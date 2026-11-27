@@ -16,7 +16,7 @@ namespace ChessFight.RagdollLab.Editor
     {
         const string Scene = "Assets/Scenes/SkillTest/PawnRush_SkillTest/PawnRush_SkillTest.unity";
         const string ActiveKey = "ChessFight.FxSheet.Active", ExitKey = "ChessFight.FxSheet.Exit", BeganKey = "ChessFight.FxSheet.Began";
-        const double PlayLimit = 900.0;   // seconds of Play before giving up
+        static double PlayLimit => double.TryParse(Arg("-fxLimit", "900"), out double s) ? s : 900.0;   // seconds of Play before giving up
         static double requestedAt, idleAt;
 
         static PawnRushFxSheetBatch()
@@ -78,6 +78,7 @@ namespace ChessFight.RagdollLab.Editor
                 EditorApplication.update += Watchdog;
                 string folder = Arg("-fxOut", "Logs/FxSheets");
                 PawnRushFxSheet.Note = Arg("-fxNote", "");
+                PawnRushFxSheet.Bare = Array.IndexOf(Environment.GetCommandLineArgs(), "-fxClean") >= 0;
                 PawnRushFxSheet.Begin(folder, Arg("-fxShots", "set3"), () =>
                 {
                     SessionState.SetBool(ExitKey, true);
