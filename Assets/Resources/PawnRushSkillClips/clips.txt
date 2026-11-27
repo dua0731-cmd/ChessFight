@@ -44,3 +44,14 @@ ScholarMate 31 9.688
 PerpetualCheck 39 9.286
 QueenSac4 39 9.286
 QueensGambit 39 8.478
+Bolas 29 9.667
+TwoSteps 21 9.545
+HighStomp 25 9.615
+BackKick 19 9.5
+HolySwords 39 6.094
+StoneThrow 31 9.688
+HolyWater 29 9.667
+RollShort 33 9.706
+TowerTrap 29 9.667
+QueenStar 23 9.583
+CheckChain 29 9.667

@@ -24,6 +24,9 @@ namespace ChessFight.RagdollLab
             public Cc4 kind;
             public float min, max;
             public string note;
+            /// <summary>The name of a hindrance from before the set 4판's (the 3판's stun, bind, shut in): kind None.</summary>
+            public string label;
+            public Color tint;
         }
 
         static readonly CcFact[] NoCc = new CcFact[0];
@@ -31,6 +34,9 @@ namespace ChessFight.RagdollLab
 
         static CcFact C(Cc4 kind, float seconds, string note = null) => new CcFact { kind = kind, min = seconds, max = seconds, note = note };
         static CcFact C(Cc4 kind, float min, float max, string note) => new CcFact { kind = kind, min = min, max = max, note = note };
+        // The 3판's own (RagdollPawn.SetThree.cs): the stun of the bolas' chop, the bind of the swords, the shut-in of the tower.
+        static CcFact Old(string label, string hex, float seconds, string note = null) =>
+            new CcFact { kind = Cc4.None, label = label, tint = ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white, min = seconds, max = seconds, note = note };
 
         /// <summary>The hindrances <paramref name="id"/> gives, with the seconds of <paramref name="s"/> (the numbers' own
         /// when null). Empty for a skill that gives none, or one not of the final candidates.</summary>
@@ -71,6 +77,10 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Insolent: return new[] { C(Cc4.Tiny, s.shoutTiny) };
                 case PawnRushSkillIds.Procession: return new[] { C(Cc4.Flop, s.carpetRoll) };
                 case PawnRushSkillIds.PerpetualCheck: return new[] { C(Cc4.Dizzy, s.check4Dizzy) };
+                // The 3판's brought back (2026-11-27): falls and throws are not hindrances; these three are.
+                case PawnRushSkillIds.Bolas: return new[] { Old("기절", "#FFD23F", s.bolasStun, "뒷목 치기") };
+                case PawnRushSkillIds.HolySwords: return new[] { Old("속박", "#F0B868", s.swordBind, "세 번까지") };
+                case PawnRushSkillIds.TowerTrap: return new[] { Old("갇힘", "#C9C2B8", s.towerSeconds) };
                 default: return NoCc;
             }
         }
@@ -78,10 +88,21 @@ namespace ChessFight.RagdollLab
         /// <summary>"헤롱헤롱 2초", "헤롱헤롱 2~3초".</summary>
         public static string CcText(CcFact f)
         {
-            string name = RagdollPawn.CcName(f.kind);
+            string name = f.label ?? RagdollPawn.CcName(f.kind);
             if (f.max <= 0f) return name;
             string sec = Mathf.Approximately(f.min, f.max) ? $"{f.max:0.#}초" : $"{f.min:0.#}~{f.max:0.#}초";
             return $"{name} {sec}";
+        }
+
+        /// <summary>A fact's colour: its kind's, or its own for one from before the set 4판's.</summary>
+        public static Color CcColor(CcFact f) => f.label != null ? f.tint : CcColor(f.kind);
+
+        /// <summary>A skill's own cooldown, before the room's option: the pawn's own table (the 4판's by their grade, the
+        /// 3판's by their numbers; the old two steps' is both steps').</summary>
+        public static float Cooldown(int id, PawnRushSkillParams s)
+        {
+            if (s == null) s = Defaults;
+            return id == PawnRushSkillIds.TwoSteps ? s.pawnCooldown : RagdollPawn.NewSkillCooldown(id, s);
         }
 
         /// <summary>The colour of a hindrance's label over a piece in the game (PawnRushSkillFx.SetFour.cs CcColor).</summary>

@@ -22,7 +22,7 @@ namespace ChessFight.RagdollLab
     /// <c>PawnRushFxSheet.Begin("Logs/FxSheets", "BackKick,StoneThrow", null)</c>.
     ///
     /// For the skill tree (2026-11-27; the user: "마우스 커서를 호버하면 패널이 떠서 스킬 영상이 재생되면 좋겠어", and a
-    /// picture of each piece in its left panel): "final" is one shot of each of the forty-five final candidates, filmed
+    /// picture of each piece in its left panel): "final" is one shot of each of the final candidates (the 4판's forty-five and the 3판's eleven brought back), filmed
     /// with <see cref="Bare"/> (no caption, no key) for their clips (Tools/Film-SkillFx.ps1 -Clips; each shot's frames
     /// become StreamingAssets/SkillClips/&lt;its skill's PawnRushSkillIds name&gt;.mp4), and "portraits" a still of each
     /// piece standing, alone on a clear ground: <c>&lt;folder&gt;/Portrait_&lt;piece&gt;.png</c> (for
@@ -172,6 +172,8 @@ namespace ChessFight.RagdollLab
             "HolyWater4", "Bell", "Crook", "SafetyPin", "Censer", "RainCloud", "Sermon", "SwordThrow", "KettleBow", "PinBeam",
             "Charge4", "DiveHome", "WallUp", "StoneCap", "SideSlide", "Timber", "GatePig", "Mower", "LiftAside", "Giant", "Strongman", "TWall", "WallBuild",
             "CrownToss", "Insolent", "Procession", "ThroneHome", "ScholarMate", "PerpetualCheck", "QueenSac4", "QueensGambit",
+            // (2026-11-27: the 3판's, final candidates again.)
+            "Bolas", "TwoSteps", "HighStomp", "BackKick", "HolySwords", "StoneThrow", "HolyWater", "RollShort", "TowerTrap", "QueenStar", "CheckChain",
         };
         static readonly string[] SetPortraits = { "PortraitPawn", "PortraitKnight", "PortraitBishop", "PortraitRook", "PortraitQueen" };
         static readonly string[] SetFourC = { "PromoCountdown", "Burrow", "SafetyPin", "RookDive", "Timber", "GatePig", "RookLift", "Procession", "ThroneDrop", "QueensGambit" };

@@ -110,6 +110,30 @@ namespace ChessFight.Network
         /// <summary>One of the ten the user wrote (171..180, the "JY" tag).</summary>
         public static bool SetFourJY(int id) => id >= StepsDiag && id <= WallBuild;
 
+        /// <summary>The set 3판's skills brought back into the final candidates (2026-11-27, the user with a video of them: "이때
+        /// 버전들도 지금 아마 폐기된 스킬 목록에 있을텐데, 최종 후보로 옮겨줘"): its nine and the two older ones it played on E
+        /// (the old two steps, the back kick).</summary>
+        public static bool SetThreeKept(int id) => SetThree(id) || id == TwoSteps || id == BackKick;
+
+        /// <summary>A final candidate (the skill tree's "최종 후보"): the set 4판's and the 3판 ones brought back.</summary>
+        public static bool FinalCandidate(int id) => SetFour(id) || SetThreeKept(id);
+
+        /// <summary>A final candidate's grade: the 4판's (<see cref="Grade4"/>), or the 3판's as KITS 6.13 gave them (the pawn's
+        /// and the knight's E basic and F mid; the bishop's swords high, its stone and water basic; the rook's and the queen's
+        /// E mid and F high). 0 for any other. (A 3판 skill keeps its own cooldown: the grade is what the window shows.)</summary>
+        public static int GradeOf(int id)
+        {
+            int g = Grade4(id);
+            if (g != 0) return g;
+            switch (id)
+            {
+                case TwoSteps: case BackKick: case StoneThrow: case HolyWater: return 1;
+                case Bolas: case HighStomp: case TowerTrap: case CheckChain: return 2;
+                case HolySwords: case RollShort: case QueenStar: return 3;
+                default: return 0;
+            }
+        }
+
         /// <summary>A set 4판 skill's grade (Docs/Skills/PAWN_RUSH_SET4_ROUND1.md 4장; the user 11-26: "스킬은 초급, 중급, 상급이
         /// 있어. 이건 스킬의 위력과 쿨타임으로 정해지는거야", and any two of them in a piece's two slots): 1 초급, 2 중급,
         /// 3 상급; 0 for a skill not of the set. Its cooldown goes by it (PawnRushSkillParams s4Basic, s4Mid, s4High).</summary>
@@ -234,6 +258,9 @@ namespace ChessFight.Network
         /// <summary>Not a change to a loadout: the asker's piece becomes this one (its value: a PieceKind), the skill
         /// test's piece cheat ("기물 변경 - 폰/비숍/나이트/룩/퀸"); the course makes it.</summary>
         public const int OpPiece = OpUnlock + 1;          // 38
+        /// <summary>The gauge cheat (2026-11-27, the user: "궁극기 게이지 바로 채워주는 치트도 있어야겠다. 스킬 쿨 0초로해도
+        /// 궁극기를 써볼수가 없네"): the ultimate's gauge full at once (1) or filling as the game fills it (0).</summary>
+        public const int OpGauge = OpPiece + 1;           // 39
 
         /// <summary>A change to one of a piece's slots (each player's own since 2026-11-27).</summary>
         public static bool SlotOp(int op) => op >= 0 && op < OpStage;
@@ -264,6 +291,9 @@ namespace ChessFight.Network
         /// the course's mini-game places (F at the first, E and R at the second: Docs/Skills/PAWN_RUSH_SKILL_SET4.md 1.1).
         /// All open unless the room's manager takes one off.</summary>
         public int unlockCheat = AllUnlocked;
+        /// <summary>The gauge cheat: in the skill test the host keeps every ultimate's gauge full, again as soon as an
+        /// ultimate is over (PawnRushCourseSkills). On unless the room's manager turns it off.</summary>
+        public bool gaugeCheat = true;
 
         /// <summary>The factor every cooldown is multiplied by (<see cref="cooldownStep"/>).</summary>
         public float CooldownFactor => CooldownFactors[cooldownStep < 0 ? 0 : cooldownStep > 3 ? 3 : cooldownStep];
@@ -392,6 +422,7 @@ namespace ChessFight.Network
             ultOn = other.ultOn;
             cooldownStep = other.cooldownStep;
             unlockCheat = other.unlockCheat;
+            gaugeCheat = other.gaugeCheat;
             Array.Copy(other.slots, slots, slots.Length);
             Array.Copy(other.stages, stages, stages.Length);
         }
@@ -409,6 +440,7 @@ namespace ChessFight.Network
             ultOn = other.ultOn;
             cooldownStep = other.cooldownStep;
             unlockCheat = other.unlockCheat;
+            gaugeCheat = other.gaugeCheat;
             Array.Copy(other.stages, stages, stages.Length);
         }
 
@@ -487,6 +519,10 @@ namespace ChessFight.Network
                     if (value < 0 || value > AllUnlocked || unlockCheat == value) return false;
                     unlockCheat = value;
                     return true;
+                case OpGauge:
+                    if (gaugeCheat == (value != 0)) return false;
+                    gaugeCheat = value != 0;
+                    return true;
                 default:
                     return false;
             }
@@ -496,12 +532,12 @@ namespace ChessFight.Network
 
         /// <summary>As one line of text: the system, the twenty-four slots, the six stages, whether only the manager
         /// changes it, the slot count, whether the support plays, whether the ultimate plays, the cooldowns' step and the
-        /// unlock cheat.</summary>
+        /// unlock cheat and the gauge cheat.</summary>
         public string Encode()
         {
             Mend();
             return system + "|" + string.Join(",", slots) + "|" + string.Join(",", stages) + "|" + (hostOnly ? "1" : "0")
-                   + "|" + slotCount + "|" + (supportOn ? "1" : "0") + "|" + (ultOn ? "1" : "0") + "|" + cooldownStep + "|" + unlockCheat;
+                   + "|" + slotCount + "|" + (supportOn ? "1" : "0") + "|" + (ultOn ? "1" : "0") + "|" + cooldownStep + "|" + unlockCheat + "|" + (gaugeCheat ? "1" : "0");
         }
 
         /// <summary>From <see cref="Encode"/>'s text; anything that is not one is the game as it is.</summary>
@@ -513,13 +549,14 @@ namespace ChessFight.Network
             // (Three parts: a text from before the lock was there; four, from before the slot count and the support's switch,
             // which read as the game's two slots and the support on.)
             // (Six parts: a text from before the skill test's options, which read as the ultimate on, the cooldowns as they are
-            // and every slot open.)
-            if ((parts.Length != 3 && parts.Length != 4 && parts.Length != 6 && parts.Length != 9) || !int.TryParse(parts[0], out int system) || system < One || system > Many) return result;
+            // and every slot open; nine, from before the gauge cheat, which reads as on.)
+            if ((parts.Length != 3 && parts.Length != 4 && parts.Length != 6 && parts.Length != 9 && parts.Length != 10) || !int.TryParse(parts[0], out int system) || system < One || system > Many) return result;
             int count = GameSlots;
             if (parts.Length >= 6 && (!int.TryParse(parts[4], out count) || count < 1 || count > MaxNormal || (parts[5] != "0" && parts[5] != "1"))) return result;
             int cooldown = 0, unlock = AllUnlocked;
-            if (parts.Length == 9 && ((parts[6] != "0" && parts[6] != "1") || !int.TryParse(parts[7], out cooldown) || cooldown < 0 || cooldown > 3
+            if (parts.Length >= 9 && ((parts[6] != "0" && parts[6] != "1") || !int.TryParse(parts[7], out cooldown) || cooldown < 0 || cooldown > 3
                                       || !int.TryParse(parts[8], out unlock) || unlock < 0 || unlock > AllUnlocked)) return result;
+            if (parts.Length == 10 && parts[9] != "0" && parts[9] != "1") return result;
             var slotTexts = parts[1].Split(',');
             var stageTexts = parts[2].Split(',');
             // Older texts: three slots a row (F, E, Q: before the queen's third key, R), and before that five rows (before
@@ -532,7 +569,7 @@ namespace ChessFight.Network
             var read = new PawnRushLoadout
             {
                 system = system, hostOnly = parts.Length >= 4 && parts[3] == "1", slotCount = count, supportOn = parts.Length < 6 || parts[5] == "1",
-                ultOn = parts.Length != 9 || parts[6] == "1", cooldownStep = cooldown, unlockCheat = unlock,
+                ultOn = parts.Length < 9 || parts[6] == "1", cooldownStep = cooldown, unlockCheat = unlock, gaugeCheat = parts.Length < 10 || parts[9] == "1",
             };
             for (int i = 0; i < slotTexts.Length; i++)
             {

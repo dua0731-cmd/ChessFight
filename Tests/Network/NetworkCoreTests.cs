@@ -2039,15 +2039,20 @@ public static class NetworkCoreTests
                 Check(opts.Apply(PawnRushLoadout.OpUlt,0)&&!opts.ultOn&&!opts.Plays(PawnRushLoadout.UltSlot)&&!opts.Apply(PawnRushLoadout.OpUlt,0)&&opts.Apply(PawnRushLoadout.OpUlt,1)&&opts.Plays(PawnRushLoadout.UltSlot),"the ultimate off and on");
                 Check(opts.Apply(PawnRushLoadout.OpCooldown,1)&&opts.CooldownFactor==0.5f&&opts.Apply(PawnRushLoadout.OpCooldown,2)&&opts.CooldownFactor==0.25f&&opts.Apply(PawnRushLoadout.OpCooldown,3)&&opts.CooldownFactor==0f&&!opts.Apply(PawnRushLoadout.OpCooldown,4)&&!opts.Apply(PawnRushLoadout.OpCooldown,3),"the cooldowns: half, a quarter, none");
                 Check(opts.Apply(PawnRushLoadout.OpUnlock,5)&&opts.Unlocked(0)&&!opts.Unlocked(1)&&opts.Unlocked(2)&&opts.Unlocked(PawnRushLoadout.UltSlot)&&!opts.Apply(PawnRushLoadout.OpUnlock,8)&&!opts.Apply(PawnRushLoadout.OpUnlock,5),"the unlock cheat, a bit a slot");
+                Check(opts.gaugeCheat&&opts.Apply(PawnRushLoadout.OpGauge,0)&&!opts.gaugeCheat&&!opts.Apply(PawnRushLoadout.OpGauge,0)&&PawnRushLoadout.OpGauge==39&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpGauge),"the gauge cheat: on at first, off");
                 var optsBack=PawnRushLoadout.Decode(opts.Encode());
-                Check(optsBack.Same(opts)&&optsBack.cooldownStep==3&&optsBack.unlockCheat==5&&optsBack.ultOn,"the options in the text and back");
+                Check(optsBack.Same(opts)&&optsBack.cooldownStep==3&&optsBack.unlockCheat==5&&optsBack.ultOn&&!optsBack.gaugeCheat,"the options in the text and back");
+                var nine=PawnRushLoadout.Decode("3|"+string.Join(",",new int[24])+"|1,1,1,1,1,1|0|2|1|0|2|3");
+                Check(nine.system==PawnRushLoadout.Many&&!nine.ultOn&&nine.cooldownStep==2&&nine.unlockCheat==3&&nine.gaugeCheat,"a text from before the gauge cheat keeps its options, the cheat on");
                 var six=PawnRushLoadout.Decode("3|"+string.Join(",",new int[24])+"|1,1,1,1,1,1|0|2|1");
-                Check(six.system==PawnRushLoadout.Many&&six.ultOn&&six.cooldownStep==0&&six.unlockCheat==PawnRushLoadout.AllUnlocked&&six.slotCount==2,"a text from before the options reads as the game is");
+                Check(six.system==PawnRushLoadout.Many&&six.ultOn&&six.cooldownStep==0&&six.unlockCheat==PawnRushLoadout.AllUnlocked&&six.slotCount==2&&six.gaugeCheat,"a text from before the options reads as the game is");
                 var ownSlots=new PawnRushLoadout(); ownSlots.Set(0,0,PawnRushSkillIds.Trip4); ownSlots.CopyRulesFrom(opts);
-                Check(ownSlots.Raw(0,0)==PawnRushSkillIds.Trip4&&ownSlots.cooldownStep==3&&ownSlots.unlockCheat==5&&!ownSlots.Same(opts),"a player's own slots under the room's rules");
+                Check(ownSlots.Raw(0,0)==PawnRushSkillIds.Trip4&&ownSlots.cooldownStep==3&&ownSlots.unlockCheat==5&&!ownSlots.gaugeCheat&&!ownSlots.Same(opts),"a player's own slots under the room's rules");
                 var slotsOnly=new PawnRushLoadout(); slotsOnly.CopyFrom(opts); slotsOnly.CopySlotsFrom(ownSlots);
                 Check(slotsOnly.Raw(0,0)==PawnRushSkillIds.Trip4&&slotsOnly.cooldownStep==3,"the slots alone copied");
-                Check(PawnRushLoadout.SlotOp(0)&&PawnRushLoadout.SlotOp(23)&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpStage)&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpPiece)&&PawnRushLoadout.OpPiece==38,"which changes are a player's own slots"); });
+                Check(PawnRushLoadout.SlotOp(0)&&PawnRushLoadout.SlotOp(23)&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpStage)&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpPiece)&&PawnRushLoadout.OpPiece==38,"which changes are a player's own slots");
+                Check(PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.Bolas)&&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.TwoSteps)&&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.BackKick)&&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.Giant)&&!PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.Check)&&!PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.PromotionRun),"the final candidates: the set 4판's and the 3판 ones brought back (2026-11-27)");
+                Check(PawnRushSkillIds.GradeOf(PawnRushSkillIds.TwoSteps)==1&&PawnRushSkillIds.GradeOf(PawnRushSkillIds.Bolas)==2&&PawnRushSkillIds.GradeOf(PawnRushSkillIds.HolySwords)==3&&PawnRushSkillIds.GradeOf(PawnRushSkillIds.Giant)==3&&PawnRushSkillIds.GradeOf(PawnRushSkillIds.Check)==0,"the 3판 grades as KITS 6.13 gave them, the 4판's as they are"); });
             Test("JY-skill-lab: the skill tree's two rules (11-26) - one, two or three of F, E and R play, and the support slot's switch", () => {
                 var lo=PawnRushLoadout.Preset(16); lo.system=PawnRushLoadout.Many;
                 Check(PawnRushLoadout.OpSlots==33&&PawnRushLoadout.OpSupport==34&&PawnRushLoadout.MaxNormal==3&&PawnRushLoadout.GameSlots==2&&lo.slotCount==2&&lo.supportOn

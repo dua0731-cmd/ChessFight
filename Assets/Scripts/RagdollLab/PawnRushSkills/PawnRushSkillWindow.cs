@@ -169,6 +169,8 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The "JY" tag's colour (the user's own skills).</summary>
         static readonly Color JyTint = new Color(1f, 0.55f, 0.42f);
+        /// <summary>The 3판 ones brought back: their tag's colour.</summary>
+        static readonly Color KeptTint = new Color(0.62f, 0.86f, 1f);
 
         /// <summary>The grades' colours: 초급 green, 중급 blue, 상급 violet.</summary>
         static readonly Color[] GradeTint =
@@ -457,13 +459,12 @@ namespace ChessFight.RagdollLab
         /// <summary>A skill's picture (the skill bar's and its sheet's, PawnRushSkillBar).</summary>
         public static Texture2D SkillIcon(int id) => id != 0 ? IconOf(id) : null;
 
-        /// <summary>A graded skill's cooldown under the room's cooldown option (0: none, or no grade).</summary>
+        /// <summary>A graded skill's cooldown under the room's cooldown option (0: none, or no grade): the 4판's by its grade,
+        /// a 3판 one brought back by its own number.</summary>
         public static float CooldownOf(int id, PawnRushSkillParams s)
         {
-            int g = PawnRushSkillIds.Grade4(id);
-            if (g == 0 || s == null) return 0f;
-            float cd = g == 3 ? s.s4High : g == 2 ? s.s4Mid : s.s4Basic;
-            return cd * (s.loadout != null ? s.loadout.CooldownFactor : 1f);
+            if (PawnRushSkillIds.GradeOf(id) == 0 || s == null) return 0f;
+            return PawnRushSkillFacts.Cooldown(id, s) * (s.loadout != null ? s.loadout.CooldownFactor : 1f);
         }
 
         /// <summary>A skill's picture: the one named after its PawnRushSkillIds constant, else its base skill's (a set's
@@ -498,7 +499,7 @@ namespace ChessFight.RagdollLab
         void DrawSkillIcon(Rect r, SkillEntry entry, float alpha = 1f)
         {
             DrawIcon(r, entry, alpha);
-            int g = PawnRushSkillIds.Grade4(entry.id);
+            int g = PawnRushSkillIds.GradeOf(entry.id);
             if (g == 0) return;
             var c = GradeTint[g];
             Frame(r, new Color(c.r, c.g, c.b, 0.95f * alpha), 2f);
@@ -530,7 +531,7 @@ namespace ChessFight.RagdollLab
         /// skill of no grade).</summary>
         float GradeTags(float x, float y, int id, float h = 18f)
         {
-            int g = PawnRushSkillIds.Grade4(id);
+            int g = PawnRushSkillIds.GradeOf(id);
             if (g == 0) return x;
             x += Tag(x, y, GradeName(g), GradeTint[g], h, 0.24f) + 4f;
             float cd = Cooldown(id);
@@ -553,7 +554,7 @@ namespace ChessFight.RagdollLab
                     Tag(x, y, $"+{facts.Length - i}", Faint, h, 0.07f);
                     return maxX;
                 }
-                x += Tag(x, y, text, PawnRushSkillFacts.CcColor(facts[i].kind), h, 0.2f) + 4f;
+                x += Tag(x, y, text, PawnRushSkillFacts.CcColor(facts[i]), h, 0.2f) + 4f;
             }
             return x;
         }
@@ -564,7 +565,7 @@ namespace ChessFight.RagdollLab
             string mix = null;
             for (int k = 0; k < PawnRushLoadout.Slots; k++)
             {
-                int g = PawnRushSkillIds.Grade4(lo.Raw(row, k));
+                int g = PawnRushSkillIds.GradeOf(lo.Raw(row, k));
                 if (g == 0 || !lo.Plays(k)) continue;
                 string c = ColorUtility.ToHtmlStringRGB(GradeTint[g]);
                 string one = $"<color=#{c}>{GradeName(g)}</color>";
@@ -831,7 +832,7 @@ namespace ChessFight.RagdollLab
                 float tw = box.xMax - tx - 8f - (cross ? 20f : 0f), lineW = box.xMax - tx - 8f;
                 float top = box.y + Mathf.Max(4f, (box.height - 80f) * 0.5f);
                 GUI.Label(new Rect(tx, top, tw, 20f), Fit(entry.name, cardName, tw), cardName);
-                if (PawnRushSkillIds.Grade4(id) > 0)
+                if (PawnRushSkillIds.GradeOf(id) > 0)
                 {
                     GradeTags(tx, top + 22f, id);
                     CcTags(tx, top + 42f, box.xMax - 8f, id);
@@ -926,8 +927,9 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the skills (middle)
 
-        /// <summary>The final candidates' tab lists only the set 4판's skills; "폐기 스킬" every other.</summary>
-        bool InTab(SkillEntry entry) => (entry.origin == SkillOrigin.Set4) != discarded;
+        /// <summary>The final candidates' tab lists the set 4판's skills and the 3판 ones brought back (2026-11-27); "폐기 스킬"
+        /// every other.</summary>
+        bool InTab(SkillEntry entry) => PawnRushSkillIds.FinalCandidate(entry.id) != discarded;
 
         void BuildLines()
         {
@@ -944,11 +946,13 @@ namespace ChessFight.RagdollLab
                     if (kind == PieceKind.King || (!allPieces && kind != picked)) continue;
                     int start = lines.Count;
                     if (allPieces) lines.Add(new Line { head = ChessPieces.Name(kind) });
-                    for (int pass = 0; pass < 2; pass++)
+                    // (The user's own first, then the 4판's others, then the 3판 ones brought back.)
+                    for (int pass = 0; pass < 3; pass++)
                         foreach (var entry in PawnRushSkillBook.All)
                         {
-                            if (entry.origin != SkillOrigin.Set4 || entry.home != kind) continue;
-                            if (PawnRushSkillIds.SetFourJY(entry.id) != (pass == 0)) continue;
+                            if (!PawnRushSkillIds.FinalCandidate(entry.id) || entry.home != kind) continue;
+                            int group = PawnRushSkillIds.SetFourJY(entry.id) ? 0 : PawnRushSkillIds.SetFour(entry.id) ? 1 : 2;
+                            if (group != pass) continue;
                             if (listed.Add(entry.id)) lines.Add(new Line { entry = entry });
                         }
                     if (allPieces && lines.Count == start + 1) lines.RemoveAt(start);
@@ -1117,12 +1121,13 @@ namespace ChessFight.RagdollLab
             const float s = 62f;
             DrawSkillIcon(new Rect(r.x + 8f, r.y + 8f, s, s), entry, a);
             float tx = r.x + s + 18f, tw = r.xMax - tx - 8f;
-            // A tag at the top right: the user's own (JY).
+            // A tag at the top right: the user's own (JY), or a 3판 one brought back (its day, 11-23).
             float tagW = 0f;
-            if (PawnRushSkillIds.SetFourJY(id))
+            string tagText = PawnRushSkillIds.SetFourJY(id) ? "JY" : PawnRushSkillIds.SetThreeKept(id) ? "11-23" : null;
+            if (tagText != null)
             {
-                tagW = TextW("JY", smallOne) + 12f;
-                Tag(r.xMax - tagW - 6f, r.y + 7f, "JY", JyTint, 16f, 0.22f);
+                tagW = TextW(tagText, smallOne) + 12f;
+                Tag(r.xMax - tagW - 6f, r.y + 7f, tagText, tagText == "JY" ? JyTint : KeptTint, 16f, 0.22f);
                 tagW += 6f;
             }
             var oldName = cardNameWrap.normal.textColor;
@@ -1134,7 +1139,7 @@ namespace ChessFight.RagdollLab
             else GUI.Label(new Rect(tx, r.y + 6f, nameW, 20f), Fit(entry.name, cardName, nameW), cardName);
             cardNameWrap.normal.textColor = oldName;
             float y = r.y + (two ? 44f : 30f);
-            if (PawnRushSkillIds.Grade4(id) > 0)
+            if (PawnRushSkillIds.GradeOf(id) > 0)
             {
                 GradeTags(tx, y, id);
                 CcTags(r.x + 8f, r.y + s + 16f, r.xMax - 8f, id);
@@ -1182,7 +1187,7 @@ namespace ChessFight.RagdollLab
             float inner = r.width - 28f;
             measure.text = help;
             float helpH = small.CalcHeight(measure, inner);
-            float h = 12f + 30f + (MyPiece != null ? 22f + 38f : 0f) + (manager ? 0f : 20f) + 22f + 32f + 22f + 22f + 32f + 22f + 22f + 32f + 4f + 22f + 32f + 22f + 22f + 32f + 22f
+            float h = 12f + 30f + (MyPiece != null ? 22f + 38f : 0f) + (manager ? 0f : 20f) + 22f + 32f + 22f + 22f + 32f + 22f + 22f + 32f + 22f + 22f + 32f + 22f + 22f + 32f + 22f
                       + (room ? 22f + 32f + 22f : 0f) + 8f + 30f + 34f + 12f + helpH + 12f + 44f;
             r.height = Mathf.Min(r.height, h);
             Fill(r, Panel);
@@ -1230,13 +1235,21 @@ namespace ChessFight.RagdollLab
             GUI.Label(new Rect(x, y, inner, 18f), Fit("팀 선두가 꼴찌를 데려오는 스킬", smallOne, inner), smallOne);
             y += 22f;
 
-            // The ultimate's slot (Q).
-            GUI.Label(new Rect(x, y, inner, 20f), "<b>궁극기 (Q)</b>", label);
+            // The ultimate's slot (Q), and beside it the gauge cheat (2026-11-27, the user: "궁극기 게이지 바로 채워주는 치트도
+            // 있어야겠다"): the gauge full at once, and again as soon as an ultimate is over.
+            float half = (inner - 10f) / 2f;
+            GUI.Label(new Rect(x, y, half, 20f), "<b>궁극기 (Q)</b>", label);
+            GUI.Label(new Rect(x + half + 10f, y, half, 20f), "<b>게이지 치트</b>", label);
             y += 22f;
-            int ult = Segments(x, y, 30f, UltText, lo.ultOn ? 0 : 1, (inner + 1f) / 2f);
+            int ult = Segments(x, y, 30f, UltText, lo.ultOn ? 0 : 1, (half + 1f) / 2f);
             if (ult >= 0 && (ult == 0) != lo.ultOn && Change(PawnRushLoadout.OpUlt, ult == 0 ? 1 : 0))
                 Say(ult == 0 ? "궁극기를 켰어요 (Q)" : "궁극기를 껐어요", false);
-            y += 36f;
+            int fill = Segments(x + half + 10f, y, 30f, UltText, lo.gaugeCheat ? 0 : 1, (half + 1f) / 2f);
+            if (fill >= 0 && (fill == 0) != lo.gaugeCheat && Change(PawnRushLoadout.OpGauge, fill == 0 ? 1 : 0))
+                Say(fill == 0 ? "궁극기 게이지를 바로 채워요" : "궁극기 게이지는 게임대로 차요", false);
+            y += 32f;
+            GUI.Label(new Rect(x, y, inner, 18f), Fit(lo.gaugeCheat ? "게이지가 늘 가득 · 쓰고 나면 바로 다시 차요" : "게이지는 게임대로 차요 (한 판에 한 번)", smallOne, inner), smallOne);
+            y += 22f;
 
             // The cooldowns: as they are, half, a quarter, none.
             GUI.Label(new Rect(x, y, inner, 20f), "<b>스킬 쿨타임</b>", label);
@@ -1245,7 +1258,7 @@ namespace ChessFight.RagdollLab
             if (cd >= 0 && cd != lo.cooldownStep && Change(PawnRushLoadout.OpCooldown, cd))
                 Say(cd == 0 ? "쿨타임을 기본으로" : cd == 3 ? "쿨타임 없이" : $"쿨타임을 {CooldownText[cd]}로 줄였어요", false);
             y += 32f;
-            GUI.Label(new Rect(x, y, inner, 18f), Fit(lo.cooldownStep == 0 ? "등급대로 (초급 6 · 중급 12 · 상급 30초)" : lo.cooldownStep == 3 ? "쿨타임 없이 바로바로" : $"모든 쿨타임 × {PawnRushLoadout.CooldownFactors[lo.cooldownStep]:0.##}", smallOne, inner), smallOne);
+            GUI.Label(new Rect(x, y, inner, 18f), Fit(lo.cooldownStep == 0 ? "기본 (초급 6 · 중급 12 · 상급 30초쯤)" : lo.cooldownStep == 3 ? "쿨타임 없이 바로바로" : $"모든 쿨타임 × {PawnRushLoadout.CooldownFactors[lo.cooldownStep]:0.##}", smallOne, inner), smallOne);
             y += 22f;
 
             // The unlock cheat: a slot ticked is open at once; one not ticked opens at the course's mini-game places.
@@ -1324,7 +1337,7 @@ namespace ChessFight.RagdollLab
                 meta = $"{ChessPieces.Name(kind)} 지원 스킬 · G · 팀 선두만 · " + (lo.supportOn ? "지금 켬" : "지금 꺼짐");
                 how = RagdollPawn.SupportHow(kind) + "\n" + RagdollPawn.SupportRule;
             }
-            bool graded = entry != null && PawnRushSkillIds.Grade4(entry.id) > 0;
+            bool graded = entry != null && PawnRushSkillIds.GradeOf(entry.id) > 0;
             bool clip = entry != null && HasClip(entry.id);
             float clipH = clip ? Mathf.Round(PanelW * cellH / (float)cellW) : 0f;
             measure.text = how;

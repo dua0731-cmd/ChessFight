@@ -201,7 +201,7 @@ namespace ChessFight.RagdollLab
             float pop = Mathf.Clamp01(1f - (now - readyAt[k]) / 0.35f);
             if (pop > 0f) r = Grow(r, 1f + 0.16f * pop * pop);
 
-            int g = entry != null ? PawnRushSkillIds.Grade4(id) : 0;
+            int g = entry != null ? PawnRushSkillIds.GradeOf(id) : 0;
             var tint = GradeTint[g];
             Fill(r, Slot);
             if (entry != null)
@@ -299,7 +299,7 @@ namespace ChessFight.RagdollLab
                     glyph.fontSize = Mathf.RoundToInt(28f * scale);
                     GUI.Label(ir, "♟", glyph);
                 }
-                int g = PawnRushSkillIds.Grade4(id);
+                int g = PawnRushSkillIds.GradeOf(id);
                 Frame(ir, k == Support ? SupportTint : GradeTint[g], 2f);
                 // The key and the name beside the picture.
                 var keyBox = new Rect(ir.xMax + 10f, iy, 26f, 22f);
@@ -326,7 +326,7 @@ namespace ChessFight.RagdollLab
                     if (facts.Length == 0) Tag(cx, cy, "CC 없음", Faint, 18f, 0.07f);
                     foreach (var f in facts)
                     {
-                        float w = Tag(cx, cy, PawnRushSkillFacts.CcText(f), PawnRushSkillFacts.CcColor(f.kind), 18f, 0.2f);
+                        float w = Tag(cx, cy, PawnRushSkillFacts.CcText(f), PawnRushSkillFacts.CcColor(f), 18f, 0.2f);
                         cx += w + 4f;
                         if (cx > r.xMax - 60f) break;
                     }

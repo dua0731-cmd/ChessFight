@@ -367,7 +367,7 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        static float NewSkillCooldown(int id, PawnRushSkillParams s)
+        internal static float NewSkillCooldown(int id, PawnRushSkillParams s)
         {
             switch (id)
             {

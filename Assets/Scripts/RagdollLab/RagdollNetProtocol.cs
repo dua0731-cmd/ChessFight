@@ -598,7 +598,7 @@ namespace ChessFight.RagdollLab
             w.Write((byte)loadout.system);
             int count = Mathf.Clamp(loadout.slotCount, 1, PawnRushLoadout.MaxNormal);
             w.Write((byte)((loadout.hostOnly ? 1 : 0) | (loadout.supportOn ? 0 : 2) | (count << 2)));
-            w.Write((byte)((loadout.ultOn ? 0 : 1) | (Mathf.Clamp(loadout.cooldownStep, 0, 3) << 1) | ((loadout.unlockCheat & PawnRushLoadout.AllUnlocked) << 3)));
+            w.Write((byte)((loadout.ultOn ? 0 : 1) | (Mathf.Clamp(loadout.cooldownStep, 0, 3) << 1) | ((loadout.unlockCheat & PawnRushLoadout.AllUnlocked) << 3) | (loadout.gaugeCheat ? 0 : 1 << 6)));
             w.Write((byte)(Mathf.Clamp(games0, 0, 3) | (Mathf.Clamp(games1, 0, 3) << 2)));
             for (int row = 0; row < PawnRushLoadout.Rows; row++)
                 for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
@@ -632,6 +632,7 @@ namespace ChessFight.RagdollLab
             into.ultOn = (flags2 & 1) == 0;
             into.cooldownStep = (flags2 >> 1) & 3;
             into.unlockCheat = (flags2 >> 3) & PawnRushLoadout.AllUnlocked;
+            into.gaugeCheat = (flags2 & (1 << 6)) == 0;
             games0 = games & 3;
             games1 = (games >> 2) & 3;
             for (int row = 0; row < PawnRushLoadout.Rows; row++)

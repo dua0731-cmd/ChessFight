@@ -420,6 +420,10 @@ namespace ChessFight.RagdollLab
                 }
                 else pawn.OwnLoadout = null;
                 pawn.SkillSlotLocks = LocksFor(pawn);
+                // The gauge cheat (the room's option, on by default): the host keeps the gauge full, filling it again as
+                // soon as an ultimate is over (the game's once-a-match rule does not hold it back).
+                if (SkillTest && skills.loadout.gaugeCheat && !pawn.NetworkPuppet && pawn.HasUltimate && !pawn.UltReady && !pawn.UltUnderWay)
+                    pawn.FillGauge();
             }
             ownGone.Clear();
             foreach (var pawn in owns.Keys) if (pawn == null) ownGone.Add(pawn);
