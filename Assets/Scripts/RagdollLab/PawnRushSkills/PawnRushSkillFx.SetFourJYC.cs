@@ -338,6 +338,7 @@ namespace ChessFight.RagdollLab
                     if (by == null || !jyStrongs.TryGetValue(by, out var look) || e.target == null) return;
                     look.held = e.target;
                     look.heldAt = Clock;
+                    StrongArmsGrab(by, e.target);   // (both arms on it, up over the head: PawnRushSkillFx.StrongArms.cs)
                     JyWord("덥석!", e.at, JyWordWood, e.target);
                     UltClip(UltClipId.Tap, 0.8f * lvl, 0.9f);
                     var who = e.target;
@@ -356,6 +357,7 @@ namespace ChessFight.RagdollLab
                 {
                     if (by != null && jyStrongs.TryGetValue(by, out var look)) look.held = null;
                     var who = e.target;
+                    StrongArmsThrow(by, e.dir);   // (the arms swing forward)
                     if (by != null) SayBubble(by, "이얍!", 0.7f);
                     UltClip(UltClipId.Whoosh, 0.8f * lvl, 1f);
                     if (who == null) break;
@@ -381,6 +383,7 @@ namespace ChessFight.RagdollLab
                 }
                 case 4:
                     if (by != null && jyStrongs.TryGetValue(by, out var l4)) l4.held = null;
+                    StrongArmsLetGo(by);
                     if (e.target != null) CmPoof(e.target.Hips.position, CmWhite, 2, 0.3f, 0.18f, 0.3f, 0.2f);
                     UltClip(UltClipId.Tap, 0.5f * lvl, 2.3f);   // ("쏙")
                     if (by != null) SayBubble(by, "?", 0.5f);
@@ -389,6 +392,7 @@ namespace ChessFight.RagdollLab
                 {
                     if (by == null) return;
                     if (jyStrongs.TryGetValue(by, out var l5)) l5.phase = 2;
+                    StrongArmsLetGo(by);
                     UltClip(UltClipId.Wind, 0.5f * lvl, 1.8f);   // ("푸쉬—")
                     CmPoof(DrawnHead(by), CmSteam, 3, 0.4f, 0.24f, 0.5f, 0.4f);
                     kit.Run(0.5f, (fx, d) =>
@@ -687,6 +691,7 @@ namespace ChessFight.RagdollLab
         void DestroySetFourJYC()
         {
             DestroySetFourFix();
+            DestroyStrongArms();
             jyGiants.Clear();
             jyStrongs.Clear();
             jyTWalls.Clear();

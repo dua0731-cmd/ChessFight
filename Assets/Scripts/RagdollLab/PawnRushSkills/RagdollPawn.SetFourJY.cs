@@ -373,8 +373,14 @@ namespace ChessFight.RagdollLab
             jyRopeFlight += dt;
             Vector3 step = next - jyKnotPos;
             float len = step.magnitude;
-            // (The floor ends it, but for the first moment out of the hand.)
-            if (len > 1e-4f && S3Sweep(jyKnotPos, step / len, len, s.jyRopeCatch, jyRopeFlight < 0.12f ? 1f : 0f, out var at, out var piece))
+            // An enemy within the catch of the knot's way is caught (2026-11-27: a wide catch, the pieces' alone); the floor and
+            // the walls meet the knot itself (but the floor not for the first moment out of the hand).
+            if (len > 1e-4f && JyRopeCatchSweep(jyKnotPos, step / len, len, s.jyRopeCatch, out var caught, out var caughtAt))
+            {
+                JyRopeCatch(s, caught, caughtAt);
+                return;
+            }
+            if (len > 1e-4f && S3Sweep(jyKnotPos, step / len, len, s.jyRopeKnot, jyRopeFlight < 0.12f ? 1f : 0f, out var at, out var piece))
             {
                 if (piece != null && UltFoe(piece)) JyRopeCatch(s, piece, at);
                 else JyRopeMiss(at);
@@ -383,6 +389,28 @@ namespace ChessFight.RagdollLab
             jyKnotPos = next;
             planPoint = jyKnotPos;
             if (jyRopeFlight > 3f) JyRopeMiss(jyKnotPos);
+        }
+
+        /// <summary>The nearest enemy whose body comes within <paramref name="r"/> of the knot's way this step (the walls and
+        /// the floor do not count here).</summary>
+        bool JyRopeCatchSweep(Vector3 p, Vector3 dir, float len, float r, out RagdollPawn caught, out Vector3 at)
+        {
+            caught = null;
+            at = p;
+            float best = float.MaxValue;
+            foreach (var o in All)
+            {
+                if (o == null || !UltFoe(o) || o.SkillUntargetable || o.State != PawnState.Active) continue;
+                Vector3 c = o.Chest;
+                float t = Mathf.Clamp(Vector3.Dot(c - p, dir), 0f, len);
+                Vector3 near = p + dir * t;
+                float d = (c - near).magnitude;
+                if (d > r || t >= best) continue;
+                best = t;
+                caught = o;
+                at = near;
+            }
+            return caught != null;
         }
 
         void JyRopeCatch(PawnRushSkillParams s, RagdollPawn e, Vector3 at)

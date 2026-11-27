@@ -128,8 +128,12 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>A piece standing on the top (its feet over the box, near its top) is pushed off the nearer side: no wall is a
-        /// step up (USER_SKILLS 2.1).</summary>
+        // The side of the wall each piece was last on, below its top (a climber goes over to the other).
+        readonly Dictionary<RagdollPawn, float> climbFrom = new Dictionary<RagdollPawn, float>();
+
+        /// <summary>A piece standing on the top (its feet over the box, near its top) slides off: no wall is a step up (USER_SKILLS
+        /// 2.1). Since 2026-11-27 ("소환된 후에는 벽을 타고 넘을 수 있음") off the side it did not climb from, so a climb takes
+        /// it over the wall; one that came some other way goes off the nearer side as before.</summary>
         void SlideOffTop()
         {
             if (box == null || !box.enabled || !Solid) return;
@@ -143,9 +147,15 @@ namespace ChessFight.RagdollLab
                 if (p == null || p.NetworkPuppet) continue;
                 Vector3 f = p.FeetPoint - mid;
                 float a = Vector3.Dot(new Vector3(f.x, 0f, f.z), along), c = Vector3.Dot(new Vector3(f.x, 0f, f.z), side);
-                if (Mathf.Abs(a) > half + 0.25f || Mathf.Abs(c) > thick * 0.5f + 0.3f) continue;
-                if (p.FeetPoint.y < top - 0.35f || p.FeetPoint.y > top + 1.2f) continue;
-                Vector3 off = side * (c >= 0f ? 1f : -1f);
+                if (Mathf.Abs(a) > half + 0.25f) continue;
+                if (p.FeetPoint.y < top - 0.35f)
+                {
+                    // Below the top, at a face: the side it is on (where a climb starts).
+                    if (Mathf.Abs(c) < thick * 0.5f + 1.2f && Mathf.Abs(c) > thick * 0.5f - 0.05f) climbFrom[p] = c >= 0f ? 1f : -1f;
+                    continue;
+                }
+                if (Mathf.Abs(c) > thick * 0.5f + 0.3f || p.FeetPoint.y > top + 1.2f) continue;
+                Vector3 off = side * (climbFrom.TryGetValue(p, out float from) ? -from : c >= 0f ? 1f : -1f);
                 Vector3 v = p.Hips.linearVelocity;
                 if (Vector3.Dot(new Vector3(v.x, 0f, v.z), off) < 3f) p.AddVelocity(off * 3.5f);
             }

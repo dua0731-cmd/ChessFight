@@ -27,7 +27,15 @@ namespace ChessFight.RagdollLab
     /// </summary>
     public partial class RagdollPawn
     {
-        sealed class JyLeg { public PawnRushKitWall wall; public Vector3 a, dir; public float len, max; public bool done; }
+        sealed class JyLeg
+        {
+            public PawnRushKitWall wall;
+            public Vector3 a, dir;
+            public float len, max, high, thick;
+            public bool done;
+            /// <summary>The enemies it has bounced off as it rose (each once).</summary>
+            public readonly HashSet<RagdollPawn> bounced = new HashSet<RagdollPawn>();
+        }
 
         // The giant: where it grew, the enemies it kicked lately.
         Vector3 jyGiantHome, jyGiantFace;
@@ -37,9 +45,8 @@ namespace ChessFight.RagdollLab
         float jyHeldFor, jyThrownFor;
         bool jyGrabKey, jyThrowKey;
         readonly HashSet<RagdollPawn> jyThrownHit = new HashSet<RagdollPawn>();
-        // The walls: the T's legs, the clone's legs, every one standing (for the bumps).
+        // The walls: the T's legs, the clone's legs.
         readonly List<JyLeg> jyLegs = new List<JyLeg>();
-        readonly List<(PawnRushKitWall wall, HashSet<RagdollPawn> bumped)> jyWalls = new List<(PawnRushKitWall, HashSet<RagdollPawn>)>();
         Vector3 jyClone, jyCloneDir, jyBuildMove;
         float jyBuildTurnWait, jyBuildBuilt;
         int jyBuildTurns;
@@ -299,22 +306,23 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the walls (the T and the clone's)
 
         /// <summary>A wall leg starting at <paramref name="a"/> along <paramref name="dir"/>, growing as it is told; solid on
-        /// the host, a picture elsewhere (JyWallLeg tells them); nobody stands on it; teammates pass.</summary>
-        JyLeg JyStartLeg(PawnRushSkillParams s, Vector3 a, Vector3 dir, float max, float speed)
+        /// the host, a picture elsewhere (JyWallLeg tells them); teammates pass. Nobody stands on it, but an enemy may climb
+        /// over it (2026-11-27: "소환된 후에는 벽을 타고 넘을 수 있음": NoTop slides a climber down the far side).</summary>
+        JyLeg JyStartLeg(PawnRushSkillParams s, Vector3 a, Vector3 dir, float max, float speed, float high, float thick)
         {
             if (SolidRay(a + Vector3.up * 1.5f, Vector3.down, 4f, out var floor)) a = floor.point;
-            var wall = PawnRushKitWall.Raise(PawnRushKitWall.NextId(), this, a, a + dir * 0.05f, s.jyWallHigh, s.jyWallThick, 60f, 0.15f, true);
+            var wall = PawnRushKitWall.Raise(PawnRushKitWall.NextId(), this, a, a + dir * 0.05f, high, thick, 60f, 0.15f, true);
             wall.NoTop = true;
             foreach (var o in All)
                 if (o != null && o != this && IsAllyOf(o) && wall.Collider != null) o.IgnoreBody(wall.Collider, true);
-            var leg = new JyLeg { wall = wall, a = a, dir = dir, len = 0.05f, max = max };
+            var leg = new JyLeg { wall = wall, a = a, dir = dir, len = 0.05f, max = max, high = high, thick = thick };
             jyLegs.Add(leg);
-            jyWalls.Add((wall, new HashSet<RagdollPawn>()));
-            Fx(SkillFxKind.JyWallLeg, null, a, dir, wall.Id, speed, new Vector3(max, s.jyWallHigh, s.jyWallThick));
+            Fx(SkillFxKind.JyWallLeg, null, a, dir, wall.Id, speed, new Vector3(max, high, thick));
             return leg;
         }
 
-        /// <summary>The leg grows <paramref name="step"/> (to its most); an enemy standing where it rises is nudged aside.</summary>
+        /// <summary>The leg grows <paramref name="step"/> (to its most); an enemy it rises into bounces back off it a little
+        /// (2026-11-27: "벽이 소환될 때 적이 닿으면 살짝 뒤로 튕겨나가고"), each once.</summary>
         void JyGrowLeg(PawnRushSkillParams s, JyLeg leg, float step)
         {
             if (leg.done || leg.wall == null) return;
@@ -325,11 +333,18 @@ namespace ChessFight.RagdollLab
             Vector3 side = Vector3.Cross(Vector3.up, leg.dir);
             foreach (var o in All)
             {
-                if (!UltFoe(o)) continue;
+                if (!UltFoe(o) || o.State != PawnState.Active) continue;
                 Vector3 d = o.bodies[0].position - leg.a;
                 float along = Vector3.Dot(Flat(d), leg.dir), across = Vector3.Dot(Flat(d), side);
-                if (along < was - 0.3f || along > leg.len + 0.3f || Mathf.Abs(across) > s.jyWallThick * 0.5f + 0.45f || Mathf.Abs(d.y) > s.jyWallHigh + 0.5f) continue;
-                o.AddVelocity(side * (across >= 0f ? 3.2f : -3.2f) + Vector3.up * 1f);   // (a bump on the bottom, aside)
+                if (along < was - 0.4f || along > leg.len + 0.4f || Mathf.Abs(across) > leg.thick * 0.5f + 0.55f || Mathf.Abs(d.y) > leg.high + 0.5f) continue;
+                Vector3 back = side * (across >= 0f ? 1f : -1f);
+                if (leg.bounced.Add(o))
+                {
+                    o.AddVelocity(back * s.jyWallBounce + Vector3.up * s.jyWallBounceUp);
+                    o.LastSkillHit = "성벽에 튕김";
+                    Fx(SkillFxKind.S3Hit, o, o.bodies[(int)BodyId.Head].position, back, 1);
+                }
+                else o.AddVelocity(back * 1.5f);   // (still in its way: out of it)
             }
         }
 
@@ -365,7 +380,7 @@ namespace ChessFight.RagdollLab
                     planTime += dt;
                     HoldStill(0.05f);
                     if (planTime < s.jyTWallPrep) break;
-                    JyStartLeg(s, FeetPoint + planDir * 0.8f, planDir, s.jyTWallLength, s.jyTWallSpeed);
+                    JyStartLeg(s, FeetPoint + planDir * 0.8f, planDir, s.jyTWallLength, s.jyTWallSpeed, s.jyTWallHigh, s.jyTWallThick);
                     planPhase = PlanPhase.Active;
                     planTime = 0f;
                     SkillDetail = "성벽이 뻗어요 (F = 가르기)";
@@ -391,8 +406,8 @@ namespace ChessFight.RagdollLab
                             // The split: both ways at its head.
                             JyEndLeg(stem, s.jyTWallSeconds + 0.3f);
                             Vector3 at = stem.a + stem.dir * stem.len, side = Vector3.Cross(Vector3.up, stem.dir);
-                            JyStartLeg(s, at, side, s.jyTWallWing, s.jyTWallSpeed);
-                            JyStartLeg(s, at, -side, s.jyTWallWing, s.jyTWallSpeed);
+                            JyStartLeg(s, at, side, s.jyTWallWing, s.jyTWallSpeed, s.jyTWallHigh, s.jyTWallThick);
+                            JyStartLeg(s, at, -side, s.jyTWallWing, s.jyTWallSpeed, s.jyTWallHigh, s.jyTWallThick);
                             planNote |= JyWingsNote;
                             planPoint = at;
                             Fx(SkillFxKind.JyTWall, null, at, stem.dir, 1);
@@ -446,7 +461,7 @@ namespace ChessFight.RagdollLab
                     planDir = jyCloneDir;
                     planPoint = jyClone;
                     HaltDash();
-                    JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength, s.jyBuildSpeed);
+                    JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength, s.jyBuildSpeed, s.jyWallHigh, s.jyWallThick);
                     SkillDetail = "성벽 짓기 (W A S D = 꺾기, F = 끝내기)";
                     Fx(SkillFxKind.JyBuild, null, jyClone, jyCloneDir, 0, s.jyBuildLength);
                     break;
@@ -481,7 +496,7 @@ namespace ChessFight.RagdollLab
                             planNote = (byte)jyBuildTurns;   // (every PC's screen shows the turns left)
                             jyBuildTurnWait = s.jyBuildTurnCool;
                             Fx(SkillFxKind.JyBuild, null, jyClone, jyCloneDir, 1, jyBuildTurns);
-                            if (!jyBuildGap) JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength - jyBuildBuilt, s.jyBuildSpeed);
+                            if (!jyBuildGap) JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength - jyBuildBuilt, s.jyBuildSpeed, s.jyWallHigh, s.jyWallThick);
                         }
                     }
                     jyBuildMoveWas = held;
@@ -505,7 +520,7 @@ namespace ChessFight.RagdollLab
                     else if (floor && jyBuildGap)
                     {
                         jyBuildGap = false;
-                        cur = JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength - jyBuildBuilt, s.jyBuildSpeed);
+                        cur = JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength - jyBuildBuilt, s.jyBuildSpeed, s.jyWallHigh, s.jyWallThick);
                     }
                     if (!jyBuildGap && cur != null && !cur.done)
                     {
@@ -573,36 +588,6 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the walls' bumps, the keys, the states
 
-        /// <summary>An enemy running into one of these walls falls over (thrown back off it).</summary>
-        void JyWallBumps(PawnRushSkillParams s)
-        {
-            for (int i = jyWalls.Count - 1; i >= 0; i--)
-            {
-                var (wall, bumped) = jyWalls[i];
-                if (wall == null || !wall.Standing)
-                {
-                    jyWalls.RemoveAt(i);
-                    continue;
-                }
-                Vector3 a = wall.From, b = wall.To, line = Flat(b - a);
-                if (line.sqrMagnitude < 0.04f) continue;
-                Vector3 along = line.normalized, face = Vector3.Cross(Vector3.up, along);
-                foreach (var o in All)
-                {
-                    if (!UltFoe(o) || bumped.Contains(o) || o.State != PawnState.Active) continue;
-                    Vector3 d = Flat(o.bodies[0].position - a);
-                    float t = Vector3.Dot(d, along), off = Vector3.Dot(d, face);
-                    if (t < -0.2f || t > line.magnitude + 0.2f || Mathf.Abs(off) > s.jyWallThick * 0.5f + 0.55f) continue;
-                    Vector3 v = Flat(o.bodies[0].linearVelocity);
-                    Vector3 out_ = off >= 0f ? face : -face;
-                    if (-Vector3.Dot(v, out_) < (s.rampartBump > 0f ? s.rampartBump : 3f)) continue;
-                    bumped.Add(o);
-                    SkillHit(o, out_ * 2.5f + Vector3.up * 1.5f, true, "성벽");
-                    Fx(SkillFxKind.S3Hit, o, o.bodies[(int)BodyId.Head].position, out_, 1);
-                }
-            }
-        }
-
         /// <summary>Before the run (SetFourJYKeys): the strongman's buttons, the clone's keys.</summary>
         void SetFourJYCKeys()
         {
@@ -636,7 +621,7 @@ namespace ChessFight.RagdollLab
 
         void UpdateSetFourJYCStates(PawnRushSkillParams s, float dt)
         {
-            if (jyWalls.Count > 0) JyWallBumps(s);
+            // (2026-11-27: no bump off a standing wall any more - an enemy may climb over it; it bounces only as it rises.)
         }
 
         void ClearSetFourJYCStates()

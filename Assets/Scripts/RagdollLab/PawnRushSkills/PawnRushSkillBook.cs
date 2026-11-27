@@ -170,8 +170,10 @@ namespace ChessFight.RagdollLab
                 "키 = 누르고 있는 옆 이동 키 쪽으로 (없으면 오른쪽) 3 m 쭉 미끄러짐 (0.4초), 앞으로 달리던 속도는 그대로 · 바닥이 끊기는 곳 앞에서 멈춤\n닿는 적을 옆으로 뻥 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.Timber, "넘어간다~!", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Block | SkillTag.Ally,
                 "키 = 1초 동안 키 8 m 탑으로 자람 (제자리, 조작 없음) · 쓰러질 줄 8 × 2 m에 그림자, 0.5초에 앞으로 쓰러짐\n그 줄의 적: 콰당! 2초 · 쓰러진 탑은 다리가 아님 (아무도 못 섬), 1초 뒤 룩은 밑동에서 일어남 · 상급 · 쿨 30초"),
-            Made(PawnRushSkillIds.GatePig, "돼지", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Block,
-                "키 = 2초 동안 성문을 벌려 앞쪽 (60°, 8 m)의 적을 빨아들임, 셋까지 · 그동안 걷기만\n삼킨 적을 2초 뒤 (또는 다시 누르면) 뒤로 뻥 뱉음 · 상급 · 쿨 30초"),
+            // (Named on 2026-11-27, the user: "이름을 7번째 행의 돼지로 바꾸고": the chess "pigs on the seventh", the rooks
+            // that eat up the seventh rank; Kirby's inhale its look.)
+            Made(PawnRushSkillIds.GatePig, "7번째 행의 돼지", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Block,
+                "키 = 2초 동안 성문을 크게 벌려 앞쪽 (60°, 8 m)의 적을 바람째 빨아들임, 셋까지 · 그동안 걷기만\n삼키면 몸이 빵빵해지고, 2초 뒤 (또는 다시 누르면) 별이 되어 뒤로 뿅 뱉음 · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.Mower, "잔디깎이", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
                 "키 = 3초 동안 머리 톱니가 돎 (빨라지지 않음, 몰 수 있음)\n닿는 적을 위로 쾅 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.RookLift, "룩 리프트", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,

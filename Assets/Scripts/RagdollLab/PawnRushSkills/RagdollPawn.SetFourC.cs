@@ -289,7 +289,7 @@ namespace ChessFight.RagdollLab
                     SpitAll4(s);
                     planPhase = PlanPhase.Active;
                     planTime = 0f;
-                    SkillDetail = "돼지 (성문 열림)";
+                    SkillDetail = "7번째 행의 돼지 (성문 열림)";
                     Fx(SkillFxKind.S4Pig, null, Chest, FlatDir(facing), 0, s.pigSeconds);
                     break;
                 case PlanPhase.Active:
@@ -322,7 +322,7 @@ namespace ChessFight.RagdollLab
                     if (planTime < s.pigSeconds && !(press && planTime > 0.3f && swallowed4.Count > 0)) break;
                     // The gate shuts on what it has; it is spat out pigHold later (or on the key).
                     Fx(SkillFxKind.S4Pig, null, Chest, face, 3);
-                    SkillDetail = swallowed4.Count > 0 ? $"돼지: {swallowed4.Count}명 삼킴" : "돼지 (아무도 없음)";
+                    SkillDetail = swallowed4.Count > 0 ? $"7번째 행의 돼지: {swallowed4.Count}명 삼킴" : "7번째 행의 돼지 (아무도 없음)";
                     planPhase = PlanPhase.Recovery;
                     planTime = 0f;
                     if (press || swallowed4.Count == 0) planTime = s.pigHold;   // (the key again: out at once)
@@ -364,7 +364,7 @@ namespace ChessFight.RagdollLab
                 IgnorePiece(o, false);
                 Fx(SkillFxKind.S4Pig, o, bodies[0].position + back * 0.8f, back, 2);   // (in sight again before its 콰당!)
                 o.GiveCc(Cc4.Flop, 0.8f, this);   // (down a moment where it lands, not the rest of its time inside)
-                SkillHit(o, Throw4(back + Vector3.Cross(Vector3.up, back) * ((n - 2) * 0.3f), 2), true, "돼지");
+                SkillHit(o, Throw4(back + Vector3.Cross(Vector3.up, back) * ((n - 2) * 0.3f), 2), true, "7번째 행의 돼지");
                 Fx(SkillFxKind.S3Hit, o, o.LassoBelly, back, n);
             }
             swallowed4.Clear();

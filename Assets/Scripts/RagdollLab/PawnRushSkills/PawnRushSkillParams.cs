@@ -1198,7 +1198,11 @@ namespace ChessFight.RagdollLab
         public float jyStepDist = 3f, jyStepTime = 0.35f, jyStepCrouch = 0.1f, jyDiagWindow = 1f, jyDiagInner = 25f, jyDiagOuter = 65f, jyDiagReach = 2.5f, jyDiagLunge = 0.18f;
         [Header("JY · 폰 앙파상-밧줄 (중급)")]
         [Tooltip("가장 짧게 · 길게 던지는 거리 (m), 다 돌리기까지 (초), 매듭이 걸리는 거리 (m), 끌려오는 빠르기 (m/s), 폰이 당겨지는 더함 (m/s), 당기는 시간 (초), 뒷목을 치는 거리 (m), 콰당! (초)")]
-        public float jyRopeShort = 4f, jyRopeLong = 10f, jyRopeSpin = 1f, jyRopeCatch = 0.7f, jyRopePull = 8f, jyRopeLunge = 4f, jyRopeTime = 1f, jyRopeChop = 1.2f, jyRopeFlop = 1.5f;
+        public float jyRopeShort = 1.4f, jyRopeLong = 3.4f, jyRopeSpin = 1f, jyRopeCatch = 1.3f, jyRopePull = 8f, jyRopeLunge = 4f, jyRopeTime = 1f, jyRopeChop = 1.2f, jyRopeFlop = 1.5f;
+        // (2026-11-27, the user: "스킬 거리를 3분의 1로 줄이고, 맞는 판정 영역은 더 크게": 4-10 m was the reach, 0.7 m the
+        // catch; the catch is the pieces' alone - the knot meets the floor and the walls as a small ball, jyRopeKnot.)
+        [Tooltip("밧줄 매듭이 바닥 · 벽에 닿는 크기 (m, 반지름)")]
+        public float jyRopeKnot = 0.25f;
         [Header("JY · 나이트 점프&밟기 (중급)")]
         [Tooltip("준비 (초), 솟는 높이 (m), 무늬 거리 (m), 뛴 자리보다 높은 적 빼기 (m), 내리꽂기 (초), 머리 딛고 튀기 (m), 포크 둘레 (m), 포크 묶임 (초)")]
         public float jyJumpPrep = 0.15f, jyJumpHigh = 3f, jyMarkRange = 6f, jyMarkAbove = 1f, jyDiveTime = 0.3f, jyStompBounce = 1f, jyForkRange = 3f, jyForkBind = 1.5f;
@@ -1223,10 +1227,14 @@ namespace ChessFight.RagdollLab
         public float jyStrongPrep = 0.3f, jyStrongSeconds = 15f, jyStrongScale = 1.5f, jyStrongPush = 0.3f, jyStrongMove = 0.9f, jyStrongReach = 2f, jyStrongThrow = 4f, jyStrongThrowHigh = 1.5f, jyStrongEscape = 3f;
         [Header("JY · 룩 벨코즈 q 성벽 (중급) · 성벽 짓기 (상급)")]
         [Tooltip("벽 높이 (m), 두께 (m) · T자: 준비 (초), 뻗는 빠르기 (m/s), 곧은 길이 (m), 양쪽 날개 (m), 서 있는 시간 (초)")]
-        public float jyWallHigh = 2f, jyWallThick = 0.6f, jyTWallPrep = 0.15f, jyTWallSpeed = 20f, jyTWallLength = 10f, jyTWallWing = 4f, jyTWallSeconds = 5f;
+        public float jyWallHigh = 2f, jyWallThick = 0.6f, jyTWallPrep = 0.15f, jyTWallSpeed = 26f, jyTWallLength = 10f, jyTWallWing = 8f, jyTWallSeconds = 5f;
+        // (2026-11-27, the user: "좌/우로 뻗어나가는 거리가 너무 짧음. 더 길게하고, 벽의 크기도 더 크고 속도를 조금 더 빠르게":
+        // the wings were 4 m, the speed 20 m/s, the wall 2 m high and 0.6 m thick like the clone's.)
+        [Tooltip("벨코즈 q 성벽: 높이 (m), 두께 (m) · 솟을 때 닿은 적을 튕기는 빠르기 (m/s), 위로 (m/s)")]
+        public float jyTWallHigh = 3f, jyTWallThick = 0.9f, jyWallBounce = 5.5f, jyWallBounceUp = 2.5f;
         [Tooltip("성벽 짓기: 분신 빠르기 (m/s), 벽 길이 (m), 꺾기 쿨 (초), 다 지은 뒤 서 있는 시간 (초)")]
         public float jyBuildSpeed = 10f, jyBuildLength = 24f, jyBuildTurnCool = 0.5f, jyBuildSeconds = 5f;
         [Tooltip("성벽 짓기: 꺾는 횟수")]
-        public int jyBuildTurns = 4;
+        public int jyBuildTurns = 5;   // (2026-11-27: "벽 꺾는건 1번 더 가능해야함", four before)
     }
 }

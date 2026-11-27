@@ -476,6 +476,90 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        // The rooks stuffed now, and how many each holds (the gulps less the spits).
+        readonly Dictionary<RagdollPawn, int> pigFull = new Dictionary<RagdollPawn, int>();
+
+        /// <summary>Kirby's mouthful: the rook big and round with what it swallowed, wobbling under it, sweating a little,
+        /// until it is spat out.</summary>
+        void PigStuffed(RagdollPawn by, RagdollPawn who, float lvl)
+        {
+            bool started = pigFull.TryGetValue(by, out int had) && had > 0;
+            pigFull[by] = had + 1;
+            if (started) return;
+            float t0 = Clock;
+            kit.Run(10f, (fx, d) =>
+            {
+                if (by == null || !pigFull.TryGetValue(by, out int n) || n <= 0)
+                {
+                    if (by != null) pigFull.Remove(by);
+                    return false;
+                }
+                float t = Clock - t0, grow = Kit.EaseOutBack(Mathf.Clamp01(t / 0.25f));
+                float wob = Mathf.Sin(t * 13f) * 0.05f;
+                WantGiant(by, 1f + (0.12f + 0.04f * n) * grow, 20f);
+                WantStretch(by, new Vector3(1f + (0.2f + wob) * grow, 1f - (0.08f - wob * 0.5f) * grow, 1f + (0.2f - wob) * grow));
+                if (Random.value < 0.03f) CmPoof(DrawnHead(by) + Vector3.up * 0.1f, CmSweat, 1, 0.12f, 0.07f, 0.4f, 0.3f);
+                return true;
+            });
+        }
+
+        /// <summary>Spat out as a star (Kirby's): a gold star round the enemy as it flies, spinning, a trail behind it; where it
+        /// comes down, a burst of cloud, little stars and a ring.</summary>
+        void PigSpitStar(RagdollPawn who, Vector3 way, float lvl)
+        {
+            var star = CmProp(S4StarMesh(), CmGold, "Spat star", 0.016f);
+            CmStreak(who, CmGold, 0.7f, 0.3f, 0.22f);
+            bool landed = false;
+            float t0 = Clock;
+            var f = kit.Run(1.4f, (fx, d) =>
+            {
+                if (who == null || landed) return false;
+                float t = Clock - t0;
+                Vector3 c = who.Hips.position + Vector3.up * 0.15f;
+                float s = Kit.EaseOutBack(Mathf.Clamp01(t / 0.12f)) * 1.25f;
+                CmPlace(star, c, Quaternion.LookRotation(way, Vector3.up) * Quaternion.AngleAxis(t * 900f, Vector3.forward), Vector3.one * s);
+                if (t > 0.25f && who.Hips.position.y - Ground(who.Hips.position + Vector3.up).y < 0.75f)
+                {
+                    landed = true;
+                    Vector3 at = Ground(who.Hips.position + Vector3.up) + Vector3.up * 0.1f;
+                    CmFlash(at + Vector3.up * 0.4f, 0.9f, 10);
+                    CmPoof(at + Vector3.up * 0.3f, CmWhite, 9, 1.1f, 0.42f, 0.6f, 0.5f);
+                    CmPoof(at + Vector3.up * 0.4f, CmGold, 6, 0.9f, 0.16f, 0.7f, 1.2f);
+                    JyWord("팡!", at + Vector3.up * 0.8f, JyWordGold, who);
+                    UltClip(UltClipId.Crack, 0.6f * lvl, 1.6f);
+                    UltClip(UltClipId.Shimmer, 0.6f * lvl, 1.9f, 0.05f);
+                    PigBurstRing(at);
+                    return false;
+                }
+                return true;
+            });
+            f.props.Add(star);
+        }
+
+        /// <summary>The landing's ring: a band of colour opening out over the floor and fading.</summary>
+        void PigBurstRing(Vector3 at)
+        {
+            var ring = new Kit.Tile(kit, "Spat star ring");
+            float t0 = Clock;
+            var f = kit.Run(0.5f, (fx, d) =>
+            {
+                float t = (Clock - t0) / 0.5f;
+                ring.Floor(at + Vector3.up * 0.04f, Vector3.forward, Vector2.one * (0.6f + 2.6f * Kit.EaseOutBack(Mathf.Clamp01(t * 1.4f))));
+                ring.shape = 1f;
+                ring.inner = 0.78f;
+                ring.fill = Kit.A(Color.Lerp(Kit.Hex("#FFE066"), Kit.Hex("#FF9DD6"), t), 0.85f * (1f - t));
+                ring.ink = Kit.A(Kit.Hex("#7A3A9C"), 0.6f * (1f - t));
+                ring.inkWidth = 0.02f;
+                ring.core = Color.clear;
+                ring.rim = Color.clear;
+                ring.stripe = Color.clear;
+                ring.fade = 1f;
+                ring.Apply();
+                return true;
+            });
+            f.tiles.Add(ring);
+        }
+
         void S4PigFx(SkillFxEvent e, float lvl)
         {
             var by = e.by;
@@ -490,12 +574,17 @@ namespace ChessFight.RagdollLab
                     var left = CmProp(kit.RoundBox(new Vector3(0.3f, 0.66f, 0.05f), 0.03f), CmWood, "Gate leaf", 0.014f);
                     var right = CmProp(kit.RoundBox(new Vector3(0.3f, 0.66f, 0.05f), 0.03f), CmWood, "Gate leaf", 0.014f);
                     var door = CmProp(S4cCylinderMesh(), CmHole, "Gate doorway", 0.01f);
-                    const int N = 5;
+                    // 2026-11-27 (the user: "별의 커비 흡입 장면을 더 참고"): the inhale as Kirby's - air curling in from all over
+                    // the cone in many streaks, dust and bits carried along them, the rook leaning back to draw it in, the
+                    // enemies in it leaning into the pull with their feet scraping.
+                    const int N = 11;
                     var streaks = new Kit.Strip[N];
-                    for (int i = 0; i < N; i++) streaks[i] = new Kit.Strip(kit, CmWhite) { core = Color.white, coreShare = 0.5f, inkShare = 0.2f };
-                    var pts = new List<Vector3>(3);
-                    float openT = -1f, shutT = -1f;
+                    for (int i = 0; i < N; i++) streaks[i] = new Kit.Strip(kit, CmSoap) { core = Color.white, coreShare = 0.55f, inkShare = 0.16f };
+                    var pts = new List<Vector3>(6);
+                    float openT = -1f, shutT = -1f, nextBit = 0f;
                     UltClip(UltClipId.Wind, 0.8f * lvl, 0.8f);
+                    UltClip(UltClipId.Riser, 0.5f * lvl, 0.7f);   // ("흐으읍—")
+                    JyWord("흐으읍!", by.Hips.position + Vector3.up * 0.6f, JyWordWhite, by);
                     var f = kit.Run(seconds + 6f, (fx, d) =>
                     {
                         if (by == null) return false;
@@ -514,16 +603,50 @@ namespace ChessFight.RagdollLab
                         for (int i = 0; i < N; i++)
                         {
                             if (st == 1) { streaks[i].Hide(); continue; }
-                            float a = (i - (N - 1) * 0.5f) * cone / N;
-                            float k = Mathf.Repeat(fx.age * 1.6f + i * 0.21f, 1f);
-                            Vector3 from = mouth + Quaternion.AngleAxis(a, Vector3.up) * face * range * 0.6f;
-                            Vector3 tip = Vector3.Lerp(from, mouth, k), tail = Vector3.Lerp(from, mouth, Mathf.Max(0f, k - 0.25f));
+                            // Each from its own spot in the cone (near and far, high and low), curling in as it comes.
+                            float a = (i - (N - 1) * 0.5f) * cone * 1.1f / N + 6f * Mathf.Sin(i * 2.3f);
+                            float speed = 1.9f + 0.6f * Mathf.Repeat(i * 0.37f, 1f);
+                            float k = Mathf.Repeat(fx.age * speed + i * 0.17f, 1f);
+                            float far = range * (0.45f + 0.4f * Mathf.Repeat(i * 0.61f, 1f));
+                            Vector3 from = mouth + Quaternion.AngleAxis(a, Vector3.up) * face * far + Vector3.up * (0.6f * Mathf.Sin(i * 1.7f));
+                            float curl = (i % 2 == 0 ? 1f : -1f) * 0.9f;
                             pts.Clear();
-                            pts.Add(tail);
-                            pts.Add((tail + tip) * 0.5f);
-                            pts.Add(tip);
-                            streaks[i].Build(pts, j => 0.07f, kit.Eye);
+                            for (int j = 0; j < 5; j++)
+                            {
+                                float q = Mathf.Clamp01(k - 0.32f + j * 0.08f);
+                                Vector3 p = Vector3.Lerp(from, mouth, q * q * (3f - 2f * q));
+                                p += side * (curl * Mathf.Sin(q * Mathf.PI) * (1f - q));
+                                pts.Add(p);
+                            }
+                            streaks[i].Build(pts, j => 0.03f + 0.05f * j / 4f, kit.Eye);
                             streaks[i].Apply();
+                        }
+                        if (st != 1)
+                        {
+                            // Drawing in: leaning back a little, puffing as it breathes in.
+                            WantPose(by, Quaternion.AngleAxis(-9f * open, side), false);
+                            WantStretch(by, new Vector3(1f + 0.06f * open, 1f - 0.03f * open, 1f + 0.06f * open));
+                            // Bits of dust and leaves carried in along the air.
+                            if (Clock >= nextBit)
+                            {
+                                nextBit = Clock + 0.07f;
+                                float ba = Random.Range(-cone * 0.5f, cone * 0.5f);
+                                Vector3 bit = mouth + Quaternion.AngleAxis(ba, Vector3.up) * face * Random.Range(range * 0.3f, range * 0.8f);
+                                CmPoof(Ground(bit + Vector3.up) + Vector3.up * 0.2f, CmDust, 1, 0.1f, Random.Range(0.08f, 0.16f), 0.5f, 0.2f, (mouth - bit) * 1.6f);
+                            }
+                            // The enemies in it lean into the pull, feet scraping.
+                            foreach (var o in RagdollPawn.All)
+                            {
+                                if (o == null || o == by || o.Team == by.Team || o.State != PawnState.Active || s4cSwallowed.Contains(o)) continue;
+                                Vector3 off = o.Hips.position - mouth;
+                                off.y = 0f;
+                                if (off.magnitude > range || Vector3.Angle(face, off) > cone * 0.5f) continue;
+                                Vector3 toMouth = -off.normalized, axis = Vector3.Cross(Vector3.up, toMouth);
+                                float pull = Mathf.Clamp01(1.2f - off.magnitude / range) * open;
+                                WantPose(o, Quaternion.AngleAxis(28f * pull + 4f * Mathf.Sin(Clock * 30f) * pull, axis), true);
+                                WantStretch(o, new Vector3(1f - 0.12f * pull, 1f + 0.1f * pull, 1f - 0.12f * pull));
+                                if (Random.value < 0.12f * pull) CmPoof(o.FeetPoint + Vector3.up * 0.05f, CmDust, 1, 0.1f, 0.12f, 0.35f, 0.15f, toMouth * 0.6f);
+                            }
                         }
                         return true;
                     });
@@ -540,10 +663,11 @@ namespace ChessFight.RagdollLab
                     if (who == null) return;
                     s4cSwallowed.Add(who);
                     CmPoof(e.at, CmWhite, 5, 0.5f, 0.24f, 0.35f, 0.4f);
-                    PopWord("꿀꺽", e.at + Vector3.up * 0.9f, Kit.Hex("#FFB0C8"), 0.4f, 0.8f);
+                    JyWord("쏙!", e.at + Vector3.up * 0.4f, JyWordWhite, by);
                     if (by != null) kit.AddSquash(by, Kit.SquashKind.Bump);
                     UltClip(UltClipId.SubDrop, 0.7f * lvl, 1.6f);
                     S4cHideWhile(who, () => s4cSwallowed.Contains(who), 7f);
+                    if (by != null) PigStuffed(by, who, lvl);
                     break;
                 }
                 case 2:
@@ -553,9 +677,11 @@ namespace ChessFight.RagdollLab
                     if (who != null) s4cSwallowed.Remove(who);
                     CmFlash(e.at, 0.5f, 8);
                     CmPoof(e.at, CmWhite, 5, 0.6f, 0.26f, 0.35f, 0.4f);
-                    PopWord("퉤!", e.at + Vector3.up * 0.9f, Kit.Hex("#FFB0C8"), 0.45f, 0.8f);
-                    if (who != null) CmStreak(who, CmWhite, 0.6f, 0.2f, 0.16f);
+                    JyWord("뿅!", e.at + Vector3.up * 0.5f, JyWordGold, by);
                     UltClip(UltClipId.Crack, 0.7f * lvl, 1.3f);
+                    UltClip(UltClipId.Shimmer, 0.5f * lvl, 1.4f);
+                    if (by != null && pigFull.TryGetValue(by, out int full)) pigFull[by] = Mathf.Max(0, full - 1);
+                    if (who != null) PigSpitStar(who, FlatDirOr(e.dir), lvl);
                     break;
                 }
                 default:
