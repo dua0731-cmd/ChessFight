@@ -47,6 +47,9 @@ namespace ChessFight.RagdollLab.Editor
             if (w == null) return;
             if (frame == 120 && !w.Open)
             {
+                // As a player who is not the room's manager sees it in the skill test (the piece cheat theirs, the options not).
+                w.MyPiece = () => PieceKind.Pawn;
+                w.Manager = () => false;
                 w.Toggle();
                 w.ShotPick(0, false);
             }

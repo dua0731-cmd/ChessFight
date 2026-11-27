@@ -1169,6 +1169,9 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the options (right)
 
         static readonly string[] UltText = { "켬", "끔" }, CooldownText = { "기본", "50%", "25%", "없음" };
+        // The piece cheat's row, in the user's order ("기물 변경 - 폰/비숍/나이트/룩/퀸").
+        static readonly PieceKind[] CheatPieces = { PieceKind.Pawn, PieceKind.Bishop, PieceKind.Knight, PieceKind.Rook, PieceKind.Queen };
+        static readonly string[] CheatPieceNames = { "폰", "비숍", "나이트", "룩", "퀸" }, CheatPieceTo = { "폰으로", "비숍으로", "나이트로", "룩으로", "퀸으로" };
         static readonly string[] UnlockKeys = { "F", "E", "R" };
 
         void DrawOptions(PawnRushLoadout lo, Rect r, Event e)
@@ -1179,7 +1182,7 @@ namespace ChessFight.RagdollLab
             float inner = r.width - 28f;
             measure.text = help;
             float helpH = small.CalcHeight(measure, inner);
-            float h = 12f + 30f + (manager ? 0f : 20f) + 22f + 32f + 22f + 22f + 32f + 22f + 22f + 32f + 4f + 22f + 32f + 22f + 22f + 32f + 22f
+            float h = 12f + 30f + (MyPiece != null ? 22f + 38f : 0f) + (manager ? 0f : 20f) + 22f + 32f + 22f + 22f + 32f + 22f + 22f + 32f + 4f + 22f + 32f + 22f + 22f + 32f + 22f
                       + (room ? 22f + 32f + 22f : 0f) + 8f + 30f + 34f + 12f + helpH + 12f + 44f;
             r.height = Mathf.Min(r.height, h);
             Fill(r, Panel);
@@ -1187,6 +1190,18 @@ namespace ChessFight.RagdollLab
             float x = r.x + 14f, y = r.y + 12f;
             GUI.Label(new Rect(x, y, inner, 26f), "<b>스킬 옵션</b>", title);
             y += 30f;
+            // The piece cheat (2026-11-27, the user: "기물 변경 치트는 왜 없냐?" - it was only under the piece's picture): this
+            // player's own piece at once, everyone's (not only the manager's), so it stands above the options he alone changes.
+            if (MyPiece != null)
+            {
+                GUI.Label(new Rect(x, y, inner, 20f), "<b>기물 변경</b>  <size=11><color=#9EA9BD>내 기물 · 누구나</color></size>", label);
+                y += 22f;
+                int litPiece = System.Array.IndexOf(CheatPieces, MyPiece());
+                int pickPiece = Segments(x, y, 30f, CheatPieceNames, litPiece, (inner + 4f) / 5f);
+                if (pickPiece >= 0 && pickPiece != litPiece && Change(PawnRushLoadout.OpPiece, (int)CheatPieces[pickPiece]))
+                    Say($"{CheatPieceTo[pickPiece]} 바꿨어요", false);
+                y += 38f;
+            }
             if (!manager)
             {
                 var oldWarn = smallOne.normal.textColor;
