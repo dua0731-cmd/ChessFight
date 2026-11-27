@@ -182,7 +182,9 @@ namespace ChessFight.RagdollLab
         /// <summary>The piece cheat ("기물 변경 - 폰/비숍/나이트/룩/퀸"): the asker's piece becomes this one at once.</summary>
         bool ChangePiece(RagdollPawn asker, int value)
         {
-            if (asker == null || value < 0 || value > (int)PieceKind.King) return false;
+            // (Any piece the game has: the queen is the last of PieceKind, after the king - 2026-11-27, the user: "퀸은 이 기물로
+            // 바꾸기 버튼이 안먹히던데?", it was refused as past the king.)
+            if (asker == null || !ChessPieces.IsValid(value)) return false;
             var kind = (PieceKind)value;
             if (kind == PieceKind.King || asker.Piece == kind) return false;
             var driver = asker.GetComponent<RagdollDriver>();
