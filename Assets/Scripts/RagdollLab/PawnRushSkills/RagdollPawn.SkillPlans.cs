@@ -68,7 +68,18 @@ namespace ChessFight.RagdollLab
         PieceKind skillPiece => oldHome >= 0 ? (PieceKind)oldHome : piece;
         public PieceKind SkillPiece => skillPiece;
 
-        PawnRushLoadout Loadout => PawnRushSkills != null ? PawnRushSkills.loadout : null;
+        /// <summary>This player's own slots (2026-11-27: each player picks its own in the skill test, PawnRushCourseSkills.OwnOf),
+        /// with the room's rules copied in; unset (a bot, any other round): the room's loadout.</summary>
+        public PawnRushLoadout OwnLoadout { get; set; }
+
+        PawnRushLoadout Loadout => OwnLoadout ?? (PawnRushSkills != null ? PawnRushSkills.loadout : null);
+
+        /// <summary>The normal slots closed now, a bit a slot (1 F, 2 E, 4 R): the skill test opens F at the first mini-game
+        /// place and E and R at the second unless the unlock cheat opens them (PawnRushCourseSkills.LocksFor).</summary>
+        public int SkillSlotLocks { get; set; }
+
+        /// <summary>A slot this piece may not use yet (<see cref="SkillSlotsOpen"/>, <see cref="SkillSlotLocks"/>).</summary>
+        public bool SlotLocked(int slot) => slot >= SkillSlotsOpen || (slot >= 0 && slot < PawnRushLoadout.MaxNormal && (SkillSlotLocks & (1 << slot)) != 0);
 
         /// <summary>How many slots this piece has now, and the skill in one (0: empty).</summary>
         public int SlotCount => Loadout != null && PawnRushLoadout.Row(piece) >= 0 && (piece != PieceKind.King || Loadout.KingSlots)
@@ -120,7 +131,7 @@ namespace ChessFight.RagdollLab
         /// and the others wait; with none under way each sees its own key and the first to start takes the step.</summary>
         void RunSlots(PawnRushSkillParams s, bool press, bool confirm, bool cancel, float dt)
         {
-            if (piece == PieceKind.King && (s.loadout == null || !s.loadout.KingSlots))
+            if (piece == PieceKind.King && (Loadout == null || !Loadout.KingSlots))
             {
                 // The king's row is empty (he was given one on 2026-11-20: a team has one of each piece): his call, as it
                 // was. With a skill in his row he plays his slots like any piece.
@@ -130,7 +141,7 @@ namespace ChessFight.RagdollLab
                 UpdateKingCall(s, press, cancel, dt);
                 return;
             }
-            var lo = s.loadout;
+            var lo = Loadout;
             // (The other slots' keys are in slotPress already: UpdateSkills put them there.)
             slotPress[0] = press;
             FeelSendKept(s, lo, dt);   // the hand feel: a key pressed a moment early goes now (RagdollPawn.HandFeel.cs)
@@ -166,9 +177,9 @@ namespace ChessFight.RagdollLab
                 // (A variant - a set's own numbers - runs on its skill's code: PawnRushSkillIds.BaseOf, RagdollPawn.SetSkills.cs.)
                 int id = PawnRushSkillIds.BaseOf(SlotSkill(k));
                 if (id == 0) continue;
-                if (k >= SkillSlotsOpen)
+                if (SlotLocked(k))
                 {
-                    // Not open yet: a course opens a piece's slots at its minigame places (SkillSlotsOpen, not wired yet).
+                    // Not open yet: the skill test opens a piece's slots at the course's mini-game places (SkillSlotLocks).
                     if (slotPress[k]) SkillDetail = "아직 안 열린 칸이에요";
                     continue;
                 }

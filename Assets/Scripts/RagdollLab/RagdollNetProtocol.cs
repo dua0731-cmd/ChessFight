@@ -115,6 +115,8 @@ namespace ChessFight.RagdollLab
         public bool interact;            // held (latched until sent)
         public Vector3 aim;
         public byte jumps, shoves, abilities, abilities2, skills;   // press counts (wrapping)
+        /// <summary>2026-11-27: the third slot's key (R, the skill test's), counted like the others.</summary>
+        public byte abilities3;
         public byte pieceAsk, pieceSeq;  // the piece asked for, and a number that changes with every ask (0 = none yet)
         public byte emoteAsk, emoteSeq;  // the emote slot asked for (1..4), and a number that changes with every ask (0 = none yet)
         public ushort eventAck;          // skill moments: everything up to this one has arrived
@@ -157,6 +159,7 @@ namespace ChessFight.RagdollLab
         /// aim, the confirmations and the link figures wait for the slot.</summary>
         public bool DiffersFrom(in RagdollLabInput sent) =>
             jumps != sent.jumps || shoves != sent.shoves || abilities != sent.abilities || abilities2 != sent.abilities2 || skills != sent.skills
+            || abilities3 != sent.abilities3
             || grab != sent.grab || sprint != sent.sprint || shoveHeld != sent.shoveHeld || interact != sent.interact || edgeHeld != sent.edgeHeld
             || supportHeld != sent.supportHeld || skillHeld != sent.skillHeld
             || pieceSeq != sent.pieceSeq || emoteSeq != sent.emoteSeq
@@ -236,10 +239,21 @@ namespace ChessFight.RagdollLab
         // that goes up with every change (never 0), the system, a byte of flags (1 only the room's manager changes it, 2 the
         // support slot off, 4 * the slot count: 1..3, PawnRushLoadout.slotCount), the twenty-four slots, the six stages. TypeLoadoutAsk: one change asked of the host (PawnRushLoadout.Apply's two numbers),
         // numbered like DevClear so the host takes it once.
+        // 2026-11-27 (the skill test's options): a second byte of flags (1 the ultimate's slot off, 2 * the cooldowns' step,
+        // 8 * the unlock cheat's three bits) and the mini-games each team has cleared (team 0's in bits 0-1, team 1's in
+        // bits 2-3: they open the slots the cheat leaves closed).
         public const byte TypeLoadout = 13;   // (12 on the skill lab; main's 12 is the unstuck ask)
-        public const int LoadoutBytes = 4 + 1 + 8 + 1 + 1 + 1 + PawnRushLoadout.Rows * PawnRushLoadout.Slots + PawnRushLoadout.Rows;   // 46 (six rows since the king has one, four slots since the queen has R)
+        public const int LoadoutBytes = 4 + 1 + 8 + 1 + 1 + 1 + 1 + 1 + PawnRushLoadout.Rows * PawnRushLoadout.Slots + PawnRushLoadout.Rows;   // 48 (six rows since the king has one, four slots since the queen has R)
         public const byte TypeLoadoutAsk = 14;
         public const int LoadoutAskBytes = 4 + 1 + 8 + 1 + 1 + 1 + 1;   // 17
+        // Each player's own slots (2026-11-27, the user: "스킬트리에서 스킬 지정은 방장만 가능한게 아니라 봇을 제외한 모든
+        // 플레이어들 모두 각자 가능하고, 전부 실시간으로 해당 셋팅이 동일하게 적용됨"). TypeSlots: a player's twenty-four slots,
+        // the host's to everyone (that player's id, a number that goes up with each change). TypeSlotsAsk: a client's own
+        // slots as it last kept them, to the host when it comes into the round (numbered: taken once).
+        public const byte TypeSlots = 15;
+        public const int SlotsBytes = 4 + 1 + 8 + 8 + 1 + PawnRushLoadout.Rows * PawnRushLoadout.Slots;   // 46
+        public const byte TypeSlotsAsk = 16;
+        public const int SlotsAskBytes = 4 + 1 + 8 + 1 + PawnRushLoadout.Rows * PawnRushLoadout.Slots;   // 38
         public const int HeaderBytes = 4 + 1 + 8;
         public const int MatchHeaderBytes = 4 + 1 + 8 + 2;
         public const int MaxMatchText = 400;
@@ -257,7 +271,7 @@ namespace ChessFight.RagdollLab
         // The wire's bodies are this pawn's: a mismatch does not compile (a constant division by zero).
         const int BodiesMatch = 1 / (RagdollPawn.Count == RagdollWire.Bodies ? 1 : 0);
         public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 1 + 1 + 1 + 3;         // 27
-        public const int LabInputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 1 + 3 + 5 + 2 + 2 + 4 + 2;   // 42
+        public const int LabInputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 1 + 3 + 6 + 2 + 2 + 4 + 2;   // 43 (the R key's count since 2026-11-27)
         public const int SwordInputBytes = LabInputBytes + WirePoint.Bytes;   // 50: the aimed point
 
         const float SmallestThreeRange = 0.70710678f;
@@ -354,6 +368,7 @@ namespace ChessFight.RagdollLab
             w.Write(input.abilities);
             w.Write(input.abilities2);
             w.Write(input.skills);
+            w.Write(input.abilities3);
             w.Write(input.pieceAsk);
             w.Write(input.pieceSeq);
             w.Write(input.emoteAsk);
@@ -403,6 +418,7 @@ namespace ChessFight.RagdollLab
             input.abilities = r.ReadByte();
             input.abilities2 = r.ReadByte();
             input.skills = r.ReadByte();
+            input.abilities3 = r.ReadByte();
             input.pieceAsk = r.ReadByte();
             input.pieceSeq = r.ReadByte();
             input.emoteAsk = r.ReadByte();
@@ -571,8 +587,8 @@ namespace ChessFight.RagdollLab
             return seq != 0;
         }
 
-        // JY-skill-lab: the loadout, the host's to everyone (TypeLoadout).
-        public static byte[] Loadout(ulong session, byte rev, PawnRushLoadout loadout)
+        // JY-skill-lab: the loadout, the host's to everyone (TypeLoadout); with the teams' mini-games cleared (0..3 each).
+        public static byte[] Loadout(ulong session, byte rev, PawnRushLoadout loadout, int games0 = 0, int games1 = 0)
         {
             var w = streams.Begin();
             w.Write(Magic);
@@ -582,6 +598,8 @@ namespace ChessFight.RagdollLab
             w.Write((byte)loadout.system);
             int count = Mathf.Clamp(loadout.slotCount, 1, PawnRushLoadout.MaxNormal);
             w.Write((byte)((loadout.hostOnly ? 1 : 0) | (loadout.supportOn ? 0 : 2) | (count << 2)));
+            w.Write((byte)((loadout.ultOn ? 0 : 1) | (Mathf.Clamp(loadout.cooldownStep, 0, 3) << 1) | ((loadout.unlockCheat & PawnRushLoadout.AllUnlocked) << 3)));
+            w.Write((byte)(Mathf.Clamp(games0, 0, 3) | (Mathf.Clamp(games1, 0, 3) << 2)));
             for (int row = 0; row < PawnRushLoadout.Rows; row++)
                 for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
                     w.Write((byte)Mathf.Clamp(loadout.Raw(row, slot), 0, 255));
@@ -589,9 +607,13 @@ namespace ChessFight.RagdollLab
             return streams.Finish();
         }
 
-        public static bool ReadLoadout(byte[] bytes, ulong session, out byte rev, PawnRushLoadout into)
+        public static bool ReadLoadout(byte[] bytes, ulong session, out byte rev, PawnRushLoadout into) =>
+            ReadLoadout(bytes, session, out rev, into, out _, out _);
+
+        public static bool ReadLoadout(byte[] bytes, ulong session, out byte rev, PawnRushLoadout into, out int games0, out int games1)
         {
             rev = 0;
+            games0 = games1 = 0;
             if (into == null || bytes == null || bytes.Length != LoadoutBytes) return false;
             var r = streams.Open(bytes);
             if (r.ReadUInt32() != Magic || r.ReadByte() != TypeLoadout || r.ReadUInt64() != session) return false;
@@ -599,16 +621,81 @@ namespace ChessFight.RagdollLab
             int system = r.ReadByte();
             int flags = r.ReadByte();
             int count = (flags >> 2) & 3;
-            if (rev == 0 || system < PawnRushLoadout.One || system > PawnRushLoadout.Many || (flags & ~0x0F) != 0 || count < 1) return false;
+            int flags2 = r.ReadByte();
+            int games = r.ReadByte();
+            if (rev == 0 || system < PawnRushLoadout.One || system > PawnRushLoadout.Many || (flags & ~0x0F) != 0 || count < 1
+                || (flags2 & ~0x3F) != 0 || (games & ~0x0F) != 0) return false;
             into.system = system;
             into.hostOnly = (flags & 1) != 0;
             into.supportOn = (flags & 2) == 0;
             into.slotCount = count;
+            into.ultOn = (flags2 & 1) == 0;
+            into.cooldownStep = (flags2 >> 1) & 3;
+            into.unlockCheat = (flags2 >> 3) & PawnRushLoadout.AllUnlocked;
+            games0 = games & 3;
+            games1 = (games >> 2) & 3;
             for (int row = 0; row < PawnRushLoadout.Rows; row++)
                 for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
                     into.Set(row, slot, r.ReadByte());
             for (int row = 0; row < PawnRushLoadout.Rows; row++) into.SetStage(row, r.ReadByte());
             return true;
+        }
+
+        // A player's own slots, the host's to everyone (TypeSlots).
+        public static byte[] Slots(ulong session, ulong player, byte rev, PawnRushLoadout own)
+        {
+            var w = streams.Begin();
+            w.Write(Magic);
+            w.Write(TypeSlots);
+            w.Write(session);
+            w.Write(player);
+            w.Write(rev);
+            for (int row = 0; row < PawnRushLoadout.Rows; row++)
+                for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
+                    w.Write((byte)Mathf.Clamp(own.Raw(row, slot), 0, 255));
+            return streams.Finish();
+        }
+
+        public static bool ReadSlots(byte[] bytes, ulong session, out ulong player, out byte rev, PawnRushLoadout into)
+        {
+            player = 0;
+            rev = 0;
+            if (into == null || bytes == null || bytes.Length != SlotsBytes) return false;
+            var r = streams.Open(bytes);
+            if (r.ReadUInt32() != Magic || r.ReadByte() != TypeSlots || r.ReadUInt64() != session) return false;
+            player = r.ReadUInt64();
+            rev = r.ReadByte();
+            for (int row = 0; row < PawnRushLoadout.Rows; row++)
+                for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
+                    into.Set(row, slot, r.ReadByte());
+            return rev != 0 && player != 0;
+        }
+
+        // A client's own slots as it last kept them, to the host (TypeSlotsAsk).
+        public static byte[] SlotsAsk(ulong session, byte seq, PawnRushLoadout own)
+        {
+            var w = streams.Begin();
+            w.Write(Magic);
+            w.Write(TypeSlotsAsk);
+            w.Write(session);
+            w.Write(seq);
+            for (int row = 0; row < PawnRushLoadout.Rows; row++)
+                for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
+                    w.Write((byte)Mathf.Clamp(own.Raw(row, slot), 0, 255));
+            return streams.Finish();
+        }
+
+        public static bool ReadSlotsAsk(byte[] bytes, ulong session, out byte seq, PawnRushLoadout into)
+        {
+            seq = 0;
+            if (into == null || bytes == null || bytes.Length != SlotsAskBytes) return false;
+            var r = streams.Open(bytes);
+            if (r.ReadUInt32() != Magic || r.ReadByte() != TypeSlotsAsk || r.ReadUInt64() != session) return false;
+            seq = r.ReadByte();
+            for (int row = 0; row < PawnRushLoadout.Rows; row++)
+                for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
+                    into.Set(row, slot, r.ReadByte());
+            return seq != 0;
         }
 
         // JY-skill-lab: one change to the loadout, a client's to the host (TypeLoadoutAsk).

@@ -2032,7 +2032,22 @@ public static class NetworkCoreTests
                 Check(room.Allows(0,false)&&room.Allows(PawnRushLoadout.OpSystem,false)&&!room.Allows(PawnRushLoadout.OpHostOnly,false)&&room.Allows(PawnRushLoadout.OpHostOnly,true),"open: anyone changes it, the manager alone locks it");
                 Check(room.Apply(PawnRushLoadout.OpHostOnly,1)&&room.hostOnly&&!room.Apply(PawnRushLoadout.OpHostOnly,1)&&!room.Allows(0,false)&&!room.Allows(PawnRushLoadout.OpPreset,false)&&room.Allows(0,true)&&room.Allows(PawnRushLoadout.OpHostOnly,true),"locked: the manager's alone");
                 var kept=PawnRushLoadout.Decode(room.Encode()); Check(kept.hostOnly&&kept.Same(room)&&!PawnRushLoadout.Decode("1|1,0,0,2,0,0,3,0,0,4,0,0,5,0,0|1,1,1,1,1").hostOnly&&PawnRushLoadout.Decode("1|1,0,0,2,0,0,3,0,0,4,0,0,5,0,0|1,1,1,1,1").Same(now),"the lock in the text; a text from before it reads as open");
-                var held=new PawnRushLoadout(); held.CopyFrom(room); Check(held.hostOnly&&held.Apply(PawnRushLoadout.OpHostOnly,0)&&!held.hostOnly&&room.hostOnly,"the lock is copied, and opened again"); });
+                var held=new PawnRushLoadout(); held.CopyFrom(room); Check(held.hostOnly&&held.Apply(PawnRushLoadout.OpHostOnly,0)&&!held.hostOnly&&room.hostOnly,"the lock is copied, and opened again");
+                // 2026-11-27: the skill test's options (the ultimate, the cooldowns, the unlock cheat) and each player's own slots.
+                var opts=PawnRushLoadout.Preset(0);
+                Check(opts.ultOn&&opts.cooldownStep==0&&opts.unlockCheat==PawnRushLoadout.AllUnlocked&&opts.CooldownFactor==1f&&opts.Unlocked(0)&&opts.Unlocked(2)&&opts.Unlocked(PawnRushLoadout.UltSlot)&&opts.Plays(PawnRushLoadout.UltSlot),"the options start as the game is: the ultimate on, the cooldowns as they are, every slot open");
+                Check(opts.Apply(PawnRushLoadout.OpUlt,0)&&!opts.ultOn&&!opts.Plays(PawnRushLoadout.UltSlot)&&!opts.Apply(PawnRushLoadout.OpUlt,0)&&opts.Apply(PawnRushLoadout.OpUlt,1)&&opts.Plays(PawnRushLoadout.UltSlot),"the ultimate off and on");
+                Check(opts.Apply(PawnRushLoadout.OpCooldown,1)&&opts.CooldownFactor==0.5f&&opts.Apply(PawnRushLoadout.OpCooldown,2)&&opts.CooldownFactor==0.25f&&opts.Apply(PawnRushLoadout.OpCooldown,3)&&opts.CooldownFactor==0f&&!opts.Apply(PawnRushLoadout.OpCooldown,4)&&!opts.Apply(PawnRushLoadout.OpCooldown,3),"the cooldowns: half, a quarter, none");
+                Check(opts.Apply(PawnRushLoadout.OpUnlock,5)&&opts.Unlocked(0)&&!opts.Unlocked(1)&&opts.Unlocked(2)&&opts.Unlocked(PawnRushLoadout.UltSlot)&&!opts.Apply(PawnRushLoadout.OpUnlock,8)&&!opts.Apply(PawnRushLoadout.OpUnlock,5),"the unlock cheat, a bit a slot");
+                var optsBack=PawnRushLoadout.Decode(opts.Encode());
+                Check(optsBack.Same(opts)&&optsBack.cooldownStep==3&&optsBack.unlockCheat==5&&optsBack.ultOn,"the options in the text and back");
+                var six=PawnRushLoadout.Decode("3|"+string.Join(",",new int[24])+"|1,1,1,1,1,1|0|2|1");
+                Check(six.system==PawnRushLoadout.Many&&six.ultOn&&six.cooldownStep==0&&six.unlockCheat==PawnRushLoadout.AllUnlocked&&six.slotCount==2,"a text from before the options reads as the game is");
+                var ownSlots=new PawnRushLoadout(); ownSlots.Set(0,0,PawnRushSkillIds.Trip4); ownSlots.CopyRulesFrom(opts);
+                Check(ownSlots.Raw(0,0)==PawnRushSkillIds.Trip4&&ownSlots.cooldownStep==3&&ownSlots.unlockCheat==5&&!ownSlots.Same(opts),"a player's own slots under the room's rules");
+                var slotsOnly=new PawnRushLoadout(); slotsOnly.CopyFrom(opts); slotsOnly.CopySlotsFrom(ownSlots);
+                Check(slotsOnly.Raw(0,0)==PawnRushSkillIds.Trip4&&slotsOnly.cooldownStep==3,"the slots alone copied");
+                Check(PawnRushLoadout.SlotOp(0)&&PawnRushLoadout.SlotOp(23)&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpStage)&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpPiece)&&PawnRushLoadout.OpPiece==38,"which changes are a player's own slots"); });
             Test("JY-skill-lab: the skill tree's two rules (11-26) - one, two or three of F, E and R play, and the support slot's switch", () => {
                 var lo=PawnRushLoadout.Preset(16); lo.system=PawnRushLoadout.Many;
                 Check(PawnRushLoadout.OpSlots==33&&PawnRushLoadout.OpSupport==34&&PawnRushLoadout.MaxNormal==3&&PawnRushLoadout.GameSlots==2&&lo.slotCount==2&&lo.supportOn

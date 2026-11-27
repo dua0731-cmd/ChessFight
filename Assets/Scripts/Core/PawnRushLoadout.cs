@@ -226,6 +226,21 @@ namespace ChessFight.Network
         public const int OpHostOnly = OpPreset + 1;       // 32: only the manager changes it (1) or everyone (0)
         public const int OpSlots = OpHostOnly + 1;        // 33: how many of the normal slots play (1..3, several a piece)
         public const int OpSupport = OpSlots + 1;         // 34: the support slot (G) plays (1) or not (0)
+        // The skill test's options (2026-11-27, the user: "궁극기 - on/off", "스킬 쿨타임 - 기본/50%감소/25%감소/없음",
+        // "스킬 해금 치트 - f/e/r"), the room manager's like the ones above.
+        public const int OpUlt = OpSupport + 1;           // 35: the ultimate's slot (Q) plays (1) or not (0)
+        public const int OpCooldown = OpUlt + 1;          // 36: the cooldowns' step (0 as they are, 1 half, 2 a quarter, 3 none)
+        public const int OpUnlock = OpCooldown + 1;       // 37: the unlock cheat, a bit a slot (1 F, 2 E, 4 R): open at once
+        /// <summary>Not a change to a loadout: the asker's piece becomes this one (its value: a PieceKind), the skill
+        /// test's piece cheat ("기물 변경 - 폰/비숍/나이트/룩/퀸"); the course makes it.</summary>
+        public const int OpPiece = OpUnlock + 1;          // 38
+
+        /// <summary>A change to one of a piece's slots (each player's own since 2026-11-27).</summary>
+        public static bool SlotOp(int op) => op >= 0 && op < OpStage;
+
+        /// <summary>The cooldowns' factor at each step of <see cref="cooldownStep"/>: as they are, half, a quarter, none.</summary>
+        public static readonly float[] CooldownFactors = { 1f, 0.5f, 0.25f, 0f };
+        public const int AllUnlocked = 7;
 
         /// <summary>The normal slots, F, E and R (the ultimate's, Q, apart): the most <see cref="slotCount"/> plays.</summary>
         public const int MaxNormal = Slots - 1;
@@ -241,6 +256,20 @@ namespace ChessFight.Network
         public int slotCount = GameSlots;
         /// <summary>The support slot (G: the team's leader brings its last runner up, RagdollPawn.Support.cs) plays.</summary>
         public bool supportOn = true;
+        /// <summary>The ultimate's slot (Q) plays.</summary>
+        public bool ultOn = true;
+        /// <summary>The cooldowns' step: 0 as they are, 1 half, 2 a quarter, 3 none (<see cref="CooldownFactors"/>).</summary>
+        public int cooldownStep;
+        /// <summary>The unlock cheat: a bit a normal slot (1 F, 2 E, 4 R) that is open at once; a slot without it opens at
+        /// the course's mini-game places (F at the first, E and R at the second: Docs/Skills/PAWN_RUSH_SKILL_SET4.md 1.1).
+        /// All open unless the room's manager takes one off.</summary>
+        public int unlockCheat = AllUnlocked;
+
+        /// <summary>The factor every cooldown is multiplied by (<see cref="cooldownStep"/>).</summary>
+        public float CooldownFactor => CooldownFactors[cooldownStep < 0 ? 0 : cooldownStep > 3 ? 3 : cooldownStep];
+
+        /// <summary>The unlock cheat opens this normal slot (the ultimate's and the support are not locked).</summary>
+        public bool Unlocked(int slot) => slot < 0 || slot >= MaxNormal || (unlockCheat & (1 << slot)) != 0;
 
         public static int Row(PieceKind piece)
         {
@@ -256,7 +285,7 @@ namespace ChessFight.Network
         /// E and R and the ultimate's (Q); with one a piece and with the growing one, the first (F) and the ultimate's - since
         /// the sets 1안-a and 2안-a (11-21) every plan has its ultimate slot. The growing system's second slot is what the
         /// first grows into, not a slot of its own.</summary>
-        public bool Plays(int slot) => slot >= 0 && slot < Slots && (slot == UltSlot || slot < NormalSlots);
+        public bool Plays(int slot) => slot >= 0 && slot < Slots && (slot == UltSlot ? ultOn : slot < NormalSlots);
 
         /// <summary>How many normal slots play under this system (the ultimate's apart).</summary>
         public int NormalSlots => system == Many ? (slotCount < 1 ? 1 : slotCount > MaxNormal ? MaxNormal : slotCount) : 1;
@@ -278,6 +307,8 @@ namespace ChessFight.Network
             }
             if (system < One || system > Many) system = One;
             if (slotCount < 1 || slotCount > MaxNormal) slotCount = GameSlots;
+            if (cooldownStep < 0 || cooldownStep > 3) cooldownStep = 0;
+            unlockCheat &= AllUnlocked;
         }
 
         /// <summary>The skill in a row's slot as the window shows it (every slot, whatever the system).</summary>
@@ -358,8 +389,36 @@ namespace ChessFight.Network
             hostOnly = other.hostOnly;
             slotCount = other.slotCount;
             supportOn = other.supportOn;
+            ultOn = other.ultOn;
+            cooldownStep = other.cooldownStep;
+            unlockCheat = other.unlockCheat;
             Array.Copy(other.slots, slots, slots.Length);
             Array.Copy(other.stages, stages, stages.Length);
+        }
+
+        /// <summary>Everything but the slots (the room's rules over a player's own slots, 2026-11-27).</summary>
+        public void CopyRulesFrom(PawnRushLoadout other)
+        {
+            if (other == null) return;
+            other.Mend();
+            Mend();
+            system = other.system;
+            hostOnly = other.hostOnly;
+            slotCount = other.slotCount;
+            supportOn = other.supportOn;
+            ultOn = other.ultOn;
+            cooldownStep = other.cooldownStep;
+            unlockCheat = other.unlockCheat;
+            Array.Copy(other.stages, stages, stages.Length);
+        }
+
+        /// <summary>The slots alone, as bytes (a player's own over a match).</summary>
+        public void CopySlotsFrom(PawnRushLoadout other)
+        {
+            if (other == null) return;
+            other.Mend();
+            Mend();
+            Array.Copy(other.slots, slots, slots.Length);
         }
 
         /// <summary>May this change be made by a player who is the room's manager or is not? Locking is the manager's
@@ -416,6 +475,18 @@ namespace ChessFight.Network
                     if (supportOn == (value != 0)) return false;
                     supportOn = value != 0;
                     return true;
+                case OpUlt:
+                    if (ultOn == (value != 0)) return false;
+                    ultOn = value != 0;
+                    return true;
+                case OpCooldown:
+                    if (value < 0 || value > 3 || cooldownStep == value) return false;
+                    cooldownStep = value;
+                    return true;
+                case OpUnlock:
+                    if (value < 0 || value > AllUnlocked || unlockCheat == value) return false;
+                    unlockCheat = value;
+                    return true;
                 default:
                     return false;
             }
@@ -424,12 +495,13 @@ namespace ChessFight.Network
         public bool Same(PawnRushLoadout other) => other != null && Encode() == other.Encode();
 
         /// <summary>As one line of text: the system, the twenty-four slots, the six stages, whether only the manager
-        /// changes it, the slot count and whether the support plays.</summary>
+        /// changes it, the slot count, whether the support plays, whether the ultimate plays, the cooldowns' step and the
+        /// unlock cheat.</summary>
         public string Encode()
         {
             Mend();
             return system + "|" + string.Join(",", slots) + "|" + string.Join(",", stages) + "|" + (hostOnly ? "1" : "0")
-                   + "|" + slotCount + "|" + (supportOn ? "1" : "0");
+                   + "|" + slotCount + "|" + (supportOn ? "1" : "0") + "|" + (ultOn ? "1" : "0") + "|" + cooldownStep + "|" + unlockCheat;
         }
 
         /// <summary>From <see cref="Encode"/>'s text; anything that is not one is the game as it is.</summary>
@@ -440,9 +512,14 @@ namespace ChessFight.Network
             var parts = text.Split('|');
             // (Three parts: a text from before the lock was there; four, from before the slot count and the support's switch,
             // which read as the game's two slots and the support on.)
-            if ((parts.Length != 3 && parts.Length != 4 && parts.Length != 6) || !int.TryParse(parts[0], out int system) || system < One || system > Many) return result;
+            // (Six parts: a text from before the skill test's options, which read as the ultimate on, the cooldowns as they are
+            // and every slot open.)
+            if ((parts.Length != 3 && parts.Length != 4 && parts.Length != 6 && parts.Length != 9) || !int.TryParse(parts[0], out int system) || system < One || system > Many) return result;
             int count = GameSlots;
-            if (parts.Length == 6 && (!int.TryParse(parts[4], out count) || count < 1 || count > MaxNormal || (parts[5] != "0" && parts[5] != "1"))) return result;
+            if (parts.Length >= 6 && (!int.TryParse(parts[4], out count) || count < 1 || count > MaxNormal || (parts[5] != "0" && parts[5] != "1"))) return result;
+            int cooldown = 0, unlock = AllUnlocked;
+            if (parts.Length == 9 && ((parts[6] != "0" && parts[6] != "1") || !int.TryParse(parts[7], out cooldown) || cooldown < 0 || cooldown > 3
+                                      || !int.TryParse(parts[8], out unlock) || unlock < 0 || unlock > AllUnlocked)) return result;
             var slotTexts = parts[1].Split(',');
             var stageTexts = parts[2].Split(',');
             // Older texts: three slots a row (F, E, Q: before the queen's third key, R), and before that five rows (before
@@ -452,7 +529,11 @@ namespace ChessFight.Network
                 : (slotTexts.Length == Rows * 3 && stageTexts.Length == Rows) || (slotTexts.Length == (Rows - 1) * 3 && stageTexts.Length == Rows - 1) ? 3
                 : 0;
             if (perRow == 0) return result;
-            var read = new PawnRushLoadout { system = system, hostOnly = parts.Length >= 4 && parts[3] == "1", slotCount = count, supportOn = parts.Length != 6 || parts[5] == "1" };
+            var read = new PawnRushLoadout
+            {
+                system = system, hostOnly = parts.Length >= 4 && parts[3] == "1", slotCount = count, supportOn = parts.Length < 6 || parts[5] == "1",
+                ultOn = parts.Length != 9 || parts[6] == "1", cooldownStep = cooldown, unlockCheat = unlock,
+            };
             for (int i = 0; i < slotTexts.Length; i++)
             {
                 if (!int.TryParse(slotTexts[i], out int id) || id < 0 || id > 255) return result;

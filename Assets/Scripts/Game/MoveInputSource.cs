@@ -23,6 +23,9 @@ namespace ChessFight.Game
         // was bound in the settings but neither mode used it); the ragdoll lab reads its own keys.
         public bool Ability2;
         public bool Interact; // HELD (F): bells, levers, and en passant's 0.4 s hold.
+        // Edge (R): the third skill slot's key - in the skill test only (2026-11-27), as Q is its ultimate's there
+        // (LegacyMoveInputSource.SkillTestKeys). R held is still the way back when stuck (R786).
+        public bool Ability3;
     }
 
     public interface IMoveInputSource
@@ -57,6 +60,10 @@ namespace ChessFight.Game
     // that has no uGUI. See InputSystemMoveSource for the way back.
     public sealed class LegacyMoveInputSource : IMoveInputSource
     {
+        /// <summary>The round is the skill test (2026-11-27, set every frame by the Pawn Rush skills): Q is the ultimate's
+        /// key and R the third slot's (Ability2, Ability3). Off everywhere else, so main's keys stay as they are.</summary>
+        public static bool SkillTestKeys;
+
         bool unavailable;
         public string DisplayName => "레거시 입력 (Input Manager)";
         public void Enable() { }
@@ -75,7 +82,9 @@ namespace ChessFight.Game
                     Grab = GameSettings.Held(GameKey.Grab),
                     Sprint = GameSettings.Sprint,
                     Ability = GameSettings.Pressed(GameKey.Skill),
-                    Interact = GameSettings.Held(GameKey.Use)
+                    Interact = GameSettings.Held(GameKey.Use),
+                    Ability2 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.Q),
+                    Ability3 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.R),
                 };
             }
             catch (InvalidOperationException)

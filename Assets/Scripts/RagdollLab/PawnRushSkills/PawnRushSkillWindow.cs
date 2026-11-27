@@ -34,7 +34,15 @@ namespace ChessFight.RagdollLab
     ///
     /// Every change is two numbers (PawnRushLoadout.Apply). Where this PC runs the skills itself (offline, a match's host)
     /// the window makes the change; elsewhere it is asked of the host (<see cref="Send"/>) and shows when the host's
-    /// loadout comes back. In a room everyone opens it, and the room's manager can keep the changes to himself.
+    /// loadout comes back.
+    ///
+    /// Since 2026-11-27 in the skill test (the user: "스킬트리에서 스킬 지정은 방장만 가능한게 아니라 봇을 제외한 모든
+    /// 플레이어들 모두 각자 가능하고, 전부 실시간으로 해당 셋팅이 동일하게 적용됨 … 오른쪽 패널의 설정만 방장이
+    /// 지정가능하도록", "스킬트리 키는 f1~f4중 빈 것으로, esc를 눌러 나갈 수 있도록", and the options "기물 변경 -
+    /// 폰/비숍/나이트/룩/퀸, 스킬 해금 치트 - f/e/r, 궁극기 - on/off, 스킬 쿨타임 - 기본/50%감소/25%감소/없음"): the slots
+    /// shown are this player's own (<see cref="Own"/>), anyone's to change; the options at the right are the room
+    /// manager's (<see cref="Manager"/>): slots, support, the ultimate, the cooldowns, the unlock cheat; under the piece's
+    /// picture "이 기물로 바꾸기" makes this player's piece that one (PawnRushLoadout.OpPiece). Esc closes it.
     /// </summary>
     [DefaultExecutionOrder(260)]
     public partial class PawnRushSkillWindow : MonoBehaviour
@@ -59,6 +67,17 @@ namespace ChessFight.RagdollLab
         public Func<bool> ShowLock;
         /// <summary>The window may not be opened now (the entrance screen still up).</summary>
         public Func<bool> Blocked;
+        /// <summary>The slots this player sees and changes (its own in the skill test); unset: the numbers' loadout.</summary>
+        public Func<PawnRushLoadout> Own;
+        /// <summary>A change made on this PC (unset: made to the numbers' loadout here).</summary>
+        public Func<int, int, bool> Apply;
+        /// <summary>The piece this player plays now (the piece cheat's button); unset: no button.</summary>
+        public Func<PieceKind> MyPiece;
+        /// <summary>This player may change the options at the right (the room's manager); unset: yes.</summary>
+        public Func<bool> Manager;
+
+        PawnRushLoadout OwnLo => (Own != null ? Own() : null) ?? Skills.loadout;
+        bool IsManager => Manager == null || Manager();
         /// <summary>The window frees the mouse itself while it is open (the course: GameSettings.PointerTaken, as the
         /// promotion cards do). The lab's scenes keep their own cursor rule (LabGame.UiWantsCursor).</summary>
         public bool OwnCursor;
@@ -174,6 +193,12 @@ namespace ChessFight.RagdollLab
             if (Open && Blocked != null && Blocked()) Toggle();
             if (LegacyKeys.Down(toggleKey) && !ChatBox.KeysHeld && !GameMenu.IsOpen && !SettingsWindow.IsOpen
                 && (Open || Blocked == null || !Blocked())) Toggle();
+            // Esc closes it (and the in-game menu leaves that Esc alone: GameMenu.TakeEscape, every frame it is open).
+            if (Open)
+            {
+                GameMenu.TakeEscape();
+                if (LegacyKeys.Down(KeyCode.Escape) && !ChatBox.KeysHeld) Toggle();
+            }
             if (!OwnCursor) return;
             if (Open) TakeCursor();
             else GiveCursorBack();
@@ -243,6 +268,11 @@ namespace ChessFight.RagdollLab
                 Send(op, value);   // the host's loadout coming back shows it
                 return true;
             }
+            if (Apply != null)
+            {
+                Apply(op, value);   // (the course keeps it and starts the skills over)
+                return true;
+            }
             if (!Skills.loadout.Apply(op, value)) return true;
             Save(Skills.loadout);
             Changed?.Invoke();
@@ -262,7 +292,7 @@ namespace ChessFight.RagdollLab
             var piece = PawnRushLoadout.RowPieces[row];
             string where = $"{ChessPieces.Name(piece)} {KeyShort(slot)}";
             if (entry == null) Say($"{where} 칸을 비웠어요", false);
-            else if (!ShowsSlot(Skills.loadout, slot)) Say($"{where} ← {entry.name}. 이 칸은 꺼져 있어요 (칸 수를 늘리면 돌아요)");
+            else if (!ShowsSlot(OwnLo, slot)) Say($"{where} ← {entry.name}. 이 칸은 꺼져 있어요 (칸 수를 늘리면 돌아요)");
             else if (entry.Old && entry.home != piece)
                 Say($"{where} ← {entry.name}. {ChessPieces.Name(entry.home)}용으로 만든 옛 스킬이라 이펙트와 소리가 안 나올 수 있어요");
             else Say($"{where} ← {entry.name}", false);
@@ -424,6 +454,18 @@ namespace ChessFight.RagdollLab
             return unknownIcon;
         }
 
+        /// <summary>A skill's picture (the skill bar's and its sheet's, PawnRushSkillBar).</summary>
+        public static Texture2D SkillIcon(int id) => id != 0 ? IconOf(id) : null;
+
+        /// <summary>A graded skill's cooldown under the room's cooldown option (0: none, or no grade).</summary>
+        public static float CooldownOf(int id, PawnRushSkillParams s)
+        {
+            int g = PawnRushSkillIds.Grade4(id);
+            if (g == 0 || s == null) return 0f;
+            float cd = g == 3 ? s.s4High : g == 2 ? s.s4Mid : s.s4Basic;
+            return cd * (s.loadout != null ? s.loadout.CooldownFactor : 1f);
+        }
+
         /// <summary>A skill's picture: the one named after its PawnRushSkillIds constant, else its base skill's (a set's
         /// variant), else the question mark.</summary>
         static Texture2D IconOf(int id)
@@ -481,13 +523,8 @@ namespace ChessFight.RagdollLab
 
         static string GradeName(int g) => g == 1 ? "초급" : g == 2 ? "중급" : g == 3 ? "상급" : "";
 
-        /// <summary>The grade's cooldown as the numbers have it now (0 for a skill of no grade).</summary>
-        float Cooldown(int id)
-        {
-            int g = PawnRushSkillIds.Grade4(id);
-            if (g == 0 || Skills == null) return 0f;
-            return g == 3 ? Skills.s4High : g == 2 ? Skills.s4Mid : Skills.s4Basic;
-        }
+        /// <summary>The grade's cooldown as the numbers have it now, under the cooldown option (0 for a skill of no grade).</summary>
+        float Cooldown(int id) => CooldownOf(id, Skills);
 
         /// <summary>The grade's tag and the cooldown after it ("중급" "쿨 12초") at (x, y); returns where they end (x for a
         /// skill of no grade).</summary>
@@ -496,7 +533,8 @@ namespace ChessFight.RagdollLab
             int g = PawnRushSkillIds.Grade4(id);
             if (g == 0) return x;
             x += Tag(x, y, GradeName(g), GradeTint[g], h, 0.24f) + 4f;
-            x += Tag(x, y, $"쿨 {Cooldown(id):0.#}초", Ink, h, 0.08f) + 4f;
+            float cd = Cooldown(id);
+            x += Tag(x, y, cd > 0f ? $"쿨 {cd:0.#}초" : "쿨 없음", Ink, h, 0.08f) + 4f;
             return x;
         }
 
@@ -622,9 +660,16 @@ namespace ChessFight.RagdollLab
             Say(on ? "지원 스킬을 켰어요: 팀 선두가 G로 꼴찌를 데려와요" : "지원 스킬을 껐어요: G가 아무것도 하지 않아요", false);
         }
 
-        void EmptyAll()
+        void EmptyAll(PawnRushLoadout lo)
         {
-            if (!Change(PawnRushLoadout.OpPreset, EmptyPreset)) return;
+            if (Own == null)
+            {
+                if (!Change(PawnRushLoadout.OpPreset, EmptyPreset)) return;
+            }
+            else
+                for (int row = 0; row < PawnRushLoadout.Rows; row++)
+                    for (int k = 0; k < PawnRushLoadout.Slots; k++)
+                        if (lo.Raw(row, k) != 0 && !Change(row * PawnRushLoadout.Slots + k, 0)) return;
             selSlot = -1;
             pickId = 0;
             Say("모든 기물의 칸을 비웠어요", false);
@@ -731,6 +776,21 @@ namespace ChessFight.RagdollLab
             GUI.Label(new Rect(pr.x + 17f, pr.y + 48f, 220f, 18f), $"스킬 칸 {lo.NormalSlots}개 · {KeysUpTo(lo.NormalSlots)}", smallOne);
             string mix = GradeMix(lo, pieceRow);
             if (mix != null) GUI.Label(new Rect(pr.x + 17f, pr.y + 66f, 220f, 18f), mix, smallOne);
+            // The piece cheat ("기물 변경"): this player's piece becomes the one shown, at once.
+            if (MyPiece != null && kind != PieceKind.King)
+            {
+                bool mine = MyPiece() == kind;
+                var br = new Rect(pr.x + 16f, pr.yMax - 40f, 150f, 28f);
+                if (mine)
+                {
+                    var oldNote = smallOne.normal.textColor;
+                    smallOne.normal.textColor = Lit;
+                    GUI.Label(br, "지금 내 기물이에요", smallOne);
+                    smallOne.normal.textColor = oldNote;
+                }
+                else if (Chip(br, "이 기물로 바꾸기", false) && Change(PawnRushLoadout.OpPiece, (int)kind))
+                    Say($"{ChessPieces.Name(kind)}(으)로 바꿨어요", false);
+            }
             Fill(new Rect(r.x, pr.yMax, r.width, 1f), Edge);
 
             float y = pr.yMax + 10f;
@@ -1100,27 +1160,43 @@ namespace ChessFight.RagdollLab
         int KeyHere(int id)
         {
             if (Skills == null || id == 0) return -1;
+            var lo = OwnLo;
             for (int k = 0; k < PawnRushLoadout.Slots; k++)
-                if (Skills.loadout.Raw(pieceRow, k) == id) return k;
+                if (lo.Raw(pieceRow, k) == id) return k;
             return -1;
         }
 
         // ---------------------------------------------------------------- the options (right)
 
+        static readonly string[] UltText = { "켬", "끔" }, CooldownText = { "기본", "50%", "25%", "없음" };
+        static readonly string[] UnlockKeys = { "F", "E", "R" };
+
         void DrawOptions(PawnRushLoadout lo, Rect r, Event e)
         {
             bool room = ShowLock != null && ShowLock();
-            string help = "① 왼쪽에서 기물을 골라요\n② 가운데 스킬을 왼쪽 칸으로 끌어다 놓아요 (칸을 누른 뒤 스킬을 눌러도 돼요)\n③ 스킬에 마우스를 올리면 영상과 설명이 나와요\n칸에 마우스를 올리면 × 로 비워요";
+            bool manager = IsManager;
+            string help = "① 왼쪽에서 기물을 골라요\n② 가운데 스킬을 왼쪽 칸으로 끌어다 놓아요 (칸을 누른 뒤 스킬을 눌러도 돼요)\n③ 스킬에 마우스를 올리면 영상과 설명이 나와요\n칸에 마우스를 올리면 × 로 비워요. 칸은 각자 자기 것이에요";
             float inner = r.width - 28f;
             measure.text = help;
             float helpH = small.CalcHeight(measure, inner);
-            float h = 12f + 30f + 22f + 32f + 22f + 22f + 32f + 22f + (room ? 22f + 32f + 22f : 0f) + 8f + 30f + 34f + 12f + helpH + 12f + 44f;
+            float h = 12f + 30f + (manager ? 0f : 20f) + 22f + 32f + 22f + 22f + 32f + 22f + 22f + 32f + 4f + 22f + 32f + 22f + 22f + 32f + 22f
+                      + (room ? 22f + 32f + 22f : 0f) + 8f + 30f + 34f + 12f + helpH + 12f + 44f;
             r.height = Mathf.Min(r.height, h);
             Fill(r, Panel);
             Frame(r, Edge);
             float x = r.x + 14f, y = r.y + 12f;
             GUI.Label(new Rect(x, y, inner, 26f), "<b>스킬 옵션</b>", title);
             y += 30f;
+            if (!manager)
+            {
+                var oldWarn = smallOne.normal.textColor;
+                smallOne.normal.textColor = Warn;
+                GUI.Label(new Rect(x, y, inner, 18f), "옵션은 방장만 바꿀 수 있어요 (보기만)", smallOne);
+                smallOne.normal.textColor = oldWarn;
+                y += 20f;
+            }
+            var tintAll = GUI.color;
+            if (!manager) GUI.color = new Color(tintAll.r, tintAll.g, tintAll.b, tintAll.a * 0.55f);
 
             GUI.Label(new Rect(x, y, inner, 20f), "<b>스킬 칸 수</b>", label);
             y += 22f;
@@ -1139,6 +1215,44 @@ namespace ChessFight.RagdollLab
             GUI.Label(new Rect(x, y, inner, 18f), Fit("팀 선두가 꼴찌를 데려오는 스킬", smallOne, inner), smallOne);
             y += 22f;
 
+            // The ultimate's slot (Q).
+            GUI.Label(new Rect(x, y, inner, 20f), "<b>궁극기 (Q)</b>", label);
+            y += 22f;
+            int ult = Segments(x, y, 30f, UltText, lo.ultOn ? 0 : 1, (inner + 1f) / 2f);
+            if (ult >= 0 && (ult == 0) != lo.ultOn && Change(PawnRushLoadout.OpUlt, ult == 0 ? 1 : 0))
+                Say(ult == 0 ? "궁극기를 켰어요 (Q)" : "궁극기를 껐어요", false);
+            y += 36f;
+
+            // The cooldowns: as they are, half, a quarter, none.
+            GUI.Label(new Rect(x, y, inner, 20f), "<b>스킬 쿨타임</b>", label);
+            y += 22f;
+            int cd = Segments(x, y, 30f, CooldownText, Mathf.Clamp(lo.cooldownStep, 0, 3), (inner + 3f) / 4f);
+            if (cd >= 0 && cd != lo.cooldownStep && Change(PawnRushLoadout.OpCooldown, cd))
+                Say(cd == 0 ? "쿨타임을 기본으로" : cd == 3 ? "쿨타임 없이" : $"쿨타임을 {CooldownText[cd]}로 줄였어요", false);
+            y += 32f;
+            GUI.Label(new Rect(x, y, inner, 18f), Fit(lo.cooldownStep == 0 ? "등급대로 (초급 6 · 중급 12 · 상급 30초)" : lo.cooldownStep == 3 ? "쿨타임 없이 바로바로" : $"모든 쿨타임 × {PawnRushLoadout.CooldownFactors[lo.cooldownStep]:0.##}", smallOne, inner), smallOne);
+            y += 22f;
+
+            // The unlock cheat: a slot ticked is open at once; one not ticked opens at the course's mini-game places.
+            GUI.Label(new Rect(x, y, inner, 20f), "<b>스킬 해금 치트</b>", label);
+            y += 22f;
+            float uw = (inner - 8f) / 3f;
+            for (int k = 0; k < PawnRushLoadout.MaxNormal; k++)
+            {
+                bool open = lo.Unlocked(k);
+                string text = (open ? "✓ " : "") + KeyShort(k);
+                if (Chip(new Rect(x + k * (uw + 4f), y, uw, 30f), text, open))
+                {
+                    int bits = open ? lo.unlockCheat & ~(1 << k) : lo.unlockCheat | (1 << k);
+                    if (Change(PawnRushLoadout.OpUnlock, bits))
+                        Say(open ? $"{KeyShort(k)} 칸은 {(k == 0 ? "1코스" : "2코스")} 미니게임을 끝내야 열려요" : $"{KeyShort(k)} 칸을 바로 열었어요", false);
+                }
+            }
+            y += 32f;
+            GUI.Label(new Rect(x, y, inner, 18f), Fit("끄면 F는 1코스, E · R은 2코스 미니게임 뒤에 열려요", smallOne, inner), smallOne);
+            y += 22f;
+            GUI.color = tintAll;
+
             if (room)
             {
                 GUI.Label(new Rect(x, y, inner, 20f), "<b>바꿀 수 있는 사람</b>", label);
@@ -1151,9 +1265,9 @@ namespace ChessFight.RagdollLab
             }
 
             y += 8f;
-            if (Chip(new Rect(x, y, inner, 26f), $"{ChessPieces.Name(PawnRushLoadout.RowPieces[pieceRow])} 칸 비우기", false)) EmptyPiece(lo, pieceRow);
+            if (Chip(new Rect(x, y, inner, 26f), $"{ChessPieces.Name(PawnRushLoadout.RowPieces[pieceRow])} 칸 비우기", false)) EmptyPiece(OwnLo, pieceRow);
             y += 30f;
-            if (Chip(new Rect(x, y, inner, 26f), "모든 기물 칸 비우기", false)) EmptyAll();
+            if (Chip(new Rect(x, y, inner, 26f), Own != null ? "내 모든 기물 칸 비우기" : "모든 기물 칸 비우기", false)) EmptyAll(OwnLo);
             y += 34f;
             Fill(new Rect(x, y, inner, 1f), Edge);
             y += 12f;
@@ -1236,7 +1350,8 @@ namespace ChessFight.RagdollLab
             if (Skills.loadout == null) Skills.loadout = PawnRushLoadout.Preset(0);
             EnsureStyles();
             GUI.depth = -20;
-            var lo = Skills.loadout;
+            var rules = Skills.loadout;
+            var lo = OwnLo;
             var e = Event.current;
             Refresh(lo);
             hoverNow = 0;
@@ -1264,7 +1379,7 @@ namespace ChessFight.RagdollLab
                 smallOne.normal.textColor = oldWarn;
             }
             DrawTabs(main, y0);
-            string close = $"닫기 ({toggleKey})";
+            string close = $"닫기 ({toggleKey} · Esc)";
             float closeW = TextW(close, label) + 26f;
             if (Chip(new Rect(opt.xMax - closeW, y0 + 6f, closeW, 28f), close, false))
             {
@@ -1279,7 +1394,7 @@ namespace ChessFight.RagdollLab
             Fill(new Rect(main.x + leftW, main.y, 1f, main.height), Edge);
             DrawSkills(lo, new Rect(main.x + leftW + 14f, main.y + 12f, main.width - leftW - 28f, main.height - 24f), e);
             DrawStrip(lo, strip, e);
-            DrawOptions(lo, opt, e);
+            DrawOptions(rules, opt, e);
             DrawHoverPanel(lo);
 
             // The skill being dragged, under the mouse.

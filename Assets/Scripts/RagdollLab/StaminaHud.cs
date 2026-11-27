@@ -14,6 +14,32 @@ namespace ChessFight.RagdollLab
     public class StaminaHud : MonoBehaviour
     {
         public LabGame game;
+        /// <summary>Without the lab (2026-11-27, the Pawn Rush skill test; the user: "스테미나 UI는 스킬 실험실 씬에서
+        /// 쓰던대로 캐릭터 주변에 원형 링으로 표시"): the one pawn and the camera to draw it through.</summary>
+        public System.Func<RagdollPawn> Single;
+        public System.Func<Camera> SingleCam;
+
+        readonly List<(RagdollPawn, Camera)> targets = new List<(RagdollPawn, Camera)>();
+
+        /// <summary>The pawns to draw and their cameras: the lab's (split screen: each its own), or the one given.</summary>
+        List<(RagdollPawn, Camera)> Targets()
+        {
+            targets.Clear();
+            if (game != null)
+            {
+                foreach (var (pawn, view) in game.HudTargets())
+                {
+                    var cam = view != null ? view.Cam : null;
+                    targets.Add((pawn, cam != null && cam.enabled && !view.freeMode ? cam : null));
+                }
+            }
+            else if (Single != null)
+            {
+                var pawn = Single();
+                if (pawn != null) targets.Add((pawn, SingleCam != null ? SingleCam() : Camera.main));
+            }
+            return targets;
+        }
 
         const int TextureSize = 128;
         const float ShowAfterFull = 0.8f;
@@ -41,9 +67,9 @@ namespace ChessFight.RagdollLab
 
         void Update()
         {
-            if (game == null) return;
+            if (game == null && Single == null) return;
             float dt = Time.unscaledDeltaTime;
-            foreach (var (pawn, _) in game.HudTargets())
+            foreach (var (pawn, _) in Targets())
             {
                 if (!gauges.TryGetValue(pawn, out var g)) gauges[pawn] = g = new Gauge();
                 float stamina = pawn.Stamina;
@@ -74,13 +100,12 @@ namespace ChessFight.RagdollLab
 
         void OnGUI()
         {
-            if (game == null || game.AutoTest || Event.current.type != EventType.Repaint) return;
+            if ((game == null && Single == null) || (game != null && game.AutoTest) || Event.current.type != EventType.Repaint) return;
             EnsureStyles();
-            foreach (var (pawn, view) in game.HudTargets())
+            foreach (var (pawn, cam) in Targets())
             {
                 if (!gauges.TryGetValue(pawn, out var g) || g.alpha <= 0.01f) continue;
-                var cam = view != null ? view.Cam : null;
-                if (cam == null || !cam.enabled || view.freeMode) continue;
+                if (cam == null || !cam.enabled) continue;
                 Draw(pawn, g, cam);
             }
         }

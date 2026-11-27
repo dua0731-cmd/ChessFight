@@ -41,6 +41,12 @@ namespace ChessFight.Game
         // Esc was the menu's this frame or the last (a scene's own Esc handling skips it).
         public static bool EscapeHeld => current != null && (current.open || Time.frameCount - current.closedFrame <= 1);
 
+        // 2026-11-27: another window that closes on Esc (the Pawn Rush skill tree and its skill sheet) says so every frame
+        // it is open, and on the frame it closes; the menu leaves that Esc alone.
+        static int escapeTakenFrame = -10;
+        public static void TakeEscape() => escapeTakenFrame = Time.frameCount;
+        static bool EscapeTaken => Time.frameCount - escapeTakenFrame <= 1;
+
         // This scene's menu: `leave` is what "나가기" does, `online` picks the warning (a match: what leaving costs
         // just now, OnlineCost, and what it does to the team; offline: only the practice ends). Replaces the menu a
         // scene already has.
@@ -80,7 +86,7 @@ namespace ChessFight.Game
         void Update()
         {
             if (current != this) return;
-            if (ChatBox.KeysHeld || VoiceHud.EscapeHeld) return;
+            if (ChatBox.KeysHeld || VoiceHud.EscapeHeld || EscapeTaken) return;
             if (!LegacyKeys.Down(KeyCode.Escape)) return;
             // The settings window over the menu: Esc steps back through it (its lists, then the window).
             if (SettingsWindow.IsOpen) { SettingsWindow.Back(); return; }

@@ -77,22 +77,147 @@ namespace ChessFight.RagdollLab
             LoadoutVersion++;
         }
 
-        /// <summary>The host's: a change a player asked for (PawnRushLoadout.Apply's two numbers), if that player may make
-        /// it. Kept as this PC's own loadout for the next play, as its own changes are.</summary>
-        public bool EditLoadout(int op, int value, bool manager)
+        /// <summary>The host's (or offline): a change a player asked for (PawnRushLoadout.Apply's two numbers), if that
+        /// player may make it. Since 2026-11-27 (the user: "스킬 지정은 방장만 가능한게 아니라 봇을 제외한 모든 플레이어들
+        /// 모두 각자 가능하고 … 오른쪽 패널의 설정만 방장이 지정가능하도록"): a slot is <paramref name="asker"/>'s own to
+        /// change (OwnOf), the piece cheat is anyone's for their own piece, and the options are the room manager's.</summary>
+        public bool EditLoadout(int op, int value, bool manager, RagdollPawn asker = null)
         {
-            // (Only in the skill test, and only the manager's: the loadout is kept locked to him there.)
-            if (!SkillTest || !manager || op == PawnRushLoadout.OpHostOnly) return false;
-            if (!skills.loadout.Allows(op, manager) || !skills.loadout.Apply(op, value)) return false;
-            PawnRushSkillWindow.Save(skills.loadout);
+            if (!SkillTest || op == PawnRushLoadout.OpHostOnly) return false;
+            if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
+            if (PawnRushLoadout.SlotOp(op))
+            {
+                if (asker == null) return false;
+                var own = MakeOwn(asker);
+                if (!own.Apply(op, value)) return false;
+                Owned(asker);
+                return true;
+            }
+            if (!manager || !skills.loadout.Apply(op, value)) return false;
+            SaveMine();
             OnLoadoutChanged();
             return true;
         }
 
-        /// <summary>A client's: the host's loadout as it arrived.</summary>
+        /// <summary>A client's: the host's loadout as it arrived (the options, and the slots a bot plays).</summary>
         public void TakeLoadout(PawnRushLoadout from)
         {
             if (from != null && !skills.loadout.Same(from)) skills.loadout.CopyFrom(from);
+        }
+
+        // ---- each player's own slots (2026-11-27) ----
+
+        sealed class Own
+        {
+            public readonly PawnRushLoadout loadout = new PawnRushLoadout();
+            public int version;
+        }
+
+        readonly System.Collections.Generic.Dictionary<RagdollPawn, Own> owns = new System.Collections.Generic.Dictionary<RagdollPawn, Own>();
+        readonly System.Collections.Generic.List<RagdollPawn> ownGone = new System.Collections.Generic.List<RagdollPawn>();
+
+        /// <summary>A player's own slots (the room's rules copied in), or null while it has none (a bot: the room's).</summary>
+        public PawnRushLoadout OwnOf(RagdollPawn pawn) => pawn != null && owns.TryGetValue(pawn, out var own) ? own.loadout : null;
+
+        /// <summary>Goes up with every change to a player's own slots (the host sends them again).</summary>
+        public int OwnVersion(RagdollPawn pawn) => pawn != null && owns.TryGetValue(pawn, out var own) ? own.version : 0;
+
+        PawnRushLoadout MakeOwn(RagdollPawn pawn)
+        {
+            if (!owns.TryGetValue(pawn, out var own))
+            {
+                owns[pawn] = own = new Own();
+                own.loadout.CopyFrom(skills.loadout);
+            }
+            return own.loadout;
+        }
+
+        /// <summary>A player's own slots changed here: sent again, its skill starts over, and this PC's own are kept.</summary>
+        void Owned(RagdollPawn pawn)
+        {
+            if (!owns.TryGetValue(pawn, out var own)) return;
+            own.version++;
+            own.loadout.CopyRulesFrom(skills.loadout);
+            pawn.OwnLoadout = own.loadout;
+            if (!pawn.NetworkPuppet) pawn.ResetSkill();
+            if (pawn == Viewer) SaveMine();
+        }
+
+        /// <summary>A player's own slots as they came (the host's from a client coming in; a client's from the host).</summary>
+        public void TakeOwnSlots(RagdollPawn pawn, PawnRushLoadout slots, bool mine)
+        {
+            if (pawn == null || slots == null) return;
+            var own = MakeOwn(pawn);
+            bool same = true;
+            for (int i = 0; i < PawnRushLoadout.Rows * PawnRushLoadout.Slots && same; i++)
+                same = own.Raw(i / PawnRushLoadout.Slots, i % PawnRushLoadout.Slots) == slots.Raw(i / PawnRushLoadout.Slots, i % PawnRushLoadout.Slots);
+            if (same && owns[pawn].version > 0) return;
+            own.CopySlotsFrom(slots);
+            Owned(pawn);
+        }
+
+        /// <summary>The slots this PC last kept (a client hands them to the host as it comes into the round).</summary>
+        public PawnRushLoadout SavedSlots()
+        {
+            var saved = new PawnRushSkillParams { loadout = PawnRushLoadout.Preset(0) };
+            PawnRushSkillWindow.LoadSaved(saved);
+            return saved.loadout;
+        }
+
+        /// <summary>This PC's own slots and the room's options, kept for the next play.</summary>
+        void SaveMine()
+        {
+            var mine = OwnOf(Viewer);
+            if (mine == null)
+            {
+                PawnRushSkillWindow.Save(skills.loadout);
+                return;
+            }
+            var keep = new PawnRushLoadout();
+            keep.CopyFrom(mine);
+            keep.CopyRulesFrom(skills.loadout);
+            PawnRushSkillWindow.Save(keep);
+        }
+
+        /// <summary>The piece cheat ("기물 변경 - 폰/비숍/나이트/룩/퀸"): the asker's piece becomes this one at once.</summary>
+        bool ChangePiece(RagdollPawn asker, int value)
+        {
+            if (asker == null || value < 0 || value > (int)PieceKind.King) return false;
+            var kind = (PieceKind)value;
+            if (kind == PieceKind.King || asker.Piece == kind) return false;
+            var driver = asker.GetComponent<RagdollDriver>();
+            if (driver != null) driver.Promote(kind);
+            else
+            {
+                asker.SetPiece(kind);
+                asker.ResetSkill();
+            }
+            Debug.Log($"[PawnRush] 스킬 테스트: {asker.DisplayName} → {ChessPieces.Name(kind)} (기물 변경)");
+            return true;
+        }
+
+        // ---- the slots' unlocking (the user 11-26, Docs/Skills/PAWN_RUSH_SKILL_SET4.md 1.1: F at the first mini-game place, E at
+        // the second; R, the skill test's third, with E) and its cheat (the options' "스킬 해금 치트 - f/e/r") ----
+
+        /// <summary>The mini-games a team has cleared (0..3): the host's, sent with the loadout.</summary>
+        public int TeamGames(int team) => team >= 0 && team < 2 ? Mathf.Clamp(gamesDone[team], 0, 3) : 0;
+
+        /// <summary>A client's: the teams' mini-games as the host has them.</summary>
+        public void TakeTeamGames(int games0, int games1)
+        {
+            gamesDone[0] = games0;
+            gamesDone[1] = games1;
+        }
+
+        /// <summary>The normal slots closed for a pawn now (1 F, 2 E, 4 R).</summary>
+        public int LocksFor(RagdollPawn pawn)
+        {
+            if (!SkillTest || pawn == null) return 0;
+            var rules = skills.loadout;
+            int games = TeamGames(pawn.Team), locks = 0;
+            for (int k = 0; k < PawnRushLoadout.MaxNormal; k++)
+                if (!rules.Unlocked(k) && games < (k == 0 ? 1 : 2)) locks |= 1 << k;
+            return locks;
         }
 
         string CardName(PieceKind piece)
@@ -169,10 +294,18 @@ namespace ChessFight.RagdollLab
             window = gameObject.AddComponent<PawnRushSkillWindow>();
             window.Skills = skills;
             window.OwnCursor = true;
+            // 2026-11-27 (the user: "스킬트리 키는 f1~f4중 빈 것으로, esc를 눌러 나갈 수 있도록"): F2 (F1 is the flight cheat,
+            // F3 the network box, F4 the free camera; F2 was only the library section's fly camera, which leaves it to the
+            // skill test: RoyalLibraryFlyCam.KeyTaken), and Esc closes it.
+            window.toggleKey = KeyCode.F2;
             window.KeyName = CourseKey;
-            window.CanEdit = op => SkillTest && Manager && op != PawnRushLoadout.OpHostOnly;
-            window.LockedNote = op => "방장만 바꿀 수 있어요 (보기만 해요)";
+            window.Own = () => OwnOf(Viewer) ?? skills.loadout;
+            window.Apply = (op, value) => EditLoadout(op, value, Manager, Viewer);
+            window.MyPiece = () => Viewer != null ? Viewer.Piece : PieceKind.Pawn;
+            window.CanEdit = op => SkillTest && (PawnRushLoadout.SlotOp(op) || op == PawnRushLoadout.OpPiece || (Manager && op != PawnRushLoadout.OpHostOnly));
+            window.LockedNote = op => "오른쪽 옵션은 방장만 바꿀 수 있어요";
             window.ShowLock = () => false;
+            window.Manager = () => Manager;
             window.Blocked = () => !SkillTest || ChessFight.Game.LoadingScreenView.Showing;
             window.Changed = OnLoadoutChanged;
             window.Send = loadoutAsk;
@@ -180,7 +313,14 @@ namespace ChessFight.RagdollLab
             PawnRushPromotion.NameNow = piece => SkillTest ? CardName(piece) : null;
             PawnRushPromotion.LineNow = piece => SkillTest ? CardLine(piece) : null;
             spawner = FindFirstObjectByType<PlaytestSpawner>(FindObjectsInactive.Include);
+            // 2026-11-27: the skill test's stamina is a ring beside this player's piece, as in the skill lab (StaminaHud;
+            // the match's bar at the bottom gives its place to the skill bar there).
+            staminaRing = gameObject.AddComponent<StaminaHud>();
+            staminaRing.Single = () => SkillTest ? Viewer : null;
+            staminaRing.SingleCam = () => Camera.main;
         }
+
+        StaminaHud staminaRing;
 
         // JY-skill-lab (the set 2안-a, Docs/Skills/PAWN_RUSH_SKILL_KITS.md 6.9: "미니게임 2가 끝나면 엔드게임 모양"): how many
         // mini-games each team has cleared; at its second, every piece of the team plays its endgame shapes.
@@ -199,6 +339,8 @@ namespace ChessFight.RagdollLab
         void OnDestroy()
         {
             ChessFight.Gameplay.CourseSkills.MiniGameDone -= OnMiniGameDone;
+            ChessFight.Game.LegacyMoveInputSource.SkillTestKeys = false;
+            ChessFight.Gameplay.RoyalLibraryFlyCam.KeyTaken = false;
             if (Current != this) return;
             Current = null;
             PawnRushPromotion.NameNow = PawnRushPromotion.LineNow = null;
@@ -208,8 +350,8 @@ namespace ChessFight.RagdollLab
         /// queen's R, JY-skill-lab's kits' second version) has no key on the course (R is main's way back when stuck, R786),
         /// and neither has the ultimate's since main's R786 took Q (Skill2) out of the settings.</summary>
         static string CourseKey(int slot) =>
-            slot == 2 ? "R (아직 코스 없음)"
-            : slot == PawnRushLoadout.UltSlot ? "Q (코스에 키 없음)"
+            slot == 2 ? (SkillTest ? "R" : "R (아직 코스 없음)")
+            : slot == PawnRushLoadout.UltSlot ? (SkillTest ? "Q" : "Q (코스에 키 없음)")
             : ChessFight.Game.GameSettings.KeyCap(slot == 0 ? ChessFight.Game.GameKey.Use : ChessFight.Game.GameKey.Skill);
 
         RagdollPawn Viewer
@@ -249,12 +391,28 @@ namespace ChessFight.RagdollLab
                 skills.feel = skills.basicEdgeSafe = start == TreeLoadout;
                 OnLoadoutChanged();
             }
+            // 2026-11-27: the skill test's keys (Q the ultimate's, R the third slot's) and F2 (the skill tree's, not the
+            // library's fly camera).
+            ChessFight.Game.LegacyMoveInputSource.SkillTestKeys = SkillTest;
+            ChessFight.Gameplay.RoyalLibraryFlyCam.KeyTaken = SkillTest;
+            PawnRushSkillBar.Tick(SkillTest && !ChessFight.Game.LoadingScreenView.Showing);
             foreach (var pawn in RagdollPawn.All)
             {
                 if (pawn == null) continue;
                 if (pawn.PawnRushSkills == null) pawn.PawnRushSkills = skills;
                 if (pawn.PawnRushPhysics == null) pawn.PawnRushPhysics = physics;
+                // Each player's own slots under the room's rules, and the slots not open yet.
+                if (SkillTest && owns.TryGetValue(pawn, out var own))
+                {
+                    own.loadout.CopyRulesFrom(skills.loadout);
+                    pawn.OwnLoadout = own.loadout;
+                }
+                else pawn.OwnLoadout = null;
+                pawn.SkillSlotLocks = LocksFor(pawn);
             }
+            ownGone.Clear();
+            foreach (var pawn in owns.Keys) if (pawn == null) ownGone.Add(pawn);
+            foreach (var pawn in ownGone) owns.Remove(pawn);
             Mash();
         }
 
@@ -285,10 +443,8 @@ namespace ChessFight.RagdollLab
             if (me == null || me.PawnRushSkills == null || me.Piece == PieceKind.King) return;
             if (SkillTest)
             {
-                // R674: the keys as the settings window has them bound (F, E, Q and the left click unless rebound).
-                // JY-skill-lab: a card for each of the piece's slots that holds a skill (PawnRushSkillBed.SlotCards).
-                PawnRushSkillBed.SlotCards(me, CourseKey, ChessFight.Game.GameSettings.KeyCap(ChessFight.Game.GameKey.Shove), false,
-                    ChessPieces.Name(me.Piece), me.Piece == PieceKind.Pawn ? " · 승격 발판에 서서 승격" : null);
+                // 2026-11-27: the skill bar at the bottom centre, F7 its sheet (PawnRushSkillBar).
+                PawnRushSkillBar.Draw(me, CourseKey, skills);
                 return;
             }
             bool running = me.SkillStage != SkillStage.None, ready = !running && me.SkillCooldown <= 0f;

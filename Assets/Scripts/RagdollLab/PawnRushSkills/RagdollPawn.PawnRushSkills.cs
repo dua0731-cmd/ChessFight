@@ -605,6 +605,7 @@ namespace ChessFight.RagdollLab
             // The test bed's flat cooldown (2 s for quick tries) stands in for every piece's own.
             if (PawnRushSkills != null && PawnRushSkills.testCooldown > 0f) seconds = PawnRushSkills.testCooldown;
             seconds *= StageCooldown;   // the growing system's stage (the skill window)
+            if (Loadout != null) seconds *= Loadout.CooldownFactor;   // the skill test's cooldown option (2026-11-27)
             cooldownTotal = Mathf.Max(0f, seconds);
             skillCooldownLeft = cooldownTotal;
         }

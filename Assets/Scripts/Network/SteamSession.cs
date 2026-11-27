@@ -245,7 +245,9 @@ namespace ChessFight.Network
         //      (GameModes.PawnRushSkillTest): the skill state, the loadout packets (RagdollNetProtocol types 13, 14: main's
         //      12 is the unstuck ask) and the skills' moments. A v63 PC would not read them. v64 when it goes into main.
         // skilltest2 (11-26 night): skilllab27 merged in - the round-1 skills under the movement rule (S4Return, S4Teeter).
-        public const string Protocol = "chessfight.dua0731.network.v63.skilltest2";
+        // skilltest3 (11-27): each player's own slots (TypeSlots, TypeSlotsAsk), the skill test's options in the loadout
+        // (the ultimate, the cooldowns, the unlock cheat, the teams' mini-games), the R key counted in the lab input.
+        public const string Protocol = "chessfight.dua0731.network.v63.skilltest3";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
