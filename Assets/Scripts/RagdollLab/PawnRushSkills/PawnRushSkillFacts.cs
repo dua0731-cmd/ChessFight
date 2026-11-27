@@ -1,0 +1,124 @@
+using System.Collections.Generic;
+using System.Reflection;
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// What the developers' skill tree (PawnRushSkillWindow) tells of a final candidate skill at a glance (the user
+    /// 2026-11-27: "스킬 설명란이나 아이콘에 초급/중급/상급 여부랑 쿨타임, cc기 종류 등 나와있어야해", and "마우스 커서를 호버하면
+    /// 패널이 떠서 스킬 영상이 재생되면 좋겠어"; "일단 이번에 만든 최종 후보 스킬들만"):
+    ///   - its grade and cooldown (PawnRushSkillIds.Grade4; the numbers' s4Basic, s4Mid, s4High);
+    ///   - the hindrances it gives (Cc4), read off its code - where it calls GiveCc, or Hit4 with a kind - each with its
+    ///     seconds from the numbers; a fall, a flight or a knock is not one (ROUND1 3장) and is not listed;
+    ///   - the name of its picture and of its clip, its PawnRushSkillIds constant's (<see cref="IdName"/>); the clips are
+    ///     GIF-like frame sheets, Resources/PawnRushSkillClips (Tools/Film-SkillFx.ps1 -Shots final -Clean -Clips).
+    /// </summary>
+    public static class PawnRushSkillFacts
+    {
+        /// <summary>One hindrance a skill gives: its kind, its seconds (a range when it depends: 포크!'s one or two), and
+        /// a word on whom or when (null: the one hit).</summary>
+        public struct CcFact
+        {
+            public Cc4 kind;
+            public float min, max;
+            public string note;
+        }
+
+        static readonly CcFact[] NoCc = new CcFact[0];
+        static readonly PawnRushSkillParams Defaults = new PawnRushSkillParams();
+
+        static CcFact C(Cc4 kind, float seconds, string note = null) => new CcFact { kind = kind, min = seconds, max = seconds, note = note };
+        static CcFact C(Cc4 kind, float min, float max, string note) => new CcFact { kind = kind, min = min, max = max, note = note };
+
+        /// <summary>The hindrances <paramref name="id"/> gives, with the seconds of <paramref name="s"/> (the numbers' own
+        /// when null). Empty for a skill that gives none, or one not of the final candidates.</summary>
+        public static CcFact[] Cc(int id, PawnRushSkillParams s = null)
+        {
+            if (s == null) s = Defaults;
+            switch (id)
+            {
+                // The pawn.
+                case PawnRushSkillIds.Trip4: return new[] { C(Cc4.Flop, s.tripFlop) };
+                case PawnRushSkillIds.PawnStorm: return new[] { C(Cc4.BoundHop, s.stormBound, "깡충") };
+                case PawnRushSkillIds.PoisonPawn: return new[] { C(Cc4.Tired, s.poisonTired) };
+                case PawnRushSkillIds.Pit: return new[] { C(Cc4.BoundRoot, s.pitHold, "제자리") };
+                case PawnRushSkillIds.Brick: return new[] { C(Cc4.Dizzy, s.brickDizzy) };
+                case PawnRushSkillIds.RopePassant: return new[] { C(Cc4.Flop, s.jyRopeFlop) };
+                // The knight.
+                case PawnRushSkillIds.ForkBonk: return new[] { C(Cc4.Dizzy, s.forkDizzyOne, s.forkDizzyTwo, "둘이면 길게") };
+                case PawnRushSkillIds.BackKick4: return new[] { C(Cc4.Dizzy, s.kick4Dizzy) };
+                case PawnRushSkillIds.ButtSlam: return new[] { C(Cc4.Flop, s.slamFlop) };
+                case PawnRushSkillIds.Neigh: return new[] { C(Cc4.Dizzy, s.neighDizzy) };
+                case PawnRushSkillIds.JumpStomp: return new[] { C(Cc4.Flat, s.flatSeconds, "밟힌 적, Space 5번이면 풀림"), C(Cc4.BoundRoot, s.jyForkBind, "둘레 3 m") };
+                // The bishop.
+                case PawnRushSkillIds.HolyWater4: return new[] { C(Cc4.Slippery, s.water4Slip) };
+                case PawnRushSkillIds.Bell: return new[] { C(Cc4.Dizzy, s.bellDizzy) };
+                case PawnRushSkillIds.SafetyPin: return new[] { C(Cc4.Pinned, s.pin4Seconds, "고무줄 2 m") };
+                case PawnRushSkillIds.Censer: return new[] { C(Cc4.Tired, s.censerTired) };
+                case PawnRushSkillIds.RainCloud: return new[] { C(Cc4.Slippery, s.cloudSlip) };
+                case PawnRushSkillIds.Sermon: return new[] { C(Cc4.Tired, s.sermonTired) };
+                case PawnRushSkillIds.SwordThrow: return new[] { C(Cc4.BoundRoot, s.jyCrossBind) };
+                case PawnRushSkillIds.PinBeam: return new[] { C(Cc4.Frozen, s.jyBeamFreeze, "앞의 둘까지") };
+                // The rook.
+                case PawnRushSkillIds.RookDive: return new[] { C(Cc4.Flop, s.diveFlop) };
+                case PawnRushSkillIds.StoneCap: return new[] { C(Cc4.Heavy, s.capHeavy) };
+                case PawnRushSkillIds.Timber: return new[] { C(Cc4.Flop, s.timberFlop) };
+                case PawnRushSkillIds.GatePig: return new[] { C(Cc4.Flop, s.pigSeconds + s.pigHold, "삼킨 동안") };
+                // The queen.
+                case PawnRushSkillIds.CrownToss: return new[] { C(Cc4.Heavy, s.crownHeavy) };
+                case PawnRushSkillIds.Insolent: return new[] { C(Cc4.Tiny, s.shoutTiny) };
+                case PawnRushSkillIds.Procession: return new[] { C(Cc4.Flop, s.carpetRoll) };
+                case PawnRushSkillIds.PerpetualCheck: return new[] { C(Cc4.Dizzy, s.check4Dizzy) };
+                default: return NoCc;
+            }
+        }
+
+        /// <summary>"헤롱헤롱 2초", "헤롱헤롱 2~3초".</summary>
+        public static string CcText(CcFact f)
+        {
+            string name = RagdollPawn.CcName(f.kind);
+            if (f.max <= 0f) return name;
+            string sec = Mathf.Approximately(f.min, f.max) ? $"{f.max:0.#}초" : $"{f.min:0.#}~{f.max:0.#}초";
+            return $"{name} {sec}";
+        }
+
+        /// <summary>The colour of a hindrance's label over a piece in the game (PawnRushSkillFx.SetFour.cs CcColor).</summary>
+        public static Color CcColor(Cc4 kind)
+        {
+            switch (kind)
+            {
+                case Cc4.Flop: return new Color32(0xFF, 0x6A, 0x3D, 0xFF);
+                case Cc4.Dizzy: return new Color32(0xFF, 0xD2, 0x3F, 0xFF);
+                case Cc4.Tired: return new Color32(0x6C, 0xC8, 0xFF, 0xFF);
+                case Cc4.Heavy: return new Color32(0xC9, 0xC2, 0xB8, 0xFF);
+                case Cc4.BoundHop:
+                case Cc4.BoundRoot:
+                case Cc4.Pinned: return new Color32(0xF0, 0xB8, 0x68, 0xFF);
+                case Cc4.Slippery: return new Color32(0x7F, 0xF0, 0xF0, 0xFF);
+                case Cc4.Tiny: return new Color32(0xFF, 0x9A, 0xD5, 0xFF);
+                case Cc4.Flat: return new Color32(0xB8, 0x9C, 0xFF, 0xFF);
+                case Cc4.Frozen: return new Color32(0xA8, 0xE0, 0xFF, 0xFF);
+                default: return Color.white;
+            }
+        }
+
+        // ---------------------------------------------------------------- names, pictures, clips
+
+        static Dictionary<int, string> idNames;
+
+        /// <summary>The PawnRushSkillIds constant's name of <paramref name="id"/> (null for none): the name of its picture
+        /// (Resources/PawnRushSkillIcons) and of its clip.</summary>
+        public static string IdName(int id)
+        {
+            if (idNames == null)
+            {
+                idNames = new Dictionary<int, string>();
+                foreach (var field in typeof(PawnRushSkillIds).GetFields(BindingFlags.Public | BindingFlags.Static))
+                    if (field.IsLiteral && field.FieldType == typeof(int)) idNames[(int)field.GetRawConstantValue()] = field.Name;
+            }
+            return idNames.TryGetValue(id, out string name) ? name : null;
+        }
+    }
+}

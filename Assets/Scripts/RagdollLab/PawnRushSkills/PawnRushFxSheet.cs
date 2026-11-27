@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using System.IO;
 using ChessFight.Network;
 using UnityEngine;
+#if CF_URP
+using UnityEngine.Rendering.Universal;
+#endif
 
 namespace ChessFight.RagdollLab
 {
@@ -17,6 +20,13 @@ namespace ChessFight.RagdollLab
     /// (960 x 540, for a video: Tools/Film-SkillFx.ps1 encodes them) and a contact sheet <c>&lt;folder&gt;/&lt;shot&gt;.jpg</c>
     /// (24 frames, four across). Batch: Tools/Film-SkillFx.ps1 (PawnRushFxSheetBatch). In the editor while playing:
     /// <c>PawnRushFxSheet.Begin("Logs/FxSheets", "BackKick,StoneThrow", null)</c>.
+    ///
+    /// For the skill tree (2026-11-27; the user: "마우스 커서를 호버하면 패널이 떠서 스킬 영상이 재생되면 좋겠어", and a
+    /// picture of each piece in its left panel): "final" is one shot of each of the forty-five final candidates, filmed
+    /// with <see cref="Bare"/> (no caption, no key) for their clips (Tools/Film-SkillFx.ps1 -Clips; each shot's frames
+    /// become StreamingAssets/SkillClips/&lt;its skill's PawnRushSkillIds name&gt;.mp4), and "portraits" a still of each
+    /// piece standing, alone on a clear ground: <c>&lt;folder&gt;/Portrait_&lt;piece&gt;.png</c> (for
+    /// Resources/PawnRushPiecePortraits).
     /// </summary>
     [DefaultExecutionOrder(300)]   // after the effects shake the camera (210), as PawnRushSkillFilm
     public class PawnRushFxSheet : MonoBehaviour
@@ -37,6 +47,8 @@ namespace ChessFight.RagdollLab
         }
 
         public static string Status { get; private set; } = "idle";
+        /// <summary>No caption and no key on the frames (the skill tree's clips).</summary>
+        public static bool Bare;
         /// <summary>The caption's second line (e.g. which build of the effects this is).</summary>
         public static string Note = "";
         const int Cols = 4, MaxFrames = 24, CellW = 480, CellH = 270, FrameW = 960, FrameH = 540, Fps = 30;
@@ -135,6 +147,12 @@ namespace ChessFight.RagdollLab
             S("ThroneHome", PawnRushSkillIds.ThroneDrop, PieceKind.Queen, 1, "a0,1,-0.2 k", 4.6f, new Vector3(11f, 7f, 2f), new Vector3(0f, 1f, 6f), V(0f, 12f)),
             S("CarpetPlain", PawnRushSkillIds.Procession, PieceKind.Queen, 0, "k m0,1 w2 m-", 3f, new Vector3(6f, 4f, -1f), new Vector3(0f, 0.6f, 4f), V(0f, 7f)),
             S("WallBuild", PawnRushSkillIds.WallBuild, PieceKind.Rook, 1, "k w0.7 m1,0 w0.15 m- w0.7 m0,1 w0.15 m- w0.7 m-1,0 w0.15 m-", 4.8f, new Vector3(0f, 16f, -6f), new Vector3(0f, 0f, 4f), V(-2f, 5f)),
+            // The skill tree's pictures of the pieces (no skill; the camera is placed by the piece's size).
+            S("PortraitPawn", 0, PieceKind.Pawn, 0, "w0.2", 1.6f, Vector3.zero, Vector3.zero),
+            S("PortraitKnight", 0, PieceKind.Knight, 0, "w0.2", 1.6f, Vector3.zero, Vector3.zero),
+            S("PortraitBishop", 0, PieceKind.Bishop, 0, "w0.2", 1.6f, Vector3.zero, Vector3.zero),
+            S("PortraitRook", 0, PieceKind.Rook, 0, "w0.2", 1.6f, Vector3.zero, Vector3.zero),
+            S("PortraitQueen", 0, PieceKind.Queen, 0, "w0.2", 1.6f, Vector3.zero, Vector3.zero),
         };
 
         static readonly string[] SetThree = { "Bolas", "TwoSteps", "HighStomp", "BackKick", "HolySwords", "StoneThrow", "HolyWater", "RollShort", "TowerTrap", "QueenStar", "CheckChain" };
@@ -145,6 +163,17 @@ namespace ChessFight.RagdollLab
         static readonly string[] SetJY3 = { "Giant", "Strongman", "TWall", "WallBuild", "WallUp" };
         static readonly string[] SetFix9 = { "ForkHead", "ForkNone", "SlamBehind", "BurrowHome", "ChargeEdge", "SlideEdge", "DiveHome",
                                              "TimberLie", "LiftAside", "MowerPlain", "ThroneHome", "CarpetPlain" };
+        // The skill tree's clips: one shot of each final candidate, the latest form of each (9장's way back, edge and
+        // target rules: BurrowHome, DiveHome, LiftAside, ThroneHome).
+        static readonly string[] SetFinal =
+        {
+            "Trip4", "PawnStorm", "Poison", "Pit", "PromoCountdown", "Brick", "StepsDiag", "RopePassant",
+            "ForkBonk", "BackKick4", "ButtSlam", "Neigh", "BurrowHome", "JumpStomp",
+            "HolyWater4", "Bell", "Crook", "SafetyPin", "Censer", "RainCloud", "Sermon", "SwordThrow", "KettleBow", "PinBeam",
+            "Charge4", "DiveHome", "WallUp", "StoneCap", "SideSlide", "Timber", "GatePig", "Mower", "LiftAside", "Giant", "Strongman", "TWall", "WallBuild",
+            "CrownToss", "Insolent", "Procession", "ThroneHome", "ScholarMate", "PerpetualCheck", "QueenSac4", "QueensGambit",
+        };
+        static readonly string[] SetPortraits = { "PortraitPawn", "PortraitKnight", "PortraitBishop", "PortraitRook", "PortraitQueen" };
         static readonly string[] SetFourC = { "PromoCountdown", "Burrow", "SafetyPin", "RookDive", "Timber", "GatePig", "RookLift", "Procession", "ThroneDrop", "QueensGambit" };
 
         LabGame game;
@@ -170,9 +199,10 @@ namespace ChessFight.RagdollLab
             foreach (string raw in (string.IsNullOrEmpty(names) ? "set3" : names).Split(','))
             {
                 string n = raw.Trim();
-                if (n == "set3" || n == "set4a" || n == "set4b" || n == "set4c" || n == "jy1" || n == "jy2" || n == "jy3" || n == "fix9")
+                if (n == "set3" || n == "set4a" || n == "set4b" || n == "set4c" || n == "jy1" || n == "jy2" || n == "jy3" || n == "fix9" || n == "final" || n == "portraits")
                 {
-                    foreach (string m in n == "set3" ? SetThree : n == "set4a" ? SetFourA : n == "set4b" ? SetFourB : n == "jy1" ? SetJY1 : n == "jy2" ? SetJY2 : n == "jy3" ? SetJY3 : n == "fix9" ? SetFix9 : SetFourC) list.Add(Array.Find(Shots, s => s.name == m));
+                    foreach (string m in n == "set3" ? SetThree : n == "set4a" ? SetFourA : n == "set4b" ? SetFourB : n == "jy1" ? SetJY1 : n == "jy2" ? SetJY2 : n == "jy3" ? SetJY3 : n == "fix9" ? SetFix9
+                                         : n == "final" ? SetFinal : n == "portraits" ? SetPortraits : SetFourC) list.Add(Array.Find(Shots, s => s.name == m));
                     continue;
                 }
                 int at = Array.FindIndex(Shots, s => s.name == n);
@@ -221,6 +251,7 @@ namespace ChessFight.RagdollLab
             sheet = new Texture2D(Cols * CellW, (MaxFrames / Cols) * CellH, TextureFormat.RGB24, false);
             font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 64);
             banner = Banner(cam.transform, 0.345f, 2f, 0.15f);
+            banner.gameObject.SetActive(!Bare);
             keyStrip = Banner(cam.transform, -0.335f, 0.42f, 0.085f);
             keyStrip.gameObject.SetActive(false);
             PawnRushSkillFx.ViewOverride = cam;
@@ -246,6 +277,12 @@ namespace ChessFight.RagdollLab
                 PawnRushSkillProbe.Perform(shot.piece, shot.slot, $"w{Lead.ToString(System.Globalization.CultureInfo.InvariantCulture)} {shot.script}", Ground, face, shot.enemies, shot.seconds + 0.5f);
                 yield return null;
                 while (!PawnRushSkillProbe.Staged && !PawnRushSkillProbe.Status.StartsWith("done")) yield return null;
+                if (shot.name.StartsWith("Portrait"))
+                {
+                    yield return Portrait(folder, shot, face);
+                    yield return new WaitForSeconds(0.5f);
+                    continue;
+                }
                 eye = Ground + right * shot.eye.x + Vector3.up * shot.eye.y + face * shot.eye.z;
                 look = Ground + right * shot.look.x + Vector3.up * shot.look.y + face * shot.look.z;
                 var clear = new Color32(13, 18, 31, 255);
@@ -272,6 +309,7 @@ namespace ChessFight.RagdollLab
                 string path = Path.Combine(folder, shot.name + ".jpg");
                 File.WriteAllBytes(path, sheet.EncodeToJPG(88));
                 Debug.Log($"[FxSheet] {shot.name}: {frameNo} frames in {frameDir}, sheet {cell} frames → {path}");
+                if (shot.id != 0) Debug.Log($"[FxSheet] clip {shot.name} {PawnRushSkillFacts.IdName(shot.id)}");
                 // Let the last shot's things (a puddle, a tower, the swords' last wave) end before the next is staged.
                 yield return new WaitForSeconds(2.5f);
             }
@@ -312,6 +350,8 @@ namespace ChessFight.RagdollLab
         {
             title?.Destroy();
             note?.Destroy();
+            title = note = null;
+            if (Bare) return;
             title = new PawnRushSkillFx.Text3D(cam.transform, font, a, Color.white, 0.056f);
             note = new PawnRushSkillFx.Text3D(cam.transform, font, string.IsNullOrEmpty(b) ? " " : b, new Color(1f, 0.9f, 0.6f), 0.034f);
         }
@@ -319,6 +359,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The key the probe has just pressed, for a moment at the bottom of the picture.</summary>
         void ShowKey()
         {
+            if (Bare) return;
             if (PawnRushSkillProbe.HintSerial != keySerial)
             {
                 keySerial = PawnRushSkillProbe.HintSerial;
@@ -330,6 +371,112 @@ namespace ChessFight.RagdollLab
             bool on = keyLeft > 0f && key != null;
             keyStrip.gameObject.SetActive(on);
             key?.Place(cam.transform.TransformPoint(new Vector3(0f, -0.335f, 1f)), cam, on ? 1f : 0.001f, Mathf.Clamp01(keyLeft / 0.3f));
+        }
+
+        const int PortraitW = 600, PortraitH = 680;
+
+        /// <summary>A still of P1 as <paramref name="shot"/>'s piece (it stands there a moment first): everything else
+        /// hidden, the camera framing the piece from the front and a little to its right, no post-processing; written as
+        /// <c>&lt;folder&gt;/Portrait_&lt;piece&gt;.png</c> with a clear ground. Drawn twice as large and halved, for smooth
+        /// edges.</summary>
+        IEnumerator Portrait(string folder, Shot shot, Vector3 face)
+        {
+            for (int f = 0; f < 40; f++) yield return null;
+            var pawn = game.players[0].pawn;
+            if (pawn == null) yield break;
+            var bounds = new Bounds();
+            bool any = false;
+            foreach (var r in pawn.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || !(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+                if (!any) bounds = r.bounds;
+                else bounds.Encapsulate(r.bounds);
+                any = true;
+            }
+            if (!any)
+            {
+                Debug.LogWarning($"[FxSheet] {shot.name}: no renderer under P1");
+                yield break;
+            }
+            var hidden = new List<Renderer>();
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                if (r.enabled && !r.transform.IsChildOf(pawn.transform))
+                {
+                    r.enabled = false;
+                    hidden.Add(r);
+                }
+            // A camera of its own each time: a new one has no post-processing (URP's default) and no bloom, so the
+            // ground stays clear (the filming camera, once it has filmed, keeps its grade on).
+            var still = new GameObject("Portrait camera").AddComponent<Camera>();
+            still.CopyFrom(cam);
+            still.enabled = false;
+            still.clearFlags = CameraClearFlags.SolidColor;
+            still.backgroundColor = new Color(0f, 1f, 0f, 0f);
+            still.allowHDR = false;
+            still.allowMSAA = false;
+            still.fieldOfView = 26f;
+#if CF_URP
+            var urp = still.GetComponent<UniversalAdditionalCameraData>();
+            if (urp != null) urp.renderPostProcessing = false;
+#endif
+
+            face = new Vector3(face.x, 0f, face.z).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, face);
+            float size = Mathf.Max(bounds.size.y, Mathf.Max(bounds.size.x, bounds.size.z) * 0.8f);
+            float dist = size * 0.6f / Mathf.Tan(still.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            Vector3 target = bounds.center + Vector3.up * (size * 0.02f);
+            Vector3 at = target + (face + right * 0.45f + Vector3.up * 0.25f).normalized * dist;
+            still.transform.SetPositionAndRotation(at, Quaternion.LookRotation(target - at, Vector3.up));
+
+            int w2 = PortraitW * 2, h2 = PortraitH * 2;
+            var rt = new RenderTexture(w2, h2, 24, RenderTextureFormat.ARGB32);
+            still.targetTexture = rt;
+            still.Render();
+            still.targetTexture = null;
+            RenderTexture.active = rt;
+            var big = new Texture2D(w2, h2, TextureFormat.RGBA32, false);
+            big.ReadPixels(new Rect(0, 0, w2, h2), 0, 0);
+            big.Apply();
+            RenderTexture.active = null;
+
+            foreach (var r in hidden) if (r != null) r.enabled = true;
+            Destroy(still.gameObject);
+
+            // The ground clear: the alpha the render kept, else the green it was cleared to.
+            var px = big.GetPixels32();
+            bool alphaKept = px[0].a < 128 && px[px.Length - 1].a < 128;
+            if (!alphaKept)
+                for (int i = 0; i < px.Length; i++)
+                {
+                    var c = px[i];
+                    px[i].a = (byte)(c.g - Mathf.Max(c.r, c.b) > 90 ? 0 : 255);
+                }
+            // Halved (each pixel the four under it, weighed by their alpha).
+            var small = new Color32[PortraitW * PortraitH];
+            for (int y = 0; y < PortraitH; y++)
+                for (int x = 0; x < PortraitW; x++)
+                {
+                    int r = 0, g = 0, b = 0, a = 0;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var c = px[(y * 2 + (k >> 1)) * w2 + x * 2 + (k & 1)];
+                        r += c.r * c.a;
+                        g += c.g * c.a;
+                        b += c.b * c.a;
+                        a += c.a;
+                    }
+                    small[y * PortraitW + x] = a == 0 ? new Color32(0, 0, 0, 0)
+                        : new Color32((byte)(r / a), (byte)(g / a), (byte)(b / a), (byte)(a / 4));
+                }
+            var tex = new Texture2D(PortraitW, PortraitH, TextureFormat.RGBA32, false);
+            tex.SetPixels32(small);
+            tex.Apply();
+            string path = Path.Combine(folder, "Portrait_" + shot.piece + ".png");
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Destroy(tex);
+            Destroy(big);
+            Destroy(rt);
+            Debug.Log($"[FxSheet] {shot.name}: portrait → {path} (ground clear by {(alphaKept ? "alpha" : "green")})");
         }
 
         /// <summary>A dark strip across the picture at <paramref name="y"/> (the caption's at the top, the key's at the bottom).</summary>

@@ -2,7 +2,15 @@ param(
     [string]$Shots = 'set3',
     [string]$Note = '',
     [string]$Video = '',
-    [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor'
+    [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
+    # The skill tree's clips (2026-11-27): no caption or key on the frames, and each skill shot's frames as a GIF-like
+    # sheet <Clips>/<its PawnRushSkillIds name>.bytes (Make-SkillGifSheets.ps1), e.g.
+    # -Shots final -Clean -Clips Assets/Resources/PawnRushSkillClips -NoVideo -Limit 2400; -Shots portraits makes the
+    # pieces' pictures (Logs/FxSheets/Portrait_<piece>.png, copied as Resources/PawnRushPiecePortraits/<piece>.bytes).
+    [switch]$Clean,
+    [string]$Clips = '',
+    [switch]$NoVideo,
+    [int]$Limit = 900
 )
 # Films the skills' effects (PawnRushFxSheet) in a batch-mode Unity on this project, with a graphics device: every frame
 # of each shot (30 a second of game time, 960 x 540, captioned) in Logs/FxSheets/<shot>/, a contact sheet
@@ -24,11 +32,17 @@ $log = Join-Path $root 'Logs/fxsheets_unity.log'
 $arguments = @('-batchmode', '-projectPath', "`"$root`"", '-executeMethod', 'ChessFight.RagdollLab.Editor.PawnRushFxSheetBatch.Run',
                '-fxShots', $Shots, '-fxOut', "`"$out`"", '-logFile', "`"$log`"")
 if ($Note) { $arguments += @('-fxNote', "`"$Note`"") }
+if ($Clean) { $arguments += '-fxClean' }
+$arguments += @('-fxLimit', "$Limit")
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
 Select-String -Path $log -Pattern '\[FxSheet\]|error CS|Exception' -ErrorAction SilentlyContinue | Select-Object -Last 40 | ForEach-Object { $_.Line }
 Write-Host "Unity exit code $($unity.ExitCode) after $([int]((Get-Date) - $started).TotalSeconds) s"
 if ($unity.ExitCode -ne 0) { exit $unity.ExitCode }
+
+# The skill tree's clips: GIF-like frame sheets, one a skill, named as its picture (Make-SkillGifSheets.ps1).
+if ($Clips) { & (Join-Path $PSScriptRoot 'Make-SkillGifSheets.ps1') -Frames $out -Log $log -Out $Clips }
+if ($NoVideo) { exit 0 }
 
 # The video: the shots in the order filmed, each at full speed then at half speed (every frame twice).
 $names = @()
