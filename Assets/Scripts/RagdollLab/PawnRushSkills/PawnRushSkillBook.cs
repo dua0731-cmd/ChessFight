@@ -109,7 +109,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.JumpStomp, "점프&밟기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 제자리에서 3 m 솟음 · 둘레 6 m 적의 머리에 편자 무늬 · 공중에서 키 한 번 더 = 빛나는 적의 머리를 밟음\n밟힌 적은 납작이 (Space 다섯 번), 둘레 3 m의 적은 묶임 1.5초 (포크) · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.SwordThrow, "성검 던지기", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block | SkillTag.Place,
-                "키 = 성검을 소환해 겨눈 쪽으로 던짐 (빙글빙글 포물선, 15 m)\n맞은 적 자리에 큰 십자가: 묶임 2초, 십자가는 4초 동안 적의 길을 막음 · 중급 · 쿨 12초"),
+                "키 = 성검을 듦 (다시 키 = 넣기) · 좌클릭 꾹 = 어깨 너머로 겨눔, 궤적이 보임 · 떼면 던짐\n마우스를 돌린 쪽 (좌/우) 대각선으로 나가 휘어서 바라본 곳 (15 m)에 닿고 사라짐 · 맞은 적은 살짝 밀린 뒤 비스듬한 X자 십자가들 가운데 묶임 5초 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.KettleBow, "케틀 궁", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 적 팀의 1등에게 저절로 겨눔 (1초, 빛줄과 과녕이 모두에게 보임) · 빛 탄환이 쏘아 따라감 (벽은 지나감)\n1등은 뒤로 쾅 · 다른 적이 대신 맞으면 살짝 · 표적이 없으면 안 나감 · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.PinBeam, "핀!", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block,

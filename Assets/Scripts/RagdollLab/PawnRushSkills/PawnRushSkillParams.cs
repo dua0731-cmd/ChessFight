@@ -1208,7 +1208,11 @@ namespace ChessFight.RagdollLab
         public float jyJumpPrep = 0.15f, jyJumpHigh = 3f, jyMarkRange = 6f, jyMarkAbove = 1f, jyDiveTime = 0.3f, jyStompBounce = 1f, jyForkRange = 3f, jyForkBind = 1.5f;
         [Header("JY · 비숍 성검 던지기 (중급)")]
         [Tooltip("소환 (초), 거리 (m), 빠르기 (m/s), 맞는 거리 (m), 십자가 높이 · 가로대 (m), 묶임 (초), 길 막는 시간 (초)")]
-        public float jySwordSummon = 0.25f, jySwordRange = 15f, jySwordSpeed = 18f, jySwordCatch = 0.8f, jyCrossHigh = 3f, jyCrossWide = 3f, jyCrossBind = 2f, jyCrossSeconds = 4f;
+        public float jySwordSummon = 0.25f, jySwordRange = 15f, jySwordSpeed = 22f, jySwordCatch = 0.9f, jyCrossHigh = 3f, jyCrossWide = 3f, jyCrossBind = 5f, jyCrossSeconds = 5f;
+        // (2026-11-27: held and aimed, out on a diagonal and curving in; the bind 5 s, "그 중앙에 5초동안 꽁꽁 묶이며".)
+        [Tooltip("성검: 휘는 정도 (평평한 거리의 몫), 좌우를 바꾸는 마우스 회전 (°), 맞은 적을 미는 빠르기 (m/s), 맞고 십자가까지 (초), 십자가 수")]
+        public float jySwordBend = 0.6f, jySwordSideTurn = 3f, jySwordPush = 3.5f, jySwordBindDelay = 0.35f;
+        public int jyCrossCount = 4;
         [Header("JY · 비숍 케틀 궁 (상급)")]
         [Tooltip("조준 예고 (초), 탄환 빠르기 (m/s), 맞는 거리 (m)")]
         public float jyBowAim = 1f, jyBowSpeed = 40f, jyBowCatch = 0.7f;

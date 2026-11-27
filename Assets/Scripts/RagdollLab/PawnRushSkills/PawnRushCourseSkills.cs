@@ -315,12 +315,22 @@ namespace ChessFight.RagdollLab
             spawner = FindFirstObjectByType<PlaytestSpawner>(FindObjectsInactive.Include);
             // 2026-11-27: the skill test's stamina is a ring beside this player's piece, as in the skill lab (StaminaHud;
             // the match's bar at the bottom gives its place to the skill bar there).
+            // 2026-11-27: the match's camera in close over the shoulder while this player aims the holy sword.
+            ChessFight.Game.OrbitCamera.AimShare = AimShare;
             staminaRing = gameObject.AddComponent<StaminaHud>();
             staminaRing.Single = () => SkillTest ? Viewer : null;
             staminaRing.SingleCam = () => Camera.main;
         }
 
         StaminaHud staminaRing;
+
+        /// <summary>This player aims the holy sword now (held, the left click down here): the camera comes in.</summary>
+        float AimShare(Transform followed)
+        {
+            var me = Viewer;
+            if (!SkillTest || me == null || !me.JySwordHolding || (window != null && window.Open)) return 0f;
+            return ChessFight.Game.GameSettings.Held(ChessFight.Game.GameKey.Shove) ? 1f : 0f;
+        }
 
         // JY-skill-lab (the set 2안-a, Docs/Skills/PAWN_RUSH_SKILL_KITS.md 6.9: "미니게임 2가 끝나면 엔드게임 모양"): how many
         // mini-games each team has cleared; at its second, every piece of the team plays its endgame shapes.
@@ -341,6 +351,7 @@ namespace ChessFight.RagdollLab
             ChessFight.Gameplay.CourseSkills.MiniGameDone -= OnMiniGameDone;
             ChessFight.Game.LegacyMoveInputSource.SkillTestKeys = false;
             ChessFight.Gameplay.RoyalLibraryFlyCam.KeyTaken = false;
+            if (ChessFight.Game.OrbitCamera.AimShare == (System.Func<Transform, float>)AimShare) ChessFight.Game.OrbitCamera.AimShare = null;
             if (Current != this) return;
             Current = null;
             PawnRushPromotion.NameNow = PawnRushPromotion.LineNow = null;

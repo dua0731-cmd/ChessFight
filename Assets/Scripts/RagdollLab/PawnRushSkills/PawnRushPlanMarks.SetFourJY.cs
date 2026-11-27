@@ -148,6 +148,99 @@ namespace ChessFight.RagdollLab
                 Panel(white, new Rect(x, y, w, h));
                 GUI.Label(new Rect(x, y + 2f, w, h - 4f), "F 한 번 더", jySmall);
             }
+            // 성검 던지기 (2026-11-27): held - what the keys do; aiming (my own left click held) - a sight and the sword's way.
+            if (me.JySwordHolding) DrawSwordAim(me, s, white);
+            else swordAiming = false;
+        }
+
+        // The aim as this PC sees it, worked out as the host works it out (RagdollPawn.JySwordAimPoint, the side by the
+        // mouse's turn since the click).
+        bool swordAiming;
+        Vector3 swordAimStart;
+        float swordSide = 1f;
+        readonly RaycastHit[] swordHits = new RaycastHit[16];
+
+        void DrawSwordAim(RagdollPawn me, PawnRushSkillParams s, Texture2D white)
+        {
+            var cam = Camera.main;
+            bool held = ChessFight.Game.GameSettings.Held(ChessFight.Game.GameKey.Shove);
+            if (cam == null || !held)
+            {
+                swordAiming = false;
+                float w = 380f, h = 40f, x = (Screen.width - w) * 0.5f, y = Screen.height - h - 150f;
+                Panel(white, new Rect(x, y, w, h));
+                GUI.Label(new Rect(x, y + 2f, w, h - 4f), "성검 · 좌클릭 꾹 = 겨누기 · F = 넣기", jySmall);
+                return;
+            }
+            Vector3 aim = cam.transform.forward, flatAim = new Vector3(aim.x, 0f, aim.z);
+            flatAim = flatAim.sqrMagnitude > 1e-4f ? flatAim.normalized : Vector3.forward;
+            if (!swordAiming)
+            {
+                swordAiming = true;
+                swordAimStart = flatAim;
+            }
+            float turn = Vector3.SignedAngle(swordAimStart, flatAim, Vector3.up);
+            if (Mathf.Abs(turn) > s.jySwordSideTurn) swordSide = Mathf.Sign(turn);
+            Vector3 eye = me.bodies[(int)BodyId.Head].transform.position + Vector3.up * 0.2f;
+            Vector3 end = eye + aim * s.jySwordRange;
+            int n = Physics.RaycastNonAlloc(eye, aim, swordHits, s.jySwordRange, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                var h = swordHits[i];
+                if (h.collider == null || h.distance >= best || h.collider.GetComponentInParent<RagdollPawn>() != null) continue;
+                var rb = h.collider.attachedRigidbody;
+                if (rb != null && !rb.isKinematic) continue;
+                best = h.distance;
+                end = h.point;
+            }
+            // (An enemy on the aim, as the host has it.)
+            float reach = (end - eye).magnitude, nearest = float.MaxValue;
+            foreach (var o in RagdollPawn.All)
+            {
+                if (o == null || o == me || (me.Team != Teams.None && o.Team == me.Team)) continue;
+                Vector3 c = o.bodies[(int)BodyId.Chest].transform.position;
+                float t = Vector3.Dot(c - eye, aim);
+                if (t < 1f || t > reach || t >= nearest || (eye + aim * t - c).magnitude > 0.7f) continue;
+                nearest = t;
+                end = c;
+            }
+            Vector3 flat = end - eye;
+            flat.y = 0f;
+            if (flat.magnitude < 3f) end = eye + flatAim * 3f + Vector3.down * 0.6f;
+            Vector3 hand = me.bodies[(int)BodyId.Chest].transform.position + Vector3.up * 0.4f + flatAim * 0.3f;
+            Vector3 diag = RagdollPawn.JySwordDiagonal(hand, end, flatAim, swordSide > 0f);
+            Vector3 ctrl = RagdollPawn.JySwordControl(hand, end, diag, s.jySwordBend);
+            // The way: gold dots running along it toward where it ends.
+            const int Dots = 30;
+            float run = Mathf.Repeat(Time.unscaledTime * 1.6f, 1f) / Dots;
+            for (int i = 1; i <= Dots; i++)
+            {
+                float t = Mathf.Clamp01(i / (float)Dots - run);
+                Vector3 sp = cam.WorldToScreenPoint(RagdollPawn.JySwordCurve(hand, ctrl, end, t));
+                if (sp.z <= 0.2f) continue;
+                float size = Mathf.Clamp(90f / sp.z, 4f, 12f);
+                GUI.color = new Color(1f, 0.85f, 0.3f, 0.35f + 0.6f * t);
+                GUI.DrawTexture(new Rect(sp.x - size * 0.5f, Screen.height - sp.y - size * 0.5f, size, size), white);
+            }
+            // Where it ends: an X.
+            Vector3 ep = cam.WorldToScreenPoint(end);
+            if (ep.z > 0.2f)
+            {
+                var old = jyBig.normal.textColor;
+                jyBig.normal.textColor = new Color(1f, 0.85f, 0.3f);
+                GUI.Label(new Rect(ep.x - 30f, Screen.height - ep.y - 30f, 60f, 60f), "✕", jyBig);
+                jyBig.normal.textColor = old;
+            }
+            // The sight in the middle.
+            GUI.color = new Color(1f, 1f, 1f, 0.85f);
+            float cx = Screen.width * 0.5f, cy = Screen.height * 0.5f;
+            GUI.DrawTexture(new Rect(cx - 9f, cy - 1f, 18f, 2f), white);
+            GUI.DrawTexture(new Rect(cx - 1f, cy - 9f, 2f, 18f), white);
+            GUI.color = Color.white;
+            float w2 = 420f, h2 = 40f, x2 = (Screen.width - w2) * 0.5f, y2 = Screen.height - h2 - 150f;
+            Panel(white, new Rect(x2, y2, w2, h2));
+            GUI.Label(new Rect(x2, y2 + 2f, w2, h2 - 4f), swordSide > 0f ? "→ 오른쪽으로 휘어요 · 떼면 던지기" : "← 왼쪽으로 휘어요 · 떼면 던지기", jySmall);
         }
 
         static void Panel(Texture2D white, Rect r)

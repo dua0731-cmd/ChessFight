@@ -48,7 +48,8 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- 성검 던지기
 
-        sealed class JySwordLook { public int phase; public float at; public Vector3 from, v0; }
+        // (2026-11-27: held, aimed, thrown out on a diagonal and curving in; the struck one bound among tilted X crosses.)
+        sealed class JySwordLook { public int phase; public float at, dur; public Vector3 hand, ctrl, end; }
         readonly Dictionary<RagdollPawn, JySwordLook> jySwords = new Dictionary<RagdollPawn, JySwordLook>();
 
         void JySwordFx(SkillFxEvent e, float lvl)
@@ -58,247 +59,260 @@ namespace ChessFight.RagdollLab
             {
                 case 0:
                 {
+                    // Summoned into the hand, and held there until it is thrown or put away.
                     if (by == null) return;
+                    if (jySwords.TryGetValue(by, out var old)) old.phase = 2;
                     var look = new JySwordLook { phase = 0, at = Clock };
                     jySwords[by] = look;
-                    float summon = Mathf.Max(0.1f, e.size);
                     UltClip(UltClipId.Shimmer, 0.7f * lvl, 1.3f);   // ("샤랑")
-                    JySwordFlight(by, look, summon, lvl);
+                    JySwordFlight(by, look, Mathf.Max(0.1f, e.size), lvl);
                     break;
                 }
                 case 1:
+                {
                     if (by == null || !jySwords.TryGetValue(by, out var l)) return;
+                    float bend = Params != null ? Params.jySwordBend : 0.6f;
                     l.phase = 1;
                     l.at = Clock;
-                    l.from = e.at;
-                    l.v0 = FlatDirOr(e.dir) * Mathf.Max(1f, e.size);
+                    l.hand = e.at;
+                    l.end = e.normal;
+                    l.ctrl = RagdollPawn.JySwordControl(e.at, e.normal, FlatDirOr(e.dir), bend);
+                    l.dur = Mathf.Max(0.1f, e.size);
                     kit.AddSquash(by, Kit.SquashKind.Spring);
+                    SayBubble(by, "하앗!", 0.6f);
+                    UltClip(UltClipId.Whoosh, 0.8f * lvl, 1.2f);
                     break;
+                }
                 case 2:
-                    if (by != null && jySwords.TryGetValue(by, out var l2)) l2.phase = 2;
-                    JyCrossFx(e, lvl);
+                    JyXCrossesFx(e, lvl);
                     break;
                 case 3:
                 {
+                    // At the end of its way: gone in a shower of gold.
                     if (by != null && jySwords.TryGetValue(by, out var l3)) l3.phase = 2;
-                    // A miss: stuck in the floor at a slant, shivering, then gold dust.
-                    var blade = CmProp(CmBladeMesh(), CmHoly, "Missed sword", 0.016f);
-                    var hilt = CmProp(CmHiltMesh(), CmGold, "Missed sword hilt", 0.014f);
-                    Vector3 at = Ground(e.at + Vector3.up * 0.5f), way = FlatDirOr(e.dir);
-                    UltClip(UltClipId.Tick, 0.6f * lvl, 0.9f);   // ("팅—")
-                    var f = kit.Run(0.75f, (fx, d) =>
-                    {
-                        float shiver = fx.age < 0.4f ? 6f * Mathf.Sin(fx.age * 70f) * (1f - fx.age / 0.4f) : 0f;
-                        float outk = Mathf.Clamp01((fx.age - 0.45f) / 0.3f);
-                        Quaternion r = Quaternion.LookRotation(way, Vector3.up) * Quaternion.Euler(150f + shiver, 0f, 0f);
-                        Vector3 grip = at + r * Vector3.up * -0.35f;
-                        CmPlace(blade, grip, r, new Vector3(1.8f, 1.1f, 1.1f) * (1f - outk));
-                        CmPlace(hilt, grip, r, Vector3.one * 1.1f * (1f - outk));
-                        if (outk > 0f && Random.value < 0.4f) CmPoof(grip, CmGold, 1, 0.3f, 0.12f, 0.4f, 0.4f);
-                        return true;
-                    });
-                    f.props.Add(blade);
-                    f.props.Add(hilt);
+                    CmFlash(e.at, 0.45f, 8, CmGold);
+                    CmPoof(e.at, CmGold, 8, 0.6f, 0.14f, 0.6f, 0.6f);
+                    UltClip(UltClipId.Shimmer, 0.5f * S3Heard(e.at), 1.7f);   // ("샤라락")
+                    break;
+                }
+                case 4:
+                {
+                    // Struck: a bright clang where it bites, the sword gone into the light.
+                    if (by != null && jySwords.TryGetValue(by, out var l4)) l4.phase = 2;
+                    CmFlash(e.at, 0.7f, 8, CmGold);
+                    CmPoof(e.at, CmGold, 6, 0.5f, 0.14f, 0.45f, 0.5f);
+                    JyWord("챙!", e.at + Vector3.up * 0.3f, JyWordGold, e.target);
+                    UltClip(UltClipId.Crack, 0.7f * lvl, 1.6f);
+                    UltClip(UltClipId.Tick, 0.5f * lvl, 1.9f, 0.03f);
+                    break;
+                }
+                case 5:
+                {
+                    // Put away: back into light at the hand.
+                    if (by == null) return;
+                    if (jySwords.TryGetValue(by, out var l5)) l5.phase = 2;
+                    CmPoof(by.bodies[(int)BodyId.HandR].position, CmGold, 4, 0.25f, 0.1f, 0.35f, 0.3f);
+                    UltClip(UltClipId.Tap, 0.4f * lvl, 2.2f);
                     break;
                 }
             }
         }
 
-        /// <summary>The sword from the hand: gathered in gold (the summon), carried, then thrown - a windmill on its arc with
-        /// the gold disc of its turning, a red cell where it will come down - until it hits or misses.</summary>
+        /// <summary>The sword: gathered in gold at the hand, held (point up; laid back over the shoulder while aiming), then
+        /// thrown - a windmill on its curve with a gold trail behind it - until it is gone or strikes.</summary>
         void JySwordFlight(RagdollPawn by, JySwordLook look, float summon, float lvl)
         {
             var blade = CmProp(CmBladeMesh(), CmHoly, "Holy sword", 0.018f);
             var hilt = CmProp(CmHiltMesh(), CmGold, "Holy sword hilt", 0.016f);
-            var disc = new Kit.Strip(kit, CmGold) { core = CmGold.light, coreShare = 0.45f, inkShare = 0.15f };
-            var discFill = new Kit.Tile(kit, "Sword disc");   // (STAGING_REVIEW 3.1: a solid gold disc, 1.4 m)
-            var ring = new List<Vector3>(25);
-            var cell = new Kit.Tile(kit, "Sword landing");
-            float lastWhoosh = -1f;
-            var f = kit.Run(4f, (fx, d) =>
+            var trail = new Kit.Strip(kit, CmGold) { core = Color.white, coreShare = 0.5f, inkShare = 0.12f };
+            var trailPts = new List<Vector3>(16);
+            var path = new List<Vector3>(16);
+            float lastWhoosh = -1f, lastSeenHeld = Clock;
+            var f = kit.Run(60f, (fx, d) =>
             {
                 if (by == null || look.phase >= 2) return false;
                 if (look.phase == 0)
                 {
-                    // Gathered in gold at the hand, then held up.
+                    // Held: no skill held any more (the moment of its end lost) ends it too.
+                    if (by.PlanSkill == PawnRushSkillIds.SwordThrow) lastSeenHeld = Clock;
+                    else if (Clock - lastSeenHeld > 0.4f) return false;
                     float k = Mathf.Clamp01((Clock - look.at) / summon);
                     Vector3 hand = by.bodies[(int)BodyId.HandR].position;
-                    Quaternion r = Quaternion.LookRotation(FlatDir(by.Facing), Vector3.up) * Quaternion.Euler(-20f, 0f, 0f);
+                    Vector3 face = FlatDir(by.Facing);
+                    float back = by.JySwordAiming ? 1f : 0f;
+                    Quaternion r = Quaternion.LookRotation(face, Vector3.up) * Quaternion.Euler(-20f - 95f * back, 0f, 0f);
                     CmPlace(blade, hand, r, new Vector3(1.8f, 1.1f, 1.1f) * Kit.EaseOutBack(k));
                     CmPlace(hilt, hand, r, Vector3.one * (1.1f * Kit.EaseOutBack(k)));
-                    disc.Hide();
-                    if (k < 1f && Random.value < 0.5f) CmPoof(hand + Random.onUnitSphere * 0.5f, CmGold, 1, 0.1f, 0.08f, 0.25f, -0.2f);
-                    cell.fade = 0f;
-                    cell.Apply();
+                    trail.Hide();
+                    if ((k < 1f && Random.value < 0.5f) || Random.value < 0.06f)
+                        CmPoof(hand + Random.onUnitSphere * (k < 1f ? 0.5f : 0.25f), CmGold, 1, 0.1f, 0.07f, 0.3f, k < 1f ? -0.2f : 0.3f);
                     return true;
                 }
-                // Thrown: on its arc, turning like a windmill about the way across it.
-                float t = Clock - look.at, g = Mathf.Max(0.01f, -Physics.gravity.y);
-                Vector3 pos = look.from + look.v0 * t + Vector3.down * (0.5f * g * t * t);
-                Vector3 way = FlatDirOr(Flat(look.v0)), side = Vector3.Cross(Vector3.up, way);
-                Quaternion spin = Quaternion.AngleAxis(t * 1100f, side) * Quaternion.LookRotation(way, Vector3.up);
-                Vector3 mid = pos;
-                CmPlace(blade, mid - spin * Vector3.up * 0.45f, spin, new Vector3(1.8f, 1.1f, 1.1f));
-                CmPlace(hilt, mid - spin * Vector3.up * 0.45f, spin, Vector3.one * 1.1f);
-                // The gold disc of its turning: a ring 1.4 m across in the plane it turns in.
-                ring.Clear();
-                for (int i = 0; i <= 24; i++)
+                // Thrown: along its curve, turning like a windmill about the way across it.
+                float t = Mathf.Clamp01((Clock - look.at) / look.dur);
+                Vector3 pos = RagdollPawn.JySwordCurve(look.hand, look.ctrl, look.end, t);
+                Vector3 ahead = RagdollPawn.JySwordCurve(look.hand, look.ctrl, look.end, Mathf.Min(1f, t + 0.02f)) - pos;
+                Vector3 way = ahead.sqrMagnitude > 1e-6f ? ahead.normalized : FlatDirOr(look.end - look.hand);
+                Vector3 side = Vector3.Cross(Vector3.up, way);
+                if (side.sqrMagnitude < 1e-4f) side = Vector3.right;
+                Quaternion spin = Quaternion.AngleAxis((Clock - look.at) * 1100f, side.normalized) * Quaternion.LookRotation(way, Vector3.up);
+                CmPlace(blade, pos - spin * Vector3.up * 0.45f, spin, new Vector3(1.8f, 1.1f, 1.1f));
+                CmPlace(hilt, pos - spin * Vector3.up * 0.45f, spin, Vector3.one * 1.1f);
+                // The trail: the curve it has just come along.
+                trailPts.Clear();
+                for (int i = 0; i <= 10; i++)
                 {
-                    float a = i * Mathf.PI * 2f / 24f;
-                    ring.Add(mid + (way * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a)) * 0.7f);
+                    float u = Mathf.Max(0f, t - 0.25f + 0.025f * i);
+                    trailPts.Add(RagdollPawn.JySwordCurve(look.hand, look.ctrl, look.end, u));
                 }
-                disc.Build(ring, i => 0.08f, kit.Eye);
-                disc.fade = 0.9f;
-                disc.Apply();
-                discFill.Facing(mid, side, Vector2.one * 1.4f, Vector3.up);
-                discFill.shape = 1f;
-                discFill.inner = 0f;
-                discFill.fill = Kit.A(CmGold.light, 0.55f);
-                discFill.ink = Kit.A(CmGold.ink, 0.8f);
-                discFill.inkWidth = 0.04f;
-                discFill.core = Color.clear;
-                discFill.rim = Color.clear;
-                discFill.stripe = Color.clear;
-                discFill.fade = 1f;
-                discFill.Apply();
-                if (Clock - lastWhoosh > 0.16f)
+                trail.Build(trailPts, i => 0.02f + 0.1f * i / 10f, kit.Eye);
+                trail.fade = 0.85f;
+                trail.Apply();
+                if (Clock - lastWhoosh > 0.14f)
                 {
                     lastWhoosh = Clock;
                     UltClip(UltClipId.Whoosh, 0.35f * S3Heard(pos), 1.5f);   // ("휭, 휭, 휭")
                 }
-                // Where it will come down (flat ground at the thrower's feet): a red cell with flowing stripes.
-                float h = look.from.y - by.FeetPoint.y, vy = look.v0.y;
-                float tLand = (vy + Mathf.Sqrt(Mathf.Max(0f, vy * vy + 2f * g * h))) / g;
-                Vector3 land = Ground(look.from + Flat(look.v0) * tLand + Vector3.up * 1.5f) + Vector3.up * 0.03f;
-                cell.Floor(land, way, Vector2.one * 1.3f);
-                cell.shape = 0f;
-                cell.fill = Kit.A(CmRed.main, 0.5f);
-                cell.ink = Kit.A(CmRed.ink, 0.9f);
-                cell.inkWidth = 0.04f;
-                cell.stripe = Kit.A(Color.white, 0.3f);
-                cell.stripePhase = fx.age * 2f;
-                cell.core = Color.clear;
-                cell.rim = Color.clear;
-                cell.fade = 1f;
-                cell.Apply();
-                return t < 3f;
+                return t < 1f || Clock - look.at < look.dur + 0.5f;
             });
             f.props.Add(blade);
             f.props.Add(hilt);
-            f.strips.Add(disc);
-            f.tiles.Add(cell);
-            f.tiles.Add(discFill);
+            f.strips.Add(trail);
         }
 
-        /// <summary>The cross: a beam from the sky, then down it slams (white stone, gold trim, 3 m), squashing 30% and
-        /// wobbling like jelly; dust and gold cracks; light chains to the ankles of the one bound; half clear to the thrower's
-        /// teammates; its last second blinking, then blown away into gold dust from the top.</summary>
-        void JyCrossFx(SkillFxEvent e, float lvl)
+        /// <summary>The crosses round the one struck (2026-11-27: "거대한 x자 십자가가 여러개 소환되어 그 중앙에 5초동안 꽁꽁
+        /// 묶이며, 십자가는 살짝 비스듬한 모양"): jyCrossCount X crosses of white stone edged in gold, 3 m, each from a beam out
+        /// of the sky, slamming down one after another round it on the diagonals, leaning out a little and turned a little
+        /// each its own way, faces to the middle; bands of gold light from each one's crossing to the one bound, a ring of
+        /// light turning round its waist; its last second blinking, then each blown away into gold dust from the top. A
+        /// picture: nothing to stand on or bump.</summary>
+        void JyXCrossesFx(SkillFxEvent e, float lvl)
         {
             var by = e.by;
             var who = e.target;
-            float seconds = Mathf.Max(0.5f, e.size), high = Params != null ? Params.jyCrossHigh : 3f, wide = Params != null ? Params.jyCrossWide : 3f;
-            float bind = Params != null ? Params.jyCrossBind : 2f;
-            Vector3 foot = e.at, way = FlatDirOr(e.dir), side = Vector3.Cross(Vector3.up, way);
-            Quaternion face = Quaternion.LookRotation(way, Vector3.up);
-            // (STAGING_REVIEW 3.1: white stone edged in gold, deep enough to see it is a block)
-            var pillar = CmProp(kit.RoundBox(new Vector3(0.55f, high, 0.62f), 0.07f), CmCrossStone, "Cross pillar", 0.045f);
-            var bar = CmProp(kit.RoundBox(new Vector3(wide, 0.55f, 0.62f), 0.07f), CmCrossStone, "Cross bar", 0.045f);
-            var trim = CmProp(kit.RoundBox(new Vector3(0.58f, 0.12f, 0.58f), 0.03f), CmGold, "Cross trim", 0.016f);
-            var beam = new Kit.Strip(kit, CmGold) { core = Color.white, coreShare = 0.5f, inkShare = 0.1f };
-            var chainL = new Kit.Strip(kit, CmGold) { core = CmGold.light, coreShare = 0.4f, inkShare = 0.25f };
-            var chainR = new Kit.Strip(kit, CmGold) { core = CmGold.light, coreShare = 0.4f, inkShare = 0.25f };
-            var pts = new List<Vector3>(8);
-            bool landed = false;
-            float landAt = 0f;
+            float seconds = Mathf.Max(0.5f, e.size), high = Params != null ? Params.jyCrossHigh : 3f;
+            int count = Mathf.Clamp(Params != null ? Params.jyCrossCount : 4, 2, 6);
+            Vector3 foot = e.at, way = FlatDirOr(e.dir);
             bool ally = Viewer != null && by != null && Viewer.Team == by.Team && by.Team != Teams.None;
+            var legA = new Kit.Prop[count];
+            var legB = new Kit.Prop[count];
+            var knot = new Kit.Prop[count];
+            var beams = new Kit.Strip[count];
+            var bands = new Kit.Strip[count];
+            var spots = new Vector3[count];
+            var lean = new Quaternion[count];
+            var landed = new bool[count];
+            var landAt = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                legA[i] = CmProp(kit.RoundBox(new Vector3(0.42f, high, 0.42f), 0.06f), CmCrossStone, "X cross leg", 0.04f);
+                legB[i] = CmProp(kit.RoundBox(new Vector3(0.42f, high, 0.42f), 0.06f), CmCrossStone, "X cross leg", 0.04f);
+                knot[i] = CmProp(kit.RoundBox(new Vector3(0.56f, 0.56f, 0.5f), 0.08f), CmGold, "X cross knot", 0.016f);
+                beams[i] = new Kit.Strip(kit, CmGold) { core = Color.white, coreShare = 0.5f, inkShare = 0.1f };
+                bands[i] = new Kit.Strip(kit, CmGold) { core = CmGold.light, coreShare = 0.45f, inkShare = 0.2f };
+                float a = 45f + i * 360f / count + Random.Range(-8f, 8f);
+                Vector3 out_ = Quaternion.AngleAxis(a, Vector3.up) * way;
+                spots[i] = Ground(foot + out_ * 1.2f + Vector3.up * 1.5f);
+                // Facing the middle; leaning out 10-14° and turned 6-12° its own way.
+                Quaternion face = Quaternion.LookRotation(-out_, Vector3.up);
+                lean[i] = Quaternion.AngleAxis(Random.Range(10f, 14f), Vector3.Cross(Vector3.up, -out_)) * face
+                          * Quaternion.Euler(0f, 0f, Random.Range(6f, 12f) * (i % 2 == 0 ? 1f : -1f));
+            }
+            var ring = new Kit.Strip(kit, CmGold) { core = Color.white, coreShare = 0.45f, inkShare = 0.15f };
+            var pts = new List<Vector3>(26);
             UltClip(UltClipId.Riser, 0.5f * lvl, 1.6f);
-            var f = kit.Run(seconds + 0.6f, (fx, d) =>
+            var f = kit.Run(seconds + 0.8f, (fx, d) =>
             {
                 float t = fx.age;
-                // The beam from the sky (0.2 s), then the cross slams down.
-                if (t < 0.35f)
+                bool anyLanded = false;
+                Vector3 middle = who != null ? who.bodies[(int)BodyId.Chest].position : foot + Vector3.up * 0.9f;
+                for (int i = 0; i < count; i++)
+                {
+                    float t0 = i * 0.09f, ti = t - t0;
+                    // The beam from the sky (0.2 s), then down it slams.
+                    if (ti >= 0f && ti < 0.35f)
+                    {
+                        pts.Clear();
+                        pts.Add(spots[i] + Vector3.up * 14f);
+                        pts.Add(spots[i] + Vector3.up * 0.1f);
+                        beams[i].Build(pts, j => 0.28f * (1f - Mathf.Clamp01((ti - 0.2f) / 0.15f)), kit.Eye);
+                        beams[i].Apply();
+                    }
+                    else beams[i].Hide();
+                    float drop = Mathf.Clamp01((ti - 0.2f) / 0.12f);
+                    if (!landed[i] && drop >= 1f)
+                    {
+                        landed[i] = true;
+                        landAt[i] = Clock;
+                        kit.DustRing(spots[i] + Vector3.up * 0.05f, 10, 1.4f, CmDust, 0.35f, 0.45f);
+                        kit.FlashRing(spots[i] + Vector3.up * 0.03f, 0.4f, CmGold);
+                        UltClip(UltClipId.SubDrop, 0.6f * lvl, 0.75f + 0.08f * i);
+                        if (i == 0)
+                        {
+                            JyWord("쿠웅!", foot + Vector3.up * 1.8f, JyWordGold);
+                            UltClip(UltClipId.Castle, 0.7f * lvl, 0.55f);   // (a low bell, the nearest)
+                            UltClip(UltClipId.Capture, 0.5f * lvl, 1.2f, 0.25f);   // ("철컥": the bands)
+                        }
+                    }
+                    anyLanded |= landed[i];
+                    float since = landed[i] ? Clock - landAt[i] : 0f;
+                    float jelly = landed[i] ? 1f - 0.25f * Mathf.Exp(-since * 6f) * Mathf.Cos(since * 22f) : 1f;
+                    float gone = Mathf.Clamp01((t - seconds - i * 0.06f) / 0.4f);
+                    bool blink = t > seconds - 1f && t < seconds && Mathf.Repeat((t - (seconds - 1f)) * 3f, 1f) > 0.7f;
+                    float fall = (1f - drop) * 1.8f;
+                    float sy = jelly * (1f - 0.85f * gone);
+                    Vector3 at = spots[i] + Vector3.up * fall;
+                    // The X: two legs crossing at the middle, 32° each side of upright, in the cross's own (leaning) frame.
+                    Quaternion qa = lean[i] * Quaternion.Euler(0f, 0f, 32f), qb = lean[i] * Quaternion.Euler(0f, 0f, -32f);
+                    Vector3 mid = at + lean[i] * Vector3.up * (high * 0.5f * sy);
+                    CmPlace(legA[i], mid, qa, new Vector3(1f, Mathf.Max(0.02f, sy), 1f));
+                    CmPlace(legB[i], mid, qb, new Vector3(1f, Mathf.Max(0.02f, sy), 1f));
+                    CmPlace(knot[i], mid, lean[i] * Quaternion.Euler(0f, 0f, 45f), Vector3.one * (1f - gone));
+                    float fadeTo = ally ? 0.7f : 1f;
+                    float fade = ti < 0.2f ? 0f : blink ? 0.15f : fadeTo * (1f - gone);
+                    legA[i].fade = legB[i].fade = knot[i].fade = fade;
+                    if (gone > 0f && gone < 1f && Random.value < 0.5f)
+                        CmPoof(at + lean[i] * Vector3.up * (high * (1f - gone) * Random.Range(0.6f, 1f)), CmGold, 1, 0.3f, 0.14f, 0.5f, 0.8f);
+                    // The band of light from its crossing to the one bound.
+                    if (who != null && landed[i] && t < seconds)
+                    {
+                        pts.Clear();
+                        for (int j = 0; j <= 6; j++)
+                        {
+                            float u = j / 6f;
+                            pts.Add(Vector3.Lerp(mid, middle, u) + Vector3.up * (0.15f * Mathf.Sin(u * Mathf.PI)) * Mathf.Sin(Clock * 6f + i));
+                        }
+                        bands[i].Build(pts, j => 0.06f + 0.02f * Mathf.Sin(Clock * 9f + j), kit.Eye);
+                        bands[i].Apply();
+                    }
+                    else bands[i].Hide();
+                }
+                // A ring of light turning round the waist of the one bound.
+                if (who != null && anyLanded && t < seconds)
                 {
                     pts.Clear();
-                    pts.Add(foot + Vector3.up * 14f);
-                    pts.Add(foot + Vector3.up * 0.1f);
-                    beam.Build(pts, i => 0.35f * (1f - Mathf.Clamp01((t - 0.2f) / 0.15f)), kit.Eye);
-                    beam.Apply();
-                }
-                else beam.Hide();
-                float drop = Mathf.Clamp01((t - 0.2f) / 0.12f);
-                if (drop < 1f && t >= 0.2f) { }
-                if (!landed && drop >= 1f)
-                {
-                    landed = true;
-                    landAt = Clock;
-                    JyHit(null, foot + Vector3.up * 0.3f, 3, CmDust);
-                    kit.DustRing(foot + Vector3.up * 0.05f, 14, 2.2f, CmDust, 0.4f, 0.55f);
-                    JyWord("쿠웅!", foot + Vector3.up * 1.5f, JyWordGold);
-                    UltClip(UltClipId.SubDrop, lvl, 0.7f);
-                    UltClip(UltClipId.Castle, 0.7f * lvl, 0.55f);   // (a low bell, the nearest)
-                    UltClip(UltClipId.Capture, 0.5f * lvl, 1.2f, 0.2f);   // ("철컥": the chains)
-                    for (int i = 0; i < 5; i++)
+                    Vector3 waist = who.Hips.position + Vector3.up * 0.15f;
+                    float spinA = Clock * 140f;
+                    for (int j = 0; j <= 24; j++)
                     {
-                        float a = i * 72f + Random.Range(-15f, 15f);
-                        kit.FlashRing(foot + Quaternion.AngleAxis(a, Vector3.up) * way * 0.9f + Vector3.up * 0.03f, 0.35f, CmGold);
+                        float a = (spinA + j * 15f) * Mathf.Deg2Rad;
+                        pts.Add(waist + new Vector3(Mathf.Cos(a), 0.06f * Mathf.Sin(a * 3f), Mathf.Sin(a)) * 0.45f);
                     }
+                    ring.Build(pts, j => 0.05f, kit.Eye);
+                    ring.Apply();
                 }
-                float since = landed ? Clock - landAt : 0f;
-                float jelly = landed ? 1f - 0.3f * Mathf.Exp(-since * 6f) * Mathf.Cos(since * 22f) : 1f;
-                float gone = Mathf.Clamp01((t - seconds) / 0.4f);
-                bool blink = t > seconds - 1f && t < seconds && Mathf.Repeat((t - (seconds - 1f)) * 3f, 1f) > 0.7f;
-                float fall = (1f - drop) * 1.5f;
-                float sy = jelly * (1f - 0.85f * gone);
-                float sx = landed ? 1f + (1f - jelly) * 0.5f : 1f;
-                Vector3 baseAt = foot + Vector3.up * fall;
-                CmPlace(pillar, baseAt + Vector3.up * (high * 0.5f * sy), face, new Vector3(sx, Mathf.Max(0.02f, sy), sx));
-                CmPlace(bar, baseAt + Vector3.up * ((high - 0.8f) * sy), face, new Vector3(sx, Mathf.Max(0.02f, sy), 1f));
-                CmPlace(trim, baseAt + Vector3.up * 0.06f, face, new Vector3(sx, 1f, sx) * (1f - gone));
-                float fadeTo = ally ? 0.7f : 1f;
-                pillar.fade = bar.fade = trim.fade = t < 0.2f ? 0f : fadeTo;
-                if (blink)
-                {
-                    pillar.fade = bar.fade = 0.15f;
-                }
-                if (gone > 0f)
-                {
-                    // Blown away into gold dust from the top down (never falling over).
-                    pillar.fade = bar.fade = trim.fade = (ally ? 0.7f : 1f) * (1f - gone);
-                    for (int k = 0; k < 2; k++)
-                        CmPoof(baseAt + Vector3.up * (high * (1f - gone) * Random.Range(0.6f, 1f)) + side * Random.Range(-wide * 0.45f, wide * 0.45f), CmGold, 1, 0.35f, 0.16f, 0.5f, 0.8f);
-                }
-                // The light chains to the ankles while it is bound.
-                if (who != null && landed && since < bind)
-                {
-                    for (int c = 0; c < 2; c++)
-                    {
-                        var strip = c == 0 ? chainL : chainR;
-                        Vector3 ankle = who.bodies[(int)(c == 0 ? BodyId.FootL : BodyId.FootR)].position;
-                        Vector3 from = foot + side * (c == 0 ? -0.2f : 0.2f) + Vector3.up * 0.2f;
-                        pts.Clear();
-                        for (int i = 0; i <= 6; i++)
-                        {
-                            float u = i / 6f;
-                            pts.Add(Vector3.Lerp(from, ankle, u) + Vector3.up * (0.12f * Mathf.Sin(u * Mathf.PI)));
-                        }
-                        strip.Build(pts, i => 0.07f, kit.Eye);
-                        strip.Apply();
-                    }
-                }
-                else
-                {
-                    chainL.Hide();
-                    chainR.Hide();
-                }
-                return gone < 1f;
+                else ring.Hide();
+                return t < seconds + 0.6f;
             });
-            f.props.Add(pillar);
-            f.props.Add(bar);
-            f.props.Add(trim);
-            f.strips.Add(beam);
-            f.strips.Add(chainL);
-            f.strips.Add(chainR);
+            for (int i = 0; i < count; i++)
+            {
+                f.props.Add(legA[i]);
+                f.props.Add(legB[i]);
+                f.props.Add(knot[i]);
+                f.strips.Add(beams[i]);
+                f.strips.Add(bands[i]);
+            }
+            f.strips.Add(ring);
             f.end = () => UltClip(UltClipId.Shimmer, 0.4f * S3Heard(foot), 1.6f);   // ("샤라락")
         }
 

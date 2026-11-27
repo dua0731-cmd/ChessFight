@@ -517,7 +517,9 @@ namespace ChessFight.RagdollLab
                 float t = Clock - t0;
                 Vector3 c = who.Hips.position + Vector3.up * 0.15f;
                 float s = Kit.EaseOutBack(Mathf.Clamp01(t / 0.12f)) * 1.25f;
-                CmPlace(star, c, Quaternion.LookRotation(way, Vector3.up) * Quaternion.AngleAxis(t * 900f, Vector3.forward), Vector3.one * s);
+                Vector3 toEye = kit.Eye - c;
+                Quaternion faceEye = toEye.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(toEye.normalized, Vector3.up) : Quaternion.LookRotation(way, Vector3.up);
+                CmPlace(star, c, faceEye * Quaternion.AngleAxis(t * 900f, Vector3.forward), Vector3.one * s);
                 if (t > 0.25f && who.Hips.position.y - Ground(who.Hips.position + Vector3.up).y < 0.75f)
                 {
                     landed = true;

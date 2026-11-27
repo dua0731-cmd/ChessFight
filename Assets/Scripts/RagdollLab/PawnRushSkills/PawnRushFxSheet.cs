@@ -118,12 +118,12 @@ namespace ChessFight.RagdollLab
             S("QueensGambit", PawnRushSkillIds.QueensGambit, PieceKind.Queen, 1, "a0,1,-0.07 w0.1 k", 4.2f, new Vector3(11f, 7f, 1f), new Vector3(0f, 3f, 10f), V(0.3f, 10f), V(2.8f, 12.8f)),
             // The user's own (JY, 11-26), bundle 1.
             S("StepsDiag", PawnRushSkillIds.StepsDiag, PieceKind.Pawn, 0, "k w0.9 k", 3.2f, new Vector3(5f, 3f, 0f), new Vector3(0f, 0.6f, 3f), V(1.2f, 4.2f)),
-            S("RopePassant", PawnRushSkillIds.RopePassant, PieceKind.Pawn, 1, "k w0.3 c+ w1.05 c-", 4.6f, new Vector3(6.5f, 3.8f, -2.5f), new Vector3(0f, 0.8f, 4.5f), V(0.3f, 9.5f)),
+            S("RopePassant", PawnRushSkillIds.RopePassant, PieceKind.Pawn, 1, "k w0.3 c+ w1.05 c-", 4.2f, new Vector3(4.5f, 2.8f, -1.5f), new Vector3(0f, 0.8f, 2f), V(0.3f, 3f)),
             S("RopeMiss", PawnRushSkillIds.RopePassant, PieceKind.Pawn, 1, "k w0.3 c+ w0.25 c-", 3.2f, new Vector3(5f, 3f, 0f), new Vector3(0f, 0.6f, 3f)),
             S("JumpStomp", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 0, "a0,1,-0.22 w0.1 k w0.75 k", 3.6f, new Vector3(6f, 4f, -1f), new Vector3(0f, 1.5f, 3.5f), V(0.3f, 4.5f), V(1.8f, 3.6f), V(-1.2f, 3.2f), V(-3.5f, 1f)),
             S("FlatPop", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 1, "x10 w1 j w0.35 j w0.35 j w0.35 j w0.35 j", 4.2f, new Vector3(3f, 2f, 2.5f), new Vector3(0f, 0.3f, 0f)),
             // Bundle 2 (the leader is the enemy furthest along +z: behind P1 here, who faces -z).
-            S("SwordThrow", PawnRushSkillIds.SwordThrow, PieceKind.Bishop, 0, "k", 5.2f, new Vector3(6f, 3.5f, -2f), new Vector3(0f, 1f, 5f), V(0.3f, 9f)),
+            S("SwordThrow", PawnRushSkillIds.SwordThrow, PieceKind.Bishop, 0, "a0,1,-0.03 w0.1 k w0.45 c+ w0.6 c-", 7.2f, new Vector3(7f, 4.5f, -3f), new Vector3(1.5f, 1f, 5f), V(0.3f, 9f)),
             S("KettleBow", PawnRushSkillIds.KettleBow, PieceKind.Bishop, 1, "k", 3.6f, new Vector3(7f, 4f, 3f), new Vector3(0f, 1f, -5f), V(0.5f, -10f), V(4f, -3f)),
             S("KettleSteal", PawnRushSkillIds.KettleBow, PieceKind.Bishop, 1, "k", 3.2f, new Vector3(7f, 4f, 3f), new Vector3(0f, 1f, -5f), V(0.5f, -10f), V(0.3f, -5f)),
             S("PinBeam", PawnRushSkillIds.PinBeam, PieceKind.Bishop, 1, "k", 3.4f, new Vector3(6f, 3f, 0f), new Vector3(0f, 1f, 7f), V(0.2f, 5f), V(-0.2f, 9f), V(0f, 13f)),
@@ -131,7 +131,7 @@ namespace ChessFight.RagdollLab
             // Bundle 3.
             S("Giant", PawnRushSkillIds.Giant, PieceKind.Rook, 0, "k w0.9 m0,1 w2.2 m-", 9.2f, new Vector3(14f, 9f, -6f), new Vector3(0f, 3f, 4f), V(1.2f, 4.5f), V(-1.5f, 6f)),
             S("Strongman", PawnRushSkillIds.Strongman, PieceKind.Rook, 0, "k w0.6 g+ w0.5 g- w0.4 c w1.5", 4.6f, new Vector3(5.5f, 3.5f, -1.5f), new Vector3(0f, 1.2f, 2.5f), V(0.2f, 1.3f), V(0.5f, 4.5f)),
-            S("TWall", PawnRushSkillIds.TWall, PieceKind.Rook, 1, "k", 6.4f, new Vector3(10f, 7f, -3f), new Vector3(0f, 0.5f, 6f), V(0.2f, 4f)),
+            S("TWall", PawnRushSkillIds.TWall, PieceKind.Rook, 1, "k", 6.4f, new Vector3(15f, 11f, -4f), new Vector3(0f, 0.5f, 7f), V(0.2f, 4f)),
             // USER_SKILLS 9장: the round-1 skills under the movement rule ("L4" / "Lr2": a ledge whose edge is 4 m ahead / 2 m to
             // the right, P1 on it).
             S("ForkHead", PawnRushSkillIds.ForkBonk, PieceKind.Knight, 0, "a0,1,-0.3 k", 2.6f, new Vector3(4.5f, 2.8f, -1f), new Vector3(0f, 1f, 2f), V(0f, 2.4f), V(1.1f, 2.9f)),

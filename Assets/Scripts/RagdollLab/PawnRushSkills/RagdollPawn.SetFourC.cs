@@ -351,6 +351,26 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        // The ones just spat out: still passing through the rook until they are clear of it (2026-11-27: out of its middle
+        // at once, they knocked the rook over).
+        readonly List<(RagdollPawn who, float left)> spat4 = new List<(RagdollPawn, float)>();
+
+        void StepSpat4(float dt)
+        {
+            for (int i = spat4.Count - 1; i >= 0; i--)
+            {
+                var (who, left) = spat4[i];
+                left -= dt;
+                bool clear = who == null || (who.bodies[0].position - bodies[0].position).magnitude > 1.8f;
+                if (clear || left <= 0f)
+                {
+                    if (who != null) IgnorePiece(who, false);
+                    spat4.RemoveAt(i);
+                }
+                else spat4[i] = (who, left);
+            }
+        }
+
         /// <summary>Out of the back with a bang, everyone swallowed.</summary>
         void SpitAll4(PawnRushSkillParams s)
         {
@@ -361,7 +381,7 @@ namespace ChessFight.RagdollLab
             {
                 if (o == null) continue;
                 n++;
-                IgnorePiece(o, false);
+                spat4.Add((o, 1.5f));   // (touching again once it is clear of the rook)
                 Fx(SkillFxKind.S4Pig, o, bodies[0].position + back * 0.8f, back, 2);   // (in sight again before its 콰당!)
                 o.GiveCc(Cc4.Flop, 0.8f, this);   // (down a moment where it lands, not the rest of its time inside)
                 SkillHit(o, Throw4(back + Vector3.Cross(Vector3.up, back) * ((n - 2) * 0.3f), 2), true, "7번째 행의 돼지");
@@ -540,6 +560,7 @@ namespace ChessFight.RagdollLab
                 Fx(SkillFxKind.S4Burrow, null, FeetPoint, FlatDir(facing), 1, 0f);
             }
             if (swallowed4.Count > 0 && (activeSkill != PawnRushSkillIds.GatePig || planPhase == PlanPhase.None)) SpitAll4(s);
+            if (spat4.Count > 0) StepSpat4(dt);
             if (promo4Left > 0f) StepPromo4(s, dt);
             if (pin4 != null) StepPin4(s, dt);
             if (carpet4 != null) StepCarpet4(s, dt);

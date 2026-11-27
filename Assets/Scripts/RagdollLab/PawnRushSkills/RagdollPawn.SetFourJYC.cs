@@ -65,7 +65,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Where the camera follows instead of the body (LabCamera): the clone while building.</summary>
         public Vector3? CameraFollowOverride => JyBuilding ? planPoint + Vector3.up * 0.9f : (Vector3?)null;
         /// <summary>How far back the camera stands (LabCamera): a giant's 2.5 times.</summary>
-        public float CameraReachScale => JyGiantNow ? 2.5f : 1f;
+        public float CameraReachScale => JyGiantNow ? 2.5f : JySwordAiming ? 0.45f : 1f;
 
         /// <summary>How far pushes take it (RagdollPawn.PushScale): a strongman 30%.</summary>
         float JyPushScale => JyStrongNow && PawnRushSkills != null ? PawnRushSkills.jyStrongPush : 1f;

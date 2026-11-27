@@ -686,6 +686,13 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.StepsDiag:
                     if (planPhase == PlanPhase.Windup || planPhase == PlanPhase.Active) input.jump = false;
                     break;
+                case PawnRushSkillIds.SwordThrow:
+                    // The sword held: the left button aims and throws it (no dive).
+                    if (planPhase != PlanPhase.Aim) break;
+                    jySwordClick = rawShoveHeld || input.shove;
+                    input.shove = false;
+                    input.shoveHeld = false;
+                    break;
             }
             SetFourJYCKeys();   // the rook's: the strongman's buttons, the clone's keys (RagdollPawn.SetFourJYC.cs)
         }

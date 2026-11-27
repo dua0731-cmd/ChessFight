@@ -21,7 +21,14 @@ $Frames = Full $Frames; $Log = Full $Log; $Out = Full $Out
 New-Item -ItemType Directory -Path $Out -Force | Out-Null
 $ffmpeg = 'C:\Program Files\Krita (x64)\bin\ffmpeg.exe'
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
-$index = @("# $Width $Height $Cols")
+# The sheets already made stay listed (a run that films only some skills makes only theirs again).
+$listed = [ordered]@{}
+$indexPath = Join-Path $Out 'clips.txt'
+if (Test-Path $indexPath) {
+    foreach ($line in (Get-Content $indexPath)) {
+        if ($line -match '^(\w+) \d+ ') { $listed[$Matches[1]] = $line }
+    }
+}
 $done = @{}
 $total = 0
 foreach ($m in (Select-String -Path $Log -Pattern '\[FxSheet\] clip (\w+) (\w+)')) {
@@ -44,7 +51,8 @@ foreach ($m in (Select-String -Path $Log -Pattern '\[FxSheet\] clip (\w+) (\w+)'
     Move-Item -Force $tmp $sheet
     $total += (Get-Item $sheet).Length
     $done[$skill] = $true
-    $index += '{0} {1} {2}' -f $skill, $n, ($n / $seconds).ToString('0.###', $inv)
+    $listed[$skill] = '{0} {1} {2}' -f $skill, $n, ($n / $seconds).ToString('0.###', $inv)
 }
-Set-Content -Path (Join-Path $Out 'clips.txt') -Value $index -Encoding utf8NoBOM
+$index = @("# $Width $Height $Cols") + @($listed.Values)
+Set-Content -Path $indexPath -Value $index -Encoding utf8NoBOM
 Write-Host ("Sheets: {0} in {1} ({2:0.0} MB)" -f $done.Count, $Out, ($total / 1MB))

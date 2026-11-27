@@ -6,7 +6,7 @@ Pit 31 9.688
 PromoCountdown 39 5.571
 Brick 35 9.722
 StepsDiag 35 9.722
-RopePassant 39 7.8
+RopePassant 39 8.478
 ForkBonk 37 9.737
 BackKick4 29 9.667
 ButtSlam 31 9.688
@@ -20,7 +20,7 @@ SafetyPin 39 8.478
 Censer 39 7.8
 RainCloud 39 8.478
 Sermon 39 9.75
-SwordThrow 39 6.964
+SwordThrow 39 5.132
 KettleBow 39 9.75
 PinBeam 37 9.737
 Charge4 29 9.667
