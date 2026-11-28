@@ -1,0 +1,183 @@
+R841 royal vault, Play checks (2026-11-25 21:25): the vault in Play Mode (its entry on (100, 5, 200), slot 5), the shared clock frozen at chosen times, P1-P11, probe bodies, and pictures.
+Not a play test (no pawn runs it) and not online.
+Beginning Play Mode after Editor startup settled
+Physics 120 Hz, 24 solver iterations
+The vault alone: entry on (100, 5, 200), root at (100, 5, 200), slot 5 (checkpoints 400..407)
+Found 30 of 30 parts; 25 live cues, 4 + 12 belt slats, 357 static gold cue renderers, 12 spans; floors: low path y 0, walkway y 4, court y 4; clock 0.886 before freezing
+Planned 148 frozen clock times from T0 = 1762000003.25; the doors' narrowest way 1.475 m
+Captured Logs/RoyalVaultValidation\overview_top.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\from_entrance.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\fork1.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\coins.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\low_path.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\j1_fork2.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\walkway.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\climb_face.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\roof.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\court.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\strip.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\terrace.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\runout_arch.png (clock T0 + 0.00 s)
+P3 hammer 1 at clock T0 + 4.75 s (angle 0°): the head meets 15 of 15 points across the walkway's 6 m at 0.5 m, its lowest point 0.1 m over it
+Captured Logs/RoyalVaultValidation\hammers.png (clock T0 + 4.75 s)
+P3 hammer 2 at clock T0 + 4.75 s (angle 0°): the head meets 15 of 15 points across the walkway's 6 m at 0.5 m, its lowest point 0.1 m over it
+P4 die down (clock T0 + 1.95 s): 16 of 16 points across the court's 8 m meet it at 0.5 m
+Captured Logs/RoyalVaultValidation\press_down.png (clock T0 + 1.95 s)
+P4 die up (clock T0 + 4.22 s): the 1.5 m under it is clear, its bottom 3.8 m over the court
+Captured Logs/RoyalVaultValidation\leaves_raised_W.png (clock T0 + 3.35 s)
+Captured Logs/RoyalVaultValidation\leaves_raised_E.png (clock T0 + 7.35 s)
+Captured Logs/RoyalVaultValidation\climb_face_drawer_out.png (clock T0 + 2.25 s)
+Captured Logs/RoyalVaultValidation\roof_drawer_out.png (clock T0 + 3.55 s)
+SectionValidator (Play): 구간 왕실 금고실 (Late_3-3_RoyalVault)
+SectionValidator (Play): RV bar 1: 길 폭 6.0 m 모두 덮음
+SectionValidator (Play): RV bar 2: 길 폭 6.0 m 모두 덮음
+SectionValidator (Play): RV bar 3: 길 폭 6.0 m 모두 덮음
+SectionValidator (Play): RV hammer 1: 길 폭 6.1 m 모두 덮음
+SectionValidator (Play): RV hammer 2: 길 폭 6.1 m 모두 덮음
+SectionValidator (Play): RV span door 1: 길 폭 5.5 m 모두 덮음
+SectionValidator (Play): RV span door 2: 길 폭 5.5 m 모두 덮음
+SectionValidator (Play): RV span climb face: 길 폭 6.1 m 모두 덮음
+SectionValidator (Play): RV span roof drawer 1: 길 폭 2.6 m 모두 덮음
+SectionValidator (Play): RV span roof drawer 2: 길 폭 2.6 m 모두 덮음
+SectionValidator (Play): RV span roof drawer 3: 길 폭 4.0 m 모두 덮음
+SectionValidator (Play): RV span press: 길 폭 7.9 m 모두 덮음
+SectionValidator (Play): 장애물 덮음 검사 12곳
+SectionValidator (Play): 백팀 길 161.2 m, 가장 넓은 틈 0.90 m
+SectionValidator (Play): 체크포인트 8개, 부활 자리 48곳
+SectionValidator (Play): 오를 수 없는 면 94개
+SectionValidator (Play): 입구 (100.0, 5.0, 200.0) → 출구 (100.0, 11.0, 337.0)
+P10 SectionValidator in Play at clock T0 + 45.95 s (every span's line clear by 0.533 m): 0 error(s)
+P3 hammer 1 at the bottom moves -3.769 m/s along z
+P3 hammer 2 at the bottom moves -3.769 m/s along z
+P8 cue states seen: Bar Go 118, Bar Stop 114, Bar Warn 188, Belt Stop 140, Door Go 60, Door Stop 172, Door Warn 48, File Go 50, File Off 50, File Stop 65, File Warn 45, Hammer Go 28, Hammer Off 54, Hammer Stop 34, Hammer Warn 24, Leaf Off 124, Leaf Stop 100, Leaf Warn 56, Press Go 19, Press Stop 3, Press Warn 48, RoofDrawer Off 60, RoofDrawer Stop 103, RoofDrawer Warn 47
+Planned 15 trials with probe bodies: leaves W raised, leaves E raised, door 1 W reopening, door 1 E reopening, door 2 W reopening, door 2 E reopening, climber on file 0, low, climber on file 1, low, climber on file 2, low, climber on file 0, in the band, climber on file 1, in the band, climber on file 2, in the band, climber on file 0, high, climber on file 1, high, climber on file 2, high
+P5 P5 body 1 by RV leaf W1: off its leaf onto RV strip belt, ends at (17.173, 4.6, 68.511)
+P5 P5 body 2 by RV leaf W1: off its leaf onto RV strip belt, ends at (17.175, 4.6, 70.307)
+P5 P5 body 3 by RV leaf W1: off its leaf onto RV strip belt, ends at (17.176, 4.6, 72.102)
+P5 P5 body 4 by RV leaf W1: off its leaf onto RV strip belt, ends at (17.173, 4.6, 73.898)
+P5 P5 body 5 by RV leaf W1: off its leaf onto RV strip belt, ends at (17.175, 4.6, 75.693)
+P5 P5 body 6 by RV leaf W1: off its leaf onto RV strip belt, ends at (17.176, 4.6, 77.489)
+P5 P5 body 7 by RV leaf W2: off its leaf onto RV strip belt, ends at (17.173, 4.6, 80.511)
+P5 P5 body 8 by RV leaf W2: off its leaf onto RV strip belt, ends at (17.175, 4.6, 82.307)
+P5 P5 body 9 by RV leaf W2: off its leaf onto RV strip belt, ends at (17.176, 4.6, 84.102)
+P5 P5 body 10 by RV leaf W2: off its leaf onto RV strip belt, ends at (17.173, 4.6, 85.898)
+P5 P5 body 11 by RV leaf W2: off its leaf onto RV strip belt, ends at (17.175, 4.6, 87.693)
+P5 P5 body 12 by RV leaf W2: off its leaf onto RV strip belt, ends at (17.176, 4.6, 89.489)
+P5 P5 body 1 by RV leaf E1: off its leaf onto RV strip belt, ends at (18.827, 4.6, 68.511)
+P5 P5 body 2 by RV leaf E1: off its leaf onto RV strip belt, ends at (18.825, 4.6, 70.307)
+P5 P5 body 3 by RV leaf E1: off its leaf onto RV strip belt, ends at (18.824, 4.6, 72.102)
+P5 P5 body 4 by RV leaf E1: off its leaf onto RV strip belt, ends at (18.827, 4.6, 73.898)
+P5 P5 body 5 by RV leaf E1: off its leaf onto RV strip belt, ends at (18.825, 4.6, 75.693)
+P5 P5 body 6 by RV leaf E1: off its leaf onto RV strip belt, ends at (18.824, 4.6, 77.489)
+P5 P5 body 7 by RV leaf E2: off its leaf onto RV strip belt, ends at (18.827, 4.6, 80.511)
+P5 P5 body 8 by RV leaf E2: off its leaf onto RV strip belt, ends at (18.825, 4.6, 82.307)
+P5 P5 body 9 by RV leaf E2: off its leaf onto RV strip belt, ends at (18.824, 4.6, 84.102)
+P5 P5 body 10 by RV leaf E2: off its leaf onto RV strip belt, ends at (18.827, 4.6, 85.898)
+P5 P5 body 11 by RV leaf E2: off its leaf onto RV strip belt, ends at (18.825, 4.6, 87.693)
+P5 P5 body 12 by RV leaf E2: off its leaf onto RV strip belt, ends at (18.824, 4.6, 89.489)
+P7 P7 probe 1 by door 1 W: 3 shove(s), squeezed 0.009 s at most (deepest 0.117 m), fastest 2.5 m/s, highest 0.02 m, ends at (-21.5, 0.6, 32.745)
+P7 P7 probe 2 by door 1 W: 2 shove(s), squeezed 0.008 s at most (deepest 0.117 m), fastest 2.5 m/s, highest 0.02 m, ends at (-21.5, 0.6, 33.793)
+P7 P7 probe 3 by door 1 W: 2 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-20.954, 0.6, 33.14)
+P7 P7 probe 4 by door 1 W: 3 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-20.212, 0.6, 32.812)
+P7 P7 probe 5 by door 1 W: 1 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-20.05, 0.6, 33.827)
+P7 P7 probe 1 by door 1 E: 3 shove(s), squeezed 0.008 s at most (deepest 0.117 m), fastest 2.5 m/s, highest 0.02 m, ends at (-16.5, 0.6, 32.742)
+P7 P7 probe 2 by door 1 E: 2 shove(s), squeezed 0.008 s at most (deepest 0.117 m), fastest 2.5 m/s, highest 0.02 m, ends at (-16.5, 0.6, 33.791)
+P7 P7 probe 3 by door 1 E: 2 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-17.05, 0.6, 33.146)
+P7 P7 probe 4 by door 1 E: 3 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-17.773, 0.6, 32.793)
+P7 P7 probe 5 by door 1 E: 1 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-17.95, 0.6, 33.827)
+P7 P7 probe 1 by door 2 W: 3 shove(s), squeezed 0.008 s at most (deepest 0.117 m), fastest 2.5 m/s, highest 0.02 m, ends at (-21.5, 0.6, 37.247)
+P7 P7 probe 2 by door 2 W: 2 shove(s), squeezed 0.008 s at most (deepest 0.117 m), fastest 2.5 m/s, highest 0.02 m, ends at (-21.5, 0.6, 38.29)
+P7 P7 probe 3 by door 2 W: 2 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-20.951, 0.6, 37.645)
+P7 P7 probe 4 by door 2 W: 3 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-20.221, 0.6, 37.299)
+P7 P7 probe 5 by door 2 W: 1 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-20.05, 0.6, 38.327)
+P7 P7 probe 1 by door 2 E: 3 shove(s), squeezed 0.008 s at most (deepest 0.117 m), fastest 2.5 m/s, highest 0.02 m, ends at (-16.5, 0.6, 37.247)
+P7 P7 probe 2 by door 2 E: 2 shove(s), squeezed 0.008 s at most (deepest 0.117 m), fastest 2.5 m/s, highest 0.02 m, ends at (-16.5, 0.6, 38.294)
+P7 P7 probe 3 by door 2 E: 2 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-17.046, 0.6, 37.637)
+P7 P7 probe 4 by door 2 E: 3 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-17.785, 0.6, 37.302)
+P7 P7 probe 5 by door 2 E: 1 shove(s), squeezed 0 s at most (deepest 0 m), fastest 2.5 m/s, highest 0.02 m, ends at (-17.95, 0.6, 38.327)
+P11 file 0, low (its bottom at y 4.65): 1 hit(s) at clock T0 + 3.25 s, push (0, 0.5, -2.5), lands on RV climb landing at (-13, 4.058, 85.709) at 4.284 m/s
+P11 file 1, low (its bottom at y 4.65): 1 hit(s) at clock T0 + 1.65 s, push (0, 0.5, -2.5), lands on RV climb landing at (-11, 4.058, 85.709) at 4.284 m/s
+P11 file 2, low (its bottom at y 4.65): 1 hit(s) at clock T0 + 0.06 s, push (0, 0.5, -2.5), lands on RV climb landing at (-9, 4.058, 85.709) at 4.284 m/s
+P11 file 0, in the band (its bottom at y 5.5): 1 hit(s) at clock T0 + 3.26 s, push (0, 0.5, -2.5), lands on RV climb landing at (-13, 4.078, 85.334) at 6.653 m/s
+P11 file 1, in the band (its bottom at y 5.5): 1 hit(s) at clock T0 + 1.66 s, push (0, 0.5, -2.5), lands on RV climb landing at (-11, 4.078, 85.334) at 6.653 m/s
+P11 file 2, in the band (its bottom at y 5.5): 1 hit(s) at clock T0 + 0.06 s, push (0, 0.5, -2.5), lands on RV climb landing at (-9, 4.078, 85.334) at 6.653 m/s
+P11 file 0, high (its bottom at y 6.35): 1 hit(s) at clock T0 + 3.26 s, push (0, 0.5, -2.5), lands on RV climb landing at (-13, 4.037, 85.042) at 8.496 m/s
+P11 file 1, high (its bottom at y 6.35): 1 hit(s) at clock T0 + 1.66 s, push (0, 0.5, -2.5), lands on RV climb landing at (-11, 4.037, 85.042) at 8.496 m/s
+P11 file 2, high (its bottom at y 6.35): 1 hit(s) at clock T0 + 0.06 s, push (0, 0.5, -2.5), lands on RV climb landing at (-9, 4.037, 85.042) at 8.496 m/s
+PASS  P2 one hit shell a moving part: 17 samples
+PASS  P2 every shell named after its part: 17 samples
+PASS  P1 every part named as the index it stands at: 25 samples
+PASS  P2 a face drawer's one hit its punch (no YardImpact), named after it: 3 samples
+PASS  P1 every leaf runs its own row's rule: 4 samples
+PASS  P2 no hit shell on a leaf (it tips its riders off): 4 samples
+PASS  P1 hammer axles where RoyalVaultRules has them (0.02 m): 2 samples, worst 0 m (limit 0.02 m) at RV hammer 1
+PASS  P2 the bars' hit as the Rules have it (BarPush, BarKnockdown, BarCooldown, BarLetThrough; a knockdown whenever it hits; straight back, no lift): 3 samples
+PASS  P2 the door leaves only shove, at BulkheadPush (their knockdown speed over the leaf tip's fastest, 3.625 m/s): 8 samples
+PASS  P2 a leaf's shutting shell keeps the race's forward cut (course): 4 samples
+PASS  P2 a leaf's reopening shove pushes along +z, out of the parking zone, uncut (lane the section's way, no course): 4 samples
+PASS  P2 a leaf's reopening shove lets whoever it pushes through the leaf for the rest of the stroke (shoveThrough, ghostSeconds >= BulkheadLeg): 4 samples
+PASS  P2 a leaf's shutting shell lets nobody through (it shoves them out of the quarter it sweeps): 4 samples
+PASS  P2 the hammers' hit as the Rules have it (HammerKnockdown, straight back, let through for a whole pass at body height): 2 samples
+PASS  P2 the roof drawers' hit as the Rules have it (DrawerKnockdown, every hit a knockdown, straight across the ledge): 3 samples
+PASS  P2 the press's one crush shell as the Rules have it (PressCrushPush, PressKnockdown, out from the die's middle line): 1 sample
+PASS  P2 the crush shell reaches PressCrushBeyond past the die's faces and ends (0.02 m): 1 sample, worst 0 m (limit 0.02 m) at RV press die/RV press crush
+PASS  P2 the crush shell reaches PressCrushBelow under the die (0.02 m): 1 sample, worst 0 m (limit 0.02 m) at RV press die/RV press crush
+PASS  P2 the press wave knows the die's crush and the court's floor: 1 sample
+PASS  P2 a face drawer's punch ClimbPunchPush toward -z and ClimbPunchLift up (0.001 m/s): 3 samples, worst 0 m/s (limit 0.001 m/s) at RV face drawer 0/RV face drawer 0 (hit)
+PASS  P2 a face drawer's punch box over its front, from the front's back to ClimbPunchReach in front of it (0.02 m): 3 samples, worst 0 m (limit 0.02 m) at RV face drawer 0/RV face drawer 0 (hit)
+PASS  P2 every span on its device's line across the way (0.02 m): 12 samples, worst 0 m (limit 0.02 m) at RV bar 1 at (-19, 0.25, 20.5), -3..3
+PASS  P2 every span across the way, probing its device's floor or face: 12 samples
+PASS  P2 every device as wide across as its span (0.05 m): 12 samples, worst 0.02 m (limit 0.05 m) at RV span press: 7.98 m against 8 m
+PASS  P1 bars at BarCentre over the low path, on their lines (0.02 m): 210 samples, worst 0 m (limit 0.02 m) at bar 2 at clock T0 + 0.00 s
+PASS  P1 bars' logs at BarCentre (0.02 m): 210 samples, worst 0 m (limit 0.02 m) at bar 2 at clock T0 + 0.00 s
+PASS  P1 door leaves and their shoves turned by BulkheadLeafAngle (0.5°): 1048 samples, worst 0° (limit 0.5°) at RV door 2 leaf E at clock T0 + 3.68 s
+PASS  P1 door leaves and their shoves on their hinges (0.02 m): 1048 samples, worst 0 m (limit 0.02 m) at RV door 1 leaf W at clock T0 + 13.80 s
+PASS  P7 the way between a door's leaves as the Rules swing them (0.03 m): 262 samples, worst 0 m (limit 0.03 m) at door 2 at clock T0 + 9.89 s: 1.486 m
+PASS  P7 a door always leaves a body's way (its narrowest as the Rules swing it): 262 samples, least 1.475 m (limit 1.445 m) at door 1 at clock T0 + 18.95 s
+PASS  P7 while no leaf moves one half is wide open (BulkheadHalfWidth less the parked leaf's half thickness): 120 samples, least 2.8 m (limit 2.77 m) at door 2 at clock T0 + 4.83 s
+PASS  P7 while no leaf moves the other half is shut (its leaf across it): 120 samples, least 3 m (limit 2.97 m) at door 2 at clock T0 + 0.00 s
+PASS  P1 hammer heads on HammerHeadZ and HammerAngle (0.05 m): 140 samples, worst 0 m (limit 0.05 m) at hammer 1 at clock T0 + 4.14 s
+PASS  P3 the hammers in the same phase (0.5°): 70 samples, worst 0° (limit 0.5°) at clock T0 + 4.14 s
+PASS  P1 face drawer fronts at ClimbDrawerFrontZ, in their files and the band (0.02 m): 210 samples, worst 0 m (limit 0.02 m) at face drawer 1 at clock T0 + 2.99 s
+PASS  P1 never more than one face drawer out: 70 samples
+PASS  P1 roof drawer faces at DrawerFaceX (0.02 m): 210 samples, worst 0 m (limit 0.02 m) at roof drawer 3 at clock T0 + 2.30 s
+PASS  P1 press die bottom at PressDieBottom over the court (0.02 m): 70 samples, worst 0 m (limit 0.02 m) at clock T0 + 7.82 s
+PASS  P1 press die over PressX, PressZ (0.02 m): 70 samples, worst 0 m (limit 0.02 m) at clock T0 + 0.46 s
+PASS  P1 leaf angles at PlateAngle, each row its own (0.5°): 280 samples, worst 0° (limit 0.5°) at RV leaf E1 at clock T0 + 7.82 s
+PASS  P5 a lifted leaf leans toward the belt: 96 samples
+PASS  P5 one row of leaves flat at every sample: 70 samples
+PASS  P6 belts carry riders at BeltSpeed along their own axis (0.01 m/s): 140 samples, worst 0 m/s (limit 0.01 m/s) at RV bridge belt at clock T0 + 0.00 s: (-1, 0, 0)
+PASS  P6 belts run along their own axis (the bridge's +x, the strip's +z): 140 samples, worst 0° (limit 0.5°) at RV bridge belt at clock T0 + 0.00 s
+PASS  P8 roofdrawer cues show their rule's state: 210 samples
+PASS  P8 leaf cues show their rule's state: 280 samples
+PASS  P8 bar cues show their rule's state: 420 samples
+PASS  P8 door cues show their rule's state: 280 samples
+PASS  P8 hammer cues show their rule's state: 140 samples
+PASS  P8 file cues show their rule's state: 210 samples
+PASS  P8 press cues show their rule's state: 70 samples
+PASS  P8 belt cues show their rule's state: 140 samples
+PASS  P8 the static gold cues always lit in gold: 24990 samples
+PASS  P8 the slats run along their belt's axis (the bridge's +x, the strip's +z): 140 samples, worst 0° (limit 0.5°) at belt 0
+PASS  P8 belt slats shown in ink: 1120 samples
+PASS  P8 belt slats move by BeltTravel (0.03 m): 1104 samples, worst 0 m (limit 0.03 m) at RV strip slat 1/Cue strip slat 1 at clock T0 + 3.91 s
+PASS  P8 belt slats move only along their belt (0.005 m): 1104 samples, worst 0 m (limit 0.005 m) at RV bridge slat 0/Cue bridge slat 0 at clock T0 + 0.23 s
+PASS  P3 hammer heads pass HammerAxleAbove - HammerOuter over the walkway (0.03 m): 2 samples, worst 0 m (limit 0.03 m) at hammer 1 at clock T0 + 4.75 s
+PASS  P3 at HammerBodyHalfAngle a head's lowest corner is HammerBodyTop over the walkway (0.03 m): 4 samples, worst 0 m (limit 0.03 m) at hammer 1 entering body height at clock T0 + 3.78 s (angle 301.785°)
+PASS  P3 at HammerBodyHalfAngle a head's lowest corner is at its zone's edge (HammerZoneHalf - HammerBodyMargin, 0.03 m): 4 samples, worst 0 m (limit 0.03 m) at hammer 1 entering body height at clock T0 + 3.78 s (angle 301.785°)
+PASS  P5 a raised leaf's low edge on the belt's edge at the belt's height (0.03 m): 4 samples, worst 0 m (limit 0.03 m) at RV leaf W1 at clock T0 + 3.35 s
+PASS  P5 just past a raised leaf's low edge the belt: 4 samples
+PASS  P5 a raised leaf leaves a hole to the pit by its rail: 4 samples
+PASS  P5 a body on a raised leaf slides off it onto the belt: 24 samples
+PASS  P5 a body on a raised leaf never falls into the pit: 24 samples
+PASS  P7 probes in a parking quarter as its leaf reopens are never pinned against the leaf, the wall or the rail: 20 samples
+PASS  P7 probes in a parking quarter as its leaf reopens are never flung: 20 samples
+PASS  P11 a probe climber on the face is punched off: 9 samples
+PASS  P11 the punch is its own file's drawer's, while it punches out (ClimbPunching): 9 samples
+PASS  P11 the punch ClimbPunchPush toward -z and ClimbPunchLift up (0.02 m/s): 9 samples, worst 0 m/s (limit 0.02 m/s) at file 0, low (its bottom at y 4.65): (0, 0.5, -2.5)
+PASS  P11 the punch is a let-go, no knockdown: 9 samples
+PASS  P11 once a punch: 9 samples
+PASS  P11 a punched climber lands on the climb landing: 9 samples
+PASS  P11 a punched climber lands on its feet (its landing as RagdollPawn judges it, under LandingKnockdown): 9 samples, worst 6.696 m/s (limit 9 m/s) at file 0, high (its bottom at y 6.35) from 2.313 m
+PASS  P11 a punched climber never falls into the pit: 9 samples
+
+Royal vault Play result: PASS

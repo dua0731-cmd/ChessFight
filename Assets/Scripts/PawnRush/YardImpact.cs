@@ -98,6 +98,10 @@ namespace ChessFight.PawnRush
         [Tooltip("R684: seconds a knocked-down character still collides with the part before it is let through (0: at once). "
                  + "The part's own body trips it for real; only one it is still against then is let through")]
         public float ghostDelay;
+        [Tooltip("R927: a shove that does not knock down lets the character through `solid` too, as a knockdown does (for at "
+                 + "most ghostSeconds while it overlaps): a part closing on a wall - a royal vault door leaf swinging back to "
+                 + "park against the hall's wall - pushes whoever stands in that wedge clear and never squeezes them against it")]
+        public bool shoveThrough;
 
         IMovingSurface surface;
         IHitTurns turns;
@@ -380,7 +384,7 @@ namespace ChessFight.PawnRush
             if (fresh) YardKit.MarkDown(driver);
             // Letting the knocked-down body through the box only changes which pairs collide: fine in a callback.
             if (down && ghostDelay > 0f) Wait(driver, hits, now);
-            else if (down) LetThrough(driver, hits);
+            else if (down || shoveThrough) LetThrough(driver, hits);
             // A stagger leaves the turn for the knockdown that may follow (a pawn caught as the charge sets off).
             lastHit[driver] = new Hit { Time = now, Turn = down ? turn : double.NaN, Down = down };
             Hits++;

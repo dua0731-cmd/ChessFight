@@ -2,7 +2,7 @@
     [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots')][string]$What,
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [ValidateSet('walk', 'fork1', 'hammers', 'fork2safe', 'fork2risky', 'plates', 'door', 'full')][string]$Beat = 'full',
+    [ValidateSet('walk', 'fork1', 'hammers', 'climb', 'roof', 'fork2risky', 'fork2safe', 'strip', 'fork3risky', 'fork3safe', 'mint', 'board', 'full')][string]$Beat = 'full',
     [ValidateRange(1, 10)][int]$Runs = 4,
     [int]$Seed = 7,
     [ValidateSet('pawn', 'mix')][string]$Pieces = 'pawn',
@@ -12,13 +12,14 @@
 # R725: the royal vault's (왕실 금고실) checks on a copy of this project, so the Editor can keep the original open. Brings the
 # copy up to date with this folder (robocopy: the first time everything with the Library, later only what changed and never
 # the copy's own Library), then runs one of them in batch mode there with a graphics device (pictures):
-#   -What ValidateEdit  RoyalVaultValidation.RunEditBatch: both prefabs, the vault built in Edit mode, E1-E15 and the
-#                       section checks (SectionValidator)
+#   -What ValidateEdit  RoyalVaultValidation.RunEditBatch: both prefabs, the vault built in Edit mode, E0-E16 and the
+#                       section checks (SectionValidator; R927 numbering, spec v5 6)
 #   -What Validate      RoyalVaultValidation.RunPlayBatch: the vault alone in Play Mode, the clock frozen at chosen times,
-#                       P1-P10 (-RoundSeed N: a whole round instead, which must draw the vault in slot 5 - only after the
+#                       P1-P16 (-RoundSeed N: a whole round instead, which must draw the vault in slot 5 - only after the
 #                       pool step)
-#   -What Bots          RoyalVaultBotTest.RunPlayBatch: twelve ragdoll pawns, -Beat walk|fork1|hammers|fork2safe|fork2risky|
-#                       plates|door|full, -Runs 1..10, -Seed, -Pieces pawn|mix
+#   -What Bots          RoyalVaultBotTest.RunPlayBatch: twelve ragdoll pawns, -Beat walk|fork1|hammers|climb|roof|fork2risky|
+#                       fork2safe|strip|fork3risky|fork3safe|mint|board|full (R927, spec v5 6), -Runs 1..10, -Seed,
+#                       -Pieces pawn|mix
 # -NoCapture: no pictures. Both batch methods exit by themselves (never -quit). Results: <copy>/Logs/RoyalVaultValidation
 # (vault.txt, the last run; vault_edit.txt and vault_play.txt each mode's last; *.png) or <copy>/Logs/RoyalVaultBots
 # (report.txt, *.csv, *.png), Unity's log <copy>/Logs/royalvault_unity.log. The bots' exit code is 1 only for Play errors and

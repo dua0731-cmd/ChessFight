@@ -5,252 +5,369 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // Beat 0 and fork 1 of the royal vault: the forecourt (y 0), then the risky way up - two lanes of round coin towers, one
-    // TowerStep higher a row, with the shared rest platform as row 4 - or the safe one: the gold-bar hurdle corridor west of
-    // the towers (two counter-turning Spinner bars, then two castling bulkheads of pocket panels) and its 12 m stair. Both
-    // arrive on J1 (y 4). The towers' cues (gold rims and lips), the hurdle bars' gold tops and the bulkheads' floor strips are
-    // the Cues partial's.
+    // Beat 0 and fork 1 of the royal vault (spec v3 2.1-2.4, spec v5 3.1-3.3): the forecourt (y Ground), then the risky way up
+    // - two lanes of coin stacks, one TowerStep higher a row, the overlapping rest pair as row TowerRest (CP1), the rows after
+    // it on pistons and the gold key swinging across the lanes between rows KeyRow and KeyRow + 1 - or the safe one: the low
+    // path along the hall's west wall, its first stretch a backward belt under the three lifting gold bars, then the two
+    // vault doors and stair 1. Both arrive on J1 (y Gallery, CP2), where fork 2 splits: north into the dial walkway, east onto
+    // the bridge. The stacks' rims and hop lamps, the key's lane lamps, the take-off and landing lips and lamps, the bars'
+    // gold lines and post lamps, the doors' floor strips and the belt's slats are the Cues partial's.
     public static partial class RoyalVaultBuilder
     {
         static void Fork1(CourseBuilder b, Transform section)
         {
             Forecourt(b);
-            Towers(b);
-            Corridor(b, section);
+            Coins(b);
+            Key(b, section);
+            LowPath(b, section);
             JunctionOne(b);
         }
 
-        // The tower lanes' take-off openings, |x -+ TowerLaneX| <= TowerTakeoffHalf: 1.2 .. 3.2 either side.
-        static float OpeningInner => F(R.TowerLaneX - R.TowerTakeoffHalf);
-        static float OpeningOuter => F(R.TowerLaneX + R.TowerTakeoffHalf);
-        // The towers' outer and inner reach across, |x| 0.4 .. 4.0: the rest platform's width, J1's tower landings.
-        static float TowerOuterX => F(R.TowerLaneX + R.TowerDiameter / 2);
-        static float TowerInnerX => F(R.TowerLaneX - R.TowerDiameter / 2);
+        // The forecourt's coin take-off openings, |x -+ TowerLaneX| <= TowerTakeoffHalf, and J1's landings, <= J1LandingHalf.
+        static float TakeoffInner => F(R.TowerLaneX - R.TowerTakeoffHalf);
+        static float TakeoffOuter => F(R.TowerLaneX + R.TowerTakeoffHalf);
+        static float LandingInner => F(R.TowerLaneX - R.J1LandingHalf);
+        static float LandingOuter => F(R.TowerLaneX + R.J1LandingHalf);
 
-        // ------------------------------------------------------------------ beat 0: the entrance and the forecourt (y 0)
+        // ------------------------------------------------------------------ beat forecourt (CP0)
 
-        // The forecourt's west edge is open for z 0.6 .. 8 (the corridor's entrance); the corridor's east rail stands there on.
+        // Its west edge is the hall wall, its east edge railed, its north edge open for the low path (x ForecourtX0..LowPathX1)
+        // and the two coin take-offs, railed between them; the rails stand just outside the edges, over the pit. The king
+        // carpet and the balustrade's posts and lanterns are pictures.
         static void Forecourt(CourseBuilder b)
         {
-            float z1 = F(R.ForecourtZ1), inner = OpeningInner, outer = OpeningOuter;
-            FloorNC(b, "RV entrance sill", -6f, 6f, Tier0 - 1f, Tier0, 0f, .6f);
-            Slab(b, "RV forecourt", -14f, 14f, .6f, z1, Tier0);
-            Rail(b, "RV rail forecourt E", 14f, 14.3f, .6f, z1, Tier0);
-            Rail(b, "RV rail forecourt N-W", -13.7f, -outer, z1 - .3f, z1, Tier0);
-            Rail(b, "RV rail forecourt N-mid", -inner, inner, z1 - .3f, z1, Tier0);
-            Rail(b, "RV rail forecourt N-E", outer, 14.3f, z1 - .3f, z1, Tier0);
+            float x0 = F(R.ForecourtX0), x1 = F(R.ForecourtX1), z0 = F(R.ForecourtZ0), z1 = F(R.ForecourtZ1), y = F(R.Ground);
+            float entry = F(R.EntryHalf), rail = F(R.RailThick), inner = TakeoffInner, outer = TakeoffOuter, low = F(R.LowPathX1);
+            FloorNC(b, "RV entrance sill", -entry, entry, y - SlabDeep, y, 0f, z0);
+            Slab(b, Names.Forecourt, x0, x1, z0, z1, y);
+            Rail(b, "RV rail forecourt E", x1, x1 + rail, z0, z1 + rail, y);
+            Rail(b, "RV rail forecourt N-W", low, -outer, z1, z1 + rail, y);
+            Rail(b, "RV rail forecourt N-mid", -inner, inner, z1, z1 + rail, y);
+            Rail(b, "RV rail forecourt N-E", outer, x1 + rail, z1, z1 + rail, y);
+            float half = F(R.CarpetHalf);
+            Carpet(b, "RV forecourt carpet", -half, half, F(R.CarpetZ0), F(R.CarpetZ1), y);
+            float east = x1 + rail * .5f, north = z1 + rail * .5f;
+            Balusters(b, "RV forecourt baluster E", V(east, y, z0 + 1.5f), V(east, y, z1 - 1f));
+            Balusters(b, "RV forecourt baluster N-W", V(low + 1f, y, north), V(-outer - .5f, y, north));
+            Balusters(b, "RV forecourt baluster N-E", V(outer + .5f, y, north), V(x1 - 1f, y, north));
         }
 
-        // ------------------------------------------------------------------ beat 1, risky: the coin towers (y 0 -> 4)
+        // Posts on a rail's top about every BalusterEvery metres from `from` to `to` (on the floor, in the rail's line), a
+        // lantern on every second one: pictures.
+        const float BalusterEvery = 3f;
 
-        // One round tower per lane in rows 1..7 but the rest: walkable tops, unclimbable sides, from the pit's bottom. Row 4 is
-        // one rest platform across both lanes (CP1), railed but for its north take-off openings; its south edge only receives
-        // jumps, so it gets no stubs.
-        static void Towers(CourseBuilder b)
+        static void Balusters(CourseBuilder b, string name, Vector3 from, Vector3 to)
         {
-            float lane = F(R.TowerLaneX), d = F(R.TowerDiameter);
+            float top = F(R.RailTall);
+            int count = Mathf.Max(2, Mathf.RoundToInt(Vector3.Distance(from, to) / BalusterEvery) + 1);
+            for (int i = 0; i < count; i++)
+            {
+                var at = Vector3.Lerp(from, to, i / (float)(count - 1)) + V(0f, top, 0f);
+                Picture(b, name, at + V(-.2f, 0f, -.2f), at + V(.2f, .3f, .2f));
+                if (i % 2 != 0) continue;
+                Picture(b, name + " lantern", at + V(-.12f, .3f, -.12f), at + V(.12f, .62f, .12f));
+                YardKit.Cone(b.parent, name + " lantern", at + V(0f, .62f, 0f), .34f, .22f, RoyalVaultLook.Greybox);
+            }
+        }
+
+        // ------------------------------------------------------------------ beat coins, risky (V01)
+
+        // Two lanes (x -+TowerLaneX), rows 1..TowerCount, row TowerRest the overlapping rest pair (CP1). The fixed rows are
+        // static ridged stacks: each stands up from TowerBottom (the kill volume's top: nothing solid below it), NoClimb with a
+        // walkable top; its ridges (the coins' edges, the art's stacked coins) are pictures every CoinRidge metres down to
+        // CoinRidgeDown under the forecourt, and a picture column carries it on down into the deep vault. No rails: a fall
+        // goes to the kill volume (rows 1..3 respawn at CP0, the rest and the rows after it at CP1).
+        // R927 (v5 3.1, the v4 "hydraulic coin rows"): the rows that RoyalVaultRules.TowerMoves ride pistons (Piston).
+        const float CoinRidge = .5f, CoinRidgeDown = 2f;
+
+        static void Coins(CourseBuilder b)
+        {
+            float lane = F(R.TowerLaneX), bottom = F(R.TowerBottom), deep = F(R.DeepFloorY), column = Ceiling(R.Ground), last = F(R.Ground) - CoinRidgeDown;
             for (int k = 1; k <= R.TowerCount; k++)
             {
-                if (k == R.TowerRest) continue;
-                float z = F(R.TowerZ(k)), height = F(R.TowerTop(k) - R.PitBottom);
-                b.Cylinder("RV tower W" + k, V(-lane, Pit, z), d, height, RoyalVaultLook.Greybox, true, true).AddComponent<CourseFloor>();
-                b.Cylinder("RV tower E" + k, V(lane, Pit, z), d, height, RoyalVaultLook.Greybox, true, true).AddComponent<CourseFloor>();
+                float d = F(R.TowerDiameter(k)), top = F(R.TowerTop(k)), z = F(R.TowerZ(k));
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float x = s * lane;
+                    if (R.TowerMoves(k))
+                    {
+                        Piston(b, k, s, V(x, top, z), d);
+                        continue;
+                    }
+                    string name = Names.Coin(k, s);
+                    b.Cylinder(name, V(x, bottom, z), d, top - bottom, RoyalVaultLook.Greybox, true, true).AddComponent<CourseFloor>();
+                    for (float ridge = top - CoinRidge * .5f; ridge > last; ridge -= CoinRidge)
+                        b.Cylinder(name + " ridge", V(x, ridge - .03f, z), d + .06f, .06f, RoyalVaultLook.Greybox, false);
+                    b.Cylinder(name + " column", V(x, deep, z), d * .6f, column - deep, RoyalVaultLook.Greybox, false);
+                }
             }
-            float top = F(R.TowerTop(R.TowerRest)), mid = F(R.TowerZ(R.TowerRest)), half = d * .5f;
-            float z0 = mid - half, z1 = mid + half, x = TowerOuterX, inner = OpeningInner, outer = OpeningOuter;
-            Slab(b, "RV tower rest", -x, x, z0, z1, top);
-            Rail(b, "RV rail rest W", -x - .3f, -x, z0, z1, top);
-            Rail(b, "RV rail rest E", x, x + .3f, z0, z1, top);
-            Rail(b, "RV rail rest N stub W", -x, -outer, z1 - .3f, z1, top);
-            Rail(b, "RV rail rest N stub mid", -inner, inner, z1 - .3f, z1, top);
-            Rail(b, "RV rail rest N stub E", outer, x, z1 - .3f, z1, top);
         }
 
-        // ------------------------------------------------------------------ beat 1, safe: the hurdle corridor (y 0 -> 4)
+        // A piston row's stack on one lane: a VaultMover root (CoinPiston) placed at the row's rest top and moved TowerPistonAmp
+        // up or down by TowerTop of its row and lane (along -1..1), carrying the row's walkable top (Coin: a convex cylinder
+        // TowerPistonCapTall tall under the root, CourseFloor, NoClimb), its ridges and the piston's rod (pictures). The rod
+        // slides in a static sleeve picture standing up from the deep vault to just under the top's lowest pass, so the
+        // piston reads whole at every pose. Nothing solid stands under a moving top: whoever misses the hop falls past it to
+        // the kill volume, as off a fixed row. Its top climbs at 0.55 m/s at most; riders ride it (IMovingSurface).
+        const float PistonRod = 1.2f, PistonClear = .05f;
 
-        // 8 m between the rail faces (CorridorX -+ BulkheadHalfWidth), from the forecourt's south-west corner to stair 1. The rails
-        // stop at the bulkheads' pockets.
-        // R725 bot probe: beside the hurdles, wherever the pit lies behind the rail (the west side all along, the east side
-        // north of the forecourt), the rail stands HurdleGuardHigh, not 1.2 m: a pawn the bar meets in the air (a jump timed a
-        // little late) goes at the rail at up to 5 m/s with its hips 1.5 m up, and went over a 1.2 m rail into the pit - a
-        // fall on the safe branch, which must have none (spec 5.3). Beside the forecourt a throw over the rail only lands on
-        // the forecourt, so the rail there keeps the 1.2 m that lets the corridor be seen from it.
-        static void Corridor(CourseBuilder b, Transform section)
+        static void Piston(CourseBuilder b, int k, int side, Vector3 rest, float d)
         {
-            float cx = F(R.CorridorX), w = F(R.BulkheadHalfWidth), w0 = cx - w, w1 = cx + w, end = F(R.J1Z0) - StairRun;
-            float p1a = F(R.BulkheadZ[0]) - .6f, p1b = F(R.BulkheadZ[0]) + .6f, p2a = F(R.BulkheadZ[1]) - .6f, p2b = F(R.BulkheadZ[1]) + .6f;
-            float court = F(R.ForecourtZ1);
-            Slab(b, "RV corridor floor", w0 - .3f, w1, .6f, end, Tier0);
-            Block(b, "RV rail corridor W 1", w0 - .3f, w0, Tier0 - 1f, Tier0 + HurdleGuardHigh, .6f, p1a);
-            Rail(b, "RV rail corridor W 2", w0 - .3f, w0, p1b, p2a, Tier0);
-            Rail(b, "RV rail corridor W 3", w0 - .3f, w0, p2b, end, Tier0);
-            Rail(b, "RV rail corridor E 1", w1, w1 + .3f, 8f, court, Tier0);
-            Block(b, "RV rail corridor E 1 guard", w1, w1 + .3f, Tier0 - 1f, Tier0 + HurdleGuardHigh, court, p1a);
-            Rail(b, "RV rail corridor E 2", w1, w1 + .3f, p1b, p2a, Tier0);
-            Rail(b, "RV rail corridor E 3", w1, w1 + .3f, p2b, end, Tier0);
-            for (int h = 0; h < R.HurdleHubZ.Length; h++) Hurdle(b, section, h);
-            for (int k = 0; k < R.BulkheadZ.Length; k++) Bulkhead(b, section, k);
-            Stair(b, "RV stair 1", "RV rail stair 1", w0, w1, end, Tier0);
+            int kk = k, ss = side;   // copied: the lambda keeps its own
+            float cap = F(R.TowerPistonCapTall), amp = F(R.TowerPistonAmp), deep = F(R.DeepFloorY);
+            string name = Names.CoinPiston(kk, ss);
+            var root = Root(b, name, rest);
+            root.gameObject.AddComponent<VaultMover>().Configure(V(0f, amp, 0f), t => (R.TowerTop(kk, ss, t) - R.TowerTop(kk)) / R.TowerPistonAmp);
+            YardKit.Cylinder(root, Names.Coin(kk, ss), V(0f, -cap * .5f, 0f), Vector3.up, d, cap, RoyalVaultLook.Greybox, Solid.NoClimb)
+                .AddComponent<CourseFloor>();
+            for (float ridge = -CoinRidge * .5f; ridge > -cap; ridge -= CoinRidge)
+                YardKit.Cylinder(root, name + " ridge", V(0f, ridge, 0f), Vector3.up, d + .06f, .06f, RoyalVaultLook.Greybox, Solid.None);
+            YardKit.Cylinder(root, name + " rod", V(0f, -cap - PistonRod * .5f, 0f), Vector3.up, d * .32f, PistonRod, RoyalVaultLook.Greybox, Solid.None);
+            float sleeve = rest.y - cap - amp - PistonClear;
+            b.Cylinder(name + " sleeve", V(rest.x, deep, rest.z), d * .55f, sleeve - deep, RoyalVaultLook.Greybox, false);
         }
 
-        // The corridor's rail beside the hurdles where the pit lies behind it, over its floor: over the hips of any pawn a hurdle
-        // throws (a hit at the start of a jump: 4.9 + 1.5 m/s up, the hips 1.75 m up at most) and the body above them.
-        const float HurdleGuardHigh = 2.4f;
+        // ------------------------------------------------------------------ the gold key (V14, risky fork 1)
 
-        // V02: a full gold bar through a hub, turning on the floor (Spinner, phase 0: its angle is HurdleAngle). The bar is a
-        // picture over a round log collider (the garden's capsule-log pattern), its gold top the Cues partial's ("Cue hurdle
-        // bar k"); the trigger round it reaches HurdleBodyHalf out, so a hit lands as the bar meets the body, and only staggers
-        // near the hub, where the bar is slow, and knocks down further out. The tips pass 5 cm from the rail faces, moving along
-        // them, so nobody is pinched.
-        // R725 bot probe, two changes from the spec's drum:
-        // - The hit is judged by the bar's own box (YardImpact Body.Box; `solid` is a trigger box the bar's size beside the
-        //   shell), not as a drum round the shell. The drum judged a pawn jumping the bar by the shell's round, which stands
-        //   0.3 m over the bar's top, so a jump that cleared the bar was still knocked down or thrown in mid-air; the box faces a
-        //   body over the bar with its top, which never comes at it.
-        // - A knocked-down pawn is let through the log (YardImpact's let-through needs `solid`; the log is `alsoSolid`): without
-        //   it the log caught the pawns it had floored and carried them round to the rails at the tips' 7.6 m/s (flung at over
-        //   10 m/s, 6-8 m back). The log itself stays the spec's round one.
-        // R725 fun pass (fun1 baseline: hurdle 1 floored every blind runner three times, 1.5-2 s apart, before it gave up and
-        // jumped, and its corridor took 29 s against 17-18): every point of the corridor is swept once each half turn
-        // (HurdleHalfTurn, 1.64 / 1.8 s), just after the 1.5 s chain grace (YardKit.RecentlyDown) and the old 1 s cooldown had
-        // run out, so the bar's other arm floored the pawn again as it stood up. Three changes:
-        // - cooldown HurdleHitCooldown, half a turn and 0.6 s (2.24 / 2.4; HurdleFreePass has why not 0.3). YardImpact keeps
-        //   it per body, so the pawn just knocked down gets one free pass of the other arm, and nobody else's hits change. A
-        //   body the bar only staggered (near the hub) keeps the spec's 1 s (staggerCooldown, under the half turn): a stagger
-        //   lets nothing through, and with the long wait the other arm's log met it solid while the knock was blind to it
-        //   (R725 review); within that second the same arm may still meet a body it pushed on ahead, as before the fun pass.
-        // - downBack, downPush 1.5 (SlewJib's R684 knockdown of a low load sweeping the legs): the floored pawn tips back over
-        //   the bar at 1.5 m/s and the bar passes on, instead of being thrown on ahead of it at up to 5 m/s, 30 % of that out
-        //   towards the rails. Kept: the let-through at once (ghostDelay 0), lift 1.5, the staggers near the hub.
-        // - the let-through lasts through the free pass (ghostSeconds HurdleLetThroughSeconds, and the zone). Past 0.35 s
-        //   YardImpact keeps a body let through only while it overlaps the axis-aligned box round the knock's solids, and for a
-        //   turning bar that box is thin across the bar's line twice each half turn: run on the 99 hurdle hits of the fun1
-        //   probes, that rule let every body go 0.35-1.06 s after the hit, long before the other arm came - whose log, solid
-        //   again and with no hit inside the cooldown to let the body through, would bat the pawn just up (before the
-        //   let-through the log carried floored pawns 4.7-8.1 m). So the zone, a trigger over the hurdle's whole square as high
-        //   as a hurdle throws a body (HurdleGuardHigh), is listed with the log (`alsoSolid`): it collides with nothing, but its
-        //   box keeps a body anywhere over the hurdle let through until ghostSeconds; one that leaves the square is clear of the
-        //   bar.
-        //   Timeline from a knockdown by arm A, hurdle 1 (hurdle 2), seconds: 0 down for 1 s, pushed back over the bar, let
-        //   through at once; ~0.2 A has passed under it; ~1.1-1.3 back up (the second counts lying down); ~1.5-1.64 (1.65-1.8)
-        //   arm B over the spot, a little sooner for the back push's drift towards it: no hit, B passes through - the free pass;
-        //   2.24 (2.4) the cooldown ends, B 60-66 deg on; 2.45 (2.7) the let-through ends at three quarters of a turn, the bar's
-        //   line square to the spot and both arms as far from it as it is from the hub (1.6 m and more wherever the bar knocks
-        //   down); 3.27 (3.6) A back over the spot, a hit as before. The let-through outlasts the cooldown, so the log is never
-        //   solid while the knock is blind to a body it knocked down.
-        //   What that buys (R725 review): no knockdown while getting up - a second and more on its feet before the next one
-        //   (1.0-1.5 s in the review's model). Not one knockdown a crossing: a blind pawn that walks on into the first arm's
-        //   return (hurdle 1's east half, hurdle 2's west half, where the bar meets it head-on) is met by it after the
-        //   let-through, about 1.3-1.5 s after standing up, and floored as before - a hit it sees coming and can jump; about two
-        //   knockdowns a blind crossing there in the model.
-        static void Hurdle(CourseBuilder b, Transform section, int h)
+        // R927 (v5 3.2, the v4 "gold key"): a key hangs from a gantry beam over the coin field and swings across both lanes in
+        // the gap between rows KeyRow and KeyRow + 1 - a VaultMover root at its pivot turning about z by KeyAngle (positive
+        // swings the bit east), 6.6 m/s at the bottom. On it the bit (KeyBitWide x KeyBitTall x KeyBitDeep, its centre KeyShaft
+        // under the pivot, NoClimb, seen through while it moves) is the key's one solid, and round it the key's one YardImpact
+        // shell, KeyShellBeyond past every face: judged by the bit's own box at whatever part of a body it touches (a body
+        // meets a 6.6 m/s bit with its head or arms as often as its hips), pushing along the swing (alongShare 1: east or west,
+        // off the stack), KeyPush flat (its cap too) and KeyLift up, every hit a knockdown of KeyKnockdown, the floored pawn let
+        // through the bit while it still overlaps it (KeyCooldown at most) - so a hit throws it off its stack into the pit
+        // (CP1). The bow ring round the pivot, the hub, the shaft (6.7 m up where it crosses a lane even at the swing's ends,
+        // out of every pawn's reach) and the teeth along the bit's bottom (inside the shell: whatever is drawn of the bit
+        // hits) ride the root as pictures; the gantry is static pictures, its posts beyond the stacks' sides. The lane lamps
+        // on row KeyRow are the Cues partial's.
+        const float KeyTooth = .08f, KeyBow = .6f, KeyCooldown = 1f;
+
+        static void Key(CourseBuilder b, Transform section)
         {
-            var root = Root(b, "RV hurdle " + (h + 1), V(F(R.HurdleHubX), Tier0, F(R.HurdleHubZ[h])));
-            root.gameObject.AddComponent<Spinner>().Configure(Vector3.up, F(R.HurdleDegreesPerSecond[h]));
-            YardKit.Cylinder(root, "RV hurdle hub", V(0f, .45f, 0f), Vector3.up, .8f, .9f, RoyalVaultLook.Greybox, Solid.NoClimb);
+            float shaft = F(R.KeyShaft), wide = F(R.KeyBitWide), tall = F(R.KeyBitTall), deep = F(R.KeyBitDeep), beyond = F(R.KeyShellBeyond);
+            var pivot = V(F(R.KeyPivotX), F(R.KeyPivotY), F(R.KeyPivotZ));
+            var root = Root(b, Names.Key, pivot);
+            root.gameObject.AddComponent<VaultMover>().Configure(Vector3.zero, null, Vector3.forward, t => R.KeyAngle(t));
+            var bit = Part(root, Names.KeyBit, V(0f, -shaft, 0f), V(wide, tall, deep), Solid.NoClimb);
+            SeeThrough(bit);   // VaultMover: on while moving
+            for (int n = -1; n <= 1; n++)
+                Part(root, "RV key tooth", V(n * wide * .3f, -shaft - (tall + KeyTooth) * .5f, 0f), V(wide * .18f, KeyTooth, deep * .8f), Solid.None);
+            YardKit.Ring(root, "RV key bow", Vector3.zero, Vector3.forward, KeyBow, .22f, .24f, 20, RoyalVaultLook.Greybox, Solid.None);
+            YardKit.Cylinder(root, "RV key hub", Vector3.zero, Vector3.forward, .4f, .6f, RoyalVaultLook.Greybox, Solid.None);
+            float shaftTop = -KeyBow - .11f, shaftBottom = -shaft + tall * .5f;
+            YardKit.Cylinder(root, "RV key shaft", V(0f, (shaftTop + shaftBottom) * .5f, 0f), Vector3.up, .34f, shaftTop - shaftBottom,
+                             RoyalVaultLook.Greybox, Solid.None);
 
-            float y = F((R.HurdleBarLow + R.HurdleBarHigh) / 2), thick = F(R.HurdleBarHigh - R.HurdleBarLow), length = F(2 * R.HurdleReach);
-            Part(root, "RV hurdle bar", V(0f, y, 0f), V(length, thick, thick), Solid.None);
-            var log = new GameObject("RV hurdle bar log");
-            log.transform.SetParent(root, false);
-            var round = log.AddComponent<CapsuleCollider>();
-            round.direction = 0;   // along the bar (x)
-            round.radius = thick * .5f;
-            round.height = length;
-            round.center = V(0f, y, 0f);
-            log.AddComponent<NoClimbSurface>();
-            // Its own object, so the knock's OnTriggerStay never hears it (only the shell and the faces box beside it judge).
-            var zone = new GameObject("RV hurdle " + (h + 1) + " zone");
-            zone.transform.SetParent(root, false);
-            var square = zone.AddComponent<BoxCollider>();
-            square.isTrigger = true;
-            square.center = V(0f, HurdleGuardHigh * .5f, 0f);
-            square.size = V(length, HurdleGuardHigh, length);
-
-            var hit = new GameObject("RV hurdle " + (h + 1) + " (hit)");
-            hit.transform.SetParent(root, false);
-            var shell = hit.AddComponent<CapsuleCollider>();   // first: YardImpact takes its object's first collider as the shell
-            shell.isTrigger = true;
-            shell.direction = 0;
-            shell.radius = .45f;
-            shell.height = 8f;
-            shell.center = V(0f, y, 0f);
-            var faces = hit.AddComponent<BoxCollider>();   // the bar's box, inside the shell: only judges, collides with nothing
-            faces.isTrigger = true;
-            faces.center = V(0f, y, 0f);
-            faces.size = V(length, thick, thick);
-            var impact = hit.AddComponent<YardImpact>();   // the Spinner above is its moving surface
+            var impact = YardKit.Shell(root, Names.Hit(Names.Key), V(0f, -shaft, 0f), V(wide + 2f * beyond, tall + 2f * beyond, deep + 2f * beyond), F(R.KeyPush));
             impact.body = YardImpact.Body.Box;
-            impact.solid = faces;
-            impact.alsoSolid = new Collider[] { round, square };
-            impact.knockdownSpeed = 3f;   // hips beyond ~1.6 m from the hub
-            impact.knockdownSeconds = 1f;
-            impact.knockbackForce = 3f;
-            impact.speedScale = .3f;
-            impact.maxPush = 5f;
-            impact.lift = 1.5f;
-            impact.alongShare = .7f;
+            impact.solid = bit.GetComponent<BoxCollider>();
+            impact.judgePart = true;
+            impact.alongShare = 1f;
+            impact.speedScale = 0f;
+            impact.maxPush = F(R.KeyPush);
+            impact.lift = F(R.KeyLift);
+            impact.knockdownSpeed = impact.minSpeed;   // every hit knocks down
+            impact.knockdownSeconds = F(R.KeyKnockdown);
             impact.replaceSpeed = true;
-            impact.downPush = 1.5f;
-            impact.downBack = true;
-            impact.cooldown = F(R.HurdleHitCooldown(h));
-            impact.staggerCooldown = 1f;   // the spec's cooldown, for a stagger (see above)
-            impact.ghostSeconds = F(R.HurdleLetThroughSeconds(h));
+            impact.cooldown = KeyCooldown;   // one hit a pass: the bit crosses a lane in about 0.55 s
+            impact.ghostSeconds = KeyCooldown;
             impact.course = section;
             impact.forwardShare = .6f;
+
+            // The gantry: a beam across the coin field over the pivot, a hanger down to the hub, a post at each end standing up
+            // from the deep vault clear of the stacks and of the bit's widest swing.
+            float beam = pivot.y + KeyBow + .3f, z = pivot.z, reach = F(R.TowerLaneX + R.TowerDiameter(R.KeyRow) / 2) + 2.5f, floor = F(R.DeepFloorY);
+            Picture(b, "RV key gantry beam", V(-reach - .3f, beam, z - .3f), V(reach + .3f, beam + .5f, z + .3f));
+            Picture(b, "RV key gantry hanger", V(-.15f, pivot.y, z - .15f), V(.15f, beam, z + .15f));
+            foreach (float x in new[] { -reach, reach })
+                Picture(b, "RV key gantry post", V(x - .3f, floor, z - .3f), V(x + .3f, beam + .5f, z + .3f));
         }
 
-        // V03: a castling bulkhead - two pocket panels half a cycle apart (BulkheadOut), each closing its half of the corridor
-        // toward the half that is opening, so a 4 m gap always stays open and slides from half to half. The panels wait in
-        // pockets outside the rails (static, the rails stop there); three merlons on each read as a rook. The hit only shoves
-        // (no knockdown), along the panel's motion, out of the closing half.
-        static void Bulkhead(CourseBuilder b, Transform section, int k)
+        // ------------------------------------------------------------------ beat lowpath, safe
+
+        // The forecourt's west part carried on between the hall wall and a rail at LowPathX1, the three bars, the two doors and
+        // stair 1 up to J1's wing (wall west, rail east). No checkpoint: nothing on it can be fallen from.
+        // R927 (v5 3.3, the v4 "low-path conveyor"): its first stretch, z LowBeltZ0..LowBeltZ1 under the bars, is belt BeltLow -
+        // a static NoClimb slab whose VaultBeltSurface hands riders BeltSpeed(BeltLow) along +z (back toward the forecourt) -
+        // ending 1.5 m before door 1, the rest of the path a still floor. Whoever stops to read a bar is carried back. The
+        // spec v3 curb picture on the rail is gone: its ridge cap (S-F2) is the rail's top now.
+        static void LowPath(CourseBuilder b, Transform section)
         {
-            float cx = F(R.CorridorX), w = F(R.BulkheadHalfWidth), travel = F(R.BulkheadTravel), z = F(R.BulkheadZ[k]);
-            const float tall = 3f, gap = .02f, deep = .8f;
-            Block(b, "RV bulkhead pocket W" + (k + 1), cx - w - travel - .3f, cx - w, Tier0 - 1f, Tier0 + 3.2f, z - .6f, z + .6f);
-            Block(b, "RV bulkhead pocket E" + (k + 1), cx + w, cx + w + travel + .3f, Tier0 - 1f, Tier0 + 3.2f, z - .6f, z + .6f);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                int bb = k, side = s;   // copied: each lambda keeps its own
-                var root = Root(b, "RV bulkhead panel " + (side < 0 ? "W" : "E") + (bb + 1),
-                                V(cx + side * (w + travel * .5f), Tier0 + gap + tall * .5f, z));
-                root.gameObject.AddComponent<VaultMover>().Configure(V(-side * travel, 0f, 0f), t => R.BulkheadOut(bb, side, t));
-                var panel = Part(root, "RV bulkhead panel", Vector3.zero, V(travel, tall, deep), Solid.NoClimb);
-                panel.AddComponent<ChessFight.Game.CameraSeeThrough>().enabled = false;   // VaultMover: on while moving
-                for (int m = -1; m <= 1; m++)
-                    Part(root, "RV bulkhead merlon", V(1.4f * m, tall * .5f + .25f, 0f), V(.6f, .5f, deep), Solid.None);
-                var impact = YardKit.Shell(root, "RV bulkhead (hit)", Vector3.zero, V(travel + .4f, tall + .2f, deep + .4f), 3f);
-                impact.solid = panel.GetComponent<BoxCollider>();
-                impact.knockdownSpeed = 99f;   // a shove only
-                impact.alongShare = 1f;
-                impact.speedScale = .3f;
-                impact.maxPush = 4.5f;
-                impact.lift = .8f;
-                impact.replaceSpeed = true;
-                impact.cooldown = .6f;
-                impact.course = section;
-                impact.forwardShare = .6f;
-            }
-            // Castling: queenside west, kingside east.
-            RoyalVaultLook.Sign(b.parent, "O-O-O", V(cx - w * .5f, Tier0 + 3.4f, z - .5f), .8f);
-            RoyalVaultLook.Sign(b.parent, "O-O", V(cx + w * .5f, Tier0 + 3.4f, z - .5f), .8f);
+            float x0 = F(R.LowPathX0), x1 = F(R.LowPathX1), z0 = F(R.LowPathZ0), z1 = F(R.LowPathZ1), y = F(R.Ground), rail = F(R.RailThick);
+            float belt = F(R.LowBeltZ1);
+            Slab(b, Names.LowBelt, x0, x1, F(R.LowBeltZ0), belt, y).AddComponent<VaultBeltSurface>().Configure(R.BeltLow, Vector3.forward);
+            Slab(b, Names.LowPath, x0, x1, belt, z1, y);
+            Rail(b, "RV rail low path E", x1, x1 + rail, z0, z1, y);
+            for (int k = 0; k < R.BarZ.Length; k++) Bar(b, section, k);
+            for (int d = 0; d < R.BulkheadZ.Length; d++) Door(b, section, d);
+            Stair(b, Names.Stair1, x0, x1, F(R.Stair1Z0), y, F(R.Stair1Z1), F(R.Gallery), false, true);
         }
 
-        // ------------------------------------------------------------------ J1 (y 4)
+        // V02' (D7): a gold bar, Ø BarDiameter and BarLength long across the low path between its bearing posts, lifted and
+        // dropped by a VaultMover on BarCentre - built at the low pose, it travels to the high one as `along` goes 0..1, so
+        // BarLift 0 leaves it static and low. The bar is a round NoClimb log (a convex mesh) with a collar picture at each end;
+        // the posts are static pictures (one proud of the wall, one over the rail), the gold line and the lamps the Cues'.
+        // The hit (YardImpact, the bar's own box judging which face comes at a body): live only while the bar moves - a still
+        // bar is a hurdle or a lintel, not a blow - and then always a knockdown (knockdownSpeed = minSpeed) of BarKnockdown;
+        // the push BarPush straight back along -z (a lane turned to -z, alongShare 1: never sideways into the wall or over the
+        // rail) with no lift; once per body per BarCooldown; and the floored pawn let through the log for BarLetThrough (R927,
+        // v5 C-F1: 2.0 s, past the bar's low hold), so a bar coming down onto it does not pin it.
+        const float BarShellBeyond = .15f;
 
-        // 30 x 10 m. Its south edge is open for the two tower lanes' landings and stair 1, its north edge for the walkway.
+        static void Bar(CourseBuilder b, Transform section, int k)
+        {
+            int kk = k;   // copied: the lambda keeps its own
+            float d = F(R.BarDiameter), length = F(R.BarLength), z = F(R.BarZ[kk]), y = F(R.Ground);
+            var root = Root(b, Names.Bar(kk), V(F(R.LowPathX), y + F(R.BarLowCentre), z));
+            root.gameObject.AddComponent<VaultMover>().Configure(V(0f, F(R.BarHighCentre - R.BarLowCentre), 0f),
+                t => (R.BarCentre(kk, t) - R.BarLowCentre) / (R.BarHighCentre - R.BarLowCentre));
+            var log = YardKit.Cylinder(root, Names.BarLog, Vector3.zero, Vector3.right, d, length, RoyalVaultLook.Greybox, Solid.NoClimb);
+            SeeThrough(log);   // VaultMover: on while moving
+            for (int s = -1; s <= 1; s += 2)
+                YardKit.Cylinder(root, "RV bar collar", V(s * (length * .5f - .2f), 0f, 0f), Vector3.right, d + .12f, .25f, RoyalVaultLook.Greybox, Solid.None);
+
+            var impact = YardKit.Shell(root, Names.Hit(Names.Bar(kk)), Vector3.zero, V(length, d + 2f * BarShellBeyond, d + 2f * BarShellBeyond), F(R.BarPush));
+            var faces = impact.gameObject.AddComponent<BoxCollider>();   // the bar's box beside the shell: only judges, collides with nothing
+            faces.isTrigger = true;
+            faces.size = V(length, d, d);
+            impact.body = YardImpact.Body.Box;
+            impact.solid = faces;
+            impact.alsoSolid = new Collider[] { log.GetComponent<Collider>() };
+            impact.lane = Lane(impact, 180f);
+            impact.alongShare = 1f;
+            impact.speedScale = 0f;
+            impact.maxPush = F(R.BarPush);
+            impact.lift = 0f;
+            impact.knockdownSpeed = impact.minSpeed;
+            impact.knockdownSeconds = F(R.BarKnockdown);
+            impact.cooldown = F(R.BarCooldown);
+            impact.ghostSeconds = F(R.BarLetThrough);
+            impact.replaceSpeed = true;
+            impact.course = section;
+            impact.forwardShare = .6f;
+
+            float x0 = F(R.LowPathX0), x1 = F(R.LowPathX1), top = BarPostTop;
+            Picture(b, Names.Bar(kk) + " post W", V(x0 - .2f, y, z - .2f), V(x0 + .05f, top, z + .2f));
+            Picture(b, Names.Bar(kk) + " post E", V(x1 - .05f, y - SlabDeep, z - .2f), V(x1 + F(R.RailThick) + .05f, top, z + .2f));
+        }
+
+        // The bearing posts stand a little over the bar's high pose; their lamps sit on top.
+        static float BarPostTop => F(R.Ground + R.BarHighCentre + R.BarDiameter) + .25f;
+
+        // V03' (D8): a vault door across the low path - two leaves hinged on the door's line BulkheadZ, the west one at the hall
+        // wall (LowPathX0), the east one at the rail (LowPathX1) - and its castling labels (R725: queenside west, kingside east).
+        static void Door(CourseBuilder b, Transform section, int door)
+        {
+            for (int s = -1; s <= 1; s += 2) DoorLeaf(b, section, door, s);
+            float z = F(R.BulkheadZ[door]), quarter = F(R.BulkheadHalfWidth / 2), x = F(R.LowPathX), y = F(R.Ground + R.BulkheadLeafTall) + .5f;
+            RoyalVaultLook.Sign(b.parent, "O-O-O", V(x - quarter, y, z - .5f), .8f);
+            RoyalVaultLook.Sign(b.parent, "O-O", V(x + quarter, y, z - .5f), .8f);
+        }
+
+        // A leaf BulkheadLeafLength x BulkheadLeafTall x BulkheadLeafThick, parked open along +z against the wall or rail and
+        // swinging shut over its own half: a VaultMover turning about y by BulkheadLeafAngle (the west leaf +, toward +x; the
+        // east one -, toward -x). Its thickness is centred on its hinge line, as RoyalVaultRules measures a leaf (its reach
+        // across from the hinge line; shut, z BulkheadZ -+ half its thickness), so a parked leaf sits half in the wall or the
+        // rail's line. The art's frame round each face and round boss are pictures riding it.
+        // The hit only shoves (no knockdown) at BulkheadPush. Two movers turn alike, the leaf and its shove, each with one
+        // shell on one face's side of the leaf (one shell per moving part, PITFALLS #95; a body is inside one side's only):
+        //   the leaf's, on its leading face while it shuts (toward the open half): along the leaf's motion - out of the quarter
+        //       it sweeps, away from the wall or rail, then back along -z;
+        //   the shove's, on its leading face while it reopens (toward the wall or rail by the end): straight along +z (lane:
+        //       the section), out of the parking zone past the leaf's free end, never into the wedge closing on the wall or
+        //       rail, and not cut by the race's forward share (no `course`): clearing the zone is the point of this push.
+        // Both judge by the leaf's own box (`solid`), so the face nearest a body decides, and only a face coming at it hits:
+        // the shut shell is blind while the leaf reopens, the shove's while it shuts. The shove also lets whoever it pushes
+        // through the leaf's box for the rest of the stroke (YardImpact.shoveThrough, R927): the first Play check (P7) had
+        // probes near the wall squeezed between the reopening leaf and the wall for up to 0.28 s - no push along +z clears a
+        // body from deep in that closing wedge in time, so the leaf passes through it instead of grinding it into the wall.
+        const float LeafGap = .02f, DoorReach = .25f;
+
+        static void DoorLeaf(CourseBuilder b, Transform section, int door, int side)
+        {
+            int dd = door, sd = side;   // copied: the lambda keeps its own
+            System.Func<double, double> turn = t => -sd * R.BulkheadLeafAngle(dd, sd, t);
+            var hinge = V(F(sd < 0 ? R.LowPathX0 : R.LowPathX1), F(R.Ground), F(R.BulkheadZ[dd]));
+            float length = F(R.BulkheadLeafLength), tall = F(R.BulkheadLeafTall), thick = F(R.BulkheadLeafThick), lead = -sd;
+            var mid = V(0f, LeafGap + tall * .5f, length * .5f);
+
+            var root = Root(b, Names.DoorLeaf(dd, sd), hinge);
+            root.gameObject.AddComponent<VaultMover>().Configure(Vector3.zero, null, Vector3.up, turn);
+            var leaf = Part(root, Names.DoorLeafBox, mid, V(thick, tall, length), Solid.NoClimb);
+            SeeThrough(leaf);   // VaultMover: on while moving
+            LeafLook(root, mid, thick, tall, length);
+            var shut = DoorShell(root, Names.Hit(Names.DoorLeaf(dd, sd)), mid, lead, thick, tall, length, leaf);
+            shut.course = section;
+            shut.forwardShare = .6f;
+
+            var shove = Root(b, Names.DoorShove(dd, sd), hinge);
+            shove.gameObject.AddComponent<VaultMover>().Configure(Vector3.zero, null, Vector3.up, turn);
+            var clear = DoorShell(shove, Names.Hit(Names.DoorShove(dd, sd)), mid, -lead, thick, tall, length, leaf);
+            clear.lane = section;
+            clear.shoveThrough = true;
+            clear.ghostSeconds = F(R.BulkheadLeg);   // the longest a body can still overlap the swinging leaf
+        }
+
+        // A leaf's shell on one face's side (`side` along the leaf's local x): from its middle plane to DoorReach past that
+        // face, its whole height and length.
+        static YardImpact DoorShell(Transform root, string name, Vector3 mid, float side, float thick, float tall, float length, GameObject leaf)
+        {
+            float across = thick * .5f + DoorReach;
+            var impact = YardKit.Shell(root, name, mid + V(side * across * .5f, 0f, 0f), V(across, tall + .2f, length), F(R.BulkheadPush));
+            impact.body = YardImpact.Body.Box;
+            impact.solid = leaf.GetComponent<BoxCollider>();
+            impact.knockdownSpeed = 99f;   // a shove only
+            impact.alongShare = 1f;
+            impact.speedScale = 0f;
+            impact.maxPush = F(R.BulkheadPush);
+            impact.lift = .8f;   // R725's bulkhead
+            impact.replaceSpeed = true;
+            impact.cooldown = .6f;   // R725's bulkhead
+            return impact;
+        }
+
+        // The art's vault-door leaf: a frame round each face, a round boss with its hub in the middle, the hinge's barrel.
+        static void LeafLook(Transform root, Vector3 mid, float thick, float tall, float length)
+        {
+            for (int f = -1; f <= 1; f += 2)
+            {
+                float x = f * (thick * .5f + .02f);
+                Part(root, "RV door leaf frame", mid + V(x, tall * .5f - .12f, 0f), V(.04f, .2f, length - .1f), Solid.None);
+                Part(root, "RV door leaf frame", mid + V(x, -tall * .5f + .12f, 0f), V(.04f, .2f, length - .1f), Solid.None);
+                Part(root, "RV door leaf frame", mid + V(x, 0f, -length * .5f + .12f), V(.04f, tall - .1f, .2f), Solid.None);
+                Part(root, "RV door leaf frame", mid + V(x, 0f, length * .5f - .12f), V(.04f, tall - .1f, .2f), Solid.None);
+                YardKit.Cylinder(root, "RV door leaf boss", mid + V(f * (thick * .5f + .04f), 0f, 0f), Vector3.right, 1.4f, .08f, RoyalVaultLook.Greybox, Solid.None);
+                YardKit.Cylinder(root, "RV door leaf boss hub", mid + V(f * (thick * .5f + .08f), 0f, 0f), Vector3.right, .5f, .16f, RoyalVaultLook.Greybox, Solid.None);
+            }
+            YardKit.Cylinder(root, "RV door leaf hinge", V(0f, mid.y, 0f), Vector3.up, .3f, tall, RoyalVaultLook.Greybox, Solid.None);
+        }
+
+        // ------------------------------------------------------------------ beat j1 (CP2)
+
+        // The main slab and the wing over stair 1's top. Openings: the coin landings on the main slab's south edge, the stair
+        // on the wing's south edge, the walkway's mouth on the north edge (c4: x WalkX0..WalkX1, straight on from the coin
+        // lanes), the bridge's mouth on the east edge (c4: z BridgeZ0..BridgeZ1 from the slab's south-east corner); rails just
+        // outside every other edge, the hall wall the wing's west side. R927 (v5 B-G3): the main slab's west edge over stair
+        // 1's top has a rail of its own, a full RailTall over J1 (the stair's east rail, a slope under it, stands 0.3 m under
+        // J1's floor at its south edge and reaches J1 + 0.874 m, the jump's apex, only 3.6 m on). Where the bridge's mouth
+        // starts at the slab's corner (c4) the east rail south of it has no length and is not built. The crown circle is a
+        // picture; the mouths' gold edges and the landings' lamps are the Cues'.
         static void JunctionOne(CourseBuilder b)
         {
-            float z0 = F(R.J1Z0), z1 = F(R.J1Z1), x = TowerOuterX, inner = TowerInnerX;
-            Slab(b, "RV J1", -22f, 8f, z0, z1, Tier1);
-            Rail(b, "RV rail J1 S-mid", -13.7f, -x, z0 - .3f, z0, Tier1);
-            Rail(b, "RV rail J1 S-stub", -inner, inner, z0 - .3f, z0, Tier1);
-            Rail(b, "RV rail J1 S-E", x, 8f, z0 - .3f, z0, Tier1);
-            Rail(b, "RV rail J1 W", -22.3f, -22f, z0, z1 + .3f, Tier1);
-            Rail(b, "RV rail J1 E", 8f, 8.3f, z0 - .3f, z1 + .3f, Tier1);
-            Rail(b, "RV rail J1 N-W", -22f, -4f, z1, z1 + .3f, Tier1);
-            Rail(b, "RV rail J1 N-E", 4f, 8f, z1, z1 + .3f, Tier1);
+            float x0 = F(R.J1X0), x1 = F(R.J1X1), z0 = F(R.J1Z0), z1 = F(R.J1Z1), y = F(R.Gallery), rail = F(R.RailThick);
+            float inner = LandingInner, outer = LandingOuter;
+            Slab(b, Names.J1, x0, x1, z0, z1, y);
+            Slab(b, Names.J1Wing, F(R.WingX0), F(R.WingX1), F(R.WingZ0), F(R.WingZ1), y);
+            Rail(b, "RV rail J1 S-W", x0, -outer, z0 - rail, z0, y);
+            Rail(b, "RV rail J1 S-mid", -inner, inner, z0 - rail, z0, y);
+            Rail(b, "RV rail J1 S-E", outer, x1 + rail, z0 - rail, z0, y);
+            Rail(b, "RV rail J1 W", x0, x0 + rail, z0 - rail, F(R.WingZ0), y);
+            Rail(b, "RV rail J1 N-W", F(R.WingX0), F(R.WalkX0), z1, z1 + rail, y);
+            Rail(b, "RV rail J1 N-E", F(R.WalkX1), x1 + rail, z1, z1 + rail, y);
+            if (F(R.BridgeZ0) > z0) Rail(b, "RV rail J1 E-S", x1, x1 + rail, z0 - rail, F(R.BridgeZ0), y);
+            Rail(b, "RV rail J1 E-N", x1, x1 + rail, F(R.BridgeZ1), z1 + rail, y);
+            CrownCircle(b, "RV J1 crown circle", V(F(R.J1CircleX), y, F(R.J1CircleZ)), F(R.J1CircleDiameter));
         }
     }
 }

@@ -131,7 +131,9 @@ namespace ChessFight.PawnRush
 
             // the loop: on the ground full, in the air a quarter, into the drain to nothing
             float laneAt = item.roll.Lane < laneX.Length ? laneX[item.roll.Lane] : 0f;
-            bool onRunner = Mathf.Abs(laneAt) < RunnerHalfWidth && z >= RunnerFromZ;
+            // The grand stair's carpet runner only (no Setup): a spawner configured in code (R927: the royal vault's gallery and
+            // coin chute ramp) rolls on bare stone wherever its lanes are.
+            bool onRunner = look == null && Mathf.Abs(laneAt) < RunnerHalfWidth && z >= RunnerFromZ;
             float target = 0f;
             if (age >= 0f)
             {

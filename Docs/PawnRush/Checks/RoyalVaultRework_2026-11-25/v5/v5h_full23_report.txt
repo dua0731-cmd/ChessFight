@@ -1,0 +1,373 @@
+Royal Vault bot test (R927, spec v5): twelve ragdoll pawns cross the reworked Royal Vault (Late_3-3_RoyalVault) in Play Mode - blind runners, sprinters and careful jumpers on every branch of the three forks, their routes and timing worked out from RoyalVaultRules.
+Bot proxies: not people, not online, not verification.
+Beginning Play Mode after Editor startup settled
+Probe full: 4 run(s), seed 23, pieces pawn, 300 s a run
+Physics: Time.fixedDeltaTime 0.00833 s (120 Hz), Physics.defaultSolverIterations 24
+Pawn Rush movement and skills: PawnRushCourseSkills added (every pawn gets PawnRushPhysicsParams on its first frame)
+Section Late_3-3_RoyalVault (왕실 금고실) at the origin as slot 5: 429 colliders, 92 moving parts (83 VaultMover, 2 Spinner, 4 VaultPlate, 3 VaultTipDeck), 3 kill volume(s), checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6 CP7 CP8 CP9, 20 beats; press die box found, stamp die boxes 3/3, round door disc found, bar logs 3/3, door leaves 4/4, climb drawer punches 3/3, roll spawners 2/2
+Climb reader: RagdollPawn.Climbing, ToppingOut, Lunging, ClimbLunges by reflection; the lunge 1 m in 0.3 s for 1.2 s of the bar, again after 0.4 s (the pawn's RagdollParams)
+Startup reachability: every bot threshold against its query's maximum over one period (0.02 s samples from clock 0.00):
+  ok   coins: gap + take-off distance (m) against a run's hop onto the next row: threshold 1.050, max 1.436
+  ok   coin hop 4-5 west, Jumper at 2.5 m/s: sets off from 33 % of the pistons' period (0.25 s margins)
+  ok   coin hop 4-5 west, Sprint at 3.6 m/s: sets off from 40 % of the pistons' period (0.10 s margins)
+  ok   coin hop 4-5 west, Sprint at 2.5 m/s: sets off from 40 % of the pistons' period (0.10 s margins)
+  ok   coin hop 4-5 east, Jumper at 2.5 m/s: sets off from 33 % of the pistons' period (0.25 s margins)
+  ok   coin hop 4-5 east, Sprint at 3.6 m/s: sets off from 41 % of the pistons' period (0.10 s margins)
+  ok   coin hop 4-5 east, Sprint at 2.5 m/s: sets off from 41 % of the pistons' period (0.10 s margins)
+  ok   coin hop 5-6 west, Jumper at 2.5 m/s: sets off from 27 % of the pistons' period (0.25 s margins, the key's KeyClearFor too)
+  ok   coin hop 5-6 west, Sprint at 3.6 m/s: sets off from 39 % of the pistons' period (0.10 s margins, the key's KeyClearFor too)
+  ok   coin hop 5-6 west, Sprint at 2.5 m/s: sets off from 35 % of the pistons' period (0.10 s margins, the key's KeyClearFor too)
+  ok   coin hop 5-6 east, Jumper at 2.5 m/s: sets off from 27 % of the pistons' period (0.25 s margins, the key's KeyClearFor too)
+  ok   coin hop 5-6 east, Sprint at 3.6 m/s: sets off from 39 % of the pistons' period (0.10 s margins, the key's KeyClearFor too)
+  ok   coin hop 5-6 east, Sprint at 2.5 m/s: sets off from 35 % of the pistons' period (0.10 s margins, the key's KeyClearFor too)
+  ok   coin hop 6-7 west, Jumper at 2.5 m/s: sets off from 41 % of the pistons' period (0.25 s margins)
+  ok   coin hop 6-7 west, Sprint at 3.6 m/s: sets off from 48 % of the pistons' period (0.10 s margins)
+  ok   coin hop 6-7 west, Sprint at 2.5 m/s: sets off from 48 % of the pistons' period (0.10 s margins)
+  ok   coin hop 6-7 east, Jumper at 2.5 m/s: sets off from 40 % of the pistons' period (0.25 s margins)
+  ok   coin hop 6-7 east, Sprint at 3.6 m/s: sets off from 48 % of the pistons' period (0.10 s margins)
+  ok   coin hop 6-7 east, Sprint at 2.5 m/s: sets off from 48 % of the pistons' period (0.10 s margins)
+  ok   coin hop 7-J1 west, Jumper at 2.5 m/s: sets off from 41 % of the pistons' period (0.25 s margins)
+  ok   coin hop 7-J1 west, Sprint at 3.6 m/s: sets off from 49 % of the pistons' period (0.10 s margins)
+  ok   coin hop 7-J1 west, Sprint at 2.5 m/s: sets off from 49 % of the pistons' period (0.10 s margins)
+  ok   coin hop 7-J1 east, Jumper at 2.5 m/s: sets off from 42 % of the pistons' period (0.25 s margins)
+  ok   coin hop 7-J1 east, Sprint at 3.6 m/s: sets off from 50 % of the pistons' period (0.10 s margins)
+  ok   coin hop 7-J1 east, Sprint at 2.5 m/s: sets off from 50 % of the pistons' period (0.10 s margins)
+  note bar jump window at 2.5 m/s: press 0.308-0.389 s before the hips reach the bar's line (the bots press at its middle, 0.348 s)
+  note bar jump window at 3.6 m/s: press 0.247-0.450 s before the hips reach the bar's line (the bots press at its middle, 0.348 s)
+  note bars on the low belt, Jumper: 1.5 m/s over the floor - run under high only (the jump's window is shut)
+  note bars on the low belt, Sprint: 2.6 m/s over the floor - jumped low or run under high
+  ok   low belt: the run's top speed (m/s) a waiting Pawn treads its 1.0 m/s with: threshold 1.000, max 2.500
+  ok   rolls: a gold bar passing a standing body (s) against a jump's feet over its reach: threshold 0.311, max 0.349
+  ok   gallery rolls: lane 1's careful line off its coins' plane (m): threshold 0.620, max 0.820
+  ok   gallery rolls: lane 1's careful line off the other lanes' bars (m): threshold 1.650, max 2.180
+  ok   gallery rolls: lane 2's careful line off its coins' plane (m): threshold 0.620, max 0.820
+  ok   gallery rolls: lane 2's careful line off the other lanes' bars (m): threshold 1.650, max 2.180
+  ok   ramp rolls: lane 1's careful line off its coins' plane (m): threshold 0.620, max 0.820
+  ok   ramp rolls: lane 1's careful line off the other lanes' bars (m): threshold 1.650, max 1.847
+  ok   ramp rolls: lane 2's careful line off its coins' plane (m): threshold 0.620, max 0.820
+  ok   ramp rolls: lane 2's careful line off the other lanes' bars (m): threshold 1.650, max 1.847
+  ok   ramp rolls: lane 3's careful line off its coins' plane (m): threshold 0.620, max 0.820
+  ok   ramp rolls: lane 3's careful line off the other lanes' bars (m): threshold 1.650, max 1.847
+  ok   bar 1 low hold left at a take-off (s), Jumper: threshold 0.600, max 1.300
+  ok   bar 1 high hold left as a body comes under (s), Jumper: threshold 0.900, max 1.300
+  ok   bar 1 low hold left at a take-off (s), Sprint: threshold 0.550, max 1.300
+  ok   bar 1 high hold left as a body comes under (s), Sprint: threshold 0.550, max 1.300
+  ok   bar 2 low hold left at a take-off (s), Jumper: threshold 0.600, max 1.300
+  ok   bar 2 high hold left as a body comes under (s), Jumper: threshold 0.900, max 1.300
+  ok   bar 2 low hold left at a take-off (s), Sprint: threshold 0.550, max 1.300
+  ok   bar 2 high hold left as a body comes under (s), Sprint: threshold 0.550, max 1.300
+  ok   bar 3 low hold left at a take-off (s), Jumper: threshold 0.600, max 1.300
+  ok   bar 3 high hold left as a body comes under (s), Jumper: threshold 0.900, max 1.300
+  ok   bar 3 low hold left at a take-off (s), Sprint: threshold 0.550, max 1.300
+  ok   bar 3 high hold left as a body comes under (s), Sprint: threshold 0.550, max 1.300
+  ok   door 1 west half, Jumper: through from standing at the wait line from 8 % of the cycle's start times (0.3 s margins)
+  ok   door 1 west half, Sprint: through from standing at the wait line from 24 % of the cycle's start times (0.1 s margins)
+  ok   door 1 east half, Jumper: through from standing at the wait line from 8 % of the cycle's start times (0.3 s margins)
+  ok   door 1 east half, Sprint: through from standing at the wait line from 23 % of the cycle's start times (0.1 s margins)
+  ok   door 2 west half, Jumper: through from standing at the wait line from 8 % of the cycle's start times (0.3 s margins)
+  ok   door 2 west half, Sprint: through from standing at the wait line from 23 % of the cycle's start times (0.1 s margins)
+  ok   door 2 east half, Jumper: through from standing at the wait line from 8 % of the cycle's start times (0.3 s margins)
+  ok   door 2 east half, Sprint: through from standing at the wait line from 24 % of the cycle's start times (0.1 s margins)
+  ok   hammer 1 ClearFor (s), Jumper: threshold 3.381, max 4.050
+  ok   hammer 1 ClearFor (s), Sprint: threshold 2.231, max 4.050
+  ok   hammer 1 ClearFor (s), Sprint out of stamina: threshold 3.081, max 4.050
+  ok   hammer 2 ClearFor (s), Jumper: threshold 3.381, max 4.050
+  ok   hammer 2 ClearFor (s), Sprint: threshold 2.231, max 4.050
+  ok   hammer 2 ClearFor (s), Sprint out of stamina: threshold 3.081, max 4.050
+  ok   climb latch rule, Run Pawn (Jumper's, climb x1.0, the body in the band 0.42-2.08 s after the latch): the Go lamp and the band crossing 0.35 s inside the rest either way, 0.68 s of each file's cycle
+  ok   climb stamina taken hold with (s of the bar), Run Pawn: threshold 4.833, max 8.000
+  ok   climb latch rule, Sprint Pawn (Sprint's, climb x1.0, the body in the band 0.42-2.08 s after the latch): the Go lamp and the band crossing 0.15 s inside the rest either way, 0.88 s of each file's cycle
+  ok   climb stamina taken hold with (s of the bar), Sprint Pawn: threshold 4.133, max 8.000
+  ok   climb latch rule, Jumper Pawn (Jumper's, climb x1.0, the body in the band 0.42-2.08 s after the latch): the Go lamp and the band crossing 0.35 s inside the rest either way, 0.68 s of each file's cycle
+  ok   climb stamina taken hold with (s of the bar), Jumper Pawn: threshold 4.833, max 8.000
+  ok   roof drawer 1 ClearFor at x -3.6 (s), Jumper: threshold 1.640, max 3.400
+  ok   roof drawer 1 ClearFor at x -3.6 (s), Sprint: threshold 1.081, max 3.400
+  ok   roof drawer 1 ClearFor at x -3.6 (s), Sprint out of stamina: threshold 1.490, max 3.400
+  ok   roof drawer 1 ClearFor at x -3.0 (s), Jumper: threshold 1.640, max 3.180
+  ok   roof drawer 1 ClearFor at x -3.0 (s), Sprint: threshold 1.081, max 3.180
+  ok   roof drawer 1 ClearFor at x -3.0 (s), Sprint out of stamina: threshold 1.490, max 3.180
+  ok   roof drawer 1 ClearFor at x -2.4 (s), Jumper: threshold 1.640, max 2.940
+  ok   roof drawer 1 ClearFor at x -2.4 (s), Sprint: threshold 1.081, max 2.940
+  ok   roof drawer 1 ClearFor at x -2.4 (s), Sprint out of stamina: threshold 1.490, max 2.940
+  ok   roof drawer 2 ClearFor at x -3.6 (s), Jumper: threshold 1.640, max 3.400
+  ok   roof drawer 2 ClearFor at x -3.6 (s), Sprint: threshold 1.081, max 3.400
+  ok   roof drawer 2 ClearFor at x -3.6 (s), Sprint out of stamina: threshold 1.490, max 3.400
+  ok   roof drawer 2 ClearFor at x -3.0 (s), Jumper: threshold 1.640, max 3.180
+  ok   roof drawer 2 ClearFor at x -3.0 (s), Sprint: threshold 1.081, max 3.180
+  ok   roof drawer 2 ClearFor at x -3.0 (s), Sprint out of stamina: threshold 1.490, max 3.180
+  ok   roof drawer 2 ClearFor at x -2.4 (s), Jumper: threshold 1.640, max 2.940
+  ok   roof drawer 2 ClearFor at x -2.4 (s), Sprint: threshold 1.081, max 2.940
+  ok   roof drawer 2 ClearFor at x -2.4 (s), Sprint out of stamina: threshold 1.490, max 2.940
+  ok   roof drawer 3 ClearFor at x -3.6 (s), Jumper: threshold 1.640, max 3.400
+  ok   roof drawer 3 ClearFor at x -3.6 (s), Sprint: threshold 1.081, max 3.400
+  ok   roof drawer 3 ClearFor at x -3.6 (s), Sprint out of stamina: threshold 1.490, max 3.400
+  ok   roof drawer 3 ClearFor at x -3.0 (s), Jumper: threshold 1.640, max 3.180
+  ok   roof drawer 3 ClearFor at x -3.0 (s), Sprint: threshold 1.081, max 3.180
+  ok   roof drawer 3 ClearFor at x -3.0 (s), Sprint out of stamina: threshold 1.490, max 3.180
+  ok   roof drawer 3 ClearFor at x -2.4 (s), Jumper: threshold 1.640, max 2.940
+  ok   roof drawer 3 ClearFor at x -2.4 (s), Sprint: threshold 1.081, max 2.940
+  ok   roof drawer 3 ClearFor at x -2.4 (s), Sprint out of stamina: threshold 1.490, max 2.940
+  ok   press: crossing time PressSafeToCross ever allows (s), Jumper: threshold 3.440, max 4.400
+  ok   press: crossing time PressSafeToCross ever allows (s), Sprint: threshold 2.311, max 4.400
+  ok   press: crossing time PressSafeToCross ever allows (s), Sprint out of stamina: threshold 3.240, max 4.400
+  ok   leaf row west FlatFor (s) to enter, Jumper: threshold 2.000, max 5.200
+  ok   leaf row west FlatFor (s) to enter, Sprint: threshold 1.200, max 5.200
+  ok   leaf row west FlatFor (s) to step onto, Jumper: threshold 1.500, max 5.200
+  ok   leaf row west FlatFor (s) to step onto, Sprint: threshold 1.000, max 5.200
+  ok   leaf row east FlatFor (s) to enter, Jumper: threshold 2.000, max 5.200
+  ok   leaf row east FlatFor (s) to enter, Sprint: threshold 1.200, max 5.200
+  ok   leaf row east FlatFor (s) to step onto, Jumper: threshold 1.500, max 5.200
+  ok   leaf row east FlatFor (s) to step onto, Sprint: threshold 1.000, max 5.200
+  note belts at 2.5 m/s: the bridge's 6 m in 4.00 s, the strip belt's 24 m in 18.48 s, the low path's 11.5 m in 7.68 s
+  note belts at 3.1 m/s: the bridge's 6 m in 2.86 s, the strip belt's 24 m in 12.64 s, the low path's 11.5 m in 5.48 s
+  note belts at 3.6 m/s: the bridge's 6 m in 2.32 s, the strip belt's 24 m in 10.00 s, the low path's 11.5 m in 4.44 s
+  ok   chandeliers: gap + take-off distance + a body (m) against a run's flat hop: threshold 1.600, max 1.724
+  ok   stamp 2: its wait line (z 164.20, pocket 162.50-165.00) off both bands (m) against a holding body's slack: threshold 0.300, max 0.350
+  ok   stamp 3: its wait line (z 169.20, pocket 167.50-170.00) off both bands (m) against a holding body's slack: threshold 0.300, max 0.350
+  ok   chandeliers from the lip, Jumper at 2.5 m/s: sets off from 8.6 % of a deck's cycle (0.25 s margins, every deck to the landing)
+  ok   chandeliers from the lip, Sprint at 3.6 m/s: sets off from 43.9 % of a deck's cycle (0.10 s margins, every deck to the landing)
+  ok   chandeliers from the lip, Sprint at 2.5 m/s: sets off from 13.6 % of a deck's cycle (0.10 s margins, every deck to the landing)
+  ok   cart A: docked south (s) against stepping on from the dock's front row, Jumper at 2.5 m/s: threshold 1.290, max 2.500
+  ok   cart A: docked north (s) against stepping off from a back seat, Jumper at 2.5 m/s: threshold 1.810, max 2.480
+  ok   cart B: docked south (s) against stepping on from the dock's front row, Jumper at 2.5 m/s: threshold 1.290, max 2.480
+  ok   cart B: docked north (s) against stepping off from a back seat, Jumper at 2.5 m/s: threshold 1.810, max 2.500
+  ok   stamp 1 ClearFor (s) against crossing its band, Jumper at 2.5 m/s: threshold 1.960, max 2.870
+  ok   stamp 2 ClearFor (s) against crossing its band, Jumper at 2.5 m/s: threshold 1.960, max 2.870
+  ok   stamp 3 ClearFor (s) against crossing its band, Jumper at 2.5 m/s: threshold 1.960, max 2.870
+  ok   pan A: BoardFor (s) against a hop on from its front row, Jumper at 2.5 m/s: threshold 1.190, max 2.580
+  ok   pan A: UpFor (s) against stepping off from a seat, Jumper at 2.5 m/s: threshold 1.510, max 1.980
+  ok   pan B: BoardFor (s) against a hop on from its front row, Jumper at 2.5 m/s: threshold 1.190, max 2.580
+  ok   pan B: UpFor (s) against stepping off from a seat, Jumper at 2.5 m/s: threshold 1.510, max 2.000
+  ok   round door, Jumper at 2.5 m/s: through from standing at its first place from 36 % of its period (0.3 s margins, before the closing warning)
+  ok   board, Jumper at 2.5 m/s: every tile's square good to step onto from a square away (shut 1.5 s past the bot's way there) for at least 52 % of the time (e4)
+  ok   cart A: docked south (s) against stepping on from the dock's front row, Sprint at 3.6 m/s: threshold 0.856, max 2.500
+  ok   cart A: docked north (s) against stepping off from a back seat, Sprint at 3.6 m/s: threshold 1.217, max 2.480
+  ok   cart B: docked south (s) against stepping on from the dock's front row, Sprint at 3.6 m/s: threshold 0.856, max 2.480
+  ok   cart B: docked north (s) against stepping off from a back seat, Sprint at 3.6 m/s: threshold 1.217, max 2.500
+  ok   stamp 1 ClearFor (s) against crossing its band, Sprint at 3.6 m/s: threshold 1.144, max 2.870
+  ok   stamp 2 ClearFor (s) against crossing its band, Sprint at 3.6 m/s: threshold 1.144, max 2.870
+  ok   stamp 3 ClearFor (s) against crossing its band, Sprint at 3.6 m/s: threshold 1.144, max 2.870
+  ok   pan A: BoardFor (s) against a hop on from its front row, Sprint at 3.6 m/s: threshold 0.756, max 2.580
+  ok   pan A: UpFor (s) against stepping off from a seat, Sprint at 3.6 m/s: threshold 0.978, max 1.980
+  ok   pan B: BoardFor (s) against a hop on from its front row, Sprint at 3.6 m/s: threshold 0.756, max 2.580
+  ok   pan B: UpFor (s) against stepping off from a seat, Sprint at 3.6 m/s: threshold 0.978, max 2.000
+  ok   round door, Sprint at 3.6 m/s: through from standing at its first place from 38 % of its period (0.1 s margins, before the closing warning)
+  ok   board, Sprint at 3.6 m/s: every tile's square good to step onto from a square away (shut 1.0 s past the bot's way there) for at least 56 % of the time (e4)
+  ok   cart A: docked south (s) against stepping on from the dock's front row, Sprint at 2.5 m/s: threshold 0.990, max 2.500
+  ok   cart A: docked north (s) against stepping off from a back seat, Sprint at 2.5 m/s: threshold 1.510, max 2.480
+  ok   cart B: docked south (s) against stepping on from the dock's front row, Sprint at 2.5 m/s: threshold 0.990, max 2.480
+  ok   cart B: docked north (s) against stepping off from a back seat, Sprint at 2.5 m/s: threshold 1.510, max 2.500
+  ok   stamp 1 ClearFor (s) against crossing its band, Sprint at 2.5 m/s: threshold 1.560, max 2.870
+  ok   stamp 2 ClearFor (s) against crossing its band, Sprint at 2.5 m/s: threshold 1.560, max 2.870
+  ok   stamp 3 ClearFor (s) against crossing its band, Sprint at 2.5 m/s: threshold 1.560, max 2.870
+  ok   pan A: BoardFor (s) against a hop on from its front row, Sprint at 2.5 m/s: threshold 0.890, max 2.580
+  ok   pan A: UpFor (s) against stepping off from a seat, Sprint at 2.5 m/s: threshold 1.210, max 1.980
+  ok   pan B: BoardFor (s) against a hop on from its front row, Sprint at 2.5 m/s: threshold 0.890, max 2.580
+  ok   pan B: UpFor (s) against stepping off from a seat, Sprint at 2.5 m/s: threshold 1.210, max 2.000
+  ok   round door, Sprint at 2.5 m/s: through from standing at its first place from 38 % of its period (0.1 s margins, before the closing warning)
+  ok   board, Sprint at 2.5 m/s: every tile's square good to step onto from a square away (shut 1.0 s past the bot's way there) for at least 55 % of the time (e4)
+  note ramp bars at 2.5 m/s, met 150.0 m on: no press clears one (the floor rises under the hop): it staggers the bot
+  note ramp bars at 3.6 m/s, met 150.0 m on: no press clears one (the floor rises under the hop): it staggers the bot
+  note gallery bars at 2.5 m/s, met 107.0 m on: jumped by a press 0.01-0.15 s on (0.14 s of slack)
+  note gallery bars at 3.6 m/s, met 107.0 m on: jumped by a press -0.07-0.10 s on (0.17 s of slack)
+Run 1 started at 1.5 s (clock 1.48)
+ANOMALY run 1 bot 4 (Run, Pawn) at (24.23, 6.24, 104.19) in stair: stuck 4 s pressing on, near RV rail gallery E, RV east gallery
+ANOMALY run 1 bot 2 (Run, Pawn) at (-0.02, 7.05, 148.85) in ramp: stuck 4 s pressing on, near RV coin ramp, RV ramp roll bar
+Run 1: 12 of 12 through, leader 111.0 s (bot 7, Sprint, coins W + press + carts), knockdowns 30, falls 16, punches 0, stuck 2, flung 0, pinned 0
+Run 2 started at 226.7 s (clock 226.70)
+ANOMALY run 2 bot 2 (Run, Pawn) at (24.20, 6.25, 107.37) in stair: stuck 4 s pressing on, near RV rail gallery E, RV east gallery
+ANOMALY run 2 bot 4 (Run, Pawn) at (-1.82, 7.14, 149.31) in ramp: stuck 4 s pressing on, near RV coin ramp
+ANOMALY run 2 bot 1 (Run, Pawn) at (-2.66, 7.29, 150.21) in ramp: stuck 4 s pressing on, near RV coin ramp, RV rail ramp W, RV ramp roll bar
+ANOMALY run 2 bot 1 (Run, Pawn) at (-2.67, 7.28, 150.17) in ramp: stuck 4 s pressing on, near RV coin ramp, RV rail ramp W
+Run 2: 12 of 12 through, leader 105.7 s (bot 8, Sprint, coins W + climb + carts), knockdowns 35, falls 14, punches 1, stuck 4, flung 0, pinned 0
+Run 3 started at 447.3 s (clock 447.35)
+ANOMALY run 3 bot 3 (Run, Pawn) at (21.24, 6.25, 106.84) in stair: stuck 4 s pressing on, near RV east gallery
+Run 3: 12 of 12 through, leader 112.2 s (bot 9, Jumper, coins E + climb + chandeliers), knockdowns 29, falls 13, punches 1, stuck 1, flung 0, pinned 0
+Run 4 started at 686.2 s (clock 686.20)
+Run 4: 12 of 12 through, leader 105.9 s (bot 8, Sprint, coins W + climb + carts), knockdowns 27, falls 15, punches 0, stuck 0, flung 0, pinned 0
+
+RESULTS: probe full, 4 run(s) x 12 bots, seed 23, pieces pawn, 300 s a run (48 crossings)
+  all     through 100%, seconds median 130.6 (105.7-235.8), knockdowns per crossing 2.52, falls per crossing 1.21, unrecovered falls 0, stuck 7, flung 0, pinned 0
+  Run     through 100%, seconds median 187.1 (141.2-235.8), knockdowns per crossing 7.06, falls per crossing 2.63, unrecovered falls 0, stuck 7, flung 0, pinned 0
+  Sprint  through 100%, seconds median 115.0 (105.7-153.9), knockdowns per crossing 0.50, falls per crossing 0.94, unrecovered falls 0, stuck 0, flung 0, pinned 0
+  Jumper  through 100%, seconds median 127.0 (112.2-148.5), knockdowns per crossing 0.00, falls per crossing 0.06, unrecovered falls 0, stuck 0, flung 0, pinned 0
+  leader per run: run 1 111.0 s, run 2 105.7 s, run 3 112.2 s, run 4 105.9 s
+  coins E + climb + carts 2 crossings, through 100%, median 121.1 s, leader 116.0 s (run 2 bot 12, Jumper)
+  coins E + climb + chandeliers 5 crossings, through 100%, median 122.9 s, leader 112.2 s (run 3 bot 9, Jumper)
+  coins E + press + chandeliers 4 crossings, through 100%, median 179.0 s, leader 108.0 s (run 4 bot 6, Sprint)
+  coins W + climb + carts 4 crossings, through 100%, median 141.4 s, leader 105.7 s (run 2 bot 8, Sprint)
+  coins W + climb + chandeliers 1 crossings, through 100%, median 148.5 s, leader 148.5 s (run 1 bot 9, Jumper)
+  coins W + press + carts 6 crossings, through 100%, median 122.8 s, leader 111.0 s (run 1 bot 7, Sprint)
+  coins W + press + chandeliers 2 crossings, through 100%, median 136.6 s, leader 125.9 s (run 2 bot 10, Jumper)
+  low path + climb + carts 6 crossings, through 100%, median 128.5 s, leader 115.0 s (run 3 bot 6, Sprint)
+  low path + climb + chandeliers 6 crossings, through 100%, median 135.3 s, leader 105.9 s (run 2 bot 7, Sprint)
+  low path + press + carts 6 crossings, through 100%, median 126.5 s, leader 114.3 s (run 4 bot 5, Sprint)
+  low path + press + chandeliers 6 crossings, through 100%, median 151.3 s, leader 131.9 s (run 1 bot 12, Jumper)
+Beats (share of the crossings that entered each beat):
+  forecourt  48 crossings, median 5.1 s, knocked down 0%, fell 0%, hits 0, waits mean 0.0 s, time lost to falls 0.0 s
+  coins      24 crossings, median 18.2 s, knocked down 0%, fell 33%, hits 0, waits mean 3.5 s, time lost to falls 57.3 s
+  lowpath    24 crossings, median 20.0 s, knocked down 21%, fell 0%, hits 16, waits mean 3.7 s, time lost to falls 0.0 s
+  j1         48 crossings, median 6.3 s, knocked down 0%, fell 0%, hits 0, waits mean 0.0 s, time lost to falls 0.0 s
+  walkway    24 crossings, median 12.0 s, knocked down 25%, fell 25%, hits 9, waits mean 3.2 s, time lost to falls 91.1 s
+  climb      24 crossings, median 6.0 s, knocked down 0%, fell 0%, hits 2, waits mean 0.4 s, time lost to falls 0.0 s
+  roof       24 crossings, median 12.8 s, knocked down 21%, fell 21%, hits 9, waits mean 3.7 s, time lost to falls 115.0 s
+  court      24 crossings, median 11.1 s, knocked down 29%, fell 0%, hits 8, waits mean 1.5 s, time lost to falls 0.0 s
+  strip      24 crossings, median 10.3 s, knocked down 0%, fell 0%, hits 0, waits mean 0.0 s, time lost to falls 0.0 s
+  stair      24 crossings, median 9.0 s, knocked down 33%, fell 0%, hits 60, waits mean 0.0 s, time lost to falls 0.0 s
+  terrace    48 crossings, median 13.0 s, knocked down 0%, fell 8%, hits 0, waits mean 4.5 s, time lost to falls 23.0 s
+  chandeliers 24 crossings, median 8.6 s, knocked down 50%, fell 38%, hits 17, waits mean 0.1 s, time lost to falls 141.0 s
+  carts      24 crossings, median 7.6 s, knocked down 0%, fell 0%, hits 0, waits mean 0.0 s, time lost to falls 0.0 s
+  mintlanding 48 crossings, median 6.3 s, knocked down 0%, fell 0%, hits 0, waits mean 0.0 s, time lost to falls 0.0 s
+  ramp       48 crossings, median 5.0 s, knocked down 23%, fell 0%, hits 98, waits mean 0.0 s, time lost to falls 0.0 s
+  mintline   48 crossings, median 9.0 s, knocked down 27%, fell 0%, hits 25, waits mean 1.9 s, time lost to falls 0.0 s
+  scales     48 crossings, median 8.2 s, knocked down 0%, fell 0%, hits 0, waits mean 3.0 s, time lost to falls 0.0 s
+  balcony    48 crossings, median 5.7 s, knocked down 0%, fell 0%, hits 2, waits mean 3.3 s, time lost to falls 0.0 s
+  board      48 crossings, median 5.1 s, knocked down 0%, fell 21%, hits 0, waits mean 0.7 s, time lost to falls 132.5 s
+  runout     48 crossings, median 5.4 s, knocked down 0%, fell 0%, hits 0, waits mean 0.0 s, time lost to falls 0.0 s
+  (none)     24 crossings, median 52.7 s, knocked down 0%, fell 0%, hits 0, waits mean 0.0 s, time lost to falls 0.0 s
+  knockdowns by device: hammer 9 (hammer 1 4, hammer 2 5), drawer 9 (drawer 2 3, drawer 3 6), chandelier 17 (chandelier 1 11, chandelier 2 4, chandelier 3 2), stamp 19 (stamp 1 8, stamp 2 7, stamp 3 4), bar 8 (bar 1 2, bar 2 4, bar 3 2), ramp 27 (ramp coin 27), press 8 (press crush 3, press wave 5), gallery 24 (gallery coin 24)
+Climb face (information; every latch is a climbs.csv row):
+  Run     19 latches (top 17, punched 2); on the Go lamp 53%, band crossing clear of the punch 63%; stamina at the latch median 100%; tops 3.57 s median (3.55-3.58); lunges per latch 0.0; tries per crossing 2.38, punched 25% (n 8)
+  Sprint  8 latches (top 8); on the Go lamp 88%, band crossing clear of the punch 100%; stamina at the latch median 74%; tops 2.22 s median (2.05-2.98); lunges per latch 2.3; tries per crossing 1.00, punched 0% (n 8)
+  Jumper  8 latches (top 8); on the Go lamp 100%, band crossing clear of the punch 100%; stamina at the latch median 100%; tops 3.56 s median (3.56-3.57); lunges per latch 0.0; tries per crossing 1.00, punched 0% (n 8)
+  latches that never took within 1.2 s of Grab and into the face (tried again from the foot): 0; top-outs that failed: 0
+Waits (mean seconds per crossing that met the device; the bridge belt ridden besides):
+  Run     coin 0.0, key 0.0, bar 0.3, door 0.2, hammer1 0.2, hammer2 0.5, climb 0.0, drawer 1.1, press 0.0, leaf 0.0, gallery 0.0, chandelier 2.4, cart 5.3, ramp 0.0, stamp 0.3, pan 3.2, round door 4.7, board 0.5, bridge belt ridden 3.9
+  Sprint  coin 5.2, key 0.0, bar 2.9, door 2.0, hammer1 1.6, hammer2 2.3, climb 0.4, drawer 4.2, press 1.6, leaf 0.0, gallery 0.0, chandelier 5.5, cart 4.9, ramp 0.0, stamp 1.4, pan 3.3, round door 2.1, board 0.6, bridge belt ridden 2.8
+  Jumper  coin 5.5, key 0.0, bar 4.1, door 1.7, hammer1 2.5, hammer2 2.6, climb 0.9, drawer 5.7, press 2.8, leaf 0.0, gallery 0.0, chandelier 5.6, cart 3.7, ramp 0.0, stamp 3.8, pan 2.6, round door 3.1, board 0.9, bridge belt ridden 2.6
+
+ACCEPTANCE (spec v5 7, written before running; bot proxies: [in] inside the range, [OUT] outside it, [n/a] not met in this probe - a device's lines count only the crossings that met it; meant for 'full' with pawns)
+  [OUT] stuck: 7 (want = 0; n 48)
+  [in] flung: 0 (want = 0; n 48)
+  [in] pinned: 0 (want = 0; n 48)
+  [in] unrecovered falls: 0 (want = 0; n 48)
+  [in] Play errors: 0 (want = 0; n 1)
+  [in] crossings through within 300 s: 100 % (want 95-100 %; n 48)
+  [OUT] run 1 leader: 111.01 s (want 85-100 s; n 1)
+  [OUT] run 2 leader: 105.69 s (want 85-100 s; n 1)
+  [OUT] run 3 leader: 112.23 s (want 85-100 s; n 1)
+  [OUT] run 4 leader: 105.86 s (want 85-100 s; n 1)
+  [in] median of all finishers: 130.61 s (want 115-140 s; n 48)
+  [in] forecourt: hits: 0 (want = 0; n 48)
+  [in] forecourt: falls: 0 (want = 0; n 48)
+  [in] j1: hits: 0 (want = 0; n 48)
+  [in] j1: falls: 0 (want = 0; n 48)
+  [in] terrace: hits: 0 (want = 0; n 48)
+  [OUT] terrace: falls: 4 (want = 0; n 48)
+  [in] runout: hits: 0 (want = 0; n 48)
+  [in] runout: falls: 0 (want = 0; n 48)
+  [OUT] fork 1, Sprint: low path median - coins median: -2.02 s (want >= 3 s; n 8)
+  [OUT] fork 1, Jumper: low path median - coins median: -0.54 s (want >= 3 s; n 8)
+  [in] coins: Jumper crossings with a fall: 12.5 % (want 10-35 %; n 8)
+  [OUT] coins: Sprint crossings with a fall: 75 % (want <= 45 %; n 8)
+  [info] coins, Run: crossings with a fall 13%, with a fall from the rest on (the pistons' rows, the key) 13%, knocked down by the key 0% (n 8)
+  [info] coins, Sprint: crossings with a fall 75%, with a fall from the rest on (the pistons' rows, the key) 75%, knocked down by the key 0% (n 8)
+  [info] coins, Jumper: crossings with a fall 13%, with a fall from the rest on (the pistons' rows, the key) 13%, knocked down by the key 0% (n 8)
+  [OUT] fork 2, Jumper: safe median - risky median: -0.65 s (want >= 3 s; n 8)
+  [info] fork 2, Jumper, from coins east: safe median - risky median - s (n 0)
+  [info] fork 2, Jumper, from coins west: safe median - risky median -4.7 s (n 1)
+  [info] fork 2, Jumper, from wing: safe median - risky median 1.7 s (n 4)
+  [OUT] fork 2, Sprint: safe median - risky median: 1.79 s (want >= 2 s; n 8)
+  [info] fork 2, Sprint, from coins east: safe median - risky median -0.4 s (n 2)
+  [info] fork 2, Sprint, from coins west: safe median - risky median 0.5 s (n 2)
+  [info] fork 2, Sprint, from wing: safe median - risky median 5.1 s (n 4)
+  [OUT] fork 2, Run (blind): risky mean - safe mean: -11.25 s (want >= 0 s; n 8)
+  [info] fork 2, Run, from coins east: safe median - risky median 18.7 s (n 2)
+  [info] fork 2, Run, from coins west: safe median - risky median -23.6 s (n 2)
+  [info] fork 2, Run, from wing: safe median - risky median 21.2 s (n 4)
+  [n/a] fork 2: careful risky with a hammer knock-off median - clean safe median
+  [n/a] fork 2: careful risky with a drawer sweep median - clean safe median
+  [in] hammers: Sprint and Jumper crossings that stopped in the rest cell: 100 % (want = 100 %; n 16)
+  [info] hammers: Run crossings that stopped in the rest cell 38%
+  [in] hammers: Jumper crossings knocked down: 0 % (want <= 20 %; n 8)
+  [in] hammers: Run crossings knocked down: 75 % (want >= 30 %; n 8)
+  [in] walkway: Jumper crossings with a fall: 0 % (want <= 10 %; n 8)
+  [in] walkway: Run crossings with a fall: 75 % (want >= 30 %; n 8)
+  [in] hammers: double hits in one pass: 0 (want = 0; n 24)
+  [in] climb: Run crossings punched: 25 % (want 25-50 %; n 8)
+  [in] climb: Jumper crossings punched: 0 % (want <= 10 %; n 8)
+  [in] climb: latch to standing on the roof (median, pawns' climbs without a lunge): 3.57 s (want 3.4-5 s; n 25)
+  [in] climb: failed top-outs: 0 (want = 0; n 24)
+  [OUT] roof: Jumper crossings swept by a drawer: 0 % (want 5-30 %; n 8)
+  [in] roof: Run crossings swept by a drawer: 62.5 % (want >= 30 %; n 8)
+  [in] roof: crossings with a fall at the hop: 0 % (want <= 10 %; n 24)
+  [info] roof: bodies a drawer's knockdown carried until up: fastest 5.4 m/s across and 0.8 m/s up, longest inside something solid 0.00 s
+  [in] press: Jumper crossings knocked down: 0 % (want <= 15 %; n 8)
+  [in] press: Run crossings knocked down: 87.5 % (want >= 25 %; n 8)
+  [in] press: pinches: 0 (want = 0; n 24)
+  [in] leaves: Jumper crossings with a fall: 0 % (want <= 25 %; n 8)
+  [in] leaves: Run crossings slid onto the belt: 100 % (want >= 30 %; n 8)
+  [info] gallery, Run: knocked down by a coin 100%, staggered by a bar 100%, bars jumped per crossing 0.9 (n 8)
+  [info] gallery, Sprint: knocked down by a coin 0%, staggered by a bar 0%, bars jumped per crossing 0.4 (n 8)
+  [info] gallery, Jumper: knocked down by a coin 0%, staggered by a bar 0%, bars jumped per crossing 0.6 (n 8)
+  [OUT] bars: Run crossings knocked down by a bar: 62.5 % (want 15-55 %; n 8)
+  [in] bars: Jumper crossings knocked down by a bar: 0 % (want <= 15 %; n 8)
+  [in] bars: pins: 0 (want = 0; n 24)
+  [in] doors: pins: 0 (want = 0; n 24)
+  [in] doors: wait (mean, Sprint and Jumper): 1.81 s (want <= 2.5 s; n 16)
+  [in] fork 3, Sprint: carts median - clean chandeliers median: 1.66 s (want >= 1 s; n 5)
+  [in] chandeliers: Jumper crossings with a fall: 0 % (want <= 15 %; n 8)
+  [in] chandeliers: Run crossings with a fall: 75 % (want >= 40 %; n 8)
+  [in] carts: crossings with a fall: 0 % (want <= 5 %; n 24)
+  [in] carts: wait (mean): 4.66 s (want 2-5 s; n 24)
+  [in] ramp: Run crossings knocked down: 68.75 % (want 30-70 %; n 16)
+  [in] ramp: Jumper crossings knocked down: 0 % (want <= 15 %; n 16)
+  [in] minting line: Jumper crossings stamped: 0 % (want <= 10 %; n 16)
+  [in] minting line: Run crossings stamped: 81.25 % (want >= 40 %; n 16)
+  [in] minting line: pinches: 0 (want = 0; n 48)
+  [in] pans: crossings with a missed step-off: 0 % (want <= 10 %; n 48)
+  [in] pans: bodies under a raised pan: 0 (want = 0; n 48)
+  [in] round door: pins: 0 (want = 0; n 48)
+  [in] round door: wait (mean): 3.3 s (want 1.5-4 s; n 48)
+  [in] board: Jumper crossings with a fall: 0 % (want <= 10 %; n 16)
+  [OUT] board: Run crossings with a fall: 62.5 % (want 30-60 %; n 16)
+  [info] fork 3, Run: carts median 12.5 s (n 8) - chandeliers without a fall 11.0 s (n 2) = 1.5 s
+  [info] chandeliers, Run: crossings with a fall 75%, slid off a tipping deck 75%, hops per crossing 6.1, wait mean 2.4 s (n 8)
+  [info] carts, Run: track A 50%, B 50%, boardings per crossing 1.3, with a fall 0%, wait mean 5.3 s (n 8)
+  [info] ramp, Run: knocked down by a coin 69%, staggered by a bar 69%, bars jumped per crossing 0.0 (n 16)
+  [info] minting line, Run: stamped 81%, stamps per crossing 1.19, wait mean 0.3 s (n 16)
+  [info] pans, Run: hops on per crossing 0.0, missed step-offs 0%, wait mean 3.2 s (n 16)
+  [info] round door, Run: shoved by the closing disc 13%, wait mean 4.7 s (n 16)
+  [info] board, Run: crossings with a fall 63%, sidesteps per crossing 0.0, tile let-throughs 2, wait mean 0.5 s (n 16)
+  [info] fork 3, Sprint: carts median 13.8 s (n 8) - chandeliers without a fall 12.1 s (n 5) = 1.7 s
+  [info] chandeliers, Sprint: crossings with a fall 38%, slid off a tipping deck 88%, hops per crossing 5.0, wait mean 5.5 s (n 8)
+  [info] carts, Sprint: track A 38%, B 63%, boardings per crossing 1.0, with a fall 0%, wait mean 4.9 s (n 8)
+  [info] ramp, Sprint: knocked down by a coin 0%, staggered by a bar 31%, bars jumped per crossing 0.0 (n 16)
+  [info] minting line, Sprint: stamped 0%, stamps per crossing 0.00, wait mean 1.4 s (n 16)
+  [info] pans, Sprint: hops on per crossing 0.0, missed step-offs 0%, wait mean 3.3 s (n 16)
+  [info] round door, Sprint: shoved by the closing disc 0%, wait mean 2.1 s (n 16)
+  [info] board, Sprint: crossings with a fall 0%, sidesteps per crossing 0.0, tile let-throughs 0, wait mean 0.6 s (n 16)
+  [info] fork 3, Jumper: carts median 12.7 s (n 8) - chandeliers without a fall 16.6 s (n 8) = -3.9 s
+  [info] chandeliers, Jumper: crossings with a fall 0%, slid off a tipping deck 75%, hops per crossing 4.0, wait mean 5.6 s (n 8)
+  [info] carts, Jumper: track A 63%, B 38%, boardings per crossing 1.0, with a fall 0%, wait mean 3.7 s (n 8)
+  [info] ramp, Jumper: knocked down by a coin 0%, staggered by a bar 38%, bars jumped per crossing 0.3 (n 16)
+  [info] minting line, Jumper: stamped 0%, stamps per crossing 0.00, wait mean 3.8 s (n 16)
+  [info] pans, Jumper: hops on per crossing 0.0, missed step-offs 0%, wait mean 2.6 s (n 16)
+  [info] round door, Jumper: shoved by the closing disc 0%, wait mean 3.1 s (n 16)
+  [info] board, Jumper: crossings with a fall 0%, sidesteps per crossing 0.0, tile let-throughs 0, wait mean 0.9 s (n 16)
+Fork models (RoyalVaultRules, mean of 200 starts 0.37 s apart: fork 1 from the forecourt's edge to J1, fork 2 from a J1 arrival to z 121, fork 3 from the terrace's north edge at a way on to standing on the mint landing):
+  2.5 m/s: fork 1 coins east 16.2 s / west 16.2 s, low path 22.4 s (low - coins east 6.3); fork 3 chandeliers 8.8 s (one slide 23.5), carts 10.5 s (carts - chandeliers 1.7)
+    fork 2 from coins east: risky 38.9 s (one hammer knock-off 46.3, one drawer sweep 52.2), safe 41.7 s (safe - risky 2.8)
+    fork 2 from coins west: risky 38.9 s (one hammer knock-off 46.3, one drawer sweep 52.2), safe 43.4 s (safe - risky 4.5)
+    fork 2 from wing: risky 42.0 s (one hammer knock-off 49.4, one drawer sweep 56.4), safe 49.5 s (safe - risky 7.6)
+  3.1 m/s: fork 1 coins east 14.7 s / west 14.7 s, low path 16.6 s (low - coins east 2.0); fork 3 chandeliers 6.8 s (one slide 16.5), carts 10.2 s (carts - chandeliers 3.5)
+    fork 2 from coins east: risky 34.6 s (one hammer knock-off 42.4, one drawer sweep 47.8), safe 31.9 s (safe - risky -2.7)
+    fork 2 from coins west: risky 34.6 s (one hammer knock-off 42.4, one drawer sweep 49.0), safe 33.4 s (safe - risky -1.2)
+    fork 2 from wing: risky 37.1 s (one hammer knock-off 44.8, one drawer sweep 51.5), safe 38.3 s (safe - risky 1.2)
+  3.6 m/s: fork 1 coins east 10.5 s / west 10.4 s, low path 14.0 s (low - coins east 3.5); fork 3 chandeliers 5.7 s (one slide 15.3), carts 10.0 s (carts - chandeliers 4.3)
+    fork 2 from coins east: risky 32.8 s (one hammer knock-off 40.9, one drawer sweep 46.0), safe 27.1 s (safe - risky -5.7)
+    fork 2 from coins west: risky 31.6 s (one hammer knock-off 39.7, one drawer sweep 46.0), safe 28.3 s (safe - risky -3.2)
+    fork 2 from wing: risky 33.7 s (one hammer knock-off 41.8, one drawer sweep 48.1), safe 32.5 s (safe - risky -1.2)
+  measured, median seconds (fork 1 from leaving the forecourt to standing on J1; fork 2 from there to the north line, 1.5 m short of the models' z; fork 3 from 1.2 m short of the north edge at a way on (the models: 0.3 m) to standing on the mint landing):
+  Run     fork 1: coins 12.5 (n 8), low path 20.3 (n 8), low - coins 7.8; fork 2: risky clean - (n 0), risky with a knockdown, sweep or fall 64.0 (n 8), safe 78.5 (n 8), safe - risky 14.4; fork 3: chandeliers without a fall 11.0 (n 2), all 15.8 (n 8), carts 12.5 (n 8), carts - chandeliers -3.3
+  Sprint  fork 1: coins 19.5 (n 8), low path 17.5 (n 8), low - coins -2.0; fork 2: risky clean 34.1 (n 4), risky with a knockdown, sweep or fall 33.4 (n 4), safe 35.9 (n 8), safe - risky 1.8; fork 3: chandeliers without a fall 12.1 (n 5), all 17.7 (n 8), carts 13.8 (n 8), carts - chandeliers -4.0
+  Jumper  fork 1: coins 21.5 (n 8), low path 20.9 (n 8), low - coins -0.5; fork 2: risky clean 38.0 (n 7), risky with a knockdown, sweep or fall 40.0 (n 1), safe 37.4 (n 8), safe - risky -0.6; fork 3: chandeliers without a fall 16.6 (n 8), all 16.6 (n 8), carts 12.7 (n 8), carts - chandeliers -3.9
+Anomalies: 7
+  run 1 bot 4 (Run, Pawn) at (24.23, 6.24, 104.19) in stair: stuck 4 s pressing on, near RV rail gallery E, RV east gallery
+  run 1 bot 2 (Run, Pawn) at (-0.02, 7.05, 148.85) in ramp: stuck 4 s pressing on, near RV coin ramp, RV ramp roll bar
+  run 2 bot 2 (Run, Pawn) at (24.20, 6.25, 107.37) in stair: stuck 4 s pressing on, near RV rail gallery E, RV east gallery
+  run 2 bot 4 (Run, Pawn) at (-1.82, 7.14, 149.31) in ramp: stuck 4 s pressing on, near RV coin ramp
+  run 2 bot 1 (Run, Pawn) at (-2.66, 7.29, 150.21) in ramp: stuck 4 s pressing on, near RV coin ramp, RV rail ramp W, RV ramp roll bar
+  run 2 bot 1 (Run, Pawn) at (-2.67, 7.28, 150.17) in ramp: stuck 4 s pressing on, near RV coin ramp, RV rail ramp W
+  run 3 bot 3 (Run, Pawn) at (21.24, 6.25, 106.84) in stair: stuck 4 s pressing on, near RV east gallery
+Bot test result: DONE (bot proxies; read the acceptance lines above)

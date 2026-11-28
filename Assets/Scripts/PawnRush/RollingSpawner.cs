@@ -19,6 +19,14 @@ namespace ChessFight.PawnRush
     // pushed, the roll never is: the bodies are kinematic.
     //
     // Everything is in the section's frame: x across the stair, z up it (the roll goes -z), y up.
+    //
+    // R927: a spawner can also be set up from code (Configure(Setup): the royal vault's east gallery and coin chute ramp,
+    // Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT_SPEC_v5.md 3.5 and 4.5) - every field the grand stair's prefab sets in the inspector,
+    // from its builder's numbers, and a look of its own: one material for every picture, the hole glows in a material of the
+    // builder's (blinking at 4 Hz if asked), the big roll drawn as a coin on edge and the small one as a bar log, every object
+    // named from the builder's prefixes. A big roll shorter across the lane than it is round (a coin) is a disc: its body a
+    // convex drum and its strike the disc's own reach, not a ball as wide as it is tall. The grand stair's spawner is
+    // untouched: no Setup, the inspector's fields, its models, its glows built in Awake as before.
     public sealed partial class RollingSpawner : MonoBehaviour, ISectionPart
     {
         [Header("Lanes (section frame)")]
@@ -86,6 +94,10 @@ namespace ChessFight.PawnRush
             public AudioSource rollLoop, rollHit;  // R531: its sounds (RollingSpawner.Sound.cs)
             public AudioLowPassFilter muffle;      // R548: muffles them on the runner
             public int nextHit;
+            // R927: its solids (found once) and whether they are off - a Setup's roll goes through bodies while it sinks into
+            // the grate (Sunk).
+            public Collider[] solids;
+            public bool sunk;
         }
 
         RollingSchedule schedule;
@@ -106,6 +118,64 @@ namespace ChessFight.PawnRush
             carpetMaterial = carpet;
         }
 
+        // R927: a spawner set up from code. The section's frame as above; Big is the "statue" of the fields (step aside), Small
+        // the "carpet" (jump it).
+        public sealed class Setup
+        {
+            public float[] LaneX;
+            public float LaneWidth;
+            // Where the rolls come out (the holes' middle) and where they sink into the drain grate, z.
+            public float HoleZ, DrainZ;
+            // The riding surface as (z, y) corners from the top down; no stair stretches.
+            public Vector2[] Profile;
+            public float Speed, Warning, MinGap, MaxGap;
+            public int Salt;
+            public float BigDiameter, BigLength, BigPush, BigLift, BigKnockdown;
+            public float SmallDiameter, SmallLength, SmallPush, SmallLift, SmallKnockdown;
+            // Every picture's material; the hole glows' material, and whether they blink (RoyalVaultRules.Blink, 4 Hz).
+            public Material Picture, Glow;
+            public bool BlinkGlows;
+            // The prefix of every roll's object ("<Name> coin", "<Name> bar", "<Name> picture", ...) and of the glows
+            // ("<GlowName> 1" ...).
+            public string Name = "Roll", GlowName = "Hole glow";
+            // What the playtest's Hit event calls a hit by each.
+            public string BigHit = "금화", SmallHit = "금괴";
+        }
+
+        // R927: the look a Setup gave (null: the grand stair's - the inspector's fields and its models).
+        [NonSerialized] Setup look;
+
+        // On an INACTIVE object, before Awake: the fields, the look, and the hole glows (built here, not in Awake, so a section
+        // built in Edit mode has them too - PITFALLS #90).
+        public void Configure(Setup setup)
+        {
+            look = setup;
+            laneX = (float[])setup.LaneX.Clone();
+            laneWidth = setup.LaneWidth;
+            holeZ = setup.HoleZ;
+            drainZ = setup.DrainZ;
+            profile = (Vector2[])setup.Profile.Clone();
+            stairs = new Vector2[0];
+            speed = setup.Speed;
+            warning = setup.Warning;
+            minGap = setup.MinGap;
+            maxGap = setup.MaxGap;
+            salt = setup.Salt;
+            statueDiameter = setup.BigDiameter;
+            statueLength = setup.BigLength;
+            statuePush = setup.BigPush;
+            statueLift = setup.BigLift;
+            statueKnockdown = setup.BigKnockdown;
+            carpetDiameter = setup.SmallDiameter;
+            carpetLength = setup.SmallLength;
+            carpetPush = setup.SmallPush;
+            carpetLift = setup.SmallLift;
+            carpetKnockdown = setup.SmallKnockdown;
+            statueMaterial = carpetMaterial = setup.Picture;
+            statueTrack = carpetTrack = null;
+            BuildGlows();
+        }
+
         public void OnSection(PawnRushSection section)
         {
             var rules = new RollingSchedule.Rules { Lanes = laneX.Length, MinGap = minGap, MaxGap = maxGap };
@@ -116,12 +186,21 @@ namespace ChessFight.PawnRush
 
         void Awake()
         {
+            if (glows == null) BuildGlows();   // R927: a Setup built them already
+        }
+
+        // A glow over each hole, shown through the warning.
+        void BuildGlows()
+        {
+            if (glows != null)
+                foreach (var old in glows)
+                    if (old != null) DestroyImmediate(old);
             glows = new GameObject[laneX.Length];
-            var glow = Arena.Glow(holeGlow);
+            var glow = look != null && look.Glow != null ? look.Glow : Arena.Glow(holeGlow);
             for (int i = 0; i < laneX.Length; i++)
             {
                 float y = Profile(holeZ);
-                glows[i] = Arena.Picture(transform, "Hole glow " + (i + 1),
+                glows[i] = Arena.Picture(transform, (look != null ? look.GlowName : "Hole glow") + " " + (i + 1),
                                          new Vector3(laneX[i] - laneWidth * .5f, y + .02f, holeZ - .5f),
                                          new Vector3(laneX[i] + laneWidth * .5f, y + .05f, holeZ + .5f), glow);
                 glows[i].SetActive(false);
@@ -163,10 +242,14 @@ namespace ChessFight.PawnRush
                     live[e.Serial] = item;
                 }
                 Pose(item, e, (float)age);
-                if (age >= 0 && ObstacleClock.Authority) Strike(item);
+                bool sunk = Sinking(age);
+                if (item.sunk != sunk) Sink(item, sunk);
+                if (age >= 0 && ObstacleClock.Authority && !sunk) Strike(item);
             }
+            // R927: a Setup's glows may blink through the warning (the royal vault's Warn).
+            bool shown = look == null || !look.BlinkGlows || RoyalVaultRules.Blink(now);
             for (int i = 0; i < glows.Length; i++)
-                if (glows[i] != null && glows[i].activeSelf != lit[i]) glows[i].SetActive(lit[i]);
+                if (glows[i] != null && glows[i].activeSelf != (lit[i] && shown)) glows[i].SetActive(lit[i] && shown);
 
             gone.Clear();
             foreach (var kv in live) if (!seen.Contains(kv.Key)) gone.Add(kv.Key);
@@ -379,22 +462,51 @@ namespace ChessFight.PawnRush
             return (h & 0xFFFFFF) / (float)0x1000000;
         }
 
+        // How far past a roll's round a body is struck (RoyalVaultRules.RollStrikeReach mirrors it for the vault's bots).
+        const float StrikeReach = .12f;
+
         void Strike(Item item)
         {
-            float r = (item.statue ? statueDiameter : carpetDiameter) * .5f;
-            float half = Mathf.Max(0f, (item.statue ? statueLength : carpetLength) * .5f - r);
+            float r = (item.statue ? statueDiameter : carpetDiameter) * .5f, length = item.statue ? statueLength : carpetLength;
             var center = item.body.position;
-            var axis = transform.right * half;
-            int n = Physics.OverlapCapsuleNonAlloc(center - axis, center + axis, r + .12f, overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int n;
+            bool disc = Disc(r * 2f, length);
+            if (disc)
+            {
+                // R927: a disc's reach is its own: StrikeReach past its rim and its two faces (the box finds who is near,
+                // OnDisc keeps who is in it).
+                n = Physics.OverlapBoxNonAlloc(center, new Vector3(length * .5f + StrikeReach, r + StrikeReach, r + StrikeReach), overlaps, transform.rotation,
+                                               ~0, QueryTriggerInteraction.Ignore);
+            }
+            else
+            {
+                float half = Mathf.Max(0f, length * .5f - r);
+                var axis = transform.right * half;
+                n = Physics.OverlapCapsuleNonAlloc(center - axis, center + axis, r + StrikeReach, overlaps, ~0, QueryTriggerInteraction.Ignore);
+            }
             for (int i = 0; i < n; i++)
             {
                 var actor = ImportedObstacleActor.Find(overlaps[i]);
-                if (actor == null || !actor.CanReceiveObstacle || !item.struck.Add(actor)) continue;
+                if (actor == null || !actor.CanReceiveObstacle) continue;
+                if (disc && !OnDisc(overlaps[i], center, r + StrikeReach, length * .5f + StrikeReach)) continue;
+                if (!item.struck.Add(actor)) continue;
                 // Down the stair (the way the roll goes), and up a little.
                 var push = -transform.forward * (item.statue ? statuePush : carpetPush) + Vector3.up * (item.statue ? statueLift : carpetLift);
                 actor.AddObstacleHit(push, item.statue ? statueKnockdown : carpetKnockdown);
-                Hit?.Invoke(actor.gameObject, item.statue ? "석상" : "카펫");
+                Hit?.Invoke(actor.gameObject, look != null ? (item.statue ? look.BigHit : look.SmallHit) : item.statue ? "석상" : "카펫");
             }
+        }
+
+        // R927: a roll shorter along its axle (across the lane) than it is round is a disc - a coin on edge - not a log.
+        static bool Disc(float diameter, float length) => length < diameter;
+
+        // Whether a collider's point nearest the disc's middle lies within `radius` of its axle and `half` of its mid-plane (a
+        // concave mesh, which has no nearest point, by its bounds').
+        bool OnDisc(Collider part, Vector3 center, float radius, float half)
+        {
+            var near = part is MeshCollider mesh && !mesh.convex ? part.bounds.ClosestPoint(center) : part.ClosestPoint(center);
+            var p = Quaternion.Inverse(transform.rotation) * (near - center);
+            return Mathf.Abs(p.x) <= half && new Vector2(p.y, p.z).sqrMagnitude <= radius * radius;
         }
 
         Item Take(bool statue)
@@ -411,9 +523,24 @@ namespace ChessFight.PawnRush
             return item;
         }
 
+        // R927: a roll of a Setup (the royal vault's gallery and coin chute ramp) going down into its grate - past drainZ - neither
+        // strikes nor collides: its kinematic body sank at up to 8.5 m/s through the feet of whoever stood over the grate, and the
+        // solver threw them out at 10-12 m/s (the vault's first full bot runs: every fling was a pawn at a grate). The grand stair
+        // (no Setup) is left as the user played it.
+        bool Sinking(double age) => look != null && age >= 0 && holeZ - (float)age * speed < drainZ;
+
+        void Sink(Item item, bool sunk)
+        {
+            item.sunk = sunk;
+            if (item.solids == null) item.solids = item.root.GetComponentsInChildren<Collider>(true);
+            foreach (var c in item.solids)
+                if (c != null) c.enabled = !sunk;
+        }
+
         void Release(Item item)
         {
             if (item == null || item.root == null) return;
+            if (item.sunk) Sink(item, false);   // whole again for its next roll
             item.root.SetActive(false);
             if (item.rollLoop != null) item.rollLoop.volume = 0f;
             (item.statue ? freeStatues : freeCarpets).Add(item);
@@ -431,19 +558,33 @@ namespace ChessFight.PawnRush
             body.useGravity = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            var capsule = root.AddComponent<CapsuleCollider>();
-            capsule.direction = 0;   // along x, across the lane
-            capsule.radius = diameter * .5f;
-            capsule.height = Mathf.Max(length, diameter);
-            // Rolled, not climbed.
-            root.AddComponent<NoClimbSurface>();
-            var picture = new GameObject("Picture").transform;
+            if (Disc(diameter, length))
+            {
+                // R927: a disc's body is a convex drum along x on a child (the body never turns: its picture rolls), with its
+                // own NoClimbSurface; a capsule as long as it is round would be a ball as wide as the coin is tall.
+                var hull = YardKit.Cylinder(root.transform, name + " hull", Vector3.zero, Vector3.right, diameter, length, null, YardKit.Solid.NoClimb);
+                var drawn = hull.GetComponent<MeshRenderer>();
+                if (drawn != null) DestroyImmediate(drawn);
+                var filter = hull.GetComponent<MeshFilter>();
+                if (filter != null) DestroyImmediate(filter);
+            }
+            else
+            {
+                var capsule = root.AddComponent<CapsuleCollider>();
+                capsule.direction = 0;   // along x, across the lane
+                capsule.radius = diameter * .5f;
+                capsule.height = Mathf.Max(length, diameter);
+                // Rolled, not climbed.
+                root.AddComponent<NoClimbSurface>();
+            }
+            var picture = new GameObject(look != null ? look.Name + " picture" : "Picture").transform;
             picture.SetParent(root.transform, false);
             return new Item { root = root, body = body, picture = picture, statue = statue };
         }
 
         Item MakeStatue()
         {
+            if (look != null) return MakeCoin();
             var item = MakeBody("Rolling statue", true, statueDiameter, statueLength);
             // R354 (승규 11-04, a picture of a faceted white marble pawn with gold rings): the modelled pawn
             // (pawn_roll_v47.py, 2.6 m, base end to -x as below), else the primitives.
@@ -461,6 +602,7 @@ namespace ChessFight.PawnRush
 
         Item MakeCarpet()
         {
+            if (look != null) return MakeBar();
             var item = MakeBody("Rolling carpet", false, carpetDiameter, carpetLength);
             // R353 (승규 11-04 "계단 장애물 모델링 … 일단 1개만"): the modelled roll (carpet_roll_v46.py: 3.2 m of rolled
             // carpet, r 0.24, gold borders, spiral ends, gold hubs - inside the 0.5 x 3.4 capsule), else the primitives.
@@ -472,6 +614,36 @@ namespace ChessFight.PawnRush
             foreach (float x in new[] { -1.2f, 0f, 1.2f })
                 Part(item.picture, PrimitiveType.Cylinder, new Vector3(x, 0f, 0f), carpetDiameter * 1.04f, .12f, gold);
             Part(item.picture, PrimitiveType.Cube, new Vector3(0f, carpetDiameter * .45f, 0f), .06f, carpetLength * .96f, gold);
+            return item;
+        }
+
+        // R927: a Setup's big roll, a coin on edge in the Setup's one material - the disc, a raised face on either side and a
+        // square mark off each face's middle, so its turning shows (all within the strike's reach).
+        Item MakeCoin()
+        {
+            var item = MakeBody(look.Name + " coin", true, statueDiameter, statueLength);
+            float d = statueDiameter, l = statueLength;
+            var mat = look.Picture;
+            Part(item.picture, PrimitiveType.Cylinder, Vector3.zero, d, l, mat, look.Name + " coin disc");
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Part(item.picture, PrimitiveType.Cylinder, new Vector3(s * (l * .5f + .01f), 0f, 0f), d * .78f, .02f, mat, look.Name + " coin face");
+                Part(item.picture, PrimitiveType.Cube, new Vector3(s * (l * .5f + .03f), d * .26f, 0f), d * .16f, .03f, mat, look.Name + " coin mark");
+            }
+            return item;
+        }
+
+        // R927: a Setup's small roll, a gold bar log in the Setup's one material - the log, three bands round it and a ridge
+        // along its top, so its turning shows.
+        Item MakeBar()
+        {
+            var item = MakeBody(look.Name + " bar", false, carpetDiameter, carpetLength);
+            float d = carpetDiameter, l = carpetLength;
+            var mat = look.Picture;
+            Part(item.picture, PrimitiveType.Cylinder, Vector3.zero, d, l, mat, look.Name + " bar log");
+            foreach (float x in new[] { -l * .35f, 0f, l * .35f })
+                Part(item.picture, PrimitiveType.Cylinder, new Vector3(x, 0f, 0f), d * 1.06f, .1f, mat, look.Name + " bar band");
+            Part(item.picture, PrimitiveType.Cube, new Vector3(0f, d * .45f, 0f), .06f, l * .9f, mat, look.Name + " bar ridge");
             return item;
         }
 
@@ -493,12 +665,12 @@ namespace ChessFight.PawnRush
             return true;
         }
 
-        // A primitive picture lying along x (no collider): `size` across, `length` along.
-        static void Part(Transform parent, PrimitiveType type, Vector3 at, float size, float length, Material material)
+        // A primitive picture lying along x (no collider): `size` across, `length` along; named `name` (R927), else its type.
+        static void Part(Transform parent, PrimitiveType type, Vector3 at, float size, float length, Material material, string name = null)
         {
             var go = GameObject.CreatePrimitive(type);
             UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.name = type.ToString();
+            go.name = name ?? type.ToString();
             go.transform.SetParent(parent, false);
             go.transform.localPosition = at;
             if (type == PrimitiveType.Cylinder)
