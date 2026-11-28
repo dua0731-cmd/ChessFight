@@ -1695,7 +1695,7 @@ namespace ChessFight.Network
             if (cancelledFollower)
             {
                 // Left the party's started match: back together when it ends.
-                if (WaitingForParty) Status = leftRoom != 0 ? Loc.T("파티가 대기실에 있습니다. 매칭이 끝나거나 취소되면 파티로 다시 모입니다.")
+                if (WaitingForParty) Status = leftRoom != 0 ? Loc.T("파티가 매칭 중입니다. 매칭이 끝나면 파티에 다시 합류합니다.")
                                                             : Loc.T("파티원들이 아직 경기 중입니다. 경기가 끝나면 파티로 다시 모입니다.");
                 return;
             }
@@ -1866,7 +1866,7 @@ namespace ChessFight.Network
                    : live ? Loc.T("나갔던 경기로 돌아가는 중...")
                    : RoomHeld ? Loc.T(RoomHeldMessage)
                    : startWanted ? Loc.T("경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...")
-                   : Loc.F("대기실 {0}/12명. 대기 중에도 움직일 수 있습니다.", Roster.Count);
+                   : Loc.F("매칭 중 · {0}/12명", Roster.Count);
         }
 
         // A room whose host has gone without handing it on, or that its host closed. R503 [8]: it is a waiting
@@ -1877,9 +1877,9 @@ namespace ChessFight.Network
         void LeaveClosedRoom(bool live, float overdue)
         {
             string ended = Loc.T("방이 닫혔습니다. 파티로 돌아갑니다.");
-            if (!live && IsLeader && Searching) { RetryAdmission(Loc.T("대기실이 닫혀 다른 방을 찾는 중..."), ended); return; }
+            if (!live && IsLeader && Searching) { RetryAdmission(Loc.T("매칭을 다시 찾는 중..."), ended); return; }
             if (!live && !IsLeader && Party != 0 && Route(Party) == Match.ToString() && overdue < ClosedRoomWait)
-            { Status = Loc.T("대기실이 닫혀 파티장이 다른 방을 찾는 중..."); return; }
+            { Status = Loc.T("파티장이 매칭을 다시 찾는 중..."); return; }
             Fail(ended);
         }
 
@@ -3262,7 +3262,7 @@ namespace ChessFight.Network
             string connect = Party != 0 && !Busy ? "+connect_lobby " + Party : "";
             // Friends see this under our name in the lobby's friend panel.
             string mode = (MatchMode ?? PartyMode).Name;
-            string status = Match != 0 ? mode + (Started ? " 경기 중" : " 대기실") : Busy ? mode + " 매칭 찾는 중" : $"로비에서 대기 중 · 파티 {PartyMembers.Length}/6";
+            string status = Match != 0 ? mode + (Started ? " 경기 중" : " 매칭 중") : Busy ? mode + " 매칭 찾는 중" : $"로비에서 대기 중 · 파티 {PartyMembers.Length}/6";
             string next = connect + "|" + status;
             if (next == presence) return;
             presence = next;

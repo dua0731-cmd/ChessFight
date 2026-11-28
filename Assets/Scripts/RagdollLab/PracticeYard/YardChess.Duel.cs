@@ -69,7 +69,7 @@ namespace ChessFight.RagdollLab
             seekAwayFor = 0f;
             seekSentAt = -100f;
             hud?.Notice(net != null && net.Online ? Loc.F("대국 상대를 찾기 시작했습니다. {0} 키를 누르거나 체스판을 벗어나면 취소됩니다", "[" + GameSettings.KeyCap(GameKey.Grab) + "]")
-                                                 : Loc.T("지금 연습장에 다른 플레이어가 없습니다. 플레이어가 들어오면 대국을 신청할 수 있습니다"), 4.5f);
+                                                 : Loc.T("지금 연습장에 다른 플레이어가 없습니다. 플레이어가 입장하면 대국을 신청할 수 있습니다"), 4.5f);
         }
 
         void StopSeeking(bool say)

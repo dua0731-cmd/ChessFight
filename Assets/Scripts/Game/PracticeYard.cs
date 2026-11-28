@@ -63,7 +63,7 @@ namespace ChessFight.Game
             int loadedFrame = -1;
             moving = true;
             FromLobby = true;
-            SceneTransition.Run(Loc.T("매칭 연습장"), from,
+            SceneTransition.Run(Loc.T("연습장"), from,
                 () => load = SceneManager.LoadSceneAsync(SceneNames.PracticeYard),
                 () =>
                 {

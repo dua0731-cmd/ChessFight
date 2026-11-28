@@ -32,11 +32,11 @@ namespace ChessFight.Game
             }
         }
 
-        string YardLabel => session.YardOfferNow == SteamSession.YardOffer.JoinParty ? Loc.T("파티가 있는 연습장으로") : Loc.T("미니게임 둘러보기");
+        string YardLabel => session.YardOfferNow == SteamSession.YardOffer.JoinParty ? Loc.T("연습장에서 파티 합류") : Loc.T("연습장 입장");
 
         // A member while its party is not in the yard: the line in place of the button.
         string YardHint => PracticeYard.Available && session.Online && session.YardOfferNow == SteamSession.YardOffer.WithLeader
-            ? Loc.T("파티장이 연습장으로 가면 함께 갑니다") : "";
+            ? Loc.T("파티장이 연습장에 입장하면 함께 이동합니다") : "";
 
         // Back from the yard while still matching: the clock goes on from when the matching began, not from 00:00.
         void Start()

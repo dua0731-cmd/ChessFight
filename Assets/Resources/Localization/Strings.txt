@@ -467,7 +467,7 @@ Steam 검색 실패. 다시 시도합니다...	Steam search failed. Retrying...	
 파티 구성이 바뀌어 매칭을 취소했습니다.	The party changed, so matchmaking was canceled.	小队成员发生变化，匹配已取消。	Состав группы изменился, подбор отменён.
 파티원이 취소했습니다.	A party member canceled.	队友取消了匹配。	Участник группы отменил подбор.
 파티 준비 완료. 파티장을 기다리는 중.	Party ready. Waiting for the party leader.	小队已就绪。正在等待队长。	Группа готова. Ждём лидера группы.
-파티가 대기실에 있습니다. 매칭이 끝나거나 취소되면 파티로 다시 모입니다.	Your party is in a waiting room. It regroups once matchmaking ends or is canceled.	小队在等候室中。匹配结束或取消后将重新集结为小队。	Ваша группа в зале ожидания. Она соберётся снова, когда подбор закончится или будет отменён.
+파티가 매칭 중입니다. 매칭이 끝나면 파티에 다시 합류합니다.	Your party is in matchmaking. You'll rejoin it when matchmaking ends.	队伍正在匹配中。匹配结束后你将重新加入队伍。	Ваша группа ищет матч. Вы вернётесь в неё, когда поиск завершится.
 파티원들이 아직 경기 중입니다. 경기가 끝나면 파티로 다시 모입니다.	Party members are still in a match. The party regroups when it ends.	队友仍在比赛中。比赛结束后将重新集结为小队。	Участники группы ещё в матче. Группа соберётся снова после его окончания.
 파티장이 매칭을 찾는 중...	The party leader is matchmaking...	队长正在匹配...	Лидер группы ищет матч...
 예약 시간 안에 파티가 모두 입장하지 못했습니다.	The whole party didn't get in before the reservation ran out.	小队未能在预留时间内全部进入。	Вся группа не успела войти до окончания брони.
@@ -478,10 +478,10 @@ Steam 검색 실패. 다시 시도합니다...	Steam search failed. Retrying...	
 경기 중 · {0}명이 자리를 비움 · 경기가 끝나기 전에 돌아올 수 있습니다.	In a match · {0} away · They can come back before it ends.	比赛中 · {0} 人离开 · 比赛结束前可以回来。	Идёт матч · Отошли: {0} · Они могут вернуться до конца матча.
 경기 시작! WASD 이동, Space 점프.	Match started! WASD to move, Space to jump.	比赛开始！WASD 移动，Space 跳跃。	Матч начался! WASD — движение, Space — прыжок.
 경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...	Getting ready: picking the PC that runs the physics...	比赛准备中：正在选择负责物理计算的电脑...	Подготовка: выбираем ПК для расчёта физики...
-대기실 {0}/12명. 대기 중에도 움직일 수 있습니다.	Waiting room {0}/12. You can move around while you wait.	等候室 {0}/12 人。等待时也可以移动。	Зал ожидания {0}/12. Пока ждёте, можно двигаться.
+매칭 중 · {0}/12명	Matchmaking · {0}/12	匹配中 · {0}/12	Поиск матча · {0}/12
 방이 닫혔습니다. 파티로 돌아갑니다.	The room closed. Returning to your party.	房间已关闭。返回小队。	Комната закрыта. Возвращаемся в группу.
-대기실이 닫혀 다른 방을 찾는 중...	The waiting room closed. Finding another room...	等候室已关闭，正在寻找其他房间...	Зал ожидания закрыт. Ищем другую комнату...
-대기실이 닫혀 파티장이 다른 방을 찾는 중...	The waiting room closed. The party leader is finding another room...	等候室已关闭，队长正在寻找其他房间...	Зал ожидания закрыт. Лидер группы ищет другую комнату...
+매칭을 다시 찾는 중...	Searching for a new match...	正在重新寻找匹配...	Ищем новый матч...
+파티장이 매칭을 다시 찾는 중...	Your party leader is searching for a new match...	队长正在重新寻找匹配...	Лидер группы ищет новый матч...
 이 PC가 물리 계산을 맡았습니다.	This PC is now the physics host.	本机已负责物理计算。	Этот ПК теперь хост физики.
 물리 담당 PC가 {0} 님으로 바뀌었습니다.	{0}'s PC now runs the physics.	物理计算改由{0}的电脑负责。	Теперь физику считает ПК игрока {0}.
 물리 계산을 맡은 PC가 사라지고 이어받을 PC가 없어 경기가 끝났습니다. 파티로 돌아갑니다.	The PC running the physics left and no one could take over, so the match ended. Returning to your party.	负责物理计算的电脑离开且无人接替，比赛结束。返回小队。	ПК, считавший физику, вышел, а заменить его некому — матч окончен. Возвращаемся в группу.
@@ -638,7 +638,7 @@ Steam P2P 연결이 끊겨 다시 연결하는 중입니다.	Steam P2P connectio
 물리 담당 PC의 응답이 끊겨 파티로 돌아왔습니다.	The physics host stopped responding. You're back in your party.	物理主机无响应，已返回小队。	Хост физики перестал отвечать. Вы снова в группе.
 물리 담당 PC와의 연결이 불안정합니다...	Unstable connection to the physics host...	与物理主机的连接不稳定...	Нестабильная связь с хостом физики...
 물리 담당 PC 응답 없음 - 멈춤. 다음 PC로 넘기는 중... ({0}초 안에 안 되면 파티로 복귀)	Physics host not responding - paused. Handing over to the next PC... (back to your party in {0}s if that fails)	物理主机无响应 - 已暂停。正在交给下一台电脑...（{0} 秒内未成功则返回小队）	Хост физики не отвечает - пауза. Передаём следующему ПК... (если не выйдет за {0} с - возврат в группу)
-물리 담당 PC의 대기실 움직임이 오지 않습니다 - 대기실에서 기다리는 중	Nothing from the physics host's waiting room - waiting in the room	未收到物理主机的等候室动作 - 正在等候室等待	От хоста физики нет данных зала ожидания - ждём в комнате
+물리 담당 PC의 신호가 오지 않습니다 - 기다리는 중	No signal from the physics host - waiting	未收到物理主机的信号 - 正在等待	Нет сигнала от хоста физики - ожидание
 Steam으로 연결됨	Connected via Steam	已通过 Steam 连接	Подключено через Steam
 Steam 전송 오류: {0}	Steam send error: {0}	Steam 发送错误：{0}	Ошибка отправки Steam: {0}
 물리 담당 PC가 바뀌었습니다.	The physics host changed.	物理主机已更换。	Хост физики сменился.
@@ -1240,11 +1240,11 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 {0}  {1:0.0} / {2:0}초  ·  발판 {3}	{0}  {1:0.0} / {2:0} s  ·  Pad {3}	{0}  {1:0.0} / {2:0} 秒  ·  踏板 {3}	{0}  {1:0.0} / {2:0} с  ·  Плита {3}
 양 팀 집결!	Both teams assemble!	两队集结！	Обе команды в сборе!
 # --- Game/PracticeYardHud.cs, RagdollLab/PracticeYard/YardEagle.cs, NetworkHud.uxml (R870: the matchmaking practice yard - its screen, the eagles, the lobby card's button; 로비로 · 매칭 취소 · 상대를 찾는 중 are above)
-미니게임 둘러보기	Browse mini-games	浏览小游戏	Мини-игры
-파티가 있는 연습장으로	Join your party in the yard	前往队伍所在的练习场	К группе на тренировочный двор
-파티장이 연습장으로 가면 함께 갑니다	You'll go to the yard with your party leader	队长前往练习场时，你会一同前往	Вы отправитесь на тренировочный двор вместе с лидером группы
-파티와 나가기	Leave with party	与队伍一起离开	Выйти вместе с группой
-매칭 연습장	Practice Yard	匹配练习场	Тренировочный двор
+연습장 입장	Enter Practice Yard	进入练习场	На тренировочный двор
+연습장에서 파티 합류	Join Party in Practice Yard	在练习场与队伍会合	К группе на тренировочный двор
+파티장이 연습장에 입장하면 함께 이동합니다	You'll move to the Practice Yard when your party leader enters.	队长进入练习场时，你将一同前往。	Вы перейдёте на тренировочный двор вместе с лидером группы.
+파티와 나가기	Leave with Party	与队伍一起离开	Выйти вместе с группой
+연습장	Practice Yard	练习场	Тренировочный двор
 연습장에서 할 것	Things to do here	练习场玩法	Чем заняться
 독수리 타기	Ride an eagle	骑乘雄鹰	Полёт на орле
 횃대 앞 금빛 고리에 서서 스킬 키를 누르면 독수리 등에 올라탑니다. 횃대는 마당 · 3 m 벽 위 · 5 m 단 위 세 곳.	Stand in the gold ring in front of a perch and press the Skill key to climb onto the eagle. There are three perches: in the yard, on the 3 m wall and on the 5 m platform.	站在栖架前的金色圆环里按技能键，即可骑上雄鹰。栖架共有三处：庭院、3 米墙顶和 5 米平台。	Встаньте в золотое кольцо перед насестом и нажмите клавишу навыка, чтобы сесть на орла. Насестов три: во дворе, на трёхметровой стене и на пятиметровой площадке.
@@ -1305,14 +1305,14 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 다른 플레이어와 하기	Play with Another Player	与其他玩家对局	Игра с другим игроком
 다른 대국이 진행 중입니다. 끝난 뒤에 다시 시도해 주세요	Another game is in progress. Please try again when it ends	已有对局正在进行，请在结束后重试	Сейчас идёт другая партия. Повторите попытку после её окончания
 대국 상대를 찾기 시작했습니다. {0} 키를 누르거나 체스판을 벗어나면 취소됩니다	Looking for an opponent. Press {0} or leave the board to cancel	正在寻找对手。按 {0} 或离开棋盘即可取消	Идёт поиск соперника. Чтобы отменить, нажмите {0} или сойдите с доски
-지금 연습장에 다른 플레이어가 없습니다. 플레이어가 들어오면 대국을 신청할 수 있습니다	No other players are in the practice yard right now. You can challenge someone once they arrive	练习场里暂时没有其他玩家。有玩家进入后即可发起对局	Сейчас на тренировочном дворе нет других игроков. Вы сможете предложить партию, когда кто-нибудь придёт
+지금 연습장에 다른 플레이어가 없습니다. 플레이어가 입장하면 대국을 신청할 수 있습니다	No other players are in the Practice Yard right now. You can challenge someone once they enter	练习场里暂时没有其他玩家。有玩家进入后即可发起对局	Сейчас на тренировочном дворе нет других игроков. Вы сможете предложить партию, когда кто-нибудь придёт
 상대 찾기를 취소했습니다	Opponent search canceled	已取消寻找对手	Поиск соперника отменён
 {0} 님에게 대국을 신청했습니다	Challenge sent to {0}	已向 {0} 发起对局	Вызов отправлен игроку {0}
 {0} 님이 대국 상대를 찾고 있습니다. 함께 두시겠습니까?	{0} is looking for an opponent. Play a game together?	{0} 正在寻找对手。要一起下一盘吗？	{0} ищет соперника. Сыграть вместе?
 대국하기	Play	开始对局	Играть
 상대가 대국 신청을 거두었습니다	The other player is no longer looking for a game	对方已取消寻找对手	Соперник отменил поиск партии
 대국에 참여하지 못했습니다. 잠시 후 다시 시도해 주세요	Couldn't join the game. Please try again in a moment	未能加入对局，请稍后重试	Не удалось присоединиться к партии. Повторите попытку чуть позже
-상대가 연습장을 떠나 대국이 종료되었습니다	Your opponent left the practice yard. The game has ended	对手已离开练习场，对局结束	Соперник покинул тренировочный двор. Партия завершена
+상대가 연습장을 떠나 대국이 종료되었습니다	Your opponent left the Practice Yard. The game has ended	对手已离开练习场，对局结束	Соперник покинул тренировочный двор. Партия завершена
 상대와의 연결이 끊어져 대국이 종료되었습니다	Connection to your opponent was lost. The game has ended	与对手的连接已断开，对局结束	Соединение с соперником потеряно. Партия завершена
 체스판을 오래 비워 대국이 종료되었습니다	You were away from the board too long. The game has ended	你离开棋盘过久，对局结束	Вы слишком долго отсутствовали у доски. Партия завершена
 {0} 님이 체스 대국 상대를 찾고 있습니다	{0} is looking for a chess opponent	{0} 正在寻找国际象棋对手	{0} ищет соперника для шахмат

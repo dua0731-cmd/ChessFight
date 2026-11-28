@@ -79,9 +79,9 @@ namespace ChessFight.PawnRush.Editor
             ("9_settings_quit", SettingsWindow.AskQuitNow),
             // R918: the matching card's practice yard row - the leader's 미니게임 둘러보기, a member's line, a member's
             // 파티가 있는 연습장으로 (the yard's Esc menu is IMGUI, which batch mode does not draw: YardMenuCapture).
-            ("10_yard_leader", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(YardCard(true, "미니게임 둘러보기", "")); }),
-            ("10b_yard_member", () => hud.Render(YardCard(false, "", "파티장이 연습장으로 가면 함께 갑니다"))),
-            ("10c_yard_member_back", () => hud.Render(YardCard(true, "파티가 있는 연습장으로", ""))),
+            ("10_yard_leader", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(YardCard(true, "연습장 입장", "")); }),
+            ("10b_yard_member", () => hud.Render(YardCard(false, "", "파티장이 연습장에 입장하면 함께 이동합니다"))),
+            ("10c_yard_member_back", () => hud.Render(YardCard(true, "연습장에서 파티 합류", ""))),
         };
         // `-captureOnly 10,11`: only the pictures whose names start so (Run-LobbyTabsCapture.ps1 -Only).
         static (string name, Action show)[] run = Shots;
