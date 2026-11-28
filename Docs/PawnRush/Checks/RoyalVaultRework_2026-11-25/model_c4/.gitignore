@@ -1,0 +1,4 @@
+# mk.sh builds these next to the sources; only Harness.runtimeconfig.json is kept (mk.sh copies it for each build).
+*.dll
+*.runtimeconfig.json
+!Harness.runtimeconfig.json

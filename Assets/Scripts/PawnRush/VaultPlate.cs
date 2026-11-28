@@ -7,16 +7,18 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // One of the royal vault's flipping plates (V09, R725, build spec §2.1 and §2.11). This object sits on the plate's hinge
-    // line, its outer edge: the deck runs `wide` inward along local +x and `longSide` along local +z, and the inward (+x) edge
-    // lifts as it turns about local +z, as TiltingWoodenBridge's LongSide hinge does. The angle is RoyalVaultRules.PlateAngle
-    // of its row, a pure function of the obstacle clock (HANDOFF absolute rule 7); the rows run half a cycle apart, so one
-    // always lies flat.
+    // One of the royal vault's tipping plates (V09, R725, build spec §2.1 and §2.11; R927 the leaves of spec v3 2.9). This
+    // object sits on the plate's hinge line: the deck runs `wide` from it along local +x and `longSide` along local +z, and
+    // its free (+x) edge lifts as it turns about local +z, as TiltingWoodenBridge's LongSide hinge does. The angle is
+    // RoyalVaultRules.PlateAngle of its row, a pure function of the obstacle clock (HANDOFF absolute rule 7); the rows run
+    // half a cycle apart, so one always lies flat. Where the hinge is, is the builder's: R725 hinged the plates on their outer
+    // edges over the pit; R927 hinges the leaves on the strip belt's edges and turns each root so its free edge is the rail
+    // side.
     //
     // Riders slide off by the deck's real turning and a slippery deck while it is steeper than PlateSlipAngle, plus the
     // capped pull down the slope TiltingWoodenBridge gives (its slideAssist through ImportedObstacleActor.Accelerate) on the
-    // PC that moves them (ObstacleClock.Authority); nobody is moved by script otherwise. They go out over the hinge into the
-    // pit and come back at CP4.
+    // PC that moves them (ObstacleClock.Authority); nobody is moved by script otherwise. They go out over the hinge (R927:
+    // onto the belt; whoever goes through the hole by the rail falls to the pit and comes back at CP6).
     //
     // Configure builds the deck at once, not in Awake: the validators build the vault in Edit mode, where Awake never runs, and
     // must still find the deck, its collider and its CourseFloor (the rim cue is the cue builder's child of this root).
@@ -45,7 +47,7 @@ namespace ChessFight.PawnRush
         public int Row => row;
         // The deck's collider (its transform's up shows which way the plate tilts).
         public Collider Deck => deckCollider;
-        // Degrees the inner edge was lifted at the last physics step.
+        // Degrees the free edge was lifted at the last physics step.
         public float Angle => angle;
         // Steeper than PlateSlipAngle at the last physics step: the deck is wet and pulls its riders down.
         public bool Slipping => angle > (float)RoyalVaultRules.PlateSlipAngle;
@@ -106,7 +108,7 @@ namespace ChessFight.PawnRush
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
         {
             position = StartPosition;
-            // Turning about local +z lifts the local +x (inner) edge.
+            // Turning about local +z lifts the local +x (free) edge.
             rotation = StartRotation * Quaternion.AngleAxis((float)RoyalVaultRules.PlateAngle(row, time), Vector3.forward);
         }
 

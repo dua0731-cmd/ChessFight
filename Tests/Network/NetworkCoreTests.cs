@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using ChessFight.Network;
+using R = ChessFight.Network.RoyalVaultRules;
 
 public static class NetworkCoreTests
 {
@@ -159,8 +160,71 @@ public static class NetworkCoreTests
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
     static RoamingFleet YardFleet(double start, uint seed) => RoamingFleet.Yard(seed, start);
-    // R725, the Royal Vault: every timing is sampled from clock 0 and from a Unix-scale clock.
+    // R725 and R927, the Royal Vault: every timing is sampled from clock 0 and from a Unix-scale clock.
     static readonly double[] VaultClocks = { 0.0, 1762000003.25 };
+    // R927: the walkable tops the progress path and the checkpoints may stand on, each {x0, x1, z0, z1, top at z0, top at z1}
+    // (the ramp the one slope), from the Rules' layout (spec v5); the coin stacks are VaultOnCoin's. Fork 3's decks and the
+    // pans by their boxes (the chandeliers level, the carts at both docks, the pans down and up), the doorway by its sill.
+    static double[][] VaultFloors()
+    {
+        var floors = new List<double[]>
+        {
+            new[] { R.ForecourtX0, R.ForecourtX1, R.ForecourtZ0, R.ForecourtZ1, R.Ground, R.Ground },
+            new[] { -R.EntryHalf, R.EntryHalf, 0, R.ForecourtZ0, R.Ground, R.Ground },
+            new[] { R.LowPathX0, R.LowPathX1, R.LowPathZ0, R.LowPathZ1, R.Ground, R.Ground },
+            new[] { R.J1X0, R.J1X1, R.J1Z0, R.J1Z1, R.Gallery, R.Gallery },
+            new[] { R.WingX0, R.WingX1, R.WingZ0, R.WingZ1, R.Gallery, R.Gallery },
+            new[] { R.WalkX0, R.WalkX1, R.WalkZ0, R.WalkZ1, R.Gallery, R.Gallery },
+            new[] { R.WalkX0, R.WalkX1, R.LandingZ0, R.LandingZ1, R.Gallery, R.Gallery },
+            new[] { R.V1X0, R.V1X1, R.V1Z0, R.ApronZ1, R.Roof, R.Roof },
+            new[] { R.ShelfX0, R.ShelfX1, R.ShelfZ0, R.V1Z1, R.Roof, R.Roof },
+            new[] { R.V2X0, R.V2X1, R.V2Z0, R.V2Z1, R.RoofHigh, R.RoofHigh },
+            new[] { R.BridgeX0, R.BridgeX1, R.BridgeZ0, R.BridgeZ1, R.Gallery, R.Gallery },
+            new[] { R.CourtX0, R.CourtX1, R.CourtZ0, R.CourtZ1, R.Gallery, R.Gallery },
+            new[] { R.StripX0, R.StripX1, R.StripZ0, R.StripZ1, R.Gallery, R.Gallery },
+            new[] { R.Landing2X0, R.Landing2X1, R.Landing2Z0, R.Landing2Z1, R.Gallery, R.Gallery },
+            new[] { R.Stair2X0, R.Stair2X1, R.Stair2Z1, R.GalleryZ1, R.Terrace, R.Terrace },
+            new[] { R.TerraceX0, R.TerraceX1, R.TerraceZ0, R.TerraceZ1, R.Terrace, R.Terrace },
+            new[] { R.TerraceWestX0, R.TerraceX0, R.TerraceWestZ0, R.TerraceZ1, R.Terrace, R.Terrace },
+            new[] { R.MintLandingX0, R.MintLandingX1, R.MintLandingZ0, R.MintLandingZ1, R.Terrace, R.Terrace },
+            new[] { R.RampX0, R.RampX1, R.RampZ0, R.RampZ1, R.Terrace, R.Mint },
+            new[] { R.RampTopX0, R.RampTopX1, R.RampZ1, R.MintLineZ0, R.Mint, R.Mint },
+            new[] { R.MintLineX0, R.MintLineX1, R.MintLineZ0, R.MintLineZ1, R.Mint, R.Mint },
+            new[] { R.ScaleRoomX0, R.ScaleRoomX1, R.ScaleRoomZ0, R.ScaleRoomZ1, R.Mint, R.Mint },
+            new[] { R.BalconyX0, R.BalconyX1, R.BalconyZ0, R.BalconyZ1, R.Finale, R.Finale },
+            new[] { -R.DoorOpeningRadius, R.DoorOpeningRadius, R.DoorWallZ0, R.DoorWallZ1, R.Finale, R.Finale },
+            new[] { R.BoardX0, R.BoardX1, R.BoardZ0, R.BoardZ1, R.Finale, R.Finale },
+            new[] { -R.RunoutHalf, R.RunoutHalf, R.RunoutZ0, R.ExitZ, R.Finale, R.Finale },
+        };
+        double c = R.ChandelierDiameter / 2, p = R.PanDiameter / 2;
+        foreach (double z in R.ChandelierZ) floors.Add(new[] { R.ChandelierX - c, R.ChandelierX + c, z - c, z + c, R.ChandelierTop, R.ChandelierTop });
+        for (int k = 0; k < R.CartX0.Length; k++)
+            foreach (double z0 in new[] { R.CartSouthZ0, R.CartNorthZ0 }) floors.Add(new[] { R.CartX0[k], R.CartX1[k], z0, z0 + R.CartLong, R.CartTop, R.CartTop });
+        foreach (double x in R.PanX)
+            foreach (double top in new[] { R.PanDownTop, R.PanUpTop }) floors.Add(new[] { x - p, x + p, R.PanZ - p, R.PanZ + p, top, top });
+        return floors.ToArray();
+    }
+    // A floor's top at z (its slope along z).
+    static double VaultFloorTop(double[] f, double z) => f[3] > f[2] ? f[4] + (f[5] - f[4]) * (z - f[2]) / (f[3] - f[2]) : f[4];
+    // The coin row whose round top holds (x, z) on either lane, 0 if none (the rest pair's two stacks are row TowerRest's).
+    static int VaultOnCoin(double x, double z)
+    {
+        for (int k = 1; k <= R.TowerCount; k++)
+        {
+            double r = R.TowerDiameter(k) / 2, dz = z - R.TowerZ(k);
+            foreach (double lane in new[] { -R.TowerLaneX, R.TowerLaneX })
+                if ((x - lane) * (x - lane) + dz * dz <= r * r + 1e-9) return k;
+        }
+        return 0;
+    }
+    // Whether (x, z) lies over a floor (or a coin top at rest) whose top is within `near` of y.
+    static bool VaultOnFloor(double x, double y, double z, double near)
+    {
+        foreach (var f in VaultFloors())
+            if (x >= f[0] - 1e-9 && x <= f[1] + 1e-9 && z >= f[2] - 1e-9 && z <= f[3] + 1e-9 && Math.Abs(VaultFloorTop(f, z) - y) <= near) return true;
+        int k = VaultOnCoin(x, z);
+        return k > 0 && Math.Abs(R.TowerTop(k) - y) <= near;
+    }
     // Seconds within [t0, t0 + span) in which `holds` is true, sampled every dt at the steps' middles.
     static double VaultSeconds(Func<double, bool> holds, double t0, double span, double dt)
     {
@@ -228,18 +292,50 @@ public static class NetworkCoreTests
         return true;
     }
     // f gives the same at s and at s plus a whole number of `period`s near 1.76e9 s (a Unix-scale clock), for 97 s spread
-    // through a period: within 1e-6, or 1e-4 deg for an angle (compared round the circle). `period` is a whole number of
-    // f's own periods that a double holds exactly, so the offset is exact.
-    static void VaultRepeats(string what, Func<double, double> f, double period, bool degrees)
+    // through a period: within 1e-6, or 1e-4 deg for an angle (compared round the circle), or `tolerance` when given. `period`
+    // is a whole number of f's own periods that a double holds exactly, so the offset is exact.
+    static void VaultRepeats(string what, Func<double, double> f, double period, bool degrees, double tolerance = 0)
     {
-        double offset = Math.Round(1.76e9 / period) * period;
+        double offset = Math.Round(1.76e9 / period) * period, within = tolerance > 0 ? tolerance : degrees ? 1e-4 : 1e-6;
         for (int k = 0; k < 97; k++)
         {
             double s = period * (k + .318) / 97, a = f(s), b = f(s + offset);
             double off = degrees ? Math.Abs(RoyalVaultRules.Wrap(a - b + 180, 360) - 180) : Math.Abs(a - b);
-            Check(off <= (degrees ? 1e-4 : 1e-6), what + " the same " + offset + " s on: off by " + off + " at " + s);
+            Check(off <= within, what + " the same " + offset + " s on: off by " + off + " at " + s);
         }
     }
+    // R927: a body crossing a stamp die's band at v from t, stepped every 1 ms: no part of it (BodyHalf either way of its
+    // middle) within the crush's reach - the die and StampCrushBeyond round it - while that reach is down within a standing
+    // piece's height of the floor (the die's bottom less StampCrushBelow under HammerBodyTop).
+    static bool VaultStampCrossing(int k, double t, double v)
+    {
+        double reach = R.StampAlong / 2 + R.StampCrushBeyond, z0 = R.StampBandZ0(k), z1 = R.StampBandZ1(k);
+        for (int j = 0; z0 + v * j * .001 <= z1; j++)
+        {
+            double s = j * .001, z = z0 + v * s;
+            if (z + R.BodyHalf > R.StampZ[k] - reach && z - R.BodyHalf < R.StampZ[k] + reach && R.StampBottom(k, t + s) - R.StampCrushBelow < R.HammerBodyTop) return false;
+        }
+        return true;
+    }
+    // R927: the samples of a walking line through `points` (x, y, z triples), every `step` metres along each leg.
+    static List<double[]> VaultLine(double step, params double[][] points)
+    {
+        var line = new List<double[]>();
+        for (int i = 1; i < points.Length; i++)
+        {
+            double[] a = points[i - 1], b = points[i];
+            double len = Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]));
+            int n = Math.Max(1, (int)Math.Ceiling(len / step));
+            for (int j = i == 1 ? 0 : 1; j <= n; j++)
+            {
+                double f = (double)j / n;
+                line.Add(new[] { a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f });
+            }
+        }
+        return line;
+    }
+    // R927: a point of a walking line.
+    static double[] VP(double x, double y, double z) => new[] { x, y, z };
     public static int Main()
     {
         try
@@ -1021,297 +1117,775 @@ public static class NetworkCoreTests
                 Check(Math.Abs(SortingYardRules.ComesDownIn(a, 0.0) - (2.0 * a.Down + a.Move)) < 1e-9 && SortingYardRules.ComesDownIn(a, 2.0 * a.Down + a.Move + .1) == 0.0, "comes down in");
                 // The pairs' plates fit their wells beside the post, 0.03 m off it.
                 Check(SortingYardRules.HoistInner[1] < 3.3 && SortingYardRules.HoistOuter[0] > 3.7 && SortingYardRules.HoistInner[0] >= .87, "plates beside the post"); });
-            Test("Royal vault towers (R725): two lanes of seven rows 3.6 m wide and 0.85 m apart, half a metre up a row to J1, every hop within a run's reach at the lab's shorter air time, off the lane line and from the take-off edges too", () => {
-                double gap = RoyalVaultRules.TowerGap, r = RoyalVaultRules.TowerDiameter / 2, edge = RoyalVaultRules.TowerFieldZ0;
-                Check(Math.Abs(gap - .85) < 1e-9 && gap <= 1.5, "0.85 m gaps, no plain jump over 1.5 m: " + gap);
-                Check(Math.Abs((RoyalVaultRules.TowerCount + 1) * RoyalVaultRules.TowerStep - 4.0) < 1e-12
-                      && RoyalVaultRules.TowerTop(RoyalVaultRules.TowerCount + 1) == RoyalVaultRules.RouteY[10], "eight half-metre steps up to J1 at 4 m");
-                for (int k = 1; k <= RoyalVaultRules.TowerCount; k++)
-                {
-                    double z = RoyalVaultRules.TowerZ(k);
-                    Check(Math.Abs(z - r - edge - gap) < 1e-9 && (k == 1 || z > RoyalVaultRules.TowerZ(k - 1)), "row " + k + " rising, the gap before it 0.85 m");
-                    edge = z + r;
-                }
-                Check(Math.Abs(RoyalVaultRules.TowerFieldZ1 - edge - gap) < 1e-9, "the last gap, row 7 to J1, 0.85 m");
-                double lanes = 2 * RoyalVaultRules.TowerLaneX - RoyalVaultRules.TowerDiameter;
-                double diagonal = Math.Sqrt(Math.Pow(2 * RoyalVaultRules.TowerLaneX, 2) + Math.Pow(RoyalVaultRules.TowerDiameter + gap, 2)) - RoyalVaultRules.TowerDiameter;
-                Check(Math.Abs(lanes - .8) < 1e-9 && diagonal >= 2.5, "the lanes 0.8 m apart, the diagonal to the next row no shortcut: " + diagonal);
-                double air = RoyalVaultRules.JumpAirSeconds(RoyalVaultRules.TowerStep), lab = .94 * RoyalVaultRules.RunSpeed * air;
-                Check(Math.Abs(air - .574) <= .002, "0.574 s in the air onto +0.5 m: " + air);
-                // The same hop stepped through (4.9 m/s up, gravity x1.4 rising, x1.61 falling) until the feet are down on +0.5 m.
-                double y = 0, vy = 4.9, s = 0;
-                while (vy > 0 || y > RoyalVaultRules.TowerStep) { vy -= 9.81 * 1.4 * (vy < 0 ? 1.15 : 1.0) * 1e-5; y += vy * 1e-5; s += 1e-5; }
-                Check(Math.Abs(s - air) < 1e-3, "the air time is the hop's: " + s + " / " + air);
-                Check(lab - gap >= .3, "0.3 m to spare on the lane line at the lab's 6 % shorter air time: " + (lab - gap));
-                Check(Math.Abs(RoyalVaultRules.TowerGapOffLine(0) - gap) < 1e-12 && Math.Abs(RoyalVaultRules.EdgeGapOffLine(0) - gap) < 1e-12, "on the lane line the gaps are the gap");
-                for (int k = 1; k <= 20; k++)
-                    Check(RoyalVaultRules.TowerGapOffLine(k * .05) > RoyalVaultRules.TowerGapOffLine((k - 1) * .05)
-                          && RoyalVaultRules.EdgeGapOffLine(k * .05) > RoyalVaultRules.EdgeGapOffLine((k - 1) * .05), "round tops: the gaps widen off the line");
-                Check(RoyalVaultRules.TowerGapOffLine(.8) <= lab - .1, "0.8 m off the line, tower to tower: " + RoyalVaultRules.TowerGapOffLine(.8));
-                Check(RoyalVaultRules.EdgeGapOffLine(RoyalVaultRules.TowerTakeoffHalf) <= lab - .15,
-                      "a take-off edge's opening end to the tower: " + RoyalVaultRules.EdgeGapOffLine(RoyalVaultRules.TowerTakeoffHalf)); });
-            Test("Royal vault layout and route (R725): a 200.9 m path from the entry to the exit over the east tower lane, the checkpoints in order and on their floors with CP3 short of the pad, every hazard 2.5 m clear of the next device's, the pad's landings 1.5 m short of drawer 1", () => {
-                double[] x = RoyalVaultRules.RouteX, y = RoyalVaultRules.RouteY, z = RoyalVaultRules.RouteZ;
-                Check(x.Length == 28 && y.Length == 28 && z.Length == 28, "P0..P27");
-                Check(x[0] == 0 && y[0] == 0 && z[0] == 0 && x[27] == 0 && y[27] == RoyalVaultRules.ExitY && z[27] == RoyalVaultRules.ExitZ, "P0 at the entry, P27 at the exit");
-                for (int k = 1; k <= RoyalVaultRules.TowerCount; k++)
-                    Check(x[2 + k] == RoyalVaultRules.TowerLaneX && Math.Abs(y[2 + k] - RoyalVaultRules.TowerTop(k)) < 1e-9 && Math.Abs(z[2 + k] - RoyalVaultRules.TowerZ(k)) < 1e-9,
-                          "P" + (2 + k) + " on row " + k + "'s top");
+            Test("Royal vault layout (R927): P0..P31 from the entry up the vault's middle to the exit (0, 12, 216), about 230 m and never back along z, each leg in its beat; the flat legs never more than 1.5 m off a floor but the chasm's spine; the climb, the drop and the pans' side the only steep legs and purely vertical; tiers 0 / 4 / 8 / 8.5 / 6 / 8 / 12, stairs of 0.25 on 0.75 and the ramp a walking slope; CP0..CP9 on their floors and in their beats, CP1's box inside the rest pair, in order along each branch, a risky branch's below the safe one's, the merges above; every route point, floor and the whole climb face inside a beat; J1's openings, the hop, the drop, fork 3's ways over the chasm and the mint end to end", () => {
+                double[] x = R.RouteX, y = R.RouteY, z = R.RouteZ;
+                int n = z.Length;
+                Check(n == 32 && x.Length == n && y.Length == n && R.RouteLeg.Length == n - 1, "P0..P31 and a beat for each of the 31 legs");
+                // Spec v5 5, point by point (c4's P0..P22, then Act 3); P3..P9 on the rows' tops; P30 on file e's middle (x 0.75), off
+                // the tiles' seam at x 0 (the review of 11-28: SectionValidator's ray there finds no tile).
+                double[] sx = { 0, 0, 2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 0, 0, 0, 0, 0, -3, -3, -3, -2, -2, -2, 0, 0, 0, 0, 0, 0, 0, 0, .75, 0 };
+                double[] sy = { 0, 0, 0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4, 4, 4, 8, 8, 8, 8, 8.5, 8.5, 8.5, 6, 6, 6, 6, 8, 8, 8, 12, 12, 12, 12 };
+                double[] sz = { 0, 9, 17.6, 20.65, 25.0, 29.15, 34.10, 38.95, 42.75, 46.45, 49.3, 58.7, 81.0, 86.6, 86.6, 89.2, 91.4, 103.0, 104.3, 108.8, 109.6, 109.6,
+                                115, 136.8, 144, 156, 176, 182.5, 182.5, 187.5, 200, 216 };
+                for (int i = 0; i < n; i++)
+                    Check(Math.Abs(x[i] - sx[i]) < 1e-9 && Math.Abs(y[i] - sy[i]) < 1e-9 && Math.Abs(z[i] - sz[i]) < 1e-9, "P" + i + " as the spec's: " + x[i] + ", " + y[i] + ", " + z[i]);
+                for (int k = 1; k <= R.TowerCount; k++)
+                    Check(x[2 + k] == R.TowerLaneX && Math.Abs(y[2 + k] - R.TowerTop(k)) < 1e-9 && Math.Abs(z[2 + k] - R.TowerZ(k)) < 1e-9, "P" + (2 + k) + " on row " + k + "'s top");
+                Check(x[0] == 0 && y[0] == 0 && z[0] == 0 && x[n - 1] == R.ExitX && y[n - 1] == R.ExitY && z[n - 1] == R.ExitZ, "P0 at the entry, P31 at the exit");
+                Check(R.ExitX == 0 && R.ExitY == R.Finale && R.ExitZ == 216 && Math.Abs(R.ExitZ - R.ArchZ1 - 4) < 1e-9 && R.ArchZ0 > R.RunoutZ0 && R.ArchLintelY0 - R.Finale == 6
+                      && R.RunoutHalf == R.EntryHalf && R.ArchPierX1 > R.RunoutHalf && R.RunoutWallTop == R.Finale + 7.5 && R.ArchLintelY1 == R.RunoutWallTop,
+                      "the exit (0, 12, 216): R690's level runout, the arch's 12 x 6 m opening, then 4 m of level floor as wide as the entry under the Late corridor's lid");
+                Check(R.Ground == 0 && R.Gallery == 4 && R.Roof == 8 && R.RoofHigh == 8.5 && R.Terrace == 6 && R.Mint == 8 && R.Finale == 12, "tiers 0 / 4 / 8 / 8.5 / 6 / 8 / 12");
+                Check(Math.Abs(16 * R.StairRiser - (R.Gallery - R.Ground)) < 1e-12 && Math.Abs(16 * R.StairTread - (R.Stair1Z1 - R.Stair1Z0)) < 1e-12
+                      && Math.Abs(8 * R.StairRiser - (R.Terrace - R.Gallery)) < 1e-12 && Math.Abs(8 * R.StairTread - (R.Stair2Z1 - R.Stair2Z0)) < 1e-12
+                      && Math.Atan(R.StairRiser / R.StairTread) * 180 / Math.PI < 19.5 && Math.Abs(R.Stair1Walk - 12.65) < .005 && Math.Abs(R.Stair2Walk - 6.32) < .005,
+                      "stair 1: 16 risers of 0.25 on 0.75 treads, stair 2: 8; 18.4 deg, under the 19.5 deg rule");
+                Check(R.RampDegrees < 19.5 && Math.Abs(R.RampDegrees - 9.46) < .01 && Math.Abs(R.RampWalk - 12.166) < .002 && R.RampX0 >= -R.MintHallHalf && R.RampX1 <= R.MintHallHalf,
+                      "the coin chute ramp: a 9.46 deg walking slope from the terrace's tier to the mint's, 12.17 m along it");
+                // The legs: direction, beats, the three steep ones (the ramp's 9.5 deg is a walking slope, the hop's half metre a step).
+                int[] legs = { 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 3, 4, 5, 5, 6, 6, 6, 6, 6, 6, 10, 10, 10, 13, 14, 15, 16, 16, 17, 18, 19 };
                 double length = 0;
-                for (int i = 1; i < z.Length; i++)
+                int steep = 0;
+                for (int i = 1; i < n; i++)
                 {
-                    Check(z[i] >= z[i - 1], "never back along z at P" + i);
-                    length += Math.Sqrt((x[i] - x[i - 1]) * (x[i] - x[i - 1]) + (y[i] - y[i - 1]) * (y[i] - y[i - 1]) + (z[i] - z[i - 1]) * (z[i] - z[i - 1]));
-                }
-                Check(Math.Abs(length - 200.9) <= .3, "200.9 m long: " + length);
-                Check(y[19] - y[18] == 4 && z[19] - z[18] == 12 && y[23] - y[22] == 4 && z[23] - z[22] == 12 && RoyalVaultRules.StairTwoZ1 - RoyalVaultRules.NeckZ1 == 12
-                      && RoyalVaultRules.TerraceZ0 - RoyalVaultRules.PlatesZ1 == 12 && Math.Asin(4 / RoyalVaultRules.StairSlope) * 180 / Math.PI < 19.5, "the stairs 4 m up over 12 m, under the 19.5 deg rule");
-                // Checkpoints in order, each 2 m deep trigger on its floor; CP3 straddles the walkway's end, short of the pad.
-                double[] cp = RoyalVaultRules.CheckpointZ;
-                double rest = RoyalVaultRules.TowerZ(RoyalVaultRules.TowerRest), half = RoyalVaultRules.TowerDiameter / 2;
-                Check(cp.Length == 7, "CP0..CP6");
-                for (int i = 1; i < cp.Length; i++) Check(cp[i] > cp[i - 1], "the checkpoints in order");
-                Check(cp[0] + 1 <= RoyalVaultRules.ForecourtZ1 && Math.Abs(cp[1] - rest) < 1e-9 && cp[1] + 1 <= rest + half && cp[2] - 1 >= RoyalVaultRules.J1Z0 && cp[2] + 1 <= RoyalVaultRules.J1Z1
-                      && cp[4] - 1 >= RoyalVaultRules.J2Z0 && cp[4] + 1 <= RoyalVaultRules.J2Z1 && cp[5] - 1 >= RoyalVaultRules.TerraceZ0 && cp[5] + 1 <= RoyalVaultRules.DoorZ0
-                      && cp[6] == RoyalVaultRules.DoorZ1 + 2.5 && cp[6] + 1 <= RoyalVaultRules.ArchZ, "each checkpoint's trigger on its floor: forecourt, rest, J1, J2, terrace, 2.5 m past the door");
-                Check(cp[3] - 1 <= RoyalVaultRules.WalkZ1 && cp[3] + 1 >= RoyalVaultRules.WalkZ1 && cp[3] <= RoyalVaultRules.PadZ - RoyalVaultRules.PadSize / 2 + 1e-9,
-                      "CP3 straddles the walkway's end, short of the pad (" + cp[3] + " <= " + (RoyalVaultRules.PadZ - RoyalVaultRules.PadSize / 2) + ")");
-                // Hazards along z, branch by branch: hurdle zones (hub +- reach), bulkhead panels (0.8 m thick, built so), hammer
-                // zones, the belts then the press band, the drawer boxes, the plates then the door. 2.5 m between devices; the
-                // cells inside a pair are pinned instead.
-                double reach = RoyalVaultRules.HurdleReach, panel = .4, zone = RoyalVaultRules.HammerZoneHalf, drawer = RoyalVaultRules.DrawerLong / 2;
-                double[] hub = RoyalVaultRules.HurdleHubZ, bz = RoyalVaultRules.BulkheadZ, axle = RoyalVaultRules.HammerAxleZ, dz = RoyalVaultRules.DrawerZ;
-                double hurdles = (hub[1] - reach) - (hub[0] + reach), toBulkhead = (bz[0] - panel) - (hub[1] + reach), bulkheadCell = (bz[1] - panel) - (bz[0] + panel);
-                double hammerCell = (axle[1] - zone) - (axle[0] + zone), toPress = RoyalVaultRules.PressBandZ0 - RoyalVaultRules.BeltZ1, drawerCell = (dz[1] - drawer) - (dz[0] + drawer);
-                double toPlates = RoyalVaultRules.PlateZ0 - RoyalVaultRules.PressBandZ1, toDoor = RoyalVaultRules.DoorZ0 - RoyalVaultRules.PlatesZ1;
-                Check(hurdles >= 2.5 && Math.Abs(hurdles - 2.6) < .005, "the hurdle zones 2.6 m apart: " + hurdles);
-                Check(toBulkhead >= 2.5 && Math.Abs(toBulkhead - 2.55) < .005, "hurdle 2 to bulkhead 1 2.55 m: " + toBulkhead);
-                Check(toPress >= 2.5 && Math.Abs(toPress - 4.0) < .005, "the belts' end to the press band 4.0 m: " + toPress);
-                Check(toPlates >= 2.5 && toDoor >= 2.5, "the press band to the plates, the plates to the door");
-                Check(Math.Abs(bulkheadCell - 3.2) < .005 && Math.Abs(hammerCell - 5.05) < .005 && Math.Abs(drawerCell - 1.4) < .005, "the cells: bulkheads 3.2, hammers 5.05, drawers 1.4 m");
-                double farthest = RoyalVaultRules.PadLandZ + RoyalVaultRules.PadSize / 2 + RoyalVaultRules.PadCatch, hit = dz[0] - drawer - RoyalVaultRules.BodyHalf;
-                Check(Math.Abs(farthest - 94.7) < 1e-9 && Math.Abs(hit - 96.5) < 1e-9 && farthest <= hit - 1.5 + 1e-9, "the farthest landing 94.7 is 1.5 m short of drawer 1's reach 96.5");
-                Check(RoyalVaultRules.ShelfOpenZ1 <= RoyalVaultRules.BeltZ1 + .3 + 1e-9 && RoyalVaultRules.ShelfOpenZ0 >= farthest + 1.5 - 1e-9
-                      && dz[0] - drawer >= RoyalVaultRules.ShelfOpenZ0 && dz[1] + drawer <= RoyalVaultRules.ShelfOpenZ1, "the shelf open over the belts beside the drawers only, 1.5 m past the landings");
-                Check(Math.Abs(RoyalVaultRules.BeltEastX1 - RoyalVaultRules.ShelfX0 - 1) < 1e-9 && RoyalVaultRules.ShelfX0 > RoyalVaultRules.PressX + RoyalVaultRules.PressDieAcross / 2,
-                      "the shelf over the east belt by 1 m, never over the neck"); });
-            Test("Royal vault hurdles (R725): two bars counter-rotating at +110 / -100 deg/s, their zones 2.5 m apart and 2 m past the entrance, the bar over any point once its arrival time has run, a jump window wherever the bar can be jumped", () => {
-                double[] dps = RoyalVaultRules.HurdleDegreesPerSecond, hub = RoyalVaultRules.HurdleHubZ;
-                double reach = RoyalVaultRules.HurdleReach;
-                Check(dps[0] == 110 && dps[1] == -100 && dps[0] >= 105 && -dps[1] >= 95, "+110 / -100 deg/s, counter-rotating, no slower than the garden's 105 / 95 (R680)");
-                Check((hub[1] - reach) - (hub[0] + reach) >= 2.5 - 1e-9, "the zones 2.5 m apart");
-                Check(hub[0] - reach - 8.0 >= 2.0 - 1e-9, "2 m past the corridor's entrance (the forecourt's west edge is open up to z 8)");
-                Check(RoyalVaultRules.HurdleHubX == RoyalVaultRules.CorridorX && reach <= 4.0 - .05 + 1e-9, "in the corridor's middle, the tips 0.05 m off its rails");
-                var rng = new Random(703);
-                for (int h = 0; h < 2; h++)
-                    foreach (double origin in VaultClocks)
-                        for (int n = 0; n < 1000; n++)
-                        {
-                            double r = .2 + (reach - .2) * rng.NextDouble(), a = 2 * Math.PI * rng.NextDouble(), t = origin + 100 * rng.NextDouble();
-                            double dx = r * Math.Cos(a), dz = r * Math.Sin(a), wait = RoyalVaultRules.HurdleArrivesIn(h, dx, dz, t);
-                            Check(wait >= 0 && wait < 180 / Math.Abs(dps[h]) + 1e-9, "the bar comes within half a turn: " + wait);
-                            // Then the bar (local x at yaw b points (cos b, 0, -sin b)) lies through the point, within 0.05 deg.
-                            double b = RoyalVaultRules.HurdleAngle(h, t + wait) * Math.PI / 180;
-                            Check(Math.Abs(dx * Math.Sin(b) + dz * Math.Cos(b)) <= r * Math.Sin(.05 * Math.PI / 180), "hurdle " + (h + 1) + " over (" + dx + ", " + dz + ") when it said, at " + t);
-                        }
-                for (int h = 0; h < 2; h++)
-                {
-                    for (int k = 0; 1.6 + k * .05 <= reach + 1e-9; k++)
+                    double dx = x[i] - x[i - 1], dy = y[i] - y[i - 1], dz = z[i] - z[i - 1], flat = Math.Sqrt(dx * dx + dz * dz);
+                    int leg = R.RouteLeg[i - 1];
+                    length += Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    Check(dz >= 0, "never back along z at P" + i);
+                    Check(leg == legs[i - 1], "leg P" + (i - 1) + "-P" + i + " as the spec labels it: " + R.BeatName[leg]);
+                    Check(leg == R.BeatAt(x[i - 1], y[i - 1], z[i - 1]) || leg == R.BeatAt(x[i], y[i], z[i])
+                          || leg == R.BeatAt((x[i - 1] + x[i]) / 2, (y[i - 1] + y[i]) / 2, (z[i - 1] + z[i]) / 2), "leg P" + (i - 1) + "-P" + i + " in its beat " + R.BeatName[leg]);
+                    if (Math.Abs(dy) > R.TowerStep + 1e-9 && Math.Atan2(Math.Abs(dy), flat) * 180 / Math.PI > 19.5)
                     {
-                        double r = 1.6 + k * .05;
-                        RoyalVaultRules.HurdleJumpWindow(h, r, out double lo, out double hi);
-                        Check(lo > 0 && lo < hi, "a window to jump hurdle " + (h + 1) + " " + r + " m out");
-                        // Its ends put the feet at the bar's top just as bar and body meet: rising at lo - half, falling at hi + half.
-                        double half = RoyalVaultRules.HurdleBodyHalf / (Math.Abs(dps[h]) * Math.PI / 180 * r), g = 9.81 * 1.4, apex = 4.9 / g, rise = lo - half, fall = hi + half;
-                        double yRise = 4.9 * rise - g * rise * rise / 2, yFall = 4.9 * apex - g * apex * apex / 2 - g * 1.15 * (fall - apex) * (fall - apex) / 2;
-                        Check(rise < apex && fall > apex && Math.Abs(yRise - RoyalVaultRules.HurdleBarHigh) < 1e-9 && Math.Abs(yFall - RoyalVaultRules.HurdleBarHigh) < 1e-9,
-                              "the feet over the bar's top from the window's start to its end");
+                        steep++;
+                        Check(dx == 0 && dz == 0, "a steep leg is purely vertical: P" + (i - 1) + "-P" + i);
+                        Check(i == 14 ? leg == R.BeatClimb && dy == R.FaceTop - R.FaceFoot : i == 21 ? leg == R.BeatTerrace && dy == R.Terrace - R.RoofHigh
+                              : i == 28 && leg == R.BeatScales && dy == R.PanUpTop - R.Mint && z[i] == R.BalconyZ0,
+                              "the steep legs: the climb up the face (P13-P14), the drop onto the terrace (P20-P21), up the pans' side at the balcony's edge (P27-P28): P" + (i - 1) + "-P" + i);
                     }
-                    RoyalVaultRules.HurdleJumpWindow(h, 1.0, out double nearLo, out double nearHi);
-                    Check(nearLo >= nearHi, "1 m from the hub the bar is too slow to jump");
                 }
-                RoyalVaultRules.HurdleJumpWindow(0, 2, out double lo0, out double hi0);
-                RoyalVaultRules.HurdleJumpWindow(1, 2, out double lo1, out double hi1);
-                // R725 fun pass: the bar's top 0.5 m (was 0.55: [0.257, 0.442) and [0.268, 0.430), 0.185 and 0.162 s wide).
-                Check(RoyalVaultRules.HurdleBarHigh == .5 && RoyalVaultRules.HurdleBarLow == .25, "the bar 0.25 .. 0.5 m over the floor");
-                Check(Math.Abs(lo0 - .241) < .002 && Math.Abs(hi0 - .457) < .002 && Math.Abs(lo1 - .252) < .002 && Math.Abs(hi1 - .446) < .002
-                      && Math.Abs(hi0 - lo0 - .217) < .002 && Math.Abs(hi1 - lo1 - .193) < .002,
-                      "2 m out: [0.241, 0.457) and [0.252, 0.446), 0.217 and 0.193 s wide: " + lo0 + ", " + hi0 + ", " + lo1 + ", " + hi1); });
-            Test("Royal vault hurdle knock (R725 fun pass): a hurdle leaves a body it knocked down alone for half a turn and 0.6 s (2.24 / 2.4 s), so the other arm passes over it once free, and lets it through the bar for three quarters of a turn (2.45 / 2.7 s), the bar square to the spot by then, well before the first arm is back", () => {
-                double[] dps = RoyalVaultRules.HurdleDegreesPerSecond;
-                double reach = RoyalVaultRules.HurdleReach;
-                // R725 review: 0.6, not 0.3 - an arm coming from behind overtakes a walking pawn slowly and was still on it.
-                Check(RoyalVaultRules.HurdleFreePass == .6, "0.6 s past the other arm");
-                for (int h = 0; h < 2; h++)
+                Check(steep == 3 && Math.Abs(length - 229.5) <= .5 && Math.Abs(length - R.RouteLength) < 1e-9, "three steep legs, about 230 m: " + length);
+                // Every flat leg sampled every 1 cm: off a floor (no top within 0.55 m of the route's height) for at most 1.5 m at a time
+                // but the chasm's spine (RouteChasmLeg, P22-P23, between fork 3's branches, over nothing from the terrace's edge to the
+                // mint landing's); the widest such stretch elsewhere is the coins' and the hop's 0.85 m.
+                double widest = 0, spine = 0;
+                for (int i = 1; i < n; i++)
                 {
-                    double half = 180 / Math.Abs(dps[h]), turn = 2 * half;
-                    double cooldown = RoyalVaultRules.HurdleHitCooldown(h), through = RoyalVaultRules.HurdleLetThroughSeconds(h);
-                    Check(Math.Abs(RoyalVaultRules.HurdleHalfTurn(h) - half) < 1e-12, "hurdle " + (h + 1) + ": half a turn " + half + " s");
-                    Check(cooldown > half && cooldown < turn && Math.Abs(cooldown - half - RoyalVaultRules.HurdleFreePass) < 1e-12,
-                          "hurdle " + (h + 1) + ": the cooldown longer than half a turn and shorter than a full turn: " + cooldown + " (" + half + ", " + turn + ")");
-                    Check(through > cooldown && through < turn - RoyalVaultRules.HurdleFreePass,
-                          "hurdle " + (h + 1) + ": let through past the cooldown, and up again 0.6 s and more before the first arm is back: " + through);
-                    foreach (double origin in VaultClocks)
+                    double dx = x[i] - x[i - 1], dy = y[i] - y[i - 1], dz = z[i] - z[i - 1], flat = Math.Sqrt(dx * dx + dz * dz), off = 0;
+                    if (flat < 1e-9) continue;
+                    for (int k = 0; k <= (int)Math.Ceiling(flat / .01); k++)
                     {
-                        // Three quarters of a turn on, the bar's line stands square to where it was: both arms 90 deg off the spot.
-                        double turned = RoyalVaultRules.Wrap(RoyalVaultRules.HurdleAngle(h, origin + through) - RoyalVaultRules.HurdleAngle(h, origin), 180);
-                        Check(Math.Abs(turned - 90) < 1e-3, "hurdle " + (h + 1) + ": square to the spot as the let-through ends: " + turned);
-                        // Wherever the bar knocks a body down, the bar's next pass over that spot is the other arm's, half a turn on:
-                        // inside the cooldown and the let-through. The one after it, the first arm's, comes after both.
-                        var rng = new Random(7031 + h);
-                        for (int n = 0; n < 200; n++)
+                        double f = Math.Min(1, k * .01 / flat);
+                        if (VaultOnFloor(x[i - 1] + dx * f, y[i - 1] + dy * f, z[i - 1] + dz * f, .55)) off = 0;
+                        else if (k > 0)
                         {
-                            double r = 1.6 + (reach - 1.6) * rng.NextDouble(), a = 2 * Math.PI * rng.NextDouble(), t = origin + 100 * rng.NextDouble();
-                            double dx = r * Math.Cos(a), dz = r * Math.Sin(a), hit = t + RoyalVaultRules.HurdleArrivesIn(h, dx, dz, t);
-                            double other = 1e-3 + RoyalVaultRules.HurdleArrivesIn(h, dx, dz, hit + 1e-3);
-                            double first = other + 1e-3 + RoyalVaultRules.HurdleArrivesIn(h, dx, dz, hit + other + 1e-3);
-                            Check(Math.Abs(other - half) < 1e-5 && other < cooldown && other < through, "hurdle " + (h + 1) + ": the other arm over the spot " + other + " s on, free");
-                            Check(Math.Abs(first - turn) < 1e-5 && first > cooldown && first > through, "hurdle " + (h + 1) + ": the first arm back " + first + " s on, a hit again");
+                            off += .01;
+                            if (i - 1 == R.RouteChasmLeg) spine = Math.Max(spine, off);
+                            else widest = Math.Max(widest, off);
                         }
                     }
                 }
-                Check(Math.Abs(RoyalVaultRules.HurdleHitCooldown(0) - 2.236) < .001 && Math.Abs(RoyalVaultRules.HurdleHitCooldown(1) - 2.4) < 1e-9,
-                      "cooldowns 2.24 and 2.4 s: " + RoyalVaultRules.HurdleHitCooldown(0) + ", " + RoyalVaultRules.HurdleHitCooldown(1));
-                Check(Math.Abs(RoyalVaultRules.HurdleLetThroughSeconds(0) - 2.455) < .001 && Math.Abs(RoyalVaultRules.HurdleLetThroughSeconds(1) - 2.7) < 1e-9,
-                      "let-throughs 2.45 and 2.7 s: " + RoyalVaultRules.HurdleLetThroughSeconds(0) + ", " + RoyalVaultRules.HurdleLetThroughSeconds(1)); });
-            Test("Royal vault bulkheads (R725): pocket panels half a cycle apart keep a 4 m gap open always, each half open 1.7 s a cycle, bulkhead 2 half a cycle behind, panels at most 4.5 m/s, the floor cue green only while the half's middle stays clear a second", () => {
-                double cycle = RoyalVaultRules.BulkheadCycle, travel = RoyalVaultRules.BulkheadTravel, width = RoyalVaultRules.BulkheadHalfWidth;
-                Check(travel == width && RoyalVaultRules.BulkheadPhase[1] - RoyalVaultRules.BulkheadPhase[0] == cycle / 2 && cycle / 2 == 3.0,
-                      "a panel closes exactly its half; bulkhead 2 runs half a cycle, 3 s, from bulkhead 1");
+                Check(widest <= 1.5 && Math.Abs(widest - .85) <= .02, "no flat leg but the spine more than 1.5 m off a floor; the widest gap " + widest + " m");
+                Check(Math.Abs(spine - (R.ChasmZ1 - R.ChasmZ0)) <= .02 && R.RouteZ[R.RouteChasmLeg] < R.ChasmZ0 && R.RouteZ[R.RouteChasmLeg + 1] == R.ChasmZ1,
+                      "the spine over the chasm, " + spine + " m between the terrace's edge and the mint landing's");
+                // Checkpoints: on their floors at their tiers and in their beats; the box triggers on clear floor at their corners,
+                // CP1's (B-G2) inside the rest pair's tops, in its 2.37 m neck.
+                int[] beatOf = { R.BeatForecourt, R.BeatCoins, R.BeatJ1, R.BeatClimb, R.BeatRoof, R.BeatCourt, R.BeatCourt, R.BeatTerrace, R.BeatMintLanding, R.BeatBalcony };
+                int cps = R.CheckpointX.Length;
+                Check(cps == 10 && R.CheckpointY.Length == cps && R.CheckpointZ.Length == cps && R.CheckpointBoxX.Length == cps && R.CheckpointBoxZ.Length == cps, "CP0..CP9");
+                for (int c = 0; c < cps; c++)
+                {
+                    double cx = R.CheckpointX[c], cy = R.CheckpointY[c], cz = R.CheckpointZ[c], hx = R.CheckpointBoxX[c] / 2, hz = R.CheckpointBoxZ[c] / 2;
+                    Check(R.BeatAt(cx, cy, cz) == beatOf[c] && R.BeatAt(cx, cy + 1, cz) == beatOf[c], "CP" + c + " in its beat " + R.BeatName[beatOf[c]]);
+                    Check(VaultOnFloor(cx, cy, cz, 1e-9), "CP" + c + " stands on its floor at y " + cy);
+                    if (c == 1)
+                    {
+                        double rest = R.TowerDiameter(R.TowerRest) / 2;
+                        Check(Math.Abs(cz - R.TowerZ(R.TowerRest)) < 1e-9 && cy == R.TowerTop(R.TowerRest) && cx == 0 && hx == 2 * R.TowerLaneX && R.CheckpointBoxZ[1] == 2.36
+                              && R.CheckpointBoxZ[1] < 2 * Math.Sqrt(rest * rest - R.TowerLaneX * R.TowerLaneX), "CP1's box centred on the rest pair, 2.36 m deep, inside the neck");
+                        for (int q = 0; q < 9; q++)
+                        {
+                            double qx = cx + hx * (q % 3 - 1), qz = cz + hz * (q / 3 - 1);
+                            Check(VaultOnCoin(qx, qz) == R.TowerRest, "CP1's box inside the rest pair's tops at (" + qx + ", " + qz + ")");
+                        }
+                    }
+                    else if (hx > 0)
+                        for (int corner = 0; corner < 4; corner++)
+                            Check(VaultOnFloor(cx + (corner % 2 == 0 ? -hx : hx), cy, cz + (corner < 2 ? -hz : hz), 1e-9), "CP" + c + "'s box on clear floor at its corners");
+                }
+                // Along each branch the checkpoints come in their numbers' order (the branch's beats in turn, z within a beat); D12: the
+                // risky branch's own (3, 4) below the safe branch's own (5, 6), fork 3's branches none, the merges (7, 8) and the
+                // balcony (9) above them.
+                int[] risky = { R.BeatForecourt, R.BeatCoins, R.BeatJ1, R.BeatWalkway, R.BeatClimb, R.BeatRoof, R.BeatTerrace, R.BeatChandeliers, R.BeatMintLanding,
+                                R.BeatRamp, R.BeatMintLine, R.BeatScales, R.BeatBalcony, R.BeatBoard, R.BeatRunout };
+                int[] safe = { R.BeatForecourt, R.BeatLowPath, R.BeatJ1, R.BeatCourt, R.BeatStrip, R.BeatStair, R.BeatTerrace, R.BeatCarts, R.BeatMintLanding,
+                               R.BeatRamp, R.BeatMintLine, R.BeatScales, R.BeatBalcony, R.BeatBoard, R.BeatRunout };
+                foreach (var branch in new[] { risky, safe })
+                {
+                    double last = -1;
+                    int count = 0;
+                    for (int c = 0; c < cps; c++)
+                    {
+                        int at = Array.IndexOf(branch, beatOf[c]);
+                        if (at < 0) continue;
+                        double key = at * 1000 + R.CheckpointZ[c];
+                        Check(key > last, "CP" + c + " comes after the lower checkpoints along its branch");
+                        last = key;
+                        count++;
+                    }
+                    Check(count == (branch == risky ? 8 : 7), "the branch's checkpoints: " + count);
+                }
+                for (int c = 0; c < cps; c++)
+                {
+                    int bt = beatOf[c];
+                    bool risky2 = bt == R.BeatWalkway || bt == R.BeatClimb || bt == R.BeatRoof, safe2 = bt == R.BeatCourt || bt == R.BeatStrip || bt == R.BeatStair;
+                    Check(bt != R.BeatChandeliers && bt != R.BeatCarts && (risky2 ? c == 3 || c == 4 : safe2 ? c == 5 || c == 6 : c <= 2 || c >= 7),
+                          "CP" + c + ": before fork 2 0..2, its risky branch 3..4, its safe one 5..6, fork 3's branches none, the merges and after 7..9");
+                }
+                // The beats.
+                string[] names = { "forecourt", "coins", "lowpath", "j1", "walkway", "climb", "roof", "court", "strip", "stair", "terrace",
+                                   "chandeliers", "carts", "mintlanding", "ramp", "mintline", "scales", "balcony", "board", "runout" };
+                int beats = names.Length;
+                Check(beats == 20 && R.BeatName.Length == beats && R.BeatLabel.Length == beats && R.BeatX0.Length == beats && R.BeatY0.Length == beats && R.BeatZ0.Length == beats
+                      && R.BeatX1.Length == beats && R.BeatY1.Length == beats && R.BeatZ1.Length == beats && R.BeatRunout == beats - 1, "twenty beats");
+                for (int i = 0; i < beats; i++)
+                    Check(R.BeatName[i] == names[i] && R.BeatLabel[i].Length > 0 && Array.IndexOf(R.BeatLabel, R.BeatLabel[i]) == i && R.BeatX0[i] < R.BeatX1[i]
+                          && R.BeatY0[i] < R.BeatY1[i] && R.BeatZ0[i] < R.BeatZ1[i], "beat " + i + " " + R.BeatName[i]);
+                Check(R.BeatAt(0, 30, 0) == -1 && R.BeatAt(R.HallX1, 0, 30) == -1 && R.BeatAt(0, R.Terrace, (R.ChasmZ0 + R.ChasmZ1) / 2) == -1,
+                      "outside every beat: -1, the chasm's spine between fork 3's branches too");
+                for (int i = 0; i < n; i++) Check(R.BeatAt(x[i], y[i], z[i]) >= 0, "P" + i + " in a beat");
+                foreach (var f in VaultFloors())
+                    for (int corner = 0; corner < 5; corner++)
+                    {
+                        double fx = corner == 4 ? (f[0] + f[1]) / 2 : corner % 2 == 0 ? f[0] : f[1], fz = corner == 4 ? (f[2] + f[3]) / 2 : corner < 2 ? f[2] : f[3];
+                        Check(R.BeatAt(fx, VaultFloorTop(f, fz) + .5, fz) >= 0, "the floor at (" + fx + ", " + VaultFloorTop(f, fz) + ", " + fz + ") inside a beat");
+                    }
+                foreach (double fx in new[] { R.FaceX0, R.FaceX1 })
+                    foreach (double fy in new[] { R.FaceFoot, R.FaceTop })
+                        foreach (double fz in new[] { R.ClimbFaceFrontZ - R.ClimbDrawerTravel, R.FaceZ })
+                            Check(R.BeatAt(fx, fy, fz) == R.BeatClimb, "the climb face's corner (" + fx + ", " + fy + ", " + fz + ") in the climb beat");
+                // J1's openings, the hop and the drop.
+                Check(-R.TowerLaneX - R.J1LandingHalf >= R.J1X0 && R.TowerLaneX + R.J1LandingHalf <= R.J1X1 && R.WalkX0 >= R.J1X0 && R.WalkX1 <= R.J1X1
+                      && R.BridgeX0 == R.J1X1 && R.BridgeZ0 >= R.J1Z0 && R.BridgeZ1 <= R.J1Z1 && R.BridgeX1 == R.CourtX0 && R.BridgeZ0 >= R.CourtZ0 && R.BridgeZ1 <= R.CourtZ1
+                      && R.Stair1Z1 == R.WingZ0 && R.LowPathX0 == R.WingX0 && R.LowPathX1 == R.WingX1 && R.WingZ1 == R.J1Z1 && R.WalkZ0 == R.J1Z1,
+                      "J1: the coin landings and the walkway's mouth on its edges, the bridge from its east edge onto the court, stair 1 onto the wing");
+                Check(Math.Abs(R.HopZ1 - R.HopZ0 - R.TowerGap) < 1e-9 && R.RoofHigh - R.Roof == R.TowerStep && R.DropX0 == R.V2X0 && R.DropX1 <= R.ChestX0
+                      && R.LandingImpact(R.RoofHigh - R.Terrace) < R.LandingKnockdown && R.TerraceWestZ0 == R.V2Z1,
+                      "the hop is a coin hop (0.85 m, +0.5 m); the drop opening west of the chest, its 2.5 m drop onto the terrace landing on the feet: " + R.LandingImpact(R.RoofHigh - R.Terrace));
+                Check(R.Stair2X0 >= R.Landing2X0 && R.Stair2X1 == R.Landing2X1 && R.Landing2X1 + R.RailThick == R.HallX1 && R.GalleryZ1 == R.TerraceZ0 && R.TerraceX1 == R.Stair2X1,
+                      "stair 2 and the east gallery along the hall's east wall onto the terrace's north band");
+                // Fork 3 and the mint, end to end.
+                Check(R.ChasmZ0 == R.TerraceZ1 && R.ChasmZ1 == R.MintLandingZ0 && R.ChandelierLipX0 >= R.TerraceWestX0 && R.ChandelierLipX1 <= R.TerraceX0
+                      && R.ChandelierLipX0 < R.ChandelierX && R.ChandelierLipX1 > R.ChandelierX && R.CartX0[0] >= R.TerraceX0 && R.CartX1[1] <= R.TerraceX1 && R.CartX1[0] < R.CartX0[1]
+                      && R.MintLandingX0 <= R.ChandelierX - R.ChandelierDiameter / 2 && R.MintLandingX1 >= R.CartX1[1] && R.BeatX0[R.BeatChandeliers] <= R.ChandelierLipX0
+                      && R.BeatX1[R.BeatChandeliers] >= R.ChandelierLipX1 && R.BeatX0[R.BeatCarts] <= R.CartX0[0] && R.BeatX1[R.BeatCarts] >= R.CartX1[1],
+                      "fork 3: the chandeliers' lip on the terrace's west part and the two cart docks on its east part, each in its beat, both ways over the chasm onto the mint landing");
+                Check(R.MintLandingZ1 == R.NorthWallZ0 && R.RampZ0 == R.MintLandingZ1 && R.RampZ1 < R.MintLineZ0 && R.RampTopX0 == R.MintLineX0 && R.RampTopX1 == R.MintLineX1
+                      && R.MintLineZ1 == R.ScaleRoomZ0 && R.ScaleRoomZ1 == R.BalconyZ0 && R.BalconyZ1 == R.DoorWallZ0 && R.DoorWallZ1 == R.BoardZ0 && R.BoardZ1 == R.RunoutZ0
+                      && R.ScaleRoomX1 == R.MintHallHalf && R.BalconyX1 == R.MintHallHalf && R.MintLineX1 <= R.MintHallHalf && R.BoardX1 == R.CorridorHalf && R.RunoutHalf == R.CorridorHalf
+                      && R.MintLineWallTop > R.Mint + R.StampDrop + R.StampTall && R.MintHallTop > R.Finale + 2 * R.DoorCentreAbove,
+                      "the mint end to end: the landing at the hall's north wall, the ramp, its top landing, the minting line, the scale room, the balcony, the door wall, the board, the runout");
+                Check(R.KillZ1 == R.BoardZ0 && R.BoardKillY1 < R.Finale - R.BoardTile && R.BoardKillY0 < R.BoardKillY1 && R.KillY1 < R.Ground,
+                      "the pit's kill volume runs on to the board; the board's own under its tiles, below a tile hanging open"); });
+            Test("Royal vault route (R927): RouteAlong is ProgressPath.Along in double; the walking lines of every branch - fork 1's two coin lanes and its low path, fork 2's walkway, climb and roof off the middle line and its bridge, court, strip, stair and gallery, fork 3's chandeliers and both carts, the mint's ramp lanes, minting line and pans and the finale - project onto the progress path in z order", () => {
+                double walked = 0;
+                for (int i = 0; i < R.RouteX.Length; i++)
+                {
+                    if (i > 0) walked += Math.Sqrt(Math.Pow(R.RouteX[i] - R.RouteX[i - 1], 2) + Math.Pow(R.RouteY[i] - R.RouteY[i - 1], 2) + Math.Pow(R.RouteZ[i] - R.RouteZ[i - 1], 2));
+                    Check(Math.Abs(R.RouteAlong(R.RouteX[i], R.RouteY[i], R.RouteZ[i]) - walked) < 1e-6, "P" + i + " lies " + walked + " m along the route");
+                }
+                Check(Math.Abs(walked - R.RouteLength) < 1e-9 && Math.Abs(R.RouteAlong(10, R.Gallery, 70) - R.RouteAlong(R.HammerAxleX, R.Gallery, 70)) < 1e-9
+                      && R.RouteAlong(R.HammerAxleX, R.Gallery, 70, out int walkLeg) > 0 && walkLeg == 11, "a point beside the walkway projects onto its foot on the walkway's leg");
+                double lane = R.TowerLaneX, wing = R.LowPathX, shelf = R.ShelfX0 + 1, drop = R.DropX0 + 1, row0 = R.StripRowX(0), row1 = R.StripRowX(1), gallery = (R.Stair2X0 + R.Stair2X1) / 2;
+                var branches = new Dictionary<string, List<double[]>>
+                {
+                    { "fork 1 east coins", VaultLine(.25, VP(lane, 0, 17.6), VP(lane, .5, R.TowerZ(1)), VP(lane, 1, R.TowerZ(2)), VP(lane, 1.5, R.TowerZ(3)), VP(lane, 2, R.TowerZ(4)),
+                                                     VP(lane, 2.5, R.TowerZ(5)), VP(lane, 3, R.TowerZ(6)), VP(lane, 3.5, R.TowerZ(7)), VP(lane, 4, 49.3)) },
+                    { "fork 1 west coins", VaultLine(.25, VP(-lane, 0, 17.6), VP(-lane, .5, R.TowerZ(1)), VP(-lane, 1, R.TowerZ(2)), VP(-lane, 1.5, R.TowerZ(3)), VP(-lane, 2, R.TowerZ(4)),
+                                                     VP(-lane, 2.5, R.TowerZ(5)), VP(-lane, 3, R.TowerZ(6)), VP(-lane, 3.5, R.TowerZ(7)), VP(-lane, 4, 49.3)) },
+                    { "fork 1 low path", VaultLine(.25, VP(wing, 0, R.LowPathZ0), VP(wing, 0, R.Stair1Z0), VP(wing, R.Gallery, R.Stair1Z1), VP(wing, R.Gallery, R.WingZ1 - 1)) },
+                    { "fork 2 risky", VaultLine(.25, VP(lane, 4, 49.3), VP(R.ClimbFileX(2), 4, R.WalkZ0), VP(R.ClimbFileX(2), 4, R.ClimbStandZ), VP(R.ClimbFileX(2), 8, R.ClimbStandZ),
+                                                VP(R.ClimbFileX(2), 8, R.ApronZ1 - 1), VP(shelf, 8, R.ShelfZ0), VP(shelf, 8, R.HopZ0), VP(shelf, 8.5, R.HopZ1), VP(drop, 8.5, R.V2Z1),
+                                                VP(drop, 6, R.V2Z1 + .6), VP(drop, 6, R.TerraceZ1)) },
+                    { "fork 2 safe west row", VaultLine(.25, VP(lane, 4, 49.3), VP(R.BridgeX0, 4, 50.2), VP(R.BridgeX1, 4, 50.2), VP(row0, 4, R.PressBandZ0 - .3), VP(row0, 4, R.StripZ1),
+                                                        VP(gallery, 4, R.Landing2Z1), VP(gallery, 6, R.Stair2Z1), VP(gallery, 6, R.GalleryZ1), VP(gallery, 6, R.TerraceZ1)) },
+                    { "fork 2 safe east row", VaultLine(.25, VP(lane, 4, 49.3), VP(R.BridgeX0, 4, 50.2), VP(R.BridgeX1, 4, 50.2), VP(row1, 4, R.PressBandZ0 - .3), VP(row1, 4, R.StripZ1),
+                                                        VP(gallery, 4, R.Landing2Z1), VP(gallery, 6, R.Stair2Z1), VP(gallery, 6, R.GalleryZ1), VP(gallery, 6, R.TerraceZ1)) },
+                    { "fork 3 chandeliers", VaultLine(.25, VP(R.ChandelierX, 6, 115), VP(R.ChandelierX, 6, R.ChasmZ1 + .3), VP(0, 6, R.CheckpointZ[8])) },
+                    { "fork 3 cart A", VaultLine(.25, VP(R.CartX(0), 6, 115), VP(R.CartX(0), 6, R.ChasmZ1 + .3), VP(0, 6, R.CheckpointZ[8])) },
+                    { "fork 3 cart B", VaultLine(.25, VP(R.CartX(1), 6, 115), VP(R.CartX(1), 6, R.ChasmZ1 + .3), VP(0, 6, R.CheckpointZ[8])) },
+                };
+                for (int l = 0; l < R.RampRollLaneX.Length; l++)
+                    branches.Add("the ramp's lane " + l, VaultLine(.25, VP(R.RampRollLaneX[l], 6, R.RampZ0 - 1), VP(R.RampRollLaneX[l], 6, R.RampZ0), VP(R.RampRollLaneX[l], 8, R.RampZ1),
+                                                                   VP(R.RampRollLaneX[l], 8, R.MintLineZ0)));
+                foreach (double side in new[] { -1.0, 1.0 })
+                {
+                    double px = side * R.PanX[1];
+                    branches.Add("the mint and finale " + (side < 0 ? "west" : "east"),
+                                 VaultLine(.25, VP(side * 5, 8, R.MintLineZ0), VP(side * 5, 8, R.MintLineZ1), VP(px, 8, R.PanZ - R.PanDiameter / 2 - .5), VP(px, R.PanDownTop, R.PanZ),
+                                           VP(px, R.PanUpTop, R.PanZ), VP(px, R.Finale, R.BalconyZ0 + .5), VP(side, R.Finale, R.DoorZ), VP(side * 5, R.Finale, R.BoardZ0 + .5),
+                                           VP(side * 5, R.Finale, R.BoardZ1), VP(side * 5, R.Finale, R.ArchZ0), VP(0, R.Finale, R.ExitZ)));
+                }
+                // Sorted by z, no point lies behind (by more than 1 um) one nearer the entry; points at one z (a stair's foot, the
+                // bridge, a pan's rise) are not ordered among themselves.
+                foreach (var branch in branches)
+                {
+                    var points = branch.Value.OrderBy(p => p[2]).ToList();
+                    double before = double.MinValue, group = double.MinValue, groupZ = double.NaN;
+                    foreach (var p in points)
+                    {
+                        double at = R.RouteAlong(p[0], p[1], p[2]);
+                        if (double.IsNaN(groupZ) || p[2] > groupZ + 1e-9)
+                        {
+                            before = Math.Max(before, group);
+                            group = at;
+                            groupZ = p[2];
+                        }
+                        else group = Math.Max(group, at);
+                        Check(at >= before - 1e-6, branch.Key + ": (" + p[0] + ", " + p[1] + ", " + p[2] + ") projects " + at + " m along the route, behind " + before + " m of a point nearer the entry");
+                    }
+                } });
+            Test("Royal vault coins (R927): two lanes of seven rows 0.85 m apart edge to edge on the lane line, half a metre up a row to J1 (the piston rows at their middle), the spec's diameters shrinking either side of the 5 m rest pair; the king's 1.15 m reach onto +0.5 m covers the forecourt's take-off openings and J1's landing openings to their ends (0.05 m more would not); within 0.5 m of the lane line every hop is in the king's reach; no row can be skipped, even at a sprint", () => {
+                double gap = R.TowerGap, edge = R.TowerFieldZ0;
+                double[] spec = { 3.6, 3.4, 3.2, 5.0, 3.0, 2.9, 2.8 }, near = { 18.85, 23.30, 27.55, 31.60, 37.45, 41.30, 45.05 }, far = { 22.45, 26.70, 30.75, 36.60, 40.45, 44.20, 47.85 };
+                Check(R.TowerCount == 7 && R.TowerRest == 4 && gap == .85 && R.TowerStep == .5 && R.TowerLaneX == 2.2 && R.TowerFieldZ0 == R.ForecourtZ1 && R.TowerFieldZ1 == R.J1Z0
+                      && R.TowerDiameters.Length == R.TowerCount && R.TowerBottom == R.KillY1, "seven rows (the rest the fourth) from the forecourt's edge to J1's, standing up from the kill volume's top");
+                for (int k = 1; k <= R.TowerCount; k++)
+                {
+                    double d = R.TowerDiameter(k), zc = R.TowerZ(k);
+                    Check(d == spec[k - 1] && Math.Abs(zc - d / 2 - near[k - 1]) < 1e-9 && Math.Abs(zc + d / 2 - far[k - 1]) < 1e-9 && Math.Abs(R.TowerFarZ(k) - far[k - 1]) < 1e-9,
+                          "row " + k + ": Ø" + d + ", z " + (zc - d / 2) + ".." + (zc + d / 2));
+                    Check(Math.Abs(zc - d / 2 - edge - gap) < 1e-9 && Math.Abs(R.TowerTop(k) - .5 * k) < 1e-12, "row " + k + ": 0.85 m past the last edge, 0.5 m up");
+                    if (k < R.TowerCount) Check(Math.Abs(R.TowerGapOffLine(k, 0) - gap) < 1e-9, "row " + k + " to the next on the lane line: the gap");
+                    edge = zc + d / 2;
+                }
+                Check(Math.Abs(R.TowerFieldZ1 - edge - gap) < 1e-9 && Math.Abs(R.TowerTop(R.TowerCount + 1) - R.Gallery) < 1e-12 && R.TowerFarZ(0) == R.TowerFieldZ0,
+                      "row 7 to J1: 0.85 m, and J1 the eighth step at 4 m");
+                Check(Math.Abs(R.EdgeGapOffLine(1, 0) - gap) < 1e-12 && Math.Abs(R.EdgeGapOffLine(R.TowerCount, 0) - gap) < 1e-12, "an edge to its stack on the lane line: the gap");
+                Check(spec[0] > spec[1] && spec[1] > spec[2] && spec[4] > spec[5] && spec[5] > spec[6] && R.TowerDiameter(R.TowerRest) == 5, "the stacks shrink towards the rest and towards J1");
+                double rest = R.TowerDiameter(R.TowerRest) / 2;
+                Check(Math.Abs(2 * rest - 2 * R.TowerLaneX - .6) < 1e-9 && Math.Abs(2 * Math.Sqrt(rest * rest - R.TowerLaneX * R.TowerLaneX) - 2.375) < .005, "the rest pair overlaps 0.6 m, a 2.37 m neck at x 0");
+                // The hop stepped through (4.9 m/s up, gravity x1.4 rising, x1.61 falling) until the feet are down on +0.5 m.
+                double air = R.JumpAirSeconds(R.TowerStep), hy = 0, vy = 4.9, s = 0, highest = 0;
+                while (vy > 0 || hy > R.TowerStep) { vy -= 9.81 * 1.4 * (vy < 0 ? 1.15 : 1.0) * 1e-5; hy += vy * 1e-5; s += 1e-5; highest = Math.Max(highest, hy); }
+                Check(Math.Abs(air - .574) <= .002 && Math.Abs(s - air) < 1e-3 && Math.Abs(highest - R.JumpApex) < 1e-3, "0.574 s in the air onto +0.5 m, the feet up to " + highest + " m");
+                for (int j = 0; j <= 60; j++) Check(Math.Abs(R.JumpFeet(j * .01, 4.9) - (j * .01 < 4.9 / (9.81 * 1.4) ? 4.9 * j * .01 - 9.81 * 1.4 * j * j * 1e-4 / 2
+                                                                                        : R.JumpApex - 9.81 * 1.61 * Math.Pow(j * .01 - 4.9 / (9.81 * 1.4), 2) / 2)) < 1e-9, "JumpFeet: the feet's flight");
+                // The king (ChessPieces: Move 0.8) at a run.
+                double king = R.KingReach;
+                Check(Math.Abs(R.KingRunSpeed - 2.0) < 1e-6 && Math.Abs(king - 1.149) <= .001, "the king's run carries 1.15 m onto +0.5 m: " + king);
+                for (int j = 1; j <= 20; j++)
+                    Check(R.EdgeGapOffLine(1, j * .05) > R.EdgeGapOffLine(1, (j - 1) * .05) && R.EdgeGapOffLine(R.TowerCount, j * .05) > R.EdgeGapOffLine(R.TowerCount, (j - 1) * .05)
+                          && R.TowerGapOffLine(3, j * .05) > R.TowerGapOffLine(3, (j - 1) * .05), "round tops: the gaps widen off the line");
+                for (int j = 0; j <= 100; j++)
+                    Check(R.EdgeGapOffLine(1, R.TowerTakeoffHalf * j / 100) <= king && R.EdgeGapOffLine(R.TowerCount, R.J1LandingHalf * j / 100) <= king,
+                          "the king takes off onto row 1 anywhere in the forecourt's opening and lands on J1 anywhere in its own: " + j + " %");
+                Check(R.TowerTakeoffHalf == .95 && R.J1LandingHalf == .85 && R.EdgeGapOffLine(1, R.TowerTakeoffHalf + .05) > king && R.EdgeGapOffLine(R.TowerCount, R.J1LandingHalf + .05) > king,
+                      "the openings as wide as the king allows in 0.05 m steps: 0.95 m (1.0 would ask " + R.EdgeGapOffLine(1, 1.0) + " m) and 0.85 m");
+                for (int k = 1; k < R.TowerCount; k++) Check(R.TowerGapOffLine(k, .5) <= king, "row " + k + " to row " + (k + 1) + " within the king's reach 0.5 m off the line: " + R.TowerGapOffLine(k, .5));
+                // No skipping: the feet never rise two steps, and even a flat jump at a sprint falls far short of the row after next.
+                double sprint = R.SprintSpeed * R.JumpAirSeconds(0);
+                Check(R.JumpApex < 2 * R.TowerStep - .1, "a jump lifts the feet " + R.JumpApex + " m, short of the 1 m of two steps");
+                for (int k = 1; k <= R.TowerCount; k++)
+                    Check(2 * gap + R.TowerDiameter(k) > sprint + 1, "skipping row " + k + " is " + (2 * gap + R.TowerDiameter(k)) + " m, a sprint's jump " + sprint + " m"); });
+            Test("Royal vault pistons (R927): rows 5..7 of both lanes ride pistons 0.35 m either way on a 4 s cycle, a row 1 s ahead of the one before and the east lane 2 s ahead of the west, climbing at most 0.55 m/s; rows 1..3, the rest pair and J1 stay put; a hop between fixed tops always works, one off or onto a piston row while its rise at the landing, net of the take-off stack's climb, is 0.45 m or less - true to a 0.1 ms flight - in one window a cycle, 44 to 56 % of the time at a run and a sprint; the rings and J1's edge lamps true to the hop at a run, warned in its window's last 0.5 s", () => {
+                Check(R.TowerPistonFirst == 5 && R.TowerPistonAmp == .35 && R.TowerPistonPeriod == 4 && R.TowerPistonRowStep == 1 && R.TowerPistonEastShift == 2 && R.TowerHopRise == .45
+                      && R.TowerHopWarnSeconds == .5 && R.SideWest == -1 && R.SideEast == 1 && R.TowerPistonCapTall == 1 && R.TowerPistonCapTall > 2 * R.TowerPistonAmp, "spec v5 3.1's numbers; a top part taller than the stroke");
+                for (int k = 0; k <= R.TowerCount + 1; k++) Check(R.TowerMoves(k) == (k >= 5 && k <= 7), "row " + k + (R.TowerMoves(k) ? " rides a piston" : " stays put"));
+                for (int k = 5; k <= 7; k++)
+                    for (int side = -1; side <= 1; side += 2) Check(Math.Abs(R.TowerPistonPhase(k, side) - ((k - 5) + (side > 0 ? 2 : 0))) < 1e-12, "row " + k + " lane " + side + "'s phase");
+                string shares = "";
+                foreach (double origin in VaultClocks)
+                {
+                    double peak = 0;
+                    for (int j = 1; j <= 8000; j++)
+                    {
+                        double t = origin + j * .001;
+                        for (int k = 0; k <= R.TowerCount + 1; k++)
+                            for (int side = -1; side <= 1; side += 2)
+                            {
+                                double top = R.TowerTop(k, side, t);
+                                if (!R.TowerMoves(k))
+                                {
+                                    Check(top == R.TowerTop(k) && R.TowerClimb(k, side, t) == 0, "a fixed top stays put");
+                                    continue;
+                                }
+                                Check(Math.Abs(top - R.TowerTop(k)) <= R.TowerPistonAmp + 1e-12
+                                      && Math.Abs(top - R.TowerTop(k) - (R.TowerTop(5, -1, t + R.TowerPistonPhase(k, side)) - R.TowerTop(5))) < 1e-6, "row " + k + " on lane " + side + " is row 5's west stack its phase sooner");
+                                if (origin == 0)
+                                {
+                                    double rate = (top - R.TowerTop(k, side, t - .001)) / .001;
+                                    Check(Math.Abs(rate - R.TowerClimb(k, side, t - .0005)) < 1e-4, "TowerClimb is the top's speed at " + t);
+                                    peak = Math.Max(peak, Math.Abs(rate));
+                                }
+                            }
+                    }
+                    if (origin == 0) Check(peak <= .55 && peak > .54, "a top climbs at most 0.55 m/s: " + peak);
+                    for (int k = 0; k <= R.TowerCount; k++)
+                        for (int side = -1; side <= 1; side += 2)
+                            foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
+                            {
+                                int kk = k, sd = side;
+                                double vv = v;
+                                if (!R.TowerMoves(k) && !R.TowerMoves(k + 1))
+                                {
+                                    for (int j = 0; j < 100; j++) Check(R.TowerHopOk(k, side, origin + j * .0437, v), "a hop between fixed tops always works");
+                                    continue;
+                                }
+                                var runs = VaultRuns(t => R.TowerHopOk(kk, sd, t, vv), origin, R.TowerPistonPeriod, .005);
+                                double share = runs.Sum() / R.TowerPistonPeriod;
+                                Check(runs.Count == 1 && share >= .44 && share <= .56 && runs[0] > 2 * R.TowerHopWarnSeconds,
+                                      "the hop " + k + "->" + (k + 1) + " on lane " + side + " at " + v + " m/s: one window a cycle, " + share + " of the time");
+                                if (origin == 0 && side == R.SideEast) shares += " " + k + "->" + (k + 1) + " at " + v + ": " + (100 * share).ToString("F0") + " %;";
+                            }
+                    // TowerHopNeed against a 0.1 ms flight: the hips on from the take-off edge at a run, the feet from the take-off top
+                    // with the stack's climb added (when it rises), down onto the next top as it then stands from when the hips are
+                    // over it; the rise there net of the climb's extra apex.
+                    for (int j = 0; j < 300; j++)
+                    {
+                        double t = origin + j * .0131;
+                        int side = j % 2 == 0 ? R.SideEast : R.SideWest;
+                        for (int k = R.TowerRest; k <= R.TowerCount; k++)
+                        {
+                            double h0 = R.TowerTop(k, side, t), up = 4.9 + Math.Max(0, R.TowerClimb(k, side, t)), boost = up * up / (2 * 9.81 * 1.4) - R.JumpApex;
+                            double over = (R.TowerGap + R.BodyHalf) / R.RunSpeed, need = R.TowerHopNeed(k, side, t, R.RunSpeed), fy = 0, fv = up, s = 0, rise = double.NaN;
+                            bool sideHit = false;
+                            while (s < 2)
+                            {
+                                fv -= 9.81 * 1.4 * (fv < 0 ? 1.15 : 1) * 1e-4;
+                                fy += fv * 1e-4;
+                                s += 1e-4;
+                                if (s < over) continue;
+                                double next = R.TowerTop(k + 1, side, t + s) - h0;
+                                if (fy <= next)
+                                {
+                                    sideHit = s < over + 2e-4;
+                                    rise = next - boost;
+                                    break;
+                                }
+                            }
+                            Check(sideHit ? need > R.TowerHopRise : Math.Abs(need - rise) < .005, "the hop " + k + "->" + (k + 1) + " at " + t + ": TowerHopNeed " + need + ", the flight " + rise);
+                            Check(boost >= 0 && boost <= .21 && (R.TowerClimb(k, side, t) > 0 || boost == 0), "the climb's extra apex: " + boost);
+                        }
+                    }
+                    // The lamps of the hops onto rows 5..7 (the rings riding them) and onto J1 (its edge lamps), judged at a run.
+                    for (int k = R.TowerPistonFirst; k <= R.TowerCount + 1; k++)
+                        for (int side = -1; side <= 1; side += 2)
+                            for (int j = 0; j < 400; j++)
+                            {
+                                double t = origin + (j + .5) * .01, left = R.TowerHopOkFor(k - 1, side, t, R.RunSpeed);
+                                var cue = R.TowerCue(k, side, t);
+                                bool ok = R.TowerHopOk(k - 1, side, t, R.RunSpeed);
+                                Check((cue == R.Cue.Stop) == !ok && (ok == left > 0) && (cue != R.Cue.Go || left > R.TowerHopWarnSeconds - .021) && (cue != R.Cue.Warn || left <= R.TowerHopWarnSeconds + .021),
+                                      "the lamp onto row " + k + " lane " + side + ": red while the hop would fail, green with more than 0.5 s of its window left, warning in its last 0.5 s, at " + t);
+                            }
+                }
+                // Blind: a runner hopping each edge as it gets there, with no wait (the east lane), and the careful model.
+                int steady = 0, starts = 400;
+                for (int j = 0; j < starts; j++)
+                {
+                    double t = (j + .5) * .01;
+                    bool fine = true;
+                    for (int k = R.TowerRest; k <= R.TowerCount && fine; k++) fine = R.TowerHopOk(k, R.SideEast, t + (R.TowerFarZ(k) - R.TowerFieldZ0) / R.RunSpeed, R.RunSpeed);
+                    if (fine) steady++;
+                }
+                double careful = 0, careful3 = 0;
+                for (int j = 0; j < 200; j++)
+                {
+                    careful += R.ForkOneCoinsSeconds(.37 * j, R.RunSpeed) / 200;
+                    careful3 += R.ForkOneCoinsSeconds(.37 * j, R.SprintSpeed) / 200;
+                }
+                Console.WriteLine("NOTE Royal vault pistons: the hop windows (east lane)" + shares + " a blind runner hopping as it comes meets a hop off or onto rows 5..7 that fails (by the 0.45 m rule) in "
+                                  + (100.0 - 100.0 * steady / starts).ToString("F0") + " % of the crossings (spec v5 3.1 expects about 78 % falling); the careful model (pistons and the key) "
+                                  + careful.ToString("F2") + " s at a run (" + (careful - (R.TowerFieldZ1 - R.TowerFieldZ0) / R.RunSpeed).ToString("F2") + " s of waits), " + careful3.ToString("F2") + " s at a sprint"); });
+            Test("Royal vault key (R927): a gold key on a 6 m shaft swinging 40 deg either way about the middle of the gap between rows 5 and 6 (its pivot 9.3 m up) on a 4 s cycle, its bit 6.6 m/s at the bottom and its shell clear of both stacks' edges; at each lane's line the bit passes twice a period; KeyClearFor, the lane lamps and KeyHopClear true to the bit's reach, a hop's body stepped through every 1 ms", () => {
+                Check(R.KeyRow == R.TowerPistonFirst && Math.Abs(R.KeyPivotZ - 40.875) < 1e-9 && R.KeyPivotX == 0 && R.KeyPivotY == 9.3 && R.KeyShaft == 6 && R.KeyBitWide == 1.4
+                      && R.KeyBitTall == 1.2 && R.KeyBitDeep == .6 && R.KeyAmplitude == 40 && R.KeyPeriod == 4 && R.KeyPhase == 0, "spec v5 3.2's numbers");
+                Check(R.KeyBandZ0 > R.TowerFarZ(R.KeyRow) && R.KeyBandZ1 < R.TowerZ(R.KeyRow + 1) - R.TowerDiameter(R.KeyRow + 1) / 2,
+                      "the bit's shell swings in the gap, clear of both stacks' edges: z " + R.KeyBandZ0 + ".." + R.KeyBandZ1);
+                Check(R.KeyPush == 6 && R.KeyLift == 1.5 && R.KeyKnockdown == 1 && R.KeyGoSeconds == .9 && R.KeyShellBeyond > 0, "the hit and the lamp, as spec v5 3.2");
+                Check(Math.Abs(R.KeyPivotY - R.KeyShaft - R.TowerTop(R.KeyRow + 1)) < .31, "hanging down the bit's centre is at row 6's middle height: " + (R.KeyPivotY - R.KeyShaft));
+                string note = "";
+                foreach (double origin in VaultClocks)
+                {
+                    double peak = 0, lastX = R.KeyBitX(origin);
+                    for (int j = 1; j <= 8000; j++)
+                    {
+                        double t = origin + j * .001, a = R.KeyAngle(t) * Math.PI / 180, bx = R.KeyBitX(t);
+                        Check(Math.Abs(R.KeyAngle(t)) <= R.KeyAmplitude + 1e-9 && Math.Abs(bx - R.KeyShaft * Math.Sin(a)) < 1e-12 && Math.Abs(R.KeyBitY(t) - R.KeyPivotY + R.KeyShaft * Math.Cos(a)) < 1e-12
+                              && Math.Abs(R.KeyBitHalfX(t) - (.7 * Math.Abs(Math.Cos(a)) + .6 * Math.Abs(Math.Sin(a)))) < 1e-12, "the bit hangs the shaft under the pivot, turned with the key");
+                        if (origin == 0) peak = Math.Max(peak, Math.Abs(bx - lastX) / .001);
+                        lastX = bx;
+                    }
+                    if (origin == 0) Check(peak <= 6.6 && peak > 6.5, "the bit at most 6.6 m/s across: " + peak);
+                    foreach (int side in new[] { R.SideWest, R.SideEast })
+                    {
+                        double laneX = side * R.TowerLaneX;
+                        var runs = VaultRuns(t => R.KeyAtLane(laneX, t), origin, R.KeyPeriod, .001);
+                        Check(runs.Count == 2 && Math.Abs(runs[0] - runs[1]) < .005 && Math.Abs(runs.Sum() - 1.11) < .02, "two passes a period over lane " + side + ": " + string.Join(", ", runs));
+                        double go = 0, warn = 0, hops = 0;
+                        for (int j = 0; j < 4000; j++)
+                        {
+                            double t = origin + (j + .5) * .001, clear = R.KeyClearFor(laneX, t);
+                            var cue = R.KeyCue(side, t);
+                            Check(R.KeyAtLane(laneX, t) == (clear == 0) && (clear == 0 || clear == R.KeyPeriod || R.KeyAtLane(laneX, t + clear) && !R.KeyAtLane(laneX, t + clear - .01)),
+                                  "KeyClearFor ends as the bit comes back to the lane");
+                            Check(cue == (clear == 0 ? R.Cue.Stop : clear >= R.KeyGoSeconds ? R.Cue.Go : R.Cue.Warn), "the lane lamp: red while the bit is there, green 0.9 s and more before it comes");
+                            if (cue == R.Cue.Go) go += .001;
+                            if (cue == R.Cue.Warn) warn += .001;
+                            if (j % 5 != 0) continue;
+                            // The hop's body against the bit, every 1 ms: the hips from the take-off edge at a run, the body BodyHalf
+                            // either way of them inside the shell's band.
+                            double overlap = 0, edge = R.TowerFarZ(R.KeyRow), band = R.BodyHalf + R.KeyBitDeep / 2 + R.KeyShellBeyond;
+                            for (double s = -1; s < 1.5; s += .001)
+                                if (Math.Abs(edge + R.RunSpeed * s - R.KeyPivotZ) < band && R.KeyAtLane(laneX, t + s)) overlap += .001;
+                            bool clearHop = R.KeyHopClear(side, t, R.RunSpeed);
+                            Check(clearHop ? overlap <= .011 : overlap > 0, "KeyHopClear true to the hop's body against the bit (" + overlap + " s of overlap) at " + t);
+                            if (clearHop) hops += .005;
+                        }
+                        if (origin == 0 && side == R.SideEast)
+                            note = "at a lane's line " + runs.Sum().ToString("F2") + " s a period (spec v5 3.2's 0.82 s counts the bit's middle within 1.0 m; here its turned box, a 0.1 m shell and the body), the lamp green "
+                                   + go.ToString("F2") + " s and warning " + warn.ToString("F2") + " s a period; a run hop off row 5 clears it from " + (100 * hops / R.KeyPeriod).ToString("F0")
+                                   + " % of the moments (a blind hop through its plane is hit " + (100 - 100 * hops / R.KeyPeriod).ToString("F0") + " % of the time; spec v5 about 44 %)";
+                    }
+                }
+                Console.WriteLine("NOTE Royal vault key: " + note); });
+            Test("Royal vault bars (R927): three Ø0.4 bars across the low path lifting from a low pose (top 0.45: jumped) to a high one (bottom 1.35: run under) and back in 3.6 s, bar k 0.7 k s ahead, over the low path's belt; LowFor, HighFor, StillFor and the post lamps true to BarCentre; walkers on the belt at a run and a sprint (1.5 and 2.6 m/s over the floor) meet all three in one state from at most 25 % of the start times; the jump window open at a sprint on the belt and at 2.5 and 3.6 m/s, shut at a run on the belt and at the king's run; a floored pawn let through as long as the cooldown; BarLift 0 leaves them static and low with dark lamps", () => {
+                double cycle = R.BarCycle, low = R.BarLowCentre, high = R.BarHighCentre;
+                Check(Math.Abs(R.BarLowHold + R.BarMove + R.BarHighHold + R.BarMove - cycle) < 1e-12 && cycle == 3.6 && R.BarLowHold == 1.3 && R.BarMove == .5 && R.BarHighHold == 1.3,
+                      "low 1.3, rise 0.5, high 1.3, fall 0.5: 3.6 s");
+                Check(Math.Abs(low + R.BarDiameter / 2 - .45) < 1e-12 && low + R.BarDiameter / 2 <= .5 && high - R.BarDiameter / 2 >= 1.3 && high - R.BarDiameter / 2 > R.HammerBodyTop,
+                      "the low pose's top 0.45 m, the high pose's bottom 1.35 m, over a standing piece");
+                Check(R.BarZ.Length == 3 && R.BarPhase.Length == 3 && R.BarLength == R.LowPathX1 - R.LowPathX0 && R.BarZ[0] - R.BarPassHalf >= R.LowPathZ0 + 2 - 1e-9
+                      && R.BarZ[2] + R.BarPassHalf < R.BulkheadZ[0] - R.BulkheadLeafThick / 2 - R.BodyHalf && R.BarPassHalf == .5 && R.BarZ[0] - R.BarPassHalf >= R.LowBeltZ0
+                      && R.BarZ[2] + R.BarPassHalf <= R.LowBeltZ1, "three bars across the low path, 2 m in and short of door 1, all over the belt");
+                Check(R.BarLetThrough == 2 && R.BarLetThrough == R.BarCooldown && R.BarLetThrough > R.BarKnockdown + R.GetUpSeconds, "C-F1: a floored pawn let through 2 s, as long as the cooldown");
+                for (int k = 0; k < 3; k++) Check(Math.Abs(R.BarPhase[k] - .7 * k) < 1e-12, "bar " + (k + 1) + " 0.7 s a bar ahead");
+                foreach (double origin in VaultClocks)
+                {
+                    double peak = 0;
+                    double[] last = new double[3];
+                    for (int k = 0; k < 3; k++) last[k] = R.BarCentre(k, origin);
+                    for (int j = 1; j <= (int)Math.Round(2 * cycle / .001); j++)
+                    {
+                        double t = origin + j * .001;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            double c = R.BarCentre(k, t), lowFor = R.BarLowFor(k, t), highFor = R.BarHighFor(k, t), still = R.BarStillFor(k, t);
+                            bool moving = R.BarMoving(k, t);
+                            var cue = R.BarCue(k, t);
+                            Check(c >= low - 1e-12 && c <= high + 1e-12 && Math.Abs(c - R.BarCentre(0, t + R.BarPhase[k])) < 1e-6, "bar " + (k + 1) + " is bar 1 0.7 s a bar sooner, between its poses");
+                            Check(lowFor > 0 ? c == low && !moving && highFor == 0 : highFor > 0 ? c == high && !moving : moving,
+                                  "low, high or moving, as the centre says, at " + t);
+                            Check(Math.Abs(still - lowFor - highFor) < 1e-12 && (cue == R.Cue.Stop) == moving && (cue == R.Cue.Warn) == (!moving && still <= R.BarWarnSeconds)
+                                  && (cue == R.Cue.Go) == (!moving && still > R.BarWarnSeconds), "the post lamp: red while it moves, warning in a hold's last 0.8 s, green before");
+                            if (j % 50 == 0 && still > 1e-3)
+                                Check(!R.BarMoving(k, t + still - 1e-4) && R.BarMoving(k, t + still + 1e-4), "StillFor ends just as the bar starts to move");
+                            peak = Math.Max(peak, Math.Abs(c - last[k]) / .001);
+                            last[k] = c;
+                        }
+                    }
+                    Check(peak <= (high - low) * 1.5 / R.BarMove + .01 && peak > 3.8, "the bar at most 3.9 m/s: " + peak);
+                    // Walkers on the belt at a steady speed over the floor, the hips meeting each bar's line: low, high or moving at each.
+                    foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
+                    {
+                        double g = R.LowPathGroundSpeed(R.BarZ[1], v);
+                        int same = 0, starts = (int)Math.Round(cycle / .01);
+                        for (int j = 0; j < starts; j++)
+                        {
+                            double t0 = origin + (j + .5) * .01;
+                            int[] state = new int[3];
+                            for (int k = 0; k < 3; k++)
+                            {
+                                double t = t0 + (R.BarZ[k] - R.BarZ[0]) / g;
+                                state[k] = R.BarLowFor(k, t) > 0 ? 0 : R.BarHighFor(k, t) > 0 ? 1 : 2;
+                            }
+                            if (state[0] == state[1] && state[1] == state[2]) same++;
+                        }
+                        Check(Math.Abs(g - (v + R.LowBeltSpeed)) < 1e-12 && same <= .25 * starts,
+                              "on the belt at " + v + " m/s (" + g + " over the floor) the hips meet all three bars in one state from " + 100.0 * same / starts + " % of the start times");
+                    }
+                }
+                // The jump window: at its ends the feet are at the bar's top just as body and bar meet (rising) and part (falling).
+                foreach (double v in new[] { R.RunSpeed, R.SprintSpeed + R.LowBeltSpeed, R.SprintSpeed })
+                {
+                    R.BarJumpWindow(v, out double jumpFrom, out double jumpUntil);
+                    double g = 9.81 * 1.4, pass = R.BarPassHalf / v, rise = jumpFrom - pass, fall = jumpUntil + pass, apex = 4.9 / g, top = low + R.BarDiameter / 2;
+                    double yRise = 4.9 * rise - g * rise * rise / 2, yFall = 4.9 * apex - g * apex * apex / 2 - g * 1.15 * (fall - apex) * (fall - apex) / 2;
+                    Check(jumpFrom > 0 && jumpFrom < jumpUntil && rise < apex && fall > apex && Math.Abs(yRise - top) < 1e-9 && Math.Abs(yFall - top) < 1e-9,
+                          "a window to jump a low bar at " + v + " m/s over the floor, the feet over its top through it: " + jumpFrom + ".." + jumpUntil);
+                }
+                R.BarJumpWindow(R.RunSpeed, out double runFrom, out double runUntil);
+                R.BarJumpWindow(R.KingRunSpeed, out double kingFrom, out double kingUntil);
+                R.BarJumpWindow(R.RunSpeed + R.LowBeltSpeed, out double beltFrom, out double beltUntil);
+                Check(Math.Abs(runFrom - .308) < .002 && Math.Abs(runUntil - .389) < .002 && kingFrom >= kingUntil && beltFrom >= beltUntil,
+                      "at 2.5 m/s over the floor [0.308, 0.389) before the line; at a run on the belt (1.5 m/s over the floor) and at the king's run none (they run under the high pose): "
+                      + runFrom + ", " + runUntil + ", " + beltFrom + ", " + beltUntil + ", " + kingFrom + ", " + kingUntil);
+                for (int j = 0; j < 400; j++)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        double t = j * .0123 + VaultClocks[j % 2];
+                        Check(R.BarCentre(k, t, 0) == low && !R.BarMoving(k, t, 0) && R.BarLowFor(k, t, 0) == cycle && R.BarHighFor(k, t, 0) == 0 && R.BarStillFor(k, t, 0) == cycle
+                              && R.BarCue(k, t, 0) == R.Cue.Off, "BarLift 0: static at the low pose, the lamps dark");
+                    } });
+            Test("Royal vault low belt (R927): the low path's first 11.5 m (z 18..29.5, its full width) carry back along the way at 1.0 m/s under the three bars, ending 1.5 m before door 1's hinge line; a runner makes 1.5 m/s over it, a sprinter 2.6; the stretch costs a runner 3.07 s and a sprinter 1.23 s more; a standing pawn is carried back at 1.0 m/s; the ride true to a 1 ms walk and the low path's model on it", () => {
+                Check(R.BeltLow == 2 && R.BeltCount == 3 && R.LowBeltSpeed == -1.0 && R.LowBeltSpeed >= -1.5 && R.BeltSpeed(R.BeltLow, 0) == R.LowBeltSpeed && R.BeltCue(R.BeltLow, 0) == R.Cue.Stop,
+                      "belt 2 always runs back at 1.0 m/s (R518: 1.5 at most), red");
+                Check(R.LowBeltZ0 == R.LowPathZ0 && Math.Abs(R.LowBeltZ1 - (R.BulkheadZ[0] - 1.5)) < 1e-12 && R.BeltLength(R.BeltLow) == R.LowBeltZ1 - R.LowBeltZ0 && R.BeltLength(R.BeltLow) == 11.5,
+                      "from the low path's mouth to 1.5 m before door 1: 11.5 m");
+                foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
+                {
+                    Check(R.LowPathGroundSpeed(R.LowBeltZ0, v) == v + R.LowBeltSpeed && R.LowPathGroundSpeed(R.LowBeltZ1 - 1e-6, v) == v + R.LowBeltSpeed && R.LowPathGroundSpeed(R.LowBeltZ1, v) == v
+                          && R.LowPathGroundSpeed(R.LowBeltZ0 - 1e-6, v) == v, "over the floor at " + v + " m/s: v - 1.0 on the belt, v off it");
+                    foreach (double origin in VaultClocks)
+                        for (int j = 0; j < 20; j++)
+                        {
+                            double t = origin + j * .61, length = R.BeltLength(R.BeltLow), ride = R.BeltRideSeconds(R.BeltLow, t, v, length), z = 0, s = 0;
+                            while (z < length) { z += (v + R.BeltSpeed(R.BeltLow, t + s)) * .001; s += .001; }
+                            Check(Math.Abs(ride - s) <= .05 && Math.Abs(ride - length / (v + R.LowBeltSpeed)) <= .021, "the ride within 0.05 s of a 1 ms walk: " + ride + " / " + s);
+                        }
+                }
+                double length2 = R.BeltLength(R.BeltLow), costRun = length2 / (R.RunSpeed + R.LowBeltSpeed) - length2 / R.RunSpeed, costSprint = length2 / (R.SprintSpeed + R.LowBeltSpeed) - length2 / R.SprintSpeed;
+                Check(costRun >= 2.9 && costRun <= 3.1 && costSprint >= 1.1 && costSprint <= 1.3, "the stretch costs a runner " + costRun + " s and a sprinter " + costSprint + " s more (spec v5 3.3: 2.9-3.1, 1.2)");
+                double model = 0, model3 = 0;
+                for (int j = 0; j < 200; j++)
+                {
+                    model += R.ForkOneLowSeconds(.37 * j, R.RunSpeed) / 200;
+                    model3 += R.ForkOneLowSeconds(.37 * j, R.SprintSpeed) / 200;
+                }
+                double walk = (R.LowPathZ1 - R.LowPathZ0) / R.RunSpeed + R.Stair1Walk / R.RunSpeed;
+                Check(model > walk + costRun, "the low path's model rides the belt: " + model + " s at a run, the walk " + walk + " s and the belt " + costRun + " s");
+                Console.WriteLine("NOTE Royal vault low belt: the low path's model " + model.ToString("F2") + " s at a run (bars under their high pose only, the jump shut at 1.5 m/s over the floor), "
+                                  + model3.ToString("F2") + " s at a sprint"); });
+            Test("Royal vault doors (R927): two vault doors of two 3 m leaves at 90 deg x BulkheadOut, a door's leaves half a cycle apart and door 2 half a cycle from door 1; while no leaf moves one 3 m half stands wide open and the other is shut, and through a swap the opening slides across the middle, never under 1.75 m; a leaf's tip at most 3.9 m/s; BulkheadBlocked, ClearFor and the floor strips true to the leaves' reach", () => {
+                double cycle = R.BulkheadCycle, half = R.BulkheadHalfWidth, leaf = R.BulkheadLeafLength;
+                Check(half == 3 && leaf == half && R.BulkheadPhase[1] - R.BulkheadPhase[0] == cycle / 2 && R.BulkheadZ[0] == 31 && R.BulkheadZ[1] == 35.5 && R.BulkheadLeg == 1.6
+                      && Math.Abs(R.BulkheadRest - 1.4) < 1e-12, "a leaf as long as its half; door 2 3 s from door 1; legs of 1.6 s, holds of 1.4 s");
+                Check(R.BulkheadZ[0] + leaf < R.BulkheadZ[1] - R.BulkheadLeafThick / 2 && R.BulkheadZ[1] + leaf < R.LowPathZ1, "door 1's parked leaves short of door 2's hinge line, door 2's short of stair 1");
                 foreach (double origin in VaultClocks)
                     for (int b = 0; b < 2; b++)
                     {
                         int bb = b;
-                        double peak = 0, lastW = RoyalVaultRules.BulkheadOut(b, -1, origin), lastE = RoyalVaultRules.BulkheadOut(b, 1, origin);
-                        for (int k = 1; k <= (int)Math.Round(2 * cycle / .001); k++)
+                        double peak = 0, narrowest = 2 * half, lastW = R.BulkheadLeafAngle(b, -1, origin), lastE = R.BulkheadLeafAngle(b, 1, origin);
+                        for (int j = 1; j <= (int)Math.Round(2 * cycle / .001); j++)
                         {
-                            double t = origin + k * .001, w = RoyalVaultRules.BulkheadOut(b, -1, t), e = RoyalVaultRules.BulkheadOut(b, 1, t);
-                            Check(2 * width - travel * (w + e) >= 3.99, "a 4 m gap always open, bulkhead " + (b + 1) + " at " + t);
-                            Check(Math.Abs(e - RoyalVaultRules.BulkheadOut(b, -1, t + cycle / 2)) < 1e-6, "its panels half a cycle apart");
+                            double t = origin + j * .001, w = R.BulkheadLeafAngle(b, -1, t), e = R.BulkheadLeafAngle(b, 1, t);
+                            Check(Math.Abs(w - 90 * R.BulkheadOut(b, -1, t)) < 1e-12 && w >= 0 && w <= 90 && e >= 0 && e <= 90, "a leaf's angle is 90 x BulkheadOut");
+                            Check(Math.Abs(e - R.BulkheadLeafAngle(b, -1, t + cycle / 2)) < 1e-6, "its leaves half a cycle apart");
                             if (b == 1)
                                 for (int side = -1; side <= 1; side += 2)
-                                    Check(Math.Abs(RoyalVaultRules.BulkheadOut(1, side, t) - RoyalVaultRules.BulkheadOut(0, side, t - cycle / 2)) < 1e-6, "bulkhead 2 is bulkhead 1 half a cycle later");
-                            peak = Math.Max(peak, Math.Max(Math.Abs(w - lastW), Math.Abs(e - lastE)) * travel / .001);
+                                    Check(Math.Abs(R.BulkheadLeafAngle(1, side, t) - R.BulkheadLeafAngle(0, side, t - cycle / 2)) < 1e-6, "door 2 is door 1 half a cycle later");
+                            narrowest = Math.Min(narrowest, 2 * half - R.BulkheadLeafReach(b, -1, t) - R.BulkheadLeafReach(b, 1, t));
+                            if (w == lastW && e == lastE) Check((w == 0 && e == 90) || (w == 90 && e == 0), "while no leaf moves one half is wide open, the other shut, at " + t);
+                            peak = Math.Max(peak, Math.Max(Math.Abs(w - lastW), Math.Abs(e - lastE)) * Math.PI / 180 * leaf / .001);
                             lastW = w;
                             lastE = e;
                         }
-                        Check(peak <= 4.5 && peak > 3.9, "the panels at most 4.5 m/s: " + peak);
+                        Check(narrowest >= 1.75 && Math.Abs(narrowest - (2 * half - 2 * leaf * Math.Sin(Math.PI / 4))) <= .01, "the opening never under 1.75 m (both leaves at 45 deg mid-swap): " + narrowest);
+                        Check(peak <= 3.9 && peak > 3.5, "a leaf's tip at most 3.9 m/s: " + peak);
                         for (int side = -1; side <= 1; side += 2)
                         {
                             int sd = side;
-                            double open = VaultSeconds(t => RoyalVaultRules.BulkheadOut(bb, sd, t) == 0, origin, cycle, .001), most = 0, go = 0, warn = 0;
-                            Check(Math.Abs(open - 1.7) <= .005, "each half fully open 1.7 s a cycle: " + open);
-                            for (int k = 0; k < 600; k++)
+                            double open = VaultSeconds(t => R.BulkheadOut(bb, sd, t) == 0, origin, cycle, .001), most = 0, go = 0, warn = 0;
+                            Check(Math.Abs(open - R.BulkheadRest) <= .005, "each half wide open 1.4 s a cycle: " + open);
+                            for (int j = 0; j < 600; j++)
                             {
-                                double t = origin + (k + .5) * .01, c = RoyalVaultRules.BulkheadClearFor(b, side * width / 2, t);
-                                var cue = RoyalVaultRules.BulkheadCue(b, side, t);
+                                double t = origin + (j + .5) * .01, middle = side * half / 2, c = R.BulkheadClearFor(b, middle, t);
+                                var cue = R.BulkheadCue(b, side, t);
                                 most = Math.Max(most, c);
-                                Check(cue == RoyalVaultRules.Cue.Go ? c >= RoyalVaultRules.BulkheadWarnSeconds
-                                      : cue == RoyalVaultRules.Cue.Warn ? c > 0 && c < RoyalVaultRules.BulkheadWarnSeconds : cue == RoyalVaultRules.Cue.Stop && RoyalVaultRules.BulkheadBlocked(b, side * width / 2, t),
-                                      "the half's cue: go while its middle stays clear a second, warn in its last second, stop while shut");
-                                if (cue == RoyalVaultRules.Cue.Go) go += .01;
-                                if (cue == RoyalVaultRules.Cue.Warn) warn += .01;
+                                Check(cue == R.Cue.Go ? c >= R.BulkheadWarnSeconds : cue == R.Cue.Warn ? c > 0 && c < R.BulkheadWarnSeconds : cue == R.Cue.Stop && R.BulkheadBlocked(b, middle, t),
+                                      "the half's strip: green while its middle stays clear a second, warning in its last second, red while blocked");
+                                Check(c == 0 || c == cycle || (R.BulkheadBlocked(b, middle, t + c) && !R.BulkheadBlocked(b, middle, t + c - .02)), "ClearFor ends as the body is met");
+                                // A shut leaf blocks every body in its half; the other half's leaf parked, every body there is clear.
+                                if (R.BulkheadOut(b, side, t) == 1)
+                                    for (double off = .3; off <= half + 1e-9; off += .3) Check(R.BulkheadBlocked(b, side * (half - off), t), "a shut leaf blocks its whole half");
+                                if (R.BulkheadOut(b, side, t) == 0 && R.BulkheadOut(b, -side, t) == 1)
+                                    for (double off = .6; off <= half - 2 * R.BodyHalf + 1e-9; off += .3) Check(!R.BulkheadBlocked(b, side * (half - off), t), "the open half clear from beside the wall to near the middle");
+                                if (cue == R.Cue.Go) go += .01;
+                                if (cue == R.Cue.Warn) warn += .01;
                             }
-                            Check(Math.Abs(most - 2.84) <= .05, "the half's middle clear at most 2.84 s: " + most);
-                            Check(Math.Abs(go - 1.87) <= .05 && Math.Abs(warn - .98) <= .05, "go 1.87 s and warn 0.98 s a cycle: " + go + " / " + warn);
+                            Check(Math.Abs(most - 2.38) <= .05 && go > 1.2 && Math.Abs(warn - .98) <= .05, "a half's middle clear at most 2.38 s, green " + go + " s and warning " + warn + " s a cycle: " + most);
                         }
-                        double middle = 0;
-                        for (int k = 0; k < 600; k++) middle = Math.Max(middle, RoyalVaultRules.BulkheadClearFor(b, 0, origin + (k + .5) * .01));
-                        Check(middle < RoyalVaultRules.BulkheadWarnSeconds && Math.Abs(middle - .88) <= .05, "never a second clear in the corridor's middle: " + middle);
+                        double centre = 0;
+                        for (int j = 0; j < 600; j++) centre = Math.Max(centre, R.BulkheadClearFor(b, 0, origin + (j + .5) * .01));
+                        Check(centre < R.BulkheadWarnSeconds, "never a second clear on the low path's middle line, where the swaps meet: " + centre);
                     } });
-            Test("Royal vault dial hammers (R725): each head at body height 1.94 s of a 6 s turn, hammer 2 half a turn behind, sweeping -z at the bottom, the zones 4.5 m apart, a runner following the head in through before it comes round, the lamp red exactly at body height", () => {
-                double b = RoyalVaultRules.HammerBodyHalfAngle, dps = RoyalVaultRules.HammerDegreesPerSecond, turn = 360 / dps, zone = RoyalVaultRules.HammerZoneHalf;
-                double[] axle = RoyalVaultRules.HammerAxleZ;
+            Test("Royal vault hammers (R927): two dial hammers over the walkway's middle in the same phase, each head at body height 1.94 s of a 6 s turn, sweeping -z at the bottom, 0.2 m wider than the walkway each side; zone 1 3.3 m past J1, a 5.05 m rest cell, zone 2 ending before the landing; at a steady 2.5 to 3.6 m/s no start crosses zone 1, the cell and zone 2 inside one clear window (it takes 4.7 m/s); the lamps red exactly at body height; the hit (v5 3.4) throws a pawn sideways off the rail-less walkway, a knockdown pushed 5.5 m/s mostly away from the head's middle line", () => {
+                Check(R.HammerSidePush == 5.5 && R.HammerAlongShare == .25 && R.HammerLift == 1 && R.HammerKnockdown == 1,
+                      "spec v5 3.4's knock-off: 5.5 m/s at the most, a quarter along the sweep, 1 m/s up, always a knockdown");
+                double b = R.HammerBodyHalfAngle, dps = R.HammerDegreesPerSecond, turn = 360 / dps, zone = R.HammerZoneHalf;
+                double[] axle = R.HammerAxleZ;
                 Check(Math.Abs(b - 58.22) <= .05, "58.22 deg either side of hanging down: " + b);
-                Check(Math.Abs(VaultHammerLowest(0) - .1) < 1e-9 && Math.Abs(VaultHammerLowest(b) - RoyalVaultRules.HammerBodyTop) < 1e-9
-                      && Math.Abs(VaultHammerLowest(-b) - RoyalVaultRules.HammerBodyTop) < 1e-9, "hanging down the head passes 0.1 m over the walkway; at +-b its lowest corner is at body height");
+                Check(Math.Abs(VaultHammerLowest(0) - .1) < 1e-9 && Math.Abs(VaultHammerLowest(b) - R.HammerBodyTop) < 1e-9 && Math.Abs(VaultHammerLowest(-b) - R.HammerBodyTop) < 1e-9,
+                      "hanging down the head passes 0.1 m over the walkway; at +-b its lowest corner is at body height");
                 double far = 0;
-                for (int k = 0; k <= 2000; k++) far = Math.Max(far, VaultHammerReach(-b + b * k / 1000.0, RoyalVaultRules.HammerBodyTop));
-                Check(far <= zone - RoyalVaultRules.HammerBodyMargin + 1e-9 && far >= zone - RoyalVaultRules.HammerBodyMargin - .03, "a zone is the head's reach under body height and the margin: " + far);
-                Check(Math.Abs(RoyalVaultRules.HammerPhase(1) - RoyalVaultRules.HammerPhase(0) - turn / 2) < 1e-9, "the pair half a turn apart");
-                Check((axle[1] - zone) - (axle[0] + zone) >= 4.5 && axle[0] - zone >= RoyalVaultRules.J1Z1 + 2 && RoyalVaultRules.WalkZ1 - (axle[1] + zone) >= 2,
-                      "the zones apart with a 4.5 m cell between, 2 m of walkway before and after them");
+                for (int k = 0; k <= 2000; k++) far = Math.Max(far, VaultHammerReach(-b + b * k / 1000.0, R.HammerBodyTop));
+                Check(far <= zone - R.HammerBodyMargin + 1e-9 && far >= zone - R.HammerBodyMargin - .03, "a zone is the head's reach under body height and the margin: " + far);
+                Check(R.HammerPairSeconds == 0 && R.HammerPhase(1) == R.HammerPhase(0) && R.HammerAxleZ.Length == 2 && axle[0] == 65.5 && axle[1] == 77.5, "the pair in the same phase, axles at z 65.5 and 77.5");
+                Check(R.HammerAxleX == (R.WalkX0 + R.WalkX1) / 2 && Math.Abs(R.HammerAcross - (R.WalkX1 - R.WalkX0) - .4) < 1e-12 && Math.Abs(R.Gallery + R.HammerAxleAbove - 8.4) < 1e-12
+                      && R.DialX + R.DialThick / 2 < R.WalkX0, "over the walkway's middle, 0.2 m past its edges, the axles at y 8.4, the dials beside its west edge");
+                double cell = (axle[1] - zone) - (axle[0] + zone), first = axle[0] - zone - R.WalkZ0, end = R.WalkZ1 - (axle[1] + zone);
+                Check(cell >= 5 && Math.Abs(cell - 5.05) < .005 && first >= 3 && end > 0 && end < .05, "zone 1 " + first + " m past J1, a " + cell + " m cell, zone 2 ending " + end + " m before the landing");
                 foreach (double origin in VaultClocks)
                     for (int i = 0; i < 2; i++)
                     {
                         int ii = i;
-                        double window = VaultSeconds(t => RoyalVaultRules.HammerAtBody(ii, t), origin, turn, .001), stop = 0, warn = 0, go = 0, off = 0;
+                        double window = VaultSeconds(t => R.HammerAtBody(ii, t), origin, turn, .001), stop = 0, warn = 0, go = 0, off = 0;
                         Check(Math.Abs(window - 1.94) <= .02, "at body height 1.94 s a turn: " + window);
                         for (int k = 0; k < (int)Math.Round(turn / .001); k++)
                         {
-                            double t = origin + (k + .5) * .001, clear = RoyalVaultRules.HammerClearFor(i, t), since = RoyalVaultRules.HammerSinceClear(i, t);
-                            bool at = RoyalVaultRules.HammerAtBody(i, t);
-                            var cue = RoyalVaultRules.HammerCue(i, t);
-                            Check(cue == (at ? RoyalVaultRules.Cue.Stop : clear < 1 ? RoyalVaultRules.Cue.Warn : since < 1 ? RoyalVaultRules.Cue.Go : RoyalVaultRules.Cue.Off)
+                            double t = origin + (k + .5) * .001, clear = R.HammerClearFor(i, t), since = R.HammerSinceClear(i, t);
+                            bool at = R.HammerAtBody(i, t);
+                            var cue = R.HammerCue(i, t);
+                            Check(cue == (at ? R.Cue.Stop : clear < 1 ? R.Cue.Warn : since < 1 ? R.Cue.Go : R.Cue.Off)
                                   && (at ? clear == 0 && since == 0 : clear > 0 && Math.Abs(clear + since - (turn - window)) < .01), "the lamp: red exactly at body height, warning the second before, green the second after");
-                            if (cue == RoyalVaultRules.Cue.Stop) stop += .001;
-                            else if (cue == RoyalVaultRules.Cue.Warn) warn += .001;
-                            else if (cue == RoyalVaultRules.Cue.Go) go += .001;
+                            if (cue == R.Cue.Stop) stop += .001;
+                            else if (cue == R.Cue.Warn) warn += .001;
+                            else if (cue == R.Cue.Go) go += .001;
                             else off += .001;
-                            if (i == 1) Check(Math.Abs(RoyalVaultRules.Wrap(RoyalVaultRules.HammerAngle(1, t) - RoyalVaultRules.HammerAngle(0, t), 360) - 180) < 1e-4, "hammer 2 half a turn behind");
+                            if (i == 1) Check(R.HammerAngle(1, t) == R.HammerAngle(0, t), "hammer 2 in hammer 1's phase");
                         }
                         Check(Math.Abs(stop - window) < .002 && Math.Abs(warn - 1) < .002 && Math.Abs(go - 1) < .002 && Math.Abs(off - (turn - window - 2)) < .002, "red 1.94, warning 1, green 1, dark 2.06 s");
                         foreach (double target in new[] { 1.0, 359.0 })
                         {
-                            double t = origin + RoyalVaultRules.Wrap((target - RoyalVaultRules.HammerAngle(i, origin)) / dps, turn);
-                            double vz = (RoyalVaultRules.HammerHeadZ(i, t + 1e-3) - RoyalVaultRules.HammerHeadZ(i, t - 1e-3)) / 2e-3;
-                            Check(Math.Abs(RoyalVaultRules.Wrap(RoyalVaultRules.HammerAngle(i, t) - target + 180, 360) - 180) < 1e-3 && vz < 0, "at " + target + " deg the head sweeps -z: " + vz);
+                            double t = origin + R.Wrap((target - R.HammerAngle(i, origin)) / dps, turn);
+                            double vz = (R.HammerHeadZ(i, t + 1e-3) - R.HammerHeadZ(i, t - 1e-3)) / 2e-3;
+                            Check(Math.Abs(R.Wrap(R.HammerAngle(i, t) - target + 180, 360) - 180) < 1e-3 && vz < 0, "at " + target + " deg the head sweeps -z: " + vz);
                         }
-                        // A runner who sets off from the zone's edge as the head leaves body height crosses it before the head comes round.
-                        double leave = origin + RoyalVaultRules.Wrap((b + 1e-3 - RoyalVaultRules.HammerAngle(i, origin)) / dps, turn);
-                        Check(!RoyalVaultRules.HammerAtBody(i, leave) && RoyalVaultRules.HammerSinceClear(i, leave) < .001
-                              && RoyalVaultRules.HammerClearFor(i, leave) >= 2 * zone / RoyalVaultRules.RunSpeed, "following the head in, a runner is through in " + 2 * zone / RoyalVaultRules.RunSpeed + " s of " + RoyalVaultRules.HammerClearFor(i, leave));
-                    } });
-            Test("Royal vault crown press (R725): a 4.5 s cycle of sit, rise, up, warning and fall, the die easing up and falling onto the floor, its crush reaching 0.15 m round it and 0.3 m under it, a runner stepping in 0.30 to 1.88 s after a landing and a sprinter from 0.37 s clear of the wave and the crush, PressSafeToCross never wrong at a run or a sprint, the band the neck's full width, the cue red only in the wave and green only when a runner may step in", () => {
-                double period = RoyalVaultRules.PressPeriod, up = period - RoyalVaultRules.PressFall - RoyalVaultRules.PressWarnSeconds - RoyalVaultRules.PressSit - RoyalVaultRules.PressRise;
-                double band = RoyalVaultRules.PressBandZ1 - RoyalVaultRules.PressBandZ0, cross = band / RoyalVaultRules.RunSpeed;
-                Check(Math.Abs(up - 1.65) < 1e-9, "sit 0.4, rise 1.0, up 1.65, warning 1.2 and fall 0.25 make 4.5 s");
-                Check(RoyalVaultRules.PressDieAcross == 8 && RoyalVaultRules.PressX - RoyalVaultRules.PressDieAcross / 2 == RoyalVaultRules.BeltWestX0
-                      && RoyalVaultRules.PressBandZ0 == RoyalVaultRules.NeckZ0 && RoyalVaultRules.PressBandZ1 < RoyalVaultRules.NeckZ1 && Math.Abs(band - 6) < 1e-9,
-                      "a full-width band: the die as wide as the 8 m neck (x -6..2), 6 m of band from the neck's mouth");
-                // The builder makes the one crush shell from these; a standing piece under its reach needs the die 1.5 m up.
-                Check(RoyalVaultRules.PressCrushBeyond == .15 && RoyalVaultRules.PressCrushBelow == .3
-                      && RoyalVaultRules.PressHeadroom == RoyalVaultRules.HammerBodyTop + RoyalVaultRules.PressCrushBelow && Math.Abs(RoyalVaultRules.PressHeadroom - 1.5) < 1e-9,
+                    }
+                // No chaining: the hips from zone 1's start to zone 2's end at a steady speed, sampled every 10 ms; neither head at
+                // body height all the way means one clear window held both crossings.
+                double through = (axle[1] + zone) - (axle[0] - zone);
+                foreach (double origin in VaultClocks)
+                    for (int j = 0; j <= 11; j++)
+                    {
+                        double v = 2.5 + .1 * j;
+                        int chains = 0;
+                        for (int k = 0; k < (int)Math.Round(turn / .01); k++)
+                        {
+                            double t0 = origin + (k + .5) * .01;
+                            bool clear = true;
+                            for (double s = 0; s <= through / v + 1e-9 && clear; s += .01) clear = !R.HammerAtBody(0, t0 + s) && !R.HammerAtBody(1, t0 + s);
+                            if (clear) chains++;
+                        }
+                        Check(chains == 0, "at " + v + " m/s nobody crosses both zones and the cell inside one clear window: " + chains + " starts did");
+                    }
+                Check(through / (turn - 2 * b / dps) > 4.6, "chaining both takes " + through / (turn - 2 * b / dps) + " m/s"); });
+            Test("Royal vault climb (R927): the face's three 2 m files across the walkway's width, each with a drawer in the band 1.5..2.5 m up punching out 0.35 m on a 4.8 s cycle, the files 1.6 s apart so at most one is out at a time; a pawn climbs the 4 m in 3.78 s on 42 % of its stamina, a rook on 60 %; whenever a file's lamp is green its next punch is 2.4 s and more away (v5 C-F2) and a pawn latching at the foot then has its body out of the band 0.32 s and more before it; the lamps and ClimbSafeToLatch true to the drawers; a punched climber drops at most 2.5 m onto its feet", () => {
+                double cycle = R.ClimbCycle, h = R.FaceTop - R.FaceFoot;
+                Check(Math.Abs(cycle - 4.8) < 1e-12 && R.ClimbRest == 3.3 && R.ClimbOut == .3 && R.ClimbHold == .6 && R.ClimbIn == .6 && R.ClimbFiles == 3 && R.ClimbPhase.Length == 3,
+                      "rest 3.3, out 0.3, hold 0.6, in 0.6: 4.8 s; three files");
+                Check(R.FaceZ == R.LandingZ1 && R.FaceZ == R.V1Z0 && R.FaceX0 == R.WalkX0 && R.FaceX1 == R.WalkX1 && h == 4 && R.FaceFoot == R.Gallery && R.FaceTop == R.Roof
+                      && Math.Abs(R.ClimbFiles * R.ClimbFileWide - (R.FaceX1 - R.FaceX0)) < 1e-12 && R.ClimbBandLow - R.FaceFoot == 1.5 && R.ClimbBandHigh - R.FaceFoot == 2.5
+                      && Math.Abs(R.ClimbFaceFrontZ - 86.8) < 1e-12 && R.ClimbDrawerTravel == .35 && R.FaceFoot + R.HammerBodyTop < R.ClimbBandLow && Math.Abs(R.ClimbProbeY - 4.75) < 1e-12,
+                      "the face over the landing, as wide as the walkway, 4 m tall; the band 1.5..2.5 m up, over a pawn standing at the foot; the span probes the low plate at 4.75 m");
+                for (int k = 0; k < 3; k++)
+                    Check(Math.Abs(R.ClimbFileX(k) - (-2 + 2 * k)) < 1e-12 && R.ClimbFileAt(R.ClimbFileX(k)) == k && Math.Abs(R.ClimbPhase[k] - 1.6 * k) < 1e-12, "file " + k + " at x " + R.ClimbFileX(k) + ", 1.6 s a file");
+                Check(R.ClimbFileAt(R.FaceX0 - .01) == -1 && R.ClimbFileAt(R.FaceX1 + .01) == -1 && R.ClimbFileAt(R.FaceX1) == 2 && R.ClimbFileAt(R.FaceX0) == 0, "the files cover the face");
+                double rook = ChessPieces.Stats(PieceKind.Rook).Climb;
+                Check(Math.Abs(R.ClimbSeconds(h, 1) - 3.783) < .002 && R.ClimbStaminaShare(h, 1) <= .55 && Math.Abs(R.ClimbStaminaShare(h, 1) - .417) < .002
+                      && R.ClimbStaminaShare(h, rook) <= .80 && Math.Abs(R.ClimbStaminaShare(h, rook) - .595) < .002 && Math.Abs(R.ClimbSeconds(h, rook) - 5.212) < .002,
+                      "a pawn 3.78 s on " + R.ClimbStaminaShare(h, 1) + " of its stamina, a rook " + R.ClimbSeconds(h, rook) + " s on " + R.ClimbStaminaShare(h, rook));
+                Check(Math.Abs(R.ClimbBandEnters(1) - .417) < .001 && Math.Abs(R.ClimbBandLeaves(1) - 2.083) < .001 && R.ClimbGoSeconds == 2.4 && R.ClimbGoSeconds - R.ClimbBandLeaves(1) > .3
+                      && R.ClimbBandLeaves(rook) > R.ClimbGoSeconds && R.ClimbBandLeaves(rook) < R.ClimbRest,
+                      "a pawn's body in the band 0.42..2.08 s after latching, out of it 0.32 s before ClimbGoSeconds; a rook's 2.98 s outlasts it but not the whole rest (latch as a drawer goes in)");
+                Check(R.LandingImpact(R.ClimbBandHigh - R.FaceFoot) < R.LandingKnockdown, "a climber punched off drops at most 2.5 m and lands on its feet");
+                foreach (double origin in VaultClocks)
+                {
+                    double peak = 0;
+                    double[] lastFront = new double[3], green = new double[3];
+                    for (int k = 0; k < 3; k++) lastFront[k] = R.ClimbDrawerFrontZ(k, origin);
+                    for (int j = 1; j <= (int)Math.Round(2 * cycle / .001); j++)
+                    {
+                        double t = origin + j * .001;
+                        int outNow = 0;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            double o = R.ClimbDrawerOut(k, t), front = R.ClimbDrawerFrontZ(k, t), punchIn = R.ClimbPunchIn(k, t);
+                            bool punching = R.ClimbPunching(k, t), resting = punchIn > 0 && punchIn <= R.ClimbRest;
+                            var cue = R.ClimbFileCue(k, t);
+                            Check(o >= 0 && o <= 1 && Math.Abs(front - (R.ClimbFaceFrontZ - R.ClimbDrawerTravel * o)) < 1e-12 && Math.Abs(o - R.ClimbDrawerOut(0, t + R.ClimbPhase[k])) < 1e-6,
+                                  "file " + k + " is file 0 1.6 s a file sooner, its front between flush and 0.35 m out");
+                            Check((!resting || o == 0) && (!punching || punchIn == 0) && (punching || punchIn > 0) && (cue == R.Cue.Stop) == !resting,
+                                  "in at rest; the lamp red while the drawer is out or moving");
+                            Check(cue == R.Cue.Stop || (cue == R.Cue.Warn) == (punchIn <= R.ClimbWarnSeconds) && (cue == R.Cue.Go) == (punchIn >= R.ClimbGoSeconds),
+                                  "warning in the rest's last second, green while the punch is 2.4 s and more away, dark between");
+                            if (cue == R.Cue.Go)
+                            {
+                                green[k] += .001;
+                                Check(R.ClimbBandLeaves(1) < punchIn && R.ClimbSafeToLatch(k, t, 1), "green: a pawn latching now is out of the band before the punch");
+                                for (int q = 0; q <= 10; q++) Check(R.ClimbDrawerOut(k, t + R.ClimbBandLeaves(1) * q / 10) == 0, "green: the drawer stays in while the pawn climbs past it");
+                            }
+                            if (j % 7 == 0)
+                            {
+                                // ClimbSafeToLatch, stepped through: the body's band crossing inside a rest.
+                                bool clean = true;
+                                for (double s = R.ClimbBandEnters(1); s <= R.ClimbBandLeaves(1) + 1e-9; s += .01)
+                                {
+                                    double pin = R.ClimbPunchIn(k, t + s);
+                                    clean &= pin > 0 && pin <= R.ClimbRest;
+                                }
+                                double pinEnd = R.ClimbPunchIn(k, t + R.ClimbBandLeaves(1));
+                                clean &= pinEnd > 0 && pinEnd <= R.ClimbRest;
+                                Check(clean == R.ClimbSafeToLatch(k, t, 1) || Math.Abs(R.Wrap(t + R.ClimbPhase[k] + R.ClimbBandEnters(1), cycle) + R.ClimbBandLeaves(1) - R.ClimbBandEnters(1) - R.ClimbRest) < .02,
+                                      "ClimbSafeToLatch as the climb stepped through, at " + t);
+                            }
+                            if (!resting) outNow++;
+                            peak = Math.Max(peak, Math.Abs(front - lastFront[k]) / .001);
+                            lastFront[k] = front;
+                        }
+                        Check(outNow <= 1, "at most one drawer out or moving at a time, at " + t);
+                    }
+                    Check(peak <= 1.76 && peak > 1.7, "a drawer front at most 1.75 m/s: " + peak);
+                    for (int k = 0; k < 3; k++) Check(Math.Abs(green[k] - 2 * (R.ClimbRest - R.ClimbGoSeconds)) <= .005 && Math.Abs(green[k] / 2 - .9) <= .005, "each lamp green 0.9 s a cycle: " + green[k] / 2);
+                } });
+            Test("Royal vault crown press (R927): a 5 s cycle of sit, rise, up, warning and fall, the die easing up and falling onto the floor, its crush reaching 0.15 m round it and 0.3 m under it; a die as wide as the court over a 7.6 m band inside it; a runner stepping in 0.30 to 1.74 s after a landing, 1.44 s a period, a sprinter 2.34 s from 0.37 s, PressSafeToCross never wrong at a run or a sprint; the cue red only in the wave and green only when a runner may step in; CP5 and CP6 1.5 m and more outside the band", () => {
+                double period = R.PressPeriod, up = period - R.PressFall - R.PressWarnSeconds - R.PressSit - R.PressRise;
+                double band = R.PressBandZ1 - R.PressBandZ0, cross = band / R.RunSpeed;
+                Check(Math.Abs(up - 2.15) < 1e-9 && period == 5, "sit 0.4, rise 1.0, up 2.15, warning 1.2 and fall 0.25 make 5 s");
+                Check(R.PressX - R.PressDieAcross / 2 == R.CourtX0 && R.PressX + R.PressDieAcross / 2 == R.CourtX1 && R.PressDieAlong == 4 && Math.Abs(band - 7.6) < 1e-9 && R.PressX == 20
+                      && Math.Abs(R.PressBandZ0 - 55.2) < 1e-9 && R.PressBandZ0 > R.BridgeZ1 && R.PressBandZ0 - R.CourtZ0 > 5 && R.PressBandZ1 < R.CourtZ1,
+                      "a full-width die: as wide as the court (x 16..24, c4), a 7.6 m band z 55.2..62.8 inside it, north of the bridge's mouth");
+                Check(R.PressBandZ0 - R.CheckpointZ[5] >= 1.5 && R.CheckpointZ[6] - R.PressBandZ1 >= 1.5 && R.CheckpointZ[5] + R.CheckpointBoxZ[5] / 2 < R.PressBandZ0
+                      && R.CheckpointZ[6] - R.CheckpointBoxZ[6] / 2 > R.PressBandZ1 && R.CheckpointZ[6] + R.CheckpointBoxZ[6] / 2 <= R.StripZ0,
+                      "CP5 " + (R.PressBandZ0 - R.CheckpointZ[5]) + " m south of the band, CP6 " + (R.CheckpointZ[6] - R.PressBandZ1) + " m north of it, their boxes outside it, CP6's before the leaves");
+                Check(R.PressCrushBeyond == .15 && R.PressCrushBelow == .3 && R.PressHeadroom == R.HammerBodyTop + R.PressCrushBelow && Math.Abs(R.PressHeadroom - 1.5) < 1e-9,
                       "the crush reaches 0.15 m round the die and 0.3 m under it, so a 1.2 m piece is clear under it with the die's bottom 1.5 m up");
-                var stages = new[] { RoyalVaultRules.PressStage.Down, RoyalVaultRules.PressStage.Rising, RoyalVaultRules.PressStage.Up, RoyalVaultRules.PressStage.Warning, RoyalVaultRules.PressStage.Falling };
-                double[] seconds = { RoyalVaultRules.PressSit, RoyalVaultRules.PressRise, up, RoyalVaultRules.PressWarnSeconds, RoyalVaultRules.PressFall };
+                var stages = new[] { R.PressStage.Down, R.PressStage.Rising, R.PressStage.Up, R.PressStage.Warning, R.PressStage.Falling };
+                double[] seconds = { R.PressSit, R.PressRise, up, R.PressWarnSeconds, R.PressFall };
                 foreach (double origin in VaultClocks)
                 {
                     for (int n = 0; n < stages.Length; n++)
                     {
                         var stage = stages[n];
-                        double spent = VaultSeconds(t => RoyalVaultRules.PressAt(t) == stage, origin, period, .001);
+                        double spent = VaultSeconds(t => R.PressAt(t) == stage, origin, period, .001);
                         Check(Math.Abs(spent - seconds[n]) <= .002, stage + " for " + spent + " s");
                     }
-                    double last = RoyalVaultRules.PressLowered(origin);
+                    double last = R.PressLowered(origin);
                     for (int k = 1; k <= (int)Math.Round(2 * period / .01); k++)
                     {
-                        double t = origin + k * .01, l = RoyalVaultRules.PressLowered(t);
-                        Check(l >= 0 && l <= 1 && Math.Abs(RoyalVaultRules.PressDieBottom(t) - RoyalVaultRules.PressDrop * (1 - l)) < 1e-9, "lowered 0..1, the die's bottom from it");
-                        if (RoyalVaultRules.PressAt(origin + (k - 1) * .01) != RoyalVaultRules.PressStage.Falling) Check(Math.Abs(l - last) <= .05, "the die eases: " + (l - last) + " in 10 ms at " + t);
+                        double t = origin + k * .01, l = R.PressLowered(t);
+                        Check(l >= 0 && l <= 1 && Math.Abs(R.PressDieBottom(t) - R.PressDrop * (1 - l)) < 1e-9, "lowered 0..1, the die's bottom from it");
+                        if (R.PressAt(origin + (k - 1) * .01) != R.PressStage.Falling) Check(Math.Abs(l - last) <= .05, "the die eases: " + (l - last) + " in 10 ms at " + t);
                         last = l;
                     }
-                    double landing = origin + RoyalVaultRules.PressLandsIn(origin);
-                    Check(RoyalVaultRules.PressLowered(landing - 1e-5) > 1 - 1e-3 && RoyalVaultRules.PressLowered(landing + 1e-5) == 1 && RoyalVaultRules.PressDieBottom(landing + 1e-5) == 0,
-                          "the fall reaches the floor at the landing");
-                    for (int k = 0; .30 + k * .05 < 1.88 - 1e-9; k++)
+                    double landing = origin + R.PressLandsIn(origin);
+                    Check(R.PressLowered(landing - 1e-5) > 1 - 1e-3 && R.PressLowered(landing + 1e-5) == 1 && R.PressDieBottom(landing + 1e-5) == 0, "the fall reaches the floor at the landing");
+                    for (int k = 0; .30 + k * .05 < 1.74 - 1e-9; k++)
                     {
                         // 10 us past e, so the rounding of landing + e never starts the walk a hair before it
                         double e = .30 + k * .05, t = landing + e + 1e-5;
-                        Check(VaultPressCrossing(t, RoyalVaultRules.RunSpeed) && RoyalVaultRules.PressSafeToCross(t, cross) && RoyalVaultRules.PressCue(t) == RoyalVaultRules.Cue.Go,
-                              "a runner may step in " + e + " s after a landing");
+                        Check(VaultPressCrossing(t, R.RunSpeed) && R.PressSafeToCross(t, cross) && R.PressCue(t) == R.Cue.Go, "a runner may step in " + e + " s after a landing");
                     }
                     double rule = 0, walked = 0, sprint = 0, firstSprint = double.NaN;
                     for (int k = 0; k < (int)Math.Round(period / .01); k++)
                     {
                         double e = (k + .5) * .01, t = landing + e;
-                        bool safe = RoyalVaultRules.PressSafeToCross(t, cross), clear = VaultPressCrossing(t, RoyalVaultRules.RunSpeed);
-                        bool sprints = RoyalVaultRules.PressSafeToCross(t, band / RoyalVaultRules.SprintSpeed);
+                        bool safe = R.PressSafeToCross(t, cross), clear = VaultPressCrossing(t, R.RunSpeed), sprints = R.PressSafeToCross(t, band / R.SprintSpeed);
                         Check(clear || !safe, "PressSafeToCross never sends a runner into the wave or the crush, " + e + " s after a landing");
-                        // R725: by its middle alone, from 0.33 s it sent a sprinter's front under the die while the bottom was 1.05 m up.
-                        Check(VaultPressCrossing(t, RoyalVaultRules.SprintSpeed) || !sprints, "nor a sprinter, " + e + " s after a landing");
-                        var cue = RoyalVaultRules.PressCue(t);
-                        Check((cue == RoyalVaultRules.Cue.Stop) == (RoyalVaultRules.PressSinceLanding(t) < RoyalVaultRules.PressWaveSeconds) && (cue == RoyalVaultRules.Cue.Go) == (safe && cue != RoyalVaultRules.Cue.Stop),
+                        Check(VaultPressCrossing(t, R.SprintSpeed) || !sprints, "nor a sprinter, " + e + " s after a landing");
+                        var cue = R.PressCue(t);
+                        Check((cue == R.Cue.Stop) == (R.PressSinceLanding(t) < R.PressWaveSeconds) && (cue == R.Cue.Go) == (safe && cue != R.Cue.Stop),
                               "red only in the wave, green just while a runner may step in, " + e + " s after a landing");
                         if (safe) rule += .01;
                         if (clear) walked += .01;
@@ -1321,323 +1895,829 @@ public static class NetworkCoreTests
                             if (double.IsNaN(firstSprint)) firstSprint = e;
                         }
                     }
-                    Check(Math.Abs(rule - 1.58) <= .02 && Math.Abs(walked - rule - .1) <= .02, "runners may step in 1.58 s a cycle, 0.1 s inside what the walk allows: " + rule + " / " + walked);
-                    Check(Math.Abs(sprint - 2.28) <= .03 && Math.Abs(firstSprint - .37) <= .015, "sprinters 2.28 s a cycle from 0.37 s: " + sprint + " from " + firstSprint);
+                    Check(rule >= 1.2 && Math.Abs(rule - 1.44) <= .02 && walked - rule >= -1e-9 && walked - rule <= .12, "runners may step in 1.44 s a period, inside what the walk allows: " + rule + " / " + walked);
+                    Check(Math.Abs(sprint - 2.34) <= .03 && Math.Abs(firstSprint - .375) <= .015, "sprinters 2.34 s a period from 0.37 s: " + sprint + " from " + firstSprint);
                 } });
-            Test("Royal vault belts (R725): the west belt always back at 1 m/s, the east one stopped then back at 1.5 m/s by 5 s halves, never forward nor faster back (R518), easing between, warning in the stopped half's last second, the slats' travel and the ride times true", () => {
-                double c = 2 * RoyalVaultRules.EastHalf, length = RoyalVaultRules.BeltZ1 - RoyalVaultRules.BeltZ0;
-                Check(RoyalVaultRules.BeltSplitX - RoyalVaultRules.BeltWestX0 == 5 && RoyalVaultRules.BeltEastX1 - RoyalVaultRules.BeltSplitX == 5 && length == 14, "two 5 m belts side by side, 14 m long");
-                Check(RoyalVaultRules.WestBeltSpeed == -1.0 && RoyalVaultRules.EastStopSpeed == 0 && RoyalVaultRules.EastBackSpeed == -1.5 && RoyalVaultRules.EastHalf == 5,
-                      "west -1.0; east 0 then -1.5 by 5 s halves");
-                Check(RoyalVaultRules.BeltTravel(0, 0) == 0 && RoyalVaultRules.BeltTravel(1, 0) == 0, "the slats' travel counts from clock 0");
+            Test("Royal vault belts (R927): the bridge always carries riders back toward J1 at 1.0 m/s, the strip's belt back along the way at 1.2 m/s and the low path's (v5 3.3) at 1.0 m/s, constantly, never forward nor faster than 1.5 m/s (R518), their lamps red; the slats' travel the closed form, the ride times true to a 1 ms walk", () => {
+                Check(R.BeltBridge == 0 && R.BeltStrip == 1 && R.BeltLow == 2 && R.BeltCount == 3 && R.BridgeBeltSpeed == -1.0 && R.StripBeltSpeed == -1.2 && R.LowBeltSpeed == -1.0
+                      && R.BeltLength(R.BeltBridge) == R.BridgeX1 - R.BridgeX0 && R.BeltLength(R.BeltStrip) == R.StripZ1 - R.StripZ0 && R.BeltLength(R.BeltBridge) == 6 && R.BeltLength(R.BeltStrip) == 24
+                      && R.BeltLength(R.BeltLow) == 11.5 && R.StripBeltX1 - R.StripBeltX0 == 2, "the bridge 6 m along x at -1.0, the strip's 2 m belt 24 m along z at -1.2, the low path's 11.5 m at -1.0");
+                Check(R.BeltTravel(0, 0) == 0 && R.BeltTravel(1, 0) == 0 && R.BeltTravel(2, 0) == 0, "the slats' travel counts from clock 0");
                 foreach (double origin in VaultClocks)
                 {
-                    double last = RoyalVaultRules.BeltSpeed(1, origin), stopped = 0, back = 0, warned = 0;
-                    for (int k = 1; k <= (int)Math.Round(2 * c / .01); k++)
+                    for (int k = 0; k < 1000; k++)
                     {
-                        double t = origin + k * .01, v = RoyalVaultRules.BeltSpeed(1, t), u = RoyalVaultRules.Wrap(t, c), left = RoyalVaultRules.EastStoppedFor(t);
-                        bool warn = RoyalVaultRules.EastWarn(t);
-                        Check(RoyalVaultRules.BeltSpeed(0, t) == RoyalVaultRules.WestBeltSpeed, "the west belt always back at 1.0 m/s");
-                        Check(v >= RoyalVaultRules.EastBackSpeed && v <= 0, "never forward, never back faster than 1.5 m/s (R518): " + v);
-                        Check(Math.Abs(v - last) <= .06, "the east belt eases: " + (v - last) + " in 10 ms");
-                        if (u > RoyalVaultRules.EastRamp + 1e-6 && u < RoyalVaultRules.EastHalf - 1e-6) Check(v == RoyalVaultRules.EastStopSpeed && left > 0, "stopped through the first half");
-                        if (u > RoyalVaultRules.EastHalf + RoyalVaultRules.EastRamp + 1e-6 && u < c - 1e-6) Check(v == RoyalVaultRules.EastBackSpeed && left == 0, "back through the second half");
-                        Check(warn == (left > 0 && left <= RoyalVaultRules.EastWarnSeconds) && (!warn || v == 0), "the warning in the stopped half's last second");
-                        Check(RoyalVaultRules.BeltCue(0, t) == RoyalVaultRules.Cue.Stop && RoyalVaultRules.BeltCue(1, t) == (warn ? RoyalVaultRules.Cue.Warn : left > 0 ? RoyalVaultRules.Cue.Go : RoyalVaultRules.Cue.Stop),
-                              "the belt cues: the west one red, the east one green while stopped, warning, red while it runs back");
-                        for (int belt = 0; belt < 2; belt++)
+                        double t = origin + k * .0137;
+                        for (int belt = 0; belt < R.BeltCount; belt++)
                         {
-                            double rate = (RoyalVaultRules.BeltTravel(belt, t + 1e-3) - RoyalVaultRules.BeltTravel(belt, t - 1e-3)) / 2e-3;
-                            Check(Math.Abs(rate - RoyalVaultRules.BeltSpeed(belt, t)) <= 1e-3, "the slats move at the belt's speed: " + rate + " / " + RoyalVaultRules.BeltSpeed(belt, t) + " at " + t);
+                            double v = R.BeltSpeed(belt, t), rate = (R.BeltTravel(belt, t + 1e-3) - R.BeltTravel(belt, t - 1e-3)) / 2e-3;
+                            Check(v == (belt == 0 ? R.BridgeBeltSpeed : belt == 1 ? R.StripBeltSpeed : R.LowBeltSpeed) && v < 0 && v >= -1.5 && R.BeltCue(belt, t) == R.Cue.Stop,
+                                  "always back, never faster than 1.5 m/s, red");
+                            Check(R.BeltTravel(belt, t) == v * t && Math.Abs(rate - v) <= 1e-3, "the slats move at the belt's speed: " + rate + " at " + t);
                         }
-                        if (v == 0) stopped += .01;
-                        if (v == RoyalVaultRules.EastBackSpeed) back += .01;
-                        if (warn) warned += .01;
-                        last = v;
                     }
-                    Check(Math.Abs(stopped - 9) <= .02 && Math.Abs(back - 9) <= .02 && Math.Abs(warned - 2) <= .02, "4.5 s stopped, 4.5 s back, a 1 s warning a cycle: " + stopped + ", " + back + ", " + warned);
-                    double eastRun = 0;
-                    foreach (double v in new[] { RoyalVaultRules.RunSpeed, 3.1, RoyalVaultRules.SprintSpeed })
-                        for (int j = 0; j < 50; j++)
+                    foreach (double v in new[] { R.RunSpeed, 3.1, R.SprintSpeed })
+                        for (int j = 0; j < 20; j++)
                         {
-                            double t = origin + j * c / 50 + .0123, west = 0;
-                            for (int belt = 0; belt < 2; belt++)
+                            double t = origin + j * .73 + .0123;
+                            for (int belt = 0; belt < R.BeltCount; belt++)
                             {
-                                double z = 0, s = 0, ride = RoyalVaultRules.BeltRideSeconds(belt, t, v, length);
-                                while (z < length) { z += (v + RoyalVaultRules.BeltSpeed(belt, t + s)) * .001; s += .001; }
-                                Check(Math.Abs(ride - s) <= .05, "the ride within 0.05 s of a 1 ms walk: " + ride + " / " + s);
-                                if (belt == 0) west = ride;
-                                else if (v == RoyalVaultRules.RunSpeed)
-                                {
-                                    Check(ride < west, "at a run the east belt is always the faster ride: " + ride + " / " + west);
-                                    eastRun += ride / 50;
-                                }
+                                double length = R.BeltLength(belt), z = 0, s = 0, ride = R.BeltRideSeconds(belt, t, v, length);
+                                while (z < length) { z += (v + R.BeltSpeed(belt, t + s)) * .001; s += .001; }
+                                Check(Math.Abs(ride - s) <= .05 && Math.Abs(ride - length / (v + R.BeltSpeed(belt, t))) <= .021, "the ride within 0.05 s of a 1 ms walk: " + ride + " / " + s);
                             }
-                            if (v == RoyalVaultRules.RunSpeed) Check(Math.Abs(west - 9.34) < .01, "the west ride 9.34 s at a run: " + west);
                         }
-                    Check(Math.Abs(eastRun - 7.78) <= .05, "the east ride 7.78 s at a run on average: " + eastRun);
+                    double bridge = R.BeltRideSeconds(R.BeltBridge, origin, R.RunSpeed, R.BeltLength(R.BeltBridge));
+                    Check(Math.Abs(bridge - 4.0) <= .021, "a runner crosses the bridge in 4.0 s, not 2.4: " + bridge);
                 } });
-            Test("Royal vault pad (R725): the knight's leap at 10.76 up and 5.06 forward for 1.719 s, every catch up to 0.6 m outside the trigger clearing the shelf's lip and the rails by 0.5 m and landing between the shelf's rails short of the drawers, softly", () => {
-                RoyalVaultRules.PadThrow(out double up, out double vx, out double vz, out double seconds);
-                Check(Math.Abs(up - 10.76) <= .02 && Math.Abs(vz - 5.06) <= .02 && Math.Abs(seconds - 1.719) <= .005, "10.76 up, 5.06 forward, 1.719 s: " + up + ", " + vz + ", " + seconds);
-                RoyalVaultRules.PadFlight(RoyalVaultRules.PadX, RoyalVaultRules.PadZ, seconds, out double cx, out double cy, out double cz);
-                Check(Math.Abs(cx - RoyalVaultRules.PadLandX) < 1e-9 && Math.Abs(cy - RoyalVaultRules.PadLandY) < 1e-9 && Math.Abs(cz - RoyalVaultRules.PadLandZ) < 1e-9, "the pad's middle lands on the landing");
-                Check(Math.Abs(RoyalVaultRules.PadFloor + up * up / (2 * RoyalVaultRules.PadGravity) - RoyalVaultRules.PadLandY - RoyalVaultRules.PadClearance) < 1e-9, "the apex PadClearance over the landing");
-                // What a flight passes (x0, x1, z0, z1, top): the shelf's lip (its south edge), the shelf's east and west rails
-                // over the landing zone, the east belt's rail, the approach's north-east rail; rails 0.3 m thick, 1.2 m tall.
-                const double rail = .3, tall = 1.2, body = RoyalVaultRules.BodyHalf;
-                var over = new[]
+            Test("Royal vault roof drawers (R927): three drawers sweeping the ledge's full width out of the cabinet to its open west edge on a 4.8 s cycle, each 1.6 s ahead of the one before (a wave toward the walker); the faces within the ledge and at most 5.5 m/s; 1.8 m cells between them never swept; the warning in the rest's last second; a body on the ledge's middle line blocked 1.62 s and clear at most 3.18 s a cycle; at 2.5, 3.1 and 3.6 m/s at most 20 % of the start times pass all three without stopping", () => {
+                double cycle = R.DrawerCycle, half = R.DrawerLong / 2;
+                double[] dz = R.DrawerZ;
+                Check(Math.Abs(cycle - 4.8) < 1e-9 && R.DrawerZ.Length == 3 && R.DrawerPhase[0] == 0 && R.DrawerPhase[1] == 1.6 && R.DrawerPhase[2] == 3.2, "4.8 s a cycle, each drawer 1.6 s ahead of the one before");
+                Check(R.DrawerTravel == R.ShelfX1 - R.ShelfX0 && R.DrawerTravel == 4 && R.ShelfX0 == R.V1X0 && R.ShelfX1 == R.CabinetX0 && R.ShelfX == -3 && R.ShelfZ0 == R.ApronZ1,
+                      "a drawer sweeps the ledge's full width (x -5..-1, c4), from the cabinet's face to V1's open west edge");
+                Check(dz[0] - half >= R.ShelfOpenZ0 && dz[2] + half <= R.ShelfOpenZ1 && R.ShelfOpenZ1 == R.HopZ0, "the drawers inside the ledge's open stretch, short of the hop");
+                for (int i = 0; i + 1 < dz.Length; i++)
                 {
-                    new[] { RoyalVaultRules.ShelfX0, RoyalVaultRules.ShelfX1, RoyalVaultRules.ShelfZ0, RoyalVaultRules.ShelfZ0, RoyalVaultRules.PadLandY },
-                    new[] { RoyalVaultRules.ShelfX1, RoyalVaultRules.ShelfX1 + rail, RoyalVaultRules.ShelfZ0, RoyalVaultRules.ShelfOpenZ0, RoyalVaultRules.PadLandY + tall },
-                    new[] { RoyalVaultRules.ShelfX0 - rail, RoyalVaultRules.ShelfX0, RoyalVaultRules.ShelfZ0, RoyalVaultRules.ShelfOpenZ0, RoyalVaultRules.PadLandY + tall },
-                    new[] { RoyalVaultRules.BeltEastX1, RoyalVaultRules.BeltEastX1 + rail, RoyalVaultRules.BeltZ0, RoyalVaultRules.ShelfZ0, RoyalVaultRules.PadFloor + tall },
-                    new[] { RoyalVaultRules.BeltEastX1 + rail, 14.0, RoyalVaultRules.ApproachZ1, RoyalVaultRules.ApproachZ1 + rail, RoyalVaultRules.PadFloor + tall },
-                };
-                double least = double.MaxValue;
-                foreach (double outside in new[] { 0, .3, RoyalVaultRules.PadCatch })
-                    for (int side = 0; side < 4; side++)
-                        for (int j = 0; j < 13; j++)
-                        {
-                            // Ground points round the trigger's edge pushed out by `outside`, 13 a side; sameThrow keeps each one's offset.
-                            double h = RoyalVaultRules.PadSize / 2 + outside, along = -h + 2 * h * j / 12;
-                            double x0 = RoyalVaultRules.PadX + (side == 0 ? -h : side == 1 ? h : along), z0 = RoyalVaultRules.PadZ + (side == 2 ? -h : side == 3 ? h : along);
-                            for (int k = 0; k * .002 <= seconds; k++)
-                            {
-                                RoyalVaultRules.PadFlight(x0, z0, k * .002, out double x, out double y, out double z);
-                                foreach (var box in over)
-                                    if (x + body >= box[0] && x - body <= box[1] && z + body >= box[2] && z - body <= box[3])
-                                    {
-                                        least = Math.Min(least, y - box[4]);
-                                        Check(y >= box[4] + .5, "0.5 m over what it passes, thrown from (" + x0 + ", " + z0 + "), " + k * .002 + " s in: " + (y - box[4]));
-                                    }
-                            }
-                            RoyalVaultRules.PadFlight(x0, z0, seconds, out double lx, out double ly, out double lz);
-                            Check(lx >= RoyalVaultRules.ShelfX0 + body && lx <= RoyalVaultRules.ShelfX1 - body && lz >= RoyalVaultRules.ShelfZ0 + .5 && lz <= 94.8 && Math.Abs(ly - RoyalVaultRules.PadLandY) < 1e-9,
-                                  "it lands on the shelf between its rails, short of the drawers: " + lx + ", " + lz);
-                        }
-                Check(least >= .5 && least < .7, "the closest pass: " + least);
-                // A floor hit counts the speed along the floor's normal, divided by sqrt(1.4 x 1.15) in Pawn Rush (RagdollPawn
-                // PawnRushLandingImpact); 9 m/s knocks a pawn down.
-                double vy = up - RoyalVaultRules.PadGravity * seconds;
-                Check(Math.Abs(vy) / Math.Sqrt(1.4 * 1.15) < 9 && Math.Sqrt(vx * vx + vy * vy + vz * vz) / Math.Sqrt(1.4 * 1.15) < 9, "the landing does not floor the pawn: " + Math.Abs(vy) / Math.Sqrt(1.4 * 1.15)); });
-            Test("Royal vault drawers (R725): a 4.8 s cycle with drawer 2 1.5 s behind drawer 1, the face within the shelf and at most 5.5 m/s, the cell between them never swept, the warning in the rest's last second, a body at x 5 clear of the hit's reach at most 3.2 s, a push off the edge landing under the knockdown", () => {
-                double cycle = RoyalVaultRules.DrawerCycle, half = RoyalVaultRules.DrawerLong / 2;
-                double[] dz = RoyalVaultRules.DrawerZ;
-                Check(Math.Abs(cycle - 4.8) < 1e-9 && RoyalVaultRules.DrawerPhase[0] - RoyalVaultRules.DrawerPhase[1] == 1.5, "4.8 s a cycle, drawer 2 1.5 s behind drawer 1");
-                Check(RoyalVaultRules.DrawerTravel == RoyalVaultRules.ShelfX1 - RoyalVaultRules.ShelfX0, "a drawer sweeps the shelf's full width");
-                // The drawers move only across the shelf, so the stretch between their boxes is never swept.
-                Check(Math.Abs(dz[0] + half - 99.2) < 1e-9 && Math.Abs(dz[1] - half - 100.6) < 1e-9 && dz[1] - half - (dz[0] + half) > 2 * RoyalVaultRules.BodyHalf + .5,
-                      "the cell z 99.2..100.6 between the boxes, room for a body");
+                    double cell = (dz[i + 1] - half) - (dz[i] + half);
+                    Check(cell >= 1.5 && Math.Abs(cell - 1.8) < 1e-9 && cell > 2 * R.BodyHalf + 1, "the cell between drawers " + (i + 1) + " and " + (i + 2) + ": " + cell + " m, never swept");
+                }
                 foreach (double origin in VaultClocks)
                 {
                     double peak = 0;
-                    double[] lastFace = { RoyalVaultRules.DrawerFaceX(0, origin - .0005), RoyalVaultRules.DrawerFaceX(1, origin - .0005) };
+                    double[] lastFace = new double[3];
+                    for (int i = 0; i < 3; i++) lastFace[i] = R.DrawerFaceX(i, origin - .0005);
                     for (int k = 0; k < (int)Math.Round(2 * cycle / .001); k++)
                     {
                         double t = origin + (k + .5) * .001;
-                        Check(Math.Abs(RoyalVaultRules.DrawerOut(1, t) - RoyalVaultRules.DrawerOut(0, t - 1.5)) < 1e-6, "drawer 2 is drawer 1 1.5 s later");
-                        for (int i = 0; i < 2; i++)
+                        for (int i = 0; i < 3; i++)
                         {
-                            double face = RoyalVaultRules.DrawerFaceX(i, t), o = RoyalVaultRules.DrawerOut(i, t);
-                            bool warn = RoyalVaultRules.DrawerWarn(i, t);
-                            Check(face >= RoyalVaultRules.ShelfX0 - 1e-9 && face <= RoyalVaultRules.ShelfX1 + 1e-9, "the face within the shelf: " + face);
+                            double face = R.DrawerFaceX(i, t), o = R.DrawerOut(i, t);
+                            bool warn = R.DrawerWarn(i, t);
+                            Check(Math.Abs(o - R.DrawerOut(0, t + R.DrawerPhase[i])) < 1e-6, "drawer " + (i + 1) + " is drawer 1 1.6 s a drawer sooner");
+                            Check(face >= R.ShelfX0 - 1e-9 && face <= R.ShelfX1 + 1e-9 && Math.Abs(R.DrawerReachX(i, t) - face + R.DrawerShellBeyond) < 1e-12, "the face within the ledge: " + face);
                             peak = Math.Max(peak, Math.Abs(face - lastFace[i]) / .001);
                             lastFace[i] = face;
-                            Check(!warn || (o == 0 && RoyalVaultRules.DrawerOut(i, t + RoyalVaultRules.DrawerWarnSeconds + .002) > 0), "warned, it comes out within the second");
-                            Check(warn || o > 0 || RoyalVaultRules.DrawerOut(i, t + RoyalVaultRules.DrawerWarnSeconds - .002) == 0, "unwarned at rest, it stays in for the next second");
-                            Check(RoyalVaultRules.DrawerCue(i, t) == (warn ? RoyalVaultRules.Cue.Warn : o > 0 ? RoyalVaultRules.Cue.Stop : RoyalVaultRules.Cue.Off), "the face cue: warning, red while out, dark in");
+                            Check(!warn || (o == 0 && R.DrawerOut(i, t + R.DrawerWarnSeconds + .002) > 0), "warned, it comes out within the second");
+                            Check(warn || o > 0 || R.DrawerOut(i, t + R.DrawerWarnSeconds - .002) == 0, "unwarned at rest, it stays in for the next second");
+                            Check(R.DrawerCue(i, t) == (warn ? R.Cue.Warn : o > 0 ? R.Cue.Stop : R.Cue.Off), "the face cue: warning, red while out, dark in");
                         }
                     }
                     Check(peak <= 5.5 && peak > 5.2, "the face at most 5.5 m/s: " + peak);
-                    for (int i = 0; i < 2; i++)
+                    for (int i = 0; i < 3; i++)
                     {
                         int ii = i;
-                        double warned = VaultSeconds(t => RoyalVaultRules.DrawerWarn(ii, t), origin, cycle, .001);
-                        double blocked = VaultSeconds(t => RoyalVaultRules.DrawerReachX(ii, t) < 5 + RoyalVaultRules.BodyHalf, origin, cycle, .001), most = 0;
-                        for (int k = 0; k < (int)Math.Round(cycle / .01); k++) most = Math.Max(most, RoyalVaultRules.DrawerClearFor(i, 5, origin + (k + .5) * .01));
-                        // R725 review: timed against the hit's reach, DrawerShellBeyond ahead of the face (1.51 / 3.3 s by the face).
+                        double warned = VaultSeconds(t => R.DrawerWarn(ii, t), origin, cycle, .001);
+                        double blocked = VaultSeconds(t => R.DrawerReachX(ii, t) < R.ShelfX + R.BodyHalf, origin, cycle, .001), most = 0;
+                        for (int k = 0; k < (int)Math.Round(cycle / .01); k++) most = Math.Max(most, R.DrawerClearFor(i, R.ShelfX, origin + (k + .5) * .01));
                         Check(Math.Abs(warned - 1.0) <= .002 && Math.Abs(blocked - 1.62) <= .02 && Math.Abs(most - 3.18) <= .05,
-                              "warned 1 s; a body at x 5 blocked 1.62 s and clear at most 3.18 s a cycle: " + warned + ", " + blocked + ", " + most);
+                              "warned 1 s; a body on the ledge's middle line blocked 1.62 s and clear at most 3.18 s a cycle: " + warned + ", " + blocked + ", " + most);
                     }
-                }
-                // Pushed off the open edge a pawn drops 4 m onto the belts; under Pawn Rush gravity a floor landing counts as the
-                // same drop under plain gravity (PawnRushLandingImpact), under the 9 m/s knockdown.
-                Check(Math.Sqrt(2 * 9.81 * (RoyalVaultRules.PadLandY - RoyalVaultRules.PadFloor)) < 9, "the drop onto the belts lands under the knockdown"); });
-            Test("Royal vault fork 2 balance (model, R725): the pad and the shelf beat the belts and the press by 1.5 s at a run and 0.3 s at 3.1 m/s and lose at most 0.6 s at a sprint, and a knockdown off at drawer 1 costs a runner 0.5 s more than the pad gains", () => {
-                double[] speeds = { RoyalVaultRules.RunSpeed, 3.1, RoyalVaultRules.SprintSpeed }, least = { 1.5, .3, -.6 };
-                foreach (double origin in VaultClocks)
-                    for (int n = 0; n < speeds.Length; n++)
+                    // Steady walkers on the ledge's middle line from drawer 1's wait line: hit wherever a drawer's reach is past the body
+                    // while the hips are within a drawer's box and the body's half.
+                    foreach (double v in new[] { R.RunSpeed, 3.1, R.SprintSpeed })
                     {
-                        double gain = 0, drop = 0;
-                        for (int k = 0; k < 200; k++)
+                        int clean = 0, starts = (int)Math.Round(cycle / .01);
+                        double z0 = dz[0] - half - R.BodyHalf, z1 = dz[2] + half + R.BodyHalf;
+                        for (int k = 0; k < starts; k++)
                         {
-                            double t0 = origin + .37 * k, safe = RoyalVaultRules.ForkTwoSafeSeconds(t0, speeds[n]), risky = RoyalVaultRules.ForkTwoRiskySeconds(t0, speeds[n]);
-                            Check(safe > 0 && risky > 0, "positive times");
-                            gain += (safe - risky) / 200;
-                            if (n == 0) drop += RoyalVaultRules.ForkTwoDropCost(t0, speeds[n]) / 200;
+                            double t0 = origin + (k + .5) * .01;
+                            bool hit = false;
+                            for (double s = 0; z0 + v * s <= z1 && !hit; s += .005)
+                            {
+                                double zz = z0 + v * s;
+                                for (int i = 0; i < 3 && !hit; i++)
+                                    hit = Math.Abs(zz - dz[i]) < half + R.BodyHalf && R.DrawerReachX(i, t0 + s) < R.ShelfX + R.BodyHalf;
+                            }
+                            if (!hit) clean++;
                         }
-                        Check(gain >= least[n], "the risky branch gains at least " + least[n] + " s at " + speeds[n] + " m/s: " + gain);
-                        // R725 fun pass: the drawers knock down (DrawerKnockdown), so a runner knocked off at drawer 1 ends slower than
-                        // one that rode the belts (the critic's risk 2: a swept pad run used to beat a clean belt run).
-                        if (n == 0) Check(drop >= 1.0 && drop - gain >= .5,
-                                          "a knockdown off at drawer 1 costs a runner at least 1 s, and 0.5 s more than the pad gains: " + drop + ", " + gain);
-                    } });
-            Test("Royal vault flipping plates (R725): the rows half a cycle apart, one always flat and both for 1.2 s twice a cycle, the inner edge at most 5.5 m/s, FlatFor and the warning true to the lift, the warning long enough to cross a row before the slip", () => {
-                double cycle = RoyalVaultRules.PlateCycle;
-                Check(Math.Abs(RoyalVaultRules.PlateFlat - 5.2) < 1e-9 && RoyalVaultRules.PlatePhase(1) - RoyalVaultRules.PlatePhase(0) == cycle / 2, "flat 5.2 s, the rows half a cycle apart");
-                Check(RoyalVaultRules.PlateZ0 == RoyalVaultRules.J2Z1 && RoyalVaultRules.PlateZ0 + RoyalVaultRules.PlateCount * RoyalVaultRules.PlatePitch == RoyalVaultRules.PlatesZ1
-                      && Math.Abs(RoyalVaultRules.PlatePitch - RoyalVaultRules.PlateLong - .05) < 1e-9 && Math.Abs(8 - 2 * RoyalVaultRules.PlateWide - .06) < 1e-9,
-                      "five plates a row from J2 to the stair, 0.05 m seams along, 0.06 m between the rows");
+                        Check(clean <= .2 * starts, "at " + v + " m/s " + 100.0 * clean / starts + " % of the start times pass all three without stopping");
+                    }
+                } });
+            Test("Royal vault leaves (R927): two 12 m leaves a side of the strip's belt, hinged at its edges, their rail-side edges lifting to 60 deg; the rows half a cycle apart, one always flat and both for 1.2 s twice a cycle; the rail-side edge at most 5.2 m/s; FlatFor and the warning true to the lift; warned, a runner on its row's middle gets across the belt onto the other row before it slips", () => {
+                double cycle = R.PlateCycle;
+                Check(Math.Abs(R.PlateFlat - 5.2) < 1e-9 && R.PlatePhase(1) - R.PlatePhase(0) == cycle / 2 && R.PlateAngleMax == 60 && R.PlateCount == 2,
+                      "flat 5.2 s, the rows half a cycle apart, lifting to 60 deg; two leaves a side");
+                Check(R.PlateZ0 == R.StripZ0 && R.PlateZ0 + R.PlateCount * R.PlatePitch == R.StripZ1 && Math.Abs(R.PlatePitch - R.PlateLong - .03) < 1e-9
+                      && Math.Abs(R.StripBeltX0 - R.StripX0 - R.PlateWide - .03) < 1e-9 && Math.Abs(R.StripX1 - R.StripBeltX1 - R.PlateWide - .03) < 1e-9
+                      && R.PlateHingeX[0] == R.StripBeltX0 && R.PlateHingeX[1] == R.StripBeltX1 && R.StripX0 == R.CourtX0 && R.StripX1 == R.CourtX1,
+                      "the leaves fill the strip either side of the belt with 0.03 m seams, hinged at the belt's edges");
                 foreach (double origin in VaultClocks)
                 {
-                    double peak = 0, last = RoyalVaultRules.PlateAngle(0, origin - .0005);
+                    double peak = 0, last = R.PlateAngle(0, origin - .0005);
                     for (int k = 0; k < (int)Math.Round(2 * cycle / .001); k++)
                     {
-                        double t = origin + (k + .5) * .001, a0 = RoyalVaultRules.PlateAngle(0, t);
-                        Check(a0 == 0 || RoyalVaultRules.PlateAngle(1, t) == 0, "one row always flat");
+                        double t = origin + (k + .5) * .001, a0 = R.PlateAngle(0, t);
+                        Check(a0 == 0 || R.PlateAngle(1, t) == 0, "one row always flat");
                         for (int row = 0; row < 2; row++)
                         {
-                            double a = RoyalVaultRules.PlateAngle(row, t), flat = RoyalVaultRules.PlateFlatFor(row, t);
-                            bool warn = RoyalVaultRules.PlateWarn(row, t);
-                            Check(a >= 0 && a <= RoyalVaultRules.PlateAngleMax && (flat > 0) == (a == 0), "FlatFor runs just while the row lies flat");
-                            Check(a > 0 ? warn : warn == (flat <= RoyalVaultRules.PlateWarnSeconds), "the warning from 1.6 s before the lift through the lift");
-                            Check(RoyalVaultRules.PlateCue(row, t) == (a > 0 ? RoyalVaultRules.Cue.Stop : warn ? RoyalVaultRules.Cue.Warn : RoyalVaultRules.Cue.Off), "the rim cue: red while tilted, warning, dark");
+                            double a = R.PlateAngle(row, t), flat = R.PlateFlatFor(row, t);
+                            bool warn = R.PlateWarn(row, t);
+                            Check(a >= 0 && a <= R.PlateAngleMax && (flat > 0) == (a == 0), "FlatFor runs just while the row lies flat");
+                            Check(a > 0 ? warn : warn == (flat <= R.PlateWarnSeconds), "the warning from 1.6 s before the lift through the lift");
+                            Check(R.PlateCue(row, t) == (a > 0 ? R.Cue.Stop : warn ? R.Cue.Warn : R.Cue.Off), "the rim cue: red while tilted, warning, dark");
                         }
                         peak = Math.Max(peak, Math.Abs(a0 - last) / .001);
                         last = a0;
                     }
-                    Check(peak * Math.PI / 180 * RoyalVaultRules.PlateWide <= 5.5, "the inner edge at most 5.5 m/s: " + peak * Math.PI / 180 * RoyalVaultRules.PlateWide);
-                    var both = VaultRuns(t => RoyalVaultRules.PlateAngle(0, t) == 0 && RoyalVaultRules.PlateAngle(1, t) == 0, origin, cycle, .001);
+                    double edge = peak * Math.PI / 180 * R.PlateWide;
+                    Check(edge <= 5.2 && Math.Abs(edge - 4.67) <= .02, "the rail-side edge at most 5.2 m/s: " + edge);
+                    var both = VaultRuns(t => R.PlateAngle(0, t) == 0 && R.PlateAngle(1, t) == 0, origin, cycle, .001);
                     Check(both.Count == 2 && both.All(run => Math.Abs(run - 1.2) <= .01), "both rows flat 1.2 s twice a cycle: " + string.Join(", ", both));
                     for (int row = 0; row < 2; row++)
                     {
                         double t1 = origin;
-                        while (RoyalVaultRules.PlateFlatFor(row, t1) == 0) t1 += .01;
-                        double lift = t1 + RoyalVaultRules.PlateFlatFor(row, t1), slip = 0;
-                        Check(RoyalVaultRules.PlateAngle(row, lift - 1e-4) == 0 && RoyalVaultRules.PlateFlatFor(row, lift - 1e-4) > 0
-                              && RoyalVaultRules.PlateAngle(row, lift + 1e-4) > 0 && RoyalVaultRules.PlateFlatFor(row, lift + 1e-4) == 0, "FlatFor reaches 0 just as the row lifts");
-                        Check(!RoyalVaultRules.PlateWarn(row, lift - RoyalVaultRules.PlateWarnSeconds - 1e-4) && RoyalVaultRules.PlateWarn(row, lift - RoyalVaultRules.PlateWarnSeconds + 1e-4),
-                              "the warning starts 1.6 s before the lift");
-                        while (RoyalVaultRules.PlateAngle(row, lift + slip) < RoyalVaultRules.PlateSlipAngle) slip += 1e-4;
-                        Check(RoyalVaultRules.PlateWarnSeconds + slip >= .25 + (RoyalVaultRules.PlateWide + .03) / RoyalVaultRules.RunSpeed,
-                              "warned, a runner crosses a row before it slips: " + (RoyalVaultRules.PlateWarnSeconds + slip) + " s");
+                        while (R.PlateFlatFor(row, t1) == 0) t1 += .01;
+                        double lift = t1 + R.PlateFlatFor(row, t1), slip = 0;
+                        Check(R.PlateAngle(row, lift - 1e-4) == 0 && R.PlateFlatFor(row, lift - 1e-4) > 0 && R.PlateAngle(row, lift + 1e-4) > 0 && R.PlateFlatFor(row, lift + 1e-4) == 0,
+                              "FlatFor reaches 0 just as the row lifts");
+                        Check(!R.PlateWarn(row, lift - R.PlateWarnSeconds - 1e-4) && R.PlateWarn(row, lift - R.PlateWarnSeconds + 1e-4), "the warning starts 1.6 s before the lift");
+                        while (R.PlateAngle(row, lift + slip) < R.PlateSlipAngle) slip += 1e-4;
+                        // From the leaf's middle across the belt to the other row's walking line, a quarter second to react.
+                        double leafMiddle = row == 0 ? (R.StripX0 + R.StripBeltX0) / 2 : (R.StripBeltX1 + R.StripX1) / 2, crossing = Math.Abs(R.StripRowX(1 - row) - leafMiddle) / R.RunSpeed;
+                        Check(R.PlateWarnSeconds + slip >= .25 + crossing && R.PlateFlatFor(1 - row, lift - R.PlateWarnSeconds + .25 + crossing) > 0,
+                              "warned, a runner on its row's middle is across the belt on the flat row before it slips: " + (.25 + crossing) + " of " + (R.PlateWarnSeconds + slip) + " s");
                     }
                 } });
-            Test("Royal vault door (R725): the rolling disc covers the octagonal doorway, passable 6.0 s of 15 with a 2.7 s mean and a 9 s longest wait, rolling at most 5.1 m/s, the countdown 3 2 1 ending as it opens, the closing warning in its last 1.5 s, the signs in order", () => {
-                double period = RoyalVaultRules.DoorPeriod, start = RoyalVaultRules.DoorPassableStart, end = RoyalVaultRules.DoorPassableEnd, pass = RoyalVaultRules.DoorPassWidth;
-                double corner = RoyalVaultRules.DoorWayInradius / Math.Cos(Math.PI / 8);
-                Check(RoyalVaultRules.DoorRadius - corner >= .25, "the disc covers the octagon's corners by 0.25 m: " + (RoyalVaultRules.DoorRadius - corner));
-                Check(Math.Abs(end - start - 6.0) <= .05 && RoyalVaultRules.DoorShutHold > 0, "passable 6.0 s a period: " + (end - start));
-                Check(RoyalVaultRules.DoorClearWidth(start) >= pass && RoyalVaultRules.DoorClearWidth(start - 1e-6) < pass
-                      && RoyalVaultRules.DoorClearWidth(end - 1e-6) >= pass && RoyalVaultRules.DoorClearWidth(end + 1e-6) < pass, "passable just while 2.5 m are clear 1 m up");
-                Check(RoyalVaultRules.DoorClearWidth(0) == 0 && Math.Abs(RoyalVaultRules.DoorClearWidth(RoyalVaultRules.DoorRoll + 1) - 7.03) <= .01, "shut nothing is clear, open 7.03 m");
-                string[] order = { "3", "2", "1", "열림", "닫힘", "" };
+            Test("Royal vault rolls (R927): the gallery's two 2.6 m lanes and the ramp's three inside their floors and apart; holes by the top, grates by the foot (a gallery roll gone by stair 2's top edge, a ramp roll on the mint landing), along each floor's own height (the ramp's slope); gold coins Ø1.6 whose hit reaches a body anywhere in their lane (step aside), gold bars Ø0.5 leaving no room beside them (jump them); ten minutes of each spawner's schedule, 30 seeds, keep RollingSchedule's three rules with their own gaps, never short of a lane, using every lane, about 40 % coins; the hits as spec v5 3.5 and 4.5", () => {
+                double half = R.RollLaneWide / 2;
+                Check(R.RollLaneWide == 2.6 && R.GalleryRollLaneX.Length == 2 && R.RampRollLaneX.Length == 3 && R.GalleryRollLaneX[0] == 21.2 && R.GalleryRollLaneX[1] == 24.2
+                      && Math.Abs(R.RampRollLaneX[0] + 8.0 / 3) < 1e-9 && R.RampRollLaneX[1] == 0 && Math.Abs(R.RampRollLaneX[2] - 8.0 / 3) < 1e-9, "spec v5's lanes: x 21.2, 24.2 and -2.667, 0, 2.667");
+                foreach (bool gallery in new[] { true, false })
+                {
+                    double[] lanes = gallery ? R.GalleryRollLaneX : R.RampRollLaneX;
+                    double x0 = gallery ? R.Stair2X0 : R.RampX0, x1 = gallery ? R.Stair2X1 : R.RampX1;
+                    for (int l = 0; l < lanes.Length; l++)
+                        Check(lanes[l] - half >= x0 - 1e-9 && lanes[l] + half <= x1 + 1e-9 && (l == 0 || lanes[l] - lanes[l - 1] >= R.RollLaneWide - 1e-9),
+                              (gallery ? "the gallery's" : "the ramp's") + " lane " + l + " on its floor, apart from the one before");
+                }
+                Check(R.GalleryRollHoleZ < R.GalleryZ1 && R.GalleryRollHoleZ > R.GalleryRollDrainZ && R.GalleryRollDrainZ - 1 >= R.Stair2Z1 && R.RampRollHoleZ < R.RampZ1
+                      && R.RampRollHoleZ > R.RampRollDrainZ && R.RampRollDrainZ > R.RampZ0 && R.RampRollDrainZ - 1 >= R.MintLandingZ0,
+                      "out of holes by the top into grates by the foot; RollingSpawner sinks a roll through the grate's last metre and lets it go there - by stair 2's top edge, on the mint landing");
+                for (double zz = R.Stair2Z1; zz <= R.GalleryZ1; zz += .5) Check(R.RollProfile(R.GalleryRollProfileZ, R.GalleryRollProfileY, zz) == R.Terrace, "the gallery's rolls ride its floor");
+                for (double zz = R.RampZ0 - 2; zz <= R.RampZ1 + 2; zz += .25)
+                {
+                    double ramp = zz <= R.RampZ0 ? R.Terrace : zz >= R.RampZ1 ? R.Mint : R.Terrace + (R.Mint - R.Terrace) * (zz - R.RampZ0) / (R.RampZ1 - R.RampZ0);
+                    Check(Math.Abs(R.RollProfile(R.RampRollProfileZ, R.RampRollProfileY, zz) - ramp) < 1e-9, "the ramp's rolls ride its slope at z " + zz);
+                }
+                Check(R.RollSpeed == 4.5 && R.RollWarning == .8 && R.RollBigDiameter == 1.6 && R.RollSmallDiameter == .5 && R.RollBigKnockdown > 0 && R.GalleryRollBigPush == 5 && R.GalleryRollBigLift == 1
+                      && R.RampRollBigPush == 4 && R.RampRollBigLift == 1 && R.RollSmallPush == 3 && R.RollSmallLift == 1 && R.GalleryRollSalt != R.RampRollSalt,
+                      "spec v5 3.5 and 4.5's rolls and hits (the ramp's coins 4 and 1, not 6 and 2: a pawn slid down the slope); each spawner its own stream");
+                // RollingSpawner strikes a coin (a disc: thinner across than it is round) RollStrikeReach past its rim and faces, and a
+                // bar (a log) with a capsule RollStrikeReach round it: a pawn whose middle is CoinDodge off a coin's line is passed
+                // inside the coin's own lane, a bar leaves no room for a body beside it.
+                Check(R.RollStrikeReach == .12 && R.RollBigThick < R.RollBigDiameter && Math.Abs(R.CoinDodge - (R.RollBigThick / 2 + R.RollStrikeReach + R.BodyHalf)) < 1e-12
+                      && R.CoinDodge + R.BodyHalf < half && R.RollSmallLength <= R.RollLaneWide && (R.RollLaneWide - R.RollSmallLength) / 2 < 2 * R.BodyHalf,
+                      "a coin to step aside from inside its lane (" + R.CoinDodge.ToString("F2") + " m off its line), a bar to jump");
+                foreach (bool gallery in new[] { true, false })
+                {
+                    var rules = gallery ? R.GalleryRollRules() : R.RampRollRules();
+                    int lanes = (gallery ? R.GalleryRollLaneX : R.RampRollLaneX).Length;
+                    double min = gallery ? R.GalleryRollMinGap : R.RampRollMinGap, max = gallery ? R.GalleryRollMaxGap : R.RampRollMaxGap;
+                    Check(rules.Lanes == lanes && rules.MinGap == min && rules.MaxGap == max && min == (gallery ? 1.6 : 1.4) && max == (gallery ? 2.4 : 2.2) && rules.Lanes * rules.MinGap >= rules.SameLane,
+                          "the spawner's rules: its lanes and gaps, enough lanes that rule 1 never runs short (" + rules.Lanes + " x " + rules.MinGap + " s >= " + rules.SameLane + " s)");
+                    for (int seed = 1; seed <= 30; seed++)
+                    {
+                        var s = new RollingSchedule(SeededSchedule.Hash(seed, gallery ? R.GalleryRollSalt : R.RampRollSalt), 1000.0, rules);
+                        s.Advance(1600.0);
+                        Check(s.Count > 600 / max - 2 && s.Count < 600 / min + 2, "a roll every " + min + " to " + max + " s: " + s.Count);
+                        var used = new int[lanes];
+                        int big = 0;
+                        for (int i = 0; i < s.Count; i++)
+                        {
+                            var e = s[i];
+                            Check(e.Serial == i && e.Lane >= 0 && e.Lane < lanes, "serials in order, lanes in range");
+                            used[e.Lane]++;
+                            if (e.Statue) big++;
+                            if (i > 0) Check(e.Time - s[i - 1].Time >= min - 1e-9 && e.Time - s[i - 1].Time <= max + 1e-9, "the gap within " + min + " ~ " + max + " s");
+                            int inWindow = e.Statue ? 1 : 0;
+                            for (int j = i - 1; j >= 0 && e.Time - s[j].Time < rules.StatueWindow; j--)
+                            {
+                                var o = s[j];
+                                if (e.Time - o.Time < rules.SameLane) Check(o.Lane != e.Lane, "rule 1, seed " + seed);
+                                if (e.Statue && o.Statue && e.Time - o.Time < rules.NeighbourStatue) Check(Math.Abs(o.Lane - e.Lane) != 1, "rule 2 (a lane to step aside into stays free), seed " + seed);
+                                if (e.Statue && o.Statue) inWindow++;
+                            }
+                            Check(inWindow <= rules.StatuesPerWindow, "rule 3, seed " + seed);
+                        }
+                        for (int l = 0; l < lanes; l++) Check(used[l] > 50, "lane " + l + " used: " + used[l]);
+                        double share = (double)big / s.Count;
+                        Check(share > .3 && share <= .41, "the coins' share " + share);
+                    }
+                }
+                Console.WriteLine("NOTE Royal vault rolls: down the gallery " + ((R.GalleryRollHoleZ - R.GalleryRollDrainZ) / R.RollSpeed).ToString("F2") + " s, down the ramp "
+                                  + ((R.RampRollHoleZ - R.RampRollDrainZ) / R.RollSpeed).ToString("F2") + " s; a coin's hit reaches " + (R.RollBigThick / 2 + R.RollStrikeReach).ToString("F2")
+                                  + " m either side of its mid-plane, so a pawn steps " + R.CoinDodge.ToString("F2") + " m aside inside its 2.6 m lane"); });
+            Test("Royal vault chandeliers (R927): three round decks Ø3.8 on the line x -8 over the chasm, flush with the terrace and the mint landing, 1.1 m apart edge to edge from the launch lip to the landing (a flat jump at a run carries 1.72 m); each tips west to 35 deg and back on a 6 s cycle (level 4.7, tilt 0.4, hold 0.5, back 0.4), chandelier k 0.6 k s later (a wave on ahead of the walker); the rim at most 4.6 m/s; LevelFor, the slip past 12 deg and the rims true to the tilt (green 3.5 s, dark 0.5, warning 0.7, red 1.3 a cycle); steady walkers at 2.5 to 3.6 m/s cross all three without a wait from 10 to 70 % of the start times (R927: the spec's wave toward the walker let 1-4 % through); the fork model's careful crossing", () => {
+                double r = R.ChandelierDiameter / 2;
+                Check(R.ChandelierZ.Length == 3 && R.ChandelierPhase.Length == 3 && R.ChandelierDiameter == 3.8 && R.ChandelierTop == R.Terrace && R.ChandelierThick == .3 && R.ChandelierX == -8
+                      && R.ChandelierAngleMax == 35 && R.ChandelierSlipAngle == R.PlateSlipAngle && R.ChandelierCrownY > R.ChandelierTop + 10, "spec v5 4.2's decks");
+                // R927 (the first bot probe): twice VaultPlate's pull down a slipping deck (6 m/s2, 4 m/s), so a rider caught on a tipping
+                // deck goes off its west edge before it can run off its far one.
+                Check(R.ChandelierSlideAssist == 12 && R.ChandelierSlideLimit == 6, "the decks' slide: 12 m/s2 up to 6 m/s");
+                // R927 (the first full bot runs): the slide alone threw nobody off a deck that tips about the way on, so each tip throws its
+                // riders once, knocked down and pushed down its slope - a throw at most a hammer's, and only after the rim's warning.
+                Check(R.ChandelierThrowPush > 0 && R.ChandelierThrowPush <= R.HammerSidePush && R.ChandelierThrowKnockdown > 0 && R.ChandelierThrowLift >= 0
+                      && R.ChandelierThrowAngle > R.ChandelierSlipAngle && R.ChandelierThrowAngle < R.ChandelierAngleMax
+                      && R.ChandelierWarnSeconds > 0, "the decks' throw: " + R.ChandelierThrowPush + " m/s down the slope, knocked down " + R.ChandelierThrowKnockdown + " s, warned " + R.ChandelierWarnSeconds + " s before");
+                double edge = R.ChasmZ0;
+                for (int k = 0; k < 3; k++)
+                {
+                    Check(Math.Abs(R.ChandelierZ[k] - r - edge - R.ChandelierGap) < 1e-9 && Math.Abs(R.ChandelierPhase[k] + .6 * k) < 1e-12, "deck " + (k + 1) + ": 1.1 m past the last edge, 0.6 s a deck later (a wave on ahead of the walker)");
+                    edge = R.ChandelierZ[k] + r;
+                }
+                Check(Math.Abs(R.MintLandingZ0 - edge - R.ChandelierGap) < 1e-9 && R.ChandelierGap == 1.1 && R.RunSpeed * R.JumpAirSeconds(0) > R.ChandelierGap + 2 * R.BodyHalf,
+                      "deck 3 to the mint landing 1.1 m; a flat jump at a run carries " + R.RunSpeed * R.JumpAirSeconds(0) + " m over a 1.1 m gap, the feet in");
+                Check(Math.Abs(R.ChandelierLevel + R.ChandelierTilt + R.ChandelierHold + R.ChandelierBack - R.ChandelierCycle) < 1e-12 && R.ChandelierCycle == 6 && R.ChandelierLevel == 4.7
+                      && R.ChandelierWarnSeconds == .7 && R.ChandelierGoSeconds == 1.2, "level 4.7, tilt 0.4, hold 0.5, back 0.4: 6 s");
                 foreach (double origin in VaultClocks)
                 {
-                    double passable = 0, waits = 0, longest = 0, peak = 0, warned = 0, last = RoyalVaultRules.DoorOpen(origin - .0005);
+                    double peak = 0, last = R.ChandelierAngle(0, origin);
+                    double[] spent = new double[4];
+                    for (int j = 0; j < (int)Math.Round(2 * R.ChandelierCycle / .001); j++)
+                    {
+                        double t = origin + (j + .5) * .001;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            double a = R.ChandelierAngle(k, t), level = R.ChandelierLevelFor(k, t);
+                            var cue = R.ChandelierCue(k, t);
+                            Check(a >= 0 && a <= R.ChandelierAngleMax && Math.Abs(a - R.ChandelierAngle(0, t + R.ChandelierPhase[k])) < 1e-4, "deck " + (k + 1) + " is deck 1 its phase sooner");
+                            Check((level > 0) == (a == 0) && R.ChandelierHolds(k, t) == (a <= R.ChandelierSlipAngle), "LevelFor runs just while it is level; the deck keeps its riders to 12 deg");
+                            Check(cue == (level <= 0 ? R.Cue.Stop : level <= R.ChandelierWarnSeconds ? R.Cue.Warn : level >= R.ChandelierGoSeconds ? R.Cue.Go : R.Cue.Off),
+                                  "the rim: red tipped, warning, green, dark between");
+                            if (k == 0) spent[(int)cue] += .001;
+                        }
+                        double a0 = R.ChandelierAngle(0, t);
+                        if (j > 0) peak = Math.Max(peak, Math.Abs(a0 - last) / .001 * Math.PI / 180 * r);
+                        last = a0;
+                    }
+                    if (origin == 0) Check(peak <= 4.6 && peak > 4.2, "the rim at most 4.6 m/s: " + peak);
+                    Check(Math.Abs(spent[(int)R.Cue.Go] / 2 - 3.5) < .005 && Math.Abs(spent[(int)R.Cue.Off] / 2 - .5) < .005 && Math.Abs(spent[(int)R.Cue.Warn] / 2 - .7) < .005
+                          && Math.Abs(spent[(int)R.Cue.Stop] / 2 - 1.3) < .005, "green 3.5, dark 0.5, warning 0.7, red 1.3 s a cycle");
+                    double t1 = origin;
+                    while (R.ChandelierLevelFor(0, t1) == 0) t1 += .01;
+                    double tip = t1 + R.ChandelierLevelFor(0, t1), slip = 0;
+                    Check(R.ChandelierAngle(0, tip - 1e-4) == 0 && R.ChandelierAngle(0, tip + 1e-4) > 0, "LevelFor reaches 0 just as the deck tips");
+                    while (R.ChandelierHolds(0, tip + slip)) slip += 1e-4;
+                    Check(Math.Abs(slip - .156) < .002, "riders slide off " + slip + " s into the tilt");
+                }
+                // Steady walkers from the lip (the hips BodyHalf short of the terrace's edge) to the landing: over a deck that will
+                // not hold anywhere on the way, they slide off.
+                double lip = R.ChasmZ0 - R.BodyHalf, landing = R.ChasmZ1 + R.BodyHalf;
+                string chains = "";
+                foreach (double v in new[] { R.RunSpeed, 3.1, R.SprintSpeed })
+                {
+                    int chain = 0, n = 600;
+                    for (int j = 0; j < n; j++)
+                    {
+                        double ts = (j + .5) * .01;
+                        bool ok = true;
+                        for (double s = 0; lip + v * s <= landing && ok; s += .005)
+                        {
+                            double zz = lip + v * s;
+                            for (int k = 0; k < 3; k++)
+                                if (Math.Abs(zz - R.ChandelierZ[k]) <= r && !R.ChandelierHolds(k, ts + s)) ok = false;
+                        }
+                        if (ok) chain++;
+                    }
+                    Check(chain >= .1 * n && chain <= .7 * n, "at " + v + " m/s " + 100.0 * chain / n + " % of the starts cross all three without a wait (a careful walker follows the wave; a blind one is thrown from the rest)");
+                    double model = 0;
+                    for (int j = 0; j < 200; j++) model += R.ForkThreeRiskySeconds(.37 * j, v) / 200;
+                    Check(model >= (landing - lip) / v - 1e-9, "the careful model never beats the walk");
+                    chains += " at " + v + " m/s " + (100.0 * chain / n).ToString("F0") + " % chain all three (a blind walker slides off from " + (100 - 100.0 * chain / n).ToString("F0")
+                              + " %), the careful model " + model.ToString("F2") + " s;";
+                }
+                Console.WriteLine("NOTE Royal vault chandeliers:" + chains + " spec v5 4.2 expects careful sprint 7.8 s, run 13.5 s, about 83 % of blind walkers falling"); });
+            Test("Royal vault carts (R927): two carts on tracks x 9..11.6 and 15..17.6 shuttling 12.8 m over the chasm between the south dock (flush with the terrace's edge) and the north dock (flush with the mint landing's) on a 15 s cycle (docked 2.5, across 5.0, docked 2.5, back 5.0), track B half a cycle after A, at most 3.2 m/s and 3.2 m/s2; a cart at the south dock 2.5 s every 7.5 s; DockedFor, DocksIn and the dock lamps true to CartZ; the fork model's crossing about 10 s", () => {
+                Check(R.CartX0.Length == 2 && R.CartX0[0] == 9 && R.CartX1[0] == 11.6 && R.CartX0[1] == 15 && R.CartX1[1] == 17.6 && Math.Abs(R.CartX(0) - 10.3) < 1e-12 && Math.Abs(R.CartX(1) - 16.3) < 1e-12
+                      && R.CartLong == 3 && R.CartThick == .3 && R.CartTop == R.Terrace && R.CartRimThick == .25 && R.CartRimTall == .5 && R.CartX1[0] - R.CartX0[0] - 2 * R.CartRimThick > 4 * R.BodyHalf,
+                      "spec v5 4.3's decks, rims along their x edges leaving room for two abreast");
+                Check(R.CartSouthZ0 == R.ChasmZ0 && R.CartNorthZ0 + R.CartLong == R.ChasmZ1 && Math.Abs(R.CartTravel - 12.8) < 1e-9 && R.CartCycle == 15 && R.CartDock == 2.5 && R.CartMove == 5
+                      && R.CartRamp == 1 && R.CartPhase[1] - R.CartPhase[0] == -R.CartCycle / 2 && R.CartWarnSeconds == 1, "12.8 m from dock to dock, flush with both edges; 15 s; track B half a cycle after A");
+                foreach (double origin in VaultClocks)
+                {
+                    double peakV = 0, peakA = 0, lastZ = R.CartZ(0, origin + .0005), lastV = 0;
+                    for (int j = 1; j <= 30000; j++)
+                    {
+                        double t = origin + (j + .5) * .001;
+                        for (int k = 0; k < 2; k++)
+                        {
+                            double cz = R.CartZ(k, t), along = R.CartAlong(k, t);
+                            Check(along >= 0 && along <= 1 && Math.Abs(cz - (R.CartSouthZ0 + R.CartLong / 2 + R.CartTravel * along)) < 1e-9 && Math.Abs(cz - R.CartZ(0, t + R.CartPhase[k])) < 1e-5,
+                                  "track " + k + " is track A half a cycle on");
+                            for (int end = 0; end < 2; end++)
+                            {
+                                double docked = R.CartDockedFor(k, end, t), docksIn = R.CartDocksIn(k, end, t);
+                                var cue = R.CartCue(k, end, t);
+                                Check((docked > 0) == (along == (end == R.CartSouth ? 0 : 1)) && (docked > 0) == (docksIn == 0), "docked just while it stands at that end");
+                                Check(cue == (docked <= 0 ? R.Cue.Stop : docked > R.CartWarnSeconds ? R.Cue.Go : R.Cue.Warn), "the dock lamp: green docked with more than a second left, warning, red away");
+                                if (j % 97 == 0 && docksIn > .002) Check(R.CartDockedFor(k, end, t + docksIn - .001) == 0 && R.CartDockedFor(k, end, t + docksIn + .001) > 0, "DocksIn ends as it docks");
+                            }
+                        }
+                        if (origin == 0)
+                        {
+                            double cz0 = R.CartZ(0, t), v = (cz0 - lastZ) / .001;
+                            peakV = Math.Max(peakV, Math.Abs(v));
+                            if (j > 1) peakA = Math.Max(peakA, Math.Abs(v - lastV) / .001);
+                            lastZ = cz0;
+                            lastV = v;
+                        }
+                    }
+                    if (origin == 0) Check(peakV <= 3.21 && peakV > 3.1 && peakA <= 3.3, "at most 3.2 m/s and 3.2 m/s2: " + peakV + ", " + peakA);
+                    var south = VaultRuns(t => R.CartDockedFor(0, R.CartSouth, t) > 0 || R.CartDockedFor(1, R.CartSouth, t) > 0, origin, R.CartCycle, .001);
+                    Check(south.Count == 2 && south.All(run => Math.Abs(run - R.CartDock) < .002), "a cart at the south dock 2.5 s every 7.5 s: " + string.Join(", ", south));
+                }
+                string note = "";
+                foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
+                {
+                    double mean = 0, most = 0;
+                    for (int j = 0; j < 1500; j++)
+                    {
+                        double s = R.ForkThreeSafeSeconds(j * .01, v);
+                        Check(s >= R.CartMove + 2 * R.BodyHalf / v - 1e-9 && s <= R.CartCycle + R.CartMove + 6 / v + 1, "a crossing rides at least once and waits less than a cycle: " + s);
+                        mean += s / 1500;
+                        most = Math.Max(most, s);
+                    }
+                    note += " at " + v + " m/s " + mean.ToString("F2") + " s (" + most.ToString("F2") + " at the most; waiting " + (mean - R.CartMove - 2 * R.BodyHalf / v).ToString("F2") + " s at the dock or walking to the other);";
+                }
+                Console.WriteLine("NOTE Royal vault carts: the model from track A's dock to the mint landing" + note + " spec v5 4.3 expects a 3.9 s wait, a 5 s ride, 10-11 s"); });
+            Test("Royal vault stamps (R927): three 12 x 2.5 m dies across the 12 m minting line 5 m apart, 2.5 m pockets between them under no die; each sits, rises 3 m (eased), holds up 2.2 s (warned the last 0.6 s) and falls onto the floor in 0.25 s on a 3.8 s cycle, die k 1.2 k s later; the press's crush (0.15 m round, 0.3 m under), so a standing piece is clear only while the bottom is 1.5 m up and more, 2.88 s a cycle; StampClearFor, StampSafeToCross (to a 1 ms walk) and the floor lamps true to the die; a pawn in a pocket stands clear of both dies; the careful and blind crossings", () => {
+                Check(R.StampZ.Length == 3 && R.StampAcross == R.MintLineX1 - R.MintLineX0 && R.StampAcross == 12 && R.StampAlong == 2.5 && R.StampTall == 1.2 && R.StampDrop == 3
+                      && R.Mint + R.StampDrop == 11 && R.StampZ[0] - R.StampAlong / 2 >= R.MintLineZ0 && R.StampZ[2] + R.StampAlong / 2 <= R.MintLineZ1 && R.Mint + R.StampDrop + R.StampTall <= R.MintLineWallTop,
+                      "spec v5 4.6's dies: across the line's full width, bottoms at 8 down and 11 up, inside its walls");
+                for (int i = 0; i < 2; i++)
+                {
+                    double p0 = R.StampPocketZ0(i), p1 = R.StampPocketZ1(i);
+                    Check(Math.Abs(R.StampZ[i + 1] - R.StampZ[i] - 5) < 1e-9 && Math.Abs(p1 - p0 - 2.5) < 1e-9 && Math.Abs(p0 - (i == 0 ? 162.5 : 167.5)) < 1e-9
+                          && R.StampBandZ0(i + 1) - R.StampBandZ1(i) >= 1.5, "pocket " + (i + 1) + ": z " + p0 + ".." + p1 + ", 1.6 m to stand clear of both crushes");
+                }
+                Check(R.StampCrushBeyond == R.PressCrushBeyond && R.StampCrushBelow == R.PressCrushBelow && R.StampCrushPush == R.PressCrushPush && R.StampKnockdown == R.PressKnockdown,
+                      "the crush is the crown press's");
+                double cycle = R.StampCycle, up = R.StampUp - R.StampWarnSeconds;
+                Check(Math.Abs(R.StampSit + R.StampRise + R.StampUp + R.StampFall - cycle) < 1e-12 && cycle == 3.8 && R.StampWaveSeconds == 1.2 && R.StampPhase(1) == -1.2 && R.StampPhase(2) == -2.4,
+                      "sit 0.35, rise 1.0, up 2.2, fall 0.25: 3.8 s; die k 1.2 k s later");
+                var stages = new[] { R.PressStage.Down, R.PressStage.Rising, R.PressStage.Up, R.PressStage.Warning, R.PressStage.Falling };
+                double[] seconds = { R.StampSit, R.StampRise, up, R.StampWarnSeconds, R.StampFall };
+                foreach (double origin in VaultClocks)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int kk = k;
+                        for (int s = 0; s < stages.Length; s++)
+                        {
+                            var stage = stages[s];
+                            double spent = VaultSeconds(t => R.StampAt(kk, t) == stage, origin, cycle, .001);
+                            Check(Math.Abs(spent - seconds[s]) <= .002, "die " + (k + 1) + " " + stage + " for " + spent + " s");
+                        }
+                        double clear = VaultSeconds(t => R.StampClear(kk, t), origin, cycle, .001), last = R.StampLowered(k, origin + .0005);
+                        Check(Math.Abs(clear - 2.877) <= .01, "die " + (k + 1) + " clear of a standing piece " + clear + " s a cycle");
+                        for (int j = 1; j < (int)Math.Round(2 * cycle / .001); j++)
+                        {
+                            double t = origin + (j + .5) * .001, l = R.StampLowered(k, t), c = R.StampClearFor(k, t);
+                            var cue = R.StampCue(k, t);
+                            var at = R.StampAt(k, t);
+                            Check(l >= 0 && l <= 1 && Math.Abs(R.StampBottom(k, t) - R.StampDrop * (1 - l)) < 1e-9 && Math.Abs(l - R.StampLowered(0, t + R.StampPhase(k))) < 1e-5,
+                                  "die " + (k + 1) + " is die 1 its phase later");
+                            if (R.StampAt(k, t - .001) != R.PressStage.Falling && at != R.PressStage.Falling) Check(Math.Abs(l - last) <= .006, "the die eases: " + (l - last) + " in 1 ms at " + t);
+                            last = l;
+                            Check(R.StampClear(k, t) == (R.StampBottom(k, t) >= R.PressHeadroom) && (c > 0) == R.StampClear(k, t)
+                                  && (c == 0 || c == R.StampCycle || !R.StampClear(k, t + c) && R.StampClear(k, t + c - .01)), "StampClearFor runs just while the crush is over a standing piece");
+                            Check(cue == (at == R.PressStage.Up ? R.Cue.Go : at == R.PressStage.Warning ? R.Cue.Warn : R.Cue.Stop), "the floor lamp: green up, warning, red falling, sitting and rising");
+                            if (j % 23 == 0)
+                                foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
+                                    Check(!R.StampSafeToCross(k, t, v) || VaultStampCrossing(k, t, v), "StampSafeToCross never sends a body under the crush, at " + v + " m/s at " + t);
+                        }
+                    }
+                // Careful walkers wait at each band's south line for StampSafeToCross; blind ones walk straight through.
+                string note = "";
+                foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
+                {
+                    double careful = 0, stamps = 0;
+                    int hit = 0, n = 380;
+                    for (int j = 0; j < n; j++)
+                    {
+                        double t0 = j * .01, t = t0, zz = R.MintLineZ0;
+                        int got = 0;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            t += (R.StampBandZ0(k) - zz) / v;
+                            zz = R.StampBandZ0(k);
+                            for (int q = 0; q < 1000 && !R.StampSafeToCross(k, t, v); q++) t += .01;
+                            t += (R.StampBandZ1(k) - zz) / v;
+                            zz = R.StampBandZ1(k);
+                            if (!R.StampSafeToCross(k, t0 + (R.StampBandZ0(k) - R.MintLineZ0) / v, v)) got++;
+                        }
+                        careful += (t + (R.MintLineZ1 - zz) / v - t0) / n;
+                        if (got > 0) hit++;
+                        stamps += (double)got / n;
+                    }
+                    note += " at " + v + " m/s careful " + careful.ToString("F2") + " s (walking " + ((R.MintLineZ1 - R.MintLineZ0) / v).ToString("F2") + " s), blind stamped " + (100.0 * hit / n).ToString("F0") + " % ("
+                            + stamps.ToString("F2") + " stamps a crossing);";
+                }
+                Console.WriteLine("NOTE Royal vault stamps:" + note + " spec v5 4.6 expects careful 7-10 s, blind about 76 % (1.2 stamps)"); });
+            Test("Royal vault pans (R927): two round pans Ø4.6 at x -+3.2 in the scale room, down a 0.25 m step over its floor (the pawn's step-up), up flush with the balcony 0.2 m short of its edge; each down 2.58, rising 2.0 (eased), up 2.0, descending 1.42 (eased) on an 8 s cycle, pan B 4 s after A: a pan down to board 2.58 s and one up to step off 2.0 s every 4 s; at most 4 m/s, never dropping faster than a rider falls; the columns long enough that their feet stay under the floor; BoardFor, UpFor and the rims true to the top; the landings' gaps under 0.5 m; the climb's model", () => {
+                double r = R.PanDiameter / 2;
+                // R927: down, a 0.25 m step (the pawn's step-up, PawnRushPhysicsParams.stepUpHeight) instead of the spec's 0.3 m, which
+                // took a jump; the deck's underside then sits 0.05 m inside its hole.
+                Check(R.PanX.Length == 2 && R.PanX[0] == -3.2 && R.PanX[1] == 3.2 && R.PanZ == 180 && R.PanDiameter == 4.6 && R.PanThick == .3 && R.PanDownTop == R.Mint + .25 && R.PanUpTop == R.Finale,
+                      "spec v5 4.7's pans, down a walk-on 0.25 m step");
+                Check(Math.Abs(R.BalconyZ0 - (R.PanZ + r) - .2) < 1e-9 && R.PanX[1] - r > 0 && -R.PanX[0] - r > 0 && R.PanX[1] + r < R.ScaleRoomX1 && R.PanZ - r > R.ScaleRoomZ0 && R.PanZ + r < R.ScaleRoomZ1,
+                      "the pans inside the room, apart, their north edges 0.2 m short of the balcony");
+                Check(R.PanColumnLong == R.PanUpTop - R.Mint + 1 && R.PanUpTop - R.PanColumnLong < R.Mint && R.PanDownTop - R.PanColumnLong < R.Mint - 1,
+                      "the columns hang 5 m under the decks' tops: their feet under the floor even with a pan up");
+                double gapAtEnd = R.BalconyZ0 - (R.PanZ + Math.Sqrt(r * r - R.PanLandingHalf * R.PanLandingHalf));
+                Check(R.PanLandingHalf < r && gapAtEnd < .5 && gapAtEnd > .2, "a landing's ends " + gapAtEnd + " m from the pan's round edge, its middle 0.2 m");
+                Check(Math.Abs(R.PanDown + R.PanRise + R.PanUp + R.PanDescend - R.PanCycle) < 1e-12 && R.PanCycle == 8 && R.PanPhase[1] - R.PanPhase[0] == -R.PanCycle / 2 && R.PanWarnSeconds > 0,
+                      "down 2.58, rise 2.0, up 2.0, descend 1.42: 8 s; pan B 4 s after A");
+                double rise = R.PanUpTop - R.PanDownTop;
+                Check(6 * rise / (R.PanDescend * R.PanDescend) < R.FallGravity, "the descent never drops faster than a rider falls: " + 6 * rise / (R.PanDescend * R.PanDescend) + " m/s2 at the most");
+                foreach (double origin in VaultClocks)
+                {
+                    double peak = 0;
+                    for (int p = 0; p < 2; p++)
+                    {
+                        double last = R.PanTop(p, origin + .0005);
+                        for (int j = 1; j < 16000; j++)
+                        {
+                            double t = origin + (j + .5) * .001, top = R.PanTop(p, t), board = R.PanBoardFor(p, t), upFor = R.PanUpFor(p, t);
+                            var cue = R.PanCue(p, t);
+                            Check(top >= R.PanDownTop - 1e-9 && top <= R.PanUpTop + 1e-9 && Math.Abs(top - R.PanTop(0, t + R.PanPhase[p])) < 1e-5, "pan " + p + " is pan A its phase on");
+                            Check((board > 0) == (top == R.PanDownTop) && (upFor > 0) == (top == R.PanUpTop), "BoardFor while down, UpFor while up");
+                            double still = board + upFor;
+                            Check(cue == (still <= 0 ? R.Cue.Stop : still <= R.PanWarnSeconds ? R.Cue.Warn : R.Cue.Go), "the rim: red moving, warning in a hold's last 0.8 s, green");
+                            if (origin == 0) peak = Math.Max(peak, Math.Abs(top - last) / .001);
+                            last = top;
+                        }
+                    }
+                    if (origin == 0) Check(peak <= 4.0 && peak > 3.9, "at most 4 m/s: " + peak);
+                    var down = VaultRuns(t => R.PanBoardFor(0, t) > 0 || R.PanBoardFor(1, t) > 0, origin, R.PanCycle, .001);
+                    var upRuns = VaultRuns(t => R.PanUpFor(0, t) > 0 || R.PanUpFor(1, t) > 0, origin, R.PanCycle, .001);
+                    Check(down.Count == 2 && down.All(d => Math.Abs(d - R.PanDown) < .002) && upRuns.Count == 2 && upRuns.All(d => Math.Abs(d - R.PanUp) < .002),
+                          "a pan down 2.58 s and one up 2.0 s every 4 s: " + string.Join(", ", down) + " / " + string.Join(", ", upRuns));
+                }
+                // From the room's mouth on its middle line to the nearer-going pan's south edge, aboard while it stays down long enough
+                // to step on, across it during the rise, off onto the balcony as it arrives up.
+                double mean = 0, step = 2 * R.BodyHalf / R.RunSpeed;
+                for (int j = 0; j < 800; j++)
+                {
+                    double t0 = j * .01, best = double.MaxValue;
+                    for (int p = 0; p < 2; p++)
+                    {
+                        double t = t0 + Math.Sqrt(R.PanX[p] * R.PanX[p] + Math.Pow(R.PanZ - r - R.BodyHalf - R.ScaleRoomZ0, 2)) / R.RunSpeed;
+                        for (int q = 0; q < 2000 && R.PanBoardFor(p, t) < step; q++) t += .01;
+                        best = Math.Min(best, t + R.PanBoardFor(p, t) + R.PanRise + step - t0);
+                    }
+                    mean += best / 800;
+                }
+                Console.WriteLine("NOTE Royal vault pans: from the scale room's mouth onto the balcony " + mean.ToString("F2") + " s at a run on the model (spec v5 4.7 expects about 3.8 s with two pans)"); });
+            Test("Royal vault door (R927): the round disc Ø5.6 covers the round opening Ø4.8 (its bottom on the floor) by 0.4 m and rolls 5.2 m east into the wall's pocket, just clear of the opening, on a 10 s cycle (opening 1, open 4, closing 1, shut 4); passable 4.89 s of 10 - a standing piece on the middle line then clears the disc and the opening - with a 1.3 s mean and a 5.1 s longest wait; rolling at most 7 m/s; the countdown 3 2 1 ending as it opens, the closing warning its last second, the three lamps and the signs in order", () => {
+                double period = R.DoorPeriod, start = R.DoorPassableStart, end = R.DoorPassableEnd, pass = R.DoorPassWidth;
+                Check(R.DoorRadius - R.DoorOpeningRadius >= .25 && R.DoorCentreAbove == R.DoorOpeningRadius && Math.Abs(R.DoorTravel - R.DoorRadius - R.DoorOpeningRadius) < 1e-12
+                      && Math.Abs(R.DoorTravel + R.DoorRadius - R.DoorPocketX1) < 1e-12 && R.DoorPocketX1 <= R.BalconyX1 && R.DoorZ == (R.DoorWallZ0 + R.DoorWallZ1) / 2
+                      && R.DoorThick < R.DoorWallZ1 - R.DoorWallZ0 && R.DoorRadius == 2.8 && R.DoorOpeningRadius == 2.4, "the disc covers the opening by 0.4 m and rolls just clear of it into a pocket inside the wall's east end, thinner than the wall");
+                Check(Math.Abs(R.DoorShutHold - 4) < 1e-12 && R.DoorPeriod == 10 && R.DoorRoll == 1 && R.DoorOpenHold == 4 && R.DoorClosingWarnSeconds == 1 && R.DoorShovePush > 0 && R.DoorShoveLift >= 0,
+                      "opening 1, open 4, closing 1, shut 4: 10 s");
+                Check(Math.Abs(end - start - 4.89) <= .01 && R.DoorClearWidth(start) >= pass && R.DoorClearWidth(start - 1e-6) < pass && R.DoorClearWidth(end - 1e-6) >= pass && R.DoorClearWidth(end + 1e-6) < pass,
+                      "passable 4.89 s a period, just while 2.5 m are clear 1 m up: " + (end - start));
+                double full = 2 * Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2));
+                Check(R.DoorClearWidth(0) == 0 && Math.Abs(R.DoorClearWidth(R.DoorRoll + 1) - full) < 1e-9 && Math.Abs(full - 3.898) < .001, "shut nothing is clear, open the opening's 3.9 m");
+                // A standing piece walking the middle line from the moment the door turns passable: no part of its outline (BodyHalf
+                // either side, HammerBodyTop tall) inside the disc or outside the opening.
+                double xc = R.DoorTravel * R.DoorOpen(start);
+                for (double h = .02; h <= R.HammerBodyTop + 1e-9; h += .02)
+                {
+                    double dy = R.DoorCentreAbove - h;
+                    Check(xc - Math.Sqrt(R.DoorRadius * R.DoorRadius - dy * dy) >= R.BodyHalf && Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - dy * dy) >= R.BodyHalf,
+                          "a standing piece walking the middle line clears the disc and the opening " + h + " m up as the door turns passable");
+                }
+                string[] order = { "3", "2", "1", "열림", "닫힘", "" };
+                double careful = 0;
+                foreach (double origin in VaultClocks)
+                {
+                    double passable = 0, waits = 0, longest = 0, peak = 0, warned = 0, last = R.DoorOpen(origin - .0005);
                     int samples = (int)Math.Round(2 * period / .001);
                     var signs = new List<string>();
                     for (int k = 0; k < samples; k++)
                     {
-                        double t = origin + (k + .5) * .001, wait = RoyalVaultRules.DoorOpensIn(t), open = RoyalVaultRules.DoorPassableFor(t), o = RoyalVaultRules.DoorOpen(t);
-                        int count = RoyalVaultRules.DoorCountdown(t);
-                        bool closing = RoyalVaultRules.DoorClosingWarn(t);
-                        string sign = RoyalVaultRules.DoorSign(t, out RoyalVaultRules.Cue look);
-                        Check((open > 0) == (wait == 0) && (open > 0) == (RoyalVaultRules.DoorClearWidth(t) >= pass), "passable just while 2.5 m are clear, waiting otherwise");
-                        Check(count == (wait > 0 && wait <= 3 ? (int)Math.Ceiling(wait) : 0) && closing == (open > 0 && open <= RoyalVaultRules.DoorClosingWarnSeconds), "the countdown and the closing warning");
+                        double t = origin + (k + .5) * .001, wait = R.DoorOpensIn(t), open = R.DoorPassableFor(t), o = R.DoorOpen(t);
+                        int count = R.DoorCountdown(t);
+                        bool closing = R.DoorClosingWarn(t);
+                        string sign = R.DoorSign(t, out R.Cue look);
+                        Check((open > 0) == (wait == 0) && (open > 0) == (R.DoorClearWidth(t) >= pass), "passable just while 2.5 m are clear, waiting otherwise");
+                        Check(count == (wait > 0 && wait <= 3 ? (int)Math.Ceiling(wait) : 0) && closing == (open > 0 && open <= R.DoorClosingWarnSeconds), "the countdown and the closing warning");
                         Check(sign == (count > 0 ? count.ToString() : closing ? "닫힘" : open > 0 ? "열림" : "")
-                              && look == (count > 0 ? RoyalVaultRules.Cue.Off : closing ? RoyalVaultRules.Cue.Warn : open > 0 ? RoyalVaultRules.Cue.Go : RoyalVaultRules.Cue.Off),
-                              "the sign: digits in ink, 열림 green, 닫힘 warning, else empty");
+                              && look == (count > 0 ? R.Cue.Off : closing ? R.Cue.Warn : open > 0 ? R.Cue.Go : R.Cue.Off), "the sign: digits in ink, 열림 green, 닫힘 warning, else empty");
+                        for (int lamp = 1; lamp <= 3; lamp++)
+                            Check(R.DoorLampCue(lamp, t) == (open > 0 ? (closing ? R.Cue.Warn : R.Cue.Go) : count >= lamp ? R.Cue.Stop : R.Cue.Off),
+                                  "lamp " + lamp + ": red from the countdown's " + lamp + ", green while passable, warning while closing, dark otherwise");
                         if (signs.Count == 0 || signs[signs.Count - 1] != sign) signs.Add(sign);
                         if (open > 0) passable += .001;
                         if (closing) warned += .001;
                         waits += wait / samples;
                         longest = Math.Max(longest, wait);
-                        peak = Math.Max(peak, Math.Abs(o - last) * RoyalVaultRules.DoorTravel / .001);
+                        peak = Math.Max(peak, Math.Abs(o - last) * R.DoorTravel / .001);
                         last = o;
+                        if (origin == 0 && k % 10 == 0)
+                        {
+                            double c = 0;
+                            while ((R.DoorPassableFor(t + c) <= 0 || R.DoorClosingWarn(t + c)) && c < period) c += .01;
+                            careful += c / (samples / 10);
+                        }
                     }
-                    Check(Math.Abs(passable / 2 - 6.0) <= .05 && Math.Abs(warned / 2 - 1.5) <= .005, "passable 6.0 s and warning 1.5 s a period: " + passable / 2 + ", " + warned / 2);
-                    Check(Math.Abs(waits - 2.7) <= .1 && Math.Abs(longest - 9.0) <= .1, "a 2.7 s mean wait, 9 s at the longest: " + waits + ", " + longest);
-                    Check(peak <= 5.1 && peak > 4.9, "rolling at most 5.1 m/s: " + peak);
+                    Check(Math.Abs(passable / 2 - 4.89) <= .01 && Math.Abs(warned / 2 - 1.0) <= .005, "passable 4.89 s and warning 1.0 s a period: " + passable / 2 + ", " + warned / 2);
+                    Check(Math.Abs(waits - 1.3) <= .1 && Math.Abs(longest - (period - (end - start))) <= .01, "a 1.3 s mean wait, 5.1 s at the longest: " + waits + ", " + longest);
+                    Check(peak <= 7.0 && peak > 6.8, "rolling at most 7 m/s: " + peak);
                     int at = Array.IndexOf(order, signs[0]);
                     Check(signs.Count >= 12 && at >= 0, "the signs come round twice: " + string.Join(" ", signs));
                     for (int i = 0; i < signs.Count; i++) Check(signs[i] == order[(at + i) % order.Length], "the signs in order: " + string.Join(" / ", signs));
                     double t1 = origin;
-                    while (RoyalVaultRules.DoorOpensIn(t1) == 0) t1 += .01;
-                    double opens = t1 + RoyalVaultRules.DoorOpensIn(t1), closes = opens + (end - start);
-                    Check(RoyalVaultRules.DoorCountdown(opens - 3 - 1e-4) == 0 && RoyalVaultRules.DoorCountdown(opens - 3 + 1e-4) == 3 && RoyalVaultRules.DoorCountdown(opens - 1e-4) == 1
-                          && RoyalVaultRules.DoorPassableFor(opens - 1e-4) == 0 && RoyalVaultRules.DoorCountdown(opens + 1e-4) == 0 && RoyalVaultRules.DoorPassableFor(opens + 1e-4) > 0,
+                    while (R.DoorOpensIn(t1) == 0) t1 += .01;
+                    double opens = t1 + R.DoorOpensIn(t1), closes = opens + (end - start);
+                    Check(R.DoorCountdown(opens - 3 - 1e-4) == 0 && R.DoorCountdown(opens - 3 + 1e-4) == 3 && R.DoorCountdown(opens - 1e-4) == 1
+                          && R.DoorPassableFor(opens - 1e-4) == 0 && R.DoorCountdown(opens + 1e-4) == 0 && R.DoorPassableFor(opens + 1e-4) > 0,
                           "3, 2, 1 through the last three seconds, ending just as it opens");
-                    Check(!RoyalVaultRules.DoorClosingWarn(closes - RoyalVaultRules.DoorClosingWarnSeconds - 1e-4) && RoyalVaultRules.DoorClosingWarn(closes - RoyalVaultRules.DoorClosingWarnSeconds + 1e-4)
-                          && RoyalVaultRules.DoorClosingWarn(closes - 1e-4) && !RoyalVaultRules.DoorClosingWarn(closes + 1e-4) && RoyalVaultRules.DoorPassableFor(closes + 1e-4) == 0,
-                          "the closing warning through the last 1.5 s");
-                } });
-            Test("Royal vault clock (R725): every machine and cue gives the same at s and at s plus a whole number of its periods near 1.76e9 s, within 1e-6 (angles 1e-4 deg)", () => {
-                VaultRepeats("Blink", t => RoyalVaultRules.Blink(t) ? 1 : 0, .25, false);
-                for (int h = 0; h < 2; h++)
-                {
-                    // A whole number of turns that is a whole number of seconds: 360 / gcd(360, deg/s), 36 s at 110 deg/s, 18 s at 100.
-                    int hh = h, rate = (int)Math.Abs(RoyalVaultRules.HurdleDegreesPerSecond[h]), g = 360, m = rate;
-                    while (m != 0) { int rest = g % m; g = m; m = rest; }
-                    Check(rate == Math.Abs(RoyalVaultRules.HurdleDegreesPerSecond[h]), "whole degrees a second");
-                    VaultRepeats("HurdleAngle " + h, t => RoyalVaultRules.HurdleAngle(hh, t), 360 / g, true);
-                    VaultRepeats("HurdleArrivesIn " + h, t => RoyalVaultRules.HurdleArrivesIn(hh, 1.3, -2.1, t), 360 / g, false);
+                    Check(!R.DoorClosingWarn(closes - R.DoorClosingWarnSeconds - 1e-4) && R.DoorClosingWarn(closes - R.DoorClosingWarnSeconds + 1e-4)
+                          && R.DoorClosingWarn(closes - 1e-4) && !R.DoorClosingWarn(closes + 1e-4) && R.DoorPassableFor(closes + 1e-4) == 0,
+                          "the closing warning through the last second");
                 }
-                double bc = RoyalVaultRules.BulkheadCycle, turn = 360 / RoyalVaultRules.HammerDegreesPerSecond, drawers = 5 * RoyalVaultRules.DrawerCycle;
-                Check(drawers == 24, "five drawer cycles are 24 s exactly");
+                Console.WriteLine("NOTE Royal vault door: passable " + (end - start).ToString("F2") + " s of 10, a 1.3 s mean wait, " + careful.ToString("F2")
+                                  + " s for a pawn that will not step in under the closing warning (spec v5 4.8 expects about 2.5 s; acceptance 1.5-4 s); the disc rolls at 6.9 m/s (R725's 5.0)"); });
+            Test("Royal vault board (R927): an 8 x 8 board of 1.5 m squares (x -6..6, z 188..200 at y 12), ranks 1 and 8 fixed, the 48 tiles of ranks 2..7 turning down 90 deg about their west edges; every 3.2 s one pattern: warned 0.9 s, opening 0.25, open 1.15, closing 0.25, resting 0.65; over 200 000 patterns rooks' ranks 20 %, rooks' files 25 %, bishops 30 %, knights 25 % (each within 1 %), never two rooks' ranks in a row, the same pattern for the same n every call; none of the 110 patterns opens ranks 1 or 8 or more than 27 tiles (11 at the most), and every point of the board lies within 2 m of a shut square through every pattern (1.5 m at the most, by a wall), so a warned pawn steps off in the warning even at a run; BoardTileOpen, the warning, ShutFor and the rims true to the pattern", () => {
+                Check(R.BoardFiles == 8 && R.BoardRanks == 8 && R.BoardSquare == 1.5 && R.BoardX1 - R.BoardX0 == R.BoardFiles * R.BoardSquare && R.BoardZ1 - R.BoardZ0 == R.BoardRanks * R.BoardSquare
+                      && R.BoardZ0 == 188 && R.BoardX0 == -6 && R.BoardTile < R.BoardSquare && R.BoardTileThick == .3 && R.BoardTileDegrees == 90 && R.BoardWallTop == 18 && R.BoardPhase == 0,
+                      "spec v5 4.9's board");
+                for (int f = 1; f <= 8; f++) Check(R.BoardFileAt(R.BoardSquareX(f)) == f && R.BoardFileAt(R.BoardSquareX(f) - .74) == f && R.BoardFileAt(R.BoardSquareX(f) + .74) == f, "file " + f);
+                for (int rk = 1; rk <= 8; rk++) Check(R.BoardRankAt(R.BoardSquareZ(rk)) == rk && R.BoardTileRank(rk) == (rk >= 2 && rk <= 7), "rank " + rk);
+                Check(R.BoardFileAt(R.BoardX0 - .01) == 0 && R.BoardRankAt(R.BoardZ1 + .01) == 0 && R.BoardFileAt(R.BoardX1) == 8 && R.BoardRankAt(R.BoardZ0) == 1, "off the board: 0");
+                Check(Math.Abs(R.BoardWarn + R.BoardOpenStroke + R.BoardOpenHold + R.BoardCloseStroke + R.BoardRest - R.BoardPeriod) < 1e-12 && R.BoardPeriod == 3.2 && R.BoardWarn == .9,
+                      "warned 0.9, opening 0.25, open 1.15, closing 0.25, rest 0.65: 3.2 s");
+                // Every distinct pattern: 6 rooks' ranks, 8 rooks' files, 48 bishops and 48 knights.
+                var all = new List<R.BoardMove>();
+                for (int rk = 2; rk <= 7; rk++) all.Add(new R.BoardMove { Kind = R.BoardKind.RookRank, File = 1, Rank = rk });
+                for (int f = 1; f <= 8; f++) all.Add(new R.BoardMove { Kind = R.BoardKind.RookFile, File = f, Rank = 2 });
+                foreach (var kind in new[] { R.BoardKind.Bishop, R.BoardKind.Knight })
+                    for (int f = 1; f <= 8; f++)
+                        for (int rk = 2; rk <= 7; rk++) all.Add(new R.BoardMove { Kind = kind, File = f, Rank = rk });
+                int most = 0;
+                double far = 0;
+                foreach (var m in all)
+                {
+                    int open = R.BoardOpenCount(m);
+                    most = Math.Max(most, open);
+                    Check(open > 0 && open <= 27, m.Kind + " at " + m.File + ", " + m.Rank + " opens " + open + " tiles");
+                    for (int f = 1; f <= 8; f++) Check(!R.BoardOpens(m, f, 1) && !R.BoardOpens(m, f, 8), "ranks 1 and 8 never open");
+                    // Every open square's points (a 7 x 7 grid over it): the nearest shut square within 2 m.
+                    for (int f = 1; f <= 8; f++)
+                        for (int rk = 2; rk <= 7; rk++)
+                        {
+                            if (!R.BoardOpens(m, f, rk)) continue;
+                            for (int q = 0; q < 49; q++)
+                            {
+                                double px = R.BoardSquareX(f) + R.BoardSquare * (q % 7 / 6.0 - .5), pz = R.BoardSquareZ(rk) + R.BoardSquare * (q / 7 / 6.0 - .5), best = double.MaxValue;
+                                for (int f2 = 1; f2 <= 8; f2++)
+                                    for (int r2 = 1; r2 <= 8; r2++)
+                                    {
+                                        if (R.BoardOpens(m, f2, r2)) continue;
+                                        double dx = Math.Max(0, Math.Abs(px - R.BoardSquareX(f2)) - R.BoardSquare / 2), dz = Math.Max(0, Math.Abs(pz - R.BoardSquareZ(r2)) - R.BoardSquare / 2);
+                                        best = Math.Min(best, Math.Sqrt(dx * dx + dz * dz));
+                                    }
+                                far = Math.Max(far, best);
+                            }
+                        }
+                }
+                Check(all.Count == 110 && most == 11 && far <= 2 && Math.Abs(far - 1.5) < 1e-9 && far / R.RunSpeed <= R.BoardWarn && 2 / R.RunSpeed <= R.BoardWarn,
+                      "at most " + most + " tiles open, every point of the board within " + far + " m of a shut square; a runner covers 2 m in the warning");
+                // 200 000 patterns from the hash.
+                var counts = new int[4];
+                var lastKind = R.BoardPattern(-100001).Kind;
+                for (long nn = -100000; nn < 100000; nn++)
+                {
+                    var m = R.BoardPattern(nn);
+                    counts[(int)m.Kind]++;
+                    Check(m.File >= 1 && m.File <= 8 && m.Rank >= 2 && m.Rank <= 7 && !(m.Kind == R.BoardKind.RookRank && lastKind == R.BoardKind.RookRank),
+                          "pattern " + nn + ": a centre on the tiles, never two rooks' ranks in a row");
+                    var again = R.BoardPattern(nn);
+                    Check(again.Kind == m.Kind && again.File == m.File && again.Rank == m.Rank, "the same pattern for the same n");
+                    lastKind = m.Kind;
+                }
+                double[] want = { R.BoardShareRookRank, R.BoardShareRookFile, R.BoardShareBishop, R.BoardShareKnight };
+                for (int i = 0; i < 4; i++) Check(Math.Abs(counts[i] / 200000.0 - want[i]) < .01, (R.BoardKind)i + " " + counts[i] / 2000.0 + " % of the patterns, the spec's " + 100 * want[i] + " %");
+                // The tiles through time.
+                foreach (double origin in VaultClocks)
+                    for (int j = 0; j < 4000; j++)
+                    {
+                        double t = origin + (j + .5) * .004, u = R.BoardPatternTime(t);
+                        long nn = R.BoardPatternAt(t);
+                        var m = R.BoardPattern(nn);
+                        Check(Math.Abs(nn * R.BoardPeriod + u - t) < 1e-6 && u >= 0 && u < R.BoardPeriod, "the pattern at t and how far into it");
+                        int f = 1 + j % 8, rk = 1 + (j / 8) % 8;
+                        bool opens = R.BoardOpens(m, f, rk);
+                        double open = R.BoardTileOpen(f, rk, t), shut = R.BoardShutFor(f, rk, t);
+                        Check(open == (opens ? R.BoardStroke(u) : 0) && R.BoardTileWarn(f, rk, t) == (opens && u < R.BoardWarn)
+                              && R.BoardTileAway(f, rk, t) == (opens && u >= R.BoardWarn && u < R.BoardPeriod - R.BoardRest), "the tile at file " + f + ", rank " + rk + " as its pattern says");
+                        Check(R.BoardCue(f, rk, t) == (R.BoardTileWarn(f, rk, t) ? R.Cue.Warn : R.BoardTileAway(f, rk, t) ? R.Cue.Stop : R.Cue.Off), "the rim: warning, red while away, dark");
+                        Check(R.BoardTileAway(f, rk, t) ? shut == 0
+                              : shut > 0 && (shut == R.BoardLookPatterns * R.BoardPeriod || R.BoardTileOpen(f, rk, t + shut - 1e-4) == 0 && R.BoardTileAway(f, rk, t + shut + 1e-4)),
+                              "ShutFor ends as the tile starts to open, at " + t);
+                    }
+                // Blind walkers straight up a file at a steady speed: down a tile more than a third open under them.
+                string note = "";
+                foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
+                {
+                    int falls = 0, trials = 3000;
+                    for (int j = 0; j < trials; j++)
+                    {
+                        double t0 = VaultClocks[1] + j * .371, x0 = R.BoardX0 + .3 + 11.4 * ((j * .618034) % 1);
+                        int f = R.BoardFileAt(x0);
+                        bool fell = false;
+                        for (double s = 0; R.BoardZ0 + v * s <= R.BoardZ1 && !fell; s += .02)
+                        {
+                            int rk = R.BoardRankAt(R.BoardZ0 + v * s);
+                            if (rk > 0 && R.BoardTileOpen(f, rk, t0 + s) > 1.0 / 3) fell = true;
+                        }
+                        if (fell) falls++;
+                    }
+                    note += " at " + v + " m/s " + (100.0 * falls / trials).ToString("F0") + " %;";
+                }
+                double edgeSpeed = R.BoardTileDegrees * 1.5 / R.BoardCloseStroke * Math.PI / 180 * R.BoardTile;
+                Console.WriteLine("NOTE Royal vault board: blind walkers up a file fall" + note + " spec v5 4.9 expects 40-55 %; a tile's free edge swings at " + edgeSpeed.ToString("F1")
+                                  + " m/s in its strokes, so a pawn stepping into a hole in the hold's last 0.75 s is still in it as it closes"); });
+            Test("Royal vault fork balance (model, R927): fork 1 - the low path at least 3 s slower than the coins at a run and a sprint; fork 2 from J1's arrivals to z 121 - a careful risky run with one hammer knock-off or one drawer sweep at least as slow as a clean safe run from the coins' east landing; fork 3 from the terrace's edge to the mint landing - the chandeliers at least 1 s quicker than the carts at a sprint, slower with one slide; no mishap ever saves time; spec v5 7's fork 2 targets (safe - risky >= 3 s Jumper, >= 2 s Sprint) are bot proxies, printed, not asserted", () => {
+                foreach (double origin in VaultClocks)
+                    foreach (double v in new[] { R.RunSpeed, 3.1, R.SprintSpeed })
+                    {
+                        double coins = 0, low = 0, chand = 0, slide = 0, carts = 0;
+                        double[] risky = new double[3], safe = new double[3], knock = new double[3], sweep = new double[3];
+                        for (int k = 0; k < 200; k++)
+                        {
+                            double t0 = origin + .37 * k;
+                            double c = R.ForkOneCoinsSeconds(t0, v), l = R.ForkOneLowSeconds(t0, v);
+                            Check(c >= (R.TowerFieldZ1 - R.TowerFieldZ0) / v - 1e-9 && c < 60 && l > (R.LowPathZ1 - R.LowPathZ0 + R.Stair1Walk) / v && l < 60, "fork 1: finite times, neither under its walk");
+                            coins += c / 200;
+                            low += l / 200;
+                            for (int a = 0; a < 3; a++)
+                            {
+                                double fx = R.ForkTwoFromX[a], fz = R.ForkTwoFromZ[a];
+                                double r = R.ForkTwoRiskySeconds(t0, v, fx, fz), s = R.ForkTwoSafeSeconds(t0, v, fx, fz);
+                                double kd = R.ForkTwoRiskySeconds(t0, v, fx, fz, R.Mishap.HammerKnockdown), sw = R.ForkTwoRiskySeconds(t0, v, fx, fz, R.Mishap.DrawerSweep);
+                                Check(r > 0 && s > 0 && r < 90 && s < 90, "fork 2: positive, finite times");
+                                Check(kd >= r + 2 && sw >= r + 2, "a mishap never saves time; a knock-off or a sweep costs more than 2 s: " + r + ", " + kd + ", " + sw);
+                                risky[a] += r / 200;
+                                safe[a] += s / 200;
+                                knock[a] += kd / 200;
+                                sweep[a] += sw / 200;
+                            }
+                            double ch = R.ForkThreeRiskySeconds(t0, v), sl = R.ForkThreeRiskySeconds(t0, v, R.Mishap.ChandelierSlide), ca = R.ForkThreeSafeSeconds(t0, v);
+                            Check(ch >= (R.ChasmZ1 - R.ChasmZ0 + 2 * R.BodyHalf) / v - 1e-9 && ch < R.ForkThreeLook && sl > ch + 2 && ca >= R.CartMove,
+                                  "fork 3: the walk at the least, a slide costs, a ride at the least: " + ch + ", " + sl + ", " + ca);
+                            chand += ch / 200;
+                            slide += sl / 200;
+                            carts += ca / 200;
+                        }
+                        Check(R.ForkTwoRiskySeconds(origin, v) == R.ForkTwoRiskySeconds(origin, v, R.ForkTwoFromX[0], R.ForkTwoFromZ[0])
+                              && R.ForkTwoSafeSeconds(origin, v) == R.ForkTwoSafeSeconds(origin, v, R.ForkTwoFromX[0], R.ForkTwoFromZ[0])
+                              && R.ForkTwoFromX[0] == R.RouteX[10] && R.ForkTwoFromZ[0] == R.RouteZ[10], "fork 2's default arrival is the route's, the east coin landing");
+                        if (v != 3.1) Check(low - coins >= 3, "fork 1: the low path at least 3 s slower than the coins at " + v + " m/s: " + (low - coins));
+                        if (v == R.RunSpeed)
+                            Check(knock[0] >= safe[0] && sweep[0] >= safe[0], "fork 2: one knock-off or one sweep leaves the risky branch at least as slow as a clean safe run: " + knock[0] + ", " + sweep[0] + " / " + safe[0]);
+                        if (v == R.SprintSpeed) Check(chand <= carts - 1, "fork 3: the chandeliers at least 1 s quicker than the carts at a sprint: " + chand + " / " + carts);
+                        if (v != 3.1) Check(slide >= carts, "fork 3: one slide leaves the chandeliers slower than the carts: " + slide + " / " + carts);
+                        Console.WriteLine("NOTE Royal vault fork model at " + v + " m/s (clock " + origin + "): fork 1 coins " + coins.ToString("F2") + ", low path " + low.ToString("F2") + " (+" + (low - coins).ToString("F2") + ")");
+                        for (int a = 0; a < 3; a++)
+                            Console.WriteLine("NOTE   fork 2 from " + R.ForkTwoFromName[a] + " to z 121: risky " + risky[a].ToString("F2") + " (one knock-off " + knock[a].ToString("F2") + ", one sweep "
+                                              + sweep[a].ToString("F2") + "), safe " + safe[a].ToString("F2") + ": safe - risky " + (safe[a] - risky[a]).ToString("F2")
+                                              + " s (spec v5 7: >= 3 Jumper, >= 2 Sprint; the model's sprint has no stamina limit)");
+                        Console.WriteLine("NOTE   fork 3 from the terrace's edge: chandeliers " + chand.ToString("F2") + " (one slide " + slide.ToString("F2") + "), carts " + carts.ToString("F2")
+                                          + ": carts - chandeliers " + (carts - chand).ToString("F2") + " s");
+                    } });
+            Test("Royal vault clock (R927): every machine and cue gives the same at s and at s plus a whole number of its periods near 1.76e9 s, within 1e-6 (angles 1e-4 deg; the fastest parts' metres 1e-5: the Unix-scale clock's own rounding, twice with a phase, times their speed)", () => {
+                VaultRepeats("Blink", t => R.Blink(t) ? 1 : 0, .25, false);
+                double bars = 5 * R.BarCycle, climb = 5 * R.ClimbCycle, drawers = 5 * R.DrawerCycle, doors = R.BulkheadCycle, turn = 360 / R.HammerDegreesPerSecond;
+                double pistons = R.TowerPistonPeriod, key = R.KeyPeriod, chand = R.ChandelierCycle, carts = R.CartCycle, stamps = 5 * R.StampCycle, pans = R.PanCycle, door = R.DoorPeriod, board = 5 * R.BoardPeriod;
+                Check(bars == 18 && climb == 24 && drawers == 24 && doors == 6 && turn == 6 && pistons == 4 && key == 4 && chand == 6 && carts == 15 && stamps == 19 && pans == 8 && door == 10 && board == 16,
+                      "whole periods: five bar cycles 18 s, five drawer and climb cycles 24 s, five stamp cycles 19 s, five board patterns 16 s exactly");
+                for (int k = 0; k < 3; k++)
+                {
+                    int kk = k;
+                    VaultRepeats("BarCentre " + k, t => R.BarCentre(kk, t), bars, false);
+                    VaultRepeats("BarMoving " + k, t => R.BarMoving(kk, t) ? 1 : 0, bars, false);
+                    VaultRepeats("BarLowFor " + k, t => R.BarLowFor(kk, t), bars, false);
+                    VaultRepeats("BarHighFor " + k, t => R.BarHighFor(kk, t), bars, false);
+                    VaultRepeats("BarCue " + k, t => (int)R.BarCue(kk, t), bars, false);
+                    VaultRepeats("DrawerOut " + k, t => R.DrawerOut(kk, t), drawers, false);
+                    VaultRepeats("DrawerWarn " + k, t => R.DrawerWarn(kk, t) ? 1 : 0, drawers, false);
+                    VaultRepeats("DrawerClearFor " + k, t => R.DrawerClearFor(kk, R.ShelfX, t), drawers, false);
+                    VaultRepeats("DrawerCue " + k, t => (int)R.DrawerCue(kk, t), drawers, false);
+                    // The front in metres, not ClimbDrawerOut: the punch moves that fraction 5 a second, so a Unix-scale clock's own
+                    // 1.2e-7 s rounding (twice, with a file's phase) is already 1.2e-6 of it - 0.4 um of the front.
+                    VaultRepeats("ClimbDrawerFrontZ " + k, t => R.ClimbDrawerFrontZ(kk, t), climb, false);
+                    VaultRepeats("ClimbPunching " + k, t => R.ClimbPunching(kk, t) ? 1 : 0, climb, false);
+                    VaultRepeats("ClimbPunchIn " + k, t => R.ClimbPunchIn(kk, t), climb, false);
+                    VaultRepeats("ClimbFileCue " + k, t => (int)R.ClimbFileCue(kk, t), climb, false);
+                    VaultRepeats("ClimbSafeToLatch " + k, t => R.ClimbSafeToLatch(kk, t, 1) ? 1 : 0, climb, false);
+                    VaultRepeats("ChandelierAngle " + k, t => R.ChandelierAngle(kk, t), chand, true);
+                    VaultRepeats("ChandelierLevelFor " + k, t => R.ChandelierLevelFor(kk, t), chand, false);
+                    VaultRepeats("ChandelierHolds " + k, t => R.ChandelierHolds(kk, t) ? 1 : 0, chand, false);
+                    VaultRepeats("ChandelierCue " + k, t => (int)R.ChandelierCue(kk, t), chand, false);
+                    // The dies fall onto the floor at up to 8 of their drop a second.
+                    VaultRepeats("StampLowered " + k, t => R.StampLowered(kk, t), stamps, false, 1e-5);
+                    VaultRepeats("StampAt " + k, t => (int)R.StampAt(kk, t), stamps, false);
+                    VaultRepeats("StampClearFor " + k, t => R.StampClearFor(kk, t), stamps, false);
+                    VaultRepeats("StampSafeToCross " + k, t => R.StampSafeToCross(kk, t, R.RunSpeed) ? 1 : 0, stamps, false);
+                    VaultRepeats("StampCue " + k, t => (int)R.StampCue(kk, t), stamps, false);
+                }
+                for (int k = R.TowerRest; k <= R.TowerCount + 1; k++)
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        int kk = k, sd = side;
+                        VaultRepeats("TowerTop " + k + " " + side, t => R.TowerTop(kk, sd, t), pistons, false);
+                        VaultRepeats("TowerClimb " + k + " " + side, t => R.TowerClimb(kk, sd, t), pistons, false);
+                        if (k <= R.TowerCount) VaultRepeats("TowerHopOk " + k + " " + side, t => R.TowerHopOk(kk, sd, t, R.RunSpeed) ? 1 : 0, pistons, false);
+                        if (k > R.TowerRest) VaultRepeats("TowerCue " + k + " " + side, t => (int)R.TowerCue(kk, sd, t), pistons, false);
+                    }
+                foreach (int side in new[] { R.SideWest, R.SideEast })
+                {
+                    int sd = side;
+                    double laneX = side * R.TowerLaneX;
+                    VaultRepeats("KeyAtLane " + side, t => R.KeyAtLane(laneX, t) ? 1 : 0, key, false);
+                    VaultRepeats("KeyClearFor " + side, t => R.KeyClearFor(laneX, t), key, false);
+                    VaultRepeats("KeyCue " + side, t => (int)R.KeyCue(sd, t), key, false);
+                    VaultRepeats("KeyHopClear " + side, t => R.KeyHopClear(sd, t, R.RunSpeed) ? 1 : 0, key, false);
+                }
+                VaultRepeats("KeyAngle", t => R.KeyAngle(t), key, true);
+                // The bit crosses at 6.6 m/s.
+                VaultRepeats("KeyBitX", t => R.KeyBitX(t), key, false, 1e-5);
                 for (int i = 0; i < 2; i++)
                 {
                     int ii = i;
                     for (int side = -1; side <= 1; side += 2)
                     {
                         int sd = side;
-                        VaultRepeats("BulkheadOut", t => RoyalVaultRules.BulkheadOut(ii, sd, t), bc, false);
-                        VaultRepeats("BulkheadBlocked", t => RoyalVaultRules.BulkheadBlocked(ii, sd * 1.7, t) ? 1 : 0, bc, false);
-                        VaultRepeats("BulkheadClearFor", t => RoyalVaultRules.BulkheadClearFor(ii, sd * RoyalVaultRules.BulkheadHalfWidth / 2, t), bc, false);
-                        VaultRepeats("BulkheadCue", t => (int)RoyalVaultRules.BulkheadCue(ii, sd, t), bc, false);
+                        VaultRepeats("BulkheadOut", t => R.BulkheadOut(ii, sd, t), doors, false);
+                        VaultRepeats("BulkheadLeafAngle", t => R.BulkheadLeafAngle(ii, sd, t), doors, true);
+                        VaultRepeats("BulkheadBlocked", t => R.BulkheadBlocked(ii, sd * 1.7, t) ? 1 : 0, doors, false);
+                        VaultRepeats("BulkheadClearFor", t => R.BulkheadClearFor(ii, sd * R.BulkheadHalfWidth / 2, t), doors, false);
+                        VaultRepeats("BulkheadCue", t => (int)R.BulkheadCue(ii, sd, t), doors, false);
                     }
-                    VaultRepeats("HammerAngle", t => RoyalVaultRules.HammerAngle(ii, t), turn, true);
-                    VaultRepeats("HammerAtBody", t => RoyalVaultRules.HammerAtBody(ii, t) ? 1 : 0, turn, false);
-                    VaultRepeats("HammerClearFor", t => RoyalVaultRules.HammerClearFor(ii, t), turn, false);
-                    VaultRepeats("HammerSinceClear", t => RoyalVaultRules.HammerSinceClear(ii, t), turn, false);
-                    VaultRepeats("HammerHeadZ", t => RoyalVaultRules.HammerHeadZ(ii, t), turn, false);
-                    VaultRepeats("HammerCue", t => (int)RoyalVaultRules.HammerCue(ii, t), turn, false);
-                    VaultRepeats("BeltSpeed", t => RoyalVaultRules.BeltSpeed(ii, t), 2 * RoyalVaultRules.EastHalf, false);
-                    VaultRepeats("BeltCue", t => (int)RoyalVaultRules.BeltCue(ii, t), 2 * RoyalVaultRules.EastHalf, false);
-                    VaultRepeats("BeltRideSeconds", t => RoyalVaultRules.BeltRideSeconds(ii, t, RoyalVaultRules.RunSpeed, 14), 2 * RoyalVaultRules.EastHalf, false);
-                    VaultRepeats("DrawerOut", t => RoyalVaultRules.DrawerOut(ii, t), drawers, false);
-                    VaultRepeats("DrawerWarn", t => RoyalVaultRules.DrawerWarn(ii, t) ? 1 : 0, drawers, false);
-                    VaultRepeats("DrawerClearFor", t => RoyalVaultRules.DrawerClearFor(ii, 5, t), drawers, false);
-                    VaultRepeats("DrawerCue", t => (int)RoyalVaultRules.DrawerCue(ii, t), drawers, false);
-                    VaultRepeats("PlateAngle", t => RoyalVaultRules.PlateAngle(ii, t), RoyalVaultRules.PlateCycle, true);
-                    VaultRepeats("PlateFlatFor", t => RoyalVaultRules.PlateFlatFor(ii, t), RoyalVaultRules.PlateCycle, false);
-                    VaultRepeats("PlateWarn", t => RoyalVaultRules.PlateWarn(ii, t) ? 1 : 0, RoyalVaultRules.PlateCycle, false);
-                    VaultRepeats("PlateCue", t => (int)RoyalVaultRules.PlateCue(ii, t), RoyalVaultRules.PlateCycle, false);
-                    // The slats' travel adds the same metres every cycle.
-                    double c = 2 * RoyalVaultRules.EastHalf, n = Math.Round(1.76e9 / c), each = RoyalVaultRules.BeltTravel(i, c) - RoyalVaultRules.BeltTravel(i, 0);
+                    VaultRepeats("HammerAngle", t => R.HammerAngle(ii, t), turn, true);
+                    VaultRepeats("HammerAtBody", t => R.HammerAtBody(ii, t) ? 1 : 0, turn, false);
+                    VaultRepeats("HammerClearFor", t => R.HammerClearFor(ii, t), turn, false);
+                    VaultRepeats("HammerSinceClear", t => R.HammerSinceClear(ii, t), turn, false);
+                    VaultRepeats("HammerHeadZ", t => R.HammerHeadZ(ii, t), turn, false);
+                    VaultRepeats("HammerCue", t => (int)R.HammerCue(ii, t), turn, false);
+                    VaultRepeats("PlateAngle", t => R.PlateAngle(ii, t), R.PlateCycle, true);
+                    VaultRepeats("PlateFlatFor", t => R.PlateFlatFor(ii, t), R.PlateCycle, false);
+                    VaultRepeats("PlateWarn", t => R.PlateWarn(ii, t) ? 1 : 0, R.PlateCycle, false);
+                    VaultRepeats("PlateCue", t => (int)R.PlateCue(ii, t), R.PlateCycle, false);
+                    // The carts run at up to 3.2 m/s, the pans at up to 4 m/s.
+                    VaultRepeats("CartZ " + i, t => R.CartZ(ii, t), carts, false, 1e-5);
+                    VaultRepeats("CartAlong " + i, t => R.CartAlong(ii, t), carts, false);
+                    VaultRepeats("PanTop " + i, t => R.PanTop(ii, t), pans, false, 1e-5);
+                    VaultRepeats("PanBoardFor " + i, t => R.PanBoardFor(ii, t), pans, false);
+                    VaultRepeats("PanUpFor " + i, t => R.PanUpFor(ii, t), pans, false);
+                    VaultRepeats("PanCue " + i, t => (int)R.PanCue(ii, t), pans, false);
+                    for (int end = 0; end < 2; end++)
+                    {
+                        int e = end;
+                        VaultRepeats("CartDockedFor " + i + " " + end, t => R.CartDockedFor(ii, e, t), carts, false);
+                        VaultRepeats("CartDocksIn " + i + " " + end, t => R.CartDocksIn(ii, e, t), carts, false);
+                        VaultRepeats("CartCue " + i + " " + end, t => (int)R.CartCue(ii, e, t), carts, false);
+                    }
+                }
+                for (int belt = 0; belt < R.BeltCount; belt++)
+                {
+                    int bb = belt;
+                    VaultRepeats("BeltSpeed", t => R.BeltSpeed(bb, t), 10, false);
+                    VaultRepeats("BeltCue", t => (int)R.BeltCue(bb, t), 10, false);
+                    VaultRepeats("BeltRideSeconds", t => R.BeltRideSeconds(bb, t, R.RunSpeed, R.BeltLength(bb)), 10, false);
+                    // The slats' travel adds the same metres every 10 s.
+                    double c = 10, n = Math.Round(1.76e9 / c), each = R.BeltTravel(belt, c) - R.BeltTravel(belt, 0);
                     for (int k = 0; k < 97; k++)
                     {
-                        double s = c * (k + .318) / 97, off = RoyalVaultRules.BeltTravel(i, s + n * c) - RoyalVaultRules.BeltTravel(i, s) - n * each;
+                        double s = c * (k + .318) / 97, off = R.BeltTravel(belt, s + n * c) - R.BeltTravel(belt, s) - n * each;
                         Check(Math.Abs(off) <= 1e-6, "the slats' travel adds whole cycles: off by " + off);
                     }
                 }
-                double press = RoyalVaultRules.PressPeriod, cross = (RoyalVaultRules.PressBandZ1 - RoyalVaultRules.PressBandZ0) / RoyalVaultRules.RunSpeed;
-                VaultRepeats("PressLowered", t => RoyalVaultRules.PressLowered(t), press, false);
-                VaultRepeats("PressAt", t => (int)RoyalVaultRules.PressAt(t), press, false);
-                VaultRepeats("PressLandsIn", t => RoyalVaultRules.PressLandsIn(t), press, false);
-                VaultRepeats("PressSafeToCross", t => RoyalVaultRules.PressSafeToCross(t, cross) ? 1 : 0, press, false);
-                VaultRepeats("PressCue", t => (int)RoyalVaultRules.PressCue(t), press, false);
-                VaultRepeats("EastStoppedFor", t => RoyalVaultRules.EastStoppedFor(t), 2 * RoyalVaultRules.EastHalf, false);
-                VaultRepeats("EastWarn", t => RoyalVaultRules.EastWarn(t) ? 1 : 0, 2 * RoyalVaultRules.EastHalf, false);
-                double door = RoyalVaultRules.DoorPeriod;
-                VaultRepeats("DoorOpen", t => RoyalVaultRules.DoorOpen(t), door, false);
-                VaultRepeats("DoorClearWidth", t => RoyalVaultRules.DoorClearWidth(t), door, false);
-                VaultRepeats("DoorPassableFor", t => RoyalVaultRules.DoorPassableFor(t), door, false);
-                VaultRepeats("DoorOpensIn", t => RoyalVaultRules.DoorOpensIn(t), door, false);
-                VaultRepeats("DoorCountdown", t => RoyalVaultRules.DoorCountdown(t), door, false);
-                VaultRepeats("DoorClosingWarn", t => RoyalVaultRules.DoorClosingWarn(t) ? 1 : 0, door, false);
-                VaultRepeats("DoorSign", t => { string text = RoyalVaultRules.DoorSign(t, out RoyalVaultRules.Cue look); return Array.IndexOf(new[] { "", "1", "2", "3", "열림", "닫힘" }, text) * 4 + (int)look; }, door, false); });
+                double press = R.PressPeriod, cross = (R.PressBandZ1 - R.PressBandZ0) / R.RunSpeed;
+                VaultRepeats("PressLowered", t => R.PressLowered(t), press, false);
+                VaultRepeats("PressAt", t => (int)R.PressAt(t), press, false);
+                VaultRepeats("PressLandsIn", t => R.PressLandsIn(t), press, false);
+                VaultRepeats("PressSafeToCross", t => R.PressSafeToCross(t, cross) ? 1 : 0, press, false);
+                VaultRepeats("PressCue", t => (int)R.PressCue(t), press, false);
+                VaultRepeats("DoorOpen", t => R.DoorOpen(t), door, false);
+                VaultRepeats("DoorClearWidth", t => R.DoorClearWidth(t), door, false, 1e-5);
+                VaultRepeats("DoorPassableFor", t => R.DoorPassableFor(t), door, false);
+                VaultRepeats("DoorOpensIn", t => R.DoorOpensIn(t), door, false);
+                VaultRepeats("DoorCountdown", t => R.DoorCountdown(t), door, false);
+                VaultRepeats("DoorClosingWarn", t => R.DoorClosingWarn(t) ? 1 : 0, door, false);
+                VaultRepeats("DoorSign", t => { string text = R.DoorSign(t, out R.Cue look); return Array.IndexOf(new[] { "", "1", "2", "3", "열림", "닫힘" }, text) * 4 + (int)look; }, door, false);
+                for (int lamp = 1; lamp <= 3; lamp++)
+                {
+                    int ll = lamp;
+                    VaultRepeats("DoorLampCue " + lamp, t => (int)R.DoorLampCue(ll, t), door, false);
+                }
+                // The board's patterns change by the hash of their number, not by a period; within one, its time and stroke repeat.
+                VaultRepeats("BoardPatternTime", t => R.BoardPatternTime(t), board, false);
+                VaultRepeats("BoardStroke", t => R.BoardStroke(R.BoardPatternTime(t)), board, false); });
             Test("King Rush final starts with both kings or exactly first plus twenty-five", () => {
                 var r = new KingRushFinalRules(); r.Advance(1, 0, 0, 0); Check(!r.Started, "no kings");
                 r.ArriveKing(0, 2); r.Advance(26.999, 1, 0, 0); Check(!r.Started && r.Progress(0) == 0, "not early");

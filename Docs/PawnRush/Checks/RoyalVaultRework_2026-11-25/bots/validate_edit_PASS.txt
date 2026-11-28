@@ -1,0 +1,247 @@
+R841 royal vault, Edit checks (2026-11-25 21:07): both prefabs' stored values; the vault built by RoyalVaultBuilder in a scratch scene at (0, 0, 20000) without waking (every part in its rest pose), E1-E14, E16 and the section checks (SectionValidator).
+Not a play test and not online.
+E1 Assets/Prefabs/PawnRushSections/Late_3-3_RoyalVault.prefab: Late_3-3_RoyalVault "왕실 금고실", Obstacle, entry (0, 0, 0), exit (0, 6, 137), exit yaw 0
+E1 Assets/Prefabs/PawnRushMaps/RoyalVault.prefab: Late_3-3_RoyalVault "왕실 금고실", Obstacle, entry (0, 0, 0), exit (0, 6, 137), exit yaw 0
+Built: 2 spinners, 18 movers, 4 leaves, 2 belts, 1 press wave, 25 cues, 2 slat drivers, 17 knocks, 3 punches, 12 spans, 8 checkpoints, 2 kill volumes, 141 colliders, 1292 renderers
+E2: 880 model renderers, 398 cue renderers
+E3: 106 solids, 5 of them the climb face's
+E4: 30 named tops, 2 stairs, 4 leaf decks, 10 parts that must not be floor
+E5 coins x -2.7: 140 points, 110 on floor, 8 gap(s) (0.922, 1.004, 1.012, 0.986, 0.99, 1.027, 1.033, 0.943 m), 0 seam(s), largest step 0 m
+E5 coins x -2.2: 140 points, 112 on floor, 8 gap(s) (0.852, 0.854, 0.853, 0.855, 0.855, 0.855, 0.853, 0.852 m), 0 seam(s), largest step 0 m
+E5 coins x -1.7: 140 points, 110 on floor, 8 gap(s) (0.922, 0.998, 1.008, 0.984, 0.988, 1.029, 1.035, 0.943 m), 0 seam(s), largest step 0 m
+E5 coins x 1.7: 140 points, 110 on floor, 8 gap(s) (0.922, 1.004, 1.012, 0.986, 0.99, 1.027, 1.033, 0.943 m), 0 seam(s), largest step 0 m
+E5 coins x 2.2: 140 points, 112 on floor, 8 gap(s) (0.852, 0.854, 0.853, 0.855, 0.855, 0.855, 0.853, 0.852 m), 0 seam(s), largest step 0 m
+E5 coins x 2.7: 140 points, 110 on floor, 8 gap(s) (0.922, 0.998, 1.008, 0.984, 0.988, 1.029, 1.035, 0.943 m), 0 seam(s), largest step 0 m
+E5 coin take-off x -3.14: 20 points, 16 on floor, 1 gap(s) (1.117 m), 0 seam(s), largest step 0 m
+E5 coin landing x -3.04: 18 points, 14 on floor, 1 gap(s) (1.131 m), 0 seam(s), largest step 0 m
+E5 coin take-off x -1.26: 20 points, 16 on floor, 1 gap(s) (1.115 m), 0 seam(s), largest step 0 m
+E5 coin landing x -1.36: 18 points, 14 on floor, 1 gap(s) (1.131 m), 0 seam(s), largest step 0 m
+E5 coin take-off x 1.26: 20 points, 16 on floor, 1 gap(s) (1.117 m), 0 seam(s), largest step 0 m
+E5 coin landing x 1.36: 18 points, 14 on floor, 1 gap(s) (1.131 m), 0 seam(s), largest step 0 m
+E5 coin take-off x 3.14: 20 points, 16 on floor, 1 gap(s) (1.115 m), 0 seam(s), largest step 0 m
+E5 coin landing x 3.04: 18 points, 14 on floor, 1 gap(s) (1.131 m), 0 seam(s), largest step 0 m
+E5 low path x -21.5: 200 points, 200 on floor, 0 gap(s), 0 seam(s), largest step 0.084 m
+E5 low path x -20.5: 196 points, 196 on floor, 0 gap(s), 0 seam(s), largest step 0.084 m
+E5 low path x -19: 190 points, 190 on floor, 0 gap(s), 0 seam(s), largest step 0.084 m
+E5 low path x -17.5: 184 points, 184 on floor, 0 gap(s), 0 seam(s), largest step 0.084 m
+E5 low path x -16.5: 180 points, 180 on floor, 0 gap(s), 0 seam(s), largest step 0.084 m
+E5 J1, coin landing to the walkway: 67 points, 67 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 J1, coin landing to the bridge: 29 points, 29 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 J1, stair 1 to the bridge: 113 points, 113 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 walkway x -13.5: 145 points, 145 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 walkway x -11: 145 points, 145 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 walkway x -8.5: 145 points, 145 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 roof x -15.5: 87 points, 83 on floor, 1 gap(s) (0.85 m), 0 seam(s), largest step 0 m
+E5 roof x -14: 87 points, 83 on floor, 1 gap(s) (0.85 m), 0 seam(s), largest step 0 m
+E5 roof x -12.5: 87 points, 83 on floor, 1 gap(s) (0.85 m), 0 seam(s), largest step 0 m
+E5 apron: 37 points, 37 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 bridge z 51.2: 37 points, 37 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 bridge z 52.2: 37 points, 37 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 bridge z 53.2: 37 points, 37 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 court, strip and stair 2 x 14.5: 213 points, 212 on floor, 0 gap(s), 1 seam(s), largest step 0.084 m
+E5 court, strip and stair 2 x 16.7: 213 points, 212 on floor, 0 gap(s), 1 seam(s), largest step 0.084 m
+E5 court, strip and stair 2 x 18: 213 points, 213 on floor, 0 gap(s), 0 seam(s), largest step 0.084 m
+E5 court, strip and stair 2 x 19.3: 213 points, 212 on floor, 0 gap(s), 1 seam(s), largest step 0.084 m
+E5 court, strip and stair 2 x 21.5: 213 points, 212 on floor, 0 gap(s), 1 seam(s), largest step 0.084 m
+E5 drop landing to the exit: 168 points, 168 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 stair 2 to the runout: 114 points, 114 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 terrace and runout x -5.5: 141 points, 141 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 terrace and runout x 0: 141 points, 141 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 terrace and runout x 5.5: 141 points, 141 on floor, 0 gap(s), 0 seam(s), largest step 0 m
+E5 drop: 12 points off the opening (x -16..-10), 2.5 m down to the terrace
+E6 forecourt N: 77 points over the pit checked, 43 in its openings, 0 beside other floor or a wall
+E6 forecourt E: 69 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 low path E: 93 points over the pit checked, 0 in its openings, 1 beside other floor or a wall
+E6 J1 S: 79 points over the pit checked, 16 in its openings, 1 beside other floor or a wall
+E6 J1 N: 70 points over the pit checked, 26 in its openings, 0 beside other floor or a wall
+E6 J1 E: 26 points over the pit checked, 14 in its openings, 0 beside other floor or a wall
+E6 J1 W: 0 points over the pit checked, 0 in its openings, 40 beside other floor or a wall
+E6 J1 wing N: 24 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 apron E: 17 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 V2 N: 15 points over the pit checked, 25 in its openings, 0 beside other floor or a wall
+E6 V2 E: 20 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 bridge S: 22 points over the pit checked, 0 in its openings, 2 beside other floor or a wall
+E6 bridge N: 22 points over the pit checked, 0 in its openings, 2 beside other floor or a wall
+E6 court W: 57 points over the pit checked, 13 in its openings, 2 beside other floor or a wall
+E6 court E: 72 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 court S: 32 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 strip W: 94 points over the pit checked, 0 in its openings, 1 beside other floor or a wall
+E6 strip E: 94 points over the pit checked, 0 in its openings, 1 beside other floor or a wall
+E6 landing 2 W: 16 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 landing 2 E: 16 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 landing 2 S: 14 points over the pit checked, 34 in its openings, 0 beside other floor or a wall
+E6 terrace S: 71 points over the pit checked, 49 in its openings, 0 beside other floor or a wall
+E6 terrace W: 3 points over the pit checked, 0 in its openings, 77 beside other floor or a wall
+E6 terrace E: 80 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 terrace N: 69 points over the pit checked, 49 in its openings, 2 beside other floor or a wall
+E6 terrace west W: 48 points over the pit checked, 0 in its openings, 0 beside other floor or a wall
+E6 terrace west N: 37 points over the pit checked, 0 in its openings, 3 beside other floor or a wall
+E6 runout W: 58 points over the pit checked, 0 in its openings, 6 beside other floor or a wall
+E6 runout E: 58 points over the pit checked, 0 in its openings, 6 beside other floor or a wall
+E7: 1098 points 1 m off platform and stack edges over the pit, 42 over a lower floor, 251 beside other floor or a wall; 19 down the hop slot; 74 deep-vault pictures
+E8: off the ledge from z 91.4 to 103 at 0.5, 2.5, 5 m/s west (the fastest the roof drawer's push, with its lift): 138 falls, 138 into the kill volume, 46 of them down the hall's west wall
+E8: 4 leaves lifted to 60° in turn, the belt x 17..19 at y 4
+E9 CP0 at (0, 0, 9) (forecourt), 6 spots, 2 box(es), the first (-22, 0, 0.6)..(8, 3, 18)
+E9 CP1 at (0, 2, 34.1) (coins), 6 spots, 1 box(es), the first (-4.4, 2, 31.9)..(4.4, 5, 36.301)
+E9 CP2 at (-4, 4, 53.699) (j1), 6 spots, 2 box(es), the first (-16, 4, 48.699)..(8, 7, 58.699)
+E9 CP3 at (-11, 4, 84) (climb), 6 spots, 1 box(es), the first (-14, 4, 81)..(-8, 7, 87)
+E9 CP4 at (-11, 8, 89.199) (roof), 6 spots, 1 box(es), the first (-16, 8, 87)..(-6, 11, 91.4)
+E9 CP5 at (18, 4, 52) (court), 6 spots, 1 box(es), the first (14, 4, 50)..(22, 7, 54)
+E9 CP6 at (18, 4, 65) (court), 6 spots, 1 box(es), the first (14, 4, 63)..(22, 7, 67)
+E9 CP7 at (4, 6, 113) (terrace), 6 spots, 1 box(es), the first (-10, 6, 109)..(18, 9, 117)
+E9 along coins and roof: CP 0, 1, 2, 3, 4, 7
+E9 along low path and roof: CP 0, 2, 3, 4, 7
+E9 along coins and court: CP 0, 1, 2, 5, 6, 7
+E9 along low path and court: CP 0, 2, 5, 6, 7
+E10 floor samples by beat: 0 앞뜰 175, 1 금화 더미 614, J1 둘째 갈림 560, 1 금고 회랑 710, 2 체스 시계 길 271, 2 왕관 프레스 마당 435, 2 서랍장 벽 71, 2 금고 지붕 284, 2 파일 바꾸기 판 476, 2 계단 200, 3 테라스 483, 4 7랭크 아치 262
+E10: 4541 floor samples, 234 climb face points; beats 0 앞뜰 | 1 금화 더미 | 1 금고 회랑 | J1 둘째 갈림 | 2 체스 시계 길 | 2 서랍장 벽 | 2 금고 지붕 | 2 왕관 프레스 마당 | 2 파일 바꾸기 판 | 2 계단 | 3 테라스 | 4 7랭크 아치
+E11, E12: 18 movers, 2 spinners, 4 leaves, 2 belts, 2 slat drivers, 1 press waves, 17 knocks, 3 face drawer punches, 25 cue lamps, 12 spans, 8 checkpoints, 2 kill volumes; 0 online parts, 0 ISectionPart, 0 finish zones
+E16 ok    file 0, the low plate from (-13, 4.75, 86.6): Climb face low (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face low to climb
+E16 ok    file 0, its drawer front from (-13, 6, 86.6): RV face drawer 0/Climb drawer 0 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 0 to climb
+E16 ok    file 0, the high plate from (-13, 7.25, 86.6): Climb face high (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face high to climb
+E16 ok    file 1, the low plate from (-11, 4.75, 86.6): Climb face low (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face low to climb
+E16 ok    file 1, its drawer front from (-11, 6, 86.6): RV face drawer 1/Climb drawer 1 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 1 to climb
+E16 ok    file 1, the high plate from (-11, 7.25, 86.6): Climb face high (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face high to climb
+E16 ok    file 2, the low plate from (-9, 4.75, 86.6): Climb face low (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face low to climb
+E16 ok    file 2, its drawer front from (-9, 6, 86.6): RV face drawer 2/Climb drawer 2 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 2 to climb
+E16 ok    file 2, the high plate from (-9, 7.25, 86.6): Climb face high (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face high to climb
+E16 ok    the face's side at x -13.95, low from (-13.95, 4.75, 86.6): Climb face low (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face low to climb
+E16 ok    the face's side at x -13.95, in the band from (-13.95, 6, 86.6): RV face drawer 0/Climb drawer 0 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 0 to climb
+E16 ok    the face's side at x -13.95, high from (-13.95, 7.25, 86.6): Climb face high (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face high to climb
+E16 ok    the face's side at x -8.05, low from (-8.05, 4.75, 86.6): Climb face low (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face low to climb
+E16 ok    the face's side at x -8.05, in the band from (-8.05, 6, 86.6): RV face drawer 2/Climb drawer 2 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 2 to climb
+E16 ok    the face's side at x -8.05, high from (-8.05, 7.25, 86.6): Climb face high (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face high to climb
+E16 ok    the fronts' seam 1, west of it from (-12.02, 6, 86.6): RV face drawer 0/Climb drawer 0 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 0 to climb
+E16 ok    the fronts' seam 1, east of it from (-11.98, 6, 86.6): RV face drawer 1/Climb drawer 1 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 1 to climb
+E16 ok    the fronts' seam 2, west of it from (-10.02, 6, 86.6): RV face drawer 1/Climb drawer 1 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 1 to climb
+E16 ok    the fronts' seam 2, east of it from (-9.98, 6, 86.6): RV face drawer 2/Climb drawer 2 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 2 to climb
+E16 ok    just under the band from (-11, 5.48, 86.6): Climb face low (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face low to climb
+E16 ok    just inside the band's foot from (-11, 5.52, 86.6): RV face drawer 1/Climb drawer 1 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 1 to climb
+E16 ok    just inside the band's top from (-11, 6.48, 86.6): RV face drawer 1/Climb drawer 1 (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb drawer 1 to climb
+E16 ok    just over the band from (-11, 6.52, 86.6): Climb face high (can be held) at 0.201 m, normal (0, 0, -1), wanted Climb face high to climb
+E16 ok    V1's south face west of the climb face from (-15, 6, 86.6): RV vault block V1 (refused) at 0.4 m, normal (0, 0, -1), wanted RV vault block V1 refused
+E16 ok    V1's south face east of the climb face from (-7, 6, 86.6): RV vault block V1 (refused) at 0.4 m, normal (0, 0, -1), wanted RV vault block V1 refused
+E16 ok    V1's west face from (-17, 6, 95): RV vault block V1 (refused) at 1 m, normal (-1, 0, 0), wanted RV vault block V1 refused
+E16 ok    V1's east face from (-5, 6, 95): RV vault block V1 (refused) at 1 m, normal (1, 0, 0), wanted RV vault block V1 refused
+E16 ok    V1's east face over the terrace from (-5, 7, 102): RV vault block V1 (refused) at 1 m, normal (1, 0, 0), wanted RV vault block V1 refused
+E16 ok    V1's north face, in the hop slot from (-14, 7, 103.425): RV vault block V1 (refused) at 0.426 m, normal (0, 0, 1), wanted RV vault block V1 refused
+E16 ok    V2's south face, in the hop slot from (-14, 7, 103.425): RV vault block V2 (refused) at 0.425 m, normal (0, 0, -1), wanted RV vault block V2 refused
+E16 ok    V2's west face from (-17, 7, 106.425): RV vault block V2 (refused) at 1 m, normal (-1, 0, 0), wanted RV vault block V2 refused
+E16 ok    V2's north face, the drop's (from the terrace) from (-13, 7, 110): RV vault block V2 (refused) at 0.999 m, normal (0, 0, 1), wanted RV vault block V2 refused
+E16 ok    V2's east face over the terrace (its rail first) from (-5, 7, 106.425): RV rail V2 E (refused) at 0.7 m, normal (1, 0, 0), wanted RV rail V2 E refused
+E16 ok    the roof cabinet's west face from (-14, 10, 95): RV roof cabinet (refused) at 2 m, normal (-1, 0, 0), wanted RV roof cabinet refused
+E16 ok    the roof cabinet's north face, from V2 from (-9, 9.5, 104.15): RV roof cabinet (refused) at 1.151 m, normal (0, 0, 1), wanted RV roof cabinet refused
+E16 ok    roof drawer 1's face, half out from (-15.5, 9, 92.9): RV roof drawer 1/RV roof drawer box (refused) at 1.5 m, normal (-1, 0, 0), wanted RV roof drawer box refused
+E16 ok    the crown chest's west face from (-11.5, 9.5, 106.5): RV crown chest (refused) at 1.5 m, normal (-1, 0, 0), wanted RV crown chest refused
+E16 ok    the crown chest's south face from (-8, 9.5, 104.1): RV crown chest (refused) at 0.4 m, normal (0, 0, -1), wanted RV crown chest refused
+E16 ok    face drawer 1's body, out, from the west from (-12.3, 6, 86.725): RV face drawer 1/RV face drawer body 1 (refused) at 0.3 m, normal (-1, 0, 0), wanted RV face drawer body 1 refused
+E16 ok    face drawer 1's body, out, from the east from (-9.7, 6, 86.725): RV face drawer 1/RV face drawer body 1 (refused) at 0.3 m, normal (1, 0, 0), wanted RV face drawer body 1 refused
+E16 ok    hammer 1's head from (-11, 4.8, 62.5): RV hammer 1/RV hammer head (refused) at 1.9 m, normal (0, 0, -1), wanted RV hammer head refused
+E16 ok    hammer 2's head from (-11, 4.8, 74.5): RV hammer 2/RV hammer head (refused) at 1.9 m, normal (0, 0, -1), wanted RV hammer head refused
+E16 ok    door 1's west leaf, parked from (-19, 1.5, 32.5): RV door 1 leaf W/RV door leaf (refused) at 2.8 m, normal (1, 0, 0), wanted RV door leaf refused
+E16 ok    door 1's east leaf, parked from (-19, 1.5, 32.5): RV door 1 leaf E/RV door leaf (refused) at 2.8 m, normal (-1, 0, 0), wanted RV door leaf refused
+E16 ok    door 2's west leaf, parked from (-19, 1.5, 37): RV door 2 leaf W/RV door leaf (refused) at 2.8 m, normal (1, 0, 0), wanted RV door leaf refused
+E16 ok    door 2's east leaf, parked from (-19, 1.5, 37): RV door 2 leaf E/RV door leaf (refused) at 2.8 m, normal (-1, 0, 0), wanted RV door leaf refused
+E16 ok    door 1's west leaf, shut from (-20.5, 1.5, 29.5): RV door 1 leaf W/RV door leaf (refused) at 1.3 m, normal (0, 0, -1), wanted RV door leaf refused
+E16 ok    coin row 1's side (W), from the forecourt from (-2.2, 0.3, 18.2): RV coin stack W1 (refused) at 0.653 m, normal (0.011, 0, -1), wanted RV coin stack W1 refused
+E16 ok    coin row 2's side (W), from row 1 from (-2.2, 0.8, 22.9): RV coin stack W2 (refused) at 0.403 m, normal (0.011, 0, -1), wanted RV coin stack W2 refused
+E16 ok    coin row 3's side (W), from row 2 from (-2.2, 1.3, 27.15): RV coin stack W3 (refused) at 0.402 m, normal (0.011, 0, -1), wanted RV coin stack W3 refused
+E16 ok    coin row 4's side (W), from row 3 from (-2.2, 1.8, 31.2): RV coin stack W4 (refused) at 0.404 m, normal (0.011, 0, -1), wanted RV coin stack W4 refused
+E16 ok    coin row 5's side (W), from row 4 from (-2.2, 2.3, 37.05): RV coin stack W5 (refused) at 0.401 m, normal (0.011, 0, -1), wanted RV coin stack W5 refused
+E16 ok    coin row 6's side (W), from row 5 from (-2.2, 2.8, 40.9): RV coin stack W6 (refused) at 0.401 m, normal (0.011, 0, -1), wanted RV coin stack W6 refused
+E16 ok    coin row 7's side (W), from row 6 from (-2.2, 3.3, 44.65): RV coin stack W7 (refused) at 0.401 m, normal (0.011, 0, -1), wanted RV coin stack W7 refused
+E16 ok    J1's south face (W), from row 7 from (-2.2, 3.8, 48.3): RV J1 (refused) at 0.398 m, normal (0, 0, -1), wanted RV J1 refused
+E16 ok    coin row 1's side (E), from the forecourt from (2.2, 0.3, 18.2): RV coin stack E1 (refused) at 0.653 m, normal (0.011, 0, -1), wanted RV coin stack E1 refused
+E16 ok    coin row 2's side (E), from row 1 from (2.2, 0.8, 22.9): RV coin stack E2 (refused) at 0.403 m, normal (0.011, 0, -1), wanted RV coin stack E2 refused
+E16 ok    coin row 3's side (E), from row 2 from (2.2, 1.3, 27.15): RV coin stack E3 (refused) at 0.402 m, normal (0.011, 0, -1), wanted RV coin stack E3 refused
+E16 ok    coin row 4's side (E), from row 3 from (2.2, 1.8, 31.2): RV coin stack E4 (refused) at 0.404 m, normal (0.011, 0, -1), wanted RV coin stack E4 refused
+E16 ok    coin row 5's side (E), from row 4 from (2.2, 2.3, 37.05): RV coin stack E5 (refused) at 0.401 m, normal (0.011, 0, -1), wanted RV coin stack E5 refused
+E16 ok    coin row 6's side (E), from row 5 from (2.2, 2.8, 40.9): RV coin stack E6 (refused) at 0.401 m, normal (0.011, 0, -1), wanted RV coin stack E6 refused
+E16 ok    coin row 7's side (E), from row 6 from (2.2, 3.3, 44.65): RV coin stack E7 (refused) at 0.401 m, normal (0.011, 0, -1), wanted RV coin stack E7 refused
+E16 ok    J1's south face (E), from row 7 from (2.2, 3.8, 48.3): RV J1 (refused) at 0.398 m, normal (0, 0, -1), wanted RV J1 refused
+E16 ok    RV leaf W1 raised, from the belt from (18, 4.8, 73): RV leaf W1/RV plate deck (refused) at 1.462 m, normal (0.866, 0.5, 0), wanted RV plate deck refused
+E16 ok    RV leaf W2 raised, from the belt from (18, 4.8, 85): RV leaf W2/RV plate deck (refused) at 1.462 m, normal (0.866, 0.5, 0), wanted RV plate deck refused
+E16 ok    RV leaf E1 raised, from the belt from (18, 4.8, 73): RV leaf E1/RV plate deck (refused) at 1.462 m, normal (-0.866, 0.5, 0), wanted RV plate deck refused
+E16 ok    RV leaf E2 raised, from the belt from (18, 4.8, 85): RV leaf E2/RV plate deck (refused) at 1.462 m, normal (-0.866, 0.5, 0), wanted RV plate deck refused
+E16 ok    the court's west rail from (15, 4.6, 60.35): RV rail court W-N (refused) at 1 m, normal (1, 0, 0), wanted RV rail court W-N refused
+E16 ok    the court's east rail from (21, 4.6, 52.1): RV rail court E (refused) at 1 m, normal (-1, 0, 0), wanted RV rail court E refused
+E16 ok    the court's south rail from (18, 4.6, 50): RV rail court S (refused) at 1 m, normal (0, 0, 1), wanted RV rail court S refused
+E16 ok    the strip's west rail from (14.5, 4.6, 79): RV rail strip W (refused) at 0.5 m, normal (1, 0, 0), wanted RV rail strip W refused
+E16 ok    the strip's east rail from (21.5, 4.6, 79): RV rail strip E (refused) at 0.5 m, normal (-1, 0, 0), wanted RV rail strip E refused
+E16 ok    the bridge's south rail from (11, 4.6, 52.2): RV rail bridge S (refused) at 1.498 m, normal (0, 0, 1), wanted RV rail bridge S refused
+E16 ok    the bridge's north rail from (11, 4.6, 52.2): RV rail bridge N (refused) at 1.5 m, normal (0, 0, -1), wanted RV rail bridge N refused
+E16 ok    J1's north rail from (-3, 4.6, 57.7): RV rail J1 N-E (refused) at 1 m, normal (0, 0, -1), wanted RV rail J1 N-E refused
+E16 ok    the low path's rail from (-17, 0.6, 29.25): RV rail low path E (refused) at 1 m, normal (-1, 0, 0), wanted RV rail low path E refused
+E16 ok    the hall's west wall, from the low path from (-21, 1.5, 29.25): RV wall W (refused) at 1 m, normal (1, 0, 0), wanted RV wall W refused
+E16 ok    the runout's west wall from (-5, 7, 126.7): RV runout wall W (refused) at 1 m, normal (1, 0, 0), wanted RV runout wall W refused
+E16: 78 face rays, 0 wrong
+SectionValidator: 구간 왕실 금고실 (Late_3-3_RoyalVault)
+SectionValidator: RV bar 1: 길 폭 6.0 m 모두 덮음
+SectionValidator: RV bar 2: 길 폭 6.0 m 모두 덮음
+SectionValidator: RV bar 3: 길 폭 6.0 m 모두 덮음
+SectionValidator: RV hammer 1: 길 폭 6.1 m 모두 덮음
+SectionValidator: RV hammer 2: 길 폭 6.1 m 모두 덮음
+SectionValidator: RV span door 1: 길 폭 5.5 m 모두 덮음
+SectionValidator: RV span door 2: 길 폭 5.5 m 모두 덮음
+SectionValidator: RV span climb face: 길 폭 6.1 m 모두 덮음
+SectionValidator: RV span roof drawer 1: 길 폭 4.0 m 모두 덮음
+SectionValidator: RV span roof drawer 2: 길 폭 4.0 m 모두 덮음
+SectionValidator: RV span roof drawer 3: 길 폭 4.0 m 모두 덮음
+SectionValidator: RV span press: 길 폭 7.9 m 모두 덮음
+SectionValidator: 장애물 덮음 검사 12곳
+SectionValidator: 백팀 길 161.2 m, 가장 넓은 틈 0.90 m
+SectionValidator: 체크포인트 8개, 부활 자리 48곳
+SectionValidator: 오를 수 없는 면 94개
+SectionValidator: 입구 (0.0, 0.0, 20000.0) → 출구 (0.0, 6.0, 20137.0)
+SectionValidator: 0 error(s)
+PASS  E2 every model wears M_VaultGreybox: 880 samples
+PASS  E2 cues wear only CueRed, CueGreen, CueGold or Ink: 398 samples
+PASS  E2 signs in ink: 14 samples
+PASS  E3 NoClimbSurface on every other solid's own object: 101 samples
+PASS  E3 no NoClimbSurface or GrabOnlySurface on a "Climb " part or above it: 5 samples
+PASS  E4 the layout's walkable tops are solid CourseFloor: 30 samples
+PASS  E4 every leaf has its deck (CourseFloor) before waking: 4 samples
+PASS  E4 no CourseFloor on the climb face, its drawers, the cabinet or the chest: 10 samples
+PASS  E5 every meant gap as wide as the Rules have it (0.03 m): 59 samples, worst 0.008 m (limit 0.03 m) at coins x -2.7 gap 2 from (-2.7, 0.57, 22.376), 1.004 m (the Rules 0.996)
+PASS  E5 every meant gap's lip as the Rules have it (0.05 m): 59 samples, worst 0 m (limit 0.05 m) at coins x -2.7 gap 1 from (-2.7, 0, 18.001), 0.922 m (the Rules 0.921), lip 0.5 m
+PASS  E5 every coin gap within the king's reach (KingReach): 56 samples, worst 1.131 m (limit 1.149 m) at coin landing x -3.04 from (-3.04, 3.748, 47.567)
+PASS  E5 off the drop opening the terrace's floor first: 12 samples
+PASS  E5 off the drop opening the terrace RoofHigh - Terrace down (0.03 m): 12 samples, worst 0 m (limit 0.03 m) at x -15.75: RV terrace west at y 6
+PASS  E6 rails RailTall high on the regroup platforms' edges over the pit: 1353 samples
+PASS  E7 a kill volume under 1 m off every platform edge: 820 samples
+PASS  E7 a fall off an edge onto a lower floor lands on its feet (LandingImpact under LandingKnockdown): 42 samples, worst 8.859 m/s (limit 9 m/s) at apron S at (-13.75, 8, 86): falls 4 m onto RV climb landing at y 4
+PASS  E7 a kill volume under 1 m off every coin stack: 278 samples
+PASS  E7 the hop a pit slot down to the kill volume: 19 samples
+PASS  E7 nothing solid in the pit but the hall's walls: 6 samples
+PASS  E7 the deep vault's pictures under DressingTop, without colliders: 74 samples
+PASS  E8 a pawn swept or walking off the ledge falls into the kill volume: 138 samples
+PASS  E8 a lifted leaf leans toward the belt: 4 samples
+PASS  E8 a lifted leaf's low edge on the hinge line, the belt's edge (0.02 m): 4 samples, worst 0 m (limit 0.02 m) at RV leaf W1
+PASS  E8 a lifted leaf's low edge at the belt's height (0.02 m): 4 samples, worst 0 m (limit 0.02 m) at RV leaf W1
+PASS  E8 just past a lifted leaf's low edge the belt: 4 samples
+PASS  E8 a lifted leaf leaves a hole to the pit by its rail: 4 samples
+PASS  E8 the belt's edge on the leaves' hinge line (0.02 m): 4 samples, worst 0 m (limit 0.02 m) at RV leaf W1
+PASS  E8 the belt's top level with the hinges (0.02 m): 1 sample, worst 0 m (limit 0.02 m) at RV strip belt
+PASS  E9 checkpoints on RoyalVaultRules.Checkpoint (0.05 m): 8 samples, worst 0.001 m (limit 0.05 m) at CP2 at (-4, 4, 53.699)
+PASS  E9 checkpoint triggers over their floor or the Rules' box (0.05 m): 8 samples
+PASS  E9 every respawn spot on its checkpoint's floor (0.06 m): 48 samples, worst 0 m (limit 0.06 m) at CP0 spot 1 at (-5, 0, 9)
+PASS  E9 a checkpoint box's middle on its floor (0.06 m): 4 samples, worst 0 m (limit 0.06 m) at CP1
+PASS  E9 a checkpoint box's middle half clear of solids: 4 samples
+PASS  E9 the extra checkpoint boxes as the Rules have them (0.05 m): 2 samples
+PASS  E10 every floor sample inside a beat: 4541 samples
+PASS  E10 every checkpoint inside a beat: 8 samples
+PASS  E10 every respawn spot inside a beat: 48 samples
+PASS  E10 the whole climb face in the climb beat: 234 samples
+PASS  E10 the progress path on the Rules' route, both teams (0.01 m): 25 samples, worst 0.001 m (limit 0.01 m) at P7 at (2.2, 2.5, 38.949)
+PASS  E10 every leg of the progress path named by its beat and in it: 24 samples
+PASS  E11 every moving part an Obstacle on the clock (VaultMover, Spinner, VaultPlate): 24 samples
+PASS  E13 every solid between the entry and the exit (or a south wall beside the entrance): 106 samples
+PASS  E13 floor 0.6 m into the entry, level with the corridor (0.06 m): 3 samples, worst 0 m (limit 0.06 m) at x -5.5
+PASS  E13 floor 0.6 m before the exit, level with the corridor (0.06 m): 3 samples, worst 0 m (limit 0.06 m) at x -5.5
+PASS  E14 every renderer named "RV ", "Climb ", "Cue " or "Label ": 1292 samples
+PASS  E14 every solid named "RV ", "Climb ", "Cue " or "Label ": 106 samples
+PASS  E14 every trigger a Checkpoint, KillVolume, YardImpact or VaultDrawerPunch, or a knock's let-through zone: 35 samples
+PASS  E16 the climb face can be held there: 23 samples
+PASS  E16 faces that must not be climbed are refused: 55 samples
+
+Royal vault Edit result: PASS
