@@ -55,6 +55,9 @@ namespace ChessFight.Game
         // y = metres further back - the Royal Library from its portal to the typewriter. Every PC's own camera asks for
         // its own body, so every player sees it; eased in and out. Null: nothing.
         public static System.Func<Vector3, Vector2> Widen;
+        // R880: how fast the widening is eased (1/s; 2.5 as before). The practice yard's eagle sets it quicker while it
+        // is ridden (a catch's close look is over in half a second) and back.
+        public static float WidenEase = 2.5f;
         Vector2 widened;
         // R786 (settings → 질주할 때 시야 넓어짐, which reached only Sword Fight's LabCamera before): whether the followed
         // body sprints (with stamina to spend), 0..1. The ragdoll side sets it (LabCamera.ShareSprint) - this assembly
@@ -69,7 +72,7 @@ namespace ChessFight.Game
         public static KeyCode FlyKey = DefaultFlyKey;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; }
+        static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; WidenEase = 2.5f; }
 
         // Fly from a given place and view (the test scene's look over the whole map).
         public void FlyAt(Vector3 position, float yawDegrees, float pitchDegrees)
@@ -148,7 +151,7 @@ namespace ChessFight.Game
         {
             float dt = Time.unscaledDeltaTime;
             var widenTo = Widen != null && target != null && !FreeFly ? Widen(target.position) : Vector2.zero;
-            widened = Vector2.Lerp(widened, widenTo, 1f - Mathf.Exp(-2.5f * dt));
+            widened = Vector2.Lerp(widened, widenTo, 1f - Mathf.Exp(-WidenEase * dt));
             // R710 (승규 "마우스 스크롤로 조절 못하게"): in a widened place the wheel does nothing and the camera stands at
             // the distance it was set up with (the scene's, or the settings' 카메라 거리) plus the place's - the same for
             // every player, whatever they had scrolled to before; it eases back to their own after.

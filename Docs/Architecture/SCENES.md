@@ -8,6 +8,7 @@
 |---|---|---|
 | Intro | `Assets/Scenes/Intro.unity` · 시작 영상·타이틀·이름 설정 | Development → Scenes → Intro |
 | Lobby | `Assets/Scenes/Lobby.unity` · 파티·모드·매칭 | Development → Scenes → Lobby |
+| PracticeYard | `Assets/Scenes/PracticeYard.unity` · **매칭 연습장(R870)**: 튜토리얼 씬을 복사해 수업 · 오프닝 · 물리 프로필을 빼고 `PracticeYardCourse`(횃대 셋 · 독수리 셋)를 넣은 씬. 로비 매칭 카드의 [미니게임 둘러보기]로 열림(빌드 목록, `SceneNames.PracticeYard`). 혼자 Play하면 오프라인 연습 | Development → Practice Yard → Open Practice Yard Scene(처음 한 번 짓고 빌드 목록에 넣음) |
 | PawnRush_Round | `Assets/Scenes/PawnRush_Round.unity` · **로비 폰 러쉬 경기 장면(R508)**: 구간 라운드 + 작전 회의실 골 승리, `GameSceneConfig`. 혼자 Play하면 오프라인 판 | Pawn Rush → Open Match Round |
 | PawnRush_Sections | `Assets/Scenes/PawnRush_Sections.unity` · 개편 중인 전체 구간 연결 시험 | Pawn Rush → Open Section Test |
 | PawnRush_MiniGames | `Assets/Scenes/PawnRush_MiniGames.unity` · 저장 프리팹10종을 골라 보는 오프라인 시험 | Pawn Rush → Open Mini-game Prefab Test |
@@ -42,6 +43,10 @@ QueenOfTheHill 본 장면·스킬 시험·메뉴는 폐기해 제거한다. 과�
 5. 경기 종료·나가기·연결 종료는 기존 세션/결과 흐름을 따라 Lobby로 돌아간다.
 
 Steam을 아는 컨트롤러는 런타임이 붙이며 씬 파일에 저장하지 않는 것이 기본이다. 직접 연 시험 장면과 온라인으로 진입한 경기의 플레이어 생성·권한은 같다고 취급하지 않는다.
+
+**연습장 온라인(R895):** 같은 대기방에서 연습장을 고른 사람들은 한 연습장을 함께 씀 — `PracticeYardCourse`가 만드는 `YardNet`(통신 본체, Steam을 모름)에 `SteamPracticeYardLink`(Steam 채널 36, 연습장 씬에서 스스로 붙음)가 운반자로 꽂힘. 한 PC(`SteamSession.YardOwner`)가 폰 · 독수리 · 봇을 계산하고 나머지는 받아 그림. 경기가 시작되면(세션 `Started`) 연습장은 혼자 모드로 돌아가고 씬이 경기로 넘어감.
+
+**매칭 연습장(R870):** 로비에서 랜덤 매칭 중 [미니게임 둘러보기] → 체스판 장면 전환으로 `PracticeYard` 씬(세션 · 채팅 · 음성은 `NetworkRuntime`에 그대로). 그 씬에서 경기가 잡히면 `FollowMatch`가 로비가 아닌 연습장에서 경기 씬을 연다(로딩 화면 → 경기). [로비로] · 매칭이 끝남 → 로비. 연습장은 물리 설정(120 Hz)과 폰 러시 이동을 **떠나기 직전에** 스스로 돌려놓는다(경기 씬의 `PhysicsProfile`이 먼저 깨어나도 덮지 않게). 로비 ↔ 연습장 전환 중에는 경기 씬을 열지 않고 기다린다(`PracticeYard.Moving`). R864의 '로비 씬 안에 코드로 지은 마당'은 없어졌다. [연습장 설계 v0.2 §0-2](../Player/PRACTICE_YARD_DESIGN_v0.2.md).
 
 ## 4. 현재 폰 러시 구간 시험
 

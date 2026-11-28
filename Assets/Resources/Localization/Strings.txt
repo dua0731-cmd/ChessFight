@@ -1241,12 +1241,126 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 양 팀 집결!	Both teams assemble!	两队集结！	Обе команды в сборе!
 # --- Game/PracticeYardHud.cs, RagdollLab/PracticeYard/YardEagle.cs, NetworkHud.uxml (R870: the matchmaking practice yard - its screen, the eagles, the lobby card's button; 로비로 · 매칭 취소 · 상대를 찾는 중 are above)
 미니게임 둘러보기	Browse mini-games	浏览小游戏	Мини-игры
+파티가 있는 연습장으로	Join your party in the yard	前往队伍所在的练习场	К группе на тренировочный двор
+파티장이 연습장으로 가면 함께 갑니다	You'll go to the yard with your party leader	队长前往练习场时，你会一同前往	Вы отправитесь на тренировочный двор вместе с лидером группы
+파티와 나가기	Leave with party	与队伍一起离开	Выйти вместе с группой
 매칭 연습장	Practice Yard	匹配练习场	Тренировочный двор
 연습장에서 할 것	Things to do here	练习场玩法	Чем заняться
 독수리 타기	Ride an eagle	骑乘雄鹰	Полёт на орле
+횃대 앞 금빛 고리에 서서 스킬 키를 누르면 독수리 등에 올라탑니다. 횃대는 마당 · 3 m 벽 위 · 5 m 단 위 세 곳.	Stand in the gold ring in front of a perch and press the Skill key to climb onto the eagle. There are three perches: in the yard, on the 3 m wall and on the 5 m platform.	站在栖架前的金色圆环里按技能键，即可骑上雄鹰。栖架共有三处：庭院、3 米墙顶和 5 米平台。	Встаньте в золотое кольцо перед насестом и нажмите клавишу навыка, чтобы сесть на орла. Насестов три: во дворе, на трёхметровой стене и на пятиметровой площадке.
 횃대 앞 금빛 고리에 잠깐 서 있으면 독수리 등에 탑니다. 횃대는 마당 · 3 m 벽 위 · 5 m 단 위 세 곳.	Stand in the gold ring in front of a perch for a moment to climb onto the eagle. There are three perches: in the yard, on the 3 m wall and on the 5 m platform.	在栖架前的金色圆环里站一会儿，就能骑上雄鹰。栖架共有三处：庭院里、3 米墙上、5 米平台上。	Постойте немного в золотом круге перед насестом, чтобы сесть на орла. Насестов три: во дворе, на 3-метровой стене и на 5-метровой площадке.
 조작 연습	Practise the moves	练习操作	Отработка движений
 튜토리얼의 턱 · 낮은 봉 · 벽 · 비탈 · 외나무다리가 그대로 있습니다.	The tutorial's hurdles, low bar, walls, slopes and narrow beam are all here.	教程中的矮栏、低杆、墙壁、斜坡和独木桥都还在。	Здесь есть всё из обучения: барьеры, низкая перекладина, стены, склоны и узкое бревно.
+마우스 방향 · {0} 날갯짓 · {1} 제자리 · {2}{3} 옆으로 · {4} 솟구치기 · {5} 급강하 · {6} 울음 · {7} 발로 낚아채기	Mouse steer · {0} Flap · {1} Hover · {2}{3} Sideways · {4} Soar · {5} Dive · {6} Cry · {7} Snatch	鼠标转向 · {0} 振翅 · {1} 悬停 · {2}{3} 侧移 · {4} 冲高 · {5} 俯冲 · {6} 鸣叫 · {7} 爪抓	Мышь — курс · {0} Взмах · {1} Зависание · {2}{3} Вбок · {4} Рывок вверх · {5} Пике · {6} Крик · {7} Схватить
+발로 낚아채기	Snatch with the talons	用爪抓人	Хватай когтями
+독수리를 타고 낮게 날며 잡기 키를 누르면 발 아래 상대를 낚아챕니다. 키를 놓으면 내려놓고, 엎드린 상대는 잡지 못합니다.	Fly low on an eagle and press Grab to snatch whoever is under its feet. Let go of the key to drop them. Anyone lying flat can't be taken.	骑着雄鹰低飞并按下抓取键，就能抓起爪下的对手。松开按键即可放下，趴在地上的对手抓不到。	Летите низко на орле и нажмите «Схватить», чтобы поднять того, кто под когтями. Отпустите клавишу — он упадёт. Лежащих схватить нельзя.
+독수리를 타고 낮게 날며 좌클릭을 누르고 있으면 발 아래 상대를 낚아챕니다. 떼면 내려놓고, 엎드린 상대는 잡지 못합니다.	Fly low on an eagle and hold the left mouse button to snatch whoever is under its feet. Let go to drop them. Anyone lying flat can't be taken.	骑着雄鹰低飞并按住鼠标左键，就能抓起爪下的对手。松开即可放下，趴在地上的对手抓不到。	Летите низко на орле и удерживайте левую кнопку мыши, чтобы поднять того, кто под когтями. Отпустите — он упадёт. Лежащих схватить нельзя.
+{0} 길게 눌러 내리기 · R 처음 자리로	Hold {0} to get off · R Back to start	长按 {0} 下来 · R 回到起点	Удерживайте {0}, чтобы слезть · R — в начало
+비행 배우기 {0} / {1}	FLYING LESSON {0} / {1}	飞行教学 {0} / {1}	УРОК ПОЛЁТА {0} / {1}
+좋아요!	Nicely done!	很好！	Отлично!
+마우스를 움직여 날아갈 방향을 잡아 보세요	Move the mouse to choose where to fly	移动鼠标，选择飞行的方向	Двигайте мышью, чтобы выбрать, куда лететь
+{0} 키를 누르고 있으면 날갯짓으로 속도가 붙습니다	Hold {0} to beat your wings and pick up speed	按住 {0} 振翅加速	Удерживайте {0}, чтобы махать крыльями и набирать скорость
+마우스를 위로 올려 하늘 높이 올라가 보세요	Look up with the mouse and climb high into the sky	将鼠标向上移动，飞向高空	Поднимите мышь вверх и наберите высоту
+{0} 키를 누른 채 아래를 내려다보며 급강하를 시도해 보세요	Hold {0} and look down to try a dive	按住 {0} 并向下看，试试俯冲	Удерживайте {0} и смотрите вниз — попробуйте пике
+{0} 키로 날개를 힘껏 쳐서 단숨에 솟구쳐 보세요	Press {0} for one mighty beat and soar straight up	按 {0} 奋力振翅，一口气冲上高空	Нажмите {0} — один мощный взмах, и вы взмоете вверх
+{0} 키를 누르고 있으면 속도를 줄여 제자리에 떠 있습니다	Hold {0} to slow down and hover in place	按住 {0} 减速并悬停在原地	Удерживайте {0}, чтобы замедлиться и зависнуть на месте
+낮게 날다가 그림자가 금빛으로 변하면 {0} 버튼을 누르고 있어 상대를 낚아채 보세요	Fly low, and when your shadow turns gold, hold {0} to snatch your target	低空飞行，当影子变成金色时按住 {0} 抓起对手	Летите низко и, когда тень станет золотой, удерживайте {0}, чтобы схватить цель
+{0} 버튼으로 하늘에 울음소리를 울려 보세요	Press {0} to let your cry ring across the sky	按 {0} 让鹰啸响彻天空	Нажмите {0}, чтобы ваш крик разнёсся по небу
+내리고 싶을 때는 {0} 키를 길게 누르세요. 이제 마음껏 날아 보세요!	Hold {0} whenever you want to get off. The sky is yours now!	想下来时长按 {0}。现在尽情翱翔吧！	Чтобы слезть, удерживайте {0}. А теперь летайте сколько душе угодно!
+{0} 키를 눌러 독수리에 올라타세요	Press {0} to climb onto the eagle	按 {0} 骑上雄鹰	Нажмите {0}, чтобы сесть на орла
+더 가까이 가세요	Get closer	再靠近一些	Подлетите ближе
+먹잇감을 찾으세요	Find your prey	去寻找猎物吧	Найдите добычу
+큰 건반	The Big Keyboard	大键盘	Большая клавиатура
+동쪽 훈련 벽 뒤 바닥의 큰 건반을 밟아 연주하세요. 앞의 금빛 발판에서 따라 칠 곡을 고를 수 있습니다.	Step on the giant keys on the floor behind the east training walls to play them. Pick a tune to follow on the gold pads in front.	踩上东侧训练墙后方地面的大琴键来演奏。可以在前方的金色踏板上选择要跟弹的曲子。	Наступайте на большие клавиши на полу за восточными тренировочными стенами, чтобы играть. На золотых плитах перед ними можно выбрать мелодию.
+분신 루프	Clone Loop	分身循环	Петля клонов
+빨간 발판에서 내 움직임과 연주를 녹화하면 분신이 그대로 되풀이합니다. 겹겹이 쌓아 혼자서 합주해 보세요.	Record your moves and your playing on the red pad, and a clone repeats them on a loop. Layer them up and be a one-player band.	在红色踏板上录下你的动作和演奏，分身会原样循环重复。一层层叠加，一个人组成乐队吧。	Запишите свои движения и игру на красной плите — клон будет повторять их по кругу. Наслаивайте записи и станьте оркестром из одного игрока.
+건반을 밟아 연주해 보세요. 앞의 금빛 발판에서 따라 칠 곡을 고를 수 있어요	Step on the keys to play. Pick a tune to follow on the gold pads in front	踩上琴键来演奏。可以在前方的金色踏板上选择要跟弹的曲子	Наступайте на клавиши, чтобы играть. Мелодию можно выбрать на золотых плитах впереди
+큰 건반 · {0}	BIG KEYBOARD · {0}	大键盘 · {0}	КЛАВИАТУРА · {0}
+같은 건반을 한 번 더! 제자리에서 점프하세요	The same key again! Jump on the spot	同一个琴键再来一次！原地跳一下	Та же клавиша ещё раз! Подпрыгните на месте
+빛나는 건반을 차례로 밟으세요	Step on the glowing keys one after another	依次踩上发光的琴键	Наступайте на светящиеся клавиши по порядку
+{0} · {1} 키를 누르면 따라 치기를 시작합니다	{0} · Press {1} to play along	{0} · 按 {1} 开始跟弹	{0} · Нажмите {1}, чтобы сыграть мелодию
+‘{0}’ 따라 치기 · 빛나는 건반을 밟으세요	Play along: {0} · step on the glowing keys	跟弹《{0}》· 踩上发光的琴键	Играем «{0}» · наступайте на светящиеся клавиши
+‘{0}’ 완벽한 연주예요!	{0}: a perfect performance!	《{0}》完美演奏！	«{0}»: безупречное исполнение!
+‘{0}’ 연주를 마쳤어요 · 틀린 건반 {1}개	{0}: finished · {1} wrong keys	《{0}》演奏完成 · 弹错 {1} 个键	«{0}»: сыграно · неверных клавиш: {1}
+작은 별	Twinkle, Twinkle, Little Star	小星星	Маленькая звёздочка
+환희의 송가	Ode to Joy	欢乐颂	Ода к радости
+프레르 자크	Frère Jacques	两只老虎	Брат Жак
+분신	Clone	分身	Клон
+분신 녹화 · {0} / {1}	RECORDING CLONE · {0} / {1}	录制分身 · {0} / {1}	ЗАПИСЬ КЛОНА · {0} / {1}
+준비… {0}	Get ready… {0}	准备… {0}	Приготовьтесь… {0}
+녹화 중! 움직이고, 건반을 연주해 보세요	Recording! Move around and play the keys	正在录制！动起来，弹奏琴键吧	Идёт запись! Двигайтесь и играйте на клавишах
+분신 {0} 등장! 한 겹 더 쌓아 보세요	Clone {0} is here! Add another layer	分身 {0} 登场！再叠一层试试	Клон {0} готов! Добавьте ещё слой
+분신 녹화 · {0} 키를 누르면 16초 동안 내 움직임과 연주를 녹화합니다	Record a clone · Press {0} to record your moves and playing for 16 seconds	录制分身 · 按 {0} 录下 16 秒内的动作和演奏	Запись клона · Нажмите {0}, чтобы 16 секунд записывать движения и игру
+분신 보내기 · {0} 키를 누르면 분신이 모두 사라집니다	Dismiss clones · Press {0} to send every clone away	送走分身 · 按 {0} 让所有分身消失	Убрать клонов · Нажмите {0}, чтобы все клоны исчезли
+분신을 모두 보냈어요	All clones dismissed	已送走所有分身	Все клоны убраны
+분신은 넷까지예요. 회색 발판에서 모두 보낸 뒤 다시 녹화하세요	Four clones at most. Dismiss them on the grey pad to record again	最多四个分身。请先在灰色踏板上送走它们再录制	Не больше четырёх клонов. Уберите их на серой плите, чтобы записать снова
+독수리에서 내린 뒤에 녹화할 수 있어요	Get off the eagle to record	请先从雄鹰上下来再录制	Слезьте с орла, чтобы начать запись
+독수리에 타서 녹화를 그만뒀어요	Recording stopped: you got on the eagle	已骑上雄鹰，录制停止	Запись прервана: вы сели на орла
+체스를 시작하시겠습니까?	Start a game of chess?	要开始下棋吗？	Начать партию в шахматы?
+네	Yes	是	Да
+아니요	No	否	Нет
+난이도를 선택하세요	Choose a difficulty	请选择难度	Выберите сложность
+대국 방식을 선택하세요	Choose how to play	请选择对局方式	Выберите режим игры
+혼자 하기	Play Solo	单人对局	Одиночная игра
+다른 플레이어와 하기	Play with Another Player	与其他玩家对局	Игра с другим игроком
+다른 대국이 진행 중입니다. 끝난 뒤에 다시 시도해 주세요	Another game is in progress. Please try again when it ends	已有对局正在进行，请在结束后重试	Сейчас идёт другая партия. Повторите попытку после её окончания
+대국 상대를 찾기 시작했습니다. {0} 키를 누르거나 체스판을 벗어나면 취소됩니다	Looking for an opponent. Press {0} or leave the board to cancel	正在寻找对手。按 {0} 或离开棋盘即可取消	Идёт поиск соперника. Чтобы отменить, нажмите {0} или сойдите с доски
+지금 연습장에 다른 플레이어가 없습니다. 플레이어가 들어오면 대국을 신청할 수 있습니다	No other players are in the practice yard right now. You can challenge someone once they arrive	练习场里暂时没有其他玩家。有玩家进入后即可发起对局	Сейчас на тренировочном дворе нет других игроков. Вы сможете предложить партию, когда кто-нибудь придёт
+상대 찾기를 취소했습니다	Opponent search canceled	已取消寻找对手	Поиск соперника отменён
+{0} 님에게 대국을 신청했습니다	Challenge sent to {0}	已向 {0} 发起对局	Вызов отправлен игроку {0}
+{0} 님이 대국 상대를 찾고 있습니다. 함께 두시겠습니까?	{0} is looking for an opponent. Play a game together?	{0} 正在寻找对手。要一起下一盘吗？	{0} ищет соперника. Сыграть вместе?
+대국하기	Play	开始对局	Играть
+상대가 대국 신청을 거두었습니다	The other player is no longer looking for a game	对方已取消寻找对手	Соперник отменил поиск партии
+대국에 참여하지 못했습니다. 잠시 후 다시 시도해 주세요	Couldn't join the game. Please try again in a moment	未能加入对局，请稍后重试	Не удалось присоединиться к партии. Повторите попытку чуть позже
+상대가 연습장을 떠나 대국이 종료되었습니다	Your opponent left the practice yard. The game has ended	对手已离开练习场，对局结束	Соперник покинул тренировочный двор. Партия завершена
+상대와의 연결이 끊어져 대국이 종료되었습니다	Connection to your opponent was lost. The game has ended	与对手的连接已断开，对局结束	Соединение с соперником потеряно. Партия завершена
+체스판을 오래 비워 대국이 종료되었습니다	You were away from the board too long. The game has ended	你离开棋盘过久，对局结束	Вы слишком долго отсутствовали у доски. Партия завершена
+{0} 님이 체스 대국 상대를 찾고 있습니다	{0} is looking for a chess opponent	{0} 正在寻找国际象棋对手	{0} ищет соперника для шахмат
+{0} 님과 대국을 시작합니다 · 당신은 백입니다	Game on with {0} · You play White	与 {0} 的对局开始 · 你执白	Партия с {0} началась · Вы играете белыми
+{0} 님과 대국을 시작합니다 · 당신은 흑입니다	Game on with {0} · You play Black	与 {0} 的对局开始 · 你执黑	Партия с {0} началась · Вы играете чёрными
+상대가 대국을 떠났습니다	Your opponent left the game	对手已离开对局	Соперник покинул партию
+다른 대국이 시작되어 상대 찾기를 멈췄습니다	Another game has started. Opponent search stopped	已有其他对局开始，已停止寻找对手	Началась другая партия. Поиск соперника остановлен
+함께 둘 플레이어를 기다리고 있습니다 · {0} 키로 취소	Waiting for a player to join · Press {0} to cancel	正在等待其他玩家加入 · 按 {0} 取消	Ожидание второго игрока · {0} — отмена
+{0} 님(백)과 {1} 님(흑)의 대국	{0} (White) vs {1} (Black)	{0}（白）对 {1}（黑）	{0} (белые) — {1} (чёрные)
+{0} 님의 차례입니다	{0}'s move	轮到 {0}	Ход игрока {0}
+당신 차례입니다 (흑)	Your move (Black)	轮到你了（黑方）	Ваш ход (чёрные)
+흑 기물 위에서 {0} 키로 집고, 옮길 칸에서 한 번 더 누르세요	Stand on a black piece and press {0} to pick it up, then press again on the square to move to	站在黑棋上按 {0} 拿起，再到目标格上按一次放下	Встаньте на чёрную фигуру и нажмите {0}, чтобы взять её, затем нажмите ещё раз на нужной клетке
+백 기물은 움직일 수 없어요. 흑 기물을 집으세요	White pieces can't be moved. Pick up a black piece	白棋不能移动，请拿起黑棋	Белые фигуры двигать нельзя. Возьмите чёрную
+체스 · 상대 찾는 중	CHESS · FINDING OPPONENT	国际象棋 · 寻找对手	ШАХМАТЫ · ПОИСК СОПЕРНИКА
+체스 · 관전 중	CHESS · SPECTATING	国际象棋 · 观战中	ШАХМАТЫ · НАБЛЮДЕНИЕ
+체스 · {0} 님과 대국	CHESS · VS {0}	国际象棋 · 对战 {0}	ШАХМАТЫ · ПРОТИВ {0}
+난이도 {0} · 백으로 시작합니다	{0} · You play White	{0} · 你执白先行	{0} · Вы играете белыми
+체크메이트! 이겼습니다	Checkmate! You win	将死！你赢了	Мат! Вы победили
+체크메이트… 졌습니다	Checkmate… you lose	被将死了…你输了	Мат… вы проиграли
+체스 한 판	A Game of Chess	下一盘棋	Партия в шахматы
+남서쪽 큰 체스판에서 컴퓨터와 체스를 둡니다. 판 옆 발판에서 난이도 하 · 중 · 상을 골라 새 판을 시작하세요.	Play chess against the computer on the big board to the south-west. Step on a pad beside it to pick Easy, Medium or Hard and start a new game.	在西南方的大棋盘上与电脑下棋。踩上棋盘旁的踏板选择简单、普通或困难，开始新的一局。	Сыграйте в шахматы с компьютером на большой доске на юго-западе. Встаньте на плиту рядом, чтобы выбрать лёгкий, средний или сложный уровень и начать новую партию.
+하	Easy	简单	Лёгкий
+중	Medium	普通	Средний
+상	Hard	困难	Сложный
+체스 · 난이도 {0}	CHESS · {0}	国际象棋 · {0}	ШАХМАТЫ · {0}
+백 기물 위에서 {0} 키로 집고, 옮길 칸에서 한 번 더 누르세요	Stand on a white piece and press {0} to pick it up, then press again on the square to move to	站在白棋上按 {0} 拿起，再到目标格上按一次放下	Встаньте на белую фигуру и нажмите {0}, чтобы взять её, затем нажмите ещё раз на нужной клетке
+난이도 {0} · {1} 키를 누르면 새 판을 시작합니다	{0} · Press {1} to start a new game	{0} · 按 {1} 开始新的一局	{0} · Нажмите {1}, чтобы начать новую партию
+난이도 {0}로 새 판을 시작합니다	New game: {0}	新的一局：{0}	Новая партия: {0}
+당신 차례입니다 (백)	Your move (White)	轮到你了（白方）	Ваш ход (белые)
+체크! 당신 차례입니다	Check! Your move	将军！轮到你了	Шах! Ваш ход
+상대가 생각하는 중입니다	Your opponent is thinking	对手正在思考	Соперник думает
+상대가 둘 차례입니다. 잠시 기다려 주세요	It's your opponent's move. One moment	现在轮到对手，请稍候	Сейчас ход соперника. Подождите
+체크메이트! 이겼습니다. 곧 새 판이 시작됩니다	Checkmate! You win. A new game starts shortly	将死！你赢了。新的一局即将开始	Мат! Вы победили. Скоро начнётся новая партия
+체크메이트… 졌습니다. 곧 새 판이 시작됩니다	Checkmate… you lose. A new game starts shortly	被将死了…你输了。新的一局即将开始	Мат… вы проиграли. Скоро начнётся новая партия
+스테일메이트 · 무승부입니다	Stalemate · it's a draw	逼和 · 平局	Пат · ничья
+50수 규칙 · 무승부입니다	Fifty-move rule · it's a draw	五十回合规则 · 平局	Правило 50 ходов · ничья
+같은 자리 세 번 · 무승부입니다	Threefold repetition · it's a draw	三次重复局面 · 平局	Троекратное повторение · ничья
+기물 부족 · 무승부입니다	Insufficient material · it's a draw	子力不足 · 平局	Недостаточно фигур · ничья
+흑 기물은 움직일 수 없어요. 백 기물을 집으세요	Black pieces can't be moved. Pick up a white piece	黑棋不能移动，请拿起白棋	Чёрные фигуры двигать нельзя. Возьмите белую
+빛나는 칸으로 가서 내려놓으세요	Walk to a glowing square and set it down	走到发光的格子上放下	Дойдите до светящейся клетки и поставьте фигуру
+이 기물은 지금 갈 곳이 없어요	This piece has nowhere to go right now	这枚棋子现在无处可走	Этой фигуре сейчас некуда ходить
+그 칸으로는 갈 수 없어요	It can't go to that square	不能走到那一格	На эту клетку ходить нельзя
+낚아챘어요! 누르고 있는 동안 들고 가요	Got one! Keep holding to carry them	抓到了！按住不放就能带着飞	Поймали! Удерживайте, чтобы нести
+낚아챘어요! 잡기 키를 놓으면 내려놓아요	Got one! Let go of Grab to drop them	抓到了！松开抓取键即可放下	Поймали! Отпустите «Схватить», чтобы бросить
+놓쳤어요	Missed	没抓到	Мимо
+내려놓았어요	Dropped	已放下	Отпустили
+상대가 버둥거려 빠져나갔어요	They wriggled free	对手挣脱了	Соперник вырвался
+오래 들고 있어 놓쳤어요	Held too long - they slipped out	抓得太久，对手滑落了	Держали слишком долго — выскользнул
 마우스 방향 · {0} 날갯짓 · {1} 제자리 · {2}{3} 옆으로 · {4} 솟구치기 · {5} 급강하 · {6} 울음	Mouse steer · {0} Flap · {1} Hover · {2}{3} Sideways · {4} Soar up · {5} Dive · {6} Cry	鼠标 方向 · {0} 振翅 · {1} 悬停 · {2}{3} 侧移 · {4} 腾空 · {5} 俯冲 · {6} 鸣叫	Мышь направление · {0} Взмах · {1} Зависнуть · {2}{3} Вбок · {4} Взлёт · {5} Пике · {6} Крик
 {0} 길게: 내리기 (높으면 횃대로 돌아감) · R 처음 자리	Hold {0}: get off (from high up, it flies back to the perch first) · R Back to start	长按 {0}：下来（飞得高时会先飞回栖架）· R 回到起点	Удерживайте {0}: слезть (если высоко — орёл сначала вернётся на насест) · R На старт
 {0}{1}{2}{3} 이동 · {4} 점프 · {5} 질주 · {6} 몸 날리기 · {7} 잡기 · {8} 스킬 · R 처음 자리	{0}{1}{2}{3} Move · {4} Jump · {5} Sprint · {6} Dive · {7} Grab · {8} Skill · R Back to start	{0}{1}{2}{3} 移动 · {4} 跳跃 · {5} 冲刺 · {6} 飞扑 · {7} 抓取 · {8} 技能 · R 回到起点	{0}{1}{2}{3} Движение · {4} Прыжок · {5} Рывок · {6} Бросок · {7} Захват · {8} Навык · R На старт

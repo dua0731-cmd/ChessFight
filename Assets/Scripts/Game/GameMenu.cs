@@ -50,6 +50,7 @@ namespace ChessFight.Game
             var menu = host.GetComponent<GameMenu>() ?? host.AddComponent<GameMenu>();
             menu.Unpause();
             menu.tutorial = false;
+            menu.yard = false;
             menu.leave = leave;
             menu.online = online;
             menu.warning = online
@@ -76,6 +77,36 @@ namespace ChessFight.Game
             menu.locked = locked;
             return menu;
         }
+
+        // R910 (user 11-28, with the match menu over the practice yard: "여기 미니게임은 경기 진행 중 표시를 끄고 게임으로
+        // 돌아가기 설정 로비로 가기 매칭 취소를 넣어 메뉴를 열어도 경기는 멈추지 않아요 이런거 넣지마"): the matchmaking
+        // practice yard's menu - no "경기 진행 중", no line under the title; back to the game, settings, then 로비로 가기
+        // (the matching goes on) and 매칭 취소 (only while there is a matching to call off). Neither asks first: nothing
+        // is lost by either. It does not pause (others may be in the yard).
+        public static GameMenu UseYard(GameObject host, Action toLobby, Action cancelMatching, Func<bool> matching) =>
+            UseYard(host, toLobby != null ? new Action<bool>(_ => toLobby()) : null, cancelMatching, matching, null);
+
+        // R918 (user 11-29, with a sketch of a round check: "파티와 나가기를 누르면 파티랑 방장이랑 같이 나가고 안누르면 나만
+        // 나가게 하는 것", "파티원은 못키고 파티장만 킬 수 있게"): while `partyLead` (this player leads a party of two or
+        // more) a round check "파티와 나가기" stands under 로비로 가기, on at first; `toLobby` is told whether it was on. A
+        // party's member has no such check: its 로비로 가기 is its own.
+        public static GameMenu UseYard(GameObject host, Action<bool> toLobby, Action cancelMatching, Func<bool> matching, Func<bool> partyLead)
+        {
+            var menu = Use(host, null, false);
+            if (menu == null) return null;
+            menu.yard = true;
+            menu.yardLeave = toLobby;
+            menu.yardCancel = cancelMatching;
+            menu.yardMatching = matching;
+            menu.yardLead = partyLead;
+            menu.withParty = true;
+            return menu;
+        }
+
+        bool yard, withParty = true;
+        Action<bool> yardLeave;
+        Action yardCancel;
+        Func<bool> yardMatching, yardLead;
 
         bool tutorial, paused;
         float savedScale = 1f;
@@ -275,6 +306,12 @@ namespace ChessFight.Game
                 if (!left) GUI.matrix = keep;
                 return;
             }
+            if (yard)
+            {
+                bool left = DrawYard(sw, sh, keep);
+                if (!left) GUI.matrix = keep;
+                return;
+            }
 
             string now = null;
             try { now = online ? OnlineCost?.Invoke() : null; }
@@ -327,6 +364,81 @@ namespace ChessFight.Game
                 if (Flat(new Rect(x + bw + 10, y, bw, 52), Loc.T("나가기"), Red, Color.clear, Color.white, null, TextAnchor.MiddleCenter)) { GUI.matrix = keep; Leave(); return; }
             }
             GUI.matrix = keep;
+        }
+
+        // R918: the green at the heart of the round check when it is on (the user's sketch).
+        static readonly Color CheckGreen = new Color(.36f, .80f, .42f);
+
+        // R910: the practice yard's menu. True once it has left (or called the matching off).
+        bool DrawYard(float sw, float sh, Matrix4x4 keep)
+        {
+            var old = GUI.color;
+            bool matching = Ask(yardMatching, false);
+            bool lead = Ask(yardLead, false);
+            float w = 460f, h = (matching ? 364f : 308f) + (lead ? 40f : 0f);
+            var panel = new Rect((sw - w) * .5f, (sh - h) * .5f, w, h);
+            Box(panel, Dark, new Color(Gold.r, Gold.g, Gold.b, .4f), 16f);
+            float x = panel.x + 30, iw = w - 60;
+            Say(new Rect(x, panel.y + 26, iw, 40), Loc.T("메뉴"), title, Gold, TextAnchor.MiddleLeft);
+            float y = panel.y + 86;
+            if (Flat(new Rect(x, y, iw, 56), Loc.T("게임으로 돌아가기"), Gold, Color.clear, new Color(.1f, .07f, .04f), "ESC")) SetOpen(false);
+            y += 64;
+            if (Flat(new Rect(x, y, iw, 52), Loc.T("설정"), Plate, PlateEdge, Cream, "›")) SettingsWindow.Open();
+            y += 52 + 14;
+            GUI.color = new Color(1f, 1f, 1f, .07f);
+            GUI.DrawTexture(new Rect(x, y, iw, 1), white);
+            GUI.color = old;
+            y += 14;
+            plain.fontSize = 16;
+            if (Flat(new Rect(x, y, iw, 48), Loc.T("로비로 가기"), Color.clear, new Color(Gold.r, Gold.g, Gold.b, .45f), Cream))
+            {
+                plain.fontSize = 18;
+                GUI.matrix = keep;
+                var go = yardLeave;
+                bool all = lead && withParty;
+                SetOpen(false);
+                try { go?.Invoke(all); }
+                catch (Exception e) { Debug.LogException(e); }
+                return true;
+            }
+            // R918: the leader's 파티와 나가기, under 로비로 가기.
+            if (lead)
+            {
+                y += 54;
+                if (RoundCheck(new Rect(x + 6, y, iw - 12, 32), Loc.T("파티와 나가기"), withParty)) withParty = !withParty;
+                y -= 14;
+            }
+            if (matching)
+            {
+                y += 56;
+                if (Flat(new Rect(x, y, iw, 48), Loc.T("매칭 취소"), Color.clear, new Color(Red.r, Red.g, Red.b, .45f), RedText))
+                {
+                    plain.fontSize = 18;
+                    GUI.matrix = keep;
+                    var cancel = yardCancel;
+                    SetOpen(false);
+                    try { cancel?.Invoke(); }
+                    catch (Exception e) { Debug.LogException(e); }
+                    return true;
+                }
+            }
+            plain.fontSize = 18;
+            return false;
+        }
+
+        // R918: a round check and its words, as the user drew it - a ring, green at its heart when on. True when clicked.
+        bool RoundCheck(Rect r, string text, bool on)
+        {
+            bool hover = r.Contains(Event.current.mousePosition);
+            var ring = new Rect(r.x, r.center.y - 11f, 22f, 22f);
+            Box(ring, new Color(0f, 0f, 0f, .25f), hover ? Gold : new Color(Cream.r, Cream.g, Cream.b, .75f), 11f, 2f);
+            if (on) Box(new Rect(ring.x + 5f, ring.y + 5f, 12f, 12f), CheckGreen, Color.clear, 6f);
+            sub.fontSize = 15;
+            sub.fontStyle = FontStyle.Bold;
+            Say(new Rect(ring.xMax + 10f, r.y, r.width - ring.width - 10f, r.height), text, sub, on ? Bright : Muted, TextAnchor.MiddleLeft);
+            sub.fontStyle = FontStyle.Normal;
+            sub.fontSize = 14;
+            return GUI.Button(r, GUIContent.none, GUIStyle.none);
         }
 
         // The tutorial's menu: the same glass panel, all gold (nothing here costs anything). True once it has left.

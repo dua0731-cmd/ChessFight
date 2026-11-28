@@ -3187,6 +3187,57 @@ public static class NetworkCoreTests
                 Check(HostElection.Successor(new ulong[] { 1 }, new HashSet<ulong> { 1, 2, 3 }, 1, fallback) == 3, "the leaver never succeeds itself");
                 Check(HostElection.Successor(null, new HashSet<ulong>(), 1, null) == 0, "nobody left");
                 Check(HostElection.Decode("3,x,,2,3,0").SequenceEqual(new ulong[] { 3, 2 }) && HostElection.Encode(new ulong[] { 3, 2 }) == "3,2", "encoding"); });
+            // R918 (Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md §4-A): the yard's room picks its simulating PC from its own
+            // members' data - the one that has it keeps it; about to leave, or unheard by most of the others, gives it up.
+            Test("R918 the yard's simulating PC: only a player whose scene is up; the one that has it keeps it against a better PC; about to leave or unheard by most gives it up; else the best machine, the earliest, the lowest number", () => {
+                YardRoom.Person P(ulong id, bool ready = true, int lead = 0, int fit = 0, long since = 0, bool soon = false, params ulong[] deaf) =>
+                    new YardRoom.Person { Id = id, Ready = ready, Lead = lead, Fit = fit, Since = since, Soon = soon, Deaf = deaf };
+                Check(YardRoom.Owner(null) == 0 && YardRoom.Owner(new YardRoom.Person[0]) == 0, "nobody");
+                Check(YardRoom.Owner(new[] { P(4, ready: false, lead: 3), P(5, ready: false) }) == 0, "nobody's scene is up: nobody simulates (a lead does not count before that)");
+                Check(YardRoom.Owner(new[] { P(4, ready: false, fit: 900), P(5, fit: 100) }) == 5, "the one whose scene is up");
+                Check(YardRoom.Owner(new[] { P(4, lead: 1, fit: 100), P(5, fit: 2000), P(6, fit: 3000) }) == 4, "a better PC that comes in later never takes the yard over");
+                Check(YardRoom.Owner(new[] { P(4, lead: 1), P(5, lead: 2) }) == 5 && YardRoom.Owner(new[] { P(7, lead: 2), P(5, lead: 2) }) == 5,
+                      "two leads (data on its way): the higher number, then the lower id");
+                Check(YardRoom.Owner(new[] { P(4, lead: 1, soon: true), P(5, fit: 300), P(6, fit: 800) }) == 6, "about to leave: the best machine of the rest");
+                Check(YardRoom.Owner(new[] { P(4, lead: 1, soon: true), P(5, soon: true) }) == 4, "everybody about to leave: the one that has it keeps it");
+                Check(YardRoom.Owner(new[] { P(4, lead: 1), P(5, fit: 300, deaf: new ulong[] { 4 }), P(6, fit: 800, deaf: new ulong[] { 4 }) }) == 6,
+                      "most of the others hear it no more (a PC that froze or died, still in Steam's list): the next one");
+                Check(YardRoom.Owner(new[] { P(4, lead: 1), P(5, fit: 300, deaf: new ulong[] { 4 }), P(6, fit: 800) }) == 4,
+                      "one player's bad line (half, not more) does not move the yard away from a PC the others hear");
+                Check(YardRoom.Owner(new[] { P(4, lead: 1), P(5, fit: 900, deaf: new ulong[] { 4 }) }) == 5, "two in the yard and one hears the other no more: the other one");
+                Check(YardRoom.Owner(new[] { P(4, deaf: new ulong[] { 5 }), P(5, lead: 2, deaf: new ulong[] { 4 }) }) == 5,
+                      "two that hear each other no more: the one that has it keeps it (it does not swing to and fro)");
+                Check(YardRoom.Owner(new[] { P(4, ready: false, deaf: new ulong[] { 5 }), P(5, lead: 1), P(6) }) == 5, "a player whose scene is down has no say");
+                Check(YardRoom.Owner(new[] { P(9, fit: 500, since: 30), P(8, fit: 500, since: 10), P(7, fit: 400, since: 1) }) == 8, "nobody has it: the best machine, then the earliest there");
+                Check(YardRoom.Owner(new[] { P(9, since: 10), P(8, since: 10) }) == 8, "then the lower id");
+                Check(YardRoom.NextLead(new[] { P(4, lead: 3, soon: true), P(5, ready: false, lead: 6), P(6) }) == 7 && YardRoom.NextLead(new YardRoom.Person[0]) == 1,
+                      "the next lead outranks every one in the room, whoever has it"); });
+            Test("R918 the yard's room data: the party's call, ids, held seats and seats left", () => {
+                Check(YardRoom.Call(0, 3) == "" && YardRoom.Call(77, 3) == "77:3", "a call is room:number, none without a room");
+                Check(YardRoom.ParseCall("77:3", out ulong room, out int number) && room == 77 && number == 3, "a call reads back");
+                foreach (string bad in new[] { "", "77", ":3", "77:", "0:3", "x:3", "77:x", "-5:2", "7:-1" })
+                    Check(!YardRoom.ParseCall(bad, out room, out number) && room == 0 && number == 0, "not a call: '" + bad + "'");
+                Check(YardRoom.Ids(new ulong[] { 9, 0, 3, 9 }) == "3,9" && YardRoom.Ids(null) == "", "ids: sorted, no zeros or repeats");
+                Check(YardRoom.ParseIds("3,x,,9,3,0").SequenceEqual(new ulong[] { 3, 9 }) && YardRoom.ParseIds("1,2,3", 2).Length == 2 && YardRoom.ParseIds(null).Length == 0, "ids read back, capped");
+                string hold = YardRoom.Hold(new ulong[] { 12, 11 }, 1000100);
+                Check(hold == "11,12;1000100" && YardRoom.Hold(new ulong[0], 5) == "", "a hold: who and until when");
+                Check(YardRoom.ParseHold(hold, out var ids, out long until) && ids.SequenceEqual(new ulong[] { 11, 12 }) && until == 1000100, "a hold reads back");
+                Check(!YardRoom.ParseHold("11,12", out ids, out until) && !YardRoom.ParseHold(";9", out ids, out until) && !YardRoom.ParseHold("x;y", out ids, out until), "not a hold");
+                Check(YardRoom.Held(hold, new HashSet<ulong> { 1, 2 }, 1000000) == 2 && YardRoom.Held(hold, new HashSet<ulong> { 11 }, 1000000) == 1,
+                      "a held seat counts until its player is in");
+                Check(YardRoom.Held(hold, null, 1000100) == 0 && YardRoom.Held("", null, 0) == 0, "and no longer once the hold has run out");
+                Check(YardRoom.Free(9, 2) == 1 && YardRoom.Free(12, 3) == 0 && YardRoom.Free(-1, -1) == 12, "seats left");
+                Check(YardRoom.Fits(9, 0, 3) && !YardRoom.Fits(9, 1, 3) && YardRoom.Fits(0, 0, 12) && !YardRoom.Fits(1, 0, 12), "a party fits beside the players and the held seats");
+                Check(YardRoom.Order("3") == 3 && YardRoom.Order("") == YardRoom.Capacity && YardRoom.Order("x") == YardRoom.Capacity, "seats left as the search orders them; unknown counts as empty"); });
+            Test("R918 a party alone in its yard moves to a yard of several parties, or to a lone party's busier (or as busy and older) yard - never both ways, never without seats", () => {
+                Check(YardRoom.MoveTo(20, 11, 10, 11, 1, 1) && !YardRoom.MoveTo(10, 11, 20, 11, 1, 1), "two players alone, as busy: the newer one's moves to the older, not back");
+                Check(YardRoom.MoveTo(10, 11, 20, 9, 1, 1) && !YardRoom.MoveTo(20, 9, 10, 11, 1, 3), "a player alone moves to a party's busier yard; the party does not move to it");
+                Check(YardRoom.MoveTo(20, 9, 10, 10, 2, 3) && YardRoom.MoveTo(10, 9, 20, 10, 2, 3), "a party alone moves to a yard of several parties, older or newer, busier or not");
+                Check(!YardRoom.MoveTo(20, 9, 10, 2, 5, 3) && !YardRoom.MoveTo(20, 9, 10, 2, 1, 3), "never without seats for all of it");
+                Check(!YardRoom.MoveTo(10, 9, 10, 2, 3, 1) && !YardRoom.MoveTo(10, 9, 0, 9, 3, 1), "never to its own yard or to none");
+                for (int a = 0; a <= 12; a++)
+                    for (int b = 0; b <= 12; b++)
+                        Check(!(YardRoom.MoveTo(5, a, 6, b, 1, 1) && YardRoom.MoveTo(6, b, 5, a, 1, 1)), "two lone parties would swap: " + a + " / " + b); });
             // R504: a next in line that never claimed stopped the walk, and the match ended with healthy players after it.
             Test("Host claims (R504): the one right after a next in line that never claims may pass it over, saying so, two epochs up", () => {
                 var order = new List<ulong> { 2, 3, 4 };

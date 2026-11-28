@@ -11,7 +11,8 @@ namespace ChessFight.Network
 {
     // Steam supplies discovery, invitations and authenticated peer IDs. This class
     // supplies party-sized admissions; lobby search itself is NOT matchmaking.
-    public sealed class SteamSession : IDisposable
+    // R918: the practice yard's own room (the waiting room) is in SteamSession.Yard.cs.
+    public sealed partial class SteamSession : IDisposable
     {
         // v2: jump travels as a press count (MotionProtocol "CFF2").
         // v3: parties and matches carry a game mode, and search filters on it.
@@ -855,6 +856,8 @@ namespace ChessFight.Network
             // room; anyone who has none, or an older build, keeps their Steam name.
             string nick = Nick(Match, id);
             if (nick == "") nick = Nick(Party, id);
+            // R918: a player met in the practice yard is in neither (another match room, another mode): its yard room has it.
+            if (nick == "") nick = Nick(Yard, id);
             return nick != "" ? nick : SteamFriends.GetFriendPersonaName(Id(id));
         }
         // R645 (11-14, 사용자 "실제 스팀 아이콘으로"): a player's Steam profile picture (184 px), null for a bot, offline,
@@ -1245,6 +1248,8 @@ namespace ChessFight.Network
             // R503 [7]: not a room the party came to by its number: it asked for that one.
             if (IsHost && Searching && !Started && !privateRoom && !joinedByNumber && reservations.Groups.Count == 1 && !pending && now > mergeAt)
             { mergeAt = now + 8; Search(true); }
+            // R918: the practice yard's own room (the waiting room), after the match's: its search waits for the match's.
+            PollYard(now);
         }
 
         // R503 [9]: Steam's connection dropping for a moment threw the player out of a live match at once (a host
@@ -1583,8 +1588,10 @@ namespace ChessFight.Network
         }
         void Search(bool merge = false)
         {
-            if (!IsLeader || pending) return;
-            int op = ++generation; pending = true; deadline = Time.realtimeSinceStartup + 20;
+            // R918: not while the yard's search is on its way (Steam runs one lobby search at a time and drops the older
+            // one's answer): the next poll tries again.
+            if (!IsLeader || pending || Listing) return;
+            int op = ++generation; pending = true; deadline = Time.realtimeSinceStartup + 20; listingUntil = deadline + 1;
             SteamMatchmaking.AddRequestLobbyListStringFilter("protocol", Protocol, ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListStringFilter("build", Build, ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListStringFilter("kind", "match", ELobbyComparison.k_ELobbyComparisonEqual);
@@ -1601,6 +1608,7 @@ namespace ChessFight.Network
             var call = CallResult<LobbyMatchList_t>.Create(); calls.Add(call);
             call.Set(SteamMatchmaking.RequestLobbyList(), (c, failed) =>
             {
+                listingUntil = -1;   // R918: the yard's search may go now, whatever came of this one
                 calls.Remove(call); call.Dispose();
                 if (disposed || op != generation) return;
                 pending = false;
@@ -3266,7 +3274,7 @@ namespace ChessFight.Network
         {
             if (disposed) return;
             // R533: closing the game in the middle of a match is a desertion like the menu's 나가기.
-            if (Online) { NoteDesertion(); Cancel("게임 종료"); LeavePartyInternal(); SteamFriends.ClearRichPresence(); }
+            if (Online) { NoteDesertion(); Cancel("게임 종료"); LeaveYardForGood(); LeavePartyInternal(); SteamFriends.ClearRichPresence(); }
             disposed = true;
             foreach (var c in callbacks) c.Dispose(); foreach (var c in calls) c.Dispose();
             callbacks.Clear(); calls.Clear();

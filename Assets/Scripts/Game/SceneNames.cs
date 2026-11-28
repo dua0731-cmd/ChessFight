@@ -24,5 +24,9 @@ namespace ChessFight.Game
         // GameSettings flag: the tutorial was finished or skipped at this PC (RagdollLab TutorialCourse writes it, the
         // intro reads it).
         public const string TutorialDone = "tutorialdone";
+        // R870: the matchmaking practice yard (Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md): the tutorial's map without its
+        // lessons, opened from the lobby's matching card ("미니게임 둘러보기") while a random match is searched for; a
+        // match found goes on from there. Built by ChessFight > Development > Practice Yard (RagdollLabBuilder).
+        public const string PracticeYard = "PracticeYard";
     }
 }

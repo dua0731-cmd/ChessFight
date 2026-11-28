@@ -17,7 +17,7 @@ namespace ChessFight.Game
     // The lobby is a menu: nothing moves here, so WASD is gated off. The movement
     // test lives on in the match scene.
     [DisallowMultipleComponent]
-    public sealed class LobbyBootstrap : MonoBehaviour
+    public sealed partial class LobbyBootstrap : MonoBehaviour
     {
         const float RefreshSeconds = .2f;
         const int InviteSpotsShown = 1;      // R581: one invite spot, right after the last of the party
@@ -82,6 +82,8 @@ namespace ChessFight.Game
             hud.CreateTest += () => session.FindMatch(true);
             hud.StartGame += () => session.StartGame();
             hud.Cancel += () => session.Cancel();
+            // R870: "미니게임 둘러보기" on the matching card - the practice yard while the matching goes on (LobbyBootstrap.Yard).
+            hud.BrowseYard += OnBrowseYard;
             hud.LeaveParty += () => session.LeaveParty();
             hud.JoinParty += id => session.JoinParty(id);
             hud.JoinMatch += id => session.JoinPrivateMatch(id);
@@ -157,6 +159,7 @@ namespace ChessFight.Game
             // A party leader may start a search while this member changes the name.
             if (NameChange.Showing && Matching) NameChange.Abort();
             PollFriends(now);
+            FollowYard();   // R918: the party's leader called the party into the yard (LobbyBootstrap.Yard)
             // R533: a development build can wipe this player's desertions (to test the matchmaking stop itself).
             if (NetworkRuntime.TestRules && session.Online && LegacyKeys.Down(KeyCode.F9) && !ChatBox.KeysHeld)
             {
@@ -173,6 +176,7 @@ namespace ChessFight.Game
             stage.Show(lineup);
             hud.SetLineup(lineup, stage.View);
             hud.Render(in model);
+            Yard(in model);   // R870: the matching clock carried to and from the practice yard (LobbyBootstrap.Yard)
             // R529: the newest party invite this PC received (the session keeps a few, each for a while).
             var invites = session.Invites;
             if (invites.Count == 0) hud.SetInvite("", 0);
@@ -367,7 +371,12 @@ namespace ChessFight.Game
                 CanInvite = session.Online && !session.Busy && session.Party != 0 && humans < 6,
                 CanJoinParty = session.Online && !session.Busy,
                 CanJoinMatch = canQueue,
-                CanCreateTest = canQueue && partyMode.Playable
+                CanCreateTest = canQueue && partyMode.Playable,
+                // R870: the practice yard while a random match is searched for (LobbyBootstrap.Yard).
+                CanBrowseYard = YardOffered,
+                // R918: the leader's 미니게임 둘러보기 or a member's 파티가 있는 연습장으로; a member's line otherwise.
+                BrowseYardLabel = YardLabel,
+                YardHint = YardHint
             };
         }
 

@@ -45,7 +45,7 @@ namespace ChessFight.Game
         // A scene that reads its own input (a match it simulates itself) checks this.
         public bool InputBlocked => loading || loader == null || loader.Blocking || ChatBox.KeysHeld || GameMenu.IsOpen;
 
-        bool inMatchScene, loading, customSimulation, escapeLeaves;
+        bool inMatchScene, loading, customSimulation, escapeLeaves, waitingStreamHere;
         // The scene the running match loaded, from its game mode.
         string matchScene = "";
         readonly SharedClock clock = new SharedClock();
@@ -209,6 +209,9 @@ namespace ChessFight.Game
         void Attach(Scene scene)
         {
             customSimulation = escapeLeaves = false;
+            // R895: the practice yard is a scene with a simulation of its own (its scene is a copy of the tutorial's, flag
+            // and all) but it is entered from a waiting room - whose stream (SteamMotion, channel 31) must go on there.
+            waitingStreamHere = scene.name == SceneNames.PracticeYard;
             foreach (var root in scene.GetRootGameObjects())
             {
                 var config = root.GetComponentInChildren<GameSceneConfig>(true);
@@ -222,6 +225,8 @@ namespace ChessFight.Game
                 case SceneNames.Lobby: Host(scene).AddComponent<LobbyBootstrap>(); break;
                 // R841: the first-run tutorial gives way to an invite or a friend joining (TutorialGuard).
                 case SceneNames.Tutorial: Host(scene).AddComponent<TutorialGuard>(); break;
+                // R870: the matchmaking practice yard - the matching on its card, back to the lobby when it ends (PracticeYardBootstrap).
+                case SceneNames.PracticeYard: Host(scene).AddComponent<PracticeYardBootstrap>(); break;
             }
             // A mode scene opened as the match scene shows the networked pawns
             // instead of its offline playtest.
@@ -300,6 +305,12 @@ namespace ChessFight.Game
             if (Motion != null) Motion.Loading = loading || loader.Blocking;
             if (!customSimulation)
                 Motion?.Update(Mathf.Clamp(intent.Move.x, -1f, 1f), Mathf.Clamp(intent.Move.y, -1f, 1f), intent.Jump);
+            // R895: in the practice yard the waiting room's stream goes on, standing still (the pawn played there is the
+            // yard's own). Without it a seated player that went to look round stopped being heard: the room's host took
+            // its seat away after SteamSession.PeerLostAfter (3 s), and a host that went there stopped sending and the room
+            // was handed on. Found by reading the code before the yard's own sync; never seen in a run.
+            else if (waitingStreamHere)
+                Motion?.Update(0f, 0f, false);
             // R148: a scene that runs its own match without a menu (Pawn Rush course 01) no longer leaves on Esc:
             // Esc opens the in-game menu (GameMenu, installed in Attach), whose "게임 나가기" asks first.
 
@@ -328,6 +339,7 @@ namespace ChessFight.Game
                     : loading || loader.Covering ? ChatBox.Layout.Hidden
                     : inMatchScene ? ChatBox.Layout.Match
                     : SceneManager.GetActiveScene().name == SceneNames.Lobby ? ChatBox.Layout.Lobby
+                    : SceneManager.GetActiveScene().name == SceneNames.PracticeYard ? ChatBox.Layout.Match   // R870: the yard plays like a match scene
                     : ChatBox.Layout.Hidden;
             // The voice HUD the same way: talkers and the sheet in a match; the lobby shows voice on
             // its nameplates. Sword Fight keeps its team badge in the corner, so the list starts below it.
@@ -337,6 +349,7 @@ namespace ChessFight.Game
                 voiceHud.Where = loading || loader.Covering ? VoiceHud.Layout.Hidden
                     : inMatchScene ? VoiceHud.Layout.Match
                     : active == SceneNames.Lobby ? VoiceHud.Layout.Lobby
+                    : active == SceneNames.PracticeYard ? VoiceHud.Layout.Match   // R870: talkers top left, the sheet on its key
                     : VoiceHud.Layout.Hidden;
                 voiceHud.TalkersTop = active == SceneNames.SwordFight ? 78f : 18f;
             }
@@ -418,7 +431,10 @@ namespace ChessFight.Game
         {
             if (loading) return;
             string active = SceneManager.GetActiveScene().name;
-            if (!inMatchScene && Session.Started && active == SceneNames.Lobby)
+            // R870: a way into or out of the practice yard is still running - the match loads once it has finished, from
+            // wherever it ended (two scene loads must not overlap). From the yard as from the lobby.
+            if (PracticeYard.Moving) return;
+            if (!inMatchScene && Session.Started && (active == SceneNames.Lobby || active == SceneNames.PracticeYard))
             {
                 var mode = Session.MatchMode ?? GameModes.Default;
                 // The lobby never offers a mode without a scene, but a room joined

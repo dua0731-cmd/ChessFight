@@ -1,0 +1,155 @@
+using System;
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.Game
+{
+    // R870 (Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md): the practice yard's part of the online flow, as LobbyBootstrap is
+    // the lobby's. NetworkRuntime attaches it when the yard's scene loads. It does not own the session; it shows the
+    // matching on the yard's card (PracticeYardHud: the mode's tab with the lobby card's title and clock; R909: no buttons on it
+    // any more), and puts the Esc menu in (나가기 = back to the lobby, nothing lost). When the
+    // matching ends without a match (cancelled here or by the party leader, an error, Steam gone) it goes back to the
+    // lobby. When a match is found it tells the yard to give the shared settings back at once (PracticeYard.GiveBack);
+    // NetworkRuntime.FollowMatch then loads the match scene from here, as from the lobby.
+    //
+    // R918: the yard is the waiting room, a Steam room of its own (SteamSession.Yard.cs): this tells the session when the
+    // yard's scene is up (YardScene) and goes back to the lobby when the session no longer has this PC in the yard while
+    // the matching goes on (its party's leader went back with 파티와 나가기).
+    //
+    // The yard opened on its own in the Editor has no NetworkRuntime and no bootstrap: an offline practice.
+    [DisallowMultipleComponent]
+    public sealed class PracticeYardBootstrap : MonoBehaviour
+    {
+        const float RefreshSeconds = .2f, EndedFor = 1.5f;
+        float idleSince = -1f;
+
+        NetworkRuntime runtime;
+        SteamSession session => runtime.Session;
+        Func<bool> gate;
+        float refreshAt;
+        bool leaving, stoodDown;
+
+        void Awake()
+        {
+            runtime = NetworkRuntime.Instance;
+            if (runtime == null) { enabled = false; return; }
+            // The yard's pawn reads its own keys (PlaytestSpawner); the capsule motion layer gets none (as in the lobby).
+            gate = () => false;
+            runtime.MovementGate = gate;
+            // R918: the yard's scene is up - from now on this PC counts as in the yard for the others of the yard's room
+            // (SteamSession.Yard.cs; R895's flag in the match room is gone).
+            if (runtime.Session != null) runtime.Session.YardScene = true;
+            // Esc: the in-game menu, its 나가기 back to the lobby (the matching goes on; nothing is lost).
+            // R910: the yard's own menu - 게임으로 돌아가기, 설정, 로비로 가기, 매칭 취소 (while there is one to call off).
+            // R918 (user 11-29: "파티와 나가기를 누르면 파티랑 방장이랑 같이 나가고 안누르면 나만 나가게", "파티원은 못키고 파티장만
+            // 킬 수 있게"): the leader of a party of two or more has 파티와 나가기 beside 로비로 가기.
+            GameMenu.UseYard(gameObject, LeaveMenu, CancelMenu,
+                             () => session != null && session.Online && session.Busy && !session.Started && !session.WaitingForParty && !leaving,
+                             () => session != null && session.Online && session.IsLeader && session.PartyMembers.Length > 1);
+        }
+
+        void Update()
+        {
+            if (runtime == null || session == null) return;
+            // A match found: the yard hands back the physics rate and the Pawn Rush movement now, before the match
+            // scene's own wake up (NetworkRuntime.FollowMatch loads it from here).
+            if (session.Started && !stoodDown)
+            {
+                stoodDown = true;
+                PracticeYard.GiveBack();
+                Debug.Log("[ChessFight] 매칭 연습장: 경기를 찾아 경기로 갑니다.");
+            }
+            float now = Time.unscaledTime;
+            if (now < refreshAt) return;
+            refreshAt = now + RefreshSeconds;
+
+            // R908 (user 11-28: "매칭 중 둘러보기를 했는데 30초 정도 있으면 자동으로 나가지는데"): the matching is taken as
+            // over only once it has looked so for EndedFor on end - one refresh that read it idle (the room's data between
+            // two writes, Steam a moment slow) sent the player back to the lobby while the matching went on, and set the
+            // clock back to 00:00.
+            bool busyNow = session.Online && session.Busy;
+            if (busyNow) idleSince = -1f;
+            else if (idleSince < 0f) idleSince = now;
+            bool busy = busyNow || now - idleSince < EndedFor;
+            if (busy && PracticeYard.MatchingSince < 0f) PracticeYard.MatchingSince = now;
+            if (!busy) PracticeYard.MatchingSince = -1f;
+            // The matching ended without a match: the lobby again (once the way in has finished opening).
+            if (PracticeYard.FromLobby && !busy && !leaving && !PracticeYard.Moving)
+            {
+                Debug.Log("[ChessFight] 매칭 연습장: 매칭이 끝나 로비로 갑니다 (" + State() + ")");
+                BackToLobby();
+            }
+            // R918: the session no longer has this PC in the yard while the matching goes on - its party's leader went
+            // back with 파티와 나가기, or the yard was left some other way: the lobby again, the matching going on.
+            if (PracticeYard.FromLobby && busy && session.Online && !session.Started && !session.YardWanted && !leaving && !PracticeYard.Moving)
+            {
+                Debug.Log("[ChessFight] 매칭 연습장: 세션이 연습장을 나가 로비로 갑니다 - 파티장의 파티와 나가기 등 (" + State() + ")");
+                BackToLobby();
+            }
+
+            var hud = PracticeYardHud.Current;
+            if (hud == null) return;
+            bool following = session.Party != 0 && session.Busy && !session.IsLeader && session.Match == 0;
+            string title = session.Started ? Loc.T("상대를 찾았습니다")
+                         : following ? Loc.T("파티장을 따라가는 중")
+                         : Loc.T("상대를 찾는 중");
+            var mode = session.MatchMode ?? session.PartyMode;
+            // R907 (user 11-28: "랜덤 매칭을 지워주고"): the tab names the mode alone.
+            string kicker = mode != null ? Loc.T(mode.Name) : Loc.T("매칭 중");
+            // R909: the tab in the mode's colours with its badge (no buttons on it any more: the Esc menu leaves).
+            hud.ShowMatch(busy, kicker, title, Clock(now), busy && !session.WaitingForParty && !session.Started && !leaving, mode?.Key);
+        }
+
+        // R908: each way out says which it was in the log (the user saw the yard left by itself).
+        string State() => $"Steam {(session.Online ? "연결" : "끊김")} · 찾는 중 {session.Searching} · 방 {session.Match} · 파티 {session.Party}"
+                        + $" · 경기 {session.Started} · 상태 \"{session.Status}\"" + (string.IsNullOrEmpty(session.Error) ? "" : $" · 오류 \"{session.Error}\"");
+
+        // R910: the menu's 매칭 취소 - the matching called off and back to the lobby at once (not after the yard has seen
+        // it idle for EndedFor).
+        void CancelMenu()
+        {
+            if (session == null || session.Started) return;
+            Debug.Log("[ChessFight] 매칭 연습장: Esc 메뉴의 매칭 취소로 매칭을 멈추고 로비로 갑니다.");
+            // R918: out of the yard's room at once (not once the matching has looked over for a while).
+            session.LeaveYard(false);
+            session.Cancel();
+            BackToLobby();
+        }
+
+        // R918: `withParty` - the leader's 파티와 나가기 was on: the whole party goes back (the session clears its call).
+        void LeaveMenu(bool withParty)
+        {
+            Debug.Log(withParty ? "[ChessFight] 매칭 연습장: Esc 메뉴의 로비로 가기로 파티와 함께 로비로 갑니다."
+                                : "[ChessFight] 매칭 연습장: Esc 메뉴의 로비로 가기로 로비로 갑니다.");
+            session?.LeaveYard(withParty);
+            BackToLobby();
+        }
+
+        // The Esc menu's 나가기, and the matching's end: the lobby behind the board. A transition still running
+        // (the way in opening) is waited for: the next refresh tries again.
+        void BackToLobby()
+        {
+            if (leaving || session.Started) return;
+            if (PracticeYard.Leave(new Vector2(.5f, .5f))) leaving = true;
+        }
+
+        // The matching's time, carried from the lobby (the user 11-17: random matching counts the time and nothing else).
+        static string Clock(float now)
+        {
+            int seconds = PracticeYard.MatchingSince < 0f ? 0 : Mathf.FloorToInt(now - PracticeYard.MatchingSince);
+            return $"{seconds / 60:00}:{seconds % 60:00}";
+        }
+
+        void OnDestroy()
+        {
+            if (runtime != null && runtime.MovementGate == gate) runtime.MovementGate = null;
+            if (runtime != null && runtime.Session != null)
+            {
+                var s = runtime.Session;
+                s.YardScene = false;
+                // R918: the yard's scene gone some other way than the menu or a match: out of the yard's room too.
+                if (s.YardWanted && !s.Started) s.LeaveYard(false);
+            }
+        }
+    }
+}

@@ -77,6 +77,22 @@ namespace ChessFight.PawnRush.Editor
             ("8e_settings_desc_hud", () => SettingsDesc("게임플레이", "화면 표시")),
             ("8f_settings_desc_access", () => SettingsDesc("접근성", "보기 편하게")),
             ("9_settings_quit", SettingsWindow.AskQuitNow),
+            // R918: the matching card's practice yard row - the leader's 미니게임 둘러보기, a member's line, a member's
+            // 파티가 있는 연습장으로 (the yard's Esc menu is IMGUI, which batch mode does not draw: YardMenuCapture).
+            ("10_yard_leader", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(YardCard(true, "미니게임 둘러보기", "")); }),
+            ("10b_yard_member", () => hud.Render(YardCard(false, "", "파티장이 연습장으로 가면 함께 갑니다"))),
+            ("10c_yard_member_back", () => hud.Render(YardCard(true, "파티가 있는 연습장으로", ""))),
+        };
+        // `-captureOnly 10,11`: only the pictures whose names start so (Run-LobbyTabsCapture.ps1 -Only).
+        static (string name, Action show)[] run = Shots;
+
+        // R918: the lobby while random matching for Pawn Rush, the party of two, the yard's row as given.
+        static HudModel YardCard(bool button, string label, string hint) => new HudModel
+        {
+            Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture",
+            ModeKey = GameModes.KingRush.Key, PartySize = 2, PartyCode = "123456", Bots = "0",
+            Busy = true, BusyTitle = Loc.T("상대를 찾는 중"), BusySub = "00:42", CanCancel = true,
+            CanBrowseYard = button, BrowseYardLabel = label == "" ? "" : Loc.T(label), YardHint = hint == "" ? "" : Loc.T(hint),
         };
         static readonly HashSet<string> SettingsShots = new HashSet<string>
         {
@@ -186,6 +202,11 @@ namespace ChessFight.PawnRush.Editor
             // picture, as a player who picks it in the settings does: what is already on screen must follow (Loc.Again).
             switchTo = Array.IndexOf(Environment.GetCommandLineArgs(), "-captureSwitch") >= 0 && language.Length > 0 ? language : null;
             if (switchTo != null) lines.Add("built in Korean, switching to " + switchTo + " before the first picture");
+            var argv = Environment.GetCommandLineArgs();
+            int onlyAt = Array.IndexOf(argv, "-captureOnly");
+            string[] only = onlyAt >= 0 && onlyAt + 1 < argv.Length ? argv[onlyAt + 1].Split(',') : null;
+            run = only == null ? Shots : Shots.Where(s => only.Any(p => p.Length > 0 && s.name.StartsWith(p))).ToArray();
+            if (only != null) lines.Add("only the pictures starting " + string.Join(" / ", only) + ": " + run.Length);
             else if (language.Length > 0)
             {
                 if (Loc.Use(language)) lines.Add("language " + Loc.Lang);
@@ -488,17 +509,17 @@ namespace ChessFight.PawnRush.Editor
             try
             {
                 if (EditorApplication.timeSinceStartup - beganAt > RuntimeLimit) throw new InvalidOperationException("capture took too long");
-                if (index >= Shots.Length) { Finish(errors.Count == 0 ? 0 : 1); return; }
+                if (index >= run.Length) { Finish(errors.Count == 0 ? 0 : 1); return; }
                 if (held == 0 && index == 0 && switchTo != null)
                 {
                     if (Loc.Use(switchTo)) lines.Add("language " + Loc.Lang + " (switched)");
                     else errors.Add("the string table has no column '" + switchTo + "'");
                     switchTo = null;
                 }
-                if (held == 0) Shots[index].show();
+                if (held == 0) run[index].show();
                 if (++held < (index == 0 ? FirstHold : HoldFrames)) return;
                 held = 0;
-                Save(Shots[index].name);
+                Save(run[index].name);
                 index++;
             }
             catch (Exception e)

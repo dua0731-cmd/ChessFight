@@ -134,6 +134,12 @@
                     </ui:VisualElement>
                     <ui:Button name="cancel" text="매칭 취소" class="a-btn a-sm a-danger busy-cancel" />
                 </ui:VisualElement>
+                <!-- R870: the practice yard while the matching goes on (shown for a random match only, LobbyBootstrap.Yard). -->
+                <ui:Button name="browse-yard" class="a-btn busy-yard">
+                    <ui:Label text="미니게임 둘러보기" class="a-btn-text" picking-mode="Ignore" />
+                </ui:Button>
+                <!-- R918: a party member's line in the button's place (it goes into the yard with its leader). -->
+                <ui:Label name="browse-yard-hint" class="busy-yard-hint" picking-mode="Ignore" />
                 <ui:Button name="start" class="a-cta a-cta-sm busy-start">
                     <ui:Label text="경기 시작" class="a-cta-text" picking-mode="Ignore" />
                 </ui:Button>

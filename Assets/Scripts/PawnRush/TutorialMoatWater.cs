@@ -199,7 +199,12 @@ namespace ChessFight.PawnRush
                 var pool = new CourseBuilder(null, go.transform).Trigger<GardenSplashPool>("Splash (moat)",
                     new Vector3(moat.x, surfaceY - under, moat.y), new Vector3(moat.z, surfaceY + over, moat.w));
                 pool.Configure((under - over) * .5f);
-                pool.gameObject.AddComponent<YardWaterSplash>().Configure(water, (under - over) * .5f);
+                // R885 (user 11-28: "기물이 물에 빠졌을 때 하얗게", "튜토리얼 해자도 똑같이 고쳐줘"): the splash is NOT handed to
+                // the water's shader here any more (YardWaterSplash -> YardWater's _RcySplashes): in this moat a pawn going
+                // in turned the whole surface pale for seconds (it showed only the sky; seen in the practice yard, which is
+                // this same moat, and in its check's pictures - gone with the hand-over off). The splash itself stays
+                // (GardenSplashPool: the crown, the drops, the sound). Which line of PR_YardWater does it is not found yet;
+                // the Royal Carriage Yard's own waters still hand theirs over.
                 water.Own(pool.gameObject);
             }
             go.SetActive(true);

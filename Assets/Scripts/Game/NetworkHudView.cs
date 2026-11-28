@@ -30,6 +30,10 @@ namespace ChessFight.Game
         // (its mode); "" for no such match, and the button is not there.
         public string RejoinNote;
         public string BusyTitle, BusySub;
+        // R870: the matching card's "미니게임 둘러보기" (the practice yard while a random match is searched for).
+        public bool CanBrowseYard;
+        // R918: the button's words (a member's "파티가 있는 연습장으로"), and a member's line in its place ("" for none).
+        public string BrowseYardLabel, YardHint;
 
         // The matchmaking panel at the top: our side on the left, 6 slots each.
         public bool ShowMatch, ShowRoomTools, CanFillRoom, CanClearRoomBots;
@@ -50,6 +54,8 @@ namespace ChessFight.Game
         public event Action Play, StartGame, Cancel, LeaveParty, CreateTest, CopyParty, CopyMatch;
         // R538: "경기로 돌아가기" - back into the started match this player left.
         public event Action Rejoin;
+        // R870: "미니게임 둘러보기" on the matching card - to the practice yard while the matching goes on.
+        public event Action BrowseYard;
         public event Action AddBot, RemoveBot, FillRoom, ClearRoomBots, RetrySteam;
         public event Action AddAllyDummy, RemoveAllyDummy, AddEnemyDummy, RemoveEnemyDummy;
         public event Action FriendsOpened, RefreshFriends, SteamOverlayInvite;
@@ -77,6 +83,8 @@ namespace ChessFight.Game
 
         Label status, details, profile, version, toast, offlineText;
         Button partyOpen, friendsOpen, profileOpen, retry, play, cancel, start, codeOpen, createTest, leaveParty, copyParty;
+        Button browseYard;   // R870
+        Label browseYardText, browseYardHint;   // R918: the button's words, a member's line in its place
         Button botsLess, botsMore, fillRoom, clearRoomBots, modeOpen, joinParty, joinMatch;
         Label partyCount, partyCode, bots, botsNote, busyTitle, busySub;
         Label modeName, modeTagline, modeBadge, modeChange, modeHint;
@@ -333,6 +341,9 @@ namespace ChessFight.Game
             SetRail(false);
             start = Bind(root, "start", () => StartGame?.Invoke());
             cancel = Bind(root, "cancel", () => Cancel?.Invoke());
+            browseYard = Bind(root, "browse-yard", () => BrowseYard?.Invoke());
+            browseYardText = browseYard?.Q<Label>(className: "a-btn-text");
+            browseYardHint = root.Q<Label>("browse-yard-hint");
             leaveParty = Bind(root, "leave-party", () => LeaveParty?.Invoke());
             createTest = Bind(root, "create-test", () => CreateTest?.Invoke());
             retry = Bind(root, "retry", () => RetrySteam?.Invoke());
@@ -1371,6 +1382,13 @@ namespace ChessFight.Game
             if (busyTitle != null) busyTitle.text = model.BusyTitle;
             if (busySub != null) busySub.text = model.BusySub;
             Enable(cancel, model.CanCancel);
+            Show(browseYard, model.CanBrowseYard);
+            // R918: a member's button reads "파티가 있는 연습장으로"; a member without one reads that it goes with its leader.
+            if (browseYardText != null && !string.IsNullOrEmpty(model.BrowseYardLabel) && browseYardText.text != model.BrowseYardLabel)
+                browseYardText.text = model.BrowseYardLabel;
+            bool hinted = model.Busy && !model.CanBrowseYard && !string.IsNullOrEmpty(model.YardHint);
+            Show(browseYardHint, hinted);
+            if (hinted && browseYardHint != null && browseYardHint.text != model.YardHint) browseYardHint.text = model.YardHint;
             Show(start, model.ShowStart);
             Enable(start, model.CanStart);
 
