@@ -6,9 +6,10 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 namespace ChessFight.PawnRush
 {
     // Beats bridge and climb's floor of the royal vault (spec v6 3-4): the coin bridge from J1's north edge to the climb
-    // landing - three turning coins (VaultMover, BridgeCoinAngle: all turn all the time, each at its own speed, neighbours
-    // opposite ways; no rails) - under the two dial hammers over its seams (Spinner, HammerAngle, in the same phase, D4: nobody
-    // chains the pair and everyone stops once in the rest cell on coin 2), then the climb landing (CP3) at the foot of the vault
+    // landing - three turning coins (VaultMover, BridgeCoinAngle; R929: each at its own speed, all three stopping together at
+    // random moments and setting off again each its own way, the schedule hashed from the clock; no rails) - under the two
+    // dial hammers over its seams (Spinner, HammerAngle, in the same phase, D4: nobody chains the pair and everyone stops once
+    // in the rest cell on coin 2), then the climb landing (CP3) at the foot of the vault
     // block's climb face (the Climb partial). R928 (v6 3): a hammer's hit throws the pawn sideways off the bridge into the pit
     // (CP2). This beat's cues (BridgeCues: the coins' riding markings and gold rims, the hammers' lamps, the crossing's gold
     // lips) stand at the end of this file; the Cues partial calls them, last.
@@ -27,11 +28,12 @@ namespace ChessFight.PawnRush
         // R928 (v6 3): coin i - a VaultMover root (Names.BridgeCoin) on its top's middle (BridgeCoinX, Gallery, BridgeCoinZ)
         // turning about +y by BridgeCoinAngle, carrying its deck (Names.BridgeCoinDeck: BridgeCoinDiameter round, BridgeCoinThick
         // deep, CourseFloor, NoClimb; its collider the picture's round, TrueRound, as the Rules measure the seams between true
-        // circles), the coin's one solid. Riders ride it (IMovingSurface). No rails: a fall is the pit's (CP2). Pictures riding it:
-        // the ridges round its edge (the art's coin) and under it a gear (its teeth CoinGearReach from the axis at most, well
-        // inside the rim, so the coin hides it from above) on a spindle; a static pillar stands from the deep vault to just under
-        // the spindle (CoinPillarTop), and chains hang between neighbouring pillars (CoinChains). The markings on its top that
-        // tell its way and speed are BridgeCues'.
+        // circles), the coin's one solid. Riders ride it (IMovingSurface). No rails: a fall is the pit's (CP2). R929: a slot of
+        // its schedule starts its turn again from 0 while it stands on a multiple of 45 deg (BridgeCoinCut: the mover's cut, no
+        // motion told to riders), so its look repeats every 45 deg (CoinModel). Pictures riding it: the coin's look and under it a
+        // gear (its teeth CoinGearReach from the axis at most, well inside the rim, so the coin hides it from above) on a spindle;
+        // a static pillar stands from the deep vault to just under the spindle (CoinPillarTop), and chains hang between
+        // neighbouring pillars (CoinChains). Its gold rim and its lamp are BridgeCues'.
         const float CoinGearUnder = .2f, CoinGearThick = .3f, CoinGearReach = 3.4f, CoinTooth = .3f, CoinToothWide = .4f, CoinSpindle = 1.2f,
                     CoinSpindleLong = 2f, CoinPillar = 2.4f, CoinPillarClear = .05f;
         const int CoinTeeth = 24;
@@ -47,11 +49,11 @@ namespace ChessFight.PawnRush
             var at = V(F(R.BridgeCoinX), F(R.Gallery), F(R.BridgeCoinZ(coin)));
             string name = Names.BridgeCoin(coin);
             var root = Root(b, name, at);
-            root.gameObject.AddComponent<VaultMover>().Configure(Vector3.zero, null, Vector3.up, t => R.BridgeCoinAngle(coin, t));
+            root.gameObject.AddComponent<VaultMover>().Configure(Vector3.zero, null, Vector3.up, t => R.BridgeCoinAngle(coin, t),
+                                                                 cuts: (from, to) => R.BridgeCoinCut(coin, from, to));
             TrueRound(YardKit.Cylinder(root, Names.BridgeCoinDeck, V(0f, -thick * .5f, 0f), Vector3.up, d, thick, grey, Solid.NoClimb))
                 .AddComponent<CourseFloor>();
-            for (float ridge = -CoinRidge * .5f; ridge > -thick; ridge -= CoinRidge)
-                YardKit.Cylinder(root, name + " ridge", V(0f, ridge, 0f), Vector3.up, d + .06f, .06f, grey, Solid.None);
+            CoinModel(root, name, d, thick, grey);
 
             float gearY = -thick - CoinGearUnder - CoinGearThick * .5f, gear = CoinGearReach - CoinTooth;
             YardKit.Cylinder(root, name + " gear", V(0f, gearY, 0f), Vector3.up, 2f * gear, CoinGearThick, grey, Solid.None);
@@ -66,6 +68,43 @@ namespace ChessFight.PawnRush
             float top = CoinPillarTop;
             b.Cylinder(name + " pillar", V(at.x, deep, at.z), CoinPillar, top - deep, grey, false);
             b.Cylinder(name + " pillar collar", V(at.x, top - .45f, at.z), CoinPillar + .5f, .45f, grey, false);
+        }
+
+        // R929 (the user: "발판을 '금화' 모형으로"): a gold coin's look on a bridge coin, all pictures riding its root (no colliders:
+        // the top stays the flat floor the Rules measure) - a reeded edge (CoinReeds notches round its side, CoinReedProud out),
+        // a raised rim inside the gold cue rim, a ring of CoinBeads beads inside that, and in the middle a boss on an eight-pointed
+        // star with CoinRays rays out toward the beads, CoinRelief proud of the top. Every count is a multiple of 8, so the look
+        // repeats every 45 deg: the schedule's cut (BridgeCoinCut) turns the coin back by a multiple of 45 deg unseen.
+        const int CoinReeds = 72, CoinBeads = 48, CoinRays = 8;
+        const float CoinRelief = .04f, CoinReedWide = .07f, CoinReedProud = .05f, CoinRimAt = .4f, CoinRimBand = .3f, CoinBeadAt = .85f,
+                    CoinBead = .16f, CoinStarSide = 1.6f, CoinBoss = .9f, CoinRayFrom = 1.3f, CoinRayWide = .12f;
+
+        static void CoinModel(Transform root, string name, float d, float thick, Material grey)
+        {
+            float r = d * .5f, relief = CoinRelief * .5f;
+            for (int n = 0; n < CoinReeds; n++)
+            {
+                var turn = Quaternion.Euler(0f, n * 360f / CoinReeds, 0f);
+                YardKit.Box(root, name + " reed", turn * V(0f, -thick * .5f, r + CoinReedProud * .5f - .01f), V(CoinReedWide, thick - .06f, CoinReedProud),
+                            grey, Solid.None, turn);
+            }
+            YardKit.Ring(root, name + " raised rim", V(0f, relief, 0f), Vector3.up, r - CoinRimAt, CoinRimBand, CoinRelief, BridgeRimSegments, grey, Solid.None);
+            for (int n = 0; n < CoinBeads; n++)
+            {
+                float a = n * 2f * Mathf.PI / CoinBeads;
+                YardKit.Cylinder(root, name + " bead", V((r - CoinBeadAt) * Mathf.Sin(a), relief, (r - CoinBeadAt) * Mathf.Cos(a)), Vector3.up, CoinBead,
+                                 CoinRelief, grey, Solid.None);
+            }
+            // The star: two squares a quarter turn apart (eight points), the boss on it.
+            for (int n = 0; n < 2; n++)
+                YardKit.Box(root, name + " star", V(0f, relief, 0f), V(CoinStarSide, CoinRelief, CoinStarSide), grey, Solid.None, Quaternion.Euler(0f, n * 45f, 0f));
+            YardKit.Cylinder(root, name + " boss", V(0f, CoinRelief, 0f), Vector3.up, CoinBoss, CoinRelief * 2f, grey, Solid.None);
+            float to = r - CoinBeadAt - CoinBead, along = to - CoinRayFrom;
+            for (int n = 0; n < CoinRays; n++)
+            {
+                var turn = Quaternion.Euler(0f, (n + .5f) * 360f / CoinRays, 0f);
+                YardKit.Box(root, name + " ray", turn * V(0f, relief * .5f, CoinRayFrom + along * .5f), V(CoinRayWide, CoinRelief * .5f, along), grey, Solid.None, turn);
+            }
         }
 
         // Two chains slung between coin i's pillar and coin i + 1's, BridgeChainSide either side of the middle line, from
@@ -144,16 +183,16 @@ namespace ChessFight.PawnRush
 
             var impact = YardKit.Shell(root, Names.Hit(Names.Hammer(i)), V(0f, headY, 0f), V(across + .3f, headTall + .3f, along + .3f), F(R.HammerSidePush));
             impact.solid = head.GetComponent<BoxCollider>();
-            impact.knockdownSpeed = impact.minSpeed;   // every hit knocks down (the head moves ~4.1 m/s at hip radius)
+            impact.knockdownSpeed = impact.minSpeed;   // every hit knocks down (R929: the head moves ~5.2 m/s at hip radius)
             impact.knockdownSeconds = F(R.HammerKnockdown);
             impact.speedScale = 0f;
             impact.maxPush = F(R.HammerSidePush);
             impact.lift = F(R.HammerLift);
             impact.alongShare = F(R.HammerAlongShare);   // the rest of the push straight out from the head's middle line
             impact.replaceSpeed = true;
-            impact.cooldown = 3f;   // a turn is 6 s
+            impact.cooldown = 3f;   // under a turn (R929: 360 / HammerDegreesPerSecond, 4.7 s)
             // R725 bot probe: a knocked-down pawn is let through the head for as long as the head can be at body height in
-            // one pass (2 x HammerBodyHalfAngle at HammerDegreesPerSecond, 1.94 s), not 1 s: the floored pawn slides back the
+            // one pass (2 x HammerBodyHalfAngle at HammerDegreesPerSecond, R929: 1.53 s), not 1 s: the floored pawn slides back the
             // way the head sweeps, so the head stays over it for up to 1.5 s, and when the 1 s ran out inside the head the box
             // took it back and threw it out at 12-17 m/s. YardImpact still takes it back as soon as it is clear.
             impact.ghostSeconds = F(2 * R.HammerBodyHalfAngle / R.HammerDegreesPerSecond) + .1f;
@@ -209,7 +248,7 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ the cues of these beats
 
         // R928 (v6 3): the bridge's cues. Static gold: a lip on J1's north edge and one on the landing's south edge across the
-        // crossing (|x - BridgeCoinX| <= BridgeCrossHalf: where the rails open). Riding each coin: its markings (CoinMarks). On
+        // crossing (|x - BridgeCoinX| <= BridgeCrossHalf: where the rails open). Riding each coin: its gold rim and lamp (CoinMarks). On
         // each hammer's two posts a lamp - a sleeve HammerLampProud round the post from HammerLampFrom to HammerLampTo over the
         // bridge (HammerCue: Stop while the head is at body height, Warn in the second before, Go for a second after, Off
         // otherwise): the floor under the head turns, so the warning stands by the axle, either side of the way.
@@ -236,61 +275,26 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // R928 (v6 3): the markings on coin i's top, riding it (a "Cue bridge coin n" group under its root, so they turn with
-        // it; no colliders), which tell the three coins' ways and speeds apart on a one-grey map: a gold rim round the top (a top
-        // to land on, as every fixed stack's and every scale pan's); in ink - the vault's mark for a floor's own travel, as the
-        // belts' slats were (R725) - a ring of CoinDashes dashes inside the rim, whose passing shows the rim's speed, a hub and
-        // one hand from it out to the dashes, a clock's hand sweeping the coin's turn, and CoinChevronGroups groups of chevrons
-        // pointing the way it turns, as many in a group as the coin's rank by speed (1 the slowest .. BridgeCoinCount the
-        // fastest), CoinChevronEvery apart along the turn.
-        const int BridgeRimSegments = 40, CoinDashes = 16, CoinChevronGroups = 3;
-        const float CoinDashIn = .55f, CoinDashWide = .22f, CoinHub = 1f, CoinHandWide = .2f, CoinHandShort = .15f, CoinChevronAt = 2.7f,
-                    CoinChevronEvery = .5f, CoinChevronArm = .55f, CoinChevronBar = .14f, CoinChevronSpread = 35f;
+        // R928 (v6 3) / R929: coin i's cues, riding it (under its root, so they turn with it; no colliders): a gold rim round the
+        // top (a top to land on, as every fixed stack's and every scale pan's; BridgeRimSegments, a multiple of 8, so it repeats
+        // every 45 deg as the coin's look does) and a lamp on its boss, round (CoinLamp): Go while the coin stands still, Warn
+        // in the moment before it sets off again, Stop while it turns (BridgeCoinCue). The coin's own turning shows its way.
+        const int BridgeRimSegments = 40;
+        const float CoinLamp = .7f;
 
         static void CoinMarks(CourseBuilder b, int i)
         {
             var root = Built(b, Names.BridgeCoin(i));
             if (root == null) return;
+            int coin = i;   // copied: the lambda keeps its own
             var marks = new GameObject("Cue bridge coin " + (i + 1)).transform;
             marks.SetParent(root, false);
-            var ink = RoyalVaultLook.Ink;
-            float r = F(R.BridgeCoinDiameter) * .5f, y = .005f + LipThick * .5f;
+            float r = F(R.BridgeCoinDiameter) * .5f;
             YardKit.Ring(marks, marks.name + " rim", V(0f, .005f, 0f), Vector3.up, r - .08f, .15f, LipThick, BridgeRimSegments, RoyalVaultLook.CueGold, Solid.None);
-
-            float dash = r - CoinDashIn, dashLong = Mathf.PI * dash / CoinDashes;   // half the pitch: dash, gap, dash ...
-            for (int n = 0; n < CoinDashes; n++)
-            {
-                var turn = Quaternion.Euler(0f, n * 360f / CoinDashes, 0f);
-                YardKit.Box(marks, marks.name + " dash", turn * V(0f, y, dash), V(dashLong, LipThick, CoinDashWide), ink, Solid.None, turn);
-            }
-            YardKit.Cylinder(marks, marks.name + " hub", V(0f, y, 0f), Vector3.up, CoinHub, LipThick, ink, Solid.None);
-            float from = CoinHub * .5f, to = dash - CoinDashWide * .5f - CoinHandShort;
-            YardKit.Box(marks, marks.name + " hand", V(0f, y, (from + to) * .5f), V(CoinHandWide, LipThick, to - from), ink, Solid.None);
-
-            int rank = 1;
-            for (int j = 0; j < R.BridgeCoinCount; j++)
-                if (System.Math.Abs(R.BridgeCoinSpeed[j]) < System.Math.Abs(R.BridgeCoinSpeed[i])) rank++;
-            int way = System.Math.Sign(R.BridgeCoinSpeed[i]);
-            float step = CoinChevronEvery / CoinChevronAt * Mathf.Rad2Deg;
-            for (int g = 0; g < CoinChevronGroups; g++)
-                for (int c = 0; c < rank; c++)
-                    Chevron(marks, marks.name + " chevron", (g + .5f) * 360f / CoinChevronGroups + way * c * step, CoinChevronAt, way, y, ink);
-        }
-
-        // A chevron lying on a turning coin's top, its tip `radius` from the axis at `degrees` (from +z toward +x), pointing
-        // along the turn there (way +1: Unity's turn about +y, +z toward +x; -1 the other way): two bars CoinChevronArm long
-        // meeting at the tip, CoinChevronSpread either side of straight back.
-        static void Chevron(Transform parent, string name, float degrees, float radius, int way, float y, Material material)
-        {
-            float a = degrees * Mathf.Deg2Rad, s = Mathf.Sin(CoinChevronSpread * Mathf.Deg2Rad), c = Mathf.Cos(CoinChevronSpread * Mathf.Deg2Rad);
-            var chevron = new GameObject(name).transform;
-            chevron.SetParent(parent, false);
-            chevron.localPosition = V(radius * Mathf.Sin(a), y, radius * Mathf.Cos(a));
-            chevron.localRotation = Quaternion.LookRotation(V(Mathf.Cos(a), 0f, -Mathf.Sin(a)) * way, Vector3.up);
-            float half = CoinChevronArm * .5f;
-            for (int side = -1; side <= 1; side += 2)
-                YardKit.Box(chevron, name + " arm", V(side * s * half, 0f, -c * half), V(CoinChevronBar, LipThick, CoinChevronArm), material, Solid.None,
-                            Quaternion.Euler(0f, -side * CoinChevronSpread, 0f));
+            var lamp = new GameObject("Cue bridge coin " + (i + 1) + " lamp").transform;
+            lamp.SetParent(root, false);
+            YardKit.Cylinder(lamp, lamp.name + " disc", V(0f, CoinRelief * 2f + LipThick * .5f, 0f), Vector3.up, CoinLamp, LipThick, RoyalVaultLook.CueGreen, Solid.None);
+            Watch(lamp.gameObject, t => R.BridgeCoinCue(coin, t));
         }
     }
 }

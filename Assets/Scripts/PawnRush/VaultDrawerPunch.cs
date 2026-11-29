@@ -5,10 +5,10 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // The punch of a drawer in the royal vault's climb face (R927, spec v3 D3 and 2.6): while the drawer of its file punches
-    // out (RoyalVaultRules.ClimbPunching: the out stroke only), whoever has a part inside this object's box - in front of the
-    // drawer's front - lets go of whatever it holds and is pushed off the face: ClimbPunchPush flat along `away` (the face's
-    // outward normal, -z) and ClimbPunchLift up, no knockdown, once a punch.
+    // The punch of a drawer in the royal vault's climb face (R927, spec v3 D3 and 2.6; R929: one a cell of the 7 x 5 face):
+    // while the drawer of its cell punches out (RoyalVaultRules.ClimbCellPunching: the out stroke only), whoever has a part
+    // inside this object's box - in front of the drawer's front - lets go of whatever it holds and is pushed off the face:
+    // ClimbPunchPush flat along `away` (the face's outward normal, -z) and ClimbPunchLift up, no knockdown, once a punch.
     //
     // Why not a YardImpact, as spec v3 has it: YardImpact judges only the characters YardKit.Movable passes, and Movable leaves
     // out every character whose hips are kinematic - its test for a network puppet - while a pawn on a wall is kinematic from
@@ -26,8 +26,10 @@ namespace ChessFight.PawnRush
     [RequireComponent(typeof(BoxCollider))]
     public sealed class VaultDrawerPunch : MonoBehaviour
     {
-        [Tooltip("The climb face's file (RoyalVaultRules.ClimbPhase index) whose drawer punches")]
+        [Tooltip("The climb face's file (0 the west) of the cell whose drawer punches")]
         [SerializeField] int file;
+        [Tooltip("The climb face's row (0 at the foot) of the cell whose drawer punches")]
+        [SerializeField] int row;
         [Tooltip("The push's way in this object's frame: the face's outward normal")]
         [SerializeField] Vector3 away = Vector3.back;
 
@@ -36,6 +38,7 @@ namespace ChessFight.PawnRush
         BoxCollider box;
 
         public int File => file;
+        public int Row => row;
         // Characters punched since it woke (the checks and the bots read it). R927 (v5 C-F3): every character the box held
         // during a punch, also one RagdollPawn.TakeHit then refuses (a network puppet, a pawn shielded by its king's call) -
         // IHitReceiver.ApplyHit tells nothing back - so a count of punches handed out (an upper bound), not of pawns moved;
@@ -54,9 +57,10 @@ namespace ChessFight.PawnRush
             }
         }
 
-        public void Configure(int file, Vector3 awayLocal)
+        public void Configure(int file, int row, Vector3 awayLocal)
         {
             this.file = file;
+            this.row = row;
             away = awayLocal.sqrMagnitude > 1e-6f ? awayLocal.normalized : Vector3.back;
         }
 
@@ -70,7 +74,7 @@ namespace ChessFight.PawnRush
         {
             if (!ObstacleClock.Authority || box == null) return;
             // Between punches the list empties: the next punch may hit everyone again.
-            if (!RoyalVaultRules.ClimbPunching(file, ObstacleClock.Now))
+            if (!RoyalVaultRules.ClimbCellPunching(file, row, ObstacleClock.Now))
             {
                 punched.Clear();
                 return;

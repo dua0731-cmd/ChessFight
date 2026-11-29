@@ -25,17 +25,18 @@ namespace ChessFight.PawnRush
     //     Content                               built inactive and switched on at the end (Build)
     //       RV ...                              every solid and picture: shell, floors, rails (each with its ridge cap), stacks,
     //                                           blocks, posts, cabinets, walls, dressing
-    //       Climb face low, Climb face high     the one climbable face's fixed plates (no NoClimbSurface on them or above them)
     //       RV coin piston W5 .. E7             VaultMover roots (TowerTop of their row and lane): each carries its row's top
     //       RV gem ruby, emerald, diamond       VaultMover roots turning about z at their pivots (GemAngle): the stone and its shell
     //       RV bridge coin 1 .. 3               VaultMover roots turning about y (BridgeCoinAngle): each carries its deck
     //       RV hammer 1, 2                      Spinner roots (HammerAngle): the head and its shell
-    //       RV face drawer 0 .. 4               VaultMover roots (ClimbDrawerOut): front "Climb drawer k", "RV face drawer body k"
+    //       RV face drawer 0-0 .. 4-6           R929: the climb face's 35 cells (file-row), VaultMover roots (ClimbCellOut): the
+    //                                           one climbable face, front "Climb drawer f-r" (no NoClimbSurface on it or above
+    //                                           it), "RV face drawer body f-r", the handle, the punch (VaultDrawerPunch)
     //       RV roof drawer 1 .. 3               VaultMover roots (DrawerOut): the drawer's box and its shell
     //       RV wind jet 1, 2                    VaultWindJet boxes (WindBlowing): a trigger each, no solid
     //       the north half's roots              the great scales and their pans, the ramp's rolls, the round door and its shove,
     //                                           the board's tiles (the Terrace, Mint and Finale partials list them)
-    //       Cue ...                             every gameplay cue; rings, lamps, handles, faces, markings and rims ride movers
+    //       Cue ...                             every gameplay cue; rings, lamps, faces and rims ride movers
     //       Label ...                           the signs (TextMesh, ink)
     //       CP0 .. CP7, RV kill volume ..., ProgressPath, RV meant gap ..., RV span ..., Start
     // Names holds every name a validator or a bot looks a part up by: the south half's here, the north half's in its partials.
@@ -105,7 +106,6 @@ namespace ChessFight.PawnRush
             // vault block: both pieces of its body under those slabs (under the apron, under the walk).
             public const string Forecourt = "RV forecourt", J1 = "RV J1", Landing = "RV climb landing", VaultBlock = "RV vault block",
                                 Apron = "RV roof apron", RoofWalk = "RV roof walk";
-            public const string ClimbFaceLow = "Climb face low", ClimbFaceHigh = "Climb face high";
             public const string HammerHead = "RV hammer head", RoofDrawerBox = "RV roof drawer box";
             // V14': the one solid under a gem's VaultMover root (Gem).
             public const string GemStone = "RV gem stone";
@@ -122,9 +122,16 @@ namespace ChessFight.PawnRush
             // Bridge coin i's VaultMover root, on its top's middle.
             public static string BridgeCoin(int i) => "RV bridge coin " + (i + 1);
             public static string Hammer(int i) => "RV hammer " + (i + 1);
-            public static string ClimbDrawer(int k) => "RV face drawer " + k;
-            public static string ClimbDrawerFront(int k) => "Climb drawer " + k;
-            public static string ClimbDrawerBody(int k) => "RV face drawer body " + k;
+            // R929: the climb face's cell (file f 0..ClimbFiles - 1 from the west, row r 0..ClimbRows - 1 from the foot) - its
+            // drawer's VaultMover root ("RV face drawer 2-0"), the climbable front and the NoClimb body under it, the handle
+            // picture on the front (one name for all), the cell's lamp riding the root; and file f's lamp over the face.
+            public static string ClimbDrawer(int f, int r) => "RV face drawer " + Cell(f, r);
+            public static string ClimbDrawerFront(int f, int r) => "Climb drawer " + Cell(f, r);
+            public static string ClimbDrawerBody(int f, int r) => "RV face drawer body " + Cell(f, r);
+            public const string ClimbDrawerHandle = "RV face drawer handle";
+            public static string ClimbCellLamp(int f, int r) => "Cue face drawer " + Cell(f, r);
+            public static string ClimbFileLamp(int f) => "Cue file lamp " + f;
+            public static string Cell(int f, int r) => f + "-" + r;
             // Roof drawer i's VaultMover root, and the cabinet it sweeps out of.
             public static string RoofDrawer(int i) => "RV roof drawer " + (i + 1);
             public static string Cabinet(int i) => "RV roof cabinet " + (i + 1);

@@ -122,8 +122,9 @@ namespace ChessFight.PawnRush
         //                 v5's span rode the hammer's root, over the walkway), and off the seam's line the turning coins are
         //                 wider than the head; on this line the coin is still narrower than the head (HammerAcross), so
         //                 whoever takes off for the seam is inside its sweep (checked below).
-        //   climb face    "RV span climb face": a Face probe of the fixed low plate (ClimbProbeY) from the landing's stand line
-        //                 - the climbable width there is the face's, all five files.
+        //   climb face    "RV span climb face": a Face probe of the bottom row's drawer fronts (ClimbProbeY, the row's middle)
+        //                 from the landing's stand line - the climbable width there is the face's, all five files (R929: no
+        //                 fixed plate; a front punched out stands ClimbDrawerTravel nearer, still climbable).
         //   roof drawers  a static "RV span roof drawer n" at each drawer's cell's middle across the walk (the drawer rests in
         //                 its cabinet, off the line).
         //   wind jets     a static "RV span wind jet n" at each jet's cell's middle across the walk: its box takes in the whole
@@ -187,8 +188,8 @@ namespace ChessFight.PawnRush
         // (a Label draws through walls, PITFALLS #96). R928 (v6): the vault's name over the entry; one sign a beat with its
         // HUD label (RoyalVaultRules.BeatLabel: "Label <label>"), where the beat begins or, for the door's and the board's, on
         // the door wall over the door's lamps, where everybody waits; and a short hint where a device needs one - the gems'
-        // and the piston rows' lamps, the turning coins' seams, the climb (v5's two lines: the second tells rooks to latch as
-        // a drawer has just gone back in), the roof's drawers and wind jets, the scales, the ramp's rolls (uphill a hop cannot
+        // and the piston rows' lamps, the turning coins' seams, the climb (R929: the file lamps, and the drawers' own lamps
+        // blinking before they punch), the roof's drawers and wind jets, the scales, the ramp's rolls (uphill a hop cannot
         // clear a gold bar - the ramp rises under it - so: change lanes), the door's countdown and the board's tiles. The
         // arch's "7" stands on its lintel (Finale).
         static void Signs(CourseBuilder b)
@@ -211,7 +212,7 @@ namespace ChessFight.PawnRush
             RoyalVaultLook.Sign(at, "도는 금화: 가운데 이음매로 건너기 · 망치가 지나간 뒤에", V(F(R.BridgeCoinX), gallery + 3.7f, bridge), .7f);
             BeatSign(at, R.BeatClimb, V(0f, face + 2.2f, stand), 1f);
             RoyalVaultLook.Sign(at, "벽타기: 잡기를 누른 채 앞으로 · 램프가 초록일 때", V(0f, face + 1.4f, stand), .8f);
-            RoyalVaultLook.Sign(at, "룩은 서랍이 막 들어갔을 때", V(0f, face + .85f, stand), .7f);
+            RoyalVaultLook.Sign(at, "깜빡이는 서랍은 곧 튀어나옴", V(0f, face + .85f, stand), .7f);
             BeatSign(at, R.BeatRoof, V(walk, roof + 4.3f, gauntlet), 1f);
             RoyalVaultLook.Sign(at, "서랍: 빨간 램프가 깜빡이면 기다리기", V(walk, roof + 3.5f, gauntlet), .7f);
             RoyalVaultLook.Sign(at, "바람: 램프가 초록일 때 건너기", V(walk, roof + 2.8f, gauntlet), .7f);
