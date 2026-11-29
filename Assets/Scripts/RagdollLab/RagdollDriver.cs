@@ -11,7 +11,11 @@ namespace ChessFight.RagdollLab
     /// the pawn the same way, through IHitReceiver.
     /// </summary>
     [RequireComponent(typeof(RagdollPawn))]
+<<<<<<< HEAD
     public sealed class RagdollDriver : MonoBehaviour, ICharacterDriver, IHitReceiver, ITeamMember, ITeamAssignable, IStaminaReadout, ILaunchable, IAirSteerableLaunchable, IStatusReceiver, IPromotable, IMiniGamePawn, IWindReceiver
+=======
+    public sealed class RagdollDriver : MonoBehaviour, ICharacterDriver, IHitReceiver, ITeamMember, ITeamAssignable, IStaminaReadout, IGripReadout, ILaunchable, IStatusReceiver, IPromotable, IMiniGamePawn, IWindReceiver, ICheatFlight
+>>>>>>> main
     {
         RagdollPawn pawn;
 
@@ -31,10 +35,30 @@ namespace ChessFight.RagdollLab
         public int Team => Pawn.Team;
 
         // Set by whoever spawns the pawn outside the lab (the offline playtest of a mode scene).
+<<<<<<< HEAD
         public void AssignTeam(int team) => Pawn.Team = team;
 
         public float Stamina01 => Pawn.Stamina;
 
+=======
+        public void AssignTeam(int team)
+        {
+            Pawn.Team = team;
+            string name = ChessFight.Game.PlayerProfile.Name;
+            Pawn.DisplayName = string.IsNullOrEmpty(name) ? "나" : name;
+            Pawn.IsSelf = true;
+            MatchNameplate.Attach(Pawn);
+        }
+
+        public float Stamina01 => Pawn.Stamina;
+
+        // R642: the Pawn Rush grab HUD (GripHudGui).
+        public bool GripHeld => Pawn.BeingHeld;
+        public float GripEscape01 => Pawn.EscapeProgress;
+        public bool HeldAt(out Vector3 grip) => Pawn.HeldGrip(out grip);
+        public bool HoldingPiece(out Vector3 grip) => Pawn.HoldingPawn(out grip);
+
+>>>>>>> main
         // `position` is the ground point; the hips go standHeight above it, as LabGame.Respawn does.
         // RagdollPawn.Teleport lets go of everything first (wall, hands, anyone holding it).
         public void Teleport(Vector3 position, Quaternion rotation) =>
@@ -47,8 +71,11 @@ namespace ChessFight.RagdollLab
         public Vector3 LaunchFrom => Pawn.Hips.position - Vector3.up * Pawn.standHeight;
 
         public void Launch(Vector3 velocity) => Pawn.Launch(velocity);
+<<<<<<< HEAD
         public void LaunchWithAirControl(float upwardSpeed, float maxMoveSpeed, float acceleration) =>
             Pawn.LaunchWithAirControl(upwardSpeed, maxMoveSpeed, acceleration);
+=======
+>>>>>>> main
 
         // An air vent's drift (Pawn Rush grand stair hall, R301).
         public bool Blow(Vector3 velocity) => Pawn.Blow(velocity);
@@ -62,6 +89,12 @@ namespace ChessFight.RagdollLab
         public bool Diving => Pawn.Diving;
         public Vector3 MoveInput => Pawn.GivenMove;
         public bool SprintHeld => Pawn.SprintHeld;
+<<<<<<< HEAD
+=======
+        public bool GrabHeld => Pawn.GrabHeld;
+        // The development builds' flight cheat (R529, DevCheats).
+        public bool CheatFlying { get => Pawn.CheatFlying; set => Pawn.CheatFlying = value; }
+>>>>>>> main
         public bool Sprinting => Pawn.Sprinting;
         public void SpendStamina(float amount) => Pawn.SpendStamina(amount);
         public Vector3 HipsVelocity => Pawn.Hips.linearVelocity;
@@ -71,6 +104,10 @@ namespace ChessFight.RagdollLab
                                                            : (Pawn.handR != null ? Pawn.handR.Center : Pawn.Hips.position);
         public bool SkillDashing => Pawn.SkillDashing;
         public int SkillUses => Pawn.SkillUses;
+<<<<<<< HEAD
+=======
+        public bool Carried => Pawn.OuterFlying;
+>>>>>>> main
         public float KnightLandedAt { get; private set; } = -1f;
         public Vector3 KnightLandedWhere { get; private set; }
         public void AddVelocity(Vector3 change) => Pawn.AddVelocity(change);

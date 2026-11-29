@@ -20,10 +20,18 @@ namespace ChessFight.PawnRush
     //                          picked by where the piece stands, so each piece has its own and every PC the same), the
     //                          embers out of them and a puff as the piece goes
     // Before that menu has been run (승규 11-04 "지금 유니티 화면에 안보여") each layer is made here from its shaders with
+<<<<<<< HEAD
     // their own values: the same look, but nothing to tune in a prefab, and a player build keeps the shaders only once the
     // menu's materials reference them.
     [DisallowMultipleComponent]
     public sealed class FallingPieceFx : MonoBehaviour
+=======
+    // their own values: the same look, but nothing to tune in a prefab. R526: a player build keeps those shaders through
+    // Resources/VfxShaderKeep (VfxShaderKeep.Find); it used to keep them only once the menu's materials referenced them, and
+    // the menu's set was never made, so builds drew none of these effects.
+    [DisallowMultipleComponent]
+    public sealed partial class FallingPieceFx : MonoBehaviour
+>>>>>>> main
     {
         const string SetName = "Hazards", WarnKey = "FallingPiece_Warn", FallKey = "FallingPiece_Fall", LandKey = "FallingPiece_Land",
             ShockKey = "FallingPiece_Shock", AfterKey = "FallingPiece_After";
@@ -111,7 +119,11 @@ namespace ChessFight.PawnRush
         // A part without its prefab: a mesh under the piece with a material on its shader (a null mesh is the part's own).
         T Made<T>(string name, string shaderName, Mesh mesh) where T : Component
         {
+<<<<<<< HEAD
             var shader = Shader.Find(shaderName);
+=======
+            var shader = VfxShaderKeep.Find(shaderName);
+>>>>>>> main
             if (shader == null)
             {
                 Debug.LogWarning("[대계단 홀] 떨어지는 말 효과 셰이더가 없습니다(" + shaderName + "): 메뉴 ChessFight/VFX/Hazard/Build를 한 번 누르세요");
@@ -138,6 +150,12 @@ namespace ChessFight.PawnRush
             {
                 warn.radius = piece.shockRadius;
                 warn.lead = lead;
+<<<<<<< HEAD
+=======
+                // R563 (승규 11-10 "차징이 다 되면 색이 빨간색으로 되게 해"): red from the moment it falls to the landing,
+                // as the chandeliers' (R534).
+                warn.strikeAt = piece.warningSeconds;
+>>>>>>> main
                 warn.Seek(t);
             }
             if (shadow != null)
@@ -176,6 +194,10 @@ namespace ChessFight.PawnRush
                 burst.burstAt = burst.moment == VfxParticleBurst.Moment.Gone ? lead + drop.hold : lead;
                 burst.Seek(t);
             }
+<<<<<<< HEAD
+=======
+            Sound(t, lead);   // R543: the warning ticks, the drop and the slam (FallingPieceFx.Sound.cs)
+>>>>>>> main
         }
     }
 }

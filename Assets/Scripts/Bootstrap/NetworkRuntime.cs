@@ -77,6 +77,15 @@ namespace ChessFight.Game
         // Raise the version for every build handed to testers, so stale copies
         // are told to update instead of desyncing.
         public static string BuildTag => Application.version + (Debug.isDebugBuild ? "-dev" : "");
+        // R540 (user 11-10: "지금 빌드 파일에서는 AI봇 추가나 1대1일 경우에 게임을 시작하지 못해서 테스트가 불가능해. 나중에 제거하면
+        // 되니까 우선 1대1이상인 경우에도 게임이 가능하도록"): TEMPORARY. The team tests with plain (release) builds, where a
+        // public room started only from three a side and took no bots - four people could not start a match. While
+        // this is true a release build has the development build's room rules: the manager starts from one a side
+        // with the sides even (SteamSession.MinTeamToStart), the room takes bots (the entrance screen's "봇 추가 +"),
+        // and F9 in the lobby wipes this player's desertions (a test leaves matches again and again).
+        // TO REMOVE: set this to false. Nothing else changes: release builds go back to three a side, people only.
+        public const bool TestRulesInEveryBuild = true;
+        public static bool TestRules => Debug.isDebugBuild || TestRulesInEveryBuild;
 
         public static NetworkRuntime Ensure()
         {
@@ -95,20 +104,60 @@ namespace ChessFight.Game
             Controls = MoveInputSources.Create();
             Controls.Enable();
             // Development and release builds never meet: the build tag differs,
+<<<<<<< HEAD
             // and only development builds may take bots into public matches.
             Session = new SteamSession(BuildTag, Debug.isDebugBuild);
+=======
+            // and only development builds may take bots into public matches - or, while TestRulesInEveryBuild
+            // is on (R540), every build.
+            Session = new SteamSession(BuildTag, TestRules);
+>>>>>>> main
             // The name chosen on the name screen (R84), shown and published by the session.
             Session.LocalName = PlayerProfile.Name;
             // R502: the host writes the shared start ("go") on the same clock every PC starts by.
             Session.SharedClock = clock.Now;
+<<<<<<< HEAD
+=======
+            // R533 (user 11-10, rule 3: "빌드용, 에디터는 미적용"): desertions are counted and matchmaking stopped in builds
+            // only; the list is kept between runs, one for each Steam account on this PC.
+            // R538: the started match this player may come back to, kept between runs (a crash, a closed game).
+            Session.LoadRejoin = () => PlayerPrefs.GetString(RejoinKey, "");
+            Session.SaveRejoin = text => { PlayerPrefs.SetString(RejoinKey, text); PlayerPrefs.Save(); };
+            Session.LeavePenaltyOn = !Application.isEditor;
+            // Every online match's Esc menu (this one's, Sword Fight's own) says what leaving would cost just now.
+            GameMenu.OnlineCost = () => Session != null ? Session.LeaveWarning : "";
+            Session.LoadLeaves = () => PlayerPrefs.GetString(LeavesKey, "");
+            Session.SaveLeaves = text => { PlayerPrefs.SetString(LeavesKey, text); PlayerPrefs.Save(); };
+            // R674, settings → 소셜 → 파티 초대 받기: 모두 / Steam 친구만 / 받지 않기.
+            Session.TakesInviteFrom = from => GameSettings.InvitesFrom == 0 || (GameSettings.InvitesFrom == 1 && Session.IsFriend(from));
+>>>>>>> main
             PlayerProfile.Changed += OnNameChanged;
             Session.Initialize();
             if (Session.Online) Motion = new SteamMotion(Session);
+            // R747: Steam's language for this game (the one the player set in its Properties), followed until the player
+            // picks one in the settings window - only a language the string table marks ready (GameLanguage).
+            // R785: under the test App ID (480, English only) Steam's own client language instead.
+            if (Session.Online)
+                GameLanguage.UseSteam(Languages.SteamName(SteamUtils.GetAppID().m_AppId == SteamSession.DevAppId,
+                    SteamApps.GetCurrentGameLanguage(), SteamUtils.GetSteamUILanguage()));
             // Measures this PC in the background so the host role can go to the
             // machine that simulates fastest (Docs/Network/HOST.md).
             HostFitnessProbe.Start();
             // The settings window's top bar shows who is playing (R77).
             SettingsWindow.Identity = () => Session.Online ? Session.Name(Session.Self) : null;
+<<<<<<< HEAD
+=======
+            // R842: the settings window's "튜토리얼 다시 하기" - from the lobby, alone and not matching.
+            SettingsWindow.TutorialReplay = () =>
+            {
+                if (SceneManager.GetActiveScene().name != SceneNames.Lobby || SceneTransition.Busy) return false;
+                if (!Application.CanStreamedLevelBeLoaded(SceneNames.Tutorial)) return false;
+                if (Session != null && Session.Online && (Session.Busy || TutorialGuard.WithOthers())) return false;
+                SettingsWindow.Close();
+                SceneTransition.ToTutorial(new Vector2(.5f, .5f));
+                return true;
+            };
+>>>>>>> main
             loader = new MatchLoader(this, clock.Now);
             // A chat that fails to build must not take the session down with it.
             // On an object of its own: a UI document on this object would make the
@@ -144,6 +193,17 @@ namespace ChessFight.Game
             Attach(SceneManager.GetActiveScene());
         }
 
+<<<<<<< HEAD
+=======
+        string LeavesKey => "ChessFight.Leaves." + (Session != null ? Session.Self : 0);
+        string RejoinKey => "ChessFight.Rejoin." + (Session != null ? Session.Self : 0);
+
+        // The in-game menu's 나가기 in a network match (R533): the player's own choice, a desertion while the match is
+        // under way; the menu's warning says first what this one would cost.
+        GameMenu MatchMenu(GameObject host) => GameMenu.Use(host, () => Session.LeaveByChoice(), true);
+        public static GameMenu UseMatchMenu(GameObject host) => Instance != null ? Instance.MatchMenu(host) : null;
+
+>>>>>>> main
         void OnNameChanged()
         {
             if (Session != null) Session.LocalName = PlayerProfile.Name;
@@ -170,12 +230,18 @@ namespace ChessFight.Game
             {
                 case SceneNames.Intro: Host(scene).AddComponent<IntroController>(); break;
                 case SceneNames.Lobby: Host(scene).AddComponent<LobbyBootstrap>(); break;
+                // R841: the first-run tutorial gives way to an invite or a friend joining (TutorialGuard).
+                case SceneNames.Tutorial: Host(scene).AddComponent<TutorialGuard>(); break;
             }
             // A mode scene opened as the match scene shows the networked pawns
             // instead of its offline playtest.
             if (inMatchScene && scene.name == matchScene && !customSimulation) Host(scene).AddComponent<MatchSceneView>();
             // A match scene without a menu of its own: Esc is the in-game menu, and leaving it leaves the match.
+<<<<<<< HEAD
             if (inMatchScene && scene.name == matchScene && escapeLeaves) GameMenu.Use(Host(scene), () => Session.Cancel(), true);
+=======
+            if (inMatchScene && scene.name == matchScene && escapeLeaves) MatchMenu(Host(scene));
+>>>>>>> main
         }
 
         // The scene's GameSceneConfig object when it has one, so the controller
@@ -192,8 +258,21 @@ namespace ChessFight.Game
             return host;
         }
 
+        // R736: whose match records the lobby shows and the matches write (one book for each Steam account on this PC).
+        ulong recordsOwner = ulong.MaxValue;
+        // R743: the 순위 tab's Steam leaderboards (this player's line up, the boards down).
+        SteamLeaderboards leaderboards;
+
         void Update()
         {
+<<<<<<< HEAD
+=======
+            if (Session.Self != recordsOwner)
+            {
+                recordsOwner = Session.Self;
+                MatchRecords.Owner = recordsOwner.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+>>>>>>> main
             // What the host election reads: this machine's best score so far (the probe
             // sits again while the player waits in the lobby, R294), and every frame's
             // time (a slow host hands the match on).
@@ -201,7 +280,15 @@ namespace ChessFight.Game
             if (fitness > Session.LocalFitness)
             {
                 Session.LocalFitness = fitness;
+<<<<<<< HEAD
                 Debug.Log($"[ChessFight] 이 PC 성능 점수: {fitness} (벤치마크 {HostFitnessProbe.BenchMs:0.0}ms · 코어 {SystemInfo.processorCount} · 메모리 {SystemInfo.systemMemorySize}MB{(Application.isEditor ? " · 에디터" : "")})");
+=======
+                // R533: the graphics card's time and what it leaves of the score (HostFitness.GpuFactor).
+                double gpu = HostFitnessProbe.GpuMs;
+                Debug.Log($"[ChessFight] 이 PC 성능 점수: {fitness} (벤치마크 {HostFitnessProbe.BenchMs:0.0}ms · 코어 {SystemInfo.processorCount} · 메모리 {SystemInfo.systemMemorySize}MB" +
+                          (gpu > 0 ? $" · 그래픽 {gpu:0.0}ms ×{HostFitness.GpuFactor(gpu):0.00} {SystemInfo.graphicsDeviceName}" : " · 그래픽 측정 없음") +
+                          $"{(Application.isEditor ? " · 에디터" : "")})");
+>>>>>>> main
             }
             Session.ReportFrame(Time.unscaledDeltaTime * 1000f);
             Session.Tick();
@@ -210,6 +297,16 @@ namespace ChessFight.Game
             if (Voice == null && Session.Online) StartVoice();
             try { UpdateVoice(); }
             catch (Exception e) { Debug.LogException(e); }
+<<<<<<< HEAD
+=======
+            // A leaderboard that fails must not take the session down with it.
+            try
+            {
+                if (leaderboards == null && Session.Online) leaderboards = new SteamLeaderboards(Session);
+                leaderboards?.Tick();
+            }
+            catch (Exception e) { Debug.LogException(e); }
+>>>>>>> main
 
             // Read every frame so an edge-triggered jump is never buffered across
             // the frames where movement is suppressed.
@@ -245,7 +342,9 @@ namespace ChessFight.Game
             // (its own simulation or not), hidden on the title and under the
             // entrance screen (matchmaking and loading).
             if (chat != null)
-                chat.Where = loading || loader.Covering ? ChatBox.Layout.Hidden
+                // R698: over a room's waiting room too (the entrance screen in its room layout).
+                chat.Where = !loading && loader.RoomUp ? ChatBox.Layout.Room
+                    : loading || loader.Covering ? ChatBox.Layout.Hidden
                     : inMatchScene ? ChatBox.Layout.Match
                     : SceneManager.GetActiveScene().name == SceneNames.Lobby ? ChatBox.Layout.Lobby
                     : ChatBox.Layout.Hidden;
@@ -383,7 +482,7 @@ namespace ChessFight.Game
         // Shared by the lobby and the match HUD.
         public static string MatchRoster(SteamSession session) =>
             string.Join("\n", session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot)
-                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Host ? " · 방장" : "")}"));
+                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(p.Id == session.Host ? " · 물리 담당" : "")}"));
 
         void OnDestroy()
         {
@@ -400,6 +499,13 @@ namespace ChessFight.Game
             VoiceBoard.Running = false;
             SettingsWindow.VoiceLevel = null;
             SettingsWindow.VoiceProblem = null;
+<<<<<<< HEAD
+=======
+            GameMenu.OnlineCost = null;
+            // The leaderboards' Steam calls go while Steam is still up.
+            leaderboards?.Dispose();
+            leaderboards = null;
+>>>>>>> main
             // Motion must go before the session: it unregisters from SessionChanged.
             Motion?.Dispose();
             Session?.Dispose();

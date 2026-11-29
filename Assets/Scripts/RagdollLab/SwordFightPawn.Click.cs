@@ -11,14 +11,72 @@ namespace ChessFight.RagdollLab
         public const float Windup = .16f, ActiveTime = .20f, Recovery = .34f;
         public const float SwingDuration = Windup + ActiveTime + Recovery;
         /// <summary>10-28 (승규 님, a "sword swipes" clip: "좌클릭을 누를 때마다 한 가지 동작으로 칼을 휘두르는게 아니라 여러
+<<<<<<< HEAD
         /// 방면으로"): each piece's click is a combo of four cuts in different directions (Combos below; the fourth from 10-29). A click during a
         /// cut or within this long after it takes the next one; a longer pause starts over at the piece's own first cut.</summary>
+=======
+        /// 방면으로"): each piece's click was a combo of four cuts in different directions; since R828 every piece has the one
+        /// diagonal (OneCut). A click during a cut or within this long after it chains the next one from where the blade is;
+        /// a longer pause starts over from the guard.</summary>
+>>>>>>> main
         public const float ComboWindow = .6f;
         public float SwingAge { get; private set; } = 99f;
         /// <summary>Which cut of its piece's combo the click cut is (0 = the piece's own first cut).</summary>
         public int ComboStep { get; private set; }
+<<<<<<< HEAD
         Vector3 swingDirection = Vector3.forward, bufferedAim, previousGrip, previousClickTip;
         readonly HashSet<SwordFightPawn> hitThisSwing = new HashSet<SwordFightPawn>();
+=======
+        Vector3 swingDirection = Vector3.forward, bufferedAim, previousGrip, previousBlade = Vector3.forward;
+        readonly HashSet<SwordFightPawn> hitThisSwing = new HashSet<SwordFightPawn>();
+        // R670 (승규 님 11-15, a clip of the queen spun with the mouse while cutting: "마우스를 빠르게 움직이면서 칼을 휘두르면
+        // 몸에 관통", "온라인에서 피격 할 때 잘 안맞는 경우", "어떻게 피격 할 때 쫀뜩하게"). A cut used to keep the way the
+        // camera looked at the click while the body kept facing the way it walked, so a cut aimed round the body's side or
+        // back was drawn through the body. Now the body turns to its cut, the cut's lines are drawn against the body, the
+        // cut follows the aim until its blade starts, it leans to the foe it is aimed at, and a hit catches the blade.
+        /// <summary>Degrees a second the body turns to face its cut (RagdollPawn.FaceHold), from the click until the blade
+        /// has gone through.</summary>
+        public const float FaceTurnRate = 900f;
+        /// <summary>How far off the way the body faces a cut's lines may be drawn (the chest and the arm take that much
+        /// up); a cut aimed further round is drawn at this limit until the body has turned to it.</summary>
+        public const float FrameReach = 55f;
+        /// <summary>Degrees a second a cut's way follows the aim through its windup; it is fixed as the blade starts.</summary>
+        public const float AimFollowRate = 720f;
+        /// <summary>A cut leans to the foe it is aimed at (AimPull): one within PullReach metres and within PullCone degrees
+        /// of the aim, wider by PullConePerLagSecond for each second of the player's picture's age (ViewLag: a client aims
+        /// at where a foe was) up to PullConeMost; the lean eases in at PullRate degrees a second.</summary>
+        public const float PullCone = 35f, PullReach = 1.9f, PullRate = 420f, PullConePerLagSecond = 100f, PullConeMost = 60f;
+        /// <summary>A hit catches the blade: for BiteTime seconds the cut goes on at BitePace of its speed (on the machine
+        /// that runs it, so every screen sees the blade held in the piece it cut), then swings on through.
+        /// R808 (승규 님 11-23, the online play: "피격을 해도 허공을 가로지르는 것 같음"): .07 s at 12% → .10 s at 5%. A client
+        /// draws the host's poses 30 times a second with 7 players or more, and .07 s was two of them, eased over into a
+        /// slight slowing; three all but still ones read as the blade stopping in the piece. The cutter's whole picture is
+        /// not held as the cut piece's is (RagdollPawn.HoldVisual): its camera follows its body, so a piece walking as it
+        /// cut slid back and jumped on its own screen. This holds its arm and blade - the whole cut - instead.</summary>
+        public const float BiteTime = .10f, BitePace = .05f;
+        /// <summary>R808: a cut that meets the shell of a piece under its respawn protection (ShellRadius) is caught this
+        /// long at BitePace while the shell rings (SfFxKind.SwordBlocked), instead of going through as if nobody were there.</summary>
+        public const float BlockBiteTime = .06f;
+        /// <summary>R808: cuts stopped on a protected piece's shell (the checks).</summary>
+        public int Blocks { get; private set; }
+        /// <summary>R812 (승규 님 11-24, after R808's automated check: a quarter of a second after a hit the blade was still
+        /// going down through the cut piece's lower body - "하는 게좋아?" → "넣어줘"): once a catch is over (BiteTime,
+        /// BlockBiteTime) the rest of the blade's pass goes this many times as fast - out of the piece in half the time, as
+        /// a heavy blade that has bitten tears on through - and the recovery takes the time saved back (RecoveryPace), so a
+        /// cut that lands is as long as before (0.68 s and its catch) and a combo's beat is unchanged. The lines it goes
+        /// along are the same (a sweep still cuts a second piece on its way: the samples follow the blade's turn). 1: as
+        /// before R812.</summary>
+        public const float SnapPace = 2f;
+        // R812: the rest of this cut's pass snapping through after a catch, and the time (s) that has saved so far.
+        bool snapping;
+        float snapSaved;
+        /// <summary>R812: the recovery's pace: slower by the time a snap saved, 1 without one.</summary>
+        float RecoveryPace => snapSaved > 0f ? style.Recovery / (style.Recovery + snapSaved) : 1f;
+        const float BladeLength = .88f;
+        float pull, biteLeft;
+        /// <summary>How many hits have caught this fighter's blade (the checks).</summary>
+        public int Bites { get; private set; }
+>>>>>>> main
         float inputBuffer, sinceSwing = 99f;
         int comboPiece = -1;
         bool wasActive;
@@ -42,12 +100,37 @@ namespace ChessFight.RagdollLab
         float Settle => Mathf.Clamp01((windup - style.Windup) / .3f);
 
         void CancelClickSwing()
+<<<<<<< HEAD
         { inputBuffer = 0; SwingAge = 99f; sinceSwing = 99f; wasActive = false; hitThisSwing.Clear(); Pawn.BodyTurn = 0f; }
+=======
+        {
+            inputBuffer = 0; SwingAge = 99f; sinceSwing = 99f; wasActive = false; hitThisSwing.Clear();
+            Pawn.BodyTurn = 0f; Pawn.FaceHoldRate = 0f; pull = 0f; biteLeft = 0f; snapping = false; snapSaved = 0f;
+        }
+>>>>>>> main
 
         /// <summary>A click while a cut runs waits for its blade to go through (the next cut of the combo) instead of being
         /// dropped.</summary>
         float ClickBuffer => .13f + (ClassicControls && Attacking ? Mathf.Max(0f, windup + style.Active - SwingAge) : 0f);
 
+<<<<<<< HEAD
+=======
+        /// <summary>R830: the blade is going through a cut now, on this screen (SwordSlashTrail draws its afterimage):
+        /// where the cut is run, from the end of its windup until its blade has gone through; where it is only seen, while
+        /// the blade turns as fast as a cut (remoteCut, the same test as the swing's whoosh).</summary>
+        internal bool Slashing
+        {
+            get
+            {
+                if (!Alive || Pawn == null || Pawn.State != PawnState.Active || SwordAway) return false;
+                if (Skills != null && Skills.Blade != null) return false;
+                if (!Authority) return remoteCut > .12f;
+                if (!ClassicControls) return Attacking;
+                return Attacking && SwingAge >= windup - .01f && SwingAge <= windup + style.Active + .01f;
+            }
+        }
+
+>>>>>>> main
         /// <summary>A skill takes the sword: a click cut still running stops (without the step's input dropped, as StopCombat does).</summary>
         internal void CancelSwing() { if (ClassicControls) CancelClickSwing(); }
 
@@ -59,11 +142,23 @@ namespace ChessFight.RagdollLab
             bool through = Attacking && SwingAge >= windup + style.Active;
             if (inputBuffer > 0 && (!Attacking || through))
             {
+<<<<<<< HEAD
                 fromLine = Attacking ? SwingLine(SwingAge) : IdleLine();
                 fromArm = ArmLine(ClickBladeDirection());
                 ChestChannels(out fromLean, out fromTwist, out fromRoll);
                 fromBody = Attacking ? Pawn.BodyTurn : 0f;
                 float carried = through ? CutLength - SwingAge : 0f;
+=======
+                // R670: kept against the way the body faces, not the world: the body turns to the new cut through its
+                // windup, and a line left where the world had it would be passed through by the turning body.
+                Vector3 lineNow = Attacking ? SwingLine(SwingAge) : IdleLine(), armNow = ArmLine(ClickBladeDirection());
+                fromLine = BodyLocal(lineNow);
+                fromArm = BodyLocal(armNow);
+                ChestChannels(out fromLean, out fromTwist, out fromRoll);
+                fromBody = Attacking ? Pawn.BodyTurn : 0f;
+                // R812: the rest of the recovery as long as it would still take (slower after a snap), not its lines.
+                float carried = through ? (CutLength - SwingAge) / RecoveryPace : 0f;
+>>>>>>> main
                 bufferedAim.y = 0;
                 swingDirection = bufferedAim.sqrMagnitude > .01f ? bufferedAim.normalized : Pawn.Facing;
                 var combo = ComboOf(Pawn.Piece);
@@ -72,6 +167,7 @@ namespace ChessFight.RagdollLab
                 style = combo[ComboStep];
                 windup = style.Windup + carried;
                 SwingAge = 0; Swings++; inputBuffer = 0; Protection = 0;
+<<<<<<< HEAD
                 hitThisSwing.Clear(); wasActive = false;
             }
             inputBuffer = Mathf.Max(0, inputBuffer - dt);
@@ -91,6 +187,175 @@ namespace ChessFight.RagdollLab
             StepOffArm(dt);
         }
 
+=======
+                hitThisSwing.Clear(); wasActive = false; pull = 0f; biteLeft = 0f; snapping = false; snapSaved = 0f;
+                BladeSeenMoving();   // R813: where the cut is run, its pose moves from this step
+            }
+            inputBuffer = Mathf.Max(0, inputBuffer - dt);
+            if (!Attacking) { Pawn.BodyTurn = 0f; Pawn.FaceHoldRate = 0f; pull = 0f; sinceSwing += dt; StepOffArm(dt); return; }
+            sinceSwing = 0f;
+            // R670: a hit catches the blade for a moment (the cut all but stops in the piece, then goes on through).
+            float pace = 1f;
+            bool passing = SwingAge < windup + style.Active;
+            if (biteLeft > 0f)
+            {
+                biteLeft -= dt; pace = BitePace;
+                // R812: the catch over, the rest of the pass snaps through.
+                if (biteLeft <= 0f && passing) snapping = true;
+            }
+            else if (snapping && passing)
+            {
+                pace = SnapPace;
+                snapSaved += dt * (SnapPace - 1f);
+            }
+            else
+            {
+                snapping = false;
+                if (!passing) pace = RecoveryPace;
+            }
+            SwingAge += dt * pace;
+            // R670: until the blade starts, the cut goes where the player looks now, not where they looked at the click
+            // (a chained cut's windup is up to half a second: a foe has moved on by then), leaning to the foe that way.
+            if (SwingAge < windup) FollowAim(dt);
+            // The body turns to its cut until the blade has gone through; after that it is the walk's again.
+            Pawn.FaceHold = swingDirection;
+            Pawn.FaceHoldRate = SwingAge < windup + style.Active ? FaceTurnRate : 0f;
+            Pawn.BodyTurn = SwingPhase(fromBody, style.BodyUp, style.BodyThrough);
+            bool active = SwingAge >= windup && SwingAge <= windup + style.Active;
+            Vector3 grip = ClickGrip(), blade = ClickBladeDirection();
+            if (active)
+            {
+                if (!wasActive) { previousGrip = grip; previousBlade = blade; SwingSound(); }
+                // R670: one sample for every 6 degrees the blade turned this step, turned (not slid) from where it was to
+                // where it is: four straight-line samples left gaps at the tip when a fast cut met a turning body, and
+                // their chords fell short of the blade's reach.
+                int samples = Mathf.Clamp(Mathf.CeilToInt(Vector3.Angle(previousBlade, blade) / 6f), 3, 12);
+                for (int s = 0; s <= samples; s++)
+                {
+                    float k = s / (float)samples;
+                    Vector3 at = Vector3.Lerp(previousGrip, grip, k);
+                    DetectClickHit(at, at + Vector3.Slerp(previousBlade, blade, k) * BladeLength);
+                }
+            }
+            previousGrip = grip; previousBlade = blade; wasActive = active;
+            StepOffArm(dt);
+        }
+
+        /// <summary>R670: through the windup the cut's way turns after the aim (AimFollowRate), and leans from it to the foe
+        /// it is aimed at (AimPull, eased in at PullRate). The way is left as it is once the blade starts.</summary>
+        void FollowAim(float dt)
+        {
+            // The way aimed, without the lean it has now.
+            Vector3 aimed = Quaternion.AngleAxis(-pull, Vector3.up) * swingDirection;
+            Vector3 want = requestedAim; want.y = 0f;
+            if (want.sqrMagnitude > .01f) aimed = TurnFlat(aimed, want.normalized, AimFollowRate * dt);
+            pull = Mathf.MoveTowards(pull, AimPull(aimed), PullRate * dt);
+            swingDirection = Quaternion.AngleAxis(pull, Vector3.up) * aimed;
+        }
+
+        /// <summary>R670: the turn (degrees about up) from the way aimed to the foe this cut is aimed at, 0 with none: the
+        /// living foe without protection nearest that way, within PullReach of the hips and within the cone (PullCone,
+        /// wider for a player who sees an older picture: ViewLag). A cut aimed a little off a foe in reach still goes to
+        /// it - which is most of all what a client needs, aiming at where the foe was a moment ago.</summary>
+        float AimPull(Vector3 aimed)
+        {
+            float cone = Mathf.Min(PullConeMost, PullCone + PullConePerLagSecond * Mathf.Clamp(ViewLag, 0f, .4f));
+            Vector3 from = Pawn.Hips.position;
+            float best = float.MaxValue, turn = 0f;
+            for (int i = 0; i < everyone.Count; i++)
+            {
+                var f = everyone[i];
+                if (f == null || f == this || f.Pawn == null || !f.Alive || f.Protection > 0f || f.Pawn.Team == Pawn.Team) continue;
+                Vector3 to = f.Pawn.Hips.position - from;
+                if (Mathf.Abs(to.y) > 1.2f) continue;
+                to.y = 0f;
+                float distance = to.magnitude;
+                if (distance < .05f || distance > PullReach) continue;
+                float off = Vector3.SignedAngle(aimed, to, Vector3.up);
+                if (Mathf.Abs(off) > cone) continue;
+                // The one nearest the aim; of two as near it, the closer.
+                float score = Mathf.Abs(off) + distance * 8f;
+                if (score < best) { best = score; turn = off; }
+            }
+            return turn;
+        }
+
+        /// <summary><paramref name="from"/> turned about up toward <paramref name="to"/> (both flat) by at most
+        /// <paramref name="degrees"/>, the short way round.</summary>
+        static Vector3 TurnFlat(Vector3 from, Vector3 to, float degrees)
+        {
+            float off = Vector3.SignedAngle(from, to, Vector3.up);
+            return Mathf.Abs(off) <= degrees ? to : Quaternion.AngleAxis(Mathf.Sign(off) * degrees, Vector3.up) * from;
+        }
+
+        /// <summary>R670: the frame a cut's lines are drawn in (SwingWorld): its way, kept within reach of how the hips are
+        /// turned now (HipsAhead) - FrameReach toward the sword hand, FrameReachAcross the other way. The body turns to the
+        /// cut (FaceHold), so this is the cut's own way within a moment; until then, and whenever the body is turned away
+        /// (the walk takes it back after the cut; a body turning fast is behind what it is asked), the lines stay in front
+        /// of the body as it is drawn instead of passing through it.</summary>
+        Vector3 SwingFrame
+        {
+            get
+            {
+                Vector3 face = HipsAhead;
+                // + toward the sword hand: lines turned that way move away from the body, lines turned the other way
+                // (across it) take the blade's far end round behind the hand's own body.
+                float off = Vector3.SignedAngle(face, swingDirection, Vector3.up);
+                float kept = Mathf.Clamp(off, -FrameReachAcross, FrameReach);
+                return Mathf.Abs(off - kept) < .01f ? swingDirection : Quaternion.AngleAxis(kept, Vector3.up) * face;
+            }
+        }
+
+        /// <summary>How far across the body (away from the sword hand) a cut's frame may be (FrameReach is the other way),
+        /// and how far ahead of the hips' own turn the body counts as facing (BodyAhead). Tried in the editor (11-15, a
+        /// queen, the camera spun and still): with the frame kept against the way asked and 55 degrees both ways the
+        /// blade no longer went deep into the body either, but cuts made standing still brushed it in 3 to 4 of about 110
+        /// frames; against the hips with this much across, in none (three runs).</summary>
+        public const float FrameReachAcross = 25f, BodyLead = 15f;
+
+        /// <summary>The way the hips are turned now: their own forward, flat, without the turn a cut or a skill gives the
+        /// whole body (the way asked, Pawn.Facing, if they lie flat).</summary>
+        Vector3 HipsAhead
+        {
+            get
+            {
+                Vector3 hips = Pawn.Hips.transform.forward;
+                hips.y = 0f;
+                if (hips.sqrMagnitude < .01f) return Pawn.Facing;
+                return Quaternion.AngleAxis(-(Pawn.BodyTurn + Pawn.SkillTurn), Vector3.up) * hips.normalized;
+            }
+        }
+
+        /// <summary>R670: the way the body faces, for the sword's lines at rest and between cuts (the guard, the arm's own
+        /// line, where a cut starts from): the way it is asked to face (Pawn.Facing), but no more than BodyLead degrees ahead
+        /// of how its hips are turned now (HipsAhead). A body turning fast is well behind what it is asked - with the camera
+        /// spun, 18 to 22 degrees on average and up to 76 - and lines drawn against the asking were that far round the
+        /// drawn body. Standing, walking or turning gently the hips are within the lead, and this is Pawn.Facing as it
+        /// always was.</summary>
+        Vector3 BodyAhead
+        {
+            get
+            {
+                Vector3 asked = Pawn.Facing, hips = HipsAhead;
+                float off = Vector3.SignedAngle(hips, asked, Vector3.up);
+                return Mathf.Abs(off) <= BodyLead ? asked : Quaternion.AngleAxis(Mathf.Sign(off) * BodyLead, Vector3.up) * hips;
+            }
+        }
+
+        /// <summary>A world direction against the way the body faces (BodyAhead: x to its right, y up, z ahead), and back.</summary>
+        Vector3 BodyLocal(Vector3 world)
+        {
+            Vector3 ahead = BodyAhead, right = Vector3.Cross(Vector3.up, ahead);
+            return new Vector3(Vector3.Dot(world, right), world.y, Vector3.Dot(world, ahead));
+        }
+
+        Vector3 BodyWorld(Vector3 local)
+        {
+            Vector3 ahead = BodyAhead, right = Vector3.Cross(Vector3.up, ahead);
+            return right * local.x + Vector3.up * local.y + ahead * local.z;
+        }
+
+>>>>>>> main
         /// <summary>The free arm through the cuts: taken over from the walk as a cut starts and handed back once the last
         /// one is done, and between them eased after where it should be (a moment behind, as a loose arm is).</summary>
         void StepOffArm(float dt)
@@ -139,7 +404,11 @@ namespace ChessFight.RagdollLab
             {
                 bool cutting = Quaternion.Angle(lastRemoteTurn, remoteRotation) / dt > 200f;
                 // The swing's whoosh where this fighter's cuts are only seen: as its blade starts moving like one.
+<<<<<<< HEAD
                 if (cutting && remoteCut <= 0f && ClassicControls && Alive && Pawn.State == PawnState.Active) SwingSound();
+=======
+                if (cutting && remoteCut <= 0f && ClassicControls && Alive && Pawn.State == PawnState.Active) { SwingSound(); BladeSeenMoving(); }
+>>>>>>> main
                 remoteCut = cutting ? .2f : Mathf.Max(0f, remoteCut - dt);
                 lastRemoteTurn = remoteRotation;
                 remoteOffArm = Mathf.MoveTowards(remoteOffArm, remoteCut > 0f ? 1f : 0f, dt / (remoteCut > 0f ? .2f : .3f));
@@ -151,13 +420,26 @@ namespace ChessFight.RagdollLab
 
         /// <summary>10-29 (승규 님: "칼이 휘두를 때 sfx 넣어줘"): the piece's own sword whoosh as a click cut's blade starts
         /// going through (Resources/SwordFightSkillSfx/Swing + piece), a little higher or lower each time so a combo's
+<<<<<<< HEAD
         /// four cuts are not one sound four times over.</summary>
         void SwingSound() =>
             SwordFightSkillSfx.Moment("Swing" + Pawn.Piece, Hand.position, Skills, Random.Range(.92f, 1.08f));
+=======
+        /// four cuts are not one sound four times over. R808: at its own level for this screen's player's cuts, under it
+        /// and quieter further off for everyone else's (SwordFightSkillSfx.Heard): with 9 players every cut's whoosh was
+        /// as loud on every screen as one's own.</summary>
+        void SwingSound() =>
+            SwordFightSkillSfx.Moment("Swing" + Pawn.Piece, Hand.position, Skills, Random.Range(.92f, 1.08f),
+                SwordFightSkillSfx.Heard(Hand.position, SwordFightSkillSfx.Viewer(Pawn)));
+>>>>>>> main
 
         void DetectClickHit(Vector3 start, Vector3 end)
         {
             if (!Attacking) return;   // stopped this step (a parried cut)
+<<<<<<< HEAD
+=======
+            HitShells(start, end);
+>>>>>>> main
             int count = Physics.OverlapCapsuleNonAlloc(start, end, .15f, overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
@@ -165,20 +447,35 @@ namespace ChessFight.RagdollLab
                 if (!RagdollPawn.ColliderOwner.TryGetValue(c, out var target) || target == Pawn ||
                     target.Team == Pawn.Team || c.GetComponent<SwordBladeContact>() != null) continue;
                 var victim = target.GetComponent<SwordFightPawn>();
+<<<<<<< HEAD
                 if (victim == null || !victim.Alive || victim.Protection > 0 || !hitThisSwing.Add(victim)) continue;
                 // A king in its guard (the skill test scene) takes the cut and answers it.
                 if (victim.Skills != null && victim.Skills.Parry(this, c.ClosestPoint(Hand.position))) { HitFlash = .1f; CancelClickSwing(); return; }
+=======
+                // A piece under its respawn protection takes no cut (its shell stops the blade first: HitShells).
+                if (victim == null || !victim.Alive || victim.Protection > 0 || !hitThisSwing.Add(victim)) continue;
+                // A king in its guard (the skill test scene) takes the cut and answers it.
+                if (victim.Skills != null && victim.Skills.Parry(this, c.ClosestPoint(Hand.position))) { HitFlash = StrikeFlash; CancelClickSwing(); return; }
+>>>>>>> main
                 Vector3 away = target.Hips.position - Pawn.Hips.position; away.y = 0;
                 CutPush(away.normalized, out Vector3 push, out Vector3 topple);
                 target.TakeHit(push * SameFall(target), .65f, 0, true);
                 // The upper body goes on a little faster the way the blade went than the hips, so it falls that way.
                 if (!target.NetworkPuppet)
                     for (int b = (int)BodyId.Chest; b <= (int)BodyId.HandR; b++) target.bodies[b].linearVelocity += topple * target.PushScale * SameFall(target);
+<<<<<<< HEAD
                 victim.StopCombat(); victim.FlashHit(.14f); HitFlash = .1f; HitsLanded++;
+=======
+                // R808: the cut's own cutter goes with it (the hit sound and effect know whose it was on this machine).
+                victim.StopCombat(); victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
+                // R670: the blade is caught in the piece it cut (StepClickSwing).
+                biteLeft = BiteTime; Bites++;
+>>>>>>> main
                 RaiseStruck(this, victim);
             }
         }
 
+<<<<<<< HEAD
         /// <summary>10-29 (승규 님: "칼을 휘두르는 방향에 따라 상대가 그쪽 방향으로 넘어지거나"): a click cut's hit, the way its
         /// blade was going where it struck instead of always ahead. A sweep throws the victim sideways the way it went, a
         /// chop from above drives it down where it stands (less far, barely lifted), a rising cut lifts it up and back, a
@@ -202,6 +499,53 @@ namespace ChessFight.RagdollLab
             float along = 2.3f * (1f - .35f * down);
             push = flat * along + Vector3.up * (.7f - .5f * down + 1f * up);
             topple = flat * 1f + Vector3.down * (.8f * down);
+=======
+        /// <summary>R808 (승규 님 11-23: "피격을 해도 허공을 가로지르는 것 같음"; a cut on a piece just back on the board went
+        /// through it without a sound): the shells of the foes under their respawn protection - ShellRadius about their
+        /// hips, as SwordFightMatch draws the bubble - that this line of the blade meets. Each stops this cut once
+        /// (BlockedOn): it is caught for a moment and the shell rings, on every screen.</summary>
+        void HitShells(Vector3 start, Vector3 end)
+        {
+            for (int i = 0; i < everyone.Count; i++)
+            {
+                var f = everyone[i];
+                if (f == null || f == this || f.Pawn == null || !f.Alive || f.Protection <= 0f || f.Pawn.Team == Pawn.Team) continue;
+                Vector3 centre = f.Pawn.Hips.position + Vector3.up * ShellLift;
+                Vector3 off = NearestOnLine(start, end, centre) - centre;
+                if (off.sqrMagnitude > ShellRadius * ShellRadius || !hitThisSwing.Add(f)) continue;
+                // Where the blade meets the shell: its surface over the blade's nearest point.
+                Vector3 outward = off.sqrMagnitude > 1e-6f ? off.normalized : (Pawn.Hips.position - centre).normalized;
+                BlockedOn(f, centre + outward * ShellRadius, end - start);
+            }
+        }
+
+        void BlockedOn(SwordFightPawn shielded, Vector3 at, Vector3 along)
+        {
+            biteLeft = Mathf.Max(biteLeft, BlockBiteTime); Blocks++;
+            Skills?.RaiseBlocked(shielded.Pawn, at, along.sqrMagnitude > 1e-6f ? along.normalized : Pawn.Facing);
+        }
+
+        static Vector3 NearestOnLine(Vector3 a, Vector3 b, Vector3 p)
+        {
+            Vector3 ab = b - a;
+            float t = ab.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+            return a + ab * t;
+        }
+
+        /// <summary>A click cut's hit. R828 (승규 님 11-24: "베기 방향에 따라 가는 것이 아닌 베면 앞으로 밀려지게 해"; from
+        /// 10-29 it went the way the blade was going): every cut that lands pushes the victim straight ahead of the cutter
+        /// (the way the cut was aimed), 2.3 m/s along the ground (10-29's "날아가는 범위를 줄여주고") and a small lift;
+        /// <paramref name="topple"/> is the extra the upper body gets that way, so it falls forward, away from the
+        /// cutter.</summary>
+        void CutPush(Vector3 away, out Vector3 push, out Vector3 topple)
+        {
+            Vector3 flat = swingDirection; flat.y = 0f;
+            if (flat.sqrMagnitude < .01f) flat = Pawn.Facing;
+            if (flat.sqrMagnitude < .01f) flat = away;
+            flat.Normalize();
+            push = flat * 2.3f + Vector3.up * .6f;
+            topple = flat * 1f;
+>>>>>>> main
         }
 
         Vector3 ClickBladeDirection()
@@ -213,7 +557,11 @@ namespace ChessFight.RagdollLab
             return AboveFloor(grip, ClearOfBody(grip, dir));
         }
 
+<<<<<<< HEAD
         Vector3 IdleLine() => (Quaternion.AngleAxis(-25f, Vector3.up) * Pawn.Facing + Vector3.up * .35f).normalized;
+=======
+        Vector3 IdleLine() => (Quaternion.AngleAxis(-25f, Vector3.up) * BodyAhead + Vector3.up * .35f).normalized;
+>>>>>>> main
 
         /// <summary>The piece's own cut (SwingStyle) at <paramref name="age"/>: the blade brought from where it was (the guard,
         /// or where the last cut ended) to the cut's first line through the windup, along its lines through the cut, then
@@ -223,7 +571,11 @@ namespace ChessFight.RagdollLab
         {
             var keys = style.Keys;
             if (age < windup)
+<<<<<<< HEAD
                 return Via(fromLine, IdleLine(), SwingWorld(keys[0]), Settle, Smooth(Mathf.Max(0f, age) / windup),
+=======
+                return Via(BodyWorld(fromLine), IdleLine(), SwingWorld(keys[0]), Settle, Smooth(Mathf.Max(0f, age) / windup),
+>>>>>>> main
                     SwingWorld(keys[0] + (keys[0] - keys[1]).normalized * .5f));
             if (age < windup + style.Active)
             {
@@ -302,6 +654,17 @@ namespace ChessFight.RagdollLab
         // 10-29 (승규 님: "다 0.68초에 맞춰", then "폰만 기존 0.56초로"): every piece's cuts now take 0.68 s in all (windup +
         // cut + recovery), each piece keeping its own split of it (the knight's quick windup, the rook's long cut) - but
         // the pawn's, which stay its own quick 0.56 s.
+<<<<<<< HEAD
+=======
+        // R808 (승규 님 11-23, after the online play's "피격을 해도 허공을 가로지르는 것 같음": "베기 속도를 올리는 것도" →
+        // the windup only, "같이 넣어줘"): every windup about 30% shorter, none under 0.1 s (king .20 → .14, queen, rook
+        // and bishop .17 → .12, knight .13 → .10, pawn .12 → .10), the time taken off given to the recovery. A first cut
+        // lands that much sooner after the click; each cut still takes 0.68 s (the pawn's 0.56) and a chained cut's windup
+        // takes over the rest of the recovery, so a combo's beat and the pieces' balance are as they were. The blade's own
+        // pass (Active) is unchanged: faster, it would go through a piece in even less time (Docs/GameModes/SwordFight/
+        // HIT_FEEL_ONLINE_2026-11-23.md). With less windup the body has less time to turn to a cut aimed far round
+        // (FaceTurnRate): 108 degrees at .12 s where it was 153 at .17.
+>>>>>>> main
         /// <summary>A piece's swing (10-25, 승규 님: "기물별로 휘두르는 모션을 따로" - the table: king's overhead chop, queen's
         /// diagonal, rook's waist sweep, bishop's rising cut, knight's chop-and-hook, pawn's thrust). Where it hits is
         /// just where its blade goes (the cut sweeps the blade's line), so a wide sweep reaches wide and a thrust far -
@@ -314,6 +677,12 @@ namespace ChessFight.RagdollLab
             /// <summary>The chest's turn (+ toward the sword hand) at the top of the windup and at the end of the cut, and
             /// its lean forward (+) into the cut and back (-) in the windup.</summary>
             public float TwistUp, TwistThrough, LeanIn, LeanBack;
+<<<<<<< HEAD
+=======
+            // R828: the one cut left (OneCut) is a plain cut, so nothing sets the thrust, draw, snap and two-hand options
+            // below any more; they stay (and the code that reads them) for a cut that needs them again.
+#pragma warning disable CS0649
+>>>>>>> main
             /// <summary>A thrust's arm (the swing's frame): drawn back here through the windup while the blade already
             /// points ahead, then driven out along the blade through the first part of the cut. Zero: the arm keeps to
             /// the blade's line, as for a cut.</summary>
@@ -328,6 +697,10 @@ namespace ChessFight.RagdollLab
             public bool Snap;
             /// <summary>10-29: both hands on the hilt (the free arm reaches to it, OffArmLine) from the windup through the cut.</summary>
             public bool TwoHands;
+<<<<<<< HEAD
+=======
+#pragma warning restore CS0649
+>>>>>>> main
         }
 
         /// <summary>Lines round an arc in the plane of ahead and <paramref name="side"/>: 0 ahead, 90 along side.</summary>
@@ -343,6 +716,7 @@ namespace ChessFight.RagdollLab
             return keys;
         }
 
+<<<<<<< HEAD
         static readonly SwingStyle KingSwing = new SwingStyle
         {
             // Heavy and nearly upright: raised high over the head, brought straight down (15 degrees off upright).
@@ -350,12 +724,15 @@ namespace ChessFight.RagdollLab
             Windup = .20f, Active = .15f, Recovery = .33f,
             Keys = Arc(new Vector3(.27f, 1f, 0f), 115f, -55f, 6), TwistUp = 6f, TwistThrough = -6f, LeanIn = 18f, LeanBack = -6f,
         };
+=======
+>>>>>>> main
         static readonly SwingStyle QueenSwing = new SwingStyle
         {
             // Quick and wide: raised high out over the sword shoulder, cut down across the body to the far hip (45 degrees)
             // with the body turning through it. 10-25 (승규 님: "퀸 너무 까딱까딱 거려 좀 멋있게"): it was drawn back behind
             // the shoulder, into the head, and the body check threw it from side to side; now it is raised high and upright
             // beside the head (its pommel hangs down the body's side, clear of it) and the body turns through the cut.
+<<<<<<< HEAD
             Windup = .17f, Active = .18f, Recovery = .33f,
             Keys = Arc(new Vector3(.6f, 1f, 0f), 100f, -65f, 8), TwistUp = 15f, TwistThrough = -20f, LeanIn = 12f, LeanBack = -4f,
             BodyUp = 0f, BodyThrough = -45f,
@@ -591,6 +968,54 @@ namespace ChessFight.RagdollLab
             PieceKind.Pawn => PawnCombo,
             _ => QueenCombo,
         };
+=======
+            Windup = .12f, Active = .18f, Recovery = .38f,
+            Keys = Arc(new Vector3(.6f, 1f, 0f), 100f, -65f, 8), TwistUp = 15f, TwistThrough = -20f, LeanIn = 12f, LeanBack = -4f,
+            BodyUp = 0f, BodyThrough = -45f,
+        };
+        // R828 (승규 님 11-24: "소드 파이트 공격 동작 4개 … 대각선으로 베기 한 개의 동작만 남겨두고 다 지워", "모든 기물 퀸
+        // 대각선으로"): every piece now cuts only the queen's diagonal, at the queen's pace; each piece's own swing and
+        // its four-cut combo (10-25, 10-28, 10-29) are gone. A click right after a cut still chains (ComboWindow): the
+        // same diagonal again, wound up from where the last one ended.
+        static readonly SwingStyle[] OneCut = { QueenSwing };
+
+        SwingStyle style = QueenSwing;
+
+        /// <summary>R813: a piece's first cut as the build has it - windup, blade pass, recovery (s); the feel log prints it.</summary>
+        public static (float windup, float active, float recovery) FirstCut(PieceKind piece)
+        {
+            var s = ComboOf(piece)[0];
+            return (s.Windup, s.Active, s.Recovery);
+        }
+
+        // R813 (SwordFightFeelLog): this screen's own player's last click and whether its piece stood idle then (a click
+        // during a cut waits for it, which is not the delay being measured), until its blade is seen to move.
+        float clickedAt = -1f;
+        bool clickIdle;
+
+        /// <summary>R813: this screen's player clicked (where the cut is run: SetInput; on a client: LabNetLink.Sword, which
+        /// sends it). Only this screen's own fighter keeps the time.</summary>
+        internal void NoteClick()
+        {
+            if (!SwordFeelStats.Measuring || Pawn == null || SwordFightSkillSfx.ViewerPawn != Pawn) return;
+            SwordFeelStats.Clicks++;
+            if (clickedAt >= 0f && Time.unscaledTime - clickedAt < 1.5f) return;   // the first of a run of clicks
+            clickedAt = Time.unscaledTime;
+            clickIdle = Authority ? !Attacking : remoteCut <= 0f;
+        }
+
+        /// <summary>R813: this fighter's blade is seen to start a cut on this screen: how long after its player's click.</summary>
+        void BladeSeenMoving()
+        {
+            if (clickedAt < 0f) return;
+            float after = Time.unscaledTime - clickedAt;
+            if (clickIdle && after < 1.5f) SwordFeelStats.ClickToBlade.Add(after * 1000f);
+            clickedAt = -1f;
+        }
+
+        /// <summary>R828: the same one cut for every piece (OneCut).</summary>
+        static SwingStyle[] ComboOf(PieceKind piece) => OneCut;
+>>>>>>> main
 
         /// <summary>A value wound from <paramref name="from"/> (where it was when the cut started) to <paramref name="up"/>
         /// through the windup, carried to <paramref name="through"/> with the blade and eased back to zero through the
@@ -618,7 +1043,12 @@ namespace ChessFight.RagdollLab
 
         Vector3 SwingWorld(Vector3 local)
         {
+<<<<<<< HEAD
             Vector3 fwd = swingDirection, right = Vector3.Cross(Vector3.up, fwd);
+=======
+            // R670: the cut's way kept in front of the body (SwingFrame), not the way aimed whatever the body faces.
+            Vector3 fwd = SwingFrame, right = Vector3.Cross(Vector3.up, fwd);
+>>>>>>> main
             return (right * local.x + Vector3.up * local.y + fwd * local.z).normalized;
         }
 
@@ -894,7 +1324,11 @@ namespace ChessFight.RagdollLab
             if (!Alive || Pawn.State != PawnState.Active) return null;
             if (part == (int)BodyId.Chest && Attacking)
             {
+<<<<<<< HEAD
                 float turn = Mathf.Clamp(Vector3.SignedAngle(Pawn.Facing, swingDirection, Vector3.up), -65, 65);
+=======
+                float turn = Mathf.Clamp(Vector3.SignedAngle(BodyAhead, SwingFrame, Vector3.up), -65, 65);
+>>>>>>> main
                 ChestChannels(out float lean, out float twist, out float roll);
                 return Quaternion.Euler(lean, turn * .65f + twist, roll);
             }
@@ -920,7 +1354,12 @@ namespace ChessFight.RagdollLab
             // 10-25 (승규 님: "이 모션이랑 팔 각도를 자연스럽게"): since a piece's sword arm is drawn all the way with its body
             // (RagdollPawn.RightArmFree), at rest it hangs forward and a little out, the sword held up from the wrist, not
             // the stub aimed along the blade; a cut takes it from there and gives it back.
+<<<<<<< HEAD
             Vector3 guard = Pawn.Facing * .75f + Vector3.Cross(Vector3.up, Pawn.Facing) * .3f - Vector3.up * .55f;
+=======
+            Vector3 ahead = BodyAhead;
+            Vector3 guard = ahead * .75f + Vector3.Cross(Vector3.up, ahead) * .3f - Vector3.up * .55f;
+>>>>>>> main
             if (!Attacking) return guard;
             float end = windup + style.Active;
             if (SwingAge >= end)
@@ -934,7 +1373,11 @@ namespace ChessFight.RagdollLab
             }
             Vector3 drawn = style.ArmDrawn == Vector3.zero ? blade : SwingWorld(style.ArmDrawn);
             // From where it was (the guard, or where the last cut left it).
+<<<<<<< HEAD
             if (SwingAge < windup) return Via(fromArm, guard, drawn, Settle, Smooth(SwingAge / windup), drawn);
+=======
+            if (SwingAge < windup) return Via(BodyWorld(fromArm), guard, drawn, Settle, Smooth(SwingAge / windup), drawn);
+>>>>>>> main
             if (style.ArmDrawn == Vector3.zero) return blade;
             // Out to full reach in the first 60% of the cut, the blade's line from then on - or, for a draw cut, pulled
             // back toward the body after it.
@@ -948,7 +1391,11 @@ namespace ChessFight.RagdollLab
         /// past straight ahead, measured on the body as it is turned (BodyTurn).</summary>
         Vector3 KeepArmOut(Vector3 dir)
         {
+<<<<<<< HEAD
             Vector3 side = Quaternion.AngleAxis(Pawn.BodyTurn, Vector3.up) * Vector3.Cross(Vector3.up, Pawn.Facing);
+=======
+            Vector3 side = Quaternion.AngleAxis(Pawn.BodyTurn, Vector3.up) * Vector3.Cross(Vector3.up, BodyAhead);
+>>>>>>> main
             float across = Vector3.Dot(dir.normalized, side);
             // 10-28: eased onto that limit (a smooth max) instead of stopped at it, which put a corner in the arm's way.
             float kept = .5f * (across - .3f + Mathf.Sqrt((across + .3f) * (across + .3f) + .15f * .15f));

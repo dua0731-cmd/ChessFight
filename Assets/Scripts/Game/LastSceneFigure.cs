@@ -95,20 +95,44 @@ namespace ChessFight.Game
                 Object.Destroy(root);
                 return null;
             }
+<<<<<<< HEAD
             // The black side and the bots in charcoal: the same model, its texture darkened.
             if (t == 1)
+=======
+            // The black side and the bots in black (JY 11-12, chess's white and black): the black set's material for
+            // this piece (Resources/PieceModels/Black, charcoal with ivory eyes), else the same model's texture darkened.
+            if (t == 1)
+            {
+                var blackSet = Resources.Load<Material>("PieceModels/Black/" + kind);
+>>>>>>> main
                 foreach (var r in look.GetComponentsInChildren<Renderer>(true))
                 {
                     var source = r.sharedMaterial;
                     if (source == null) continue;
+<<<<<<< HEAD
                     if (!darkened.TryGetValue(source.name, out var dark) || dark == null)
                     {
                         dark = new Material(source) { name = source.name + " (black)" };
                         if (dark.HasProperty("_Color")) dark.color = source.color * BlackTeamTint;
+=======
+                    if (blackSet != null)
+                    {
+                        r.sharedMaterial = blackSet;
+                        continue;
+                    }
+                    if (!darkened.TryGetValue(source.name, out var dark) || dark == null)
+                    {
+                        dark = new Material(source) { name = source.name + " (black)" };
+                        if (dark.HasProperty("_Color") || dark.HasProperty("_BaseColor")) dark.color = source.color * BlackTeamTint;
+>>>>>>> main
                         darkened[source.name] = dark;
                     }
                     r.sharedMaterial = dark;
                 }
+<<<<<<< HEAD
+=======
+            }
+>>>>>>> main
 
             var figure = new LastSceneFigure(root, kind, t, rig, arms, legs, null) { model = true };
             var toRig = Quaternion.Inverse(rig.rotation);
@@ -123,6 +147,31 @@ namespace ChessFight.Game
             return figure;
         }
 
+<<<<<<< HEAD
+=======
+        // R543: a pawn as it looks in a Pawn Rush match: the pawn's mesh weighted again for Pawn Rush
+        // (Resources/PieceModels/PawnRush/Pawn, as RagdollPawn.ShowPawnRushPawnMesh). Its material stays the figure's:
+        // since JY 11-12 the match (SteamPawnRushLink) dresses the teams in the white pawn and the black set's pawn, as
+        // BuildModel does; the cream and dark slate tints it copied from the match before are gone with it.
+        public void WearPawnRushLook()
+        {
+            if (!model || Kind != PieceKind.Pawn) return;
+            var prefab = Resources.Load<GameObject>("PieceModels/PawnRush/Pawn");
+            var look = prefab != null ? prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+            foreach (var skin in Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (look != null && look.sharedMesh != null && skin.sharedMesh != null
+                    && look.sharedMesh.bindposes.Length == skin.sharedMesh.bindposes.Length)
+                {
+                    bool on = skin.enabled;
+                    skin.enabled = false;
+                    skin.sharedMesh = look.sharedMesh;
+                    skin.enabled = on;
+                }
+            }
+        }
+
+>>>>>>> main
         static LastSceneFigure BuildFigure(PieceKind kind, int team, Transform parent)
         {
             int t = team == 1 ? 1 : 0;

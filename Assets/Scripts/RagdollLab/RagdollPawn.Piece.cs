@@ -1,4 +1,8 @@
 using ChessFight.Game;
+<<<<<<< HEAD
+=======
+using ChessFight.Gameplay;
+>>>>>>> main
 using ChessFight.Network;
 using UnityEngine;
 
@@ -129,13 +133,37 @@ namespace ChessFight.RagdollLab
                 pawnMesh = skin.sharedMesh;
                 pawnSkinMaterial = skin.sharedMaterial;
             }
+<<<<<<< HEAD
             SwapSkinMesh(look.sharedMesh);
             skin.sharedMaterial = look.sharedMaterial;
             if (VisualSync != null) VisualSync.SetPieceLook(look.transform);
+=======
+            // R668: drawn to its height over the pawn (RagdollPawn.PieceScale.cs), marks and all.
+            SwapSkinMesh(PieceMeshAtHeight(look.sharedMesh, pawnMesh, out float scale));
+            skin.sharedMaterial = PieceMaterial(look.sharedMaterial);
+            if (VisualSync != null) VisualSync.SetPieceLook(look.transform, scale);
+>>>>>>> main
             return true;
         }
 
         /// <summary>
+<<<<<<< HEAD
+=======
+        /// R527 (user 11-09 build test, 4: "흑팀 승격 기물들 모델링 넣어야 함" → "흑팀 기물 어둡게 칠하기"): a black team pawn's
+        /// piece wears the dark set, Resources/PieceModels/Black/&lt;piece&gt; (the rook, knight and bishop: charcoal body
+        /// and ivory eyes on their stripe atlases; the king and queen: Tools/PieceRig/black_set.py's ebony and gold); a
+        /// white one, and a piece without a dark material, the model's own. Pawn Rush only at first; every mode since
+        /// JY 11-12 ("팀 구분은 체스처럼 흑/백으로"), where Sword Fight's black pieces still wore the cream set.
+        /// </summary>
+        Material PieceMaterial(Material own)
+        {
+            if (team != Teams.Black) return own;
+            var dark = Resources.Load<Material>("PieceModels/Black/" + piece);
+            return dark != null ? dark : own;
+        }
+
+        /// <summary>
+>>>>>>> main
         /// On Pawn Rush the pawn wears its own mesh weighted again (R251: the shoes blend into the hips, the head turns
         /// on a short neck blend, the face details move as one): Resources/PieceModels/PawnRush/Pawn. Its material stays
         /// (the team's colour). Elsewhere, or without the asset, the pawn's own mesh as it is.
@@ -156,6 +184,10 @@ namespace ChessFight.RagdollLab
 
         void ShowPawnMesh()
         {
+<<<<<<< HEAD
+=======
+            drawnRise = 0f;   // R668: the nameplate back over the pawn's head
+>>>>>>> main
             if (skin == null || pawnMesh == null) return;
             SwapSkinMesh(pawnMesh);
             skin.sharedMaterial = pawnSkinMaterial;

@@ -1,4 +1,5 @@
 using ChessFight.Game;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.Gameplay
@@ -157,15 +158,38 @@ namespace ChessFight.Gameplay
                 Aim = aim
             });
             useWasDown = intent.Interact;
+<<<<<<< HEAD
+=======
+            // R529: F1 flies the pawn itself (development builds; the free camera is F4 now).
+            if (DevCheats.Allowed && DevCheats.FlightKey != KeyCode.None && !flying && !ChatBox.KeysHeld
+                && LegacyKeys.Down(DevCheats.FlightKey) && driver is ICheatFlight cheat)
+            {
+                cheat.CheatFlying = !cheat.CheatFlying;
+                Debug.Log("[ChessFight] 치트(F1): 캐릭터 비행 " + (cheat.CheatFlying ? "켬" : "끔"));
+            }
+>>>>>>> main
 
             var target = driver.FollowTarget;
             CatchLongFall(target);
             if (!flying && LegacyKeys.Down(KeyCode.Backspace)) Restart();
             else if ((!flying && LegacyKeys.Down(KeyCode.R)) || (target != null && target.position.y < fallLimit)
-                     || (respawnAt >= 0f && Time.time >= respawnAt))
+                     || Flung(target) || (respawnAt >= 0f && Time.time >= respawnAt))
                 Respawn();
             if (orbitCamera == null && cameraRig != null && target != null) cameraRig.Follow(target, Time.deltaTime);
         }
+
+        // R531: a ragdoll the physics engine has flung (hundreds of m/s, PawnRushRunaway) goes straight back, as on the host;
+        // not one a skill or the F1 cheat flies (IMiniGamePawn.Carried).
+        bool Flung(Transform target)
+        {
+            if (target == null || (driver is IMiniGamePawn pawn && pawn.Carried)) return false;
+            if (hipsBody == null || hipsBody.transform != target) hipsBody = target.GetComponent<Rigidbody>();
+            if (hipsBody == null || hipsBody.isKinematic) return false;
+            var v = hipsBody.linearVelocity;
+            return PawnRushRunaway.Flung(v.x, v.y, v.z);
+        }
+
+        Rigidbody hipsBody;
 
         // A long fall: the same as the water, a little sooner.
         void CatchLongFall(Transform target)
@@ -315,36 +339,34 @@ namespace ChessFight.Gameplay
 
         void OnDestroy() => input?.Disable();
 
-        Texture2D white;
-
-        // A plain bar at the bottom middle: green to red as it empties.
-        void StaminaBar(float stamina)
-        {
-            if (white == null) white = Texture2D.whiteTexture;
-            const float width = 240f, height = 12f;
-            var back = new Rect((Screen.width - width) * 0.5f, Screen.height - 44f, width, height);
-            var old = GUI.color;
-            GUI.color = new Color(0.08f, 0.1f, 0.14f, 0.7f);
-            GUI.DrawTexture(back, white);
-            GUI.color = Color.Lerp(new Color(1f, 0.32f, 0.26f), new Color(0.4f, 0.92f, 0.46f), stamina);
-            GUI.DrawTexture(new Rect(back.x + 2f, back.y + 2f, (width - 4f) * Mathf.Clamp01(stamina), height - 4f), white);
-            GUI.color = old;
-            GUI.Label(new Rect(back.x, back.y - 20f, width, 20f), "스테미나", style);
-        }
+        // A plain bar at the bottom middle: green to red as it empties (a match shows the same one, MatchStaminaBar).
+        void StaminaBar(float stamina) => StaminaBarGui.Draw(stamina, style);
 
         void OnGUI()
         {
-            if (!showHelp || driver == null) return;
+            if (driver == null) return;
+            if (ChessFight.Game.SettingsWindow.IsOpen) return;     // OnGUI draws over the settings window's canvas (user 11-23)
             if (style == null)
                 style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true };
+            // R642: held / holding another piece (this spawner is only in the Pawn Rush scenes), with the help or without.
+            if (driver is IGripReadout grip) GripHudGui.Draw(grip, style);
+            if (!showHelp) return;
             string text =
                 "<b>플레이테스트 (오프라인)</b>" + (team >= 0 ? $" · {Teams.Name(team)}팀" : "") + "\n" +
                 "WASD 이동 · Space 점프 · 좌클릭 밀치기 · 우클릭 잡기\n" +
                 (orbitCamera != null
                     ? "Shift 질주 · E 능력(폰: 갈고리) · 좌클릭 꾹 = 게이지, 떼면 던짐 · F 종·승격·앙파상\n" +
+<<<<<<< HEAD
                       "마우스 시점(게임 화면 클릭) · 휠 줌 · Esc 커서 · F1 자유 카메라(WASD·Space·C·Shift 빠르게)\n"
                     : "") +
                 (orbitCamera != null && orbitCamera.FreeFly ? "<b>자유 카메라</b> — F1로 캐릭터에게 돌아가기\n" : "") +
+=======
+                      "마우스 시점(게임 화면 클릭) · 휠 줌 · Esc 커서 · F4 자유 카메라(WASD·Space·C·Shift 빠르게)\n" +
+                      (DevCheats.Allowed && DevCheats.FlightKey != KeyCode.None ? $"{DevCheats.FlightKey} 캐릭터 비행(개발: 보는 쪽으로 W, Shift 빠르게)\n" : "")
+                    : "") +
+                (orbitCamera != null && orbitCamera.FreeFly ? $"<b>자유 카메라</b> — {OrbitCamera.FlyKey}로 캐릭터에게 돌아가기\n" : "") +
+                (driver is ICheatFlight flyer && flyer.CheatFlying ? $"<b>비행 중</b> — 보는 쪽으로 W · Shift 빠르게 · {DevCheats.FlightKey}로 내려오기\n" : "") +
+>>>>>>> main
                 (respawnAt >= 0f ? (caughtFalling ? "<b>추락!</b>" : "<b>물에 빠졌어요!</b>") + " 곧 체크포인트로 돌아갑니다\n" : "") +
                 "R 체크포인트로 · Backspace 처음부터\n" +
                 $"기록 {(finished ? result : (Time.time - runStart).ToString("0.0") + "초")}";

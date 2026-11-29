@@ -147,11 +147,22 @@ namespace ChessFight.PawnRush
             // 12 m down (a fall goes back to CP1). Two chandeliers swing across it, out to the wall.
             Walkway(b, "Curving stair", 297f, 372f, 8f, 10f, CurvingStairHalfIn, 0f, true, 1.2f);
             Chandelier(b, "11 Pendulum (chandelier) 1", 322f, Mathf.Lerp(8f, 10f, 25f / 75f), 0f);
+<<<<<<< HEAD
             Chandelier(b, "11 Pendulum (chandelier) 2", 350f, Mathf.Lerp(8f, 10f, 53f / 75f), 1.6f);
             b.Checkpoint(2, OnSpiral(368f, 9.9f), Heading(368f), 4.5f);
 
             // 3b. The floating stones (φ 372 -> 440, y 10 -> 11.5): eight round slabs 2.6 m across, 0.75 m apart, every
             // second one bobbing 0.45 m up and down every 3 s (CourseObstacleMotion, the shared clock), so some steps want
+=======
+            Chandelier(b, "11 Pendulum (chandelier) 2", 350f, Mathf.Lerp(8f, 10f, 53f / 75f), HammerPhase2);
+            // R733: out to the hall wall (r 23.33..31; it stopped at r 27.83, so a runner along the wall passed it).
+            float stairOut = HallRadius - SpiralRadius(368f), stairIn = CurvingStairHalfIn;
+            CourseBuilder.CheckpointBox(b.Checkpoint(2, OnSpiral(368f, 9.9f), Heading(368f), 4.5f),
+                                        new Vector3((stairOut - stairIn) * .5f, 0f, 0f), new Vector3(stairOut + stairIn, 3f, 2f));
+
+            // 3b. The floating stones (φ 372 -> 440, y 10 -> 11.5): eight round slabs 2.6 m across, 0.75 m apart, every
+            // second one bobbing 0.45 m up and down every 3 s (ObstacleMotion, the shared clock), so some steps want
+>>>>>>> main
             // a jump at the right moment.
             for (int i = 0; i < 8; i++)
             {
@@ -181,7 +192,12 @@ namespace ChessFight.PawnRush
             // 쪽에 자연스럽게 배치해주고"): each vent's face on the way's inner edge, standing on a stone ledge out of the
             // way's side on two consoles, instead of 0.1 m into the way on a post up from the hall floor.
             Walkway(b, "Windy way", 575f, 640f, 14f, 14.8f, 1.5f, 1.5f);
+<<<<<<< HEAD
             float[] ventPhi = { 594f, 621f }, ventPhase = { 0f, 3.4f };
+=======
+            // R680: the vents rest 2 s between gusts (WindIdle, was the prefab's 3), still half their cycle (5.8 s) apart
+            float[] ventPhi = { 594f, 621f }, ventPhase = { 0f, 2.9f };
+>>>>>>> main
             for (int i = 0; i < ventPhi.Length; i++)
             {
                 float phi = ventPhi[i], y = Mathf.Lerp(14f, 14.8f, (phi - 575f) / 65f);
@@ -202,11 +218,26 @@ namespace ChessFight.PawnRush
             // 4d. The last stair (φ 640 -> 717, y 14.8 -> 16) round the dais: two 10 falling chess pieces on it, half
             // their cycle apart, then onto the dais.
             Walkway(b, "Last stair", 640f, 717f, 14.8f, 16f, 1.75f, 1.75f, false, 1.2f);
+<<<<<<< HEAD
             float[] piecePhi = { 662f, 694f }, piecePhase = { 0f, 2.27f };
+=======
+            // R680: a piece falls every 3.6 s (was the prefab's 4.55): warned 1.2 s (was 1.4), at rest 1.05 s (was 1.8);
+            // still half a cycle apart
+            float[] piecePhi = { 662f, 694f }, piecePhase = { 0f, 1.8f };
+>>>>>>> main
             for (int i = 0; i < piecePhi.Length; i++)
             {
                 float phi = piecePhi[i], y = Mathf.Lerp(14.8f, 16f, (phi - 640f) / 77f);
                 var piece = Hazard(b, k.fallingPiece, "10 Falling piece " + (i + 1), OnSpiral(phi, y), Heading(phi), piecePhase[i]);
+<<<<<<< HEAD
+=======
+                var falling = piece != null ? piece.GetComponentInChildren<FallingChessPiece>(true) : null;
+                if (falling != null)
+                {
+                    falling.warningSeconds = 1.2f;
+                    falling.restSeconds = 1.05f;
+                }
+>>>>>>> main
                 Span(piece, Outward(phi), -5f, 5f, y);
             }
             b.SlopeBetween("Onto the dais", OnSpiral(716f, 16f), Polar(717f, DaisRadius - .5f, 16f), 3.5f, .6f, 0f, k.floorChecker, true)
@@ -241,7 +272,11 @@ namespace ChessFight.PawnRush
             var body = stone.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
+<<<<<<< HEAD
             var motion = stone.AddComponent<CourseObstacleMotion>();
+=======
+            var motion = stone.AddComponent<ObstacleMotion>();
+>>>>>>> main
             motion.kind = MotionKind.Translate;
             motion.axis = Vector3.up;
             motion.useLocalTranslationAxes = false;
@@ -259,6 +294,17 @@ namespace ChessFight.PawnRush
         // whole way - and the marks run from the way's inner edge to that point.
         const float CurvingStairHalfIn = 2.25f;
 
+<<<<<<< HEAD
+=======
+        // R547 (승규 11-09 "H로 해주고 사운드에 맞게 해머도 속도에 맞춰"): the hall's hammers swing end to end in 1.4 s
+        // (was the prefab's 2), as long as their whoosh (HallHammerWhoosh, hall_hammer_sounds.py SWING_SECONDS), so the
+        // ball is fastest as the sound is loudest. The second keeps its place in the first's cycle: 1.6 s of 4.4 then,
+        // 1.16 s of 3.2 now (2 x (swing + the 0.2 s pause)).
+        // R680 (the 6 vs 6 test: obstacles too easy): end to end in 1.15 s (cycle 2.7 s); the whoosh, cut for 1.4 s, plays as
+        // much faster (HammerChainSway.Sound), and the second keeps its place in the first's cycle (0.98 s of 2.7).
+        const float HammerSwing = 1.15f, HammerPhase2 = .98f;
+
+>>>>>>> main
         static void Chandelier(CourseBuilder b, string name, float phi, float y, float phase)
         {
             var pendulum = Hazard(b, b.kit.pendulum, name, OnSpiral(phi, y + .15f), Heading(phi), phase);
@@ -267,6 +313,10 @@ namespace ChessFight.PawnRush
             if (swing != null)
             {
                 swing.SwingAngle = 40f;
+<<<<<<< HEAD
+=======
+                swing.SwingDuration = HammerSwing;
+>>>>>>> main
                 reach = BallReach(swing);
             }
             float r = Mathf.Min(SpiralRadius(phi), HallRadius - .1f - reach), inner = SpiralRadius(phi) - CurvingStairHalfIn;
@@ -312,8 +362,13 @@ namespace ChessFight.PawnRush
             float distance = flat.magnitude, rise = to.y - from.y, up = 9f;
             float time = (up + Mathf.Sqrt(up * up - 2f * 9.81f * rise)) / 9.81f;
             var pad = Hazard(b, b.kit.jumpPad, name, from, Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg);
+<<<<<<< HEAD
             var surface = pad != null ? pad.GetComponentInChildren<ChessFight.ProtectKing.JumpPad>(true) : null;
             if (surface != null) surface.ConfigureDirectedLaunch(new Vector3(0f, up, distance / time));
+=======
+            var surface = pad != null ? pad.GetComponentInChildren<ObstacleSurface>(true) : null;
+            if (surface != null) surface.launchVelocity = new Vector3(0f, up, distance / time);
+>>>>>>> main
             Gap(b, name + " flight", from, to, 3f);
         }
 
@@ -329,13 +384,21 @@ namespace ChessFight.PawnRush
 
         // A 15 vent's wind (R301): it carries a pawn (DriftSpeed) instead of pushing its bodies, and its arrows reach
         // the far edge of what it blows over (the prefab draws them 3.7 m out of a 6.2 m wind).
+<<<<<<< HEAD
         const float WindWide = 3f, WindDrift = 3.5f;
+=======
+        const float WindWide = 3f, WindDrift = 3.5f, WindIdle = 2f;
+>>>>>>> main
 
         static void Gust(GameObject vent)
         {
             var air = vent != null ? vent.GetComponentInChildren<AirVent>(true) : null;
             if (air == null) return;
             air.DriftSpeed = WindDrift;
+<<<<<<< HEAD
+=======
+            air.IdleDuration = WindIdle;
+>>>>>>> main
             if (air.WindTrigger != null) air.WindTrigger.size = new Vector3(WindWide, air.WindTrigger.size.y, air.WindTrigger.size.z);
             ForChildren(vent, "Air stream", t =>
             {
@@ -356,7 +419,16 @@ namespace ChessFight.PawnRush
             // spiral comes onto it.
             b.Cylinder("Royal dais", V(Hub.x, Deep, Hub.y), DaisRadius * 2f, DaisTop - Deep, k.floorChecker, true, true).AddComponent<CourseFloor>();
             var inward = -Outward(717f);
+<<<<<<< HEAD
             b.Checkpoint(6, Polar(717f, DaisRadius - 1f, DaisTop), Mathf.Atan2(inward.x, inward.z) * Mathf.Rad2Deg, 3.5f);
+=======
+            // R733: from the ramp's end across the dais (8 m wide, 16 m on to its far side): a runner could hop onto the
+            // dais from the last stair's inner edge anywhere past φ ~660° (a 1 ~ 2.8 m gap) and miss the 3.5 m strip by the
+            // ramp, so a fall off the glass stones went back to CP5. Every way from the stair's side to the glass stones
+            // crosses the band; its corners (r 8.94) stay clear of the stair's inner edge (r 9.1 and more).
+            CourseBuilder.CheckpointBox(b.Checkpoint(6, Polar(717f, DaisRadius - 1f, DaisTop), Mathf.Atan2(inward.x, inward.z) * Mathf.Rad2Deg, 3.5f),
+                                        new Vector3(0f, 0f, DaisRadius - 1f), new Vector3(DaisRadius, 3f, DaisRadius * 2f));
+>>>>>>> main
 
             // The glass stones (R303, "오징어게임 징검다리처럼 옳바른 길은 정해져 있고 직접 밟아 봐야 안다"): seven rows of two
             // 1.8 m squares north from the dais to the balcony, 1.05 m between rows and 1.2 m between the two of a
@@ -401,9 +473,17 @@ namespace ChessFight.PawnRush
             Solid(b, "Knight alcove W", V(-8f, 16f, 121.9f), V(-5.2f, 19f, 127.7f));
             Solid(b, "Knight alcove E", V(5.2f, 16f, 121.9f), V(8f, 19f, 127.7f));
             // Two 17 knights: land at (-4, 16, 123.3) and charge 8 m east; land at (4, 16, 126.3) and charge west. Half
+<<<<<<< HEAD
             // a cycle apart (7.62 s), so one lane is always quiet. They leap from their alcoves.
             Knight(b, "W", V(-2f, 16f, 123.3f), 0f, 0f);
             Knight(b, "E", V(2f, 16f, 126.3f), 180f, 3.81f);
+=======
+            // a cycle apart, so one lane is always quiet. They leap from their alcoves. R680: a charge every 6 s (was the
+            // prefab's 7.62): the warning, the leap and the charge as long as before, the idle 0.3 s (was 1) and the
+            // cooldown 1.08 s (was 2).
+            Knight(b, "W", V(-2f, 16f, 123.3f), 0f, 0f);
+            Knight(b, "E", V(2f, 16f, 126.3f), 180f, 3f);
+>>>>>>> main
             // The 09 clock gate (two doors, 5 s, out of step) and its blocking walls to the sides (5.8 m).
             var gates = Hazard(b, k.clockGates, "09 Clock gate (the palace door)", V(0f, 16f, 128.3f), 0f, 0f);
             Span(gates, Vector3.right, -4.3f, 4.3f, 16f);
@@ -427,6 +507,15 @@ namespace ChessFight.PawnRush
             Mass(b, "Mini-game entrance band", -6f, 6f, 154.3f, 158.3f, 15f, 8f);
             Rail(b, "Band rail W", -6.3f, -6f, 152.7f, 158.3f, 15f);
             Rail(b, "Band rail E", 6f, 6.3f, 152.7f, 158.3f, 15f);
+<<<<<<< HEAD
+=======
+            // R827 (11-24 build test: both runners reached the balcony, were sent off it - a knight's landing pushes out
+            // from 2.3 m behind the front edge - and crossed the glass stones again, 68 s and 63 s): CP7 over the whole
+            // balcony floor, so a fall from here comes back here, not to the dais (CP6) before the glass. Its spots stand
+            // on the front strip between the glass and the west knight's lane (z 122.7 ~ 123.9), 0.8 m apart (x ±2):
+            // out of its landing reach (2 m round (-4, 123.3)) and of both charges. The exit terrace is CP8.
+            CourseBuilder.CoverFloor(b.Checkpoint(7, V(0f, 16f, 121.6f), 0f, 5f), -8f, 8f, 121f, 128.3f);
+>>>>>>> main
         }
 
         // A 17 knight whose root is `root` (it lands 2 m behind its root and charges 8 m along its +x), leaping
@@ -436,6 +525,11 @@ namespace ChessFight.PawnRush
             var go = Hazard(b, b.kit.knightCavalry, "17 Guard knight " + side, root, yaw, phase);
             var knight = go != null ? go.GetComponent<KnightCavalryCharge>() : null;
             if (knight == null) return;
+<<<<<<< HEAD
+=======
+            knight.IdleDuration = .3f;
+            knight.CooldownDuration = 1.08f;
+>>>>>>> main
             var start = new Vector3(-4.6f, 3f, 0f);
             if (knight.StartPoint != null) knight.StartPoint.position = go.transform.TransformPoint(start);
             if (knight.KnightRoot != null) knight.KnightRoot.transform.position = go.transform.TransformPoint(start);

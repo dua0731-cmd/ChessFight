@@ -1,5 +1,9 @@
 #if CF_URP
 using System.Collections;
+<<<<<<< HEAD
+=======
+using ChessFight.Network;
+>>>>>>> main
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -26,6 +30,90 @@ namespace ChessFight.Game
             RenderPipelineManager.beginCameraRendering += Prepare;
             SceneManager.sceneLoaded -= Loaded;
             SceneManager.sceneLoaded += Loaded;
+<<<<<<< HEAD
+=======
+            GameSettings.Changed -= BloomSetting;
+            GameSettings.Changed += BloomSetting;
+            GameSettings.Changed -= ColourAidSetting;
+            GameSettings.Changed += ColourAidSetting;
+        }
+
+        // R674, settings → 화면 → 그래픽 품질 → 빛 번짐: off puts one global volume over every other one (the profile's,
+        // the skills' flash at 100, the loading studio's at 50) that takes the bloom down to nothing. Made the first time
+        // it is turned off, kept across scenes.
+        static Volume noBloom;
+
+        static void BloomSetting()
+        {
+            bool off = !GameSettings.Bloom;
+            if (noBloom == null)
+            {
+                if (!off) return;
+                var go = new GameObject("Game Look (no bloom)") { hideFlags = HideFlags.HideInHierarchy };
+                Object.DontDestroyOnLoad(go);
+                noBloom = go.AddComponent<Volume>();
+                noBloom.isGlobal = true;
+                noBloom.priority = 1000f;
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "Game Look (no bloom)";
+                profile.Add<Bloom>(false).intensity.Override(0f);
+                noBloom.sharedProfile = profile;
+            }
+            noBloom.enabled = off;
+        }
+
+        // R792, settings → 접근성 → 색약 모드: one global volume over every other one (priority 1001, above the no-bloom
+        // one) whose channel mixer is Core ColourAid's correction for the kind and strength picked. Made the first time
+        // it is turned on, kept across scenes; off, disabled. Cameras that draw to the screen have post-processing on
+        // (Prepare); the menus and HUD are drawn after the cameras and keep their own colours.
+        static Volume colourAid;
+        static ChannelMixer colourMixer;
+        static int aidKind = -1;
+        static float aidStrength = -1f;
+
+        /// <summary>JY-gfx: the colour aid worked out again (the grade's tonemapper changed: GameGrade).</summary>
+        public static void RefreshColourAid()
+        {
+            aidKind = -1;
+            ColourAidSetting();
+        }
+
+        static void ColourAidSetting()
+        {
+            int kind = GameSettings.ColourAidKind;
+            float strength = GameSettings.ColourAidStrength;
+            bool on = kind != ColourAid.Off && strength > 0f;
+            if (colourAid == null)
+            {
+                if (!on) return;
+                var go = new GameObject("Game Look (colour aid)") { hideFlags = HideFlags.HideInHierarchy };
+                Object.DontDestroyOnLoad(go);
+                colourAid = go.AddComponent<Volume>();
+                colourAid.isGlobal = true;
+                colourAid.priority = 1001f;
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "Game Look (colour aid)";
+                colourMixer = profile.Add<ChannelMixer>(false);
+                colourAid.sharedProfile = profile;
+            }
+            colourAid.enabled = on;
+            if (!on || (kind == aidKind && Mathf.Approximately(strength, aidStrength))) return;
+            aidKind = kind;
+            aidStrength = strength;
+            // URP's mixer takes percentages, -200..200, in the grading's own space: ACEScg under GameLook.asset's ACES
+            // tonemapper (ColourAid.InAces), linear sRGB under JY-gfx's Neutral one (GameGrade.ReplacesAces).
+            var m = GameGrade.ReplacesAces ? ColourAid.Matrix(kind, strength) : ColourAid.InAces(ColourAid.Matrix(kind, strength));
+            float P(int i) => Mathf.Clamp(m[i] * 100f, -200f, 200f);
+            colourMixer.redOutRedIn.Override(P(0));
+            colourMixer.redOutGreenIn.Override(P(1));
+            colourMixer.redOutBlueIn.Override(P(2));
+            colourMixer.greenOutRedIn.Override(P(3));
+            colourMixer.greenOutGreenIn.Override(P(4));
+            colourMixer.greenOutBlueIn.Override(P(5));
+            colourMixer.blueOutRedIn.Override(P(6));
+            colourMixer.blueOutGreenIn.Override(P(7));
+            colourMixer.blueOutBlueIn.Override(P(8));
+>>>>>>> main
         }
 
         static void Prepare(ScriptableRenderContext context, Camera camera)
@@ -65,6 +153,11 @@ namespace ChessFight.Game
         {
             if (mode != LoadSceneMode.Single) return;
             Soften(scene);
+<<<<<<< HEAD
+=======
+            BloomSetting();
+            ColourAidSetting();
+>>>>>>> main
             if (runner == null)
             {
                 var go = new GameObject("Game Look") { hideFlags = HideFlags.HideInHierarchy };

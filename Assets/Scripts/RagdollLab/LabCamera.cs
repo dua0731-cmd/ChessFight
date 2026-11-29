@@ -50,6 +50,26 @@ namespace ChessFight.RagdollLab
         readonly RaycastHit[] hits = new RaycastHit[16];
 
         public Camera Cam => cam != null ? cam : cam = GetComponent<Camera>();
+
+        // R786: the Pawn Rush camera (OrbitCamera, Game assembly, which cannot see the pawn) widens on a sprint as this
+        // one does: it asks here whether the pawn its body belongs to sprints. Sprinting is the pawn's own flag (holding
+        // sprint, moving, stamina to spend), which a client's puppet also gets from the host's pose.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ShareSprint() => OrbitCamera.SprintShare = SprintOf;
+
+        static Transform sprintBody;
+        static RagdollPawn sprintPawn;
+
+        static float SprintOf(Transform body)
+        {
+            if (body != sprintBody || (sprintPawn == null && body != null))
+            {
+                sprintBody = body;
+                sprintPawn = body != null ? body.GetComponentInParent<RagdollPawn>() : null;
+            }
+            return sprintPawn != null && sprintPawn.Sprinting ? 1f : 0f;
+        }
+
         public Vector3 FlatForward => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         public Vector3 FlatRight => Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
 
@@ -183,12 +203,13 @@ namespace ChessFight.RagdollLab
             float reach = Mathf.Lerp(distance, Mathf.Min(distance, AimDistance), aim);
             // Pull in in front of walls and ease back out. Pawns never block the view:
             // with a crowd around, the camera would otherwise dive into someone's head.
+            // Nor does a moving part that only sweeps past (CameraSeeThrough, R287).
             float allowed = reach;
             int n = Physics.SphereCastNonAlloc(pivot, collisionRadius, back, hits, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var h = hits[i];
-                if (h.distance <= 0f || RagdollPawn.ColliderOwner.ContainsKey(h.collider)) continue;
+                if (h.distance <= 0f || RagdollPawn.ColliderOwner.ContainsKey(h.collider) || CameraSeeThrough.Skips(h.collider)) continue;
                 allowed = Mathf.Min(allowed, h.distance);
             }
             // In quickly (a wall must not end up between camera and pawn), out slowly. A hard snap in

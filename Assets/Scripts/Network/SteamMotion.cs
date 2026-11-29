@@ -36,6 +36,10 @@ namespace ChessFight.Network
         readonly List<PawnState> outgoing = new List<PawnState>(), arriving = new List<PawnState>();
         readonly Action<Packet> handleLate, transmitLate;
         public string ConnectionStatus { get; private set; } = "";
+        // R683: what the screen says while Steam opens a new session with a player whose session failed, and who that
+        // is: their next packet on this stream takes the line away again (it used to stay until the room changed).
+        const string Reconnecting = "Steam P2P 연결이 끊겨 다시 연결하는 중입니다.";
+        ulong reconnectingWith;
         // Client only: how long the host has been silent, in player terms.
         public LinkHealth Health { get; private set; }
         public float Silence { get; private set; }
@@ -54,6 +58,10 @@ namespace ChessFight.Network
         float accumulator, lastReceive, nextSnapshot, nextPingPoll;
         byte jumps;
         bool jumpQueued, listed;
+        // R525: whether a snapshot from this host ever came (for the log), and whether this silence is logged already.
+        bool heardHost, lostNoted;
+        // R644: whether the match had started when this stream last looked.
+        bool wasStarted;
 
         // Development only: extra delay and loss on this machine's packets.
         public LinkProfile Simulation
@@ -67,14 +75,23 @@ namespace ChessFight.Network
         {
             get
             {
-                if (session.Match == 0) return Simulation.Active ? "지연 시뮬 " + Simulation : "";
+                // R750: shown as it is built, so each part goes through the string table here.
+                if (session.Match == 0) return Simulation.Active ? Loc.F("지연 시뮬 {0}", Simulation) : "";
                 string ping = PingMs < 0 ? "—" : PingMs + "ms";
                 string route = RelayedPeers + DirectPeers == 0 ? ""
+<<<<<<< HEAD
                              : session.IsHost ? $" · 직접 {DirectPeers} · 릴레이 {RelayedPeers}"
                              : RelayedPeers > 0 ? " · 릴레이" : " · 직접";
                 string line = session.IsHost ? $"방장 · 최대 핑 {ping}{route}"
                             : $"핑 {ping} · 응답 {(ResponseMs < 0 ? "—" : Math.Round(ResponseMs) + "ms")}{route}";
                 return Simulation.Active ? line + " · 지연 시뮬 " + Simulation : line;
+=======
+                             : session.IsHost ? " · " + Loc.F("직접 {0} · 릴레이 {1}", DirectPeers, RelayedPeers)
+                             : RelayedPeers > 0 ? " · " + Loc.T("릴레이") : " · " + Loc.T("직접");
+                string line = session.IsHost ? Loc.F("물리 담당 · 최대 핑 {0}", ping) + route
+                            : Loc.F("핑 {0} · 응답 {1}", ping, ResponseMs < 0 ? "—" : Math.Round(ResponseMs) + "ms") + route;
+                return Simulation.Active ? line + " · " + Loc.F("지연 시뮬 {0}", Simulation) : line;
+>>>>>>> main
             }
         }
         public SteamMotion(SteamSession session)
@@ -90,7 +107,17 @@ namespace ChessFight.Network
                 if (session.IsPeer(id)) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
             });
             failures = Callback<SteamNetworkingMessagesSessionFailed_t>.Create(c =>
-            { ConnectionStatus = "Steam P2P 연결 실패. 취소 후 다시 시도하세요."; });
+            {
+                ulong peer = c.m_info.m_identityRemote.GetSteamID64();
+                // R683: the next send to that player starts a new session (SteamSend), so there is nothing for the
+                // player to do ("취소 후 다시 시도하세요" was the only way out before). A player who has left the room
+                // is not sent to again: their session ending is no news for the screen.
+                bool inRoom = session.IsPeer(peer);
+                if (inRoom) { ConnectionStatus = Loc.T(Reconnecting); reconnectingWith = peer; }
+                // R525: and why, for Player.log (Steam's end reason and its own words). R683: and which of the two it was.
+                Debug.LogWarning($"[ChessFight] Steam P2P 연결 실패: {session.Name(peer)} ({peer}) · 이유 {c.m_info.m_eEndReason} {c.m_info.m_szEndDebug}" +
+                                 (inRoom ? " · 같은 방 → 다시 연결함" : " · 방에 없는 사람(나간 뒤 정리)"));
+            });
         }
         public void Update(float x, float z, bool jump)
         {
@@ -100,9 +127,21 @@ namespace ChessFight.Network
             delayedIn.Release(now, handleLate);
             delayedOut.Release(now, transmitLate);
             if (session.Match == 0) return;
+            // R644 (user 11-14, the team's test of the R640 build: "게임 시작 시 잠깐 나가졌다가 접속되는 현상" - every PC
+            // but the host's, every time, and back in only through "진행 중인 경기로 돌아가기"): the silence is counted
+            // afresh from the start of the match. A waiting room this PC has not heard for LostAfter is no reason to
+            // leave (R525), but the frame the match started in found that old silence with `Started` already true
+            // and `Loading` not yet (the scene load begins later in the same frame), and left the match on the spot.
+            // (Why they had not heard it: see OnHostChanged, the host's snapshot numbers.)
+            bool started = session.Started;
+            if (started && !wasStarted) { listed = false; Health = LinkHealth.Ok; Silence = 0; lostNoted = false; }
+            wasStarted = started;
             UpdateHealth(now);
-            // The session replaces a host that stays silent (HOST.md).
-            session.ReportHostSilence(Silence);
+            // The session replaces a host that stays silent (HOST.md). R644: a waiting room's too, after
+            // SteamSession.WaitingSilence - but only a host this PC has heard at least once. A link that never
+            // came up says nothing about the host, and two PCs that cannot reach each other would otherwise take
+            // the waiting room from one another in turns.
+            session.ReportHostSilence(started || heardHost ? Silence : 0);
             // While the host is silent nothing the player does can be confirmed,
             // so the pawn holds still instead of running on unseen.
             if (Health >= LinkHealth.Frozen) { x = z = 0; jump = false; }
@@ -155,6 +194,13 @@ namespace ChessFight.Network
                     }
                 }
             }
+            // R644: a waiting room's host tells the session how long each seated player it has heard has been
+            // silent (clients send an input every step, moving or not): one silent for SteamSession.PeerLostAfter
+            // gives up its seat - a PC that lost power stays in Steam's room for a long while. Players this host has
+            // never heard are left alone (their link may still be coming up).
+            if (session.IsHost && !started)
+                foreach (var heard in lastInput)
+                    if (heard.Key != session.Self) session.ReportPeerSilence(heard.Key, now - heard.Value);
             if (session.IsHost && now >= nextSnapshot)
             {
                 // On a schedule, not "50 ms since the last send": that drifted to
@@ -169,7 +215,27 @@ namespace ChessFight.Network
                 foreach (ulong id in session.Roster.Keys) Send(id, bytes);
             }
             if (Health == LinkHealth.Lost)
-            { session.Cancel(); ConnectionStatus = "방장의 응답이 끊겨 파티로 돌아왔습니다."; return; }
+            {
+                // R525 (user 11-09 build test: players thrown out of the waiting room "at 10 seconds", over and over, with no
+                // message): this stream only carries the waiting room's walk-around. A waiting room it cannot hear is no
+                // reason to leave: the room itself says whether its host is still there (SteamSession: a host gone or closed
+                // ends it with a message). It used to Cancel here, silently - and a party member's Cancel writes "cancel",
+                // which calls the whole party's search off. Now a waiting room only notes it; a started match that runs on
+                // this stream (a scene without its own simulation) still leaves, with its reason in Player.log.
+                if (session.Started)
+                {
+                    session.Cancel($"물리 담당 PC의 움직임이 {LinkMonitor.LostAfter:0}초 동안 오지 않아 경기에서 나감" + (heardHost ? "" : "(이 PC에게서 한 번도 받지 못함)"));
+                    ConnectionStatus = Loc.T("물리 담당 PC의 응답이 끊겨 파티로 돌아왔습니다.");
+                    return;
+                }
+                if (!lostNoted)
+                {
+                    lostNoted = true;
+                    Debug.Log($"[ChessFight] 대기실: 물리 담당 {session.Name(session.Host)} 님의 움직임이 {LinkMonitor.LostAfter:0}초 동안 오지 않음" +
+                              (heardHost ? "" : "(한 번도 받지 못함: Steam P2P 연결을 확인)") + " · 대기실에 그대로 있음");
+                }
+            }
+            else lostNoted = false;
             if (now >= nextPingPoll) { nextPingPoll = now + 1; PingMs = PollPing(); }
         }
 
@@ -182,14 +248,14 @@ namespace ChessFight.Network
             Silence = now - lastReceive;
             var previous = Health;
             Health = LinkMonitor.Classify(Silence);
-            if (Health == LinkHealth.Unstable) ConnectionStatus = "방장 연결이 불안정합니다...";
-            else if (Health == LinkHealth.Frozen)
+            if (Health == LinkHealth.Unstable) ConnectionStatus = Loc.T("물리 담당 PC와의 연결이 불안정합니다...");
+            else if (Health >= LinkHealth.Frozen)
                 // A started match hands the host role on after a few seconds (HOST.md);
-                // the return to the party is only the last resort.
+                // the return to the party is only the last resort. A waiting room waits (R525).
                 ConnectionStatus = session.Started
-                    ? $"방장 응답 없음 - 멈춤. 다음 방장으로 넘기는 중... ({Math.Ceiling(LinkMonitor.LostAfter - Silence)}초 안에 안 되면 파티로 복귀)"
-                    : $"방장 응답 없음 - 멈춤 ({Math.Ceiling(LinkMonitor.LostAfter - Silence)}초 뒤 파티로 복귀)";
-            else if (previous != LinkHealth.Ok) ConnectionStatus = "Steam으로 연결됨";
+                    ? Loc.F("물리 담당 PC 응답 없음 - 멈춤. 다음 PC로 넘기는 중... ({0}초 안에 안 되면 파티로 복귀)", Math.Max(0, Math.Ceiling(LinkMonitor.LostAfter - Silence)))
+                    : Loc.T("물리 담당 PC의 대기실 움직임이 오지 않습니다 - 대기실에서 기다리는 중");
+            else if (previous != LinkHealth.Ok) ConnectionStatus = Loc.T("Steam으로 연결됨");
         }
 
         int PollPing()
@@ -224,8 +290,8 @@ namespace ChessFight.Network
             try
             {
                 var result = SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                    Constants.k_nSteamNetworkingSend_Unreliable | Constants.k_nSteamNetworkingSend_NoNagle, Channel);
-                if (result != EResult.k_EResultOK) ConnectionStatus = "Steam 전송 오류: " + result;
+                    SteamSend.Unreliable, Channel);
+                if (result != EResult.k_EResultOK) ConnectionStatus = Loc.F("Steam 전송 오류: {0}", result);
                 connected.Add(id);
             }
             finally { handle.Free(); }
@@ -260,6 +326,12 @@ namespace ChessFight.Network
         void Handle(ulong sender, byte[] bytes)
         {
             if (!session.IsPeer(sender)) return;
+            // R683: the player whose session had failed is heard again.
+            if (sender == reconnectingWith)
+            {
+                reconnectingWith = 0;
+                if (ConnectionStatus == Loc.T(Reconnecting)) ConnectionStatus = Loc.T("Steam으로 연결됨");
+            }
             float now = Time.realtimeSinceStartup;
             if (session.IsHost)
             {
@@ -272,8 +344,8 @@ namespace ChessFight.Network
             }
             else if (sender == session.Host && MotionProtocol.ReadSnapshot(bytes, session.Match, out uint receivedTick, arriving) && MotionProtocol.Newer(receivedTick, lastSnapshot))
             {
-                lastSnapshot = receivedTick; lastReceive = now;
-                if (Health != LinkHealth.Ok || ConnectionStatus == "") ConnectionStatus = "Steam으로 연결됨";
+                lastSnapshot = receivedTick; lastReceive = now; heardHost = true;
+                if (Health != LinkHealth.Ok || ConnectionStatus == "") ConnectionStatus = Loc.T("Steam으로 연결됨");
                 Health = LinkHealth.Ok;
                 foreach (var pawn in arriving)
                 {
@@ -314,8 +386,9 @@ namespace ChessFight.Network
             foreach (ulong id in connected.ToArray()) Close(id);
             States.Clear(); inputs.Clear(); lastInput.Clear(); consumedJumps.Clear(); jumpBaseline.Clear(); unacknowledged.Clear(); bots.Clear();
             delayedOut.Clear(); delayedIn.Clear(); response.Clear();
-            accumulator = 0; nextSnapshot = 0; sequence = tick = lastSnapshot = 0; jumps = 0; jumpQueued = listed = false;
+            accumulator = 0; nextSnapshot = 0; sequence = tick = lastSnapshot = 0; jumps = 0; jumpQueued = listed = heardHost = lostNoted = wasStarted = false;
             lastReceive = Time.realtimeSinceStartup; ConnectionStatus = ""; Health = LinkHealth.Ok; Silence = 0; PingMs = -1;
+            reconnectingWith = 0;
         }
 
         // The host role moved within the match (Docs/Network/HOST.md). Every pawn
@@ -329,21 +402,27 @@ namespace ChessFight.Network
             delayedIn.Clear(); response.Clear();
             accumulator = 0; nextSnapshot = 0;
             listed = false; lastReceive = now; Health = LinkHealth.Ok; Silence = 0; PingMs = -1;
+            heardHost = lostNoted = false;
             if (session.IsHost)
             {
                 // Continue from the newest state this PC was shown. The tick keeps
                 // counting from there, so clients still see newer snapshots.
-                tick = lastSnapshot;
+                // R644: and never back below this PC's own last number. A waiting room whose handover did not
+                // take (the room went to the next PC and came straight back: SteamSession.HandOffWaiting) made its
+                // host a host again with nothing received in between, so it numbered its snapshots from 0 - and
+                // every other PC, which had seen no change of host and still held the old high number, dropped them
+                // all as old ones. They sat in the waiting room without hearing its host, and left at the start.
+                tick = Math.Max(tick, lastSnapshot);
                 consumedJumps.Clear();
                 consumedJumps[session.Self] = jumps;
                 foreach (ulong id in session.Roster.Keys) if (id != session.Self && !BotIdentity.IsBot(id)) jumpBaseline.Add(id);
-                ConnectionStatus = "이 PC가 방장을 맡았습니다.";
+                ConnectionStatus = Loc.T("이 PC가 물리 계산을 맡았습니다.");
             }
             else
             {
                 consumedJumps.Clear();
                 lastSnapshot = 0;
-                ConnectionStatus = "방장이 바뀌었습니다.";
+                ConnectionStatus = Loc.T("물리 담당 PC가 바뀌었습니다.");
             }
         }
 

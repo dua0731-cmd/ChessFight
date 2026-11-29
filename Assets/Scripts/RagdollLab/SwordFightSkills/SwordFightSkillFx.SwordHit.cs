@@ -30,6 +30,7 @@ namespace ChessFight.RagdollLab
                 if (f != null && f.SwordBody != null) lastTips[f] = f.BladeTip;
         }
 
+<<<<<<< HEAD
         void OnCut(SwordFightPawn victim)
         {
             if (!SwordHitVfxOn || !effects || kit == null || victim == null || victim.Pawn == null) return;
@@ -45,6 +46,24 @@ namespace ChessFight.RagdollLab
                     Vector3 a = f.BladeRoot, ab = f.BladeTip - a;
                     float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(chest - a, ab) / ab.sqrMagnitude) : 0f;
                     Vector3 p = a + ab * t;
+=======
+        void OnCut(SwordFightPawn victim, SwordFightPawn cutter)
+        {
+            if (!SwordHitVfxOn || !effects || kit == null || victim == null || victim.Pawn == null) return;
+            Vector3 chest = victim.Pawn.bodies[(int)BodyId.Chest].position;
+            // Whose blade bit: R808, the cutter when this machine knows it (where the cut is run; on a client the foe whose
+            // strike was at the same moment, SwordFightPawn.FindCutter). Else, as before, the other side's sword nearest
+            // the chest - which in a crowd could be the wrong one, and the view's kick went to the wrong player.
+            SwordFightPawn by = cutter != null && cutter.Pawn != null && cutter.SwordBody != null ? cutter : null;
+            float best = 2.5f;
+            Vector3 onBlade = chest;
+            if (by != null) onBlade = NearestOnBlade(by, chest);
+            else if (game != null)
+                foreach (var f in game.Fighters.Values)
+                {
+                    if (f == null || f == victim || f.Pawn == null || f.SwordBody == null || f.Pawn.Team == victim.Pawn.Team) continue;
+                    Vector3 p = NearestOnBlade(f, chest);
+>>>>>>> main
                     float dist = (p - chest).magnitude;
                     if (dist < best) { best = dist; by = f; onBlade = p; }
                 }
@@ -69,8 +88,46 @@ namespace ChessFight.RagdollLab
             WallChips(at, swing * 0.6f + away * 0.4f + Vector3.up * 0.35f, 5, 2.6f, 0.5f, 0.006f, 0.018f);
             chipA = keepA; chipB = keepB; chipShare = keepShare;
             var attacker = by != null ? by.Pawn : null;
+<<<<<<< HEAD
             Shake(attacker, victim.Pawn, 0.02f, 5);
             Punch(attacker, victim.Pawn, 1.2f, 8);
+=======
+            // R670 (승규 님: "어떻게 피격 할 때 쫀뜩하게"): the cut piece's picture holds still for a few frames with the blade
+            // in it - the cutter's own swing is caught for as long where it is run (SwordFightPawn.BiteTime), so the blade
+            // stays in the held piece on every screen - and then it is thrown. Only its picture (RagdollPawn.HoldVisual):
+            // the game does not stop, offline or online. And the two pieces' own views are kicked harder than they were
+            // (0.02 m and 1.2 degrees).
+            if (hitStop) victim.Pawn.HoldVisual(CutHoldFrames * F);
+            Shake(attacker, victim.Pawn, 0.035f, 6);
+            Punch(attacker, victim.Pawn, 2f, 9);
+        }
+
+        /// <summary>R670: how many frames (of 60 a second) a cut piece's picture is held as the blade bites. R808: 4 → 6, as
+        /// long as the blade's own catch (SwordFightPawn.BiteTime .10 s), and on a client from the moment the drawn bodies
+        /// reach the cut (it started up to 33 ms early, before the blade got there).</summary>
+        public const int CutHoldFrames = 6;
+
+        /// <summary>R808 (승규 님 11-23: a cut on a piece just back on the board went through it as if nobody stood there):
+        /// a click cut met the shell of a piece under its respawn protection (SwordFightPawn.HitShells; the bubble itself
+        /// flares, SwordFightMatch.Board). Steel on the shell where the blade met it, as the clash of two blades is drawn
+        /// (a white flash and a cold light, no sparks: 승규 님 10-25 "불꽃 말고"), and a small kick of the two pieces' views.</summary>
+        void ShellRing(SfFxEvent e)
+        {
+            if (!SwordHitVfxOn) return;
+            var cutter = e.by.Pawn;
+            Vector3 back = cutter != null ? cutter.Hips.position - e.at : -e.dir;
+            back.y = 0f;
+            SteelClash(e.at, back.sqrMagnitude > 1e-4f ? back.normalized : Vector3.back, 0.6f);
+            Shake(cutter, e.target, 0.02f, 4);
+        }
+
+        /// <summary>The point of <paramref name="f"/>'s blade nearest <paramref name="p"/>.</summary>
+        static Vector3 NearestOnBlade(SwordFightPawn f, Vector3 p)
+        {
+            Vector3 a = f.BladeRoot, ab = f.BladeTip - a;
+            float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+            return a + ab * t;
+>>>>>>> main
         }
 
         /// <summary>The slash a cut leaves for a moment: two thin bright lines across <paramref name="at"/> along

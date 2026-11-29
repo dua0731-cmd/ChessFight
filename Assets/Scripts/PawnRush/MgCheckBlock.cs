@@ -46,6 +46,15 @@ namespace ChessFight.PawnRush
         Material beamMat, beamGrey, beamRed;
         float sparkAt;
         AudioSource roll;
+<<<<<<< HEAD
+=======
+        // R688 (seoungtest), 승규 11-17 "8번 9번 0번 vfx 가 필요해": the bedchamber's own effects (MiniGameBedchamberFx:
+        // energy beams, sparks off the screens, dust, feathers, short lights) in place of ArenaFx's bursts and rings;
+        // added on first use, so the prefab is unchanged. Pictures only, from the state every PC already has.
+        MiniGameBedchamberFx fx;
+        MiniGameBedchamberFx Fx => fx != null ? fx : (fx = gameObject.AddComponent<MiniGameBedchamberFx>());
+        bool sawOpen, wasCompleted;
+>>>>>>> main
 
         public int Done
         {
@@ -93,12 +102,22 @@ namespace ChessFight.PawnRush
         void Use(int newSeed)
         {
             seed = newSeed;
+<<<<<<< HEAD
             layout = CheckBlockGenerator.Generate(seed);
+=======
+            // R543: how much the position holds goes with the team's size (CheckBlockGenerator.BudgetFor)
+            layout = CheckBlockGenerator.Generate(seed, station != null ? station.TeamSize : MiniGameScale.Baseline);
+>>>>>>> main
             for (int i = 0; i < MaxSituations; i++) { progress[i] = shown[i] = 0f; solvedAt[i] = -10f; }
             solvedBits = lastSolved = 0;
             doubleUp = doubleDone = wasDoubleUp = wasDoubleDone = false;
             kingDrag = kingShown = 0f;
             foreach (var h in hums) ArenaFx.Cut(h);
+<<<<<<< HEAD
+=======
+            // R688: the new position's lines shoot out again.
+            if (fx != null) fx.Clear();
+>>>>>>> main
             if (root != null) DestroyImmediate(root.gameObject);
             root = new GameObject("Position " + seed).transform;
             root.SetParent(transform, false);
@@ -165,8 +184,14 @@ namespace ChessFight.PawnRush
                         line.transform.localPosition = mid + Vector3.up * .055f;
                         line.transform.localRotation = Quaternion.LookRotation(z - a);
                         line.transform.localScale = new Vector3(.36f, .01f, (z - a).magnitude);
+<<<<<<< HEAD
                         var diamond = MiniGameParts.Loop(root, "Block diamond", z + Vector3.up * .07f, 1.02f, .13f, Arena.Gold, true, 4);
                         diamond.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+=======
+                        // R688 (seoungtest, "10번. 2번 째 사진 그래픽 좋게"): the flat yellow line square became a bevelled
+                        // brass frame inlaid round the square to fill, a warm light round it (same place and size)
+                        MiniGameMarks.Ring(root, "Block diamond", z + Vector3.up * .055f, 1.02f * .7071f, .13f, 4, 45f);
+>>>>>>> main
                         // The shield: a walnut cart with our piece on it, pushed or held and pulled (grab-only, R128).
                         var cart = new GameObject("Shield cart " + (i + 1));
                         cart.transform.SetParent(root, false);
@@ -240,6 +265,11 @@ namespace ChessFight.PawnRush
             var go = MiniGameParts.Part(root, PrimitiveType.Cube, Vector3.zero, new Vector3(thick, thick, 1f), beamMat);
             go.name = name;
             look = go.GetComponent<Renderer>();
+<<<<<<< HEAD
+=======
+            // R688: the bar stays as the line's place (Stretch); its picture is the Fx's energy beam when it can draw.
+            look.enabled = !MiniGameBedchamberFx.CanDraw;
+>>>>>>> main
             return go.transform;
         }
 
@@ -396,6 +426,11 @@ namespace ChessFight.PawnRush
             var king = KingAt(kingShown) + Vector3.up * BeamHeight;
             var list = layout.Situations;
             bool rolling = false;
+<<<<<<< HEAD
+=======
+            // R774: the roll follows the cart that moves (it was left at the king, where the rails never are)
+            var rollAt = king;
+>>>>>>> main
             for (int i = 0; i < list.Count && i < MaxSituations; i++)
             {
                 var s = list[i];
@@ -404,11 +439,23 @@ namespace ChessFight.PawnRush
                 var from = At(s.From) + Vector3.up * BeamHeight;
                 if (s.Kind == CheckBlockGenerator.Kind.Knight) from = MoverAt(i, shown[i]) + Vector3.up * BeamHeight;
                 // A blocked line ends at the shield, grey; a knight dragged off or a pawn taken has none.
+<<<<<<< HEAD
                 if (s.Kind == CheckBlockGenerator.Kind.Rail && solved)
                 {
                     var to = At(s.Block) + Vector3.up * BeamHeight;
                     Stretch(beams[i], from, to - (to - from).normalized * (Cart * .5f));
                     if (beamLooks[i].sharedMaterial != beamGrey) beamLooks[i].sharedMaterial = beamGrey;
+=======
+                float thick = s.Attacker == PieceKind.Queen ? .34f : .12f;
+                if (s.Kind == CheckBlockGenerator.Kind.Rail && solved)
+                {
+                    var to = At(s.Block) + Vector3.up * BeamHeight;
+                    var face = to - (to - from).normalized * (Cart * .5f);
+                    Stretch(beams[i], from, face);
+                    if (beamLooks[i].sharedMaterial != beamGrey) beamLooks[i].sharedMaterial = beamGrey;
+                    // R688: stopped on the screen, dim, smouldering where it presses.
+                    Fx.Beam(i, true, World(from), World(face), station.Accent(Opponent), thick, true);
+>>>>>>> main
                 }
                 else
                 {
@@ -416,6 +463,11 @@ namespace ChessFight.PawnRush
                     bool on = !solved;
                     if (beams[i].gameObject.activeSelf != on) beams[i].gameObject.SetActive(on);
                     if (on) Stretch(beams[i], from, king);
+<<<<<<< HEAD
+=======
+                    // R688: the live line, an energy beam shooting out and biting the king.
+                    Fx.Beam(i, on, World(from), World(king), station.Accent(Opponent), thick, false);
+>>>>>>> main
                 }
                 Hum(i, !solved, from);
                 if (s.Kind == CheckBlockGenerator.Kind.Rail && moverLooks[i] != null)
@@ -423,6 +475,10 @@ namespace ChessFight.PawnRush
                     bool moving = !solved && Mathf.Abs(shown[i] - lastShown[i]) > 1e-5f;
                     lastShown[i] = shown[i];
                     rolling |= moving;
+<<<<<<< HEAD
+=======
+                    if (moving) rollAt = MoverAt(i, shown[i]);
+>>>>>>> main
                     moverLooks[i].localPosition = moving ? new Vector3(0f, .02f * Mathf.Sin(t * 30f), 0f) : Vector3.zero;
                     float settle = (t - solvedAt[i]) / .25f;
                     if (solved && settle < 1f) moverLooks[i].localPosition = new Vector3(0f, .08f * (1f - settle), 0f);
@@ -431,7 +487,12 @@ namespace ChessFight.PawnRush
                     {
                         sparkAt = t;
                         var face = MoverAt(i, shown[i]) + Vector3.up * BeamHeight;
+<<<<<<< HEAD
                         ArenaFx.Burst(World(face), new[] { station.Accent(Opponent) }, 3, .8f, .8f, .3f, .05f);
+=======
+                        // R688: sparks and a thread of smoke off the screen (was ArenaFx.Burst's cube bits).
+                        Fx.Scorch(World(face), (World(from) - World(face)).normalized, station.Accent(Opponent));
+>>>>>>> main
                     }
                 }
                 if (s.Kind != CheckBlockGenerator.Kind.Rail && !solved && moverLooks[i] != null)
@@ -450,15 +511,33 @@ namespace ChessFight.PawnRush
             lastSolved = solvedBits;
             if (rolling)
             {
+<<<<<<< HEAD
                 if (roll == null || !roll.isPlaying) roll = ArenaFx.Hold("sfx_cart_roll", World(king), 1f, .6f);
+=======
+                if (roll == null || !roll.isPlaying) roll = ArenaFx.Hold("sfx_cart_roll", World(rollAt), 1f, .6f, loop: true);
+                if (roll != null) roll.transform.position = World(rollAt);
+>>>>>>> main
             }
             else { ArenaFx.Cut(roll); roll = null; }
 
             // The check ring pulses (0.35 - 0.65 at 4 Hz) while any check is on.
             bool checkOn = !Completed;
+<<<<<<< HEAD
             if (checkRing != null)
             {
                 checkRing.enabled = checkOn;
+=======
+            // R688: no ring on the floor ("원은 사용 하지 않는 vfx"): a slow red pulse of light on the king instead, the
+            // ring kept only where the Fx cannot draw.
+            Fx.InCheck(World(KingAt(kingShown)), checkOn);
+            if (checkOn) sawOpen = true;
+            // Every check lifted (seen open first, so a late joiner's finished room stays quiet).
+            if (Completed && !wasCompleted && sawOpen) Fx.AllClear(World(KingAt(kingShown)), station.Accent(station.Team));
+            wasCompleted = Completed;
+            if (checkRing != null)
+            {
+                checkRing.enabled = checkOn && !MiniGameBedchamberFx.CanDraw;
+>>>>>>> main
                 var c = Arena.Red;
                 c.a = .5f + .15f * Mathf.Sin(t * 4f * Mathf.PI * 2f);
                 checkRing.startColor = checkRing.endColor = c;
@@ -466,11 +545,25 @@ namespace ChessFight.PawnRush
             Double(t, king);
         }
 
+<<<<<<< HEAD
+=======
+        // R675: the cart and beam loops run until cut, so a game taken away while one plays stops them here.
+        void OnDisable()
+        {
+            ArenaFx.Cut(roll); roll = null;
+            for (int i = 0; i < hums.Length; i++) { ArenaFx.Cut(hums[i]); hums[i] = null; }
+        }
+
+>>>>>>> main
         void Hum(int i, bool on, Vector3 at)
         {
             if (on)
             {
+<<<<<<< HEAD
                 if (hums[i] == null || !hums[i].isPlaying) hums[i] = ArenaFx.Hold("sfx_beam_hum", World(at), 1f, .35f);
+=======
+                if (hums[i] == null || !hums[i].isPlaying) hums[i] = ArenaFx.Hold("sfx_beam_hum", World(at), 1f, .35f, loop: true);
+>>>>>>> main
             }
             else if (hums[i] != null) { ArenaFx.Cut(hums[i]); hums[i] = null; }
         }
@@ -480,6 +573,7 @@ namespace ChessFight.PawnRush
             solvedAt[i] = Time.time;
             var s = layout.Situations[i];
             var at = World(MoverAt(i, 1f));
+<<<<<<< HEAD
             switch (s.Kind)
             {
                 case CheckBlockGenerator.Kind.Rail:
@@ -493,6 +587,36 @@ namespace ChessFight.PawnRush
                     break;
                 default:
                     ArenaFx.Burst(at + Vector3.up * .5f, new[] { MiniGameParts.PieceColor(Opponent), station.Accent(Opponent), Arena.Gold }, 18, 1.8f, 2f, .8f, .08f);
+=======
+            // R688: the bedchamber's own moments in place of ArenaFx's gold ring and cube bursts; the sounds stay.
+            var accent = station.Accent(Opponent);
+            float thick = s.Attacker == PieceKind.Queen ? .34f : .12f;
+            var kingFoot = KingAt(kingShown);
+            var kingEye = World(kingFoot + Vector3.up * BeamHeight);
+            var eye = At(s.From) + Vector3.up * BeamHeight;
+            switch (s.Kind)
+            {
+                case CheckBlockGenerator.Kind.Rail:
+                {
+                    // the line slams into the screen; its part behind the screen drains into the king
+                    var block = At(s.Block) + Vector3.up * BeamHeight;
+                    var face = block - (block - eye).normalized * (Cart * .5f);
+                    Fx.Blocked(i, World(face), (World(eye) - World(face)).normalized, kingEye, at, accent, thick, World(kingFoot));
+                    ArenaFx.Sfx("sfx_shield_lock", at);
+                    break;
+                }
+                case CheckBlockGenerator.Kind.Knight:
+                {
+                    var away = World(MoverAt(i, 1f)) - World(MoverAt(i, 0f));
+                    away.y = 0f;
+                    Fx.KnightDown(i, World(MoverAt(i, 1f) + Vector3.up * BeamHeight), kingEye, at, away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.forward,
+                        MiniGameParts.PieceColor(Opponent), accent, thick, World(kingFoot));
+                    ArenaFx.Sfx("sfx_piece_fall", at);
+                    break;
+                }
+                default:
+                    Fx.PawnRammed(i, World(eye), kingEye, at, MiniGameParts.PieceColor(Opponent), accent, thick, World(kingFoot));
+>>>>>>> main
                     ArenaFx.Sfx("sfx_ep_capture", at);
                     break;
             }
@@ -507,13 +631,22 @@ namespace ChessFight.PawnRush
             {
                 doubleAt = t;
                 var k = World(KingAt(0f));
+<<<<<<< HEAD
                 ArenaFx.Ring(k, 0f, 5f, .6f, Arena.Red);
+=======
+                // R688: floorboards burst where the two rise, red sparks and two red light beats on the king (were two
+                // red floor rings, the second 0.2 s later).
+                Fx.DoubleCheck(k, World(At(layout.DoubleRook)), World(At(layout.DoubleBishop)));
+>>>>>>> main
                 ArenaFx.Sfx("sfx_double_check", k);
                 for (int i = 0; i < 2; i++) doublePieces[i].gameObject.SetActive(true);
                 escapePlate.SetActive(true);
             }
+<<<<<<< HEAD
             if (doubleUp && doubleAt >= 0f && t - doubleAt >= .2f && t - doubleAt - Time.deltaTime < .2f)
                 ArenaFx.Ring(World(KingAt(0f)), 0f, 3f, .6f, Arena.Red);
+=======
+>>>>>>> main
             wasDoubleUp = doubleUp;
             if (!doubleUp)
             {
@@ -521,6 +654,10 @@ namespace ChessFight.PawnRush
                 {
                     if (doublePieces[i].gameObject.activeSelf) doublePieces[i].gameObject.SetActive(false);
                     if (doubleBeams[i].gameObject.activeSelf) doubleBeams[i].gameObject.SetActive(false);
+<<<<<<< HEAD
+=======
+                    if (fx != null) fx.Beam(MaxSituations + i, false, Vector3.zero, Vector3.zero, Arena.Red, .12f, false);
+>>>>>>> main
                     Hum(MaxSituations + i, false, Vector3.zero);
                 }
                 if (escapePlate.activeSelf) escapePlate.SetActive(false);
@@ -537,12 +674,25 @@ namespace ChessFight.PawnRush
                 var r = doubleBeams[i].GetComponent<Renderer>();
                 var want = doubleDone ? beamGrey : beamRed;
                 if (r.sharedMaterial != want) r.sharedMaterial = want;
+<<<<<<< HEAD
+=======
+                // R688: the red lines as energy beams; once the king is safe they are gone (drained below).
+                Fx.Beam(MaxSituations + i, show && !doubleDone, World(At(squares[i], BeamHeight)), World(king), Arena.Red, .12f, false);
+>>>>>>> main
                 Hum(MaxSituations + i, show && !doubleDone, At(squares[i], BeamHeight));
             }
             if (doubleDone && !wasDoubleDone)
             {
                 var at = World(At(layout.Escape));
+<<<<<<< HEAD
                 ArenaFx.Ring(at, 0f, 3f, .6f, station.Accent(station.Team));
+=======
+                // R688: a warm team-and-gold bloom on the safe square (was a team-colour floor ring); both red lines
+                // drain away into the king.
+                Fx.Escape(at, station.Accent(station.Team));
+                for (int i = 0; i < 2; i++)
+                    Fx.CutLine(MaxSituations + i, World(At(squares[i], BeamHeight)), World(king), Arena.Red, .12f);
+>>>>>>> main
                 ArenaFx.Sfx("sfx_resolve", at);
                 escapePlate.SetActive(false);
             }

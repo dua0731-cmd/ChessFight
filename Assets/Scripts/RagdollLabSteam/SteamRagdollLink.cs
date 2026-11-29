@@ -49,7 +49,15 @@ namespace ChessFight.RagdollLab.Net
         protected override Dictionary<ulong, LabSeat> NetRoster => roster;
         protected override string NetName(ulong id) => session.Name(id);
         protected override string NetKind => "스팀";
+<<<<<<< HEAD
         protected override string NetRoute => SteamRoute.Line(session);
+=======
+        protected override string ReadRoute(out RouteSummary route)
+        {
+            route = SteamRoute.Summary(session);
+            return SteamRoute.Line(session, route);
+        }
+>>>>>>> main
         protected override double NetServerSeconds() => SteamUtils.GetServerRealTime();
 
         protected override void Awake()
@@ -67,7 +75,11 @@ namespace ChessFight.RagdollLab.Net
                 if (session.IsPeer(id)) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
             });
             sessionFailures = Callback<SteamNetworkingMessagesSessionFailed_t>.Create(c =>
+<<<<<<< HEAD
                 message = "스팀 연결 실패. 방을 나갔다가 다시 시도해 주세요.");
+=======
+                message = "스팀 연결이 끊겨 다시 연결하는 중이에요.");   // R683: the next send starts a new session (SteamSend)
+>>>>>>> main
             session.SessionChanged += ResetStream;
         }
 
@@ -159,7 +171,11 @@ namespace ChessFight.RagdollLab.Net
             try
             {
                 var result = SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
+<<<<<<< HEAD
                     Constants.k_nSteamNetworkingSend_Unreliable | Constants.k_nSteamNetworkingSend_NoNagle, Channel);
+=======
+                    SteamSend.Unreliable, Channel);
+>>>>>>> main
                 if (result != EResult.k_EResultOK) message = "스팀 전송 오류: " + result;
                 connected.Add(id);
             }
@@ -215,7 +231,11 @@ namespace ChessFight.RagdollLab.Net
             GUI.enabled = session.Match != 0;
             if (GUILayout.Button("방 번호 복사", Button))
             {
+<<<<<<< HEAD
                 GUIUtility.systemCopyBuffer = session.Match.ToString();
+=======
+                GUIUtility.systemCopyBuffer = LobbyCode.Plain(session.Match);
+>>>>>>> main
                 message = "방 번호를 복사했어요. 상대에게 보내세요.";
             }
             GUI.enabled = true;
@@ -225,20 +245,33 @@ namespace ChessFight.RagdollLab.Net
             GUILayout.Label("방 번호", Small, GUILayout.Width(52f));
             GUI.SetNextControlName("netRoomCode");
             roomCode = GUILayout.TextField(roomCode, 24, Button);
+<<<<<<< HEAD
             GUI.enabled = canQueue && ulong.TryParse(roomCode, out _);
             if (GUILayout.Button("참가", Button, GUILayout.Width(60f)) && ulong.TryParse(roomCode, out ulong id)) session.JoinPrivateMatch(id);
+=======
+            GUI.enabled = canQueue && LobbyCode.TryRead(roomCode, out _);
+            if (GUILayout.Button("참가", Button, GUILayout.Width(60f)) && LobbyCode.TryRead(roomCode, out ulong id)) session.JoinPrivateMatch(id);
+>>>>>>> main
             GUI.enabled = true;
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
+<<<<<<< HEAD
             GUI.enabled = session.IsHost && !session.Started && session.Roster.Count >= 2;
+=======
+            GUI.enabled = session.IsManager && !session.Started && session.Roster.Count >= 2;
+>>>>>>> main
             if (GUILayout.Button($"시작 ({session.Roster.Count}명)", Button)) session.StartGame();
             GUI.enabled = session.Busy;
             if (GUILayout.Button("나가기", Button)) session.Cancel();
             GUI.enabled = true;
             GUILayout.EndHorizontal();
 
+<<<<<<< HEAD
             GUILayout.Label($"내 방 번호: {session.Match}   {Hint()}", Small);
+=======
+            GUILayout.Label($"내 방 번호: {LobbyCode.Format(session.Match)}   {Hint()}", Small);
+>>>>>>> main
             // R111: two copies of the game on one PC (or two PCs on one LAN) without Steam.
             GUILayout.Label("Steam 없이 시험 (같은 PC의 두 창, 또는 같은 공유기의 두 PC):", Small);
             GUILayout.BeginHorizontal();
@@ -260,7 +293,11 @@ namespace ChessFight.RagdollLab.Net
         string Hint()
         {
             if (!session.Online) return "스팀 연결이 필요해요";
+<<<<<<< HEAD
             if (session.IsHost && !session.Started) return session.Roster.Count >= 2 ? "시작할 수 있어요" : "상대가 들어오길 기다리는 중";
+=======
+            if (session.IsManager && !session.Started) return session.Roster.Count >= 2 ? "시작할 수 있어요" : "상대가 들어오길 기다리는 중";
+>>>>>>> main
             if (session.Match != 0) return "방에 들어가 있어요 (호스트가 시작을 눌러야 해요)";
             if (session.Searching) return "방을 찾는 중";
             if (!session.IsLeader) return "파티장이 아니에요 (혼자면 자동으로 파티장이에요)";

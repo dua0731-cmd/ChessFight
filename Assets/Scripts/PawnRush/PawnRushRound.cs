@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+<<<<<<< HEAD
+=======
+using ChessFight.Game;
+>>>>>>> main
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -14,7 +18,17 @@ namespace ChessFight.PawnRush
     // A slot with no prefab yet is skipped (the next section joins the previous one).
     //
     // Offline the round is built when the scene starts, from the clock's seed; twelve start spots go at the
+<<<<<<< HEAD
     // first section's entry. Online the match will pass the host's seed and the shared start time.
+=======
+    // first section's entry. Online (R508, PawnRush_Round) the match link builds it before anything starts, from the
+    // match's number (PawnRushSections.MatchSeed, the same on every PC, no packet and no "last round"), and moves its
+    // start to the lobby's shared go once that is known (SetStartClock): every PC then has the same sections, the same
+    // seeds and the same schedules. With finishRace the round has a crown finish on the last section's goal.
+    //
+    // R517: between two sections a corridor (SectionCorridor, 10 m, in the look of the zone it leaves): the next section's
+    // entry goes on the corridor's exit. The same on every PC (it is built from the same picks), nothing on the wire.
+>>>>>>> main
     [DefaultExecutionOrder(-500)]
     public sealed class PawnRushRound : MonoBehaviour
     {
@@ -24,13 +38,26 @@ namespace ChessFight.PawnRush
         [Tooltip("0: a new seed every round (offline: the clock). Otherwise always this one.")]
         [SerializeField] int seed;
         [SerializeField] bool buildOnAwake = true;
+<<<<<<< HEAD
         [Tooltip("Six start spots a team at the first section's entry, for the offline playtest.")]
         [SerializeField] bool startSpots = true;
+=======
+        [Tooltip("The match scene (R508): build when the scene starts unless the match link has built it already (it does so as the scene loads).")]
+        [SerializeField] bool buildOnStart;
+        [Tooltip("Six start spots a team at the first section's entry (the match's start places too).")]
+        [SerializeField] bool startSpots = true;
+        [Tooltip("The match scene (R508): a crown finish (CrownFinish) on the last section's goal - a team majority on it wins.")]
+        [SerializeField] bool finishRace;
+>>>>>>> main
 
         // The previous round's picks (offline: this session), left out where a slot has another.
         static int[] lastPicks;
 
         readonly List<PawnRushSection> sections = new List<PawnRushSection>();
+<<<<<<< HEAD
+=======
+        readonly List<Transform> corridors = new List<Transform>();
+>>>>>>> main
         readonly List<string> skipped = new List<string>();
         GameObject holder;
 
@@ -38,6 +65,40 @@ namespace ChessFight.PawnRush
         public static event Action<PawnRushRound> Built;
 
         public IReadOnlyList<PawnRushSection> Sections => sections;
+<<<<<<< HEAD
+=======
+
+        // R525 (user 11-09 build test: "미니게임 즉시 클리어 치트 필요"): a team's next mini-game in course order that is not
+        // done yet (its gate still shut), or null. A team cannot pass a mini-game it has not done, so this is the one its
+        // players are at or running to.
+        public MissionStation NextOpenStation(int team)
+        {
+            foreach (var section in sections)
+            {
+                var games = section != null ? section.GetComponent<MiniGameSection>() : null;
+                if (games == null || games.Stations == null) continue;
+                foreach (var station in games.Stations)
+                    if (station != null && station.Team == team && station.Game != null && !station.Game.Completed) return station;
+            }
+            return null;
+        }
+
+        // The development cheat itself (offline F6, or the match host for whoever pressed it): that mini-game is done
+        // now, as if the team had played it out (its gate opens; online the host's next state tells every PC). Only
+        // where the mini-games are judged: offline, or on the match's host.
+        public string CompleteNextMiniGame(int team, string who)
+        {
+            var station = NextOpenStation(team);
+            string line = station == null
+                ? $"[PawnRush] 치트(F6): {who} — {Teams.Name(team)}팀에 남은 미니게임이 없습니다"
+                : $"[PawnRush] 치트(F6): {who} — {Teams.Name(team)}팀 미니게임 '{station.GetComponentInParent<PawnRushSection>()?.DisplayName}' 완료";
+            if (station != null) station.Game.ForceComplete();
+            Debug.Log(line);
+            return line;
+        }
+        // The corridors between them (R517): corridor i joins Sections[i] to Sections[i + 1].
+        public IReadOnlyList<Transform> Corridors => corridors;
+>>>>>>> main
         public IReadOnlyList<string> Skipped => skipped;
         public PawnRushSectionSet Set => set;
         public int Seed { get; private set; }
@@ -63,30 +124,86 @@ namespace ChessFight.PawnRush
             if (buildOnAwake) Build(seed != 0 ? seed : Environment.TickCount);
         }
 
+<<<<<<< HEAD
+=======
+        void Start()
+        {
+            if (buildOnStart && holder == null) Build(seed != 0 ? seed : Environment.TickCount);
+        }
+
+        public bool HasBuilt => holder != null;
+
+        // R730 (11-20 build test: the giant chess course stuttered as the pawns went into the library and into its chess
+        // room): the round's scene has no fog, and the sections that bring their own light (the carriage yard, the Royal
+        // Library, the Royal Observatory) turn a linear haze on as the camera comes in. Fog on or off is a shader keyword,
+        // so at that moment every material in view wants another variant, and a Direct3D 12 player makes each one's
+        // pipeline there and then. A linear fog from the round's start, too far out to be seen (3000 to 6000 m - the very
+        // distances those sections fade their haze from when a scene has none), keeps the variants in use the same from
+        // the loading screen on; a section's haze then only moves the distances and the colour. A fog already on is left
+        // as it is.
+        public const float FarFogStart = 3000f, FarFogEnd = 6000f;
+
+        static void FarFog()
+        {
+            if (RenderSettings.fog) return;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = FarFogStart;
+            RenderSettings.fogEndDistance = FarFogEnd;
+            RenderSettings.fog = true;
+        }
+
+>>>>>>> main
         void OnDestroy()
         {
             if (Current == this) Current = null;
             CourseSkills.PawnRush = false;
         }
 
+<<<<<<< HEAD
         public void Build(int roundSeed)
         {
             Clear();
             Seed = roundSeed;
             StartClock = ObstacleClock.Now;
+=======
+        public void Build(int roundSeed) => Build(roundSeed, ObstacleClock.Now, false);
+
+        // A match's round (R508): the match's seed and start, and no leaving out of this PC's own last round (another PC
+        // has another last round), so every PC draws the same sections.
+        public void BuildForMatch(int roundSeed, double startClock) => Build(roundSeed, startClock, true);
+
+        void Build(int roundSeed, double startClock, bool fresh)
+        {
+            Clear();
+            if (Application.isPlaying) FarFog();
+            Seed = roundSeed;
+            StartClock = startClock;
+>>>>>>> main
             if (set == null)
             {
                 Debug.LogError("[PawnRush] PawnRushRound에 구간 목록(PawnRushSections)이 없습니다.");
                 return;
             }
             var prefabs = new List<GameObject>();
+<<<<<<< HEAD
             var picks = PawnRushSections.Choose(roundSeed, set.Options(prefabs), lastPicks);
             lastPicks = picks;
+=======
+            var options = set.Options(prefabs);
+            var picks = PawnRushSections.Choose(roundSeed, options, fresh ? null : lastPicks);
+            // JY-audience-hall: the room's "엔딩 맵" puts one of the audience halls in the last slot.
+            PawnRushSections.PinEnding(picks, options, PawnRushRules.Current.EndingMap);
+            if (!fresh) lastPicks = picks;
+>>>>>>> main
 
             holder = new GameObject("Round " + roundSeed);
             holder.SetActive(false);
             holder.transform.SetParent(transform, false);
             var at = new Pose(transform.position, transform.rotation);
+<<<<<<< HEAD
+=======
+            var built = new string[picks.Length];
+>>>>>>> main
             var log = new StringBuilder("[PawnRush] 이번 판 구간 (씨앗 " + roundSeed + ", " + teamSize + "대" + teamSize + "): ");
             for (int slot = 0; slot < picks.Length; slot++)
             {
@@ -107,16 +224,115 @@ namespace ChessFight.PawnRush
                     Destroy(go);
                     continue;
                 }
+<<<<<<< HEAD
+=======
+                if (sections.Count > 0)
+                {
+                    var corridor = SectionCorridor.Build(holder.transform, at, sections[sections.Count - 1], section, corridors.Count + 1);
+                    corridor.SetSiblingIndex(go.transform.GetSiblingIndex());   // in the hierarchy as on the way: before it
+                    corridors.Add(corridor);
+                    at = SectionCorridor.Exit(corridor);
+                }
+>>>>>>> main
                 section.PlaceEntryOn(at);
                 section.Configure(slot, PawnRushSections.SectionSeed(roundSeed, slot), teamSize, StartClock);
                 at = section.ExitWorld;
                 sections.Add(section);
+<<<<<<< HEAD
+=======
+                built[slot] = section.DisplayName;
+>>>>>>> main
                 log.Append(slot + 1).Append(' ').Append(label).Append(" = ").Append(section.DisplayName).Append(" · ");
             }
             if (startSpots && sections.Count > 0) StartSpots(holder.transform, sections[0]);
             holder.SetActive(true);
+<<<<<<< HEAD
             Debug.Log(log.ToString());
             Built?.Invoke(this);
+=======
+            // R753: the course's 3D words (signs, gate labels, station names) in the game's language.
+            SignText.TranslateUnder(holder.transform);
+            if (finishRace) BindFinish();
+            // R652: the race music (PawnRushRoundMusic), once per round object
+            if (Application.isPlaying && GetComponent<PawnRushRoundMusic>() == null) gameObject.AddComponent<PawnRushRoundMusic>();
+            // R679: what the player is shown when its own pawn falls and comes back (PawnRushFallNotice)
+            if (Application.isPlaying && GetComponent<PawnRushFallNotice>() == null) gameObject.AddComponent<PawnRushFallNotice>();
+            // R682: the standings - this PC's rank, the course's progress strip, the ranking list (PawnRushStandingsHud)
+            if (Application.isPlaying && GetComponent<PawnRushStandingsHud>() == null) gameObject.AddComponent<PawnRushStandingsHud>();
+            Debug.Log(log.ToString());
+            if (fresh) CheckRevealNames(roundSeed, built);
+            CheckWireRange();
+            Built?.Invoke(this);
+            // R732: behind a match's loading screen, every section the round built is drawn once before the start.
+            RoundPrewarm.Begin(this);
+        }
+
+        // R548: a match's entrance screen revealed this round from the course table (Resources/Loading/PawnRushCourse.txt)
+        // before the scene loaded; the round itself is drawn from the section set. Both draw alike from the same seed, so
+        // they name the same sections unless the table is older than the set (it is rewritten on every Play and build).
+        static void CheckRevealNames(int roundSeed, string[] built)
+        {
+            var revealed = ChessFight.Game.PawnRushCourseNames.Table.PickNames(roundSeed, PawnRushRules.Current.EndingMap);
+            for (int slot = 0; slot < built.Length && slot < revealed.Length; slot++)
+            {
+                if ((built[slot] ?? "") == revealed[slot]) continue;
+                Debug.LogWarning($"[PawnRush] 입장 화면이 공개한 {slot + 1}번 구간 '{revealed[slot]}'이 실제 판의 '{built[slot]}'과 다릅니다: " +
+                                 "코스 이름표(Resources/Loading/PawnRushCourse.txt)가 구간 목록보다 오래되었습니다. " +
+                                 "ChessFight/Pawn Rush/Build/Course Name Table로 다시 만들어 주세요.");
+                return;
+            }
+        }
+
+        // R541 (11-11 online test: participants met an unseen wall on the hall's last glass stones while the host walked
+        // on): a client draws every pawn from the host's snapshots, and those carry a position only so far (WirePoint:
+        // ±8388 m across, ±320 m up). Until R541 it was ±320 m every way, and a seven-section round runs to about 580 m:
+        // every pawn past 320 m was drawn on that line. A round that leaves the range again says so as it is built.
+        // The margins: how far a section reaches beyond its entry and exit (its wings, its upper floors).
+        const float WireMarginFlat = 200f, WireMarginHeight = 60f;
+
+        void CheckWireRange()
+        {
+            float flat = WirePoint.FlatRange - WireMarginFlat, height = WirePoint.HeightRange - WireMarginHeight;
+            Vector3 start = transform.position;
+            foreach (var section in sections)
+            {
+                Vector3 end = section.ExitWorld.position;
+                foreach (var p in new[] { start, end })
+                {
+                    if (Mathf.Abs(p.x) <= flat && Mathf.Abs(p.z) <= flat && Mathf.Abs(p.y) <= height) continue;
+                    Debug.LogError($"[PawnRush] 판의 '{section.DisplayName}' 구간({p.x:0}, {p.y:0}, {p.z:0} m)이 온라인 위치 범위 " +
+                                   $"(가로 ±{WirePoint.FlatRange:0} m, 높이 ±{WirePoint.HeightRange:0} m)에 너무 가깝거나 밖에 있습니다. " +
+                                   "참가자 화면에서는 그 너머의 말이 범위 끝에 멈춰 보입니다 (PITFALLS 38).");
+                    return;
+                }
+                start = end;
+            }
+        }
+
+        // The crown finish on this round's goal (the last section's FinishZone: the war room's).
+        void BindFinish()
+        {
+            var finish = GetComponent<CrownFinish>();
+            if (finish == null) finish = gameObject.AddComponent<CrownFinish>();
+            finish.Bind(holder.transform);
+            // R707: under the flow rule "왕좌 차지전" the ending is a contest for the platform (none otherwise).
+            ThroneContest.Attach(this, finish);
+        }
+
+        public CrownFinish Finish => finishRace ? GetComponent<CrownFinish>() : null;
+
+        // The match's shared start, once the lobby has it (R508): every section's schedules, mini-games and gates count
+        // from it, the same on every PC. Before the race; the mini-games are rebuilt from it.
+        public void SetStartClock(double clock)
+        {
+            if (Math.Abs(clock - StartClock) < 1e-6) return;
+            StartClock = clock;
+            foreach (var s in sections)
+                if (s != null) s.Configure(s.Slot, s.Seed, teamSize, StartClock);
+            // R757 (user 11-22: the mini-game signs and flags still Korean in an English match): what the sections
+            // rebuilt from the shared start is new and was not in the first sweep.
+            SignText.TranslateUnder(transform);
+>>>>>>> main
         }
 
         // Six spots a team in two rows across the first section's entry, facing the way on.
@@ -144,11 +360,19 @@ namespace ChessFight.PawnRush
             teamSize = Mathf.Clamp(size, 1, 6);
             foreach (var s in sections)
                 if (s != null) s.Configure(s.Slot, s.Seed, teamSize, StartClock);
+<<<<<<< HEAD
+=======
+            SignText.TranslateUnder(transform);   // R757: as SetStartClock
+>>>>>>> main
         }
 
         public void Clear()
         {
             sections.Clear();
+<<<<<<< HEAD
+=======
+            corridors.Clear();
+>>>>>>> main
             skipped.Clear();
             if (holder == null) return;
             if (Application.isPlaying) Destroy(holder);
@@ -168,5 +392,51 @@ namespace ChessFight.PawnRush
             beat = null;
             return null;
         }
+<<<<<<< HEAD
+=======
+
+        // R786 (끼었을 때 되돌아가기, StuckWatch.Back): how far along the round a world point is, for one team - the index
+        // of its section and the metres along that section's ProgressPath (else from its entry towards its exit, as the
+        // standings measure it); in the corridor after section i, the end of section i. miniGame: a mini-game's room.
+        // False: outside every section and corridor.
+        public bool TryProgress(Vector3 world, int team, out int section, out float metres, out bool miniGame)
+        {
+            for (int i = 0; i < sections.Count; i++)
+            {
+                var s = sections[i];
+                if (s == null || s.BeatAt(world) == null) continue;
+                section = i;
+                miniGame = s.Kind == PawnRushSection.SlotKind.MiniGame || s.GetComponent<MiniGameSection>() != null;
+                var path = s.GetComponentInChildren<ProgressPath>(true);
+                if (path != null && path.Count >= 2) metres = ProgressPath.Along(path.World(team), world, out _);
+                else
+                {
+                    Vector3 a = s.EntryWorld.position, ab = s.ExitWorld.position - a;
+                    metres = ab.sqrMagnitude > .01f ? Mathf.Max(0f, Vector3.Dot(world - a, ab) / ab.magnitude) : 0f;
+                }
+                return true;
+            }
+            for (int i = 0; i < corridors.Count; i++)
+                if (corridors[i] != null && SectionCorridor.Holds(corridors[i], world))
+                {
+                    section = i;
+                    metres = float.MaxValue;
+                    miniGame = false;
+                    return true;
+                }
+            section = -1;
+            metres = 0f;
+            miniGame = false;
+            return false;
+        }
+
+        // Is a world point in one of the corridors between the sections (R517).
+        public bool InCorridor(Vector3 world)
+        {
+            foreach (var c in corridors)
+                if (SectionCorridor.Holds(c, world)) return true;
+            return false;
+        }
+>>>>>>> main
     }
 }

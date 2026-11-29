@@ -101,7 +101,7 @@ namespace ChessFight.RagdollLab.Net
                     pending.jump = pending.shove = false;
                 }
                 Playback();
-                if (Time.realtimeSinceStartup - receivedAt > 12) session.Abort("소드파이트 호스트 연결이 끊어졌습니다.");
+                if (Time.realtimeSinceStartup - receivedAt > 12) session.Abort(Loc.T("소드파이트 호스트 연결이 끊어졌습니다."));
             }
         }
         void FixedUpdate()
@@ -146,7 +146,7 @@ namespace ChessFight.RagdollLab.Net
             var identity = new SteamNetworkingIdentity(); identity.SetSteamID64(id);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try { SteamNetworkingMessages.SendMessageToUser(ref identity, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                (reliable ? Constants.k_nSteamNetworkingSend_Reliable : Constants.k_nSteamNetworkingSend_Unreliable) | Constants.k_nSteamNetworkingSend_NoNagle, Channel); }
+                SteamSend.Flags(reliable), Channel); }
             finally { handle.Free(); }
         }
         void Receive()

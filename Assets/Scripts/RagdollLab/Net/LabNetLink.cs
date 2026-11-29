@@ -90,6 +90,15 @@ namespace ChessFight.RagdollLab
         protected virtual bool NetStarted => true;
         /// <summary>Leave the match (the host stopped sending).</summary>
         protected abstract void NetLeave(string why);
+<<<<<<< HEAD
+=======
+        // R533: the player's own "경기 나가기" (the in-game menu), as against a leave the link itself decides on (a
+        // silent host): in a public match the first is a desertion (SteamMatchLabLink).
+        public const string LeftByChoice = "경기 나가기";
+        // R640: leaving once the match has its result (the Sword Fight end card's "로비로 돌아가기", or the menu then):
+        // nobody's desertion, so the carrier leaves as Pawn Rush's result does (SteamSession.Cancel).
+        public const string LeftAfterResult = "결과 뒤 로비로";
+>>>>>>> main
         /// <summary>The panel's part for when no match is on (making and joining a room).</summary>
         protected abstract void DrawLobby();
         /// <summary>What carries the packets, for the panel.</summary>
@@ -101,9 +110,26 @@ namespace ChessFight.RagdollLab
         protected virtual bool RealMatch => false;
         /// <summary>R149: the host's match is over (the room takes no more players).</summary>
         protected virtual void NetMatchOver() { }
+<<<<<<< HEAD
 
         /// <summary>R149: the host tells the room the match is over (SwordFightMatch, once it has a result).</summary>
         public void ReportMatchOver() { if (matchActive && NetIsHost) NetMatchOver(); }
+=======
+        /// <summary>R533: this PC saw the match's result (leaving from here on is not a desertion).</summary>
+        protected virtual void NetSawResult() { }
+        /// <summary>R624: everyone's Sword Fight piece as picked on the entrance screen before the scene (SwordPickDraft),
+        /// null when this carrier has no such pick (the lab rooms, the loopback test: the scene's own pick runs).</summary>
+        protected virtual Dictionary<ulong, PieceKind> NetSwordPicks() => null;
+
+        /// <summary>R149: the match has a result (SwordFightMatch, on every PC): the host tells the room it is over.
+        /// R533: every PC notes that it saw the result.</summary>
+        public void ReportMatchOver()
+        {
+            if (!matchActive) return;
+            NetSawResult();
+            if (NetIsHost) NetMatchOver();
+        }
+>>>>>>> main
 
         /// <summary>R149: a player's roster place (SkillWire.Ref) and back, for the Sword Fight match state.</summary>
         public byte SwordRef(ulong id) => NetRoster.TryGetValue(id, out var seat) ? SkillWire.Ref(seat.Team, seat.Slot) : SkillWire.None;
@@ -186,6 +212,12 @@ namespace ChessFight.RagdollLab
         readonly LatencyAverage applyWait = new LatencyAverage(64);
         readonly PressTimer presses = new PressTimer();
         string routeLine = "";
+<<<<<<< HEAD
+=======
+        // R521: the same routes as numbers, and the players the host's last snapshot went to (the metrics box's card).
+        RouteSummary routes = RouteSummary.None;
+        int snapshotReceivers;
+>>>>>>> main
         // A client: how long the host has been silent (R295: from its first packet or the shared start).
         readonly HostSilence hostSilence = new HostSilence();
         float savedMaxFrameStep = -1f;
@@ -322,8 +354,18 @@ namespace ChessFight.RagdollLab
         /// <summary>R118: the line the session shows for a few seconds when the host role moves ("" otherwise).</summary>
         public virtual string HostNote => "";
         /// <summary>R306 [0]: how the packets go, for the metrics box (Steam: straight or through relays, and the ping; read
+<<<<<<< HEAD
         /// once a second).</summary>
         protected virtual string NetRoute => NetKind;
+=======
+        /// once a second) - the line, and since R521 the same as numbers (<see cref="RouteSummary.None"/> where it is not
+        /// Steam).</summary>
+        protected virtual string ReadRoute(out RouteSummary route)
+        {
+            route = RouteSummary.None;
+            return NetKind;
+        }
+>>>>>>> main
         /// <summary>The online panel (F3); the test screen opens it while no match is on.</summary>
         public bool PanelShown { get => hudOpen; set => hudOpen = value; }
 
@@ -372,6 +414,10 @@ namespace ChessFight.RagdollLab
             SnapshotRateTarget = (int)Math.Round(1d / snapshotInterval), JitterMs = delay.JitterMs, IntervalMs = delay.IntervalMs,
             ApplyWaitMs = applyWait.Average, Answered = presses.Answered.Average, AnsweredLast = presses.Answered.Last,
             Seen = presses.Seen.Average, PressesTimed = presses.Seen.Count, PressesLost = presses.Lost, Route = routeLine,
+<<<<<<< HEAD
+=======
+            Receivers = snapshotReceivers, Routes = routes,
+>>>>>>> main
         };
 
         // ---- R306 [0]: the latencies the metrics box and the test panel show
@@ -506,12 +552,29 @@ namespace ChessFight.RagdollLab
             float now = Time.realtimeSinceStartup;
             foreach (var pair in pawns)
             {
+<<<<<<< HEAD
                 if (pair.Key == NetSelf || pair.Value == null) continue;
                 if (!inputs.TryGetValue(pair.Key, out var r) || now - r.received > InputTimeout)
                 {
                     pair.Value.SetInput(default);
                     continue;
                 }
+=======
+                if (pair.Value == null) continue;
+                if (pair.Key == NetSelf)
+                {
+                    pair.Value.SkillViewLag = 0f;
+                    continue;
+                }
+                if (!inputs.TryGetValue(pair.Key, out var r) || now - r.received > InputTimeout)
+                {
+                    pair.Value.SkillViewLag = 0f;
+                    pair.Value.SetInput(default);
+                    continue;
+                }
+                // R819: the skills' target searches look back as far as this player's picture is old (RagdollPawn.SkillLag.cs).
+                pair.Value.SkillViewLag = SkillLag.Seconds(r.reportRtt, r.reportDelay);
+>>>>>>> main
                 Played(r, now);
                 // The held buttons as they are; the presses one per physics step, so two quick ones stay two.
                 var input = r.input.Held();
@@ -633,6 +696,10 @@ namespace ChessFight.RagdollLab
                 Send(id, bytes);
                 if (!BotIdentity.IsBot(id)) receivers++;
             }
+<<<<<<< HEAD
+=======
+            snapshotReceivers = receivers;
+>>>>>>> main
             // R306 [5]: the next snapshot's interval, by the players it goes to and the pawns in it.
             snapshotInterval = Before.Always30 ? SnapshotRate.Normal : SnapshotRate.Interval(receivers, outgoing.Count);
             SendSkills(stamp);
@@ -1642,7 +1709,16 @@ namespace ChessFight.RagdollLab
             swordStateRate = swordStateBytes;
             sentBytes = receivedBytes = snapshotsIn = skillBytes = skillPackets = skillPacketMax = snapshotsOut = physicsSteps = swordStateBytes = 0;
             // R306 [0]: how the packets go, for the metrics box and the test panel (a development build's).
+<<<<<<< HEAD
             routeLine = matchActive && Debug.isDebugBuild ? NetRoute : "";
+=======
+            if (matchActive && Debug.isDebugBuild) routeLine = ReadRoute(out routes);
+            else
+            {
+                routeLine = "";
+                routes = RouteSummary.None;
+            }
+>>>>>>> main
             UpdatePeerStats();
             // R306: the latencies in the log every five seconds (-labTrace), for before/after runs without screenshots.
             if (Trace && matchActive && ++traceSeconds % 5 == 0) TraceLatency();

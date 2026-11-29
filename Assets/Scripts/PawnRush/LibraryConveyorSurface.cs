@@ -5,7 +5,12 @@ namespace ChessFight.PawnRush
 {
     // Character controller reads both the travel and the backwards belt velocity.
     // The belt runs against the deck's forward, which is toward the goal once the pivot turns 180 degrees;
+<<<<<<< HEAD
     // that reverse run is intended (승규 님, R258). The carriage's travel comes from LibraryShuttleDriver,
+=======
+    // that reverse run is intended (승규 님, R258) - except in the round's war room, where since R518 the belt is held
+    // still (LibraryShuttleDriver.BeltRuns, the user's list 13). The carriage's travel comes from LibraryShuttleDriver,
+>>>>>>> main
     // which moves it from the shared clock in the same physics step the riders read it (R259).
     public sealed class LibraryConveyorSurface : MonoBehaviour, IMovingSurface
     {
@@ -18,6 +23,13 @@ namespace ChessFight.PawnRush
         LibraryShuttleDriver driver;
         bool fitted;
 
+<<<<<<< HEAD
+=======
+        /// <summary>The box's top has been set on the belt (the first physics step): from then on the deck is where a
+        /// pawn walks on it (LibraryRookTurret lands its shots on it).</summary>
+        public bool Fitted => fitted;
+
+>>>>>>> main
         void Awake() { driver = GetComponentInParent<LibraryShuttleDriver>(); }
 
         // R393: the belt's top run as the take moves it (LibraryShuttleDriver.BeltVelocity); the old fixed 0.644 m/s
@@ -25,6 +37,11 @@ namespace ChessFight.PawnRush
         public Vector3 PointVelocity(Vector3 point)
         {
             var carriage = driver != null ? driver.CarriageVelocity : Vector3.zero;
+<<<<<<< HEAD
+=======
+            // R518: where the belt is held (the round's war room) the deck only travels with the carriage.
+            if (driver != null && !driver.BeltRuns) return carriage;
+>>>>>>> main
             if (driver != null && driver.BeltMeasured) return carriage + (driver.BeltVelocity - carriage) * BeltPush;
             return carriage - transform.forward * (.644f * BeltPush);
         }

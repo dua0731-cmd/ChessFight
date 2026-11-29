@@ -24,6 +24,11 @@ namespace ChessFight.PawnRush
             "Dyke wall", "Robot gantry", "Reservoir wall", "Boat tunnel", "Gate arch", "Exit arch",
             // its castle ring and exit gate since seoungtest R474 (the old garden walls and towers gone)
             "Castle wall", "Castle tower", "Exit gate",
+<<<<<<< HEAD
+=======
+            // The royal vault (3-3, R725): every solid is "RV ..." and nothing there is climbable.
+            "RV ",
+>>>>>>> main
         };
 
         public static List<string> Run(PawnRushSection section, List<string> notes)
@@ -99,6 +104,11 @@ namespace ChessFight.PawnRush
             if (hall != null) return hall.Kit;
             var garden = section.GetComponent<RoyalWaterGarden>();
             if (garden != null) return garden.Kit;
+<<<<<<< HEAD
+=======
+            var observatory = section.GetComponent<RoyalObservatorySection>();
+            if (observatory != null) return observatory.Kit;
+>>>>>>> main
             var room = section.GetComponent<WarRoomSection>();
             return room != null ? room.Kit : null;
         }

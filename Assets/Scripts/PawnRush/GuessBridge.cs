@@ -13,8 +13,14 @@ namespace ChessFight.PawnRush
     // kill volume sends the faller back to the dais's checkpoint.
     //
     // StateDrivenMover: a square breaks because someone stands on it, not on the shared clock. The authority
+<<<<<<< HEAD
     // (offline, or the host) decides; online the host still has to send which squares are open.
     public sealed class GuessBridge : MonoBehaviour, ISectionPart
+=======
+    // (offline, or the host) decides; online (R508) the host sends each square's state in the course state
+    // (ISectionNetPart: a byte a square, 0 whole, else how long it has been open in tenths of a second).
+    public sealed class GuessBridge : MonoBehaviour, ISectionPart, ISectionNetPart
+>>>>>>> main
     {
         [Tooltip("Row by row from the dais: the left (west) and right (east) squares.")]
         [SerializeField] GameObject[] left = new GameObject[0];
@@ -27,8 +33,19 @@ namespace ChessFight.PawnRush
         [SerializeField] int salt = 4;
 
         bool[] leftHolds;
+<<<<<<< HEAD
         float[] standing, brokenAt;          // per square: left rows first, then right rows
         Transform[][] shards;
+=======
+        // R703 (the section's relief, SectionRelief - the user: "모두 정답 발판이 되는 식"): every square holds.
+        bool relieved;
+        // A relieved bridge shows it: every square in gold, a tinted copy of the squares' own glass.
+        Material goldGlass, plainGlass;
+        float[] standing, brokenAt;          // per square: left rows first, then right rows
+        Transform[][] shards;
+        AudioClip breakClip;
+        bool receivedState;
+>>>>>>> main
         readonly Collider[] overlaps = new Collider[32];
 
         public int Rows => Mathf.Min(left.Length, right.Length);
@@ -49,11 +66,136 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < rows; i++) leftHolds[i] = (rng.NextUInt() & 1u) == 0u;
             standing = new float[rows * 2];
             brokenAt = new float[rows * 2];
+<<<<<<< HEAD
             for (int i = 0; i < rows * 2; i++) { brokenAt[i] = -1f; Show(Square(i), true); }
         }
 
         GameObject Square(int i) => i < Rows ? left[i] : right[i - Rows];
         bool Holds(int i) => i < Rows ? leftHolds[i] : !leftHolds[i - Rows];
+=======
+            receivedState = false;
+            Tint(false);
+            relieved = false;
+            if (breakClip == null) breakClip = Resources.Load<AudioClip>("PawnRushHallSfx/BridgeGlassBreak");
+            for (int i = 0; i < rows * 2; i++)
+            {
+                Mend(i);
+                // 2026-11-23 (사용자 "유리 밟을 때 나는 소리"): footsteps and landings on a square are glass taps
+                // (PawnRushStepSfx). Added here so the prefab already built needs no rebuild.
+                var square = Square(i);
+                if (square != null && square.GetComponent<GlassFloor>() == null) square.AddComponent<GlassFloor>();
+            }
+        }
+
+        GameObject Square(int i) => i < Rows ? left[i] : right[i - Rows];
+
+        // ------------------------------------------------------------------ online (R508)
+
+        public int NetBytes => Rows * 2;
+
+        public void WriteNet(ref NetBlock block)
+        {
+            for (int i = 0; i < Rows * 2; i++)
+            {
+                float open = brokenAt != null && !float.IsNegativeInfinity(brokenAt[i]) ? Time.time - brokenAt[i] : -1f;
+                block.U8(open < 0f ? 0 : Mathf.Clamp(1 + Mathf.FloorToInt(open * 10f), 1, 254));
+            }
+        }
+
+        // Not the host: the host's squares. One the host has open opens here (counted from when it did there); one the host
+        // has whole again closes here.
+        public void ReadNet(ref NetBlock block)
+        {
+            for (int i = 0; i < Rows * 2; i++)
+            {
+                int v = block.ReadU8();
+                if (brokenAt == null || Square(i) == null) continue;
+                if (v == 0)
+                {
+                    if (!float.IsNegativeInfinity(brokenAt[i])) Mend(i);
+                    continue;
+                }
+                float open = (v - 1) / 10f, at = Time.time - open;
+                // R703: a relieved bridge's squares stay whole here (the host's close in its next state).
+                if (relieved) continue;
+                if (float.IsNegativeInfinity(brokenAt[i]))
+                    Break(i, at, receivedState && open <= .4f);
+                else if (Mathf.Abs(brokenAt[i] - at) > .5f) brokenAt[i] = at;
+            }
+            receivedState = true;
+        }
+
+        void Break(int i, float at, bool sound)
+        {
+            var square = Square(i);
+            brokenAt[i] = at;
+            Show(square, false);
+            if (!sound || breakClip == null) return;
+            var voice = square.GetComponent<AudioSource>();
+            if (voice == null)
+            {
+                voice = square.AddComponent<AudioSource>();
+                voice.playOnAwake = false;
+                voice.spatialBlend = 1f;
+                voice.rolloffMode = AudioRolloffMode.Linear;
+                voice.minDistance = 4f;
+                voice.maxDistance = 24f;
+                voice.dopplerLevel = 0f;
+                SectionSoundGate.Gate(voice);
+            }
+            voice.PlayOneShot(breakClip, 1.4f);   // R654: -24 dB after the hall's 0.55 (was -29, under the music)
+        }
+
+        void Mend(int i)
+        {
+            // A late join can place a real break before this client's scene time zero.
+            brokenAt[i] = float.NegativeInfinity;
+            Show(Square(i), true);
+            if (shards != null && shards[i] != null)
+                foreach (var piece in shards[i]) if (piece != null) piece.gameObject.SetActive(false);
+        }
+        bool Holds(int i) => relieved || (i < Rows ? leftHolds[i] : !leftHolds[i - Rows]);
+
+        // R703: from now on every square holds; the ones open now close.
+        public void Relieve()
+        {
+            relieved = true;
+            Tint(true);
+            if (brokenAt == null) return;
+            for (int i = 0; i < Rows * 2; i++) if (Square(i) != null) Mend(i);
+        }
+
+        // Gold for a relieved bridge ("모두 정답 발판" has to be seen before anyone dares to step), the plain glass back
+        // for a new round.
+        void Tint(bool gold)
+        {
+            for (int i = 0; i < Rows * 2; i++)
+            {
+                var square = Square(i);
+                var look = square != null ? square.GetComponent<Renderer>() : null;
+                if (look == null) continue;
+                if (!gold)
+                {
+                    if (goldGlass != null && look.sharedMaterial == goldGlass) look.sharedMaterial = plainGlass;
+                    continue;
+                }
+                if (goldGlass == null && look.sharedMaterial != null)
+                {
+                    plainGlass = look.sharedMaterial;
+                    goldGlass = new Material(plainGlass) { name = plainGlass.name + " (relief)" };
+                    if (goldGlass.HasProperty("_BaseColor")) goldGlass.SetColor("_BaseColor", new Color(1f, .78f, .22f, .82f));
+                    if (goldGlass.HasProperty("_FresnelColor")) goldGlass.SetColor("_FresnelColor", new Color(1f, .95f, .62f, 1f));
+                    if (goldGlass.HasProperty("_Frost")) goldGlass.SetFloat("_Frost", .8f);
+                }
+                if (goldGlass != null) look.sharedMaterial = goldGlass;
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (goldGlass != null) Destroy(goldGlass);
+        }
+>>>>>>> main
 
         void FixedUpdate()
         {
@@ -63,18 +205,29 @@ namespace ChessFight.PawnRush
             {
                 var square = Square(i);
                 if (square == null) continue;
+<<<<<<< HEAD
                 if (brokenAt[i] >= 0f)
                 {
                     Fall(i, now - brokenAt[i]);
                     if (now - brokenAt[i] >= reform) { brokenAt[i] = -1f; Show(square, true); }
+=======
+                if (!float.IsNegativeInfinity(brokenAt[i]))
+                {
+                    Fall(i, now - brokenAt[i]);
+                    if (ObstacleClock.Authority && now - brokenAt[i] >= reform) Mend(i);
+>>>>>>> main
                     continue;
                 }
                 if (Holds(i) || !ObstacleClock.Authority) continue;
                 standing[i] = SomeoneOn(square) ? standing[i] + dt : 0f;
                 if (standing[i] < giveWay) continue;
                 standing[i] = 0f;
+<<<<<<< HEAD
                 brokenAt[i] = now;
                 Show(square, false);
+=======
+                Break(i, now, true);
+>>>>>>> main
             }
         }
 

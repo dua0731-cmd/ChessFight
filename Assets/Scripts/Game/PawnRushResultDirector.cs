@@ -67,6 +67,11 @@ namespace ChessFight.Game
             Application.runInBackground = true;
             savedShadowDistance = PipelineSettings.ShadowDistance;
             PipelineSettings.ShadowDistance = 90f;
+<<<<<<< HEAD
+=======
+            // R679: the winners' or the losers' music (nothing until its file exists)
+            ResultMusic.Play(gameObject, victory);
+>>>>>>> main
 
             // Loaded by a race that just ended (R125): its match, and the way back to the lobby.
             if (PawnRushResultFlow.Take(out var raced, out int racedTeam))
@@ -88,8 +93,13 @@ namespace ChessFight.Game
             hud = hudHost.AddComponent<PawnRushResultHud>();
             hud.Build(preview);
             hud.ToggleBoard += () => SetBoard(!boardOn);
+<<<<<<< HEAD
             hud.Requeue += () => { RequeueRequested?.Invoke(); if (preview) hud.Toast("미리보기라 다시 매칭하지 않아요. 게임에서는 파티 그대로 다음 경기를 찾아요."); };
             hud.Lobby += () => { LobbyRequested?.Invoke(); if (preview) hud.Toast("미리보기라 로비로 가지 않아요. 게임에서는 바로 로비로 가요."); };
+=======
+            hud.Requeue += () => { RequeueRequested?.Invoke(); if (preview) hud.Toast(Loc.T("미리보기라 다시 매칭하지 않아요. 게임에서는 파티 그대로 다음 경기를 찾아요.")); };
+            hud.Lobby += () => { LobbyRequested?.Invoke(); if (preview) hud.Toast(Loc.T("미리보기라 로비로 가지 않아요. 게임에서는 바로 로비로 가요.")); };
+>>>>>>> main
 
             // Nothing passed in: the design sample's match, where white wins.
             if (result == null)
@@ -141,7 +151,11 @@ namespace ChessFight.Game
             {
                 timeUp = true;
                 LobbyRequested?.Invoke();
+<<<<<<< HEAD
                 if (preview) hud.Toast("12초가 지나 게임이라면 로비로 가요. 미리보기에서는 여기 머물러요 (R 다시 재생).");
+=======
+                if (preview) hud.Toast(Loc.T("12초가 지나 게임이라면 로비로 가요. 미리보기에서는 여기 머물러요 (R 다시 재생)."));
+>>>>>>> main
             }
         }
 

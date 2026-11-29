@@ -37,6 +37,12 @@ namespace ChessFight.Game
         Vector3 focus, focusVelocity;
         float heightVelocity;
         bool initialized;
+        // R674, settings → 시야 범위 and 카메라 거리 (they reached only the ragdoll lab's camera, LabCamera, before):
+        // the camera's own field of view is the 60° one, and the distance is taken once, on the first Follow, only
+        // after the player has moved that slider (else the scene's own distance, 6 m in Pawn Rush, stays).
+        Camera view;
+        float baseFov = -1f;
+        bool distanceTaken;
         readonly RaycastHit[] hits = new RaycastHit[16];
 
         public bool FreeFly { get; private set; }
@@ -45,11 +51,33 @@ namespace ChessFight.Game
         // above only, so from under it the sky showed through where a piece had fallen in. The gameplay side sets it
         // (WaterZone); null or -infinity, no floor. Not for the free camera.
         public static System.Func<Vector3, float> FloorAt;
+<<<<<<< HEAD
         // The key that toggles the free camera (승규 님's test scene takes F1 and flies with F2 itself: None).
         public static KeyCode FlyKey = KeyCode.F1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => FlyKey = KeyCode.F1;
+=======
+        // R710 (승규 11-18): a place may widen the view where the followed body is - x = degrees more field of view,
+        // y = metres further back - the Royal Library from its portal to the typewriter. Every PC's own camera asks for
+        // its own body, so every player sees it; eased in and out. Null: nothing.
+        public static System.Func<Vector3, Vector2> Widen;
+        Vector2 widened;
+        // R786 (settings → 질주할 때 시야 넓어짐, which reached only Sword Fight's LabCamera before): whether the followed
+        // body sprints (with stamina to spend), 0..1. The ragdoll side sets it (LabCamera.ShareSprint) - this assembly
+        // cannot see the pawn. The view widens by SprintFov, eased like LabCamera's. Null: never.
+        public static System.Func<Transform, float> SprintShare;
+        const float SprintFov = 8f;
+        float sprintKick;
+        float fixedBlend, setupDistance = -1f;
+        // The key that toggles the free camera (승규 님's test scene flies with F2 itself: None). R529: F4 (the ragdoll lab's
+        // free camera key too); F1 flies the pawn itself now (DevCheats, user 11-09 "f1키 자유카메라에서 캐릭터 비행으로").
+        public const KeyCode DefaultFlyKey = KeyCode.F4;
+        public static KeyCode FlyKey = DefaultFlyKey;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; }
+>>>>>>> main
 
         // Fly from a given place and view (the test scene's look over the whole map).
         public void FlyAt(Vector3 position, float yawDegrees, float pitchDegrees)
@@ -80,6 +108,18 @@ namespace ChessFight.Game
             facing.y = 0f;
             if (facing.sqrMagnitude > 1e-4f) yaw = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
             initialized = false;
+            if (!distanceTaken && GameSettings.Has("camdist"))
+                distance = Mathf.Clamp(GameSettings.CameraDistance, minDistance, maxDistance);
+            distanceTaken = true;
+            if (setupDistance < 0f) setupDistance = distance;
+        }
+
+        // Settings → 화면 → 시야 범위, relative to the default 60° so a camera set up otherwise keeps its offset.
+        void ApplyFov()
+        {
+            if (view == null && !TryGetComponent(out view)) return;
+            if (baseFov < 0f) baseFov = view.fieldOfView;
+            view.fieldOfView = Mathf.Clamp(baseFov + GameSettings.Fov - 60f + widened.x + sprintKick, 20f, 120f);
         }
 
         // A teleport: cut to the new place instead of swooping there.
@@ -96,7 +136,11 @@ namespace ChessFight.Game
                          && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
                     Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
+<<<<<<< HEAD
                 // F1 flies the free camera (승규 10-22; was V, which push-to-talk took over in R131).
+=======
+                // The free camera (승규 10-22 on F1; was V, which push-to-talk took over in R131; F4 since R529).
+>>>>>>> main
                 if (FlyKey != KeyCode.None && Input.GetKeyDown(FlyKey))
                 {
                     FreeFly = !FreeFly;
@@ -115,13 +159,23 @@ namespace ChessFight.Game
         void LateUpdate()
         {
             float dt = Time.unscaledDeltaTime;
+            var widenTo = Widen != null && target != null && !FreeFly ? Widen(target.position) : Vector2.zero;
+            widened = Vector2.Lerp(widened, widenTo, 1f - Mathf.Exp(-2.5f * dt));
+            // R710 (승규 "마우스 스크롤로 조절 못하게"): in a widened place the wheel does nothing and the camera stands at
+            // the distance it was set up with (the scene's, or the settings' 카메라 거리) plus the place's - the same for
+            // every player, whatever they had scrolled to before; it eases back to their own after.
+            bool fixedDistance = widenTo != Vector2.zero;
+            fixedBlend = Mathf.MoveTowards(fixedBlend, fixedDistance ? 1f : 0f, dt / .4f);
+            float sprint = SprintShare != null && target != null && !FreeFly ? Mathf.Clamp01(SprintShare(target)) : 0f;
+            sprintKick = Mathf.Lerp(sprintKick, SprintFov * GameSettings.SprintFovScale * sprint, 1f - Mathf.Exp(-3f * dt));
+            ApplyFov();
             bool look = Cursor.lockState == CursorLockMode.Locked;
             if (look)
             {
                 yaw += GameSettings.LookX * mouseSensitivity;
                 pitch = Mathf.Clamp(pitch - GameSettings.LookY * mouseSensitivity, FreeFly ? -85f : minPitch, FreeFly ? 85f : maxPitch);
                 float wheel = Input.mouseScrollDelta.y;
-                if (!FreeFly && Mathf.Abs(wheel) > 0.01f)
+                if (!FreeFly && !fixedDistance && Mathf.Abs(wheel) > 0.01f)
                     distance = Mathf.Clamp(distance * Mathf.Pow(0.88f, wheel), minDistance, maxDistance);
             }
             if (FreeFly)
@@ -149,13 +203,14 @@ namespace ChessFight.Game
             Vector3 pivot = focus + rot * Vector3.right * shoulder;
             Vector3 back = rot * Vector3.back;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
-            // own colliders never count.
-            float allowed = distance;
-            int n = Physics.SphereCastNonAlloc(pivot, collisionRadius, back, hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough).
+            float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y);
+            float allowed = reach;
+            int n = Physics.SphereCastNonAlloc(pivot, collisionRadius, back, hits, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var h = hits[i];
-                if (h.distance <= 0f || (targetRoot != null && h.collider.transform.IsChildOf(targetRoot))) continue;
+                if (h.distance <= 0f || (targetRoot != null && h.collider.transform.IsChildOf(targetRoot)) || CameraSeeThrough.Skips(h.collider)) continue;
                 allowed = Mathf.Min(allowed, h.distance);
             }
             shown = Mathf.Lerp(shown, allowed, 1f - Mathf.Exp((allowed < shown ? -25f : -4f) * dt));

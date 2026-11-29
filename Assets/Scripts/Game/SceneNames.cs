@@ -6,7 +6,13 @@ namespace ChessFight.Game
     {
         public const string Intro = "Intro";
         public const string Lobby = "Lobby";
+<<<<<<< HEAD
         // The 폰 러쉬 match (GameModes.KingRush keeps its old key). Was the KingRush capsule scene until 10-08.
+=======
+        // The 폰 러쉬 match since R508 (GameModes.KingRush keeps its old key): the section round.
+        public const string PawnRushRound = "PawnRush_Round";
+        // The 폰 러쉬 match from 10-08 to R508 (was the KingRush capsule scene until 10-08); kept as a prototype.
+>>>>>>> main
         public const string PawnRushCourse01 = "PawnRush_Course01";
         public const string SwordFight = "SwordFight";
         // Development only: opened directly in the Editor, never loaded at run time.
@@ -16,5 +22,14 @@ namespace ChessFight.Game
         // platform (PawnRushResultFlow), and they go back to the lobby.
         public const string PawnRushVictory = "PawnRushVictory";
         public const string PawnRushLose = "PawnRushLose";
+<<<<<<< HEAD
+=======
+        // The first-run tutorial (R834, R841): after the intro (and the name screen the first time) until this PC has
+        // finished or skipped it once (TutorialDone), then the lobby. Offline: its own playtest pawn and practice bots.
+        public const string Tutorial = "Tutorial";
+        // GameSettings flag: the tutorial was finished or skipped at this PC (RagdollLab TutorialCourse writes it, the
+        // intro reads it).
+        public const string TutorialDone = "tutorialdone";
+>>>>>>> main
     }
 }

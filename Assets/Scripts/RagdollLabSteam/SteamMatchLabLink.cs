@@ -38,7 +38,15 @@ namespace ChessFight.RagdollLab.Net
         protected override Dictionary<ulong, LabSeat> NetRoster => roster;
         protected override string NetName(ulong id) => session.Name(id);
         protected override string NetKind => "스팀";
+<<<<<<< HEAD
         protected override string NetRoute => SteamRoute.Line(session);
+=======
+        protected override string ReadRoute(out RouteSummary route)
+        {
+            route = SteamRoute.Summary(session);
+            return SteamRoute.Line(session, route);
+        }
+>>>>>>> main
         protected override double NetServerSeconds() => SteamUtils.GetServerRealTime();
 
         protected override void Awake()
@@ -56,6 +64,11 @@ namespace ChessFight.RagdollLab.Net
 
         protected override void OnDestroy()
         {
+<<<<<<< HEAD
+=======
+            // R736: the match going away before its result is this player's "나감" (SwordFightMatch writes the result).
+            MatchRecords.Abandon();
+>>>>>>> main
             if (session != null) session.HostChanged -= OnHostChanged;
             sessionRequests?.Dispose();
             // Do not close the peer sessions: the lobby's motion transport shares them.
@@ -68,13 +81,33 @@ namespace ChessFight.RagdollLab.Net
             roster.Clear();
             if (session == null) return;
             foreach (var entry in session.Roster) roster[entry.Key] = new LabSeat { Team = entry.Value.Team, Slot = entry.Value.Slot };
+<<<<<<< HEAD
+=======
+            // R736: this player's match record, armed from the shared start with this player seated.
+            if (session.Started && session.Match != 0 && NetStarted && session.Roster.ContainsKey(session.Self))
+                MatchRecords.Arm(session.Match, GameModes.SwordFight.Key, session.RankedMatch);   // R745: ranked or not
+>>>>>>> main
         }
 
         protected override void NetHostSilence(float seconds) => session.ReportHostSilence(seconds);
         // R295: the room's shared start has passed, by Steam's server clock (whole seconds: at most one late).
         protected override bool NetStarted => session != null && session.StartAt > 0 && SteamUtils.GetServerRealTime() >= session.StartAt;
+<<<<<<< HEAD
         protected override void NetLeave(string why) => session.Cancel();
         protected override void NetMatchOver() => session.EndMatch();
+=======
+        // R533: the menu's own "경기 나가기" is the player's choice (a desertion in a public match under way); a leave
+        // the link decides on (a silent host) is not.
+        protected override void NetLeave(string why)
+        {
+            if (why == LeftByChoice) session.LeaveByChoice(); else session.Cancel(why);
+        }
+        protected override void NetMatchOver() => session.EndMatch();
+        protected override void NetSawResult() => session.SawResult();
+        // R624: the pieces picked on the entrance screen, with the leftovers drawn (SwordPickDraft.Final).
+        protected override Dictionary<ulong, PieceKind> NetSwordPicks() =>
+            session != null && session.SwordPicking ? session.SwordPicksFinal() : null;
+>>>>>>> main
         protected override void DrawLobby() { }
 
         void OnHostChanged(ulong previous, ulong next) => HostChanged(previous, next);
@@ -88,7 +121,11 @@ namespace ChessFight.RagdollLab.Net
             try
             {
                 SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
+<<<<<<< HEAD
                     Constants.k_nSteamNetworkingSend_Unreliable | Constants.k_nSteamNetworkingSend_NoNagle, Channel);
+=======
+                    SteamSend.Unreliable, Channel);
+>>>>>>> main
                 connected.Add(id);
             }
             finally

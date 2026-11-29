@@ -170,7 +170,19 @@ namespace ChessFight.RagdollLab
             sword.Networked = true;
             sword.Authority = NetIsHost;
             sword.LocalId = NetSelf;
+<<<<<<< HEAD
             sword.LeaveMatch = () => NetLeave("경기 나가기");
+=======
+            // R640 (승규 님 팀 시험: "경기 끝나고 탈주됨"): after the result the leave is no desertion.
+            sword.LeaveMatch = () => NetLeave(sword.Match != null && sword.Match.Finished ? LeftAfterResult : LeftByChoice);
+            // R624: a lobby match's pieces were picked on the entrance screen: the scene's pick waits for the shared start
+            // and then takes them (SwordFightMatch.PresetPicks), and its cards never show.
+            if (sword.Match != null)
+            {
+                sword.Match.PresetPicks = RealMatch ? NetSwordPicks : (Func<Dictionary<ulong, PieceKind>>)null;
+                sword.Match.StartHeld = () => !NetStarted;
+            }
+>>>>>>> main
             sword.ResetRound();
             SwordFightEdgeFloor.Current?.ClearAll();
             ResetStream();
@@ -206,6 +218,22 @@ namespace ChessFight.RagdollLab
             sword.Authority = true;
             sword.LocalId = 1;
             sword.LeaveMatch = null;
+<<<<<<< HEAD
+=======
+            if (RealMatch)
+            {
+                // A lobby match is leaving this scene, not returning to an offline test round.
+                // Keep its old pick HUD and simulation off until NetworkRuntime loads the lobby.
+                sword.UiWantsCursor = false;
+                sword.PieceRequest = null;
+                if (sword.Match != null) sword.Match.enabled = false;
+                sword.enabled = false;
+                ResetStream();
+                if (Trace) Log("sword match off; returning to lobby");
+                return;
+            }
+            if (sword.Match != null) { sword.Match.PresetPicks = null; sword.Match.StartHeld = null; }
+>>>>>>> main
             sword.ResetRound();
             sword.SpawnOffline();
             // Back offline with the piece it had.
@@ -237,8 +265,16 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the roster and the sides
 
+<<<<<<< HEAD
         void SyncSwordRoster()
         {
+=======
+        float nextSwordNameRefresh;
+        void SyncSwordRoster()
+        {
+            bool refreshNames = Time.unscaledTime >= nextSwordNameRefresh;
+            if (refreshNames) nextSwordNameRefresh = Time.unscaledTime + 1f;
+>>>>>>> main
             scratchIds.Clear();
             scratchIds.AddRange(pawns.Keys);
             foreach (ulong id in scratchIds)
@@ -254,7 +290,15 @@ namespace ChessFight.RagdollLab
                 if (team < 0) continue;   // a client waits for the host's word on the side
                 if (pawns.TryGetValue(entry.Key, out var pawn) && pawn != null)
                 {
+<<<<<<< HEAD
                     if (pawn.Team == team) continue;
+=======
+                    if (pawn.Team == team)
+                    {
+                        if (refreshNames) pawn.DisplayName = NetName(entry.Key);
+                        continue;
+                    }
+>>>>>>> main
                     RemoveFighter(entry.Key);   // drawn onto the other side: made again there
                 }
                 AddFighter(entry.Key, team);
@@ -386,7 +430,12 @@ namespace ChessFight.RagdollLab
         {
             var input = sword.ReadLocalInput();
             bool free = keys && (swordBed != null ? swordBed.KeysFree : sword.KeysFree && !KeysTaken);
+<<<<<<< HEAD
             skill = (free && Input.GetKeyDown(swordBed != null ? swordBed.skillKey : KeyCode.F)) || devSkill;
+=======
+            // R674: the match's F is the settings' 기물 스킬 key (GameKey.Use, F unless rebound); the test bed keeps its own.
+            skill = (free && (swordBed != null ? Input.GetKeyDown(swordBed.skillKey) : GameSettings.Pressed(GameKey.Use))) || devSkill;
+>>>>>>> main
             edge = (free && GameSettings.Pressed(GameKey.Skill)) || devEdge;
             edgeHeld = free && GameSettings.Held(GameKey.Skill);
             cancel = (free && GameSettings.Pressed(GameKey.Grab)) || devCancel;
@@ -452,6 +501,12 @@ namespace ChessFight.RagdollLab
                 Played(r, now);
                 var held = r.input;
                 var s = f.Skills;
+<<<<<<< HEAD
+=======
+                // R670: how old the picture that player aims by is (its own report: the round trip and its playback delay);
+                // its click cut leans to a foe over a wider cone for it (SwordFightPawn.AimPull).
+                f.ViewLag = (r.reportRtt + r.reportDelay) / 1000f;
+>>>>>>> main
                 // One skill key a step, and a click not in the same step as one: F then a quick click in one packet is
                 // the aim and then its use, not the click spent on the sword before the aim exists.
                 bool key = false;
@@ -586,7 +641,11 @@ namespace ChessFight.RagdollLab
         {
             var local = SwordReadLocal(true, out bool skill, out bool edge, out bool cancel, out bool edgeHeld);
             if (local.jump) myJumps = PressCount.Add(myJumps);
+<<<<<<< HEAD
             if (local.shove) myShoves = PressCount.Add(myShoves);
+=======
+            if (local.shove) { myShoves = PressCount.Add(myShoves); sword.Local?.NoteClick(); }   // R813: the feel log's click
+>>>>>>> main
             if (skill) mySkills = PressCount.Add(mySkills);
             if (edge) myAbilities = PressCount.Add(myAbilities);
             if (cancel) myAbilities2 = PressCount.Add(myAbilities2);
@@ -643,7 +702,11 @@ namespace ChessFight.RagdollLab
             NetHostSilence(silence);
             if (silence > SilenceTimeout)
             {
+<<<<<<< HEAD
                 message = "방장이 자세 전송을 멈췄어요. 경기를 나갑니다.";
+=======
+                message = "물리 계산을 맡은 PC가 자세 전송을 멈췄어요. 경기를 나갑니다.";
+>>>>>>> main
                 NetLeave(message);
             }
         }
@@ -795,7 +858,13 @@ namespace ChessFight.RagdollLab
                         grip = Vector3.Lerp(a.Grip, b.Grip, playT);
                         turn = Quaternion.Slerp(a.Turn, b.Turn, playT);
                     }
+<<<<<<< HEAD
                     f.ApplyRemote(b.Alive, b.Drawn, b.Protection, grip, turn, b.Respawn, b.Flash, b.Classic);
+=======
+                    // R808: with the frame's host time and the time drawn here, so a cut in it plays when the bodies get
+                    // there and finds its cutter by the time of its strike (SwordFightPawn.RemoteFlash).
+                    f.ApplyRemote(b.Alive, b.Drawn, b.Protection, grip, turn, b.Respawn, b.Flash, b.Classic, to.Time, playbackMs);
+>>>>>>> main
                 }
             // Frames older than the two drawn go.
             while (weaponFrames.Count > 2 && unchecked((int)(weaponFrames[1].Time - playFrom)) <= 0)
@@ -912,7 +981,11 @@ namespace ChessFight.RagdollLab
                 if (floor != null) foreach (var c in floor.Collapses) c.remote = false;
                 tick = lastTick;   // clients keep accepting "newer" snapshots
                 StartHostingGuard();
+<<<<<<< HEAD
                 message = "이 PC가 새 방장이 되었어요. 물리와 스킬을 이어서 계산해요.";
+=======
+                message = "이 PC가 물리 계산을 맡았어요. 물리와 스킬을 이어서 계산해요.";
+>>>>>>> main
             }
             else
             {
@@ -933,7 +1006,11 @@ namespace ChessFight.RagdollLab
                 if (floor != null) foreach (var c in floor.Collapses) c.remote = true;
                 StopHostingGuard();
                 lastTick = 0;
+<<<<<<< HEAD
                 message = $"방장이 {NetName(next)} 님으로 바뀌었어요.";
+=======
+                message = $"물리 담당 PC가 {NetName(next)} 님으로 바뀌었어요.";
+>>>>>>> main
             }
             foreach (var w in weaponFrames) spareWeapons.Push(w);
             weaponFrames.Clear();

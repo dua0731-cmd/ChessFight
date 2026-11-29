@@ -8,7 +8,11 @@ namespace ChessFight.ProtectKing
     public enum SpringPillarState { Ready, Warning, Extend, Hold, Retract, Cooldown }
     // StateDrivenMover: fired when a player comes close, not by ObstacleClock. Offline only
     // until the host sends its state (Docs/PawnRush/MAP_IMPORT.md).
+<<<<<<< HEAD
     public sealed class SpringPillar : Obstacle
+=======
+    public sealed class SpringPillar : MonoBehaviour
+>>>>>>> main
     {
         public ObstacleContext context;
         public Rigidbody Pillar;

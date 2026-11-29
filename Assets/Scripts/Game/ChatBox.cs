@@ -20,9 +20,9 @@ namespace ChessFight.Game
     // its text size; settings → 조작 can move the key that opens it.
     //
     // Closed: the key that opens it, and new lines floating for a few seconds.
-    // Tab opens it on the input line; Tab again moves 파티 → 팀 → 전체; Enter
-    // sends; Esc or the close button closes it. In a match a sent line closes it
-    // too, so the character moves again at once.
+    // Enter opens it on the input line; Tab moves 파티 → 팀 → 전체; Enter
+    // sends and closes it; Esc or the close button closes it too, so the
+    // character moves again at once. (Tab held open the 기보지 sheet, VoiceHud.)
     //
     // While it is open it holds the keyboard (KeysHeld): the scene's own keys
     // (Enter to start, Esc to leave or for a menu) and the character wait.
@@ -32,11 +32,15 @@ namespace ChessFight.Game
     [DisallowMultipleComponent]
     public sealed class ChatBox : MonoBehaviour
     {
-        public enum Layout { Hidden, Lobby, Match }
+        // R698 (the user 2026-11-17: "방 화면 채팅"): Room - over the waiting room of a room a player made (the entrance
+        // screen in its room layout), bottom left under the seats, with the match chat's look.
+        public enum Layout { Hidden, Lobby, Match, Room }
 
         // Above every scene's HUD (those keep the default, 0) and under the
         // loading screen (100).
         const float SortingOrder = 50f;
+        // R698: over the room screen (the entrance screen's panel is 100).
+        const float RoomSortingOrder = 110f;
         // Closed, a new line floats this long, the last FadeSeconds of it fading.
         const float RecentSeconds = 8f, FadeSeconds = 2f, NoteSeconds = 3f;
         const int PanelLines = 8, RecentLines = 4;
@@ -76,7 +80,7 @@ namespace ChessFight.Game
         bool open, picked, noteError, drawnOpen;
         int panelVersion = -1, recentVersion = -1, settingsVersion = -1, drawnScroll, scroll, submitFrame = -1, releasedFrame = -10;
         ChatChannel drawnChannel;
-        float noteUntil;
+        float noteUntil, drawnBacking;
         string noteText = "";
 
         bool HoldsKeys => open || submitFrame >= 0 || Time.frameCount - releasedFrame <= 1;
@@ -98,6 +102,10 @@ namespace ChessFight.Game
             closedHint = root.Q<VisualElement>("chat-closed");
             lines = root.Q<VisualElement>("chat-lines");
             field = root.Q<TextField>("chat-field");
+<<<<<<< HEAD
+=======
+            ImeGuard.Watch(field);   // R530: the IME on only while typing here (Korean), off in play
+>>>>>>> main
             entry = root.Q<VisualElement>("chat-entry");
             chip = root.Q<Label>("chat-channel");
             placeholder = root.Q<Label>("chat-placeholder");
@@ -162,7 +170,15 @@ namespace ChessFight.Game
         void Update()
         {
             if (box == null) return;
+<<<<<<< HEAD
             if (Where != lastWhere) { lastWhere = Where; picked = false; scroll = 0; }
+=======
+            if (Where != lastWhere)
+            {
+                lastWhere = Where; picked = false; scroll = 0;
+                if (ownedPanel != null) ownedPanel.sortingOrder = Where == Layout.Room ? RoomSortingOrder : SortingOrder;
+            }
+>>>>>>> main
             // No chat over the name screen (R85): it covers the lobby and its field has the keys.
             // No chat in the lobby at all since 10-17 (승규); matches keep theirs.
             if (Where == Layout.Hidden || Where == Layout.Lobby || log == null || !GameSettings.ChatOn || NameScreen.Showing)
@@ -172,7 +188,8 @@ namespace ChessFight.Game
                 return;
             }
             box.EnableInClassList("chat-lobby", Where == Layout.Lobby);
-            box.EnableInClassList("chat-match", Where == Layout.Match);
+            box.EnableInClassList("chat-match", Where == Layout.Match || Where == Layout.Room);
+            box.EnableInClassList("chat-room", Where == Layout.Room);
             Show(box, true);
 
             bool blocked = Blocked();
@@ -184,6 +201,7 @@ namespace ChessFight.Game
             }
             else if (open && submitFrame < 0)
             {
+                KeepCaretInside();
                 if (LegacyKeys.Down(KeyCode.Escape)) Close(true);
                 else if (EnterDown()) submitFrame = Time.frameCount;
                 else if (LegacyKeys.Down(KeyCode.Tab)) { channel = ChatText.Next(channel, Usable); picked = true; scroll = 0; }
@@ -195,14 +213,26 @@ namespace ChessFight.Game
             Refresh();
         }
 
+        // The IME preview inserts at the caret; one left past the end of a cleared line threw
+        // ArgumentOutOfRange (startIndex) every frame while composing Korean (11-11).
+        void KeepCaretInside()
+        {
+            int len = (field.value ?? "").Length;
+            if (field.cursorIndex > len || field.selectIndex > len) field.SelectRange(len, len);
+        }
+
         void OpenPanel()
         {
             if (!(picked && Usable(channel)))
-                channel = Where == Layout.Match
+                channel = Where == Layout.Room
+                    // R698: in a room, everyone in the room first.
+                    ? (Usable(ChatChannel.All) ? ChatChannel.All : Usable(ChatChannel.Team) ? ChatChannel.Team : ChatChannel.Party)
+                    : Where == Layout.Match
                     ? (Usable(ChatChannel.Team) ? ChatChannel.Team : Usable(ChatChannel.All) ? ChatChannel.All : ChatChannel.Party)
                     : (Usable(channel) ? channel : ChatChannel.Party);
             if (!Usable(channel)) return;
             open = true; scroll = 0;
+            KeepCaretInside();
             Refresh();
             // Shown this frame; if it cannot take the focus until laid out, Update
             // hands it over on the next.
@@ -223,13 +253,12 @@ namespace ChessFight.Game
             if (!open) return;
             string text = field.value ?? "";
             if (ChatText.Clean(text) == "") { Close(true); return; }
-            string refused = send?.Invoke(channel, text) ?? "채팅에 연결되지 않았어요.";
+            string refused = send?.Invoke(channel, text) ?? Loc.T("채팅에 연결되지 않았어요.");
             if (refused != "") { ShowNote(refused); return; }
             field.value = "";
             scroll = 0;
-            // The lobby keeps the chat open for the next line; a match gives the
-            // keys back to the character.
-            if (Where == Layout.Match) Close(false);
+            // A sent line closes the chat everywhere, so the keys go back at once.
+            Close(false);
         }
 
         void Pick(ChatChannel c)
@@ -279,6 +308,15 @@ namespace ChessFight.Game
                 for (int i = 0; i < 3; i++) box.EnableInClassList("chat-size-" + i, GameSettings.ChatSize == i);
                 if (closedKey != null) closedKey.text = GameSettings.KeyName(GameSettings.Key(GameKey.Chat));
             }
+            // R674, settings → 채팅 배경 진하기: a dark backing behind the match chat (clear at 0, as before).
+            float backing = Where == Layout.Match || Where == Layout.Room ? GameSettings.ChatBacking : 0f;
+            if (!Mathf.Approximately(backing, drawnBacking))
+            {
+                drawnBacking = backing;
+                recentVersion = -1;
+                if (panel != null)
+                    panel.style.backgroundColor = backing > 0f ? new StyleColor(Backing(backing)) : new StyleColor(StyleKeyword.Null);
+            }
             if (open && !Usable(channel)) channel = ChatText.Next(channel, Usable);
             Show(panel, open);
             Show(recent, !open);
@@ -288,7 +326,7 @@ namespace ChessFight.Game
             foreach (var c in Channels)
             {
                 if (open && c == channel) log.MarkRead(c);
-                int count = Usable(c) ? log.Unread(c) : 0;
+                int count = Usable(c) && Hears(c) ? log.Unread(c) : 0;
                 waiting += count;
                 if (tabs.TryGetValue(c, out var tab))
                 {
@@ -301,14 +339,14 @@ namespace ChessFight.Game
 
             if (chip != null)
             {
-                chip.text = ChatText.Label(channel);
+                chip.text = Loc.T(ChatText.Label(channel));
                 foreach (var c in Channels) chip.EnableInClassList("chat-chip-" + Key(c), c == channel);
             }
             // The input line is a strip of the channel it goes to.
             if (entry != null) foreach (var c in Channels) entry.EnableInClassList("chat-line-" + Key(c), c == channel);
             if (placeholder != null)
             {
-                placeholder.text = $"{ChatText.Label(channel)}에 말하기";
+                placeholder.text = Loc.F("{0}에 말하기", Loc.T(ChatText.Label(channel)));
                 Show(placeholder, string.IsNullOrEmpty(field.value));
             }
             bool error = noteError && now < noteUntil;
@@ -321,7 +359,7 @@ namespace ChessFight.Game
             }
             if (note != null)
             {
-                note.text = open && Where == Layout.Match ? "입력 중 · 이동 멈춤" : "";
+                note.text = open && Where == Layout.Match ? Loc.T("입력 중 · 이동 멈춤") : "";
                 Show(note, note.text != "");
             }
             if (scrolled != null) Show(scrolled, open && scroll > 0);
@@ -340,7 +378,7 @@ namespace ChessFight.Game
         void DrawPanel()
         {
             lines.Clear();
-            var all = log.In(channel).ToList();
+            var all = log.In(channel).Where(Shown).ToList();
             int end = Mathf.Max(0, all.Count - scroll), start = Mathf.Max(0, end - PanelLines);
             for (int i = start; i < end; i++) lines.Add(Row(all[i]));
         }
@@ -354,9 +392,14 @@ namespace ChessFight.Game
             for (int i = Mathf.Max(0, all.Count - RecentLines); i < all.Count; i++)
             {
                 var e = all[i];
+<<<<<<< HEAD
                 if (!Usable(e.Channel)) continue;
+=======
+                if (!Usable(e.Channel) || !Shown(e)) continue;
+>>>>>>> main
                 var row = Row(e);
                 row.AddToClassList("chat-recent-line");
+                if (drawnBacking > 0f) row.style.backgroundColor = Backing(drawnBacking);
                 recent.Add(row);
                 recentRows.Add(new KeyValuePair<ChatEntry, VisualElement>(e, row));
             }
@@ -381,8 +424,14 @@ namespace ChessFight.Game
             row.AddToClassList("chat-line-" + Key(e.Channel));
             if (e.Notice) { row.AddToClassList("chat-line-notice"); row.Add(Text(e.Text, "chat-notice")); return row; }
             if (e.Mine) row.AddToClassList("chat-line-me");
+<<<<<<< HEAD
             // The Steam name the line came from.
             var name = Text(e.Name, "chat-name");
+=======
+            // The Steam name the line came from (R792: another player's as "플레이어 N" while streamer mode hides names - a
+            // line kept from before it was turned on too; the view redraws on any settings change).
+            var name = Text(e.Mine || e.Sender == 0 ? e.Name : StreamerMode.Name(e.Sender, e.Name, false), "chat-name");
+>>>>>>> main
             name.AddToClassList("chat-name-" + Key(e.Channel));
             if (e.Mine) name.AddToClassList("chat-name-me");
             row.Add(name);
@@ -406,6 +455,14 @@ namespace ChessFight.Game
         }
 
         static string Key(ChatChannel c) => c == ChatChannel.Party ? "party" : c == ChatChannel.Team ? "team" : "all";
+
+        // R674, settings → 채팅 받기: the channels whose lines from others are shown (my own lines and notices always are).
+        static bool Hears(ChatChannel c) =>
+            GameSettings.ChatFrom == 0 || c == ChatChannel.Party || (GameSettings.ChatFrom == 1 && c == ChatChannel.Team);
+
+        static bool Shown(ChatEntry e) => e.Mine || e.Notice || Hears(e.Channel);
+
+        static Color Backing(float amount) => new Color(0f, 0f, 0f, .75f * amount);
 
         static void Show(VisualElement element, bool show)
         {

@@ -22,6 +22,10 @@ namespace ChessFight.PawnRush.Editor
         const string CodeKey = "ChessFight.R312.MiniGames.ValidateCode";
         // Unity deletes Temp on normal batch exit, so evidence belongs in its ignored Logs folder.
         const string Folder = "Logs/MiniGameValidation";
+<<<<<<< HEAD
+=======
+        const float RuntimeLimit = 1200f;   // s for the whole Play Mode run (a hang guard, not a speed target)
+>>>>>>> main
         static readonly List<string> errors = new List<string>();
         static GameObject holder;
         static MiniGameSection current;
@@ -104,8 +108,15 @@ namespace ChessFight.PawnRush.Editor
                         Need(boards.Length == 1, path + ": A must contain one shared board", issues);
                         if (boards.Length == 1)
                         {
+<<<<<<< HEAD
                             Need(boards[0].GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Square ")) == 64,
                                 path + ": A must contain 64 square cells", issues);
+=======
+                            // R543: the board goes with the team's size (6 x 6 to 10 x 8); a saved prefab holds one of them.
+                            int cells = boards[0].GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Square "));
+                            Need(Enumerable.Range(MiniGameScale.Min, MiniGameScale.Max - MiniGameScale.Min + 1).Any(n => MiniGameScale.PaintBoard(n).Count == cells),
+                                path + ": A must contain a board of 36, 48, 64 or 80 square cells, not " + cells, issues);
+>>>>>>> main
                             Need((root.transform.InverseTransformPoint(boards[0].transform.position) - new Vector3(0f, .4f, 4f)).sqrMagnitude < .0001f,
                                 path + ": A board is not centred between its stations", issues);
                         }
@@ -122,6 +133,7 @@ namespace ChessFight.PawnRush.Editor
                 finally { if (root != null) PrefabUtility.UnloadPrefabContents(root); }
             }
             var set = AssetDatabase.LoadAssetAtPath<PawnRushSectionSet>(SectionPrefabMenu.SectionSet);
+<<<<<<< HEAD
             Need(set != null && set.SlotCount == 7, "Missing seven-slot section set", issues);
             if (set != null && set.SlotCount >= 6)
                 foreach (var entry in new[] { (slot: 1, count: 3), (slot: 3, count: 4), (slot: 5, count: 3) })
@@ -129,6 +141,16 @@ namespace ChessFight.PawnRush.Editor
                     var list = set[entry.slot]?.prefabs;
                     int zone = entry.slot / 2;
                     var owned = MiniGamePrefabMenu.Games.Where(g => MiniGamePrefabMenu.Zone(g) == zone)
+=======
+            // R688: six slots, two of them mini-games. R691: the second one holds the late games G, H and I as well
+            Need(set != null && set.SlotCount == 6, "Missing six-slot section set", issues);
+            if (set != null && set.SlotCount >= 4)
+                foreach (var entry in new[] { (slot: 1, count: 3), (slot: 3, count: 7) })
+                {
+                    var list = set[entry.slot]?.prefabs;
+                    int pool = entry.slot / 2;
+                    var owned = MiniGamePrefabMenu.Games.Where(g => MiniGamePrefabMenu.Pool(g) == pool)
+>>>>>>> main
                         .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(MiniGamePrefabMenu.PrefabPath(g))).ToArray();
                     Need(owned.Length == entry.count && list != null && owned.All(p => p != null && list.Contains(p)),
                         "Missing generated mini-game choices at slot " + (entry.slot + 1), issues);
@@ -306,6 +328,13 @@ namespace ChessFight.PawnRush.Editor
 
         static void OnLog(string condition, string stack, LogType type)
         {
+<<<<<<< HEAD
+=======
+            // R516: the render pipeline's editor package logs this about its own ray-tracing shader asset the first time a
+            // capture asks for a render request in batch mode (Unity 6000.3, every run since): an editor asset message, not
+            // the game's. The picture is taken all the same.
+            if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+>>>>>>> main
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception)
                 errors.Add(condition + "\n" + stack);
         }
@@ -313,6 +342,7 @@ namespace ChessFight.PawnRush.Editor
         static void Tick()
         {
             if (!EditorApplication.isPlaying || stopping) return;
+<<<<<<< HEAD
             try
             {
                 if (EditorApplication.timeSinceStartup - beganAt > 180f)
@@ -320,6 +350,22 @@ namespace ChessFight.PawnRush.Editor
                 if (errors.Count > 0) throw new InvalidOperationException("Runtime error was logged: " + errors[0]);
                 if (phase == 0)
                 {
+=======
+            // R516: an error the editor itself logs in Play (the render pipeline's ".urtshader" message, see OnLog) pauses
+            // Play Mode when the Console's Error Pause is on; the run then waited for game time that never came (11-09:
+            // after room C's captures and at room F's start, 1200 s each).
+            if (EditorApplication.isPaused) EditorApplication.isPaused = false;
+            try
+            {
+                // R516: 180 s was enough for the R312 rooms; with the rooms' Blender art each first render in batch mode
+                // compiles its shaders, and the pad captures render every room (the first room alone took over 180 s).
+                if (EditorApplication.timeSinceStartup - beganAt > RuntimeLimit)
+                    throw new InvalidOperationException("Runtime smoke exceeded " + RuntimeLimit + " seconds");
+                if (errors.Count > 0) throw new InvalidOperationException("Runtime error was logged: " + errors[0]);
+                if (phase == 0)
+                {
+                    while (index < MiniGamePrefabMenu.Games.Length && !Wanted(MiniGamePrefabMenu.Games[index])) index++;
+>>>>>>> main
                     if (index >= MiniGamePrefabMenu.Games.Length) { StopPlay(0); return; }
                     if (holder != null) Object.DestroyImmediate(holder);
                     int game = MiniGamePrefabMenu.Games[index];
@@ -329,7 +375,12 @@ namespace ChessFight.PawnRush.Editor
                     holder.transform.SetPositionAndRotation(new Vector3(3f, 0f, -5f), Quaternion.Euler(0f, 37f, 0f));
                     var instance = Object.Instantiate(prefab, holder.transform, false);
                     current = instance.GetComponent<MiniGameSection>();
+<<<<<<< HEAD
                     instance.GetComponent<PawnRushSection>().Configure(1, 1200 + game, 6, ObstacleClock.Now);
+=======
+                    // R543: the games are checked at the size they were made for (five a side); -miniGameTeamSize 3..6 another
+                    instance.GetComponent<PawnRushSection>().Configure(1, 1200 + game, RuntimeTeamSize(), ObstacleClock.Now);
+>>>>>>> main
                     holder.SetActive(true);
                     Log("Runtime " + (index + 1) + "/10: " + instance.name);
                     Next(1); return;
@@ -338,7 +389,17 @@ namespace ChessFight.PawnRush.Editor
                 if (phase == 1)
                 {
                     CheckRuntimeWiring();
+<<<<<<< HEAD
                     if (current.GameIndex == PawnRushMissions.Paint) CheckDuplicatePaint();
+=======
+                    CheckPads();   // R516: the promotion pads are back in the palace sections
+                    CheckPropBoxes();
+                    CheckDirections();
+                    if (current.GameIndex == PawnRushMissions.Checkmate) CheckHuntFeedback();
+                    CapturePads(current);
+                    if (current.GameIndex == PawnRushMissions.Paint) CheckDuplicatePaint();
+                    if (current.GameIndex == PawnRushMissions.EnPassant) CheckDancers();
+>>>>>>> main
                     if (current.GameIndex == PawnRushMissions.CheckBlock) kingRenderers = KingRendererCount();
                     if (current.GameIndex == PawnRushMissions.Drawbridge || current.GameIndex == PawnRushMissions.Bells
                         || current.GameIndex == PawnRushMissions.KingEscort) Capture(current);
@@ -349,6 +410,12 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Require(current.Stations.Single(s => s.Team == Teams.White).Gate.IsOpen, "White completion did not open white gate");
                     Require(!current.Stations.Single(s => s.Team == Teams.Black).Gate.IsOpen, "White completion opened black gate");
+<<<<<<< HEAD
+=======
+                    var entry = current.transform.TransformPoint(Vector3.forward * 2f);
+                    Require(current.DirectionHint(Teams.White, entry).Contains("왼쪽 출구"), "Open gate guidance missed white's exit");
+                    Require(!current.DirectionHint(Teams.Black, entry).Contains("열렸"), "Black was directed to an open exit before completion");
+>>>>>>> main
                     current.Stations.Single(s => s.Team == Teams.Black).Game.ForceComplete();
                     Next(3); return;
                 }
@@ -380,6 +447,28 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
+<<<<<<< HEAD
+=======
+        // R516: -miniGameOnly G,H,I runs just those rooms (the letters of PawnRushMissions.Ids); without it, all ten.
+        static string[] onlyRooms;
+
+        static bool Wanted(int game)
+        {
+            if (onlyRooms == null)
+            {
+                var args = Environment.GetCommandLineArgs();
+                int at = Array.IndexOf(args, "-miniGameOnly");
+                onlyRooms = at >= 0 && at + 1 < args.Length
+                    ? args[at + 1].Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray()
+                    : new string[0];
+            }
+            if (onlyRooms.Length == 0) return true;
+            string id = PawnRushMissions.Ids[game];
+            return onlyRooms.Any(r => id.Equals(r, StringComparison.OrdinalIgnoreCase)
+                                      || id.StartsWith(r + "_", StringComparison.OrdinalIgnoreCase));
+        }
+
+>>>>>>> main
         static void Next(int value)
         {
             phase = value; phaseAt = EditorApplication.timeSinceStartup; fixedAt = Time.fixedTime;
@@ -403,6 +492,141 @@ namespace ChessFight.PawnRush.Editor
                 "Static shell duplicated or missing");
         }
 
+<<<<<<< HEAD
+=======
+        // R543: the team size the runtime check builds the games for (the command line's -miniGameTeamSize, else five).
+        static int RuntimeTeamSize()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-miniGameTeamSize");
+            return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int n) ? MiniGameScale.Clamp(n) : MiniGameScale.Baseline;
+        }
+
+        static void CheckDirections()
+        {
+            var entry = current.transform.TransformPoint(new Vector3(0f, 1f, -5f));
+            var beyond = current.transform.TransformPoint(Vector3.forward * 35f);
+            foreach (var station in current.Stations)
+            {
+                int team = station.Team;
+                bool white = team == Teams.White;
+                bool shared = current.GameIndex == PawnRushMissions.Paint;
+                string entrance = current.DirectionHint(team, entry);
+                Require(entrance != null && entrance.Contains(shared ? (white ? "밝은 칸" : "어두운 칸") : (white ? "왼쪽" : "오른쪽")), "Incorrect team direction at entrance");
+                Require(current.DirectionHint(team, beyond) == null, "Direction persisted beyond the exit");
+                var labels = station.GetComponentsInChildren<TextMesh>().Where(t => t.GetComponent<Renderer>().enabled).ToArray();
+                Require(labels.Any(t => t.name == "Team entrance label" && t.text.StartsWith(Teams.Name(team)))
+                        && labels.Any(t => t.name == "Team exit label" && t.text == Teams.Name(team) + "팀 출구"), "Missing team plaques");
+                var otherSide = current.transform.TransformPoint(new Vector3(white ? 12f : -12f, 1f, 12f));
+                Require(shared || current.DirectionHint(team, otherSide).Contains("상대 진영"), "No correction in the other team's lane");
+            }
+        }
+
+        static void CheckHuntFeedback()
+        {
+            var game = (MgCheckmate)current.Stations[0].Game;
+            var hunt = new CheckmateHunt(game.Total);
+            var data = new byte[PawnRushNetState.BlockBytes];
+            void Apply()
+            {
+                var block = new NetBlock(data, 0, data.Length);
+                foreach (var king in hunt.All) block.U16(CheckmateHunt.Pack(king));
+                block.U8(hunt.Captured);
+                block.At = 0;
+                game.ReadNet(ref block);
+            }
+            hunt.All[0].State = CheckmateHunt.KingState.Captured;
+            Apply();
+            Require(game.Done == 1 && !game.HuntHint.Contains("포획"), "First snapshot replayed an old capture");
+            hunt.All[1].State = CheckmateHunt.KingState.Frozen;
+            Apply();
+            Require(game.HuntHint.Contains("다이빙"), "Frozen king has no capture prompt");
+            hunt.All[1].State = CheckmateHunt.KingState.Captured;
+            Apply();
+            Apply();
+            Require(game.Done == 2 && game.HuntHint.Contains("2 / " + game.Total), "Capture feedback repeated or lost the tally");
+            game.ResetGame();
+            Require(game.Done == 0 && !game.HuntHint.Contains("포획"), "Capture feedback survived round reset");
+        }
+
+        // R520: in the ballroom (F) every statue shows its doll and nothing else - the team band ring, the capture halo and
+        // the doll with its key draw; the game's pawn and R312's code costume do not (in Play they stayed on, 11-09) - and
+        // each has its MiniGameDancerLook (the doll's glow in the capture window).
+        static void CheckDancers()
+        {
+            int statues = 0;
+            foreach (var station in current.Stations)
+                foreach (var t in station.Game.GetComponentsInChildren<Transform>(true))
+                {
+                    var look = t.name.StartsWith("Statue ") ? t.Find("Look") : null;
+                    if (look == null) continue;
+                    statues++;
+                    var stray = look.GetComponentsInChildren<Renderer>(true)
+                        .Where(r => r.enabled && r.name != "Ring" && !(r is LineRenderer)
+                                    && !r.GetComponentsInParent<Transform>(true).Any(p => p.parent == look && (p.name == "MODEL_Ride" || p.name == "MODEL_Key")))
+                        .Select(r => r.name).Distinct().ToList();
+                    Require(stray.Count == 0, "Ballroom statue shows more than its doll: " + station.name + " " + t.name + " (" + string.Join(", ", stray) + ")");
+                    Require(look.Find("MODEL_Ride") != null && t.GetComponent<MiniGameDancerLook>() != null, "Ballroom statue has no doll: " + station.name + " " + t.name);
+                }
+            int expected = 2 * EnPassantField.For(current.GetComponent<PawnRushSection>().TeamSize).Count;
+            Require(statues == expected, "Ballroom: " + statues + " statues, expected " + expected);
+            Log("Ballroom dancers: all " + statues + " statues show only their dolls");
+        }
+
+        // R516: each station's promotion pad is there, lies on the dais (a ray from above lands on the floor it is drawn on),
+        // and nothing solid stands in the room a pawn needs on it. Pictures (no collider) are left to the captures.
+        static void CheckPads()
+        {
+            var up = current.transform.up;
+            foreach (var station in current.Stations)
+            {
+                var pad = station.Promotion;
+                Require(pad != null, "No promotion pad: " + station.name);
+                Vector3 at = pad.transform.position;
+                bool floor = Physics.Raycast(at + up * 1.5f, -up, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore);
+                float off = floor ? Vector3.Dot(hit.point - at, up) : float.NaN;
+                Require(floor && Mathf.Abs(off) < .06f, "Promotion pad not on the dais: " + station.name
+                    + (floor ? $" ({off:F2} m from {hit.collider.name})" : " (no floor under it)"));
+                var solid = Physics.OverlapBox(at + up * 1.1f, new Vector3(StationPromotion.Half * .9f, .9f, StationPromotion.Half * .9f),
+                    pad.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+                Require(solid.Length == 0, "Something solid over the promotion pad: " + station.name + " ("
+                    + string.Join(", ", solid.Select(c => c.name)) + ")");
+                Log($"Promotion pad {station.name}: on {hit.collider.name} ({off:F3} m), nothing solid over it");
+            }
+        }
+
+        // 11-22 (the repair wing's invisible wall on its entry band): a prop box group ("PROP_COL <model>",
+        // MiniGameModels.TableBoxes) belongs in the frame the model hangs in, never beside the model under its own turned
+        // pivot - there the table lands mirrored, where no prop stands.
+        static void CheckPropBoxes()
+        {
+            int groups = 0;
+            foreach (var t in current.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("PROP_COL ")) continue;
+                groups++;
+                string model = t.name.Substring("PROP_COL ".Length);
+                Require(t.parent == null || t.parent.Find(model) == null,
+                    "Prop boxes laid in their model's turned frame (boxes where no prop stands): " + t.parent.name + "/" + t.name);
+            }
+            Log("Prop box groups: " + groups + ", none in a model's own frame");
+        }
+
+        // Each pad from inside the room - over the entry band, halfway to the middle, above a pawn's eye - so a person can
+        // see what stands round it. (6.5 m south of the pad was outside the entry wall: the indoor rooms showed its back.)
+        static void CapturePads(MiniGameSection level)
+        {
+            foreach (var station in level.Stations)
+            {
+                var pad = station.Promotion;
+                if (pad == null) continue;
+                Vector3 local = level.transform.InverseTransformPoint(pad.transform.position);
+                string name = PawnRushMissions.Ids[level.GameIndex] + "_pad_" + (station.Team == Teams.White ? "white" : "black");
+                CaptureView(level, name, new Vector3(local.x * .5f, local.y + 4.6f, 2.5f), local + new Vector3(0f, .5f, .3f), 55f);
+            }
+        }
+
+>>>>>>> main
         static bool Finite(Vector3 v) => !float.IsNaN(v.x) && !float.IsInfinity(v.x)
             && !float.IsNaN(v.y) && !float.IsInfinity(v.y) && !float.IsNaN(v.z) && !float.IsInfinity(v.z);
 
@@ -435,10 +659,22 @@ namespace ChessFight.PawnRush.Editor
 
         static void Capture(MiniGameSection level)
         {
+<<<<<<< HEAD
+=======
+            string id = PawnRushMissions.Ids[level.GameIndex];
+            CaptureView(level, id + "_entry", new Vector3(0f, 4f, 1f), new Vector3(0f, 3.5f, 22f), 82f);
+            CaptureView(level, id + "_overview", new Vector3(-12f, 38f, -26f), new Vector3(0f, 3f, 17f), 48f);
+        }
+
+        // One picture of the section from `eye` toward `target` (both in the section's frame) into the validation folder.
+        static void CaptureView(MiniGameSection level, string name, Vector3 eye, Vector3 target, float fieldOfView)
+        {
+>>>>>>> main
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
                 Log("NOT RUN: visual capture unavailable with the null graphics device"); return;
             }
+<<<<<<< HEAD
             foreach (string view in new[] { "entry", "overview" })
             {
                 Vector3 eye = view == "entry" ? new Vector3(0f, 4f, 1f) : new Vector3(-12f, 38f, -26f);
@@ -475,6 +711,45 @@ namespace ChessFight.PawnRush.Editor
                     if (picture != null) Object.DestroyImmediate(picture);
                     texture.Release(); Object.DestroyImmediate(texture);
                 }
+=======
+            // R516: -miniGameNoCapture runs the checks without pictures (11-09 in batch mode the editor stopped advancing
+            // frames after the first room's captures, the rooms' art in).
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-miniGameNoCapture") >= 0)
+            {
+                Log("NOT RUN: capture " + name + " (-miniGameNoCapture)"); return;
+            }
+            captureCamera.transform.position = level.transform.TransformPoint(eye);
+            captureCamera.transform.LookAt(level.transform.TransformPoint(target), level.transform.up);
+            captureCamera.fieldOfView = fieldOfView;
+            captureCamera.aspect = 1.5f;
+            var texture = new RenderTexture(1536, 1024, 24, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Texture2D picture = null;
+            try
+            {
+                texture.Create();
+                var request = new RenderPipeline.StandardRequest { destination = texture };
+                if (GraphicsSettings.currentRenderPipeline != null)
+                {
+                    Require(RenderPipeline.SupportsRenderRequest(captureCamera, request),
+                        "URP does not support this capture request");
+                    RenderPipeline.SubmitRenderRequest(captureCamera, request);
+                }
+                else { captureCamera.targetTexture = texture; captureCamera.Render(); captureCamera.targetTexture = null; }
+                RenderTexture.active = texture;
+                picture = new Texture2D(texture.width, texture.height, TextureFormat.RGB24, false);
+                picture.ReadPixels(new Rect(0f, 0f, texture.width, texture.height), 0, 0);
+                picture.Apply();
+                string path = Path.Combine(Folder, name + ".png");
+                File.WriteAllBytes(path, picture.EncodeToPNG());
+                Log("Captured " + path);
+            }
+            finally
+            {
+                RenderTexture.active = before;
+                if (picture != null) Object.DestroyImmediate(picture);
+                texture.Release(); Object.DestroyImmediate(texture);
+>>>>>>> main
             }
         }
 

@@ -1,6 +1,10 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+<<<<<<<< HEAD:Assets/Materials/Lab_Hazard.mat
 --- !u!114 &-3319991209604124043
+========
+--- !u!114 &-7790244272942599850
+>>>>>>>> main:Assets/Resources/RoyalObservatory/Materials/RO_BlackEnamel.mat
 MonoBehaviour:
   m_ObjectHideFlags: 11
   m_CorrespondingSourceObject: {fileID: 0}
@@ -20,7 +24,11 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+<<<<<<<< HEAD:Assets/Materials/Lab_Hazard.mat
   m_Name: Lab_Hazard
+========
+  m_Name: RO_BlackEnamel
+>>>>>>>> main:Assets/Resources/RoyalObservatory/Materials/RO_BlackEnamel.mat
   m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -82,6 +90,7 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+<<<<<<<< HEAD:Assets/Materials/Lab_Hazard.mat
     - unity_Lightmaps:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -113,19 +122,38 @@ Material:
     - _EnvironmentReflections: 1
     - _GlossMapScale: 1
     - _Glossiness: 0.35
+========
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+>>>>>>>> main:Assets/Resources/RoyalObservatory/Materials/RO_BlackEnamel.mat
     - _GlossyReflections: 1
     - _Metallic: 0
-    - _Mode: 0
     - _OcclusionStrength: 1
+<<<<<<<< HEAD:Assets/Materials/Lab_Hazard.mat
     - _Parallax: 0.02
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _Smoothness: 0.35
+========
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _Smoothness: 0.7
+>>>>>>>> main:Assets/Resources/RoyalObservatory/Materials/RO_BlackEnamel.mat
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+<<<<<<<< HEAD:Assets/Materials/Lab_Hazard.mat
     - _UVSec: 0
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
@@ -135,5 +163,14 @@ Material:
     - _Color: {r: 0.93, g: 0.29999995, b: 0.23999992, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+========
+    - _WorkflowMode: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.012, g: 0.012, b: 0.014, a: 1}
+    - _Color: {r: 0.012, g: 0.012, b: 0.014, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
+>>>>>>>> main:Assets/Resources/RoyalObservatory/Materials/RO_BlackEnamel.mat
   m_BuildTextureStacks: []
   m_AllowLocking: 1

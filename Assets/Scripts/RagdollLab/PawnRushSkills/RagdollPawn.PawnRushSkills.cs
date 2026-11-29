@@ -34,6 +34,18 @@ namespace ChessFight.RagdollLab
         // 10-26: the bishop's X rope (RagdollPawn.BishopLasso.cs): thrown; round a piece's waist (size: its length); let go
         // (count 1: a taut rope threw the piece; size: how far it was stretched); snapped; come back empty.
         BishopRopeThrow, BishopRopeHook, BishopRopeRelease, BishopRopeSnap, BishopRopeMiss,
+<<<<<<< HEAD
+=======
+        // R652: Pawn Rush movement moments, sent on the host's timed effect stream like the skills' so every PC hears
+        // them where it sees them (RagdollPawn.CourseSounds.cs): the dive; a hand taking hold (a pawn, a thing, a wall,
+        // a rope); a jump off the floor (count 1: a vault off a ledge); a landing (count 0 on the feet, 1 a flop on
+        // the body; size: how fast it came down, m/s). A PC that does not know a kind skips it.
+        CourseDive, CourseGrab, CourseJump, CourseLand,
+        // 2026-11-17 (승규 "온라인 참가자 pc 에서도 다 들리게 해"): a course obstacle knocked this pawn away (by: the pawn; count:
+        // the course's kind of hit; size: how hard, 0..1), raised where the knock-back is given and sent on like the
+        // movement moments so every PC hears it (Gameplay.CourseHitSound, CourseHitRelay). Last, so no kind's number moves.
+        CourseHit,
+>>>>>>> main
     }
 
     public struct SkillFxEvent
@@ -167,8 +179,13 @@ namespace ChessFight.RagdollLab
         public static string SkillName(PieceKind kind) => kind switch
         {
             PieceKind.Pawn => "첫 두 걸음",
+<<<<<<< HEAD
             PieceKind.Knight => "포크 도약",
             PieceKind.Bishop => "지키는 X자 덫",
+=======
+            PieceKind.Knight => "꺾어 도약",   // R666: the promotion card's name (was "포크 도약")
+            PieceKind.Bishop => "교차 밧줄",   // R666: the promotion card's name (was "지키는 X자 덫")
+>>>>>>> main
             PieceKind.Rook => "직선 사슬 견인",
             PieceKind.Queen => "팔방 밀치기",
             PieceKind.King => "왕의 부름",
@@ -270,6 +287,10 @@ namespace ChessFight.RagdollLab
         void PreSkills()
         {
             if (PawnRushSkills == null) return;
+<<<<<<< HEAD
+=======
+            RecordSkillTrail();      // R819: where this piece is, for the online casters' look-back (RagdollPawn.SkillLag.cs)
+>>>>>>> main
             skillMoveRaw = input.move;
             skillGrabRaw = input.grab;
             PreLassoDrag();          // 10-26: a bishop's rope's drag of the last step taken off before the run
@@ -380,7 +401,11 @@ namespace ChessFight.RagdollLab
             aimLocked = false;
             knightTapped = false;
             knightTarget = knightCandidate = null;
+<<<<<<< HEAD
             SkillDetail = "";
+=======
+            SkillDetail = Loc.T("");
+>>>>>>> main
             HideSkillMarks();
             ClearKingCall();
             ClearRookChain();
@@ -599,7 +624,11 @@ namespace ChessFight.RagdollLab
                         {
                             skillStage = SkillStage.Link;
                             stageTime = 0f;
+<<<<<<< HEAD
                             SkillDetail = pawnTarget != null ? $"연결 (F 한 번 더 → {pawnTarget.DisplayName})" : "연결 (대상 없음)";
+=======
+                            SkillDetail = pawnTarget != null ? Loc.F("연결 (F 한 번 더 → {0})", pawnTarget.DisplayName) : Loc.T("연결 (대상 없음)");
+>>>>>>> main
                         }
                         else FinishPawn(s, true);
                     }
@@ -608,7 +637,11 @@ namespace ChessFight.RagdollLab
                     stageTime += dt;
                     // R153 (plan v0.3 §3): the second step only goes for someone: a downed teammate or a standing enemy in front.
                     pawnTarget = SeekTarget(s);
+<<<<<<< HEAD
                     SkillDetail = pawnTarget != null ? $"연결 (F 한 번 더 → {pawnTarget.DisplayName})" : "연결 (대상 없음)";
+=======
+                    SkillDetail = pawnTarget != null ? Loc.F("연결 (F 한 번 더 → {0})", pawnTarget.DisplayName) : Loc.T("연결 (대상 없음)");
+>>>>>>> main
                     if (press) pawnBuffered = true;
                     if (pawnBuffered && stageTime >= s.pawnLinkMin && State == PawnState.Active && !Climbing)
                     {
@@ -642,9 +675,15 @@ namespace ChessFight.RagdollLab
                 if (other == null || other == this || other.SkillUntargetable || other.chainCarry) continue;
                 bool ally = IsAllyOf(other);
                 if (ally ? !other.DownedForHelp : !IsEnemyOf(other) || other.State != PawnState.Active) continue;
+<<<<<<< HEAD
                 Vector3 d = other.bodies[0].position - me;
                 if (Mathf.Abs(d.y) > 1.2f || Flat(d).magnitude > s.pawnSeekRange) continue;
                 float angle = Vector3.Angle(aim, Flat(d));
+=======
+                // R819: where it is, or where this pawn's player saw it (online), whichever is nearer the aim.
+                float angle = SeekAngle(s, aim, me, other.bodies[0].position);
+                if (SeenBy(other, out var seen, out _, out _)) angle = Mathf.Min(angle, SeekAngle(s, aim, me, seen));
+>>>>>>> main
                 if (angle > bestAngle) continue;
                 best = other;
                 bestAngle = angle;
@@ -652,6 +691,19 @@ namespace ChessFight.RagdollLab
             return best;
         }
 
+<<<<<<< HEAD
+=======
+        /// <summary>How far off the aim (degrees) a piece at <paramref name="hips"/> is for the pawn's second step; past its reach
+        /// or its height, more than any angle.</summary>
+        static float SeekAngle(PawnRushSkillParams s, Vector3 aim, Vector3 me, Vector3 hips)
+        {
+            Vector3 d = hips - me;
+            // R819: a target up in a jump (its hips about 0.9 m up) is still in front of the pawn (was 1.2 m both ways).
+            if (d.y < -1.2f || d.y > s.pawnSeekUp || Flat(d).magnitude > s.pawnSeekRange) return float.MaxValue;
+            return Vector3.Angle(aim, Flat(d));
+        }
+
+>>>>>>> main
         /// <summary>The second step bends onto its target as it goes.</summary>
         void SteerToTarget()
         {
@@ -677,14 +729,22 @@ namespace ChessFight.RagdollLab
             StartDash(s.pawnStepSpeed, distance / Mathf.Max(0.1f, s.pawnStepSpeed));
             skillStage = SkillStage.Active;
             stageTime = 0f;
+<<<<<<< HEAD
             SkillDetail = n == 1 ? "첫 걸음" : $"두 번째 걸음 → {(pawnTarget != null ? pawnTarget.DisplayName : "?")}";
+=======
+            SkillDetail = n == 1 ? Loc.T("첫 걸음") : Loc.F("두 번째 걸음 → {0}", pawnTarget != null ? pawnTarget.DisplayName : "?");
+>>>>>>> main
             Fx(SkillFxKind.PawnStep, pawnTarget, FeetPoint, skillDir, n);
         }
 
         void FinishPawn(PawnRushSkillParams s, bool bothSteps)
         {
             skillStage = SkillStage.None;
+<<<<<<< HEAD
             SkillDetail = "";
+=======
+            SkillDetail = Loc.T("");
+>>>>>>> main
             float cooldown = bothSteps ? s.pawnCooldown : s.pawnCooldownOneStep;
             if (pawnHelped) cooldown -= s.helpCooldownCut;
             StartCooldown(cooldown);
@@ -708,6 +768,7 @@ namespace ChessFight.RagdollLab
                     continue;
                 }
                 if (pawnStepHit || !IsEnemyOf(other) || other.SkillUntargetable) continue;
+<<<<<<< HEAD
                 skillHitSet.Add(other);
                 pawnStepHit = true;
                 float angle = AxisAngle(other, skillDir);
@@ -721,6 +782,56 @@ namespace ChessFight.RagdollLab
                 // The step stops on the piece it hit; the pawn itself takes nothing back (폰 불이익 없음).
                 dashLeft = Mathf.Min(dashLeft, 0.02f);
             }
+=======
+                PawnStepHit(s, other, "");
+            }
+            if (pawnStepHit) return;
+            // R819 (사용자 "뛰고 계속 움직이니까 스킬이 안 걸릴 때도 있어"): the sphere above sits at chest height (0.5 m), so an
+            // enemy up in a jump went over it, and online the host's enemy was a step past where the pawn's player saw it.
+            // An enemy whose body (hips to head) is within pawnHitBody across the ground of the step's front, from just under
+            // the pawn's hips up to pawnHitUp over them, is hit too - where it is, or (online) where its player saw it.
+            Vector3 me = bodies[0].position;
+            foreach (var other in All)
+            {
+                if (other == null || other == this || skillHitSet.Contains(other) || !IsEnemyOf(other) || other.SkillUntargetable
+                    || other.State == PawnState.Ragdoll || other.chainCarry || other.kingCarry) continue;
+                bool reach = StepReaches(s, at, me, other.bodies[0].position, other.bodies[(int)BodyId.Head].position);
+                string how = "";
+                if (!reach && SeenBy(other, out var seenHips, out _, out var seenHead) && StepReaches(s, at, me, seenHips, seenHead))
+                {
+                    reach = true;
+                    how = " (보인 자리)";
+                }
+                if (!reach) continue;
+                PawnStepHit(s, other, how);
+                return;
+            }
+        }
+
+        /// <summary>R819: the step's front at <paramref name="at"/> meets a piece whose hips and head are here.</summary>
+        static bool StepReaches(PawnRushSkillParams s, Vector3 at, Vector3 me, Vector3 hips, Vector3 head)
+        {
+            float up = hips.y - me.y;
+            if (up < -0.5f || up > s.pawnHitUp) return false;
+            Vector3 body = Vector3.Lerp(hips, head, 0.5f);
+            return Flat(body - at).magnitude <= s.pawnHitBody;
+        }
+
+        void PawnStepHit(PawnRushSkillParams s, RagdollPawn other, string how)
+        {
+            skillHitSet.Add(other);
+            pawnStepHit = true;
+            float angle = AxisAngle(other, skillDir);
+            bool diagonal = angle > s.pawnFrontAngle && angle <= s.pawnDiagonalAngle;
+            string result = diagonal
+                ? SkillHit(other, skillDir * s.pawnKnockPush + Vector3.up * s.pawnKnockLift, true, "폰 대각")
+                : SkillHit(other, skillDir * s.pawnFrontPush, false, "폰 정면");
+            string kind = diagonal ? "대각" : angle > s.pawnDiagonalAngle ? "바로 옆" : "곧게";
+            Fx(SkillFxKind.PawnHit, other, SkillContact(other), skillDir, diagonal ? 1 : 0);
+            Log($"폰 {pawnStep}걸음 → {other.DisplayName}: {kind} {angle:0}° → {result}{how}");
+            // The step stops on the piece it hit; the pawn itself takes nothing back (폰 불이익 없음).
+            dashLeft = Mathf.Min(dashLeft, 0.02f);
+>>>>>>> main
         }
 
         void HelpUp(PawnRushSkillParams s, RagdollPawn ally)
@@ -761,7 +872,11 @@ namespace ChessFight.RagdollLab
                     }
                     skillStage = SkillStage.Windup;
                     stageTime = 0f;
+<<<<<<< HEAD
                     SkillDetail = $"준비 (뒷발로 섬) → {knightTarget.DisplayName}";
+=======
+                    SkillDetail = Loc.F("준비 (뒷발로 섬) → {0}", knightTarget.DisplayName);
+>>>>>>> main
                     break;
                 case SkillStage.Windup:
                     // Not rooted: a running knight keeps its speed into the leap (D2).
@@ -778,16 +893,40 @@ namespace ChessFight.RagdollLab
                     {
                         // Caught a ledge on the way: the leap ends there, no landing shock.
                         skillStage = SkillStage.None;
+<<<<<<< HEAD
                         SkillDetail = "";
+=======
+                        SkillDetail = Loc.T("");
+>>>>>>> main
                         knightTarget = null;
                         StartCooldown(s.knightCooldown);
                     }
                     else if (knightAir > 0.2f && Grounded)
                     {
+<<<<<<< HEAD
                         KnightLand(s);
                         skillStage = SkillStage.Recovery;
                         stageTime = 0f;
                         SkillDetail = "착지 후딜";
+=======
+                        // R646: came down without the head but right on top of its target (it jumped under the knight or
+                        // ducked out of the window at the last moment): that still takes it.
+                        var t = knightTarget;
+                        if (!knightTapped && t != null && t.State == PawnState.Active && !skillHitSet.Contains(t))
+                        {
+                            Vector3 d = t.bodies[0].position - bodies[0].position;
+                            if (Flat(d).magnitude <= s.knightLandCatch && Mathf.Abs(d.y) <= 1.5f)
+                            {
+                                var h = t.bodies[(int)BodyId.Head];
+                                var hc = h.GetComponent<Collider>();
+                                StompOn(t, new Vector3(h.position.x, hc != null ? hc.bounds.max.y : h.position.y + 0.12f, h.position.z), s, false);
+                            }
+                        }
+                        KnightLand(s);
+                        skillStage = SkillStage.Recovery;
+                        stageTime = 0f;
+                        SkillDetail = Loc.T("착지 후딜");
+>>>>>>> main
                         knightCandidate = knightTarget = null;
                     }
                     break;
@@ -797,7 +936,11 @@ namespace ChessFight.RagdollLab
                     if (stageTime >= s.knightLandRecovery)
                     {
                         skillStage = SkillStage.None;
+<<<<<<< HEAD
                         SkillDetail = "";
+=======
+                        SkillDetail = Loc.T("");
+>>>>>>> main
                         StartCooldown(s.knightCooldown);
                     }
                     break;
@@ -820,18 +963,49 @@ namespace ChessFight.RagdollLab
             {
                 if (other == null || other == this || !IsEnemyOf(other) || other.State != PawnState.Active || other.SkillUntargetable
                     || other.chainCarry || other.kingCarry) continue;
+<<<<<<< HEAD
                 Vector3 d = other.bodies[0].position - me;
                 float across = Flat(d).magnitude;
                 if (across < s.knightTargetMin || across > s.knightTargetMax || Mathf.Abs(d.y) > s.knightTargetHeight) continue;
                 float angle = Vector3.Angle(flatAim, Flat(d));
                 if (angle > bestAngle) continue;
                 if (!ClearSight(eye, other.bodies[(int)BodyId.Head].position)) continue;
+=======
+                // R819: where it is, or (online, on the host) where this knight's player saw it - the knight's own screen
+                // lit the target from that picture, and a running enemy was often past the 9 m or the 60° by the press.
+                Vector3 head = other.bodies[(int)BodyId.Head].position;
+                float angle = KnightAngle(s, flatAim, me, other.bodies[0].position);
+                if (SeenBy(other, out var seenHips, out _, out var seenHead))
+                {
+                    float seen = KnightAngle(s, flatAim, me, seenHips);
+                    if (seen < angle && ClearSight(eye, seenHead))
+                    {
+                        angle = seen;
+                        head = seenHead;
+                    }
+                }
+                if (angle > bestAngle) continue;
+                if (!ClearSight(eye, head)) continue;
+>>>>>>> main
                 best = other;
                 bestAngle = angle;
             }
             return best;
         }
 
+<<<<<<< HEAD
+=======
+        /// <summary>How far off the aim (degrees) a piece at <paramref name="hips"/> is for the knight's leap; out of its range or
+        /// its height difference, more than any angle.</summary>
+        static float KnightAngle(PawnRushSkillParams s, Vector3 flatAim, Vector3 me, Vector3 hips)
+        {
+            Vector3 d = hips - me;
+            float across = Flat(d).magnitude;
+            if (across < s.knightTargetMin || across > s.knightTargetMax || Mathf.Abs(d.y) > s.knightTargetHeight) return float.MaxValue;
+            return Vector3.Angle(flatAim, Flat(d));
+        }
+
+>>>>>>> main
         /// <summary>Nothing solid (pieces and loose things do not count) between two points.</summary>
         bool ClearSight(Vector3 from, Vector3 to)
         {
@@ -871,7 +1045,11 @@ namespace ChessFight.RagdollLab
             skillHitSet.Clear();
             skillStage = SkillStage.Active;
             stageTime = 0f;
+<<<<<<< HEAD
             SkillDetail = target != null ? $"도약 → {target.DisplayName}" : "도약";
+=======
+            SkillDetail = target != null ? Loc.F("도약 → {0}", target.DisplayName) : Loc.T("도약");
+>>>>>>> main
             Fx(SkillFxKind.KnightLeap, target, p - Vector3.up * standHeight, skillDir, fromFloor ? 0 : 1);
             if (target != null) Fx(SkillFxKind.KnightHome, target, knightSpot, skillDir);
             Log($"나이트: {(target != null ? target.DisplayName : "?")}에게 도약 ({across:0.0} m, 체공 {knightFlight:0.00}초)");
@@ -935,6 +1113,7 @@ namespace ChessFight.RagdollLab
                 if (other == null || other == this || !IsEnemyOf(other) || other.State == PawnState.Ragdoll || skillHitSet.Contains(other)) continue;
                 // R129: judged against the head, closing on each other counts; the target a little more readily.
                 bool locked = other == knightTarget;
+<<<<<<< HEAD
                 float closing = vy - other.bodies[0].linearVelocity.y;
                 if (locked ? closing > 1.5f : vy > 1f || closing > -1f) continue;
                 var headCollider = other.bodies[(int)BodyId.Head].GetComponent<Collider>();
@@ -952,10 +1131,67 @@ namespace ChessFight.RagdollLab
                 knightSpot = PredictLanding(bodies[0].position, bodies[0].linearVelocity, Mathf.Max(0.01f, -Physics.gravity.y));
                 SkillDetail = "머리 찍고 착지";
                 Log($"나이트 → {other.DisplayName}: 머리 찍기 → {result}, 바로 옆에 착지");
+=======
+                // R646 (승규 님 "상대가 점프를 하면 그게 상쇄가 돼"): the locked target is not judged by speeds at all (its jump
+                // straight up into the knight's hooves used to make it "not closing" and the stomp was skipped).
+                float closing = vy - other.bodies[0].linearVelocity.y;
+                if (!locked && (vy > 1f || closing > -1f)) continue;
+                var headCollider = other.bodies[(int)BodyId.Head].GetComponent<Collider>();
+                Vector3 head = other.bodies[(int)BodyId.Head].position;
+                float top = headCollider != null ? headCollider.bounds.max.y : head.y + 0.12f;
+                // R646: the locked target's window is wider (knightLock*), so a jump or a landing under the knight still counts,
+                // and so does the knight's body simply meeting its head (it jumped up into the knight).
+                float reach = s.knightStompReach + (locked ? s.knightLockReach : 0.1f);
+                bool onHead = Flat(feet - head).magnitude <= reach && feet.y >= top - (locked ? s.knightLockBelow : 0.25f)
+                              && feet.y <= top + (locked ? s.knightLockAbove : 0.35f);
+                bool touching = locked && Vector3.Distance(bodies[0].position, head) <= s.knightLockContact;
+                if (!onHead && !touching) continue;
+                StompOn(other, new Vector3(head.x, top, head.z), s, true);
+>>>>>>> main
                 return;
             }
         }
 
+<<<<<<< HEAD
+=======
+        /// <summary>The head is taken: R646 (승규 님 "머리 찍기를 한 후 상대가 해롱해롱을 좀 더 길게 … 넘어지면 안되고 일어나 있어야 돼")
+        /// the piece is not knocked over; it stays on its feet, its jump cut short, swaying with no control for knightStompDaze
+        /// seconds (the stagger). In the air the knight bounces up off it and comes down beside it.</summary>
+        void StompOn(RagdollPawn other, Vector3 headTop, PawnRushSkillParams s, bool bounce)
+        {
+            skillHitSet.Add(other);
+            string result = KnightDaze(other, s);
+            Fx(SkillFxKind.KnightStomp, other, headTop, Flat(facing));
+            knightTapped = true;
+            knightTarget = null;
+            if (bounce)
+            {
+                // A tap on the head, up off it, then down right beside it.
+                Launch(Flat(facing) * s.knightStompHop + Vector3.up * s.knightStompBounce);
+                knightSpot = PredictLanding(bodies[0].position, bodies[0].linearVelocity, Mathf.Max(0.01f, -Physics.gravity.y));
+            }
+            SkillDetail = Loc.T("머리 찍고 착지");
+            Log($"나이트 → {other.DisplayName}: 머리 찍기 → {result}" + (bounce ? ", 바로 옆에 착지" : " (착지하며)"));
+        }
+
+        string KnightDaze(RagdollPawn other, PawnRushSkillParams s)
+        {
+            const string cause = "나이트 머리 찍기";
+            if (other == null || other.NetworkPuppet) return "-";
+            if (other.SkillUntargetable)
+            {
+                other.LastSkillHit = $"{cause}: 스킬 대상 아님";
+                return "대상 아님";
+            }
+            // Its jump is cancelled: no more rising (it comes back down onto its feet).
+            float up = other.bodies[0].linearVelocity.y;
+            if (up > 0f) other.AddVelocity(Vector3.down * up);
+            string result = other.Stagger(s.knightStompDaze) ? $"선 채로 해롱해롱 {s.knightStompDaze:0.#}초" : "해롱해롱 안 걸림";
+            other.LastSkillHit = $"{cause}: {result}";
+            return result;
+        }
+
+>>>>>>> main
         /// <summary>Where the hips must be for the feet to come down on top of <paramref name="target"/>'s head.</summary>
         Vector3 StompPoint(RagdollPawn target)
         {
@@ -1007,7 +1243,11 @@ namespace ChessFight.RagdollLab
                         skillStage = SkillStage.Windup;
                         stageTime = 0f;
                         skillGrabLatch = skillGrabRaw;
+<<<<<<< HEAD
                         SkillDetail = "조준 (마우스로 위치 · 좌클릭 설치 · 우클릭/F 취소)";
+=======
+                        SkillDetail = Loc.T("조준 (마우스로 위치 · 좌클릭 설치 · 우클릭/F 취소)");
+>>>>>>> main
                         BishopAim(s);
                     }
                     break;
@@ -1035,7 +1275,11 @@ namespace ChessFight.RagdollLab
                         bishopFlight = Mathf.Max(0.08f, s.bishopFlight * Mathf.Clamp01(range / Mathf.Max(0.1f, s.bishopRange)));
                         skillStage = SkillStage.Active;
                         stageTime = 0f;
+<<<<<<< HEAD
                         SkillDetail = "실이 날아가는 중";
+=======
+                        SkillDetail = Loc.T("실이 날아가는 중");
+>>>>>>> main
                     }
                     break;
                 case SkillStage.Active:
@@ -1045,7 +1289,11 @@ namespace ChessFight.RagdollLab
                         SkillTripwire.Spawn(this, bishopPoint, bishopYaw, s);
                         Log($"비숍: X자 밧줄 설치 ({Flat(bishopPoint - bodies[0].position).magnitude:0.0} m) — {s.bishopArm:0.#}초 뒤 무장");
                         skillStage = SkillStage.None;
+<<<<<<< HEAD
                         SkillDetail = "";
+=======
+                        SkillDetail = Loc.T("");
+>>>>>>> main
                     }
                     break;
             }
@@ -1092,7 +1340,11 @@ namespace ChessFight.RagdollLab
                         SkillUses++;
                         skillStage = SkillStage.Windup;
                         stageTime = 0f;
+<<<<<<< HEAD
                         SkillDetail = "예고 (빛이 조여듦)";
+=======
+                        SkillDetail = Loc.T("예고 (빛이 조여듦)");
+>>>>>>> main
                     }
                     break;
                 case SkillStage.Windup:
@@ -1102,7 +1354,11 @@ namespace ChessFight.RagdollLab
                         QueenBlast(s);
                         skillStage = SkillStage.Recovery;
                         stageTime = 0f;
+<<<<<<< HEAD
                         SkillDetail = "후딜 (검에 끌려 돎)";
+=======
+                        SkillDetail = Loc.T("후딜 (검에 끌려 돎)");
+>>>>>>> main
                     }
                     break;
                 case SkillStage.Recovery:
@@ -1110,7 +1366,11 @@ namespace ChessFight.RagdollLab
                     if (stageTime >= s.queenRecovery)
                     {
                         skillStage = SkillStage.None;
+<<<<<<< HEAD
                         SkillDetail = "";
+=======
+                        SkillDetail = Loc.T("");
+>>>>>>> main
                         StartCooldown(s.queenCooldown);
                     }
                     break;
@@ -1125,10 +1385,29 @@ namespace ChessFight.RagdollLab
             {
                 if (other == null || other == this || IsAllyOf(other) || !IsEnemyOf(other) || other.SkillUntargetable) continue;
                 Vector3 d = Flat(other.bodies[0].position - c);
+<<<<<<< HEAD
                 float dist = d.magnitude;
                 if (dist > s.queenRadius || Mathf.Abs(other.bodies[0].position.y - c.y) > s.queenHeight) continue;
                 freed += ReleaseGripOnAllies(other);
                 Vector3 dir = dist > 0.05f ? d / dist : Flat(facing).normalized;
+=======
+                float dist = QueenReach(s, c, other.bodies[0].position);
+                // R819: online the queen's player saw the ring close round an enemy that had stepped out by the host's blast;
+                // where the queen's screen had it counts too (the push still goes from where it is).
+                bool seen = false;
+                if (SeenBy(other, out var seenHips, out _, out _))
+                {
+                    float there = QueenReach(s, c, seenHips);
+                    if (there < dist)
+                    {
+                        dist = there;
+                        seen = true;
+                    }
+                }
+                if (dist > s.queenRadius) continue;
+                freed += ReleaseGripOnAllies(other);
+                Vector3 dir = d.magnitude > 0.05f ? d.normalized : Flat(facing).normalized;
+>>>>>>> main
                 string result;
                 if (dist <= s.queenInner)
                 {
@@ -1141,7 +1420,11 @@ namespace ChessFight.RagdollLab
                     pushed++;
                 }
                 Fx(SkillFxKind.QueenHit, other, other.bodies[0].position, dir, dist <= s.queenInner ? 1 : 0);
+<<<<<<< HEAD
                 Log($"퀸 → {other.DisplayName}: {dist:0.0} m ({(dist <= s.queenInner ? "안쪽" : "바깥")}) → {result}");
+=======
+                Log($"퀸 → {other.DisplayName}: {dist:0.0} m ({(dist <= s.queenInner ? "안쪽" : "바깥")}{(seen ? ", 보인 자리" : "")}) → {result}");
+>>>>>>> main
             }
             int wires = SkillTripwire.BreakNear(c, s.queenRadius, team);
             blastFlash = 0.25f;
@@ -1149,6 +1432,17 @@ namespace ChessFight.RagdollLab
             Log($"퀸: 팔방 밀치기 — 안쪽 {down}명 · 바깥 {pushed}명" + (freed > 0 ? $" · 잡힌 아군 구출 {freed}" : "") + (wires > 0 ? $" · 밧줄 {wires}개 파괴" : ""));
         }
 
+<<<<<<< HEAD
+=======
+        /// <summary>R819: how far across the ground (m) a piece at <paramref name="hips"/> is from the queen's blast at
+        /// <paramref name="c"/>; out of its height, more than any reach.</summary>
+        static float QueenReach(PawnRushSkillParams s, Vector3 c, Vector3 hips)
+        {
+            if (Mathf.Abs(hips.y - c.y) > s.queenHeight) return float.MaxValue;
+            return Flat(hips - c).magnitude;
+        }
+
+>>>>>>> main
         /// <summary>The enemy lets go of any of this queen's allies it holds (the queen's "rescue").</summary>
         int ReleaseGripOnAllies(RagdollPawn enemy)
         {

@@ -31,6 +31,13 @@ namespace ChessFight.RagdollLab
         BishopLeap, BishopCross, BishopHit,
         // R236, the bishop's new E (대각선 미끄럼): he pushes off, an enemy pushed aside on his way, he stops.
         BishopSlide, BishopSlideHit, BishopSlideStop,
+<<<<<<< HEAD
+=======
+        // R808, not a skill's: a click cut stopped on the shell of a piece under its respawn protection (SwordFightPawn.
+        // HitShells; at = where the blade met the shell, target = that piece). Last, so every older number keeps its
+        // meaning: a build without it draws nothing for it.
+        SwordBlocked,
+>>>>>>> main
     }
 
     /// <summary>R130: what the king's guard took (the block's effects answer each one: a cut, the queen's thrust or her
@@ -55,8 +62,13 @@ namespace ChessFight.RagdollLab
     /// stopped by solid things, no turning once it goes), 비숍 관통 핀 (two hands reaching on the diagonals to a point:
     /// every piece there is pinned by the ankles, then slowed; anywhere on the floor since R102, before only with the
     /// floor ending right behind it), 나이트 포크 강하 (a leap to a chosen spot that hits two spots ahead).
+<<<<<<< HEAD
     /// The skill key (F in the test scene) starts the aim, the left click uses it, the right click (or the key again) calls it
     /// off, as in the other skill test scenes; the king has no aim: the key is his guard. A skill knocked out of its windup still starts the cooldown.
+=======
+    /// The skill key (F in the test scene) starts the aim, the key again uses it (R702; the left click before), the left or the
+    /// right click calls it off, as in the other skill test scenes; the king has no aim: the key is his guard. A skill knocked out of its windup still starts the cooldown.
+>>>>>>> main
     /// Each piece also has an edge skill on E (R103, <c>SwordFightSkills.Edge.cs</c>).
     /// Online in this scene since R121: the host runs every piece's skills, the clients draw them
     /// (<c>SwordFightSkills.Net.cs</c>, LabNetLink.Sword.cs). The match scene's own link still carries no skills.
@@ -150,16 +162,27 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- input
 
+<<<<<<< HEAD
         /// <summary>The skill key went down (starts the aim; again while aiming calls it off). Kept until the next step.</summary>
         public void PressKey() => pressEdge = true;
 
         /// <summary>Use the aimed skill (the left click while aiming; it also comes in with the match's input).</summary>
+=======
+        /// <summary>The skill key went down (starts the aim; again while aiming uses it, R702). Kept until the next step.</summary>
+        public void PressKey() => pressEdge = true;
+
+        /// <summary>Use the aimed skill (scripted runs; players press the skill key again, R702).</summary>
+>>>>>>> main
         public void Confirm() => confirmEdge = true;
 
         /// <summary>Call the aim off (the right click while aiming).</summary>
         public void CancelAim() => cancelEdge = true;
 
+<<<<<<< HEAD
         /// <summary>Scripted runs: a left click while the bishop picks his diagonal (R236; players' come in through
+=======
+        /// <summary>Scripted runs: a left click while the bishop picks his diagonal, calling it off since R702 (players' come in through
+>>>>>>> main
         /// <see cref="Filter"/>).</summary>
         public void ClickEdge() { if (EdgeStage == SfEdge.Aim) bishopClick = true; }
 
@@ -179,12 +202,19 @@ namespace ChessFight.RagdollLab
         {
             if (raw.aim.sqrMagnitude > 0.01f) rawAim = raw.aim;
             rawMove = raw.move;   // the pawn's second step may turn (R149), read before the step roots the piece
+<<<<<<< HEAD
             if (Stage == SfStage.Aim && raw.shove)
             {
                 confirmEdge = true;
                 raw.shove = raw.shoveHeld = false;
             }
             // R236: a left click while the bishop picks his diagonal sends him along it.
+=======
+            // R702: a left click while aiming calls the aim off (the F key uses it now); the click itself is swallowed
+            // below with every skill stage.
+            if (Stage == SfStage.Aim && raw.shove) cancelEdge = true;
+            // R236: a left click while the bishop picks his diagonal (R702: calls it off; E again sends him).
+>>>>>>> main
             if (EdgeStage == SfEdge.Aim && raw.shove) bishopClick = true;
             if (Stage != SfStage.None || EdgeStage != SfEdge.None)
             {
@@ -329,6 +359,12 @@ namespace ChessFight.RagdollLab
                 pressEdge = confirmEdge = cancelEdge = edgeKey = false;
                 FallTime = -1f;
                 EdgeCondition = false;
+<<<<<<< HEAD
+=======
+                // R640: a piece out of the match comes back as itself (SwordFightMatch.Respawn), so its cooldowns run
+                // on while it is out, as they would have (the host's copy; a client's comes with the host's text).
+                if (!Fighter.Alive && Fighter.Authority) { cooldownLeft -= dt; edgeCooldownLeft -= dt; }
+>>>>>>> main
                 return;
             }
             cooldownLeft -= dt;
@@ -374,11 +410,21 @@ namespace ChessFight.RagdollLab
                     if (cooldownLeft > 0f) { Say($"{Pawn.DisplayName}: 쿨타임 {cooldownLeft:0.0}초"); break; }
                     if (Pawn.State != PawnState.Active) break;
                     if (Piece == PieceKind.King) { BeginKing(); break; }
+<<<<<<< HEAD
                     SetStage(SfStage.Aim, "조준 (좌클릭 발동 · 우클릭 취소)");
                     break;
                 case SfStage.Aim:
                     if (cancel || press) { Say($"{Pawn.DisplayName}: 조준 취소"); Clear(); break; }
                     if (confirm) Go();
+=======
+                    SetStage(SfStage.Aim, "조준 (F 발동 · 좌·우클릭 취소)");
+                    break;
+                case SfStage.Aim:
+                    // R702 (승규: "F를 누르면 미리보기 후 F를 눌러야 스킬 발동", "조준 중 좌클릭은 취소"): the key again uses
+                    // the aim, either click calls it off (scripted runs still Confirm()).
+                    if (cancel) { Say($"{Pawn.DisplayName}: 조준 취소"); Clear(); break; }
+                    if (press || confirm) Go();
+>>>>>>> main
                     break;
                 default:
                     StepSkill(dt);
@@ -1138,7 +1184,11 @@ namespace ChessFight.RagdollLab
                 if (!IsEnemy(other)) continue;
                 Vector3 d = Flat(other.Pawn.Hips.position - land);
                 if (d.magnitude > S.knightStomp || Mathf.Abs(other.Pawn.Hips.position.y - Pawn.Hips.position.y) > 1.2f) continue;
+<<<<<<< HEAD
                 Hit(other, d.sqrMagnitude > 1e-4f ? d.normalized : Dir, S.knightStompPush, "포크 강하 · 내리찍기", SfFxKind.KnightHit, n++);
+=======
+                Hit(other, d.sqrMagnitude > 1e-4f ? d.normalized : Dir, S.knightStompPush * S.knightForce, "포크 강하 · 내리찍기", SfFxKind.KnightHit, n++, S.knightLift, 1f, S.knightKnockdown);
+>>>>>>> main
                 stamped++;
             }
             int forked = 0;
@@ -1151,7 +1201,11 @@ namespace ChessFight.RagdollLab
                     if (!KnightSquareOn[i] || Flat(o - KnightSquares[i]).magnitude > S.knightSquare + 0.15f) continue;
                     if (Mathf.Abs(other.Pawn.Hips.position.y - Pawn.standHeight - KnightSquares[i].y) > 1.4f) continue;
                     Vector3 d = o - Flat(land);
+<<<<<<< HEAD
                     Hit(other, d.sqrMagnitude > 1e-4f ? d.normalized : Dir, S.knightPush, "포크 강하 · 포크", SfFxKind.KnightHit, n++);
+=======
+                    Hit(other, d.sqrMagnitude > 1e-4f ? d.normalized : Dir, S.knightPush * S.knightForce, "포크 강하 · 포크", SfFxKind.KnightHit, n++, S.knightLift, 1f, S.knightKnockdown);
+>>>>>>> main
                     forked++;
                     break;
                 }
@@ -1167,7 +1221,11 @@ namespace ChessFight.RagdollLab
 
         /// <summary>A skill's hit on <paramref name="other"/>. False if a king's guard blocked it (R130: nothing happens to
         /// him, the attacker may be thrown off; the king counters).</summary>
+<<<<<<< HEAD
         bool Hit(SwordFightSkills other, Vector3 dir, float metres, string cause, SfFxKind kind, int order, float lift = -1f, float carry = 1f)
+=======
+        bool Hit(SwordFightSkills other, Vector3 dir, float metres, string cause, SfFxKind kind, int order, float lift = -1f, float carry = 1f, float down = -1f)
+>>>>>>> main
         {
             var target = other.Pawn;
             hitSet.Add(target);
@@ -1176,7 +1234,12 @@ namespace ChessFight.RagdollLab
                 return false;
             dir = Flat(dir).normalized;
             Vector3 push = dir * (metres * S.pushPerMetre * carry) + Vector3.up * (lift >= 0f ? lift : S.pushLift);
+<<<<<<< HEAD
             target.TakeHit(push, S.knockdownSeconds, 0f, true);
+=======
+            // R671: a skill may keep its piece down for its own time (the knight's dive).
+            target.TakeHit(push, down >= 0f ? down : S.knockdownSeconds, 0f, true);
+>>>>>>> main
             other.Fighter.StopCombat();
             other.pinLeft = 0f;
             other.struckLeft = 0f;
@@ -1328,6 +1391,7 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- small things
 
+<<<<<<< HEAD
         public static string Name(PieceKind kind) => kind switch
         {
             PieceKind.King => "왕의 반격",
@@ -1337,10 +1401,23 @@ namespace ChessFight.RagdollLab
             PieceKind.Knight => "포크 강하",
             _ => "(폰은 스킬 없음)",
         };
+=======
+        // R624: the names live in Core (SwordSkillNames) so the entrance screen's pick cards show them too.
+        public static string Name(PieceKind kind) => SwordSkillNames.Skill(kind);
+>>>>>>> main
 
         void Raise(SfFxKind kind, RagdollPawn target, Vector3 at, Vector3 dir, float size, int order = 0)
             => Fx?.Invoke(new SfFxEvent { kind = kind, by = this, target = target, at = at, dir = dir, size = size, order = order });
 
+<<<<<<< HEAD
+=======
+        /// <summary>R808: this piece's click cut was stopped on <paramref name="shielded"/>'s protection shell (SwordFightPawn.
+        /// HitShells, where the cut is run). Raised as a moment like the skills' so the host's link sends it and every
+        /// screen plays it once when its bodies get there (the ring: SwordFightSkillFx.ShellRing, SwordFightSkillSfx, the
+        /// bubble's flare in SwordFightMatch.Board).</summary>
+        internal void RaiseBlocked(RagdollPawn shielded, Vector3 at, Vector3 dir) => Raise(SfFxKind.SwordBlocked, shielded, at, dir, 0f);
+
+>>>>>>> main
         void Say(string text) => Log?.Invoke(this, text);
 
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }

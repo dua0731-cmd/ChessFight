@@ -10,7 +10,11 @@ namespace ChessFight.PawnRush
     // (RoyalWaterGardenRules.BoatX / BoatDrop). A pure function of the shared obstacle clock and its lane, which
     // BoatLanes gives it from the section's seed, so every PC has it in the same place. Whoever stands on its deck is
     // carried (an Obstacle is an IMovingSurface). Both teams ride the same boats.
+<<<<<<< HEAD
     public sealed class GardenBoat : KinematicObstacle
+=======
+    public sealed class GardenBoat : Obstacle
+>>>>>>> main
     {
         [Tooltip("Which of its lane's boats (0, 1): they run a spacing apart.")]
         [SerializeField] int boat;
@@ -38,8 +42,37 @@ namespace ChessFight.PawnRush
 
         public float X => (float)RoyalWaterGardenRules.BoatX(Lane, boat, ObstacleClock.Now + phase);
 
+<<<<<<< HEAD
         RoyalWaterGardenRules.BoatLane Lane => new RoyalWaterGardenRules.BoatLane { Dir = dir, Speed = speed, Offset = offset };
 
+=======
+        // R729: where the boat is along its lane now as if it were afloat - with no dive under the tunnels. Its own
+        // transform sinks up to DiveDepth (9.8 m) at either end of the lane, so a height read off it there is far below
+        // the open water's (the relief bridge took its deck height from it: SectionRelief, 11-20 build test).
+        // A boat that has not woken yet has no start pose: it is still where the builder put it, afloat.
+        public Vector3 Afloat => awake ? StartPosition + StartRotation * new Vector3(X - authoredX, 0f, 0f) : transform.position;
+
+        bool awake;
+
+        protected override void Awake()
+        {
+            awake = true;
+            base.Awake();
+        }
+
+        // R633: how fast it runs along its lane (world, m/s), from the lane itself rather than from where it was drawn
+        // last frame. Online a client's obstacle clock holds and catches up between the host's snapshots, so the drawn
+        // boat's step from frame to frame swung between none and double; the water's wake (its wavelength goes with the
+        // speed squared) flickered with it.
+        public Vector3 LaneVelocity => StartRotation * new Vector3((float)(dir * speed), 0f, 0f);
+
+        RoyalWaterGardenRules.BoatLane Lane => new RoyalWaterGardenRules.BoatLane { Dir = dir, Speed = speed, Offset = offset };
+
+        // R531: the wrap under the water is a cut (RoyalWaterGardenRules.BoatWraps): put there, not swept 48 m in one step.
+        // The times are Evaluate's (the phase is in them).
+        protected override bool JumpsBetween(double from, double to) => RoyalWaterGardenRules.BoatWraps(Lane, boat, from, to);
+
+>>>>>>> main
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
         {
             double x = RoyalWaterGardenRules.BoatX(Lane, boat, time);

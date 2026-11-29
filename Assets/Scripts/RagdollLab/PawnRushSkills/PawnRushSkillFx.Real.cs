@@ -32,6 +32,11 @@ namespace ChessFight.RagdollLab
             if (realChipMat != null) Destroy(realChipMat);
             if (realGlowTex != null) Destroy(realGlowTex);
             if (ghostRealMat != null) Destroy(ghostRealMat);
+<<<<<<< HEAD
+=======
+            if (realSquareMat != null) Destroy(realSquareMat);   // R646 6차: the queen's squares of light
+            if (realSquareTex != null) Destroy(realSquareTex);
+>>>>>>> main
         }
 
         // The queen: PawnRushSkillFx.RealQueen.cs.
@@ -183,7 +188,12 @@ namespace ChessFight.RagdollLab
                         alpha = (1f - k) * (i == 1 ? 0.55f : 1f);
                         c = new Color(0.88f, 0.94f, 1f) * (i == 1 ? 2.2f : 3.6f);
                     }
+<<<<<<< HEAD
                     c.a = alpha;
+=======
+                    // R786: 접근성 → 번쩍임 줄이기.
+                    c.a = alpha * GameSettings.FlashScale;
+>>>>>>> main
                     b.SetColor(LitMaterials.BaseColorId, c);
                     r.SetPropertyBlock(b);
                 }
@@ -203,12 +213,20 @@ namespace ChessFight.RagdollLab
             l.color = color;
             l.range = range;
             l.shadows = LightShadows.None;
+<<<<<<< HEAD
             l.intensity = intensity;
+=======
+            l.intensity = intensity * GameSettings.FlashScale;
+>>>>>>> main
             var f = kit.Run(seconds, (fx, d) =>
             {
                 if (l == null) return false;
                 float k = fx.age / fx.life;
+<<<<<<< HEAD
                 l.intensity = intensity * (1f - k) * (1f - k);
+=======
+                l.intensity = intensity * GameSettings.FlashScale * (1f - k) * (1f - k);
+>>>>>>> main
                 return true;
             });
             f.end = () => { if (go != null) Destroy(go); };

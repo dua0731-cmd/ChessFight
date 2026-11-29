@@ -1,4 +1,8 @@
 using System;
+<<<<<<< HEAD
+=======
+using ChessFight.Network;
+>>>>>>> main
 using UnityEngine;
 
 namespace ChessFight.Game
@@ -26,6 +30,14 @@ namespace ChessFight.Game
 
         Action leave;
         string warning;
+<<<<<<< HEAD
+=======
+        // R533: an online match's menu asks what leaving would cost right now and says it first, in place of the old
+        // "may be penalised": the desertion this would be and the matchmaking stop it brings, or "" where leaving
+        // costs nothing (a private room, a match that is over, the Editor). The game sets it once (NetworkRuntime).
+        public static Func<string> OnlineCost;
+        bool online;
+>>>>>>> main
         bool open, confirm, cursorTaken, savedVisible;
         CursorLockMode savedLock;
         int closedFrame = -10;
@@ -35,16 +47,29 @@ namespace ChessFight.Game
         // Esc was the menu's this frame or the last (a scene's own Esc handling skips it).
         public static bool EscapeHeld => current != null && (current.open || Time.frameCount - current.closedFrame <= 1);
 
+<<<<<<< HEAD
         // This scene's menu: `leave` is what "나가기" does, `online` picks the warning (a match: leaving is desertion;
         // offline: only the practice ends). Replaces the menu a scene already has.
+=======
+        // This scene's menu: `leave` is what "나가기" does, `online` picks the warning (a match: what leaving costs
+        // just now, OnlineCost, and what it does to the team; offline: only the practice ends). Replaces the menu a
+        // scene already has.
+>>>>>>> main
         public static GameMenu Use(GameObject host, Action leave, bool online)
         {
             if (host == null) return null;
             var menu = host.GetComponent<GameMenu>() ?? host.AddComponent<GameMenu>();
             menu.leave = leave;
+<<<<<<< HEAD
             menu.warning = online
                 ? "경기 도중 나가면 탈주로 처리되어 불이익(페널티)을 받을 수 있습니다.\n팀은 한 명이 빠진 채로 계속 싸우게 되고, 빈자리는 다른 플레이어가 채울 수 있습니다."
                 : "연습을 끝내고 로비로 돌아갑니다. 지금까지의 진행은 저장되지 않습니다.";
+=======
+            menu.online = online;
+            menu.warning = online
+                ? Loc.T("팀은 한 명이 빠진 채로 계속 싸웁니다. 끝나기 전에는 로비에서 다시 돌아올 수 있어요.")
+                : Loc.T("연습을 끝내고 로비로 돌아갑니다. 지금까지의 진행은 저장되지 않습니다.");
+>>>>>>> main
             current = menu;
             return menu;
         }
@@ -204,7 +229,14 @@ namespace ChessFight.Game
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f)) * keep;
             float sw = Screen.width / scale, sh = Screen.height / scale;
 
+<<<<<<< HEAD
             string[] lines = warning.Split('\n');
+=======
+            string now = null;
+            try { now = online ? OnlineCost?.Invoke() : null; }
+            catch (Exception e) { Debug.LogException(e); }
+            string[] lines = (string.IsNullOrEmpty(now) ? warning : now + "\n" + warning).Split('\n');
+>>>>>>> main
             float w = 460f, h = confirm ? 196f + lines.Length * 46f : 352f;
             var panel = new Rect((sw - w) * .5f, (sh - h) * .5f, w, h);
             Box(panel, Dark, confirm ? new Color(Red.r, Red.g, Red.b, .6f) : new Color(Gold.r, Gold.g, Gold.b, .4f), 16f);
@@ -212,13 +244,18 @@ namespace ChessFight.Game
             float x = panel.x + 30, iw = w - 60;
             if (!confirm)
             {
+<<<<<<< HEAD
                 Say(new Rect(x, panel.y + 26, iw, 40), "메뉴", title, Gold, TextAnchor.MiddleLeft);
+=======
+                Say(new Rect(x, panel.y + 26, iw, 40), Loc.T("메뉴"), title, Gold, TextAnchor.MiddleLeft);
+>>>>>>> main
                 // "경기 진행 중": a red dot pill, the match does not stop.
                 var pill = new Rect(panel.xMax - 30 - 118, panel.y + 34, 118, 26);
                 Box(pill, new Color(Red.r, Red.g, Red.b, .16f), Color.clear, 13f);
                 Box(new Rect(pill.x + 12, pill.center.y - 4, 8, 8), new Color(1f, .42f, .35f), Color.clear, 4f);
                 sub.fontStyle = FontStyle.Bold;
                 sub.fontSize = 13;
+<<<<<<< HEAD
                 Say(new Rect(pill.x + 26, pill.y, pill.width - 30, pill.height), "경기 진행 중", sub, RedText, TextAnchor.MiddleLeft);
                 sub.fontStyle = FontStyle.Normal;
                 sub.fontSize = 14;
@@ -227,13 +264,27 @@ namespace ChessFight.Game
                 if (Flat(new Rect(x, y, iw, 56), "게임으로 돌아가기", Gold, Color.clear, new Color(.1f, .07f, .04f), "ESC")) SetOpen(false);
                 y += 64;
                 if (Flat(new Rect(x, y, iw, 52), "설정", Plate, PlateEdge, Cream, "›")) SettingsWindow.Open();
+=======
+                Say(new Rect(pill.x + 26, pill.y, pill.width - 30, pill.height), Loc.T("경기 진행 중"), sub, RedText, TextAnchor.MiddleLeft);
+                sub.fontStyle = FontStyle.Normal;
+                sub.fontSize = 14;
+                Say(new Rect(x, panel.y + 74, iw, 22), Loc.T("메뉴를 열어도 경기는 멈추지 않아요"), sub, Muted, TextAnchor.MiddleLeft);
+                float y = panel.y + 112;
+                if (Flat(new Rect(x, y, iw, 56), Loc.T("게임으로 돌아가기"), Gold, Color.clear, new Color(.1f, .07f, .04f), "ESC")) SetOpen(false);
+                y += 64;
+                if (Flat(new Rect(x, y, iw, 52), Loc.T("설정"), Plate, PlateEdge, Cream, "›")) SettingsWindow.Open();
+>>>>>>> main
                 y += 52 + 14;
                 GUI.color = new Color(1f, 1f, 1f, .07f);
                 GUI.DrawTexture(new Rect(x, y, iw, 1), white);
                 GUI.color = old;
                 y += 14;
                 plain.fontSize = 16;
+<<<<<<< HEAD
                 if (Flat(new Rect(x, y, iw, 48), "게임 나가기", Color.clear, new Color(Red.r, Red.g, Red.b, .45f), RedText)) confirm = true;
+=======
+                if (Flat(new Rect(x, y, iw, 48), Loc.T("게임 나가기"), Color.clear, new Color(Red.r, Red.g, Red.b, .45f), RedText)) confirm = true;
+>>>>>>> main
                 plain.fontSize = 18;
             }
             else
@@ -241,15 +292,24 @@ namespace ChessFight.Game
                 Box(new Rect(x, panel.y + 28, 44, 44), new Color(Red.r, Red.g, Red.b, .16f), Color.clear, 22f);
                 title.fontSize = 26;
                 Say(new Rect(x, panel.y + 28, 44, 44), "!", title, new Color(1f, .42f, .35f), TextAnchor.MiddleCenter);
+<<<<<<< HEAD
                 Say(new Rect(x + 58, panel.y + 28, iw - 58, 44), "정말 나가시겠습니까?", title, Bright, TextAnchor.MiddleLeft);
+=======
+                Say(new Rect(x + 58, panel.y + 28, iw - 58, 44), Loc.T("정말 나가시겠습니까?"), title, Bright, TextAnchor.MiddleLeft);
+>>>>>>> main
                 title.fontSize = 30;
                 var note = new Rect(x, panel.y + 90, iw, lines.Length * 46f + 16f);
                 Box(note, new Color(Red.r, Red.g, Red.b, .08f), new Color(Red.r, Red.g, Red.b, .3f), 10f);
                 for (int i = 0; i < lines.Length; i++)
                     Say(new Rect(note.x + 16, note.y + 8 + i * 46f, note.width - 32, 46), "• " + lines[i], red, i == 0 ? RedSoft : Cream, TextAnchor.MiddleLeft);
                 float y = note.yMax + 18, bw = (iw - 10) / 2f;
+<<<<<<< HEAD
                 if (Flat(new Rect(x, y, bw, 52), "남아서 계속하기", Plate, PlateEdge, Cream, null, TextAnchor.MiddleCenter)) confirm = false;
                 if (Flat(new Rect(x + bw + 10, y, bw, 52), "나가기", Red, Color.clear, Color.white, null, TextAnchor.MiddleCenter)) { GUI.matrix = keep; Leave(); return; }
+=======
+                if (Flat(new Rect(x, y, bw, 52), Loc.T("남아서 계속하기"), Plate, PlateEdge, Cream, null, TextAnchor.MiddleCenter)) confirm = false;
+                if (Flat(new Rect(x + bw + 10, y, bw, 52), Loc.T("나가기"), Red, Color.clear, Color.white, null, TextAnchor.MiddleCenter)) { GUI.matrix = keep; Leave(); return; }
+>>>>>>> main
             }
             GUI.matrix = keep;
         }

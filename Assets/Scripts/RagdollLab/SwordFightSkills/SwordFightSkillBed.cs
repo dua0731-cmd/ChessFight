@@ -29,7 +29,11 @@ namespace ChessFight.RagdollLab
         [Tooltip("가장자리 스킬 (E, R103)")]
         public SwordFightEdgeParams edge = new SwordFightEdgeParams();
 
+<<<<<<< HEAD
         [Header("키 (임시, 다른 스킬 시험 씬과 같음: F 조준 → 좌클릭 발동 · 우클릭 취소)")]
+=======
+        [Header("키 (임시, 다른 스킬 시험 씬과 같음: F 조준 → F 발동 · 좌·우클릭 취소)")]
+>>>>>>> main
         public KeyCode skillKey = KeyCode.F;
 
         public static readonly PieceKind[] Pieces = { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.Pawn };
@@ -84,7 +88,11 @@ namespace ChessFight.RagdollLab
         void Start()
         {
             Floor.Find();
+<<<<<<< HEAD
             Report("소드 파이트 스킬 시험 준비 완료 — 1~5로 기물, F 조준 → 좌클릭 발동 · 우클릭 취소 · E 가장자리 스킬");
+=======
+            Report("소드 파이트 스킬 시험 준비 완료 — 1~5로 기물, F 조준 → F 발동 · 좌·우클릭 취소 · E 가장자리 스킬");
+>>>>>>> main
         }
 
         // ---------------------------------------------------------------- every frame
@@ -411,7 +419,11 @@ namespace ChessFight.RagdollLab
                     Place(enemies[1], new Vector3(4.0f, 0f, 3.0f), east);
                     Place(enemies[2], new Vector3(-4f, 0f, -4f), east);
                     Place(allies[0], far, east);
+<<<<<<< HEAD
                     Report("대각선 미끄럼 시험: 가장자리에 몰린 비숍 — E → 안쪽 대각선 2칸이 은색 (마우스 쪽이 진하게) → 좌클릭 = 미끄러짐 · E 한 번 더 또는 우클릭 = 취소 · Shift+F8 = 앞의 적이 다가옴");
+=======
+                    Report("대각선 미끄럼 시험: 가장자리에 몰린 비숍 — E → 안쪽 대각선 2칸이 은색 (마우스 쪽이 진하게) → E 한 번 더 = 미끄러짐 · 좌·우클릭 = 취소 · Shift+F8 = 앞의 적이 다가옴");
+>>>>>>> main
                     break;
                 case PieceKind.Knight:
                     Place(me, new Vector3(6.0f, 0f, 0f), west);
@@ -603,7 +615,11 @@ namespace ChessFight.RagdollLab
         static string EdgeHowTo(PieceKind kind, SwordFightEdgeParams e) => kind switch
         {
             PieceKind.King => $"밀려 떨어지는 {e.fallWindow:0.#}초 안에 E → 칼을 가장자리에 박고 {e.kingHang:0.#}초 매달림 → 힘차게 뛰어올라 쿵 착지, 반경 {e.kingLandRadius:0.#} m 적 {e.kingLandPush:0.#} m 밀림\n박힌 칼을 베면(F8) 떨어짐",
+<<<<<<< HEAD
             PieceKind.Queen => $"가장자리 구역({e.edgeZone:0.#} m) 적이 {e.queenRange:0.#} m 안: E → 금색 선 {e.queenLine:0.#}초 → 순식간에 다가가 바깥 위로 {e.queenFling:0.#} m\n그 사이 적이 구역 밖으로 들어오면 취소(쿨 반) · 점프로 피함 · 킹 받아내기로 막힘",
+=======
+            PieceKind.Queen => $"가장자리 구역({e.edgeZone:0.#} m) 적이 {e.queenRange:0.#} m 안: E → 금색 선 {e.queenLine:0.#}초 → 순식간에 다가가 바깥 위로 {e.queenFling:0.#} m\n그 사이 적이 구역 밖으로 들어오면 취소(쿨 반) · 점프해도 맞음 · 킹 받아내기로 막힘",
+>>>>>>> main
             PieceKind.Rook => $"가장자리 구역에서 E → 보는 쪽 가장자리 {e.rookChunkWidth:0.#} × {e.rookChunkDepth:0.#} m에 {e.rookCrack:0.#}초 금 → 무너져 위의 기물이 모두 떨어짐(룩·아군도)\n{e.rookRestore:0.#}초 뒤 바닥이 다시 솟음",
             PieceKind.Bishop => $"가장자리 구역({e.edgeZone:0.#} m)에서 E → 비숍 칸부터 안쪽 대각선 {e.bishopSquares}칸이 은색 (마우스 쪽에 가까운 것이 진하게)\n좌클릭 = 그 대각선 끝 칸까지 미끄러짐 · E 한 번 더 또는 우클릭 = 취소(쿨 안 돎) · 길 위 적은 옆으로 {e.bishopPush:0.#} m 밀림 · 미끄러지다 맞으면 멈춤",
             PieceKind.Knight => $"가장자리를 등지고({e.knightBackEdge:0.#} m) 앞 {e.knightFront:0.#} m 안 적: E → {e.knightCrouch:0.##}초 웅크림 → 벼랑 밖으로 뛰어 공중제비로 적을 넘어 착지 → 뒷발차기 {e.knightKick:0.#} m\n웅크린 동안 적이 3 m 밖으로 물러나면 취소(쿨 반)",
@@ -641,7 +657,11 @@ namespace ChessFight.RagdollLab
 
         void OnGUI()
         {
+<<<<<<< HEAD
             if (Game == null || SwordFightSkillFilm.Rolling) return;
+=======
+            if (Game == null || SwordFightSkillFilm.Rolling || LabGame.CleanView) return;   // R534: "panels off" / -labCleanView too
+>>>>>>> main
             var me = Local;
             if (me == null || me.Skills == null) return;
             Styles();

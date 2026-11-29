@@ -38,6 +38,23 @@ namespace ChessFight.ProtectKing
             }
             return support != null;
         }
+        // The nearest support under the character, by the same cast as Grounded (the Royal Library's typewriter
+        // keys read which key is under the feet; pr/2, brought to seoungtest 11-17).
+        public bool TryGetGroundCollider(out Collider support)
+        {
+            support = null;
+            if (!isActiveAndEnabled || Velocity.y > 1.5f) return false;
+            int n = Physics.SphereCastNonAlloc(Position + Vector3.up * .24f, .15f, Vector3.down,
+                groundHits, .4f, ~0, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < n; i++)
+            {
+                var hit = groundHits[i];
+                if (hit.collider.transform.IsChildOf(owner.transform) || hit.normal.y <= .55f || hit.distance >= nearest) continue;
+                nearest = hit.distance; support = hit.collider;
+            }
+            return support != null;
+        }
         ImportedObstacleActor(Component owner, ICharacterDriver driver)
         {
             this.owner=owner; this.driver=driver;
@@ -71,6 +88,7 @@ namespace ChessFight.ProtectKing
             if (launcher != null) launcher.Launch(velocity);
             else hits.ApplyHit(velocity - Velocity,0,0,true);
         }
+<<<<<<< HEAD
         public void LaunchWithAirControl(float upwardSpeed, float maxMoveSpeed, float acceleration)
         {
             if (!CanReceiveObstacle) return;
@@ -79,6 +97,8 @@ namespace ChessFight.ProtectKing
             else
                 LaunchFromObstacle(Vector3.ProjectOnPlane(Velocity, Vector3.up) + Vector3.up * upwardSpeed);
         }
+=======
+>>>>>>> main
         // A wind that carries the character over the ground (AirVent.DriftSpeed): false when it is not that
         // kind of character or cannot be carried right now, and the vent pushes its bodies instead.
         public bool Blow(Vector3 velocity) => CanReceiveObstacle && wind != null && wind.Blow(velocity);

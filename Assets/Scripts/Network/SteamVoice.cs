@@ -136,7 +136,11 @@ namespace ChessFight.Network
             for (int round = 0; round < 8; round++)
             {
                 var available = SteamUser.GetAvailableVoice(out uint size);
+<<<<<<< HEAD
                 if (available == EVoiceResult.k_EVoiceResultRestricted) { Problem = "Steam이 이 계정의 음성을 막았어요."; break; }
+=======
+                if (available == EVoiceResult.k_EVoiceResultRestricted) { Problem = Loc.T("Steam이 이 계정의 음성을 막았어요."); break; }
+>>>>>>> main
                 if (available != EVoiceResult.k_EVoiceResultOK || size == 0) break;
                 var result = SteamUser.GetVoice(true, captured, (uint)captured.Length, out uint written);
                 if (result != EVoiceResult.k_EVoiceResultOK || written == 0 || written > captured.Length) break;
@@ -184,7 +188,11 @@ namespace ChessFight.Network
                     var remote = new SteamNetworkingIdentity();
                     remote.SetSteamID64(id);
                     SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
+<<<<<<< HEAD
                         Constants.k_nSteamNetworkingSend_Unreliable | Constants.k_nSteamNetworkingSend_NoNagle, VoiceWire.SteamChannel);
+=======
+                        SteamSend.Unreliable, VoiceWire.SteamChannel);
+>>>>>>> main
                 }
             }
             finally { handle.Free(); }

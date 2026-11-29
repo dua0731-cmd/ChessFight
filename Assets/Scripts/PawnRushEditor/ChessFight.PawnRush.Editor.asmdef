@@ -5,10 +5,22 @@
         "ChessFight.PawnRush",
         "ChessFight.Gameplay",
         "ChessFight.Game",
+<<<<<<< HEAD
         "ChessFight.Network.Core"
+=======
+        "ChessFight.Network.Core",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+>>>>>>> main
     ],
     "includePlatforms": [
         "Editor"
     ],
+<<<<<<< HEAD
+=======
+    "versionDefines": [
+        { "name": "com.unity.render-pipelines.universal", "expression": "17.0", "define": "CF_URP" }
+    ],
+>>>>>>> main
     "autoReferenced": false
 }

@@ -1,4 +1,8 @@
 using System;
+<<<<<<< HEAD
+=======
+using ChessFight.Network;
+>>>>>>> main
 using UnityEngine;
 
 namespace ChessFight.Game
@@ -21,7 +25,11 @@ namespace ChessFight.Game
         public static void Begin(Vector2 from, Func<Vector2> backTo, string backTitle)
         {
             if (screen != null || NameScreen.Showing || SceneTransition.Busy) return;
+<<<<<<< HEAD
             SceneTransition.Run("이름 바꾸기", from,
+=======
+            SceneTransition.Run(Loc.T("이름 바꾸기"), from,
+>>>>>>> main
                 () =>
                 {
                     screen = new GameObject("Name Screen").AddComponent<NameScreen>();

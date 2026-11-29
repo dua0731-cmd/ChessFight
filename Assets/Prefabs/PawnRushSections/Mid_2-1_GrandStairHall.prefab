@@ -2983,9 +2983,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 545047833669141465}
   m_Enabled: 1
   m_EditorHideFlags: 0
+<<<<<<< HEAD
   m_Script: {fileID: 11500000, guid: 75de101cdf994df99ed8ecabc3f039e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.CourseObstacleMotion
+=======
+  m_Script: {fileID: 11500000, guid: df869fb4d83f6b74cb0a041a1bb9367e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleMotion
+>>>>>>> main
   kind: 0
   axis: {x: 0, y: 1, z: 0}
   distance: 0.45
@@ -8548,6 +8554,10 @@ Transform:
   - {fileID: 1911296027217965133}
   - {fileID: 6400229400344122033}
   - {fileID: 8808354821275872443}
+<<<<<<< HEAD
+=======
+  - {fileID: 2476784175502656387}
+>>>>>>> main
   m_Father: {fileID: 7148094812284446545}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2352973899286412448
@@ -8728,8 +8738,13 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
+<<<<<<< HEAD
   m_Size: {x: 3.5, y: 3, z: 2}
   m_Center: {x: 0, y: 0, z: 0}
+=======
+  m_Size: {x: 8, y: 3, z: 16}
+  m_Center: {x: 0, y: 0, z: 7}
+>>>>>>> main
 --- !u!114 &2777456875180136863
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8867,7 +8882,11 @@ GameObject:
   - component: {fileID: 8162253030027607995}
   - component: {fileID: 1008123286310229164}
   m_Layer: 0
+<<<<<<< HEAD
   m_Name: CP7
+=======
+  m_Name: CP8
+>>>>>>> main
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8907,7 +8926,11 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
+<<<<<<< HEAD
   m_Size: {x: 10, y: 3, z: 2}
+=======
+  m_Size: {x: 12, y: 3, z: 6}
+>>>>>>> main
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &8162253030027607995
 MonoBehaviour:
@@ -8921,7 +8944,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6552f2d2681e4d068be19bf3ca7a0de9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.Checkpoint
+<<<<<<< HEAD
   order: 7
+=======
+  order: 8
+>>>>>>> main
 --- !u!114 &1008123286310229164
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8934,7 +8961,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 428e4d4a23deb309071bbedeac59a453, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ChessFight.PawnRush::ChessFight.PawnRush.CourseCheckpoint
+<<<<<<< HEAD
   number: 7
+=======
+  number: 8
+>>>>>>> main
   team: -1
   spots:
   - {x: -4.5, y: -1.5, z: 0}
@@ -8943,6 +8974,98 @@ MonoBehaviour:
   - {x: 0.9, y: -1.5, z: 0}
   - {x: 2.6999998, y: -1.5, z: 0}
   - {x: 4.5, y: -1.5, z: 0}
+<<<<<<< HEAD
+=======
+--- !u!1 &304417760016899395
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2476784175502656387}
+  - component: {fileID: 4664140451421327162}
+  - component: {fileID: 6255600270407119119}
+  - component: {fileID: 5979052935965965168}
+  m_Layer: 0
+  m_Name: CP7
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2476784175502656387
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304417760016899395}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 17.5, z: 121.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3293186523044834638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &4664140451421327162
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304417760016899395}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 16, y: 3, z: 7.3}
+  m_Center: {x: 0, y: 0, z: 3.05}
+--- !u!114 &6255600270407119119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304417760016899395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6552f2d2681e4d068be19bf3ca7a0de9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.Checkpoint
+  order: 7
+--- !u!114 &5979052935965965168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304417760016899395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 428e4d4a23deb309071bbedeac59a453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessFight.PawnRush::ChessFight.PawnRush.CourseCheckpoint
+  number: 7
+  team: -1
+  spots:
+  - {x: -2, y: -1.5, z: 0}
+  - {x: -1.2, y: -1.5, z: 0}
+  - {x: -0.4, y: -1.5, z: 0}
+  - {x: 0.4, y: -1.5, z: 0}
+  - {x: 1.2, y: -1.5, z: 0}
+  - {x: 2, y: -1.5, z: 0}
+>>>>>>> main
 --- !u!1 &2537632480205867507
 GameObject:
   m_ObjectHideFlags: 0
@@ -10362,9 +10485,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 2910027380390008406}
   m_Enabled: 1
   m_EditorHideFlags: 0
+<<<<<<< HEAD
   m_Script: {fileID: 11500000, guid: 75de101cdf994df99ed8ecabc3f039e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.CourseObstacleMotion
+=======
+  m_Script: {fileID: 11500000, guid: df869fb4d83f6b74cb0a041a1bb9367e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleMotion
+>>>>>>> main
   kind: 0
   axis: {x: 0, y: 1, z: 0}
   distance: 0.45
@@ -12897,7 +13026,11 @@ MonoBehaviour:
   stairs:
   - {x: 13.5, y: 29.5}
   - {x: 35.5, y: 51.5}
+<<<<<<< HEAD
   speed: 4
+=======
+  speed: 5
+>>>>>>> main
   warning: 0.8
   emerge: 0.35
   rollGravity: 14
@@ -12905,8 +13038,13 @@ MonoBehaviour:
   carpetRestitution: 0.45
   statueSway: 4
   carpetSway: 10
+<<<<<<< HEAD
   minGap: 1.6
   maxGap: 2.6
+=======
+  minGap: 1.2
+  maxGap: 2
+>>>>>>> main
   salt: 1
   statueDiameter: 1.6
   statueLength: 2.6
@@ -13613,9 +13751,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 3640141798864867358}
   m_Enabled: 1
   m_EditorHideFlags: 0
+<<<<<<< HEAD
   m_Script: {fileID: 11500000, guid: 75de101cdf994df99ed8ecabc3f039e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.CourseObstacleMotion
+=======
+  m_Script: {fileID: 11500000, guid: df869fb4d83f6b74cb0a041a1bb9367e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleMotion
+>>>>>>> main
   kind: 0
   axis: {x: 0, y: 1, z: 0}
   distance: 0.45
@@ -14496,9 +14640,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 3930781875418143352}
   m_Enabled: 1
   m_EditorHideFlags: 0
+<<<<<<< HEAD
   m_Script: {fileID: 11500000, guid: 75de101cdf994df99ed8ecabc3f039e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.CourseObstacleMotion
+=======
+  m_Script: {fileID: 11500000, guid: df869fb4d83f6b74cb0a041a1bb9367e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleMotion
+>>>>>>> main
   kind: 0
   axis: {x: 0, y: 1, z: 0}
   distance: 0.45
@@ -16268,7 +16418,11 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
+<<<<<<< HEAD
   m_Size: {x: 10, y: 3, z: 2}
+=======
+  m_Size: {x: 12, y: 3, z: 12}
+>>>>>>> main
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &8150567306407174386
 MonoBehaviour:
@@ -30122,10 +30276,17 @@ MonoBehaviour:
   keepOutMin: {x: -2, y: 61}
   keepOutMax: {x: 2, y: 65}
   floorY: 8
+<<<<<<< HEAD
   minGap: 0.7
   maxGap: 1.4
   minDistance: 6
   warning: 1.2
+=======
+  minGap: 0.5
+  maxGap: 1
+  minDistance: 6
+  warning: 1
+>>>>>>> main
   fall: 0.4
   debris: 1.5
   dropFrom: 16
@@ -30194,8 +30355,13 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
+<<<<<<< HEAD
   m_Size: {x: 4.5, y: 3, z: 2}
   m_Center: {x: 0, y: 0, z: 0}
+=======
+  m_Size: {x: 7.6696424, y: 3, z: 2}
+  m_Center: {x: 1.5848212, y: 0, z: 0}
+>>>>>>> main
 --- !u!114 &3959925660448226730
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -34066,7 +34232,11 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
+<<<<<<< HEAD
   m_Size: {x: 12, y: 3, z: 2}
+=======
+  m_Size: {x: 28, y: 3, z: 5}
+>>>>>>> main
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &2928577727507016526
 MonoBehaviour:
@@ -35404,6 +35574,13 @@ PrefabInstance:
       propertyPath: SwingAngle
       value: 40
       objectReference: {fileID: 0}
+<<<<<<< HEAD
+=======
+    - target: {fileID: 871924836754015072, guid: d8fa8ce6dd87c5541a97c03395ae343b, type: 3}
+      propertyPath: SwingDuration
+      value: 1.15
+      objectReference: {fileID: 0}
+>>>>>>> main
     - target: {fileID: 1221733643433733635, guid: d8fa8ce6dd87c5541a97c03395ae343b, type: 3}
       propertyPath: m_Name
       value: 11 Pendulum (chandelier) 1
@@ -35579,6 +35756,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2685570958905433049}
     m_Modifications:
+<<<<<<< HEAD
+=======
+    - target: {fileID: 8964836643203375785, guid: 97a84e4e029bbea4aa912f753e689131, type: 3}
+      propertyPath: warningSeconds
+      value: 1.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8964836643203375785, guid: 97a84e4e029bbea4aa912f753e689131, type: 3}
+      propertyPath: restSeconds
+      value: 1.05
+      objectReference: {fileID: 0}
+>>>>>>> main
     - target: {fileID: 1840763753080931895, guid: 97a84e4e029bbea4aa912f753e689131, type: 3}
       propertyPath: m_LocalPosition.x
       value: 9.910809
@@ -35625,7 +35813,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8964836643203375785, guid: 97a84e4e029bbea4aa912f753e689131, type: 3}
       propertyPath: phaseOffset
+<<<<<<< HEAD
       value: 2.27
+=======
+      value: 1.8
+>>>>>>> main
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -35672,6 +35864,13 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2685570958905433049}
     m_Modifications:
+<<<<<<< HEAD
+=======
+    - target: {fileID: 7022095229182985596, guid: fa5b01e2bcb854449b8473d1451eb0b3, type: 3}
+      propertyPath: IdleDuration
+      value: 2
+      objectReference: {fileID: 0}
+>>>>>>> main
     - target: {fileID: 242891983947942587, guid: fa5b01e2bcb854449b8473d1451eb0b3, type: 3}
       propertyPath: m_LocalScale.z
       value: 5.6
@@ -35746,7 +35945,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7022095229182985596, guid: fa5b01e2bcb854449b8473d1451eb0b3, type: 3}
       propertyPath: phaseOffset
+<<<<<<< HEAD
       value: 3.4
+=======
+      value: 2.9
+>>>>>>> main
       objectReference: {fileID: 0}
     - target: {fileID: 7377035673465491457, guid: fa5b01e2bcb854449b8473d1451eb0b3, type: 3}
       propertyPath: m_LocalPosition.z
@@ -35790,6 +35993,13 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2685570958905433049}
     m_Modifications:
+<<<<<<< HEAD
+=======
+    - target: {fileID: 7022095229182985596, guid: fa5b01e2bcb854449b8473d1451eb0b3, type: 3}
+      propertyPath: IdleDuration
+      value: 2
+      objectReference: {fileID: 0}
+>>>>>>> main
     - target: {fileID: 242891983947942587, guid: fa5b01e2bcb854449b8473d1451eb0b3, type: 3}
       propertyPath: m_LocalScale.z
       value: 5.6
@@ -35904,6 +36114,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 3293186523044834638}
     m_Modifications:
+<<<<<<< HEAD
+=======
+    - target: {fileID: 3449699774472483175, guid: 3ea334236c84b5b4bb9372df45c1493c, type: 3}
+      propertyPath: IdleDuration
+      value: 0.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3449699774472483175, guid: 3ea334236c84b5b4bb9372df45c1493c, type: 3}
+      propertyPath: CooldownDuration
+      value: 1.08
+      objectReference: {fileID: 0}
+>>>>>>> main
     - target: {fileID: 3110060801226036972, guid: 3ea334236c84b5b4bb9372df45c1493c, type: 3}
       propertyPath: m_LocalPosition.x
       value: -4.6
@@ -35914,7 +36135,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3449699774472483175, guid: 3ea334236c84b5b4bb9372df45c1493c, type: 3}
       propertyPath: phaseOffset
+<<<<<<< HEAD
       value: 3.81
+=======
+      value: 3
+>>>>>>> main
       objectReference: {fileID: 0}
     - target: {fileID: 6123130305516103183, guid: 3ea334236c84b5b4bb9372df45c1493c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -36013,6 +36238,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2685570958905433049}
     m_Modifications:
+<<<<<<< HEAD
+=======
+    - target: {fileID: 8964836643203375785, guid: 97a84e4e029bbea4aa912f753e689131, type: 3}
+      propertyPath: warningSeconds
+      value: 1.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8964836643203375785, guid: 97a84e4e029bbea4aa912f753e689131, type: 3}
+      propertyPath: restSeconds
+      value: 1.05
+      objectReference: {fileID: 0}
+>>>>>>> main
     - target: {fileID: 1840763753080931895, guid: 97a84e4e029bbea4aa912f753e689131, type: 3}
       propertyPath: m_LocalPosition.x
       value: 6.600337
@@ -36102,6 +36338,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 3293186523044834638}
     m_Modifications:
+<<<<<<< HEAD
+=======
+    - target: {fileID: 3449699774472483175, guid: 3ea334236c84b5b4bb9372df45c1493c, type: 3}
+      propertyPath: IdleDuration
+      value: 0.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3449699774472483175, guid: 3ea334236c84b5b4bb9372df45c1493c, type: 3}
+      propertyPath: CooldownDuration
+      value: 1.08
+      objectReference: {fileID: 0}
+>>>>>>> main
     - target: {fileID: 3110060801226036972, guid: 3ea334236c84b5b4bb9372df45c1493c, type: 3}
       propertyPath: m_LocalPosition.x
       value: -4.6
@@ -36301,8 +36548,17 @@ PrefabInstance:
       value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 871924836754015072, guid: d8fa8ce6dd87c5541a97c03395ae343b, type: 3}
+<<<<<<< HEAD
       propertyPath: phaseOffset
       value: 1.6
+=======
+      propertyPath: SwingDuration
+      value: 1.15
+      objectReference: {fileID: 0}
+    - target: {fileID: 871924836754015072, guid: d8fa8ce6dd87c5541a97c03395ae343b, type: 3}
+      propertyPath: phaseOffset
+      value: 0.98
+>>>>>>> main
       objectReference: {fileID: 0}
     - target: {fileID: 1221733643433733635, guid: d8fa8ce6dd87c5541a97c03395ae343b, type: 3}
       propertyPath: m_Name

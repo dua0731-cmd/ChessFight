@@ -54,6 +54,32 @@ namespace ChessFight.RagdollLab
         public float Remaining => view.Phase == SwordPhase.Pick || view.Phase == SwordPhase.Countdown ? (float)settings.Duration
             : Mathf.Max(0f, (float)(settings.Duration - Clock));
         bool Authority => game != null && game.Authority && rules != null;
+<<<<<<< HEAD
+=======
+
+        /// <summary>R624: in a lobby match the pieces were picked on the entrance screen (SwordPickDraft, set by
+        /// LabNetLink.Sword): the host holds the pick until the shared start (<see cref="StartHeld"/>), then gives every
+        /// fighter its piece and goes straight to 3·2·1. The scene's pick cards never show then. Null offline and in the
+        /// lab rooms: the scene's own 15 s pick runs as before.</summary>
+        public System.Func<Dictionary<ulong, PieceKind>> PresetPicks;
+        public System.Func<bool> StartHeld;
+        bool PicksBefore => PresetPicks != null;
+        /// <summary>R645: a lobby match opens on the camera's flight round the map (FlySeconds) before 3·2·1; the entrance
+        /// screen's music carries on over it (SwordMusicCarry) and fades as the count starts.</summary>
+        public const float FlySeconds = 6.5f;
+        public float IntroSeconds => PicksBefore ? FlySeconds : 0f;
+        /// <summary>R645 (사용자 "카메라 무빙 할 때 이름이 뜨고 … 초기 상태에서 이상해"): the held pick before it (the
+        /// screen gone, the shared start not yet in, or a client still without the host's countdown) counts as the
+        /// flight's first frame, so the camera waits at the flight's start rather than circling for the scene's own pick.</summary>
+        public bool Flying => PicksBefore && (view.Phase == SwordPhase.Pick || (view.Phase == SwordPhase.Countdown && PhaseTime < IntroSeconds));
+        /// <summary>Seconds into the flight (0 while the pick is still held).</summary>
+        public float FlyTime => view.Phase == SwordPhase.Countdown ? (float)PhaseTime : 0f;
+        /// <summary>Seconds into 3·2·1 (below 0 during the flight).</summary>
+        public double CountTime => PhaseTime - IntroSeconds;
+        // When the held pick began (realtime, -1 not yet): a start that never comes stops holding after MaxHold.
+        float heldSince = -1f;
+        const float MaxHold = 90f;
+>>>>>>> main
         static bool Live(SwordPhase p) => p == SwordPhase.Playing || p == SwordPhase.SuddenDeath;
 
         void Awake()
@@ -61,6 +87,11 @@ namespace ChessFight.RagdollLab
             game = GetComponent<SwordFightGame>();
             if (GetComponent<SwordFightSkillFx>() == null) gameObject.AddComponent<SwordFightSkillFx>();
             if (GetComponent<SwordFightSkillSfx>() == null) gameObject.AddComponent<SwordFightSkillSfx>();
+<<<<<<< HEAD
+=======
+            // R813: the click cut's feel, one block in Player.log when the match ends (what this PC saw).
+            if (GetComponent<SwordFightFeelLog>() == null) gameObject.AddComponent<SwordFightFeelLog>();
+>>>>>>> main
             floor = GetComponent<SwordFightEdgeFloor>();
             if (floor == null) floor = gameObject.AddComponent<SwordFightEdgeFloor>();
             SwordFightSkills.GuardTakesSwordOnly = true;
@@ -73,14 +104,26 @@ namespace ChessFight.RagdollLab
         void OnEnable()
         {
             SwordFightPawn.Struck += OnStruck;
+<<<<<<< HEAD
             SwordFightSkills.Fx += OnSkillFx;
+=======
+            SwordFightPawn.Cut += OnCutMark;   // R808 (SwordFightMatch.Hud.cs)
+            SwordFightSkills.Fx += OnSkillFx;
+            SwordFightSkills.Fx += OnRecordSkill;   // R742 (SwordFightMatch.Hud.cs)
+>>>>>>> main
             SwordFightEdgeFloor.KnockedLoose += OnKnockedLoose;
         }
 
         void OnDisable()
         {
             SwordFightPawn.Struck -= OnStruck;
+<<<<<<< HEAD
             SwordFightSkills.Fx -= OnSkillFx;
+=======
+            SwordFightPawn.Cut -= OnCutMark;
+            SwordFightSkills.Fx -= OnSkillFx;
+            SwordFightSkills.Fx -= OnRecordSkill;
+>>>>>>> main
             SwordFightEdgeFloor.KnockedLoose -= OnKnockedLoose;
         }
 
@@ -89,6 +132,11 @@ namespace ChessFight.RagdollLab
             SwordFightSkills.GuardTakesSwordOnly = false;
             SwordFightSkills.PawnSteps = false;
             SwordFightGame.InputLocked = false;
+<<<<<<< HEAD
+=======
+            ChessFight.Game.SwordMusicCarry.Release();
+            MatchNameplate.Hidden = false;
+>>>>>>> main
             if (slowing) Time.timeScale = 1f;
             DestroyBoardPictures();
         }
@@ -100,6 +148,10 @@ namespace ChessFight.RagdollLab
             rules = new SwordMatchRules(Random.Range(1, int.MaxValue), settings);
             view = rules.State();
             overReported = false;
+<<<<<<< HEAD
+=======
+            heldSince = -1f;
+>>>>>>> main
             ResetBoard();
         }
 
@@ -135,20 +187,40 @@ namespace ChessFight.RagdollLab
             // R502: then who is out, and each piece, as the bodies show them (LabNetLink has put the newest sword frame
             // and pose on them): the text can be up to a tenth of a second older, and a fall in that gap left a piece
             // the rules took for alive out for good (FixedUpdate respawns only bodies that are out and rules that agree).
+<<<<<<< HEAD
             var phase = rules.Phase;
             foreach (var f in game.Fighters.Values)
                 if (f != null) rules.Adopt(f.Id, f.Alive, f.Pawn.Piece, f.RespawnSeconds);
             // The tenth point may have been one of them: the result as the old host would have shown it.
             if (rules.Phase != phase) EnterPhase(rules.Phase);
+=======
+            foreach (var f in game.Fighters.Values)
+                if (f != null) rules.Adopt(f.Id, f.Alive, f.Pawn.Piece, f.RespawnSeconds);
+            // The tenth point may have been one of them: the result as the old host would have shown it. (R683: asked
+            // of the rules, like every other step. A result the old host had already shown is not entered again here:
+            // this PC saw it as a client, and the room hears of it from the session - SteamSession.ChangeHost.)
+            EnterNewPhases();
+>>>>>>> main
         }
 
         /// <summary>A fighter came into the match (SwordFightGame.Add).</summary>
         public void Joined(SwordFightPawn f)
         {
             if (rules != null && (game == null || game.Authority)) rules.Add(f.Id, f.Pawn.Team);
+<<<<<<< HEAD
             if (Cell > 0f && TeamSize() >= 4 && !Mathf.Approximately(Cell, bigCellSize) && view.Phase == SwordPhase.Pick) SizeBoard(bigCellSize);
         }
 
+=======
+            // R655: only the host (or an offline round) chooses the board; a client builds the one the host's state says.
+            if (ClientBoard) return;
+            if (Cell > 0f && TeamSize() >= 4 && !Mathf.Approximately(Cell, bigCellSize) && view.Phase == SwordPhase.Pick) SizeBoard(bigCellSize);
+        }
+
+        /// <summary>R655: an online client: its board's size comes from the host (SwordMatchState.Cell).</summary>
+        bool ClientBoard => game != null && game.Networked && !game.Authority;
+
+>>>>>>> main
         public void Left(ulong id) => rules?.Remove(id);
 
         int TeamSize()
@@ -185,11 +257,23 @@ namespace ChessFight.RagdollLab
                 if (f == null || f.Skills != null) continue;
                 f.gameObject.AddComponent<SwordFightSkills>().Init(f, skills, edge);
             }
+<<<<<<< HEAD
             if (Authority) view = HostView();
             var phase = view.Phase;
             SwordFightGame.InputLocked = phase == SwordPhase.Pick || phase == SwordPhase.Countdown || phase == SwordPhase.Result;
             // The pick and the result want the mouse for their buttons.
             game.UiWantsCursor = phase == SwordPhase.Pick || phase == SwordPhase.Result;
+=======
+            settings.IntroSeconds = IntroSeconds;
+            if (Authority) view = HostView();
+            var phase = view.Phase;
+            // R645: the entrance screen's music lasts until the flight is over (or the pick is over without one)
+            if (phase != SwordPhase.Pick && !Flying) ChessFight.Game.SwordMusicCarry.Release();
+            MatchNameplate.Hidden = Flying;
+            SwordFightGame.InputLocked = phase == SwordPhase.Pick || phase == SwordPhase.Countdown || phase == SwordPhase.Result;
+            // The pick and the result want the mouse for their buttons (R624: not a pick made on the entrance screen).
+            game.UiWantsCursor = (phase == SwordPhase.Pick && !PicksBefore) || phase == SwordPhase.Result;
+>>>>>>> main
 
             var me = game.Local;
             if (me != null && me.Skills != null)
@@ -199,14 +283,23 @@ namespace ChessFight.RagdollLab
                 // off, E is the edge skill. A client's presses go to the host (LabNetLink.Sword.cs reads them).
                 if (!LabNetLink.SwordClient && game.KeysFree && !SwordFightGame.InputLocked)
                 {
+<<<<<<< HEAD
                     if (Input.GetKeyDown(KeyCode.F)) me.Skills.PressKey();
+=======
+                    // R674: F is the settings' 기물 스킬 key (GameKey.Use), as in Pawn Rush.
+                    if (GameSettings.Pressed(GameKey.Use)) me.Skills.PressKey();
+>>>>>>> main
                     if (GameSettings.Pressed(GameKey.Grab)) me.Skills.CancelAim();
                     if (GameSettings.Pressed(GameKey.Skill)) me.Skills.PressEdge();
                 }
                 // R236: the bishop picks his diagonal while E is held (let go: he goes).
                 if (!LabNetLink.SwordClient) me.Skills.HoldEdge(game.KeysFree && !SwordFightGame.InputLocked && GameSettings.Held(GameKey.Skill));
             }
+<<<<<<< HEAD
             if (phase == SwordPhase.Pick) PickKeys();
+=======
+            if (phase == SwordPhase.Pick && !PicksBefore) PickKeys();
+>>>>>>> main
             DevKeys();
             if (slowing && Time.realtimeSinceStartup >= slowUntil) { Time.timeScale = 1f; slowing = false; }
             StepBoard(Clock, view.Seed);
@@ -218,6 +311,10 @@ namespace ChessFight.RagdollLab
         SwordMatchState HostView()
         {
             var s = rules.State();
+<<<<<<< HEAD
+=======
+            s.Cell = Cell;   // R655: the clients build this board
+>>>>>>> main
             for (int i = 0; i < s.Fighters.Count; i++)
             {
                 var v = s.Fighters[i];
@@ -232,8 +329,21 @@ namespace ChessFight.RagdollLab
         {
             if (!Authority) return;
             float dt = Time.fixedDeltaTime;
+<<<<<<< HEAD
             // Dummies pick at once.
             if (rules.Phase == SwordPhase.Pick)
+=======
+            // R624: picked on the entrance screen: wait for the shared start, then everyone takes their piece.
+            bool hold = false;
+            if (rules.Phase == SwordPhase.Pick && PicksBefore)
+            {
+                if (heldSince < 0f) heldSince = Time.realtimeSinceStartup;
+                hold = StartHeld != null && StartHeld() && Time.realtimeSinceStartup - heldSince < MaxHold;
+                if (!hold) TakePresetPicks();
+            }
+            // Dummies pick at once.
+            else if (rules.Phase == SwordPhase.Pick)
+>>>>>>> main
                 foreach (var f in game.Fighters.Values)
                 {
                     if (f == null || !f.Bot) continue;
@@ -241,9 +351,14 @@ namespace ChessFight.RagdollLab
                     if (r == null || r.Picked) continue;
                     foreach (var p in SwordMatchRules.Pickable) if (rules.Pick(f.Id, p)) break;
                 }
+<<<<<<< HEAD
             var before = rules.Phase;
             rules.Advance(dt);
             if (rules.Phase != before) EnterPhase(rules.Phase);
+=======
+            if (!hold) rules.Advance(dt);
+            EnterNewPhases();
+>>>>>>> main
             foreach (var f in game.Fighters.Values)
             {
                 if (f == null) continue;
@@ -262,6 +377,22 @@ namespace ChessFight.RagdollLab
                     if (rules.TryRespawn(f.Id)) Respawn(f, r);
                 }
             }
+<<<<<<< HEAD
+=======
+            // R683 (the 11-15 build test): the fall that decides the match - the tenth point, or a point in sudden
+            // death - is scored in the loop above, after the phases Advance entered were looked at. The host compared
+            // the phase before and after Advance only, so a match won on points never entered its result here: the
+            // room was not told it was over (everyone who left was offered the way back into it, and could not start
+            // a new match), and nobody saw the last point's slow motion. Only a match that ran out of time did.
+            EnterNewPhases();
+        }
+
+        // R683: every phase the rules entered since the last look, in the order they were entered, wherever in the step
+        // that happened (SwordMatchRules.TakeEntered).
+        void EnterNewPhases()
+        {
+            while (rules.TakeEntered(out var phase)) EnterPhase(phase);
+>>>>>>> main
         }
 
         void EnterPhase(SwordPhase phase)
@@ -278,6 +409,12 @@ namespace ChessFight.RagdollLab
                         f.Pawn.SetPiece(r.Piece);
                         f.Skills?.Ready(0f);
                         Place(f, StartPoint(f.Pawn.Team, f.Slot));
+<<<<<<< HEAD
+=======
+                        // R645 (11-14, 사용자 "카메라 돌 때 잠깐 보호막이 형성 돼"): putting them on their squares is not a
+                        // respawn: no protection bubble (nobody can move until 3·2·1 is over anyway).
+                        f.EndProtection();
+>>>>>>> main
                     }
                     break;
                 case SwordPhase.Result:
@@ -301,6 +438,7 @@ namespace ChessFight.RagdollLab
         {
             var result = rules.RingOut(f.Id);
             if (!result.Valid) return;
+<<<<<<< HEAD
             f.Eliminate();
             if (!result.Stole || !game.Fighters.TryGetValue(result.Credit, out var credit) || credit == null) return;
             // The steal (spec §8.3): the pawn becomes the fallen piece at once, F ready, E half its cooldown away.
@@ -308,13 +446,26 @@ namespace ChessFight.RagdollLab
             credit.Skills?.Ready(0.5f);
         }
 
+=======
+            // R640: no steal (spec §8.3 is gone): the credit keeps its own piece.
+            f.Eliminate();
+        }
+
+        /// <summary>R640 (승규 님: "떨어져도 처음 고른 기물 되살아나게"): back as the piece it picked, not a pawn, and its F
+        /// and E cooldowns go on from where the fall left them (they kept running while it was out,
+        /// SwordFightSkills.StepSkills): a fall refills nothing.</summary>
+>>>>>>> main
         void Respawn(SwordFightPawn f, SwordMatchRules.Fighter r)
         {
             int cell = r != null && r.SpawnCell >= 0 ? r.SpawnCell : ChooseSpawn(f);
             if (r != null) r.SpawnCell = -1;
             f.Respawn(CellCentre(cell), SwordFightGame.Facing(f.Pawn.Team), true);
+<<<<<<< HEAD
             f.Pawn.SetPiece(PieceKind.Pawn);
             f.Skills?.Ready(0f);
+=======
+            if (r != null && f.Pawn.Piece != r.Piece) f.Pawn.SetPiece(r.Piece);
+>>>>>>> main
         }
 
         int ChooseSpawn(SwordFightPawn who)
@@ -344,6 +495,15 @@ namespace ChessFight.RagdollLab
             ShakeFor(e.kind);
             NamedStamp(e);
             if (e.kind == SfFxKind.PawnHit && e.target != null) Ring(e.target.Hips.position, 1f, "#ffffff");
+<<<<<<< HEAD
+=======
+            // R808: a cut stopped on a protected piece's shell - its bubble flares (SwordFightMatch.Board, Bubble).
+            if (e.kind == SfFxKind.SwordBlocked && e.target != null)
+            {
+                var shielded = e.target.GetComponent<SwordFightPawn>();
+                if (shielded != null) shellStruck[shielded] = Time.time;
+            }
+>>>>>>> main
             if (!Authority || e.by == null || e.by.Fighter == null || e.target == null) return;
             var victim = e.target.GetComponent<SwordFightPawn>();
             if (victim == null) return;
@@ -381,6 +541,20 @@ namespace ChessFight.RagdollLab
             return true;
         }
 
+<<<<<<< HEAD
+=======
+        /// <summary>R624: every fighter takes the piece the entrance screen gave it; anyone it missed (a development
+        /// dummy) draws one of the pieces left, so the next step goes on to 3·2·1.</summary>
+        void TakePresetPicks()
+        {
+            var picks = PresetPicks();
+            if (picks != null)
+                foreach (var f in game.Fighters.Values)
+                    if (f != null && picks.TryGetValue(f.Id, out var kind)) rules.Assign(f.Id, kind);
+            rules.PickRest();
+        }
+
+>>>>>>> main
         public void PickLocal(PieceKind kind)
         {
             if (Authority) rules.Pick(game.LocalId, kind);
@@ -398,7 +572,11 @@ namespace ChessFight.RagdollLab
             if (ChatBox.KeysHeld || game.MenuOpen) return;
             for (int i = 0; i < SwordMatchRules.Pickable.Length; i++)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i)) pickChosen = SwordMatchRules.Pickable[i];
+<<<<<<< HEAD
             if (pickChosen.HasValue && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+=======
+            if (pickChosen.HasValue && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+>>>>>>> main
             {
                 var mine = view.Find(game.LocalId);
                 if (!(mine.HasValue && mine.Value.Picked) && !TakenByTeammate(pickChosen.Value)) PickLocal(pickChosen.Value);
@@ -431,7 +609,16 @@ namespace ChessFight.RagdollLab
             view = state;
             viewAt = Time.realtimeSinceStartup;
             viewHeard = true;
+<<<<<<< HEAD
             if (TeamSize() >= 4 && !Mathf.Approximately(Cell, bigCellSize) && state.Phase == SwordPhase.Pick) SizeBoard(bigCellSize);
+=======
+            // R640 (승규 님 팀 시험: "경기 끝나고 탈주됨"): a client sees the result too. Only the host's EnterPhase used to
+            // say so, so a client leaving from the end card before the room's "ended" arrived was counted a deserter.
+            if (state.Phase == SwordPhase.Result && !overReported) { overReported = true; link.ReportMatchOver(); }
+            // R655: the host's board, in whatever phase this text found the client (it used to choose its own, during the
+            // pick only, and a client that heard of the fourth fighter a side after it kept the small board).
+            if (state.Cell >= SwordMatchState.MinCell && !Mathf.Approximately(Cell, state.Cell)) SizeBoard(state.Cell);
+>>>>>>> main
         }
 
         /// <summary>R504: another PC hosts now (LabNetLink.Sword.cs): its texts are compared from scratch. Its clock goes

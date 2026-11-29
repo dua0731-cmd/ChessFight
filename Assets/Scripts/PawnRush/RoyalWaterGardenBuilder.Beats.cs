@@ -7,8 +7,12 @@ using UnityEngine;
 namespace ChessFight.PawnRush
 {
     // The royal water garden's beats in the order a pawn runs them (section frame: x east, z north, y = a floor's top).
+<<<<<<< HEAD
     // Numbers are the v31 layout the user approved as a picture on 11-02 (plaza option A, the shortcut off the fourth
     // platform, four boat lanes with two boats each, both teams riding them); where the graybox differs, the reason is
+=======
+    // Numbers are the v31 layout the user approved as a picture on 11-02 (plaza option A, four boat lanes with two boats each, both teams riding them); where the graybox differs, the reason is
+>>>>>>> main
     // next to it and in Docs/PawnRush/PAWN_RUSH_ROYAL_GARDEN.md.
     public static partial class RoyalWaterGardenBuilder
     {
@@ -20,6 +24,7 @@ namespace ChessFight.PawnRush
         // The five spin bars (option A): x, z, reach, degrees a second (the sign is the way round), phase in turns,
         // tall (1) or low (0). Four low bars 0.25..0.55 m up to jump; the middle one tall (0.1..1.2 m, three arms) to
         // wait out. The two south bars turn opposite ways, so they close the gap between them together.
+<<<<<<< HEAD
         static readonly float[,] Bars =
         {
             { -6.5f, -43.5f, 4.5f, 80f, 0f, 0f },
@@ -27,6 +32,17 @@ namespace ChessFight.PawnRush
             { 0f, -35f, 5f, 360f / 7f, 0f, 1f },
             { -8f, -27.5f, 4.5f, -72f, .25f, 0f },
             { 8f, -27.5f, 4.5f, 72f, .25f, 0f },
+=======
+        // R680 (the user after the 6 vs 6 test, 11-16: "전체적으로 장애물의 난이도 증가 필요 (피하기 너무 쉽고 발동 주기도 아쉬움)", the number table approved "숫자표대로 적용"): about a third faster - the low
+        // bars 105 and 95 degrees a second (were 80 and 72), the tall one 67.5 (was 360 / 7, a turn in 7 s).
+        static readonly float[,] Bars =
+        {
+            { -6.5f, -43.5f, 4.5f, 105f, 0f, 0f },
+            { 6.5f, -43.5f, 4.5f, -105f, 0f, 0f },
+            { 0f, -35f, 5f, 67.5f, 0f, 1f },
+            { -8f, -27.5f, 4.5f, -95f, .25f, 0f },
+            { 8f, -27.5f, 4.5f, 95f, .25f, 0f },
+>>>>>>> main
         };
 
         static Vector3 PlazaPoint(float phi, float r, float y = 0f)
@@ -42,7 +58,12 @@ namespace ChessFight.PawnRush
             Mass(b, "Start yard", -6f, 6f, -61f, -50f, 0f);
             Rail(b, "Start yard rail W", -6.3f, -6f, -61f, -51.2f, 0f);
             Rail(b, "Start yard rail E", 6f, 6.3f, -61f, -51.2f, 0f);
+<<<<<<< HEAD
             b.Checkpoint(0, V(0f, 0f, -57f), 0f, 10f);
+=======
+            // R733: CP0 to CP4 and CP 끝 cover the floor they are on (CourseBuilder.CoverFloor), their spots where they were.
+            CourseBuilder.CoverFloor(b.Checkpoint(0, V(0f, 0f, -57f), 0f, 10f), -6f, 6f, -61f, -53f);
+>>>>>>> main
             // The plaza: 34 m across round (0, -35), a 1.1 m kerb with 13 m openings south (the yard) and north (the
             // canal walk), so nobody is knocked into the water from it.
             b.Cylinder("Fountain plaza", V(PlazaCenter.x, Deep, PlazaCenter.y), PlazaRadius * 2f, -Deep, k.floorChecker, true, true)
@@ -56,6 +77,15 @@ namespace ChessFight.PawnRush
             }
             for (int i = 0; i < Bars.GetLength(0); i++)
                 SpinBar(b, "Spin bar " + (i + 1), V(Bars[i, 0], 0f, Bars[i, 1]), Bars[i, 2], Bars[i, 5] > .5f, Bars[i, 3], Bars[i, 4]);
+<<<<<<< HEAD
+=======
+            // R530: the plaza's water sounds - the six kerb fountains where they land in the moat (plaza_sample_v1.py:
+            // 2.4 m out from the kerb's outside, 17.0) and the moat lapping at the rim.
+            float[] jetAngles = { 0f, 44f, -44f, 136f, 180f, 224f };
+            var landings = new Vector3[jetAngles.Length];
+            for (int i = 0; i < jetAngles.Length; i++) landings[i] = PlazaPoint(jetAngles[i], 19.4f, EarlyWaterY + .3f);
+            b.Group("Plaza sounds").gameObject.AddComponent<GardenPlazaSound>().Configure(PlazaCenter, PlazaRadius + .6f, EarlyWaterY, landings);
+>>>>>>> main
         }
 
         // A spin bar: low (0.25..0.55 m, jumped; one bar through the hub) or tall (0.1..1.2 m, waited out; three arms).
@@ -73,9 +103,41 @@ namespace ChessFight.PawnRush
                     var arm = b.Group("Arm " + (i + 1));
                     arm.localRotation = Quaternion.Euler(0f, i * 360f / arms, 0f);
                     Under(b, arm, () => b.Box("Bar", V(.3f, y0, -half), V(reach, y1, half), b.kit.hazard));
+<<<<<<< HEAD
                 }
                 b.Cylinder("Hub", Vector3.zero, tall ? 1.4f : 1f, y1 + .35f, b.kit.rankGold, true, true);
             });
+=======
+                    LogColliders(arm.Find("Bar"), arm, reach, tall);
+                }
+                b.Cylinder("Hub", Vector3.zero, tall ? 1.4f : 1f, y1 + .35f, b.kit.rankGold, true, true);
+            });
+            // R530: its hub's turning, the arms' whoosh and the thud of a knocked pawn.
+            motion.gameObject.AddComponent<GardenSpinBarSound>().Configure(reach, arms, tall);
+        }
+
+        // R532 (승규 "큰 회전 막대에 기물이랑 회전이랑 충돌 위치가 안맞아 공간이 생겨"): the arms collide as the round logs the
+        // dressing draws (plaza_sample_v4.py: the tall bar two logs of radius 0.25 at 0.36 and 0.94 m, the low one a log of
+        // radius 0.175 at 0.40 m; gold bands 2 cm proud), not as the box round them, whose corners stood off the logs -
+        // most between the tall bar's pair, where a pawn stopped 25 cm short of the wood.
+        // In Play these are the fallback: GardenSpinBarFit seats the dressing back on them and swaps them for the dressing's
+        // own shape (the handmade pass had turned and leaned it off them).
+        static void LogColliders(Transform box, Transform arm, float reach, bool tall)
+        {
+            if (box != null && box.TryGetComponent<BoxCollider>(out var square)) Object.DestroyImmediate(square);
+            var logs = tall ? new[] { (.36f, .27f), (.94f, .27f) } : new[] { (.40f, .19f) };
+            for (int i = 0; i < logs.Length; i++)
+            {
+                var (y, r) = logs[i];
+                var go = new GameObject("Bar log " + (i + 1));
+                go.transform.SetParent(arm, false);
+                var log = go.AddComponent<CapsuleCollider>();
+                log.direction = 0;   // along the arm (x)
+                log.radius = r;
+                log.height = reach - .3f;
+                log.center = new Vector3((.3f + reach) * .5f, y, 0f);
+            }
+>>>>>>> main
         }
 
         // ------------------------------------------------------------------ beat 2: the geyser canal (y 0 -> 1.8)
@@ -100,7 +162,11 @@ namespace ChessFight.PawnRush
             // The ramp north (x -35..-27, z -12.5 -> -1, y 0 -> 1.8, 9°).
             b.Slope("West ramp", -35f, -27f, -12.5f, -1f, 0f, WestLandingY, 3f, 0f, k.floorChecker, true).AddComponent<CourseFloor>().sloped = true;
             b.Slope("West ramp rail E", -27.3f, -27f, -12.2f, -1f, 0f, WestLandingY, 3f, 1.1f, k.wallNoClimb, true);
+<<<<<<< HEAD
             b.Checkpoint(1, V(-4f, 0f, -15.5f), -90f, 5f);
+=======
+            CourseBuilder.CoverFloor(b.Checkpoint(1, V(-4f, 0f, -15.5f), -90f, 5f), -5f, -3f, -18.5f, -12.5f);
+>>>>>>> main
             for (int i = 0; i < GeyserAt.Length; i++) Geyser(b, i);
         }
 
@@ -135,12 +201,22 @@ namespace ChessFight.PawnRush
         static void Platforms(CourseBuilder b)
         {
             var k = b.kit;
+<<<<<<< HEAD
             // The west landing (x -35..-25.2, z -1..8, y 1.8): the top of the ramp, CP2. Falling off any platform or the
             // shortcut comes back here.
             Mass(b, "West landing", -35f, -25.2f, -1f, 8f, WestLandingY);
             Rail(b, "West landing rail N", -35f, -25.2f, 8f, 8.3f, WestLandingY);
             Rail(b, "West landing rail S", -27f, -25.2f, -1.3f, -1f, WestLandingY);
             b.Checkpoint(2, V(-30f, WestLandingY, 3.5f), 90f, 7f);
+=======
+            // The west landing (x -35..-25.2, z -1..8, y 1.8): the top of the ramp, CP2. Falling off any platform comes back here.
+            Mass(b, "West landing", -35f, -25.2f, -1f, 8f, WestLandingY);
+            Rail(b, "West landing rail N", -35f, -25.2f, 8f, 8.3f, WestLandingY);
+            Rail(b, "West landing rail S", -27f, -25.2f, -1.3f, -1f, WestLandingY);
+            // R733: the whole landing - its strip (x -31..-29) let a runner up the ramp's east half turn straight for P1
+            // past it, and a fall off the platforms went back down to CP1.
+            CourseBuilder.CoverFloor(b.Checkpoint(2, V(-30f, WestLandingY, 3.5f), 90f, 7f), -35f, -25.2f, -1f, 8f);
+>>>>>>> main
             for (int i = 0; i < PlatformCount; i++)
             {
                 var top = PlatformTop(i);
@@ -154,6 +230,7 @@ namespace ChessFight.PawnRush
             }
         }
 
+<<<<<<< HEAD
         // ------------------------------------------------------------------ the shortcut (P4 -> the dyke, y 3.25 -> 3.8)
 
         // Where the shortcut comes onto the dyke: between the two robot arms, CP5.
@@ -216,6 +293,9 @@ namespace ChessFight.PawnRush
                 b.Cylinder("Shortcut lotus L" + (i + 1) + " stem", V(at.x, Deep, at.z), .5f, 3.3f - .6f - Deep, k.wallNoClimb, true, true);
             }
         }
+=======
+        const float DykeCheckpointX = 19.4f;
+>>>>>>> main
 
         // ------------------------------------------------------------------ beat 4: the east lock (y 3.8)
 
@@ -226,10 +306,21 @@ namespace ChessFight.PawnRush
             Mass(b, "East landing", 25.2f, 35f, 0f, 10f, Upper);
             Rail(b, "East landing rail S", 25.2f, 35f, -.3f, 0f, Upper);
             Rail(b, "East landing rail N", 25.2f, 26.4f, 9.7f, 10f, Upper);
+<<<<<<< HEAD
             b.Checkpoint(3, V(30.1f, Upper, 4.5f), 0f, 7f);
             // The lock (x 27..35, z 10..24), walled both sides: water runs south over its floor at 1.5 m/s, and three
             // sluice gates rise for about 3 s and drop for about 3 s every 6 s, each a second after the one before.
             Mass(b, "Lock floor", 27f, 35f, 10f, 24f, Upper);
+=======
+            // R733: the whole landing - its strip (z 3.5..5.5) was south of where a jump off P8 (z 3.5..9.5) lands, so a
+            // runner went on north into the lock without it.
+            CourseBuilder.CoverFloor(b.Checkpoint(3, V(30.1f, Upper, 4.5f), 0f, 7f), 25.2f, 35f, 0f, 10f);
+            // The lock (x 27..35, z 10..24), walled both sides: water runs south over its floor at 1.5 m/s, and three
+            // sluice gates rise and drop every 4.5 s (R680: was 6 s), each three quarters of a second after the one
+            // before (was a second: the same sixth of the cycle).
+            // 2026-11-22: under the running water (GardenFinish's "Water lock"): steps on it are soft water parting.
+            Mass(b, "Lock floor", 27f, 35f, 10f, 24f, Upper).AddComponent<WetFloor>();
+>>>>>>> main
             Solid(b, "Lock wall W", V(26.4f, Deep, 10f), V(27f, Upper + 1.8f, 24f));
             Solid(b, "Lock wall E", V(35f, Deep, -.3f), V(35.6f, Upper + 1.8f, 32.6f));
             float[] gateZ = { 13f, 17.5f, 22f };
@@ -241,10 +332,17 @@ namespace ChessFight.PawnRush
                 Solid(b, "Lock gate beam " + (i + 1), V(27f, 9.6f, z - .45f), V(35f, 10.2f, z + .45f));
                 var gate = Mover(b, "Sluice gate " + (i + 1), V(31f, Upper, z), MotionKind.Gate, Vector3.up, 0f);
                 gate.distance = 3f;
+<<<<<<< HEAD
                 gate.period = 6f;
                 gate.shove = true;
                 Under(b, gate.transform, () => b.Box("Gate panel", V(-4f, 0f, -.3f), V(4f, 2.6f, .3f), k.hazard));
                 ObstaclePhase.Shift(gate.gameObject, i * 1f);
+=======
+                gate.period = 4.5f;
+                gate.shove = true;
+                Under(b, gate.transform, () => b.Box("Gate panel", V(-4f, 0f, -.3f), V(4f, 2.6f, .3f), k.hazard));
+                ObstaclePhase.Shift(gate.gameObject, i * .75f);
+>>>>>>> main
                 Span(gate.gameObject, Vector3.right, -4f, 4f, Upper);
             }
             b.Trigger<WaterCurrent>("Lock current", V(27f, Upper, 10f), V(35f, Upper + 1f, 24f)).Configure(V(0f, 0f, -1.5f));
@@ -262,6 +360,7 @@ namespace ChessFight.PawnRush
         static void RobotDyke(CourseBuilder b)
         {
             // The dyke (x 8..35, z 24..30 to walk, a wall at z 30, the gantries behind it), west from the lock to the
+<<<<<<< HEAD
             // boarding quay. Its south edge is open over the water. CP4 at its start, CP5 between the robots where the
             // shortcut lands.
             Mass(b, "Robot dyke", 8f, 35f, 24f, 32.6f, Upper);
@@ -274,6 +373,21 @@ namespace ChessFight.PawnRush
 
         // A robot arm hung from a gantry at x: pivot 5.8 m over the dyke's middle line, a hand 1.8 m across 4.7 m down (R434)
         // that passes 0.2 m over the floor (RobotSweep). The second robot runs half a cycle (3 s) behind the first.
+=======
+            // boarding quay. Its south edge is open over the water. CP4 at its start, CP5 between the robots.
+            Mass(b, "Robot dyke", 8f, 35f, 24f, 32.6f, Upper);
+            Rail(b, "Dyke wall N", 10f, 35f, 30f, 30.5f, Upper);
+            // R733: across the lock's whole mouth (x 27..35; its strip was x 30..32, so a runner out of the lock's west side
+            // turned west under it) and the dyke's walk (z 24..30). Still east of the first robot's hand (x 26 +- 0.9).
+            CourseBuilder.CoverFloor(b.Checkpoint(4, V(31f, Upper, 27f), -90f, 5f), 27f, 35f, 24f, 30f);
+            b.Checkpoint(5, V(DykeCheckpointX, Upper, 27f), -90f, 6f);
+            Robot(b, "1", 26f, 0f);
+            Robot(b, "2", 13f, (float)(ChessFight.Network.RoyalWaterGardenRules.RobotCycle * .5));
+        }
+
+        // A robot arm hung from a gantry at x: pivot 5.8 m over the dyke's middle line, a hand 1.8 m across 4.7 m down (R434)
+        // that passes 0.2 m over the floor (RobotSweep). The second robot runs half a cycle behind the first.
+>>>>>>> main
         static void Robot(CourseBuilder b, string n, float x, float phaseSeconds)
         {
             var k = b.kit;
@@ -323,7 +437,14 @@ namespace ChessFight.PawnRush
             Mass(b, "Boarding quay", -10f, 10f, 27f, 33f, Upper);
             Rail(b, "Boarding quay rail W", -10.3f, -10f, 27f, 33f, Upper);
             Rail(b, "Boarding quay rail S", -10f, 8f, 26.7f, 27f, Upper);
+<<<<<<< HEAD
             b.Checkpoint(6, V(-4f, Upper, 30f), 0f, 8f);
+=======
+            // R531: CP6's trigger is the whole quay (it was 8 m across its west half, x -8..0, z 29..31: a runner off the dyke
+            // who went straight to the boats east of that never touched it, and a fall from the boats sent it back to CP5,
+            // between the robot arms - 11-09 build test). Its spots across the middle (x -5..5 at z 30, were -7.5..-0.5).
+            b.Checkpoint(6, V(0f, Upper, 30f), 0f, 20f).GetComponent<BoxCollider>().size = new Vector3(20f, 3f, 6f);
+>>>>>>> main
             // The reservoir (x -26..26, z 33..48.6, water at ReservoirY): falling in goes back to CP6.
             // R441: the wall's collider as it is drawn - west of the quay the spillway's crest (the water pours over it,
             // ReservoirY - 0.2), from there east flush with the quay and the dyke and on to the lock (x -10.4 .. 35: it
@@ -396,7 +517,11 @@ namespace ChessFight.PawnRush
             Marker(b, "Exit terrace (CP 끝)", -6f, 6f, 60.5f, 66.5f, Upper);
             Rail(b, "Exit terrace rail W", -6.3f, -6f, 60.5f, 66.1f, Upper);
             Rail(b, "Exit terrace rail E", 6f, 6.3f, 60.5f, 66.1f, Upper);
+<<<<<<< HEAD
             b.Checkpoint(7, V(0f, Upper, 63.5f), 0f, 10f);
+=======
+            CourseBuilder.CoverFloor(b.Checkpoint(7, V(0f, Upper, 63.5f), 0f, 10f), -6f, 6f, 60.5f, 66.5f);
+>>>>>>> main
             // The open arch, four steps of 0.25 down, the entrance band (z 68.5..72.5, y 2.8): the section contract.
             // R462: the arch is 승규's reference gate (gate_sample_v2.py, its sizes in units of the 12 m opening, from the
             // band's 2.8): the jambs (x +-6..8.6, z 64.7..68.3) up to where the round arch (springing 13, crown 19) clears

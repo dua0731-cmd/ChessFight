@@ -9,7 +9,11 @@ namespace ChessFight.ProtectKing
 {
     // Five route clues map to five keyboard rows. The final keyboard never reveals the answers.
     [DefaultExecutionOrder(-120)]
+<<<<<<< HEAD
     public sealed class TypewriterStairs : Obstacle
+=======
+    public sealed class TypewriterStairs : RoyalLibraryObstacle
+>>>>>>> main
     {
         [SerializeField] ObstacleContext context;
         [SerializeField] Transform[] clueFaces;
@@ -32,8 +36,31 @@ namespace ChessFight.ProtectKing
         readonly Dictionary<ImportedObstacleActor, float> lastHit = new Dictionary<ImportedObstacleActor, float>();
         float[] flashUntil;
         MaterialPropertyBlock tint;
+<<<<<<< HEAD
 
         public bool IsSafe(int index) => layout != null && layout.Safe(index);
+=======
+        // seoungtest R689 (the course as a Pawn Rush round section): the letters come from the section's seed, so every PC
+        // of a match prints the same clues and keys (offline: a fresh random layout each round, as before). The host judges
+        // the keys and sends which are pressed and which flash red; another PC shows what it is handed (ApplyRemote).
+        int seed;
+        bool seeded;
+        uint pressedMask;
+        public uint PressedMask => pressedMask;
+        public uint FlashMask
+        {
+            get
+            {
+                uint mask = 0;
+                if (flashUntil != null)
+                    for (int i = 0; i < flashUntil.Length && i < 32; i++) if (Time.time < flashUntil[i]) mask |= 1u << i;
+                return mask;
+            }
+        }
+
+        public bool IsSafe(int index) => layout != null && layout.Safe(index);
+        public string Sequence => layout != null ? layout.Sequence : "";
+>>>>>>> main
         void Awake()
         {
             if (context == null) context = GetComponentInParent<ObstacleContext>();
@@ -55,12 +82,30 @@ namespace ChessFight.ProtectKing
             if (nameplateFace != null) Label(nameplateFace, "MEMORY TYPEWRITER", 9, .65f, Color.white);
             NewRound();
         }
+<<<<<<< HEAD
+=======
+        // A round section's layout: the same letters on every PC for this seed.
+        public void UseSeed(int sectionSeed)
+        {
+            if (seeded && seed == sectionSeed) return;
+            seeded = true; seed = sectionSeed;
+            NewRound();
+        }
+>>>>>>> main
         public void NewRound()
         {
             if (keyText == null) return;
             string previous = layout == null ? null : layout.Sequence;
+<<<<<<< HEAD
             do { layout = TypewriterMemory.Generate(new System.Random(UnityEngine.Random.Range(0, int.MaxValue))); }
             while (layout.Sequence == previous);
+=======
+            if (seeded) layout = TypewriterMemory.Generate(new System.Random(unchecked((int)SeededSchedule.Hash(seed, 0x7E1))));
+            else
+                do { layout = TypewriterMemory.Generate(new System.Random(UnityEngine.Random.Range(0, int.MaxValue))); }
+                while (layout.Sequence == previous);
+            pressedMask = 0;
+>>>>>>> main
             for (int i = 0; i < TypewriterMemory.KeyCount; i++) { keyText[i].text = layout.Keys[i].ToString(); keys[i].ResetKey(); }
             for (int i = 0; i < 5; i++) clueText[i].text = (i + 1) + "\n" + layout.Sequence[i];
             lastHit.Clear(); visited.Clear(); Array.Clear(flashUntil, 0, flashUntil.Length);
@@ -79,9 +124,16 @@ namespace ChessFight.ProtectKing
         }
         void FixedUpdate()
         {
+<<<<<<< HEAD
             if (keyAreas == null || flashUntil == null || (context != null && (!context.Running || !context.Authority))) return;
             float now = Time.time;
             visited.Clear();
+=======
+            if (keyAreas == null || flashUntil == null || !ObstacleClock.Authority || (context != null && (!context.Running || !context.Authority))) return;
+            float now = Time.time;
+            visited.Clear();
+            pressedMask = 0;
+>>>>>>> main
             foreach (var key in keys) key.SetPressed(false);
             for (int i = 0; i < keyAreas.Length; i++)
             {
@@ -108,6 +160,10 @@ namespace ChessFight.ProtectKing
                 int index = Array.IndexOf(keys, key);
                 if (index < 0) return;
                 key.SetPressed(true);
+<<<<<<< HEAD
+=======
+                if (index < 32) pressedMask |= 1u << index;
+>>>>>>> main
                 if (!IsSafe(index)) Hit(actor, now, index);
                 return;
             }
@@ -124,6 +180,22 @@ namespace ChessFight.ProtectKing
                 + Vector3.up * Mathf.Max(0, upwardSpeed), Mathf.Max(0, knockdownSeconds));
         }
 
+<<<<<<< HEAD
+=======
+        // Not the host: the host's pressed keys sink, its red keys flash (renewed with every state it sends).
+        public void ApplyRemote(uint pressed, uint flash)
+        {
+            if (keys == null || flashUntil == null) return;
+            pressedMask = pressed;
+            float until = Time.time + .25f;
+            for (int i = 0; i < keys.Length && i < 32; i++)
+            {
+                if (keys[i] != null) keys[i].SetPressed((pressed & (1u << i)) != 0);
+                if ((flash & (1u << i)) != 0) flashUntil[i] = Mathf.Max(flashUntil[i], until);
+            }
+        }
+
+>>>>>>> main
         void Update()
         {
             if (flashUntil == null) return;

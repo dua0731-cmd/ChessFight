@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Gameplay;
+<<<<<<< HEAD
+=======
+using ChessFight.Network;
+>>>>>>> main
 using ChessFight.ProtectKing;
 using UnityEngine;
 
@@ -32,7 +36,21 @@ namespace ChessFight.PawnRush
     // shot along its line against the still model only (moving parts, pawns and the rooks left out), so every PC draws
     // the same shot with nothing sent. Hits are the authority's (ObstacleClock.Authority), on the pawns it simulates, as
     // ChandelierRain's; the bursts on pawns are drawn on every PC for the pawns it shows.
+<<<<<<< HEAD
     public sealed class LibraryRookTurret : MonoBehaviour
+=======
+    //
+    // R616 (the user, 11-12, the round's last section: "포탑을 넓게 퍼뜨려줘 ... 4방면으로 나눠줘(1개 추가)", "중간에 트레일이
+    // 움직이는 것에 따라 포탑은 트레일 쪽으로 공격하게 돼. 4개의 포탑은 3초마다 한 번씩 랜덤한 포탑 하나가 공격하게 해줘. 직전에
+    // 공격한 포탑은 연속으로 공격하지 않게 해줘"): in the round's war room the rooks are four turrets on towers at the corners of
+    // the conveyor's well (Course01v4Builder.WarRoomTurrets) and fire as one battery (ConfigureVolley). Every
+    // TurretVolleys.Period seconds of the shared clock one of them - drawn from the section's seed, never the one that
+    // fired last (Core TurretVolleys) - charges and shoots across the predicted carriage at rider height, then continues
+    // to the first static surface in the hall. All four are the light kind (the side
+    // rooks' shot). The others stand still, their windows on the well. Zone E of 승규 님's test scene keeps the three
+    // goal rooks and the rounds above.
+    public sealed class LibraryRookTurret : MonoBehaviour, ISectionPart
+>>>>>>> main
     {
         static readonly Color Gold = new Color(1f, .72f, .3f), Hot = new Color(1f, .9f, .62f);
         static Texture2D dot, ring, band, beam;
@@ -46,19 +64,46 @@ namespace ChessFight.PawnRush
         [SerializeField] bool heavy;
         [SerializeField] Transform piece, gap, pedestal, center, goal;
         [SerializeField] float size = 1f;
+<<<<<<< HEAD
+=======
+        // R616: one of a battery that fires a volley at the conveyor's carriage in turn (TurretVolleys)
+        [SerializeField] bool volley;
+        [SerializeField] int turretIndex, turretCount = 4;
+        // in `frame`'s space (the section's: the room is built at the origin and moved to its place in the round after)
+        [SerializeField] Transform frame;
+        [SerializeField] Vector3 windowFacing = Vector3.back, restAim;
+        int volleySeed = 1;
+        float heldYaw;
+        const float VolleyYawLimit = 15f, VolleyRange = 58f;
+        public const float VolleyMinHeight = .80f, VolleyMaxHeight = 1.1f;
+>>>>>>> main
 
         // the round
         // R450 (승규 11-05 "바닥에 맞았을 때 원도 하지마 그리고 공격 텀이 좀 빨라 지금 보다 조금 천천히 공격 해주는 대신 날아오는
         // 속도는 빠르게 해"): rounds slower (were 7 and 1.6 s), streaks faster (were 24 and 32 m/s), no ring on the floor.
+<<<<<<< HEAD
         float Period => heavy ? 8.5f : 2.2f;
+=======
+        float Period => volley ? (float)TurretVolleys.Period : heavy ? 8.5f : 2.2f;
+>>>>>>> main
         float ChargeTime => heavy ? 3f : .55f;
         float Speed => heavy ? 60f : 80f;         // R455: faster again (were 38 and 50)
         float Lift => (heavy ? .32f : .12f) * size;
         float Settle => heavy ? .35f : .2f;
         // the hit
+<<<<<<< HEAD
         float DirectRadius => heavy ? .8f : .45f;
         float InnerRadius => heavy ? 1.6f : .9f;
         float OuterRadius => heavy ? 3f : .9f;
+=======
+        // R679 (the user after the 6 vs 6 test: "엔딩구간 난이도 증가 ... 사격 범위를 늘려야 할 듯"): a battery's shot is a
+        // wider one - whoever is within 0.7 m of its line takes it (was 0.45: a pawn beside the one aimed at stood
+        // clear), and where it lands it knocks down within 1.2 m and pushes out to 1.8 m (was 0.9 m, no outer ring).
+        // The streak and the red line that warns of it are drawn as much wider (Fire, Laser).
+        float DirectRadius => heavy ? .8f : volley ? .7f : .45f;
+        float InnerRadius => heavy ? 1.6f : volley ? 1.2f : .9f;
+        float OuterRadius => heavy ? 3f : volley ? 1.8f : .9f;
+>>>>>>> main
         // R473 (승규 11-05 "양 옆 쏠 때 넘어지게 해 날아갈 정도로는 하지 말고"): a side rook's hit knocks a pawn down for
         // 1.3 s (it only staggered), pushed less (4.5 -> 3.5 m/s) and barely lifted (1.5 -> .8) so it falls where it
         // stands instead of being thrown
@@ -74,11 +119,24 @@ namespace ChessFight.PawnRush
         LibraryShuttleDriver shuttle;
         BoxCollider deck;
         Vector3 deckFromCarriage;
+<<<<<<< HEAD
+=======
+        Quaternion deckFrame = Quaternion.identity;     // R616: the deck's level axes (x across it, z along it)
+        // R616: the deck's box is set on the belt on the first physics step (LibraryConveyorSurface, 0.31 m down from
+        // where it is built); a shot is worked out only once it is there, or it would burst in the air over the deck.
+        LibraryConveyorSurface deckSurface;
+        bool started;
+        float startedAt;
+>>>>>>> main
         Vector3 origin, fwd, right, gapRest, pieceRestLocal;
         Quaternion pieceRestRot;
         bool ready;
 
+<<<<<<< HEAD
         struct Shot { public int k; public double fire, impact; public Vector3 from, to, normal, dir; public float yaw; }
+=======
+        struct Shot { public int k; public double fire, impact; public Vector3 from, to, normal, dir; public float yaw; public bool expiresInAir; }
+>>>>>>> main
         readonly Dictionary<int, Shot> shots = new Dictionary<int, Shot>();
         readonly HashSet<ImportedObstacleActor> struck = new HashSet<ImportedObstacleActor>();
         readonly Dictionary<int, HashSet<ImportedObstacleActor>> shown = new Dictionary<int, HashSet<ImportedObstacleActor>>();
@@ -127,12 +185,77 @@ namespace ChessFight.PawnRush
             goal = goalZone;
         }
 
+<<<<<<< HEAD
         void Start()
         {
             if (piece == null || gap == null || center == null || goal == null) { enabled = false; return; }
             origin = center.position;
             var goalAt = goal.TryGetComponent<Renderer>(out var zone) ? zone.bounds.center : goal.position;
             var toGoal = goalAt - origin;
+=======
+        /// <summary>R616: this rook as turret `index` of a battery of `count` that fires one volley every
+        /// TurretVolleys.Period seconds at the conveyor's carriage. In `sectionFrame`'s space: `facing` is where the
+        /// piece's window looks as modelled, `rest` the point it looks at while it waits (the middle of the well).</summary>
+        public void ConfigureVolley(int index, int count, Transform sectionFrame, Vector3 facing, Vector3 rest, Transform movingPiece,
+                                    Transform gapPoint, Transform pedestalPart)
+        {
+            volley = true;
+            heavy = false;
+            size = 1f;
+            turretIndex = index;
+            turretCount = Mathf.Max(1, count);
+            frame = sectionFrame;
+            windowFacing = facing;
+            restAim = rest;
+            piece = movingPiece;
+            gap = gapPoint;
+            pedestal = pedestalPart;
+            center = goal = null;
+        }
+
+        public bool Volley => volley;
+        public int TurretIndex => turretIndex;
+        public Vector3 GapPoint => ready ? gapRest : gap != null ? gap.position : transform.position;
+
+        // The round's seed draws the battery's order (PawnRushSection, when the section is configured).
+        public void OnSection(PawnRushSection section)
+        {
+            if (section == null || volleySeed == section.Seed) return;
+            volleySeed = section.Seed;
+            shots.Clear();
+        }
+
+        /// <summary>R616 (the checks): whether this turret fires the volley a time on the shared clock is in, and
+        /// that volley's shot - where it leaves from, where it lands, when.</summary>
+        public bool FiresAt(double clock, out Vector3 from, out Vector3 to, out double fire, out double impact)
+        {
+            from = to = default;
+            fire = impact = 0;
+            if (!ready || !volley) return false;
+            int k = Round(clock);
+            if (!Mine(k)) return false;
+            var s = ShotOf(k);
+            from = s.from; to = s.to; fire = s.fire; impact = s.impact;
+            return true;
+        }
+
+        void Start()
+        {
+            if (piece == null || gap == null || (!volley && (center == null || goal == null))) { enabled = false; return; }
+            Vector3 toGoal;
+            if (volley)
+            {
+                // R616: no goal to look down the hall at - the window's own way as modelled
+                origin = transform.position;
+                toGoal = frame != null ? frame.TransformDirection(windowFacing) : windowFacing;
+            }
+            else
+            {
+                origin = center.position;
+                var goalAt = goal.TryGetComponent<Renderer>(out var zone) ? zone.bounds.center : goal.position;
+                toGoal = goalAt - origin;
+            }
+>>>>>>> main
             toGoal.y = 0f;
             fwd = toGoal.sqrMagnitude > .01f ? toGoal.normalized : -transform.forward;
             right = Vector3.Cross(Vector3.up, fwd);
@@ -154,16 +277,57 @@ namespace ChessFight.PawnRush
             if (shuttle != null)
                 foreach (var b in shuttle.Carriage.GetComponentsInChildren<BoxCollider>(true))
                     if (b.name == "Conveyor collision") { deck = b; deckFromCarriage = b.transform.TransformPoint(b.center) - shuttle.Carriage.position; }
+<<<<<<< HEAD
             float own = Vector3.Dot(transform.position - origin, right);
             phase = heavy ? .37f : own > 0f ? 1.1f : 0f;          // the side rooks half a round apart
+=======
+            if (deck != null)
+            {
+                // the way the deck runs, level (the carriage only travels; a jolt's nod about the axis across it is left out)
+                var along = deck.transform.forward;
+                along.y = 0f;
+                if (along.sqrMagnitude > .01f) deckFrame = Quaternion.LookRotation(along.normalized, Vector3.up);
+            }
+            float own = Vector3.Dot(transform.position - origin, right);
+            phase = volley ? 0f : heavy ? .37f : own > 0f ? 1.1f : 0f;          // the side rooks half a round apart
+>>>>>>> main
             seed = heavy ? .11f : own > 0f ? .29f : .71f;
             pieceRadius = .56f * size;                  // the piece's foot (goal_rooks.py)
             gapRest = gap.position;
             pieceRestLocal = piece.localPosition;
             pieceRestRot = piece.rotation;
+<<<<<<< HEAD
             Look();
             Sounds();
             ready = true;
+=======
+            if (volley)
+            {
+                if (frame != null) restAim = frame.TransformPoint(restAim);      // from here on in the world
+                var toRest = restAim - gapRest;
+                toRest.y = 0f;
+                heldYaw = toRest.sqrMagnitude > .01f ? Vector3.SignedAngle(fwd, toRest.normalized, Vector3.up) : 0f;
+            }
+            Look();
+            Sounds();
+            deckSurface = deck != null ? deck.GetComponent<LibraryConveyorSurface>() : null;
+            started = true;
+            startedAt = Time.time;
+            Ready();
+        }
+
+        // The rounds begin once the conveyor's deck stands where it will stay (a second at most: a deck that is never
+        // fitted is taken as it is).
+        bool Ready()
+        {
+            if (ready) return true;
+            if (!started) return false;
+            if (deckSurface != null && !deckSurface.Fitted && Time.time - startedAt < 1f) return false;
+            if (deck != null && shuttle != null && shuttle.Carriage != null)
+                deckFromCarriage = deck.transform.TransformPoint(deck.center) - shuttle.Carriage.position;
+            shots.Clear();
+            return ready = true;
+>>>>>>> main
         }
 
         // ------------------------------------------------------------------ the round, from the clock
@@ -171,10 +335,20 @@ namespace ChessFight.PawnRush
         int Round(double t) => (int)System.Math.Floor((t + phase) / Period);
         double RoundStart(int k) => k * (double)Period - phase;
 
+<<<<<<< HEAD
+=======
+        // R616: in a battery a round is a volley, and only one turret's
+        bool Mine(int k) => !volley || TurretVolleys.Turret(volleySeed, k, turretCount) == turretIndex;
+
+>>>>>>> main
         Shot ShotOf(int k)
         {
             if (shots.TryGetValue(k, out var s)) return s;
             if (shots.Count > 8) shots.Clear();
+<<<<<<< HEAD
+=======
+            if (volley) return Keep(k, VolleyShot(k));
+>>>>>>> main
             // R451 ("... 컨테이너도 쏠 수 있고 대신 오른쪽 왼쪽 기둥은 못싸"): anywhere between the side piers, near or far.
             // R454 ("확률은 하지 말자 ... 중간에 날아와서 터치지 말고 바닥이나 기둥에 닿아야 터치게 하고 난간은 절대 조준 대상이
             // 아니야"; R453's aimed rounds are gone): a shot only ever ends on the floor, a pier or the conveyor's deck, never
@@ -203,6 +377,55 @@ namespace ChessFight.PawnRush
             return Keep(k, s);
         }
 
+<<<<<<< HEAD
+=======
+        // Cross the centre line of the moving deck at rider height. Draw an angle between its two ends,
+        // bounded about the bearing to its centre. The shot then flies on until it meets the hall.
+        Shot VolleyShot(int k)
+        {
+            uint roll = SeededSchedule.Hash(SeededSchedule.Hash(volleySeed, turretIndex + 1), unchecked((uint)k));
+            float spread = (roll & 0xffff) / 65535f;
+            float height = Mathf.Lerp(VolleyMinHeight, VolleyMaxHeight, (roll >> 16) / 65535f);
+            double fire = RoundStart(k) + ChargeTime, crossing = fire;
+            Shot shot = default;
+            Line(restAim + Vector3.up * height, ref shot);
+            if (shuttle != null && deck != null)
+            {
+                var size = Vector3.Scale(deck.size, deck.transform.lossyScale);
+                var along = deckFrame * Vector3.forward;
+                float halfLength = Mathf.Max(0f, size.z * .5f - .65f);
+                for (int pass = 0; pass < 3 && shuttle.CarriageAt(crossing, out var carriage); pass++)
+                {
+                    var middle = carriage + deckFromCarriage + Vector3.up * (size.y * .5f + height);
+                    var bearing = Vector3.ProjectOnPlane(middle - gapRest, Vector3.up);
+                    float nearAngle = Vector3.SignedAngle(bearing, bearing - along * halfLength, Vector3.up);
+                    float farAngle = Vector3.SignedAngle(bearing, bearing + along * halfLength, Vector3.up);
+                    float angle = Mathf.Lerp(Mathf.Clamp(nearAngle, -VolleyYawLimit, VolleyYawLimit),
+                                             Mathf.Clamp(farAngle, -VolleyYawLimit, VolleyYawLimit), spread);
+                    var direction = Quaternion.AngleAxis(angle, Vector3.up) * bearing.normalized;
+                    var across = deckFrame * Vector3.right;
+                    float toCentreLine = Vector3.Dot(bearing, across) / Vector3.Dot(direction, across);
+                    var aim = gapRest + direction * toCentreLine;
+                    aim.y = middle.y;
+                    Line(aim, ref shot);
+                    crossing = fire + Vector3.Distance(shot.from, aim) / Speed;
+                }
+            }
+            var flight = (shot.to - shot.from).normalized;
+            if (FirstHit(shot.from, shot.to, VolleyRange, out var hit))
+            {
+                shot.to = hit.point;
+                shot.normal = hit.normal;
+            }
+            else
+            {
+                shot.to = shot.from + flight * VolleyRange;
+                shot.expiresInAir = true;
+            }
+            return shot;
+        }
+
+>>>>>>> main
         Shot Keep(int k, Shot s)
         {
             s.k = k;
@@ -230,10 +453,24 @@ namespace ChessFight.PawnRush
             first = default;
             var line = toward - from;
             if (line.sqrMagnitude < .01f) return false;
+<<<<<<< HEAD
             int n = Physics.RaycastNonAlloc(from, line.normalized, rays, length, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             for (int h = 0; h < n; h++)
                 if (rays[h].distance < best && Solid(rays[h].collider)) { best = rays[h].distance; first = rays[h]; }
+=======
+            var hits = rays;
+            int n = Physics.RaycastNonAlloc(from, line.normalized, hits, length, ~0, QueryTriggerInteraction.Ignore);
+            if (n == hits.Length)
+            {
+                // A crowd's ragdoll parts may fill the buffer before the static wall is reported.
+                hits = Physics.RaycastAll(from, line.normalized, length, ~0, QueryTriggerInteraction.Ignore);
+                n = hits.Length;
+            }
+            float best = float.MaxValue;
+            for (int h = 0; h < n; h++)
+                if (hits[h].distance < best && Solid(hits[h].collider)) { best = hits[h].distance; first = hits[h]; }
+>>>>>>> main
             return best < float.MaxValue;
         }
 
@@ -358,13 +595,21 @@ namespace ChessFight.PawnRush
 
         void FixedUpdate()
         {
+<<<<<<< HEAD
             if (!ready) return;
+=======
+            if (!Ready()) return;
+>>>>>>> main
             double now = ObstacleClock.Now;
             if (ObstacleClock.Authority && !double.IsNaN(lastFixed) && now > lastFixed && now - lastFixed < .5)
             {
                 int k = Round(now);
                 for (int j = k - 1; j <= k; j++)
                 {
+<<<<<<< HEAD
+=======
+                    if (!Mine(j)) continue;
+>>>>>>> main
                     var s = ShotOf(j);
                     if (s.impact <= lastFixed || s.fire > now) continue;
                     if (struckShot != j) { struck.Clear(); struckShot = j; }
@@ -378,7 +623,11 @@ namespace ChessFight.PawnRush
                         if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
                         actor.AddObstacleHit(push * InnerPush + Vector3.up * InnerUp, InnerKnockdown);
                     }
+<<<<<<< HEAD
                     if (s.impact > lastFixed && s.impact <= now) Blast(s);
+=======
+                    if (!s.expiresInAir && s.impact > lastFixed && s.impact <= now) Blast(s);
+>>>>>>> main
                 }
             }
             lastFixed = now;
@@ -408,6 +657,7 @@ namespace ChessFight.PawnRush
 
         void Update()
         {
+<<<<<<< HEAD
             if (!ready) return;
             double now = ObstacleClock.Now;
             int k = Round(now);
@@ -415,6 +665,20 @@ namespace ChessFight.PawnRush
             var before = ShotOf(k - 1);
             float tau = (float)(now - RoundStart(k));
             float charge = tau < ChargeTime ? tau / ChargeTime : -1f;
+=======
+            if (!Ready()) return;
+            double now = ObstacleClock.Now;
+            int k = Round(now);
+            // R616: in a battery only its own volleys are this turret's rounds; through the others it stands still
+            bool mine = Mine(k);
+            var s = mine ? ShotOf(k) : default;
+            float tau = (float)(now - RoundStart(k));
+            float charge = mine && tau < ChargeTime ? tau / ChargeTime : -1f;
+            // since it last fired (this round's shot, or the round's before)
+            float after = float.MaxValue;
+            if (mine && tau >= ChargeTime) after = tau - ChargeTime;
+            else if (Mine(k - 1)) after = (float)(now - (RoundStart(k - 1) + ChargeTime));
+>>>>>>> main
 
             // the piece: rises through the charge, turns to its line, drops back after the shot
             float lift;
@@ -426,20 +690,46 @@ namespace ChessFight.PawnRush
             }
             else
             {
+<<<<<<< HEAD
                 float after = tau - ChargeTime;
                 lift = after < Settle ? Lift * (1f - Mathf.SmoothStep(0f, 1f, after / Settle)) : 0f;
                 if (after >= Settle && after < Settle + .15f) lift = -.01f * size * Mathf.Sin((after - Settle) / .15f * Mathf.PI);
             }
             float turn = charge >= 0f ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(charge / .6f)) : 1f;
             float yaw = Mathf.LerpAngle(before.yaw, s.yaw, turn);
+=======
+                lift = after < Settle ? Lift * (1f - Mathf.SmoothStep(0f, 1f, after / Settle)) : 0f;
+                if (after >= Settle && after < Settle + .15f) lift = -.01f * size * Mathf.Sin((after - Settle) / .15f * Mathf.PI);
+            }
+            float yaw;
+            if (volley)
+            {
+                // from where it last looked to this volley's line, and it stays there until its next
+                if (charge >= 0f) yaw = Mathf.LerpAngle(heldYaw, s.yaw, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(charge / .6f)));
+                else
+                {
+                    if (mine) heldYaw = s.yaw;
+                    yaw = heldYaw;
+                }
+            }
+            else
+            {
+                float turn = charge >= 0f ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(charge / .6f)) : 1f;
+                yaw = Mathf.LerpAngle(ShotOf(k - 1).yaw, s.yaw, turn);
+            }
+>>>>>>> main
             piece.localPosition = pieceRestLocal + (piece.parent != null ? piece.parent.InverseTransformVector(Vector3.up * lift) : Vector3.up * lift);
             piece.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * pieceRestRot;
 
             // the light in the gap
             float glow = charge >= 0f ? Mathf.Pow(charge, heavy ? 1.6f : 1.2f) : 0f;
             if (charge > .7f) glow *= .8f + .2f * Mathf.Sin(Time.time * (heavy ? 45f : 60f));
+<<<<<<< HEAD
             float sinceFire = (float)(now - s.fire);
             if (charge < 0f && sinceFire < .3f) glow = Mathf.Max(glow, 1.2f * (1f - sinceFire / .3f));
+=======
+            if (charge < 0f && after < .3f) glow = Mathf.Max(glow, 1.2f * (1f - after / .3f));
+>>>>>>> main
             Glow(glow, lift);
             if (charge >= 0f) Draw(charge);
             Laser(s, charge);
@@ -448,6 +738,10 @@ namespace ChessFight.PawnRush
             bool fresh = !double.IsNaN(lastFrame) && now - lastFrame < .5;
             for (int j = k - 1; j <= k; j++)
             {
+<<<<<<< HEAD
+=======
+                if (!Mine(j)) continue;
+>>>>>>> main
                 var x = ShotOf(j);
                 var streak = streaks[((j % 2) + 2) % 2];
                 if (now >= x.fire && now < x.impact)
@@ -464,19 +758,33 @@ namespace ChessFight.PawnRush
                     streak.r.enabled = false;
                     streak.trail.emitting = false;
                 }
+<<<<<<< HEAD
                 if (fresh && x.impact > lastFrame && x.impact <= now) Land(x);
+=======
+                if (fresh && !x.expiresInAir && x.impact > lastFrame && x.impact <= now) Land(x);
+>>>>>>> main
                 // R463: the round's sounds on their edges (a clock that jumped - a resync - plays nothing)
                 if (fresh)
                 {
                     double start = RoundStart(j);
+<<<<<<< HEAD
                     if (start > lastFrame && start <= now) chargeSound.Shot(chargeNear, chargeFar, heavy ? 1f : .8f, Random.Range(.97f, 1.03f));
                     if (x.fire > lastFrame && x.fire <= now) fireSound.Shot(fireNear, fireFar, 1f, Random.Range(.95f, 1.05f));
                     if (x.impact > lastFrame && x.impact <= now)
+=======
+                    if (start > lastFrame && start <= now) chargeSound.Shot(chargeNear, chargeFar, heavy ? .41f : .46f, Random.Range(.97f, 1.03f));   // R654: -21 dB (was -13 / -16)
+                    if (x.fire > lastFrame && x.fire <= now) fireSound.Shot(fireNear, fireFar, heavy ? .39f : .55f, Random.Range(.95f, 1.05f));   // R654: -19 dB (was -11 / -14)
+                    if (!x.expiresInAir && x.impact > lastFrame && x.impact <= now)
+>>>>>>> main
                     {
                         impactPoint.position = x.to;
                         // R471 ("가운데 사운드 폭발음 더 크게"): the middle's burst played 1.6 times as loud (a one-shot's
                         // volume scale is not held to 1; about +4 dB over its file, already at full scale)
+<<<<<<< HEAD
                         impactSound.Shot(impactNear, impactFar, heavy ? 1.6f : 1f, Random.Range(.93f, 1.05f));
+=======
+                        impactSound.Shot(impactNear, impactFar, heavy ? .26f : .31f, Random.Range(.93f, 1.05f));   // R654: -18 dB (was -2 / -8, clipping)
+>>>>>>> main
                     }
                 }
             }
@@ -567,7 +875,11 @@ namespace ChessFight.PawnRush
             streak.trail.Clear();
             streak.trail.emitting = true;
             streak.r.enabled = true;
+<<<<<<< HEAD
             streak.t.localScale = Vector3.one * (heavy ? .75f : .32f);
+=======
+            streak.t.localScale = Vector3.one * (heavy ? .75f : volley ? .5f : .32f);
+>>>>>>> main
         }
 
         // On every PC, a burst on each pawn the streak passes through (the hit itself is FixedUpdate's).
@@ -594,18 +906,31 @@ namespace ChessFight.PawnRush
         void Laser(in Shot s, float charge)
         {
             bool on = charge >= 0f;
+<<<<<<< HEAD
             laser.enabled = laserDotR.enabled = on;
+=======
+            laser.enabled = on;
+            laserDotR.enabled = on && !s.expiresInAir;
+>>>>>>> main
             if (!on) return;
             float flicker = .85f + .15f * Mathf.Sin(Time.time * 50f);
             float c = Mathf.Lerp(.35f, 1f, charge) * flicker;
             laser.SetPosition(0, s.from);
             laser.SetPosition(1, s.to + s.normal * .03f);
+<<<<<<< HEAD
             float width = (heavy ? .05f : .03f) * Mathf.Lerp(.6f, 1.6f, charge * charge);
+=======
+            float width = (heavy ? .05f : volley ? .047f : .03f) * Mathf.Lerp(.6f, 1.6f, charge * charge);
+>>>>>>> main
             laser.startWidth = laser.endWidth = width;
             var red = new Color(3.2f, .25f, .18f) * c;
             laser.startColor = laser.endColor = red;
             laserDotT.position = s.to + s.normal * .06f;
+<<<<<<< HEAD
             laserDotT.localScale = Vector3.one * (heavy ? .7f : .45f) * Mathf.Lerp(.7f, 1.3f, charge);
+=======
+            laserDotT.localScale = Vector3.one * (heavy || volley ? .7f : .45f) * Mathf.Lerp(.7f, 1.3f, charge);
+>>>>>>> main
             Tint(laserDotR, red * 1.4f);
         }
 
