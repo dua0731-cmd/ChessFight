@@ -4,7 +4,7 @@
 # normalises these clips on import, see PawnEmoteImporter.OnPreprocessAudio).
 #
 #   blender -b --factory-startup --python ArtSource/Emotes/Queen/process_sfx.py
-import aud, glob, os, wave
+import aud, glob, os, sys, wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -56,12 +56,23 @@ def cut(name, mono, rate):
     return out * (PEAK / max(1e-6, float(np.abs(out).max())))
 
 
+# Only this part (seconds) of the take is used. queen_blow: the take is a soft breathy "puff" followed by a spoken
+# "hoo"; the user asked for the first sound only.
+RANGE = {"queen_blow": (0.08, 0.62)}
+
+ONLY = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []   # names to redo; none = all
+
 for path in sorted(glob.glob(os.path.join(SRC, "queen_*.mp3"))):
     name = os.path.splitext(os.path.basename(path))[0]
+    if ONLY and name not in ONLY:
+        continue
     sound = aud.Sound(path)
     rate = int(sound.specs[0])
     data = np.asarray(sound.data(), dtype=np.float32)
-    out = cut(name, data.mean(axis=1), rate)
+    mono = data.mean(axis=1)
+    if name in RANGE:
+        mono = mono[int(RANGE[name][0] * rate):int(RANGE[name][1] * rate)]
+    out = cut(name, mono, rate)
     with wave.open(os.path.join(DST, name + ".wav"), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
