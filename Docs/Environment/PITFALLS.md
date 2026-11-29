@@ -569,3 +569,8 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 도는 금화 셋이 슬롯을 함께 쓰게 바꿀 때(R929b) 슬롯 어긋남을 0으로 두면 슬롯 끝이 시계의 정수 ms(6.3초의 배수) 위에 놓인다. Core 시험은 시계를 1 ms씩 밟으며 `BridgeCoinCut(i, t - dt, t)`가 '앞 걸음과 이번 걸음의 슬롯 번호가 다를 때'와 같은지 보는데(`BridgeCoinCut exactly where the slot changes`), 끝에 놓인 tick에서는 `t - dt`와 앞 걸음의 `origin + (k - 1) dt`가 부동소수 반올림으로 끝의 서로 다른 쪽에 떨어져 둘이 다른 슬롯을 말해 실패했다. 시계 0 근처와 Unix 크기(1.76e9초) 시계에서 반올림이 다르다.
 - **원인:** 슬롯 번호와 슬롯 안의 시각을 `Wrap(t + phase, slot)`의 나머지로 내므로 끝에서는 나머지가 0이나 slot 가까이로 나온다. 해시가 슬롯 번호로 돌기 · 멈춤 · 쪽을 고르니, 그 tick 하나의 자세가 다른 슬롯의 것이 된다.
 - **규칙:** 시계에서 해시로 슬롯을 고르는 장치는 슬롯의 어긋남을 어느 정수 ms에서도 떨어진 값으로 둔다(금화 `BridgeSlotPhase` 0.3705초 — 7초 슬롯의 끝이 늘 ms 사이에 온다). 슬롯 번호와 슬롯 안의 시각은 한 번의 `Wrap`에서 함께 낸다(`BridgeU`, 함정판 `BoardPatternAt`과 같이) — 따로 내면 끝에서 서로 다른 슬롯을 말한다. 검사기는 슬롯 끝 바로 앞 · 위 · 뒤를 따로 읽는다(P1 `CoinEdge`). 이런 장치는 주기로 되풀이되지 않으므로 시계 시험은 '슬롯 안의 시각과 슬롯 번호가 같으면 같은 자세'를 본다.
+
+## 123. 봇 · 검사 배치가 Unity가 끝난 뒤에도 안 끝난다 — 배치 Unity가 남긴 라이선스 도우미를 PowerShell이 기다린다 (R958, 11-30, 금고실 봇)
+- **증상:** `Tools/Run-RoyalVault.ps1 -What Bots`(사본)가 Unity 로그는 끝났는데(`MemoryLeaks` 줄까지) 돌아오지 않는다. 사본의 `Unity.exe`는 없고, 연결 스크립트는 다음 단계로 넘어가지 않는다(씨앗 23 단계가 8분 일을 27분 붙잡음).
+- **원인:** Windows PowerShell 5.1의 `Start-Process -Wait`는 그 프로세스의 자식까지 다 끝나기를 기다린다. 배치 Unity가 띄운 `Unity.Licensing.Client.exe`(부모가 끝난 배치 Unity)가 남아 있었다. 앞의 단계들(금화 · 씨앗 7)에서는 안 남았다 — 늘 그런 것은 아니다.
+- **규칙:** 배치가 멈추면 `Get-CimInstance Win32_Process`로 부모 PID가 **끝난 배치 Unity**인 `Unity.Licensing.Client.exe`만 찾아 멈춘다(그 뒤 스크립트가 결과를 모으고 끝난다). 사용자가 본 프로젝트에 연 Unity와 그 자식, Unity Hub의 라이선스 도우미는 건드리지 않는다. 고치려면 `Start-Process -PassThru` 뒤 `$p.WaitForExit()`(그 프로세스만 기다림)로 바꿀 수 있다 — 아직 안 바꿈.

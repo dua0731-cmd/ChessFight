@@ -1,0 +1,287 @@
+R958 royal vault, Play checks (2026-11-30 04:00): the vault in Play Mode (its entry on (100, 5, 200), slot 5, its rolls from 30 s before the frozen clock), the shared clock frozen at chosen times, P1-P16, probe bodies, and pictures.
+Not a play test (no pawn runs it) and not online.
+Beginning Play Mode after Editor startup settled
+Physics 120 Hz, 24 solver iterations
+The vault alone: entry on (100, 5, 200), root at (100, 5, 200), slot 5 (checkpoints 400..407)
+Found 117 of 117 parts; 134 live cues, 537 static cue renderers, 10 spans; the bridge's top y 4; clock 0.808 before freezing
+P2: 48 tile shells read; the round door's disc at most 6.933 m/s, a tile's free edge 13.947 m/s
+Rolls: the section's seed 1, its start clock T0 + -30.00 s; 356 ramp rolls written up to clock T0 + 610.00 s
+Planned 159 frozen clock times from T0 = 1762000003.25
+Captured Logs/RoyalVaultValidation\overview_top.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\from_entrance.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\coins.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\j1_bridge.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\bridge.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\climb_face.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\roof.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\terrace_scales.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\mint_ramp.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\board.png (clock T0 + 0.00 s)
+Captured Logs/RoyalVaultValidation\runout_arch.png (clock T0 + 0.00 s)
+P3 hammer 1 at clock T0 + 2.54 s (angle 360°): the head meets 11 of 11 points across the crossing's 5 m at 0.5 m, its lowest point 0.1 m over the coins
+Captured Logs/RoyalVaultValidation\hammers.png (clock T0 + 2.54 s)
+P3 hammer 2 at clock T0 + 2.54 s (angle 360°): the head meets 11 of 11 points across the crossing's 5 m at 0.5 m, its lowest point 0.1 m over the coins
+P1 RV bridge coin 1 across its slot's edge 1 at clock T0 + 12.38 s: 90° before, 0° after (slots 251714287 and 251714288)
+P1 RV bridge coin 1 across its slot's edge 2 at clock T0 + 19.38 s: -89.98° before, 0° after (slots 251714288 and 251714289)
+P1 RV bridge coin 2 across its slot's edge 1 at clock T0 + 12.38 s: -135° before, 0° after (slots 251714287 and 251714288)
+P1 RV bridge coin 2 across its slot's edge 2 at clock T0 + 19.38 s: -134.97° before, 0° after (slots 251714288 and 251714289)
+P1 RV bridge coin 3 across its slot's edge 1 at clock T0 + 12.38 s: -180° before, 0° after (slots 251714287 and 251714288)
+P1 RV bridge coin 3 across its slot's edge 2 at clock T0 + 19.38 s: -179.96° before, 0° after (slots 251714288 and 251714289)
+Captured Logs/RoyalVaultValidation\roof_drawer_out.png (clock T0 + 5.55 s)
+P14 shut (clock T0 + 4.75 s): the disc fills 61 of 61 points in the opening
+Captured Logs/RoyalVaultValidation\door_shut.png (clock T0 + 4.75 s)
+P14 passable (clock T0 + 7.34 s, DoorClearWidth 2.839 m): a 2.58 x 0.04 m box at (-1.05, 10.8, 178.9) passes
+P14 passable (clock T0 + 9.75 s, DoorClearWidth 4.8 m): a 2.7 x 1 m box at (0, 11.3, 178.9) passes
+P14 passable (clock T0 + 2.16 s, DoorClearWidth 2.839 m): a 2.58 x 0.04 m box at (-1.05, 10.8, 178.9) passes
+Captured Logs/RoyalVaultValidation\climb_face_drawer_out.png (clock T0 + 9.16 s)
+Captured Logs/RoyalVaultValidation\gems_and_pistons.png (clock T0 + 3.90 s)
+Captured Logs/RoyalVaultValidation\wind_blowing.png (clock T0 + 2.75 s)
+Captured Logs/RoyalVaultValidation\door_open.png (clock T0 + 9.75 s)
+Captured Logs/RoyalVaultValidation\board_open.png (clock T0 + 1.67 s)
+SectionValidator (Play): 구간 왕실 금고실 (Late_3-3_RoyalVault)
+SectionValidator (Play): RV vault door: 길 폭 3.9 m 모두 덮음
+SectionValidator (Play): RV span hammer 1: 길 폭 6.1 m 모두 덮음
+SectionValidator (Play): RV span hammer 2: 길 폭 6.0 m 모두 덮음
+SectionValidator (Play): RV span climb face: 길 폭 10.1 m 모두 덮음
+SectionValidator (Play): RV span roof drawer 1: 길 폭 3.3 m 모두 덮음
+SectionValidator (Play): RV span roof drawer 2: 길 폭 3.3 m 모두 덮음
+SectionValidator (Play): RV span roof drawer 3: 길 폭 6.0 m 모두 덮음
+SectionValidator (Play): RV span wind jet 1: 길 폭 6.0 m 모두 덮음
+SectionValidator (Play): RV span wind jet 2: 길 폭 6.0 m 모두 덮음
+SectionValidator (Play): RV span ramp rolls: 길 폭 7.9 m 모두 덮음
+SectionValidator (Play): 장애물 덮음 검사 10곳
+SectionValidator (Play): 백팀 길 216.9 m, 가장 넓은 틈 0.85 m
+SectionValidator (Play): 뜻한 틈 1곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+SectionValidator (Play): 체크포인트 8개, 부활 자리 48곳
+SectionValidator (Play): 오를 수 없는 면 282개
+SectionValidator (Play): 입구 (100.0, 5.0, 200.0) → 출구 (100.0, 14.6, 407.4)
+P10 SectionValidator in Play at clock T0 + 144.60 s (every span's line clear by 0.261 m, the least by RV roof drawer 1; the round door shut, every tile shut): 0 error(s)
+P3 hammer 1 at the bottom moves -4.774 m/s along z
+P3 hammer 2 at the bottom moves -4.774 m/s along z
+P14 rolling open: the centre moves 6.933 m/s along x, the lowest point 0.003 m/s
+P14 rolling shut: the centre moves -6.933 m/s along x, the lowest point -0.003 m/s
+P8 cue states seen: Board Off 2997, Board Stop 231, Board Warn 132, Cell Off 2118, Cell Stop 202, Cell Warn 130, Coin Go 111, Coin Stop 84, Coin Warn 15, Countdown Go 46, Countdown Off 78, Countdown Warn 16, DoorLamp Go 69, DoorLamp Off 72, DoorLamp Stop 45, DoorLamp Warn 24, File Go 122, File Stop 198, File Warn 30, Gem Go 158, Gem Stop 104, Gem Warn 158, Guard Off 420, GuardAlert Stop 420, Hammer Go 52, Hammer Off 80, Hammer Stop 80, Hammer Warn 68, RoofDrawer Off 108, RoofDrawer Stop 240, RoofDrawer Warn 72, Tower Go 218, Tower Stop 270, Tower Warn 72, Wind Go 67, Wind Stop 52, Wind Warn 21
+P1 face drawers seen out in the samples: 29 of 35 cells
+Planned 28 trials with probe bodies: RV wind jet 1 blowing, RV wind jet 1 idle, RV wind jet 2 blowing, RV wind jet 2 idle, climber on cell 0-0, climber on cell 1-0, climber on cell 2-0, climber on cell 3-0, climber on cell 4-0, climber on cell 0-3, climber on cell 1-3, climber on cell 2-3, climber on cell 3-3, climber on cell 4-3, climber on cell 0-6, climber on cell 1-6, climber on cell 2-6, climber on cell 3-6, climber on cell 4-6, the scales held with riders (1, 0, 0, 0), the scales held with riders (0, 3, 0, 3), the scales held with riders (0, 0, 4, 0), the round door closing, a probe on RV board tile a4 as it opens, a probe dropping through RV board tile a4 as it closes, the guards watching nobody, the guards' round on probes stepping into their bands, who the guards watch: probes first met in their bands, and nobody's
+P7 P7 probe 1 in RV wind jet 1 as it blows: out to 8.09 m toward the open edge, into RV kill volume (pit), squeezed 0 s at most (deepest 0 m), fastest 3.84 m/s flat, up 0 m, down to y -4.196, ends at (-8.09, -3.596, 109.5)
+P7 P7 probe 2 in RV wind jet 1 as it blows: out to 9.089 m toward the open edge, into RV kill volume (pit), squeezed 0 s at most (deepest 0 m), fastest 3.84 m/s flat, up 0 m, down to y -10.3, ends at (-9.089, -9.7, 109.5)
+P7 P7 probe 3 in RV wind jet 1 as it blows: out to 10.089 m toward the open edge, into RV kill volume (pit), squeezed 0 s at most (deepest 0 m), fastest 3.84 m/s flat, up 0 m, down to y -17.306, ends at (-10.089, -16.706, 109.5)
+P7 P7 probe 1 in RV wind jet 1 while it idles: out to -1 m toward the open edge, no fall, squeezed 0 s at most (deepest 0 m), fastest 0 m/s flat, up 0 m, down to y 9.6, ends at (1, 10.2, 109.5)
+P7 P7 probe 2 in RV wind jet 1 while it idles: out to 0 m toward the open edge, no fall, squeezed 0 s at most (deepest 0 m), fastest 0 m/s flat, up 0 m, down to y 9.6, ends at (0, 10.2, 109.5)
+P7 P7 probe 3 in RV wind jet 1 while it idles: out to 1 m toward the open edge, no fall, squeezed 0 s at most (deepest 0 m), fastest 0 m/s flat, up 0 m, down to y 9.6, ends at (-1, 10.2, 109.5)
+P7 P7 probe 1 in RV wind jet 2 as it blows: out to 8.09 m toward the open edge, into RV kill volume (pit), squeezed 0 s at most (deepest 0 m), fastest 3.84 m/s flat, up 0 m, down to y -4.196, ends at (8.09, -3.596, 117.5)
+P7 P7 probe 2 in RV wind jet 2 as it blows: out to 9.089 m toward the open edge, into RV kill volume (pit), squeezed 0 s at most (deepest 0 m), fastest 3.84 m/s flat, up 0 m, down to y -10.3, ends at (9.089, -9.7, 117.5)
+P7 P7 probe 3 in RV wind jet 2 as it blows: out to 10.089 m toward the open edge, into RV kill volume (pit), squeezed 0 s at most (deepest 0 m), fastest 3.84 m/s flat, up 0 m, down to y -17.306, ends at (10.089, -16.706, 117.5)
+P7 P7 probe 1 in RV wind jet 2 while it idles: out to -1 m toward the open edge, no fall, squeezed 0 s at most (deepest 0 m), fastest 0 m/s flat, up 0 m, down to y 9.6, ends at (-1, 10.2, 117.5)
+P7 P7 probe 2 in RV wind jet 2 while it idles: out to 0 m toward the open edge, no fall, squeezed 0 s at most (deepest 0 m), fastest 0 m/s flat, up 0 m, down to y 9.6, ends at (0, 10.2, 117.5)
+P7 P7 probe 3 in RV wind jet 2 while it idles: out to 1 m toward the open edge, no fall, squeezed 0 s at most (deepest 0 m), fastest 0 m/s flat, up 0 m, down to y 9.6, ends at (1, 10.2, 117.5)
+P11 cell 0-0 (the climber's bottom at y 4.05): 1 hit(s) at clock T0 + 12.00 s, push (0, 0.5, -2.5), lands on RV climb landing at (-4, 4.037, 100.122) at 0.73 m/s
+P11 cell 1-0 (the climber's bottom at y 4.05): 1 hit(s) at clock T0 + 9.37 s, push (0, 0.5, -2.5), lands on RV climb landing at (-2, 4.037, 100.122) at 0.73 m/s
+P11 cell 2-0 (the climber's bottom at y 4.05): 1 hit(s) at clock T0 + 26.97 s, push (0, 0.5, -2.5), lands on RV climb landing at (0, 4.037, 100.122) at 0.73 m/s
+P11 cell 3-0 (the climber's bottom at y 4.05): 1 hit(s) at clock T0 + 20.30 s, push (0, 0.5, -2.5), lands on RV climb landing at (2, 4.037, 100.122) at 0.73 m/s
+P11 cell 4-0 (the climber's bottom at y 4.05): 1 hit(s) at clock T0 + 5.65 s, push (0, 0.5, -2.5), lands on RV climb landing at (4, 4.037, 100.122) at 0.73 m/s
+P11 cell 0-3 (the climber's bottom at y 6.3): 1 hit(s) at clock T0 + 30.41 s, push (0, 0.5, -2.5), lands on RV climb landing at (-4, 4.057, 98.913) at 8.364 m/s
+P11 cell 1-3 (the climber's bottom at y 6.3): 1 hit(s) at clock T0 + 20.82 s, push (0, 0.5, -2.5), lands on RV climb landing at (-2, 4.057, 98.913) at 8.364 m/s
+P11 cell 2-3 (the climber's bottom at y 6.3): 1 hit(s) at clock T0 + 8.57 s, push (0, 0.5, -2.5), lands on RV climb landing at (0, 4.057, 98.913) at 8.364 m/s
+P11 cell 3-3 (the climber's bottom at y 6.3): 1 hit(s) at clock T0 + 9.35 s, push (0, 0.5, -2.5), lands on RV climb landing at (2, 4.057, 98.913) at 8.364 m/s
+P11 cell 4-3 (the climber's bottom at y 6.3): 1 hit(s) at clock T0 + 11.58 s, push (0, 0.5, -2.5), lands on RV climb landing at (4, 4.057, 98.913) at 8.364 m/s
+P11 cell 0-6 (the climber's bottom at y 8.7): 1 hit(s) at clock T0 + 11.73 s, push (0, 0.5, -2.5), lands on RV climb landing at (-4, 4.06, 98.329) at 12.049 m/s
+P11 cell 1-6 (the climber's bottom at y 8.7): 1 hit(s) at clock T0 + 14.30 s, push (0, 0.5, -2.5), lands on RV climb landing at (-2, 4.06, 98.329) at 12.049 m/s
+P11 cell 2-6 (the climber's bottom at y 8.7): 1 hit(s) at clock T0 + 19.76 s, push (0, 0.5, -2.5), lands on RV climb landing at (0, 4.06, 98.329) at 12.049 m/s
+P11 cell 3-6 (the climber's bottom at y 8.7): 1 hit(s) at clock T0 + 13.62 s, push (0, 0.5, -2.5), lands on RV climb landing at (2, 4.06, 98.329) at 12.049 m/s
+P11 cell 4-6 (the climber's bottom at y 8.7): 1 hit(s) at clock T0 + 9.33 s, push (0, 0.5, -2.5), lands on RV climb landing at (4, 4.06, 98.329) at 12.049 m/s
+P12 the scales held with riders (1, 0, 0, 0): roll -0.184, pitch -0.648 after 480 steps (ScaleStep: -0.184, -0.648; the targets -0.185, -0.645), the pans at most 0.241 m off level
+P12 the scales held with riders (0, 3, 0, 3): roll 1, pitch -0.349 after 480 steps (ScaleStep: 1, -0.349; the targets 1, -0.35), the pans at most 0.341 m off level
+P12 the scales held with riders (0, 0, 4, 0): roll -1, pitch 1 after 480 steps (ScaleStep: -1, 1; the targets -1, 1), the pans at most 0.5 m off level
+P14 P14 probe 1 in the doorway at (-0.35, 10.21, 178.55): 1 shove(s), the first (0, 0, -4.5), squeezed 0 s at most (deepest 0 m), fastest 4.5 m/s flat, up 0 m, down to y 9.6, ends at (-0.35, 10.2, 177.329)
+P14 P14 probe 2 in the doorway at (-0.35, 10.21, 179.25): 1 shove(s), the first (0, 0, 2.7), squeezed 0 s at most (deepest 0 m), fastest 2.7 m/s flat, up 0 m, down to y 9.6, ends at (-0.35, 10.2, 179.73)
+P14 P14 probe 3 in the doorway at (0.35, 10.21, 178.55): 1 shove(s), the first (0, 0, -4.5), squeezed 0 s at most (deepest 0 m), fastest 4.5 m/s flat, up 0 m, down to y 9.6, ends at (0.35, 10.2, 177.329)
+P14 P14 probe 4 in the doorway at (0.35, 10.21, 179.25): 1 shove(s), the first (0, 0, 2.7), squeezed 0 s at most (deepest 0 m), fastest 2.7 m/s flat, up 0 m, down to y 9.6, ends at (0.35, 10.2, 179.73)
+P16 P16 probe on RV board tile a4: 0 hit(s), into the board's kill volume, squeezed 0 s at most (deepest 0.001 m), fastest 0.03 m/s flat, up 0 m, down to y 2.951, ends at (-5.222, 3.551, 184.65)
+P16 P16 probe in the hole of RV board tile a4: 1 hit(s), into the board's kill volume, squeezed 0 s at most (deepest 0 m), fastest 0 m/s flat, up 0 m, down to y 2.948, ends at (-5.25, 3.548, 184.65)
+P17 the guards watching nobody at clock T0 + 500.00 s: RV guard 1 Watch, RV guard 2 Watch, RV guard 3 Watch, RV guard 4 Watch, RV guard 5 Watch, RV guard 6 Watch
+Captured Logs/RoyalVaultValidation\guards_aiming.png (clock T0 + 510.73 s)
+Captured Logs/RoyalVaultValidation\guard_laser.png (clock T0 + 510.78 s)
+P18 RV guard 1 and its probe on row 2 W: tracked 0.008 s after its move, locked 1.2 s later, fired 0.45 s after, struck it 0.308 s after the shot (1.958 s after it saw it); the locked point 10.285 m from the muzzle, the shot on to 13.43 m; push (3.94, 1, -0.689); watching again 1.6 s after the shot; aim off 0.005 m, gun off 0° in the lock; its flash caught in a frame
+P18 RV guard 2 and its probe on row 3 W: tracked 0.008 s after its move, locked 1.2 s later, fired 0.45 s after, struck it 0.4 s after the shot (2.05 s after it saw it); the locked point 13.443 m from the muzzle, the shot on to 18.523 m; push (2.938, 1, -2.714); watching again 1.6 s after the shot; aim off 0.005 m, gun off 0° in the lock; its flash caught in a frame
+P18 RV guard 3 and its probe on row 6 W: tracked 0.008 s after its move, locked 1.2 s later, fired 0.45 s after, struck it 0.283 s after the shot (1.933 s after it saw it); the locked point 9.699 m from the muzzle, the shot on to 13.123 m; push (3.952, 1, -0.618); watching again 1.6 s after the shot; aim off 0.01 m, gun off 0° in the lock; its flash caught in a frame
+P18 RV guard 4 and its probe on row 2 E: tracked 0.008 s after its move, locked 1.2 s later, fired 0.45 s after, struck it 0.3 s after the shot (1.95 s after it saw it); the locked point 10.17 m from the muzzle, the shot on to 13.079 m; push (-3.988, 1, -0.305); watching again 1.6 s after the shot; aim off 0.005 m, gun off 0° in the lock; its flash caught in a frame
+P18 RV guard 5 and its probe on row 3 E: tracked 0.008 s after its move, locked 1.2 s later, fired 0.45 s after, struck it 0.383 s after the shot (2.033 s after it saw it); the locked point 12.811 m from the muzzle, the shot on to 19.06 m; push (-3.085, 1, -2.546); watching again 1.6 s after the shot; aim off 0.005 m, gun off 0° in the lock; its flash caught in a frame
+P18 RV guard 6 and its probe on row 6 E: tracked 0.008 s after its move, locked 1.2 s later, fired 0.45 s after, struck it 0.283 s after the shot (1.933 s after it saw it); the locked point 9.48 m from the muzzle, the shot on to 15.193 m; push (-3.993, 1, -0.231); watching again 1.6 s after the shot; aim off 0.004 m, gun off 0° in the lock; its flash caught in a frame
+P19 RV guard 1 and its probe on row 1 W: tracked 0.008 s after its grace, locked 1.2 s later, fired 0.45 s after, struck it 0.35 s after the shot (2 s after it saw it); the locked point 11.67 m from the muzzle, the shot on to 13.873 m; push (3.087, 1, -2.544); aim off 0 m, gun off 0° in the lock; its flash caught in a frame
+P19 RV guard 2 and its probe on row 4 W: tracked 0.008 s after its grace, locked 1.2 s later, fired 0.45 s after, struck it 0.258 s after the shot (1.908 s after it saw it); the locked point 8.839 m from the muzzle, the shot on to 11.31 m; push (3.915, 1, -0.82); aim off 0 m, gun off 0° in the lock; its flash caught in a frame
+P19 RV guard 4 and its probe on row 1 E: tracked 0.008 s after its grace, locked 1.2 s later, fired 0.45 s after, struck it 0.35 s after the shot (2 s after it saw it); the locked point 11.67 m from the muzzle, the shot on to 13.873 m; push (-3.087, 1, -2.544); aim off 0 m, gun off 0° in the lock; its flash caught in a frame
+P19 RV guard 5 and its probe on row 4 E: tracked 0.008 s after its grace, locked 1.2 s later, fired 0.45 s after, struck it 0.258 s after the shot (1.908 s after it saw it); the locked point 8.839 m from the muzzle, the shot on to 11.31 m; push (-3.915, 1, -0.82); aim off 0 m, gun off 0° in the lock; its flash caught in a frame
+P19 RV guard 6 and its probe on row 5 E: tracked 0.008 s after its grace, locked 1.2 s later, fired 0.45 s after, struck it 0.308 s after the shot (1.958 s after it saw it); the locked point 10.389 m from the muzzle, the shot on to 17.203 m; push (-3.26, 1, -2.318); aim off 0.005 m, gun off 0° in the lock; its flash caught in a frame
+P19 probes: row 1 W (RV guard 1's) in grace, row 4 W (RV guard 2's) in grace, row 1 E (RV guard 4's) in grace, row 4 E (RV guard 5's) in grace, row 5 E (RV guard 6's) in grace, row 7 W (nobody's), row 7 E (nobody's), the forecourt W (nobody's)
+PASS  P2 one hit shell a moving part: 57 samples
+PASS  P2 every shell named after its part: 57 samples
+PASS  P1 every part named as the index it stands at: 126 samples
+PASS  P1 no mover but the bridge's coins cuts (VaultMover's cuts null): 97 samples
+PASS  P2 no hit shell on the moving floors (the piston rows, the bridge's coins, the scales' pans) or the round door's disc: 14 samples
+PASS  P1 every bridge coin's mover cuts (BridgeCoinCut): 3 samples
+PASS  P2 a face drawer's one hit its punch (no YardImpact), named after it: 35 samples
+PASS  P1 every scale pan runs its own column and row, the scales' own: 4 samples
+PASS  P6 every wind jet runs its own jet's rule: 2 samples
+PASS  P1 hammer axles where RoyalVaultRules has them, over their seams (0.02 m): 2 samples, worst 0 m (limit 0.02 m) at RV hammer 2
+PASS  P2 the hammers' hit as the Rules have it (HammerSidePush flat and at most, HammerAlongShare along the sweep and the rest out from the head's middle line, HammerLift up, every hit a knockdown of HammerKnockdown, let through for a whole pass at body height): 2 samples
+PASS  P2 the roof drawers' hit as the Rules have it (DrawerKnockdown, every hit a knockdown, straight along the stroke): 3 samples
+PASS  P2 a roof drawer's shell DrawerShellBeyond ahead of its face (0.01 m): 3 samples, worst 0 m (limit 0.01 m) at RV roof drawer 1/RV roof drawer 1 (hit): 0.3 m
+PASS  P2 every face drawer's punch runs its own cell's rule (file and row): 35 samples
+PASS  P2 a face drawer's punch ClimbPunchPush toward -z and ClimbPunchLift up (0.001 m/s): 35 samples, worst 0 m/s (limit 0.001 m/s) at RV face drawer 0-0/RV face drawer 0-0 (hit)
+PASS  P2 a face drawer's punch box over its front, from the front's back to ClimbPunchReach in front of it (0.02 m): 35 samples, worst 0 m (limit 0.02 m) at RV face drawer 0-0/RV face drawer 0-0 (hit)
+PASS  P2 every gem's hit as the Rules have it (GemPush flat and at most, GemLift up, along the swing, every hit a knockdown of GemKnockdown, judged by its plate at the part it touches, the knocked-down let through the stone, the race's forward cut): 3 samples
+PASS  P2 the round door's shove as the Rules have it (DoorShovePush flat and at most, DoorShoveLift up, out along -+z: alongShare 0, never a knockdown (over the disc's fastest, 6.933 m/s), whoever it shoves let through the disc for the roll: shoveThrough with the disc among its solids): 1 sample
+PASS  P2 the round door's shove over the doorway's depth BodyHalf either side, from the floor to a standing piece's jump over it (0.02 m): 1 sample, worst 0 m (limit 0.02 m) at RV vault door shove/RV vault door shove (hit) (1.791, 9.3, 178.1)..(7.491, 12.8, 179.7)
+PASS  P2 every tile's one shell a let-through (no push, the body's own speed across taken off, pushed down, never a knockdown (over the free edge's fastest, 13.947 m/s), let through its tile: shoveThrough): 48 samples
+PASS  P2 every tile's shell BodyHalf in from its tile's edges (nobody beside the square is in it) and over its top (0.01 m): 48 samples, worst -0.05 m (limit 0.01 m) at RV board tile a2/RV board tile a2 (hit)
+PASS  P2 the ramp's roll spawner set up as the Rules have it (lanes, holes, drain, profile, speed, warning, gaps, salt, the coin's and the bar's sizes and hits, the strike's reach): 1 sample
+PASS  P2 every span on its device's line across the way (0.02 m): 10 samples, worst 0 m (limit 0.02 m) at RV span climb face at (0, 4.4, 100.45), -5..5
+PASS  P2 every span across the way, probing its device's floor or face: 10 samples
+PASS  P2 every device as wide across as its span (0.05 m): 10 samples, worst 0 m (limit 0.05 m) at RV vault door: 4.8 m against 4.8 m
+PASS  P2 every hammer's span on the coin before its seam, within half a metre south of the hanging head, where that coin is narrower than the head: 2 samples
+PASS  P2 every roll lane inside its span: 3 samples
+PASS  P1 hammer heads on HammerHeadZ and HammerAngle (0.05 m): 140 samples, worst 0 m (limit 0.05 m) at hammer 2 at clock T0 + 4.14 s
+PASS  P3 the hammers in the same phase (0.5°): 70 samples, worst 0° (limit 0.5°) at clock T0 + 11.73 s
+PASS  P1 face drawer fronts at ClimbCellFrontZ of their own cells, in their files and rows (0.02 m): 2450 samples, worst 0 m (limit 0.02 m) at face drawer 0-2 at clock T0 + 2.99 s
+PASS  P1 roof drawer faces at DrawerFaceX, each from its own side, on its cell's middle (0.02 m): 210 samples, worst 0 m (limit 0.02 m) at RV roof drawer 2 at clock T0 + 1.15 s
+PASS  P15 a roof drawer's face never past the walk's open edge: 210 samples, worst 0 m (limit 0.005 m) at RV roof drawer 2 at clock T0 + 3.68 s: face x -3
+PASS  P1 the piston rows' tops at TowerTop of their row and lane, on their lines (0.02 m): 420 samples, worst 0 m (limit 0.02 m) at RV coin piston W7 at clock T0 + 0.00 s
+PASS  P1 the gems turned GemAngle about z, each its own (0.5°): 210 samples, worst 0° (limit 0.5°) at RV gem diamond at clock T0 + 2.76 s
+PASS  P1 the gems on their pivots, their stones' middles at GemX, GemY (0.02 m): 210 samples, worst 0 m (limit 0.02 m) at RV gem diamond at clock T0 + 8.05 s
+PASS  P1 the bridge's coins turned BridgeCoinAngle about +y, each its own (0.5°): 264 samples, worst 0° (limit 0.5°) at RV bridge coin 1 at clock T0 + 2.53 s
+PASS  P1 the bridge's coins turn about +y only (0.5°): 264 samples, worst 0° (limit 0.5°) at RV bridge coin 1 at clock T0 + 0.00 s
+PASS  P1 the bridge's coins on their axes, their tops at Gallery (0.02 m): 264 samples, worst 0 m (limit 0.02 m) at RV bridge coin 3 at clock T0 + 2.53 s
+PASS  P1 every bridge coin's mover cuts exactly where BridgeCoinCut does: 264 samples
+PASS  P1 the scales' state within -1..1: 70 samples
+PASS  P1 every scale pan at ScalePanTop of the scales' state, over its centre (0.02 m): 280 samples, worst 0 m (limit 0.02 m) at RV scale pan SW at clock T0 + 0.00 s: y 7.724, the state's 7.724
+PASS  P1 every scale pan within ScaleRiseMax of level: 280 samples, worst 0.175 m (limit 0.51 m) at RV scale pan SW at clock T0 + 0.23 s
+PASS  P1 the scales count no rider while nobody stands on them: 280 samples
+PASS  P1 the scales' yoke tilted with the pans (the plane through their hangers, 1°): 70 samples, worst 0.069° (limit 1°) at clock T0 + 6.44 s: roll -0.023, pitch 0.005
+PASS  P6 every wind jet blowing exactly while WindBlowing: 140 samples
+PASS  P6 every wind jet blows along WindDirection: 140 samples
+PASS  P6 every wind jet's streaks shown exactly while it blows: 140 samples
+PASS  P6 the wind's streaks in CueRed: 1248 samples
+PASS  P1 the round door's disc at DoorOpen along its pocket (0.02 m): 70 samples, worst 0 m (limit 0.02 m) at clock T0 + 6.44 s
+PASS  P1 the round door's disc rolled as far as it slid (0.5°): 70 samples, worst 0° (limit 0.5°) at clock T0 + 12.65 s
+PASS  P1 the round door's axle along z (0.5°): 70 samples, worst 0° (limit 0.5°) at clock T0 + 0.00 s
+PASS  P1 the round door's shove on the disc's centre (0.02 m): 70 samples, worst 0 m (limit 0.02 m) at clock T0 + 0.00 s
+PASS  P1 the round door's shove never turns (0.5°): 70 samples, worst 0° (limit 0.5°) at clock T0 + 0.00 s
+PASS  P1 the board's tiles turned by BoardTileOpen about their hinges (0.5°): 3840 samples, worst 0° (limit 0.5°) at RV board tile e6 at clock T0 + 1.15 s
+PASS  P1 the board's tiles on their hinges (0.02 m): 3840 samples, worst 0 m (limit 0.02 m) at RV board tile c5 at clock T0 + 0.00 s
+PASS  P16 never more tiles away than the pattern opens: 80 samples
+PASS  P16 every point of the board within 2 m of a fixed rank or of a shut tile its pattern leaves shut: 80 samples, worst 0.75 m (limit 2 m) at clock T0 + 0.00 s (Knight (file 7, rank 7)), the farthest (0.75, 9.6, 187.65)
+PASS  P1 every roll where its RollingSchedule has it (the section's seed, the spawner's salt; 0.03 m): 122 samples, worst 0 m (limit 0.03 m) at RV ramp rolls/RV ramp roll coin at (2.667, 8.018, 161.083), clock T0 + 10.35 s
+PASS  P1 every roll its schedule has out shown by its spawner: 122 samples
+PASS  P8 the roll holes glow through their warnings, blinking, in CueRed: 210 samples
+PASS  P18 every guard's laser exactly while GuardLaser (blinking while locked), from its muzzle to its gun's point, thick while locked: 72882 samples
+PASS  P18 every guard's tracer exactly while its shot flies, down the shot's line (GuardShotGone, short of ShotEnd): 72882 samples
+PASS  P18 every guard's flash at its muzzle only just after its shot (FlashSeconds and a step): 72882 samples
+PASS  P8 tower cues show their rule's state: 560 samples
+PASS  P8 gem cues show their rule's state: 420 samples
+PASS  P8 guard cues show their rule's state: 72882 samples
+PASS  P8 every guard's "!" while it spots a pawn (GuardSpotting of its state), in red: 72882 samples
+PASS  P8 coin cues show their rule's state: 210 samples
+PASS  P8 cell cues show their rule's state: 2450 samples
+PASS  P8 roofdrawer cues show their rule's state: 420 samples
+PASS  P8 board cues show their rule's state: 3360 samples
+PASS  P8 hammer cues show their rule's state: 280 samples
+PASS  P8 file cues show their rule's state: 350 samples
+PASS  P8 wind cues show their rule's state: 140 samples
+PASS  P8 doorlamp cues show their rule's state: 210 samples
+PASS  P8 the round door's countdowns show DoorSign's words in their colour: 140 samples
+PASS  P8 the static cues always lit in gold: 37590 samples
+PASS  P16 a tile away only where the running pattern opens one: 293 samples
+PASS  P3 hammer heads pass HammerAxleAbove - HammerOuter over the bridge's coins (0.03 m): 2 samples, worst 0 m (limit 0.03 m) at hammer 1 at clock T0 + 2.54 s
+PASS  P3 at HammerBodyHalfAngle a head's lowest corner is HammerBodyTop over the coins (0.03 m): 4 samples, worst 0 m (limit 0.03 m) at hammer 1 entering body height at clock T0 + 1.77 s (angle 301.785°)
+PASS  P3 at HammerBodyHalfAngle a head's lowest corner is at its zone's edge (HammerZoneHalf - HammerBodyMargin, 0.03 m): 4 samples, worst 0 m (limit 0.03 m) at hammer 1 entering body height at clock T0 + 1.77 s (angle 301.785°)
+PASS  P4 the bridge's edge gaps and seams with its coins turned as the Rules have them (0.03 m; the decks' polygons allowed for): 160 samples, worst 0.016 m (limit 0.03 m) at the bridge x 2 gap 3 at clock T0 + 18.80 s: 1.259 m (the Rules 1.238)
+PASS  P4 the bridge level across its gaps with its coins turned (0.03 m): 160 samples, worst 0 m (limit 0.03 m) at the bridge x -2 gap 2 at clock T0 + 18.80 s
+PASS  P1 at a slot's edge every bridge coin stands on a multiple of BridgeStep before it and at 0 after it (0.5°): 12 samples, worst 0.04° (limit 0.5°) at RV bridge coin 3 before its slot's edge at clock T0 + 19.38 s: -179.96°
+PASS  P1 the Rules start a new slot at every slot's edge probed (BridgeCoinCut across it): 12 samples
+PASS  P1 every bridge coin's mover cuts across its slot's edge and not either side of it: 6 samples
+PASS  P1 a bridge coin's cut at a slot's edge moves its look by whole BridgeSteps (0.5°): 6 samples, worst 0.04° (limit 0.5°) at RV bridge coin 3 across its slot's edge at clock T0 + 19.38 s: -179.96° to 0°
+PASS  P5 each gem crossing a lane's line GemOverTop over the higher row's top (0.03 m): 12 samples, worst 0 m (limit 0.03 m) at RV gem diamond over the west lane at clock T0 + 3.15 s: its middle (-3.2, 4.25, 55.175)
+PASS  P5 each gem's stone inside the gap between its rows on the lane line: 12 samples, worst -0.125 m (limit 0 m) at RV gem diamond over the west lane at clock T0 + 0.35 s: z 54.875..55.475 in the gap 54.75..55.6
+PASS  P15 every roof drawer at full stroke: its face on the walk's open edge (0.02 m): 3 samples, worst 0 m (limit 0.02 m) at RV roof drawer 1 at clock T0 + 5.55 s: face x 3
+PASS  P15 every roof drawer at full stroke: its face never past the open edge: 3 samples, worst 0 m (limit 0.005 m) at RV roof drawer 1 at clock T0 + 5.55 s: face x 3
+PASS  P15 every roof drawer at full stroke over the walk's whole width (0.02 m): 3 samples, worst 0 m (limit 0.02 m) at RV roof drawer 1 at clock T0 + 5.55 s
+PASS  P13 the scales' net state NetBytes each way (WriteNet, ReadNet): 3 samples
+PASS  P13 the scales' live roll and pitch through WriteNet and ReadNet and back within one 16-bit step over -1..1: 3 samples, worst 0 m (limit 0 m) at clock T0 + 42.90 s: roll -0.027, pitch -0.017 -> -0.027, -0.017
+PASS  P14 closing, the shove's leading face never behind the disc's rim at a body's height (0.01 m): 55 samples, worst -0.057 m (limit 0.01 m) at clock T0 + 1.75 s at 1 m
+PASS  P14 the round door's disc rolls without slipping: its lowest point stays put (0.1 m/s): 2 samples, worst 0.003 m/s (limit 0.1 m/s) at rolling shut at clock T0 + 2.25 s
+PASS  P7 a probe in a blowing cell is carried off its open edge into the pit's kill volume: 6 samples
+PASS  P7 the wind never carries a probe toward its wall, nor lifts it: 6 samples
+PASS  P7 a blowing jet counts every probe it carries (VaultWindJet.Carried): 2 samples
+PASS  P7 a probe in an idle cell stays where it stands: 6 samples
+PASS  P7 an idle jet carries nobody: 2 samples
+PASS  P11 a probe climber on the face is punched off: 15 samples
+PASS  P11 the punch is its own cell's drawer's, while it punches out (ClimbCellPunching): 15 samples
+PASS  P11 the punch ClimbPunchPush toward -z and ClimbPunchLift up (0.02 m/s): 15 samples, worst 0 m/s (limit 0.02 m/s) at cell 0-0 (the climber's bottom at y 4.05): (0, 0.5, -2.5)
+PASS  P11 the punch is a let-go, no knockdown: 15 samples
+PASS  P11 once a punch: 15 samples
+PASS  P11 a punched climber lands on the climb landing: 15 samples
+PASS  P11 a punched climber lands as the Rules' LandingImpact of its drop has it (as RagdollPawn judges a landing, 0.6 m/s): 15 samples, worst 0.501 m/s (limit 0.6 m/s) at cell 0-0 (the climber's bottom at y 4.05): 0.576 m/s from 0.059 m, the Rules 1.077 m/s
+PASS  P11 a punched climber on its feet where its drop's LandingImpact is under LandingKnockdown, knocked down where it is over: 15 samples
+PASS  P11 a punched climber never falls into the pit: 15 samples
+PASS  P12 the held scales' state where ScaleStep takes it, step for step (0.005): 3 samples, worst 0 (limit 0.005) at the scales held with riders (1, 0, 0, 0): roll -0.184, pitch -0.648 after 480 steps (ScaleStep: -0.184, -0.648; the targets -0.185, -0.645)
+PASS  P12 the held scales settled on their targets (0.03): 3 samples, worst 0.003 (limit 0.03) at the scales held with riders (1, 0, 0, 0): roll -0.184, pitch -0.648 after 480 steps (ScaleStep: -0.184, -0.648; the targets -0.185, -0.645)
+PASS  P12 the scales count the held riders: 12 samples
+PASS  P12 every held pan at ScalePanTop of the state (0.02 m): 12 samples, worst 0 m (limit 0.02 m) at the scales held with riders (0, 3, 0, 3): RV scale pan SW at y 7.763
+PASS  P12 every held pan within ScaleRiseMax of level all the while: 3 samples, worst 0.5 m (limit 0.51 m) at the scales held with riders (0, 0, 4, 0)
+PASS  P14 probes in the doorway as the round door closes are shoved by its shove out along -+z, to the side they stand on: 4 samples
+PASS  P14 the round door's shove never knocks down: 4 samples
+PASS  P14 probes in the doorway are never pinned by the closing door: 4 samples
+PASS  P14 probes in the doorway are never flung by the closing door: 4 samples
+PASS  P14 probes in the doorway end clear of the disc's way: 4 samples
+PASS  P16 a probe falling through an opening or a closing tile reaches the board's own kill volume: 2 samples
+PASS  P16 an opening tile comes at nobody: 1 sample
+PASS  P16 a probe falling through the board is never batted out: 2 samples
+PASS  P16 a closing tile's hit on a body in its hole is a let-through (its own tile's shell, no push across, never a knockdown): 1 sample
+PASS  P17 every guard with nobody in its band watches: 6 samples
+PASS  P17 every watching guard's gun on its sweep's point, GuardGaze (0.5°): 6 samples, worst 0° (limit 0.5°) at RV guard 1 at the guards watching nobody, clock T0 + 500.00 s, the point (-3.2, 1.6, 27.436)
+PASS  P17 every guard's muzzle (its aim + forward GuardBarrel) where RoyalVaultRules.GuardMuzzle has it (0.01 m): 6 samples, worst 0 m (limit 0.01 m) at RV guard 3 at the guards watching nobody, clock T0 + 500.00 s
+PASS  P17 every guard's aim still at its shoulder (0.005 m): 6 samples, worst 0 m (limit 0.005 m) at RV guard 3
+PASS  P18 until its shot a guard goes for nothing but the pawn in its own band (its own side, its own rows); one with nobody there watches: 6 samples
+PASS  P18 a guard never tracks a pawn before it may (out of its band, or in a grace): 6 samples
+PASS  P18 a guard tracks a pawn the moment it comes into its band (a physics step): 6 samples, worst 0.008 s (limit 0.008 s) at RV guard 1 and its probe on row 2 W: tracked 0.008 s after its move
+PASS  P18 every guard locks GuardSpotSeconds + GuardAimSeconds after it saw its pawn (within a physics step): 6 samples, worst 0.004 s (limit 0.004 s) at RV guard 1 and its probe on row 2 W: 1.2 s
+PASS  P18 every guard's gun's point on its pawn's chest while it tracks it (0.05 m): 6 samples, worst 0.01 m (limit 0.05 m) at RV guard 3 and its probe on row 6 W
+PASS  P18 every guard's gun on the locked point through the lock (1°): 6 samples, worst 0° (limit 1°) at RV guard 1 and its probe on row 2 W
+PASS  P18 every guard fires GuardLockSeconds after the lock (the Rules' moment exactly): 6 samples, worst 0 s (limit 0 s) at RV guard 1 and its probe on row 2 W: 0.45 s
+PASS  P18 every guard's shot hits its still pawn, once, and nothing else does (Struck): 6 samples
+PASS  P18 a guard's hit never before its shot: 6 samples
+PASS  P18 a guard's hit as its shot reaches the pawn: no later than its flight to the locked point at GuardShotSpeed and a physics step: 6 samples, worst -0.013 s (limit 0.008 s) at RV guard 6 and its probe on row 6 E: struck 0.283 s after the shot, the locked point 9.48 m from the muzzle
+PASS  P18 a still pawn is hit within GuardWarning + GuardHitSlack of its guard seeing it: 6 samples, worst 2.05 s (limit 2.25 s) at RV guard 2 and its probe on row 3 W: 2.05 s
+PASS  P18 the guard's hit the probe's first: 6 samples
+PASS  P18 a guard's hit GuardPush along its shot across the floor and GuardLift up (0.02 m/s): 6 samples, worst 0 m/s (limit 0.02 m/s) at RV guard 1 and its probe on row 2 W: (3.94, 1, -0.689), wanted (3.94, 1, -0.689)
+PASS  P18 a guard's hit a GuardKnockdown knockdown that lets go of a wall or a ride: 6 samples
+PASS  P18 every guard counts its one shot and its one hit (VaultGuards.Shots, Hits): 6 samples
+PASS  P18 every guard's shot flies on past its pawn to the first solid, GuardShotReach at most (ShotEnd): 6 samples
+PASS  P18 every guard's round seen whole: its lamp blinking (lit and dark) as it turns and aims and steady while locked, its "!", its laser thin, then thick, its tracer: 6 samples
+PASS  P18 every guard watches again GuardReloadSeconds after its shot (within a physics step): 6 samples, worst 0.004 s (limit 0.004 s) at RV guard 1 and its probe on row 2 W: 1.6 s
+PASS  P18 the guards' live state NetBytes each way (WriteNet, ReadNet): 1 sample
+PASS  P18 every guard's live phase through WriteNet and ReadNet: 6 samples
+PASS  P18 every guard's live time into its phase through WriteNet and ReadNet (half a GuardNetTick): 6 samples, worst 0.016 s (limit 0.016 s) at RV guard 1 Track at clock T0 + 513.28 s
+PASS  P18 every guard's live gun's point through WriteNet and ReadNet (half a GuardNetStep each way): 4 samples, worst 0.03 m (limit 0.03 m) at RV guard 1 Track at clock T0 + 513.28 s
+PASS  P19 until its shot a guard goes for nothing but the pawn in its own band (its own side, its own rows); one with nobody there watches: 6 samples
+PASS  P19 a guard never tracks a pawn before it may (out of its band, or in a grace): 5 samples
+PASS  P19 a pawn first met inside its guard's band is tracked as its GuardGraceSeconds' grace ends (the meeting's physics step and the next): 5 samples, worst 0.008 s (limit 0.017 s) at RV guard 1 and its probe on row 1 W: tracked 0.008 s after it was put and the grace ran
+PASS  P19 every guard locks GuardSpotSeconds + GuardAimSeconds after it saw its pawn (within a physics step): 5 samples, worst 0.004 s (limit 0.004 s) at RV guard 1 and its probe on row 1 W: 1.2 s
+PASS  P19 every guard's gun's point on its pawn's chest while it tracks it (0.05 m): 5 samples, worst 0.005 m (limit 0.05 m) at RV guard 6 and its probe on row 5 E
+PASS  P19 every guard's gun on the locked point through the lock (1°): 5 samples, worst 0° (limit 1°) at RV guard 1 and its probe on row 1 W
+PASS  P19 every guard fires GuardLockSeconds after the lock (the Rules' moment exactly): 5 samples, worst 0 s (limit 0 s) at RV guard 1 and its probe on row 1 W: 0.45 s
+PASS  P19 every guard's shot hits its still pawn, once, and nothing else does (Struck): 5 samples
+PASS  P19 a guard's hit never before its shot: 5 samples
+PASS  P19 a guard's hit as its shot reaches the pawn: no later than its flight to the locked point at GuardShotSpeed and a physics step: 5 samples, worst -0.015 s (limit 0.008 s) at RV guard 1 and its probe on row 1 W: struck 0.35 s after the shot, the locked point 11.67 m from the muzzle
+PASS  P19 a still pawn is hit within GuardWarning + GuardHitSlack of its guard seeing it: 5 samples, worst 2 s (limit 2.25 s) at RV guard 1 and its probe on row 1 W: 2 s
+PASS  P19 the guard's hit the probe's first: 5 samples
+PASS  P19 a guard's hit GuardPush along its shot across the floor and GuardLift up (0.02 m/s): 5 samples, worst 0 m/s (limit 0.02 m/s) at RV guard 1 and its probe on row 1 W: (3.087, 1, -2.544), wanted (3.087, 1, -2.544)
+PASS  P19 a guard's hit a GuardKnockdown knockdown that lets go of a wall or a ride: 5 samples
+PASS  P19 every guard counts its one shot and its one hit (VaultGuards.Shots, Hits): 5 samples
+PASS  P19 every guard's shot flies on past its pawn to the first solid, GuardShotReach at most (ShotEnd): 5 samples
+PASS  P19 every guard's round seen whole: its lamp blinking (lit and dark) as it turns and aims and steady while locked, its "!", its laser thin, then thick, its tracer: 5 samples
+PASS  P19 a pawn first met inside a guard's band (back at a checkpoint) is out of the guards' sight at once (VaultGuards.InGrace): 5 samples
+PASS  P19 nobody watches row 7 or the forecourt: a probe there is never out of sight, never struck: 3 samples
+
+Royal vault Play result: PASS
