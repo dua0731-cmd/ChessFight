@@ -9,8 +9,11 @@
 | 체스 시계 | 점프/발판 타이밍 / 물에5초 부유 후 체크포인트 | 두 판16×7.5m,틈0.5m,주기3초,위상0/1.5초 | y=배치높이+0.4cos(2πt/3)−0.25 |
 | 도약대 연못 | 노란 발판 밟기 / 물 부활 | 유효면8×2.5m,15m 전방 착지,높은 쪽 위4m 정점 | 기존 LaunchPad의 중력 포물선 |
 
+<<<<<<< HEAD
 - 세 이동 유형 모두 `KingRushToyMotion : KinematicObstacle`, `Evaluate`는 누적 없는 시간 함수. 프리팹은 `Assets/Prefabs/KingRushOpening/02_...`, `03_...`, `05_...`.
 
+=======
+>>>>>>> main
 - 세 이동 유형 모두 `KingRushToyMotion : Obstacle`, `Evaluate`는 누적 없는 시간 함수. 프리팹은 `Assets/Prototype/PawnRush/Prefabs/OpeningCourse/02_...`, `03_...`, `05_...`.
 - 머리만 `RagdollHazard(minImpact=1)`로 강제 넉다운. 팽이에는 강제 넉다운을 붙이지 않는다. 달려 부딪힌 결과까지 절대 넘어지지 않는다는 보장은 하지 않으며 공통 물리는 유지한다.
 - 여러 명은 같은 폭16m 코스를 사용한다. 서로 밀기/잡기 가능. 도약대는 각 몸을 한 번씩 같은 착지점으로 발사하므로 착지할 때 엉킬 수 있다.

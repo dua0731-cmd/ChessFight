@@ -1,5 +1,10 @@
 # 왕의 서재 → 거대 체스 탁자 통합 프리팹
 
+<<<<<<< HEAD
+=======
+**seoungtest 2026-11-17 · 그래픽 작업 환경으로 가져옴 (R687):** 이 문서 · 장면 · 프리팹 · 스크립트는 pr/2에서 그대로 가져왔다. seoungtest의 Obstacle · ObstacleMotion이 pr/2와 달라 서재 장치(ClosingBook · CommandStampPress · HeadquartersPrivacyDoor · TypewriterKey · TypewriterStairs)는 `ImportedObstacles/RoyalLibraryObstacle.cs`의 pr/2 기본 클래스 사본을 상속한다. Unity를 켜면 `SeoungTestLibraryOnly`가 GiantChessCourse 장면을 열고 Play도 이 장면으로 시작한다. 생성 원본 `Resources/RoyalPalace/WarRoomComplete.prefab`과 3-1~3-5 코스 프리팹은 가져오지 않았다 — `Tools/RoyalPalace/build_war_room.py`를 다시 돌리면 그 경로에 새로 쓴다.
+
+>>>>>>> main
 **2026-11-13 · 거대 체스 서재/차원문:** 후반 거대 체스 방도 서재로 개편. 좌측 연속 서가, 우측 창문·독서 의자·책 더미·화초로 비대칭 배치. 앞 구간 책장7개+체스 방6개, 대형 화초7개(앞3/뒤4). 기존 GM 의자·체스판·기보 예고 기능 유지. 입구 좁은 목재 통로/룬 차원문과 RoyalLibraryPortal 추가: 앞에서 뒤로 통과하면 가림막 해제·0.3초 옅은 빛·1.6초 FOV 확장/카메라 후퇴 후 원래 값 복구. F3/컴포넌트 비활성화/관전 대상 변경 시 카메라 복구. 실제 물리 크기는 바꾸지 않음. 자동55검사·외부 런타임9개 컴파일 통과, Unity 연출 확인 대기. Blender 전경/체스방 이미지와 저장 앵커 기반 미니맵 제작.
 
 이미지: [전체 전경](ROYAL_LIBRARY_OVERVIEW.png) · [거대 체스 서재](ROYAL_CHESS_LIBRARY.png) · [앞 코스](ROYAL_LIBRARY_PREVIEW.png) · [미니맵](ROYAL_LIBRARY_MINIMAP.png). Blender 이미지는 저장된 프리팹 형상을 보여주는 단면 렌더로, 일부 벽/천장을 숨겼다. Play에서 생성되는 거인·움직이는 체스 기물과 실제 Unity 조명은 포함하지 않는다. 미니맵은 정적 기획 이미지이며 게임 HUD로 구현한 것은 아니다. 화살표는 진행 방향이지 안전 칸/정답 경로가 아니다.

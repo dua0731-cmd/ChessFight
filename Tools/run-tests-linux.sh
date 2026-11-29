@@ -223,27 +223,83 @@ check_boundaries() {
 # Pawn parts (RagdollPawn*.cs) are exempt: the host simulates them and snapshots carry them.
 # A mover driven by player state rather than time (a seesaw tipped by weight, a pillar fired when
 # someone comes close) cannot be a function of the clock. It says so with a "StateDrivenMover:"
-# comment naming why; it is offline only until the host sends its state (listed, not failed).
+# comment naming why; it is offline only until the host sends its state (listed, not failed). It is
+# listed even when it reads ObstacleClock for something else (R287: the Royal Carriage Yard's push
+# gate asks ObstacleClock.Authority who judges it, and had dropped off the list).
 check_obstacle_clock() {
   local bad=0 f
   for f in $(grep -rlE 'isKinematic *= *true' --include='*.cs' Assets/Scripts/Gameplay Assets/Scripts/RagdollLab Assets/Scripts/PawnRush \
              Assets/Prototype/PawnRush/Scripts/Gameplay Assets/Prototype/PawnRush/Scripts/RagdollLab \
              Assets/Prototype/PawnRush/Scripts/PawnRush 2>/dev/null \
              | grep -vE 'LabAutoTest|Test|Editor/|/RagdollPawn[^/]*\.cs$'); do
+<<<<<<< HEAD
     if grep -qE 'MovePosition|MoveRotation' "$f" && ! grep -qE 'ObstacleClock|SharedTime|: *KinematicObstacle|: *Obstacle\b' "$f"; then
+=======
+    if grep -qE 'MovePosition|MoveRotation' "$f"; then
+>>>>>>> main
       if grep -q 'StateDrivenMover:' "$f"; then echo "NOTE: state-driven mover, offline only: $f"
-      else echo "$f"; bad=1; fi; fi
+      elif ! grep -qE 'ObstacleClock|: *Obstacle\b' "$f"; then echo "$f"; bad=1; fi; fi
   done
   if [ $bad -eq 0 ]; then echo "PASS: every moving obstacle runs on ObstacleClock"
   else echo "FAIL: the kinematic movers above do not read ObstacleClock (use KinematicObstacle or SharedTime)"; fi
   return $bad
 }
 
+<<<<<<< HEAD
 check_boundaries
 check_obstacle_clock
 if command -v python3 >/dev/null 2>&1; then
   PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s Tests/Gameplay -p 'test_*.py' -v
 fi
+=======
+# R526: an effect shader that runtime code finds by name ("ChessFight/VFX/...") must be in every player build. A build
+# takes a shader in only when something in it references it, and Shader.Find cannot see one it left out: the 11-09 build
+# drew none of the grand stair hall's falling-piece, chandelier and fan effects. Assets/Resources/VfxShaderKeep.asset
+# references the ones nothing else does (VfxShaderKeep.Find); a shader inside a Resources folder needs no entry.
+check_build_shaders() {
+  local bad=0 name file guid names
+  # (set -euo pipefail: a grep that finds nothing must not end the script)
+  names=$(grep -roE '"ChessFight/VFX/[^"]+"' --include='*.cs' Assets/Scripts Assets/Prototype 2>/dev/null \
+          | grep -v 'Editor/' | sed 's/^[^"]*"//; s/"$//' | grep -vF '...' | sort -u || true)
+  while IFS= read -r name; do
+    [ -z "$name" ] && continue
+    file=$(grep -rlF "Shader \"$name\"" Assets --include='*.shader' 2>/dev/null | head -1 || true)
+    if [ -z "$file" ]; then echo "no shader file declares \"$name\""; bad=1; continue; fi
+    case "$file" in */Resources/*) continue ;; esac
+    guid=$(grep -oE 'guid: [0-9a-f]{32}' "$file.meta" | head -1 | cut -d' ' -f2 || true)
+    if ! grep -q "guid: $guid" Assets/Resources/VfxShaderKeep.asset 2>/dev/null; then
+      echo "$name ($file) is not in Assets/Resources/VfxShaderKeep.asset"; bad=1
+    fi
+  done <<< "$names"
+  if [ $bad -eq 0 ]; then echo "PASS: every effect shader runtime code finds by name is kept in player builds"
+  else echo "FAIL: add the shaders above to Assets/Resources/VfxShaderKeep.asset (or keep them in a Resources folder)"; fi
+  return $bad
+}
+
+# R683: UI Toolkit draws its blur and grayscale filters with two built-in shaders that a build takes in only through a
+# PanelSettings asset, and this game makes its panel settings in code (RuntimePanels): every build threw
+# "ArgumentNullException: shader" when the entrance screen's course reveal or sword pick opened (the 11-15 build test).
+# Code that sets such a filter needs both in Always Included Shaders: built-in extra 20300 Hidden/UIR/GaussianBlur and
+# 20301 Hidden/UIR/ColorEffect (Unity 6000.3).
+check_ui_filter_shaders() {
+  local bad=0 id
+  if grep -rqE 'FilterFunctionType\.' --include='*.cs' Assets/Scripts Assets/Prototype 2>/dev/null; then
+    for id in 20300 20301; do
+      if ! grep -q "fileID: $id, guid: 0000000000000000f000000000000000" ProjectSettings/GraphicsSettings.asset; then
+        echo "built-in shader $id is not in Always Included Shaders (ProjectSettings/GraphicsSettings.asset)"; bad=1
+      fi
+    done
+  fi
+  if [ $bad -eq 0 ]; then echo "PASS: the UI Toolkit filter shaders are kept in player builds"
+  else echo "FAIL: add Hidden/UIR/GaussianBlur (20300) and Hidden/UIR/ColorEffect (20301) to Always Included Shaders"; fi
+  return $bad
+}
+
+check_boundaries
+check_obstacle_clock
+check_build_shaders
+check_ui_filter_shaders
+>>>>>>> main
 if [ "${1:-}" = "--checks-only" ]; then exit 0; fi
 ensure_mono
 run_tests
