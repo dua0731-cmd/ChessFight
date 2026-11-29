@@ -130,7 +130,7 @@
 | S2 | 무료 기본에 소품(종이 왕관)을 넣을지 | **정함(11-28):** 넣는다 (대본 확정에 포함) |
 | S3 | 길이 | **정함(11-28):** 기본 2.6초(R920 미리 보기에서 2.8초로 늘림, 사용자 확인 전) · 도발 2.2초 · 춤 한 바퀴 2.4초 · 당황 2.8초 · 분노 5.0초. 만들면서 조금씩 달라질 수 있다 |
 | S4 | 동작을 어디서 어떻게 만드나 | **[안]** 아래 §5 — 사용자 11-28 "작업은 어디서 작업해야 애니메이션이나 극대화 할 수 있어?"에 대한 답 |
-| S5 | 나머지 다섯 기물의 대본을 언제 쓰나 | 폰 대본이 확정된 뒤 같은 틀로 |
+| S5 | 나머지 다섯 기물의 대본을 언제 쓰나 | 폰 대본이 확정된 뒤 같은 틀로. **룩은 확정(R923 · R927 · R929):** [룩 동작 대본](EMOTE_SCRIPTS_ROOK.md) · **퀸은 확정(R929 · R930):** [퀸 동작 대본](EMOTE_SCRIPTS_QUEEN.md) · **나이트는 확정(R930 · R932):** [나이트 동작 대본](EMOTE_SCRIPTS_KNIGHT.md) · **비숍은 확정(R932 · R938):** [비숍 동작 대본](EMOTE_SCRIPTS_BISHOP.md) · 킹은 아직 |
 
 ## 5. 동작을 어디서 만드나 **[안]**
 
@@ -473,7 +473,7 @@
 **만드는 순서**
 
 1. `build_<이름>.py`가 만든 `Preview/*.blend` → `export_unity.py` → `Assets/Resources/Emotes/Pawn/PawnEmote_*.fbx`. 눈(과 반짝임)에 **눈 뼈**를 달고, 덧붙인 팔 조각은 몸 색 UV로. 게임은 그 위에 폰의 팀 재질을 그대로 입히므로 흑 · 백, 눈, 볼터치가 맞게 나온다.
-2. 효과음 30개는 `bake_sfx.py`로 코드 합성(음악 · 목소리 없음) → `Resources/Emotes/Sfx`.
+2. 효과음 30개: 처음에는 코드 합성이었으나 **R949에서 ElevenLabs로 교체**(사용자 "코드로 하니까 ai티가 나"). 후보 `ArtSource/Emotes/Pawn/Sfx/*.mp3` → `process_sfx.py`(앞 무음 · 단타 · 길이 · 음량) → `Resources/Emotes/Sfx`(음악 · 목소리 없음). 듣고 바꾸기: `Sfx/listen.html`에서 듣고 번호를 `Sfx/picks.json`에 적은 뒤 다시 실행.
 3. 재생기 `Assets/Scripts/RagdollLab/Emotes/`: `PawnEmoteShow`(폰 그림을 숨기고 그 자리에서 재생, 이동 · 점프 · 잡힘 · 넘어짐이면 바로 끝 — 물리 몸 · 판정은 그대로), `PawnEmotePlayer`(+ `.Cues` 시간표), `PawnEmoteFx`(효과), `PawnEmoteCatalog`(길이), `PawnEmoteStage`(시험 무대). 가져오기 설정 `PawnEmoteImporter`.
 
 **보는 법:** Unity 메뉴 **ChessFight → Development → Emote Stage** → 저절로 Play, 흰 폰 · 검은 폰이 1 ~ 5번으로 재생(0 멈춤, C 카메라 가까이/멀리).

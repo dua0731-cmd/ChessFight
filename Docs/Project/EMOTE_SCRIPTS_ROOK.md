@@ -435,7 +435,7 @@ R923보다 장치와 효과가 크게 늘었다. 룩 한 벌에서 가장 손이
 | 무엇 | 어디 |
 |---|---|
 | 미리 보기 장면 → Unity 모델 + 목록 | `ArtSource/Emotes/Rook/export_unity.py` → `Assets/Resources/Emotes/Rook/RookEmote_*.fbx` · `.txt` |
-| 효과음 32개 (코드 합성) | `ArtSource/Emotes/Rook/bake_sfx.py` → `Assets/Resources/Emotes/Sfx/rook_*.wav` |
+| 효과음 32개 (R948: ElevenLabs) | `ArtSource/Emotes/Rook/Sfx/rook_*.mp3`(원본 · 프롬프트 `prompts.md`) → `process_sfx.py` → `Assets/Resources/Emotes/Sfx/rook_*.wav` |
 | 재생 | `Assets/Scripts/RagdollLab/Emotes/RookEmote*.cs` (효과 조각은 폰의 `PawnEmoteFx`를 같이 씀) |
 | 가져오기 설정 · 검사 | `Assets/Scripts/RagdollLabEditor/RookEmoteImporter.cs` · `RookEmoteCheck.cs`, `Tools/Run-RookEmotes.ps1`(검사 때 프로젝트 사본 `C:\유니티\ChessFight_RookCopy`를 새로 만든다 — 약 22 GB, 끝나면 지워도 된다) |
 
@@ -461,6 +461,12 @@ R923보다 장치와 효과가 크게 늘었다. 룩 한 벌에서 가장 손이
 
 **고친 것 — 미리 보기 영상의 속도:** `rook_common.py`가 초당 30장을 정한 뒤 룩 모델을 불러와 24로 덮였다. 그 뒤 다른 파일을 불러오지 않은 **"직선 쿵쿵"(§7.1)과 "전면 포격"(§7.5) 영상은 25% 느리게** 나갔었다(7.4초 · 6초 대신 8.4초 · 8.6초). 도우미를 고치고 두 영상을 다시 뽑았다. Unity는 처음부터 30으로 내보낸다.
 
-**Unity 파일 다시 만들기** (Blender 배경 실행, 저장소 뿌리에서): 감정표현마다 `build_<이름>.py -- blend` → 그 `.blend`를 열고 `export_unity.py -- <뿌리>/Assets/Resources/Emotes/Rook <Slide|Taunt|Dance|Crumble|Fury>`, 소리는 `bake_sfx.py`. 쓰는 믹사모 조각은 폰과 같이 `ArtSource/Emotes/Pawn/Mixamo/`의 것이고 룩만의 믹사모는 없다. R945에서 이 순서로 다섯 개를 다시 만들어 목록(`.txt`)이 커밋한 것과 같음을 확인했다.
+**Unity 파일 다시 만들기** (Blender 배경 실행, 저장소 뿌리에서): 감정표현마다 `build_<이름>.py -- blend` → 그 `.blend`를 열고 `export_unity.py -- <뿌리>/Assets/Resources/Emotes/Rook <Slide|Taunt|Dance|Crumble|Fury>`, 소리는 `process_sfx.py`(원본 mp3는 `Sfx/`에 있음). 쓰는 믹사모 조각은 폰과 같이 `ArtSource/Emotes/Pawn/Mixamo/`의 것이고 룩만의 믹사모는 없다. R945에서 이 순서로 다섯 개를 다시 만들어 목록(`.txt`)이 커밋한 것과 같음을 확인했다.
 
 **R945(11-29):** 사용자 "아직 온라인 연결은 하지말고 이모트 스테이지에만 뜨게" — 룩 감정표현을 부르는 곳은 `RookEmoteStage`뿐이다(게임 키 · 휠 · 통신에 없음).
+
+**R948(11-29) 효과음 교체 [사용자 확인 전]:** 사용자 "룩 감정표현 소리 일레븐 랩스로 대체 코드로 하니까 ai티가 나". 코드로 합성하던 32개를 전부 ElevenLabs(Sound Effects v3) 소리로 바꿨다. 이름 · 울리는 순간 · 음량 값(`RookEmotePlayer.Cues`)은 그대로이고 파일만 바뀌었다. 합성 스크립트 `bake_sfx.py`는 지웠다(커밋 `4f6f004e`에 남아 있음). AI는 소리를 듣지 못해 파형 숫자로만 확인했다.
+
+**R950(11-29) 직선 쿵쿵 · 철벽 자랑의 소리 [사용자 확인 전]:** 사용자 "맷돌 가는 소리 말고 귀여운 뿅뿅 소리도 제외하고 뭔가 귀여운 소리". §3.1 · §3.2 표의 돌 소리(드륵 · 드르륵 · 쿵 · 쿠웅 · 쿠구궁 · 스르륵) 자리에 장난감 소리를 쓴다 — 미끄러짐 = 마림바 훑기, 멈춤 = 나무 블록, 착지 = 솜 인형 + 글로켄슈필, 성벽 솟음 · 들어감 = 실로폰 오름 · 내림, 시작 = 고무 장난감. 쇠창살 · 깃발 · 노크 · 벽돌은 그대로. 다른 세 감정표현의 돌 소리는 그대로.
+
+**R951(11-29) 와르르의 소리 [사용자 확인 전]:** 사용자 "돌 떨어질 때 맷돌이 가는 소리가 나 교체". 톱니가 빠짐 · 떨어짐 · 통째 무너짐 소리를 장난감 나무 블록 소리로(§3.4 표의 "덜컥" · "쿵" · "와르르" 자리).

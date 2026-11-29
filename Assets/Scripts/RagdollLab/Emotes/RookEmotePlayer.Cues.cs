@@ -228,29 +228,29 @@ namespace ChessFight.RagdollLab
 
         void SlideCues()
         {
-            Play(0.05f, "grind", 0.35f, 1.15f);
-            Play(0.55f, "slide", 0.9f);
-            Play(0.95f, "thud", 0.9f);
+            Play(0.05f, "cute_brace", 0.45f);      // R950: toy sounds here, no stone grinding
+            Play(0.55f, "cute_scoot", 0.8f);
+            Play(0.95f, "cute_bonk", 0.9f);
             At(0.95f, () => LandStars(5));
-            Play(1.70f, "slide", 0.6f, 1.15f);
-            Play(2.10f, "thud", 0.5f, 1.2f);
-            Play(2.55f, "slide", 0.85f, 1.05f);
-            Play(2.95f, "thud", 0.85f, 1.05f);
+            Play(1.70f, "cute_scoot", 0.55f, 0.9f);
+            Play(2.10f, "cute_bonk", 0.55f, 1.1f);
+            Play(2.55f, "cute_scoot", 0.8f, 1.06f);
+            Play(2.95f, "cute_bonk", 0.85f, 1.06f);
             At(2.95f, () => LandStars(5));
-            Play(3.45f, "slide", 0.5f, 1.2f);
-            Play(3.80f, "thud", 0.45f, 1.3f);
+            Play(3.45f, "cute_scoot", 0.5f, 0.95f);
+            Play(3.80f, "cute_bonk", 0.5f, 1.12f);
             Play(4.20f, "whoosh", 0.4f);
-            Play(4.55f, "slam", 1f);
+            Play(4.55f, "cute_land", 1f);
             At(4.55f, () => { LandStars(10); Glint(); });
         }
 
         void TauntCues()
         {
-            Play(0.05f, "grind", 0.5f);
-            Play(0.74f, "slam", 1f);
+            Play(0.05f, "cute_brace", 0.55f);
+            Play(0.74f, "cute_land", 1f);
             At(0.74f, () => LandStars(8));
             Play(0.98f, "tick", 0.8f, 0.8f);
-            Play(1.06f, "rumble", 1f);
+            Play(1.06f, "cute_rise", 0.9f);
             Play(1.43f, "flag", 0.8f);
             Play(1.96f, "chain", 0.8f);
             Play(2.12f, "clang", 1f);
@@ -262,10 +262,10 @@ namespace ChessFight.RagdollLab
             Play(3.52f, "tok", 0.95f, 0.95f);
             Play(3.82f, "brickpop", 1f);
             Play(4.04f, "tick", 1f, 0.7f);
-            Play(4.40f, "slide", 0.6f, 1.2f);
-            Play(4.76f, "thud", 0.4f, 1.3f);
-            Play(5.12f, "rumble", 0.6f, 1.25f);
-            Play(5.46f, "slide", 0.4f, 1.3f);
+            Play(4.40f, "cute_scoot", 0.6f, 1.1f);
+            Play(4.76f, "cute_bonk", 0.45f, 1.12f);
+            Play(5.12f, "cute_sink", 0.7f);
+            Play(5.46f, "cute_scoot", 0.4f, 0.95f);
         }
 
         void DanceCues()
@@ -315,10 +315,10 @@ namespace ChessFight.RagdollLab
             Play(0.84f, "tok", 0.8f, 1.3f);
             Play(1.04f, "crack", 0.85f, 1.1f);
             Play(1.24f, "tok", 0.8f, 1.4f);
-            Play(1.90f, "brickpop", 0.9f, 0.8f);
-            Play(2.18f, "thud", 0.8f, 1.3f);
+            Play(1.90f, "cute_loose", 0.9f);      // R951: toy blocks, no stone grinding
+            Play(2.18f, "cute_drop", 0.9f);
             Play(2.36f, "crackle", 1f);
-            Play(2.88f, "crumble", 1f);
+            Play(2.88f, "cute_tumble", 1f);
             Play(3.42f, "tick", 1f, 0.8f);
             Play(3.98f, "tick", 0.7f, 1.2f);
             // the bricks fly back: faster and higher each time

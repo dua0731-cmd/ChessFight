@@ -14,7 +14,6 @@
 | `HopJump_InPlace.fbx` | Jump (Jumping In Place) | 66프레임 · 2.2초 | **깡충깡충 춤**(§2.3) 1 · 2박 깡충 | 웅크렸다 무릎을 당겨 뜀(12 ~ 44프레임을 한 박에). 옆으로 옮기기 · 팔 흔들기는 Blender에서 |
 | `HopClap_Standing.fbx` | Clapping (Clap While Standing) | 36프레임 · 1.2초 | 깡충깡충 춤 3박 박수 | 9프레임마다 박수. 폰은 팔이 짧아 손 위치는 Blender에서 가슴 앞으로 |
 | `HopJoyfulJump.fbx` | Joyful Jump (Ecstatic Jumping With Both Legs And Arms) | 57프레임 · 1.9초 | 깡충깡충 춤 4박 만세 점프 | 정점에서 두 팔을 머리 위로. 한 바퀴 도는 것은 Blender에서 |
-| `HopSpin_InPlace.fbx` | Spin In Place (Standing Spin In Place) | 121프레임 · 4.0초 | 폰은 안 씀 — 퀸 회전의 팔에 다시 씀 | 한 발로 도는 피루엣 뒤 팔을 올림. 뛰지 않음 |
 | `Cheering_TwoFists.fbx` | Cheering (Male Cheering With Two Fists Pump) | 88프레임 · 2.9초 | **주먹 불끈**(§2.2) 0.3 ~ 0.9 주먹 하늘로 | 두 주먹을 머리 위에서 계속 흔듦. 오른팔만 씀(1 ~ 4프레임), 주먹 자리는 Blender에서 머리 바로 위로 |
 | `FlexingMuscles.fbx` | Taunt (Flexing Muscles) | 117프레임 · 3.9초 | 주먹 불끈 0.9 ~ 1.6 알통 | 27 ~ 36프레임이 양팔 알통. 권투하듯 몸을 옆으로 돌리고 서 있고 원점에서 0.8 m 떨어져 있음 → 골반 돌림 · 위치는 빼고 씀. 시작의 주먹 막기 자세는 치마를 접어 안 씀 |
 | `Angry.fbx` | Angry (Standing Angrily) | 576프레임 · 19.2초 | **땅 치며 울상**(§2.5) 0.0 ~ 0.6 부들부들 | 팔짱을 끼는 동작이라 1프레임(선 자세)만 씀. 가슴 앞 두 주먹 · 떨림은 Blender에서 |
@@ -56,3 +55,6 @@ blender -b --factory-startup --python build_<이름>.py -- blend      (영상까
 blender -b Preview/pawn_<이름>.blend --python export_unity.py -- ../../../Assets/Resources/Emotes/Pawn/PawnEmote_<이름>.fbx
 ```
 
+## 지운 조각 (R955, 2026-11-29)
+
+받았지만 어느 미리 보기도 읽지 않는 것은 휴지통으로 보냈다: `HopSpin_InPlace`. 필요하면 mixamo.com에서 같은 설정으로 다시 받는다.
