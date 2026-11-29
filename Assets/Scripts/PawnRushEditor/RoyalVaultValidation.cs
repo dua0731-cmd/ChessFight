@@ -24,6 +24,9 @@ namespace ChessFight.PawnRush.Editor
     // R929: the bridge's gold coins on their stop-and-go slots (BridgeCoinAngle, cut at the slots' edges, an 8-fold look, a
     // lamp each), the faster hammers, the climb face as ClimbRows x ClimbFiles drawers punching at random, and the tiers after
     // it 1.6 m higher (Roof 9.6, Terrace 7.6, Finale 9.6).
+    // R958: the coin field's six guards (RoyalVaultRules.Guards; VaultGuards, the vault's second state-driven part, an
+    // ISectionNetPart of GuardNetBytes a guard) - their ledges, figures, aims, cues, sight lines and net state (E8), counted
+    // (E4, E11, E15, E16), and in Play their sweep, their round on probe characters and who they watch (P8, P17-P19).
     // Every timing and layout number comes from RoyalVaultRules or from the built geometry; the tolerances and the probes'
     // margins are this file's own, written where they are used. Parts are found by RoyalVaultBuilder.Names and, in Play,
     // given their index by where they stand, so a part driven by another index's rule shows. Not a play test, and nothing
@@ -41,7 +44,8 @@ namespace ChessFight.PawnRush.Editor
     //   E4  every walkable top is solid CourseFloor (the coin stacks and the piston rows' tops, the ramp's walking slope); every
     //       moving floor - a piston row, a bridge coin, a scale pan, a tile - carries its one CourseFloor deck; the climb face
     //       and its drawers, the cabinets, the roof drawers, the wind walls, the gems, the hammer heads, the scales' post, the
-    //       vault block and the round door are not floor; the scales carry no solid but their four decks
+    //       vault block, the round door and (R958) the guards' ledges are not floor; the scales carry no solid but their four
+    //       decks
     //   E5  floor along the one way's walking lines across every beat: steps under 0.31 m, seams under 0.1 m, the meant gaps
     //       as wide as the Rules have them - the coin lanes on and off their lines and along the openings' edges, the bridge's
     //       edge gaps and seams on and off its middle line, the scales' hops on each column and across each row with the pans
@@ -67,7 +71,10 @@ namespace ChessFight.PawnRush.Editor
     //       BridgeCoinCut, its look and deck repeating every 45°, its counts multiples of 8, so a slot's cut shows nothing); R929
     //       the climb face's 35 drawers, each on its cell, moved by its own cell's ClimbCellOut, its punch its own; the gauntlet's cabinets, drawers (in: the face on the walk's
     //       edge; out: on the open edge, never past it, over the whole walk) and wind walls and boxes; the scales level, their
-    //       post, their net state through WriteNet / ReadNet and back
+    //       post, their net state through WriteNet / ReadNet and back; R958 the guards (E8Guards): configured on Content with
+    //       their six aims, each ledge the Rules' box against its wall and touching nothing else, each figure on its feet and its
+    //       aim on its shoulder looking across the hall, its musket out to the Rules' muzzle, pictures only, its cues; every
+    //       point over its rows' tops a pawn's chest high its own and in its sight; their state through WriteNet / ReadNet
     //   E9  CP0..CP7 on RoyalVaultRules.Checkpoint*, numbered up along the way, each in its beat, their triggers over the floor
     //       they stand on or the Rules' box, each box centred on clear floor, every spot on its checkpoint's floor; the map
     //       test's Start
@@ -77,7 +84,8 @@ namespace ChessFight.PawnRush.Editor
     //       IntendedGap, the scales' spine (RouteChasmLeg), which reaches no further
     //   E11 the machines spec v6 has, counted by kind (and the floors and the rails of the builders' tables); every moving part
     //       on the clock an Obstacle (VaultMover, Spinner); the ramp's RollingSpawner the only ISectionPart, in the section's
-    //       frame with its hole glows; the great scales the one ISectionNetPart, 4 bytes
+    //       frame with its hole glows; the great scales and (R958) the guards the ISectionNetParts, 4 + 24 bytes, within what the
+    //       course state carries (PawnRushNetState.MaxPartBytes)
     //   E12 no FinishZone
     //   E13 the corridor joins: every solid between the entry and the exit, nothing in either corridor's way, the floors level
     //       0.6 m in (Ground at the entry, ExitY at the exit)
@@ -88,7 +96,7 @@ namespace ChessFight.PawnRush.Editor
     //       ClimbFiles), with no gap across or up it; its cheeks, the vault block's faces (off the seam at Roof - 1 between the
     //       block and the slab on it), the stacks', the turning coins', the pans' and the post's sides, the hammer
     //       heads and posts, the gems, the cabinets, a roof drawer out, the wind walls, a face drawer's body out, the rails,
-    //       the walls, the round door and its doorway cannot be
+    //       the walls, the round door and its doorway, and (R958) the guards' ledges cannot be
     // plus the section checks every section gets (SectionValidator.Run: the route's meant gaps lent IntendedGaps where the
     // builder has none - E10 fails for each), and no error logged while building (E0).
     //
@@ -115,8 +123,9 @@ namespace ChessFight.PawnRush.Editor
     //   P6  the wind jets blowing exactly while WindBlowing, along WindDirection, their streaks shown only then
     //   P7  probe bodies in a blowing cell are carried off its open edge into the pit's kill volume; in an idle cell they stay
     //   P8  every cue shows its rule's state (by kind; R929: every face drawer's lamp ClimbCellCue, every file lamp the pawn's
-    //       ClimbFileCue, every bridge coin's lamp BridgeCoinCue), the countdowns their words, the roll holes glow through their
-    //       warnings, the static cues stay lit in gold
+    //       ClimbFileCue, every bridge coin's lamp BridgeCoinCue; R958 every guard's lamp GuardCue of its guard's state and its
+    //       "!" GuardSpotting, and VaultGuards' laser, flash and tracer hidden while the guards watch), the countdowns their
+    //       words, the roll holes glow through their warnings, the static cues stay lit in gold
     //   P9  no error logged in Play
     //   P10 SectionValidator with the parts awake, at a frozen time that keeps every span's line clear (the hammer heads off
     //       their spans' lines, every roof drawer short of the walk's middle line, no roll on the rolls' span) with the round
@@ -138,9 +147,21 @@ namespace ChessFight.PawnRush.Editor
     //   P16 the board: never more tiles away than the pattern opens, every point within 2 m of a shut tile or a fixed rank at
     //       every sample; a probe on a tile as it opens and one falling through a closing tile's hole reach the board's own
     //       kill volume, never batted out
+    //   P17 R958: the guards with nobody in their bands, the clock held: every one watching, its gun on its sweep (GuardGaze)
+    //       and its muzzle where GuardMuzzle has it, its lamp dark, no "!", no laser, flash or tracer
+    //   P18 R958: the guards' round - probes met on the middle line (in nobody's band) and moved into their lanes onto rows 2,
+    //       3 and 6, one for every guard: each guard tracks its own at once, locks GuardSpotSeconds + GuardAimSeconds later,
+    //       fires GuardLockSeconds after the lock, hits it once (Struck) within GuardWarning + 0.6 s with GuardPush along the
+    //       shot, GuardLift up and a GuardKnockdown knockdown, its shot flying on to the first solid, and watches again
+    //       GuardReloadSeconds on; its lamp, "!", laser, flash and tracer show its state every frame and every look of the round
+    //       is seen; the live state through WriteNet / ReadNet and back
+    //   P19 R958: who the guards watch - probes first met on rows 1, 4 and 5 (a pawn back at a checkpoint) are out of sight
+    //       GuardGraceSeconds, then tracked at once and shot; nobody goes for one on row 7 or the forecourt, and the west rows
+    //       5-6 guard never for the one on the east lane of its rows
     // with pictures of the vault from above and of each beat beside the report (-vaultNoCapture: none). The probe bodies of
-    // P7, P11, P14 and P16 are stand-ins (a capsule each), not ragdolls, and P12's riders are the scales' test hook: whether a
-    // pawn climbs, is blown off, rides or is pinned is the bots' to measure (RoyalVaultBotTest) and a person's to see.
+    // P7, P11, P14, P16, P18 and P19 are stand-ins (a capsule each), not ragdolls, and P12's riders are the scales' test hook:
+    // whether a pawn climbs, is blown off, rides, is pinned or dodges a guard's shot is the bots' to measure
+    // (RoyalVaultBotTest) and a person's to see.
     //
     // Report Logs/RoyalVaultValidation/vault.txt (the last run; vault_edit.txt and vault_play.txt keep each mode's last).
     // Exit 0 only when every check passed. Batch, on the copy (Tools/Run-RoyalVault.ps1 -What ValidateEdit | Validate),
@@ -279,7 +300,7 @@ namespace ChessFight.PawnRush.Editor
         static void Header(string mode, string what)
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "R929 royal vault, " + mode + " checks (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "R958 royal vault, " + mode + " checks (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "): " + what + "\n");
         }
 
@@ -600,6 +621,7 @@ namespace ChessFight.PawnRush.Editor
                 E8Climb();
                 E8Gauntlet();
                 E8Scales();
+                E8Guards();
                 E9Checkpoints();
                 E10Beats();
                 E10RouteGaps();
@@ -625,6 +647,7 @@ namespace ChessFight.PawnRush.Editor
         static void Inventory()
         {
             Log("Built: " + Count<Spinner>() + " spinners, " + Count<VaultMover>() + " movers, " + Count<VaultScales>() + " scales with " + Count<VaultScalePan>() + " pans, " +
+                Count<VaultGuards>() + " guards' root(s), " +
                 Count<VaultWindJet>() + " wind jets, " + Count<RollingSpawner>() + " roll spawner(s), " + Count<VaultCue>() + " cues, " + Count<YardImpact>() + " knocks, " +
                 Count<VaultDrawerPunch>() + " punches, " + Count<ObstacleSpan>() + " spans, " + Count<IntendedGap>() + " meant gaps, " + Count<CourseCheckpoint>() + " checkpoints, " +
                 Count<KillVolume>() + " kill volumes, " + Count<CourseFloor>() + " floors, " + Count<Collider>() + " colliders, " + Count<Renderer>() + " renderers");
@@ -831,19 +854,20 @@ namespace ChessFight.PawnRush.Editor
             }
             // No floor where none is meant: the climb face and its drawers (a drawer body's top too shallow to top out on), the
             // cabinets and their drawers, the wind walls, the gems' stones, the hammer heads, the scales' post, the vault block
-            // under the roof's slabs, the round door's disc.
+            // under the roof's slabs, the round door's disc; R958 the guards' ledges (up the walls, out of every way's reach).
             var none = new List<string> { N.RoofDrawerBox, N.GemStone, N.HammerHead, N.ScalePost, N.VaultBlock, N.VaultDoorDisc };
             for (int f = 0; f < R.ClimbFiles; f++)
                 for (int r = 0; r < R.ClimbRows; r++) { none.Add(N.ClimbDrawerBody(f, r)); none.Add(N.ClimbDrawerFront(f, r)); }
             for (int i = 0; i < R.DrawerZ.Length; i++) none.Add(N.Cabinet(i));
             for (int i = 0; i < R.WindPhase.Length; i++) none.Add(N.WindWall(i));
+            for (int g = 0; g < R.GuardCount; g++) none.Add(N.GuardLedge(g));
             foreach (var n in none)
             {
                 var found = Named(n);
                 Check(found.Count > 0, "E4 no " + n);
                 foreach (var t in found)
                     Expect("E4 no CourseFloor on the climb face, its drawers, the cabinets, the roof drawers, the wind walls, the gems, the hammer heads, the scales' post, " +
-                           "the vault block or the round door", t.GetComponent<CourseFloor>() == null, Name(t));
+                           "the vault block, the round door or the guards' ledges", t.GetComponent<CourseFloor>() == null, Name(t));
             }
             // R928 (v6 5): the scales carry no solid but their four decks - the yoke, the chains, the hooks and the rims are
             // pictures, so nothing solid of them stands on a hop line.
@@ -2308,6 +2332,247 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
+        // ------------------------------------------------------------------ E8 the guards (R958)
+
+        // R958 (RoyalVaultRules.Guards): the coin field's six guards as built. Their VaultGuards straight under Content at the
+        // section's origin, configured on Content (the section frame the Rules' numbers are in) with the six aims in guard order,
+        // GuardNetBytes a guard; nothing solid under it but the six ledges. For each guard: its ledge the Rules' box against its
+        // wall's inner face (0.01 m), a solid NoClimb box and no floor, overlapping no solid (0.005 m in) and touching its hall
+        // wall and no other (0.01 m out); its figure on its feet (GuardX, GuardLedgeY, GuardZ), unturned, standing on the ledge's
+        // top, its body inside the ledge's edges and clear of the wall, about GuardTall tall, pictures only in the grey box; its
+        // aim on the figure at its shoulder (GuardPivotX/Y/Z), at rest looking straight across the hall and upright, its musket
+        // along the aim's +z out to GuardBarrel and its muzzle (VaultGuards': aim + forward GuardBarrel) where RoyalVaultRules.
+        // GuardMuzzle has it; its lamp a VaultCue lamp riding the aim in CueRed, its "!" a VaultCue text on the figure, and
+        // VaultGuards' laser (a LineRenderer), flash and tracer under the root in CueRed, hidden, without colliders. Every point
+        // over its rows' tops a pawn's chest high (GuardGaze's pawn: its Position GuardPawnHips over the top, its chest
+        // GuardAimLift over that) - on the lane's line at the near edge, the middle and the far edge, across at the outer and
+        // inner edges, a body's half in - is that guard's alone (GuardWatching) and in its sight: nothing solid on the line from
+        // its shoulder but its own ledge (no pawn is about in Edit), with the piston rows at rest and at both ends of their
+        // travel, odd rows against even. Their states through WriteNet and ReadNet and back: each phase, its time into it within
+        // half a GuardNetTick, its gun's point within half a GuardNetStep each way.
+        const int GuardNetAll = R.GuardCount * R.GuardNetBytes;
+        const double GuardPawnHips = .5, GuardTall = 1.8, GuardTallSlack = .2;
+
+        static void E8Guards()
+        {
+            var all = content.GetComponentsInChildren<VaultGuards>(true);
+            Check(all.Length == 1, "E8 " + all.Length + " VaultGuards in the vault (one wanted)");
+            var root = content.Find(N.Guards);
+            var guards = root != null ? root.GetComponent<VaultGuards>() : null;
+            if (guards == null) { Check(false, "E8 no " + N.Guards + " with its VaultGuards straight under " + RoyalVaultSection.ContentName); return; }
+            Check(guards.Frame == content, "E8 the guards' frame is " + (guards.Frame != null ? Name(guards.Frame) : "none") + ", not " + RoyalVaultSection.ContentName +
+                  " (the section frame the Rules' numbers are in)");
+            Check(L(content.position).sqrMagnitude < 1e-8f && Quaternion.Angle(LRot(content.rotation), Quaternion.identity) < .001f && Vector3.Distance(content.lossyScale, frame.lossyScale) < 1e-4f,
+                  "E8 " + RoyalVaultSection.ContentName + " does not stand on the section's frame (the guards would read the Rules' numbers off it)");
+            Expect("E8 the guards' root at the section's origin, unturned", L(root.position).sqrMagnitude < 1e-8f && Quaternion.Angle(LRot(root.rotation), Quaternion.identity) < .001f,
+                   Name(root) + " at " + V(L(root.position)));
+            Check(guards.NetBytes == GuardNetAll, "E8 the guards' NetBytes " + guards.NetBytes + " (" + GuardNetAll + " wanted: GuardNetBytes a guard)");
+            var ledgeNames = Enumerable.Range(0, R.GuardCount).Select(N.GuardLedge).ToList();
+            foreach (var c in root.GetComponentsInChildren<Collider>(true))
+                Expect("E8 the guards' only solids their six ledges, straight under their root (the figures, the aims and the cues are pictures)",
+                       ledgeNames.Contains(c.name) && !c.isTrigger && c.transform.parent == root, Name(c.transform));
+            var ledges = new Collider[R.GuardCount];
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                int side = R.GuardSide(g);
+                string who = N.Guard(g);
+                // Its ledge.
+                var ledge = ledges[g] = NamedCollider(N.GuardLedge(g));
+                if (ledge == null) { Check(false, "E8 no " + N.GuardLedge(g)); continue; }
+                var lb = SectionBox(ledge);
+                double wall = side * R.HallX1, edge = side * (R.HallX1 - R.GuardLedgeDeep);
+                var want = Box(P(Math.Min(wall, edge), R.GuardLedgeY - R.GuardLedgeThick, R.GuardZ(g) - R.GuardLedgeHalf), P(Math.Max(wall, edge), R.GuardLedgeY, R.GuardZ(g) + R.GuardLedgeHalf));
+                Measure("E8 every guard's ledge the Rules' box against its wall's inner face (0.01 m)", BoxOff(lb, want), .01, N.GuardLedge(g) + " " + V(lb.min) + ".." + V(lb.max));
+                Expect("E8 every guard's ledge a solid NoClimb box, no floor", ledge is BoxCollider && !ledge.isTrigger && ledge.GetComponent<NoClimbSurface>() != null &&
+                       ledge.GetComponent<CourseFloor>() == null, Name(ledge.transform));
+                string self = Name(ledge.transform), hallWall = side < 0 ? "RV wall W" : "RV wall E";
+                var inside = Solids(lb.center, lb.extents - Vector3.one * .005f).Where(n => n != self).ToList();
+                var touching = Solids(lb.center, lb.extents + Vector3.one * .01f).Where(n => n != self).ToList();
+                Expect("E8 every guard's ledge overlaps no solid (0.005 m in)", inside.Count == 0, self + ": " + string.Join(", ", inside));
+                Expect("E8 every guard's ledge touches its hall wall and no other solid (0.01 m out)", touching.Count == 1 && touching[0] == hallWall,
+                       self + ": " + (touching.Count == 0 ? "nothing" : string.Join(", ", touching)) + " (" + hallWall + " wanted)");
+                // Its figure.
+                var figure = root.Find(N.Guard(g));
+                var aim = guards.Aim(g);
+                if (figure == null || aim == null)
+                {
+                    Check(false, "E8 no " + (figure == null ? who : N.GuardAim(g)) + " (VaultGuards' aim " + (g + 1) + ": " + (aim != null ? Name(aim) : "none") + ")");
+                    continue;
+                }
+                Measure("E8 every guard's figure on its feet (GuardX, GuardLedgeY, GuardZ) (0.01 m)", (L(figure.position) - P(R.GuardX(g), R.GuardLedgeY, R.GuardZ(g))).magnitude, .01,
+                        who + " at " + V(L(figure.position)));
+                Expect("E8 every guard's figure unturned (round about y: its aim alone turns)", Quaternion.Angle(LRot(figure.rotation), Quaternion.identity) < .01f, who);
+                var pictures = figure.GetComponentsInChildren<Renderer>(true).Where(r => !IsCue(r.transform) && r.GetComponent<TextMesh>() == null).ToList();
+                foreach (var r in pictures)
+                    Expect("E8 every guard's figure and aim pictures in the grey box", MaterialName(r) == RoyalVaultLook.Greybox.name, Name(r.transform) + " wears " + MaterialName(r));
+                var solids = figure.GetComponentsInChildren<Collider>(true);
+                Expect("E8 every guard's figure, aim and cues without a collider", solids.Length == 0, who + ": " + string.Join(", ", solids.Select(c => Name(c.transform))));
+                if (pictures.Count > 0)
+                {
+                    var fb = SectionBoxOf(pictures[0]);
+                    foreach (var r in pictures.Skip(1)) fb.Encapsulate(SectionBoxOf(r));
+                    var body = pictures.Where(r => !RidesOn(r.transform, aim)).ToList();
+                    var bb = body.Count > 0 ? SectionBoxOf(body[0]) : fb;
+                    foreach (var r in body.Skip(1)) bb.Encapsulate(SectionBoxOf(r));
+                    Measure("E8 every guard stands on its ledge's top (0.01 m)", Math.Abs(fb.min.y - R.GuardLedgeY), .01, who + " from y " + F(fb.min.y));
+                    Measure("E8 every guard about GuardTall (1.8 m) tall, its shako's top (0.2 m)", Math.Abs(fb.max.y - R.GuardLedgeY - GuardTall), GuardTallSlack,
+                            who + " " + F(fb.max.y - R.GuardLedgeY) + " m tall");
+                    Expect("E8 every guard's body (but its turning aim) on its ledge, inside its edges", bb.min.x >= lb.min.x - .01f && bb.max.x <= lb.max.x + .01f &&
+                           bb.min.z >= lb.min.z - .01f && bb.max.z <= lb.max.z + .01f, who + "'s body " + V(bb.min) + ".." + V(bb.max) + ", its ledge " + V(lb.min) + ".." + V(lb.max));
+                    Expect("E8 every guard clear of its wall (0.05 m)", (side < 0 ? -fb.min.x : fb.max.x) <= R.HallX1 - .05, who + " " + V(fb.min) + ".." + V(fb.max));
+                }
+                // Its aim and musket.
+                Expect("E8 every guard's aim on its figure, named so", aim.parent == figure && aim.name == N.GuardAim(g), Name(aim));
+                Measure("E8 every guard's aim at its shoulder (GuardPivotX, GuardPivotY, GuardPivotZ) (0.01 m)",
+                        (L(aim.position) - P(R.GuardPivotX(g), R.GuardPivotY, R.GuardPivotZ(g))).magnitude, .01, N.GuardAim(g) + " at " + V(L(aim.position)));
+                Measure("E8 every guard's aim at rest looking straight across the hall, upright (0.1°)",
+                        Math.Max(Vector3.Angle(LDir(aim.forward), new Vector3(-side, 0f, 0f)), Vector3.Angle(LDir(aim.up), Vector3.up)), .1, N.GuardAim(g) + " forward " + V(LDir(aim.forward)), "°");
+                R.GuardMuzzle(g, R.GuardPivotX(g) - side * 10, R.GuardPivotY, R.GuardPivotZ(g), out double mx, out double my, out double mz);
+                Measure("E8 every guard's muzzle at rest (its aim + forward GuardBarrel) where RoyalVaultRules.GuardMuzzle has it for a point straight across (0.01 m)",
+                        (L(aim.position + aim.forward * (float)R.GuardBarrel) - P(mx, my, mz)).magnitude, .01, who);
+                var musket = aim.Find(N.GuardMusket(g));
+                var mesh = musket != null && musket.GetComponent<MeshFilter>() != null ? musket.GetComponent<MeshFilter>().sharedMesh : null;
+                if (mesh == null) Check(false, "E8 no " + N.GuardMusket(g) + " on " + N.GuardAim(g));
+                else
+                {
+                    var mb = MeshBox(aim, musket, mesh);
+                    Measure("E8 every guard's musket along its aim's +z out to the muzzle GuardBarrel on (0.01 m)",
+                            Math.Max(Math.Abs(mb.max.z - R.GuardBarrel), Math.Max(Math.Abs(mb.center.x), Math.Abs(mb.center.y))), .01, N.GuardMusket(g) + " " + V(mb.min) + ".." + V(mb.max) + " on its aim");
+                }
+                // Its cues: the lamp and the "!" (GuardCues), VaultGuards' laser, flash and tracer (Configure).
+                var lamp = Named(N.GuardLamp(g)).FirstOrDefault();
+                var lampCue = lamp != null ? lamp.GetComponent<VaultCue>() : null;
+                var looks = lamp != null ? lamp.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+                Expect("E8 every guard's lamp a VaultCue lamp riding its aim, in CueRed, no collider", lampCue != null && !lampCue.IsText && RidesOn(lamp, aim) && looks.Length > 0 &&
+                       looks.All(r => MaterialName(r) == RoyalVaultLook.CueRed.name) && lamp.GetComponentsInChildren<Collider>(true).Length == 0, lamp != null ? Name(lamp) : "no " + N.GuardLamp(g));
+                var alert = Named(N.GuardAlert(g)).FirstOrDefault();
+                var alertCue = alert != null ? alert.GetComponent<VaultCue>() : null;
+                Expect("E8 every guard's \"!\" a VaultCue text on its figure", alertCue != null && alertCue.IsText && alert.GetComponent<TextMesh>() != null && alert.parent == figure,
+                       alert != null ? Name(alert) : "no " + N.GuardAlert(g));
+                foreach (string part in new[] { N.GuardLaser(g), N.GuardFlash(g), N.GuardShot(g) })
+                {
+                    var t = root.Find(part);
+                    var r = t != null ? t.GetComponent<Renderer>() : null;
+                    Expect("E8 VaultGuards' laser (a LineRenderer), flash and tracer of every guard under its root, in CueRed, hidden until they show, no collider",
+                           r != null && !r.enabled && r.sharedMaterials.Length > 0 && r.sharedMaterials.All(m => m != null && m.name == RoyalVaultLook.CueRed.name) &&
+                           t.GetComponentsInChildren<Collider>(true).Length == 0 && (part != N.GuardLaser(g) || r is LineRenderer), t != null ? Name(t) : "no " + part);
+                }
+            }
+            // Their sight lines, the piston rows at rest and at both ends of their travel (odd rows against even).
+            int sights = 0;
+            var pistons = new List<KeyValuePair<Transform, int>>();
+            for (int k = R.TowerPistonFirst; k <= R.TowerCount; k++)
+                for (int s = -1; s <= 1; s += 2) pistons.Add(new KeyValuePair<Transform, int>(content.Find(N.CoinPiston(k, s)), k));
+            foreach (int pose in new[] { 0, 1, -1 })
+            {
+                var moves = pistons.Where(p => p.Key != null)
+                                   .Select(p => new KeyValuePair<Transform, Vector3>(p.Key, new Vector3(0f, pose * PistonPose(p.Value) * (float)R.TowerPistonAmp, 0f))).ToList();
+                PosedMany(moves, () =>
+                {
+                    for (int g = 0; g < R.GuardCount; g++)
+                        if (ledges[g] != null) sights += GuardSight(g, pose, ledges[g]);
+                });
+            }
+            // Their states through their net block and back.
+            int trips = 0;
+            var writer = new GameObject("RV validator guards (net writer)").AddComponent<VaultGuards>();
+            try
+            {
+                double now = ObstacleClock.Now;
+                foreach (R.GuardPhase phase in Enum.GetValues(typeof(R.GuardPhase)))
+                    foreach (double into in new[] { 0, .3, 1.05, 1.9 })
+                    {
+                        var held = new R.GuardState[R.GuardCount];
+                        for (int g = 0; g < R.GuardCount; g++) writer.Hold(g, held[g] = GuardTestState(g, phase, now - into, trips + g));
+                        // The block one byte into a longer buffer, so a part writing or reading past its bytes shows in the counts.
+                        var buffer = new byte[GuardNetAll + 2];
+                        var block = new ChessFight.Network.NetBlock(buffer, 1, writer.NetBytes);
+                        writer.WriteNet(ref block);
+                        var reader = new GameObject("RV validator guards (net reader)").AddComponent<VaultGuards>();
+                        try
+                        {
+                            var back = new ChessFight.Network.NetBlock(buffer, 1, writer.NetBytes);
+                            reader.ReadNet(ref back);
+                            string trip = phase + ", " + F(into) + " s into it";
+                            Expect("E8 the guards' net state NetBytes each way (WriteNet, ReadNet)", block.Written == GuardNetAll && back.Written == GuardNetAll,
+                                   trip + ": wrote " + block.Written + ", read " + back.Written + " bytes");
+                            for (int g = 0; g < R.GuardCount; g++)
+                            {
+                                var s = reader.State(g);
+                                string at = N.Guard(g) + " " + trip;
+                                Expect("E8 every guard's phase through WriteNet and ReadNet and back (no target on the reading PC)", s.Phase == held[g].Phase && s.Target == -1, at + ": read " + s.Phase);
+                                Measure("E8 every guard's time into its phase through WriteNet and ReadNet and back (half a GuardNetTick)", Math.Abs(s.Since - held[g].Since),
+                                        R.GuardNetTick / 2 + 1e-6, at, " s");
+                                if (phase != R.GuardPhase.Watch)
+                                    Measure("E8 every guard's gun's point through WriteNet and ReadNet and back (half a GuardNetStep each way)",
+                                            Math.Max(Math.Abs(s.AimX - held[g].AimX), Math.Max(Math.Abs(s.AimY - held[g].AimY), Math.Abs(s.AimZ - held[g].AimZ))), R.GuardNetStep / 2 + 1e-6,
+                                            at + ": " + V(P(held[g].AimX, held[g].AimY, held[g].AimZ)) + " -> " + V(P(s.AimX, s.AimY, s.AimZ)));
+                            }
+                        }
+                        finally
+                        {
+                            Object.DestroyImmediate(reader.gameObject);
+                        }
+                        trips++;
+                    }
+            }
+            finally
+            {
+                Object.DestroyImmediate(writer.gameObject);
+            }
+            Log("E8: the guards' six ledges, figures and aims, " + sights + " sight lines, " + trips + " net round trips");
+        }
+
+        // Which way a piston row goes in E8's posed sight lines: the even rows up, the odd down (and back the other way).
+        static int PistonPose(int k) => k % 2 == 0 ? 1 : -1;
+
+        // Guard g's sight lines with the piston rows posed (`pose`: 0 at rest, else PistonPose times it): from its shoulder to a
+        // pawn's chest over every point of its rows' tops E8 samples, each its own (GuardWatching) and with nothing solid on the
+        // line but `ledge`. The number of lines.
+        static int GuardSight(int g, int pose, Collider ledge)
+        {
+            int side = R.GuardSide(g), lines = 0;
+            var from = W(P(R.GuardPivotX(g), R.GuardPivotY, R.GuardPivotZ(g)));
+            string posed = pose == 0 ? "the pistons at rest" : pose > 0 ? "the even piston rows up, the odd down" : "the odd piston rows up, the even down";
+            foreach (int row in new[] { R.GuardNearRow(g), R.GuardFarRow(g) })
+            {
+                double r = R.TowerDiameter(row) / 2 - R.BodyHalf, z = R.TowerZ(row), lane = side * R.TowerLaneX;
+                double top = R.TowerTop(row) + (R.TowerMoves(row) ? pose * PistonPose(row) * R.TowerPistonAmp : 0), hips = top + GuardPawnHips, chest = hips + R.GuardAimLift;
+                var spots = new[]
+                {
+                    ("near edge", lane, z - r), ("middle", lane, z), ("far edge", lane, z + r),
+                    ("outer edge", side * (R.TowerLaneX + r), z), ("inner edge", side * Math.Max(R.BodyHalf, R.TowerLaneX - r), z),
+                };
+                foreach (var (what, x, at) in spots)
+                {
+                    lines++;
+                    string line = N.Guard(g) + " to row " + row + "'s " + what + " " + V(P(x, chest, at)) + " (" + posed + ")";
+                    int watcher = R.GuardWatching(x, hips, at);
+                    Expect("E8 every point over a guard's rows' tops its own (GuardWatching)", watcher == g, line + ": watched by " + (watcher < 0 ? "nobody" : N.Guard(watcher)));
+                    var to = W(P(x, chest, at));
+                    var hits = Physics.RaycastAll(from, (to - from).normalized, (to - from).magnitude, ~0, QueryTriggerInteraction.Ignore);
+                    var blocking = hits.Where(h => h.collider != ledge && h.collider.GetComponentInParent<ICharacterDriver>() == null).OrderBy(h => h.distance)
+                                       .Select(h => Name(h.collider.transform) + " " + F(h.distance) + " m on").ToList();
+                    Expect("E8 every guard sees a pawn's chest over every point of its rows' tops: nothing solid between its shoulder and it but its own ledge", blocking.Count == 0,
+                           line + ": " + string.Join(", ", blocking));
+                }
+            }
+            return lines;
+        }
+
+        // A guard's test state for the net check: `phase` begun at `since`, its gun on a pawn's chest over one of its rows (which
+        // row, where along it and how high - a piston row's travel - by k).
+        static R.GuardState GuardTestState(int g, R.GuardPhase phase, double since, int k)
+        {
+            int side = R.GuardSide(g), row = k % 2 == 0 ? R.GuardNearRow(g) : R.GuardFarRow(g);
+            double r = R.TowerDiameter(row) / 2 - R.BodyHalf, along = (k % 5) / 2.0 - 1, across = (k / 5) % 2 == 0 ? 0 : .5;
+            return new R.GuardState
+            {
+                Phase = phase, Since = since, Target = phase == R.GuardPhase.Track || phase == R.GuardPhase.Lock ? 7 : -1,
+                AimX = side * (R.TowerLaneX + across * r), AimY = R.TowerTop(row) + GuardPawnHips + R.GuardAimLift + (k % 3 - 1) * R.TowerPistonAmp, AimZ = R.TowerZ(row) + along * r,
+            };
+        }
+
         // A part put in another pose for one Edit-mode check and back (Awake never runs there, so nothing else moves it).
         static void Posed(Transform part, Vector3 move, Quaternion turn, Action check)
         {
@@ -2632,7 +2897,8 @@ namespace ChessFight.PawnRush.Editor
         {
             // What spec v6 has: the piston rows, the gems, the bridge's coins, the face drawers, the roof drawers, the round door
             // and its shove and the board's tiles move on VaultMovers; the hammers spin; the scales' four pans ride the one
-            // VaultScales (the one ISectionNetPart); the two wind jets blow; the ramp's one roll spawner; a hit shell for every
+            // VaultScales and (R958) the six guards are the one VaultGuards (the two ISectionNetParts); the two wind jets blow; the
+            // ramp's one roll spawner; a hit shell for every
             // moving part that hits (the gems, the hammers, the roof drawers, the door's shove, the tiles; none on the moving
             // floors); R929: a punch and a handle a face drawer, ClimbRows x ClimbFiles of them; a lamp or a text for every machine's cue (CueCounts); the spans; the chasm's one
             // IntendedGap; eight checkpoints; three kill volumes (the pit, the board, far below); and the builders' floor and
@@ -2647,6 +2913,8 @@ namespace ChessFight.PawnRush.Editor
                 ("spinners", Count<Spinner>(), R.HammerAxleZ.Length),
                 ("scales", Count<VaultScales>(), 1),
                 ("scale pans", Count<VaultScalePan>(), VaultScales.Pans),
+                ("guards' roots", Count<VaultGuards>(), 1),
+                ("guards' ledges", Enumerable.Range(0, R.GuardCount).Count(g => NamedCollider(N.GuardLedge(g)) != null), R.GuardCount),
                 ("wind jets", Count<VaultWindJet>(), R.WindPhase.Length),
                 ("roll spawners", Count<RollingSpawner>(), 1),
                 ("knocks", Count<YardImpact>(), R.GemCount + R.HammerAxleZ.Length + R.DrawerZ.Length + 1 + tiles),
@@ -2663,12 +2931,17 @@ namespace ChessFight.PawnRush.Editor
             foreach (var c in counts) Check(c.Found == c.Wanted, "E11 " + c.Found + " " + c.What + " (" + c.Wanted + " wanted)");
             foreach (var o in content.GetComponentsInChildren<Obstacle>(true))
                 Expect("E11 every moving part on the clock an Obstacle (VaultMover, Spinner)", o is VaultMover || o is Spinner, Name(o.transform) + " is a " + o.GetType().Name);
-            // R928 (v6 5): the great scales are the one part the host sends (StateDrivenMover: weight, not the clock), four bytes.
+            // R928 (v6 5), R958: the great scales and the guards are the parts the host sends (StateDrivenMovers: the weight on the
+            // pans and the pawns the guards see, not the clock) - four bytes and GuardNetBytes a guard - written and read in the
+            // hierarchy's order on every PC, within what the course state carries for a round's sections (MaxPartBytes).
             var net = frame.GetComponentsInChildren<ISectionNetPart>(true);
-            Check(net.Length == 1 && net[0] is VaultScales, "E11 " + net.Length + " ISectionNetPart in the vault (the great scales alone wanted: " +
-                  string.Join(", ", net.Select(p => ((Component)p).name)) + ")");
+            Check(net.Length == 2 && net.Count(p => p is VaultScales) == 1 && net.Count(p => p is VaultGuards) == 1, "E11 " + net.Length +
+                  " ISectionNetParts in the vault (the great scales and the guards wanted: " + string.Join(", ", net.Select(p => ((Component)p).name)) + ")");
             int bytes = net.Sum(p => p.NetBytes);
-            Check(bytes == ScaleNetBytes, "E11 the vault's net state is " + bytes + " bytes (" + ScaleNetBytes + " wanted: the scales' roll and pitch, 16 bits each)");
+            Check(bytes == ScaleNetBytes + GuardNetAll, "E11 the vault's net state is " + bytes + " bytes (" + (ScaleNetBytes + GuardNetAll) +
+                  " wanted: the scales' roll and pitch, 16 bits each, and GuardNetBytes a guard)");
+            Check(bytes <= ChessFight.Network.PawnRushNetState.MaxPartBytes, "E11 the vault's net state (" + bytes + " bytes) is over what the course state carries for a round's " +
+                  "sections (PawnRushNetState.MaxPartBytes " + ChessFight.Network.PawnRushNetState.MaxPartBytes + ")");
             // The round's seed reaches the rolls alone (RoyalVaultSection): the ramp's spawner is the only ISectionPart.
             int parts = frame.GetComponentsInChildren<ISectionPart>(true).Length;
             Check(parts == 1 && frame.GetComponentsInChildren<ISectionPart>(true).All(p => p is RollingSpawner), "E11 " + parts + " ISectionParts in the vault (the ramp's roll spawner alone wanted)");
@@ -2683,8 +2956,8 @@ namespace ChessFight.PawnRush.Editor
             }
             int finish = frame.GetComponentsInChildren<FinishZone>(true).Length;
             Check(finish == 0, "E12 " + finish + " FinishZone in the vault (the round's finish is the ending's)");
-            Log("E11, E12: " + string.Join(", ", counts.Select(c => c.Found + " " + c.What)) + "; " + net.Length + " online part(s) of " + bytes + " bytes, " + parts + " ISectionPart, " +
-                finish + " finish zones");
+            Log("E11, E12: " + string.Join(", ", counts.Select(c => c.Found + " " + c.What)) + "; " + net.Length + " online part(s) of " + bytes + " bytes (" +
+                string.Join(", ", net.Select(p => ((Component)p).name + " " + p.NetBytes)) + ", in that order), " + parts + " ISectionPart, " + finish + " finish zones");
         }
 
         static void E13Corridor()
@@ -2949,6 +3222,33 @@ namespace ChessFight.PawnRush.Editor
                             Math.Max(Math.Max(Math.Max(R.RoofWalkX0 - s.min.x, s.max.x - R.RoofWalkX1), Math.Max(R.Roof - s.min.y, s.max.y - (R.Roof + R.WindBoxTall))),
                                      Math.Max(R.WindZ0(i) - s.min.z, s.max.z - R.WindZ1(i))), near, streaks + " " + V(s.min) + ".." + V(s.max));
             }
+            // R958: each guard's lamp riding its aim on its shako's front - over its head, in front of its shoulder, on its middle
+            // line - and its "!" straight over its head, about GuardAlertOver over its shoulder (some 0.4 m over the shako; R958b:
+            // the head over the gun, no longer round it), facing -z (toward the pawns coming on, as the signs do).
+            const double GuardAlertOver = 1.15, GuardAlertSlack = .3;
+            var guardRoot = content.Find(N.Guards);
+            var guards = guardRoot != null ? guardRoot.GetComponent<VaultGuards>() : null;
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                var aim = guards != null ? guards.Aim(g) : null;
+                if (aim == null) { Check(false, "E15 no aim for " + N.Guard(g)); continue; }
+                if (CueBox(N.GuardLamp(g), out var b, out var lampCue))
+                {
+                    var on = aim.InverseTransformPoint(W(b.center));
+                    Expect("E15 every guard's lamp rides its aim", RidesOn(lampCue, aim), Name(lampCue));
+                    Expect("E15 every guard's lamp on its shako's front: over its head, in front of its shoulder, on its middle line", on.y > .3f && on.y < .7f && on.z > .1f && on.z < .4f &&
+                           Mathf.Abs(on.x) < .02f, N.GuardLamp(g) + " at " + V(on) + " on its aim");
+                }
+                var alerts = Named(N.GuardAlert(g));
+                Check(alerts.Count == 1, "E15 " + alerts.Count + " objects named " + N.GuardAlert(g) + " (one wanted)");
+                if (alerts.Count != 1) continue;
+                Vector3 at = L(alerts[0].position), shoulder = L(aim.position);
+                Measure("E15 every guard's \"!\" straight over its head (0.02 m)", Math.Max(Mathf.Abs(at.x - shoulder.x), Mathf.Abs(at.z - shoulder.z)), near,
+                        N.GuardAlert(g) + " at " + V(at) + ", the shoulder " + V(shoulder));
+                Measure("E15 every guard's \"!\" about GuardAlertOver over its shoulder (0.3 m)", Math.Abs(at.y - shoulder.y - GuardAlertOver), GuardAlertSlack,
+                        N.GuardAlert(g) + " " + F(at.y - shoulder.y) + " m over the shoulder");
+                Measure("E15 every guard's \"!\" facing -z like the signs (0.5°)", Quaternion.Angle(LRot(alerts[0].rotation), Quaternion.identity), .5, N.GuardAlert(g), "°");
+            }
             // The round door's lamps and countdowns.
             float top = (float)(R.Finale + R.DoorCentreAbove + R.DoorOpeningRadius);
             var lampX = new float[4];
@@ -3147,6 +3447,13 @@ namespace ChessFight.PawnRush.Editor
                 });
             }
             else Check(false, "E16 no " + N.VaultDoor);
+            // R958: each guard's ledge, from the hall's side of it (its inner face, its thickness's middle).
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                int side = R.GuardSide(g);
+                FaceRay("guard " + (g + 1) + "'s ledge, from the hall", false, N.GuardLedge(g), P(side * (R.HallX1 - R.GuardLedgeDeep - 1), R.GuardLedgeY - R.GuardLedgeThick / 2, R.GuardZ(g)),
+                        side < 0 ? w1 : e1);
+            }
             Check(faceBad == 0, "E16 face rays: " + faceRays + " rays, " + faceBad + " wrong");
             Log("E16: " + faceRays + " face rays, " + faceBad + " wrong");
         }
@@ -3260,6 +3567,10 @@ namespace ChessFight.PawnRush.Editor
             vaultDisc = null; vaultShove = null; vaultDiscBody = null; vaultShoveShell = null;
             Array.Clear(tiles, 0, tiles.Length); Array.Clear(tileBoxes, 0, tileBoxes.Length); Array.Clear(tileShells, 0, tileShells.Length);
             spawner = null; rolls.Clear(); rollEmerge = 0;
+            // R958
+            vaultGuards = null; guardStrikes.Clear();
+            Array.Clear(guardAims, 0, guardAims.Length); Array.Clear(guardLasers, 0, guardLasers.Length);
+            Array.Clear(guardFlashes, 0, guardFlashes.Length); Array.Clear(guardTracers, 0, guardTracers.Length);
             Array.Clear(headRead, 0, headRead.Length); Array.Clear(discRead, 0, discRead.Length);
             bridgeTop = float.NaN;
             cues.Clear(); statics.Clear(); spans.Clear();
@@ -3415,6 +3726,25 @@ namespace ChessFight.PawnRush.Editor
         static readonly YardImpact[,] tileShells = new YardImpact[R.BoardFiles + 1, R.BoardRanks + 1];
         static RollingSpawner spawner;
         static float bridgeTop = float.NaN;
+        // R958: the guards (VaultGuards), each guard's aim (VaultGuards' own order, each checked to stand at its own guard's
+        // shoulder) and the laser, flash and tracer VaultGuards made for it.
+        static VaultGuards vaultGuards;
+        static readonly Transform[] guardAims = new Transform[R.GuardCount];
+        static readonly LineRenderer[] guardLasers = new LineRenderer[R.GuardCount];
+        static readonly Renderer[] guardFlashes = new Renderer[R.GuardCount], guardTracers = new Renderer[R.GuardCount];
+
+        // R958: the guard whose shoulder (GuardPivotX, GuardPivotZ) is nearest a section point across the floor.
+        static int GuardAt(Vector3 local)
+        {
+            int best = 0;
+            double near = double.MaxValue;
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                double dx = local.x - R.GuardPivotX(g), dz = local.z - R.GuardPivotZ(g), d = dx * dx + dz * dz;
+                if (d < near) { near = d; best = g; }
+            }
+            return best;
+        }
 
         // A piston row's index along z (rows TowerPistonFirst..TowerCount) nearest a section z.
         static int PistonRowAt(float z)
@@ -3433,11 +3763,11 @@ namespace ChessFight.PawnRush.Editor
             rank = R.BoardRankAt(at.z);
         }
 
-        enum CueKind { Hammer, File, Cell, Coin, RoofDrawer, Tower, Gem, Wind, DoorLamp, Countdown, Board }
+        enum CueKind { Hammer, File, Cell, Coin, RoofDrawer, Tower, Gem, Wind, DoorLamp, Countdown, Board, Guard, GuardAlert }
 
         // A live cue: its kind and the index (and side or rank) its rule takes - a piston row's ring Index k and Side the lane,
         // a gem's lamp Index the gem and Side the lane, a board rim Index the file and Side the rank; R929: a face drawer's lamp
-        // Index the file and Side the row, a bridge coin's lamp Index the coin.
+        // Index the file and Side the row, a bridge coin's lamp Index the coin; R958: a guard's lamp and "!" Index the guard.
         sealed class CueRef
         {
             public string Name;
@@ -3452,7 +3782,7 @@ namespace ChessFight.PawnRush.Editor
         // plates) a roof drawer, a ring a piston row and lane and J1's two
         // edge lamps (TowerCue), each gem's lamp on each lane, a lamp a wind jet (its nozzles and its wall's ends), the round
         // door's countdown lamps (3 · 2 · 1, DoorLampCue n = 1..DoorLamps) and its two countdown texts (R725's, either side of
-        // the opening), a rim a tile.
+        // the opening), a rim a tile; R958 a lamp and a "!" a guard.
         const int DoorLamps = 3, DoorTexts = 2;
 
         static Dictionary<CueKind, int> CueCounts() => new Dictionary<CueKind, int>
@@ -3460,7 +3790,7 @@ namespace ChessFight.PawnRush.Editor
             { CueKind.Hammer, 2 * R.HammerAxleZ.Length }, { CueKind.File, R.ClimbFiles }, { CueKind.Cell, FaceCells }, { CueKind.Coin, R.BridgeCoinCount },
             { CueKind.RoofDrawer, 2 * R.DrawerZ.Length }, { CueKind.Tower, 2 * PistonRows + 2 },
             { CueKind.Gem, 2 * R.GemCount }, { CueKind.Wind, R.WindPhase.Length }, { CueKind.DoorLamp, DoorLamps }, { CueKind.Countdown, DoorTexts },
-            { CueKind.Board, R.BoardFiles * (R.BoardRanks - 2) },
+            { CueKind.Board, R.BoardFiles * (R.BoardRanks - 2) }, { CueKind.Guard, R.GuardCount }, { CueKind.GuardAlert, R.GuardCount },
         };
 
         static readonly List<CueRef> cues = new List<CueRef>();
@@ -3639,6 +3969,28 @@ namespace ChessFight.PawnRush.Editor
                 if (s.name != N.RampRolls || spawner != null) { Check(false, "P1 a roll spawner nobody expects: " + Name(s.transform)); continue; }
                 spawner = s;
             }
+            // R958: the guards - VaultGuards' aims, each at its own guard's shoulder (its index by where it stands), and the laser,
+            // flash and tracer it made for each guard (before the cues: a guard's lamp is given its guard by the aim it rides).
+            var allGuards = content.GetComponentsInChildren<VaultGuards>(true);
+            Check(allGuards.Length == 1, "P1 " + allGuards.Length + " VaultGuards in the vault (one wanted)");
+            if (allGuards.Length > 0)
+            {
+                vaultGuards = allGuards[0];
+                Named(vaultGuards.transform, N.Guards);
+                for (int g = 0; g < R.GuardCount; g++)
+                {
+                    var aim = vaultGuards.Aim(g);
+                    if (aim == null) continue;
+                    int at = GuardAt(L(aim.position));
+                    if (at != g) { Check(false, "P1 VaultGuards' aim " + (g + 1) + " stands at " + N.Guard(at) + "'s shoulder: " + Name(aim) + " at " + V(L(aim.position))); continue; }
+                    guardAims[g] = aim;
+                    Named(aim, N.GuardAim(g));
+                    Transform laser = vaultGuards.transform.Find(N.GuardLaser(g)), flash = vaultGuards.transform.Find(N.GuardFlash(g)), shot = vaultGuards.transform.Find(N.GuardShot(g));
+                    guardLasers[g] = laser != null ? laser.GetComponent<LineRenderer>() : null;
+                    guardFlashes[g] = flash != null ? flash.GetComponent<Renderer>() : null;
+                    guardTracers[g] = shot != null ? shot.GetComponent<Renderer>() : null;
+                }
+            }
             spans.AddRange(content.GetComponentsInChildren<ObstacleSpan>(true));
             CollectCues();
             bridgeTop = FloorAt(P(R.BridgeCoinX, R.Gallery, R.BridgeCoinZ(1)));
@@ -3673,6 +4025,9 @@ namespace ChessFight.PawnRush.Editor
                 for (int rank = 2; rank < R.BoardRanks; rank++)
                     Need(tiles[file, rank] != null && tileBoxes[file, rank] != null && tileShells[file, rank] != null, N.BoardTile(file, rank) + " with its box and shell");
             Need(spawner != null, N.RampRolls);
+            for (int g = 0; g < R.GuardCount; g++)
+                Need(vaultGuards != null && guardAims[g] != null && guardLasers[g] != null && guardFlashes[g] != null && guardTracers[g] != null,
+                     N.Guard(g) + " with its aim, laser, flash and tracer");
             Need(!float.IsNaN(bridgeTop), "the bridge's floor (coin 2's top)");
             foreach (var pair in CueCounts())
             {
@@ -3684,8 +4039,8 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // Every VaultCue given its kind and the index its rule takes from where it stands (or the part it rides), every other cue
-        // picture to the static ones - but the ramp's hole glows, which their spawner shows (Rolls reads them), and the wind's
-        // streaks, which their jet shows (WindJets reads them).
+        // picture to the static ones - but the ramp's hole glows, which their spawner shows (Rolls reads them), the wind's
+        // streaks, which their jet shows (WindJets reads them), and (R958) VaultGuards' laser, flash and tracer (GuardLooks).
         static void CollectCues()
         {
             var doorLamps = new List<CueRef>();
@@ -3700,9 +4055,24 @@ namespace ChessFight.PawnRush.Editor
                 var c = new CueRef { Name = Name(t), Renderers = renderers, Text = text };
                 if (cue.IsText)
                 {
-                    if (!n.StartsWith("Cue door countdown ")) { Check(false, "P8 a text cue nobody reads: " + c.Name); continue; }
-                    c.Kind = CueKind.Countdown;
+                    if (n.StartsWith("Cue guard ") && n.EndsWith(" alert"))
+                    {
+                        // R958: the guard it stands over.
+                        c.Kind = CueKind.GuardAlert;
+                        c.Index = GuardAt(at);
+                        Named(t, N.GuardAlert(c.Index));
+                    }
+                    else if (n.StartsWith("Cue door countdown ")) c.Kind = CueKind.Countdown;
+                    else { Check(false, "P8 a text cue nobody reads: " + c.Name); continue; }
                     Check(text != null, "P8 " + c.Name + " has no TextMesh");
+                }
+                else if (n.StartsWith("Cue guard ") && n.EndsWith(" lamp"))
+                {
+                    // R958: the guard whose aim it rides.
+                    c.Kind = CueKind.Guard;
+                    c.Index = Array.FindIndex(guardAims, a => a != null && RidesOn(t, a));
+                    if (c.Index < 0) { Check(false, "P8 a guard's lamp on no guard's aim: " + c.Name + " at " + V(at)); continue; }
+                    Named(t, N.GuardLamp(c.Index));
                 }
                 else if (n.StartsWith("Cue door lamp ")) { c.Kind = CueKind.DoorLamp; doorLamps.Add(c); }
                 else if (n.StartsWith("Cue hammer lamp ")) { c.Kind = CueKind.Hammer; c.Index = Nearest(R.HammerAxleZ, at.z); c.Side = at.x < (float)R.HammerAxleX ? -1 : 1; }
@@ -3766,6 +4136,8 @@ namespace ChessFight.PawnRush.Editor
             {
                 if (!IsCue(r.transform) || r.GetComponentInParent<VaultCue>(true) != null || r.GetComponent<TextMesh>() != null) continue;
                 if (r.name.StartsWith(N.RampRollGlow + " ") || UnderStreaks(r.transform)) continue;
+                // R958: VaultGuards' laser, flash and tracer show only as a guard aims and fires (GuardLooks reads them).
+                if (r.GetComponentInParent<VaultGuards>(true) != null) continue;
                 statics.Add(r);
             }
         }
@@ -4282,6 +4654,7 @@ namespace ChessFight.PawnRush.Editor
             VaultDoor(t, at);
             Board(t, at);
             Rolls(t, at);
+            GuardLooks(t, at);
             Cues(t, at);
             if (k == 0) Overviews();
         }
@@ -4617,6 +4990,11 @@ namespace ChessFight.PawnRush.Editor
                 case CueKind.Wind: return R.WindCue(c.Index, t);
                 case CueKind.DoorLamp: return R.DoorLampCue(c.Index, t);
                 case CueKind.Board: return R.BoardCue(c.Index, c.Side, t);
+                // R958: a guard's lamp and "!" read its state (the authority's), not the clock.
+                case CueKind.Guard: return vaultGuards != null ? R.GuardCue(vaultGuards.State(c.Index)) : R.Cue.Off;
+                case CueKind.GuardAlert:
+                    words = vaultGuards != null && R.GuardSpotting(vaultGuards.State(c.Index), t) ? "!" : "";
+                    return R.Cue.Stop;
                 default:
                     words = R.DoorSign(t, out var look);
                     return look;
@@ -4625,13 +5003,15 @@ namespace ChessFight.PawnRush.Editor
 
         // The cue vocabulary (RoyalVaultRules.Cue): Off hidden, Go green, Warn red only while Blink, Stop red; R927 (v5 4.8,
         // R725's) a countdown's words in their colour - ink (Off), green, red - hidden only while a Warn blinks off. The static
-        // cues are always lit in gold.
-        static void Cues(double t, string at)
+        // cues are always lit in gold. R958: `only` - the cues of one kind or a few (the guards' trials read theirs every frame);
+        // the static cues then aside.
+        static void Cues(double t, string at, Func<CueRef, bool> only = null)
         {
             bool lit = R.Blink(t);
             string red = RoyalVaultLook.CueRed.name, green = RoyalVaultLook.CueGreen.name;
             foreach (var c in cues)
             {
+                if (only != null && !only(c)) continue;
                 var want = Want(c, t, out string words);
                 string key = c.Kind + " " + want;
                 cueStates.TryGetValue(key, out int seen);
@@ -4651,7 +5031,8 @@ namespace ChessFight.PawnRush.Editor
                             default: ok = shown && Near(colour, RoyalVaultLook.InkColor); break;
                         }
                     }
-                    Expect("P8 the round door's countdowns show DoorSign's words in their colour", ok,
+                    Expect(c.Kind == CueKind.GuardAlert ? "P8 every guard's \"!\" while it spots a pawn (GuardSpotting of its state), in red"
+                                                        : "P8 the round door's countdowns show DoorSign's words in their colour", ok,
                            c.Name + " at " + at + ": wanted \"" + words + "\" " + want + ", shows \"" + c.Text.text + "\" in " + Hex(c.Text.color) + (shown ? "" : " (hidden)"));
                     continue;
                 }
@@ -4668,7 +5049,60 @@ namespace ChessFight.PawnRush.Editor
                 Expect("P8 " + c.Kind.ToString().ToLowerInvariant() + " cues show their rule's state", good, c.Name + " at " + at + ": wanted " + want +
                        (want == R.Cue.Warn ? (lit ? " (lit)" : " (dark)") : "") + ", shows " + (all ? material : none ? "nothing" : "some of it"));
             }
+            if (only != null) return;
             foreach (var r in statics) Expect("P8 the static cues always lit in gold", Shown(r) && StaticLook(r), Name(r.transform) + " at " + at + " wears " + MaterialName(r));
+        }
+
+        // R958: what each guard shows of its state at t, VaultGuards' own look (every PC's): its laser exactly while GuardLaser
+        // (blinking while locked) from its muzzle (its aim + forward GuardBarrel) to its gun's point, thin while it follows a
+        // pawn and thick while locked; its tracer exactly while its shot flies (Reload, GuardShotGone short of ShotEnd), centred
+        // TracerLong / 2 behind the shot's point on its line; its flash at its muzzle and only within FlashSeconds (and a step)
+        // of its shot. Its lamp and "!" are VaultCues (Cues).
+        static void GuardLooks(double t, string at)
+        {
+            if (vaultGuards == null) return;
+            bool lit = R.Blink(t);
+            float step = Time.fixedDeltaTime;
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                var aim = guardAims[g];
+                if (aim == null) continue;
+                var s = vaultGuards.State(g);
+                string who = N.Guard(g) + " " + s.Phase + " at " + at;
+                var muzzle = aim.position + aim.forward * (float)R.GuardBarrel;
+                var laser = guardLasers[g];
+                if (laser != null)
+                {
+                    bool locked = s.Phase == R.GuardPhase.Lock, want = R.GuardLaser(s, t) && (!locked || lit), good = Shown(laser) == want;
+                    if (good && want)
+                        good = (laser.GetPosition(0) - muzzle).magnitude < .01f && (laser.GetPosition(1) - W(P(s.AimX, s.AimY, s.AimZ))).magnitude < .01f &&
+                               Mathf.Abs(laser.startWidth - (locked ? VaultGuards.LaserThick : VaultGuards.LaserThin)) < 1e-4f;
+                    Expect("P18 every guard's laser exactly while GuardLaser (blinking while locked), from its muzzle to its gun's point, thick while locked", good,
+                           who + ": wanted " + (want ? "on" : "off") + ", shows " + (Shown(laser) ? "on " + V(L(laser.GetPosition(0))) + " to " + V(L(laser.GetPosition(1))) + ", " + F(laser.startWidth) + " m" : "off"));
+                }
+                var tracer = guardTracers[g];
+                if (tracer != null)
+                {
+                    double gone = R.GuardShotGone(s, t);
+                    bool want = s.Phase == R.GuardPhase.Reload && t >= s.Since && gone < vaultGuards.ShotEnd(g), good = Shown(tracer) == want;
+                    if (good && want)
+                    {
+                        R.GuardShotLine(g, s, out double mx, out double my, out double mz, out double dx, out double dy, out double dz);
+                        var centre = W(P(mx + dx * gone, my + dy * gone, mz + dz * gone)) - frame.TransformDirection(P(dx, dy, dz)) * (VaultGuards.TracerLong * .5f);
+                        good = (tracer.transform.position - centre).magnitude < .02f;
+                    }
+                    Expect("P18 every guard's tracer exactly while its shot flies, down the shot's line (GuardShotGone, short of ShotEnd)", good,
+                           who + ": wanted " + (want ? "on, " + F(gone) + " m on" : "off") + ", shows " + (Shown(tracer) ? "on at " + V(L(tracer.transform.position)) : "off"));
+                }
+                var flash = guardFlashes[g];
+                if (flash != null)
+                {
+                    double since = s.Phase == R.GuardPhase.Reload ? t - s.Since : double.PositiveInfinity;
+                    bool may = since >= -1e-6 && since < VaultGuards.FlashSeconds + step + 1e-4;
+                    Expect("P18 every guard's flash at its muzzle only just after its shot (FlashSeconds and a step)", !Shown(flash) || (may && (flash.transform.position - muzzle).magnitude < .01f),
+                           who + ": shown " + F(since) + " s after the shot at " + V(L(flash.transform.position)));
+                }
+            }
         }
 
         // ------------------------------------------------------------------ P3, P4, P5, P10, P13, P14, P15, P16 at their own times
@@ -5130,7 +5564,7 @@ namespace ChessFight.PawnRush.Editor
         {
             trials.Clear();
             // R928 (v6): the wind (each jet blowing and idle), the climb face's punches (R929: three rows of every file), the
-            // great scales held, the round door's closing shove, the board's tiles.
+            // great scales held, the round door's closing shove, the board's tiles; R958 the guards.
             for (int i = 0; i < R.WindPhase.Length; i++)
             {
                 trials.Add(WindTrial(i, true));
@@ -5142,12 +5576,21 @@ namespace ChessFight.PawnRush.Editor
             trials.Add(VaultDoorTrial());
             trials.Add(BoardTrial(false));
             trials.Add(BoardTrial(true));
+            // R958: the guards watching nobody, their round on probes moved into their bands, and who they watch.
+            trials.Add(GuardSweepTrial());
+            trials.Add(GuardRoundTrial());
+            trials.Add(GuardWatchTrial());
             trialIndex = 0;
             trialStage = 0;
             YardKit.HitGiven -= OnTrialHit;
             YardKit.HitGiven += OnTrialHit;
             KillVolume.Entered -= OnTrialFall;
             KillVolume.Entered += OnTrialFall;
+            if (vaultGuards != null)
+            {
+                vaultGuards.Struck -= OnGuardStruck;
+                vaultGuards.Struck += OnGuardStruck;
+            }
             Log("Planned " + trials.Count + " trials with probe bodies: " + string.Join(", ", trials.Select(t => t.Name)));
         }
 
@@ -5158,6 +5601,7 @@ namespace ChessFight.PawnRush.Editor
                 ObstacleClock.Use(null);
                 YardKit.HitGiven -= OnTrialHit;
                 KillVolume.Entered -= OnTrialFall;
+                if (vaultGuards != null) vaultGuards.Struck -= OnGuardStruck;
                 return false;
             }
             var trial = trials[trialIndex];
@@ -5695,6 +6139,478 @@ namespace ChessFight.PawnRush.Editor
             };
         }
 
+        // ------------------------------------------------------------------ P17, P18, P19 the guards (R958)
+
+        // A guard's hit on someone (VaultGuards.Struck, the authority's): by which guard, on whom, at what clock time.
+        sealed class GuardStrike
+        {
+            public int Guard;
+            public GameObject Who;
+            public double At;
+        }
+
+        static readonly List<GuardStrike> guardStrikes = new List<GuardStrike>();
+
+        static void OnGuardStruck(int g, ChessFight.ProtectKing.ImportedObstacleActor actor) =>
+            guardStrikes.Add(new GuardStrike { Guard = g, Who = actor != null ? actor.gameObject : null, At = ObstacleClock.Now });
+
+        // A probe character a guards' trial puts on the coin field (still: it never walks): the guard whose own it is (-1:
+        // nobody's), the coin row under it (0: the forecourt) and its lane; where it is put first and where it stands after its
+        // move (section frame, its middle - its Position for the guards); when it was put and moved (the Rules' clock); whether
+        // the guards had it out of their sight just after they met it.
+        sealed class GuardProbe
+        {
+            public int Guard = -1, Row, Side;
+            public string Where;
+            public Vector3 Start, Stand;
+            public Rigidbody Body;
+            public Probe Probe;
+            public bool Moved, GraceSeen;
+            public double PlacedAt = double.NaN, MovedAt = double.NaN;
+        }
+
+        // What a guard did in a guards' trial: its phases' first moments (the Rules' clock, its states' Since), its state as it
+        // fired, its counts before the trial, the worst distance of its gun's point off its own probe's chest while it tracked,
+        // the worst angle of its gun off the locked point through the lock, and the first time (before anyone was hit) it went
+        // for anything but its own probe - or, with none, did anything but watch.
+        sealed class GuardRound
+        {
+            public double TrackAt = double.NaN, LockAt = double.NaN, ShotAt = double.NaN, BackAt = double.NaN;
+            public R.GuardState Shot;
+            public int ShotsBefore, HitsBefore;
+            public float AimOff, LockTurn;
+            public string Wrong;
+            // What it was seen showing in the trial's frames (GuardLooksWanted, and the flash).
+            public readonly HashSet<string> Looks = new HashSet<string>();
+        }
+
+        // A guard's round as a player sees it, every look of it caught in a frame at least once (GuardLooks and Cues judge each
+        // frame): its lamp blinking (lit and dark) while it turns and aims, steady while locked; its "!"; its laser thin while it
+        // follows and thick while locked; its tracer. Its flash lasts FlashSeconds and is only logged.
+        static readonly string[] GuardLooksWanted = { "lamp blinking lit", "lamp blinking dark", "lamp steady", "\"!\"", "laser thin", "laser thick", "tracer" };
+
+        // The guards' trials' numbers: their clock (after T0, clear of the samples, the probes and the other trials); the probes'
+        // height (a capsule whose middle stands GuardPawnHips over its feet, as GuardGaze's pawn); how far P18's probes step from
+        // the middle line into their lanes and how far apart along the way the two of a row stand; how near its own probe's
+        // chest a tracking guard's gun's point must be; the slack a hit has over GuardWarning; how long the sweep is held, how
+        // long each trial may last, how long P19 runs on after its last hit and how long after guard 1 sees its probe P18 takes
+        // its pictures (its thin laser steady on the probe by then). P18's rows (2, 3, 6: the middle line between
+        // their lanes is open pit, where a probe first met there touches nothing and stays on it exactly) and P19's (1, 4 - the
+        // rest pair, CP1's - and 5) between them give every row the guards watch a probe.
+        const double GuardTrialsAt = 500;
+        const float GuardProbeTall = 1f, GuardStepIn = 2f, GuardProbeApart = .5f, GuardOwnReach = .5f, GuardHitSlack = .6f, GuardSweepHold = 1f,
+                    GuardRoundSeconds = 4.5f, GuardWatchSeconds = 5.5f, GuardAfterHit = .3f, GuardPictureAt = .7f;
+        static readonly int[] GuardRoundRows = { 2, 3, 6 }, GuardWatchRows = { 1, 4, 5 };
+
+        // Where a probe's middle stands on row `row`'s top (its lane `side`; 0 the forecourt) at clock t: a piston row's top where
+        // it is then.
+        static double GuardStandY(int row, int side, double t) => (row == 0 ? R.Ground : R.TowerTop(row, side, t)) + GuardProbeTall / 2 + .02;
+
+        static GuardProbe GuardProbeAt(string check, int guard, int row, int side, Vector3 at, double t)
+        {
+            var p = new GuardProbe { Guard = guard, Row = row, Side = side, Start = at, Stand = at, PlacedAt = t };
+            p.Where = (row == 0 ? "the forecourt " : "row " + row + " ") + (side < 0 ? "W" : "E");
+            p.Body = Capsule(check + " probe on " + p.Where + (guard >= 0 ? " (" + N.Guard(guard) + "'s)" : " (nobody's)"), at, GuardProbeTall, true);
+            p.Probe = p.Body.GetComponent<Probe>();
+            // A dark picture of it for the pictures (no collider: the probe's own capsule is its body).
+            var look = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Object.DestroyImmediate(look.GetComponent<Collider>());
+            look.name = p.Body.name + " (look)";
+            look.transform.SetParent(p.Body.transform, false);
+            look.transform.localScale = new Vector3(2 * (float)R.BodyHalf, GuardProbeTall / 2, 2 * (float)R.BodyHalf);
+            look.GetComponent<Renderer>().sharedMaterial = RoyalVaultLook.Ink;
+            return p;
+        }
+
+        // A probe put somewhere else at once (section frame, its middle), standing still.
+        static void Put(Rigidbody body, Vector3 at)
+        {
+            var world = W(at);
+            body.transform.position = world;
+            body.position = world;
+            body.linearVelocity = Vector3.zero;
+        }
+
+        // Where a guard aims on a probe: its chest, GuardAimLift over its middle (section frame).
+        static Vector3 ChestOf(GuardProbe p) => L(p.Body.transform.position) + new Vector3(0f, (float)R.GuardAimLift, 0f);
+
+        static void FreshRounds(GuardRound[] rounds)
+        {
+            for (int g = 0; g < R.GuardCount; g++)
+                rounds[g] = new GuardRound { ShotsBefore = vaultGuards != null ? vaultGuards.Shots(g) : 0, HitsBefore = vaultGuards != null ? vaultGuards.Hits(g) : 0 };
+        }
+
+        // Every frame of a guards' trial: each guard's phases' first moments; until the first hit (and, for a guard, its own
+        // shot) what its gun goes for - the probe nearest its point, which must be its own, within GuardOwnReach - and how far
+        // its point is off that probe's chest while it tracks; a guard with no probe of its own must watch all along until then;
+        // how far each gun is turned off the locked point through its lock; then the guards' looks and cues at the clock's time.
+        static void GuardFrame(List<GuardProbe> probes, GuardRound[] rounds, string trial)
+        {
+            if (vaultGuards == null) return;
+            double t = ObstacleClock.Now;
+            string at = trial + ", " + Clock(t);
+            bool quiet = guardStrikes.Count == 0;
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                var s = vaultGuards.State(g);
+                var round = rounds[g];
+                if (round == null) continue;
+                if (s.Phase == R.GuardPhase.Track && double.IsNaN(round.TrackAt)) round.TrackAt = s.Since;
+                if (s.Phase == R.GuardPhase.Lock && double.IsNaN(round.LockAt)) round.LockAt = s.Since;
+                if (s.Phase == R.GuardPhase.Reload && double.IsNaN(round.ShotAt))
+                {
+                    round.ShotAt = s.Since;
+                    round.Shot = s;
+                }
+                if (!double.IsNaN(round.ShotAt) && s.Phase != R.GuardPhase.Reload && double.IsNaN(round.BackAt)) round.BackAt = s.Since;
+                // What it shows now (whether that is what it should show is GuardLooks' and Cues' to judge, below).
+                var lamp = cues.FirstOrDefault(c => c.Kind == CueKind.Guard && c.Index == g);
+                var alert = cues.FirstOrDefault(c => c.Kind == CueKind.GuardAlert && c.Index == g);
+                var cue = R.GuardCue(s);
+                if (lamp != null && cue != R.Cue.Off) round.Looks.Add(cue == R.Cue.Stop ? "lamp steady" : lamp.Renderers.Any(Shown) ? "lamp blinking lit" : "lamp blinking dark");
+                if (alert != null && alert.Text != null && alert.Text.text == "!") round.Looks.Add("\"!\"");
+                if (guardLasers[g] != null && Shown(guardLasers[g])) round.Looks.Add(s.Phase == R.GuardPhase.Lock ? "laser thick" : "laser thin");
+                if (guardTracers[g] != null && Shown(guardTracers[g])) round.Looks.Add("tracer");
+                if (guardFlashes[g] != null && Shown(guardFlashes[g])) round.Looks.Add("flash");
+                var point = new Vector3((float)s.AimX, (float)s.AimY, (float)s.AimZ);
+                if (!probes.Any(p => p.Guard == g))
+                {
+                    if (quiet && s.Phase != R.GuardPhase.Watch && round.Wrong == null)
+                        round.Wrong = s.Phase + " at " + Clock(t) + " on " + V(point) + " with no probe of its own in its band";
+                    continue;
+                }
+                if (s.Phase != R.GuardPhase.Track && s.Phase != R.GuardPhase.Lock) continue;
+                GuardProbe nearest = null;
+                float best = float.MaxValue;
+                foreach (var p in probes)
+                {
+                    if (p.Body == null) continue;
+                    float d = (ChestOf(p) - point).magnitude;
+                    if (d < best) { best = d; nearest = p; }
+                }
+                bool own = nearest != null && nearest.Guard == g && best <= GuardOwnReach, before = quiet && double.IsNaN(round.ShotAt);
+                if (before && !own && round.Wrong == null)
+                    round.Wrong = s.Phase + " at " + Clock(t) + " on " + V(point) + ", the nearest probe " +
+                                  (nearest != null ? "on " + nearest.Where + " (" + (nearest.Guard >= 0 ? N.Guard(nearest.Guard) + "'s" : "nobody's") + ") " + F(best) + " m off" : "none");
+                if (before && own && s.Phase == R.GuardPhase.Track) round.AimOff = Mathf.Max(round.AimOff, best);
+                var aim = guardAims[g];
+                if (s.Phase == R.GuardPhase.Lock && double.IsNaN(round.ShotAt) && aim != null)
+                    round.LockTurn = Mathf.Max(round.LockTurn, Vector3.Angle(aim.forward, W(point) - aim.position));
+            }
+            GuardLooks(t, at);
+            Cues(t, at, c => c.Kind == CueKind.Guard || c.Kind == CueKind.GuardAlert);
+        }
+
+        // R958 P17 (RoyalVaultRules.Guards): the guards with nobody in their bands, the clock held GuardSweepHold (VaultGuards
+        // turns a gun GuardTurnSpeed degrees a second): every guard watching, its gun on its sweep's point GuardGaze (0.5°), its
+        // muzzle (its aim + forward GuardBarrel) where the Rules' GuardMuzzle has it for that point (0.01 m), its aim still at
+        // its shoulder; its lamp dark, no "!", no laser, flash or tracer.
+        static Trial GuardSweepTrial()
+        {
+            double from = T0 + GuardTrialsAt;
+            return new Trial
+            {
+                Name = "the guards watching nobody", From = from, Hold = true, Seconds = GuardSweepHold,
+                Begin = () => { if (vaultGuards != null) vaultGuards.Release(); },
+                Judge = () =>
+                {
+                    if (vaultGuards == null) { Check(false, "P17 no guards to watch"); return; }
+                    string at = "the guards watching nobody, " + Clock(from);
+                    for (int g = 0; g < R.GuardCount; g++)
+                    {
+                        var s = vaultGuards.State(g);
+                        Expect("P17 every guard with nobody in its band watches", s.Phase == R.GuardPhase.Watch, N.Guard(g) + ": " + s.Phase);
+                        var aim = guardAims[g];
+                        if (aim == null) continue;
+                        R.GuardGaze(g, from, out double x, out double y, out double z);
+                        Measure("P17 every watching guard's gun on its sweep's point, GuardGaze (0.5°)", Vector3.Angle(aim.forward, W(P(x, y, z)) - aim.position), .5,
+                                N.Guard(g) + " at " + at + ", the point " + V(P(x, y, z)), "°");
+                        R.GuardMuzzle(g, x, y, z, out double mx, out double my, out double mz);
+                        Measure("P17 every guard's muzzle (its aim + forward GuardBarrel) where RoyalVaultRules.GuardMuzzle has it (0.01 m)",
+                                (L(aim.position + aim.forward * (float)R.GuardBarrel) - P(mx, my, mz)).magnitude, .01, N.Guard(g) + " at " + at);
+                        Measure("P17 every guard's aim still at its shoulder (0.005 m)", (L(aim.position) - P(R.GuardPivotX(g), R.GuardPivotY, R.GuardPivotZ(g))).magnitude, .005, N.Guard(g));
+                    }
+                    GuardLooks(from, at);
+                    Cues(from, at, c => c.Kind == CueKind.Guard || c.Kind == CueKind.GuardAlert);
+                    Log("P17 the guards watching nobody at " + Clock(from) + ": " + string.Join(", ", Enumerable.Range(0, R.GuardCount).Select(g => N.Guard(g) + " " + vaultGuards.State(g).Phase)));
+                },
+            };
+        }
+
+        // R958 P18: the guards' round. A probe character for every guard on one of its rows (GuardRoundRows: rows 2, 3 and 6; the
+        // west's GuardProbeApart back along the way, the east's as far on), put on the middle line - in nobody's band: a guard
+        // sees only its own side of it - and, once the guards have met it there (a physics step on), moved GuardStepIn into its
+        // lane onto the row's top (no jump of GuardJump: no grace), standing still. Each guard tracks its own probe at once
+        // (within a physics step of the move), its gun's point on the probe's chest (0.05 m); locks GuardSpotSeconds +
+        // GuardAimSeconds after it saw it (within a step), its gun on the locked point (1°); fires GuardLockSeconds after the lock
+        // (the Rules' moment exactly); hits its probe once (Struck), as the shot reaches it (no later than its flight to the
+        // locked point and a step) and within GuardWarning + GuardHitSlack of seeing it, the probe's first hit: GuardPush along
+        // the shot across the floor and GuardLift up (0.02 m/s), a GuardKnockdown knockdown that lets go; its shot flies on past
+        // the probe to the first solid (ShotEnd, GuardShotReach at most); it counts one shot and one hit and watches again
+        // GuardReloadSeconds after its shot (within a step). Until then it goes for nothing but its own probe. Its lamp, "!",
+        // laser, flash and tracer show its state every frame (P8's vocabulary, GuardLooks), and every look of its round is seen
+        // at least once (GuardLooksWanted); at the end the guards' live state goes through WriteNet and ReadNet and back.
+        // Pictures (the probes drawn dark) as guard 1 aims: the coin field from the forecourt, and guard 1 and its probe close.
+        static Trial GuardRoundTrial()
+        {
+            const string check = "P18";
+            var probes = new List<GuardProbe>();
+            var rounds = new GuardRound[R.GuardCount];
+            double from = T0 + GuardTrialsAt + 10, placedFixed = 0;
+            bool pictured = false;
+            return new Trial
+            {
+                Name = "the guards' round on probes stepping into their bands", From = from, Seconds = GuardRoundSeconds,
+                Begin = () =>
+                {
+                    if (vaultGuards != null) vaultGuards.Release();
+                    guardStrikes.Clear();
+                    FreshRounds(rounds);
+                    double t = ObstacleClock.Now;
+                    for (int g = 0; g < R.GuardCount; g++)
+                    {
+                        int side = R.GuardSide(g), row = GuardRoundRows[R.GuardPair(g)];
+                        probes.Add(GuardProbeAt(check, g, row, side, P(0, GuardStandY(row, side, t), R.TowerZ(row) + side * GuardProbeApart), t));
+                    }
+                    placedFixed = Time.fixedTimeAsDouble;
+                },
+                Follow = () =>
+                {
+                    if (probes.Any(p => !p.Moved))
+                    {
+                        // Met on the middle line by now (a physics step has run): into their lanes, onto their rows' tops, still.
+                        if (Time.fixedTimeAsDouble <= placedFixed + 1e-6) return;
+                        double t = ObstacleClock.Now;
+                        foreach (var p in probes)
+                        {
+                            p.Stand = P(p.Side * GuardStepIn, GuardStandY(p.Row, p.Side, t), p.Start.z);
+                            if (p.Body != null) Put(p.Body, p.Stand);
+                            p.Moved = true;
+                            p.MovedAt = t;
+                        }
+                        Physics.SyncTransforms();
+                        return;
+                    }
+                    GuardFrame(probes, rounds, "the guards' round");
+                    if (!pictured && !double.IsNaN(rounds[0].TrackAt) && ObstacleClock.Now - rounds[0].TrackAt >= GuardPictureAt)
+                    {
+                        // Every guard holding its thin laser on its probe: the coin field from the forecourt, and guard 1 close.
+                        pictured = true;
+                        Picture("guards_aiming", P(0, R.Ground + 6.5, R.ForecourtZ1 - 4), P(0, R.TowerTop(R.TowerRest) + 1.5, R.GuardZ(1)), 80f);
+                        Picture("guard_laser", P(R.TowerLaneX - 1, R.GuardLedgeY + 1.5, R.TowerZ(1)), P((R.GuardX(0) - R.TowerLaneX) / 2, R.GuardLedgeY - 1, R.GuardZ(0) - 1), 70f);
+                    }
+                },
+                Done = () => rounds.All(r => r != null && !double.IsNaN(r.BackAt)),
+                Judge = () =>
+                {
+                    GuardJudge(check, probes, rounds, false);
+                    GuardsNet(check);
+                    if (vaultGuards != null) vaultGuards.Release();
+                    Remove(probes.Select(p => p.Body));
+                    guardStrikes.Clear();
+                    trialHits.Clear();
+                    trialFalls.Clear();
+                },
+            };
+        }
+
+        // R958 P19: who the guards watch. Probe characters standing still where the guards first meet them, as they meet a pawn
+        // back at a checkpoint (CP1 is on the rest pair, inside the middle guards' bands): on a row of every guard's pair
+        // (GuardWatchRows: rows 1, 4 and 5, on their lanes' lines) but the west rows 5-6 guard's, whose rows get only the east
+        // lane's probe; and, nobody's, on row 7 of both lanes (half a metre in from its near edge, where the guards still gather
+        // the pawns about them) and on the forecourt before the west take-off. The guards have the first ones out of their sight
+        // at once (VaultGuards.InGrace a physics step on), track each its own when its GuardGraceSeconds' grace ends (within the
+        // meeting's physics step and the next) and shoot it as P18's round has it. Until the first hit nobody goes for a
+        // nobody's probe and the west rows 5-6 guard watches all along (a guard sees only its own side of the middle line); the
+        // nobody's probes are never out of sight (met outside every band) and never struck.
+        static Trial GuardWatchTrial()
+        {
+            const string check = "P19";
+            var probes = new List<GuardProbe>();
+            var rounds = new GuardRound[R.GuardCount];
+            double from = T0 + GuardTrialsAt + 20, placedFixed = 0;
+            bool graceRead = false;
+            int lonely = R.GuardsPerWall - 1;   // the west rows 5-6 guard: only the east lane's probe on its rows
+            return new Trial
+            {
+                Name = "who the guards watch: probes first met in their bands, and nobody's", From = from, Seconds = GuardWatchSeconds,
+                Begin = () =>
+                {
+                    if (vaultGuards != null) vaultGuards.Release();
+                    guardStrikes.Clear();
+                    FreshRounds(rounds);
+                    double t = ObstacleClock.Now;
+                    for (int g = 0; g < R.GuardCount; g++)
+                    {
+                        if (g == lonely) continue;
+                        int side = R.GuardSide(g), row = GuardWatchRows[R.GuardPair(g)];
+                        probes.Add(GuardProbeAt(check, g, row, side, P(side * R.TowerLaneX, GuardStandY(row, side, t), R.TowerZ(row)), t));
+                    }
+                    double seven = R.TowerZ(R.TowerCount) - R.TowerDiameter(R.TowerCount) / 2 + .5;
+                    foreach (int side in new[] { R.SideWest, R.SideEast })
+                        probes.Add(GuardProbeAt(check, -1, R.TowerCount, side, P(side * R.TowerLaneX, GuardStandY(R.TowerCount, side, t), seven), t));
+                    probes.Add(GuardProbeAt(check, -1, 0, R.SideWest, P(-R.TowerLaneX, GuardStandY(0, R.SideWest, t), R.ForecourtZ1 - .4), t));
+                    placedFixed = Time.fixedTimeAsDouble;
+                },
+                Follow = () =>
+                {
+                    if (!graceRead)
+                    {
+                        if (Time.fixedTimeAsDouble <= placedFixed + 1e-6) return;
+                        // A physics step on: the guards have met every probe.
+                        foreach (var p in probes)
+                        {
+                            var actor = p.Body != null ? ChessFight.ProtectKing.ImportedObstacleActor.Find(p.Body.GetComponent<Collider>()) : null;
+                            p.GraceSeen = vaultGuards != null && actor != null && vaultGuards.InGrace(actor);
+                        }
+                        graceRead = true;
+                    }
+                    GuardFrame(probes, rounds, "who the guards watch");
+                },
+                Done = () => guardStrikes.Count > 0 && probes.Where(p => p.Guard >= 0).All(p => p.Body != null && guardStrikes.Any(x => x.Who == p.Body.gameObject)) &&
+                             ObstacleClock.Now - guardStrikes.Max(x => x.At) > GuardAfterHit,
+                Judge = () =>
+                {
+                    GuardJudge(check, probes, rounds, true);
+                    foreach (var p in probes)
+                    {
+                        string who = "the probe on " + p.Where + (p.Guard >= 0 ? " (" + N.Guard(p.Guard) + "'s)" : " (nobody's)");
+                        if (p.Guard >= 0)
+                        {
+                            Expect("P19 a pawn first met inside a guard's band (back at a checkpoint) is out of the guards' sight at once (VaultGuards.InGrace)", p.GraceSeen, who);
+                            continue;
+                        }
+                        int struck = p.Body != null ? guardStrikes.Count(x => x.Who == p.Body.gameObject) : 0;
+                        Expect("P19 nobody watches row 7 or the forecourt: a probe there is never out of sight, never struck", !p.GraceSeen && struck == 0,
+                               who + ": " + (p.GraceSeen ? "out of sight, " : "") + struck + " strike(s)");
+                    }
+                    Log("P19 probes: " + string.Join(", ", probes.Select(p => p.Where + (p.Guard >= 0 ? " (" + N.Guard(p.Guard) + "'s)" : " (nobody's)") + (p.GraceSeen ? " in grace" : ""))));
+                    if (vaultGuards != null) vaultGuards.Release();
+                    Remove(probes.Select(p => p.Body));
+                    guardStrikes.Clear();
+                    trialHits.Clear();
+                    trialFalls.Clear();
+                },
+            };
+        }
+
+        // A guards' trial judged (P18, P19): every guard with a probe of its own tracked it when it should (`graced`, P19:
+        // GuardGraceSeconds after it was put - the meeting's physics step and the next; else within a physics step of its move),
+        // locked, fired and hit it as P18 has it and went for nothing but it until its shot, and (P18) watched again
+        // GuardReloadSeconds after the shot; a guard without one watched until the first hit. Each guard's story to the log.
+        static void GuardJudge(string check, List<GuardProbe> probes, GuardRound[] rounds, bool graced)
+        {
+            if (vaultGuards == null) { Check(false, check + " no guards"); return; }
+            double step = Time.fixedDeltaTime;
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                var own = probes.FirstOrDefault(p => p.Guard == g);
+                var round = rounds[g];
+                if (round == null) continue;
+                string who = N.Guard(g) + (own != null ? " and its probe on " + own.Where : " (no probe of its own)");
+                Expect(check + " until its shot a guard goes for nothing but the pawn in its own band (its own side, its own rows); one with nobody there watches",
+                       round.Wrong == null, who + ": " + round.Wrong);
+                if (own == null || own.Body == null) continue;
+                if (double.IsNaN(round.TrackAt)) { Expect(check + " every guard tracks the still pawn in its band", false, who + ": never tracked"); continue; }
+                double seen = graced ? own.PlacedAt + R.GuardGraceSeconds : own.MovedAt, lead = graced ? 2 * step : step, late = round.TrackAt - seen;
+                Expect(check + " a guard never tracks a pawn before it may (out of its band, or in a grace)", late >= -1e-6, who + ": tracked " + F(late) + " s before");
+                Measure(graced ? check + " a pawn first met inside its guard's band is tracked as its GuardGraceSeconds' grace ends (the meeting's physics step and the next)"
+                               : check + " a guard tracks a pawn the moment it comes into its band (a physics step)", late, lead + 1e-4,
+                        who + ": tracked " + F(late) + " s after " + (graced ? "it was put and the grace ran" : "its move"), " s");
+                if (double.IsNaN(round.LockAt)) { Expect(check + " every guard locks on its still pawn", false, who + ": never locked"); continue; }
+                double aimed = round.LockAt - round.TrackAt - (R.GuardSpotSeconds + R.GuardAimSeconds);
+                Measure(check + " every guard locks GuardSpotSeconds + GuardAimSeconds after it saw its pawn (within a physics step)", Math.Abs(aimed - step / 2), step / 2 + 1e-4,
+                        who + ": " + F(round.LockAt - round.TrackAt) + " s", " s");
+                Measure(check + " every guard's gun's point on its pawn's chest while it tracks it (0.05 m)", round.AimOff, .05, who);
+                Measure(check + " every guard's gun on the locked point through the lock (1°)", round.LockTurn, 1, who, "°");
+                if (double.IsNaN(round.ShotAt)) { Expect(check + " every guard fires at its still pawn", false, who + ": never fired"); continue; }
+                Measure(check + " every guard fires GuardLockSeconds after the lock (the Rules' moment exactly)", Math.Abs(round.ShotAt - round.LockAt - R.GuardLockSeconds), 1e-4,
+                        who + ": " + F(round.ShotAt - round.LockAt) + " s", " s");
+                R.GuardShotLine(g, round.Shot, out double mx, out double my, out double mz, out _, out _, out _);
+                double reach = P(round.Shot.AimX - mx, round.Shot.AimY - my, round.Shot.AimZ - mz).magnitude;
+                var strikes = guardStrikes.Where(x => x.Who == own.Body.gameObject).ToList();
+                var mine = strikes.Where(x => x.Guard == g).ToList();
+                Expect(check + " every guard's shot hits its still pawn, once, and nothing else does (Struck)", strikes.Count == 1 && mine.Count == 1,
+                       who + ": " + strikes.Count + " strike(s)" + (strikes.Count > 0 ? " by " + string.Join(", ", strikes.Select(x => N.Guard(x.Guard))) : ""));
+                double flight = double.NaN;
+                if (mine.Count > 0)
+                {
+                    double at = mine[0].At;
+                    flight = at - round.ShotAt;
+                    Expect(check + " a guard's hit never before its shot", flight >= -1e-6, who + ": " + F(flight) + " s after the shot");
+                    Measure(check + " a guard's hit as its shot reaches the pawn: no later than its flight to the locked point at GuardShotSpeed and a physics step", flight - reach / R.GuardShotSpeed,
+                            step + 1e-4, who + ": struck " + F(flight) + " s after the shot, the locked point " + F(reach) + " m from the muzzle", " s");
+                    Measure(check + " a still pawn is hit within GuardWarning + GuardHitSlack of its guard seeing it", at - round.TrackAt, R.GuardWarning + GuardHitSlack, who + ": " + F(at - round.TrackAt) + " s",
+                            " s");
+                    Expect(check + " the guard's hit the probe's first", own.Probe != null && own.Probe.Hits >= 1 && Math.Abs(own.Probe.FirstAt - at) < 1e-6,
+                           who + ": " + (own.Probe != null ? own.Probe.Hits + " hit(s), the first at " + Clock(own.Probe.FirstAt) : "no probe") + ", the guard's at " + Clock(at));
+                }
+                var push = own.Probe != null && own.Probe.Hits > 0 ? LDir(own.Probe.FirstPush) : Vector3.zero;
+                if (own.Probe != null && own.Probe.Hits > 0)
+                {
+                    R.GuardPushWay(g, round.Shot, out double px, out double pz);
+                    var want = new Vector3((float)(px * R.GuardPush), (float)R.GuardLift, (float)(pz * R.GuardPush));
+                    Measure(check + " a guard's hit GuardPush along its shot across the floor and GuardLift up (0.02 m/s)", (push - want).magnitude, .02, who + ": " + V(push) + ", wanted " + V(want), " m/s");
+                    Expect(check + " a guard's hit a GuardKnockdown knockdown that lets go of a wall or a ride", Mathf.Abs(own.Probe.FirstDown - (float)R.GuardKnockdown) < 1e-4f && own.Probe.FirstDrop,
+                           who + ": knockdown " + F(own.Probe.FirstDown) + " s, let go " + own.Probe.FirstDrop);
+                }
+                int shots = vaultGuards.Shots(g) - round.ShotsBefore, hits = vaultGuards.Hits(g) - round.HitsBefore;
+                Expect(check + " every guard counts its one shot and its one hit (VaultGuards.Shots, Hits)", shots == 1 && hits == 1, who + ": " + shots + " shot(s), " + hits + " hit(s)");
+                float end = vaultGuards.ShotEnd(g);
+                Expect(check + " every guard's shot flies on past its pawn to the first solid, GuardShotReach at most (ShotEnd)", end > reach && end <= R.GuardShotReach + 1e-3,
+                       who + ": it ends " + F(end) + " m on, the pawn " + F(reach) + " m");
+                var unseen = GuardLooksWanted.Where(x => !round.Looks.Contains(x)).ToList();
+                Expect(check + " every guard's round seen whole: its lamp blinking (lit and dark) as it turns and aims and steady while locked, its \"!\", its laser thin, then thick, its tracer",
+                       unseen.Count == 0, who + ": never seen " + string.Join(", ", unseen));
+                if (!graced)
+                {
+                    if (double.IsNaN(round.BackAt)) Expect(check + " every guard watches again GuardReloadSeconds after its shot", false, who + ": still reloading");
+                    else Measure(check + " every guard watches again GuardReloadSeconds after its shot (within a physics step)", Math.Abs(round.BackAt - round.ShotAt - R.GuardReloadSeconds - step / 2),
+                                 step / 2 + 1e-4, who + ": " + F(round.BackAt - round.ShotAt) + " s", " s");
+                }
+                Log(check + " " + who + ": tracked " + F(late) + " s after " + (graced ? "its grace" : "its move") + ", locked " + F(round.LockAt - round.TrackAt) + " s later, fired " +
+                    F(round.ShotAt - round.LockAt) + " s after, struck it " + (double.IsNaN(flight) ? "never" : F(flight) + " s after the shot (" + F(round.ShotAt + flight - round.TrackAt) + " s after it saw it)") +
+                    "; the locked point " + F(reach) + " m from the muzzle, the shot on to " + F(end) + " m; push " + V(push) + (graced || double.IsNaN(round.BackAt) ? "" : "; watching again " +
+                    F(round.BackAt - round.ShotAt) + " s after the shot") + "; aim off " + F(round.AimOff) + " m, gun off " + F(round.LockTurn) + "° in the lock; " +
+                    (round.Looks.Contains("flash") ? "its flash caught in a frame" : "its flash never caught in a frame"));
+            }
+        }
+
+        // R958 P18: the guards' live state through their net block (WriteNet) into a fresh VaultGuards (ReadNet) and back:
+        // NetBytes each way, every guard's phase, its time into it within half a GuardNetTick (GuardNetTick x 63 at most) and,
+        // but while it watches, its gun's point within half a GuardNetStep each way.
+        static void GuardsNet(string check)
+        {
+            if (vaultGuards == null) return;
+            double now = ObstacleClock.Now, cap = now - 63.5 * R.GuardNetTick;
+            var buffer = new byte[GuardNetAll + 2];
+            var block = new ChessFight.Network.NetBlock(buffer, 1, vaultGuards.NetBytes);
+            vaultGuards.WriteNet(ref block);
+            var reader = new GameObject("RV validator guards (net reader)").AddComponent<VaultGuards>();
+            try
+            {
+                var back = new ChessFight.Network.NetBlock(buffer, 1, vaultGuards.NetBytes);
+                reader.ReadNet(ref back);
+                Expect(check + " the guards' live state NetBytes each way (WriteNet, ReadNet)", block.Written == GuardNetAll && back.Written == GuardNetAll,
+                       "wrote " + block.Written + ", read " + back.Written + " bytes");
+                for (int g = 0; g < R.GuardCount; g++)
+                {
+                    R.GuardState a = vaultGuards.State(g), b = reader.State(g);
+                    string at = N.Guard(g) + " " + a.Phase + " at " + Clock(now);
+                    Expect(check + " every guard's live phase through WriteNet and ReadNet", a.Phase == b.Phase, at + ": read " + b.Phase);
+                    Measure(check + " every guard's live time into its phase through WriteNet and ReadNet (half a GuardNetTick)", Math.Abs(Math.Max(b.Since, cap) - Math.Max(a.Since, cap)),
+                            R.GuardNetTick / 2 + 1e-6, at, " s");
+                    if (a.Phase != R.GuardPhase.Watch)
+                        Measure(check + " every guard's live gun's point through WriteNet and ReadNet (half a GuardNetStep each way)",
+                                Math.Max(Math.Abs(b.AimX - a.AimX), Math.Max(Math.Abs(b.AimY - a.AimY), Math.Abs(b.AimZ - a.AimZ))), R.GuardNetStep / 2 + 1e-6, at);
+                }
+            }
+            finally
+            {
+                Object.Destroy(reader.gameObject);
+            }
+        }
+
         // ------------------------------------------------------------------ pictures
 
         // R928 (v6 1): the vault from above, then the way beat by beat - the entrance, the coins and the gems, J1 and the bridge,
@@ -5808,6 +6724,7 @@ namespace ChessFight.PawnRush.Editor
             ObstacleClock.Use(null);
             YardKit.HitGiven -= OnTrialHit;
             KillVolume.Entered -= OnTrialFall;
+            if (vaultGuards != null) vaultGuards.Struck -= OnGuardStruck;
             Application.logMessageReceived -= OnLog;
             EditorApplication.update -= Tick;
             SessionState.SetBool(ActiveKey, false);

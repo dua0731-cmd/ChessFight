@@ -12,7 +12,8 @@ namespace ChessFight.PawnRush
     // Gallery, CP2), the regroup slab the coin bridge leaves from. R928 (v6): one way - R927's low path (belt, bars, vault
     // doors, stair 1) and J1's wing are gone, the lanes stand wider apart on bigger stacks and the gold key became the gems.
     // These beats' cues (CoinCues, GemCues: the stacks' rims and hop lamps, the gems' lane lamps, the take-off and landing
-    // lips and lamps) stand at the end of this file; the Cues partial calls them, last.
+    // lips and lamps) stand at the end of this file; the Cues partial calls them, last. R958: the guards on the coin field's
+    // side walls, their ledges and their cues are the Guards partial's.
     public static partial class RoyalVaultBuilder
     {
         static void Coins(CourseBuilder b, Transform section)
@@ -20,6 +21,7 @@ namespace ChessFight.PawnRush
             Forecourt(b);
             CoinStacks(b);
             for (int i = 0; i < R.GemCount; i++) Gem(b, section, i);
+            Guards(b);   // R958: the coin field's guards on its side walls (the Guards partial)
             JunctionOne(b);
         }
 

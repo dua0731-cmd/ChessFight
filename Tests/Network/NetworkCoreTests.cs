@@ -2598,6 +2598,192 @@ public static class NetworkCoreTests
                             Console.WriteLine("NOTE Royal vault careful run at " + v.ToString("F1") + " m/s (clock " + origin + "): " + total.ToString("F1") + " s on average (" + lo.ToString("F1") + ".." + hi.ToString("F1") + "), the walk alone "
                                               + (R.RouteLength / v).ToString("F1") + " s: " + line);
                     } });
+            Test("Royal vault guards (R958): six guards on ledges up the side walls, three a side a quarter of rows 2, 4 and 6's diameter past their middles, each watching its own lane's half of rows 1-2, 3-4 or 5-6 (the user's drawing: from about straight across to about 50 deg back) and nobody row 7, J1, the forecourt or the far half; a still pawn is seen at once, locked GuardSpotSeconds + GuardAimSeconds later and shot GuardLockSeconds after that, again after GuardReloadSeconds; one stepping aside at a run - or the king's - once the laser locks is missed; a guard keeps its pawn until it leaves its band; four bytes a guard carry its state to the other PCs", () => {
+                Check(R.GuardCount == 6 && R.GuardsPerWall == 3 && R.GuardNetBytes == 4 && R.GuardLedgeY == 5 && R.GuardLedgeDeep == 1.4 && R.GuardInset == .7
+                      && R.GuardSpotSeconds == .35 && R.GuardAimSeconds == .85 && R.GuardLockSeconds == .45 && R.GuardReloadSeconds == 1.6
+                      && R.GuardShotSpeed == 32 && R.GuardShotRadius == .45 && R.GuardPush == 4 && R.GuardLift == 1 && R.GuardKnockdown == 1.2
+                      && R.GuardGraceSeconds == 2 && Math.Abs(R.GuardWarning - 1.65) < 1e-12 && Math.Abs(R.GuardHitReach - (R.GuardShotRadius + R.BodyHalf)) < 1e-12,
+                      "the guards' numbers: warned 1.65 s before a shot, reloading 1.6 s");
+                string note = "";
+                for (int g = 0; g < R.GuardCount; g++)
+                {
+                    int s = R.GuardSide(g), near = R.GuardNearRow(g), far = R.GuardFarRow(g);
+                    Check(s == (g < 3 ? R.SideWest : R.SideEast) && near == 2 * (g % 3) + 1 && far == near + 1 && far <= R.TowerCount - 1,
+                          "guard " + g + ": its wall and its pair of rows");
+                    Check(Math.Abs(R.GuardX(g)) < R.HallX1 && Math.Abs(R.GuardX(g)) > R.HallX1 - R.GuardLedgeDeep && Math.Abs(R.GuardPivotX(g)) < Math.Abs(R.GuardX(g))
+                          && Math.Abs(R.GuardZ(g) - (R.TowerZ(far) + R.TowerDiameter(far) / 4)) < 1e-12 && R.GuardPivotY == R.GuardLedgeY + R.GuardShoulderY,
+                          "guard " + g + " on its ledge by the wall, a quarter of row " + far + "'s diameter past its middle");
+                    double highest = Math.Max(R.TowerTop(near), R.TowerTop(far)) + (R.TowerMoves(far) ? R.TowerPistonAmp : 0);
+                    Check(R.GuardLedgeY - highest >= 1.5, "guard " + g + "'s ledge 1.5 m or more over the tops it watches");
+                    for (int k = near; k <= far; k++)
+                        Check(R.GuardBandZ0(g) < R.TowerZ(k) - R.TowerDiameter(k) / 2 && R.TowerFarZ(k) < R.GuardBandZ1(g), "row " + k + " inside guard " + g + "'s band");
+                    double a0 = R.GuardBearing(g, s * R.TowerLaneX, R.GuardBandZ1(g)), a1 = R.GuardBearing(g, s * R.TowerLaneX, R.GuardBandZ0(g));
+                    Check(a0 > -15 && a0 < 5 && a1 > 40 && a1 < 60, "guard " + g + "'s wedge along its lane " + a0 + " .. " + a1 + " deg (the drawing: about 0 .. 50)");
+                    double gx, gy, gz;
+                    foreach (double t in new[] { 0.0, 1.1, 2.2, 3.3 })
+                    {
+                        R.GuardGaze(g, t, out gx, out gy, out gz);
+                        Check(gx == s * R.TowerLaneX && gz >= R.GuardBandZ0(g) - 1e-9 && gz <= R.GuardBandZ1(g) + 1e-9 && gy > 0 && gy < R.GuardLedgeY, "a watching guard's gun sweeps its band");
+                    }
+                    if (g < 3) note += (g > 0 ? "; " : "") + "rows " + near + "-" + far + " z " + R.GuardBandZ0(g).ToString("0.##") + ".." + R.GuardBandZ1(g).ToString("0.##")
+                                       + " from z " + R.GuardZ(g).ToString("0.###") + ", " + a0.ToString("0") + ".." + a1.ToString("0") + " deg";
+                }
+                // Over the whole coin field: one guard at most sees a point, on its own side; nobody over the forecourt, row 7, J1
+                // or a pawn under the stacks' level (fallen) or over the ledges.
+                for (double z = R.ForecourtZ0; z <= R.J1Z1; z += .05)
+                    for (double x = -R.HallX1; x <= R.HallX1 + 1e-9; x += .1)
+                    {
+                        int watchers = 0, who = -1;
+                        for (int g = 0; g < R.GuardCount; g++)
+                            if (R.GuardSees(g, x, 1, z)) { watchers++; who = g; }
+                        Check(watchers <= 1 && R.GuardWatching(x, 1, z) == who, "one guard at most sees " + x + ", " + z);
+                        if (watchers == 1) Check(R.GuardSide(who) * x > 0, "a guard sees only its own half");
+                        if (z < R.TowerFieldZ0 || z > R.TowerZ(R.TowerCount) - R.TowerDiameter(R.TowerCount) / 2 - .3)
+                            Check(watchers == 0, "nobody watches the forecourt, row 7 or J1: " + x + ", " + z);
+                        Check(R.GuardWatching(x, R.GuardSeeY0 - .01, z) < 0 && R.GuardWatching(x, R.GuardLedgeY + .01, z) < 0, "nobody sees a fallen pawn or one over the ledges");
+                    }
+                // Every point of rows 1..6's tops is watched, by its own side's guard of its pair.
+                for (int k = 1; k <= 6; k++)
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        double r = R.TowerDiameter(k) / 2, top = R.TowerTop(k) + .5;
+                        for (double u = -r + .01; u < r; u += .1)
+                            for (double v = -r + .01; v < r; v += .1)
+                            {
+                                if (u * u + v * v > r * r || s * (s * R.TowerLaneX + u) <= 0) continue;
+                                int want = (s < 0 ? 0 : 3) + (k - 1) / 2;
+                                Check(R.GuardWatching(s * R.TowerLaneX + u, top, R.TowerZ(k) + v) == want, "row " + k + " side " + s + " watched by guard " + want);
+                            }
+                    }
+                // The round, for a still pawn on each row a guard watches, its middle and two edges, on either clock.
+                const double dt = .02;
+                var one = new R.GuardPawn[1];
+                double flightMax = 0, dodgeMin = double.MaxValue;
+                foreach (double origin in VaultClocks)
+                    for (int g = 0; g < R.GuardCount; g++)
+                        for (int k = R.GuardNearRow(g); k <= R.GuardFarRow(g); k++)
+                            foreach (double off in new[] { -.8, 0, .8 })
+                            {
+                                int s = R.GuardSide(g);
+                                double px = s * (R.TowerLaneX + off), py = R.TowerTop(k) + .5, pz = R.TowerZ(k) + off;
+                                one[0] = new R.GuardPawn(7, px, py, pz);
+                                var st = R.GuardState.Idle(origin);
+                                double seenAt = double.NaN, lockAt = double.NaN, firedAt = double.NaN, hitAt = double.NaN, againAt = double.NaN;
+                                for (int i = 0; i < 400 && double.IsNaN(againAt); i++)
+                                {
+                                    double t = origin + i * dt;
+                                    var before = st.Phase;
+                                    R.GuardStep(g, ref st, t, one, 1);
+                                    if (st.Phase == R.GuardPhase.Track && before == R.GuardPhase.Watch) { if (double.IsNaN(seenAt)) seenAt = t; else if (!double.IsNaN(firedAt)) againAt = t; }
+                                    if (before == R.GuardPhase.Reload && st.Phase == R.GuardPhase.Track) againAt = t;
+                                    if (st.Phase == R.GuardPhase.Lock && before == R.GuardPhase.Track) lockAt = t;
+                                    if (st.Phase == R.GuardPhase.Reload && before == R.GuardPhase.Lock) firedAt = st.Since;
+                                    if (st.Phase == R.GuardPhase.Track) Check(st.Target == 7 && st.AimX == px && st.AimZ == pz && Math.Abs(st.AimY - (py + R.GuardAimLift)) < 1e-12, "the laser follows the pawn's chest");
+                                    if (st.Phase == R.GuardPhase.Reload && double.IsNaN(hitAt) && R.GuardShotPasses(g, st, t - dt, t, px, py + R.GuardAimLift, pz)) hitAt = t;
+                                    Check(R.GuardCue(st) == (st.Phase == R.GuardPhase.Track ? R.Cue.Warn : st.Phase == R.GuardPhase.Lock ? R.Cue.Stop : R.Cue.Off)
+                                          && R.GuardLaser(st, t) == (st.Phase == R.GuardPhase.Lock || st.Phase == R.GuardPhase.Track && t - st.Since >= R.GuardSpotSeconds)
+                                          && R.GuardSpotting(st, t) == (st.Phase == R.GuardPhase.Track && !R.GuardLaser(st, t)), "lamp, '!' and laser by the phase");
+                                }
+                                Check(seenAt == origin && Math.Abs(lockAt - (seenAt + R.GuardSpotSeconds + R.GuardAimSeconds)) < dt + 1e-6
+                                      && Math.Abs(firedAt - (lockAt + R.GuardLockSeconds)) < 1e-6 && firedAt - seenAt <= R.GuardWarning + dt + 1e-6 && firedAt - seenAt >= R.GuardWarning - 1e-6,
+                                      "guard " + g + ", row " + k + ": seen at once, locked " + (lockAt - seenAt) + " s on, shot " + (firedAt - lockAt) + " s after");
+                                Check(!double.IsNaN(hitAt) && hitAt - firedAt < .6, "the shot reaches the still pawn " + (hitAt - firedAt) + " s after it is fired");
+                                Check(againAt - firedAt >= R.GuardReloadSeconds - 1e-6 && againAt - firedAt < R.GuardReloadSeconds + dt + 1e-6, "seen again once it has reloaded: " + (againAt - firedAt));
+                                flightMax = Math.Max(flightMax, hitAt - firedAt);
+                                // The same pawn stepping aside (across the shot's line, on the floor) once the laser locks, at a
+                                // run and at the king's run: missed.
+                                foreach (double speed in new[] { R.RunSpeed, R.KingRunSpeed })
+                                {
+                                    var dodge = R.GuardState.Idle(origin);
+                                    one[0] = new R.GuardPawn(7, px, py, pz);
+                                    double lockedAt = double.NaN, wx = 0, wz = 0, closest = double.MaxValue;
+                                    bool hit = false;
+                                    for (int i = 0; i < 200; i++)
+                                    {
+                                        double t = origin + i * dt;
+                                        double qx = px, qz = pz;
+                                        if (!double.IsNaN(lockedAt)) { qx += wx * speed * (t - lockedAt); qz += wz * speed * (t - lockedAt); }
+                                        one[0] = new R.GuardPawn(7, qx, py, qz);
+                                        var before = dodge.Phase;
+                                        R.GuardStep(g, ref dodge, t, one, 1);
+                                        if (dodge.Phase == R.GuardPhase.Lock && before == R.GuardPhase.Track)
+                                        {
+                                            lockedAt = t;
+                                            double fx, fy, fz, dx, dy, dz;
+                                            R.GuardShotLine(g, dodge, out fx, out fy, out fz, out dx, out dy, out dz);
+                                            double l = Math.Sqrt(dx * dx + dz * dz);
+                                            wx = -dz / l;
+                                            wz = dx / l;
+                                            if (wz < 0) { wx = -wx; wz = -wz; }
+                                        }
+                                        if (dodge.Phase == R.GuardPhase.Reload)
+                                        {
+                                            if (R.GuardShotPasses(g, dodge, t - dt, t, qx, py + R.GuardAimLift, qz)) hit = true;
+                                            double sx, sy, sz;
+                                            if (R.GuardShotAt(g, dodge, t, out sx, out sy, out sz)) closest = Math.Min(closest, Math.Sqrt((sx - qx) * (sx - qx) + (sy - py - R.GuardAimLift) * (sy - py - R.GuardAimLift) + (sz - qz) * (sz - qz)));
+                                        }
+                                        if (dodge.Phase == R.GuardPhase.Reload && t - dodge.Since > 1) break;
+                                    }
+                                    Check(!double.IsNaN(lockedAt) && !hit, "guard " + g + ", row " + k + ": a pawn stepping aside at " + speed + " m/s once the laser locks is missed");
+                                    dodgeMin = Math.Min(dodgeMin, closest);
+                                }
+                            }
+                // Following one pawn: the nearest when it looks, kept while it stays in the band even if another comes nearer, let
+                // go the moment it leaves - and the other is seen at once.
+                var two = new R.GuardPawn[2];
+                {
+                    int g = 1, s = R.GuardSide(g);
+                    double lane = s * R.TowerLaneX, z3 = R.TowerZ(3), z4 = R.TowerZ(4), y3 = R.TowerTop(3) + .5, y4 = R.TowerTop(4) + .5;
+                    two[0] = new R.GuardPawn(3, lane, y3, z3);
+                    two[1] = new R.GuardPawn(9, lane, y4, z4);
+                    var st = R.GuardState.Idle(0);
+                    R.GuardStep(g, ref st, 0, two, 2);
+                    Check(st.Phase == R.GuardPhase.Track && st.Target == 9, "the nearer of two pawns first (row 4's, by the guard)");
+                    two[0] = new R.GuardPawn(3, lane, y4, z4 + .5);
+                    two[1] = new R.GuardPawn(9, lane, y3, z3 - 1);
+                    R.GuardStep(g, ref st, .1, two, 2);
+                    Check(st.Phase == R.GuardPhase.Track && st.Target == 9 && st.Since == 0, "kept while it stays in the band, though the other is nearer now");
+                    two[1] = new R.GuardPawn(9, lane, y3, R.GuardBandZ0(g) - .2);
+                    R.GuardStep(g, ref st, .2, two, 2);
+                    Check(st.Phase == R.GuardPhase.Track && st.Target == 3 && st.Since == .2, "let go when it leaves the band, and the other seen at once");
+                    two[0] = new R.GuardPawn(3, -lane, y4, z4);
+                    R.GuardStep(g, ref st, .3, two, 1);
+                    Check(st.Phase == R.GuardPhase.Watch && st.Target == -1, "let go when it crosses to the far half");
+                    two[0] = new R.GuardPawn(3, lane, R.GuardSeeY0 - .5, z4);
+                    R.GuardStep(g, ref st, .4, two, 1);
+                    Check(st.Phase == R.GuardPhase.Watch, "a pawn fallen into the pit is no one's");
+                }
+                // The course state: four bytes a guard; every point a guard may aim at fits, and comes back within half a step.
+                var buffer = new byte[R.GuardNetBytes * R.GuardCount];
+                double worst = 0, worstTime = 0;
+                foreach (double origin in VaultClocks)
+                    for (int g = 0; g < R.GuardCount; g++)
+                    {
+                        int s = R.GuardSide(g);
+                        foreach (double z in new[] { R.GuardBandZ0(g), R.GuardBandZ1(g), (R.GuardBandZ0(g) + R.GuardBandZ1(g)) / 2 })
+                            foreach (double x in new[] { s * .01, s * R.TowerLaneX, s * (R.HallX1 - R.GuardLedgeDeep) })
+                                foreach (double y in new[] { R.GuardSeeY0, R.GuardLedgeY })
+                                    foreach (var phase in new[] { R.GuardPhase.Watch, R.GuardPhase.Track, R.GuardPhase.Lock, R.GuardPhase.Reload })
+                                        foreach (double into in new[] { 0, .3, 1.2, 1.59 })
+                                        {
+                                            var st = new R.GuardState { Phase = phase, Since = origin - into, Target = 4, AimX = x, AimY = y + R.GuardAimLift, AimZ = z };
+                                            var write = new NetBlock(buffer, g * R.GuardNetBytes, R.GuardNetBytes);
+                                            R.GuardWrite(ref write, g, st, origin);
+                                            Check(write.Written == R.GuardNetBytes, "four bytes a guard");
+                                            var read = new NetBlock(buffer, g * R.GuardNetBytes, R.GuardNetBytes);
+                                            var back = R.GuardRead(ref read, g, origin);
+                                            double e = Math.Max(Math.Abs(back.AimX - st.AimX), Math.Max(Math.Abs(back.AimY - st.AimY), Math.Abs(back.AimZ - st.AimZ)));
+                                            Check(back.Phase == phase && back.Target == -1 && e <= R.GuardNetStep / 2 + 1e-6 && Math.Abs(back.Since - st.Since) <= R.GuardNetTick / 2 + 1e-6,
+                                                  "guard " + g + "'s state comes back: " + phase + ", " + (back.Since - st.Since) + " s, " + e + " m");
+                                            worst = Math.Max(worst, e);
+                                            worstTime = Math.Max(worstTime, Math.Abs(back.Since - st.Since));
+                                        }
+                    }
+                Console.WriteLine("NOTE Royal vault guards: " + note + " (the west guards; the east mirror them); warned " + R.GuardWarning.ToString("0.00") + " s before a shot, reloading "
+                                  + R.GuardReloadSeconds + " s, a still pawn hit " + flightMax.ToString("0.00") + " s after the shot at most; stepping aside once the laser locks the shot passes "
+                                  + dodgeMin.ToString("0.00") + " m from the body's middle at the nearest (a hit within " + R.GuardHitReach.ToString("0.00") + "); the course state 24 bytes, back within "
+                                  + worst.ToString("0.000") + " m and " + worstTime.ToString("0.000") + " s");
+            });
             Test("Royal vault clock (R929): every machine and cue gives the same at s and at s plus a whole number of its periods near 1.76e9 s, within 1e-6 (angles 1e-4 deg; the fastest parts' metres 1e-5: the Unix-scale clock's own rounding, twice with a phase, times their speed); the bridge's coins and the climb's drawers, on hashed slots, by the time into their slots and the slots' numbers; the scales' sways too, their state being no function of the clock", () => {
                 VaultRepeats("Blink", t => R.Blink(t) ? 1 : 0, .25, false);
                 double drawers = 5 * R.DrawerCycle, wind = 5 * R.WindCycle, turn = 90, pistons = R.TowerPistonPeriod, ruby = 5 * R.GemPeriod[0];

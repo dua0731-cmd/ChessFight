@@ -12,6 +12,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
+using ObstacleActor = ChessFight.ProtectKing.ImportedObstacleActor;
 using R = ChessFight.Network.RoyalVaultRules;
 
 namespace ChessFight.PawnRush.Editor
@@ -21,14 +22,16 @@ namespace ChessFight.PawnRush.Editor
     // bots in Play Mode. The lifecycle, the scene, the bodies, the unstick jump, the watches and the records are R725's (the
     // carriage yard's harness, CarriageYardBotTest); the way and every decision are worked out in the section frame
     // (section.transform.InverseTransformPoint) from RoyalVaultRules alone - the beats are its table (RoyalVaultBuilder.Beats
-    // builds the section's from it; R.BeatName keys every report line), the floors its tiers - but for the one device whose
-    // state is no function of the clock, the great scales: the bots read their roll and pitch live from the scene's
-    // VaultScales and put them through the Rules (ScalePanTop, ScaleStep). The bots never retype a device number. The vault is
-    // instantiated alone at the origin under an inactive holder and configured as slot 5 before it wakes (option A), and
-    // twelve real ragdoll pawns with the Pawn Rush movement and skills cross it:
+    // builds the section's from it; R.BeatName keys every report line), the floors its tiers - but for the two devices whose
+    // state is no function of the clock: the great scales (the bots read their roll and pitch live from the scene's VaultScales
+    // and put them through the Rules, ScalePanTop and ScaleStep) and R958's coin-field guards (each guard's round read live from
+    // VaultGuards.State, its hits from VaultGuards.Struck, its shot through the Rules' GuardFireAt and GuardShotLine). The bots
+    // never retype a device number. The vault is instantiated alone at the origin under an inactive holder and configured as
+    // slot 5 before it wakes (option A), and twelve real ragdoll pawns with the Pawn Rush movement and skills cross it:
     //   Run     blind and never sprinting: walks into every device as it comes - it still hops the coins (the pistons' tops as
     //           they stand, the gems as they swing), the bridge's gaps and the scales' (the next pan as it stands) and climbs
-    //           the face at the nearest file at once (it could not cross them without); on the roof it walks its line
+    //           the face at the nearest file at once (it could not cross them without); on the roof it walks its line; R958: it
+    //           never minds the coin field's guards
     //   Sprint  sprints, and times each device with the sprint's speed and small margins; lunges up the face
     //   Jumper  a careful sprinter: times each device at the run's speed (its stamina may be out) with wide margins - and runs
     //           where it times (the coins, the roof, the ramp, the round door) - waits for a free coin top and changes lane on
@@ -48,7 +51,12 @@ namespace ChessFight.PawnRush.Editor
     // The controllers (spec v6 7), each a step of the way:
     //   coins    (B, Towers) two lanes x -+TowerLaneX, top to top; before a hop off or onto a piston row or over a gem's gap the
     //            Sprint and the Jumper hold within HopDecide of the edge until RoyalVaultRules.CoinHopGoes - the pistons' tops
-    //            and the three gems - holds for their take-off, their margin either side
+    //            and the three gems - holds for their take-off, their margin either side. R958: six guards on the side walls'
+    //            ledges follow the pawns in their bands (rows 1-2, 3-4, 5-6 of their own lane), lock a red laser on a chest and
+    //            shoot down the locked line; under a locked laser (or a shot due within DodgeLead s) on or near its chest a
+    //            careful bot steps DodgeStep across the shot's line toward its top's middle and holds there until the shot is
+    //            past, or goes on at once - the hop it waits for, if that goes now by the Rules - when that takes it off the line
+    //            in time (GuardDodge); the Run walks on blind
     //   bridge   (D, Hammer: hammer 1's step and hammer 2's) a hop over each of the bridge's four gaps; on a turning coin every
     //            bot's move is set against the coin's carry at the clock (AgainstCarry), so it goes, or holds its spot, over the
     //            ground. R929 (the coins turn fast in hashed slots of a spin and a stop, either way; the hammers at 76 deg/s): the
@@ -104,6 +112,9 @@ namespace ChessFight.PawnRush.Editor
         // roof's drawers, jets and drop; the scales; the ramp; the round door; the board. Per-beat sums are beats.csv's, every
         // latch on the climb face is a climbs.csv row. R929: the bridge's waits for its coins' turns (coin_turn_wait, apart from
         // the hammers'), its stall breaks; the climb's stamina at the top and the knockdowns a punch gave where it dropped the body.
+        // R958 (at the end): the coin field's guards - the rounds that followed the bot, the shots fired at it, their hits, the
+        // falls into the pit within GuardFallWindow s of a hit, its dodges (tried, worked: that shot missed it, and of the tried
+        // those that were the hop on), the seconds it held aside off a shot's line and the seconds down after a hit.
         const string CrossingsHeader =
             "run,seed,bot,policy,piece,lane,finished,seconds,downs,staggers,falls,respawns,unrecovered_falls,lost_s," +
             "stuck,flung,pinned,blind_gaveup,probe,max_speed,max_rise,alone_s," +
@@ -113,8 +124,10 @@ namespace ChessFight.PawnRush.Editor
             "drawer_wait,wind_wait,drop_wait,drawer_downs,wind_blowoffs,roof_falls," +
             "scale_column,scale_wait,scale_stall_s,scale_hops,scale_falls," +
             "ramp_downs,ramp_staggers,ramp_jumps," +
-            "round_door_wait,round_door_shoves,round_door_pins,board_wait,board_falls,board_sidesteps,tile_let_throughs";
-        const string BeatsHeader = "run,bot,beat,t_in,t_out,downs,falls,waits,probe,policy,piece,hits,lost_s";
+            "round_door_wait,round_door_shoves,round_door_pins,board_wait,board_falls,board_sidesteps,tile_let_throughs," +
+            "guard_tracked,guard_shots,guard_hits,guard_falls,guard_dodges,guard_dodged,guard_dodge_hops,guard_wait,guard_down_s";
+        // R958 (at the end): the guards' hits in the stay and the seconds down after them.
+        const string BeatsHeader = "run,bot,beat,t_in,t_out,downs,falls,waits,probe,policy,piece,hits,lost_s,guard_hits,guard_down_s";
         // R929: clear_for_s - how long a clear start on the file stayed clear at the latch (ClimbClearFor at the piece's climb, no
         // margin; 0 latched into a punch); safe - that climb met no punch (ClimbPathClear, no margin); punch_row - the row (0 at
         // the foot) whose drawer punched the climb, -1 none; landing_down - the punched body floored where it came down.
@@ -147,6 +160,21 @@ namespace ChessFight.PawnRush.Editor
         // hold where they stand. Once on their way they jump (a bot stopping at the edge slid off it, R725). The Run hops blind.
         const float HopDecide = 1.2f;
         static double HopMargin(Policy rule) => rule == Policy.Jumper ? .25 : .1;
+        // R958: the coin field's guards (RoyalVaultRules.Guards, VaultGuards). A careful bot on the coins (the Sprint, the
+        // Jumper, a Run that gave up there) dodges a shot coming - a guard's laser locked (Lock), or its shot due within
+        // DodgeLead s, its gun's point within DodgeNear of the bot's chest (GuardAimLift over where the guards see it): it goes
+        // on at once - the hop it waits for if that goes now by the Rules (CoinHopGoes, DodgeHopMargin either side: under fire it
+        // takes no margin of its own), or its way on - when that carries the body DodgeStep off the shot's line by the time the
+        // shot reaches it; else it steps across the line on the floor to DodgeStep off it - toward its top's middle, or on the
+        // side it already stands if it is DodgeKeepSide off - keeping DodgeRoom inside its top, and holds there (DodgeThere of
+        // the spot: a "guard" wait) until the shot is DodgeBeyond past it. Tried, a dodge worked when that shot did not hit it. A
+        // round follows the bot whose chest the gun is on within GuardTargetReach; a fall within GuardFallWindow s of a guard's
+        // hit is the hit's. The startup note: from standing, a step at the run's pace takes the body GuardHitReach + DodgeClear
+        // off the line (the arms past BodyHalf) before the shot is there.
+        const double DodgeLead = .5, DodgeBeyond = 1.5, DodgeClear = .05, DodgeHopMargin = 0;
+        const float DodgeNear = 1f, DodgeStep = 1.2f, DodgeKeepSide = .35f, DodgeRoom = .5f, DodgeThere = .25f, GuardTargetReach = .75f,
+                    GuardFallWindow = 3f;
+        const string GuardWait = "guard";
         // The bridge (R928, spec v6 3; R929). A bot on a coin cancels its carry across the way and goes on at what is left
         // (Drive's AgainstCarry, BridgeWalk), the carry the coin's turn at the clock (BridgeCoinCarryX/Z at t). R929 (the coins
         // turn fast - rims 2.83, 3.77 and 4.71 m/s at their cruise, faster than a run - in shared slots of one spin and one stop,
@@ -326,6 +354,9 @@ namespace ChessFight.PawnRush.Editor
             public int Beat = -1;
             public float In, Out = float.NaN, Waits, Lost;
             public int Downs, Falls, Hits;
+            // R958: the coin field's guards' hits in it, and the seconds down after them (until up again or in the pit)
+            public int GuardHits;
+            public float GuardDown;
         }
 
         // One latch on the climb face and how it ended (climbs.csv, the report's climb lines).
@@ -402,6 +433,20 @@ namespace ChessFight.PawnRush.Editor
             // last stood on the roof with after a climb
             public int PunchRow = -1, PunchDowns;
             public float PunchDownAt = -99f, TopStamina = float.NaN;
+            // R958: the coin field's guards - the rounds that followed it, the shots fired at it, their hits (VaultGuards.Struck),
+            // the falls into the pit within GuardFallWindow s of a hit, its dodges (tried, worked, of the tried the hops on) and the
+            // seconds down after a hit; when the last hit came (-99 none; a fall soon after is its), since when it is down after one
+            // (-1 not) and the stay that time counts in
+            public int GuardTracked, GuardShots, GuardHits, GuardFalls, GuardDodges, GuardDodged, GuardDodgeHops;
+            public float GuardDown, GuardHitAt = -99f, GuardDownAt = -1f;
+            public BeatVisit GuardDownVisit;
+            // the dodge under way (GuardDodge): its guard (-1 none), the hop on (the coins' own steering) or a step to DodgeTo
+            // (section frame), and the clock when its shot is past (GuardWatch ends it there); the last shot dodged (its guard and
+            // its moment), never dodged twice
+            public int DodgeGuard = -1, DodgedGuard = -1;
+            public bool DodgeHop;
+            public Vector3 DodgeTo;
+            public double DodgePast, DodgedShot = double.NaN;
             // this frame
             public bool Feet, Waiting, Grab;
             public float Ground = float.NaN;
@@ -417,8 +462,8 @@ namespace ChessFight.PawnRush.Editor
             // longest unbroken wait at a first place of the scales (Stall; StallSince its start, -1 none)
             public int BridgeHops, ScaleHops, WindBlowOffs;
             public float Alone, MaxSpeed, MaxRise, Lost, ScaleStall, StallSince = -1f;
-            // seconds waited, by kind (Wait's kind: "coin", "gem", "hammer1", "hammer2", R929 "coin turn" (the bridge's coins),
-            // "climb", "drawer", "wind", "drop", "scales", "round door", "board")
+            // seconds waited, by kind (Wait's kind: "coin", "gem", R958 "guard" (held aside off a guard's shot), "hammer1",
+            // "hammer2", R929 "coin turn" (the bridge's coins), "climb", "drawer", "wind", "drop", "scales", "round door", "board")
             public readonly Dictionary<string, float> WaitBy = new Dictionary<string, float>();
             // the devices it met (R-F3): a step it went through, waited at, was hit by or fell at
             public readonly HashSet<Step> Met = new HashSet<Step>();
@@ -466,6 +511,9 @@ namespace ChessFight.PawnRush.Editor
             public int Downs, Falls, Stuck, Flung, Pinned, Unrecovered, PistonFalls, HammerDouble, ClimbTries, Punches, TopoutFails,
                        LatchMisses, RoundDoorPins, RampJumps, BoardSidesteps, TileLetThroughs, BridgeHops, ScaleHops, WindBlowOffs, ScaleDives,
                        ScaleLandings, BridgeBreaks, PunchDowns;
+            // R958: the coin field's guards (Bot's)
+            public int GuardTracked, GuardShots, GuardHits, GuardFalls, GuardDodges, GuardDodged, GuardDodgeHops;
+            public float GuardDown;
             public float ClimbSeconds, ClimbStamina, TopStamina;
             public Dictionary<string, int> DownsBy, StaggersBy;
             public Dictionary<string, float> WaitBy;
@@ -579,6 +627,14 @@ namespace ChessFight.PawnRush.Editor
         static VaultScales scales;
         static readonly VaultWindJet[] windJets = new VaultWindJet[R.WindPhase.Length];
         static Rolls rampRolls;
+        // R958: the coin field's guards (read live; null: the vault has none, the bots never mind them) and each guard's round as
+        // GuardWatch last saw it - its phase, the moment that phase began, the bot it follows (null: none seen) - and the shots
+        // the bots saw fired.
+        static VaultGuards guards;
+        static readonly R.GuardPhase[] roundPhase = new R.GuardPhase[R.GuardCount];
+        static readonly double[] roundSince = new double[R.GuardCount];
+        static readonly Bot[] roundBot = new Bot[R.GuardCount];
+        static int guardShotsSeen;
         static Probe probe = Probe.Full;
         static bool mix;
         static int phase, run, runs, seed, seedCp;
@@ -607,8 +663,8 @@ namespace ChessFight.PawnRush.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
             File.WriteAllText(Path.Combine(Folder, Report),
-                "Royal Vault bot test (R929, spec v6 with R929's coin bridge and 7-row climb face): twelve ragdoll pawns cross the Royal Vault (Late_3-3_RoyalVault), one way through, in Play Mode - " +
-                "blind runners, sprinters and careful jumpers, their way and timing worked out from RoyalVaultRules (the great scales read live).\n" +
+                "Royal Vault bot test (R958, spec v6 with R929's coin bridge and 7-row climb face and R958's coin-field guards): twelve ragdoll pawns cross the Royal Vault (Late_3-3_RoyalVault), one way through, in Play Mode - " +
+                "blind runners, sprinters and careful jumpers, their way and timing worked out from RoyalVaultRules (the great scales and the guards read live).\n" +
                 "Bot proxies: not people, not online, not verification.\n");
             File.WriteAllText(Path.Combine(Folder, CrossingsFile), CrossingsHeader + "\n");
             File.WriteAllText(Path.Combine(Folder, BeatsFile), BeatsHeader + "\n");
@@ -678,6 +734,9 @@ namespace ChessFight.PawnRush.Editor
                 scales = null;
                 Array.Clear(windJets, 0, windJets.Length);
                 rampRolls = null;
+                guards = null;
+                Array.Clear(roundBot, 0, roundBot.Length);
+                guardShotsSeen = 0;
                 nextTrace = lastTick = 0f;
                 stopping = false;
                 carryAcross = carryUp = carryInside = 0f;
@@ -729,6 +788,7 @@ namespace ChessFight.PawnRush.Editor
                         return;
                     case 2:
                         Respawns(now);
+                        GuardWatch(now);
                         Drive(now);
                         Watch(now, dt);
                         FlushHits(now, false);
@@ -893,6 +953,9 @@ namespace ChessFight.PawnRush.Editor
             roundDisc = content.FirstOrDefault(c => c.name == RoyalVaultBuilder.Names.VaultDoorDisc && !c.isTrigger);
             // R928: the great scales, read live (their roll and pitch, their riders), and the roof's wind jets by jet.
             scales = sectionRoot.GetComponentInChildren<VaultScales>(true);
+            // R958: the coin field's guards (by type, whatever their root is named), their rounds read live and their hits heard.
+            guards = sectionRoot.GetComponentInChildren<VaultGuards>(true);
+            if (guards != null) guards.Struck += OnGuardStruck;
             int jets = 0;
             foreach (var jet in sectionRoot.GetComponentsInChildren<VaultWindJet>(true))
                 if (jet.Jet >= 0 && jet.Jet < windJets.Length && windJets[jet.Jet] == null)
@@ -909,7 +972,9 @@ namespace ChessFight.PawnRush.Editor
                 + string.Join(" ", checkpoints.Keys.OrderBy(k => k).Select(k => "CP" + k)) + ", " + section.Beats.Length + " beats; round door disc "
                 + (roundDisc != null ? "found" : "MISSING (no round door pin watch)") + ", great scales "
                 + (scales != null ? "found" : "MISSING (the bots take the pans as level)") + ", wind jets " + jets + "/" + windJets.Length
-                + ", climb drawer punches " + punches + "/" + R.ClimbFiles * R.ClimbRows + ", roll spawners " + spawners + "/1");
+                + ", climb drawer punches " + punches + "/" + R.ClimbFiles * R.ClimbRows + ", roll spawners " + spawners + "/1, guards "
+                + (guards == null ? "MISSING (the bots never mind them; the guard columns stay 0)"
+                   : guards.Frame == null ? "found at " + guards.name + " but NOT configured (no frame: they never step)" : "found at " + guards.name));
             // The ramp's rolls as the spawner draws them (RollingSpawner.OnSection: the section's seed and start, its salt).
             rampRolls = new Rolls(R.RampRollLaneX, R.RampRollHoleZ, R.RampRollDrainZ, R.RampRollProfileZ, R.RampRollProfileY, R.RampRollSalt,
                                   R.RampRollRules());
@@ -996,6 +1061,14 @@ namespace ChessFight.PawnRush.Editor
                 bot.CheckTime = now;
                 bot.CheckAt = bot.Hips != null ? Local(bot.Hips.position) : Vector3.zero;
             }
+            // R958: the guards' rounds as they stand (a round from before the run follows nobody of it).
+            for (int g = 0; guards != null && g < R.GuardCount; g++)
+            {
+                var s = guards.State(g);
+                roundPhase[g] = s.Phase;
+                roundSince[g] = s.Since;
+                roundBot[g] = null;
+            }
             Log("Run " + (run + 1) + " started at " + S(now) + " s (clock " + runClock.ToString("0.00", CultureInfo.InvariantCulture) + ")");
             // From above, under every roof - the hall's, the mint hall's, the runout's and the lowest, the board's (clipped by the
             // near plane).
@@ -1024,6 +1097,9 @@ namespace ChessFight.PawnRush.Editor
             ReleasePlaces(bot);
             bot.BridgeLane = bot.GoingGap = -1;
             bot.BridgeHeldSince = -1f;
+            // R958: no dodge goes on from here (a fall judged it, OnFall).
+            bot.DodgeGuard = -1;
+            bot.DodgeHop = false;
             bot.ScaleCol = 0;
             bot.ScaleFloor = -1;
             bot.StallSince = -1f;
@@ -1137,6 +1213,8 @@ namespace ChessFight.PawnRush.Editor
                 if (bot.FallPending) { bot.Driver.SetCommand(default); continue; }
                 bot.Feet = OnFeet(bot);
                 if (bot.Feet && bot.DownLog.Count > 0 && bot.UpAt < bot.DownLog[bot.DownLog.Count - 1].Value) bot.UpAt = now;   // up again
+                // R958: down after a guard's hit until it stands again (a fall ends that time sooner, OnFall).
+                if (bot.GuardDownAt >= 0f && bot.Feet && now - bot.GuardDownAt > .25f) CloseGuardDown(bot, now);
                 bot.Ground = GroundY(bot.Hips.position);
                 if (bot.Feet && now - bot.DrawerDownAt > .3f) bot.DrawerDownAt = -99f;   // up again after a drawer's knockdown
                 // R929: a punch off the face drops the climber from up to 5.6 m - floored where it comes down (LandingImpact), a
@@ -1174,6 +1252,8 @@ namespace ChessFight.PawnRush.Editor
                 bool sprint = step == Step.Hammer && Rule(bot, R.BeatBridge) != Policy.Run ? bot.Going && bot.GoSprint && !bot.Waiting
                               : (bot.Policy != Policy.Run || (step == Step.Scales && bot.GaveUp.Contains(R.BeatScales))) && step != Step.Climb && !bot.Waiting
                                 && !(bot.Policy == Policy.Jumper && RunsAt(step));
+                // R958: a careful bot stepping off a guard's shot line goes at its best pace (the Jumper too), until it holds.
+                if (bot.DodgeGuard >= 0 && !bot.DodgeHop && !bot.Waiting) sprint = true;
                 // R928: on a bridge coin the move is set against the coin's carry (R929: its turn at the clock).
                 var ground = AgainstCarry(bot, p, dir, sprint, clock);
                 if (tracing) Trace(bot, p, ground, jump, now, step);
@@ -1341,6 +1421,7 @@ namespace ChessFight.PawnRush.Editor
         // other lane if that one is free (R725). The tops of rows TowerPistonFirst.. ride their pistons (TopY at the clock), and
         // before a hop off or onto one, or over a gem's gap (Timed), the Sprint and the Jumper stop within HopDecide of the edge
         // until the hop goes (HopHeld: the pistons' TowerHopOk, CoinHopGoes), then run to the edge and jump; the Run hops blind.
+        // R958: before all that, a careful bot under a guard's shot coming steps off its line or hops on at once (GuardDodge).
         static bool Towers(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
         {
             dir = Vector3.zero;
@@ -1360,6 +1441,11 @@ namespace ChessFight.PawnRush.Editor
             var rule = Rule(bot, R.BeatCoins);
             bool careful = rule == Policy.Jumper, timed = rule != Policy.Run && Timed(k);
             var aim = TopAim(bot.Lane, next, clock);
+            if (rule != Policy.Run && GuardDodge(bot, p, k, next, side, rule, careful, timed, aim, now, clock, out var away))
+            {
+                dir = away;
+                return true;
+            }
             if ((k == 0 || k == R.TowerRest) && !bot.InAir && bot.Feet)
             {
                 if (k == R.TowerRest && careful && !bot.Going && now - bot.LaneSwitchedAt > 2f && Taken(bot, aim)
@@ -1529,6 +1615,249 @@ namespace ChessFight.PawnRush.Editor
             bot.Going = false;
             bot.SettledOn = now;
             JumpRow(bot, "land", p, bot.TakeoffFrom, top, top >= 0 ? InsideTop(top, p) : float.NaN, Flat(p - bot.TakeoffAt).magnitude, now);
+        }
+
+        // ---- R958 the coin field's guards (RoyalVaultRules.Guards; VaultGuards, read live as the scales are): six on ledges up
+        // the side walls, three a side, each watching its own lane's half of two rows (1-2, 3-4, 5-6). A pawn in a guard's band
+        // is followed (Track: GuardSpotSeconds turning to it, then GuardAimSeconds of a red laser on its chest), the laser locks
+        // (Lock, GuardLockSeconds) and the shot goes down the locked line (Reload), knocking down and pushing whoever it passes
+        // near. GuardWatch reads every guard's round each tick - the bot it follows (its gun on that chest, GuardTargetReach), the
+        // shot fired at that bot - and ends the dodges whose shot is past; VaultGuards.Struck tells the hits (OnGuardStruck).
+        // GuardDodge is the careful bots' answer on the coins (Towers); the Run never minds the guards.
+
+        // The guards' frame (the Rules' section frame: the vault's Content), the section's while they have none.
+        static Transform GuardFrame => guards != null && guards.Frame != null ? guards.Frame : sectionRoot;
+
+        // A bot's chest as the guards aim at it, in their frame: GuardAimLift over where they see it (ImportedObstacleActor's
+        // Position: a ragdoll pawn's LaunchFrom, the ground point under its hips).
+        static Vector3 GuardChest(Bot bot)
+        {
+            var at = bot.Driver is ILaunchable feet ? feet.LaunchFrom : bot.Hips.position;
+            return GuardFrame.InverseTransformPoint(at) + Vector3.up * Fl(R.GuardAimLift);
+        }
+
+        // A guard's gun point (its frame): the chest it follows, or where its laser locked.
+        static Vector3 GuardAim(R.GuardState s) => new Vector3(Fl(s.AimX), Fl(s.AimY), Fl(s.AimZ));
+
+        // The running bot whose chest is nearest a gun point, within `reach` (null: none).
+        static Bot ChestAt(Vector3 aim, float reach)
+        {
+            Bot best = null;
+            float near = reach;
+            foreach (var bot in bots)
+            {
+                if (!bot.Running || bot.Done || bot.FallPending || bot.Hips == null) continue;
+                float d = (GuardChest(bot) - aim).magnitude;
+                if (d > near) continue;
+                near = d;
+                best = bot;
+            }
+            return best;
+        }
+
+        // Each tick, before the bots steer: every guard's round as it now stands. A new round (Track, or a Lock whose Track went
+        // unseen) follows the bot whose chest the gun is on (GuardTracked); a shot fired (Reload) is one at that bot (GuardShots).
+        // Then every dodge whose shot is now past its bot ends: it worked (a hit ends one sooner, OnGuardStruck).
+        static void GuardWatch(float now)
+        {
+            if (guards == null) return;
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                var s = guards.State(g);
+                if (s.Phase == roundPhase[g] && s.Since == roundSince[g]) continue;
+                var was = roundPhase[g];
+                roundPhase[g] = s.Phase;
+                roundSince[g] = s.Since;
+                string name = "guard " + (g + 1);
+                switch (s.Phase)
+                {
+                    case R.GuardPhase.Track:
+                    case R.GuardPhase.Lock:
+                        if (s.Phase == R.GuardPhase.Track || was != R.GuardPhase.Track) roundBot[g] = null;   // a new round
+                        if (roundBot[g] == null)
+                        {
+                            roundBot[g] = ChestAt(GuardAim(s), GuardTargetReach);
+                            if (roundBot[g] != null) roundBot[g].GuardTracked++;
+                        }
+                        if (roundBot[g] != null) GuardRow(roundBot[g], name + (s.Phase == R.GuardPhase.Track ? " track" : " lock"), now);
+                        break;
+                    case R.GuardPhase.Reload:
+                        guardShotsSeen++;
+                        if (roundBot[g] != null)
+                        {
+                            roundBot[g].GuardShots++;
+                            GuardRow(roundBot[g], name + " shot", now);
+                        }
+                        roundBot[g] = null;
+                        break;
+                    default:
+                        roundBot[g] = null;
+                        break;
+                }
+            }
+            double clock = ObstacleClock.Now;
+            foreach (var bot in bots)
+                if (bot.DodgeGuard >= 0 && clock >= bot.DodgePast) EndDodge(bot, true, now);
+        }
+
+        // A careful bot on top k of the coins (Towers): a guard whose laser is locked (Lock), or whose shot is due within DodgeLead
+        // s (Track), with its gun's point within DodgeNear of the bot's chest, is a shot coming. The bot goes on at once - the hop
+        // it waits for if that hop goes now (the Rules' word: HopHeld at DodgeHopMargin; for the Jumper the next top free), or
+        // its way on - when that carries the body DodgeStep off the shot's line on the floor by the time the shot reaches it
+        // (a dodge by the hop on: the coins' own steering takes it on, Going if it hops). Else it steps across the line to
+        // DodgeStep off it - on the side of its top's middle, or on the side it already stands if it is DodgeKeepSide off; the
+        // other side if that one leaves no DodgeRoom inside its top; three quarters of the way at worst - and holds there (a
+        // "guard" wait) until the shot is DodgeBeyond past it (GuardWatch). No room anywhere: it stands (no dodge). True while
+        // it steers a step (`dir`).
+        static bool GuardDodge(Bot bot, Vector3 p, int k, int next, int side, Policy rule, bool careful, bool timed, Vector3 aim, float now,
+                               double clock, out Vector3 dir)
+        {
+            dir = Vector3.zero;
+            if (guards == null) return false;
+            if (bot.DodgeGuard >= 0)
+            {
+                if (bot.DodgeHop) return false;
+                dir = HoldTight(p, bot.DodgeTo);
+                if (Flat(bot.DodgeTo - p).magnitude < DodgeThere) Wait(bot, GuardWait);
+                return true;
+            }
+            if (bot.InAir || !bot.Feet || k < 1 || k > R.TowerCount) return false;
+            var chest = GuardChest(bot);
+            int g = -1;
+            var s = default(R.GuardState);
+            for (int i = 0; i < R.GuardCount && g < 0; i++)
+            {
+                var state = guards.State(i);
+                bool coming = state.Phase == R.GuardPhase.Lock || (state.Phase == R.GuardPhase.Track && R.GuardFireAt(state) - clock < DodgeLead);
+                if (!coming || (GuardAim(state) - chest).magnitude > DodgeNear) continue;
+                g = i;
+                s = state;
+            }
+            if (g < 0) return false;
+            double fire = R.GuardFireAt(s);
+            if (g == bot.DodgedGuard && Math.Abs(fire - bot.DodgedShot) < 1e-3) return false;
+            // The shot's line (the guards' frame): n across it on the floor, the chest's offset across it, how far along it the
+            // chest is from the muzzle; when the shot reaches the chest, and when it is DodgeBeyond past.
+            R.GuardShotLine(g, s, out double mx, out double my, out double mz, out double dx, out double dy, out double dz);
+            var u = new Vector2(Fl(dx), Fl(dz));
+            if (u.sqrMagnitude < 1e-6f) u = new Vector2(-R.GuardSide(g), 0f);
+            u.Normalize();
+            var n = new Vector3(-u.y, 0f, u.x);
+            float off = (chest.x - Fl(mx)) * n.x + (chest.z - Fl(mz)) * n.z;
+            double along = Math.Max(0, (chest.x - mx) * dx + (chest.y - my) * dy + (chest.z - mz) * dz);
+            double reaches = fire + along / R.GuardShotSpeed, past = fire + (along + DodgeBeyond) / R.GuardShotSpeed;
+            // Going on at once - what the coins' own steering does next, at the bot's pace (Startup from standing): within
+            // HopDecide of the edge (or set off already) the run to the edge and the hop if it goes now (set off: the Jumper's
+            // next top free, and HopHeld at DodgeHopMargin - the Rules' word, CoinHopGoes - for a timed one), else nothing (it
+            // would hold); farther back the walk on to the HopDecide line, where it decides again (on, for an untimed hop with the
+            // next top free). It goes on if that carries the body DodgeStep off the line by the time the shot reaches it.
+            var way = Toward(p, aim);
+            bool lined = k != R.TowerRest || Mathf.Abs(p.x - bot.Lane) <= .5f;
+            if (lined && way.sqrMagnitude > 0f)
+            {
+                double v = Pace(bot, rule), startup = Standing(bot, v) ? Startup : 0;
+                float edge = EdgeAhead(k, p, way);
+                bool free = !(careful && next <= R.TowerCount && Taken(bot, aim)), within = bot.Going || edge <= HopDecide;
+                bool goes = bot.Going || (free && (!timed || HopHeld(k, side, clock + startup + Math.Max(0, edge - TakeoffEdge) / v, v, DodgeHopMargin) == null));
+                double cap = within ? (goes ? double.PositiveInfinity : 0) : timed || !free ? Math.Max(0, edge - HopDecide) : double.PositiveInfinity;
+                double travel = Math.Min(v * Math.Max(0, reaches - clock - startup), cap);
+                var across = GuardFrame.InverseTransformDirection(WorldDir(way));
+                if (Mathf.Abs(off + (across.x * n.x + across.z * n.z) * Fl(travel)) >= DodgeStep)
+                {
+                    if (within && goes) bot.Going = true;
+                    StartDodge(bot, g, fire, past, true, p, now);
+                    return false;
+                }
+            }
+            // Else the step across the line.
+            var pg = GuardFrame.InverseTransformPoint(World(p));
+            var mid = GuardFrame.InverseTransformPoint(World(new Vector3(p.x >= 0f ? Fl(R.TowerLaneX) : -Fl(R.TowerLaneX), p.y, Fl(R.TowerZ(k)))));
+            int first = Mathf.Abs(off) >= DodgeKeepSide ? (off > 0f ? 1 : -1) : ((mid.x - pg.x) * n.x + (mid.z - pg.z) * n.z >= 0f ? 1 : -1);
+            for (int i = 0; i < 4; i++)
+            {
+                int sign = i % 2 == 0 ? first : -first;
+                float share = i < 2 ? 1f : .75f;
+                var to = Local(GuardFrame.TransformPoint(pg + n * ((sign * DodgeStep - off) * share)));
+                to.y = p.y;
+                if (InsideTop(k, to) < DodgeRoom) continue;
+                StartDodge(bot, g, fire, past, false, to, now);
+                bot.Going = false;
+                dir = HoldTight(p, to);
+                return true;
+            }
+            return false;
+        }
+
+        // A dodge begins: counted as tried (and as a hop on), its shot kept so that shot is never dodged twice.
+        static void StartDodge(Bot bot, int g, double fire, double past, bool hop, Vector3 to, float now)
+        {
+            bot.DodgeGuard = bot.DodgedGuard = g;
+            bot.DodgedShot = fire;
+            bot.DodgePast = past;
+            bot.DodgeHop = hop;
+            bot.DodgeTo = to;
+            bot.GuardDodges++;
+            if (hop) bot.GuardDodgeHops++;
+            GuardRow(bot, "dodge " + (g + 1) + (hop ? " hop" : " step"), now);
+        }
+
+        // A dodge ends: it worked unless its shot hit the bot (OnGuardStruck) or the bot fell first (OnFall).
+        static void EndDodge(Bot bot, bool worked, float now)
+        {
+            if (bot.DodgeGuard < 0) return;
+            if (worked) bot.GuardDodged++;
+            GuardRow(bot, "dodge " + (bot.DodgeGuard + 1) + (worked ? " worked" : " failed"), now);
+            bot.DodgeGuard = -1;
+            bot.DodgeHop = false;
+        }
+
+        // A guard's hit (VaultGuards.Struck, raised in the authority's physics step): counted, the time down after it begins, a
+        // dodge of that guard's shot did not work, and it is a hit as any device's (Hit: a knockdown by the device "guard", the
+        // beat's hits, the give-up rule, hits.csv) with the push VaultGuards gives - GuardPush along the shot across the floor,
+        // GuardLift up.
+        static void OnGuardStruck(int g, ObstacleActor actor)
+        {
+            if (actor == null || sectionRoot == null || guards == null) return;
+            var who = actor.gameObject;
+            var bot = bots.FirstOrDefault(b => b.Driver is Component c && c != null && c.gameObject == who);
+            if (bot == null || !bot.Running || bot.Done) return;
+            float now = Time.time;
+            bot.GuardHits++;
+            bot.GuardHitAt = now;
+            if (bot.Visit != null) bot.Visit.GuardHits++;
+            if (bot.GuardDownAt < 0f)
+            {
+                bot.GuardDownAt = now;
+                bot.GuardDownVisit = bot.Visit;
+            }
+            if (bot.DodgeGuard == g) EndDodge(bot, false, now);
+            string kind = "guard " + (g + 1);
+            GuardRow(bot, kind + " hit", now);
+            R.GuardPushWay(g, guards.State(g), out double px, out double pz);
+            var push = GuardFrame.TransformDirection(new Vector3(Fl(px), 0f, Fl(pz))) * Fl(R.GuardPush) + Vector3.up * Fl(R.GuardLift);
+            Hit(bot, kind, LocalDir(push), Fl(R.GuardKnockdown), -1);
+        }
+
+        // The time down after a guard's hit ends (on its feet again, in the pit, or the run's end): the bot's and its stay's.
+        static void CloseGuardDown(Bot bot, float now)
+        {
+            if (bot.GuardDownAt < 0f) return;
+            float down = Mathf.Max(0f, now - bot.GuardDownAt);
+            bot.GuardDown += down;
+            if (bot.GuardDownVisit != null) bot.GuardDownVisit.GuardDown += down;
+            bot.GuardDownAt = -1f;
+            bot.GuardDownVisit = null;
+        }
+
+        // A guard's event in trace.csv, in every run as the coins' hops are: the round that follows the bot (track, lock), the shot
+        // at it, a hit, its dodges and how they ended; top_from is the top it stands on.
+        static void GuardRow(Bot bot, string what, float now)
+        {
+            var p = bot.Hips != null ? Local(bot.Hips.position) : Vector3.zero;
+            var v = bot.Hips != null ? LocalDir(bot.Hips.linearVelocity) : Vector3.zero;
+            traceRows.Append(string.Join(",", ProbeName, bot.Index + 1, bot.Policy, F(now - bot.Started), F(p.x), F(p.y), F(p.z), F(v.x), F(v.y), F(v.z),
+                                         "", "", bot.Feet ? 1 : 0, "", "", 0, bot.Waiting ? 1 : 0, run + 1, bot.Piece,
+                                         BeatName(bot.Visit != null ? bot.Visit.Beat : -1), StepOf(bot), what, bot.TowerNode, "", "", "", "", "", "")).Append('\n');
         }
 
         // ---- D the coin bridge under the V04 dial hammers (spec v6 3, R928; R929): two steps, one a hammer - hammer 1's from J1
@@ -3351,8 +3680,9 @@ namespace ChessFight.PawnRush.Editor
             return source.name;
         }
 
-        // The devices hits are counted by (a kind is its device, or the device and its part: "gem ruby", "hammer 2", "ramp coin").
-        static readonly string[] Devices = { "gem", "hammer", "punch", "drawer", "ramp", "round door", "tile" };
+        // The devices hits are counted by (a kind is its device, or the device and its part: "gem ruby", "hammer 2", "ramp coin";
+        // R958 "guard 1".."guard 6", OnGuardStruck's).
+        static readonly string[] Devices = { "gem", "hammer", "punch", "drawer", "ramp", "round door", "tile", "guard" };
 
         static string Device(string kind)
         {
@@ -3373,6 +3703,7 @@ namespace ChessFight.PawnRush.Editor
                 case "ramp": return R.BeatRamp;
                 case "round door": return R.BeatBalcony;
                 case "tile": return R.BeatBoard;
+                case "guard": return R.BeatCoins;
                 default: return -1;
             }
         }
@@ -3389,6 +3720,7 @@ namespace ChessFight.PawnRush.Editor
                 case "ramp": return Step.Ramp;
                 case "round door": return Step.VaultDoor;
                 case "tile": return Step.Board;
+                case "guard": return Step.Towers;
                 default: return Step.Pass;
             }
         }
@@ -3431,6 +3763,15 @@ namespace ChessFight.PawnRush.Editor
             visit.Falls++;
             Count(bot.FallsAt, beat);
             GiveUp(bot, beat);
+            // R958: a fall within GuardFallWindow s of a guard's hit is the hit's (one fall a hit); it ends the time down after
+            // the hit, and a dodge still under way did not work.
+            CloseGuardDown(bot, now);
+            if (now - bot.GuardHitAt <= GuardFallWindow)
+            {
+                bot.GuardFalls++;
+                bot.GuardHitAt = -99f;
+            }
+            EndDodge(bot, false, now);
             var step = StepOf(bot);
             if (step != Step.Pass) bot.Met.Add(step);
             // The coins' back rows (v5 3.1-3.2): a fall from the rest onward - a hop onto or off a piston row, the emerald's and the
@@ -3615,6 +3956,7 @@ namespace ChessFight.PawnRush.Editor
                             if (!(share > 0)) failed.Add(name);
                         }
             }
+            GuardsNote();
             BridgeReachable(t0, failed);
             ClimbRules(t0, failed);
             RoofReachable(t0, failed);
@@ -3637,6 +3979,40 @@ namespace ChessFight.PawnRush.Editor
                 if (HopHeld(k, side, t0 + s, v, m) == null) go++;
             }
             return (double)go / all;
+        }
+
+        // R958: the coin field's guards in the startup log - information, never a failure (no rule of theirs keeps a bot waiting):
+        // what the vault has, the round's numbers and the dodge, and whether a careful bot's step from standing at the run's pace
+        // (Startup, then RunSpeed) takes its body out of a shot's reach (GuardHitReach of the line, DodgeClear more for the arms)
+        // within the lock and the shot's shortest flight to a lane point of a band (a chest over its row's top, the pistons' rows
+        // at rest; 0.25 m steps along the lane).
+        static void GuardsNote()
+        {
+            if (guards == null)
+            {
+                Log("  note guards: the vault has no VaultGuards - the bots never mind guards, the guard columns stay 0");
+                return;
+            }
+            double flight = double.MaxValue;
+            for (int g = 0; g < R.GuardCount; g++)
+            {
+                double x = R.GuardSide(g) * R.TowerLaneX;
+                for (double z = R.GuardBandZ0(g); z <= R.GuardBandZ1(g); z += .25)
+                    for (int k = R.GuardNearRow(g); k <= R.GuardFarRow(g); k++)
+                    {
+                        if (Math.Abs(z - R.TowerZ(k)) > R.TowerDiameter(k) / 2) continue;
+                        double y = R.TowerTop(k) + R.GuardAimLift;
+                        R.GuardMuzzle(g, x, y, z, out double mx, out double my, out double mz);
+                        flight = Math.Min(flight, Math.Sqrt((x - mx) * (x - mx) + (y - my) * (y - my) + (z - mz) * (z - mz)) / R.GuardShotSpeed);
+                    }
+            }
+            double clear = Startup + (R.GuardHitReach + DodgeClear) / R.RunSpeed, have = R.GuardLockSeconds + flight;
+            Log("  note guards: " + R.GuardCount + " (VaultGuards at " + guards.name + (guards.Frame != null ? "" : ", NOT configured: no frame, they never step")
+                + "), " + D(R.GuardWarning, "0.00") + " s from sight to shot (the lock " + D(R.GuardLockSeconds, "0.00") + " s), reload "
+                + D(R.GuardReloadSeconds, "0.00") + " s; a careful bot dodges a lock (or a shot due within " + D(DodgeLead, "0.0") + " s) within "
+                + S(DodgeNear, "0.0") + " m of its chest - the hop on if it goes now, else " + S(DodgeStep, "0.0") + " m across the line; from standing at "
+                + D(R.RunSpeed, "0.0") + " m/s its body is " + D(R.GuardHitReach + DodgeClear, "0.00") + " m off the line in " + D(clear, "0.00")
+                + " s, against the lock and the shortest flight " + D(have, "0.00") + " s: " + (clear <= have ? "fits" : "does NOT fit (a careful bot that stood is hit)"));
         }
 
         // R928 (spec v6 3; R929): the bridge's gaps on every lane - the widest, a seam between round rims, with the take-off and a
@@ -4003,6 +4379,9 @@ namespace ChessFight.PawnRush.Editor
                 CloseVisit(bot, bot.Done ? bot.FinishedAt : now);
                 if (bot.Stage == ClimbStage.Wall || bot.Stage == ClimbStage.Top)
                     EndClimb(bot, "unfinished", bot.Hips != null ? Local(bot.Hips.position) : Vector3.zero, now);
+                // R958: a dodge still under way was not hit by its shot; the time down after a guard's hit ends with the run.
+                EndDodge(bot, true, now);
+                CloseGuardDown(bot, now);
                 var c = MakeCrossing(bot);
                 crossings.Add(c);
                 if (c.Finished && (float.IsNaN(leader) || c.Seconds < leader)) { leader = c.Seconds; first = bot; }
@@ -4020,10 +4399,13 @@ namespace ChessFight.PawnRush.Editor
                     c.ScaleColumn, F(c.Waited("scales")), F(bot.ScaleStall), bot.ScaleHops, c.FallsIn(R.BeatScales),
                     c.DownsOf("ramp"), c.StaggersOf("ramp"), bot.RampJumps,
                     F(c.Waited("round door")), c.StaggersOf("round door"), bot.RoundDoorPins, F(c.Waited("board")), c.FallsIn(R.BeatBoard),
-                    bot.BoardSidesteps, bot.TileLetThroughs)).Append('\n');
+                    bot.BoardSidesteps, bot.TileLetThroughs,
+                    c.GuardTracked, c.GuardShots, c.GuardHits, c.GuardFalls, c.GuardDodges, c.GuardDodged, c.GuardDodgeHops, F(c.Waited(GuardWait)),
+                    F(c.GuardDown))).Append('\n');
                 foreach (var visit in bot.Visits)
                     beatRows.Append(string.Join(",", run + 1, bot.Index + 1, BeatName(visit.Beat), F(visit.In), F(visit.Out), visit.Downs, visit.Falls,
-                                                F(visit.Waits), ProbeName, bot.Policy, bot.Piece, visit.Hits, F(visit.Lost))).Append('\n');
+                                                F(visit.Waits), ProbeName, bot.Policy, bot.Piece, visit.Hits, F(visit.Lost), visit.GuardHits,
+                                                F(visit.GuardDown))).Append('\n');
                 bot.Running = false;
                 bot.Driver.SetCommand(default);
             }
@@ -4038,7 +4420,9 @@ namespace ChessFight.PawnRush.Editor
             Log("Run " + (run + 1) + ": " + mine.Count(c => c.Finished) + " of " + mine.Count + " through, leader "
                 + (first != null ? S(leader) + " s (bot " + (first.Index + 1) + ", " + first.Policy + ")" : "none")
                 + ", knockdowns " + mine.Sum(c => c.Downs) + ", falls " + mine.Sum(c => c.Falls) + ", punches " + mine.Sum(c => c.Punches)
-                + ", stuck " + mine.Sum(c => c.Stuck) + ", flung " + mine.Sum(c => c.Flung) + ", pinned " + mine.Sum(c => c.Pinned));
+                + ", stuck " + mine.Sum(c => c.Stuck) + ", flung " + mine.Sum(c => c.Flung) + ", pinned " + mine.Sum(c => c.Pinned)
+                + (guards != null ? ", guards' shots at a bot " + mine.Sum(c => c.GuardShots) + " (hits " + mine.Sum(c => c.GuardHits) + ", dodges "
+                                    + mine.Sum(c => c.GuardDodges) + ")" : ""));
         }
 
         static Crossing MakeCrossing(Bot bot)
@@ -4053,6 +4437,8 @@ namespace ChessFight.PawnRush.Editor
                 sum.Waits += visit.Waits;
                 sum.Lost += visit.Lost;
                 sum.Hits += visit.Hits;
+                sum.GuardHits += visit.GuardHits;
+                sum.GuardDown += visit.GuardDown;
             }
             bool coins = bot.Met.Contains(Step.Towers), pans = bot.Met.Contains(Step.Scales);
             return new Crossing
@@ -4069,6 +4455,8 @@ namespace ChessFight.PawnRush.Editor
                 BothHammers = bot.DownByHammer0 && bot.DownByHammer1, CellStop = bot.CellStop,
                 ClimbSeconds = bot.ClimbSeconds, ClimbStamina = bot.ClimbStamina, TopStamina = bot.TopStamina, BridgeBreaks = bot.BridgeBreaks,
                 PunchDowns = bot.PunchDowns,
+                GuardTracked = bot.GuardTracked, GuardShots = bot.GuardShots, GuardHits = bot.GuardHits, GuardFalls = bot.GuardFalls,
+                GuardDodges = bot.GuardDodges, GuardDodged = bot.GuardDodged, GuardDodgeHops = bot.GuardDodgeHops, GuardDown = bot.GuardDown,
                 DownsBy = new Dictionary<string, int>(bot.DownsBy), StaggersBy = new Dictionary<string, int>(bot.StaggersBy),
                 WaitBy = new Dictionary<string, float>(bot.WaitBy), FallsAt = new Dictionary<int, int>(bot.FallsAt), Met = new HashSet<Step>(bot.Met),
                 DownLog = new List<KeyValuePair<string, float>>(bot.DownLog), Beats = sums,
@@ -4309,7 +4697,31 @@ namespace ChessFight.PawnRush.Editor
                     + ", stuck " + set.Sum(c => c.Stuck) + ", flung " + set.Sum(c => c.Flung) + ", pinned " + set.Sum(c => c.Pinned));
             }
             Log("  leader per run: " + string.Join(", ", leaders.Select((l, i) => "run " + (i + 1) + " " + S(l) + " s")));
+            GuardSummary();
         }
+
+        // R958: the coin field's guards by policy, per crossing that met the coins: the rounds that followed the bot, the shots at
+        // it, the hits (and the share of crossings hit), the falls into the pit within GuardFallWindow s of a hit, the dodges
+        // tried, worked (of the tried: that shot missed) and the hops on among them, the seconds held aside off a shot's line
+        // and down after a hit.
+        static void GuardSummary()
+        {
+            if (guards == null) return;
+            foreach (var policy in new Policy?[] { null, Policy.Run, Policy.Sprint, Policy.Jumper })
+            {
+                var set = Met(crossings.Where(c => policy == null || c.Policy == policy).ToList(), Step.Towers);
+                if (set.Count == 0) continue;
+                int tried = set.Sum(c => c.GuardDodges);
+                Log("  " + ("guards, " + (policy == null ? "all" : policy.ToString()) + ":").PadRight(16) + "per crossing over the coins tracked " + Per(set, c => c.GuardTracked)
+                    + ", shot at " + Per(set, c => c.GuardShots) + ", hit " + Per(set, c => c.GuardHits) + " (crossings hit " + Pct(set.Count(c => c.GuardHits > 0), set.Count)
+                    + "), into the pit within " + S(GuardFallWindow, "0") + " s of a hit " + Per(set, c => c.GuardFalls) + "; dodges tried " + Per(set, c => c.GuardDodges)
+                    + ", worked " + Per(set, c => c.GuardDodged) + " (" + Pct(set.Sum(c => c.GuardDodged), tried) + " of the tried, the hop on "
+                    + Pct(set.Sum(c => c.GuardDodgeHops), tried) + "); held aside " + S(Mean(set.Select(c => c.Waited(GuardWait))), "0.0") + " s, down after a hit "
+                    + S(Mean(set.Select(c => c.GuardDown)), "0.0") + " s (n " + set.Count + ")");
+            }
+        }
+
+        static string Per(List<Crossing> set, Func<Crossing, int> count) => set.Count == 0 ? "-" : S((float)set.Sum(count) / set.Count, "0.00");
 
         // Per beat (the Rules' order, spec v6 1's A..M): the crossings that entered it, the median time from the first entry to
         // the last exit (all, and by policy), the shares with a knockdown or a fall there, the hits, the waits (all, and by
@@ -4326,10 +4738,14 @@ namespace ChessFight.PawnRush.Editor
                 if (set.Count == 0) continue;
                 string times = string.Join(" / ", Policies.Select(p => S(Median(set.Where(c => c.Policy == p).Select(c => Duration(At(c, beat)))))));
                 string waits = string.Join(" / ", Policies.Select(p => S(Mean(set.Where(c => c.Policy == p).Select(c => At(c, beat).Waits)))));
+                // R958: where the guards hit (the coins), their hits and the seconds down after them, all and by policy.
+                int guardHits = set.Sum(c => At(c, beat).GuardHits);
+                string guardDown = string.Join(" / ", Policies.Select(p => S(set.Where(c => c.Policy == p).Sum(c => At(c, beat).GuardDown))));
                 Log("  " + BeatName(beat).PadRight(11) + " " + set.Count + " crossings, median " + S(Median(set.Select(c => Duration(At(c, beat))))) + " s (" + times + ")"
                     + ", knocked down " + Pct(set.Count(c => At(c, beat).Downs > 0), set.Count) + ", fell " + Pct(set.Count(c => At(c, beat).Falls > 0), set.Count)
                     + ", hits " + set.Sum(c => At(c, beat).Hits) + ", waits mean " + S(Mean(set.Select(c => At(c, beat).Waits))) + " s (" + waits + ")"
-                    + ", time lost to falls " + S(set.Sum(c => At(c, beat).Lost)) + " s");
+                    + ", time lost to falls " + S(set.Sum(c => At(c, beat).Lost)) + " s"
+                    + (guardHits > 0 ? "; the guards' hits " + guardHits + ", time down after them " + S(set.Sum(c => At(c, beat).GuardDown)) + " s (" + guardDown + ")" : ""));
             }
             // Each device's knockdowns, and which of its parts gave them (gem ruby / emerald / diamond, hammer 1 / 2, drawer 1..3).
             var kinds = crossings.SelectMany(c => c.DownLog).GroupBy(d => d.Key).OrderBy(g => g.Key)
@@ -4376,7 +4792,8 @@ namespace ChessFight.PawnRush.Editor
         // The waits by kind (Wait's), each over the crossings that met its device (Met, R927 R-F3): mean seconds per crossing.
         static readonly (string Kind, Step Device)[] WaitKinds =
         {
-            ("coin", Step.Towers), ("gem", Step.Towers), ("hammer1", Step.Hammer), ("hammer2", Step.Hammer), (CoinTurn, Step.Hammer), ("climb", Step.Climb),
+            ("coin", Step.Towers), ("gem", Step.Towers), (GuardWait, Step.Towers), ("hammer1", Step.Hammer), ("hammer2", Step.Hammer), (CoinTurn, Step.Hammer),
+            ("climb", Step.Climb),
             ("drawer", Step.Cell), ("wind", Step.Cell), ("drop", Step.Drop), ("scales", Step.Scales), ("round door", Step.VaultDoor),
             ("board", Step.Board),
         };
@@ -4444,8 +4861,17 @@ namespace ChessFight.PawnRush.Editor
                     + "; knocked down by the " + string.Join(" / ", R.GemName) + " "
                     + string.Join(" / ", R.GemName.Select(g => Pct(set.Count(c => c.DownsOfKind("gem " + g) > 0), set.Count)))
                     + "; waits for the pistons " + S(Mean(set.Select(c => c.Waited("coin")))) + " s, for the gems " + S(Mean(set.Select(c => c.Waited("gem"))))
-                    + " s (n " + set.Count + ")");
+                    + " s" + (guards != null ? "; knocked down by a guard " + Pct(set.Count(c => c.DownsOf("guard") > 0), set.Count) + ", into the pit after a guard's hit "
+                                                + Pct(set.Count(c => c.GuardFalls > 0), set.Count) + ", held aside off a shot " + S(Mean(set.Select(c => c.Waited(GuardWait)))) + " s" : "")
+                    + " (n " + set.Count + ")");
             }
+            // R958: each guard's own counts over the whole test (VaultGuards.Shots / Hits: every shot and hit since the vault woke),
+            // beside what the bots recorded (GuardWatch's shots seen fired during the runs and those at a bot, OnGuardStruck's hits).
+            if (guards != null)
+                Log("  [info] guards: shots / hits by guard (their own counts) " + string.Join(", ", Enumerable.Range(0, R.GuardCount).Select(g =>
+                        (g + 1) + " " + (R.GuardSide(g) < 0 ? "W" : "E") + " rows " + R.GuardNearRow(g) + "-" + R.GuardFarRow(g) + " " + guards.Shots(g) + " / " + guards.Hits(g)))
+                    + "; the bots saw " + guardShotsSeen + " shots fired in the runs, " + all.Sum(c => c.GuardShots) + " of them at a bot, and " + all.Sum(c => c.GuardHits)
+                    + " hits (" + coins.Count + " crossings met the coins)");
 
             // D the coin bridge and its hammers (a hit throws off the bridge: a fall back to CP2).
             var bridge = Met(all, Step.Hammer);
@@ -4605,7 +5031,7 @@ namespace ChessFight.PawnRush.Editor
             var whole = new double[speeds.Length];
             double c0 = ObstacleClock.Now;
             Log("Careful model (RoyalVaultRules.CarefulRunSeconds: one careful clean run alone from the entry, its waits at the timed devices - the scales and the rolls "
-                + "cost it none, the bridge coins' carry is not in it; mean of " + CarefulStarts + " starts " + D(CarefulSpacing, "0.###") + " s apart):");
+                + "cost it none, the bridge coins' carry is not in it, nor R958's coin-field guards; mean of " + CarefulStarts + " starts " + D(CarefulSpacing, "0.###") + " s apart):");
             for (int s = 0; s < speeds.Length; s++)
             {
                 beats[s] = new double[R.BeatName.Length];
@@ -4704,6 +5130,7 @@ namespace ChessFight.PawnRush.Editor
         {
             stopping = true;
             Application.logMessageReceived -= OnLog;
+            if (guards != null) guards.Struck -= OnGuardStruck;
             YardKit.HitGiven -= OnHit;
             RollingSpawner.Hit -= OnRollHit;
             KillVolume.Entered -= OnFall;

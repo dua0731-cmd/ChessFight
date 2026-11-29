@@ -7,19 +7,23 @@ namespace ChessFight.PawnRush
     // Every gameplay cue of the royal vault, and nothing else: separate "Cue ..." pictures (no colliders) in the cue materials
     // only - static CueGold on the edges to jump or climb from or to and round the tops to land on; VaultCue for the moving
     // machines (Off hidden, Go green, Warn red blinking, Stop red), each reading its own RoyalVaultRules query and nothing of
-    // the machine itself; the round door's countdown words (VaultCue text from DoorSign, R725's). Built last: the parts the
-    // cues ride or mark exist by now. Every index a lambda reads is copied inside its loop first (PITFALLS #91). The ramp's
+    // the machine itself (R958: but the guards' lamps and "!"s, which read their guard's state through VaultGuards - the
+    // authority's, not the clock's - the Guards partial's GuardCues); the round door's countdown words (VaultCue text from
+    // DoorSign, R725's). Built last: the parts the cues ride or mark exist by now. Every index a lambda reads is copied
+    // inside its loop first (PITFALLS #91). The ramp's
     // hole glows are its RollingSpawner's own "Cue ..." pictures (the rolls are the round's seed's, not a Rules function of the
     // clock).
     // R928 (v6): this file holds Cues (the order), the helpers every cue function shares (CuePicture, Watch, Countdown, the
     // lip sizes) and the north half's cues - the scales' lips and rims, the door's lamps and countdowns, the board's rims.
-    // The south half's (CoinCues, GemCues, BridgeCues, ClimbCues, RoofCues) stand in its own partials, beside their machines.
+    // The south half's (CoinCues, GemCues, GuardCues, BridgeCues, ClimbCues, RoofCues) stand in its own partials, beside their
+    // machines.
     public static partial class RoyalVaultBuilder
     {
         static void Cues(CourseBuilder b)
         {
             CoinCues(b);
             GemCues(b);
+            GuardCues(b);
             BridgeCues(b);
             ClimbCues(b);
             RoofCues(b);
