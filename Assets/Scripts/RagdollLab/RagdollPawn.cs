@@ -919,7 +919,11 @@ namespace ChessFight.RagdollLab
                         diveStill = still ? diveStill + dt : 0f;
                         bool stuck = stateTimer >= DiveMinTime(p) && diveStill >= DiveStuckTime;
                         bool asked = (input.jump || input.shove || input.grab) && stateTimer >= DiveMinTime(p) * 0.6f && !fast;
-                        if (!aloft && (((slowed || timeUp) && settled) || stuck || asked || stateTimer >= DiveMaxTime(p) * 2f)) BeginGetUp(p);
+                        // R928: a dive come to rest across an edge - its chest on a floor, its hips over the drop (the royal
+                        // vault's 3.3 m dive gaps onto the scales' pans and the mint landing) - found no floor under the hips, so
+                        // it counted as aloft for ever and lay there frozen (a bot did for 60 s). Stuck that long it is resting
+                        // on something, not flying: it gets up (standing on the edge, or falling off it into the pit).
+                        if ((!aloft || stuck) && (((slowed || timeUp) && settled) || stuck || asked || stateTimer >= DiveMaxTime(p) * 2f)) BeginGetUp(p);
                     }
                     else if (knockdownHold > 0f)
                     {
