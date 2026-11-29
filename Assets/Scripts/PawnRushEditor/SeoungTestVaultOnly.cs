@@ -5,24 +5,23 @@ using UnityEngine.SceneManagement;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // seoungtest (R835): this branch is the grand banquet hall's modelling bench (ArtSource/PawnRush/BanquetHall/PLAN.md),
-    // as it was the carriage yard's (R680, SeoungTestYardOnly), the giant chess course's and the Royal Observatory's (R725,
-    // SeoungTestObservatoryOnly, removed here). The editor shows the banquet hall alone:
+    // seoungtest (R959): this branch is the royal vault's modelling bench (ArtSource/PawnRush/RoyalVaultModels/PLAN.md), as it
+    // was the carriage yard's (R680, SeoungTestYardOnly), the giant chess course's, the Royal Observatory's (R725) and the
+    // grand banquet hall's (R835, SeoungTestBanquetOnly, removed here). The editor shows the royal vault alone:
     //   - When the editor starts (once a session), the course prefab test scene opens (CoursePrefabMenu.TestScene).
     //   - Play from any scene plays that scene (EditorSceneManager.playModeStartScene), and as Play begins the test
-    //     switches to the banquet hall (Mid_2-4_GrandBanquetHall, a draft of the middle slot) - the number keys still
-    //     pick the others.
-    // Off (remembered on this PC): ChessFight > Pawn Rush > Grand Banquet Hall Only (seoungtest). Batch runs are left alone.
+    //     switches to the royal vault (Late_3-3_RoyalVault, a draft of the late slot) - the number keys still pick the others.
+    // Off (remembered on this PC): ChessFight > Pawn Rush > Royal Vault Only (seoungtest). Batch runs are left alone.
     // Branch only: remove this file before work moves to main.
     [InitializeOnLoad]
-    static class SeoungTestBanquetOnly
+    static class SeoungTestVaultOnly
     {
-        const string MenuPath = "ChessFight/Pawn Rush/Grand Banquet Hall Only (seoungtest)";
-        const string PrefKey = "ChessFight.SeoungTest.BanquetOnly";
-        const string SessionKey = "ChessFight.SeoungTest.BanquetOnly.Opened";
-        const string Course = GrandBanquetHallSection.Id;
+        const string MenuPath = "ChessFight/Pawn Rush/Royal Vault Only (seoungtest)";
+        const string PrefKey = "ChessFight.SeoungTest.VaultOnly";
+        const string SessionKey = "ChessFight.SeoungTest.VaultOnly.Opened";
+        const string Course = RoyalVaultSection.Id;
 
-        static SeoungTestBanquetOnly()
+        static SeoungTestVaultOnly()
         {
             if (Application.isBatchMode) return;
             EditorApplication.playModeStateChanged += OnPlayMode;
@@ -42,12 +41,12 @@ namespace ChessFight.PawnRush.Editor
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
                 if (!SceneManager.GetSceneAt(i).isDirty) continue;
-                Debug.Log("[seoungtest] 저장 안 한 장면이 있어 대연회장 장면으로 바꾸지 않았습니다. "
-                          + "ChessFight > Pawn Rush > Open Course Prefab Test로 여세요(Play는 어느 장면에서든 대연회장).");
+                Debug.Log("[seoungtest] 저장 안 한 장면이 있어 금고실 장면으로 바꾸지 않았습니다. "
+                          + "ChessFight > Pawn Rush > Open Course Prefab Test로 여세요(Play는 어느 장면에서든 금고실).");
                 return;
             }
             EditorSceneManager.OpenScene(CoursePrefabMenu.TestScene, OpenSceneMode.Single);
-            Debug.Log("[seoungtest] 코스 프리팹 시험 장면(" + CoursePrefabMenu.TestScene + ")을 열었습니다. Play를 누르면 대연회장이 뜹니다. "
+            Debug.Log("[seoungtest] 코스 프리팹 시험 장면(" + CoursePrefabMenu.TestScene + ")을 열었습니다. Play를 누르면 왕실 금고실이 뜹니다. "
                       + "끄기: " + MenuPath);
         }
 
@@ -59,7 +58,7 @@ namespace ChessFight.PawnRush.Editor
             int index = IndexOf(test);
             if (index < 0)
             {
-                Debug.LogWarning("[seoungtest] 구간 목록에 " + Course + "가 없어 대연회장을 고르지 못했습니다.");
+                Debug.LogWarning("[seoungtest] 구간 목록에 " + Course + "가 없어 금고실을 고르지 못했습니다.");
                 return;
             }
             test.Select(index);
@@ -96,7 +95,7 @@ namespace ChessFight.PawnRush.Editor
             EditorPrefs.SetBool(PrefKey, !On);
             SessionState.SetBool(SessionKey, false);
             Apply();
-            Debug.Log("[seoungtest] 대연회장만 띄우기 " + (On ? "켬" : "끔"));
+            Debug.Log("[seoungtest] 금고실만 띄우기 " + (On ? "켬" : "끔"));
         }
 
         [MenuItem(MenuPath, true)]
