@@ -16,67 +16,69 @@ using R = ChessFight.Network.RoyalVaultRules;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R725, rebuilt for R927: the Royal Vault (Late_3-3_RoyalVault, a draft for the late obstacle slot) after its concept-art
-    // rework and spec v5's build ("the 2:30 vault", Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT_SPEC_v5.md: the c4 layout, the v4
-    // devices and Act 3, the Royal Mint; spec v3's sections 5 and 6 before it) crossed by twelve test bots in Play Mode. The
-    // lifecycle, the scene, the bodies, the unstick jump, the watches and the records are R725's (the carriage yard's
-    // harness, CarriageYardBotTest); the routes and every decision are worked out in the section frame
+    // R725, rebuilt for R928: the Royal Vault (Late_3-3_RoyalVault, a draft for the late obstacle slot) as spec v6 builds it -
+    // one way through (Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT_SPEC_v6.md, spec v5 where v6 is silent) - crossed by twelve test
+    // bots in Play Mode. The lifecycle, the scene, the bodies, the unstick jump, the watches and the records are R725's (the
+    // carriage yard's harness, CarriageYardBotTest); the way and every decision are worked out in the section frame
     // (section.transform.InverseTransformPoint) from RoyalVaultRules alone - the beats are its table (RoyalVaultBuilder.Beats
-    // builds the section's from it; R.BeatName keys every report line), the floors its tiers, and the bots never retype a
-    // device number. The vault is instantiated alone at the origin under an inactive holder and configured as slot 5 before
-    // it wakes (option A), and twelve real ragdoll pawns with the Pawn Rush movement and skills cross it:
+    // builds the section's from it; R.BeatName keys every report line), the floors its tiers - but for the one device whose
+    // state is no function of the clock, the great scales: the bots read their roll and pitch live from the scene's
+    // VaultScales and put them through the Rules (ScalePanTop, ScaleStep). The bots never retype a device number. The vault is
+    // instantiated alone at the origin under an inactive holder and configured as slot 5 before it wakes (option A), and
+    // twelve real ragdoll pawns with the Pawn Rush movement and skills cross it:
     //   Run     blind and never sprinting: walks into every device as it comes - it still hops the coins (the pistons' tops as
-    //           they stand, the key's swing as it comes), jumps a bar that lies low as it comes and climbs the face at the
-    //           nearest file at once (it could not cross them without); on the east gallery it walks its roll lane's middle
+    //           they stand, the gems as they swing), the bridge's gaps and the scales' (the next pan as it stands) and climbs
+    //           the face at the nearest file at once (it could not cross them without); on the roof it walks its line
     //   Sprint  sprints, and times each device with the sprint's speed and small margins; lunges up the face
     //   Jumper  a careful sprinter: times each device at the run's speed (its stamina may be out) with wide margins - and runs
-    //           where it times (the coins, the low path, the gallery) - waits for a free coin top and changes lane on the
-    //           rest, waits at the face's foot for the file's lamp and its stamina
-    // Every combination of fork 1 (the coins / the low path), fork 2 (the walkway, the climb and the roof / the bridge, the
-    // press court, the leaf strip and the east gallery) and fork 3 (the chandeliers / the carts) is run by each policy over two
-    // runs (Place); a probe runs one stretch from its own checkpoint to its own finish line, its fork-2 and fork-3 branches
-    // forced where it has one (ParseArgs). A fall goes back, after the kill volume's delay, to the highest checkpoint the bot
-    // reached, as the playtest does (D12: a safe pawn never reaches the risky branch's 3-4, nor a risky one 5-6), and on from
-    // there (Resume); every hit (YardKit.HitGiven, the climb drawers' VaultDrawerPunch too, and RollingSpawner.Hit for the
-    // rolls), wait, fall, climb and anomaly - stuck, flung, pinned (also under the press die and the stamp dies, under a bar,
-    // in a door leaf's quarter and in the round door's disc), under a raised pan - is counted per beat, and a device's report
-    // lines count only the crossings that met it (Met). Not people and not online: the bots never shove or grab one another
-    // and never look at a cue; they ask the rules the cues show.
+    //           where it times (the coins, the bridge, the roof, the ramp, the round door) - waits for a free coin top and
+    //           changes lane on the rest, waits at the face's foot for the file's lamp and its stamina
+    // One way: spec v6 1's beats A..M in order with the checkpoints CP0..CP7 (Route). Each policy's four bots run every probe;
+    // a probe runs one stretch from its own checkpoint to its own finish line (ParseArgs, Through). A fall goes back, after the
+    // kill volume's delay, to the highest checkpoint the bot reached, as the playtest does, and on from there (Resume); every
+    // hit (YardKit.HitGiven, the climb drawers' VaultDrawerPunch too, and RollingSpawner.Hit for the ramp's rolls), wait, fall,
+    // climb and anomaly - stuck, flung, pinned (also in the round door's disc), unrecovered - is counted per beat, a fall at the
+    // beat of the column the bot stood in (DropBeat), and a device's report lines count only the crossings that met it (Met).
+    // Not people and not online: the bots never shove or grab one another and never look at a cue; they ask the rules the
+    // cues show. Where they would crowd they take places (Claim), a table each: the bridge's front at J1's north edge and its
+    // rest cell, the roof's joints, the scales' lips and pans, the round door.
     //
-    // Spec v5 (R927): the c4 ways (the walkway straight on from J1's middle, stair 2 and the east gallery on the safe side); the
-    // coin pistons and the gold key timed through TowerHopOk and KeyClearFor (Towers), the low path's belt trodden while a bot
-    // waits on it (Hold) and timed at the ground speed over it, the gallery's rolls met in the lane the schedule's query picks
-    // (Rolls: the same RollingSchedule as the spawner's), its coins stepped aside from inside the lane (R.CoinDodge) and its
-    // bars jumped; the hammers' knock-off falls back to CP2 with no change of policy. The forks are measured between common
-    // ends (spec v5 6): fork 2 from arriving on J1 to the north line on the terrace (NorthLine, the hips NorthBack short of
-    // ForkTwoEndZ, walked straight on from either branch, inside CP7's box), fork 3 from stepping up to the terrace's north
-    // edge at the branch's own way on (the chandeliers' lip or a cart dock, the waits there in) to standing on the mint
-    // landing. R-F1..R-F6 (rework notes 8): a fall counts at the beat of the column the bot stood in (DropBeat); a door half's
-    // switch lines up before the leaves' sweep; device lines count met crossings; the fork-1 finish and J1's arrival need feet
-    // on J1's tier; the climb's feet and queue keep 0.8 m and more off the landing's open sides; a fall from the wall ends the
-    // climb. Act 3 (spec v5 4.2-4.9, its controllers R927's second part): the chandeliers hopped deck to deck on their line, one
-    // bot at a time from a place at the lip, the careful bots setting off only when every deck ahead holds while their feet
-    // are on it (ChandelierGoes); the carts boarded at their docks while docked with the time to step on, ridden on a seat and
-    // left at the far dock; the ramp's rolls met as the gallery's (its own lane, its bars jumped where the slope still lets a
-    // hop clear them); the stamps crossed pocket to pocket; a pan boarded with a hop while down, stepped off north while up;
-    // the round door taken in single file on its middle line; the board crossed square to square over squares that stay shut.
-    // The Act 3 probes: fork3risky and fork3safe from CP7 to the mint landing, mint from CP8 through the round door, board from
-    // CP9 off the board's far end.
+    // The controllers (spec v6 7), each a step of the way:
+    //   coins    (B, Towers) two lanes x -+TowerLaneX, top to top; before a hop off or onto a piston row or over a gem's gap the
+    //            Sprint and the Jumper hold within HopDecide of the edge until RoyalVaultRules.CoinHopGoes - the pistons' tops
+    //            and the three gems - holds for their take-off, their margin either side
+    //   bridge   (D, Hammer: hammer 1's step and hammer 2's) a hop over each of the bridge's four gaps; on a turning coin every
+    //            bot's move is set against the coin's carry (AgainstCarry), so it goes, or holds its spot, over the ground. The
+    //            careful bots cross each hammer's zone while the head stays up for their way through and a margin
+    //            (HammerSinceClear, HammerClearFor) - hammer 1 from a front place at J1's north edge, hammer 2 from a place in
+    //            the rest cell on coin 2 (both zones in one clear window take 4.0 m/s, more than a sprint); the Run walks through
+    //   climb    (E, ClimbFace) five files, two feet a file, a queue on the landing's ends: the Run takes hold at once, the
+    //            others on the file's Go lamp with the band crossing inside the drawer's rest (ClimbSafeToLatch)
+    //   roof     (F, Cell) cell by cell: the careful bots wait in the railed joints and cross a drawer's cell while its sweep
+    //            stays off their line (DrawerSafeToCross), a jet's while it stays calm (WindSafeToCross), a margin either side
+    //            and a place in the next joint theirs; the Run walks its line blind
+    //   drop     (G, Drop) off the walk's open north edge onto the terrace, 2 m down
+    //   scales   (H, Scales) a column - its lip on the terrace, its south pan, its north pan, the mint landing's lip - single
+    //            file on its line, every hop a jump and a dive (R928, the user's 3.3 m "점프+슬라이딩" gaps: Shove, the left
+    //            click, pressed in the air): the careful bots go only when a jump and a dive carries onto the live tops (where
+    //            they will be at the take-off and as the body comes down) with a margin of rise, diving as late as still carries
+    //            (DiveDelay: a dive too soon slides on off a pan's far side), and wait otherwise; the Run hops as it comes and
+    //            dives DiveAfter on. The scalesjump probe jumps without diving: a jump alone must never come down on a pan
+    //   ramp, round door, board   (J-L: Ramp, VaultDoor, Board) as R927 built them, at their new places
     //
     // The climb (spec v3 D2-D3; R725 had none): Grab held and the move into the face, through the same CharacterCommand as
     // every other step. The pawn's own climb (RagdollPawn.UpdateClimb) takes hold when its chest rays find the face, climbs at
-    // its climbSpeed times the piece's Climb, tops out onto V1 by its scripted path, and lets go when a drawer punches it
-    // (VaultDrawerPunch, through IHitReceiver) or its stamina runs dry. This editor assembly does not reference RagdollLab, so
-    // the bots read the pawn's Climbing, ToppingOut, Lunging and ClimbLunges and its lunge numbers (RagdollParams) by
-    // reflection (FindClimbReader), and its stamina through IMiniGamePawn. climbs.csv has one row per latch: the file, its lamp
-    // and the next punch then, the stamina, the outcome (top, punched, dry, topout failed, lost the face, let go, fell), the
-    // seconds, the height and the lunges.
+    // its climbSpeed times the piece's Climb, tops out onto the roof's apron by its scripted path, and lets go when a drawer
+    // punches it (VaultDrawerPunch, through IHitReceiver) or its stamina runs dry. This editor assembly does not reference
+    // RagdollLab, so the bots read the pawn's Climbing, ToppingOut, Lunging and ClimbLunges and its lunge numbers
+    // (RagdollParams) by reflection (FindClimbReader), and its stamina through IMiniGamePawn. climbs.csv has one row per latch:
+    // the file, its lamp and the next punch then, the stamina, the outcome (top, punched, dry, topout failed, lost the face, let
+    // go, fell), the seconds, the height and the lunges.
     //
     // Batch (on a copy of the project, so the user's Editor can keep the original open; never -quit, it exits after Play
     // Mode; with a graphics device for the pictures):
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RoyalVaultBotTest.RunPlayBatch
-    //         [-vaultBotRuns 4] [-vaultBotSeed 7]
-    //         [-vaultBotBeat walk|fork1|hammers|climb|roof|fork2risky|fork2safe|strip|fork3risky|fork3safe|mint|board|full]
+    //         [-vaultBotRuns 4] [-vaultBotSeed 7] [-vaultBotBeat coins|bridge|climb|roof|scales|finale|full]
     //         [-vaultBotPieces pawn|mix] [-vaultBotNoCapture] -logFile <file>
     // (Tools/Run-RoyalVault.ps1 -What Bots does all of it.) Results in Logs/RoyalVaultBots: report.txt (read it - the exit code
     // is 1 only for Play errors and harness failures), crossings.csv, beats.csv, climbs.csv, hits.csv, trace.csv and the
@@ -90,24 +92,19 @@ namespace ChessFight.PawnRush.Editor
         const string Folder = "Logs/RoyalVaultBots";
         const string Report = "report.txt", CrossingsFile = "crossings.csv", BeatsFile = "beats.csv", ClimbsFile = "climbs.csv",
                      HitsFile = "hits.csv", TraceFile = "trace.csv";
-        // crossings.csv: who, its branches (and where it arrived on J1, fork 2's start), the outcome, the watches and the fork
-        // times first (fork 2 from J1 to the north line, fork 3 from the north edge to the mint landing), then each device in the
-        // order the ways meet it (the coins with their pistons and the key, the low belt, the bars and doors; the hammers, the
-        // climb, the roof; the bridge, the press, the leaves, the gallery's rolls; the chandeliers, the carts; the ramp, the
-        // stamps, the pans; the round door, the board). Per-beat sums are beats.csv's, every latch on the climb face is a
-        // climbs.csv row.
+        // R928: crossings.csv - who, its coin lane, the outcome and the watches first, then each device in the order the way
+        // meets it: the coins with their pistons and the three gems; the bridge's hammers, rest cell and hops; the climb; the
+        // roof's drawers, jets and drop; the scales; the ramp; the round door; the board. Per-beat sums are beats.csv's, every
+        // latch on the climb face is a climbs.csv row.
         const string CrossingsHeader =
-            "run,seed,bot,policy,piece,branch1,branch2,branch3,lane,from,finished,seconds,downs,staggers,falls,respawns,unrecovered_falls,lost_s," +
-            "stuck,flung,pinned,blind_gaveup,probe,max_speed,max_rise,alone_s,fork1_s,fork2_s,fork3_s," +
-            "coin_falls,piston_falls,key_downs,coin_wait,key_wait," +
-            "low_belt_s,bar_wait,bar_downs,bar_jumps,bar_unders,bar_pins,door_wait,door_shoves,door_pins," +
-            "hammer1_wait,hammer2_wait,hammer_downs,hammer_double,both_hammers,cell_stop,walkway_falls," +
+            "run,seed,bot,policy,piece,lane,finished,seconds,downs,staggers,falls,respawns,unrecovered_falls,lost_s," +
+            "stuck,flung,pinned,blind_gaveup,probe,max_speed,max_rise,alone_s," +
+            "coin_falls,piston_falls,coin_wait,gem_wait,gem_downs,ruby_downs,emerald_downs,diamond_downs," +
+            "hammer1_wait,hammer2_wait,hammer_downs,hammer_double,cell_stop,bridge_hops,bridge_falls," +
             "climb_wait,climb_tries,climb_s,punches,climb_stamina,lunges,topout_fails,latch_misses," +
-            "drawer_wait,drawer_downs,roof_falls,hops,hop_falls," +
-            "bridge_s,press_wait,press_downs,press_pinches,leaf_wait,leaf_switches,slides,strip_falls,strip_belt_s," +
-            "gallery_wait,gallery_downs,gallery_staggers,gallery_jumps," +
-            "chandelier_wait,chandelier_falls,chandelier_slides,chandelier_hops,cart_wait,cart_falls,cart_track,cart_boardings," +
-            "ramp_wait,ramp_downs,ramp_staggers,ramp_jumps,stamp_wait,stamp_downs,stamp_pinches,pan_wait,pan_misses,under_pan,pan_hops," +
+            "drawer_wait,wind_wait,drop_wait,drawer_downs,wind_blowoffs,roof_falls," +
+            "scale_column,scale_wait,scale_stall_s,scale_hops,scale_falls," +
+            "ramp_downs,ramp_staggers,ramp_jumps," +
             "round_door_wait,round_door_shoves,round_door_pins,board_wait,board_falls,board_sidesteps,tile_let_throughs";
         const string BeatsHeader = "run,bot,beat,t_in,t_out,downs,falls,waits,probe,policy,piece,hits,lost_s";
         const string ClimbsHeader = "probe,run,bot,policy,piece,try,file,t,lamp,punch_in_s,safe,stamina,outcome,seconds,height_m,lunges,x";
@@ -117,157 +114,98 @@ namespace ChessFight.PawnRush.Editor
         const string SectionPath = "Assets/Prefabs/PawnRushSections/Late_3-3_RoyalVault.prefab";
         const string PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
         const int BotCount = 12, Slot = 4, TeamSize = 6;
-        // Seconds: the whole test (ten full runs, the physics slower than real time); a full (or walk) crossing (spec v5 7: 95 %
-        // through within 300 s); a one-stretch probe (a whole fork-2 branch with its falls fits); a probe from CP7, CP8 or CP9
-        // (Act 3's: twelve bots queue at one device there - the chandeliers' line, a cart's seats, the pans, the round door); the
-        // trace's step; the settle before a run.
+        // Seconds: the whole test (ten full runs, the physics slower than real time); a full crossing (spec v6 7: 95 % through
+        // within 300 s); a one-beat probe (its falls fit); the finale probe (R928: the ramp, the round door - twelve bots queue
+        // there, single file - and the board); the trace's step; the settle before a run.
         const float RuntimeLimit = 4800f, FullLimit = 300f, BeatLimit = 90f, TailLimit = 180f, TraceStep = .2f, SettleSeconds = 1f;
 
         // ------------------------------------------------------------------ the bots' rules (harness policy; device numbers are RoyalVaultRules')
 
-        // A bot standing still at a wait line takes about this long to come up to speed: the bars' and the doors' time models add
-        // it to a start from standing (Standing).
+        // A bot standing still at a wait line takes about this long to come up to speed: the time models add it to a start from
+        // standing (Standing).
         const double Startup = .25;
-        // Coins: a jump goes within this of the edge; the Jumper waits while another stands this near the next top's middle; a
-        // hop has come down once the hips are this near their ground (a pawn stands them 0.26 m up).
+        // A jump goes within TakeoffEdge of the edge (the coins', R928 the bridge's gaps and the scales' too); the Jumper waits
+        // while another stands TopTaken near the next coin top's middle; a hop has come down once the hips are Touchdown near
+        // their ground (a pawn stands them 0.26 m up).
         const float TakeoffEdge = .2f, TopTaken = 1.3f, Touchdown = .45f;
-        // The coin pistons and the gold key (v5 3.1-3.2): the Sprint and the Jumper decide a hop off or onto a piston row, or off
-        // row KeyRow through the key's band (Timed), once they stand within HopDecide of the edge (or land nearer): they set off
-        // only when the hop works (TowerHopOk) at their take-off and HopMargin either side of it and, off row KeyRow, when the key
-        // also keeps off their lane (KeyClearFor) from the body's front meeting its band to its back leaving it, HopMargin either
-        // side (KeyGoes); else they hold where they stand. Once on their way they jump (a bot stopping at the edge slid off it,
-        // R725). The Run hops blind, as it comes.
+        // The coin pistons and the gems (R928, spec v6 2): the Sprint and the Jumper decide a hop off or onto a piston row, or
+        // over a gem's gap (Timed), once they stand within HopDecide of the edge (or land nearer): they set off only when the
+        // pistons let the hop land (TowerHopOk) at their take-off and HopMargin either side of it, and when CoinHopGoes - the
+        // landing and the gem's swing - holds from the moment the hips pass the edge, HopMargin either side (HopHeld); else they
+        // hold where they stand. Once on their way they jump (a bot stopping at the edge slid off it, R725). The Run hops blind.
         const float HopDecide = 1.2f;
         static double HopMargin(Policy rule) => rule == Policy.Jumper ? .25 : .1;
-        // Bars (V02'): three lines across the low path BarLane apart; each wait line stands BarWaitBack before its bar (room for a
-        // sprinter's run-up to the jump's window); a bar is behind a body BarPastExtra past its reach (BarPassHalf). Spec v3 5: a
-        // bar is jumped while it holds low with BarJumpLeft s left at the take-off (the middle of BarJumpWindow at the policy's
-        // speed) and run under while it holds high with BarUnderLeft s left as the body comes under it - the Jumper at the spec's
-        // 0.6 / 0.9 s, the Sprint at its own speed's need (0.49 s over, 0.28 s under) with small margins. Both are judged ahead,
-        // for the moment each would happen, so a bot on its way never stops for a bar it will meet in a good state. R927 (v5
-        // 3.3): the bars stand on the low path's backward belt, so both are judged at the ground speed over it
-        // (LowPathGroundSpeed): at a run the jump's window is shut (BarJumpWindow, under 2.08 m/s) and only the high pose lets a
-        // body through; a sprinter still jumps. A bot waiting on the belt treads it (Hold) rather than ride it back off its spot.
-        const float BarWaitBack = 1.5f, BarPastExtra = .2f, BarLane = 1.4f;
-        static double BarJumpLeft(Policy rule) => rule == Policy.Jumper ? .6 : .55;
-        static double BarUnderLeft(Policy rule) => rule == Policy.Jumper ? .9 : .55;
-        // Doors (V03'): a half is crossed on a line DoorLaneIn from its middle toward the low path's (its own leaf reaches there
-        // later and leaves it sooner), three places DoorPitch apart; the wait line stands DoorWaitBack before the hinge line. A
-        // bot goes through the half whose leaves stay off its line (BulkheadBlocked) from its body's way into their sweep to its
-        // way out (DoorIn..DoorOut, the Rules' fork 1 model's span), DoorMargin either side.
-        const float DoorWaitBack = 1f, DoorLaneIn = .4f, DoorPitch = .3f;
-        static double DoorMargin(Policy rule) => rule == Policy.Jumper ? .3 : .1;
-        // Hammers: each wait line stands this far before its zone (R725).
-        const double HammerWaitBack = .5;
-        // The climb (V13): six feet, two a file FootPair apart about its middle - an outer file's pair moved in until its outer
-        // foot stands FootInset off the landing's open side (R927 R-F5: 0.25 m of body there before) - the hips FootBack off the
-        // face's front (the pawn's chest rays reach 0.53 m: a step in and it takes hold, LatchLag later); queued on the landing
-        // (FootInset off its sides too) while all six are taken; a foot is free again once its climber's hips are over ClimbFreeY
-        // (past the band) or it is off the face. Jumper
-        // and Sprint take hold on the file's Go lamp, and only when the body's band crossing at their piece's climb
-        // (ClimbSafeToLatch) stays LatchMargin inside the drawer's rest either way, with the stamina for the climb and
-        // StaminaSpare s of the bar more; the Run takes hold at once. A latch that never takes within LatchTimeout (the climb's
-        // cooldown after a let-go, a body in the way) is tried again from the foot. On the wall: Grab held and the move into the
-        // face, which the wall reads as up; the Sprint also lunges whenever its stamina covers the lunge and the rest of the climb
-        // with LungeSpare s to spare and the lip is more than half a lunge away (the chest, ClimbChest over the hips, meets the lip
-        // first). Off the wall short of the roof is judged once the bot stands again, or after OffWallJudge s: a climb whose hips
-        // came TopReach under the face's top, or that was on the scripted path onto it, is a failed top-out.
-        const float FootBack = .7f, FootPair = .8f, FootInset = .8f, LatchTimeout = 1.2f, TopReach = .7f, ClimbChest = .2f, OffWallJudge = 1.5f;
+        // The bridge (R928, spec v6 3). A bot on a coin cancels its carry across the way and goes on at what is left (Drive's
+        // AgainstCarry, HammerGoes' BridgeSeconds), so where it crosses matters: a zone takes longer on the side the coins carry
+        // it against the way - hammer 1's least east of the coins' middle line, hammer 2's (half over coin 3, the fastest) west
+        // of it: at a run 2.9 and 3.1 s there against the still floor's 2.8 s, and from x 1.2 east hammer 2's cannot keep the
+        // Jumper's margins. So BridgeFront front places at J1's north edge, the hips BridgeWaitBack short of it, on lines
+        // BridgePitch apart about FrontX (more bots queue on J1's ends, J1QueueSpot), and RestPlaces places in the rest cell on
+        // coin 2's middle line across, BridgePitch apart about RestX (coin 2 carries a body there at 0.5 m/s at most). The Run's
+        // lines BridgePitch apart about the middle line, by its number; on all of them a seam's widest is 0.89 m, well within a
+        // level hop. A bot stopped on coin 1 holds ZoneLineBack short of hammer 1's zone. The margins either side of a zone's
+        // crossing (HammerGoes), the Jumper's the wider.
+        const int BridgeFront = 3, RestPlaces = 3;
+        const float BridgePitch = .8f, BridgeWaitBack = .6f, FrontX = .8f, RestX = -.8f, ZoneLineBack = .6f;
+        static double HammerMargin(Policy rule) => rule == Policy.Jumper ? .3 : .15;
+        // The climb (V13): ten feet, two a file FootPair apart about its middle - an outer file's pair moved in until its outer
+        // foot stands FootInset inside the face's side (R928: five files on x -5..5, the landing railed beside the face) - the
+        // hips FootBack off the face's front (the pawn's chest rays reach 0.53 m: a step in and it takes hold, LatchLag later);
+        // queued on the landing's ends (QueueSpot) while all ten are taken; a foot is free again once its climber's hips are over
+        // ClimbFreeY (past the band) or it is off the face. Jumper and Sprint take hold on the file's Go lamp, and only when the
+        // body's band crossing at their piece's climb (ClimbSafeToLatch) stays LatchMargin inside the drawer's rest either way,
+        // with the stamina for the climb and StaminaSpare s of the bar more; the Run takes hold at once. A latch that never takes
+        // within LatchTimeout (the climb's cooldown after a let-go, a body in the way) is tried again from the foot. On the wall:
+        // Grab held and the move into the face, which the wall reads as up; the Sprint also lunges whenever its stamina covers the
+        // lunge and the rest of the climb with LungeSpare s to spare and the lip is more than half a lunge away (the chest,
+        // ClimbChest over the hips, meets the lip first). Off the wall short of the roof is judged once the bot stands again, or
+        // after OffWallJudge s: a climb whose hips came TopReach under the face's top, or that was on the scripted path onto it,
+        // is a failed top-out.
+        const float FootBack = .7f, FootPair = .8f, FootInset = .5f, LatchTimeout = 1.2f, TopReach = .7f, ClimbChest = .2f, OffWallJudge = 1.5f;
         static float ClimbFreeY => (float)R.ClimbBandHigh + .5f;
         const double LatchLag = .2, LungeSpare = .5;
         static double LatchMargin(Policy rule) => rule == Policy.Sprint ? .15 : .35;
         static double StaminaSpare(Policy rule) => rule == Policy.Sprint ? .8 : 1.5;
-        // Roof drawers (V08, R725's shelf rule): each wait line stands DrawerWaitBack before where the drawer reaches a body's
-        // front (its box's near end less the body's half), and a crossing is timed from it to past the drawer (DrawerCross).
-        const double DrawerWaitBack = .35;
-        // A drawer's knockdown carries the body off the ledge's open edge into the pit. Until it is on its feet again, and at most
+        // The roof's gauntlet (R928, spec v6 4): JointPlaces places in each railed joint, the hips on its middle line - before a
+        // jet's cell on the jet's side, the first JetHug off its wall (a body within 0.88 m of it is not carried off the walk in
+        // one blow) and the others JetPitch on across; elsewhere the walk's middle first, then JointPitch either side (the Run's
+        // lines too, by its number); the first joint's queue on the apron (ApronQueueSpot). The margins either side of a cell's
+        // crossing (CellGoes).
+        const int Joints = R.RoofCellCount + 1, JointPlaces = 3;
+        const float JointPitch = 1.4f, JetHug = .6f, JetPitch = 1.2f;
+        static double RoofMargin(Policy rule) => rule == Policy.Jumper ? .2 : .1;
+        // A drawer's knockdown carries the body off the walk's open edge into the pit. Until it is on its feet again, and at most
         // DrawerCarry s, what the carry does to it is reported besides (CarryWatch); the watches judge it as everywhere else.
-        const float DrawerCarry = 5f;
-        // The fork models' middle speed: what Sprint and Jumper average once their stamina is out (R725).
-        const double ForkSpeed = 3.1;
-        // Leaves (V09'): Sprint and Jumper walk a row on its leaves' inner edge (StripRowX, a body clear of the belt: a lift tips
-        // it onto the belt, never into the hole by the rail), every other bot LeafSpread further out, the blind Run down the
-        // leaves' middle; LeafAhead the look-ahead along a row. The careful bots enter the row that stays flat the longer once it
-        // does for LeafEnter s, and on their row's warning cross the belt onto the other once that one lies flat for LeafTake s
-        // (R725's plate numbers).
-        const float LeafSpread = .5f, LeafAhead = 2.5f;
-        static double LeafEnter(Policy rule) => rule == Policy.Jumper ? 2.0 : 1.2;
-        static double LeafTake(Policy rule) => rule == Policy.Jumper ? 1.5 : 1.0;
-        // A slide: the hips no more than DeckStand over a leaf's deck (OnFeet's height) while it tilts past PlateSlipAngle.
-        const float DeckStand = .8f;
-        // The east gallery's rolls (V15; the gallery step takes stair 2 with it): the Run walks its roll lane's middle line, blind
-        // (a coin knocks it down, a bar staggers it). The others take the lane whose bars they would meet the fewer of on the way
-        // up (PickRollLane: the schedule's query, Rolls), walk the line RollAside off its middle toward the floor's middle and
-        // jump each of its bars at the middle of the presses that keep the feet over it while it passes the body (RollJump). The
-        // coins' "step aside" (v5 3.5), inside the lane: a coin is a disc to RollingSpawner, striking only bodies within
-        // RollBigThick / 2 + RollStrikeReach of its mid-plane, so a body whose middle is R.CoinDodge (0.62 m) or more off its
-        // lane's line is passed; the line keeps DodgeSpare more for the arms and the bot's drift, and stays out of the other
-        // lanes' reach (a bar's is all but 0.1 m of its lane: AssertReachable). A roll's reach is judged RollSpare past
-        // RollingSpawner's (R.RollStrikeReach, round a bar's log and a coin's rim).
-        const float DodgeSpare = .2f, RollSpare = .03f;
-        static float RollAside => Fl(R.CoinDodge) + DodgeSpare;
-        static float RollReach => Fl(R.RollStrikeReach) + RollSpare;
-        // Fork 2's end and fork 3's start (spec v5 6, common ends): the north line on the terrace (the hips NorthBack short of
-        // ForkTwoEndZ, inside CP7's box, so every way on to fork 3 passes the checkpoint), walked straight on from wherever either
-        // branch comes onto the terrace (the drop, the gallery's end) and then along it to the bot's fork-3 entry; fork 3 starts
-        // once the hips stand EdgeReach or nearer short of the terrace's north edge at the chandeliers' lip or a cart dock (the
-        // waits there in, as the Rules' model) and ends standing on the mint landing. R927 (Act 3's controllers): EdgeReach 0.5 ->
-        // 1.2 m - the front places at the lip and the docks stand RunUp short of the edge (a run-up for the chandeliers' hop)
-        // and a bot holds them within 0.3 m - the same for both branches, so the balance between them keeps; the Rules' models
-        // start the hips BodyHalf short, about 0.35 s later at a run.
-        const float NorthBack = 1.5f, EdgeReach = 1.2f;
-        static float NorthLine => Fl(R.ForkTwoEndZ) - NorthBack;
-        // Act 3 (spec v5 4.2-4.9, R927). Where a bot waits to hop or to step on: RunUp short of the edge it goes off (a hop from a
-        // standing start right at an edge carries too little; a run-up of 0.8 m is the run's top speed and more).
-        const float RunUp = .8f;
-        // The chandeliers (V16): their line x ChandelierX (the decks are round: off it the gaps widen) taken by one bot at a time
-        // from LipPlaces places at the lip, LipPitch apart (the line's in the middle; the others hold theirs until it frees, and
-        // more queue west of them, LipQueueRow apart); a bot sets off from the line's place once the first deck and
-        // the gap before it are free of other bots (DeckFree either side of the line) - the Run at once, the Sprint and the
-        // Jumper only when every deck ahead holds (ChandelierHolds) while their feet are on it, at their pace and DeckMargin either
-        // side (ChandelierGoes: the hips run on along the line, take off TakeoffEdge short of each edge and come down the flat
-        // hop's carry on). On a deck a careful bot goes on unless the way on fails even at no margin and a wait at its spot
-        // (RunUp short of the far edge) can still make it (WaitHelps): the decks tip one after another toward the lip, so a deck
-        // seldom outlasts its neighbour's tip and stopping on one is the exception. The Run never waits for a deck.
-        const int LipPlaces = 3;
-        const float LipPitch = 1.3f, LipQueueRow = .9f, DeckFree = 2.2f;
-        static double DeckMargin(Policy rule) => rule == Policy.Jumper ? .25 : .1;
-        // The carts (V17): the Run takes the nearer dock, the others the track whose cart they can step onto soonest after the
-        // walk there, the bots already waiting for it counted (ChooseTrack, CartSeats a ride); DockPlaces places at the dock in
-        // rows of two (DockAcross either side of the track's middle, DockRow apart; more queue behind), the front row stepping on
-        // while the cart stands docked south - the Run whatever is left, the others with the time to get the whole body onto the
-        // deck (CartBoardNeed) and CartMargin more; a seat on the deck (the front two first, SeatAcross either side, SeatFront
-        // ahead of its middle and SeatBack behind it: inside the rims), held while it rides (the seat rides with the deck), and
-        // off north onto the mint landing once it docks there - the Run at once, the others with the time to get off
-        // (CartAlightNeed) and CartMargin more, else it rides back and comes again.
-        const int CartSeats = 4, DockPlaces = 6;
-        const float DockAcross = .55f, DockRow = .8f, SeatAcross = .5f, SeatFront = .45f, SeatBack = .6f;
-        static double CartMargin(Policy rule) => rule == Policy.Jumper ? .6 : .3;
-        // The stamps (V18): each die from its wait line StampWaitBack short of its band (the pockets' between them: a body there
-        // is clear of both dies), the careful bots deciding on the way up to it (StampGoes: the die clear from their body's way
-        // into its band to its way out, at their pace, StampMargin either side); the Run walks straight on. Lanes StampPitch apart
-        // across the line (six, so a pocket holds two a lane).
-        const float StampWaitBack = .35f, StampPitch = 1.9f;
-        static double StampMargin(Policy rule) => rule == Policy.Jumper ? .3 : .1;
-        // The pans (V19): the Run takes the nearer, the others the one it can board soonest (the bots waiting for it counted,
-        // PanSeats a ride); PanPlaces places in front of it (rows of two PanAcross either side of its middle, RunUp short of its
-        // round and PanRow apart; more queue behind), the front row boarding while it sits down - the Run whatever is left, the
-        // others with the time to land on its deck (PanBoardNeed: walking over its 0.25 m lip, the pawn's step-up; a hop
-        // PanHopEdge short of its edge only if the Rules raise the lip over it, PanHop) and PanMargin more; a seat on its north half
-        // (PanSeatAcross either side, PanSeatOn north of its middle) held while it rises; off north through its landing while it
-        // stands up (|x - PanX| <= PanLandingHalf, the gap 0.2-0.3 m on the seats' lines) - the Run at once, the others with the
-        // time to get across (PanOffNeed) and PanMargin more, else it rides down and up again (PanWatch counts the miss).
-        const int PanSeats = 2, PanPlaces = 4;
-        const float PanAcross = .7f, PanRow = .75f, PanHopEdge = .45f, PanSeatAcross = .6f, PanSeatOn = .9f;
-        static double PanMargin(Policy rule) => rule == Policy.Jumper ? .5 : .2;
+        // R928: a fall in the roof's beat within WindFall s of the hips in a blowing jet's box, and not swept by a drawer since,
+        // is a wind blow-off.
+        const float DrawerCarry = 5f, WindFall = 4f;
+        // The drop (R928): a careful bot walks off its last joint only while no other bot stands on the terrace within
+        // DropClear of where it comes down (DropOn past the walk's edge).
+        const float DropClear = 1.2f, DropOn = .9f;
+        // The great scales (R928, spec v6 5). Where a bot waits to hop: RunUp short of the edge it goes off (a hop from a standing
+        // start right at an edge carries too little; a run-up of 0.8 m is the run's top speed and more). A column's places are
+        // single file on its line, ScaleFile apart, ScaleSlots of them on each of its floors - at its lip on the terrace, on its
+        // south pan, on its north pan (more bots queue behind the lip, ScaleQueueSpot) - and the bot on a floor's first place
+        // decides. A careful hop wants ScaleHopOk with RiseMargin of rise to spare; a careful bot that has stood at a first place
+        // ScaleStallBreak s without going drops that margin and, with the stamina, times the hop at its sprint (no stall for ever
+        // under a crowd's weight, spec v6 7). The startup check simulates the scales ScaleSettle s from level, then two of their
+        // sways' common periods (ScaleSwayCommon: 7 and 5.5 s).
+        // R928: RunUp 1.5 m (was 0.8): the 3.3 m dive gaps want the sprint's speed at the take-off.
+        const float RunUp = 1.5f, ScaleFile = 1f, ScaleStallBreak = 6f;
+        // R928: a dive's chest must come down DiveSpare past the far edge, and no careful bot dives later than DiveLatest after
+        // its take-off (the jump has come down by about 0.69 s).
+        const double DiveSpare = .3, DiveLatest = .5;
+        const int ScaleSlots = 2;
+        const double ScaleSettle = 10, ScaleSwayCommon = 77;
+        static double RiseMargin(Policy rule) => rule == Policy.Jumper ? .1 : .05;
         // The round door (V10'): DoorPlaces places fanned out in front of it (DoorFan, the first on its middle line DoorPlaceBack
-        // short of the wall), a bot moving up as one frees; from the first one through the doorway on its middle line (its sill
-        // is flat only within 0.48 m of it) once the bot ahead is DoorFollow on - the Run whenever the door is passable, the
-        // others when it stays passable (DoorPassableFor) from DoorMargin before the body's way in (RoundDoorIn) to DoorMargin
-        // after its way out (RoundDoorOut) and they step in before the closing warning (RoundDoorGoes); shoved back out or shut
-        // out, they decide again.
+        // short of the wall), a bot moving up as one frees; from the first one through the doorway on its middle line once the
+        // bot ahead is DoorFollow on - the Run whenever the door is passable, the others when it stays passable (DoorPassableFor)
+        // from DoorMargin before the body's way in (RoundDoorIn) to DoorMargin after its way out (RoundDoorOut) and they step in
+        // before the closing warning (RoundDoorGoes); shoved back out or shut out, they decide again.
         const int DoorPlaces = 12;
         const float DoorPlaceBack = 1f, DoorFollow = 1.2f;
+        static double DoorMargin(Policy rule) => rule == Policy.Jumper ? .3 : .1;
         // The board (V20): out of the doorway onto rank 1 at the bot's file (StartFile: files 2..7, never x 0, the 2 cm seam
         // between d and e), then square to square. The Run walks up its file blind. The others make for the square ahead when
         // it stays shut (BoardShutFor) from their way there until BoardDwell s after, else for a square beside them from which
@@ -277,51 +215,46 @@ namespace ChessFight.PawnRush.Editor
         // it still stays shut their way there and half BoardDwell more.
         static double BoardDwell(Policy rule) => rule == Policy.Jumper ? 1.5 : 1.0;
         static double BoardLeave(Policy rule, double v) => Startup + (R.BoardSquare / 2 + R.BodyHalf) / v + (rule == Policy.Jumper ? .3 : .15);
-        // Falls: a bot whose hips drop this far under where they were when it last stood is on its way down (no floor of the vault
-        // lies that far under the one next to it but the climb's, which only a punch drops a body down, onto the landing, V2's
-        // drop, which ends on the terrace it then stands on, and the scale room's under the balcony and the raised pans, which
-        // ends on the room's floor). R927 (R-F1): the fall counts at the beat of the column the bot stood in (DropBeat).
+        // The ramp's rolls (V15): the Run walks its roll lane's middle line, blind (a coin knocks it down, a bar staggers it). The
+        // others take the lane whose bars they would meet the fewer of on the way up (PickRollLane: the schedule's query,
+        // Rolls), walk the line RollAside off its middle toward the ramp's middle and jump each of its bars at the middle of the
+        // presses that keep the feet over it while it passes the body (RollJump; up the slope none does). The coins' "step
+        // aside" (v5 3.5), inside the lane: a coin is a disc to RollingSpawner, striking only bodies within RollBigThick / 2 +
+        // RollStrikeReach of its mid-plane, so a body whose middle is R.CoinDodge (0.62 m) or more off its lane's line is
+        // passed; the line keeps DodgeSpare more for the arms and the bot's drift, and stays out of the other lanes' reach (a
+        // bar's is all but 0.1 m of its lane: AssertReachable). A roll's reach is judged RollSpare past RollingSpawner's
+        // (R.RollStrikeReach, round a bar's log and a coin's rim).
+        const float DodgeSpare = .2f, RollSpare = .03f, LaneAhead = 2.5f;
+        static float RollAside => Fl(R.CoinDodge) + DodgeSpare;
+        static float RollReach => Fl(R.RollStrikeReach) + RollSpare;
+        // Falls: a bot whose hips drop this far under where they were when it last stood is on its way down (no floor of the
+        // vault lies that far under the one next to it but the climb's, which only a punch drops a body down, onto the landing,
+        // and the roof's walk over the terrace, which the drop ends on). R927 (R-F1): the fall counts at the beat of the column
+        // the bot stood in (DropBeat).
         const float DropBelow = 1.5f;
-        // A crush shell (the crown press's die, a stamp die) lets a floored pawn through its die this long (the builder's ghost:
-        // the sit and 0.6 s).
-        static double CrushGhost(Collider box) => box == dieBox ? R.PressSit + .6 : R.StampSit + .6;
 
-        // The speed a policy times a crossing at: the Jumper the run's, the Sprint the sprint's (the startup checks' nominal pace).
-        static double Speed(Policy rule) => rule == Policy.Jumper ? R.RunSpeed : R.SprintSpeed;
         // The speed a bot times a crossing at in play (Pace): the Sprint the sprint's only while its stamina can carry one (a
         // pawn that ran dry sprints again from RagdollTuning's sprintResume, SprintStamina of the bar), else the run's, which it
         // then moves at - timing a tired sprinter at 3.6 m/s sent it in 30 % late. The Jumper times at the run's and, where it
-        // plans ahead (Drive's RunsAt: the coins, the low path's bars and doors, the gallery, and R927 the chandeliers, the ramp,
-        // the stamps and the round door), also moves at it: a sprint would take it in early.
+        // plans ahead (RunsAt), also moves at it: a sprint would take it in early.
         const float SprintStamina = .3f;
         static double Pace(Bot bot, Policy rule) => rule == Policy.Sprint && Stamina(bot) >= SprintStamina ? R.SprintSpeed : R.RunSpeed;
-        static double HammerNeed(Policy rule, double v) => 2 * R.HammerZoneHalf / v + (rule == Policy.Jumper ? .6 : .3);
-        static double DrawerLine(int i) => R.DrawerZ[i] - R.DrawerLong / 2 - R.BodyHalf - DrawerWaitBack;
-        static double DrawerCross => R.DrawerLong + 2 * R.BodyHalf + DrawerWaitBack;
-        static double DrawerNeed(Policy rule, double v) => DrawerCross / v + (rule == Policy.Jumper ? .3 : .15);
-        static double PressCross(Policy rule, double v) => (R.PressBandZ1 - R.PressBandZ0) / v + (rule == Policy.Jumper ? .4 : .2);
-        // A door's span along the low path: from the shut leaf's near face less a body to the parked leaves' free end and a body.
-        static float DoorIn(int b) => Fl(R.BulkheadZ[b] - R.BulkheadLeafThick / 2 - R.BodyHalf);
-        static float DoorOut(int b) => Fl(R.BulkheadZ[b] + R.BulkheadLeafLength + R.BodyHalf);
+        // The careful model's middle speed (CarefulModel): what Sprint and Jumper average once their stamina is out (R725).
+        const double MidSpeed = 3.1;
         // The stamina (seconds of the bar) a bot takes hold with: the climb's own (ClimbStaminaShare) and StaminaSpare more; the
         // Run only something to hold on with.
         static double StaminaNeed(Bot bot, Policy rule) => rule == Policy.Run ? .4
             : R.ClimbStaminaShare(R.FaceTop - R.FaceFoot, bot.ClimbScale) * R.StaminaSeconds + StaminaSpare(rule);
 
-        enum Probe { Walk, Fork1, Hammers, Climb, Roof, Fork2Risky, Fork2Safe, Strip, Fork3Risky, Fork3Safe, Mint, Board, Full }
+        // R928: the probes, each one stretch of the one way (and the whole of it, full).
+        enum Probe { Coins, Bridge, Climb, Roof, Scales, ScalesJump, Finale, Full }
         enum Policy { Run, Sprint, Jumper }
-        // What a bot does at a node of its way: Pass on to it; North straight on (+z) to its line; a device's own step (Act 3's
-        // steer by their own places and lines: a node's point is only where its step ends).
-        enum Step
-        {
-            Pass, North, Towers, BarWait, DoorWait, HammerWait, Climb, DrawerWait, Hop, Drop, BridgeBelt, PressWait, Leaves, Stair, Gallery,
-            Chandeliers, Carts, Ramp, Stamps, Pans, VaultDoor, Board,
-        }
+        // What a bot does at a node of its way: Pass on to it; a device's own step (each steers by its own places and lines: a
+        // node's point, where it has one, is only where its step ends).
+        enum Step { Pass, Towers, Hammer, Climb, Cell, Drop, Scales, Ramp, VaultDoor, Board }
         // A bot's climb: none yet, at its foot (or queued for one), taking hold (Grab held, into the face), on the wall, on the
         // scripted path onto the top, off the wall short of the roof (on again once it stands on the landing).
         enum ClimbStage { None, Foot, Latch, Wall, Top, Off }
-        // How a careful bot takes the bar ahead: not decided, jumped while it holds low, run under while it holds high.
-        enum BarWay { None, Jump, Under }
 
         // A point of a bot's way (section frame) and what it does there; a Pass is reached within Reach metres flat.
         sealed class Node
@@ -378,23 +311,29 @@ namespace ChessFight.PawnRush.Editor
             public double ClimbScale = 1, LatchMargin;
             public bool LatchSafe = true;
 
-            // the way: its branches, its coin lane, the door half it takes (and whether it has lined up on it, R-F2), its leaf row,
-            // its gallery or ramp roll lane (-1 not chosen yet), its cart track and its pan (-1 not chosen yet; Route chooses
-            // again after a fall), its board file (0 not chosen yet) and the square it makes for there (rank 0: none; forced: a
+            // the way: its coin lane, its line over a device (the bridge's, a roof cell's), its ramp roll lane (-1 not chosen
+            // yet), the scales' column it takes (0 not chosen yet; Route chooses again after a fall) and the floor of the scales it
+            // last stood on, its board file (0 not chosen yet) and the square it makes for there (rank 0: none; forced: a
             // sidestep off a square about to open)
             public readonly List<Node> Route = new List<Node>();
             public int Next;
-            public bool Risky1, Risky2, Risky3, Going, LinedUp, ToForced;
-            public float Lane, LaneSwitchedAt = -99f, GoingAt = -99f;
-            public int Half = 1, Row, RollLane = -1, Track = -1, Pan = -1, BoardFile, ToFile, ToRank;
+            public bool Going, ToForced;
+            public float Lane, Line, LaneSwitchedAt = -99f, GoingAt = -99f;
+            public int RollLane = -1, ScaleCol, ScaleFloor = -1, BoardFile, ToFile, ToRank;
             public int TowerNode;
-            public BarWay Bar;
-            public bool InAir, InHop;
+            // a hop (the coins', the bridge's, the scales')
+            public bool InAir;
             public Vector3 TakeoffAt;
-            public float TakeoffEdge, TakeoffTime = -99f, SettledOn = -99f, RowSwitchedAt = -99f, HopAt = -99f;
+            public float TakeoffEdge, TakeoffTime = -99f, SettledOn = -99f;
             public int TakeoffFrom, TakeoffTo;
-            // when a roof drawer last knocked it down while it has not been on its feet since (DrawerCarry; -99 none)
-            public float DrawerDownAt = -99f;
+            // R928: the scales' dive (the user's "점프+슬라이딩"): how long after this hop's take-off to press it (DiveDelay, chosen
+            // with the hop; -1 none), when (DiveAt, -1 none); the dives pressed and the hops that came down on the next pan
+            public double DiveDelay = -1;
+            public float DiveAt = -1f;
+            public int ScaleDives, ScaleLandings;
+            // when a roof drawer last knocked it down while it has not been on its feet since (DrawerCarry; -99 none), and when its
+            // hips were last in a blowing jet's box (WindFall)
+            public float DrawerDownAt = -99f, BlownAt = -99f;
             // the climb: its foot (climbSlots), its stage, the latch it is on
             public int Foot = -1;
             public ClimbStage Stage;
@@ -403,39 +342,32 @@ namespace ChessFight.PawnRush.Editor
             public R.Cue LatchLamp;
             public double LatchPunchIn;
             public bool LatchWasSafe;
-            // this frame (Plate the leaf, Tip the chandelier deck its ground is; Sliding, DeckSliding: on one past its slip angle)
-            public bool Feet, Waiting, Grab, Sliding, DeckSliding;
+            // this frame
+            public bool Feet, Waiting, Grab;
             public float Ground = float.NaN;
-            public VaultPlate Plate;
-            public VaultTipDeck Tip;
             public string WaitKind;
             // the crossing
             public bool Running, Done;
             public float Started, FinishedAt, LastHit = -99f, LastJump = -99f, CheckTime, PressSince = -1f;
             public Vector3 CheckAt;
             public int Downs, Staggers, Falls, Respawns, Stuck, Flung, Pinned, GaveUpCount, Recovered;
-            public int BarJumps, BarUnders, BarPins, DoorShoves, DoorPins, HammerDouble, ClimbTries, Punches, Lunges, TopoutFails,
-                       LatchMisses, Hops, HopFalls, PressPinches, LeafSwitches, Slides, PistonFalls, RollJumps, StampPinches, PanMisses,
-                       UnderPan, RoundDoorPins, TileLetThroughs;
-            // Act 3 (R927): hops between the chandeliers' floors, slides off a tipping deck (SlideWatch), steps onto a cart, hops onto
-            // a pan, the ramp's bars jumped (the gallery's are RollJumps), sidesteps on the board off a square about to open
-            public int DeckHops, DeckSlides, CartBoardings, PanHops, RampJumps, BoardSidesteps;
-            public float BridgeTime, StripBeltTime, LowBeltTime, Alone, MaxSpeed, MaxRise, Lost;
-            // seconds waited, by kind (Wait's kind: "coin", "key", "bar", "door", "hammer1", "hammer2", "climb", "drawer", "press",
-            // "leaf", "gallery", "chandelier", "cart", "ramp", "stamp", "pan", "round door", "board")
+            public int HammerDouble, ClimbTries, Punches, Lunges, TopoutFails, LatchMisses, PistonFalls, RoundDoorPins, TileLetThroughs,
+                       RampJumps, BoardSidesteps;
+            // R928: hops over the bridge's gaps and from floor to floor of the scales, falls off the roof in a jet's blow, and the
+            // longest unbroken wait at a first place of the scales (Stall; StallSince its start, -1 none)
+            public int BridgeHops, ScaleHops, WindBlowOffs;
+            public float Alone, MaxSpeed, MaxRise, Lost, ScaleStall, StallSince = -1f;
+            // seconds waited, by kind (Wait's kind: "coin", "gem", "hammer1", "hammer2", "climb", "drawer", "wind", "drop",
+            // "scales", "round door", "board")
             public readonly Dictionary<string, float> WaitBy = new Dictionary<string, float>();
             // the devices it met (R-F3): a step it went through, waited at, was hit by or fell at
             public readonly HashSet<Step> Met = new HashSet<Step>();
             public float ClimbSeconds = float.NaN, ClimbStamina = float.NaN;
             public bool CellStop;
-            // fork times, seconds into the crossing (-1: not yet): fork 1 from leaving the forecourt to standing on J1; fork 2 from
-            // there (From: where it arrived) to the north line; fork 3 from the north edge at its way on to the mint landing
-            public float LeftForecourt = -1f, AtJ1 = -1f, AtNorth = -1f, AtEdge = -1f, AtMint = -1f;
-            public string From = "";
             public bool DownByHammer0, DownByHammer1;
             public int HammerPassOf = -1, HammerPassHits;
             public readonly Dictionary<string, int> DownsBy = new Dictionary<string, int>(), StaggersBy = new Dictionary<string, int>();
-            // every knockdown: its Kind ("bar 1", "hammer 2", ...) and Time.time
+            // every knockdown: its Kind ("gem ruby", "hammer 2", ...) and Time.time
             public readonly List<KeyValuePair<string, float>> DownLog = new List<KeyValuePair<string, float>>();
             public float UpAt = -99f;
             public readonly Dictionary<int, int> FallsAt = new Dictionary<int, int>(), DownsAt = new Dictionary<int, int>();
@@ -444,8 +376,8 @@ namespace ChessFight.PawnRush.Editor
             public BeatVisit Visit;
             // Where a fall counts (R927 R-F1): the beat of the column the hips stood in, at their height when the bot last stood
             // (FootY), where they first dropped DropBelow under it (DropBeat: over the pit beside the edge it went off, or over the
-            // slot it fell into), else the stay it last stood in (FootVisit) - not the box the hips are falling through when they
-            // reach the kill volume (R725), nor the "(none)" under every beat they pass first (R725's DropVisit took that).
+            // gap it fell into), else the stay it last stood in (FootVisit) - not the box the hips are falling through when they
+            // reach the kill volume (R725), nor the "(none)" under every beat they pass first.
             public BeatVisit FootVisit;
             public int DropBeat = -1;
             public float FootY = float.NaN;
@@ -456,12 +388,9 @@ namespace ChessFight.PawnRush.Editor
             public BeatVisit FallVisit;
             public CourseCheckpoint Highest;
             public int HighestNumber;
-            // watches (a crush: the press's die or a stamp die; the disc: the round door's)
-            public bool InFlung, SolidPinned, CrushPinched, BarPinned, DoorPinned, DiscPinned, UnderPanNow;
-            // the pan it stood on while that pan was up, -1 none (PanWatch's missed step-off)
-            public int PanRide = -1;
-            public float FlungAt, InsideSince = -1f, CrushInsideSince = -1f, CrushSolidSince = -1f, BarInsideSince = -1f, BarSolidSince = -1f,
-                         LeafInsideSince = -1f, WedgeSince = -1f, CarryInsideSince = -1f, DiscInsideSince = -1f;
+            // watches (the disc: the round door's)
+            public bool InFlung, SolidPinned, DiscPinned;
+            public float FlungAt, InsideSince = -1f, CarryInsideSince = -1f, DiscInsideSince = -1f;
         }
 
         // A finished run's crossing, for the report: its knockdowns and staggers by device (Device), its falls by beat, its waits
@@ -471,13 +400,13 @@ namespace ChessFight.PawnRush.Editor
             public int Run, Bot;
             public Policy Policy;
             public PieceKind Piece;
-            public string Branch1, Branch2, Branch3, Lane, From, CartTrack;
+            public string Lane, ScaleColumn;
             public bool Finished, BothHammers, CellStop;
-            public float Seconds, Fork1, Fork2, Fork3;
-            public int Downs, Falls, Stuck, Flung, Pinned, Unrecovered, PistonFalls, BarPins, DoorPins, HammerDouble, ClimbTries, Punches,
-                       TopoutFails, LatchMisses, HopFalls, PressPinches, StampPinches, Slides, RollJumps, PanMisses, UnderPan, RoundDoorPins,
-                       DeckHops, DeckSlides, CartBoardings, PanHops, RampJumps, BoardSidesteps, TileLetThroughs;
-            public float ClimbSeconds, ClimbStamina, BridgeTime;
+            public float Seconds, ScaleStall;
+            public int Downs, Falls, Stuck, Flung, Pinned, Unrecovered, PistonFalls, HammerDouble, ClimbTries, Punches, TopoutFails,
+                       LatchMisses, RoundDoorPins, RampJumps, BoardSidesteps, TileLetThroughs, BridgeHops, ScaleHops, WindBlowOffs, ScaleDives,
+                       ScaleLandings;
+            public float ClimbSeconds, ClimbStamina;
             public Dictionary<string, int> DownsBy, StaggersBy;
             public Dictionary<string, float> WaitBy;
             public Dictionary<int, int> FallsAt;
@@ -486,6 +415,8 @@ namespace ChessFight.PawnRush.Editor
             public Dictionary<int, BeatVisit> Beats;
 
             public int DownsOf(string device) => DownsBy.TryGetValue(device, out int n) ? n : 0;
+            // R928: knockdowns of one kind ("gem ruby"; DownsOf counts the device, all the gems).
+            public int DownsOfKind(string kind) => DownLog.Count(d => d.Key == kind);
             public int StaggersOf(string device) => StaggersBy.TryGetValue(device, out int n) ? n : 0;
             public int FallsIn(int beat) => FallsAt.TryGetValue(beat, out int n) ? n : 0;
             public float Waited(string kind) => WaitBy.TryGetValue(kind, out float s) ? s : 0f;
@@ -504,8 +435,8 @@ namespace ChessFight.PawnRush.Editor
         // seed and its salt (RollingSpawner.OnSection; its gaps as the spawner's float fields hold them, so the draws agree to
         // the last bit), and where a roll is - out of its hole at its Time, down the way (-z) at RollSpeed, out of reach once it
         // has sunk through the grate's last metre (RollingSpawner.Duration). One for all the bots: the schedule is written ahead
-        // as far as they ask and forgets what has gone (Forget). R927: the floor the rolls ride (the spawner's profile: the
-        // gallery's flat, the ramp's slope), which a hop over a bar must clear too.
+        // as far as they ask and forgets what has gone (Forget). The floor the rolls ride (the spawner's profile: the ramp's
+        // slope), which a hop over a bar must clear too.
         sealed class Rolls
         {
             readonly RollingSchedule schedule;
@@ -547,6 +478,15 @@ namespace ChessFight.PawnRush.Editor
             public void Forget(double before) => schedule.Prune(before);
         }
 
+        // R928: the great scales' state as a hop is judged on it (ScaleHopAhead) - their roll and pitch and those speeds, the
+        // riders on the four pans, the clock - read live from the scene (LiveScales) or simulated (the startup check).
+        struct ScaleState
+        {
+            public float Roll, RollSpeed, Pitch, PitchSpeed;
+            public int SouthWest, SouthEast, NorthWest, NorthEast;
+            public double Clock;
+        }
+
         static readonly List<Bot> bots = new List<Bot>();
         static readonly List<Crossing> crossings = new List<Crossing>();
         static readonly List<ClimbTry> climbs = new List<ClimbTry>();
@@ -559,26 +499,26 @@ namespace ChessFight.PawnRush.Editor
         static readonly List<KeyValuePair<PieceKind, float>> hammerBacks = new List<KeyValuePair<PieceKind, float>>();
         static readonly List<float> leaders = new List<float>();
         static readonly Dictionary<int, CourseCheckpoint> checkpoints = new Dictionary<int, CourseCheckpoint>();
-        // The climb face's six feet (file x 2 + side) and the bot that has claimed each (ClimbFace).
+        // The climb face's ten feet (file x 2 + side) and the bot that has claimed each (ClimbFace).
         static readonly Bot[] climbSlots = new Bot[R.ClimbFiles * 2];
-        // Act 3's places (R927), each table by device (Claim): the chandeliers' lip, each track's dock (DockPlaces a track) and
-        // cart seats (CartSeats a track), each pan's places in front of it and its seats, the round door's places. Place and Play
-        // clear them; Route, a fall, the finish and a step's end release a bot's (ReleaseAct3).
-        static readonly Bot[] lipPlaces = new Bot[LipPlaces], dockPlaces = new Bot[R.CartX0.Length * DockPlaces],
-                              cartSeats = new Bot[R.CartX0.Length * CartSeats], panPlaces = new Bot[R.PanX.Length * PanPlaces],
-                              panSeats = new Bot[R.PanX.Length * PanSeats], doorPlaces = new Bot[DoorPlaces];
-        static readonly Bot[][] act3Places = { lipPlaces, dockPlaces, cartSeats, panPlaces, panSeats, doorPlaces };
-        // The parts with a pin watch of their own (PinWatch): the bars' logs, the door leaves' boxes, the crush dies (the press's
-        // die box, dieBox, and the stamp dies' boxes) and the round door's disc.
-        static readonly List<Collider> barLogs = new List<Collider>(), doorLeaves = new List<Collider>(), crushBoxes = new List<Collider>();
+        // R928: the places, a table by device (Claim): the bridge's front at J1's north edge and its rest cell, the roof's
+        // joints (joint j's from j x JointPlaces), the scales' (ScaleTable: a column's lip and its two pans), the round door's.
+        // Place and Play clear them; Route, a fall and the finish release a bot's (ReleasePlaces), a step's end its own
+        // (EndStep).
+        static readonly Bot[] frontPlaces = new Bot[BridgeFront], restPlaces = new Bot[RestPlaces], jointPlaces = new Bot[Joints * JointPlaces],
+                              scalePlaces = new Bot[2 * 3 * ScaleSlots], doorPlaces = new Bot[DoorPlaces];
+        static readonly Bot[][] placeTables = { frontPlaces, restPlaces, jointPlaces, scalePlaces, doorPlaces };
         static readonly RaycastHit[] under = new RaycastHit[16];
         static readonly Collider[] overlaps = new Collider[32];
         static PawnRushSection section;
         static Transform sectionRoot;
         static Camera captureCamera;
-        static Collider dieBox, roundDisc;
-        // The roll spawners' schedules as the bots read them (Rolls): the east gallery's and the coin chute ramp's.
-        static Rolls galleryRolls, rampRolls;
+        static Collider roundDisc;
+        // R928: the great scales (their state read live; null: the bots take the pans as level), the roof's wind jets by jet
+        // (their own carried counts, for the report), the ramp's rolls as the bots read them.
+        static VaultScales scales;
+        static readonly VaultWindJet[] windJets = new VaultWindJet[R.WindPhase.Length];
+        static Rolls rampRolls;
         static Probe probe = Probe.Full;
         static bool mix;
         static int phase, run, runs, seed, seedCp;
@@ -607,8 +547,8 @@ namespace ChessFight.PawnRush.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
             File.WriteAllText(Path.Combine(Folder, Report),
-                "Royal Vault bot test (R927, spec v5): twelve ragdoll pawns cross the reworked Royal Vault (Late_3-3_RoyalVault) in Play Mode - " +
-                "blind runners, sprinters and careful jumpers on every branch of the three forks, their routes and timing worked out from RoyalVaultRules.\n" +
+                "Royal Vault bot test (R928, spec v6): twelve ragdoll pawns cross the Royal Vault (Late_3-3_RoyalVault), one way through, in Play Mode - " +
+                "blind runners, sprinters and careful jumpers, their way and timing worked out from RoyalVaultRules (the great scales read live).\n" +
                 "Bot proxies: not people, not online, not verification.\n");
             File.WriteAllText(Path.Combine(Folder, CrossingsFile), CrossingsHeader + "\n");
             File.WriteAllText(Path.Combine(Folder, BeatsFile), BeatsHeader + "\n");
@@ -668,15 +608,16 @@ namespace ChessFight.PawnRush.Editor
                 phase = 0;
                 run = 0;
                 bots.Clear(); crossings.Clear(); climbs.Clear(); errors.Clear(); anomalies.Clear(); pictures.Clear(); pictured.Clear();
-                pendingHits.Clear(); hammerBacks.Clear(); leaders.Clear(); checkpoints.Clear(); barLogs.Clear(); doorLeaves.Clear();
-                crushBoxes.Clear();
+                pendingHits.Clear(); hammerBacks.Clear(); leaders.Clear(); checkpoints.Clear();
                 Array.Clear(climbSlots, 0, climbSlots.Length);
-                ClearAct3();
+                ClearPlaces();
                 crossingRows.Clear(); beatRows.Clear(); climbRows.Clear(); hitRows.Clear(); traceRows.Clear();
                 section = null;
                 sectionRoot = null;
-                dieBox = roundDisc = null;
-                galleryRolls = rampRolls = null;
+                roundDisc = null;
+                scales = null;
+                Array.Clear(windJets, 0, windJets.Length);
+                rampRolls = null;
                 nextTrace = lastTick = 0f;
                 stopping = false;
                 carryAcross = carryUp = carryInside = 0f;
@@ -838,71 +779,35 @@ namespace ChessFight.PawnRush.Editor
             string pieces = ArgText("-vaultBotPieces", "pawn").ToLowerInvariant();
             if (pieces != "pawn" && pieces != "mix") throw new ArgumentException("-vaultBotPieces " + pieces + " is neither pawn nor mix");
             mix = pieces == "mix";
-            // Where each probe's bots start (their highest checkpoint, D12's numbers; StartRoute their way from there, SpawnSpot
-            // their places); its finish line is Through's. c4: CP4 stands on V2, past the roof's drawers, so the roof probe starts
-            // on V1's apron with CP3 its highest - a sweep respawns on the landing and climbs again, as it does in a whole run.
+            // R928: where each probe's bots start (their highest checkpoint; StartRoute their way from there, SpawnSpot their
+            // places); its finish line is Through's.
             switch (probe)
             {
-                case Probe.Hammers:
-                case Probe.Fork2Risky:
-                case Probe.Fork2Safe: seedCp = 2; break;   // J1
-                case Probe.Climb:
-                case Probe.Roof: seedCp = 3; break;        // the climb landing (the roof probe: on V1's apron)
-                case Probe.Strip: seedCp = 6; break;       // the court north of the press band
-                case Probe.Fork3Risky:
-                case Probe.Fork3Safe: seedCp = 7; break;   // the terrace
-                case Probe.Mint: seedCp = 8; break;        // the mint landing
-                case Probe.Board: seedCp = 9; break;       // the balcony
-                default: seedCp = 0; break;                // the forecourt
+                case Probe.Bridge: seedCp = 2; break;   // J1
+                case Probe.Climb: seedCp = 3; break;    // the climb landing
+                case Probe.Roof: seedCp = 4; break;     // the roof's apron
+                case Probe.Scales:   // the terrace: all twelve at the scales together, the crowd test
+                case Probe.ScalesJump: seedCp = 5; break;   // R928: the same, jumping without the dive (it must never carry)
+                case Probe.Finale: seedCp = 6; break;   // the mint landing
+                default: seedCp = 0; break;             // the forecourt (coins, full)
             }
-            limit = probe == Probe.Full || probe == Probe.Walk ? FullLimit : seedCp >= 7 ? TailLimit : BeatLimit;
+            limit = probe == Probe.Full ? FullLimit : probe == Probe.Finale ? TailLimit : BeatLimit;
         }
 
-        // The fork-2 branch a probe's stretch forces: 1 the risky one, 0 the safe one, -1 none (both, by run).
-        static int ForcedBranch2
-        {
-            get
-            {
-                switch (probe)
-                {
-                    case Probe.Hammers: case Probe.Climb: case Probe.Roof: case Probe.Fork2Risky: return 1;
-                    case Probe.Fork2Safe: case Probe.Strip: return 0;
-                    default: return -1;
-                }
-            }
-        }
-
-        // The fork-3 branch a probe's stretch forces, the same way.
-        static int ForcedBranch3 => probe == Probe.Fork3Risky ? 1 : probe == Probe.Fork3Safe ? 0 : -1;
-
-        // Which forks a probe's crossings take a branch of (the report's branch columns), and which it measures whole (its fork
-        // times: from the fork's common start to its common end).
-        static bool TakesFork1 => probe == Probe.Full || probe == Probe.Walk || probe == Probe.Fork1;
-        static bool TakesFork2 => probe == Probe.Full || probe == Probe.Walk || (seedCp >= 2 && seedCp <= 6);
-        static bool TakesFork3 => probe == Probe.Full || probe == Probe.Walk || probe == Probe.Fork3Risky || probe == Probe.Fork3Safe;
-        static bool MeasuresFork2 => probe == Probe.Full || probe == Probe.Walk || probe == Probe.Fork2Risky || probe == Probe.Fork2Safe;
-
-        // Each probe's finish line: fork1 on its feet on J1 (or its wing; R927 R-F4: not the hips over J1's lip on a hop that falls
-        // short), hammers on the landing past the walkway, climb on its feet on V1's top, roof on its feet on the terrace, both
-        // fork-2 probes at fork 2's end (the north line, AtNorth), strip on landing 2; R927: both fork-3 probes at fork 3's end
-        // (standing on the mint landing, AtMint), mint on its feet on rank 1 past the round door, board on its feet off the
-        // board's far end; the full course and walk at the exit.
+        // R928: each probe's finish line - coins on its feet on J1 (R927 R-F4: not the hips over J1's lip on a hop that falls
+        // short), bridge on its feet on the climb landing past the bridge, climb on its feet on the roof's apron, roof on its
+        // feet on the terrace, scales on its feet on the mint landing past the chasm, finale and full at the exit.
         static bool Through(Bot bot, Vector3 p)
         {
             int beat = bot.Visit != null ? bot.Visit.Beat : -1;
             switch (probe)
             {
-                case Probe.Fork1: return beat == R.BeatJ1 && bot.Feet && OnTier(bot, R.Gallery);
-                case Probe.Hammers: return p.z >= R.WalkZ1 + 1 && bot.Feet && OnTier(bot, R.Gallery);
+                case Probe.Coins: return beat == R.BeatJ1 && bot.Feet && OnTier(bot, R.Gallery);
+                case Probe.Bridge: return beat == R.BeatClimb && p.z >= R.LandingZ0 + .5 && bot.Feet && OnTier(bot, R.Gallery);
                 case Probe.Climb: return beat == R.BeatRoof && bot.Feet && OnTier(bot, R.Roof);
                 case Probe.Roof: return beat == R.BeatTerrace && bot.Feet && OnTier(bot, R.Terrace);
-                case Probe.Fork2Risky:
-                case Probe.Fork2Safe: return bot.AtNorth >= 0f;
-                case Probe.Strip: return p.z >= R.StripZ1 + 1 && p.y >= R.Gallery - .3;
-                case Probe.Fork3Risky:
-                case Probe.Fork3Safe: return bot.AtMint >= 0f;
-                case Probe.Mint: return p.z >= RoundDoorOut + .2f && bot.Feet && OnTier(bot, R.Finale);
-                case Probe.Board: return p.z >= R.BoardZ1 + R.BodyHalf + .2 && bot.Feet && OnTier(bot, R.Finale);
+                case Probe.Scales:
+                case Probe.ScalesJump: return beat == R.BeatMintLanding && p.z >= R.ChasmZ1 + R.BodyHalf && bot.Feet && OnTier(bot, R.Terrace);
                 default: return p.z >= R.ExitZ - .5 && p.y >= R.ExitY - .3;
             }
         }
@@ -925,27 +830,27 @@ namespace ChessFight.PawnRush.Editor
             var content = sectionRoot.GetComponentsInChildren<Collider>(true);
             if (content.Length == 0) throw new InvalidOperationException("the vault built nothing (RoyalVaultSection did not build its Content)");
             foreach (var cp in sectionRoot.GetComponentsInChildren<CourseCheckpoint>(true)) checkpoints[cp.Number] = cp;
-            dieBox = Named(content, RoyalVaultBuilder.Names.PressDieBox);
-            barLogs.AddRange(content.Where(c => c.name == RoyalVaultBuilder.Names.BarLog && !c.isTrigger));
-            doorLeaves.AddRange(content.Where(c => c.name == RoyalVaultBuilder.Names.DoorLeafBox && !c.isTrigger));
-            if (dieBox != null) crushBoxes.Add(dieBox);
-            int stamps = 0;
-            foreach (var c in content.Where(c => c.name == RoyalVaultBuilder.Names.StampBox && !c.isTrigger)) { crushBoxes.Add(c); stamps++; }
             roundDisc = content.FirstOrDefault(c => c.name == RoyalVaultBuilder.Names.VaultDoorDisc && !c.isTrigger);
+            // R928: the great scales, read live (their roll and pitch, their riders), and the roof's wind jets by jet.
+            scales = sectionRoot.GetComponentInChildren<VaultScales>(true);
+            int jets = 0;
+            foreach (var jet in sectionRoot.GetComponentsInChildren<VaultWindJet>(true))
+                if (jet.Jet >= 0 && jet.Jet < windJets.Length && windJets[jet.Jet] == null)
+                {
+                    windJets[jet.Jet] = jet;
+                    jets++;
+                }
             int punches = sectionRoot.GetComponentsInChildren<VaultDrawerPunch>(true).Length;
             int spawners = sectionRoot.GetComponentsInChildren<RollingSpawner>(true).Length;
             var movers = sectionRoot.GetComponentsInChildren<Obstacle>(true);
             Log("Section " + section.Id + " (" + section.DisplayName + ") at the origin as slot " + (Slot + 1) + ": " + content.Length + " colliders, "
                 + movers.Length + " moving parts (" + string.Join(", ", movers.GroupBy(o => o.GetType().Name).Select(g => g.Count() + " " + g.Key)) + "), "
                 + sectionRoot.GetComponentsInChildren<KillVolume>(true).Length + " kill volume(s), checkpoints "
-                + string.Join(" ", checkpoints.Keys.OrderBy(k => k).Select(k => "CP" + k)) + ", " + section.Beats.Length + " beats; press die box "
-                + (dieBox != null ? "found" : "MISSING (no press pinch watch)") + ", stamp die boxes " + stamps + "/" + R.StampZ.Length
-                + ", round door disc " + (roundDisc != null ? "found" : "MISSING (no round door pin watch)")
-                + ", bar logs " + barLogs.Count + "/" + R.BarZ.Length + ", door leaves " + doorLeaves.Count + "/" + 2 * R.BulkheadZ.Length
-                + ", climb drawer punches " + punches + "/" + R.ClimbFiles + ", roll spawners " + spawners + "/2");
-            // The rolls' schedules as the spawners draw them (RollingSpawner.OnSection: the section's seed and start, each its salt).
-            galleryRolls = new Rolls(R.GalleryRollLaneX, R.GalleryRollHoleZ, R.GalleryRollDrainZ, R.GalleryRollProfileZ, R.GalleryRollProfileY,
-                                     R.GalleryRollSalt, R.GalleryRollRules());
+                + string.Join(" ", checkpoints.Keys.OrderBy(k => k).Select(k => "CP" + k)) + ", " + section.Beats.Length + " beats; round door disc "
+                + (roundDisc != null ? "found" : "MISSING (no round door pin watch)") + ", great scales "
+                + (scales != null ? "found" : "MISSING (the bots take the pans as level)") + ", wind jets " + jets + "/" + windJets.Length
+                + ", climb drawer punches " + punches + "/" + R.ClimbFiles + ", roll spawners " + spawners + "/1");
+            // The ramp's rolls as the spawner draws them (RollingSpawner.OnSection: the section's seed and start, its salt).
             rampRolls = new Rolls(R.RampRollLaneX, R.RampRollHoleZ, R.RampRollDrainZ, R.RampRollProfileZ, R.RampRollProfileY, R.RampRollSalt,
                                   R.RampRollRules());
             // The bots judge beats by the Rules' table (R.BeatAt); the section must describe the same one (RoyalVaultBuilder.Beats)
@@ -958,15 +863,12 @@ namespace ChessFight.PawnRush.Editor
             if (!checkpoints.ContainsKey(seedCp)) throw new InvalidOperationException("the vault has no CP" + seedCp + " for this probe's start and respawns");
         }
 
-        static Collider Named(Collider[] all, string name) =>
-            all.FirstOrDefault(c => c.name == name && !c.isTrigger) ?? all.FirstOrDefault(c => c.name.StartsWith(name) && !c.isTrigger);
-
-        // Every bot to its start with a fresh crossing: branches, lane, highest checkpoint and way.
+        // Every bot to its start with a fresh crossing: its coin lane, highest checkpoint and way.
         static void Place()
         {
             var rng = new System.Random(seed * 7919 + run * 131 + (int)probe * 17);
             Array.Clear(climbSlots, 0, climbSlots.Length);
-            ClearAct3();
+            ClearPlaces();
             for (int i = 0; i < bots.Count; i++)
             {
                 var old = bots[i];
@@ -979,14 +881,7 @@ namespace ChessFight.PawnRush.Editor
                 var spot = SpawnSpot(bot.Index) + new Vector3((float)(rng.NextDouble() - .5) * .3f, 0f, (float)(rng.NextDouble() - .5) * .3f);
                 bot.Driver.Teleport(World(spot), sectionRoot.rotation);
                 bot.Driver.SetCommand(default);
-                // Every combination per policy over two runs (R725's per run for two forks): each policy's four bots take the four
-                // of forks 1 and 2 in every run, the risky-1 bots three east, three west; fork 3 goes with whether those two match,
-                // turned round every other run, so runs 1 and 2 (3 and 4) give each policy all eight. A probe's stretch forces its
-                // fork-2 and fork-3 branches.
-                bot.Risky1 = (bot.Index + run) % 2 == 0;
-                int forced = ForcedBranch2, forced3 = ForcedBranch3;
-                bot.Risky2 = forced >= 0 ? forced == 1 : (bot.Index / 2 + run) % 2 == 0;
-                bot.Risky3 = forced3 >= 0 ? forced3 == 1 : (bot.Risky1 == bot.Risky2) != (run % 2 == 1);
+                // The coin lane by the bot's number: each policy's four bots two east, two west.
                 bot.Lane = ((bot.Index / 2) % 2 == 0 ? 1f : -1f) * Fl(R.TowerLaneX);
                 bot.HighestNumber = seedCp;
                 bot.Highest = checkpoints.TryGetValue(seedCp, out var cp) ? cp : null;
@@ -997,29 +892,23 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // Two rows of six on the probe's starting floor (inside its checkpoint's trigger, and from R927 R-F5 on at least about
-        // 0.8 m off an open edge, the spawn's 0.15 m jitter in).
+        // 0.8 m off an open edge, the spawn's 0.15 m jitter in; R928's floors).
         static Vector3 SpawnSpot(int index)
         {
             int col = index % 6, row = index / 6;
             switch (probe)
             {
-                case Probe.Hammers:
-                case Probe.Fork2Risky:
-                case Probe.Fork2Safe:
-                    return new Vector3(-10f + 2f * col, Fl(R.Gallery), Fl(R.CheckpointZ[2]) + (row == 0 ? -1.5f : 1.5f));   // J1
-                case Probe.Climb:   // the landing, its sides open
-                    return new Vector3(Fl(R.WalkX0) + 1f + .8f * col, Fl(R.Gallery), Fl(R.LandingZ0) + (row == 0 ? 1.2f : 2.4f));
-                case Probe.Roof:    // V1's apron, its west edge open
-                    return new Vector3(Fl(R.V1X0) + 1.2f + 1.4f * col, Fl(R.Roof), Fl(R.V1Z0) + (row == 0 ? 1f : 2.6f));
-                case Probe.Strip:
-                    return new Vector3(Fl(R.CourtX0) + .6f + 1.4f * col, Fl(R.Gallery), Fl(R.CheckpointZ[6]) + (row == 0 ? -.8f : .8f));   // CP6
-                case Probe.Fork3Risky:
-                case Probe.Fork3Safe:   // the terrace about CP7, short of the north line
-                    return new Vector3(Fl(R.CheckpointX[7]) - 5f + 2f * col, Fl(R.Terrace), Fl(R.CheckpointZ[7]) + (row == 0 ? -1.2f : .4f));
-                case Probe.Mint:        // the mint landing about CP8, its south edge open over the chasm
-                    return new Vector3(Fl(R.CheckpointX[8]) - 5f + 2f * col, Fl(R.Terrace), Fl(R.CheckpointZ[8]) + (row == 0 ? -.8f : .8f));
-                case Probe.Board:       // the balcony about CP9, its south edge open at the pans' landings
-                    return new Vector3(Fl(R.CheckpointX[9]) - 5f + 2f * col, Fl(R.Finale), Fl(R.CheckpointZ[9]) + (row == 0 ? -.6f : .8f));
+                case Probe.Bridge:   // J1, its north edge open at the bridge, its south edge at the coins' landings
+                    return new Vector3(Fl(R.J1X0) + 1.75f + 2.5f * col, Fl(R.Gallery), Fl(R.J1Z0) + (row == 0 ? 1.75f : 3.95f));
+                case Probe.Climb:    // the landing, its south edge open at the bridge
+                    return new Vector3(Fl(R.LandingX0) + 1f + 2f * col, Fl(R.Gallery), Fl(R.LandingZ0) + (row == 0 ? 1.35f : 2.75f));
+                case Probe.Roof:     // the apron, its south edge the climb face's lip: where its queue stands
+                    return ApronQueueSpot(index);
+                case Probe.Scales:
+                case Probe.ScalesJump:   // the terrace, its north edge open at the two lips
+                    return new Vector3(Fl(R.TerraceX0) + 1.5f + 3f * col, Fl(R.Terrace), Fl(R.TerraceZ0) + (row == 0 ? 2.5f : 4f));
+                case Probe.Finale:   // the mint landing, its south edge open at the two lips
+                    return new Vector3(Fl(R.MintLandingX0) + 1.5f + 3f * col, Fl(R.Terrace), Fl(R.MintLandingZ0) + (row == 0 ? 2.1f : 3.9f));
                 default:
                 {
                     // PawnRushRound.StartSpots: each team three across at 1.5 / 3 / 4.5 m, rows 8 and 4 m in, white to the west.
@@ -1051,170 +940,75 @@ namespace ChessFight.PawnRush.Editor
             // From above, under every roof - the hall's, the mint hall's, the runout's and the lowest, the board's (clipped by the
             // near plane).
             if (run == 0 && !NoCapture)
-                Later(20f, () => Picture("top", new Vector3(2f, 200f, Fl(R.ExitZ) / 2f), new Vector3(2f, 0f, Fl(R.ExitZ) / 2f + .01f), 60f,
+                Later(20f, () => Picture("top", new Vector3(0f, 200f, Fl(R.ExitZ) / 2f), new Vector3(0f, 0f, Fl(R.ExitZ) / 2f + .01f), 60f,
                                          200f - Fl(R.BoardWallTop) + .1f));
         }
 
-        // ------------------------------------------------------------------ the ways (section frame)
+        // ------------------------------------------------------------------ the way (section frame)
 
-        // The way on from checkpoint `cp` (a respawn): every stretch after it to the exit. A risky checkpoint (3, 4) puts the bot
-        // on fork 2's risky branch, a safe one (5, 6) on its safe one, whatever it was given; fork 3's branches have none (their
-        // falls respawn at CP7, which every way on to them passes), the mint's falls come back at CP8, the board's at CP9.
-        static void Resume(Bot bot, int cp) => Route(bot, cp, false);
+        // The way on from checkpoint `cp` (a respawn): every stretch after it to the exit (R928: one way, CP0..CP7 along it).
+        static void Resume(Bot bot, int cp) => Route(bot, cp);
 
-        // A probe's first way: Resume's from its checkpoint - but the roof probe's from V1's apron, where it stands, its highest
-        // checkpoint the landing's (CP3; c4's CP4 stands on V2).
-        static void StartRoute(Bot bot) => Route(bot, seedCp, probe == Probe.Roof);
+        // A probe's first way: Resume's from its checkpoint.
+        static void StartRoute(Bot bot) => Route(bot, seedCp);
 
-        static void Route(Bot bot, int cp, bool onApron)
+        static void Route(Bot bot, int cp)
         {
             bot.Route.Clear();
             bot.Next = 0;
-            bot.Going = bot.InAir = bot.InHop = bot.LinedUp = bot.ToForced = false;
-            bot.Bar = BarWay.None;
+            bot.Going = bot.InAir = bot.ToForced = false;
             bot.RollLane = -1;
             ReleaseClimb(bot);
             bot.Stage = ClimbStage.None;
-            // Act 3 (R927): its places freed, its track (on a way that has the carts), pan and board file chosen again from where it
-            // now stands.
-            ReleaseAct3(bot);
-            if (cp <= 7) bot.Track = -1;
-            bot.Pan = -1;
+            // R928: its places freed, its scales' column and its board file chosen again from where it now stands.
+            ReleasePlaces(bot);
+            bot.ScaleCol = 0;
+            bot.ScaleFloor = -1;
+            bot.StallSince = -1f;
             bot.BoardFile = bot.ToFile = bot.ToRank = 0;
-            if (cp == 3 || cp == 4) bot.Risky2 = true;
-            else if (cp == 5 || cp == 6) bot.Risky2 = false;
-            if (cp <= 1) AddFork1(bot, cp == 1);
-            if (cp <= 2) AddJunction(bot);
-            if (bot.Risky2 && cp <= 4)
-            {
-                if (cp <= 2) AddWalkway(bot);
-                if (cp <= 3)
-                {
-                    if (!onApron) bot.Route.Add(new Node(Step.Climb, Vector3.zero));
-                    AddShelf(bot);
-                }
-                AddDrop(bot);
-            }
-            else if (!bot.Risky2 && cp <= 6)
-            {
-                if (cp <= 2) bot.Route.Add(new Node(Step.BridgeBelt, Vector3.zero));
-                if (cp <= 5) AddPress(bot);
-                AddStrip(bot);
-            }
-            if (cp <= 7)
-            {
-                AddTerrace(bot, cp < 7);
-                AddForkThree(bot);
-            }
-            if (cp <= 8) AddMint(bot);
+            if (cp <= 1) AddCoins(bot, cp == 1);
+            if (cp <= 2) AddBridge(bot);
+            if (cp <= 3) bot.Route.Add(new Node(Step.Climb, Vector3.zero));
+            if (cp <= 4) AddRoof(bot);
+            if (cp <= 5) bot.Route.Add(new Node(Step.Scales, new Vector3(0f, Fl(R.Terrace), Fl(R.ChasmZ1) + 1.5f), 0, 1f));
+            if (cp <= 6) AddMint(bot);
             AddFinale(bot);
         }
 
-        // Fork 1. Risky: to the lane's take-off opening, then top to top (Towers) onto J1. Safe: across the forecourt into the
-        // low path, its three bars and two doors on its own lines, up stair 1 and off the wing onto J1.
-        static void AddFork1(Bot bot, bool fromRest)
+        // B the coins: to the lane's take-off opening, then top to top (Towers) onto J1; from CP1 (the rest pair) on from there.
+        static void AddCoins(Bot bot, bool fromRest)
         {
-            float ground = Fl(R.Ground), gallery = Fl(R.Gallery);
-            if (bot.Risky1 || fromRest)
-            {
-                if (!fromRest) bot.Route.Add(new Node(Step.Pass, new Vector3(bot.Lane, ground, Fl(R.ForecourtZ1) - 1.5f)));
-                bot.TowerNode = fromRest ? R.TowerRest : 0;
-                bot.Route.Add(new Node(Step.Towers, Vector3.zero));
-                bot.Route.Add(new Node(Step.Pass, new Vector3(bot.Lane, gallery, Fl(R.J1Z0) + 1.5f)));
-                return;
-            }
-            float x = Fl(R.LowPathX) + Spread(bot, 3, BarLane);
-            bot.Half = x < R.LowPathX ? -1 : 1;
-            bot.Route.Add(new Node(Step.Pass, new Vector3(x, ground, Fl(R.LowPathZ0) - 2f)));
-            for (int k = 0; k < R.BarZ.Length; k++)
-                bot.Route.Add(new Node(Step.BarWait, new Vector3(x, ground, Fl(R.BarZ[k]) - BarWaitBack), k));
-            for (int d = 0; d < R.BulkheadZ.Length; d++)
-                bot.Route.Add(new Node(Step.DoorWait, new Vector3(DoorLane(bot, bot.Half), ground, Fl(R.BulkheadZ[d]) - DoorWaitBack), d));
-            bot.Route.Add(new Node(Step.Stair, new Vector3(Fl(R.LowPathX) + Spread(bot, 3, 1.2f), gallery, Fl(R.Stair1Z1))));
-            // Off the stair's top onto the wing and J1, clear of the end of the stair's east rail (J1's west rail beside it).
-            bot.Route.Add(new Node(Step.Pass, new Vector3(Fl(R.J1X0) + 1f, gallery, Fl(R.WingZ0) + 2f), 0, 1f));
+            if (!fromRest) bot.Route.Add(new Node(Step.Pass, new Vector3(bot.Lane, Fl(R.Ground), Fl(R.ForecourtZ1) - 1.5f)));
+            bot.TowerNode = fromRest ? R.TowerRest : 0;
+            bot.Route.Add(new Node(Step.Towers, Vector3.zero));
+            bot.Route.Add(new Node(Step.Pass, new Vector3(bot.Lane, Fl(R.Gallery), Fl(R.J1Z0) + 1.5f)));
         }
 
-        // Across J1 to the mouth of the bot's fork-2 branch: the walkway's on the north edge, the bridge's on the east edge.
-        static void AddJunction(Bot bot)
+        // C-D J1 and the coin bridge (R928): hammer 1's step from J1 into the rest cell, hammer 2's from there onto the landing.
+        static void AddBridge(Bot bot)
         {
-            float gallery = Fl(R.Gallery);
-            if (bot.Risky2) bot.Route.Add(new Node(Step.Pass, new Vector3(WalkLane(bot), gallery, Fl(R.WalkZ0) - .8f), 0, .8f));
-            else bot.Route.Add(new Node(Step.Pass, new Vector3(Fl(R.BridgeX0) - .8f, gallery, BridgeLane(bot)), 0, .8f));
+            for (int i = 0; i < R.HammerAxleZ.Length; i++) bot.Route.Add(new Node(Step.Hammer, Vector3.zero, i));
         }
 
-        // The walkway: each hammer's wait line, the rest cell between their zones, out onto the climb landing (R725).
-        static void AddWalkway(Bot bot)
+        // F-G the roof (R928): each cell of the gauntlet from the joint before it, then the drop off the walk's open north edge.
+        static void AddRoof(Bot bot)
         {
-            float x = WalkLane(bot), y = Fl(R.Gallery);
-            for (int i = 0; i < R.HammerAxleZ.Length; i++)
-            {
-                bot.Route.Add(new Node(Step.HammerWait, new Vector3(x, y, Fl(R.HammerAxleZ[i] - R.HammerZoneHalf - HammerWaitBack)), i));
-                if (i == 0) bot.Route.Add(new Node(Step.Pass, new Vector3(x, y, Fl((R.HammerAxleZ[0] + R.HammerAxleZ[1]) / 2))));
-            }
-            bot.Route.Add(new Node(Step.Pass, new Vector3(x, y, Fl(R.WalkZ1) - .5f)));
-            bot.Route.Add(new Node(Step.Pass, new Vector3(x, y, Fl(R.WalkZ1) + .8f), 0, .7f));
+            for (int c = 0; c < R.RoofCellCount; c++) bot.Route.Add(new Node(Step.Cell, Vector3.zero, c));
+            bot.Route.Add(new Node(Step.Drop, Vector3.zero));
         }
 
-        // The roof: each drawer's wait line on the ledge, the hop onto V2.
-        static void AddShelf(Bot bot)
-        {
-            float x = ShelfLane(bot), y = Fl(R.Roof);
-            for (int i = 0; i < R.DrawerZ.Length; i++) bot.Route.Add(new Node(Step.DrawerWait, new Vector3(x, y, Fl(DrawerLine(i))), i));
-            bot.Route.Add(new Node(Step.Hop, new Vector3(x, Fl(R.RoofHigh), Fl(R.HopZ1) + 1f)));
-        }
-
-        // Over V2 to the drop off its north edge onto the terrace (CP4 is V2's: a fall off its open west edge comes back to this).
-        static void AddDrop(Bot bot) =>
-            bot.Route.Add(new Node(Step.Drop, new Vector3(DropLane(bot), Fl(R.Terrace), Fl(R.V2Z1) + 1.5f)));
-
-        // The press: its wait line before the band, spread across the court (R725).
-        static void AddPress(Bot bot) =>
-            bot.Route.Add(new Node(Step.PressWait, new Vector3(Fl(R.PressX) + Spread(bot, 5, 1.2f), Fl(R.Gallery), Fl(R.PressBandZ0 - 2 * R.BodyHalf))));
-
-        // The leaf strip from its mouth, across landing 2 to stair 2's foot (c4: the stair stands against the east wall), then up
-        // the stair and along the east gallery past its rolls onto the terrace (Gallery).
-        static void AddStrip(Bot bot)
-        {
-            bot.Route.Add(new Node(Step.Leaves, new Vector3(0f, Fl(R.Gallery), Fl(R.StripZ0) - .6f)));
-            bot.Route.Add(new Node(Step.Pass, new Vector3(StairLane(bot), Fl(R.Gallery), Fl(R.Stair2Z0) - .6f), 0, .8f));
-            bot.Route.Add(new Node(Step.Gallery, new Vector3(StairLane(bot), Fl(R.Terrace), Fl(R.GalleryZ1) + .8f)));
-        }
-
-        // Onto the terrace and along to the bot's way into fork 3: from the drop or the gallery's end straight on (North) to the
-        // north line - fork 2's end, AtNorth - then, for the chandeliers, along it to their line (the carts' step walks to the
-        // dock it chooses there); from CP7 (a fall in fork 3) straight on.
-        static void AddTerrace(Bot bot, bool north)
-        {
-            float y = Fl(R.Terrace), line = NorthLine;
-            if (north) bot.Route.Add(new Node(Step.North, new Vector3(0f, y, line)));
-            if (bot.Risky3) bot.Route.Add(new Node(Step.Pass, new Vector3(Fl(R.ChandelierX), y, line), 0, .5f));
-        }
-
-        // Fork 3 over the chasm onto the mint landing: the chandeliers from the lip, or a cart from its dock (Chandeliers, Carts).
-        static void AddForkThree(Bot bot)
-        {
-            float y = Fl(R.Terrace), landing = Fl(R.ChasmZ1) + 1.5f;
-            bot.Route.Add(bot.Risky3 ? new Node(Step.Chandeliers, new Vector3(Fl(R.ChandelierX), y, landing), -1, 1f)
-                                     : new Node(Step.Carts, new Vector3(0f, y, landing), -1, 1f));
-        }
-
-        // The mint: across the mint landing to RampLineUp short of the coin chute ramp's foot (the ramp's step picks its roll lane
-        // and lines up on it there, out of the sinking rolls' reach), up the ramp past its rolls, the minting line's three stamp
-        // dies (on its own lane, StampLane), a pan up to the balcony (the one Pans chooses).
+        // I-J the mint landing to RampLineUp short of the coin chute ramp's foot (the ramp's step picks its roll lane and lines up
+        // on it there, out of the sinking rolls' reach), then up the ramp past its rolls onto the balcony.
         const float RampLineUp = 3.5f;
 
         static void AddMint(Bot bot)
         {
-            float landing = Fl(R.Terrace), mint = Fl(R.Mint), x = Spread(bot, 3, 2f);
-            bot.Route.Add(new Node(Step.Pass, new Vector3(x, landing, Fl(R.RampZ0) - RampLineUp), 0, 1f));
-            bot.Route.Add(new Node(Step.Ramp, new Vector3(x, mint, Fl(R.RampZ1) + 1f), 0, 1f));
-            for (int k = 0; k < R.StampZ.Length; k++)
-                bot.Route.Add(new Node(Step.Stamps, new Vector3(StampLane(bot), mint, Fl(R.StampBandZ1(k)) + .3f), k, 1f));
-            bot.Route.Add(new Node(Step.Pans, new Vector3(0f, Fl(R.Finale), Fl(R.BalconyZ0) + 1f), -1, 1f));
+            float x = Spread(bot, 3, 2f);
+            bot.Route.Add(new Node(Step.Pass, new Vector3(x, Fl(R.Terrace), Fl(R.RampZ0) - RampLineUp), 0, 1f));
+            bot.Route.Add(new Node(Step.Ramp, new Vector3(x, Fl(R.Finale), Fl(R.RampZ1) + 1f), 0, 1f));
         }
 
-        // The finale: through the round door, over the chess trap board, down the runout to the exit - the last node, never
+        // K-M the finale: through the round door, over the chess trap board, down the runout to the exit - the last node, never
         // "reached"; the finish line is the probe's (Through).
         static void AddFinale(Bot bot)
         {
@@ -1225,64 +1019,41 @@ namespace ChessFight.PawnRush.Editor
             bot.Route.Add(new Node(Step.Pass, new Vector3(x, Fl(R.ExitY), Fl(R.ExitZ))));
         }
 
-        // Bots side by side at a wait line instead of all on one spot (twelve bodies on one spot shove each other in).
+        // Bots side by side instead of all on one spot (twelve bodies on one spot shove each other in).
         static float Spread(Bot bot, int lanes, float pitch) => ((bot.Index % lanes) - (lanes - 1) * .5f) * pitch;
 
-        static float WalkLane(Bot bot) => Fl(R.HammerAxleX) + Spread(bot, 3, 1.2f);
-        static float BridgeLane(Bot bot) => Fl((R.BridgeZ0 + R.BridgeZ1) / 2) + Spread(bot, 3, .8f);
-        static float ShelfLane(Bot bot) => Fl(R.ShelfX) + Spread(bot, 3, .6f);
-        static float DropLane(Bot bot) => Fl((R.DropX0 + R.DropX1) / 2) + Spread(bot, 3, .8f);
-        // Stair 2's foot, a metre a place across its width (c4: x Stair2X0..Stair2X1).
-        static float StairLane(Bot bot) => Fl((R.Stair2X0 + R.Stair2X1) / 2) + Spread(bot, 5, 1f);
-        // The minting line's lanes: six across, StampPitch apart.
-        static float StampLane(Bot bot) => Spread(bot, 6, StampPitch);
+        // R928: the Run's lines, by its number - over the bridge and along the roof's walk.
+        static float BridgeRunLine(Bot bot) => Fl(R.BridgeCoinX) + Spread(bot, 3, BridgePitch);
+        static float RoofRunLine(Bot bot) => Fl(R.RoofWalkX) + Spread(bot, 3, JointPitch);
         // The board's file a bot enters on: files 2..7 by its number (the files' middles; x 0 is the seam between d and e).
         static int StartFile(Bot bot) => 2 + bot.Index % 6;
+        // Place q's offset across a line: the line first, then `pitch` west, then east.
+        static float Across(int q, float pitch) => q == 1 ? -pitch : q == 2 ? pitch : 0f;
 
-        // A door half's line (side -1 the west half, +1 the east one): DoorLaneIn in from the half's middle toward the low path's.
-        static float DoorLane(Bot bot, int side) =>
-            Fl(R.LowPathX + side * (R.BulkheadHalfWidth / 2 - DoorLaneIn)) + Spread(bot, 3, DoorPitch);
-
-        // A leaf row's line: its inner edge (StripRowX), every other bot LeafSpread out toward the rail; a blind runner's the
-        // leaves' middle (it walks where a leaf is, not where a lift is safest).
-        static float LeafX(Bot bot, int row, Policy rule)
-        {
-            if (rule == Policy.Run) return Fl(row == 0 ? (R.StripX0 + R.StripBeltX0) / 2 : (R.StripBeltX1 + R.StripX1) / 2);
-            return Fl(R.StripRowX(row)) + (row == 0 ? -1f : 1f) * (bot.Index % 2) * LeafSpread;
-        }
-
-        // Where a bot that is through stands out of the way of those still coming.
+        // Where a bot that is through stands out of the way of those still coming (R928's floors).
         static Vector3 ParkSpot(Bot bot)
         {
-            float s = Spread(bot, 6, 1.2f);
+            int k = bot.Index / 2;
+            float side = bot.Index % 2 == 0 ? -1f : 1f;
             switch (probe)
             {
-                case Probe.Fork1: return new Vector3(4f + s, Fl(R.Gallery), Fl(R.J1Z1) - 1.5f);   // J1's north side, east of the walkway's mouth (c4)
-                case Probe.Hammers: return new Vector3(Fl(R.HammerAxleX) + s * .5f, Fl(R.Gallery), Fl(R.LandingZ1) - 2.5f);   // the landing
-                case Probe.Climb: return new Vector3(Fl((R.V1X0 + R.V1X1) / 2) + s * 1.2f, Fl(R.Roof), Fl(R.ApronZ1) - .8f);   // the apron's far side
-                case Probe.Roof:
-                case Probe.Fork2Risky:
-                case Probe.Fork2Safe:
-                    // the terrace between the drop's way north and the gallery's, short of the north line
-                    return new Vector3(Fl(R.CheckpointX[7]) + s, Fl(R.Terrace), Fl(R.CheckpointZ[7]) - 1.5f);
-                case Probe.Strip: return new Vector3(Fl((R.Landing2X0 + R.Landing2X1) / 2) + s, Fl(R.Gallery), Fl(R.Landing2Z1) - .8f);   // landing 2
-                case Probe.Fork3Risky:
-                case Probe.Fork3Safe:
-                    // the mint landing's west end, clear of the chandeliers' landing, the docks and the ramp's mouth and its rolls
-                    return new Vector3(Fl(R.MintLandingX0) + .8f + .95f * (bot.Index % 4), Fl(R.Terrace), Fl(R.ChasmZ1) + 2.8f + 1.1f * (bot.Index / 4));
-                case Probe.Mint:
-                {
-                    // rank 1's two ends past the door (fixed floor; the tiles start BoardSquare on), clear of the doorway
-                    int k = bot.Index / 2;
-                    float x = Fl(R.CorridorHalf) - .6f - .9f * (k % 3), z = Fl(R.BoardZ0) + .45f + .55f * (k / 3);
-                    return new Vector3(bot.Index % 2 == 0 ? -x : x, Fl(R.Finale), z);
-                }
+                case Probe.Coins:    // J1's ends, clear of the coins' landings and the bridge's front places
+                    return new Vector3(side * (5f + (k % 3)), Fl(R.Gallery), Fl(R.J1Z0) + 1.55f + 1.6f * (k / 3));
+                case Probe.Bridge:   // the landing's ends, clear of the bridge's arrivals
+                    return new Vector3(side * (4f + .8f * (k % 3)), Fl(R.Gallery), Fl(R.LandingZ0) + 1.35f + 1.1f * (k / 3));
+                case Probe.Climb:    // the apron's back and the first joint, clear of the climbers' lips
+                    return bot.Index < 6 ? new Vector3(Fl(R.RoofWalkX0) + .5f + bot.Index, Fl(R.Roof), Fl(R.ApronZ1) - .45f)
+                                         : new Vector3(Fl(R.RoofWalkX0) + .5f + (bot.Index - 6), Fl(R.Roof), JointMiddle(0));
+                case Probe.Roof:     // the terrace's ends, clear of the drop's landing and the lips
+                    return new Vector3(side * (6f + (k % 3)), Fl(R.Terrace), Fl(R.TerraceZ0) + 1.2f + 1.2f * (k / 3));
+                case Probe.Scales:
+                case Probe.ScalesJump:   // the mint landing's ends, clear of the lips (to 6.5 m off the middle) and the ramp's mouth
+                    return new Vector3(side * (7.1f + .7f * (k % 3)), Fl(R.Terrace), Fl(R.MintLandingZ0) + 1.1f + 1.3f * (k / 3));
                 default:
                 {
                     // Past the arch, by the runout's walls, short of the finish line and clear of the way down its middle.
-                    int k = bot.Index / 2;
                     float x = Fl(R.RunoutHalf) - 2.2f + (k % 2), z = Fl(R.ArchZ1) + .5f + 1.2f * (k / 2);
-                    return new Vector3(bot.Index % 2 == 0 ? -x : x, Fl(R.ExitY), z);
+                    return new Vector3(side * x, Fl(R.ExitY), z);
                 }
             }
         }
@@ -1295,7 +1066,6 @@ namespace ChessFight.PawnRush.Editor
             if (tracing) nextTrace = now + TraceStep;
             double clock = ObstacleClock.Now;
             // The rolls gone through their grates are forgotten (a bot asks from a roll's Duration back at most).
-            galleryRolls?.Forget(clock - galleryRolls.Duration - 1);
             rampRolls?.Forget(clock - rampRolls.Duration - 1);
             foreach (var bot in bots)
             {
@@ -1305,10 +1075,7 @@ namespace ChessFight.PawnRush.Editor
                 if (bot.FallPending) { bot.Driver.SetCommand(default); continue; }
                 bot.Feet = OnFeet(bot);
                 if (bot.Feet && bot.DownLog.Count > 0 && bot.UpAt < bot.DownLog[bot.DownLog.Count - 1].Value) bot.UpAt = now;   // up again
-                bot.Ground = GroundY(bot.Hips.position, out var plate, out var tip);
-                bot.Plate = plate;
-                bot.Tip = tip;
-                SlideWatch(bot, p);
+                bot.Ground = GroundY(bot.Hips.position);
                 if (bot.Feet && now - bot.DrawerDownAt > .3f) bot.DrawerDownAt = -99f;   // up again after a drawer's knockdown
                 bot.Waiting = false;
                 bot.WaitKind = null;
@@ -1321,7 +1088,7 @@ namespace ChessFight.PawnRush.Editor
                     bot.DropBeat = -1;
                 }
                 // R927 (R-F1): going down, the beat of the column it stood in - at its standing height over where the hips go under
-                // it (the slot past an edge, the pit beside a walkway) - else the stay it last stood in. False while FootY is NaN.
+                // it (the gap past an edge, the pit beside a coin) - else the stay it last stood in. False while FootY is NaN.
                 else if (bot.DropBeat < 0 && p.y < bot.FootY - DropBelow)
                 {
                     bot.DropBeat = R.BeatAt(p.x, bot.FootY, p.z);
@@ -1330,32 +1097,65 @@ namespace ChessFight.PawnRush.Editor
                 Progress(bot, p, now);
                 Steer(bot, p, now, clock, out var dir, out bool jump);
                 var step = StepOf(bot);
-                // Pressing on without getting anywhere: a jump - not where the jumps are the step's own (the coins, the hop, the
-                // gallery's and the ramp's bars, the chandeliers' hops, the pans' hop on), on the wall (a jump there is a lunge),
-                // under a high bar (into it) or on a cart (off it).
-                bool own = step == Step.Towers || step == Step.Hop || step == Step.Climb || step == Step.Gallery || step == Step.Chandeliers
-                           || step == Step.Carts || step == Step.Ramp || step == Step.Pans || (step == Step.BarWait && bot.Bar == BarWay.Under);
+                // Pressing on without getting anywhere: a jump - not where the jumps are the step's own (the coins, the bridge's
+                // gaps, the scales' hops, the ramp's bars) nor on the wall (a jump there is a lunge).
+                bool own = step == Step.Towers || step == Step.Hammer || step == Step.Climb || step == Step.Scales || step == Step.Ramp;
                 if (!own) jump |= Unstick(bot, dir, now);
                 if (jump) bot.LastJump = now;
-                if (tracing) Trace(bot, p, dir, jump, now, step);
-                var move = WorldDir(dir);
+                // No sprint across the landing and up the face (the stamina is the climb's: it comes back from 0.8 s off the
+                // sprint), nor while waiting. The Jumper runs where it times at the run's pace (RunsAt).
+                // R928: a Run that gave up at the scales sprints there (their 3.3 m gaps want the sprint's jump and dive).
+                bool sprint = (bot.Policy != Policy.Run || (step == Step.Scales && bot.GaveUp.Contains(R.BeatScales))) && step != Step.Climb && !bot.Waiting
+                              && !(bot.Policy == Policy.Jumper && RunsAt(step));
+                // R928: on a bridge coin the move is set against the coin's carry.
+                var ground = AgainstCarry(bot, p, dir, sprint);
+                if (tracing) Trace(bot, p, ground, jump, now, step);
+                var move = WorldDir(ground);
                 move.y = 0f;
                 var aim = move.sqrMagnitude > 1e-4f ? move.normalized : sectionRoot.forward;
-                // No sprint across the landing and up the face (the stamina is the climb's: it comes back from 0.8 s off the
-                // sprint), nor while waiting (a bot treading the low path's belt treads it at the run's top speed). The Jumper runs
-                // where it times at the run's pace (RunsAt).
-                bool sprint = bot.Policy != Policy.Run && step != Step.Climb && !bot.Waiting && !(bot.Policy == Policy.Jumper && RunsAt(step));
-                bot.Driver.SetCommand(new CharacterCommand { Move = move, Sprint = sprint, Jump = jump, Grab = bot.Grab, Aim = aim });
+                // R928: the scales' dive, pressed once at its time (DiveAt, set with the hop's jump).
+                bool dive = bot.DiveAt > 0f && now >= bot.DiveAt;
+                if (dive)
+                {
+                    bot.DiveAt = -1f;
+                    bot.ScaleDives++;
+                }
+                bot.Driver.SetCommand(new CharacterCommand { Move = move, Sprint = sprint, Jump = jump, Shove = dive, Grab = bot.Grab, Aim = aim });
                 if (Through(bot, p))
                 {
                     bot.Done = true;
                     bot.FinishedAt = now;
                     ReleaseClimb(bot);
-                    ReleaseAct3(bot);
+                    ReleasePlaces(bot);
+                    StallEnd(bot);
                     MadeGood(bot, now);
                     CloseVisit(bot, now);
                 }
             }
+        }
+
+        // R928 (spec v6 3): a bot standing on a bridge coin is carried by it - the coin's turn at its hips (BridgeCoinCarryX/Z) -
+        // so the move a step asks for over the ground (`dir`: toward where it goes, or nothing to hold its spot) is set against
+        // the carry: across the way the carry is cancelled first, as far as the top speed allows, and along the way what is left
+        // goes on (or brakes). Held still, the move is the carry backwards. Off the coins, in the air or down, the move is the
+        // step's.
+        static Vector3 AgainstCarry(Bot bot, Vector3 p, Vector3 dir, bool sprint)
+        {
+            if (!bot.Feet || bot.InAir || float.IsNaN(bot.Ground) || Mathf.Abs(bot.Ground - Fl(R.Gallery)) > .3f) return dir;
+            int coin = R.BridgeCoinAt(p.x, p.z);
+            if (coin < 0) return dir;
+            var carry = new Vector3(Fl(R.BridgeCoinCarryX(coin, p.x, p.z)), 0f, Fl(R.BridgeCoinCarryZ(coin, p.x, p.z)));
+            double speed = sprint && Stamina(bot) >= SprintStamina ? R.SprintSpeed : R.RunSpeed;
+            float top = Mathf.Max(.5f, Fl(speed * ChessPieces.Stats(bot.Piece).Move));
+            var flat = Flat(dir);
+            float share = Mathf.Min(1f, flat.magnitude);
+            if (share < 1e-3f) return Vector3.ClampMagnitude(-carry / top, 1f);
+            var way = flat / flat.magnitude;
+            var across = -(carry - Vector3.Dot(carry, way) * way) / top;
+            float a = across.magnitude;
+            if (a >= 1f) return across / a;
+            float room = Mathf.Sqrt(1f - a * a), on = Mathf.Clamp((share * top - Vector3.Dot(carry, way)) / top, -room, room);
+            return across + way * on;
         }
 
         static void Steer(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
@@ -1372,57 +1172,51 @@ namespace ChessFight.PawnRush.Editor
                         active = bot.Next == bot.Route.Count - 1 || Flat(node.At - p).magnitude >= node.Reach;
                         if (active) dir = Toward(p, node.At);
                         break;
-                    case Step.North:
-                        // straight on to the line, on the bot's own x
-                        active = p.z < node.At.z;
-                        if (active) dir = Vector3.forward;
-                        break;
                     case Step.Towers: active = Towers(bot, p, now, clock, out dir, out jump); break;
-                    case Step.BarWait: active = Bar(bot, node, p, now, clock, out dir, out jump); break;
-                    case Step.DoorWait: active = Door(bot, node, p, clock, out dir); break;
-                    case Step.HammerWait: active = Hammer(bot, node, p, clock, out dir); break;
+                    case Step.Hammer: active = Hammer(bot, node, p, now, clock, out dir, out jump); break;
                     case Step.Climb: active = ClimbFace(bot, p, now, clock, out dir, out jump); break;
-                    case Step.DrawerWait: active = Drawer(bot, node, p, clock, out dir); break;
-                    case Step.Hop: active = Hop(bot, node, p, now, out dir, out jump); break;
-                    case Step.Drop: active = Drop(bot, node, p, out dir); break;
-                    case Step.BridgeBelt: active = Bridge(bot, p, out dir); break;
-                    case Step.PressWait: active = Press(bot, node, p, clock, out dir); break;
-                    case Step.Leaves: active = Leaves(bot, node, p, now, clock, out dir); break;
-                    case Step.Stair: active = Stair(node, p, out dir); break;
-                    case Step.Gallery: active = Gallery(bot, node, p, now, clock, out dir, out jump); break;
-                    case Step.Chandeliers: active = Chandeliers(bot, p, now, clock, out dir, out jump); break;
-                    case Step.Carts: active = Carts(bot, p, clock, out dir); break;
+                    case Step.Cell: active = Cell(bot, node, p, clock, out dir); break;
+                    case Step.Drop: active = Drop(bot, p, out dir); break;
+                    case Step.Scales: active = Scales(bot, p, now, clock, out dir, out jump); break;
                     case Step.Ramp: active = Ramp(bot, p, now, clock, out dir, out jump); break;
-                    case Step.Stamps: active = Stamps(bot, node, p, clock, out dir); break;
-                    case Step.Pans: active = Pans(bot, p, now, clock, out dir, out jump); break;
                     case Step.VaultDoor: active = VaultDoor(bot, p, clock, out dir); break;
                     case Step.Board: active = Board(bot, p, clock, out dir); break;
                     default: active = false; break;
                 }
                 if (active) return;
-                // Through a device's step: it met the device (R927 R-F3). The step's own choices end with it (the roll lane too:
-                // the ramp's rolls pick their own; Act 3's places and the board's square).
-                if (node.Kind != Step.Pass && node.Kind != Step.North) bot.Met.Add(node.Kind);
+                // Through a device's step: it met the device (R927 R-F3). The step's own choices end with it (the roll lane, the
+                // board's square) and its own places (EndStep).
+                if (node.Kind != Step.Pass) bot.Met.Add(node.Kind);
+                EndStep(bot, node);
                 bot.Next++;
-                bot.Going = false;
-                bot.LinedUp = false;
-                bot.Bar = BarWay.None;
+                bot.Going = bot.InAir = false;
                 bot.RollLane = -1;
-                ReleaseAct3(bot);
                 bot.ToFile = bot.ToRank = 0;
                 bot.ToForced = false;
+            }
+        }
+
+        // R928: the places a step holds end with it - but those the next step takes over (hammer 1's step claims the rest cell's
+        // place hammer 2's step waits on; a roof cell's claims the place in the joint after it, the next cell's or the drop's).
+        static void EndStep(Bot bot, Node node)
+        {
+            switch (node.Kind)
+            {
+                case Step.Hammer: Free(node.Device == 0 ? frontPlaces : restPlaces, bot); break;
+                case Step.Cell: FreeJoint(bot, node.Device); break;
+                case Step.Drop: Free(jointPlaces, bot); break;
+                case Step.Scales: Free(scalePlaces, bot); StallEnd(bot); break;
+                case Step.VaultDoor: Free(doorPlaces, bot); break;
             }
         }
 
         // The step the bot is on (a Pass past its way's end).
         static Step StepOf(Bot bot) => bot.Next < bot.Route.Count ? bot.Route[bot.Next].Kind : Step.Pass;
 
-        // Where the Jumper moves at the pace it times at (the run's), not at a sprint: the coins (the pistons' and the key's hops),
-        // the low path's bars and doors, the gallery's rolls; R927, where coming early is as bad as late: the chandeliers (a deck
-        // ahead may still be tipped), the ramp's rolls, the stamps (a die may still be down), the round door (still shut). At
-        // the carts, the pans and the board a sprint only leaves it more time.
-        static bool RunsAt(Step step) => step == Step.Towers || step == Step.BarWait || step == Step.DoorWait || step == Step.Gallery
-                                         || step == Step.Chandeliers || step == Step.Ramp || step == Step.Stamps || step == Step.VaultDoor;
+        // Where the Jumper moves at the pace it times at (the run's), not at a sprint: the coins (the pistons' and the gems'
+        // hops), R928 the bridge's hammers and the roof's cells; where coming early is as bad as late: the ramp's rolls, the
+        // round door (still shut). At the scales a sprint only carries a hop the further, at the board it only leaves more time.
+        static bool RunsAt(Step step) => step == Step.Towers || step == Step.Hammer || step == Step.Cell || step == Step.Ramp || step == Step.VaultDoor;
 
         // Waiting at a device: it met the device (R927 R-F3).
         static void Wait(Bot bot, string kind)
@@ -1430,27 +1224,23 @@ namespace ChessFight.PawnRush.Editor
             bot.Waiting = true;
             bot.WaitKind = kind;
             var step = StepOf(bot);
-            if (step != Step.Pass && step != Step.North) bot.Met.Add(step);
+            if (step != Step.Pass) bot.Met.Add(step);
         }
 
         // Standing at a spot: there, or back onto it.
         static Vector3 Hold(Vector3 p, Vector3 at) => Flat(at - p).magnitude > .3f ? Toward(p, at) : Vector3.zero;
 
-        // The same for a bot - on the low path's backward belt treading it (R927, v5 3.3): walking on against it at the belt's
-        // speed (the move's share of the run's top speed for its piece, which a waiting bot holds: no sprint) and a little toward
-        // the spot, rather than riding back off it and walking up again.
-        static Vector3 Hold(Bot bot, Vector3 p, Vector3 at)
+        // R928: standing at a spot with little room about it (a roof joint is 1 m long, the scales' places are RunUp off an
+        // edge): eased onto it, to 0.1 m.
+        static Vector3 HoldTight(Vector3 p, Vector3 at)
         {
-            if (!OnLowBelt(p)) return Hold(p, at);
-            float top = Fl(R.RunSpeed) * ChessPieces.Stats(bot.Piece).Move;
-            float tread = -Fl(R.BeltSpeed(R.BeltLow, ObstacleClock.Now)) / Mathf.Max(.5f, top);
             var off = Flat(at - p);
-            return new Vector3(Mathf.Clamp(off.x, -.3f, .3f), 0f, Mathf.Clamp(tread + Mathf.Clamp(off.z, -.3f, .3f), 0f, 1f));
+            float d = off.magnitude;
+            return d > .1f ? off / Mathf.Max(d, .5f) : Vector3.zero;
         }
 
-        // Over the low path's belt (x LowPathX0..LowPathX1, z LowBeltZ0..LowBeltZ1, on its floor).
-        static bool OnLowBelt(Vector3 p) =>
-            p.x >= R.LowPathX0 && p.x <= R.LowPathX1 && p.z >= R.LowBeltZ0 && p.z < R.LowBeltZ1 && p.y < R.Ground + 1.5;
+        // R928: on toward a spot at the top speed until 0.2 m short of it, then nothing (the body runs on onto it).
+        static Vector3 ToStop(Vector3 p, Vector3 at) => Flat(at - p).magnitude > .2f ? Toward(p, at) : Vector3.zero;
 
         // Whether the bot stands (its speed along +z under half of v): a time model then adds Startup.
         static bool Standing(Bot bot, double v) => bot.Hips == null || LocalDir(bot.Hips.linearVelocity).z < .5 * v;
@@ -1458,13 +1248,25 @@ namespace ChessFight.PawnRush.Editor
         // Its ground is the tier's floor (within 0.3 m).
         static bool OnTier(Bot bot, double y) => !float.IsNaN(bot.Ground) && Mathf.Abs(bot.Ground - Fl(y)) < .3f;
 
-        // ---- V01 the coins. Tops: 0 the forecourt, 1..TowerCount the rows (TowerRest the overlapping rest pair), TowerCount + 1
-        // J1. Aimed at the next top's middle; a jump on its feet within TakeoffEdge of the current top's edge toward it, or once a
-        // ray 0.25 m ahead of the hips no longer finds the current top. The Jumper waits while another bot stands on the next
-        // top's middle, and on the rest takes the other lane if that one is free (R725; every row its own diameter now). R927 (v5
-        // 3.1-3.2): the tops of rows TowerPistonFirst.. ride their pistons (TopY at the clock), and before a hop off or onto one,
-        // or off row KeyRow through the key's band (Timed), the Sprint and the Jumper stop within HopDecide of the edge until the
-        // hop goes (HopGoes: the piston's TowerHopOk, the key's KeyClearFor), then run to the edge and jump; the Run hops blind.
+        // A landing after a hop (the bridge's, the scales'): down on a floor, not just over it at the top of the hop; never stuck in
+        // the air.
+        static void Landed(Bot bot, Vector3 p, float now)
+        {
+            if (!bot.InAir || !bot.Feet || now - bot.TakeoffTime <= .25f) return;
+            if (p.y - bot.Ground < Touchdown || now - bot.TakeoffTime > 1.2f)
+            {
+                bot.InAir = false;
+                bot.SettledOn = now;
+            }
+        }
+
+        // ---- V01 the coins (B; R928, spec v6 2: the lanes at x -+3.2, the gems over three gaps). Tops: 0 the forecourt,
+        // 1..TowerCount the rows (TowerRest the overlapping rest pair), TowerCount + 1 J1. Aimed at the next top's middle; a jump
+        // on its feet within TakeoffEdge of the current top's edge toward it, or once a ray 0.25 m ahead of the hips no longer
+        // finds the current top. The Jumper waits while another bot stands on the next top's middle, and on the rest takes the
+        // other lane if that one is free (R725). The tops of rows TowerPistonFirst.. ride their pistons (TopY at the clock), and
+        // before a hop off or onto one, or over a gem's gap (Timed), the Sprint and the Jumper stop within HopDecide of the edge
+        // until the hop goes (HopHeld: the pistons' TowerHopOk, CoinHopGoes), then run to the edge and jump; the Run hops blind.
         static bool Towers(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
         {
             dir = Vector3.zero;
@@ -1545,28 +1347,23 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // A hop off row k that a timing bot plans: off or onto a piston row, or off row KeyRow through the key's band.
-        static bool Timed(int k) => R.TowerMoves(k) || R.TowerMoves(k + 1) || k == R.KeyRow;
+        // A hop off row k that a timing bot plans: off or onto a piston row, or over a gem's gap (R928: after rows 2, 4 and 6).
+        static bool Timed(int k) => R.TowerMoves(k) || R.TowerMoves(k + 1) || R.GemAfterRow(k) >= 0;
 
-        // Why a timing bot holds before the hop off row k on lane `side` it would take off for at `at` at v, m either side: "coin"
-        // while the hop would not land (TowerHopOk, onto or off a piston), "key" while the key would meet the crossing (KeyGoes),
-        // null when it goes.
+        // Why a timing bot holds before the hop off row k on lane `side` it would take off for at `at` at v, m either side (R928):
+        // "coin" while the pistons would not let it land (TowerHopOk at the take-off), "gem" while CoinHopGoes - the landing and,
+        // over a gem's gap, its swing - fails from the moment the hips pass the row's edge (TakeoffEdge after the take-off); null
+        // when it goes.
         static string HopHeld(int k, int side, double at, double v, double m)
         {
             if (R.TowerMoves(k) || R.TowerMoves(k + 1))
                 for (int i = -1; i <= 1; i++)
                     if (!R.TowerHopOk(k, side, at + i * m, v)) return "coin";
-            return k == R.KeyRow && !KeyGoes(side, at, v, m) ? "key" : null;
-        }
-
-        // Whether the gold key keeps off the lane's line (KeyClearFor) from the body's front meeting the key's band to its back
-        // leaving it, m either side, for a hop off row KeyRow that takes off at `at` at v: the hips run on at v from the take-off
-        // point, TakeoffEdge short of the row's far edge.
-        static bool KeyGoes(int side, double at, double v, double m)
-        {
-            double from = R.TowerFarZ(R.KeyRow) - TakeoffEdge;
-            double front = (R.KeyBandZ0 - R.BodyHalf - from) / v, back = (R.KeyBandZ1 + R.BodyHalf - from) / v;
-            return R.KeyClearFor(side * R.TowerLaneX, at + front - m) >= back - front + 2 * m;
+            if (R.GemAfterRow(k) < 0) return null;
+            double edge = at + TakeoffEdge / v;
+            for (int i = -1; i <= 1; i++)
+                if (!R.CoinHopGoes(k, side, edge + i * m, v)) return "gem";
+            return null;
         }
 
         // A coin lane's side (R.SideWest, R.SideEast).
@@ -1660,194 +1457,188 @@ namespace ChessFight.PawnRush.Editor
             JumpRow(bot, "land", p, bot.TakeoffFrom, top, top >= 0 ? InsideTop(top, p) : float.NaN, Flat(p - bot.TakeoffAt).magnitude, now);
         }
 
-        // ---- V02' the bars. Run blind: on through on its line, jumping a bar that lies low as the jump's window comes (it sees
-        // the bar's pose, never its future), running on under one that is up. The others plan each bar ahead (BarPlan) and go
-        // without stopping when it works, or hold at the wait line until it does - treading the low path's belt there (R927).
-        static bool Bar(Bot bot, Node node, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
-        {
-            int k = node.Device;
-            float line = Fl(R.BarZ[k]), past = line + Fl(R.BarPassHalf) + BarPastExtra;
-            dir = Vector3.zero;
-            jump = false;
-            if (p.z > past) return false;
-            var rule = Rule(bot, R.BeatLowPath);
-            var through = new Vector3(node.At.x, p.y, past + .5f);
-            if (rule == Policy.Run)
-            {
-                dir = Toward(p, through);
-                if (R.BarLowFor(k, clock) > 0 && JumpWindow(bot, p, line, now)) { jump = true; bot.BarJumps++; }
-                return true;
-            }
-            if (bot.Going && p.z < node.At.z - .6f && bot.Feet) { bot.Going = false; bot.Bar = BarWay.None; }   // pushed back: decide again
-            if (!bot.Going)
-            {
-                var way = BarPlan(bot, p, k, clock, rule);
-                if (way == BarWay.None)
-                {
-                    if (p.z < node.At.z - .4f)
-                    {
-                        dir = Toward(p, new Vector3(node.At.x, p.y, node.At.z));
-                        return true;
-                    }
-                    Wait(bot, "bar");
-                    dir = Hold(bot, p, node.At);
-                    return true;
-                }
-                bot.Bar = way;
-                bot.Going = true;
-                if (way == BarWay.Under) bot.BarUnders++;
-            }
-            dir = Toward(p, through);
-            if (bot.Bar == BarWay.Jump && JumpWindow(bot, p, line, now)) { jump = true; bot.BarJumps++; }
-            return true;
-        }
+        // ---- D the coin bridge under the V04 dial hammers (spec v6 3, R928): two steps, one a hammer - hammer 1's from J1 over
+        // coin 1 and its zone into the rest cell, hammer 2's from there over its zone and coin 3 onto the climb landing. Every bot
+        // hops each gap it comes to (BridgeHop: J1's north edge, the two seams, the landing's edge) and on a coin has its move set
+        // against the coin's carry (AgainstCarry, Drive). The Run walks its line straight through, blind. The others wait for
+        // hammer 1 at a front place at J1's north edge (FrontSpot; queued on J1's ends while all are taken) and set off from it
+        // once HammerGoes - the zone clear for their way through at their pace, HammerMargin either side - and a place in the
+        // rest cell is theirs; short of the zone, a crossing that no longer works even at no margin (a slow start, a bump) stops
+        // them on coin 1 ZoneLineBack short of it, to decide again there. They wait for hammer 2 at their rest place (RestSpot,
+        // round coin 2's middle, where it barely carries) and go the same way. Through: hammer 1's step on its feet in the rest
+        // cell, hammer 2's on the landing.
+        static float ZoneStart(int i) => Fl(R.HammerAxleZ[i] - R.HammerZoneHalf);
+        static float ZoneEnd(int i) => Fl(R.HammerAxleZ[i] + R.HammerZoneHalf);
+        static float RestZ => (ZoneEnd(0) + ZoneStart(1)) / 2f;
 
-        // How the bar ahead can be taken from here at the policy's speed (Startup more from standing), the ground speed over the
-        // low path's belt where the bar stands (R927, LowPathGroundSpeed): run under if it will hold high with BarUnderLeft s left
-        // as the hips come within BarPassHalf of its line, jumped - only where the jump's window is open at that speed - if it
-        // will hold low with BarJumpLeft s left at the take-off (the window's middle); neither: wait.
-        static BarWay BarPlan(Bot bot, Vector3 p, int k, double clock, Policy rule)
-        {
-            double line = R.BarZ[k], v = R.LowPathGroundSpeed(line, Pace(bot, rule));
-            double toLine = (Standing(bot, v) ? Startup : 0) + Math.Max(0, line - p.z) / v;
-            double under = Math.Max(0, toLine - R.BarPassHalf / v);
-            if (R.BarHighFor(k, clock + under) >= BarUnderLeft(rule)) return BarWay.Under;
-            R.BarJumpWindow(v, out double lo, out double hi);
-            double takeoff = toLine - (lo + hi) / 2;
-            if (lo < hi && takeoff >= 0 && R.BarLowFor(k, clock + takeoff) >= BarJumpLeft(rule)) return BarWay.Jump;
-            return BarWay.None;
-        }
+        static Vector3 FrontSpot(int place) => new Vector3(Fl(R.BridgeCoinX) + FrontX + Across(place, BridgePitch), Fl(R.Gallery), Fl(R.J1Z1) - BridgeWaitBack);
 
-        // The middle of the jump's window over the bar on `line` has come at the hips' own speed along +z (BarJumpWindow; a
-        // closed window, under 2.08 m/s, its middle all the same), the bot on its feet and not yet at the bar.
-        static bool JumpWindow(Bot bot, Vector3 p, float line, float now)
-        {
-            if (!bot.Feet || now - bot.LastJump < .6f || bot.Hips == null || p.z > line - Fl(R.BarPassHalf)) return false;
-            double vz = LocalDir(bot.Hips.linearVelocity).z;
-            if (vz < .5) return false;
-            R.BarJumpWindow(vz, out double lo, out double hi);
-            return (line - p.z) / vz <= (lo + hi) / 2;
-        }
+        static Vector3 RestSpot(int place) => new Vector3(Fl(R.BridgeCoinX) + RestX + Across(place, BridgePitch), Fl(R.Gallery), RestZ);
 
-        // ---- V03' the door leaves. Run walks the low path's middle blind (shoved). The others go through the half whose leaves
-        // stay off their line for the whole span (DoorGoes: the half they are in first, then the other with the walk across),
-        // deciding on the way, or hold at the wait line in their half until one does. R927 (R-F2): a bot that takes the other
-        // half lines up on its line short of the leaves' sweep (DoorIn less LineUpBack) before it goes on, rather than cut across
-        // the half it leaves while that half's leaf swings in.
-        const float LineUpBack = .1f, LinedUpWithin = .2f;
+        // Where a bot waits on J1 while every front place is taken: J1's west and east ends, beside the bridge's railed mouth,
+        // clear of the way from the coins' landings to the front.
+        static Vector3 J1QueueSpot(Bot bot) =>
+            new Vector3((bot.Index % 2 == 0 ? -1f : 1f) * (3.8f + 1.1f * (bot.Index / 2 % 3)), Fl(R.Gallery), Fl(R.J1Z1) - 1.25f - 1.1f * (bot.Index / 6));
 
-        static bool Door(Bot bot, Node node, Vector3 p, double clock, out Vector3 dir)
-        {
-            int b = node.Device;
-            float past = DoorOut(b) + .2f, wait = node.At.z;
-            dir = Vector3.zero;
-            if (p.z > past) return false;
-            var rule = Rule(bot, R.BeatLowPath);
-            if (rule == Policy.Run)
-            {
-                dir = Toward(p, new Vector3(Fl(R.LowPathX), p.y, past + .5f));
-                return true;
-            }
-            if (bot.Going && p.z < wait - .6f && bot.Feet) bot.Going = false;   // shoved back out: decide again
-            if (!bot.Going)
-            {
-                int pick = 0;
-                foreach (int side in new[] { bot.Half, -bot.Half })
-                    if (DoorGoes(bot, b, side, p, clock, rule)) { pick = side; break; }
-                if (pick == 0)
-                {
-                    var spot = new Vector3(DoorLane(bot, bot.Half), p.y, wait);
-                    if (p.z < wait - .4f)
-                    {
-                        dir = Toward(p, spot);
-                        return true;
-                    }
-                    Wait(bot, "door");
-                    dir = Hold(bot, p, spot);
-                    return true;
-                }
-                bot.Half = pick;
-                bot.Going = true;
-                bot.LinedUp = false;
-            }
-            float lane = DoorLane(bot, bot.Half);
-            if (!bot.LinedUp && Mathf.Abs(p.x - lane) >= LinedUpWithin && p.z < DoorIn(b))
-            {
-                dir = Toward(p, new Vector3(lane, p.y, DoorIn(b) - LineUpBack));
-                return true;
-            }
-            bot.LinedUp = true;
-            dir = Toward(p, new Vector3(lane, p.y, past + .5f));
-            return true;
-        }
-
-        // Whether a bot setting off now through half `side` stays clear of door b's leaves on its line from its way into their
-        // sweep (DoorIn) to its way out (DoorOut), DoorMargin either side: across to its line short of the sweep (Door's line-up,
-        // R-F2), then straight through.
-        static bool DoorGoes(Bot bot, int b, int side, Vector3 p, double clock, Policy rule)
-        {
-            double v = Pace(bot, rule), m = DoorMargin(rule), lane = DoorLane(bot, side);
-            double across = lane - p.x, ahead = Math.Max(0, DoorIn(b) - LineUpBack - p.z);
-            double into = (Standing(bot, v) ? Startup : 0) + (Math.Sqrt(across * across + ahead * ahead) + (p.z < DoorIn(b) ? LineUpBack : 0)) / v;
-            double out_ = into + (DoorOut(b) - Math.Max(p.z, DoorIn(b))) / v;
-            return DoorClear(b, lane - R.LowPathX, Math.Max(clock, clock + into - m), clock + out_ + m);
-        }
-
-        // No leaf of door b reaches a body at x (across from the low path's middle) from `from` to `to` (0.02 s steps).
-        static bool DoorClear(int b, double x, double from, double to)
-        {
-            for (double s = from; s < to; s += .02)
-                if (R.BulkheadBlocked(b, x, s)) return false;
-            return !R.BulkheadBlocked(b, x, to);
-        }
-
-        // ---- V04 dial hammers (R725). Run walks on blind; the others wait at the line before each zone until HammerClearFor
-        // covers the zone at their speed and margin, and go once without stopping. The same phase (D4): nobody makes both zones
-        // in one clear window, so the careful bots stop once in the rest cell between them.
-        static bool Hammer(Bot bot, Node node, Vector3 p, double clock, out Vector3 dir)
+        static bool Hammer(Bot bot, Node node, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
         {
             int i = node.Device;
-            float end = Fl(R.HammerAxleZ[i] + R.HammerZoneHalf);
             dir = Vector3.zero;
-            if (p.z > end) return false;
-            var rule = Rule(bot, R.BeatWalkway);
-            var through = new Vector3(node.At.x, p.y, end + .5f);
-            if (rule == Policy.Run)
+            jump = false;
+            Landed(bot, p, now);
+            if (!bot.InAir && bot.Feet && OnTier(bot, R.Gallery) && (i == 0 ? p.z >= ZoneEnd(0) + R.BodyHalf : p.z >= R.LandingZ0 + .4)) return false;
+            if (bot.InAir || !bot.Feet)
             {
-                dir = Toward(p, through);
+                dir = Toward(p, new Vector3(bot.Line, p.y, p.z + 2f));   // in a hop, or down: on along its line
                 return true;
             }
-            if (bot.Going && p.z < node.At.z - .6f && bot.Feet) bot.Going = false;   // knocked back out: decide again
-            if (!bot.Going)
+            float end = i == 0 ? RestZ : Fl(R.LandingZ0) + 1f;
+            var rule = Rule(bot, R.BeatBridge);
+            if (rule == Policy.Run)
             {
-                if (p.z < node.At.z - .4f)
-                {
-                    dir = Toward(p, node.At);
-                    return true;
-                }
-                if (R.HammerClearFor(i, clock) >= HammerNeed(rule, Pace(bot, rule))) bot.Going = true;
-                else
-                {
-                    Wait(bot, i == 0 ? "hammer1" : "hammer2");
-                    dir = Hold(p, node.At);
-                    return true;
-                }
+                // On its line before J1's north edge (open only for |x| <= BridgeCrossHalf), then straight on along it.
+                bot.Line = BridgeRunLine(bot);
+                bool lined = p.z >= R.BridgeZ0 - BridgeWaitBack || Mathf.Abs(p.x - bot.Line) < .3f;
+                dir = Toward(p, new Vector3(bot.Line, p.y, lined ? end : Fl(R.J1Z1) - BridgeWaitBack));
+                jump = BridgeHop(bot, p, dir, now);
+                return true;
             }
-            dir = Toward(p, through);
+            double v = Pace(bot, rule), m = HammerMargin(rule), start = Standing(bot, v) ? Startup : 0;
+            if (i == 0)
+            {
+                if (!bot.Going && p.z < R.BridgeZ0)
+                {
+                    // On J1: a front place at its north edge (queued on its ends while all are taken); from it over coin 1 and the
+                    // zone once the crossing works and a rest place is free (claimed only then).
+                    int place = Claim(frontPlaces, 0, BridgeFront, bot, true);
+                    if (place < 0)
+                    {
+                        Wait(bot, "hammer1");
+                        dir = Hold(p, J1QueueSpot(bot));
+                        return true;
+                    }
+                    var spot = FrontSpot(place);
+                    bot.Line = spot.x;
+                    if (ToFrontPlace(bot, p, spot, "hammer1", true, out dir)) return true;
+                    if (!HammerGoes(0, bot.Line, p.z, clock, v, m, start) || Claim(restPlaces, 0, RestPlaces, bot, false) < 0)
+                    {
+                        Wait(bot, "hammer1");
+                        dir = Hold(p, spot);
+                        return true;
+                    }
+                    bot.Going = true;
+                }
+                else if (!bot.Going)
+                {
+                    // On coin 1, stopped short of the zone: its line ZoneLineBack short of it, held against the turn.
+                    var spot = new Vector3(bot.Line, p.y, ZoneStart(0) - ZoneLineBack);
+                    if (p.z > spot.z + .5f || !HammerGoes(0, bot.Line, p.z, clock, v, m, start) || Claim(restPlaces, 0, RestPlaces, bot, false) < 0)
+                    {
+                        Wait(bot, "hammer1");
+                        dir = Hold(p, spot);
+                        return true;
+                    }
+                    bot.Going = true;
+                }
+                else if (p.z > R.BridgeZ0 + R.BodyHalf && p.z < ZoneStart(0) - ZoneLineBack && !HammerGoes(0, bot.Line, p.z, clock, v, 0, 0))
+                {
+                    // On its way, short of the zone: the crossing no longer works even at no margin - stopped there.
+                    bot.Going = false;
+                    Wait(bot, "hammer1");
+                    dir = Hold(p, new Vector3(bot.Line, p.y, ZoneStart(0) - ZoneLineBack));
+                    return true;
+                }
+                if (p.z > R.BridgeZ0 + R.BodyHalf) Free(frontPlaces, bot);
+            }
+            else
+            {
+                if (!bot.Going)
+                {
+                    // In the rest cell: its place there (claimed before hammer 1's zone; without one, where it stands across the
+                    // cell), and over the zone once the crossing works.
+                    int place = Claim(restPlaces, 0, RestPlaces, bot, false);
+                    var spot = place >= 0 ? RestSpot(place) : new Vector3(Mathf.Clamp(p.x, RestX - BridgePitch, RestX + BridgePitch), p.y, RestZ);
+                    bot.Line = spot.x;
+                    if (ToFrontPlace(bot, p, spot, "hammer2", true, out dir)) return true;
+                    if (!HammerGoes(1, bot.Line, p.z, clock, v, m, start))
+                    {
+                        Wait(bot, "hammer2");
+                        dir = Hold(p, spot);
+                        return true;
+                    }
+                    bot.Going = true;
+                }
+                if (p.z > ZoneStart(1) + R.BodyHalf) Free(restPlaces, bot);
+            }
+            dir = Toward(p, new Vector3(bot.Line, p.y, end));
+            jump = BridgeHop(bot, p, dir, now);
             return true;
         }
 
-        // ---- V13 the climb face (spec v3 5's Climb): a foot of its own (ChooseSlot), there Grab held and into the face once its
-        // rule says so (ReadyAt; the Run at once), on the wall the same input until it stands on V1's top (the Sprint lunging
-        // too), and after a drop onto the landing the same again. The pawn does the climbing; the bot only reads it (Climbing,
-        // ToppingOut) and records each latch (Latched, EndClimb).
+        // Whether a body on the line x at z that sets off `start` s from t at v crosses hammer i's zone (its hips from the axle
+        // less HammerZoneHalf to the axle and HammerZoneHalf) while the head is up: up m and more when the hips come to the zone
+        // (HammerSinceClear) and still up for the way through and m more (HammerClearFor) - the way timed over the turning coins
+        // (BridgeSeconds).
+        static bool HammerGoes(int i, double x, double z, double t, double v, double m, double start)
+        {
+            double z0 = R.HammerAxleZ[i] - R.HammerZoneHalf, z1 = R.HammerAxleZ[i] + R.HammerZoneHalf;
+            double at = t + start + BridgeSeconds(x, z, z0, v), cross = BridgeSeconds(x, Math.Max(z, z0), z1, v);
+            return R.HammerSinceClear(i, at) >= m && R.HammerClearFor(i, at) >= cross + m;
+        }
+
+        // R928: the seconds a body walking north on the line x at v (its top speed) takes from z0 to z1 over the bridge (0 if z1
+        // is not ahead): on a coin its move cancels the coin's carry across the way first and goes on at what is left of v, the
+        // carry along the way added (AgainstCarry) - slower where a coin carries it sideways fast (coin 3's rim: 2.04 m/s) or
+        // back; on J1, in a gap or on the landing at v. 0.05 m steps.
+        static double BridgeSeconds(double x, double z0, double z1, double v)
+        {
+            double seconds = 0;
+            for (double z = z0; z < z1 - 1e-9; z += .05)
+            {
+                double dz = Math.Min(.05, z1 - z), at = z + dz / 2, u = v;
+                int coin = R.BridgeCoinAt(x, at);
+                if (coin >= 0)
+                {
+                    double across = R.BridgeCoinCarryX(coin, x, at), along = R.BridgeCoinCarryZ(coin, x, at);
+                    u = Math.Sqrt(Math.Max(0, v * v - across * across)) + along;
+                }
+                seconds += dz / Math.Max(.3, u);
+            }
+            return seconds;
+        }
+
+        // A hop over the gap ahead on the bridge: on its feet, on its way north, once within TakeoffEdge of the gap's near edge -
+        // J1's straight north edge, or the north rim of the coin it stands on at its x (a seam, or the landing's edge after coin 3).
+        static bool BridgeHop(Bot bot, Vector3 p, Vector3 dir, float now)
+        {
+            if (!bot.Feet || bot.InAir || dir.z < .5f || now - bot.SettledOn < .15f || now - bot.LastJump < .6f) return false;
+            float edge;
+            if (p.z < R.BridgeZ0) edge = Fl(R.BridgeZ0);
+            else
+            {
+                int coin = R.BridgeCoinAt(p.x, p.z);
+                if (coin < 0) return false;
+                float r = Fl(R.BridgeCoinDiameter) / 2f, dx = p.x - Fl(R.BridgeCoinX);
+                edge = Fl(R.BridgeCoinZ(coin)) + Mathf.Sqrt(Mathf.Max(0f, r * r - dx * dx));
+            }
+            if (edge - p.z > TakeoffEdge) return false;
+            bot.InAir = true;
+            bot.TakeoffTime = now;
+            bot.BridgeHops++;
+            return true;
+        }
+
+        // ---- V13 the climb face (spec v3 5's Climb; R928: five files): a foot of its own (ChooseSlot), there Grab held and into
+        // the face once its rule says so (ReadyAt; the Run at once), on the wall the same input until it stands on the roof's
+        // apron (the Sprint lunging too), and after a drop onto the landing the same again. The pawn does the climbing; the bot
+        // only reads it (Climbing, ToppingOut) and records each latch (Latched, EndClimb).
         static bool ClimbFace(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
         {
             dir = Vector3.zero;
             jump = false;
             bool wall = PawnClimbing(bot), topping = PawnToppingOut(bot);
             var rule = Rule(bot, R.BeatClimb);
-            // Through: on its feet on V1's top.
+            // Through: on its feet on the roof.
             if (!wall && !topping && bot.Feet && OnTier(bot, R.Roof) && p.z > R.FaceZ)
             {
                 if (bot.Stage == ClimbStage.Wall || bot.Stage == ClimbStage.Top) EndClimb(bot, "top", p, now);
@@ -1891,7 +1682,7 @@ namespace ChessFight.PawnRush.Editor
                 int slot = ChooseSlot(bot, p, clock, rule);
                 if (slot < 0)
                 {
-                    // All six feet are taken: queued on the landing, out of the climbers' way.
+                    // All ten feet are taken: queued on the landing, out of the climbers' way.
                     bot.Stage = ClimbStage.Foot;
                     Wait(bot, "climb");
                     dir = Hold(p, QueueSpot(bot));
@@ -1970,9 +1761,9 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // Foot `slot`: file slot / 2, the side slot % 2 (0 the west foot) of its pair, FootPair apart about the file's middle - an
-        // outer file's pair moved in until its outer foot stands FootInset off the landing's open side (R927 R-F5: the files at
-        // x -2, 0, 2 put the feet at -2.2, -1.4 | -0.4, 0.4 | 1.4, 2.2, each in its own file) - the hips FootBack off the face's
-        // front.
+        // outer file's pair moved in until its outer foot stands FootInset inside the face's side (R928: the files at x -4..4 put
+        // the feet at -4.4, -3.6 | -2.4, -1.6 | -0.4, 0.4 | 1.6, 2.4 | 3.6, 4.4, each in its own file) - the hips FootBack off
+        // the face's front.
         static Vector3 FootSpot(int slot)
         {
             float half = FootPair * .5f, lo = Fl(R.FaceX0) + FootInset + half, hi = Fl(R.FaceX1) - FootInset - half;
@@ -1980,12 +1771,12 @@ namespace ChessFight.PawnRush.Editor
             return new Vector3(middle + (slot % 2 == 0 ? -half : half), Fl(R.Gallery), Fl(R.ClimbFaceFrontZ) - FootBack);
         }
 
-        // Where a bot waits while every foot is taken: across the landing's walkway end, one place a bot, the outer places
-        // FootInset and more off the landing's open sides (R-F5).
+        // R928: where a bot waits while every foot is taken - the landing's west and east ends (railed), one place a bot, clear
+        // of the way from the bridge's arrivals to the feet.
         static Vector3 QueueSpot(Bot bot)
         {
-            float x0 = Fl(R.WalkX0) + FootInset + .2f, x1 = Fl(R.WalkX1) - FootInset - .2f;
-            return new Vector3(x0 + (x1 - x0) * (bot.Index % 6) / 5f, Fl(R.Gallery), Fl(R.LandingZ0) + 1.2f);
+            float side = bot.Index % 2 == 0 ? -1f : 1f, x = Fl(R.LandingX1) - .8f - (bot.Index / 2 % 2);
+            return new Vector3(side * x, Fl(R.Gallery), Fl(R.LandingZ0) + 1.15f + .9f * (bot.Index / 4));
         }
 
         static void ReleaseClimb(Bot bot)
@@ -2051,229 +1842,527 @@ namespace ChessFight.PawnRush.Editor
                                          F(bot.LatchStamina), outcome, F(seconds), F(height), lunges, F(bot.LatchX))).Append('\n');
         }
 
-        // ---- V08 roof drawers (R725's shelf rule). Run walks on blind (and is knocked down and swept off the open edge); the
-        // others wait at each drawer's line until DrawerClearFor at their lane covers the way from it to past the drawer
-        // (DrawerCross) at their speed and margin. Past the last drawer straight on to the hop's lip.
-        static bool Drawer(Bot bot, Node node, Vector3 p, double clock, out Vector3 dir)
+        // ---- F the roof's gauntlet (spec v6 4, R928): cell by cell from the apron, a drawer's cell (V08) or a jet's (V21) each,
+        // between railed joints. The Run walks its line straight on, blind. The others hold a place in the joint before the cell
+        // (JointSpot; the first joint's queue on the apron) and cross the cell straight on along their place's line once CellGoes
+        // says the device leaves them through at their pace, RoofMargin either side, and a place in the joint after it is theirs
+        // (claimed only then); the place they leave is the next bot's once their body is out of its joint. Knocked back out of
+        // its joint, a bot decides again. Through: its hips at the next joint's middle.
+        static float JointZ0(int j) => Fl(R.GauntletZ0 - R.RoofJoint + j * (R.RoofCellLong + R.RoofJoint));   // 103, 107, .. 123
+        static float JointMiddle(int j) => JointZ0(j) + Fl(R.RoofJoint) / 2f;
+
+        static float JointPlaceX(int j, int q)
         {
-            int i = node.Device;
-            float back = Fl(R.DrawerZ[i] + R.DrawerLong / 2 + R.BodyHalf);
+            if (j < R.RoofCellCount && R.RoofCellWind[j])
+                return Fl(R.RoofWalkX) + R.RoofCellSide[j] * (Fl(R.RoofWalkHalf) - JetHug - JetPitch * q);
+            return Fl(R.RoofWalkX) + Across(q, JointPitch);
+        }
+
+        static Vector3 JointSpot(int j, int q) => new Vector3(JointPlaceX(j, q), Fl(R.Roof), JointMiddle(j));
+
+        // Where a bot waits on the apron while every place in the first joint is taken: two rows of six across it, off the climb
+        // face's lip (the roof probe spawns its bots there too).
+        static Vector3 ApronQueueSpot(int index) =>
+            new Vector3(Fl(R.ApronX0) + .75f + 1.7f * (index % 6), Fl(R.Roof), Fl(R.ApronZ0) + .95f + .85f * (index / 6 % 2));
+
+        static void FreeJoint(Bot bot, int j) => FreeRange(jointPlaces, j * JointPlaces, JointPlaces, bot);
+
+        // The drawer or the jet of cell c.
+        static int DrawerOf(int c) => Array.IndexOf(R.DrawerCell, c);
+        static int WindOf(int c) => Array.IndexOf(R.WindCell, c);
+
+        static bool Cell(Bot bot, Node node, Vector3 p, double clock, out Vector3 dir)
+        {
+            int c = node.Device;
+            float next = JointMiddle(c + 1);
             dir = Vector3.zero;
-            if (p.z > back) return false;
+            if (p.z >= next - .2f && bot.Feet && OnTier(bot, R.Roof)) return false;
             var rule = Rule(bot, R.BeatRoof);
-            var through = new Vector3(node.At.x, p.y, i == R.DrawerZ.Length - 1 ? Fl(R.HopZ1) + 1f : back + .5f);
+            string kind = R.RoofCellWind[c] ? "wind" : "drawer";
             if (rule == Policy.Run)
             {
-                dir = Toward(p, through);
+                // On its line on the apron before the walk (railed beside it), then straight on along it.
+                float line = RoofRunLine(bot);
+                bool lined = p.z >= R.ApronZ1 - .4 || Mathf.Abs(p.x - line) < .3f;
+                dir = Toward(p, new Vector3(line, p.y, lined ? next + .5f : Fl(R.ApronZ1) - .4f));
                 return true;
             }
+            if (bot.Going && p.z < JointMiddle(c) - .6f && bot.Feet) bot.Going = false;   // knocked back out of its joint: decide again
             if (!bot.Going)
             {
-                if (p.z < node.At.z - .4f)
+                int first = c * JointPlaces, place = Claim(jointPlaces, first, JointPlaces, bot, true);
+                if (place < 0)
                 {
-                    dir = Toward(p, node.At);
+                    // Every place in the joint taken: on the apron its own place there; in a joint (come in without a place) where it
+                    // stands, on the joint's middle line.
+                    Wait(bot, kind);
+                    dir = p.z < JointZ0(c) ? Hold(p, ApronQueueSpot(bot.Index)) : HoldTight(p, new Vector3(p.x, p.y, JointMiddle(c)));
                     return true;
                 }
-                if (R.DrawerClearFor(i, node.At.x, clock) >= DrawerNeed(rule, Pace(bot, rule))) bot.Going = true;
-                else
+                var spot = JointSpot(c, place - first);
+                var off = Flat(spot - p);
+                if (Mathf.Abs(off.x) > .3f || Mathf.Abs(off.z) > .4f)
                 {
-                    Wait(bot, "drawer");
-                    dir = Hold(p, node.At);
+                    // Onto its place first - along the joint, never into a cell; shuffling up there is a wait.
+                    if (off.magnitude < QueueNear) Wait(bot, kind);
+                    dir = HoldTight(p, spot);
                     return true;
                 }
+                double v = Pace(bot, rule);
+                if (!CellGoes(c, spot.x, p.z, clock, v, RoofMargin(rule), Standing(bot, v) ? Startup : 0)
+                    || Claim(jointPlaces, (c + 1) * JointPlaces, JointPlaces, bot, false) < 0)
+                {
+                    Wait(bot, kind);
+                    dir = HoldTight(p, spot);
+                    return true;
+                }
+                bot.Going = true;
+                bot.Line = spot.x;
             }
-            dir = Toward(p, through);
+            if (p.z > JointZ0(c) + Fl(R.RoofJoint) + R.BodyHalf) FreeJoint(bot, c);
+            dir = ToStop(p, new Vector3(bot.Line, p.y, next));
             return true;
         }
 
-        // ---- the hop over the pit slot onto V2: on its line to the ledge's lip, a jump within TakeoffEdge of it (or once the ray
-        // ahead finds no floor), on while in the air; over once it stands on V2. Down again on the ledge short of the slot (a hop
-        // that never left): again.
-        static bool Hop(Bot bot, Node node, Vector3 p, float now, out Vector3 dir, out bool jump)
+        // Whether a body at z on the line x that sets off `start` s from t at v passes cell c's device with m to spare either
+        // way: a drawer's reach stays off its line from m before its body meets the drawer's stretch (DrawerPassLong about the
+        // drawer) to m after it leaves it - DrawerSafeToCross for a walker that much slower, from m before; a jet stays calm
+        // from m before its body steps into the box (WindPassLong about the cell) to m after it is out - WindSafeToCross the same
+        // way. A body already in the stretch counts what is left of it.
+        static bool CellGoes(int c, double x, double z, double t, double v, double m, double start)
+        {
+            if (R.RoofCellWind[c])
+            {
+                int jet = WindOf(c);
+                double from = R.WindZ0(jet) - R.BodyHalf, at = t + start + Math.Max(0, from - z) / v;
+                double cross = Math.Max(0, R.WindPassLong - Math.Max(0, z - from)) / v;
+                return R.WindSafeToCross(jet, at - m, R.WindPassLong / Math.Max(1e-3, cross + 2 * m));
+            }
+            int drawer = DrawerOf(c);
+            double z0 = R.DrawerZ[drawer] - R.DrawerPassLong / 2, at2 = t + start + Math.Max(0, z0 - z) / v;
+            double cross2 = Math.Max(0, R.DrawerPassLong - Math.Max(0, z - z0)) / v;
+            return R.DrawerSafeToCross(drawer, x, at2 - m, R.DrawerPassLong / Math.Max(1e-3, cross2 + 2 * m));
+        }
+
+        // ---- G the drop off the walk's open north edge onto the terrace (R928, Roof - Terrace down): the Run walks off on its
+        // line at once; the others from their place in the last joint once no other bot stands on the terrace where they will
+        // come down (Below). Walked off, not jumped (a jump would add its height to the fall), on toward the terrace in the air.
+        // Through: on its feet on the terrace.
+        static bool Drop(Bot bot, Vector3 p, out Vector3 dir)
+        {
+            dir = Vector3.zero;
+            if (p.z > R.RoofZ1 && bot.Feet && OnTier(bot, R.Terrace)) return false;
+            var rule = Rule(bot, R.BeatRoof);
+            if (rule == Policy.Run) bot.Line = RoofRunLine(bot);
+            else if (!bot.Going && p.z < R.RoofZ1 && bot.Feet && OnTier(bot, R.Roof))
+            {
+                int j = Joints - 1, first = j * JointPlaces, place = Claim(jointPlaces, first, JointPlaces, bot, true);
+                var spot = place >= 0 ? JointSpot(j, place - first) : new Vector3(p.x, p.y, JointMiddle(j));
+                var off = Flat(spot - p);
+                if (Mathf.Abs(off.x) > .3f || Mathf.Abs(off.z) > .4f)
+                {
+                    if (off.magnitude < QueueNear) Wait(bot, "drop");
+                    dir = HoldTight(p, spot);
+                    return true;
+                }
+                if (Below(bot, new Vector3(spot.x, Fl(R.Terrace), Fl(R.RoofZ1) + DropOn)))
+                {
+                    Wait(bot, "drop");
+                    dir = HoldTight(p, spot);
+                    return true;
+                }
+                bot.Going = true;
+                bot.Line = spot.x;
+            }
+            if (p.z > R.RoofZ1 + R.BodyHalf) Free(jointPlaces, bot);
+            dir = Toward(p, new Vector3(bot.Line, p.y, Fl(R.RoofZ1) + 2.5f));
+            return true;
+        }
+
+        // Another bot standing on the terrace within DropClear of `at` (where a bot off the walk comes down).
+        static bool Below(Bot self, Vector3 at)
+        {
+            foreach (var other in bots)
+            {
+                if (other == self || Vacant(other) || other.Hips == null) continue;
+                var q = Local(other.Hips.position);
+                if (q.z <= R.RoofZ1 || q.y < at.y - .5f || q.y > at.y + 1.5f) continue;
+                if (Flat(q - at).magnitude < DropClear) return true;
+            }
+            return false;
+        }
+
+        // ---- H the great scales (V22, spec v6 5, R928). A column (ChooseColumn: the Run the nearer; the others the one fewer bots
+        // are making for), single file on its line: a place at its lip on the terrace (ScaleSlots of them; more queue behind,
+        // ScaleQueueSpot), a place on its south pan, one on its north pan, then the mint landing - each claimed before the hop onto
+        // it and held until the bot stands on the floor after it. The bot on a floor's first place hops on - the Run as it comes,
+        // the others when ScaleHopAhead says the hop carries onto the next top where it will stand as the feet come down (the
+        // scales' state stepped on by the Rules), with RiseMargin of rise to spare (after ScaleStallBreak s of waiting there, at
+        // no margin and, with the stamina, at a sprint) - running RunUp to the edge and jumping within TakeoffEdge of it; else it
+        // waits there, a stall while it is first in line (Stall). Pushed onto the other column's pan, it goes on from that column.
+        // Through: standing on the mint landing.
+        static float ScaleLine(int column) => R.ScalePanCentreX(column);
+
+        // Floor f of a column - -1 the terrace, 0 its south pan, 1 its north pan, 2 the mint landing - and its far edge on the line
+        // x (the near side of the gap after it).
+        static float FarEdge(int column, int floor, float x)
+        {
+            if (floor < 0) return Fl(R.ChasmZ0);
+            float d = x - ScaleLine(column), r = Fl(R.ScalePanRadius);
+            return Fl(floor == 0 ? R.ScaleSouthZ : R.ScaleNorthZ) + Mathf.Sqrt(Mathf.Max(0f, r * r - d * d));
+        }
+
+        // Where a floor's places start in scalePlaces (ScaleSlots each: the west column's lip, south pan, north pan, the east's).
+        static int ScaleTable(int column, int floor) => ((column > 0 ? 1 : 0) * 3 + floor + 1) * ScaleSlots;
+
+        // Place q of a column's floor: on its line, RunUp short of the floor's far edge, ScaleFile further back each.
+        static Vector3 ScaleSpot(int column, int floor, int q)
+        {
+            float line = ScaleLine(column);
+            return new Vector3(line, Fl(R.Terrace), FarEdge(column, floor, line) - RunUp - ScaleFile * q);
+        }
+
+        // Where a bot waits on the terrace while its column's lip places are taken: four rows of three behind them.
+        static Vector3 ScaleQueueSpot(int column, Bot bot) =>
+            new Vector3(ScaleLine(column) + (bot.Index % 3 - 1) * .9f, Fl(R.Terrace), Fl(R.ChasmZ0) - RunUp - ScaleFile * ScaleSlots - .9f * (1 + bot.Index / 3));
+
+        // The floor of the scales the hips stand over (column: whose pan it is): -1 the terrace, 0 / 1 a south / north pan, 2 the
+        // mint landing, -2 a gap.
+        static int ScaleFloorAt(Vector3 p, out int column)
+        {
+            column = p.x < 0f ? R.ScaleWest : R.ScaleEast;
+            if (p.z < R.ChasmZ0 + .05) return -1;
+            if (p.z > R.ChasmZ1 - .05) return 2;
+            for (int c = R.ScaleWest; c <= R.ScaleEast; c += 2)
+                for (int row = R.ScaleSouth; row <= R.ScaleNorth; row += 2)
+                    if (R.ScaleOverPan(c, row, p.x, p.z))
+                    {
+                        column = c;
+                        return row < 0 ? 0 : 1;
+                    }
+            return -2;
+        }
+
+        // A floor's row on the scales (the terrace and the mint landing: 0, no pan).
+        static int ScaleRow(int floor) => floor == 0 ? R.ScaleSouth : floor == 1 ? R.ScaleNorth : 0;
+
+        static bool Scales(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
         {
             dir = Vector3.zero;
             jump = false;
-            if (bot.Feet && OnTier(bot, R.RoofHigh) && p.z > R.HopZ1)
+            Landed(bot, p, now);
+            if (!bot.InAir && bot.Feet && OnTier(bot, R.Terrace) && p.z >= R.ChasmZ1 + R.BodyHalf) return false;
+            var rule = Rule(bot, R.BeatScales);
+            if (bot.ScaleCol == 0) bot.ScaleCol = ChooseColumn(bot, p, rule);
+            if (bot.InAir || !bot.Feet)
             {
-                bot.InHop = false;
+                StallEnd(bot);
+                dir = Toward(p, new Vector3(ScaleLine(bot.ScaleCol), p.y, p.z + 2f));   // in a hop, or down: on along the line
+                return true;
+            }
+            int floor = ScaleFloorAt(p, out int under);
+            if (floor == -2 || floor == 2)
+            {
+                dir = Toward(p, new Vector3(floor == 2 ? p.x : ScaleLine(bot.ScaleCol), p.y, p.z + 2f));   // on, onto a floor
+                return true;
+            }
+            if (floor >= 0 && under != bot.ScaleCol)
+            {
+                // Pushed onto the other column's pan: on from that column (its places there taken afresh).
+                Free(scalePlaces, bot);
+                bot.ScaleCol = under;
+                bot.ScaleFloor = -2;
+            }
+            int col = bot.ScaleCol;
+            if (floor != bot.ScaleFloor)
+            {
+                if (floor == bot.ScaleFloor + 1) bot.ScaleLandings++;   // R928: a hop that came down on the next pan
+                // Down on a new floor: its places on the floors before it are the next bots'.
+                for (int f = -1; f < floor; f++) FreeRange(scalePlaces, ScaleTable(col, f), ScaleSlots, bot);
+                bot.ScaleFloor = floor;
+                bot.Going = false;
+                StallEnd(bot);
+            }
+            int first = ScaleTable(col, floor), place = Claim(scalePlaces, first, ScaleSlots, bot, true);
+            if (place < 0)
+            {
+                // Only behind the lip (a pan's place is claimed before the hop onto it): queued on the terrace.
+                StallEnd(bot);
+                Wait(bot, "scales");
+                dir = floor < 0 ? Hold(p, ScaleQueueSpot(col, bot)) : HoldTight(p, new Vector3(ScaleLine(col), p.y, p.z));
+                return true;
+            }
+            int q = place - first;
+            var spot = ScaleSpot(col, floor, q);
+            if (bot.Going && p.z < spot.z - .6f) bot.Going = false;   // pushed back: decide again
+            if (!bot.Going)
+            {
+                if (q > 0 || Flat(spot - p).magnitude > QueueNear)
+                {
+                    // Behind the first place, or on its way to its place: up the line to it.
+                    StallEnd(bot);
+                    if (ToPlace(bot, p, spot, "scales", out dir)) return true;
+                    Wait(bot, "scales");
+                    dir = HoldTight(p, spot);
+                    return true;
+                }
+                // The first place: the hop onto the next floor - the Run as it comes, the others when it carries - and a place
+                // there (the mint landing needs none), claimed only then.
+                int next = floor + 1;
+                if ((rule != Policy.Run && !ScaleHopFrom(bot, p, col, floor, clock, rule, now))
+                    || (next <= 1 && Claim(scalePlaces, ScaleTable(col, next), ScaleSlots, bot, false) < 0))
+                {
+                    Stall(bot, now);
+                    Wait(bot, "scales");
+                    dir = HoldTight(p, spot);
+                    return true;
+                }
+                StallEnd(bot);
+                bot.Going = true;
+            }
+            // On to the edge along the line and over: a jump within TakeoffEdge of it, or once the ray ahead finds no floor.
+            float edge = FarEdge(col, floor, p.x);
+            dir = Toward(p, new Vector3(ScaleLine(col), p.y, edge + 1.5f));
+            if (now - bot.SettledOn < .15f || now - bot.LastJump < .6f) return true;
+            if (edge - p.z <= TakeoffEdge || !TopAhead(p, dir, ScaleTop(LiveScales(clock), col, floor)))
+            {
+                jump = true;
+                bot.InAir = true;
+                bot.TakeoffTime = now;
+                bot.ScaleHops++;
+                // R928: the dive, DiveDelay after the take-off - the careful bots' chosen with the hop (ScaleHopAhead), the Run's
+                // DiveAfter; none in the scalesjump probe.
+                bot.DiveAt = probe == Probe.ScalesJump ? -1f : now + (float)(bot.DiveDelay >= 0 ? bot.DiveDelay : R.DiveAfter);
+                bot.DiveDelay = -1;
+            }
+            return true;
+        }
+
+        // The Run's column: the nearer. The others': the one fewer bots are making for (on their scales step with a column), the
+        // nearer on a tie.
+        static int ChooseColumn(Bot bot, Vector3 p, Policy rule)
+        {
+            int near = p.x < 0f ? R.ScaleWest : R.ScaleEast;
+            if (rule == Policy.Run) return near;
+            int west = 0, east = 0;
+            foreach (var other in bots)
+            {
+                if (other == bot || Vacant(other) || other.ScaleCol == 0 || StepOf(other) != Step.Scales) continue;
+                if (other.ScaleCol < 0) west++;
+                else east++;
+            }
+            return west == east ? near : west < east ? R.ScaleWest : R.ScaleEast;
+        }
+
+        // Whether a careful bot at p on its column's floor hops on now: ScaleHopAhead from its first place - its take-off at its
+        // pace from where it stands, Startup more from standing - with RiseMargin; after ScaleStallBreak s stalled there at no
+        // margin. R928: both careful bots sprint at the scales (a pan stands up to 0.44 m higher than the one a lone rider sinks,
+        // and the 3.3 m gaps want the sprint's jump and dive there), at the run's pace when the stamina is out; a Run that gave up
+        // there (Rule: the Jumper's timing) sprints there too (Drive), as a player who fell twice would.
+        static bool ScaleHopFrom(Bot bot, Vector3 p, int column, int floor, double clock, Policy rule, float now)
+        {
+            bool sprints = bot.Policy != Policy.Run || bot.GaveUp.Contains(R.BeatScales);
+            double v = sprints && Stamina(bot) >= SprintStamina ? R.SprintSpeed : R.RunSpeed, margin = RiseMargin(rule);
+            if (bot.StallSince >= 0f && now - bot.StallSince >= ScaleStallBreak) margin = 0;
+            double toTakeoff = (Standing(bot, v) ? Startup : 0) + Math.Max(0, FarEdge(column, floor, p.x) - TakeoffEdge - p.z) / v;
+            bool go = ScaleHopAhead(LiveScales(clock), column, floor, toTakeoff, ScaleGap(floor, Math.Abs(p.x - ScaleLine(column))), v, margin, out double after);
+            if (go) bot.DiveDelay = after;
+            return go;
+        }
+
+        // The scales' state now: the scene's (VaultScales - its angles, their speeds and the riders it counted last), or level and
+        // still if the scene has none.
+        static ScaleState LiveScales(double clock)
+        {
+            var s = new ScaleState { Clock = clock };
+            if (scales == null) return s;
+            s.Roll = scales.Roll;
+            s.RollSpeed = scales.RollSpeed;
+            s.Pitch = scales.Pitch;
+            s.PitchSpeed = scales.PitchSpeed;
+            s.SouthWest = scales.Riders(R.ScaleWest, R.ScaleSouth);
+            s.SouthEast = scales.Riders(R.ScaleEast, R.ScaleSouth);
+            s.NorthWest = scales.Riders(R.ScaleWest, R.ScaleNorth);
+            s.NorthEast = scales.Riders(R.ScaleEast, R.ScaleNorth);
+            return s;
+        }
+
+        // A floor's top at a state (the terrace and the mint landing at Terrace; a pan where ScalePanTop puts it) and how fast it
+        // rises (m/s).
+        static float ScaleTop(ScaleState s, int column, int floor) =>
+            floor < 0 || floor > 1 ? Fl(R.Terrace) : R.ScalePanTop(column, ScaleRow(floor), s.Roll, s.Pitch);
+
+        static float ScaleClimb(ScaleState s, int column, int floor) =>
+            floor < 0 || floor > 1 ? 0f : -R.ScaleArm * (column * s.RollSpeed + ScaleRow(floor) * s.PitchSpeed);
+
+        // The gap from floor f's far edge to the next floor, d off the line: a ledge's (the terrace's to the south pan, the north
+        // pan's to the mint landing) or the column's two pans'.
+        static double ScaleGap(int floor, double d) => floor == 0 ? R.ScaleRowGap(d) : R.ScaleLedgeGap(d);
+
+        // Whether a hop off floor `floor` of `column` taken `toTakeoff` s from now, at v, carries over `gap` onto the next floor
+        // with `margin` of rise to spare: the state stepped on to the take-off by the Rules (ScaleStep, the targets of the riders
+        // counted), the body thrown up by the jump and the take-off floor's climb then (a sinking floor throws it lower), the hips
+        // running on from TakeoffEdge short of the edge - onto the next floor as it stands when the body comes down, the state
+        // stepped on through the jump's air time with the hopping bot off its pan. R928 (the user's 3.3 m "점프+슬라이딩" gaps):
+        // a jump and a dive, the chest landing DiveSpare past the edge (JumpDiveReach and DiveChest); diveAfter the latest dive
+        // that still does (a dive too soon slides on off the pan's far side), never sooner than DiveAfter, -1 when none does.
+        static bool ScaleHopAhead(ScaleState s, int column, int floor, double toTakeoff, double gap, double v, double margin, out double diveAfter)
+        {
+            float dt = Mathf.Max(.005f, Time.fixedDeltaTime);
+            StepScales(ref s, toTakeoff, dt);
+            if (floor >= 0 && floor <= 1)
+            {
+                if (floor == 0 && column < 0) s.SouthWest = Math.Max(0, s.SouthWest - 1);
+                if (floor == 0 && column > 0) s.SouthEast = Math.Max(0, s.SouthEast - 1);
+                if (floor == 1 && column < 0) s.NorthWest = Math.Max(0, s.NorthWest - 1);
+                if (floor == 1 && column > 0) s.NorthEast = Math.Max(0, s.NorthEast - 1);
+            }
+            double h0 = ScaleTop(s, column, floor), up = Math.Max(.5, R.JumpUpSpeed + ScaleClimb(s, column, floor));
+            double boost = (up * up - R.JumpUpSpeed * R.JumpUpSpeed) / (2 * R.RiseGravity);
+            double rise = ScaleTop(s, column, floor + 1) - h0 - boost;
+            StepScales(ref s, R.JumpAirSeconds(rise), dt);
+            rise = ScaleTop(s, column, floor + 1) - h0 - boost;
+            double need = TakeoffEdge + gap + DiveSpare;
+            for (double after = DiveLatest; after >= R.DiveAfter - 1e-9; after -= .02)
+                if (R.JumpDiveReach(rise + margin, v, after) + R.DiveChest >= need)
+                {
+                    diveAfter = after;
+                    return true;
+                }
+            diveAfter = -1;
+            return false;
+        }
+
+        // The scales' state `seconds` on, stepped as the authority steps it (RoyalVaultRules.ScaleStep toward ScaleRollTarget and
+        // ScalePitchTarget of the state's riders) in steps of dt.
+        static void StepScales(ref ScaleState s, double seconds, float dt)
+        {
+            int steps = Mathf.Max(0, Mathf.RoundToInt((float)(seconds / dt)));
+            for (int i = 0; i < steps; i++)
+            {
+                int west = s.SouthWest + s.NorthWest, east = s.SouthEast + s.NorthEast, south = s.SouthWest + s.SouthEast, north = s.NorthWest + s.NorthEast;
+                R.ScaleStep(ref s.Roll, ref s.RollSpeed, R.ScaleRollTarget(east, west, s.Clock), dt);
+                R.ScaleStep(ref s.Pitch, ref s.PitchSpeed, R.ScalePitchTarget(north, south, s.Clock), dt);
+                s.Clock += dt;
+            }
+        }
+
+        // A wait at a floor's first place on the scales (the rise too much for its rule, or no room on the next pan): the longest
+        // unbroken one is the bot's stall (spec v6 7: nobody longer than 20 s).
+        static void Stall(Bot bot, float now)
+        {
+            if (bot.StallSince < 0f) bot.StallSince = now;
+            bot.ScaleStall = Mathf.Max(bot.ScaleStall, now - bot.StallSince);
+        }
+
+        static void StallEnd(Bot bot) => bot.StallSince = -1f;
+
+        // ------------------------------------------------------------------ places (R927's Act 3 tables; R928 every crowded device)
+
+        // The place of table[first..first + count) the bot holds, or -1.
+        static int Held(Bot[] table, int first, int count, Bot bot)
+        {
+            for (int i = first; i < first + count; i++)
+                if (table[i] == bot) return i;
+            return -1;
+        }
+
+        // The place the bot holds there, else the lowest free one (now its), else -1; with moveUp, a bot holding one moves to a
+        // lower one as it frees. A place whose bot is through, falling or out of the run is free (Vacant).
+        static int Claim(Bot[] table, int first, int count, Bot bot, bool moveUp)
+        {
+            int held = Held(table, first, count, bot);
+            if (held >= 0 && !moveUp) return held;
+            int end = held >= 0 ? held : first + count;
+            for (int i = first; i < end; i++)
+            {
+                if (!Vacant(table[i])) continue;
+                if (held >= 0) table[held] = null;
+                table[i] = bot;
+                return i;
+            }
+            return held;
+        }
+
+        static bool Vacant(Bot b) => b == null || !b.Running || b.Done || b.FallPending;
+
+        static void Free(Bot[] table, Bot bot)
+        {
+            for (int i = 0; i < table.Length; i++)
+                if (table[i] == bot) table[i] = null;
+        }
+
+        static void FreeRange(Bot[] table, int first, int count, Bot bot)
+        {
+            for (int i = Math.Max(0, first); i < first + count && i < table.Length; i++)
+                if (table[i] == bot) table[i] = null;
+        }
+
+        static void ReleasePlaces(Bot bot)
+        {
+            foreach (var table in placeTables) Free(table, bot);
+        }
+
+        static void ClearPlaces()
+        {
+            foreach (var table in placeTables) Array.Clear(table, 0, table.Length);
+        }
+
+        // On to a place more than 0.35 m off (true; false: there). Within QueueNear of it the bot is shuffling up in a queue -
+        // a wait of the device's kind, not pressing on (the stuck watch, Unstick).
+        const float QueueNear = 1.2f;
+
+        static bool ToPlace(Bot bot, Vector3 p, Vector3 spot, string kind, out Vector3 dir)
+        {
+            float off = Flat(spot - p).magnitude;
+            dir = off > .35f ? Toward(p, spot) : Vector3.zero;
+            if (off <= .35f) return false;
+            if (off < QueueNear) Wait(bot, kind);
+            return true;
+        }
+
+        // As ToPlace, but a bot on a front place (the one that goes next) decides from anywhere within QueueNear of it: another
+        // bot can stand on the place itself - one shoved back out, or two shuffling past each other to their places - and each
+        // pressed toward the other's place for ever (the full samples of 11-29: a whole run's twelve bots at the round door for
+        // three minutes, two of them pushing on each other at its first place).
+        static bool ToFrontPlace(Bot bot, Vector3 p, Vector3 spot, string kind, bool front, out Vector3 dir)
+        {
+            if (front && Flat(spot - p).magnitude < QueueNear)
+            {
+                dir = Vector3.zero;
                 return false;
             }
-            dir = Toward(p, new Vector3(node.At.x, p.y, node.At.z));
-            if (bot.InHop)
-            {
-                if (bot.Feet && now - bot.HopAt > .4f && OnTier(bot, R.Roof)) bot.InHop = false;
-                return true;
-            }
-            if (!bot.Feet || now - bot.LastJump < .6f) return true;
-            if (Fl(R.HopZ0) - p.z <= TakeoffEdge || !TopAhead(p, dir, Fl(R.Roof)))
-            {
-                jump = true;
-                bot.InHop = true;
-                bot.HopAt = now;
-                bot.Hops++;
-            }
-            return true;
+            return ToPlace(bot, p, spot, kind, out dir);
         }
 
-        // ---- the drop off V2's north edge: walked off the opening (a jump would add its height to the fall), on toward the
-        // terrace in the air; over once it stands on the terrace.
-        static bool Drop(Bot bot, Node node, Vector3 p, out Vector3 dir)
-        {
-            dir = Vector3.zero;
-            if (p.z > R.V2Z1 && bot.Feet && OnTier(bot, R.Terrace)) return false;
-            dir = Toward(p, new Vector3(node.At.x, p.y, node.At.z));
-            return true;
-        }
-
-        // ---- V06' the bridge belt: onto it from J1's east mouth, along its lane against the belt (back toward J1) onto the court.
-        static bool Bridge(Bot bot, Vector3 p, out Vector3 dir)
-        {
-            float z = BridgeLane(bot), end = Fl(R.BridgeX1) + .6f;
-            dir = Vector3.zero;
-            if (p.x >= end) return false;
-            dir = p.x < R.BridgeX0 - .3f ? Toward(p, new Vector3(Fl(R.BridgeX0) + .5f, p.y, z)) : Toward(p, new Vector3(end + 1f, p.y, z));
-            return true;
-        }
-
-        // ---- V05 the press (R725). Run walks on blind; the others wait at the line before the band (spread across the court)
-        // until PressSafeToCross for the band at their speed and margin, and decide again if the wave puts them back out.
-        static bool Press(Bot bot, Node node, Vector3 p, double clock, out Vector3 dir)
-        {
-            float z0 = Fl(R.PressBandZ0), z1 = Fl(R.PressBandZ1);
-            dir = Vector3.zero;
-            if (p.z > z1 + R.BodyHalf) return false;
-            var rule = Rule(bot, R.BeatCourt);
-            var through = new Vector3(node.At.x, p.y, z1 + .8f);
-            if (rule == Policy.Run)
-            {
-                dir = Toward(p, through);
-                return true;
-            }
-            if (bot.Going && p.z < z0 - 2 * R.BodyHalf - .3f && bot.Feet) bot.Going = false;
-            if (!bot.Going)
-            {
-                if (p.z < node.At.z - .4f)
-                {
-                    dir = Toward(p, node.At);
-                    return true;
-                }
-                if (R.PressSafeToCross(clock, PressCross(rule, Pace(bot, rule)))) bot.Going = true;
-                else
-                {
-                    Wait(bot, "press");
-                    dir = Hold(p, node.At);
-                    return true;
-                }
-            }
-            dir = Toward(p, through);
-            return true;
-        }
-
-        // ---- V09' the leaves (spec v3 5: walk a flat leaf, cross the belt on Warn). At the mouth Run takes the west row whatever
-        // it does (R725's plates), down its leaves' middle; the others the row that stays flat the longer, once it does for
-        // LeafEnter s, on its inner edge. On the strip Run keeps its row until it tilts past PlateSlipAngle under it (it sees
-        // the slide, never the warning), then goes over; the others, on their row's warning (and unless it stays flat until they
-        // are off the strip), cross onto the other once that one lies flat for LeafTake s - at once if their own row tilts
-        // under them anyway.
-        static bool Leaves(Bot bot, Node node, Vector3 p, float now, double clock, out Vector3 dir)
-        {
-            dir = Vector3.zero;
-            float end = Fl(R.StripZ1) + .4f;
-            if (p.z >= end) return false;
-            var rule = Rule(bot, R.BeatStrip);
-            if (p.z < R.StripZ0 - .3f)
-            {
-                if (!bot.Going)
-                {
-                    if (rule == Policy.Run) bot.Row = 0;
-                    else
-                    {
-                        double west = R.PlateFlatFor(0, clock), east = R.PlateFlatFor(1, clock);
-                        int best = east > west ? 1 : 0;
-                        if (Math.Max(west, east) < LeafEnter(rule))
-                        {
-                            var spot = new Vector3(LeafX(bot, best, rule), p.y, node.At.z);
-                            if (p.z < node.At.z - .4f)
-                            {
-                                dir = Toward(p, spot);
-                                return true;
-                            }
-                            Wait(bot, "leaf");
-                            dir = Hold(p, spot);
-                            return true;
-                        }
-                        bot.Row = best;
-                    }
-                    bot.Going = true;
-                    bot.RowSwitchedAt = now;
-                }
-                dir = Toward(p, new Vector3(LeafX(bot, bot.Row, rule), p.y, Fl(R.StripZ0) + 1f));
-                return true;
-            }
-            int other = 1 - bot.Row;
-            if (rule == Policy.Run)
-            {
-                if (R.PlateAngle(bot.Row, clock) > R.PlateSlipAngle && now - bot.RowSwitchedAt > 1f) SwitchRow(bot, now);
-            }
-            else
-            {
-                double rest = Math.Max(0, R.StripZ1 - p.z) / Pace(bot, rule);
-                bool warned = R.PlateWarn(bot.Row, clock) && R.PlateFlatFor(bot.Row, clock) < rest + .3;
-                if ((warned || R.PlateAngle(bot.Row, clock) > 0) && R.PlateFlatFor(other, clock) >= LeafTake(rule) && now - bot.RowSwitchedAt > .5f)
-                    SwitchRow(bot, now);
-            }
-            float x = LeafX(bot, bot.Row, rule), z = Mathf.Min(end + .5f, p.z + LeafAhead);
-            // Changing rows: across first (R725's plates), not on the slant to a point metres ahead.
-            if (Mathf.Abs(p.x - x) > .4f) z = Mathf.Min(z, p.z + .6f);
-            dir = Toward(p, new Vector3(x, p.y, z));
-            return true;
-        }
-
-        static void SwitchRow(Bot bot, float now)
-        {
-            bot.Row = 1 - bot.Row;
-            bot.RowSwitchedAt = now;
-            bot.LeafSwitches++;
-        }
-
-        // ---- a stair: up the flight on its own lane, straight (node.At: the lane at the top's edge, on the top's floor).
-        static bool Stair(Node node, Vector3 p, out Vector3 dir)
-        {
-            dir = Vector3.zero;
-            if (p.z >= node.At.z + .3f && p.y >= node.At.y - .3f) return false;
-            dir = Toward(p, new Vector3(node.At.x, p.y, node.At.z + 1f));
-            return true;
-        }
-
-        // ---- V15 the east gallery's rolls, with stair 2 before them (spec v5 3.5): from the stair's foot up the stair and along
-        // the gallery onto the terrace, on the bot's line - the Run its roll lane's middle (by its number), blind; the others the
-        // line RollAside beside the lane PickRollLane gives them (the schedule's query: the lane whose bars they would meet the
-        // fewer of) - stepped aside from its coins inside the lane (R.CoinDodge and DodgeSpare off their plane) and out of the
-        // other lane's reach - jumping each of its bars (RollJump). Across to the line first, on the stair, where nothing rolls
-        // (the rolls sink into the grate before the stair's top edge). The ramp's rolls (rampRolls) are met the same way by
-        // their own step (Ramp).
+        // ---- V15 the coin chute ramp's rolls (J; spec v5 4.5, R927; R928 its new place): the Run its roll lane's middle (by its
+        // number), blind; the others the line RollAside beside the lane PickRollLane gives them (the schedule's query: the lane
+        // whose bars they would meet the fewer of) to the ramp's top - stepped aside from its coins inside the lane (R.CoinDodge and
+        // DodgeSpare off their plane) and out of the other lanes' reach - jumping each of its bars when a press clears it over the
+        // slope (RollJump, BarPress: up the ramp none does). Picked and lined up RampLineUp short of the ramp's foot, before the
+        // sinking rolls reach a body. Through: on its feet on the balcony.
         static readonly List<RollingSchedule.Roll> rollsAhead = new List<RollingSchedule.Roll>();
 
-        static bool Gallery(Bot bot, Node node, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
+        static bool Ramp(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
         {
             dir = Vector3.zero;
             jump = false;
-            float end = Fl(R.GalleryZ1) + .3f;
-            if (p.z >= end && bot.Feet && OnTier(bot, R.Terrace)) return false;
-            var rule = Rule(bot, R.BeatStair);
-            if (bot.RollLane < 0) bot.RollLane = rule == Policy.Run ? bot.Index % galleryRolls.Lanes : PickRollLane(galleryRolls, bot, p, clock, rule, R.GalleryZ1);
-            float x = RollLine(galleryRolls, bot.RollLane, rule == Policy.Run), z = Mathf.Min(p.z + LeafAhead, end + 1f);
+            float end = Fl(R.RampZ1) + .3f;
+            if (p.z >= end && bot.Feet && OnTier(bot, R.Finale)) return false;
+            var rule = Rule(bot, R.BeatRamp);
+            if (bot.RollLane < 0) bot.RollLane = rule == Policy.Run ? bot.Index % rampRolls.Lanes : PickRollLane(rampRolls, bot, p, clock, rule, R.RampZ1);
+            float x = RollLine(rampRolls, bot.RollLane, rule == Policy.Run), z = Mathf.Min(p.z + LaneAhead, end + 1f);
             if (Mathf.Abs(p.x - x) > .4f) z = Mathf.Min(z, p.z + .6f);
             dir = Toward(p, new Vector3(x, p.y, z));
-            if (rule != Policy.Run && bot.Feet && now - bot.LastJump >= .6f && RollJump(galleryRolls, bot, p, clock))
+            if (rule != Policy.Run && bot.Feet && now - bot.LastJump >= .6f && RollJump(rampRolls, bot, p, clock))
             {
                 jump = true;
-                bot.RollJumps++;
+                bot.RampJumps++;
             }
             return true;
         }
 
-        // A roll lane's walking line: its middle (the Run's), or RollAside off it toward the floor's middle.
+        // A roll lane's walking line: its middle (the Run's), or RollAside off it toward the ramp's middle.
         static float RollLine(Rolls rolls, int lane, bool middle)
         {
             double x = rolls.LaneX(lane), mid = (rolls.LaneX(0) + rolls.LaneX(rolls.Lanes - 1)) / 2;
@@ -2345,8 +2434,8 @@ namespace ChessFight.PawnRush.Editor
         // The presses lo..hi (0.01 s apart) after which a jump's feet stay over bar e's reach - its round and RollReach over the
         // floor under it - from the bar reaching a body at zb at tb walking on at v to its passing it (RollOverlap), the feet
         // counted from the floor where it took off. R927: on the ramp that floor rises under a body walking up (the rolls' own
-        // profile, Rolls.Floor), so the window is shorter than on the gallery's flat (FeetOver's) and at a sprint there is none.
-        // False: no press clears the bar (or it never reaches the body).
+        // profile, Rolls.Floor), so the window is short and at a sprint there is none. False: no press clears the bar (or it
+        // never reaches the body).
         static bool BarPress(Rolls rolls, RollingSchedule.Roll e, double zb, double tb, double v, out double lo, out double hi)
         {
             lo = hi = 0;
@@ -2377,619 +2466,11 @@ namespace ChessFight.PawnRush.Editor
             down = j / g + Math.Sqrt(2 * Math.Max(0, R.JumpApex - h) / R.FallGravity);
         }
 
-        // ------------------------------------------------------------------ Act 3's places (R927)
-
-        // The place of table[first..first + count) the bot holds, or -1.
-        static int Held(Bot[] table, int first, int count, Bot bot)
-        {
-            for (int i = first; i < first + count; i++)
-                if (table[i] == bot) return i;
-            return -1;
-        }
-
-        // The place the bot holds there, else the lowest free one (now its), else -1; with moveUp, a bot holding one moves to a
-        // lower one as it frees. A place whose bot is through, falling or out of the run is free (Vacant).
-        static int Claim(Bot[] table, int first, int count, Bot bot, bool moveUp)
-        {
-            int held = Held(table, first, count, bot);
-            if (held >= 0 && !moveUp) return held;
-            int end = held >= 0 ? held : first + count;
-            for (int i = first; i < end; i++)
-            {
-                if (!Vacant(table[i])) continue;
-                if (held >= 0) table[held] = null;
-                table[i] = bot;
-                return i;
-            }
-            return held;
-        }
-
-        static bool Vacant(Bot b) => b == null || !b.Running || b.Done || b.FallPending;
-
-        static void Free(Bot[] table, Bot bot)
-        {
-            for (int i = 0; i < table.Length; i++)
-                if (table[i] == bot) table[i] = null;
-        }
-
-        static void ReleaseAct3(Bot bot)
-        {
-            foreach (var table in act3Places) Free(table, bot);
-        }
-
-        static void ClearAct3()
-        {
-            foreach (var table in act3Places) Array.Clear(table, 0, table.Length);
-        }
-
-        // On to a place more than 0.35 m off (true; false: there). Within QueueNear of it the bot is shuffling up in a queue -
-        // a wait of the device's kind, not pressing on (the stuck watch, Unstick).
-        const float QueueNear = 1.2f;
-
-        static bool ToPlace(Bot bot, Vector3 p, Vector3 spot, string kind, out Vector3 dir)
-        {
-            float off = Flat(spot - p).magnitude;
-            dir = off > .35f ? Toward(p, spot) : Vector3.zero;
-            if (off <= .35f) return false;
-            if (off < QueueNear) Wait(bot, kind);
-            return true;
-        }
-
-        // As ToPlace, but a bot on a front place (the one that boards or goes next) decides from anywhere within QueueNear of
-        // it: another bot can stand on the place itself - one shoved back out of a doorway, or two shuffling past each other to
-        // their places - and each pressed toward the other's place for ever (the full samples of 11-29: a whole run's twelve
-        // bots at the round door for three minutes, two of them pushing on each other at its first place).
-        static bool ToFrontPlace(Bot bot, Vector3 p, Vector3 spot, string kind, bool front, out Vector3 dir)
-        {
-            if (front && Flat(spot - p).magnitude < QueueNear)
-            {
-                dir = Vector3.zero;
-                return false;
-            }
-            return ToPlace(bot, p, spot, kind, out dir);
-        }
-
-        // ---- V16 the chandeliers (spec v5 4.2; R927). From a place at the lip (LipPlaces, the line's in the middle; queued
-        // behind while all are taken) a bot goes from the line's place once the first deck is free of others - the Run at once,
-        // the others when ChandelierGoes says the whole way over works from there at their pace and DeckMargin either side -
-        // then on along the line deck to deck, a hop at each edge (HopOn); on a deck a careful bot goes on unless DeckGoes says a
-        // wait there can still save the way on. Through: standing on the mint landing.
-        static float LipZ => Fl(R.ChasmZ0) - RunUp;
-
-        static Vector3 LipSpot(int place) =>
-            new Vector3(Fl(R.ChandelierX) + (place == 1 ? -LipPitch : place == 2 ? LipPitch : 0f), Fl(R.Terrace), LipZ);
-
-        // West of the lip's places, clear of the way along the north line to them (by the bot's number: three a row, LipQueueRow
-        // apart, along the railed edge and back from it).
-        static Vector3 LipQueueSpot(Bot bot) =>
-            new Vector3(Fl(R.ChandelierX) - 2 * LipPitch - LipQueueRow * (bot.Index % 3), Fl(R.Terrace), LipZ - LipQueueRow * (bot.Index / 3));
-
-        static float DeckFar(int k) => Fl(R.ChandelierZ[k] + R.ChandelierDiameter / 2);
-
-        // The floor under the hips: -1 the lip (short of the chasm), k deck k (its round and 0.1 m), the deck count past the
-        // last deck (the landing's edge on), -2 none (over a gap).
-        static int DeckAt(Vector3 p)
-        {
-            if (p.z < R.ChasmZ0 + .05) return -1;
-            if (p.z >= R.ChasmZ1 - .05) return R.ChandelierZ.Length;
-            for (int k = 0; k < R.ChandelierZ.Length; k++)
-                if (Flat(p - new Vector3(Fl(R.ChandelierX), 0f, Fl(R.ChandelierZ[k]))).magnitude <= R.ChandelierDiameter / 2 + .1) return k;
-            return -2;
-        }
-
-        static bool Chandeliers(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
-        {
-            dir = Vector3.zero;
-            jump = false;
-            float y = Fl(R.Terrace), line = Fl(R.ChandelierX);
-            if (bot.Feet && OnTier(bot, R.Terrace) && p.z >= R.ChasmZ1 + R.BodyHalf)
-            {
-                bot.InAir = false;
-                return false;
-            }
-            var rule = Rule(bot, R.BeatChandeliers);
-            double v = Pace(bot, rule);
-            int at = DeckAt(p), decks = R.ChandelierZ.Length;
-            if (bot.InAir || at != -1) Free(lipPlaces, bot);   // off the lip: the line's place is the next bot's
-            // A hop's landing (down on a floor; never stuck in the air, as the coins): on a deck a careful bot decides once whether
-            // it goes straight on.
-            if (bot.InAir && bot.Feet && now - bot.TakeoffTime > .25f && (p.y - bot.Ground < Touchdown || now - bot.TakeoffTime > 1.2f))
-            {
-                bot.InAir = false;
-                bot.SettledOn = now;
-                if (at >= 0 && at < decks && rule != Policy.Run) bot.Going = DeckGoes(bot, at, p, clock, v, 0);
-            }
-            if (bot.InAir || !bot.Feet)
-            {
-                dir = Toward(p, new Vector3(line, y, p.z + 2f));
-                return true;
-            }
-            if (at == -1) return Lip(bot, p, now, clock, rule, v, out dir, out jump);
-            if (at < 0 || at >= decks)
-            {
-                dir = Toward(p, new Vector3(line, y, Fl(R.ChasmZ1) + 1f));
-                return true;
-            }
-            if (rule != Policy.Run && !bot.Going)
-            {
-                if (DeckGoes(bot, at, p, clock, v, Standing(bot, v) ? Startup : 0)) bot.Going = true;
-                else
-                {
-                    Wait(bot, "chandelier");
-                    dir = Hold(p, new Vector3(line, y, DeckFar(at) - RunUp));
-                    return true;
-                }
-            }
-            return HopOn(bot, at, p, now, out dir, out jump);
-        }
-
-        // At the lip: a place (or the queue), and from the line's place over the first deck once the bot's rule says so.
-        static bool Lip(Bot bot, Vector3 p, float now, double clock, Policy rule, double v, out Vector3 dir, out bool jump)
-        {
-            jump = false;
-            int place = Claim(lipPlaces, 0, LipPlaces, bot, true);
-            if (place < 0)
-            {
-                bot.Going = false;
-                Wait(bot, "chandelier");
-                dir = Hold(p, LipQueueSpot(bot));
-                return true;
-            }
-            var spot = LipSpot(place);
-            if (bot.Going && p.z < spot.z - .6f && bot.Feet) bot.Going = false;   // pushed back: decide again
-            if (place > 0 || !bot.Going)
-            {
-                bot.Going = false;
-                if (ToFrontPlace(bot, p, spot, "chandelier", place == 0, out dir)) return true;
-                bool go = place == 0 && !DeckTaken(bot, 0)
-                          && (rule == Policy.Run || ChandelierGoes(-1, p.z, clock, clock + (Standing(bot, v) ? Startup : 0), v, DeckMargin(rule)));
-                if (!go)
-                {
-                    Wait(bot, "chandelier");
-                    dir = Hold(p, spot);
-                    return true;
-                }
-                bot.Going = true;
-            }
-            return HopOn(bot, -1, p, now, out dir, out jump);
-        }
-
-        // Whether a careful bot on deck k goes on, `start` s from now: when the way on works at no margin and the deck ahead is
-        // free of others, or when no later start from its wait spot can still work (WaitHelps: then going now is the least bad).
-        static bool DeckGoes(Bot bot, int k, Vector3 p, double clock, double v, double start) =>
-            !DeckTaken(bot, k + 1) && ChandelierGoes(k, p.z, clock, clock + start, v, 0) || !WaitHelps(k, clock, v);
-
-        // Whether a bot waiting at deck k's spot (RunUp short of its far edge) could set off later - while the deck still holds -
-        // and make the landing at no margin.
-        static bool WaitHelps(int k, double clock, double v)
-        {
-            double spot = DeckFar(k) - RunUp;
-            for (double w = .1; w < R.ChandelierCycle; w += .05)
-            {
-                if (!R.ChandelierHolds(k, clock + w)) return false;
-                if (ChandelierGoes(k, spot, clock, clock + w + Startup, v, 0)) return true;
-            }
-            return false;
-        }
-
-        // Whether a bot standing at z on floor `from` (-1 the lip, k deck k) at `now` and setting off at t at v gets over every
-        // deck ahead onto the mint landing with each holding (ChandelierHolds) while its feet are on it, m either side: the hips
-        // run on along the line at v, take off TakeoffEdge short of each edge and come down the flat hop's carry on - the deck it
-        // stands on holding from now to its take-off.
-        static bool ChandelierGoes(int from, double z, double now, double t, double v, double m)
-        {
-            double air = R.JumpAirSeconds(0), carry = v * air, on = t, at = z;
-            for (int k = from; k < R.ChandelierZ.Length; k++)
-            {
-                double edge = k < 0 ? R.ChasmZ0 : R.ChandelierZ[k] + R.ChandelierDiameter / 2;
-                double off = on + Math.Max(0, edge - TakeoffEdge - at) / v;
-                if (k >= 0 && !DeckHolds(k, k == from ? now : on - m, off + m)) return false;
-                on = off + air;
-                at = Math.Max(at, edge - TakeoffEdge) + carry;
-            }
-            return true;
-        }
-
-        // Deck k holds from `from` to `to` (0.02 s steps).
-        static bool DeckHolds(int k, double from, double to)
-        {
-            for (double s = from; s < to; s += .02)
-                if (!R.ChandelierHolds(k, s)) return false;
-            return R.ChandelierHolds(k, to);
-        }
-
-        // On along the line from floor `from` (-1 the lip, k a deck) to its edge and over: a hop once within TakeoffEdge of the
-        // edge or once a ray ahead finds no floor (the coins' rule), not just after a landing or another jump.
-        static bool HopOn(Bot bot, int from, Vector3 p, float now, out Vector3 dir, out bool jump)
-        {
-            jump = false;
-            float y = Fl(R.Terrace), edge = from < 0 ? Fl(R.ChasmZ0) : DeckFar(from);
-            dir = Toward(p, new Vector3(Fl(R.ChandelierX), y, edge + 1.5f));
-            if (now - bot.SettledOn < .15f || now - bot.LastJump < .6f) return true;
-            if (edge - p.z <= TakeoffEdge || !TopAhead(p, dir, y))
-            {
-                jump = true;
-                bot.InAir = true;
-                bot.TakeoffTime = now;
-                bot.DeckHops++;
-            }
-            return true;
-        }
-
-        // Another bot on deck k or over the gap before it (DeckFree either side of the line), on the decks' tier.
-        static bool DeckTaken(Bot self, int k)
-        {
-            if (k < 0 || k >= R.ChandelierZ.Length) return false;
-            float x = Fl(R.ChandelierX), z = Fl(R.ChandelierZ[k]), half = Fl(R.ChandelierDiameter) / 2;
-            foreach (var other in bots)
-            {
-                if (other == self || Vacant(other) || other.Hips == null) continue;
-                var q = Local(other.Hips.position);
-                if (q.y < R.Terrace - 1 || Mathf.Abs(q.x - x) > DeckFree) continue;
-                if (q.z > z - half - Fl(R.ChandelierGap) && q.z < z + half + Fl(R.BodyHalf)) return true;
-            }
-            return false;
-        }
-
-        // The share of a deck cycle (0.02 s samples) from which a bot standing at the lip's line place sets off at v, m either side.
-        static double LipShare(double v, double m, double t0)
-        {
-            int all = 0, go = 0;
-            for (double s = 0; s < R.ChandelierCycle; s += .02)
-            {
-                all++;
-                if (ChandelierGoes(-1, LipZ, t0 + s, t0 + s + Startup, v, m)) go++;
-            }
-            return (double)go / all;
-        }
-
-        // ---- V17 the treasure carts (spec v5 4.3; R927). Its track (ChooseTrack), a place at its dock (DockPlaces in rows of two;
-        // queued behind), the front row stepping on while the cart stands docked south - the Run whatever is left, the others
-        // with CartBoardNeed and CartMargin left - onto a seat (front ones first), held while it rides, and off north once the
-        // cart docks there (the Run at once, the others with CartAlightNeed and CartMargin left). While aboard a bot is carried,
-        // not pressing on (Waiting, no wait counted). Through: standing on the mint landing.
-        static Vector3 DockSpot(int track, int place) =>
-            new Vector3(Fl(R.CartX(track)) + (place % 2 == 0 ? -DockAcross : DockAcross), Fl(R.Terrace), Fl(R.ChasmZ0) - RunUp - DockRow * (place / 2));
-
-        static Vector3 DockQueueSpot(int track, Bot bot) => DockSpot(track, DockPlaces + bot.Index % 6);
-
-        // Seat `seat` of track's cart where its deck is at the clock (0, 1 the front ones).
-        static Vector3 SeatSpot(int track, int seat, double clock) =>
-            new Vector3(Fl(R.CartX(track)) + (seat % 2 == 0 ? -SeatAcross : SeatAcross), Fl(R.Terrace),
-                        Fl(R.CartZ(track, clock)) + (seat < 2 ? SeatFront : -SeatBack));
-
-        // The time to get the whole body onto a docked deck (its back past the south dock's edge), and off one at the north dock.
-        static double CartBoardNeed(Bot bot, Vector3 p, double v) =>
-            (Standing(bot, v) ? Startup : 0) + Math.Max(0, R.CartSouthZ0 + R.BodyHalf - p.z) / v;
-
-        static double CartAlightNeed(Bot bot, Vector3 p, double v) =>
-            (Standing(bot, v) ? Startup : 0) + Math.Max(0, R.ChasmZ1 + R.BodyHalf - p.z) / v;
-
-        static bool Carts(Bot bot, Vector3 p, double clock, out Vector3 dir)
-        {
-            dir = Vector3.zero;
-            if (bot.Feet && OnTier(bot, R.Terrace) && p.z >= R.ChasmZ1 + R.BodyHalf) return false;
-            var rule = Rule(bot, R.BeatCarts);
-            double v = Pace(bot, rule);
-            if (bot.Track < 0) bot.Track = ChooseTrack(bot, p, clock, rule);
-            int track = bot.Track, seats = track * CartSeats, seat = Held(cartSeats, seats, CartSeats, bot);
-            if (seat >= 0)
-            {
-                var at = SeatSpot(track, seat - seats, clock);
-                if (p.z > R.ChasmZ0 + .1)
-                {
-                    // Aboard (or stepping off): carried, not pressing on; off north once it docks there.
-                    bot.Waiting = true;
-                    double north = R.CartDockedFor(track, R.CartNorth, clock);
-                    if (north > 0 && (rule == Policy.Run || north >= CartAlightNeed(bot, p, v) + CartMargin(rule)))
-                    {
-                        bot.Waiting = false;
-                        dir = Toward(p, new Vector3(at.x, at.y, Fl(R.ChasmZ1) + 1.2f));
-                    }
-                    else dir = Hold(p, at);
-                    return true;
-                }
-                if (R.CartDockedFor(track, R.CartSouth, clock) > 0)
-                {
-                    dir = Toward(p, at);   // stepping on
-                    return true;
-                }
-                Free(cartSeats, bot);   // it left without the bot: back to the dock
-            }
-            int places = track * DockPlaces, place = Claim(dockPlaces, places, DockPlaces, bot, true);
-            var spot = place >= 0 ? DockSpot(track, place - places) : DockQueueSpot(track, bot);
-            if (ToFrontPlace(bot, p, spot, "cart", place >= 0 && place - places < 2, out dir)) return true;
-            if (place >= 0 && place - places < 2)
-            {
-                double left = R.CartDockedFor(track, R.CartSouth, clock);
-                if (rule == Policy.Run ? left > 0 : left >= CartBoardNeed(bot, p, v) + CartMargin(rule))
-                {
-                    int taken = Claim(cartSeats, seats, CartSeats, bot, false);
-                    if (taken >= 0)
-                    {
-                        Free(dockPlaces, bot);
-                        bot.CartBoardings++;
-                        dir = Toward(p, SeatSpot(track, taken - seats, clock));
-                        return true;
-                    }
-                }
-            }
-            Wait(bot, "cart");
-            dir = Hold(p, spot);
-            return true;
-        }
-
-        // The Run's track: the nearer dock. The others': the one whose cart it can step onto soonest - walked to the dock's front
-        // row at its pace, the cart docked there with CartBoardNeed and CartMargin left (NextBoarding), a ride later for every
-        // CartSeats bots already waiting for it.
-        static int ChooseTrack(Bot bot, Vector3 p, double clock, Policy rule)
-        {
-            int tracks = R.CartX0.Length, best = 0;
-            if (rule == Policy.Run)
-            {
-                for (int k = 1; k < tracks; k++)
-                    if (Mathf.Abs(p.x - Fl(R.CartX(k))) < Mathf.Abs(p.x - Fl(R.CartX(best)))) best = k;
-                return best;
-            }
-            double v = Pace(bot, rule), soonest = double.MaxValue;
-            for (int k = 0; k < tracks; k++)
-            {
-                var spot = DockSpot(k, 0);
-                double need = Startup + (R.CartSouthZ0 + R.BodyHalf - spot.z) / v + CartMargin(rule);
-                int waiting = 0;
-                foreach (var other in bots)
-                    if (other != bot && !Vacant(other) && other.Track == k && StepOf(other) == Step.Carts && Held(cartSeats, k * CartSeats, CartSeats, other) < 0)
-                        waiting++;
-                double board = NextBoarding(k, clock + Startup + Flat(spot - p).magnitude / v, need) + waiting / CartSeats * R.CartCycle;
-                if (board < soonest)
-                {
-                    soonest = board;
-                    best = k;
-                }
-            }
-            return best;
-        }
-
-        // The first moment from t at which track's cart stands docked south with `need` s left: now, or at its next docking (a
-        // docking lasts CartDock, more than any need: the startup check).
-        static double NextBoarding(int track, double t, double need)
-        {
-            double left = R.CartDockedFor(track, R.CartSouth, t);
-            if (left >= need) return t;
-            return left > 0 ? t + left + R.CartCycle - R.CartDock : t + R.CartDocksIn(track, R.CartSouth, t);
-        }
-
-        // ---- V15 the coin chute ramp's rolls (spec v5 4.5; R927): the gallery's way (Gallery) on rampRolls - the Run its lane's
-        // middle (by its number), blind; the others the line RollAside beside the lane PickRollLane gives them to the ramp's top,
-        // jumping each of its bars when a press clears it over the slope (RollJump, BarPress: at a sprint none does), the ramp's
-        // own count (RampJumps). Picked and lined up RampLineUp short of the ramp's foot, before the sinking rolls reach a body.
-        static bool Ramp(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
-        {
-            dir = Vector3.zero;
-            jump = false;
-            float end = Fl(R.RampZ1) + .3f;
-            if (p.z >= end && bot.Feet && OnTier(bot, R.Mint)) return false;
-            var rule = Rule(bot, R.BeatRamp);
-            if (bot.RollLane < 0) bot.RollLane = rule == Policy.Run ? bot.Index % rampRolls.Lanes : PickRollLane(rampRolls, bot, p, clock, rule, R.RampZ1);
-            float x = RollLine(rampRolls, bot.RollLane, rule == Policy.Run), z = Mathf.Min(p.z + LeafAhead, end + 1f);
-            if (Mathf.Abs(p.x - x) > .4f) z = Mathf.Min(z, p.z + .6f);
-            dir = Toward(p, new Vector3(x, p.y, z));
-            if (rule != Policy.Run && bot.Feet && now - bot.LastJump >= .6f && RollJump(rampRolls, bot, p, clock))
-            {
-                jump = true;
-                bot.RampJumps++;
-            }
-            return true;
-        }
-
-        // ---- V18 the minting line's stamp dies (spec v5 4.6; R927): die k's step, on the bot's lane (StampLane). The Run walks
-        // straight on through its band. The others decide on their way up to its wait line (StampWaitBack short of the band) and
-        // go without stopping once StampGoes, else hold there - in a pocket for the second and third dies; knocked back out, they
-        // decide again. Through: on its feet past the band.
-        static bool Stamps(Bot bot, Node node, Vector3 p, double clock, out Vector3 dir)
-        {
-            int k = node.Device;
-            float band0 = Fl(R.StampBandZ0(k)), band1 = Fl(R.StampBandZ1(k)), x = StampLane(bot);
-            dir = Vector3.zero;
-            if (p.z > band1 && bot.Feet) return false;
-            var rule = Rule(bot, R.BeatMintLine);
-            var through = new Vector3(x, p.y, band1 + .5f);
-            if (rule == Policy.Run)
-            {
-                dir = Toward(p, through);
-                return true;
-            }
-            var wait = new Vector3(x, p.y, band0 - StampWaitBack);
-            if (bot.Going && p.z < wait.z - .6f && bot.Feet) bot.Going = false;   // knocked back: decide again
-            if (!bot.Going)
-            {
-                // Judged ahead only once on its lane (StampGoes times a walk straight along it).
-                double v = Pace(bot, rule);
-                if (Mathf.Abs(p.x - x) <= .3f && StampGoes(k, p.z, clock, v, StampMargin(rule), Standing(bot, v) ? Startup : 0)) bot.Going = true;
-                else if (p.z < wait.z - .4f)
-                {
-                    dir = Toward(p, wait);
-                    return true;
-                }
-                else
-                {
-                    Wait(bot, "stamp");
-                    dir = Hold(p, wait);
-                    return true;
-                }
-            }
-            dir = Toward(p, through);
-            return true;
-        }
-
-        // Whether a body at z that sets off `start` s from t crosses die k's band at v clear of its crush (StampClearFor) from its
-        // way in to its way out, m either side.
-        static bool StampGoes(int k, double z, double t, double v, double m, double start)
-        {
-            double band0 = R.StampBandZ0(k), band1 = R.StampBandZ1(k);
-            double into = start + Math.Max(0, band0 - z) / v, cross = (band1 - Math.Max(z, band0)) / v;
-            return R.StampClearFor(k, t + into - m) >= cross + 2 * m;
-        }
-
-        // ---- V19 the scale pans (spec v5 4.7; R927). Its pan (ChoosePan), a place in front of it (PanPlaces in rows of two;
-        // queued behind), the front row boarding while it sits down - the Run whatever is left, the others with PanBoardNeed and
-        // PanMargin left - with a hop onto its deck from PanHopEdge short of its edge, a seat on its north half held while it
-        // rises, and off north through its landing once it stands up (the Run at once, the others with PanOffNeed and PanMargin
-        // left); a step-off it misses rides down and up again. Aboard, a bot is carried (Waiting, no wait counted). Through:
-        // standing on the balcony.
-        static Vector3 PanPlace(int pan, int place) =>
-            new Vector3(Fl(R.PanX[pan]) + (place % 2 == 0 ? -PanAcross : PanAcross), Fl(R.Mint),
-                        Fl(R.PanZ - R.PanDiameter / 2) - RunUp - PanRow * (place / 2));
-
-        static Vector3 PanQueueSpot(int pan, Bot bot) => PanPlace(pan, PanPlaces + bot.Index % 4);
-
-        // Seat `seat` of a pan (its height left to the caller).
-        static Vector3 PanSeat(int pan, int seat) =>
-            new Vector3(Fl(R.PanX[pan]) + (seat % 2 == 0 ? -PanSeatAcross : PanSeatAcross), 0f, Fl(R.PanZ) + PanSeatOn);
-
-        // The pawn's own step-up (PawnRushPhysicsParams.stepUpHeight): a lip up to it is walked onto, a higher one hopped. R927:
-        // the pans' lip is 0.25 m (RoyalVaultRules.PanDownTop), so the hop only comes back if the Rules raise it.
-        const double StepUp = .25;
-        static bool PanHop => R.PanDownTop - R.Mint > StepUp + .005;
-        // Metres from z to where a pan is boarded - a hop's take-off PanHopEdge short of its edge, or walking, the body half onto
-        // it - and the seconds in the air on the way.
-        static double PanOnFrom(double z) => PanHop ? R.PanZ - R.PanDiameter / 2 - PanHopEdge - z : R.PanZ - R.PanDiameter / 2 + R.BodyHalf - z;
-        static double PanOnAir => PanHop ? R.JumpAirSeconds(R.PanDownTop - R.Mint) : 0;
-
-        // The time to land on a pan's deck (walking onto its lip, or a hop if it is over the step-up), and to get the body off it
-        // north onto the balcony.
-        static double PanBoardNeed(Bot bot, Vector3 p, double v) =>
-            (Standing(bot, v) ? Startup : 0) + Math.Max(0, PanOnFrom(p.z)) / v + PanOnAir;
-
-        static double PanOffNeed(Bot bot, Vector3 p, double v) =>
-            (Standing(bot, v) ? Startup : 0) + Math.Max(0, R.BalconyZ0 + R.BodyHalf - p.z) / v;
-
-        // On its feet on pan's deck (inside its round, its ground within PanFloorNear of the deck's top), or on the room's floor
-        // (its ground that near the floor: the deck sits 0.3 m over it while down).
-        const float PanFloorNear = .15f;
-
-        static bool OnPan(Bot bot, Vector3 p, int pan, double clock)
-        {
-            double dx = p.x - R.PanX[pan], dz = p.z - R.PanZ, r = R.PanDiameter / 2;
-            return bot.Feet && dx * dx + dz * dz <= r * r && !float.IsNaN(bot.Ground) && Mathf.Abs(bot.Ground - Fl(R.PanTop(pan, clock))) < PanFloorNear;
-        }
-
-        static bool OnRoomFloor(Bot bot) => bot.Feet && !float.IsNaN(bot.Ground) && Mathf.Abs(bot.Ground - Fl(R.Mint)) < PanFloorNear;
-
-        static bool Pans(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
-        {
-            dir = Vector3.zero;
-            jump = false;
-            if (bot.Feet && OnTier(bot, R.Finale) && p.z >= R.BalconyZ0 + R.BodyHalf) return false;
-            var rule = Rule(bot, R.BeatScales);
-            double v = Pace(bot, rule);
-            if (bot.Pan < 0) bot.Pan = ChoosePan(bot, p, clock, rule);
-            int pan = bot.Pan, seats = pan * PanSeats, seat = Held(panSeats, seats, PanSeats, bot);
-            bool high = p.y > R.Mint + 1.5;
-            if (seat >= 0)
-            {
-                var at = PanSeat(pan, seat - seats);
-                var off = new Vector3(at.x, p.y, Fl(R.BalconyZ0) + 1f);
-                // Its hips past the pan's north edge, up at the balcony: on north, never back.
-                if (high && p.z > R.PanZ + R.PanDiameter / 2)
-                {
-                    dir = Toward(p, off);
-                    return true;
-                }
-                if (high || OnPan(bot, p, pan, clock))
-                {
-                    // Aboard: carried, not pressing on; off north once it stands up.
-                    bot.Waiting = true;
-                    double up = R.PanUpFor(pan, clock);
-                    if (up > 0 && (rule == Policy.Run || up >= PanOffNeed(bot, p, v) + PanMargin(rule)))
-                    {
-                        bot.Waiting = false;
-                        dir = Toward(p, off);
-                    }
-                    else dir = Hold(p, new Vector3(at.x, p.y, at.z));
-                    return true;
-                }
-                if (!bot.Feet)
-                {
-                    dir = Toward(p, new Vector3(at.x, p.y, at.z));   // in the hop
-                    return true;
-                }
-                if (OnRoomFloor(bot) && R.PanBoardFor(pan, clock) > 0)
-                {
-                    // Onto it: walking over its lip, or a hop at its edge if the lip is over the pawn's step-up (PanHop).
-                    dir = Toward(p, new Vector3(at.x, p.y, at.z));
-                    double dx = p.x - R.PanX[pan], dz = p.z - R.PanZ;
-                    if (PanHop && Math.Sqrt(dx * dx + dz * dz) <= R.PanDiameter / 2 + PanHopEdge && now - bot.LastJump >= .6f)
-                    {
-                        jump = true;
-                        bot.PanHops++;
-                    }
-                    return true;
-                }
-                Free(panSeats, bot);   // it rose without the bot: back to a place
-            }
-            int places = pan * PanPlaces, place = Claim(panPlaces, places, PanPlaces, bot, true);
-            var spot = place >= 0 ? PanPlace(pan, place - places) : PanQueueSpot(pan, bot);
-            if (ToFrontPlace(bot, p, spot, "pan", place >= 0 && place - places < 2, out dir)) return true;
-            if (place >= 0 && place - places < 2)
-            {
-                double down = R.PanBoardFor(pan, clock);
-                if (rule == Policy.Run ? down > 0 : down >= PanBoardNeed(bot, p, v) + PanMargin(rule))
-                {
-                    int taken = Claim(panSeats, seats, PanSeats, bot, false);
-                    if (taken >= 0)
-                    {
-                        Free(panPlaces, bot);
-                        var at = PanSeat(pan, taken - seats);
-                        dir = Toward(p, new Vector3(at.x, p.y, at.z));
-                        return true;
-                    }
-                }
-            }
-            Wait(bot, "pan");
-            dir = Hold(p, spot);
-            return true;
-        }
-
-        // The Run's pan: the nearer. The others': the one it can board soonest - walked to its front row at its pace, the pan down
-        // there with PanBoardNeed and PanMargin left (0.05 s steps, a cycle at most), a ride later for every PanSeats bots
-        // already waiting for it.
-        static int ChoosePan(Bot bot, Vector3 p, double clock, Policy rule)
-        {
-            int pans = R.PanX.Length, best = 0;
-            if (rule == Policy.Run)
-            {
-                for (int k = 1; k < pans; k++)
-                    if (Mathf.Abs(p.x - Fl(R.PanX[k])) < Mathf.Abs(p.x - Fl(R.PanX[best]))) best = k;
-                return best;
-            }
-            double v = Pace(bot, rule), soonest = double.MaxValue;
-            for (int k = 0; k < pans; k++)
-            {
-                var spot = PanPlace(k, 0);
-                double need = Startup + Math.Max(0, PanOnFrom(spot.z)) / v + PanOnAir
-                              + PanMargin(rule), from = clock + Startup + Flat(spot - p).magnitude / v, board = from + R.PanCycle;
-                for (double s = 0; s < R.PanCycle; s += .05)
-                    if (R.PanBoardFor(k, from + s) >= need) { board = from + s; break; }
-                int waiting = 0;
-                foreach (var other in bots)
-                    if (other != bot && !Vacant(other) && other.Pan == k && StepOf(other) == Step.Pans && Held(panSeats, k * PanSeats, PanSeats, other) < 0)
-                        waiting++;
-                board += waiting / PanSeats * R.PanCycle;
-                if (board < soonest)
-                {
-                    soonest = board;
-                    best = k;
-                }
-            }
-            return best;
-        }
-
-        // ---- V10' the round vault door (spec v5 4.8; R927). A place in front of it (DoorFan: the first on its middle line, the
-        // rest fanned out behind; a bot moves up as one frees), and from the first one through the doorway on its middle line
-        // once the bot ahead is DoorFollow on - the Run whenever the door is passable, the others when RoundDoorGoes - then on
-        // through, never back while in the doorway; shoved back out or shut out, it decides again. A bot that came down into the
-        // scale room (off a pan's landing) goes back to the pans' step. Through: on its feet past the wall, its body clear of it.
+        // ---- V10' the round vault door (K; spec v5 4.8, R927; R928 its new place, its sill flat for 2.08 m). A place in front of
+        // it (DoorFan: the first on its middle line, the rest fanned out behind; a bot moves up as one frees), and from the first
+        // one through the doorway on its middle line once the bot ahead is DoorFollow on - the Run whenever the door is passable,
+        // the others when RoundDoorGoes - then on through, never back while in the doorway; shoved back out or shut out, it
+        // decides again. Through: on its feet past the wall, its body clear of it.
         static readonly Vector2[] DoorFan =
         {
             new Vector2(0f, 0f), new Vector2(-.8f, -.5f), new Vector2(.8f, -.5f), new Vector2(0f, -1.1f), new Vector2(-1.6f, -1f), new Vector2(1.6f, -1f),
@@ -3007,11 +2488,6 @@ namespace ChessFight.PawnRush.Editor
         {
             dir = Vector3.zero;
             if (p.z > RoundDoorOut && bot.Feet) return false;
-            if (p.y < R.Finale - 1.5 && p.z < R.BalconyZ0)
-            {
-                BackTo(bot, Step.Pans);   // down in the scale room: the pans again (from the next frame)
-                return true;
-            }
             var rule = Rule(bot, R.BeatBalcony);
             var through = new Vector3(Fl(R.ExitX), p.y, RoundDoorOut + 1f);
             if (p.z >= RoundDoorIn && (bot.Going || R.DoorPassableFor(clock) > 0))
@@ -3066,27 +2542,13 @@ namespace ChessFight.PawnRush.Editor
             return false;
         }
 
-        // Back to the last earlier node of its way that is a `kind` step - or one put in before the current node, where its way
-        // (a respawn's) has none - its step's choices reset.
-        static void BackTo(Bot bot, Step kind)
-        {
-            int at = -1;
-            for (int i = Math.Min(bot.Next, bot.Route.Count) - 1; i >= 0 && at < 0; i--)
-                if (bot.Route[i].Kind == kind) at = i;
-            if (at < 0) bot.Route.Insert(at = Math.Min(bot.Next, bot.Route.Count), new Node(kind, Vector3.zero, -1, 1f));
-            bot.Next = at;
-            bot.Going = false;
-            bot.Pan = -1;
-            ReleaseAct3(bot);
-        }
-
-        // ---- V20 the chess trap board (spec v5 4.9; R927). Out of the doorway onto rank 1 at its file (StartFile), then the Run
-        // walks up its file blind; the others go square to square - the one ahead while it stays shut from their way there until
-        // BoardDwell s after, else one beside them from which the one ahead does, else they hold their own while it is not warned
-        // and stays shut BoardLeave s more, else they step onto the neighbour that stays shut the longest past their way there (a
-        // sidestep). A
-        // square they make for is kept until reached (within half a metre of its middle) while it stays shut their way there and
-        // half BoardDwell more. Rank 8 is fixed floor: straight on. Through: on its feet off the board's far end.
+        // ---- V20 the chess trap board (L; spec v5 4.9, R927; R928 its new place). Out of the doorway onto rank 1 at its file
+        // (StartFile), then the Run walks up its file blind; the others go square to square - the one ahead while it stays shut
+        // from their way there until BoardDwell s after, else one beside them from which the one ahead does, else they hold their
+        // own while it is not warned and stays shut BoardLeave s more, else they step onto the neighbour that stays shut the
+        // longest past their way there (a sidestep). A square they make for is kept until reached (within half a metre of its
+        // middle) while it stays shut their way there and half BoardDwell more. Rank 8 is fixed floor: straight on. Through: on
+        // its feet off the board's far end.
         static Vector3 SquareMiddle(int file, int rank) => new Vector3(Fl(R.BoardSquareX(file)), Fl(R.Finale), Fl(R.BoardSquareZ(rank)));
 
         static bool Board(Bot bot, Vector3 p, double clock, out Vector3 dir)
@@ -3216,41 +2678,13 @@ namespace ChessFight.PawnRush.Editor
             bot.Driver.SetCommand(new CharacterCommand { Move = move, Aim = move.sqrMagnitude > 1e-4f ? move.normalized : sectionRoot.forward });
         }
 
-        // The fork times between common ends (spec v5 6, the Rules' models' spans): fork 1 from leaving the forecourt (the take-off,
-        // the low path's mouth) to standing on J1 or its wing (R927 R-F4: on its feet on J1's tier, not over the lip on a hop
-        // that falls short); fork 2 from there - where it arrived (From: a coin lane's landing, the wing, or a probe's start on
-        // J1) - to the north line on the terrace (NorthLine, AtNorth); fork 3 from stepping up to the terrace's north edge at a
-        // way on (AtEdge: the chandeliers' lip or a cart dock) to standing on the mint landing (AtMint). And the time a fall
-        // lost: from going in to back on its feet as far on as it was.
+        // The time a fall lost: from going in to back on its feet as far on as it was (R928: one way, so the beats' own times are
+        // beats.csv's).
         static void Progress(Bot bot, Vector3 p, float now)
         {
-            float t = now - bot.Started;
-            int beat = bot.Visit != null ? bot.Visit.Beat : -1;
-            if (bot.LeftForecourt < 0f && p.z >= R.ForecourtZ1 && p.y < R.Gallery - 1) bot.LeftForecourt = t;
-            if (bot.AtJ1 < 0f && beat == R.BeatJ1 && bot.Feet && OnTier(bot, R.Gallery))
-            {
-                bot.AtJ1 = t;
-                // The Rules' names of the fork-2 models' arrivals (ForkTwoFromName: the east and west coin landings, the wing).
-                bot.From = seedCp == 2 ? "J1" : R.ForkTwoFromName[p.x < R.J1X0 ? 2 : p.x < 0f ? 1 : 0];
-            }
-            bool terrace = beat == R.BeatTerrace && Mathf.Abs(p.y - Fl(R.Terrace)) < 1f;
-            if (bot.AtNorth < 0f && terrace && p.z >= NorthLine) bot.AtNorth = t;
-            if (bot.AtEdge < 0f && terrace && AtForkThreeEdge(p)) bot.AtEdge = t;
-            if (bot.AtMint < 0f && beat == R.BeatMintLanding && bot.Feet && OnTier(bot, R.Terrace) && p.z >= R.ChasmZ1 + R.BodyHalf) bot.AtMint = t;
             if (!bot.Feet || now < bot.SettledAt) return;
             if (bot.FallOpen && p.z >= bot.FallProgress) MadeGood(bot, now);
             if (!bot.FallOpen) bot.ProgressZ = Mathf.Max(bot.ProgressZ, p.z);
-        }
-
-        // At a way on into fork 3: the hips EdgeReach or less short of the terrace's north edge over the chandeliers' lip or a cart
-        // dock (the rest of the edge is railed).
-        static bool AtForkThreeEdge(Vector3 p)
-        {
-            if (p.z < R.ChasmZ0 - EdgeReach) return false;
-            if (p.x >= R.ChandelierLipX0 && p.x <= R.ChandelierLipX1) return true;
-            for (int k = 0; k < R.CartX0.Length; k++)
-                if (p.x >= R.CartX0[k] && p.x <= R.CartX1[k]) return true;
-            return false;
         }
 
         // Back as far on as before the falls (or through the finish): their lost time is closed and they count as recovered.
@@ -3265,31 +2699,12 @@ namespace ChessFight.PawnRush.Editor
             if (bot.FallVisit != null) bot.FallVisit.Lost += lost;
         }
 
-        // A slide (spec v3 6, the leaves): the hips over a leaf's deck while it tilts past PlateSlipAngle - once a lift; over once
-        // the bot stands on anything not slipping. R927: a chandelier's deck (VaultTipDeck) the same way, past its SlipAngle - its
-        // own count (DeckSlides: the chandeliers' column, not the leaves').
-        static void SlideWatch(Bot bot, Vector3 p)
-        {
-            if (bot.Plate != null && bot.Plate.Slipping && !float.IsNaN(bot.Ground) && p.y - bot.Ground <= DeckStand)
-            {
-                if (!bot.Sliding) bot.Slides++;
-                bot.Sliding = true;
-            }
-            else if (bot.Feet && (bot.Plate == null || !bot.Plate.Slipping)) bot.Sliding = false;
-            if (bot.Tip != null && bot.Tip.Slipping && !float.IsNaN(bot.Ground) && p.y - bot.Ground <= DeckStand)
-            {
-                if (!bot.DeckSliding) bot.DeckSlides++;
-                bot.DeckSliding = true;
-            }
-            else if (bot.Feet && (bot.Tip == null || !bot.Tip.Slipping)) bot.DeckSliding = false;
-        }
-
         // ------------------------------------------------------------------ watching
 
         static void Watch(float now, float dt)
         {
             double clock = ObstacleClock.Now;
-            float cell0 = Fl(R.HammerAxleZ[0] + R.HammerZoneHalf), cell1 = Fl(R.HammerAxleZ[1] - R.HammerZoneHalf);
+            float cell0 = ZoneEnd(0), cell1 = ZoneStart(1);
             foreach (var bot in bots)
             {
                 if (!bot.Running || bot.Done || bot.Hips == null) continue;
@@ -3297,29 +2712,27 @@ namespace ChessFight.PawnRush.Editor
                 var p = Local(world);
                 var v = LocalDir(bot.Hips.linearVelocity);
                 if (bot.Waiting) AddWait(bot, dt);
-                if (OnBridge(p)) bot.BridgeTime += dt;
-                if (OnStripBelt(p)) bot.StripBeltTime += dt;
-                if (OnLowBelt(p)) bot.LowBeltTime += dt;
                 if (Alone(bot, p)) bot.Alone += dt;
-                // Stopped in the hammers' rest cell (spec v3 6: everyone stops there once).
+                // Stopped in the hammers' rest cell (R928: every careful crossing stops there once - both zones in one clear
+                // window take 4.0 m/s).
                 if (p.z > cell0 && p.z < cell1 && Mathf.Abs(p.y - Fl(R.Gallery)) < 1f && (bot.Waiting || Flat(v).magnitude < .3f)) bot.CellStop = true;
                 if (bot.HammerPassOf >= 0)
                 {
                     double axle = R.HammerAxleZ[bot.HammerPassOf];
                     if (p.z < axle - R.HammerZoneHalf || p.z > axle + R.HammerZoneHalf) bot.HammerPassOf = -1;
                 }
+                // R928: in a blowing jet's box (a fall off the roof soon after is the wind's, OnFall).
+                if (InBlowingBox(p, clock)) bot.BlownAt = now;
                 // Between a fall and the respawn's settling nothing is judged.
                 if (bot.FallPending || now < bot.SettledAt)
                 {
                     bot.CheckAt = p;
                     bot.CheckTime = now;
-                    bot.InsideSince = bot.CrushInsideSince = bot.CrushSolidSince = bot.BarInsideSince = bot.BarSolidSince = bot.LeafInsideSince
-                        = bot.WedgeSince = bot.DiscInsideSince = -1f;
+                    bot.InsideSince = bot.DiscInsideSince = -1f;
                     continue;
                 }
                 FlungWatch(bot, p, v, now);
-                PinWatch(bot, world, p, now, clock);
-                PanWatch(bot, p, clock);
+                PinWatch(bot, world, now);
                 if (Carried(bot, now)) CarryWatch(bot, world, v, now);
                 else bot.CarryInsideSince = -1f;
                 // Stuck: under 0.4 m in 4 s pressing on (a wait is not stuck) - the height a climber gains counts as getting on.
@@ -3350,12 +2763,6 @@ namespace ChessFight.PawnRush.Editor
             if (bot.Visit != null) bot.Visit.Waits += dt;
         }
 
-        static bool OnBridge(Vector3 p) =>
-            p.x >= R.BridgeX0 && p.x <= R.BridgeX1 && p.z >= R.BridgeZ0 && p.z <= R.BridgeZ1 && Mathf.Abs(p.y - Fl(R.Gallery)) < 1f;
-
-        static bool OnStripBelt(Vector3 p) =>
-            p.x >= R.StripBeltX0 && p.x <= R.StripBeltX1 && p.z >= R.StripZ0 && p.z <= R.StripZ1 && Mathf.Abs(p.y - Fl(R.Gallery)) < 1f;
-
         // No other bot on the course within 3 m.
         static bool Alone(Bot self, Vector3 p)
         {
@@ -3367,8 +2774,18 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
+        // R928: hips in a blowing jet's box - the Rules' cell by the walk's width, WindBoxTall over the roof - or a body's half off
+        // it (any part of a body in the box is carried, VaultWindJet).
+        static bool InBlowingBox(Vector3 p, double clock)
+        {
+            if (p.y < R.Roof - .5 || p.y > R.Roof + R.WindBoxTall + R.BodyHalf || Math.Abs(p.x - R.RoofWalkX) > R.RoofWalkHalf + R.BodyHalf) return false;
+            for (int i = 0; i < R.WindPhase.Length; i++)
+                if (R.WindBlowing(i, clock) && p.z > R.WindZ0(i) - R.BodyHalf && p.z < R.WindZ1(i) + R.BodyHalf) return true;
+            return false;
+        }
+
         // Flung (R725): judged only at or above the beat's lowest floor less 1 m; over 10 m/s across, over 8 m/s up, or the hips
-        // more than 3 m above the beat's highest floor (a leaf lifts a rider by its rail-side edge's 2.6 m at most, slowly).
+        // more than 3 m above the beat's highest floor.
         static void FlungWatch(Bot bot, Vector3 p, Vector3 v, float now)
         {
             int beat = bot.Visit != null ? bot.Visit.Beat : -1;
@@ -3394,31 +2811,23 @@ namespace ChessFight.PawnRush.Editor
         // Knocked down by a roof drawer and not on its feet since, for at most DrawerCarry s.
         static bool Carried(Bot bot, float now) => bot.DrawerDownAt >= 0f && now - bot.DrawerDownAt < DrawerCarry;
 
-        // Lowest and highest floor of each beat, the Rules' tiers: the lowest is where the beat begins (the coins and the low path
-        // from the forecourt's Ground to J1's Gallery, the climb up to V1's Roof, the roof to V2's RoofHigh, stair 2 to the
-        // Terrace, which V2's drop lands on from RoofHigh; the ramp from the Terrace to the Mint, the scale room's pans up to the
-        // Finale).
+        // Lowest and highest floor of each beat, the Rules' tiers (R928): the lowest is where the beat begins - the coins from the
+        // forecourt's Ground to J1's Gallery, the climb up to the apron's Roof, the terrace under the walk's Roof (the drop lands on
+        // it), the scales' pans about the Terrace by ScaleRiseMax, the ramp from the Terrace to the Finale.
         static void Floors(int beat, out float lowest, out float highest)
         {
             switch (beat)
             {
                 case R.BeatForecourt: lowest = highest = Fl(R.Ground); return;
-                case R.BeatCoins:
-                case R.BeatLowPath: lowest = Fl(R.Ground); highest = Fl(R.Gallery); return;
+                case R.BeatCoins: lowest = Fl(R.Ground); highest = Fl(R.Gallery); return;
                 case R.BeatJ1:
-                case R.BeatWalkway:
-                case R.BeatCourt:
-                case R.BeatStrip: lowest = highest = Fl(R.Gallery); return;
+                case R.BeatBridge: lowest = highest = Fl(R.Gallery); return;
                 case R.BeatClimb: lowest = Fl(R.Gallery); highest = Fl(R.Roof); return;
-                case R.BeatRoof: lowest = Fl(R.Roof); highest = Fl(R.RoofHigh); return;
-                case R.BeatStair: lowest = Fl(R.Gallery); highest = Fl(R.Terrace); return;
-                case R.BeatTerrace: lowest = Fl(R.Terrace); highest = Fl(R.RoofHigh); return;
-                case R.BeatChandeliers:
-                case R.BeatCarts:
+                case R.BeatRoof: lowest = highest = Fl(R.Roof); return;
+                case R.BeatTerrace: lowest = Fl(R.Terrace); highest = Fl(R.Roof); return;
+                case R.BeatScales: lowest = Fl(R.Terrace - R.ScaleRiseMax); highest = Fl(R.Terrace + R.ScaleRiseMax); return;
                 case R.BeatMintLanding: lowest = highest = Fl(R.Terrace); return;
-                case R.BeatRamp: lowest = Fl(R.Terrace); highest = Fl(R.Mint); return;
-                case R.BeatMintLine: lowest = highest = Fl(R.Mint); return;
-                case R.BeatScales: lowest = Fl(R.Mint); highest = Fl(R.Finale); return;
+                case R.BeatRamp: lowest = Fl(R.Terrace); highest = Fl(R.Finale); return;
                 case R.BeatBalcony:
                 case R.BeatBoard:
                 case R.BeatRunout: lowest = highest = Fl(R.Finale); return;
@@ -3426,14 +2835,10 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
-        // Pinned: as the yard (inside something solid 1.5 s - not a crush die, a bar's log, a door leaf or the round door's disc,
-        // which have their own watches, so one event counts once); under a crush die (the press's, R725, or a stamp's, R927)
-        // while it still collides with any part of the body, or longer than its shell's let-through (CrushGhost); under a bar's
-        // log the same way (BarLetThrough, the bar's let-through); in a door leaf's box 0.3 s, or held between a reopening leaf
-        // and its wall or rail 0.5 s (DoorWedge: spec v3 2.3's "must not pin", D4's risk), both only while that leaf still
-        // collides with the bot (its shove lets bots through, R927); in the round door's disc 0.3 s while it collides (its
-        // closing shove lets bots through, spec v5 4.8).
-        static void PinWatch(Bot bot, Vector3 world, Vector3 p, float now, double clock)
+        // Pinned: as the yard (inside something solid 1.5 s - not the round door's disc, which has its own watch, so one event
+        // counts once); in the round door's disc 0.3 s while it collides with the bot (its closing shove lets bots through, spec
+        // v5 4.8).
+        static void PinWatch(Bot bot, Vector3 world, float now)
         {
             var inside = SolidAt(world);
             if (inside == null) { bot.InsideSince = -1f; bot.SolidPinned = false; }
@@ -3444,26 +2849,6 @@ namespace ChessFight.PawnRush.Editor
                 bot.Pinned++;
                 Anomaly(bot, "pinned: inside " + inside.name + " for 1.5 s");
             }
-            var die = InsideAny(crushBoxes, world);
-            if (die != null)
-            {
-                if (bot.CrushInsideSince < 0f) bot.CrushInsideSince = now;
-                bool solid = Collides(bot, die);
-                if (!solid) bot.CrushSolidSince = -1f;
-                else if (bot.CrushSolidSince < 0f) bot.CrushSolidSince = now;
-                bool caught = bot.CrushSolidSince >= 0f && now - bot.CrushSolidSince >= .1f;
-                double ghost = CrushGhost(die);
-                if (!bot.CrushPinched && (caught || now - bot.CrushInsideSince >= ghost + .3))
-                {
-                    bot.CrushPinched = true;
-                    if (die == dieBox) bot.PressPinches++;
-                    else bot.StampPinches++;
-                    bot.Pinned++;
-                    string what = die == dieBox ? "press pinch" : "stamp pinch (" + die.transform.parent.name + ")";
-                    Anomaly(bot, what + (caught ? ": hips inside the die and not let through" : ": hips inside the die " + D(ghost + .3, "0.00") + " s"));
-                }
-            }
-            else { bot.CrushInsideSince = bot.CrushSolidSince = -1f; bot.CrushPinched = false; }
             if (roundDisc != null && Inside(roundDisc, world) && Collides(bot, roundDisc))
             {
                 if (bot.DiscInsideSince < 0f) bot.DiscInsideSince = now;
@@ -3476,93 +2861,6 @@ namespace ChessFight.PawnRush.Editor
                 }
             }
             else { bot.DiscInsideSince = -1f; bot.DiscPinned = false; }
-            var log = InsideAny(barLogs, world);
-            if (log != null)
-            {
-                if (bot.BarInsideSince < 0f) bot.BarInsideSince = now;
-                if (!Collides(bot, log)) bot.BarSolidSince = -1f;
-                else if (bot.BarSolidSince < 0f) bot.BarSolidSince = now;
-                bool caught = bot.BarSolidSince >= 0f && now - bot.BarSolidSince >= .1f;
-                if (!bot.BarPinned && (caught || now - bot.BarInsideSince >= R.BarLetThrough + .3))
-                {
-                    bot.BarPinned = true;
-                    bot.BarPins++;
-                    bot.Pinned++;
-                    Anomaly(bot, "bar pin: hips inside " + log.transform.parent.name + (caught ? " and not let through" : " " + D(R.BarLetThrough + .3, "0.0") + " s"));
-                }
-            }
-            else { bot.BarInsideSince = bot.BarSolidSince = -1f; bot.BarPinned = false; }
-            // R927: a leaf letting the bot through (its reopening shove, YardImpact.shoveThrough) holds nobody.
-            var leafBox = InsideAny(doorLeaves, world);
-            bool leaf = leafBox != null && Collides(bot, leafBox);
-            bool wedged = DoorWedge(p, clock) && doorLeaves.Any(l => l.bounds.SqrDistance(world) < 1f && Collides(bot, l));
-            if (leaf) { if (bot.LeafInsideSince < 0f) bot.LeafInsideSince = now; }
-            else bot.LeafInsideSince = -1f;
-            if (wedged) { if (bot.WedgeSince < 0f) bot.WedgeSince = now; }
-            else bot.WedgeSince = -1f;
-            bool pinned = (bot.LeafInsideSince >= 0f && now - bot.LeafInsideSince >= .3f) || (bot.WedgeSince >= 0f && now - bot.WedgeSince >= .5f);
-            if (pinned && !bot.DoorPinned)
-            {
-                bot.DoorPinned = true;
-                bot.DoorPins++;
-                bot.Pinned++;
-                Anomaly(bot, leaf ? "door pin: hips inside a door leaf 0.3 s, not let through" : "door pin: held between a reopening leaf and its wall or rail 0.5 s");
-            }
-            else if (!leaf && !wedged) bot.DoorPinned = false;
-        }
-
-        // Under a raised pan (spec v5 4.7: its column fills its footprint below it, so nobody should ever be there): the hips inside
-        // a pan's round, BodyHalf in from its edge, under its deck's bottom while it stands half a metre and more over its down
-        // pose, on or over the scale room's floor. Once a stay. And a missed step-off (spec v5 7's pans line, judged from what
-        // the body did, whatever its controller meant): on its feet on a pan's deck while the pan stood up (within PanUpNear of
-        // PanUpTop), and still on that deck once it has come PanMissDrop back down, never having stood on the balcony between.
-        // Once a ride.
-        const double PanUpNear = .3, PanMissDrop = 1;
-
-        static void PanWatch(Bot bot, Vector3 p, double clock)
-        {
-            bool under = false;
-            for (int k = 0; k < R.PanX.Length; k++)
-            {
-                double top = R.PanTop(k, clock), dx = p.x - R.PanX[k], dz = p.z - R.PanZ, r = R.PanDiameter / 2 - R.BodyHalf;
-                if (top >= R.PanDownTop + .5 && dx * dx + dz * dz < r * r && p.y < top - R.PanThick - .3 && p.y > R.Mint - 1) under = true;
-                double round = R.PanDiameter / 2;
-                bool on = bot.Feet && dx * dx + dz * dz < round * round && OnTier(bot, top);
-                if (on && top >= R.PanUpTop - PanUpNear) bot.PanRide = k;
-                else if (on && bot.PanRide == k && top < R.PanUpTop - PanMissDrop)
-                {
-                    bot.PanMisses++;
-                    bot.PanRide = -1;
-                }
-            }
-            if (bot.Feet && OnTier(bot, R.Finale) && p.z >= R.BalconyZ0) bot.PanRide = -1;   // stepped off onto the balcony
-            if (under && !bot.UnderPanNow)
-            {
-                bot.UnderPan++;
-                Anomaly(bot, "under a raised pan");
-            }
-            bot.UnderPanNow = under;
-        }
-
-        // Whether hips at p are held between a reopening door leaf and the wall or rail it parks against: in that leaf's quarter
-        // (between its parked line along +z and the leaf), within a body's half and a little of both the leaf and the wall.
-        static bool DoorWedge(Vector3 p, double clock)
-        {
-            double near = R.BodyHalf + R.BulkheadLeafThick / 2 + .1, wall = R.BodyHalf + .15;
-            for (int b = 0; b < R.BulkheadZ.Length; b++)
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    double angle = R.BulkheadLeafAngle(b, side, clock);
-                    if (angle < 2 || angle >= R.BulkheadLeafAngle(b, side, clock - .05)) continue;   // parked, or not reopening
-                    // Across from the hinge into the low path, and along the parked leaf.
-                    double dx = (p.x - (side < 0 ? R.LowPathX0 : R.LowPathX1)) * -side, dz = p.z - R.BulkheadZ[b];
-                    double r = Math.Sqrt(dx * dx + dz * dz);
-                    if (dx < 0 || dz < 0 || r > R.BulkheadLeafLength + R.BodyHalf) continue;
-                    double from = Math.Atan2(dx, dz) * 180 / Math.PI;   // degrees from the parked line toward shut
-                    if (from > angle) continue;   // on the open side of the leaf
-                    if (r * Math.Sin((angle - from) * Math.PI / 180) < near && dx < wall) return true;
-                }
-            return false;
         }
 
         // Any part of the bot still collides with that collider (YardImpact's let-through ignores the pair).
@@ -3574,13 +2872,6 @@ namespace ChessFight.PawnRush.Editor
             return false;
         }
 
-        static Collider InsideAny(List<Collider> all, Vector3 world)
-        {
-            foreach (var c in all)
-                if (Inside(c, world)) return c;
-            return null;
-        }
-
         static bool Inside(Collider c, Vector3 p)
         {
             if (c == null || !c.enabled || !c.gameObject.activeInHierarchy) return false;
@@ -3588,16 +2879,14 @@ namespace ChessFight.PawnRush.Editor
             return (c.ClosestPoint(p) - p).sqrMagnitude < 1e-6f;
         }
 
-        // The solid thing the hips are in (within 0.12 m of their middle; not a pawn, a crush die, a bar's log, a door leaf or the
-        // round door's disc), or null.
+        // The solid thing the hips are in (within 0.12 m of their middle; not a pawn or the round door's disc), or null.
         static Collider SolidAt(Vector3 world)
         {
             int n = Physics.OverlapSphereNonAlloc(world, .12f, overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var c = overlaps[i];
-                if (c == roundDisc || crushBoxes.Contains(c) || barLogs.Contains(c) || doorLeaves.Contains(c)
-                    || c.GetComponentInParent<ICharacterDriver>() != null) continue;
+                if (c == roundDisc || c.GetComponentInParent<ICharacterDriver>() != null) continue;
                 return c;
             }
             return null;
@@ -3654,8 +2943,8 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // A roll's hit (RollingSpawner.Hit: who, and the setup's word for a big or a small roll; R927): a big one - a coin - knocks
-        // down (RollBigKnockdown), a bar staggers, pushed back down the way and up as the Rules give it - the gallery's or the
-        // ramp's by where the bot is (the chasm between them).
+        // down (RollBigKnockdown), a bar staggers, pushed back down the ramp and up as the Rules give it (R928: the ramp's rolls are
+        // the vault's only ones).
         static readonly string BigRollWord = new RollingSpawner.Setup().BigHit;
 
         static void OnRollHit(GameObject who, string what)
@@ -3663,12 +2952,9 @@ namespace ChessFight.PawnRush.Editor
             if (who == null || sectionRoot == null) return;
             var bot = bots.FirstOrDefault(b => b.Driver is Component c && c != null && c.gameObject == who);
             if (bot == null || !bot.Running || bot.Done) return;
-            var p = bot.Hips != null ? Local(bot.Hips.position) : Vector3.zero;
-            bool big = what == BigRollWord, gallery = p.z < R.ChasmZ0;
-            double back = big ? gallery ? R.GalleryRollBigPush : R.RampRollBigPush : R.RollSmallPush;
-            double lift = big ? gallery ? R.GalleryRollBigLift : R.RampRollBigLift : R.RollSmallLift;
-            Hit(bot, (gallery ? "gallery" : "ramp") + (big ? " coin" : " bar"), new Vector3(0f, Fl(lift), -Fl(back)),
-                big ? Fl(R.RollBigKnockdown) : 0f, -1);
+            bool big = what == BigRollWord;
+            double back = big ? R.RampRollBigPush : R.RollSmallPush, lift = big ? R.RampRollBigLift : R.RollSmallLift;
+            Hit(bot, "ramp" + (big ? " coin" : " bar"), new Vector3(0f, Fl(lift), -Fl(back)), big ? Fl(R.RollBigKnockdown) : 0f, -1);
         }
 
         // Every hit's book-keeping (push in the section frame): the device it met, its beat's hits, a knockdown or a stagger by
@@ -3706,13 +2992,12 @@ namespace ChessFight.PawnRush.Editor
                 bot.PunchedAt = now;
                 GiveUp(bot, R.BeatClimb);
             }
-            if (device == "door") bot.DoorShoves++;
             if (knockdown > 0f)
             {
                 bot.Downs++;
                 Count(bot.DownsBy, device);
                 bot.DownLog.Add(new KeyValuePair<string, float>(kind, now));
-                // A roof drawer's knockdown carries the body off the ledge (Carried) until it is up again; any other ends that.
+                // A roof drawer's knockdown carries the body off the walk (Carried) until it is up again; any other ends that.
                 bot.DrawerDownAt = device == "drawer" ? now : -99f;
                 if (bot.Visit != null) bot.Visit.Downs++;
                 int at = DeviceBeat(device);
@@ -3732,25 +3017,20 @@ namespace ChessFight.PawnRush.Editor
             pendingHits.Add(new PendingHit { Bot = bot, At = now, Z = p.z, MinZ = p.z, Row = row, HammerDown = hammer >= 0 && knockdown > 0f });
         }
 
-        // Which device a hit came from, by the component that judged it (the press's wave, a climb drawer's punch) or the "RV ..."
-        // mover it hangs under (its YardImpact shell, "<root> (hit)"); which of a set by its mover's z (a door's side by its x, a
-        // board tile by its square). The rolls' come through OnRollHit.
+        // Which device a hit came from, by the component that judged it (a climb drawer's punch) or the "RV ..." mover it hangs
+        // under (its YardImpact shell, "<root> (hit)"); which of a set by its mover's z (R928: a gem by its cut's name, a board
+        // tile by its square). The ramp's rolls' come through OnRollHit; the wind jets carry, they do not hit.
         static string Kind(Component source)
         {
             if (source == null) return "?";
-            if (source is VaultPressWave) return "press wave";
             if (source is VaultDrawerPunch punch) return "punch " + punch.File;
-            if (source is VaultTipDeck) return "chandelier " + (Nearest(R.ChandelierZ, ObstacleZ(source)) + 1);   // a tip's throw
             for (var t = source.transform; t != null && t != sectionRoot; t = t.parent)
             {
                 string n = t.name;
-                if (n.StartsWith("RV bar")) return "bar " + (Nearest(R.BarZ, ObstacleZ(source)) + 1);
-                if (n.StartsWith("RV door")) return "door " + (Nearest(R.BulkheadZ, ObstacleZ(source)) + 1) + (ObstacleX(source) < R.LowPathX ? " W" : " E");
+                for (int i = 0; i < R.GemCount; i++)
+                    if (n.StartsWith(RoyalVaultBuilder.Names.Gem(i))) return "gem " + R.GemName[i];
                 if (n.StartsWith("RV hammer")) return "hammer " + (Nearest(R.HammerAxleZ, ObstacleZ(source)) + 1);
                 if (n.StartsWith("RV roof drawer")) return "drawer " + (Nearest(R.DrawerZ, ObstacleZ(source)) + 1);
-                if (n.StartsWith("RV press")) return "press crush";
-                if (n.StartsWith(RoyalVaultBuilder.Names.Key)) return "key";
-                if (n.StartsWith("RV stamp")) return "stamp " + (Nearest(R.StampZ, ObstacleZ(source)) + 1);
                 if (n.StartsWith(RoyalVaultBuilder.Names.VaultDoor)) return "round door";
                 if (n.StartsWith("RV board tile"))
                 {
@@ -3761,8 +3041,8 @@ namespace ChessFight.PawnRush.Editor
             return source.name;
         }
 
-        // The devices hits are counted by (a kind is its device, or the device and its part: "bar 2", "door 1 W", "gallery coin").
-        static readonly string[] Devices = { "bar", "door", "hammer", "punch", "drawer", "press", "key", "gallery", "ramp", "stamp", "round door", "tile", "chandelier" };
+        // The devices hits are counted by (a kind is its device, or the device and its part: "gem ruby", "hammer 2", "ramp coin").
+        static readonly string[] Devices = { "gem", "hammer", "punch", "drawer", "ramp", "round door", "tile" };
 
         static string Device(string kind)
         {
@@ -3776,19 +3056,13 @@ namespace ChessFight.PawnRush.Editor
         {
             switch (device)
             {
-                case "bar":
-                case "door": return R.BeatLowPath;
-                case "hammer": return R.BeatWalkway;
+                case "gem": return R.BeatCoins;
+                case "hammer": return R.BeatBridge;
                 case "punch": return R.BeatClimb;
                 case "drawer": return R.BeatRoof;
-                case "press": return R.BeatCourt;
-                case "key": return R.BeatCoins;
-                case "gallery": return R.BeatStair;
                 case "ramp": return R.BeatRamp;
-                case "stamp": return R.BeatMintLine;
                 case "round door": return R.BeatBalcony;
                 case "tile": return R.BeatBoard;
-                case "chandelier": return R.BeatChandeliers;
                 default: return -1;
             }
         }
@@ -3798,19 +3072,13 @@ namespace ChessFight.PawnRush.Editor
         {
             switch (device)
             {
-                case "bar": return Step.BarWait;
-                case "door": return Step.DoorWait;
-                case "hammer": return Step.HammerWait;
+                case "gem": return Step.Towers;
+                case "hammer": return Step.Hammer;
                 case "punch": return Step.Climb;
-                case "drawer": return Step.DrawerWait;
-                case "press": return Step.PressWait;
-                case "key": return Step.Towers;
-                case "gallery": return Step.Gallery;
+                case "drawer": return Step.Cell;
                 case "ramp": return Step.Ramp;
-                case "stamp": return Step.Stamps;
                 case "round door": return Step.VaultDoor;
                 case "tile": return Step.Board;
-                case "chandelier": return Step.Chandeliers;
                 default: return Step.Pass;
             }
         }
@@ -3822,7 +3090,6 @@ namespace ChessFight.PawnRush.Editor
         }
 
         static float ObstacleZ(Component source) => Local(MoverOf(source).position).z;
-        static float ObstacleX(Component source) => Local(MoverOf(source).position).x;
 
         static int Nearest(double[] zs, float z)
         {
@@ -3855,14 +3122,12 @@ namespace ChessFight.PawnRush.Editor
             Count(bot.FallsAt, beat);
             GiveUp(bot, beat);
             var step = StepOf(bot);
-            if (step != Step.Pass && step != Step.North) bot.Met.Add(step);
-            // The coins' back rows (v5 3.1-3.2): a fall from the rest onward - a hop onto or off a piston row, the key's knock.
+            if (step != Step.Pass) bot.Met.Add(step);
+            // The coins' back rows (v5 3.1-3.2): a fall from the rest onward - a hop onto or off a piston row, the emerald's and the
+            // diamond's gaps.
             if (beat == R.BeatCoins && (bot.InAir ? bot.TakeoffFrom : bot.TowerNode) >= R.TowerRest) bot.PistonFalls++;
-            if (bot.InHop)
-            {
-                bot.HopFalls++;
-                bot.InHop = false;
-            }
+            // R928: off the roof soon after the hips were in a blowing jet's box, and not swept by a drawer since: the wind's.
+            if (beat == R.BeatRoof && now - bot.BlownAt < WindFall && bot.BlownAt > bot.DrawerDownAt) bot.WindBlowOffs++;
             if (bot.Stage == ClimbStage.Wall || bot.Stage == ClimbStage.Top)
             {
                 // R927 (R-F6): the try ends here, once - not again at the run's end inside the kill volume's delay.
@@ -3875,7 +3140,8 @@ namespace ChessFight.PawnRush.Editor
                 if (step == Step.Towers) JumpRow(bot, "fall", p, bot.TakeoffFrom, -1, float.NaN, Flat(p - bot.TakeoffAt).magnitude, now);
                 bot.InAir = false;
             }
-            ReleaseAct3(bot);   // R927: its places are the next bots' while it falls
+            ReleasePlaces(bot);   // its places are the next bots' while it falls
+            StallEnd(bot);
             // The lost time runs from the first of falls before the bot made the ground good again.
             if (!bot.FallOpen)
             {
@@ -3926,9 +3192,7 @@ namespace ChessFight.PawnRush.Editor
             bot.FootVisit = null;   // it stands again where it respawns
             bot.DropBeat = -1;
             bot.FootY = float.NaN;
-            bot.DrawerDownAt = -99f;
-            bot.Sliding = bot.DeckSliding = false;
-            bot.PanRide = -1;
+            bot.DrawerDownAt = bot.BlownAt = -99f;
             bot.Respawns++;
             bot.SettledAt = now + .6f;
             bot.CheckAt = Local(at);
@@ -4005,190 +3269,251 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ startup reachability
 
-        // Each bot threshold against its query's maximum over one period, sampled at 0.02 s (R725): one it can never meet would
-        // leave the bots waiting for ever, so the run fails at once. The climb's latch rule is each bot's own (its piece's climb):
-        // a margin its climb cannot keep inside the Go lamp's rest is cut, and a climb no rest holds (the rook's, D11) takes hold
-        // on the lamp alone - logged, not failed.
+        // Each bot threshold against its query's maximum over one period, or the share of a period from which its rule lets the
+        // bot go, sampled at 0.02 s (R725): one it can never meet would leave the bots waiting for ever, so the run fails at once.
+        // The climb's latch rule is each bot's own (its piece's climb): a margin its climb cannot keep inside the Go lamp's rest
+        // is cut, and a climb no rest holds (the rook's, D11) takes hold on the lamp alone - logged, not failed. R928: every timed
+        // rule of spec v6's way - the coins' hops (the pistons and the gems), the bridge's gaps and its two hammers from their wait
+        // places, the roof's cells from their joints' places, the scales' hops (simulated from level with the Rules' own state
+        // step), the ramp's careful lines, the round door and the board.
         static void AssertReachable()
         {
             double t0 = ObstacleClock.Now;
             var failed = new List<string>();
-            Log("Startup reachability: every bot threshold against its query's maximum over one period (0.02 s samples from clock "
+            Log("Startup reachability: every bot threshold against its query's maximum, or the share of a period its rule goes in (0.02 s samples from clock "
                 + t0.ToString("0.00", CultureInfo.InvariantCulture) + "):");
             Reach("coins: gap + take-off distance (m) against a run's hop onto the next row", R.TowerGap + TakeoffEdge,
                   R.JumpAirSeconds(R.TowerStep) * R.RunSpeed, failed);
-            // The pistons and the key (v5 3.1-3.2): the share of a period from which a timing bot sets off for each timed hop at
-            // its pace and margins (HopHeld) - none would leave it holding for ever.
-            for (int k = R.TowerRest; k <= R.TowerCount; k++)
+            // The pistons and the gems (spec v6 2): the share of HopSpan from which a timing bot sets off for each timed hop at its
+            // pace and margins (HopHeld) - none would leave it holding for ever.
+            for (int k = 1; k <= R.TowerCount; k++)
+            {
+                if (!Timed(k)) continue;
+                bool pistons = R.TowerMoves(k) || R.TowerMoves(k + 1);
+                int gem = R.GemAfterRow(k);
+                string what = (pistons ? "the pistons" : "") + (pistons && gem >= 0 ? " and " : "") + (gem >= 0 ? "the " + R.GemName[gem] : "");
                 for (int side = R.SideWest; side <= R.SideEast; side += 2)
                     foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
                         foreach (double v in rule == Policy.Sprint ? new[] { R.SprintSpeed, R.RunSpeed } : new[] { R.RunSpeed })
                         {
                             double share = HopShare(k, side, v, HopMargin(rule), t0);
-                            bool ok = share > 0;
                             string name = "coin hop " + k + "-" + (k + 1 > R.TowerCount ? "J1" : (k + 1).ToString()) + (side < 0 ? " west" : " east")
                                           + ", " + rule + " at " + D(v, "0.0") + " m/s";
-                            Log("  " + (ok ? "ok   " : "FAIL ") + name + ": sets off from " + D(100 * share, "0") + " % of the pistons' period ("
-                                + D(HopMargin(rule), "0.00") + " s margins" + (k == R.KeyRow ? ", the key's KeyClearFor too" : "") + ")");
-                            if (!ok) failed.Add(name);
+                            Log("  " + (share > 0 ? "ok   " : "FAIL ") + name + ": sets off from " + D(100 * share, "0") + " % of " + D(HopSpan, "0") + " s ("
+                                + what + "; CoinHopGoes, " + D(HopMargin(rule), "0.00") + " s margins)");
+                            if (!(share > 0)) failed.Add(name);
                         }
-            foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
-            {
-                R.BarJumpWindow(v, out double lo, out double hi);
-                Log("  note bar jump window at " + D(v, "0.0") + " m/s: press " + D(lo, "0.000") + "-" + D(hi, "0.000") + " s before the hips reach the bar's line"
-                    + " (the bots press at its middle, " + D((lo + hi) / 2, "0.000") + " s)");
             }
-            // The low path's belt under the bars (v5 3.3): each timing pace's ground speed there and how it takes a bar; and every
-            // piece can tread it at its run (Hold on the belt).
-            foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
-            {
-                double g = R.LowPathGroundSpeed(R.BarZ[0], Speed(rule));
-                R.BarJumpWindow(g, out double lo, out double hi);
-                Log("  note bars on the low belt, " + rule + ": " + D(g, "0.0") + " m/s over the floor - " + (lo < hi ? "jumped low or run under high" : "run under high only (the jump's window is shut)"));
-            }
-            foreach (var piece in bots.Select(b => b.Piece).Distinct())
-                Reach("low belt: the run's top speed (m/s) a waiting " + piece + " treads its " + D(-R.BeltSpeed(R.BeltLow, t0), "0.0") + " m/s with",
-                      -R.BeltSpeed(R.BeltLow, t0), R.RunSpeed * ChessPieces.Stats(piece).Move, failed);
-            // The rolls (v5 3.5, 4.5): a bar passes a standing body sooner than one jump's feet come down over its reach; and every
-            // careful walking line (RollLine) is passed by its own lane's coins (R.CoinDodge off their plane) and stays out of the
-            // other lanes' bars (half a log, its reach and a body) - the gallery's, and the ramp's for Act 3's step.
-            FeetOver(R.RollSmallDiameter + RollReach, out double feetUp, out double feetDown);
-            Reach("rolls: a gold bar passing a standing body (s) against a jump's feet over its reach",
-                  2 * (R.BodyHalf + R.RollSmallDiameter / 2 + RollReach) / R.RollSpeed, feetDown - feetUp, failed);
-            foreach (var (name, rolls) in new[] { ("gallery", galleryRolls), ("ramp", rampRolls) })
-                for (int lane = 0; lane < rolls.Lanes; lane++)
-                {
-                    double line = RollLine(rolls, lane, false), others = double.MaxValue;
-                    for (int o = 0; o < rolls.Lanes; o++)
-                        if (o != lane) others = Math.Min(others, Math.Abs(line - rolls.LaneX(o)));
-                    Reach(name + " rolls: lane " + (lane + 1) + "'s careful line off its coins' plane (m)", R.CoinDodge, Math.Abs(line - rolls.LaneX(lane)), failed);
-                    Reach(name + " rolls: lane " + (lane + 1) + "'s careful line off the other lanes' bars (m)", R.RollSmallLength / 2 + RollReach + R.BodyHalf,
-                          others, failed);
-                }
-            for (int k = 0; k < R.BarZ.Length; k++)
-            {
-                int kk = k;
-                double low = MaxOver(t0, R.BarCycle, t => R.BarLowFor(kk, t)), high = MaxOver(t0, R.BarCycle, t => R.BarHighFor(kk, t));
-                foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
-                {
-                    Reach("bar " + (k + 1) + " low hold left at a take-off (s), " + rule, BarJumpLeft(rule), low, failed);
-                    Reach("bar " + (k + 1) + " high hold left as a body comes under (s), " + rule, BarUnderLeft(rule), high, failed);
-                }
-            }
-            for (int b = 0; b < R.BulkheadZ.Length; b++)
-                for (int side = -1; side <= 1; side += 2)
-                    foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
-                    {
-                        double share = DoorShare(b, side, rule, t0);
-                        bool ok = share > 0;
-                        Log("  " + (ok ? "ok   " : "FAIL ") + "door " + (b + 1) + (side < 0 ? " west" : " east") + " half, " + rule + ": through from standing at the wait line from "
-                            + D(100 * share, "0") + " % of the cycle's start times (" + D(DoorMargin(rule), "0.0") + " s margins)");
-                        if (!ok) failed.Add("door " + (b + 1) + (side < 0 ? " west" : " east") + ", " + rule);
-                    }
-            for (int i = 0; i < R.HammerAxleZ.Length; i++)
-            {
-                int ii = i;
-                double max = MaxOver(t0, 360 / R.HammerDegreesPerSecond, t => R.HammerClearFor(ii, t));
-                Reach("hammer " + (i + 1) + " ClearFor (s), Jumper", HammerNeed(Policy.Jumper, Speed(Policy.Jumper)), max, failed);
-                Reach("hammer " + (i + 1) + " ClearFor (s), Sprint", HammerNeed(Policy.Sprint, Speed(Policy.Sprint)), max, failed);
-                Reach("hammer " + (i + 1) + " ClearFor (s), Sprint out of stamina", HammerNeed(Policy.Sprint, R.RunSpeed), max, failed);
-            }
+            BridgeReachable(t0, failed);
             ClimbRules(t0, failed);
-            for (int i = 0; i < R.DrawerZ.Length; i++)
-                for (int lane = -1; lane <= 1; lane++)
-                {
-                    int ii = i;
-                    double x = R.ShelfX + lane * .6;
-                    double max = MaxOver(t0, R.DrawerCycle, t => R.DrawerClearFor(ii, x, t));
-                    string name = "roof drawer " + (i + 1) + " ClearFor at x " + D(x, "0.0") + " (s)";
-                    Reach(name + ", Jumper", DrawerNeed(Policy.Jumper, Speed(Policy.Jumper)), max, failed);
-                    Reach(name + ", Sprint", DrawerNeed(Policy.Sprint, Speed(Policy.Sprint)), max, failed);
-                    Reach(name + ", Sprint out of stamina", DrawerNeed(Policy.Sprint, R.RunSpeed), max, failed);
-                }
-            double press = PressLongestCross(t0);
-            Reach("press: crossing time PressSafeToCross ever allows (s), Jumper", PressCross(Policy.Jumper, Speed(Policy.Jumper)), press, failed);
-            Reach("press: crossing time PressSafeToCross ever allows (s), Sprint", PressCross(Policy.Sprint, Speed(Policy.Sprint)), press, failed);
-            Reach("press: crossing time PressSafeToCross ever allows (s), Sprint out of stamina", PressCross(Policy.Sprint, R.RunSpeed), press, failed);
-            for (int row = 0; row < 2; row++)
-            {
-                int rr = row;
-                double max = MaxOver(t0, R.PlateCycle, t => R.PlateFlatFor(rr, t));
-                string name = "leaf row " + (row == 0 ? "west" : "east") + " FlatFor (s)";
-                Reach(name + " to enter, Jumper", LeafEnter(Policy.Jumper), max, failed);
-                Reach(name + " to enter, Sprint", LeafEnter(Policy.Sprint), max, failed);
-                Reach(name + " to step onto, Jumper", LeafTake(Policy.Jumper), max, failed);
-                Reach(name + " to step onto, Sprint", LeafTake(Policy.Sprint), max, failed);
-            }
-            foreach (double v in new[] { R.RunSpeed, ForkSpeed, R.SprintSpeed })
-                Log("  note belts at " + D(v, "0.0") + " m/s: the bridge's " + D(R.BeltLength(R.BeltBridge), "0") + " m in "
-                    + D(R.BeltRideSeconds(R.BeltBridge, t0, v, R.BeltLength(R.BeltBridge)), "0.00") + " s, the strip belt's "
-                    + D(R.BeltLength(R.BeltStrip), "0") + " m in " + D(R.BeltRideSeconds(R.BeltStrip, t0, v, R.BeltLength(R.BeltStrip)), "0.00") + " s, the low path's "
-                    + D(R.BeltLength(R.BeltLow), "0.0") + " m in " + D(R.BeltRideSeconds(R.BeltLow, t0, v, R.BeltLength(R.BeltLow)), "0.00") + " s");
-            Act3Reachable(t0, failed);
+            RoofReachable(t0, failed);
+            ScalesReachable(t0, failed);
+            RampReachable(t0, failed);
+            FinaleReachable(t0, failed);
             if (failed.Count > 0) throw new InvalidOperationException("startup reachability failed: " + string.Join("; ", failed));
         }
 
-        // Act 3's thresholds (R927, spec v5 4.2-4.9), each timing bot's at its pace (the Sprint's at the run's too, its stamina
-        // out): the chandeliers' hop and the share of a deck cycle from which a careful bot at the lip sets off (ChandelierGoes,
-        // the whole way over); a docking against stepping onto a cart from the dock's front row and off it from a back seat; each
-        // stamp's clear time against crossing its band; each pan's down and up holds against hopping on from its front row and
-        // stepping off from a seat; the share of the round door's period from which the bot at its first place goes; and that
-        // every tile's square is one a careful bot steps onto (from a square away) at some moment of BoardLookPatterns x 2
-        // patterns. The ramp's bars on the slope are noted (no bot waits for them: a bar no press clears staggers the bot).
-        static void Act3Reachable(double t0, List<string> failed)
+        // The share of HopSpan s (0.02 s samples) at which a timing bot taking off for the hop off row k on lane `side` at v with
+        // margins m sets off (HopHeld): long enough for the pistons' 4 s and the ruby's 3.4 s to meet at every phase.
+        const double HopSpan = 20;
+
+        static double HopShare(int k, int side, double v, double m, double t0)
         {
-            Reach("chandeliers: gap + take-off distance + a body (m) against a run's flat hop", R.ChandelierGap + TakeoffEdge + R.BodyHalf,
-                  R.JumpAirSeconds(0) * R.RunSpeed, failed);
-            // A stamp's wait line in the pocket before it (StampPocketZ0..Z1, between the dies) leaves a holding body (0.3 m of slack)
-            // clear of both dies' bands.
-            for (int k = 1; k < R.StampZ.Length; k++)
+            int all = 0, go = 0;
+            for (double s = 0; s < HopSpan; s += .02)
             {
-                double wait = R.StampBandZ0(k) - StampWaitBack;
-                Reach("stamp " + (k + 1) + ": its wait line (z " + D(wait, "0.00") + ", pocket " + D(R.StampPocketZ0(k - 1), "0.00") + "-"
-                      + D(R.StampPocketZ1(k - 1), "0.00") + ") off both bands (m) against a holding body's slack", .3,
-                      Math.Min(wait - R.StampBandZ1(k - 1), R.StampBandZ0(k) - wait), failed);
+                all++;
+                if (HopHeld(k, side, t0 + s, v, m) == null) go++;
             }
-            foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
-                foreach (double v in rule == Policy.Sprint ? new[] { R.SprintSpeed, R.RunSpeed } : new[] { R.RunSpeed })
+            return (double)go / all;
+        }
+
+        // R928 (spec v6 3): the bridge's gaps on every line a bot crosses on (the careful places' and the Run's) - the widest, a
+        // seam between round rims, with the take-off and a body - against a run's level hop; the rest cell against a body; and
+        // for every front place (hammer 1) and rest place (hammer 2) the share of the hammers' turn from which a careful bot
+        // standing there sets off over the zone (HammerGoes, the way timed over the turning coins) at its pace and margins - the
+        // least of the places.
+        static void BridgeReachable(double t0, List<string> failed)
+        {
+            double hop = R.JumpAirSeconds(0) * R.RunSpeed, widest = 0;
+            for (int q = 0; q < Math.Max(BridgeFront, RestPlaces); q++)
+                foreach (float x in new[] { FrontSpot(q).x, RestSpot(q).x, Fl(R.BridgeCoinX) + (q % 3 - 1) * BridgePitch })
+                    widest = Math.Max(widest, Math.Abs(x - R.BridgeCoinX));
+            Reach("bridge: the widest gap on the widest line, x -+" + D(widest, "0.0#") + " (a seam) + take-off + a body (m) against a run's level hop",
+                  R.BridgeSeamGap(widest) + TakeoffEdge + R.BodyHalf, hop, failed);
+            Reach("bridge: the rest cell between the hammers' zones (m) against a body with 0.3 m to spare either way", 2 * R.BodyHalf + .6,
+                  ZoneStart(1) - ZoneEnd(0), failed);
+            double turn = 360 / R.HammerDegreesPerSecond, up = turn - 2 * R.HammerBodyHalfAngle / R.HammerDegreesPerSecond, carry = 0;
+            for (int q = 0; q < RestPlaces; q++) carry = Math.Max(carry, Math.Abs(R.BridgeCoinCarryZ(1, RestSpot(q).x, RestZ)));
+            Log("  note hammers: up " + D(up, "0.00") + " s of " + D(turn, "0") + " s; both zones in one clear window take " + D((ZoneEnd(1) - ZoneStart(0)) / up, "0.0")
+                + " m/s (a sprint " + D(R.SprintSpeed, "0.0") + "), so every careful crossing stops in the rest cell; there coin 2 carries a body at a rest place "
+                + D(carry, "0.00") + " m/s at most, coin 1 one stopped short of hammer 1's zone " + D(Math.Abs(R.BridgeCoinCarryX(0, 0, ZoneStart(0) - ZoneLineBack)), "0.00")
+                + " m/s; at a run the zones take " + D(BridgeSeconds(FrontSpot(0).x, ZoneStart(0), ZoneEnd(0), R.RunSpeed), "0.00") + " and "
+                + D(BridgeSeconds(RestSpot(0).x, ZoneStart(1), ZoneEnd(1), R.RunSpeed), "0.00") + " s from the first places (the coins' carry in; still floor "
+                + D(2 * R.HammerZoneHalf / R.RunSpeed, "0.00") + " s)");
+            for (int i = 0; i < R.HammerAxleZ.Length; i++)
+                foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
+                    foreach (double v in rule == Policy.Sprint ? new[] { R.SprintSpeed, R.RunSpeed } : new[] { R.RunSpeed })
+                    {
+                        double least = 1;
+                        float at = 0f;
+                        for (int q = 0; q < (i == 0 ? BridgeFront : RestPlaces); q++)
+                        {
+                            var spot = i == 0 ? FrontSpot(q) : RestSpot(q);
+                            int all = 0, go = 0;
+                            for (double s = 0; s < turn; s += .02)
+                            {
+                                all++;
+                                if (HammerGoes(i, spot.x, spot.z, t0 + s, v, HammerMargin(rule), Startup)) go++;
+                            }
+                            if ((double)go / all < least)
+                            {
+                                least = (double)go / all;
+                                at = spot.x;
+                            }
+                        }
+                        string name = "hammer " + (i + 1) + " from " + (i == 0 ? "J1's front places" : "the rest places") + ", " + rule + " at " + D(v, "0.0") + " m/s";
+                        Log("  " + (least > 0 ? "ok   " : "FAIL ") + name + ": sets off from " + D(100 * least, "0") + " % of the hammers' turn at the least of them (x "
+                            + S(at, "0.0") + "; " + D(HammerMargin(rule), "0.00") + " s margins either side of the zone)");
+                        if (!(least > 0)) failed.Add(name);
+                    }
+        }
+
+        // R928 (spec v6 4): a joint against a body, and per cell the share of its device's cycle from which a careful bot standing
+        // at a place of the joint before it sets off across it (CellGoes, from standing) at its pace and margins - the least of
+        // the joint's places.
+        static void RoofReachable(double t0, List<string> failed)
+        {
+            Reach("roof: a joint (m) against a body with 0.15 m to spare either way", 2 * R.BodyHalf + .3, R.RoofJoint, failed);
+            for (int c = 0; c < R.RoofCellCount; c++)
+            {
+                bool wind = R.RoofCellWind[c];
+                double cycle = wind ? R.WindCycle : R.DrawerCycle;
+                foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
+                    foreach (double v in rule == Policy.Sprint ? new[] { R.SprintSpeed, R.RunSpeed } : new[] { R.RunSpeed })
+                    {
+                        double least = 1;
+                        float at = 0f;
+                        for (int q = 0; q < JointPlaces; q++)
+                        {
+                            var spot = JointSpot(c, q);
+                            int all = 0, go = 0;
+                            for (double s = 0; s < cycle; s += .02)
+                            {
+                                all++;
+                                if (CellGoes(c, spot.x, spot.z, t0 + s, v, RoofMargin(rule), Startup)) go++;
+                            }
+                            if ((double)go / all < least)
+                            {
+                                least = (double)go / all;
+                                at = spot.x;
+                            }
+                        }
+                        string name = "roof cell " + (c + 1) + " (" + (wind ? "jet " + (WindOf(c) + 1) : "drawer " + (DrawerOf(c) + 1)) + ") from its joint, " + rule
+                                      + " at " + D(v, "0.0") + " m/s";
+                        Log("  " + (least > 0 ? "ok   " : "FAIL ") + name + ": sets off from " + D(100 * least, "0") + " % of the " + (wind ? "jet's" : "drawer's")
+                            + " cycle at the least of its places (x " + S(at, "0.0") + "; " + D(RoofMargin(rule), "0.00") + " s margins)");
+                        if (!(least > 0)) failed.Add(name);
+                    }
+            }
+            Log("  note roof: a blow carries a body " + D(R.WindDrift * R.WindBlowSeconds, "0.00") + " m of the walk's " + D(2 * R.RoofWalkHalf, "0")
+                + " m; the careful bots' first place before a jet's cell stands " + S(JetHug, "0.0") + " m off its wall");
+        }
+
+        // R928 (spec v6 5): the scales simulated from level with the Rules' own targets and ScaleStep at the physics rate - empty
+        // for the hop off a lip, and with one rider on the pan a bot hops off for the pans' hops - over two of their sways' common
+        // periods after ScaleSettle s: the share of that time in which a careful bot at the floor's first place (RunUp short of its
+        // edge, from standing) hops on (ScaleHopAhead) at its pace and margin. None: a lone careful bot would wait there for ever.
+        // The crowd's weight - two riders on the take-off pan - is noted, not failed: ScaleStallBreak takes it.
+        static void ScalesReachable(double t0, List<string> failed)
+        {
+            // A column's places stand on its line, the lips' middle (|x -+ ScalePanX| <= ScaleLipHalf open on both ledges).
+            Reach("scales: a body on a column's line (m off the lip's middle, and its half) against the launch lip's half", R.BodyHalf
+                  + Math.Abs(ScaleLine(R.ScaleEast) - R.ScalePanX), R.ScaleLipHalf, failed);
+            foreach (int column in new[] { R.ScaleWest, R.ScaleEast })
+                for (int floor = -1; floor <= 1; floor++)
                 {
-                    double share = LipShare(v, DeckMargin(rule), t0);
-                    string name = "chandeliers from the lip, " + rule + " at " + D(v, "0.0") + " m/s";
-                    Log("  " + (share > 0 ? "ok   " : "FAIL ") + name + ": sets off from " + D(100 * share, "0.0") + " % of a deck's cycle ("
-                        + D(DeckMargin(rule), "0.00") + " s margins, every deck to the landing)");
-                    if (!(share > 0)) failed.Add(name);
+                    string hop = (column < 0 ? "west" : "east") + " column " + (floor < 0 ? "lip -> south pan" : floor == 0 ? "south pan -> north pan" : "north pan -> mint landing");
+                    // R928: both careful bots time the scales at the sprint (ScaleHopFrom); the run's pace (stamina out) is noted.
+                    foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
+                        foreach (double v in new[] { R.SprintSpeed })
+                        {
+                            double share = ScaleShare(t0, column, floor, floor < 0 ? 0 : 1, v, RiseMargin(rule));
+                            string name = "scales " + hop + ", " + rule + " at " + D(v, "0.0") + " m/s";
+                            Log("  " + (share > 0 ? "ok   " : "FAIL ") + name + ": hops on " + D(100 * share, "0") + " % of the time ("
+                                + (floor < 0 ? "the scales empty" : "a lone rider on the pan") + ", " + D(RiseMargin(rule), "0.00") + " m of rise to spare)");
+                            if (!(share > 0)) failed.Add(name);
+                        }
+                    Log("  note scales " + hop + " at the run's pace (the stamina out): a Jumper hops on " + D(100 * ScaleShare(t0, column, floor, floor < 0 ? 0 : 1, R.RunSpeed, RiseMargin(Policy.Jumper)), "0")
+                        + " % of the time, at no margin " + D(100 * ScaleShare(t0, column, floor, floor < 0 ? 0 : 1, R.RunSpeed, 0), "0") + " %");
+                    if (floor >= 0)
+                        Log("  note scales " + hop + " under two riders on the pan: a Jumper at the sprint hops on " + D(100 * ScaleShare(t0, column, floor, 2, R.SprintSpeed, RiseMargin(Policy.Jumper)), "0")
+                            + " % of the time, at no margin " + D(100 * ScaleShare(t0, column, floor, 2, R.SprintSpeed, 0), "0")
+                            + " % (a careful bot stalled " + S(ScaleStallBreak, "0") + " s drops its margin)");
                 }
+        }
+
+        // The share of time (samples about 0.02 s apart) over 2 x ScaleSwayCommon s, after ScaleSettle s from level, in which a
+        // bot at the first place of floor `floor` of `column` hops on at v with `margin`, `riders` riders on the pan it stands on.
+        static double ScaleShare(double t0, int column, int floor, int riders, double v, double margin)
+        {
+            float dt = Mathf.Max(.005f, Time.fixedDeltaTime);
+            var s = new ScaleState { Clock = t0 };
+            if (floor == 0 && column < 0) s.SouthWest = riders;
+            if (floor == 0 && column > 0) s.SouthEast = riders;
+            if (floor == 1 && column < 0) s.NorthWest = riders;
+            if (floor == 1 && column > 0) s.NorthEast = riders;
+            StepScales(ref s, ScaleSettle, dt);
+            var spot = ScaleSpot(column, floor, 0);
+            double toTakeoff = Startup + Math.Max(0, FarEdge(column, floor, spot.x) - TakeoffEdge - spot.z) / v, gap = ScaleGap(floor, 0);
+            int every = Mathf.Max(1, Mathf.RoundToInt(.02f / dt)), steps = Mathf.RoundToInt((float)(2 * ScaleSwayCommon / dt)), all = 0, go = 0;
+            for (int i = 0; i < steps; i += every)
+            {
+                all++;
+                if (ScaleHopAhead(s, column, floor, toTakeoff, gap, v, margin, out _)) go++;
+                StepScales(ref s, every * dt, dt);
+            }
+            return all > 0 ? (double)go / all : 0;
+        }
+
+        // The ramp's rolls (v5 3.5, 4.5): a bar passes a standing body sooner than one jump's feet come down over its reach; and
+        // every careful walking line (RollLine) is passed by its own lane's coins (R.CoinDodge off their plane) and stays out of
+        // the other lanes' bars (half a log, its reach and a body). The bars on the slope are noted (no bot waits for them: a bar
+        // no press clears staggers the bot).
+        static void RampReachable(double t0, List<string> failed)
+        {
+            FeetOver(R.RollSmallDiameter + RollReach, out double feetUp, out double feetDown);
+            Reach("rolls: a gold bar passing a standing body (s) against a jump's feet over its reach",
+                  2 * (R.BodyHalf + R.RollSmallDiameter / 2 + RollReach) / R.RollSpeed, feetDown - feetUp, failed);
+            for (int lane = 0; lane < rampRolls.Lanes; lane++)
+            {
+                double line = RollLine(rampRolls, lane, false), others = double.MaxValue;
+                for (int o = 0; o < rampRolls.Lanes; o++)
+                    if (o != lane) others = Math.Min(others, Math.Abs(line - rampRolls.LaneX(o)));
+                Reach("ramp rolls: lane " + (lane + 1) + "'s careful line off its coins' plane (m)", R.CoinDodge, Math.Abs(line - rampRolls.LaneX(lane)), failed);
+                Reach("ramp rolls: lane " + (lane + 1) + "'s careful line off the other lanes' bars (m)", R.RollSmallLength / 2 + RollReach + R.BodyHalf,
+                      others, failed);
+            }
+            double zb = (R.RampZ0 + R.RampZ1) / 2;
+            foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
+            {
+                var bar = new RollingSchedule.Roll { Time = t0 - (rampRolls.HoleZ - (zb + 3)) / R.RollSpeed, Lane = 0, Statue = false };
+                Log("  note ramp bars at " + D(v, "0.0") + " m/s, met " + D(zb, "0.0") + " m on: "
+                    + (BarPress(rampRolls, bar, zb, t0, v, out double lo, out double hi)
+                        ? "jumped by a press " + D(lo - t0, "0.00") + "-" + D(hi - t0, "0.00") + " s on (" + D(hi - lo, "0.00") + " s of slack)"
+                        : "no press clears one (the floor rises under the hop): it staggers the bot"));
+            }
+        }
+
+        // The finale's (R927's Act 3 lines): the share of the round door's period from which the bot at its first place goes; and
+        // that every tile's square is one a careful bot steps onto (from a square away) at some moment of BoardLookPatterns x 2
+        // patterns.
+        static void FinaleReachable(double t0, List<string> failed)
+        {
             foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
                 foreach (double v in rule == Policy.Sprint ? new[] { R.SprintSpeed, R.RunSpeed } : new[] { R.RunSpeed })
                 {
                     string at = rule + " at " + D(v, "0.0") + " m/s";
-                    for (int track = 0; track < R.CartX0.Length; track++)
-                    {
-                        int tr = track;
-                        double south = MaxOver(t0, R.CartCycle, t => R.CartDockedFor(tr, R.CartSouth, t));
-                        double north = MaxOver(t0, R.CartCycle, t => R.CartDockedFor(tr, R.CartNorth, t));
-                        double on = Startup + (R.CartSouthZ0 + R.BodyHalf - DockSpot(tr, 0).z) / v + CartMargin(rule);
-                        double back = R.CartNorthZ0 + R.CartLong / 2 - SeatBack, off = Startup + (R.ChasmZ1 + R.BodyHalf - back) / v + CartMargin(rule);
-                        string cart = "cart " + (track == 0 ? "A" : "B");
-                        Reach(cart + ": docked south (s) against stepping on from the dock's front row, " + at, on, south, failed);
-                        Reach(cart + ": docked north (s) against stepping off from a back seat, " + at, off, north, failed);
-                    }
-                    for (int k = 0; k < R.StampZ.Length; k++)
-                    {
-                        int kk = k;
-                        double clear = MaxOver(t0, R.StampCycle, t => R.StampClearFor(kk, t));
-                        Reach("stamp " + (k + 1) + " ClearFor (s) against crossing its band, " + at,
-                              (R.StampBandZ1(k) - R.StampBandZ0(k)) / v + 2 * StampMargin(rule), clear, failed);
-                    }
-                    for (int pan = 0; pan < R.PanX.Length; pan++)
-                    {
-                        int pp = pan;
-                        double down = MaxOver(t0, R.PanCycle, t => R.PanBoardFor(pp, t)), up = MaxOver(t0, R.PanCycle, t => R.PanUpFor(pp, t));
-                        double on = Startup + Math.Max(0, PanOnFrom(PanPlace(pan, 0).z)) / v + PanOnAir + PanMargin(rule);
-                        double off = Startup + (R.BalconyZ0 + R.BodyHalf - PanSeat(pan, 0).z) / v + PanMargin(rule);
-                        string name = "pan " + (pan == 0 ? "A" : "B");
-                        Reach(name + ": BoardFor (s) against a hop on from its front row, " + at, on, down, failed);
-                        Reach(name + ": UpFor (s) against stepping off from a seat, " + at, off, up, failed);
-                    }
                     int all = 0, go = 0;
                     for (double s = 0; s < R.DoorPeriod; s += .02)
                     {
@@ -4219,47 +3544,6 @@ namespace ChessFight.PawnRush.Editor
                         + D(BoardDwell(rule), "0.0") + " s past the bot's way there) for at least " + D(100 * worst, "0") + " % of the time (" + where + ")");
                     if (!(worst > 0)) failed.Add("board, " + at);
                 }
-            // The ramp's bars on the slope, met halfway up by a body walking up at the run's and the sprint's (BarPress), and the
-            // gallery's on the flat beside them.
-            foreach (var (name, rolls, zb) in new[] { ("ramp", rampRolls, (R.RampZ0 + R.RampZ1) / 2),
-                                                      ("gallery", galleryRolls, (R.GalleryRollHoleZ + R.GalleryRollDrainZ) / 2) })
-                foreach (double v in new[] { R.RunSpeed, R.SprintSpeed })
-                {
-                    var bar = new RollingSchedule.Roll { Time = t0 - (rolls.HoleZ - (zb + 3)) / R.RollSpeed, Lane = 0, Statue = false };
-                    Log("  note " + name + " bars at " + D(v, "0.0") + " m/s, met " + D(zb, "0.0") + " m on: "
-                        + (BarPress(rolls, bar, zb, t0, v, out double lo, out double hi)
-                            ? "jumped by a press " + D(lo - t0, "0.00") + "-" + D(hi - t0, "0.00") + " s on (" + D(hi - lo, "0.00") + " s of slack)"
-                            : "no press clears one (the floor rises under the hop): it staggers the bot"));
-                }
-        }
-
-        // The share of two pistons' periods (0.02 s samples) at which a timing bot taking off for the hop off row k on lane `side`
-        // at v with margins m sets off (HopHeld).
-        static double HopShare(int k, int side, double v, double m, double t0)
-        {
-            int all = 0, go = 0;
-            for (double s = 0; s < 2 * R.TowerPistonPeriod; s += .02)
-            {
-                all++;
-                if (HopHeld(k, side, t0 + s, v, m) == null) go++;
-            }
-            return (double)go / all;
-        }
-
-        // The share of a door cycle's start times (0.05 s apart) from which a bot standing at the wait line on its half's middle
-        // place gets through (DoorClear over its span at the rule's speed and margins).
-        static double DoorShare(int b, int side, Policy rule, double t0)
-        {
-            double v = Speed(rule), m = DoorMargin(rule), wait = R.BulkheadZ[b] - DoorWaitBack;
-            double x = side * (R.BulkheadHalfWidth / 2 - DoorLaneIn);
-            double into = Startup + (DoorIn(b) - wait) / v, out_ = into + (DoorOut(b) - DoorIn(b)) / v;
-            int all = 0, through = 0;
-            for (double s = 0; s < R.BulkheadCycle; s += .05)
-            {
-                all++;
-                if (DoorClear(b, x, t0 + s + into - m, t0 + s + out_ + m)) through++;
-            }
-            return (double)through / all;
         }
 
         // Each bot's latch rule at its piece's climb - LatchMargin cut in 0.05 s steps until the rule lets it take hold for
@@ -4310,27 +3594,6 @@ namespace ChessFight.PawnRush.Editor
             if (!ok) failed.Add(what);
         }
 
-        static double MaxOver(double t0, double period, Func<double, double> f)
-        {
-            double max = double.MinValue;
-            for (double s = 0; s < period; s += .02) max = Math.Max(max, f(t0 + s));
-            return max;
-        }
-
-        // The longest crossing (0.05 s steps) PressSafeToCross allows at some moment of a period.
-        static double PressLongestCross(double t0)
-        {
-            double longest = 0;
-            for (double cross = .05; cross < R.PressPeriod; cross += .05)
-            {
-                bool any = false;
-                for (double s = 0; s < R.PressPeriod && !any; s += .02) any = R.PressSafeToCross(t0 + s, cross);
-                if (!any) break;
-                longest = cross;
-            }
-            return longest;
-        }
-
         // ------------------------------------------------------------------ records
 
         static void EndRun(float now)
@@ -4347,24 +3610,17 @@ namespace ChessFight.PawnRush.Editor
                 crossings.Add(c);
                 if (c.Finished && (float.IsNaN(leader) || c.Seconds < leader)) { leader = c.Seconds; first = bot; }
                 crossingRows.Append(string.Join(",",
-                    run + 1, seed, bot.Index + 1, bot.Policy, bot.Piece, c.Branch1, c.Branch2, c.Branch3, c.Lane, c.From, c.Finished ? 1 : 0,
-                    c.Finished ? F(c.Seconds) : "", bot.Downs, bot.Staggers, bot.Falls, bot.Respawns, c.Unrecovered, F(bot.Lost),
-                    bot.Stuck, bot.Flung, bot.Pinned, bot.GaveUpCount, ProbeName, F(bot.MaxSpeed), F(bot.MaxRise), F(bot.Alone),
-                    F(c.Fork1), F(c.Fork2), F(c.Fork3),
-                    c.FallsIn(R.BeatCoins), bot.PistonFalls, c.DownsOf("key"), F(c.Waited("coin")), F(c.Waited("key")),
-                    F(bot.LowBeltTime), F(c.Waited("bar")), c.DownsOf("bar"), bot.BarJumps, bot.BarUnders, bot.BarPins, F(c.Waited("door")), bot.DoorShoves,
-                    bot.DoorPins,
-                    F(c.Waited("hammer1")), F(c.Waited("hammer2")), c.DownsOf("hammer"), bot.HammerDouble, c.BothHammers ? 1 : 0, bot.CellStop ? 1 : 0,
-                    c.FallsIn(R.BeatWalkway),
+                    run + 1, seed, bot.Index + 1, bot.Policy, bot.Piece, c.Lane, c.Finished ? 1 : 0, c.Finished ? F(c.Seconds) : "", bot.Downs, bot.Staggers,
+                    bot.Falls, bot.Respawns, c.Unrecovered, F(bot.Lost), bot.Stuck, bot.Flung, bot.Pinned, bot.GaveUpCount, ProbeName, F(bot.MaxSpeed),
+                    F(bot.MaxRise), F(bot.Alone),
+                    c.FallsIn(R.BeatCoins), bot.PistonFalls, F(c.Waited("coin")), F(c.Waited("gem")), c.DownsOf("gem"), c.DownsOfKind("gem " + R.GemName[0]),
+                    c.DownsOfKind("gem " + R.GemName[1]), c.DownsOfKind("gem " + R.GemName[2]),
+                    F(c.Waited("hammer1")), F(c.Waited("hammer2")), c.DownsOf("hammer"), bot.HammerDouble, bot.CellStop ? 1 : 0, bot.BridgeHops,
+                    c.FallsIn(R.BeatBridge),
                     F(c.Waited("climb")), bot.ClimbTries, F(bot.ClimbSeconds), bot.Punches, F(bot.ClimbStamina), bot.Lunges, bot.TopoutFails, bot.LatchMisses,
-                    F(c.Waited("drawer")), c.DownsOf("drawer"), c.FallsIn(R.BeatRoof), bot.Hops, bot.HopFalls,
-                    F(bot.BridgeTime), F(c.Waited("press")), c.DownsOf("press"), bot.PressPinches, F(c.Waited("leaf")), bot.LeafSwitches, bot.Slides,
-                    c.FallsIn(R.BeatStrip), F(bot.StripBeltTime),
-                    F(c.Waited("gallery")), c.DownsOf("gallery"), c.StaggersOf("gallery"), bot.RollJumps,
-                    F(c.Waited("chandelier")), c.FallsIn(R.BeatChandeliers), bot.DeckSlides, bot.DeckHops, F(c.Waited("cart")), c.FallsIn(R.BeatCarts),
-                    c.CartTrack, bot.CartBoardings,
-                    F(c.Waited("ramp")), c.DownsOf("ramp"), c.StaggersOf("ramp"), bot.RampJumps, F(c.Waited("stamp")), c.DownsOf("stamp"), bot.StampPinches,
-                    F(c.Waited("pan")), bot.PanMisses, bot.UnderPan, bot.PanHops,
+                    F(c.Waited("drawer")), F(c.Waited("wind")), F(c.Waited("drop")), c.DownsOf("drawer"), bot.WindBlowOffs, c.FallsIn(R.BeatRoof),
+                    c.ScaleColumn, F(c.Waited("scales")), F(bot.ScaleStall), bot.ScaleHops, c.FallsIn(R.BeatScales),
+                    c.DownsOf("ramp"), c.StaggersOf("ramp"), bot.RampJumps,
                     F(c.Waited("round door")), c.StaggersOf("round door"), bot.RoundDoorPins, F(c.Waited("board")), c.FallsIn(R.BeatBoard),
                     bot.BoardSidesteps, bot.TileLetThroughs)).Append('\n');
                 foreach (var visit in bot.Visits)
@@ -4382,7 +3638,7 @@ namespace ChessFight.PawnRush.Editor
             crossingRows.Clear(); beatRows.Clear(); climbRows.Clear(); hitRows.Clear(); traceRows.Clear();
             var mine = crossings.Where(c => c.Run == run).ToList();
             Log("Run " + (run + 1) + ": " + mine.Count(c => c.Finished) + " of " + mine.Count + " through, leader "
-                + (first != null ? S(leader) + " s (bot " + (first.Index + 1) + ", " + first.Policy + ", " + Branches(mine.First(c => c.Bot == first.Index)) + ")" : "none")
+                + (first != null ? S(leader) + " s (bot " + (first.Index + 1) + ", " + first.Policy + ")" : "none")
                 + ", knockdowns " + mine.Sum(c => c.Downs) + ", falls " + mine.Sum(c => c.Falls) + ", punches " + mine.Sum(c => c.Punches)
                 + ", stuck " + mine.Sum(c => c.Stuck) + ", flung " + mine.Sum(c => c.Flung) + ", pinned " + mine.Sum(c => c.Pinned));
         }
@@ -4400,45 +3656,24 @@ namespace ChessFight.PawnRush.Editor
                 sum.Lost += visit.Lost;
                 sum.Hits += visit.Hits;
             }
-            // The forks between their common ends (spec v5 6; Progress): fork 2 from the J1 arrival (a probe that starts on J1
-            // arrives there at once), fork 3 from the north edge at its way on.
+            bool coins = bot.Met.Contains(Step.Towers), pans = bot.Met.Contains(Step.Scales);
             return new Crossing
             {
                 Run = run, Bot = bot.Index, Policy = bot.Policy, Piece = bot.Piece,
-                Branch1 = TakesFork1 ? (bot.Risky1 ? "risky" : "safe") : "",
-                Branch2 = TakesFork2 ? (bot.Risky2 ? "risky" : "safe") : "",
-                Branch3 = TakesFork3 ? (bot.Risky3 ? "risky" : "safe") : "",
-                Lane = TakesFork1 && bot.Risky1 ? (bot.Lane > 0f ? "E" : "W") : "",
-                From = MeasuresFork2 ? bot.From : "",
+                Lane = coins ? (bot.Lane > 0f ? "E" : "W") : "",
+                ScaleColumn = pans && bot.ScaleCol != 0 ? (bot.ScaleCol < 0 ? "W" : "E") : "",
                 Finished = bot.Done, Seconds = bot.Done ? bot.FinishedAt - bot.Started : float.NaN,
-                Fork1 = TakesFork1 && bot.LeftForecourt >= 0f && bot.AtJ1 >= 0f ? bot.AtJ1 - bot.LeftForecourt : float.NaN,
-                Fork2 = MeasuresFork2 && bot.AtJ1 >= 0f && bot.AtNorth >= 0f ? bot.AtNorth - bot.AtJ1 : float.NaN,
-                Fork3 = TakesFork3 && bot.AtEdge >= 0f && bot.AtMint >= 0f ? bot.AtMint - bot.AtEdge : float.NaN,
                 Downs = bot.Downs, Falls = bot.Falls, Stuck = bot.Stuck, Flung = bot.Flung, Pinned = bot.Pinned, Unrecovered = bot.Falls - bot.Recovered,
-                PistonFalls = bot.PistonFalls, BarPins = bot.BarPins, DoorPins = bot.DoorPins, HammerDouble = bot.HammerDouble,
-                ClimbTries = bot.ClimbTries, Punches = bot.Punches, TopoutFails = bot.TopoutFails, LatchMisses = bot.LatchMisses, HopFalls = bot.HopFalls,
-                PressPinches = bot.PressPinches, StampPinches = bot.StampPinches, Slides = bot.Slides, RollJumps = bot.RollJumps, PanMisses = bot.PanMisses,
-                UnderPan = bot.UnderPan, RoundDoorPins = bot.RoundDoorPins,
-                DeckHops = bot.DeckHops, DeckSlides = bot.DeckSlides, CartBoardings = bot.CartBoardings, PanHops = bot.PanHops, RampJumps = bot.RampJumps,
-                BoardSidesteps = bot.BoardSidesteps, TileLetThroughs = bot.TileLetThroughs,
-                CartTrack = TakesFork3 && !bot.Risky3 && bot.Track >= 0 ? ((char)('A' + bot.Track)).ToString() : "",
+                PistonFalls = bot.PistonFalls, HammerDouble = bot.HammerDouble, ClimbTries = bot.ClimbTries, Punches = bot.Punches,
+                TopoutFails = bot.TopoutFails, LatchMisses = bot.LatchMisses, RoundDoorPins = bot.RoundDoorPins, RampJumps = bot.RampJumps,
+                BoardSidesteps = bot.BoardSidesteps, TileLetThroughs = bot.TileLetThroughs, BridgeHops = bot.BridgeHops, ScaleHops = bot.ScaleHops,
+                WindBlowOffs = bot.WindBlowOffs, ScaleStall = bot.ScaleStall, ScaleDives = bot.ScaleDives, ScaleLandings = bot.ScaleLandings,
                 BothHammers = bot.DownByHammer0 && bot.DownByHammer1, CellStop = bot.CellStop,
-                ClimbSeconds = bot.ClimbSeconds, ClimbStamina = bot.ClimbStamina, BridgeTime = bot.BridgeTime,
+                ClimbSeconds = bot.ClimbSeconds, ClimbStamina = bot.ClimbStamina,
                 DownsBy = new Dictionary<string, int>(bot.DownsBy), StaggersBy = new Dictionary<string, int>(bot.StaggersBy),
                 WaitBy = new Dictionary<string, float>(bot.WaitBy), FallsAt = new Dictionary<int, int>(bot.FallsAt), Met = new HashSet<Step>(bot.Met),
                 DownLog = new List<KeyValuePair<string, float>>(bot.DownLog), Beats = sums,
             };
-        }
-
-        static int Of<T>(Dictionary<T, int> counts, T key) => counts.TryGetValue(key, out int n) ? n : 0;
-
-        static string Branches(Crossing c)
-        {
-            var parts = new List<string>();
-            if (c.Branch1.Length > 0) parts.Add(c.Branch1 == "risky" ? "coins " + c.Lane : "low path");
-            if (c.Branch2.Length > 0) parts.Add(c.Branch2 == "risky" ? "climb" : "press");
-            if (c.Branch3.Length > 0) parts.Add(c.Branch3 == "risky" ? "chandeliers" : "carts");
-            return string.Join(" + ", parts);
         }
 
         // hits.csv rows, each written 1.5 s after the hit with how far back (along -z) it pushed the bot.
@@ -4501,22 +3736,16 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ the body
 
-        // How high the hips' ground is (section frame): the nearest solid thing under them that is not a pawn, NaN within 3 m
-        // none; `plate`: the leaf whose deck that ground is (null: not a leaf); `tip`: the chandelier whose deck it is (R927).
-        static float GroundY(Vector3 hips, out VaultPlate plate, out VaultTipDeck tip)
+        // How high the hips' ground is (section frame): the nearest solid thing under them that is not a pawn, NaN within 3 m none.
+        static float GroundY(Vector3 hips)
         {
             int n = Physics.RaycastNonAlloc(hips + sectionRoot.up * .1f, -sectionRoot.up, under, 3f, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue, y = float.NaN;
-            plate = null;
-            tip = null;
             for (int i = 0; i < n; i++)
             {
                 if (under[i].collider.GetComponentInParent<ICharacterDriver>() != null || under[i].distance >= best) continue;
                 best = under[i].distance;
                 y = Local(under[i].point).y;
-                string name = under[i].collider.name;
-                plate = name == VaultPlate.DeckName ? under[i].collider.GetComponentInParent<VaultPlate>() : null;
-                tip = name == VaultTipDeck.DeckName ? under[i].collider.GetComponentInParent<VaultTipDeck>() : null;
             }
             return y;
         }
@@ -4559,32 +3788,25 @@ namespace ChessFight.PawnRush.Editor
             Later(1f, () => Picture(name, eye, target, 60f, .1f));
         }
 
-        // Every eye inside the hall (x HallX0..HallX1, under its roof), the mint hall (|x| < MintHallHalf, under MintHallTop) or
-        // the corridor of the board and the runout (under BoardWallTop), looking along the way at its beat's device.
+        // R928: every eye inside the hall (x HallX0..HallX1, under its roof), the mint hall (|x| < MintHallHalf, under MintHallTop)
+        // or the corridor of the board and the runout (under BoardWallTop), looking along the way at its beat's device.
         static bool View(int beat, out string name, out Vector3 eye, out Vector3 target)
         {
             switch (beat)
             {
-                case R.BeatForecourt: name = "beat0_forecourt"; eye = new Vector3(0f, 9f, -8f); target = new Vector3(0f, 0f, 12f); return true;
-                case R.BeatCoins: name = "beat1_coins"; eye = new Vector3(12f, 11f, 16f); target = new Vector3(0f, 2f, 34f); return true;
-                case R.BeatLowPath: name = "beat1_lowpath"; eye = new Vector3(-8f, 10f, 14f); target = new Vector3(-19f, 0f, 30f); return true;
-                case R.BeatJ1: name = "beatJ1"; eye = new Vector3(-3f, 13f, 40f); target = new Vector3(-3f, 4f, 55f); return true;
-                case R.BeatWalkway: name = "beat2_walkway"; eye = new Vector3(2f, 12f, 58f); target = new Vector3(-11f, 5f, 72f); return true;
-                case R.BeatClimb: name = "beat2_climb"; eye = new Vector3(-3f, 9f, 78f); target = new Vector3(-11f, 6f, 87f); return true;
-                case R.BeatRoof: name = "beat2_roof"; eye = new Vector3(0f, 15f, 86f); target = new Vector3(-12f, 8f, 99f); return true;
-                case R.BeatCourt: name = "beat2_court"; eye = new Vector3(24f, 12f, 45f); target = new Vector3(18f, 5f, 59f); return true;
-                case R.BeatStrip: name = "beat2_strip"; eye = new Vector3(25f, 13f, 62f); target = new Vector3(18f, 4f, 80f); return true;
-                case R.BeatStair: name = "beat2_stair"; eye = new Vector3(18f, 11f, 85f); target = new Vector3(18f, 5f, 98f); return true;
-                case R.BeatTerrace: name = "beat3_terrace"; eye = new Vector3(6f, 13f, 100f); target = new Vector3(0f, 6f, 114f); return true;
-                case R.BeatChandeliers: name = "beat3_chandeliers"; eye = new Vector3(2f, 12f, 115f); target = new Vector3(-8f, 6f, 129f); return true;
-                case R.BeatCarts: name = "beat3_carts"; eye = new Vector3(6f, 12f, 115f); target = new Vector3(13f, 6f, 129f); return true;
-                case R.BeatMintLanding: name = "beat4_mintlanding"; eye = new Vector3(0f, 12f, 128f); target = new Vector3(0f, 6f, 141f); return true;
-                case R.BeatRamp: name = "beat4_ramp"; eye = new Vector3(0f, 12f, 138f); target = new Vector3(0f, 7f, 150f); return true;
-                case R.BeatMintLine: name = "beat4_mintline"; eye = new Vector3(0f, 13f, 153f); target = new Vector3(0f, 9f, 166f); return true;
-                case R.BeatScales: name = "beat4_scales"; eye = new Vector3(0f, 16f, 171f); target = new Vector3(0f, 10f, 180f); return true;
-                case R.BeatBalcony: name = "beat5_balcony"; eye = new Vector3(0f, 17f, 180f); target = new Vector3(0f, 14f, 187.5f); return true;
-                case R.BeatBoard: name = "beat5_board"; eye = new Vector3(0f, 17f, 188.6f); target = new Vector3(0f, 12f, 196f); return true;
-                case R.BeatRunout: name = "beat6_runout"; eye = new Vector3(0f, 16f, 201f); target = new Vector3(0f, 14f, 213f); return true;
+                case R.BeatForecourt: name = "beatA_forecourt"; eye = new Vector3(0f, 9f, -8f); target = new Vector3(0f, 0f, 12f); return true;
+                case R.BeatCoins: name = "beatB_coins"; eye = new Vector3(10f, 11f, 16f); target = new Vector3(0f, 2f, 38f); return true;
+                case R.BeatJ1: name = "beatC_j1"; eye = new Vector3(-6f, 11f, 52f); target = new Vector3(0f, 4f, 64f); return true;
+                case R.BeatBridge: name = "beatD_bridge"; eye = new Vector3(8f, 12f, 64f); target = new Vector3(0f, 4f, 80f); return true;
+                case R.BeatClimb: name = "beatE_climb"; eye = new Vector3(-8f, 9f, 90f); target = new Vector3(0f, 6f, 100f); return true;
+                case R.BeatRoof: name = "beatF_roof"; eye = new Vector3(8f, 14f, 100f); target = new Vector3(0f, 8f, 114f); return true;
+                case R.BeatTerrace: name = "beatG_terrace"; eye = new Vector3(8f, 12f, 120f); target = new Vector3(0f, 6f, 130f); return true;
+                case R.BeatScales: name = "beatH_scales"; eye = new Vector3(10f, 13f, 128f); target = new Vector3(0f, 6f, 140f); return true;
+                case R.BeatMintLanding: name = "beatI_mintlanding"; eye = new Vector3(0f, 12f, 138f); target = new Vector3(0f, 6f, 152f); return true;
+                case R.BeatRamp: name = "beatJ_ramp"; eye = new Vector3(0f, 12f, 150f); target = new Vector3(0f, 7f, 162f); return true;
+                case R.BeatBalcony: name = "beatK_balcony"; eye = new Vector3(0f, 14f, 160f); target = new Vector3(0f, 9f, 171f); return true;
+                case R.BeatBoard: name = "beatL_board"; eye = new Vector3(0f, 13f, 172.6f); target = new Vector3(0f, 8f, 180f); return true;
+                case R.BeatRunout: name = "beatM_runout"; eye = new Vector3(0f, 13f, 185f); target = new Vector3(0f, 9f, 196f); return true;
                 default: name = null; eye = target = Vector3.zero; return false;
             }
         }
@@ -4661,7 +3883,7 @@ namespace ChessFight.PawnRush.Editor
             Climbs();
             Waits();
             Acceptance();
-            ForkModel();
+            CarefulModel();
             Log("Anomalies: " + anomalies.Count);
             foreach (var a in anomalies) Log("  " + a);
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
@@ -4685,33 +3907,29 @@ namespace ChessFight.PawnRush.Editor
                     + ", stuck " + set.Sum(c => c.Stuck) + ", flung " + set.Sum(c => c.Flung) + ", pinned " + set.Sum(c => c.Pinned));
             }
             Log("  leader per run: " + string.Join(", ", leaders.Select((l, i) => "run " + (i + 1) + " " + S(l) + " s")));
-            foreach (var combo in crossings.GroupBy(Branches).OrderBy(g => g.Key))
-            {
-                if (combo.Key.Length == 0) continue;
-                var done = combo.Where(c => c.Finished).ToList();
-                var best = done.OrderBy(c => c.Seconds).FirstOrDefault();
-                Log("  " + combo.Key.PadRight(20) + " " + combo.Count() + " crossings, through " + Pct(done.Count, combo.Count())
-                    + (best != null ? ", median " + S(Median(done.Select(c => c.Seconds))) + " s, leader " + S(best.Seconds) + " s (run " + (best.Run + 1)
-                                      + " bot " + (best.Bot + 1) + ", " + best.Policy + ")" : ""));
-            }
         }
 
-        // Per beat (the Rules' order): crossings that entered it, with a knockdown or a fall there, and the median time from the
-        // first entry to the last exit.
+        // Per beat (the Rules' order, spec v6 1's A..M): the crossings that entered it, the median time from the first entry to
+        // the last exit (all, and by policy), the shares with a knockdown or a fall there, the hits, the waits (all, and by
+        // policy) and the time lost to falls.
+        static readonly Policy[] Policies = { Policy.Run, Policy.Sprint, Policy.Jumper };
+
         static void BeatTable()
         {
-            Log("Beats (share of the crossings that entered each beat):");
+            Log("Beats (share of the crossings that entered each beat; seconds from its first entry to its last exit, waits and falls in; Run / Sprint / Jumper):");
             var order = Enumerable.Range(0, R.BeatName.Length).Concat(crossings.SelectMany(c => c.Beats.Keys).Distinct().Where(b => b < 0 || b >= R.BeatName.Length));
             foreach (int beat in order)
             {
                 var set = Visited(crossings, beat);
                 if (set.Count == 0) continue;
-                Log("  " + BeatName(beat).PadRight(10) + " " + set.Count + " crossings, median " + S(Median(set.Select(c => Duration(At(c, beat))))) + " s"
+                string times = string.Join(" / ", Policies.Select(p => S(Median(set.Where(c => c.Policy == p).Select(c => Duration(At(c, beat)))))));
+                string waits = string.Join(" / ", Policies.Select(p => S(Mean(set.Where(c => c.Policy == p).Select(c => At(c, beat).Waits)))));
+                Log("  " + BeatName(beat).PadRight(11) + " " + set.Count + " crossings, median " + S(Median(set.Select(c => Duration(At(c, beat))))) + " s (" + times + ")"
                     + ", knocked down " + Pct(set.Count(c => At(c, beat).Downs > 0), set.Count) + ", fell " + Pct(set.Count(c => At(c, beat).Falls > 0), set.Count)
-                    + ", hits " + set.Sum(c => At(c, beat).Hits) + ", waits mean " + S(Mean(set.Select(c => At(c, beat).Waits))) + " s"
+                    + ", hits " + set.Sum(c => At(c, beat).Hits) + ", waits mean " + S(Mean(set.Select(c => At(c, beat).Waits))) + " s (" + waits + ")"
                     + ", time lost to falls " + S(set.Sum(c => At(c, beat).Lost)) + " s");
             }
-            // Each device's knockdowns, and which of its parts gave them (bar 1..3, hammer 1 / 2, drawer 1..3, the press's crush / wave).
+            // Each device's knockdowns, and which of its parts gave them (gem ruby / emerald / diamond, hammer 1 / 2, drawer 1..3).
             var kinds = crossings.SelectMany(c => c.DownLog).GroupBy(d => d.Key).OrderBy(g => g.Key)
                                  .Select(g => new KeyValuePair<string, int>(g.Key, g.Count())).ToList();
             var by = crossings.SelectMany(c => c.DownsBy).GroupBy(p => p.Key).Select(g =>
@@ -4729,7 +3947,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (climbs.Count == 0) return;
             Log("Climb face (information; every latch is a climbs.csv row):");
-            foreach (var policy in new[] { Policy.Run, Policy.Sprint, Policy.Jumper })
+            foreach (var policy in Policies)
             {
                 var set = climbs.Where(c => c.Policy == policy).ToList();
                 if (set.Count == 0) continue;
@@ -4751,16 +3969,15 @@ namespace ChessFight.PawnRush.Editor
         // The waits by kind (Wait's), each over the crossings that met its device (Met, R927 R-F3): mean seconds per crossing.
         static readonly (string Kind, Step Device)[] WaitKinds =
         {
-            ("coin", Step.Towers), ("key", Step.Towers), ("bar", Step.BarWait), ("door", Step.DoorWait), ("hammer1", Step.HammerWait),
-            ("hammer2", Step.HammerWait), ("climb", Step.Climb), ("drawer", Step.DrawerWait), ("press", Step.PressWait), ("leaf", Step.Leaves),
-            ("gallery", Step.Gallery), ("chandelier", Step.Chandeliers), ("cart", Step.Carts), ("ramp", Step.Ramp), ("stamp", Step.Stamps),
-            ("pan", Step.Pans), ("round door", Step.VaultDoor), ("board", Step.Board),
+            ("coin", Step.Towers), ("gem", Step.Towers), ("hammer1", Step.Hammer), ("hammer2", Step.Hammer), ("climb", Step.Climb),
+            ("drawer", Step.Cell), ("wind", Step.Cell), ("drop", Step.Drop), ("scales", Step.Scales), ("round door", Step.VaultDoor),
+            ("board", Step.Board),
         };
 
         static void Waits()
         {
-            Log("Waits (mean seconds per crossing that met the device; the bridge belt ridden besides):");
-            foreach (var policy in new[] { Policy.Run, Policy.Sprint, Policy.Jumper })
+            Log("Waits (mean seconds per crossing that met the device):");
+            foreach (var policy in Policies)
             {
                 var set = Of(crossings, policy);
                 if (set.Count == 0) continue;
@@ -4770,8 +3987,6 @@ namespace ChessFight.PawnRush.Editor
                     var met = Met(set, w.Device);
                     if (met.Count > 0) parts.Add(w.Kind + " " + S(Mean(met.Select(c => c.Waited(w.Kind)))));
                 }
-                var bridge = Met(set, Step.BridgeBelt);
-                if (bridge.Count > 0) parts.Add("bridge belt ridden " + S(Mean(bridge.Select(c => c.BridgeTime))));
                 Log("  " + policy.ToString().PadRight(7) + " " + (parts.Count > 0 ? string.Join(", ", parts) : "no device met"));
             }
         }
@@ -4779,181 +3994,133 @@ namespace ChessFight.PawnRush.Editor
         static void Acceptance()
         {
             var all = crossings;
-            bool whole = probe == Probe.Full || probe == Probe.Walk;
+            bool whole = probe == Probe.Full;
             const float inf = float.PositiveInfinity;
             Log("");
-            Log("ACCEPTANCE (spec v5 7, written before running; bot proxies: [in] inside the range, [OUT] outside it, [n/a] not met in this probe - "
-                + "a device's lines count only the crossings that met it; meant for 'full' with pawns)");
+            Log("ACCEPTANCE (spec v6 7, written before running; bot proxies: [in] inside the range, [OUT] outside it, [n/a] not met in this probe - "
+                + "a device's lines count only the crossings that met it; the times are 'full''s with pawns, the scales' lines 'full''s (the bots spread out: "
+                + "alone) and 'scales''s (twelve together))");
             // Global.
             Check("stuck", all.Sum(c => c.Stuck), 0, 0, "", all.Count);
             Check("flung", all.Sum(c => c.Flung), 0, 0, "", all.Count);
             Check("pinned", all.Sum(c => c.Pinned), 0, 0, "", all.Count);
             Check("unrecovered falls", all.Sum(c => c.Unrecovered), 0, 0, "", all.Count);
             Check("Play errors", errors.Count, 0, 0, "", 1);
-            Check("crossings through within " + S(limit, "0") + " s", Share(all, c => c.Finished), 95, 100, " %", all.Count);
+            if (probe != Probe.ScalesJump)   // R928: jumping without the dive nobody is meant through
+                Check("crossings through within " + S(limit, "0") + " s", Share(all, c => c.Finished), 95, inf, " %", all.Count);
             if (whole)
             {
-                for (int r = 0; r < leaders.Count; r++) Check("run " + (r + 1) + " leader", leaders[r], 85, 100, " s", float.IsNaN(leaders[r]) ? 0 : 1);
+                for (int r = 0; r < leaders.Count; r++) Check("full: run " + (r + 1) + " leader", leaders[r], 85, 105, " s", float.IsNaN(leaders[r]) ? 0 : 1);
                 var through = all.Where(c => c.Finished).Select(c => c.Seconds).ToList();
-                Check("median of all finishers", Median(through), 115, 140, " s", through.Count);
+                Check("full: median of all finishers", Median(through), 115, 140, " s", through.Count);
             }
-            foreach (int quiet in new[] { R.BeatForecourt, R.BeatJ1, R.BeatTerrace, R.BeatRunout })
+            // R928: the regroup floors between the devices, quiet by design (R927's lines, at v6's beats).
+            foreach (int quiet in new[] { R.BeatForecourt, R.BeatJ1, R.BeatTerrace, R.BeatMintLanding, R.BeatRunout })
             {
                 var set = Visited(all, quiet);
                 Check(BeatName(quiet) + ": hits", set.Sum(c => At(c, quiet).Hits), 0, 0, "", set.Count);
                 Check(BeatName(quiet) + ": falls", set.Sum(c => At(c, quiet).Falls), 0, 0, "", set.Count);
             }
 
-            // Fork 1: the low path at least 3 s slower for the timing bots; the coins' falls by policy (the pistons' rows and the
-            // key's among them, besides). Spec v3's "Run <= 65 %" is gone: spec v5 7 keeps the Jumper and Sprint lines only (its
-            // 3.1 expects about 78 % of blind crossings to fall in rows 5-7).
-            foreach (var policy in new[] { Policy.Sprint, Policy.Jumper })
-            {
-                var coinTimes = Of(all, policy).Where(c => c.Branch1 == "risky" && !float.IsNaN(c.Fork1)).Select(c => c.Fork1).ToList();
-                var lowTimes = Of(all, policy).Where(c => c.Branch1 == "safe" && !float.IsNaN(c.Fork1)).Select(c => c.Fork1).ToList();
-                Check("fork 1, " + policy + ": low path median - coins median", Median(lowTimes) - Median(coinTimes), 3, inf, " s", Math.Min(coinTimes.Count, lowTimes.Count));
-            }
+            // B the coins and the gems.
             var coins = Met(all, Step.Towers);
             Check("coins: Jumper crossings with a fall", Share(Of(coins, Policy.Jumper), c => c.FallsIn(R.BeatCoins) > 0), 10, 35, " %", Of(coins, Policy.Jumper).Count);
-            Check("coins: Sprint crossings with a fall", Share(Of(coins, Policy.Sprint), c => c.FallsIn(R.BeatCoins) > 0), -inf, 45, " %", Of(coins, Policy.Sprint).Count);
-            foreach (var policy in new[] { Policy.Run, Policy.Sprint, Policy.Jumper })
+            Check("coins: Run crossings with a fall", Share(Of(coins, Policy.Run), c => c.FallsIn(R.BeatCoins) > 0), 40, inf, " %", Of(coins, Policy.Run).Count);
+            Check("gems: Jumper crossings knocked down by a gem", Share(Of(coins, Policy.Jumper), c => c.DownsOf("gem") > 0), -inf, 15, " %", Of(coins, Policy.Jumper).Count);
+            Check("gems: Run crossings knocked down by a gem", Share(Of(coins, Policy.Run), c => c.DownsOf("gem") > 0), 30, inf, " %", Of(coins, Policy.Run).Count);
+            foreach (var policy in Policies)
             {
                 var set = Of(coins, policy);
                 if (set.Count == 0) continue;
                 Log("  [info] coins, " + policy + ": crossings with a fall " + Pct(set.Count(c => c.FallsIn(R.BeatCoins) > 0), set.Count)
-                    + ", with a fall from the rest on (the pistons' rows, the key) " + Pct(set.Count(c => c.PistonFalls > 0), set.Count)
-                    + ", knocked down by the key " + Pct(set.Count(c => c.DownsOf("key") > 0), set.Count) + " (n " + set.Count + ")");
+                    + ", with a fall from the rest on (the pistons' rows, the emerald's and the diamond's gaps) " + Pct(set.Count(c => c.PistonFalls > 0), set.Count)
+                    + "; knocked down by the " + string.Join(" / ", R.GemName) + " "
+                    + string.Join(" / ", R.GemName.Select(g => Pct(set.Count(c => c.DownsOfKind("gem " + g) > 0), set.Count)))
+                    + "; waits for the pistons " + S(Mean(set.Select(c => c.Waited("coin")))) + " s, for the gems " + S(Mean(set.Select(c => c.Waited("gem"))))
+                    + " s (n " + set.Count + ")");
             }
 
-            // Fork 2 (a J1 arrival to the north line, spec v5 6), and by where the crossing came onto J1 (information).
-            foreach (var policy in new[] { Policy.Jumper, Policy.Sprint, Policy.Run })
+            // D the coin bridge and its hammers (a hit throws off the bridge: a fall back to CP2).
+            var bridge = Met(all, Step.Hammer);
+            Check("bridge: Jumper crossings with a fall", Share(Of(bridge, Policy.Jumper), c => c.FallsIn(R.BeatBridge) > 0), -inf, 15, " %", Of(bridge, Policy.Jumper).Count);
+            Check("bridge: Run crossings with a fall", Share(Of(bridge, Policy.Run), c => c.FallsIn(R.BeatBridge) > 0), 40, inf, " %", Of(bridge, Policy.Run).Count);
+            foreach (var policy in Policies)
             {
-                var risky = Of(all, policy).Where(c => c.Branch2 == "risky" && !float.IsNaN(c.Fork2)).Select(c => c.Fork2).ToList();
-                var safe = Of(all, policy).Where(c => c.Branch2 == "safe" && !float.IsNaN(c.Fork2)).Select(c => c.Fork2).ToList();
-                int n = Math.Min(risky.Count, safe.Count);
-                if (policy == Policy.Jumper) Check("fork 2, Jumper: safe median - risky median", Median(safe) - Median(risky), 3, inf, " s", n);
-                else if (policy == Policy.Sprint) Check("fork 2, Sprint: safe median - risky median", Median(safe) - Median(risky), 2, inf, " s", n);
-                else Check("fork 2, Run (blind): risky mean - safe mean", Mean(risky) - Mean(safe), 0, inf, " s", n);
-                foreach (var from in Of(all, policy).Where(c => c.From.Length > 0).Select(c => c.From).Distinct().OrderBy(f => f))
-                {
-                    var r = Of(all, policy).Where(c => c.From == from && c.Branch2 == "risky" && !float.IsNaN(c.Fork2)).Select(c => c.Fork2).ToList();
-                    var s = Of(all, policy).Where(c => c.From == from && c.Branch2 == "safe" && !float.IsNaN(c.Fork2)).Select(c => c.Fork2).ToList();
-                    Log("  [info] fork 2, " + policy + ", from " + from + ": safe median - risky median " + S(Median(s) - Median(r)) + " s (n "
-                        + Math.Min(r.Count, s.Count) + ")");
-                }
+                var set = Of(bridge, policy);
+                if (set.Count == 0) continue;
+                Log("  [info] bridge, " + policy + ": knocked down by a hammer " + Pct(set.Count(c => c.DownsOf("hammer") > 0), set.Count)
+                    + ", stopped in the rest cell " + Pct(set.Count(c => c.CellStop), set.Count) + ", hops per crossing " + S((float)set.Average(c => c.BridgeHops), "0.0")
+                    + ", waits for hammer 1 " + S(Mean(set.Select(c => c.Waited("hammer1")))) + " s, hammer 2 " + S(Mean(set.Select(c => c.Waited("hammer2"))))
+                    + " s (n " + set.Count + ")");
             }
-            var careful = all.Where(c => c.Policy != Policy.Run).ToList();
-            var cleanSafe = careful.Where(c => c.Branch2 == "safe" && c.Downs == 0 && c.Falls == 0 && !float.IsNaN(c.Fork2)).Select(c => c.Fork2).ToList();
-            foreach (var mishap in new[] { "hammer", "drawer" })
-            {
-                // v5 3.4: a hammer's hit throws the pawn off the walkway (a fall back to CP2); c4: a drawer sweep drops it back to CP3.
-                var hurt = careful.Where(c => c.Branch2 == "risky" && !float.IsNaN(c.Fork2)
-                                              && (mishap == "hammer" ? c.DownsOf("hammer") + c.FallsIn(R.BeatWalkway) : c.DownsOf("drawer")) > 0)
-                                  .Select(c => c.Fork2).ToList();
-                Check("fork 2: careful risky with a " + (mishap == "hammer" ? "hammer knock-off" : "drawer sweep") + " median - clean safe median",
-                      Median(hurt) - Median(cleanSafe), 0, inf, " s", Math.Min(hurt.Count, cleanSafe.Count));
-            }
+            Log("  [info] hammers: double hits in one pass " + bridge.Sum(c => c.HammerDouble) + " (n " + bridge.Count + ")");
 
-            // Hammers (v5 3.4: a hit throws the pawn off the rail-less walkway).
-            var walk = Met(all, Step.HammerWait);
-            var timing = walk.Where(c => c.Policy != Policy.Run).ToList();
-            Check("hammers: Sprint and Jumper crossings that stopped in the rest cell", Share(timing, c => c.CellStop), 100, 100, " %", timing.Count);
-            Log("  [info] hammers: Run crossings that stopped in the rest cell " + Pct(Of(walk, Policy.Run).Count(c => c.CellStop), Of(walk, Policy.Run).Count));
-            Check("hammers: Jumper crossings knocked down", Share(Of(walk, Policy.Jumper), c => c.DownsOf("hammer") > 0), -inf, 20, " %", Of(walk, Policy.Jumper).Count);
-            Check("hammers: Run crossings knocked down", Share(Of(walk, Policy.Run), c => c.DownsOf("hammer") > 0), 30, inf, " %", Of(walk, Policy.Run).Count);
-            Check("walkway: Jumper crossings with a fall", Share(Of(walk, Policy.Jumper), c => c.FallsIn(R.BeatWalkway) > 0), -inf, 10, " %", Of(walk, Policy.Jumper).Count);
-            Check("walkway: Run crossings with a fall", Share(Of(walk, Policy.Run), c => c.FallsIn(R.BeatWalkway) > 0), 30, inf, " %", Of(walk, Policy.Run).Count);
-            Check("hammers: double hits in one pass", walk.Sum(c => c.HammerDouble), 0, 0, "", walk.Count);
-
-            // The climb.
+            // E the climb (R927's lines: spec v6 keeps the device, five files now).
             var face = all.Where(c => c.ClimbTries > 0).ToList();
             Check("climb: Run crossings punched", Share(Of(face, Policy.Run), c => c.Punches > 0), 25, 50, " %", Of(face, Policy.Run).Count);
             Check("climb: Jumper crossings punched", Share(Of(face, Policy.Jumper), c => c.Punches > 0), -inf, 10, " %", Of(face, Policy.Jumper).Count);
-            // The spec's 3.6-5 s is the plain climb's (ClimbSeconds: 3.78 s for a pawn); a Sprint's lunges make its own shorter.
-            // R927's first runs measured 3.57 s every time: the top-out starts with the chest, not the feet, at the lip, so the
-            // lower end is 3.4 s (the line is there to catch a climb that drags, not one 0.2 s quicker than the model).
+            // The plain climb's (ClimbSeconds: 3.78 s for a pawn); a Sprint's lunges make its own shorter. R927's first runs
+            // measured 3.57 s every time: the top-out starts with the chest, not the feet, at the lip, so the lower end is 3.4 s.
             var tops = climbs.Where(c => c.Outcome == "top" && c.Piece == PieceKind.Pawn && c.Lunges <= 0).Select(c => c.Seconds).ToList();
             Check("climb: latch to standing on the roof (median, pawns' climbs without a lunge)", Median(tops), 3.4f, 5, " s", tops.Count);
             Check("climb: failed top-outs", face.Sum(c => c.TopoutFails), 0, 0, "", face.Count);
 
-            // The roof (c4: a sweep respawns at CP3 and climbs again).
-            var roof = Met(all, Step.DrawerWait);
-            Check("roof: Jumper crossings swept by a drawer", Share(Of(roof, Policy.Jumper), c => c.DownsOf("drawer") > 0), 5, 30, " %", Of(roof, Policy.Jumper).Count);
-            Check("roof: Run crossings swept by a drawer", Share(Of(roof, Policy.Run), c => c.DownsOf("drawer") > 0), 30, inf, " %", Of(roof, Policy.Run).Count);
-            var hop = Met(all, Step.Hop);
-            Check("roof: crossings with a fall at the hop", Share(hop, c => c.HopFalls > 0), -inf, 10, " %", hop.Count);
+            // F the roof's gauntlet (a sweep or a blow ends in the pit: a fall back to CP4).
+            var roof = Met(all, Step.Cell);
+            Check("roof: Jumper crossings with a fall", Share(Of(roof, Policy.Jumper), c => c.FallsIn(R.BeatRoof) > 0), -inf, 20, " %", Of(roof, Policy.Jumper).Count);
+            Check("roof: Run crossings with a fall", Share(Of(roof, Policy.Run), c => c.FallsIn(R.BeatRoof) > 0), 50, inf, " %", Of(roof, Policy.Run).Count);
+            foreach (var policy in Policies)
+            {
+                var set = Of(roof, policy);
+                if (set.Count == 0) continue;
+                Log("  [info] roof, " + policy + ": swept by a drawer " + Pct(set.Count(c => c.DownsOf("drawer") > 0), set.Count) + ", blown off by a jet "
+                    + Pct(set.Count(c => c.WindBlowOffs > 0), set.Count) + ", falls per crossing " + S((float)set.Average(c => c.FallsIn(R.BeatRoof)), "0.00")
+                    + ", waits for the drawers " + S(Mean(set.Select(c => c.Waited("drawer")))) + " s, the jets " + S(Mean(set.Select(c => c.Waited("wind"))))
+                    + " s, the drop " + S(Mean(Met(set, Step.Drop).Select(c => c.Waited("drop")))) + " s (n " + set.Count + ")");
+            }
+            if (windJets.Any(j => j != null))
+                Log("  [info] roof: the jets carried " + string.Join(", ", windJets.Select((j, i) => "jet " + (i + 1) + " " + (j != null ? j.Carried.ToString() : "-")))
+                    + " characters over the whole test (VaultWindJet.Carried); the bots' blow-offs " + roof.Sum(c => c.WindBlowOffs));
             if (Downs(all, "drawer") > 0)
                 Log("  [info] roof: bodies a drawer's knockdown carried until up: fastest " + S(carryAcross) + " m/s across and " + S(carryUp)
                     + " m/s up, longest inside something solid " + S(carryInside, "0.00") + " s" + (carryInsideOf != null ? " (" + carryInsideOf + ")" : ""));
 
-            // The press.
-            var court = Met(all, Step.PressWait);
-            Check("press: Jumper crossings knocked down", Share(Of(court, Policy.Jumper), c => c.DownsOf("press") > 0), -inf, 15, " %", Of(court, Policy.Jumper).Count);
-            Check("press: Run crossings knocked down", Share(Of(court, Policy.Run), c => c.DownsOf("press") > 0), 25, inf, " %", Of(court, Policy.Run).Count);
-            Check("press: pinches", all.Sum(c => c.PressPinches), 0, 0, "", court.Count);
-
-            // The leaves.
-            var strip = Met(all, Step.Leaves);
-            Check("leaves: Jumper crossings with a fall", Share(Of(strip, Policy.Jumper), c => c.FallsIn(R.BeatStrip) > 0), -inf, 25, " %", Of(strip, Policy.Jumper).Count);
-            Check("leaves: Run crossings slid onto the belt", Share(Of(strip, Policy.Run), c => c.Slides > 0), 30, inf, " %", Of(strip, Policy.Run).Count);
-
-            // The east gallery's rolls (v5 3.5; spec v5 7 has no line for them: information).
-            var gallery = Met(all, Step.Gallery);
-            foreach (var policy in new[] { Policy.Run, Policy.Sprint, Policy.Jumper })
+            // H the great scales.
+            var pans = Met(all, Step.Scales);
+            string crowd = probe == Probe.Scales ? " (twelve together)" : probe == Probe.Full ? " (alone)" : "";
+            if (probe == Probe.ScalesJump)
+                // R928: the user's "점프+슬라이딩을 통해서만": jumping without the dive, no hop may come down on the next pan.
+                Check("scales, a jump alone (no dive): hops that came down on the next pan", pans.Sum(c => c.ScaleLandings), -inf, 0, "", pans.Sum(c => c.ScaleHops));
+            else
             {
-                var set = Of(gallery, policy);
+                Check("scales" + crowd + ": Jumper crossings with a fall", Share(Of(pans, Policy.Jumper), c => c.FallsIn(R.BeatScales) > 0), -inf, 15, " %",
+                      Of(pans, Policy.Jumper).Count);
+                Check("scales" + crowd + ": Run crossings with a fall", Share(Of(pans, Policy.Run), c => c.FallsIn(R.BeatScales) > 0), 20, 60, " %", Of(pans, Policy.Run).Count);
+                Check("scales" + crowd + ": the longest stall at a first place (any bot)", pans.Count > 0 ? pans.Max(c => c.ScaleStall) : float.NaN, -inf, 20, " s",
+                      pans.Count);
+            }
+            foreach (var policy in Policies)
+            {
+                var set = Of(pans, policy);
                 if (set.Count == 0) continue;
-                Log("  [info] gallery, " + policy + ": knocked down by a coin " + Pct(set.Count(c => c.DownsOf("gallery") > 0), set.Count)
-                    + ", staggered by a bar " + Pct(set.Count(c => c.StaggersOf("gallery") > 0), set.Count) + ", bars jumped per crossing "
-                    + S((float)set.Average(c => c.RollJumps), "0.0") + " (n " + set.Count + ")");
+                Log("  [info] scales, " + policy + ": hops per crossing " + S((float)set.Average(c => c.ScaleHops), "0.0") + " (dives " + S((float)set.Average(c => c.ScaleDives), "0.0")
+                    + ", down on the next pan " + S((float)set.Average(c => c.ScaleLandings), "0.0") + "), falls per crossing "
+                    + S((float)set.Average(c => c.FallsIn(R.BeatScales)), "0.00") + ", wait mean " + S(Mean(set.Select(c => c.Waited("scales")))) + " s, stall median "
+                    + S(Median(set.Select(c => c.ScaleStall))) + " s, max " + S(set.Max(c => c.ScaleStall)) + " s, west column " + Pct(set.Count(c => c.ScaleColumn == "W"), set.Count)
+                    + " (n " + set.Count + ")");
             }
 
-            // The bars and the doors (v5 3.3: the bars stand on the low path's backward belt).
-            var bars = Met(all, Step.BarWait);
-            Check("bars: Run crossings knocked down by a bar", Share(Of(bars, Policy.Run), c => c.DownsOf("bar") > 0), 15, 55, " %", Of(bars, Policy.Run).Count);
-            Check("bars: Jumper crossings knocked down by a bar", Share(Of(bars, Policy.Jumper), c => c.DownsOf("bar") > 0), -inf, 15, " %", Of(bars, Policy.Jumper).Count);
-            Check("bars: pins", all.Sum(c => c.BarPins), 0, 0, "", bars.Count);
-            var doors = Met(all, Step.DoorWait);
-            Check("doors: pins", all.Sum(c => c.DoorPins), 0, 0, "", doors.Count);
-            var waiting = doors.Where(c => c.Policy != Policy.Run).ToList();
-            Check("doors: wait (mean, Sprint and Jumper)", Mean(waiting.Select(c => c.Waited("door"))), -inf, 2.5f, " s", waiting.Count);
-
-            // Fork 3 (the north edge at a way on to standing on the mint landing, spec v5 6): the chandeliers short and risky, the
-            // carts long and safe.
-            var chandeliers = Met(all, Step.Chandeliers);
-            var carts = Met(all, Step.Carts);
-            {
-                var clean = Of(all, Policy.Sprint).Where(c => c.Branch3 == "risky" && c.FallsIn(R.BeatChandeliers) == 0 && !float.IsNaN(c.Fork3)).Select(c => c.Fork3).ToList();
-                var ride = Of(all, Policy.Sprint).Where(c => c.Branch3 == "safe" && !float.IsNaN(c.Fork3)).Select(c => c.Fork3).ToList();
-                Check("fork 3, Sprint: carts median - clean chandeliers median", Median(ride) - Median(clean), 1, inf, " s", Math.Min(clean.Count, ride.Count));
-            }
-            Check("chandeliers: Jumper crossings with a fall", Share(Of(chandeliers, Policy.Jumper), c => c.FallsIn(R.BeatChandeliers) > 0), -inf, 15, " %",
-                  Of(chandeliers, Policy.Jumper).Count);
-            Check("chandeliers: Run crossings with a fall", Share(Of(chandeliers, Policy.Run), c => c.FallsIn(R.BeatChandeliers) > 0), 40, inf, " %",
-                  Of(chandeliers, Policy.Run).Count);
-            Check("carts: crossings with a fall", Share(carts, c => c.FallsIn(R.BeatCarts) > 0), -inf, 5, " %", carts.Count);
-            Check("carts: wait (mean)", Mean(carts.Select(c => c.Waited("cart"))), 2, 5, " s", carts.Count);
-
-            // The mint.
+            // J-L the ramp, the round door, the board (R927's lines).
             var ramp = Met(all, Step.Ramp);
             Check("ramp: Run crossings knocked down", Share(Of(ramp, Policy.Run), c => c.DownsOf("ramp") > 0), 30, 70, " %", Of(ramp, Policy.Run).Count);
             Check("ramp: Jumper crossings knocked down", Share(Of(ramp, Policy.Jumper), c => c.DownsOf("ramp") > 0), -inf, 15, " %", Of(ramp, Policy.Jumper).Count);
-            var line = Met(all, Step.Stamps);
-            Check("minting line: Jumper crossings stamped", Share(Of(line, Policy.Jumper), c => c.DownsOf("stamp") > 0), -inf, 10, " %", Of(line, Policy.Jumper).Count);
-            Check("minting line: Run crossings stamped", Share(Of(line, Policy.Run), c => c.DownsOf("stamp") > 0), 40, inf, " %", Of(line, Policy.Run).Count);
-            Check("minting line: pinches", all.Sum(c => c.StampPinches), 0, 0, "", line.Count);
-            var pans = Met(all, Step.Pans);
-            Check("pans: crossings with a missed step-off", Share(pans, c => c.PanMisses > 0), -inf, 10, " %", pans.Count);
-            Check("pans: bodies under a raised pan", all.Sum(c => c.UnderPan), 0, 0, "", pans.Count);
-
-            // The finale.
             var door = Met(all, Step.VaultDoor);
             Check("round door: pins", all.Sum(c => c.RoundDoorPins), 0, 0, "", door.Count);
             Check("round door: wait (mean)", Mean(door.Select(c => c.Waited("round door"))), 1.5f, 4, " s", door.Count);
             var board = Met(all, Step.Board);
             Check("board: Jumper crossings with a fall", Share(Of(board, Policy.Jumper), c => c.FallsIn(R.BeatBoard) > 0), -inf, 10, " %", Of(board, Policy.Jumper).Count);
             Check("board: Run crossings with a fall", Share(Of(board, Policy.Run), c => c.FallsIn(R.BeatBoard) > 0), 30, 60, " %", Of(board, Policy.Run).Count);
-            Act3Information(all, chandeliers, carts, ramp, line, pans, door, board);
+            FinaleInformation(ramp, door, board);
 
             if (mix)
             {
@@ -4967,7 +4134,7 @@ namespace ChessFight.PawnRush.Editor
                     Check("mix: " + kind + " knocked-down share - the pawns'", Share(set, c => c.Downs > 0) - pawnDowns, -inf, 10, " points", set.Count);
                     Check("mix: " + kind + " fall share - the pawns'", Share(set, c => c.Falls > 0) - pawnFalls, -inf, 10, " points", set.Count);
                 }
-                // v5 3.4: the hammers throw sideways now, so how far one pushed a piece back along the walkway is information only.
+                // The hammers throw sideways (v5 3.4), so how far one pushed a piece back along the way is information only.
                 foreach (var kind in hammerBacks.GroupBy(b => b.Key))
                     Log("  [info] " + kind.Key + " pushed back by hammer knockdowns: min " + S(kind.Min(b => b.Value), "0.00") + " m, median "
                         + S(Median(kind.Select(b => b.Value)), "0.00") + " m");
@@ -4976,56 +4143,21 @@ namespace ChessFight.PawnRush.Editor
                 Log("  [info] mix: rook climbs latch to roof median " + S(Median(rookTops), "0.00") + " s (n " + rookTops.Count + "; the Rules' "
                     + D(R.ClimbSeconds(R.FaceTop - R.FaceFoot, ChessPieces.Stats(PieceKind.Rook).Climb), "0.00") + " s)");
             }
-
-            if (probe == Probe.Walk)
-            {
-                Log("  walk (the devices are present, so the times include them):");
-                Check("walk: stuck + flung + pinned", all.Sum(c => c.Stuck + c.Flung + c.Pinned), 0, 0, "", all.Count);
-                var jumpers = Of(coins, Policy.Jumper);
-                Check("walk: Jumper coin crossings through all 8 hops without a fall", Share(jumpers, c => c.FallsIn(R.BeatCoins) == 0 && !float.IsNaN(c.Fork1)), 65, 100, " %",
-                      jumpers.Count);
-                Log("  [info] walk: leader per run " + string.Join(", ", leaders.Select(l => S(l) + " s")) + " (spec v5 0 wants the bot leader at 85-100 s)");
-            }
         }
 
-        // Act 3 by policy (R927; information beside spec v5 7's lines): fork 3's balance (the carts' median less the chandeliers'
-        // without a fall there), the chandeliers' falls, slides and hops, the carts' tracks and boardings, the ramp's coins, bars
-        // and jumps, the stamps, the pans' hops and misses, the round door's shoves, the board's falls, sidesteps and let-throughs
-        // (a falling body let through a closing tile), each over the crossings that met the device (n), and its waits.
-        static void Act3Information(List<Crossing> all, List<Crossing> chandeliers, List<Crossing> carts, List<Crossing> ramp, List<Crossing> line,
-                                    List<Crossing> pans, List<Crossing> door, List<Crossing> board)
+        // The finale by policy (information beside R927's lines): the ramp's coins, bars and jumps, the round door's shoves, the
+        // board's falls, sidesteps and let-throughs (a falling body let through a closing tile), each over the crossings that met
+        // the device (n), and its waits.
+        static void FinaleInformation(List<Crossing> ramp, List<Crossing> door, List<Crossing> board)
         {
-            foreach (var policy in new[] { Policy.Run, Policy.Sprint, Policy.Jumper })
+            foreach (var policy in Policies)
             {
                 string by = ", " + policy + ": ";
-                var steady = Of(all, policy).Where(c => c.Branch3 == "risky" && c.FallsIn(R.BeatChandeliers) == 0 && !float.IsNaN(c.Fork3)).Select(c => c.Fork3).ToList();
-                var riders = Of(all, policy).Where(c => c.Branch3 == "safe" && !float.IsNaN(c.Fork3)).Select(c => c.Fork3).ToList();
-                if (steady.Count > 0 || riders.Count > 0)
-                    Log("  [info] fork 3" + by + "carts median " + S(Median(riders)) + " s (n " + riders.Count + ") - chandeliers without a fall " + S(Median(steady))
-                        + " s (n " + steady.Count + ") = " + S(Median(riders) - Median(steady)) + " s");
-                var set = Of(chandeliers, policy);
-                if (set.Count > 0)
-                    Log("  [info] chandeliers" + by + "crossings with a fall " + Pct(set.Count(c => c.FallsIn(R.BeatChandeliers) > 0), set.Count)
-                        + ", slid off a tipping deck " + Pct(set.Count(c => c.DeckSlides > 0), set.Count) + ", hops per crossing "
-                        + S((float)set.Average(c => c.DeckHops), "0.0") + ", wait mean " + S(Mean(set.Select(c => c.Waited("chandelier")))) + " s (n " + set.Count + ")");
-                set = Of(carts, policy);
-                if (set.Count > 0)
-                    Log("  [info] carts" + by + "track A " + Pct(set.Count(c => c.CartTrack == "A"), set.Count) + ", B " + Pct(set.Count(c => c.CartTrack == "B"), set.Count)
-                        + ", boardings per crossing " + S((float)set.Average(c => c.CartBoardings), "0.0") + ", with a fall "
-                        + Pct(set.Count(c => c.FallsIn(R.BeatCarts) > 0), set.Count) + ", wait mean " + S(Mean(set.Select(c => c.Waited("cart")))) + " s (n " + set.Count + ")");
-                set = Of(ramp, policy);
+                var set = Of(ramp, policy);
                 if (set.Count > 0)
                     Log("  [info] ramp" + by + "knocked down by a coin " + Pct(set.Count(c => c.DownsOf("ramp") > 0), set.Count) + ", staggered by a bar "
                         + Pct(set.Count(c => c.StaggersOf("ramp") > 0), set.Count) + ", bars jumped per crossing " + S((float)set.Average(c => c.RampJumps), "0.0")
                         + " (n " + set.Count + ")");
-                set = Of(line, policy);
-                if (set.Count > 0)
-                    Log("  [info] minting line" + by + "stamped " + Pct(set.Count(c => c.DownsOf("stamp") > 0), set.Count) + ", stamps per crossing "
-                        + S((float)set.Average(c => c.DownsOf("stamp")), "0.00") + ", wait mean " + S(Mean(set.Select(c => c.Waited("stamp")))) + " s (n " + set.Count + ")");
-                set = Of(pans, policy);
-                if (set.Count > 0)
-                    Log("  [info] pans" + by + "hops on per crossing " + S((float)set.Average(c => c.PanHops), "0.0") + ", missed step-offs "
-                        + Pct(set.Count(c => c.PanMisses > 0), set.Count) + ", wait mean " + S(Mean(set.Select(c => c.Waited("pan")))) + " s (n " + set.Count + ")");
                 set = Of(door, policy);
                 if (set.Count > 0)
                     Log("  [info] round door" + by + "shoved by the closing disc " + Pct(set.Count(c => c.StaggersOf("round door") > 0), set.Count) + ", wait mean "
@@ -5038,70 +4170,56 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
-        // The Rules' fork models (the Core tests' sampling: 200 start times 0.37 s apart) beside what the bots measured between the
-        // same common ends (spec v5 6) - but fork 2's, which the bots end at the north line, NorthBack short of the models' z.
-        static void ForkModel()
+        // R928: the Rules' careful model (CarefulRunSeconds: one careful clean run alone from the entry, its waits at the timed
+        // devices; CoinsCarefulSeconds the coins alone) at the run's, the middle and the sprint's speed - the mean of
+        // CarefulStarts starts 0.37 s apart, whole and by beat - and beside it what the bots measured by beat (the median from a
+        // beat's first entry to its last exit, waits and falls in) and whole, by policy.
+        const int CarefulStarts = 100;
+
+        static void CarefulModel()
         {
-            Log("Fork models (RoyalVaultRules, mean of 200 starts 0.37 s apart: fork 1 from the forecourt's edge to J1, fork 2 from a J1 arrival to z "
-                + D(R.ForkTwoEndZ, "0") + ", fork 3 from the terrace's north edge at a way on to standing on the mint landing):");
+            var speeds = new[] { R.RunSpeed, MidSpeed, R.SprintSpeed };
+            var beats = new double[speeds.Length][];
+            var whole = new double[speeds.Length];
             double c0 = ObstacleClock.Now;
-            const int starts = 200;
-            int arrivals = R.ForkTwoFromX.Length;
-            foreach (double v in new[] { R.RunSpeed, ForkSpeed, R.SprintSpeed })
+            Log("Careful model (RoyalVaultRules.CarefulRunSeconds: one careful clean run alone from the entry, its waits at the timed devices - the scales and the rolls "
+                + "cost it none; mean of " + CarefulStarts + " starts 0.37 s apart):");
+            for (int s = 0; s < speeds.Length; s++)
             {
-                double coinsE = 0, coinsW = 0, low = 0, chandeliers = 0, slide = 0, carts = 0;
-                double[] risky = new double[arrivals], knock = new double[arrivals], sweep = new double[arrivals], safe = new double[arrivals];
-                for (int k = 0; k < starts; k++)
+                beats[s] = new double[R.BeatName.Length];
+                var one = new double[R.BeatName.Length];
+                double total = 0, lo = double.MaxValue, hi = 0, east = 0, west = 0;
+                for (int k = 0; k < CarefulStarts; k++)
                 {
-                    double t0 = c0 + .37 * k;
-                    coinsE += R.ForkOneCoinsSeconds(t0, v, R.SideEast);
-                    coinsW += R.ForkOneCoinsSeconds(t0, v, R.SideWest);
-                    low += R.ForkOneLowSeconds(t0, v);
-                    for (int a = 0; a < arrivals; a++)
-                    {
-                        double x = R.ForkTwoFromX[a], z = R.ForkTwoFromZ[a];
-                        risky[a] += R.ForkTwoRiskySeconds(t0, v, x, z);
-                        knock[a] += R.ForkTwoRiskySeconds(t0, v, x, z, R.Mishap.HammerKnockdown);
-                        sweep[a] += R.ForkTwoRiskySeconds(t0, v, x, z, R.Mishap.DrawerSweep);
-                        safe[a] += R.ForkTwoSafeSeconds(t0, v, x, z);
-                    }
-                    chandeliers += R.ForkThreeRiskySeconds(t0, v);
-                    slide += R.ForkThreeRiskySeconds(t0, v, R.Mishap.ChandelierSlide);
-                    carts += R.ForkThreeSafeSeconds(t0, v);
+                    double t0 = c0 + .37 * k, seconds = R.CarefulRunSeconds(t0, speeds[s], one);
+                    total += seconds;
+                    lo = Math.Min(lo, seconds);
+                    hi = Math.Max(hi, seconds);
+                    for (int b = 0; b < one.Length; b++) beats[s][b] += one[b] / CarefulStarts;
+                    east += R.CoinsCarefulSeconds(t0, speeds[s], R.SideEast) / CarefulStarts;
+                    west += R.CoinsCarefulSeconds(t0, speeds[s], R.SideWest) / CarefulStarts;
                 }
-                Log("  " + D(v, "0.0") + " m/s: fork 1 coins east " + D(coinsE / starts, "0.0") + " s / west " + D(coinsW / starts, "0.0") + " s, low path "
-                    + D(low / starts, "0.0") + " s (low - coins east " + D((low - coinsE) / starts, "0.0") + "); fork 3 chandeliers " + D(chandeliers / starts, "0.0")
-                    + " s (one slide " + D(slide / starts, "0.0") + "), carts " + D(carts / starts, "0.0") + " s (carts - chandeliers "
-                    + D((carts - chandeliers) / starts, "0.0") + ")");
-                for (int a = 0; a < arrivals; a++)
-                    Log("    fork 2 from " + R.ForkTwoFromName[a] + ": risky " + D(risky[a] / starts, "0.0") + " s (one hammer knock-off " + D(knock[a] / starts, "0.0")
-                        + ", one drawer sweep " + D(sweep[a] / starts, "0.0") + "), safe " + D(safe[a] / starts, "0.0") + " s (safe - risky "
-                        + D((safe[a] - risky[a]) / starts, "0.0") + ")");
+                whole[s] = total / CarefulStarts;
+                Log("  " + D(speeds[s], "0.0") + " m/s: " + D(whole[s], "0.0") + " s (" + D(lo, "0.0") + "-" + D(hi, "0.0") + "); "
+                    + string.Join(", ", Enumerable.Range(0, R.BeatName.Length).Select(b => R.BeatName[b] + " " + D(beats[s][b], "0.0")))
+                    + "; the coins alone east " + D(east, "0.0") + " / west " + D(west, "0.0") + " s");
             }
-            Log("  measured, median seconds (fork 1 from leaving the forecourt to standing on J1; fork 2 from there to the north line, "
-                + S(NorthBack, "0.0") + " m short of the models' z; fork 3 from " + S(EdgeReach, "0.0") + " m short of the north edge at a way on (the models: "
-                + D(R.BodyHalf, "0.0") + " m) to standing on the mint landing):");
-            foreach (var policy in new[] { Policy.Run, Policy.Sprint, Policy.Jumper })
+            // Beside the bots (the Jumper times at the run's speed, the Sprint at the sprint's; the Run's is the run's, blind).
+            Log("  measured, median seconds by beat (Run | Sprint, the model at " + D(R.SprintSpeed, "0.0") + " | Jumper, the model at " + D(R.RunSpeed, "0.0") + "):");
+            for (int b = 0; b < R.BeatName.Length; b++)
             {
-                var set = Of(crossings, policy);
+                var set = Visited(crossings, b);
                 if (set.Count == 0) continue;
-                var coins = set.Where(c => c.Branch1 == "risky" && !float.IsNaN(c.Fork1)).Select(c => c.Fork1).ToList();
-                var low = set.Where(c => c.Branch1 == "safe" && !float.IsNaN(c.Fork1)).Select(c => c.Fork1).ToList();
-                var risky = set.Where(c => c.Branch2 == "risky" && !float.IsNaN(c.Fork2)).ToList();
-                var clean = risky.Where(c => c.DownsOf("hammer") == 0 && c.DownsOf("drawer") == 0 && c.Falls == 0).Select(c => c.Fork2).ToList();
-                var hurt = risky.Where(c => c.DownsOf("hammer") > 0 || c.DownsOf("drawer") > 0 || c.Falls > 0).Select(c => c.Fork2).ToList();
-                var safe = set.Where(c => c.Branch2 == "safe" && !float.IsNaN(c.Fork2)).Select(c => c.Fork2).ToList();
-                var chandeliers = set.Where(c => c.Branch3 == "risky" && !float.IsNaN(c.Fork3)).ToList();
-                var steady = chandeliers.Where(c => c.FallsIn(R.BeatChandeliers) == 0).Select(c => c.Fork3).ToList();
-                var carts = set.Where(c => c.Branch3 == "safe" && !float.IsNaN(c.Fork3)).Select(c => c.Fork3).ToList();
-                Log("  " + policy.ToString().PadRight(7) + " fork 1: coins " + S(Median(coins)) + " (n " + coins.Count + "), low path " + S(Median(low)) + " (n " + low.Count
-                    + "), low - coins " + S(Median(low) - Median(coins)) + "; fork 2: risky clean " + S(Median(clean)) + " (n " + clean.Count
-                    + "), risky with a knockdown, sweep or fall " + S(Median(hurt)) + " (n " + hurt.Count + "), safe " + S(Median(safe)) + " (n " + safe.Count
-                    + "), safe - risky " + S(Median(safe) - Median(risky.Select(c => c.Fork2))) + "; fork 3: chandeliers without a fall " + S(Median(steady))
-                    + " (n " + steady.Count + "), all " + S(Median(chandeliers.Select(c => c.Fork3))) + " (n " + chandeliers.Count + "), carts " + S(Median(carts))
-                    + " (n " + carts.Count + "), carts - chandeliers " + S(Median(carts) - Median(chandeliers.Select(c => c.Fork3))));
+                Log("    " + BeatName(b).PadRight(11) + " " + Measured(set, Policy.Run, b) + " | " + Measured(set, Policy.Sprint, b) + " (" + D(beats[2][b], "0.0")
+                    + ") | " + Measured(set, Policy.Jumper, b) + " (" + D(beats[0][b], "0.0") + ")");
             }
+            if (probe == Probe.Full)
+                Log("    whole crossing (finishers): " + string.Join(" | ", Policies.Select(p => p + " " + S(Median(Of(crossings, p).Where(c => c.Finished).Select(c => c.Seconds)))))
+                    + " (the model " + D(whole[2], "0.0") + " s at a sprint, " + D(whole[0], "0.0") + " s at a run)");
         }
+
+        static string Measured(List<Crossing> set, Policy policy, int beat) =>
+            S(Median(set.Where(c => c.Policy == policy).Select(c => Duration(At(c, beat)))));
 
         static void Check(string what, float value, float lo, float hi, string unit, int n)
         {

@@ -69,7 +69,7 @@
 | 맵 | 문서 |
 |---|---|
 | `RoyalCarriageYard`(왕실 마차뜰, R284) · `RoyalCarriageYard_Obstacles`(그 장애물 시험장) | [ROYAL_CARRIAGE_YARD](ROYAL_CARRIAGE_YARD.md) |
-| `RoyalVault`(왕실 금고실, R725 · R927 v5 재구성 — 후반 장애물 셋째 후보(슬롯 5의 둘째 초안)의 회색 모형, 구간 프리팹 `Late_3-3_RoyalVault`의 쌍둥이. 폴더 밖 `Late_3-3_RoyalVault`는 오른쪽 클릭하지 않는다) | [PAWN_RUSH_ROYAL_VAULT](PAWN_RUSH_ROYAL_VAULT.md) §1 |
+| `RoyalVault`(왕실 금고실, R725 · R927 v5 재구성 · **R928 v6 한 길** — 후반 장애물 칸(슬롯 5)의 하나뿐인 초안인 회색 모형, 구간 프리팹 `Late_3-3_RoyalVault`의 쌍둥이. 폰은 앞뜰 (0, 0, 3)의 `Start`에서, 출구는 (0, 8, 207.4). 폴더 밖 `Late_3-3_RoyalVault`는 오른쪽 클릭하지 않는다. 봇 탐침 `coins` · `bridge` · `climb` · `roof` · `scales` · `scalesjump` · `finale` · `full`은 사본에서 `Tools/Run-RoyalVault.ps1`) | [PAWN_RUSH_ROYAL_VAULT](PAWN_RUSH_ROYAL_VAULT.md) §1 · §7 |
 
 ## 6. 아직 안 된 것
 

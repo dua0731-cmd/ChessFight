@@ -2,25 +2,27 @@ using System;
 
 namespace ChessFight.Network
 {
-    // The Royal Vault, R927: spec v5 (Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT_SPEC_v5.md, "the 2:30 vault": the c4 layout, the v4
-    // devices and Act 3 "the Royal Mint") over spec v3's concept-art rework (PAWN_RUSH_ROYAL_VAULT_SPEC_v3.md) of R725's grey-box
-    // draft for the late obstacle slot (slot 5's drafts, after the observatory). The layout the builder places by, the timing of
-    // every machine and the look-ahead queries the cues, validators and bots ask, worked out from numbers alone so every PC moves
-    // the vault alike from the shared obstacle clock and the Core tests check it without Unity. The builder, the components, the
-    // validators and the bots read these names and never retype a number.
+    // The Royal Vault, R928: spec v6 (Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT_SPEC_v6.md, "one way through": no forks, a narrower
+    // hall with bigger paths, gem pendulums over the coin stacks, a bridge of three turning coins under the dial hammers, a
+    // gauntlet of drawers and wind jets on the roof and the great scales over the chasm) over R927's spec v5
+    // (PAWN_RUSH_ROYAL_VAULT_SPEC_v5.md), whose devices it keeps where v6 is silent - itself over spec v3's concept-art rework
+    // (PAWN_RUSH_ROYAL_VAULT_SPEC_v3.md) of R725's grey-box draft for the late obstacle slot (slot 5's drafts, after the
+    // observatory). The layout the builder places by, the timing of every machine and the look-ahead queries the cues,
+    // validators and bots ask, worked out from numbers alone so every PC moves the vault alike from the shared obstacle clock and
+    // the Core tests check it without Unity. The builder, the components, the validators and the bots read these names and never
+    // retype a number.
     //   frame   the section frame: x across (east +), y up, +z the way on, metres. Entry (0, 0, 0) in the middle of the 12 m
-    //           threshold, exit (ExitX, ExitY, ExitZ), exit yaw 0. Tiers Ground 0, Gallery 4, Roof 8 (RoofHigh 8.5), Terrace 6,
-    //           Mint 8, Finale 12.
-    //   flow    the forecourt; fork 1 (the coin stacks, their last rows on pistons and a gold key swinging across them, near and
-    //           hard | the low path's backward belt under the lifting bars, then the vault-door leaves, far and easy); J1; fork
-    //           2 at J1 as the art draws it (the dial walkway's knock-off hammers, a climb up a chest of drawers and the roof's
-    //           drawers, near and hard | a backward bridge belt, the crown press court, the leaf strip, a stair and the east
-    //           gallery's rolls, far and easy), both merging on the terrace; fork 3 over the chasm (three tipping chandeliers,
-    //           near and hard | two treasure carts, far and easy) onto the mint landing; the coin chute ramp and its rolls, the
-    //           minting line's stamp dies, the scale pans up to the balcony, the round vault door, the chess trap board, a level
-    //           runout, the open "7" arch and the exit.
+    //           threshold, exit (ExitX, ExitY, ExitZ), exit yaw 0. Tiers Ground 0, Gallery 4, Roof 8, Terrace 6, Finale 8.
+    //   flow    one way, no forks (R928): the forecourt; two lanes of coin stacks, their last rows on pistons, under three gem
+    //           pendulums; J1, a regroup slab; the bridge of three turning coins with a dial hammer over each seam; the climb
+    //           landing and its chest-of-drawers face; the roof's walk past drawers and wind jets from both sides; a drop onto
+    //           the terrace; the great scales' four pans over the chasm, moved by their riders' weight; the mint landing; the
+    //           coin chute ramp and its rolls up to the balcony; the round vault door; the chess trap board; a level runout, the
+    //           open "7" arch and the exit.
     //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. A machine's phase is added to the clock,
-    //           Wrap(t + phase): a positive phase makes that machine's events happen earlier.
+    //           Wrap(t + phase): a positive phase makes that machine's events happen earlier. Only the great scales are not a
+    //           function of the clock alone (a StateDrivenMover, HANDOFF rule 7): the authority steps their state by ScaleStep
+    //           from their riders' weight and sends it.
     //   cues    one look for every gameplay cue (Cue): Off hidden, Go green ("go now"), Warn red blinking at 4 Hz ("about to
     //           move"), Stop red ("moving or occupied").
     // Trapezoid motions reuse SortingYardRules.Profile, the rolls the grand stair's RollingSchedule. The movement numbers (run,
@@ -31,208 +33,162 @@ namespace ChessFight.Network
 
         // ------------------------------------------------------------------ frame, tiers and the shell (section frame, metres)
 
-        public const double Ground = 0, Gallery = 4, Roof = 8, RoofHigh = 8.5, Terrace = 6, Mint = 8, Finale = 12;
-        public const double ExitX = 0, ExitY = Finale, ExitZ = 216, StartX = 0, StartZ = 3;
+        // R928 (v6 1): Finale is 8 (v5's Mint tier); no RoofHigh and no tier at 12.
+        public const double Ground = 0, Gallery = 4, Roof = 8, Terrace = 6, Finale = 8;
+        public const double ExitX = 0, ExitY = Finale, ExitZ = ArchZ1 + 4, StartX = 0, StartZ = 3;
         public const double RunSpeed = 2.5, SprintSpeed = 3.6, BodyHalf = 0.3;
-        // The hall: walls WallThick thick outside x HallX0..HallX1 from PitBottom to ShellTop; the south wall (z 0..SouthWallZ1)
-        // beside the 12 m entry (|x| > EntryHalf), under a lintel from EntryLintelY (the Mid corridor's lid); the north wall
-        // (from NorthWallZ0) beside the mint hall (|x| > MintHallHalf). The mint hall (v5 4): stone walls MintHallHalf..+WallThick
-        // either side from NorthWallZ0 to the door wall (DoorWallZ0) up to MintHallTop; from there the corridor of the board and
-        // the runout, its walls CorridorHalf..+WallThick from the floor (Finale) to BoardWallTop beside the board and to
-        // RunoutWallTop beside the runout (the exit floor and the Late corridor's 7.5 m lid). Nothing solid outside z 0..ExitZ but
-        // the south walls.
-        public const double HallX0 = -22, HallX1 = 26, WallThick = 0.6, EntryHalf = 6, SouthWallZ1 = 0.6, NorthWallZ0 = 144,
-                            ShellTop = 30, EntryLintelY = 6.5, MintHallHalf = 8, MintHallTop = 20, CorridorHalf = 6,
+        // The hall (R928: x -13..13, was -22..26): walls WallThick thick outside x HallX0..HallX1 from PitBottom to ShellTop; the
+        // south wall (z 0..SouthWallZ1) beside the 12 m entry (|x| > EntryHalf), under a lintel from EntryLintelY (the Mid
+        // corridor's lid); the north wall (from NorthWallZ0) beside the mint hall's mouth (|x| > MintHallHalf). The mint hall:
+        // stone walls MintHallHalf..+WallThick either side from NorthWallZ0 to the door wall (DoorWallZ0) up to MintHallTop; from
+        // there the corridor of the board and the runout, its walls CorridorHalf..+WallThick from the floor (Finale) to
+        // BoardWallTop beside the board and to RunoutWallTop beside the runout (the exit floor and the Late corridor's 7.5 m
+        // lid). Nothing solid outside z 0..ExitZ but the south walls. R928: MintHallTop, BoardWallTop and RunoutWallTop keep
+        // v5's heights over the finale's floor (8, 6 and 7.5 m), which came down from 12 to 8.
+        public const double HallX0 = -13, HallX1 = 13, WallThick = 0.6, EntryHalf = 6, SouthWallZ1 = 0.6, NorthWallZ0 = ChasmZ1 + 6,
+                            ShellTop = 30, EntryLintelY = 6.5, MintHallHalf = 8, MintHallTop = Finale + 8, CorridorHalf = 6,
                             RunoutWallTop = Finale + 7.5;
-        // The pit: a fall ends in the kill volume (x HallX0..HallX1, y KillY0..KillY1, z KillZ0..KillZ1) and respawns after
-        // KillRespawnSeconds (KillVolume's default); the board has its own right under its tiles (x BoardX0..BoardX1, y
-        // BoardKillY0..BoardKillY1, z BoardZ0..BoardZ1) for a quick respawn at CP9; a catch-all lies at CatchY0..PitBottom.
-        // Deep-vault dressing is colliderless pictures under DressingTop, its floor picture at DeepFloorY, and nothing flat within
-        // ClearBelow under a path.
+        // The kill volumes (R928, v6 1). The pit: a fall ends in the kill volume x HallX0..HallX1, y KillY0..KillY1, z
+        // KillZ0..KillZ1 (the hall's footprint and on under the mint hall to the board) and respawns after KillRespawnSeconds
+        // (KillVolume's default); the board has its own right under its tiles (x BoardX0..BoardX1, y BoardKillY0..BoardKillY1, z
+        // BoardZ0..BoardZ1) for a quick respawn at CP7; a catch-all lies at CatchY0..PitBottom. Deep-vault dressing is
+        // colliderless pictures under DressingTop, its floor picture at DeepFloorY, and nothing flat within ClearBelow under a
+        // path.
         public const double KillY0 = -8, KillY1 = -4, KillZ0 = SouthWallZ1, KillZ1 = BoardZ0, KillRespawnSeconds = 1.5,
-                            BoardKillY0 = 7, BoardKillY1 = 8, PitBottom = -40, CatchY0 = -42, DressingTop = -8, DeepFloorY = -30,
-                            ClearBelow = 12;
+                            BoardKillY0 = Finale - 5, BoardKillY1 = Finale - 4, PitBottom = -40, CatchY0 = -42, DressingTop = -8,
+                            DeepFloorY = -30, ClearBelow = 12;
         // A rail is a 1.2 m NoClimb rail 0.3 m thick, standing just outside the floor edge it guards. R927 (v5 S-F2): every rail
         // wears a NoClimb ridge cap - a square bar of side RailCapSide turned 45 deg about the rail's long axis, centred on the
         // top's middle line (a sloped rail's along its slope) - so no rail top is a flat 0.3 m path. RailCapSide is RailThick /
         // sqrt 2: the cap's half diagonal is the rail's half thickness, so its side corners lie on the top's corners and it
-        // overhangs nothing (at 0.3 a side it stood 0.06 m proud of both faces - into the crown press's headroom over the court's
-        // rails and into the hop slot beside its wall).
+        // overhangs nothing.
         public const double RailTall = 1.2, RailThick = 0.3, RailCapSide = 0.21213;
-        // Stairs: risers of StairRiser on treads of StairTread (18.4 deg, under the 19.5 deg rule).
-        public const double StairRiser = 0.25, StairTread = 0.75;
 
-        // ------------------------------------------------------------------ layout, beat by beat (spec v3 section 2, c4, v5)
+        // ------------------------------------------------------------------ layout, beat by beat (R928: spec v6 1's table A..M)
 
-        // 2.1 Forecourt (CP0): the floor, the sill under the entry (|x| <= EntryHalf, z 0..ForecourtZ0), the king carpet picture
-        // and CP0's reach box across the entry (|x| <= EntryReachHalf, y EntryReachY0..Y1, z ForecourtZ0..EntryReachZ1). The north
-        // edge is open for the coin take-offs (|x -+ TowerLaneX| <= TowerTakeoffHalf) and the low path, railed elsewhere.
-        public const double ForecourtX0 = HallX0, ForecourtX1 = 8, ForecourtZ0 = SouthWallZ1, ForecourtZ1 = 18;
+        // A Forecourt (CP0): the floor across the hall's full width, the sill under the entry (|x| <= EntryHalf, z
+        // 0..ForecourtZ0), the king carpet picture and CP0's reach box across the entry (|x| <= EntryReachHalf, y
+        // EntryReachY0..Y1, z ForecourtZ0..EntryReachZ1). The north edge is open for the coin take-offs (|x -+ TowerLaneX| <=
+        // TowerTakeoffHalf), railed elsewhere.
+        public const double ForecourtX0 = HallX0, ForecourtX1 = HallX1, ForecourtZ0 = SouthWallZ1, ForecourtZ1 = 18;
         public const double CarpetHalf = 5, CarpetZ0 = 4, CarpetZ1 = 12;
-        public const double EntryReachHalf = 14, EntryReachY0 = 0.3, EntryReachY1 = 3, EntryReachZ1 = 2.6;
+        public const double EntryReachHalf = HallX1, EntryReachY0 = 0.3, EntryReachY1 = 3, EntryReachZ1 = 2.6;
 
-        // 2.3 Low path (safe fork 1): the forecourt's west part carried on between the hall wall and a rail at LowPathX1, then
-        // stair 1 up to J1's wing. R927 (v5 3.3): its first stretch, z LowBeltZ0..LowBeltZ1 under the lifting bars, is a backward
-        // belt (BeltLow) ending 1.5 m before door 1's hinge line.
-        public const double LowPathX0 = HallX0, LowPathX1 = -16, LowPathZ0 = ForecourtZ1, LowPathZ1 = 41.5;
-        public const double LowPathX = (LowPathX0 + LowPathX1) / 2;   // -19, its middle line
-        public const double LowBeltZ0 = LowPathZ0, LowBeltZ1 = 29.5;
-        public const double Stair1Z0 = LowPathZ1, Stair1Z1 = 53.5;   // 16 risers, 0 -> 4
+        // C J1 (CP2), the regroup slab after the coins (B, V01 and V14'). Openings: the coin landings on the south edge (|x -+
+        // TowerLaneX| <= J1LandingHalf) and the bridge's crossing on the north edge (|x| <= BridgeCrossHalf); railed elsewhere,
+        // west and east too. Crown circle picture J1Circle*.
+        public const double J1X0 = -8, J1X1 = 8, J1Z0 = 60.65, J1Z1 = 66.65;
+        public const double J1CircleX = 0, J1CircleZ = (J1Z0 + J1Z1) / 2, J1CircleDiameter = 5;
 
-        // 2.4 J1, the merge and fork 2 (CP2): the main slab and the wing over the stair's top. Openings: the coin landings on the
-        // south edge (|x -+ TowerLaneX| <= J1LandingHalf), the stair on the wing's south edge, the walkway's mouth on the north
-        // edge (x WalkX0..WalkX1), the bridge's mouth on the east edge (z BridgeZ0..BridgeZ1). Crown circle picture J1Circle*.
-        // R927 (v5 B-G3): J1's west edge is railed over stair 1's rail, a full RailTall above J1.
-        public const double J1X0 = -16, J1X1 = 10, J1Z0 = 48.7, J1Z1 = 58.7, WingX0 = HallX0, WingX1 = J1X0, WingZ0 = Stair1Z1, WingZ1 = J1Z1;
-        public const double J1CircleX = 0, J1CircleZ = 54, J1CircleDiameter = 6;
+        // D The coin bridge from J1's north edge to the climb landing's south edge: the three turning coins (BridgeCoin*) under
+        // the dial hammers (V04), nothing else over the pit. The dials (pictures riding the hammers' Spinner roots) stand west
+        // of the bridge, a metre outside the coins' rims, so they clear every body on the coins (R928: v5's place beside the
+        // heads' west ends, x -4, hung a dial over the coins' west parts at head height).
+        public const double BridgeZ0 = J1Z1, BridgeZ1 = LandingZ0;
+        public const double DialX = BridgeCoinX - BridgeCoinDiameter / 2 - 1, DialDiameter = 7, DialThick = 0.8;
 
-        // 2.5 Dial walkway (risky): no rails; the dials (pictures riding the hammers' Spinner roots) beside its west edge.
-        public const double WalkX0 = -3, WalkX1 = 3, WalkZ0 = J1Z1, WalkZ1 = 81.0;
-        public const double DialX = WalkX0 - 1, DialDiameter = 7, DialThick = 0.8;
+        // E The climb landing (CP3), railed west and east, its south edge open for the bridge's crossing (|x| <= BridgeCrossHalf);
+        // the climb face over its north edge is V13's (the edge railed beside the face, FaceX1 < |x|).
+        public const double LandingX0 = -6, LandingX1 = 6, LandingZ0 = 94.85, LandingZ1 = 100.85;
 
-        // 2.6 The climb landing (CP3) and vault block V1, solid from VaultBlockBottom to Roof; the climb face is V13's.
-        public const double LandingZ0 = WalkZ1, LandingZ1 = 87;
-        public const double V1X0 = WalkX0 - 2, V1X1 = WalkX1 + 2, V1Z0 = LandingZ1, V1Z1 = 103, VaultBlockBottom = 3;
+        // F The roof, on the vault block (solid from VaultBlockBottom to Roof): the apron (CP4) x ApronX0..ApronX1 over the climb
+        // face, railed west, east and north beside the walk; then the walk x RoofWalkX0..RoofWalkX1 to its open north edge
+        // RoofZ1 - the gauntlet's cells and joints (RoofCell*, V08 and V21).
+        public const double ApronX0 = -5, ApronX1 = 5, ApronZ0 = LandingZ1, ApronZ1 = 103, RoofWalkX0 = -3, RoofWalkX1 = 3,
+                            RoofZ1 = 124, VaultBlockBottom = 3;
+        public const double RoofWalkX = (RoofWalkX0 + RoofWalkX1) / 2, RoofWalkHalf = (RoofWalkX1 - RoofWalkX0) / 2;   // 0, 3
 
-        // 2.7 The roof: V1's top is the apron (all of V1 to ApronZ1) and the ledge west of the cabinet (x ShelfX0..ShelfX1, the
-        // roof drawers' V08), its west edge open over the pit; the apron's east edge is railed. The hop: a pit slot z HopZ0..HopZ1
-        // across V1's width, then V2 at RoofHigh (CP4, c4: a sweep off the ledge respawns at CP3 and climbs again) with the crown
-        // chest on it; V2's north edge is the drop opening (x DropX0..DropX1, a gold lip), railed east of it; its west edge is
-        // open, its east edge railed.
-        public const double ApronZ1 = 91.4, CabinetX0 = V1X0 + 4, CabinetX1 = V1X1, CabinetZ0 = ApronZ1, CabinetZ1 = V1Z1, CabinetTop = 11.6;
-        public const double HopZ0 = V1Z1, HopZ1 = 103.85;
-        public const double V2X0 = V1X0, V2X1 = V1X1, V2Z0 = HopZ1, V2Z1 = 109;
-        public const double ChestX0 = V2X1 - 4, ChestX1 = V2X1, ChestZ0 = 104.5, ChestZ1 = 108.5, ChestTop = 10.5;
-        public const double DropX0 = V2X0, DropX1 = ChestX0;
+        // G The terrace (CP5) under the walk's north edge, a Roof - Terrace drop: railed west, east and south (but under the
+        // walk's end, where the vault block's north face is a NoClimb wall); its north edge is the chasm's, open only at the two
+        // launch lips (|x -+ ScalePanX| <= ScaleLipHalf, gold lips).
+        public const double TerraceX0 = -9, TerraceX1 = 9, TerraceZ0 = RoofZ1, TerraceZ1 = 132;
 
-        // 2.8 The bridge (belt 0, railed both sides) and the crown press court (CP5, CP6): rails on the court's west edge (open for
-        // the bridge), east and south. The press (V05) hangs from a gantry picture (beam GantryBeamY0..Y1, posts outside the rails
-        // at the band's corners) over a round medallion picture.
-        public const double BridgeX0 = J1X1, BridgeX1 = 16, BridgeZ0 = J1Z0, BridgeZ1 = J1Z0 + 3;
-        public const double CourtX0 = BridgeX1, CourtX1 = 24, CourtZ0 = J1Z0, CourtZ1 = 67;
-        public const double GantryBeamY0 = 15.5, GantryBeamY1 = 16.5, MedallionDiameter = 8;
+        // H The chasm z ChasmZ0..ChasmZ1 over the hall's width is open pit (falls respawn at CP5), crossed on the great scales'
+        // pans (V22). R928 (the user's "점프+슬라이딩" gaps): its length follows the scales - a ScaleGap, a pan, a ScaleGap, a pan, a
+        // ScaleGap - and everything north of it with it (the mint landing 6 m, the ramp 12 m, the balcony 5.5 m, the door wall
+        // 1 m, the board 12 m, the runout to the arch 11.4 m, the arch 0.6 m, the level 4 m to the exit).
+        public const double ChasmZ0 = TerraceZ1, ChasmZ1 = ScaleNorthZ + ScalePanRadius + ScaleGap;
 
-        // 2.9 The leaf strip: west leaves | belt 1 | east leaves, rails at StripX0 - RailThick..StripX0 and StripX1..+RailThick;
-        // landing 2 (railed east and west) and stair 2 (railed both sides) up to the terrace.
-        public const double StripX0 = CourtX0, StripX1 = CourtX1, StripZ0 = CourtZ1, StripZ1 = 91, StripBeltX0 = 19, StripBeltX1 = 21;
-        public const double Landing2X0 = StripX0, Landing2X1 = HallX1 - RailThick, Landing2Z0 = StripZ1, Landing2Z1 = 95;
-        public const double Stair2Z0 = Landing2Z1, Stair2Z1 = 101, Stair2X0 = Landing2X1 - 6, Stair2X1 = Landing2X1;   // 8 risers, 4 -> 6
-        // The east gallery: stair 2's top carried on along the hall's east wall (x Stair2X0..Stair2X1) at the terrace tier to GalleryZ1,
-        // where it opens onto the terrace's north band; railed on its west side (the pit beside V2) and against the wall. Its rolls
-        // are V15's.
-        public const double GalleryZ1 = 113;
+        // I The mint landing (CP6): railed west and east; its south edge open only at the two launch lips, as the terrace's; its
+        // north edge is the hall's north wall beside the mint hall's mouth and, inside the mouth, railed beside the ramp's mouth
+        // (x RampX0..RampX1).
+        public const double MintLandingX0 = -9, MintLandingX1 = 9, MintLandingZ0 = ChasmZ1, MintLandingZ1 = NorthWallZ0;
 
-        // 2.10 The terrace (CP7) in two parts (east, and west under the drop): the merge of fork 2 and the start of fork 3. Rails:
-        // the south edge (x TerraceX0..Landing2X0 at TerraceZ0), the hop slot's mouth a wall from the terrace's underside to
-        // RoofHigh + RailTall with no flat top inside the slot (v5 B-G4), the west and east edges, and the north edge (TerraceZ1)
-        // but for fork 3's launch lip (x ChandelierLipX0..X1, a gold lip) and the two cart docks (CartX0..CartX1). V1's and V2's
-        // east faces are NoClimb walls above it. The scales-and-chest balcony picture stands at the west end (TerraceBalcony*).
-        public const double TerraceX0 = V1X1, TerraceX1 = Landing2X1, TerraceZ0 = GalleryZ1, TerraceZ1 = 121;
-        public const double TerraceWestX0 = -16, TerraceWestZ0 = V2Z1;
-        public const double TerraceBalconyX0 = TerraceWestX0, TerraceBalconyX1 = -11, TerraceBalconyZ0 = 114, TerraceBalconyZ1 = TerraceZ1;
+        // J The coin chute ramp: a walking slope from Terrace to Finale between ridge-capped rails (its rolls are V15's), the
+        // pits beside it railed off.
+        public const double RampX0 = -4, RampX1 = 4, RampZ0 = MintLandingZ1, RampZ1 = RampZ0 + 12;
 
-        // v5 4.1 Fork 3: the chasm z ChasmZ0..ChasmZ1 over the hall's width is open pit (falls respawn at CP7), crossed on the
-        // chandeliers (V16, from the launch lip) or the carts (V17, from their docks).
-        public const double ChasmZ0 = TerraceZ1, ChasmZ1 = 136.8, ChandelierLipX0 = -10, ChandelierLipX1 = -6;
+        // K The balcony (CP7), the ramp's top: railed on its south edge beside the ramp; then the door wall across the mint hall
+        // (x BalconyX0..BalconyX1, z DoorWallZ0..DoorWallZ1, Finale..MintHallTop, NoClimb) round the round vault door (V10').
+        public const double BalconyX0 = -MintHallHalf, BalconyX1 = MintHallHalf, BalconyZ0 = RampZ1, BalconyZ1 = DoorWallZ0,
+                            DoorWallZ0 = RampZ1 + 5.5, DoorWallZ1 = DoorWallZ0 + 1;
 
-        // v5 4.4 The mint landing (CP8), fork 3's merge: railed on its west and north edges but for the ramp's mouth (x
-        // RampX0..RampX1); its south edge is the chasm's, open for the chandeliers' and the carts' landings.
-        public const double MintLandingX0 = -16, MintLandingX1 = Landing2X1, MintLandingZ0 = ChasmZ1, MintLandingZ1 = NorthWallZ0;
-
-        // v5 4.5 The coin chute ramp: a walking slope from Terrace to Mint between ridge-capped rails (its rolls are V15's), then
-        // the top landing (x RampTopX0..RampTopX1, z RampZ1..MintLineZ0).
-        public const double RampX0 = -4, RampX1 = 4, RampZ0 = MintLandingZ1, RampZ1 = 156, RampTopX0 = -6, RampTopX1 = 6;
-
-        // v5 4.6 The minting line (V18's dies), walls MintLineX0 - WallThick..MintLineX0 and MintLineX1..+WallThick from Mint to
-        // MintLineWallTop.
-        public const double MintLineX0 = -6, MintLineX1 = 6, MintLineZ0 = 158, MintLineZ1 = 176, MintLineWallTop = 14;
-
-        // v5 4.7 The scale room at Mint (V19's pans), its walls the mint hall's.
-        public const double ScaleRoomX0 = -MintHallHalf, ScaleRoomX1 = MintHallHalf, ScaleRoomZ0 = MintLineZ1, ScaleRoomZ1 = BalconyZ0;
-
-        // v5 4.8 The balcony (CP9) at Finale, railed on its south edge but for the two pans' landings (|x -+ PanX| <=
-        // PanLandingHalf), and the door wall across the hall (x BalconyX0..BalconyX1, z DoorWallZ0..DoorWallZ1, Finale..MintHallTop,
-        // NoClimb) round the round vault door (V10').
-        public const double BalconyX0 = -MintHallHalf, BalconyX1 = MintHallHalf, BalconyZ0 = 182.5, BalconyZ1 = DoorWallZ0,
-                            DoorWallZ0 = 187, DoorWallZ1 = 188;
-
-        // v5 4.10 The runout after the board (V20), the arch (piers RunoutHalf..ArchPierX1 either side, lintel ArchLintelY0..Y1, "7"
-        // on it - an opening 12 m wide and 6 m tall), the 4 m level and the exit: R690's ending, at Finale.
-        public const double RunoutHalf = CorridorHalf, RunoutZ0 = BoardZ1, ArchZ0 = 211.4, ArchZ1 = 212.0, ArchPierX1 = 7,
+        // M The runout after the board (L, V20), the arch (piers RunoutHalf..ArchPierX1 either side, lintel ArchLintelY0..Y1,
+        // "7" on it - an opening 12 m wide and 6 m tall), the 4 m level and the exit: R690's ending, at Finale.
+        public const double RunoutHalf = CorridorHalf, RunoutZ0 = BoardZ1, ArchZ0 = BoardZ1 + 11.4, ArchZ1 = ArchZ0 + 0.6, ArchPierX1 = 7,
                             ArchLintelY0 = Finale + 6, ArchLintelY1 = Finale + 7.5;
 
-        // The metres walked along each stair and the ramp, and the ramp's slope (9.46 deg, a walking slope under 19.5 deg).
-        public static double Stair1Walk => Hyp(Stair1Z1 - Stair1Z0, Gallery - Ground);   // 12.65
-        public static double Stair2Walk => Hyp(Stair2Z1 - Stair2Z0, Terrace - Gallery);   // 6.32
-        public static double RampWalk => Hyp(RampZ1 - RampZ0, Mint - Terrace);           // 12.17
-        public static double RampDegrees => Math.Atan((Mint - Terrace) / (RampZ1 - RampZ0)) * 180 / Math.PI;
+        // The metres walked along the ramp and its slope (9.46 deg, a walking slope under 19.5 deg).
+        public static double RampWalk => Hyp(RampZ1 - RampZ0, Finale - Terrace);   // 12.17
+        public static double RampDegrees => Math.Atan((Finale - Terrace) / (RampZ1 - RampZ0)) * 180 / Math.PI;
 
         // ------------------------------------------------------------------ checkpoints
 
-        // CP0..CP9 (the round makes them 400..409): the ground point of each (its respawn spot) and its trigger. D12 (spec v3, kept):
-        // a checkpoint before a fork is numbered below those inside it, a risky branch's below the safe branch's, a merge's above
-        // them - before fork 2 0..2, its risky branch 3..4, its safe branch 5..6, its merge 7 (fork 3's start too: fork 3's
-        // branches have none, their falls respawn at CP7), fork 3's merge 8 (the mint landing), the balcony 9. R927 (v5 S-N1): the
-        // stuck-back (StuckWatch.Back, through SteamPawnRushLink.Unstuck) offers the highest-numbered checkpoint the pawn has
-        // reached that is not ahead of where it stands along the progress path, or - where the course cannot measure it,
-        // outside the beats - the nearest one it has reached. CP1 (the coins' rest) is fork 1's risky branch; the low path has
-        // none (nothing there to fall from). A box size of 0 means the trigger covers the whole floor the point stands on
-        // (CourseBuilder.CoverFloor: CP0 the forecourt with the entry reach box too, CP2 J1's slab and wing, CP3 the landing, CP4
-        // V2, CP8 the mint landing, CP9 the balcony); otherwise a CheckpointBoxTall box that size centred on the point (CP1 inside
-        // the rest pair's tops, CP5 south of the press band, CP6 north of it before the leaves, CP7 on the terrace's clear floor).
-        // R927 (v5 B-G2): CP1's box 4.4 -> 2.36 deep, inside the rest pair's 2.37 m neck, so a hop that falls short of the rest
-        // and drops past its edge no longer passes it.
-        public static readonly double[] CheckpointX =
-            { 0, 0, (J1X0 + J1X1) / 2, HammerAxleX, (DropX0 + DropX1) / 2, PressX, PressX, 4, 0, 0 };
-        public static readonly double[] CheckpointY =
-            { Ground, TowerStep * TowerRest, Gallery, Gallery, RoofHigh, Gallery, Gallery, Terrace, Terrace, Finale };
-        public static readonly double[] CheckpointZ =
-            { 9, 34.10, (J1Z0 + J1Z1) / 2, (LandingZ0 + LandingZ1) / 2, (V2Z0 + V2Z1) / 2, 52, 65, 117, 140, 184.5 };
-        public static readonly double[] CheckpointBoxX = { 0, 8.8, 0, 0, 0, 8, 8, 28, 0, 0 },
-                                        CheckpointBoxZ = { 0, 2.36, 0, 0, 0, 4, 4, 6, 0, 0 };
+        // CP0..CP7 (the round makes them 400..407), R928 (v6 1): all shared, their numbers rising along the one way - the
+        // forecourt, the coins' rest pair, J1, the climb landing, the roof's apron, the terrace, the mint landing, the balcony.
+        // The ground point of each (its respawn spot) and its trigger: a box size of 0 means the trigger covers the whole floor
+        // the point stands on (CourseBuilder.CoverFloor over CheckpointFloorX0..X1 by CheckpointFloorZ0..Z1: CP0 the forecourt,
+        // with the entry reach box too); otherwise a CheckpointBoxTall box that size centred on the point - CP1's, inside the
+        // rest pair's tops and their 3.91 m neck, so a hop that falls short of the rest and drops past its edge does not pass it
+        // (v5 B-G2). The stuck-back (StuckWatch.Back) offers the highest-numbered checkpoint the pawn has reached that is not
+        // ahead of where it stands along the progress path (v5 S-N1).
+        public static readonly double[] CheckpointX = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        public static readonly double[] CheckpointY = { Ground, TowerStep * TowerRest, Gallery, Gallery, Roof, Terrace, Terrace, Finale };
+        public static readonly double[] CheckpointZ = { 9, 40.45, 63.65, 97.5, 102, 128, (MintLandingZ0 + MintLandingZ1) / 2, (BalconyZ0 + BalconyZ1) / 2 };
+        public static readonly double[] CheckpointBoxX = { 0, 4 * TowerLaneX, 0, 0, 0, 0, 0, 0 },
+                                        CheckpointBoxZ = { 0, 3.9, 0, 0, 0, 0, 0, 0 };
         public const double CheckpointBoxTall = 3;
+        public static readonly double[] CheckpointFloorX0 = { ForecourtX0, 0, J1X0, LandingX0, ApronX0, TerraceX0, MintLandingX0, BalconyX0 },
+                                        CheckpointFloorX1 = { ForecourtX1, 0, J1X1, LandingX1, ApronX1, TerraceX1, MintLandingX1, BalconyX1 },
+                                        CheckpointFloorZ0 = { ForecourtZ0, 0, J1Z0, LandingZ0, ApronZ0, TerraceZ0, MintLandingZ0, BalconyZ0 },
+                                        CheckpointFloorZ1 = { ForecourtZ1, 0, J1Z1, LandingZ1, ApronZ1, TerraceZ1, MintLandingZ1, BalconyZ1 };
 
         // ------------------------------------------------------------------ beats
 
-        // The twenty beats (spec v5 section 5), first match wins, min.y near the floor for RoundPrewarm. BeatName is the spec's key
-        // (bot reports, CSV columns), BeatLabel the HUD's words ("N place" as the other maps); the box is inclusive like
-        // SectionBeat. The stair's box takes in the east gallery, the balcony's the door wall.
-        public const int BeatForecourt = 0, BeatCoins = 1, BeatLowPath = 2, BeatJ1 = 3, BeatWalkway = 4, BeatClimb = 5, BeatRoof = 6,
-                         BeatCourt = 7, BeatStrip = 8, BeatStair = 9, BeatTerrace = 10, BeatChandeliers = 11, BeatCarts = 12,
-                         BeatMintLanding = 13, BeatRamp = 14, BeatMintLine = 15, BeatScales = 16, BeatBalcony = 17, BeatBoard = 18,
-                         BeatRunout = 19;
+        // The thirteen beats A..M (R928, spec v6 1's table), first match wins, min.y near the floor for RoundPrewarm. BeatName is
+        // the spec's key (bot reports, CSV columns), BeatLabel the HUD's words; the box is inclusive like SectionBeat. The beats
+        // tile the way along z and take the full width of the hall (the mint hall's, the corridor's) there, so a fall is
+        // counted to the beat it left; the climb's box takes in the face and 0.6 m past it up to 8.6 (a climber topping out),
+        // the balcony's the door wall.
+        public const int BeatForecourt = 0, BeatCoins = 1, BeatJ1 = 2, BeatBridge = 3, BeatClimb = 4, BeatRoof = 5, BeatTerrace = 6,
+                         BeatScales = 7, BeatMintLanding = 8, BeatRamp = 9, BeatBalcony = 10, BeatBoard = 11, BeatRunout = 12;
         public static readonly string[] BeatName =
         {
-            "forecourt", "coins", "lowpath", "j1", "walkway", "climb", "roof", "court", "strip", "stair", "terrace",
-            "chandeliers", "carts", "mintlanding", "ramp", "mintline", "scales", "balcony", "board", "runout",
+            "forecourt", "coins", "j1", "bridge", "climb", "roof", "terrace", "scales", "mintlanding", "ramp", "balcony", "board",
+            "runout",
         };
         public static readonly string[] BeatLabel =
         {
-            "0 앞뜰", "1 금화 더미", "1 금고 회랑", "J1 둘째 갈림", "2 체스 시계 길", "2 서랍장 벽", "2 금고 지붕",
-            "2 왕관 프레스 마당", "2 파일 바꾸기 판", "2 계단 · 동쪽 회랑", "J2 셋째 갈림", "3 샹들리에", "3 보물 수레",
-            "4 조폐소 마루", "4 금화 비탈길", "4 주화 압인 라인", "4 황금 저울", "5 원형 금고문", "5 체스 함정판", "6 7랭크 아치",
+            "0 앞뜰", "1 금화 더미와 보석", "쉼터", "2 금화 다리와 망치", "3 서랍장 벽", "3 서랍과 바람", "저울 앞", "4 거대한 저울",
+            "조폐소 마루", "5 금화 비탈길", "5 원형 금고문", "5 체스 함정판", "6 7랭크 아치",
         };
         public static readonly double[] BeatX0 =
         {
-            -22, -4.8, -22, -22, WalkX0, WalkX0, V1X0, J1X1, StripX0 - RailThick, StripX0 - RailThick, TerraceWestX0,
-            -12, 7, MintLandingX0, RampX0 - RailThick, MintLineX0, ScaleRoomX0, BalconyX0, BoardX0, -RunoutHalf,
+            HallX0, HallX0, HallX0, HallX0, HallX0, HallX0, HallX0, HallX0, HallX0, -MintHallHalf, -MintHallHalf, BoardX0, -RunoutHalf,
         };
-        public static readonly double[] BeatY0 = { -1, -1, -1, 3, 3, 3, 7, 3, 3, 3, 5, 4, 5, 5, 5, 7, 7, 11, 11, 11 };
+        public static readonly double[] BeatY0 = { -1, -1, 3, 3, 3, 7, 5, 4, 5, 5, 7, 7, 7 };
         public static readonly double[] BeatZ0 =
         {
-            0, 18, 18, 48.7, 58.7, 81, 87, J1Z0 - RailThick, 67, 91, 101,
-            ChasmZ0, ChasmZ0, MintLandingZ0, RampZ0, RampZ1, ScaleRoomZ0, BalconyZ0, BoardZ0, RunoutZ0,
+            0, ForecourtZ1, J1Z0, BridgeZ0, LandingZ0, FaceZ, TerraceZ0, ChasmZ0, MintLandingZ0, RampZ0, BalconyZ0, BoardZ0, RunoutZ0,
         };
         public static readonly double[] BeatX1 =
         {
-            8, 4.8, -16, J1X1, WalkX1, WalkX1, V1X1, CourtX1 + RailThick, StripX1 + RailThick, HallX1, HallX1,
-            -4, 20, HallX1, RampX1 + RailThick, MintLineX1, ScaleRoomX1, BalconyX1, BoardX1, RunoutHalf,
+            HallX1, HallX1, HallX1, HallX1, HallX1, HallX1, HallX1, HallX1, HallX1, MintHallHalf, MintHallHalf, BoardX1, RunoutHalf,
         };
-        public static readonly double[] BeatY1 = { 6, 6, 8, 10, 12, 8.6, 12, 17, 10, 10, 12, 12, 12, 12, 11, 14, 14, 18, 18, RunoutWallTop };
+        public static readonly double[] BeatY1 = { 6, 6, 10, 12, 8.6, 12, 12, 12, 12, 11, 14, 14, RunoutWallTop };
         public static readonly double[] BeatZ1 =
         {
-            18, 48.7, 53.5, 58.7, 81, 87.6, 109, 67, 91, GalleryZ1, TerraceZ1,
-            ChasmZ1, ChasmZ1, MintLandingZ1, RampZ1, MintLineZ1, ScaleRoomZ1, DoorWallZ1, BoardZ1, ExitZ,
+            ForecourtZ1, J1Z0, J1Z1, BridgeZ1, FaceZ + 0.6, RoofZ1, TerraceZ1, ChasmZ1, MintLandingZ1, RampZ1, DoorWallZ1, BoardZ1, ExitZ,
         };
 
         // The first beat holding the point, or -1.
@@ -245,46 +201,40 @@ namespace ChessFight.Network
 
         // ------------------------------------------------------------------ the progress path
 
-        // P0..P31, one route for both teams (white = black) up the vault's middle: the east coin lane, J1, the walkway, the climb
-        // (a vertical leg), the roof, the hop, the drop (a vertical leg), the terrace, the chasm's spine (P22-P23: no floor under
-        // it, between the chandeliers and the carts), the mint landing, the ramp, the minting line and the scale room, up the
-        // pans' side (a vertical leg), the balcony, the doorway, the board and the runout. RouteLeg[i] is the beat of the leg from
-        // Pi to Pi+1 (ProgressPath's "section of the leg that starts at each point"). About 230 m; off the chasm's spine the widest
-        // gap is the hop's 0.85 m. P3..P9 stand on the rows' tops (TowerTop, TowerZ: the Core test holds them to it), P19..P21 on
-        // the drop opening's middle line. Every branch's walking line projects onto it in z order (RouteAlong, as ProgressPath).
-        // R927 (v5 5): the pans' vertical leg stands at the balcony's edge (z BalconyZ0, P27-P28), not under the pans' middle (z
-        // PanZ): from there the leg on to the doorway ran 2.5 m over nothing (the pans stand either side of the middle line).
-        // The board's leg ends on file e's middle (P30, BoardSquareX(5)), not at x 0: that is the 2 cm seam between files d and
-        // e, where SectionValidator's one ray down finds no tile and measured rank 1 to rank 8 as a 9 m gap. The doorway's P29
-        // stays at x 0 (its sill is flat only within 0.48 m of the middle); the leg is over file e from rank 2 on.
+        // P0..P26 (R928, v6 1), one route for both teams (white = black), one polyline up the vault's middle: the forecourt, the
+        // east coin lane (P3..P9 on the rows' tops, TowerTop and TowerZ: the Core test holds them to it), J1, the bridge's coins
+        // through their centres (P12..P14), the landing, the climb (a vertical leg at the face's foot), the roof's walk and 0.6
+        // m on past its north edge, the drop (a vertical leg), the terrace, the scales' spine (P20-P21, RouteChasmLeg: no floor
+        // under it, between the pans' columns - an IntendedGap), the mint landing, the ramp, the balcony to the doorway at x 0,
+        // the board and the runout. RouteLeg[i] is the beat of the leg from Pi to Pi+1 (ProgressPath's "section of the leg that
+        // starts at each point"): every leg is named by its own beat. About 208 m; off the spine the widest gap is the coins'
+        // 0.85 m. The board's leg ends on file e's middle (P25, BoardSquareX(5)), not at x 0: that is the 2 cm seam between
+        // files d and e, where SectionValidator's one ray down finds no tile (R927); the leg is over file e from rank 2 on.
         public static readonly double[] RouteX =
         {
             0, 0, TowerLaneX, TowerLaneX, TowerLaneX, TowerLaneX, TowerLaneX, TowerLaneX, TowerLaneX, TowerLaneX, TowerLaneX,
-            HammerAxleX, HammerAxleX, HammerAxleX, HammerAxleX, HammerAxleX, ShelfX, ShelfX, ShelfX,
-            (DropX0 + DropX1) / 2, (DropX0 + DropX1) / 2, (DropX0 + DropX1) / 2, 0, 0, 0, 0, 0, 0, 0, 0, BoardSquareX(5), ExitX,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, BoardSquareX(5), ExitX,
         };
         public static readonly double[] RouteY =
         {
-            Ground, Ground, Ground, .5, 1, 1.5, 2, 2.5, 3, 3.5, Gallery, Gallery, Gallery, Gallery, Roof, Roof, Roof, Roof,
-            RoofHigh, RoofHigh, RoofHigh, Terrace, Terrace, Terrace, Terrace, Mint, Mint, Mint, Finale, Finale, Finale, ExitY,
+            Ground, Ground, Ground, .5, 1, 1.5, 2, 2.5, 3, 3.5, Gallery,
+            Gallery, Gallery, Gallery, Gallery, Gallery, Gallery, Roof, Roof, Terrace, Terrace, Terrace, Terrace, Finale, Finale, Finale, ExitY,
         };
         public static readonly double[] RouteZ =
         {
-            0, 9, 17.6, 20.65, 25.0, 29.15, 34.10, 38.95, 42.75, 46.45, 49.3, WalkZ0, WalkZ1, ClimbStandZ, ClimbStandZ, (V1Z0 + ApronZ1) / 2,
-            ShelfZ0, HopZ0, 104.3, 108.8, 109.6, 109.6, 115, ChasmZ1, MintLandingZ1, RampZ1, ScaleRoomZ0, BalconyZ0, BalconyZ0,
+            0, 9, 17.6, 21.55, 27.65, 33.45, 40.45, 47.3, 52.575, 57.7, J1Z0 + 0.6,
+            BridgeZ0, 71.45, 80.75, 90.05, BridgeZ1, ClimbStandZ, ClimbStandZ, RoofZ1 + 0.6, RoofZ1 + 0.6, ChasmZ0, ChasmZ1, MintLandingZ1, RampZ1,
             DoorZ, BoardZ1, ExitZ,
         };
         public static readonly int[] RouteLeg =
         {
             BeatForecourt, BeatForecourt,
             BeatCoins, BeatCoins, BeatCoins, BeatCoins, BeatCoins, BeatCoins, BeatCoins, BeatCoins,
-            BeatJ1, BeatWalkway, BeatClimb, BeatClimb,
-            BeatRoof, BeatRoof, BeatRoof, BeatRoof, BeatRoof, BeatRoof,
-            BeatTerrace, BeatTerrace, BeatTerrace,
-            BeatMintLanding, BeatRamp, BeatMintLine, BeatScales, BeatScales, BeatBalcony, BeatBoard, BeatRunout,
+            BeatJ1, BeatBridge, BeatBridge, BeatBridge, BeatBridge, BeatClimb, BeatClimb,
+            BeatRoof, BeatTerrace, BeatTerrace, BeatScales, BeatMintLanding, BeatRamp, BeatBalcony, BeatBoard, BeatRunout,
         };
-        // The leg over the chasm (P22-P23): the spine between fork 3's branches, with no floor under it.
-        public const int RouteChasmLeg = 22;
+        // The leg over the chasm (P20-P21): the scales' spine between the pans' columns, with no floor under it.
+        public const int RouteChasmLeg = 20;
 
         // Metres along the route to its point nearest (x, y, z) - ProgressPath.Along's rule, in double - and the leg it lies on.
         public static double RouteAlong(double x, double y, double z, out int leg)
@@ -345,6 +295,9 @@ namespace ChessFight.Network
 
         static double Clamp(double x, double a, double b) => x < a ? a : x > b ? b : x;
 
+        // How far a round rim of radius r falls back from its foremost point, d off its middle line (R928).
+        static double RimSetback(double r, double d) => r - Math.Sqrt(Math.Max(0, r * r - d * d));
+
         // The Warn blink: 4 Hz, the same on every PC.
         public static bool Blink(double t) => ((long)Math.Floor(t * 8.0) & 1) == 0;
 
@@ -355,7 +308,7 @@ namespace ChessFight.Network
         public const double Gravity = 9.81, RiseGravity = Gravity * 1.4, FallGravity = RiseGravity * 1.15, JumpUpSpeed = 4.9,
                             LandingKnockdown = 9, GetUpSeconds = 0.2;
 
-        // Seconds in the air landing on a top dh higher.
+        // Seconds in the air landing on a top dh higher (lower: negative).
         public static double JumpAirSeconds(double dh)
         {
             const double g = RiseGravity, gf = FallGravity, v = JumpUpSpeed;
@@ -381,31 +334,85 @@ namespace ChessFight.Network
 
         public static double LandingImpact(double drop) => Math.Sqrt(2 * Gravity * Math.Max(0, drop));
 
+        // R928: the Pawn Rush dive (PawnRushPhysicsParams diveBoost, diveLift, diveMaxSpeed; RagdollPawn.Dive). Pressed in the
+        // air it sets the speed along the dive to that speed + DiveBoost (DiveMaxSpeed at most) and adds a quarter of DiveLift
+        // to the climb; the body then holds itself flat on its front, falls under the same pull and lands sliding on its chest,
+        // the chest DiveChest ahead of the hips. DiveAfter: how soon after take-off a careful player dives - the first 0.12 s
+        // still count as the floor (RagdollPawn's coyote time), and a dive from the floor is only a low hop.
+        public const double DiveBoost = 3, DiveLift = 2.2, DiveMaxSpeed = 8, DiveAfter = 0.2, DiveChest = 0.4;
+
+        // How far along the hips go until they are back down at `rise` over the take-off (lower: negative), from a jump at v:
+        // alone (0 if they never get that high), and diving `after` seconds after take-off (0 the same; a dive pressed after
+        // the jump has come down past `rise` changes nothing). In closed form: the bots ask it every physics step.
+        public static double JumpReach(double rise, double v) => rise >= JumpApex ? 0 : v * JumpAirSeconds(rise);
+
+        public static double JumpDiveReach(double rise, double v, double after = DiveAfter)
+        {
+            if (rise >= JumpApex) return 0;
+            double a = Math.Max(0, after);
+            if (a >= JumpAirSeconds(rise)) return JumpReach(rise, v);
+            // The jump's own arc up to the dive.
+            double top = JumpUpSpeed / RiseGravity, y, vy;
+            if (a <= top)
+            {
+                y = JumpUpSpeed * a - RiseGravity * a * a / 2;
+                vy = JumpUpSpeed - RiseGravity * a;
+            }
+            else
+            {
+                double d = a - top;
+                y = JumpApex - FallGravity * d * d / 2;
+                vy = -FallGravity * d;
+            }
+            // The dive: on along it faster, a little lift, then up (if still rising) and down to `rise`.
+            double vx = Math.Max(v, Math.Min(v + DiveBoost, DiveMaxSpeed));
+            vy += DiveLift / 4;
+            double air;
+            if (vy > 0)
+            {
+                double high = y + vy * vy / (2 * RiseGravity);
+                if (high < rise) return 0;
+                air = vy / RiseGravity + Math.Sqrt(2 * (high - rise) / FallGravity);
+            }
+            else
+            {
+                if (y < rise) return 0;
+                air = (vy + Math.Sqrt(vy * vy + 2 * FallGravity * (y - rise))) / FallGravity;
+            }
+            return v * a + vx * air;
+        }
+
         // The king's run (ChessPieces: Move 0.8, the slowest piece that jumps) and how far it carries onto a TowerStep higher
         // top: 2.0 m/s, 1.149 m. Every take-off edge and landing opening is sized so the king makes it from anywhere in it.
+        // R928: KingLevelReach, how far it carries onto a level top (1.379 m): the bridge's seams and the scales' level gaps.
         public static double KingRunSpeed => ChessPieces.Stats(PieceKind.King).Move * RunSpeed;
 
         public static double KingReach => KingRunSpeed * JumpAirSeconds(TowerStep);
 
-        // ------------------------------------------------------------------ V01 coin stacks (risky fork 1)
+        public static double KingLevelReach => KingRunSpeed * JumpAirSeconds(0);
+
+        // ------------------------------------------------------------------ V01 coin stacks (B)
 
         // Two lanes at x +-TowerLaneX of TowerCount rows of ridged stacks (standing up from KillY1, NoClimb, CourseFloor tops)
         // between the forecourt's edge (TowerFieldZ0) and J1 (TowerFieldZ1), one TowerStep higher per row; J1 is the eighth step.
         // The edge gap along the lane line is TowerGap everywhere; the diameters shrink after the rest (row TowerRest, two stacks
-        // at x +-TowerLaneX overlapping 0.6 m, a 2.37 m neck at x 0, CP1), so the last hops are the hardest. The forecourt's
+        // at x +-TowerLaneX overlapping 1.1 m, a 3.91 m neck at x 0, CP1), so the last hops are the hardest. The forecourt's
         // take-off edges are open for |x -+ TowerLaneX| <= TowerTakeoffHalf, J1's landings for <= J1LandingHalf: the most off the
-        // lane line that the king's reach (KingReach) allows onto row 1 (Ø3.6) and from row 7 (Ø2.8), in 0.05 m steps.
-        // R927: TowerTakeoffHalf 1.0 -> 0.95 (spec v3 kept R725's 1.0): 1.0 m off the line row 1's round top lies 1.153 m from
-        // the edge, past the king's 1.149 m; at 0.95 it is 1.121 m.
+        // lane line that the king's reach (KingReach) allows onto row 1 and from row 7, in 0.05 m steps.
+        // R928 (v6 2): the lanes at +-3.2 (was 2.2) and every diameter x1.5 ({3.6, 3.4, 3.2, 5.0, 3.0, 2.9, 2.8}); the gap and
+        // the step stay, so the hops are v5's and the tops roomier. The openings follow the bigger stacks: TowerTakeoffHalf 0.95
+        // -> 1.2 (row 1 Ø5.4: 1.131 m to its round top there, 1.157 m at 1.25, the king's reach 1.149 m), J1LandingHalf 0.85 ->
+        // 1.05 (row 7 Ø4.2: 1.131 m, 1.161 m at 1.1).
         public const int TowerCount = 7, TowerRest = 4;
-        public const double TowerLaneX = 2.2, TowerGap = 0.85, TowerStep = 0.5, TowerFieldZ0 = ForecourtZ1, TowerFieldZ1 = J1Z0,
-                            TowerTakeoffHalf = 0.95, J1LandingHalf = 0.85, TowerBottom = KillY1;
-        public static readonly double[] TowerDiameters = { 3.6, 3.4, 3.2, 5.0, 3.0, 2.9, 2.8 };
+        public const double TowerLaneX = 3.2, TowerGap = 0.85, TowerStep = 0.5, TowerFieldZ0 = ForecourtZ1, TowerFieldZ1 = J1Z0,
+                            TowerTakeoffHalf = 1.2, J1LandingHalf = 1.05, TowerBottom = KillY1;
+        public static readonly double[] TowerDiameters = { 5.4, 5.1, 4.8, 7.5, 4.5, 4.35, 4.2 };
 
         // Row k's diameter, k = 1..TowerCount.
         public static double TowerDiameter(int k) => TowerDiameters[k - 1];
 
-        // Row k's centre, k = 1..TowerCount: each row TowerGap past the last's far edge.
+        // Row k's centre, k = 1..TowerCount: each row TowerGap past the last's far edge (21.55, 27.65, 33.45, 40.45, 47.3,
+        // 52.575, 57.7).
         public static double TowerZ(int k)
         {
             double z = TowerFieldZ0;
@@ -428,11 +435,7 @@ namespace ChessFight.Network
 
         // The gap between a flat edge TowerGap off row k's edge and row k's round top, d metres off the lane line: the forecourt's
         // edge before row 1, J1's after row TowerCount.
-        public static double EdgeGapOffLine(int k, double d)
-        {
-            double r = TowerDiameter(k) / 2;
-            return TowerGap + r - Math.Sqrt(Math.Max(0, r * r - d * d));
-        }
+        public static double EdgeGapOffLine(int k, double d) => TowerGap + RimSetback(TowerDiameter(k) / 2, d);
 
         // R927 (v5 3.1, the v4 "hydraulic coin rows"): rows TowerPistonFirst..TowerCount of both lanes ride pistons - each moving
         // stack a VaultMover (vertical travel) carrying its top part (a convex cylinder TowerPistonCapTall tall, CourseFloor, NoClimb)
@@ -512,242 +515,169 @@ namespace ChessFight.Network
             return TowerHopOk(k - 1, side, t + TowerHopWarnSeconds, RunSpeed) ? Cue.Go : Cue.Warn;
         }
 
-        // ------------------------------------------------------------------ V14 the gold key (risky fork 1, v5 3.2)
+        // ------------------------------------------------------------------ V14' the gem pendulums (B; R928, v6 2: v5's gold key, three times)
 
-        // A gold key hangs from a gantry beam over the coin field and swings across both lanes in the gap between rows KeyRow and
-        // KeyRow + 1: the pivot (KeyPivotX, KeyPivotY, KeyPivotZ, the gap's middle), a KeyShaft shaft and at its bottom a bit
-        // KeyBitWide (x) x KeyBitTall (y) x KeyBitDeep (z) whose centre hangs KeyShaft under the pivot, turned about +z by KeyAngle
-        // (KeyAmplitude sin 2 pi t / KeyPeriod; positive is Unity's turn about +z, swinging the bit east): 6.6 m/s at the bottom.
-        // The hit: one YardImpact shell KeyShellBeyond round the bit, along the swing (alongShare 1), KeyPush (at most KeyPush) and
-        // KeyLift up, always a knockdown (KeyKnockdown), let through while overlapping - off the stack into the pit, CP1. A lamp
-        // at each lane's edge on row KeyRow: Stop while the bit is within reach of the lane's line, Go while its next pass is
-        // KeyGoSeconds and more away, Warn between. The bow ring, the shaft, the bit's teeth and the gantry beam are NoClimb
-        // pictures and parts.
-        public const int KeyRow = 5;
-        public const double KeyPivotX = 0, KeyPivotY = 9.3, KeyShaft = 6.0, KeyBitWide = 1.4, KeyBitTall = 1.2, KeyBitDeep = 0.6,
-                            KeyAmplitude = 40, KeyPeriod = 4.0, KeyPhase = 0, KeyShellBeyond = 0.1, KeyPush = 6, KeyLift = 1.5,
-                            KeyKnockdown = 1.0, KeyGoSeconds = 0.9;
+        // GemCount gems hang over the coin field on the middle line x GemPivotX, gem i in the gap after row GemRow[i] (between
+        // rows 2-3, 4-5 and 6-7): the pivot (GemPivotX, GemPivotY(i), GemPivotZ(i), the gap's middle), a rigid GemShaft shaft and
+        // at its bottom the gem, a grey NoClimb convex solid GemWide[i] across (x) by GemTall[i] (y) and at most GemDeep along z,
+        // whose centre hangs GemShaft under the pivot, turned about +z by GemAngle (GemAmplitude sin 2 pi (t + GemPhase[i]) /
+        // GemPeriod[i]; positive is Unity's turn about +z, swinging the gem east), across both lanes. GemName is its cut: the
+        // ruby a brilliant (a wide crown cone over a pointed pavilion), the emerald a chamfered slab, the diamond an octahedron.
+        // The pivot's height puts the gem's centre GemOverTop over the higher row's top (row GemRow[i] + 1, at rest) where it
+        // crosses a lane's line. The hit, as v5's key had it: one YardImpact shell GemShellBeyond round the gem, along the swing
+        // (alongShare 1), GemPush (at most GemPush) and GemLift up, always a knockdown (GemKnockdown), let through while
+        // overlapping - off the stack into the pit, CP0 or CP1. A lamp at each lane's edge on row GemRow[i] (the take-off row;
+        // row 6's ride its piston): Stop while the gem is within reach of the lane's line, Go while its next pass is GemGoSeconds
+        // and more away, Warn between. Chains, hook and setting are pictures.
+        // GemPhase (the Core test "Royal vault gems" prints the windows): the emerald and the diamond swing on the pistons' 4 s;
+        // the lanes' pistons and a gem's two sides are both half a cycle apart, so one phase serves both lanes. Each is timed to
+        // sweep back over a lane early in that lane's hop window and to stay away to the window's end - "the gem passes, then
+        // go": every 4 s each lane has one stretch of 1.27 s (at a run; spec v6 2 asks for 0.8 s and more) in which a run hop
+        // both lands (TowerHopOk) and clears the gem (GemHopClear), out of the pistons' own 1.82 and 2.13 s. (Timed to hang over
+        // the far lane through the whole window - GemPhase 2.4 and 0.7 - the gems would take nothing from a careful hop.) The
+        // ruby swings over fixed rows on its own 3.4 s: a lane is clear for a run hop 1.5 s of every period.
+        public const int GemCount = 3;
+        public static readonly int[] GemRow = { 2, 4, 6 };
+        public static readonly string[] GemName = { "ruby", "emerald", "diamond" };
+        public static readonly double[] GemWide = { 1.5, 1.8, 1.5 }, GemTall = { 1.6, 1.3, 1.5 }, GemPeriod = { 3.4, 4.0, 4.0 },
+                                        GemPhase = { 0.0, 1.85, 0.0 };
+        public const double GemPivotX = 0, GemShaft = 8.0, GemAmplitude = 40, GemOverTop = 0.75, GemDeep = 0.6, GemShellBeyond = 0.1,
+                            GemPush = 6, GemLift = 1.5, GemKnockdown = 1.0, GemGoSeconds = 0.9;
 
-        // The pivot's z: the middle of the gap between rows KeyRow and KeyRow + 1 (40.875).
-        public static double KeyPivotZ => (TowerFarZ(KeyRow) + TowerZ(KeyRow + 1) - TowerDiameter(KeyRow + 1) / 2) / 2;
+        // The gem swinging in the gap after row k, or -1.
+        public static int GemAfterRow(int k) => Array.IndexOf(GemRow, k);
 
-        // Degrees the key is turned about +z (the bit east of the pivot for positive).
-        public static double KeyAngle(double t) => KeyAmplitude * Math.Sin(2 * Math.PI * Wrap(t + KeyPhase, KeyPeriod) / KeyPeriod);
+        // The pivot's z: the middle of the gap after row GemRow[i] (30.625, 44.625, 55.175).
+        public static double GemPivotZ(int i) => TowerFarZ(GemRow[i]) + TowerGap / 2;
 
-        // The bit's centre.
-        public static double KeyBitX(double t) => KeyPivotX + KeyShaft * Math.Sin(KeyAngle(t) * Math.PI / 180);
+        // Degrees from hanging down at which the gem's centre is over a lane's line (23.58).
+        public static double GemLaneAngle => Math.Asin(TowerLaneX / GemShaft) * 180 / Math.PI;
 
-        public static double KeyBitY(double t) => KeyPivotY - KeyShaft * Math.Cos(KeyAngle(t) * Math.PI / 180);
+        // The pivot's height (9.58, 10.58, 11.58): the gem's centre GemOverTop over the higher row's top at the lane's line.
+        public static double GemPivotY(int i) => TowerTop(GemRow[i] + 1) + GemOverTop + GemShaft * Math.Cos(GemLaneAngle * Math.PI / 180);
 
-        // Half the bit's width across x, turned with the key.
-        public static double KeyBitHalfX(double t)
+        // Degrees gem i is turned about +z (the gem east of the pivot for positive).
+        public static double GemAngle(int i, double t) =>
+            GemAmplitude * Math.Sin(2 * Math.PI * Wrap(t + GemPhase[i], GemPeriod[i]) / GemPeriod[i]);
+
+        // The gem's centre.
+        public static double GemX(int i, double t) => GemPivotX + GemShaft * Math.Sin(GemAngle(i, t) * Math.PI / 180);
+
+        public static double GemY(int i, double t) => GemPivotY(i) - GemShaft * Math.Cos(GemAngle(i, t) * Math.PI / 180);
+
+        // Half the gem's width across x, turned with the shaft (its GemWide x GemTall box).
+        public static double GemHalfX(int i, double t)
         {
-            double a = KeyAngle(t) * Math.PI / 180;
-            return KeyBitWide / 2 * Math.Abs(Math.Cos(a)) + KeyBitTall / 2 * Math.Abs(Math.Sin(a));
+            double a = GemAngle(i, t) * Math.PI / 180;
+            return GemWide[i] / 2 * Math.Abs(Math.Cos(a)) + GemTall[i] / 2 * Math.Abs(Math.Sin(a));
         }
 
-        // Whether the bit's shell reaches within BodyHalf of the line x = laneX.
-        public static bool KeyAtLane(double laneX, double t) => Math.Abs(KeyBitX(t) - laneX) < KeyBitHalfX(t) + KeyShellBeyond + BodyHalf;
+        // Whether the gem's shell reaches within BodyHalf of the line x = laneX.
+        public static bool GemAtLane(int i, double laneX, double t) =>
+            Math.Abs(GemX(i, t) - laneX) < GemHalfX(i, t) + GemShellBeyond + BodyHalf;
 
-        // Seconds until the bit next reaches the lane's line (0.01 s steps; 0 while it is there, a whole period if never).
-        public static double KeyClearFor(double laneX, double t)
+        // Seconds until the gem next reaches the lane's line (0.01 s steps; 0 while it is there, a whole period if never).
+        public static double GemClearFor(int i, double laneX, double t)
         {
-            if (KeyAtLane(laneX, t)) return 0;
-            for (double s = 0.01; s < KeyPeriod; s += 0.01) if (KeyAtLane(laneX, t + s)) return s;
-            return KeyPeriod;
+            if (GemAtLane(i, laneX, t)) return 0;
+            for (double s = 0.01; s < GemPeriod[i]; s += 0.01) if (GemAtLane(i, laneX, t + s)) return s;
+            return GemPeriod[i];
         }
 
-        // The lane lamp on row KeyRow (side SideWest or SideEast).
-        public static Cue KeyCue(int side, double t)
+        // The lane lamp on row GemRow[i] (side SideWest or SideEast).
+        public static Cue GemCue(int i, int side, double t)
         {
-            double clear = KeyClearFor(side * TowerLaneX, t);
-            return clear <= 0 ? Cue.Stop : clear >= KeyGoSeconds ? Cue.Go : Cue.Warn;
+            double clear = GemClearFor(i, side * TowerLaneX, t);
+            return clear <= 0 ? Cue.Stop : clear >= GemGoSeconds ? Cue.Go : Cue.Warn;
         }
 
-        // The z band the bit's shell sweeps.
-        public static double KeyBandZ0 => KeyPivotZ - KeyBitDeep / 2 - KeyShellBeyond;
+        // The z band the gem's shell sweeps.
+        public static double GemBandZ0(int i) => GemPivotZ(i) - GemDeep / 2 - GemShellBeyond;
 
-        public static double KeyBandZ1 => KeyPivotZ + KeyBitDeep / 2 + KeyShellBeyond;
+        public static double GemBandZ1(int i) => GemPivotZ(i) + GemDeep / 2 + GemShellBeyond;
 
-        // Whether a run hop off row KeyRow's far edge on lane `side` pressed at t at speed v keeps its body (BodyHalf either way of
-        // the hips) out of the bit's reach: from its front meeting the band (before the take-off) to its back leaving it, every
-        // 0.01 s, the bit stays off the lane.
-        public static bool KeyHopClear(int side, double t, double v)
+        // Whether a run hop off row GemRow[i]'s far edge on lane `side` pressed at t at speed v keeps its body (BodyHalf either
+        // way of the hips) out of the gem's reach: from its front meeting the band (before the take-off) to its back leaving it,
+        // every 0.01 s, the gem stays off the lane.
+        public static bool GemHopClear(int i, int side, double t, double v)
         {
-            double edge = TowerFarZ(KeyRow), lane = side * TowerLaneX;
-            double from = (KeyBandZ0 - BodyHalf - edge) / v, until = (KeyBandZ1 + BodyHalf - edge) / v;
-            for (double s = from; s < until; s += 0.01) if (KeyAtLane(lane, t + s)) return false;
-            return !KeyAtLane(lane, t + until);
+            double edge = TowerFarZ(GemRow[i]), lane = side * TowerLaneX;
+            double from = (GemBandZ0(i) - BodyHalf - edge) / v, until = (GemBandZ1(i) + BodyHalf - edge) / v;
+            for (double s = from; s < until; s += 0.01) if (GemAtLane(i, lane, t + s)) return false;
+            return !GemAtLane(i, lane, t + until);
         }
 
-        // ------------------------------------------------------------------ V02' lifting gold bars (safe fork 1)
-
-        // Three Ø BarDiameter bars across the low path (BarLength, between bearing posts in the wall and rail lines), each lifted
-        // and dropped between a low pose (top 0.45: jump it) and a high pose (bottom 1.35: run under it, a standing piece being
-        // HammerBodyTop tall): low hold, rise (smoothstep), high hold, fall. Bar k runs 0.7 k s ahead of bar 1 (BarPhase), so a
-        // walker meets changing states, not a green wave. The hit is live only while a bar moves: a knockdown, a push straight
-        // back (-z, no lift), a per-body cooldown and a let-through so a pawn floored under a falling bar is not pinned. BarLift
-        // scales the travel: 0 leaves every bar static at the low pose (spec 9's knob; the functions take it as `lift`). R927 (v5
-        // 3.3): the bars stand over the low path's backward belt, so a walker meets them at its ground speed, v + LowBeltSpeed: a
-        // runner's 1.5 m/s is too slow to jump a low bar (BarJumpWindow shuts under 2.08 m/s) and takes them under the high pose;
-        // a sprinter's 2.6 m/s still jumps them.
-        // R927 (v5 C-F1): BarLetThrough 1.0 -> 2.0 s (= BarCooldown): longer than a knockdown, the get-up and the bar's low hold,
-        // so a falling bar cannot catch the floored pawn under it again; the push stays -z.
-        // R927 (v5 3.3): BarPhase {0, 1.2, 2.4} -> {0, 0.7, 1.4}: at a runner's 1.5 m/s on the belt the 1.2 s steps lined the bars
-        // up into a green wave (86 % of the start times met all three in one state, D7's limit is 25 %); 0.7 s steps leave 9 %
-        // at 1.5 m/s and 1 % at a sprinter's 2.6 m/s.
-        public static readonly double[] BarZ = { 20.5, 24.0, 27.5 }, BarPhase = { 0.0, 0.7, 1.4 };
-        public const double BarCycle = 3.6, BarLowHold = 1.3, BarMove = 0.5, BarHighHold = 1.3, BarDiameter = 0.4, BarLength = 6.0,
-                            BarLowCentre = 0.25, BarHighCentre = 1.55, BarLift = 1, BarKnockdown = 1.0, BarPush = 2.5,
-                            BarCooldown = 2.0, BarLetThrough = 2.0, BarWarnSeconds = 0.8;
-
-        // A body overlaps a bar while its hips are within this of the bar's line.
-        public const double BarPassHalf = BodyHalf + BarDiameter / 2;   // 0.5
-
-        static double BarU(int k, double t) => Wrap(t + BarPhase[k], BarCycle);
-
-        // 0 at the low pose .. 1 at the high pose (the travel before BarLift).
-        static double BarRaise(int k, double t)
+        // Whether a run hop off row k (k = 0 the forecourt .. TowerCount) on lane `side` pressed at t at v lands (TowerHopOk) and,
+        // where a gem swings in the gap, clears it (GemHopClear).
+        public static bool CoinHopGoes(int k, int side, double t, double v)
         {
-            double u = BarU(k, t);
-            if (u < BarLowHold) return 0;
-            u -= BarLowHold;
-            if (u < BarMove) return Smooth(u / BarMove);
-            u -= BarMove;
-            if (u < BarHighHold) return 1;
-            return 1 - Smooth((u - BarHighHold) / BarMove);   // peak 1.3 x 1.5 / 0.5 = 3.9 m/s
+            int gem = GemAfterRow(k);
+            return TowerHopOk(k, side, t, v) && (gem < 0 || GemHopClear(gem, side, t, v));
         }
 
-        // The bar's centre over the floor.
-        public static double BarCentre(int k, double t, double lift = BarLift) =>
-            BarLowCentre + lift * (BarHighCentre - BarLowCentre) * BarRaise(k, t);
+        // ------------------------------------------------------------------ the bridge's turning coins (D; R928, v6 3)
 
-        public static bool BarMoving(int k, double t, double lift = BarLift)
+        // BridgeCoinCount coins "RV bridge coin 1..3" carry the way from J1 to the climb landing: BridgeCoinDiameter round,
+        // BridgeCoinThick thick, tops at Gallery, centres on x BridgeCoinX at BridgeCoinZ(i), their rims BridgeSeam apart - from
+        // J1's edge, from each other and from the landing. Each is a VaultMover turning about +y, BridgeCoinAngle = Wrap(
+        // BridgeCoinSpeed[i] t, 360) degrees (positive is Unity's turn about +y: +z toward +x): all turn all the time, each at
+        // its own speed, neighbours opposite ways (rims 0.94, 1.41 and 2.04 m/s). CourseFloor, NoClimb, no rails; a fall is the
+        // pit's, CP2. J1's north edge and the landing's south edge are open only for |x - BridgeCoinX| <= BridgeCrossHalf. A seam
+        // is a hop: BridgeSeam on the middle line, wider off it between the round rims - at most BridgeHopMax within
+        // BridgeHopHalf of the line (under the king's level jump, KingLevelReach). A gear and a pillar under each coin and the
+        // chains between them are pictures.
+        public const int BridgeCoinCount = 3;
+        public const double BridgeCoinX = 0, BridgeCoinDiameter = 9, BridgeCoinThick = 1, BridgeSeam = 0.3, BridgeCrossHalf = 2.5,
+                            BridgeHopHalf = 2, BridgeHopMax = 1.3;
+        public static readonly double[] BridgeCoinSpeed = { 12, -18, 26 };   // deg/s about +y
+
+        // Coin i's centre (71.45, 80.75, 90.05), and the middle of the seam after it (i = 0, 1: 76.1, 85.4).
+        public static double BridgeCoinZ(int i) => BridgeZ0 + BridgeSeam + BridgeCoinDiameter / 2 + i * (BridgeCoinDiameter + BridgeSeam);
+
+        public static double BridgeSeamZ(int i) => BridgeCoinZ(i) + (BridgeCoinDiameter + BridgeSeam) / 2;
+
+        // Degrees coin i is turned about +y.
+        public static double BridgeCoinAngle(int i, double t) => Wrap(BridgeCoinSpeed[i] * t, 360);
+
+        // The speed of coin i's rim, m/s.
+        public static double BridgeCoinRimSpeed(int i) => Math.Abs(BridgeCoinSpeed[i]) * Math.PI / 180 * BridgeCoinDiameter / 2;
+
+        // The coin whose top holds (x, z), or -1.
+        public static int BridgeCoinAt(double x, double z)
         {
-            if (!(lift > 0)) return false;
-            double u = BarU(k, t);
-            return (u >= BarLowHold && u < BarLowHold + BarMove) || u >= BarLowHold + BarMove + BarHighHold;
+            double r = BridgeCoinDiameter / 2;
+            for (int i = 0; i < BridgeCoinCount; i++)
+                if ((x - BridgeCoinX) * (x - BridgeCoinX) + (z - BridgeCoinZ(i)) * (z - BridgeCoinZ(i)) <= r * r) return i;
+            return -1;
         }
 
-        // Seconds the bar still holds the low pose (0 while it is not there; a whole cycle if static).
-        public static double BarLowFor(int k, double t, double lift = BarLift)
-        {
-            if (!(lift > 0)) return BarCycle;
-            double u = BarU(k, t);
-            return u < BarLowHold ? BarLowHold - u : 0;
-        }
+        // How fast coin i carries a rider standing at (x, z), m/s along x and along z (what a rider holds against).
+        public static double BridgeCoinCarryX(int i, double x, double z) => BridgeCoinSpeed[i] * Math.PI / 180 * (z - BridgeCoinZ(i));
 
-        // Seconds the bar still holds the high pose (0 while it is not there; never if static).
-        public static double BarHighFor(int k, double t, double lift = BarLift)
-        {
-            if (!(lift > 0)) return 0;
-            double u = BarU(k, t) - BarLowHold - BarMove;
-            return u >= 0 && u < BarHighHold ? BarHighHold - u : 0;
-        }
+        public static double BridgeCoinCarryZ(int i, double x, double z) => -BridgeCoinSpeed[i] * Math.PI / 180 * (x - BridgeCoinX);
 
-        // Seconds the bar still holds still, low or high (0 while it moves).
-        public static double BarStillFor(int k, double t, double lift = BarLift) => BarLowFor(k, t, lift) + BarHighFor(k, t, lift);
+        // The gap between two neighbouring coins' rims, and between a coin's rim and a straight edge (J1's, the landing's), x
+        // metres off the middle line.
+        public static double BridgeSeamGap(double x) => BridgeSeam + 2 * RimSetback(BridgeCoinDiameter / 2, x);
 
-        // The post lamps: Stop while it moves, Warn in a hold's last BarWarnSeconds, Go otherwise; Off on a static bar.
-        public static Cue BarCue(int k, double t, double lift = BarLift)
-        {
-            if (!(lift > 0)) return Cue.Off;
-            double still = BarStillFor(k, t, lift);
-            return still <= 0 ? Cue.Stop : still <= BarWarnSeconds ? Cue.Warn : Cue.Go;
-        }
+        public static double BridgeEdgeGap(double x) => BridgeSeam + RimSetback(BridgeCoinDiameter / 2, x);
 
-        // When to press jump at speed v (over the floor), as the seconds before the hips reach a low bar's line, in [lo, hi): the
-        // feet stay over its top (BarLowCentre + BarDiameter / 2) from `up` to `down` after take-off, and body and bar overlap for
-        // BarPassHalf either way of the line. lo >= hi: too slow to jump it: under 2.08 m/s (the king must sprint, or run under it
-        // high; on the belt a runner too). At a run [0.308, 0.389), 0.08 s wide; at a sprint [0.247, 0.450).
-        public static void BarJumpWindow(double v, out double lo, out double hi)
-        {
-            double top = BarLowCentre + BarDiameter / 2, apex = JumpApex;
-            double up = (JumpUpSpeed - Math.Sqrt(JumpUpSpeed * JumpUpSpeed - 2 * RiseGravity * top)) / RiseGravity,
-                   down = JumpUpSpeed / RiseGravity + Math.Sqrt(2 * (apex - top) / FallGravity);
-            double half = BarPassHalf / Math.Max(v, 1e-3);
-            lo = up + half;
-            hi = down - half;
-        }
+        // ------------------------------------------------------------------ V04 dial hammers (D)
 
-        // A walker's speed over the floor at z on the low path at v (the belt's carry under it there).
-        public static double LowPathGroundSpeed(double z, double v) => z >= LowBeltZ0 && z < LowBeltZ1 ? v + LowBeltSpeed : v;
-
-        // ------------------------------------------------------------------ V03' vault-door leaves (safe fork 1)
-
-        // Two doors across the low path, each two leaves BulkheadLeafLength long: the west leaf hinged at the hall wall (x
-        // LowPathX0), the east one at the rail (x LowPathX1), both on the door's hinge line BulkheadZ, parked open along +z (z
-        // BulkheadZ..+BulkheadLeafLength) against the wall or rail. A leaf swings shut over its own half at BulkheadLeafAngle =
-        // 90 x BulkheadOut on R725's bulkhead timing: the leaves of a door half a cycle apart (one closes as the other opens),
-        // door 2 half a cycle from door 1. While no leaf moves one half is wide open (its leaf parked) and the other shut; through
-        // each swap the opening slides across the middle and narrows to 1.76 m (both leaves at 45 deg), so a body always fits.
-        // (Spec v3's "one 3 m half is always open" holds outside the swaps only: a leaf is away from its parking 4.6 s of every
-        // 6, so no phasing keeps one of the two parked throughout.) A shove only (no knockdown), push <= BulkheadPush; the
-        // reopening stroke must push a pawn along +z, out of the parking zone, never pin it against the wall or rail (the
-        // component's job).
-        // R927: BulkheadLeg 1.3 -> 1.6 (rest 1.7 -> 1.4): on a 3 m leaf the R725 leg swung the tip at 4.71 m/s at its peak, past
-        // the 3.9 m/s limit; 1.6 s with the same 0.3 s ramps keeps it at 3.62 m/s.
-        public static readonly double[] BulkheadZ = { 31.0, 35.5 }, BulkheadPhase = { 0.0, 3.0 };
-        public const double BulkheadCycle = 6.0, BulkheadLeg = 1.6, BulkheadRamp = 0.3, BulkheadWarnSeconds = 1.0;
-        public const double BulkheadHalfWidth = (LowPathX1 - LowPathX0) / 2, BulkheadLeafLength = 3.0, BulkheadLeafTall = 3.4,
-                            BulkheadLeafThick = 0.4, BulkheadPush = 2.5;
-        public static double BulkheadRest => BulkheadCycle / 2 - BulkheadLeg;   // 1.4 s parked, 1.4 s shut
-
-        static double BU(int b, int side, double t) => Wrap(t + BulkheadPhase[b] + (side > 0 ? BulkheadCycle / 2 : 0), BulkheadCycle);
-
-        // 0 parked .. 1 shut across its half; side -1 the west leaf, +1 the east one.
-        public static double BulkheadOut(int b, int side, double t)
-        {
-            double u = BU(b, side, t), r = BulkheadRest;
-            if (u < r) return 0;
-            u -= r;
-            if (u < BulkheadLeg) return SortingYardRules.Profile(u, BulkheadLeg, BulkheadRamp);
-            u -= BulkheadLeg;
-            if (u < r) return 1;
-            u -= r;
-            return 1 - SortingYardRules.Profile(u, BulkheadLeg, BulkheadRamp);
-        }
-
-        // Degrees from parked along +z (0) to shut across the low path (90).
-        public static double BulkheadLeafAngle(int b, int side, double t) => 90 * BulkheadOut(b, side, t);
-
-        // How far across from its hinge line the leaf reaches.
-        public static double BulkheadLeafReach(int b, int side, double t) =>
-            BulkheadLeafLength * Math.Sin(BulkheadLeafAngle(b, side, t) * Math.PI / 180);
-
-        // Whether a body at x (across from the low path's middle, -3..3) meets a leaf: the leaf of either side reaches across
-        // past the body's near edge (spec v3's rule: wherever along the leaf's sweep the body is, and the leaf's thickness, which
-        // narrows a half by 0.4 m beside its parked leaf, not counted).
-        public static bool BulkheadBlocked(int b, double x, double t) =>
-            BulkheadLeafReach(b, -1, t) > x + BulkheadHalfWidth - BodyHalf || BulkheadLeafReach(b, 1, t) > BulkheadHalfWidth - x - BodyHalf;
-
-        // Seconds a body at x stays clear (0.02 s steps): 0 while blocked, a whole cycle if never.
-        public static double BulkheadClearFor(int b, double x, double t)
-        {
-            if (BulkheadBlocked(b, x, t)) return 0;
-            for (double s = 0.02; s < BulkheadCycle; s += 0.02) if (BulkheadBlocked(b, x, t + s)) return s;
-            return BulkheadCycle;
-        }
-
-        // The floor strip of one half, judged at the half's middle.
-        public static Cue BulkheadCue(int b, int side, double t)
-        {
-            double c = BulkheadClearFor(b, side * BulkheadHalfWidth / 2, t);
-            return c >= BulkheadWarnSeconds ? Cue.Go : c > 0 ? Cue.Warn : Cue.Stop;
-        }
-
-        // ------------------------------------------------------------------ V04 dial hammers (risky fork 2)
-
-        // Two Spinners turning about +x over the walkway, axles HammerAxleAbove over it at HammerAxleX, in the same phase (D4: the
-        // art's pair; R725's half-turn pair let sprinters chain 94 %): nobody chains both in one clear window (it takes 4.7 m/s),
+        // Two Spinners turning about +x over the bridge, axles HammerAxleAbove over it at HammerAxleX, in the same phase (D4: the
+        // art's pair; R725's half-turn pair let sprinters chain 94 %): nobody chains both in one clear window (it takes 4.0 m/s),
         // everyone stops once in the rest cell between their zones. Angle 0 is the head hanging down; positive turns sweep -z at
-        // the bottom. R927 (v5 3.4, the v4 "hammer knock-off"): the hit throws the pawn off the walkway rather than back along it:
+        // the bottom. R927 (v5 3.4, the v4 "hammer knock-off"): the hit throws the pawn off the way rather than back along it:
         // each hammer's one shell pushes mostly sideways, away from the head's middle line (x = HammerAxleX) - HammerAlongShare
         // along the sweep, the knockback HammerSidePush (at most HammerSidePush), HammerLift up, always a knockdown
-        // (HammerKnockdown) - and the walkway has no rails, so a hit ends in the pit and respawns at CP2. The rest cell between the
-        // zones stays untouched. The floor patches (B-G1) cover each zone: x WalkX0 + 0.3..WalkX1 - 0.3, z axle -+ HammerZoneHalf.
-        public static readonly double[] HammerAxleZ = { 65.5, 77.5 };
-        public const double HammerAxleX = (WalkX0 + WalkX1) / 2, HammerDegreesPerSecond = 60, HammerPairSeconds = 0, HammerAxleAbove = 4.4,
+        // (HammerKnockdown) - and the bridge has no rails, so a hit ends in the pit and respawns at CP2.
+        // R928 (v6 3): the axles stand over the bridge's two seams (HammerAxleZ = BridgeSeamZ: 76.1, 85.4; were 65.5, 77.5 over a
+        // walkway), the head hanging down in the seam's crossing, wider than it (HammerAcross / 2 >= BridgeCrossHalf +
+        // BodyHalf). A zone reaches HammerZoneHalf either way of its axle, over the two coins' near parts; the rest cell between
+        // the zones is the middle 2.34 m of coin 2, which turns. The floor turns, so the warning is on lamps by each axle's
+        // posts (HammerCue), not on a floor patch.
+        public static readonly double[] HammerAxleZ = { 76.1, 85.4 };
+        public const double HammerAxleX = BridgeCoinX, HammerDegreesPerSecond = 60, HammerPairSeconds = 0, HammerAxleAbove = 4.4,
                             HammerInner = 2.9, HammerOuter = 4.3, HammerAlong = 2.2, HammerAcross = 6.4, HammerBodyTop = 1.2,
                             HammerBodyMargin = 0.4, HammerKnockdown = 1.0, HammerSidePush = 5.5, HammerAlongShare = 0.25, HammerLift = 1.0;
 
@@ -762,7 +692,7 @@ namespace ChessFight.Network
         public static double HammerBodyHalfAngle =>
             (Math.Acos((HammerAxleAbove - HammerBodyTop) / Corner) + Math.Atan2(HammerAlong / 2, HammerOuter)) * 180 / Math.PI;   // 58.22
 
-        // Half the length of walkway the head sweeps at body height, plus a margin.
+        // Half the length of the way the head sweeps at body height, plus a margin.
         public static double HammerZoneHalf => Math.Sqrt(Corner * Corner - Math.Pow(HammerAxleAbove - HammerBodyTop, 2)) + HammerBodyMargin;   // 3.48
 
         public static bool HammerAtBody(int i, double t)
@@ -792,243 +722,37 @@ namespace ChessFight.Network
         public static Cue HammerCue(int i, double t) =>
             HammerAtBody(i, t) ? Cue.Stop : HammerClearFor(i, t) < 1 ? Cue.Warn : HammerSinceClear(i, t) < 1 ? Cue.Go : Cue.Off;
 
-        // ------------------------------------------------------------------ V05 crown press (safe fork 2)
+        // ------------------------------------------------------------------ V13 the climb face (E)
 
-        // A die as wide as the court (D5: a round die on a round dais could be walked round), drawn as the crown chest on four
-        // chains. The cycle starts at a landing: sit, rise (smoothstep), up, warning, fall. The die's one crush shell (the
-        // builder's YardImpact round it) reaches PressCrushBeyond past its faces and ends and PressCrushBelow under its bottom,
-        // so a standing piece (its top HammerBodyTop over the floor, as the hammers judge it) is clear of that reach only while
-        // the die's bottom stands PressHeadroom over the floor. VaultPressWave is R725's.
-        public const double PressX = (CourtX0 + CourtX1) / 2, PressZ = 59, PressDieAcross = CourtX1 - CourtX0, PressDieAlong = 4.0, PressDieTall = 1.6, PressDrop = 3.8,
-                            PressPeriod = 5.0, PressSit = 0.4, PressRise = 1.0, PressWarnSeconds = 1.2, PressFall = 0.25,
-                            PressBandOut = 1.8, PressWaveSeconds = 0.3, PressWavePush = 4.0, PressWaveLift = 2.0,
-                            PressKnockdown = 1.0, PressCrushPush = 6.0, PressCrushBeyond = 0.15, PressCrushBelow = 0.3;
-        public const double PressHeadroom = HammerBodyTop + PressCrushBelow;   // 1.5
-        public static double PressBandZ0 => PressZ - PressDieAlong / 2 - PressBandOut;   // 55.2
-        public static double PressBandZ1 => PressZ + PressDieAlong / 2 + PressBandOut;   // 62.8
-
-        public enum PressStage { Down, Rising, Up, Warning, Falling }
-
-        public static double PressSinceLanding(double t) => Wrap(t, PressPeriod);
-
-        public static double PressLandsIn(double t) => PressPeriod - PressSinceLanding(t);
-
-        public static PressStage PressAt(double t)
-        {
-            double s = PressSinceLanding(t);
-            if (s < PressSit) return PressStage.Down;
-            if (s < PressSit + PressRise) return PressStage.Rising;
-            if (s < PressPeriod - PressFall - PressWarnSeconds) return PressStage.Up;   // 2.15 s up
-            return s < PressPeriod - PressFall ? PressStage.Warning : PressStage.Falling;
-        }
-
-        // 1 on the floor .. 0 up.
-        public static double PressLowered(double t)
-        {
-            double s = PressSinceLanding(t);
-            if (s < PressSit) return 1;
-            if (s < PressSit + PressRise) return 1 - Smooth((s - PressSit) / PressRise);
-            double f = s - (PressPeriod - PressFall);
-            if (f < 0) return 0;
-            double u = f / PressFall;
-            return u * u;   // lands at 2 x 3.8 / 0.25 = 30.4 m/s
-        }
-
-        // The die's bottom over the court's floor.
-        public static double PressDieBottom(double t) => PressDrop * (1 - PressLowered(t));
-
-        // Whether a body may step into the band now and cross it at the steady speed that takes crossSeconds over the band's
-        // length: a body BodyHalf either way of its middle along z, its front on the band's south edge now (its middle on the
-        // wait line, PressBandZ0 - BodyHalf). Not in the landing's wave; its middle (the wave judges the hips) out of the band
-        // 0.1 s before the next landing; and no part of it within the crush shell's reach while the die's bottom is under
-        // PressHeadroom - checked from its front's way in to its back's way out, at both ends and every 0.05 s between.
-        // R725: it used to put the middle on the band's edge and keep only the middle from under the die, so a sprinter let go
-        // at 0.33 s met the die with its front while the bottom was 1.05 m up (the shell 0.3 m under that), and a runner let go
-        // at 0.30 s had its hips on the band's edge as the wave reached it.
-        public static bool PressSafeToCross(double t, double crossSeconds)
-        {
-            if (!(crossSeconds > 0)) return false;
-            double v = (PressBandZ1 - PressBandZ0) / crossSeconds, middle = PressBandZ0 - BodyHalf;
-            if (PressSinceLanding(t) < PressWaveSeconds || PressLandsIn(t) <= (PressBandZ1 - middle) / v + 0.1) return false;
-            double reach = PressDieAlong / 2 + PressCrushBeyond + BodyHalf;
-            double enter = (PressZ - reach - middle) / v, leave = (PressZ + reach - middle) / v;
-            for (double tau = enter; tau < leave; tau += 0.05) if (PressDieBottom(t + tau) < PressHeadroom) return false;
-            return PressDieBottom(t + leave) >= PressHeadroom;
-        }
-
-        // Stop during the landing's wave; Go while a runner may step in (PressSafeToCross at RunSpeed); Warn from "too late to
-        // step in" through the fall.
-        public static Cue PressCue(double t) => PressSinceLanding(t) < PressWaveSeconds ? Cue.Stop
-            : PressSafeToCross(t, (PressBandZ1 - PressBandZ0) / RunSpeed) ? Cue.Go : Cue.Warn;
-
-        // ------------------------------------------------------------------ V06' backward belts (safe fork 2; the low path, v5 3.3)
-
-        // Belt 0 is the bridge, carrying riders back toward J1 (-x) at BridgeBeltSpeed, its speed counted along +x; belt 1 is the
-        // strip's emerald belt between the leaves, carrying them back (-z) at StripBeltSpeed, counted along +z; belt 2 (R927, v5
-        // 3.3, the v4 "low-path conveyor") the low path's first stretch (x LowPathX0..LowPathX1, z LowBeltZ0..LowBeltZ1) under the
-        // lifting bars, back (-z) at LowBeltSpeed, counted along +z, its slats inked. All always run, constantly, and never faster
-        // than 1.5 m/s (R518). VaultBeltSurface and VaultSlats turn to run along their belt.
-        public const int BeltBridge = 0, BeltStrip = 1, BeltLow = 2, BeltCount = 3;
-        public const double BridgeBeltSpeed = -1.0, StripBeltSpeed = -1.2, LowBeltSpeed = -1.0;
-
-        // m/s along the belt's own axis (+x for the bridge, +z for the strip and the low path).
-        public static double BeltSpeed(int belt, double t) => belt == BeltBridge ? BridgeBeltSpeed : belt == BeltStrip ? StripBeltSpeed : LowBeltSpeed;
-
-        // The belt's length along its axis.
-        public static double BeltLength(int belt) =>
-            belt == BeltBridge ? BridgeX1 - BridgeX0 : belt == BeltStrip ? StripZ1 - StripZ0 : LowBeltZ1 - LowBeltZ0;
-
-        // All always run back: red.
-        public static Cue BeltCue(int belt, double t) => Cue.Stop;
-
-        // Metres a point of the belt has moved along its axis since clock 0 (closed form; the slats use it).
-        public static double BeltTravel(int belt, double t) => BeltSpeed(belt, t) * t;
-
-        // Seconds to ride `length` metres of a belt walking at v from t (0.02 s steps, at most 60): the bots' belt timing and the
-        // fork models. Arrival allows 1e-9 m, so rounding alone never decides the last step (R725 Core test "Royal vault clock").
-        public static double BeltRideSeconds(int belt, double t, double v, double length)
-        {
-            double z = 0, s = 0;
-            while (z < length - 1e-9 && s < 60)
-            {
-                z += (v + BeltSpeed(belt, t + s)) * 0.02;
-                s += 0.02;
-            }
-            return s;
-        }
-
-        // ------------------------------------------------------------------ V08 roof drawers (risky fork 2)
-
-        // Three drawers sweep the ledge's full width out of the roof cabinet: the face is at ShelfX1 when in, at ShelfX0 (the
-        // ledge's open west edge, over the pit) when out. The wave runs toward the walker (DrawerPhase: drawer k's events 1.6 k s
-        // earlier; R725's -1.5 s was a green wave): nobody passes all three without stopping in a cell between them. A sweep goes
-        // off the open edge (ShelfOpenZ0..ShelfOpenZ1) into the pit and respawns at CP3 (c4: CP4 stands on V2, past the hop), so
-        // the pawn climbs the face again.
-        public static readonly double[] DrawerZ = { 92.9, 97.1, 101.3 }, DrawerPhase = { 0.0, 1.6, 3.2 };
-        public const double ShelfX0 = V1X0, ShelfX1 = CabinetX0, ShelfZ0 = ApronZ1, ShelfOpenZ0 = ApronZ1, ShelfOpenZ1 = V1Z1;
-        public const double ShelfX = (ShelfX0 + ShelfX1) / 2;   // -3, the ledge's middle line
-        public const double DrawerLong = 2.4, DrawerTravel = ShelfX1 - ShelfX0, DrawerRest = 2.4, DrawerOutSeconds = 1.0, DrawerHold = 0.4,
-                            DrawerInSeconds = 1.0, DrawerRamp = 0.25, DrawerWarnSeconds = 1.0;
-        public static double DrawerCycle => DrawerRest + DrawerOutSeconds + DrawerHold + DrawerInSeconds;   // 4.8
-
-        // R725 fun pass: how long a drawer's knockdown keeps the pawn down (the builder's YardImpact knockdownSeconds, a face
-        // coming at over 3 m/s). R725 swept pawns onto its belts; here the sweep throws them off the ledge into the pit.
-        public const double DrawerKnockdown = 1.8;
-
-        // R725 review: the drawer's hit (the builder's YardImpact shell round the drawer) starts DrawerShellBeyond west of the
-        // face, as the press's crush shell reaches PressCrushBeyond past the die, so DrawerClearFor and the fork 2 model time a
-        // body against that reach (DrawerReachX), not the face.
-        public const double DrawerShellBeyond = 0.3;
-
-        static double DU(int i, double t) => Wrap(t + DrawerPhase[i], DrawerCycle);
-
-        // 0 in the cabinet .. 1 out across the ledge.
-        public static double DrawerOut(int i, double t)
-        {
-            double u = DU(i, t);
-            if (u < DrawerRest) return 0;
-            u -= DrawerRest;
-            if (u < DrawerOutSeconds) return SortingYardRules.Profile(u, DrawerOutSeconds, DrawerRamp);
-            u -= DrawerOutSeconds;
-            if (u < DrawerHold) return 1;
-            u -= DrawerHold;
-            return 1 - SortingYardRules.Profile(u, DrawerInSeconds, DrawerRamp);   // face peak 4 / 0.75 = 5.33 m/s
-        }
-
-        public static double DrawerFaceX(int i, double t) => ShelfX1 - DrawerTravel * DrawerOut(i, t);
-
-        // How far west the drawer's hit reaches: its shell's west face.
-        public static double DrawerReachX(int i, double t) => DrawerFaceX(i, t) - DrawerShellBeyond;
-
-        // The last DrawerWarnSeconds of the rest.
-        public static bool DrawerWarn(int i, double t)
-        {
-            double u = DU(i, t);
-            return u >= DrawerRest - DrawerWarnSeconds && u < DrawerRest;
-        }
-
-        // Seconds the drawer's reach (DrawerReachX) stays east of a body at x (0.02 s steps): 0 while it is not, a whole cycle
-        // if always.
-        public static double DrawerClearFor(int i, double x, double t)
-        {
-            if (DrawerReachX(i, t) < x + BodyHalf) return 0;
-            for (double s = 0.02; s < DrawerCycle; s += 0.02) if (DrawerReachX(i, t + s) < x + BodyHalf) return s;
-            return DrawerCycle;
-        }
-
-        // Warn in the last second of the rest, Stop while out or moving, Off in the cabinet.
-        public static Cue DrawerCue(int i, double t) => DrawerWarn(i, t) ? Cue.Warn : DrawerOut(i, t) > 0 ? Cue.Stop : Cue.Off;
-
-        // ------------------------------------------------------------------ V09' tipping leaves (safe fork 2)
-
-        // PlateCount leaves a side along the strip (D6): row 0 west (x StripX0..StripBeltX0), row 1 east (StripBeltX1..StripX1),
-        // each hinged at the belt's edge (PlateHingeX) so its rail-side edge lifts, as drawn: a rider slides onto the belt, and a
-        // raised leaf leaves a hole to the pit between its edge and the rail (a fall respawns at CP6). The rows run half a cycle
-        // apart: one is always flat, and both are flat for 1.2 s twice a cycle. Raised leaves are NoClimb (VaultPlate).
-        public const int PlateCount = 2;
-        public const double PlateZ0 = StripZ0, PlatePitch = 12, PlateWide = 2.97, PlateLong = 11.97, PlateCycle = 8.0, PlateRaise = 1.0,
-                            PlateHold = 0.8, PlateLower = 1.0, PlateAngleMax = 60, PlateWarnSeconds = 1.6, PlateSlipAngle = 12;
-        public static readonly double[] PlateHingeX = { StripBeltX0, StripBeltX1 };
-        public static double PlateFlat => PlateCycle - PlateRaise - PlateHold - PlateLower;   // 5.2
-
-        public static double PlatePhase(int row) => row * PlateCycle / 2;   // 0, 4
-
-        static double PU(int row, double t) => Wrap(t + PlatePhase(row), PlateCycle);
-
-        // Degrees the rail-side edge is lifted.
-        public static double PlateAngle(int row, double t)
-        {
-            double u = PU(row, t);
-            if (u < PlateFlat) return 0;
-            u -= PlateFlat;
-            if (u < PlateRaise) return PlateAngleMax * Smooth(u / PlateRaise);
-            u -= PlateRaise;
-            if (u < PlateHold) return PlateAngleMax;
-            u -= PlateHold;
-            return PlateAngleMax * (1 - Smooth(u / PlateLower));   // peak 90 deg/s: the rail-side edge 4.67 m/s
-        }
-
-        // Seconds the row still lies flat (0 while it is tilted).
-        public static double PlateFlatFor(int row, double t)
-        {
-            double u = PU(row, t);
-            return u < PlateFlat ? PlateFlat - u : 0;
-        }
-
-        // The PlateWarnSeconds warning, and the lift after it.
-        public static bool PlateWarn(int row, double t) => PU(row, t) >= PlateFlat - PlateWarnSeconds;
-
-        // Stop while tilted, Warn during the warning, Off otherwise.
-        public static Cue PlateCue(int row, double t) => PlateAngle(row, t) > 0 ? Cue.Stop : PlateWarn(row, t) ? Cue.Warn : Cue.Off;
-
-        // ------------------------------------------------------------------ V13 the climb face (risky fork 2)
-
-        // The vault's one climbable face (D2, D3): V1's south face over the landing, x FaceX0..FaceX1, y FaceFoot..FaceTop, made
-        // of `Climb ...` parts - a low and a high ClimbPlate-thick plate in front of V1's NoClimb body (front ClimbFaceFrontZ) and
-        // between them, in the band ClimbBandLow..ClimbBandHigh, a chest of drawers: ClimbFiles files ClimbFileWide wide, each
-        // with one drawer front flush with the plates when in, ClimbDrawerTravel out when out, riding its own VaultMover root
-        // with a NoClimb body ClimbDrawerBodyDeep deep behind it (no floor on it, too shallow to top out on). A drawer rests,
-        // punches out, holds and goes back in; the files run 1.6 s apart, so at most one is out at a time. The hit (a YardImpact
-        // reaching ClimbPunchReach in front of the front) is live only while punching out: it pushes ClimbPunchPush toward -z
-        // and ClimbPunchLift up, no knockdown, and a climber always lets go and drops at most 2.5 m onto the landing. The file
-        // lamps (at ClimbLampY, facing -z): Stop while the drawer is out or moving, Warn in the rest's last ClimbWarnSeconds, Go
-        // while the next punch is ClimbGoSeconds and more away, Off between.
+        // The vault's one climbable face (D2, D3): the vault block's south face over the landing, x FaceX0..FaceX1, y
+        // FaceFoot..FaceTop, made of `Climb ...` parts - a low and a high ClimbPlate-thick plate in front of the block's NoClimb
+        // body (front ClimbFaceFrontZ) and between them, in the band ClimbBandLow..ClimbBandHigh, a chest of drawers: ClimbFiles
+        // files ClimbFileWide wide, each with one drawer front flush with the plates when in, ClimbDrawerTravel out when out,
+        // riding its own VaultMover root with a NoClimb body ClimbDrawerBodyDeep deep behind it (no floor on it, too shallow to
+        // top out on). A drawer rests, punches out, holds and goes back in. The hit (a VaultDrawerPunch reaching ClimbPunchReach
+        // in front of the front) is live only while punching out: it pushes ClimbPunchPush toward -z and ClimbPunchLift up, no
+        // knockdown, and a climber always lets go and drops at most 2.5 m onto the landing. The file lamps (at ClimbLampY, facing
+        // -z): Stop while the drawer is out or moving, Warn in the rest's last ClimbWarnSeconds, Go while the next punch is
+        // ClimbGoSeconds and more away, Off between.
         // R927 (v5 C-F2): ClimbGoSeconds 2.2 -> 2.4: a pawn latching on green crosses the band (2.08 s) 0.32 s before the punch,
         // not 0.12 s; a rook's crossing (2.98 s) outlasts most of the green, so the sign tells rooks to latch as a drawer has
         // just gone back in ("룩은 서랍이 막 들어갔을 때").
-        public const double FaceZ = V1Z0, FaceX0 = WalkX0, FaceX1 = WalkX1, FaceFoot = Gallery, FaceTop = Roof, ClimbPlate = 0.2;
-        public const double ClimbFaceFrontZ = FaceZ - ClimbPlate;   // 86.8
-        public const int ClimbFiles = 3;
+        // R928 (v6 4): the face x -5..5 with five files (was -3..3 with three), ClimbFileX -4, -2, 0, 2, 4. The files still run
+        // 1.6 s apart, file k in step with file k - 3 (ClimbPhase 0, 1.6, 3.2, 0, 1.6): neighbours are never out together and
+        // at most two files are out at a time (v5's three: one).
+        public const double FaceZ = LandingZ1, FaceX0 = ApronX0, FaceX1 = ApronX1, FaceFoot = Gallery, FaceTop = Roof, ClimbPlate = 0.2;
+        public const double ClimbFaceFrontZ = FaceZ - ClimbPlate;   // 100.65
+        public const int ClimbFiles = 5;
         public const double ClimbFileWide = 2.0, ClimbBandLow = 5.5, ClimbBandHigh = 6.5, ClimbDrawerTravel = 0.35, ClimbDrawerBodyDeep = 0.6,
                             ClimbRest = 3.3, ClimbOut = 0.3, ClimbHold = 0.6, ClimbIn = 0.6, ClimbPunchPush = 2.5, ClimbPunchLift = 0.5,
                             ClimbPunchReach = 0.25, ClimbWarnSeconds = 1.0, ClimbGoSeconds = 2.4, ClimbLampY = 8.1;
-        public static readonly double[] ClimbPhase = { 0.0, 1.6, 3.2 };
+        public static readonly double[] ClimbPhase = { 0.0, 1.6, 3.2, 0.0, 1.6 };
         // 4.8, summed so that it is the double 4.8 exactly (left to right it is 4.799999999999999, and the files drift off the
         // clock test's whole periods at Unix-scale times).
         public static double ClimbCycle => ClimbRest + (ClimbOut + ClimbHold + ClimbIn);
-        // Where a climber's hips stand at the face's foot (P13), and the height of the fixed band the face's span probes (the
-        // low plate's middle).
-        public const double ClimbStandZ = 86.6, ClimbProbeY = (FaceFoot + ClimbBandLow) / 2;   // 4.75
+        // Where a climber's hips stand at the face's foot (P16), 0.2 m in front of the plates, and the height of the fixed band
+        // the face's span probes (the low plate's middle).
+        public const double ClimbStandZ = ClimbFaceFrontZ - 0.2, ClimbProbeY = (FaceFoot + ClimbBandLow) / 2;   // 100.45, 4.75
 
         // File k's middle, and the file a climber at x is in (-1 off the face).
         public static double ClimbFileX(int k) => FaceX0 + ClimbFileWide * (k + 0.5);
@@ -1102,49 +826,297 @@ namespace ChessFight.Network
             return CU(k, t + enter) + (leave - enter) <= ClimbRest;
         }
 
-        // ------------------------------------------------------------------ V15 rolls (safe fork 2's gallery, v5 3.5; the ramp, v5 4.5)
+        // ------------------------------------------------------------------ the roof gauntlet's cells (F; R928, v6 4)
 
-        // Two RollingSpawners - the grand stair's random rolls, RollingSchedule's three rules keeping a lane free to step aside
+        // From GauntletZ0 the walk is RoofCellCount cells RoofCellLong long with RoofJoint joints before, between and after them
+        // (the first joint from the apron, the last to the walk's open north edge RoofZ1). A joint is railed on both sides. A
+        // cell has its device on the side RoofCellSide[c] - a drawer's cabinet (V08) or, where RoofCellWind[c], a wind jet's wall
+        // (V21) - and on the other side an open edge over the pit, toward which the device throws (a fall respawns at CP4):
+        //   D1 104..107 cabinet west   W1 108..111 jet east   D2 112..115 cabinet east   W2 116..119 jet west   D3 120..123 cabinet west
+        public const int RoofCellCount = 5;
+        public const double GauntletZ0 = 104, RoofCellLong = 3, RoofJoint = 1;
+        public static readonly int[] RoofCellSide = { SideWest, SideEast, SideEast, SideWest, SideWest };
+        public static readonly bool[] RoofCellWind = { false, true, false, true, false };
+
+        public enum RoofEdge { Rail, Cabinet, Jet, Open }
+
+        // Cell c's south and north ends.
+        public static double RoofCellZ0(int c) => GauntletZ0 + c * (RoofCellLong + RoofJoint);
+
+        public static double RoofCellZ1(int c) => RoofCellZ0(c) + RoofCellLong;
+
+        // The cell holding z, or -1 (the apron, a joint, past the walk).
+        public static int RoofCellAt(double z)
+        {
+            for (int c = 0; c < RoofCellCount; c++) if (z >= RoofCellZ0(c) && z <= RoofCellZ1(c)) return c;
+            return -1;
+        }
+
+        // What stands on the walk's edge on `side` (SideWest or SideEast) at z (ApronZ1..RoofZ1).
+        public static RoofEdge RoofEdgeAt(double z, int side)
+        {
+            int c = RoofCellAt(z);
+            if (c < 0) return RoofEdge.Rail;
+            return side != RoofCellSide[c] ? RoofEdge.Open : RoofCellWind[c] ? RoofEdge.Jet : RoofEdge.Cabinet;
+        }
+
+        // ------------------------------------------------------------------ V08 roof drawers (F)
+
+        // Three drawers sweep the walk's full width out of cabinets beside it, drawer i in cell DrawerCell[i] out of the cabinet
+        // on side DrawerSide[i]: the face is at the walk's edge on that side when in, at the far edge (the cell's open edge,
+        // over the pit, never past it) when out. Nobody passes all three without stopping in a joint. A sweep knocks down and
+        // carries the body off the open edge into the pit; it respawns at CP4, on the apron.
+        // R928 (v6 4): drawers from both sides (west, east, west; v5's three came out of one cabinet over a 4 m ledge), DrawerLong
+        // 2.4 -> 2.6 in the 3 m cells, the travel the walk's 6 m, out and back 1.0 -> 1.4 s (the face still under 5.3 m/s), the
+        // cycle 4.8 -> 5.6 s, DrawerPhase {0, 1.6, 3.2} -> {0, 1.9, 3.7}. A cabinet is CabinetDeep deep (x 3..9.5 or -9.5..-3)
+        // and CabinetTall tall, on piers; lamps by each drawer as before.
+        public static readonly double[] DrawerZ = { 105.5, 113.5, 121.5 }, DrawerPhase = { 0.0, 1.9, 3.7 };
+        public static readonly int[] DrawerSide = { SideWest, SideEast, SideWest }, DrawerCell = { 0, 2, 4 };
+        public const double DrawerLong = 2.6, DrawerTravel = RoofWalkX1 - RoofWalkX0, DrawerRest = 2.4, DrawerOutSeconds = 1.4, DrawerHold = 0.4,
+                            DrawerInSeconds = 1.4, DrawerRamp = 0.25, DrawerWarnSeconds = 1.0, CabinetDeep = 6.5, CabinetTall = 3.5;
+        public static double DrawerCycle => DrawerRest + DrawerOutSeconds + DrawerHold + DrawerInSeconds;   // 5.6
+
+        // R725 fun pass: how long a drawer's knockdown keeps the pawn down (the builder's YardImpact knockdownSeconds, a face
+        // coming at over 3 m/s). The sweep throws them off the walk into the pit.
+        public const double DrawerKnockdown = 1.8;
+
+        // R725 review: the drawer's hit (the builder's YardImpact shell round the drawer) starts DrawerShellBeyond ahead of the
+        // face, so DrawerBlocked and DrawerClearFor time a body against that reach (DrawerReachX), not the face.
+        public const double DrawerShellBeyond = 0.3;
+
+        static double DU(int i, double t) => Wrap(t + DrawerPhase[i], DrawerCycle);
+
+        // 0 in the cabinet .. 1 out across the walk.
+        public static double DrawerOut(int i, double t)
+        {
+            double u = DU(i, t);
+            if (u < DrawerRest) return 0;
+            u -= DrawerRest;
+            if (u < DrawerOutSeconds) return SortingYardRules.Profile(u, DrawerOutSeconds, DrawerRamp);
+            u -= DrawerOutSeconds;
+            if (u < DrawerHold) return 1;
+            u -= DrawerHold;
+            return 1 - SortingYardRules.Profile(u, DrawerInSeconds, DrawerRamp);   // face peak 6 / 1.15 = 5.22 m/s
+        }
+
+        // The face's x: the walk's edge on the cabinet's side when in, the far edge when out.
+        public static double DrawerFaceX(int i, double t) => RoofWalkX + DrawerSide[i] * (RoofWalkHalf - DrawerTravel * DrawerOut(i, t));
+
+        // How far across the drawer's hit reaches: its shell's face, DrawerShellBeyond ahead of the drawer's.
+        public static double DrawerReachX(int i, double t) => DrawerFaceX(i, t) - DrawerSide[i] * DrawerShellBeyond;
+
+        // The last DrawerWarnSeconds of the rest.
+        public static bool DrawerWarn(int i, double t)
+        {
+            double u = DU(i, t);
+            return u >= DrawerRest - DrawerWarnSeconds && u < DrawerRest;
+        }
+
+        // Whether the drawer's reach has come to a body at x (BodyHalf either way of its middle).
+        public static bool DrawerBlocked(int i, double x, double t) => DrawerSide[i] * (DrawerReachX(i, t) - x) < BodyHalf;
+
+        // Seconds the drawer's reach stays short of a body at x (0.02 s steps): 0 while it is not, a whole cycle if always.
+        public static double DrawerClearFor(int i, double x, double t)
+        {
+            if (DrawerBlocked(i, x, t)) return 0;
+            for (double s = 0.02; s < DrawerCycle; s += 0.02) if (DrawerBlocked(i, x, t + s)) return s;
+            return DrawerCycle;
+        }
+
+        // The length of the way along which a body meets drawer i's sweep (its box and the body's half either end), and
+        // whether a body walking the line x at v from that stretch's south end now is past it before the reach comes to it
+        // (every 0.01 s, and at the end).
+        public static double DrawerPassLong => DrawerLong + 2 * BodyHalf;
+
+        public static bool DrawerSafeToCross(int i, double x, double t, double v)
+        {
+            double cross = DrawerPassLong / Math.Max(v, 1e-3);
+            for (double s = 0; s < cross; s += 0.01) if (DrawerBlocked(i, x, t + s)) return false;
+            return !DrawerBlocked(i, x, t + cross);
+        }
+
+        // Warn in the last second of the rest, Stop while out or moving, Off in the cabinet.
+        public static Cue DrawerCue(int i, double t) => DrawerWarn(i, t) ? Cue.Warn : DrawerOut(i, t) > 0 ? Cue.Stop : Cue.Off;
+
+        // ------------------------------------------------------------------ V21 wind jets (F; R928, v6 4)
+
+        // Two jets (VaultWindJet), jet i a wall WindWallThick thick and WindWallTall tall with a nozzle picture on side WindSide[i]
+        // of cell WindCell[i]; its box is the cell (WindZ0..WindZ1) by the walk's width by WindBoxTall over the roof. The cycle
+        // (WindCycle) starts idle: idle WindIdleSeconds, warning WindWarnSeconds, blowing WindBlowSeconds; jet i's events come
+        // WindPhase[i] earlier (half a cycle apart). While it blows, the authority carries every character in the box across the
+        // walk, toward WindDirection (away from the jet), at WindDrift m/s (x WindAirScale in the air): off the cell's open edge
+        // unless they lean into it or cross while it is not blowing (a fall respawns at CP4). The nozzle's lamp (WindCue): Go
+        // while idle, Warn in the warning, Stop while it blows; streak pictures show while it blows.
+        public static readonly double[] WindPhase = { 0.0, 2.2 };
+        public static readonly int[] WindSide = { SideEast, SideWest }, WindCell = { 1, 3 };
+        public const double WindCycle = 4.4, WindIdleSeconds = 2.1, WindWarnSeconds = 0.7, WindBlowSeconds = 1.6, WindDrift = 3.2,
+                            WindAirScale = 1.2, WindBoxTall = 2.5, WindWallThick = 0.6, WindWallTall = 3;
+
+        static double WU(int i, double t) => Wrap(t + WindPhase[i], WindCycle);
+
+        // The jet's cell along the way.
+        public static double WindZ0(int i) => RoofCellZ0(WindCell[i]);
+
+        public static double WindZ1(int i) => RoofCellZ1(WindCell[i]);
+
+        // Which way jet i blows along x: -1 toward -x (the east jet), +1 toward +x (the west jet).
+        public static int WindDirection(int i) => -WindSide[i];
+
+        public static bool WindBlowing(int i, double t) => WU(i, t) >= WindIdleSeconds + WindWarnSeconds;
+
+        // The warning before it blows.
+        public static bool WindWarning(int i, double t)
+        {
+            double u = WU(i, t);
+            return u >= WindIdleSeconds && u < WindIdleSeconds + WindWarnSeconds;
+        }
+
+        // Seconds until the jet next blows (0 while it blows), and seconds it still blows (0 while it does not).
+        public static double WindCalmFor(int i, double t) => Math.Max(0, WindIdleSeconds + WindWarnSeconds - WU(i, t));
+
+        public static double WindBlowsFor(int i, double t) => WindBlowing(i, t) ? WindCycle - WU(i, t) : 0;
+
+        // The nozzle's lamp.
+        public static Cue WindCue(int i, double t) => WindBlowing(i, t) ? Cue.Stop : WindWarning(i, t) ? Cue.Warn : Cue.Go;
+
+        // The length of the way along which a body is in jet i's box (the cell and the body's half either end), and whether
+        // a body stepping into that stretch now at v is out of it before the jet blows.
+        public static double WindPassLong => RoofCellLong + 2 * BodyHalf;
+
+        public static bool WindSafeToCross(int i, double t, double v) => WindCalmFor(i, t) >= WindPassLong / Math.Max(v, 1e-3);
+
+        // ------------------------------------------------------------------ V22 the great scales (H; R928, v6 5)
+
+        // Four round pans (VaultScales; decks ScalePanDiameter round and ScalePanThick thick, no rails) hang over the chasm in a
+        // 2 x 2: columns at x -+ScalePanX (ScaleWest, ScaleEast), rows at z ScaleSouthZ and ScaleNorthZ (ScaleSouth, ScaleNorth) -
+        // ScaleGap from the terrace, between the rows, between the columns and to the mint landing, each on its middle line.
+        // The terrace's north edge and the mint landing's south edge are open only at the launch lips, |x -+ ScalePanX| <=
+        // ScaleLipHalf.
+        // R928 (the user, 2026-11-29, after the first build: "4개의 저울판이 너무 가까이 붙어있어. 유저가 점프+슬라이딩을 통해서만
+        // 각각의 저울판을 건널 수 있는 너비로 수정해줘"): ScaleGap 3.3 m (was 0.8, 0.9 and 1.0 m). A sprint jump alone falls short
+        // of it even onto a pan ScaleRiseMax lower (JumpReach: 2.79 m); a jump with a dive in the air (the left click, then the
+        // belly slide onto the pan; JumpDiveReach with DiveChest) clears it onto a level pan at a run and onto a pan ScaleRiseMax
+        // higher at a sprint. So every hop of the scales is a jump and a dive, and the riders' weight decides how hard: a pan its
+        // riders sank is easy to reach, one standing high asks for the sprint too.
+        // A NoClimb post ScalePostDiameter round stands in the middle (ScalePostX, ScalePostZ); the yoke over it (a picture) tilts
+        // with the state, and the chains and hooks are pictures riding the pans.
+        // The state is a roll and a pitch, each in -1..1, and no function of the clock alone (a StateDrivenMover): pan (column,
+        // row) has its top at Terrace - ScaleArm (column roll + row pitch), so a pan sinks when its side is the heavier; pans in
+        // one row or column move against each other, the diagonal one the most (+-2 ScaleArm at the most). The targets:
+        // ScaleRollTarget from the riders on the east pans less those on the west ones (ScaleGain each), ScalePitchTarget from
+        // the north ones less the south ones, each with a gentle sway on the clock (ScaleSway, ScaleRollSwayPeriod and
+        // ScalePitchSwayPeriod, a quarter turn apart) so that a lone player still meets moving pans. The authority steps each
+        // toward its target every FixedUpdate by ScaleStep - a'' = w^2 (a* - a) - 2 z w a' (ScaleOmega, ScaleDamping) - and sends
+        // the two; the other PCs ease to them.
+        // Two pans next to each other, and a ledge and its pan, never differ by more than ScaleRiseMax. A fall is the pit's, CP5.
+        public const float ScalePanDiameter = 6.5f, ScalePanThick = 0.4f;
+        public const double ScaleGap = 3.3;
+        public const float ScalePanX = (float)(ScalePanDiameter / 2 + ScaleGap / 2);   // centres x -+4.9
+        public const float ScaleArm = 0.25f, ScaleGain = 0.5f, ScaleSway = 0.35f;
+        public const float ScaleRollSwayPeriod = 7f, ScalePitchSwayPeriod = 5.5f, ScaleOmega = 3f, ScaleDamping = 0.45f;
+        public const int ScaleWest = -1, ScaleEast = 1, ScaleSouth = -1, ScaleNorth = 1;
+        public const double ScalePanRadius = ScalePanDiameter / 2, ScaleSouthZ = ChasmZ0 + ScaleGap + ScalePanRadius,
+                            ScaleNorthZ = ScaleSouthZ + ScalePanDiameter + ScaleGap, ScaleLipHalf = 1.6, ScalePostDiameter = 1.0,
+                            ScalePostX = 0, ScalePostZ = (ScaleSouthZ + ScaleNorthZ) / 2, ScaleRiseMax = 2 * ScaleArm;
+
+        // A pan's centre: column -1 west, +1 east; row -1 south (138.55), +1 north (148.35).
+        public static float ScalePanCentreX(int column) => column * ScalePanX;
+
+        public static float ScalePanCentreZ(int row) => (float)(row < 0 ? ScaleSouthZ : ScaleNorthZ);
+
+        // The top of pan (column, row) at the state (roll, pitch): level at Terrace.
+        public static float ScalePanTop(int column, int row, float roll, float pitch) => (float)Terrace - ScaleArm * (column * roll + row * pitch);
+
+        // Where the roll heads at t with `east` riders on the two east pans and `west` on the two west ones, and the pitch with
+        // `north` on the two north pans and `south` on the two south ones: the weights' pull and the clock's sway, within -1..1.
+        public static float ScaleRollTarget(int east, int west, double t) =>
+            (float)Clamp(ScaleGain * (east - west) + ScaleSway * Math.Sin(2 * Math.PI * Wrap(t, ScaleRollSwayPeriod) / ScaleRollSwayPeriod), -1, 1);
+
+        public static float ScalePitchTarget(int north, int south, double t) =>
+            (float)Clamp(ScaleGain * (north - south)
+                         + ScaleSway * Math.Sin(2 * Math.PI * Wrap(t, ScalePitchSwayPeriod) / ScalePitchSwayPeriod + Math.PI / 2), -1, 1);
+
+        // One step of dt seconds of a state (the roll or the pitch) toward its target: a'' = w^2 (a* - a) - 2 z w a' by
+        // semi-implicit Euler (the speed first, then the state with the new speed), the state kept within -1..1 and its speed
+        // zeroed at a stop (a speed into the stop; one away from it is kept).
+        public static void ScaleStep(ref float angle, ref float speed, float target, float dt)
+        {
+            speed += (ScaleOmega * ScaleOmega * (target - angle) - 2f * ScaleDamping * ScaleOmega * speed) * dt;
+            angle += speed * dt;
+            if (angle >= 1f)
+            {
+                angle = 1f;
+                if (speed > 0f) speed = 0f;
+            }
+            else if (angle <= -1f)
+            {
+                angle = -1f;
+                if (speed < 0f) speed = 0f;
+            }
+        }
+
+        // Whether (x, z) lies over pan (column, row)'s deck.
+        public static bool ScaleOverPan(int column, int row, double x, double z)
+        {
+            double dx = x - ScalePanCentreX(column), dz = z - (row < 0 ? ScaleSouthZ : ScaleNorthZ);
+            return dx * dx + dz * dz <= ScalePanRadius * ScalePanRadius;
+        }
+
+        // The gaps between the round rims, d metres off the middle line: a ledge (the terrace's edge, the mint landing's) and
+        // its pan (d off the pan's line along z); a column's two pans (the same line); a row's two pans (d off their line
+        // along x). ScaleGap on the lines (R928).
+        public static double ScaleLedgeGap(double d) => ScaleSouthZ - ScalePanRadius - ChasmZ0 + RimSetback(ScalePanRadius, d);
+
+        public static double ScaleRowGap(double d) => ScaleNorthZ - ScaleSouthZ - 2 * ScalePanRadius + 2 * RimSetback(ScalePanRadius, d);
+
+        public static double ScaleColumnGap(double d) => 2 * ScalePanX - 2 * ScalePanRadius + 2 * RimSetback(ScalePanRadius, d);
+
+        // How far a run hop at v carries onto a top `rise` higher (lower: negative; 0 if it is over the jump's apex), and
+        // whether that takes it over `gap`.
+        public static double ScaleHopReach(double rise, double v) => JumpReach(rise, v);
+
+        public static bool ScaleHopOk(double rise, double gap, double v) => ScaleHopReach(rise, v) >= gap;
+
+        // R928: the same with a dive DiveAfter after take-off - how far the chest lands (the hips' reach and DiveChest), and
+        // whether that is over `gap`: the way every hop of the scales is made.
+        public static double ScaleDiveReach(double rise, double v) => JumpDiveReach(rise, v) + DiveChest;
+
+        public static bool ScaleDiveOk(double rise, double gap, double v) => ScaleDiveReach(rise, v) >= gap;
+
+        // ------------------------------------------------------------------ V15 the ramp's rolls (J)
+
+        // A RollingSpawner - the grand stair's random rolls, RollingSchedule's three rules keeping a lane free to step aside
         // into - configured from these (RollingSpawner's code-side Configure). Big rolls are gold coins on edge (RollBigDiameter
         // round, RollBigThick across the lane: step aside), small ones gold bar logs (RollSmallDiameter round, RollSmallLength
-        // across the lane: jump them), rolling RollSpeed down the way (-z) out of holes that glow RollWarning before. A big one
-        // knocks down (RollBigKnockdown) and pushes back down the way, a small one staggers (RollSmallPush, RollSmallLift). Every
-        // PC draws a roll alike from the section's seed and the spawner's salt; only the authority hits.
-        //   gallery  the east gallery (x Stair2X0..Stair2X1 at Terrace, Stair2Z1..GalleryZ1): GalleryRollLaneX, out of holes at
-        //            GalleryRollHoleZ into a grate at GalleryRollDrainZ in front of stair 2's top (a roll is gone by the stair's
-        //            top edge: nothing rolls down the stair), flat; railed, so nobody falls. A big one pushes GalleryRollBigPush
-        //            back and GalleryRollBigLift up.
+        // across the lane), rolling RollSpeed down the way (-z) out of holes that glow RollWarning before. A big one knocks down
+        // (RollBigKnockdown) and pushes back down the way, a small one staggers (RollSmallPush, RollSmallLift). Every PC draws a
+        // roll alike from the section's seed and the spawner's salt; only the authority hits.
         //   ramp     the coin chute ramp: RampRollLaneX, its three thirds, out of holes at RampRollHoleZ by its top into a grate at
         //            RampRollDrainZ by its foot, along the ramp's own slope (RampRollProfile*). A big one pushes RampRollBigPush back
         //            down the ramp and RampRollBigLift up.
-        // R927 (v5 4.5): the ramp's profile is the ramp's own line, (RampZ1, Mint) to (RampZ0, Terrace); the spec's corners (155.6,
-        // 8) and (144.4, 6) floated a roll 0.07 m over the ramp by the holes and sank it 0.07 m into it by the grate.
+        // R927 (v5 4.5): the ramp's profile is the ramp's own line, (RampZ1, Finale) to (RampZ0, Terrace); corners 0.4 m inside
+        // the ramp's ends floated a roll 0.07 m over the ramp by the holes and sank it 0.07 m into it by the grate.
         // A coin is a disc to RollingSpawner (a roll shorter across than it is round): its body a drum and its strike reaching
         // RollStrikeReach past its rim and its two faces - so a body RollBigThick / 2 + RollStrikeReach off the coin's mid-plane,
         // its middle CoinDodge off the lane's line, is passed, inside its own 2.6 m lane (step aside). A bar is a log: struck
-        // RollStrikeReach round it over RollSmallLength, all but 0.1 m of its lane (jump it on the gallery's flat; up the ramp a
-        // hop cannot clear one - the slope rises under it - so there change lanes, as the ramp's sign says).
+        // RollStrikeReach round it over RollSmallLength, all but 0.1 m of its lane (up the ramp a hop cannot clear one - the
+        // slope rises under it - so there change lanes, as the ramp's sign says).
+        // R928 (v6 6): the ramp moved with the mint (z 153.5..165.5, its top the balcony), its rolls as v5's; the east gallery
+        // and its spawner are gone.
         public const double RollStrikeReach = 0.12;
         public static double CoinDodge => RollBigThick / 2 + RollStrikeReach + BodyHalf;
         public const double RollSpeed = 4.5, RollWarning = 0.8, RollLaneWide = 2.6, RollBigDiameter = 1.6, RollBigThick = 0.4,
                             RollSmallDiameter = 0.5, RollSmallLength = 2.4, RollBigKnockdown = 1.0, RollSmallPush = 3, RollSmallLift = 1;
-        public static readonly double[] GalleryRollLaneX = { 21.2, 24.2 };
-        public const double GalleryRollHoleZ = 112.0, GalleryRollDrainZ = 102.0, GalleryRollMinGap = 1.6, GalleryRollMaxGap = 2.4,
-                            GalleryRollBigPush = 5, GalleryRollBigLift = 1;
-        public static readonly double[] GalleryRollProfileZ = { GalleryZ1, Stair2Z1 }, GalleryRollProfileY = { Terrace, Terrace };
         public static readonly double[] RampRollLaneX =
             { RampX0 + (RampX1 - RampX0) / 6, (RampX0 + RampX1) / 2, RampX1 - (RampX1 - RampX0) / 6 };
         // R927 (the first bot probe, 11-29): a coin pushes RampRollBigPush 4 and lifts RampRollBigLift 1, not the spec's 6 and 2 -
         // with those a knocked-down pawn slid 6.5-7.5 m back down the slope, one to the ramp's foot at 10 m/s (a fling).
-        public const double RampRollHoleZ = 155.6, RampRollDrainZ = 144.4, RampRollMinGap = 1.4, RampRollMaxGap = 2.2,
+        public const double RampRollHoleZ = RampZ1 - 0.4, RampRollDrainZ = RampZ0 + 0.4, RampRollMinGap = 1.4, RampRollMaxGap = 2.2,
                             RampRollBigPush = 4, RampRollBigLift = 1;
-        public static readonly double[] RampRollProfileZ = { RampZ1, RampZ0 }, RampRollProfileY = { Mint, Terrace };
-        public const int GalleryRollSalt = 1, RampRollSalt = 2;
+        public static readonly double[] RampRollProfileZ = { RampZ1, RampZ0 }, RampRollProfileY = { Finale, Terrace };
+        public const int RampRollSalt = 2;
 
-        // The rules a spawner hands RollingSchedule (RollingSpawner.OnSection: its lanes and gaps, the rest the defaults).
-        public static RollingSchedule.Rules GalleryRollRules() =>
-            new RollingSchedule.Rules { Lanes = GalleryRollLaneX.Length, MinGap = GalleryRollMinGap, MaxGap = GalleryRollMaxGap };
-
+        // The rules the spawner hands RollingSchedule (RollingSpawner.OnSection: its lanes and gaps, the rest the defaults).
         public static RollingSchedule.Rules RampRollRules() =>
             new RollingSchedule.Rules { Lanes = RampRollLaneX.Length, MinGap = RampRollMinGap, MaxGap = RampRollMaxGap };
 
@@ -1163,281 +1135,41 @@ namespace ChessFight.Network
             return ys[ys.Length - 1];
         }
 
-        // ------------------------------------------------------------------ V16 tipping chandeliers (risky fork 3, v5 4.2)
-
-        // Three round decks hang over the chasm on the line x ChandelierX (ChandelierDiameter, ChandelierThick, top ChandelierTop:
-        // level with the terrace and the mint landing), ChandelierGap apart edge to edge on the line from the launch lip to the
-        // landing. Each tips about the z axis toward -x (west: positive is Unity's turn about +z, the west edge going down) on a
-        // ChandelierCycle: level, tilt (smoothstep) to ChandelierAngleMax, hold, back. Chandelier k's events come ChandelierPhase[k]
-        // earlier - R927 (the first full bot runs, 11-29): k x 0.6 s LATER, a wave that runs on ahead of the walker (decks 1, 2, 3
-        // tip in turn). The spec's k x 0.9 s sooner (a wave toward the walker) left no way over but chaining all three inside
-        // Level - 2 x 0.9 = 2.9 s, which no pace makes (3.2-3.9 s), and no wait on a deck (the deck under the walker tips 0.9 s
-        // after the one ahead, which stays tipped 1.3 s): careful walkers chained from 1-4 % of the start times. Now a careful one
-        // sets off as deck 1 levels and follows the wave (it chains from about a quarter to a half of the start times), while one
-        // who goes at any time is thrown about half the time (48-69 % on the model). Steeper than
-        // ChandelierSlipAngle the deck is wet and pulls its riders downhill (ChandelierSlideAssist m/s^2, up to ChandelierSlideLimit
-        // m/s down its slope): off its west edge into the pit, CP7. R927 (the first bot probe, 11-29): at VaultPlate's 6 m/s^2 and
-        // 4 m/s a blind runner on a tipping deck ran off its far edge before it slid off the west one - 12.5 % of blind crossings
-        // fell (spec v5 7 wants 40 % and more); twice that pull throws a rider caught on it off within about half a second, and
-        // changes no timing a careful walker reads. The rim riding each deck: Stop while tipped, Warn in the last
-        // ChandelierWarnSeconds of level, Go while level with ChandelierGoSeconds and more left, Off between (spec v5's "Warn in its
-        // last 0.7 s" and "Go with >= 1.2 s left" read together, as the climb's file lamps). The chains and the crown frame are
-        // pictures up to ChandelierCrownY.
-        public static readonly double[] ChandelierZ = { 124.0, 128.9, 133.8 }, ChandelierPhase = { 0.0, -0.6, -1.2 };
-        public const double ChandelierX = -8, ChandelierDiameter = 3.8, ChandelierThick = 0.3, ChandelierTop = Terrace, ChandelierGap = 1.1,
-                            ChandelierCycle = 6.0, ChandelierLevel = 4.7, ChandelierTilt = 0.4, ChandelierHold = 0.5, ChandelierBack = 0.4,
-                            ChandelierAngleMax = 35, ChandelierSlipAngle = 12, ChandelierWarnSeconds = 0.7, ChandelierGoSeconds = 1.2,
-                            ChandelierCrownY = 26, ChandelierSlideAssist = 12, ChandelierSlideLimit = 6;
-        // R927 (the first full bot runs, 11-29): even at twice the pull no blind runner fell - a deck tips about the way on, so
-        // a rider on its turning line hardly moves as it tips, and a pawn walks a 35 deg slope (the ragdoll lab walks 45). As a
-        // deck turns steeper than ChandelierSlipAngle it throws every rider once: knocked down ChandelierThrowKnockdown s and
-        // pushed ChandelierThrowPush m/s down its slope (ChandelierThrowLift up); a knocked-down body slides off the lowered
-        // edge. The throw comes once the deck is steeper than ChandelierThrowAngle (0.22 s into the tilt, 0.92 s after the
-        // rim's warning lit), the slide from ChandelierSlipAngle on.
-        public const double ChandelierThrowPush = 3, ChandelierThrowLift = 0.5, ChandelierThrowKnockdown = 1.0, ChandelierThrowAngle = 20;
-
-        static double ChU(int k, double t) => Wrap(t + ChandelierPhase[k], ChandelierCycle);
-
-        // Degrees chandelier k is tipped toward -x.
-        public static double ChandelierAngle(int k, double t)
-        {
-            double u = ChU(k, t);
-            if (u < ChandelierLevel) return 0;
-            u -= ChandelierLevel;
-            if (u < ChandelierTilt) return ChandelierAngleMax * Smooth(u / ChandelierTilt);   // peak 131 deg/s: its rim 4.4 m/s
-            u -= ChandelierTilt;
-            if (u < ChandelierHold) return ChandelierAngleMax;
-            u -= ChandelierHold;
-            return ChandelierAngleMax * (1 - Smooth(u / ChandelierBack));
-        }
-
-        // Seconds the deck still stays level (0 while it is tipped).
-        public static double ChandelierLevelFor(int k, double t)
-        {
-            double u = ChU(k, t);
-            return u < ChandelierLevel ? ChandelierLevel - u : 0;
-        }
-
-        // Whether a rider keeps its footing: the deck no steeper than ChandelierSlipAngle.
-        public static bool ChandelierHolds(int k, double t) => ChandelierAngle(k, t) <= ChandelierSlipAngle;
-
-        public static Cue ChandelierCue(int k, double t)
-        {
-            double left = ChandelierLevelFor(k, t);
-            return left <= 0 ? Cue.Stop : left <= ChandelierWarnSeconds ? Cue.Warn : left >= ChandelierGoSeconds ? Cue.Go : Cue.Off;
-        }
-
-        // ------------------------------------------------------------------ V17 treasure carts (safe fork 3, v5 4.3)
-
-        // Two tracks along z over the chasm, one cart each: a deck x CartX0..CartX1 by CartLong by CartThick, top CartTop (flush with
-        // both docks), with NoClimb side rims CartRimThick thick and CartRimTall tall along its x edges (its ends open for
-        // boarding). A cart shuttles between the south dock (deck z CartSouthZ0..+CartLong, against the terrace's edge) and the
-        // north dock (deck CartNorthZ0..ChasmZ1, against the mint landing's) on a CartCycle: docked south CartDock, north
-        // CartMove (SortingYardRules.Profile, ramps CartRamp: 3.2 m/s at most), docked north CartDock, south CartMove; track B
-        // runs half a cycle after track A (CartPhase). A VaultMover along z carries the riders (IMovingSurface). Dock lamps at
-        // both ends of each track: Go while the cart is docked there with more than CartWarnSeconds left, Warn in that last part,
-        // Stop while it is away. Rail pictures under each track; a pawn jumping or pushed off falls to the pit, CP7.
-        public const int CartSouth = 0, CartNorth = 1;
-        public static readonly double[] CartX0 = { 9.0, 15.0 }, CartX1 = { 11.6, 17.6 }, CartPhase = { 0.0, -7.5 };
-        public const double CartLong = 3.0, CartThick = 0.3, CartTop = Terrace, CartRimThick = 0.25, CartRimTall = 0.5,
-                            CartSouthZ0 = ChasmZ0, CartNorthZ0 = ChasmZ1 - CartLong, CartDock = 2.5, CartMove = 5.0, CartRamp = 1.0,
-                            CartWarnSeconds = 1.0, CartCycle = 2 * (CartDock + CartMove);
-        public const double CartTravel = CartNorthZ0 - CartSouthZ0;   // 12.8
-
-        // Track k's middle line.
-        public static double CartX(int track) => (CartX0[track] + CartX1[track]) / 2;   // 10.3, 16.3
-
-        static double CaU(int track, double t) => Wrap(t + CartPhase[track], CartCycle);
-
-        // 0 at the south dock .. 1 at the north one.
-        public static double CartAlong(int track, double t)
-        {
-            double u = CaU(track, t);
-            if (u < CartDock) return 0;
-            u -= CartDock;
-            if (u < CartMove) return SortingYardRules.Profile(u, CartMove, CartRamp);
-            u -= CartMove;
-            if (u < CartDock) return 1;
-            return 1 - SortingYardRules.Profile(u - CartDock, CartMove, CartRamp);
-        }
-
-        // The deck's middle z.
-        public static double CartZ(int track, double t) => CartSouthZ0 + CartLong / 2 + CartTravel * CartAlong(track, t);
-
-        // Seconds the cart still stands docked at `end` (CartSouth or CartNorth; 0 while it is not there).
-        public static double CartDockedFor(int track, int end, double t)
-        {
-            double u = CaU(track, t), start = end == CartSouth ? 0 : CartDock + CartMove;
-            return u >= start && u < start + CartDock ? start + CartDock - u : 0;
-        }
-
-        // Seconds until the cart next docks at `end` (0 while it is there).
-        public static double CartDocksIn(int track, int end, double t)
-        {
-            double u = CaU(track, t), start = end == CartSouth ? 0 : CartDock + CartMove;
-            if (u >= start && u < start + CartDock) return 0;
-            return u < start ? start - u : CartCycle - u + start;
-        }
-
-        public static Cue CartCue(int track, int end, double t)
-        {
-            double left = CartDockedFor(track, end, t);
-            return left <= 0 ? Cue.Stop : left > CartWarnSeconds ? Cue.Go : Cue.Warn;
-        }
-
-        // ------------------------------------------------------------------ V18 the minting line's stamp dies (v5 4.6)
-
-        // Three dies across the line's full width (StampAcross x StampAlong x StampTall) at StampZ, their bottoms on the floor (Mint)
-        // down and StampDrop over it up, no die over the two pockets between them. The cycle starts at a landing, as the press's:
-        // sit, rise (smoothstep), up (its last StampWarnSeconds the warning), fall (u^2 onto the floor: 24 m/s). Die k's events
-        // come k x StampWaveSeconds later (StampPhase: the wave moves on with the walker, pocket to pocket - faster than anyone
-        // walks, so the line asks for a wait). The hit is the crown press's crush: one shell per die reaching StampCrushBeyond
-        // round it and StampCrushBelow under it, knocking down (StampKnockdown) and pushing StampCrushPush out of the die's z band
-        // toward the nearer side (alongShare 0), the die box solid, let through. The floor band lamps under each die: Stop while
-        // it falls, sits or rises, Warn in the up hold's last StampWarnSeconds, Go otherwise. Coin blanks on the floor, the
-        // stamping frame and the fly-wheels above are pictures.
-        public static readonly double[] StampZ = { 161.25, 166.25, 171.25 };
-        public const double StampAcross = MintLineX1 - MintLineX0, StampAlong = 2.5, StampTall = 1.2, StampDrop = 3.0, StampCycle = 3.8,
-                            StampSit = 0.35, StampRise = 1.0, StampUp = 2.2, StampFall = 0.25, StampWarnSeconds = 0.6,
-                            StampWaveSeconds = 1.2, StampCrushBeyond = PressCrushBeyond, StampCrushBelow = PressCrushBelow,
-                            StampCrushPush = PressCrushPush, StampKnockdown = PressKnockdown;
-
-        public static double StampPhase(int k) => -k * StampWaveSeconds;
-
-        static double SU(int k, double t) => Wrap(t + StampPhase(k), StampCycle);
-
-        public static PressStage StampAt(int k, double t)
-        {
-            double s = SU(k, t);
-            if (s < StampSit) return PressStage.Down;
-            if (s < StampSit + StampRise) return PressStage.Rising;
-            if (s < StampCycle - StampFall - StampWarnSeconds) return PressStage.Up;
-            return s < StampCycle - StampFall ? PressStage.Warning : PressStage.Falling;
-        }
-
-        // 1 on the floor .. 0 up.
-        public static double StampLowered(int k, double t)
-        {
-            double s = SU(k, t);
-            if (s < StampSit) return 1;
-            if (s < StampSit + StampRise) return 1 - Smooth((s - StampSit) / StampRise);
-            double f = s - (StampCycle - StampFall);
-            if (f < 0) return 0;
-            double u = f / StampFall;
-            return u * u;
-        }
-
-        // The die's bottom over the line's floor.
-        public static double StampBottom(int k, double t) => StampDrop * (1 - StampLowered(k, t));
-
-        // Whether a standing piece under die k is clear of its crush (the die's bottom PressHeadroom over the floor and more).
-        public static bool StampClear(int k, double t) => StampBottom(k, t) >= PressHeadroom;
-
-        // Seconds die k's crush stays clear of a standing piece from t (0.01 s steps; 0 while it is not, a whole cycle if always).
-        public static double StampClearFor(int k, double t)
-        {
-            if (!StampClear(k, t)) return 0;
-            for (double s = 0.01; s < StampCycle; s += 0.01) if (!StampClear(k, t + s)) return s;
-            return StampCycle;
-        }
-
-        // The z band within which a body (BodyHalf either way of its middle) meets die k's crush.
-        public static double StampBandZ0(int k) => StampZ[k] - StampAlong / 2 - StampCrushBeyond - BodyHalf;
-
-        public static double StampBandZ1(int k) => StampZ[k] + StampAlong / 2 + StampCrushBeyond + BodyHalf;
-
-        // Whether a body whose middle steps onto die k's band now and crosses it at v stays clear of the crush: every 0.01 s from
-        // the band's south line to its north line, and at the end.
-        public static bool StampSafeToCross(int k, double t, double v)
-        {
-            double cross = (StampBandZ1(k) - StampBandZ0(k)) / Math.Max(v, 1e-3);
-            for (double s = 0; s < cross; s += 0.01) if (!StampClear(k, t + s)) return false;
-            return StampClear(k, t + cross);
-        }
-
-        // The floor band lamp under die k.
-        public static Cue StampCue(int k, double t)
-        {
-            var stage = StampAt(k, t);
-            return stage == PressStage.Up ? Cue.Go : stage == PressStage.Warning ? Cue.Warn : Cue.Stop;
-        }
-
-        // The pocket after die i (i = 0, 1): no die over it.
-        public static double StampPocketZ0(int i) => StampZ[i] + StampAlong / 2;
-
-        public static double StampPocketZ1(int i) => StampZ[i + 1] - StampAlong / 2;
-
-        // ------------------------------------------------------------------ V19 the scale pans (v5 4.7)
-
-        // Two round pans in the scale room (centres PanX, PanZ; a PanDiameter deck PanThick thick) rise from PanDownTop (a 0.25 m step
-        // up from the room's floor: the pawn's own step-up, PawnRushPhysicsParams.stepUpHeight, so a pawn walks on - the spec's
-        // 0.3 m lip took a jump; down, the deck's underside sits 0.05 m inside its hole) to PanUpTop (flush with the balcony, their
-        // north edges 0.2 m short of it) and back on a PanCycle: down PanDown, rise PanRise (smoothstep), up PanUp, descend
-        // PanDescend (smoothstep; 1.42 s, not the spec's 1.4, so the 3.75 m drop stays under 4 m/s - 0.02 s off the down hold's
-        // 2.6 to keep the 8 s cycle); pan B runs half a cycle
-        // after pan A (PanPhase). Each deck rides a NoClimb column of its own diameter that always fills its footprint below it
-        // (round holes in the floor let the columns through), PanColumnLong from the deck's top down, so its foot stays a metre under
-        // the room's floor even with the pan up: nothing stands under a raised pan and no hole ever opens. Board while
-        // a pan is down, step off north onto the balcony through its landing (|x - PanX| <= PanLandingHalf, where the gap to the
-        // round edge is 0.2..0.48 m) while it is up. The rim riding each pan: Stop while it moves, Warn in the last PanWarnSeconds
-        // of a hold, Go otherwise. The great balance beam above, tilting with the pans, and the chains are pictures.
-        public static readonly double[] PanX = { -3.2, 3.2 }, PanPhase = { 0.0, -4.0 };
-        public const double PanZ = 180, PanDiameter = 4.6, PanThick = 0.3, PanDownTop = Mint + 0.25, PanUpTop = Finale, PanCycle = 8.0,
-                            PanDown = 2.58, PanRise = 2.0, PanUp = 2.0, PanDescend = 1.42, PanWarnSeconds = 0.8, PanLandingHalf = 1.1,
-                            PanColumnLong = PanUpTop - Mint + 1;
-
-        static double PaU(int p, double t) => Wrap(t + PanPhase[p], PanCycle);
-
-        // The deck's top.
-        public static double PanTop(int p, double t)
-        {
-            double u = PaU(p, t), rise = PanUpTop - PanDownTop;
-            if (u < PanDown) return PanDownTop;
-            u -= PanDown;
-            if (u < PanRise) return PanDownTop + rise * Smooth(u / PanRise);   // peak 2.81 m/s up
-            u -= PanRise;
-            if (u < PanUp) return PanUpTop;
-            u -= PanUp;
-            return PanUpTop - rise * Smooth(u / PanDescend);   // peak 3.96 m/s down, 11.2 m/s2 at most: riders stay on
-        }
-
-        // Seconds the pan still sits down (0 while it is not down).
-        public static double PanBoardFor(int p, double t)
-        {
-            double u = PaU(p, t);
-            return u < PanDown ? PanDown - u : 0;
-        }
-
-        // Seconds the pan still stands up (0 while it is not up).
-        public static double PanUpFor(int p, double t)
-        {
-            double u = PaU(p, t) - PanDown - PanRise;
-            return u >= 0 && u < PanUp ? PanUp - u : 0;
-        }
-
-        public static Cue PanCue(int p, double t)
-        {
-            double still = PanBoardFor(p, t) + PanUpFor(p, t);
-            return still <= 0 ? Cue.Stop : still <= PanWarnSeconds ? Cue.Warn : Cue.Go;
-        }
-
-        // ------------------------------------------------------------------ V10' the round vault door (v5 4.8: R725's time-lock door, scaled)
+        // ------------------------------------------------------------------ V10' the round vault door (K: R725's time-lock door, scaled)
 
         // The door wall round a circular opening (radius DoorOpeningRadius, its centre DoorCentreAbove over the floor on the
-        // corridor's middle line, so its bottom touches the floor), closed by a disc (DoorRadius, DoorThick) that rolls DoorTravel
-        // east into a pocket in the wall (x DoorPocketX0..DoorPocketX1) and back, turning as it rolls. The period starts as the
-        // disc starts rolling open, toward +x: roll open, open, roll shut, shut (DoorShutHold). Passable while DoorPassWidth is
-        // clear DoorPassHeight over the floor (a standing piece walking the middle line then clears the disc); the countdown lamps
-        // "3 · 2 · 1" over the door through the last three seconds before, the closing warning through the passable time's last
-        // DoorClosingWarnSeconds. The closing disc's shove (a translate-only sibling mover, as R725's) pushes anyone in the doorway
-        // out along -+z (alongShare 0), DoorShovePush at most and DoorShoveLift up, never a knockdown, and lets them through as the
-        // door leaves' shoveThrough, so it never pins.
+        // corridor's middle line), closed by a disc (DoorRadius, DoorThick) that rolls DoorTravel east into a pocket in the wall
+        // (x DoorPocketX0..DoorPocketX1) and back, turning as it rolls. The period starts as the disc starts rolling open,
+        // toward +x: roll open, open, roll shut, shut (DoorShutHold). The countdown lamps "3 · 2 · 1" over the door through the
+        // last three seconds before it is passable, the closing warning through the passable time's last
+        // DoorClosingWarnSeconds. The closing disc's shove (a translate-only sibling mover, as R725's) pushes anyone in the
+        // doorway out along -+z (alongShare 0), DoorShovePush at most and DoorShoveLift up, never a knockdown, and lets them
+        // through as the door leaves' shoveThrough, so it never pins.
+        // R928 (v6 6): DoorCentreAbove 2.4 -> 1.2, so the floor cuts the round opening and the sill is flat for |x| <=
+        // DoorSillHalf (2.08 m; v5's opening touched the floor at one point and was flat for 0.48 m). The disc's bottom runs
+        // under the floor, inside the sill and the wall's foot (R725 did the same). Passable while the disc's rim is BodyHalf
+        // past the middle line at every body height: its rim reaches furthest at its centre's height, so that is judged at
+        // DoorPassHeight = min(DoorCentreAbove, HammerBodyTop) over the floor, where DoorPassWidth - the opening's half chord
+        // there and BodyHalf - must be clear (v5: 2.5 m clear 1.0 m up).
         public const double DoorPeriod = 10, DoorRoll = 1.0, DoorRollRamp = 0.25, DoorOpenHold = 4.0, DoorRadius = 2.8, DoorThick = 0.4,
-                            DoorOpeningRadius = 2.4, DoorCentreAbove = DoorOpeningRadius, DoorPocketX0 = DoorOpeningRadius, DoorPocketX1 = 8.0,
-                            DoorTravel = DoorPocketX0 + DoorRadius, DoorPassWidth = 2.5, DoorPassHeight = 1.0, DoorClosingWarnSeconds = 1.0,
-                            DoorShovePush = 4.5, DoorShoveLift = 0.5;
-        public const double DoorZ = (DoorWallZ0 + DoorWallZ1) / 2;   // 187.5
+                            DoorOpeningRadius = 2.4, DoorCentreAbove = 1.2, DoorPocketX0 = DoorOpeningRadius, DoorPocketX1 = 8.0,
+                            DoorTravel = DoorPocketX0 + DoorRadius, DoorPassHeight = DoorCentreAbove < HammerBodyTop ? DoorCentreAbove : HammerBodyTop,
+                            DoorClosingWarnSeconds = 1.0, DoorShovePush = 4.5, DoorShoveLift = 0.5;
+        public const double DoorZ = (DoorWallZ0 + DoorWallZ1) / 2;   // 171.5
         public static double DoorShutHold => DoorPeriod - DoorOpenHold - 2 * DoorRoll;   // 4.0
+
+        // Half the width of the flat sill: the opening's chord at the floor (2.08).
+        public static double DoorSillHalf => Math.Sqrt(DoorOpeningRadius * DoorOpeningRadius - DoorCentreAbove * DoorCentreAbove);
+
+        // The clear width that makes the door passable: the opening's half chord DoorPassHeight up and BodyHalf (2.7).
+        public static double DoorPassWidth
+        {
+            get
+            {
+                double y = DoorPassHeight - DoorCentreAbove;
+                return Math.Sqrt(DoorOpeningRadius * DoorOpeningRadius - y * y) + BodyHalf;
+            }
+        }
 
         // 0 shut .. 1 rolled open.
         public static double DoorOpen(double t)
@@ -1455,8 +1187,8 @@ namespace ChessFight.Network
         public static double DoorClearWidth(double t)
         {
             double y = DoorPassHeight - DoorCentreAbove;
-            double half = Math.Sqrt(DoorOpeningRadius * DoorOpeningRadius - y * y);   // 1.95
-            double chord = Math.Sqrt(DoorRadius * DoorRadius - y * y);                // 2.43
+            double half = Math.Sqrt(DoorOpeningRadius * DoorOpeningRadius - y * y);   // 2.4
+            double chord = Math.Sqrt(DoorRadius * DoorRadius - y * y);                // 2.8
             return Math.Max(0, Math.Min(half, DoorTravel * DoorOpen(t) - chord) + half);
         }
 
@@ -1537,7 +1269,7 @@ namespace ChessFight.Network
             return DoorCountdown(t) >= n ? Cue.Stop : Cue.Off;
         }
 
-        // ------------------------------------------------------------------ V20 the chess trap board (v5 4.9)
+        // ------------------------------------------------------------------ V20 the chess trap board (L)
 
         // The board BoardX0..BoardX1 by BoardZ0..BoardZ1 at Finale: BoardFiles files (x in BoardSquare steps, file 1 west) by
         // BoardRanks ranks (z in BoardSquare steps, rank 1 south). Ranks 1 and 8 are fixed floor; ranks 2..7 are 48 tiles BoardTile
@@ -1548,11 +1280,12 @@ namespace ChessFight.Network
         // BoardShareRookRank of the patterns and never two in a row), a rook's file (one file across ranks 2..7), a bishop's
         // diagonals through a centre square in ranks 2..7 (the centre too), a knight's squares round a centre within ranks 2..7
         // (the centre too). Every open tile keeps a shut one beside it, so a warned pawn steps off in the warning even at a
-        // run. A fall respawns at CP9 from the board's own kill volume. Each tile's rim: Warn while warned, Stop while it opens,
+        // run. A fall respawns at CP7 from the board's own kill volume. Each tile's rim: Warn while warned, Stop while it opens,
         // hangs open or closes, Off otherwise.
+        // R928 (v6 6): the board as v5's, moved to z 172..184 at y 8.
         public const int BoardFiles = 8, BoardRanks = 8;
-        public const double BoardX0 = -CorridorHalf, BoardX1 = CorridorHalf, BoardZ0 = DoorWallZ1, BoardZ1 = 200, BoardSquare = 1.5,
-                            BoardTile = 1.48, BoardTileThick = 0.3, BoardTileDegrees = 90, BoardWallTop = 18, BoardPeriod = 3.2,
+        public const double BoardX0 = -CorridorHalf, BoardX1 = CorridorHalf, BoardZ0 = DoorWallZ1, BoardZ1 = BoardZ0 + 12, BoardSquare = 1.5,
+                            BoardTile = 1.48, BoardTileThick = 0.3, BoardTileDegrees = 90, BoardWallTop = Finale + 6, BoardPeriod = 3.2,
                             BoardWarn = 0.9, BoardOpenStroke = 0.25, BoardOpenHold = 1.15, BoardCloseStroke = 0.25, BoardRest = 0.65,
                             BoardPhase = 0, BoardShareRookRank = 0.20, BoardShareRookFile = 0.25, BoardShareBishop = 0.30,
                             BoardShareKnight = 0.25;
@@ -1692,32 +1425,114 @@ namespace ChessFight.Network
             return BoardLookPatterns * BoardPeriod;
         }
 
-        // ------------------------------------------------------------------ fork models
+        // ------------------------------------------------------------------ the careful run (a model; R928)
 
-        // For the Core tests and the bots' report; not used in play. Ideal play at speed v from clock t0, as the bots' times count
-        // the forks (spec v5 6): fork 1 from the forecourt's edge to J1 (the coins: the lane's take-off to its landing; the low
-        // path: its mouth on its middle line to the stair's top); fork 2 from a J1 arrival (ForkTwoFrom*: the east and west coin
-        // landings, the wing) to crossing z ForkTwoEndZ (the terrace's north edge, the common end); fork 3 from the terrace's
-        // north edge at the branch's own way on (the hips BodyHalf short of it: the chandeliers' lip, a cart dock) to standing on
-        // the mint landing (the hips BodyHalf on), so the waits at the edge are in. The walks along the terrace to the lip or a
-        // dock lie outside fork 3; the gallery's rolls (seeded per round) are not in fork 2's safe branch.
-        // R927 (first build of these rules): at a run spec v3's layout came out with the safe branch 1.3 s faster than the risky
-        // one, 7.4 s at a sprint. c4 turns it round at a run - from the east coin landing to z 121 the safe branch is 2.7 s the
-        // slower, short of spec v5 7's 3 s for the careful bot - but not at a full sprint (5.7 s the quicker: these models' sprint
-        // has no stamina limit). The Core test "Royal vault fork balance" prints the numbers.
-        public enum Mishap { None, HammerKnockdown, DrawerSweep, ChandelierSlide }
+        // For the Core tests and the bots' report; not used in play. One careful, clean run alone at speed v from the entry at
+        // clock t0, beat by beat: the walk at v along the way (the east coin lane, the bridge's middle line, the file that lets
+        // a pawn up the soonest, the walk's middle line, the east pans, the ramp's east lane, the doorway, file e), a pawn's
+        // climb, the drop's fall, and a wait wherever a timed device would not let it through -
+        //   coins    at each take-off edge until the hop lands and clears its gem (CoinHopGoes);
+        //   bridge   at each hammer's zone until it crosses it inside one clear window (the seams cost a run hop: nothing);
+        //   climb    at the face's foot until the file's drawer stays in for the band (ClimbSafeToLatch);
+        //   roof     at each cell's line until it passes the drawer's sweep (DrawerSafeToCross) or is out of the jet's box
+        //            before it blows (WindSafeToCross);
+        //   balcony  at the doorway until the door is passable for the whole way through the wall and not yet in its closing
+        //            warning;
+        //   board    at each tile's edge until the tile stays shut for as long as a part of the body is over it.
+        // The scales and the rolls cost no wait: alone, the next top is always within the hop's reach on a pan's middle line
+        // (the Core test "Royal vault scales"), and a roll is stepped aside from. beatSeconds, when given (BeatName.Length
+        // long), takes each beat's seconds. Waits tick in 0.01 s steps.
+        public static double CarefulRunSeconds(double t0, double v, double[] beatSeconds = null)
+        {
+            var beat = beatSeconds ?? new double[BeatName.Length];
+            for (int i = 0; i < beat.Length; i++) beat[i] = 0;
+            double t = t0, lane = TowerLaneX;
+            // the forecourt, by CP0 to the east lane's take-off edge
+            t += (Hyp(RouteX[1] - RouteX[0], RouteZ[1] - RouteZ[0]) + Hyp(lane - RouteX[1], ForecourtZ1 - RouteZ[1])) / v;
+            t = Lap(beat, BeatForecourt, t0, t);
+            // the coins, up the east lane
+            double z, from = t;
+            t += CoinsCarefulSeconds(t, v, SideEast);
+            from = Lap(beat, BeatCoins, from, t);
+            // J1, from the east landing to the crossing on its north edge
+            t += Hyp(lane - BridgeCoinX, J1Z1 - J1Z0) / v;
+            from = Lap(beat, BeatJ1, from, t);
+            // the bridge: each hammer's zone inside one clear window
+            z = BridgeZ0;
+            for (int i = 0; i < HammerAxleZ.Length; i++)
+            {
+                double line = HammerAxleZ[i] - HammerZoneHalf, cross = 2 * HammerZoneHalf / v;
+                t += (line - z) / v;
+                for (int n = 0; n < 1000 && HammerClearFor(i, t) < cross; n++) t += 0.01;
+                t += cross;
+                z = HammerAxleZ[i] + HammerZoneHalf;
+            }
+            t += (BridgeZ1 - z) / v;
+            from = Lap(beat, BeatBridge, from, t);
+            // the landing to the file that lets a pawn up the soonest, and up the face
+            double fileX = SoonestFile(t, v, BridgeCoinX, LandingZ0, out double latch);
+            t = latch + ClimbSeconds(FaceTop - FaceFoot, 1);
+            from = Lap(beat, BeatClimb, from, t);
+            // the roof: from where it stands up to the walk's middle line, then cell by cell
+            double x = fileX;
+            z = FaceZ + BodyHalf;
+            for (int c = 0; c < RoofCellCount; c++)
+            {
+                int device = Array.IndexOf(RoofCellWind[c] ? WindCell : DrawerCell, c);
+                double pass = RoofCellWind[c] ? WindPassLong : DrawerPassLong, line = (RoofCellZ0(c) + RoofCellZ1(c) - pass) / 2;
+                t += Hyp(RoofWalkX - x, line - z) / v;
+                x = RoofWalkX;
+                for (int n = 0; n < 2000 && !(RoofCellWind[c] ? WindSafeToCross(device, t, v) : DrawerSafeToCross(device, x, t, v)); n++) t += 0.01;
+                t += pass / v;
+                z = line + pass;
+            }
+            t += (RoofZ1 - z) / v;
+            from = Lap(beat, BeatRoof, from, t);
+            // the drop (carried on at v through the fall) and the terrace to the east launch lip
+            double fall = FallSeconds(Roof - Terrace);
+            t += fall + Hyp(ScalePanX - RoofWalkX, ChasmZ0 - (RoofZ1 + v * fall)) / v;
+            from = Lap(beat, BeatTerrace, from, t);
+            // the scales, over the east pans
+            t += (ChasmZ1 - ChasmZ0) / v;
+            from = Lap(beat, BeatScales, from, t);
+            // the mint landing to the ramp's east lane, and the ramp
+            double rampX = RampRollLaneX[RampRollLaneX.Length - 1];
+            t += Hyp(ScalePanX - rampX, MintLandingZ1 - MintLandingZ0) / v;
+            from = Lap(beat, BeatMintLanding, from, t);
+            t += RampWalk / v;
+            from = Lap(beat, BeatRamp, from, t);
+            // the balcony to the doorway, and through the wall
+            double through = (DoorWallZ1 - DoorWallZ0 + 2 * BodyHalf) / v;
+            t += Hyp(rampX, DoorWallZ0 - BodyHalf - BalconyZ0) / v;
+            for (int n = 0; n < 2000 && DoorPassableFor(t) < Math.Max(through, DoorClosingWarnSeconds + 0.01); n++) t += 0.01;
+            t += through;
+            from = Lap(beat, BeatBalcony, from, t);
+            // the board up file e: the body wholly on a square before it steps onto the next
+            int file = BoardFileAt(RouteX[RouteX.Length - 2]);
+            double over = (BoardSquare + 2 * BodyHalf) / v;
+            z = DoorWallZ1 + BodyHalf;
+            for (int rank = 2; rank <= BoardRanks; rank++)
+            {
+                double line = BoardZ0 + BoardSquare * (rank - 1) - BodyHalf;
+                t += (line - z) / v;
+                z = line;
+                for (int n = 0; n < 2000 && BoardShutFor(file, rank, t) < over; n++) t += 0.01;
+            }
+            t += (BoardZ1 - z) / v;
+            from = Lap(beat, BeatBoard, from, t);
+            // the runout
+            t += (ExitZ - BoardZ1) / v;
+            Lap(beat, BeatRunout, from, t);
+            return t - t0;
+        }
 
-        public const double ForkTwoEndZ = TerraceZ1;
-        public static readonly double[] ForkTwoFromX = { TowerLaneX, -TowerLaneX, LowPathX }, ForkTwoFromZ = { 49.3, 49.3, Stair1Z1 };
-        public static readonly string[] ForkTwoFromName = { "coins east", "coins west", "wing" };
-
-        // The coins: along the lane's line at v, each hop the moment the hips reach the take-off edge, waiting there (0.01 s
-        // steps) while a hop off a piston row or onto one would not work (TowerHopOk) or, off row KeyRow, the key would meet the
-        // crossing (KeyHopClear). The fixed hops cost nothing over the run.
-        public static double ForkOneCoinsSeconds(double t0, double v, int side = SideEast)
+        // The coins alone, from the forecourt's edge to J1's at v from clock t0 along the lane's line: each hop the moment the hips
+        // reach the take-off edge, waiting there (0.01 s steps) while the hop would not land or would meet its gem
+        // (CoinHopGoes). The fixed, gem-free hops cost nothing over the run.
+        public static double CoinsCarefulSeconds(double t0, double v, int side = SideEast)
         {
             double t = t0, z = TowerFieldZ0;
-            for (int k = TowerRest; k <= TowerCount; k++)
+            for (int k = 0; k <= TowerCount; k++)
             {
                 double edge = TowerFarZ(k);
                 t += (edge - z) / v;
@@ -1727,122 +1542,11 @@ namespace ChessFight.Network
             return t + (TowerFieldZ1 - z) / v - t0;
         }
 
-        // Whether a run hop off row k on lane `side` pressed at t at v lands (TowerHopOk) and, off row KeyRow, clears the key.
-        public static bool CoinHopGoes(int k, int side, double t, double v) => TowerHopOk(k, side, t, v) && (k != KeyRow || KeyHopClear(side, t, v));
-
-        // The low path: over the belt (to LowBeltZ1) at the ground speed v + LowBeltSpeed, waiting in place (treading the belt);
-        // each bar crossed while it holds still - jumped low if the jump window is open at that speed (BarJumpWindow), else under
-        // the high pose only; each door through the half whose leaves stay clear of a body walking that half's middle through
-        // the leaves' whole sweep (the hinge line to the parked leaves' free end); stair 1 walked along its slope.
-        public static double ForkOneLowSeconds(double t0, double v)
+        // Books the seconds from `from` to `t` to a beat; returns t.
+        static double Lap(double[] beat, int index, double from, double t)
         {
-            double x = LowPathX, z = LowPathZ0, t = t0;
-            for (int k = 0; k < BarZ.Length; k++)
-            {
-                double g = LowPathGroundSpeed(BarZ[k], v), line = BarZ[k] - BarPassHalf, cross = 2 * BarPassHalf / g;
-                BarJumpWindow(g, out double lo, out double hi);
-                bool jump = lo < hi;
-                t += (line - z) / LowPathGroundSpeed(line, v);
-                for (int n = 0; n < 1000 && (jump ? BarStillFor(k, t) : BarHighFor(k, t)) < cross; n++) t += 0.01;
-                t += cross;
-                z = BarZ[k] + BarPassHalf;
-            }
-            if (z < LowBeltZ1)
-            {
-                t += (LowBeltZ1 - z) / (v + LowBeltSpeed);
-                z = LowBeltZ1;
-            }
-            for (int b = 0; b < BulkheadZ.Length; b++)
-            {
-                double z0 = BulkheadZ[b] - BulkheadLeafThick / 2 - BodyHalf, z1 = BulkheadZ[b] + BulkheadLeafLength + BodyHalf, cross = (z1 - z0) / v;
-                double best = double.MaxValue, bestX = x;
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    double across = side * BulkheadHalfWidth / 2, start = DoorStart(b, across, t + Hyp(LowPathX + across - x, z0 - z) / v, cross);
-                    if (start < best)
-                    {
-                        best = start;
-                        bestX = LowPathX + across;
-                    }
-                }
-                t = best + cross;
-                x = bestX;
-                z = z1;
-            }
-            return t + (Hyp(LowPathX - x, Stair1Z0 - z) + Stair1Walk) / v - t0;
-        }
-
-        // The first time from t at which a body at x (across from the low path's middle) stays clear of door b's leaves for
-        // `cross` seconds (0.02 s steps, three cycles at most).
-        static double DoorStart(int b, double x, double t, double cross)
-        {
-            double start = t;
-            for (double s = t; s < t + 3 * BulkheadCycle; s += 0.02)
-            {
-                if (BulkheadBlocked(b, x, s)) start = s + 0.02;
-                else if (s >= start + cross) break;
-            }
-            return start;
-        }
-
-        // The shortest way from (ax, az) to (bx, bz) through a mouth x m0..m1 at z mz (60 points along it).
-        static double ViaMouth(double ax, double az, double bx, double bz, double m0, double m1, double mz)
-        {
-            double best = double.MaxValue;
-            for (int k = 0; k <= 60; k++)
-            {
-                double xm = m0 + (m1 - m0) * k / 60.0;
-                best = Math.Min(best, Hyp(xm - ax, mz - az) + Hyp(bx - xm, bz - mz));
-            }
-            return best;
-        }
-
-        // Fork 2's risky branch from a J1 arrival (fromX, fromZ): through the walkway's mouth to hammer 1's wait line on the walking
-        // line nearest the arrival, into each hammer's zone at the first start that crosses it inside one clear window (the same
-        // phase: a wait in the rest cell), across the landing to the file that lets a pawn up the soonest (ClimbSafeToLatch),
-        // the climb, from where it stands up to the ledge's middle line, past each roof drawer at its first fully clear pass
-        // (R725's shelf rule), over the hop and V2 to the drop opening's middle line, off the edge (carried on at v through the
-        // fall) and along the terrace to z ForkTwoEndZ. Mishaps, once each:
-        //   HammerKnockdown  at hammer 1 the pawn steps in as the head comes down: thrown off the walkway (v5 3.4) down to the kill
-        //                    volume, respawned (KillRespawnSeconds) on CP2, back through the mouth to the wait line, then ideal.
-        //   DrawerSweep      at drawer 1 the pawn steps in as its reach comes: carried with the face to the end of its stroke,
-        //                    off the open edge, down to the kill volume, respawned on CP3 (c4), to the file that lets it up the
-        //                    soonest, the climb again, back to the drawer's wait line, then ideal.
-        public static double ForkTwoRiskySeconds(double t0, double v, Mishap mishap = Mishap.None) =>
-            ForkTwoRiskySeconds(t0, v, ForkTwoFromX[0], ForkTwoFromZ[0], mishap);
-
-        public static double ForkTwoRiskySeconds(double t0, double v, double fromX, double fromZ, Mishap mishap = Mishap.None)
-        {
-            double zone = HammerZoneHalf, x0 = WalkX0 + BodyHalf, x1 = WalkX1 - BodyHalf, xh = Clamp(fromX, x0, x1);
-            double z = HammerAxleZ[0] - zone, t = t0 + ViaMouth(fromX, fromZ, xh, z, x0, x1, WalkZ0) / v;
-            for (int i = 0; i < HammerAxleZ.Length; i++)
-            {
-                double line = HammerAxleZ[i] - zone, cross = 2 * zone / v;
-                t += (line - z) / v;
-                if (mishap == Mishap.HammerKnockdown && i == 0)
-                    t += HammerClearFor(0, t) + FallSeconds(Gallery - KillY1) + KillRespawnSeconds
-                         + ViaMouth(CheckpointX[2], CheckpointZ[2], xh, line, x0, x1, WalkZ0) / v;
-                for (int n = 0; n < 1000 && HammerClearFor(i, t) < cross; n++) t += 0.01;
-                t += cross;
-                z = HammerAxleZ[i] + zone;
-            }
-            double fileX = SoonestFile(t, v, xh, z, out double latch);
-            t = latch + ClimbSeconds(FaceTop - FaceFoot, 1);
-            double wait = DrawerZ[0] - DrawerLong / 2 - BodyHalf - 0.05;
-            t += Hyp(ShelfX - fileX, wait - (FaceZ + BodyHalf)) / v;
-            z = wait;
-            if (mishap == Mishap.DrawerSweep)
-            {
-                double hit = DrawerHitPhase(0, ShelfX), u = DU(0, t);
-                t += u <= hit ? hit - u : DrawerCycle - u + hit;
-                t += DrawerRest + DrawerOutSeconds - hit + FallSeconds(Roof - KillY1) + KillRespawnSeconds;
-                fileX = SoonestFile(t, v, CheckpointX[3], CheckpointZ[3], out latch);
-                t = latch + ClimbSeconds(FaceTop - FaceFoot, 1) + Hyp(ShelfX - fileX, wait - (FaceZ + BodyHalf)) / v;
-            }
-            t = ShelfWalk(t, v, ref z);
-            t += Hyp((DropX0 + DropX1) / 2 - ShelfX, V2Z1 - z) / v;
-            double fall = FallSeconds(RoofHigh - Terrace), land = V2Z1 + v * fall;
-            return t + fall + Math.Max(0, ForkTwoEndZ - land) / v - t0;
+            if (index < beat.Length) beat[index] += t - from;
+            return t;
         }
 
         // From (x, z) on the landing at t across to the face's foot at the file that lets a pawn up the soonest; its middle, and
@@ -1862,167 +1566,6 @@ namespace ChessFight.Network
             }
             latch = best;
             return fileX;
-        }
-
-        // Where in drawer i's cycle its out stroke's reach first meets a body at x (1 ms steps).
-        static double DrawerHitPhase(int i, double x)
-        {
-            for (double u = DrawerRest; u < DrawerRest + DrawerOutSeconds; u += 0.001)
-                if (ShelfX1 - DrawerTravel * SortingYardRules.Profile(u - DrawerRest, DrawerOutSeconds, DrawerRamp) - DrawerShellBeyond < x + BodyHalf) return u;
-            return DrawerRest + DrawerOutSeconds;
-        }
-
-        // Along the ledge's middle line from z past every drawer, each at its first fully clear pass; z ends behind the last.
-        static double ShelfWalk(double t, double v, ref double z)
-        {
-            for (int i = 0; i < DrawerZ.Length; i++)
-            {
-                double back = DrawerZ[i] + DrawerLong / 2 + BodyHalf, line = DrawerZ[i] - DrawerLong / 2 - BodyHalf - 0.05;
-                if (z < line)
-                {
-                    t += (line - z) / v;
-                    z = line;
-                }
-                for (int k = 0; k < 2000 && !ShelfPassClear(i, t, z, back, v); k++) t += 0.01;
-                t += (back - z) / v;
-                z = back;
-            }
-            return t;
-        }
-
-        static bool ShelfPassClear(int i, double t, double z, double back, double v)
-        {
-            double front = DrawerZ[i] - DrawerLong / 2 - BodyHalf;
-            for (double s = 0; z + v * s < back; s += 0.01) if (z + v * s > front && DrawerReachX(i, t + s) < ShelfX + BodyHalf) return false;
-            return true;
-        }
-
-        // Fork 2's safe branch from a J1 arrival: to the bridge's mouth on J1's east edge (at the z nearest the arrival), over the
-        // bridge against its belt, across the court to the press's wait line on the line of the leaf row it will take (the
-        // leaves' inner edge, StripRowX), the first safe start (PressSafeToCross), through the band onto the strip, along it
-        // (StripWalk), across landing 2 onto stair 2's width, up stair 2, along the gallery and the terrace to z ForkTwoEndZ -
-        // whichever row is the sooner.
-        public static double ForkTwoSafeSeconds(double t0, double v) => ForkTwoSafeSeconds(t0, v, ForkTwoFromX[0], ForkTwoFromZ[0]);
-
-        public static double ForkTwoSafeSeconds(double t0, double v, double fromX, double fromZ)
-        {
-            double zb = Clamp(fromZ, BridgeZ0 + BodyHalf, BridgeZ1 - BodyHalf), t = t0 + Hyp(BridgeX0 - fromX, zb - fromZ) / v;
-            t += BeltRideSeconds(BeltBridge, t, v, BeltLength(BeltBridge));
-            double wait = PressBandZ0 - BodyHalf, cross = (PressBandZ1 - PressBandZ0) / v, best = double.MaxValue;
-            for (int row = 0; row < 2; row++)
-            {
-                double s = t + Hyp(StripRowX(row) - BridgeX1, wait - zb) / v;
-                for (int n = 0; n < 1000 && !PressSafeToCross(s, cross); n++) s += 0.01;
-                s = StripWalk(s + (StripZ0 - wait) / v, v, row, out int end);
-                double dx = Math.Max(0, Stair2X0 + BodyHalf - StripRowX(end));
-                best = Math.Min(best, s + (Hyp(dx, Landing2Z1 - StripZ1) + Stair2Walk + (ForkTwoEndZ - Stair2Z1)) / v);
-            }
-            return best - t0;
-        }
-
-        // A row's walking line: the leaves' inner edge, a body clear of the belt.
-        public static double StripRowX(int row) => row == 0 ? StripBeltX0 - BodyHalf : StripBeltX1 + BodyHalf;
-
-        // From the strip's mouth on row `row` at t: along the row while it stays flat, across the belt to the other row at the
-        // last moment that gets the body off before the lift (the belt carrying it back while its hips are over it), and so on
-        // to the strip's end, on row `end`. At the mouth a row about to lift is swapped for the other along the court's edge.
-        static double StripWalk(double t, double v, int row, out int end)
-        {
-            double z = StripZ0, leave = 2 * BodyHalf / v, belt = StripBeltX1 - StripBeltX0, across = (belt + 2 * BodyHalf) / v;
-            if (PlateFlatFor(row, t) <= leave + 0.05)
-            {
-                t += across;
-                row = 1 - row;
-            }
-            for (int n = 0; n < 50; n++)
-            {
-                double left = PlateFlatFor(row, t), need = (StripZ1 - z) / v;
-                if (left >= need)
-                {
-                    end = row;
-                    return t + need;
-                }
-                double go = Math.Max(0, left - leave - 0.05);
-                t += go + across;
-                z += v * go + BeltSpeed(BeltStrip, t) * belt / v;
-                row = 1 - row;
-            }
-            end = row;
-            return t;
-        }
-
-        // Fork 3's risky branch: from the launch lip (the hips BodyHalf short of ChasmZ0 on the line ChandelierX) at t0 over the
-        // three decks to standing on the mint landing (the hips BodyHalf past ChasmZ1), at v, jumping each gap at its far edge
-        // and waiting on the lip or near a deck's far edge, never over a deck while it will not hold (ChandelierHolds): the
-        // earliest landing over every way of waiting, on a 0.01 s grid ForkThreeLook seconds long. Mishap:
-        //   ChandelierSlide  the pawn is on chandelier 1 as it tips: it slides off with the tilt, down to the kill volume,
-        //                    respawns (KillRespawnSeconds) on CP7, walks back to the lip, then ideal.
-        public const double ForkThreeLook = 30;
-
-        public static double ForkThreeRiskySeconds(double t0, double v, Mishap mishap = Mishap.None)
-        {
-            if (mishap == Mishap.ChandelierSlide)
-            {
-                // on the deck's middle as its next tilt starts, off with the tilt
-                double on = t0 + (ChandelierZ[0] - (ChasmZ0 - BodyHalf)) / v, u = ChU(0, on);
-                double tip = on + (u < ChandelierLevel ? ChandelierLevel - u : ChandelierCycle - u + ChandelierLevel);
-                double back = tip + ChandelierTilt + FallSeconds(ChandelierTop - KillY1) + KillRespawnSeconds
-                              + Hyp(ChandelierX - CheckpointX[7], ChasmZ0 - BodyHalf - CheckpointZ[7]) / v;
-                return back + ForkThreeRiskySeconds(back, v) - t0;
-            }
-            const double dt = 0.01;
-            int steps = (int)Math.Round(ForkThreeLook / dt), decks = ChandelierZ.Length;
-            // holdsTo[k][i]: the last grid step j >= i to which deck k holds all the way from step i (i - 1: it does not at i).
-            var holdsTo = new int[decks][];
-            for (int k = 0; k < decks; k++)
-            {
-                holdsTo[k] = new int[steps + 1];
-                for (int i = steps; i >= 0; i--)
-                    holdsTo[k][i] = !ChandelierHolds(k, t0 + i * dt) ? i - 1 : i == steps ? steps : holdsTo[k][i + 1];
-            }
-            // The waiting spots: the lip, then each deck's far part (BodyHalf inside its far edge); the hips over deck k from its
-            // near edge to its far edge.
-            double half = ChandelierDiameter / 2, lip = ChasmZ0 - BodyHalf, landing = ChasmZ1 + BodyHalf;
-            var ready = new bool[steps + 1];
-            for (int i = 0; i <= steps; i++) ready[i] = true;
-            double from = lip;
-            for (int k = 0; k < decks; k++)
-            {
-                double near = ChandelierZ[k] - half, far = ChandelierZ[k] + half, spot = far - BodyHalf;
-                int toNear = (int)Math.Ceiling((near - from) / v / dt - 1e-9), toSpot = (int)Math.Ceiling((spot - from) / v / dt - 1e-9);
-                int offPrev = k == 0 ? 0 : (int)Math.Ceiling(BodyHalf / v / dt - 1e-9);   // the hips off the deck before
-                var next = new bool[steps + 1];
-                for (int i = 0; i + toSpot <= steps; i++)
-                {
-                    if (!ready[i] || k > 0 && holdsTo[k - 1][i] < i + offPrev) continue;
-                    if (holdsTo[k][i + toNear] >= i + toSpot) next[i + toSpot] = true;
-                }
-                for (int j = 1; j <= steps; j++) if (!next[j] && next[j - 1] && holdsTo[k][j - 1] >= j) next[j] = true;
-                ready = next;
-                from = spot;
-            }
-            int off = (int)Math.Ceiling((ChandelierZ[decks - 1] + half - from) / v / dt - 1e-9), toLanding = (int)Math.Ceiling((landing - from) / v / dt - 1e-9);
-            for (int i = 0; i + toLanding <= steps; i++)
-                if (ready[i] && holdsTo[decks - 1][i] >= i + off) return (i + toLanding) * dt;
-            return ForkThreeLook;
-        }
-
-        // Fork 3's safe branch: from track A's south dock (the hips BodyHalf short of ChasmZ0 on its middle line) at t0 - or track
-        // B's, walked to along the edge - onto the first cart the pawn can step fully onto (its back past the deck's south edge,
-        // 2 BodyHalf of walking) before it leaves, the ride (walking on to the deck's north end), and off at the north dock onto
-        // the mint landing as it docks: the sooner of the two tracks.
-        public static double ForkThreeSafeSeconds(double t0, double v)
-        {
-            double best = double.MaxValue, step = 2 * BodyHalf / v;
-            for (int track = 0; track < CartX0.Length; track++)
-            {
-                double t = t0 + Math.Abs(CartX(track) - CartX(0)) / v, left = CartDockedFor(track, CartSouth, t), leave;
-                if (left >= step) leave = t + left;
-                else if (left > 0) leave = t + left + CartCycle;   // too late for this one: the next time round
-                else leave = t + CartDocksIn(track, CartSouth, t) + CartDock;
-                best = Math.Min(best, leave + CartMove + step);
-            }
-            return best - t0;
         }
     }
 }
