@@ -31,8 +31,10 @@ namespace ChessFight.PawnRush.Editor
     //           the face at the nearest file at once (it could not cross them without); on the roof it walks its line
     //   Sprint  sprints, and times each device with the sprint's speed and small margins; lunges up the face
     //   Jumper  a careful sprinter: times each device at the run's speed (its stamina may be out) with wide margins - and runs
-    //           where it times (the coins, the bridge, the roof, the ramp, the round door) - waits for a free coin top and
-    //           changes lane on the rest, waits at the face's foot for the file's lamp and its stamina
+    //           where it times (the coins, the roof, the ramp, the round door) - waits for a free coin top and changes lane on
+    //           the rest, waits at the face's foot for a file whose climb meets no punch and for its stamina. R929: at the bridge
+    //           and the scales both careful bots time and cross at the sprint while their stamina holds (the coins' rims outrun
+    //           a run), the Jumper with its wide margins
     // One way: spec v6 1's beats A..M in order with the checkpoints CP0..CP7 (Route). Each policy's four bots run every probe;
     // a probe runs one stretch from its own checkpoint to its own finish line (ParseArgs, Through). A fall goes back, after the
     // kill volume's delay, to the highest checkpoint the bot reached, as the playtest does, and on from there (Resume); every
@@ -48,12 +50,16 @@ namespace ChessFight.PawnRush.Editor
     //            Sprint and the Jumper hold within HopDecide of the edge until RoyalVaultRules.CoinHopGoes - the pistons' tops
     //            and the three gems - holds for their take-off, their margin either side
     //   bridge   (D, Hammer: hammer 1's step and hammer 2's) a hop over each of the bridge's four gaps; on a turning coin every
-    //            bot's move is set against the coin's carry (AgainstCarry), so it goes, or holds its spot, over the ground. The
-    //            careful bots cross each hammer's zone while the head stays up for their way through and a margin
-    //            (HammerSinceClear, HammerClearFor) - hammer 1 from a front place at J1's north edge, hammer 2 from a place in
-    //            the rest cell on coin 2 (both zones in one clear window take 4.0 m/s, more than a sprint); the Run walks through
-    //   climb    (E, ClimbFace) five files, two feet a file, a queue on the landing's ends: the Run takes hold at once, the
-    //            others on the file's Go lamp with the band crossing inside the drawer's rest (ClimbSafeToLatch)
+    //            bot's move is set against the coin's carry at the clock (AgainstCarry), so it goes, or holds its spot, over the
+    //            ground. R929 (the coins turn fast in hashed slots of a spin and a stop, either way; the hammers at 76 deg/s): the
+    //            careful bots keep a lane and wait where the carry is least - at J1's north edge, on each coin's middle - and hop
+    //            a gap only while the coins either side stay calm through the hop (BridgeSeamCalmFor, BridgeCoinCalmFor, a
+    //            margin either side); a seam lies in a hammer's zone, so it goes only with the body's pass under the head inside
+    //            one clear window and a margin (HammerSinceClear, HammerClearFor), the way timed over the turning coins; after
+    //            BridgeStallBreak s at one place they take the Rules' careful model's rule; the Run walks through
+    //   climb    (E, ClimbFace) R929: 7 rows x 5 files of drawers, each punching once in its own hashed 20 s slots; two feet a
+    //            file, a queue on the landing's ends: the Run takes hold at once on the nearest, the others on the file whose
+    //            climb at their speed meets no punch soonest (ClimbPathClear, their margin either side), waiting at its foot
     //   roof     (F, Cell) cell by cell: the careful bots wait in the railed joints and cross a drawer's cell while its sweep
     //            stays off their line (DrawerSafeToCross), a jet's while it stays calm (WindSafeToCross), a margin either side
     //            and a place in the next joint theirs; the Run walks its line blind
@@ -72,8 +78,9 @@ namespace ChessFight.PawnRush.Editor
     // punches it (VaultDrawerPunch, through IHitReceiver) or its stamina runs dry. This editor assembly does not reference
     // RagdollLab, so the bots read the pawn's Climbing, ToppingOut, Lunging and ClimbLunges and its lunge numbers
     // (RagdollParams) by reflection (FindClimbReader), and its stamina through IMiniGamePawn. climbs.csv has one row per latch:
-    // the file, its lamp and the next punch then, the stamina, the outcome (top, punched, dry, topout failed, lost the face, let
-    // go, fell), the seconds, the height and the lunges.
+    // the file, its lamp and how long a clear start stayed clear then, the stamina, the outcome (top, punched, dry, topout
+    // failed, lost the face, let go, fell), the seconds, the height, the lunges and (R929) the row a punch came from, the
+    // stamina at the top and whether the punched body was floored where it came down.
     //
     // Batch (on a copy of the project, so the user's Editor can keep the original open; never -quit, it exits after Play
     // Mode; with a graphics device for the pictures):
@@ -95,19 +102,24 @@ namespace ChessFight.PawnRush.Editor
         // R928: crossings.csv - who, its coin lane, the outcome and the watches first, then each device in the order the way
         // meets it: the coins with their pistons and the three gems; the bridge's hammers, rest cell and hops; the climb; the
         // roof's drawers, jets and drop; the scales; the ramp; the round door; the board. Per-beat sums are beats.csv's, every
-        // latch on the climb face is a climbs.csv row.
+        // latch on the climb face is a climbs.csv row. R929: the bridge's waits for its coins' turns (coin_turn_wait, apart from
+        // the hammers'), its stall breaks; the climb's stamina at the top and the knockdowns a punch gave where it dropped the body.
         const string CrossingsHeader =
             "run,seed,bot,policy,piece,lane,finished,seconds,downs,staggers,falls,respawns,unrecovered_falls,lost_s," +
             "stuck,flung,pinned,blind_gaveup,probe,max_speed,max_rise,alone_s," +
             "coin_falls,piston_falls,coin_wait,gem_wait,gem_downs,ruby_downs,emerald_downs,diamond_downs," +
-            "hammer1_wait,hammer2_wait,hammer_downs,hammer_double,cell_stop,bridge_hops,bridge_falls," +
-            "climb_wait,climb_tries,climb_s,punches,climb_stamina,lunges,topout_fails,latch_misses," +
+            "hammer1_wait,hammer2_wait,coin_turn_wait,hammer_downs,hammer_double,cell_stop,bridge_hops,bridge_falls,bridge_breaks," +
+            "climb_wait,climb_tries,climb_s,punches,climb_stamina,top_stamina,lunges,topout_fails,latch_misses,punch_downs," +
             "drawer_wait,wind_wait,drop_wait,drawer_downs,wind_blowoffs,roof_falls," +
             "scale_column,scale_wait,scale_stall_s,scale_hops,scale_falls," +
             "ramp_downs,ramp_staggers,ramp_jumps," +
             "round_door_wait,round_door_shoves,round_door_pins,board_wait,board_falls,board_sidesteps,tile_let_throughs";
         const string BeatsHeader = "run,bot,beat,t_in,t_out,downs,falls,waits,probe,policy,piece,hits,lost_s";
-        const string ClimbsHeader = "probe,run,bot,policy,piece,try,file,t,lamp,punch_in_s,safe,stamina,outcome,seconds,height_m,lunges,x";
+        // R929: clear_for_s - how long a clear start on the file stayed clear at the latch (ClimbClearFor at the piece's climb, no
+        // margin; 0 latched into a punch); safe - that climb met no punch (ClimbPathClear, no margin); punch_row - the row (0 at
+        // the foot) whose drawer punched the climb, -1 none; landing_down - the punched body floored where it came down.
+        const string ClimbsHeader = "probe,run,bot,policy,piece,try,file,t,lamp,clear_for_s,safe,stamina,outcome,seconds,height_m,lunges,x," +
+                                    "punch_row,top_stamina,landing_down";
         const string HitsHeader = "probe,run,bot,policy,t,kind,knockdown_s,push,x,y,z,piece,beat,back_m";
         const string TraceHeader = "probe,bot,policy,t,x,y,z,vx,vy,vz,tilt,ground,on_feet,move_x,move_z,jump,waiting,run,piece,beat,step," +
                                    "event,top_from,top_to,edge_m,length_m,grab,climbing,stamina";
@@ -135,35 +147,53 @@ namespace ChessFight.PawnRush.Editor
         // hold where they stand. Once on their way they jump (a bot stopping at the edge slid off it, R725). The Run hops blind.
         const float HopDecide = 1.2f;
         static double HopMargin(Policy rule) => rule == Policy.Jumper ? .25 : .1;
-        // The bridge (R928, spec v6 3). A bot on a coin cancels its carry across the way and goes on at what is left (Drive's
-        // AgainstCarry, HammerGoes' BridgeSeconds), so where it crosses matters: a zone takes longer on the side the coins carry
-        // it against the way - hammer 1's least east of the coins' middle line, hammer 2's (half over coin 3, the fastest) west
-        // of it: at a run 2.9 and 3.1 s there against the still floor's 2.8 s, and from x 1.2 east hammer 2's cannot keep the
-        // Jumper's margins. So BridgeFront front places at J1's north edge, the hips BridgeWaitBack short of it, on lines
-        // BridgePitch apart about FrontX (more bots queue on J1's ends, J1QueueSpot), and RestPlaces places in the rest cell on
-        // coin 2's middle line across, BridgePitch apart about RestX (coin 2 carries a body there at 0.5 m/s at most). The Run's
-        // lines BridgePitch apart about the middle line, by its number; on all of them a seam's widest is 0.89 m, well within a
-        // level hop. A bot stopped on coin 1 holds ZoneLineBack short of hammer 1's zone. The margins either side of a zone's
-        // crossing (HammerGoes), the Jumper's the wider.
-        const int BridgeFront = 3, RestPlaces = 3;
-        const float BridgePitch = .8f, BridgeWaitBack = .6f, FrontX = .8f, RestX = -.8f, ZoneLineBack = .6f;
-        static double HammerMargin(Policy rule) => rule == Policy.Jumper ? .3 : .15;
+        // The bridge (R928, spec v6 3; R929). A bot on a coin cancels its carry across the way and goes on at what is left
+        // (Drive's AgainstCarry, BridgeWalk), the carry the coin's turn at the clock (BridgeCoinCarryX/Z at t). R929 (the coins
+        // turn fast - rims 2.83, 3.77 and 4.71 m/s at their cruise, faster than a run - in shared slots of one spin and one stop,
+        // each its own way, so no side of the middle line carries less): BridgeLanes lanes BridgePitch apart about the coins'
+        // middle line, each with a place where the carry is least - at J1's north edge (front: the hips BridgeWaitBack short of
+        // it; more bots queue on J1's ends, J1QueueSpot) and on each coin's middle (coin 2's in the rest cell between the zones):
+        // there a coin carries a body at its cruise x 0.8 m at most. The Run's lines are the lanes', by its number; on all of
+        // them a seam's widest is 0.44 m, well within a level hop. A careful bot on its way that finds it no longer goes, even at
+        // no margin, short of a zone (ZoneLineBack) or of the landing's edge (EdgeLineBack), turns back to its lane's place.
+        const int BridgeLanes = 3;
+        const float BridgePitch = .8f, BridgeWaitBack = .6f, ZoneLineBack = .6f, EdgeLineBack = 1f;
+        // R929: the careful bots' bridge (spec v6 3 as R929 changed it). Both time and cross it at the sprint while their stamina
+        // holds BridgeSprintStamina of the bar, at the run's otherwise (at a run the zones' crossings over a turning coin seldom
+        // fit a hammer's clear window: the harness probe of 11-29). A hop over a gap - J1's edge, a seam, the landing's edge -
+        // goes while the coins either side keep their rims at most BridgeCalmRim from the body's front at the near edge for
+        // BridgeHopLong at the pace (BridgeSeamCalmFor at a seam, BridgeCoinCalmFor at an edge), CalmMargin either side. A seam
+        // lies in a hammer's zone, so its hop goes with the zone: the body's pass under the head (HammerPassLong about the axle)
+        // inside one clear window, HammerMargin either side - the way timed over the turning coins at the moments the body is
+        // there, and never over a coin that would carry it sideways faster than its top speed (it could not hold its line).
+        // After BridgeStallBreak s waiting at one place a careful bot takes the Rules' careful model's rule (CarefulRunSeconds:
+        // no margins, only the coin it lands on calm) - a stall break, counted (bridge_breaks).
+        const float BridgeSprintStamina = .6f, BridgeStallBreak = 15f;
+        static double HammerMargin(Policy rule) => rule == Policy.Jumper ? .2 : .1;
+        static double CalmMargin(Policy rule) => rule == Policy.Jumper ? .1 : .05;
+        // The wait kind of a careful bot held by its coins' turns (apart from the hammers' "hammer1" and "hammer2").
+        const string CoinTurn = "coin turn";
         // The climb (V13): ten feet, two a file FootPair apart about its middle - an outer file's pair moved in until its outer
         // foot stands FootInset inside the face's side (R928: five files on x -5..5, the landing railed beside the face) - the
         // hips FootBack off the face's front (the pawn's chest rays reach 0.53 m: a step in and it takes hold, LatchLag later);
         // queued on the landing's ends (QueueSpot) while all ten are taken; a foot is free again once its climber's hips are over
-        // ClimbFreeY (past the band) or it is off the face. Jumper and Sprint take hold on the file's Go lamp, and only when the
-        // body's band crossing at their piece's climb (ClimbSafeToLatch) stays LatchMargin inside the drawer's rest either way,
-        // with the stamina for the climb and StaminaSpare s of the bar more; the Run takes hold at once. A latch that never takes
-        // within LatchTimeout (the climb's cooldown after a let-go, a body in the way) is tried again from the foot. On the wall:
-        // Grab held and the move into the face, which the wall reads as up; the Sprint also lunges whenever its stamina covers the
-        // lunge and the rest of the climb with LungeSpare s to spare and the lip is more than half a lunge away (the chest,
-        // ClimbChest over the hips, meets the lip first). Off the wall short of the roof is judged once the bot stands again, or
-        // after OffWallJudge s: a climb whose hips came TopReach under the face's top, or that was on the scripted path onto it,
-        // is a failed top-out.
-        const float FootBack = .7f, FootPair = .8f, FootInset = .5f, LatchTimeout = 1.2f, TopReach = .7f, ClimbChest = .2f, OffWallJudge = 1.5f;
-        static float ClimbFreeY => (float)R.ClimbBandHigh + .5f;
-        const double LatchLag = .2, LungeSpare = .5;
+        // ClimbFreeY (R929: the face's middle - every row punches now) or it is off the face. R929 (7 rows x 5 files of drawers,
+        // each punching once in its own hashed 20 s slots): Jumper and Sprint take hold on the file whose climb from a latch
+        // LatchLag later meets no punch soonest - ClimbPathClear at their piece's climb, LatchMargin either side of every out
+        // stroke; the Sprint, which lunges, counts each row from its lunging climb's way in to its plain climb's way out
+        // (ClimbSpanClear) - with the stamina for the climb and StaminaSpare s of the bar more (cut so the need stays under
+        // StaminaFull of the bar: the rook climbs on 83 %); the Run takes hold at once on the nearest file. A latch that never
+        // takes within LatchTimeout (the climb's cooldown after a let-go, a body in the way) is tried again from the foot. On the
+        // wall: Grab held and the move into the face, which the wall reads as up; the Sprint also lunges whenever its stamina
+        // covers the lunge and the rest of the climb with LungeSpare s to spare and the lip is more than half a lunge away (the
+        // chest, ClimbChest over the hips, meets the lip first). Off the wall short of the roof is judged once the bot stands
+        // again, or after OffWallJudge s (PunchLanding s after a punch, which may drop it from up to 5.6 m: a knockdown in that
+        // time is the punch's landing, counted): a climb whose hips came TopReach under the face's top, or that was on the
+        // scripted path onto it, is a failed top-out.
+        const float FootBack = .7f, FootPair = .8f, FootInset = .5f, LatchTimeout = 1.2f, TopReach = .7f, ClimbChest = .2f, OffWallJudge = 1.5f,
+                    PunchLanding = 4f;
+        static float ClimbFreeY => Fl(R.FaceFoot + (R.FaceTop - R.FaceFoot) / 2);
+        const double LatchLag = .2, LungeSpare = .5, StaminaFull = .97;
         static double LatchMargin(Policy rule) => rule == Policy.Sprint ? .15 : .35;
         static double StaminaSpare(Policy rule) => rule == Policy.Sprint ? .8 : 1.5;
         // The roof's gauntlet (R928, spec v6 4): JointPlaces places in each railed joint, the hips on its middle line - before a
@@ -241,10 +271,26 @@ namespace ChessFight.PawnRush.Editor
         static double Pace(Bot bot, Policy rule) => rule == Policy.Sprint && Stamina(bot) >= SprintStamina ? R.SprintSpeed : R.RunSpeed;
         // The careful model's middle speed (CarefulModel): what Sprint and Jumper average once their stamina is out (R725).
         const double MidSpeed = 3.1;
-        // The stamina (seconds of the bar) a bot takes hold with: the climb's own (ClimbStaminaShare) and StaminaSpare more; the
-        // Run only something to hold on with.
-        static double StaminaNeed(Bot bot, Policy rule) => rule == Policy.Run ? .4
-            : R.ClimbStaminaShare(R.FaceTop - R.FaceFoot, bot.ClimbScale) * R.StaminaSeconds + StaminaSpare(rule);
+        // The stamina (seconds of the bar) a bot takes hold with: the climb's own (ClimbStaminaShare) and StaminaSpare more - R929:
+        // no more than StaminaFull of the bar, what it fills to while the bot waits (the rook's 5.6 m take 83 % of it); the Run
+        // only something to hold on with.
+        static double StaminaNeed(Bot bot, Policy rule)
+        {
+            if (rule == Policy.Run) return .4;
+            double climb = R.ClimbStaminaShare(R.FaceTop - R.FaceFoot, bot.ClimbScale) * R.StaminaSeconds;
+            return climb + Math.Max(0, Math.Min(StaminaSpare(rule), StaminaFull * R.StaminaSeconds - climb));
+        }
+
+        // R929: a bot's climb speed (the pawn's times its piece's Climb), and the Sprint's while it lunges whenever it can - a
+        // lunge's lungeHeight in lungeTime, then the plain climb through its cooldown (Lunge) - which reaches a row sooner.
+        static double ClimbSpeed(Bot bot) => R.ClimbUpSpeed * bot.ClimbScale;
+
+        static double LungeClimbSpeed(Bot bot)
+        {
+            if (bot.Policy != Policy.Sprint || lungeTime <= 0f) return ClimbSpeed(bot);
+            double rest = lungeCooldown + .05;
+            return Math.Max(ClimbSpeed(bot), (lungeHeight + ClimbSpeed(bot) * rest) / (lungeTime + rest));
+        }
 
         // R928: the probes, each one stretch of the one way (and the whole of it, full).
         enum Probe { Coins, Bridge, Climb, Roof, Scales, ScalesJump, Finale, Full }
@@ -292,7 +338,11 @@ namespace ChessFight.PawnRush.Editor
             public R.Cue Lamp;
             public bool Safe;
             public float At, Seconds, Stamina, Height;
-            public double PunchIn;
+            public double ClearFor;
+            // R929: the punched row (0 at the foot; -1 none), the stamina at the top (NaN short of it), floored where it came down
+            public int PunchRow = -1;
+            public float TopStamina = float.NaN;
+            public bool LandingDown;
         }
 
         // A bot: who it is (kept across runs) and the crossing it is on (Place makes a fresh one for every run).
@@ -321,6 +371,12 @@ namespace ChessFight.PawnRush.Editor
             public float Lane, Line, LaneSwitchedAt = -99f, GoingAt = -99f;
             public int RollLane = -1, ScaleCol, ScaleFloor = -1, BoardFile, ToFile, ToRank;
             public int TowerNode;
+            // R929: the bridge - its lane (-1 none yet), the gap a careful bot set off over (Going) and the z past which that
+            // commitment ends (GoingTo), whether it set off at the sprint, since when it has waited at one place (-1 not waiting:
+            // BridgeStallBreak), and its stall breaks
+            public int BridgeLane = -1, GoingGap = -1, BridgeBreaks;
+            public float GoingTo, BridgeHeldSince = -1f;
+            public bool GoSprint;
             // a hop (the coins', the bridge's, the scales')
             public bool InAir;
             public Vector3 TakeoffAt;
@@ -340,8 +396,12 @@ namespace ChessFight.PawnRush.Editor
             public float LatchedAt = -99f, OffWallAt = -99f, LatchY, LatchX, LatchStamina, ClimbPeak, PunchedAt = -99f, LastLunge = -99f;
             public int LatchFile, LatchLunges;
             public R.Cue LatchLamp;
-            public double LatchPunchIn;
+            public double LatchClearFor;
             public bool LatchWasSafe;
+            // R929: the last punch's row, when a punch's drop last floored it (PunchLanding), those knockdowns, and the stamina it
+            // last stood on the roof with after a climb
+            public int PunchRow = -1, PunchDowns;
+            public float PunchDownAt = -99f, TopStamina = float.NaN;
             // this frame
             public bool Feet, Waiting, Grab;
             public float Ground = float.NaN;
@@ -357,8 +417,8 @@ namespace ChessFight.PawnRush.Editor
             // longest unbroken wait at a first place of the scales (Stall; StallSince its start, -1 none)
             public int BridgeHops, ScaleHops, WindBlowOffs;
             public float Alone, MaxSpeed, MaxRise, Lost, ScaleStall, StallSince = -1f;
-            // seconds waited, by kind (Wait's kind: "coin", "gem", "hammer1", "hammer2", "climb", "drawer", "wind", "drop",
-            // "scales", "round door", "board")
+            // seconds waited, by kind (Wait's kind: "coin", "gem", "hammer1", "hammer2", R929 "coin turn" (the bridge's coins),
+            // "climb", "drawer", "wind", "drop", "scales", "round door", "board")
             public readonly Dictionary<string, float> WaitBy = new Dictionary<string, float>();
             // the devices it met (R-F3): a step it went through, waited at, was hit by or fell at
             public readonly HashSet<Step> Met = new HashSet<Step>();
@@ -405,8 +465,8 @@ namespace ChessFight.PawnRush.Editor
             public float Seconds, ScaleStall;
             public int Downs, Falls, Stuck, Flung, Pinned, Unrecovered, PistonFalls, HammerDouble, ClimbTries, Punches, TopoutFails,
                        LatchMisses, RoundDoorPins, RampJumps, BoardSidesteps, TileLetThroughs, BridgeHops, ScaleHops, WindBlowOffs, ScaleDives,
-                       ScaleLandings;
-            public float ClimbSeconds, ClimbStamina;
+                       ScaleLandings, BridgeBreaks, PunchDowns;
+            public float ClimbSeconds, ClimbStamina, TopStamina;
             public Dictionary<string, int> DownsBy, StaggersBy;
             public Dictionary<string, float> WaitBy;
             public Dictionary<int, int> FallsAt;
@@ -501,13 +561,13 @@ namespace ChessFight.PawnRush.Editor
         static readonly Dictionary<int, CourseCheckpoint> checkpoints = new Dictionary<int, CourseCheckpoint>();
         // The climb face's ten feet (file x 2 + side) and the bot that has claimed each (ClimbFace).
         static readonly Bot[] climbSlots = new Bot[R.ClimbFiles * 2];
-        // R928: the places, a table by device (Claim): the bridge's front at J1's north edge and its rest cell, the roof's
-        // joints (joint j's from j x JointPlaces), the scales' (ScaleTable: a column's lip and its two pans), the round door's.
-        // Place and Play clear them; Route, a fall and the finish release a bot's (ReleasePlaces), a step's end its own
-        // (EndStep).
-        static readonly Bot[] frontPlaces = new Bot[BridgeFront], restPlaces = new Bot[RestPlaces], jointPlaces = new Bot[Joints * JointPlaces],
-                              scalePlaces = new Bot[2 * 3 * ScaleSlots], doorPlaces = new Bot[DoorPlaces];
-        static readonly Bot[][] placeTables = { frontPlaces, restPlaces, jointPlaces, scalePlaces, doorPlaces };
+        // R928: the places, a table by device (Claim): the bridge's front at J1's north edge and (R929) its lanes' places on the
+        // coins' middles (CoinPlace: coin 2's is the rest cell's), the roof's joints (joint j's from j x JointPlaces), the scales'
+        // (ScaleTable: a column's lip and its two pans), the round door's. Place and Play clear them; Route, a fall and the finish
+        // release a bot's (ReleasePlaces), a step's end its own (EndStep).
+        static readonly Bot[] frontPlaces = new Bot[BridgeLanes], coinPlaces = new Bot[R.BridgeCoinCount * BridgeLanes],
+                              jointPlaces = new Bot[Joints * JointPlaces], scalePlaces = new Bot[2 * 3 * ScaleSlots], doorPlaces = new Bot[DoorPlaces];
+        static readonly Bot[][] placeTables = { frontPlaces, coinPlaces, jointPlaces, scalePlaces, doorPlaces };
         static readonly RaycastHit[] under = new RaycastHit[16];
         static readonly Collider[] overlaps = new Collider[32];
         static PawnRushSection section;
@@ -547,7 +607,7 @@ namespace ChessFight.PawnRush.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
             File.WriteAllText(Path.Combine(Folder, Report),
-                "Royal Vault bot test (R928, spec v6): twelve ragdoll pawns cross the Royal Vault (Late_3-3_RoyalVault), one way through, in Play Mode - " +
+                "Royal Vault bot test (R929, spec v6 with R929's coin bridge and 7-row climb face): twelve ragdoll pawns cross the Royal Vault (Late_3-3_RoyalVault), one way through, in Play Mode - " +
                 "blind runners, sprinters and careful jumpers, their way and timing worked out from RoyalVaultRules (the great scales read live).\n" +
                 "Bot proxies: not people, not online, not verification.\n");
             File.WriteAllText(Path.Combine(Folder, CrossingsFile), CrossingsHeader + "\n");
@@ -849,7 +909,7 @@ namespace ChessFight.PawnRush.Editor
                 + string.Join(" ", checkpoints.Keys.OrderBy(k => k).Select(k => "CP" + k)) + ", " + section.Beats.Length + " beats; round door disc "
                 + (roundDisc != null ? "found" : "MISSING (no round door pin watch)") + ", great scales "
                 + (scales != null ? "found" : "MISSING (the bots take the pans as level)") + ", wind jets " + jets + "/" + windJets.Length
-                + ", climb drawer punches " + punches + "/" + R.ClimbFiles + ", roll spawners " + spawners + "/1");
+                + ", climb drawer punches " + punches + "/" + R.ClimbFiles * R.ClimbRows + ", roll spawners " + spawners + "/1");
             // The ramp's rolls as the spawner draws them (RollingSpawner.OnSection: the section's seed and start, its salt).
             rampRolls = new Rolls(R.RampRollLaneX, R.RampRollHoleZ, R.RampRollDrainZ, R.RampRollProfileZ, R.RampRollProfileY, R.RampRollSalt,
                                   R.RampRollRules());
@@ -962,6 +1022,8 @@ namespace ChessFight.PawnRush.Editor
             bot.Stage = ClimbStage.None;
             // R928: its places freed, its scales' column and its board file chosen again from where it now stands.
             ReleasePlaces(bot);
+            bot.BridgeLane = bot.GoingGap = -1;
+            bot.BridgeHeldSince = -1f;
             bot.ScaleCol = 0;
             bot.ScaleFloor = -1;
             bot.StallSince = -1f;
@@ -1077,6 +1139,9 @@ namespace ChessFight.PawnRush.Editor
                 if (bot.Feet && bot.DownLog.Count > 0 && bot.UpAt < bot.DownLog[bot.DownLog.Count - 1].Value) bot.UpAt = now;   // up again
                 bot.Ground = GroundY(bot.Hips.position);
                 if (bot.Feet && now - bot.DrawerDownAt > .3f) bot.DrawerDownAt = -99f;   // up again after a drawer's knockdown
+                // R929: a punch off the face drops the climber from up to 5.6 m - floored where it comes down (LandingImpact), a
+                // knockdown the punch's: once a punch, within PunchLanding s of it (the punch itself floors nobody).
+                if (bot.PunchedAt > bot.PunchDownAt && now - bot.PunchedAt < PunchLanding && bot.Mini != null && bot.Mini.Down) PunchLanded(bot, now);
                 bot.Waiting = false;
                 bot.WaitKind = null;
                 bot.Grab = false;
@@ -1105,10 +1170,12 @@ namespace ChessFight.PawnRush.Editor
                 // No sprint across the landing and up the face (the stamina is the climb's: it comes back from 0.8 s off the
                 // sprint), nor while waiting. The Jumper runs where it times at the run's pace (RunsAt).
                 // R928: a Run that gave up at the scales sprints there (their 3.3 m gaps want the sprint's jump and dive).
-                bool sprint = (bot.Policy != Policy.Run || (step == Step.Scales && bot.GaveUp.Contains(R.BeatScales))) && step != Step.Climb && !bot.Waiting
-                              && !(bot.Policy == Policy.Jumper && RunsAt(step));
-                // R928: on a bridge coin the move is set against the coin's carry.
-                var ground = AgainstCarry(bot, p, dir, sprint);
+                // R929: a careful bot on the bridge sprints only on its way over what it timed at the sprint (GoSprint).
+                bool sprint = step == Step.Hammer && Rule(bot, R.BeatBridge) != Policy.Run ? bot.Going && bot.GoSprint && !bot.Waiting
+                              : (bot.Policy != Policy.Run || (step == Step.Scales && bot.GaveUp.Contains(R.BeatScales))) && step != Step.Climb && !bot.Waiting
+                                && !(bot.Policy == Policy.Jumper && RunsAt(step));
+                // R928: on a bridge coin the move is set against the coin's carry (R929: its turn at the clock).
+                var ground = AgainstCarry(bot, p, dir, sprint, clock);
                 if (tracing) Trace(bot, p, ground, jump, now, step);
                 var move = WorldDir(ground);
                 move.y = 0f;
@@ -1138,13 +1205,13 @@ namespace ChessFight.PawnRush.Editor
         // so the move a step asks for over the ground (`dir`: toward where it goes, or nothing to hold its spot) is set against
         // the carry: across the way the carry is cancelled first, as far as the top speed allows, and along the way what is left
         // goes on (or brakes). Held still, the move is the carry backwards. Off the coins, in the air or down, the move is the
-        // step's.
-        static Vector3 AgainstCarry(Bot bot, Vector3 p, Vector3 dir, bool sprint)
+        // step's. R929: the carry is the coin's turn at the clock (it spins and stops by its slots).
+        static Vector3 AgainstCarry(Bot bot, Vector3 p, Vector3 dir, bool sprint, double clock)
         {
             if (!bot.Feet || bot.InAir || float.IsNaN(bot.Ground) || Mathf.Abs(bot.Ground - Fl(R.Gallery)) > .3f) return dir;
             int coin = R.BridgeCoinAt(p.x, p.z);
             if (coin < 0) return dir;
-            var carry = new Vector3(Fl(R.BridgeCoinCarryX(coin, p.x, p.z)), 0f, Fl(R.BridgeCoinCarryZ(coin, p.x, p.z)));
+            var carry = new Vector3(Fl(R.BridgeCoinCarryX(coin, p.x, p.z, clock)), 0f, Fl(R.BridgeCoinCarryZ(coin, p.x, p.z, clock)));
             double speed = sprint && Stamina(bot) >= SprintStamina ? R.SprintSpeed : R.RunSpeed;
             float top = Mathf.Max(.5f, Fl(speed * ChessPieces.Stats(bot.Piece).Move));
             var flat = Flat(dir);
@@ -1202,7 +1269,13 @@ namespace ChessFight.PawnRush.Editor
         {
             switch (node.Kind)
             {
-                case Step.Hammer: Free(node.Device == 0 ? frontPlaces : restPlaces, bot); break;
+                case Step.Hammer:
+                    // R929: hammer 1's step frees J1's front and coin 1's places (the rest cell's is hammer 2's), hammer 2's the rest.
+                    if (node.Device == 0) { Free(frontPlaces, bot); FreeRange(coinPlaces, CoinPlace(0, 0), BridgeLanes, bot); }
+                    else Free(coinPlaces, bot);
+                    bot.BridgeHeldSince = -1f;
+                    bot.GoingGap = -1;
+                    break;
                 case Step.Cell: FreeJoint(bot, node.Device); break;
                 case Step.Drop: Free(jointPlaces, bot); break;
                 case Step.Scales: Free(scalePlaces, bot); StallEnd(bot); break;
@@ -1214,9 +1287,10 @@ namespace ChessFight.PawnRush.Editor
         static Step StepOf(Bot bot) => bot.Next < bot.Route.Count ? bot.Route[bot.Next].Kind : Step.Pass;
 
         // Where the Jumper moves at the pace it times at (the run's), not at a sprint: the coins (the pistons' and the gems'
-        // hops), R928 the bridge's hammers and the roof's cells; where coming early is as bad as late: the ramp's rolls, the
-        // round door (still shut). At the scales a sprint only carries a hop the further, at the board it only leaves more time.
-        static bool RunsAt(Step step) => step == Step.Towers || step == Step.Hammer || step == Step.Cell || step == Step.Ramp || step == Step.VaultDoor;
+        // hops) and R928 the roof's cells; where coming early is as bad as late: the ramp's rolls, the round door (still shut).
+        // At the scales a sprint only carries a hop the further, at the board it only leaves more time. R929: on the bridge it
+        // times at the sprint while its stamina holds and moves as it timed (Drive, GoSprint).
+        static bool RunsAt(Step step) => step == Step.Towers || step == Step.Cell || step == Step.Ramp || step == Step.VaultDoor;
 
         // Waiting at a device: it met the device (R927 R-F3).
         static void Wait(Bot bot, string kind)
@@ -1457,28 +1531,64 @@ namespace ChessFight.PawnRush.Editor
             JumpRow(bot, "land", p, bot.TakeoffFrom, top, top >= 0 ? InsideTop(top, p) : float.NaN, Flat(p - bot.TakeoffAt).magnitude, now);
         }
 
-        // ---- D the coin bridge under the V04 dial hammers (spec v6 3, R928): two steps, one a hammer - hammer 1's from J1 over
-        // coin 1 and its zone into the rest cell, hammer 2's from there over its zone and coin 3 onto the climb landing. Every bot
-        // hops each gap it comes to (BridgeHop: J1's north edge, the two seams, the landing's edge) and on a coin has its move set
-        // against the coin's carry (AgainstCarry, Drive). The Run walks its line straight through, blind. The others wait for
-        // hammer 1 at a front place at J1's north edge (FrontSpot; queued on J1's ends while all are taken) and set off from it
-        // once HammerGoes - the zone clear for their way through at their pace, HammerMargin either side - and a place in the
-        // rest cell is theirs; short of the zone, a crossing that no longer works even at no margin (a slow start, a bump) stops
-        // them on coin 1 ZoneLineBack short of it, to decide again there. They wait for hammer 2 at their rest place (RestSpot,
-        // round coin 2's middle, where it barely carries) and go the same way. Through: hammer 1's step on its feet in the rest
-        // cell, hammer 2's on the landing.
+        // ---- D the coin bridge under the V04 dial hammers (spec v6 3, R928; R929): two steps, one a hammer - hammer 1's from J1
+        // over coin 1 and its zone into the rest cell, hammer 2's from there over its zone and coin 3 onto the climb landing. Every
+        // bot hops each gap it comes to (BridgeHop: J1's north edge, the two seams, the landing's edge) and on a coin has its move
+        // set against the coin's carry at the clock (AgainstCarry, Drive). The Run walks its line straight through, blind. R929:
+        // the others keep a lane - its places FrontSpot at J1's north edge (queued on J1's ends while all are taken) and CoinSpot
+        // on each coin's middle, each claimed before the way onto it (CoinPlace) - and decide gap by gap (GapAhead): on J1 the hop
+        // onto coin 1 (EdgeHeld: coin 1 calm through it, no sweep on to its middle); on coin 1 hammer 1's zone with its seam
+        // (ZoneHeld: the pass under the head inside one clear window, both coins calm through the seam's hop, the way timed over
+        // the turning coins) from where it lands, walking on if it goes, else on to its place on coin 1's middle and a wait there;
+        // the same from its place in the rest cell for hammer 2's zone; on coin 3 the hop onto the landing, walking on out of the
+        // zone if it goes, else from coin 3's middle. A way that no longer goes even at no margin, short of the zone's line or
+        // the landing's edge, turns back to the place. Its waits: "hammer1" / "hammer2" while the head alone (on a still floor)
+        // holds it or there is no room ahead, "coin turn" while the coins do; after BridgeStallBreak s at one place, the Rules'
+        // careful model's rule (a stall break). Through: hammer 1's step on its feet in the rest cell, hammer 2's on the landing.
         static float ZoneStart(int i) => Fl(R.HammerAxleZ[i] - R.HammerZoneHalf);
         static float ZoneEnd(int i) => Fl(R.HammerAxleZ[i] + R.HammerZoneHalf);
         static float RestZ => (ZoneEnd(0) + ZoneStart(1)) / 2f;
 
-        static Vector3 FrontSpot(int place) => new Vector3(Fl(R.BridgeCoinX) + FrontX + Across(place, BridgePitch), Fl(R.Gallery), Fl(R.J1Z1) - BridgeWaitBack);
+        // R929: lane q's line (the coins' middle line first, then BridgePitch west, then east), its places, and a coin's place in
+        // coinPlaces.
+        static float LaneX(int q) => Fl(R.BridgeCoinX) + Across(q, BridgePitch);
 
-        static Vector3 RestSpot(int place) => new Vector3(Fl(R.BridgeCoinX) + RestX + Across(place, BridgePitch), Fl(R.Gallery), RestZ);
+        static Vector3 FrontSpot(int q) => new Vector3(LaneX(q), Fl(R.Gallery), Fl(R.J1Z1) - BridgeWaitBack);
+
+        static Vector3 CoinSpot(int coin, int q) => new Vector3(LaneX(q), Fl(R.Gallery), Fl(R.BridgeCoinZ(coin)));
+
+        static int CoinPlace(int coin, int q) => coin * BridgeLanes + q;
+
+        // The lane a careful bot keeps: the one its front place gave it, else (a Run turned careful out on the bridge) the
+        // nearest, its line then that lane's.
+        static int LaneOf(Bot bot, Vector3 p)
+        {
+            if (bot.BridgeLane >= 0) return bot.BridgeLane;
+            int best = 0;
+            for (int q = 1; q < BridgeLanes; q++)
+                if (Mathf.Abs(p.x - LaneX(q)) < Mathf.Abs(p.x - LaneX(best))) best = q;
+            bot.BridgeLane = best;
+            bot.Line = LaneX(best);
+            return best;
+        }
 
         // Where a bot waits on J1 while every front place is taken: J1's west and east ends, beside the bridge's railed mouth,
         // clear of the way from the coins' landings to the front.
         static Vector3 J1QueueSpot(Bot bot) =>
             new Vector3((bot.Index % 2 == 0 ? -1f : 1f) * (3.8f + 1.1f * (bot.Index / 2 % 3)), Fl(R.Gallery), Fl(R.J1Z1) - 1.25f - 1.1f * (bot.Index / 6));
+
+        // R929: the gap a bot on the bridge has ahead - 0 J1's edge (on J1), 1 the first seam (on coin 1), 2 the second (on coin
+        // 2), 3 the landing's edge (on coin 3), 4 none (on the landing) - by the seams' middles.
+        static int GapAhead(Vector3 p) =>
+            p.z < R.BridgeZ0 ? 0 : p.z < R.BridgeSeamZ(0) ? 1 : p.z < R.BridgeSeamZ(1) ? 2 : p.z < R.BridgeZ1 ? 3 : 4;
+
+        // The near edge of gap g on the line x: J1's straight north edge, else the north rim of the coin before the gap.
+        static double GapNearZ(int gap, double x)
+        {
+            if (gap <= 0) return R.BridgeZ0;
+            double r = R.BridgeCoinDiameter / 2, dx = x - R.BridgeCoinX;
+            return R.BridgeCoinZ(gap - 1) + Math.Sqrt(Math.Max(0, r * r - dx * dx));
+        }
 
         static bool Hammer(Bot bot, Node node, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
         {
@@ -1503,108 +1613,242 @@ namespace ChessFight.PawnRush.Editor
                 jump = BridgeHop(bot, p, dir, now);
                 return true;
             }
-            double v = Pace(bot, rule), m = HammerMargin(rule), start = Standing(bot, v) ? Startup : 0;
+            // R929: a careful bot's way set off on ends past the gap or the zone it was for (GoingTo); then it decides again.
+            if (bot.Going && p.z > bot.GoingTo) bot.Going = false;
+            int gap = GapAhead(p);
+            bool broke = bot.BridgeHeldSince >= 0f && now - bot.BridgeHeldSince >= BridgeStallBreak;
+            bool sprintPace = bot.Going ? bot.GoSprint : Stamina(bot) >= BridgeSprintStamina;
+            double v = sprintPace ? R.SprintSpeed : R.RunSpeed, start = Standing(bot, v) ? Startup : 0;
+            double mh = broke ? 0 : HammerMargin(rule), mc = broke ? 0 : CalmMargin(rule);
+            string hammer = i == 0 ? "hammer1" : "hammer2";
             if (i == 0)
             {
-                if (!bot.Going && p.z < R.BridgeZ0)
+                if (gap == 0)
                 {
-                    // On J1: a front place at its north edge (queued on its ends while all are taken); from it over coin 1 and the
-                    // zone once the crossing works and a rest place is free (claimed only then).
-                    int place = Claim(frontPlaces, 0, BridgeFront, bot, true);
-                    if (place < 0)
+                    if (!bot.Going)
                     {
-                        Wait(bot, "hammer1");
-                        dir = Hold(p, J1QueueSpot(bot));
-                        return true;
+                        // On J1: a front place at its north edge (queued on its ends while all are taken), its lane's; onto coin 1
+                        // once the lane's place on coin 1 is free (claimed then) and coin 1 stays calm through the hop.
+                        int place = Claim(frontPlaces, 0, BridgeLanes, bot, true);
+                        if (place < 0)
+                        {
+                            Wait(bot, hammer);
+                            dir = Hold(p, J1QueueSpot(bot));
+                            return true;
+                        }
+                        bot.BridgeLane = place;
+                        var spot = FrontSpot(place);
+                        bot.Line = spot.x;
+                        if (ToFrontPlace(bot, p, spot, hammer, true, out dir)) return true;
+                        string held = !ClaimAt(coinPlaces, CoinPlace(0, place), bot) ? hammer : EdgeHeld(0, spot.x, p.z, clock, v, mc, start);
+                        if (held != null)
+                        {
+                            BridgeWait(bot, held, now);
+                            dir = Hold(p, spot);
+                            return true;
+                        }
+                        SetOff(bot, 0, Fl(R.BridgeZ0) + R.BodyHalf, sprintPace, broke);
                     }
-                    var spot = FrontSpot(place);
-                    bot.Line = spot.x;
-                    if (ToFrontPlace(bot, p, spot, "hammer1", true, out dir)) return true;
-                    if (!HammerGoes(0, bot.Line, p.z, clock, v, m, start) || Claim(restPlaces, 0, RestPlaces, bot, false) < 0)
-                    {
-                        Wait(bot, "hammer1");
-                        dir = Hold(p, spot);
-                        return true;
-                    }
-                    bot.Going = true;
                 }
-                else if (!bot.Going)
+                else if (gap == 1)
                 {
-                    // On coin 1, stopped short of the zone: its line ZoneLineBack short of it, held against the turn.
-                    var spot = new Vector3(bot.Line, p.y, ZoneStart(0) - ZoneLineBack);
-                    if (p.z > spot.z + .5f || !HammerGoes(0, bot.Line, p.z, clock, v, m, start) || Claim(restPlaces, 0, RestPlaces, bot, false) < 0)
+                    int q = LaneOf(bot, p);
+                    if (p.z > R.BridgeZ0 + R.BodyHalf) Free(frontPlaces, bot);
+                    var spot = CoinSpot(0, q);
+                    if (!bot.Going)
                     {
-                        Wait(bot, "hammer1");
-                        dir = Hold(p, spot);
-                        return true;
+                        // On coin 1: hammer 1's zone and its seam from where it is (walking on), else from its lane's place on
+                        // coin 1's middle; the lane's place in the rest cell claimed only then.
+                        string held = ZoneHeld(0, bot.Line, p.z, clock, v, mh, mc, !broke, start)
+                                      ?? (ClaimAt(coinPlaces, CoinPlace(1, q), bot) ? null : hammer);
+                        if (held != null) return HoldOnCoin(bot, p, spot, held, now, out dir);
+                        SetOff(bot, 1, ZoneEnd(0) + R.BodyHalf, sprintPace, broke);
                     }
-                    bot.Going = true;
+                    else if (bot.GoingGap == 1 && p.z < ZoneStart(0) - ZoneLineBack)
+                    {
+                        // On its way, short of the zone: the crossing no longer goes even at no margin - back to its place.
+                        string why = ZoneHeld(0, bot.Line, p.z, clock, v, 0, 0, false, 0);
+                        if (why != null)
+                        {
+                            bot.Going = false;
+                            return HoldOnCoin(bot, p, spot, why, now, out dir);
+                        }
+                    }
                 }
-                else if (p.z > R.BridgeZ0 + R.BodyHalf && p.z < ZoneStart(0) - ZoneLineBack && !HammerGoes(0, bot.Line, p.z, clock, v, 0, 0))
-                {
-                    // On its way, short of the zone: the crossing no longer works even at no margin - stopped there.
-                    bot.Going = false;
-                    Wait(bot, "hammer1");
-                    dir = Hold(p, new Vector3(bot.Line, p.y, ZoneStart(0) - ZoneLineBack));
-                    return true;
-                }
-                if (p.z > R.BridgeZ0 + R.BodyHalf) Free(frontPlaces, bot);
+                if (p.z > ZoneStart(0) + R.BodyHalf) FreeRange(coinPlaces, CoinPlace(0, 0), BridgeLanes, bot);
             }
             else
             {
-                if (!bot.Going)
+                int q = LaneOf(bot, p);
+                if (gap <= 2)
                 {
-                    // In the rest cell: its place there (claimed before hammer 1's zone; without one, where it stands across the
-                    // cell), and over the zone once the crossing works.
-                    int place = Claim(restPlaces, 0, RestPlaces, bot, false);
-                    var spot = place >= 0 ? RestSpot(place) : new Vector3(Mathf.Clamp(p.x, RestX - BridgePitch, RestX + BridgePitch), p.y, RestZ);
-                    bot.Line = spot.x;
-                    if (ToFrontPlace(bot, p, spot, "hammer2", true, out dir)) return true;
-                    if (!HammerGoes(1, bot.Line, p.z, clock, v, m, start))
+                    if (!bot.Going)
                     {
-                        Wait(bot, "hammer2");
-                        dir = Hold(p, spot);
-                        return true;
+                        // In the rest cell: its lane's place on coin 2's middle (claimed before hammer 1's zone; without one, where
+                        // it stands across the cell), and over hammer 2's zone and its seam once they go and its lane's place on
+                        // coin 3's middle is free (claimed only then).
+                        bool mine = ClaimAt(coinPlaces, CoinPlace(1, q), bot);
+                        var spot = mine ? CoinSpot(1, q) : new Vector3(Mathf.Clamp(p.x, LaneX(1), LaneX(2)), p.y, RestZ);
+                        bot.Line = spot.x;
+                        if (ToFrontPlace(bot, p, spot, hammer, true, out dir)) return true;
+                        string held = ZoneHeld(1, bot.Line, p.z, clock, v, mh, mc, !broke, start)
+                                      ?? (ClaimAt(coinPlaces, CoinPlace(2, q), bot) ? null : hammer);
+                        if (held != null)
+                        {
+                            BridgeWait(bot, held, now);
+                            dir = Hold(p, spot);
+                            return true;
+                        }
+                        SetOff(bot, 2, ZoneEnd(1) + R.BodyHalf, sprintPace, broke);
                     }
-                    bot.Going = true;
+                    else if (bot.GoingGap == 2 && p.z < ZoneStart(1) - ZoneLineBack)
+                    {
+                        string why = ZoneHeld(1, bot.Line, p.z, clock, v, 0, 0, false, 0);
+                        if (why != null)
+                        {
+                            bot.Going = false;
+                            BridgeWait(bot, why, now);
+                            dir = Hold(p, CoinSpot(1, q));
+                            return true;
+                        }
+                    }
+                    if (p.z > ZoneStart(1) + R.BodyHalf) FreeRange(coinPlaces, CoinPlace(1, 0), BridgeLanes, bot);
                 }
-                if (p.z > ZoneStart(1) + R.BodyHalf) Free(restPlaces, bot);
+                else if (gap == 3)
+                {
+                    FreeRange(coinPlaces, CoinPlace(1, 0), BridgeLanes, bot);
+                    var spot = CoinSpot(2, q);
+                    if (!bot.Going)
+                    {
+                        // On coin 3, out of the zone: the hop onto the landing from where it is (walking on), else from its lane's
+                        // place on coin 3's middle.
+                        string held = EdgeHeld(3, bot.Line, p.z, clock, v, mc, start);
+                        if (held != null) return HoldOnCoin(bot, p, spot, held, now, out dir);
+                        SetOff(bot, 3, Fl(R.BridgeZ1) + R.BodyHalf, sprintPace, broke);
+                    }
+                    else if (bot.GoingGap == 3 && p.z < GapNearZ(3, bot.Line) - EdgeLineBack)
+                    {
+                        string why = EdgeHeld(3, bot.Line, p.z, clock, v, 0, 0);
+                        if (why != null)
+                        {
+                            bot.Going = false;
+                            return HoldOnCoin(bot, p, spot, why, now, out dir);
+                        }
+                    }
+                }
+                if (p.z > R.BridgeZ1) Free(coinPlaces, bot);
             }
             dir = Toward(p, new Vector3(bot.Line, p.y, end));
             jump = BridgeHop(bot, p, dir, now);
             return true;
         }
 
-        // Whether a body on the line x at z that sets off `start` s from t at v crosses hammer i's zone (its hips from the axle
-        // less HammerZoneHalf to the axle and HammerZoneHalf) while the head is up: up m and more when the hips come to the zone
-        // (HammerSinceClear) and still up for the way through and m more (HammerClearFor) - the way timed over the turning coins
-        // (BridgeSeconds).
-        static bool HammerGoes(int i, double x, double z, double t, double v, double m, double start)
+        // R929: a careful bot set off over gap g, its way ending past `to`, at the sprint or not; a stall break if it went on the
+        // break's rule.
+        static void SetOff(Bot bot, int gap, double to, bool sprint, bool broke)
         {
-            double z0 = R.HammerAxleZ[i] - R.HammerZoneHalf, z1 = R.HammerAxleZ[i] + R.HammerZoneHalf;
-            double at = t + start + BridgeSeconds(x, z, z0, v), cross = BridgeSeconds(x, Math.Max(z, z0), z1, v);
-            return R.HammerSinceClear(i, at) >= m && R.HammerClearFor(i, at) >= cross + m;
+            bot.Going = true;
+            bot.GoingGap = gap;
+            bot.GoingTo = Fl(to);
+            bot.GoSprint = sprint;
+            if (broke) bot.BridgeBreaks++;
+            bot.BridgeHeldSince = -1f;
         }
 
-        // R928: the seconds a body walking north on the line x at v (its top speed) takes from z0 to z1 over the bridge (0 if z1
-        // is not ahead): on a coin its move cancels the coin's carry across the way first and goes on at what is left of v, the
-        // carry along the way added (AgainstCarry) - slower where a coin carries it sideways fast (coin 3's rim: 2.04 m/s) or
-        // back; on J1, in a gap or on the landing at v. 0.05 m steps.
-        static double BridgeSeconds(double x, double z0, double z1, double v)
+        // A careful bot waiting at a bridge place: a wait of its kind, the stall clock running (BridgeStallBreak).
+        static void BridgeWait(Bot bot, string kind, float now)
         {
-            double seconds = 0;
-            for (double z = z0; z < z1 - 1e-9; z += .05)
+            Wait(bot, kind);
+            if (bot.BridgeHeldSince < 0f) bot.BridgeHeldSince = now;
+        }
+
+        // A careful bot held on a coin: on to its lane's place on the coin's middle (not a wait), there a wait of `kind`.
+        static bool HoldOnCoin(Bot bot, Vector3 p, Vector3 spot, string kind, float now, out Vector3 dir)
+        {
+            if (Flat(spot - p).magnitude > .35f)
             {
-                double dz = Math.Min(.05, z1 - z), at = z + dz / 2, u = v;
+                dir = Toward(p, spot);
+                return true;
+            }
+            BridgeWait(bot, kind, now);
+            dir = Hold(p, spot);
+            return true;
+        }
+
+        // R929: a body walking north on the line x at v (its top speed) from z0, from clock t: the seconds to each of `marks`
+        // (ascending; 0 for those it is past) - on a coin its move cancels the coin's carry across the way first and goes on at
+        // what is left of v, the carry along the way added (AgainstCarry), the carry the coin's turn at the moment the body is
+        // there (BridgeCoinCarryX/Z at the clock); on J1, in a gap or on the landing at v; 0.1 m steps. False where a coin would
+        // carry it sideways faster than v (it could not hold its line: swept round with the coin).
+        static bool BridgeWalk(double x, double z0, double t, double v, double[] marks, double[] seconds)
+        {
+            int k = 0;
+            while (k < marks.Length && marks[k] <= z0 + 1e-9) seconds[k++] = 0;
+            double s = 0, z = z0, last = marks[marks.Length - 1];
+            for (int guard = 0; k < marks.Length && z < last - 1e-9 && guard < 10000; guard++)
+            {
+                double dz = Math.Min(.1, last - z), at = z + dz / 2, u = v;
                 int coin = R.BridgeCoinAt(x, at);
                 if (coin >= 0)
                 {
-                    double across = R.BridgeCoinCarryX(coin, x, at), along = R.BridgeCoinCarryZ(coin, x, at);
-                    u = Math.Sqrt(Math.Max(0, v * v - across * across)) + along;
+                    double across = R.BridgeCoinCarryX(coin, x, at, t + s), along = R.BridgeCoinCarryZ(coin, x, at, t + s);
+                    if (Math.Abs(across) > v) return false;
+                    u = Math.Sqrt(v * v - across * across) + along;
                 }
-                seconds += dz / Math.Max(.3, u);
+                s += dz / Math.Max(.3, u);
+                z += dz;
+                while (k < marks.Length && marks[k] <= z + 1e-9) seconds[k++] = s;
             }
-            return seconds;
+            while (k < marks.Length) seconds[k++] = s;
+            return true;
+        }
+
+        // R929: whether the coins either side of gap g keep their rims at most BridgeCalmRim through a hop over it whose body's
+        // front meets the near edge at t, at v (BridgeHopLong at v), m either side: both (BridgeSeamCalmFor at a seam;
+        // BridgeCoinCalmFor at an edge - the coin past J1's, the one before the landing's) or, without `both` (the stall break's
+        // rule, the Rules' careful model's), at a seam only the one it lands on.
+        static bool HopCalm(int gap, double t, double v, double m, bool both)
+        {
+            double need = R.BridgeHopLong / v + 2 * m, from = t - m;
+            if (gap <= 0) return R.BridgeCoinCalmFor(0, from, R.BridgeCalmRim) >= need;
+            if (gap >= 3) return R.BridgeCoinCalmFor(R.BridgeCoinCount - 1, from, R.BridgeCalmRim) >= need;
+            return (both ? R.BridgeSeamCalmFor(gap - 1, from, R.BridgeCalmRim) : R.BridgeCoinCalmFor(gap, from, R.BridgeCalmRim)) >= need;
+        }
+
+        // Whether hammer i's head stays off a pass the hips start at `at` and walk in `cross` s: up m and more when they come
+        // (HammerSinceClear), still up for the way through and m more (HammerClearFor).
+        static bool HammerLets(int i, double at, double cross, double m) => R.HammerSinceClear(i, at) >= m && R.HammerClearFor(i, at) >= cross + m;
+
+        static readonly double[] zoneMarks = new double[4], zoneSeconds = new double[4], edgeMarks = new double[2], edgeSeconds = new double[2];
+
+        // R929: why a careful bot on the line x at z (on coin i, short of hammer i's zone) that sets off `start` s from t at v does
+        // not go over the zone and its seam on to the next coin's middle (null: it goes), mh either side of the pass under the
+        // head (the hips within HammerPassLong / 2 of the axle: the head's reach and the body) and mc either side of the seam's hop:
+        // "hammer1" / "hammer2" while the head alone would not let the pass through on a still floor; "coin turn" while the
+        // coins would - their carry slowing the way past the clear window or sweeping the body off its line - or would not stay
+        // calm through the seam's hop (HopCalm: both, or without `both` the one it lands on).
+        static string ZoneHeld(int i, double x, double z, double t, double v, double mh, double mc, bool both, double start)
+        {
+            double half = R.HammerPassLong / 2, z0 = R.HammerAxleZ[i] - half, z1 = R.HammerAxleZ[i] + half, go = t + start;
+            if (!HammerLets(i, go + Math.Max(0, z0 - z) / v, (z1 - Math.Max(z, z0)) / v, mh)) return i == 0 ? "hammer1" : "hammer2";
+            zoneMarks[0] = z0;
+            zoneMarks[1] = GapNearZ(i + 1, x) - R.BodyHalf;
+            zoneMarks[2] = z1;
+            zoneMarks[3] = R.BridgeCoinZ(i + 1);
+            if (!BridgeWalk(x, z, go, v, zoneMarks, zoneSeconds) || !HammerLets(i, go + zoneSeconds[0], zoneSeconds[2] - zoneSeconds[0], mh)) return CoinTurn;
+            return HopCalm(i + 1, go + zoneSeconds[1], v, mc, both) ? null : CoinTurn;
+        }
+
+        // R929: why a careful bot on the line x at z, short of gap g (J1's edge: 0, the landing's: 3), that sets off `start` s from
+        // t at v does not hop it (null: it does): "coin turn" while the coin beyond J1's edge or before the landing's would not
+        // stay calm through the hop (HopCalm, m either side), or would sweep the body off its line on the way - on to coin 1's
+        // middle, up to the edge on coin 3.
+        static string EdgeHeld(int gap, double x, double z, double t, double v, double m, double start)
+        {
+            edgeMarks[0] = GapNearZ(gap, x) - R.BodyHalf;
+            edgeMarks[1] = gap <= 0 ? R.BridgeCoinZ(0) : R.BridgeZ1 + R.BodyHalf;
+            if (!BridgeWalk(x, z, t + start, v, edgeMarks, edgeSeconds)) return CoinTurn;
+            return HopCalm(gap, t + start + edgeSeconds[0], v, m, true) ? null : CoinTurn;
         }
 
         // A hop over the gap ahead on the bridge: on its feet, on its way north, once within TakeoffEdge of the gap's near edge -
@@ -1628,10 +1872,10 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // ---- V13 the climb face (spec v3 5's Climb; R928: five files): a foot of its own (ChooseSlot), there Grab held and into
-        // the face once its rule says so (ReadyAt; the Run at once), on the wall the same input until it stands on the roof's
-        // apron (the Sprint lunging too), and after a drop onto the landing the same again. The pawn does the climbing; the bot
-        // only reads it (Climbing, ToppingOut) and records each latch (Latched, EndClimb).
+        // ---- V13 the climb face (spec v3 5's Climb; R928: five files; R929: 7 rows of drawers, 5.6 m): a foot of its own
+        // (ChooseSlot), there Grab held and into the face once its rule says so (ReadyAt; the Run at once), on the wall the same
+        // input until it stands on the roof's apron (the Sprint lunging too), and after a drop onto the landing the same again.
+        // The pawn does the climbing; the bot only reads it (Climbing, ToppingOut) and records each latch (Latched, EndClimb).
         static bool ClimbFace(Bot bot, Vector3 p, float now, double clock, out Vector3 dir, out bool jump)
         {
             dir = Vector3.zero;
@@ -1652,7 +1896,7 @@ namespace ChessFight.PawnRush.Editor
                 if (topping) bot.Stage = ClimbStage.Top;
                 bot.ClimbPeak = Mathf.Max(bot.ClimbPeak, p.y);
                 bot.OffWallAt = -99f;
-                // Past the band its foot is free for the next climber.
+                // Past the face's middle its foot is free for the next climber.
                 if (topping || p.y > ClimbFreeY) ReleaseClimb(bot);
                 bot.Grab = true;
                 dir = Vector3.forward;   // into the face: the wall reads it as up
@@ -1661,9 +1905,11 @@ namespace ChessFight.PawnRush.Editor
             }
             if (bot.Stage == ClimbStage.Wall || bot.Stage == ClimbStage.Top)
             {
-                // Off the wall short of the roof: judged once it stands again (on the roof it is through, above), or after a while.
+                // Off the wall short of the roof: judged once it stands again (on the roof it is through, above), or after a while -
+                // R929: after a punch PunchLanding s, so a knockdown where it comes down is the try's (PunchLanded).
                 if (bot.OffWallAt < bot.LatchedAt) bot.OffWallAt = now;
-                if (!bot.Feet && now - bot.OffWallAt < OffWallJudge) return true;
+                float judge = bot.PunchedAt >= bot.LatchedAt ? PunchLanding : OffWallJudge;
+                if (!bot.Feet && now - bot.OffWallAt < judge) return true;
                 // R927's first runs: two blind latches beside a drawer that was out lost the face at once and RagdollPawn's
                 // top-out took them onto the landing they stood on (0.13 m up, 0.47 s) - "lost the face", not a failed top-out.
                 string outcome = bot.PunchedAt >= bot.LatchedAt ? "punched" : Stamina(bot) <= .02f ? "dry"
@@ -1724,16 +1970,52 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // Whether the bot's rule takes hold on file k at `t` (the stamina aside): the Run always; the others on the file's Go lamp
-        // and, where their piece's climb can (LatchSafe), with the band crossing LatchMargin inside the drawer's rest either way
-        // for a latch LatchLag later.
-        static bool ReadyAt(Bot bot, int k, double t, Policy rule)
+        // Whether the bot's rule takes hold on file f at `t` (the stamina aside): the Run always; R929: the others while a climb
+        // from a latch LatchLag later meets no punch, their LatchMargin either side (ClimbPathClear at their climb; the Sprint's
+        // ClimbSpanClear) - where their piece's climb ever finds one (LatchSafe; else at once).
+        static bool ReadyAt(Bot bot, int f, double t, Policy rule)
         {
-            if (rule == Policy.Run) return true;
-            if (R.ClimbFileCue(k, t) != R.Cue.Go) return false;
-            if (!bot.LatchSafe) return true;
-            double at = t + LatchLag, m = bot.LatchMargin;
-            return R.ClimbSafeToLatch(k, at + m, bot.ClimbScale) && R.ClimbSafeToLatch(k, at - m, bot.ClimbScale);
+            if (rule == Policy.Run || !bot.LatchSafe) return true;
+            return PathClear(bot, f, t + LatchLag, bot.LatchMargin);
+        }
+
+        // R929: a climb up file f latched at t meets no punch, m either side: ClimbPathClear at the bot's climb, the Sprint's from
+        // its lunging climb's way into each row to its plain climb's way out (ClimbSpanClear).
+        static bool PathClear(Bot bot, int f, double t, double m)
+        {
+            double slow = ClimbSpeed(bot), fast = LungeClimbSpeed(bot);
+            return fast > slow ? ClimbSpanClear(f, t, slow, fast, m) : R.ClimbPathClear(f, t, slow, m);
+        }
+
+        // R929: whether a climb up file f latched at t meets no punch, m either side of each out stroke (ClimbOut from
+        // ClimbCellPunchAt in its slot), its body over row r from its way in at `fast` (ClimbRowEnters) to its way out at `slow`
+        // (ClimbRowLeaves): RoyalVaultRules.ClimbPathClear when the two are one speed. A row's span is under a slot long, so the
+        // slots either side of t's hold every punch it can meet.
+        static bool ClimbSpanClear(int f, double t, double slow, double fast, double m)
+        {
+            for (int r = 0; r < R.ClimbRows; r++)
+            {
+                double a = t + R.ClimbRowEnters(r, fast) - m, b = t + R.ClimbRowLeaves(r, slow) + m;
+                long n = R.ClimbCellSlotIndex(f, r, t);
+                double s0 = t - R.ClimbCellSlotTime(f, r, t);
+                for (long j = -1; j <= 1; j++)
+                {
+                    double punch = s0 + j * R.ClimbCellSlot + R.ClimbCellPunchAt(f, r, n + j);
+                    if (punch < b && punch + R.ClimbOut > a) return false;
+                }
+            }
+            return true;
+        }
+
+        // R929: seconds from t to the bot's first clear latch on file f (0 if it is clear now; ClimbCellSlot at the most): the
+        // Rules' ClimbClearIn at its climb, the Sprint's then stepped on 0.05 s at a time to its span's.
+        static double ClearIn(Bot bot, int f, double t, double m)
+        {
+            double slow = ClimbSpeed(bot), fast = LungeClimbSpeed(bot), w = R.ClimbClearIn(f, t, slow, m);
+            if (fast <= slow) return Math.Min(w, R.ClimbCellSlot);
+            for (; w < R.ClimbCellSlot; w += .05)
+                if (ClimbSpanClear(f, t + w, slow, fast, m)) return w;
+            return R.ClimbCellSlot;
         }
 
         // The free foot the bot gets going from soonest: the Run's the nearest; the others' the one whose file next lets them take
@@ -1752,13 +2034,9 @@ namespace ChessFight.PawnRush.Editor
             return best;
         }
 
-        // The first moment from `from` (0.05 s steps, a cycle at most) at which the bot's rule takes hold on file k.
-        static double NextReady(Bot bot, int k, double from, Policy rule)
-        {
-            for (double t = from; t < from + R.ClimbCycle; t += .05)
-                if (ReadyAt(bot, k, t, rule)) return t;
-            return from + R.ClimbCycle;
-        }
+        // R929: the first moment from `from` at which the bot's rule takes hold on file f (ClearIn for a latch LatchLag later).
+        static double NextReady(Bot bot, int f, double from, Policy rule) =>
+            rule == Policy.Run || !bot.LatchSafe ? from : from + ClearIn(bot, f, from + LatchLag, bot.LatchMargin);
 
         // Foot `slot`: file slot / 2, the side slot % 2 (0 the west foot) of its pair, FootPair apart about the file's middle - an
         // outer file's pair moved in until its outer foot stands FootInset inside the face's side (R928: the files at x -4..4 put
@@ -1799,18 +2077,20 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // The pawn has taken hold: a new try on the face, and what the latch met.
+        // The pawn has taken hold: a new try on the face, and what the latch met - R929: the file's lamp (ClimbFileCue, judged
+        // for a pawn), whether its own climb from here meets no punch and how long such a start stayed clear (no margin).
         static void Latched(Bot bot, Vector3 p, float now, double clock)
         {
             bot.Stage = ClimbStage.Wall;
             bot.ClimbTries++;
             bot.LatchedAt = now;
             bot.OffWallAt = -99f;
+            bot.PunchRow = -1;
             int file = R.ClimbFileAt(p.x);
             bot.LatchFile = file >= 0 ? file : bot.Foot >= 0 ? bot.Foot / 2 : 0;
             bot.LatchLamp = R.ClimbFileCue(bot.LatchFile, clock);
-            bot.LatchPunchIn = R.ClimbPunchIn(bot.LatchFile, clock);
-            bot.LatchWasSafe = R.ClimbSafeToLatch(bot.LatchFile, clock, bot.ClimbScale);
+            bot.LatchClearFor = R.ClimbClearFor(bot.LatchFile, clock, ClimbSpeed(bot), 0);
+            bot.LatchWasSafe = R.ClimbPathClear(bot.LatchFile, clock, ClimbSpeed(bot), 0);
             bot.LatchStamina = Stamina(bot);
             bot.LatchLunges = PawnLunges(bot);
             bot.LatchY = p.y;
@@ -1819,27 +2099,45 @@ namespace ChessFight.PawnRush.Editor
             bot.Going = false;
         }
 
-        // A latch ended: a climbs.csv row and the report's record; a climb that reached the top keeps its seconds and stamina.
+        // A latch ended: a climbs.csv row and the report's record; a climb that reached the top keeps its seconds and its stamina
+        // at the latch and (R929) at the top; a punched one the row it was punched from and whether its drop floored it.
         static void EndClimb(Bot bot, string outcome, Vector3 p, float now)
         {
-            float seconds = now - bot.LatchedAt, height = bot.ClimbPeak - bot.LatchY;
+            float seconds = now - bot.LatchedAt, height = bot.ClimbPeak - bot.LatchY, top = float.NaN;
             int lunges = lungesInfo != null ? Math.Max(0, PawnLunges(bot) - bot.LatchLunges) : -1;
             if (lunges > 0) bot.Lunges += lunges;
             if (outcome == "top")
             {
                 bot.ClimbSeconds = seconds;
                 bot.ClimbStamina = bot.LatchStamina;
+                bot.TopStamina = top = Stamina(bot);
             }
             if (outcome == "topout failed") bot.TopoutFails++;
+            bool punched = bot.PunchedAt >= bot.LatchedAt, down = punched && bot.PunchDownAt >= bot.PunchedAt;
+            int row = punched ? bot.PunchRow : -1;
             climbs.Add(new ClimbTry
             {
                 Run = run, Bot = bot.Index, Try = bot.ClimbTries, File = bot.LatchFile, Lunges = lunges, Policy = bot.Policy, Piece = bot.Piece,
                 Outcome = outcome, Lamp = bot.LatchLamp, Safe = bot.LatchWasSafe, At = bot.LatchedAt - bot.Started, Seconds = seconds,
-                Stamina = bot.LatchStamina, Height = height, PunchIn = bot.LatchPunchIn,
+                Stamina = bot.LatchStamina, Height = height, ClearFor = bot.LatchClearFor, PunchRow = row, TopStamina = top, LandingDown = down,
             });
             climbRows.Append(string.Join(",", ProbeName, run + 1, bot.Index + 1, bot.Policy, bot.Piece, bot.ClimbTries, bot.LatchFile,
-                                         F(bot.LatchedAt - bot.Started), bot.LatchLamp, D(bot.LatchPunchIn, "0.###"), bot.LatchWasSafe ? 1 : 0,
-                                         F(bot.LatchStamina), outcome, F(seconds), F(height), lunges, F(bot.LatchX))).Append('\n');
+                                         F(bot.LatchedAt - bot.Started), bot.LatchLamp, D(bot.LatchClearFor, "0.###"), bot.LatchWasSafe ? 1 : 0,
+                                         F(bot.LatchStamina), outcome, F(seconds), F(height), lunges, F(bot.LatchX), row, F(top), down ? 1 : 0)).Append('\n');
+        }
+
+        // R929: a punch's drop floored the climber where it came down: a knockdown of the climb's (the device "punch", kind "punch
+        // landing"), counted at the climb's beat and for its give-up rule.
+        static void PunchLanded(Bot bot, float now)
+        {
+            bot.PunchDownAt = now;
+            bot.PunchDowns++;
+            bot.Downs++;
+            Count(bot.DownsBy, "punch");
+            bot.DownLog.Add(new KeyValuePair<string, float>("punch landing", now));
+            if (bot.Visit != null) bot.Visit.Downs++;
+            Count(bot.DownsAt, R.BeatClimb);
+            GiveUp(bot, R.BeatClimb);
         }
 
         // ---- F the roof's gauntlet (spec v6 4, R928): cell by cell from the apron, a drawer's cell (V08) or a jet's (V21) each,
@@ -2285,6 +2583,15 @@ namespace ChessFight.PawnRush.Editor
         }
 
         static bool Vacant(Bot b) => b == null || !b.Running || b.Done || b.FallPending;
+
+        // R929: place `index` of the table for the bot - true if it holds it or it was free (now its).
+        static bool ClaimAt(Bot[] table, int index, Bot bot)
+        {
+            if (table[index] == bot) return true;
+            if (!Vacant(table[index])) return false;
+            table[index] = bot;
+            return true;
+        }
 
         static void Free(Bot[] table, Bot bot)
         {
@@ -2939,6 +3246,8 @@ namespace ChessFight.PawnRush.Editor
             var bot = Find(driver);
             if (bot == null || !bot.Running || bot.Done || sectionRoot == null) return;
             string kind = Kind(source);
+            // R929: a climb drawer's punch tells its row (VaultDrawerPunch.Row, 0 at the foot).
+            if (source is VaultDrawerPunch punch) bot.PunchRow = punch.Row;
             Hit(bot, kind, LocalDir(push), knockdown, Device(kind) == "hammer" ? Nearest(R.HammerAxleZ, ObstacleZ(source)) : -1);
         }
 
@@ -3019,11 +3328,12 @@ namespace ChessFight.PawnRush.Editor
 
         // Which device a hit came from, by the component that judged it (a climb drawer's punch) or the "RV ..." mover it hangs
         // under (its YardImpact shell, "<root> (hit)"); which of a set by its mover's z (R928: a gem by its cut's name, a board
-        // tile by its square). The ramp's rolls' come through OnRollHit; the wind jets carry, they do not hit.
+        // tile by its square; R929 a climb drawer by its cell, "punch f-r" as RoyalVaultBuilder.Names.Cell). The ramp's rolls'
+        // come through OnRollHit; the wind jets carry, they do not hit.
         static string Kind(Component source)
         {
             if (source == null) return "?";
-            if (source is VaultDrawerPunch punch) return "punch " + punch.File;
+            if (source is VaultDrawerPunch punch) return "punch " + RoyalVaultBuilder.Names.Cell(punch.File, punch.Row);
             for (var t = source.transform; t != null && t != sectionRoot; t = t.parent)
             {
                 string n = t.name;
@@ -3271,16 +3581,17 @@ namespace ChessFight.PawnRush.Editor
 
         // Each bot threshold against its query's maximum over one period, or the share of a period from which its rule lets the
         // bot go, sampled at 0.02 s (R725): one it can never meet would leave the bots waiting for ever, so the run fails at once.
-        // The climb's latch rule is each bot's own (its piece's climb): a margin its climb cannot keep inside the Go lamp's rest
-        // is cut, and a climb no rest holds (the rook's, D11) takes hold on the lamp alone - logged, not failed. R928: every timed
+        // The climb's latch rule is each bot's own (its piece's climb): R929 a margin with which the soonest clear start on the
+        // five files waits too long is cut, and a climb never clear takes hold at once - logged, not failed. R928: every timed
         // rule of spec v6's way - the coins' hops (the pistons and the gems), the bridge's gaps and its two hammers from their wait
-        // places, the roof's cells from their joints' places, the scales' hops (simulated from level with the Rules' own state
-        // step), the ramp's careful lines, the round door and the board.
+        // places (R929: with the coins' shared slots over BridgeSample s, which repeat on no period), the roof's cells from their
+        // joints' places, the scales' hops (simulated from level with the Rules' own state step), the ramp's careful lines, the
+        // round door and the board.
         static void AssertReachable()
         {
             double t0 = ObstacleClock.Now;
             var failed = new List<string>();
-            Log("Startup reachability: every bot threshold against its query's maximum, or the share of a period its rule goes in (0.02 s samples from clock "
+            Log("Startup reachability: every bot threshold against its query's maximum, or the share of a period (or a sample) its rule goes in (from clock "
                 + t0.ToString("0.00", CultureInfo.InvariantCulture) + "):");
             Reach("coins: gap + take-off distance (m) against a run's hop onto the next row", R.TowerGap + TakeoffEdge,
                   R.JumpAirSeconds(R.TowerStep) * R.RunSpeed, failed);
@@ -3328,55 +3639,116 @@ namespace ChessFight.PawnRush.Editor
             return (double)go / all;
         }
 
-        // R928 (spec v6 3): the bridge's gaps on every line a bot crosses on (the careful places' and the Run's) - the widest, a
-        // seam between round rims, with the take-off and a body - against a run's level hop; the rest cell against a body; and
-        // for every front place (hammer 1) and rest place (hammer 2) the share of the hammers' turn from which a careful bot
-        // standing there sets off over the zone (HammerGoes, the way timed over the turning coins) at its pace and margins - the
-        // least of the places.
+        // R928 (spec v6 3; R929): the bridge's gaps on every lane - the widest, a seam between round rims, with the take-off and a
+        // body - against a run's level hop; the rest cell against a body; each hammer alone (on a still floor) for each careful
+        // policy at the sprint and at the run: the share of a turn from which a bot standing on the coin's middle before its zone
+        // sets off over the pass under the head (HammerLets, HammerMargin) - none fails. Then each of the four gaps with the
+        // coins, sampled every BridgeSampleStep s over BridgeSample s from t0 at every lane's wait place, standing (Startup): the
+        // share of the time a careful bot there sets off (EdgeHeld, ZoneHeld) at the sprint by its own rule and by the stall
+        // break's, and at the run (its stamina out), with the worst lane's mean wait from a random moment and its longest. The
+        // break's rule at the sprint never going, or an edge's own rule never, fails (the bots would stall there); a zone's own
+        // rule never going in the sample is noted (every crossing there would take the break after BridgeStallBreak s).
+        const double BridgeSample = 200, BridgeSampleStep = .1;
+
         static void BridgeReachable(double t0, List<string> failed)
         {
             double hop = R.JumpAirSeconds(0) * R.RunSpeed, widest = 0;
-            for (int q = 0; q < Math.Max(BridgeFront, RestPlaces); q++)
-                foreach (float x in new[] { FrontSpot(q).x, RestSpot(q).x, Fl(R.BridgeCoinX) + (q % 3 - 1) * BridgePitch })
-                    widest = Math.Max(widest, Math.Abs(x - R.BridgeCoinX));
-            Reach("bridge: the widest gap on the widest line, x -+" + D(widest, "0.0#") + " (a seam) + take-off + a body (m) against a run's level hop",
+            for (int q = 0; q < BridgeLanes; q++) widest = Math.Max(widest, Math.Abs(LaneX(q) - R.BridgeCoinX));
+            Reach("bridge: the widest gap on the widest lane, x -+" + D(widest, "0.0#") + " (a seam) + take-off + a body (m) against a run's level hop",
                   R.BridgeSeamGap(widest) + TakeoffEdge + R.BodyHalf, hop, failed);
             Reach("bridge: the rest cell between the hammers' zones (m) against a body with 0.3 m to spare either way", 2 * R.BodyHalf + .6,
                   ZoneStart(1) - ZoneEnd(0), failed);
-            double turn = 360 / R.HammerDegreesPerSecond, up = turn - 2 * R.HammerBodyHalfAngle / R.HammerDegreesPerSecond, carry = 0;
-            for (int q = 0; q < RestPlaces; q++) carry = Math.Max(carry, Math.Abs(R.BridgeCoinCarryZ(1, RestSpot(q).x, RestZ)));
-            Log("  note hammers: up " + D(up, "0.00") + " s of " + D(turn, "0") + " s; both zones in one clear window take " + D((ZoneEnd(1) - ZoneStart(0)) / up, "0.0")
-                + " m/s (a sprint " + D(R.SprintSpeed, "0.0") + "), so every careful crossing stops in the rest cell; there coin 2 carries a body at a rest place "
-                + D(carry, "0.00") + " m/s at most, coin 1 one stopped short of hammer 1's zone " + D(Math.Abs(R.BridgeCoinCarryX(0, 0, ZoneStart(0) - ZoneLineBack)), "0.00")
-                + " m/s; at a run the zones take " + D(BridgeSeconds(FrontSpot(0).x, ZoneStart(0), ZoneEnd(0), R.RunSpeed), "0.00") + " and "
-                + D(BridgeSeconds(RestSpot(0).x, ZoneStart(1), ZoneEnd(1), R.RunSpeed), "0.00") + " s from the first places (the coins' carry in; still floor "
-                + D(2 * R.HammerZoneHalf / R.RunSpeed, "0.00") + " s)");
+            double turn = 360 / R.HammerDegreesPerSecond, pass = R.HammerPassLong;
+            string rims = string.Join(" / ", Enumerable.Range(0, R.BridgeCoinCount).Select(c => D(R.BridgeCoinRimSpeed(c), "0.00")));
+            string carry = string.Join(" / ", Enumerable.Range(0, R.BridgeCoinCount).Select(c => D(R.BridgeCoinRimSpeed(c) / (R.BridgeCoinDiameter / 2) * widest, "0.00")));
+            Log("  note hammers: clear " + D(R.HammerClearWindow, "0.00") + " s of a " + D(turn, "0.00") + " s turn; the pass under a head (HammerPassLong " + D(pass, "0.00")
+                + " m) takes " + D(pass / R.RunSpeed, "0.00") + " s at a run, " + D(pass / R.SprintSpeed, "0.00") + " s at a sprint; both zones in one window take "
+                + D((ZoneEnd(1) - ZoneStart(0)) / R.HammerClearWindow, "0.0") + " m/s, so every careful crossing stops in the rest cell. The coins' rims at their cruise "
+                + rims + " m/s; at a lane's place a coin carries a body " + carry + " m/s at most");
             for (int i = 0; i < R.HammerAxleZ.Length; i++)
                 foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
-                    foreach (double v in rule == Policy.Sprint ? new[] { R.SprintSpeed, R.RunSpeed } : new[] { R.RunSpeed })
+                    foreach (double v in new[] { R.SprintSpeed, R.RunSpeed })
                     {
-                        double least = 1;
-                        float at = 0f;
-                        for (int q = 0; q < (i == 0 ? BridgeFront : RestPlaces); q++)
+                        var spot = CoinSpot(i, 0);
+                        double z0 = R.HammerAxleZ[i] - pass / 2;
+                        int all = 0, go = 0;
+                        for (double s = 0; s < turn; s += .02)
                         {
-                            var spot = i == 0 ? FrontSpot(q) : RestSpot(q);
-                            int all = 0, go = 0;
-                            for (double s = 0; s < turn; s += .02)
-                            {
-                                all++;
-                                if (HammerGoes(i, spot.x, spot.z, t0 + s, v, HammerMargin(rule), Startup)) go++;
-                            }
-                            if ((double)go / all < least)
-                            {
-                                least = (double)go / all;
-                                at = spot.x;
-                            }
+                            all++;
+                            if (HammerLets(i, t0 + s + Startup + (z0 - spot.z) / v, pass / v, HammerMargin(rule))) go++;
                         }
-                        string name = "hammer " + (i + 1) + " from " + (i == 0 ? "J1's front places" : "the rest places") + ", " + rule + " at " + D(v, "0.0") + " m/s";
-                        Log("  " + (least > 0 ? "ok   " : "FAIL ") + name + ": sets off from " + D(100 * least, "0") + " % of the hammers' turn at the least of them (x "
-                            + S(at, "0.0") + "; " + D(HammerMargin(rule), "0.00") + " s margins either side of the zone)");
-                        if (!(least > 0)) failed.Add(name);
+                        string name = "hammer " + (i + 1) + " alone (a still floor) from coin " + (i + 1) + "'s middle, " + rule + " at " + D(v, "0.0") + " m/s";
+                        Log("  " + (go > 0 ? "ok   " : "FAIL ") + name + ": sets off from " + D(100.0 * go / all, "0") + " % of the turn ("
+                            + D(HammerMargin(rule), "0.00") + " s margins either side of the pass)");
+                        if (go == 0) failed.Add(name);
                     }
+            string[] gapName = { "J1's edge onto coin 1", "hammer 1's zone and seam 1", "hammer 2's zone and seam 2", "coin 3's edge onto the landing" };
+            for (int g = 0; g < 4; g++)
+            {
+                bool zone = g == 1 || g == 2;
+                foreach (var rule in new[] { Policy.Jumper, Policy.Sprint })
+                {
+                    double share = BridgeShare(g, R.SprintSpeed, HammerMargin(rule), CalmMargin(rule), true, t0, out double mean, out double longest);
+                    string name = "bridge " + gapName[g] + ", " + rule + " at " + D(R.SprintSpeed, "0.0") + " m/s";
+                    bool never = !(share > 0), fails = never && !zone;
+                    Log("  " + (fails ? "FAIL " : never ? "note " : "ok   ") + name + ": sets off from " + D(100 * share, "0.0") + " % of " + D(BridgeSample, "0") + " s at the least of the lanes"
+                        + (never ? " (none" + (zone ? ": every crossing here would take the stall break" : "") + ")" : ", mean wait " + D(mean, "0.0") + " s, longest " + D(longest, "0.0") + " s")
+                        + " (" + (zone ? D(HammerMargin(rule), "0.00") + " s by the head, " : "") + D(CalmMargin(rule), "0.00") + " s by the coins, both calm)");
+                    if (fails) failed.Add(name);
+                }
+                foreach (double v in new[] { R.SprintSpeed, R.RunSpeed })
+                {
+                    double share = BridgeShare(g, v, 0, 0, false, t0, out double mean, out double longest);
+                    string name = "bridge " + gapName[g] + ", the stall break's rule at " + D(v, "0.0") + " m/s";
+                    bool fails = !(share > 0) && v == R.SprintSpeed;
+                    Log("  " + (fails ? "FAIL " : share > 0 ? "ok   " : "note ") + name + ": sets off from " + D(100 * share, "0.0") + " % of " + D(BridgeSample, "0") + " s"
+                        + (share > 0 ? ", mean wait " + D(mean, "0.0") + " s, longest " + D(longest, "0.0") + " s" : " (none)") + " (no margins, only the coin it lands on calm)");
+                    if (fails) failed.Add(name);
+                }
+                double run = BridgeShare(g, R.RunSpeed, HammerMargin(Policy.Jumper), CalmMargin(Policy.Jumper), true, t0, out double runMean, out double runLongest);
+                Log("  note bridge " + gapName[g] + " at the run's pace (the stamina out), the Jumper's rule: sets off from " + D(100 * run, "0.0") + " %"
+                    + (run > 0 ? ", mean wait " + D(runMean, "0.0") + " s, longest " + D(runLongest, "0.0") + " s" : " (none in the sample)"));
+            }
+        }
+
+        // The least share, over the lanes' wait places (J1's front for the first gap, else the middle of the coin before it), of
+        // BridgeSample s from t0 (BridgeSampleStep s apart) in which a careful bot standing there sets off over gap g at v with
+        // margins mh (the hammer's) and mc (the coins'), `both` coins calm at a seam - and the worst lane's mean wait from a random
+        // moment (NaN: it never goes) and its longest wait.
+        static double BridgeShare(int gap, double v, double mh, double mc, bool both, double t0, out double mean, out double longest)
+        {
+            double least = 1;
+            mean = longest = 0;
+            for (int q = 0; q < BridgeLanes; q++)
+            {
+                var spot = gap == 0 ? FrontSpot(q) : CoinSpot(gap - 1, q);
+                int all = 0, go = 0;
+                double stretch = 0, squares = 0, most = 0;
+                for (double s = 0; s < BridgeSample; s += BridgeSampleStep)
+                {
+                    all++;
+                    double t = t0 + s;
+                    bool ok = gap == 0 || gap == 3 ? EdgeHeld(gap, spot.x, spot.z, t, v, mc, Startup) == null
+                                                   : ZoneHeld(gap - 1, spot.x, spot.z, t, v, mh, mc, both, Startup) == null;
+                    if (ok)
+                    {
+                        go++;
+                        squares += stretch * stretch;
+                        stretch = 0;
+                    }
+                    else
+                    {
+                        stretch += BridgeSampleStep;
+                        most = Math.Max(most, stretch);
+                    }
+                }
+                squares += stretch * stretch;
+                double share = (double)go / all, wait = go > 0 ? squares / 2 / BridgeSample : double.NaN;
+                least = Math.Min(least, share);
+                if (double.IsNaN(wait) || (!double.IsNaN(mean) && wait > mean)) mean = wait;
+                longest = Math.Max(longest, most);
+            }
+            return least;
         }
 
         // R928 (spec v6 4): a joint against a body, and per cell the share of its device's cycle from which a careful bot standing
@@ -3546,45 +3918,70 @@ namespace ChessFight.PawnRush.Editor
                 }
         }
 
-        // Each bot's latch rule at its piece's climb - LatchMargin cut in 0.05 s steps until the rule lets it take hold for
-        // LatchWindow s of every cycle (a shorter window the frames could step over), LatchSafe off if not even at no margin (the
-        // rook's climb, D11: it takes hold on the lamp alone) - and the stamina each climb takes hold with, against the whole bar.
-        const double LatchWindow = .1;
+        // R929: each bot's latch rule at its piece's climb (7 rows of drawers, each punching once in its own hashed slots): its
+        // LatchMargin, cut in 0.05 s steps while the soonest clear start on the five files (ClearIn at the bot's climb, the
+        // Sprint's span with its lunges, for a latch LatchLag on) waits ClimbWaitMax s or more on average - sampled every
+        // ClimbSampleStep s over ClimbSample s from t0 - and LatchSafe off if no file is ever clear even at no margin (it takes
+        // hold at once, punches expected): logged, not failed; and the stamina each climb takes hold with, against the whole bar.
+        const double ClimbSample = 200, ClimbSampleStep = .5, ClimbWaitMax = 3;
 
         static void ClimbRules(double t0, List<string> failed)
         {
+            double h = R.FaceTop - R.FaceFoot, rook = ChessPieces.Stats(PieceKind.Rook).Climb;
+            int samples = 0, blindPawn = 0, blindRook = 0, middle = R.ClimbFiles / 2;
+            for (double s = 0; s < ClimbSample; s += ClimbSampleStep)
+            {
+                samples++;
+                if (!R.ClimbPathClear(middle, t0 + s, R.ClimbUpSpeed, 0)) blindPawn++;
+                if (!R.ClimbPathClear(middle, t0 + s, R.ClimbUpSpeed * rook, 0)) blindRook++;
+            }
+            Log("  note climb: " + R.ClimbRows + " rows x " + R.ClimbFiles + " files of " + D(R.ClimbCellTall, "0.0#") + " m drawers, " + D(h, "0.0") + " m; a pawn climbs it in "
+                + D(R.ClimbSeconds(h, 1), "0.00") + " s on " + D(100 * R.ClimbStaminaShare(h, 1), "0") + " % of its stamina, a rook in " + D(R.ClimbSeconds(h, rook), "0.00")
+                + " s on " + D(100 * R.ClimbStaminaShare(h, rook), "0") + " %; a blind latch on the middle file meets a punch " + D(100.0 * blindPawn / samples, "0") + " % of the time (a pawn), "
+                + D(100.0 * blindRook / samples, "0") + " % (a rook)");
             foreach (var group in bots.GroupBy(b => b.Policy + " " + b.Piece))
             {
                 var first = group.First();
                 var rule = first.Policy == Policy.Sprint ? Policy.Sprint : Policy.Jumper;   // the Run's once it gives up being blind
                 double nominal = LatchMargin(rule), margin = nominal;
-                first.LatchSafe = true;
-                first.LatchMargin = margin;
-                while (margin > 0 && ReadySeconds(first, rule, t0) < LatchWindow)
+                ClimbWait(first, margin, t0, out double now, out double mean, out double longest);
+                while (margin > 0 && !(mean < ClimbWaitMax))
                 {
                     margin = Math.Max(0, margin - .05);
-                    first.LatchMargin = margin;
+                    ClimbWait(first, margin, t0, out now, out mean, out longest);
                 }
-                double window = ReadySeconds(first, rule, t0);
-                bool safe = window >= LatchWindow;
+                bool safe = !double.IsNaN(mean);
                 foreach (var bot in group) { bot.LatchMargin = margin; bot.LatchSafe = safe; }
-                double enters = R.ClimbBandEnters(first.ClimbScale), leaves = R.ClimbBandLeaves(first.ClimbScale);
-                Log("  " + (safe && margin >= nominal - 1e-9 ? "ok   " : "cut  ") + "climb latch rule, " + group.Key + " (" + rule + "'s, climb x"
-                    + D(first.ClimbScale, "0.0##") + ", the body in the band " + D(enters, "0.00") + "-" + D(leaves, "0.00") + " s after the latch): "
-                    + (safe ? "the Go lamp and the band crossing " + D(margin, "0.00") + " s inside the rest either way, " + D(window, "0.00")
-                              + " s of each file's cycle" + (margin < nominal - 1e-9 ? " (cut from " + D(nominal, "0.00") + ")" : "")
-                            : "no rest holds its band crossing under the Go lamp: it takes hold on the lamp alone (punches expected)"));
+                double slow = ClimbSpeed(first), fast = LungeClimbSpeed(first);
+                Log("  " + (safe && margin >= nominal - 1e-9 ? "ok   " : "cut  ") + "climb latch rule, " + group.Key + " (" + rule + "'s, climb " + D(slow, "0.00") + " m/s"
+                    + (fast > slow ? ", lunging " + D(fast, "0.00") + " m/s" : "") + "): "
+                    + (safe ? "the soonest clear start on the five files at " + D(margin, "0.00") + " s margins" + (margin < nominal - 1e-9 ? " (cut from " + D(nominal, "0.00") + ")" : "")
+                              + " - at once " + D(100 * now, "0") + " % of the time, mean wait " + D(mean, "0.00") + " s, longest " + D(longest, "0.0") + " s"
+                            : "no file ever clear of the punches: it takes hold at once (punches expected)"));
                 Reach("climb stamina taken hold with (s of the bar), " + group.Key, StaminaNeed(first, rule), R.StaminaSeconds, failed);
             }
         }
 
-        // How long in one cycle (0.02 s samples) the bot's rule takes hold on a file.
-        static double ReadySeconds(Bot bot, Policy rule, double t0)
+        // Over ClimbSample s from t0 (ClimbSampleStep s apart): the share of moments some file is clear for the bot's latch at
+        // once, the mean and the longest wait for its soonest clear start (ClearIn over the five files); mean NaN if none is.
+        static void ClimbWait(Bot bot, double margin, double t0, out double now, out double mean, out double longest)
         {
-            int n = 0;
-            for (double s = 0; s < R.ClimbCycle; s += .02)
-                if (ReadyAt(bot, 0, t0 + s, rule)) n++;
-            return n * .02;
+            int n = 0, clear = 0;
+            double sum = 0;
+            bool any = false;
+            longest = 0;
+            for (double s = 0; s < ClimbSample; s += ClimbSampleStep)
+            {
+                double best = R.ClimbCellSlot;
+                for (int f = 0; f < R.ClimbFiles && best > 0; f++) best = Math.Min(best, ClearIn(bot, f, t0 + s + LatchLag, margin));
+                n++;
+                if (best <= 0) clear++;
+                if (best < R.ClimbCellSlot) any = true;
+                sum += best;
+                longest = Math.Max(longest, best);
+            }
+            now = n > 0 ? (double)clear / n : 0;
+            mean = any ? sum / n : double.NaN;
         }
 
         static void Reach(string what, double threshold, double max, List<string> failed)
@@ -3615,9 +4012,10 @@ namespace ChessFight.PawnRush.Editor
                     F(bot.MaxRise), F(bot.Alone),
                     c.FallsIn(R.BeatCoins), bot.PistonFalls, F(c.Waited("coin")), F(c.Waited("gem")), c.DownsOf("gem"), c.DownsOfKind("gem " + R.GemName[0]),
                     c.DownsOfKind("gem " + R.GemName[1]), c.DownsOfKind("gem " + R.GemName[2]),
-                    F(c.Waited("hammer1")), F(c.Waited("hammer2")), c.DownsOf("hammer"), bot.HammerDouble, bot.CellStop ? 1 : 0, bot.BridgeHops,
-                    c.FallsIn(R.BeatBridge),
-                    F(c.Waited("climb")), bot.ClimbTries, F(bot.ClimbSeconds), bot.Punches, F(bot.ClimbStamina), bot.Lunges, bot.TopoutFails, bot.LatchMisses,
+                    F(c.Waited("hammer1")), F(c.Waited("hammer2")), F(c.Waited(CoinTurn)), c.DownsOf("hammer"), bot.HammerDouble, bot.CellStop ? 1 : 0,
+                    bot.BridgeHops, c.FallsIn(R.BeatBridge), bot.BridgeBreaks,
+                    F(c.Waited("climb")), bot.ClimbTries, F(bot.ClimbSeconds), bot.Punches, F(bot.ClimbStamina), F(bot.TopStamina), bot.Lunges, bot.TopoutFails,
+                    bot.LatchMisses, bot.PunchDowns,
                     F(c.Waited("drawer")), F(c.Waited("wind")), F(c.Waited("drop")), c.DownsOf("drawer"), bot.WindBlowOffs, c.FallsIn(R.BeatRoof),
                     c.ScaleColumn, F(c.Waited("scales")), F(bot.ScaleStall), bot.ScaleHops, c.FallsIn(R.BeatScales),
                     c.DownsOf("ramp"), c.StaggersOf("ramp"), bot.RampJumps,
@@ -3669,7 +4067,8 @@ namespace ChessFight.PawnRush.Editor
                 BoardSidesteps = bot.BoardSidesteps, TileLetThroughs = bot.TileLetThroughs, BridgeHops = bot.BridgeHops, ScaleHops = bot.ScaleHops,
                 WindBlowOffs = bot.WindBlowOffs, ScaleStall = bot.ScaleStall, ScaleDives = bot.ScaleDives, ScaleLandings = bot.ScaleLandings,
                 BothHammers = bot.DownByHammer0 && bot.DownByHammer1, CellStop = bot.CellStop,
-                ClimbSeconds = bot.ClimbSeconds, ClimbStamina = bot.ClimbStamina,
+                ClimbSeconds = bot.ClimbSeconds, ClimbStamina = bot.ClimbStamina, TopStamina = bot.TopStamina, BridgeBreaks = bot.BridgeBreaks,
+                PunchDowns = bot.PunchDowns,
                 DownsBy = new Dictionary<string, int>(bot.DownsBy), StaggersBy = new Dictionary<string, int>(bot.StaggersBy),
                 WaitBy = new Dictionary<string, float>(bot.WaitBy), FallsAt = new Dictionary<int, int>(bot.FallsAt), Met = new HashSet<Step>(bot.Met),
                 DownLog = new List<KeyValuePair<string, float>>(bot.DownLog), Beats = sums,
@@ -3790,23 +4189,26 @@ namespace ChessFight.PawnRush.Editor
 
         // R928: every eye inside the hall (x HallX0..HallX1, under its roof), the mint hall (|x| < MintHallHalf, under MintHallTop)
         // or the corridor of the board and the runout (under BoardWallTop), looking along the way at its beat's device.
+        // R929: every height from the Rules' tiers (R928's views over 0 / 4 / 8 / 6 / 8, kept as their offsets).
         static bool View(int beat, out string name, out Vector3 eye, out Vector3 target)
         {
+            float ground = Fl(R.Ground), gallery = Fl(R.Gallery), roof = Fl(R.Roof), terrace = Fl(R.Terrace), finale = Fl(R.Finale);
             switch (beat)
             {
-                case R.BeatForecourt: name = "beatA_forecourt"; eye = new Vector3(0f, 9f, -8f); target = new Vector3(0f, 0f, 12f); return true;
-                case R.BeatCoins: name = "beatB_coins"; eye = new Vector3(10f, 11f, 16f); target = new Vector3(0f, 2f, 38f); return true;
-                case R.BeatJ1: name = "beatC_j1"; eye = new Vector3(-6f, 11f, 52f); target = new Vector3(0f, 4f, 64f); return true;
-                case R.BeatBridge: name = "beatD_bridge"; eye = new Vector3(8f, 12f, 64f); target = new Vector3(0f, 4f, 80f); return true;
-                case R.BeatClimb: name = "beatE_climb"; eye = new Vector3(-8f, 9f, 90f); target = new Vector3(0f, 6f, 100f); return true;
-                case R.BeatRoof: name = "beatF_roof"; eye = new Vector3(8f, 14f, 100f); target = new Vector3(0f, 8f, 114f); return true;
-                case R.BeatTerrace: name = "beatG_terrace"; eye = new Vector3(8f, 12f, 120f); target = new Vector3(0f, 6f, 130f); return true;
-                case R.BeatScales: name = "beatH_scales"; eye = new Vector3(10f, 13f, 128f); target = new Vector3(0f, 6f, 140f); return true;
-                case R.BeatMintLanding: name = "beatI_mintlanding"; eye = new Vector3(0f, 12f, 138f); target = new Vector3(0f, 6f, 152f); return true;
-                case R.BeatRamp: name = "beatJ_ramp"; eye = new Vector3(0f, 12f, 150f); target = new Vector3(0f, 7f, 162f); return true;
-                case R.BeatBalcony: name = "beatK_balcony"; eye = new Vector3(0f, 14f, 160f); target = new Vector3(0f, 9f, 171f); return true;
-                case R.BeatBoard: name = "beatL_board"; eye = new Vector3(0f, 13f, 172.6f); target = new Vector3(0f, 8f, 180f); return true;
-                case R.BeatRunout: name = "beatM_runout"; eye = new Vector3(0f, 13f, 185f); target = new Vector3(0f, 9f, 196f); return true;
+                case R.BeatForecourt: name = "beatA_forecourt"; eye = new Vector3(0f, ground + 9f, -8f); target = new Vector3(0f, ground, 12f); return true;
+                case R.BeatCoins: name = "beatB_coins"; eye = new Vector3(10f, ground + 11f, 16f); target = new Vector3(0f, ground + 2f, 38f); return true;
+                case R.BeatJ1: name = "beatC_j1"; eye = new Vector3(-6f, gallery + 7f, 52f); target = new Vector3(0f, gallery, 64f); return true;
+                case R.BeatBridge: name = "beatD_bridge"; eye = new Vector3(8f, gallery + 8f, 64f); target = new Vector3(0f, gallery, 80f); return true;
+                case R.BeatClimb:   // the 7-row face, from its middle's height and a little over its top
+                    name = "beatE_climb"; eye = new Vector3(-8f, Fl(R.FaceTop) + 1f, 90f); target = new Vector3(0f, Fl((R.FaceFoot + R.FaceTop) / 2), 100f); return true;
+                case R.BeatRoof: name = "beatF_roof"; eye = new Vector3(8f, roof + 6f, 100f); target = new Vector3(0f, roof, 114f); return true;
+                case R.BeatTerrace: name = "beatG_terrace"; eye = new Vector3(8f, terrace + 6f, 120f); target = new Vector3(0f, terrace, 130f); return true;
+                case R.BeatScales: name = "beatH_scales"; eye = new Vector3(10f, terrace + 7f, 128f); target = new Vector3(0f, terrace, 140f); return true;
+                case R.BeatMintLanding: name = "beatI_mintlanding"; eye = new Vector3(0f, terrace + 6f, 138f); target = new Vector3(0f, terrace, 152f); return true;
+                case R.BeatRamp: name = "beatJ_ramp"; eye = new Vector3(0f, terrace + 6f, 150f); target = new Vector3(0f, (terrace + finale) / 2f, 162f); return true;
+                case R.BeatBalcony: name = "beatK_balcony"; eye = new Vector3(0f, finale + 6f, 160f); target = new Vector3(0f, finale + 1f, 171f); return true;
+                case R.BeatBoard: name = "beatL_board"; eye = new Vector3(0f, finale + 5f, 172.6f); target = new Vector3(0f, finale, 180f); return true;
+                case R.BeatRunout: name = "beatM_runout"; eye = new Vector3(0f, finale + 5f, 185f); target = new Vector3(0f, finale + 1f, 196f); return true;
                 default: name = null; eye = target = Vector3.zero; return false;
             }
         }
@@ -3941,12 +4343,13 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // The climb face (information; climbs.csv has every latch): per policy the latches and how they ended, the lamp and the
-        // band rule at each latch, the stamina taken hold with, the seconds of the climbs that topped out and the lunges; per
-        // crossing that met the face, the tries and the punched share.
+        // clear-path rule at each latch, the stamina taken hold with and left at the top, the seconds of the climbs that topped
+        // out and the lunges; R929 the rows the punches came from (0 at the foot) and the drops they floored; per crossing that
+        // met the face, the tries and the punched share.
         static void Climbs()
         {
             if (climbs.Count == 0) return;
-            Log("Climb face (information; every latch is a climbs.csv row):");
+            Log("Climb face (information; every latch is a climbs.csv row; rows 0..6 from the foot, " + D(R.FaceTop - R.FaceFoot, "0.0") + " m):");
             foreach (var policy in Policies)
             {
                 var set = climbs.Where(c => c.Policy == policy).ToList();
@@ -3954,13 +4357,17 @@ namespace ChessFight.PawnRush.Editor
                 var outcomes = set.GroupBy(c => c.Outcome).OrderByDescending(g => g.Count()).Select(g => g.Key + " " + g.Count());
                 var tops = set.Where(c => c.Outcome == "top").Select(c => c.Seconds).ToList();
                 var met = crossings.Where(c => c.Policy == policy && c.ClimbTries > 0).ToList();
+                var punched = set.Where(c => c.PunchRow >= 0).ToList();
                 Log("  " + policy.ToString().PadRight(7) + " " + set.Count + " latches (" + string.Join(", ", outcomes) + "); on the Go lamp "
-                    + Pct(set.Count(c => c.Lamp == R.Cue.Go), set.Count) + ", band crossing clear of the punch " + Pct(set.Count(c => c.Safe), set.Count)
-                    + "; stamina at the latch median " + Pct100(Median(set.Select(c => c.Stamina))) + "; tops "
-                    + (tops.Count > 0 ? S(Median(tops), "0.00") + " s median (" + S(tops.Min(), "0.00") + "-" + S(tops.Max(), "0.00") + ")" : "none")
+                    + Pct(set.Count(c => c.Lamp == R.Cue.Go), set.Count) + ", climb clear of every punch (no margin) " + Pct(set.Count(c => c.Safe), set.Count)
+                    + "; stamina at the latch median " + Pct100(Median(set.Select(c => c.Stamina))) + ", at the top " + Pct100(Median(set.Select(c => c.TopStamina)))
+                    + "; tops " + (tops.Count > 0 ? S(Median(tops), "0.00") + " s median (" + S(tops.Min(), "0.00") + "-" + S(tops.Max(), "0.00") + ")" : "none")
                     + "; lunges per latch " + S(set.Count(c => c.Lunges >= 0) > 0 ? (float)set.Where(c => c.Lunges >= 0).Average(c => c.Lunges) : float.NaN, "0.0")
                     + "; tries per crossing " + S(met.Count > 0 ? (float)met.Average(c => c.ClimbTries) : float.NaN, "0.00")
                     + ", punched " + Pct(met.Count(c => c.Punches > 0), met.Count) + " (n " + met.Count + ")");
+                if (punched.Count > 0)
+                    Log("          punched from rows " + string.Join(" / ", Enumerable.Range(0, R.ClimbRows).Select(r => punched.Count(c => c.PunchRow == r).ToString()))
+                        + " (rows 0..6); floored where it came down " + punched.Count(c => c.LandingDown) + " of " + punched.Count);
             }
             Log("  latches that never took within " + S(LatchTimeout, "0.0") + " s of Grab and into the face (tried again from the foot): "
                 + crossings.Sum(c => c.LatchMisses) + "; top-outs that failed: " + crossings.Sum(c => c.TopoutFails));
@@ -3969,7 +4376,7 @@ namespace ChessFight.PawnRush.Editor
         // The waits by kind (Wait's), each over the crossings that met its device (Met, R927 R-F3): mean seconds per crossing.
         static readonly (string Kind, Step Device)[] WaitKinds =
         {
-            ("coin", Step.Towers), ("gem", Step.Towers), ("hammer1", Step.Hammer), ("hammer2", Step.Hammer), ("climb", Step.Climb),
+            ("coin", Step.Towers), ("gem", Step.Towers), ("hammer1", Step.Hammer), ("hammer2", Step.Hammer), (CoinTurn, Step.Hammer), ("climb", Step.Climb),
             ("drawer", Step.Cell), ("wind", Step.Cell), ("drop", Step.Drop), ("scales", Step.Scales), ("round door", Step.VaultDoor),
             ("board", Step.Board),
         };
@@ -4051,19 +4458,32 @@ namespace ChessFight.PawnRush.Editor
                 Log("  [info] bridge, " + policy + ": knocked down by a hammer " + Pct(set.Count(c => c.DownsOf("hammer") > 0), set.Count)
                     + ", stopped in the rest cell " + Pct(set.Count(c => c.CellStop), set.Count) + ", hops per crossing " + S((float)set.Average(c => c.BridgeHops), "0.0")
                     + ", waits for hammer 1 " + S(Mean(set.Select(c => c.Waited("hammer1")))) + " s, hammer 2 " + S(Mean(set.Select(c => c.Waited("hammer2"))))
-                    + " s (n " + set.Count + ")");
+                    + " s, the coins' turns " + S(Mean(set.Select(c => c.Waited(CoinTurn)))) + " s; stall breaks per crossing "
+                    + S((float)set.Average(c => c.BridgeBreaks), "0.00") + " (after " + S(BridgeStallBreak, "0") + " s at one place) (n " + set.Count + ")");
             }
             Log("  [info] hammers: double hits in one pass " + bridge.Sum(c => c.HammerDouble) + " (n " + bridge.Count + ")");
 
-            // E the climb (R927's lines: spec v6 keeps the device, five files now).
+            // E the climb (R927's lines; R929: 7 rows x 5 files of drawers, 5.6 m).
             var face = all.Where(c => c.ClimbTries > 0).ToList();
             Check("climb: Run crossings punched", Share(Of(face, Policy.Run), c => c.Punches > 0), 25, 50, " %", Of(face, Policy.Run).Count);
             Check("climb: Jumper crossings punched", Share(Of(face, Policy.Jumper), c => c.Punches > 0), -inf, 10, " %", Of(face, Policy.Jumper).Count);
-            // The plain climb's (ClimbSeconds: 3.78 s for a pawn); a Sprint's lunges make its own shorter. R927's first runs
-            // measured 3.57 s every time: the top-out starts with the chest, not the feet, at the lip, so the lower end is 3.4 s.
+            // R929: from the Rules' plain climb for a pawn (ClimbSeconds, 5.12 s for the 5.6 m); a Sprint's lunges make its own
+            // shorter. The lower end the climb with TopReach less of the face (R927's runs: the latch takes hold with the chest up
+            // and the top-out starts at the lip with it, 3.57 s against the model's 3.78), the upper end 1.35 times the model (R927's
+            // 5 s over 3.78 s).
             var tops = climbs.Where(c => c.Outcome == "top" && c.Piece == PieceKind.Pawn && c.Lunges <= 0).Select(c => c.Seconds).ToList();
-            Check("climb: latch to standing on the roof (median, pawns' climbs without a lunge)", Median(tops), 3.4f, 5, " s", tops.Count);
+            double plainClimb = R.ClimbSeconds(R.FaceTop - R.FaceFoot, 1);
+            Check("climb: latch to standing on the roof (median, pawns' climbs without a lunge; the Rules' ClimbSeconds " + D(plainClimb, "0.00") + " s)",
+                  Median(tops), Fl(R.ClimbSeconds(R.FaceTop - R.FaceFoot - TopReach, 1)), Fl(1.35 * plainClimb), " s", tops.Count);
             Check("climb: failed top-outs", face.Sum(c => c.TopoutFails), 0, 0, "", face.Count);
+            foreach (var policy in Policies)
+            {
+                var set = Of(face, policy);
+                if (set.Count == 0) continue;
+                Log("  [info] climb, " + policy + ": punches per crossing " + S((float)set.Average(c => c.Punches), "0.00") + ", floored by a punch's drop "
+                    + Pct(set.Count(c => c.PunchDowns > 0), set.Count) + ", stamina left at the top median " + Pct100(Median(set.Select(c => c.TopStamina)))
+                    + ", climb seconds median " + S(Median(set.Select(c => c.ClimbSeconds)), "0.00") + " (n " + set.Count + ")");
+            }
 
             // F the roof's gauntlet (a sweep or a blow ends in the pit: a fall back to CP4).
             var roof = Met(all, Step.Cell);
@@ -4172,9 +4592,11 @@ namespace ChessFight.PawnRush.Editor
 
         // R928: the Rules' careful model (CarefulRunSeconds: one careful clean run alone from the entry, its waits at the timed
         // devices; CoinsCarefulSeconds the coins alone) at the run's, the middle and the sprint's speed - the mean of
-        // CarefulStarts starts 0.37 s apart, whole and by beat - and beside it what the bots measured by beat (the median from a
-        // beat's first entry to its last exit, waits and falls in) and whole, by policy.
+        // CarefulStarts starts CarefulSpacing s apart (R929: the Rules' own test's spread, 97 s: the coins' and the drawers'
+        // hashed slots repeat on no period), whole and by beat - and beside it what the bots measured by beat (the median from a
+        // beat's first entry to its last exit, waits and falls in) and whole, by policy, and its ratio to the model.
         const int CarefulStarts = 100;
+        const double CarefulSpacing = .977;
 
         static void CarefulModel()
         {
@@ -4183,7 +4605,7 @@ namespace ChessFight.PawnRush.Editor
             var whole = new double[speeds.Length];
             double c0 = ObstacleClock.Now;
             Log("Careful model (RoyalVaultRules.CarefulRunSeconds: one careful clean run alone from the entry, its waits at the timed devices - the scales and the rolls "
-                + "cost it none; mean of " + CarefulStarts + " starts 0.37 s apart):");
+                + "cost it none, the bridge coins' carry is not in it; mean of " + CarefulStarts + " starts " + D(CarefulSpacing, "0.###") + " s apart):");
             for (int s = 0; s < speeds.Length; s++)
             {
                 beats[s] = new double[R.BeatName.Length];
@@ -4191,7 +4613,7 @@ namespace ChessFight.PawnRush.Editor
                 double total = 0, lo = double.MaxValue, hi = 0, east = 0, west = 0;
                 for (int k = 0; k < CarefulStarts; k++)
                 {
-                    double t0 = c0 + .37 * k, seconds = R.CarefulRunSeconds(t0, speeds[s], one);
+                    double t0 = c0 + CarefulSpacing * k, seconds = R.CarefulRunSeconds(t0, speeds[s], one);
                     total += seconds;
                     lo = Math.Min(lo, seconds);
                     hi = Math.Max(hi, seconds);
@@ -4214,8 +4636,13 @@ namespace ChessFight.PawnRush.Editor
                     + ") | " + Measured(set, Policy.Jumper, b) + " (" + D(beats[0][b], "0.0") + ")");
             }
             if (probe == Probe.Full)
+            {
                 Log("    whole crossing (finishers): " + string.Join(" | ", Policies.Select(p => p + " " + S(Median(Of(crossings, p).Where(c => c.Finished).Select(c => c.Seconds)))))
                     + " (the model " + D(whole[2], "0.0") + " s at a sprint, " + D(whole[0], "0.0") + " s at a run)");
+                // R929: the bots against the model at a run (R928's bots ran 1.18-1.27 times it; a person's time is guessed from that).
+                float all = Median(crossings.Where(c => c.Finished).Select(c => c.Seconds));
+                Log("    median of all finishers " + S(all) + " s = " + D(all / whole[0], "0.00") + " x the model at a run (R928: 1.18-1.27)");
+            }
         }
 
         static string Measured(List<Crossing> set, Policy policy, int beat) =>

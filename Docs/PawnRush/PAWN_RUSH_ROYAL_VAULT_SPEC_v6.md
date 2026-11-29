@@ -181,12 +181,15 @@ Rules and Core tests -> builder and components (first the hall, coins, gems, bri
 mint, finale, course, cues) -> validator and bots -> Unity copy checks and bot runs -> tune -> docs, local commit.
 House rules as v5 §8 (no Unity, no commits by builders, LF, mkmeta for new files, English comments, report deviations).
 
-## 9. What was built, and where it differs from this spec (R928, 2026-11-29)
+## 9. What was built, and where it differs from this spec (R928, 2026-11-29; R929, 11-30)
 
-Built as §1-§7 say unless listed here; the code wins, every number is `RoyalVaultRules`'. From the step hand-offs (Rules,
-two builders, validator, bots), the lead's fixes after them and the change after the first build (below). Nothing here was
-run by a person; the copy checks and the bot runs (bot proxies) are reported in [the vault doc](PAWN_RUSH_ROYAL_VAULT.md)
-§5 and §7.3, their reports in `Checks/RoyalVaultRework_2026-11-25/v6/`.
+Built as §1-§7 say unless listed here; the code wins, every number is `RoyalVaultRules`'. From the step hand-offs
+(Rules, two builders, validator, bots), the lead's fixes after them and the change after the first build (below).
+Nothing here was run by a person; the copy checks and the bot runs (bot proxies) are reported in [the vault
+doc](PAWN_RUSH_ROYAL_VAULT.md) §5 and §7.3, their reports in `Checks/RoyalVaultRework_2026-11-25/v6/` (R929's in `v7/`).
+The R929 change (the last part of this section) made the bridge's floors gold coins on shared stop-and-go slots, sped up
+the hammers, rebuilt the climb face as 7 x 5 random drawers and raised everything after it by 1.6 m; where it changes a
+line below, that line is R928's history.
 
 The change after the first build (the user, 2026-11-29)
 - The request, verbatim: "4개의 저울판이 너무 가까이 붙어있어. 유저가 점프+슬라이딩을 통해서만 각각의 저울판을 건널 수 있는
@@ -196,20 +199,20 @@ The change after the first build (the user, 2026-11-29)
   pans, a north pan to the mint landing (§5 had 0.8 / 0.9 / 1.0 / 0.8 m). Pans at x -+4.9 (`ScalePanX` = radius +
   `ScaleGap` / 2), z 138.55 / 148.35, the post at (0, 143.45); off the middle lines the round rims make the gaps wider
   (about 3.62 m 1 m off a line, 3.72 m at a lip's end).
-- The chasm runs z 132..154.9 (`ChasmZ1` is derived from the scales) and everything north of it moved 7.4 m and is derived
-  from it: mint landing 154.9..160.9 (CP6 z 157.9), `NorthWallZ0` 160.9, ramp 160.9..172.9 (holes z 172.5, grate z 161.3),
-  balcony 172.9..178.4 (CP7 z 175.65), door wall 178.4..179.4 (`DoorZ` 178.9), board 179.4..191.4, runout from 191.4, arch
-  202.8..203.4, **exit (0, 8, 207.4)** - both prefabs' `exit:` lines too. The route is about 215.3 m. §1's table and §6
-  hold the old numbers north of the terrace.
+- The chasm runs z 132..154.9 (`ChasmZ1` is derived from the scales) and everything north of it moved 7.4 m and is
+  derived from it: mint landing 154.9..160.9 (CP6 z 157.9), `NorthWallZ0` 160.9, ramp 160.9..172.9 (holes z 172.5, grate
+  z 161.3), balcony 172.9..178.4 (CP7 z 175.65), door wall 178.4..179.4 (`DoorZ` 178.9), board 179.4..191.4, runout from
+  191.4, arch 202.8..203.4, **exit (0, 8, 207.4)** (R929: y 9.6) - both prefabs' `exit:` lines too. The route is about
+  215.3 m (R929: 216.9 m). §1's table and §6 hold the old numbers north of the terrace.
 - The Rules model the Pawn Rush dive (mirroring `PawnRushPhysicsParams` and `RagdollPawn.Dive`): `DiveBoost` 3,
   `DiveLift` 2.2, `DiveMaxSpeed` 8, `DiveAfter` 0.2 s, `DiveChest` 0.4 m; `JumpReach(rise, v)` (a jump alone),
   `JumpDiveReach(rise, v, after)` (closed form), `ScaleDiveReach` (hips + chest), `ScaleDiveOk`. Removed:
   `ScaleHopMax`, `ScaleLedgeHopHalf`, `ScaleRowHopHalf`, `ScaleColumnHopHalf` (so the first Rules item below is history).
 - Reach onto -0.5 / 0 / +0.5 m (Core NOTE): a jump alone at a sprint 2.79 / 2.48 / 2.07 m - always short of 3.3; a jump
   and a dive: king run 3.94 / 3.54 / 3.01, run 4.36 / 3.91 / 3.33, king sprint 4.67 / 4.20 / 3.57, sprint 5.27 / 4.73 /
-  4.03 m. Every hop of the scales is a jump and a dive; a pan standing high asks for the sprint too (the king's at least).
-  The careful-run model is 100.6 s at 2.5 m/s (93.2..109.4), 123.9 s at 2.0, 79.6 s at 3.6; the scales beat 9.2 s at a
-  run.
+  4.03 m. Every hop of the scales is a jump and a dive; a pan standing high asks for the sprint too (the king's at
+  least). The careful-run model is 100.6 s at 2.5 m/s (93.2..109.4), 123.9 s at 2.0, 79.6 s at 3.6; the scales beat 9.2
+  s at a run (R929: 116.3 s at a run, below).
 - Core tests: the scales, layout and board tests follow (still 17 vault tests; Core 242 + 148 sessions pass).
 - Validator: E5's scales lines check every gap against a sprint's jump and dive onto the worst step (`ScaleDiveReach`,
   4.03 m) and lie outside the 1.5 m rule; the lip-end lines run at `ScaleLipHalf` - 0.1 (the lip's end is a rail's).
@@ -235,21 +238,22 @@ Rules
   lane clear for a run hop 1.52 s of its 3.4 s (asked >= 1.0 s; least over the paces 1.38 s). Alternatives measured by the
   Rules step: {2.4, 0.7} (the gems would cost a careful player nothing) and {1.4, 3.55} (at the 0.8 s floor). The Core
   test pins 1.27 +-0.02 s.
-- **`ClimbPhase` {0, 1.6, 3.2, 0, 1.6}** for the five files (§4 "everything else as now": still 1.6 s apart): file k is in
-  step with file k - 3, so neighbours are never out together but two files can be out at once (v5's three: one). Evenly
-  spread phases {0, 1.6, 3.2, 0.8, 2.4} would free a file sooner; not chosen.
+- **`ClimbPhase` {0, 1.6, 3.2, 0, 1.6}** (gone in R929: every cell punches in hashed slots of its own) for the five
+  files (§4 "everything else as now": still 1.6 s apart): file k is in step with file k - 3, so neighbours are never out
+  together but two files can be out at once (v5's three: one). Evenly spread phases {0, 1.6, 3.2, 0.8, 2.4} would free a
+  file sooner; not chosen.
 - **`DialX` -5.5, not -4** (changed by the south builder): v5's formula (the head's west end - 0.8) hung the dial picture
   over the coins' west parts 1.5-2 m above them. Now `BridgeCoinX - BridgeCoinDiameter / 2 - 1`, a metre outside the rims;
   the hammer posts stand outside it at x -+6.45, 3.03 m clear of every rim. The hammers' Core test pins it.
 - Heights over the finale's floor kept from v5 as the floor came down from 12 to 8: `MintHallTop` 16, `BoardWallTop` 14,
-  `RunoutWallTop` 15.5, the arch's lintel y 14..15.5. `EntryReachHalf` 13 (the hall is -+13); J1's crown circle Ø5 (the
-  slab is 6 m deep).
+  `RunoutWallTop` 15.5, the arch's lintel y 14..15.5 (R929, the floor at 9.6: 17.6, 15.6, 17.1 and 15.6..17.1 - `Finale`
+  plus 8, 6 and 7.5). `EntryReachHalf` 13 (the hall is -+13); J1's crown circle Ø5 (the slab is 6 m deep).
 - Openings recomputed for the king (onto +0.5 m it carries 1.149 m): `TowerTakeoffHalf` 1.2, `J1LandingHalf` 1.05; every
   row-to-row hop is within the king's reach 0.75 m either side of the lane line (v5: 0.5 m). CP1's box 12.8 x 3.9 m (v5's
   8.8 x 2.36 scaled to the Ø7.5 rest pair), inside both tops and the 3.91 m neck.
 - Beat boxes take their hall's full width and tile z, so a pawn knocked sideways still counts to the beat it left; the
-  climb's box runs 0.6 m past the face up to y 8.6 (a climber topping out). The route's drop leg stands 0.6 m past the
-  walk's edge (P18/P19 at z 124.6); the spine leg P20-P21 is named by the scales' beat.
+  climb's box runs 0.6 m past the face up to y 8.6 (a climber topping out; R929: 10.2, `FaceTop` + 0.6). The route's
+  drop leg stands 0.6 m past the walk's edge (P18/P19 at z 124.6); the spine leg P20-P21 is named by the scales' beat.
 - Door: `DoorPassWidth` 2.7 (the opening's half chord 1.2 m up + `BodyHalf`; a property now), passable 4.86 s of 10;
   `DoorSillHalf` 2.078 added.
 - `ScaleStep` zeroes only a speed into a stop (one away from it is kept).
@@ -276,23 +280,26 @@ Builders
   and the kinematic disc runs through it and the wall's foot, as R725's did (a real slot would be a 0.4 m gap to step over
   when the door is open). Flat for |x| <= 2.10 m as built (`DoorSillHalf` 2.078), the opening's lowest polygon sides rising
   beside it; the polygon sides wholly under the floor are left out.
-- **The coins' markings are Ink, not gold:** Ink is the vault's mark for a floor's own travel (v5's belt slats), gold means
-  an edge or a top to land on. A gold rim round each coin's top was added (as on the fixed stacks and the pans). The marks:
-  16 dashes, a hub, one hand and chevrons pointing the turn, one, two or three a group by the coin's rank of speed.
+- **The coins' markings are Ink, not gold:** Ink is the vault's mark for a floor's own travel (v5's belt slats), gold
+  means an edge or a top to land on. A gold rim round each coin's top was added (as on the fixed stacks and the pans).
+  The marks: 16 dashes, a hub, one hand and chevrons pointing the turn, one, two or three a group by the coin's rank of
+  speed. R929 removed the marks - a coin that stops and turns either way tells nothing by them; a lamp on each coin
+  tells instead - and gave the coins a gold coin's relief.
 - **Cabinet end lamps** ("Cue roof drawer lamp 1..3", `DrawerCue`) on both ends of each cabinet, facing the joints: the
   drawer's face lamp lies along the walk and is seen edge-on from the joint before the cell. The wind lamps likewise have a
   plate on each end of the wall besides a disc in each nozzle. The end plates sit at y 9.45..10.85, over the joints' rail
   caps.
 - The wind walls (y 3..11) and their 2.4 m housings are solid from `VaultBlockBottom`, one NoClimb mass down to the block's
   bottom like the cabinets' plinths; the wall's face on the walk is as planned.
-- The climb landing is railed beside the face (5 < |x| < 6, where the spec was silent) and the face has NoClimb cheeks at
-  its ends (x -+5..5.3, y 4..7): the landing is a metre wider than the face either side, and a side climb up a plate's
-  0.2 m end would dodge the punches. The apron's W/E rails stand on the cheeks.
+- The climb landing is railed beside the face (5 < |x| < 6, where the spec was silent) and the face has NoClimb cheeks
+  at its ends (x -+5..5.3, y 4..7; R929: 4..8.6): the landing is a metre wider than the face either side, and a side
+  climb up a plate's 0.2 m end would dodge the punches. The apron's W/E rails stand on the cheeks.
 - The bridge's chains are static pictures under the seams (between the pillars), not a drive chain; the gears and spindles
   ride the coins.
-- The scales: only the yoke (an X of four arms on the post, y 14) tilts, set from the pans' drawn heights; each pan's four
-  hangers (to a hook 7.34 m over its middle), shackles and band ride the pan. The pans' and the coins' colliders are their
-  96-sided picture meshes, not `YardKit.Cylinder`'s 20 sides (4-5.5 cm inside the rim, widening the off-line gaps).
+- The scales: only the yoke (an X of four arms on the post, y 14; R929: 15.6) tilts, set from the pans' drawn heights;
+  each pan's four hangers (to a hook 7.34 m over its middle), shackles and band ride the pan. The pans' and the coins'
+  colliders are their 96-sided picture meshes, not `YardKit.Cylinder`'s 20 sides (4-5.5 cm inside the rim, widening the
+  off-line gaps).
 - The gems' hit: `YardImpact` judges facing by its `solid` box's nearest face, so each gem's shell (its own mesh grown 0.1 m)
   judges by a thin trigger plate through the stone's middle, on an object of its own ("RV gem <name> (hit) side"), with the
   stone in `alsoSolid` and `judgePart` on. The gantry over each pivot is a wall-to-wall picture beam without posts (a struck
@@ -302,12 +309,12 @@ Builders
   middle the near sign covered them; moved by the lead). 26 signs.
 - The balcony is a 1 m slab over the open pit (v5's was a block). The mint hall's deep floor and the piers under the ramp
   and the balcony are built in the north partials (the main file's deep vault ends at the north wall).
-- The vault block's two NoClimb pieces stop at y 7 under the slabs (apron, walk) to 8, so their sides are the block for y
-  3..7 and the slab for 7..8.
-- Files: the builder partials Fork1 -> Coins and Walkway -> Bridge (renamed with their .meta), Court and Strip deleted, Roof
-  new; `VaultPlate`, `VaultPressWave`, `VaultBeltSurface`, `VaultSlats`, `VaultTipDeck` deleted with their .meta; new
-  `VaultWindJet`, `VaultScales`, `VaultScalePan`. Both prefabs stayed LF (`.gitattributes` unity-yaml), a one-line diff each
-  (`exit: {x: 0, y: 8, z: 207.4}` since the dive gaps; `z: 200` before them).
+- The vault block's two NoClimb pieces stop at y 7 under the slabs (apron, walk) to 8, so their sides are the block for
+  y 3..7 and the slab for 7..8 (R929: 3..8.6 and 8.6..9.6).
+- Files: the builder partials Fork1 -> Coins and Walkway -> Bridge (renamed with their .meta), Court and Strip deleted,
+  Roof new; `VaultPlate`, `VaultPressWave`, `VaultBeltSurface`, `VaultSlats`, `VaultTipDeck` deleted with their .meta;
+  new `VaultWindJet`, `VaultScales`, `VaultScalePan`. Both prefabs stayed LF (`.gitattributes` unity-yaml), a one-line
+  diff each (`exit: {x: 0, y: 8, z: 207.4}` since the dive gaps, `y: 9.6` since R929; `z: 200` before them).
 
 Validator and bots
 - The validator keeps the E0-E16 / P1-P16 scheme and gives the removed devices' numbers to v6's: P4 the bridge's coins, P5
@@ -321,9 +328,9 @@ Validator and bots
   scales, scalesjump (added with the dive gaps), finale and full (`Tools/Run-RoyalVault.ps1 -Beat`).
 - §7's scales line "Run 20-60 %" was written for the 0.8-1.0 m gaps; with the 3.3 m dive gaps the blind Run fell 75 % with
   twelve together and 0 % alone (seed 23) - to be judged again after the user plays it.
-- Kept besides §7's acceptance lines: the climb's R927 lines (Run punched 25-50 %, Jumper <= 10 %, latch to standing on the
-  roof 3.4-5 s, failed top-outs 0), the quiet floors' hits and falls 0 (forecourt, j1, terrace, mintlanding, runout), ramp,
-  door and board as v5, and `mix`'s piece lines.
+- Kept besides §7's acceptance lines: the climb's R927 lines (Run punched 25-50 %, Jumper <= 10 %, latch to standing on
+  the roof 3.4-5 s - R929: 4.53-6.91 s for the 5.6 m face, failed top-outs 0), the quiet floors' hits and falls 0
+  (forecourt, j1, terrace, mintlanding, runout), ramp, door and board as v5, and `mix`'s piece lines.
 - The bridge's careful timing walks the coins against their carry (the plain v5 timing sends the Jumper into zone 2 about
   0.4 s late); the careful bots wait for hammer 1 at front places east of the middle line and for hammer 2 in the rest cell
   west of it. Every bot hops the bridge's four gaps.
@@ -333,17 +340,109 @@ Validator and bots
 
 Consequences of this spec's own numbers (kept; for the runs and the user to judge)
 - The rest cell between the hammers' zones is 2.35 m (v5 5.05 m), the middle of coin 2, which turns; chaining both zones
-  takes 4.0 m/s.
-- The king (2.0 m/s) cannot hold its place at coin 3's rim (2.04 m/s); a seam is within the king's level hop (1.379 m) only
-  within 2.13 m of the middle line.
+  takes 4.0 m/s (R929, the hammers at 76 deg/s: 5.1 m/s).
+- The king (2.0 m/s) cannot hold its place at coin 3's rim (2.04 m/s; R929: on no turning rim, 2.36..4.71 m/s); a seam
+  is within the king's level hop (1.379 m) only within 2.13 m of the middle line.
 - The gems are faster than v5's key (6.6 m/s at the bottom): 10.3 / 8.8 m/s at the bottom, 7.6 / 6.5 m/s at a lane's line.
 - A blow carries 5.12 m of the 6 m walk, so a body within 0.88 m of the jet's wall stays on; a sprinter holds on the floor
   but not in the air (3.84 m/s).
 - Steady walkers pass all five roof cells without stopping from 0-1.7 % of the start times (the drawers alone 27 / 21 % at
   2.0 / 2.5 m/s).
-- The careful model is 100.6 s at a run and 79.6 s at a sprint (with the dive gaps), under the bot targets (median 115-140
-  s, leader 85-105 s): it has no carry, rolls, waits at the scales or other players. The bots came in inside the targets
-  (`full` seeds 7 / 23: median 118.6 / 127.5 s, leaders 88-102 s; the vault doc §7.3).
+- The careful model is 100.6 s at a run and 79.6 s at a sprint (with the dive gaps), under the bot targets (median
+  115-140 s, leader 85-105 s): it has no carry, rolls, waits at the scales or other players. The bots came in inside the
+  targets (`full` seeds 7 / 23: median 118.6 / 127.5 s, leaders 88-102 s; the vault doc §7.3). R929: the model 116.3 s
+  at a run and 86.6 s at a sprint, the bots' median 155.3 / 150.0 s - over the targets (the R929 part below).
 - With the stamina out (a run's pace only), the bots' own reckoning gives a careful Jumper (0.1 m margin of rise) the hops
   south pan -> north pan and north pan -> mint landing 0 % of the time (24 % / 10 % at no margin): the scales want the
   sprint's stamina kept for them.
+
+The R929 change (the user, 2026-11-29 night; built and measured 11-30)
+- The request, verbatim: "(2) 금화 다리와 망치 구간에서, 발판을 '금화' 모형으로 만들어야 하고 현재 그 발판과 망치의 회전 속도가 너무 느리니까 더 빠르게 만들어줘. 또한 발판이 돌아가다
+  랜덤한 타이밍에 멈추고, 이후 다시 원래방향 or 반대방향으로 회전하도록 만들어줘. (3) 서랍장 벽이 3열 중에 2열에 있는 칸들밖에 안 튀어나와. 모든 칸이 랜덤하게 튀어나오도록 바꿔. 그리고 3열만 만드니까
+  너무 낮고 쉽게 클리어 하는데 세로로 총 7열(7칸)로 만든 상태로 재구성해줘." In short: (2) make the bridge's floors gold coins, turn them and the
+  hammers faster, and let the coins stop at random moments and turn on the same way or the other; (3) only the drawers
+  of two of the wall's three rows punched - make every cell punch at random, and rebuild the wall seven cells tall
+  (three were too low and easy).
+- **The coins' look:** grey gold coins - 72 reeds round the rim, a raised inner rim, 48 beads, an eight-pointed star of
+  two squares with a boss, 8 rays; the relief stands 0.04 m proud, so the walking top stays flat. Every count is a
+  multiple of 8, so a coin looks the same every 45 deg (the cut, below). v6's Ink marks and chevrons are gone (a coin
+  that stops and turns either way tells nothing by its marks); the gold rim stays; each coin carries a lamp on its top's
+  middle ("Cue bridge coin n lamp", `BridgeCoinCue`: green still, blinking 0.6 s before it turns, red turning).
+- **Turning and stopping (R929b, shared slots):** the three coins share fixed 7 s slots (`BridgeSlot`, offset
+  `BridgeSlotPhase` 0.3705 s off the clock - PITFALLS #122). Each slot is one spin and one stop drawn from a fixed
+  integer hash (SplitMix64, `VaultHash` with `BridgeSalt` "RVBC", no seed: every PC and every round the same). The
+  spin's length (`BridgeMoves` 3 or 3.75 s between 0.3 s ramps, `BridgeRamp`) and whether it comes before or after the
+  stop are shared, so the three stop together for 2.95..3.7 s (`BridgeStopMin` / `BridgeStopMax`; still about 48 % of
+  the time); each coin draws its own way, the same or the other at even odds. A spin turns whole eighths (`BridgeStep`
+  45 deg): 2 / 3 / 4 of them in a 3 s spin (30 / 45 / 60 deg/s), 3 / 4 / 5 in a 3.75 s one (36 / 48 / 60 deg/s), coin 1
+  < 2 < 3 always (`BridgeEighths`; `BridgeCoinSpeed` {36, 48, 60} keeps the magnitudes). Rims 2.36..4.71 m/s (v6: 0.94 /
+  1.41 / 2.04 m/s, never still). Two slots in a row may join their stops (up to 7.4 s) or their spins.
+- **The cut:** every slot ends with each coin at rest on a multiple of 45 deg and the next slot counts from 0 again. The
+  coin's look and its collider repeat every 45 deg (the validator checks the deck mesh's 8-fold to 1 cm, worst 2 mm), so
+  the jump shows nothing, and `VaultMover`'s new `cuts` (`BridgeCoinCut`) tells `Obstacle.JumpsBetween` that the moment
+  is a cut, not a move: it carries no rider.
+- **Why shared stops (R929a to R929b):** with each coin stopping on its own (R929a: 6.3 s slots, stops 1.0..2.5 s) the
+  coins either side of a seam were seldom calm together, and the bots' own reckoning put a careful crossing at 50-74 s.
+  Shared stops and 7 s slots cut that.
+- **Carry:** only while turning - across the way 2.36..4.71 m/s at the rims by the seams, along it 1.05..2.09 m/s within
+  2 m of the middle line. That is over R518's 1.5 m/s line for a moving floor (kept for the user's "faster"; for the
+  user to judge). The king holds its place on no turning rim, a sprinter on none turning 48 or 60 deg/s.
+- **The hammers:** `HammerDegreesPerSecond` 76 (v6: 60). A turn takes 4.74 s, at body height 1.53 s, clear 3.20 s
+  (`HammerClearWindow` 3.205): the fastest whole degree a second at which a runner passes the head's reach and its own
+  body (`HammerPassLong` 6.75 m) inside one clear window with 0.25 s to spare at each end (77: 0.23 s). Chaining both
+  zones takes 5.1 m/s; the king must sprint (2.88 m/s) to pass a zone inside one window. The lamps per turn: red 1.53,
+  blinking 1, green 1, dark 1.20 s.
+- **The climb face, 7 x 5 drawers:** `ClimbFiles` 5 x `ClimbRows` 7 cells of `ClimbCellTallCm` 80 - the face y 4..9.6
+  (`FaceTop`, 5.6 m), x -5..5, every cell a drawer ("RV face drawer f-r": a climbable front "Climb drawer f-r" 2 x 0.8 x
+  0.2 m, a 0.6 m NoClimb body, a handle picture, its own `VaultDrawerPunch` with `File` and `Row`); no fixed plates.
+  Each cell punches once in each 20 s slot of its own (`ClimbCellSlot`; the slots offset by a hash per cell,
+  `ClimbCellPhase` 0..20 s, so the face never rests as a whole), at a hashed moment 1.0..18.5 s into the slot
+  (`ClimbCellPunchAt`): warned 1 s, out 0.3, held 0.6, in 0.6 s (`ClimbAway` 1.5), 0.35 m. About 1.75 punches a second
+  over the whole face. 0.8 m is the largest round cell that leaves a rook 15 % of its stamina at the top (0.85 m would
+  use 88.5 %).
+- **The face's cues:** a cell lamp on each drawer's front (`ClimbCellCue`: blinking in the 1 s before it punches, red
+  while out or moving), a file lamp over each file at y 9.7 (`ClimbLampY`; `ClimbFileCue`: green when a pawn taking hold
+  now meets no punch to the top, `ClimbSafeMargin` 0.25 s either side; blinking 0.5 s before that path shuts,
+  `ClimbFileWarnSeconds`; red otherwise); no gold on the face. The sign "룩은 서랍이 막 들어갔을 때" became "깜빡이는 서랍은 곧 튀어나옴".
+- **The climb's numbers:** a pawn climbs the 5.6 m in 5.12 s on 58.3 % of its stamina, a rook in 7.12 s on 83.3 % (16.7
+  % left) - over the generation rule's 55 % / 80 % (bent by the user's seven rows; for the user to judge). A pawn taking
+  hold blind on the middle file is punched in 45.9 % of its climbs (a rook 57.0 %); a careful pawn finds a clear file in
+  0.03 s on average (2.27 s at most; none clear at once 5.3 % of the time). A punch off rows 5-6 drops the climber
+  4.1..5.6 m: a knockdown on the landing, which the Rules accept (the validator's E7 and P11). `ClimbPhase`, `ClimbRest`
+  and `ClimbGoSeconds` are gone.
+- **The tiers 1.6 m higher:** `Roof` = `FaceTop` 9.6, `Terrace` = `Roof` - 2 = 7.6, `Finale` = `Terrace` + 2 = 9.6 (v6:
+  8 / 6 / 8). Everything after the wall follows: `MintHallTop` 17.6, `BoardWallTop` 15.6, `RunoutWallTop` 17.1, the
+  arch's lintel 15.6..17.1, the board's kill volume y 4.6..5.6, CP4 y 9.6, CP5 and CP6 7.6, CP7 9.6, the climb beat's
+  box up to y 10.2 (`FaceTop` + 0.6), **the exit (0, 9.6, 207.4)** and both prefabs' `exit:` lines. The route is 216.9 m
+  (about 217).
+- **The careful model:** at the bridge it waits until the coin a hop lands on (or leaves, onto the landing) keeps its
+  rim at most 1 m/s (`BridgeCalmRim`) through the hop (`BridgeHopLong` 0.9 m), at a seam together with the hammer's
+  window (a king, who cannot pass a zone inside one window at a run, sprints it); at the climb it takes the soonest
+  clear file (`ClimbClearIn`). 116.3 s at a run (100.5..132.1 s; 120.0 s on the Unix-scale clock), 134.1 s at 2.0 m/s,
+  86.6 s at 3.6; the bridge beat 28.9 s at a run (v6: 15.3 s). The test holds 105..135 s, its 100 starts 0.977 s apart
+  (97 s: the hashed slots repeat on no period).
+- **Core tests:** the bridge, hammers, climb, layout, careful-run and clock tests rewritten for R929 (still 17 vault
+  tests; Core 242 and 148 sessions pass). The bridge and climb tests compare their statistics near clock 0 and near
+  1.76e9 s; the clock test checks the hashed coins and drawers by the time into their slots and the slots' numbers.
+- **Validator:** E3 (35 climbable fronts, their bodies NoClimb), E7 (off the apron's south edge, the climb's top, the
+  landing 5.6 m down - a knockdown's fall accepted), E8 (`CoinRule`, `CoinRepeats`, `E8Climb`), E10, E11 (VaultMover
+  100, VaultDrawerPunch 35, handles 35, VaultCue 122: hammer 4, file 5, cell 35, coin 3, roof drawer 6, tower 8, gem 6,
+  wind 2, door lamp 3, countdown 2, board 48), E15, E16 (164 face rays); P1 (every cell's front; the coins either side
+  of and at two slot edges each, `CoinEdge`), P2, P8 (the cell and coin lamps), P10 (the face's bottom row in, its span
+  probing those fronts), P11 (15 probes on rows 0, 3 and 6, landing as the Rules' `LandingImpact` has it). Edit (143
+  check lines) and Play (119) pass on the copy, 11-30.
+- **Bots:** the bridge in three lanes (the middle line and 0.8 m either side), places at J1's front and on each coin's
+  middle; the careful bots hop a gap only while the coins either side stay calm through the hop (margins Jumper 0.10 s,
+  Sprint 0.05 s) and a seam only with their pass under the head inside one clear window (0.20 / 0.10 s), both timing and
+  crossing at the sprint while their stamina holds 0.6 of the bar; after 15 s at one place a stall break takes the
+  careful model's rule (`bridge_breaks`). The climb: the Run takes hold at once, the others on the soonest clear file
+  (`LatchLag` 0.2 s, margins Jumper 0.35 s, Sprint 0.15 s; the Sprint's lunging way at 2.05 m/s counted too), a foot
+  freed once its climber's hips pass 6.8 m, stamina up to 97 % of the bar. crossings.csv has 70 columns (new:
+  coin_turn_wait, bridge_breaks, top_stamina, punch_downs), climbs.csv 20 (new: clear_for_s, punch_row, top_stamina,
+  landing_down). `Tools/Run-RoyalVault.ps1` is unchanged.
+- **Measured (bot proxies, 11-30, `Checks/RoyalVaultRework_2026-11-25/v7/`):** `full` seeds 7 / 23 - 100 % through,
+  finishers' median 155.3 / 150.0 s (the target 115-140 s; v6 118.6 / 127.5 s), the leaders 102.2 and 120.6 / 119.0 and
+  105.4 s, stuck 3 / 6 (4 s each), flung, pinned and unrecovered falls 0; the bridge: Jumper falls 0 %, Run 100 %; the
+  climb: Run punched 62.5 / 100 %, Jumper 12.5 %, latch to standing 4.95 s. The `bridge` probe: 95.8 % through, a
+  crossing 41.5 s (Sprint), 64.2 s (Jumper), 79.4 s (Run) median, most of it waiting for hammer 1. `scales`,
+  `scalesjump`, `coins` and `mix` were not run again. The vault doc's §7.3 has the table; nobody has played R929 yet.

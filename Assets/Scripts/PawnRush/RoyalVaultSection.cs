@@ -18,7 +18,7 @@ namespace ChessFight.PawnRush
         public const string Id = "Late_3-3_RoyalVault", DisplayName = "왕실 금고실", ContentName = "Content";
 
         // Entry: the middle of the 12 m threshold, on the floor. Exit: the end of the 4 m level past the "7" arch, on the
-        // runout's floor (RoyalVaultRules.ExitX/Y/Z - (0, 8, 200) since R928; both prefabs' stored `exit` must equal it,
+        // runout's floor (RoyalVaultRules.ExitX/Y/Z - (0, 9.6, 207.4) since R929; both prefabs' stored `exit` must equal it,
         // PITFALLS #68).
         public static readonly Vector3 Entry = Vector3.zero,
             Exit = new Vector3((float)RoyalVaultRules.ExitX, (float)RoyalVaultRules.ExitY, (float)RoyalVaultRules.ExitZ);

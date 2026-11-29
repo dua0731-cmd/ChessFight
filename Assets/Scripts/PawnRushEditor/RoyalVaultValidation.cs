@@ -21,6 +21,9 @@ namespace ChessFight.PawnRush.Editor
     // one way through and no forks - the coin stacks under three gem pendulums, the bridge of three turning coins under the
     // dial hammers, the climb face, the roof gauntlet of drawers and wind jets from both sides, the drop, the great scales (the
     // vault's one state-driven part), the coin chute ramp, the round door and the chess trap board - on R725's framework.
+    // R929: the bridge's gold coins on their stop-and-go slots (BridgeCoinAngle, cut at the slots' edges, an 8-fold look, a
+    // lamp each), the faster hammers, the climb face as ClimbRows x ClimbFiles drawers punching at random, and the tiers after
+    // it 1.6 m higher (Roof 9.6, Terrace 7.6, Finale 9.6).
     // Every timing and layout number comes from RoyalVaultRules or from the built geometry; the tolerances and the probes'
     // margins are this file's own, written where they are used. Parts are found by RoyalVaultBuilder.Names and, in Play,
     // given their index by where they stand, so a part driven by another index's rule shows. Not a play test, and nothing
@@ -53,13 +56,16 @@ namespace ChessFight.PawnRush.Editor
     //       line (v5 S-F2)
     //   E7  a kill volume under 1 m off every floor's edge over the pit, every stack's, every bridge coin's and every scale
     //       pan's (level and at its extremes) and the walk's open sides, nothing solid on the way down - or a lower floor that
-    //       is walked on, reached on the feet (LandingImpact under LandingKnockdown: the climb landing under the apron, the
-    //       terrace under the walk's end); the chasm round the pans, the mint hall's pits beside the ramp, the board with every
+    //       is walked on, reached on the feet (LandingImpact under LandingKnockdown: the terrace under the walk's end; R929: off
+    //       the apron's south edge, the climb's top, the climb landing Roof - Gallery down, a knockdown's fall as the Rules have
+    //       a punch off the face's top rows); the chasm round the pans, the mint hall's pits beside the ramp, the board with every
     //       tile open (its own volume); the kill volumes where the Rules have them; nothing solid in the pit but the walls and
     //       the posts; the deep vault's pictures under DressingTop, without colliders
     //   E8  the machines as built against the Rules: a pawn swept, blown or walking off a roof cell's open edge falls into the
     //       pit's kill volume; each gem's stone filling the Rules' box, its shell GemShellBeyond past it, its judging plate;
-    //       the bridge's coins and the hammers over their seams; the gauntlet's cabinets, drawers (in: the face on the walk's
+    //       the bridge's coins and the hammers over their seams (R929: each coin's mover on its own coin's BridgeCoinAngle and
+    //       BridgeCoinCut, its look and deck repeating every 45°, its counts multiples of 8, so a slot's cut shows nothing); R929
+    //       the climb face's 35 drawers, each on its cell, moved by its own cell's ClimbCellOut, its punch its own; the gauntlet's cabinets, drawers (in: the face on the walk's
     //       edge; out: on the open edge, never past it, over the whole walk) and wind walls and boxes; the scales level, their
     //       post, their net state through WriteNet / ReadNet and back
     //   E9  CP0..CP7 on RoyalVaultRules.Checkpoint*, numbered up along the way, each in its beat, their triggers over the floor
@@ -78,9 +84,9 @@ namespace ChessFight.PawnRush.Editor
     //   E14 every renderer and solid named "RV ", "Climb ", "Cue " or "Label ", every trigger a checkpoint, kill volume, knock,
     //       knock's judging or let-through zone, face drawer's punch or wind jet's box; no "RV placeholder" left
     //   E15 the cues where spec v6 and the builders put them (the list at E15CuePlaces)
-    //   E16 face rays (RoyalClockTowerValidation's): the climb face can be held on its low plate, its drawer fronts and its high
-    //       plate in all five files, with no gap across or up it; its cheeks, the vault block's faces (off the seam at y 7
-    //       between the block and the slab on it), the stacks', the turning coins', the pans' and the post's sides, the hammer
+    //   E16 face rays (RoyalClockTowerValidation's): the climb face can be held on every cell's drawer front (R929: ClimbRows x
+    //       ClimbFiles), with no gap across or up it; its cheeks, the vault block's faces (off the seam at Roof - 1 between the
+    //       block and the slab on it), the stacks', the turning coins', the pans' and the post's sides, the hammer
     //       heads and posts, the gems, the cabinets, a roof drawer out, the wind walls, a face drawer's body out, the rails,
     //       the walls, the round door and its doorway cannot be
     // plus the section checks every section gets (SectionValidator.Run: the route's meant gaps lent IntendedGaps where the
@@ -91,14 +97,15 @@ namespace ChessFight.PawnRush.Editor
     // instead, which must have drawn the vault), at 120 Hz. After a second the shared clock is frozen at chosen times
     // (ObstacleClock.Use) and every part is read once it has stood there for three physics steps and two frames (PITFALLS #94):
     //   P1  every mover's pose equals RoyalVaultRules, each against its own index: the hammers (HammerAngle, HammerHeadZ), the
-    //       face drawers (ClimbDrawerFrontZ; never two neighbours out), the roof drawers (DrawerFaceX, from both sides), the
+    //       face drawers (R929: every cell's front at ClimbCellFrontZ), the roof drawers (DrawerFaceX, from both sides), the
     //       pistons (TowerTop of row and lane), the gems (GemAngle about z, GemX, GemY), the bridge's coins (BridgeCoinAngle
-    //       about +y), the scales' pans (ScalePanTop of the scales' own state, within ScaleRiseMax of level; the yoke with
+    //       about +y; R929: also either side of and at their slots' edges, where the pose before is a multiple of 45° and the
+    //       one after 0, and each mover cuts exactly where BridgeCoinCut does), the scales' pans (ScalePanTop of the scales' own state, within ScaleRiseMax of level; the yoke with
     //       them), the round door and its shove (DoorOpen, rolled as it travels), the tiles (BoardTileOpen about their
     //       hinges); the rolls where their RollingSchedule (the section's seed and the spawner's salt) has them
     //   P2  every moving part's one hit source with the Rules' numbers (PITFALLS #95) and none on the moving floors (the
     //       pistons, the bridge's coins, the pans) or the round door's disc, the roll spawner set up as the Rules, every span
-    //       on its device's line as wide as its sweep
+    //       on its device's line as wide as its sweep; R929: every face drawer's punch its own cell's (file and row)
     //   P3  the hammers in the same phase; at the bottom each head sweeps the seam's crossing HammerAxleAbove - HammerOuter
     //       over the coins, moving -z; at HammerBodyHalfAngle its lowest corner is HammerBodyTop over them at its zone's edge
     //   P4  the bridge's coins turned: their edge gaps and seams on and off the middle line as the Rules have them at every
@@ -107,16 +114,19 @@ namespace ChessFight.PawnRush.Editor
     //       between the rows
     //   P6  the wind jets blowing exactly while WindBlowing, along WindDirection, their streaks shown only then
     //   P7  probe bodies in a blowing cell are carried off its open edge into the pit's kill volume; in an idle cell they stay
-    //   P8  every cue shows its rule's state (by kind), the countdowns their words, the roll holes glow through their warnings,
-    //       the static cues stay lit (gold; the bridge coins' markings ink)
+    //   P8  every cue shows its rule's state (by kind; R929: every face drawer's lamp ClimbCellCue, every file lamp the pawn's
+    //       ClimbFileCue, every bridge coin's lamp BridgeCoinCue), the countdowns their words, the roll holes glow through their
+    //       warnings, the static cues stay lit in gold
     //   P9  no error logged in Play
     //   P10 SectionValidator with the parts awake, at a frozen time that keeps every span's line clear (the hammer heads off
     //       their spans' lines, every roof drawer short of the walk's middle line, no roll on the rolls' span) with the round
-    //       door shut (its span rides the disc, R725's convention) and every board tile shut (the route crosses file e's
-    //       tiles)
-    //   P11 probe climbers on each file of the climb face, low, in and high in the band, are punched off by their own file's
-    //       drawer during its out stroke (ClimbPunching) with ClimbPunchPush toward -z and ClimbPunchLift up, no knockdown,
-    //       once, and land on their feet on the climb landing
+    //       door shut (its span rides the disc, R725's convention), every board tile shut (the route crosses file e's tiles)
+    //       and, R929, the climb face's bottom row in (its span probes those fronts)
+    //   P11 probe climbers on each file of the climb face, R929: on its bottom, middle and top rows (ClimbTrialRows), are punched
+    //       off by their own cell's drawer during its out stroke (ClimbCellPunching) with ClimbPunchPush toward -z and
+    //       ClimbPunchLift up, no knockdown, once, at a punch no other drawer their bodies touch shares, and land on the climb
+    //       landing as the Rules' LandingImpact of their drop has it (on their feet off the low rows; off the top rows perhaps
+    //       a knockdown's fall, as the Rules say)
     //   P12 the great scales held with test riders (VaultScales.Hold): their state where ScaleStep takes it, settled on its
     //       target, the riders counted, every pan at ScalePanTop of the state and within ScaleRiseMax of level
     //   P13 the scales' live state through WriteNet / ReadNet and back, NetBytes (4) each way
@@ -168,9 +178,11 @@ namespace ChessFight.PawnRush.Editor
         // start up to the clock (RollingSchedule.Advance): a start at scene time (about 1 s) and a frozen clock at T0 would have
         // it write some 900 million rolls in one physics step. StartLead also puts rolls on the ramp by T0.
         const double StartLead = 30;
-        // R928: P1, P6, P8 and P16 read 70 times 0.23 s apart: 16 s, more than the round door's period, two of a hammer's
-        // turns, two of the drawers' and the gems' cycles, three of the wind's, five board patterns and both of the scales'
-        // sways; the step falls on both halves of the cues' 4 Hz blink. Nudge: half the gap of a finite difference.
+        // R928: P1, P6, P8 and P16 read 70 times 0.23 s apart: 16 s, more than the round door's period, three of a hammer's
+        // turns (R929), two of the roof drawers' and the gems' cycles, three of the wind's, five board patterns and both of the
+        // scales' sways, most of a climb cell's slot (each of the 35 punches once in it, at a random time) and two or three
+        // of each bridge coin's slots; the step falls on both halves of the cues' 4 Hz blink. Nudge: half the gap of a finite
+        // difference.
         const int Samples = 70;
         const double SampleStep = .23, Nudge = .02;
 
@@ -267,7 +279,7 @@ namespace ChessFight.PawnRush.Editor
         static void Header(string mode, string what)
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "R928 royal vault, " + mode + " checks (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "R929 royal vault, " + mode + " checks (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "): " + what + "\n");
         }
 
@@ -585,6 +597,7 @@ namespace ChessFight.PawnRush.Editor
                 E8Sweeps();
                 E8Gems();
                 E8Bridge();
+                E8Climb();
                 E8Gauntlet();
                 E8Scales();
                 E9Checkpoints();
@@ -718,7 +731,7 @@ namespace ChessFight.PawnRush.Editor
         // ------------------------------------------------------------------ E3 one climbable face
 
         // Spec v3 D2: every solid is NoClimb on its own object (NoClimbSurface marks the colliders there only) but the climb
-        // face's "Climb ..." parts - its two plates and a drawer front a file - which have none on them or above them.
+        // face's "Climb ..." parts - R929: a drawer front a cell, ClimbFiles x ClimbRows - which have none on them or above them.
         static void E3NoClimb()
         {
             int solids = 0, climb = 0;
@@ -734,10 +747,18 @@ namespace ChessFight.PawnRush.Editor
                 }
                 Expect("E3 NoClimbSurface on every other solid's own object", c.GetComponent<NoClimbSurface>() != null, Name(c.transform));
             }
-            var wanted = new List<string> { N.ClimbFaceLow, N.ClimbFaceHigh };
-            for (int k = 0; k < R.ClimbFiles; k++) wanted.Add(N.ClimbDrawerFront(k));
+            var wanted = new List<string>();
+            for (int f = 0; f < R.ClimbFiles; f++)
+                for (int r = 0; r < R.ClimbRows; r++) wanted.Add(N.ClimbDrawerFront(f, r));
             foreach (var n in wanted) Check(NamedCollider(n) != null, "E3 no " + n);
-            Check(climb == wanted.Count, "E3 " + climb + " \"Climb \" solids (" + wanted.Count + " wanted: the two plates and a drawer front a file)");
+            Check(climb == wanted.Count, "E3 " + climb + " \"Climb \" solids (" + wanted.Count + " wanted: a drawer front a cell, ClimbFiles x ClimbRows)");
+            // R929: every drawer's body behind its front NoClimb on its own object (the "every other solid" rule, by name).
+            for (int f = 0; f < R.ClimbFiles; f++)
+                for (int r = 0; r < R.ClimbRows; r++)
+                {
+                    var body = NamedCollider(N.ClimbDrawerBody(f, r));
+                    Expect("E3 every face drawer's body NoClimb", body != null && body.GetComponent<NoClimbSurface>() != null, body != null ? Name(body.transform) : "no " + N.ClimbDrawerBody(f, r));
+                }
             Log("E3: " + solids + " solids, " + climb + " of them the climb face's");
         }
 
@@ -811,8 +832,9 @@ namespace ChessFight.PawnRush.Editor
             // No floor where none is meant: the climb face and its drawers (a drawer body's top too shallow to top out on), the
             // cabinets and their drawers, the wind walls, the gems' stones, the hammer heads, the scales' post, the vault block
             // under the roof's slabs, the round door's disc.
-            var none = new List<string> { N.ClimbFaceLow, N.ClimbFaceHigh, N.RoofDrawerBox, N.GemStone, N.HammerHead, N.ScalePost, N.VaultBlock, N.VaultDoorDisc };
-            for (int k = 0; k < R.ClimbFiles; k++) { none.Add(N.ClimbDrawerBody(k)); none.Add(N.ClimbDrawerFront(k)); }
+            var none = new List<string> { N.RoofDrawerBox, N.GemStone, N.HammerHead, N.ScalePost, N.VaultBlock, N.VaultDoorDisc };
+            for (int f = 0; f < R.ClimbFiles; f++)
+                for (int r = 0; r < R.ClimbRows; r++) { none.Add(N.ClimbDrawerBody(f, r)); none.Add(N.ClimbDrawerFront(f, r)); }
             for (int i = 0; i < R.DrawerZ.Length; i++) none.Add(N.Cabinet(i));
             for (int i = 0; i < R.WindPhase.Length; i++) none.Add(N.WindWall(i));
             foreach (var n in none)
@@ -1380,10 +1402,12 @@ namespace ChessFight.PawnRush.Editor
         // the railed ones, the apron's south edge (where the climb tops out, over the climb landing), each roof cell's open side
         // (RoofEdgeAt: Open, toward which its drawer sweeps or its jet blows) and the walk's open north edge (the drop onto the
         // terrace).
+        const string ApronSouth = "apron S (over the climb landing)";
+
         static List<Edge> PitEdges()
         {
             var list = RailedEdges();
-            list.Add(Stretch("apron S (over the climb landing)", true, R.ApronZ0, R.ApronX0, R.ApronX1, R.Roof, -1));
+            list.Add(Stretch(ApronSouth, true, R.ApronZ0, R.ApronX0, R.ApronX1, R.Roof, -1));
             for (int c = 0; c < R.RoofCellCount; c++)
             {
                 int side = -R.RoofCellSide[c];
@@ -1587,6 +1611,16 @@ namespace ChessFight.PawnRush.Editor
                     var p = edge.Point(s) + edge.Outward;
                     int kind = Beyond(p, out string what, out float drop);
                     if (kind == 1) { beside++; continue; }
+                    if (edge.Name == ApronSouth)
+                    {
+                        // R929: the climb's top over its landing, Roof - Gallery (5.6 m) down - a knockdown's fall (LandingImpact
+                        // over LandingKnockdown), as the Rules have a punch off the face's top rows: the landing, never the pit.
+                        lower++;
+                        Expect("E7 off the apron's south edge (the climb's top) the climb landing, Roof - Gallery down (0.05 m)",
+                               kind == 3 && what != null && what.Contains(" onto " + N.Landing + " ") && Math.Abs(drop - (R.Roof - R.Gallery)) < .05,
+                               edge.Name + " at " + V(p) + ": " + what);
+                        continue;
+                    }
                     if (kind == 3)
                     {
                         // Off it onto a lower floor that is walked on: on its feet (RoyalVaultRules.LandingImpact, the Core test's).
@@ -1930,7 +1964,10 @@ namespace ChessFight.PawnRush.Editor
                 Measure("E8 every bridge coin's deck BridgeCoinDiameter round (its polygon allowed for), BridgeCoinThick deep, its top at Gallery (0.02 m)",
                         Math.Max(Math.Max(Math.Max(0, Math.Abs(b.size.x - R.BridgeCoinDiameter) - 2 * round), Math.Max(0, Math.Abs(b.size.z - R.BridgeCoinDiameter) - 2 * round)),
                                  Math.Max(Math.Abs(b.size.y - R.BridgeCoinThick), Math.Abs(b.max.y - R.Gallery))), .02, who + " " + V(b.min) + ".." + V(b.max));
-                Expect("E8 every bridge coin turns on a VaultMover of its own", root.GetComponent<VaultMover>() != null, who);
+                var mover = root.GetComponent<VaultMover>();
+                Expect("E8 every bridge coin turns on a VaultMover of its own", mover != null, who);
+                if (mover != null) CoinRule(mover, i, who);
+                CoinRepeats(root, who);
             }
             for (int i = 0; i < R.HammerAxleZ.Length; i++)
             {
@@ -1965,6 +2002,133 @@ namespace ChessFight.PawnRush.Editor
                 }
             }
             Log("E8: " + R.BridgeCoinCount + " bridge coins and " + R.HammerAxleZ.Length + " hammers over their seams");
+        }
+
+        // R929: coin i's mover runs its own coin's rule - about +y, no slide, its turn BridgeCoinAngle(i) and its cut
+        // BridgeCoinCut(i) (VaultMover's cuts, read back) at RuleSamples clock times RuleStep apart from T0, over several of the
+        // coins' slots and across their edges (the step pairs that cross one counted).
+        const int RuleSamples = 400;
+        const double RuleStep = .137;
+
+        static void CoinRule(VaultMover mover, int i, string who)
+        {
+            var cut = MoverCuts(mover);
+            Expect("E8 every bridge coin's mover turns about +y and does not slide", Vector3.Angle(LDir(mover.transform.TransformDirection(mover.Axis)), Vector3.up) < .1f &&
+                   mover.Travel.sqrMagnitude < 1e-12f, who + ": axis " + V(mover.Axis) + ", travel " + V(mover.Travel));
+            Expect("E8 every bridge coin's mover cuts (BridgeCoinCut)", cut != null, who);
+            double worst = 0;
+            int cuts = 0, wrong = 0;
+            for (int k = 0; k < RuleSamples; k++)
+            {
+                double t = T0 + k * RuleStep;
+                worst = Math.Max(worst, Math.Abs(Mathf.DeltaAngle((float)mover.DegreesAt(t), (float)R.BridgeCoinAngle(i, t))));
+                bool want = R.BridgeCoinCut(i, t, t + RuleStep);
+                if (want) cuts++;
+                if (cut != null && cut(t, t + RuleStep) != want) wrong++;
+            }
+            Measure("E8 every bridge coin's mover turns by its own coin's BridgeCoinAngle (0.01°)", worst, .01, who + " over " + RuleSamples + " clock times", "°");
+            Expect("E8 every bridge coin's mover cuts exactly where its own coin's BridgeCoinCut does", cut != null && wrong == 0 && cuts > 0,
+                   who + ": " + wrong + " of " + RuleSamples + " steps wrong, " + cuts + " slot edges crossed");
+        }
+
+        // R929 (V13): the climb face as built - every cell's drawer a VaultMover root on its front's middle (ClimbFileX, the
+        // row's middle, ClimbFaceFrontZ + ClimbPlate / 2), sliding ClimbDrawerTravel toward -z by its own cell's ClimbCellOut
+        // (RuleSamples times RuleStep apart, through its punches) and never cutting; its front the cell (ClimbFileWide by the
+        // row's height by ClimbPlate, its face at ClimbFaceFrontZ), its NoClimb body ClimbDrawerBodyDeep deep behind it; its
+        // punch its own cell's (VaultDrawerPunch File and Row) - the 35 fronts side by side and one over another fill the face,
+        // FaceX0..FaceX1 by FaceFoot..FaceTop.
+        static void E8Climb()
+        {
+            int built = 0, punched = 0;
+            for (int f = 0; f < R.ClimbFiles; f++)
+                for (int r = 0; r < R.ClimbRows; r++)
+                {
+                    string who = N.ClimbDrawer(f, r);
+                    var root = content.Find(who);
+                    var mover = root != null ? root.GetComponent<VaultMover>() : null;
+                    if (mover == null) { Check(false, "E8 no " + who + " with its VaultMover"); continue; }
+                    built++;
+                    double y0 = R.ClimbCellY0(r), y1 = R.ClimbCellY1(r);
+                    Measure("E8 every face drawer's root on its cell's front middle (0.005 m)",
+                            (L(root.position) - P(R.ClimbFileX(f), (y0 + y1) / 2, R.ClimbFaceFrontZ + R.ClimbPlate / 2)).magnitude, .005, who + " at " + V(L(root.position)));
+                    Expect("E8 every face drawer slides ClimbDrawerTravel toward -z, turns not and never cuts",
+                           (LDir(root.TransformDirection(mover.Travel)) - new Vector3(0f, 0f, -(float)R.ClimbDrawerTravel)).magnitude < 1e-4f && mover.Axis == Vector3.zero &&
+                           MoverCuts(mover) == null, who + ": travel " + V(mover.Travel));
+                    double worst = 0;
+                    for (int k = 0; k < RuleSamples; k++)
+                    {
+                        double t = T0 + k * RuleStep, want = R.ClimbCellOut(f, r, t);
+                        if (want > 0) punched++;
+                        worst = Math.Max(worst, Math.Abs(mover.AlongAt(t) - want));
+                    }
+                    Measure("E8 every face drawer moves by its own cell's ClimbCellOut (0.0001)", worst, 1e-4, who + " over " + RuleSamples + " clock times", "");
+                    var front = NamedCollider(N.ClimbDrawerFront(f, r));
+                    var body = NamedCollider(N.ClimbDrawerBody(f, r));
+                    if (front != null)
+                        Measure("E8 every face drawer's front its cell, ClimbPlate thick, its face at ClimbFaceFrontZ (0.005 m)",
+                                BoxOff(SectionBox(front), Box(P(R.ClimbFileX(f) - R.ClimbFileWide / 2, y0, R.ClimbFaceFrontZ), P(R.ClimbFileX(f) + R.ClimbFileWide / 2, y1, R.FaceZ))),
+                                .005, N.ClimbDrawerFront(f, r));
+                    if (body != null)
+                        Measure("E8 every face drawer's body behind its front, ClimbDrawerBodyDeep deep (0.005 m)",
+                                BoxOff(SectionBox(body), Box(P(R.ClimbFileX(f) - R.ClimbFileWide / 2, y0, R.FaceZ), P(R.ClimbFileX(f) + R.ClimbFileWide / 2, y1, R.FaceZ + R.ClimbDrawerBodyDeep))),
+                                .005, N.ClimbDrawerBody(f, r));
+                    Check(front != null && body != null, "E8 " + who + " lacks its front or its body");
+                    var punch = root.GetComponentInChildren<VaultDrawerPunch>(true);
+                    Expect("E8 every face drawer's punch runs its own cell (VaultDrawerPunch File and Row)", punch != null && punch.File == f && punch.Row == r,
+                           who + (punch != null ? ": file " + punch.File + ", row " + punch.Row : ": no punch"));
+                }
+            Check(built == FaceCells, "E8 " + built + " face drawers (" + FaceCells + " wanted: ClimbFiles x ClimbRows)");
+            Check(punched > 0, "E8 no face drawer out at any of the " + RuleSamples + " clock times read");
+            Check(Math.Abs(R.ClimbCellY0(R.ClimbRows) - R.FaceTop) < 1e-9 && Math.Abs(R.ClimbCellY0(0) - R.FaceFoot) < 1e-9 && Math.Abs(R.FaceTop - R.Roof) < 1e-9,
+                  "E8 the Rules' rows do not run from FaceFoot to FaceTop (the roof)");
+            Log("E8 climb face: " + built + " drawers, " + R.ClimbFiles + " files x " + R.ClimbRows + " rows of " + F(R.ClimbCellTall) + " m from y " + F(R.FaceFoot) + " to " +
+                F(R.FaceTop) + ", " + punched + " drawer-times out of " + built * RuleSamples + " read");
+        }
+
+        // R929 (the user's gold coins): a bridge coin's look and deck repeat every BridgeStep (45°) about its axis, so the cut at
+        // a slot's edge (BridgeCoinCut: the coin set back by a multiple of 45° while it stands still) shows nothing - every kind
+        // of picture riding it off the axis (its reeds, beads, rays, gear teeth, rim segments, by name less a ring's segment
+        // number) counted in multiples of 360 / BridgeStep, every such picture with a twin of its kind BridgeStep round the axis
+        // (0.01 m), and its deck's collider the same round turned BridgeStep (every vertex on another, 1 mm).
+        static void CoinRepeats(Transform root, string who)
+        {
+            int fold = (int)Math.Round(360 / R.BridgeStep);
+            var turn = Quaternion.AngleAxis((float)R.BridgeStep, Vector3.up);
+            var parts = root.GetComponentsInChildren<Renderer>(true).Where(r => r.GetComponent<TextMesh>() == null)
+                            .Select(r => new KeyValuePair<string, Vector3>(Stem(r.name), root.InverseTransformPoint(r.bounds.center))).ToList();
+            foreach (var kind in parts.GroupBy(p => p.Key))
+            {
+                bool central = kind.All(p => new Vector2(p.Value.x, p.Value.z).magnitude < .01f);
+                Expect("E8 every bridge coin's repeated pictures counted in multiples of 360 / BridgeStep", central || kind.Count() % fold == 0,
+                       who + ": " + kind.Count() + " \"" + kind.Key + "\" (multiples of " + fold + " wanted)");
+            }
+            int lonely = 0;
+            string first = "";
+            foreach (var p in parts)
+            {
+                var twin = turn * p.Value;
+                if (parts.Any(q => q.Key == p.Key && (q.Value - twin).magnitude < .01f)) continue;
+                if (lonely++ == 0) first = p.Key + " at " + V(p.Value);
+            }
+            Expect("E8 every picture riding a bridge coin has a twin of its kind BridgeStep round its axis (its look repeats every 45°)", lonely == 0,
+                   who + ": " + parts.Count + " pictures, " + lonely + " without a twin" + (lonely > 0 ? ", the first " + first : ""));
+            var deck = Part(root, N.BridgeCoinDeck) as MeshCollider;
+            var mesh = deck != null ? deck.sharedMesh : null;
+            if (mesh == null) { Check(false, "E8 " + who + "'s deck has no round mesh collider"); return; }
+            // R929: within 1 cm (the first run read 80 of 390 vertices more than 1 mm off a 96-sided deck that repeats exactly every
+            // 45 deg on paper; a cut that moves the round under a rider by less than 1 cm cannot be felt). The worst is reported.
+            var points = mesh.vertices.Select(v => root.InverseTransformPoint(deck.transform.TransformPoint(v))).ToList();
+            float worst = points.Max(v => Mathf.Sqrt(points.Min(q => (q - turn * v).sqrMagnitude)));
+            Measure("E8 every bridge coin's deck the same round turned BridgeStep (its collider's every vertex near another, 0.01 m)", worst, .01,
+                    who + ": " + points.Count + " vertices");
+        }
+
+        // A name less a ring segment's trailing number (YardKit.Ring names its segments "<name> <i>").
+        static string Stem(string name)
+        {
+            int i = name.Length;
+            while (i > 0 && char.IsDigit(name[i - 1])) i--;
+            return i < name.Length && i > 1 && name[i - 1] == ' ' ? name.Substring(0, i - 1) : name;
         }
 
         // R928 (v6 4): the gauntlet as built - each cabinet CabinetDeep out from the walk's edge on its drawer's side, CabinetTall
@@ -2322,11 +2486,14 @@ namespace ChessFight.PawnRush.Editor
                 Expect("E10 every checkpoint inside a beat", section.BeatAt(cp.transform.position) != null, "CP" + cp.Number);
                 for (int i = 0; i < cp.SpotCount; i++) Expect("E10 every respawn spot inside a beat", section.BeatAt(cp.SpotWorld(i)) != null, "CP" + cp.Number + " spot " + (i + 1));
             }
-            // The whole climb face, on its plane and where a climber's hips are, in the climb beat.
+            // The whole climb face, on its plane and where a climber's hips are, in the climb beat: R929, every row's foot and
+            // middle and the face's top (FaceTop), with a drawer out ClimbDrawerTravel nearer too.
             int face = 0;
+            var heights = new List<double> { R.FaceTop };
+            for (int r = 0; r < R.ClimbRows; r++) { heights.Add(R.ClimbCellY0(r)); heights.Add((R.ClimbCellY0(r) + R.ClimbCellY1(r)) / 2); }
             for (double x = R.FaceX0; x <= R.FaceX1 + 1e-6; x += .5)
-                for (double y = R.FaceFoot; y <= R.FaceTop + 1e-6; y += .5)
-                    foreach (double z in new[] { R.ClimbStandZ, R.ClimbFaceFrontZ })
+                foreach (double y in heights)
+                    foreach (double z in new[] { R.ClimbStandZ, R.ClimbFaceFrontZ, R.ClimbFaceFrontZ - R.ClimbDrawerTravel })
                     {
                         face++;
                         string name = section.BeatAt(W(P(x, y, z)));
@@ -2458,13 +2625,16 @@ namespace ChessFight.PawnRush.Editor
         // (3), the wind jets (2), the ramp's rolls and the round door; none on the moving floors or the gems.
         static int SpansWanted => R.HammerAxleZ.Length + 1 + R.DrawerZ.Length + R.WindPhase.Length + 1 + 1;
 
+        // R929: the climb face's cells, every one a drawer.
+        const int FaceCells = R.ClimbFiles * R.ClimbRows;
+
         static void E11E12Parts()
         {
             // What spec v6 has: the piston rows, the gems, the bridge's coins, the face drawers, the roof drawers, the round door
             // and its shove and the board's tiles move on VaultMovers; the hammers spin; the scales' four pans ride the one
             // VaultScales (the one ISectionNetPart); the two wind jets blow; the ramp's one roll spawner; a hit shell for every
             // moving part that hits (the gems, the hammers, the roof drawers, the door's shove, the tiles; none on the moving
-            // floors); a punch a face drawer; a lamp or a text for every machine's cue (CueCounts); the spans; the chasm's one
+            // floors); R929: a punch and a handle a face drawer, ClimbRows x ClimbFiles of them; a lamp or a text for every machine's cue (CueCounts); the spans; the chasm's one
             // IntendedGap; eight checkpoints; three kill volumes (the pit, the board, far below); and the builders' floor and
             // rail tables - the sill, the forecourt, every coin row's top, J1, the bridge's coins, the landing, the apron and the
             // walk; the terrace, the pans, the mint landing, the ramp, the balcony, the door's sill, the board's ranks and tiles,
@@ -2473,14 +2643,15 @@ namespace ChessFight.PawnRush.Editor
             int tiles = R.BoardFiles * (R.BoardRanks - 2), joints = R.RoofCellCount + 1;
             var counts = new (string What, int Found, int Wanted)[]
             {
-                ("movers", Count<VaultMover>(), 2 * PistonRows + R.GemCount + R.BridgeCoinCount + R.ClimbFiles + R.DrawerZ.Length + 2 + tiles),
+                ("movers", Count<VaultMover>(), 2 * PistonRows + R.GemCount + R.BridgeCoinCount + FaceCells + R.DrawerZ.Length + 2 + tiles),
                 ("spinners", Count<Spinner>(), R.HammerAxleZ.Length),
                 ("scales", Count<VaultScales>(), 1),
                 ("scale pans", Count<VaultScalePan>(), VaultScales.Pans),
                 ("wind jets", Count<VaultWindJet>(), R.WindPhase.Length),
                 ("roll spawners", Count<RollingSpawner>(), 1),
                 ("knocks", Count<YardImpact>(), R.GemCount + R.HammerAxleZ.Length + R.DrawerZ.Length + 1 + tiles),
-                ("face drawer punches", Count<VaultDrawerPunch>(), R.ClimbFiles),
+                ("face drawer punches", Count<VaultDrawerPunch>(), FaceCells),
+                ("face drawer handles", Named(N.ClimbDrawerHandle).Count, FaceCells),
                 ("cue lamps and texts", Count<VaultCue>(), CueCounts().Values.Sum()),
                 ("spans", Count<ObstacleSpan>(), SpansWanted),
                 ("meant gaps", Count<IntendedGap>(), 1),
@@ -2606,12 +2777,13 @@ namespace ChessFight.PawnRush.Editor
         // R928: every cue where spec v6 and the builders put it (P8 checks what each shows when), 0.02 m:
         //   gold lips  the forecourt's take-offs, J1's coin landings, J1's and the landing's crossing, the walk's drop, the
         //              terrace's and the mint landing's launch lips: on their floor's edge, their opening's width
-        //   rims       on every fixed stack's top; riding every piston row's top (its hop ring), every bridge coin (its
-        //              markings), every scale pan and every tile: inside its top, on it
+        //   rims       on every fixed stack's top; riding every piston row's top (its hop ring), every bridge coin (its gold
+        //              rim), every scale pan and every tile: inside its top, on it
         //   lamps      J1's behind its landings; each gem's on its take-off row's top toward its far edge (riding the piston
-        //              where the row has one); each hammer's sleeve round its posts on the seam's line, outside the bridge, under
-        //              the axle; each file's over its file at ClimbLampY in front of the face, its handles on the plates and on
-        //              its drawer; each roof drawer's riding its face and on its cabinet's two ends over the joints' rails; each
+        //              where the row has one); R929: each bridge coin's on its boss, riding it; each hammer's sleeve round its
+        //              posts on the seam's line, outside the bridge, under the axle; each file's over its file at ClimbLampY in
+        //              front of the face; R929: each face drawer's riding it on its front's lower half, and its grey handle;
+        //              each roof drawer's riding its face and on its cabinet's two ends over the joints' rails; each
         //              wind jet's in its nozzles and on its wall's two ends, its streaks inside its box; the round door's three
         //              over the opening, 3 · 2 · 1 from the west, and its two countdowns either side
         static void E15CuePlaces()
@@ -2636,7 +2808,7 @@ namespace ChessFight.PawnRush.Editor
                 LipAt("Cue terrace lip " + s, x - R.ScaleLipHalf, x + R.ScaleLipHalf, R.TerraceZ1, true, R.Terrace);
                 LipAt("Cue mint landing lip " + s, x - R.ScaleLipHalf, x + R.ScaleLipHalf, R.MintLandingZ0, false, R.Terrace);
             }
-            // Rims: the fixed stacks', the piston rows' rings, the bridge coins' markings, the pans'.
+            // Rims: the fixed stacks', the piston rows' rings, the bridge coins' gold rims (and their lamps), the pans'.
             for (int k = 1; k <= R.TowerCount; k++)
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -2648,8 +2820,19 @@ namespace ChessFight.PawnRush.Editor
                         RimOn("Cue coin rim " + s + k, null, side * lane, R.TowerZ(k), R.TowerDiameter(k) / 2, R.TowerTop(k), "E15 every fixed stack's rim inside its top, on it (0.02 m)");
                 }
             for (int i = 0; i < R.BridgeCoinCount; i++)
+            {
                 RimOn("Cue bridge coin " + (i + 1), content.Find(N.BridgeCoin(i)), mid, R.BridgeCoinZ(i), R.BridgeCoinDiameter / 2, R.Gallery,
-                      "E15 every bridge coin's markings ride it, inside its top, on it (0.02 m)");
+                      "E15 every bridge coin's gold rim rides it, inside its top, on it (0.02 m)");
+                // R929: its lamp (BridgeCoinCue) on its boss, on the axis, riding it.
+                string lamp = "Cue bridge coin " + (i + 1) + " lamp";
+                if (CueBox(lamp, out var cl, out var coinCue))
+                {
+                    Expect("E15 every bridge coin's lamp rides it", RidesOn(coinCue, content.Find(N.BridgeCoin(i))), Name(coinCue));
+                    Measure("E15 every bridge coin's lamp on its axis, on its top, within a metre of the axis (0.02 m)",
+                            Math.Max(Math.Max(Math.Abs(cl.center.x - mid), Math.Abs(cl.center.z - R.BridgeCoinZ(i))), Math.Max(Math.Abs(cl.min.y - R.Gallery) - lift, cl.extents.x - 1)),
+                            near, lamp + " " + V(cl.min) + ".." + V(cl.max));
+                }
+            }
             foreach (int row in Rows)
                 foreach (int column in Columns)
                     RimOn("Cue scale pan rim " + (row < 0 ? "S" : "N") + (column < 0 ? "W" : "E"), PanRoot(column, row), R.ScalePanCentreX(column), R.ScalePanCentreZ(row),
@@ -2705,21 +2888,32 @@ namespace ChessFight.PawnRush.Editor
                                      Math.Max(Math.Max(R.Gallery - b.min.y, b.max.y - (R.Gallery + R.HammerAxleAbove)), R.BridgeCoinDiameter / 2 + 1 - Math.Abs(b.center.x - mid))),
                             near, lamp + " " + V(b.min) + ".." + V(b.max));
                 }
-            // The climb face's lamps and handles.
-            for (int k = 0; k < R.ClimbFiles; k++)
+            // The climb face's lamps (R929): each file's over its file at ClimbLampY just in front of the fronts; each cell's riding
+            // its drawer, on the front's face (at most LipThick-ish proud of it), inside its file and in its cell's lower half -
+            // the edge a climber below it sees; and each drawer's handle, a grey picture riding it on its front.
+            for (int f = 0; f < R.ClimbFiles; f++)
             {
-                double x = R.ClimbFileX(k), front = R.ClimbFaceFrontZ;
-                if (CueBox("Cue file lamp " + k, out var b, out _))
+                double x = R.ClimbFileX(f), front = R.ClimbFaceFrontZ, wide = R.ClimbFileWide;
+                if (CueBox(N.ClimbFileLamp(f), out var b, out _))
                     Measure("E15 every file lamp over its file at ClimbLampY in front of the face (0.02 m)",
-                            Math.Max(Math.Max(Math.Abs(b.center.x - x), Math.Abs(b.center.y - R.ClimbLampY)), b.max.z - front), near, "Cue file lamp " + k + " " + V(b.min) + ".." + V(b.max));
-                foreach (var plate in new[] { new KeyValuePair<string, Vector2>(" low", new Vector2((float)R.FaceFoot, (float)R.ClimbBandLow)),
-                                              new KeyValuePair<string, Vector2>(" high", new Vector2((float)R.ClimbBandHigh, (float)R.FaceTop)) })
-                    if (CueBox("Cue handle " + k + plate.Key, out var h, out _))
-                        Measure("E15 every gold handle on its file's plate, on the face (0.02 m)",
-                                Math.Max(Math.Max(Math.Abs(h.center.x - x), h.max.z - front), Math.Max(plate.Value.x - h.min.y, h.max.y - plate.Value.y)), near,
-                                "Cue handle " + k + plate.Key + " " + V(h.min) + ".." + V(h.max));
-                if (CueBox("Cue handle " + k + " drawer", out _, out var handle))
-                    Expect("E15 every file's drawer handle rides its drawer", RidesOn(handle, content.Find(N.ClimbDrawer(k))), Name(handle));
+                            Math.Max(Math.Max(Math.Abs(b.center.x - x), Math.Abs(b.center.y - R.ClimbLampY)), b.max.z - front), near, N.ClimbFileLamp(f) + " " + V(b.min) + ".." + V(b.max));
+                for (int r = 0; r < R.ClimbRows; r++)
+                {
+                    var drawer = content.Find(N.ClimbDrawer(f, r));
+                    string lamp = N.ClimbCellLamp(f, r);
+                    if (CueBox(lamp, out var c, out var cellCue))
+                    {
+                        Expect("E15 every face drawer's lamp rides its drawer", RidesOn(cellCue, drawer), Name(cellCue));
+                        double y0 = R.ClimbCellY0(r), half = (y0 + R.ClimbCellY1(r)) / 2;
+                        Measure("E15 every face drawer's lamp on its front's lower half, inside its file, at most 0.05 m proud of the face (0.02 m)",
+                                Math.Max(Math.Max(Math.Abs(c.center.x - x), c.size.x - wide), Math.Max(Math.Max(y0 - c.min.y, c.max.y - half), Math.Max(c.max.z - front, front - .05 - c.min.z))),
+                                near, lamp + " " + V(c.min) + ".." + V(c.max));
+                    }
+                    var handles = drawer != null ? drawer.GetComponentsInChildren<Transform>(true).Where(t => t.name == N.ClimbDrawerHandle).ToList() : new List<Transform>();
+                    Expect("E15 every face drawer carries one handle, a picture with no collider, on its front", handles.Count == 1 && handles[0].GetComponent<Collider>() == null &&
+                           handles[0].GetComponent<Renderer>() != null && SectionBoxOf(handles[0].GetComponent<Renderer>()).max.z <= front + near,
+                           (drawer != null ? Name(drawer) : "no " + N.ClimbDrawer(f, r)) + ": " + handles.Count + " handle(s)");
+                }
             }
             // The gauntlet's lamps: each roof drawer's face lamp riding it and its cabinet's end lamps; each wind jet's lamps in its
             // nozzles and on its wall's ends, and its streaks inside its box.
@@ -2809,45 +3003,47 @@ namespace ChessFight.PawnRush.Editor
         {
             faceRays = faceBad = 0;
             Vector3 n1 = Vector3.forward, s1 = Vector3.back, e1 = Vector3.right, w1 = Vector3.left;
-            float stand = (float)R.ClimbStandZ, low = (float)((R.FaceFoot + R.ClimbBandLow) / 2), band = (float)((R.ClimbBandLow + R.ClimbBandHigh) / 2);
-            float high = (float)((R.ClimbBandHigh + R.FaceTop) / 2), bandLow = (float)R.ClimbBandLow, bandHigh = (float)R.ClimbBandHigh;
-            // The climb face at its three heights in all five files, at its two sides, across the fronts' seams and over the band's
-            // edges: no gap a hand could slip through, nothing NoClimb in front of it.
-            for (int k = 0; k < R.ClimbFiles; k++)
-            {
-                float x = (float)R.ClimbFileX(k);
-                FaceRay("file " + k + ", the low plate", true, N.ClimbFaceLow, new Vector3(x, low, stand), n1);
-                FaceRay("file " + k + ", its drawer front", true, N.ClimbDrawerFront(k), new Vector3(x, band, stand), n1);
-                FaceRay("file " + k + ", the high plate", true, N.ClimbFaceHigh, new Vector3(x, high, stand), n1);
-            }
+            float stand = (float)R.ClimbStandZ;
+            Func<int, float> rowMid = r => (float)((R.ClimbCellY0(r) + R.ClimbCellY1(r)) / 2);
+            int topRow = R.ClimbRows - 1, midRow = R.ClimbRows / 2, midFile = R.ClimbFiles / 2;
+            // R929: the climb face on every cell's front (its middle), at its two sides (low, middle and top rows), across the
+            // fronts' seams between files (the same rows) and between rows (the middle file), and just under its top: no gap a
+            // hand could slip through, nothing NoClimb in front of it.
+            for (int f = 0; f < R.ClimbFiles; f++)
+                for (int r = 0; r < R.ClimbRows; r++)
+                    FaceRay("cell " + N.Cell(f, r) + ", its drawer front", true, N.ClimbDrawerFront(f, r), new Vector3((float)R.ClimbFileX(f), rowMid(r), stand), n1);
+            var rays = new[] { 0, midRow, topRow };
             foreach (float x in new[] { (float)R.FaceX0 + .05f, (float)R.FaceX1 - .05f })
+                foreach (int r in rays)
+                    FaceRay("the face's side at x " + F(x) + ", row " + r, true, N.ClimbDrawerFront(R.ClimbFileAt(x), r), new Vector3(x, rowMid(r), stand), n1);
+            for (int f = 1; f < R.ClimbFiles; f++)
+                foreach (int r in rays)
+                {
+                    float seam = (float)(R.FaceX0 + f * R.ClimbFileWide);
+                    FaceRay("the fronts' seam between files " + (f - 1) + " and " + f + ", row " + r + ", west of it", true, N.ClimbDrawerFront(f - 1, r), new Vector3(seam - .02f, rowMid(r), stand), n1);
+                    FaceRay("the fronts' seam between files " + (f - 1) + " and " + f + ", row " + r + ", east of it", true, N.ClimbDrawerFront(f, r), new Vector3(seam + .02f, rowMid(r), stand), n1);
+                }
+            float middle = (float)R.ClimbFileX(midFile);
+            for (int r = 1; r < R.ClimbRows; r++)
             {
-                FaceRay("the face's side at x " + F(x) + ", low", true, N.ClimbFaceLow, new Vector3(x, low, stand), n1);
-                FaceRay("the face's side at x " + F(x) + ", in the band", true, N.ClimbDrawerFront(R.ClimbFileAt(x)), new Vector3(x, band, stand), n1);
-                FaceRay("the face's side at x " + F(x) + ", high", true, N.ClimbFaceHigh, new Vector3(x, high, stand), n1);
+                float seam = (float)R.ClimbCellY0(r);
+                FaceRay("the fronts' seam between rows " + (r - 1) + " and " + r + ", under it", true, N.ClimbDrawerFront(midFile, r - 1), new Vector3(middle, seam - .02f, stand), n1);
+                FaceRay("the fronts' seam between rows " + (r - 1) + " and " + r + ", over it", true, N.ClimbDrawerFront(midFile, r), new Vector3(middle, seam + .02f, stand), n1);
             }
-            for (int k = 1; k < R.ClimbFiles; k++)
-            {
-                float seam = (float)(R.FaceX0 + k * R.ClimbFileWide);
-                FaceRay("the fronts' seam " + k + ", west of it", true, N.ClimbDrawerFront(k - 1), new Vector3(seam - .02f, band, stand), n1);
-                FaceRay("the fronts' seam " + k + ", east of it", true, N.ClimbDrawerFront(k), new Vector3(seam + .02f, band, stand), n1);
-            }
-            float middle = (float)R.ClimbFileX(R.ClimbFiles / 2);
-            FaceRay("just under the band", true, N.ClimbFaceLow, new Vector3(middle, bandLow - .02f, stand), n1);
-            FaceRay("just inside the band's foot", true, N.ClimbDrawerFront(R.ClimbFiles / 2), new Vector3(middle, bandLow + .02f, stand), n1);
-            FaceRay("just inside the band's top", true, N.ClimbDrawerFront(R.ClimbFiles / 2), new Vector3(middle, bandHigh - .02f, stand), n1);
-            FaceRay("just over the band", true, N.ClimbFaceHigh, new Vector3(middle, bandHigh + .02f, stand), n1);
+            FaceRay("just under the face's top", true, N.ClimbDrawerFront(midFile, topRow), new Vector3(middle, (float)R.FaceTop - .02f, stand), n1);
+            FaceRay("just over the face's foot", true, N.ClimbDrawerFront(midFile, 0), new Vector3(middle, (float)R.FaceFoot + .02f, stand), n1);
 
-            // R928 (v6 4): the face's cheeks beside its ends (low and in the band), the apron's rails over them, the landing's north
-            // rails beside the face; the vault block's faces over the pit beside the walk (a cell's open side: low on the block,
-            // high on the walk's slab - never at y 7, the seam between the two), its north face over the terrace and the apron's
-            // piece's sides.
+            // R928 (v6 4): the face's cheeks beside its ends (R929: on the low and middle rows; over the cheeks' tops at Roof - 1
+            // the apron's rails stand, from the top row up), the landing's north rails beside the face; the vault block's faces
+            // over the pit beside the walk (a cell's open side: low on the block, high on the walk's slab - never at Roof - 1, the
+            // seam between the two), its north face over the terrace and the apron's piece's sides.
             foreach (int side in new[] { -1, 1 })
             {
                 string s = side < 0 ? "W" : "E";
                 float cheek = (float)(side < 0 ? R.FaceX0 - R.RailThick / 2 : R.FaceX1 + R.RailThick / 2);
-                FaceRay("the climb face's cheek " + s + ", low", false, "RV climb face cheek " + s, new Vector3(cheek, low, stand), n1);
-                FaceRay("the climb face's cheek " + s + ", in the band", false, "RV climb face cheek " + s, new Vector3(cheek, band, stand), n1);
+                FaceRay("the climb face's cheek " + s + ", row 0", false, "RV climb face cheek " + s, new Vector3(cheek, rowMid(0), stand), n1);
+                FaceRay("the climb face's cheek " + s + ", row " + midRow, false, "RV climb face cheek " + s, new Vector3(cheek, rowMid(midRow), stand), n1);
+                FaceRay("the apron's rail " + s + " over the cheek, row " + topRow, false, "RV rail apron " + s, new Vector3(cheek, rowMid(topRow), stand), n1);
                 FaceRay("the apron's rail " + s + " over the cheek", false, "RV rail apron " + s, P(cheek, R.Roof + .6, R.ClimbStandZ), n1);
                 FaceRay("the landing's north rail " + s + " beside the face", false, "RV rail landing N-" + s, P(side * (R.FaceX1 + R.LandingX1) / 2, R.Gallery + .6, R.ClimbStandZ), n1);
                 FaceRay("the vault block's apron piece's " + s + " side", false, N.VaultBlock, P(side * (R.ApronX1 + 1), R.Roof - 2, (R.ApronZ0 + R.ApronZ1) / 2), side < 0 ? e1 : w1);
@@ -2871,14 +3067,18 @@ namespace ChessFight.PawnRush.Editor
                 FaceRay("roof drawer 1's face, half out", false, N.RoofDrawerBox, P(R.RoofWalkX - R.DrawerSide[0] * (R.RoofWalkHalf - .5), R.Roof + 1, R.DrawerZ[0]), R.DrawerSide[0] > 0 ? e1 : w1));
             for (int i = 0; i < R.WindPhase.Length; i++)
                 FaceRay("wind wall " + (i + 1) + ", from its cell", false, N.WindWall(i), P(R.RoofWalkX, R.Roof + 1, (R.WindZ0(i) + R.WindZ1(i)) / 2), R.WindSide[i] > 0 ? e1 : w1);
-            // A face drawer's body, out (its neighbours in): the strip of its side between its front and the face.
-            int file = R.ClimbFiles / 2;
-            Posed(content.Find(N.ClimbDrawer(file)), new Vector3(0f, 0f, -(float)R.ClimbDrawerTravel), Quaternion.identity, () =>
+            // A face drawer's body, out (its neighbours in): the strip of its side between its front and the face - R929, the
+            // middle cell's from the west and the east, and the top row's middle drawer's from the west.
+            foreach (var cell in new[] { new Vector2Int(midFile, midRow), new Vector2Int(midFile, topRow) })
             {
-                float z = (float)(R.ClimbFaceFrontZ - (R.ClimbDrawerTravel - R.ClimbPlate) / 2), x = (float)R.ClimbFileX(file), half = (float)R.ClimbFileWide / 2;
-                FaceRay("face drawer " + file + "'s body, out, from the west", false, N.ClimbDrawerBody(file), new Vector3(x - half - .3f, band, z), e1);
-                FaceRay("face drawer " + file + "'s body, out, from the east", false, N.ClimbDrawerBody(file), new Vector3(x + half + .3f, band, z), w1);
-            });
+                int f = cell.x, r = cell.y;
+                Posed(content.Find(N.ClimbDrawer(f, r)), new Vector3(0f, 0f, -(float)R.ClimbDrawerTravel), Quaternion.identity, () =>
+                {
+                    float z = (float)(R.ClimbFaceFrontZ - (R.ClimbDrawerTravel - R.ClimbPlate) / 2), x = (float)R.ClimbFileX(f), half = (float)R.ClimbFileWide / 2;
+                    FaceRay("face drawer " + N.Cell(f, r) + "'s body, out, from the west", false, N.ClimbDrawerBody(f, r), new Vector3(x - half - .3f, rowMid(r), z), e1);
+                    if (r == midRow) FaceRay("face drawer " + N.Cell(f, r) + "'s body, out, from the east", false, N.ClimbDrawerBody(f, r), new Vector3(x + half + .3f, rowMid(r), z), w1);
+                });
+            }
             // The bridge: the hammer heads hanging over the seams, their posts, each turning coin's side.
             for (int i = 0; i < R.HammerAxleZ.Length; i++)
             {
@@ -3175,9 +3375,11 @@ namespace ChessFight.PawnRush.Editor
         static readonly Transform[] hammers = new Transform[R.HammerAxleZ.Length];
         static readonly Collider[] heads = new Collider[R.HammerAxleZ.Length];
         static readonly YardImpact[] hammerShells = new YardImpact[R.HammerAxleZ.Length];
-        static readonly Transform[] faceDrawers = new Transform[R.ClimbFiles];
-        static readonly Collider[] fronts = new Collider[R.ClimbFiles], drawerBodies = new Collider[R.ClimbFiles];
-        static readonly VaultDrawerPunch[] punches = new VaultDrawerPunch[R.ClimbFiles];
+        // R929: the climb face's drawers by cell (file, row), their fronts, bodies and punches.
+        static readonly Transform[,] faceDrawers = new Transform[R.ClimbFiles, R.ClimbRows];
+        static readonly Collider[,] fronts = new Collider[R.ClimbFiles, R.ClimbRows], drawerBodies = new Collider[R.ClimbFiles, R.ClimbRows];
+        static readonly VaultDrawerPunch[,] punches = new VaultDrawerPunch[R.ClimbFiles, R.ClimbRows];
+        static readonly HashSet<int> facesSeenOut = new HashSet<int>();
         static readonly Transform[] roofDrawers = new Transform[R.DrawerZ.Length];
         static readonly Collider[] roofBoxes = new Collider[R.DrawerZ.Length];
         static readonly YardImpact[] roofShells = new YardImpact[R.DrawerZ.Length];
@@ -3194,6 +3396,11 @@ namespace ChessFight.PawnRush.Editor
         static readonly YardImpact[] gemShells = new YardImpact[R.GemCount];
         static readonly Transform[] bridgeCoins = new Transform[R.BridgeCoinCount];
         static readonly Collider[] coinDecks = new Collider[R.BridgeCoinCount];
+        // R929: each bridge coin's mover's cut rule (VaultMover's own, read back), and the poses read either side of a slot's edge.
+        static readonly Func<double, double, bool>[] coinCuts = new Func<double, double, bool>[R.BridgeCoinCount];
+        static readonly float[,] coinEdge = new float[R.BridgeCoinCount, 2];
+        static readonly bool[,] coinEdgeRead = new bool[R.BridgeCoinCount, 2];
+        static readonly double[] coinEdgeAt = new double[R.BridgeCoinCount];
         static VaultScales scales;
         static readonly VaultScalePan[] scalePans = new VaultScalePan[VaultScales.Pans];
         static readonly Collider[] panDecks = new Collider[VaultScales.Pans];
@@ -3226,10 +3433,11 @@ namespace ChessFight.PawnRush.Editor
             rank = R.BoardRankAt(at.z);
         }
 
-        enum CueKind { Hammer, File, RoofDrawer, Tower, Gem, Wind, DoorLamp, Countdown, Board }
+        enum CueKind { Hammer, File, Cell, Coin, RoofDrawer, Tower, Gem, Wind, DoorLamp, Countdown, Board }
 
         // A live cue: its kind and the index (and side or rank) its rule takes - a piston row's ring Index k and Side the lane,
-        // a gem's lamp Index the gem and Side the lane, a board rim Index the file and Side the rank.
+        // a gem's lamp Index the gem and Side the lane, a board rim Index the file and Side the rank; R929: a face drawer's lamp
+        // Index the file and Side the row, a bridge coin's lamp Index the coin.
         sealed class CueRef
         {
             public string Name;
@@ -3240,7 +3448,8 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // R928: how many cues of each kind spec v6 has (E11 counts the VaultCues, P8 each kind): a lamp on each post of each
-        // hammer, a lamp a file, a face lamp and an end lamp (two plates) a roof drawer, a ring a piston row and lane and J1's two
+        // hammer, a lamp a file and (R929) a lamp a face drawer and a lamp a bridge coin, a face lamp and an end lamp (two
+        // plates) a roof drawer, a ring a piston row and lane and J1's two
         // edge lamps (TowerCue), each gem's lamp on each lane, a lamp a wind jet (its nozzles and its wall's ends), the round
         // door's countdown lamps (3 · 2 · 1, DoorLampCue n = 1..DoorLamps) and its two countdown texts (R725's, either side of
         // the opening), a rim a tile.
@@ -3248,14 +3457,14 @@ namespace ChessFight.PawnRush.Editor
 
         static Dictionary<CueKind, int> CueCounts() => new Dictionary<CueKind, int>
         {
-            { CueKind.Hammer, 2 * R.HammerAxleZ.Length }, { CueKind.File, R.ClimbFiles }, { CueKind.RoofDrawer, 2 * R.DrawerZ.Length }, { CueKind.Tower, 2 * PistonRows + 2 },
+            { CueKind.Hammer, 2 * R.HammerAxleZ.Length }, { CueKind.File, R.ClimbFiles }, { CueKind.Cell, FaceCells }, { CueKind.Coin, R.BridgeCoinCount },
+            { CueKind.RoofDrawer, 2 * R.DrawerZ.Length }, { CueKind.Tower, 2 * PistonRows + 2 },
             { CueKind.Gem, 2 * R.GemCount }, { CueKind.Wind, R.WindPhase.Length }, { CueKind.DoorLamp, DoorLamps }, { CueKind.Countdown, DoorTexts },
             { CueKind.Board, R.BoardFiles * (R.BoardRanks - 2) },
         };
 
         static readonly List<CueRef> cues = new List<CueRef>();
-        // Every other cue picture (no VaultCue over it; the ramp's hole glows and the wind's streaks aside): always shown in gold,
-        // or - the bridge coins' markings ("Cue bridge coin n": a floor's own travel) - in gold or ink.
+        // Every other cue picture (no VaultCue over it; the ramp's hole glows and the wind's streaks aside): always shown in gold.
         static readonly List<Renderer> statics = new List<Renderer>();
         static int partsFound, partsWanted;
 
@@ -3284,6 +3493,11 @@ namespace ChessFight.PawnRush.Editor
             Expect("P2 no hit shell on the moving floors (the piston rows, the bridge's coins, the scales' pans) or the round door's disc",
                    root.GetComponentsInChildren<YardImpact>(true).Length == 0, Name(root));
 
+        // R929: a VaultMover's cut rule (its private `cuts`, which it keeps to itself, read back by reflection), or null.
+        static readonly FieldInfo moverCuts = typeof(VaultMover).GetField("cuts", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        static Func<double, double, bool> MoverCuts(VaultMover mover) => moverCuts != null ? moverCuts.GetValue(mover) as Func<double, double, bool> : null;
+
         static void Collect()
         {
             content = frame.Find(RoyalVaultSection.ContentName);
@@ -3309,17 +3523,21 @@ namespace ChessFight.PawnRush.Editor
                 var t = mover.transform;
                 var at = L(t.position);
                 string n = t.name;
+                // R929: every mover but the bridge's coins moves without a cut (VaultMover's cuts: null).
+                var cut = MoverCuts(mover);
+                if (!n.StartsWith("RV bridge coin ")) Expect("P1 no mover but the bridge's coins cuts (VaultMover's cuts null)", cut == null, Name(t));
                 if (n.StartsWith("RV face drawer "))
                 {
-                    int k = R.ClimbFileAt(at.x);
-                    if (k < 0 || faceDrawers[k] != null) { Check(false, "P1 a face drawer out of its place: " + Name(t) + " at " + V(at)); continue; }
-                    faceDrawers[k] = t;
-                    fronts[k] = Part(t, N.ClimbDrawerFront(k));
-                    drawerBodies[k] = Part(t, N.ClimbDrawerBody(k));
-                    punches[k] = t.GetComponentInChildren<VaultDrawerPunch>(true);
+                    // R929: its cell by where it stands - the file by x, the row by y (the root on its front's middle).
+                    int f = R.ClimbFileAt(at.x), r = R.ClimbRowAt(at.y);
+                    if (f < 0 || r < 0 || faceDrawers[f, r] != null) { Check(false, "P1 a face drawer out of its place: " + Name(t) + " at " + V(at)); continue; }
+                    faceDrawers[f, r] = t;
+                    fronts[f, r] = Part(t, N.ClimbDrawerFront(f, r));
+                    drawerBodies[f, r] = Part(t, N.ClimbDrawerBody(f, r));
+                    punches[f, r] = t.GetComponentInChildren<VaultDrawerPunch>(true);
                     Expect("P2 a face drawer's one hit its punch (no YardImpact), named after it", t.GetComponentsInChildren<YardImpact>(true).Length == 0 &&
-                           t.GetComponentsInChildren<VaultDrawerPunch>(true).Length == 1 && punches[k].name == N.Hit(t.name), Name(t));
-                    Named(t, N.ClimbDrawer(k));
+                           t.GetComponentsInChildren<VaultDrawerPunch>(true).Length == 1 && punches[f, r].name == N.Hit(t.name), Name(t));
+                    Named(t, N.ClimbDrawer(f, r));
                 }
                 else if (n.StartsWith("RV roof drawer "))
                 {
@@ -3354,6 +3572,8 @@ namespace ChessFight.PawnRush.Editor
                     if (bridgeCoins[i] != null) { Check(false, "P1 two bridge coins at z " + F(coinZ[i])); continue; }
                     bridgeCoins[i] = t;
                     coinDecks[i] = Part(t, N.BridgeCoinDeck);
+                    coinCuts[i] = cut;
+                    Expect("P1 every bridge coin's mover cuts (BridgeCoinCut)", cut != null, Name(t));
                     NoShell(t);
                     Named(t, N.BridgeCoin(i));
                 }
@@ -3430,7 +3650,10 @@ namespace ChessFight.PawnRush.Editor
 
             partsFound = partsWanted = 0;
             for (int i = 0; i < hammers.Length; i++) Need(hammers[i] != null && heads[i] != null && hammerShells[i] != null, "hammer " + (i + 1) + " with its head and shell");
-            for (int k = 0; k < faceDrawers.Length; k++) Need(faceDrawers[k] != null && fronts[k] != null && drawerBodies[k] != null && punches[k] != null, "face drawer " + k + " with its front, body and punch");
+            for (int f = 0; f < R.ClimbFiles; f++)
+                for (int r = 0; r < R.ClimbRows; r++)
+                    Need(faceDrawers[f, r] != null && fronts[f, r] != null && drawerBodies[f, r] != null && punches[f, r] != null,
+                         "face drawer " + N.Cell(f, r) + " with its front, body and punch");
             for (int i = 0; i < roofDrawers.Length; i++) Need(roofDrawers[i] != null && roofBoxes[i] != null && roofShells[i] != null, "roof drawer " + (i + 1) + " with its box and shell");
             for (int i = 0; i < PistonRows; i++)
                 for (int s = 0; s < 2; s++) Need(pistons[i, s] != null && pistonTops[i, s] != null, N.CoinPiston(R.TowerPistonFirst + i, s == 0 ? -1 : 1) + " with its top");
@@ -3484,6 +3707,24 @@ namespace ChessFight.PawnRush.Editor
                 else if (n.StartsWith("Cue door lamp ")) { c.Kind = CueKind.DoorLamp; doorLamps.Add(c); }
                 else if (n.StartsWith("Cue hammer lamp ")) { c.Kind = CueKind.Hammer; c.Index = Nearest(R.HammerAxleZ, at.z); c.Side = at.x < (float)R.HammerAxleX ? -1 : 1; }
                 else if (n.StartsWith("Cue file lamp ")) { c.Kind = CueKind.File; c.Index = R.ClimbFileAt(at.x); }
+                else if (n.StartsWith("Cue face drawer "))
+                {
+                    // R929: the cell of the drawer it rides (its root on its front's middle).
+                    var owner = cue.GetComponentInParent<VaultMover>(true);
+                    var where = owner != null ? L(owner.transform.position) : at;
+                    c.Kind = CueKind.Cell;
+                    c.Index = R.ClimbFileAt(where.x);
+                    c.Side = R.ClimbRowAt(where.y);
+                    if (owner == null || c.Index < 0 || c.Side < 0) { Check(false, "P8 a face drawer lamp on no drawer of the face: " + c.Name + " at " + V(at)); continue; }
+                }
+                else if (n.StartsWith("Cue bridge coin ") && n.EndsWith(" lamp"))
+                {
+                    // R929: the coin it rides.
+                    var owner = cue.GetComponentInParent<VaultMover>(true);
+                    c.Kind = CueKind.Coin;
+                    if (owner == null) { Check(false, "P8 a bridge coin lamp on no coin: " + c.Name); continue; }
+                    c.Index = Nearest(BridgeCoinZs, L(owner.transform.position).z);
+                }
                 else if (n.StartsWith("Cue roof drawer face ") || n.StartsWith("Cue roof drawer lamp ")) { c.Kind = CueKind.RoofDrawer; c.Index = Nearest(R.DrawerZ, at.z); }
                 else if (n.StartsWith("Cue coin ring "))
                 {
@@ -3537,15 +3778,8 @@ namespace ChessFight.PawnRush.Editor
             return false;
         }
 
-        // A static cue's own look: gold, or - a bridge coin's markings - gold or ink.
-        static bool StaticLook(Renderer r)
-        {
-            string material = MaterialName(r);
-            if (material.StartsWith(RoyalVaultLook.CueGold.name)) return true;
-            for (var t = r.transform; t != null && t != content; t = t.parent)
-                if (t.name.StartsWith("Cue bridge coin ")) return material.StartsWith(RoyalVaultLook.Ink.name);
-            return false;
-        }
+        // A static cue's own look: gold.
+        static bool StaticLook(Renderer r) => MaterialName(r).StartsWith(RoyalVaultLook.CueGold.name);
 
         // ------------------------------------------------------------------ P2 hit shells and spans
 
@@ -3611,17 +3845,19 @@ namespace ChessFight.PawnRush.Editor
                 double ahead = side > 0 ? db.min.x - sb.min.x : sb.max.x - db.max.x;
                 Measure("P2 a roof drawer's shell DrawerShellBeyond ahead of its face (0.01 m)", Math.Abs(ahead - R.DrawerShellBeyond), .01, Name(s.transform) + ": " + F(ahead) + " m");
             }
-            // The face drawers' punches.
+            // The face drawers' punches (R929: one a cell, each running its own cell's rule).
             var wantPush = new Vector3(0f, (float)R.ClimbPunchLift, -(float)R.ClimbPunchPush);
-            for (int k = 0; k < punches.Length; k++)
+            for (int f = 0; f < R.ClimbFiles; f++)
+            for (int r = 0; r < R.ClimbRows; r++)
             {
-                var p = punches[k];
-                if (p == null || fronts[k] == null) continue;
-                Check(p.File == k, "P2 face drawer " + k + "'s punch runs file " + p.File + "'s rule");
+                var p = punches[f, r];
+                if (p == null || fronts[f, r] == null) continue;
+                Expect("P2 every face drawer's punch runs its own cell's rule (file and row)", p.File == f && p.Row == r,
+                       Name(p.transform) + " runs cell " + N.Cell(p.File, p.Row) + ", stands at " + N.Cell(f, r));
                 Measure("P2 a face drawer's punch ClimbPunchPush toward -z and ClimbPunchLift up (0.001 m/s)", (LDir(p.Push) - wantPush).magnitude, .001, Name(p.transform), " m/s");
                 var box = p.GetComponent<BoxCollider>();
                 if (box == null) { Check(false, "P2 " + Name(p.transform) + " has no box"); continue; }
-                Bounds pb = SectionBox(box), fb = SectionBox(fronts[k]);
+                Bounds pb = SectionBox(box), fb = SectionBox(fronts[f, r]);
                 Measure("P2 a face drawer's punch box over its front, from the front's back to ClimbPunchReach in front of it (0.02 m)",
                         Math.Max(Math.Max(Math.Abs(pb.max.z - fb.max.z), Math.Abs(pb.min.z - (fb.min.z - (float)R.ClimbPunchReach))),
                                  Math.Max(Math.Max(Math.Abs(pb.min.x - fb.min.x), Math.Abs(pb.max.x - fb.max.x)), Math.Max(Math.Abs(pb.min.y - fb.min.y), Math.Abs(pb.max.y - fb.max.y)))),
@@ -3753,7 +3989,8 @@ namespace ChessFight.PawnRush.Editor
         // Every span on its device's line, as wide as its sweep across the way, probing the device's floor or face (the builder's
         // section heights: ObstacleSpan's probe height is a world one, true only where the section stands at y 0). R928 (v6): the
         // hammers' static spans on the coin before each seam, just south of the hanging head's footprint (the axles stand over
-        // the seams, where there is no floor), where that coin is narrower than the head; the climb face's on its low plate; the
+        // the seams, where there is no floor), where that coin is narrower than the head; the climb face's on its bottom row's
+        // drawer fronts (R929); the
         // roof drawers' and the wind jets' across their cells' middles (the walk's width); the ramp rolls' across the ramp (every
         // lane inside it); the round door's on its disc (R725's convention: it rides the disc, so its line is the disc's; the
         // doorway's width).
@@ -3783,7 +4020,7 @@ namespace ChessFight.PawnRush.Editor
                 else if (n == "RV span climb face")
                 {
                     line = P((R.FaceX0 + R.FaceX1) / 2, 0, R.ClimbStandZ); half = (R.FaceX1 - R.FaceX0) / 2; probe = R.ClimbProbeY; kind = ObstacleSpan.Probe.Face;
-                    var made = fronts.Where(f => f != null).Select(SectionBox).ToList();
+                    var made = fronts.Cast<Collider>().Where(f => f != null).Select(SectionBox).ToList();
                     if (made.Count > 0) width = made.Max(b => b.max.x) - made.Min(b => b.min.x);
                 }
                 else if (n.StartsWith("RV span roof drawer ") && int.TryParse(n.Substring("RV span roof drawer ".Length), out k) && k >= 1 && k <= R.DrawerZ.Length)
@@ -3912,9 +4149,19 @@ namespace ChessFight.PawnRush.Editor
                     Add(Next(R.Wrap(angle / R.HammerDegreesPerSecond - R.HammerPhase(h), turn), turn), t => HammerEdge(h, t, s));
                 }
             }
-            // P4: the bridge's coins at eight poses, BridgeProbeEvery apart (coin 1 turns a third of a turn over them).
+            // P4: the bridge's coins at eight poses, BridgeProbeEvery apart (R929: over two of each coin's slots, turning and still).
             const double BridgeProbeEvery = 1.7;
             for (int j = 0; j < 8; j++) Add(after + j * BridgeProbeEvery, Seams);
+            // R929 P1: each bridge coin either side of and at two of its slots' edges (BridgeSlotIndex steps there): the cut.
+            for (int i = 0; i < R.BridgeCoinCount; i++)
+                for (int j = 0; j < 2; j++)
+                {
+                    int coin = i, which = j;
+                    double edge = Next(R.Wrap(-R.BridgeSlotPhase[coin], R.BridgeSlot[coin]), R.BridgeSlot[coin]) + (1 + j) * R.BridgeSlot[coin];
+                    Add(edge - Nudge, t => CoinEdge(coin, which, 0, edge, t));
+                    Add(edge, t => BridgeCoins(t, Clock(t) + " (bridge coin " + (coin + 1) + "'s slot edge)"));
+                    Add(edge + Nudge, t => CoinEdge(coin, which, 1, edge, t));
+                }
             // P5: each gem crossing each lane's line, both ways, in its first period after T0.
             for (int i = 0; i < R.GemCount; i++)
                 foreach (int side in new[] { -1, 1 })
@@ -3949,12 +4196,11 @@ namespace ChessFight.PawnRush.Editor
             // P16: the board in the middle of the open hold of the next ten patterns (the most tiles away at once).
             double open = Next(R.BoardWarn + R.BoardOpenStroke + R.BoardOpenHold / 2 - R.BoardPhase, R.BoardPeriod);
             for (int j = 0; j < 10; j++) Add(open + j * R.BoardPeriod, t => Board(t, Clock(t)));
-            // Pictures: a face drawer out (the middle file in the middle of its hold), the gems at the end of their swings over the
-            // coins, a wind jet blowing, the round door open, a board pattern open (the hammers, a roof drawer out and the door
-            // shut are taken with their probes).
-            int file = R.ClimbFiles / 2;
-            Add(Next(R.Wrap(R.ClimbRest + R.ClimbOut + R.ClimbHold / 2 - R.ClimbPhase[file], R.ClimbCycle), R.ClimbCycle),
-                t => Picture("climb_face_drawer_out", P(R.BridgeCoinX + 3, R.Gallery + 2.5, R.LandingZ0 + 1), P(0, R.Gallery + 2, R.FaceZ), 60f));
+            // Pictures: a face drawer out (R929: the middle cell in the middle of its hold), the gems at the end of their swings
+            // over the coins, a wind jet blowing, the round door open, a board pattern open (the hammers, a roof drawer out and
+            // the door shut are taken with their probes).
+            double held = NextPunch(R.ClimbFiles / 2, R.ClimbRows / 2, T0) + R.ClimbOut + R.ClimbHold / 2;
+            Add(held, t => Picture("climb_face_drawer_out", P(R.BridgeCoinX + 3, R.Gallery + 2.5, R.LandingZ0 + .5), P(0, (R.FaceFoot + R.FaceTop) / 2, R.FaceZ), 70f));
             Add(Next(R.GemPeriod[1] / 4 - R.GemPhase[1], R.GemPeriod[1]),
                 t => Picture("gems_and_pistons", P(R.TowerLaneX + 8, R.TowerTop(R.GemRow[1]) + 6, R.GemPivotZ(1) - 8), P(0, R.TowerTop(R.GemRow[1]) + 1, R.GemPivotZ(1)), 70f));
             Add(Next(R.WindIdleSeconds + R.WindWarnSeconds + R.WindBlowSeconds / 2 - R.WindPhase[0], R.WindCycle),
@@ -4040,21 +4286,28 @@ namespace ChessFight.PawnRush.Editor
             if (k == 0) Overviews();
         }
 
-        // R928 (v6 4): five files now, phased so that neighbours are never out together (two files three apart may be).
+        // R929: every cell's drawer front at ClimbCellFrontZ of its own cell, in its file and its row (its punches at random
+        // times of its own, so neighbours may be out together); the cells seen out are counted for the log.
         static void FaceDrawers(double t, string at)
         {
-            var outNow = new bool[fronts.Length];
-            for (int k = 0; k < fronts.Length; k++)
-            {
-                if (fronts[k] == null) continue;
-                var box = SectionBox(fronts[k]);
-                float off = Mathf.Max(Mathf.Max(Mathf.Abs(box.min.z - (float)R.ClimbDrawerFrontZ(k, t)), Mathf.Abs(box.center.x - (float)R.ClimbFileX(k))),
-                                      Mathf.Max(Mathf.Abs(box.min.y - (float)R.ClimbBandLow), Mathf.Abs(box.max.y - (float)R.ClimbBandHigh)));
-                Measure("P1 face drawer fronts at ClimbDrawerFrontZ, in their files and the band (0.02 m)", off, .02, "face drawer " + k + " at " + at);
-                outNow[k] = box.min.z < (float)R.ClimbFaceFrontZ - .02f;
-            }
-            for (int k = 1; k < outNow.Length; k++)
-                Expect("P1 never two neighbouring face drawers out at once", !(outNow[k] && outNow[k - 1]), at + ": files " + (k - 1) + " and " + k + " out");
+            for (int f = 0; f < R.ClimbFiles; f++)
+                for (int r = 0; r < R.ClimbRows; r++)
+                {
+                    if (fronts[f, r] == null) continue;
+                    var box = SectionBox(fronts[f, r]);
+                    float off = Mathf.Max(Mathf.Max(Mathf.Abs(box.min.z - (float)R.ClimbCellFrontZ(f, r, t)), Mathf.Abs(box.center.x - (float)R.ClimbFileX(f))),
+                                          Mathf.Max(Mathf.Abs(box.min.y - (float)R.ClimbCellY0(r)), Mathf.Abs(box.max.y - (float)R.ClimbCellY1(r))));
+                    Measure("P1 face drawer fronts at ClimbCellFrontZ of their own cells, in their files and rows (0.02 m)", off, .02, "face drawer " + N.Cell(f, r) + " at " + at);
+                    if (R.ClimbCellOut(f, r, t) > .5) facesSeenOut.Add(f * R.ClimbRows + r);
+                }
+        }
+
+        // R929: the start of cell (f, r)'s next punch (its out stroke) at or after `from`, past one under way there.
+        static double NextPunch(int f, int r, double from)
+        {
+            double p = from;
+            while (R.ClimbCellPunching(f, r, p)) p += .05;
+            return p + R.ClimbCellPunchIn(f, r, p);
         }
 
         // R928 (v6 4): every roof drawer's face (its box's side toward the walk: the cabinet's side is DrawerSide) at DrawerFaceX
@@ -4140,6 +4393,43 @@ namespace ChessFight.PawnRush.Editor
                 Measure("P1 the bridge's coins on their axes, their tops at Gallery (0.02 m)",
                         Math.Max((L(bridgeCoins[i].position) - P(R.BridgeCoinX, R.Gallery, R.BridgeCoinZ(i))).magnitude,
                                  coinDecks[i] != null ? Math.Abs(SectionBox(coinDecks[i]).max.y - R.Gallery) : 0), .02, who);
+                // R929: its mover cuts over the last sample's step exactly where its schedule starts a new slot.
+                if (coinCuts[i] != null)
+                    Expect("P1 every bridge coin's mover cuts exactly where BridgeCoinCut does", coinCuts[i](t - SampleStep, t) == R.BridgeCoinCut(i, t - SampleStep, t), who);
+            }
+        }
+
+        // R929 P1: bridge coin i's angle read Nudge before (side 0) or after (side 1) a slot's edge (its `which`th probed one):
+        // against BridgeCoinAngle as every sample, and kept for Evaluate - the pose before must stand on a multiple of
+        // BridgeStep, the one after at 0 (the slot's turn starting again), so the cut moves the look by whole steps; and the
+        // mover must cut across the edge and nowhere either side of it.
+        static void CoinEdge(int i, int which, int side, double edge, double t)
+        {
+            if (bridgeCoins[i] == null) return;
+            BridgeCoins(t, Clock(t) + " (bridge coin " + (i + 1) + (side == 0 ? " before" : " after") + " its slot's edge)");
+            var forward = LRot(bridgeCoins[i].rotation) * Vector3.forward;
+            float angle = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            string who = N.BridgeCoin(i) + " " + (side == 0 ? "before" : "after") + " its slot's edge at " + Clock(edge);
+            double step = R.BridgeStep, rules = R.BridgeCoinAngle(i, t), whole = Math.Round(rules / step) * step;
+            Measure("P1 at a slot's edge every bridge coin stands on a multiple of BridgeStep before it and at 0 after it (0.5°)",
+                    side == 0 ? Math.Abs(Mathf.DeltaAngle(angle, (float)whole)) : Math.Abs(Mathf.DeltaAngle(angle, 0f)), .5, who + ": " + F(angle) + "°", "°");
+            Expect("P1 the Rules start a new slot at every slot's edge probed (BridgeCoinCut across it)", R.BridgeCoinCut(i, edge - Nudge, edge + Nudge) &&
+                   !R.BridgeCoinCut(i, edge - 2 * Nudge, edge - Nudge) && !R.BridgeCoinCut(i, edge + Nudge, edge + 2 * Nudge), who);
+            if (coinCuts[i] != null && side == 1)
+                Expect("P1 every bridge coin's mover cuts across its slot's edge and not either side of it", coinCuts[i](edge - Nudge, edge + Nudge) &&
+                       !coinCuts[i](edge - 2 * Nudge, edge - Nudge) && !coinCuts[i](edge + Nudge, edge + 2 * Nudge), who);
+            coinEdge[i, side] = angle;
+            coinEdgeRead[i, side] = true;
+            coinEdgeAt[i] = edge;
+            if (side == 1 && coinEdgeRead[i, 0])
+            {
+                // The look across the edge: the jump between the two poses a whole number of BridgeStep (the look repeats).
+                double jump = R.Wrap(coinEdge[i, 0] - coinEdge[i, 1], step);
+                Measure("P1 a bridge coin's cut at a slot's edge moves its look by whole BridgeSteps (0.5°)", Math.Min(jump, step - jump), .5,
+                        N.BridgeCoin(i) + " across its slot's edge at " + Clock(edge) + ": " + F(coinEdge[i, 0]) + "° to " + F(coinEdge[i, 1]) + "°", "°");
+                Log("P1 " + N.BridgeCoin(i) + " across its slot's edge " + (which + 1) + " at " + Clock(edge) + ": " + F(coinEdge[i, 0]) + "° before, " + F(coinEdge[i, 1]) +
+                    "° after (slots " + R.BridgeSlotIndex(i, edge - Nudge) + " and " + R.BridgeSlotIndex(i, edge + Nudge) + ")");
+                coinEdgeRead[i, 0] = coinEdgeRead[i, 1] = false;
             }
         }
 
@@ -4319,6 +4609,8 @@ namespace ChessFight.PawnRush.Editor
             {
                 case CueKind.Hammer: return R.HammerCue(c.Index, t);
                 case CueKind.File: return R.ClimbFileCue(c.Index, t);
+                case CueKind.Cell: return R.ClimbCellCue(c.Index, c.Side, t);
+                case CueKind.Coin: return R.BridgeCoinCue(c.Index, t);
                 case CueKind.RoofDrawer: return R.DrawerCue(c.Index, t);
                 case CueKind.Tower: return R.TowerCue(c.Index, c.Side, t);
                 case CueKind.Gem: return R.GemCue(c.Index, c.Side, t);
@@ -4333,7 +4625,7 @@ namespace ChessFight.PawnRush.Editor
 
         // The cue vocabulary (RoyalVaultRules.Cue): Off hidden, Go green, Warn red only while Blink, Stop red; R927 (v5 4.8,
         // R725's) a countdown's words in their colour - ink (Off), green, red - hidden only while a Warn blinks off. The static
-        // cues are always lit: gold, the bridge coins' markings gold or ink.
+        // cues are always lit in gold.
         static void Cues(double t, string at)
         {
             bool lit = R.Blink(t);
@@ -4376,7 +4668,7 @@ namespace ChessFight.PawnRush.Editor
                 Expect("P8 " + c.Kind.ToString().ToLowerInvariant() + " cues show their rule's state", good, c.Name + " at " + at + ": wanted " + want +
                        (want == R.Cue.Warn ? (lit ? " (lit)" : " (dark)") : "") + ", shows " + (all ? material : none ? "nothing" : "some of it"));
             }
-            foreach (var r in statics) Expect("P8 the static cues always lit (gold; the bridge coins' markings gold or ink)", Shown(r) && StaticLook(r), Name(r.transform) + " at " + at + " wears " + MaterialName(r));
+            foreach (var r in statics) Expect("P8 the static cues always lit in gold", Shown(r) && StaticLook(r), Name(r.transform) + " at " + at + " wears " + MaterialName(r));
         }
 
         // ------------------------------------------------------------------ P3, P4, P5, P10, P13, P14, P15, P16 at their own times
@@ -4584,8 +4876,16 @@ namespace ChessFight.PawnRush.Editor
         // crosses file e's tiles). SectionValidator's floor probes take a solid that is no span's own part for a wall there
         // (Course01Validator.Walkable); R928 (v6): no hammer head over its span's line low enough to be one (HammerClear), every
         // roof drawer's face short of the walk's middle line (each span's own place, from which the validator measures both
-        // ways), no roll within its round of the rolls' span's line. `margin` is the clearance left, metres, and `limit` what
-        // leaves it.
+        // ways), no roll within its round of the rolls' span's line. R929: and the climb face's bottom row in - its span probes
+        // those fronts from the stand line, which a front punched out stands behind (the probe would start inside it and meet
+        // the drawer's NoClimb body). `margin` is the clearance left, metres, and `limit` what leaves it.
+        static bool BottomRowAway(double t)
+        {
+            for (int f = 0; f < R.ClimbFiles; f++)
+                if (R.ClimbCellOut(f, 0, t) > 0) return true;
+            return false;
+        }
+
         static double SpanClearTime(out double margin, out string limit)
         {
             double best = T0, most = double.NegativeInfinity;
@@ -4601,7 +4901,7 @@ namespace ChessFight.PawnRush.Editor
             for (double u = 0; u < ClearWindow; u += .01)
             {
                 double t = T0 + u;
-                if (R.DoorOpen(t) > 0 || R.BoardStroke(R.BoardPatternTime(t)) > 0) continue;
+                if (R.DoorOpen(t) > 0 || R.BoardStroke(R.BoardPatternTime(t)) > 0 || BottomRowAway(t)) continue;
                 double m = double.PositiveInfinity;
                 string w = "nothing";
                 for (int i = 0; i < hammerLines.Length; i++)
@@ -4657,7 +4957,8 @@ namespace ChessFight.PawnRush.Editor
         static void SectionsInPlay(double t)
         {
             var kept = new List<KeptSpan>();
-            Check(R.DoorOpen(t) <= 0 && R.BoardStroke(R.BoardPatternTime(t)) <= 0, "P10 the clear time " + Clock(t) + " has the round door open or a tile away");
+            Check(R.DoorOpen(t) <= 0 && R.BoardStroke(R.BoardPatternTime(t)) <= 0 && !BottomRowAway(t),
+                  "P10 the clear time " + Clock(t) + " has the round door open, a tile away or a drawer of the climb face's bottom row out");
             try
             {
                 foreach (var span in spans)
@@ -4708,6 +5009,7 @@ namespace ChessFight.PawnRush.Editor
                 Log("P14 " + way + ": the centre moves " + F(speed) + " m/s along x, the lowest point " + F(slip) + " m/s");
             }
             Log("P8 cue states seen: " + string.Join(", ", cueStates.OrderBy(k => k.Key).Select(k => k.Key + " " + k.Value)));
+            Log("P1 face drawers seen out in the samples: " + facesSeenOut.Count + " of " + FaceCells + " cells");
         }
 
         // ------------------------------------------------------------------ P7, P11, P14, P16 probe bodies
@@ -4827,15 +5129,15 @@ namespace ChessFight.PawnRush.Editor
         static void PlanTrials()
         {
             trials.Clear();
-            // R928 (v6): the wind (each jet blowing and idle), the climb face's punches, the great scales held, the round door's
-            // closing shove, the board's tiles.
+            // R928 (v6): the wind (each jet blowing and idle), the climb face's punches (R929: three rows of every file), the
+            // great scales held, the round door's closing shove, the board's tiles.
             for (int i = 0; i < R.WindPhase.Length; i++)
             {
                 trials.Add(WindTrial(i, true));
                 trials.Add(WindTrial(i, false));
             }
-            for (int j = 0; j < ClimbHeights.Length; j++)
-                for (int k = 0; k < R.ClimbFiles; k++) trials.Add(ClimbTrial(k, j));
+            foreach (int row in ClimbTrialRows)
+                for (int f = 0; f < R.ClimbFiles; f++) trials.Add(ClimbTrial(f, row));
             for (int h = 0; h < ScaleHolds.Length; h++) trials.Add(ScaleTrial(h));
             trials.Add(VaultDoorTrial());
             trials.Add(BoardTrial(false));
@@ -4959,37 +5261,67 @@ namespace ChessFight.PawnRush.Editor
         static float Holds(Collider part, Collider body) =>
             part != null && body != null && Physics.GetIgnoreCollision(part, body) ? 0f : Into(part, body);
 
-        // P11: the probe climber's body (ClimbBodyTall, as the Rules model a climber) hugging file k's face at three heights:
-        // its top just into the band from below, filling it, its bottom just in it from above.
-        static readonly double[] ClimbHeights =
-        {
-            R.ClimbBandLow - R.ClimbBodyTall / 2 + .15, (R.ClimbBandLow + R.ClimbBandHigh) / 2, R.ClimbBandHigh + R.ClimbBodyTall / 2 - .15,
-        };
-        const float ClimbLead = .6f, ClimbFall = 2f;
+        // R929 P11: the probe climber's body (ClimbBodyTall, as the Rules model a climber) hugging file f's face over row r - on
+        // the bottom, middle and top rows (ClimbTrialRows) of every file: centred on the row's middle, or with its bottom
+        // ClimbFootClear over the face's foot where that is higher (the bottom row), so it reaches into the rows beside r by
+        // the part of its height the cell lacks.
+        static readonly int[] ClimbTrialRows = { 0, R.ClimbRows / 2, R.ClimbRows - 1 };
+        const float ClimbLead = .6f, ClimbFall = 2f, ClimbFootClear = .05f, ClimbQuiet = .5f;
 
-        // P11: a probe climber put on file k's face (held there, kinematic, its front 2 cm off the face) ClimbLead before its
-        // drawer punches: the punch must come from its own file's VaultDrawerPunch while the drawer punches out, once, with
-        // ClimbPunchPush toward -z and ClimbPunchLift up, no knockdown and a let-go; then it must come down on its feet (the
-        // landing as RagdollPawn judges it, under LandingKnockdown) on the climb landing, never into the pit.
-        static Trial ClimbTrial(int k, int j)
+        static double ClimberMiddle(int r) => Math.Max((R.ClimbCellY0(r) + R.ClimbCellY1(r)) / 2, R.FaceFoot + ClimbFootClear + R.ClimbBodyTall / 2);
+
+        // The other rows of its file that a climber over row r reaches into.
+        static List<int> ClimberRows(int r)
+        {
+            double lo = ClimberMiddle(r) - R.ClimbBodyTall / 2, hi = lo + R.ClimbBodyTall;
+            var rows = new List<int>();
+            for (int q = 0; q < R.ClimbRows; q++)
+                if (q != r && R.ClimbCellY0(q) < hi && R.ClimbCellY1(q) > lo) rows.Add(q);
+            return rows;
+        }
+
+        // The first punch of cell (f, r) from T0 on at which no other drawer the climber over it reaches is away (out or moving)
+        // from ClimbLead before it to ClimbQuiet after its out stroke: the punch it meets can only be its own cell's, and nothing
+        // else of the face moves through it as it is let go.
+        static double ClimbTrialPunch(int f, int r)
+        {
+            var others = ClimberRows(r);
+            double p = NextPunch(f, r, T0);
+            for (int n = 0; n < 200; n++)
+            {
+                bool quiet = true;
+                for (double u = p - ClimbLead - .1; u <= p + R.ClimbOut + ClimbQuiet && quiet; u += .02)
+                    foreach (int q in others)
+                        if (R.ClimbCellAway(f, q, u)) { quiet = false; break; }
+                if (quiet) return p;
+                p = NextPunch(f, r, p + R.ClimbOut + .05);
+            }
+            Check(false, "P11 no punch of cell " + N.Cell(f, r) + " without a neighbouring drawer away in 200 of its slots");
+            return p;
+        }
+
+        // P11: a probe climber put on cell (f, r)'s front (held there, kinematic, its front 2 cm off the face) ClimbLead before
+        // the cell's drawer punches: the punch must come from that cell's own VaultDrawerPunch while its drawer punches out
+        // (ClimbCellPunching), once, with ClimbPunchPush toward -z and ClimbPunchLift up, no knockdown and a let-go; then it must
+        // come down on the climb landing, never into the pit, landing (as RagdollPawn judges it) as the Rules' LandingImpact of
+        // its drop has it - on its feet off the low rows, off the top rows perhaps a knockdown's fall (the Rules' "falls").
+        static Trial ClimbTrial(int f, int r)
         {
             Rigidbody body = null;
             Probe probe = null;
             int before = 0;
-            float tall = (float)R.ClimbBodyTall, low = float.MaxValue, bottom = (float)(ClimbHeights[j] - R.ClimbBodyTall / 2);
-            double punch = T0;
-            while (R.ClimbPunching(k, punch)) punch += .05;
-            punch += R.ClimbPunchIn(k, punch);
-            string height = j == 0 ? "low" : j == 1 ? "in the band" : "high";
+            float tall = (float)R.ClimbBodyTall, low = float.MaxValue;
+            double middle = ClimberMiddle(r), bottom = middle - R.ClimbBodyTall / 2, punch = ClimbTrialPunch(f, r);
+            string cell = N.Cell(f, r);
             return new Trial
             {
-                Name = "climber on file " + k + ", " + height, From = punch - ClimbLead, Seconds = ClimbLead + (float)R.ClimbOut + ClimbFall,
+                Name = "climber on cell " + cell, From = punch - ClimbLead, Seconds = ClimbLead + (float)R.ClimbOut + ClimbFall,
                 Begin = () =>
                 {
-                    var centre = P(R.ClimbFileX(k), ClimbHeights[j], R.ClimbFaceFrontZ - R.BodyHalf - .02);
-                    body = Capsule("P11 climber " + k + " " + height, centre, tall, true, true);
+                    var centre = P(R.ClimbFileX(f), middle, R.ClimbFaceFrontZ - R.BodyHalf - .02);
+                    body = Capsule("P11 climber " + cell, centre, tall, true, true);
                     probe = body.GetComponent<Probe>();
-                    before = punches[k] != null ? punches[k].Punched : 0;
+                    before = punches[f, r] != null ? punches[f, r].Punched : 0;
                     low = float.MaxValue;
                 },
                 Follow = () =>
@@ -4999,26 +5331,35 @@ namespace ChessFight.PawnRush.Editor
                 Done = () => probe != null && probe.Landed != null && Time.time - probe.LandedTime > .3f,
                 Judge = () =>
                 {
-                    string who = "file " + k + ", " + height + " (its bottom at y " + F(bottom) + ")";
+                    string who = "cell " + cell + " (the climber's bottom at y " + F(bottom) + ")";
                     if (probe == null) { Check(false, "P11 no climber for " + who); return; }
+                    var own = punches[f, r];
                     var sources = HitsOn(probe).Select(h => h.Source).ToList();
                     Expect("P11 a probe climber on the face is punched off", probe.Hits > 0, who + ": never hit");
                     if (probe.Hits > 0)
                     {
-                        bool own = punches[k] != null && sources.Count > 0 && sources.All(x => x == punches[k]);
-                        Expect("P11 the punch is its own file's drawer's, while it punches out (ClimbPunching)", own && R.ClimbPunching(k, probe.FirstAt),
+                        Expect("P11 the punch is its own cell's drawer's, while it punches out (ClimbCellPunching)",
+                               own != null && sources.Count > 0 && sources.All(x => x == own) && R.ClimbCellPunching(f, r, probe.FirstAt),
                                who + ": by " + string.Join(", ", sources.Select(x => x != null ? Name(x.transform) : "nothing")) + " at " + Clock(probe.FirstAt));
                         var want = new Vector3(0f, (float)R.ClimbPunchLift, -(float)R.ClimbPunchPush);
                         Measure("P11 the punch ClimbPunchPush toward -z and ClimbPunchLift up (0.02 m/s)", (LDir(probe.FirstPush) - want).magnitude, .02, who + ": " + V(LDir(probe.FirstPush)), " m/s");
                         Expect("P11 the punch is a let-go, no knockdown", probe.FirstDown == 0f && probe.FirstDrop, who + ": knockdown " + F(probe.FirstDown) + " s, drop " + probe.FirstDrop);
-                        Expect("P11 once a punch", probe.Hits == 1 && punches[k] != null && punches[k].Punched - before == 1,
-                               who + ": " + probe.Hits + " hit(s), the punch counted " + (punches[k] != null ? punches[k].Punched - before : 0));
+                        Expect("P11 once a punch", probe.Hits == 1 && own != null && own.Punched - before == 1,
+                               who + ": " + probe.Hits + " hit(s), the punch counted " + (own != null ? own.Punched - before : 0));
                         var on = probe.Landed != null ? L(probe.LandedAt) : Vector3.zero;
                         bool landing = probe.Landed != null && probe.Landed.name == N.Landing && on.x >= R.LandingX0 && on.x <= R.LandingX1 && on.z >= R.LandingZ0 && on.z <= R.LandingZ1;
                         Expect("P11 a punched climber lands on the climb landing", landing, who + ": " + (probe.Landed != null ? Name(probe.Landed.transform) + " at " + V(on) : "nothing in " + F(ClimbFall) + " s"));
                         if (probe.Landed != null)
-                            Measure("P11 a punched climber lands on its feet (its landing as RagdollPawn judges it, under LandingKnockdown)",
-                                    probe.LandedSpeed / Math.Sqrt(R.FallGravity / R.Gravity), R.LandingKnockdown, who + " from " + F(bottom - on.y) + " m", " m/s");
+                        {
+                            // Its drop: from its bottom, plus the punch's lift, onto the landing.
+                            double drop = bottom - R.Gallery + R.ClimbPunchLift * R.ClimbPunchLift / (2 * R.RiseGravity), rules = R.LandingImpact(drop);
+                            double got = probe.LandedSpeed / Math.Sqrt(R.FallGravity / R.Gravity);
+                            Measure("P11 a punched climber lands as the Rules' LandingImpact of its drop has it (as RagdollPawn judges a landing, 0.6 m/s)", Math.Abs(got - rules), .6,
+                                    who + ": " + F(got) + " m/s from " + F(drop) + " m, the Rules " + F(rules) + " m/s", " m/s");
+                            if (Math.Abs(rules - R.LandingKnockdown) > .6)
+                                Expect("P11 a punched climber on its feet where its drop's LandingImpact is under LandingKnockdown, knocked down where it is over",
+                                       (got < R.LandingKnockdown) == (rules < R.LandingKnockdown), who + ": " + F(got) + " m/s, the Rules " + F(rules) + " m/s (knockdown at " + F(R.LandingKnockdown) + ")");
+                        }
                         Expect("P11 a punched climber never falls into the pit", low >= (float)R.Gallery - .3f, who + ": down to y " + F(low));
                     }
                     Log("P11 " + who + ": " + probe.Hits + " hit(s)" + (probe.Hits > 0 ? " at " + Clock(probe.FirstAt) + ", push " + V(LDir(probe.FirstPush)) : "") +
@@ -5367,7 +5708,7 @@ namespace ChessFight.PawnRush.Editor
             Picture("coins", P(R.ForecourtX1 - 2, R.Ground + 7, R.ForecourtZ1 - 4), P(0, R.Ground + 2.5, R.TowerZ(R.TowerRest)), 66f);
             Picture("j1_bridge", P(R.J1CircleX, R.Gallery + 6, R.J1Z0 - 2), P(R.BridgeCoinX, R.Gallery, R.BridgeCoinZ(1)), 70f);
             Picture("bridge", P(R.HallX1 - 2, R.Gallery + 6, R.BridgeZ0), P(R.BridgeCoinX, R.Gallery + 1, (R.BridgeZ0 + R.BridgeZ1) / 2), 70f);
-            Picture("climb_face", P(R.BridgeCoinX + 2, R.Gallery + 2, R.LandingZ0), P(0, R.Gallery + 2, R.FaceZ), 66f);
+            Picture("climb_face", P(R.BridgeCoinX + 2, R.Gallery + 2, R.LandingZ0), P(0, (R.FaceFoot + R.FaceTop) / 2, R.FaceZ), 72f);
             Picture("roof", P(R.ApronX1 + 4, R.Roof + 6, R.ApronZ0 - 1), P(R.RoofWalkX, R.Roof, (R.ApronZ1 + R.RoofZ1) / 2), 66f);
             Picture("terrace_scales", P(0, R.Terrace + 6, R.TerraceZ0 + 1), P(0, R.Terrace, (R.ChasmZ0 + R.ChasmZ1) / 2), 74f);
             Picture("mint_ramp", P(0, R.Terrace + 3, R.MintLandingZ0 + 1), P(0, R.Finale + 1.5, R.RampZ1), 70f);
