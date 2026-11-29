@@ -8,7 +8,7 @@ namespace ChessFight.Gameplay
     //
     // Both answers describe the physics step ABOUT TO RUN, not the one that just
     // finished, so it does not matter whether the character or the surface runs
-    // its FixedUpdate first. Every KinematicObstacle is one.
+    // its FixedUpdate first. Every Obstacle is one.
     public interface IMovingSurface
     {
         // Velocity of the surface at a world point this step, m/s.
@@ -16,13 +16,5 @@ namespace ChessFight.Gameplay
 
         // How far the surface turns during this step.
         Quaternion DeltaRotation { get; }
-    }
-
-    // Optional exact transport for surfaces whose curved path must not be integrated
-    // as a straight velocity step. PointVelocity still supplies takeoff momentum.
-    public interface ISurfaceTransport : IMovingSurface
-    {
-        bool TransportActive { get; }
-        Vector3 PointDisplacement(Vector3 worldPoint);
     }
 }

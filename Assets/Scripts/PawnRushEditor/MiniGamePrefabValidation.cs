@@ -22,10 +22,7 @@ namespace ChessFight.PawnRush.Editor
         const string CodeKey = "ChessFight.R312.MiniGames.ValidateCode";
         // Unity deletes Temp on normal batch exit, so evidence belongs in its ignored Logs folder.
         const string Folder = "Logs/MiniGameValidation";
-<<<<<<< HEAD
-=======
         const float RuntimeLimit = 1200f;   // s for the whole Play Mode run (a hang guard, not a speed target)
->>>>>>> main
         static readonly List<string> errors = new List<string>();
         static GameObject holder;
         static MiniGameSection current;
@@ -108,15 +105,10 @@ namespace ChessFight.PawnRush.Editor
                         Need(boards.Length == 1, path + ": A must contain one shared board", issues);
                         if (boards.Length == 1)
                         {
-<<<<<<< HEAD
-                            Need(boards[0].GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Square ")) == 64,
-                                path + ": A must contain 64 square cells", issues);
-=======
                             // R543: the board goes with the team's size (6 x 6 to 10 x 8); a saved prefab holds one of them.
                             int cells = boards[0].GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Square "));
                             Need(Enumerable.Range(MiniGameScale.Min, MiniGameScale.Max - MiniGameScale.Min + 1).Any(n => MiniGameScale.PaintBoard(n).Count == cells),
                                 path + ": A must contain a board of 36, 48, 64 or 80 square cells, not " + cells, issues);
->>>>>>> main
                             Need((root.transform.InverseTransformPoint(boards[0].transform.position) - new Vector3(0f, .4f, 4f)).sqrMagnitude < .0001f,
                                 path + ": A board is not centred between its stations", issues);
                         }
@@ -133,15 +125,6 @@ namespace ChessFight.PawnRush.Editor
                 finally { if (root != null) PrefabUtility.UnloadPrefabContents(root); }
             }
             var set = AssetDatabase.LoadAssetAtPath<PawnRushSectionSet>(SectionPrefabMenu.SectionSet);
-<<<<<<< HEAD
-            Need(set != null && set.SlotCount == 7, "Missing seven-slot section set", issues);
-            if (set != null && set.SlotCount >= 6)
-                foreach (var entry in new[] { (slot: 1, count: 3), (slot: 3, count: 4), (slot: 5, count: 3) })
-                {
-                    var list = set[entry.slot]?.prefabs;
-                    int zone = entry.slot / 2;
-                    var owned = MiniGamePrefabMenu.Games.Where(g => MiniGamePrefabMenu.Zone(g) == zone)
-=======
             // R688: six slots, two of them mini-games. R691: the second one holds the late games G, H and I as well
             Need(set != null && set.SlotCount == 6, "Missing six-slot section set", issues);
             if (set != null && set.SlotCount >= 4)
@@ -150,7 +133,6 @@ namespace ChessFight.PawnRush.Editor
                     var list = set[entry.slot]?.prefabs;
                     int pool = entry.slot / 2;
                     var owned = MiniGamePrefabMenu.Games.Where(g => MiniGamePrefabMenu.Pool(g) == pool)
->>>>>>> main
                         .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(MiniGamePrefabMenu.PrefabPath(g))).ToArray();
                     Need(owned.Length == entry.count && list != null && owned.All(p => p != null && list.Contains(p)),
                         "Missing generated mini-game choices at slot " + (entry.slot + 1), issues);
@@ -328,13 +310,10 @@ namespace ChessFight.PawnRush.Editor
 
         static void OnLog(string condition, string stack, LogType type)
         {
-<<<<<<< HEAD
-=======
             // R516: the render pipeline's editor package logs this about its own ray-tracing shader asset the first time a
             // capture asks for a render request in batch mode (Unity 6000.3, every run since): an editor asset message, not
             // the game's. The picture is taken all the same.
             if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
->>>>>>> main
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception)
                 errors.Add(condition + "\n" + stack);
         }
@@ -342,15 +321,6 @@ namespace ChessFight.PawnRush.Editor
         static void Tick()
         {
             if (!EditorApplication.isPlaying || stopping) return;
-<<<<<<< HEAD
-            try
-            {
-                if (EditorApplication.timeSinceStartup - beganAt > 180f)
-                    throw new InvalidOperationException("Runtime smoke exceeded 180 seconds");
-                if (errors.Count > 0) throw new InvalidOperationException("Runtime error was logged: " + errors[0]);
-                if (phase == 0)
-                {
-=======
             // R516: an error the editor itself logs in Play (the render pipeline's ".urtshader" message, see OnLog) pauses
             // Play Mode when the Console's Error Pause is on; the run then waited for game time that never came (11-09:
             // after room C's captures and at room F's start, 1200 s each).
@@ -365,7 +335,6 @@ namespace ChessFight.PawnRush.Editor
                 if (phase == 0)
                 {
                     while (index < MiniGamePrefabMenu.Games.Length && !Wanted(MiniGamePrefabMenu.Games[index])) index++;
->>>>>>> main
                     if (index >= MiniGamePrefabMenu.Games.Length) { StopPlay(0); return; }
                     if (holder != null) Object.DestroyImmediate(holder);
                     int game = MiniGamePrefabMenu.Games[index];
@@ -375,12 +344,8 @@ namespace ChessFight.PawnRush.Editor
                     holder.transform.SetPositionAndRotation(new Vector3(3f, 0f, -5f), Quaternion.Euler(0f, 37f, 0f));
                     var instance = Object.Instantiate(prefab, holder.transform, false);
                     current = instance.GetComponent<MiniGameSection>();
-<<<<<<< HEAD
-                    instance.GetComponent<PawnRushSection>().Configure(1, 1200 + game, 6, ObstacleClock.Now);
-=======
                     // R543: the games are checked at the size they were made for (five a side); -miniGameTeamSize 3..6 another
                     instance.GetComponent<PawnRushSection>().Configure(1, 1200 + game, RuntimeTeamSize(), ObstacleClock.Now);
->>>>>>> main
                     holder.SetActive(true);
                     Log("Runtime " + (index + 1) + "/10: " + instance.name);
                     Next(1); return;
@@ -389,9 +354,6 @@ namespace ChessFight.PawnRush.Editor
                 if (phase == 1)
                 {
                     CheckRuntimeWiring();
-<<<<<<< HEAD
-                    if (current.GameIndex == PawnRushMissions.Paint) CheckDuplicatePaint();
-=======
                     CheckPads();   // R516: the promotion pads are back in the palace sections
                     CheckPropBoxes();
                     CheckDirections();
@@ -399,7 +361,6 @@ namespace ChessFight.PawnRush.Editor
                     CapturePads(current);
                     if (current.GameIndex == PawnRushMissions.Paint) CheckDuplicatePaint();
                     if (current.GameIndex == PawnRushMissions.EnPassant) CheckDancers();
->>>>>>> main
                     if (current.GameIndex == PawnRushMissions.CheckBlock) kingRenderers = KingRendererCount();
                     if (current.GameIndex == PawnRushMissions.Drawbridge || current.GameIndex == PawnRushMissions.Bells
                         || current.GameIndex == PawnRushMissions.KingEscort) Capture(current);
@@ -410,12 +371,9 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Require(current.Stations.Single(s => s.Team == Teams.White).Gate.IsOpen, "White completion did not open white gate");
                     Require(!current.Stations.Single(s => s.Team == Teams.Black).Gate.IsOpen, "White completion opened black gate");
-<<<<<<< HEAD
-=======
                     var entry = current.transform.TransformPoint(Vector3.forward * 2f);
                     Require(current.DirectionHint(Teams.White, entry).Contains("왼쪽 출구"), "Open gate guidance missed white's exit");
                     Require(!current.DirectionHint(Teams.Black, entry).Contains("열렸"), "Black was directed to an open exit before completion");
->>>>>>> main
                     current.Stations.Single(s => s.Team == Teams.Black).Game.ForceComplete();
                     Next(3); return;
                 }
@@ -447,8 +405,6 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
-<<<<<<< HEAD
-=======
         // R516: -miniGameOnly G,H,I runs just those rooms (the letters of PawnRushMissions.Ids); without it, all ten.
         static string[] onlyRooms;
 
@@ -468,7 +424,6 @@ namespace ChessFight.PawnRush.Editor
                                       || id.StartsWith(r + "_", StringComparison.OrdinalIgnoreCase));
         }
 
->>>>>>> main
         static void Next(int value)
         {
             phase = value; phaseAt = EditorApplication.timeSinceStartup; fixedAt = Time.fixedTime;
@@ -492,8 +447,6 @@ namespace ChessFight.PawnRush.Editor
                 "Static shell duplicated or missing");
         }
 
-<<<<<<< HEAD
-=======
         // R543: the team size the runtime check builds the games for (the command line's -miniGameTeamSize, else five).
         static int RuntimeTeamSize()
         {
@@ -626,7 +579,6 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
->>>>>>> main
         static bool Finite(Vector3 v) => !float.IsNaN(v.x) && !float.IsInfinity(v.x)
             && !float.IsNaN(v.y) && !float.IsInfinity(v.y) && !float.IsNaN(v.z) && !float.IsInfinity(v.z);
 
@@ -659,8 +611,6 @@ namespace ChessFight.PawnRush.Editor
 
         static void Capture(MiniGameSection level)
         {
-<<<<<<< HEAD
-=======
             string id = PawnRushMissions.Ids[level.GameIndex];
             CaptureView(level, id + "_entry", new Vector3(0f, 4f, 1f), new Vector3(0f, 3.5f, 22f), 82f);
             CaptureView(level, id + "_overview", new Vector3(-12f, 38f, -26f), new Vector3(0f, 3f, 17f), 48f);
@@ -669,49 +619,10 @@ namespace ChessFight.PawnRush.Editor
         // One picture of the section from `eye` toward `target` (both in the section's frame) into the validation folder.
         static void CaptureView(MiniGameSection level, string name, Vector3 eye, Vector3 target, float fieldOfView)
         {
->>>>>>> main
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
                 Log("NOT RUN: visual capture unavailable with the null graphics device"); return;
             }
-<<<<<<< HEAD
-            foreach (string view in new[] { "entry", "overview" })
-            {
-                Vector3 eye = view == "entry" ? new Vector3(0f, 4f, 1f) : new Vector3(-12f, 38f, -26f);
-                captureCamera.transform.position = level.transform.TransformPoint(eye);
-                captureCamera.transform.LookAt(level.transform.TransformPoint(view == "entry"
-                    ? new Vector3(0f, 3.5f, 22f) : new Vector3(0f, 3f, 17f)), level.transform.up);
-                captureCamera.fieldOfView = view == "entry" ? 82f : 48f;
-                captureCamera.aspect = 1.5f;
-                var texture = new RenderTexture(1536, 1024, 24, RenderTextureFormat.ARGB32);
-                var before = RenderTexture.active;
-                Texture2D picture = null;
-                try
-                {
-                    texture.Create();
-                    var request = new RenderPipeline.StandardRequest { destination = texture };
-                    if (GraphicsSettings.currentRenderPipeline != null)
-                    {
-                        Require(RenderPipeline.SupportsRenderRequest(captureCamera, request),
-                            "URP does not support this capture request");
-                        RenderPipeline.SubmitRenderRequest(captureCamera, request);
-                    }
-                    else { captureCamera.targetTexture = texture; captureCamera.Render(); captureCamera.targetTexture = null; }
-                    RenderTexture.active = texture;
-                    picture = new Texture2D(texture.width, texture.height, TextureFormat.RGB24, false);
-                    picture.ReadPixels(new Rect(0f, 0f, texture.width, texture.height), 0, 0);
-                    picture.Apply();
-                    string path = Path.Combine(Folder, PawnRushMissions.Ids[level.GameIndex] + "_" + view + ".png");
-                    File.WriteAllBytes(path, picture.EncodeToPNG());
-                    Log("Captured " + path);
-                }
-                finally
-                {
-                    RenderTexture.active = before;
-                    if (picture != null) Object.DestroyImmediate(picture);
-                    texture.Release(); Object.DestroyImmediate(texture);
-                }
-=======
             // R516: -miniGameNoCapture runs the checks without pictures (11-09 in batch mode the editor stopped advancing
             // frames after the first room's captures, the rooms' art in).
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-miniGameNoCapture") >= 0)
@@ -749,7 +660,6 @@ namespace ChessFight.PawnRush.Editor
                 RenderTexture.active = before;
                 if (picture != null) Object.DestroyImmediate(picture);
                 texture.Release(); Object.DestroyImmediate(texture);
->>>>>>> main
             }
         }
 

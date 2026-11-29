@@ -31,7 +31,6 @@ public static class NetworkCoreTests
     static SwordPickDraft.Entry Pick(ulong id, int team, PieceKind piece, double at, bool bot = false) =>
         new SwordPickDraft.Entry { Id = id, Team = team, Piece = piece, At = at, Bot = bot };
     static bool Reserve(TeamReservations r, int first, int count, double now = 0) => r.Reserve((ulong)first, (ulong)first + 100, "t" + first, Ids(first, count), now, out _);
-<<<<<<< HEAD
     static ChessTimerState TimerSnapshot(int seed = 114)
     {
         var boards = ChessWirePuzzle.GenerateCourse(new Random(seed));
@@ -102,28 +101,16 @@ public static class NetworkCoreTests
     }
     // An input packet as far as the skill key goes (no tuples: mcs runs these tests on Linux).
     struct PressPacket { public uint Seq; public byte Count; }
-    // A snapshot pawn with every field set from its id, the hook's gauge and point too (R297).
-=======
-    // An input packet as far as the skill key goes (no tuples: mcs runs these tests on Linux).
-    struct PressPacket { public uint Seq; public byte Count; }
     // A snapshot pawn with every field set from its id, the hook's gauge and point too (R297). R541: the points far out on
     // both sides of the old +-320 m (580 m on, 400 m back, a hook up to 4 km off) and a height at its edge.
->>>>>>> main
     static PoseWire WirePose(int id, byte hook)
     {
         var p = new PoseWire
         {
-<<<<<<< HEAD
-            Id = (ulong)id * 7919UL + 76561198000000000UL, HipsX = (short)(id * 101), HipsY = (short)-id, HipsZ = short.MaxValue,
-            Flags = (byte)((id % 3) | ((id * 37) & 0xFC)), Stamina = (byte)(id * 13), Escape = (byte)(id * 29), Hook = hook,
-            HookCharge = (byte)(id * 3 + 1), HookX = (short)(id * -77), HookY = 5, HookZ = (short)(id * 300), Piece = (byte)(id % ChessPieces.Count),
-            Ack = (ushort)(id * 977),
-=======
             Id = (ulong)id * 7919UL + 76561198000000000UL, HipsX = id * 101 - 400000, HipsY = (short)-id, HipsZ = 580000 + id * 7,
             Flags = (byte)((id % 3) | ((id * 37) & 0xFC)), Stamina = (byte)(id * 13), Escape = (byte)(id * 29), Hook = hook,
             HookCharge = (byte)(id * 3 + 1), HookX = id * -77, HookY = short.MaxValue, HookZ = id * 300000 - WirePoint.FlatSteps / 2,
             Piece = (byte)(id % ChessPieces.Count), Ack = (ushort)(id * 977),
->>>>>>> main
         };
         for (int b = 0; b < RagdollWire.Bodies; b++) p.Rotations[b] = (uint)id * 2654435761u + (uint)b * 40503u;
         return p;
@@ -190,21 +177,13 @@ public static class NetworkCoreTests
     }
     static PawnRushNetState GoldenRush()
     {
-<<<<<<< HEAD
-        var s = new PawnRushNetState { Tick = 4242, HostTimeMs = 7654321, First = 2, Second = 0, PadFirst = 3, PadSecond = 1, PadsUsed = 2, Winner = 1, Clock = 87.25f };
-=======
         var s = new PawnRushNetState { Tick = 4242, HostTimeMs = 7654321, First = 2, Second = 0, PadFirst = 3, PadSecond = 1, PadsUsed = 2, Winner = 1, Clock = 87.25f,
                                        StationCount = 4 };
->>>>>>> main
         s.PadChooser[1] = SkillWire.Ref(0, 3);
         s.PadChooser[2] = SkillWire.Ref(1, 1);
         for (int i = 0; i < 5; i++) { s.FinisherSeat[i] = SkillWire.Ref(i % 2, i); s.FinisherTime[i] = 60f + i * 1.7f; }
         s.FinisherCount = 5;
-<<<<<<< HEAD
-        for (int st = 0; st < PawnRushNetState.Stations; st++)
-=======
         for (int st = 0; st < s.StationCount; st++)
->>>>>>> main
         {
             s.Game[st] = (sbyte)(st == 3 ? -1 : st);
             s.Progress[st] = st * 0.3f;
@@ -239,10 +218,6 @@ public static class NetworkCoreTests
             Fnv(Through(w => SwordWire.Write(w, GoldenSword()))),
         });
     }
-<<<<<<< HEAD
-    const string Golden = "5987212808aaa44b 3c303a5513dae951 a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 c1be8d7c616ed0f6 bcc5fd028cb3c436 "
-                          + "028c824dd7ab7066 0a5aaf2e798a59b6 52d23acd7ef29404";
-=======
     // R538: the two course states (the sixth and the seventh) are CFP6's - a new magic and a seat count in the header.
     // R541: the two ragdoll snapshots (the first two) and the busy skills packet (the eighth) carry WirePoints - CFRE, x and
     // z in 24 bits; the empty skills packet and the sword state (the last two) have no such point and did not change.
@@ -333,12 +308,10 @@ public static class NetworkCoreTests
             Check(off <= (degrees ? 1e-4 : 1e-6), what + " the same " + offset + " s on: off by " + off + " at " + s);
         }
     }
->>>>>>> main
     public static int Main()
     {
         try
         {
-<<<<<<< HEAD
             Test("Chess timer ties run both clocks and a stable majority pauses only its team", () => {
                 var r = new ChessTimerRules(10, 2, .35f);
                 r.Step(.1f, 2, 2, 0, 0);
@@ -693,8 +666,6 @@ public static class NetworkCoreTests
                 var p = new ChessWirePuzzle(); p.Step(float.NaN, 0, 2, true); p.Step(-1, 0, 2, true);
                 Check(p.Progress == 0 && !p.Solved, "invalid time ignored");
             });
-=======
->>>>>>> main
             Test("Pawn Rush draws two different mini-games and leaves out the previous round's", () => {
                 var seen = new HashSet<int>();
                 for (int seed = 0; seed < 400; seed++)
@@ -722,13 +693,10 @@ public static class NetworkCoreTests
             Test("Pawn Rush draw (v1.0 §2.5): never two games of the same group in a round, 1,000 seeds", () => {
                 Check(PawnRushMissions.Group.Length == PawnRushMissions.Count && PawnRushMissions.Ids.Length == PawnRushMissions.Count
                       && PawnRushMissions.Names.Length == PawnRushMissions.Count && PawnRushMissions.Hints.Length == PawnRushMissions.Count, "tables");
-<<<<<<< HEAD
-=======
                 // R679: a section round's briefing line for every game, two clauses, and no count in it (R543 sizes the games)
                 Check(PawnRushMissions.HowTo.Length == PawnRushMissions.Count, "a briefing line for every game");
                 foreach (var how in PawnRushMissions.HowTo)
                     Check(how.Split(new[] { " · " }, StringSplitOptions.None).Length == 2 && !System.Text.RegularExpressions.Regex.IsMatch(how, "(?<!×)[0-9]+(칸|개|장|바퀴|번| m)"), "two clauses and no count (H's 3×3 is a shape): " + how);
->>>>>>> main
                 int last1 = -1, last2 = -1;
                 for (int seed = 0; seed < 1000; seed++)
                 {
@@ -760,44 +728,25 @@ public static class NetworkCoreTests
                 Check(PawnRushSections.SectionSeed(5, 2) != PawnRushSections.SectionSeed(5, 4), "slots differ"); });
             Test("Pawn Rush round: one prefab per section, shared games once a round, the previous pick left out", () => {
                 Check(PawnRushSections.Kind.Length == PawnRushSections.SlotCount && PawnRushSections.SlotNames.Length == PawnRushSections.SlotCount, "tables");
-<<<<<<< HEAD
-                // Obstacle slots 1-x / 2-x / 3-x, the three mini-game slots share ten games, one final.
-                var games = new[] { 100, 101, 102, 103, 104, 105, 106, 107, 108, 109 };
-                var options = new[] { new[] { 10, 11, 12 }, games, new[] { 20, 21 }, games, new[] { 30 }, games, new[] { 40 } };
-=======
                 // R688: six sections - obstacle, mini-game, obstacle, mini-game, obstacle, the ending.
                 Check(PawnRushSections.SlotCount == 6 && string.Join("", PawnRushSections.Kind) == "010102", "obstacle, game, obstacle, game, obstacle, ending");
                 // Obstacle slots 1-x / 2-x / 3-x, the two mini-game slots share ten games, one ending.
                 var games = new[] { 100, 101, 102, 103, 104, 105, 106, 107, 108, 109 };
                 var options = new[] { new[] { 10, 11, 12 }, games, new[] { 20, 21 }, games, new[] { 30 }, new[] { 40 } };
->>>>>>> main
                 int[] last = null;
                 var seenGames = new HashSet<int>();
                 for (int seed = 0; seed < 500; seed++)
                 {
                     var p = PawnRushSections.Choose(seed, options, last);
-<<<<<<< HEAD
-                    Check(p.Length == 7 && p[4] == 30 && p[6] == 40, "single options");
-                    Check(p[1] != p[3] && p[1] != p[5] && p[3] != p[5], "three different games, seed " + seed);
-                    for (int s = 0; s < 7; s++) Check(Array.IndexOf(options[s], p[s]) >= 0, "from its own list");
-                    if (last != null) Check(p[0] != last[0] && p[2] != last[2] && p[1] != last[1], "previous round left out, seed " + seed);
-                    seenGames.Add(p[1]); seenGames.Add(p[3]); seenGames.Add(p[5]);
-=======
                     Check(p.Length == 6 && p[4] == 30 && p[5] == 40, "single options");
                     Check(p[1] != p[3], "two different games, seed " + seed);
                     for (int s = 0; s < 6; s++) Check(Array.IndexOf(options[s], p[s]) >= 0, "from its own list");
                     if (last != null) Check(p[0] != last[0] && p[2] != last[2] && p[1] != last[1], "previous round left out, seed " + seed);
                     seenGames.Add(p[1]); seenGames.Add(p[3]);
->>>>>>> main
                     last = p;
                 }
                 Check(seenGames.Count == 10, "every game comes up");
                 var x = PawnRushSections.Choose(9, options); var y = PawnRushSections.Choose(9, options);
-<<<<<<< HEAD
-                for (int s = 0; s < 7; s++) Check(x[s] == y[s], "same seed, same round");
-                var holes = PawnRushSections.Choose(3, new[] { new int[0], null, new[] { 5 }, new[] { 5 } });
-                Check(holes[0] == -1 && holes[1] == -1 && holes[2] == 5 && holes[3] == 5, "empty slots and a one-prefab list"); });
-=======
                 for (int s = 0; s < 6; s++) Check(x[s] == y[s], "same seed, same round");
                 var holes = PawnRushSections.Choose(3, new[] { new int[0], null, new[] { 5 }, new[] { 5 } });
                 Check(holes[0] == -1 && holes[1] == -1 && holes[2] == 5 && holes[3] == 5, "empty slots and a one-prefab list"); });
@@ -832,18 +781,13 @@ public static class NetworkCoreTests
                 }
                 var empty = PawnRushCourseTable.Parse("# nothing yet\n");
                 Check(empty.Count == 0 && empty.PickNames(3).Length == PawnRushSections.SlotCount && empty.PickNames(3)[2] == "", "an empty table names nothing"); });
->>>>>>> main
             Test("Grand stair hall rolls: ten minutes keep the three rules, use all four lanes, about 40% statues", () => {
                 for (int seed = 1; seed <= 30; seed++)
                 {
                     var s = new RollingSchedule(SeededSchedule.Hash(seed, 1), 1000.0);
                     s.Advance(1600.0);
-<<<<<<< HEAD
-                    Check(s.Count > 230 && s.Count < 380, "about one every 2.1 s: " + s.Count);
-=======
                     // R680: a roll every 1.2 to 2 s (was 1.6 to 2.6)
                     Check(s.Count > 300 && s.Count < 500, "about one every 1.6 s: " + s.Count);
->>>>>>> main
                     var lanes = new int[4];
                     int statues = 0;
                     for (int i = 0; i < s.Count; i++)
@@ -852,11 +796,7 @@ public static class NetworkCoreTests
                         lanes[e.Lane]++;
                         if (e.Statue) statues++;
                         Check(e.Serial == i, "serials in order");
-<<<<<<< HEAD
-                        if (i > 0) Check(e.Time - s[i - 1].Time >= 1.6 - 1e-9 && e.Time - s[i - 1].Time <= 2.6 + 1e-9, "gap 1.6 ~ 2.6 s");
-=======
                         if (i > 0) Check(e.Time - s[i - 1].Time >= 1.2 - 1e-9 && e.Time - s[i - 1].Time <= 2.0 + 1e-9, "gap 1.2 ~ 2 s");
->>>>>>> main
                         int inWindow = e.Statue ? 1 : 0;
                         for (int j = i - 1; j >= 0 && e.Time - s[j].Time < 4.0; j--)
                         {
@@ -888,24 +828,15 @@ public static class NetworkCoreTests
                 {
                     var c = new ChandelierSchedule(SeededSchedule.Hash(seed, 2), 50.0);
                     c.Advance(650.0);
-<<<<<<< HEAD
-                    Check(c.Count > 380 && c.Count < 900, "about one a second: " + c.Count);
-=======
                     // R680: a drop every 0.5 to 1 s (was 0.7 to 1.4), busy for 2 s (was 2.2)
                     Check(c.Count > 500 && c.Count < 1250, "about four in three seconds: " + c.Count);
->>>>>>> main
                     for (int i = 0; i < c.Count; i++)
                     {
                         var d = c[i];
                         Check(d.X >= -13 && d.X <= 13 && d.Z >= 54 && d.Z <= 65, "in the area");
                         Check(!(d.X > -2 && d.X < 2 && d.Z > 61 && d.Z < 65), "not on the king's base");
-<<<<<<< HEAD
-                        if (i > 0) Check(d.Time - c[i - 1].Time >= .7 - 1e-9, "at least 0.7 s apart");
-                        for (int j = i - 1; j >= 0 && d.Time - c[j].Time < 2.2; j--)
-=======
                         if (i > 0) Check(d.Time - c[i - 1].Time >= .5 - 1e-9, "at least 0.5 s apart");
                         for (int j = i - 1; j >= 0 && d.Time - c[j].Time < 2.0; j--)
->>>>>>> main
                         {
                             double dx = d.X - c[j].X, dz = d.Z - c[j].Z;
                             Check(dx * dx + dz * dz >= 36 - 1e-9, "6 m from a drop still warning or just fallen, seed " + seed);
@@ -928,11 +859,7 @@ public static class NetworkCoreTests
                     Check(GrandStairHallRules.WingOpen(0, 6, seed) && GrandStairHallRules.WingOpen(1, 6, seed), "six a side: both");
                 }
                 Check(seen.Count == 2, "west and east both come up"); });
-<<<<<<< HEAD
-            Test("Royal water garden boats: lanes from the seed, both ways, 24 m apart, sunk while they wrap", () => {
-=======
             Test("Royal water garden boats: lanes from the seed, both ways, 24 m apart, sunk while they wrap, a wrap a cut (R531)", () => {
->>>>>>> main
                 var speeds = new HashSet<double>(RoyalWaterGardenRules.Speeds);
                 var dirs = new int[2];
                 for (int seed = 1; seed <= 500; seed++)
@@ -973,11 +900,8 @@ public static class NetworkCoreTests
                                         Check(RoyalWaterGardenRules.BoatDrop(x) == RoyalWaterGardenRules.DiveDepth
                                               && RoyalWaterGardenRules.BoatDrop(before[k]) == RoyalWaterGardenRules.DiveDepth, "wraps only when sunk");
                                     else Check(Math.Abs(step - l.Dir * l.Speed * dt) < 1e-3, "lane speed, way");
-<<<<<<< HEAD
-=======
                                     // R531: the wrap is told as a cut (GardenBoat puts the body there), a step never is.
                                     Check(RoyalWaterGardenRules.BoatWraps(l, k, t - dt, t) == (Math.Abs(step) > 1), "a wrap and only a wrap is a cut");
->>>>>>> main
                                     before[k] = x;
                                     if (k == 1)
                                     {
@@ -993,28 +917,6 @@ public static class NetworkCoreTests
                 var one = RoyalWaterGardenRules.RollBoatLanes(1); var two = RoyalWaterGardenRules.RollBoatLanes(2);
                 for (int i = 0; i < one.Length; i++) differs |= one[i].Dir != two[i].Dir || one[i].Speed != two[i].Speed;
                 Check(differs, "another seed, other lanes"); });
-<<<<<<< HEAD
-            Test("Royal water garden geysers: one after another, 0.8 s bubbling then 1 s jet every 5 s", () => {
-                double into;
-                for (int k = 0; k < RoyalWaterGardenRules.Geysers; k++)
-                    foreach (double cycle in new[] { 0.0, 5.0, 1.7e9 })
-                    {
-                        double t0 = cycle + k * RoyalWaterGardenRules.GeyserStep;
-                        Check(RoyalWaterGardenRules.GeyserState(k, t0 + .01, out into) == RoyalWaterGardenRules.Jet.Warn && Math.Abs(into - .01) < 1e-4, "bubbling first, geyser " + k);
-                        Check(RoyalWaterGardenRules.GeyserState(k, t0 + .79, out into) == RoyalWaterGardenRules.Jet.Warn, "0.8 s of bubbling");
-                        Check(RoyalWaterGardenRules.GeyserState(k, t0 + .81, out into) == RoyalWaterGardenRules.Jet.Jet, "then the jet");
-                        Check(RoyalWaterGardenRules.GeyserState(k, t0 + 1.79, out into) == RoyalWaterGardenRules.Jet.Jet, "1 s of jet");
-                        Check(RoyalWaterGardenRules.GeyserState(k, t0 + 1.81, out into) == RoyalWaterGardenRules.Jet.Rest, "then rest");
-                        Check(RoyalWaterGardenRules.GeyserState(k, t0 - .01, out into) == RoyalWaterGardenRules.Jet.Rest, "rest before");
-                        Check(RoyalWaterGardenRules.GeyserCycleIndex(k, t0 + 5.01) == RoyalWaterGardenRules.GeyserCycleIndex(k, t0 + .01) + 1, "next eruption");
-                    }
-                // At any moment at most two jets are up, so there is always room between them.
-                for (double t = 0; t < 20; t += .01)
-                {
-                    int up = 0;
-                    for (int k = 0; k < RoyalWaterGardenRules.Geysers; k++) if (RoyalWaterGardenRules.GeyserState(k, t, out into) == RoyalWaterGardenRules.Jet.Jet) up++;
-                    Check(up <= 2, "at most two jets at once: " + up);
-=======
             Test("Royal water garden geysers: one after another, 0.6 s bubbling then 1 s jet every 4 s (R680)", () => {
                 double into;
                 for (int k = 0; k < RoyalWaterGardenRules.Geysers; k++)
@@ -1039,7 +941,6 @@ public static class NetworkCoreTests
                         if (jets[k] = RoyalWaterGardenRules.GeyserState(k, t, out into) == RoyalWaterGardenRules.Jet.Jet) up++;
                     Check(up <= 3, "at most three jets at once: " + up);
                     for (int k = 0; k + 2 < jets.Length; k++) Check(!(jets[k] && jets[k + 1] && jets[k + 2]), "never three neighbours at once, at " + t);
->>>>>>> main
                 } });
             Test("Royal water garden robots: rest, wind up, sweep, hold over the water, back; low only while crossing", () => {
                 double into, last = RoyalWaterGardenRules.RobotAngle(0);
@@ -1053,10 +954,6 @@ public static class NetworkCoreTests
                     last = a;
                 }
                 Check(RoyalWaterGardenRules.RobotAngle(2.2) == RoyalWaterGardenRules.RobotDown, "holds over the water");
-<<<<<<< HEAD
-                Check(RoyalWaterGardenRules.RobotAngle(5.0) == RoyalWaterGardenRules.RobotRest, "rests raised");
-                Check(RoyalWaterGardenRules.RobotPhase(6.0 * 283333333 + 1.5, out into) == RoyalWaterGardenRules.Swing.Sweep, "Unix time"); });
-=======
                 // R680: a swing every 4.5 s (was 6): the wind-up and the sweep as long as before, the rest 0.65 s
                 Check(RoyalWaterGardenRules.RobotCycle == 4.5 && RoyalWaterGardenRules.WindUntil == 1.0 && RoyalWaterGardenRules.SweepUntil == 1.85, "4.5 s, the same warning and sweep");
                 Check(RoyalWaterGardenRules.RobotAngle(4.2) == RoyalWaterGardenRules.RobotRest, "rests raised");
@@ -2163,7 +2060,6 @@ public static class NetworkCoreTests
                 VaultRepeats("DoorCountdown", t => RoyalVaultRules.DoorCountdown(t), door, false);
                 VaultRepeats("DoorClosingWarn", t => RoyalVaultRules.DoorClosingWarn(t) ? 1 : 0, door, false);
                 VaultRepeats("DoorSign", t => { string text = RoyalVaultRules.DoorSign(t, out RoyalVaultRules.Cue look); return Array.IndexOf(new[] { "", "1", "2", "3", "열림", "닫힘" }, text) * 4 + (int)look; }, door, false); });
->>>>>>> main
             Test("King Rush final starts with both kings or exactly first plus twenty-five", () => {
                 var r = new KingRushFinalRules(); r.Advance(1, 0, 0, 0); Check(!r.Started, "no kings");
                 r.ArriveKing(0, 2); r.Advance(26.999, 1, 0, 0); Check(!r.Started && r.Progress(0) == 0, "not early");
@@ -2508,13 +2404,9 @@ public static class NetworkCoreTests
                 Check(r.Count==0&&r.CoolingDown(1,26)&&!Reserve(r,1,1,27)&&!Reserve(r,1,6,26+TeamReservations.Cooldown-.5),"asked again during the cooldown");
                 Check(Reserve(r,7,6,27)&&Reserve(r,1,1,26+TeamReservations.Cooldown+.5),"the cooldown held up others or never ended");
                 var came=new TeamReservations(); Reserve(came,1,2); came.Reconcile(new HashSet<ulong>(Ids(1,2)),1); came.Reconcile(new HashSet<ulong> {1},2);
-<<<<<<< HEAD
-                Check(came.Count==0&&!came.CoolingDown(1,2)&&Reserve(came,1,1,3),"people who came were made to wait");
-=======
                 Check(came.Count==1&&!came.CoolingDown(1,2),"people who came were made to wait");
                 came.Reconcile(new HashSet<ulong>(),3);
                 Check(came.Count==0&&!came.CoolingDown(1,3)&&Reserve(came,1,1,4),"people who came and left were made to wait");
->>>>>>> main
                 var bots=new TeamReservations(); ulong host=900;
                 Check(bots.Reserve(host,77,"t",new[] {host,BotIdentity.Id(host,0)},0,out _)&&bots.ReserveBots(host,BotIdentity.Fill(host,2,6),0,out _),"setup: bots");
                 bots.Reconcile(new HashSet<ulong> {host},26);
@@ -2659,13 +2551,8 @@ public static class NetworkCoreTests
                 t.Acknowledged(3,0.099+0.1); Check(Math.Abs(t.Milliseconds-100)<0.5,"first sample "+t.Milliseconds);
                 t.Acknowledged(2,1.0); Check(Math.Abs(t.Milliseconds-100)<0.5,"stale ack changed estimate");
                 t.Acknowledged(5,0.165+0.180); Check(t.Milliseconds>100&&t.Milliseconds<180,"smoothing "+t.Milliseconds); });
-<<<<<<< HEAD
-            Test("Pawn Rush course state (CFP4) round-trips stations with their blocks and refuses damaged packets", () => {
-                var a = new PawnRushNetState { Tick = 77, HostTimeMs = 123456, First = 3, Second = 0 };
-=======
             Test("Pawn Rush course state (CFP5) round-trips stations with their blocks and refuses damaged packets", () => {
                 var a = new PawnRushNetState { Tick = 77, HostTimeMs = 123456, First = 3, Second = 0, StationCount = 4 };
->>>>>>> main
                 a.Game[0] = 3; a.Game[1] = 3; a.Game[2] = 0; a.Game[3] = 0;
                 a.Progress[0] = .25f; a.Progress[3] = 1f; a.Completed[3] = true;
                 var w = new NetBlock(a.Block[0], 0, PawnRushNetState.BlockBytes);
@@ -2696,25 +2583,15 @@ public static class NetworkCoreTests
                 var longer = new byte[bytes.Length + 1]; Array.Copy(bytes, longer, bytes.Length);
                 Check(!PawnRushNetState.Read(longer, 42UL, b), "long packet");
                 bytes[0] ^= 1; Check(!PawnRushNetState.Read(bytes, 42UL, b), "wrong magic"); });
-<<<<<<< HEAD
-            Test("Pawn Rush course state (CFP4) carries the pads and their choosers, the winner, the clock and the crown finishers", () => {
-                var a = new PawnRushNetState { Tick = 9, First = 1, Second = 4, PadFirst = (byte)PieceKind.Knight, PadSecond = (byte)PieceKind.Queen,
-                                               PadsUsed = 0x5, Winner = 1, Clock = 187.25f, FinisherCount = 3 };
-=======
             Test("Pawn Rush course state (CFP5) carries the pads and their choosers, the winner, the clock and the crown finishers", () => {
                 var a = new PawnRushNetState { Tick = 9, First = 1, Second = 4, PadFirst = (byte)PieceKind.Knight, PadSecond = (byte)PieceKind.Queen,
                                                PadsUsed = 0x5, Winner = 1, Clock = 187.25f, FinisherCount = 3, StationCount = 4 };
->>>>>>> main
                 a.PadChooser[2] = SkillWire.Ref(0, 3);
                 a.FinisherSeat[0] = SkillWire.Ref(1, 0); a.FinisherTime[0] = 170.04f;
                 a.FinisherSeat[1] = SkillWire.Ref(1, 2); a.FinisherTime[1] = 181.5f;
                 a.FinisherSeat[2] = SkillWire.Ref(0, 5); a.FinisherTime[2] = 186.96f;
                 byte[] bytes = a.Write(7UL);
-<<<<<<< HEAD
-                Check(bytes.Length == PawnRushNetState.HeaderBytes + 3 * PawnRushNetState.FinisherBytes + 4 * PawnRushNetState.StationFixedBytes, "size " + bytes.Length);
-=======
                 Check(bytes.Length == PawnRushNetState.HeaderBytes + 4 + 3 * PawnRushNetState.FinisherBytes + 4 * PawnRushNetState.StationFixedBytes, "size " + bytes.Length);
->>>>>>> main
                 var b = new PawnRushNetState();
                 Check(PawnRushNetState.Read(bytes, 7UL, b), "read");
                 Check(b.PadFirst == (byte)PieceKind.Knight && b.PadSecond == (byte)PieceKind.Queen && b.PadsUsed == 0x5, "pads");
@@ -2724,9 +2601,6 @@ public static class NetworkCoreTests
                       && Math.Abs(b.FinisherTime[2] - 187f) < 0.051f, "finishers to a tenth");
                 var none = new PawnRushNetState().Write(7UL);
                 Check(PawnRushNetState.Read(none, 7UL, b) && b.Winner == -1 && b.FinisherCount == 0, "a fresh state: nobody yet");
-<<<<<<< HEAD
-                bytes[PawnRushNetState.HeaderBytes - 1] = 13; Check(!PawnRushNetState.Read(bytes, 7UL, b), "more finishers than seats"); });
-=======
                 bytes[PawnRushNetState.FinisherCountAt] = 13; Check(!PawnRushNetState.Read(bytes, 7UL, b), "more finishers than seats"); });
             Test("Pawn Rush course state (CFP6, R538): each seat's checkpoint and piece round-trip after everything else, too many are refused", () => {
                 var a = new PawnRushNetState { Tick = 3, HostTimeMs = 99, StationCount = 2, PartsLength = 5, SeatCount = 3 };
@@ -2772,7 +2646,6 @@ public static class NetworkCoreTests
                 Check(!PawnRushNetState.Read(seven, 11UL, b), "seven stations");
                 var cut = new byte[sent.Length - 1]; Array.Copy(sent, cut, cut.Length);
                 Check(!PawnRushNetState.Read(cut, 11UL, b), "a part byte short"); });
->>>>>>> main
             Test("Board (v1.0 A/G/H/I): a1 dark, h1 light, 32 of each, index and square round trips", () => {
                 Check(!PawnRushBoard.IsLight(0, 1) && PawnRushBoard.IsLight(7, 1) && PawnRushBoard.IsLight(0, 8) && !PawnRushBoard.IsLight(7, 8), "corners");
                 int light = 0;
@@ -2807,27 +2680,6 @@ public static class NetworkCoreTests
                       && Math.Abs(DrawbridgeRope.Speed(3, 0) - .199f) < .002f && Math.Abs(DrawbridgeRope.Speed(4, 0) - .292f) < .003f, "table");
                 Check(Math.Abs(DrawbridgeRope.Speed(1, .5f) - .04f) < 1e-4f && DrawbridgeRope.Speed(0, .5f) == 0f && DrawbridgeRope.Speed(7.2f, 0) <= .35f, "minimum and cap");
                 Check(DrawbridgeRope.Speed(1.8f, 0) > DrawbridgeRope.Speed(1, 0) * 1.8f, "sprinting pulls harder than it costs"); });
-<<<<<<< HEAD
-            Test("J knight's road: every square a knight's move from the last, d1 to f8, pieces on the road", () => {
-                Check(KnightRoute.Joined(), "joined by knight moves");
-                Check(KnightRoute.Squares[0] == "d1" && KnightRoute.Squares[KnightRoute.Squares.Length - 1] == "f8", "entrance to gate");
-                Check(KnightRoute.PieceSquares.Length == KnightRoute.PieceKinds.Length, "a kind per piece");
-                foreach (var q in KnightRoute.PieceSquares) Check(Array.IndexOf(KnightRoute.Squares, q) > 0, "piece on the road: " + q);
-                Check(KnightRoute.SquareAt(KnightRoute.Center("c5")) == 3 && KnightRoute.SquareAt(new StationPoint(0f, 10f)) < 0, "squares and water");
-                Check(KnightRoute.Takes(.5f, true, 0f, false) && KnightRoute.Takes(.5f, false, 0f, true) && !KnightRoute.Takes(.5f, false, 2.5f, false) && !KnightRoute.Takes(1.2f, true, 9f, true), "takes"); });
-            Test("G king escort: a road of fifteen joined squares, 32.9 m, six turntables, the speed table", () => {
-                Check(KingEscortPath.Connected() && KingEscortPath.Cells.Length == 15, "joined");
-                Check(Math.Abs(KingEscortPath.Length - 32.925f) < .01f, "length " + KingEscortPath.Length);
-                int turns = 0; for (int i = 0; i < KingEscortPath.Cells.Length; i++) if (KingEscortPath.Turns(i)) turns++;
-                Check(turns == 6, "turntables " + turns);
-                var p = KingEscortPath.Position(0f, out float dv, out float du);
-                Check(Math.Abs(p.V - PawnRushBoard.Center(3, 1).V) < 1e-4f && dv == 0f && du == 1f, "starts on d1 going north");
-                var g = KingEscortPath.Position(KingEscortPath.Length, out dv, out du);
-                Check(Math.Abs(g.U - KingEscortPath.GateU) < 1e-3f, "ends at the gate");
-                Check(Math.Abs(KingEscortPath.Speed(1.5f, false) - .735f) < 1e-4f && KingEscortPath.Speed(.5f, true) == .11f && KingEscortPath.Speed(9f, false) == 1.1f, "speeds");
-                Check(KingEscortPath.IsSand(KingEscortPath.At(5)) && !KingEscortPath.IsSand(KingEscortPath.At(0)), "sand");
-                Check(KingEscortPath.RookStop(0) < KingEscortPath.At(8) && KingEscortPath.RookStop(1) < KingEscortPath.At(12), "rooks stop the sled short"); });
-=======
             Test("J knight's road: the pad's jump, and a piece taken by standing on its tub (R687: no dive needed)", () => {
                 Check(KnightRoute.PadRadius == 1.1f && KnightRoute.Reach == 1.2f && KnightRoute.PadUp == 7f, "the pad and the reach");
                 // on the piece's tub, however far from the piece itself; or within reach of the piece; else not
@@ -2895,7 +2747,6 @@ public static class NetworkCoreTests
                 Check(Math.Abs(back.X[0] + 12.8f) < 1e-4f && Math.Abs(back.Z[0] - 23.5f) < 1e-4f && Math.Abs(back.X[9] + 3.8f) < 1e-4f, "the grid's ends");
                 back.Reset();
                 Check(back.Stock(0) == 5 && back.LaidCount == 0 && back.State[7] == PlankState.Pile, "reset"); });
->>>>>>> main
             Test("H checkmate hunt: mate in a corner, stalemate with nowhere to go, four checks freeze, deterministic", () => {
                 var hunt = new CheckmateHunt();
                 foreach (var k in hunt.All) k.State = CheckmateHunt.KingState.Captured;
@@ -3007,8 +2858,6 @@ public static class NetworkCoreTests
                           && again.Situations.Zip(l.Situations, (x, y) => x.From.Is(y.From.File, y.From.Rank) && x.Kind == y.Kind).All(ok => ok), "same seed, seed " + seed);
                 }
                 Check(doubles > 50 && knights > 100 && pawns > 50, "every kind comes up: double " + doubles + ", knight " + knights + ", pawn " + pawns); });
-<<<<<<< HEAD
-=======
             Test("R543 scale: three to six a side, the baseline five; one or two a side play the smallest", () => {
                 Check(MiniGameScale.Clamp(1) == 3 && MiniGameScale.Clamp(2) == 3 && MiniGameScale.Clamp(5) == 5 && MiniGameScale.Clamp(9) == 6, "clamp");
                 Check(MiniGameScale.Workers(3) == 4 && MiniGameScale.Workers(5) == PawnRushMissions.WorkerCap && MiniGameScale.Workers(6) == 5, "who counts at once");
@@ -3274,7 +3123,6 @@ public static class NetworkCoreTests
                     var a = CheckBlockGenerator.Generate(seed); var b = CheckBlockGenerator.Generate(seed, 5);
                     Check(a.King.File == b.King.File && a.Points == b.Points && a.Situations.Count == b.Situations.Count && a.Double == b.Double, "five a side is the position it always was, seed " + seed);
                 } });
->>>>>>> main
             Test("Promotion pads: two different pieces a round, the same for every seed holder, never the pawn or the king", () => {
                 var seen = new HashSet<PieceKind>();
                 for (int seed = 0; seed < 400; seed++)
@@ -3305,11 +3153,7 @@ public static class NetworkCoreTests
             Test("Game mode catalog: unique lobby keys, a playable default, safe lookups", () => {
                 Check(GameModes.All.Select(m => m.Key).Distinct().Count() == GameModes.All.Length, "duplicate key");
                 Check(GameModes.All.All(m => m.Key.Length > 0 && m.Key.Length <= 16 && m.Key.All(ch => ch >= 'a' && ch <= 'z')), "lobby keys are short lowercase words");
-<<<<<<< HEAD
-                Check(GameModes.Default.Playable && GameModes.Find("kingrush") == GameModes.KingRush && GameModes.KingRush.Scene == "PawnRush_Course01", "default (the 폰 러쉬 match is Pawn Rush course 01 since 10-08)");
-=======
                 Check(GameModes.Default.Playable && GameModes.Find("kingrush") == GameModes.KingRush && GameModes.KingRush.Scene == "PawnRush_Round", "default (the 폰 러쉬 match is the section round since R508; course 01 before)");
->>>>>>> main
                 Check(GameModes.Find("nope") == null && GameModes.Resolve("") == GameModes.Default && GameModes.IndexOf("swordfight") == 1, "lookup");
                 Check(GameModes.All.All(m => m.Playable == (m.Scene.Length > 0)), "playable means a scene"); });
             Test("Link simulator delays in order and drops about the configured share", () => {
@@ -3406,11 +3250,7 @@ public static class NetworkCoreTests
                 Check(fit>=8,"room for at least eight moments next to everything, got "+fit);
                 Check(header+SkillWire.Size(12,12,4,fit)<=1024,"over 1024");
                 Check(SkillWire.Size(12,0,0,0)<1024-header,"twelve states alone");
-<<<<<<< HEAD
-                Check(SkillWire.StateBytes==29&&SkillWire.EventBytes==28&&SkillWire.WireBytes==18,"sizes as documented"); });
-=======
                 Check(SkillWire.StateBytes==33&&SkillWire.EventBytes==32&&SkillWire.WireBytes==20,"sizes as documented (R541: 29, 28, 18 before)"); });
->>>>>>> main
             Test("Skills packet round trip keeps every field within its step and rejects bad packets", () => {
                 var p=new SkillWirePacket{HostTimeMs=123456,FirstSeq=65530};
                 p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(1,3),Stage=2,Flags=0xA5,Flags2=3,StageTime=1.234f,Cooldown=7.25f,CooldownTotal=12f,Dx=0.6f,Dy=0.8f,Px=-12.345f,Py=1.5f,Pz=33.3f,Qx=4,Qy=-0.5f,Qz=79,Target=SkillWire.Ref(0,5),Other=SkillWire.None,A=2.5f,B=25.5f,C=200,D=7});
@@ -3435,8 +3275,6 @@ public static class NetworkCoreTests
                 var badStage=(byte[])b.Clone(); badStage[SkillWire.HeaderBytes+1]=9;
                 Check(!SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(badStage)),badStage.Length,q),"stage out of range");
                 SkillWire.Place(SkillWire.Ref(1,5),out int team,out int slot); Check(team==1&&slot==5&&SkillWire.Ref(2,0)==SkillWire.None,"roster places"); });
-<<<<<<< HEAD
-=======
             Test("Skills packet (R541): points far down a seven-section round come back to the millimetre (pinned at 320 m before)", () => {
                 var p=new SkillWirePacket{HostTimeMs=1,FirstSeq=1};
                 p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(1,3),Stage=2,Px=-2000.25f,Py=15.2f,Pz=580.125f,Qx=12,Qy=-0.5f,Qz=-579.5f,Target=SkillWire.None,Other=SkillWire.None});
@@ -3466,7 +3304,6 @@ public static class NetworkCoreTests
                     WirePoint.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(bytes)),out int qx,out short qy,out int qz);
                     Check(bytes.Length==WirePoint.Bytes&&qx==x&&qy==-7&&qz==-x,"24 bits: "+x+" came back as "+qx+", "+qz);
                 } });
->>>>>>> main
             Test("Skills packet carries the Sword Fight test's moments (R121) and nothing past them", () => {
                 var p=new SkillWirePacket{HostTimeMs=5000,FirstSeq=1};
                 p.Events.Add(new SkillWireEvent{Seq=1,TimeMs=4990,Mode=SkillWire.ModeSwordFight,Kind=36,By=SkillWire.Ref(0,2),Target=SkillWire.Ref(1,0),X=6.5f,Y=0.4f,Z=-1,Dx=1,Count=1,Size=3.5f});
@@ -3499,22 +3336,17 @@ public static class NetworkCoreTests
                 Check(!SwordWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(twice)),twice.Length,q),"a place twice");
                 var stage=(byte[])b.Clone(); stage[SwordWire.HeaderBytes+SwordWire.BaseBytes*2]=7;   // the second fighter's F stage
                 Check(!SwordWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(stage)),stage.Length,q),"stage out of range");
-<<<<<<< HEAD
-=======
                 // The bishop's diagonal pick (SfEdge.Aim = 4) goes through; past it does not.
                 var aim=(byte[])b.Clone(); aim[SwordWire.HeaderBytes+SwordWire.BaseBytes*2+SwordWire.SkillBytes]=4;   // the second fighter's E stage
                 Check(SwordWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(aim)),aim.Length,q)&&q.Fighters[1].EdgeStage==4,"E stage Aim read");
                 aim[SwordWire.HeaderBytes+SwordWire.BaseBytes*2+SwordWire.SkillBytes]=5;
                 Check(!SwordWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(aim)),aim.Length,q),"E stage out of range");
->>>>>>> main
                 // Twelve busy fighters and six collapses fit 1024 bytes once what does not fit is left off; lives and swords always go.
                 var big=new SwordWirePacket(); for(int i=0;i<12;i++) big.Fighters.Add(new SwordWireFighter{Ref=(byte)i,Alive=true,Skill=true,Edge=true,Glow=true});
                 for(int i=0;i<6;i++) big.Collapses.Add(new SwordWireCollapse{Id=(byte)(i+1),X1=1,Z1=1});
                 Check(SwordWire.Size(big)>1011,"over before fitting");
                 SwordWire.Fit(big,1024-13); Check(SwordWire.Size(big)<=1011&&big.Fighters.Count==12&&big.Fighters[0].Skill&&big.Fighters[0].Edge&&big.Fighters[0].Glow,"fitted, the first ones whole: "+SwordWire.Size(big));
                 Check(SwordWire.BaseBytes==17&&SwordWire.SkillBytes==28&&SwordWire.EdgeBytes==29&&SwordWire.GlowBytes==16&&SwordWire.CollapseBytes==26,"sizes as documented"); });
-<<<<<<< HEAD
-=======
             Test("R819 skill look-back: a client's round trip and playback delay, capped, none before it reports", () => {
                 Check(SkillLag.Seconds(0,0)==0f,"nothing reported yet: no look-back");
                 Check(Math.Abs(SkillLag.Seconds(40,70)-(40+70+SkillLag.ExtraMs)/1000f)<1e-5f,"a home link: 40 + 70 + the averages");
@@ -3539,7 +3371,6 @@ public static class NetworkCoreTests
                 Check(u.At(6.5,got)&&Math.Abs(got[0]-13f)<1e-5,"a small ring wrapped twice reads in time order: "+got[0]);
                 bool threw=false; try{new SkillTrail(1,9);}catch(ArgumentOutOfRangeException){threw=true;} Check(threw,"a trail needs two samples");
                 float k2(int i)=>i*0.01f; });
->>>>>>> main
             Test("Playback delay: 70 ms on a steady link, more as the link wobbles, never past 160 ms", () => {
                 var d=new PlaybackDelay(); var rng=new Random(4);
                 for(int i=0;i<300;i++) d.Arrived(1000+i*33.3+rng.NextDouble()*2,(uint)(i*33.3));
@@ -3644,11 +3475,7 @@ public static class NetworkCoreTests
                 Check(!InputChange.Moved(1,0,0.5f,0)&&!InputChange.Moved(0.05f,0,0,0.05f)&&!InputChange.Moved(0,0,0,0),"slower, the dead zone, standing");
                 Check(InputChange.Moved(1,0,-1,0),"turned round"); });
             Test("Snapshot rate (R306 [5]): 60 a second up to six players or a small party with bots, 30 above", () => {
-<<<<<<< HEAD
-                Check(SnapshotRate.SnapshotBytes(4)==290&&SnapshotRate.SnapshotBytes(12)==810,"sizes as HOST_AUTHORITY §6");
-=======
                 Check(SnapshotRate.SnapshotBytes(4)==298&&SnapshotRate.SnapshotBytes(12)==834,"sizes as HOST_AUTHORITY §6 (R541)");
->>>>>>> main
                 for(int players=2;players<=6;players++) Check(SnapshotRate.Interval(players-1,players)==SnapshotRate.Fast,players+" players: 60");
                 for(int players=7;players<=12;players++) Check(SnapshotRate.Interval(players-1,players)==SnapshotRate.Normal,players+" players: 30");
                 Check(SnapshotRate.Interval(1,12)==SnapshotRate.Fast&&SnapshotRate.Interval(2,12)==SnapshotRate.Fast&&SnapshotRate.Interval(3,12)==SnapshotRate.Normal,"bots filling up to twelve");
@@ -3994,9 +3821,6 @@ public static class NetworkCoreTests
                 Check(PlayerNames.Check("체스러버", false).Ok && PlayerNames.Check(" Knight 7 ", false).Ok, "plain names");
                 Check(PlayerNames.Check("룩", false).Error == "2자 이상", "too short");
                 Check(PlayerNames.Check("가나다라마바사아자차카타파", false).Error == "12자까지", "too long");
-<<<<<<< HEAD
-                Check(PlayerNames.Check("룩!", false).Error == "한글·영어·숫자만" && PlayerNames.Check("<b>퀸</b>", false).Error == "한글·영어·숫자만", "symbols");
-=======
                 Check(PlayerNames.Check("룩!", false).Error == "쓸 수 없는 글자" && PlayerNames.Check("<b>퀸</b>", false).Error == "쓸 수 없는 글자", "symbols");
                 // R749: Chinese characters, simplified and traditional, alone or mixed; kana still refused.
                 Check(PlayerNames.Check("龙骑士", false).Ok && PlayerNames.Check("王小明 7", false).Ok && PlayerNames.Check("國王 Rook", false).Ok, "hanzi names");
@@ -4006,7 +3830,6 @@ public static class NetworkCoreTests
                 // R790: the Russian alphabet too (Ё included); other Cyrillic letters and Russian banned words refused.
                 Check(PlayerNames.Check("Ферзь", false).Ok && PlayerNames.Check("Ёжик 7", false).Ok && PlayerNames.Check("Иван Rook", false).Ok && PlayerNames.Showable("Ферзь"), "Russian names");
                 Check(PlayerNames.Check("Ґава", false).Error == "쓸 수 없는 글자" && PlayerNames.Check("Админ", false).Error == "쓸 수 없는 말", "other Cyrillic, Russian banned words");
->>>>>>> main
                 Check(PlayerNames.Check("철벽  룩", false).Error == "띄어쓰기는 한 칸", "double space"); });
             Test("Player name: an unfinished syllable waits while typing, then reads as an error", () => {
                 var typing = PlayerNames.Check("체스ㄹ", true);
@@ -4124,11 +3947,7 @@ public static class NetworkCoreTests
                 Check(SkillGrades.Raises(SkillGrade.Mistake,SkillGrade.Brilliant)&&SkillGrades.Raises(SkillGrade.None,SkillGrade.Brilliant),"a late ring-out raises");
                 Check(!SkillGrades.Raises(SkillGrade.Brilliant,SkillGrade.Brilliant)&&!SkillGrades.Raises(SkillGrade.Interesting,SkillGrade.Brilliant)&&!SkillGrades.Raises(SkillGrade.None,SkillGrade.Great),"only to !!, once");
                 Check(SkillGrades.Symbol(SkillGrade.Interesting)=="!?"&&SkillGrades.Symbol(SkillGrade.Blunder)=="??","symbols"); });
-<<<<<<< HEAD
-            Test("Sword Fight prototype: pick, countdown, every fall a point, ten wins, and the respawn is always a pawn", () => {
-=======
             Test("Sword Fight prototype: pick, countdown, every fall a point, ten wins, and the respawn is the piece it picked (R640)", () => {
->>>>>>> main
                 var r = new SwordMatchRules(7); r.Add(1, 0); r.Add(2, 0); r.Add(3, 1);
                 Check(r.Pick(1, PieceKind.Knight) && !r.Pick(2, PieceKind.Knight) && r.Pick(3, PieceKind.Knight), "no doubles in a team, across teams fine");
                 Check(!r.Pick(1, PieceKind.Queen) && !r.Pick(2, PieceKind.Pawn), "one pick, never a pawn");
@@ -4139,34 +3958,20 @@ public static class NetworkCoreTests
                 {
                     var o = r.RingOut(3); Check(o.Valid && !o.Stole && o.Feed.Cause == SwordCause.Self, "self fall " + i);
                     Check(!r.RingOut(3).Valid, "once per life " + i);
-<<<<<<< HEAD
-                    Check(!r.TryRespawn(3), "not before 3 s"); r.Advance(3.01); Check(r.TryRespawn(3) && r.Get(3).Piece == PieceKind.Pawn && r.Get(3).Alive, "back as a pawn, flag cleared " + i);
-                }
-                Check(r.White == 9 && r.Phase == SwordPhase.Playing, "nine");
-                r.RingOut(3); Check(r.Phase == SwordPhase.Result && r.Winner == 0 && r.Outs[0] == 10, "ten wins"); });
-            Test("Sword Fight prototype: the last enemy within 3 s takes the credit, a pawn steals the piece, an ally or a stale hit does not", () => {
-=======
                     Check(!r.TryRespawn(3), "not before 3 s"); r.Advance(3.01); Check(r.TryRespawn(3) && r.Get(3).Piece == PieceKind.Knight && r.Get(3).Alive, "back as its own knight, flag cleared " + i);
                 }
                 Check(r.White == 9 && r.Phase == SwordPhase.Playing, "nine");
                 r.RingOut(3); Check(r.Phase == SwordPhase.Result && r.Winner == 0 && r.Outs[0] == 10, "ten wins"); });
             Test("Sword Fight prototype: the last enemy within 3 s takes the credit, nobody steals a piece (R640), an ally or a stale hit is no credit", () => {
->>>>>>> main
                 var r = new SwordMatchRules(1); r.Add(1, 0); r.Add(2, 1); r.Add(3, 1); r.Pick(1, PieceKind.Rook); r.Pick(2, PieceKind.Queen); r.Pick(3, PieceKind.King);
                 r.Advance(1); r.Advance(15); r.Advance(3.01);
                 r.Get(1).Piece = PieceKind.Pawn;
                 r.Hit(1, 2, SwordCause.PawnStep, 0); r.Advance(2.5);
-<<<<<<< HEAD
-                var o = r.RingOut(2); Check(o.Credit == 1 && o.Stole && o.NewPiece == PieceKind.Queen && r.Get(1).Piece == PieceKind.Queen && r.Steals[0] == 1, "steal");
-                Check(o.Feed.Stolen == (byte)PieceKind.Queen && o.Feed.Cause == SwordCause.PawnStep, "feed");
-                r.Hit(1, 3, SwordCause.Sword, 5); o = r.RingOut(3); Check(o.Credit == 1 && !o.Stole && r.Get(1).Piece == PieceKind.Queen, "not a pawn: no steal");
-=======
                 var o = r.RingOut(2); Check(o.Credit == 1 && !o.Stole && r.Get(1).Piece == PieceKind.Pawn && r.Steals[0] == 0, "a pawn's credit takes no piece");
                 Check(o.Feed.Stolen == 255 && o.Feed.Cause == SwordCause.PawnStep, "feed");
                 r.Get(1).Piece = PieceKind.Rook;
                 r.Hit(1, 3, SwordCause.Sword, 5); o = r.RingOut(3); Check(o.Credit == 1 && !o.Stole && r.Get(1).Piece == PieceKind.Rook, "a piece's credit: no steal");
                 r.Advance(3.1); r.TryRespawn(2); Check(r.Get(2).Piece == PieceKind.Queen, "the fallen queen is back a queen");
->>>>>>> main
                 r.Advance(3.1); r.TryRespawn(2); r.TryRespawn(3);
                 r.Hit(3, 2, SwordCause.Sword, 0); o = r.RingOut(2); Check(o.Credit == 0 && o.Feed.Cause == SwordCause.Self, "an ally's hit is no credit");
                 r.Advance(3.1); r.TryRespawn(2);
@@ -4185,8 +3990,6 @@ public static class NetworkCoreTests
                 Check(text.Length < 400 && SwordMatchWire.Decode(text, b => (ulong)b, out back), "round trip " + text);
                 Check(back.White == 1 && back.Black == 1 && back.Phase == SwordPhase.Playing && Math.Abs(back.Clock - w.Clock) < .01 && back.Fighters.Count == 2 && back.Feed.Count == 2 && back.Feed[0].Victim == 2, "same state");
                 Check(!SwordMatchWire.Decode("9,0,0|", b => 1, out back) && !SwordMatchWire.Decode("x", b => 1, out back), "junk refused"); });
-<<<<<<< HEAD
-=======
             // R683 (the 11-15 build test: a Sword Fight room stayed "playing" after its result and everyone who left was taken
             // back into it): the host looked for a new phase before and after Advance only, and the point that wins a match
             // is scored by RingOut, later in the same step - the result was never entered on the host. The rules now hand
@@ -4238,22 +4041,15 @@ public static class NetworkCoreTests
                 Check(!SwordMatchWire.Decode(v40, b => (ulong)b, out back), "an older text (12 header fields) refused");
                 Check(!SwordMatchWire.Decode(head.Substring(0, head.LastIndexOf(',')) + ",40" + tail, b => (ulong)b, out back)
                     && !SwordMatchWire.Decode(head.Substring(0, head.LastIndexOf(',')) + ",NaN" + tail, b => (ulong)b, out back), "a wild size refused"); });
->>>>>>> main
             // R502: the old host's last text can be a tenth of a second older than the bodies a new host takes over.
             Test("Sword Fight takeover: the new host's rules take who is out and each piece from the bodies, so no piece stays out or falls for ever", () => {
                 var r = new SwordMatchRules(4); r.Add(1, 0); r.Add(2, 1); r.Add(3, 1); r.Pick(1, PieceKind.Rook); r.Pick(2, PieceKind.Queen); r.Pick(3, PieceKind.King);
                 r.Advance(15.1); r.Advance(3.1);
                 Check(!r.Adopt(1, true, PieceKind.Rook, 0) && !r.Adopt(2, true, PieceKind.Queen, 0) && r.White == 0 && r.Black == 0, "bodies that agree change nothing");
                 Check(r.Adopt(2, false, PieceKind.Queen, 2.8) && !r.Get(2).Alive && r.White == 1 && r.Feed.Count == 1 && r.Feed[0].Credit == 0 && r.Feed[0].Cause == SwordCause.Self, "a fall in the gap: the point, no credit");
-<<<<<<< HEAD
-                Check(!r.TryRespawn(2), "back before the body's own count"); r.Advance(2.85); Check(r.TryRespawn(2) && r.Get(2).Piece == PieceKind.Pawn, "not back after the body's count, as a pawn");
-                r.RingOut(3); Check(!r.Get(3).Alive && r.White == 2, "setup: out in the rules");
-                Check(r.Adopt(3, true, PieceKind.Pawn, 0) && r.Get(3).Alive && r.Get(3).Piece == PieceKind.Pawn && r.RespawnLeft(3) == 0, "a comeback in the gap is not taken");
-=======
                 Check(!r.TryRespawn(2), "back before the body's own count"); r.Advance(2.85); Check(r.TryRespawn(2) && r.Get(2).Piece == PieceKind.Queen, "back after the body's count, as its own queen (R640)");
                 r.RingOut(3); Check(!r.Get(3).Alive && r.White == 2, "setup: out in the rules");
                 Check(r.Adopt(3, true, PieceKind.King, 0) && r.Get(3).Alive && r.Get(3).Piece == PieceKind.King && r.RespawnLeft(3) == 0, "a comeback in the gap is not taken (its own king, R640)");
->>>>>>> main
                 Check(r.RingOut(3).Valid && r.White == 3, "a piece taken back does not fall again");
                 r.Get(1).Piece = PieceKind.Pawn; Check(r.Adopt(1, true, PieceKind.Queen, 0) && r.Get(1).Piece == PieceKind.Queen, "a steal in the gap: the body's piece");
                 Check(r.Adopt(2, false, PieceKind.Pawn, double.NaN) && Math.Abs(r.RespawnLeft(2) - r.Settings.RespawnDelay) < 1e-9, "no count on the body: the full delay");
@@ -4381,19 +4177,6 @@ public static class NetworkCoreTests
                 Check(AutoPilot.Requested(new[] { "-autopilot" }, 76561198000000001UL, out s1)
                       && AutoPilot.Requested(new[] { "-autopilot" }, 76561198000000002UL, out s2) && s1 != s2 && s1 != 0, "every PC its own");
                 Check(AutoPilot.Requested(new[] { "-autopilot" }, 0, out seed) && seed != 0, "never 0"); });
-<<<<<<< HEAD
-            Test("Ragdoll snapshot (R297): 30-byte header, 65 bytes a pawn and 72 while its hook is out of the hand; 12 fit in 1024", () => {
-                Check(RagdollWire.HeaderBytes == 30 && RagdollWire.PoseBytes == 65 && RagdollWire.MaxPoseBytes == 72, "sizes");
-                Check(RagdollWire.HeaderBytes + 12 * RagdollWire.MaxPoseBytes <= RagdollWire.MaxBytes, "12 swung hooks fit");
-                var poses = new List<PoseWire>();
-                for (int i = 0; i < 14; i++) poses.Add(WirePose(i + 1, 0));
-                Check(RagdollWire.Snapshot(9, 1, 2, 0, poses, 12).Length == 810, "12 pawns, hooks put away: 810 bytes (918 before)");
-                poses[3].Hook = 1;
-                Check(RagdollWire.Snapshot(9, 1, 2, 0, poses, 12).Length == 810, "a hook in the hand adds nothing");
-                poses[5].Hook = 3;
-                Check(RagdollWire.Snapshot(9, 1, 2, 0, poses, 12).Length == 817, "a flying hook adds its 7");
-                Check(RagdollWire.Snapshot(9, 1, 2, 0, poses, 14).Length == 817, "never more than 12 pawns");
-=======
             Test("Ragdoll snapshot (R297, R541): 30-byte header, 67 bytes a pawn and 76 while its hook is out of the hand; 12 fit in 1024", () => {
                 Check(RagdollWire.HeaderBytes == 30 && RagdollWire.PoseBytes == 67 && RagdollWire.MaxPoseBytes == 76 && RagdollWire.HookBytes == 9, "sizes");
                 Check(RagdollWire.HeaderBytes + 12 * RagdollWire.MaxPoseBytes <= RagdollWire.MaxBytes, "12 swung hooks fit");
@@ -4405,7 +4188,6 @@ public static class NetworkCoreTests
                 poses[5].Hook = 3;
                 Check(RagdollWire.Snapshot(9, 1, 2, 0, poses, 12).Length == 843, "a flying hook adds its 9");
                 Check(RagdollWire.Snapshot(9, 1, 2, 0, poses, 14).Length == 843, "never more than 12 pawns");
->>>>>>> main
                 Check(RagdollWire.Snapshot(9, 1, 2, 0, poses, 0).Length == 30, "none"); });
             Test("Ragdoll snapshot (R297): every field comes back; a hook put away or in the hand reads 0 for its gauge and point", () => {
                 var poses = new List<PoseWire>();
@@ -4425,17 +4207,10 @@ public static class NetworkCoreTests
             Test("Ragdoll snapshot (R297): read only if it ends exactly where its last pawn does, every field in range", () => {
                 var into = new SnapshotWire();
                 byte[] good = RagdollWire.Snapshot(5, 1, 1, 0, new List<PoseWire> { WirePose(1, 0), WirePose(2, 4), WirePose(3, 1) }, 3);
-<<<<<<< HEAD
-                Check(good.Length == 30 + 65 + 72 + 65 && RagdollWire.ReadSnapshot(good, 5, into), "good");
-                Check(!RagdollWire.ReadSnapshot(Resized(good, good.Length - 1), 5, into), "a byte short");
-                Check(!RagdollWire.ReadSnapshot(Resized(good, good.Length + 1), 5, into), "a byte over");
-                Check(!RagdollWire.ReadSnapshot(Resized(good, good.Length - 7), 5, into), "a hook's tail short");
-=======
                 Check(good.Length == 30 + 67 + 76 + 67 && RagdollWire.ReadSnapshot(good, 5, into), "good");
                 Check(!RagdollWire.ReadSnapshot(Resized(good, good.Length - 1), 5, into), "a byte short");
                 Check(!RagdollWire.ReadSnapshot(Resized(good, good.Length + 1), 5, into), "a byte over");
                 Check(!RagdollWire.ReadSnapshot(Resized(good, good.Length - RagdollWire.HookBytes), 5, into), "a hook's tail short");
->>>>>>> main
                 Check(!RagdollWire.ReadSnapshot(Resized(good, 1025), 5, into) && !RagdollWire.ReadSnapshot(Resized(good, 29), 5, into), "too long, too short");
                 Check(!RagdollWire.ReadSnapshot(good, 6, into), "another match");
                 var bad = (byte[])good.Clone(); bad[0] ^= 1; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "magic");
@@ -4443,15 +4218,6 @@ public static class NetworkCoreTests
                 bad = (byte[])good.Clone(); bad[29] = 2; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "count 2");
                 bad = (byte[])good.Clone(); bad[29] = 4; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "count 4");
                 bad = (byte[])good.Clone(); bad[29] = 13; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "count 13");
-<<<<<<< HEAD
-                // The second pawn (from byte 95): its hook at +61. As 1 its tail would be read as the third pawn.
-                bad = (byte[])good.Clone(); bad[95 + 61] = 1; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "a tail behind a hook in the hand");
-                bad = (byte[])good.Clone(); bad[95 + 61] = 6; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "hook 6");
-                bad = (byte[])good.Clone(); bad[30 + 58] = 3; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "state 3");
-                bad = (byte[])good.Clone(); bad[30 + 62] = 200; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "no such piece");
-                bad = (byte[])good.Clone(); Array.Clear(bad, 30, 8); Check(!RagdollWire.ReadSnapshot(bad, 5, into), "id 0");
-                bad = (byte[])good.Clone(); Array.Copy(bad, 30, bad, 30 + 65 + 72, 8); Check(!RagdollWire.ReadSnapshot(bad, 5, into), "an id twice");
-=======
                 // The second pawn (from byte 97): its hook at +63 (R541: id 8, point 8, rotations 44, flags, stamina,
                 // escape). As 1 its tail would be read as the third pawn.
                 bad = (byte[])good.Clone(); bad[97 + 63] = 1; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "a tail behind a hook in the hand");
@@ -4460,7 +4226,6 @@ public static class NetworkCoreTests
                 bad = (byte[])good.Clone(); bad[30 + 64] = 200; Check(!RagdollWire.ReadSnapshot(bad, 5, into), "no such piece");
                 bad = (byte[])good.Clone(); Array.Clear(bad, 30, 8); Check(!RagdollWire.ReadSnapshot(bad, 5, into), "id 0");
                 bad = (byte[])good.Clone(); Array.Copy(bad, 30, bad, 30 + 67 + 76, 8); Check(!RagdollWire.ReadSnapshot(bad, 5, into), "an id twice");
->>>>>>> main
                 Check(!RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, double.NaN, new List<PoseWire> { WirePose(1, 0) }, 1), 5, into), "NaN clock");
                 Check(RagdollWire.ReadSnapshot(good, 5, into) && into.Count == 3, "a refused packet leaves the next one readable"); });
             Test("Ragdoll snapshot (R297): the 16-bit echo of a send time still gives the round trip across its wrap", () => {
@@ -4527,8 +4292,6 @@ public static class NetworkCoreTests
                 Check(acked == confirmed, "a later 0 or an older number changes nothing");
                 SkillWire.TakeAck(unchecked((ushort)(confirmed + 5)), ref acked, ref set);
                 Check(acked == unchecked((ushort)(confirmed + 5)), "a newer one moves it on"); });
-<<<<<<< HEAD
-=======
             Test("Metrics box grades (R521): green, orange and red at each number's two lines; grey while nothing is measured", () => {
                 Check(NetHealth.Fps(60) == NetGrade.Good && NetHealth.Fps(55) == NetGrade.Good && NetHealth.Fps(45) == NetGrade.Warn
                       && NetHealth.Fps(29) == NetGrade.Bad && NetHealth.Fps(0) == NetGrade.None, "frames: green from 55, orange from 30");
@@ -5285,7 +5048,6 @@ public static class NetworkCoreTests
                 Check(table.Has("ru") && !table.Ready("ru"), "Russian there, not ready yet");
                 Check(Languages.Choose("", Languages.FromSteam("russian"), "", table) == "ko", "a language not ready yet falls back to Korean");
                 Check(Languages.Choose("ko", Languages.FromSteam("english"), "", table) == "ko", "the settings' pick wins over Steam"); });
->>>>>>> main
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}

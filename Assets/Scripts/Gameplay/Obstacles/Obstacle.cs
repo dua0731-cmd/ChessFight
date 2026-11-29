@@ -1,14 +1,23 @@
+using System;
 using UnityEngine;
 
 namespace ChessFight.Gameplay
 {
-    // Common identity and clock for obstacles. Static pads and state-driven hazards
-    // must not acquire a moving Rigidbody just by inheriting this class.
-    public abstract class Obstacle : MonoBehaviour
+    // Base for every moving obstacle.
+    //
+    // THE RULE: a pose is a pure function of ObstacleClock time. Never accumulate
+    // "angle += speed * deltaTime". Accumulating drifts per machine, so in a match
+    // each player would see the bar somewhere else and a hit on one screen would be
+    // a miss on another. A pure function of a shared clock needs no networking.
+    //
+    // The obstacle only moves. What a hit does is the character's business: the
+    // ragdoll is made of rigidbodies and takes the hit physically (add the lab's
+    // RagdollHazard to decide knockdowns); the playtest stand-in reads VelocityAt.
+    // Characters standing on it read the same motion through IMovingSurface and
+    // ride along.
+    [RequireComponent(typeof(Rigidbody))]
+    public abstract class Obstacle : MonoBehaviour, IMovingSurface
     {
-<<<<<<< HEAD
-        protected double SharedTime => ObstacleClock.Now;
-=======
         [Tooltip("Seconds added to the shared clock, so identical obstacles do not move in lockstep.")]
         [SerializeField] protected float phase;
 
@@ -127,6 +136,5 @@ namespace ChessFight.Gameplay
         // -1..1 sine with the given period in seconds.
         protected static float Wave(double time, float period) =>
             period <= 0f ? 0f : (float)Math.Sin(2.0 * Math.PI * (time / period % 1.0));
->>>>>>> main
     }
 }

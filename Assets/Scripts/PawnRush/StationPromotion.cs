@@ -21,14 +21,11 @@ namespace ChessFight.PawnRush
     // The station makes it when Play starts (MissionStation.Start), so the scene built before R125 has it too.
     // The round's piece comes from MissionPicker (both teams' pads in a plaza give the same piece). Online only
     // the host judges it; the other PCs show what the host sends (ApplyRemote), like the mini-games.
-<<<<<<< HEAD
-=======
     //
     // R516: every palace mini-game section's two stations have one as well (the section round, the mini-game prefab
     // test), in the same station-local place - the outer side of the entry strip, on the dais every game lays from u 0
     // across the station's full width - so a round has six: one a team in each of its three mini-games. Online the
     // section round sends their spent bits and choosers in the course state (MatchCourse's RoundMatch).
->>>>>>> main
     public sealed class StationPromotion : MonoBehaviour
     {
         // Station-local: u (north) and v (across) of the pad's middle, and half its side. On the entry strip
@@ -49,15 +46,11 @@ namespace ChessFight.PawnRush
         }
 
         void OnEnable() { if (!all.Contains(this)) all.Add(this); }
-<<<<<<< HEAD
-        void OnDisable() => all.Remove(this);
-=======
         void OnDisable()
         {
             all.Remove(this);
             if (charge != null) { ArenaFx.Cut(charge); charge = null; }
         }
->>>>>>> main
 
         MissionStation station;
         PieceKind piece = PieceKind.Queen;
@@ -74,8 +67,6 @@ namespace ChessFight.PawnRush
         Material slabOn, slabOff, fillMaterial;
         PieceKind shownPiece = (PieceKind)255;
         bool shownUsed;
-<<<<<<< HEAD
-=======
         // 11-22: the shared pressure-plate model (palace rooms, ArtSource/PawnRush/MiniGames/Common/promotion_pad_v2.py) in place
         // of the code slab, frame, bar and label: its plate dims when spent, its 24 frame studs light up over the hold.
         Transform codeLook;
@@ -84,7 +75,6 @@ namespace ChessFight.PawnRush
         Renderer[] ring;
         Material ringOn, ringOff, plateOn, plateOff;
         int ringShown = -1;
->>>>>>> main
 
         public MissionStation Station => station;
         public PieceKind Piece => piece;
@@ -168,11 +158,6 @@ namespace ChessFight.PawnRush
         // The seat of whoever chooses on this pad, for the course state.
         public byte ChooserSeat => choosing != null && MiniGameBase.SeatOf != null ? MiniGameBase.SeatOf(choosing) : PawnRushNetState.NoChooser;
 
-<<<<<<< HEAD
-        void FixedUpdate()
-        {
-            if (station == null || MiniGameBase.Remote) return;
-=======
         // 11-22 (user "승격 발판 차징 사운드 넣어"): the 2 s on the pad as this PC shows and hears it. The host (or offline)
         // counts every pawn (standFor); a client was never told, so its frame lamps never lit - it now counts its own pawn
         // the same way (the pad's look and sound only: the host still decides the promotion).
@@ -218,7 +203,6 @@ namespace ChessFight.PawnRush
                 return;
             }
             if (station == null) return;
->>>>>>> main
             if (choosing != null && Time.time >= chooseUntil)
             {
                 // Nobody chose in time: a random piece, so the pad is never held for good.
@@ -266,11 +250,6 @@ namespace ChessFight.PawnRush
             slabOff = kit != null && kit.trimBlack != null ? kit.trimBlack : new Material(shader) { color = new Color(.25f, .25f, .27f) };
             fillMaterial = new Material(shader) { color = new Color(1f, .97f, .85f) };
 
-<<<<<<< HEAD
-            // A low slab on the floor (no collider: the floor carries the pawns), a frame in the team's colour.
-            slab = Part(PrimitiveType.Cube, transform, new Vector3(0f, .03f, 0f), new Vector3(Half * 2f, .06f, Half * 2f), slabOn).GetComponent<Renderer>();
-            var frame = kit != null ? kit.Team(station.Team) : null;
-=======
             // A low slab on the floor (no collider: the floor carries the pawns), a frame in the team's colour - the palace
             // sections' blue and orange there (R516), the course's own trim elsewhere.
             codeLook = new GameObject("Code look").transform;
@@ -278,22 +257,11 @@ namespace ChessFight.PawnRush
             slab = Part(PrimitiveType.Cube, codeLook, new Vector3(0f, .03f, 0f), new Vector3(Half * 2f, .06f, Half * 2f), slabOn).GetComponent<Renderer>();
             var frame = station.PalaceStyle ? Arena.Lit("PR_MG_PromotionFrame", station.Accent(station.Team))
                       : kit != null ? kit.Team(station.Team) : null;
->>>>>>> main
             if (frame != null)
                 for (int i = 0; i < 4; i++)
                 {
                     bool alongX = i < 2;
                     float side = (i % 2 == 0 ? -1f : 1f) * (Half + .06f);
-<<<<<<< HEAD
-                    Part(PrimitiveType.Cube, transform, alongX ? new Vector3(0f, .04f, side) : new Vector3(side, .04f, 0f),
-                         alongX ? new Vector3(Half * 2f + .24f, .08f, .12f) : new Vector3(.12f, .08f, Half * 2f + .24f), frame);
-                }
-            fill = Part(PrimitiveType.Cube, transform, new Vector3(0f, .065f, -Half + .01f), new Vector3(Half * 2f - .2f, .012f, .02f), fillMaterial).transform;
-
-            marker = new GameObject("Piece").transform;
-            marker.SetParent(transform, false);
-            marker.localPosition = new Vector3(0f, 1.4f, 0f);
-=======
                     Part(PrimitiveType.Cube, codeLook, alongX ? new Vector3(0f, .04f, side) : new Vector3(side, .04f, 0f),
                          alongX ? new Vector3(Half * 2f + .24f, .08f, .12f) : new Vector3(.12f, .08f, Half * 2f + .24f), frame);
                 }
@@ -303,7 +271,6 @@ namespace ChessFight.PawnRush
             marker.SetParent(transform, false);
             marker.localPosition = new Vector3(0f, MarkerY, 0f);
             BuildBeam();
->>>>>>> main
 
             var text = new GameObject("Label");
             text.transform.SetParent(transform, false);
@@ -319,11 +286,6 @@ namespace ChessFight.PawnRush
                 label.font = font;
                 text.GetComponent<MeshRenderer>().sharedMaterial = font.material;
             }
-<<<<<<< HEAD
-            Refresh();
-        }
-
-=======
             if (station.PalaceStyle) DressModel(frame);
             Refresh();
         }
@@ -408,18 +370,10 @@ namespace ChessFight.PawnRush
             label.gameObject.SetActive(false);
         }
 
->>>>>>> main
         void Refresh()
         {
             if (slab == null) return;
             slab.sharedMaterial = used ? slabOff : slabOn;
-<<<<<<< HEAD
-            marker.gameObject.SetActive(!used);
-            shownUsed = used;
-            label.text = choosing != null ? "승격 · 기물 고르는 중"
-                       : used ? "승격 발판 · 사용함"
-                       : $"승격 발판 · 원하는 기물 선택\n폰이 {PawnRushPromotion.HoldSeconds:0}초 서 있기";
-=======
             if (modelPlate != null) modelPlate.sharedMaterial = used ? plateOff : plateOn;
             marker.gameObject.SetActive(!used);
             if (projection != null) projection.gameObject.SetActive(!used);
@@ -427,7 +381,6 @@ namespace ChessFight.PawnRush
             label.text = choosing != null ? Loc.T("승격 · 기물 고르는 중")
                        : used ? Loc.T("승격 발판 · 사용함")
                        : Loc.F("승격 발판 · 원하는 기물 선택\n폰이 {0:0}초 서 있기", PawnRushPromotion.HoldSeconds);
->>>>>>> main
             label.color = used ? new Color(.7f, .7f, .7f) : new Color(1f, .9f, .45f);
         }
 
@@ -441,13 +394,6 @@ namespace ChessFight.PawnRush
             {
                 shownPiece = cycle;
                 for (int i = marker.childCount - 1; i >= 0; i--) Destroy(marker.GetChild(i).gameObject);
-<<<<<<< HEAD
-                BuildPiece(marker, cycle, slabOn);
-            }
-            marker.localRotation = Quaternion.Euler(0f, Time.time * 60f, 0f);
-            marker.localPosition = new Vector3(0f, 1.4f + Mathf.Sin(Time.time * 2f) * .1f, 0f);
-            float k = Hold01;
-=======
                 BuildPiece(marker, cycle, station.Team, slabOn);
             }
             marker.localRotation = Quaternion.Euler(0f, Time.time * 60f, 0f);
@@ -465,7 +411,6 @@ namespace ChessFight.PawnRush
                 }
             }
             AnimateProjection();
->>>>>>> main
             fill.gameObject.SetActive(!used && k > 0f);
             fill.localScale = new Vector3(Half * 2f - .2f, .012f, Mathf.Max(.02f, (Half * 2f - .2f) * k));
             fill.localPosition = new Vector3(0f, .065f, -Half + .1f + fill.localScale.z * .5f);
@@ -473,18 +418,12 @@ namespace ChessFight.PawnRush
             if (cam != null) label.transform.rotation = Quaternion.LookRotation(label.transform.position - cam.transform.position, Vector3.up);
         }
 
-<<<<<<< HEAD
-        // A plain gold piece, a little under a metre tall, from primitives (no colliders).
-        static void BuildPiece(Transform at, PieceKind kind, Material gold)
-        {
-=======
         // The piece over the pad, a little under a metre tall, no colliders. 11-22 (user "기물은 실제 흑팀이면 흑팀 백팀이면
         // 백팀 기물을 해"): the piece a player of the pad's team becomes - the same model and the black set's material for
         // black (RagdollPawn.Piece) - else a gold turned piece, else primitives.
         static void BuildPiece(Transform at, PieceKind kind, int team, Material gold)
         {
             if (TeamPiece(at, kind, team, HoloHeight) != null) return;
->>>>>>> main
             // a real turned piece in polished gold when the map kit is in (10-22)
             var real = MapLook.PieceBody(at, "Gold piece", kind, .95f, MapLook.Gold);
             if (real != null)
@@ -524,8 +463,6 @@ namespace ChessFight.PawnRush
             }
         }
 
-<<<<<<< HEAD
-=======
         // The piece model a player wears in the game (Resources/PieceModels/PawnRush/<piece>, else the shared set) drawn
         // still: its skinned mesh as it was rigged - the pawn skin's space, Blender's z up and in hundredths (a Queen is
         // 0.016 units tall: the skin's transform scales it up). Turned z-up to y-up, scaled to `height` from its own
@@ -1055,7 +992,6 @@ namespace ChessFight.PawnRush
             return tex;
         }
 
->>>>>>> main
         static GameObject Part(PrimitiveType type, Transform parent, Vector3 at, Vector3 size, Material material)
         {
             var go = GameObject.CreatePrimitive(type);

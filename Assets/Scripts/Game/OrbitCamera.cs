@@ -51,13 +51,6 @@ namespace ChessFight.Game
         // above only, so from under it the sky showed through where a piece had fallen in. The gameplay side sets it
         // (WaterZone); null or -infinity, no floor. Not for the free camera.
         public static System.Func<Vector3, float> FloorAt;
-<<<<<<< HEAD
-        // The key that toggles the free camera (승규 님's test scene takes F1 and flies with F2 itself: None).
-        public static KeyCode FlyKey = KeyCode.F1;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => FlyKey = KeyCode.F1;
-=======
         // R710 (승규 11-18): a place may widen the view where the followed body is - x = degrees more field of view,
         // y = metres further back - the Royal Library from its portal to the typewriter. Every PC's own camera asks for
         // its own body, so every player sees it; eased in and out. Null: nothing.
@@ -77,7 +70,6 @@ namespace ChessFight.Game
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; }
->>>>>>> main
 
         // Fly from a given place and view (the test scene's look over the whole map).
         public void FlyAt(Vector3 position, float yawDegrees, float pitchDegrees)
@@ -136,11 +128,7 @@ namespace ChessFight.Game
                          && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
                     Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
-<<<<<<< HEAD
-                // F1 flies the free camera (승규 10-22; was V, which push-to-talk took over in R131).
-=======
                 // The free camera (승규 10-22 on F1; was V, which push-to-talk took over in R131; F4 since R529).
->>>>>>> main
                 if (FlyKey != KeyCode.None && Input.GetKeyDown(FlyKey))
                 {
                     FreeFly = !FreeFly;

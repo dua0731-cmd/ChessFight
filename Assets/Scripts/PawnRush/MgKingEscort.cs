@@ -4,18 +4,11 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-<<<<<<< HEAD
-    // G, king escort (mini-games v1.0 §5, reworked in R128): our king on a square sled is pushed and pulled along
-    // fifteen board squares (KingEscortPath, d1 to e8) to the gate; two of the other side's rooks stand in the road
-    // until they are pushed or dragged into their garages; at the gate our rook tower jumps over the king (castling)
-    // and the gate opens.
-=======
     // G, king escort (mini-games v1.0 §5, reworked in R128): our king on a square sled is pushed and pulled along a road
     // of board squares (KingRoad, d1 to e8 in front of the gate); the other side's rooks stand in the road until they
     // are pushed or dragged into their garages; with the sled on e8 the gate opens. R524: the road ends on e8, the sled
     // whole on the board (a gold frame shows where it stops); it used to run on into the team door's tunnel, so the
     // sled had to be pushed into the north wall.
->>>>>>> main
     //
     // R128 (user, after playing it): no ropes and no gold handle blocks. The ropes left no room by the walls, the
     // small blocks were hard to catch, grab + forward climbed them, and turning the sled pulled the grips off. Now
@@ -23,26 +16,6 @@ namespace ChessFight.PawnRush
     // them from behind and moves the way the thing has to go (MiniGameParts.Shove); the sled never turns - at a
     // corner the team moves round to push it the new way. They are GrabOnlySurface: held by hand, never climbed.
     //
-<<<<<<< HEAD
-    // Physics and the network (§1.2): the sled is one distance s along the road, worked out on the host; the sled
-    // and the rooks are kinematic bodies moved to the host's numbers, and a hand that holds one is dragged with
-    // it. The host sends s, both rooks' drag, flags and how many push each way (7 bytes); a client eases to them
-    // and plays every moment from what changed.
-    public sealed class MgKingEscort : MiniGameBase
-    {
-        public const float SledSize = 1.6f, SledHalf = SledSize * .5f, RookHalf = .45f;
-        public const float CastleSeconds = 1.3f, CastleApex = 3.2f, PathCell = 2.22f;
-
-        [SerializeField] MissionStation station;
-
-        Rigidbody sled;
-        Transform sledLook;
-        LineRenderer sledRing;
-        readonly Rigidbody[] rooks = new Rigidbody[2];
-        readonly Renderer[] rookRings = new Renderer[2];
-        readonly Transform[] stops = new Transform[2];
-        Transform tower;
-=======
     // R543 (user 11-11: "킹 호위는 룩 탑은 제거해주고(왜 있던건지 모르겠음) 킹이 움직이는 속도(무게)와 길의 거리, 장애물 등을
     // 적절히 조절해줘. 그리고 매번 똑같은 패턴의 맵이 안나오게 해줘"):
     //   - our rook tower on g8 and its castling jump over the king are gone: the sled on the gold frame is the end;
@@ -79,30 +52,10 @@ namespace ChessFight.PawnRush
         readonly Rigidbody[] rooks = new Rigidbody[MaxRooks];
         readonly Renderer[] rookRings = new Renderer[MaxRooks];
         readonly Transform[] stops = new Transform[MaxRooks];
->>>>>>> main
         Material ringPlain, ringWarn;
 
         // Host state (a client's copy from the wire).
         float s;
-<<<<<<< HEAD
-        readonly float[] rookD = new float[2];
-        readonly bool[] garaged = new bool[2];
-        bool castling;
-        float castleAt = -1f;
-        int pushers, holders;                  // ours moving the sled on, theirs holding it back
-        readonly int[] rookPushers = new int[2];
-        readonly float[] rookN = new float[2];
-
-        // What is drawn (eased on a client) and the moments already played.
-        float shownS;
-        readonly float[] shownRook = new float[2];
-        float lastS, dustAt, sandAt, bumpAt = -1f;
-        readonly float[] lastRook = new float[2];
-        readonly bool[] wasGaraged = new bool[2], wasBlocked = new bool[2];
-        readonly float[] popAt = { -1f, -1f };
-        bool wasCastling, landed;
-        AudioSource drag, sand, stone;
-=======
         readonly float[] rookD = new float[MaxRooks];
         readonly bool[] garaged = new bool[MaxRooks];
         int pushers, holders;                  // ours moving the sled on, theirs holding it back
@@ -131,18 +84,11 @@ namespace ChessFight.PawnRush
         float fxS, fxT, fxSpeed, rollAt = -10f, stillAt = -10f;
         bool rolling;
         readonly float[] grindAt = new float[MaxRooks];
->>>>>>> main
 
         public float Distance => s;
 
         public static MgKingEscort Build(CourseBuilder b, MissionStation station)
         {
-<<<<<<< HEAD
-            MissionGames.Floor(b, 0f, 20f);
-            var game = b.parent.gameObject.AddComponent<MgKingEscort>();
-            game.station = station;
-            game.Make(b);
-=======
             // First of all, before anything else takes from the stream: a section's builder has seeded it with the
             // section's seed, so every PC and both of its stations draw the same number here.
             int seed = Random.Range(0, 65536);
@@ -150,7 +96,6 @@ namespace ChessFight.PawnRush
             var game = b.parent.gameObject.AddComponent<MgKingEscort>();
             game.station = station;
             game.Use(seed);
->>>>>>> main
             return game;
         }
 
@@ -168,17 +113,6 @@ namespace ChessFight.PawnRush
 
         Vector3 Groove(int k)
         {
-<<<<<<< HEAD
-            var from = Cell(KingEscortPath.RookCells[k]);
-            var to = Cell(KingEscortPath.RookGarages[k]);
-            return (to - from).normalized;
-        }
-
-        void Make(CourseBuilder b)
-        {
-            var road = b.Group("Road");
-            var cells = KingEscortPath.Cells;
-=======
             var from = Cell(road.RookCells[k]);
             var to = Cell(road.RookGarages[k]);
             return (to - from).normalized;
@@ -220,7 +154,6 @@ namespace ChessFight.PawnRush
             var lane = new GameObject("Road").transform;
             lane.SetParent(board, false);
             var cells = road.Cells;
->>>>>>> main
             var sandTop = Arena.Lit("M_Sand", Arena.Hex("#D9C07A"), 0f, 1f);
             var ripple = Arena.Lit("M_SandRipple", Arena.Hex("#BF9F55"), 0f, 1f);
             var curb = Arena.Lit("M_Curb", Arena.Hex("#CFC5B3"), 0f, .8f);
@@ -230,15 +163,6 @@ namespace ChessFight.PawnRush
             {
                 PawnRushBoard.Parse(cells[i], out int f, out int r);
                 var c = Cell(cells[i]);
-<<<<<<< HEAD
-                bool isSand = System.Array.IndexOf(KingEscortPath.Sand, cells[i]) >= 0;
-                Arena.Picture(road, "Road " + cells[i], c + new Vector3(-h, 0f, -h), c + new Vector3(h, .08f, h), isSand ? sandTop : Arena.Wood(PawnRushBoard.IsLight(f, r)));
-                if (isSand)
-                    for (int w = -1; w <= 1; w++)
-                        Arena.Picture(road, "Sand ripple", c + new Vector3(-h + .2f, .08f, w * .6f - .04f), c + new Vector3(h - .2f, .09f, w * .6f + .04f), ripple);
-                // Curbs on the outer sides: not toward the road's neighbours, d1's south (the start), e8's north (the
-                // gate) or a rook square's garage side.
-=======
                 bool isSand = road.IsSandCell(i);
                 Arena.Picture(lane, "Road " + cells[i], c + new Vector3(-h, 0f, -h), c + new Vector3(h, .08f, h), isSand ? sandTop : Arena.Wood(PawnRushBoard.IsLight(f, r)));
                 if (isSand)
@@ -246,42 +170,11 @@ namespace ChessFight.PawnRush
                         Arena.Picture(lane, "Sand ripple", c + new Vector3(-h + .2f, .08f, w * .6f - .04f), c + new Vector3(h - .2f, .09f, w * .6f + .04f), ripple);
                 // Curbs on the outer sides: not toward the road's neighbours, d1's south (the start) or a rook square's
                 // garage side. The end, e8, is closed all round (R524: it was open north, the road going on to the gate).
->>>>>>> main
                 for (int side = 0; side < 4; side++)
                 {
                     int df = side == 0 ? 0 : side == 1 ? 1 : side == 2 ? 0 : -1, dr = side == 0 ? 1 : side == 1 ? 0 : side == 2 ? -1 : 0;
                     string next = PawnRushBoard.OnBoard(f + df, r + dr) ? PawnRushBoard.Name(f + df, r + dr) : "";
                     if (i > 0 && cells[i - 1] == next || i < cells.Length - 1 && cells[i + 1] == next) continue;
-<<<<<<< HEAD
-                    if (i == 0 && side == 2 || i == cells.Length - 1 && side == 0) continue;
-                    int rook = System.Array.IndexOf(KingEscortPath.RookCells, cells[i]);
-                    if (rook >= 0 && KingEscortPath.RookGarages[rook] == next) continue;
-                    var n = MiniGameParts.Local(station, new StationPoint(df, dr)) - MiniGameParts.Local(station, new StationPoint(0f, 0f));
-                    var along = new Vector3(Mathf.Abs(n.z), 0f, Mathf.Abs(n.x));
-                    var mid = c + n * (h - .09f);
-                    var half = along * h + new Vector3(Mathf.Abs(n.x), 0f, Mathf.Abs(n.z)) * .09f;
-                    Arena.Picture(road, "Curb", mid - half, mid + half + Vector3.up * .16f, curb);
-                }
-                // A corner: a gold ring and an arrow the way the road goes on (the king does not turn; it is pushed
-                // the new way from its other side).
-                if (KingEscortPath.Turns(i))
-                {
-                    MiniGameParts.Loop(road, "Corner " + cells[i], c + Vector3.up * .1f, .9f, .16f, Arena.Gold);
-                    var p = KingEscortPath.Points;
-                    var to = Dir(p[i + 1].V - p[i].V, p[i + 1].U - p[i].U);
-                    float yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
-                    foreach (float side in new[] { -1f, 1f })
-                    {
-                        var arm = Arena.Picture(road, "Corner arrow", new Vector3(-.04f, 0f, -.3f), new Vector3(.04f, .02f, .3f), gold);
-                        arm.transform.localPosition = c + Quaternion.Euler(0f, yaw, 0f) * new Vector3(side * .18f, .1f, .1f);
-                        arm.transform.localRotation = Quaternion.Euler(0f, yaw - side * 40f, 0f);
-                    }
-                }
-            }
-            // The start pad south of d1.
-            var d1 = Cell("d1");
-            Arena.Picture(road, "Start pad", new Vector3(d1.x - 1.5f, 0f, .8f), new Vector3(d1.x + 1.5f, .06f, 2f), Arena.Lit("M_StartPad", Arena.Hex("#5B6170"), 0f, .8f));
-=======
                     if (i == 0 && side == 2) continue;
                     int rook = System.Array.IndexOf(road.RookCells, cells[i]);
                     if (rook >= 0 && road.RookGarages[rook] == next) continue;
@@ -328,7 +221,6 @@ namespace ChessFight.PawnRush
             // The start pad south of the first square.
             var first = Cell(cells[0]);
             Arena.Picture(lane, "Start pad", new Vector3(first.x - 1.5f, 0f, .8f), new Vector3(first.x + 1.5f, .06f, 2f), Arena.Lit("M_StartPad", Arena.Hex("#5B6170"), 0f, .8f));
->>>>>>> main
 
             // The rooks in the way (grab-only: held and pushed, never climbed), their grooves, garages and gold stops.
             var them = Opponent;
@@ -336,22 +228,6 @@ namespace ChessFight.PawnRush
             ringWarn = Arena.Lit("M_PieceRingWarn", Arena.Hex("#F08A2C"), .9f, .5f);
             var garageFloor = Arena.Lit("M_Garage", Arena.Hex("#2F333D"), 0f, .8f);
             var grooveMat = Arena.Lit("M_Groove", Arena.Hex("#1D2028"), 0f, .8f);
-<<<<<<< HEAD
-            for (int k = 0; k < 2; k++)
-            {
-                var from = Cell(KingEscortPath.RookCells[k]);
-                var garage = Cell(KingEscortPath.RookGarages[k]);
-                var g = Groove(k);
-                var across = new Vector3(g.z, 0f, g.x);
-                Arena.Picture(road, "Garage", garage + new Vector3(-h, 0f, -h), garage + new Vector3(h, .05f, h), garageFloor);
-                var mid = (from + garage) * .5f;
-                var half = g * (KingEscortPath.RookDrag * .5f) + across * .2f;
-                Arena.Picture(road, "Rook groove", mid - Abs(half), mid + Abs(half) + Vector3.up * .09f, grooveMat);
-                var stop = Arena.Picture(road, "Rook stop", -Abs(across * .8f + g * .07f), Abs(across * .8f + g * .07f) + Vector3.up * .2f, gold);
-                stop.transform.localPosition = garage + g * (h - .1f);
-                stops[k] = stop.transform;
-                var rook = MiniGameParts.Piece(b.parent, "Rook in the way " + (k + 1), PieceKind.Rook, 1.6f, MiniGameParts.PieceMaterial(them), station.Accent(them), true, .4f, grabbable: true);
-=======
             for (int k = 0; k < road.Rooks; k++)
             {
                 var from = Cell(road.RookCells[k]);
@@ -366,29 +242,15 @@ namespace ChessFight.PawnRush
                 stop.transform.localPosition = garage + g * (h - .1f);
                 stops[k] = stop.transform;
                 var rook = MiniGameParts.Piece(board, "Rook in the way " + (k + 1), PieceKind.Rook, 1.6f, MiniGameParts.PieceMaterial(them), station.Accent(them), true, .4f, grabbable: true);
->>>>>>> main
                 rook.transform.localPosition = from;
                 rooks[k] = rook.GetComponent<Rigidbody>();
                 foreach (var r in rook.GetComponentsInChildren<Renderer>()) if (r.name == "Ring") rookRings[k] = r;
             }
 
-<<<<<<< HEAD
-            // Our rook tower on g8.
-            var g8 = Cell("g8");
-            b.Box("Rook tower base", g8 + new Vector3(-.9f, 0f, -.9f), g8 + new Vector3(.9f, .3f, .9f), Arena.Lit("M_TowerBase", Arena.Hex("#CFC5B3"), 0f, .8f), true);
-            tower = MiniGameParts.Piece(b.parent, "Rook tower", PieceKind.Rook, 2.2f, MiniGameParts.PieceMaterial(station.Team), station.Accent(station.Team), false).transform;
-            tower.localPosition = g8 + Vector3.up * .3f;
-
-            // The sled: a square walnut base on runners with our king on it, one kinematic body whose colliders (the
-            // base, and the king at hand height) are held by hand or pushed, never climbed. It never turns.
-            var sledGo = new GameObject("King sled");
-            sledGo.transform.SetParent(b.parent, false);
-=======
             // The sled: a square walnut base on runners with our king on it, one kinematic body whose colliders (the
             // base, and the king at hand height) are held by hand or pushed, never climbed. It never turns.
             var sledGo = new GameObject("King sled");
             sledGo.transform.SetParent(board, false);
->>>>>>> main
             sled = sledGo.AddComponent<Rigidbody>();
             sled.isKinematic = true;
             sled.useGravity = false;
@@ -420,20 +282,12 @@ namespace ChessFight.PawnRush
         // The sled's place in the game's frame at s, and the way the road goes there (at a corner, the way on).
         Vector3 SledAt(float at, out Vector3 dir)
         {
-<<<<<<< HEAD
-            var p = KingEscortPath.Position(at, out float dv, out float du);
-=======
             var p = road.Position(at, out float dv, out float du);
->>>>>>> main
             dir = Dir(dv, du);
             return MiniGameParts.Local(station, p);
         }
 
-<<<<<<< HEAD
-        Vector3 RookAt(int k, float d) => Cell(KingEscortPath.RookCells[k]) + Groove(k) * d;
-=======
         Vector3 RookAt(int k, float d) => Cell(road.RookCells[k]) + Groove(k) * d;
->>>>>>> main
 
         // The sled and the rooks where the numbers put them (kinematic moves, or set outright).
         void Place(float at, bool snap)
@@ -441,14 +295,9 @@ namespace ChessFight.PawnRush
             var pos = World(SledAt(at, out _));
             if (snap) sled.transform.SetPositionAndRotation(pos, transform.rotation);
             else { sled.MovePosition(pos); sled.MoveRotation(transform.rotation); }
-<<<<<<< HEAD
-            for (int k = 0; k < 2; k++)
-            {
-=======
             for (int k = 0; k < road.Rooks; k++)
             {
                 if (rooks[k] == null) continue;
->>>>>>> main
                 var rp = World(RookAt(k, shownRook[k]));
                 if (snap) rooks[k].transform.position = rp; else rooks[k].MovePosition(rp);
             }
@@ -464,20 +313,12 @@ namespace ChessFight.PawnRush
             if (Remote)
             {
                 shownS = Mathf.MoveTowards(shownS, s, dt * 1.6f);
-<<<<<<< HEAD
-                for (int k = 0; k < 2; k++) shownRook[k] = Mathf.MoveTowards(shownRook[k], rookD[k], dt * 1.6f);
-=======
                 for (int k = 0; k < road.Rooks; k++) shownRook[k] = Mathf.MoveTowards(shownRook[k], rookD[k], dt * 1.6f);
->>>>>>> main
             }
             else
             {
                 shownS = s;
-<<<<<<< HEAD
-                for (int k = 0; k < 2; k++) shownRook[k] = rookD[k];
-=======
                 for (int k = 0; k < road.Rooks; k++) shownRook[k] = rookD[k];
->>>>>>> main
             }
             Place(shownS, false);
         }
@@ -485,24 +326,14 @@ namespace ChessFight.PawnRush
         void Step(float dt)
         {
             var at = SledAt(s, out var dir);
-<<<<<<< HEAD
-            int n = 0, e = 0;
-            rookN[0] = rookN[1] = 0f;
-            rookPushers[0] = rookPushers[1] = 0;
-=======
             int n = 0, e = 0, count = road.Rooks;
             for (int k = 0; k < count; k++) { rookN[k] = 0f; rookPushers[k] = 0; }
->>>>>>> main
             foreach (var p in station.Pawns())
             {
                 int on = MiniGameParts.Shove(p, transform, sled, at, dir, SledHalf);
                 if (p.Own && on > 0) n++;
                 else if (!p.Own && on < 0) e++;
-<<<<<<< HEAD
-                for (int k = 0; k < 2; k++)
-=======
                 for (int k = 0; k < count; k++)
->>>>>>> main
                 {
                     if (garaged[k]) continue;
                     int r = MiniGameParts.Shove(p, transform, rooks[k], RookAt(k, rookD[k]), Groove(k), RookHalf);
@@ -510,20 +341,12 @@ namespace ChessFight.PawnRush
                     else if (!p.Own && r < 0) rookN[k] -= .5f;
                 }
             }
-<<<<<<< HEAD
-            pushers = Mathf.Min(PawnRushMissions.WorkerCap, n);
-            holders = e;
-
-            // The rooks: 0.6 m/s for one, 1.1 for two or more, into the garage and latched there.
-            for (int k = 0; k < 2; k++)
-=======
             // R543: the sled's crew is as many as the team's size asks for (three to five), and no more count.
             pushers = Mathf.Min(crew, n);
             holders = e;
 
             // The rooks: 0.6 m/s for one, 1.1 for two or more, into the garage and latched there.
             for (int k = 0; k < count; k++)
->>>>>>> main
             {
                 if (garaged[k]) continue;
                 float r = rookN[k], v = r <= 0f ? 0f : r < 1f ? KingEscortPath.RookDragOne * r : Mathf.Min(KingEscortPath.RookDragTwo, KingEscortPath.RookDragOne + (KingEscortPath.RookDragTwo - KingEscortPath.RookDragOne) * (r - 1f));
@@ -531,25 +354,6 @@ namespace ChessFight.PawnRush
                 if (rookD[k] >= KingEscortPath.RookDrag - 1e-4f) garaged[k] = true;
             }
 
-<<<<<<< HEAD
-            // The sled: the speed table for (ours - half of theirs), slower on sand, never back, held at a rook.
-            float effective = Mathf.Max(0f, pushers - .5f * holders);
-            float speed = KingEscortPath.Speed(effective, KingEscortPath.IsSand(s));
-            if (speed > 0f)
-            {
-                float next = s + speed * dt;
-                for (int k = 0; k < 2; k++)
-                    if (!garaged[k]) next = Mathf.Min(next, KingEscortPath.RookStop(k));
-                s = Mathf.Max(s, Mathf.Min(KingEscortPath.Length, next));
-            }
-            Progress01 = Mathf.Min(.999f, s / KingEscortPath.Length);
-            if (!castling && s >= KingEscortPath.Length - 1e-3f)
-            {
-                castling = true;
-                castleAt = Time.time;
-            }
-            if (castling && Time.time - castleAt >= CastleSeconds) Complete();
-=======
             // The sled: the speed table for its crew's share pushing (theirs each take half a pusher off), slower on
             // sand, never back, held at a rook.
             float speed = KingEscortPath.Speed(pushers, holders, road.IsSand(s), crew);
@@ -563,7 +367,6 @@ namespace ChessFight.PawnRush
             Progress01 = Mathf.Min(.999f, s / road.Length);
             // R543: on the gold frame the escort is done (no castling: our rook tower is gone).
             if (s >= road.Length - 1e-3f) Complete();
->>>>>>> main
         }
 
         // ------------------------------------------------------------------ moments (every PC)
@@ -578,52 +381,16 @@ namespace ChessFight.PawnRush
             float speed = Time.deltaTime > 0f ? (shownS - lastS) / Time.deltaTime : 0f;
             lastS = shownS;
             bool moving = speed > .05f && !Completed;
-<<<<<<< HEAD
-            bool onSand = KingEscortPath.IsSand(shownS);
-
-            // The push ring: ours while pushed on, theirs blinking while held back.
-            bool held = holders > 0 && Mathf.Repeat(t * 3f, 1f) < .5f;
-            sledRing.enabled = pushers > 0 || held;
-=======
             bool onSand = road.IsSand(shownS);
 
             // The push ring: ours while pushed on, theirs blinking while held back.
             bool held = holders > 0 && Mathf.Repeat(t * 3f, 1f) < .5f;
             sledRing.enabled = !Completed && (pushers > 0 || held);
->>>>>>> main
             var rc = held ? station.Accent(Opponent) : station.Accent(station.Team);
             sledRing.startColor = sledRing.endColor = rc;
 
             // Moving: dust behind (sand: more, and sand-coloured), the drag loop pitched by speed.
             SledAt(shownS, out var dir);
-<<<<<<< HEAD
-            var behind = sledAt - transform.TransformDirection(dir) * (SledHalf + .1f) + Vector3.up * .05f;
-            if (moving && !onSand && t - dustAt >= .3f)
-            {
-                dustAt = t;
-                ArenaFx.Burst(behind, new[] { new Color(.8f, .72f, .6f) }, 3, .7f, .5f, .5f, .06f);
-            }
-            if (moving && onSand && t - sandAt >= .12f)
-            {
-                sandAt = t;
-                ArenaFx.Burst(behind, new[] { Arena.Hex("#D9C07A") }, 6, .9f, .7f, .5f, .06f);
-            }
-            if (moving)
-            {
-                if (drag == null || !drag.isPlaying) drag = ArenaFx.Hold("sfx_sled_drag", sledAt, 1f, .6f);
-                if (drag != null) { drag.transform.position = sledAt; drag.pitch = Mathf.Lerp(.8f, 1.2f, Mathf.Clamp01(speed / 1.1f)); }
-                if (onSand && (sand == null || !sand.isPlaying)) sand = ArenaFx.Hold("sfx_sand_crunch", sledAt, 1f, .6f);
-            }
-            if (!moving) { ArenaFx.Cut(drag); drag = null; }
-            if (!moving || !onSand) { ArenaFx.Cut(sand); sand = null; }
-
-            // The rooks: stopped in front of one, pushing one, one in its garage.
-            bool rookMoving = false;
-            for (int k = 0; k < 2; k++)
-            {
-                bool g = shownRook[k] >= KingEscortPath.RookDrag - .01f;
-                bool blocked = !g && !moving && Mathf.Abs(shownS - KingEscortPath.RookStop(k)) < .02f;
-=======
             var fwd = transform.TransformDirection(dir);
             fwd.y = 0f;
             fwd = fwd.sqrMagnitude > 1e-6f ? fwd.normalized : transform.forward;
@@ -665,13 +432,10 @@ namespace ChessFight.PawnRush
                 bool g = shownRook[k] >= KingEscortPath.RookDrag - .01f;
                 bool blocked = !g && !moving && Mathf.Abs(shownS - road.RookStop(k)) < .02f;
                 if (!g && Mathf.Abs(shownS - road.RookStop(k)) < .05f) atRook = true;
->>>>>>> main
                 if (blocked && !wasBlocked[k])
                 {
                     bumpAt = t;
                     ArenaFx.Sfx("sfx_sled_blocked", sledAt);
-<<<<<<< HEAD
-=======
                     // R688: the sled's front against the rook - brass sparks, marble chips. Once per 1.5 s at most
                     // (승규, a shot of a white blow-out in 8: "빛이 너무 강해" - `moving` flickers frame to frame while the
                     // team pushes on the rook, so `blocked` came back on and on and the flashes piled up).
@@ -680,7 +444,6 @@ namespace ChessFight.PawnRush
                         bumpFxAt = t;
                         Fx.Bump(sledAt + fwd * (SledHalf + .05f), fwd);
                     }
->>>>>>> main
                 }
                 wasBlocked[k] = blocked;
                 var ring = blocked && Mathf.Repeat(t / .5f, 1f) < .5f ? ringWarn : ringPlain;
@@ -690,9 +453,6 @@ namespace ChessFight.PawnRush
                 if (rv > .05f)
                 {
                     rookMoving = true;
-<<<<<<< HEAD
-                    if (Random.value < .2f) ArenaFx.Burst(rooks[k].transform.position + Vector3.up * .05f, new[] { new Color(.6f, .6f, .6f) }, 2, .5f, .4f, .4f, .05f);
-=======
                     movingAt = rooks[k].transform.position;
                     // R688: stone dust at its foot and marble grit skipping off, a few times a second.
                     if (t - grindAt[k] >= .14f)
@@ -700,20 +460,14 @@ namespace ChessFight.PawnRush
                         grindAt[k] = t;
                         Fx.Grind(rooks[k].transform.position, transform.TransformDirection(Groove(k)));
                     }
->>>>>>> main
                 }
                 if (g && !wasGaraged[k])
                 {
                     popAt[k] = t;
                     var at = World(stops[k].localPosition);
-<<<<<<< HEAD
-                    ArenaFx.Ring(at, 0f, 2f, .5f, Arena.Gold);
-                    ArenaFx.Burst(at + Vector3.up * .2f, new[] { Arena.Gold, new Color(.6f, .6f, .6f) }, 14, 1.6f, 1.6f, .7f, .08f);
-=======
                     // R688: no gold ring on the floor ("원은 사용 하지 않는 vfx") and no cube burst: a gold flash on the
                     // brass stop, brass sparks, the garage's dust shoved out, gold glints.
                     Fx.Latch(at, transform.TransformDirection(Groove(k)));
->>>>>>> main
                     ArenaFx.Sfx("sfx_latch", at);
                 }
                 wasGaraged[k] = g;
@@ -724,69 +478,15 @@ namespace ChessFight.PawnRush
                     stops[k].localPosition = new Vector3(sp.x, .1f + (pop < 1f ? .08f * Mathf.Sin(pop * Mathf.PI) : 0f), sp.z);
                 }
             }
-<<<<<<< HEAD
-            if (rookMoving)
-            {
-                if (stone == null || !stone.isPlaying) stone = ArenaFx.Hold("sfx_stone_drag", rooks[0].transform.position, 1f, .6f);
-            }
-            else { ArenaFx.Cut(stone); stone = null; }
-=======
             stone.Tick(rookMoving, "sfx_stone_drag", movingAt, t);
 
             // R688: the sled coming to rest on the open road (not at a rook: that is the bump; not on the frame: arrive).
             if (!rolling && wasRolling && !Completed && !atRook) Fx.Settle(sledAt + fwd * SledHalf, fwd, onSand);
->>>>>>> main
 
             // A bump when the sled hits a rook's stop: a 0.1 s jolt of its look.
             float bump = (t - bumpAt) / .1f;
             sledLook.localPosition = bumpAt >= 0f && bump < 1f ? new Vector3(0f, .04f * Mathf.Sin(bump * Mathf.PI), 0f) : Vector3.zero;
 
-<<<<<<< HEAD
-            Castle(t);
-        }
-
-        // At the gate: our rook tower jumps from g8 over the king to d8 in 1.3 s (3.2 m up, one turn round).
-        void Castle(float t)
-        {
-            if (tower == null) return;
-            if (castling && !wasCastling)
-            {
-                if (castleAt < 0f) castleAt = t;
-                var at = World(Cell("g8"));
-                ArenaFx.Beam(at, 1.2f, 1.8f, 7f, 1.3f, station.Accent(station.Team));
-                ArenaFx.Sfx("sfx_castle_whoosh", at);
-                landed = false;
-            }
-            wasCastling = castling;
-            var from = Cell("g8", .3f);
-            var to = Cell("d8");
-            if (!castling) { tower.localPosition = from; tower.localRotation = Quaternion.identity; return; }
-            float k = Mathf.Clamp01((t - castleAt) / CastleSeconds);
-            var p = Vector3.Lerp(from, to, k);
-            p.y += CastleApex * 4f * k * (1f - k);
-            tower.localPosition = p;
-            tower.localRotation = Quaternion.Euler(0f, 360f * k, 0f);
-            if (k >= 1f && !landed)
-            {
-                landed = true;
-                var at = World(to);
-                ArenaFx.Ring(at, 0f, 2.5f, .6f, station.Accent(station.Team));
-                ArenaFx.Burst(at + Vector3.up * .2f, new[] { station.Accent(station.Team), Arena.Gold }, 20, 2f, 2.5f, .9f, .1f);
-                ArenaFx.Sfx("sfx_castle_land", at);
-            }
-        }
-
-        // ------------------------------------------------------------------ the wire (7 bytes)
-
-        public override void WriteNet(ref NetBlock block)
-        {
-            block.U16(Mathf.Clamp(Mathf.RoundToInt(s * 1000f), 0, 65535));
-            block.U8(Mathf.RoundToInt(rookD[0] * 100f));
-            block.U8(Mathf.RoundToInt(rookD[1] * 100f));
-            block.U8((garaged[0] ? 1 : 0) | (garaged[1] ? 2 : 0) | (castling ? 4 : 0) | (KingEscortPath.IsSand(s) ? 8 : 0));
-            block.U8(Mathf.Min(15, pushers) | Mathf.Min(15, holders) << 4);
-            block.U8(Mathf.Min(15, rookPushers[0]) | Mathf.Min(15, rookPushers[1]) << 4);
-=======
             // The sled on its frame: its landing sound (every PC plays it when it sees the game done). R643: the team's
             // ring and burst round it went (승규 님 11-14, "8번 아직 파란색 폭죽 터지고"); the door's banners are the moment
             // (MiniGameProcessionGateFx).
@@ -827,28 +527,10 @@ namespace ChessFight.PawnRush
             block.U8(flags);
             block.U8(Mathf.Min(15, pushers) | Mathf.Min(15, holders) << 4);
             block.U16(who);
->>>>>>> main
         }
 
         public override void ReadNet(ref NetBlock block)
         {
-<<<<<<< HEAD
-            s = block.ReadU16() / 1000f;
-            rookD[0] = block.ReadU8() / 100f;
-            rookD[1] = block.ReadU8() / 100f;
-            int flags = block.ReadU8();
-            garaged[0] = (flags & 1) != 0;
-            garaged[1] = (flags & 2) != 0;
-            bool castle = (flags & 4) != 0;
-            if (castle && !castling) castleAt = Time.time;
-            castling = castle;
-            int who = block.ReadU8();
-            pushers = who & 15;
-            holders = who >> 4;
-            int rp = block.ReadU8();
-            rookPushers[0] = rp & 15;
-            rookPushers[1] = rp >> 4;
-=======
             int hostSeed = block.ReadU16();
             float hostS = block.ReadU16() / 1000f;
             int d0 = block.ReadU8(), d1 = block.ReadU8(), d2 = block.ReadU8();
@@ -890,31 +572,19 @@ namespace ChessFight.PawnRush
                 MiniGameModels.Apply(section);
                 MiniGameSectionBuilder.RefreshText(section);
             }
->>>>>>> main
         }
 
         public override void ResetGame()
         {
             base.ResetGame();
             s = shownS = lastS = 0f;
-<<<<<<< HEAD
-            for (int k = 0; k < 2; k++)
-=======
             for (int k = 0; k < MaxRooks; k++)
->>>>>>> main
             {
                 rookD[k] = shownRook[k] = lastRook[k] = 0f;
                 garaged[k] = wasGaraged[k] = wasBlocked[k] = false;
                 popAt[k] = -1f;
                 rookPushers[k] = 0;
             }
-<<<<<<< HEAD
-            castling = wasCastling = landed = false;
-            castleAt = -1f;
-            pushers = holders = 0;
-            if (sled != null) Place(0f, true);
-        }
-=======
             arrived = false;
             pushers = holders = 0;
             ResetFx();
@@ -969,6 +639,5 @@ namespace ChessFight.PawnRush
             voice = null;
             lastOn = -10f;
         }
->>>>>>> main
     }
 }

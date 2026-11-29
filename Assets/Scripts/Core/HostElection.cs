@@ -90,9 +90,6 @@ namespace ChessFight.Network
         // flicker, and nothing is simulated yet, so a move costs nothing. Mid-match,
         // when the host is struggling, only a clearly stronger machine takes over:
         // moving then costs a hitch.
-<<<<<<< HEAD
-        public const double StartMargin = 1.0, StruggleMargin = 1.5;
-=======
         // R536 (user 11-10: a better PC that comes into a running match takes the role at once): when the players in
         // a running match change, the best PC hosts as well - if it is LiveMargin better. Not 1.0: a move in a
         // running match is a hitch on every screen, and two PCs of one class measure a few percent apart from run to
@@ -104,7 +101,6 @@ namespace ChessFight.Network
         // tens of percent from one run to the next), so with no margin the role went back and forth between PCs of
         // one class whenever either was measured again.
         public const double WaitingMargin = 1.1;
->>>>>>> main
 
         public static double Rating(Candidate c)
         {
@@ -134,11 +130,7 @@ namespace ChessFight.Network
         // Unknown machines count as HostFitness.Unknown, as everywhere else.
         public static ulong StartHost(ulong self, IList<Candidate> candidates, double margin)
         {
-<<<<<<< HEAD
-            var alone = candidates.Select(c => c.BaseFitness > 0 ? new Candidate { Id = c.Id, Fitness = c.BaseFitness, BaseFitness = c.BaseFitness, PingMs = c.PingMs } : c).ToList();
-=======
             var alone = Alone(candidates);
->>>>>>> main
             var ranked = Rank(alone);
             if (ranked.Count == 0) return self;
             var current = alone.FirstOrDefault(c => c.Id == self);
@@ -147,8 +139,6 @@ namespace ChessFight.Network
             return Worth(current, best, margin) ? best.Id : self;
         }
 
-<<<<<<< HEAD
-=======
         // The candidates as their machines alone (the measured score in place of the live one), as StartHost compares them.
         static List<Candidate> Alone(IEnumerable<Candidate> candidates) =>
             candidates.Select(c => c.BaseFitness > 0 ? new Candidate { Id = c.Id, Fitness = c.BaseFitness, BaseFitness = c.BaseFitness, PingMs = c.PingMs } : c).ToList();
@@ -160,7 +150,6 @@ namespace ChessFight.Network
         // of handed on and everyone in it was sent off to find another.
         public static List<ulong> RankAlone(IEnumerable<Candidate> candidates) => Rank(Alone(candidates));
 
->>>>>>> main
         // Who takes over from a host that has stayed slow: the best-rated player
         // whose machine alone is clearly stronger, 0 when there is none. Machines
         // are compared, not current frame rates: a host is slow because it hosts,
@@ -249,8 +238,6 @@ namespace ChessFight.Network
             return host;
         }
 
-<<<<<<< HEAD
-=======
         // R644 (the waiting room): everyone who could take over from `leaving`, in order - Successor again and again,
         // each time without those already in line. A PC finds its own place in it: the first steps in at once, each
         // one after it waits its turn and passes over everyone before it that did not step in.
@@ -306,7 +293,6 @@ namespace ChessFight.Network
             return host;
         }
 
->>>>>>> main
         // R504: who passes `over` over: the next host after `leaving` once `over` is left out. Every PC that agrees
         // `over` has not stepped in reaches the same one.
         public static ulong PassOver(IEnumerable<ulong> published, ICollection<ulong> present, ulong leaving, ulong over, IEnumerable<Candidate> fallback) =>

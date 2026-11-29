@@ -16,12 +16,9 @@ namespace ChessFight.PawnRush
     //   V1 Motes    dust riding the flow
     // in place of the kit's wind picture (its gold air-stream rods and arrow tips: renderers off, the vent still toggles
     // them). Before the menu has been run the layers are made here from their shaders with VfxHazardLooks' values.
-<<<<<<< HEAD
-=======
     // R554 (승규 11-10 "지금 있는 거에서 A를 추가해", mockup A "휘어 보이는 공기"): on top of those, the blast as bent air
     // (VentWindHaze, Resources/PawnRushGrandStairHall/VentWindHaze.shader): the wall and the way behind it ripple through
     // a cone of air out of the fan, a little at its mouth through the warning, out to the way's far side as it blows.
->>>>>>> main
     [DisallowMultipleComponent]
     public sealed class VentWindFx : MonoBehaviour
     {
@@ -33,8 +30,6 @@ namespace ChessFight.PawnRush
         readonly List<VfxWindFlow> flows = new List<VfxWindFlow>();
         int made;
 
-<<<<<<< HEAD
-=======
         // R554 bent air: a box round the cone along the anchor's +z, its material driven by the vent's clock.
         const string HazeShader = "PawnRushGrandStairHall/VentWindHaze";
         const float HazeLength = 5.5f, HazeNear = .9f, HazeFar = 1.5f, HazeAxisHeight = 1.3f;
@@ -46,7 +41,6 @@ namespace ChessFight.PawnRush
         Renderer haze;
         Material hazeMaterial;
 
->>>>>>> main
         void Start()
         {
             vent = GetComponent<AirVent>();
@@ -81,8 +75,6 @@ namespace ChessFight.PawnRush
             }
             if (vent.WindVisual != null)
                 foreach (var r in vent.WindVisual.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
-<<<<<<< HEAD
-=======
             Haze(anchor);
         }
 
@@ -145,18 +137,13 @@ namespace ChessFight.PawnRush
         void OnDestroy()
         {
             if (hazeMaterial != null) Destroy(hazeMaterial);
->>>>>>> main
         }
 
         // A layer without its prefab: a mesh at the anchor with a material on its shader (a null mesh is the layer's own).
         T Made<T>(Transform anchor, string name, string shaderName, Mesh mesh) where T : Component
         {
-<<<<<<< HEAD
-            var shader = Shader.Find(shaderName);
-=======
             // R526: a player build keeps the shader through Resources/VfxShaderKeep (Shader.Find alone saw none there).
             var shader = VfxShaderKeep.Find(shaderName);
->>>>>>> main
             if (shader == null)
             {
                 Debug.LogWarning("[대계단 홀] 환풍기 바람 셰이더가 없습니다(" + shaderName + "): 메뉴 ChessFight/VFX/Hazard/Build를 한 번 누르세요");
@@ -188,10 +175,7 @@ namespace ChessFight.PawnRush
                 tau = Mathf.Repeat(into, cycle) - lead;
                 if (tau < 0f) tau += cycle;
             }
-<<<<<<< HEAD
-=======
             SeekHaze(tau, cycle);
->>>>>>> main
             if (swirl != null)
             {
                 swirl.warn = vent.WarningDuration;

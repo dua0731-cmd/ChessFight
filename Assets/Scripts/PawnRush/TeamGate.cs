@@ -21,12 +21,9 @@ namespace ChessFight.PawnRush
 
         public bool IsOpen => openedAt >= 0f;
 
-<<<<<<< HEAD
-=======
         // How long the full opening takes (D's portcullis rises slower, in time with its chain sound: R505).
         public float Seconds { get => seconds; set => seconds = Mathf.Max(.1f, value); }
 
->>>>>>> main
         void Awake()
         {
             body = GetComponent<Rigidbody>();
@@ -46,8 +43,6 @@ namespace ChessFight.PawnRush
             if (openedAt < 0f) lift = Mathf.Clamp(metres, 0f, rise);
         }
 
-<<<<<<< HEAD
-=======
         // Moves the shut door, and the place it opens from, by `delta` (world metres): A stands its door in its arch
         // (R506). Before Awake, Awake takes the moved place anyway.
         public void Shift(Vector3 delta)
@@ -57,7 +52,6 @@ namespace ChessFight.PawnRush
             if (body != null) body.position = transform.position;
         }
 
->>>>>>> main
         // A new round: shut, down.
         public void Close()
         {

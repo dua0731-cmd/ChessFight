@@ -5,11 +5,7 @@ namespace ChessFight.ProtectKing
 {
     // StateDrivenMover: proximity-operated reveal door for the offline war-room prototype.
     // Keep a broad occupancy volume around both leaves; never close on a body in the doorway.
-<<<<<<< HEAD
-    public sealed class HeadquartersPrivacyDoor : Obstacle
-=======
     public sealed class HeadquartersPrivacyDoor : RoyalLibraryObstacle
->>>>>>> main
     {
         [SerializeField] Rigidbody leftLeaf;
         [SerializeField] Rigidbody rightLeaf;
@@ -21,15 +17,12 @@ namespace ChessFight.ProtectKing
         Vector3 leftRest, rightRest, axis;
         float distance;
         double openUntil = double.NegativeInfinity;
-<<<<<<< HEAD
-=======
         // seoungtest R689 (the course as a Pawn Rush round section): the match's host (ObstacleClock.Authority) opens the
         // doors for the bodies it simulates and sends how far open they are (Opening, 0..1); another PC slides its leaves
         // to what it is handed (SetRemoteOpening) instead of judging the pawns it is drawn.
         float remoteTarget = -1;
         public float Opening => Mathf.Clamp01(distance / Mathf.Max(.01f, openDistance));
         public void SetRemoteOpening(float opening) => remoteTarget = Mathf.Clamp01(opening);
->>>>>>> main
         void Awake()
         {
             if (leftLeaf == null || rightLeaf == null || presenceVolume == null)
@@ -44,8 +37,6 @@ namespace ChessFight.ProtectKing
         }
         void FixedUpdate()
         {
-<<<<<<< HEAD
-=======
             if (!ObstacleClock.Authority && remoteTarget >= 0)
             {
                 distance = Mathf.MoveTowards(distance, remoteTarget * Mathf.Max(0, openDistance), Mathf.Max(.1f, moveSpeed) * 2 * Time.fixedDeltaTime);
@@ -53,7 +44,6 @@ namespace ChessFight.ProtectKing
                 rightLeaf.MovePosition(rightRest + axis * distance);
                 return;
             }
->>>>>>> main
             var s = presenceVolume.transform.lossyScale;
             int count = Physics.OverlapBoxNonAlloc(presenceVolume.transform.TransformPoint(presenceVolume.center),
                 Vector3.Scale(presenceVolume.size * .5f, new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z))),

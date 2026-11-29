@@ -21,22 +21,17 @@ namespace ChessFight.ProtectKing
         Rigidbody MainBody => driver.FollowTarget != null ? driver.FollowTarget.GetComponent<Rigidbody>() : null;
         public Vector3 Velocity => MainBody != null ? MainBody.linearVelocity : Vector3.zero;
         public bool CanReceiveObstacle => isActiveAndEnabled && hits != null && (MainBody == null || !MainBody.isKinematic);
-        public bool Grounded => TryGetGroundCollider(out _);
-        // Return the support used for grounding, rather than guessing a surface from hip position.
-        public bool TryGetGroundCollider(out Collider support)
+        public bool Grounded
         {
-            support = null;
-            if (!isActiveAndEnabled || Velocity.y > 1.5f) return false;
-            int n = Physics.SphereCastNonAlloc(Position + Vector3.up * .24f, .15f, Vector3.down,
-                groundHits, .4f, ~0, QueryTriggerInteraction.Ignore);
-            float nearest = float.PositiveInfinity;
-            for (int i = 0; i < n; i++)
+            get
             {
-                var hit = groundHits[i];
-                if (hit.collider.transform.IsChildOf(owner.transform) || hit.normal.y <= .55f || hit.distance >= nearest) continue;
-                nearest = hit.distance; support = hit.collider;
+                if (!isActiveAndEnabled || Velocity.y > 1.5f) return false;
+                int n = Physics.SphereCastNonAlloc(Position + Vector3.up * .24f, .15f, Vector3.down,
+                    groundHits, .4f, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                    if (!groundHits[i].collider.transform.IsChildOf(owner.transform) && groundHits[i].normal.y > .55f) return true;
+                return false;
             }
-            return support != null;
         }
         // The nearest support under the character, by the same cast as Grounded (the Royal Library's typewriter
         // keys read which key is under the feet; pr/2, brought to seoungtest 11-17).
@@ -88,17 +83,6 @@ namespace ChessFight.ProtectKing
             if (launcher != null) launcher.Launch(velocity);
             else hits.ApplyHit(velocity - Velocity,0,0,true);
         }
-<<<<<<< HEAD
-        public void LaunchWithAirControl(float upwardSpeed, float maxMoveSpeed, float acceleration)
-        {
-            if (!CanReceiveObstacle) return;
-            if (owner.GetComponent<IAirSteerableLaunchable>() is IAirSteerableLaunchable steerable)
-                steerable.LaunchWithAirControl(upwardSpeed, maxMoveSpeed, acceleration);
-            else
-                LaunchFromObstacle(Vector3.ProjectOnPlane(Velocity, Vector3.up) + Vector3.up * upwardSpeed);
-        }
-=======
->>>>>>> main
         // A wind that carries the character over the ground (AirVent.DriftSpeed): false when it is not that
         // kind of character or cannot be carried right now, and the vent pushes its bodies instead.
         public bool Blow(Vector3 velocity) => CanReceiveObstacle && wind != null && wind.Blow(velocity);

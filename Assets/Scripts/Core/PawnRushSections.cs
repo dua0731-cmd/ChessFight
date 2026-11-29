@@ -3,20 +3,11 @@ using System.Collections.Generic;
 
 namespace ChessFight.Network
 {
-<<<<<<< HEAD
-    // A Pawn Rush round is seven sections in a fixed order (2026-11-02 user: "장애물 구간 3개와 미니게임
-=======
     // A Pawn Rush round was seven sections in a fixed order (2026-11-02 user: "장애물 구간 3개와 미니게임
->>>>>>> main
     // 구간 3개, 마지막 구간 1개 총 7개의 구간이 한 판을 이룰거야 ... 해당 구간에서 나올 수 있는 프리팹 목록
     // 중 랜덤으로 한 가지 프리팹을 뽑아"): obstacle, mini-game, obstacle, mini-game, obstacle, mini-game,
     // final. Each slot draws one prefab from its own list. The draw is a seeded pure function so the host
     // draws once and every PC can check it. No Unity: tested by the Core tests.
-<<<<<<< HEAD
-    public static class PawnRushSections
-    {
-        public const int SlotCount = 7;
-=======
     //
     // R688 (the user, 2026-11-16, after the 6 vs 6 tests): six sections now. The room with the conveyor and the
     // cannons was taken for the ending, but it is one of the late obstacle sections (the king's war room, "후반
@@ -27,31 +18,17 @@ namespace ChessFight.Network
     public static class PawnRushSections
     {
         public const int SlotCount = 6;
->>>>>>> main
         public const int KindObstacle = 0, KindMiniGame = 1, KindFinal = 2;
 
         public static readonly int[] Kind =
         {
-<<<<<<< HEAD
-            KindObstacle, KindMiniGame, KindObstacle, KindMiniGame, KindObstacle, KindMiniGame, KindFinal,
-=======
             KindObstacle, KindMiniGame, KindObstacle, KindMiniGame, KindObstacle, KindFinal,
->>>>>>> main
         };
 
         // The obstacle slots follow the palace's three phases (concept art v2: 바깥뜰 1-x, 아랫궁 2-x, 윗궁 3-x).
         public static readonly string[] SlotNames =
         {
             "장애물 1 (초반 · 바깥뜰)", "미니게임 1", "장애물 2 (중반 · 아랫궁)", "미니게임 2",
-<<<<<<< HEAD
-            "장애물 3 (후반 · 윗궁)", "미니게임 3", "마지막 구간",
-        };
-
-        // One pick per slot. options[slot] lists the ids the slot may take (one id per prefab; the caller
-        // numbers them). An id offered to several slots (the three mini-game slots share their games) comes
-        // up at most once a round while the slot has another; the slot's pick of the previous round
-        // (last[slot]) is left out while it has another too. A slot with no options gets -1.
-=======
             "장애물 3 (후반 · 윗궁)", "엔딩 구간",
         };
 
@@ -69,7 +46,6 @@ namespace ChessFight.Network
             picks[last] = options[last][map - 1];
         }
 
->>>>>>> main
         public static int[] Choose(int seed, int[][] options, int[] last = null)
         {
             var picks = new int[options == null ? 0 : options.Length];
@@ -102,13 +78,10 @@ namespace ChessFight.Network
         // A section's own seed: the round's seed mixed with the slot number. Its obstacles mix in their own
         // number again (SeededSchedule.Hash), so no two streams in a round are the same.
         public static int SectionSeed(int roundSeed, int slot) => unchecked((int)SeededSchedule.Hash(roundSeed, slot + 1));
-<<<<<<< HEAD
-=======
 
         // R508: a match's round seed, the same on every PC without a packet - from the match's number, which every
         // member of the match room holds.
         public static int MatchSeed(ulong match) => unchecked((int)SeededSchedule.Hash(unchecked((int)(match ^ (match >> 32))), 0x4D41));
->>>>>>> main
     }
 
     // Grand stair hall team-size rules (level design v0.3 §6): with three or four a side only one wing opens

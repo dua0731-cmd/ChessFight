@@ -38,12 +38,6 @@ namespace ChessFight.RagdollLab
             if (mode == null || !SceneWantsLink() || FindFirstObjectByType<LabNetLink>() != null) return;
             if (HasArg("-labTrace")) Trace = true;
             int port = int.TryParse(Arg("-labLoopbackPort"), out int p) ? p : DefaultPort;
-<<<<<<< HEAD
-            if (mode == "host") StartHost(port);
-            else StartClient(Arg("-labLoopback", 2) ?? "127.0.0.1", port);
-        }
-
-=======
             if (mode == "host")
             {
                 var link = StartHost(port);
@@ -62,7 +56,6 @@ namespace ChessFight.RagdollLab
             Log("script from -labScript: " + Script(text));
         }
 
->>>>>>> main
         /// <summary>Host a loopback match here (any other link in the scene is closed first).</summary>
         public static LoopbackLabLink StartHost(int port = DefaultPort) => Launch(true, "", port);
 

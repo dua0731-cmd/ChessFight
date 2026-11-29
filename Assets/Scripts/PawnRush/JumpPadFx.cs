@@ -11,21 +11,13 @@ namespace ChessFight.PawnRush
     //           gold motes drift up the same way, a warm light over it
     //   launch  a shock ring across the deck, sparks thrown out and up, light streaks shot along the launch, the light
     //           and the arrow flash
-<<<<<<< HEAD
-    // The launch itself is the host's (JumpPad.Launch); every PC sees a pawn land on the pad, so each one fires
-=======
     // The launch itself is the host's (ObstacleSurface.Apply); every PC sees a pawn land on the pad, so each one fires
->>>>>>> main
     // the burst when it sees a pawn arrive on the deck - no packet. Pictures only: no collider, nothing it moves.
     // R404 (승규 11-04, a shot of the pad's round gold ring: "이 점프 발판 vfx를 발판 모양에 맞게 사각형으로 해"): the
     // glow ring and the launch's shock ring are rounded squares on the deck's own axes (the glow hugging its 3 m edge),
     // and the sparks fly out square to the deck's four edges instead of in a circle.
-<<<<<<< HEAD
-    public sealed class JumpPadFx : MonoBehaviour
-=======
     // R562: the launch and landing sounds and the landing's burst are in JumpPadFx.Land.cs.
     public sealed partial class JumpPadFx : MonoBehaviour
->>>>>>> main
     {
         const float Deck = .41f, Side = 3f, Rearm = .3f;
         static readonly Color Gold = new Color(1f, .74f, .32f), Ember = new Color(1f, .45f, .12f);
@@ -51,13 +43,8 @@ namespace ChessFight.PawnRush
         void Start()
         {
             block = new MaterialPropertyBlock();
-<<<<<<< HEAD
-            var surface = GetComponent<ChessFight.ProtectKing.JumpPad>();
-            if (surface != null && surface.LaunchVelocity.sqrMagnitude > .01f) launch = surface.LaunchVelocity.normalized;
-=======
             var surface = GetComponent<ObstacleSurface>();
             if (surface != null && surface.launchVelocity.sqrMagnitude > .01f) launch = surface.launchVelocity.normalized;
->>>>>>> main
             pad = GetComponentInChildren<BoxCollider>();
             FindArrow();
             Textures();
@@ -116,10 +103,7 @@ namespace ChessFight.PawnRush
             lamp.color = new Color(1f, .66f, .32f);
             lamp.range = 6f;
             lamp.shadows = LightShadows.None;
-<<<<<<< HEAD
-=======
             StartLanding();
->>>>>>> main
         }
 
         void Update()
@@ -160,10 +144,7 @@ namespace ChessFight.PawnRush
                 block.Clear();
             }
             Watch(t);
-<<<<<<< HEAD
-=======
             Follow(t);
->>>>>>> main
         }
 
         // A pawn arriving on the deck (the host launches it the same physics step): the burst, once per arrival.
@@ -178,12 +159,6 @@ namespace ChessFight.PawnRush
             {
                 var actor = ImportedObstacleActor.Find(hits[i]);
                 if (actor == null || actor.Position.y < box.max.y - .2f || actor.Position.y > box.max.y + .4f) continue;
-<<<<<<< HEAD
-                if (!lastSeen.TryGetValue(actor, out float last) || t - last > Rearm) fire = true;
-                lastSeen[actor] = t;
-            }
-            if (fire) Burst(t);
-=======
                 if (!lastSeen.TryGetValue(actor, out float last) || t - last > Rearm)
                 {
                     fire = true;
@@ -196,7 +171,6 @@ namespace ChessFight.PawnRush
                 Burst(t);
                 PlayLaunch();
             }
->>>>>>> main
         }
 
         void Burst(float t)

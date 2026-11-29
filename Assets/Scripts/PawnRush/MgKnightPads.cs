@@ -9,14 +9,6 @@ namespace ChessFight.PawnRush
     // stood up again, eight directions were fiddly, the islands were a mess and not fun; "jump pads with no
     // direction, only height, floor only on the knight's path, water elsewhere, dive onto things to take them").
     //
-<<<<<<< HEAD
-    // Floor only on eight board squares that follow one another by a knight's move (KnightRoute: d1 at the
-    // entrance to f8 by the gate); water everywhere else. In the middle of every square a gold pad: Space on it is
-    // a much higher jump that keeps the pawn's own run (no aiming - run the way you want and jump), and a dive in
-    // the air carries it the rest of the way to the next square. On six squares stand the other side's pieces; a
-    // dive onto one (or landing on it from a pad jump) takes it. Six taken: the gate opens. A fall puts the pawn
-    // back on the south floor after 1.2 s afloat (MgWaterReturn).
-=======
     // Floor only on tubs a knight's move apart; water everywhere else. In the middle of every tub a gold pad: Space on
     // it is a much higher jump that keeps the pawn's own run (no aiming - run the way you want and jump), and a dive
     // in the air carries it the rest of the way to the next tub. On some tubs stand the other side's pieces; a pawn
@@ -32,17 +24,12 @@ namespace ChessFight.PawnRush
     //     eight seconds more) and sinks again when they are not; once the game is done it stays up, the way to the gate;
     //   - easier: larger tubs (2.4 to 2.6 m), a wider pad, a longer reach, and a pawn that falls in the water starts
     //     again from the last tub it stood on (MgWaterReturn.ReturnPoint), not from the entrance floor.
->>>>>>> main
     //
     // Physics and the network: the jump is the lab's launch (ILaunchable.Launch: the run plus 7 m/s up), given on
     // the host from the jump the host reads (MiniGameHooks.JumpIntercept); the flight and the dive are the
     // ragdoll's own, seen by everyone in the snapshots. The pieces are kinematic and never pushed. The host sends
-<<<<<<< HEAD
-    // which pieces are taken, a launch counter and the pad it was on (3 bytes); every PC plays the moments.
-=======
     // which pieces are taken, a launch counter and the pad it was on, which gold tubs are pressed and how far up the
     // king's tub is (5 bytes); every PC plays the moments and moves the king's tub from that.
->>>>>>> main
     public sealed class MgKnightPads : MiniGameBase, IProgressCount
     {
         public const float Surface = -.6f, Bottom = -1.8f, South = 2.1f, North = 19.3f, PieceHeight = 1.1f;
@@ -54,23 +41,6 @@ namespace ChessFight.PawnRush
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => live.Clear();
 
-<<<<<<< HEAD
-        int taken, launches, launchSquare;
-        readonly Dictionary<ICharacterDriver, float> jumpedAt = new Dictionary<ICharacterDriver, float>();
-
-        // The look.
-        Transform[] pads;
-        Transform[] pieces;
-        Collider[] pieceColliders;
-        readonly float[] takenAt = new float[6];
-        readonly Vector3[] takenFrom = new Vector3[6], takenDir = new Vector3[6];
-        readonly bool[] splashed = new bool[6];
-        readonly float[] bounceAt = new float[8];
-        int shownTaken, shownLaunches;
-
-        public int Done { get { int n = 0; for (int b = taken; b != 0; b &= b - 1) n++; return n; } }
-        public int Total => KnightRoute.PieceSquares.Length;
-=======
         // This game's road (its roads, the tubs' size, the pieces on them).
         KnightRoad road = KnightRoad.Baseline;
         public KnightRoad Road => road;
@@ -119,7 +89,6 @@ namespace ChessFight.PawnRush
         /// <summary>The king's tub, 0 under the water .. 1 level with the others (the checks).</summary>
         public float KingRaise => raise;
         public int PressedTubs => pressed;
->>>>>>> main
 
         public static MgKnightPads Build(CourseBuilder b, MissionStation station)
         {
@@ -135,65 +104,6 @@ namespace ChessFight.PawnRush
 
         void Make(CourseBuilder b)
         {
-<<<<<<< HEAD
-            // The south floor (the way in and the promotion pad) and a strip by the gate; water between them.
-            MissionGames.Floor(b, 0f, South);
-            // The strip runs from the gate (v -3.2) to f8 (v 4.4), mirrored for black.
-            float m = MiniGameParts.Mirror(station), v0 = Mathf.Min(-3.2f * m, 4.4f * m), v1 = Mathf.Max(-3.2f * m, 4.4f * m);
-            b.Box("Gate strip", new Vector3(v0, -1f, North), new Vector3(v1, 0f, 20f),
-                station.PalaceStyle ? MiniGamePalaceArt.DaisMaterial(PawnRushMissions.KnightPads) : Arena.DaisMaterial).AddComponent<CourseFloor>();
-            var stone = Arena.Lit("M_MoatStone", Arena.Hex("#6E6A64"), 0f, .9f);
-            b.Box("Water bottom", new Vector3(-10f, Bottom - 1f, South), new Vector3(10f, Bottom, North), stone, true);
-            b.Box("Water wall S", new Vector3(-10f, Bottom, South - .1f), new Vector3(10f, 0f, South), stone, true);
-            b.Box("Water wall N", new Vector3(-10f, Bottom, North), new Vector3(10f, -Arena.DaisHeight, North + .1f), stone, true);
-            b.Box("Water wall W", new Vector3(-10f, Bottom, South), new Vector3(-9.9f, -Arena.DaisHeight, North), stone, true);
-            b.Box("Water wall E", new Vector3(9.9f, Bottom, South), new Vector3(10f, -Arena.DaisHeight, North), stone, true);
-            Arena.Picture(b.parent, "Water", new Vector3(-9.9f, Surface - .05f, South), new Vector3(9.9f, Surface, North), MapLook.Water != null ? MapLook.Water : Arena.Glow(new Color(.35f, .62f, .78f, .6f)));
-            MgWaterReturn.Make(transform, station, Surface, Bottom, South, North);
-
-            // The road: eight squares standing out of the water on their own pillars, numbered, each with a pad.
-            var padMat = Arena.Lit("M_KnightPad", Arena.Hex("#D9CDB4"), 0f, .6f);
-            var spring = Arena.Lit("M_PadSpring", new Color(.55f, .55f, .58f), 0f, .4f);
-            float h = KnightRoute.SquareSize * .5f;
-            pads = new Transform[KnightRoute.Squares.Length];
-            for (int i = 0; i < KnightRoute.Squares.Length; i++)
-            {
-                string name = KnightRoute.Squares[i];
-                PawnRushBoard.Parse(name, out int f, out int r);
-                var c = Square(name);
-                b.Box("Road " + name, c + new Vector3(-h, Bottom, -h), c + new Vector3(h, 0f, h), Arena.Wood(PawnRushBoard.IsLight(f, r)), true).AddComponent<CourseFloor>();
-                foreach (var side in new[] { new Vector3(-h, 0f, -h), new Vector3(-h, 0f, h - .08f) })
-                    Arena.Picture(b.parent, "Road rim", c + side, c + side + new Vector3(2f * h, .03f, .08f), Arena.TrimGold);
-                foreach (var side in new[] { new Vector3(-h, 0f, -h), new Vector3(h - .08f, 0f, -h) })
-                    Arena.Picture(b.parent, "Road rim", c + side, c + side + new Vector3(.08f, .03f, 2f * h), Arena.TrimGold);
-                // The pad: a disc on a spring, a gold ring; Space here jumps high (any way the pawn runs).
-                var pad = new GameObject("Jump pad " + name).transform;
-                pad.SetParent(b.parent, false);
-                pad.localPosition = c;
-                MiniGameParts.Part(pad, PrimitiveType.Cylinder, new Vector3(0f, .03f, 0f), new Vector3(1.3f, .03f, 1.3f), spring);
-                MiniGameParts.Part(pad, PrimitiveType.Cylinder, new Vector3(0f, .08f, 0f), new Vector3(1.2f, .02f, 1.2f), padMat);
-                MiniGameParts.Loop(pad, "Pad ring", new Vector3(0f, .11f, 0f), KnightRoute.PadRadius, .08f, Arena.Gold);
-                pads[i] = pad;
-                var number = Arena.Text(b.parent, "Road number", c + new Vector3(0f, .04f, -h + .3f), .35f, Arena.Gold);
-                number.text = (i + 1).ToString();
-                number.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            }
-
-            // The other side's pieces, one on each of six squares, a little off the pad.
-            var them = Opponent;
-            pieces = new Transform[KnightRoute.PieceSquares.Length];
-            pieceColliders = new Collider[pieces.Length];
-            for (int i = 0; i < pieces.Length; i++)
-            {
-                var go = MiniGameParts.Piece(b.parent, "Piece " + KnightRoute.PieceSquares[i], KnightRoute.PieceKinds[i], PieceHeight, MiniGameParts.PieceMaterial(them), station.Accent(them), true, .3f);
-                go.transform.localPosition = Square(KnightRoute.PieceSquares[i]) + new Vector3(.55f, 0f, .55f);
-                pieces[i] = go.transform;
-                pieceColliders[i] = go.GetComponent<Collider>();
-                takenAt[i] = -10f;
-            }
-        }
-
-=======
             road = KnightRoad.For(station.TeamSize);
             // The south floor (the way in and the promotion pad) and a strip by the gate; water between them.
             MissionGames.Floor(b, 0f, South);
@@ -300,7 +210,6 @@ namespace ChessFight.PawnRush
             i == road.KingPiece ? kingRest + Vector3.down * (KnightRoad.SunkDepth * (1f - shownRaise))
                                 : Square(road.PieceSquares[i]) + new Vector3(.55f, 0f, .55f);
 
->>>>>>> main
         void OnEnable()
         {
             if (!live.Contains(this)) live.Add(this);
@@ -334,10 +243,6 @@ namespace ChessFight.PawnRush
                 var run = driver is IMiniGamePawn p ? p.HipsVelocity : Vector3.zero;
                 run.y = 0f;
                 launchable.Launch(run + transform.up * KnightRoute.PadUp);
-<<<<<<< HEAD
-                jumpedAt[driver] = Time.time;
-=======
->>>>>>> main
                 launches = (launches + 1) & 255;
                 launchSquare = i;
                 return true;
@@ -345,29 +250,6 @@ namespace ChessFight.PawnRush
             return false;
         }
 
-<<<<<<< HEAD
-        // ------------------------------------------------------------------ host: taking pieces
-
-        void FixedUpdate()
-        {
-            if (Remote || Completed || station == null || pieces == null) return;
-            float t = Time.time;
-            foreach (var p in station.Pawns())
-            {
-                if (!p.Own) continue;
-                var mg = p.Driver as IMiniGamePawn;
-                bool padJump = jumpedAt.TryGetValue(p.Driver, out float at) && t - at < KnightRoute.JumpCatch;
-                bool diving = mg != null && mg.Diving;
-                float speed = MiniGameParts.FlatSpeed(mg != null ? mg.HipsVelocity : p.Velocity);
-                for (int i = 0; i < pieces.Length; i++)
-                {
-                    if ((taken >> i & 1) != 0) continue;
-                    if (p.Local.y > PieceHeight + 1f || p.Local.y < -.5f) continue;
-                    if (!KnightRoute.Takes(MiniGameParts.Flat(p.Local, pieces[i].localPosition), diving, speed, padJump)) continue;
-                    taken |= 1 << i;
-                }
-            }
-=======
         // R686: where a pawn that fell in the water starts again (this game's frame): the last tub of the roads it
         // stood on, or the entrance floor if it has stood on none (MgWaterReturn asks, on the host).
         Vector3 ReturnPoint(ICharacterDriver driver) =>
@@ -491,19 +373,14 @@ namespace ChessFight.PawnRush
             if (KnightRoad.HeldUp(t - togetherAt)) pressed |= 4;
             raise = KnightRoad.Raise(raise, (pressed & 4) != 0 || Completed, Time.fixedDeltaTime);
             if (Completed) return;
->>>>>>> main
             Progress01 = Done / (float)Total;
             if (Done >= Total) Complete();
         }
 
         // ------------------------------------------------------------------ moments (every PC)
 
-<<<<<<< HEAD
-        // StateDrivenMover: the pieces go when the host says they are taken; the pads bounce on the host's launches.
-=======
         // StateDrivenMover: the pieces go when the host says they are taken; the pads bounce on the host's launches;
         // the gold tubs' rings and the king's piece follow the pressed state.
->>>>>>> main
         void Update()
         {
             if (pieces == null) return;
@@ -514,8 +391,6 @@ namespace ChessFight.PawnRush
                 if (now && !was) Take(i);
                 if (!now && was) Restore(i);
                 if (now) Fly(i, t);
-<<<<<<< HEAD
-=======
                 else if (i == road.KingPiece) pieces[i].localPosition = PieceRest(i);     // rides its tub
                 // R687: the mark over a piece still to take turns and bobs (the king's goes down and up with its tub)
                 if (marks[i] == null) continue;
@@ -523,7 +398,6 @@ namespace ChessFight.PawnRush
                 if (now) continue;
                 marks[i].localPosition = pieces[i].localPosition + Vector3.up * (PieceHeight + .55f + .08f * Mathf.Sin(t * 3f + i));
                 marks[i].localRotation = Quaternion.Euler(0f, t * 120f + i * 40f, 0f);
->>>>>>> main
             }
             shownTaken = taken;
             if (launches != shownLaunches)
@@ -533,17 +407,11 @@ namespace ChessFight.PawnRush
                 {
                     bounceAt[launchSquare] = t;
                     var at = World(pads[launchSquare].localPosition);
-<<<<<<< HEAD
-                    ArenaFx.Burst(at + Vector3.up * .1f, new[] { new Color(.8f, .72f, .6f), Arena.Gold }, 8, 1.4f, 1.5f, .5f, .07f);
-                    ArenaFx.Ring(at, 0f, 1.6f, .5f, Arena.Gold);
-                    ArenaFx.Sfx("sfx_pad_launch", at);
-=======
                     // J's soapy jet (MiniGameLaundryFx; R688: always J's own, never the shared burst and ring)
                     Fx?.PadLaunch(at);
                     // R688 (seoungtest, 승규 "넣어줘" to the silent pad jet): sfx_pad_launch never existed, so the garden's
                     // jump-pad splash (PawnRushGardenSfx/PadSplash) plays for the soapy jet
                     ArenaFx.Sfx("sfx_pad_launch", at, volume: .8f, fallbackPath: "PawnRushGardenSfx/PadSplash");
->>>>>>> main
                 }
             }
             for (int i = 0; i < pads.Length; i++)
@@ -552,10 +420,6 @@ namespace ChessFight.PawnRush
                 float y = k >= 0f && k < 1f ? 1f + .8f * Mathf.Sin(k * Mathf.PI) : 1f;
                 pads[i].localScale = new Vector3(1f, y, 1f);
             }
-<<<<<<< HEAD
-        }
-
-=======
             Pressing(t);
         }
 
@@ -637,17 +501,12 @@ namespace ChessFight.PawnRush
         internal static void BubbleSound(Vector3 at, float volume) =>
             ArenaFx.Sfx("sfx_laundry_bubbles_" + Random.Range(1, 3), at, volume: volume);
 
->>>>>>> main
         void Take(int i)
         {
             takenAt[i] = Time.time;
             takenFrom[i] = pieces[i].localPosition;
             // Knocked away from the nearest pawn this PC draws (toward the water).
-<<<<<<< HEAD
-            var away = takenFrom[i] - Square(KnightRoute.PieceSquares[i]);
-=======
             var away = takenFrom[i] - (i == road.KingPiece ? kingRest + Vector3.back : Square(road.PieceSquares[i]));
->>>>>>> main
             float best = 3f;
             foreach (var p in station.Pawns())
             {
@@ -659,13 +518,8 @@ namespace ChessFight.PawnRush
             splashed[i] = false;
             if (pieceColliders[i] != null) pieceColliders[i].enabled = false;
             var at = World(takenFrom[i] + Vector3.up * .6f);
-<<<<<<< HEAD
-            ArenaFx.Burst(at, new[] { MiniGameParts.PieceColor(Opponent), station.Accent(Opponent), Arena.Gold }, 22, 2.4f, 3f, 1f, .1f);
-            ArenaFx.Ring(World(takenFrom[i] + Vector3.up * .05f), 0f, 1.8f, .5f, Arena.Gold);
-=======
             // J's cotton, lint and soapy water, and the gold mark going out in a glint (R688: never the shared burst and ring)
             Fx?.PieceTaken(World(takenFrom[i]), transform.TransformDirection(takenDir[i]));
->>>>>>> main
             ArenaFx.Sfx("sfx_ep_capture", at, pitch: Mathf.Pow(2f, (Done - Total) / 12f));
         }
 
@@ -673,12 +527,8 @@ namespace ChessFight.PawnRush
         void Fly(int i, float t)
         {
             float k = Mathf.Clamp01((t - takenAt[i]) / 1f);
-<<<<<<< HEAD
-            var to = takenFrom[i] + takenDir[i] * 3f + Vector3.up * (Surface - .2f);
-=======
             var to = takenFrom[i] + takenDir[i] * 3f;
             to.y = Surface - .2f;
->>>>>>> main
             var p = Vector3.Lerp(takenFrom[i], to, k);
             p.y += 1.6f * 4f * k * (1f - k);
             if (k >= 1f) p.y -= Mathf.Min(1.5f, (t - takenAt[i] - 1f) * .8f);
@@ -688,45 +538,29 @@ namespace ChessFight.PawnRush
             {
                 splashed[i] = true;
                 var at = World(new Vector3(to.x, Surface, to.z));
-<<<<<<< HEAD
-                ArenaFx.Burst(at, new[] { Arena.Hex("#7FC8E8"), Color.white }, 16, 1.4f, 4f, .8f, .07f);
-                ArenaFx.Sfx("sfx_splash", at, volume: .7f);
-=======
                 Fx?.Splash(at, .7f);
                 SplashSound(at, .6f);   // R688: was a missing sfx_splash (silent)
                 BubbleSound(at, .4f);
->>>>>>> main
             }
         }
 
         void Restore(int i)
         {
-<<<<<<< HEAD
-            pieces[i].localPosition = Square(KnightRoute.PieceSquares[i]) + new Vector3(.55f, 0f, .55f);
-=======
             pieces[i].localPosition = PieceRest(i);
->>>>>>> main
             pieces[i].localRotation = Quaternion.identity;
             if (pieceColliders[i] != null) pieceColliders[i].enabled = true;
             takenAt[i] = -10f;
         }
 
-<<<<<<< HEAD
-        // ------------------------------------------------------------------ the wire (3 bytes)
-=======
         // ------------------------------------------------------------------ the wire (5 bytes)
->>>>>>> main
 
         public override void WriteNet(ref NetBlock block)
         {
             block.U8(taken);
             block.U8(launches);
             block.U8(launchSquare);
-<<<<<<< HEAD
-=======
             block.U8(pressed);
             block.U8(Mathf.RoundToInt(Mathf.Clamp01(raise) * 255f));
->>>>>>> main
         }
 
         public override void ReadNet(ref NetBlock block)
@@ -734,20 +568,14 @@ namespace ChessFight.PawnRush
             taken = block.ReadU8();
             launches = block.ReadU8();
             launchSquare = block.ReadU8();
-<<<<<<< HEAD
-=======
             pressed = block.ReadU8() & 7;
             raise = block.ReadU8() / 255f;
->>>>>>> main
         }
 
         public override void ResetGame()
         {
             base.ResetGame();
             taken = 0;
-<<<<<<< HEAD
-            jumpedAt.Clear();
-=======
             pressed = 0;
             raise = 0f;
             stoodAt[0] = stoodAt[1] = -100f;
@@ -755,7 +583,6 @@ namespace ChessFight.PawnRush
             lastTub.Clear();
             fallingSince.Clear();
             landedAt.Clear();
->>>>>>> main
         }
     }
 }

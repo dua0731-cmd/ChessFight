@@ -1,47 +1,38 @@
-using UnityEngine;
+using System;
 using ChessFight.Gameplay;
-
+using UnityEngine;
 namespace ChessFight.ProtectKing
 {
-    // Shared Rigidbody transport; parameters belong to concrete obstacle classes.
-    // Reads ObstacleClock through SharedTime, independent of execution order.
-    public abstract class ObstacleMotion : Obstacle
+    public enum MotionKind { Translate, Rotate, Gate }
+    [RequireComponent(typeof(Rigidbody))]
+    public sealed class ObstacleMotion : MonoBehaviour
     {
-        Rigidbody body;
-        ImportedMovingSurface surface;
-        protected Vector3 Origin { get; private set; }
-        protected Quaternion RestRotation { get; private set; }
-        public virtual float KnockbackForce => 0f;
-        public virtual float UpwardForce => 0f;
-        public virtual float HitCooldown => .35f;
-
-        protected virtual Rigidbody MotionBody => GetComponent<Rigidbody>();
-
-        protected virtual void Awake()
+        public MotionKind kind;
+        public Vector3 axis=Vector3.right;
+        public float distance=4,period=5,phase,degreesPerSecond=60;
+        public bool shove=true,useLocalTranslationAxes;
+        Rigidbody body; ImportedMovingSurface surface;
+        Vector3 origin; Quaternion rotation;
+        void Awake()
         {
-            body = MotionBody;
-            if (body == null) body = gameObject.AddComponent<Rigidbody>();
-            body.isKinematic = true; body.useGravity = false;
-            body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            Origin = body.position; RestRotation = body.rotation;
-            ImportedMovingSurface.Bind(body, Evaluate, () => isActiveAndEnabled);
-            surface = body.GetComponent<ImportedMovingSurface>();
-            var first = Evaluate(SharedTime); body.position = first.position; body.rotation = first.rotation;
+            body=GetComponent<Rigidbody>(); body.isKinematic=true; body.useGravity=false;
+            body.interpolation=RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode=CollisionDetectionMode.ContinuousSpeculative;
+            origin=transform.position; rotation=transform.rotation;
+            ImportedMovingSurface.Bind(body,Evaluate,()=>isActiveAndEnabled);
+            surface=GetComponent<ImportedMovingSurface>();
+            var first=Evaluate(ObstacleClock.Now);body.position=first.position;body.rotation=first.rotation;
         }
-        protected abstract Pose Evaluate(double time);
-        protected void FixedUpdate()
+        Pose Evaluate(double time)
         {
-            var pose = Evaluate(SharedTime);
-            body.MovePosition(pose.position); body.MoveRotation(pose.rotation);
+            var unit=axis.sqrMagnitude>.001f?axis.normalized:Vector3.right;
+            if(kind!=MotionKind.Rotate && useLocalTranslationAxes)unit=rotation*unit;
+            if(kind==MotionKind.Rotate)return new Pose(origin,rotation*Quaternion.AngleAxis((float)((time*degreesPerSecond+phase*360)%360),unit));
+            float wave=(float)Math.Sin((time/Math.Max(.5f,period)+phase)%1 * Math.PI*2);
+            float fraction=kind==MotionKind.Gate?Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.35f,.35f,wave)):wave;
+            return new Pose(origin+unit*(distance*fraction),rotation);
         }
-        public Vector3 PointVelocity(Vector3 point) => surface != null ? surface.PointVelocity(point) : Vector3.zero;
-        protected Vector3 TranslationAxis(Vector3 axis, bool local)
-        {
-            var unit = axis.sqrMagnitude > .001f ? axis.normalized : Vector3.right;
-            return local ? RestRotation * unit : unit;
-        }
-        protected static float Wave(double time, float period, float phase) =>
-            (float)System.Math.Sin((time / System.Math.Max(.5f, period) + phase) % 1 * System.Math.PI * 2);
+        void FixedUpdate(){var pose=Evaluate(ObstacleClock.Now);body.MovePosition(pose.position);body.MoveRotation(pose.rotation);}
+        public Vector3 PointVelocity(Vector3 point)=>surface!=null?surface.PointVelocity(point):Vector3.zero;
     }
 }

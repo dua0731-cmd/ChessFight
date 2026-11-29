@@ -61,11 +61,7 @@ namespace ChessFight.Game
             shownAt = Time.unscaledTime;
             // The opening logo, once per run; the title counts its minimum time
             // from when the logo is gone.
-<<<<<<< HEAD
-            LogoIntro.Play(() => { logoDone = true; shownAt = Time.unscaledTime; });
-=======
             LogoIntro.Play(() => { logoDone = true; shownAt = Time.unscaledTime; LobbyMusic.Begin(); });   // R654: the music with the title
->>>>>>> main
         }
 
         void Update()
@@ -84,12 +80,8 @@ namespace ChessFight.Game
             // Nothing here takes input under the logo, the transition or the name
             // screen opened by "이름 바꾸기", or once the player has moved on.
             if (!logoDone || SceneTransition.Busy || NameChange.Showing || left) { armed = false; return; }
-<<<<<<< HEAD
-            if (LegacyKeys.Down(KeyCode.Escape)) SettingsWindow.Toggle();
-=======
             // R794 (user 11-23, "인트로에서는 설정창 못하게 막아"): Esc no longer opens the settings window on the title
             // screen (R64 had it); the lobby's Esc and the in-game menu still do.
->>>>>>> main
             if (nameScreen != null) return;
 
             if (leaveAt >= 0)
@@ -106,11 +98,7 @@ namespace ChessFight.Game
                 else if (Released(rename))
                 {
                     armed = false;
-<<<<<<< HEAD
-                    NameChange.Begin(Fraction(rename), () => Fraction(rename), "시작 화면");
-=======
                     NameChange.Begin(Fraction(rename), () => Fraction(rename), Loc.T("시작 화면"));
->>>>>>> main
                 }
             }
         }
@@ -183,11 +171,7 @@ namespace ChessFight.Game
             leaveAt = -1;
             var from = Fraction(press);
             if (PlayerProfile.HasName) { GoToLobby(from); return; }
-<<<<<<< HEAD
-            SceneTransition.Run("이름 설정", from, ShowNameScreen, () => nameScreen != null && nameScreen.Ready,
-=======
             SceneTransition.Run(Loc.T("이름 설정"), from, ShowNameScreen, () => nameScreen != null && nameScreen.Ready,
->>>>>>> main
                                 () => nameScreen != null ? nameScreen.PawnAt : new Vector2(.5f, .5f));
         }
 
@@ -220,23 +204,17 @@ namespace ChessFight.Game
 
         // The lobby loads behind the board; the board opens on the player's own
         // piece once the lobby has built its stage.
-<<<<<<< HEAD
-=======
         // R841 (user 11-25 "위치는 이름을 입력 한 후 튜토리얼 씬에 할 수 있게"; Docs/Player/TUTORIAL_DESIGN_v0.1.md 7): a PC
         // that has not finished or skipped the tutorial goes to the Tutorial scene first - after the name screen the first
         // time, straight from the start plate when the name is already there (a game quit halfway through it) - and
         // the tutorial goes on to the lobby itself. Not when the player is already with someone (started from an
         // invite): the tutorial must never stand between a player and the friends waiting.
->>>>>>> main
         void GoToLobby(Vector2 from)
         {
             if (left) return;
             left = true;
             AsyncOperation load = null;
             int loadedFrame = -1;
-<<<<<<< HEAD
-            SceneTransition.Run("로비", from,
-=======
             if (TutorialFirst())
             {
                 SceneTransition.Run(Loc.T("튜토리얼"), from,
@@ -252,7 +230,6 @@ namespace ChessFight.Game
                 return;
             }
             SceneTransition.Run(Loc.T("로비"), from,
->>>>>>> main
                 () => load = SceneManager.LoadSceneAsync(SceneNames.Lobby),
                 () =>
                 {
@@ -264,8 +241,6 @@ namespace ChessFight.Game
                 LobbyPlayerAt);
         }
 
-<<<<<<< HEAD
-=======
         // The tutorial comes first: not done at this PC, the scene is in this build, and the player is alone.
         static bool TutorialFirst()
         {
@@ -274,7 +249,6 @@ namespace ChessFight.Game
             return !TutorialGuard.WithOthers();
         }
 
->>>>>>> main
         static Vector2 LobbyPlayerAt()
         {
             var stage = UnityEngine.Object.FindAnyObjectByType<LobbyStage>();

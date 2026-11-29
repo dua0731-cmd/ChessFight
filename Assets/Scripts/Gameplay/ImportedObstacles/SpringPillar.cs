@@ -1,4 +1,3 @@
-using ChessFight.Gameplay;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -8,25 +7,21 @@ namespace ChessFight.ProtectKing
     public enum SpringPillarState { Ready, Warning, Extend, Hold, Retract, Cooldown }
     // StateDrivenMover: fired when a player comes close, not by ObstacleClock. Offline only
     // until the host sends its state (Docs/PawnRush/MAP_IMPORT.md).
-<<<<<<< HEAD
-    public sealed class SpringPillar : Obstacle
-=======
     public sealed class SpringPillar : MonoBehaviour
->>>>>>> main
     {
         public ObstacleContext context;
         public Rigidbody Pillar;
         public BoxCollider TriggerArea, HitArea;
         public GameObject WarningVisual;
-        [Min(0)] [SerializeField] public float WarningDuration = .5f;
-        [Min(0)] [SerializeField] public float ExtendDistance = 3;
-        [Min(.1f)] [SerializeField] public float ExtendDuration = .2f;
-        [Min(0)] [SerializeField] public float HoldDuration = .6f;
-        [Min(.1f)] [SerializeField] public float RetractDuration = .8f;
-        [Min(.1f)] [SerializeField] public float Cooldown = 2;
-        [Min(0)] [SerializeField] public float KnockbackForce = 12;
-        [Min(0)] [SerializeField] public float UpwardForce = 1.5f;
-        [SerializeField] public bool AutoTrigger = true, Repeat = true, RequireReentry = true;
+        [Min(0)] public float WarningDuration = .5f;
+        [Min(0)] public float ExtendDistance = 3;
+        [Min(.1f)] public float ExtendDuration = .2f;
+        [Min(0)] public float HoldDuration = .6f;
+        [Min(.1f)] public float RetractDuration = .8f;
+        [Min(.1f)] public float Cooldown = 2;
+        [Min(0)] public float KnockbackForce = 12;
+        [Min(0)] public float UpwardForce = 1.5f;
+        public bool AutoTrigger = true, Repeat = true, RequireReentry = true;
         public UnityEvent OnWarning = new UnityEvent();
         public UnityEvent OnExtend = new UnityEvent();
         public SpringPillarState State { get; private set; }

@@ -256,12 +256,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1393746773459984822}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f490443d547d78710b26dff2398d360, type: 3}
+  m_Script: {fileID: 11500000, guid: 3cb27f05de8f35342934c1ce09a6c6b2, type: 3}
   m_Name:
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushPortcullis
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushCastleMotion
   phase: 0
+  kind: 3
   period: 8
-  height: 6
 --- !u!114 &4019291261709949801
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -780,7 +780,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1685159520771134826}
-  - component: {fileID: 9008000000000000001}
   m_Layer: 0
   m_Name: 14_CrossingGate
   m_TagString: Untagged
@@ -1262,15 +1261,3 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &9008000000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5696102602631160798}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 51800a4d884108a42b841b2f0608128e, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleContext

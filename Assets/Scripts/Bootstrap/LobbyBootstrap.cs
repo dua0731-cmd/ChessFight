@@ -98,8 +98,6 @@ namespace ChessFight.Game
                 else hud.ShowToast(Loc.T("지금은 초대할 수 없습니다."), true);
             };
             hud.SteamOverlayInvite += () => session.Invite();
-<<<<<<< HEAD
-=======
             // R529: an invite this PC received, answered on the lobby's card.
             hud.AcceptInvite += lobby =>
             {
@@ -108,24 +106,15 @@ namespace ChessFight.Game
                 refreshAt = 0;
             };
             hud.DeclineInvite += lobby => { session.DeclineInvite(lobby); refreshAt = 0; };
->>>>>>> main
             // My name top right (R85): the name screen over the lobby, then back.
             hud.Rename += () =>
             {
                 if (NameScreen.Showing || SceneTransition.Busy) return;
-<<<<<<< HEAD
-                if (Matching) { hud.ShowToast("매칭 중에는 이름을 바꿀 수 없어요", true); return; }
-                NameChange.Begin(hud.ProfileAt, () => stage != null ? stage.SelfOnScreen() : new Vector2(.5f, .62f), "로비");
-            };
-            hud.CopyParty += () => Copy(session.Party, "파티 코드를 복사했어요");
-            hud.CopyMatch += () => Copy(session.Match, "방 번호를 복사했어요");
-=======
                 if (Matching) { hud.ShowToast(Loc.T("매칭 중에는 이름을 바꿀 수 없어요"), true); return; }
                 NameChange.Begin(hud.ProfileAt, () => stage != null ? stage.SelfOnScreen() : new Vector2(.5f, .62f), Loc.T("로비"));
             };
             hud.CopyParty += () => Copy(session.Party, Loc.T("파티 코드를 복사했어요"));
             hud.CopyMatch += () => Copy(session.Match, Loc.T("방 번호를 복사했어요"));
->>>>>>> main
             hud.AddBot += () => session.SetPartyBots(session.PartyBots + 1);
             hud.RemoveBot += () => session.SetPartyBots(session.PartyBots - 1);
             hud.FillRoom += () => session.FillRoomWithBots();
@@ -229,11 +218,7 @@ namespace ChessFight.Game
             lineup.Clear();
             if (!session.Online || session.Party == 0)
             {
-<<<<<<< HEAD
-                lineup.Add(new LineupEntry { Id = session.Self, Name = session.Online ? session.Name(session.Self) : OfflineName("나"), Tag = session.Online ? "파티 준비 중" : "오프라인", Me = true });
-=======
                 lineup.Add(new LineupEntry { Id = session.Self, Name = session.Online ? session.Name(session.Self) : OfflineName(Loc.T("나")), Tag = session.Online ? Loc.T("파티 준비 중") : Loc.T("오프라인"), Me = true });
->>>>>>> main
                 return;
             }
             ulong leader = session.PartyLeader;
@@ -298,11 +283,7 @@ namespace ChessFight.Game
             {
                 Online = session.Online,
                 CanRetry = !session.Online,
-<<<<<<< HEAD
-                PlayerName = session.Online ? session.Name(session.Self) : OfflineName("오프라인"),
-=======
                 PlayerName = session.Online ? session.Name(session.Self) : OfflineName(Loc.T("오프라인")),
->>>>>>> main
                 Status = session.Online ? session.Status : (string.IsNullOrEmpty(session.Error) ? session.Status : session.Error),
                 Details = "Steam: " + (session.Online ? Loc.T("연결됨") : Loc.T("연결 안 됨 - Steam 실행 후 다시 연결")) + "\n" +
                           Line(motion?.ConnectionStatus) + Line(motion?.QualityLine) +

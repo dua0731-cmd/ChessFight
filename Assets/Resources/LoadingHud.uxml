@@ -39,16 +39,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-<<<<<<< HEAD
-        <!-- 10-27 (design A): a gold VS between two fading hairlines -->
-        <ui:VisualElement class="row load-vs-row" picking-mode="Ignore">
-            <ui:VisualElement class="load-vs-line load-vs-line-l" picking-mode="Ignore" />
-            <ui:Label text="VS" class="disp load-vs" picking-mode="Ignore" />
-            <ui:VisualElement class="load-vs-line load-vs-line-r" picking-mode="Ignore" />
-        </ui:VisualElement>
-=======
         <!-- R607: the gold VS that stood here is gone. -->
->>>>>>> main
         <ui:VisualElement class="load-allin-row" picking-mode="Ignore">
             <ui:Label name="load-allin" text="모두 입장 완료 · 곧 출발!" class="disp load-allin" picking-mode="Ignore" />
         </ui:VisualElement>
@@ -60,13 +51,8 @@
             <ui:Button name="load-start" text="게임 시작" class="disp a-btn load-btn load-btn-gold load-start" />
             <ui:Button name="load-cancel" text="매칭 취소" class="disp a-btn a-danger load-btn" />
         </ui:VisualElement>
-<<<<<<< HEAD
-        <!-- R148 (폰 러쉬): why the host cannot start yet, or that it can (3+ a side, even sides). -->
-        <ui:Label name="load-start-note" class="load-start-note" picking-mode="Ignore" />
-=======
         <!-- R607: the line that said why the host cannot start yet ("1 대 0 · 팀마다 1명 이상이면 시작할 수 있어요") is gone; the
              start button is greyed out until it can. -->
->>>>>>> main
         <ui:VisualElement class="load-progress" picking-mode="Ignore">
             <ui:VisualElement class="row load-progress-row" picking-mode="Ignore">
                 <ui:Label name="load-step" class="disp load-step" picking-mode="Ignore" />

@@ -10,11 +10,7 @@ namespace ChessFight.PawnRush
     // (RoyalWaterGardenRules.BoatX / BoatDrop). A pure function of the shared obstacle clock and its lane, which
     // BoatLanes gives it from the section's seed, so every PC has it in the same place. Whoever stands on its deck is
     // carried (an Obstacle is an IMovingSurface). Both teams ride the same boats.
-<<<<<<< HEAD
-    public sealed class GardenBoat : KinematicObstacle
-=======
     public sealed class GardenBoat : Obstacle
->>>>>>> main
     {
         [Tooltip("Which of its lane's boats (0, 1): they run a spacing apart.")]
         [SerializeField] int boat;
@@ -42,10 +38,6 @@ namespace ChessFight.PawnRush
 
         public float X => (float)RoyalWaterGardenRules.BoatX(Lane, boat, ObstacleClock.Now + phase);
 
-<<<<<<< HEAD
-        RoyalWaterGardenRules.BoatLane Lane => new RoyalWaterGardenRules.BoatLane { Dir = dir, Speed = speed, Offset = offset };
-
-=======
         // R729: where the boat is along its lane now as if it were afloat - with no dive under the tunnels. Its own
         // transform sinks up to DiveDepth (9.8 m) at either end of the lane, so a height read off it there is far below
         // the open water's (the relief bridge took its deck height from it: SectionRelief, 11-20 build test).
@@ -72,7 +64,6 @@ namespace ChessFight.PawnRush
         // The times are Evaluate's (the phase is in them).
         protected override bool JumpsBetween(double from, double to) => RoyalWaterGardenRules.BoatWraps(Lane, boat, from, to);
 
->>>>>>> main
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
         {
             double x = RoyalWaterGardenRules.BoatX(Lane, boat, time);

@@ -1,10 +1,5 @@
 using System;
 using System.Collections.Generic;
-<<<<<<< HEAD
-
-namespace ChessFight.Network
-{
-=======
 using System.IO;
 
 namespace ChessFight.Network
@@ -78,28 +73,19 @@ namespace ChessFight.Network
         }
     }
 
->>>>>>> main
     /// <summary>One pawn's pose as it travels, already quantised (RagdollNetProtocol turns a RagdollPose into it and back).</summary>
     public sealed class PoseWire
     {
         public ulong Id;
-<<<<<<< HEAD
-        public short HipsX, HipsY, HipsZ;                       // RagdollNetProtocol.Quantize: about 1 cm over +-320 m
-=======
         public int HipsX, HipsZ;                                // WirePoint.ToFlat: a millimetre over +-8388 m (R541)
         public short HipsY;                                     // WirePoint.ToHeight: about 1 cm over +-320 m
->>>>>>> main
         public readonly uint[] Rotations = new uint[RagdollWire.Bodies];   // smallest-three (RagdollNetProtocol.PackRotation)
         public byte Flags;                                      // state (2 bits), grounded, grabbing, snap, sprinting, exhausted, held
         public byte Stamina, Escape;                            // 0..255
         public byte Hook;                                       // HookPhase 0..5
         public byte HookCharge;                                 // travels only from RagdollWire.HookTail on, read as 0 otherwise
-<<<<<<< HEAD
-        public short HookX, HookY, HookZ;                       // the same
-=======
         public int HookX, HookZ;                                // the same as the hips
         public short HookY;
->>>>>>> main
         public byte Piece;                                      // PieceKind
         public ushort Ack;                                      // the owner's send time echoed back, its low 16 bits (0 = none)
     }
@@ -121,11 +107,7 @@ namespace ChessFight.Network
 
     /// <summary>
     /// The ragdoll snapshot's bytes (R297: here so that the Core tests check them; RagdollNetProtocol quantises the poses):
-<<<<<<< HEAD
-    /// a 30-byte header, then every pawn in 65 bytes, or 72 while its hook is swung round, flying, pulling or stuck - the
-=======
     /// a 30-byte header, then every pawn in 67 bytes, or 76 while its hook is swung round, flying, pulling or stuck - the
->>>>>>> main
     /// swing gauge and the hook's point travel only then, as a client draws neither while the hook is put away or hangs
     /// from the hand. The owner's echoed send time is its low 16 bits (AckAge). A packet is read only if it ends exactly
     /// where its last pawn does.
@@ -149,29 +131,18 @@ namespace ChessFight.Network
         // CFRC: the emote ask (slot and a changing number) in the lab input, two bytes (emotes, from skill-network-test).
         // CFRD: the snapshot's pawn is 65 bytes instead of 74 (R297, HOST_AUTHORITY P6): the hook's gauge and point only
         // while it is out of the hand, the echoed send time in 16 bits.
-<<<<<<< HEAD
-        public const uint Magic = 0x43465244;   // "CFRD"
-=======
         // CFRE: every point is a WirePoint (R541): x and z over +-8388 m instead of +-320 m - the hips and the hook in the
         // snapshot (67 and 76 bytes a pawn), the skills packet's points, the Sword Fight input's aimed point. The Pawn Rush
         // section round runs to z 580 m, and clients drew every pawn past 320 m pinned at 320 m.
         public const uint Magic = 0x43465245;   // "CFRE"
->>>>>>> main
         public const byte TypeSnapshot = 2;
         public const int MaxBytes = 1024;
         public const int MaxPawns = 12;
         public const int Bodies = 11;   // RagdollPawn.Count (RagdollNetProtocol checks it when it compiles)
-<<<<<<< HEAD
-        public const int HeaderBytes = 4 + 1 + 8 + 4 + 4 + 8 + 1;                  // 30
-        public const int PoseBytes = 8 + 6 + Bodies * 4 + 1 + 1 + 1 + 1 + 1 + 2;   // 65
-        public const int HookBytes = 1 + 6;                                        // the gauge and the point
-        public const int MaxPoseBytes = PoseBytes + HookBytes;                     // 72
-=======
         public const int HeaderBytes = 4 + 1 + 8 + 4 + 4 + 8 + 1;                               // 30
         public const int PoseBytes = 8 + WirePoint.Bytes + Bodies * 4 + 1 + 1 + 1 + 1 + 1 + 2;  // 67
         public const int HookBytes = 1 + WirePoint.Bytes;                                       // the gauge and the point
         public const int MaxPoseBytes = PoseBytes + HookBytes;                                  // 76
->>>>>>> main
         public const byte HookTail = 2;   // HookPhase.Charging: from here on the gauge and the point travel
         public const byte MaxHook = 5;    // HookPhase.Stuck
         /// <summary>A send time older than this is not echoed (0 instead): a client counts no round trip over 10 s, and a
@@ -198,13 +169,7 @@ namespace ChessFight.Network
             {
                 var p = poses[i];
                 w.Write(p.Id);
-<<<<<<< HEAD
-                w.Write(p.HipsX);
-                w.Write(p.HipsY);
-                w.Write(p.HipsZ);
-=======
                 WirePoint.Write(w, p.HipsX, p.HipsY, p.HipsZ);
->>>>>>> main
                 for (int b = 0; b < Bodies; b++) w.Write(p.Rotations[b]);
                 w.Write(p.Flags);
                 w.Write(p.Stamina);
@@ -213,13 +178,7 @@ namespace ChessFight.Network
                 if (p.Hook >= HookTail)
                 {
                     w.Write(p.HookCharge);
-<<<<<<< HEAD
-                    w.Write(p.HookX);
-                    w.Write(p.HookY);
-                    w.Write(p.HookZ);
-=======
                     WirePoint.Write(w, p.HookX, p.HookY, p.HookZ);
->>>>>>> main
                 }
                 w.Write(p.Piece);
                 w.Write(p.Ack);
@@ -249,13 +208,7 @@ namespace ChessFight.Network
                 if (p.Id == 0) return false;
                 // Each pawn once: the ones read so far, at most 11 (no new set for every snapshot, R297).
                 for (int j = 0; j < i; j++) if (into.At(j).Id == p.Id) return false;
-<<<<<<< HEAD
-                p.HipsX = r.ReadInt16();
-                p.HipsY = r.ReadInt16();
-                p.HipsZ = r.ReadInt16();
-=======
                 WirePoint.Read(r, out p.HipsX, out p.HipsY, out p.HipsZ);
->>>>>>> main
                 for (int b = 0; b < Bodies; b++) p.Rotations[b] = r.ReadUInt32();
                 // Every bit of the flags byte is used; the state's two bits are range-checked.
                 p.Flags = r.ReadByte();
@@ -267,23 +220,13 @@ namespace ChessFight.Network
                 {
                     if (bytes.Length - at < MaxPoseBytes) return false;
                     p.HookCharge = r.ReadByte();
-<<<<<<< HEAD
-                    p.HookX = r.ReadInt16();
-                    p.HookY = r.ReadInt16();
-                    p.HookZ = r.ReadInt16();
-=======
                     WirePoint.Read(r, out p.HookX, out p.HookY, out p.HookZ);
->>>>>>> main
                 }
                 else
                 {
                     p.HookCharge = 0;
-<<<<<<< HEAD
-                    p.HookX = p.HookY = p.HookZ = 0;
-=======
                     p.HookX = p.HookZ = 0;
                     p.HookY = 0;
->>>>>>> main
                 }
                 p.Piece = r.ReadByte();
                 p.Ack = r.ReadUInt16();

@@ -14,11 +14,6 @@ namespace ChessFight.PawnRush
     // checks, state, immunity) and the count. A client hops its king when the square changes and plays every
     // moment from what changed (a check, a freeze, a capture, a rescue, a stalemate jump); the attacked-square
     // plates are worked out on every PC from the pawns it draws. The kings are kinematic and never pushed.
-<<<<<<< HEAD
-    public sealed class MgCheckmate : MiniGameBase, IProgressCount
-    {
-        public const float KingHeight = .9f, KingRadius = .35f, TrayV = 9.6f;
-=======
     //
     // R543 (user 11-11: "체크메이트 몰이는 도망다니는 킹의 개수를 조절해줘"): the kings go with the team's size - four, five,
     // six (as before) or seven (MiniGameScale.CheckmateKings), the first so many of CheckmateHunt.Starts.
@@ -34,19 +29,10 @@ namespace ChessFight.PawnRush
         // first use, so the saved prefab carries nothing new. Sounds stay ArenaFx.Sfx.
         CheckmateFx fx;
         CheckmateFx Fx => fx != null ? fx : (fx = gameObject.AddComponent<CheckmateFx>());
->>>>>>> main
         const float HopSeconds = .35f, HopApex = .4f, FlySeconds = .9f, FlyApex = 2f, Vanish = .3f;
 
         [SerializeField] MissionStation station;
 
-<<<<<<< HEAD
-        readonly CheckmateHunt hunt = new CheckmateHunt();
-        readonly CheckmateHunt.King[] view = new CheckmateHunt.King[CheckmateHunt.Kings];
-        readonly CheckmateHunt.King[] remote = new CheckmateHunt.King[CheckmateHunt.Kings];
-        readonly List<StationPoint> ours = new List<StationPoint>(), theirs = new List<StationPoint>();
-        bool started;
-        int captured;
-=======
         // The hunt of this game's kings (made with the game: Make).
         CheckmateHunt hunt = new CheckmateHunt();
         readonly CheckmateHunt.King[] view = new CheckmateHunt.King[CheckmateHunt.MaxKings];
@@ -58,7 +44,6 @@ namespace ChessFight.PawnRush
         string captureNotice;
         float noticeUntil;
         const string RevealSfx = "Loading/CourseReveal/Sound/", BoardSfx = "PawnRushMiniGameSfx/";
->>>>>>> main
 
         Transform[] kings, looks;
         Rigidbody[] bodies;
@@ -69,18 +54,6 @@ namespace ChessFight.PawnRush
         Transform[] attack;
         readonly float[] attackShown = new float[64];
         readonly bool[] attacked = new bool[64];
-<<<<<<< HEAD
-        Material skin, gold, dotOff, dotOn;
-
-        // The look of each king's last move: from, to, when (Time.time), a stalemate jump or a hop.
-        readonly Vector3[] from = new Vector3[CheckmateHunt.Kings], to = new Vector3[CheckmateHunt.Kings];
-        readonly float[] movedAt = new float[CheckmateHunt.Kings], flinchAt = new float[CheckmateHunt.Kings], takenAt = new float[CheckmateHunt.Kings];
-        readonly bool[] jumped = new bool[CheckmateHunt.Kings], landed = new bool[CheckmateHunt.Kings];
-        readonly int[] slot = new int[CheckmateHunt.Kings];
-
-        public int Done => captured;
-        public int Total => CheckmateHunt.Kings;
-=======
         // R688: the plates' light - per square tint and flicker, and when each one lit (a brief swell as it comes on).
         Renderer[] attackLooks;
         readonly float[] attackLitAt = new float[64];
@@ -112,7 +85,6 @@ namespace ChessFight.PawnRush
                 return Loc.T("킹의 퇴로를 막아 체크하세요");
             }
         }
->>>>>>> main
 
         public static MgCheckmate Build(CourseBuilder b, MissionStation station)
         {
@@ -132,10 +104,6 @@ namespace ChessFight.PawnRush
             float m = MiniGameParts.Mirror(station);
             var board = b.Group("Board");
             var team = station.Accent(station.Team);
-<<<<<<< HEAD
-            var plate = Arena.Glow(new Color(team.r, team.g, team.b, .28f));
-            attack = new Transform[64];
-=======
             // R688 (seoungtest) ("그냥 그려놓은 거 같은 느낌이야 진짜 vfx로"): the plate is light added onto the board (bright
             // seams, a soft fill, a slight flicker: CheckmateFx.FloorLight) instead of a flat see-through band; the old
             // band stays the fallback without the particle shader.
@@ -144,7 +112,6 @@ namespace ChessFight.PawnRush
             attackTeam = team;
             attack = new Transform[64];
             attackLooks = new Renderer[64];
->>>>>>> main
             for (int s = 0; s < 64; s++)
             {
                 int f = PawnRushBoard.FileOf(s), r = PawnRushBoard.RankOf(s);
@@ -156,10 +123,7 @@ namespace ChessFight.PawnRush
                 a.transform.localPosition = c + new Vector3(0f, .065f, 0f);
                 a.SetActive(false);
                 attack[s] = a.transform;
-<<<<<<< HEAD
-=======
                 attackLooks[s] = light != null ? a.GetComponent<Renderer>() : null;
->>>>>>> main
             }
 
             // The fence: wooden posts every 1.5 m 0.2 m outside the east and west edges (the north edge is the gate
@@ -188,12 +152,8 @@ namespace ChessFight.PawnRush
             gold = Arena.Emissive(Arena.Gold, .5f);
             dotOff = Arena.Lit("M_CheckDotOff", new Color(.25f, .22f, .22f), 0f, .6f);
             dotOn = Arena.Lit("M_CheckDotOn", Arena.Red, .9f, .4f);
-<<<<<<< HEAD
-            int n = CheckmateHunt.Kings;
-=======
             hunt = new CheckmateHunt(MiniGameScale.CheckmateKings(station.TeamSize));
             int n = hunt.Count;
->>>>>>> main
             kings = new Transform[n];
             looks = new Transform[n];
             bodies = new Rigidbody[n];
@@ -229,15 +189,10 @@ namespace ChessFight.PawnRush
         {
             hunt.Reset(0);
             started = false;
-<<<<<<< HEAD
-            captured = 0;
-            for (int k = 0; k < CheckmateHunt.Kings; k++)
-=======
             receivedState = false;
             captured = 0;
             noticeUntil = nextHopSound = nextCheckSound = 0f;
             for (int k = 0; k < hunt.Count; k++)
->>>>>>> main
             {
                 Copy(hunt.All[k], view[k]);
                 Copy(hunt.All[k], remote[k]);
@@ -297,19 +252,11 @@ namespace ChessFight.PawnRush
             {
                 if (!p.Own || !MiniGameParts.Lunging(p, CheckmateHunt.CaptureSpeed)) continue;
                 var at = MiniGameParts.Board(station, p.Local);
-<<<<<<< HEAD
-                for (int k = 0; k < CheckmateHunt.Kings; k++)
-                    hunt.TryCapture(k, at, true, 0f);
-            }
-            for (int k = 0; k < CheckmateHunt.Kings; k++) Present(k, hunt.All[k]);
-            Progress01 = captured / (float)CheckmateHunt.Kings;
-=======
                 for (int k = 0; k < hunt.Count; k++)
                     hunt.TryCapture(k, at, true, 0f);
             }
             for (int k = 0; k < hunt.Count; k++) Present(k, hunt.All[k]);
             Progress01 = captured / (float)hunt.Count;
->>>>>>> main
             if (hunt.Done) Complete();
         }
 
@@ -336,37 +283,15 @@ namespace ChessFight.PawnRush
                 jumped[k] = Mathf.Max(Mathf.Abs(now.File - was.File), Mathf.Abs(now.Rank - was.Rank)) > 1;
                 if (jumped[k])
                 {
-<<<<<<< HEAD
-                    var smoke = new[] { Arena.Hex("#7FA8FF") };
-                    ArenaFx.Burst(at + Vector3.up * .4f, smoke, 16, 1.2f, 1f, .8f, .12f);
-                    ArenaFx.Burst(World(to[k]) + Vector3.up * .4f, smoke, 16, 1.2f, 1f, .8f, .12f);
-                    ArenaFx.Sfx("sfx_stalemate", at);
-=======
                     Fx.Vanish(at);
                     Fx.Vanish(World(to[k]));
                     Sound("sfx_stalemate", RevealSfx + "RevealOpen", at, 1f);
->>>>>>> main
                 }
                 landed[k] = false;
             }
             if (now.State == CheckmateHunt.KingState.Free && was.State == CheckmateHunt.KingState.Free && now.Checks > was.Checks)
             {
                 flinchAt[k] = Time.time;
-<<<<<<< HEAD
-                ArenaFx.Ring(at, 0f, 1.8f, .5f, Arena.Red);
-                ArenaFx.Burst(at + Vector3.up * .7f, new[] { Arena.Red }, 8, 1.4f, 1.6f, .6f, .08f);
-                ArenaFx.Sfx("sfx_check", at);
-            }
-            if (now.State == CheckmateHunt.KingState.Frozen && was.State == CheckmateHunt.KingState.Free)
-            {
-                ArenaFx.Beam(at, .6f, 1f, 6f, 1f, Arena.Gold);
-                ArenaFx.Sfx("sfx_mate", at);
-            }
-            if (now.State == CheckmateHunt.KingState.Free && was.State == CheckmateHunt.KingState.Frozen)
-            {
-                ArenaFx.Burst(at + Vector3.up * .5f, new[] { station.Accent(station.Team == Teams.White ? Teams.Black : Teams.White) }, 10, 1.4f, 1.4f, .7f, .08f);
-                ArenaFx.Sfx("sfx_rescue", at);
-=======
                 Fx.Check(at, PawnRushBoard.Cell, transform.eulerAngles.y);
                 // R688: a red glint on the check dot that just lit
                 int lit = Mathf.Clamp(now.Checks - 1, 0, dots[k].Length - 1);
@@ -388,7 +313,6 @@ namespace ChessFight.PawnRush
             {
                 Fx.Rescue(at, station.Accent(station.Team == Teams.White ? Teams.Black : Teams.White));
                 Sound("sfx_rescue", BoardSfx + "sfx_paint_blocked", at, 1f);
->>>>>>> main
             }
             Copy(now, was);
             Paint(k);
@@ -405,23 +329,6 @@ namespace ChessFight.PawnRush
                 var want = d < v.Checks || (frozen && v.Mated) ? dotOn : dotOff;
                 if (dots[k][d].sharedMaterial != want) dots[k][d].sharedMaterial = want;
             }
-<<<<<<< HEAD
-            halos[k].enabled = frozen;
-        }
-
-        void Take(int k)
-        {
-            slot[k] = captured++;
-            takenAt[k] = Time.time;
-            from[k] = kings[k].localPosition;
-            landed[k] = false;
-            if (colliders[k] != null) colliders[k].enabled = false;
-            if (bodies[k] != null) bodies[k].interpolation = RigidbodyInterpolation.None;
-            halos[k].enabled = false;
-            var at = World(from[k] + Vector3.up * .5f);
-            ArenaFx.Burst(at, new[] { Arena.Gold, station.Accent(station.Team), Color.white }, 30, 2.5f, 3.5f, 1.1f, .1f);
-            ArenaFx.Sfx("sfx_king_capture", at);
-=======
             // R688 (seoungtest) ("원은 사용 하지 않는 vfx"): the frozen halo (a line ring) stays hidden; a frozen king is lit
             // gold by its own light with motes and glints instead (CheckmateFx.KingGlow, from Update).
             halos[k].enabled = false;
@@ -453,7 +360,6 @@ namespace ChessFight.PawnRush
             else Sound("sfx_king_capture", RevealSfx + "RevealSlam", at, 1f, .92f + .04f * captured);
             captureNotice = Loc.F("킹 포획   {0} / {1}", captured, hunt.Count);
             noticeUntil = Time.time + 1.2f;
->>>>>>> main
         }
 
         void Untake(int k)
@@ -474,13 +380,9 @@ namespace ChessFight.PawnRush
             return Vector3.Lerp(from[k], to[k], Mathf.Clamp01(age / HopSeconds));
         }
 
-<<<<<<< HEAD
-        Vector3 TraySpot(int k) => new Vector3(TrayV * MiniGameParts.Mirror(station), .3f + KingRadius * .6f, 6.6f + k * 1.3f);
-=======
         // Six lie 1.3 m apart on the 8 m tray (u 6.6 .. 13.1); seven a little closer.
         Vector3 TraySpot(int k) =>
             new Vector3(TrayV * MiniGameParts.Mirror(station), .3f + KingRadius * .6f, 6.6f + k * Mathf.Min(1.3f, 6.5f / Mathf.Max(1, hunt.Count - 1)));
->>>>>>> main
 
         void Update()
         {
@@ -489,16 +391,12 @@ namespace ChessFight.PawnRush
             for (int k = 0; k < kings.Length; k++)
             {
                 var look = looks[k];
-<<<<<<< HEAD
-                if (view[k].State == CheckmateHunt.KingState.Captured) { Fly(k); continue; }
-=======
                 if (view[k].State == CheckmateHunt.KingState.Captured)
                 {
                     if (fx != null) fx.KingGlow(k, Vector3.zero, false);   // R688: its gold light goes out
                     Fly(k);
                     continue;
                 }
->>>>>>> main
                 float age = t - movedAt[k];
                 float y = 0f, scale = 1f;
                 if (jumped[k])
@@ -517,17 +415,12 @@ namespace ChessFight.PawnRush
                     if (!jumped[k])
                     {
                         var at = World(to[k]);
-<<<<<<< HEAD
-                        ArenaFx.Burst(at + Vector3.up * .05f, new[] { new Color(.8f, .72f, .6f) }, 3, .6f, .4f, .5f, .06f);
-                        ArenaFx.Sfx("sfx_king_hop", at, volume: .7f);
-=======
                         Fx.Land(at);
                         if (Time.time >= nextHopSound)
                         {
                             Sound("sfx_king_hop", RevealSfx + "RevealDot", at, .5f);
                             nextHopSound = Time.time + .12f;
                         }
->>>>>>> main
                     }
                 }
                 look.localPosition = new Vector3(0f, y, 0f);
@@ -539,19 +432,13 @@ namespace ChessFight.PawnRush
                 bool frozen = view[k].State == CheckmateHunt.KingState.Frozen;
                 if (frozen) shiver = 2f * Mathf.Sin(t * 12f * Mathf.PI * 2f);
                 look.localRotation = Quaternion.Euler(tilt, 0f, shiver);
-<<<<<<< HEAD
-                if (frozen) halos[k].transform.localRotation = Quaternion.Euler(14f, t * 1440f % 360f, 0f);
-=======
                 // R688: the frozen king's own gold light, motes and glints (the line-ring halo is no longer shown).
                 if (frozen) Fx.KingGlow(k, kings[k].position, true);
                 else if (fx != null) fx.KingGlow(k, Vector3.zero, false);
->>>>>>> main
             }
             Attacks();
         }
 
-<<<<<<< HEAD
-=======
         // R773: one of our standing pawns on square (f, r): a new square (or back on the board) lights its plates, with a
         // soft swish there. Every PC plays it from the pawns it draws, as it draws the plates; nothing is sent. Several
         // pawns stepping in the same moment play it once (0.06 s apart at most).
@@ -567,35 +454,22 @@ namespace ChessFight.PawnRush
             Sound("sfx_attack_squares", null, World(Square(f, r, .05f)), .5f);
         }
 
->>>>>>> main
         // The squares our standing pawns attack, from the pawns this PC draws (§6.6), each plate showing or going
         // in 0.1 s.
         void Attacks()
         {
             for (int s = 0; s < 64; s++) attacked[s] = false;
-<<<<<<< HEAD
-=======
             plateGone.Clear();
             plateGone.AddRange(plateSquare.Keys);
->>>>>>> main
             foreach (var p in station.Pawns())
             {
                 if (!p.Own || p.Driver is IMiniGamePawn mg && mg.Down && !Remote) continue;
                 if (!PawnRushBoard.SquareAt(MiniGameParts.Board(station, p.Local), out int f, out int r)) continue;
-<<<<<<< HEAD
-=======
                 PlateStep(p.Driver, f, r);
->>>>>>> main
                 for (int df = -1; df <= 1; df++)
                     for (int dr = -1; dr <= 1; dr++)
                         if (PawnRushBoard.OnBoard(f + df, r + dr)) attacked[PawnRushBoard.Index(f + df, r + dr)] = true;
             }
-<<<<<<< HEAD
-            float step = Time.deltaTime / .1f;
-            float size = PawnRushBoard.Cell * .92f;
-            for (int s = 0; s < 64; s++)
-            {
-=======
             // a pawn off the board (or down) forgets its square: stepping back on lights the plates again
             foreach (var gone in plateGone) plateSquare.Remove(gone);
             float step = Time.deltaTime / .1f;
@@ -611,14 +485,10 @@ namespace ChessFight.PawnRush
             for (int s = 0; s < 64; s++)
             {
                 if (attacked[s] && attackShown[s] <= 0f) attackLitAt[s] = t;
->>>>>>> main
                 attackShown[s] = Mathf.MoveTowards(attackShown[s], attacked[s] ? 1f : 0f, step);
                 bool show = attackShown[s] > .01f;
                 var a = attack[s];
                 if (a.gameObject.activeSelf != show) a.gameObject.SetActive(show);
-<<<<<<< HEAD
-                if (show) a.localScale = new Vector3(size * attackShown[s], .01f, size * attackShown[s]);
-=======
                 if (!show) continue;
                 if (!light)
                 {
@@ -634,7 +504,6 @@ namespace ChessFight.PawnRush
                 attackTint.Clear();
                 global::ChessFight.Game.LitMaterials.SetColor(attackTint, new Color(attackTeam.r * k, attackTeam.g * k, attackTeam.b * k, 1f));
                 attackLooks[s].SetPropertyBlock(attackTint);
->>>>>>> main
             }
         }
 
@@ -651,12 +520,6 @@ namespace ChessFight.PawnRush
             p.y = Mathf.Lerp(from[k].y, spot.y, f) + FlyApex * 4f * f * (1f - f);
             s.localPosition = p;
             s.localRotation = Quaternion.Slerp(Quaternion.identity, Quaternion.AngleAxis(90f, Vector3.forward), f);
-<<<<<<< HEAD
-            if (f >= 1f && !landed[k])
-            {
-                landed[k] = true;
-                ArenaFx.Sfx("sfx_ep_tray", World(spot));
-=======
             if (f < 1f && Time.time >= nextTrailAt[k])
             {
                 nextTrailAt[k] = Time.time + .05f;
@@ -670,7 +533,6 @@ namespace ChessFight.PawnRush
                 if (slot[k] == hunt.Count - 1 && captured == hunt.Count)
                     Fx.Sweep(World(TraySpot(0)), World(TraySpot(hunt.Count - 1)), station.Accent(station.Team));
                 Sound("sfx_ep_tray", BoardSfx + "sfx_ratchet_click", World(spot), .34f, .9f);
->>>>>>> main
             }
         }
 
@@ -684,12 +546,6 @@ namespace ChessFight.PawnRush
 
         public override void ReadNet(ref NetBlock block)
         {
-<<<<<<< HEAD
-            for (int k = 0; k < CheckmateHunt.Kings; k++) CheckmateHunt.Unpack((ushort)block.ReadU16(), remote[k]);
-            block.ReadU8();
-            if (kings == null) return;
-            for (int k = 0; k < CheckmateHunt.Kings; k++) Present(k, remote[k]);
-=======
             if (kings == null || !block.Left(hunt.Count * 2 + 1)) return;
             for (int k = 0; k < hunt.Count; k++) CheckmateHunt.Unpack((ushort)block.ReadU16(), remote[k]);
             block.ReadU8();
@@ -708,7 +564,6 @@ namespace ChessFight.PawnRush
                 return;
             }
             for (int k = 0; k < hunt.Count; k++) Present(k, remote[k]);
->>>>>>> main
         }
 
         public override void ResetGame()

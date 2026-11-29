@@ -2,13 +2,6 @@ using UnityEngine;
 
 namespace ChessFight.Gameplay
 {
-<<<<<<< HEAD
-    public abstract class KingRushCastleMotion : KinematicObstacle
-    {
-        [SerializeField, Min(.1f)] float period = 8;
-        public void ConfigurePeriod(float seconds) => period = seconds;
-        protected float CycleWave(double time) => Wave(time, period);
-=======
     public sealed class KingRushCastleMotion : Obstacle
     {
         public enum Kind { Ferry, SlidingWall, Drawbridge, Portcullis, Mace }
@@ -27,6 +20,5 @@ namespace ChessFight.Gameplay
                 case Kind.Mace: rotation *= Quaternion.Euler(0, 0, wave * 55); break;
             }
         }
->>>>>>> main
     }
 }

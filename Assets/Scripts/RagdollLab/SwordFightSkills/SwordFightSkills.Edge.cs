@@ -135,20 +135,8 @@ namespace ChessFight.RagdollLab
         bool edgeDown;
         bool? holdOverride;
 
-<<<<<<< HEAD
-        public static string EdgeName(PieceKind kind) => kind switch
-        {
-            PieceKind.King => "왕의 귀환",
-            PieceKind.Queen => "체크메이트 일섬",
-            PieceKind.Rook => "성벽 붕괴",
-            PieceKind.Bishop => "대각선 미끄럼",
-            PieceKind.Knight => "벼랑 끝 역전",
-            _ => "(폰은 스킬 없음)",
-        };
-=======
         // R624: from Core (SwordSkillNames), shared with the entrance screen's pick cards.
         public static string EdgeName(PieceKind kind) => SwordSkillNames.Edge(kind);
->>>>>>> main
 
         // ---------------------------------------------------------------- the step
 
@@ -187,11 +175,7 @@ namespace ChessFight.RagdollLab
                 case PieceKind.Queen: StepQueenEdge(); break;
                 case PieceKind.Rook: StepRookEdge(); break;
                 case PieceKind.Bishop: StepBishopEdge(press, cancel); break;
-<<<<<<< HEAD
-                case PieceKind.Knight: StepKnightEdge(); break;
-=======
                 case PieceKind.Knight: StepKnightEdge(dt); break;
->>>>>>> main
                 default: ClearEdge(); break;
             }
             return EdgeStage != SfEdge.None;
@@ -534,13 +518,8 @@ namespace ChessFight.RagdollLab
                 }
                 case PieceKind.Bishop:
                 {
-<<<<<<< HEAD
-                    // R236: the diagonals show and the mouse picks; a left click slides him, E again or a right click
-                    // calls it off (StepBishopEdge).
-=======
                     // R236: the diagonals show and the mouse picks; E again slides him, a left or right click calls it
                     // off (R702, StepBishopEdge).
->>>>>>> main
                     SetEdge(SfEdge.Aim, AimLine);
                     bishopClick = false;
                     BishopAims();
@@ -620,12 +599,6 @@ namespace ChessFight.RagdollLab
             if (clearanceLeft <= 0f && (apart || clearanceLeft < -2f)) Clearance(null, false);
         }
 
-<<<<<<< HEAD
-        Vector3 KnightLanding(SwordFightEdgeFloor floor, RagdollPawn target)
-        {
-            var X = EdgeParams;
-            Vector3 t = Flat(target.Hips.position), d = t - Flat(Pawn.Hips.position);
-=======
         Vector3 KnightLanding(SwordFightEdgeFloor floor, RagdollPawn target) => KnightLanding(floor, target, Pawn.Hips.position);
 
         /// <summary>Behind <paramref name="target"/> as seen from <paramref name="from"/> (R649: in the flight, from where it
@@ -634,7 +607,6 @@ namespace ChessFight.RagdollLab
         {
             var X = EdgeParams;
             Vector3 t = Flat(target.Hips.position), d = t - Flat(from);
->>>>>>> main
             d = d.sqrMagnitude > 1e-4f ? d.normalized : -EdgeOut;
             for (float b = X.knightLandBehind; b >= 0.3f; b -= 0.15f)
             {
@@ -828,11 +800,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>She is beside it in an instant, on its inner side, and cuts it out and up off the platform - unless it
-<<<<<<< HEAD
-        /// is in the air (a jump: the cut goes under it) or a king in his guard takes it.</summary>
-=======
         /// is a king in his guard who takes it (R650: a jump no longer gets under it).</summary>
->>>>>>> main
         void QueenStrikes(SwordFightEdgeFloor floor)
         {
             var X = EdgeParams;
@@ -840,13 +808,6 @@ namespace ChessFight.RagdollLab
             var ts = target.GetComponent<SwordFightSkills>();
             if (!floor.Nearest(target.Hips.position, out var e)) e = new EdgeHit { outward = EdgeOut };
             Vector3 tf = Flat(target.Hips.position), from = Flat(Pawn.Hips.position);
-<<<<<<< HEAD
-            Vector3 spot = tf - e.outward * 0.8f;
-            if (!floor.OnFloor(spot + Vector3.up * floor.Top)) spot = tf + (from - tf).normalized * 0.8f;
-            Vector3 ground = Floor(spot + Vector3.up * floor.Top);
-            Vector3 face = Flat(tf - spot);
-            face = face.sqrMagnitude > 1e-4f ? face.normalized : e.outward;
-=======
             // R650 (승규 님: "일직선 상이 아닌 옆에서 스킬을 쓰면 그 방향으로 날아가야 하는데 꺾여서 날아가"): the cut goes
             // along her own line (from where she stood through the enemy, the gold line's way). She used to arrive on its
             // inner side whatever way she came and throw it 85% straight out of the nearest edge, so a cut from the side
@@ -861,7 +822,6 @@ namespace ChessFight.RagdollLab
             Vector3 ground = Floor(spot + Vector3.up * floor.Top);
             Vector3 face = Flat(tf - spot);
             face = face.sqrMagnitude > 1e-4f ? face.normalized : line;
->>>>>>> main
             EdgeStart = Pawn.Hips.position;
             EdgeAt = target.Hips.position;
             EdgeOut = e.outward;
@@ -876,17 +836,6 @@ namespace ChessFight.RagdollLab
                 SetEdge(SfEdge.Recovery, "막힘");
                 return;
             }
-<<<<<<< HEAD
-            float air = target.Hips.position.y - (floor.Top + target.standHeight);
-            if (!target.Grounded && air > 0.2f)
-            {
-                Raise(SfFxKind.QueenMiss, target, target.Hips.position, face, 0f);
-                Say($"{Pawn.DisplayName}: 체크메이트 일섬 — 점프로 피함 ({target.DisplayName})");
-                SetEdge(SfEdge.Recovery, "헛벰");
-                return;
-            }
-            Vector3 dir = Flat(e.outward * 0.85f + face * 0.15f).normalized;
-=======
             // R650 4차 (승규 님: "상대가 점프 했을 때도 적용 시켜야지"): a jump no longer takes it under the cut (it used to
             // go under an enemy whose hips were 0.2 m up off the ground); in the air it is thrown the same way.
             // R650 5차 (승규 님: "뒤에서 배기를 했는데 그쪽 방향으로 안가 이렇게 되면 너무 사기가 돼 … 방향에 따라서 떨어지게
@@ -897,16 +846,11 @@ namespace ChessFight.RagdollLab
             Vector3 dir = line;
             float exit = QueenExit(floor, tf, dir);
             float fling = exit < 0f ? X.queenFling : Mathf.Clamp(exit + QueenFlingPast, X.queenFling, QueenFlingMost);
->>>>>>> main
             // 10-25 (승규 님: "베인 뒤 한 박자 늦게 반응 … 멀티 플레이 고려해서"): she has gone through it; it stands where it
             // is, held (the pin everyone's copy already carries) and out of the fight, and is thrown a beat later
             // (StepQueenEdge) - on the host, so every screen sees the same beat.
             queenCut = ts;
-<<<<<<< HEAD
-            queenPush = dir * (X.queenFling / 0.9f) + Vector3.up * X.queenFlingUp;
-=======
             queenPush = dir * (fling / 0.9f) + Vector3.up * X.queenFlingUp;
->>>>>>> main
             ts.pinLeft = Mathf.Max(ts.pinLeft, X.queenDelay + 0.05f);
             ts.Fighter.StopCombat();
             // 10-26: and held as it stood - it does not know yet.
@@ -915,8 +859,6 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A hit that throws a piece at a set speed (not a slide: it goes off the platform).</summary>
-<<<<<<< HEAD
-=======
         /// <summary>R650: past the lip, how much further the cut enemy is thrown (m).</summary>
         const float QueenFlingPast = 2f;
         /// <summary>R650: the furthest the cut throws (m); a line leaving the platform only further than this does not go off.</summary>
@@ -931,7 +873,6 @@ namespace ChessFight.RagdollLab
             return -1f;
         }
 
->>>>>>> main
         void Fling(SwordFightSkills other, Vector3 push, string cause, SfFxKind kind, float size)
         {
             var target = other.Pawn;
@@ -955,19 +896,11 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- bishop
 
         /// <summary>The bishop's aim line on the key card (R236).</summary>
-<<<<<<< HEAD
-        public const string AimLine = "조준 (좌클릭 = 미끄러짐 · E 또는 우클릭 = 취소)";
-
-        readonly int[] bishopWays = new int[4];
-        /// <summary>A left click came in while he picks (taken from the input in <see cref="Filter"/>, so a client's click
-        /// on the host too): it sends him.</summary>
-=======
         public const string AimLine = "조준 (E = 미끄러짐 · 좌·우클릭 = 취소)";
 
         readonly int[] bishopWays = new int[4];
         /// <summary>A left click came in while he picks (taken from the input in <see cref="Filter"/>, so a client's click
         /// on the host too): it calls the slide off (R702; E again sends him).</summary>
->>>>>>> main
         bool bishopClick;
         readonly HashSet<RagdollPawn> slideHit = new HashSet<RagdollPawn>();
 
@@ -1009,15 +942,6 @@ namespace ChessFight.RagdollLab
                     // Knocked over or hit while he picks: called off, no cooldown (it never went).
                     if (Pawn.State != PawnState.Active || Pawn.Hits != edgeHits) { BishopCallsOff("넘어짐"); return; }
                     if (cancel) { BishopCallsOff("우클릭"); return; }
-<<<<<<< HEAD
-                    // 10-29 (승규 님: "e 쓰고 e 두번 쓰면 취소. e 쓰고 좌클릭 시 스킬 사용, 우클릭도 스킬 취소"): E again calls
-                    // the aim off like the right click; only a left click sends him.
-                    if (press) { BishopCallsOff("E 한 번 더"); return; }
-                    int pick = BishopAims();
-                    bool click = bishopClick;
-                    bishopClick = false;
-                    if (!click) return;
-=======
                     // R702 (승규: "비숍 대각선 미끄럼틀도 바꿔", as the F skills): E shows the ways, E again sends him, a
                     // left or right click calls it off (10-29 before: the left click sent him, E again called it off).
                     bool click = bishopClick;
@@ -1025,7 +949,6 @@ namespace ChessFight.RagdollLab
                     if (click) { BishopCallsOff("좌클릭"); return; }
                     int pick = BishopAims();
                     if (!press) return;
->>>>>>> main
                     if (pick < 0) { BishopCallsOff("갈 수 있는 대각선 칸이 없음"); return; }
                     // He pushes off along the bold one.
                     EdgeStart = Pawn.Hips.position;
@@ -1118,11 +1041,7 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- knight
 
-<<<<<<< HEAD
-        void StepKnightEdge()
-=======
         void StepKnightEdge(float dt)
->>>>>>> main
         {
             var X = EdgeParams;
             var floor = SwordFightEdgeFloor.Current;
@@ -1161,13 +1080,10 @@ namespace ChessFight.RagdollLab
                 {
                     if (Pawn.Hits != edgeHits) { InterruptEdge("공중에서 맞음"); return; }
                     float k = Mathf.Clamp01(EdgeTime / X.knightFlip);
-<<<<<<< HEAD
-=======
                     // R649 (승규 님: "상대가 빠르게 움직이거나 각도 애매 할 때 미스"): the way over and the landing were fixed at
                     // the spring, so an enemy that ran or stepped aside in the 0.8 s flight was no longer behind the
                     // landing and the kick found no one. Now they follow it through most of the flight.
                     if (k < KnightTrackUntil) KnightTracks(floor, dt);
->>>>>>> main
                     Vector3 dir = Flat(EdgeLand - flipFrom).normalized;
                     if (k < 1f)
                     {
@@ -1244,16 +1160,6 @@ namespace ChessFight.RagdollLab
             var target = EdgeTarget;
             var ts = target != null ? target.GetComponent<SwordFightSkills>() : null;
             Raise(SfFxKind.KnightKick, target, EdgeLand, -dir, X.knightKick);
-<<<<<<< HEAD
-            if (ts != null && IsEnemy(ts) && Flat(target.Hips.position - EdgeLand).magnitude <= 1.9f)
-            {
-                // Back toward the cliff where the knight stood.
-                Vector3 back = Flat(flipFrom - target.Hips.position);
-                back = back.sqrMagnitude > 1e-4f ? back.normalized : -dir;
-                Hit(ts, back, X.knightKick, "벼랑 끝 역전 뒷발차기", SfFxKind.KnightKickHit, 0, 1.6f);
-            }
-            else Say($"{Pawn.DisplayName}: 뒷발차기 — 적이 없음");
-=======
             // R649: near the landing or near the knight itself (it can come down a little off the mark).
             float near = target != null
                 ? Mathf.Min(Flat(target.Hips.position - EdgeLand).magnitude, Flat(target.Hips.position - Pawn.Hips.position).magnitude) : 99f;
@@ -1295,7 +1201,6 @@ namespace ChessFight.RagdollLab
             over.y = flipOver.y;
             flipOver = Vector3.MoveTowards(flipOver, over, step);
             EdgeLand = Vector3.MoveTowards(EdgeLand, KnightLanding(floor, target, flipFrom), step);
->>>>>>> main
         }
 
         // ---------------------------------------------------------------- the sword while it runs

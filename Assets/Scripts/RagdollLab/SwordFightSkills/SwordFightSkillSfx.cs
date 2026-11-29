@@ -95,13 +95,10 @@ namespace ChessFight.RagdollLab
             // take B (a whoosh into a dull wooden thunk). 10-30 (승규 님: "0.9까지 키워"), then
             // "좀 더 굵직하게": SwordHit.wav is B with more low body (Tools/Sfx/SwordFightSwing/sword_hit_thick.py).
             { "SwordHit", 0.9f },
-<<<<<<< HEAD
-=======
             // R808 (승규 님 11-23: "피격에 따른 사용자에 피드백이 있어야함"): under this screen's own hits (cut or cut by), the same
             // clip a fourth lower for more body (SwordFightPawn.PlayCut); a cut stopped on a protected piece's shell rings
             // as the king's guard does, a little higher (SfFxKind.SwordBlocked).
             { "SwordHitBody", 0.55f }, { "SwordBlocked", 0.7f },
->>>>>>> main
             // R236 10-29 (승규 님: "알맞는 sfx 넣어줘 일레븐렙스에서"): the bishop's diagonal slide in his edge family (wind
             // energy, R116 E): the aim opening and called off (his own screen, from SwordFightSkillFx.BishopSlide), the
             // glide, an enemy shoved off his way, the stop.
@@ -114,10 +111,7 @@ namespace ChessFight.RagdollLab
         static readonly Dictionary<string, string> Alias = new Dictionary<string, string>
         {
             { "KingLandHit", "KingCounterHit" }, { "KingDrop", "KingWhiff" },
-<<<<<<< HEAD
-=======
             { "SwordHitBody", "SwordHit" }, { "SwordBlocked", "KingParry" },   // R808
->>>>>>> main
             // (10-29: the queen's edge cut finding no one has its own QueenMiss now, not her thrust's stop - 승규 님 "퀸 E
             // 스킬 sfx 하나하나 다시".)
         };
@@ -200,8 +194,6 @@ namespace ChessFight.RagdollLab
         void OnFx(SfFxEvent e)
         {
             if (e.kind == SfFxKind.EdgeCancel || e.kind == SfFxKind.BishopDrop) { CutEdge(e.by); return; }
-<<<<<<< HEAD
-=======
             // R808: a click cut stopped on a protected piece's shell - the swords' sound, at this screen's own level when it
             // is this player's cut or shell, quieter further off for the others'.
             if (e.kind == SfFxKind.SwordBlocked)
@@ -210,7 +202,6 @@ namespace ChessFight.RagdollLab
                 Play("SwordBlocked", e.at, e.by, UnityEngine.Random.Range(1.06f, 1.16f), Heard(e.at, mine));
                 return;
             }
->>>>>>> main
             // 10-28: the king's sword cut out - the crown's swell stops, then his fall plays.
             if (e.kind == SfFxKind.KingDrop) CutEdge(e.by);
             string name = ClipName(e);
@@ -269,23 +260,6 @@ namespace ChessFight.RagdollLab
 
         /// <summary>A moment that is no <see cref="SfFxKind"/> (the effects see it themselves, like the bishop's second
         /// sword forming): its sound, if a bed's sounds are up.</summary>
-<<<<<<< HEAD
-        public static void Moment(string name, Vector3 at, SwordFightSkills by, float pitch = 1f)
-        {
-            if (Current != null) Current.Play(name, at, by, pitch);
-        }
-
-        void Play(string name, Vector3 at, SwordFightSkills by, float pitch = 1f)
-        {
-            if (!sound || name == null) return;
-            if (!sounds.TryGetValue(Alias.TryGetValue(name, out string other) ? other : name, out var s)) return;
-            if (lastFrame.TryGetValue(name, out int f) && f == Time.frameCount) return;
-            lastFrame[name] = Time.frameCount;
-            Count[name] = Count.TryGetValue(name, out int n) ? n + 1 : 1;
-            float gain = Mathf.Clamp01(volume * (Level.TryGetValue(name, out float l) ? l : 1f) * ChessFight.Game.GameSettings.Effects);
-            float pan = Pan(at);
-            int voice = next;
-=======
         public static void Moment(string name, Vector3 at, SwordFightSkills by, float pitch = 1f, float share = 1f)
         {
             if (Current != null) Current.Play(name, at, by, pitch, share);
@@ -345,7 +319,6 @@ namespace ChessFight.RagdollLab
             Count[name] = Count.TryGetValue(name, out int n) ? n + 1 : 1;
             int voice = next;
             frameVoice[name] = (voice, gain);
->>>>>>> main
             var a = voices[voice];
             next = (next + 1) % voices.Length;
             fading[voice] = 0f;

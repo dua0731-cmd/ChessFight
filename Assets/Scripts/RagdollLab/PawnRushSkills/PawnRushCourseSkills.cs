@@ -73,10 +73,7 @@ namespace ChessFight.RagdollLab
             fx.ParamsOverride = skills;
             fx.ViewerOverride = () => Viewer;
             sfx = gameObject.AddComponent<PawnRushSkillSfx>();
-<<<<<<< HEAD
-=======
             gameObject.AddComponent<PawnRushStepSfx>();   // R652: footsteps, timed on every PC from what it sees
->>>>>>> main
             spawner = FindFirstObjectByType<PlaytestSpawner>(FindObjectsInactive.Include);
         }
 
@@ -107,8 +104,6 @@ namespace ChessFight.RagdollLab
                 if (pawn.PawnRushSkills == null) pawn.PawnRushSkills = skills;
                 if (pawn.PawnRushPhysics == null) pawn.PawnRushPhysics = physics;
             }
-<<<<<<< HEAD
-=======
             Mash();
         }
 
@@ -127,7 +122,6 @@ namespace ChessFight.RagdollLab
             if (!ChessFight.Game.GameSettings.Pressed(ChessFight.Game.GameKey.Shove)) return;
             if (sfx != null) sfx.PlayMash(me.Hips.position);
             if (fx != null) fx.ShakeView(MashShake, MashShakeFor);
->>>>>>> main
         }
 
         /// <summary>The skill key card at the bottom right, in the same colours as the skill test bed's (PawnRushSkillFx.SkillCard,
@@ -135,14 +129,6 @@ namespace ChessFight.RagdollLab
         void OnGUI()
         {
             if (ChessFight.Game.LoadingScreenView.Showing) return;
-<<<<<<< HEAD
-            var me = Viewer;
-            if (me == null || me.PawnRushSkills == null || me.Piece == PieceKind.King) return;
-            bool running = me.SkillStage != SkillStage.None, ready = !running && me.SkillCooldown <= 0f;
-            string how = me.Piece == PieceKind.Rook || me.Piece == PieceKind.Bishop ? "F 조준 → 좌클릭" : "F 사용";
-            if (me.Piece == PieceKind.Pawn) how += " · 승격 발판에 서서 승격";
-            PawnRushSkillFx.SkillCard(SkillKeyCard.Slot(0), "F", $"{ChessPieces.Name(me.Piece)} · {RagdollPawn.SkillName(me.Piece)}",
-=======
             if (ChessFight.Game.SettingsWindow.IsOpen) return;     // OnGUI draws over the settings window's canvas (user 11-23)
             var me = Viewer;
             if (me == null || me.PawnRushSkills == null || me.Piece == PieceKind.King) return;
@@ -153,7 +139,6 @@ namespace ChessFight.RagdollLab
             string how = me.Piece == PieceKind.Rook || me.Piece == PieceKind.Bishop ? Loc.F("{0} 조준 → {1}", key, click) : Loc.F("{0} 사용", key);
             if (me.Piece == PieceKind.Pawn) how += " · " + Loc.T("승격 발판에 서서 승격");
             PawnRushSkillFx.SkillCard(SkillKeyCard.Slot(0), key, Loc.T(ChessPieces.Name(me.Piece)) + " · " + Loc.T(RagdollPawn.SkillName(me.Piece)),
->>>>>>> main
                 SkillKeyCard.Line(running ? PawnRushSkillBed.StageName(me) : null, me.SkillCooldown, how), me.Piece,
                 ready || running, me.SkillCooldownTotal > 0f ? me.SkillCooldown / me.SkillCooldownTotal : 0f);
         }

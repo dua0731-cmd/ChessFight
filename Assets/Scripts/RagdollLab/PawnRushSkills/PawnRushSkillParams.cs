@@ -37,13 +37,6 @@ namespace ChessFight.RagdollLab
         public float pawnSeekRange = 3f;
         [Tooltip("두 번째 걸음: 대상 쪽으로 최대 이만큼 (m), 닿으면 멈춤")]
         public float pawnSeekStep = 1.5f;
-<<<<<<< HEAD
-        [Tooltip("이 각도까지는 곧게 = 밀치기, 대각 각도까지는 넘어뜨리기 (상대 몸의 앞뒤 선 기준, 도)")]
-        public float pawnFrontAngle = 20f;
-        public float pawnDiagonalAngle = 80f;
-        public float pawnFrontPush = 3.5f;
-        public float pawnHitRadius = 0.5f;
-=======
         [Tooltip("이 각도까지는 곧게 = 밀치기, 대각 각도까지는 넘어뜨리기 (상대 몸의 앞뒤 선 기준, 도). R641 승규 님 11-14 \"상대가 살짝 더 넘어지게\": 20 → 14")]
         public float pawnFrontAngle = 14f;
         public float pawnDiagonalAngle = 80f;
@@ -57,28 +50,10 @@ namespace ChessFight.RagdollLab
         public float pawnSeekUp = 1.4f;
         public float pawnHitBody = 0.7f;
         public float pawnHitUp = 1.1f;
->>>>>>> main
         [Tooltip("부축: 일어난 팀원의 기상 보호 (R153: 1.6 → 1.5, 속도 버프는 지움), 폰 쿨 감소")]
         public float helpGuard = 1.5f;
         public float helpCooldownCut = 1.5f;
 
-<<<<<<< HEAD
-        [Header("나이트 — 포크 도약 (R153)")]
-        public float knightWindup = 0.15f;
-        [Tooltip("최고 높이 (m)")]
-        public float knightHeight = 1.6f;
-        [Tooltip("대상: 조준 방향 좌우 이 각도 안 (도), 땅 위 거리 이 사이 (m), 높이 차 이 안 (m), 가려지지 않은 서 있는 적")]
-        public float knightTargetAngle = 60f;
-        public float knightTargetMin = 1.5f;
-        public float knightTargetMax = 5f;
-        public float knightTargetHeight = 2f;
-        [Tooltip("체공: 가까울 때와 멀 때 (초)")]
-        public float knightFlightNear = 0.8f;
-        public float knightFlightFar = 1.14f;
-        [Tooltip("체공 중 대상의 지금 위치로 착지점을 옮기는 최대 빠르기 (m/s)")]
-        public float knightCorrection = 3f;
-        public float knightStompReach = 0.45f;
-=======
         [Header("나이트 — 꺾어 도약 (R153, R666 전 이름 포크 도약)")]
         public float knightWindup = 0.15f;
         [Tooltip("최고 높이 (m). R646: 1.6 → 2.1 (먼 도약 1.3초가 이 높이 아래로 들어가게: g·t²/8 ≈ 2.07 m)")]
@@ -104,7 +79,6 @@ namespace ChessFight.RagdollLab
         public float knightLandCatch = 1.0f;
         [Tooltip("R646 승규 님 \"해롱해롱을 좀 더 길게 … 넘어지면 안되고 일어나 있어야 돼\": 머리 찍힌 상대는 넘어지지 않고 선 채로 조작 없이 휘청이는 시간 (초). 예전엔 넘어짐(누워 0.6초 + 일어나기)")]
         public float knightStompDaze = 2.0f;
->>>>>>> main
         [Tooltip("머리 찍은 뒤 위로 튀는 속도와 옆으로 비키는 속도 (m/s)")]
         public float knightStompBounce = 4f;
         public float knightStompHop = 0.3f;
@@ -114,11 +88,7 @@ namespace ChessFight.RagdollLab
         public float knightLandRecovery = 0.35f;
         public float knightCooldown = 7f;
 
-<<<<<<< HEAD
-        [Header("비숍 — 지키는 X자 덫 (R153)")]
-=======
         [Header("비숍 — 예전 X자 덫 (bishopRope를 끌 때, R153)")]
->>>>>>> main
         [Tooltip("최대 거리 (m). v0.1은 9 m(6칸), R74 근거리로 4.5 m(3칸)")]
         public float bishopRange = 4.5f;
         public float bishopLineLength = 4.2f;
@@ -137,22 +107,15 @@ namespace ChessFight.RagdollLab
         public float bishopLeash = 6f;
         public float bishopLeashWarn = 5f;
 
-<<<<<<< HEAD
-        [Header("비숍 — X자 밧줄 걸기 (10-26)")]
-=======
         [Header("비숍 — 교차 밧줄 = X자 밧줄 걸기 (10-26, R666 이름)")]
->>>>>>> main
         [Tooltip("10-26 승규 님: \"소드파이트에서 비숍이 구원의 손 할 때 밧줄 그걸로 비숍 손에서 x 자로 상대 배에다가 걸고 wasd나 마우스 휠로 밧줄 탄력을 늘렸다 줄였다\". 켜면 X자 밧줄 걸기, 끄면 예전 X자 덫")]
         public bool bishopRope = true;
         [Tooltip("밧줄이 닿는 거리 (m), 날아가는 빠르기 (m/s), 조준 도움: 조준 방향 좌우 이 각도 안 (도)의 적에게")]
         public float bishopRopeRange = 7f;
         public float bishopRopeSpeed = 16f;
         public float bishopRopeAssist = 12f;
-<<<<<<< HEAD
-=======
         [Tooltip("R819 온라인 판정: 던질 때 노린 적은 밧줄 끝이 그 몸(골반 ~ 머리)에 이 거리 안으로 지나가도 걸림 (m; 그 전에는 굵기 0.16 m 구가 몸에 닿아야 했음)")]
         public float bishopRopeCatch = 0.4f;
->>>>>>> main
         [Tooltip("걸고 있을 수 있는 시간 (초). 그동안 비숍은 WASD로 걸어 다니며 끌고 다닌다 (질주 X)")]
         public float bishopRopeHold = 6f;
         [Tooltip("밧줄 길이 범위 (m): 휠로 이보다 짧게(팽팽하게) 감거나 길게(느슨하게) 풀 수 없다. 1~6 m → 10-26 승규 님 \"상한선과 하안선 범위가 넓어 많이 좁혀야 돼\" 1.5~3.5 m")]
@@ -177,25 +140,14 @@ namespace ChessFight.RagdollLab
         public float bishopRopeFlingMax = 7f;
 
         [Header("룩 — 직선 사슬 견인 (R153)")]
-<<<<<<< HEAD
-        [Tooltip("사슬이 닿는 거리 (m), 위아래 조준 한계 (도). 기획서 6 m → 10-22 승규 님 \"룩 사거리가 좀 많이 짧은 거 같아 많이 늘려줘\" 12 m → \"8m로 줄여줘\" 8 m")]
-        public float rookChainRange = 8f;
-=======
         [Tooltip("사슬이 닿는 거리 (m), 위아래 조준 한계 (도). 기획서 6 m → 10-22 승규 님 \"룩 사거리가 좀 많이 짧은 거 같아 많이 늘려줘\" 12 m → \"8m로 줄여줘\" 8 m → R646 11-14 \"사슬 거리를 10.5로\" 10.5 m (빠르기는 그대로)")]
         public float rookChainRange = 10.5f;
->>>>>>> main
         public float rookChainPitch = 45f;
         [Tooltip("조준 도움 (10-22 승규 님 \"마우스를 좀 많이 내려야 걸려\"): 조준 방향 좌우 이 각도 안 (도)에 걸 수 있는 기물이 있으면 사슬이 그 가슴으로. 없으면 카메라 기본 각도(내려다보는 각도, 도)일 때 수평으로 나감")]
         public float rookAimAssist = 10f;
         public float rookAimNeutralPitch = 14f;
         [Tooltip("좌클릭 뒤 팔 휘두르기 (초), 사슬 빠르기 (m/s), 빗나가면 되감기 (초)")]
         public float rookSwing = 0.1f;
-<<<<<<< HEAD
-        public float rookChainSpeed = 32f;   // 24 → 32 with the longer reach (8 m in 0.25 s)
-        public float rookRewind = 0.2f;
-        [Tooltip("사슬 끝이 사람에게 걸리는 굵기 (m)")]
-        public float rookChainRadius = 0.2f;   // (the pieces' chests are only 0.32 m up)
-=======
         public float rookChainSpeed = 32f;   // 24 → 32 with the longer reach (8 m in 0.25 s; R646 kept: 10.5 m in 0.33 s)
         public float rookRewind = 0.2f;
         [Tooltip("사슬 끝이 사람에게 걸리는 굵기 (m)")]
@@ -205,7 +157,6 @@ namespace ChessFight.RagdollLab
         public float rookChainTurn = 75f;
         public float rookChainTurnCone = 35f;
         public float rookChainLead = 3f;
->>>>>>> main
         [Tooltip("적: 이 시간 동안 룩 앞 이 거리까지, 바닥에서 이만큼 뜬 낮은 길로 (초, m). 놓이면 휘청")]
         public float rookPullTime = 0.35f;
         public float rookPullFront = 1.5f;
@@ -230,17 +181,11 @@ namespace ChessFight.RagdollLab
         [Header("퀸 — 팔방 밀치기")]
         public float queenWindup = 0.35f;
         public float queenRadius = 3f;
-<<<<<<< HEAD
-        public float queenInner = 1.5f;
-        public float queenInnerPush = 6.5f;
-        public float queenOuterPush = 3.8f;
-=======
         [Tooltip("세게 밀리는 안쪽 원 (m). R646 3차 승규 님 11-14 \"세게 밀리는 범위를 살짝 높여주고\": 1.5 → 1.8")]
         public float queenInner = 1.8f;
         [Tooltip("미는 속도: 안쪽 원 · 바깥 (m/s). R646 승규 님 11-14 \"범위 · 높이는 그대로, 미는 힘은 더 세게\": 6.5 · 3.8 → 8.5 · 5.0")]
         public float queenInnerPush = 8.5f;
         public float queenOuterPush = 5.0f;
->>>>>>> main
         [Tooltip("위아래로 이만큼 안에 있어야 맞는다 (m)")]
         public float queenHeight = 1.5f;
         public float queenRecovery = 0.45f;

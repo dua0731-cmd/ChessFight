@@ -1,7 +1,5 @@
 # 폰 러시 미니게임 구간 프리팹
 
-<<<<<<< HEAD
-=======
 ## R691 · 둘째 미니게임 자리에 G · H · I (2026-11-16)
 
 사용자 "게임에 반영"(R690). 슬롯 4의 후보가 **B · E · F · J · G · H · I** 일곱이 되었다(슬롯 2는 C · D · A 그대로). 게임이 어느 자리에서 나오는지는 `MiniGamePrefabMenu.Pool`(초반 = 첫째 자리, 중반 · 후반 = 둘째 자리)이 정하고, `Zone`(초반 · 중반 · 후반)은 방의 아트 세트로만 쓴다. 광장 번호 · 승격 발판은 슬롯에서 오므로 G · H · I도 둘째 광장이다. 프로토콜 v50. Unity 사본 배치(그래픽 켬): ① `MiniGamePrefabValidation.RunBatch` — 저장된 프리팹 10개 · 슬롯 목록(3 · 7개) · 시험 장면 PASS. 판 뽑기를 씨앗 1 ~ 700으로 돌리면 넷째 슬롯에 일곱 방이 85 ~ 109번씩 고르게 나온다(G 101 · H 109 · I 104). ② `SectionCorridorValidation.RunPlayBatch`로 G · H · I가 뽑히는 판을 하나씩 지음(씨앗 23 = 왕의 행차 회랑, 2 = 국왕 체스 홀, 1 = 국왕 침실): 대계단 현관홀 → 방 → 국왕 작전실로 이어지는 복도의 이음 · 바닥 · 벽 · 뚜껑 · 지나갈 틈이 모두 PASS이고 작전실 컨베이어도 그대로다(사진 `Docs/PawnRush/Checks/R691_SecondGate/`). 폰이 걸어 지나가거나 미니게임을 실제로 깬 검사는 아니고 온라인도 아니다. 사용자 플레이 확인 전.
@@ -57,7 +55,6 @@ H 국왕 체스 홀에서 킹이 굳으면 머리 위 금빛 고리가 맥동하
 
 `sfx_ep_tray`는 F 대무도회장 쟁반에서도 사용하는 소리다. 팀 안내는 `MiniGameSection.Guidance.cs`와 `MiniGamePalaceArt.GoalSign`, 킹 연출은 `MgCheckmate`와 `CheckmateFx`에서 조정한다. 시험 씬에서 3은 A, 9는 H, F5는 팀 전환이다. 사용자 Unity·Steam 확인 전.
 
->>>>>>> main
 2026-11-06 · R312 · **프로젝트 구현 작업 / 사용자 Unity·Steam 확인 전**
 
 사용자 요청: R311의 공간 이미지·3D 설계를 바탕으로 장애물 구간 프리팹처럼 실제 프로젝트의 미니게임 프리팹들을 제작한다. 초반3종·중반4종·후반3종의 공간과 기존10종 플레이 규칙을 연결한다. 근거는 [모델링 지침](PAWN_RUSH_MINIGAME_MODELING.md), [기획 원문](PAWN_RUSH_MINIGAME_ZONES_v0.1.md), [기존 미니게임 규칙](PAWN_RUSH_MINIGAMES_v1.md), [구간 연결](PAWN_RUSH_SECTIONS.md)이다.
@@ -116,26 +113,12 @@ R313에서 `-projectPath`를 위 main 폴더로 지정하고 `ChessFight.PawnRus
 | 후반 | H 국왕 체스 홀 | `Late_MG_H_KingsChessHall.prefab` |
 | 후반 | I 국왕 침실 | `Late_MG_I_KingsBedchamber.prefab` |
 
-<<<<<<< HEAD
-Unity 메뉴 **ChessFight → Pawn Rush → Build → All Mini-game Prefabs**는 코드에서10개를 다시 만들어 저장하고, 구간 목록의 미니게임 슬롯2·4·6에3·4·3개를 등록한다. 기존 장애물 슬롯과 사용자가 추가한 다른 후보는 보존한다. 재생성은 새10개 파일의 코드 생성 영역을 덮어쓰므로 해당 영역의 변경은 빌더에 반영한다.
-=======
 Unity 메뉴 **ChessFight → Pawn Rush → Build → All Mini-game Prefabs**는 코드에서10개를 다시 만들어 저장하고, 구간 목록의 미니게임 슬롯 2 · 4에 3 · 7개를 등록한다(R691: 초반 3종 / 중반 4종 + 후반 3종 — `MiniGamePrefabMenu.Pool`. R688 전에는 슬롯 2 · 4 · 6에 3 · 4 · 3개). 기존 장애물 슬롯과 사용자가 추가한 다른 후보는 보존한다. 재생성은 새10개 파일의 코드 생성 영역을 덮어쓰므로 해당 영역의 변경은 빌더에 반영한다.
->>>>>>> main
 
 **ChessFight → Pawn Rush → Open Mini-game Prefab Test**로 `Assets/Scenes/PawnRush_MiniGames.unity`를 열고 Play한다. 원래 구간 시험 씬의 캐릭터·카메라·물리 설정을 복제한 별도 오프라인 장면이다. 기존 시험 씬과 Build Settings는 바꾸지 않는다.
 
 | 키 | 기능 |
 |---|---|
-<<<<<<< HEAD
-| 1 / 2 / 3 | C 도개교 / D 쇠살문 / A 의장 광장 |
-| 4 / 5 / 6 / 7 | B 동관 / E 서고 / F 무도회장 / J 세탁장 |
-| 8 / 9 / 0 | G 행차 회랑 / H 체스 홀 / I 침실 |
-| F5 | 백팀·흑팀 전환 후 입구에서 시작 |
-| F6 | 자기 팀의 완료 이벤트·문 연결 시험. 실제 장치 수행을 대신한 개발용 지름길 |
-| F8 | 현재 프리팹을 새로 불러와 초기화 |
-| R / Backspace | 기존 캐릭터 시험의 체크포인트 / 처음으로 |
-| F1 | 자유 카메라 |
-=======
 | 1 / 2 / 3 (1단계) | C 도개교 / D 쇠살문 / A 의장 광장 |
 | 4 / 5 / 6 / 7 (2단계) | B 동관 / E 서고 / F 무도회장 / J 세탁장 |
 | 8 / 9 / 0 (3단계) | G 행차 회랑 / H 체스 홀 / I 침실 |
@@ -145,18 +128,11 @@ Unity 메뉴 **ChessFight → Pawn Rush → Build → All Mini-game Prefabs**는
 | F9 | (R543) **인원 규모** 3 → 4 → 5 → 6 대 6. 그 규모로 방을 새로 짓는다. 처음은 5 대 5. 왼쪽 위에 지금 규모 · 씨앗 표시 |
 | R / Backspace | 기존 캐릭터 시험의 체크포인트 / 처음으로 |
 | F1 | (R529) 캐릭터 비행 — 개발 빌드 · 에디터 치트: 보는 쪽으로 W(위를 보면 올라감) · Shift 빠르게 · 다시 F1이면 떨어짐. 자유 카메라는 **F4** |
->>>>>>> main
 
 개별 프리팹을 열어 정지 상태의 건축·장치를 볼 수 있다. 실내 천장이 전체 배치를 가리면 `ENV_Ceiling_InspectionToggle` 그룹을 편집 중 임시로 끈다.
 
 ## 2. 연결과 플레이 소유권
 
-<<<<<<< HEAD
-- 뿌리는 `PawnRushSection` + `MiniGameSection`이다. 입구(0,0,0), 출구(0,0,36), 폭44m, 양팀 스테이션 중심 x±12·z4를 유지한다. 앞 구간의 출구 위치·회전에 따라 배치된다.
-- `MiniGameSectionBuilder`가 바닥·벽 충돌·두 팀 문·스테이션·체크포인트·낙하 복귀·진행 경로를 만든다. `MissionStation.Install`이 기존 `Mg*` 규칙을 설치한다. 게임 완료는 자기 문만 연다. `TeamBarrier`는 다른 팀의 출구 통과를 막는다.
-- A는 공유18×18m판 하나·팀별32칸이다. 공유판 캐시는 같은 프리팹 인스턴스 안에서만 연결된다. C는 전체 폭 해자와 중앙 난간, 측면 권양기로4m 다리 접근을 유지한다. D는 기존8바퀴 규칙이다.
-- 기존 Course01의 팔레트와 흐름은 그대로이고 새 `PalaceStyle` 스테이션만 파랑·주황 표시와 짙은 아레나 단을 쓴다. 빨강은 체크·위험 표시다. 기존 아레나 장식·솟아오름·승격 발판을 새 공간에 중복 생성하지 않는다.
-=======
 - **(R543) 미니게임 규모는 팀 인원(3 ~ 6)에 따라 달라진다.** 구간의 팀 인원(`PawnRushSection.TeamSize` — 판이 정하고, 온라인 경기는 시작 인원 `SteamSession.StartTeamSize`)을 스테이션이 읽어(`MissionStation.TeamSize`) 게임을 그 규모로 짓는다. 인원이 바뀌면 `MiniGameSection`이 게임을 다시 설치한다. 표와 규칙은 [미니게임 규칙 14절](PAWN_RUSH_MINIGAMES_v1.md#14-인원수별-규모-r543-2026-11-11), 숫자는 Core `MiniGameScale`. 저장된 프리팹의 Game socket 안은 예전(5 대 5) 모양이 구워져 있지만 Play 때 다시 설치되므로 다시 굽지 않아도 된다.
 - **(R543) 개수가 달라지는 것에 붙는 모델은 '하나짜리'여야 한다.** E 종탑은 탑 6개를 한 덩어리로 구운 `E_StationEnv.fbx` 대신 **탑 1개** `E_Tower_9.fbx`를 게임의 탑마다 건다. D 캡스턴 막대도 4개짜리 `D_Capstan_Bars.fbx` 대신 **막대 1개** `D_Capstan_Bar.fbx`를 게임의 막대마다 건다(없으면 4개일 때만 예전 모델). 나머지 방은 이름으로 찾아 붙여서("Statue n" · "King n" · "Road xx" · "Plank (laid)" …) 개수가 달라져도 따라온다. J 통(2.2 m)은 칸 너비에 맞춰 가로로 늘거나 준다.
 - 뿌리는 `PawnRushSection` + `MiniGameSection`이다. 입구(0,0,0), 출구(0,0,36), 폭44m, 양팀 스테이션 중심 x±12·z4를 유지한다. 앞 구간의 출구 위치·회전에 따라 배치된다.
@@ -166,7 +142,6 @@ Unity 메뉴 **ChessFight → Pawn Rush → Build → All Mini-game Prefabs**는
 - 기존 Course01의 팔레트와 흐름은 그대로이고 새 `PalaceStyle` 스테이션만 파랑·주황 표시와 짙은 아레나 단을 쓴다. 빨강은 체크·위험 표시다. 기존 아레나 장식·솟아오름을 새 공간에 중복 생성하지 않는다. **승격 발판은 R516부터 다시 만든다**(사용자 11-09 "승격발판 다시 넣어야 함"): 코스 01과 같은 스테이션 자리(입구 쪽 바깥, 스테이션 기준 v ±4.5 · u 1 → 구간 기준 x ±16.5 · z 5, 무대 위 0.4 m)와 같은 규칙(자기 팀 폰이 2초 서 있으면 카드 4장에서 기물 선택, 판마다 한 번), 테두리만 방의 팀색(파랑 · 주황). Play 때 만들어져 프리팹에는 없다. 온라인 구간 라운드는 발판마다 "사용함"과 고르는 사람을 코스 상태로 보낸다(`MatchCourse` RoundMatch, 프로토콜 v29).
 - **Blender 모델(R501~):** C 도개교는 `Resources/PawnRushMiniGames/Early/C_Drawbridge_*.fbx`가 Play 때 구간과 다리 힌지·드럼에 붙고, 대신하는 코드 그림은 그리기만 꺼진다(`MiniGameModels`, [원본](../../ArtSource/PawnRush/MiniGames/README.md)). 판정·크기는 그대로다.
 - **겹친 면 금지(R498):** 바닥 판 가장자리에 묻는 벽은 `MissionGames.LinedWall`(충돌체 그대로, 그림만 `Proud`=1cm 떼기)로 만든다. A 공유판은 각 스테이션의 금 테두리 중 판 밑 부분을 `PaintBoard.ClipRims`로 잘라 낸다. 새 장식도 다른 면과 같은 평면에 두지 않는다([PITFALLS §39](../Environment/PITFALLS.md)).
->>>>>>> main
 - 공통 공간은 초반 석회암 성문·정원, 중반 판벽·큰 창·발코니, 후반 높은 대리석·천창·보라 벨벳이다. 게임별 소품은 기능 장치의 자식으로 붙여 기존 위치·회전·활성 상태를 따른다. 새 장식은 충돌체나 네트워크 상태를 추가하지 않는다.
 
 **온라인 범위:** 현재 구간 조합 코스는 기존부터 온라인 연결 전 상태다. 이번 작업은 프리팹·구간 목록·오프라인 시험 연결이며, 기존 Course01의2광장·4스테이션 Steam 패킷 형식은 바꾸지 않는다. 이10종이3광장 온라인 경기에 자동 연결됐다고 취급하지 않는다.
@@ -190,13 +165,9 @@ Unity 메뉴 **ChessFight → Pawn Rush → Build → All Mini-game Prefabs**는
 | `PalaceTextBinding.cs` | 저장할 수 없는 OS 글꼴·atlas 재연결 |
 | `MiniGamePrefabTest.cs` | 오프라인10종 선택·팀 전환·완료 연결 시험 |
 | `PawnRushEditor/MiniGamePrefabMenu.cs` | 영속 자산 굽기·10프리팹·목록 등록·시험 씬 |
-<<<<<<< HEAD
-| `PawnRushEditor/MiniGamePrefabValidation.cs` | 저장된 자산 참조, 실제 로드·문·초기화·대표 렌더 검사 |
-=======
 | `PawnRushEditor/MiniGamePrefabValidation.cs` | 저장된 자산 참조, 실제 로드·문·초기화·대표 렌더 검사. (R543) `-miniGameTeamSize 3~6`으로 그 규모에서 검사(기본 5) |
 | `Core/MiniGameScale.cs` | (R543) 인원수별 규모 표 한 곳: `MiniGameScale` · `BoardGrid`(A 판) · `BellTowers`(E 탑 자리 · 간격). 게임별 배치는 Core `PlankLayout` · `EnPassantField` · `KnightRoad` · `KingRoad` · `CheckBlockGenerator.BudgetFor` |
 | `PawnRushEditor/MiniGameScaleCapture.cs` | (R543) 10방을 3 ~ 6 대 6 규모로 차례로 지어 위에서 본 그림 · 목록을 `Logs/MiniGameScale/`에 남김(메뉴 `Development → Mini-game Scale Pictures (3 to 6 a side)`, 배치 `RunBatch`) |
->>>>>>> main
 | `Tools/Test-NetworkCompile.ps1` | Unity 번들 Roslyn 사용, 실제 asmdef에 맞는 VFX·PawnRush.Editor 참조 검사 |
 
 ## 5. 확인 범위
@@ -211,11 +182,8 @@ Unity 메뉴 **ChessFight → Pawn Rush → Build → All Mini-game Prefabs**는
 | 저장 자산 `RunBatch` | 종료 코드 0, 프리팹 10개 모두 PASS·실패 0. 영구 메시·재질·글꼴, 누락 스크립트, 두 팀 연결, 입출구·바닥·통과 공간, A 공유판 1개·64칸, 후보 3·4·3개 검사 |
 | 저장 시험 씬 | Preview Scene에서 선택기의 프리팹 10개 순서·스포너·캐릭터 프리팹/드라이버·OrbitCamera/Camera·활성 상태·누락 스크립트 검사 통과. 원래 열린 씬을 저장·수정하지 않으며 Start·키 입력은 실행하지 않음 |
 | 실제 Play Mode `RunPlayBatch` | 종료 코드 0, 프리팹 10개 모두 PASS. 빈 씬에서 저장 프리팹의 런타임 캐시·게임 재설치, 두 팀 독립 완료·문, 두 번 초기화, 씨앗 변경 재생성 검사. A 두 인스턴스가 공유판을 섞지 않음, I 초기화 후 킹 외형 유지도 통과 |
-<<<<<<< HEAD
-=======
 | R516 `RunPlayBatch` 추가 | 방마다 **승격 발판 점검**(두 팀 발판이 있고, 위에서 쏜 광선이 발판 높이의 바닥에 닿고, 발판 위 1.8 m 안에 단단한 충돌체가 없음)과 **발판 캡처**(`<게임>_pad_white/black.png`). 실행 옵션: `-miniGameOnly G,H`(그 방만), `-miniGameNoCapture`(그림 없이). 렌더 파이프라인이 Play 중 찍는 `.urtshader` 편집기 오류는 실패로 안 셈. 그 오류가 콘솔의 "Error Pause"로 Play를 멈추게 해서 점검이 게임 시간을 기다리다 시간 초과되던 것(11-09, C 방 캡처 뒤 · F 방 시작 때)을 매 프레임 일시정지를 풀어 막음. 전체 제한 180 → 1200초(승규 님 아트의 첫 렌더 셰이더 컴파일) |
 | R520 `RunPlayBatch` 추가 | **F 대무도회장 석상 점검**: 양 팀 32개 석상마다 인형(MODEL_Ride)과 그 열쇠, 팀 띠 고리, 잡기 고리 말고는 켜진 그림이 없고(게임의 폰 몸통 · R312 코드 옷이 꺼짐) `MiniGameDancerLook`가 붙어 있는지. Play에서 한 번 설치될 때 옛 모양이 남던 것(R520)을 다시 잡음 |
->>>>>>> main
 | 대표 렌더 | C·E·G 각각 입구/전체 1536×1024 PNG, 총 6장 생성. 대표 각도만의 AI 관찰 자료이며 전체 카메라·충돌·플레이성 검사를 대신하지 않음 |
 | 최종 오류 기록 | 최종 Native 로그에 C# 컴파일 오류·예외·누락 스크립트·검사 실패 없음. Play 중 수집된 Error/Assert/Exception 0. 기존 필드·구식 API 컴파일 경고는 남음 |
 
@@ -226,8 +194,6 @@ Unity 메뉴 **ChessFight → Pawn Rush → Build → All Mini-game Prefabs**는
 Play 첫 두 번은 `UnityEditor.Search.SearchDatabase`의 시작 초기화 예외로 실패했다. 실패 기록(`Logs/MiniGameValidation/runtime-search-startup-failure*.txt`, `Temp-R312-native-play-search-startup-failure*.log`)을 보존하고, 편집기 가져오기·컴파일이 끝난 뒤 2초 기다려 Play로 진입하도록 검사 도구를 고쳤다. 최종 실행은 해당 예외 없이 통과했고 오류 필터·검색 캐시는 변경하지 않았다. 제한된 실행 환경의 Unity 자체 통신·라이선스 시작 실패 로그도 `Temp-R312-native-restricted-startup-failure.log`에 남겼다.
 
 **완료 검사는 `ForceComplete`로 이벤트·팀 문 연결을 시험한 것이다. 실제 입력으로 장치를 풀어서 달성한 결과가 아니다.** 사용자 확인 항목은 10종 외형·카메라·동선, 시험 씬의 실제 Start·1~0/F5/F8 키, A 양팀 칠하기, C 실제 매듭 당기기와 다리 통과, D 밀기와 쇠살문, B 운반·설치, E 등반·등 점등, F 타이밍, J 점프/다이빙, G 물체 자체 밀기, H 킹 몰이, I 방패·침대 이동이다. 실제 해결 가능성·손맛·플레이어 빌드·12명 성능·Steam은 미확인이다. 구간 조합 코스의 온라인 연결은 이번 구현 범위에 포함되지 않는다. 항목별 수동 확인 표는 [VALIDATION R312](../Network/VALIDATION.md)에 있다.
-<<<<<<< HEAD
-=======
 
 ## 6. 가운데 문 — 없애기로 함, 아트 담당이 정리 (R515, 2026-11-09)
 
@@ -303,4 +269,3 @@ Play 첫 두 번은 `UnityEditor.Search.SearchDatabase`의 시작 초기화 예�
 ## 낙오자 구제의 쉬운 길 (R783, 2026-11-23)
 
 R703의 구제는 정원의 저수지 다리와 대계단의 유리 발판만 '쉬운 길'이었고(마차뜰은 없음) 나머지는 장애물만 껐다. R783부터는 구제가 발동되면 그 구간을 **걷기만 해서** 지난다 — 구간별 기획과 좌표는 [낙오자 구제의 쉬운 길](PAWN_RUSH_RELIEF_WAYS.md). 위 R703 절의 표(쉬운 길 · 꺼지는 것)는 그 문서가 대신한다.
->>>>>>> main

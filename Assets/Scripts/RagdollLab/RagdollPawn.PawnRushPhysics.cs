@@ -35,8 +35,6 @@ namespace ChessFight.RagdollLab
 
         float JumpSpeed(RagdollParams p) => PawnRushPhysics != null ? PawnRushPhysics.jumpSpeed : p.jumpImpulse;
 
-<<<<<<< HEAD
-=======
         // ---------------------------------------------------------------- the same jump every time (R513)
 
         float jumpBuffered;   // Pawn Rush: seconds left on a jump pressed before the pawn could jump
@@ -130,7 +128,6 @@ namespace ChessFight.RagdollLab
             return !groundFound || bodies[0].position.y - groundY > standHeight + DiveAloftHeight;
         }
 
->>>>>>> main
         /// <summary>Gravity on a rising body, as a share of the world's (GuardJumpRise measures the climb with it).</summary>
         float RiseGravityScale => PawnRushPhysics != null ? PawnRushPhysics.gravityScale : 1f;
 

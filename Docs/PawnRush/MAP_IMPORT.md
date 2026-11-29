@@ -6,9 +6,6 @@
 
 ## 열기
 
-**15종만 따로 래그돌로 시험하려면:** [래그돌 장애물 시험장](OBSTACLE_RAGDOLL_TEST.md).
-`ChessFight → Obstacles → Open Ragdoll Test (15 Obstacles)`에서 새 전용 씬을 연다. 기존 이식 맵과 별개이며 R/낙사는 선택한 시험대로 복귀한다. Unity 직접 확인 대기(R68).
-
 1. 핵심 프로젝트 `C:/Users/Admin/Documents/GitHub/ChessFight`를 Unity 6000.3.11f1로 연다.
 2. **ChessFight → Imported Map → Open Map**. 또는 `Assets/Scenes/ImportedChessFightMap.unity`를 연다. 현재 씬에 수정 사항이 있으면 Unity 저장 대화상자를 따른다.
 3. Scene에서 `Map` 루트가 선택된다. Play하면 **이 핵심 프로젝트에 원래 있던** `RagdollPawn` 하나가 `PlaytestSpawner`를 통해 생성된다. WASD 이동, Space 점프, R/Backspace 시작점 복귀.
@@ -23,8 +20,6 @@
 - Unity 저장 후 공통 Transform **1539개**의 위치·회전·스케일·부모 참조가 원본과 같다. 보존한 비플레이어 프리팹 인스턴스 14개, 장애물 프리팹 19개(18종, 대리석은 단일/3×4 두 형태).
 - 원본의 `Systems`, `Players`, `AI Navigation`, `UI` 및 해당 게임 규칙·승패·Steam·플레이어·AI 구현은 제외한다.
 - 원본 Unity 6000.3.12f1/URP → 대상 6000.3.11f1/Built-in. 이식 재질만 Standard로 변환하고 기본색/매끄러움을 옮겼다. URP 후처리는 가져오지 않아 광원·광택의 최종 인상은 Unity에서 확인해야 한다. 대상 패키지·렌더 파이프라인·입력 설정은 유지한다.
-
-R70: 시험장 15종은 모두 `Obstacle` 아래 전용 클래스를 사용한다. 공유 종류 분기를 제거하고 프리팹 및 이 씬의 직접 부착 장치 29개를 이전했다. [상속 구조·Inspector 위치](OBSTACLE_CLASSES.md).
 
 ## 프리팹 목록
 
@@ -67,11 +62,6 @@ R70: 시험장 15종은 모두 `Obstacle` 아래 전용 클래스를 사용한�
 
 맵을 연 뒤 Play하여 시작점에 래그돌이 생기는지, 카메라가 따라오는지, 바닥을 밟고 점프하는지 확인한다. 각 장애물 프리팹은 필요하면 별도 테스트 씬에 끌어 놓고 시험한다. 다리 위 탑승/접힘, 피스톤·기둥 타격, 진자 넉백, 바람 상한, 대리석 붕괴와 경고를 확인한다. 원본 맵 배치는 수정하지 않은 상태로 비교한다. 원래 KingRush/RagdollTest도 각각 열어 기존 동작을 확인한다.
 
-<<<<<<< HEAD
-R71: 16~18번 `CrumblingRoyalFloor`/`KnightCavalryCharge`/`CastlingCrossingBridges`까지 공통 `Obstacle` 상속을 적용했다. 각 전용 설정·GUID·상태 로직은 유지한다.
-
-=======
->>>>>>> main
 ## 이동 튜닝에 맞춘 높이·속도 조정 (2026-10-08, R89)
 
 사용자 튜닝(R88: 달리기 2.5 m/s, 점프 약 0.74 m)으로 못 지나가게 된 곳을 사용자 요청으로 고쳤다. 원본 배치(위치·회전·크기)는 이것 말고는 그대로다.

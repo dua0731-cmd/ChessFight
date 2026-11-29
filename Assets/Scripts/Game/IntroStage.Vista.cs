@@ -9,8 +9,6 @@ namespace ChessFight.Game
     // the window: Lighting) to Resources/Intro/SunsetSky.png and laid on one far card
     // behind the wall. The card is sized and placed so the band of clouds fills the view through the
     // window from the camera at (0, 2.2, 9). It is drawn unlit and before the hall, with no fog.
-<<<<<<< HEAD
-=======
     //
     // 11-23 (승규 님: "인트로 화면에 구름 실제로 움직이게"): the clouds came out of that image. The card now
     // shows SunsetSkyClear.png, the sky and the sun alone (render_sky.py mode sky; SunsetSky.png stays as
@@ -19,13 +17,10 @@ namespace ChessFight.Game
     // Each layer's card scrolls its picture round at its own pace, far ones slower, all towards screen
     // left like the floor, so the clouds drift past the window in depth. The scroll is a pure function
     // of the clock (no accumulation), so it never drifts out of step or loses precision.
->>>>>>> main
     public sealed partial class IntroStage
     {
         Material skyMaterial;
 
-<<<<<<< HEAD
-=======
         // One layer: its image, its pace in card metres a second, its card's distance and its start.
         static readonly (string image, float speed, float z, float phase)[] CloudLayers =
         {
@@ -46,7 +41,6 @@ namespace ChessFight.Game
 
         readonly List<CloudLayer> cloudLayers = new List<CloudLayer>();
 
->>>>>>> main
         // The wall slab in pieces round the window openings (x centre, half width, bottom, top).
         void WallWithHoles(string name, float z, float depth, float x0, float x1, float y0, float y1, Material material, float[] windowXs,
                            float halfWidth, float bottom, float top)
@@ -73,15 +67,6 @@ namespace ChessFight.Game
 
         void Vista()
         {
-<<<<<<< HEAD
-            var image = Resources.Load<Texture2D>("Intro/SunsetSky");
-            var shader = Shader.Find("Sprites/Default");
-            if (image == null || shader == null) return;
-            skyMaterial = new Material(shader) { name = "Intro sunset sky", mainTexture = image, renderQueue = 1980 };
-            // 60 m x 20 m (the image's 3:1) at 57 m behind the wall: the clouds sit in the window's view.
-            LastSceneArt.Part(transform, "Sunset Sky", LastSceneArt.Panel(60f, 20f), skyMaterial, new Vector3(-6f, 10f, -62f),
-                              Quaternion.Euler(0, 180f, 0), null, false);
-=======
             var shader = Shader.Find("Sprites/Default");
             if (shader == null) return;
             // The clear sky under the drifting layers; without it, the old picture with its clouds painted
@@ -144,21 +129,17 @@ namespace ChessFight.Game
             layer.Uv[2] = new Vector2(u + span, 1f);
             layer.Uv[3] = new Vector2(u, 1f);
             layer.Mesh.uv = layer.Uv;
->>>>>>> main
         }
 
         void DisposeVista()
         {
             if (skyMaterial != null) Destroy(skyMaterial);
-<<<<<<< HEAD
-=======
             foreach (var layer in cloudLayers)
             {
                 if (layer.Material != null) Destroy(layer.Material);
                 if (layer.Mesh != null) Destroy(layer.Mesh);
             }
             cloudLayers.Clear();
->>>>>>> main
         }
     }
 }

@@ -4,14 +4,9 @@ using ChessFight.Gameplay;
 using UnityEngine;
 namespace ChessFight.ProtectKing
 {
-<<<<<<< HEAD
-    // StateDrivenMover: an offline book cover; the course owns crush presentation and recovery.
-    public sealed class ClosingBook : Obstacle
-=======
     // StateDrivenMover: an offline book cover; the course owns crush presentation and recovery. In a round section
     // (UseSharedClock, R689) the cover is a pure function of the shared clock instead and the section owns the crush.
     public sealed class ClosingBook : RoyalLibraryObstacle
->>>>>>> main
     {
         [SerializeField] Transform cover;
         [SerializeField] Transform recoveryPoint;
@@ -30,10 +25,6 @@ namespace ChessFight.ProtectKing
         readonly HashSet<ImportedObstacleActor> seen = new HashSet<ImportedObstacleActor>();
         MaterialPropertyBlock tint;
         float clock;
-<<<<<<< HEAD
-        public void ResetCycle() { clock = phaseSeconds; Apply(); }
-        void Awake() { tint = new MaterialPropertyBlock(); ResetCycle(); }
-=======
         // seoungtest R689 (the course as a Pawn Rush round section, 승규 "모든 것을 온라인 기준으로 맞춰"): in a round every PC
         // folds the cover from the shared obstacle clock, counted from the round's start (NaN: the offline course's own
         // pausable clock, as before), and only the authority (offline, or the match's host) crushes.
@@ -47,7 +38,6 @@ namespace ChessFight.ProtectKing
         public void ResetCycle() { clock = phaseSeconds; if (SharedClock) SharedTick(); Apply(); }
         void Awake() { tint = new MaterialPropertyBlock(); ResetCycle(); }
         void Update() { if (SharedClock) { SharedTick(); Apply(); } }
->>>>>>> main
         // Opening remains hazardous until the cover has lifted clear of a standing pawn.
         public static float Fold(float t, float open, float warning, float closing, float shut, float opening)
         {
@@ -76,11 +66,6 @@ namespace ChessFight.ProtectKing
         }
         void FixedUpdate()
         {
-<<<<<<< HEAD
-            if (ObstacleClock.Shared || !Simulating) return;
-            clock += Time.fixedDeltaTime;
-            if (Apply() < .9f || crushVolume == null || recoveryPoint == null) return;
-=======
             if (SharedClock) SharedTick();
             else
             {
@@ -89,7 +74,6 @@ namespace ChessFight.ProtectKing
             }
             if (Apply() < .9f || crushVolume == null || recoveryPoint == null) return;
             if (SharedClock && !ObstacleClock.Authority) return;
->>>>>>> main
             seen.Clear();
             var s = crushVolume.transform.lossyScale;
             int count = Physics.OverlapBoxNonAlloc(crushVolume.transform.TransformPoint(crushVolume.center),

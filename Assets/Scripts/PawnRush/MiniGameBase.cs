@@ -22,13 +22,10 @@ namespace ChessFight.PawnRush
     {
         public float Progress01 { get; protected set; }
         public bool Completed { get; private set; }
-<<<<<<< HEAD
-=======
         // R703 (the flow rules' option 4): done because the other team cleared first and this team's gate opened
         // PawnRushRules.GateDelay later - not by playing it. Known where the games are judged (offline, the host);
         // the other PCs hear only that it is done.
         public bool Late { get; private set; }
->>>>>>> main
 
         public event Action Finished;
 
@@ -54,11 +51,8 @@ namespace ChessFight.PawnRush
         static void ResetStatics()
         {
             Remote = false;
-<<<<<<< HEAD
-=======
             // R704: a new Play starts by the game as it was (the match link sets the room's rules when it attaches).
             PawnRushRules.Current = default;
->>>>>>> main
             SeatOf = null;
             DriverOf = null;
             LocalDriver = null;
@@ -82,8 +76,6 @@ namespace ChessFight.PawnRush
         // Development shortcut (the playtest's F6): done now.
         public void ForceComplete() => Complete();
 
-<<<<<<< HEAD
-=======
         // R703: the other team is through and this gate opens by the clock (MiniGameSection.Rules.cs).
         public void CompleteLate()
         {
@@ -92,15 +84,11 @@ namespace ChessFight.PawnRush
             Complete();
         }
 
->>>>>>> main
         // A new round: back to the start.
         public virtual void ResetGame()
         {
             Completed = false;
-<<<<<<< HEAD
-=======
             Late = false;
->>>>>>> main
             Progress01 = 0f;
         }
 

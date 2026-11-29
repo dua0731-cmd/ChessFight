@@ -23,15 +23,9 @@
 
 | 명세 | 구현 |
 |---|---|
-<<<<<<< HEAD
-| §4 상태 기계 | `Core/SwordMatch.cs` `SwordMatchRules`: Pick 15초 → Countdown 3초 → Playing 4:00 / 10점 → SuddenDeath(다음 1점, 60초 넘으면 무승부) → Result. 방장만 진행, 수치는 `SwordMatchSettings` 한 곳 |
-| §5 경기장 | 판 8×8, 칸 2 m(한 팀 4명 이상이면 2.5 m) — 씬의 바닥 상자를 Play 때 키우고 `ChessFight/Skill Ground` 체스판 셰이더를 입힘(`SwordFightMatch.Board.cs`). 출발 칸 = 1·2랭크(흑 7·8) 가운데부터 한 명씩(`SwordBoard.StartCell`). 부활 칸 = 2·3랭크, 1.2 m 비어 있고 가장 가까운 적이 가장 먼 칸(`ChooseSpawn`) |
-| §6 조작 | F 기물 스킬(조준형은 좌클릭 발동, 우클릭/F 취소), E 가장자리 스킬, 좌클릭 클릭 베기. 고르기 화면에서 1~5·클릭 |
-=======
 | §4 상태 기계 | (R624) **로비 경기는 입장 화면에서 기물을 고른다**(`Game/LoadingScreenView.SwordPick.cs`: ① 매칭 완료 3초 → ② 기물을 선택하십시오 15초 → ③ 우리 팀이 선택한 기물 3초 → ④ A 갈라지는 결투 3.5초, Core `SwordPickDraft`, [P50](../../Project/DECISIONS.md)) — 씬의 Pick은 공유 시작 시각까지 멈췄다가 그 기물로 바로 Countdown(`SwordFightMatch.PresetPicks`), 아래 카드는 오프라인 · 랩 · 스킬 시험 장면에서만. `Core/SwordMatch.cs` `SwordMatchRules`: Pick 15초 → Countdown 3초 → Playing 4:00 / 10점 → SuddenDeath(다음 1점, 60초 넘으면 무승부) → Result. 방장만 진행, 수치는 `SwordMatchSettings` 한 곳 |
 | §5 경기장 | 판 8×8, 칸 2 m(한 팀 4명 이상이면 2.5 m) — 씬의 바닥 상자를 Play 때 키우고 `ChessFight/Skill Ground` 체스판 셰이더를 입힘(`SwordFightMatch.Board.cs`). 출발 칸 = 1·2랭크(흑 7·8) 가운데부터 한 명씩(`SwordBoard.StartCell`). 부활 칸 = 2·3랭크, 1.2 m 비어 있고 가장 가까운 적이 가장 먼 칸(`ChooseSpawn`) |
 | §6 조작 | F 기물 스킬(조준형은 F 조준 → F 한 번 더 발동, 좌·우클릭 취소 — R702), E 가장자리 스킬, 좌클릭 클릭 베기. 고르기 화면에서 1~5·클릭 |
->>>>>>> main
 | §7.1 칼 | 기존 클릭 베기 그대로(README 값). 판정은 기존 칼 캡슐(명세의 "원뿔 ±45°·1.45 m"와 모양이 다름 → §5 미정) |
 | §7.2 폰 F | `SwordFightSkills.Match.cs`: 1.5 m/0.2초 ×2, 간격 0.22초, 둘째 걸음은 그때 누른 방향, 0.84 m 안의 적: 25~75° 넘어뜨림(4.5+1.2 m/s), 25° 미만 둘 다 2 m/s 튕김·폰 휘청·남은 걸음 취소, 쿨 5초 |
 | §7.3 기물 F·E | 기획 쿨(F 8/8/7/8/7, E 20/15/18/18/16 — `SwordFightMatch.skills/edge`, `testCooldown = 0`). 시작 때 F·E 준비, 빼앗은 기물 F 준비·E 절반, 부활 폰 F 준비. **킹 F는 칼만 받아냄**(`GuardTakesSwordOnly`) |
@@ -81,8 +75,6 @@
 - F12 스킬 범위 표시는 아직 없음.
 - 온라인 E 슬로 0.3초는 R121처럼 짧은 멈춤 + 화면 당김(스킬 시험 씬과 같음). 결과 1.5초 슬로는 방장 물리를 늦춰 모두에게 보임.
 - 소리: 마지막 10초 초읽기는 합성한 짧은 삐 소리.
-<<<<<<< HEAD
-=======
 
 ## 실제 경기 퇴장 시 옛 선택 화면 재등장 방지 (R629, 2026-11-13)
 
@@ -107,4 +99,3 @@ Core 192·모의 세션 81·전체 Unity DLL 컴파일·Unity 오류 0. Unity에
 | 남은 것 | 폰 F(첫 두 걸음) 코드 · F8 개발 키(폰 포함 순환) · 금색 빛기둥 그림 코드는 남지만 경기에서는 안 나옴 |
 
 같은 R640: 결과 화면에서 나간 참가자가 탈주로 셀 수 있던 것(방장만 `SawResult`) → 참가자도 결과 상태 글자를 받으면 `ReportMatchOver`, 결과 뒤 나가기는 `LabNetLink.LeftAfterResult`(탈주 아님). 사용자 확인 전 → [VALIDATION](../../Network/VALIDATION.md) 맨 위.
->>>>>>> main

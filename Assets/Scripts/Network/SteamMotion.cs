@@ -79,19 +79,11 @@ namespace ChessFight.Network
                 if (session.Match == 0) return Simulation.Active ? Loc.F("지연 시뮬 {0}", Simulation) : "";
                 string ping = PingMs < 0 ? "—" : PingMs + "ms";
                 string route = RelayedPeers + DirectPeers == 0 ? ""
-<<<<<<< HEAD
-                             : session.IsHost ? $" · 직접 {DirectPeers} · 릴레이 {RelayedPeers}"
-                             : RelayedPeers > 0 ? " · 릴레이" : " · 직접";
-                string line = session.IsHost ? $"방장 · 최대 핑 {ping}{route}"
-                            : $"핑 {ping} · 응답 {(ResponseMs < 0 ? "—" : Math.Round(ResponseMs) + "ms")}{route}";
-                return Simulation.Active ? line + " · 지연 시뮬 " + Simulation : line;
-=======
                              : session.IsHost ? " · " + Loc.F("직접 {0} · 릴레이 {1}", DirectPeers, RelayedPeers)
                              : RelayedPeers > 0 ? " · " + Loc.T("릴레이") : " · " + Loc.T("직접");
                 string line = session.IsHost ? Loc.F("물리 담당 · 최대 핑 {0}", ping) + route
                             : Loc.F("핑 {0} · 응답 {1}", ping, ResponseMs < 0 ? "—" : Math.Round(ResponseMs) + "ms") + route;
                 return Simulation.Active ? line + " · " + Loc.F("지연 시뮬 {0}", Simulation) : line;
->>>>>>> main
             }
         }
         public SteamMotion(SteamSession session)

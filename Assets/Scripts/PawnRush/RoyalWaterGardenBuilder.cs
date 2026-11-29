@@ -8,12 +8,7 @@ namespace ChessFight.PawnRush
     // Early obstacle section 1-1, the royal water garden v31 (Docs/PawnRush/PAWN_RUSH_ROYAL_GARDEN.md, the user's
     // 2026-11-02 review of the Blender garden). The garden's walled square (92 x 123 m inside the walls) is walked as
     // one folded way instead of straight up its middle: the fountain plaza and its five small spin bars, west along the
-<<<<<<< HEAD
-    // geyser canal and up a ramp, east across the water on eight bobbing platforms (a very hard shortcut leaves the
-    // fourth one across the water), north through the east lock's sluice gates against the current, west along the
-=======
     // geyser canal and up a ramp, east across the water on eight bobbing platforms, north through the east lock's sluice gates against the current, west along the
->>>>>>> main
     // robot dyke, north across the reservoir on the boats crossing it sideways, through the gate and out.
     //
     // Section frame: the Blender garden's own numbers, x east, z north (Blender's y), y up = a floor's top. The section
@@ -24,14 +19,8 @@ namespace ChessFight.PawnRush
     //       B1_FountainPlaza   the start yard, the round plaza and its kerb, five spin bars (two kinds), CP0
     //       B2_GeyserCanal     the canal walk west, the ramp north, eight geysers (GardenGeyser), CP1
     //       B3_Platforms       the west landing (CP2), eight bobbing platforms
-<<<<<<< HEAD
-    //       B3_Shortcut        three bobbing posts, a post with a small spin bar, two tilting lotus pads (TiltingPad)
-    //       B4_EastLock        the east landing (CP3), the lock, three sluice gates, the current (WaterCurrent)
-    //       B5_RobotDyke       the dyke (CP4, CP5 where the shortcut lands), two robot arms (RobotSweep)
-=======
     //       B4_EastLock        the east landing (CP3), the lock, three sluice gates, the current (WaterCurrent)
     //       B5_RobotDyke       the dyke (CP4 and CP5), two robot arms (RobotSweep)
->>>>>>> main
     //       B6_BoatCrossing    the boarding quay (CP6), the reservoir, the boat tunnels, eight boats (BoatLanes)
     //       B7_Gate            the gate yard and arch, the exit terrace (CP7), four steps down, the entrance band
     //       Garden             the castle ring (walls, towers, banks, the strip by the gate; R474), the terraces, the water
@@ -59,10 +48,6 @@ namespace ChessFight.PawnRush
             b.In("B1_FountainPlaza", () => FountainPlaza(b));
             b.In("B2_GeyserCanal", () => GeyserCanal(b));
             b.In("B3_Platforms", () => Platforms(b));
-<<<<<<< HEAD
-            b.In("B3_Shortcut", () => Shortcut(b));
-=======
->>>>>>> main
             b.In("B4_EastLock", () => EastLock(b));
             b.In("B5_RobotDyke", () => RobotDyke(b));
             b.In("B6_BoatCrossing", () => BoatCrossing(b));
@@ -75,10 +60,7 @@ namespace ChessFight.PawnRush
             if (reservoir != null && water != null && reservoir.TryGetComponent<Renderer>(out var surface)) surface.sharedMaterial = water;
             // R412: the concept-art dressing over the graybox (beat by beat; R440: the water's pools and falls too).
             ConceptDressing(root.transform);
-<<<<<<< HEAD
-=======
             CloseSideRoutes(root.transform, kit);
->>>>>>> main
 
             var section = garden.GetComponent<PawnRushSection>();
             if (section != null)
@@ -160,24 +142,15 @@ namespace ChessFight.PawnRush
             Object.DestroyImmediate(go.GetComponent<Collider>());
         }
 
-<<<<<<< HEAD
-        // A group whose children move together: a kinematic root driven by CourseObstacleMotion (phase in cycles).
-        static CourseObstacleMotion Mover(CourseBuilder b, string name, Vector3 at, MotionKind kind, Vector3 axis, float phaseCycles)
-=======
         // A group whose children move together: a kinematic root driven by ObstacleMotion (phase in cycles).
         static ObstacleMotion Mover(CourseBuilder b, string name, Vector3 at, MotionKind kind, Vector3 axis, float phaseCycles)
->>>>>>> main
         {
             var root = b.Group(name);
             root.localPosition = at;
             var body = root.gameObject.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
-<<<<<<< HEAD
-            var motion = root.gameObject.AddComponent<CourseObstacleMotion>();
-=======
             var motion = root.gameObject.AddComponent<ObstacleMotion>();
->>>>>>> main
             motion.kind = kind;
             motion.axis = axis;
             motion.useLocalTranslationAxes = false;
@@ -295,8 +268,6 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ path and beats
 
-<<<<<<< HEAD
-=======
         // Also applied to previously baked gardens. Keep hand-authored scenery and the original checkpoints.
         internal static void CloseSideRoutes(Transform content, CourseKit kit)
         {
@@ -345,7 +316,6 @@ namespace ChessFight.PawnRush
             frame.gameObject.AddComponent<GardenFenceMesh>().Configure(length, height);
         }
 
->>>>>>> main
         // The one route, given as both teams' (no team lanes in this garden). Each point names the beat of the leg
         // that starts at it. Across the platforms it runs through their middles at their middle height; across the
         // reservoir straight north (the boats carry it sideways).
@@ -360,11 +330,7 @@ namespace ChessFight.PawnRush
             add(V(-28.5f, WestLandingY, 3.5f), "3");
             for (int i = 0; i < PlatformCount; i++) add(PlatformTop(i), "3");
             foreach (var p in new[] { V(28, Upper, 5.5f), V(31, Upper, 9), V(31, Upper, 24) }) add(p, "4");
-<<<<<<< HEAD
-            foreach (var p in new[] { V(31, Upper, 27), V(ShortcutLanding.x, Upper, 27), V(8, Upper, 27) }) add(p, "5");
-=======
             foreach (var p in new[] { V(31, Upper, 27), V(DykeCheckpointX, Upper, 27), V(8, Upper, 27) }) add(p, "5");
->>>>>>> main
             add(V(2, Upper, 30.5f), "6");
             add(V(0, Upper, 33), "6");
             foreach (float z in LaneZ) add(V(0, Upper, z), "6");

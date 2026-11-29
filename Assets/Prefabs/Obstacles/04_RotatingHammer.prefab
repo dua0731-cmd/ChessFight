@@ -414,7 +414,6 @@ GameObject:
   m_Component:
   - component: {fileID: 897816170294672075}
   - component: {fileID: 8447855997140447259}
-  - component: {fileID: 6770812882725443425}
   m_Layer: 0
   m_Name: 04_RotatingHammer
   m_TagString: Untagged
@@ -664,6 +663,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8993217651492846525}
   - component: {fileID: 6952336614390017001}
+  - component: {fileID: 6770812882725443425}
   - component: {fileID: 3922950247404281011}
   m_Layer: 0
   m_Name: Hammer pivot
@@ -726,19 +726,21 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6723604469954276660}
+  m_GameObject: {fileID: 8257466875824488008}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb4bfc8d08c4da7ca155c9059489de32, type: 3}
+  m_Script: {fileID: 11500000, guid: df869fb4d83f6b74cb0a041a1bb9367e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.RotatingHammer
-  movingBody: {fileID: 6952336614390017001}
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleMotion
+  kind: 1
   axis: {x: 0, y: 0, z: 1}
+  distance: 0
+  period: 5
   phase: 0
-  rotationSpeed: 70
-  pushForce: 12
-  lift: 2
-  hitCooldown: 0.35
+  degreesPerSecond: 70
+  shove: 0
+  useLocalTranslationAxes: 1
+  match: {fileID: 0}
 --- !u!114 &3922950247404281011
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -753,6 +755,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleImpact
   motion: {fileID: 6770812882725443425}
   context: {fileID: 8447855997140447259}
+  strength: 12
+  lift: 2
+  hitCooldown: 0.35
 --- !u!1 &8748156021746747878
 GameObject:
   m_ObjectHideFlags: 0

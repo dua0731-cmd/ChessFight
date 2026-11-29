@@ -5,11 +5,7 @@ namespace ChessFight.PawnRush
     // One fixed mini-game plaza, drawn as a section prefab rather than rebuilt by the legacy two-plaza picker.
     [DefaultExecutionOrder(-450)]
     [RequireComponent(typeof(PawnRushSection))]
-<<<<<<< HEAD
-    public sealed class MiniGameSection : MonoBehaviour, ISectionPart
-=======
     public sealed partial class MiniGameSection : MonoBehaviour, ISectionPart
->>>>>>> main
     {
         public const string ContentName = "Content";
         public const string LayoutMark = "MiniGameSection_R312";
@@ -21,11 +17,7 @@ namespace ChessFight.PawnRush
         [SerializeField] MissionStation[] stations = new MissionStation[0];
 
         bool configured;
-<<<<<<< HEAD
-        int configuredSeed, configuredSlot;
-=======
         int configuredSeed, configuredSlot, builtTeamSize;
->>>>>>> main
         double configuredClock;
 
         public Course01Kit Kit => kit;
@@ -43,8 +35,6 @@ namespace ChessFight.PawnRush
 
         internal void SetStations(MissionStation[] value) => stations = value;
 
-<<<<<<< HEAD
-=======
         // The team size the games standing in the stations were built for (MiniGameSectionBuilder.RebuildGames).
         internal void Built(int teamSize)
         {
@@ -53,7 +43,6 @@ namespace ChessFight.PawnRush
                 if (stations[i] != null) teamHunts[stations[i].Team] = stations[i].Game as MgCheckmate;
         }
 
->>>>>>> main
         void Awake()
         {
             if (kit == null) return;
@@ -82,13 +71,9 @@ namespace ChessFight.PawnRush
                 }
             }
             bool changed = configured && (configuredSeed != section.Seed || configuredSlot != section.Slot || configuredClock != section.StartClock);
-<<<<<<< HEAD
-            if (rebound || changed) MiniGameSectionBuilder.RebuildGames(this);
-=======
             // R543: the games are built for the team size (MiniGameScale); another size is another game.
             bool resized = builtTeamSize != 0 && builtTeamSize != Network.MiniGameScale.Clamp(section.TeamSize);
             if (rebound || changed || resized) MiniGameSectionBuilder.RebuildGames(this);
->>>>>>> main
             configured = true;
             configuredSeed = section.Seed;
             configuredSlot = section.Slot;

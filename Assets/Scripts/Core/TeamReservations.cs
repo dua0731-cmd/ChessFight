@@ -11,15 +11,9 @@ namespace ChessFight.Network
         public const int TeamSize = 6;
         // The host cannot see who is really in a party (that lobby is the party's own),
         // so a request may declare made-up members who never come and keep their seats
-<<<<<<< HEAD
-        // for a reservation's 25 seconds, or a held seat's (Backfill.HoldSeconds). A
-        // sender whose people never came waits this long before it may ask for seats
-        // again, in the waiting room and for the empty seats of a started match alike.
-=======
         // for a reservation's 25 seconds. A sender whose people never came waits this
         // long before it may ask for seats again. (A started match seats nobody but
         // the players it started with, each for themselves: R538, Starters.)
->>>>>>> main
         // Only the host keeps it: a new host starts without it (Docs/Network/SESSION.md §4).
         public const double Cooldown = 60;
         public sealed class Group
@@ -102,18 +96,12 @@ namespace ChessFight.Network
             return true;
         }
 
-<<<<<<< HEAD
-        // Before start, a partial party failure releases the whole group atomically.
-        // A group whose people never all came also starts its sender's Cooldown; one
-        // that came and then lost a member does not (those people were real).
-=======
         // Before the start: a group whose people never all came is released whole and starts its
         // sender's Cooldown. R644 (user 11-14: "그 사람만 나가고, 나머지 파티원과 방은 그대로"): a group
         // that came and then lost a member keeps the others - only the one who left (or whose PC
         // died) gives up its seat. It used to be released whole, so one player's crash threw its
         // party mates out of the waiting room. A group with no person left goes (its bots with it).
         // Returns the groups removed whole.
->>>>>>> main
         public List<Group> Reconcile(HashSet<ulong> present, double now)
         {
             var removed = new List<Group>();
@@ -122,12 +110,6 @@ namespace ChessFight.Network
                 // Bots never join the Steam lobby, so they always count as arrived.
                 bool all = g.Members.All(id => BotIdentity.IsBot(id) || present.Contains(id));
                 if (all) g.Committed = true;
-<<<<<<< HEAD
-                if ((!g.Committed && now > g.Deadline) || (g.Committed && !all))
-                {
-                    groups.Remove(g); removed.Add(g);
-                    if (!g.Committed) StartCooldown(g.Leader, now);
-=======
                 if (!g.Committed && now > g.Deadline)
                 {
                     groups.Remove(g); removed.Add(g);
@@ -137,7 +119,6 @@ namespace ChessFight.Network
                 {
                     g.Members = g.Members.Where(id => BotIdentity.IsBot(id) || present.Contains(id)).ToArray();
                     if (!g.Members.Any(id => !BotIdentity.IsBot(id))) { groups.Remove(g); removed.Add(g); }
->>>>>>> main
                 }
             }
             return removed;
@@ -206,13 +187,9 @@ namespace ChessFight.Network
         // R148 (Pawn Rush): the host may start before twelve once each side has at least MinTeamToStart and the
         // two sides are the same size (3v3, 4v4, 5v5), everyone arrived.
         public const int MinTeamToStart = 3;
-<<<<<<< HEAD
-        public bool ReadyEarly => Used(0) >= MinTeamToStart && Used(0) == Used(1) && groups.All(g => g.Committed);
-=======
         public bool ReadyEarly => ReadyEarlyFrom(MinTeamToStart);
         // R525: the same from another minimum a side (a development build's host starts from one: SteamSession.MinTeamToStart).
         public bool ReadyEarlyFrom(int minimum) => Used(0) >= Math.Max(1, minimum) && Used(0) == Used(1) && groups.All(g => g.Committed);
->>>>>>> main
         public int Bots => groups.Sum(g => g.Members.Count(BotIdentity.IsBot));
         public int FillerBots(int team) => groups.Where(g => g.Team == team && BotIdentity.IsBot(g.Leader)).Sum(g => g.Members.Length);
         public bool RemoveFillerBot(int team)

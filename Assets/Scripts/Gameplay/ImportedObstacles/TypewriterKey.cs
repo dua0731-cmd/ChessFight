@@ -4,11 +4,7 @@ namespace ChessFight.ProtectKing
 {
     // StateDrivenMover: local prototype key follows foot pressure; no clock-driven animation.
     [DefaultExecutionOrder(-110), RequireComponent(typeof(Rigidbody))]
-<<<<<<< HEAD
-    public sealed class TypewriterKey : Obstacle, IMovingSurface, IJumpSpringSurface
-=======
     public sealed class TypewriterKey : RoyalLibraryObstacle, IMovingSurface, IJumpSpringSurface
->>>>>>> main
     {
         [SerializeField, Min(0)] float pressDepth = .14f;
         [SerializeField, Min(.01f)] float pressSpeed = .8f;

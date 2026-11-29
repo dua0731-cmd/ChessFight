@@ -19,12 +19,8 @@ namespace UnityEngine
         public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { }
     }
     public static class Time { public static float realtimeSinceStartup; }
-<<<<<<< HEAD
-    public static class Debug { public static readonly List<string> Lines = new List<string>(); public static void Log(object message) => Lines.Add(message?.ToString() ?? ""); }
-=======
     public static class Debug { public static readonly List<string> Lines = new List<string>(); public static void Log(object message) => Lines.Add(message?.ToString() ?? ""); public static void LogWarning(object message) => Log(message); }
     public static class Application { public static string dataPath = ""; }
->>>>>>> main
     public static class Random { public static float Range(float a,float b) => (a+b)/2; }
     public static class JsonUtility
     {
@@ -99,12 +95,6 @@ namespace Steamworks
         // owns it. Seconds of that delay (0 = at once), and the changes still on their way.
         public static float OwnerDelay;
         public static Dictionary<ulong,(ulong to,float at)> OwnerChanges=new Dictionary<ulong,(ulong,float)>();
-<<<<<<< HEAD
-        // Users whose connection to Steam is down (SteamUser.BLoggedOn false). Their lobby calls still go through here.
-        public static HashSet<ulong> LoggedOff=new HashSet<ulong>();
-        static ulong nextLobby=1000; static int nextCall;
-        public static void Reset() {Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();OwnerDelay=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;}
-=======
         // R644: real Steam batches SetLobbyData ("there is a slight delay before sending the data") while SetLobbyOwner
         // and LeaveLobby go out at once. Seconds a room-data write takes to reach the servers (0 = at once). A write
         // whose writer no longer owns the room when it lands is dropped, as the servers take room data from the
@@ -121,7 +111,6 @@ namespace Steamworks
         public static List<ulong> Listed(Lobby l)=>Unseen.Count==0?l.Members:l.Members.Where(m=>!Unseen.Contains((User,m))).ToList();
         static ulong nextLobby=1000; static int nextCall;
         public static void Reset() {Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;}
->>>>>>> main
         // A game that dies without leaving: Steam drops the user from every lobby
         // and hands an owned lobby to the next member, and nothing of it runs again.
         public static void Crash(ulong user)
@@ -137,12 +126,9 @@ namespace Steamworks
             if(!Lobbies.TryGetValue(id.m_SteamID,out var l))return null;
             if(OwnerChanges.TryGetValue(l.Id,out var change)&&UnityEngine.Time.realtimeSinceStartup>=change.at)
             {OwnerChanges.Remove(l.Id);if(l.Members.Contains(change.to))l.Owner=change.to;}
-<<<<<<< HEAD
-=======
             // Room data that has reached the servers by now, in the order written: kept only from the room's owner.
             while(l.Writes.Count>0&&UnityEngine.Time.realtimeSinceStartup>=l.Writes[0].at)
             {var w=l.Writes[0];l.Writes.RemoveAt(0);if(w.by==l.Owner)l.Data[w.key]=w.value;}
->>>>>>> main
             return l;
         }
         public static SteamAPICall_t Create(ELobbyType type,int limit)
@@ -151,11 +137,7 @@ namespace Steamworks
     }
     public static class Packsize { public static bool Test()=>true; }
     public static class DllCheck { public static bool Test()=>true; }
-<<<<<<< HEAD
-    public static class SteamAPI {public static bool Init()=>true;public static void RunCallbacks()=>FakeSteam.Dispatch();public static void Shutdown(){} }
-=======
     public static class SteamAPI {public static ESteamAPIInitResult InitEx(out string message){message="";return ESteamAPIInitResult.k_ESteamAPIInitResult_OK;}public static void RunCallbacks()=>FakeSteam.Dispatch();public static void Shutdown(){} }
->>>>>>> main
     public static class SteamUser { public static CSteamID GetSteamID()=>new CSteamID(FakeSteam.User);public static bool BLoggedOn()=>!FakeSteam.LoggedOff.Contains(FakeSteam.User); }
     public struct SteamNetworkPingLocation_t { public string Text; }
     public static class Constants { public const int k_cchMaxSteamNetworkingPingLocationString=1024; }
@@ -217,8 +199,6 @@ namespace Steamworks
         public static bool InviteUserToLobby(CSteamID lobby,CSteamID invitee)
         {ulong from=FakeSteam.User;FakeSteam.Enqueue(invitee.m_SteamID,()=>FakeSteam.Raise(invitee.m_SteamID,new LobbyInvite_t{m_ulSteamIDUser=from,m_ulSteamIDLobby=lobby.m_SteamID}));return true;}
         public static bool SetLobbyJoinable(CSteamID id,bool value) {var l=FakeSteam.Get(id);if(l.Owner!=FakeSteam.User)return false;l.Joinable=value;return true;}
-<<<<<<< HEAD
-=======
         // R538: a lobby's data for someone who is not in it. The answer comes as a callback on that user's next
         // dispatch: success while the lobby exists (GetLobbyData then reads it), failure once it is gone.
         public static bool RequestLobbyData(CSteamID id)
@@ -227,7 +207,6 @@ namespace Steamworks
             FakeSteam.Enqueue(user,()=>FakeSteam.Raise(user,new LobbyDataUpdate_t{m_ulSteamIDLobby=lobby,m_ulSteamIDMember=lobby,m_bSuccess=(byte)(FakeSteam.Get(new CSteamID(lobby))!=null?1:0)}));
             return true;
         }
->>>>>>> main
         public static bool SetLobbyOwner(CSteamID id,CSteamID owner)
         {
             var l=FakeSteam.Get(id);if(l==null||l.Owner!=FakeSteam.User||!l.Members.Contains(owner.m_SteamID))return false;

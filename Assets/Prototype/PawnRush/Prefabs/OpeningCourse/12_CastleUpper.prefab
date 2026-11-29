@@ -407,12 +407,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1873357652863504017}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2fa1d7de288f4012ee3fe999ba4c9a93, type: 3}
+  m_Script: {fileID: 11500000, guid: 3cb27f05de8f35342934c1ce09a6c6b2, type: 3}
   m_Name:
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushMace
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushCastleMotion
   phase: 0
+  kind: 4
   period: 5
-  angle: 55
 --- !u!1 &1988677744184903766
 GameObject:
   m_ObjectHideFlags: 0
@@ -805,7 +805,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1460820660213812356}
-  - component: {fileID: 9008000000000000001}
   m_Layer: 0
   m_Name: 12_CastleUpper
   m_TagString: Untagged
@@ -2231,15 +2230,3 @@ TextMesh:
   m_Color:
     serializedVersion: 2
     rgba: 4282725151
---- !u!114 &9008000000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3284495407478949608}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 51800a4d884108a42b841b2f0608128e, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleContext

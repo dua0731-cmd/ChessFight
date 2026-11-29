@@ -29,12 +29,9 @@ namespace ChessFight.RagdollLab
         public bool Entered(int index) => !Available || entered[index];
         public int Checkpoint(int index) => checkpoints[index];
         public int CheckpointCount => course != null && course.Checkpoints != null ? course.Checkpoints.Length : 0;
-<<<<<<< HEAD
-=======
         // Where the chess room begins (the round section's host starts the chess when a pawn gets there, R689).
         public Transform ChessEntryPoint => chessEntry != null ? chessEntry : course != null ? course.Exit : null;
         public float LaneWidth => course != null ? course.LaneWidth : 12;
->>>>>>> main
 
         public void ResetProgress()
         {

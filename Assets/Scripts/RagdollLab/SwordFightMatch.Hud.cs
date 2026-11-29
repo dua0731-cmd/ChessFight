@@ -21,19 +21,11 @@ namespace ChessFight.RagdollLab
 
         Font display;
         GUIStyle displayStyle, bodyStyle;
-<<<<<<< HEAD
-        Texture2D panelTex, pipW, pipB, pillW, pillB, badgeTex, dimTex, brassTex;
-=======
         Texture2D panelTex, pipW, pipB, dimTex, brassTex;
->>>>>>> main
         // The pick cards in the settings window's design A look (10-30): smoked dark glass, a thin gold edge.
         static readonly Color Amber = SwordFightShapes.Hex("#f2b632"), Parch = SwordFightShapes.Hex("#efe4d2"),
             ParchBright = SwordFightShapes.Hex("#fff4dc"), Muted = SwordFightShapes.Hex("#a8957c");
         Texture2D pickPanelTex, cardTex, cardHotTex, cardOffTex, capTex, capDimTex, chipTex, chipMeTex, ringTex, railTex, fillTex;
-<<<<<<< HEAD
-        readonly Dictionary<int, Texture2D> icons = new Dictionary<int, Texture2D>();
-        int feedSeen;
-=======
         int feedSeen;
         // R736: the falls this player caused (the feed's credit) and took this match, for its record.
         int recordKnockouts, recordFalls;
@@ -49,7 +41,6 @@ namespace ChessFight.RagdollLab
             if (e.kind == SfFxKind.Cast) log.SwordF++;
             else if (e.kind == SfFxKind.EdgeCast) log.SwordE++;
         }
->>>>>>> main
         AudioSource tick;
         int lastTickSecond = -1;
 
@@ -59,14 +50,10 @@ namespace ChessFight.RagdollLab
         readonly List<(float at, string title, string sub, float len)> stampQueue = new List<(float, string, string, float)>();
         bool endStamped;
 
-<<<<<<< HEAD
-        static string Team(int team) => team == 0 ? "흰" : "검은";
-=======
         // The team words live inside whole Loc keys ("흰 팀 승리", "{0} · 흰 팀 +1"), so each language words them its own way.
         static bool IsWhite(int team) => team == 0;
         // The feed's cause as shown (CauseName stays Korean: the match record stores it).
         static string CauseShown(SwordFeed e) => Loc.T(CauseName(e));
->>>>>>> main
 
         string NameOf(ulong id) => id != 0 && game.Fighters.TryGetValue(id, out var f) && f != null ? f.Pawn.DisplayName : "?";
 
@@ -85,8 +72,6 @@ namespace ChessFight.RagdollLab
             }
         }
 
-<<<<<<< HEAD
-=======
         // Fighters on this side and on the other (bots too: the record's "6 대 6").
         void CountSides(int team, out int ours, out int theirs)
         {
@@ -108,28 +93,17 @@ namespace ChessFight.RagdollLab
             MatchRecords.Note(self.Pawn.Piece, ours, theirs);
         }
 
->>>>>>> main
         void Stamp(string title, string sub, float len, float delay = 0f) => stampQueue.Add((Time.time + delay, title, sub, len));
 
         /// <summary>New lines of the feed: "장외!" with who and how, then "빼앗음!" a quarter second later.</summary>
         void StepFeed()
         {
-<<<<<<< HEAD
-=======
             NoteRecord();
             if (view.FeedSeq < feedSeen) { recordKnockouts = recordFalls = 0; recordBy.Clear(); recordOf.Clear(); }   // a new round
->>>>>>> main
             foreach (var e in view.Feed)
             {
                 if (e.Seq <= feedSeen) continue;
                 feedSeen = e.Seq;
-<<<<<<< HEAD
-                string who = e.Credit == 0 ? $"{NameOf(e.Victim)} — 스스로" : $"{NameOf(e.Victim)} ← {NameOf(e.Credit)}의 {CauseName(e)}";
-                Stamp("장외!", $"{who} · {Team(1 - e.VictimTeam)} 팀 +1", 1.1f);
-                if (e.Stolen != 255 && e.Credit != 0)
-                {
-                    Stamp("빼앗음!", $"{NameOf(e.Credit)} → {ChessPieces.Name((PieceKind)e.Stolen)}", 1.2f, 0.25f);
-=======
                 // R736: the falls this player caused and took, for the match record.
                 if (e.Credit != 0 && e.Credit == game.LocalId) recordKnockouts++;
                 if (e.Victim == game.LocalId) recordFalls++;
@@ -152,7 +126,6 @@ namespace ChessFight.RagdollLab
                 if (e.Stolen != 255 && e.Credit != 0)
                 {
                     Stamp(Loc.T("빼앗음!"), $"{NameOf(e.Credit)} → {Loc.T(ChessPieces.Name((PieceKind)e.Stolen))}", 1.2f, 0.25f);
->>>>>>> main
                     game.Fighters.TryGetValue(e.Credit, out var credit);
                     StealPillar(credit);
                 }
@@ -161,10 +134,6 @@ namespace ChessFight.RagdollLab
             if (view.Phase == SwordPhase.Result && !endStamped)
             {
                 endStamped = true;
-<<<<<<< HEAD
-                string how = view.Phase == SwordPhase.Result && view.Clock < settings.Duration - 0.01 ? $"먼저 {settings.Target}점" : view.Clock > settings.Duration + 0.01 ? "서든데스" : "4:00 종료";
-                Stamp(view.Winner < 0 ? "무승부" : $"{Team(view.Winner)} 팀 승리", $"{view.White} : {view.Black} · {how}", 3.6f, 0.05f);
-=======
                 string how = view.Phase == SwordPhase.Result && view.Clock < settings.Duration - 0.01 ? Loc.F("먼저 {0}점", settings.Target) : view.Clock > settings.Duration + 0.01 ? Loc.T("서든데스") : Loc.T("4:00 종료");
                 Stamp(view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("흰 팀 승리") : Loc.T("검은 팀 승리"), $"{view.White} : {view.Black} · {how}", 3.6f, 0.05f);
                 // R679: the winners' or the losers' music from the result on (a draw has none; nothing until its file exists)
@@ -197,7 +166,6 @@ namespace ChessFight.RagdollLab
                     MatchRecords.Finish(RecordBuild.SwordFight(self.Pawn.Team, view.White, view.Black, view.Winner, view.Clock, settings.Duration,
                                                                self.Pawn.Piece, ours, theirs, recordKnockouts, recordFalls, log));
                 }
->>>>>>> main
             }
             if (view.Phase != SwordPhase.Result) endStamped = false;
             for (int i = stampQueue.Count - 1; i >= 0; i--)
@@ -214,19 +182,11 @@ namespace ChessFight.RagdollLab
         {
             switch (e.kind)
             {
-<<<<<<< HEAD
-                case SfFxKind.KingParry: Stamp("반격!", "칼을 받아냄", 0.9f); break;
-                case SfFxKind.KingStab: Stamp("귀환!", "칼을 박고 매달림", 0.9f); break;
-                case SfFxKind.KnightFlip: Stamp("역전!", "나이트가 머리를 넘는다", 0.9f); break;
-                case SfFxKind.BishopSlide: Stamp("탈출!", "비숍이 대각선으로 빠져나간다", 0.9f); break;   // R236, was the rescue's "구원!"
-                case SfFxKind.RookBreak: Stamp("성벽 붕괴!", "바닥째 무너진다", 0.9f); break;
-=======
                 case SfFxKind.KingParry: Stamp(Loc.T("반격!"), Loc.T("칼을 받아냄"), 0.9f); break;
                 case SfFxKind.KingStab: Stamp(Loc.T("귀환!"), Loc.T("칼을 박고 매달림"), 0.9f); break;
                 case SfFxKind.KnightFlip: Stamp(Loc.T("역전!"), Loc.T("나이트가 머리를 넘는다"), 0.9f); break;
                 case SfFxKind.BishopSlide: Stamp(Loc.T("탈출!"), Loc.T("비숍이 대각선으로 빠져나간다"), 0.9f); break;   // R236, was the rescue's "구원!"
                 case SfFxKind.RookBreak: Stamp(Loc.T("성벽 붕괴!"), Loc.T("바닥째 무너진다"), 0.9f); break;
->>>>>>> main
             }
         }
 
@@ -247,11 +207,8 @@ namespace ChessFight.RagdollLab
                     tick.clip = AudioClip.Create("Sword Fight tick", data.Length, 1, rate, false);
                     tick.clip.SetData(data, 0);
                 }
-<<<<<<< HEAD
-=======
                 // R786: the effects volume (it followed only the master volume).
                 tick.volume = ChessFight.Game.GameSettings.Effects;
->>>>>>> main
                 tick.Play();
             }
             lastTickSecond = s;
@@ -278,59 +235,6 @@ namespace ChessFight.RagdollLab
             return t;
         }
 
-<<<<<<< HEAD
-        Texture2D Icon(PieceKind kind, bool whiteStyle)
-        {
-            int key = (int)kind * 2 + (whiteStyle ? 1 : 0);
-            if (icons.TryGetValue(key, out var have) && have != null) return have;
-            Vector2[] outline = kind switch
-            {
-                PieceKind.King => ChessOutlines.King, PieceKind.Queen => ChessOutlines.Queen, PieceKind.Rook => ChessOutlines.Rook,
-                PieceKind.Bishop => ChessOutlines.Bishop, PieceKind.Knight => ChessOutlines.Knight, _ => ChessOutlines.Pawn,
-            };
-            const int W = 40, H = 64;
-            float s = H / 205f;
-            var inside = new bool[W * H];
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    var p = new Vector2((x + 0.5f) / s - (W / s - 100f) / 2f, (H - y - 0.5f) / s);
-                    bool inn = Inside(outline, p);
-                    if (kind == PieceKind.Queen) foreach (var b in ChessOutlines.QueenBalls) inn |= (p - new Vector2(b.x, b.y)).magnitude <= b.z;
-                    if (kind == PieceKind.Pawn) inn |= (p - new Vector2(ChessOutlines.PawnHead.x, ChessOutlines.PawnHead.y)).magnitude <= ChessOutlines.PawnHead.z;
-                    inside[y * W + x] = inn;
-                }
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    bool inn = inside[y * W + x];
-                    bool edge = false;
-                    if (inn)
-                        for (int dy = -2; dy <= 2 && !edge; dy++)
-                            for (int dx = -2; dx <= 2; dx++)
-                            {
-                                int nx = x + dx, ny = y + dy;
-                                if (nx < 0 || ny < 0 || nx >= W || ny >= H || !inside[ny * W + nx]) { edge = true; break; }
-                            }
-                    Color c = !inn ? Color.clear : whiteStyle ? (edge ? Ink : Cream) : Cream;
-                    t.SetPixel(x, y, c);
-                }
-            t.Apply();
-            icons[key] = t;
-            return t;
-        }
-
-        static bool Inside(Vector2[] poly, Vector2 p)
-        {
-            bool c = false;
-            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
-                if ((poly[i].y > p.y) != (poly[j].y > p.y) && p.x < (poly[j].x - poly[i].x) * (p.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) c = !c;
-            return c;
-        }
-
-=======
->>>>>>> main
         void Styles()
         {
             if (panelTex != null) return;
@@ -341,12 +245,6 @@ namespace ChessFight.RagdollLab
             panelTex = Rounded(32, 32, 10f, new Color(246 / 255f, 236 / 255f, 214 / 255f, 0.92f), SwordFightShapes.Hex("#b8924a"), 1.2f);
             pipW = Rounded(26, 26, 13f, Cream, SwordFightShapes.Hex("#c9a04c"), 1.5f);
             pipB = Rounded(26, 26, 13f, SwordFightShapes.Hex("#2a2421"), SwordFightShapes.Hex("#c9a04c"), 1.5f);
-<<<<<<< HEAD
-            pillW = Rounded(24, 18, 9f, new Color(243 / 255f, 236 / 255f, 221 / 255f, 0.92f), new Color(243 / 255f, 236 / 255f, 221 / 255f, 0.92f), 0f);
-            pillB = Rounded(24, 18, 9f, new Color(32 / 255f, 27 / 255f, 24 / 255f, 0.9f), new Color(32 / 255f, 27 / 255f, 24 / 255f, 0.9f), 0f);
-            badgeTex = Rounded(16, 14, 6f, Gold, Gold, 0f);
-=======
->>>>>>> main
             brassTex = Rounded(16, 16, 8f, SwordFightShapes.Hex("#c9a04c"), SwordFightShapes.Hex("#b8924a"), 1f);
             pickPanelTex = Rounded(40, 40, 16f, new Color(20 / 255f, 13 / 255f, 8 / 255f, 0.92f), new Color(Amber.r, Amber.g, Amber.b, 0.35f), 1.2f);
             cardTex = Rounded(28, 28, 12f, SwordFightShapes.Hex("#2b2017"), SwordFightShapes.Hex("#4a3826"), 1.2f);
@@ -388,35 +286,22 @@ namespace ChessFight.RagdollLab
         void OnGUI()
         {
             if (game == null) return;
-<<<<<<< HEAD
-=======
             // R645 (11-14, 사용자 "상대를 찾았습니다에서 먼저 플레이어 이름이 보여"): nothing of the match's HUD - the name
             // tags (drawn here, not by MatchNameplate's own guard) and the score panel - over the entrance screen's clash.
             if (ChessFight.Game.LoadingScreenView.Showing) return;
             // R645: nor over the camera's flight round the map
             if (Flying) return;
->>>>>>> main
             Styles();
             float w = Screen.width, h = Screen.height, ui = Mathf.Clamp(h / 900f, 0.8f, 1.6f);
             var me = game.Local;
             int myTeam = me != null ? me.Pawn.Team : 0;
 
-<<<<<<< HEAD
-            DrawTags(ui);
-=======
             DrawTags();
             DrawHitMarks(ui);   // R808
->>>>>>> main
             DrawScore(w, ui);
             DrawCaption(w, h, ui, me);
             switch (view.Phase)
             {
-<<<<<<< HEAD
-                case SwordPhase.Pick: DrawPick(w, h, ui, myTeam); break;
-                case SwordPhase.Countdown: BigStamp(w, h, Mathf.Clamp(3 - (int)PhaseTime, 1, 3).ToString(), null, (float)(PhaseTime % 1.0), 1f); break;
-                case SwordPhase.Playing:
-                    if (view.Clock < 1.0 && PhaseTime < 1.0) BigStamp(w, h, "시작!", null, (float)PhaseTime, 1f);
-=======
                 // R624: a lobby match picked on the entrance screen; the scene's cards are for offline and the lab rooms.
                 case SwordPhase.Pick: if (!PicksBefore) DrawPick(w, h, ui, myTeam); break;
                 case SwordPhase.Countdown:
@@ -425,7 +310,6 @@ namespace ChessFight.RagdollLab
                     break;
                 case SwordPhase.Playing:
                     if (view.Clock < 1.0 && PhaseTime < 1.0) BigStamp(w, h, Loc.T("시작!"), null, (float)PhaseTime, 1f);
->>>>>>> main
                     break;
             }
             if (Time.time - stampAt < stampLen) BigStamp(w, h, stampTitle, stampSub, (Time.time - stampAt) / stampLen, ui);
@@ -450,11 +334,7 @@ namespace ChessFight.RagdollLab
             float clockX = w * 0.5f - clockW / 2f;
             Text(new Rect(clockX, r.y + 3f * ui, clockW, 26f * ui), $"{view.White} : {view.Black}", displayStyle, Mathf.RoundToInt(22 * ui), Ink);
             string small;
-<<<<<<< HEAD
-            if (view.Phase == SwordPhase.SuddenDeath) small = "서든데스";
-=======
             if (view.Phase == SwordPhase.SuddenDeath) small = Loc.T("서든데스");
->>>>>>> main
             else { int g = Mathf.Clamp(Mathf.FloorToInt((float)(view.Phase == SwordPhase.Pick || view.Phase == SwordPhase.Countdown ? 0 : Clock)), 0, (int)settings.Duration); small = $"{g / 60}:{g % 60:00} / 4:00"; }
             Color c = view.Phase == SwordPhase.Playing && Remaining <= 30f ? SwordFightShapes.Hex("#c0392b") : InkSoft;
             Text(new Rect(clockX - 10f, r.y + 27f * ui, clockW + 20f, 16f * ui), small, bodyStyle, Mathf.RoundToInt(11 * ui), c);
@@ -468,48 +348,12 @@ namespace ChessFight.RagdollLab
             if (gone) r.y += 4f;
             GUI.DrawTexture(r, white ? pipW : pipB);
             var piece = view.Phase == SwordPhase.Pick && !f.Picked ? PieceKind.Pawn : f.Piece;
-<<<<<<< HEAD
-            var icon = Icon(piece, white);
-=======
             var icon = MatchNameplate.Icon(piece, white);
->>>>>>> main
             float ih = r.height * 0.78f, iw = ih * icon.width / icon.height;
             GUI.DrawTexture(new Rect(r.center.x - iw / 2f, r.center.y - ih / 2f, iw, ih), icon);
             GUI.color = old;
         }
 
-<<<<<<< HEAD
-        void DrawTags(float ui)
-        {
-            var cam = game.CameraRig != null ? game.CameraRig.Cam : Camera.main;
-            if (cam == null) return;
-            float h = Screen.height;
-            foreach (var f in game.Fighters.Values)
-            {
-                if (f == null || !f.Alive) continue;
-                Vector3 s = cam.WorldToScreenPoint(f.Pawn.bodies[(int)BodyId.Head].position + Vector3.up * 0.5f);
-                if (s.z < 0.2f) continue;
-                var info = view.Find(f.Id);
-                bool white = f.Pawn.Team == 0;
-                var piece = view.Phase == SwordPhase.Pick && info.HasValue ? info.Value.Piece : f.Pawn.Piece;
-                bool e = info.HasValue && info.Value.EReady;
-                int size = Mathf.RoundToInt(11 * ui);
-                bodyStyle.fontSize = size;
-                float textW = bodyStyle.CalcSize(new GUIContent(f.Pawn.DisplayName)).x;
-                float ih = 14f * ui, iw = ih * 40f / 64f, pad = 6f * ui, badgeW = e ? 16f * ui : 0f;
-                float tagW = pad + iw + 3f * ui + textW + (e ? 3f * ui + badgeW : 0f) + pad, tagH = 18f * ui;
-                var r = new Rect(s.x - tagW / 2f, h - s.y - tagH, tagW, tagH);
-                Panel(r, white ? pillW : pillB, 8);
-                GUI.DrawTexture(new Rect(r.x + pad, r.y + (tagH - ih) / 2f, iw, ih), Icon(piece, white));
-                Text(new Rect(r.x + pad + iw + 3f * ui, r.y, textW + 2f, tagH), f.Pawn.DisplayName, bodyStyle, size, white ? Ink : Cream, TextAnchor.MiddleLeft);
-                if (e)
-                {
-                    var br = new Rect(r.xMax - pad - badgeW, r.y + 2f * ui, badgeW, tagH - 4f * ui);
-                    GUI.DrawTexture(br, badgeTex);
-                    Text(br, "E", bodyStyle, size, Ink);
-                }
-                if (debugView) DrawFallStart(f, s, h);
-=======
         // ---------------------------------------------------------------- R808: this player's own hits
 
         /// <summary>R808 (승규 님 11-23, the online play: "피격을 해도 허공을 가로지르는 것 같음, 피격에 따른 사용자에 피드백이
@@ -571,7 +415,6 @@ namespace ChessFight.RagdollLab
                 bool ready = info.HasValue && info.Value.EReady;
                 if (MatchNameplate.Draw(cam, f.Pawn, piece, ready, out var screen) && debugView)
                     DrawFallStart(f, screen, Screen.height);
->>>>>>> main
             }
         }
 
@@ -627,32 +470,19 @@ namespace ChessFight.RagdollLab
             if (!me.Alive)
             {
                 float left = info.HasValue ? Mathf.Max(0f, LeftFor(info.Value)) : me.RespawnSeconds;
-<<<<<<< HEAD
-                main = $"{left:0.0}초 뒤 폰으로 돌아온다";
-                sub = "들고 있던 기물은 잃는다. 폰으로 상대를 떨어뜨리면 그 기물을 빼앗는다";
-=======
                 // R640: back as the piece it picked (no pawn, no steal), its cooldowns going on.
                 main = Loc.F("{0:0.0}초 뒤 돌아온다", left);
                 sub = Loc.F("{0} 그대로 돌아온다. 스킬 쿨타임도 이어진다", Loc.T(ChessPieces.Name(me.Pawn.Piece)));
->>>>>>> main
             }
             else
             {
                 var sk = me.Skills;
                 var piece = me.Pawn.Piece;
-<<<<<<< HEAD
-                string f = piece == PieceKind.Pawn ? "F 첫 두 걸음" : $"F {SwordFightSkills.Name(piece)}";
-                if (sk != null) f += sk.Cooldown > 0f ? $" {sk.Cooldown:0.0}초" : " 준비";
-                string e = piece == PieceKind.Pawn ? "E 없음" : $"E {SwordFightSkills.EdgeName(piece)}" + (sk != null && sk.EdgeCooldown > 0f ? $" {sk.EdgeCooldown:0.0}초" : " 준비");
-                main = $"{ChessPieces.Name(piece)} · {f} · {e}";
-                sub = piece == PieceKind.Pawn ? "대각선으로 부딪히면 넘어뜨린다. 둘째 걸음은 방향을 바꿀 수 있다" : "좌클릭 베기 · F 조준 뒤 좌클릭 발동, 우클릭 취소 · E는 떨어지기 시작할 때";
-=======
                 string f = piece == PieceKind.Pawn ? "F " + Loc.T("첫 두 걸음") : "F " + Loc.T(SwordFightSkills.Name(piece));
                 if (sk != null) f += sk.Cooldown > 0f ? " " + Loc.F("{0:0.0}초", sk.Cooldown) : " " + Loc.T("준비");
                 string e = piece == PieceKind.Pawn ? Loc.T("E 없음") : "E " + Loc.T(SwordFightSkills.EdgeName(piece)) + (sk != null && sk.EdgeCooldown > 0f ? " " + Loc.F("{0:0.0}초", sk.EdgeCooldown) : " " + Loc.T("준비"));
                 main = $"{Loc.T(ChessPieces.Name(piece))} · {f} · {e}";
                 sub = piece == PieceKind.Pawn ? Loc.T("대각선으로 부딪히면 넘어뜨린다. 둘째 걸음은 방향을 바꿀 수 있다") : Loc.T("좌클릭 베기 · F 조준 뒤 F 발동, 좌·우클릭 취소 · E는 떨어지기 시작할 때");
->>>>>>> main
             }
             float pw = Mathf.Min(760f * ui, w - 24f), ph = 58f * ui;
             var r = new Rect(w * 0.5f - pw / 2f, h - ph - 14f * ui, pw, ph);
@@ -674,13 +504,8 @@ namespace ChessFight.RagdollLab
             Panel(r, pickPanelTex, 16);
 
             float x = r.x + pad, iw = pw - 2f * pad, y = r.y + 22f * ui;
-<<<<<<< HEAD
-            Text(new Rect(x, y, iw, 38f * ui), "시작 기물 고르기", displayStyle, Mathf.RoundToInt(30 * ui), Amber, TextAnchor.MiddleLeft);
-            Text(new Rect(x, y + 40f * ui, iw, 20f * ui), "같은 팀 안에서는 겹치지 않아요", bodyStyle, Mathf.RoundToInt(13 * ui), Muted, TextAnchor.MiddleLeft);
-=======
             Text(new Rect(x, y, iw, 38f * ui), Loc.T("시작 기물 고르기"), displayStyle, Mathf.RoundToInt(30 * ui), Amber, TextAnchor.MiddleLeft);
             Text(new Rect(x, y + 40f * ui, iw, 20f * ui), Loc.T("같은 팀 안에서는 겹치지 않아요"), bodyStyle, Mathf.RoundToInt(13 * ui), Muted, TextAnchor.MiddleLeft);
->>>>>>> main
             float ring = 60f * ui;
             var rr = new Rect(r.xMax - pad - ring, y, ring, ring);
             Panel(rr, ringTex, 30);
@@ -717,15 +542,6 @@ namespace ChessFight.RagdollLab
                 Panel(badge, chosen ? capTex : capDimTex, 4);
                 Text(badge, (i + 1).ToString(), bodyStyle, Mathf.RoundToInt(13 * ui), chosen ? Ink : Parch);
 
-<<<<<<< HEAD
-                var icon = Icon(p, false);
-                float ih = 78f * ui, icw = ih * icon.width / icon.height;
-                GUI.DrawTexture(new Rect(cr.center.x - icw / 2f, cr.y + 22f * ui, icw, ih), icon);
-                Text(new Rect(cr.x, cr.y + 108f * ui, cw, 30f * ui), ChessPieces.Name(p), displayStyle, Mathf.RoundToInt(24 * ui), hot ? ParchBright : Parch);
-                SkillLine(new Rect(cr.x + 14f * ui, cr.y + 150f * ui, cw - 28f * ui, 24f * ui), "F", SwordFightSkills.Name(p), chosen, ui);
-                SkillLine(new Rect(cr.x + 14f * ui, cr.y + 182f * ui, cw - 28f * ui, 24f * ui), "E", SwordFightSkills.EdgeName(p), chosen, ui);
-                string foot = takenBy != 0 ? NameOf(takenBy) + " 고름" : mineNow ? "골랐어요" : chosen ? "Enter · 더블클릭으로 확정" : hot ? "클릭해서 선택" : "";
-=======
                 var icon = MatchNameplate.Icon(p, false);
                 float ih = 78f * ui, icw = ih * icon.width / icon.height;
                 GUI.DrawTexture(new Rect(cr.center.x - icw / 2f, cr.y + 22f * ui, icw, ih), icon);
@@ -734,7 +550,6 @@ namespace ChessFight.RagdollLab
                 SkillLine(new Rect(cr.x + 14f * ui, cr.y + 150f * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Use), Loc.T(SwordFightSkills.Name(p)), chosen, ui);
                 SkillLine(new Rect(cr.x + 14f * ui, cr.y + 182f * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Skill), Loc.T(SwordFightSkills.EdgeName(p)), chosen, ui);
                 string foot = takenBy != 0 ? Loc.F("{0} 고름", NameOf(takenBy)) : mineNow ? Loc.T("골랐어요") : chosen ? Loc.T("Space · 더블클릭으로 확정") : hot ? Loc.T("클릭해서 선택") : "";
->>>>>>> main
                 if (foot != "") Text(new Rect(cr.x, cr.yMax - 34f * ui, cw, 22f * ui), foot, bodyStyle, Mathf.RoundToInt(12 * ui), takenBy != 0 ? Muted : Amber);
                 GUI.color = old;
                 // One click marks the card, a double click sends it (Enter sends the marked one: PickKeys).
@@ -752,42 +567,26 @@ namespace ChessFight.RagdollLab
             GUI.color = new Color(1f, 1f, 1f, 0.08f);
             GUI.DrawTexture(new Rect(x, ly - 10f * ui, iw, 1f), Texture2D.whiteTexture);
             GUI.color = Color.white;
-<<<<<<< HEAD
-            Text(new Rect(x, ly, 70f * ui, 32f * ui), "우리 팀", bodyStyle, Mathf.RoundToInt(13 * ui), Amber, TextAnchor.MiddleLeft);
-            float cx = x + 74f * ui;
-            if (mine.HasValue) cx = TeamChip(cx, ly, mine.Value.Picked ? $"나 · {ChessPieces.Name(mine.Value.Piece)}" : "나 · 고르는 중", true, ui);
-=======
             Text(new Rect(x, ly, 70f * ui, 32f * ui), Loc.T("우리 팀"), bodyStyle, Mathf.RoundToInt(13 * ui), Amber, TextAnchor.MiddleLeft);
             float cx = x + 74f * ui;
             if (mine.HasValue) cx = TeamChip(cx, ly, mine.Value.Picked ? Loc.F("나 · {0}", Loc.T(ChessPieces.Name(mine.Value.Piece))) : Loc.T("나 · 고르는 중"), true, ui);
->>>>>>> main
             foreach (var f in view.Fighters)
             {
                 if (f.Id == game.LocalId || !game.Fighters.TryGetValue(f.Id, out var o) || o == null || o.Pawn.Team != myTeam) continue;
                 if (cx > x + iw * 0.5f) break;   // leave room for the hint on the right
-<<<<<<< HEAD
-                cx = TeamChip(cx, ly, f.Picked ? $"{NameOf(f.Id)} · {ChessPieces.Name(f.Piece)}" : $"{NameOf(f.Id)} · 고르는 중", false, ui);
-            }
-            string waiting = picked ? "골랐어요. 다른 사람을 기다리는 중" : pickAsked.HasValue ? "방장에게 보내는 중" : pickChosen.HasValue ? $"{ChessPieces.Name(pickChosen.Value)} 선택 · Enter나 더블클릭으로 확정" : "클릭 · 1~5로 선택, Enter나 더블클릭으로 확정";
-=======
                 cx = TeamChip(cx, ly, f.Picked ? $"{NameOf(f.Id)} · {Loc.T(ChessPieces.Name(f.Piece))}" : Loc.F("{0} · 고르는 중", NameOf(f.Id)), false, ui);
             }
             string waiting = picked ? Loc.T("골랐어요. 다른 사람을 기다리는 중") : pickAsked.HasValue ? Loc.T("방장에게 보내는 중") : pickChosen.HasValue ? Loc.F("{0} 선택 · Space나 더블클릭으로 확정", Loc.T(ChessPieces.Name(pickChosen.Value))) : Loc.T("클릭 · 1~5로 선택, Space나 더블클릭으로 확정");
->>>>>>> main
             Text(new Rect(x, ly, iw, 32f * ui), waiting, bodyStyle, Mathf.RoundToInt(13 * ui), Muted, TextAnchor.MiddleRight);
         }
 
         // "F 꼬치 베기": the key as a small cap, then the skill's name.
         void SkillLine(Rect r, string key, string name, bool hot, float ui)
         {
-<<<<<<< HEAD
-            var cap = new Rect(r.x, r.y + (r.height - 22f * ui) / 2f, 22f * ui, 22f * ui);
-=======
             // A rebound key with a longer name ("Shift", "좌클릭") widens the cap instead of spilling out of it.
             bodyStyle.fontSize = Mathf.RoundToInt(12 * ui);
             float capWidth = Mathf.Max(22f * ui, bodyStyle.CalcSize(new GUIContent(key)).x + 10f * ui);
             var cap = new Rect(r.x, r.y + (r.height - 22f * ui) / 2f, capWidth, 22f * ui);
->>>>>>> main
             Panel(cap, hot ? capTex : capDimTex, 4);
             Text(cap, key, bodyStyle, Mathf.RoundToInt(12 * ui), hot ? Ink : Amber);
             Text(new Rect(cap.xMax + 8f * ui, r.y, r.width - cap.width - 8f * ui, r.height), name, bodyStyle, Mathf.RoundToInt(13 * ui), hot ? ParchBright : Parch, TextAnchor.MiddleLeft);
@@ -810,21 +609,6 @@ namespace ChessFight.RagdollLab
             float pw = Mathf.Min(560f * ui, w - 40f), ph = 300f * ui;
             var r = new Rect(w * 0.5f - pw / 2f, h * 0.5f - ph / 2f, pw, ph);
             Panel(r, panelTex);
-<<<<<<< HEAD
-            string how = view.Clock > settings.Duration + 0.01 ? "서든데스" : view.Clock < settings.Duration - 0.01 ? $"{settings.Target}점" : "4:00 종료";
-            string title = view.Winner < 0 ? $"{how} — 무승부 {view.White} : {view.Black}" : $"{how} — {Team(view.Winner)} 팀 승리 {view.White} : {view.Black}";
-            float x = r.x + 24f * ui, iw = pw - 48f * ui, y = r.y + 22f * ui;
-            Text(new Rect(x, y, iw, 38f * ui), title, displayStyle, Mathf.RoundToInt(28 * ui), Ink, TextAnchor.MiddleLeft);
-            y += 42f * ui;
-            string mine = view.Winner < 0 ? "비겼다." : view.Winner == myTeam ? "우리 팀이 이겼다." : "우리 팀이 졌다.";
-            Text(new Rect(x, y, iw, 22f * ui), mine + " 떨어뜨린 수가 점수, 폰으로 떨어뜨리면 그 기물을 빼앗는다.", bodyStyle, Mathf.RoundToInt(13 * ui), InkSoft, TextAnchor.MiddleLeft);
-            y += 34f * ui;
-            Row(x, ref y, iw, ui, "흰 팀", $"장외로 얻은 점수 {view.OutsWhite} · 빼앗기 {view.StealsWhite}");
-            Row(x, ref y, iw, ui, "검은 팀", $"장외로 얻은 점수 {view.OutsBlack} · 빼앗기 {view.StealsBlack}");
-            var br = new Rect(x, r.yMax - 64f * ui, 200f * ui, 42f * ui);
-            Panel(br, brassTex, 7);
-            Text(br, "로비로 돌아가기", bodyStyle, Mathf.RoundToInt(14 * ui), Ink);
-=======
             string how = view.Clock > settings.Duration + 0.01 ? Loc.T("서든데스") : view.Clock < settings.Duration - 0.01 ? Loc.F("{0}점", settings.Target) : Loc.T("4:00 종료");
             string title = view.Winner < 0 ? Loc.F("{0} — 무승부 {1} : {2}", how, view.White, view.Black)
                 : IsWhite(view.Winner) ? Loc.F("{0} — 흰 팀 승리 {1} : {2}", how, view.White, view.Black) : Loc.F("{0} — 검은 팀 승리 {1} : {2}", how, view.White, view.Black);
@@ -840,7 +624,6 @@ namespace ChessFight.RagdollLab
             var br = new Rect(x, r.yMax - 64f * ui, 200f * ui, 42f * ui);
             Panel(br, brassTex, 7);
             Text(br, Loc.T("로비로 돌아가기"), bodyStyle, Mathf.RoundToInt(14 * ui), Ink);
->>>>>>> main
             if (GUI.Button(br, GUIContent.none, GUIStyle.none)) game.Exit();
         }
 

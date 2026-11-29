@@ -2,8 +2,6 @@
 // the skill test ground): CFLitVertex passes the world position and normal on, CFShade lights a colour, metallic,
 // smoothness and alpha the way URP's Lit does (main light and its shadows, additional lights, sky, fog).
 // Use it from a pass tagged { "LightMode" = "UniversalForward" } with the keywords in CF_LIT_PRAGMAS below.
-<<<<<<< HEAD
-=======
 //
 // JY-gfx (2026-11-24, the graphics upgrade, target Mario Kart World: stylized forms with real surfaces): every
 // opaque surface lit here wears a surface set, the fine detail of a real material over the shape and colour the
@@ -16,7 +14,6 @@
 //   or per call: CFShadeSet(i, albedo, metallic, smoothness, alpha, set, scale). Metals wear brass whatever is
 //   asked; see-through surfaces wear nothing. _GfxSurface (x: on, y: strength) is 0 until GameSurfaces sets it,
 //   so the editor outside Play and anything without the sets look as before.
->>>>>>> main
 #ifndef CF_LIT_INCLUDED
 #define CF_LIT_INCLUDED
 
@@ -64,14 +61,6 @@ CFLitVaryings CFLitVertex(CFLitAttributes v)
     return o;
 }
 
-<<<<<<< HEAD
-half4 CFShade(CFLitVaryings i, half3 albedo, half metallic, half smoothness, half alpha)
-{
-    InputData d = (InputData)0;
-    d.positionWS = i.positionWS;
-    d.positionCS = i.positionCS;
-    d.normalWS = NormalizeNormalPerPixel(i.normalWS);
-=======
 // ---------------------------------------------------------------- the surface sets (JY-gfx): CFSurface.hlsl
 #include "Assets/Shaders/URP/CFSurface.hlsl"
 #ifndef CF_SURFACE
@@ -96,7 +85,6 @@ half4 CFShadeSet(CFLitVaryings i, half3 albedo, half metallic, half smoothness, 
     d.positionWS = i.positionWS;
     d.positionCS = i.positionCS;
     d.normalWS = normalWS;
->>>>>>> main
     d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
     d.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
     d.fogCoord = i.fog;
@@ -108,12 +96,8 @@ half4 CFShadeSet(CFLitVaryings i, half3 albedo, half metallic, half smoothness, 
     s.albedo = albedo;
     s.metallic = metallic;
     s.smoothness = smoothness;
-<<<<<<< HEAD
-    s.occlusion = 1;
-=======
     // The set's hollows hold the sky's light back a little more than the direct light.
     s.occlusion = lerp(1.0, hollow, 0.5);
->>>>>>> main
     s.alpha = alpha;
 
     half4 c = UniversalFragmentPBR(d, s);
@@ -121,12 +105,9 @@ half4 CFShadeSet(CFLitVaryings i, half3 albedo, half metallic, half smoothness, 
     return c;
 }
 
-<<<<<<< HEAD
-=======
 half4 CFShade(CFLitVaryings i, half3 albedo, half metallic, half smoothness, half alpha)
 {
     return CFShadeSet(i, albedo, metallic, smoothness, alpha, CF_SURFACE, CF_SURFACE_SCALE);
 }
 
->>>>>>> main
 #endif

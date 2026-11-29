@@ -35,11 +35,8 @@ namespace ChessFight.RagdollLab
         /// <summary>The sword model as drawn (its mesh and how big), for a copy of it; null with the boxes.</summary>
         public Transform SwordModel => swordModel;
         public float SwordModelScale => modelScale;
-<<<<<<< HEAD
-=======
         /// <summary>R830: the sword as drawn this frame (grip at its origin, blade along +Z), null before Initialize.</summary>
         internal Transform SwordTransform => sword;
->>>>>>> main
         public Vector3 BladeRoot => SwordBody.position + SwordBody.rotation * Vector3.forward * .13f;
         public Vector3 BladeTip => SwordBody.position + SwordBody.rotation * Vector3.forward * .88f;
         public Vector3 WeaponOffset => Alive ? Pawn.Hips.transform.InverseTransformPoint(sword.position) : Vector3.zero;
@@ -49,15 +46,12 @@ namespace ChessFight.RagdollLab
         public SwordFightSkills Skills { get; set; }
         /// <summary>A test dummy the skill test drives itself for a moment (a scripted cut): the match leaves its input alone.</summary>
         public bool Scripted { get; set; }
-<<<<<<< HEAD
-=======
         /// <summary>R670: how old the picture this fighter's player aims by is, in seconds: a client's round trip plus its
         /// playback delay, written by the host's link from that client's own report; 0 for the host's own fighter and
         /// offline. The click cut's pull toward a foe in reach is wider by what a foe can run in that time (AimPull).</summary>
         public float ViewLag { get; set; }
         /// <summary>Every fighter in the scene (a click cut looks for the foe it is aimed at, AimPull).</summary>
         static readonly List<SwordFightPawn> everyone = new List<SwordFightPawn>();
->>>>>>> main
         readonly Dictionary<SwordFightPawn, HitRecord> hits = new Dictionary<SwordFightPawn, HitRecord>();
         readonly Collider[] overlaps = new Collider[128];
         readonly Contact[] contacts = new Contact[24];
@@ -93,19 +87,13 @@ namespace ChessFight.RagdollLab
         public void Initialize(ulong id, int slot, bool bot)
         {
             Pawn = GetComponent<RagdollPawn>(); Id = id; Slot = slot; Bot = bot;
-<<<<<<< HEAD
-=======
             if (!everyone.Contains(this)) everyone.Add(this);
->>>>>>> main
             ownerColliders = Pawn.GetComponentsInChildren<Collider>();
             Pawn.PoseOverride = SwordPose;
             var root = new GameObject("Physical sword");
             root.transform.SetParent(transform); sword = root.transform;
-<<<<<<< HEAD
-=======
             // R830: the cut's afterimage, drawn from the sword as it is posed each frame.
             if (GetComponent<SwordSlashTrail>() == null) gameObject.AddComponent<SwordSlashTrail>();
->>>>>>> main
             bladeMaterial = new Material(LitMaterials.Lit) { color = new Color(.69f, .82f, .94f) };
             hiltMaterial = new Material(LitMaterials.Lit) { color = new Color(.85f, .60f, .21f) };
             blade = Part("Blade", new Vector3(0, 0, .50f), new Vector3(.12f, .055f, .76f), bladeMaterial);
@@ -158,15 +146,10 @@ namespace ChessFight.RagdollLab
         public static event System.Action<SwordFightPawn, SwordFightPawn> Struck;
         internal static void RaiseStruck(SwordFightPawn by, SwordFightPawn victim) => Struck?.Invoke(by, victim);
 
-<<<<<<< HEAD
-        /// <summary>10-29: a sword cut landed on this piece (every machine, with the hit sound): the hit effect.</summary>
-        public static event System.Action<SwordFightPawn> Cut;
-=======
         /// <summary>10-29: a sword cut landed on this piece (every machine, with the hit sound): the hit effect. R808: with
         /// the piece that cut it - known where the cut is run, found by its strike's time on a machine that only sees the
         /// fight (FindCutter) - or null when that is not known.</summary>
         public static event System.Action<SwordFightPawn, SwordFightPawn> Cut;
->>>>>>> main
 
         /// <summary>R149: the respawn protection ends at once (the piece attacked: a skill, spec §8.4).</summary>
         public void EndProtection() => Protection = 0f;
@@ -183,11 +166,7 @@ namespace ChessFight.RagdollLab
             if (!Alive) return;
             if (!raw.shoveHeld && !raw.shove) waitForRelease = false;
             held = raw.shoveHeld && !waitForRelease;
-<<<<<<< HEAD
-            if (ClassicControls && raw.shove && !waitForRelease) { inputBuffer = ClickBuffer; bufferedAim = raw.aim; }
-=======
             if (ClassicControls && raw.shove && !waitForRelease) { NoteClick(); inputBuffer = ClickBuffer; bufferedAim = raw.aim; }
->>>>>>> main
             // A click waiting for the cut before it to end takes the aim it has when it starts.
             else if (inputBuffer > 0 && Finite(raw.aim) && raw.aim.sqrMagnitude > .01f) bufferedAim = raw.aim;
             if (Finite(raw.aim) && raw.aim.sqrMagnitude > .01f) requestedAim = raw.aim.normalized;
@@ -360,22 +339,14 @@ namespace ChessFight.RagdollLab
             if (hits.TryGetValue(victim, out var last) && (Time.time - last.Time < RepeatDelay || travel - last.Travel < 35f)) return;
             hits[victim] = new HitRecord { Time = Time.time, Travel = travel };
             // A king in its guard (the skill test scene) takes the cut and answers it.
-<<<<<<< HEAD
-            if (victim.Skills != null && victim.Skills.Parry(this, point)) { HitFlash = .1f; return; }
-=======
             if (victim.Skills != null && victim.Skills.Parry(this, point)) { HitFlash = StrikeFlash; return; }
->>>>>>> main
             Vector3 away = target.Hips.position - Pawn.Hips.position; away.y = 0;
             Vector3 direction = Vector3.ProjectOnPlane(cut, Vector3.up).normalized * .65f + away.normalized * .35f;
             if (direction.sqrMagnitude < .01f) direction = Pawn.Facing;
             float strength = Mathf.Lerp(2.8f, 4.5f, Mathf.InverseLerp(StrongCutEnergy, 2.5f, energy));
             // FixedUpdate, not a physics callback. Downed follow-ups remain legal.
             target.TakeHit((direction.normalized * strength + Vector3.up * .7f) * SameFall(target), .65f, 0, true);
-<<<<<<< HEAD
-            victim.StopCombat(); victim.FlashHit(.16f); HitFlash = .1f; HitsLanded++;
-=======
             victim.StopCombat(); victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
->>>>>>> main
             RaiseStruck(this, victim);
         }
 
@@ -418,11 +389,8 @@ namespace ChessFight.RagdollLab
         void LateUpdate()
         {
             if (sword == null || Pawn == null) return;
-<<<<<<< HEAD
-=======
             // R808: a cut sent by the host, once the bodies drawn here reach it (RemoteFlash).
             if (cutWaiting && Time.unscaledTime >= waitingCutDue) PlayWaitingCut();
->>>>>>> main
             sword.gameObject.SetActive(Alive);
             if (!Alive) { SwordAway = false; return; }
             UpdateSwordModel();
@@ -445,16 +413,12 @@ namespace ChessFight.RagdollLab
             float offShare = StepOffArmShare();
             Pawn.LeftArmShare = Mathf.MoveTowards(Pawn.LeftArmShare, Skills != null && Skills.LeftArmPosed ? 1f : offShare, Time.deltaTime / 0.12f);
             if (!Authority)
-<<<<<<< HEAD
-                sword.SetPositionAndRotation(Pawn.Hips.transform.TransformPoint(remoteOffset), Pawn.Hips.rotation * remoteRotation);
-=======
             {
                 // R670: a picture held still for a moment (a hit's stop on this screen, RagdollPawn.HoldVisual) keeps its
                 // sword where it is drawn, in the held hand, instead of going on with the body underneath.
                 if (!Pawn.VisualHeld)
                     sword.SetPositionAndRotation(Pawn.Hips.transform.TransformPoint(remoteOffset), Pawn.Hips.rotation * remoteRotation);
             }
->>>>>>> main
             else if (Skills != null && Skills.Blade is Vector3 skillBlade)
             {
                 // A sword stuck in the stone stays where it went in (the king's edge skill, R103).
@@ -495,14 +459,9 @@ namespace ChessFight.RagdollLab
             // 10-25 (승규 님: "퀸 나이트 폰 빼고 나머지 기물의 칼 크기가 커"): the king's, rook's and bishop's a size smaller.
             // Then ("왕이 몸에 비해 칼이 좀 커"): the king's smaller again, 0.8 → 0.65.
             // 10-27 ("킹이랑 룩 칼 좀 더 키워줘" → "룩이 아니라 비숍, 비숍 킹을 1.5배로"): king 0.65 → 1, bishop 0.8 → 1.2,
-<<<<<<< HEAD
-            // rook back to 0.8. Then ("퀸은 10퍼 작게"): queen 0.9.
-            float size = Pawn.Piece == PieceKind.King ? 1f : Pawn.Piece == PieceKind.Bishop ? 1.2f : Pawn.Piece == PieceKind.Rook ? .8f
-=======
             // rook back to 0.8. Then ("퀸은 10퍼 작게"): queen 0.9. R831 (11-24, "킹 칼 좀 더 크기 키워줘"): king 1 → 1.25
             // (drawing only: the cut's reach is the blade's line, BladeLength, as before).
             float size = Pawn.Piece == PieceKind.King ? 1.25f : Pawn.Piece == PieceKind.Bishop ? 1.2f : Pawn.Piece == PieceKind.Rook ? .8f
->>>>>>> main
                 : Pawn.Piece == PieceKind.Queen ? .9f : 1f;
             // The models' guards sit 0.09 m up from their origin and their pommels hang below it (the model stands along
             // +Y). 10-25 (승규 님: "손잡이 위쪽에 잡아져 있어" → "모든 기물이 손잡이 부분 잡게"): the hand held it just under
@@ -560,25 +519,6 @@ namespace ChessFight.RagdollLab
             Pawn.SetNetworkPuppet(!authority);
             Alive = true; Protection = 1.25f; aim = requestedAim = facing;
             hits.Clear(); travel = 0; HitFlash = 0; waitForRelease = false;
-<<<<<<< HEAD
-            if (ClassicControls) PoseClickSword(); else PoseHolstered();
-            foreach (var r in Pawn.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
-        }
-        /// <summary>10-29 (승규 님: "상대맞출 때 sfx … 모든 기물 동일하게"): this piece's hit flash set, by the sword that cut it
-        /// here or by the wire. A jump up to a hit's flash (a click cut's .14, a drag cut's .16; the board's ring reads it
-        /// the same way) is a new hit, so every machine plays the one sword-hit sound for every piece at its chest.</summary>
-        void FlashHit(float flash)
-        {
-            if (Alive && flash >= .13f && flash > HitFlash + .02f)
-            {
-                SwordFightSkillSfx.Moment("SwordHit", Pawn.bodies[(int)BodyId.Chest].position, Skills, Random.Range(.94f, 1.06f));
-                Cut?.Invoke(this);
-            }
-            HitFlash = flash;
-        }
-
-        public void ApplyRemote(bool alive, bool drawn, float protection, Vector3 offset, Quaternion rotation, float respawn, float flash, bool classic = false)
-=======
             cutWaiting = false; strikeMs = double.NegativeInfinity;   // R808: nothing from before the fall plays now
             if (ClassicControls) PoseClickSword(); else PoseHolstered();
             foreach (var r in Pawn.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
@@ -639,17 +579,10 @@ namespace ChessFight.RagdollLab
 
         public void ApplyRemote(bool alive, bool drawn, float protection, Vector3 offset, Quaternion rotation, float respawn, float flash,
             bool classic = false, double frameMs = 0d, double drawnMs = 0d)
->>>>>>> main
         {
             Authority = false; bladeCollider.enabled = false; SwordBody.isKinematic = true;
             gripJoint.xMotion = gripJoint.yMotion = gripJoint.zMotion = ConfigurableJointMotion.Free;
             bool changed = Alive != alive;
-<<<<<<< HEAD
-            Alive = alive; Drawn = drawn && alive; ClassicControls = classic; Protection = protection; RespawnSeconds = respawn; FlashHit(flash);
-            remoteOffset = offset; remoteRotation = rotation;
-            if (changed) foreach (var r in Pawn.GetComponentsInChildren<Renderer>(true)) r.enabled = alive;
-        }
-=======
             Alive = alive; Drawn = drawn && alive; ClassicControls = classic; Protection = protection; RespawnSeconds = respawn;
             RemoteFlash(flash, frameMs, drawnMs);
             remoteOffset = offset; remoteRotation = rotation;
@@ -744,7 +677,6 @@ namespace ChessFight.RagdollLab
             }
             return best;
         }
->>>>>>> main
         static bool Finite(Vector3 v) => !float.IsNaN(v.x) && !float.IsInfinity(v.x)
             && !float.IsNaN(v.y) && !float.IsInfinity(v.y) && !float.IsNaN(v.z) && !float.IsInfinity(v.z);
         void PoseAfterSkeleton()
@@ -774,14 +706,9 @@ namespace ChessFight.RagdollLab
         {
             if (visualSync != null) { visualSync.Posed -= PoseAfterSkeleton; visualSync.Posed -= PoseOffHand; }
             DestroyOffSword();
-<<<<<<< HEAD
-            if (bladeCollider != null) RagdollPawn.ColliderOwner.Remove(bladeCollider);
-            if (Pawn != null) Pawn.PoseOverride = null;
-=======
             everyone.Remove(this);
             if (bladeCollider != null) RagdollPawn.ColliderOwner.Remove(bladeCollider);
             if (Pawn != null) { Pawn.PoseOverride = null; Pawn.FaceHoldRate = 0f; }
->>>>>>> main
             if (bladeMaterial != null) Destroy(bladeMaterial);
             if (hiltMaterial != null) Destroy(hiltMaterial);
             if (modelMaterial != null) Destroy(modelMaterial);

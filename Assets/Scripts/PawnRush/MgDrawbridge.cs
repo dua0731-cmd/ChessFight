@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-=======
 using System.Collections.Generic;
->>>>>>> main
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -25,8 +22,6 @@ namespace ChessFight.PawnRush
         public const float Winch = 11.3f, DrumHeight = 1.3f, DrumRadius = .55f, RopeHeight = .8f, RopeStart = 10.9f;
         public const float FirstKnot = 10.2f, KnotGap = 1f, Tail = .8f, LeashLength = 1.3f, LeashPull = 8f, LeashMax = 3f;
         public const int Knots = 4;
-<<<<<<< HEAD
-=======
         // R502 palace layout (the R311 concept): lane 1 m inside the bridge, the winch 3.1 m outside the lane at u 1.4,
         // the rope from the moat's edge (u 11.7) to the lane's south end, pylons 3.7 m (the art's rook pylon is 3.3 m).
         public const float PalaceLaneInset = 1f, PalaceWinchAside = 3.1f, PalaceWinchU = 1.4f, PalaceRopeNorth = 11.3f;
@@ -54,7 +49,6 @@ namespace ChessFight.PawnRush
         public const float PalacePylonX = 3.4f, PalacePylonHalf = 1.1f;
         public const float PalacePylonBack = 1.45f;   // the pylons' middle behind the moat's north edge (c_drawbridge_v2.py)   // the pylons' middle from the bridge's, the shaft's half width
         public const float PalaceCrownFloor = 2.81f;   // the pylon crown's middle floor (c_drawbridge_v2.py, the kit pylon at 3.3 m), the chain's eye
->>>>>>> main
 
         [SerializeField] MissionStation station;
         [Tooltip("The hinge on the far bank; the deck turns about its x axis.")]
@@ -65,8 +59,6 @@ namespace ChessFight.PawnRush
         [SerializeField] Renderer[] lamps = new Renderer[3];
         [SerializeField] LineRenderer[] chains = new LineRenderer[2];
         [SerializeField] float ropeOffsetX;
-<<<<<<< HEAD
-=======
         [SerializeField] Vector3 winchAt = new Vector3(0f, DrumHeight, Winch);   // the drum's centre (game frame)
         [SerializeField] bool palaceFront;
         [SerializeField] Vector3 pullDir = Vector3.back;      // the way the pawns walk to pull (game frame)
@@ -75,7 +67,6 @@ namespace ChessFight.PawnRush
         // the team's size (MiniGameScale.RopeForce: 5 / the size; 1 for five a side and for a bridge saved before).
         [SerializeField] float worth = 1f;
         [SerializeField] float moat0 = Moat0, deckLen = Deck, towerU = 16.2f;
->>>>>>> main
 
         float pulled;            // metres of rope pulled (host), or the host's (client)
         float shown;             // what is drawn: the host's own, a client's eased
@@ -84,10 +75,6 @@ namespace ChessFight.PawnRush
         int clicks;              // whole metres pulled, for the ratchet's click
         float pawlKick, slamAt = -1f;
         readonly float[] strainAt = new float[Knots];
-<<<<<<< HEAD
-        float dustAt;
-        AudioSource creak, winch;
-=======
         // R502 (user 11-08, "줄이 처음 부터 이렇게 고정 되어 있으면 이상하잖아 바닥에 늘어져 있는데 자연스렙게 잡을 수 있게",
         // "좀 더 자연스럽게"): the returning rope lies slack on the floor until it is gripped or hauled; the rope's
         // tautness round each knot, eased (slow start and end), 0 = sagging and wandering on the floor, 1 = drawn
@@ -137,7 +124,6 @@ namespace ChessFight.PawnRush
         // (most at 1.5 to 6 kHz) - 3 dB lower (x 0.7, were 0.6 and 0.7). The winch's low rumble, the ratchet's click
         // and the deck's slam as before.
         const float CreakVolume = .42f, StrainVolume = .5f, WinchVolume = .6f;
->>>>>>> main
         Material ropeMat, ropeHeld, lampOn, lampOff;
         bool slammed;
 
@@ -147,27 +133,19 @@ namespace ChessFight.PawnRush
         {
             var k = b.kit;
             var V = (System.Func<float, float, float, Vector3>)MissionGames.V;
-<<<<<<< HEAD
-=======
             // the moat, the hinge on its far edge and the deck spanning it (palace: the wider R502 moat)
             float Moat0 = station.PalaceStyle ? PalaceMoat0 : MgDrawbridge.Moat0, Moat1 = station.PalaceStyle ? PalaceMoat1 : MgDrawbridge.Moat1;
             // palace: the pylons stand wholly on the north bank (their 2.7 m crown's front 0.05 m behind the moat, user
             // 11-08 "기둥이 바닥 위에 있게 뒤로"), not 0.9 m out over the water; the chains run from there (ChainEnds)
             float Hinge = Moat1 - .05f, Deck = Moat1 - Moat0 + .1f, Tower = Moat1 + (station.PalaceStyle ? PalacePylonBack : .2f);
->>>>>>> main
             MissionGames.Floor(b, 0f, Moat0);
             MissionGames.Floor(b, Moat1, 20f);
             // The moat: water at -0.9, its bottom at -1.6, walls to the floor; the ends closed down to the plaza
             // floor. Falling in counts as a fall (back to the plaza's checkpoint).
             var stone = Arena.Lit("M_MoatStone", Arena.Hex("#6E6A64"), 0f, .9f);
-<<<<<<< HEAD
-            b.Box("Moat wall S", V(-10f, -1.6f, Moat0 - .2f), V(10f, 0f, Moat0), stone, true);
-            b.Box("Moat wall N", V(-10f, -1.6f, Moat1), V(10f, 0f, Moat1 + .2f), stone, true);
-=======
             // The S and N walls lie inside the floors' edges: their pictures stand off the floors' faces (R498).
             MissionGames.LinedWall(b, "Moat wall S", V(-10f, -1.6f, Moat0 - .2f), V(10f, 0f, Moat0), stone, 1f);
             MissionGames.LinedWall(b, "Moat wall N", V(-10f, -1.6f, Moat1), V(10f, 0f, Moat1 + .2f), stone, -1f);
->>>>>>> main
             b.Box("Moat wall W", V(-10f, -1.6f, Moat0), V(-9.8f, -Arena.DaisHeight, Moat1), stone, true);
             b.Box("Moat wall E", V(9.8f, -1.6f, Moat0), V(10f, -Arena.DaisHeight, Moat1), stone, true);
             b.Box("Moat bottom", V(-10f, -2.6f, Moat0), V(10f, -1.6f, Moat1), stone, true);
@@ -190,11 +168,7 @@ namespace ChessFight.PawnRush
             deck.AddComponent<CourseFloor>();
             var look = new GameObject("Deck look").transform;
             look.SetParent(hingeGo.transform, false);
-<<<<<<< HEAD
-            for (int i = 0; i < 8; i++)
-=======
             for (int i = 0; i < Mathf.RoundToInt((Deck - .2f) / .52f); i++)
->>>>>>> main
             {
                 float z = -Deck + .25f + i * .52f;
                 Arena.Picture(look, "Plank line", V(-hw, 0f, z - .02f), V(hw, .01f, z + .02f), Arena.Wood(true));
@@ -202,22 +176,6 @@ namespace ChessFight.PawnRush
             b.parent = before;
             hingeGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             var light = Arena.Lit("M_LightStone", Arena.Hex("#D8D0C2"), 0f, .8f);
-<<<<<<< HEAD
-            foreach (float side in new[] { -1f, 1f })
-                b.Box("Bridge tower", V(side * 2.4f - .35f, 0f, 16.2f - .35f), V(side * 2.4f + .35f, 6f, 16.2f + .35f), light, true);
-
-            // The winch: a walnut frame, the drum across it (axis along v), gold teeth and the pawl at its east end,
-            // three latch lamps on the east post.
-            // Palace sections keep the complete four-metre bridge approach clear. The actual handles and rope
-            // move with the winch, rather than decorating one place while judging a pull somewhere else.
-            float ropeOffset = station.PalaceStyle ? (station.Mirrored ? 4f : -4f) : 0f;
-            float postSide = station.PalaceStyle && !station.Mirrored ? -1f : 1f;
-            var winchParent = b.parent;
-            if (station.PalaceStyle)
-            {
-                b.parent = b.Group("Winch assembly");
-                b.parent.localPosition = Vector3.right * ropeOffset;
-=======
             float towerTop = station.PalaceStyle ? PalaceTowerTop : 6f;
             // palace: the kit's rook pylons (c_drawbridge_v2.py, 2.2 m shaft, 2.7 m crown) stand just outside the 4 m
             // deck, their collision the shaft's size (user 11-07 "기둥 쪽 삐뚤어졌어 다시맞춰": squared and moved out of the walk)
@@ -244,7 +202,6 @@ namespace ChessFight.PawnRush
                 laneParent.localPosition = Vector3.right * ropeOffset;
                 b.parent = b.Group("Winch assembly");
                 b.parent.localPosition = new Vector3(winchX, 0f, winchU - Winch);   // the parts below are drawn at u = Winch
->>>>>>> main
             }
             b.Box("Winch frame", V(-1.6f, 0f, Winch - .5f), V(1.6f, 1f, Winch + .5f), Arena.Wood(false), true);
             var drumGo = new GameObject("Drum").transform;
@@ -270,32 +227,19 @@ namespace ChessFight.PawnRush
                 lamps[i] = MiniGameParts.Part(b.parent, PrimitiveType.Sphere, V(postSide * 2f, 1f + i * .6f, Winch - .16f), Vector3.one * .16f, lampOff).GetComponent<Renderer>();
 
             // The rope lane: dark slate, a gold tick every metre from u 10.2 down to 3.2, arrows pointing south.
-<<<<<<< HEAD
-            Arena.Picture(b.parent, "Rope lane", V(-1.2f, 0f, .2f), V(1.2f, .015f, RopeStart), Arena.Lit("M_RopeLane", Arena.Hex("#565C6B"), 0f, .8f));
-            var tick = Arena.Emissive(GrabHandle.Gold, .5f);
-            for (int i = 0; i < 8; i++)
-            {
-                float u = FirstKnot - i;
-                Arena.Picture(b.parent, "Lane tick", V(-1.2f, .015f, u - .03f), V(1.2f, .025f, u + .03f), tick);
-=======
             Arena.Picture(laneParent, "Rope lane", V(-1.2f, 0f, .2f), V(1.2f, .015f, RopeStart), Arena.Lit("M_RopeLane", Arena.Hex("#565C6B"), 0f, .8f));
             var tick = Arena.Emissive(GrabHandle.Gold, .5f);
             for (int i = 0; i < 8; i++)
             {
                 float u = station.PalaceStyle ? PalaceKnotU - i : FirstKnot - i;
                 Arena.Picture(laneParent, "Lane tick", V(-1.2f, .015f, u - .03f), V(1.2f, .025f, u + .03f), tick);
->>>>>>> main
             }
             for (int i = 0; i < 4; i++)
             {
                 float u = 9f - i * 2.2f;
                 foreach (float side in new[] { -1f, 1f })
                 {
-<<<<<<< HEAD
-                    var arm = Arena.Picture(b.parent, "Lane arrow", V(-.03f, .015f, -.22f), V(.03f, .025f, .22f), tick);
-=======
                     var arm = Arena.Picture(laneParent, "Lane arrow", V(-.03f, .015f, -.22f), V(.03f, .025f, .22f), tick);
->>>>>>> main
                     arm.transform.localPosition = V(-1.05f + side * .14f, .02f, u + .14f);
                     arm.transform.localRotation = Quaternion.Euler(0f, side * -40f, 0f);
                 }
@@ -305,9 +249,6 @@ namespace ChessFight.PawnRush
 
             var game = b.parent.gameObject.AddComponent<MgDrawbridge>();
             game.station = station;
-<<<<<<< HEAD
-            game.ropeOffsetX = ropeOffset;
-=======
             game.worth = MiniGameScale.RopeForce(station.TeamSize);
             game.ropeOffsetX = ropeOffset;
             game.winchAt = new Vector3(winchX, DrumHeight, winchU);
@@ -317,7 +258,6 @@ namespace ChessFight.PawnRush
             game.moat0 = Moat0;
             game.deckLen = Deck;
             game.towerU = Tower;
->>>>>>> main
             game.hinge = body;
             game.drum = drumGo;
             game.pawl = pawlGo;
@@ -329,11 +269,6 @@ namespace ChessFight.PawnRush
             game.ropeMat = Arena.Lit("M_Rope", Arena.Hex("#C9A57A"), 0f, .9f);
             game.ropeHeld = Arena.Lit("M_RopeHeld", station.Accent(station.Team == Teams.White ? Teams.Black : Teams.White), .4f, .7f);
             game.rope = MiniGameParts.Part(b.parent, PrimitiveType.Cylinder, Vector3.zero, Vector3.one, game.ropeMat).transform;
-<<<<<<< HEAD
-            for (int i = 0; i < Knots; i++)
-            {
-                var h = MiniGameParts.Handle(b.parent, "Knot " + (i + 1), V(ropeOffset, RopeHeight, KnotU(0f, i)), new Vector3(.3f, .3f, .14f), game, (byte)i, GrabHandle.HandleKind.Pull);
-=======
             game.rope.name = "Rope";
             if (station.PalaceStyle)
             {
@@ -348,7 +283,6 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < Knots; i++)
             {
                 var h = MiniGameParts.Handle(b.parent, "Knot " + (i + 1), (station.PalaceStyle ? V(ropeOffset, RopeHeight, PalaceKnotU + i * PalaceKnotGap) : V(ropeOffset, RopeHeight, KnotU(0f, i))), new Vector3(.3f, .3f, .14f), game, (byte)i, GrabHandle.HandleKind.Pull);
->>>>>>> main
                 game.knots[i] = h;
                 game.knotBodies[i] = h.GetComponent<Rigidbody>();
             }
@@ -357,11 +291,7 @@ namespace ChessFight.PawnRush
                 var c = new GameObject("Chain").AddComponent<LineRenderer>();
                 c.transform.SetParent(b.parent, false);
                 c.useWorldSpace = !station.PalaceStyle;
-<<<<<<< HEAD
-                c.positionCount = station.PalaceStyle ? 3 : 2;
-=======
                 c.positionCount = 2;                // palace: deck end to the pylon's top (the winch is no longer by the moat)
->>>>>>> main
                 c.widthMultiplier = .05f;
                 c.sharedMaterial = Arena.Lit("M_Chain", new Color(.45f, .45f, .47f), 0f, .4f);
                 game.chains[i] = c;
@@ -375,8 +305,6 @@ namespace ChessFight.PawnRush
         // Knot k's u when `metres` of rope have been pulled.
         public static float KnotU(float metres, int k) => FirstKnot - metres - k * KnotGap;
 
-<<<<<<< HEAD
-=======
         // Knot k's position (game frame) when `metres` have been pulled (palace: on the returning line, pulled south
         // toward the front winch; knot 0 is the southern one).
         Vector3 KnotPos(float metres, int k)
@@ -389,7 +317,6 @@ namespace ChessFight.PawnRush
 
         float PulleyU => moat0 - PalaceAnchorBack - PalacePulleyU;
 
->>>>>>> main
         Vector3 World(Vector3 local) => transform.TransformPoint(local);
 
         void FixedUpdate()
@@ -398,11 +325,6 @@ namespace ChessFight.PawnRush
             if (!Completed && !Remote) Pull();
             if (Remote) shown = Mathf.MoveTowards(shown, pulled, Time.fixedDeltaTime * .6f);
             else shown = pulled;
-<<<<<<< HEAD
-            Pose(shown);
-        }
-
-=======
             if (palaceFront) Lift();
             Pose(shown);
         }
@@ -593,17 +515,12 @@ namespace ChessFight.PawnRush
         // coming down from it at no steeper than about 35 degrees.
         float RestY(float z) => Mathf.Max(PalaceKnotRest, RopeHeight - Mathf.Max(0f, PulleyU - z) * .7f);
 
->>>>>>> main
         // §9.2, on the host every physics step.
         void Pull()
         {
             float force = 0f, hold = 0f;
             int pullers = 0, bits = 0;
-<<<<<<< HEAD
-            var south = transform.TransformDirection(Vector3.back);
-=======
             var south = transform.TransformDirection(palaceFront ? pullDir : Vector3.back);   // the pulling way
->>>>>>> main
             foreach (var knot in knots) if (knot != null) knot.PullAxis = south;
             foreach (var p in station.Pawns())
             {
@@ -628,11 +545,7 @@ namespace ChessFight.PawnRush
             }
             net = force - hold;
             knotBits = bits;
-<<<<<<< HEAD
-            pulled = Mathf.Min(DrawbridgeRope.Length, pulled + DrawbridgeRope.Speed(force, hold) * Time.fixedDeltaTime);
-=======
             pulled = Mathf.Min(DrawbridgeRope.Length, pulled + DrawbridgeRope.Speed(force, hold, worth) * Time.fixedDeltaTime);
->>>>>>> main
             Progress01 = pulled / DrawbridgeRope.Length;
             if (pulled >= DrawbridgeRope.Length - 1e-4f)
             {
@@ -665,9 +578,6 @@ namespace ChessFight.PawnRush
                 hinge.MoveRotation(parent != null ? parent.rotation * local : local);
             }
             for (int i = 0; i < Knots; i++)
-<<<<<<< HEAD
-                if (knotBodies[i] != null) knotBodies[i].MovePosition(World(new Vector3(ropeOffsetX, RopeHeight, KnotU(metres, i))));
-=======
             {
                 var rb = knotBodies[i];
                 if (rb == null) continue;
@@ -705,7 +615,6 @@ namespace ChessFight.PawnRush
                     }
                 }
             }
->>>>>>> main
         }
 
         void RopePose(float metres, float shiver)
@@ -713,13 +622,6 @@ namespace ChessFight.PawnRush
             float tail = KnotU(metres, Knots - 1) - Tail;
             var a = new Vector3(ropeOffsetX, RopeHeight + shiver, RopeStart);
             var z = new Vector3(ropeOffsetX, RopeHeight + shiver, tail);
-<<<<<<< HEAD
-            rope.localPosition = (a + z) * .5f;
-            rope.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            rope.localScale = new Vector3(.14f, (RopeStart - tail) * .5f, .14f);
-        }
-
-=======
             if (palaceFront)
             {
                 // the returning line: from the second pulley south past the lead knot
@@ -870,7 +772,6 @@ namespace ChessFight.PawnRush
         // Metres of rope pulled as drawn (the host's, eased on a client): how far the chain has been paid out.
         public float Shown => shown;
 
->>>>>>> main
         void ChainPose()
         {
             if (hinge == null) return;
@@ -878,21 +779,12 @@ namespace ChessFight.PawnRush
             {
                 if (chains[i] == null) continue;
                 float x = i == 0 ? -1.6f : 1.6f;
-<<<<<<< HEAD
-                var end = hinge.transform.TransformPoint(new Vector3(x, 0f, -Deck));
-=======
                 var end = hinge.transform.TransformPoint(new Vector3(x, 0f, -deckLen));
->>>>>>> main
                 if (station.PalaceStyle)
                 {
                     // Local positions follow a placed prefab even before its first Play-mode Update.
                     chains[i].SetPosition(0, transform.InverseTransformPoint(end));
-<<<<<<< HEAD
-                    chains[i].SetPosition(1, new Vector3(i == 0 ? -2.4f : 2.4f, 5.4f, 16.2f));
-                    chains[i].SetPosition(2, new Vector3(ropeOffsetX + x * .6f, DrumHeight + DrumRadius, Winch));
-=======
                     chains[i].SetPosition(1, new Vector3(i == 0 ? -2.4f : 2.4f, PalaceTowerTop - .3f, towerU));
->>>>>>> main
                 }
                 else
                 {
@@ -919,12 +811,8 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < Knots; i++)
                 if (knots[i] != null) knots[i].ShowHeld((knotBits >> (4 + i) & 1) != 0 ? (station.Team == Teams.White ? Teams.Black : Teams.White) : (knotBits >> i & 1) != 0 ? station.Team : -1);
             // The drum turns 0.3 of a turn a metre; the pawl kicks on every metre.
-<<<<<<< HEAD
-            if (drum != null) drum.localRotation = Quaternion.Euler(-shown * .3f * 360f, 0f, 0f);
-=======
             // palace: the rope leaves the drum's top toward the moat, so its top turns north, a turn per 2 pi r of rope
             if (drum != null) drum.localRotation = Quaternion.Euler(palaceFront ? shown / (2f * Mathf.PI * PalaceCoilRadius) * 360f : -shown * .3f * 360f, 0f, 0f);
->>>>>>> main
             int metre = Mathf.FloorToInt(shown + 1e-3f);
             if (metre > clicks)
             {
@@ -945,21 +833,13 @@ namespace ChessFight.PawnRush
             // The chains from the deck's end to the drum's top.
             ChainPose();
             Sounds(moving);
-<<<<<<< HEAD
-            Dust();
-=======
             if (moving) Dust();
->>>>>>> main
             // Down: a thud and a 0.05 m bounce at the far bank's end.
             if (Completed && !slammed && shown >= DrawbridgeRope.Length - .01f)
             {
                 slammed = true;
                 slamAt = Time.time;
-<<<<<<< HEAD
-                var at = World(new Vector3(0f, .05f, Moat0 + .2f));
-=======
                 var at = World(new Vector3(0f, .05f, moat0 + .2f));
->>>>>>> main
                 ArenaFx.Burst(at, new[] { new Color(.8f, .72f, .6f), new Color(.55f, .55f, .55f) }, 40, 3f, 2f, 1f, .1f);
                 ArenaFx.Sfx("sfx_bridge_slam", at);
             }
@@ -972,15 +852,6 @@ namespace ChessFight.PawnRush
 
         void Sounds(bool moving)
         {
-<<<<<<< HEAD
-            var at = World(new Vector3(ropeOffsetX, DrumHeight, Winch));
-            float speed = DrawbridgeRope.Speed(Mathf.Max(0f, net), 0f);
-            if (moving)
-            {
-                if (creak == null || !creak.isPlaying) creak = ArenaFx.Hold("sfx_rope_creak", at, 1f, .6f);
-                if (winch == null || !winch.isPlaying) winch = ArenaFx.Hold("sfx_winch", at, 1f, .6f);
-                if (creak != null) creak.pitch = .8f + speed / DrawbridgeRope.MaxSpeed * .4f;
-=======
             var at = World(winchAt);
             float speed = DrawbridgeRope.Speed(Mathf.Max(0f, net), 0f, worth);
             // user 11-08 ("줄을 당기다가 갑자기 안하면 갑자기 사운드가 멈춰"): the loops no longer stop dead when the
@@ -996,7 +867,6 @@ namespace ChessFight.PawnRush
                     if (moving) creak.pitch = .8f + speed / DrawbridgeRope.MaxSpeed * .4f;
                 }
                 if (winch != null) winch.volume = WinchVolume * hum;
->>>>>>> main
             }
             else
             {
@@ -1004,21 +874,14 @@ namespace ChessFight.PawnRush
                 ArenaFx.Cut(winch);
                 creak = winch = null;
             }
-<<<<<<< HEAD
-=======
             // only while the rope runs: once the bridge is down the knots' last bits stay set (Pull no longer runs), and
             // the strain kept repeating from the rope (user 11-08, "다 줄을 땅겼는데 줄쪽에서 소리가 남아 있어")
             if (!moving) return;
->>>>>>> main
             for (int i = 0; i < Knots; i++)
                 if ((knotBits >> i & 1) != 0 && Time.time - strainAt[i] >= 2f)
                 {
                     strainAt[i] = Time.time;
-<<<<<<< HEAD
-                    ArenaFx.Sfx("sfx_strain", World(new Vector3(ropeOffsetX, 1f, KnotU(shown, i) - 1f)), volume: .7f);
-=======
                     ArenaFx.Sfx("sfx_strain", World(KnotPos(shown, i) + (palaceFront ? pullDir : Vector3.back) * 1f + Vector3.up * .2f), volume: StrainVolume);
->>>>>>> main
                 }
         }
 
@@ -1029,11 +892,7 @@ namespace ChessFight.PawnRush
             dustAt = Time.time;
             for (int i = 0; i < Knots; i++)
                 if ((knotBits >> i & 1) != 0)
-<<<<<<< HEAD
-                    ArenaFx.Burst(World(new Vector3(ropeOffsetX, .05f, KnotU(shown, i) - 1.1f)), new[] { new Color(.8f, .72f, .6f) }, 3, .8f, .6f, .4f, .06f);
-=======
                     ArenaFx.Burst(World(KnotPos(shown, i) + (palaceFront ? pullDir : Vector3.back) * 1.1f + Vector3.down * (RopeHeight - .05f)), new[] { new Color(.8f, .72f, .6f) }, 3, .8f, .6f, .4f, .06f);
->>>>>>> main
         }
 
         // ------------------------------------------------------------------ the wire (§9.6)

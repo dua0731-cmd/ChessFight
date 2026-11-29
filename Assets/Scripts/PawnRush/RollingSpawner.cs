@@ -19,11 +19,7 @@ namespace ChessFight.PawnRush
     // pushed, the roll never is: the bodies are kinematic.
     //
     // Everything is in the section's frame: x across the stair, z up it (the roll goes -z), y up.
-<<<<<<< HEAD
-    public sealed class RollingSpawner : MonoBehaviour, ISectionPart
-=======
     public sealed partial class RollingSpawner : MonoBehaviour, ISectionPart
->>>>>>> main
     {
         [Header("Lanes (section frame)")]
         [SerializeField] float[] laneX = { -6f, -2f, 2f, 6f };
@@ -40,12 +36,8 @@ namespace ChessFight.PawnRush
         };
         [Tooltip("Stretches (z low, z high) of steps 1 m deep where the picture bumps down a step at a time.")]
         [SerializeField] Vector2[] stairs = { new Vector2(13.5f, 29.5f), new Vector2(35.5f, 51.5f) };
-<<<<<<< HEAD
-        [SerializeField] float speed = 4f;
-=======
         // R680 (the user after the 6 vs 6 test: obstacles too easy, their rounds too far apart; the approved number table): 5 m/s (was 4), a roll every 1.2 to 2 s (was 1.6 to 2.6)
         [SerializeField] float speed = 5f;
->>>>>>> main
         [Tooltip("The hole glows this long before the roll comes out.")]
         [SerializeField] float warning = .8f;
         [Tooltip("The roll rises out of its hole over the last part of the warning.")]
@@ -59,13 +51,8 @@ namespace ChessFight.PawnRush
         [SerializeField] float statueSway = 4f, carpetSway = 10f;
 
         [Header("Schedule")]
-<<<<<<< HEAD
-        [SerializeField] float minGap = 1.6f;
-        [SerializeField] float maxGap = 2.6f;
-=======
         [SerializeField] float minGap = 1.2f;
         [SerializeField] float maxGap = 2f;
->>>>>>> main
         [Tooltip("Mixed into the section's seed: this spawner's own stream.")]
         [SerializeField] int salt = 1;
 
@@ -96,12 +83,9 @@ namespace ChessFight.PawnRush
             public RollingSchedule.Roll roll;     // R356: what PosePicture draws from
             public long serial;
             public readonly HashSet<ImportedObstacleActor> struck = new HashSet<ImportedObstacleActor>();
-<<<<<<< HEAD
-=======
             public AudioSource rollLoop, rollHit;  // R531: its sounds (RollingSpawner.Sound.cs)
             public AudioLowPassFilter muffle;      // R548: muffles them on the runner
             public int nextHit;
->>>>>>> main
         }
 
         RollingSchedule schedule;
@@ -160,16 +144,12 @@ namespace ChessFight.PawnRush
                 var e = schedule[i];
                 double age = now - e.Time;
                 if (age < -warning) break;
-<<<<<<< HEAD
-                if (age < 0 && e.Lane < lit.Length) lit[e.Lane] = true;
-=======
                 if (age < 0 && e.Lane < lit.Length)
                 {
                     lit[e.Lane] = true;
                     // R574 (승규 11-10 "계단 장애물 나올 때 사운드 지워줘"): the hole no longer rumbles before a roll comes out.
                     // Warn(e, (float)age);   // R532: the hole rumbled as it glowed (RollingSpawner.Sound.cs)
                 }
->>>>>>> main
                 if (age < -emerge || age > duration) continue;
                 seen.Add(e.Serial);
                 if (!live.TryGetValue(e.Serial, out var item))
@@ -178,10 +158,7 @@ namespace ChessFight.PawnRush
                     item.serial = e.Serial;
                     item.roll = e;
                     item.fresh = true;
-<<<<<<< HEAD
-=======
                     item.nextHit = 0;
->>>>>>> main
                     item.struck.Clear();
                     live[e.Serial] = item;
                 }
@@ -438,10 +415,7 @@ namespace ChessFight.PawnRush
         {
             if (item == null || item.root == null) return;
             item.root.SetActive(false);
-<<<<<<< HEAD
-=======
             if (item.rollLoop != null) item.rollLoop.volume = 0f;
->>>>>>> main
             (item.statue ? freeStatues : freeCarpets).Add(item);
         }
 

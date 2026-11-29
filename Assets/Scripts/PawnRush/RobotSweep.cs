@@ -8,19 +8,11 @@ namespace ChessFight.PawnRush
 {
     // A robot arm over the royal water garden's dyke (v31 beat 5): hung from a gantry on the dyke's north side, it
     // rests raised on its own side, winds up, sweeps south across the dyke just over the floor, holds out over the
-<<<<<<< HEAD
-    // water, swings back north across it and rests (RoyalWaterGardenRules.RobotAngle, 6 s). A pure function of the
-    // shared obstacle clock. Its arm and hand push what they touch like any moving collider; on top of that, the
-    // authority knocks a pawn the hand reaches while it crosses low: off the dyke into the water on the sweep, back
-    // against the north wall on the return - once per pass.
-    public sealed class RobotSweep : KinematicObstacle
-=======
     // water, swings back north across it and rests (RoyalWaterGardenRules.RobotAngle, 4.5 s since R680). A pure function of the
     // shared obstacle clock. Its arm and hand push what they touch like any moving collider; on top of that, the
     // authority knocks a pawn the hand reaches while it crosses low: off the dyke into the water on the sweep, back
     // against the north wall on the return - once per pass.
     public sealed class RobotSweep : Obstacle
->>>>>>> main
     {
         [Tooltip("Local axis it swings about; a positive angle lifts the hand towards its own (north) side.")]
         [SerializeField] Vector3 axis = Vector3.left;
@@ -35,15 +27,12 @@ namespace ChessFight.PawnRush
         readonly HashSet<ImportedObstacleActor> struck = new HashSet<ImportedObstacleActor>();
         long struckPass = long.MinValue;
 
-<<<<<<< HEAD
-=======
         // R768: for GardenRobotSound - this robot's own time on the shared clock, its hand and how far the hand reaches.
         public double Now => ObstacleClock.Now + phase;
         public Transform Hand => hand;
         public float HandReach => handReach;
         public float LowAngle => lowAngle;
 
->>>>>>> main
         // For the builder: on an inactive object, before Awake.
         public void Configure(Vector3 axis, Transform hand)
         {

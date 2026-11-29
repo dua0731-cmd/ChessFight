@@ -43,11 +43,7 @@
 | 35 | 손실 10%에서 재생 지연의 "한 장 더"가 1초에 한 번 넘게 켜졌다 꺼짐(로컬 시험에서는 꺼진 채 남음) | 켜고 끄는 기준이 한 줄(8%)이고 1초 평균이라 10% 근처에서 흔들렸다 | 켜짐 8%·꺼짐 5%, 4초 평균(`PlaybackDelay`). 기준은 작은 시뮬레이션 프로그램으로 바뀌는 횟수를 세어 정했고, Core 시험이 "손실 10%에서 100초 동안 95% 넘게 켜져 있고 2번 이하로 바뀜"을 본다 | R111 |
 | 36 | (막은 사고) 따로 쓰려던 브랜치의 커밋이 `C:/Work/ChessFight`(bold-johnson)에 섞일 뻔함 | 커밋 훅(`~/.claude/scripts/chessfight-sync-unity.sh`)은 워크트리 브랜치가 `claude/*`이면 그 커밋을 `C:/Work/ChessFight`의 지금 브랜치로 빨리 감는다. 새 브랜치가 bold-johnson에서 갈라졌으면 빨리 감기가 그대로 된다 | bold-johnson과 섞이면 안 되는 브랜치는 `claude/` 없이 짓는다(`skill-network-test`). 그 브랜치의 Unity 폴더(`C:\Work\ChessFight-SkillNet`)는 손으로 맞춘다: `git -C C:/Work/ChessFight-SkillNet fetch <워크트리 저장소> skill-network-test` → `merge --ff-only FETCH_HEAD` | R112 |
 | 37 | 시험 브랜치와 bold-johnson을 서로 합칠 때 스킬 시험 씬이 지워지거나 되살아남 | bold-johnson은 씬을 지웠고(`9a94131`) 시험 브랜치는 둔다 | 시험 브랜치에는 `9a94131`을 `merge -s ours`로 기록해 두어 bold-johnson → 시험 브랜치 합치기는 씬을 안 지운다. 시험 브랜치 → bold-johnson으로 합치면 씬이 되살아나니 그 뒤 `Assets/Scenes/SkillTest`를 다시 지운다(DECISIONS SK9) | R112 |
-<<<<<<< HEAD
-| 38 | 온라인 폰 러쉬(코스 01)에서 방장 화면만 맞고, 다른 PC에서는 다른 플레이어가 실제와 다른 곳에 보임(10-11, 5인 시험) | 래그돌 스냅샷 위치를 16비트로 ±80 m(`RagdollNetProtocol.PositionRange`)까지만 담음. 랩(작은 경기장)에 맞춘 값을 길이 246 m 코스에 그대로 써서 z 80 m 너머의 폰이 참가자 화면에서 80 m에 붙음. 방장은 자기 물리를 그대로 그려서 맞게 보임 | 범위 ±320 m(약 1 cm 단위), `CFRA`·v19. **새 맵을 온라인에 올릴 때는 맵 전체가 `PositionRange` 안에 드는지 먼저 본다.** 스킬 순간 신호의 위치(`Core/SkillSync.cs` `SkillWire.PositionRange`)는 아직 ±80 m라, 스킬을 코스 경기에 넣을 때 같이 넓혀야 한다 | R124 |
-=======
 | 38 | 온라인 폰 러쉬(코스 01)에서 방장 화면만 맞고, 다른 PC에서는 다른 플레이어가 실제와 다른 곳에 보임(10-11, 5인 시험) | 래그돌 스냅샷 위치를 16비트로 ±80 m(`RagdollNetProtocol.PositionRange`)까지만 담음. 랩(작은 경기장)에 맞춘 값을 길이 246 m 코스에 그대로 써서 z 80 m 너머의 폰이 참가자 화면에서 80 m에 붙음. 방장은 자기 물리를 그대로 그려서 맞게 보임 | 범위 ±320 m(약 1 cm 단위), `CFRA`·v19. **새 맵을 온라인에 올릴 때는 맵 전체가 `PositionRange` 안에 드는지 먼저 본다.** 스킬 순간 신호의 위치(`Core/SkillSync.cs` `SkillWire.PositionRange`)는 아직 ±80 m라, 스킬을 코스 경기에 넣을 때 같이 넓혀야 한다. **11-11에 7구간 판(약 580 m)에서 ±320 m로 다시 일어남 → 81번(R541, Core `WirePoint`)** | R124 · R541 |
->>>>>>> main
 | 39 | 온라인 폰 러쉬에서 망치·떨어지는 기물·바람·도약대·컨베이어가 **모든 화면에서 맞는 것처럼 보이는데 아무도 밀리지 않음**(방장 포함). 오프라인에서는 됨 | 가져온 장애물이 "내가 판정하는 PC인가"를 `ObstacleContext.Authority` = "장애물 시계가 공유되지 않음"으로 읽었다. 경기에서는 방장도 공유 시계를 쓰므로 방장에서도 거짓 | `ObstacleClock.Authority`(오프라인 또는 방장, 경기 연결이 설정)로 읽는다. **판정 여부를 시계 종류로 추론하지 않는다** | R126 |
 | 40 | 참가자 화면에서 장애물과 폰이 어긋나 "맞은 것 같은데 안 맞고, 안 맞은 것 같은데 맞음" | 참가자는 장애물을 공유 시계의 "지금"으로, 폰은 재생 지연(70~160 ms) 전 모습으로 그렸다. 방장 시계도 물리 걸음과 따로 흘렀다 | 방장은 물리 걸음으로 센 장애물 시각을 스냅샷에 찍고(공유 시계 쪽으로 천천히 맞춤), 참가자는 그리는 순간의 그 시각으로 장애물을 돌린다(`HostObstacleClock`). 상태(미니게임)도 그 순간에 적용(`CFP3` 대기열) | R126 |
 | 41 | (막은 사고) 미니게임 효과음을 낼 때마다 다른 물결·빛기둥이 그 자리로 끌려감 | 효과음 목소리 16개를 효과 루트 하나에 붙여 두고 소리마다 루트를 옮겼다. 물결·빛기둥은 그 루트의 자식 | 목소리마다 자식 오브젝트(`ArenaFx.NewVoice`). 위치를 옮길 것은 따로 떼어 둔다 | R126 |
@@ -67,11 +63,7 @@
 | 55 | Stretched Billboard 파티클(비숍 F7 공기 줄)을 길게 하려고 `lengthScale`을 2 → 4로 올렸는데 **길이가 거의 그대로**(밝기를 같이 올려서 진해지기만 함) | `lengthScale`은 파티클 **굵기(크기)에 곱하는 값**이다. 굵기가 0.8~1.4 cm라 ×2를 더해도 2~3 cm. 빠른 파티클의 길이는 거의 `velocityScale` × 속도(7~11 m/s × 0.06 ≈ 0.4~0.7 m)가 정한다 | 가늘고 빠른 줄은 `velocityScale`로 길이를 바꾼다(0.06 → 0.12면 두 배). `lengthScale`은 느리거나 굵은 파티클에만 쓴다 | R178 |
 | 56 | 새 HLSL 셰이더(`VFX_SpinBlurAdd`)에서 변수 이름을 `line`으로 했더니 셰이더 컴파일 오류 | `line`은 HLSL 예약어(지오메트리 셰이더 입력 종류)라 변수 이름으로 못 쓴다. `point` · `triangle` · `lineadj` · `triangleadj`도 같다 | 다른 이름(`stripe` 등)을 쓴다. 셰이더를 고친 뒤에는 콘솔과 셰이더 인스펙터의 오류를 본다 | R181 |
 | 57 | 셰이더 프로퍼티 기본값을 바꿨는데 **이미 있는 재질(`M_*.mat`)의 그림이 그대로** | 재질은 만들 때의 값을 자기 파일에 저장하고, 셰이더 기본값은 그 프로퍼티가 재질에 없을 때만 쓴다. 빌더의 `Material()`도 재질이 없을 때만 새로 만든다 | 기본값을 바꿀 때 이미 있는 재질 값도 코드로 같이 넣는다(`material.SetFloat` → `EditorUtility.SetDirty` → `AssetDatabase.SaveAssets`). 부품 값도 같다: 빌더의 `Keep`이 옛 프리팹 값을 되살리므로 프리팹 값을 직접 바꾼다(`PrefabUtility.LoadPrefabContents` → `SaveAsPrefabAsset`, R178) | R181 |
-<<<<<<< HEAD
-| 58 | Windows PowerShell 5.1로 돌린 `.ps1`이 한국어 글자가 든 줄에서 `The string is missing the terminator` · `Missing ')' in method call`로 파싱 실패 | 5.1은 BOM 없는 스크립트를 시스템 코드 페이지(한국어 Windows = CP949)로 읽어 UTF-8 한글이 깨지고 따옴표가 어긋난다. AI 편집 도구는 BOM 없는 UTF-8로 저장한다 | 한글이 든 `.ps1`은 UTF-8 **BOM**으로 저장한다(`[IO.File]::WriteAllText(path, text, (New-Object Text.UTF8Encoding($true)))`) | R181 |
-=======
 | 58 | Windows PowerShell 5.1로 돌린 `.ps1`이 한국어 글자가 든 줄에서 `The string is missing the terminator` · `Missing ')' in method call`로 파싱 실패 | 5.1은 BOM 없는 스크립트를 시스템 코드 페이지(한국어 Windows = CP949)로 읽어 UTF-8 한글이 깨지고 따옴표가 어긋난다. AI 편집 도구는 BOM 없는 UTF-8로 저장한다 | 한글이 든 `.ps1`은 UTF-8 **BOM**으로 저장한다(`[IO.File]::WriteAllText(path, text, (New-Object Text.UTF8Encoding($true)))`). 파싱이 되더라도 한글 기본값(경로)은 깨진다: R660 `Run-CarriageYardBots.ps1`의 사본 경로 `C:\유니티\…`가 깨져 robocopy 16으로 실패(R661에 BOM) | R181, R661 |
->>>>>>> main
 | 59 | 새 셰이더를 `Assets/VFX/Shaders`에 복사했더니 다른 채팅이 쓰던 같은 이름 파일(`VFX_StarburstAdd.shader` = 퀸 R162 불 광선)이 덮어써짐. `git status`에 그 파일이 `M`으로 뜸 | 새 파일 이름이 이미 있는지 보지 않고 복사했다. 여러 채팅이 같은 `Assets/VFX` 폴더에 파일을 만든다 | 새 파일을 만들기 전에 `ls` · `git ls-files '*이름*'`으로 이름이 비었는지 확인한다(셰이더는 `Shader "…"` 이름도). 덮어썼으면 Unity가 가져오기 전에 `git checkout -- <파일>`로 되돌리고 내 파일은 다른 이름으로, 그 파일을 쓰는 채팅에 알린다 | R185 |
 | 60 | (모의 시험에서 재현) 대기실에서 더 좋은 PC에게 방장을 넘기는 중에 Steam의 방 주인 변경이 몇 초 늦으면 "방장이 나가 경기가 끝났습니다"로 방이 끝남 | `PollMatch`는 "방 주인 ≠ 기록의 방장"이 2초 넘으면 방장이 사라졌다고 봤다. `SetLobbyOwner`의 결과는 Steam에서 늦게 올 수 있다 | 기록의 방장(`host`)이 아직 방에 있으면 넘기는 중으로 보고 `WaitingHandoffGrace`(10초)까지 기다린다(정말 사라졌으면 예전처럼 2초). 모의 Steam은 `FakeSteam.OwnerDelay`로 늦춰 시험한다 | R294 |
 | 61 | Unity 편집기가 열어 둔 프로젝트 폴더로는 batchmode 빌드(`NetworkSetup.Build`)를 돌릴 수 없음. `robocopy`가 끝 코드 1을 내면 도구가 "실패"로 알림 | 한 프로젝트 폴더는 Unity 하나만 열 수 있다. `robocopy`의 끝 코드 0~7은 성공이다(1 = 파일을 복사함) | 임시 git worktree를 만들고 `Library`를 `robocopy /E /XD Bee`로 복사(약 3 GB)한 뒤 그 폴더에서 `-batchmode -quit -executeMethod ChessFight.Editor.NetworkSetup.Build`. 나온 `Builds/NetworkTest`를 본 폴더로 옮기고 `git worktree remove --force`로 지운다. robocopy 결과는 출력 표의 `FAILED` 칸으로 본다 | R294 |
@@ -83,8 +75,6 @@
 | 67 | 폰 러쉬: **폰 발 · 무릎 높이 턱에 붙어서 점프하면 뒤로 튕겨 나감**(모든 턱, 미니게임도). 가슴 높이 벽에서는 안 그럼 | 20번과 같은 원리가 다른 길로 남아 있었다. 벽에 막힘 판정이 가슴 높이 광선 하나라 낮은 턱은 못 봐서 앵커가 서 있을 때 한도 0.6 m만큼 턱 안에 있었고, 점프 스텝에 공중 한도 0.12 m로 **한 번에 0.48 m(= 그 스텝 24 m/s)** 당겨져 관절 감쇠기가 몸을 뒤로 끌었다 | 폰 러쉬(`lipNoRecoil`): 발 · 골반 높이 광선도 막힘으로 보고(`PawnRushLowLip`), 땅을 떠날 때 앵커는 초당 0.8 / 감쇠비보다 빠르게 당기지 않는다(`PawnRushAirLeash`). **앵커 한도를 바꾸는 코드는 한도가 줄어드는 순간(땅 → 공중, 막힘 → 풀림)에 앵커가 한 스텝에 얼마나 옮겨지는지 본다** | R398 |
 | 68 | 폰 러시 구간 시험: **대계단 현관홀 다음 미니게임이 홀 안(왕실 단)에 겹쳐 붙음** — 코드의 출구는 맞는데 | `PawnRushRound`는 구간 프리팹을 꺼진 묶음 안에 만들고 **깨어나기 전에** 프리팹에 저장된 입구 · 출구 값으로 이어 붙인다. 홀 프리팹은 R303 전 출구 (0, 19, 132)를 들고 있었고, 코드(`GrandStairHallBuilder.Exit` (0, 15, 158.3))는 Awake의 `Describe`에서야 들어갔다 | 프리팹 값을 코드와 같게(R493). **입구 · 출구를 바꾸면 그 구간 프리팹 YAML의 `entry` · `exit`도 같은 값으로**(구워지지 않는 뿌리만 프리팹 — 정원 · 홀 · 작전 회의실 — 은 특히) | R493 |
 | 69 | 작전 회의실 **대포 회전 소리가 구간 시험의 모든 구간에서 들림**(SeoungTest 장면에서는 괜찮음) | 소리가 나는 "방 상자"를 홀의 `Renderer` 전부의 `bounds`로 쟀는데, 골 룩의 레이저 예고 선(`LineRenderer`, `useWorldSpace`, 꺼짐)이 처음 겨누기 전까지 **월드 원점 (0, 0, 0)**에 있어 상자가 원점까지 늘었다. 원점에 서 있던 구역 E에서는 상자 모서리라 티가 안 났다 | 방 상자는 `MeshRenderer`(모델 · 효과의 판)만으로(R494). **월드 공간 선 · 궤적 · 파티클 렌더러의 `bounds`는 그 물체 자리와 상관없을 수 있으니 공간을 잴 때 쓰지 않는다**; 원점이 아닌 곳에 놓고도 확인한다 | R494 |
-<<<<<<< HEAD
-=======
 | 70 | IMGUI(`OnGUI`) **글자 색이 지정한 색보다 어둡고 진하게** 나옴: 주황 `#FFA23A` → `#FF5C0A`, 초록 `#3DDC84` → `#0BB63A`, 회색 설명 `#939EAF` → 거의 검정. 같은 색으로 칠한 `GUI.DrawTexture` 점 · 판은 정확 | 선형 색 공간에서 IMGUI 글자만 색이 sRGB → 선형으로 한 번 더 바뀐 것처럼 그려진다(개발 빌드 캡처 값이 정확히 c^2.2). 흰색에 가까운 글자는 거의 차이가 없어 잘 드러나지 않는다 | 글자 색은 선형 색 공간일 때 `colour.gamma`로 넘긴다(`NetMetricsOverlay.Label`). 개발 빌드 캡처로 점과 같은 색 확인, 에디터 Game 뷰는 사람 확인 전 | R521 |
 | 71 | IMGUI 상자를 **처음 켤 때 게임이 1초 가까이 멈춤**(F3 측정 카드 0.9초. 방장이면 모두의 경기가 멈춘다) | Unity 6 IMGUI는 글자를 처음 재거나 그릴 때 그 글자를 만든다: 한글 한 글자 1.5~3 ms(개발 빌드, 그 뒤로는 어떤 크기 · 굵기든 0에 가까움), 글꼴의 첫 글자는 약 120 ms. `Font.RequestCharactersInTexture`로 미리 불러도 줄지 않는다(그 글꼴 텍스처와 따로). OS 글꼴 만들기(`CreateDynamicFontFromOSFont`) 자체는 2 ms | 상자가 붙은 첫 프레임(장면 시작)에 쓸 글자를 `GUIStyle.CalcSize`로 한 번씩 재 둔다(`NetMetricsOverlay.Warm`, 상자 자신의 문장 만들기를 샘플 숫자로). 다른 IMGUI 상자도 글자가 많으면 같은 방법 | R521 |
 | 72 | **빌드(exe)만 Steam에 연결하지 못함**: Steam이 켜져 있고 로그인돼 있는데도 "Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하세요"만 뜨고, 다시 연결해도 같음. 에디터 Play는 됨. Player.log에는 아무 말도 없음 | Steam은 자기가 띄우지 않은 프로그램에게서 App ID를 환경 변수 `SteamAppId`나 게임 옆 `steam_appid.txt`로만 받는다. 에디터는 프로젝트 루트(`steam_appid.txt` = 480)에서 돌아 되지만, **Unity의 File › Build Profiles 빌드는 그 파일을 복사하지 않는다**(Steamworks.NET의 빌드 단계도 안 함). 복사하던 것은 `ChessFight` 빌드 메뉴뿐이었다. Steam의 진짜 이유("No appID found")는 `SteamAPI.Init()`이 참/거짓만 돌려줘 화면 · 로그 어디에도 남지 않았다 | `SteamAppIdBuildStep`(빌드 후처리)이 모든 Windows · Linux 빌드의 exe 옆에 파일을 복사하고, `SteamSession.EnsureAppId`가 둘 다 없으면 초기화 전에 `SteamAppId`를 넣는다(exe 옆 파일 → 없으면 `DevAppId` 480). 실패하면 `InitEx`가 준 Steam의 이유를 `[ChessFight] Steam 초기화 실패` 경고로 Player.log에 남긴다. 빌드가 Steam에 못 붙으면 먼저 exe 옆 `steam_appid.txt`와 Player.log(`%USERPROFILE%\AppData\LocalLow\DefaultCompany\ChessFighter`)를 본다 | R523 |
@@ -105,7 +95,6 @@
 | 87 | **Git Bash의 `sed -i`는 파일의 CRLF를 LF로 바꾼다**(R644: 시험 파일 전체가 LF가 됨) | C# · 문서를 고칠 때는 Edit 도구나 `newline=''`로 여는 파이썬을 쓴다. 바뀌었으면 `unix2dos`. heredoc 두 개를 `||`로 잇는 것도 안 된다(뒤 명령이 입력을 못 받아 대화형으로 멈춤) |
 | 88 | **코드로 빈 장면에 맵을 지은 시험의 폰은 폰 러쉬 움직임 없이 달렸다**(R661: R660 마차뜰 시험 봇) | `PawnRushCourseSkills`(폰 러쉬 점프 · 중력 · 0.25 m 자동 턱 오르기 · 모서리 도움 = `PawnRushPhysicsParams`, 기물 스킬)는 `CourseSkills.PawnRush`가 켜진 채 플레이테스트 스포너가 있는 코스 장면이 열릴 때만 스스로 붙는다. 빈 장면에서 Play한 뒤 `PawnRush`를 켜면 아무도 붙이지 않아 공용 래그돌 움직임이 된다(0.55 m 턱 앞에서 점프가 계속 미끄러져 원인을 맵에서 찾게 됨) | 장면을 코드로 짓는 시험은 `PawnRushCourseSkills`를 직접 붙인다(`CarriageYardBotTest.Build`: 어셈블리 참조가 없으면 형식 이름으로 찾아서). 결과 기록에 "Pawn Rush movement and skills: … added" 줄이 있는지 본다 |
 | 89 | **넘어뜨린 폰을 "그 물체를 통과하게" 해 둔 사이 일어나 걸어가면 물체 위가 아니라 속으로 들어간다**(R662 시험 봇: 승강대 판 속에 1.5초 넘게 선 봇, 조급한 봇이 같은 판에 7.4초마다 다시 맞음. 같은 판에서 우물 사이 기둥을 대각선으로 뚫고 가려던 봇은 판 밑에 남아 7.4초마다 맞음) | `YardImpact`는 넘어뜨린 폰이 그 물체와 부딪히지 않게(ghost) 두고, 경계 상자 + 0.1 m가 겹치지 않거나 `ghostSeconds`가 지나야 되돌린다. 바닥에 앉는 판 가장자리 0.1 m 안에 누운 폰은 3초 동안 판을 통과하고, 그사이 일어나 판으로 걸어가면 판 속에 선다. 또 우물 깊이(2.4 m)는 내려오는 판에 맞고 판이 닿기까지(약 0.7초) 밀려서 다 빠져나갈 수 있는 거리가 아니다. 밀기의 옆 몫(15%)은 판 가운데에서 바깥 = 기둥 쪽이었다 | 바닥에 앉는 물체는 `liftOut`: 물체가 멈추면 실제로 박힌(`Physics.ComputePenetration` 2 cm 넘게) 폰만 위로 들어 올리고(0.5초마다 다시), 박히지 않은 폰은 바로 되돌려 그 위로 올라서게 한다. 기둥 옆에서는 밀기를 곧장 바깥으로(`alongShare` 1). 물체가 내려오는 동안에도 그 발자국 아래에 있는 동안은 통과를 유지하고(`Beneath` — R662 검토: 판보다 5 cm 넘게 아래에 누운 폰은 '겹침' 검사에서 빠져 판이 닿기 전에 통과가 끝났다), 멈췄다 다시 움직이는 물체(크레인 짐)는 통과 시간을 멈춤보다 길게(4초). 물체에 얹힌 단단한 장식(자루)도 통과 대상에 넣거나 그림으로만 둔다. 시험 봇의 "몸이 무언가 속 1.5초" 이상 검사는 오래 갇힌 것을 찾지만 짧게 눌리는 것은 못 잡는다 — 검토로 본다 |
->>>>>>> main
 
 ## 22. 빠른 발도 시 물리 칼이 수납 방향으로 돌아감 (R50)
 
@@ -216,15 +205,6 @@ R50 실행 로그에서 수동 설정했던 무게중심이 검날 중앙 `z=0.5
 - 이전 도구 시절: GitHub 연동 앱이 저장소 쓰기에 403을 냈다. 사용자가 GitHub Desktop으로 커밋·푸시해 해결했다. 권한 문제는 코드 오류가 아니다. 도구마다 쓰기 권한을 먼저 확인한다.
 - 이전 도구 시절: 샌드박스의 headless Unity가 라이선스 IPC 문제로 실패했다. 이후 사용자 Unity Hub에서 빌드에 성공했다. 과거 장애를 지금의 검증 불가 사유로 재사용하지 않는다.
 - Steam 로그인은 사용자가 직접 한다. 비밀번호·인증 코드·토큰을 문서나 저장소에 적지 않는다.
-<<<<<<< HEAD
-
-
-## 생성 프리팹의 fileID를 다른 타입에 재사용하지 말 것 (R121)
-
-순번 기반 YAML 생성은 앞에 객체가 추가되면 기존 컴포넌트 ID를 다른 클래스에 재사용한다. Unity 캐시/씬 overrides에서 “Prefab mismatch … different type”과 데이터 손실 경고를 일으킬 수 있다. 계층 정체성과 Unity 클래스/스크립트 GUID를 포함한 고정 ID를 사용하고, 장식 삽입 전후 기존 ID/타입 보존을 검사한다. 이미 잘못 재사용한 에셋은 저장된 씬까지 함께 이전하고 오류 상태의 로컬 씬을 강제 저장하지 않는다. WarRoomComplete 수정은 [R121](../KingRush/WAR_ROOM_COMPLETE.md) 참고.
-
-=======
->>>>>>> main
 - **R111 Unity MCP `execute_code`:** Play에 들어가면 도메인을 다시 불러와 연결이 잠깐 끊기고, 명령이 실패하거나 다시 보내질 수 있다. 부작용 있는 명령(로컬 시험 방장 시작 등)은 "이미 있으면 안 함"으로 막는다. 막지 않았을 때 방장이 여러 개 떠서 UDP 47611이 "이미 사용 중"이었다. 빌드도 한 번에 하나씩 부른다.
 - **R111 로컬 시험으로 지연을 잴 때:** 편집기 방장이 자기 화면을 연속 저장(`burst`)하면 약 3프레임/초로 느려져 스냅샷이 몰려 오고 신호가 최대 250 ms 늦게 그려진다. 시간은 저장 없이 `report`·기록 줄로 재고, 화면은 참가자 창만 저장한다. `ScreenCapture`는 프레임 끝에 저장된다.
 - **R112 Unity 편집기 두 개(MCP):** `C:/Work/ChessFight`와 `C:/Work/ChessFight-SkillNet`이 함께 켜져 있으면 MCP 명령은 "지금 고른 쪽"으로 간다. 먼저 `mcpforunity://instances`를 읽고 `set_active_instance`로 고른 뒤, 명령 안에서도 `Directory.GetCurrentDirectory()`로 폴더를 확인한다(사용자가 다른 편집기에서 Play 중일 수 있다). Play에 들어간 직후 몇 초는 그 편집기가 목록에서 빠져 "not found"가 나는데, 다른 편집기로 넘어가지 않으니 잠깐 기다렸다 다시 부른다. 새 폴더의 첫 열기는 약 3분, 첫 빌드는 셰이더 때문에 약 2분 반 걸렸다.
@@ -272,10 +252,7 @@ R50 실행 로그에서 수동 설정했던 무게중심이 검날 중앙 `z=0.5
 - **증상:** 정원 수문 가로보 아래 · 문 기둥 · 수로 바닥이 카메라를 움직이면 반짝반짝 깜빡임.
 - **까닭:** 두 면이 같은 평면(또는 몇 mm 차이)에 겹치면 깊이 버퍼가 어느 쪽을 그릴지 매 프레임 바뀐다(z-fighting). 금 띠 바닥 = 돌 가로보 바닥, 벽 홈 면 = 기둥 면, 수로 바닥 윗면 = 블록아웃 물 그림 − 5 mm였다.
 - **막는 법:** 겹치는 장식은 최소 1–3 cm 떼어 놓는다(덧대는 쪽이 밖으로). 덮지 않고 남겨 두는 블록아웃 그림(물 · 화살표 · 유리 폭포) 바로 옆 · 밑에는 장식 면을 두지 않는다. 블록 뒤 줄눈 심은 블록보다 안쪽 · 짧게. 내보내기 전 `blender -b --python check_coplanar.py -- <Sample.blend> "*"`로 검사(R438). R474부터 검사기는 모든 방향의 면(비스듬한 벽 · 지붕)을 보고, 상자 겹침이 아니라 삼각형의 실제 공통 면적(1 cm² 넘으면)으로 판정하며 종류별 예시를 3개씩 보여 준다. 다른 부품이 같은 높이에서 만나는 수평 면(성벽 길 띠 ↔ 탑 띠, 두 벽이 함께 덮는 모서리의 갓돌)도 잘 걸린다 — 한쪽을 1~2 cm 키우거나 한쪽을 다른 쪽 뒤에서 시작한다.
-<<<<<<< HEAD
-=======
 - **R498 미니게임:** 코드로 만든 게임 부품도 같다. 바닥 판 가장자리에 묻은 벽(해자·물 벽), 판 밑에 깔린 금 테두리, 연석 바깥 면 = 도로 옆면이 깜빡였다. 충돌체는 그대로 두고 그림만 `MissionGames.Proud`(1 cm) 떼어 놓는다(`MissionGames.LinedWall`, `PaintBoard.ClipRims`).
->>>>>>> main
 
 ## 40. FBX 정점 색은 Blender로 다시 불러오면 값이 달라 보임 (R440)
 
@@ -306,8 +283,6 @@ Prototype 코드41개는 새 asmdef로 분리하면 기존 어셈블리 내부 �
 작전 회의실의 `LibraryAirCannonFx`는 Orbital X·Y가 Constant 0인데 Z만 `MinMaxCurve(2.5f, 5f)`의 TwoConstants라 `Particle Orbital Velocity curves must all be in the same mode`를 냈다. `MinMaxCurve(0f)`와 `MinMaxCurve(0f, 0f)`는 값이 모두0이어도 모드가 다르다. X·Y를 두 인자 생성자로 맞추고 설정 완료 후 모듈을 켠다. Z 범위와 로컬 공간·외형은 유지한다. 같은 Orbital XYZ 묶음 안의 모드를 맞추며, 선형 XYZ와 Orbital XYZ 사이의 모드는 달라도 된다(실제 Unity 대조군 통과).
 
 실제 충전/발사·입자 방출·시뮬레이션의 세 방향 검사에서 수정 전 엔진 오류30건+모드 실패3건, 수정 후 오류0·세 방향 통과를 AI가 기록했다. 자동 검사 결과와 사용자 회의실 외형 확인은 구분한다. 검사기 자체의 첫 실행은 재생 중 `randomSeed`를 설정한 assertion도 냈으므로, 먼저 `Stop(...StopEmittingAndClear)`한 뒤 씨앗을 넣도록 고쳤다. 운영 효과가 collider를 `Object.Destroy`로 정리하므로 이 경로의 회귀 검사는 Play Mode에서 실행한다. 초기 검사기 실패 기록도 `Logs/AirCannonFxValidation/R498-initial-harness-failure.txt`에 보존한다. [VFX 상세](../VFX/README.md#r498-작전-회의실-공기-대포의-orbital-velocity-오류-2026-11-06).
-<<<<<<< HEAD
-=======
 
 ## R520 편집 모드에서는 맞고 Play에서만 겹쳐 보이던 무도회장 인형 (`?? statue`)
 
@@ -503,4 +478,8 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 구름 층을 정사영으로 렌더하니 구름 여러 개가 곧은 세로 · 가로 선으로 잘려 네모난 홈이 났다(상자 가장자리에서 밀도를 0으로 줄여도 그대로).
 - **원인:** 구름마다 볼륨 상자(재질 따로)를 두었는데 상자가 서로 겹쳤다. 겹친 곳에서 두 볼륨이 더해지지 않고 한쪽이 지워졌다(Blender 5.2.3에서 본 것, 원인 코드는 확인 안 함).
 - **규칙:** 볼륨 상자끼리 겹치지 않게 둔다. 정사영 렌더면 깊이(카메라 방향)로 떼어 놓으면 화면은 그대로다(`render_sky.py`: 구름마다 y를 40씩, 상자 깊이 32).
->>>>>>> main
+
+## 105. 포크에 upstream을 '복사해서' 합치면 다음 병합에서 수천 곳이 충돌한다 — 그리고 충돌 표시째 커밋되기 쉽다 (R843, 11-29, pr/2)
+- **증상:** Unity Package Manager "Error fetching package list (offline)". `Packages/packages-lock.json`을 열면 `<<<<<<< HEAD` 줄. 같은 커밋에 346개 파일 7,502곳의 충돌 표시(C# 223개 포함).
+- **원인:** pr/2는 11-08에 upstream main을 부모 하나짜리 커밋으로 복사했다(`b93100f7`). git은 그것을 병합으로 모르니 11-29의 `git merge`가 공통 조상을 10-06(R67)으로 잡아, 양쪽이 그 뒤 바꾼 거의 모든 줄이 충돌했다. 너무 많아 다 풀지 못하고 `git add .`로 표시째 커밋됐다. 덧붙여 포크 트리에는 LFS 파일 1,512개(`.meta` 포함)가 빠져 있어, 기준점이 맞아도 그대로 합치면 main의 모델 · 텍스처 · 소리가 지워질 뻔했다.
+- **규칙:** 포크에 upstream을 합칠 때는 `git merge`(병합 커밋)로 한다 — 복사 · squash로 하지 않는다. 충돌이 수백 개면 먼저 `git merge-base`가 맞는지 본다; 틀리면 `git merge-tree --write-tree --merge-base=<실제 기준> A B`로 다시 계산한다. 커밋 전에 `git grep -nE '^(<<<<<<<|>>>>>>>) '`가 비어 있어야 한다. 포크 쪽에서 지워진 파일이 전부 LFS 대상이면 LFS 없이 받은 흔적이니 그 삭제는 합치지 않는다. 자세히: [PR2_MERGE_REDO_R843](PR2_MERGE_REDO_R843.md).

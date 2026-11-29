@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-<<<<<<< HEAD
-=======
 using ChessFight.Game;
->>>>>>> main
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -18,9 +15,6 @@ namespace ChessFight.PawnRush
     // A slot with no prefab yet is skipped (the next section joins the previous one).
     //
     // Offline the round is built when the scene starts, from the clock's seed; twelve start spots go at the
-<<<<<<< HEAD
-    // first section's entry. Online the match will pass the host's seed and the shared start time.
-=======
     // first section's entry. Online (R508, PawnRush_Round) the match link builds it before anything starts, from the
     // match's number (PawnRushSections.MatchSeed, the same on every PC, no packet and no "last round"), and moves its
     // start to the lobby's shared go once that is known (SetStartClock): every PC then has the same sections, the same
@@ -28,7 +22,6 @@ namespace ChessFight.PawnRush
     //
     // R517: between two sections a corridor (SectionCorridor, 10 m, in the look of the zone it leaves): the next section's
     // entry goes on the corridor's exit. The same on every PC (it is built from the same picks), nothing on the wire.
->>>>>>> main
     [DefaultExecutionOrder(-500)]
     public sealed class PawnRushRound : MonoBehaviour
     {
@@ -38,26 +31,18 @@ namespace ChessFight.PawnRush
         [Tooltip("0: a new seed every round (offline: the clock). Otherwise always this one.")]
         [SerializeField] int seed;
         [SerializeField] bool buildOnAwake = true;
-<<<<<<< HEAD
-        [Tooltip("Six start spots a team at the first section's entry, for the offline playtest.")]
-        [SerializeField] bool startSpots = true;
-=======
         [Tooltip("The match scene (R508): build when the scene starts unless the match link has built it already (it does so as the scene loads).")]
         [SerializeField] bool buildOnStart;
         [Tooltip("Six start spots a team at the first section's entry (the match's start places too).")]
         [SerializeField] bool startSpots = true;
         [Tooltip("The match scene (R508): a crown finish (CrownFinish) on the last section's goal - a team majority on it wins.")]
         [SerializeField] bool finishRace;
->>>>>>> main
 
         // The previous round's picks (offline: this session), left out where a slot has another.
         static int[] lastPicks;
 
         readonly List<PawnRushSection> sections = new List<PawnRushSection>();
-<<<<<<< HEAD
-=======
         readonly List<Transform> corridors = new List<Transform>();
->>>>>>> main
         readonly List<string> skipped = new List<string>();
         GameObject holder;
 
@@ -65,8 +50,6 @@ namespace ChessFight.PawnRush
         public static event Action<PawnRushRound> Built;
 
         public IReadOnlyList<PawnRushSection> Sections => sections;
-<<<<<<< HEAD
-=======
 
         // R525 (user 11-09 build test: "미니게임 즉시 클리어 치트 필요"): a team's next mini-game in course order that is not
         // done yet (its gate still shut), or null. A team cannot pass a mini-game it has not done, so this is the one its
@@ -98,7 +81,6 @@ namespace ChessFight.PawnRush
         }
         // The corridors between them (R517): corridor i joins Sections[i] to Sections[i + 1].
         public IReadOnlyList<Transform> Corridors => corridors;
->>>>>>> main
         public IReadOnlyList<string> Skipped => skipped;
         public PawnRushSectionSet Set => set;
         public int Seed { get; private set; }
@@ -124,8 +106,6 @@ namespace ChessFight.PawnRush
             if (buildOnAwake) Build(seed != 0 ? seed : Environment.TickCount);
         }
 
-<<<<<<< HEAD
-=======
         void Start()
         {
             if (buildOnStart && holder == null) Build(seed != 0 ? seed : Environment.TickCount);
@@ -152,20 +132,12 @@ namespace ChessFight.PawnRush
             RenderSettings.fog = true;
         }
 
->>>>>>> main
         void OnDestroy()
         {
             if (Current == this) Current = null;
             CourseSkills.PawnRush = false;
         }
 
-<<<<<<< HEAD
-        public void Build(int roundSeed)
-        {
-            Clear();
-            Seed = roundSeed;
-            StartClock = ObstacleClock.Now;
-=======
         public void Build(int roundSeed) => Build(roundSeed, ObstacleClock.Now, false);
 
         // A match's round (R508): the match's seed and start, and no leaving out of this PC's own last round (another PC
@@ -178,32 +150,23 @@ namespace ChessFight.PawnRush
             if (Application.isPlaying) FarFog();
             Seed = roundSeed;
             StartClock = startClock;
->>>>>>> main
             if (set == null)
             {
                 Debug.LogError("[PawnRush] PawnRushRound에 구간 목록(PawnRushSections)이 없습니다.");
                 return;
             }
             var prefabs = new List<GameObject>();
-<<<<<<< HEAD
-            var picks = PawnRushSections.Choose(roundSeed, set.Options(prefabs), lastPicks);
-            lastPicks = picks;
-=======
             var options = set.Options(prefabs);
             var picks = PawnRushSections.Choose(roundSeed, options, fresh ? null : lastPicks);
             // JY-audience-hall: the room's "엔딩 맵" puts one of the audience halls in the last slot.
             PawnRushSections.PinEnding(picks, options, PawnRushRules.Current.EndingMap);
             if (!fresh) lastPicks = picks;
->>>>>>> main
 
             holder = new GameObject("Round " + roundSeed);
             holder.SetActive(false);
             holder.transform.SetParent(transform, false);
             var at = new Pose(transform.position, transform.rotation);
-<<<<<<< HEAD
-=======
             var built = new string[picks.Length];
->>>>>>> main
             var log = new StringBuilder("[PawnRush] 이번 판 구간 (씨앗 " + roundSeed + ", " + teamSize + "대" + teamSize + "): ");
             for (int slot = 0; slot < picks.Length; slot++)
             {
@@ -224,8 +187,6 @@ namespace ChessFight.PawnRush
                     Destroy(go);
                     continue;
                 }
-<<<<<<< HEAD
-=======
                 if (sections.Count > 0)
                 {
                     var corridor = SectionCorridor.Build(holder.transform, at, sections[sections.Count - 1], section, corridors.Count + 1);
@@ -233,23 +194,15 @@ namespace ChessFight.PawnRush
                     corridors.Add(corridor);
                     at = SectionCorridor.Exit(corridor);
                 }
->>>>>>> main
                 section.PlaceEntryOn(at);
                 section.Configure(slot, PawnRushSections.SectionSeed(roundSeed, slot), teamSize, StartClock);
                 at = section.ExitWorld;
                 sections.Add(section);
-<<<<<<< HEAD
-=======
                 built[slot] = section.DisplayName;
->>>>>>> main
                 log.Append(slot + 1).Append(' ').Append(label).Append(" = ").Append(section.DisplayName).Append(" · ");
             }
             if (startSpots && sections.Count > 0) StartSpots(holder.transform, sections[0]);
             holder.SetActive(true);
-<<<<<<< HEAD
-            Debug.Log(log.ToString());
-            Built?.Invoke(this);
-=======
             // R753: the course's 3D words (signs, gate labels, station names) in the game's language.
             SignText.TranslateUnder(holder.transform);
             if (finishRace) BindFinish();
@@ -332,7 +285,6 @@ namespace ChessFight.PawnRush
             // R757 (user 11-22: the mini-game signs and flags still Korean in an English match): what the sections
             // rebuilt from the shared start is new and was not in the first sweep.
             SignText.TranslateUnder(transform);
->>>>>>> main
         }
 
         // Six spots a team in two rows across the first section's entry, facing the way on.
@@ -360,19 +312,13 @@ namespace ChessFight.PawnRush
             teamSize = Mathf.Clamp(size, 1, 6);
             foreach (var s in sections)
                 if (s != null) s.Configure(s.Slot, s.Seed, teamSize, StartClock);
-<<<<<<< HEAD
-=======
             SignText.TranslateUnder(transform);   // R757: as SetStartClock
->>>>>>> main
         }
 
         public void Clear()
         {
             sections.Clear();
-<<<<<<< HEAD
-=======
             corridors.Clear();
->>>>>>> main
             skipped.Clear();
             if (holder == null) return;
             if (Application.isPlaying) Destroy(holder);
@@ -392,8 +338,6 @@ namespace ChessFight.PawnRush
             beat = null;
             return null;
         }
-<<<<<<< HEAD
-=======
 
         // R786 (끼었을 때 되돌아가기, StuckWatch.Back): how far along the round a world point is, for one team - the index
         // of its section and the metres along that section's ProgressPath (else from its entry towards its exit, as the
@@ -437,6 +381,5 @@ namespace ChessFight.PawnRush
                 if (SectionCorridor.Holds(c, world)) return true;
             return false;
         }
->>>>>>> main
     }
 }

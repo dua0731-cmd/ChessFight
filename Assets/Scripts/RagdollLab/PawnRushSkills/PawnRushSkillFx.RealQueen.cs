@@ -22,8 +22,6 @@ namespace ChessFight.RagdollLab
         /// <summary>The queen's light: a warm white, a little gold, as a lamp gives - not her cartoon gold.</summary>
         static readonly Color QueenLight = new Color(1f, 0.86f, 0.62f);
 
-<<<<<<< HEAD
-=======
         /// <summary>R646 8차 (승규 님 11-14 "내가 쓰면 지금 이 색이지만 상대가 쓰는 거 보일 때 전부 빨간색은 아닌 금빛 빨간빛 섞인 온라인에서
         /// 피아식별이 가능 하게"): an enemy queen, as this PC sees her, lights in a red gold - gold with red in it, not all red;
         /// my own queen and my team's keep the warm gold. Decided on each screen from its own player (online too).</summary>
@@ -40,7 +38,6 @@ namespace ChessFight.RagdollLab
         Color QueenLightOf(RagdollPawn q) => QueenIsFoe(q) ? FoeQueenLight : QueenLight;
         Color QueenGoldOf(RagdollPawn q) => QueenIsFoe(q) ? FoeQueenGold : QueenGold;
 
->>>>>>> main
         Material ghostRealMat;
 
         /// <summary>
@@ -56,12 +53,8 @@ namespace ChessFight.RagdollLab
             kit.Keep(q, "queen real warning", () =>
             {
                 var fx = new Kit.Fx();
-<<<<<<< HEAD
-                for (int i = 0; i < 2; i++) fx.strips.Add(LightStrip());
-=======
                 for (int i = 0; i < 2; i++) fx.strips.Add(LightStrip(QueenIsFoe(q) ? FoeQueenLight : LightLine));
                 var squares = new QueenSquares(this, fx, outer, QueenGoldOf(q), QueenLightOf(q));   // R646 5차: her eight chess ways (after the two circles: strips 0 and 1)
->>>>>>> main
                 var line = new List<Vector3>();
                 float released = -1f, k = 0f;
                 fx.step = (x, d) =>
@@ -90,25 +83,16 @@ namespace ChessFight.RagdollLab
                         st.opacity = fade * (i == 0 ? 0.75f * pulse : 0.42f) * (0.4f + 0.6f * k);
                         st.Apply();
                     }
-<<<<<<< HEAD
-=======
                     // R646 5차 · 6차: her eight chess ways as squares of light lighting up one by one from her feet outward as she
                     // charges, a low beam of light standing on each lit square.
                     Vector3 fwd = Flat(q.Facing).sqrMagnitude > 1e-4f ? Flat(q.Facing).normalized : Vector3.forward;
                     squares.Draw(c, fwd, inner, Kit.EaseOut(k) * 1.05f, fade, 0.85f + 0.3f * k, 0.55f + 0.15f * k, fade * 0.85f);
->>>>>>> main
                     return true;
                 };
                 return fx;
             });
         }
 
-<<<<<<< HEAD
-        Kit.Strip LightStrip()
-        {
-            var pal = new Kit.Palette { main = LightLine, light = LightLine, deep = LightLine, ink = LightLine };
-            return new Kit.Strip(kit, pal) { core = LightLine, coreShare = 1f, inkShare = 0f };
-=======
         /// <summary>
         /// R646 5차 (승규 님 "이건 그냥 화살표 잖아" → A "칸이 차례로 켜짐" · "빛줄기로 하라고") → 6차 ("뭔가 그냥 그려놓은 거 같은
         /// 느낌이야 진짜 vfx로 해줘"): the queen's eight chess ways as the squares a queen can go to, made of light, not paint.
@@ -316,7 +300,6 @@ namespace ChessFight.RagdollLab
         {
             var pal = new Kit.Palette { main = c, light = c, deep = c, ink = c };
             return new Kit.Strip(kit, pal) { core = c, coreShare = 1f, inkShare = 0f };
->>>>>>> main
         }
 
         /// <summary>
@@ -329,21 +312,14 @@ namespace ChessFight.RagdollLab
         {
             if (kit == null) return;
             float windup = Params != null ? Params.queenWindup : 0.35f;
-<<<<<<< HEAD
-=======
             Color light = QueenLightOf(q);
->>>>>>> main
             Vector3 floor = FloorUnder(q);
             Air orb = matShockShell != null ? new Air(this, false, "Queen real gathering air") : null;
             Air ring = matShockShell != null ? new Air(this, true, "Queen real gathering ring") : null;
             var glow = new GameObject("Queen real glow").AddComponent<Light>();
             glow.transform.SetParent(root, false);
             glow.type = LightType.Point;
-<<<<<<< HEAD
-            glow.color = QueenLight;
-=======
             glow.color = light;
->>>>>>> main
             glow.shadows = LightShadows.None;
             glow.intensity = 0f;
             bool glinted = false;
@@ -356,11 +332,7 @@ namespace ChessFight.RagdollLab
                 float on = Mathf.Clamp01(fx.age / (3f * Frame));
                 Vector3 heart = ChestOf(q) + Vector3.up * 0.05f;
                 Vector3 c = new Vector3(q.Hips.position.x, floor.y + 0.02f, q.Hips.position.z);
-<<<<<<< HEAD
-                Color edge = Kit.A(QueenLight * Mathf.Lerp(0.25f, 0.6f, k), 1f);
-=======
                 Color edge = Kit.A(light * Mathf.Lerp(0.25f, 0.6f, k), 1f);
->>>>>>> main
                 orb?.Shell(heart, Mathf.Lerp(0.85f, 0.3f, Kit.EaseIn(k) * 0.6f + k * 0.4f), floor.y - 10f,
                            Mathf.Lerp(0.03f, 0.1f, k), edge, on, Mathf.Lerp(0.08f, 0.18f, k));
                 float rr = Mathf.Lerp(2.6f, 0.35f, Kit.EaseIn(Mathf.Clamp01(k * 1.05f)));
@@ -430,10 +402,7 @@ namespace ChessFight.RagdollLab
             Vector3 c = Ground(e.at);
             float outer = e.size > 0f ? e.size : 3f;
             var queen = e.by;
-<<<<<<< HEAD
-=======
             Color light = QueenLightOf(queen);
->>>>>>> main
             Vector3 heart = queen != null ? ChestOf(queen) + Vector3.up * 0.05f : c + Vector3.up * 0.5f;
             if (matShockShell != null)
             {
@@ -446,27 +415,11 @@ namespace ChessFight.RagdollLab
                 {
                     float a = fx.age / Frame;
                     float kp = Kit.EaseOut(a / 5f);
-<<<<<<< HEAD
-                    pop.Shell(heart, Mathf.Lerp(0.3f, 1.6f, kp), c.y, 0.2f * (1f - kp) + 0.04f, Kit.A(QueenLight * 0.9f, 1f),
-=======
                     pop.Shell(heart, Mathf.Lerp(0.3f, 1.6f, kp), c.y, 0.2f * (1f - kp) + 0.04f, Kit.A(light * 0.9f, 1f),
->>>>>>> main
                               1f - Mathf.Clamp01((a - 3f) / 5f), 0.12f);
                     float k = Kit.EaseOut(a / 12f);
                     float edge = Mathf.Lerp(1.1f, 0.25f, Mathf.Clamp01(a / 20f));
                     dome.Shell(c, Mathf.Lerp(0.4f, outer * 1.15f, k), c.y, 0.14f * (1f - Mathf.Clamp01(a / 30f)) + 0.02f,
-<<<<<<< HEAD
-                               Kit.A(QueenLight * edge, 1f), 1f - Mathf.Clamp01((a - 12f) / 18f), Mathf.Lerp(0.2f, 0.06f, Mathf.Clamp01(a / 16f)), 0.55f);
-                    float kr = Kit.EaseOut(a / 10f);
-                    wave.Ring(c + Vector3.up * 0.02f, Mathf.Lerp(0.3f, outer * 1.06f, kr), Mathf.Lerp(0.35f, 0.9f, kr), 0.12f,
-                              Kit.A(QueenLight * Mathf.Lerp(1.9f, 0.6f, Mathf.Clamp01(a / 18f)), 1f), 1f - Mathf.Clamp01((a - 12f) / 16f), 0.24f);
-                    float ae = a - 4f, ke = Kit.EaseOut(Mathf.Max(0f, ae) / 13f);
-                    echo.Ring(c + Vector3.up * 0.025f, Mathf.Lerp(0.3f, outer * 0.94f, ke), Mathf.Lerp(0.25f, 0.6f, ke), 0.085f,
-                              Kit.A(QueenLight * 0.9f, 1f), ae <= 0f ? 0f : 1f - Mathf.Clamp01((ae - 12f) / 12f), 0.12f);
-                    float al = a - 9f, kl = Kit.EaseOut(Mathf.Max(0f, al) / 14f);
-                    last.Ring(c + Vector3.up * 0.03f, Mathf.Lerp(0.3f, outer * 0.76f, kl), Mathf.Lerp(0.18f, 0.38f, kl), 0.04f,
-                              Kit.A(QueenLight * 0.35f, 1f), al <= 0f ? 0f : 1f - Mathf.Clamp01((al - 10f) / 12f), 0.08f);
-=======
                                Kit.A(light * edge, 1f), 1f - Mathf.Clamp01((a - 12f) / 18f), Mathf.Lerp(0.2f, 0.06f, Mathf.Clamp01(a / 16f)), 0.55f);
                     float kr = Kit.EaseOut(a / 10f);
                     wave.Ring(c + Vector3.up * 0.02f, Mathf.Lerp(0.3f, outer * 1.06f, kr), Mathf.Lerp(0.35f, 0.9f, kr), 0.12f,
@@ -477,7 +430,6 @@ namespace ChessFight.RagdollLab
                     float al = a - 9f, kl = Kit.EaseOut(Mathf.Max(0f, al) / 14f);
                     last.Ring(c + Vector3.up * 0.03f, Mathf.Lerp(0.3f, outer * 0.76f, kl), Mathf.Lerp(0.18f, 0.38f, kl), 0.04f,
                               Kit.A(light * 0.35f, 1f), al <= 0f ? 0f : 1f - Mathf.Clamp01((al - 10f) / 12f), 0.08f);
->>>>>>> main
                     return true;
                 });
                 f.end = () =>
@@ -502,14 +454,9 @@ namespace ChessFight.RagdollLab
                 var way = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
                 RealChips(c + way * Random.Range(0.4f, 0.9f) + Vector3.up * 0.03f, way + Vector3.up * Random.Range(0.25f, 0.7f), grit, 1, Random.Range(5f, 9f));
             }
-<<<<<<< HEAD
-            RealFlash(heart, 1.9f);
-            RealLight(heart + Vector3.up * 0.2f, 9f, 0.4f, 8f, QueenLight);
-=======
             RealQueenSquaresBlast(queen, c, e.dir, outer, Params != null ? Params.queenInner : 1.8f);   // R646 5차: her eight chess ways flash
             RealFlash(heart, 1.9f);
             RealLight(heart + Vector3.up * 0.2f, 9f, 0.4f, 8f, light);
->>>>>>> main
             HitStop(8f * Frame);
             Shake(0.28f, 16f * Frame);
         }

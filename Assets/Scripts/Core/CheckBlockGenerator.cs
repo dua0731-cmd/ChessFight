@@ -65,8 +65,6 @@ namespace ChessFight.Network
 
         public const int MaxAttempts = 600;
         public const float MinPoints = 55f, MaxPoints = 125f;
-<<<<<<< HEAD
-=======
 
         // R543 (user 11-11: "체크 막기는 장애물 개수 등을 조절해줘"): how much a position holds for a team size. Five a side
         // is what it always was (the same position from the same seed as before): two or three lines to block, sometimes
@@ -92,7 +90,6 @@ namespace ChessFight.Network
                 default: return new Budget { MinRails = 2, MaxRails = 3, FewRails = .55, Knight = .30, Pawn = .55, Double = .40, MinPoints = MinPoints, MaxPoints = MaxPoints };
             }
         }
->>>>>>> main
         public const float KnightPoints = 14f, PawnPoints = 8f, DoublePoints = 19f, RailBonus = 6f;
 
         // Directions from the king: south, west, east (rook lines), south-west, south-east (bishop lines).
@@ -112,19 +109,6 @@ namespace ChessFight.Network
             }
         }
 
-<<<<<<< HEAD
-        public static Layout Generate(int seed)
-        {
-            for (int attempt = 0; attempt < MaxAttempts; attempt++)
-            {
-                var layout = TryGenerate(seed, attempt);
-                if (layout != null) return layout;
-            }
-            throw new InvalidOperationException("CheckBlockGenerator: no position for seed " + seed);
-        }
-
-        static Layout TryGenerate(int seed, int attempt)
-=======
         public static Layout Generate(int seed, int teamSize = MiniGameScale.Baseline)
         {
             var budget = BudgetFor(teamSize);
@@ -137,7 +121,6 @@ namespace ChessFight.Network
         }
 
         static Layout TryGenerate(int seed, int attempt, Budget budget)
->>>>>>> main
         {
             var rng = new Random(unchecked(seed * 7919 + attempt * 104729 + 17));
             var layout = new Layout { Seed = seed, Attempt = attempt };
@@ -147,11 +130,7 @@ namespace ChessFight.Network
             var lines = new HashSet<int>();   // squares an attack line crosses
             taken.Add(Key(layout.King));
 
-<<<<<<< HEAD
-            int rails = rng.NextDouble() < .55 ? 2 : 3;
-=======
             int rails = rng.NextDouble() < budget.FewRails ? budget.MinRails : budget.MaxRails;
->>>>>>> main
             for (int i = 0; i < rails; i++)
             {
                 var s = Rail(rng, layout, used, taken, lines);
@@ -160,43 +139,27 @@ namespace ChessFight.Network
             }
 
             double extra = rng.NextDouble();
-<<<<<<< HEAD
-            if (extra < .30)
-=======
             if (extra < budget.Knight)
->>>>>>> main
             {
                 var s = Knight(rng, layout, taken, lines);
                 if (s == null) return null;
                 layout.Situations.Add(s);
             }
-<<<<<<< HEAD
-            else if (extra < .55)
-=======
             else if (extra < budget.Pawn)
->>>>>>> main
             {
                 var s = Pawn(rng, layout, taken, lines);
                 if (s == null) return null;
                 layout.Situations.Add(s);
             }
 
-<<<<<<< HEAD
-            if (rng.NextDouble() < .40 && !used[South] && (!used[SouthWest] || !used[SouthEast]))
-=======
             if (rng.NextDouble() < budget.Double && !used[South] && (!used[SouthWest] || !used[SouthEast]))
->>>>>>> main
                 if (!Double(rng, layout, used, taken, lines)) return null;
 
             float points = 0f;
             foreach (var s in layout.Situations) points += s.Points;
             if (layout.Double) points += DoublePoints;
             layout.Points = points;
-<<<<<<< HEAD
-            return points >= MinPoints && points <= MaxPoints ? layout : null;
-=======
             return points >= budget.MinPoints && points <= budget.MaxPoints ? layout : null;
->>>>>>> main
         }
 
         static int Key(Square s) => PawnRushBoard.Index(s.File, s.Rank);

@@ -1,64 +1,5 @@
 # ChessFight HANDOFF — 모든 작업은 여기서 시작한다
 
-<<<<<<< HEAD
-**2026-11-13 · 거대 체스 서재/차원문:** 후반 거대 체스 방도 서재로 개편. 좌측 연속 서가, 우측 창문·독서 의자·책 더미·화초로 비대칭 배치. 앞 구간 책장7개+체스 방6개, 대형 화초7개(앞3/뒤4). 기존 GM 의자·체스판·기보 예고 기능 유지. 입구 좁은 목재 통로/룬 차원문과 RoyalLibraryPortal 추가: 앞에서 뒤로 통과하면 가림막 해제·0.3초 옅은 빛·1.6초 FOV 확장/카메라 후퇴 후 원래 값 복구. F3/컴포넌트 비활성화/관전 대상 변경 시 카메라 복구. 실제 물리 크기는 바꾸지 않음. 자동55검사·외부 런타임9개 컴파일 통과, Unity 연출 확인 대기. Blender 전경/체스방 이미지와 저장 앵커 기반 미니맵 제작.
-
-**2026-11-13 · 왕의 서재:** 탁자 코스 폭12→18m, 서재 벽X=±38m, 책장8개/벽걸이 기보 액자4개. 지도2개를 ClosingBook으로 교체: 한 면18×16m 고정 발판, 옆 면이 수평0°→책등 축180°로 덮힘. 열림6초·경고1초·닫힘0.65초·닫힌 상태2초·다시 열림1.3초. 책에 깔리면 캐릭터 메시를 납작한 비충돌 시각 복제본으로 표시하고 원래 물리 캐릭터를 비활성화,2초 후 해당 책 바로 앞(-106/-80)으로 복구. Esc/포커스 이탈은 책/복구 시간을 멈추고 R/F3는 대기 상태를 정리. 도장·타자기23키·무작위 기보 유지. 자동53·외부 런타임9개 컴파일 통과, Unity 플레이 확인 대기.
-
-**2026-11-11 · 거대한 작전 탁자 코스:** 복도/타자기 주변의 내부 차단벽과 옆쪽 평면 바닥을 제거하고, 이동 바닥을 목재 상판·황동 테두리·긴 다리의 개별 탁자로 변경. 시작 탁자와 도장 탁자 사이2m 점프, 지도 사이 휴식 탁자, 타자기 앞/아래/출구 탁자, 최종 출구 탁자 배치. 지도 펼침 공간은 바닥으로 메우지 않음. 외곽 작전실 벽과 총지휘부 가림벽/연결 문은 유지. 기존 씬 설정/타자기23키/무작위 힌트 유지. 자동53검사 통과, Unity 실제 시야·점프 감각 확인 대기.
-
-**2026-11-09 · 타자기 엇갈림 배열/출구 연결:** 사용자 요청대로 5·4·5·4·5개 총23키로 변경. 각 행 정답1개, 다음 행 정답의 가로 거리1.5m로 제한해 엇갈린 경로 생성. 앞쪽 본체 측면을 낮추고 타자기 구간 벽을 ±20m로 넓혀 외형을 가리던 좁은 통로를 해소. 타자기 출구/총지휘부 문은 폭16m·통과 높이6.8m·중앙X=0·연결Z=-10으로 일치. 문 이동거리9m, 진입 감지폭18m. 활성/생성 프리팹 함께 갱신, 기존 씬/타일 설정 보존. 자동52검사(전체51 및 추가 연결 형상 검사)·외부 런타임9개 컴파일 통과. Unity 카메라 시야/주행은 사용자 확인 대기.
-
-**2026-11-09 · 타자기 정답 발판 판정 보정:** 사용자 제보: 4개 키 중 밟을 수 있는 정답이 없음. 생성 규칙은 각 행 정답1개였으나 중심 투영 위치가 원형 키 밖이면 틈 바닥 타격으로 분류할 수 있었다. 접지 SphereCast의 가장 가까운 실제 지지 Collider에서 TypewriterKey를 찾아 판정하도록 수정. 정답 키 지지 중에는 틈 바닥 타격 제외. 행/표시/Collider/힌트 배열 연결, 각 행의 정답 가장자리 및 무관한 바닥 회귀 검사 추가. 자동51·외부 런타임9개 컴파일 통과, Unity 사용자 재현/해결 확인은 대기.
-
-**2026-11-09 · 빈티지 기억 타자기:** 검은 본체·원형 황동 키·롤러·종이·내부 통로로 개편. 진행로의 번호 힌트5개를 기억해 각 단의 정답 키를 밟는다. 시작/F3 무작위 글자·안전 경로 갱신. 키 눌림/직접 점프 반동, 거인 코스 진입 바닥 중복 제거. 사용자 씬/타일 설정 보존. Unity 플레이 확인 대기. [상세](Docs/PawnRush/WAR_ROOM_COMPLETE.md). Gameplay 자동50검사 통과.
-
-**2026-11-08 · Fork 타자기 계단:** 병력 대열→문서 CHECK를 읽는 20키/5단 타자기 계단 교체. 안전 글자만 밟기, 오답 뒤/위 타격·빨간 반응·발 접지/쿨다운. 실제 프리팹/생성기 갱신, 사용자 수치 보존. 자동49·런타임9개 컴파일, Unity 대기. [설정](Docs/PawnRush/WAR_ROOM_COMPLETE.md).
-
-
-**2026-11-08 · 지도 수평 발판 보정:** 지도 수평 전개 수정: 조각 완성 후 표시하던 방식을 연속 확장으로 변경. 목표Y에서 수평 발판이 롤러까지 즉시 이어지고 렌더러/충돌 범위 일치. 양쪽100단계 경계 검사·런타임 컴파일 통과, Unity 확인 대기.
-
-
-**2026-11-08 · Fork 작전실 동작:** 도장 상승2.5초/급강하0.18초, 지도 측면 위→가파른 대각 하강→수평 펼침 구현. 기존 씬 수치 유지. 자동47·런타임9개 컴파일, Unity 확인 대기. [설정](Docs/PawnRush/WAR_ROOM_COMPLETE.md).
-
-
-**2026-11-08 · GM 기보 40개 적용:** 씬 시작/F3 무작위 선택(직전 제외), 액자/표시 동기화, 3,764반수 대조·선택 10,000회·Gameplay45·런타임9개 컴파일 통과. Unity 확인 대기. [경기 목록](Docs/PawnRush/GIANT_CHESS_GAME_LIST.md).
-
-**2026-11-08 · Fork 병합 복구 완료:** 28개 충돌 파일과 추가 클래스/API 연결 복구. [변경·검사·Unity 확인 절차](Docs/Environment/UPSTREAM_MERGE_FIX_20261108.md).
-
-
-이 파일 전체를 읽고 §6에서 현재 작업에 필요한 상세 문서만 읽는다.
-현재 지침과 사용자의 최신 요청이 과거 기록보다 우선한다.
-작업이 끝나면 §8에 따라 코드·문서·검사 결과를 함께 마감한다.
-
-최종 갱신: **2026-11-08 · R506 봇은 움직이지 않게 하기로 결정(DECISIONS K14) · R505 네트워크 고침 R502~R504를 upstream main에 커밋 · 푸시, 네트워크 안내 · 월요일 시험 문서**.
-다음 빈 요청 번호는 **R507**이다(R498~R501은 seoungtest `f33c51c9`가 씀).
-R506: 승규 님 결정 "봇은 실제로 움직이게 하지 않을 거야"를 DECISIONS K14 · BOTS에 적었다. 폰 러쉬 봇은 출발점에 서 있고 소드 파이트 봇은 더미로 남는다. 봇 행동은 할 일이 아니며, 12명 시험의 부하 · 느낌은 사람이나 `-autopilot` PC로 본다. 안내 문서의 봇 설명도 고쳤다. 승규 님 "응, 올려 줘"로 upstream main에 커밋 · 푸시(`git log --grep=R506`).
-R505: 승규 님 요청으로 R502~R504(네트워크 검토 고침 18가지, 프로토콜 v27)를 upstream main에 커밋 · 푸시했다(`git log --grep=R504`, main은 그사이 바뀌지 않아 `f296ace1` 위에 그대로 이어 붙임). 네트워크를 모르는 사람도 읽을 수 있는 구조 · 기능 · 한계 · 월요일(11-09) 팀원 시험 문서를 Claude 문서로 만들었다([네트워크 안내와 월요일 시험](https://claude.ai/artifact/Btut2SApfso4Gfkm7aNi1N)). 승규 님 Unity(`C:\Work\ChessFight`)는 아직 예전 main(`5f0c9832`)이라 새 main을 받아야 보인다. 월요일 시험에는 새 main으로 v27 개발 빌드를 새로 뽑아 모든 PC에 같은 것을 깔아야 한다(지금 있는 R498 · R306 · R297 빌드는 모두 v26 이하). 문서를 쓰다 찾은 VALIDATION R504 ⑭(실제 소드 파이트 경기에는 F12 지연 시뮬레이터가 없어 휴대폰 핫스팟 시험으로 바꿈)와 R297 메뉴 경로를 고쳤다. 아직 코드와 어긋난 문서: README 프로토콜 "v2", HOST_AUTHORITY §1.3 방장 넘김 1.15배(지금 1.0) · §8.4 3명 초당 30번(지금 60번) · §1.1 입력 40바이트(지금 42 · 46), SESSION §3 이른 시작이 폰 러쉬만인 듯 적힘(소드 파이트도 됨) · §8 "5 대 5는 비공개 방만"(R148로 낡음).
-R504: 같은 검토의 작은 문제 아홉을 R503 위에 이어 고쳤다. 다음 방장 차례인 PC도 멈추면 그다음 순번이 3초 뒤 건너뛰고 이어받기(member data `past`), 방장 교체 뒤 소드 파이트 남은 시간 · 폰 러쉬 장애물이 뒤로 가던 것, 방 주인 이전 중 경기 끝 기록이 사라지던 것, 소드 파이트 경기 글 순서, 내 파티 초대를 받으면 파티장을 잃던 것, 개발 빌드의 기물 요청 되풀이, 명단 할당, 로컬 시험 자리 번호다. 프로토콜은 v27 그대로(R503과 함께 아직 빌드한 적 없음). R505에서 upstream main에 커밋 · 푸시. Core165 · 모의 세션65 · 전체 외부 컴파일 통과, Unity · Steam · 여러 PC 확인 전. [VALIDATION R504](Docs/Network/VALIDATION.md) · [HOST R504](Docs/Network/HOST.md).
-R503: 같은 검토의 중간 문제 여섯을 R502 위에 이어 고쳤다. 대기실을 막 넘겨받은 방장의 이른 시작 · 봇, 다음 방장 PC 혼자 끊겼을 때의 잘못된 이어받기(member data `quiet`, **프로토콜 v26 → v27**), 순간이동 · 부활 때 모두의 재생 지연이 사라지던 것, 방 번호 참가 거절 뒤 원하지 않은 공개 검색, 대기실이 닫히면 다른 파티가 매칭을 그만두던 것, 잠깐의 Steam 로그오프에 바로 취소하던 것이다. R505에서 upstream main에 커밋 · 푸시. Core163 · 모의 세션62 · 전체 외부 컴파일 통과, Unity · Steam · 여러 PC 확인 전. [VALIDATION R503](Docs/Network/VALIDATION.md) · [SESSION §6](Docs/Network/SESSION.md).
-R502: 승규 님의 네트워크 검토 요청에서 나온 큰 문제 셋을 고쳤다. 로딩 중 방장이 바뀌면 경기가 시작하지 않던 것, 소드 파이트 방장 교체 뒤 부활하지 못하던 것, 폰 러쉬 방장 교체 뒤 체크포인트 · 물 부활이 사라지던 것이다. `C:\Work\ChessFight-R305`의 `r502-migration-fixes`(upstream main `f296ace1` 기준)에서 고쳐 R505에서 upstream main에 커밋 · 푸시. Core163 · 모의 세션57 · 전체 외부 컴파일 통과, Unity · Steam · 여러 PC 확인 전. [VALIDATION R502](Docs/Network/VALIDATION.md) · [HOST R502](Docs/Network/HOST.md).
-
-R498: 사용자는 팀원 맵 시험 중 `Particle Orbital Velocity curves must all be in the same mode` 오류를 제보했다.
-작전 회의실 공기 대포의 런타임 공전 XYZ 모드를 맞췄고, 실제 Unity 자동 검사에서 수정 전 오류30건·수정 후0건을 기록했다.
-기존 루트의 SeoungTest_PawnRush Play에서 작전 회의실 화면과 Console 오류0을 AI가 관찰했고, 사용자 직접 입력·연출 적합성 확인은 남아 있다.
-
-R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDOFF_BEFORE_R497.md)에 보존했다.
-당시의 기획·결정·튜닝 근거가 필요할 때만 그 기록을 읽는다.
-정리 범위·경로·예외·복구 방법은 [R497 정리 안내](Docs/Architecture/PROJECT_CLEANUP_R497.md)를 따른다.
-
-> **Fork 병합 복구 (2026-11-08):** 충돌 표식과 잘못 병합된 체스홀 프리팹을 복구한다. 기존 작전실·체스 타이머·하중 장애물 변경은 [Fork 인계 기록](Docs/Archive/FORK_HANDOFF_BEFORE_MERGE_FIX.md)을 함께 참조한다. 이 클라우드 작업은 현재 `/workspace` 체크아웃에서 진행하며 커밋 메시지는 사용자 요청대로 한국어다.
-
-## 1. 현재 상태 스냅샷
-
-| 항목 | 현재 상태 |
-|---|---|
-| 작업 위치 | **`C:\Users\dua07\GitHub\ChessFighter`의 `main`에서 직접 작업**. 사용자가 새로 요청하기 전에는 추가 워크트리를 만들거나 사용하지 않는다(T13, R496) |
-| Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
-| 개발 중인 모드 | 폰 러시·소드 파이트 두 개. Queen of the Hill은 R497에 폐기·등록/전용 맵/스킬/시험 자원 제거 |
-| 폰 러시 현재 맵 | 구간 프리팹 조합: 정원·대계단 홀·미니게임10종·작전 회의실. 슬롯5 후반 장애물은 아직 없음 |
-| 폰 러시 온라인 경기 | 기존 Course01을 Prototype에 보관하되 온라인 호환 씬으로 유지. 새 구간 조합 코스의 온라인 연결은 아직 없음 |
-=======
 이 파일 전체를 읽고 §6에서 현재 작업에 필요한 상세 문서만 읽는다.
 현재 지침과 사용자의 최신 요청이 과거 기록보다 우선한다.
 작업이 끝나면 §8에 따라 코드·문서·검사 결과를 함께 마감한다.
@@ -70,6 +11,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 정리 범위·경로·예외·복구 방법은 [R497 정리 안내](Docs/Architecture/PROJECT_CLEANUP_R497.md)를 따른다.
 
 ## 0. 최근 기록 (2026-11-24 ~)
+
+> **R843 · 2026-11-29 · pr/2 병합 다시 하기 — 충돌 표시 346개 파일, Package Manager 오류 (pr/2 브랜치 · 커밋 · 푸시 · 사용자 Unity 확인 전):** 사용자 "error fetching package list offline 떠". 원인: pr/2(진호 님 포크)에 main(R842 `d302d613`)을 합친 커밋 `06aab11c` · `abeebdcb`가 충돌을 풀지 않은 채 올라가 **346개 파일 7,502곳**에 `<<<<<<<` 표시 — `Packages/packages-lock.json`이 깨져 Package Manager가 목록을 못 읽었고, C# 223개 · 프리팹 · 씬 · 재질 · `EditorBuildSettings`도 깨져 있었다. 더 깊은 원인 셋: ① 포크가 11-08에 upstream R506을 커밋 하나로 복사해 git이 기준점을 R67로 잡음 ② 포크 트리에 LFS 파일 1,026개와 `.meta` 486개가 없음(그대로 합치면 main 모델 · 텍스처 · 소리 1,475개가 사라짐) ③ 포크가 10월에 장애물 구조(`Obstacle` → `KinematicObstacle` 등 29개 클래스)를 다시 썼는데 main은 R706에서 이를 안 받기로 했고 그 뒤 원래 구조 위에 장애물 20여 개를 더함. 사용자 결정: "병합 다시 하기", 포크 장애물 29개 클래스와 그것만 쓰는 윗궁 코스 5개 · `ImportedChessFightMap` 씬은 "빼기". **한 일:** R506을 기준점으로, 포크의 LFS 삭제는 되돌리고 3-way 병합 → 공유 파일은 main 것(포크 구조 변경이 섞인 123개 + 충돌 19개), 포크 전용인 체스 타이머 미니게임 · 장애물 연습 씬 · 거인 체스 도구 · 문서는 남김(`ImportedMovingSurface.BindDynamic`, `WeightedBridge.Size`, 체스 타이머 테스트 +31을 main 파일에 얹음), 맞지 않게 된 포크 Python 테스트 9개 · 하네스 4개 뺌. 자동: 충돌 표시 0 · GUID 중복 0 · 런타임 어셈블리 9개 컴파일 PASS · 편집기 어셈블리 오류 main과 같음(Unity 6 API 없는 참조 DLL) · Core 262(main 232 + 체스 타이머 30, 실패 3개는 main과 같음) · 모의 세션 116 PASS. `Tools/run-tests-linux.sh`는 main에서도 통과하지 않는다(경계 검사 · Mono 튜플 · Unity 6 API — 이번에 안 고침). **Unity에서는 아직 아무도 열지 않음.** 전부: [pr/2 병합 다시 하기](Docs/Environment/PR2_MERGE_REDO_R843.md) · 확인 목록 [VALIDATION R843](Docs/Network/VALIDATION.md).
 
 > **R842 · 2026-11-25 · 설정 창 "튜토리얼 다시 하기" + 튜토리얼 → 로비 전환 화면 (코드 · 번역, main · 커밋 안 함 · 사용자 Unity 확인 전):** 사용자(R841을 보고) "확인 했고 설정창에 튜토리얼 다시 하기 넣어주고 튜토리얼이 끝나고 로비로 넘어갈 때 끊겨 자연스럽게 넘어갈 수 있도록 장치를 해". ① **전환:** 튜토리얼이 `SceneManager.LoadScene`으로 바로 넘어가 로비가 뜰 때까지 마지막 화면에서 멈춰 있었다 → 인트로가 로비로 갈 때 쓰는 전환 화면(체스판이 덮고 "로비" 카드, 로비 무대가 지어지면 내 말 자리에서 열림)을 씀: 새 `SceneTransition.ToLobby` — 졸업, Esc '나가기', `TutorialGuard`(초대) 모두. ② **다시 하기:** 설정 → 조작 → 키 설정 맨 아래 새 구역 "튜토리얼"의 "다시 하기" 버튼(`SettingsWindow`의 새 줄 종류 `Act`, 실행은 `NetworkRuntime`이 `SettingsWindow.TutorialReplay`에 넣음). 로비에서, 파티에 혼자이고 매칭 · 방 중이 아닐 때만 — 아니면 설명 칸에 이유를 띄움; 로비가 아닌 씬에서는 눌러도 같은 안내. 누르면 설정 창을 닫고 전환 화면("튜토리얼") 뒤 `Tutorial` 씬(`SceneTransition.ToTutorial`). 이미 마친 PC에서 다시 할 때는 Esc '나가기'가 처음부터 열려 있다(`TutorialCourse`: 완료 표시가 있으면 `skipOpen`). 새 문구 4줄 번역 표(영 · 중 · 러). 자동: Unity 밖 전체 컴파일 PASS · Core · 모의 세션 115 PASS. R841의 사용자 확인: 11-25 "확인 했고"(항목별로 따로 말하지는 않음). [VALIDATION R842](Docs/Network/VALIDATION.md).
 
@@ -180,7 +123,6 @@ R653에서 폰러시 온라인 버전을 v41로 올렸다. 정원 연잎 2개를
 | 개발 중인 모드 | 폰 러시·소드 파이트 두 개. Queen of the Hill은 R497에 폐기·등록/전용 맵/스킬/시험 자원 제거 |
 | 폰 러시 현재 맵 | 구간 프리팹 조합: 슬롯1 정원 · **왕실 마차뜰**(R508 구간 모드, **R659: 1구역 = 곳간 사이 말이 끄는 마차 5대; R661: 3구역 = 왕실 하역 창고(컨베이어 · 움직이는 빈칸의 짐더미 줄 · 사슬로 내려놓는 하역장, 가운데 물레방아 하나); R662: 3구역 17 m 늘림(출구 z 181) · 줄 하나 대신 목재 크레인 마당 · 다락 승강대**, R532 마차 하역장은 지움), 슬롯3 대계단 홀, 미니게임10종, 슬롯5 **임시 바닥**(R508, 진짜 후반 장애물 없음), 슬롯7 작전 회의실. 맵 시험 장면(`Open Map Test`)의 마차뜰은 맵 모드 그대로 **R616(11-12): 슬롯7 작전 회의실 = 포탑 4대(컨베이어 구덩이 네 귀퉁이, 3초마다 무작위 한 대가 캐리지를 쏨) + 큰 문을 밀어 열고 나가면 임시 엔딩 바닥의 결승**(사용자 확인 전) |
 | 폰 러시 온라인 경기 | **R508부터 로비의 폰 러쉬 = `PawnRush_Round`**(구간 라운드, 매치 번호로 판 결정, 작전 회의실 골 팀 과반 승리, CFP5 · 프로토콜 v31: R516 승격 발판 v29, R517 구간 사이 복도 v30, R524 행차 회랑 길 끝 v31, R528 B 판자 v32, R532 마차 하역장 v33, R538 시작 멤버 v35, R541 위치 범위 v36, **R543 인원수별 미니게임 규모 v37** — 판을 짓기 전에 방의 `seats`로 팀 인원을 넣음). Course01은 Prototype으로 빌드에 남고 같은 링크(`MatchCourse`)로 여전히 돌아감(로비에서는 안 엶) **R616: 프로토콜 v38** — 작전 회의실 포탑 4대(발사 순서는 Core `TurretVolleys`, 패킷 없음) · 출구 문 `PushGate` 진행 2바이트(구간 상태) · 문 뒤 CP1 · 결승이 문 뒤로 |
->>>>>>> main
 | 구형 맵 | `Assets/Prototype/PawnRush`: Course01 씬, 옛 맵 코드41개·기존 Opening 프리팹24개. GUID·기존 어셈블리 소속 유지 |
 | 기타 프로토타입 | 체스복싱은 `Assets/Prototype/ChessBoxing`, 기물 미리보기는 `Assets/Prototype/Previews` |
 | 공용 물리·기물 | 래그돌·Hook/Rope·승격·폰 러시/소드 스킬 유지. 옛 Queen 시험대는 PhysicsMechanicsBed, 개척 규칙은 PioneerCourse/PioneerRules로 재분류 |
@@ -190,11 +132,6 @@ R653에서 폰러시 온라인 버전을 v41로 올렸다. 정원 연잎 2개를
 | 현재 Unity 편집 상태 | R498 AI가 기존 루트 `SeoungTest_PawnRush` Play에서 캐릭터·작전 회의실·컨베이어·대포를 약25초 관찰한 뒤 정지. 같은 씬 편집 상태로 사용자 시험 가능, Console 빨간 오류0 |
 | 문서 | `Docs/PawnRush`가 현재 자료. 옛 맵 문서9개는 `Docs/PawnRush/Prototype`, 폐기 모드 자료는 `Docs/Archive/QueenOfTheHill` |
 | 브랜치 | 2026-10-06 22:09:42 KST 이전 마지막 커밋 기준 원격8개·로컬8개 삭제. 원격24→16, 로컬15→7. main·최근 브랜치 보존 |
-<<<<<<< HEAD
-| 자동 검사 | R498 Core162·모의 세션55·전체 대상 외부 컴파일 통과. 대포 Native Play 3방향·독립 그룹 대조군 PASS, issues0. R497 저장10프리팹/시험 씬·Play10종 검사 기록은 별도 유지 |
-| 사용자 확인 | R498 대포 충전·발사 화면/오류 재발과 R497 이후 Unity 입력·온라인·실제 퍼즐 완주·12명 성능은 사용자 확인 전 |
-| 네트워크 방장 교체 (R502 · R503 · R504) | R502: 시작 시각 `go`는 `SteamSession`이 방장일 때 정함(로딩 화면은 기다리기만). 소드 파이트 새 방장은 가장 새 칼 프레임 + `SwordMatchRules.Adopt`로 규칙이 몸을 따름. 폰 러쉬는 모든 PC가 체크포인트 기록, 새 방장이 0.3초 뒤 부활 다시 예약. R503: 대기실 새 방장은 방 주인 + `resv`를 읽은 뒤에만 시작 · 봇, 다음 방장은 다른 사람도 방장을 못 들을 때만(`quiet`) 이어받음, 순간이동한 말만 그대로 그림, 번호 참가 거절은 로비로, 닫힌 대기실은 다시 찾기, Steam 로그오프 10초 기다림. R504: 다음 방장이 멈추면 그다음이 3초 뒤 `past`를 적고 건너뜀(한 칸만), 소드 파이트 화면 시계는 마지막 글 뒤 1초까지 · 새 방장은 화면 시간에서, 폰 러쉬 장애물 시계는 지우지 않음(`Hold`), `EndMatch`는 방 주인이 될 때까지 들고 있음, 경기 글 순서, 내 파티 초대 무시, 개발 빌드 기물 요청 되풀이 막음, 명단 `Dictionary`, 로컬 시험 빈자리. **프로토콜 v27**(v26 빌드와 섞이지 않음). R505에서 upstream main에 커밋 · 푸시(`git log --grep=R504`), 사용자 확인 전 |
-=======
 | 빌드 · Steam App ID (R523) | 어떻게 뽑은 Windows · Linux 빌드든(Build Profiles · Build And Run · ChessFight 빌드 메뉴) exe 옆에 루트 `steam_appid.txt`(480)를 받는다(`SteamAppIdBuildStep`). 파일이 없어도 실행 때 `SteamSession.EnsureAppId`가 `SteamAppId`=480을 넣는다. 실패하면 Player.log에 `[ChessFight] Steam 초기화 실패` 줄. 사용자 `11.9 빌드파일`(R523 전 코드)에는 AI가 파일을 넣어 둠 → 사용자가 Steam 연결 확인(11-09). 새 코드로 뽑은 빌드는 아직 없음 · 확인 전 |
 | 자동 검사 | R616 Windows(11-12): 전체 컴파일(Test-NetworkCompile) · Core191(+1 "R616 turret volleys") · 모의 세션81 통과, Unity 사본 배치(그래픽 켬) `WarRoomEndingValidation.RunPlayBatch` PASS — 구간 라운드(씨앗 11)의 작전 회의실에서 포탑 4대 자리, 400발(매번 한 대 · 연속 없음 · 몫 97/101/111/91 · 모두 갑판 위 · 가리는 것 없음), 네 대 모두 캐리지 전 구간 100% 도달, 문 닫힘/열림 · 통로 · 바닥 이어짐, 결승 · CP0/CP1 · 온라인 상태 4개 18바이트, 사진 20장(사람이 플레이한 것 아님, 사용자 확인 전). R610 Windows(11-12, main에 팀원 R543 합친 뒤): Test-NetworkCore Core · 모의 세션81 통과(SessionFlowTests 한 시험을 11-11 "진행 중인 경기 먼저" 규칙에 맞춤), Unity 컴파일 오류 0. 팀원 R543 Windows: 전체 컴파일(Test-NetworkCompile) · Core189 · 모의 세션81 통과, Unity 사본 배치(그래픽 켬)로 미니게임 10방을 3 ~ 6 대 6 규모마다 런타임 점검(`MiniGamePrefabValidation` + `-miniGameTeamSize`) · 규모별 그림(`MiniGameScaleCapture`) 통과(사용자 확인 전). R557 Windows(스크래치 복사본, 인자 파일로): 전체 컴파일 PASS, Unity에 넣은 뒤 컴파일 · Console 오류 없음. 박자 검사: 편집 모드에서 뷰를 지어 `FillReveal` · `BuildRevealCues` · `SyncFrame` · `SyncStop` · `SyncStamp`만 반사로 불러(`Update`를 안 불러 소리는 안 남) 소리 목록 55개 = 파이썬 계산(0.001 ms 이하), 딸깍 40개 ±1 ms에 릴이 그림 한 칸 경계를 넘음, 멈춤 · 착지 소리 ±1 ms에 그림이 켜짐, 메달 '똑'에 회전 180°. 사용자 확인 전. R555 Windows(스크래치 복사본, 인자 파일로): 전체 컴파일 PASS. R554 Windows(스크래치 복사본, 인자 파일로): 전체 컴파일 PASS(Core 코드는 안 바뀜), Unity에 넣은 뒤 편집 모드 렌더로 코스 공개 2.25 · 3.65 · 10초 장면 확인(뷰를 지은 뒤 그 요소들을 그림 대상 · 지우기 색을 먼저 정한 새 PanelSettings의 새 UIDocument로 옮기고 루트 글꼴 · 스타일시트도 옮긴 뒤 `UpdatePanels` · `RepaintPanel` · `RenderPanel(panel, true)`, 이렇게 하면 서재 배경까지 나옴). 사용자 확인 전. R551 Windows(스크래치 복사본, 긴 경로라 인자 파일로): 전체 컴파일 PASS · Core181 통과, 모의 세션은 같은 실패 1개(다른 채팅 문구), Unity에 넣은 뒤 Console 오류 없음, 그림 34장 가져오기 설정(무손실 · BC7) 확인. AI 화면 확인은 아직(사용자 확인 전). R550 Windows: 전체 컴파일 · Core181 통과, 모의 세션은 R548과 같은 실패 1개(다른 채팅 문구), Unity 편집 모드 렌더로 매칭 중 서재 · 시작 뒤 보드 확인(사용자 확인 전). R548 Windows: 전체 컴파일(Test-NetworkCompile) · Core181 통과, 모의 세션 80개 중 79개 통과(실패 1개 "the leader queued a member who is still playing"는 다른 채팅이 바꾼 오류 문구 때문, 이 변경 전에도 같음), Unity 편집 모드 렌더로 입장 화면 판 확인(사용자 확인 전). R541 Windows: 전체 컴파일(Test-NetworkCompile) · Core180 · 모의 세션81 통과(고정 해시는 래그돌 스냅샷 둘 · 스킬 패킷 하나만 바뀜). R540 Windows: 전체 컴파일(Test-NetworkCompile) · Core178 · 모의 세션81 통과. R538 Windows: 전체 컴파일(Test-NetworkCompile) · Core178 · 모의 세션81 통과, Unity 사본에서 구간 체크포인트 조회 · 승리 인원 알림 · 로비 복귀 버튼(사용자 확인 전). R536 Windows: 전체 컴파일(Test-NetworkCompile) · Core177 · 모의 세션81 통과(Unity · Steam 확인 전). R533 Windows: 전체 컴파일(Test-NetworkCompile) · Core176 · 모의 세션79 통과, Unity 사본에서 입장 화면 · 로비 렌더와 그래픽 측정(사용자 확인 전). R532 Windows: 전체 컴파일(Test-NetworkCompile) · Core174 · 모의 세션68 통과, 세 관점 반박 검토(Unity 확인 전). R531 Windows: Core174 · 모의 세션68 통과, Unity 사본 컴파일 · 정원 재현 시험. R523 Windows: Core171 · 모의 세션65 · 전체 컴파일 · 경계 검사 통과. R513 Windows: Core169 · 모의 세션65 · 런타임 컴파일 · 경계 검사 통과, 랩 빌드 `PawnRushMove` 7/7. 같은 랩의 공유(폰 러쉬 아닌) 점검은 JumpCheck · JumpNoStack · DiveSlope 통과, **SprintJump(공유 질주 점프 0.24 m, 제자리 0.69) · DiveTackle은 고치기 전 코드에서도 숫자까지 똑같이 실패**(R513 전부터, 이번 변경과 무관). R508 Windows: Core169(CFP5 새 1) · 모의 세션65 · 런타임 어셈블리 컴파일 통과(골든 바이트의 폰 러쉬 상태 두 값만 새로 고정). R507 Linux: Core168·모의 세션65·런타임 어셈블리 컴파일 통과. 같은 Linux 실행의 기존 실패 둘(R297 패킷 고정 바이트, Unity 6 전용 에디터 API 6곳)은 병합 전 main도 같음([PITFALLS R507](Docs/Environment/PITFALLS.md)). R498 Core162·모의 세션55·전체 대상 외부 컴파일 통과. 대포 Native Play 3방향·독립 그룹 대조군 PASS, issues0. R497 저장10프리팹/시험 씬·Play10종 검사 기록은 별도 유지 |
 | 사용자 확인 | R498 대포 충전·발사 화면/오류 재발과 R497 이후 Unity 입력·온라인·실제 퍼즐 완주·12명 성능은 사용자 확인 전 |
@@ -209,28 +146,11 @@ R653에서 폰러시 온라인 버전을 v41로 올렸다. 정원 연잎 2개를
 | F 대무도회장(R508) | 진행 중(11-08): 컨셉 시트 3장·재질 견본(B 4종 재사용 + 새 4종: 무도회장 크림 대리석·쪽마루·자두색 벨벳·회색 거울)·재사용 목록 `Docs/PawnRush/ConceptArt/R508_ClockworkBallroom/REUSE.md`(방 껍데기는 E·B, 계단·줄 기둥 G, 화분 A·D)·에셋 시트 3장. 무용수 2종·태엽 열쇠는 Blender로 직접(`Mid/f_dancers_v1.py`, 인형 느낌, 의상 재질 칸은 Unity에서 상대 팀색), Tripo 8부품 손질(`Mid/f_props_v1.py`). **거울은 Tripo로 만들지 않음**(사용자 "막혀서 거울 같은 느낌이 없잖아" → "방만 비침"): 빈 틀 + `MIRROR_Surface` 판, Unity 거울 재질·반사 프로브. Unity 설치(`Mid/f_install_unity.py`)·연결(`MiniGameModels.Ballroom.cs`: 방은 E 껍데기에서 책장만 뺀 `F_HallEnv`, 무용수 인형·쪽마루 레인·벨벳 벤치·거울 문·벽 거울·스포트라이트·소품, 반사 프로브) 완료. 거울 문은 실시간 반사 카메라 + `PR_MirrorGlass` 셰이더(사용자 "실제로 반사 되게"; 품질 설정의 실시간 프로브가 꺼져 있어 프로브만으로는 하늘이 비쳤음), 벽 거울은 시작 때 찍는 큐브맵 프로브, 잡을 수 있는 무용수 스포트 빛·간판 — 여기까지 사용자 Unity 확인(11-08). 이어서 창가 휘장(코드 천)·무대 테두리 황동(확인 전). 기록 `ArtSource/PawnRush/MiniGames/README.md` F 절. 휘장·테두리도 사용자 Unity 확인(11-08), 커밋 없음 |
 | J 세탁장 아트(R509) | 1단계: 게임 좌표 표·위에서 본 배치도(`ArtSource/PawnRush/MiniGames/Mid/J/`), 컨셉 시트 3장(`Docs/PawnRush/ConceptArt/R509_PalaceLaundry`). 전경 그림은 한쪽 통 7개라 배치는 배치도가 기준. 사용자 확인됨(11-08 "확인, 다음 단계"). 2·3단계: 재질 견본 새 3종(`Mid/Materials/r509_material_swatches.py` → `PR_Mid_WhiteTile`·`OakStaves`·`DollLinen`, 나머지는 B 재사용, Unity 미반영)과 Tripo용 에셋 시트 5장(`R509_PalaceLaundry/AssetRefs`, 권장 면 수는 J README 표). 다른 채팅 모델 재사용 지시(11-08)에 따라 벽·대문·팀 문틀은 B/E 모델, 수조 벽·출발대는 Blender 상자로 하고 **Tripo는 3장만**(통·분출구·수문 문짝·바퀴를 합친 `J_tripo_01_tub_sluice.png` / 인형 6종 / 소품). 통·수문 FBX를 받아 `Mid/J/j_props_v1.py`로 손질 → `Mid/Export/J_Tub`(7천, 원점 뚜껑 윗면)·`J_Nozzle`(Tripo가 찢어져 Blender로 새로)·`J_Leaf`(3.85×4.55)·`J_Wheel`(1.2 m). `Mid/J/j_install_unity.py`로 설치하고 `MiniGameModels.Laundry.cs`(Apply에 J 한 줄)가 Play 때 통·분출구를 길 칸·점프대에, 수문 문짝을 팀 문에, 바퀴를 문 바깥 벽에 붙임(충돌·규칙 그대로) → **사용자 Unity 확인(11-08)**. 이어서 방: `Mid/J/j_hall_v1.py`가 E 방 스크립트를 불러(고치지 않음) 벽 책장을 빼고 흰 타일 허리 1.5 m + 호두나무 띠를 더한 `J_HallEnv`, 수조 흰 타일 `J_BasinEnv`(스테이션 좌표, 검은 팀은 뒤집음). Unity는 E의 조명·팀 문틀·깃발·바닥 재질 재사용, 셸 숨김. 컴파일·Core 162·모의 세션 55 통과, **방·수조 사용자 Unity 확인(11-08)**. 비눗물: 사용자 "색은 좋은데 물 처럼 안보여" → C 물 셰이더는 햇빛 의존이라 실내에서 밋밋 → J 전용 실내 물 셰이더 `PR_SoapyWater.shader`(실내 빛 코스틱·샹들리에·창 광택 반짝임·타일 일렁임) + `Mid/J/PR_Mid_J_SoapyWater.mat`(색 유지·더 맑게, 값 살짝 더) → 사용자 Unity 확인(11-08). 빨랫줄: 옆벽 창 칸마다 4.2 m 줄 + 흔들리는 흰 리넨 시트(`LaundryLines`, `MiniGameBannerCloth` 재사용, `PR_Mid_J_Linen`) → 사용자 Unity 확인(11-08). 소품 7종은 사용자 선택으로 Blender 직접(`Mid/J/j_laundry_props_v1.py` → `J_PropsEnv`, E 소품 도구 재사용, 입구 모서리·뒤 복도 끝) → 사용자 Unity 확인(11-08). 인형 6종도 사용자 선택으로 Blender 직접(`Mid/J/j_dolls_v1.py` → `J_Doll_*`, 나이트는 옆을 봄, Unity `LaundryDolls`가 기물에 걸고 상대 기물색 몸 + 상대 팀색 테두리로 칠함) → 사용자 Unity 확인(11-08). **세탁장 아트 전 항목 사용자 확인**, Tripo 대기 없음. VFX(사용자 "vfx적용"): `MiniGameLaundryFx.cs` — 분출구 비눗방울, 점프 거품, 인형 잡힘 비눗방울, 25/50/75 %·문 열림 수문 거품 물(공용 빛기둥 대신), 소리 없음. 사용자 "노란 원형 하지 말고" → 점프대 노란 고리 끄고 분출구(밝은 황동 + 분출구마다 비눗방울)로 점프 자리 표시. 사용자 "점프·물 빠짐·인형 넘어뜨림이 똑같아, 실사로" → `IWaterGameFx`(MgKnightPads·MgWaterReturn이 있으면 사용, 없으면 ArenaFx) + 세탁장 전용 물줄기·왕관 물튀김/물결/수면 거품·솜뭉치/보풀. 사용자 "출구 쪽 문 빈틈 없이 채워" → `j_hall_v1.py gap_fills()`: 팀 문 터널 바닥 양옆 0.22 m 틈 슬레이트 띠, 가운데 대문 밑 체크 바닥·0.25 m 문턱·문짝 뒤 나무판. Unity 확인 전. J 재질 `.meta` 5개 바로잡음(E 설치 도구 버그, E·B `.meta`도 같은 문제 — 미수정). **인형·소품 FBX 대기**, 비눗물 셰이더·빨랫줄 시트(코드) 남음. 커밋 없음 |
 | I 침실 아트(R511) | 1단계(11-08): 게임 좌표 표·배치도(`ArtSource/PawnRush/MiniGames/Late/I/`), 컨셉 시트 3장(`Docs/PawnRush/ConceptArt/R511_KingsBedchamber`: 전경·건축 모듈·소품/재질). 판은 H와 같은 자리(팀마다 8×8, 2.25 m, 파랑 x −21~−3·z 6~24), 저대비 베이지 카펫 #CBBF9F/#A79A7C, 킹 침대는 7랭크 c~f(매 판 다름), 빛줄기 단 위 1.1 m. 침대·수레·공격 기물은 씨앗마다 칸이 바뀌는 움직이는 모델이라 건축은 판 밖에만. 전경은 분위기 참고용(빛줄기 몇 개가 플레이어에서 나옴), 배치는 배치도 기준. **사용자 확인 대기** → 다음: 재질 견본(G·H 3단계 세트 재사용 + 카펫 2종·레일 월넛 등) → 재사용 목록(G 벽·창·천창·계단·팀 문·난간, H 천창 우물, F 벤치·화분, 재질 담비털·벨벳) → Tripo용 에셋 시트(침대·방패 수레·옷장·세면대 등 없는 것만). 코드 변경 없음, 커밋 없음 사용자 확인(11-08 "확인, 다음 단계") → 2·3단계: 재질 견본 새 2종(`Late/Materials/r511_material_swatches.py` → `PR_Late_I_CarpetLight`·`CarpetDark`, 나머지 9칸 재사용, Unity 미반영), 재사용 목록 `R511_KingsBedchamber/REUSE.md`(공격 기물은 기존 `PR_Piece_*`), Tripo용 에셋 시트 2장 `R511_KingsBedchamber/AssetRefs`(침대·방패 수레 약 55,000 / 침실 소품 6종 약 40,000). **사용자 Tripo 대기.** 보라를 컨셉 색으로(사용자 "퍼플 더 레퍼런스 사진과 같이"): 에셋 시트 보라 픽셀 보정, 침실 전용 벨벳 `PR_Late_I_Velvet`. 소품 6종은 사용자 지시("사진 소모품들은 너가 진짜 디테일하게 작업해")로 Tripo 대신 Blender 직접 `Late/I/i_props_v1.py` → `Late/Export/I/I_PropsEnv.fbx`·`I_Robe.fbx`·`I_Prop_*.fbx`(협탁·옷장·세면대·실내화·가운·병풍, 가구 나무 `PR_Late_I_PropWalnut`), Unity 설치 전. 침대·방패 수레도 사용자 지시("그것도 블렌더로 디테일 하게 만들어")로 Blender 직접 `Late/I/i_devices_v1.py` → `Late/Export/I/I_CanopyBed.fbx`(20,452)·`I_ShieldCart.fbx`(19,940), 머리판은 빛줄기가 오지 않는 북쪽. **Tripo 대기 없음. 다음: Unity 설치·배치(재사용 목록대로 G·H 방 껍데기 + I 소품·장치).** **Unity 배치(사용자 "Unity 배치 진행"):** `Late/I/i_install_unity.py`(FBX 10·텍스처·재질 16, 재질 .meta 버그 바로잡음) + `Assets/Scripts/PawnRush/MiniGameModels.Bedchamber.cs`(Apply에 CheckBlock 한 줄): 방은 H 방식(G 홀 + H 천장·문장), 카펫 칸, 침대·수레·기물 색은 판이 새로 만들어질 때마다 `MiniGameBedchamberDress`가 다시 입힘, 입구 소품·벤치 위 가운·판 옆 병풍, 초 불꽃은 코드. 컴파일·Core·모의 세션 55 통과, **Unity 확인 전**(VALIDATION 맨 위, Play 0번). **I 전용 벽(사용자 "I 벽 새로 만들기", 세 방 벽이 같던 문제):** `Late/I/i_hall_v1.py` → `I_HallEnv.fbx`(100,492 삼각형: 격자 아치 창 옆벽·홈 기둥·막힌 아치·처마·아치형 천창 랜턴 4개) + 깃발 텍스처 `PR_Late_I_Banner`(킹·초승달, 알파 V 밑단), `MiniGameModels.Bedchamber.cs` `BedchamberHall`·`BedchamberCloth`가 G 벽·천장 대신 사용(G에서 남긴 것: 입구 계단·통로, 팀 문틀·문짝, 가운데 문, 빛줄기 코드, H 킹 문장). 컴파일·Core 162·모의 세션 55 통과, Unity 확인 전. |
->>>>>>> main
 
 브랜치 삭제 전16개 참조를 bundle·manifest·복구 안내로 보관하고 bundle 검사를 통과했다.
 보관 위치: `C:\Users\dua07\Desktop\개발일지\2학기 프로젝트수업\체스파이트\Backups\R497-Branches-20261106-221133`.
 약7.9 MB의 Git bundle이며 LFS 바이너리를 별도 포함하지 않는다. 기존 LFS 캐시는 보존했다.
 R496의 사용자 프리팹2개 보존본·명명 stash·당시 옛 브랜치 기록도 정리 작업이 임의로 버리지 않는다.
-<<<<<<< HEAD
-
-## 2. 무엇이 되고 무엇이 안 되는가
-
-- **현재 편집할 폰 러시**: `ChessFight → Pawn Rush → Open Section Test`.
-- **미니게임만 선택**: `ChessFight → Pawn Rush → Open Mini-game Prefab Test`; 숫자1~0, F5 팀, F8 초기화.
-- C/D/A는 초반, B/E/F/J는 중반, G/H/I는 후반 후보로 슬롯2/4/6에3/4/3개 등록돼 있다.
-- 슬롯1 정원 → 슬롯2 초반 미니게임 → 슬롯3 홀 → 슬롯4 중반 미니게임 → 슬롯6 후반 미니게임 → 슬롯7 작전 회의실로 이어진다.
-- 미니게임의 건축·장식은 저장된 프리팹이다. Play에는 Game socket의 기능 게임만 다시 설치한다.
-- 자동 완료(F6/ForceComplete)는 이벤트·팀 문 연결 검사다. 실제 장치를 풀어서 달성했다는 뜻이 아니다.
-- 정원·홀·작전 회의실의 일부 아트는 Play에 만들어진다. 편집 모드의 빈 루트만 보고 자산 누락으로 판단하지 않는다.
-- **Prototype Course01**은 기존 온라인 경기가 호출하는 씬이다. 씬 이름 `PawnRush_Course01`, 로비 키 `kingrush`, 기존 통신 구조는 유지한다.
-- `GameModes.KingRush` 이름과 `ModeRetiredQueenHill = 1` 같은 예약 통신 값은 파일 정리 때문에 바꾸지 않는다.
-- Queen of the Hill을 새 모드로 다시 등록하지 않는다. Queen 기물 자체는 다른 모드가 쓰므로 유지한다.
-- 새 Sections 코스를 기존 Course01 온라인 흐름에 연결했다고 말하지 않는다. 기존 Steam 흐름의 변경도 이번 범위가 아니다.
-=======
 
 구간 폴리곤 규모는 [2026-11-13 조사](Docs/PawnRush/COURSE_POLYGON_AUDIT_2026-11-13.md)에 별도 기록했다. 모델 경량화는 하지 않았다.
 
@@ -284,24 +204,10 @@ R653의 다이빙·잡기·유리와 경기 BGM은 재생할 수 있는 파일�
 - `GameModes.KingRush` 이름과 `ModeRetiredQueenHill = 1` 같은 예약 통신 값은 파일 정리 때문에 바꾸지 않는다.
 - Queen of the Hill을 새 모드로 다시 등록하지 않는다. Queen 기물 자체는 다른 모드가 쓰므로 유지한다.
 - R508에 구간 라운드를 온라인 경기로 연결했다(코드 · 자동 검사까지). 사용자가 Unity · Steam에서 직접 본 것은 아직 없다 — 확인 전에는 "된다"고 말하지 않는다. 라운드의 미니게임 스테이션에도 R516부터 승격 발판이 있다(코스 01과 같은 자리 · 규칙, 한 판에 6개).
->>>>>>> main
 - R497 실제 Unity 저장10프리팹/시험 씬 실패0, Play10종의 기능 캐시·자기 팀 문·2번 초기화·씨앗 재생성·A 인스턴스 분리·I 외형 유지 자동 검사 통과. [VALIDATION](Docs/Network/VALIDATION.md)에 범위와 한계를 기록했다.
 - R498 실제 대포 Build·Charge·Fire·입자 시뮬레이션을 3방향에서 자동 검사했다. 수정 전 Constant/Constant/TwoConstants로 원문 오류30건, 수정 후 XYZ TwoConstants로 issues0. 저장 자산145개/입자계22개의 곡선 그룹 불일치0이며 씬·프리팹을 다시 저장하지 않았다. 자세한 범위·로그는 [VALIDATION](Docs/Network/VALIDATION.md) 최상단을 따른다.
 - R498 기존 루트의 SeoungTest_PawnRush Play 화면을 AI가 약25초 관찰했다. Console 빨간 오류0, 새 GUI 로그의 원문 오류·errorCS·runtime Exception header0. 기존 그림자 atlas/InputManager 경고는 유지하며 사용자 입력·맵 완주·연출 적합성 확인은 아니다.
 - AI의 컴파일·자동 검사·렌더 관찰과 사용자가 Unity/Steam에서 직접 보고 조작한 확인을 구분한다.
-<<<<<<< HEAD
-
-## 3. 진행 중인 일과 다음 할 일
-
-1. 기존 프로젝트의 Open Section Test에서 작전 회의실 대포 충전·발사를 직접 보고 원문 오류가 재발하지 않는지 확인한다. R498 자동 검사는 사용자 시각·입력·Steam 확인을 대신하지 않는다.
-2. 자동 검사와 별개로 새 메뉴·로비 두 모드·현재/Prototype 장면을 Unity GUI에서 살펴보고 [확인 목록](Docs/Network/VALIDATION.md)에 사용자 결과를 기록한다.
-3. 사용자는 기존 프로젝트에서 네 메뉴 그룹, 미니게임 선택·팀 전환·초기화, Intro→Lobby→두 모드를 확인한다.
-4. 폰 러시 각 퍼즐의 실제 입력·문 통과·복귀 동선과12명 성능을 확인한다.
-5. 구형 맵을 고칠 때는 Prototype 문서를 먼저 읽는다. 현재 구간 코스와 구형 온라인 코스를 같은 것으로 취급하지 않는다.
-6. 새 구간 코스의 온라인 연결은 별도 설계·요청으로 진행한다. 이번 정리로 프로토콜을 새로 정의하지 않았다.
-7. 다음 새 요청은 **R499**부터 기록한다.
-
-=======
 
 폴리곤 조사 다음 후보: 사용자 요청 시 낙하 나이트(대계단의 45.2%)와 작전 회의실 렌더러 2,837개를 대상으로 경량화·Profiler 측정. 이번 요청은 조사만 완료했다.
 
@@ -389,9 +295,8 @@ R653의 다이빙·잡기·유리와 경기 BGM은 재생할 수 있는 파일�
 13-4. **R616(11-12) 엔딩 구간 포탑 4대 · 출구 문(`main`에 올림)**: 사용자는 [VALIDATION](Docs/Network/VALIDATION.md) 최상단 R616 표를 확인한다 — `Open Section Test`에서 `[` 한 번으로 작전 회의실: 포탑 4대 자리, 3초마다 한 대가 캐리지를 쏘는지 · 같은 포탑이 연달아 안 쏘는지, 레이저 예고를 보고 피할 만한지, 문을 우클릭으로 잡고 밀어 여는 손맛(8초), 문 뒤 임시 바닥의 결승, v38 빌드 두 PC에서 포탑 · 문이 같게 보이는지. 그리고 **두 가지를 정해 준다**: (가) 양옆 발코니 우회 길을 막을지, (나) 탄 세기(지금 네 대 모두 가벼운 탄) · 3초 간격이 맞는지. 엔딩 공간을 만들 때는 `WarRoomEnding`의 임시 바닥을 바꾼다.
 13-5. **R624(11-13) 소드 파이트 입장 화면 기물 선택(`main`에 올림)**: 사용자는 [VALIDATION](Docs/Network/VALIDATION.md#sword-pick-check) 최상단 R624 표를 v39 빌드로 확인한다 — ① 매칭 완료 · ② 카드 고르기(클릭/1~5 표시, Space/Enter/더블클릭 확정, 팀원 카드 막힘) · ③ 우리 팀 · ④ A 결투(상대 기물 첫 공개) · 경기가 고른 기물로 바로 3 2 1, 두 PC에서 같은 기물. 시안은 https://claude.ai/artifact/P4pMoyFbZdQrjixsfSfbNe (B 결투장 대문 · C 체스 시계는 참고로 남김).
 13-5. **R625(11-13) 폰 러쉬 대결 장면 D "슬랜트 로스터"(`main`에 올림)**: 방장 시작 → 플레이어별 기울어진 패널 · VS(약 5초) → 패널이 모여 "이번 판 미니게임" 공개로 이어짐. 코드 `Game/LoadingScreenView.Versus.cs`, 공개 · 소리는 `RevealOffset`(3차 박자 1.2배 뒤 6.1초)만큼 늦어짐(`RevealLocal`, `RevealShownSeconds` 18.8초). **2차**(사용자 "사진으로 그냥 가져다 붙여 놓은 거 같은 느낌 … 퀄리티가 부족해"): 패널이 3D 무대(`Game/VersusStage.cs`: 실제 경기 폰 12명 · 체스판 · 그림자 · 빛 웅덩이 · 팀색 테두리 조명, 카메라 하나로 매 프레임 렌더)를 들여다보는 창, 가운데 황동 VS 패널. AI가 새 도구 `PawnRushEditor/VersusSceneCapture`(Unity 배치, 에디터가 열려 있으면 사본에서)로 4차례 찍어 보며 고쳤다 — [UI §대결 장면](Docs/Architecture/UI.md#versus-scene). 사용자는 [VALIDATION](Docs/Network/VALIDATION.md#versus-check) R625 표(특히 9번 프레임)를 Unity에서 확인한다. 소리는 기존 공개 클립을 재사용한 임시라 승규 님이 들어 보고 정한다. 시안 페이지 https://claude.ai/artifact/749X7nB5FUHKMR6MYhhQxn (E 3D 시네마틱은 남겨 둠).
-14. 다음 새 요청은 **R843**부터 기록한다. 번호별 요약은 §0과 [기록 보관 §1 · §3](Docs/Archive/HANDOFF_LOG_R497_R809.md)에서 본다. 같은 번호를 다른 세션이 먼저 쓰는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다.
+14. 다음 새 요청은 **R844**부터 기록한다(R843 = pr/2 병합 다시 하기, pr/2 브랜치). 번호별 요약은 §0과 [기록 보관 §1 · §3](Docs/Archive/HANDOFF_LOG_R497_R809.md)에서 본다. 같은 번호를 다른 세션이 먼저 쓰는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다.
 
->>>>>>> main
 다른 채팅의 진행 상태와 과거 제한은 원본 아카이브의 날짜·브랜치를 확인해 해석한다.
 현재 사용자 작업 위치(main/기존 경로)와 최신 사용자 지시가 우선한다.
 
@@ -401,9 +306,9 @@ R653의 다이빙·잡기·유리와 경기 BGM은 재생할 수 있는 파일�
 2. **프로젝트는 선택 패키지가 하나도 없어도 컴파일되어야 한다.** Safe Mode에서는 설치 스크립트가 돌지 않는다. 선택 패키지 코드는 전용 asmdef + `versionDefines` + `defineConstraints`로 가둔다. `ENABLE_INPUT_SYSTEM`을 패키지 설치 여부로 쓰지 않는다.
 3. **`Packages/manifest.json`·`packages-lock.json`이 바뀌면 Discard하지 말고 커밋한다.**
 4. **폴더 하나 = 어셈블리 하나.** `Game`·`Gameplay`는 Steam을 참조하지 않는다. `Core`는 Unity도 참조하지 않는다. → [Architecture/STRUCTURE](Docs/Architecture/STRUCTURE.md)
-5. **온라인 씬 흐름의 Steam 초기화·종료 소유자는 `NetworkRuntime` 하나다.** SteamManager를 따로 추가하지 않는다. R114 사용자 요청의 체스타이머 단독 Play는 기존 래그돌 테스트 씬처럼 독립 세션을 소유하되, `NetworkRuntime`이 있으면 접속기를 붙이지 않아 중복 초기화를 금지한다.
+5. **Steam 초기화·종료 소유자는 `NetworkRuntime` 하나다.** SteamManager를 따로 추가하지 않는다.
 6. **HUD에는 기본 테마가 없다.** ScrollView·Dropdown 같은 복합 컨트롤은 보이지 않는다. 평범한 VisualElement만 쓴다.
-7. **장애물 위치·회전은 `ObstacleClock` 시간의 순수 함수로만 계산한다(스스로 움직이는 kinematic 물체는 `KinematicObstacle : Obstacle`을 상속(R70, 이식 장치는 `ObstacleMotion : Obstacle`), 테스트 스크립트가 검사. 플레이어 상태로 움직이는 것은 `StateDrivenMover:` 주석을 달고 오프라인 전용).** 프레임마다 누적하지 않는다. 온라인 래그돌 참가자는 방장이 스냅샷에 실은 장애물 시각을 쓴다(R51).
+7. **장애물 위치·회전은 `ObstacleClock` 시간의 순수 함수로만 계산한다(스스로 움직이는 kinematic 물체는 `Obstacle`을 상속, 테스트 스크립트가 검사. 플레이어 상태로 움직이는 것은 `StateDrivenMover:` 주석을 달고 오프라인 전용).** 프레임마다 누적하지 않는다. 온라인 래그돌 참가자는 방장이 스냅샷에 실은 장애물 시각을 쓴다(R51).
 8. **클라이언트는 입력만 보낸다.** 좌표를 권위로 받지 않는다. 파티는 같은 팀에 통째로 예약한다.
 9. **네트워크 비호환 변경을 하면 `SteamSession.Protocol`을 올린다.** 패킷 구조를 바꾸면 `MotionProtocol` magic도 올린다.
 10. **검증 표기는 정직하게 한다.** 사용자가 Unity나 Steam에서 직접 본 것만 VALIDATION에 '성공'으로 적는다. 코드 작성과 테스트 통과는 검증이 아니다.
@@ -420,11 +325,7 @@ HANDOFF.md                           현재 상태·규칙·작업 경로
 Docs/
 ├─ Project/                          REQUIREMENTS · DECISIONS · HISTORY
 ├─ Architecture/                     STRUCTURE · SCENES · UI · PROJECT_CLEANUP_R497
-<<<<<<< HEAD
-├─ Environment/                      SETUP · AI_WORKFLOW · PITFALLS
-=======
-├─ Environment/                      SETUP · AI_WORKFLOW · PITFALLS · GPU_RESIDENT_DRAWER(R719 GRD 시험)
->>>>>>> main
+├─ Environment/                      SETUP · AI_WORKFLOW · PITFALLS · GPU_RESIDENT_DRAWER(R719 GRD 시험) · PR2_MERGE_REDO_R843(포크 병합)
 ├─ Network/                          SESSION · MOTION · HOST · HOST_AUTHORITY · VALIDATION
 ├─ Player/                           MOVEMENT_INPUT · RAGDOLL
 ├─ RagdollLab/                       공용 물리 시험·어댑터 설명
@@ -434,26 +335,16 @@ Docs/
 │  ├─ PAWN_RUSH_SECTIONS.md           구간 목록·연결·시험
 │  ├─ PAWN_RUSH_MINIGAME_SECTIONS.md  실제10종 프리팹·여는 법·수정 주의
 │  ├─ PAWN_RUSH_MINIGAME_MODELING.md  건축·소품·피벗·이동 공간
-<<<<<<< HEAD
-│  ├─ Prototype/                     Course01·이전 Opening/Castle/Final 기획
-│  └─ ConceptArt/                    모델링 이미지·검사 자료
-├─ GameModes/SwordFight/              소드 파이트 기획·프로토타입·시연
-└─ Archive/                          이전 HANDOFF 전체·폐기 Queen 모드 문서
-=======
 │  ├─ ROYAL_CARRIAGE_YARD.md · PAWN_RUSH_MAP_TEST.md  팀원 맵 왕실 마차뜰(R508 슬롯1 구간 모드)·맵 시험 장면
 │  ├─ Prototype/                     Course01·이전 Opening/Castle/Final 기획
 │  └─ ConceptArt/                    모델링 이미지·검사 자료
 ├─ GameModes/SwordFight/              소드 파이트 기획·프로토타입·시연
 └─ Archive/                          이전 HANDOFF 전체(R496까지)·HANDOFF 기록 보관(R497~R809)·요구사항 기록 보관(R1~R809)·폐기 Queen 모드 문서
->>>>>>> main
 Assets/
 ├─ Scripts/                          종류별 어셈블리·현재 코드
 ├─ Scenes/                           현재 온라인 흐름·시험 씬
 ├─ Prefabs/PawnRushSections/          현재 구간·미니게임 프리팹
-<<<<<<< HEAD
-=======
 ├─ Prefabs/PawnRushMaps/              맵 시험 장면용 맵 프리팹(왕실 마차뜰, R507)
->>>>>>> main
 ├─ Prototype/                        구형 맵·체스복싱·기물 미리보기
 ├─ Resources/SharedSkills/            현재 모드가 쓰는 공용 효과·소리
 └─ Art · Materials · Settings · StreamingAssets · VFX
@@ -471,20 +362,6 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 |---|---|---|
 | 무엇이든 처음 | 이 파일 → [REQUIREMENTS](Docs/Project/REQUIREMENTS.md)·[DECISIONS](Docs/Project/DECISIONS.md)·[PITFALLS](Docs/Environment/PITFALLS.md) | 현재 main의 관련 파일만 |
 | 파일·메뉴·Prototype·브랜치 정리 | [R497 정리 안내](Docs/Architecture/PROJECT_CLEANUP_R497.md) → [STRUCTURE](Docs/Architecture/STRUCTURE.md) | 경로 문자열·asmref·메타·생성기·검사 스크립트 |
-<<<<<<< HEAD
-| 현재 폰 러시 맵 | [PawnRush README](Docs/PawnRush/README.md) → [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | PawnRushRound·PawnRushSection·SectionPrefabMenu·구간 프리팹 |
-| 미니게임10종 | [실제 프리팹](Docs/PawnRush/PAWN_RUSH_MINIGAME_SECTIONS.md) → [기존 규칙](Docs/PawnRush/PAWN_RUSH_MINIGAMES_v1.md)·[모델링](Docs/PawnRush/PAWN_RUSH_MINIGAME_MODELING.md) | MiniGameSection*·MiniGamePalaceArt*·MissionStation·Mg*·PaintBoard |
-| 정원·홀·작전 회의실 | [정원](Docs/PawnRush/PAWN_RUSH_GARDEN.md)·[홀 아트](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md)·[구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | RoyalWaterGardenBuilder*·GrandStairHall*·WarRoomSection·Course01v4Builder.* |
-| 구형 맵·기존 폰 러시 온라인 | [Prototype Course01](Docs/PawnRush/Prototype/PAWN_RUSH_COURSE01.md) → [Prototype 기획](Docs/PawnRush/Prototype/DESIGN.md) | Assets/Prototype/PawnRush·SteamPawnRushLink·PawnRushNetState |
-| 소드 파이트 | [PROTOTYPE](Docs/GameModes/SwordFight/PROTOTYPE.md) → [명세](Docs/GameModes/SwordFight/PROTOTYPE_SPEC_v1.0.md)·[SKILLS_ONLINE](Docs/Network/SKILLS_ONLINE.md) | SwordFightGame·SwordFightMatch*·SwordFightSkills*·LabNetLink.Sword |
-| 공용 래그돌·입력·이동 | [RAGDOLL](Docs/Player/RAGDOLL.md) → [MOVEMENT_INPUT](Docs/Player/MOVEMENT_INPUT.md)·[랩](Docs/RagdollLab/README.md) | RagdollPawn*·RagdollDriver·ICharacterDriver·PhysicsMechanicsBed |
-| 스킬·효과 | [Skills](Docs/Skills/README.md)·[VFX](Docs/VFX/README.md) → [SKILLS_ONLINE](Docs/Network/SKILLS_ONLINE.md) | PawnRushSkills·SwordFightSkills·SkillKit·SharedSkills·VFX |
-| 매칭·파티·음성 | [SESSION](Docs/Network/SESSION.md)·[게임 모드](Docs/GameModes/README.md) | SteamSession·GameModes·TeamReservations·SteamVoice |
-| 이동 동기화·방장·지연 | [MOTION](Docs/Network/MOTION.md)·[HOST](Docs/Network/HOST.md)·[HOST_AUTHORITY](Docs/Network/HOST_AUTHORITY.md) | SteamMotion·RagdollLabSteam·HostElection·스냅샷 프로토콜 |
-| 로비·HUD·씬 흐름 | [UI](Docs/Architecture/UI.md)·[SCENES](Docs/Architecture/SCENES.md) | Game·Bootstrap·SceneNames·EditorBuildSettings |
-| Safe Mode·컴파일·클릭 오류 | [PITFALLS](Docs/Environment/PITFALLS.md)·[SETUP](Docs/Environment/SETUP.md) | 관련 asmdef·Editor·입력 경로 |
-| 검사·빌드 | [AI_WORKFLOW](Docs/Environment/AI_WORKFLOW.md)·[VALIDATION](Docs/Network/VALIDATION.md) | Tools/Test-NetworkCore.ps1·Test-NetworkCompile.ps1·MiniGamePrefabValidation·AirCannonFxValidation(R498 대포 회귀 검사) |
-=======
 | 경기 BGM·동작 효과음 | [경기 오디오](Docs/PawnRush/PAWN_RUSH_AUDIO.md) | PawnRushRoundMusic · SectionSoundGate · PawnRushSkillSfx · GuessBridge · PawnRushStepSfx · RagdollPawn.CourseSounds(R652 점프 · 착지 · 발소리) · GlassFloor(R805 대계단 유리 발소리, `bake_glass.py`) · `ArtSource/PawnRush/Music/bake.py` · `ArtSource/PawnRush/Sfx/bake_moves.py` |
 | 현재 폰 러시 맵 | [PawnRush README](Docs/PawnRush/README.md) → [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | PawnRushRound·PawnRushSection·SectionCorridor(R517 복도)·SectionPrefabMenu·구간 프리팹 |
 | 코스·미니게임 모델링·텍스처 | [3단계 아트 기준](Docs/PawnRush/PAWN_RUSH_ART_PHASES.md) → [모델링 지침](Docs/PawnRush/PAWN_RUSH_MINIGAME_MODELING.md) | MiniGamePalaceArt*·RoyalWaterGardenBuilder.Concept·ArtSource/PawnRush · StationPromotion(승격 발판 공용 눌림판 · 팀 기물, 11-22, `ArtSource/PawnRush/MiniGames/Common`) |
@@ -515,17 +392,12 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 검사·빌드 | [AI_WORKFLOW](Docs/Environment/AI_WORKFLOW.md)·[VALIDATION](Docs/Network/VALIDATION.md)·[SETUP §4 빌드 배포](Docs/Environment/SETUP.md) | Tools/Test-NetworkCore.ps1·Test-NetworkCompile.ps1·SteamAppIdBuildStep(R523, 빌드 exe 옆 `steam_appid.txt`)·MiniGamePrefabValidation(`-miniGameTeamSize`)·MiniGameScaleCapture(R543 규모별 그림)·SectionCorridorValidation(R517 복도)·AirCannonFxValidation(R498 대포 회귀 검사)·WarRoomEndingValidation(R616 엔딩 구간 포탑 · 출구 문, 사진)·CarriageYardBotTest + `Tools/Run-CarriageYardBots.ps1`(R660 사본에서 마차뜰 시험 봇 12명, 실제 물리)·CarriageYardColliderAudit + `Tools/ColliderAudit/Run-CarriageYardColliderAudit.ps1`(R684 사본에서 마차뜰 그린 메쉬 vs 콜라이더 광선 점검, 요약 `reach.py`) |
 | 구간 조명 · 후처리가 구간 사이에서 이어지는 것(R734) | [구간 §3 구간 조명 이어짐](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) → [PITFALLS 102](Docs/Environment/PITFALLS.md) · [DECISIONS P62](Docs/Project/DECISIONS.md) | Game ZoneLight · ZoneLightMixer · ZoneGrade · YardAtmosphere · RoyalLibraryLighting · RoyalObservatoryLighting · RoundPrewarm(`ZoneLight.Instant`) · 검사 ZoneLightCheck · ZoneLightWalk + `Tools/Run-ZoneLightCheck.ps1` |
 | 렌더 파이프라인 설정 · GPU Resident Drawer(R719 — 켜지 않음) | [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md) → [경량화 조사 §8 ~ §11](Docs/PawnRush/COURSE_OPTIMIZATION_2026-11-13.md) · [PITFALLS 53 ~ 56](Docs/Environment/PITFALLS.md) | `Assets/Settings/PC_RPAsset` · `PC_Renderer` · `Mobile_*` · `ProjectSettings/GraphicsSettings.asset` · PipelineSettings(`Writable` — Play 때 RP 에셋 사본) · GameSettings.ApplyGraphics(프리셋 → 품질 단계) · `Tools/GrdProbe`(사본 측정 · 사진) |
->>>>>>> main
 | GPT·Claude 계정 연결 | [AI_WORKFLOW](Docs/Environment/AI_WORKFLOW.md) → [연결 사용법](Tools/AiBridge/README.md) | Tools/AiBridge |
 | 폐기 모드의 과거 근거 | [아카이브](Docs/Archive/HANDOFF_BEFORE_R497.md)·[Queen 기록](Docs/Archive/QueenOfTheHill/README.md) | 현재 모드 등록이나 새 작업 지시로 재사용하지 않음 |
 
 ## 7. 사용자와 일하는 방식
 
-<<<<<<< HEAD
-- **한국어로 답한다.** 코드 주석은 영어, 커밋 메시지는 한국어다.
-=======
 - **한국어로 답한다.** 코드 주석과 커밋 메시지는 영어다.
->>>>>>> main
 - 사용자는 메인 기획자이며 코드를 직접 쓰지 않는다. 결과·영향·여는 순서를 쉽게 설명한다.
 - 작업은 **기존 `C:\Users\dua07\GitHub\ChessFighter`의 main에서 직접** 한다. 추가 워크트리는 새 명시 요청이 있을 때만 쓴다.
 - 구현·정리 요청은 실제 변경·적절한 검사·main 커밋·푸시까지 완료한다. PR은 요청할 때만 만든다.

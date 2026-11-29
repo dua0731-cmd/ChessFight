@@ -75,10 +75,6 @@ namespace ChessFight.Game
                     Grab = GameSettings.Held(GameKey.Grab),
                     Sprint = GameSettings.Sprint,
                     Ability = GameSettings.Pressed(GameKey.Skill),
-<<<<<<< HEAD
-                    Ability2 = GameSettings.Pressed(GameKey.Skill2),
-=======
->>>>>>> main
                     Interact = GameSettings.Held(GameKey.Use)
                 };
             }

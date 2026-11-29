@@ -1,9 +1,6 @@
 #if CF_URP
 using System.Collections;
-<<<<<<< HEAD
-=======
 using ChessFight.Network;
->>>>>>> main
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -30,8 +27,6 @@ namespace ChessFight.Game
             RenderPipelineManager.beginCameraRendering += Prepare;
             SceneManager.sceneLoaded -= Loaded;
             SceneManager.sceneLoaded += Loaded;
-<<<<<<< HEAD
-=======
             GameSettings.Changed -= BloomSetting;
             GameSettings.Changed += BloomSetting;
             GameSettings.Changed -= ColourAidSetting;
@@ -113,7 +108,6 @@ namespace ChessFight.Game
             colourMixer.blueOutRedIn.Override(P(6));
             colourMixer.blueOutGreenIn.Override(P(7));
             colourMixer.blueOutBlueIn.Override(P(8));
->>>>>>> main
         }
 
         static void Prepare(ScriptableRenderContext context, Camera camera)
@@ -153,11 +147,8 @@ namespace ChessFight.Game
         {
             if (mode != LoadSceneMode.Single) return;
             Soften(scene);
-<<<<<<< HEAD
-=======
             BloomSetting();
             ColourAidSetting();
->>>>>>> main
             if (runner == null)
             {
                 var go = new GameObject("Game Look") { hideFlags = HideFlags.HideInHierarchy };

@@ -30,23 +30,6 @@ namespace ChessFight.RagdollLab
                 if (f != null && f.SwordBody != null) lastTips[f] = f.BladeTip;
         }
 
-<<<<<<< HEAD
-        void OnCut(SwordFightPawn victim)
-        {
-            if (!SwordHitVfxOn || !effects || kit == null || victim == null || victim.Pawn == null) return;
-            Vector3 chest = victim.Pawn.bodies[(int)BodyId.Chest].position;
-            // Whose blade bit: the other side's sword nearest the chest.
-            SwordFightPawn by = null;
-            float best = 2.5f;
-            Vector3 onBlade = chest;
-            if (game != null)
-                foreach (var f in game.Fighters.Values)
-                {
-                    if (f == null || f == victim || f.Pawn == null || f.SwordBody == null || f.Pawn.Team == victim.Pawn.Team) continue;
-                    Vector3 a = f.BladeRoot, ab = f.BladeTip - a;
-                    float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(chest - a, ab) / ab.sqrMagnitude) : 0f;
-                    Vector3 p = a + ab * t;
-=======
         void OnCut(SwordFightPawn victim, SwordFightPawn cutter)
         {
             if (!SwordHitVfxOn || !effects || kit == null || victim == null || victim.Pawn == null) return;
@@ -63,7 +46,6 @@ namespace ChessFight.RagdollLab
                 {
                     if (f == null || f == victim || f.Pawn == null || f.SwordBody == null || f.Pawn.Team == victim.Pawn.Team) continue;
                     Vector3 p = NearestOnBlade(f, chest);
->>>>>>> main
                     float dist = (p - chest).magnitude;
                     if (dist < best) { best = dist; by = f; onBlade = p; }
                 }
@@ -88,10 +70,6 @@ namespace ChessFight.RagdollLab
             WallChips(at, swing * 0.6f + away * 0.4f + Vector3.up * 0.35f, 5, 2.6f, 0.5f, 0.006f, 0.018f);
             chipA = keepA; chipB = keepB; chipShare = keepShare;
             var attacker = by != null ? by.Pawn : null;
-<<<<<<< HEAD
-            Shake(attacker, victim.Pawn, 0.02f, 5);
-            Punch(attacker, victim.Pawn, 1.2f, 8);
-=======
             // R670 (승규 님: "어떻게 피격 할 때 쫀뜩하게"): the cut piece's picture holds still for a few frames with the blade
             // in it - the cutter's own swing is caught for as long where it is run (SwordFightPawn.BiteTime), so the blade
             // stays in the held piece on every screen - and then it is thrown. Only its picture (RagdollPawn.HoldVisual):
@@ -127,7 +105,6 @@ namespace ChessFight.RagdollLab
             Vector3 a = f.BladeRoot, ab = f.BladeTip - a;
             float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
             return a + ab * t;
->>>>>>> main
         }
 
         /// <summary>The slash a cut leaves for a moment: two thin bright lines across <paramref name="at"/> along

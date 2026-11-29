@@ -68,8 +68,6 @@ namespace ChessFight.PawnRush
 
         public Vector3 CarriageVelocity { get { Step(); return carriageVelocity; } }
 
-<<<<<<< HEAD
-=======
         /// <summary>R518 (the user's list, 11-09, 13: "엔딩구간 난이도가 너무 어려움(혼자서도 못감). 우선 중앙 레일이 역방향으로
         /// 돌아가는 것만 빼봐도 해볼만 할듯"): false holds the belt still on the carriage - every part the take runs on it
         /// (the links, the drums) keeps the place the take's start gives it there - so a rider only travels with the
@@ -89,7 +87,6 @@ namespace ChessFight.PawnRush
         Vector3[] heldPosition;        // in the carriage's space
         Quaternion[] heldRotation;
 
->>>>>>> main
         // R393 (승규 11-04 "컨베이어 벨트 역방향이랑 이제 상호 작용 할 수 있게 해"): how fast the belt's top run moves in the
         // world - the carriage's travel plus the links running back along it, measured from the links the take moves
         // (the ones on top, a step that wraps round a drum left out), so a rider goes exactly as the drawn belt does.
@@ -116,11 +113,8 @@ namespace ChessFight.PawnRush
         {
             FindLinks();
             beltMeasured = false;
-<<<<<<< HEAD
-=======
             beltVelocity = carriageVelocity;
             if (!beltRuns) return;                             // R518: held, the belt's top run is the carriage
->>>>>>> main
             if (links == null || links.Length == 0) return;   // not configured yet (AddComponent runs OnEnable first)
             float top = float.MinValue;
             foreach (var l in links) top = Mathf.Max(top, l.position.y);
@@ -181,19 +175,11 @@ namespace ChessFight.PawnRush
         float Sample(double time)
         {
             if (clip == null || clip.length <= 0f) return 0f;
-<<<<<<< HEAD
-=======
             if (!beltRuns) FindHeldParts();
->>>>>>> main
             float t = (float)(time % clip.length);
             if (t < 0f) t += clip.length;
             clip.SampleAnimation(gameObject, t);
             Jolt(t);
-<<<<<<< HEAD
-            return t;
-        }
-
-=======
             if (!beltRuns) HoldParts();
             return t;
         }
@@ -251,7 +237,6 @@ namespace ChessFight.PawnRush
             }
         }
 
->>>>>>> main
         float Wrap(float t)
         {
             float l = clip.length;

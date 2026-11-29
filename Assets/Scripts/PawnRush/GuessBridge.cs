@@ -13,14 +13,9 @@ namespace ChessFight.PawnRush
     // kill volume sends the faller back to the dais's checkpoint.
     //
     // StateDrivenMover: a square breaks because someone stands on it, not on the shared clock. The authority
-<<<<<<< HEAD
-    // (offline, or the host) decides; online the host still has to send which squares are open.
-    public sealed class GuessBridge : MonoBehaviour, ISectionPart
-=======
     // (offline, or the host) decides; online (R508) the host sends each square's state in the course state
     // (ISectionNetPart: a byte a square, 0 whole, else how long it has been open in tenths of a second).
     public sealed class GuessBridge : MonoBehaviour, ISectionPart, ISectionNetPart
->>>>>>> main
     {
         [Tooltip("Row by row from the dais: the left (west) and right (east) squares.")]
         [SerializeField] GameObject[] left = new GameObject[0];
@@ -33,10 +28,6 @@ namespace ChessFight.PawnRush
         [SerializeField] int salt = 4;
 
         bool[] leftHolds;
-<<<<<<< HEAD
-        float[] standing, brokenAt;          // per square: left rows first, then right rows
-        Transform[][] shards;
-=======
         // R703 (the section's relief, SectionRelief - the user: "모두 정답 발판이 되는 식"): every square holds.
         bool relieved;
         // A relieved bridge shows it: every square in gold, a tinted copy of the squares' own glass.
@@ -45,7 +36,6 @@ namespace ChessFight.PawnRush
         Transform[][] shards;
         AudioClip breakClip;
         bool receivedState;
->>>>>>> main
         readonly Collider[] overlaps = new Collider[32];
 
         public int Rows => Mathf.Min(left.Length, right.Length);
@@ -66,13 +56,6 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < rows; i++) leftHolds[i] = (rng.NextUInt() & 1u) == 0u;
             standing = new float[rows * 2];
             brokenAt = new float[rows * 2];
-<<<<<<< HEAD
-            for (int i = 0; i < rows * 2; i++) { brokenAt[i] = -1f; Show(Square(i), true); }
-        }
-
-        GameObject Square(int i) => i < Rows ? left[i] : right[i - Rows];
-        bool Holds(int i) => i < Rows ? leftHolds[i] : !leftHolds[i - Rows];
-=======
             receivedState = false;
             Tint(false);
             relieved = false;
@@ -195,7 +178,6 @@ namespace ChessFight.PawnRush
         {
             if (goldGlass != null) Destroy(goldGlass);
         }
->>>>>>> main
 
         void FixedUpdate()
         {
@@ -205,29 +187,17 @@ namespace ChessFight.PawnRush
             {
                 var square = Square(i);
                 if (square == null) continue;
-<<<<<<< HEAD
-                if (brokenAt[i] >= 0f)
-                {
-                    Fall(i, now - brokenAt[i]);
-                    if (now - brokenAt[i] >= reform) { brokenAt[i] = -1f; Show(square, true); }
-=======
                 if (!float.IsNegativeInfinity(brokenAt[i]))
                 {
                     Fall(i, now - brokenAt[i]);
                     if (ObstacleClock.Authority && now - brokenAt[i] >= reform) Mend(i);
->>>>>>> main
                     continue;
                 }
                 if (Holds(i) || !ObstacleClock.Authority) continue;
                 standing[i] = SomeoneOn(square) ? standing[i] + dt : 0f;
                 if (standing[i] < giveWay) continue;
                 standing[i] = 0f;
-<<<<<<< HEAD
-                brokenAt[i] = now;
-                Show(square, false);
-=======
                 Break(i, now, true);
->>>>>>> main
             }
         }
 

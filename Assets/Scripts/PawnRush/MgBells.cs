@@ -3,29 +3,6 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-<<<<<<< HEAD
-    // E, six bell towers: 6, 6, 7.5, 7.5, 9 and 9 m tall (u 5, 11, 17 at v -5 and 5), climbed up the
-    // stone, their tops 2.4 x 2.4 m. Each tower steps back 0.8 m every 3 m on its south side, the
-    // climbing face (a rest ledge, design doc §3). A pawn of the team standing on a top rings its
-    // bell, unless one of the other team stands there too; a rung bell stays rung. All six: the
-    // gate opens.
-    public sealed class MgBells : MiniGameBase, IProgressCount
-    {
-        public const float Top = 2.4f, Ledge = .8f, Reach = 1.3f;
-        public static readonly Vector3[] Towers =
-        {
-            new Vector3(-5f, 6f, 5f), new Vector3(5f, 6f, 5f), new Vector3(-5f, 7.5f, 11f),
-            new Vector3(5f, 7.5f, 11f), new Vector3(-5f, 9f, 17f), new Vector3(5f, 9f, 17f),
-        };   // (v, height, u)
-
-        [SerializeField] MissionStation station;
-        [SerializeField] Renderer[] bells = new Renderer[6];
-
-        readonly bool[] rung = new bool[6];
-        int count;
-
-        public int Rung => count;
-=======
     // E, the bell towers: towers climbed up the stone, their tops 2 x 2 m. Each tower steps back 0.8 m every 3 m on
     // its south side, the climbing face (a rest ledge, design doc §3). A pawn of the team standing on a top rings its
     // bell, unless one of the other team stands there too; a rung bell stays rung. All of them: the gate opens.
@@ -61,7 +38,6 @@ namespace ChessFight.PawnRush
         float TopReach => towers != null && towers.Length > 0 ? Reach : LegacyReach;
         bool[] Rung => rung != null && rung.Length == Towers.Length ? rung : (rung = new bool[Towers.Length]);
 
->>>>>>> main
         public int Done => count;
         public int Total => Towers.Length;
 
@@ -71,18 +47,6 @@ namespace ChessFight.PawnRush
         {
             var k = b.kit;
             MissionGames.Floor(b, 0f, 20f);
-<<<<<<< HEAD
-            var bells = new Renderer[Towers.Length];
-            for (int i = 0; i < Towers.Length; i++)
-            {
-                var t = Towers[i];
-                float h = t.y, x0 = t.x - Top * .5f, x1 = t.x + Top * .5f, z1 = t.z + Top * .5f;
-                // Storeys of 3 m (the last one shorter), each 0.8 m deeper to the south than the one on it.
-                int storeys = Mathf.CeilToInt(h / 3f - .01f);
-                for (int s = 0; s < storeys; s++)
-                {
-                    float y0 = s * 3f, y1 = Mathf.Min(h, y0 + 3f), z0 = t.z - Top * .5f - (storeys - 1 - s) * Ledge;
-=======
             var layout = BellTowers.Layout(station.TeamSize);
             float m = MiniGameParts.Mirror(station);
             var towers = new Vector3[Mathf.Min(layout.Length, MaxTowers)];
@@ -98,7 +62,6 @@ namespace ChessFight.PawnRush
                 for (int s = 0; s < storeys; s++)
                 {
                     float y0 = s * BellTowers.Storey, y1 = Mathf.Min(h, y0 + BellTowers.Storey), z0 = t.z - Top * .5f - (storeys - 1 - s) * Ledge;
->>>>>>> main
                     b.Wall("Tower " + (i + 1) + " storey " + (s + 1), x0, x1, y0, y1, z0, z1, true, true);
                 }
                 // The bell over the top, on two posts (pictures: no colliders).
@@ -110,13 +73,6 @@ namespace ChessFight.PawnRush
             var game = b.parent.gameObject.AddComponent<MgBells>();
             game.station = station;
             game.bells = bells;
-<<<<<<< HEAD
-            return game;
-        }
-
-        static bool OnTop(Vector3 local, Vector3 tower) =>
-            Mathf.Abs(local.x - tower.x) <= Reach && Mathf.Abs(local.z - tower.z) <= Reach && local.y >= tower.y - .2f && local.y <= tower.y + 2f;
-=======
             game.towers = towers;
             return game;
         }
@@ -126,31 +82,18 @@ namespace ChessFight.PawnRush
             float reach = TopReach;
             return Mathf.Abs(local.x - tower.x) <= reach && Mathf.Abs(local.z - tower.z) <= reach && local.y >= tower.y - .2f && local.y <= tower.y + 2f;
         }
->>>>>>> main
 
         public override void WriteNet(ref NetBlock block)
         {
             int bits = 0;
-<<<<<<< HEAD
-            for (int i = 0; i < rung.Length; i++) if (rung[i]) bits |= 1 << i;
-=======
             var r = Rung;
             for (int i = 0; i < r.Length; i++) if (r[i]) bits |= 1 << i;
->>>>>>> main
             block.U8(bits);
         }
 
         public override void ReadNet(ref NetBlock block)
         {
             int bits = block.ReadU8();
-<<<<<<< HEAD
-            count = 0;
-            for (int i = 0; i < rung.Length; i++)
-            {
-                rung[i] = (bits >> i & 1) != 0;
-                if (rung[i]) count++;
-                if (bells[i] != null) bells[i].sharedMaterial = rung[i] ? station.Kit.rankGold : station.Kit.hazard;
-=======
             var r = Rung;
             count = 0;
             for (int i = 0; i < r.Length; i++)
@@ -158,7 +101,6 @@ namespace ChessFight.PawnRush
                 r[i] = (bits >> i & 1) != 0;
                 if (r[i]) count++;
                 if (i < bells.Length && bells[i] != null) bells[i].sharedMaterial = r[i] ? station.Kit.rankGold : station.Kit.hazard;
->>>>>>> main
             }
         }
 
@@ -166,15 +108,6 @@ namespace ChessFight.PawnRush
         {
             if (Completed || station == null || Remote) return;
             var pawns = station.Pawns();
-<<<<<<< HEAD
-            for (int i = 0; i < Towers.Length; i++)
-            {
-                if (rung[i]) continue;
-                bool own = false, other = false;
-                foreach (var p in pawns)
-                {
-                    if (!OnTop(p.Local, Towers[i])) continue;
-=======
             var all = Towers;
             var r = Rung;
             for (int i = 0; i < all.Length; i++)
@@ -184,44 +117,27 @@ namespace ChessFight.PawnRush
                 foreach (var p in pawns)
                 {
                     if (!OnTop(p.Local, all[i])) continue;
->>>>>>> main
                     if (p.Own) own = true;
                     else other = true;
                 }
                 if (!own || other) continue;
-<<<<<<< HEAD
-                rung[i] = true;
-                count++;
-                if (bells[i] != null) bells[i].sharedMaterial = station.Kit.rankGold;
-            }
-            Progress01 = count / (float)Towers.Length;
-            if (count >= Towers.Length) Complete();
-=======
                 r[i] = true;
                 count++;
                 if (i < bells.Length && bells[i] != null) bells[i].sharedMaterial = station.Kit.rankGold;
             }
             Progress01 = count / (float)all.Length;
             if (count >= all.Length) Complete();
->>>>>>> main
         }
 
         public override void ResetGame()
         {
             base.ResetGame();
             count = 0;
-<<<<<<< HEAD
-            for (int i = 0; i < rung.Length; i++)
-            {
-                rung[i] = false;
-                if (bells[i] != null) bells[i].sharedMaterial = station.Kit.hazard;
-=======
             var r = Rung;
             for (int i = 0; i < r.Length; i++)
             {
                 r[i] = false;
                 if (i < bells.Length && bells[i] != null) bells[i].sharedMaterial = station.Kit.hazard;
->>>>>>> main
             }
         }
     }

@@ -1,5 +1,7 @@
 # 래그돌 장애물 시험장 — 15종 (R68)
 
+> **R843 (11-29, pr/2):** 시험 씬은 남았지만 장애물은 이제 main의 프리팹 01 ~ 15(main의 `Obstacle` · `ObstacleMotion` 구조)를 쓴다. 아래의 종류별 전용 클래스 · 조절값은 이 브랜치에 없다(포크 main `a17fb611`). [pr/2 병합 다시 하기](../Environment/PR2_MERGE_REDO_R843.md).
+
 ## 실행
 
 1. `main`을 Pull하고 **Unity 6000.3.11f1**로 프로젝트를 연다.

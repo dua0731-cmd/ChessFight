@@ -44,11 +44,7 @@ namespace ChessFight.Game
         // goes on to the right of it, then the back row from the left, so the one invite spot is always the next one
         // to the right. Sample coordinates (x, z).
         static readonly Vector2[] Places =
-<<<<<<< HEAD
-            { new Vector2(0, .5f), new Vector2(-2.4f, .5f), new Vector2(2.4f, .5f), new Vector2(-1.2f, -1.5f), new Vector2(1.2f, -1.5f), new Vector2(-3.6f, -1.5f) };
-=======
             { new Vector2(-2.4f, .5f), new Vector2(0, .5f), new Vector2(2.4f, .5f), new Vector2(-1.2f, -1.5f), new Vector2(1.2f, -1.5f), new Vector2(3.6f, -1.5f) };
->>>>>>> main
 
         Camera view;
         readonly GameObject[] bodies = new GameObject[Spots];
@@ -66,11 +62,7 @@ namespace ChessFight.Game
             const float chest = .95f;
             var middle = new Vector2(.5f, .62f);
             if (view == null || Screen.width <= 0 || Screen.height <= 0) return middle;
-<<<<<<< HEAD
-            var at = view.WorldToScreenPoint(SpotPosition(0) + Vector3.up * chest);
-=======
             var at = view.WorldToScreenPoint(SpotPosition(0) + Vector3.up * (chest * stageScale));
->>>>>>> main
             if (at.z <= 0) return middle;
             return new Vector2(at.x / Screen.width, 1f - at.y / Screen.height);
         }
@@ -85,11 +77,6 @@ namespace ChessFight.Game
             }
             view.fieldOfView = 30f;
             var root = transform;
-<<<<<<< HEAD
-            // The chess castle made in Blender (LobbyStage.Castle.cs); the old
-            // dark hall with its lamp pillars only when the castle is missing.
-            bool castle = Castle(root);
-=======
             // The kingdom hall (LobbyStage.Hall.cs, 11-11), else the chess castle courtyard
             // (LobbyStage.Castle.cs); the old dark hall with its lamp pillars only when both are missing.
             bool castle = Hall(root) || Castle(root);
@@ -98,7 +85,6 @@ namespace ChessFight.Game
             stageFrame = hall ? HallFrameHeight : FrameHeight;
             hallStage = hall;
             if (hall) view.fieldOfView = HallFov;
->>>>>>> main
             if (!castle) MenuArt.Hall(root, view, 22f, 72f);
             Aim(0f);
             Stage(root);
@@ -126,11 +112,7 @@ namespace ChessFight.Game
             }
             if (castle == null)
                 for (int i = -4; i <= 4; i++)
-<<<<<<< HEAD
-                    MenuArt.Halo(root, MenuArt.Web(i * 1.3f, BaseHeight, StageSize / 2 + .02f), MenuArt.Warm, .6f, .28f, view);
-=======
                     MenuArt.Halo(root, MenuArt.Web(i * 1.3f, stageBase, size / 2 + .02f), MenuArt.Warm, .6f, .28f, view);
->>>>>>> main
 
             MenuArt.Slab(root, "Frame", new Vector3(0, stageBase + stageFrame / 2, 0), new Vector3(10.4f * k, stageFrame, 10.4f * k),
                          MenuArt.Wood(MenuArt.Mahogany, .68f, new Vector2(2f, 1f)));
@@ -175,10 +157,7 @@ namespace ChessFight.Game
             if (view == null) return;
             var at = MenuArt.Web(.6f + Mathf.Sin(t * .1f) * .3f, 7f, 18.6f);
             var look = MenuArt.Web(.6f, 1.75f, 0);
-<<<<<<< HEAD
-=======
             if (hall) { at = HallLobbyAt + Vector3.right * (Mathf.Sin(t * .1f) * .2f); look = HallLobbyLook; }   // R546: low, at the stairs
->>>>>>> main
             WalkCamera(ref at, ref look);   // the close-up into the gate (LobbyStage.Castle.cs)
             view.transform.position = at;
             view.transform.LookAt(look);
@@ -239,11 +218,7 @@ namespace ChessFight.Game
             var kind = PieceKind.Pawn;
             // Everyone faces the camera, a little towards the middle (me straight on).
             var lookAt = MenuArt.Web(Places[index].x * .5f, Top, 9f);
-<<<<<<< HEAD
-            var figure = MenuArt.Figure(transform, kind, entry.Bot ? 1 : 0, at, lookAt, index == 0 ? MeScale : MemberScale);
-=======
             var figure = MenuArt.Figure(transform, kind, entry.Bot ? 1 : 0, at, lookAt, (index == 0 ? MeScale : MemberScale) * stageScale);
->>>>>>> main
             homes[index] = (at, lookAt);
             figure.Root.name = "Lineup " + (entry.Bot ? "Bot " : "") + entry.Id;
             figures[index] = figure;
@@ -259,11 +234,7 @@ namespace ChessFight.Game
             if (castle != null)
             {
                 // In the castle's daylight: a thin brass ring set in the board, no glow (the HUD pill says what it is).
-<<<<<<< HEAD
-                LastSceneArt.Part(spot.transform, "Ring", MenuArt.Torus(.62f, .028f, 64), MenuArt.BrassMetal(), new Vector3(0, .02f, 0), null, null, false);
-=======
                 LastSceneArt.Part(spot.transform, "Ring", MenuArt.Torus(.62f * stageScale, .028f, 64), MenuArt.BrassMetal(), new Vector3(0, .02f, 0), null, null, false);
->>>>>>> main
                 return spot;
             }
             LastSceneArt.Part(spot.transform, "Ring", MenuArt.Torus(.72f, .045f, 64), MenuArt.Lamp(0xFFD08A), new Vector3(0, .04f, 0), null, null, false);
@@ -278,11 +249,8 @@ namespace ChessFight.Game
             TickGate(Time.unscaledDeltaTime);
             TickPennants(t, Time.unscaledDeltaTime);
             TickFires(t);
-<<<<<<< HEAD
-=======
             TickHall(t);
             TickShowcase(t, Time.unscaledDeltaTime);
->>>>>>> main
             for (int i = 0; i < Spots; i++)
             {
                 if (bodies[i] == null) continue;

@@ -195,8 +195,6 @@ namespace ChessFight.PawnRush
             return cp;
         }
 
-<<<<<<< HEAD
-=======
         // R733: a checkpoint's trigger over the whole floor it stands on (x0..x1, z0..z1 in the frame its `at` was given in,
         // 3 m up from its floor); its respawn spots stay where they were. A 2 m strip narrower than the floor, or across a
         // floor the way turns on, could be run round (the user, 11-21: "어떨 때는 다른 곳에서 체크 포인트 돼고"), and a
@@ -223,7 +221,6 @@ namespace ChessFight.PawnRush
             return cp;
         }
 
->>>>>>> main
         static void Finish(GameObject go, Material material, bool noClimb, bool solid)
         {
             var renderer = go.GetComponent<MeshRenderer>();

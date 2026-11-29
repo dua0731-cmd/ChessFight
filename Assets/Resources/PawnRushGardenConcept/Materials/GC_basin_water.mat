@@ -12,10 +12,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-<<<<<<< HEAD
-=======
   - _ALPHAPREMULTIPLY_ON
->>>>>>> main
   - _SURFACE_TYPE_TRANSPARENT
   m_InvalidKeywords: []
   m_LightmapFlags: 4
@@ -28,23 +25,12 @@ Material:
   - MOTIONVECTORS
   - DepthOnly
   - SHADOWCASTER
-<<<<<<< HEAD
-  m_LockedProperties:
-=======
   m_LockedProperties: 
->>>>>>> main
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
         m_Texture: {fileID: 0}
-<<<<<<< HEAD
-        m_Scale: {x: 1.000, y: 1.000}
-        m_Offset: {x: 0, y: 0}
-    - _MainTex:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1.000, y: 1.000}
-=======
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
@@ -62,36 +48,11 @@ Material:
     - _DetailNormalMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
->>>>>>> main
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-<<<<<<< HEAD
-    m_Ints: []
-    m_Floats:
-    - _AlphaClip: 0
-    - _Blend: 0
-    - _Cull: 2
-    - _DstBlend: 10
-    - _DstBlendAlpha: 10
-    - _EnvironmentReflections: 1
-    - _Metallic: 0.000
-    - _QueueOffset: 0
-    - _ReceiveShadows: 1
-    - _Smoothness: 0.950
-    - _SpecularHighlights: 1
-    - _SrcBlend: 5
-    - _SrcBlendAlpha: 1
-    - _Surface: 1
-    - _WorkflowMode: 1
-    - _ZWrite: 0
-    m_Colors:
-    - _BaseColor: {r: 0.5500, g: 0.8500, b: 0.9500, a: 0.450}
-    - _Color: {r: 0.5500, g: 0.8500, b: 0.9500, a: 0.450}
-    - _EmissionColor: {r: 0.0000, g: 0.0000, b: 0.0000, a: 1}
-=======
     - _MainTex:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -163,7 +124,6 @@ Material:
     - _Color: {r: 0.54999995, g: 0.85, b: 0.95, a: 0.45}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
->>>>>>> main
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &7772292899409006985
@@ -176,10 +136,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
-<<<<<<< HEAD
-  m_Name:
-=======
   m_Name: 
->>>>>>> main
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Editor::UnityEditor.Rendering.Universal.AssetVersion
   version: 10

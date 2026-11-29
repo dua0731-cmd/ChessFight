@@ -108,11 +108,7 @@ namespace ChessFight.RagdollLab
             game = GetComponent<LabGame>();
             if (game == null) game = FindFirstObjectByType<LabGame>();
             root = new GameObject("Pawn Rush skill effects").transform;
-<<<<<<< HEAD
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 64);
-=======
             font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Microsoft YaHei", "Arial" }, 64);
->>>>>>> main
             BuildParts();
             var white = Texture2D.whiteTexture;
             matPillar = Glow(texBeam, noise: 0.5f, noiseST: new Vector4(2f, 0.7f, 0f, -2.6f), rim: -0.8f, rimPower: 1.4f, soft: 0.2f);
@@ -1101,13 +1097,10 @@ namespace ChessFight.RagdollLab
             Time.timeScale = 0f;
         }
 
-<<<<<<< HEAD
-=======
         /// <summary>2026-11-25: this PC's own view judders (PawnRushCourseSkills.Mash, the struggle clicks): the skills' shake,
         /// with its settings scale; nothing is sent.</summary>
         public void ShakeView(float amplitude, float seconds) => Shake(amplitude, seconds);
 
->>>>>>> main
         void Shake(float amplitude, float seconds)
         {
             // Settings → 카메라 흔들림 / 화면 흔들림 줄이기 (R77).

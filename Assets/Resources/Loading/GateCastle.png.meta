@@ -1,16 +1,12 @@
 fileFormatVersion: 2
-<<<<<<<< HEAD:Assets/Resources/Loading/GateCastle.png.meta
 guid: 9c9c0cf96373ea1468fb95785c986b15
-========
-guid: 526c5cfd33d30154ba14ac157c89ffb3
->>>>>>>> main:Assets/Resources/SkillDecals/Hoof.png.meta
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 1
+    enableMipMap: 0
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -76,11 +72,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-<<<<<<<< HEAD:Assets/Resources/Loading/GateCastle.png.meta
     textureCompression: 2
-========
-    textureCompression: 1
->>>>>>>> main:Assets/Resources/SkillDecals/Hoof.png.meta
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0

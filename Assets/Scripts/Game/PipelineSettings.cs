@@ -37,8 +37,6 @@ namespace ChessFight.Game
 #endif
         }
 
-<<<<<<< HEAD
-=======
         /// <summary>R792 (settings → 렌더 해상도): the render scale of the asset in use (1 without URP).</summary>
         public static float RenderScale
         {
@@ -93,7 +91,6 @@ namespace ChessFight.Game
 #endif
         }
 
->>>>>>> main
         /// <summary>
         /// The intensity to give a point light of <paramref name="range"/> for it to light what is round it about as the
         /// Built-in pipeline lit it at <paramref name="intensity"/>: the Built-in light faded as 1 / (1 + 25 (d / range)^2),

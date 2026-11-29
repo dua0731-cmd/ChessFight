@@ -15,15 +15,12 @@ namespace ChessFight.PawnRush
     // Offline the playtest registers its one pawn; online the match link registers the roster (players count,
     // bots do not: they only stand at the start, R92) and only the host judges - the others take its word with
     // the course state (ApplyRemote). The finish times on the result board are when each pawn first stood on it.
-<<<<<<< HEAD
-=======
     //
     // R538 (user 11-10: "승리 조건은 플레이 중인 인원으로 실시간 조정되어야 해. 플레이어가 나가면 그거에 맞춰서 조정되어야하고 다시
     // 들어오면 복구되어야 해"): "more than half of its players" is of the players in the match right now. The link
     // takes a player who leaves off the list (Unregister) and puts one who comes back on it again (Register), so the
     // number a team needs follows who is playing: 4 of 6, 3 of 5 or 4, 2 of 3 or 2, 1 of 1. The count line shows the
     // number as it stands, and a line under it says so for a few seconds when it changes.
->>>>>>> main
     [DefaultExecutionOrder(-50)]
     public sealed class CrownFinish : MonoBehaviour
     {
@@ -51,13 +48,10 @@ namespace ChessFight.PawnRush
 
         // Judged here (offline, or this PC hosts); otherwise the host's word arrives with the course state.
         public bool Authority = true;
-<<<<<<< HEAD
-=======
         // R707: the round ends in a throne contest (PawnRushRules.EndingThrone, set by ThroneContest.Attach): the win
         // is the contest's to give (Win), not a majority's first moment on the platform, and the platform's
         // first-stood times count from the contest's beginning.
         public ThroneContest Contest;
->>>>>>> main
 
         readonly List<Runner> runners = new List<Runner>();
         Vector3 middle;
@@ -67,14 +61,11 @@ namespace ChessFight.PawnRush
         float decidedAt = -1f;
         bool shown;
         GUIStyle banner, line;
-<<<<<<< HEAD
-=======
         // R538: what each team needed last (-1: not looked at yet), and the line that says it has changed.
         const float NeedNoteSeconds = 6f, NeedQuietSeconds = 3f;
         int neededWhite = -1, neededBlack = -1;
         float builtAt, needNoteUntil = -1f;
         string needNote = "";
->>>>>>> main
 
         public int Winner { get; private set; } = PawnRushFinish.None;
         public float Clock => Time.time - raceStart;
@@ -88,12 +79,9 @@ namespace ChessFight.PawnRush
         {
             Current = this;
             raceStart = Time.time;
-<<<<<<< HEAD
-=======
             builtAt = Time.time;
             // R742: this player's sections, falls, checkpoints and promotions for the match record (online matches only).
             if (GetComponent<PawnRushMatchLog>() == null) gameObject.AddComponent<PawnRushMatchLog>();
->>>>>>> main
         }
 
         void OnDestroy()
@@ -101,9 +89,6 @@ namespace ChessFight.PawnRush
             if (Current == this) Current = null;
         }
 
-<<<<<<< HEAD
-        void Start() => FindPlatform();
-=======
         void Start()
         {
             if (!found) FindPlatform();
@@ -123,7 +108,6 @@ namespace ChessFight.PawnRush
                 }
             Debug.LogWarning("[PawnRush] 이번 판 구간에 골(FinishZone)이 없습니다. 승리 판정이 꺼집니다.");
         }
->>>>>>> main
 
         // The platform: the course's finish circle (its trigger's middle, on its floor, and its radius).
         void FindPlatform()
@@ -203,10 +187,7 @@ namespace ChessFight.PawnRush
             Winner = PawnRushFinish.None;
             decidedAt = -1f;
             shown = false;
-<<<<<<< HEAD
-=======
             if (Contest != null) Contest.ResetContest();
->>>>>>> main
             foreach (var r in runners) { r.FirstOn = -1f; r.On = false; }
         }
 
@@ -216,70 +197,48 @@ namespace ChessFight.PawnRush
         {
             if (!found) return;
             int whiteOn = 0, blackOn = 0, whitePlayers = 0, blackPlayers = 0;
-<<<<<<< HEAD
-=======
             bool contest = Contest != null, live = !contest || Contest.Started;
->>>>>>> main
             foreach (var r in runners)
             {
                 var hips = r.Driver != null ? r.Driver.FollowTarget : null;
                 r.On = hips != null && PawnRushFinish.OnPlatform(hips.position.x - middle.x, hips.position.y - middle.y, hips.position.z - middle.z, radius);
                 if (!Authority) continue;
-<<<<<<< HEAD
-                if (r.On && r.FirstOn < 0f && Winner == PawnRushFinish.None) r.FirstOn = Clock;
-=======
                 if (r.On && r.FirstOn < 0f && Winner == PawnRushFinish.None && live) r.FirstOn = Clock;
->>>>>>> main
                 if (!r.Counts) continue;
                 if (r.Team == Teams.White) { whitePlayers++; if (r.On) whiteOn++; }
                 else if (r.Team == Teams.Black) { blackPlayers++; if (r.On) blackOn++; }
             }
-<<<<<<< HEAD
-            if (!Authority || Winner != PawnRushFinish.None) return;
-=======
             if (!Authority || Winner != PawnRushFinish.None || contest) return;
->>>>>>> main
             int winner = PawnRushFinish.Winner(whiteOn, whitePlayers, blackOn, blackPlayers);
             if (winner != PawnRushFinish.None) Decide(winner, Clock);
         }
 
-<<<<<<< HEAD
-=======
         // R707: the throne contest's word (where it is judged): this team filled its time.
         public void Win(int team)
         {
             if (Winner == PawnRushFinish.None && (team == Teams.White || team == Teams.Black)) Decide(team, Clock);
         }
 
->>>>>>> main
         void Decide(int team, float clock)
         {
             Winner = team;
             WinClock = clock;
             decidedAt = Time.time;
-<<<<<<< HEAD
-            Debug.Log($"[PawnRush] 승리: {Teams.Name(team)}팀 (왕관 발판 과반, {MatchResult.Clock(clock)})");
-=======
             Debug.Log($"[PawnRush] 승리: {Teams.Name(team)}팀 ({(Contest != null ? "왕좌 차지전" : "왕관 발판 과반")}, {MatchResult.Clock(clock)})");
             // R736: this player's match record (only an online match armed by its link is written).
             if (MatchRecords.Armed)
                 try { MatchRecords.Finish(RecordBuild.PawnRush(Result(), MatchRecords.Log)); }
                 catch (Exception e) { Debug.LogException(e); }
->>>>>>> main
             Decided?.Invoke(team);
         }
 
         // The host's word (online, not the host): the winner, the race clock and who has stood on the platform when.
         public void ApplyRemote(int winner, float clock, byte[] seats, float[] times, int count)
         {
-<<<<<<< HEAD
-            raceStart = Time.time - clock;
-=======
             float before = raceStart;
             raceStart = Time.time - clock;
             // R742: the match record's log was timed on this PC's own clock until now: onto the host's.
             MatchRecords.Log?.Shift(before - raceStart);
->>>>>>> main
             for (int i = 0; i < count; i++)
             {
                 var r = BySeat(seats[i]);
@@ -310,12 +269,8 @@ namespace ChessFight.PawnRush
             if (Winner == PawnRushFinish.None || shown || Time.time - decidedAt < BannerSeconds) return;
             shown = true;
             var self = Self;
-<<<<<<< HEAD
-            int team = self != null ? self.Team : Teams.White;
-=======
             // R697: a spectator (no pawn of its own here) is shown the winners' side of the result.
             int team = self != null ? self.Team : Winner == Teams.Black ? Teams.Black : Teams.White;
->>>>>>> main
             try { PawnRushResultFlow.Show(Result(), team); }
             catch (Exception e)
             {
@@ -324,12 +279,8 @@ namespace ChessFight.PawnRush
             }
         }
 
-<<<<<<< HEAD
-        Runner Self
-=======
         // This PC's own runner (none for a spectator). R742: public for the match record's log (PawnRushMatchLog).
         public Runner Self
->>>>>>> main
         {
             get
             {
@@ -371,8 +322,6 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ HUD
 
-<<<<<<< HEAD
-=======
         // R538: the number a team needs has changed with who is playing (a player left, or came back). Not while the
         // scene is still filling with its players (the first seconds: every pawn registers one after another).
         void NoteNeeded(int whitePlayers, int blackPlayers)
@@ -389,7 +338,6 @@ namespace ChessFight.PawnRush
 
         static string Say(int needed) => needed > 0 ? Loc.F("{0}명", needed) : Loc.T("없음");
 
->>>>>>> main
         void OnGUI()
         {
             if (!found) return;
@@ -399,21 +347,6 @@ namespace ChessFight.PawnRush
                 line = new GUIStyle(banner) { fontSize = 15 };
             }
             int w = Players(Teams.White), b = Players(Teams.Black);
-<<<<<<< HEAD
-            string count = $"왕관 발판  백 {OnPlatform(Teams.White)}/{PawnRushFinish.Needed(w)}  ·  흑 {OnPlatform(Teams.Black)}/{PawnRushFinish.Needed(b)}  (팀 과반이 동시에 올라가면 승리)";
-            var box = new Rect((Screen.width - 520) * .5f, 10, 520, 26);
-            GUI.Box(box, GUIContent.none);
-            GUI.Label(box, count, line);
-            if (Winner == PawnRushFinish.None) return;
-            var self = Self;
-            bool won = self != null && self.Team == Winner;
-            string title = $"<b>{Teams.Name(Winner)}팀 승리!</b>";
-            string sub = self == null ? "" : won ? "우리 팀이 왕관 발판을 차지했습니다" : "상대 팀이 왕관 발판을 차지했습니다";
-            var area = new Rect(0, Screen.height * .32f, Screen.width, 120);
-            GUI.Box(new Rect(area.x, area.y, area.width, area.height), GUIContent.none);
-            GUI.Label(new Rect(area.x, area.y + 8, area.width, 60), title, banner);
-            GUI.Label(new Rect(area.x, area.y + 74, area.width, 30), $"{sub} · 곧 결과 화면", line);
-=======
             string count = Loc.F("왕관 발판  백 {0}/{1}  ·  흑 {2}/{3}", OnPlatform(Teams.White), PawnRushFinish.Needed(w), OnPlatform(Teams.Black), PawnRushFinish.Needed(b))
                            + "  " + Loc.T(Contest != null ? "(팀 과반이 올라가 있는 동안 시간이 쌓임)" : "(팀 과반이 동시에 올라가면 승리)");
             // R682: the standings strip (PawnRushStandingsHud) stands in this place and carries the count; this box is
@@ -443,7 +376,6 @@ namespace ChessFight.PawnRush
             GUI.Box(new Rect(area.x, area.y, area.width, area.height), GUIContent.none);
             GUI.Label(new Rect(area.x, area.y + 8, area.width, 60), title, banner);
             GUI.Label(new Rect(area.x, area.y + 74, area.width, 30), Loc.F("{0} · 곧 결과 화면", sub), line);
->>>>>>> main
         }
     }
 }

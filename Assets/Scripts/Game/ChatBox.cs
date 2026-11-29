@@ -102,10 +102,7 @@ namespace ChessFight.Game
             closedHint = root.Q<VisualElement>("chat-closed");
             lines = root.Q<VisualElement>("chat-lines");
             field = root.Q<TextField>("chat-field");
-<<<<<<< HEAD
-=======
             ImeGuard.Watch(field);   // R530: the IME on only while typing here (Korean), off in play
->>>>>>> main
             entry = root.Q<VisualElement>("chat-entry");
             chip = root.Q<Label>("chat-channel");
             placeholder = root.Q<Label>("chat-placeholder");
@@ -170,15 +167,11 @@ namespace ChessFight.Game
         void Update()
         {
             if (box == null) return;
-<<<<<<< HEAD
-            if (Where != lastWhere) { lastWhere = Where; picked = false; scroll = 0; }
-=======
             if (Where != lastWhere)
             {
                 lastWhere = Where; picked = false; scroll = 0;
                 if (ownedPanel != null) ownedPanel.sortingOrder = Where == Layout.Room ? RoomSortingOrder : SortingOrder;
             }
->>>>>>> main
             // No chat over the name screen (R85): it covers the lobby and its field has the keys.
             // No chat in the lobby at all since 10-17 (승규); matches keep theirs.
             if (Where == Layout.Hidden || Where == Layout.Lobby || log == null || !GameSettings.ChatOn || NameScreen.Showing)
@@ -392,11 +385,7 @@ namespace ChessFight.Game
             for (int i = Mathf.Max(0, all.Count - RecentLines); i < all.Count; i++)
             {
                 var e = all[i];
-<<<<<<< HEAD
-                if (!Usable(e.Channel)) continue;
-=======
                 if (!Usable(e.Channel) || !Shown(e)) continue;
->>>>>>> main
                 var row = Row(e);
                 row.AddToClassList("chat-recent-line");
                 if (drawnBacking > 0f) row.style.backgroundColor = Backing(drawnBacking);
@@ -424,14 +413,9 @@ namespace ChessFight.Game
             row.AddToClassList("chat-line-" + Key(e.Channel));
             if (e.Notice) { row.AddToClassList("chat-line-notice"); row.Add(Text(e.Text, "chat-notice")); return row; }
             if (e.Mine) row.AddToClassList("chat-line-me");
-<<<<<<< HEAD
-            // The Steam name the line came from.
-            var name = Text(e.Name, "chat-name");
-=======
             // The Steam name the line came from (R792: another player's as "플레이어 N" while streamer mode hides names - a
             // line kept from before it was turned on too; the view redraws on any settings change).
             var name = Text(e.Mine || e.Sender == 0 ? e.Name : StreamerMode.Name(e.Sender, e.Name, false), "chat-name");
->>>>>>> main
             name.AddToClassList("chat-name-" + Key(e.Channel));
             if (e.Mine) name.AddToClassList("chat-name-me");
             row.Add(name);

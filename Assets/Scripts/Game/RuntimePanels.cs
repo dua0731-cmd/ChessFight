@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
-<<<<<<< HEAD
-=======
 using ChessFight.Network;
->>>>>>> main
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -175,29 +172,9 @@ namespace ChessFight.Game
             return root;
         }
 
-<<<<<<< HEAD
-        static readonly List<PanelSettings> scaled = new List<PanelSettings>();
-        static bool rescaling;
-
-        static void Scale(PanelSettings settings)
-        {
-            if (!rescaling) { rescaling = true; GameSettings.Changed += Rescale; }
-            scaled.Add(settings);
-            settings.scale = GameSettings.UiScale;
-        }
-
-        static void Rescale()
-        {
-            scaled.RemoveAll(s => s == null);
-            foreach (var s in scaled) s.scale = GameSettings.UiScale;
-        }
-
-        static Font ResolveFont()
-=======
         // R747: a layout's own words (the UXML's text) through the string table, once as it is made; a line the
         // table has not translated stays Korean. Text the code sets later goes through Loc.T at the call site.
         public static void Translate(VisualElement root)
->>>>>>> main
         {
             if (root == null || Loc.Lang == Loc.Source) return;
             root.Query<TextElement>().ForEach(t => { if (!string.IsNullOrEmpty(t.text)) t.text = Loc.T(t.text); });

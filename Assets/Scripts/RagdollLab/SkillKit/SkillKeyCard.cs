@@ -50,13 +50,10 @@ namespace ChessFight.RagdollLab
                 GUI.DrawTexture(new Rect(sq.x, sq.y, sq.width, sq.height * Mathf.Clamp01(cooldown01)), white);
             }
             GUI.color = board && lit ? BoardInk : Color.white;
-<<<<<<< HEAD
-=======
             // R674: a key rebound in the settings window can have a longer name ("Shift", "좌클릭"): smaller, to fit the square.
             keyStyle.fontSize = 22;
             float wide = keyStyle.CalcSize(new GUIContent(key)).x, room = sq.width - 6f;
             if (wide > room) keyStyle.fontSize = Mathf.Max(10, Mathf.FloorToInt(22f * room / wide));
->>>>>>> main
             GUI.Label(sq, key, keyStyle);
             float tx = sq.xMax + 10f, tw = r.width - sq.width - 22f;
             GUI.color = board ? BoardText : Color.white;
@@ -70,11 +67,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The usual second line: what it is doing, the cooldown left, or ready.</summary>
         public static string Line(string running, float cooldown, string ready) =>
-<<<<<<< HEAD
-            !string.IsNullOrEmpty(running) ? running : cooldown > 0f ? $"쿨타임 {cooldown:0.0}초" : ready;
-=======
             !string.IsNullOrEmpty(running) ? running : cooldown > 0f ? Loc.F("쿨타임 {0:0.0}초", cooldown) : ready;
->>>>>>> main
 
         static void Styles()
         {
@@ -85,11 +78,7 @@ namespace ChessFight.RagdollLab
                 white.Apply();
             }
             if (keyStyle != null) return;
-<<<<<<< HEAD
-            var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 13);
-=======
             var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Microsoft YaHei", "Arial" }, 13);
->>>>>>> main
             nameStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13, richText = true, wordWrap = false, clipping = TextClipping.Clip };
             nameStyle.normal.textColor = Color.white;
             lineStyle = new GUIStyle(nameStyle) { fontSize = 12 };

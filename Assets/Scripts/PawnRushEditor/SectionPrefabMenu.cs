@@ -1,8 +1,5 @@
 using System.Collections.Generic;
-<<<<<<< HEAD
-=======
 using System.Linq;
->>>>>>> main
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -19,10 +16,6 @@ namespace ChessFight.PawnRush.Editor
     //                                    gives the same prefab. Then validates it.
     //   Open Section Test                the round test scene (PawnRush_Sections.unity); since R493 its last slot is the
     //                                    war room (Final_WarRoom, built in Play from zone E's code, never baked)
-<<<<<<< HEAD
-    //   Validate Sections                every prefab in the section set, built in a scratch scene and checked
-    //                                    (SectionValidator), then the scratch scene is thrown away
-=======
     //   Open Match Round                 the lobby's 폰 러쉬 match scene (PawnRush_Round.unity, R508): the same round with a
     //                                    crown finish on the war room's goal; played on its own it is offline
     //   Validate Sections                every prefab in the section set, built in a scratch scene and checked
@@ -31,17 +24,13 @@ namespace ChessFight.PawnRush.Editor
     //                                    RoyalVaultBuilder) are never baked: they are built here as in Play. The two
     //                                    grayboxes are checked here as drafts of the late-obstacle slot; Validate >
     //                                    Royal Vault (Edit), RoyalVaultValidation, also runs SectionValidator on the vault.
->>>>>>> main
     // Hand edits inside the prefab's Content are lost on the next build: change the builder instead.
     public static class SectionPrefabMenu
     {
         public const string HallPrefab = "Assets/Prefabs/PawnRushSections/Mid_2-1_GrandStairHall.prefab";
         public const string GardenPrefab = "Assets/Prefabs/PawnRushSections/Early_1-1_RoyalWaterGarden.prefab";
         public const string TestScene = "Assets/Scenes/PawnRush_Sections.unity";
-<<<<<<< HEAD
-=======
         public const string MatchScene = "Assets/Scenes/PawnRush_Round.unity";
->>>>>>> main
         public const string SectionSet = "Assets/Settings/PawnRushSections.asset";
 
         // R400 (승규 11-04, from main): the v31 graybox and the garden's water baked into the garden prefab, so it can be
@@ -111,8 +100,6 @@ namespace ChessFight.PawnRush.Editor
             EditorSceneManager.OpenScene(TestScene);
         }
 
-<<<<<<< HEAD
-=======
         [MenuItem("ChessFight/Pawn Rush/Open Match Round", false, 1)]
         public static void OpenMatchScene()
         {
@@ -121,7 +108,6 @@ namespace ChessFight.PawnRush.Editor
             EditorSceneManager.OpenScene(MatchScene);
         }
 
->>>>>>> main
         [MenuItem("ChessFight/Pawn Rush/Validate/Sections", false, 200)]
         public static void ValidateSections()
         {
@@ -130,11 +116,6 @@ namespace ChessFight.PawnRush.Editor
             var prefabs = new List<GameObject>();
             if (set != null)
                 for (int i = 0; i < set.SlotCount; i++)
-<<<<<<< HEAD
-                    if (set[i] != null && set[i].prefabs != null)
-                        foreach (var p in set[i].prefabs)
-                            if (p != null && !prefabs.Contains(p)) prefabs.Add(p);
-=======
                 {
                     if (set[i] != null && set[i].prefabs != null)
                         foreach (var p in set[i].prefabs)
@@ -144,7 +125,6 @@ namespace ChessFight.PawnRush.Editor
                         foreach (var p in set[i].drafts)
                             if (p != null && !prefabs.Contains(p)) prefabs.Add(p);
                 }
->>>>>>> main
             if (prefabs.Count == 0)
             {
                 EditorUtility.DisplayDialog("Validate Sections", SectionSet + "에 구간 프리팹이 없습니다.", "확인");
@@ -153,8 +133,6 @@ namespace ChessFight.PawnRush.Editor
             Report(prefabs, true);
         }
 
-<<<<<<< HEAD
-=======
         // Check the route across the reservoir in a built section.
         public static void CheckGardenRouteBatch()
         {
@@ -187,7 +165,6 @@ namespace ChessFight.PawnRush.Editor
             if (Application.isBatchMode) EditorApplication.Exit(pass ? 0 : 1);
         }
 
->>>>>>> main
         // Each prefab in a scratch scene far from anything else, built if it is not baked yet, checked, gone.
         static void Report(List<GameObject> prefabs, bool dialog)
         {
@@ -207,8 +184,6 @@ namespace ChessFight.PawnRush.Editor
                     // R493: the war room (slot 7) is never baked; it is built here as in Play.
                     var room = go.GetComponent<WarRoomSection>();
                     if (room != null && !room.HasContent) Course01v4Builder.BuildWarRoomSection(room);
-<<<<<<< HEAD
-=======
                     // R712: the Royal Observatory's graybox is built when it wakes, as the war room.
                     var observatory = go.GetComponent<RoyalObservatorySection>();
                     if (observatory != null && !observatory.HasContent) RoyalObservatoryBuilder.Build(observatory);
@@ -221,7 +196,6 @@ namespace ChessFight.PawnRush.Editor
                     // R816: and the grand banquet hall (the slot's second draft).
                     var banquet = go.GetComponent<GrandBanquetHallSection>();
                     if (banquet != null && !banquet.HasContent) GrandBanquetHallBuilder.Build(banquet);
->>>>>>> main
                     var section = go.GetComponent<PawnRushSection>();
                     if (section == null)
                     {

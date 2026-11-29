@@ -10,16 +10,10 @@ namespace ChessFight.PawnRush
     // off again at once, and it never tips.
     //
     // StateDrivenMover: it tips because someone stands on it, not on the shared clock. The authority (offline, or the
-<<<<<<< HEAD
-    // host) decides; online the host would still have to send when it tips, as with the grand stair hall's glass stones.
-    [RequireComponent(typeof(Rigidbody))]
-    public sealed class TiltingPad : MonoBehaviour
-=======
     // host) decides; online (R508) the host sends when it tipped in the course state (ISectionNetPart, as the grand stair
     // hall's glass stones: a byte, 0 at rest, else how long ago it tipped in fiftieths of a second).
     [RequireComponent(typeof(Rigidbody))]
     public sealed class TiltingPad : MonoBehaviour, ISectionNetPart
->>>>>>> main
     {
         [Tooltip("Local axis it tips about (the shortcut's way along, so it tips to the side).")]
         [SerializeField] Vector3 axis = Vector3.forward;
@@ -77,8 +71,6 @@ namespace ChessFight.PawnRush
             }
         }
 
-<<<<<<< HEAD
-=======
         // ------------------------------------------------------------------ online (R508)
 
         public int NetBytes => 1;
@@ -98,7 +90,6 @@ namespace ChessFight.PawnRush
             if (tippedAt < 0f || Mathf.Abs(tippedAt - at) > .15f) tippedAt = at;
         }
 
->>>>>>> main
         // Pawns standing just over the pad.
         void Riders()
         {

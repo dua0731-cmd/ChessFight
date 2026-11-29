@@ -53,8 +53,6 @@ public static class SessionFlowTests
         FakeSteam.User=sender;SteamMatchmaking.SendLobbyChatMsg(new CSteamID(host.Match),bytes,bytes.Length);
         Step(2);return RoomData(host,"grant_"+sender);
     }
-<<<<<<< HEAD
-=======
     // R533, the user's matching rules 1 ~ 2 (11-10) in a release build's public matchmaking, for a room that starts
     // `perTeam` a side: the manager may start from three a side with the sides even (rule 1), the room then has that
     // many seats (1-1, 1-4), a searcher finds no place in it and gets a room of its own (1-3, 2), and nobody beyond
@@ -117,7 +115,6 @@ public static class SessionFlowTests
         Check(a.Match!=0&&b.Match==a.Match&&a.IsManager&&a.CanStartGame,"setup: a public room of two: "+a.Error+" / "+b.Error);
         As(a,a.StartGame);Step(6);Check(a.Started&&b.Started,"setup: the match under way");
     }
->>>>>>> main
     public static int Main()
     {
         try
@@ -182,12 +179,6 @@ public static class SessionFlowTests
                 var host=clients[0];var next=clients[1];ulong room=host.Match;As(host,host.Dispose);clients.Remove(host);Step(20);
                 Check(next.Match==room&&next.IsHost&&Owner(next)==next.Self&&next.Roster.Count==1&&next.Roster.ContainsKey(next.Self),"the room did not go on under the next player");
                 bool ok=false;As(next,()=>ok=next.AddTestBot(1));Check(ok&&next.CanStartGame,"the new host cannot run the room");});
-<<<<<<< HEAD
-            Test("A crashed waiting-room host still ends the room without accidental host migration",()=>{
-                Setup(2);As(clients[0],()=>clients[0].FindMatch(true));Step();As(clients[1],()=>clients[1].JoinPrivateMatch(clients[0].Match));Step(20);
-                var host=clients[0];FakeSteam.Crash(host.Self);clients.Remove(host);Step(20);
-                Check(clients[0].Match==0,"new lobby owner incorrectly became game host");});
-=======
             // R644 (user 11-14: the waiting room's host "강제 종료 됐을 때 혹은 나갔을 때 남은 사람에게 pc 성능이 가장 좋은
             // 사람에게 바로! 전이 … 기존 대기실에서 진행"). Before, a crashed host ended the waiting room.
             Test("A waiting-room host that crashes is followed by the next player in the same room, who can start it",()=>{
@@ -197,7 +188,6 @@ public static class SessionFlowTests
                 Check(next.Roster.Count==1&&next.Roster.ContainsKey(next.Self)&&next.IsManager&&RoomData(next,"host")==next.Self.ToString(),"the room's seats, manager or record after the crash");
                 bool ok=false;As(next,()=>ok=next.AddTestBot(1));Check(ok&&next.CanStartGame,"the new host cannot run the room");
                 As(next,next.StartGame);Step(6);Check(next.Started,"the room did not start under its new host");});
->>>>>>> main
             Test("Twelve simultaneous solo searches converge and start six versus six",()=>{
                 Setup(12);foreach(var c in clients)As(c,()=>c.FindMatch());Step(400);
                 Check(clients.All(c=>c.Match!=0&&c.Started)&&clients.Select(c=>c.Match).Distinct().Count()==1,"queues fragmented");
@@ -292,13 +282,6 @@ public static class SessionFlowTests
                 As(c,()=>ok=c.AddTestBot(1));Check(ok&&c.CanStartGame,"release private refused");});
             // R159 (승규: "입장씬부터 PC 성능 1등이 방장"): the waiting room already hands the role to the best PC,
             // reservations and all; the start keeps it there.
-<<<<<<< HEAD
-            Test("The waiting room hands the host role to the best PC, and the start keeps it",()=>{
-                int changes=0;Room(new[]{500,900,700},()=>{foreach(var c in clients)c.HostChanged+=(a,b)=>changes++;});
-                var creator=clients[0];var fit=clients[1];
-                Check(clients.All(c=>c.Host==fit.Self&&!c.Started)&&Owner(fit)==fit.Self&&fit.CanStartGame&&!creator.CanStartGame,"the waiting room did not go to the best PC");
-                As(fit,fit.StartGame);Step(10);
-=======
             // R533 (user 11-10, rule 4): the best PC simulates; whoever made the room still manages it - the start is theirs,
             // asked of the host.
             Test("The waiting room hands the host role to the best PC, the start stays with the room's maker, and the match keeps that host",()=>{
@@ -308,7 +291,6 @@ public static class SessionFlowTests
                 Check(clients.All(c=>c.Manager==creator.Self)&&creator.IsManager&&creator.CanStartGame&&!fit.CanStartGame,"the start did not stay with the room's maker");
                 As(fit,fit.StartGame);Step(4);Check(clients.All(c=>!c.Started),"the host started a room it does not manage");
                 As(creator,creator.StartGame);Step(10);
->>>>>>> main
                 Check(clients.All(c=>c.Started&&c.Host==fit.Self),"host did not move to the fittest PC");
                 Check(fit.IsHost&&!creator.IsHost&&Owner(fit)==fit.Self,"lobby ownership did not follow the host");
                 Check(clients.All(c=>c.Epoch==1)&&RoomData(fit,"host")==fit.Self.ToString(),"host record");
@@ -322,20 +304,12 @@ public static class SessionFlowTests
                 As(creator,()=>creator.FindMatch(true));Step();As(strong,()=>strong.JoinPrivateMatch(creator.Match));Step(20);
                 Check(strong.CurrentFitness<1000,"the dip should show in the live score: "+strong.CurrentFitness);
                 Check(clients.All(c=>c.Host==strong.Self),"the waiting room stayed with the creator");
-<<<<<<< HEAD
-                As(strong,strong.StartGame);Step(10);
-=======
                 As(creator,creator.StartGame);Step(10);
->>>>>>> main
                 Check(clients.All(c=>c.Started&&c.Host==strong.Self)&&Owner(strong)==strong.Self,"host stayed with the creator");});
             Test("The start waits for a newcomer's machine score, and goes on without it after a while",()=>{
                 Room(new[]{1000,0});var creator=clients[0];var strong=clients[1];
                 As(creator,creator.StartGame);Step(2);
-<<<<<<< HEAD
-                Check(!creator.Started&&creator.Status.Contains("방장을 맡을 PC"),"started before knowing the newcomer: "+creator.Status);
-=======
                 Check(!creator.Started&&creator.Status.Contains("물리 계산을 맡을 PC"),"started before knowing the newcomer: "+creator.Status);
->>>>>>> main
                 strong.LocalFitness=1400;Step(10);
                 Check(clients.All(c=>c.Started&&c.Host==strong.Self),"the score that came in late was not used");
                 Room(new[]{1000,0});creator=clients[0];
@@ -350,38 +324,23 @@ public static class SessionFlowTests
                 Check(new[]{creator,mid}.All(c=>c.Host==mid.Self&&c.Match==creator.Match)&&Owner(mid)==mid.Self&&creator.Match!=0,"the better newcomer did not take the room");
                 As(best,()=>best.JoinPrivateMatch(creator.Match));Step(20);
                 Check(clients.All(c=>c.Host==best.Self&&c.Roster.Count==3)&&Owner(best)==best.Self,"the best newcomer did not take the room");
-<<<<<<< HEAD
-                As(best,best.StartGame);Step(10);
-                Check(clients.All(c=>c.Started&&c.Host==best.Self),"the start moved the host away from first place");});
-            // R294 (승규, 11-02: "매칭이 되면 먼저 들어온 사람이 방장"): the public matchmaking room, not only a private one.
-            Test("Public matchmaking: a stronger PC the search brings in later hosts the room, fills it with bots and starts it",()=>{
-=======
                 Check(clients.All(c=>c.Manager==creator.Self),"the room's manager moved with its host");
                 As(creator,creator.StartGame);Step(10);
                 Check(clients.All(c=>c.Started&&c.Host==best.Self),"the start moved the host away from first place");});
             // R294 (승규, 11-02: "매칭이 되면 먼저 들어온 사람이 방장"): the public matchmaking room, not only a private one.
             Test("Public matchmaking: a stronger PC the search brings in later hosts the room; its maker fills it with bots and starts it",()=>{
->>>>>>> main
                 Setup(2);var first=clients[0];var strong=clients[1];first.LocalFitness=900;strong.LocalFitness=1300;
                 As(first,()=>first.FindMatch());Step(20);
                 Check(first.IsHost&&first.Match!=0&&!first.PrivateRoom,"setup: the first searcher makes the room");
                 int lines=UnityEngine.Debug.Lines.Count;
                 As(strong,()=>strong.FindMatch());Step(30);
                 Check(strong.Match==first.Match&&clients.All(c=>c.Host==strong.Self&&!c.Started&&c.Roster.Count==2)&&Owner(strong)==strong.Self,"the public room stayed with the first player");
-<<<<<<< HEAD
-                Check(UnityEngine.Debug.Lines.Skip(lines).Any(l=>l.Contains("방장 정하기(대기실)")&&l.Contains("넘김")),"the election left no line in the log");
-                Check(strong.CanAddRoomBot&&!first.CanAddRoomBot,"the room's tools did not move with the host");
-                bool ok=true;for(int i=0;i<4;i++)As(strong,()=>ok&=strong.AddRoomBot());Step(4);
-                Check(ok&&strong.CanStartGame&&!first.CanStartGame,"the new host cannot start three against three");
-                As(strong,strong.StartGame);Step(10);
-=======
                 Check(UnityEngine.Debug.Lines.Skip(lines).Any(l=>l.Contains("물리 담당 정하기(대기실)")&&l.Contains("넘김")),"the election left no line in the log");
                 // R533: the room's tools are its manager's (the one who made it), asked of the host.
                 Check(first.CanAddRoomBot&&!strong.CanAddRoomBot,"the room's tools did not stay with its maker");
                 bool ok=true;for(int i=0;i<4;i++)As(first,()=>ok&=first.AddRoomBot());Step(4);
                 Check(ok&&first.CanStartGame&&!strong.CanStartGame&&first.Roster.Count==6,"the manager cannot start three against three: "+first.Roster.Count);
                 As(first,first.StartGame);Step(10);
->>>>>>> main
                 Check(clients.All(c=>c.Started&&c.Host==strong.Self&&c.Roster.Count==6),"the start moved the host away from first place");});
             // Real Steam takes a moment to move a room's ownership. A waiting-room handover whose ownership comes
             // through late must not read as a host that left: the room used to end 2 seconds into it.
@@ -392,11 +351,6 @@ public static class SessionFlowTests
                 As(other,()=>other.JoinPrivateMatch(creator.Match));Step(20);
                 As(strong,()=>strong.JoinPrivateMatch(creator.Match));Step(50);
                 Check(clients.All(c=>c.Match==creator.Match&&c.Host==strong.Self&&c.Roster.Count==3)&&Owner(strong)==strong.Self,"the room ended or the host did not move");
-<<<<<<< HEAD
-                Check(strong.CanStartGame,"the new host cannot run the room");
-                As(strong,strong.StartGame);Step(30);
-                Check(clients.All(c=>c.Started&&c.Host==strong.Self),"the start after a slow handover");});
-=======
                 Check(creator.CanStartGame&&!strong.CanStartGame,"the room's maker cannot start it under the new host");
                 As(creator,creator.StartGame);Step(30);
                 Check(clients.All(c=>c.Started&&c.Host==strong.Self),"the start after a slow handover");});
@@ -429,7 +383,6 @@ public static class SessionFlowTests
                 Step(30);
                 Check(host.CanStartGame&&host.SeatingJoiners==0,"one who never asks must not hold it for ever");
                 As(host,host.StartGame);Step(10);Check(clients.All(c=>c.Started),"the start after the wait");});
->>>>>>> main
             // R295: the PC a waiting room was handed to leaves (its party cancels) before Steam has moved the room to it.
             // The old host still owns the room and takes it back; the room used to end 2 seconds later.
             Test("A waiting-room handover whose new host leaves before the room is theirs goes back to the old host",()=>{
@@ -464,17 +417,13 @@ public static class SessionFlowTests
                 other.LocalFitness=1300;Step(10);
                 Check(clients.All(c=>c.Host==other.Self&&!c.Started)&&Owner(other)==other.Self,"the better measurement did not move the host");});
             Test("The best PC hosts even by a small lead (R159: no 15% rule before the match)",()=>{
-<<<<<<< HEAD
-                Room(new[]{800,850});var best=clients[1];As(best,best.StartGame);Step(10);
-=======
                 Room(new[]{800,850});var best=clients[1];As(clients[0],clients[0].StartGame);Step(10);
->>>>>>> main
                 Check(clients.All(c=>c.Started&&c.Host==best.Self)&&Owner(best)==best.Self,"the 6% better PC does not host");});
             Test("Ping weighs in: a fast PC far from everyone does not host",()=>{
                 Room(new[]{500,900,600},()=>{
                     FakeSteam.PingLocations[1]="a";FakeSteam.PingLocations[2]="b";FakeSteam.PingLocations[3]="c";
                     FakeSteam.Pings[("a","b")]=200;FakeSteam.Pings[("b","c")]=190;FakeSteam.Pings[("a","c")]=20;});
-                var host=clients.First(c=>c.IsHost);As(host,host.StartGame);Step(10);
+                As(clients[0],clients[0].StartGame);Step(10);
                 Check(clients.All(c=>c.Host==clients[2].Self),"expected the near PC to host, got "+clients[0].Host);});
             Test("A crashed host is replaced by its published successor and the match goes on",()=>{
                 Room(new[]{900,700,500});var host=clients[0];var next=clients[1];var other=clients[2];
@@ -614,30 +563,15 @@ public static class SessionFlowTests
                 Check(clients.All(x=>x.StartAt>0&&Math.Abs(x.StartAt-b.StartAt)<.001),"the slow player held the start past MaxWait");});
             // R503 [4]: a PC the waiting room had just been handed to could start it, or add bots, before Steam had moved
             // the room to it: the start was written nowhere and it went into the match alone.
-<<<<<<< HEAD
-            Test("A new waiting-room host can start the room or add bots only once Steam has given it the room",()=>{
-=======
             // R533: the new host does not manage the room at all; its maker does, and a start it asks for while the room is
             // still on its way to the host happens once the host owns it (it is asked again until then).
             Test("A waiting-room handover: the new host has no room tools, and the manager's start asked meanwhile happens once Steam has given the host the room",()=>{
->>>>>>> main
                 Setup(3);var creator=clients[0];var strong=clients[1];var other=clients[2];
                 creator.LocalFitness=900;strong.LocalFitness=1300;other.LocalFitness=800;FakeSteam.OwnerDelay=5;
                 As(creator,()=>creator.FindMatch(true));Step();
                 As(other,()=>other.JoinPrivateMatch(creator.Match));Step(20);
                 ulong room=creator.Match;As(strong,()=>strong.JoinPrivateMatch(room));
                 for(int i=0;i<60&&strong.Host!=strong.Self;i++)Step(1);
-<<<<<<< HEAD
-                Check(clients.All(c=>c.Match==room&&c.Host==strong.Self)&&Owner(strong)==creator.Self,"setup: handed over, the room not moved yet");
-                Check(!strong.CanStartGame&&!strong.CanUseRoomBots&&!strong.CanEditTestBots,"the room's tools before the room was the new host's");
-                bool added=true;
-                As(strong,strong.StartGame);As(strong,()=>added=strong.AddTestBot(0));As(strong,strong.FillRoomWithBots);As(strong,strong.ClearRoomBots);Step(1);
-                Check(!added&&clients.All(c=>!c.Started&&c.Roster.Count==3),"a start or bots before the room was the new host's");
-                Step(30);
-                Check(Owner(strong)==strong.Self&&strong.CanStartGame,"the room never became the new host's to run");
-                As(strong,strong.StartGame);Step(20);
-                Check(clients.All(c=>c.Started&&c.Host==strong.Self&&c.Roster.Count==3),"the start once the room was the new host's");});
-=======
                 Check(clients.All(c=>c.Match==room&&c.Host==strong.Self&&c.Manager==creator.Self)&&Owner(strong)==creator.Self,"setup: handed over, the room not moved yet");
                 Check(!strong.CanStartGame&&!strong.CanUseRoomBots&&!strong.CanEditTestBots,"the host has the tools of a room it does not manage");
                 bool added=true;
@@ -648,7 +582,6 @@ public static class SessionFlowTests
                 Check(Owner(strong)==creator.Self&&clients.All(c=>!c.Started&&c.Roster.Count==3),"a start before the room was the new host's");
                 Step(30);
                 Check(Owner(strong)==strong.Self&&clients.All(c=>c.Started&&c.Host==strong.Self&&c.Roster.Count==3),"the manager's start was lost in the handover");});
->>>>>>> main
             // R503 [5]: a successor whose own connection dropped took the match from a host everyone else still heard.
             Test("A successor that alone stops hearing the host does not take over; once another player does not hear it either, it does",()=>{
                 Room(new[]{900,700,500});var a=clients[0];var b=clients[1];var c=clients[2];As(a,a.StartGame);
@@ -685,11 +618,6 @@ public static class SessionFlowTests
                 As(leader,()=>leader.FindMatch());Step(40);
                 ulong room=host.Match;
                 Check(room!=0&&leader.Match==room&&member.Match==room&&host.Roster.Count==3&&host.IsHost&&!host.Started,"setup: one public waiting room");
-<<<<<<< HEAD
-                FakeSteam.Crash(host.Self);clients.Remove(host);Step(60);
-                Check(leader.Searching&&leader.Error==""&&member.Error==""&&leader.Match!=0&&leader.Match!=room&&member.Match==leader.Match,
-                      "the party left the queue with the room: "+leader.Status+" / "+leader.Error+" / "+member.Error);});
-=======
                 // R644: a room whose host crashes no longer ends while someone seated is left: the party stays where it is.
                 FakeSteam.Crash(host.Self);clients.Remove(host);Step(60);
                 Check(leader.Searching&&leader.Error==""&&member.Error==""&&leader.Match==room&&member.Match==room&&clients.Count(c=>c.IsHost)==1&&leader.Roster.Count==2,
@@ -708,7 +636,6 @@ public static class SessionFlowTests
                           "the party left the queue with the room ("+(crash?"crash":"leave")+"): "+leader.Status+" / "+leader.Error+" / "+member.Error);
                     if(crash)foreach(var c in clients.ToArray())As(c,c.Dispose);
                 }});
->>>>>>> main
             // R503 [9]: a short drop of Steam's connection threw the player out of a live match at once, and Cancel ran on every poll.
             Test("A short Steam logoff is waited out; a long one leaves the match, once",()=>{
                 Room(new[]{900,700});var a=clients[0];var b=clients[1];As(a,a.StartGame);Step(20);
@@ -746,11 +673,7 @@ public static class SessionFlowTests
                 for(int t=0;t<12;t++){As(c,()=>c.ReportHostSilence(5));As(d,()=>d.ReportHostSilence(5));Step(1);}
                 Check(c.IsHost&&d.Host==c.Self&&a.Host==c.Self&&!a.IsHost,"a silent host with a frozen next in line was not replaced");});
             // R504: a match decided while Steam was still moving the room to its new host was never marked over.
-<<<<<<< HEAD
-            Test("A match decided before Steam has given the new host the room is marked over once it has, and offers no seats",()=>{
-=======
             Test("A match decided before Steam has given the new host the room is marked over once it has, and lets nobody back in",()=>{
->>>>>>> main
                 Room(new[]{900,500,700});var a=clients[0];var b=clients[1];var c=clients[2];As(a,a.StartGame);Step(20);
                 Check(a.IsHost&&clients.All(x=>x.Started)&&RoomData(a,"successors").StartsWith(c.Self+","),"setup: "+RoomData(a,"successors"));
                 FakeSteam.OwnerDelay=5;FakeSteam.Crash(a.Self);clients.Remove(a);Step(2);
@@ -758,9 +681,6 @@ public static class SessionFlowTests
                 As(c,c.EndMatch);Step(1);
                 Check(RoomData(c,"ended")!="1","setup: the end was written before the room was the new host's");
                 Step(30);
-<<<<<<< HEAD
-                Check(Owner(c)==c.Self&&RoomData(c,"ended")=="1"&&RoomData(c,"open")=="0","the end was lost with the room's move: ended="+RoomData(c,"ended")+" open="+RoomData(c,"open"));});
-=======
                 Check(Owner(c)==c.Self&&RoomData(c,"ended")=="1"&&RoomData(c,"open")=="0"&&!FakeSteam.Lobbies[c.Match].Joinable,
                       "the end was lost with the room's move: ended="+RoomData(c,"ended")+" door "+FakeSteam.Lobbies[c.Match].Joinable);});
             // R683 (the 11-15 build test: Sword Fight rooms stayed "playing" after their result and took everyone back in):
@@ -844,7 +764,6 @@ public static class SessionFlowTests
                 Step(40);
                 Check(b.Match==room&&b.Started&&b.Error==""&&new[]{a,b,c}.All(x=>x.Roster.ContainsKey(b.Self)),"the leaver did not get back into its match: "+b.Error);
                 Check(!UnityEngine.Debug.Lines.Skip(lines).Any(l=>l.Contains("예약이 해제되었거나")),"the roster the leaver left behind threw it out");});
->>>>>>> main
             // R504: accepting an old invite to one's own party left it and joined it again, and a leader lost the lead.
             Test("An invite to the party one is already in changes nothing, and the leader keeps the lead",()=>{
                 Setup(2);JoinParty(1,0);var leader=clients[0];var member=clients[1];ulong party=leader.Party;
@@ -852,13 +771,9 @@ public static class SessionFlowTests
                 As(leader,()=>leader.JoinParty(party));Step(10);
                 Check(leader.Party==party&&leader.IsLeader&&member.Party==party&&!member.IsLeader&&leader.Error==""&&member.Error=="",
                       "the leader lost the lead to its own party's invite: owner "+FakeSteam.Lobbies[party].Owner);});
-<<<<<<< HEAD
-            Test("A player who leaves a started match leaves a seat on its team, and a searching player takes it",()=>{
-=======
             // R538 (user 11-10): a started match is made of the players it started with. (R59 ~ R536 filled a leaver's
             // seat from matchmaking for four minutes; these were that rule's tests.)
             Test("A player who leaves a started match keeps its seat: a searching player is not let in, the leaver comes back to the same seat",()=>{
->>>>>>> main
                 Setup(3);var host=clients[0];var leaver=clients[1];var joiner=clients[2];
                 As(host,()=>host.FindMatch());Step(20);As(leaver,()=>leaver.FindMatch());Step(20);
                 Check(leaver.Match==host.Match&&host.Roster.Count==2,"setup: one waiting room");
@@ -867,17 +782,6 @@ public static class SessionFlowTests
                 Check(RoomData(host,"starters").Split(';').Length==2&&host.Away==0&&!host.CanRejoin&&!leaver.CanRejoin,"setup: the two players it started with: "+RoomData(host,"starters"));
                 ulong room=host.Match;var seat=host.Roster[leaver.Self];
                 As(leaver,leaver.Cancel);Step(5);
-<<<<<<< HEAD
-                Check(host.Roster.Count==11&&RoomData(host,"open")=="1"&&RoomData(host,"free"+seat.Team)=="1"&&RoomData(host,"free"+(1-seat.Team))=="0"&&FakeSteam.Lobbies[host.Match].Joinable,"the leaver's seat is not offered");
-                Check(host.EmptySeats==1&&host.Status.Contains("빈자리"),"the match does not show its empty seat: "+host.Status);
-                As(joiner,()=>joiner.FindMatch());
-                for(int t=0;t<40&&!joiner.Started;t++){Step(1);Check(!joiner.Started||joiner.Roster.ContainsKey(joiner.Self),"in the match before being seated");}
-                Check(joiner.Match==host.Match&&joiner.Started&&host.Roster.Count==12,"the searching player did not take the seat");
-                var taken=host.Roster[joiner.Self];Check(taken.Team==seat.Team&&taken.Slot==seat.Slot,"the seat went elsewhere");
-                Check(host.Note.Contains("빈자리를 채웠"),"no note for the new player: "+host.Note);
-                Step(2);Check(RoomData(host,"open")=="0"&&!FakeSteam.Lobbies[host.Match].Joinable&&joiner.Roster.Count==12,"a refilled match is still offered");});
-            Test("A decided race offers no empty seats: players leaving for the lobby are not replaced",()=>{
-=======
                 Check(host.Roster.Count==11&&RoomData(host,"open")=="0"&&RoomData(host,"free"+seat.Team)=="1"&&RoomData(host,"free"+(1-seat.Team))=="0"&&FakeSteam.Lobbies[room].Joinable,
                       "the leaver's seat: open "+RoomData(host,"open")+" free "+RoomData(host,"free"+seat.Team));
                 Check(host.Away==1&&host.Status.Contains("자리를 비움"),"the match does not show who is away: "+host.Status);
@@ -897,7 +801,6 @@ public static class SessionFlowTests
                 Step(2);Check(RoomData(host,"open")=="0"&&!FakeSteam.Lobbies[room].Joinable&&leaver.Roster.Count==12&&host.Away==0,"the room is still open with everyone back");
                 Check(!leaver.CanRejoin,"a player in its match is offered the way back");});
             Test("A decided race takes nobody back: a player who leaves for the lobby cannot return to it",()=>{
->>>>>>> main
                 Setup(3);var host=clients[0];var leaver=clients[1];var joiner=clients[2];
                 As(host,()=>host.FindMatch());Step(20);As(leaver,()=>leaver.FindMatch());Step(20);
                 As(host,host.FillRoomWithBots);Step(5);
@@ -906,14 +809,6 @@ public static class SessionFlowTests
                 Check(!leaver.MatchEnded&&RoomData(host,"ended")!="1","only the host ends a match");
                 As(host,host.EndMatch);Step(2);
                 Check(host.MatchEnded&&leaver.MatchEnded,"everyone in the room sees it ended");
-<<<<<<< HEAD
-                As(leaver,leaver.Cancel);Step(5);
-                Check(host.Roster.Count==11&&RoomData(host,"open")=="0"&&!FakeSteam.Lobbies[host.Match].Joinable,"an ended match offered the leaver's seat");
-                As(joiner,()=>joiner.FindMatch());Step(40);
-                Check(joiner.Match!=host.Match,"a searching player was let into an ended match");});
-            Test("Each team refills only to the size it started with: a 5 v 5 match takes one player back, not two",()=>{
-                Setup(4);var host=clients[0];var leaver=clients[1];var first=clients[2];var second=clients[3];
-=======
                 ulong room=host.Match;
                 As(leaver,leaver.Cancel);Step(5);
                 Check(host.Roster.Count==11&&RoomData(host,"open")=="0"&&!FakeSteam.Lobbies[room].Joinable,"an ended match kept its door open for the leaver");
@@ -923,7 +818,6 @@ public static class SessionFlowTests
                 Check(joiner.Match!=room,"a searching player was let into an ended match");});
             Test("A private match is its starters' as well: the leaver comes back, a friend with the room's number does not get in",()=>{
                 Setup(4);var host=clients[0];var leaver=clients[1];var first=clients[2];
->>>>>>> main
                 As(host,()=>host.FindMatch(true));Step();As(leaver,()=>leaver.JoinPrivateMatch(host.Match));Step(20);
                 for(int i=0;i<4;i++){As(host,()=>host.AddTestBot(0));As(host,()=>host.AddTestBot(1));}
                 As(host,host.StartGame);Step(5);
@@ -960,11 +854,6 @@ public static class SessionFlowTests
                 Room(new[]{900,500,400});var host=clients[0];var leaver=clients[2];string kept="?";leaver.SaveRejoin=v=>kept=v;
                 As(host,host.StartGame);Step(5);
                 As(host,()=>host.AnnounceStart(SteamUtils.GetServerRealTime()));Step();
-<<<<<<< HEAD
-                As(clients[2],clients[2].Cancel);Step(5);Check(RoomData(host,"open")=="1","seat not offered within the window");
-                Step((int)(Backfill.OpenSeconds/.3)+5);
-                Check(RoomData(host,"open")=="0"&&!FakeSteam.Lobbies[host.Match].Joinable&&host.EmptySeats==0,"seat still offered after the window");});
-=======
                 ulong room=host.Match;Check(kept==room.ToString(),"setup: the game keeps the match to come back to: "+kept);
                 As(leaver,leaver.Cancel);Step(5);Check(host.Away==1,"setup: the leaver away");
                 UnityEngine.Time.realtimeSinceStartup+=600;Step(10);
@@ -975,7 +864,6 @@ public static class SessionFlowTests
                 foreach(var c in clients.ToArray())As(c,c.Cancel);
                 Step(30);
                 Check(clients.All(c=>c.Match==0&&!c.CanRejoin&&c.RejoinMatch==0)&&kept=="","a match that is gone is still offered: kept "+kept);});
->>>>>>> main
             // Work order [4] (11-02): a modified client declares made-up party members. They hold their seats for 25 s (and keep a
             // waiting room from starting), and the client used to ask again with new ones each time they ran out.
             Test("Made-up party members hold waiting-room seats once: their sender waits out a cooldown while a real party and the bots go on",()=>{
@@ -995,32 +883,6 @@ public static class SessionFlowTests
                 Check(ok&&host.CanStartGame,"the host's bots or the start were held up");
                 Step((int)(TeamReservations.Cooldown/.3));
                 Check(Ask(host,cheat,"a5",cheat)=="a5|ok"&&host.Roster.ContainsKey(cheat),"the cooldown never ended");});
-<<<<<<< HEAD
-            // The same in a started match (Backfill): the sender sits down at once, so it has to leave and come back to ask
-            // again, while the seat it asked for is still held; then nobody comes for that seat.
-            Test("Empty seats of a started match: one group on the way per sender, a cooldown when nobody came, and a real party still sits down",()=>{
-                Setup(8);var host=clients[0];var leader=clients[6];var friend=clients[7];
-                JoinParty(7,6);As(host,()=>host.FindMatch(true));Step();
-                for(int i=1;i<=5;i++){var c=clients[i];As(c,()=>c.JoinPrivateMatch(host.Match));}
-                Step(20);Check(host.Roster.Count==6,"setup: six solo players");
-                As(host,host.StartGame);Step(5);Check(host.Started&&host.IsHost&&RoomData(host,"seats")=="3,3","setup: 3 v 3");
-                var leavers=clients.Skip(1).Take(5).GroupBy(c=>host.Roster[c.Self].Team).SelectMany(g=>g.Take(2)).ToList();
-                foreach(var c in leavers)As(c,c.Cancel);
-                Step(5);Check(leavers.Count==4&&RoomData(host,"free0")=="2"&&RoomData(host,"free1")=="2","setup: two empty seats a side");
-                var room=FakeSteam.Lobbies[host.Match];ulong cheat=99;room.Members.Add(cheat);
-                Check(Ask(host,cheat,"b1",cheat,501)=="b1|ok"&&host.Roster.ContainsKey(cheat)&&RoomData(host,"held").StartsWith("501:"),"setup: the sender sits down and holds a seat");
-                Ask(host,cheat,"b2",cheat,601);
-                Check(host.Roster.Count==3&&!RoomData(host,"held").Contains("601:"),"a seated sender got more seats");
-                room.Members.Remove(cheat);Step(2);Check(!host.Roster.ContainsKey(cheat),"setup: the sender left its seat");
-                room.Members.Add(cheat);
-                Check(Ask(host,cheat,"b3",cheat,701)=="b3|full"&&!host.Roster.ContainsKey(cheat)&&!RoomData(host,"held").Contains("701:"),"a second group from the same sender while its first is held");
-                Step((int)(Backfill.HoldSeconds/.3)+2);Check(RoomData(host,"held")=="","setup: nobody came for the held seat");
-                Check(Ask(host,cheat,"b4",cheat)=="b4|full"&&!host.Roster.ContainsKey(cheat),"asked again during the cooldown");
-                As(leader,()=>leader.JoinPrivateMatch(host.Match));Step(30);
-                Check(leader.Started&&friend.Started&&host.Roster[friend.Self].Team==host.Roster[leader.Self].Team,"a real party was refused or split");
-                Step((int)(TeamReservations.Cooldown/.3));
-                Check(Ask(host,cheat,"b5",cheat)=="b5|ok"&&host.Roster.ContainsKey(cheat),"the cooldown never ended");});
-=======
             // A started match seats nobody it did not start with (R538), whatever a modified client asks for.
             Test("A started match refuses a stranger's seat request, a made-up party around a starter, and a starter that brings someone along",()=>{
                 Setup(6);var host=clients[0];
@@ -1039,7 +901,6 @@ public static class SessionFlowTests
                 Check(Ask(host,gone,"b3",gone,501)=="b3|full"&&host.Roster.Count==5,"a starter brought someone along");
                 Check(Ask(host,gone,"b4",gone)=="b4|ok"&&host.Roster.TryGetValue(gone,out var back)&&back.Team==seat.Team&&back.Slot==seat.Slot,"a starter did not get its own seat");
                 Check(Ask(host,gone,"b5",gone)=="b5|ok"&&host.Roster.Count==6,"the same request again was not simply answered");});
->>>>>>> main
             Test("In a started match a party member who leaves goes alone, and the party gathers again afterwards",()=>{
                 Setup(3);var leader=clients[0];var member=clients[1];var solo=clients[2];
                 JoinParty(1,0);As(leader,()=>leader.FindMatch(true));Step(20);
@@ -1152,8 +1013,6 @@ public static class SessionFlowTests
                 Check(b.Name(a.Self)=="번개 폰","a changed name did not follow");
                 a.LocalName="";Step();
                 Check(b.Name(a.Self)=="Player "+a.Self,"clearing the name kept the old one");});
-<<<<<<< HEAD
-=======
             // R533 (user 11-10, the matching rules list). Rules 1 ~ 2 were already how matchmaking worked (R148, R59, R60);
             // these pin them as the user wrote them, in a release build's public matchmaking.
             Test("Matching rules 1 ~ 2: three a side start a six-seat room by the manager's word; a seventh gets its own room; a leaver's seat is kept for the leaver alone",()=>PublicRoomRule(3));
@@ -1702,7 +1561,6 @@ public static class SessionFlowTests
                 Room(new[]{500,400,300,200});var owner=clients[0];
                 As(owner,owner.StartGame);Step(6);
                 Check(clients.All(c=>c.Started&&c.PrivateRoom&&!c.RankedMatch),"a room a player made counted as a ranked match");});
->>>>>>> main
             Console.WriteLine($"{passed} simulated session tests passed (not Steam integration tests).");return 0;
         }
         catch(Exception e){Console.Error.WriteLine(e);return 1;}

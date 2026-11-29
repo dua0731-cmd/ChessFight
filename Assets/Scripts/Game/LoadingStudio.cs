@@ -59,12 +59,6 @@ namespace ChessFight.Game
         float lastStart = -10f;
         int sceneHandle = -1;
 
-<<<<<<< HEAD
-        // `course`: the course hologram on its LED plate (Pawn Rush) instead of the chessboard the players walk onto.
-        public void Build(Transform parent, int width, int height, bool course = false)
-        {
-            courseModel = course;
-=======
         // `course`: Pawn Rush's course board instead of the chessboard the players walk onto. R551: nothing asks for it any
         // more (the course reveal is LoadingScreenView.Reveal.cs, over the study); the board stays for now in case it is
         // wanted back.
@@ -79,7 +73,6 @@ namespace ChessFight.Game
             board = course;
             duel = false;
             courseModel = false;
->>>>>>> main
             root = new GameObject("Loading Studio");
             root.transform.SetParent(parent, false);
             root.transform.position = Origin;
@@ -121,8 +114,6 @@ namespace ChessFight.Game
 
             camera.backgroundColor = MenuArt.Hex(0x0E0906);
             if (onStairs) StairLights(t);
-<<<<<<< HEAD
-=======
             else if (board)
             {
                 // the study's camera, kept for ShowSet before Board sets its own
@@ -137,7 +128,6 @@ namespace ChessFight.Game
             else if (duel) Duel(t, width, height);
             // R608: every mode stands on the LED stage (LoadingStudio.Stage.cs); the study is kept, unused
             else if (ledStage) Stage(t, width, height);
->>>>>>> main
             else Study(t);
 
             // Every spot glows faintly in its team colour, waiting for its player.
@@ -146,16 +136,6 @@ namespace ChessFight.Game
                 {
                     var p = new Player { Team = team, Spot = spot, Side = team == 0 ? 1f : -1f };
                     players[team * PerTeam + spot] = p;
-<<<<<<< HEAD
-                    // 10-26 (승규 님: "플레이어가 들어오는 건 넣지마"): nobody walks onto the course model, so no spots
-                    if (courseModel) continue;
-                    var s = Spots[spot];
-                    float x = team == 0 ? s.x : -s.x;
-                    p.At = onStairs ? StairSpot(team, spot) : MenuArt.Web(x, StageHeight, s.y);
-                    p.StartX = onStairs ? p.Side * -6.6f : p.Side * -10.5f;
-                    int color = team == 0 ? MenuArt.Cyan : MenuArt.Red, light = team == 0 ? 0x9BE8FF : 0xFF9AA6;
-                    var disc = Blob(t, p.At + Vector3.up * .03f);
-=======
                     // 10-26 (승규 님: "플레이어가 들어오는 건 넣지마"): nobody walks onto the course model, so no spots. R550:
                     // Pawn Rush's players walk onto the study's chessboard again while matching (in its set)
                     if (courseModel) continue;
@@ -166,7 +146,6 @@ namespace ChessFight.Game
                     p.StartX = onStairs ? p.Side * -6.6f : duel ? DuelStart(team, spot) : p.Side * -10.5f;
                     int color = team == 0 ? MenuArt.Cyan : MenuArt.Red, light = team == 0 ? 0x9BE8FF : 0xFF9AA6;
                     var disc = Blob(studyRoot, p.At + Vector3.up * .03f);
->>>>>>> main
                     p.Disc = disc.GetComponent<Renderer>().sharedMaterial;
                     if (duel) DuelShadows(t, p, disc);
                     p.RingT = LastSceneArt.Part(studyRoot, "Spot Ring", MenuArt.Torus(.5f, .035f, 48), MenuArt.Glow("ring", null, MenuArt.Hex(light), false),
@@ -224,12 +203,6 @@ namespace ChessFight.Game
             LastSceneArt.Part(t, "Lamp Shade", LastSceneArt.Cone(1.2f, 1.0f, 48), LastSceneArt.Lit(0x1E3A2A, .5f, .3f), new Vector3(0, 9.0f, 0), null, null, false);
             LastSceneArt.Part(t, "Lamp Bulb", LastSceneArt.Sphere(.28f), MenuArt.Lamp(0xFFE6B0), new Vector3(0, 8.55f, 0), null, null, false);
             // 10-26: 60 % of what it was with the course hologram, so it and its LEDs stand out on the plate
-<<<<<<< HEAD
-            MenuArt.Spot(t, new Vector3(0, 8.5f, 0), new Vector3(0, 0, .3f), 0xFFD9A0, courseModel ? 1.9f : 3.2f, .95f, .8f, true);
-            // faint warm bounce from the table and cold moonlight from behind, so the shelves just read
-            MenuArt.Spot(t, new Vector3(0, 2f, -12f), new Vector3(0, 2f, 0), 0xC08A5A, .5f, .8f, .9f);
-            MenuArt.Spot(t, new Vector3(0, 6f, 10f), new Vector3(0, 1f, -2f), 0x6A86B8, .7f, .7f, .9f);
-=======
             // R610: the board's pool is warmer and a little tighter, so the table round it falls off into the dark
             if (courseModel) MenuArt.Spot(t, new Vector3(0, 8.5f, 0), new Vector3(0, 0, .3f), 0xFFD9A0, 1.9f, .95f, .8f, true);
             else MenuArt.Spot(t, new Vector3(0, 8.5f, 0), new Vector3(0, 0, .3f), 0xFFD49A, 3.4f, .8f, .75f, true);
@@ -239,7 +212,6 @@ namespace ChessFight.Game
             MenuArt.Spot(t, new Vector3(0, 6f, 10f), new Vector3(0, 1f, -2f), 0x6A86B8, courseModel ? .7f : .3f, .7f, .9f);
             // R610: the board's lacquer, the plinth, the rims, the wall lamps and the grading (LoadingStudio.StudyLook.cs)
             if (!courseModel) StudyLook(t);
->>>>>>> main
         }
 
         Material backdrop, blob;
@@ -282,31 +254,18 @@ namespace ChessFight.Game
 
         // The castle picture on a card far behind the stage, held by the camera so it always fills the view
         // (covering it, cropped to the picture's own shape). Unlit, drawn first, no fog.
-<<<<<<< HEAD
-        void Backdrop(Transform rig, int width, int height)
-        {
-            var image = Resources.Load<Texture2D>("Loading/GateCastle");
-            var shader = Shader.Find("Sprites/Default");
-            if (image == null || shader == null || camera == null) return;
-            backdrop = new Material(shader) { name = "Loading castle", mainTexture = image, renderQueue = 1000 };
-=======
         bool Backdrop(Transform rig, int width, int height, string picture = "Loading/GateCastle")
         {
             var image = Resources.Load<Texture2D>(picture);
             var shader = Shader.Find("Sprites/Default");
             if (image == null || shader == null || camera == null) return false;
             backdrop = new Material(shader) { name = "Loading backdrop " + image.name, mainTexture = image, renderQueue = 1000 };
->>>>>>> main
             const float distance = 70f;
             float h = 2f * distance * Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad), w = h * width / Mathf.Max(1f, height);
             float aspect = image.width / (float)image.height;
             if (w / h > aspect) h = w / aspect; else w = h * aspect;
-<<<<<<< HEAD
-            LastSceneArt.Part(rig, "Castle Backdrop", LastSceneArt.Panel(w, h), backdrop, new Vector3(0, 0, distance), null, null, false);
-=======
             LastSceneArt.Part(rig, "Backdrop", LastSceneArt.Panel(w, h), backdrop, new Vector3(0, 0, distance), null, null, false);
             return true;
->>>>>>> main
         }
 
         // Hands over who is in the match and who has loaded. Lists are in roster
@@ -344,17 +303,12 @@ namespace ChessFight.Game
                     // Facing the camera, turned towards the middle.
                     var s = Spots[spot];
                     float x = team == 0 ? s.x : -s.x;
-<<<<<<< HEAD
-                    var look = onStairs ? p.At + new Vector3(p.Side * 1.6f, 0, -6f) : MenuArt.Web(x + 3 * p.Side, StageHeight, s.y + 6);
-                    p.Figure = MenuArt.Figure(root.transform, kind, team, p.At, look, onStairs ? 1.7f : 1.05f);
-=======
                     var look = onStairs ? p.At + new Vector3(p.Side * 1.6f, 0, -6f)
                              : duel ? p.At + new Vector3(p.Side * DuelTurn, 0, -1f) * 4f
                              : MenuArt.Web(x + 3 * p.Side, StageHeight, s.y + 6);
                     p.Figure = MenuArt.Figure(studyRoot, kind, team, p.At, look, onStairs ? 1.7f : duel ? duelScale : 1.05f);
                     // on the picture: the match's own Pawn Rush pawn, mesh and team colour as in a match
                     if (duel) p.Figure.WearPawnRushLook();
->>>>>>> main
                     p.SpotYaw = Mathf.Atan2(look.x - p.At.x, look.z - p.At.z);
                     p.Figure.Root.SetActive(false);
                 }
@@ -394,8 +348,6 @@ namespace ChessFight.Game
 
         public void Animate(float now)
         {
-<<<<<<< HEAD
-=======
             // R550: Pawn Rush's course board from the reveal's first frame, the study before
             ShowSet(ShowingBoard);
             if (ShowingBoard)
@@ -405,7 +357,6 @@ namespace ChessFight.Game
                 return;
             }
             StageClock(now);
->>>>>>> main
             TickRoute(Time.unscaledDeltaTime);
             Aim(now);
             for (int i = 0; i < players.Length; i++)
@@ -413,11 +364,7 @@ namespace ChessFight.Game
                 var p = players[i];
                 if (p.Figure == null || p.EnterAt < 0)
                 {
-<<<<<<< HEAD
-                    SetAlpha(p.Disc, 0f);
-=======
                     Shade(p, 0f, 0f);
->>>>>>> main
                     continue;
                 }
                 float age = now - p.EnterAt, walk = Mathf.Abs(p.StartX - p.At.x) / Walk;
@@ -429,12 +376,8 @@ namespace ChessFight.Game
                     run.Yaw = walkYaw;
                     run.Lean = .24f;
                     p.Figure.Pose(run);
-<<<<<<< HEAD
-                    SetAlpha(p.Disc, .35f * (age / walk));
-=======
                     // on the picture the shadows walk on with the pawn; on the board the spot darkens as its player comes
                     Shade(p, duel ? 1f : .35f / .45f * (age / walk), duel ? run.Dx : 0f);
->>>>>>> main
                     continue;
                 }
                 float a = age - walk, shade = 1f;
@@ -460,11 +403,7 @@ namespace ChessFight.Game
                 p.FlashT.localScale = Vector3.one * (a < .7f ? .5f + a * 4.2f : .01f);
                 SetAlpha(p.Ring, a < .8f ? Mathf.Max(0, 1 - a * 1.25f) : 0);
                 p.RingT.localScale = Vector3.one * (1 + Mathf.Min(a, .8f) * 2.6f);
-<<<<<<< HEAD
-                SetAlpha(p.Disc, .45f);
-=======
                 Shade(p, shade, 0f);
->>>>>>> main
             }
             AnimateStage(now);
         }
@@ -491,8 +430,6 @@ namespace ChessFight.Game
                 camera.transform.LookAt(Origin + Stair(0f, 46.5f, 23f));
                 return;
             }
-<<<<<<< HEAD
-=======
             if (ShowingBoard)
             {
                 AimBoard();
@@ -500,7 +437,6 @@ namespace ChessFight.Game
             }
             // the picture's own camera, set once in Duel: it must not move, or the pawns would slide on the picture
             if (duel) return;
->>>>>>> main
             camera.transform.localPosition = MenuArt.Web(Mathf.Sin(now * .18f) * .5f, 6.2f, 17.5f);
             camera.transform.LookAt(Origin + MenuArt.Web(0, 1.6f, -1f));
         }
@@ -531,8 +467,6 @@ namespace ChessFight.Game
                 if (light != null && light.enabled) { light.enabled = false; on.Add(light); }
 
             MenuArt.HallLighting(24f, 80f);
-<<<<<<< HEAD
-=======
             if (wall != null) StageLighting();
             if (studyLook && !ShowingBoard) StudyLighting();
             if (duel) RenderSettings.fog = false;
@@ -544,7 +478,6 @@ namespace ChessFight.Game
                 RenderSettings.ambientEquatorColor = MenuArt.Hex(0x5A4430) * .8f;
                 RenderSettings.ambientGroundColor = MenuArt.Hex(0x1A120C);
             }
->>>>>>> main
             if (onStairs)
             {
                 RenderSettings.fog = false;
@@ -554,10 +487,7 @@ namespace ChessFight.Game
                 RenderSettings.ambientGroundColor = MenuArt.Hex(0x6B5E4E) * .5f;
             }
             if (sun != null) sun.enabled = true;
-<<<<<<< HEAD
-=======
             if (wall != null || (studyLook && !ShowingBoard)) RenderMirror();
->>>>>>> main
             camera.Render();
             if (sun != null) sun.enabled = false;
 
@@ -580,11 +510,8 @@ namespace ChessFight.Game
             if (backdrop != null) Object.Destroy(backdrop);
             if (blob != null) Object.Destroy(blob);
             DisposeCourse();
-<<<<<<< HEAD
-=======
             DisposeBoard();
             DisposeStage();
->>>>>>> main
             if (root != null) Object.Destroy(root);
             root = null;
             camera = null;

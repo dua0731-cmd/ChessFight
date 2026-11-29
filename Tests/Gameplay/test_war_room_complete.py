@@ -3,8 +3,7 @@ import math
 from pathlib import Path
 import re
 import unittest
-from test_obstacle_assets import blocks, fields
-from test_royal_palace_courses import number, vector, transform
+from prefab_yaml import blocks, fields, number, vector, transform
 
 ROOT=Path(__file__).resolve().parents[2]
 PREFAB=ROOT/'Assets/Prefabs/Obstacles/WarRoomComplete.prefab'

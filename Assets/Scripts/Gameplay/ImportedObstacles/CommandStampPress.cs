@@ -5,11 +5,7 @@ namespace ChessFight.ProtectKing
 {
     // The visual press has no solid crushing collider. One bounded impulse per actor/cycle
     // avoids trapping ragdoll joints between a kinematic head and the floor.
-<<<<<<< HEAD
-    public sealed class CommandStampPress : ObstacleMotion
-=======
     public sealed class CommandStampPress : RoyalLibraryMotion
->>>>>>> main
     {
         [SerializeField] ObstacleContext context;
         [SerializeField] BoxCollider impactArea;

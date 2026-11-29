@@ -8,7 +8,7 @@ namespace ChessFight.ProtectKing
     public enum CavalryState { Idle, Warning, Leaping, Landing, ChargeWindup, Charging, Recovering, Cooldown }
 
     [RequireComponent(typeof(ObstacleContext))]
-    public sealed class KnightCavalryCharge : Obstacle
+    public sealed class KnightCavalryCharge : MonoBehaviour
     {
         float RuntimeTime => SampleTime(ObstacleClock.Now);
         float SampleTime(double t) => ObstacleContext.PeriodicTime(t+phaseOffset,StartDelay,CycleDuration,Repeat);
@@ -19,18 +19,6 @@ namespace ChessFight.ProtectKing
         public BoxCollider BodyCollider;
         public GameObject LandingWarning, ChargeWarning;
         public Transform LandingVFXPoint, ChargeVFXPoint;
-<<<<<<< HEAD
-        [SerializeField] public bool Active = true, Repeat = true;
-        [Min(0)] [SerializeField] public float StartDelay = 1, IdleDuration = 1;
-        [Min(.05f)] [SerializeField] public float WarningDuration = 1.3f, LeapDuration = 1;
-        [Min(0)] [SerializeField] public float LeapHeight = 4;
-        [Min(.05f)] [SerializeField] public float LandingPauseDuration = .12f, ChargeWindupDuration = .6f, ChargeDuration = 1.1f;
-        [Min(.05f)] [SerializeField] public float RecoveryDuration = .5f, CooldownDuration = 2;
-        [Min(.1f)] [SerializeField] public float LandingRadius = 2;
-        [Min(0)] [SerializeField] public float LandingKnockbackForce = 9, LandingUpwardForce = 3;
-        [Min(0)] [SerializeField] public float ChargeKnockbackForce = 13, ChargeUpwardForce = 2;
-        [SerializeField] public float phaseOffset;
-=======
         public bool Active = true, Repeat = true;
         [Tooltip("Seconds added to the shared obstacle clock: the same cycle, earlier or later.")]
         public float phaseOffset;
@@ -42,7 +30,6 @@ namespace ChessFight.ProtectKing
         [Min(.1f)] public float LandingRadius = 2;
         [Min(0)] public float LandingKnockbackForce = 9, LandingUpwardForce = 3;
         [Min(0)] public float ChargeKnockbackForce = 13, ChargeUpwardForce = 2;
->>>>>>> main
         public LayerMask PlayerLayerMask = ~0;
         public UnityEvent OnWarning = new UnityEvent(), OnLanding = new UnityEvent(), OnCharge = new UnityEvent();
         public CavalryState State { get; private set; }

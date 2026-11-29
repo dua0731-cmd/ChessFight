@@ -23,13 +23,6 @@
 
         <ui:VisualElement class="topbar" picking-mode="Ignore">
             <ui:VisualElement name="logo" class="a-logo" picking-mode="Ignore" />
-<<<<<<< HEAD
-            <ui:VisualElement class="a-tab-box" picking-mode="Ignore">
-                <ui:Label text="플레이" class="a-tab a-tab-on" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:Label text="기물 도감" class="a-tab" picking-mode="Ignore" />
-            <ui:Label text="전적" class="a-tab" picking-mode="Ignore" />
-=======
             <!-- R736: the three tabs (NetworkHudView.Tabs.cs). Each in a box of its own for its gold rule. -->
             <ui:VisualElement class="a-tab-box" picking-mode="Ignore">
                 <ui:Button name="tab-play" text="플레이" class="a-tab a-tab-btn a-tab-on" />
@@ -44,7 +37,6 @@
             <ui:VisualElement class="a-tab-box" picking-mode="Ignore">
                 <ui:Button name="tab-rank" text="순위" class="a-tab a-tab-btn" />
             </ui:VisualElement>
->>>>>>> main
             <ui:VisualElement class="grow" picking-mode="Ignore" />
             <!-- 10-17: the party (count, code, bots, join by code, private room, leave) opens from here. -->
             <ui:Button name="party-open" text="파티" class="a-btn a-top" />
@@ -122,11 +114,6 @@
                 </ui:VisualElement>
                 <ui:Label name="mode-change" text="변경 &gt;" class="mode-change" picking-mode="Ignore" />
             </ui:Button>
-<<<<<<< HEAD
-            <ui:Button name="play" class="a-cta start-btn">
-                <ui:Label text="게임 시작" class="a-cta-text" picking-mode="Ignore" />
-            </ui:Button>
-=======
             <!-- R693: the two ways into a match side by side - a room of one's own (was "비공개 방" in the party
                  card) and random matching (was "게임 시작"). The view puts the mode plate, the stop note and the
                  way back into a left match round this row. -->
@@ -138,7 +125,6 @@
                     <ui:Label text="랜덤 매칭" class="a-cta-text" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
->>>>>>> main
             <ui:VisualElement name="busy" class="busy-card a-panel">
                 <ui:VisualElement class="row busy-row">
                     <ui:VisualElement name="spinner" class="spinner" picking-mode="Ignore" />
@@ -193,10 +179,6 @@
             <ui:Label name="bots-note" class="bots-note" />
             <ui:VisualElement class="row party-actions">
                 <ui:Button name="code-open" text="코드로 참가" class="a-btn a-sm party-action" />
-<<<<<<< HEAD
-                <ui:Button name="create-test" text="비공개 방" class="a-btn a-sm party-action" />
-=======
->>>>>>> main
             </ui:VisualElement>
             <ui:Button name="leave-party" text="파티 나가기" class="a-btn a-sm a-danger party-leave" />
         </ui:VisualElement>

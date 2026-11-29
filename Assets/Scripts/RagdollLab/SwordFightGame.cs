@@ -63,16 +63,11 @@ namespace ChessFight.RagdollLab
             savedGravity = Physics.gravity;
             if (tuning != null) Physics.gravity = Vector3.down * 9.81f * tuning.values.gravityScale;
             savedLock = Cursor.lockState; savedCursor = Cursor.visible;
-<<<<<<< HEAD
-            white = new Material(pawnPrefab.skin.sharedMaterial) { color = new Color(.96f, .93f, .84f) };
-            black = new Material(pawnPrefab.skin.sharedMaterial) { color = new Color(.15f, .18f, .24f) };
-=======
             // JY 11-12 ("팀 구분은 체스처럼 흑/백으로"): white is the pawn's own material, black the black set's pawn
             // (Resources/PieceModels/Black/Pawn: charcoal body, ivory eyes); a navy tint only if that is missing.
             white = new Material(pawnPrefab.skin.sharedMaterial);
             var blackSet = Resources.Load<Material>("PieceModels/Black/Pawn");
             black = blackSet != null ? new Material(blackSet) : new Material(white) { color = new Color(.15f, .18f, .24f) };
->>>>>>> main
             CameraRig = FindFirstObjectByType<LabCamera>();
             Automated = Array.IndexOf(Environment.GetCommandLineArgs(), "-swordFightTest") >= 0;
             if (Automated) Application.runInBackground = true;
@@ -141,9 +136,6 @@ namespace ChessFight.RagdollLab
         public static Vector3 Facing(int team) => team == 0 ? Vector3.forward : Vector3.back;
         public SwordFightPawn Add(ulong id, int team, int slot, bool bot, string displayName)
         {
-<<<<<<< HEAD
-            if (Fighters.TryGetValue(id, out var old)) return old;
-=======
             if (Fighters.TryGetValue(id, out var old))
             {
                 old.Pawn.DisplayName = displayName;
@@ -151,7 +143,6 @@ namespace ChessFight.RagdollLab
             }
             if (!Networked && !bot && id == LocalId && PlayerProfile.HasName)
                 displayName = PlayerProfile.Name;
->>>>>>> main
             Vector3 at = Match != null ? Match.StartPoint(team, slot) : SpawnPoint(team, slot);
             var pawn = Instantiate(pawnPrefab, at + Vector3.up * .02f, Quaternion.LookRotation(Facing(team)));
             pawn.name = displayName; pawn.DisplayName = displayName; pawn.tuning = tuning; pawn.Team = team;
@@ -161,11 +152,8 @@ namespace ChessFight.RagdollLab
             fighter.Initialize(id, slot, bot); fighter.Respawn(at, Facing(team), Authority);
             Fighters.Add(id, fighter);
             Match?.Joined(fighter);
-<<<<<<< HEAD
-=======
             pawn.IsSelf = id == LocalId;
             if (Match == null && !Automated) MatchNameplate.Attach(pawn, fighter);
->>>>>>> main
             if (id == LocalId && CameraRig != null) CameraRig.soloTarget = pawn;
             return fighter;
         }

@@ -182,17 +182,12 @@ namespace ChessFight.Game
             gateOpen = Mathf.MoveTowards(gateOpen, gateTarget, dt * 2f);
             float u = gateOpen < 1f ? 1f - Mathf.Pow(1f - gateOpen, 3f) : 1f;
             float angle = u * GateOpenDegrees;
-<<<<<<< HEAD
-            leafLeft.localRotation = leafBaseLeft * Quaternion.Euler(0, angle, 0);   // the left leaf is mirrored in the FBX
-            leafRight.localRotation = leafBaseRight * Quaternion.Euler(0, angle, 0);
-=======
             if (hall) HallLeaves(angle);
             else
             {
                 leafLeft.localRotation = leafBaseLeft * Quaternion.Euler(0, angle, 0);   // the left leaf is mirrored in the FBX
                 leafRight.localRotation = leafBaseRight * Quaternion.Euler(0, angle, 0);
             }
->>>>>>> main
             if (gateGlow != null) gateGlow.intensity = PipelineSettings.PointIntensity(2.4f * u, gateGlow.range);
             if (gateLightMaterial != null) gateLightMaterial.SetColor("_EmissionColor", MenuArt.Hex(0xFFD9A0) * (3.2f * u));
         }
@@ -212,10 +207,7 @@ namespace ChessFight.Game
         // The longest the walk can take; MatchLoader's timeout.
         public const float MaxWalkSeconds = 3f;
         const float RunSpeed = 9f, FirstStep = .12f, Stagger = .07f;   // about 2.3 s (10-17: was 4.5 s, too long a wait)
-<<<<<<< HEAD
-=======
         float Speed => hall ? HallRunSpeed : RunSpeed;
->>>>>>> main
 
         readonly (Vector3 at, Vector3 look)[] homes = new (Vector3, Vector3)[Spots];
         readonly Vector3[][] paths = new Vector3[Spots][];
@@ -230,10 +222,7 @@ namespace ChessFight.Game
             if (gateLightMaterial != null) Destroy(gateLightMaterial);
             foreach (var p in pennants) p.Dispose();
             foreach (var m in fireMaterials) if (m != null) Destroy(m);
-<<<<<<< HEAD
-=======
             DisposeHall();
->>>>>>> main
             mason?.Dispose();
         }
 
@@ -253,11 +242,7 @@ namespace ChessFight.Game
                 if (bodies[i] == null || shown[i].Invite || figures[i] == null) continue;
                 float x = lane[i];
                 var home = homes[i].at;
-<<<<<<< HEAD
-                paths[i] = new[]
-=======
                 paths[i] = hall ? HallPath(x, home) : new[]
->>>>>>> main
                 {
                     home,
                     new Vector3(x, Top, 5.0f),            // the stage's back edge
@@ -268,11 +253,7 @@ namespace ChessFight.Game
                     new Vector3(0f, 1.68f, 19.6f),        // through it, into the light
                 };
                 delays[i] = FirstStep + Stagger * order++;
-<<<<<<< HEAD
-                walkSeconds = Mathf.Max(walkSeconds, delays[i] + Length(paths[i]) / RunSpeed);
-=======
                 walkSeconds = Mathf.Max(walkSeconds, delays[i] + RunUp / 2f + Length(paths[i]) / Speed);
->>>>>>> main
             }
             walkSeconds = Mathf.Min(walkSeconds + .15f, MaxWalkSeconds);
         }
@@ -291,8 +272,6 @@ namespace ChessFight.Game
         }
 
         // True when spot i is walking (or hidden for the walk) this frame.
-<<<<<<< HEAD
-=======
         // R603 (승규 "기물 걸어가는 동작을 자연스럽게 해줘"): the old run (MenuArt.Run) went from standing to full speed
         // at once, took about three steps a second at 9 to 10 m/s so the feet slid along the floor, flapped the arms
         // out sideways and turned the body round in one frame at every bend of the path. Now each runner speeds up over
@@ -304,31 +283,10 @@ namespace ChessFight.Game
         const float StepLength = 1.5f;     // metres a step at full speed: about 6.5 steps a second at 10 m/s
         const float LookAhead = 1.1f;      // metres along the path the runner faces
 
->>>>>>> main
         bool TickWalk(int i, float t)
         {
             if (!walking) return false;
             if (shown[i].Invite || paths[i] == null) { bodies[i].SetActive(false); return true; }
-<<<<<<< HEAD
-            float s = (t - walkStart - delays[i]) * RunSpeed;
-            if (s < 0) { MenuArt.Idle(figures[i], t, i, .6f); return true; }
-            var path = paths[i];
-            for (int k = 1; k < path.Length; k++)
-            {
-                float seg = Vector3.Distance(path[k - 1], path[k]);
-                if (s <= seg)
-                {
-                    var at = Vector3.Lerp(path[k - 1], path[k], s / seg);
-                    var dir = path[k] - path[k - 1]; dir.y = 0;
-                    figures[i].Place(at, at + (dir.sqrMagnitude > 1e-4f ? dir : Vector3.forward));
-                    figures[i].Pose(MenuArt.Run(t, i));
-                    return true;
-                }
-                s -= seg;
-            }
-            bodies[i].SetActive(false);   // through the gate
-            return true;
-=======
             float age = t - walkStart - delays[i];
             if (age < 0) { MenuArt.Idle(figures[i], t, i, .6f); return true; }
             // speeding up: the distance under a speed that rises evenly to full over RunUp
@@ -369,7 +327,6 @@ namespace ChessFight.Game
                 Jump = .12f * Mathf.Pow(a, 1.5f) * pace,       // highest in the flight with the legs spread
                 Squash = (.06f * Mathf.Pow(1f - a, 6f) - .025f * a) * pace
             };
->>>>>>> main
         }
 
         // While the party walks in, the camera follows it from behind and closes in
@@ -385,10 +342,7 @@ namespace ChessFight.Game
             // in: follows the walk; out (cancelled): a quick ease back
             cameraBlend = walking ? target : Mathf.MoveTowards(cameraBlend, 0f, Time.unscaledDeltaTime * 1.5f);
             if (cameraBlend <= 0f) return;
-<<<<<<< HEAD
-=======
             if (hall) { HallCamera(ref at, ref look, cameraBlend); return; }   // the gate is behind the camera there
->>>>>>> main
             float u = cameraBlend * cameraBlend * (3f - 2f * cameraBlend);
             var party = GateLook; int count = 0; var sum = Vector3.zero;
             for (int i = 0; i < Spots; i++)

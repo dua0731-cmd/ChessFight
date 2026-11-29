@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ChessFight.Gameplay
 {
-    public sealed class KingRushFinalBoard : Obstacle
+    public sealed class KingRushFinalBoard : MonoBehaviour
     {
         public Transform[] tiles;
         public Transform[] islands;

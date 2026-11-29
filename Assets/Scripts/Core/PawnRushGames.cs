@@ -62,12 +62,9 @@ namespace ChessFight.Network
 
     // F, en passant (spec §4): sixteen statues on a 14 s cycle with staggered offsets. Every position is a
     // function of the shared clock, so a client draws the same statue the host judges, with nothing sent.
-<<<<<<< HEAD
-=======
     //
     // R543: sixteen is five a side's field (the statics here: EnPassantField.Baseline); the number of statues goes with
     // the team's size (EnPassantField.For), the cycle and the window stay.
->>>>>>> main
     public static class EnPassantRules
     {
         public const int Statues = 16;
@@ -77,24 +74,11 @@ namespace ChessFight.Network
         public static readonly float[] Homes = { 6f, 10.4f, 14.8f, 19.2f };
 
         // i row-first: south row first, west column first.
-<<<<<<< HEAD
-        public static StationPoint Home(int i) => new StationPoint(Columns[i % 4], Homes[i / 4]);
-
-        public static float Offset(int i) => ((i * 7) % Statues) / (float)Statues * Period;
-
-        public static float Phase(double time, int i)
-        {
-            double ph = (time + Offset(i)) % Period;
-            if (ph < 0) ph += Period;
-            return (float)ph;
-        }
-=======
         public static StationPoint Home(int i) => EnPassantField.Baseline.Home(i);
 
         public static float Offset(int i) => EnPassantField.Baseline.Offset(i);
 
         public static float Phase(double time, int i) => EnPassantField.Baseline.Phase(time, i);
->>>>>>> main
 
         // Metres south of home at this phase.
         public static float Displacement(float ph)
@@ -111,23 +95,13 @@ namespace ChessFight.Network
         // Capturable: from the end of the dash to the end of the window, plus the host's grace (§1.2).
         public static bool InWindow(float ph, float grace = 0f) => ph >= Dash && ph <= WindowEnd + grace;
 
-<<<<<<< HEAD
-        public static StationPoint Position(double time, int i)
-        {
-            var home = Home(i);
-            return new StationPoint(home.V, home.U - Displacement(Phase(time, i)));
-        }
-=======
         public static StationPoint Position(double time, int i) => EnPassantField.Baseline.Position(time, i);
->>>>>>> main
 
         // A capture: our pawn within reach (flat), diving or fast, while the window is open.
         public static bool Captures(float flatDistance, bool diving, float flatSpeed, float ph) =>
             flatDistance <= Reach && (diving || flatSpeed >= Speed) && InWindow(ph, Grace);
     }
 
-<<<<<<< HEAD
-=======
     // F's statues for a team size (R543, user 11-11: "앙파상 사냥은 사냥감의 개수를 조절해줘"): ten, thirteen, sixteen or
     // nineteen, in rows of four from the south (a last row with fewer stands in the middle); five rows stand 3.3 m
     // apart instead of 4.4 m (a statue's lane is 3.3 m). Their steps are spread over the same 14 s cycle.
@@ -184,7 +158,6 @@ namespace ChessFight.Network
         }
     }
 
->>>>>>> main
     // C, the drawbridge rope (spec §9): one heavy rope, pulled 7 m in all.
     public static class DrawbridgeRope
     {
@@ -192,18 +165,12 @@ namespace ChessFight.Network
 
         // pullers: the team's pawns holding a knot and walking away from the drum (sprinters count 1.8);
         // holders: the other team's pawns holding a knot and walking toward it (0.5 each).
-<<<<<<< HEAD
-        public static float Speed(float pull, float hold)
-        {
-            float net = pull - hold;
-=======
         // R543 (user 11-11: "도개교는 당겨지는 힘(진척도가 올라가는 정도)를 조절해줘"): `worth` is what one pawn's pull or hold
         // counts for (MiniGameScale.RopeForce: 5 / the team's size, 1 as it was), so a small team's rope is lighter and
         // a big team's heavier. The rope never runs faster than MaxSpeed whatever the team.
         public static float Speed(float pull, float hold, float worth = 1f)
         {
             float net = (pull - hold) * worth;
->>>>>>> main
             float v = net > 0f ? Math.Min(MaxSpeed, Factor * (float)Math.Pow(net, Power)) : 0f;
             // One pawn of the team pulling always gets it somewhere (a lone holder never stops it for good).
             return pull >= 1f ? Math.Max(MinSpeed, v) : v;
@@ -211,33 +178,6 @@ namespace ChessFight.Network
     }
 
     // J, the knight's road (R129, replacing the spec's 25 islands and aimed launches): floor only on board squares
-<<<<<<< HEAD
-    // that follow one another by a knight's move, from d1 at the entrance to f8 by the gate; water everywhere
-    // else. A pad in the middle of every square only jumps higher (no direction): the pawn runs the way it wants,
-    // jumps on the pad and dives to reach the next square. Enemy pieces stand on six of the squares; a dive (or a
-    // pad jump) onto one takes it. All six: the gate opens.
-    public static class KnightRoute
-    {
-        public static readonly string[] Squares = { "d1", "b2", "a4", "c5", "e4", "g5", "h7", "f8" };
-        // The pieces to take: on the squares between the first and the last, and what they are.
-        public static readonly string[] PieceSquares = { "b2", "a4", "c5", "e4", "g5", "h7" };
-        public static readonly PieceKind[] PieceKinds = { PieceKind.Pawn, PieceKind.Bishop, PieceKind.Knight, PieceKind.Rook, PieceKind.Queen, PieceKind.King };
-        // The pad's jump: straight up this fast, the pawn's own run carried along (about 1.4 s in the air).
-        public const float PadRadius = .8f, PadUp = 7f, Reach = .9f, Speed = 4.5f, JumpCatch = 2f, SquareSize = 2.05f;
-
-        // Every square a knight's move from the one before.
-        public static bool Joined()
-        {
-            for (int i = 1; i < Squares.Length; i++)
-            {
-                PawnRushBoard.Parse(Squares[i - 1], out int f0, out int r0);
-                PawnRushBoard.Parse(Squares[i], out int f1, out int r1);
-                int df = Math.Abs(f1 - f0), dr = Math.Abs(r1 - r0);
-                if (!(df == 1 && dr == 2 || df == 2 && dr == 1)) return false;
-            }
-            return true;
-        }
-=======
     // that follow one another by a knight's move, water everywhere else. A pad in the middle of every square only
     // jumps higher (no direction): the pawn runs the way it wants, jumps on the pad and dives to reach the next
     // square. Enemy pieces stand on some of the squares; a pawn that comes to stand on a piece's square takes it
@@ -253,7 +193,6 @@ namespace ChessFight.Network
         // from 1.2 m (was 0.9). SquareSize is the square the tub model was made for (MiniGameModels.Laundry scales
         // the model by a road's own width over it).
         public const float PadRadius = 1.1f, PadUp = 7f, Reach = 1.2f, SquareSize = 2.05f;
->>>>>>> main
 
         public static StationPoint Center(string square)
         {
@@ -261,14 +200,6 @@ namespace ChessFight.Network
             return PawnRushBoard.Center(f, r);
         }
 
-<<<<<<< HEAD
-        // The route square a point stands on (within its floor), or -1.
-        public static int SquareAt(StationPoint p)
-        {
-            for (int i = 0; i < Squares.Length; i++)
-            {
-                var c = Center(Squares[i]);
-=======
         // A take. R687 (the user, 11-16: "통 위에 구조물을 쓰러뜨리는 시스템 자체도 왜 이렇게 만든건지 의문이고 유저
         // 입장에서 직관적이지도 않아" -> of two proposals "올라서면 잡힘으로"): as in chess, a piece is taken by moving
         // onto its square - one of our pawns on the piece's tub, however it came there, or its hips within reach of the
@@ -411,24 +342,11 @@ namespace ChessFight.Network
             for (int i = 0; i < Squares.Length; i++)
             {
                 var c = Center(i);
->>>>>>> main
                 if (Math.Abs(p.V - c.V) <= SquareSize * .5f && Math.Abs(p.U - c.U) <= SquareSize * .5f) return i;
             }
             return -1;
         }
 
-<<<<<<< HEAD
-        // A take: our pawn's hips within reach of the piece, diving, fast, or still in the air from a pad jump.
-        public static bool Takes(float flatDistance, bool diving, float flatSpeed, bool padJump) =>
-            flatDistance <= Reach && (diving || flatSpeed >= Speed || padJump);
-    }
-
-    // G, the king escort (spec §5): the sled's road of fifteen board squares to the gate, as one distance s.
-    public static class KingEscortPath
-    {
-        public static readonly string[] Cells = { "d1", "d2", "d3", "c3", "b3", "b4", "b5", "b6", "c6", "d6", "e6", "f6", "f7", "f8", "e8" };
-        public const float GateU = 20.3f;
-=======
         public bool OnKing(StationPoint p)
         {
             var c = KingCenter;
@@ -464,7 +382,6 @@ namespace ChessFight.Network
     public static class KingEscortPath
     {
         public static readonly string[] Cells = { "d1", "d2", "d3", "c3", "b3", "b4", "b5", "b6", "c6", "d6", "e6", "f6", "f7", "f8", "e8" };
->>>>>>> main
         public static readonly string[] Sand = { "b4", "b5", "d6", "e6" };
         // The two rooks in the way: the cell they stand on and the garage they are dragged into.
         public static readonly string[] RookCells = { "c6", "f7" };
@@ -474,75 +391,6 @@ namespace ChessFight.Network
         public static readonly float[] SandSpeed = { 0f, .22f, .42f, .6f, .72f };
         public const float RookDragOne = .6f, RookDragTwo = 1.1f;
 
-<<<<<<< HEAD
-        static StationPoint[] points;
-        static float[] along;
-
-        // The path's corners: every cell's middle, then the gate.
-        public static StationPoint[] Points
-        {
-            get
-            {
-                if (points != null) return points;
-                var list = new List<StationPoint>();
-                foreach (var c in Cells)
-                {
-                    PawnRushBoard.Parse(c, out int f, out int r);
-                    list.Add(PawnRushBoard.Center(f, r));
-                }
-                var last = list[list.Count - 1];
-                list.Add(new StationPoint(last.V, GateU));
-                points = list.ToArray();
-                along = new float[points.Length];
-                for (int i = 1; i < points.Length; i++) along[i] = along[i - 1] + points[i].DistanceTo(points[i - 1]);
-                return points;
-            }
-        }
-
-        public static float Length { get { var p = Points; return along[p.Length - 1]; } }
-
-        // s of the middle of cell i (and of the gate, i = Cells.Length).
-        public static float At(int i) { var p = Points; return along[i]; }
-
-        public static int CellIndex(string name) => Array.IndexOf(Cells, name);
-
-        // The point at s, and which way the road goes there (unit, v and u).
-        public static StationPoint Position(float s, out float dirV, out float dirU)
-        {
-            var p = Points;
-            s = Math.Max(0f, Math.Min(Length, s));
-            int i = 0;
-            while (i < p.Length - 2 && along[i + 1] <= s) i++;
-            float seg = along[i + 1] - along[i];
-            float t = seg > 0f ? (s - along[i]) / seg : 0f;
-            dirV = (p[i + 1].V - p[i].V) / seg;
-            dirU = (p[i + 1].U - p[i].U) / seg;
-            return new StationPoint(p[i].V + (p[i + 1].V - p[i].V) * t, p[i].U + (p[i + 1].U - p[i].U) * t);
-        }
-
-        // A turntable cell: the road bends there (and at the last cell, into the gate).
-        public static bool Turns(int i)
-        {
-            var p = Points;
-            if (i <= 0 || i >= p.Length - 1) return false;
-            float a1 = p[i].V - p[i - 1].V, b1 = p[i].U - p[i - 1].U, a2 = p[i + 1].V - p[i].V, b2 = p[i + 1].U - p[i].U;
-            return Math.Abs(a1 * b2 - b1 * a2) > 1e-3f;
-        }
-
-        public static bool IsSand(float s)
-        {
-            int i = Nearest(s);
-            return i < Cells.Length && Array.IndexOf(Sand, Cells[i]) >= 0;
-        }
-
-        public static int Nearest(float s)
-        {
-            var p = Points;
-            int best = 0;
-            for (int i = 1; i < p.Length; i++) if (Math.Abs(along[i] - s) < Math.Abs(along[best] - s)) best = i;
-            return best;
-        }
-=======
         public static StationPoint[] Points => KingRoad.Baseline.Points;
         public static float Length => KingRoad.Baseline.Length;
         public static float At(int i) => KingRoad.Baseline.At(i);
@@ -553,7 +401,6 @@ namespace ChessFight.Network
         public static int Nearest(float s) => KingRoad.Baseline.Nearest(s);
         public static float RookStop(int k) => KingRoad.Baseline.RookStop(k);
         public static bool Connected() => KingRoad.Baseline.Connected();
->>>>>>> main
 
         // The sled's speed for this many pulling (effective, fractional) on flat or sand.
         public static float Speed(float effective, bool sand)
@@ -565,13 +412,6 @@ namespace ChessFight.Network
             return table[lo] + (table[lo + 1] - table[lo]) * (effective - lo);
         }
 
-<<<<<<< HEAD
-        // Where the sled has to stop for rook k while it is still in the way.
-        public static float RookStop(int k) => At(CellIndex(RookCells[k])) - RookStopShort;
-
-        // Every next cell a king's step from the last (no jumps in the road).
-        public static bool Connected()
-=======
         // R543 (user 11-11: "킹이 움직이는 속도(무게)"): the sled's weight goes with the team. `crew` pushing move it at
         // its full speed (MiniGameScale.KingSledCrew: four as before, three of three, five of six); fewer move it as
         // that share of four did. Each of the other team holding it back takes half a pusher off, as before.
@@ -683,7 +523,6 @@ namespace ChessFight.Network
 
         // Every next cell a king's step from the last (no jumps in the road).
         public bool Connected()
->>>>>>> main
         {
             for (int i = 1; i < Cells.Length; i++)
             {
@@ -693,8 +532,6 @@ namespace ChessFight.Network
             }
             return true;
         }
-<<<<<<< HEAD
-=======
 
         // No square twice, and none beside a square of the road other than the one before and the one after it.
         public bool Apart()
@@ -881,6 +718,5 @@ namespace ChessFight.Network
                 int t = list[i]; list[i] = list[j]; list[j] = t;
             }
         }
->>>>>>> main
     }
 }

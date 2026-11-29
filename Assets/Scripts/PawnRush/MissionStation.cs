@@ -34,11 +34,7 @@ namespace ChessFight.PawnRush
         [SerializeField] Transform gameSocket;
         [SerializeField] Course01Kit kit;
         [SerializeField] int gameIndex = PawnRushMissions.None;
-<<<<<<< HEAD
-        [Tooltip("The standalone palace section supplies its own architectural dressing and promotion layout.")]
-=======
         [Tooltip("The standalone palace section supplies its own architectural dressing (the promotion pad is the course's, R516).")]
->>>>>>> main
         [SerializeField] bool palaceStyle;
 
         public int Team => team;
@@ -50,12 +46,6 @@ namespace ChessFight.PawnRush
         public MiniGameBase Game => gameSocket != null ? gameSocket.GetComponentInChildren<MiniGameBase>(true) : null;
         public Transform Socket => gameSocket;
         public bool PalaceStyle => palaceStyle;
-<<<<<<< HEAD
-        public Color Accent(int forTeam) => Arena.TeamColor(forTeam, palaceStyle);
-        public void SetPalaceStyle(bool value) => palaceStyle = value;
-        // The single-use promotion pad beside the game (R125), made the first time it is asked for in Play (after
-        // Configure: a course built from code at Play adds this component before configuring it).
-=======
         // R543 (user 11-11: "몇 대 몇이냐에 따라 미니게임 규모를 정할거야"): the size the teams started with, which a game
         // built here is scaled to (MiniGameScale: 3 to 6 a side). A section round's stations take it from their section
         // (the round's, the match's "seats"); a station of no section (course 01) plays five a side's game, what there
@@ -73,16 +63,11 @@ namespace ChessFight.PawnRush
         // The single-use promotion pad beside the game (R125), made the first time it is asked for in Play (after
         // Configure: a course built from code at Play adds this component before configuring it). R516 (the user's list,
         // 11-09: "승격발판 다시 넣어야 함"): the palace mini-game sections have it too, in the same place (R312 left it out).
->>>>>>> main
         public StationPromotion Promotion
         {
             get
             {
-<<<<<<< HEAD
-                if (!palaceStyle && promotion == null && Application.isPlaying && gameSocket != null)
-=======
                 if (promotion == null && Application.isPlaying && gameSocket != null)
->>>>>>> main
                 {
                     // One pad by the game instead of the design doc's four placeholder pads (a scene built before
                     // R125 still has those: they go).
@@ -154,18 +139,12 @@ namespace ChessFight.PawnRush
         void Start()
         {
             RaiseSocket();
-<<<<<<< HEAD
-            if (!palaceStyle && Promotion == null) Debug.LogWarning("[PawnRush] 스테이션에 승격 발판을 만들지 못했습니다: " + name);
-=======
             if (palaceStyle) DropDaisRims();
             if (Promotion == null) Debug.LogWarning("[PawnRush] 스테이션에 승격 발판을 만들지 못했습니다: " + name);
->>>>>>> main
             if (Dressing != null && dressing.isActiveAndEnabled) dressing.Installed(gameIndex);
             if (hooked == null) Hook(Game);
         }
 
-<<<<<<< HEAD
-=======
         // 11-22 ("미니게임에 이런 노란 테두리는 다 지워"): a game saved in a mini-game prefab still carries the gold dais rims
         // (Arena.Rim's "Rim W" ... "Rim N E"); a game built now has none (MissionGames.Floor). Pictures only.
         void DropDaisRims()
@@ -182,7 +161,6 @@ namespace ChessFight.PawnRush
             }
         }
 
->>>>>>> main
         void Hook(MiniGameBase game)
         {
             if (hooked != null) hooked.Finished -= OpenGate;
@@ -192,8 +170,6 @@ namespace ChessFight.PawnRush
 
         void OpenGate()
         {
-<<<<<<< HEAD
-=======
             // R704: under the flow rule "모여서 발판" a mini-game room's gate waits for the team on its pad
             // (MiniGameSection.Rules.cs opens it with OpenGateNow). Course 01's stations have no such room.
             if (PawnRushRules.Current.After == PawnRushRules.AfterGather && GetComponentInParent<MiniGameSection>(true) != null) return;
@@ -203,7 +179,6 @@ namespace ChessFight.PawnRush
         // R704: the gather pad's word where the games are judged, or the host's (the course state's gate flag).
         public void OpenGateNow()
         {
->>>>>>> main
             if (gate != null) gate.Open();
         }
 

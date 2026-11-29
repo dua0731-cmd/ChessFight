@@ -19,8 +19,6 @@ namespace ChessFight.Network
     // slower than a weaker one and kept losing the host role to it. So the probe
     // sits again a few times over the first two minutes, mostly in the lobby,
     // and the best time stands: a busy moment can only make a run slower.
-<<<<<<< HEAD
-=======
     //
     // R533 (user 11-10, rule 4: the best PC by "CPU, GPU 통합"): the graphics card is measured too. The host draws
     // the match like everyone else, and a PC that draws it slowly makes a poor host whatever its processor (it steps
@@ -28,7 +26,6 @@ namespace ChessFight.Network
     // 1080p textures, then a one-pixel read that makes the card finish - is timed on the main thread, a few times
     // over the first minutes, and the best time stands as well (HostFitness.GpuFactor). A weak card is told apart from
     // a short first slice, so it is not made to stall for the whole workload.
->>>>>>> main
     public static class HostFitnessProbe
     {
         static double benchMs = -1;
@@ -61,19 +58,6 @@ namespace ChessFight.Network
             thread.Start();
         }
 
-<<<<<<< HEAD
-        // This machine's HostFitness.Base: the benchmark and the hardware, 0 until
-        // the first sitting has finished; it only rises after that. SteamSession adds
-        // the live frame rate itself. Main thread (SystemInfo).
-        public static int BaseScore()
-        {
-            double ms = BenchMs;
-            if (ms != scoredMs) { scoredMs = ms; score = HostFitness.Base(ms, SystemInfo.processorCount, SystemInfo.systemMemorySize, Application.isEditor); }
-            return score;
-        }
-        static double scoredMs = double.NaN;
-        static int score;
-=======
         // This machine's HostFitness.Base: the benchmarks and the hardware, 0 until the first sitting of each has
         // finished; it only rises after that (both keep their best time). SteamSession adds the live frame rate
         // itself. Main thread, every frame (SystemInfo, and the graphics sittings run from here).
@@ -160,7 +144,6 @@ namespace ChessFight.Network
             RenderTexture.active = from;
             pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0, false);
         }
->>>>>>> main
 
         static void Run()
         {

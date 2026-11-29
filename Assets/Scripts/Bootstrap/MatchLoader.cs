@@ -49,8 +49,6 @@ namespace ChessFight.Game
         ThreadPriority loadingPriority;
         bool skipFrame;
         float shownAt, readyAt = -1, matchingSince, gateSince = -1;
-<<<<<<< HEAD
-=======
         // R693: the screen of a match found by random matching waits for the party's walk out of the lobby's gate
         // (the scene loads meanwhile): what it will show once they are through.
         LoadingContent walkContent;
@@ -59,7 +57,6 @@ namespace ChessFight.Game
         bool revealSkip;
         // R596: when this load reached each step (realtime, -1 not yet), for the one line it logs once warmed up.
         float loadedAt = -1, openedAt = -1, warmFrom = -1;
->>>>>>> main
 
         public MatchLoader(NetworkRuntime runtime, Func<double> clock)
         {
@@ -126,11 +123,7 @@ namespace ChessFight.Game
             load = SceneManager.LoadSceneAsync(sceneName);
             phase = Phase.Loading;
             shownAt = Time.unscaledTime;
-<<<<<<< HEAD
-            readyAt = -1;
-=======
             readyAt = loadedAt = openedAt = warmFrom = -1;
->>>>>>> main
             if (load == null)
             {
                 Debug.LogError("[ChessFight] 경기 씬을 불러오지 못했습니다: " + sceneName + " (File > Build Profiles의 씬 목록 확인)");
@@ -180,8 +173,6 @@ namespace ChessFight.Game
                 screen.CancelRequested += () => runtime.Session.Cancel();
                 screen.AddBotRequested += () => runtime.Session.AddRoomBot();
                 screen.StartRequested += () => runtime.Session.StartGame();
-<<<<<<< HEAD
-=======
                 // R533: the manager's buttons on a player's card, with that player's id (LoadingState.Keys).
                 screen.GiveRequested += id => runtime.Session.GiveManager(id);
                 screen.KickRequested += id => runtime.Session.Kick(id);
@@ -194,7 +185,6 @@ namespace ChessFight.Game
                 screen.TeamBotRequested += (team, more) => { if (more > 0) runtime.Session.AddTestBot(team); else runtime.Session.RemoveTestBot(team); };
                 // R624: a Sword Fight piece card confirmed on this screen
                 screen.SwordPickRequested += piece => runtime.Session.PickSword(piece);
->>>>>>> main
                 return screen;
             }
             catch (Exception e)
@@ -250,12 +240,8 @@ namespace ChessFight.Game
                     if (gateSince >= 0) { gateSince = -1; if (stage != null) stage.LeaveGate(); }
                     return;
                 }
-<<<<<<< HEAD
-                if (stage != null && stage.HasGate)
-=======
                 // R694: a room comes up at once (nobody walks anywhere to sit in a room).
                 if (!room && stage != null && stage.HasGate)
->>>>>>> main
                 {
                     if (gateSince < 0) { gateSince = Time.unscaledTime; stage.EnterGate(); }
                     if (!stage.GateEntered && Time.unscaledTime - gateSince < LobbyStage.MaxWalkSeconds) return;
@@ -288,17 +274,6 @@ namespace ChessFight.Game
             // the button from the start, usable once it manages the room it made (R533: the manager, not the host).
             state.ShowAddBot = session.AllowPublicBots && (session.Match == 0 ? session.IsLeader : session.IsManager);
             state.CanAddBot = session.CanAddRoomBot;
-<<<<<<< HEAD
-            // R148: the 폰 러쉬 room's host may start short of twelve (3+ a side, even sides).
-            state.ShowStart = session.EarlyStartMode && session.IsHost && !session.Started;
-            state.CanStart = session.CanStartGame;
-            int white = session.TeamCount(0), black = session.TeamCount(1), min = TeamReservations.MinTeamToStart;
-            state.StartNote = !session.EarlyStartMode || session.Started ? ""
-                : state.CanStart ? (session.IsHost ? $"{white} 대 {black} · 지금 시작할 수 있어요 (12명이 차면 자동으로 시작)" : $"{white} 대 {black} · 방장이 시작할 수 있어요")
-                : white < min || black < min ? $"{white} 대 {black} · 팀마다 {min}명 이상이면 시작할 수 있어요"
-                : white != black ? $"{white} 대 {black} · 두 팀 인원이 같아야 시작할 수 있어요"
-                : $"{white} 대 {black} · 모두 입장하면 시작할 수 있어요";
-=======
             // R148: the room's manager may start short of twelve (3+ a side, even sides). R533: the manager is whoever
             // made the room (or was handed the role), whichever PC hosts it.
             state.ShowStart = session.EarlyStartMode && session.IsManager && !session.Started;
@@ -316,17 +291,12 @@ namespace ChessFight.Game
                 : white < min || black < min ? Loc.F("{0} 대 {1} · 팀마다 {2}명 이상이면 시작할 수 있어요", white, black, min)
                 : white != black ? Loc.F("{0} 대 {1} · 두 팀 인원이 같아야 시작할 수 있어요", white, black)
                 : Loc.F("{0} 대 {1} · 모두 입장하면 시작할 수 있어요", white, black);
->>>>>>> main
             int seconds = Mathf.FloorToInt(Time.unscaledTime - matchingSince);
             state.Clock = $"{seconds / 60:00}:{seconds % 60:00}";
             // R294: a new host in the waiting room says so for a few seconds (who, and why: the best PC).
             state.Step = session.NoteShowing ? session.Note
-<<<<<<< HEAD
-                       : session.JoiningLive ? "진행 중인 경기에 들어가는 중" : Following(session) ? "파티장이 방을 찾는 중" : "상대 팀 찾는 중";
-=======
                        : session.RoomHeld ? Loc.T("끊긴 PC를 정리하는 중")
                        : session.JoiningLive ? Loc.T("나갔던 경기로 돌아가는 중") : Following(session) ? Loc.T("파티장이 방을 찾는 중") : Loc.T("상대 팀 찾는 중");
->>>>>>> main
             state.Clear();
             state.Room = room;
             if (room) FillRoom(state, session);
@@ -398,11 +368,8 @@ namespace ChessFight.Game
         {
             if (id == session.Self) state.Me = state.Teams.Count;
             if (id == session.Host) state.Host = state.Teams.Count;
-<<<<<<< HEAD
-=======
             if (id == session.Manager) state.Manager = state.Teams.Count;
             state.Keys.Add(id);
->>>>>>> main
             state.Teams.Add(team);
             state.Joined.Add(true);
             state.Ready.Add(ready);
@@ -510,8 +477,6 @@ namespace ChessFight.Game
             if (state.SwordPick) FillSwordPicks(state, session);
         }
 
-<<<<<<< HEAD
-=======
         // R624: each player's Sword Fight piece for the entrance screen (State.Keys order): the picks held while the cards
         // are open, everyone's (the leftovers drawn, PickAuto) once they close - the draw the scene's host starts with.
         static void FillSwordPicks(LoadingState state, SteamSession session)
@@ -544,7 +509,6 @@ namespace ChessFight.Game
 
         string Since(float at) => at < 0 ? "-" : (at - shownAt).ToString("0.00") + "초";
 
->>>>>>> main
         // Ready: wait for the host's start time (the session picks it as the host, R502).
         string Wait(SteamSession session, float now)
         {

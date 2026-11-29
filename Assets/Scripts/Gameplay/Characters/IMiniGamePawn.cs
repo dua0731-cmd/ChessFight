@@ -17,11 +17,8 @@ namespace ChessFight.Gameplay
         // The latest move input: world, flat, length 0..1 (zero when there is none).
         Vector3 MoveInput { get; }
         bool SprintHeld { get; }
-<<<<<<< HEAD
-=======
         // The grab button is down now (on the PC that simulates the character): B carries a plank while it is (R528).
         bool GrabHeld { get; }
->>>>>>> main
         // Really sprinting now (held, moving, stamina left, not worn out). The character spends its own stamina
         // for it, holding a rope or not: a game that counts a sprint (C) reads this and spends nothing itself.
         bool Sprinting { get; }
@@ -38,12 +35,9 @@ namespace ChessFight.Gameplay
         // has used (a charge is one use: F counts one capture per charge).
         bool SkillDashing { get; }
         int SkillUses { get; }
-<<<<<<< HEAD
-=======
         // R531: a flight a skill or a cheat drives (the king's call carrying a teammate in, the F1 flight): it may go
         // faster than anything a course does, so the runaway respawn (PawnRushRunaway) leaves it alone.
         bool Carried { get; }
->>>>>>> main
         // When (Time.time) a knight's leap last landed, and where; -1 never.
         float KnightLandedAt { get; }
         Vector3 KnightLandedWhere { get; }
@@ -60,10 +54,6 @@ namespace ChessFight.Gameplay
         // simulates the character, with its driver; true eats the jump.
         public static Func<ICharacterDriver, bool> JumpIntercept;
 
-<<<<<<< HEAD
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => JumpIntercept = null;
-=======
         // The pawn's hands are full with something a game carries for it (B's plank, R528): while true they grip
         // nothing and climb nothing, though the grab button stays down. Called on the PC that simulates the character.
         public static Func<ICharacterDriver, bool> HandsFull;
@@ -74,6 +64,5 @@ namespace ChessFight.Gameplay
             JumpIntercept = null;
             HandsFull = null;
         }
->>>>>>> main
     }
 }

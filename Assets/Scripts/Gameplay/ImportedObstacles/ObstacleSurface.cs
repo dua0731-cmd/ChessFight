@@ -1,16 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
 using ChessFight.Gameplay;
 
 namespace ChessFight.ProtectKing
 {
-    // Shared surface contract only. Each concrete obstacle owns its own tuning.
-    public abstract class ObstacleSurface : Obstacle, IMovingSurface
+    public enum ObstacleSurfaceKind { SpinningDisc, JumpPad, Conveyor }
+
+    public sealed class ObstacleSurface : MonoBehaviour, IMovingSurface
     {
-<<<<<<< HEAD
-        [SerializeField] protected ObstacleContext context;
-        protected bool Running => isActiveAndEnabled && (context == null || context.Running);
-        protected virtual void Awake()
-=======
         public ObstacleSurfaceKind kind;
         [Tooltip("Spinning disc only: turn counter-clockwise seen from above (the default is clockwise), for mirrored pairs.")]
         public bool counterClockwise;
@@ -50,14 +47,13 @@ namespace ChessFight.ProtectKing
             }
         }
         void Awake()
->>>>>>> main
         {
             if (context == null) context = GetComponentInParent<ObstacleContext>();
+            markerOrigins = new Vector3[beltMarkers == null ? 0 : beltMarkers.Length];
+            for (int i = 0; i < markerOrigins.Length; i++) markerOrigins[i] = beltMarkers[i].localPosition;
+            rotorOrigins = new Quaternion[rotors == null ? 0 : rotors.Length];
+            for (int i = 0; i < rotorOrigins.Length; i++) rotorOrigins[i] = rotors[i].localRotation;
         }
-<<<<<<< HEAD
-        public virtual Vector3 PointVelocity(Vector3 point) => Vector3.zero;
-        public virtual Quaternion DeltaRotation => Quaternion.identity;
-=======
 
         public Vector3 VelocityAt(Vector3 worldPosition)
         {
@@ -99,6 +95,5 @@ namespace ChessFight.ProtectKing
             }
         }
         void OnDisable() { lastLaunch.Clear(); }
->>>>>>> main
     }
 }

@@ -28,28 +28,17 @@ namespace ChessFight.Network
         };
         public static readonly string[] Names =
         {
-<<<<<<< HEAD
-            "A 체스판 칠하기", "B 판자 다리 놓기", "C 도개교", "D 캡스턴 성문", "E 종탑 여섯 개",
-=======
             "A 체스판 칠하기", "B 판자 다리 놓기", "C 도개교", "D 캡스턴 성문", "E 종탑",
->>>>>>> main
             "F 앙파상 사냥", "G 킹 호위", "H 체크메이트 몰이", "I 체크 막기", "J 나이트의 길",
         };
         // The picture card's one line (mini-game spec: never more than one line).
         public static readonly string[] Hints =
         {
             "우리 색 칸 위에 1.5초 서 있으면 칠해진다. 우리 색 32칸을 모두 칠하라",
-<<<<<<< HEAD
-            "판자 더미에서 판자를 들고(1초) 다리 끝에 놓아라(1.5초). 10장이면 건넌다",
-            "밧줄 매듭을 잡고(우클릭) 뒤로 걸어 7 m를 당겨라. 질주하면 더 세다",
-            "캡스턴 막대를 화살표 방향으로 밀어 돌리면 쇠살문이 올라간다. 8바퀴",
-            "탑 여섯 개를 올라 꼭대기 종을 모두 울려라",
-=======
             "판자를 잡고(우클릭) 들어 다리 끝 빈자리에 놓아라. 상대 판자도 잡힌다. 10장이면 건넌다",
             "밧줄 매듭을 잡고(우클릭) 뒤로 걸어 7 m를 당겨라. 질주하면 더 세다",
             "캡스턴 막대를 화살표 방향으로 밀어 돌리면 쇠살문이 올라간다. 6바퀴",
             "탑을 올라 꼭대기 종을 모두 울려라",
->>>>>>> main
             "두 칸 전진한 폰이 빛나는 1.2초 안에 다이빙으로 들이받아 잡아라. 16개",
             "밧줄을 잡고(우클릭) 킹의 썰매를 끌어 문까지. 길을 막은 룩은 옆 차고로 끌어 넣어라",
             "우리 폰 둘레 3×3칸이 공격 칸. 킹을 몰아 체크 4번이나 체크메이트로 굳히고 다이빙으로 잡아라",
@@ -57,8 +46,6 @@ namespace ChessFight.Network
             "나이트 길에만 바닥이 있다: 점프대에서 Space로 높이 뛰고 다이빙으로 건너가, 길 위 상대 기물 6개를 다이빙으로 잡아라",
         };
 
-<<<<<<< HEAD
-=======
         // R679 (the user after the 6 vs 6 test: "미니게임 설명 더 확실히 (흑 백 진영 구분 및 미니게임 방법)"): what a
         // section round shows a player who walks into the room (MiniGameSection's briefing card and the line that
         // stays under it). Hints above went to course 01's picture card only, and their counts (32 squares, 10
@@ -78,7 +65,6 @@ namespace ChessFight.Network
             "점프대에서 Space로 높이 뛰어 상대 기물이 있는 통에 올라서면 그 기물을 잡습니다 · 금색 통 둘을 함께 밟으면 물에 잠긴 킹이 떠오릅니다",
         };
 
->>>>>>> main
         // §2.5 groups: pulling, painting, carrying, climbing, diving, chasing, flying.
         public const int GroupPull = 0, GroupPaint = 1, GroupCarry = 2, GroupClimb = 3, GroupDive = 4, GroupChase = 5, GroupFly = 6;
         public static readonly int[] Group =

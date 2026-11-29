@@ -1,12 +1,5 @@
 # 킹러시
 
-<<<<<<< HEAD
-**R117 통합 씬:** `GiantChessCourse`에서 작전실 코스→거인 체스로 이어서 진행한다. `RoyalPalaceCourseTest` 씬/선택 메뉴는 사용자 요청으로 삭제했으며 코스5개 프리팹은 유지한다. [실행](GIANT_CHESS_COURSE.md#r117-작전실-코스와-한-씬으로-연결-2026-11-02).
-
-**R115 윗궁 코스 프리팹:** 최신 첨부의 작전실·금고실·집무실·옷방·천문대5개와 전용 래그돌 시험 씬. [실행/저장/범위](ROYAL_PALACE_COURSES.md). 자동검사 통과·Unity 확인 대기.
-
-=======
->>>>>>> main
 > **(R90, 2026-10-08) 이 문서의 씬은 지웠다.** `KingRush.unity`(옛 캡슐 경기 씬), `KingRushOpening.unity`(R54~R56 코스), `KingRushPrototype.unity`(R52 시험장)는 사용자 요청으로 삭제했고, 로비의 폰 러쉬 경기 씬은 [폰 러시 코스 01](PAWN_RUSH_COURSE01.md)이다. 코드(`Scripts/RagdollLab/KingRush*`, `Gameplay/KingRush`, 빌더)와 구간 프리팹(`Prefabs/KingRushOpening`)은 남겼고, 씬을 다시 만들던 메뉴(King Rush → Open …)만 뺐다. 아래는 기록이다.
 
 ## 최신: R56 왕의 계단과 결승
@@ -176,11 +169,3 @@ Assets/Prototype/PawnRush/Scenes/PawnRushCapsule.unity가 작업 씬입니다. �
 각 장애물은 Docs/PawnRush/OBSTACLE_TEMPLATE.md 양식으로 기획서를 함께 만듭니다.
 맵 구간은 프리팹으로 나눠 두 사람이 같은 씬 파일을 동시에 고치지 않게 합니다.
 ```
-
-## 폰 러쉬 맵 통합 기획 초안 (2026-10-13)
-
-[일반 코스 + 거대한 기물 테마 + 혼합 코스 PDF](PAWN_RUSH_LEVEL_DESIGN.pdf). 5구간 프리팹 랜덤 연결, 기존 장애물 활용, 거인/기보/이스터에그, 폰·나이트·비숍·룩·퀸 코스와 킹 협동 퍼즐을 정리한 러프 기획 v0.2다. 등장 비율·순서·게임 시간·승리/퍼즐 규칙은 확정 전 제안이다.
-
-## 체스 타이머 미니게임 시험장 (R84, 2026-10-17)
-
-[실행·규칙·조작](CHESS_TIMER_MINIGAME.md). `ChessTimerMinigame.unity`에서 Play, Enter 시작. 6대6 타이머 발판/해체 역할 배분을 혼자 시험한다. 경기장은 실행 중 생성되며 온라인/실제 다음 씬 연결은 미구현이다.

@@ -30,12 +30,9 @@ namespace ChessFight.RagdollLab
         public int PressesTimed, PressesLost;
         public string Route;                          // straight or through Steam's relays, and the ping
         public string OwnLead;                        // Pawn Rush: this PC's pawn drawn sooner (P3, F7); empty where not offered
-<<<<<<< HEAD
-=======
         // R521: for the card.
         public int Receivers;                         // the host: the players its last snapshot went to (bots and itself not counted)
         public RouteSummary Routes;                   // Route as numbers (RouteSummary.None where it is not Steam)
->>>>>>> main
     }
 
     /// <summary>R306: this run's "-latencyBefore" (LatencyBefore; a development build's, nothing in a release build), read on
@@ -75,14 +72,6 @@ namespace ChessFight.RagdollLab
     }
 
     /// <summary>
-<<<<<<< HEAD
-    /// R297 (HOST_AUTHORITY P5): a development build's metrics box in a match, F3 to show it - this PC's frame and physics
-    /// step time, its managed allocations and the link's numbers (NetMetrics), for the baselines in VALIDATION. A match
-    /// link adds it (Attach); a release build never does. The physics step is timed from the last script's FixedUpdate
-    /// (this one runs last) to the WaitForFixedUpdate after the step, so the physics loop runs as it always does
-    /// (PhysicsStepProfiler runs it by hand instead, for the command-line load test only). The text is made once a second,
-    /// so the box adds little garbage of its own while it is shown.
-=======
     /// R297 (HOST_AUTHORITY P5): a development build's metrics box in a match - this PC's frame and physics step time, its
     /// managed allocations and the link's numbers (NetMetrics), for the baselines in VALIDATION. A match link adds it
     /// (Attach); a release build never does. R521: F3 first shows a card with the few numbers that say how the match goes
@@ -92,25 +81,12 @@ namespace ChessFight.RagdollLab
     /// the step, so the physics loop runs as it always does (PhysicsStepProfiler runs it by hand instead, for the
     /// command-line load test only). The text is made once a second and drawn in the repaint only, so the box adds little
     /// garbage of its own while it is shown.
->>>>>>> main
     /// </summary>
     [DefaultExecutionOrder(32000)]
     public sealed class NetMetricsOverlay : MonoBehaviour
     {
         // Free in both matches: the lab's own F3 panel is for its test rooms only (LabNetLink, not RealMatch).
         const KeyCode Toggle = KeyCode.F3;
-<<<<<<< HEAD
-        const float Width = 600f, LineHeight = 18f;
-
-        Func<NetMetrics> source;
-        bool shown;
-        readonly string[] lines = new string[10];
-        int lineCount;
-        float frameMs = -1f, statsAt;
-        readonly Stopwatch physics = new Stopwatch();
-        WaitForFixedUpdate afterPhysics;
-        double stepTotal, stepMax, stepAverage, stepLargest;
-=======
         // R521: the card's sizes at 1080p, px (the scale multiplies them).
         const float Margin = 16f, Pad = 16f, HeadHeight = 30f, RowHeight = 32f, LineHeight = 22f, FootHeight = 20f, Gap = 10f;
         const float DotSize = 10f, ChipHeight = 24f, MinWidth = 300f, Corner = 12f;
@@ -164,16 +140,11 @@ namespace ChessFight.RagdollLab
         readonly Stopwatch physics = new Stopwatch();
         WaitForFixedUpdate afterPhysics;
         double stepTotal, stepMax, stepAverage, stepLargest, stepsDue, pace = -1d;
->>>>>>> main
         int steps, stepRate;
         // The managed allocations of a frame (a development build's counter; none in a release build).
         ProfilerRecorder gcAllocated;
         long gcBytes, gcPerFrame = -1;
         int gcFrames, collectionsAtStart;
-<<<<<<< HEAD
-        GUIStyle style;
-        Texture2D panel;
-=======
         // R521: the styles and textures at this scale, and the widths of this second's text.
         float scale;
         GUIStyle panelStyle, nameStyle, noteStyle, valueStyle, headStyle, chipStyle, lineStyle, footStyle, keyStyle;
@@ -181,7 +152,6 @@ namespace ChessFight.RagdollLab
         readonly GUIContent measure = new GUIContent();
         bool measured;
         float cardWidth, linesWidth, valueWidth;
->>>>>>> main
 
         /// <summary>Adds the box to a match link's object in a development build (nothing in a release build).</summary>
         public static NetMetricsOverlay Attach(GameObject on, Func<NetMetrics> source)
@@ -193,24 +163,18 @@ namespace ChessFight.RagdollLab
             return overlay;
         }
 
-<<<<<<< HEAD
-=======
         // GUI only, no GUILayout: no layout pass every frame.
         void Awake() => useGUILayout = false;
 
         static Font MakeFont() => Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 16);
 
->>>>>>> main
         void OnEnable()
         {
             gcAllocated = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             collectionsAtStart = GC.CollectionCount(0);
-<<<<<<< HEAD
-=======
             statsAt = 0d;
             windows = 0;
             fps = pace = -1d;
->>>>>>> main
             if (afterPhysics == null) afterPhysics = new WaitForFixedUpdate();
             StartCoroutine(AfterPhysics());
         }
@@ -221,14 +185,7 @@ namespace ChessFight.RagdollLab
             physics.Reset();
         }
 
-<<<<<<< HEAD
-        void OnDestroy()
-        {
-            if (panel != null) Destroy(panel);
-        }
-=======
         void OnDestroy() => DropTextures();
->>>>>>> main
 
         void FixedUpdate() => physics.Restart();
 
@@ -248,14 +205,6 @@ namespace ChessFight.RagdollLab
 
         void Update()
         {
-<<<<<<< HEAD
-            float dtMs = Mathf.Min(Time.unscaledDeltaTime * 1000f, 250f);
-            frameMs = frameMs < 0f ? dtMs : frameMs + (dtMs - frameMs) * 0.05f;
-            if (gcAllocated.Valid)
-            {
-                gcBytes += gcAllocated.LastValue;
-                gcFrames++;
-=======
             double now = Time.realtimeSinceStartupAsDouble;
             // R521: the box's first frame is mostly the scene's load and the physics steps before it caught up on that load,
             // so measuring starts after it. The second after it is measured but not shown: Unity still runs its first frames
@@ -273,27 +222,10 @@ namespace ChessFight.RagdollLab
                     gcBytes += gcAllocated.LastValue;
                     gcFrames++;
                 }
->>>>>>> main
             }
             bool build = false;
             if (LegacyKeys.Down(Toggle) && !ChatBox.KeysHeld)
             {
-<<<<<<< HEAD
-                shown = !shown;
-                build = shown;
-            }
-            if (Time.realtimeSinceStartup >= statsAt)
-            {
-                statsAt = Time.realtimeSinceStartup + 1f;
-                stepRate = steps;
-                stepAverage = steps > 0 ? stepTotal / steps : 0d;
-                stepLargest = stepMax;
-                gcPerFrame = gcFrames > 0 ? gcBytes / gcFrames : -1;
-                steps = gcFrames = 0;
-                stepTotal = stepMax = 0d;
-                gcBytes = 0;
-                build = shown;
-=======
                 // R521: the card, then the full lines, then nothing.
                 view = view == View.Hidden ? View.Card : view == View.Card ? View.Lines : View.Hidden;
                 build = view != View.Hidden;
@@ -320,7 +252,6 @@ namespace ChessFight.RagdollLab
                 stepTotal = stepMax = stepsDue = 0d;
                 gcBytes = 0;
                 build = view != View.Hidden;
->>>>>>> main
             }
             if (build) Build();
         }
@@ -328,11 +259,6 @@ namespace ChessFight.RagdollLab
         void Build()
         {
             var m = source();
-<<<<<<< HEAD
-            lineCount = 0;
-            var before = LatencyTest.Before;
-            Line($"측정 (F3) · {(m.Host ? "방장" : "참가자")} · {m.Players}명" + (m.Piloted ? $" · 자동 입력 (시드 {m.PilotSeed})" : "")
-=======
             host = m.Host;
             BuildLines(m);
             BuildCard(m);
@@ -345,7 +271,6 @@ namespace ChessFight.RagdollLab
             lineCount = 0;
             var before = LatencyTest.Before;
             Line($"측정 (F3) · {(m.Host ? "물리 담당" : "참가자")} · {m.Players}명" + (m.Piloted ? $" · 자동 입력 (시드 {m.PilotSeed})" : "")
->>>>>>> main
                  + (before.Any ? $" · R306 전 동작 {before.Items}" : ""));
             Line($"프레임 {frameMs:F1} ms · 물리 {stepAverage:F2} ms/스텝 (최대 {stepLargest:F2}) · {stepRate}스텝/초"
                  + $" · 그래픽 대기 {QualitySettings.maxQueuedFrames}프레임 ({SystemInfo.graphicsDeviceType})");
@@ -376,27 +301,6 @@ namespace ChessFight.RagdollLab
         /// <summary>A latency for the box ("-" before the first sample).</summary>
         static string Ms(double ms) => ms < 0d ? "-" : ms.ToString("0.0") + " ms";
 
-<<<<<<< HEAD
-        void OnGUI()
-        {
-            if (!shown || lineCount == 0) return;
-            EnsureStyle();
-            var box = new Rect(12f, 12f, Width, lineCount * LineHeight + 12f);
-            GUI.DrawTexture(box, panel);
-            for (int i = 0; i < lineCount; i++)
-                GUI.Label(new Rect(box.x + 8f, box.y + 6f + i * LineHeight, Width - 16f, LineHeight), lines[i], style);
-        }
-
-        void EnsureStyle()
-        {
-            if (style != null) return;
-            panel = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
-            panel.SetPixel(0, 0, new Color(0.06f, 0.09f, 0.14f, 0.85f));
-            panel.Apply();
-            var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 13);
-            style = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13, wordWrap = false };
-            style.normal.textColor = new Color(0.85f, 0.92f, 1f);
-=======
         /// <summary>R521: the card - the few numbers that say how the match goes online, each graded (NetHealth). The host
         /// keeps the match going for everyone: its frames, its physics against real time, what it sends and its players'
         /// worst ping. A client sees what reaches it: its ping, how long a press takes to show, loss, jitter, the snapshots
@@ -714,7 +618,6 @@ namespace ChessFight.RagdollLab
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
             return texture;
->>>>>>> main
         }
     }
 }

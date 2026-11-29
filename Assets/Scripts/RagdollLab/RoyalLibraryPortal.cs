@@ -12,9 +12,6 @@ namespace ChessFight.RagdollLab
         LabCamera rig; RagdollPawn observed;
         float previousZ, elapsed, savedFov, savedDistance;
         bool revealing;
-<<<<<<< HEAD
-        void Awake() { rig=FindFirstObjectByType<LabCamera>(); }
-=======
         // seoungtest R689: in a Pawn Rush round section there is no lab camera; the veil lifts (with the flash) when this
         // PC's own pawn steps through, for this PC only - each player sees the room revealed as they enter it.
         ChessFight.ProtectKing.RoyalLibraryMatch match; Transform observedFollow;
@@ -30,7 +27,6 @@ namespace ChessFight.RagdollLab
             { veil.SetActive(false); revealing=true; elapsed=0; }
             previousZ=p.z;
         }
->>>>>>> main
         public void ResetPresentation()
         {
             Restore(); observed=null;
@@ -43,10 +39,7 @@ namespace ChessFight.RagdollLab
         }
         void Update()
         {
-<<<<<<< HEAD
-=======
             if(rig==null && match!=null) { RoundReveal(); return; }
->>>>>>> main
             if(rig==null || threshold==null || rig.soloTarget==null) return;
             var pawn=rig.soloTarget;
             Vector3 p=threshold.InverseTransformPoint(pawn.Hips.position);

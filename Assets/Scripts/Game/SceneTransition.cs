@@ -66,8 +66,6 @@ namespace ChessFight.Game
             current.Begin(nextScreen, closeAt, whileCovered, ready, openAt, done);
         }
 
-<<<<<<< HEAD
-=======
         // R842 (user 11-25 "튜토리얼이 끝나고 로비로 넘어갈 때 끊겨 자연스럽게 넘어갈 수 있도록"): to the lobby behind the
         // board, as the intro goes there - the lobby loads while the screen is covered and the board opens on the
         // player's own piece once the lobby has built its stage. The tutorial's end, its Esc leave and its guard use it.
@@ -106,7 +104,6 @@ namespace ChessFight.Game
                 () => new Vector2(.5f, .5f));
         }
 
->>>>>>> main
         void Build()
         {
             var root = RuntimePanels.Create(gameObject, Resources.Load<VisualTreeAsset>("TransitionHud"),

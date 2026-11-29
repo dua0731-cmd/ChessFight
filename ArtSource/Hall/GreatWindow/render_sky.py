@@ -1,10 +1,6 @@
 # The sunset seen through the title hall's great window (10-17, 승규 님: "노을 빛이랑 구름만 블랜더로"):
 # a wide sunset sky (gold at the horizon, peach, rose, lavender blue above) with real volumetric clouds
 # lit from behind by the low sun, rendered in Cycles to one wide image that Unity lays on a far card.
-<<<<<<< HEAD
-# Image 3:1, covering 60 m x 20 m on the card. Usage: blender -b --factory-startup --python render_sky.py -- <out.png> [samples]
-import bpy, math, sys
-=======
 # Image 3:1, covering 60 m x 20 m on the card. Usage: blender -b --factory-startup --python render_sky.py -- <out.png> [samples] [pct] [mode]
 # Modes (11-23, 승규 님: "인트로 화면에 구름 실제로 움직이게"):
 #   full  the old single image, sky and clouds together (perspective, 3072 x 1024)
@@ -15,19 +11,15 @@ import bpy, math, sys
 #         scrolls it round (IntroStage.Vista.cs). The sun is a directional light, so every cloud is lit
 #         the same wherever it drifts. 4:1, one period = 80 m on the card (the card shows 60 m of it).
 import bpy, math, sys, random
->>>>>>> main
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT = args[0]; SAMPLES = int(args[1]) if len(args) > 1 else 64; PCT = int(args[2]) if len(args) > 2 else 100
-<<<<<<< HEAD
-=======
 MODE = args[3] if len(args) > 3 else "full"
 LAYER = MODE in ("far", "mid", "near")
 # One period of a layer in Blender units: the old camera saw 60 card metres as ~358 units at the
 # clouds' distance (150, 100 degree view), so 80 card metres ~ 480 units keeps the clouds their old size.
 PERIOD, LAYER_HEIGHT = 480.0, 120.0
->>>>>>> main
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 sc = bpy.context.scene
 
@@ -89,8 +81,6 @@ def cloud_material(name, seed, dens=2.4):
     th = nt.nodes.new('ShaderNodeMapRange'); th.inputs['From Min'].default_value = .78; th.inputs['From Max'].default_value = .9
     L(add.outputs[0], th.inputs['Value'])
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = dens; L(th.outputs['Result'], mul.inputs[0])
-<<<<<<< HEAD
-=======
     if LAYER:
         # The drifting layers are seen straight on, where noise reaching the box's skin showed as a cloud
         # cut off by a straight edge: fade the density out before the skin (length >= 1 on every face).
@@ -98,7 +88,6 @@ def cloud_material(name, seed, dens=2.4):
         L(ln.outputs['Value'], edge.inputs['Value'])
         keep = nt.nodes.new('ShaderNodeMath'); keep.operation = 'MULTIPLY'; L(th.outputs['Result'], keep.inputs[0]); L(edge.outputs['Result'], keep.inputs[1])
         L(keep.outputs[0], mul.inputs[0])
->>>>>>> main
     vol = nt.nodes.new('ShaderNodeVolumePrincipled'); vol.inputs['Color'].default_value = srgb("fff4ee")
     vol.inputs['Anisotropy'].default_value = .35
     # sunset clouds glow a little of their own: warm rose light from the whole sky
@@ -115,11 +104,6 @@ clouds = [
     (-160, 170, 20, 30, 14, 10), (170, 180, 16, 34, 14, 10), (35, 150, 22, 30, 12, 10), (-95, 160, 30, 26, 12, 9),
     (-30, 140, 24, 26, 12, 9), (100, 150, 34, 24, 10, 8), (-140, 130, 40, 20, 10, 7), (150, 140, 44, 20, 10, 7),
 ]
-<<<<<<< HEAD
-for i, (x, y, z, sx, sy, sz) in enumerate(clouds):
-    bpy.ops.mesh.primitive_cube_add(size=2, location=(x, y, z)); o = bpy.context.active_object
-    o.scale = (sx, sy, sz); o.data.materials.append(cloud_material("Cloud %d" % i, i * 3.7))
-=======
 def layer_clouds(mode):
     # (x, z, sx, sz, density) across one period; z in layer units (0..120 = card 0..20 m, 6 units a metre).
     # Far: low flat banks near the horizon, thinner. Mid: the big billowing ones. Near: higher, rounder puffs.
@@ -146,7 +130,6 @@ elif LAYER:
         for shift in (-PERIOD, 0, PERIOD):
             bpy.ops.mesh.primitive_cube_add(size=2, location=(x + shift, i * 40, z)); o = bpy.context.active_object
             o.scale = (sx, 16, sz); o.data.materials.append(m)
->>>>>>> main
 
 # ---------- the low sun behind the clouds, warm; a soft rose fill from the sky
 sun = bpy.data.lights.new("Sun", 'SUN'); sun.energy = 5.5; sun.color = srgb("ff9e5e")[:3]; sun.angle = math.radians(3)
@@ -163,10 +146,6 @@ sc.camera = co
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True
 sc.cycles.volume_bounces = 2; sc.cycles.max_bounces = 6
 sc.render.resolution_x, sc.render.resolution_y = 3072, 1024; sc.render.resolution_percentage = PCT
-<<<<<<< HEAD
-sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
-sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = OUT
-=======
 if LAYER:
     # Straight on and orthographic, one period wide, the layer's 0..120 units tall; the sky is left out
     # (it still lights the clouds) so only the clouds and their alpha are in the image.
@@ -177,6 +156,5 @@ if LAYER:
 sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
 sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = OUT
 if LAYER: sc.render.image_settings.color_mode = 'RGBA'
->>>>>>> main
 bpy.ops.render.render(write_still=True)
 print("SKY DONE", OUT, flush=True)

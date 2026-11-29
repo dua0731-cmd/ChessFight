@@ -36,12 +36,9 @@ namespace ChessFight.RagdollLab
         void SizeBoard(float cell)
         {
             Cell = cell;
-<<<<<<< HEAD
-=======
             // R655: the floor whole first (a client can be told the host's size with squares already gone): the platform
             // found again must be the scene's box, not one of the boxes round a hole, and the plan below erases anew.
             floor.ClearAll();
->>>>>>> main
             var platform = floor.Platform;
             if (platform == null) { Debug.LogWarning("[SwordFightMatch] no platform found under the scene's centre"); return; }
             float size = SwordBoard.Size * cell;
@@ -174,10 +171,7 @@ namespace ChessFight.RagdollLab
             figures.Clear();
             foreach (var b in bubbles.Values) if (b != null) Destroy(b);
             bubbles.Clear();
-<<<<<<< HEAD
-=======
             bubbleFrom.Clear();
->>>>>>> main
             if (hand != null) Destroy(hand);
             foreach (var p in handPawns) if (p != null) Destroy(p);
             foreach (var f in fxPool) if (f.go != null) Destroy(f.go);
@@ -220,9 +214,6 @@ namespace ChessFight.RagdollLab
             if (whiteMat != null) return;
             whiteMat = Made(SwordFightShapes.Lit("#f3ecdd", 0.48f));
             blackMat = Made(SwordFightShapes.Lit("#2b2522", 0.32f));
-<<<<<<< HEAD
-            bubbleMat = Made(SwordFightShapes.Glow("#cfe8ff", 0.18f));
-=======
             // R645: the shield shader (Resources/SwordFightFx/SwordShield); the old flat glow if it is missing
             var shield = Resources.Load<Shader>("SwordFightFx/SwordShield");
             bubbleMat = Made(shield != null ? new Material(shield) { name = "Sword shield" } : SwordFightShapes.Glow("#cfe8ff", 0.18f));
@@ -233,7 +224,6 @@ namespace ChessFight.RagdollLab
                 bubbleMat.SetFloat("_Lattice", .35f);
             }
             bubbleShader = shield != null;
->>>>>>> main
             pillarMat = Made(SwordFightShapes.Glow("#ffe39a", 0f));
         }
 
@@ -384,24 +374,6 @@ namespace ChessFight.RagdollLab
             return g;
         }
 
-<<<<<<< HEAD
-        void Bubble(SwordFightPawn f, bool on)
-        {
-            bubbles.TryGetValue(f, out var b);
-            if (!on) { if (b != null) b.SetActive(false); return; }
-            if (b == null)
-            {
-                b = SwordFightShapes.Part(PrimitiveType.Sphere, bubbleMat, null, Vector3.zero, Vector3.one * 1.5f);
-                b.name = "Protection bubble";
-                b.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                bubbles[f] = b;
-            }
-            b.SetActive(true);
-            b.transform.position = f.Pawn.Hips.position + Vector3.up * 0.15f;
-            var c = bubbleMat.color;
-            c.a = 0.18f + 0.08f * Mathf.Sin(Time.time * 12f);
-            bubbleMat.color = c;
-=======
         // R645 (11-14, 사용자 "보호막 그래픽 좀 더 좋게 해"): a clear shell with an ivory rim and a faint chessboard
         // lattice (SwordShield) instead of the flat blinking sphere. It snaps out from the piece with a short bright pop
         // (a little past its size, then settles), breathes slightly, and in its last moments thins out and grows a
@@ -453,7 +425,6 @@ namespace ChessFight.RagdollLab
             bubbleBlock.SetFloat(FadeId, Mathf.Clamp01(age / .08f) * (1f - leaving * leaving));
             bubbleBlock.SetFloat(PopId, Mathf.Max(1f - Mathf.Clamp01(age / .3f), rang));
             b.GetComponent<Renderer>().SetPropertyBlock(bubbleBlock);
->>>>>>> main
         }
 
         void StealPillar(SwordFightPawn at)
@@ -563,15 +534,12 @@ namespace ChessFight.RagdollLab
             if (rig == null) return;
             var cam = rig.transform;
             float k = K;
-<<<<<<< HEAD
-=======
             if (Flying)
             {
                 Fly(cam, k, FlyTime);
                 camHeld = false;
                 return;
             }
->>>>>>> main
             bool orbit = view.Phase == SwordPhase.Pick || (view.Phase == SwordPhase.Result && PhaseTime > 1.5);
             if (orbit)
             {
@@ -596,8 +564,6 @@ namespace ChessFight.RagdollLab
             }
         }
 
-<<<<<<< HEAD
-=======
         /// <summary>R645 (11-14, 사용자 "카메라로 맵을 돌아가는 연출을 한 후 인 게임 시작"): the flight round the map at
         /// the start of a lobby match (FlySeconds): from low over the desk on the far side, looking up at the floating board
         /// from beside the book stacks and the lamp, it rises as it circles to high over the board, then swoops down behind
@@ -626,7 +592,6 @@ namespace ChessFight.RagdollLab
             cam.rotation = Quaternion.Slerp(rot, playerRot, blend);
         }
 
->>>>>>> main
         /// <summary>The demo's heavy hits (its hit stop list): a short shake on this screen.</summary>
         void ShakeFor(SfFxKind kind)
         {

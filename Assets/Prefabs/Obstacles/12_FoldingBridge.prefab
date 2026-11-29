@@ -1288,7 +1288,7 @@ Transform:
   m_GameObject: {fileID: 1749160701734388709}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.9, y: -0.15, z: 0}
+  m_LocalPosition: {x: -5.55, y: -0.15, z: 0}
   m_LocalScale: {x: 3, y: 0.3, z: 6}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1520,7 +1520,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &6442198522889552199
 Transform:
   m_ObjectHideFlags: 0
@@ -1801,7 +1801,7 @@ Transform:
   m_GameObject: {fileID: 2289556399092668889}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.9, y: -0.15, z: 0}
+  m_LocalPosition: {x: 5.55, y: -0.15, z: 0}
   m_LocalScale: {x: 3, y: 0.3, z: 6}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2871,15 +2871,28 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 253194480a86ffe44904baf717a96bf1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.FoldingBridge
+  m_EditorClassIdentifier: Assembly-CSharp::ChessFight.ProtectKing.FoldingBridge
   context: {fileID: 137355394170985732}
   LeftPivot: {fileID: 447902591359176875}
   RightPivot: {fileID: 1608288595538073982}
+  OpenDuration: 5
+  WarningDuration: 1.5
+  FoldDuration: 2.5
+  ClosedDuration: 2
   FoldAngle: 70
-  panelMass: 12
-  returnSpring: 150
-  returnDamper: 250
-  maximumFoldSpeed: 45
+  StartDelay: 1
+  Repeat: 1
+  Simultaneous: 1
+  RightDelay: 0.6
+  WarningVisuals:
+  - {fileID: 971774116868433019}
+  - {fileID: 3391137105680939876}
+  WarningFlashRate: 4
+  WarningAudio: {fileID: 5922195280803463010}
+  WarningClip: {fileID: 0}
+  OnWarning:
+    m_PersistentCalls:
+      m_Calls: []
   OnFolding:
     m_PersistentCalls:
       m_Calls: []
@@ -3446,7 +3459,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &6324342652676493911
 Transform:
   m_ObjectHideFlags: 0
@@ -5048,7 +5061,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6896316000931571602}
   serializedVersion: 5
-  m_Mass: 12
+  m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -5063,7 +5076,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 0
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3
@@ -5764,7 +5777,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8388404637379631023}
   serializedVersion: 5
-  m_Mass: 12
+  m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -5779,7 +5792,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 0
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3

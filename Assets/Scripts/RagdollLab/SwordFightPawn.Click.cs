@@ -11,22 +11,13 @@ namespace ChessFight.RagdollLab
         public const float Windup = .16f, ActiveTime = .20f, Recovery = .34f;
         public const float SwingDuration = Windup + ActiveTime + Recovery;
         /// <summary>10-28 (승규 님, a "sword swipes" clip: "좌클릭을 누를 때마다 한 가지 동작으로 칼을 휘두르는게 아니라 여러
-<<<<<<< HEAD
-        /// 방면으로"): each piece's click is a combo of four cuts in different directions (Combos below; the fourth from 10-29). A click during a
-        /// cut or within this long after it takes the next one; a longer pause starts over at the piece's own first cut.</summary>
-=======
         /// 방면으로"): each piece's click was a combo of four cuts in different directions; since R828 every piece has the one
         /// diagonal (OneCut). A click during a cut or within this long after it chains the next one from where the blade is;
         /// a longer pause starts over from the guard.</summary>
->>>>>>> main
         public const float ComboWindow = .6f;
         public float SwingAge { get; private set; } = 99f;
         /// <summary>Which cut of its piece's combo the click cut is (0 = the piece's own first cut).</summary>
         public int ComboStep { get; private set; }
-<<<<<<< HEAD
-        Vector3 swingDirection = Vector3.forward, bufferedAim, previousGrip, previousClickTip;
-        readonly HashSet<SwordFightPawn> hitThisSwing = new HashSet<SwordFightPawn>();
-=======
         Vector3 swingDirection = Vector3.forward, bufferedAim, previousGrip, previousBlade = Vector3.forward;
         readonly HashSet<SwordFightPawn> hitThisSwing = new HashSet<SwordFightPawn>();
         // R670 (승규 님 11-15, a clip of the queen spun with the mouse while cutting: "마우스를 빠르게 움직이면서 칼을 휘두르면
@@ -76,7 +67,6 @@ namespace ChessFight.RagdollLab
         float pull, biteLeft;
         /// <summary>How many hits have caught this fighter's blade (the checks).</summary>
         public int Bites { get; private set; }
->>>>>>> main
         float inputBuffer, sinceSwing = 99f;
         int comboPiece = -1;
         bool wasActive;
@@ -100,21 +90,15 @@ namespace ChessFight.RagdollLab
         float Settle => Mathf.Clamp01((windup - style.Windup) / .3f);
 
         void CancelClickSwing()
-<<<<<<< HEAD
-        { inputBuffer = 0; SwingAge = 99f; sinceSwing = 99f; wasActive = false; hitThisSwing.Clear(); Pawn.BodyTurn = 0f; }
-=======
         {
             inputBuffer = 0; SwingAge = 99f; sinceSwing = 99f; wasActive = false; hitThisSwing.Clear();
             Pawn.BodyTurn = 0f; Pawn.FaceHoldRate = 0f; pull = 0f; biteLeft = 0f; snapping = false; snapSaved = 0f;
         }
->>>>>>> main
 
         /// <summary>A click while a cut runs waits for its blade to go through (the next cut of the combo) instead of being
         /// dropped.</summary>
         float ClickBuffer => .13f + (ClassicControls && Attacking ? Mathf.Max(0f, windup + style.Active - SwingAge) : 0f);
 
-<<<<<<< HEAD
-=======
         /// <summary>R830: the blade is going through a cut now, on this screen (SwordSlashTrail draws its afterimage):
         /// where the cut is run, from the end of its windup until its blade has gone through; where it is only seen, while
         /// the blade turns as fast as a cut (remoteCut, the same test as the swing's whoosh).</summary>
@@ -130,7 +114,6 @@ namespace ChessFight.RagdollLab
             }
         }
 
->>>>>>> main
         /// <summary>A skill takes the sword: a click cut still running stops (without the step's input dropped, as StopCombat does).</summary>
         internal void CancelSwing() { if (ClassicControls) CancelClickSwing(); }
 
@@ -142,13 +125,6 @@ namespace ChessFight.RagdollLab
             bool through = Attacking && SwingAge >= windup + style.Active;
             if (inputBuffer > 0 && (!Attacking || through))
             {
-<<<<<<< HEAD
-                fromLine = Attacking ? SwingLine(SwingAge) : IdleLine();
-                fromArm = ArmLine(ClickBladeDirection());
-                ChestChannels(out fromLean, out fromTwist, out fromRoll);
-                fromBody = Attacking ? Pawn.BodyTurn : 0f;
-                float carried = through ? CutLength - SwingAge : 0f;
-=======
                 // R670: kept against the way the body faces, not the world: the body turns to the new cut through its
                 // windup, and a line left where the world had it would be passed through by the turning body.
                 Vector3 lineNow = Attacking ? SwingLine(SwingAge) : IdleLine(), armNow = ArmLine(ClickBladeDirection());
@@ -158,7 +134,6 @@ namespace ChessFight.RagdollLab
                 fromBody = Attacking ? Pawn.BodyTurn : 0f;
                 // R812: the rest of the recovery as long as it would still take (slower after a snap), not its lines.
                 float carried = through ? (CutLength - SwingAge) / RecoveryPace : 0f;
->>>>>>> main
                 bufferedAim.y = 0;
                 swingDirection = bufferedAim.sqrMagnitude > .01f ? bufferedAim.normalized : Pawn.Facing;
                 var combo = ComboOf(Pawn.Piece);
@@ -167,27 +142,6 @@ namespace ChessFight.RagdollLab
                 style = combo[ComboStep];
                 windup = style.Windup + carried;
                 SwingAge = 0; Swings++; inputBuffer = 0; Protection = 0;
-<<<<<<< HEAD
-                hitThisSwing.Clear(); wasActive = false;
-            }
-            inputBuffer = Mathf.Max(0, inputBuffer - dt);
-            if (!Attacking) { Pawn.BodyTurn = 0f; sinceSwing += dt; StepOffArm(dt); return; }
-            sinceSwing = 0f;
-            SwingAge += dt;
-            Pawn.BodyTurn = SwingPhase(fromBody, style.BodyUp, style.BodyThrough);
-            bool active = SwingAge >= windup && SwingAge <= windup + style.Active;
-            Vector3 grip = ClickGrip(), tip = grip + ClickBladeDirection() * .88f;
-            if (active)
-            {
-                if (!wasActive) { previousGrip = grip; previousClickTip = tip; SwingSound(); }
-                for (int s = 0; s <= 3; s++)
-                    DetectClickHit(Vector3.Lerp(previousGrip, grip, s / 3f), Vector3.Lerp(previousClickTip, tip, s / 3f));
-            }
-            previousGrip = grip; previousClickTip = tip; wasActive = active;
-            StepOffArm(dt);
-        }
-
-=======
                 hitThisSwing.Clear(); wasActive = false; pull = 0f; biteLeft = 0f; snapping = false; snapSaved = 0f;
                 BladeSeenMoving();   // R813: where the cut is run, its pose moves from this step
             }
@@ -355,7 +309,6 @@ namespace ChessFight.RagdollLab
             return right * local.x + Vector3.up * local.y + ahead * local.z;
         }
 
->>>>>>> main
         /// <summary>The free arm through the cuts: taken over from the walk as a cut starts and handed back once the last
         /// one is done, and between them eased after where it should be (a moment behind, as a loose arm is).</summary>
         void StepOffArm(float dt)
@@ -404,11 +357,7 @@ namespace ChessFight.RagdollLab
             {
                 bool cutting = Quaternion.Angle(lastRemoteTurn, remoteRotation) / dt > 200f;
                 // The swing's whoosh where this fighter's cuts are only seen: as its blade starts moving like one.
-<<<<<<< HEAD
-                if (cutting && remoteCut <= 0f && ClassicControls && Alive && Pawn.State == PawnState.Active) SwingSound();
-=======
                 if (cutting && remoteCut <= 0f && ClassicControls && Alive && Pawn.State == PawnState.Active) { SwingSound(); BladeSeenMoving(); }
->>>>>>> main
                 remoteCut = cutting ? .2f : Mathf.Max(0f, remoteCut - dt);
                 lastRemoteTurn = remoteRotation;
                 remoteOffArm = Mathf.MoveTowards(remoteOffArm, remoteCut > 0f ? 1f : 0f, dt / (remoteCut > 0f ? .2f : .3f));
@@ -420,26 +369,17 @@ namespace ChessFight.RagdollLab
 
         /// <summary>10-29 (승규 님: "칼이 휘두를 때 sfx 넣어줘"): the piece's own sword whoosh as a click cut's blade starts
         /// going through (Resources/SwordFightSkillSfx/Swing + piece), a little higher or lower each time so a combo's
-<<<<<<< HEAD
-        /// four cuts are not one sound four times over.</summary>
-        void SwingSound() =>
-            SwordFightSkillSfx.Moment("Swing" + Pawn.Piece, Hand.position, Skills, Random.Range(.92f, 1.08f));
-=======
         /// four cuts are not one sound four times over. R808: at its own level for this screen's player's cuts, under it
         /// and quieter further off for everyone else's (SwordFightSkillSfx.Heard): with 9 players every cut's whoosh was
         /// as loud on every screen as one's own.</summary>
         void SwingSound() =>
             SwordFightSkillSfx.Moment("Swing" + Pawn.Piece, Hand.position, Skills, Random.Range(.92f, 1.08f),
                 SwordFightSkillSfx.Heard(Hand.position, SwordFightSkillSfx.Viewer(Pawn)));
->>>>>>> main
 
         void DetectClickHit(Vector3 start, Vector3 end)
         {
             if (!Attacking) return;   // stopped this step (a parried cut)
-<<<<<<< HEAD
-=======
             HitShells(start, end);
->>>>>>> main
             int count = Physics.OverlapCapsuleNonAlloc(start, end, .15f, overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
@@ -447,59 +387,24 @@ namespace ChessFight.RagdollLab
                 if (!RagdollPawn.ColliderOwner.TryGetValue(c, out var target) || target == Pawn ||
                     target.Team == Pawn.Team || c.GetComponent<SwordBladeContact>() != null) continue;
                 var victim = target.GetComponent<SwordFightPawn>();
-<<<<<<< HEAD
-                if (victim == null || !victim.Alive || victim.Protection > 0 || !hitThisSwing.Add(victim)) continue;
-                // A king in its guard (the skill test scene) takes the cut and answers it.
-                if (victim.Skills != null && victim.Skills.Parry(this, c.ClosestPoint(Hand.position))) { HitFlash = .1f; CancelClickSwing(); return; }
-=======
                 // A piece under its respawn protection takes no cut (its shell stops the blade first: HitShells).
                 if (victim == null || !victim.Alive || victim.Protection > 0 || !hitThisSwing.Add(victim)) continue;
                 // A king in its guard (the skill test scene) takes the cut and answers it.
                 if (victim.Skills != null && victim.Skills.Parry(this, c.ClosestPoint(Hand.position))) { HitFlash = StrikeFlash; CancelClickSwing(); return; }
->>>>>>> main
                 Vector3 away = target.Hips.position - Pawn.Hips.position; away.y = 0;
                 CutPush(away.normalized, out Vector3 push, out Vector3 topple);
                 target.TakeHit(push * SameFall(target), .65f, 0, true);
                 // The upper body goes on a little faster the way the blade went than the hips, so it falls that way.
                 if (!target.NetworkPuppet)
                     for (int b = (int)BodyId.Chest; b <= (int)BodyId.HandR; b++) target.bodies[b].linearVelocity += topple * target.PushScale * SameFall(target);
-<<<<<<< HEAD
-                victim.StopCombat(); victim.FlashHit(.14f); HitFlash = .1f; HitsLanded++;
-=======
                 // R808: the cut's own cutter goes with it (the hit sound and effect know whose it was on this machine).
                 victim.StopCombat(); victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
                 // R670: the blade is caught in the piece it cut (StepClickSwing).
                 biteLeft = BiteTime; Bites++;
->>>>>>> main
                 RaiseStruck(this, victim);
             }
         }
 
-<<<<<<< HEAD
-        /// <summary>10-29 (승규 님: "칼을 휘두르는 방향에 따라 상대가 그쪽 방향으로 넘어지거나"): a click cut's hit, the way its
-        /// blade was going where it struck instead of always ahead. A sweep throws the victim sideways the way it went, a
-        /// chop from above drives it down where it stands (less far, barely lifted), a rising cut lifts it up and back, a
-        /// thrust shoves it straight back. Then (승규 님: "날아가는 범위를 줄여주고") less far than the old 3.4 m/s: a heavy
-        /// 2.3 m/s along the ground; <paramref name="topple"/> is the extra the upper body gets that way, so it falls toward
-        /// it.</summary>
-        void CutPush(Vector3 away, out Vector3 push, out Vector3 topple)
-        {
-            // The tip's way round now; a thrust barely turns its blade, so then the way it points.
-            Vector3 move = SwingLine(SwingAge + .02f) - SwingLine(SwingAge - .01f);
-            Vector3 blade = SwingLine(SwingAge);
-            bool thrust = style.ArmDrawn != Vector3.zero && move.magnitude < .12f;
-            Vector3 way = thrust ? blade : move.normalized;
-            Vector3 flat = way; flat.y = 0f;
-            // Too steep to say which side (a chop straight down): the way the cut faces, then away from the cutter.
-            if (flat.sqrMagnitude < .04f) flat = swingDirection * .7f + away * .3f;
-            flat.Normalize();
-            // Never back into the cutter: a cut's far end can curl toward it.
-            if (Vector3.Dot(flat, away) < -.2f) flat = (flat + away * 1.2f).normalized;
-            float down = Mathf.Clamp01(-way.y), up = Mathf.Clamp01(way.y);
-            float along = 2.3f * (1f - .35f * down);
-            push = flat * along + Vector3.up * (.7f - .5f * down + 1f * up);
-            topple = flat * 1f + Vector3.down * (.8f * down);
-=======
         /// <summary>R808 (승규 님 11-23: "피격을 해도 허공을 가로지르는 것 같음"; a cut on a piece just back on the board went
         /// through it without a sound): the shells of the foes under their respawn protection - ShellRadius about their
         /// hips, as SwordFightMatch draws the bubble - that this line of the blade meets. Each stops this cut once
@@ -545,7 +450,6 @@ namespace ChessFight.RagdollLab
             flat.Normalize();
             push = flat * 2.3f + Vector3.up * .6f;
             topple = flat * 1f;
->>>>>>> main
         }
 
         Vector3 ClickBladeDirection()
@@ -557,11 +461,7 @@ namespace ChessFight.RagdollLab
             return AboveFloor(grip, ClearOfBody(grip, dir));
         }
 
-<<<<<<< HEAD
-        Vector3 IdleLine() => (Quaternion.AngleAxis(-25f, Vector3.up) * Pawn.Facing + Vector3.up * .35f).normalized;
-=======
         Vector3 IdleLine() => (Quaternion.AngleAxis(-25f, Vector3.up) * BodyAhead + Vector3.up * .35f).normalized;
->>>>>>> main
 
         /// <summary>The piece's own cut (SwingStyle) at <paramref name="age"/>: the blade brought from where it was (the guard,
         /// or where the last cut ended) to the cut's first line through the windup, along its lines through the cut, then
@@ -571,11 +471,7 @@ namespace ChessFight.RagdollLab
         {
             var keys = style.Keys;
             if (age < windup)
-<<<<<<< HEAD
-                return Via(fromLine, IdleLine(), SwingWorld(keys[0]), Settle, Smooth(Mathf.Max(0f, age) / windup),
-=======
                 return Via(BodyWorld(fromLine), IdleLine(), SwingWorld(keys[0]), Settle, Smooth(Mathf.Max(0f, age) / windup),
->>>>>>> main
                     SwingWorld(keys[0] + (keys[0] - keys[1]).normalized * .5f));
             if (age < windup + style.Active)
             {
@@ -654,8 +550,6 @@ namespace ChessFight.RagdollLab
         // 10-29 (승규 님: "다 0.68초에 맞춰", then "폰만 기존 0.56초로"): every piece's cuts now take 0.68 s in all (windup +
         // cut + recovery), each piece keeping its own split of it (the knight's quick windup, the rook's long cut) - but
         // the pawn's, which stay its own quick 0.56 s.
-<<<<<<< HEAD
-=======
         // R808 (승규 님 11-23, after the online play's "피격을 해도 허공을 가로지르는 것 같음": "베기 속도를 올리는 것도" →
         // the windup only, "같이 넣어줘"): every windup about 30% shorter, none under 0.1 s (king .20 → .14, queen, rook
         // and bishop .17 → .12, knight .13 → .10, pawn .12 → .10), the time taken off given to the recovery. A first cut
@@ -664,7 +558,6 @@ namespace ChessFight.RagdollLab
         // pass (Active) is unchanged: faster, it would go through a piece in even less time (Docs/GameModes/SwordFight/
         // HIT_FEEL_ONLINE_2026-11-23.md). With less windup the body has less time to turn to a cut aimed far round
         // (FaceTurnRate): 108 degrees at .12 s where it was 153 at .17.
->>>>>>> main
         /// <summary>A piece's swing (10-25, 승규 님: "기물별로 휘두르는 모션을 따로" - the table: king's overhead chop, queen's
         /// diagonal, rook's waist sweep, bishop's rising cut, knight's chop-and-hook, pawn's thrust). Where it hits is
         /// just where its blade goes (the cut sweeps the blade's line), so a wide sweep reaches wide and a thrust far -
@@ -677,12 +570,9 @@ namespace ChessFight.RagdollLab
             /// <summary>The chest's turn (+ toward the sword hand) at the top of the windup and at the end of the cut, and
             /// its lean forward (+) into the cut and back (-) in the windup.</summary>
             public float TwistUp, TwistThrough, LeanIn, LeanBack;
-<<<<<<< HEAD
-=======
             // R828: the one cut left (OneCut) is a plain cut, so nothing sets the thrust, draw, snap and two-hand options
             // below any more; they stay (and the code that reads them) for a cut that needs them again.
 #pragma warning disable CS0649
->>>>>>> main
             /// <summary>A thrust's arm (the swing's frame): drawn back here through the windup while the blade already
             /// points ahead, then driven out along the blade through the first part of the cut. Zero: the arm keeps to
             /// the blade's line, as for a cut.</summary>
@@ -697,10 +587,7 @@ namespace ChessFight.RagdollLab
             public bool Snap;
             /// <summary>10-29: both hands on the hilt (the free arm reaches to it, OffArmLine) from the windup through the cut.</summary>
             public bool TwoHands;
-<<<<<<< HEAD
-=======
 #pragma warning restore CS0649
->>>>>>> main
         }
 
         /// <summary>Lines round an arc in the plane of ahead and <paramref name="side"/>: 0 ahead, 90 along side.</summary>
@@ -716,259 +603,12 @@ namespace ChessFight.RagdollLab
             return keys;
         }
 
-<<<<<<< HEAD
-        static readonly SwingStyle KingSwing = new SwingStyle
-        {
-            // Heavy and nearly upright: raised high over the head, brought straight down (15 degrees off upright).
-            // 10-29 (승규 님: "킹 베는 동작이 좀 느려"): every king cut .26 / .18 / .40 -> .20 / .15 / .32 (0.84 s -> 0.67 s).
-            Windup = .20f, Active = .15f, Recovery = .33f,
-            Keys = Arc(new Vector3(.27f, 1f, 0f), 115f, -55f, 6), TwistUp = 6f, TwistThrough = -6f, LeanIn = 18f, LeanBack = -6f,
-        };
-=======
->>>>>>> main
         static readonly SwingStyle QueenSwing = new SwingStyle
         {
             // Quick and wide: raised high out over the sword shoulder, cut down across the body to the far hip (45 degrees)
             // with the body turning through it. 10-25 (승규 님: "퀸 너무 까딱까딱 거려 좀 멋있게"): it was drawn back behind
             // the shoulder, into the head, and the body check threw it from side to side; now it is raised high and upright
             // beside the head (its pommel hangs down the body's side, clear of it) and the body turns through the cut.
-<<<<<<< HEAD
-            Windup = .17f, Active = .18f, Recovery = .33f,
-            Keys = Arc(new Vector3(.6f, 1f, 0f), 100f, -65f, 8), TwistUp = 15f, TwistThrough = -20f, LeanIn = 12f, LeanBack = -4f,
-            BodyUp = 0f, BodyThrough = -45f,
-        };
-        static readonly SwingStyle RookSwing = new SwingStyle
-        {
-            // Waist high, a half circle from the sword side round the front to the far side: slow, but it sweeps wide. The
-            // hand sits against the wide body, so the body turns with the blade and carries the hand round.
-            // 10-29 (승규 님: "룩도 좀 느려"): every rook cut .22 / .26 / .40 -> .17 / .21 / .32 (0.88 s -> 0.70 s).
-            Windup = .17f, Active = .20f, Recovery = .31f,
-            Keys = Arc(new Vector3(1f, -.08f, 0f), 95f, -95f, 8), TwistUp = 15f, TwistThrough = -15f, LeanIn = 6f, LeanBack = 0f,
-            BodyUp = 80f, BodyThrough = -85f,
-        };
-        static readonly SwingStyle BishopSwing = new SwingStyle
-        {
-            // The queen's line the other way: drawn down to the far hip with the body turned away, then cut up across the
-            // body to high and upright beside the head as the body turns back through it (10-25, 승규 님: "비숍도
-            // 마찬가지로" - the queen's sweep and body turn).
-            Windup = .17f, Active = .18f, Recovery = .33f,
-            Keys = Arc(new Vector3(.6f, 1f, 0f), -65f, 100f, 8), TwistUp = -18f, TwistThrough = 15f, LeanIn = 4f, LeanBack = 8f,
-            BodyUp = -40f, BodyThrough = 30f,
-        };
-        static readonly SwingStyle KnightSwing = new SwingStyle
-        {
-            // A kukri's chop (10-25, 승규 님: "나이트는 휘두르는 게 쿠크리 처럼"): the blade cocked back over the sword
-            // shoulder with the elbow drawn back, a short chop that speeds up into the hit (the wrist snapping the heavy belly
-            // through) down across the front, then a draw - the blade pulled back toward the far hip along its edge.
-            Windup = .13f, Active = .22f, Recovery = .33f,
-            Keys = new[]
-            {
-                new Vector3(.35f, .55f, -.75f), new Vector3(.35f, .9f, .1f), new Vector3(.2f, .5f, .85f), new Vector3(0f, -.15f, 1f),
-                new Vector3(-.25f, -.55f, .8f), new Vector3(-.4f, -.65f, .4f),
-            },
-            TwistUp = 15f, TwistThrough = -25f, LeanIn = 20f, LeanBack = -6f,
-            BodyUp = 30f, BodyThrough = -30f,
-            ArmDrawn = new Vector3(.55f, .35f, -.6f), ArmPull = new Vector3(.3f, -.75f, -.35f), Snap = true,
-        };
-        static readonly SwingStyle PawnSwing = new SwingStyle
-        {
-            // A straight thrust ahead (the pawn only goes forward), lifting a little at its end.
-            Windup = .12f, Active = .14f, Recovery = .30f,
-            Keys = new[] { new Vector3(.05f, .12f, 1f), new Vector3(0f, .04f, 1f), new Vector3(0f, .1f, 1f), new Vector3(0f, .42f, .9f) },
-            TwistUp = 20f, TwistThrough = -12f, LeanIn = 22f, LeanBack = -10f,
-            ArmDrawn = new Vector3(.35f, -.7f, -.45f),
-        };
-
-        // 10-28: each piece's second and third cuts (ComboWindow). Every cut of a combo keeps its piece's pace, so the
-        // balance chosen on 10-25 (reach by where the blade goes, evened out by pace) is unchanged; only the direction
-        // changes from click to click, as in the clip (a rising cut, one down from above, one across).
-        static readonly SwingStyle KingRise = new SwingStyle
-        {
-            // Up from the low far side to high on the sword side, the heavy blade dragged up through the front.
-            Windup = .20f, Active = .15f, Recovery = .33f,
-            Keys = Arc(new Vector3(.45f, 1f, 0f), -60f, 105f, 8), TwistUp = -15f, TwistThrough = 12f, LeanIn = 6f, LeanBack = 6f,
-            BodyUp = -35f, BodyThrough = 25f,
-        };
-        static readonly SwingStyle KingSweep = new SwingStyle
-        {
-            // The finisher: a waist-high sweep from the sword side round the front, the whole body turned through it.
-            Windup = .20f, Active = .15f, Recovery = .33f,
-            Keys = Arc(new Vector3(1f, -.12f, 0f), 95f, -95f, 8), TwistUp = 15f, TwistThrough = -15f, LeanIn = 8f, LeanBack = 0f,
-            BodyUp = 75f, BodyThrough = -80f,
-        };
-        static readonly SwingStyle QueenRise = new SwingStyle
-        {
-            // Back up the way the first came down, flatter: from low on the far side to high out on the sword side.
-            Windup = .17f, Active = .18f, Recovery = .33f,
-            Keys = Arc(new Vector3(1f, .7f, 0f), -70f, 95f, 8), TwistUp = -18f, TwistThrough = 15f, LeanIn = 4f, LeanBack = 8f,
-            BodyUp = -45f, BodyThrough = 35f,
-        };
-        static readonly SwingStyle QueenSweep = new SwingStyle
-        {
-            // Chest high and flat, from the sword side round to the far side.
-            Windup = .17f, Active = .18f, Recovery = .33f,
-            Keys = Arc(new Vector3(1f, .12f, 0f), 90f, -85f, 8), TwistUp = 18f, TwistThrough = -20f, LeanIn = 8f, LeanBack = -2f,
-            BodyUp = 55f, BodyThrough = -65f,
-        };
-        static readonly SwingStyle RookBack = new SwingStyle
-        {
-            // The sweep back: from the far side round the front to the sword side, the body turned the other way.
-            Windup = .17f, Active = .20f, Recovery = .31f,
-            Keys = Arc(new Vector3(1f, -.08f, 0f), -95f, 95f, 8), TwistUp = -15f, TwistThrough = 15f, LeanIn = 6f, LeanBack = 0f,
-            BodyUp = -85f, BodyThrough = 80f,
-        };
-        static readonly SwingStyle RookCleave = new SwingStyle
-        {
-            // 10-29 (승규 님: "지금 동작 3번 4번 아래 위로 휘두르는데 다르게 휘두르게 해"; it was a straight slam down): a heavy
-            // slanting cleave, lifted to shoulder height on the sword side where the sweep back ended and driven down across
-            // the front to low on the far side, flatter than the king's or queen's diagonals, the wide body turning through.
-            Windup = .17f, Active = .20f, Recovery = .31f,
-            Keys = Arc(new Vector3(1f, .55f, 0f), 105f, -80f, 8), TwistUp = 15f, TwistThrough = -18f, LeanIn = 14f, LeanBack = -4f,
-            BodyUp = 70f, BodyThrough = -70f,
-        };
-        static readonly SwingStyle BishopFall = new SwingStyle
-        {
-            // The other half of its diagonal: from high on the sword side down across the body to the far hip.
-            Windup = .17f, Active = .18f, Recovery = .33f,
-            Keys = Arc(new Vector3(.6f, 1f, 0f), 100f, -65f, 8), TwistUp = 15f, TwistThrough = -20f, LeanIn = 12f, LeanBack = -4f,
-            BodyUp = 0f, BodyThrough = -45f,
-        };
-        static readonly SwingStyle BishopCross = new SwingStyle
-        {
-            // The other diagonal, backhand: from high on the far side down across to low on the sword side (the two
-            // diagonals make the bishop's X).
-            Windup = .17f, Active = .18f, Recovery = .33f,
-            Keys = Arc(new Vector3(-.6f, 1f, 0f), 95f, -65f, 8), TwistUp = -20f, TwistThrough = 15f, LeanIn = 10f, LeanBack = -4f,
-            BodyUp = -55f, BodyThrough = 35f,
-        };
-        static readonly SwingStyle KnightRise = new SwingStyle
-        {
-            // Back up from the far hip where the draw ended, snapping up across the front to high on the sword side.
-            Windup = .13f, Active = .22f, Recovery = .33f,
-            Keys = new[]
-            {
-                new Vector3(-.45f, -.6f, .5f), new Vector3(-.35f, -.25f, .95f), new Vector3(0f, .15f, 1f),
-                new Vector3(.35f, .5f, .8f), new Vector3(.55f, .8f, .2f),
-            },
-            TwistUp = -20f, TwistThrough = 20f, LeanIn = 6f, LeanBack = 4f,
-            BodyUp = -35f, BodyThrough = 30f, Snap = true,
-        };
-        static readonly SwingStyle KnightHook = new SwingStyle
-        {
-            // The knight's L: a flat hook in from the sword side across the front, then dropped down and drawn back.
-            Windup = .13f, Active = .22f, Recovery = .33f,
-            Keys = new[]
-            {
-                new Vector3(.9f, .3f, .25f), new Vector3(.55f, .3f, .8f), new Vector3(0f, .25f, 1f),
-                new Vector3(-.3f, .1f, .95f), new Vector3(-.4f, -.45f, .75f),
-            },
-            TwistUp = 20f, TwistThrough = -25f, LeanIn = 14f, LeanBack = -4f,
-            BodyUp = 45f, BodyThrough = -40f,
-            ArmPull = new Vector3(.3f, -.75f, -.35f), Snap = true,
-        };
-        static readonly SwingStyle PawnLeft = new SwingStyle
-        {
-            // A pawn takes on its forward diagonals: a short cut down across to the front on the far side…
-            Windup = .12f, Active = .14f, Recovery = .30f,
-            Keys = new[] { new Vector3(.4f, .55f, .75f), new Vector3(.15f, .25f, .97f), new Vector3(-.2f, -.05f, 1f), new Vector3(-.42f, -.3f, .85f) },
-            TwistUp = 18f, TwistThrough = -18f, LeanIn = 14f, LeanBack = -6f,
-            BodyUp = 0f, BodyThrough = -25f,
-        };
-        static readonly SwingStyle PawnRight = new SwingStyle
-        {
-            // …and one up across to the front on the sword side.
-            Windup = .12f, Active = .14f, Recovery = .30f,
-            Keys = new[] { new Vector3(-.4f, -.3f, .85f), new Vector3(-.1f, 0f, 1f), new Vector3(.25f, .3f, .95f), new Vector3(.48f, .55f, .7f) },
-            TwistUp = -15f, TwistThrough = 15f, LeanIn = 10f, LeanBack = 4f,
-            BodyUp = -25f, BodyThrough = 15f,
-        };
-
-        // 10-29 (승규 님: "각 기물별 1개 공격 방향을 더 해주고 자연스럽게 이어져야 돼"): a fourth cut per piece, in a
-        // direction its combo did not have yet. Each starts near where the third ended and ends near where the first
-        // starts (the combo wraps round), and its body turn runs from the third's end toward the first's windup, so the
-        // chain keeps turning one way instead of unwinding between cuts.
-        static readonly SwingStyle KingCleave = new SwingStyle
-        {
-            // Two-handed (10-29, 승규 님: "킹은 양손으로 대각선 내려치기로"): the free hand joins the hilt as the sword is
-            // lifted high on the far side (from where the sweep ended), and both bring it down across to low on the sword
-            // side, the body turning back and leaning into it; the overhead chop then loads up from there on the same side.
-            Windup = .20f, Active = .15f, Recovery = .33f,
-            Keys = Arc(new Vector3(-.45f, 1f, 0f), 100f, -60f, 8), TwistUp = -18f, TwistThrough = 12f, LeanIn = 20f, LeanBack = -6f,
-            BodyUp = -60f, BodyThrough = 25f, TwoHands = true,
-        };
-        static readonly SwingStyle QueenReturn = new SwingStyle
-        {
-            // The sweep back: chest high from the far side where the sweep ended round to the sword side, rising a little,
-            // which leaves the blade out on the sword side for the first cut's diagonal.
-            Windup = .17f, Active = .18f, Recovery = .33f,
-            Keys = Arc(new Vector3(1f, .3f, 0f), -85f, 95f, 8), TwistUp = -18f, TwistThrough = 18f, LeanIn = 6f, LeanBack = -2f,
-            BodyUp = -60f, BodyThrough = 50f,
-        };
-        static readonly SwingStyle RookRam = new SwingStyle
-        {
-            // 10-29 (the same; it was a rising cut straight up): the battering ram. Both hands take the hilt low before the
-            // belly with the point already ahead (from low on the far side where the cleave ended), and the whole body
-            // lunges in behind it, driving it straight out waist high; the body turns back toward the sword side as it
-            // goes, ready for the first sweep.
-            Windup = .17f, Active = .20f, Recovery = .31f,
-            Keys = new[] { new Vector3(-.08f, -.12f, 1f), new Vector3(-.03f, -.1f, 1f), new Vector3(0f, -.06f, 1f), new Vector3(.02f, 0f, 1f) },
-            TwistUp = -12f, TwistThrough = 6f, LeanIn = 26f, LeanBack = -6f,
-            BodyUp = -45f, BodyThrough = 20f,
-            ArmDrawn = new Vector3(.05f, -.5f, .45f), TwoHands = true,
-        };
-        static readonly SwingStyle BishopThrust = new SwingStyle
-        {
-            // A two-handed thrust (10-29, 승규 님: "비숍 4번 째에서 양손으로 찌르기"): from low on the sword side where the X
-            // ended, the hilt is drawn in low before the belly in both hands with the point already ahead, then both
-            // drive it straight out chest high, the body squaring up behind it; the first cut then drops to the far hip.
-            Windup = .17f, Active = .18f, Recovery = .33f,
-            Keys = new[] { new Vector3(.05f, 0f, 1f), new Vector3(0f, -.02f, 1f), new Vector3(0f, .05f, 1f), new Vector3(0f, .15f, .99f) },
-            TwistUp = 15f, TwistThrough = -8f, LeanIn = 22f, LeanBack = -8f,
-            BodyUp = 20f, BodyThrough = -10f,
-            ArmDrawn = new Vector3(0f, -.6f, .55f), TwoHands = true,
-        };
-        static readonly SwingStyle KnightReturn = new SwingStyle
-        {
-            // The L the other way round: up from the far hip where the hook's draw ended, then a flat backhand hook across
-            // the front to the sword side, snapping up behind the sword shoulder where the chop is cocked.
-            Windup = .13f, Active = .22f, Recovery = .33f,
-            Keys = new[]
-            {
-                new Vector3(-.45f, -.4f, .75f), new Vector3(-.7f, .25f, .65f), new Vector3(-.2f, .35f, 1f),
-                new Vector3(.4f, .4f, .85f), new Vector3(.75f, .5f, .3f),
-            },
-            TwistUp = -22f, TwistThrough = 20f, LeanIn = 8f, LeanBack = 2f,
-            BodyUp = -40f, BodyThrough = 35f, Snap = true,
-        };
-        static readonly SwingStyle PawnChop = new SwingStyle
-        {
-            // Straight down ahead from high (where the rising cut ended), a short chop to low in front; the thrust then
-            // draws back from there.
-            Windup = .12f, Active = .14f, Recovery = .30f,
-            Keys = new[] { new Vector3(.25f, .85f, .45f), new Vector3(.1f, .6f, .8f), new Vector3(0f, .15f, 1f), new Vector3(0f, -.25f, .95f) },
-            TwistUp = 10f, TwistThrough = -8f, LeanIn = 20f, LeanBack = -8f,
-            BodyUp = 15f, BodyThrough = 0f,
-        };
-
-        static readonly SwingStyle[] KingCombo = { KingSwing, KingRise, KingSweep, KingCleave };
-        static readonly SwingStyle[] QueenCombo = { QueenSwing, QueenRise, QueenSweep, QueenReturn };
-        static readonly SwingStyle[] RookCombo = { RookSwing, RookBack, RookCleave, RookRam };
-        static readonly SwingStyle[] BishopCombo = { BishopSwing, BishopFall, BishopCross, BishopThrust };
-        static readonly SwingStyle[] KnightCombo = { KnightSwing, KnightRise, KnightHook, KnightReturn };
-        static readonly SwingStyle[] PawnCombo = { PawnSwing, PawnLeft, PawnRight, PawnChop };
-
-        SwingStyle style = QueenSwing;
-
-        static SwingStyle[] ComboOf(PieceKind piece) => piece switch
-        {
-            PieceKind.King => KingCombo,
-            PieceKind.Rook => RookCombo,
-            PieceKind.Bishop => BishopCombo,
-            PieceKind.Knight => KnightCombo,
-            PieceKind.Pawn => PawnCombo,
-            _ => QueenCombo,
-        };
-=======
             Windup = .12f, Active = .18f, Recovery = .38f,
             Keys = Arc(new Vector3(.6f, 1f, 0f), 100f, -65f, 8), TwistUp = 15f, TwistThrough = -20f, LeanIn = 12f, LeanBack = -4f,
             BodyUp = 0f, BodyThrough = -45f,
@@ -1015,7 +655,6 @@ namespace ChessFight.RagdollLab
 
         /// <summary>R828: the same one cut for every piece (OneCut).</summary>
         static SwingStyle[] ComboOf(PieceKind piece) => OneCut;
->>>>>>> main
 
         /// <summary>A value wound from <paramref name="from"/> (where it was when the cut started) to <paramref name="up"/>
         /// through the windup, carried to <paramref name="through"/> with the blade and eased back to zero through the
@@ -1043,12 +682,8 @@ namespace ChessFight.RagdollLab
 
         Vector3 SwingWorld(Vector3 local)
         {
-<<<<<<< HEAD
-            Vector3 fwd = swingDirection, right = Vector3.Cross(Vector3.up, fwd);
-=======
             // R670: the cut's way kept in front of the body (SwingFrame), not the way aimed whatever the body faces.
             Vector3 fwd = SwingFrame, right = Vector3.Cross(Vector3.up, fwd);
->>>>>>> main
             return (right * local.x + Vector3.up * local.y + fwd * local.z).normalized;
         }
 
@@ -1324,11 +959,7 @@ namespace ChessFight.RagdollLab
             if (!Alive || Pawn.State != PawnState.Active) return null;
             if (part == (int)BodyId.Chest && Attacking)
             {
-<<<<<<< HEAD
-                float turn = Mathf.Clamp(Vector3.SignedAngle(Pawn.Facing, swingDirection, Vector3.up), -65, 65);
-=======
                 float turn = Mathf.Clamp(Vector3.SignedAngle(BodyAhead, SwingFrame, Vector3.up), -65, 65);
->>>>>>> main
                 ChestChannels(out float lean, out float twist, out float roll);
                 return Quaternion.Euler(lean, turn * .65f + twist, roll);
             }
@@ -1354,12 +985,8 @@ namespace ChessFight.RagdollLab
             // 10-25 (승규 님: "이 모션이랑 팔 각도를 자연스럽게"): since a piece's sword arm is drawn all the way with its body
             // (RagdollPawn.RightArmFree), at rest it hangs forward and a little out, the sword held up from the wrist, not
             // the stub aimed along the blade; a cut takes it from there and gives it back.
-<<<<<<< HEAD
-            Vector3 guard = Pawn.Facing * .75f + Vector3.Cross(Vector3.up, Pawn.Facing) * .3f - Vector3.up * .55f;
-=======
             Vector3 ahead = BodyAhead;
             Vector3 guard = ahead * .75f + Vector3.Cross(Vector3.up, ahead) * .3f - Vector3.up * .55f;
->>>>>>> main
             if (!Attacking) return guard;
             float end = windup + style.Active;
             if (SwingAge >= end)
@@ -1373,11 +1000,7 @@ namespace ChessFight.RagdollLab
             }
             Vector3 drawn = style.ArmDrawn == Vector3.zero ? blade : SwingWorld(style.ArmDrawn);
             // From where it was (the guard, or where the last cut left it).
-<<<<<<< HEAD
-            if (SwingAge < windup) return Via(fromArm, guard, drawn, Settle, Smooth(SwingAge / windup), drawn);
-=======
             if (SwingAge < windup) return Via(BodyWorld(fromArm), guard, drawn, Settle, Smooth(SwingAge / windup), drawn);
->>>>>>> main
             if (style.ArmDrawn == Vector3.zero) return blade;
             // Out to full reach in the first 60% of the cut, the blade's line from then on - or, for a draw cut, pulled
             // back toward the body after it.
@@ -1391,11 +1014,7 @@ namespace ChessFight.RagdollLab
         /// past straight ahead, measured on the body as it is turned (BodyTurn).</summary>
         Vector3 KeepArmOut(Vector3 dir)
         {
-<<<<<<< HEAD
-            Vector3 side = Quaternion.AngleAxis(Pawn.BodyTurn, Vector3.up) * Vector3.Cross(Vector3.up, Pawn.Facing);
-=======
             Vector3 side = Quaternion.AngleAxis(Pawn.BodyTurn, Vector3.up) * Vector3.Cross(Vector3.up, BodyAhead);
->>>>>>> main
             float across = Vector3.Dot(dir.normalized, side);
             // 10-28: eased onto that limit (a smooth max) instead of stopped at it, which put a corner in the arm's way.
             float kept = .5f * (across - .3f + Mathf.Sqrt((across + .3f) * (across + .3f) + .15f * .15f));

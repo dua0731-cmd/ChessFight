@@ -70,12 +70,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 251580563022928132}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1d4d1e9d120d5167e058c4cea2689dc2, type: 3}
+  m_Script: {fileID: 11500000, guid: 3cb27f05de8f35342934c1ce09a6c6b2, type: 3}
   m_Name:
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushDrawbridge
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushCastleMotion
   phase: 0
+  kind: 2
   period: 10
-  angle: 65
 --- !u!1 &1668516211914711764
 GameObject:
   m_ObjectHideFlags: 0
@@ -226,12 +226,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1668516211914711764}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 99f56ab85ff131a1b90d38006eba2d84, type: 3}
+  m_Script: {fileID: 11500000, guid: 3cb27f05de8f35342934c1ce09a6c6b2, type: 3}
   m_Name:
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushCastleWall
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushCastleMotion
   phase: 0
+  kind: 1
   period: 5
-  distance: 3.3
 --- !u!1 &2443303237114230862
 GameObject:
   m_ObjectHideFlags: 0
@@ -494,12 +494,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2782930480784956433}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2459bacdd889df1d7a9cb2d913ad729f, type: 3}
+  m_Script: {fileID: 11500000, guid: 3cb27f05de8f35342934c1ce09a6c6b2, type: 3}
   m_Name:
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushFerry
+  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.Gameplay.KingRushCastleMotion
   phase: 0
+  kind: 0
   period: 8
-  distance: 6
 --- !u!1 &2966451710084948511
 GameObject:
   m_ObjectHideFlags: 0
@@ -509,7 +509,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8086283030872357259}
-  - component: {fileID: 9008000000000000001}
   m_Layer: 0
   m_Name: 13_CastleLower
   m_TagString: Untagged
@@ -1254,15 +1253,3 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &9008000000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2966451710084948511}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 51800a4d884108a42b841b2f0608128e, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: ChessFight.Gameplay::ChessFight.ProtectKing.ObstacleContext

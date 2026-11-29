@@ -1,5 +1,7 @@
 # 장애물 클래스와 Inspector — R70 (2026-10-10)
 
+> **R843 (11-29, pr/2):** 이 문서의 클래스 구조(가벼운 `Obstacle` · `KinematicObstacle` · 추상 `ObstacleMotion` 등)는 이 브랜치에 없다. main 구조와 맞지 않아 병합을 다시 하며 뺐고(사용자 결정), 포크 main `a17fb611`에 그대로 있다. [pr/2 병합 다시 하기](../Environment/PR2_MERGE_REDO_R843.md).
+
 테스트 씬의 15종은 각각 전용 클래스를 갖고, 모두 `ChessFight.Gameplay.Obstacle`을 공통 조상으로 상속한다. 부모에 모든 물리 수치를 모으지 않는다. 새 클래스의 조절값은 private `[SerializeField]`이며, 이미 전용 클래스였던 7종은 기존 Inspector 필드 이름과 값을 유지한다.
 
 ## 이전 구조와 바뀐 역할
