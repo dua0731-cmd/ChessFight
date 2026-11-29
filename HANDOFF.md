@@ -12,6 +12,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (2026-11-24 ~)
 
+> **R844 · 2026-11-29 · 커밋 메시지를 한국어로 (지침만, pr/2):** 사용자 "앞으로 커밋할때 제목이랑 내용 한국어로 올려". CLAUDE.md · AGENTS.md · GEMINI.md · §7 · AI_WORKFLOW의 "커밋 메시지는 영어"를 "제목 · 본문 모두 한국어"로 바꿈. 코드 주석은 그대로 영어. 이미 올린 커밋은 고치지 않음.
+
 > **R843 · 2026-11-29 · pr/2 병합 다시 하기 — 충돌 표시 346개 파일, Package Manager 오류 (pr/2 브랜치 · 커밋 · 푸시 · 사용자 Unity 확인 전):** 사용자 "error fetching package list offline 떠". 원인: pr/2(진호 님 포크)에 main(R842 `d302d613`)을 합친 커밋 `06aab11c` · `abeebdcb`가 충돌을 풀지 않은 채 올라가 **346개 파일 7,502곳**에 `<<<<<<<` 표시 — `Packages/packages-lock.json`이 깨져 Package Manager가 목록을 못 읽었고, C# 223개 · 프리팹 · 씬 · 재질 · `EditorBuildSettings`도 깨져 있었다. 더 깊은 원인 셋: ① 포크가 11-08에 upstream R506을 커밋 하나로 복사해 git이 기준점을 R67로 잡음 ② 포크 트리에 LFS 파일 1,026개와 `.meta` 486개가 없음(그대로 합치면 main 모델 · 텍스처 · 소리 1,475개가 사라짐) ③ 포크가 10월에 장애물 구조(`Obstacle` → `KinematicObstacle` 등 29개 클래스)를 다시 썼는데 main은 R706에서 이를 안 받기로 했고 그 뒤 원래 구조 위에 장애물 20여 개를 더함. 사용자 결정: "병합 다시 하기", 포크 장애물 29개 클래스와 그것만 쓰는 윗궁 코스 5개 · `ImportedChessFightMap` 씬은 "빼기". **한 일:** R506을 기준점으로, 포크의 LFS 삭제는 되돌리고 3-way 병합 → 공유 파일은 main 것(포크 구조 변경이 섞인 123개 + 충돌 19개), 포크 전용인 체스 타이머 미니게임 · 장애물 연습 씬 · 거인 체스 도구 · 문서는 남김(`ImportedMovingSurface.BindDynamic`, `WeightedBridge.Size`, 체스 타이머 테스트 +31을 main 파일에 얹음), 맞지 않게 된 포크 Python 테스트 9개 · 하네스 4개 뺌. 자동: 충돌 표시 0 · GUID 중복 0 · 런타임 어셈블리 9개 컴파일 PASS · 편집기 어셈블리 오류 main과 같음(Unity 6 API 없는 참조 DLL) · Core 262(main 232 + 체스 타이머 30, 실패 3개는 main과 같음) · 모의 세션 116 PASS. `Tools/run-tests-linux.sh`는 main에서도 통과하지 않는다(경계 검사 · Mono 튜플 · Unity 6 API — 이번에 안 고침). **Unity에서는 아직 아무도 열지 않음.** 전부: [pr/2 병합 다시 하기](Docs/Environment/PR2_MERGE_REDO_R843.md) · 확인 목록 [VALIDATION R843](Docs/Network/VALIDATION.md).
 
 > **R842 · 2026-11-25 · 설정 창 "튜토리얼 다시 하기" + 튜토리얼 → 로비 전환 화면 (코드 · 번역, main · 커밋 안 함 · 사용자 Unity 확인 전):** 사용자(R841을 보고) "확인 했고 설정창에 튜토리얼 다시 하기 넣어주고 튜토리얼이 끝나고 로비로 넘어갈 때 끊겨 자연스럽게 넘어갈 수 있도록 장치를 해". ① **전환:** 튜토리얼이 `SceneManager.LoadScene`으로 바로 넘어가 로비가 뜰 때까지 마지막 화면에서 멈춰 있었다 → 인트로가 로비로 갈 때 쓰는 전환 화면(체스판이 덮고 "로비" 카드, 로비 무대가 지어지면 내 말 자리에서 열림)을 씀: 새 `SceneTransition.ToLobby` — 졸업, Esc '나가기', `TutorialGuard`(초대) 모두. ② **다시 하기:** 설정 → 조작 → 키 설정 맨 아래 새 구역 "튜토리얼"의 "다시 하기" 버튼(`SettingsWindow`의 새 줄 종류 `Act`, 실행은 `NetworkRuntime`이 `SettingsWindow.TutorialReplay`에 넣음). 로비에서, 파티에 혼자이고 매칭 · 방 중이 아닐 때만 — 아니면 설명 칸에 이유를 띄움; 로비가 아닌 씬에서는 눌러도 같은 안내. 누르면 설정 창을 닫고 전환 화면("튜토리얼") 뒤 `Tutorial` 씬(`SceneTransition.ToTutorial`). 이미 마친 PC에서 다시 할 때는 Esc '나가기'가 처음부터 열려 있다(`TutorialCourse`: 완료 표시가 있으면 `skipOpen`). 새 문구 4줄 번역 표(영 · 중 · 러). 자동: Unity 밖 전체 컴파일 PASS · Core · 모의 세션 115 PASS. R841의 사용자 확인: 11-25 "확인 했고"(항목별로 따로 말하지는 않음). [VALIDATION R842](Docs/Network/VALIDATION.md).
@@ -295,7 +297,7 @@ R653의 다이빙·잡기·유리와 경기 BGM은 재생할 수 있는 파일�
 13-4. **R616(11-12) 엔딩 구간 포탑 4대 · 출구 문(`main`에 올림)**: 사용자는 [VALIDATION](Docs/Network/VALIDATION.md) 최상단 R616 표를 확인한다 — `Open Section Test`에서 `[` 한 번으로 작전 회의실: 포탑 4대 자리, 3초마다 한 대가 캐리지를 쏘는지 · 같은 포탑이 연달아 안 쏘는지, 레이저 예고를 보고 피할 만한지, 문을 우클릭으로 잡고 밀어 여는 손맛(8초), 문 뒤 임시 바닥의 결승, v38 빌드 두 PC에서 포탑 · 문이 같게 보이는지. 그리고 **두 가지를 정해 준다**: (가) 양옆 발코니 우회 길을 막을지, (나) 탄 세기(지금 네 대 모두 가벼운 탄) · 3초 간격이 맞는지. 엔딩 공간을 만들 때는 `WarRoomEnding`의 임시 바닥을 바꾼다.
 13-5. **R624(11-13) 소드 파이트 입장 화면 기물 선택(`main`에 올림)**: 사용자는 [VALIDATION](Docs/Network/VALIDATION.md#sword-pick-check) 최상단 R624 표를 v39 빌드로 확인한다 — ① 매칭 완료 · ② 카드 고르기(클릭/1~5 표시, Space/Enter/더블클릭 확정, 팀원 카드 막힘) · ③ 우리 팀 · ④ A 결투(상대 기물 첫 공개) · 경기가 고른 기물로 바로 3 2 1, 두 PC에서 같은 기물. 시안은 https://claude.ai/artifact/P4pMoyFbZdQrjixsfSfbNe (B 결투장 대문 · C 체스 시계는 참고로 남김).
 13-5. **R625(11-13) 폰 러쉬 대결 장면 D "슬랜트 로스터"(`main`에 올림)**: 방장 시작 → 플레이어별 기울어진 패널 · VS(약 5초) → 패널이 모여 "이번 판 미니게임" 공개로 이어짐. 코드 `Game/LoadingScreenView.Versus.cs`, 공개 · 소리는 `RevealOffset`(3차 박자 1.2배 뒤 6.1초)만큼 늦어짐(`RevealLocal`, `RevealShownSeconds` 18.8초). **2차**(사용자 "사진으로 그냥 가져다 붙여 놓은 거 같은 느낌 … 퀄리티가 부족해"): 패널이 3D 무대(`Game/VersusStage.cs`: 실제 경기 폰 12명 · 체스판 · 그림자 · 빛 웅덩이 · 팀색 테두리 조명, 카메라 하나로 매 프레임 렌더)를 들여다보는 창, 가운데 황동 VS 패널. AI가 새 도구 `PawnRushEditor/VersusSceneCapture`(Unity 배치, 에디터가 열려 있으면 사본에서)로 4차례 찍어 보며 고쳤다 — [UI §대결 장면](Docs/Architecture/UI.md#versus-scene). 사용자는 [VALIDATION](Docs/Network/VALIDATION.md#versus-check) R625 표(특히 9번 프레임)를 Unity에서 확인한다. 소리는 기존 공개 클립을 재사용한 임시라 승규 님이 들어 보고 정한다. 시안 페이지 https://claude.ai/artifact/749X7nB5FUHKMR6MYhhQxn (E 3D 시네마틱은 남겨 둠).
-14. 다음 새 요청은 **R844**부터 기록한다(R843 = pr/2 병합 다시 하기, pr/2 브랜치). 번호별 요약은 §0과 [기록 보관 §1 · §3](Docs/Archive/HANDOFF_LOG_R497_R809.md)에서 본다. 같은 번호를 다른 세션이 먼저 쓰는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다.
+14. 다음 새 요청은 **R845**부터 기록한다(R843 = pr/2 병합 다시 하기, R844 = 커밋 메시지 한국어, 둘 다 pr/2 브랜치). 번호별 요약은 §0과 [기록 보관 §1 · §3](Docs/Archive/HANDOFF_LOG_R497_R809.md)에서 본다. 같은 번호를 다른 세션이 먼저 쓰는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다.
 
 다른 채팅의 진행 상태와 과거 제한은 원본 아카이브의 날짜·브랜치를 확인해 해석한다.
 현재 사용자 작업 위치(main/기존 경로)와 최신 사용자 지시가 우선한다.
@@ -397,7 +399,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 ## 7. 사용자와 일하는 방식
 
-- **한국어로 답한다.** 코드 주석과 커밋 메시지는 영어다.
+- **한국어로 답한다.** 코드 주석은 영어, **커밋 메시지는 제목 · 본문 모두 한국어**다(사용자 요청 11-29, R844).
 - 사용자는 메인 기획자이며 코드를 직접 쓰지 않는다. 결과·영향·여는 순서를 쉽게 설명한다.
 - 작업은 **기존 `C:\Users\dua07\GitHub\ChessFighter`의 main에서 직접** 한다. 추가 워크트리는 새 명시 요청이 있을 때만 쓴다.
 - 구현·정리 요청은 실제 변경·적절한 검사·main 커밋·푸시까지 완료한다. PR은 요청할 때만 만든다.
