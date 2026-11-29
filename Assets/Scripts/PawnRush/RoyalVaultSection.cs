@@ -10,8 +10,9 @@ namespace ChessFight.PawnRush
     // observatory), grey-box. The prefab holds only this root and its PawnRushSection; Awake builds Content from code
     // (RoyalVaultBuilder), as the war room does (WarRoomSection). No kit field. Every machine's phase is a fixed constant on the
     // shared obstacle clock (RoyalVaultRules) but the great scales', which the weight standing on them moves (R928: VaultScales,
-    // an ISectionNetPart - the authority steps their state and the host sends it); the round's seed reaches only the coin
-    // chute ramp's RollingSpawner, the ISectionPart PawnRushSection hands it to.
+    // an ISectionNetPart - the authority steps their state and the host sends it), and the coin field's guards', who turn to and
+    // shoot at the pawns they see (R958: VaultGuards, the other ISectionNetPart, the same way); the round's seed reaches only
+    // the coin chute ramp's RollingSpawner, the ISectionPart PawnRushSection hands it to.
     [RequireComponent(typeof(PawnRushSection))]
     public sealed class RoyalVaultSection : MonoBehaviour
     {

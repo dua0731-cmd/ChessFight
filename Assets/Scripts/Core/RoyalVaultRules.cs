@@ -31,7 +31,7 @@ namespace ChessFight.Network
     //           move"), Stop red ("moving or occupied").
     // Trapezoid motions reuse SortingYardRules.Profile, the rolls the grand stair's RollingSchedule. The movement numbers (run,
     // sprint, jump, climb) are the Pawn Rush pawn's; the piece multipliers are ChessPieces'.
-    public static class RoyalVaultRules
+    public static partial class RoyalVaultRules
     {
         public enum Cue { Off, Go, Warn, Stop }
 

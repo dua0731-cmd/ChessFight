@@ -27,6 +27,10 @@ namespace ChessFight.PawnRush
     //                                           blocks, posts, cabinets, walls, dressing
     //       RV coin piston W5 .. E7             VaultMover roots (TowerTop of their row and lane): each carries its row's top
     //       RV gem ruby, emerald, diamond       VaultMover roots turning about z at their pivots (GemAngle): the stone and its shell
+    //       RV guards                           R958: VaultGuards (an ISectionNetPart), at the section's origin: the six guards'
+    //                                           ledges ("RV guard ledge 1" .. "6", the only solids), figures ("RV guard 1" .. "6",
+    //                                           pictures) and aims ("RV guard n aim", turned by VaultGuards), the lamps and "!"s on
+    //                                           them, and VaultGuards' own laser, flash and tracer cues (the Guards partial)
     //       RV bridge coin 1 .. 3               VaultMover roots turning about y (BridgeCoinAngle): each carries its deck
     //       RV hammer 1, 2                      Spinner roots (HammerAngle): the head and its shell
     //       RV face drawer 0-0 .. 4-6           R929: the climb face's 35 cells (file-row), VaultMover roots (ClimbCellOut): the
@@ -43,17 +47,19 @@ namespace ChessFight.PawnRush
     //
     // The partials. South half (entry to the roof walk's north end): this file (Build, the south half's names, the shell,
     // the deep vault's dressing under the whole hall, the helpers), Coins (forecourt, coin stacks and their pistons, the gem
-    // pendulums, J1), Bridge (the turning coins, the hammers, the climb landing), Climb (the vault block, the climb face and
-    // its drawers), Roof (the apron, the walk, the cabinets and their drawers, the wind jets). North half: Terrace (the
+    // pendulums, J1), Guards (R958: the coin field's guards on its side walls), Bridge (the turning coins, the hammers, the
+    // climb landing), Climb (the vault block, the climb face and its drawers), Roof (the apron, the walk, the cabinets and
+    // their drawers, the wind jets). North half: Terrace (the
     // terrace and the great scales), Mint (the mint landing, the mint hall, the coin chute ramp and its rolls), Finale (the
     // balcony, the door wall and the round door, the trap board, the runout, the arch), Course (checkpoints, kill volumes,
     // the progress path, the spans, the beats, the signs) and Cues (the cue helpers, the order and the north half's cues).
-    // Each south beat's cues stand beside its machines (CoinCues, GemCues, BridgeCues, ClimbCues, RoofCues) and are called
-    // by Cues, last.
+    // Each south beat's cues stand beside its machines (CoinCues, GemCues, GuardCues, BridgeCues, ClimbCues, RoofCues) and are
+    // called by Cues, last.
     //
     // Grey-box (spec v3 scope, unchanged): every model wears RoyalVaultLook.Greybox; cues are separate "Cue ..." objects in
     // CueRed / CueGreen / CueGold / Ink only; every solid is NoClimb and named "RV ..." but the climb face's "Climb ..." parts
-    // (D2). Every motion but the great scales' (moved by weight: a StateDrivenMover, the Terrace partial) is a pure function
+    // (D2). Every motion but the great scales' (moved by weight: a StateDrivenMover, the Terrace partial) and, R958, the
+    // guards' (they turn to and shoot at the pawns they see: a StateDrivenMover, the Guards partial) is a pure function
     // of ObstacleClock (Spinner, VaultMover and VaultWindJet read RoyalVaultRules; the rolls are RollingSchedule's, drawn from
     // the round's seed), every Configure and SetPhase runs while Content is inactive, so each Obstacle wakes with its final
     // pose, and parts are built in Configure, never Awake (PITFALLS #90). No Obstacle is nested in another, no static floor
@@ -119,6 +125,21 @@ namespace ChessFight.PawnRush
             public static string CoinPiston(int k, int side) => "RV coin piston " + Side(side) + k;
             // Gem i's VaultMover root, at its pivot ("RV gem ruby", "RV gem emerald", "RV gem diamond").
             public static string Gem(int i) => "RV gem " + R.GemName[i];
+            // R958: the coin field's guards (the Guards partial), guard g 0..GuardCount - 1 - 0..2 on the west wall, 3..5 on the
+            // east, each from the forecourt on; the names say g + 1. Their VaultGuards root straight under Content; under it each
+            // guard's ledge (its one solid) and its figure (pictures, the root on its feet); on the figure its aim (VaultGuards.Aim:
+            // the turning head, shako and musket at the Rules' shoulder) with the musket and the lamp riding it, and its "!"; and
+            // VaultGuards' own laser, muzzle flash and tracer straight under the root.
+            public const string Guards = "RV guards";
+            public static string GuardLedge(int g) => "RV guard ledge " + (g + 1);
+            public static string Guard(int g) => "RV guard " + (g + 1);
+            public static string GuardAim(int g) => Guard(g) + " aim";
+            public static string GuardMusket(int g) => Guard(g) + " musket";
+            public static string GuardLamp(int g) => GuardCue(g) + " lamp";
+            public static string GuardAlert(int g) => GuardCue(g) + " alert";
+            public static string GuardLaser(int g) => GuardCue(g) + " laser";
+            public static string GuardFlash(int g) => GuardCue(g) + " flash";
+            public static string GuardShot(int g) => GuardCue(g) + " shot";
             // Bridge coin i's VaultMover root, on its top's middle.
             public static string BridgeCoin(int i) => "RV bridge coin " + (i + 1);
             public static string Hammer(int i) => "RV hammer " + (i + 1);
@@ -144,6 +165,7 @@ namespace ChessFight.PawnRush
             public static string Cap(string rail) => rail + " cap";
 
             static string Side(int side) => side < 0 ? "W" : "E";
+            static string GuardCue(int g) => "Cue guard " + (g + 1);
         }
 
         // ------------------------------------------------------------------ the shell
