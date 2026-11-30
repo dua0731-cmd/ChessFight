@@ -32,6 +32,7 @@
 
 | 작업 | 문서 |
 |---|---|
+| **장애물 구간의 레벨 디자인을 새로 잡거나 고칠 때**(R964) | **[레벨 디자인 스킬](../../.claude/skills/pawn-rush-section-design/SKILL.md)** — 일곱 기준 · 작업 순서와 관문 · 자가 검수표, 참고 파일(본보기 대계단 · 천문대 · 따라붙는 구간 · 쉬운 길 · 숫자 · 그림 · 설계서 틀). Claude Code에서는 `/pawn-rush-section-design` |
 | 전체 구간 규격·배치·후보 추가 | [PAWN_RUSH_SECTIONS](PAWN_RUSH_SECTIONS.md) |
 | 미니게임10종·여는 법·저장/Play 구조 | [PAWN_RUSH_MINIGAME_SECTIONS](PAWN_RUSH_MINIGAME_SECTIONS.md) |
 | 정원 규칙·동선 | [PAWN_RUSH_ROYAL_GARDEN](PAWN_RUSH_ROYAL_GARDEN.md) |
