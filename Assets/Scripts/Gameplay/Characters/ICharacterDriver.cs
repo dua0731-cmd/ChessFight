@@ -23,6 +23,8 @@ namespace ChessFight.Gameplay
         // Q the queen's and the king's second one. Edges.
         public bool Ability;
         public bool Ability2;
+        // The third skill slot's key (R, the Pawn Rush skill test's; 2026-11-27).
+        public bool Ability3;
 
         // HELD, unlike the abilities. A bell or a lever reacts to the press, but en
         // passant (unhooking an enemy's grappling hook) needs it held for 0.4 s, and

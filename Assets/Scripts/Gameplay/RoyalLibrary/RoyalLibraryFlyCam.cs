@@ -23,6 +23,8 @@ namespace ChessFight.Gameplay
     public sealed class RoyalLibraryFlyCam : MonoBehaviour
     {
         const KeyCode Toggle = KeyCode.F2;
+        /// <summary>F2 is another window's now (the Pawn Rush skill test's skill tree, 2026-11-27): the fly camera leaves it.</summary>
+        public static bool KeyTaken;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -64,7 +66,7 @@ namespace ChessFight.Gameplay
 
         void Update()
         {
-            if (Input.GetKeyDown(Toggle))
+            if (!KeyTaken && Input.GetKeyDown(Toggle))
             {
                 if (flying) Land(); else TakeOff();
             }

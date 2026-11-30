@@ -16,6 +16,13 @@ namespace ChessFight.Network
     //            to D (the last slot's prefabs in their order). Bits 8-10: bits 5-7 are the skill lab's (JY-skill-lab:
     //            Skills, Hold), so the two branches' rules can be put together.
     //
+    //   Skills   which skill plan the pieces play by (JY-skill-lab, 2026-11-19, the user: "프로토타입을 만들어보고, 다 직접
+    //            인게임에서 해보고 판단" with the manager's switches): the skills as they are (plan 1-가), or plan 1-나 of
+    //            Docs/Skills/PAWN_RUSH_2_SKILL_PLANS.md (pawn en passant, knight fork, bishop pin, rook castling, queen
+    //            check), or the loadout the host's PC last made in the developers' skill tree. Whatever the match starts
+    //            with, the skill tree changes it on the way. Prototypes: rules and physics only. (Since R965 every Pawn
+    //            Rush round plays the skill tree's loadout whatever this says: PawnRushCourseSkills.)
+    //
     // The room carries them as one number (room data "rules"); every PC builds its round from it. A room found by
     // random matching carries none, which reads as every setting's first choice. Core: no Unity, no Steam.
     //
@@ -26,27 +33,36 @@ namespace ChessFight.Network
     // platform a team's majority stands on at once (CrownFinish). The option 5 of R703, a game of holding the platform
     // for a time, and its rule of when everyone was brought to the hall were two more settings here (bits 4 and 11);
     // their code was taken out in R963. The two bits stay unused and are read as 0, so the layout of the others holds.
+    // (R965: the skill lab's Skills and Hold, bits 5-7, came in with the skill system.)
     public struct PawnRushRules
     {
         public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2;
         public const int AfterStraight = 0, AfterGather = 1, AfterDelay = 2;
         public const int MapDrawn = 0, MapLast = 4;
+        public const int SkillsNow = 0, SkillsChessMoves = 1, SkillsTree = 2;
+        // JY-skill-lab (2026-11-21, the skill system's X-판17, a must with the team's comeback ultimates): the crown
+        // platform's majority wins at once (as before), or only after holding it PawnRushFinish.HoldSeconds.
+        public const int HoldOff = 0, HoldOn = 1;
 
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;
 
         public int Relief, After, EndingMap;
+        // JY-skill-lab: the skill plan (bits 5-6) and the crown platform's hold (bit 7). Not on the room panel.
+        public int Skills, Hold;
 
         // What the running round plays by: the match link sets it from the room before the round is built; offline it
         // stays as it is (a test may set it).
         public static PawnRushRules Current;
 
-        public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(EndingMap, MapLast) * 256;
+        public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(Skills, 2) * 32 + Clamp(Hold, 1) * 128
+                               + Clamp(EndingMap, MapLast) * 256;
 
         public static PawnRushRules Decode(int packed)
         {
             if (packed < 0) packed = 0;
-            return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), EndingMap = Clamp((packed >> 8) & 7, MapLast) };
+            return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), EndingMap = Clamp((packed >> 8) & 7, MapLast),
+                                       Skills = Clamp((packed >> 5) & 3, 2), Hold = Clamp((packed >> 7) & 1, 1) };
         }
 
         static int Clamp(int value, int max) => value < 0 ? 0 : value > max ? 0 : value;

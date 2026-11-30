@@ -21,7 +21,7 @@ namespace ChessFight.RagdollLab
         public void SetCommand(in CharacterCommand command) => Pawn.SetInput(new PawnInput
         {
             move = command.Move, jump = command.Jump, shove = command.Shove, grab = command.Grab,
-            sprint = command.Sprint, ability = command.Ability, ability2 = command.Ability2,
+            sprint = command.Sprint, ability = command.Ability, ability2 = command.Ability2, ability3 = command.Ability3,
             interact = command.Interact, aim = command.Aim, shoveHeld = command.ShoveHeld,
             skill = command.Skill,
         });
