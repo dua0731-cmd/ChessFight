@@ -6,8 +6,8 @@ namespace ChessFight.Network
     // settings, each with the way the game has played so far as its first choice:
     //
     //   Relief   the obstacle section before a mini-game gets easier - an easy way opens and what strikes pawns
-    //            switches off - once one team has cleared that mini-game (the user's option 1), or once both have
-    //            (option 2).
+    //            switches off - once one team has cleared that mini-game (the user's option 1, the default since
+    //            R962), or once both have (option 2), or never.
     //   After    what a team that has cleared its mini-game meets: its gate open (as before), a pad at the gate that
     //            most of the team must stand on together (option 3), or its gate open and the other team's gate
     //            opening GateDelay seconds later whether that team has cleared or not (option 4).
@@ -22,15 +22,23 @@ namespace ChessFight.Network
     //            or the first runner through the endgame course starts PawnRushThrone.SummonSeconds in which anyone may
     //            walk in and take a place, the platform off, and then the rest are summoned. Bit 11.
     //
-    // The room carries them as one number (room data "rules"); every PC builds its round from it, and a room found by
-    // random matching has none - the game as it has played so far. Core: no Unity, no Steam.
+    // The room carries them as one number (room data "rules"); every PC builds its round from it. A room found by
+    // random matching carries none, which reads as every setting's first choice. Core: no Unity, no Steam.
+    //
+    // R962 (the user 2026-11-30): "한 팀만 클리어해도 낙오자 구제 쉬운길 코스가 열리는게 기본 값이 되도록 해줘. 랜덤매칭에서도
+    // 적용될 수 있도록" - relief once one team has cleared is Relief's first choice now (number 0), so a room that says
+    // nothing, a random match and an offline test all play with it; off is a choice a room's manager may still pick.
+    // "왕좌 차지전은 폐기할게. 기존처럼 과반수 이상 왕좌 위에 올라가면 게임 승리야" - Ending and Summon are no settings any
+    // more: no room can pick the throne contest, the number never carries it (bits 4 and 11 are read as 0), and the
+    // round always ends on the crown platform a team's majority stands on at once. The two fields stay 0 until the
+    // contest's own code (ThroneContest, ThroneSummonsShow) is taken out.
     public struct PawnRushRules
     {
-        public const int ReliefOff = 0, ReliefFirst = 1, ReliefBoth = 2;
+        public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2;
         public const int AfterStraight = 0, AfterGather = 1, AfterDelay = 2;
-        public const int EndingCrown = 0, EndingThrone = 1;
+        public const int EndingCrown = 0, EndingThrone = 1;   // EndingThrone: retired (R962), never set
         public const int MapDrawn = 0, MapLast = 4;
-        public const int SummonNow = 0, SummonLater = 1;
+        public const int SummonNow = 0, SummonLater = 1;      // SummonLater: retired with the contest
 
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;
@@ -41,47 +49,42 @@ namespace ChessFight.Network
         // stays as it is (a test may set it).
         public static PawnRushRules Current;
 
-        public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(Ending, 1) * 16 + Clamp(EndingMap, MapLast) * 256
-                               + Clamp(Summon, 1) * 2048;
+        public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(EndingMap, MapLast) * 256;
 
         public static PawnRushRules Decode(int packed)
         {
             if (packed < 0) packed = 0;
-            return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), Ending = Clamp((packed >> 4) & 1, 1),
-                                       EndingMap = Clamp((packed >> 8) & 7, MapLast), Summon = Clamp((packed >> 11) & 1, 1) };
+            return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), EndingMap = Clamp((packed >> 8) & 7, MapLast) };
         }
 
         static int Clamp(int value, int max) => value < 0 ? 0 : value > max ? 0 : value;
 
-        // A choice not built yet: the room's panel shows it and does not let it be picked. (R704: the pad at the gate
-        // is built; R707: the throne contest is - every choice can be picked now.)
+        // A choice not built yet: the room's panel shows it and does not let it be picked. Every choice is built.
         public static bool Ready(int setting, int choice) => true;
 
         // The room's panel: the settings' names and their choices' short names.
-        public static readonly string[] Settings = { "낙오자 구제", "미니게임을 깬 뒤", "엔딩", "엔딩 맵", "엔딩 시작" };
+        public static readonly string[] Settings = { "낙오자 구제", "미니게임을 깬 뒤", "엔딩 맵" };
         public static readonly string[][] Choices =
         {
-            new[] { "끔", "한 팀이 깨면", "두 팀이 깨면" },
+            new[] { "한 팀이 깨면", "끔", "두 팀이 깨면" },
             new[] { "바로 통과", "모여서 발판", "상대 문 20초 뒤" },
-            new[] { "왕관 발판", "왕좌 차지전" },
             new[] { "무작위", "A 지금 초안", "B 대성당", "C 원형 돔", "D 거인의 왕좌" },
-            new[] { "바로 모두 소환", "30초 뒤 소환" },
         };
+        // The panel's number of the ending map's setting (SectionPlaytest names the map by it).
+        public const int MapSetting = 2;
 
-        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 2 ? Ending : setting == 3 ? EndingMap : Summon;
+        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : EndingMap;
 
         public PawnRushRules With(int setting, int choice)
         {
             var r = this;
-            if (setting == 0) r.Relief = choice; else if (setting == 1) r.After = choice; else if (setting == 2) r.Ending = choice;
-            else if (setting == 3) r.EndingMap = choice; else r.Summon = choice;
+            if (setting == 0) r.Relief = choice; else if (setting == 1) r.After = choice; else r.EndingMap = choice;
             return Decode(r.Encode());
         }
 
         // One line for the log and the match's first banner.
         public override string ToString() =>
-            Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][Ending]
-            + " · " + Settings[3] + " " + Choices[3][EndingMap] + " · " + Settings[4] + " " + Choices[4][Summon];
+            Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][EndingMap];
     }
 
     // R707 (option 5, PawnRushRules.EndingThrone - the user 2026-11-17: "과반수 이상이 발판 위에 일정 시간 올라와 있어야

@@ -1185,7 +1185,10 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 # --- Assets/Scripts/RagdollLabSteam/SteamSwordFightLink.cs
 소드파이트 호스트 연결이 끊어졌습니다.	Lost the connection to the Sword Fight host.	与剑斗主机的连接已断开。	Связь с хостом боя на мечах потеряна.
 # ===== waiting room start notes and the emote wheel (R754): MatchLoader StartNote, EmoteWheel moods, PieceEmotes names
-{0} 대 {1} · 지금 시작할 수 있어요 (12명이 차면 자동으로 시작)	{0} vs {1} · you can start now (starts by itself at 12)	{0} 对 {1} · 现在可以开始（满 12 人自动开始）	{0} против {1} · можно начинать (при 12 игроках — автостарт)
+{0} 대 {1} · 지금 시작할 수 있어요 ({2}명이 차면 자동으로 시작)	{0} vs {1} · you can start now (starts by itself at {2})	{0} 对 {1} · 现在可以开始（满 {2} 人自动开始）	{0} против {1} · можно начинать (при {2} игроках — автостарт)
+인원	Team size	人数	Состав
+매칭 인원: {0} 대 {1}	Match size: {0} vs {1}	匹配人数：{0} 对 {1}	Размер матча: {0} на {1}
+파티장이 인원을 {0} 대 {1}(으)로 바꿨어요	The party leader changed the size to {0} vs {1}	队长将人数改为 {0} 对 {1}	Лидер группы изменил размер: {0} на {1}
 {0} 대 {1} · 방장이 시작할 수 있어요	{0} vs {1} · the host can start	{0} 对 {1} · 房主可以开始	{0} против {1} · хост может начать
 {0} 대 {1} · 방에 들어온 {2}명이 자리를 받는 중이에요	{0} vs {1} · {2} who just joined are getting seats	{0} 对 {1} · 刚进入房间的 {2} 人正在分配座位	{0} против {1} · новые игроки ({2}) получают места
 {0} 대 {1} · 팀마다 {2}명 이상이면 시작할 수 있어요	{0} vs {1} · can start with {2} or more a team	{0} 对 {1} · 每队 {2} 人及以上即可开始	{0} против {1} · можно начать, если в команде от {2}

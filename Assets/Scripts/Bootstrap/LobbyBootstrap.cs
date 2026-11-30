@@ -39,6 +39,7 @@ namespace ChessFight.Game
         ulong lastParty;
         ulong[] lastMembers = Array.Empty<ulong>();
         string lastError = "", lastMode = "";
+        int lastSize;
 
         void Awake()
         {
@@ -90,6 +91,11 @@ namespace ChessFight.Game
             hud.PickMode += key =>
             {
                 if (session.SetMode(key)) hud.ShowToast(Loc.F("게임 모드: {0}", Loc.T(GameModes.Resolve(key).Name)));
+            };
+            // R962: the size row - how many a side random matching looks for.
+            hud.PickSize += size =>
+            {
+                if (session.SetSize(size)) hud.ShowToast(Loc.F("매칭 인원: {0} 대 {1}", size, size));
             };
 
             // The in-game picker replaces the Steam overlay, which renders at its
@@ -201,8 +207,10 @@ namespace ChessFight.Game
         {
             var members = session.PartyMembers;
             string mode = session.PartyMode.Key;
+            int size = session.PartySize;
             if (primed && session.Party == lastParty && session.Party != 0)
             {
+                if (size != lastSize && lastSize != 0 && !session.IsLeader) hud.ShowToast(Loc.F("파티장이 인원을 {0} 대 {1}(으)로 바꿨어요", size, size));
                 foreach (ulong id in members.Except(lastMembers)) hud.ShowToast(Loc.F("{0}님이 파티에 참가했어요", session.Name(id)));
                 foreach (ulong id in lastMembers.Except(members)) hud.ShowToast(Loc.F("{0}님이 파티를 나갔어요", session.Name(id)));
                 if (mode != lastMode && !session.IsLeader) hud.ShowToast(Loc.F("파티장이 모드를 {0}(으)로 바꿨어요", Loc.T(session.PartyMode.Name)));
@@ -214,6 +222,7 @@ namespace ChessFight.Game
             lastParty = session.Party;
             lastMembers = members;
             lastMode = mode;
+            lastSize = session.Party != 0 ? size : 0;
             lastError = session.Error;
         }
 
@@ -300,6 +309,12 @@ namespace ChessFight.Game
                 FriendsOnline = friendsOnline,
 
                 ModeKey = mode.Key,
+                // R962: the size row. In a room its size is the room's; a size under the party's own cannot be picked.
+                MatchSize = session.QueueSize,
+                MatchSizes = session.MatchSizes,
+                LeastMatchSize = party,
+                CanChangeSize = idleLeader && !session.CanRejoin,
+                RoomSeats = session.QueueSize * 2,
                 CanChangeMode = idleLeader && !session.CanRejoin,
                 ModeHint = session.CanRejoin ? Loc.T("진행 중인 경기가 끝나기 전에는 모드를 바꿀 수 없습니다.")
                          : !session.IsLeader ? Loc.T("파티장만 모드를 바꿀 수 있습니다.")
@@ -328,7 +343,9 @@ namespace ChessFight.Game
                           : session.JoiningLive ? Loc.T("경기로 돌아가는 중")
                           : inRoom && session.PrivateRoom ? Loc.T("비공개 방")
                           : Loc.T("상대를 찾는 중"),
-                BusySub = quick ? Clock(now) : $"{Clock(now)} · {(inRoom ? roomCount : party)}/12",
+                // R962: a random match's card says the size it looks for beside the time.
+                BusySub = quick ? Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) + " · " + Clock(now)
+                        : $"{Clock(now)} · {(inRoom ? roomCount : party)}/{session.QueueSize * 2}",
                 CanCancel = session.Busy && !waiting,
                 ShowStart = inRoom && session.PrivateRoom && session.IsManager,
                 // Mirrors StartGame's real rules, so the button is never a no-op.

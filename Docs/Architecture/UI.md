@@ -58,6 +58,7 @@ R47 소드파이트 경기 HUD는 `SwordFightHud.uxml/.uss` + `SwordFightTheme.t
 | 좌측 (파티 바 위) | **채팅**(R61, [§9](#9-채팅-r61-2026-09-30)): 평소엔 `Tab 채팅`과 새 줄만, **Tab**으로 열면 파티·팀·전체 탭과 줄 번호, 입력 칸. 씬 HUD가 아니라 `ChatBox`의 패널 | `ChatHud.uxml` |
 | 좌측 하단 | `# 코드로 참가`(번호 입력 창), `비공개 방`, **파티 바**(인원 n/6, 파티 코드 + 복사, AI 봇 `-` `+`, 파티 나가기) | `code-open`, `create-test`, `party-*`, `bots-*`, `leave-party` |
 | 우측 하단 | (R529) **현재 모드 표시판**(현재 모드 · 이름 · 한 줄, 늘 보임, 누르거나 마우스를 올리면 모드 카드가 올라옴, 매칭 중엔 숨음 — 사용자 "현재 선택된 모드가 뭔지 바로 알 수 있게"; 옛 모드 카드 `mode-open`은 숨은 채) + 노란 **게임 시작**. 바쁠 때는 그 자리에 **매칭 중 카드**(시간·인원, 취소, 방장이면 경기 시작) | `mode-open`, `play`, `busy`, `cancel`, `start` |
+| 우측 하단 | (R962) **인원 줄**(`size-row`, 현재 모드 표시판과 시작 버튼 사이): "인원" + 3 대 3 · 4 대 4 · 5 대 5 · 6 대 6 버튼(시험 규칙 빌드는 1 대 1부터). 고른 것이 금색, 매칭 중엔 현재 모드 표시판처럼 숨음, 파티장만 한가할 때 바꾸고 파티 인원보다 작은 인원은 흐리다. 랜덤 매칭이 이 인원으로 방을 찾는다(`HudModel.MatchSize` · `MatchSizes` · `LeastMatchSize` · `CanChangeSize`, `NetworkHudView.PickSize` → `SteamSession.SetSize`). 매칭 카드의 아랫줄에도 "3 대 3 · 00:12"로 나온다. 코드로 지음(`BuildSizeRow`), 모양은 `NetworkHud.uss`의 `.size-*` |
 | 가운데 창 | 코드로 참가(번호 칸, 붙여넣기, 파티 참가, 비공개 방 참가), 모드 선택 | `code-modal`, `mode-modal` |
 | 우측 카드 | 친구 초대, 연결 정보(상태 문장, Steam·연결·핑·입력·버전, F8) | `friends`, `details-card` |
 

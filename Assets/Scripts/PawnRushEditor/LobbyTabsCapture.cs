@@ -91,6 +91,8 @@ namespace ChessFight.PawnRush.Editor
         {
             Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture",
             ModeKey = GameModes.KingRush.Key, PartySize = 2, PartyCode = "123456", Bots = "0",
+            MatchSize = 3, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, RoomSeats = 6,   // R962: while matching the row is fixed
+
             Busy = true, BusyTitle = Loc.T("상대를 찾는 중"), BusySub = "00:42", CanCancel = true,
             CanBrowseYard = button, BrowseYardLabel = label == "" ? "" : Loc.T(label), YardHint = hint == "" ? "" : Loc.T(hint),
         };
@@ -262,6 +264,8 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture",
                     ModeKey = GameModes.KingRush.Key, CanChangeMode = true, PartySize = 2, PartyCode = "123456", Bots = "0",
+                    // R962: the size row - four a side picked, a party of two (so every size offered can be picked).
+                    MatchSize = 4, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = true, RoomSeats = 8,
                     CanPlay = true, CanCreateTest = true, CanInvite = true, CanJoinParty = true, CanLeaveParty = true, CanCopyParty = true,
                 });
             }

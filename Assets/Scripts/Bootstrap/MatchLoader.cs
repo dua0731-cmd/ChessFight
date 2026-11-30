@@ -249,7 +249,7 @@ namespace ChessFight.Game
                 gateSince = -1;
                 var mode = session.MatchMode ?? session.PartyMode;
                 // Built once per search: if it fails, the busy card under it still cancels.
-                view = Show(LoadingContent.For(mode, TeamReservations.TeamSize));
+                view = Show(LoadingContent.For(mode, session.QueueSize));
                 phase = Phase.Matching;
                 matchingSince = Time.unscaledTime;
             }
@@ -268,7 +268,7 @@ namespace ChessFight.Game
             // then the course reveal (LoadingScreenView.Reveal.cs) covers it.
             state.CourseKnown = false;
             state.Reveal = -1f;
-            state.Expected = TeamReservations.TeamSize * 2;
+            state.Expected = session.QueueSize * 2;
             state.CanCancel = session.Busy && !session.WaitingForParty;
             // Development builds let public rooms take bots (M6); the leader sees
             // the button from the start, usable once it manages the room it made (R533: the manager, not the host).
@@ -284,7 +284,7 @@ namespace ChessFight.Game
             state.StartNote = !session.EarlyStartMode || session.Started || session.Match == 0 || session.JoiningLive ? ""
                 // R644: the room's owner is a PC that has gone silent; nothing starts until Steam takes it out of the room.
                 : session.RoomHeld ? Loc.T(SteamSession.RoomHeldMessage)
-                : state.CanStart ? Loc.F("{0} 대 {1} · 지금 시작할 수 있어요 (12명이 차면 자동으로 시작)", white, black)
+                : state.CanStart ? Loc.F("{0} 대 {1} · 지금 시작할 수 있어요 ({2}명이 차면 자동으로 시작)", white, black, session.RoomSize * 2)
                 : !session.IsManager && ready ? Loc.F("{0} 대 {1} · 방장이 시작할 수 있어요", white, black)
                 // R525: the start waits (up to SteamSession.JoinGrace) for players already in the room to get their seats.
                 : session.SeatingJoiners > 0 ? Loc.F("{0} 대 {1} · 방에 들어온 {2}명이 자리를 받는 중이에요", white, black, session.SeatingJoiners)
@@ -332,7 +332,7 @@ namespace ChessFight.Game
             state.RoomCode = StreamerMode.Code(Spaced(session.Match));   // R792: dots in streamer mode
             state.Rules = session.RoomRules;
             state.CanSetRules = session.CanSetRules;
-            state.Expected = TeamReservations.TeamSize * 2;
+            state.Expected = session.QueueSize * 2;
             state.CanCancel = true;
             state.ShowAddBot = false;
             state.ShowStart = session.IsManager;

@@ -3104,15 +3104,35 @@ public static class NetworkCoreTests
                 var one=new TeamReservations(); Reserve(one,1,3); one.Reconcile(new HashSet<ulong>(Ids(1,3)),1);
                 Check(one.RemoveMember(2)&&one.Count==2&&one.Find(2)==null&&!one.RemoveMember(9)&&one.RemoveMember(1)&&one.RemoveMember(3)&&one.Count==0,"RemoveMember"); });
             Test("R703: the round's flow rules pack into one number and back; a number that is not rules is the game as it was", () => {
-                for (int relief=0; relief<3; relief++) for (int after=0; after<3; after++) for (int ending=0; ending<2; ending++) {
-                    var r=new PawnRushRules{Relief=relief,After=after,Ending=ending}; var back=PawnRushRules.Decode(r.Encode());
-                    Check(back.Relief==relief&&back.After==after&&back.Ending==ending,"rules changed on the way: "+relief+after+ending); }
+                for (int relief=0; relief<3; relief++) for (int after=0; after<3; after++) {
+                    var r=new PawnRushRules{Relief=relief,After=after}; var back=PawnRushRules.Decode(r.Encode());
+                    Check(back.Relief==relief&&back.After==after&&back.Ending==0,"rules changed on the way: "+relief+after); }
                 Check(PawnRushRules.Decode(0).Encode()==0&&PawnRushRules.Decode(-5).Encode()==0&&PawnRushRules.Decode(3).Relief==0,"a number that is not rules");
+                // R962: a room that says nothing (random matching, 0) relieves once one team has cleared; off is a choice.
+                Check(PawnRushRules.ReliefFirst==0&&default(PawnRushRules).Relief==PawnRushRules.ReliefFirst&&PawnRushRules.Decode(0).Relief==PawnRushRules.ReliefFirst&&PawnRushRules.ReliefOff==1
+                      &&PawnRushRules.Choices[0][PawnRushRules.ReliefFirst]=="한 팀이 깨면"&&PawnRushRules.Choices[0][PawnRushRules.ReliefOff]=="끔"&&PawnRushRules.Choices[0][PawnRushRules.ReliefBoth]=="두 팀이 깨면","relief's default is one team's clear");
+                // R962: the throne contest is retired - no number carries it (bits 4 and 11 read as 0), no setting names it.
+                Check(new PawnRushRules{Ending=PawnRushRules.EndingThrone,Summon=PawnRushRules.SummonLater}.Encode()==0&&PawnRushRules.Decode(16).Ending==PawnRushRules.EndingCrown&&PawnRushRules.Decode(2048).Summon==0&&PawnRushRules.Decode(16+2048).Encode()==0,"the throne contest in a number");
+                Check(!PawnRushRules.Settings.Contains("엔딩")&&!PawnRushRules.Settings.Contains("엔딩 시작")&&!PawnRushRules.Choices.Any(c=>c.Contains("왕좌 차지전")),"the throne contest on the panel");
                 var picked=new PawnRushRules().With(0,PawnRushRules.ReliefBoth).With(1,PawnRushRules.AfterDelay);
                 Check(picked.Relief==2&&picked.After==2&&picked.Ending==0&&picked.Of(0)==2&&picked.Of(1)==2&&picked.Of(2)==0,"With and Of");
-                Check(PawnRushRules.Settings.Length==5&&PawnRushRules.Choices.Length==5&&PawnRushRules.Choices[4].Length==2&&PawnRushRules.Choices[0].Length==3&&PawnRushRules.Choices[1].Length==3&&PawnRushRules.Choices[2].Length==2&&PawnRushRules.Choices[3].Length==PawnRushRules.MapLast+1,"the panel's names");
-                Check(PawnRushRules.Ready(1,PawnRushRules.AfterGather)&&PawnRushRules.Ready(2,PawnRushRules.EndingThrone)&&PawnRushRules.Ready(0,2)&&PawnRushRules.Ready(1,PawnRushRules.AfterDelay),"what is built so far");
+                Check(PawnRushRules.Settings.Length==3&&PawnRushRules.Choices.Length==3&&PawnRushRules.Choices[0].Length==3&&PawnRushRules.Choices[1].Length==3&&PawnRushRules.MapSetting==2&&PawnRushRules.Choices[PawnRushRules.MapSetting].Length==PawnRushRules.MapLast+1,"the panel's names");
+                Check(PawnRushRules.Ready(1,PawnRushRules.AfterGather)&&PawnRushRules.Ready(0,2)&&PawnRushRules.Ready(1,PawnRushRules.AfterDelay),"what is built so far");
                 Check(PawnRushRules.GateDelay==20,"the gate's delay"); });
+            Test("R962: a match's size - what a party may pick, never fewer than its members; a room seats its size a side and is ready when both sides are full", () => {
+                Check(MatchFormat.Sizes(false).SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Sizes(true).SequenceEqual(new[]{1,2,3,4,5,6})&&MatchFormat.Default==3,"the sizes offered");
+                Check(MatchFormat.Allowed(3,false)&&MatchFormat.Allowed(6,false)&&!MatchFormat.Allowed(2,false)&&!MatchFormat.Allowed(7,false)&&MatchFormat.Allowed(1,true)&&!MatchFormat.Allowed(0,true),"what may be picked");
+                Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==3&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==3,"a party's size");
+                Check(MatchFormat.Room("")==6&&MatchFormat.Room("2")==2&&MatchFormat.Room("0")==6&&MatchFormat.Room("7")==6&&MatchFormat.Room("-1")==6&&MatchFormat.Format(4)=="4","a room's size as it says it");
+                var r=new TeamReservations{Size=2}; Check(r.Size==2&&new TeamReservations().Size==TeamReservations.TeamSize&&new TeamReservations{Size=0}.Size==1&&new TeamReservations{Size=9}.Size==6,"the room's seats a side");
+                Reserve(r,1,2); Reserve(r,3,1); Check(r.Used(0)==2&&r.Used(1)==1&&!r.Ready,"two and one of two a side");
+                Check(!r.Reserve(4,104,"t4",new ulong[]{4,5},0,out _)&&r.Count==3,"a party of two went into a room with one seat left");
+                Check(!r.Seat(9,0,0)&&!r.Move(3,0),"a full side took one more");
+                Reserve(r,6,1); Check(r.Count==4&&!r.Ready,"full, but not everyone has arrived");
+                r.Reconcile(new HashSet<ulong>{1,2,3,6},1); Check(r.Ready,"four of four, all arrived: ready");
+                var six=new TeamReservations(); Reserve(six,1,2); Reserve(six,3,1); Reserve(six,6,1); six.Reconcile(new HashSet<ulong>{1,2,3,6},1); Check(!six.Ready,"four in a room of twelve");
+                var kept=new TeamReservations{Size=2}; kept.Restore(r.Groups); Check(kept.Count==4&&kept.Used(0)==2&&kept.Used(1)==2,"a new host takes the books at the room's size");
+                var tight=new TeamReservations{Size=1}; tight.Restore(r.Groups); Check(tight.Used(0)<=1&&tight.Used(1)<=1,"a group that does not fit the size is dropped"); });
             Test("JY-audience-hall: the kings call each piece to its own chess starting square, the rest to free squares, never e1", () => {
                 var kinds=new[]{PieceKind.Rook,PieceKind.Knight,PieceKind.Bishop,PieceKind.Queen,PieceKind.Pawn,PieceKind.Pawn};
                 var f=new int[6]; var r=new int[6]; ChessSummons.Assign(kinds,f,r);
@@ -3126,18 +3146,14 @@ public static class NetworkCoreTests
                 Check(r3[7]==2&&f3[7]==8&&r3[8]==1&&f3[8]==4&&r3[9]==1&&f3[9]==3,"eight pawns fill rank 2, a ninth and tenth go to the back rank");
             });
             Test("JY-audience-hall: the ending map packs beside the other rules (bits 8-10) and pins the last slot alike in the round and the course table", () => {
-                for (int map=0; map<=PawnRushRules.MapLast; map++) for (int ending=0; ending<2; ending++) {
-                    var r=new PawnRushRules{Relief=1,After=2,Ending=ending,EndingMap=map}; var back=PawnRushRules.Decode(r.Encode());
-                    Check(back.EndingMap==map&&back.Relief==1&&back.After==2&&back.Ending==ending,"map changed on the way: "+map+ending); }
+                for (int map=0; map<=PawnRushRules.MapLast; map++) {
+                    var r=new PawnRushRules{Relief=1,After=2,EndingMap=map}; var back=PawnRushRules.Decode(r.Encode());
+                    Check(back.EndingMap==map&&back.Relief==1&&back.After==2&&back.Ending==0,"map changed on the way: "+map); }
                 Check(PawnRushRules.Decode(7*256).EndingMap==0&&PawnRushRules.Decode(5*256).EndingMap==0,"a map number past the last is drawn");
                 Check(PawnRushRules.Decode(32+64+128).EndingMap==0,"the skill lab's bits 5-7 are not the map");
-                var withMap=new PawnRushRules().With(3,2);
-                Check(withMap.EndingMap==2&&withMap.Of(3)==2&&withMap.Ending==0,"With and Of for the map");
-                for (int summon=0; summon<2; summon++) {
-                    var r=new PawnRushRules{Ending=1,EndingMap=3,Summon=summon}; var back=PawnRushRules.Decode(r.Encode());
-                    Check(back.Summon==summon&&back.EndingMap==3&&back.Ending==1,"the summons changed on the way: "+summon); }
-                Check(PawnRushRules.Decode(2048).Summon==1&&PawnRushRules.Decode(2048).EndingMap==0&&PawnRushRules.Decode(7*256).Summon==0,"the summons is bit 11, apart from the map");
-                Check(new PawnRushRules().With(4,1).Summon==1&&new PawnRushRules().With(4,1).Of(4)==1&&PawnRushThrone.SummonSeconds==30f,"With and Of for the summons; 30 s");
+                var withMap=new PawnRushRules().With(PawnRushRules.MapSetting,2);
+                Check(withMap.EndingMap==2&&withMap.Of(PawnRushRules.MapSetting)==2&&withMap.Ending==0,"With and Of for the map");
+                Check(PawnRushRules.Decode(2048).EndingMap==0&&PawnRushRules.Decode(2048).Summon==0,"bit 11 was the summons of the retired throne contest: read as nothing");
                 var options=new[] { new[] { 0, 1 }, new[] { 2 }, new[] { 3, 4, 5, 6 } };
                 for (int seed=-20; seed<60; seed++) {
                     var drawn=PawnRushSections.Choose(seed,options);

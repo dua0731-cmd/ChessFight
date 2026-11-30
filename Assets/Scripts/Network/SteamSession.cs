@@ -208,7 +208,13 @@ namespace ChessFight.Network
         //      grand stair hall - it was a draft the rounds never drew. A v63 PC would draw the stair hall from every
         //      seed. The hall sends its loose chandeliers (LooseChandeliers: a byte a pair, five, in the section
         //      state); its relief - the easy way - is laid by every PC for itself, like the other sections'.
-        public const string Protocol = "chessfight.dua0731.network.v64";
+        // v65 (R962): the rules number reads differently - relief once one team has cleared is 0 (the default, random
+        //      matching included) and off is 1, the throne contest and its summons are no settings (bits 4 and 11 unused);
+        //      random matching is by size - a party picks N a side (party data "size"), a room matchmaking made says its
+        //      size (room data "size", a search filter), seats N a side and starts when 2N are in; the start a minute-old
+        //      room with even sides gave itself (v51) is gone. An older build would seat six a side and read the rules
+        //      wrongly, so the two never meet.
+        public const string Protocol = "chessfight.dua0731.network.v65";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -284,7 +290,7 @@ namespace ChessFight.Network
                 int in0 = Roster.Values.Count(p => p.Team == 0), in1 = Roster.Count - in0;
                 if (in0 != used0 || in1 != used1 || SeatingJoiners > 0) return false;
                 return privateRoom ? Roster.Count >= 2 && (Spectators.Count == 0 || SpectatingAllowed)
-                     : used0 + used1 == 12 || (EarlyStartMode && used0 >= MinTeamToStart && used0 == used1);
+                     : used0 + used1 == 2 * RoomSize || (EarlyStartMode && used0 >= MinTeamToStart && used0 == used1);
             }
         }
         // R525 (user 11-09 build test: "10초 안에 전부 들어와서 시작해도 방장PC만 시작되고 나머지는 튕김"): players in the
@@ -301,7 +307,7 @@ namespace ChessFight.Network
                 if (Match == 0 || Started) return 0;
                 // R533: the host counts them and tells the room ("seating"), so a manager on another PC sees them too.
                 if (!HoldsBooks) return ParseInt(Data(Match, "seating"));
-                if (reservations.Count >= 12) return 0;
+                if (reservations.Count >= 2 * reservations.Size) return 0;
                 float now = Time.realtimeSinceStartup;
                 return unseatedSince.Values.Count(since => now - since < JoinGrace);
             }
@@ -316,7 +322,8 @@ namespace ChessFight.Network
         // QuickStartSeconds old and its sides are even and large enough (CanStartEarly - what the manager's "게임
         // 시작" needed), with nobody still being seated. The room's age is its own ("born", Steam's clock), so the
         // next PC to host a waiting room counts on from the same moment.
-        public const double QuickStartAfter = 60;
+        // R962: the minute's start is gone. A room matchmaking made seats the size its players picked (MatchFormat) and
+        // starts the moment it is full, however old it is; short of full it waits.
         // R694 (the user 2026-11-17, "방 생성": the room's players change sides, a full side is left through a
         // spectator's seat, the manager moves players): a room a player made has SpectatorSeats seats beside its
         // twelve. A spectator is in the room but not on its roster; the host keeps who they are and the room says so
@@ -361,7 +368,7 @@ namespace ChessFight.Network
         }
         public int SeatOf(ulong id) => Roster.TryGetValue(id, out var p) ? (p.Team == 0 ? 0 : 1) : IsSpectator(id) ? SpectatorSeat : -1;
         public int SeatsFree(int seat) => seat == SpectatorSeat ? SpectatorSeats - Spectators.Count
-                                        : seat == 0 || seat == 1 ? TeamReservations.TeamSize - TeamCount(seat) : 0;
+                                        : seat == 0 || seat == 1 ? RoomSize - TeamCount(seat) : 0;
         bool RoomSeats => privateRoom && Match != 0 && !Started;
         // A player's own move: to a free seat on either side or among the spectators.
         public bool CanTakeSeat(int seat) => RoomSeats && SeatOf(Self) >= 0 && SeatOf(Self) != seat && SeatsFree(seat) > 0;
@@ -431,13 +438,13 @@ namespace ChessFight.Network
             int placed = members.Count(id => reservations.Find(id) != null || spectators.Contains(id));
             if (placed == members.Length) return true;
             if (placed > 0) return false;
-            int free = 2 * TeamReservations.TeamSize - reservations.Used(0) - reservations.Used(1) + SpectatorSeats - spectators.Count;
+            int free = 2 * reservations.Size - reservations.Used(0) - reservations.Used(1) + SpectatorSeats - spectators.Count;
             if (members.Length > free) return false;
             var present = PresentNow();
             foreach (ulong id in members)
             {
                 int team = reservations.Used(0) <= reservations.Used(1) ? 0 : 1;
-                if (reservations.Used(team) >= TeamReservations.TeamSize) team = 1 - team;
+                if (reservations.Used(team) >= reservations.Size) team = 1 - team;
                 if (reservations.Seat(id, team, now, present.Contains(id))) continue;
                 spectators.Add(id); spectatorSince[id] = now;
             }
@@ -445,7 +452,6 @@ namespace ChessFight.Network
             PublishSpectators();
             return true;
         }
-        public double QuickStartSeconds = QuickStartAfter;
         public double RoomAge
         {
             get
@@ -455,7 +461,6 @@ namespace ChessFight.Network
                     ? Math.Max(0, ServerNow() - born) : 0;
             }
         }
-        bool QuickStartDue => !privateRoom && !Started && CanStartEarly && SeatingJoiners == 0 && RoomAge >= QuickStartSeconds;
         // R525 (user 11-09 build test, 3: "1대1로도 테스트 가능하도록 임시 조치"): a development build's host may start a public
         // room from one a side (the sides still even); a release build keeps three (TeamReservations.MinTeamToStart).
         // The same switch that lets development builds take bots into public rooms (M6), so nothing has to be undone.
@@ -467,7 +472,7 @@ namespace ChessFight.Network
         public int TeamCount(int team) => HoldsBooks ? reservations.Used(team) : WaitingUsed(team);
         int WaitingUsed(int team) =>
             Match == 0 || Started || team < 0 || team > 1 || Data(Match, "free" + team) == "" ? 0
-            : Math.Max(0, TeamReservations.TeamSize - ParseInt(Data(Match, "free" + team)));
+            : Math.Max(0, RoomSize - ParseInt(Data(Match, "free" + team)));
         // The room's own filler bots on a team (not a party's): their numbers start past a party's own bots.
         public int TestBots(int team) => HoldsBooks ? reservations.FillerBots(team)
             : Roster.Values.Count(p => p.Team == team && BotIdentity.IsBot(p.Id) && BotIdentity.Index(p.Id) >= BotIdentity.MaxPerParty);
@@ -479,6 +484,17 @@ namespace ChessFight.Network
         // The mode of the match room we are in, which is the host's choice. A room
         // joined by its number keeps its own mode whatever the party had picked.
         public GameModeInfo MatchMode => Match == 0 ? null : GameModes.Resolve(Data(Match, "mode"));
+        // R962: how many a side the party queues for (MatchFormat). Everyone in the party reads it from the party
+        // lobby; only the leader writes it (SetSize). Never fewer than the party has members, its bots counted.
+        public int PartySize => MatchFormat.For(Data(Party, "size"), (Party == 0 ? 1 : Members(Party).Count) + PartyBots, AllowPublicBots, DefaultMatchSize);
+        // What a party this PC makes queues for until its leader picks (a test sets it before the party is made).
+        public int DefaultMatchSize = MatchFormat.Default;
+        public int[] MatchSizes => MatchFormat.Sizes(AllowPublicBots);
+        // The seats a side of the room we are in: what its players picked for a room matchmaking made, TeamSize for a
+        // room a player made (or one that does not say).
+        public int RoomSize => Match == 0 ? TeamReservations.TeamSize : MatchFormat.Room(Data(Match, "size"));
+        // For a screen that counts seats: the room's size once there is a room, the party's pick while it searches.
+        public int QueueSize => Match != 0 ? RoomSize : PartySize;
         // A player back inside the match it left, waiting for the host to give it its seat again (Rejoin).
         public bool JoiningLive => Match != 0 && !Started && Live(Match);
         // Players of this started match who are away right now: they started it, left, and may still come back
@@ -819,6 +835,7 @@ namespace ChessFight.Network
         ulong partyOwner, playingParty;
         string publishedPlaying = "";
         string ticket = "", presence, carriedError, queuedMode = GameModes.Default.Key;
+        int queuedSize = MatchFormat.Default;
         bool pending, admitted, seenRoster, privateRoom, cancelledFollower, disposed;
         int generation;
         float nextPoll, nextSearch, deadline, nextRequest, mergeAt, invalidHostSince = -1;
@@ -1291,13 +1308,16 @@ namespace ChessFight.Network
                 ulong lobby = c.m_ulSteamIDLobby;
                 Set(lobby, "protocol", Protocol); Set(lobby, "build", Build); Set(lobby, "kind", match ? "match" : "party");
                 if (!match)
-                { Party = lobby; partyOwner = Self; Set(Party, "route", "idle"); Set(Party, "mode", GameModes.Default.Key); Status = Loc.T("파티 준비 완료. 친구를 초대하거나 매칭을 시작하세요."); Error = carriedError ?? ""; carriedError = null; }
+                { Party = lobby; partyOwner = Self; Set(Party, "route", "idle"); Set(Party, "mode", GameModes.Default.Key); Set(Party, "size", MatchFormat.Format(DefaultMatchSize)); Status = Loc.T("파티 준비 완료. 친구를 초대하거나 매칭을 시작하세요."); Error = carriedError ?? ""; carriedError = null; }
                 else
                 {
                     Match = lobby; Host = Self; admitted = true; Started = false; ResetHostState();
-                    reservations.Clear(); reservations.Reserve(Self, Party, ticket, queuedMembers, Time.realtimeSinceStartup, out _);
+                    // R962: a room matchmaking made seats what its maker's party picked; a room a player made seats six.
+                    reservations.Clear(); reservations.Size = privateRoom ? TeamReservations.TeamSize : queuedSize;
+                    reservations.Reserve(Self, Party, ticket, queuedMembers, Time.realtimeSinceStartup, out _);
                     spectators.Clear(); spectatorSince.Clear();
                     Set(Match, "host", Self.ToString()); Set(Match, "phase", "waiting"); Set(Match, "mode", queuedMode);
+                    Set(Match, "size", MatchFormat.Format(reservations.Size));
                     // R644: the waiting room's hosts are numbered from 1, and each says which number it holds.
                     wepoch = ownWClaim = 1; Set(Match, "wepoch", "1");
                     SteamMatchmaking.SetLobbyMemberData(Id(Match), "wclaim", "1");
@@ -1326,6 +1346,17 @@ namespace ChessFight.Network
             return true;
         }
 
+        // R962: only the leader picks the size, and only while the party is idle (it is frozen with the queue). A size
+        // the rules do not offer, or one the party does not fit in, is not taken.
+        public bool SetSize(int size)
+        {
+            if (!Online || !IsLeader || Busy || !MatchFormat.Allowed(size, AllowPublicBots)) return false;
+            if (CanRejoin) { Error = Loc.T(RejoinFirstMessage); return false; }
+            if (size < Members(Party).Count + PartyBots) return false;
+            Set(Party, "size", MatchFormat.Format(size));
+            return true;
+        }
+
         // Only the leader decides the party's bot count, and only while the party
         // is idle: queuedMembers is frozen for the whole search.
         public void SetPartyBots(int count)
@@ -1344,11 +1375,12 @@ namespace ChessFight.Network
         void FillNow()
         {
             if (!RunsRoom) return;
-            for (int guard = 0; guard < 12 && reservations.Count < 12; guard++)
+            int seats = 2 * reservations.Size;
+            for (int guard = 0; guard < 12 && reservations.Count < seats; guard++)
             {
-                int room = 12 - reservations.Count;
-                int free = Math.Max(TeamReservations.TeamSize - reservations.Used(0), TeamReservations.TeamSize - reservations.Used(1));
-                int size = Math.Min(Math.Min(room, free), TeamReservations.TeamSize);
+                int room = seats - reservations.Count;
+                int free = Math.Max(reservations.Size - reservations.Used(0), reservations.Size - reservations.Used(1));
+                int size = Math.Min(Math.Min(room, free), reservations.Size);
                 if (size <= 0) break;
                 // Offset past the leader's own party bots so identifiers never repeat.
                 if (!reservations.ReserveBots(Self, BotIdentity.Fill(Self, size, NextFillerIndex()), Time.realtimeSinceStartup, out _)) break;
@@ -1389,7 +1421,7 @@ namespace ChessFight.Network
         }
         bool AddTestBotNow(int team)
         {
-            if (!RunsRoom || !privateRoom || team < 0 || team > 1 || reservations.Used(team) >= TeamReservations.TeamSize) return false;
+            if (!RunsRoom || !privateRoom || team < 0 || team > 1 || reservations.Used(team) >= reservations.Size) return false;
             if (!reservations.ReserveBots(Self, BotIdentity.Fill(Self, 1, NextFillerIndex()), Time.realtimeSinceStartup, team, out var group)) return false;
             // Filler bots have no asynchronous Steam arrival to wait for.
             group.Committed = true;
@@ -1586,6 +1618,7 @@ namespace ChessFight.Network
             queuedHumans = PartyMembers;
             queuedMode = PartyMode.Key;
             PartyBots = Math.Min(PartyBots, Math.Max(0, TeamReservations.TeamSize - queuedHumans.Length));
+            queuedSize = PartySize;
             queuedMembers = queuedHumans.Concat(BotIdentity.Fill(Self, PartyBots)).ToArray();
             cancelBaseline.Clear();
             foreach (ulong id in queuedHumans) cancelBaseline[id] = SteamMatchmaking.GetLobbyMemberData(Id(Party), Id(id), "cancel");
@@ -1604,6 +1637,8 @@ namespace ChessFight.Network
             SteamMatchmaking.AddRequestLobbyListStringFilter("open", "1", ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListStringFilter("private", "0", ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListStringFilter("mode", queuedMode, ELobbyComparison.k_ELobbyComparisonEqual);
+            // R962: and only rooms of the size the party picked - a room never changes its size.
+            SteamMatchmaking.AddRequestLobbyListStringFilter("size", MatchFormat.Format(queuedSize), ELobbyComparison.k_ELobbyComparisonEqual);
             // Steam counts real lobby members; bots only consume our own reservation
             // slots, which the free0/free1 check below enforces.
             SteamMatchmaking.AddRequestLobbyListFilterSlotsAvailable(queuedHumans.Length);
@@ -1784,8 +1819,8 @@ namespace ChessFight.Network
                         TrackJoiners(present, now);
                         SetChanged("seating", SeatingJoiners.ToString());
                         // R159: a start that is waiting for a newcomer's machine score goes on by itself.
-                        // R693: or a public room old enough with even sides (QuickStartDue).
-                        if ((!privateRoom && (reservations.Ready || QuickStartDue)) || startWanted) StartNow();
+                        // R693 / R962: or a room matchmaking made that is full for its size (nobody presses a start).
+                        if ((!privateRoom && reservations.Ready) || startWanted) StartNow();
                         if (!Started) ElectWaiting(present, now);
                     }
                     // R644: a host waiting for the room (handed to it, or taken over from a host that died while
@@ -2423,7 +2458,7 @@ namespace ChessFight.Network
             foreach (var p in Roster.Values)
                 if (!listed.Contains(p.Id))
                     list.Add(new TeamReservations.Group { Leader = p.Id, Party = p.Id, Ticket = "seat:" + p.Id, Members = new[] { p.Id }, Team = p.Team, Committed = true, Deadline = local + 25 });
-            reservations.Restore(list);
+            reservations.Size = RoomSize; reservations.Restore(list);
             // R694: and the spectators the room names.
             spectators.Clear(); spectatorSince.Clear();
             if (privateRoom) spectators.AddRange(SpectatorIds(Match));
@@ -2677,7 +2712,7 @@ namespace ChessFight.Network
                     int slot = slots[g.Team]++;
                     if (present.Contains(id) || BotIdentity.IsBot(id)) Roster[id] = PawnMotor.Spawn(id, g.Team, slot);
                 }
-            Set(Match, "free0", (6 - reservations.Used(0)).ToString()); Set(Match, "free1", (6 - reservations.Used(1)).ToString());
+            Set(Match, "free0", (reservations.Size - reservations.Used(0)).ToString()); Set(Match, "free1", (reservations.Size - reservations.Used(1)).ToString());
             PublishMembers();
         }
         void PublishMembers()

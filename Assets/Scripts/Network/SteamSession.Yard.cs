@@ -110,8 +110,7 @@ namespace ChessFight.Network
                 if (Started) return true;
                 if (Match == 0 || privateRoom || Data(Match, "phase") != "waiting") return false;
                 int a = TeamCount(0), b = TeamCount(1);
-                if (a + b >= 2 * TeamReservations.TeamSize) return true;
-                return EarlyStartMode && a == b && a >= MinTeamToStart && RoomAge >= QuickStartSeconds - YardRoom.SoonLead;
+                return a + b >= 2 * RoomSize;   // R962: a room starts when it is full for its size, never on its age
             }
         }
 
