@@ -202,7 +202,7 @@ namespace ChessFight.Network
         //      under "왕좌 차지전" each hall says where the rows stand and hall C sends a team's falls to its own alcove.
         // hall3: the room rule "엔딩 시작" (rules bit 11) - under "30초 뒤 소환" the throne contest's first byte carries the
         //      summons' countdown (bit 3), and the others count its 30 s from when they hear it.
-        // hall4: the kings' summons onto the chessboard (ThroneSummonsShow, ISummonCarry) - no new bytes, but the halls are
+        // hall4: the kings' summons onto the chessboard - no new bytes, but the halls are
         // built differently (boards on the floor, hall B's nave columns) and everyone is carried, not stood in rows.
         // v64 (R960): the grand banquet hall (Mid_2-4_GrandBanquetHall) is a round's middle obstacle option beside the
         //      grand stair hall - it was a draft the rounds never drew. A v63 PC would draw the stair hall from every
@@ -214,6 +214,9 @@ namespace ChessFight.Network
         //      size (room data "size", a search filter), seats N a side and starts when 2N are in; the start a minute-old
         //      room with even sides gave itself (v51) is gone. An older build would seat six a side and read the rules
         //      wrongly, so the two never meet.
+        // (R963: the retired throne contest's code is taken out. No v65 room could start it, so its seven part bytes
+        //      (v59) and its summons bit (hall3) were never sent by a v65 build; the halls are built as they were and
+        //      the rules number packs the same. Nothing on the wire changes: the protocol stays v65.)
         public const string Protocol = "chessfight.dua0731.network.v65";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).

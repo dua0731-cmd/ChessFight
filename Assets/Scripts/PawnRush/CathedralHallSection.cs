@@ -6,7 +6,7 @@ namespace ChessFight.PawnRush
 {
     // The audience hall, variant B: the cathedral (JY 2026-11-21: "분위기로 압도하는 그런 느낌 … 맵이 더 길거나 큰 버전은
     // 느낌이 어떨지 궁금하고"; Docs/PawnRush/PAWN_RUSH_AUDIENCE_HALL_VARIANTS_v0.2.md §2 B). A graybox to play against
-    // A, C and D: the rules are the throne contest's as they stand.
+    // A, C and D; the round ends on its gold circle as every round does (CrownFinish).
     //
     // Section frame: entry (0, 0, 0) in the middle of the south door, +z north.
     //   hall        30 x 64 m inside, walls and roof 24 m, a 12 m door 10 m high; the side walls solid to 12 m, a high
@@ -16,18 +16,19 @@ namespace ChessFight.PawnRush
     //               a team's stair of the same steps on each side (z 52..58); its back a 2.5 m cliff nobody climbs (marble)
     //   platform    the gold circle on the top (7 m, centre z 55.5): the finish
     //   throne      one and a half times A's across the circle's north edge, a velvet drape and canopy behind it, the crown
-    //   stands      white at x -12, black at x +12, rows about z 48.5 (IThroneStage)
+    //   board       a chessboard of 2 m squares laid into the nave's floor before the grand stair, z 28..44 (a picture;
+    //               the nave's columns stop short of it)
     //
     // Built from code when the prefab wakes (the prefab holds the root only), like the other halls.
     [RequireComponent(typeof(PawnRushSection))]
-    public sealed class CathedralHallSection : MonoBehaviour, IThroneStage
+    public sealed class CathedralHallSection : MonoBehaviour
     {
         public const string Id = "Final_AudienceHall_B_Cathedral";
         public const string DisplayName = "국왕 알현실 B · 대성당";
         public const string ContentName = "Content";
         public const float HalfWidth = 15f, Length = 64f, Height = 24f, DoorHalf = 6f, DoorHeight = 10f;
         public const float ColumnX = 9f, AltarFoot = 44f, AltarHalf = 6f, AltarBack = 60f, CircleZ = 55.5f;
-        public const float SideStairNear = 52f, SideStairFar = 58f, StandX = 12f, StandZ = 48.5f;
+        public const float SideStairNear = 52f, SideStairFar = 58f;
         const float WindowLow = 12f, WindowHigh = 20f, WindowHalf = 1.25f, Thick = .6f;
 
         [SerializeField] CourseKit kit;
@@ -35,18 +36,11 @@ namespace ChessFight.PawnRush
         [Tooltip("계단 단 수: 제단 높이 = 단 수 x 한 단 높이")] [SerializeField, Range(4, 14)] int risers = 10;
         [Tooltip("한 단 높이 (m), 0.25까지는 걸어서 오른다")] [SerializeField, Range(.1f, .25f)] float rise = .25f;
         [Tooltip("디딤판 깊이 (m): 걷는 경사가 19.5도를 넘지 않게")] [SerializeField, Range(.75f, 1.2f)] float tread = .75f;
-        [Tooltip("순간이동 뒤 발판이 켜지기까지 (초, 0 = 바로)")] [SerializeField, Range(0f, 5f)] float standoffSeconds = 3f;
 
         public float AltarHeight => risers * rise;
         public float CircleRadius => circleDiameter * .5f;
         // Where the top begins: the grand stair's last step is the top's own floor.
         public float AltarNear => AltarFoot + (risers - 1) * tread;
-
-        public Vector3 StandRow(int team) => new Vector3(team == Teams.White ? -StandX : StandX, 0f, StandZ);
-        public float StandoffSeconds => standoffSeconds;
-        // The kings' board (ThroneSummonsShow, the previz JY chose 2026-11-22): 2 m squares in the nave before the grand
-        // stair, z 28..44; the nave's columns stop short of it.
-        public ThroneBoard Board => new ThroneBoard(new Vector3(-7f, 0f, 29f), Vector3.forward, Vector3.right, 2f);
 
         void Awake()
         {
@@ -63,7 +57,7 @@ namespace ChessFight.PawnRush
 
             b.In("Hall", () => Hall(b));
             b.In("Altar", () => Altar(b, top));
-            b.In("Board", () => Board.Inlay(b));
+            b.In("Board", () => HallParts.BoardInlay(b, new Vector3(-7f, 0f, 29f), 2f));
             b.In("Throne", () => Throne(b, top));
             b.In("Lights", () => Lights(b, top));
             HallParts.Ends(b, root.transform, HalfWidth, Length, 10f,

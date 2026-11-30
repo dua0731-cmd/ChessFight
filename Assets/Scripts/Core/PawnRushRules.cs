@@ -11,16 +11,10 @@ namespace ChessFight.Network
     //   After    what a team that has cleared its mini-game meets: its gate open (as before), a pad at the gate that
     //            most of the team must stand on together (option 3), or its gate open and the other team's gate
     //            opening GateDelay seconds later whether that team has cleared or not (option 4).
-    //   Ending   the crown platform a team's majority must stand on at once (as before), or the hold-the-throne game
-    //            everyone is taken to when the war room's great gate opens (option 5).
     //   EndingMap (JY-audience-hall, 11-21: "아예 이 구간을 여러개를 만들어보고 직접 플레이하며 비교해보려고 해") which
     //            audience hall the round ends in: drawn from the seed like any slot (as before), or one of the halls A
     //            to D (the last slot's prefabs in their order). Bits 8-10: bits 5-7 are the skill lab's (JY-skill-lab:
     //            Skills, Hold), so the two branches' rules can be put together.
-    //   Summon   (JY-audience-hall, 11-21: "1등 주자가 엔드게임 코스를 통과하면 30초정도 뒤 텔포로 모든 유저 전원이 이동",
-    //            "30초 소환 규칙 … 만들어줘") under the throne contest: everyone is stood in the hall at once (as before),
-    //            or the first runner through the endgame course starts PawnRushThrone.SummonSeconds in which anyone may
-    //            walk in and take a place, the platform off, and then the rest are summoned. Bit 11.
     //
     // The room carries them as one number (room data "rules"); every PC builds its round from it. A room found by
     // random matching carries none, which reads as every setting's first choice. Core: no Unity, no Steam.
@@ -28,22 +22,20 @@ namespace ChessFight.Network
     // R962 (the user 2026-11-30): "한 팀만 클리어해도 낙오자 구제 쉬운길 코스가 열리는게 기본 값이 되도록 해줘. 랜덤매칭에서도
     // 적용될 수 있도록" - relief once one team has cleared is Relief's first choice now (number 0), so a room that says
     // nothing, a random match and an offline test all play with it; off is a choice a room's manager may still pick.
-    // "왕좌 차지전은 폐기할게. 기존처럼 과반수 이상 왕좌 위에 올라가면 게임 승리야" - Ending and Summon are no settings any
-    // more: no room can pick the throne contest, the number never carries it (bits 4 and 11 are read as 0), and the
-    // round always ends on the crown platform a team's majority stands on at once. The two fields stay 0 until the
-    // contest's own code (ThroneContest, ThroneSummonsShow) is taken out.
+    // "왕좌 차지전은 폐기할게. 기존처럼 과반수 이상 왕좌 위에 올라가면 게임 승리야" - the round always ends on the crown
+    // platform a team's majority stands on at once (CrownFinish). The option 5 of R703, a game of holding the platform
+    // for a time, and its rule of when everyone was brought to the hall were two more settings here (bits 4 and 11);
+    // their code was taken out in R963. The two bits stay unused and are read as 0, so the layout of the others holds.
     public struct PawnRushRules
     {
         public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2;
         public const int AfterStraight = 0, AfterGather = 1, AfterDelay = 2;
-        public const int EndingCrown = 0, EndingThrone = 1;   // EndingThrone: retired (R962), never set
         public const int MapDrawn = 0, MapLast = 4;
-        public const int SummonNow = 0, SummonLater = 1;      // SummonLater: retired with the contest
 
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;
 
-        public int Relief, After, Ending, EndingMap, Summon;
+        public int Relief, After, EndingMap;
 
         // What the running round plays by: the match link sets it from the room before the round is built; offline it
         // stays as it is (a test may set it).
@@ -85,36 +77,5 @@ namespace ChessFight.Network
         // One line for the log and the match's first banner.
         public override string ToString() =>
             Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][EndingMap];
-    }
-
-    // R707 (option 5, PawnRushRules.EndingThrone - the user 2026-11-17: "과반수 이상이 발판 위에 일정 시간 올라와 있어야
-    // 승리 ... 원래 총 30초인데 미니게임 클리어 팀은 5초씩 차감"): the hold-the-throne contest's sums. While most of a
-    // team's players stand on the crown platform its time runs; with both teams' majorities on it at once nobody's
-    // does; time is kept when a team steps off; the first to fill its time wins. A team's time is Seconds less
-    // PerClear for each mini-game it cleared by playing it. Core: no Unity.
-    public static class PawnRushThrone
-    {
-        public const float Seconds = 30f, PerClear = 5f, Least = 10f;
-        // PawnRushRules.SummonLater: from the first runner through the endgame course to the summons.
-        public const float SummonSeconds = 30f;
-        // Who holds the platform: 0 white, 1 black, or one of these.
-        public const int Nobody = -1, Both = 2;
-
-        public static float Target(int clears) => System.Math.Max(Least, Seconds - PerClear * System.Math.Max(0, clears));
-
-        public static int Holder(int whiteOn, int whitePlayers, int blackOn, int blackPlayers)
-        {
-            bool white = PawnRushFinish.Reached(whiteOn, whitePlayers), black = PawnRushFinish.Reached(blackOn, blackPlayers);
-            return white && black ? Both : white ? 0 : black ? 1 : Nobody;
-        }
-
-        // One step: the holder's time runs. The winner (0, 1), or Nobody.
-        public static int Step(ref float white, ref float black, int holder, float dt, float whiteTarget, float blackTarget)
-        {
-            if (dt < 0f) dt = 0f;
-            if (holder == 0) white = System.Math.Min(whiteTarget, white + dt);
-            else if (holder == 1) black = System.Math.Min(blackTarget, black + dt);
-            return holder == 0 && white >= whiteTarget ? 0 : holder == 1 && black >= blackTarget ? 1 : Nobody;
-        }
     }
 }
