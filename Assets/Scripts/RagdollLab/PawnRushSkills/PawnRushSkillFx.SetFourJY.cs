@@ -368,8 +368,10 @@ namespace ChessFight.RagdollLab
 
         static Vector3 FlatDirOr(Vector3 v) => v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward;
 
-        /// <summary>The rope from the pawn's right hand, as long as it is out: a coil and a knot held; swung round over the
-        /// head, the circle growing 0.8 m to 1.4 m with a ribbon behind and one white flash when full; thrown, the knot ahead
+        /// <summary>The rope from the pawn's right hand, as long as it is out: a coil and a knot held; swung round beside the
+        /// right hand on the side-to-side axis (R965, the user: "모션이 너무 크고 정신없어. 오른팔 쪽에서 가로축을 기준으로
+        /// 회전하는 느낌으로" - it went round over the head, 0.8 m to 1.4 m across), a small upright circle - forward along the
+        /// bottom, as a sling goes - growing 0.5 m to 0.8 m across with a ribbon behind and a white flash when full; thrown, the knot ahead
         /// on its lob with the line waving out behind; caught, taut to the waist; missed, the knot bouncing twice and the line
         /// coiled back in.</summary>
         void JyRopeHeldFx(RagdollPawn by)
@@ -429,24 +431,27 @@ namespace ChessFight.RagdollLab
                     }
                     case 1:
                     {
-                        // Swinging over the head: faster and wider as it charges; a ribbon trails the knot.
+                        // R965: swinging beside the right hand, round the side-to-side axis: an upright circle in the plane
+                        // of the way it faces, the knot going forward along the bottom and back over the top (a sling's
+                        // swing); faster and a little wider as it charges; a ribbon trails the knot.
                         float c = Mathf.Clamp01((Clock - look.swingAt) / spin);
-                        float r = Mathf.Lerp(0.4f, 0.7f, c), speed = Mathf.Lerp(7f, 16f, c);
+                        float r = Mathf.Lerp(0.25f, 0.4f, c), speed = Mathf.Lerp(9f, 15f, c);
                         float a = (Clock - look.swingAt) * speed;
-                        Vector3 centre = head + Vector3.up * 0.45f;
-                        Vector3 k = centre + new Vector3(Mathf.Cos(a), 0.05f * Mathf.Sin(a * 2f), Mathf.Sin(a)) * r;
+                        Vector3 fwd = FlatDir(by.Facing), side = Vector3.Cross(Vector3.up, fwd);
+                        Vector3 centre = hand + side * 0.06f;
+                        Vector3 k = centre + (fwd * Mathf.Sin(a) - Vector3.up * Mathf.Cos(a)) * r;
                         CmPlace(knot, k, Quaternion.identity, Vector3.one * 0.26f);
                         coil.Show(false);
-                        span.Place(hand, k, 0.03f, 1f);
+                        span.Place(hand, k, 0.02f, 1f);
                         pts.Clear();
                         // (STAGING_REVIEW 3.1: the whole circle shows, a ribbon behind the knot most of the way round)
                         for (int i = 0; i <= 20; i++)
                         {
                             float b = a - i * 0.26f;
-                            pts.Add(centre + new Vector3(Mathf.Cos(b), 0.05f * Mathf.Sin(b * 2f), Mathf.Sin(b)) * r);
+                            pts.Add(centre + (fwd * Mathf.Sin(b) - Vector3.up * Mathf.Cos(b)) * r);
                         }
-                        ribbon.Build(pts, i => 0.17f * (1f - i / 22f), kit.Eye);
-                        ribbon.fade = 0.85f;
+                        ribbon.Build(pts, i => 0.12f * (1f - i / 22f), kit.Eye);
+                        ribbon.fade = 0.8f;
                         ribbon.Apply();
                         if (Clock - lastWhoosh > Mathf.Lerp(0.32f, 0.12f, c))
                         {
@@ -456,7 +461,7 @@ namespace ChessFight.RagdollLab
                         if (!flashed && c >= 1f)
                         {
                             flashed = true;
-                            kit.FlashRing(centre, r + 0.15f, CmWhite);
+                            CmFlash(k, 0.35f, 8, CmWhite);   // (R965: a flash at the knot - a level ring round an upright circle read wrong)
                             UltClip(UltClipId.Tick, 0.6f * S3Heard(centre), 1.8f);   // ("띵")
                         }
                         break;

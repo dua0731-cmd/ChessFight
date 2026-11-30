@@ -20,7 +20,9 @@ function Full([string]$p) { if ([System.IO.Path]::IsPathRooted($p)) { $p } else 
 $Frames = Full $Frames; $Log = Full $Log; $Out = Full $Out
 New-Item -ItemType Directory -Path $Out -Force | Out-Null
 $ffmpeg = 'C:\Program Files\Krita (x64)\bin\ffmpeg.exe'
-$inv = [System.Globalization.CultureInfo]::InvariantCulture
+# (R966: no Krita on this PC any more - any ffmpeg on PATH does the same.)
+if (-not (Test-Path $ffmpeg)) { $onPath = Get-Command ffmpeg -ErrorAction SilentlyContinue; if ($onPath) { $ffmpeg = $onPath.Source } }
+$inv =[System.Globalization.CultureInfo]::InvariantCulture
 # The sheets already made stay listed (a run that films only some skills makes only theirs again).
 $listed = [ordered]@{}
 $indexPath = Join-Path $Out 'clips.txt'
@@ -54,5 +56,6 @@ foreach ($m in (Select-String -Path $Log -Pattern '\[FxSheet\] clip (\w+) (\w+)'
     $listed[$skill] = '{0} {1} {2}' -f $skill, $n, ($n / $seconds).ToString('0.###', $inv)
 }
 $index = @("# $Width $Height $Cols") + @($listed.Values)
-Set-Content -Path $indexPath -Value $index -Encoding utf8NoBOM
+# (R966: written without a BOM in Windows PowerShell 5.1 as well - its Set-Content has no utf8NoBOM.)
+[System.IO.File]::WriteAllText($indexPath, (($index -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 Write-Host ("Sheets: {0} in {1} ({2:0.0} MB)" -f $done.Count, $Out, ($total / 1MB))

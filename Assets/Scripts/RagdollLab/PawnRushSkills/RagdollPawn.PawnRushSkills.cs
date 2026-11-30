@@ -1721,6 +1721,15 @@ namespace ChessFight.RagdollLab
                 footL = footR = Quaternion.identity;
                 return;
             }
+            // R965 (the user: "앙파상 스킬 모션 … 너무 크고 정신없어. 오른팔 쪽에서 가로축을 기준으로 회전하는 느낌으로"): the pawn's
+            // rope out (앙파상-밧줄, held or swinging) - the right arm low at its side, a little out and forward, the hand turning
+            // small circles with the rope (the knot goes round it: PawnRushSkillFx.SetFourJY.cs). The rest of the body runs on.
+            if (JyRopeOut)
+            {
+                float turn = Time.time * 12f;
+                armR = Quaternion.Euler(0f, -22f + 6f * Mathf.Sin(turn), -56f + 6f * Mathf.Cos(turn));
+                return;
+            }
             // 10-26: the bishop on its rope (RagdollPawn.BishopLasso.cs).
             if (LassoPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR)) return;
             if (HillPose(ref chest, ref head)) return;   // Queen of the Hill's six (a lean only)

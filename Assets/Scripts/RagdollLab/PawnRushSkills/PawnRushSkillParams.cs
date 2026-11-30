@@ -117,8 +117,8 @@ namespace ChessFight.RagdollLab
         public float bishopRopeAssist = 12f;
         [Tooltip("R819 온라인 판정: 던질 때 노린 적은 밧줄 끝이 그 몸(골반 ~ 머리)에 이 거리 안으로 지나가도 걸림 (m; 그 전에는 굵기 0.16 m 구가 몸에 닿아야 했음)")]
         public float bishopRopeCatch = 0.4f;
-        [Tooltip("걸고 있을 수 있는 시간 (초). 그동안 비숍은 WASD로 걸어 다니며 끌고 다닌다 (질주 X)")]
-        public float bishopRopeHold = 6f;
+        [Tooltip("걸고 있을 수 있는 시간 (초). 그동안 비숍은 WASD로 걸어 다니며 끌고 다닌다 (질주 X). R965(사용자 \"2/3 정도로\"): 6 → 4초")]
+        public float bishopRopeHold = 4f;
         [Tooltip("밧줄 길이 범위 (m): 휠로 이보다 짧게(팽팽하게) 감거나 길게(느슨하게) 풀 수 없다. 1~6 m → 10-26 승규 님 \"상한선과 하안선 범위가 넓어 많이 좁혀야 돼\" 1.5~3.5 m")]
         public float bishopRopeMin = 1.5f;
         public float bishopRopeMax = 3.5f;
@@ -130,12 +130,27 @@ namespace ChessFight.RagdollLab
         [Tooltip("탄력: 밧줄이 1 m 늘어날 때마다 상대가 끌려오는 빠르기 (m/s), 그 최대 (m/s). 4 → 10-26 \"조금 더 팽팽하게\" 6")]
         public float bishopRopeStiffness = 6f;
         public float bishopRopePull = 6f;
-        [Tooltip("비숍도 이 비율만큼 상대 쪽으로 끌려간다 (끌고 걸으면 그만큼 느려진다)")]
-        public float bishopRopeBrace = 0.3f;
+        [Tooltip("비숍도 이 비율만큼 상대 쪽으로 끌려간다 (끌고 걸으면 그만큼 느려진다). R965(사용자 \"단순 다이빙이나 달리기 정도로는 비숍이 힘에서 밀리면 안 돼\"): 0.3 → 0, 그 대신 아래 '움찔'")]
+        public float bishopRopeBrace = 0f;
         [Tooltip("휠로 감아서 만들 수 있는 늘어남 (m): 상대가 버티면 이보다 더 감아 들일 수 없다 (끊어짐보다 작게)")]
         public float bishopRopeHaul = 1.5f;
-        [Tooltip("밧줄이 제 길이보다 이만큼 (m) 넘게 늘어나면 끊어진다 (상대가 반대로 달리거나 날아갈 때)")]
+        [Tooltip("밧줄 그림이 가장 붉게 당겨 보이는 늘어남 (m). R965 전에는 이만큼 늘어나면 끊어졌다 - 이제는 끊어지지 않고 아래 한계에서 비숍이 딸려간다")]
         public float bishopRopeBreak = 3f;
+        // R965 (the user 2026-11-30: "줄이 처음 걸린 순간의 길이를 기준으로 일정 수준 이상으로 길어지게 힘이 가해지더라도 스킬을
+        // 발동시킨 비숍이 같이 딸려가야 해 … 다만 단순 다이빙(좌클릭)이나 달리기 정도로는 비숍이 힘에서 밀리면 안 돼. 폰의 첫
+        // 두걸음 스킬에서 정도만 아주 살짝 움찔하는 정도"): the rope no longer snaps.
+        [Tooltip("R965 한계: 걸린 순간의 길이(휠로 더 풀었으면 그 길이)보다 이만큼 (m) 더 늘어나면 밧줄이 더는 늘어나지 않는다 - 달리기 · 다이빙은 여기서 막히고, 낙하 · 날아감은 비숍을 끌고 간다")]
+        public float bishopRopeGive = 1.5f;
+        [Tooltip("R965 딸려감: 상대가 이 빠르기 (m/s) 넘게 멀어지면 (진자에 맞아 날아감 등; 다이빙 최고 8 m/s보다 크게) 비숍이 같이 끌려간다. 넘어진 상대는 이 빠르기의 절반부터. 발 밑이 없이 비숍 손보다 아래로 떨어지면 빠르기와 상관없이 끌려간다")]
+        public float bishopRopeTowSpeed = 10f;
+        [Tooltip("R965 딸려감: 비숍을 끄는 빠르기가 이보다 크면 (m/s) 비숍이 바닥에서 떠서 날아간다 (더 작으면 서서 끌려간다)")]
+        public float bishopRopeTowLift = 4f;
+        [Tooltip("R965 움찔: 한계에서 달리기 · 다이빙이 밧줄을 당길 때 비숍이 상대 쪽으로 받는 작은 흔들림 (m/s, 폰 첫 두걸음의 밀림 3.5보다 작게), 다시 움찔하기까지 (초)")]
+        public float bishopRopeFlinch = 1.2f, bishopRopeFlinchEvery = 0.45f;
+        [Tooltip("R965 안전: 한계보다 이만큼 (m) 넘게 멀어지면 (되살아나 순간이동 등) 밧줄이 끊긴다")]
+        public float bishopRopeCut = 8f;
+        [Tooltip("R966 떨어짐: 공중의 상대 허리 아래 이만큼 (m) 안에 바닥이 없으면 (낭떠러지 위) 떨어지는 중 - 밧줄이 붙잡지 않고 비숍을 끌고 간다")]
+        public float bishopRopeDrop = 2.5f;
         [Tooltip("팽팽할 때 놓으면 늘어난 1 m마다 이 빠르기로 비숍 쪽으로 튕겨 온다 (m/s), 그 최대 (m/s)")]
         public float bishopRopeFling = 3f;
         public float bishopRopeFlingMax = 7f;
