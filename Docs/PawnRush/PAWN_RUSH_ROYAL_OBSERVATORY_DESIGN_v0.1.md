@@ -82,7 +82,7 @@
 
 회색 상자의 배치에 컨셉 아트의 재질 · 조명 · 소품을 입혀 본 미리보기 그림(R714, Blender 렌더 — 그림일 뿐 Unity에는 없다):
 
-![그래픽을 입힌 미리보기](ConceptArt/R714_RoyalObservatoryDressed/observatory_dressed_v1.png)
+![그래픽을 입힌 미리보기](ConceptArt/R714_RoyalObservatoryDressed/observatory_dressed_v1.jpg)
 
 ## 컨셉 아트를 길로 읽기
 

@@ -6,7 +6,7 @@
 
 구조와 새 장애물을 입힌 컨셉 그림(R718, Blender 렌더 — 그림일 뿐 Unity에는 없다):
 
-![왕실 천문대 v0.3 컨셉 그림](ConceptArt/R718_RoyalObservatoryV3/observatory_v3_concept.png)
+![왕실 천문대 v0.3 컨셉 그림](ConceptArt/R718_RoyalObservatoryV3/observatory_v3_concept.jpg)
 
 ## R724 — 지름길은 오가며 구르는 공 하나 (2026-11-19)
 
@@ -16,7 +16,7 @@
 
 R723에서 '굴러가는 공'을 제자리에서 자전하는 행성 여섯의 능선으로 잘못 읽었다. 아래가 지금의 지름길이고, R723 절의 '행성 직렬'은 없앴다. 돌아가는 길(궤도 교차로)은 R723 그대로다. 수치는 손계산이고 사람이 타 본 적이 없다.
 
-![국자의 두 길 — 구르는 행성과 궤도 교차로](ConceptArt/R724_RoyalObservatoryV4/observatory_v4_concept_bowl.png)
+![국자의 두 길 — 구르는 행성과 궤도 교차로](ConceptArt/R724_RoyalObservatoryV4/observatory_v4_concept_bowl.jpg)
 
 ### 구르는 행성 — 지름길
 
@@ -44,7 +44,7 @@ R723에서 '굴러가는 공'을 제자리에서 자전하는 행성 여섯의 �
 
 국자는 4번 별에서 7번 별까지다. 두 길 모두 새로 지었고, 혜성 · 국자의 변광성(5 · 6번) · 국자의 유성우는 없앴다. 아래 수치는 손계산이고 고친 뒤로 사람이 달려 본 적이 없다.
 
-![국자의 두 길 — 지은 그대로의 컨셉 그림](ConceptArt/R723_RoyalObservatoryV4/observatory_v4_concept_bowl.png)
+![국자의 두 길 — 지은 그대로의 컨셉 그림](ConceptArt/R723_RoyalObservatoryV4/observatory_v4_concept_bowl.jpg)
 
 | | 돌아가는 길(서쪽) | 지름길(곧장) |
 | --- | --- | --- |

@@ -7,7 +7,7 @@
 
 ![위에서 본 홀, 가운데를 자른 모습, 높이, 시간 예산](Mockups/R815_BanquetHall.svg)
 
-![입체 미리보기 — 동쪽에서 본 홀](ConceptArt/R815_BanquetHall/banquet_blockout_v4.png)
+![입체 미리보기 — 동쪽에서 본 홀](ConceptArt/R815_BanquetHall/banquet_blockout_v4.jpg)
 
 - **진행 영상(약 1분 48초):** [banquet_flow_v0.4.mp4](ConceptArt/R815_BanquetHall/banquet_flow_v0.4.mp4) — 노란 표식의 폰 하나를 구간마다 따라간다. 장치는 전부 이 문서의 주기대로 움직이고, 폰의 움직임은 기획 수치로 **그린 것**이다(게임을 찍은 것이 아니다).
 - 지나간 판: [v0.3](PAWN_RUSH_BANQUET_HALL_DESIGN_v0.3.md) · [v0.3 검수 뒤 제안(R805)](PAWN_RUSH_BANQUET_HALL_V04_PROPOSAL.md) · [아이디어 여덟(R814)](PAWN_RUSH_BANQUET_HALL_OBSTACLE_IDEAS.md)
@@ -157,7 +157,7 @@
 
 ![대연회장 컨셉 아트 — 홀 전체](ConceptArt/R818_BanquetHallConcept/banquet_concept_graybox.png)
 
-![대연회장 컨셉 아트 — 샹들리에와 무도장](ConceptArt/R818_BanquetHallConcept/banquet_concept_graybox_chandeliers.png)
+![대연회장 컨셉 아트 — 샹들리에와 무도장](ConceptArt/R818_BanquetHallConcept/banquet_concept_graybox_chandeliers.jpg)
 
 ## 사용자 첫 플레이 뒤 (R817) — 아래 R816 절과 본문보다 이것이 맞다
 

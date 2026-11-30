@@ -11,7 +11,7 @@
 
 ![위에서 본 배치, 길을 따라 본 높이, 구간과 시간 예산](Mockups/R843_RookRampart.svg)
 
-![입체 미리보기 — 남동쪽에서 본 성 전체](ConceptArt/R843_RookRampart/rampart_blockout.png)
+![입체 미리보기 — 남동쪽에서 본 성 전체](ConceptArt/R843_RookRampart/rampart_blockout.jpg)
 
 ## 한눈에
 
@@ -330,6 +330,6 @@
 - **구간별 2D 설명**(R859): [PAWN_RUSH_ROOK_RAMPART_2D_v0.1.html](PAWN_RUSH_ROOK_RAMPART_2D_v0.1.html) — 구간마다 설계의 시간 함수로 움직이는 단면 · 평면, 주기 띠, 설명. `rampart_2d.py <html>`가 쓴다(틀은 `rampart_2d_page.html`). 브라우저로 연다.
 - 입체 미리보기 세 장(Blender Cycles, 시계 13.75초의 모습 — 사다리 둘은 넘어지는 중 · 흰 함정문이 열림 · 공성탑 하나는 가운데 성벽에 다리를 내림 · 줄 둘이 빛남 · 나이트는 도약 중): `ArtSource/PawnRush/RookRampart/rampart_blockout.py`. 룩 · 나이트는 게임의 기물 모델(`PR_Piece_Rook` · `PR_Piece_Knight`)을 키운 것이다. 그림일 뿐 Unity에 들어가지 않는다.
 
-![바깥 성벽과 아래뜰 — 남서쪽에서](ConceptArt/R843_RookRampart/rampart_blockout_walls.png)
+![바깥 성벽과 아래뜰 — 남서쪽에서](ConceptArt/R843_RookRampart/rampart_blockout_walls.jpg)
 
-![기중기와 안 문루 — 북서쪽에서](ConceptArt/R843_RookRampart/rampart_blockout_cranes.png)
+![기중기와 안 문루 — 북서쪽에서](ConceptArt/R843_RookRampart/rampart_blockout_cranes.jpg)
