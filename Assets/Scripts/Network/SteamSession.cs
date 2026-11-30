@@ -204,7 +204,11 @@ namespace ChessFight.Network
         //      summons' countdown (bit 3), and the others count its 30 s from when they hear it.
         // hall4: the kings' summons onto the chessboard (ThroneSummonsShow, ISummonCarry) - no new bytes, but the halls are
         // built differently (boards on the floor, hall B's nave columns) and everyone is carried, not stood in rows.
-        public const string Protocol = "chessfight.dua0731.network.v63";
+        // v64 (R960): the grand banquet hall (Mid_2-4_GrandBanquetHall) is a round's middle obstacle option beside the
+        //      grand stair hall - it was a draft the rounds never drew. A v63 PC would draw the stair hall from every
+        //      seed. The hall sends its loose chandeliers (LooseChandeliers: a byte a pair, five, in the section
+        //      state); its relief - the easy way - is laid by every PC for itself, like the other sections'.
+        public const string Protocol = "chessfight.dua0731.network.v64";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

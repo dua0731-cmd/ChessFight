@@ -76,7 +76,7 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (trick == null || !run.Set) return;
-            float u = run.Phase(ObstacleClock.Now), most = 0f;
+            float u = run.Phase(trick.Clock), most = 0f;
             foreach (var g in guests)
             {
                 Pose(g, u, out float lean, out float look, out float bob);

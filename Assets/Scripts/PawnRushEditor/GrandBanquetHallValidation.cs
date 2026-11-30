@@ -5,6 +5,7 @@ using System.IO;
 using ChessFight.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -33,7 +34,7 @@ namespace ChessFight.PawnRush.Editor
         public const string SectionPrefab = "Assets/Prefabs/PawnRushSections/Mid_2-4_GrandBanquetHall.prefab";
         // Offline the obstacle clock is the scene's time, so the pictures come about 14 s in: the drum rolling (the cloth
         // red) and the cloches up.
-        const float WatchSeconds = 14f, RuntimeLimit = 480f;
+        const float WatchSeconds = 14f, RuntimeLimit = 560f;
 
         static readonly List<string> failures = new List<string>();
         static readonly List<string> errors = new List<string>();
@@ -364,6 +365,7 @@ namespace ChessFight.PawnRush.Editor
                 failures.Clear(); errors.Clear(); pictures.Clear(); ranges.Clear(); shell.Clear(); lastZ.Clear(); lampLit.Clear();
                 stopping = judged = false; watchFrom = -1f; samples = 0f; wraps = 0; showNext = -1; showTaken = 0; heldNext = -1; watchClock = -1.0; watchStep = 0f; watchedTime = 0f;
                 looseStage = 0; looseSet = null; onLoose = onFast = null;
+                easyStage = 0; onCloth = null;
                 frame = content = null;
                 beganAt = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
@@ -406,6 +408,7 @@ namespace ChessFight.PawnRush.Editor
                 if (Only == null && ShowPictures()) return;
                 if (HeldPictures()) return;
                 if (LooseTest()) return;
+                if (EasyWayTest()) return;
                 Finish();
             }
             catch (Exception e)
@@ -866,6 +869,304 @@ namespace ChessFight.PawnRush.Editor
                   F(new Vector2(swung.x, swung.z).magnitude) + " m off straight under its pivot");
             looseStage = 5;
             return false;
+        }
+
+        // ------------------------------------------------------------------ R960: the easy way
+
+        static int easyStage, easyThrows;
+        static float easyAt;
+        static RideProbe onCloth;
+
+        // True while it runs (last: the hall is left with its relief given). The section's relief as a round gives it
+        // (SectionRelief.Apply), a stand-in on the cloth where the easy way crosses the table. Once the east lift
+        // stands at the dais, the chandeliers hang still and a whole trick has gone by: what stopped, where the
+        // checkpoints went, the easy way walked from the doorway to the exit, and its pictures.
+        static bool EasyWayTest()
+        {
+            if (content == null || easyStage >= 3) return false;
+            float now = Time.time;
+            var trick = content.GetComponentInChildren<TableclothTrick>();
+            if (easyStage == 0)
+            {
+                Log("");
+                Log("== Play: the easy way (R960); the section's relief given as a round gives it (SectionRelief.Apply)");
+                var go = new GameObject("R960 stand-in on the cloth");
+                go.transform.SetParent(frame, false);
+                go.transform.localPosition = new Vector3(B.EasyTableX, B.TableY + .02f, B.TableZ0 + 3f);
+                go.AddComponent<SphereCollider>().radius = .25f;
+                onCloth = go.AddComponent<RideProbe>();
+                easyThrows = trick != null ? trick.Throws : -1;
+                string what = SectionRelief.Apply(frame.GetComponent<PawnRushSection>());
+                Log("      " + (string.IsNullOrEmpty(what) ? "(nothing: the relief had been given)" : what));
+                easyAt = now;
+                easyStage = 1;
+                return true;
+            }
+            if (easyStage == 1)
+            {
+                var threshold = frame.GetComponentInChildren<BanquetLiftThreshold>();
+                float wait = Mathf.Max(LooseChandeliers.StillSeconds, trick != null ? trick.Period : 0f) + 1f;
+                bool ready = threshold != null && threshold.Open && now - easyAt >= wait;
+                if (!ready && now - easyAt < 30f) return true;
+                Log("      " + F(now - easyAt) + " s after the relief" + (threshold != null && threshold.Open ? "" : " - the table gangway's end is STILL SHUT"));
+                if (onCloth != null) Object.Destroy(onCloth.gameObject);
+                EasyStopped(trick, threshold);
+                EasyCheckpoints();
+                EasyWalk();
+                EasyClear();
+                if (!NoCapture && Only == null)
+                {
+                    void Shot(string name, Vector3 eye, Vector3 target, float fov) =>
+                        pictures.Enqueue(() => Capture(name, eye, target, Vector3.up, fov, false, 1536, 1024, false));
+                    Shot("easy_1_counter_gangway", new Vector3(15.5f, 6.5f, 3.5f), new Vector3(B.EasyCounterX, 3.4f, 13.7f), 62f);
+                    Shot("easy_2_table_gangway", new Vector3(12.5f, 15f, 20f), new Vector3(B.EasyTableX, 7.4f, 40f), 60f);
+                    Shot("easy_3_table_gangway_walked", new Vector3(B.EasyTableX, B.TableY + 2.6f, B.EasyTableFootZ + 1.5f), new Vector3(B.EasyTableX, B.DaisY + .4f, B.EasyTableTopZ), 62f);
+                    Shot("easy_4_lift_threshold", new Vector3(17f, 13.6f, 46f), new Vector3(B.EasyTableX, 10.6f, 54.2f), 58f);
+                    Shot("easy_5_kings_stair", new Vector3(17f, 20f, 42f), new Vector3(9f, 13.4f, B.EasyStairZ), 60f);
+                    Shot("easy_6_stair_from_its_foot", new Vector3(B.EasyStairFootX + 3.2f, B.DaisY + 1.7f, B.EasyStairZ - .6f), new Vector3(0f, 15.4f, B.EasyStairZ), 62f);
+                    Shot("easy_7_landing_and_balcony", new Vector3(-13f, 20.5f, 50f), new Vector3(-2f, 16.4f, 61.5f), 55f);
+                    Shot("easy_8_gallery_under_the_stair", new Vector3(25.2f, 12.2f, 57.1f), new Vector3(8f, 11.4f, 58.6f), 66f);
+                }
+                easyStage = 2;
+                return true;
+            }
+            if (pictures.Count > 0) { pictures.Dequeue()(); return true; }
+            easyStage = 3;
+            return false;
+        }
+
+        static void EasyStopped(TableclothTrick trick, BanquetLiftThreshold threshold)
+        {
+            int lifts = 0, parked = 0, ropes = 0, still = 0;
+            string detail = "";
+            foreach (var lift in content.GetComponentsInChildren<ClocheLift>())
+            {
+                lifts++;
+                lift.Heights(ObstacleClock.Now, out float platter, out float cloche);
+                bool up = lift.Parked && Mathf.Abs(platter - lift.Rise) < .01f && Mathf.Abs(cloche - lift.Open) < .01f;
+                if (lift.Which == ClocheLift.Part.Platter)
+                {
+                    float top = frame.InverseTransformPoint(lift.transform.position).y;
+                    up &= Mathf.Abs(top - B.DaisY) < .03f;
+                    detail += " " + lift.name + " at " + F(top) + " m,";
+                }
+                if (up) parked++;
+            }
+            foreach (var rope in content.GetComponentsInChildren<RopeLine>())
+            {
+                if (!rope.name.StartsWith("BH chandelier")) continue;
+                ropes++;
+                Vector3 end = frame.InverseTransformPoint(rope.Point(rope.Length, ObstacleClock.Now)), top = frame.InverseTransformPoint(rope.Top);
+                if (rope.SwingDegrees < .01f && new Vector2(end.x - top.x, end.z - top.z).magnitude < .02f) still++;
+            }
+            bool stopped = trick != null && trick.Phase(ObstacleClock.Now) == trick.Phase(ObstacleClock.Now + 3.0);
+            bool trickOver = trick != null && trick.Relieved && stopped && trick.Throws == easyThrows;
+            Check("P23 relieved: the tablecloth trick is over, the cloche lifts stand at the dais with their cloches lifted off, the chandeliers hang still",
+                  trickOver && lifts == 4 && parked == lifts && ropes == B.RopeAlong.Length * B.LinesX.Length && still == ropes && threshold != null && threshold.Open,
+                  "the trick " + (trick == null ? "missing" : (trick.Relieved ? "relieved" : "NOT relieved") + ", its clock " + (stopped ? "stopped " : "RUNNING ") +
+                  F(trick.Phase(ObstacleClock.Now)) + " s into its " + F(trick.Period) + " s, thrown since the relief " + (trick.Throws - easyThrows) + " (a stand-in stood on the cloth)") +
+                  "; lifts' parts at the dais and open " + parked + "/" + lifts + " (" + detail.TrimEnd(',') + " ); chandeliers still " + still + "/" + ropes +
+                  "; the gangway's end " + (threshold != null && threshold.Open ? "open, its threshold laid" : "shut"));
+        }
+
+        // The checkpoints from the gallery's to the last candle beam's: all at the foot of the king's stair, their places
+        // on the gallery's floor.
+        static void EasyCheckpoints()
+        {
+            int moved = 0, wanted = 0, spots = 0, onFloor = 0;
+            foreach (var cp in content.GetComponentsInChildren<CourseCheckpoint>())
+            {
+                if (cp.Number < 2 || cp.Number >= B.CheckpointCount - 1) continue;
+                wanted++;
+                Vector3 at = frame.InverseTransformPoint(cp.transform.position) - Vector3.up * 1.5f;
+                if ((at - B.EasyRespawn).magnitude < .02f) moved++;
+                for (int i = 0; i < cp.SpotCount; i++)
+                {
+                    spots++;
+                    var spot = cp.SpotWorld(i);
+                    bool floor = Physics.Raycast(spot + frame.up * 1f, -frame.up, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore) &&
+                                 Mathf.Abs(frame.InverseTransformPoint(hit.point).y - B.DaisY) < .06f;
+                    bool room = !Physics.CheckCapsule(spot + frame.up * .5f, spot + frame.up * 1.45f, .28f, ~0, QueryTriggerInteraction.Ignore);
+                    if (floor && room) onFloor++;
+                }
+            }
+            Check("P24 relieved: the checkpoints past the gallery send a pawn back to the foot of the king's stair",
+                  wanted == B.CheckpointCount - 3 && moved == wanted && onFloor == spots,
+                  moved + "/" + wanted + " checkpoints at " + V(B.EasyRespawn) + ", " + onFloor + "/" + spots + " respawn places on the gallery's floor with room for a pawn");
+        }
+
+        // The easy way walked: a point every 0.25 m along GrandBanquetHallBuilder.EasyRoute. Under each a floor at the
+        // line's height; no step up over 0.13 m from one point to the next; no slope over 14.5 degrees across 1.5 m (the
+        // hall's own counter ramp, 18.9 degrees and walked by every pawn of every round, is told apart); room for a
+        // pawn's body (a capsule 0.28 m round from 0.22 to 1.73 m over the floor).
+        static void EasyWalk()
+        {
+            var route = B.EasyRoute();
+            const float step = .25f;
+            float walked = 0f, highest = 0f, steepest = 0f, ownRamp = 0f, lastY = float.NaN, ownEnd = -1f;
+            int points = 0, holes = 0, run = 0, longest = 0, blocked = 0;
+            string firstHole = "", firstBlock = "";
+            var trail = new List<Vector2>();   // (metres walked, floor height)
+            for (int i = 0; i + 1 < route.Length; i++)
+            {
+                Vector3 a = route[i], b = route[i + 1];
+                float length = (b - a).magnitude;
+                bool own = Mathf.Abs(a.y) < .01f && Mathf.Abs(b.y - B.TrayY) < .01f;   // the floor -> the counter's top: the hall's own ramp
+                for (float d = i == 0 ? .1f : 0f; d < length - (i + 2 == route.Length ? .1f : 0f); d += step)
+                {
+                    Vector3 p = Vector3.Lerp(a, b, d / length), world = frame.TransformPoint(p);
+                    points++;
+                    float y = float.NaN;
+                    if (Physics.Raycast(world + frame.up * .9f, -frame.up, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore))
+                        y = frame.InverseTransformPoint(hit.point).y;
+                    if (float.IsNaN(y) || Mathf.Abs(y - p.y) > .45f)
+                    {
+                        holes++;
+                        run++;
+                        longest = Mathf.Max(longest, run);
+                        if (firstHole == "") firstHole = " first at " + V(p) + (float.IsNaN(y) ? " (nothing under it)" : " (the floor " + F(y) + " m)");
+                        lastY = float.NaN;
+                        continue;
+                    }
+                    run = 0;
+                    if (!float.IsNaN(lastY)) highest = Mathf.Max(highest, y - lastY);
+                    lastY = y;
+                    float at = walked + d;
+                    trail.Add(new Vector2(at, y));
+                    for (int k = trail.Count - 1; k >= 0; k--)
+                    {
+                        if (at - trail[k].x < 1.5f - .01f) continue;
+                        if (at - trail[k].x < 1.5f + step)
+                        {
+                            float degrees = Mathf.Atan2(y - trail[k].y, at - trail[k].x) * Mathf.Rad2Deg;
+                            if (own || trail[k].x < ownEnd) ownRamp = Mathf.Max(ownRamp, degrees);
+                            else steepest = Mathf.Max(steepest, degrees);
+                        }
+                        break;
+                    }
+                    Vector3 feet = frame.TransformPoint(new Vector3(p.x, y, p.z));
+                    if (Physics.CheckCapsule(feet + frame.up * .5f, feet + frame.up * 1.45f, .28f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        blocked++;
+                        if (firstBlock == "") firstBlock = " first at " + V(p);
+                    }
+                }
+                if (own) ownEnd = walked + length;
+                walked += length;
+            }
+            // One point may fall into the 0.1 m between the lift's platter and the dais's front; two in a row is a gap.
+            Check("P25 the easy way is walked from the doorway to the exit: a floor under every step, no step up, no steep slope, room for a pawn",
+                  longest <= 1 && highest <= .13f && steepest <= 14.5f && blocked == 0,
+                  points + " points along " + F(walked) + " m; without a floor " + holes + " (most in a row " + longest + ")" + firstHole + "; the highest step up " + F(highest) +
+                  " m; the steepest 1.5 m " + F(steepest) + " degrees (the hall's own counter ramp " + F(ownRamp) + "); no room for a pawn at " + blocked + firstBlock);
+        }
+
+        // A box of the easy way's walking room: where it is (world to its own frame), its half sizes there, and the box
+        // round it in the world (for a first, cheap look).
+        struct Room
+        {
+            public string name;
+            public Matrix4x4 toLocal;
+            public Vector3 half;
+            public Bounds world;
+        }
+
+        static Room RoomOf(string name, Matrix4x4 toWorld, Vector3 half)
+        {
+            var world = new Bounds(toWorld.MultiplyPoint3x4(Vector3.zero), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                world.Encapsulate(toWorld.MultiplyPoint3x4(new Vector3((i & 1) == 0 ? -half.x : half.x, (i & 2) == 0 ? -half.y : half.y, (i & 4) == 0 ? -half.z : half.z)));
+            return new Room { name = name, toLocal = toWorld.inverse, half = half, world = world };
+        }
+
+        // What is drawn in the easy way's walking room: over each deck between its rails (a quarter metre in from each
+        // edge), and 0.6 m to either side of the walked line (GrandBanquetHallBuilder.EasyRoute) where it crosses a floor
+        // or the table - both from 0.15 to 1.85 m up. A drawn thing is in the way when a corner of its mesh is in there
+        // (its box alone says little: a candelabrum's arms spread over a pawn's head). Not asked: the easy way itself,
+        // the lifts' steam (it rises for 2.4 s as a cloche lifts off, as on the hall's own way) and lower LODs.
+        static void EasyClear()
+        {
+            var way = frame.Find(ReliefWay.RootName);
+            if (way == null) { Check("P26 nothing drawn stands in the easy way", false, "no " + ReliefWay.RootName); return; }
+            var rooms = new List<Room>();
+            foreach (var deck in way.GetComponentsInChildren<BoxCollider>())
+            {
+                if (deck.name != "Deck") continue;
+                var over = deck.transform.localToWorldMatrix * Matrix4x4.Translate(new Vector3(0f, deck.size.y * .5f + 1f, 0f));
+                rooms.Add(RoomOf(deck.transform.parent.parent.name + " / " + deck.transform.parent.name, over,
+                                 new Vector3(deck.size.x * .5f - .25f, .85f, deck.size.z * .5f)));
+            }
+            int decks = rooms.Count;
+            var route = B.EasyRoute();
+            for (int i = 0; i + 1 < route.Length; i++)
+            {
+                Vector3 a = route[i], b = route[i + 1], along = b - a;
+                if (along.magnitude < .2f) continue;
+                var toWorld = frame.localToWorldMatrix * Matrix4x4.TRS((a + b) * .5f + Vector3.up * 1f, Quaternion.LookRotation(along.normalized, Vector3.up), Vector3.one);
+                rooms.Add(RoomOf("the walked line " + V(a) + " -> " + V(b), toWorld, new Vector3(.6f, .85f, along.magnitude * .5f)));
+            }
+            var found = new List<string>();
+            int asked = 0;
+            foreach (var r in content.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+                if (r.name.StartsWith("BH steam puff") || r.name.EndsWith("_LOD1") || r.name.EndsWith("_LOD2")) continue;
+                var box = r.bounds;
+                if (box.size.sqrMagnitude < 1e-4f) continue;
+                var near = rooms.FindAll(room => room.world.Intersects(box));
+                if (near.Count == 0) continue;
+                asked++;
+                Vector3[] corners = null;
+                var filter = r.GetComponent<MeshFilter>();
+                if (r is SkinnedMeshRenderer skinned)
+                {
+                    // a skinned picture as it stands now
+                    var baked = new Mesh();
+                    skinned.BakeMesh(baked, true);
+                    var bakedToWorld = r.transform.localToWorldMatrix;
+                    var bakedVerts = baked.vertices;
+                    corners = new Vector3[bakedVerts.Length];
+                    for (int i = 0; i < bakedVerts.Length; i++) corners[i] = bakedToWorld.MultiplyPoint3x4(bakedVerts[i]);
+                    Object.Destroy(baked);
+                }
+                else if (filter != null && filter.sharedMesh != null)
+                {
+                    using (var data = Mesh.AcquireReadOnlyMeshData(filter.sharedMesh))
+                    {
+                        var md = data[0];
+                        if (md.vertexCount > 0)
+                        {
+                            var verts = new NativeArray<Vector3>(md.vertexCount, Allocator.Temp);
+                            md.GetVertices(verts);
+                            var toWorld = r.transform.localToWorldMatrix;
+                            corners = new Vector3[verts.Length];
+                            for (int i = 0; i < verts.Length; i++) corners[i] = toWorld.MultiplyPoint3x4(verts[i]);
+                            verts.Dispose();
+                        }
+                    }
+                }
+                foreach (var room in near)
+                {
+                    int inside = 0;
+                    Vector3 first = Vector3.zero;
+                    if (corners == null) { inside = 1; first = box.center; }   // no mesh to ask: its box is all there is
+                    else
+                        foreach (var c in corners)
+                        {
+                            var p = room.toLocal.MultiplyPoint3x4(c);
+                            if (Mathf.Abs(p.x) > room.half.x || Mathf.Abs(p.y) > room.half.y || Mathf.Abs(p.z) > room.half.z) continue;
+                            if (inside++ == 0) first = c;
+                        }
+                    if (inside == 0) continue;
+                    if (found.Count < 30)
+                        found.Add(r.name + (corners == null ? " (by its box)" : " (" + inside + " corners, one at " + V(frame.InverseTransformPoint(first)) + ")") + " in " + room.name);
+                    else if (found.Count == 30) found.Add("...");
+                    break;
+                }
+            }
+            Check("P26 nothing drawn stands in the easy way (over each deck between its rails, and 0.6 m either side of the walked line; 0.15 to 1.85 m up)",
+                  found.Count == 0, decks + " decks and " + (rooms.Count - decks) + " legs of the walked line; drawn things near them " + asked + ", in the way " + found.Count +
+                  (found.Count > 0 ? ": " + string.Join("; ", found) : ""));
         }
 
         static void Judge()

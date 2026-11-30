@@ -689,7 +689,7 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (trick == null || frame == null || !run.Set) return;
-            double now = ObstacleClock.Now;
+            double now = trick.Clock;   // R960: the trick's clock, stopped by the section's relief
             float u = run.Phase(now);
             Folds(u);
             float slide = run.Slide(u), wave = Mathf.Clamp01(run.Speed(u) / FullSpeed);

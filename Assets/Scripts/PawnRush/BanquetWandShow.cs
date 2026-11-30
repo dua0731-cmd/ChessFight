@@ -208,7 +208,7 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (holder == null || trick == null || !run.Set) return;
-            float u = run.Phase(ObstacleClock.Now);
+            float u = run.Phase(trick.Clock);
             var cam = BanquetShowKit.Viewer();
             var eye = cam != null ? cam.transform : null;
             float H = height;

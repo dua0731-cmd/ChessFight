@@ -28,6 +28,9 @@ namespace ChessFight.PawnRush
     public sealed class LooseChandeliers : MonoBehaviour, ISectionPart, ISectionNetPart
     {
         public const float SinkSeconds = .9f, RaiseSeconds = 2.5f;
+        // R960 (the hall's easy way, GrandBanquetHallBuilder.Relief.cs - the king's stair comes up under the last
+        // pair): with the relief the chandeliers stop swinging, their swings dying down over this long.
+        public const float StillSeconds = 3f;
 
         [Tooltip("Rank by rank from the loft: the west line's rope and the east line's.")]
         [SerializeField] RopeLine[] west = new RopeLine[0];
@@ -51,7 +54,7 @@ namespace ChessFight.PawnRush
         Vector3[] home;                           // per chandelier (the west ranks, then the east): its pivot as built
         ChandelierRideLights[] lights;
         float lightsLookAt;
-        bool relieved, receivedState;
+        bool relieved, receivedState, settled;
         float relievedAt = float.NegativeInfinity;
         GrandBanquetHallSound sound;
         readonly HashSet<IHitReceiver> shaken = new HashSet<IHitReceiver>();
@@ -118,7 +121,7 @@ namespace ChessFight.PawnRush
             Ready();
             var rng = new SeededRandom(SeededSchedule.Hash(section.Seed, salt));
             for (int k = 0; k < Ranks; k++) westLoose[k] = (rng.NextUInt() & 1u) == 0u;
-            relieved = receivedState = false;
+            relieved = receivedState = settled = false;
             relievedAt = float.NegativeInfinity;
             Falls = 0;
             for (int k = 0; k < Ranks; k++) HangAgain(k);
@@ -144,8 +147,16 @@ namespace ChessFight.PawnRush
         {
             var rope = westSide ? west[k] : east[k];
             if (rope == null) return;
-            rope.Configure(lengths[k], on ? swing : 0f, period, westSide ? westPhase[k] : eastPhase[k], 0f, null);
+            rope.Configure(lengths[k], on ? SwingNow() : 0f, period, westSide ? westPhase[k] : eastPhase[k], 0f, null);
             if (on && !rope.enabled) rope.enabled = true;
+        }
+
+        // How far a chandelier swings now: as built, and dying down to nothing once the relief is given (R960).
+        float SwingNow()
+        {
+            if (!relieved) return swing;
+            float u = Mathf.Clamp01((Time.time - relievedAt) / StillSeconds);
+            return swing * (1f - u * u * (3f - 2f * u));
         }
 
         // A chandelier `depth` under its pivot, and the chain paid out above it.
@@ -234,6 +245,7 @@ namespace ChessFight.PawnRush
             Ready();
             relieved = true;
             relievedAt = Time.time;
+            settled = false;
             for (int k = 0; k < Ranks; k++)
             {
                 raiseFrom[k] = Depth(k, relievedAt);
@@ -335,6 +347,17 @@ namespace ChessFight.PawnRush
                     Swing(k, westSide, true);
                     ShowLights();
                 }
+            }
+            // R960: relieved, every chandelier that hangs at its pivot swings less and less, and then hangs still.
+            if (relieved && !settled)
+            {
+                for (int k = 0; k < Ranks; k++)
+                {
+                    bool down = Fallen(k) || !restored[k];   // the loose one, fallen or being wound up: its swing is off
+                    if (!(down && westLoose[k])) Swing(k, true, true);
+                    if (!(down && !westLoose[k])) Swing(k, false, true);
+                }
+                if (now - relievedAt >= StillSeconds) settled = true;
             }
             if (now >= lightsLookAt)
             {

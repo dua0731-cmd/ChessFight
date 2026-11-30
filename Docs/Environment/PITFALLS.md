@@ -574,3 +574,9 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** `Tools/Run-RoyalVault.ps1 -What Bots`(사본)가 Unity 로그는 끝났는데(`MemoryLeaks` 줄까지) 돌아오지 않는다. 사본의 `Unity.exe`는 없고, 연결 스크립트는 다음 단계로 넘어가지 않는다(씨앗 23 단계가 8분 일을 27분 붙잡음).
 - **원인:** Windows PowerShell 5.1의 `Start-Process -Wait`는 그 프로세스의 자식까지 다 끝나기를 기다린다. 배치 Unity가 띄운 `Unity.Licensing.Client.exe`(부모가 끝난 배치 Unity)가 남아 있었다. 앞의 단계들(금화 · 씨앗 7)에서는 안 남았다 — 늘 그런 것은 아니다.
 - **규칙:** 배치가 멈추면 `Get-CimInstance Win32_Process`로 부모 PID가 **끝난 배치 Unity**인 `Unity.Licensing.Client.exe`만 찾아 멈춘다(그 뒤 스크립트가 결과를 모으고 끝난다). 사용자가 본 프로젝트에 연 Unity와 그 자식, Unity Hub의 라이선스 도우미는 건드리지 않는다. 고치려면 `Start-Process -PassThru` 뒤 `$p.WaitForExit()`(그 프로세스만 기다림)로 바꿀 수 있다 — 아직 안 바꿈.
+
+## 124. `partial` 클래스의 다른 파일에 있는 `static readonly` 값을 `static readonly` 필드로 받으면 0이 들어올 수 있다 (R960, 11-30, 대연회장 쉬운 길)
+
+- **증상:** 대연회장 쉬운 길의 왕의 계단과 옮긴 체크포인트가 z 59.25가 아니라 z −1.33에 놓였다. 컴파일도 되고 오류도 없었다 — 사본 Unity의 걷기 검사(P24 · P25)와 사진에서 드러났다.
+- **까닭:** `GrandBanquetHallBuilder.Relief.cs`의 `static readonly float EasyStairZ = BalconyZ0 - …`가, 같은 `partial` 클래스의 다른 파일(`GrandBanquetHallBuilder.cs`)에 있는 `static readonly float BalconyZ0 = LandZ - .8f`보다 먼저 계산됐다. 한 파일 안에서는 정적 필드가 적힌 순서대로 정해지지만, **파일과 파일 사이의 순서는 정해져 있지 않다.** 아직 정해지지 않은 `static readonly`는 0이다. `const`는 컴파일할 때 값이 박혀 괜찮다.
+- **규칙:** `partial` 클래스의 다른 파일에서 `const`가 아닌 정적 값을 읽어 만드는 값은 필드가 아니라 **속성**(`public static float X => …;`)으로 쓴다. 좌표를 코드로 정하는 빌더에서는 자리를 숫자로 다시 읽는 검사(여기서는 `GrandBanquetHallValidation` P24 · P25)와 사진이 이런 것을 잡는다.

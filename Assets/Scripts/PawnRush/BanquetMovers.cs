@@ -74,9 +74,30 @@ namespace ChessFight.PawnRush
         // (ShutAtTable, ShutAtTop: the platter starts up / down), lifts off at the dais (UpEnds) and at the table (DownEnds).
         public float CycleAt(double time)
         {
-            double u = (time - delay) % Period;
+            double u = (Math.Min(time, hold) - delay) % Period;
             return (float)(u < 0.0 ? u + Period : u);
         }
+
+        // R960 (the section's relief, SectionRelief - the hall's easy way goes up along the table to the east lift): the
+        // lift goes on to the dais, lifts its cloche off and stays there - its clock stops at that moment of its cycle,
+        // so its heights, its sounds and the dressed hall's show (all read through Heights and CycleAt) stop with it.
+        // Each PC stops its own when it gives the relief; a platter and its cloche, relieved in the same step, stop
+        // at the same moment.
+        double hold = double.PositiveInfinity;
+
+        public bool Relieved => !double.IsPositiveInfinity(hold);
+        // Standing at the dais with its cloche lifted off, for good.
+        public bool Parked => ObstacleClock.Now + phase >= hold;
+
+        public void Relieve()
+        {
+            if (Relieved) return;
+            double now = ObstacleClock.Now + phase;
+            double wait = board + 2f * shut + up - CycleAt(now);   // the cloche lifted off at the dais
+            if (wait < 0.0) wait += Period;
+            hold = now + wait;
+        }
+
         public float BoardEnds => board;
         public float ShutAtTable => board + shut;
         public float UpEnds => board + shut + up;
@@ -96,7 +117,7 @@ namespace ChessFight.PawnRush
         // The platter's height over the table, and the cloche's over the platter (0 shut, `open` lifted off), at `time`.
         public void Heights(double time, out float platter, out float cloche)
         {
-            double period = Period, u = (time - delay) % period;
+            double period = Period, u = (Math.Min(time, hold) - delay) % period;
             if (u < 0.0) u += period;
             float t = (float)u;
             platter = 0f;

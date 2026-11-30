@@ -27,6 +27,12 @@ namespace ChessFight.PawnRush
     // hall's floating stones come to rest - and ReliefWay lays decks over every gap and up every height that is
     // left (its plan, section by section, is there).
     //
+    // R960 (the user 2026-11-30: "대연회장도 현재 버전으로 적용시켜주고 쉬운길 코스 짜서 판에 나오도록 적용시켜줘"): the
+    // grand banquet hall, a round's middle obstacle option from now on, has its relief too - three gangways and what
+    // stops for them (GrandBanquetHallBuilder.Relief.cs). There a thing stops where it belongs instead of going: the
+    // lifts at the dais, the cloth on the table, the chandeliers hanging still
+    // (Docs/PawnRush/PAWN_RUSH_RELIEF_WAYS_V2_PROPOSAL.md, rule 1).
+    //
     // Every PC does this for itself when it sees the mini-game cleared (the cleared flags are the host's), so nothing
     // more is sent; a thing switched off is its object made inactive.
     public static class SectionRelief
@@ -100,6 +106,9 @@ namespace ChessFight.PawnRush
             foreach (var lanes in section.GetComponentsInChildren<BoatLanes>(true))
                 if (lanes.gameObject.activeSelf) { lanes.gameObject.SetActive(false); off++; }
             ways += ReliefWay.Open(section);
+            // R960: the grand banquet hall's own part (GrandBanquetHallBuilder.Relief.cs) - the tablecloth trick ends,
+            // the cloche lifts go up to the dais and stay, the checkpoints past the gallery go to the king's stair.
+            if (section.Id == ReliefWay.BanquetHall) off += GrandBanquetHallBuilder.Relieve(section);
 
             string what = $"{section.DisplayName}: 쉬운 길 {ways}곳 · 꺼진 장애물 {off}개";
             Debug.Log("[PawnRush] 낙오자 구제 - " + what);

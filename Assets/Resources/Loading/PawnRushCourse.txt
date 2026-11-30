@@ -7,6 +7,7 @@
 1	Early_MG_D_PortcullisCourt	정문 쇠살문 누각
 1	Early_MG_A_ParadeCourt	정문 의장 광장
 2	Mid_2-1_GrandStairHall	대계단 현관홀
+2	Mid_2-4_GrandBanquetHall	대연회장
 3	Mid_MG_B_RepairWing	보수 중인 동관
 3	Mid_MG_E_RoyalLibrary	왕궁 서고
 3	Mid_MG_F_ClockworkBallroom	대무도회장

@@ -10,6 +10,10 @@ namespace ChessFight.PawnRush
     // The prefab holds only this root and its PawnRushSection; Awake builds Content from code (GrandBanquetHallBuilder), as
     // the clock tower does. Every device's phase is a constant on the shared obstacle clock, so the section's seed is not
     // used. Design: Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md.
+    //
+    // R960 (the user 2026-11-30: "대연회장도 현재 버전으로 적용시켜주고 쉬운길 코스 짜서 판에 나오도록 적용시켜줘"): no
+    // longer a draft - it is in slot 3's prefabs beside the grand stair hall, so a round draws one of the two (protocol
+    // v64), dressed as it is (GrandBanquetHallDressing). Its relief - the easy way - is GrandBanquetHallBuilder.Relief.cs.
     [RequireComponent(typeof(PawnRushSection))]
     public sealed class GrandBanquetHallSection : MonoBehaviour
     {
