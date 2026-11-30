@@ -1,5 +1,18 @@
 # Network 구현 검증 기록
 
+## ★ R961 · 2026-11-30 프로젝트 용량 정리 — 사용자 확인 전
+
+AI 자동: 전체 컴파일 · Core/모의 세션 통과(C# 변경 없음). 옛 정원 모델을 뺀 사본 Unity에서 `SectionCorridorValidation` 통과 — 시드 11(정원 → 쇠살문 누각 → 대연회장 → 동관 → 천문대 → 알현실), 시드 12(마차뜰 → 의장 광장 → 대계단 → 세탁장 → 서재 → 알현실), 컴파일 오류 · 빠진 자산 오류 없음. 남긴 `.blend` 212개는 Blender 5.1로 모두 열렸고 그것이 읽는 파일 150개는 남겼다. 사람이 Unity에서 본 것은 아니다. 범위와 기준은 [R961 용량 정리 기록](../Architecture/PROJECT_CLEANUP_R961.md).
+
+| # | 사용자가 볼 것 | 상태 |
+|---|---|---|
+| 1 | Unity에서 프로젝트를 연다 — 콘솔에 빠진 자산 · 빠진 스크립트 오류가 없는지(`Assets/Resources/PawnRushGarden` 폴더가 사라진 것은 정상) | 미확인 |
+| 2 | 정원이 나오는 판 또는 Section Test에서 왕실 수로 정원 — 모양 · 움직임이 정리 전과 같은지 | 미확인 |
+| 3 | Blender에서 자주 여는 원본(대계단 `grand_stair_hall_v47C.blend`, 정원 `RoyalWaterGarden_v33.blend`, 대연회장 `bh_b7_hall.blend`)을 열어 텍스처가 분홍색으로 빠지지 않는지 | 미확인 |
+| 4 | 모델을 다음에 내보낼 때(예: 대연회장 `bh_kit.py`) 새 FBX의 `.meta`가 만들어지는지 — 틀이 `ArtSource/Common/ModelImportTemplate.fbx.meta`로 옮겨졌다 | 미확인 |
+| 5 | 문서의 컨셉아트 링크 가운데 JPEG로 바뀐 19장(R505 · R714 · R718 · R723 · R724 · R788 · R789 · R814 · R815 · R818 · R843)이 열리는지 | 미확인 |
+| 6 | 팀원이 main을 합친 뒤 자기 작업에 쓰던 파일이 빠지지 않았는지 — 빠졌으면 `git checkout 3f06ec13 -- <경로>` | 미확인 |
+
 ## ★ R960 · 2026-11-30 대연회장이 판에 나온다 + 대연회장의 쉬운 길 — 사용자 확인 전
 
 AI 자동: 전체 컴파일 · Core/모의 세션 통과. 사본 Unity 배치 `GrandBanquetHallValidation` 35개 통과 — 구제를 준 뒤 쉬운 길을 입구에서 출구까지 선으로 걸어 봄(126.9 m, 바닥 끊김 0 · 턱 최대 9.5 cm · 폰이 설 자리 있음 · 길 안에 그려진 것 0). `SectionCorridorValidation` 씨앗 1 ~ 8 통과(대연회장이 뽑힌 판 넷). **폰으로 걸어 본 것이 아니고, 판에서 대연회장이 뽑히는 것도 온라인도 사람이 본 적 없다.** 그림: `Docs/PawnRush/Checks/R960_BanquetEasyWay/`.
