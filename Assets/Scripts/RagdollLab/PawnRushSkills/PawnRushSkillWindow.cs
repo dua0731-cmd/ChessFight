@@ -36,13 +36,18 @@ namespace ChessFight.RagdollLab
     /// the window makes the change; elsewhere it is asked of the host (<see cref="Send"/>) and shows when the host's
     /// loadout comes back.
     ///
-    /// Since 2026-11-27 in the skill test (the user: "스킬트리에서 스킬 지정은 방장만 가능한게 아니라 봇을 제외한 모든
-    /// 플레이어들 모두 각자 가능하고, 전부 실시간으로 해당 셋팅이 동일하게 적용됨 … 오른쪽 패널의 설정만 방장이
-    /// 지정가능하도록", "스킬트리 키는 f1~f4중 빈 것으로, esc를 눌러 나갈 수 있도록", and the options "기물 변경 -
-    /// 폰/비숍/나이트/룩/퀸, 스킬 해금 치트 - f/e/r, 궁극기 - on/off, 스킬 쿨타임 - 기본/50%감소/25%감소/없음"): the slots
-    /// shown are this player's own (<see cref="Own"/>), anyone's to change; the options at the right are the room
-    /// manager's (<see cref="Manager"/>): slots, support, the ultimate, the cooldowns, the unlock cheat; under the piece's
-    /// picture "이 기물로 바꾸기" makes this player's piece that one (PawnRushLoadout.OpPiece). Esc closes it.
+    /// 2026-11-27 (the user: "스킬트리 키는 f1~f4중 빈 것으로, esc를 눌러 나갈 수 있도록", and the options "기물 변경 -
+    /// 폰/비숍/나이트/룩/퀸, 스킬 해금 치트 - f/e/r, 궁극기 - on/off, 스킬 쿨타임 - 기본/50%감소/25%감소/없음"): F2, Esc closes
+    /// it; under the piece's picture "이 기물로 바꾸기" makes this player's piece that one (PawnRushLoadout.OpPiece).
+    ///
+    /// R965 (JY-skill-test-1127 merged into main, the team's meeting, the user 2026-11-30: "개발자 스킬트리는 남겨놓되 방장만 열 수
+    /// 있고, 방장만 각 기물의 스킬들을 자유롭게 넣었다 뺐다 할 수 있고 그게 모든 유저한테 적용돼. 오른쪽 패널에 치트들도 마찬가지",
+    /// "저 스킬들을 '1차 확정'탭을 추가해 거기로 옮겨줘", "스킬 해금 타이밍 옵션도 기본은 처음부터 2개 다 열리는걸로 하면서 '1차
+    /// 오프닝-미니게임/2차 미들-미니게임', '앞이랑 동일하되 폰은 스킬 3개+1개는 처음부터'"): it opens for the room's manager alone
+    /// (the course's Blocked), who changes every piece's slots and every option and cheat for everyone (the per-player slots
+    /// of 11-27 are gone); three tabs - "1차 확정" (PawnRushSkillIds.Confirmed, first), "최종 후보", "폐기 스킬"; the unlock
+    /// cheat became the slots' unlock timing. What the manager makes is kept on its PC (<see cref="KeepsOwn"/>) and played
+    /// again over the game's loadout in its next room.
     /// </summary>
     [DefaultExecutionOrder(260)]
     public partial class PawnRushSkillWindow : MonoBehaviour
@@ -75,6 +80,9 @@ namespace ChessFight.RagdollLab
         public Func<PieceKind> MyPiece;
         /// <summary>This player may change the options at the right (the room's manager); unset: yes.</summary>
         public Func<bool> Manager;
+        /// <summary>A change made through <see cref="Send"/> or <see cref="Apply"/> is kept on this PC as well (R965: the room
+        /// manager's own setup for its next room; the course plays it again with PawnRushCourseSkills.ReplaySaved).</summary>
+        public bool KeepsOwn;
 
         PawnRushLoadout OwnLo => (Own != null ? Own() : null) ?? Skills.loadout;
         bool IsManager => Manager == null || Manager();
@@ -102,7 +110,9 @@ namespace ChessFight.RagdollLab
         /// <summary>The window's place on the screen while it is open (for the cursor: clicks on it are its own).</summary>
         public Rect Area { get; private set; }
 
-        const string Pref = "ChessFight.PawnRushLoadout";
+        // (R965: a key of its own - a setup kept before the 1st confirmed skills, under "ChessFight.PawnRushLoadout", would
+        // play the old defaults over the game's.)
+        const string Pref = "ChessFight.PawnRushLoadout.R965";
         /// <summary>The loadout that comes with the game whose number empties every slot (PawnRushLoadout.Preset).</summary>
         const int EmptyPreset = 2;
         // The "폐기 스킬" tab's groups, in this order.
@@ -112,7 +122,9 @@ namespace ChessFight.RagdollLab
         int pieceRow;                    // the piece picked in the strip (a PawnRushLoadout row)
         int selSlot = -1;                // the slot picked under it: a card clicked goes there
         bool allPieces;                  // the middle shows every piece's skills (else the picked piece's own)
-        bool discarded;                  // the "폐기 스킬" tab (else "최종 후보")
+        // The tab (R965): "1차 확정" (the 1st confirmed skills), "최종 후보", "폐기 스킬".
+        const int TabConfirmed = 0, TabFinal = 1, TabOld = 2;
+        int tab = TabConfirmed;
         bool showIdeas;
         int ideasHidden;
         int dragId, pickId, hoverId, hoverNow;
@@ -176,12 +188,14 @@ namespace ChessFight.RagdollLab
         static readonly Color[] GradeTint =
             { Color.clear, new Color(0.48f, 0.88f, 0.56f, 1f), new Color(0.5f, 0.74f, 1f, 1f), new Color(0.88f, 0.62f, 1f, 1f) };
 
-        /// <summary>The loadout this PC last had, into <paramref name="skills"/> (call once the numbers are set).</summary>
+        /// <summary>The loadout this PC last had, into <paramref name="skills"/> (call once the numbers are set); the game's
+        /// (PawnRushLoadout.GameDefault, R965) when it has kept none.</summary>
         public static void LoadSaved(PawnRushSkillParams skills)
         {
             if (skills == null) return;
             if (skills.loadout == null) skills.loadout = PawnRushLoadout.Preset(0);
-            skills.loadout.CopyFrom(PawnRushLoadout.Decode(PlayerPrefs.GetString(Pref, "")));
+            string kept = PlayerPrefs.GetString(Pref, "");
+            skills.loadout.CopyFrom(string.IsNullOrEmpty(kept) ? PawnRushLoadout.GameDefault() : PawnRushLoadout.Decode(kept));
         }
 
         /// <summary>Keeps a loadout as this PC's own for the next play.</summary>
@@ -265,6 +279,13 @@ namespace ChessFight.RagdollLab
                 Say(string.IsNullOrEmpty(why) ? "지금은 바꿀 수 없어요" : why);
                 return false;
             }
+            if (KeepsOwn && (Send != null || Apply != null))
+            {
+                // Kept as it will be once made (R965: the manager's setup, for its next room).
+                var keep = new PawnRushLoadout();
+                keep.CopyFrom(Skills.loadout);
+                if (keep.Apply(op, value)) Save(keep);
+            }
             if (Send != null)
             {
                 Send(op, value);   // the host's loadout coming back shows it
@@ -272,7 +293,7 @@ namespace ChessFight.RagdollLab
             }
             if (Apply != null)
             {
-                Apply(op, value);   // (the course keeps it and starts the skills over)
+                Apply(op, value);   // (the course starts the skills over)
                 return true;
             }
             if (!Skills.loadout.Apply(op, value)) return true;
@@ -294,7 +315,7 @@ namespace ChessFight.RagdollLab
             var piece = PawnRushLoadout.RowPieces[row];
             string where = $"{ChessPieces.Name(piece)} {KeyShort(slot)}";
             if (entry == null) Say($"{where} 칸을 비웠어요", false);
-            else if (!ShowsSlot(OwnLo, slot)) Say($"{where} ← {entry.name}. 이 칸은 꺼져 있어요 (칸 수를 늘리면 돌아요)");
+            else if (!ShowsSlot(OwnLo, row, slot)) Say($"{where} ← {entry.name}. 이 칸은 꺼져 있어요 (칸 수를 늘리면 돌아요)");
             else if (entry.Old && entry.home != piece)
                 Say($"{where} ← {entry.name}. {ChessPieces.Name(entry.home)}용으로 만든 옛 스킬이라 이펙트와 소리가 안 나올 수 있어요");
             else Say($"{where} ← {entry.name}", false);
@@ -566,7 +587,7 @@ namespace ChessFight.RagdollLab
             for (int k = 0; k < PawnRushLoadout.Slots; k++)
             {
                 int g = PawnRushSkillIds.GradeOf(lo.Raw(row, k));
-                if (g == 0 || !lo.Plays(k)) continue;
+                if (g == 0 || !lo.Plays(PawnRushLoadout.RowPieces[row], k)) continue;
                 string c = ColorUtility.ToHtmlStringRGB(GradeTint[g]);
                 string one = $"<color=#{c}>{GradeName(g)}</color>";
                 mix = mix == null ? one : mix + " · " + one;
@@ -579,7 +600,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Where each skill sits, worked out again only when the loadout changed.</summary>
         void Refresh(PawnRushLoadout lo)
         {
-            int hash = lo.system * 7 + lo.NormalSlots;
+            int hash = (lo.system * 7 + lo.NormalSlots) * 5 + lo.unlockTiming;
             for (int row = 0; row < PawnRushLoadout.Rows; row++)
                 for (int k = 0; k < PawnRushLoadout.Slots; k++)
                     hash = unchecked(hash * 31 + lo.Raw(row, k));
@@ -593,19 +614,21 @@ namespace ChessFight.RagdollLab
                     int id = lo.Raw(row, k);
                     if (id == 0) continue;
                     placedRows[id] = (placedRows.TryGetValue(id, out int mask) ? mask : 0) | (1 << row);
-                    string here = $"{ChessPieces.Name(PawnRushLoadout.RowPieces[row])} {KeyShort(k)}" + (ShowsSlot(lo, k) ? "" : " 꺼짐");
+                    string here = $"{ChessPieces.Name(PawnRushLoadout.RowPieces[row])} {KeyShort(k)}" + (ShowsSlot(lo, row, k) ? "" : " 꺼짐");
                     placedAt[id] = placedAt.TryGetValue(id, out string before) ? (before.EndsWith("…") ? before : before + " …") : here;
                 }
         }
 
-        /// <summary>A slot plays under the loadout's rules (the growing system's second: what the first grows into).</summary>
-        static bool ShowsSlot(PawnRushLoadout lo, int k) => lo.Plays(k) || (lo.system == PawnRushLoadout.Grow && k == 1);
+        /// <summary>A slot of a piece's row plays under the loadout's rules (the growing system's second: what the first grows
+        /// into; R965: the pawn's R under "폰 3칸").</summary>
+        static bool ShowsSlot(PawnRushLoadout lo, int row, int k) =>
+            lo.Plays(PawnRushLoadout.RowPieces[row], k) || (lo.system == PawnRushLoadout.Grow && k == 1);
 
         /// <summary>A slot under the picked piece: the ones that play (as many of F, E and R as the count), one that does
         /// not but holds a skill (dimmed: it plays again with more slots), and Q only while it holds a skill (no ultimates in
         /// the final candidates) or under "폐기 스킬".</summary>
         bool SlotShown(PawnRushLoadout lo, int row, int k) =>
-            k == PawnRushLoadout.UltSlot ? lo.Raw(row, k) != 0 || discarded : ShowsSlot(lo, k) || lo.Raw(row, k) != 0;
+            k == PawnRushLoadout.UltSlot ? lo.Raw(row, k) != 0 || tab == TabOld : ShowsSlot(lo, row, k) || lo.Raw(row, k) != 0;
 
         /// <summary>The five pieces always; the king only while he holds a skill (no king in Pawn Rush).</summary>
         static bool ShowsRow(PawnRushLoadout lo, int row)
@@ -727,7 +750,7 @@ namespace ChessFight.RagdollLab
                 // What it holds: the little pictures of the slots that play.
                 int held = 0;
                 for (int k = 0; k < PawnRushLoadout.Slots; k++)
-                    if (lo.Raw(row, k) != 0 && ShowsSlot(lo, k)) slotIndex[held++] = k;
+                    if (lo.Raw(row, k) != 0 && ShowsSlot(lo, row, k)) slotIndex[held++] = k;
                 float ss = Mathf.Min(20f, (r.width - 10f) / 3f - 3f), sy = ir.yMax + 21f;
                 if (sy + ss <= t.yMax - 2f)
                 {
@@ -774,7 +797,8 @@ namespace ChessFight.RagdollLab
                 if (icon != null) GUI.DrawTexture(new Rect(pr.center.x - 60f, pr.center.y - 60f, 120f, 120f), icon, ScaleMode.ScaleToFit, true);
             }
             GUI.Label(new Rect(pr.x + 16f, pr.y + 12f, 200f, 34f), ChessPieces.Name(kind), nameBig);
-            GUI.Label(new Rect(pr.x + 17f, pr.y + 48f, 220f, 18f), $"스킬 칸 {lo.NormalSlots}개 · {KeysUpTo(lo.NormalSlots)}", smallOne);
+            int slotsHere = lo.NormalSlotsOf(kind);
+            GUI.Label(new Rect(pr.x + 17f, pr.y + 48f, 220f, 18f), $"스킬 칸 {slotsHere}개 · {KeysUpTo(slotsHere)}", smallOne);
             string mix = GradeMix(lo, pieceRow);
             if (mix != null) GUI.Label(new Rect(pr.x + 17f, pr.y + 66f, 220f, 18f), mix, smallOne);
             // The piece cheat ("기물 변경"): this player's piece becomes the one shown, at once.
@@ -804,7 +828,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < count; i++)
             {
                 int k = slotIndex[i];
-                DrawSlot(lo, pieceRow, k, new Rect(r.x + 10f, y + i * rowH, r.width - 20f, rowH - 8f), e, !ShowsSlot(lo, k));
+                DrawSlot(lo, pieceRow, k, new Rect(r.x + 10f, y + i * rowH, r.width - 20f, rowH - 8f), e, !ShowsSlot(lo, pieceRow, k));
             }
             float sy = Mathf.Min(y + count * rowH, r.yMax - supH - 10f);
             DrawSupport(lo, pieceRow, new Rect(r.x + 10f, sy, r.width - 20f, supH), e);
@@ -836,7 +860,8 @@ namespace ChessFight.RagdollLab
                 {
                     GradeTags(tx, top + 22f, id);
                     CcTags(tx, top + 42f, box.xMax - 8f, id);
-                    if (box.height >= 84f) GUI.Label(new Rect(tx, top + 62f, lineW, 16f), Fit(PawnRushSkillBook.Card(id), smallOne, lineW), smallOne);
+                    // (A slot that is off has its note there instead: R965, the pawn's R off by default.)
+                    if (box.height >= 84f && !off) GUI.Label(new Rect(tx, top + 62f, lineW, 16f), Fit(PawnRushSkillBook.Card(id), smallOne, lineW), smallOne);
                 }
                 else
                 {
@@ -869,7 +894,11 @@ namespace ChessFight.RagdollLab
                 GUI.Label(ir, "+", keyHead);
                 GUI.Label(new Rect(tx, box.y, box.xMax - tx - 8f, box.height), selected ? "가운데에서 넣을 스킬을 누르세요" : "비어 있음 · 스킬을 끌어다 놓아요", smallOne);
             }
-            if (off) GUI.Label(new Rect(box.xMax - 170f, box.yMax - 18f, 164f, 16f), "꺼짐 · 칸 수를 늘리면 돌아요", smallRight);
+            if (off)
+            {
+                string why = PawnRushLoadout.RowPieces[row] == PieceKind.Pawn && k == 2 ? "꺼짐 · 칸 3개나 해금 '폰 3칸'이면 돌아요" : "꺼짐 · 칸 수를 늘리면 돌아요";
+                GUI.Label(new Rect(box.xMax - 300f, box.yMax - 18f, 294f, 16f), why, smallRight);
+            }
             GUI.color = tint;
 
             if (e.type == EventType.MouseUp && e.button == 0 && dragId != 0 && mouse)
@@ -927,9 +956,9 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the skills (middle)
 
-        /// <summary>The final candidates' tab lists the set 4판's skills and the 3판 ones brought back (2026-11-27); "폐기 스킬"
-        /// every other.</summary>
-        bool InTab(SkillEntry entry) => PawnRushSkillIds.FinalCandidate(entry.id) != discarded;
+        /// <summary>The tab a skill is listed under (R965): the 1st confirmed ones under "1차 확정"; the set 4판's and the 3판
+        /// ones brought back under "최종 후보" (2026-11-27); every other under "폐기 스킬".</summary>
+        static int TabOf(int id) => PawnRushSkillIds.FirstConfirmed(id) ? TabConfirmed : PawnRushSkillIds.FinalCandidate(id) ? TabFinal : TabOld;
 
         void BuildLines()
         {
@@ -937,7 +966,25 @@ namespace ChessFight.RagdollLab
             listed.Clear();
             ideasHidden = 0;
             var picked = PawnRushLoadout.RowPieces[pieceRow];
-            if (!discarded)
+            if (tab == TabConfirmed)
+            {
+                // By piece, in the meeting's order (PawnRushSkillIds.Confirmed).
+                for (int row = 0; row < PawnRushLoadout.Rows && row < PawnRushSkillIds.Confirmed.Length; row++)
+                {
+                    var kind = PawnRushLoadout.RowPieces[row];
+                    if (kind == PieceKind.King || (!allPieces && kind != picked)) continue;
+                    int start = lines.Count;
+                    if (allPieces) lines.Add(new Line { head = ChessPieces.Name(kind) });
+                    foreach (int id in PawnRushSkillIds.Confirmed[row])
+                    {
+                        var entry = PawnRushSkillBook.Find(id);
+                        if (entry != null && listed.Add(id)) lines.Add(new Line { entry = entry });
+                    }
+                    if (allPieces && lines.Count == start + 1) lines.RemoveAt(start);
+                }
+                return;
+            }
+            if (tab == TabFinal)
             {
                 // By piece; in each the user's own first ("JY", USER_SKILLS 1장), then the others.
                 for (int row = 0; row < PawnRushLoadout.Rows; row++)
@@ -950,7 +997,7 @@ namespace ChessFight.RagdollLab
                     for (int pass = 0; pass < 3; pass++)
                         foreach (var entry in PawnRushSkillBook.All)
                         {
-                            if (!PawnRushSkillIds.FinalCandidate(entry.id) || entry.home != kind) continue;
+                            if (TabOf(entry.id) != TabFinal || entry.home != kind) continue;
                             int group = PawnRushSkillIds.SetFourJY(entry.id) ? 0 : PawnRushSkillIds.SetFour(entry.id) ? 1 : 2;
                             if (group != pass) continue;
                             if (listed.Add(entry.id)) lines.Add(new Line { entry = entry });
@@ -965,7 +1012,7 @@ namespace ChessFight.RagdollLab
                 lines.Add(new Line { head = PawnRushSkillBook.OriginName(origin) });
                 foreach (var entry in PawnRushSkillBook.All)
                 {
-                    if (entry.origin != origin || (!allPieces && entry.home != picked)) continue;
+                    if (entry.origin != origin || (!allPieces && entry.home != picked) || TabOf(entry.id) != TabOld) continue;
                     if (!entry.built && !showIdeas)
                     {
                         ideasHidden++;
@@ -984,7 +1031,8 @@ namespace ChessFight.RagdollLab
             string head = selSlot >= 0
                 ? $"<color=#FFD94D><b>{ChessPieces.Name(kind)} · {KeyShort(selSlot)} 칸</b></color>에 넣을 스킬을 누르세요"
                 : pickId != 0 ? $"<color=#FFD94D><b>{PawnRushSkillBook.Name(pickId)}</b></color>: 넣을 칸을 누르세요"
-                : discarded ? $"<b>폐기 스킬</b>  <size=11><color=#9EA9BD>예전에 만든 스킬 (아직 넣을 수 있어요)</color></size>"
+                : tab == TabOld ? $"<b>폐기 스킬</b>  <size=11><color=#9EA9BD>예전에 만든 스킬 (아직 넣을 수 있어요)</color></size>"
+                : tab == TabConfirmed ? $"<b>1차 확정</b>  <size=11><color=#9EA9BD>{(allPieces ? "모든 기물" : ChessPieces.Name(kind))} · 팀 회의에서 정한 스킬 · 끌어다 왼쪽 칸에 놓아요</color></size>"
                 : $"<b>최종 후보</b>  <size=11><color=#9EA9BD>{(allPieces ? "모든 기물" : ChessPieces.Name(kind))} · 끌어다 왼쪽 칸에 놓아요</color></size>";
             float chipsW = TextW("이 기물", label) + TextW("전체", label) + 56f;
             GUI.Label(new Rect(r.x, r.y, r.width - chipsW - 10f, 28f), head, label);
@@ -1003,7 +1051,7 @@ namespace ChessFight.RagdollLab
             float y = r.y + 36f;
             BuildLines();
             float bottom = r.yMax;
-            if (discarded && (showIdeas || ideasHidden > 0))
+            if (tab == TabOld && (showIdeas || ideasHidden > 0))
             {
                 string ideas = showIdeas ? "계획만 있는 스킬 숨기기" : $"계획만 있는 스킬도 보기 ({ideasHidden})";
                 bottom -= 30f;
@@ -1177,13 +1225,16 @@ namespace ChessFight.RagdollLab
         // The piece cheat's row, in the user's order ("기물 변경 - 폰/비숍/나이트/룩/퀸").
         static readonly PieceKind[] CheatPieces = { PieceKind.Pawn, PieceKind.Bishop, PieceKind.Knight, PieceKind.Rook, PieceKind.Queen };
         static readonly string[] CheatPieceNames = { "폰", "비숍", "나이트", "룩", "퀸" }, CheatPieceTo = { "폰으로", "비숍으로", "나이트로", "룩으로", "퀸으로" };
-        static readonly string[] UnlockKeys = { "F", "E", "R" };
+        // The unlock timing's three (R965): the switch's words, what it says once picked, the line under it.
+        static readonly string[] TimingText = { "처음부터", "미니게임", "폰 3칸" },
+            TimingSaid = { "모든 칸이 처음부터 열려요", "F는 1코스, E는 2코스 미니게임을 끝내면 열려요", "폰은 3칸: F는 처음부터, E는 1코스, R은 2코스 미니게임 뒤에 열려요" },
+            TimingLine = { "기본 · 모든 칸이 처음부터 열려 있어요", "F 1코스 · E 2코스 미니게임을 끝내면 열려요", "위와 같고 폰만 3칸 (F 처음부터 · E 1코스 · R 2코스)" };
 
         void DrawOptions(PawnRushLoadout lo, Rect r, Event e)
         {
             bool room = ShowLock != null && ShowLock();
             bool manager = IsManager;
-            string help = "① 왼쪽에서 기물을 골라요\n② 가운데 스킬을 왼쪽 칸으로 끌어다 놓아요 (칸을 누른 뒤 스킬을 눌러도 돼요)\n③ 스킬에 마우스를 올리면 영상과 설명이 나와요\n칸에 마우스를 올리면 × 로 비워요. 칸은 각자 자기 것이에요";
+            string help = "① 왼쪽에서 기물을 골라요\n② 가운데 스킬을 왼쪽 칸으로 끌어다 놓아요 (칸을 누른 뒤 스킬을 눌러도 돼요)\n③ 스킬에 마우스를 올리면 영상과 설명이 나와요\n칸에 마우스를 올리면 × 로 비워요. 방장이 바꾼 구성이 모두에게 똑같이 적용돼요";
             float inner = r.width - 28f;
             measure.text = help;
             float helpH = small.CalcHeight(measure, inner);
@@ -1196,10 +1247,10 @@ namespace ChessFight.RagdollLab
             GUI.Label(new Rect(x, y, inner, 26f), "<b>스킬 옵션</b>", title);
             y += 30f;
             // The piece cheat (2026-11-27, the user: "기물 변경 치트는 왜 없냐?" - it was only under the piece's picture): this
-            // player's own piece at once, everyone's (not only the manager's), so it stands above the options he alone changes.
+            // player's own piece at once - the manager's alone since R965 ("오른쪽 패널에 치트들도 마찬가지").
             if (MyPiece != null)
             {
-                GUI.Label(new Rect(x, y, inner, 20f), "<b>기물 변경</b>  <size=11><color=#9EA9BD>내 기물 · 누구나</color></size>", label);
+                GUI.Label(new Rect(x, y, inner, 20f), "<b>기물 변경</b>  <size=11><color=#9EA9BD>내 기물 · 방장만</color></size>", label);
                 y += 22f;
                 int litPiece = System.Array.IndexOf(CheatPieces, MyPiece());
                 int pickPiece = Segments(x, y, 30f, CheatPieceNames, litPiece, (inner + 4f) / 5f);
@@ -1261,23 +1312,16 @@ namespace ChessFight.RagdollLab
             GUI.Label(new Rect(x, y, inner, 18f), Fit(lo.cooldownStep == 0 ? "기본 (초급 6 · 중급 12 · 상급 30초쯤)" : lo.cooldownStep == 3 ? "쿨타임 없이 바로바로" : $"모든 쿨타임 × {PawnRushLoadout.CooldownFactors[lo.cooldownStep]:0.##}", smallOne, inner), smallOne);
             y += 22f;
 
-            // The unlock cheat: a slot ticked is open at once; one not ticked opens at the course's mini-game places.
-            GUI.Label(new Rect(x, y, inner, 20f), "<b>스킬 해금 치트</b>", label);
+            // The slots' unlock timing (R965): all at once (the game's), F after the opening mini-game and E (R) after the middle
+            // one, or the same with the pawn's three, its F from the start.
+            GUI.Label(new Rect(x, y, inner, 20f), "<b>스킬 해금 타이밍</b>", label);
             y += 22f;
-            float uw = (inner - 8f) / 3f;
-            for (int k = 0; k < PawnRushLoadout.MaxNormal; k++)
-            {
-                bool open = lo.Unlocked(k);
-                string text = (open ? "✓ " : "") + KeyShort(k);
-                if (Chip(new Rect(x + k * (uw + 4f), y, uw, 30f), text, open))
-                {
-                    int bits = open ? lo.unlockCheat & ~(1 << k) : lo.unlockCheat | (1 << k);
-                    if (Change(PawnRushLoadout.OpUnlock, bits))
-                        Say(open ? $"{KeyShort(k)} 칸은 {(k == 0 ? "1코스" : "2코스")} 미니게임을 끝내야 열려요" : $"{KeyShort(k)} 칸을 바로 열었어요", false);
-                }
-            }
+            int timing = Mathf.Clamp(lo.unlockTiming, PawnRushLoadout.UnlockAtOnce, PawnRushLoadout.UnlockPawnThree);
+            int pickTiming = Segments(x, y, 30f, TimingText, timing, (inner + 2f) / 3f);
+            if (pickTiming >= 0 && pickTiming != timing && Change(PawnRushLoadout.OpUnlock, pickTiming))
+                Say(TimingSaid[pickTiming], false);
             y += 32f;
-            GUI.Label(new Rect(x, y, inner, 18f), Fit("끄면 F는 1코스, E · R은 2코스 미니게임 뒤에 열려요", smallOne, inner), smallOne);
+            GUI.Label(new Rect(x, y, inner, 18f), Fit(TimingLine[timing], smallOne, inner), smallOne);
             y += 22f;
             GUI.color = tintAll;
 
@@ -1457,16 +1501,21 @@ namespace ChessFight.RagdollLab
             if ((e.type == EventType.MouseDown || e.type == EventType.MouseUp) && Area.Contains(e.mousePosition)) e.Use();
         }
 
-        /// <summary>The two tabs on the panel's top edge, at its right: the final candidates, and everything before them.</summary>
+        static readonly string[] TabNames = { "1차 확정", "최종 후보", "폐기 스킬" };
+
+        /// <summary>The three tabs on the panel's top edge, at its right (R965): the 1st confirmed skills, the final
+        /// candidates, and everything before them.</summary>
         void DrawTabs(Rect main, float y0)
         {
-            const string NewTab = "최종 후보", OldTab = "폐기 스킬";
-            float w2 = TextW(OldTab, label) + 34f, w1 = TextW(NewTab, label) + 34f;
-            float x = main.xMax - 12f - w2 - w1, h = main.y - y0 - 6f;
-            var r1 = new Rect(x, main.y - h, w1, h + 1f);
-            var r2 = new Rect(x + w1 + 2f, main.y - h, w2, h + 1f);
-            if (Tab(r1, NewTab, !discarded) && discarded) SwitchTab(false);
-            if (Tab(r2, OldTab, discarded) && !discarded) SwitchTab(true);
+            float h = main.y - y0 - 6f, total = 0f;
+            foreach (var name in TabNames) total += TextW(name, label) + 34f + 2f;
+            float x = main.xMax - 12f - total;
+            for (int i = 0; i < TabNames.Length; i++)
+            {
+                float w = TextW(TabNames[i], label) + 34f;
+                if (Tab(new Rect(x, main.y - h, w, h + 1f), TabNames[i], tab == i) && tab != i) SwitchTab(i);
+                x += w + 2f;
+            }
         }
 
         bool Tab(Rect r, string text, bool on)
@@ -1492,9 +1541,9 @@ namespace ChessFight.RagdollLab
             return false;
         }
 
-        void SwitchTab(bool toDiscarded)
+        void SwitchTab(int to)
         {
-            discarded = toDiscarded;
+            tab = to;
             scroll = 0f;
             pickId = 0;
             selSlot = -1;

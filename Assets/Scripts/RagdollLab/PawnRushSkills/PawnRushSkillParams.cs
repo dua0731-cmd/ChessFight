@@ -1071,10 +1071,16 @@ namespace ChessFight.RagdollLab
         [Header("4판 · 나이트 뒷발차기 (초급)")]
         [Tooltip("맞은 적에게 더하는 헤롱헤롱 (초)")]
         public float kick4Dizzy = 2f;
+        // R965 (the team's meeting: "뒷발차기 - 대쉬거리 좀 더 짧게, 뒤에 날라가는 정도도 더 약화"): its own spring ahead (the
+        // 3판 kick's kickBounce is 2 m) and its own throw (it was the set's bang, 5 m and 2 m up).
+        [Tooltip("나이트가 앞으로 튀는 거리 (m) · 맞은 적이 뒤로 날아가는 거리 (m) · 높이 (m) (R965: 2 → 1 m, 5 → 2.5 m, 2 → 0.8 m)")]
+        public float kick4Bounce = 1f, kick4Throw = 2.5f, kick4ThrowUp = 0.8f;
 
         [Header("4판 · 비숍 성수병 (초급)")]
-        [Tooltip("던지는 거리 (m), 웅덩이 지름 (m), 남는 시간 (초), 미끌미끌 (초), 날아가는 시간 (초)")]
-        public float water4Range = 15f, water4Size = 3f, water4Seconds = 4f, water4Slip = 3f, water4Flight = 0.7f;
+        // R965 (the team's meeting: "성수병 - 지속시간 늘리고 설치기 느낌으로 지침 효과"): the puddle stays 10 s (4) as a trap
+        // laid on the floor, and what steps in is 지침 (Tired), not 미끌미끌 - once for each enemy and puddle.
+        [Tooltip("던지는 거리 (m), 웅덩이 지름 (m), 남는 시간 (초, R965: 4 → 10), 미끌미끌 (초, R965부터 안 씀), 날아가는 시간 (초), 밟은 적의 지침 (초)")]
+        public float water4Range = 15f, water4Size = 3f, water4Seconds = 10f, water4Slip = 3f, water4Flight = 0.7f, water4Tired = 3f;
         [Header("4판 · 비숍 설교 (초급)")]
         [Tooltip("겨누는 거리 (m), 지침 (초)")]
         public float sermonRange = 20f, sermonTired = 3f;
@@ -1206,6 +1212,8 @@ namespace ChessFight.RagdollLab
         [Header("JY · 나이트 점프&밟기 (중급)")]
         [Tooltip("준비 (초), 솟는 높이 (m), 무늬 거리 (m), 뛴 자리보다 높은 적 빼기 (m), 내리꽂기 (초), 머리 딛고 튀기 (m), 포크 둘레 (m), 포크 묶임 (초)")]
         public float jyJumpPrep = 0.15f, jyJumpHigh = 3f, jyMarkRange = 6f, jyMarkAbove = 1f, jyDiveTime = 0.3f, jyStompBounce = 1f, jyForkRange = 3f, jyForkBind = 1.5f;
+        [Tooltip("점프&밟기 (R965 논타겟): 바닥 표시가 뜨는 가장 깊은 곳 (뛴 자리 아래 m) · 걸을 수 있는 바닥의 기울기 (면 법선의 위쪽 성분) · 밟는 자리에서 납작이가 되는 둘레 (m)")]
+        public float jyMarkBelow = 4f, jyFloorNormal = 0.7f, jyStompRadius = 1.5f;
         [Header("JY · 비숍 성검 던지기 (중급)")]
         [Tooltip("소환 (초), 거리 (m), 빠르기 (m/s), 맞는 거리 (m), 십자가 높이 · 가로대 (m), 묶임 (초), 길 막는 시간 (초)")]
         public float jySwordSummon = 0.25f, jySwordRange = 15f, jySwordSpeed = 22f, jySwordCatch = 0.9f, jyCrossHigh = 3f, jyCrossWide = 3f, jyCrossBind = 5f, jyCrossSeconds = 5f;

@@ -61,6 +61,13 @@ namespace ChessFight.RagdollLab
             var s = PawnRushSkills;
             float dist = strength >= 3 ? (s != null ? s.s4BoomDist : 8f) : strength == 2 ? (s != null ? s.s4BangDist : 5f) : (s != null ? s.s4LightDist : 2f);
             float high = strength >= 3 ? (s != null ? s.s4BoomUp : 3.5f) : strength == 2 ? (s != null ? s.s4BangUp : 2f) : (s != null ? s.s4LightUp : 0.5f);
+            return ThrowArc(dir, dist, high);
+        }
+
+        /// <summary>The speed of a throw <paramref name="dist"/> metres along <paramref name="dir"/> on level ground, peaking
+        /// <paramref name="high"/> metres up (a skill's own throw, R965).</summary>
+        Vector3 ThrowArc(Vector3 dir, float dist, float high)
+        {
             float g = Mathf.Max(0.01f, -Physics.gravity.y);
             float vy = Mathf.Sqrt(2f * g * Mathf.Max(0.05f, high));
             float air = 2f * vy / g;
@@ -653,12 +660,13 @@ namespace ChessFight.RagdollLab
                 }
                 foreach (var o in All)
                 {
-                    if (!UltFoe(o) || !o.Grounded) continue;
+                    if (!UltFoe(o) || !o.Grounded || w.wet.Contains(o)) continue;
                     if (Flat(o.FeetPoint - w.at).magnitude > s.water4Size * 0.5f || Mathf.Abs(o.FeetPoint.y - w.at.y) > 0.6f) continue;
-                    // In the puddle: slippery feet (again whenever the last ran out while it still stands in it).
-                    if (o.CurrentCc == Cc4.Slippery) continue;
-                    o.GiveCc(Cc4.Slippery, s.water4Slip, this);
-                    if (w.wet.Add(o)) Fx(SkillFxKind.S3Slip, o, o.FeetPoint, Flat(o.bodies[0].linearVelocity));
+                    // R965 (the team's meeting: "설치기 느낌으로 지침 효과"): a trap laid on the floor - each enemy that steps in
+                    // is 지침 once (the puddle stays for the next).
+                    w.wet.Add(o);
+                    o.GiveCc(Cc4.Tired, s.water4Tired, this);
+                    Fx(SkillFxKind.S3Slip, o, o.FeetPoint, Flat(o.bodies[0].linearVelocity));
                 }
             }
             for (int i = crowns4.Count - 1; i >= 0; i--)

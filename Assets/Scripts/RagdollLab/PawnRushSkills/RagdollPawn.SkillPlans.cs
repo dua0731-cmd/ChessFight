@@ -68,14 +68,11 @@ namespace ChessFight.RagdollLab
         PieceKind skillPiece => oldHome >= 0 ? (PieceKind)oldHome : piece;
         public PieceKind SkillPiece => skillPiece;
 
-        /// <summary>This player's own slots (2026-11-27: each player picks its own in the skill test, PawnRushCourseSkills.OwnOf),
-        /// with the room's rules copied in; unset (a bot, any other round): the room's loadout.</summary>
-        public PawnRushLoadout OwnLoadout { get; set; }
+        /// <summary>The room's loadout (R965: one for everyone, the room manager's; each player's own slots of 11-27 are gone).</summary>
+        PawnRushLoadout Loadout => PawnRushSkills != null ? PawnRushSkills.loadout : null;
 
-        PawnRushLoadout Loadout => OwnLoadout ?? (PawnRushSkills != null ? PawnRushSkills.loadout : null);
-
-        /// <summary>The normal slots closed now, a bit a slot (1 F, 2 E, 4 R): the skill test opens F at the first mini-game
-        /// place and E and R at the second unless the unlock cheat opens them (PawnRushCourseSkills.LocksFor).</summary>
+        /// <summary>The normal slots closed now, a bit a slot (1 F, 2 E, 4 R): the unlock timing keeps them closed until the
+        /// team has cleared the mini-games they need (PawnRushCourseSkills.LocksFor, PawnRushLoadout.GamesToOpen).</summary>
         public int SkillSlotLocks { get; set; }
 
         /// <summary>A slot this piece may not use yet (<see cref="SkillSlotsOpen"/>, <see cref="SkillSlotLocks"/>).</summary>
@@ -355,6 +352,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueensGambit: UpdateQueensGambit(s, press, dt); break;
                 // The user's own ten (JY; RagdollPawn.SetFourJY*.cs).
                 case PawnRushSkillIds.StepsDiag: UpdateStepsDiag(s, press, dt); break;
+                case PawnRushSkillIds.DiagHit: UpdateDiagHit(s, press, dt); break;   // (R965: split off the two steps)
                 case PawnRushSkillIds.RopePassant: UpdateRopePassant(s, press, dt); break;
                 case PawnRushSkillIds.JumpStomp: UpdateJumpStomp(s, press, dt); break;
                 case PawnRushSkillIds.SwordThrow: UpdateSwordThrow(s, press, dt); break;

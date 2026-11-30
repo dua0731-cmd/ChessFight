@@ -103,6 +103,7 @@ namespace ChessFight.PawnRush
             // side (PawnRushCourseSkills) gives every pawn the Pawn Rush movement - PawnRushPhysicsParams: jump, gravity,
             // low lips, ledges, dive, getting up (seoungtest) - and the piece skills, F being the skill key.
             CourseSkills.PawnRush = true;
+            CourseSkills.SkillTree = true;   // R965: the skill system, the 1st confirmed skills
             if (buildOnAwake) Build(seed != 0 ? seed : Environment.TickCount);
         }
 
@@ -136,6 +137,7 @@ namespace ChessFight.PawnRush
         {
             if (Current == this) Current = null;
             CourseSkills.PawnRush = false;
+            CourseSkills.SkillTree = false;
         }
 
         public void Build(int roundSeed) => Build(roundSeed, ObstacleClock.Now, false);

@@ -673,6 +673,7 @@ namespace ChessFight.RagdollLab
                 {
                     // The dive: curled, once round, hooves down, five force lines on the way.
                     if (by == null) return;
+                    JyFloorMarkOff(by);
                     float dive = Mathf.Max(0.1f, e.size);
                     UltClip(UltClipId.Whoosh, 0.8f * lvl, 1.3f);   // ("휘이익")
                     kit.Run(dive, (fx, d) =>
@@ -689,6 +690,7 @@ namespace ChessFight.RagdollLab
                 {
                     // Stomped: pressed out into a pancake (the 납작이 look takes it on), a horseshoe stamped on its back.
                     var who = e.target;
+                    JyFloorMarkOff(by);
                     JyHit(who, e.at, 3, CmDust);
                     JyWord("뿌직!", e.at, JyWordRed, who);
                     UltClip(UltClipId.Crack, lvl, 0.9f);
@@ -727,10 +729,14 @@ namespace ChessFight.RagdollLab
                     JyShackleFx(e.target, Mathf.Max(0.3f, e.size));
                     UltClip(UltClipId.Capture, 0.45f * lvl, 1.6f, 0.06f);
                     break;
+                case 8:
+                    JyFloorMarkFx(by, e.at, e.size > 0.5f);
+                    break;
                 case 7:
                 {
                     // Down: a horseshoe stamped in the floor where it lands.
                     if (by != null && jyMarks.TryGetValue(by, out var list)) list.Clear();
+                    JyFloorMarkOff(by);
                     Vector3 c = Ground(e.at + Vector3.up * 0.3f) + Vector3.up * 0.03f;
                     var shoe = CmProp(SkillMeshes.Horseshoe(), CmShoe, "Landing shoe", 0.012f);
                     var f = kit.Run(1.2f, (fx, d) =>
@@ -745,6 +751,69 @@ namespace ChessFight.RagdollLab
                     break;
                 }
             }
+        }
+
+        // R965 (the team's meeting: "점프 밟기 - 이동 가능한 바닥에만 뜨는 논타겟 스킬로 변경"): the knight's mark on the floor,
+        // where the aim meets a floor one can walk on (RagdollPawn.JyAimSpot; moment 8, its size 1 while there is one, 0 when
+        // it goes). Seen on every screen - the enemies see where it will come down.
+        sealed class JySpot { public Vector3 at, shown; public bool on; public float born, runUntil; }
+        readonly Dictionary<RagdollPawn, JySpot> jySpots = new Dictionary<RagdollPawn, JySpot>();
+
+        void JyFloorMarkOff(RagdollPawn by)
+        {
+            if (by != null && jySpots.TryGetValue(by, out var spot)) spot.on = false;
+        }
+
+        /// <summary>A gold horseshoe lying on the floor at the mark, a red ring round it the stomp's size, beating; it glides
+        /// after the mark as the aim moves and goes with it.</summary>
+        void JyFloorMarkFx(RagdollPawn by, Vector3 at, bool on)
+        {
+            if (by == null) return;
+            if (!jySpots.TryGetValue(by, out var spot)) jySpots[by] = spot = new JySpot();
+            if (on && !spot.on)
+            {
+                spot.born = Clock;
+                spot.shown = at;
+            }
+            spot.on = on;
+            spot.at = at;
+            if (!on || Clock < spot.runUntil) return;
+            const float lasts = 6f;
+            spot.runUntil = Clock + lasts;
+            float radius = Params != null ? Params.jyStompRadius : 1.5f;
+            var shoe = CmProp(SkillMeshes.Horseshoe(), CmShoeGold, "Stomp floor mark", 0.02f);
+            var holes = CmProp(SkillMeshes.HorseshoeHoles(), CmIron, "Stomp floor mark holes", 0.004f);
+            var ring = new Kit.Tile(kit, "Stomp floor ring");
+            var f = kit.Run(lasts, (fx, dt) =>
+            {
+                if (by == null || !spot.on)
+                {
+                    spot.runUntil = 0f;
+                    return false;
+                }
+                spot.shown = Vector3.Lerp(spot.shown, spot.at, 1f - Mathf.Exp(-18f * Mathf.Max(0f, dt)));
+                float pop = Kit.Pop(Clock - spot.born, 1.2f, 0.2f), beat = 1f + 0.08f * Mathf.Sin(fx.age * 12f);
+                Vector3 c = spot.shown + Vector3.up * 0.03f;
+                Quaternion lie = Quaternion.LookRotation(FlatDirOr(by.Facing), Vector3.up);
+                CmPlace(shoe, c + Vector3.up * 0.01f, lie, new Vector3(0.75f, 0.15f, 0.75f) * Mathf.Max(0.02f, pop));
+                CmPlace(holes, c + Vector3.up * 0.01f, lie, new Vector3(0.75f, 0.15f, 0.75f) * Mathf.Max(0.02f, pop));
+                ring.Floor(c, Vector3.forward, Vector2.one * (2f * radius * beat * Mathf.Max(0.05f, pop)));
+                ring.shape = 1f;
+                ring.inner = 0.84f;
+                ring.fill = Kit.A(CmRed.main, 0.6f);
+                ring.core = Kit.A(CmRed.light, 0.5f);
+                ring.coreWidth = 0.04f;
+                ring.ink = Kit.A(CmRed.ink, 0.95f);
+                ring.inkWidth = 0.04f;
+                ring.rim = Color.clear;
+                ring.stripe = Color.clear;
+                ring.fade = 1f;
+                ring.Apply();
+                return true;
+            });
+            f.props.Add(shoe);
+            f.props.Add(holes);
+            f.tiles.Add(ring);
         }
 
         /// <summary>A horseshoe over a marked head (glossy black rim, dark gold), 0.7 m across, turning slowly 0.4 m over it;

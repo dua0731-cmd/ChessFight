@@ -22,14 +22,16 @@ namespace ChessFight.RagdollLab
     {
         public static PawnRushCourseSkills Current { get; private set; }
 
-        /// <summary>The round is the mode 폰 러쉬-스킬 테스트 (GameModes.PawnRushSkillTest; JY-skill-test-mode 2026-11-26, the
-        /// user: "기존에 있던 폰 러쉬 게임모드랑 똑같은데 k키로 스킬트리를 열 수 있고, 원하는걸로 넣었다 뺐다 할수있는거야. 물론
-        /// 그건 방장만 가능하고, 모든 유저 똑같이 적용되야해"): the developers' skill tree (K) of the skill lab, starting from
-        /// the host's last loadout; only the room's manager changes it (everyone else may look), and the host's loadout is
-        /// everyone's. Any other round plays the skills as they are - main's: the loadout 0, no skill tree, no hand feel,
-        /// no edge guard - and so does a course scene opened by itself. Set by the match link before the round is
-        /// built.</summary>
-        public static bool SkillTest;
+        /// <summary>The round plays the skill system (R965; JY-skill-test-1127 merged into main, the user 2026-11-30: "개발자
+        /// 스킬트리는 남겨놓되 방장만 열 수 있고, 방장만 각 기물의 스킬들을 자유롭게 넣었다 뺐다 할 수 있고 그게 모든 유저한테
+        /// 적용돼. 오른쪽 패널에 치트들도 마찬가지"): every Pawn Rush round - the match's, the section and map tests offline -
+        /// raises CourseSkills.SkillTree. It starts from the game's loadout (PawnRushLoadout.GameDefault: the 1st confirmed
+        /// skills, two slots, no support, no ultimate), and in a room a player made its manager's last one is played over it
+        /// (the match link, ReplaySaved); the developers' skill tree (F2) opens for that manager alone (offline: for the
+        /// one playing), whose changes - every piece's slots, the options, the cheats - everyone plays. A random match has
+        /// no manager for it: the game's loadout as it is. Off (the tutorial, the practice yard): the skills as they were -
+        /// the loadout 0, no skill tree, no hand feel, no edge guard. (Named for the skill test mode it came from, 11-26.)</summary>
+        public static bool SkillTest => CourseSkills.SkillTree;
 
         /// <summary>The skills' numbers here: the design (v0.1 previz, D2) cooldowns, not the test bed's 2 s.</summary>
         public readonly PawnRushSkillParams skills = new PawnRushSkillParams { testCooldown = 0f };
@@ -42,7 +44,8 @@ namespace ChessFight.RagdollLab
         PawnRushSkillSfx sfx;
         PlaytestSpawner spawner;
         PawnRushSkillWindow window;
-        const int TreeLoadout = 1, PlainLoadout = 0;
+        // The loadout the course starts from: the skills as they were, the one this PC kept (offline), the game's (a match).
+        const int PlainLoadout = 0, KeptLoadout = 1, MatchLoadout = 2;
         int loadoutPreset = -1;
         System.Action<int, int> loadoutAsk;
 
@@ -60,8 +63,8 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>Set by the match link: this PC is the room's manager, who may lock the loadout and change a locked
-        /// one. Unset (offline): yes.</summary>
+        /// <summary>Set by the match link: this PC may open the skill tree and change the loadout - the manager of a room a
+        /// player made (R965: no one in a random match). Unset (offline): yes.</summary>
         public System.Func<bool> LoadoutManager { get; set; }
 
         /// <summary>Goes up with every change to the loadout made on this PC (the host sends it to everyone again).</summary>
@@ -78,105 +81,45 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>The host's (or offline): a change a player asked for (PawnRushLoadout.Apply's two numbers), if that
-        /// player may make it. Since 2026-11-27 (the user: "스킬 지정은 방장만 가능한게 아니라 봇을 제외한 모든 플레이어들
-        /// 모두 각자 가능하고 … 오른쪽 패널의 설정만 방장이 지정가능하도록"): a slot is <paramref name="asker"/>'s own to
-        /// change (OwnOf), the piece cheat is anyone's for their own piece, and the options are the room manager's.</summary>
+        /// player may make it - the room's manager (offline: the one playing) alone, since R965 (the user: "방장만 각 기물의
+        /// 스킬들을 자유롭게 넣었다 뺐다 할 수 있고 그게 모든 유저한테 적용돼. 오른쪽 패널에 치트들도 마찬가지"): every piece's slots,
+        /// the options and the cheats, the piece cheat for the manager's own piece. (From 11-27 to R965 each player had its
+        /// own slots and the piece cheat was anyone's.)</summary>
         public bool EditLoadout(int op, int value, bool manager, RagdollPawn asker = null)
         {
-            if (!SkillTest || op == PawnRushLoadout.OpHostOnly) return false;
+            if (!SkillTest || !manager || op == PawnRushLoadout.OpHostOnly) return false;
             if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
-            if (PawnRushLoadout.SlotOp(op))
-            {
-                if (asker == null) return false;
-                var own = MakeOwn(asker);
-                if (!own.Apply(op, value)) return false;
-                Owned(asker);
-                return true;
-            }
-            if (!manager || !skills.loadout.Apply(op, value)) return false;
-            SaveMine();
+            if (!skills.loadout.Apply(op, value)) return false;
             OnLoadoutChanged();
             return true;
         }
 
-        /// <summary>A client's: the host's loadout as it arrived (the options, and the slots a bot plays).</summary>
+        /// <summary>A client's: the host's loadout as it arrived.</summary>
         public void TakeLoadout(PawnRushLoadout from)
         {
             if (from != null && !skills.loadout.Same(from)) skills.loadout.CopyFrom(from);
         }
 
-        // ---- each player's own slots (2026-11-27) ----
-
-        sealed class Own
+        /// <summary>The room manager's PC as its match begins (the match link): the loadout this PC kept in the skill tree,
+        /// played over the game's as the changes it is from it - made here by the host, asked of the host by a client.</summary>
+        public void ReplaySaved(System.Action<int, int> apply)
         {
-            public readonly PawnRushLoadout loadout = new PawnRushLoadout();
-            public int version;
-        }
-
-        readonly System.Collections.Generic.Dictionary<RagdollPawn, Own> owns = new System.Collections.Generic.Dictionary<RagdollPawn, Own>();
-        readonly System.Collections.Generic.List<RagdollPawn> ownGone = new System.Collections.Generic.List<RagdollPawn>();
-
-        /// <summary>A player's own slots (the room's rules copied in), or null while it has none (a bot: the room's).</summary>
-        public PawnRushLoadout OwnOf(RagdollPawn pawn) => pawn != null && owns.TryGetValue(pawn, out var own) ? own.loadout : null;
-
-        /// <summary>Goes up with every change to a player's own slots (the host sends them again).</summary>
-        public int OwnVersion(RagdollPawn pawn) => pawn != null && owns.TryGetValue(pawn, out var own) ? own.version : 0;
-
-        PawnRushLoadout MakeOwn(RagdollPawn pawn)
-        {
-            if (!owns.TryGetValue(pawn, out var own))
-            {
-                owns[pawn] = own = new Own();
-                own.loadout.CopyFrom(skills.loadout);
-            }
-            return own.loadout;
-        }
-
-        /// <summary>A player's own slots changed here: sent again, its skill starts over, and this PC's own are kept.</summary>
-        void Owned(RagdollPawn pawn)
-        {
-            if (!owns.TryGetValue(pawn, out var own)) return;
-            own.version++;
-            own.loadout.CopyRulesFrom(skills.loadout);
-            pawn.OwnLoadout = own.loadout;
-            if (!pawn.NetworkPuppet) pawn.ResetSkill();
-            if (pawn == Viewer) SaveMine();
-        }
-
-        /// <summary>A player's own slots as they came (the host's from a client coming in; a client's from the host).</summary>
-        public void TakeOwnSlots(RagdollPawn pawn, PawnRushLoadout slots, bool mine)
-        {
-            if (pawn == null || slots == null) return;
-            var own = MakeOwn(pawn);
-            bool same = true;
-            for (int i = 0; i < PawnRushLoadout.Rows * PawnRushLoadout.Slots && same; i++)
-                same = own.Raw(i / PawnRushLoadout.Slots, i % PawnRushLoadout.Slots) == slots.Raw(i / PawnRushLoadout.Slots, i % PawnRushLoadout.Slots);
-            if (same && owns[pawn].version > 0) return;
-            own.CopySlotsFrom(slots);
-            Owned(pawn);
-        }
-
-        /// <summary>The slots this PC last kept (a client hands them to the host as it comes into the round).</summary>
-        public PawnRushLoadout SavedSlots()
-        {
-            var saved = new PawnRushSkillParams { loadout = PawnRushLoadout.Preset(0) };
-            PawnRushSkillWindow.LoadSaved(saved);
-            return saved.loadout;
-        }
-
-        /// <summary>This PC's own slots and the room's options, kept for the next play.</summary>
-        void SaveMine()
-        {
-            var mine = OwnOf(Viewer);
-            if (mine == null)
-            {
-                PawnRushSkillWindow.Save(skills.loadout);
-                return;
-            }
-            var keep = new PawnRushLoadout();
-            keep.CopyFrom(mine);
-            keep.CopyRulesFrom(skills.loadout);
-            PawnRushSkillWindow.Save(keep);
+            if (apply == null || !SkillTest) return;
+            var kept = new PawnRushSkillParams { loadout = PawnRushLoadout.GameDefault() };
+            PawnRushSkillWindow.LoadSaved(kept);
+            var want = kept.loadout;
+            var from = PawnRushLoadout.GameDefault();
+            if (want.system == PawnRushLoadout.Many) { if (want.slotCount != from.slotCount) apply(PawnRushLoadout.OpSlots, want.slotCount); }
+            else apply(PawnRushLoadout.OpSystem, want.system);
+            if (want.supportOn != from.supportOn) apply(PawnRushLoadout.OpSupport, want.supportOn ? 1 : 0);
+            if (want.ultOn != from.ultOn) apply(PawnRushLoadout.OpUlt, want.ultOn ? 1 : 0);
+            if (want.cooldownStep != from.cooldownStep) apply(PawnRushLoadout.OpCooldown, want.cooldownStep);
+            if (want.unlockTiming != from.unlockTiming) apply(PawnRushLoadout.OpUnlock, want.unlockTiming);
+            if (want.gaugeCheat != from.gaugeCheat) apply(PawnRushLoadout.OpGauge, want.gaugeCheat ? 1 : 0);
+            for (int row = 0; row < PawnRushLoadout.Rows; row++)
+                for (int k = 0; k < PawnRushLoadout.Slots; k++)
+                    if (want.Raw(row, k) != from.Raw(row, k)) apply(row * PawnRushLoadout.Slots + k, want.Raw(row, k));
+            Debug.Log("[PawnRush] 스킬트리: 방장이 지난번에 쓴 구성을 이번 판에 적용 (" + want.Encode() + ")");
         }
 
         /// <summary>The piece cheat ("기물 변경 - 폰/비숍/나이트/룩/퀸"): the asker's piece becomes this one at once.</summary>
@@ -194,12 +137,13 @@ namespace ChessFight.RagdollLab
                 asker.SetPiece(kind);
                 asker.ResetSkill();
             }
-            Debug.Log($"[PawnRush] 스킬 테스트: {asker.DisplayName} → {ChessPieces.Name(kind)} (기물 변경)");
+            Debug.Log($"[PawnRush] 스킬트리: {asker.DisplayName} → {ChessPieces.Name(kind)} (기물 변경)");
             return true;
         }
 
         // ---- the slots' unlocking (the user 11-26, Docs/Skills/PAWN_RUSH_SKILL_SET4.md 1.1: F at the first mini-game place, E at
-        // the second; R, the skill test's third, with E) and its cheat (the options' "스킬 해금 치트 - f/e/r") ----
+        // the second; R, the third, with E) and its timing (R965, the options' "스킬 해금 타이밍": all at once, by the mini-games,
+        // by the mini-games with the pawn's three, F from the start) ----
 
         /// <summary>The mini-games a team has cleared (0..3): the host's, sent with the loadout.</summary>
         public int TeamGames(int team) => team >= 0 && team < 2 ? Mathf.Clamp(gamesDone[team], 0, 3) : 0;
@@ -211,14 +155,15 @@ namespace ChessFight.RagdollLab
             gamesDone[1] = games1;
         }
 
-        /// <summary>The normal slots closed for a pawn now (1 F, 2 E, 4 R).</summary>
+        /// <summary>The normal slots closed for a pawn now (1 F, 2 E, 4 R): those of its piece its team has not cleared
+        /// enough mini-games for (PawnRushLoadout.GamesToOpen).</summary>
         public int LocksFor(RagdollPawn pawn)
         {
             if (!SkillTest || pawn == null) return 0;
             var rules = skills.loadout;
             int games = TeamGames(pawn.Team), locks = 0;
             for (int k = 0; k < PawnRushLoadout.MaxNormal; k++)
-                if (!rules.Unlocked(k) && games < (k == 0 ? 1 : 2)) locks |= 1 << k;
+                if (games < rules.GamesToOpen(pawn.Piece, k)) locks |= 1 << k;
             return locks;
         }
 
@@ -242,7 +187,7 @@ namespace ChessFight.RagdollLab
                 int id = lo.Skill(piece, k);
                 if (id != 0) return PawnRushSkillBook.Card(id);
             }
-            return "칸이 비어 있다 (스킬트리 K)";
+            return "칸이 비어 있다 (스킬트리 F2)";
         }
 
         /// <summary>The pawn played at this PC (set by the online link; offline it is the playtest's).</summary>
@@ -291,8 +236,8 @@ namespace ChessFight.RagdollLab
             // JY-skill-lab: the 2.0 skill plan prototypes' lines and rings (plan 1-나, RagdollPawn.SkillPlans.cs).
             var marks = gameObject.AddComponent<PawnRushPlanMarks>();
             marks.Viewer = () => Viewer;
-            // JY-skill-lab: the developers' skill tree (K) - in the skill test mode only (JY-skill-test-mode): everyone opens
-            // it, the room's manager alone changes it (no lock to switch: it is his), and the match link carries it.
+            // JY-skill-lab: the developers' skill tree - under the skill system (R965: every Pawn Rush round) for the room's
+            // manager alone (offline: the one playing), who changes everything in it for everyone; the match link carries it.
             window = gameObject.AddComponent<PawnRushSkillWindow>();
             window.Skills = skills;
             window.OwnCursor = true;
@@ -301,14 +246,15 @@ namespace ChessFight.RagdollLab
             // skill test: RoyalLibraryFlyCam.KeyTaken), and Esc closes it.
             window.toggleKey = KeyCode.F2;
             window.KeyName = CourseKey;
-            window.Own = () => OwnOf(Viewer) ?? skills.loadout;
             window.Apply = (op, value) => EditLoadout(op, value, Manager, Viewer);
             window.MyPiece = () => Viewer != null ? Viewer.Piece : PieceKind.Pawn;
-            window.CanEdit = op => SkillTest && (PawnRushLoadout.SlotOp(op) || op == PawnRushLoadout.OpPiece || (Manager && op != PawnRushLoadout.OpHostOnly));
-            window.LockedNote = op => "오른쪽 옵션은 방장만 바꿀 수 있어요";
+            window.CanEdit = op => SkillTest && Manager && op != PawnRushLoadout.OpHostOnly;
+            window.LockedNote = op => "스킬트리는 방장만 바꿀 수 있어요";
             window.ShowLock = () => false;
             window.Manager = () => Manager;
-            window.Blocked = () => !SkillTest || ChessFight.Game.LoadingScreenView.Showing;
+            // (R965: closed to everyone but the room's manager - "방장만 열 수 있고".)
+            window.Blocked = () => !SkillTest || !Manager || ChessFight.Game.LoadingScreenView.Showing;
+            window.KeepsOwn = true;
             window.Changed = OnLoadoutChanged;
             window.Send = loadoutAsk;
             // The promotion cards name the skills in the piece's slots (the plain round: their own names, as on main).
@@ -383,25 +329,24 @@ namespace ChessFight.RagdollLab
                 Destroy(gameObject);
                 return;
             }
-            // JY-skill-test-mode: the skill test starts from the loadout this PC last made in the skill tree (the host's
-            // reaches the others over the match link and replaces theirs), locked to the room's manager, with the skill
-            // lab's hand feel and edge guard; any other round plays main's skills as main plays them. (Looked at every
-            // frame: the match link may set the mode a moment after the course is up.)
-            int start = SkillTest ? TreeLoadout : PlainLoadout;
+            // R965: the skill system starts offline from the loadout this PC last made in the skill tree (the game's when it
+            // made none), in a match from the game's (the host's reaches the others over the match link and replaces theirs;
+            // a room's manager plays its own over it, ReplaySaved), with the skill lab's hand feel and edge guard; a course
+            // without it (the tutorial, the practice yard) plays the skills as they were. (Looked at every frame: the match
+            // link hooks in a moment after the course is up.)
+            int start = !SkillTest ? PlainLoadout : LoadoutManager != null ? MatchLoadout : KeptLoadout;
             if (start != loadoutPreset)
             {
                 loadoutPreset = start;
-                if (start == TreeLoadout)
-                {
-                    PawnRushSkillWindow.LoadSaved(skills);
-                    skills.loadout.hostOnly = true;
-                }
+                if (start == KeptLoadout) PawnRushSkillWindow.LoadSaved(skills);
+                else if (start == MatchLoadout) skills.loadout.CopyFrom(PawnRushLoadout.GameDefault());
                 else
                 {
                     skills.loadout.CopyFrom(PawnRushLoadout.Preset(0));
                     if (window != null && window.Open) window.Toggle();
                 }
-                skills.feel = skills.basicEdgeSafe = start == TreeLoadout;
+                skills.loadout.hostOnly = start != PlainLoadout;
+                skills.feel = skills.basicEdgeSafe = start != PlainLoadout;
                 OnLoadoutChanged();
             }
             // 2026-11-27: the skill test's keys (Q the ultimate's, R the third slot's) and F2 (the skill tree's, not the
@@ -414,22 +359,13 @@ namespace ChessFight.RagdollLab
                 if (pawn == null) continue;
                 if (pawn.PawnRushSkills == null) pawn.PawnRushSkills = skills;
                 if (pawn.PawnRushPhysics == null) pawn.PawnRushPhysics = physics;
-                // Each player's own slots under the room's rules, and the slots not open yet.
-                if (SkillTest && owns.TryGetValue(pawn, out var own))
-                {
-                    own.loadout.CopyRulesFrom(skills.loadout);
-                    pawn.OwnLoadout = own.loadout;
-                }
-                else pawn.OwnLoadout = null;
+                // The slots not open yet (the unlock timing).
                 pawn.SkillSlotLocks = LocksFor(pawn);
                 // The gauge cheat (the room's option, on by default): the host keeps the gauge full, filling it again as
                 // soon as an ultimate is over (the game's once-a-match rule does not hold it back).
                 if (SkillTest && skills.loadout.gaugeCheat && !pawn.NetworkPuppet && pawn.HasUltimate && !pawn.UltReady && !pawn.UltUnderWay)
                     pawn.FillGauge();
             }
-            ownGone.Clear();
-            foreach (var pawn in owns.Keys) if (pawn == null) ownGone.Add(pawn);
-            foreach (var pawn in ownGone) owns.Remove(pawn);
             Mash();
         }
 

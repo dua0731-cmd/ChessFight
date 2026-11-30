@@ -103,12 +103,40 @@ namespace ChessFight.Network
         // its strongman, its T wall and its wall building. Tagged "JY" at the top of each piece's list.
         public const int StepsDiag = 171, RopePassant = 172, SwordThrow = 173, KettleBow = 174, PinBeam = 175, JumpStomp = 176,
                          Giant = 177, Strongman = 178, TWall = 179, WallBuild = 180;
+        // R965 (the team's 1st confirmed skills, 2026-11-30: "폰의 대각선 박치기는 개별 스킬로 분리해야해"): the pawn's diagonal
+        // hit on a key of its own; 171 is the two steps alone since (RagdollPawn.SetFourJY.cs).
+        public const int DiagHit = 181;
 
-        /// <summary>One of the set 4판's skills (136..180): the skill tree's own list; every other one is retired.</summary>
-        public static bool SetFour(int id) => id >= Trip4 && id <= WallBuild;
+        /// <summary>One of the set 4판's skills (136..180, and the diagonal hit split off the two steps, 181): the skill
+        /// tree's own list; every other one is retired.</summary>
+        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit;
 
-        /// <summary>One of the ten the user wrote (171..180, the "JY" tag).</summary>
-        public static bool SetFourJY(int id) => id >= StepsDiag && id <= WallBuild;
+        /// <summary>One of the ten the user wrote (171..180, the "JY" tag), and the diagonal hit split off its two steps (181).</summary>
+        public static bool SetFourJY(int id) => (id >= StepsDiag && id <= WallBuild) || id == DiagHit;
+
+        /// <summary>The 1st confirmed skills (R965; the team's meeting, the user 2026-11-30), each piece's in the skill
+        /// tree's order: the skill tree's "1차 확정" tab, and the loadout the game starts with (<see cref="PawnRushLoadout.GameDefault"/>)
+        /// takes each piece's first ones. The pawn's two steps and its diagonal hit are two skills since then; the bishop's
+        /// rope is the cross rope Pawn Rush has had (3). Notes of the meeting not built yet: the pawn's rope "모션 수정 후 적용",
+        /// the bishop's rope "버그 수정 필요".</summary>
+        public static readonly int[][] Confirmed =
+        {
+            new[] { StepsDiag, DiagHit, RopePassant },            // the pawn
+            new[] { JumpStomp, BackKick4, Neigh },                 // the knight
+            new[] { PinBeam, HolyWater4, Sermon, CrossRope },      // the bishop
+            new[] { Strongman, WallBuild, Timber, GatePig },       // the rook
+            new[] { Insolent, Procession, QueenSac4 },             // the queen
+        };
+
+        /// <summary>One of the 1st confirmed skills (<see cref="Confirmed"/>).</summary>
+        public static bool FirstConfirmed(int id)
+        {
+            if (id == None) return false;
+            foreach (var row in Confirmed)
+                foreach (int one in row)
+                    if (one == id) return true;
+            return false;
+        }
 
         /// <summary>The set 3판's skills brought back into the final candidates (2026-11-27, the user with a video of them: "이때
         /// 버전들도 지금 아마 폐기된 스킬 목록에 있을텐데, 최종 후보로 옮겨줘"): its nine and the two older ones it played on E
@@ -254,7 +282,10 @@ namespace ChessFight.Network
         // "스킬 해금 치트 - f/e/r"), the room manager's like the ones above.
         public const int OpUlt = OpSupport + 1;           // 35: the ultimate's slot (Q) plays (1) or not (0)
         public const int OpCooldown = OpUlt + 1;          // 36: the cooldowns' step (0 as they are, 1 half, 2 a quarter, 3 none)
-        public const int OpUnlock = OpCooldown + 1;       // 37: the unlock cheat, a bit a slot (1 F, 2 E, 4 R): open at once
+        // R965 (the user 2026-11-30: "스킬 해금 타이밍 옵션도 기본은 처음부터 2개 다 열리는걸로 하면서 '1차 오프닝-미니게임/2차
+        // 미들-미니게임', '앞이랑 동일하되 폰은 스킬 3개+1개는 처음부터'"): the cheat of a bit a slot became the slots' unlock
+        // timing (unlockTiming), the same number.
+        public const int OpUnlock = OpCooldown + 1;           // 37: the slots' unlock timing (UnlockAtOnce, UnlockGames, UnlockPawnThree)
         /// <summary>Not a change to a loadout: the asker's piece becomes this one (its value: a PieceKind), the skill
         /// test's piece cheat ("기물 변경 - 폰/비숍/나이트/룩/퀸"); the course makes it.</summary>
         public const int OpPiece = OpUnlock + 1;          // 38
@@ -267,7 +298,10 @@ namespace ChessFight.Network
 
         /// <summary>The cooldowns' factor at each step of <see cref="cooldownStep"/>: as they are, half, a quarter, none.</summary>
         public static readonly float[] CooldownFactors = { 1f, 0.5f, 0.25f, 0f };
-        public const int AllUnlocked = 7;
+        /// <summary>The slots' unlock timing (R965): every slot open from the start; the first normal slot (F) open once the
+        /// team has cleared the opening mini-game and the second (E, and R) once it has cleared the middle one; the same, but
+        /// the pawn has three slots - F from the start, E after the opening mini-game, R after the middle one.</summary>
+        public const int UnlockAtOnce = 0, UnlockGames = 1, UnlockPawnThree = 2;
 
         /// <summary>The normal slots, F, E and R (the ultimate's, Q, apart): the most <see cref="slotCount"/> plays.</summary>
         public const int MaxNormal = Slots - 1;
@@ -287,10 +321,9 @@ namespace ChessFight.Network
         public bool ultOn = true;
         /// <summary>The cooldowns' step: 0 as they are, 1 half, 2 a quarter, 3 none (<see cref="CooldownFactors"/>).</summary>
         public int cooldownStep;
-        /// <summary>The unlock cheat: a bit a normal slot (1 F, 2 E, 4 R) that is open at once; a slot without it opens at
-        /// the course's mini-game places (F at the first, E and R at the second: Docs/Skills/PAWN_RUSH_SKILL_SET4.md 1.1).
-        /// All open unless the room's manager takes one off.</summary>
-        public int unlockCheat = AllUnlocked;
+        /// <summary>When the normal slots open (<see cref="UnlockAtOnce"/>, <see cref="UnlockGames"/>,
+        /// <see cref="UnlockPawnThree"/>; <see cref="GamesToOpen"/>). At once unless the room's manager picks another.</summary>
+        public int unlockTiming = UnlockAtOnce;
         /// <summary>The gauge cheat: in the skill test the host keeps every ultimate's gauge full, again as soon as an
         /// ultimate is over (PawnRushCourseSkills). On unless the room's manager turns it off.</summary>
         public bool gaugeCheat = true;
@@ -298,8 +331,17 @@ namespace ChessFight.Network
         /// <summary>The factor every cooldown is multiplied by (<see cref="cooldownStep"/>).</summary>
         public float CooldownFactor => CooldownFactors[cooldownStep < 0 ? 0 : cooldownStep > 3 ? 3 : cooldownStep];
 
-        /// <summary>The unlock cheat opens this normal slot (the ultimate's and the support are not locked).</summary>
-        public bool Unlocked(int slot) => slot < 0 || slot >= MaxNormal || (unlockCheat & (1 << slot)) != 0;
+        /// <summary>How many mini-games a piece's team must have cleared before this normal slot of it opens (0: open; the
+        /// ultimate's and the support are never locked). The opening mini-game opens F, the middle one E and R; under
+        /// <see cref="UnlockPawnThree"/> the pawn's F is open from the start, its E after the opening mini-game and its R
+        /// after the middle one.</summary>
+        public int GamesToOpen(PieceKind piece, int slot)
+        {
+            int timing = unlockTiming < UnlockAtOnce || unlockTiming > UnlockPawnThree ? UnlockAtOnce : unlockTiming;
+            if (slot < 0 || slot >= MaxNormal || timing == UnlockAtOnce) return 0;
+            if (timing == UnlockPawnThree && piece == PieceKind.Pawn) return slot;
+            return slot == 0 ? 1 : 2;
+        }
 
         public static int Row(PieceKind piece)
         {
@@ -317,8 +359,15 @@ namespace ChessFight.Network
         /// first grows into, not a slot of its own.</summary>
         public bool Plays(int slot) => slot >= 0 && slot < Slots && (slot == UltSlot ? ultOn : slot < NormalSlots);
 
+        /// <summary>The same for one piece: the pawn plays three normal slots under <see cref="UnlockPawnThree"/> (R965).</summary>
+        public bool Plays(PieceKind piece, int slot) => slot >= 0 && slot < Slots && (slot == UltSlot ? ultOn : slot < NormalSlotsOf(piece));
+
         /// <summary>How many normal slots play under this system (the ultimate's apart).</summary>
         public int NormalSlots => system == Many ? (slotCount < 1 ? 1 : slotCount > MaxNormal ? MaxNormal : slotCount) : 1;
+
+        /// <summary>How many normal slots a piece plays: <see cref="NormalSlots"/>, but the pawn's three (F, E, R) with several
+        /// skills a piece under <see cref="UnlockPawnThree"/> (R965: "폰은 스킬 3개").</summary>
+        public int NormalSlotsOf(PieceKind piece) => system == Many && unlockTiming == UnlockPawnThree && piece == PieceKind.Pawn ? MaxNormal : NormalSlots;
 
         void Mend()
         {
@@ -338,7 +387,7 @@ namespace ChessFight.Network
             if (system < One || system > Many) system = One;
             if (slotCount < 1 || slotCount > MaxNormal) slotCount = GameSlots;
             if (cooldownStep < 0 || cooldownStep > 3) cooldownStep = 0;
-            unlockCheat &= AllUnlocked;
+            if (unlockTiming < UnlockAtOnce || unlockTiming > UnlockPawnThree) unlockTiming = UnlockAtOnce;
         }
 
         /// <summary>The skill in a row's slot as the window shows it (every slot, whatever the system).</summary>
@@ -362,7 +411,7 @@ namespace ChessFight.Network
         /// mini-game), 0 for the row's.</summary>
         public int Skill(PieceKind piece, int slot, int stage = 0)
         {
-            if (!Plays(slot)) return 0;
+            if (!Plays(piece, slot)) return 0;
             int row = Row(piece);
             if (system == Grow && slot == 0 && (stage > 0 ? stage : Stage(piece)) >= 2)
             {
@@ -421,7 +470,7 @@ namespace ChessFight.Network
             supportOn = other.supportOn;
             ultOn = other.ultOn;
             cooldownStep = other.cooldownStep;
-            unlockCheat = other.unlockCheat;
+            unlockTiming = other.unlockTiming;
             gaugeCheat = other.gaugeCheat;
             Array.Copy(other.slots, slots, slots.Length);
             Array.Copy(other.stages, stages, stages.Length);
@@ -439,7 +488,7 @@ namespace ChessFight.Network
             supportOn = other.supportOn;
             ultOn = other.ultOn;
             cooldownStep = other.cooldownStep;
-            unlockCheat = other.unlockCheat;
+            unlockTiming = other.unlockTiming;
             gaugeCheat = other.gaugeCheat;
             Array.Copy(other.stages, stages, stages.Length);
         }
@@ -516,8 +565,8 @@ namespace ChessFight.Network
                     cooldownStep = value;
                     return true;
                 case OpUnlock:
-                    if (value < 0 || value > AllUnlocked || unlockCheat == value) return false;
-                    unlockCheat = value;
+                    if (value < UnlockAtOnce || value > UnlockPawnThree || unlockTiming == value) return false;
+                    unlockTiming = value;
                     return true;
                 case OpGauge:
                     if (gaugeCheat == (value != 0)) return false;
@@ -531,13 +580,13 @@ namespace ChessFight.Network
         public bool Same(PawnRushLoadout other) => other != null && Encode() == other.Encode();
 
         /// <summary>As one line of text: the system, the twenty-four slots, the six stages, whether only the manager
-        /// changes it, the slot count, whether the support plays, whether the ultimate plays, the cooldowns' step and the
-        /// unlock cheat and the gauge cheat.</summary>
+        /// changes it, the slot count, whether the support plays, whether the ultimate plays, the cooldowns' step, the
+        /// slots' unlock timing (the unlock cheat's bits before R965) and the gauge cheat.</summary>
         public string Encode()
         {
             Mend();
             return system + "|" + string.Join(",", slots) + "|" + string.Join(",", stages) + "|" + (hostOnly ? "1" : "0")
-                   + "|" + slotCount + "|" + (supportOn ? "1" : "0") + "|" + (ultOn ? "1" : "0") + "|" + cooldownStep + "|" + unlockCheat + "|" + (gaugeCheat ? "1" : "0");
+                   + "|" + slotCount + "|" + (supportOn ? "1" : "0") + "|" + (ultOn ? "1" : "0") + "|" + cooldownStep + "|" + unlockTiming + "|" + (gaugeCheat ? "1" : "0");
         }
 
         /// <summary>From <see cref="Encode"/>'s text; anything that is not one is the game as it is.</summary>
@@ -553,9 +602,11 @@ namespace ChessFight.Network
             if ((parts.Length != 3 && parts.Length != 4 && parts.Length != 6 && parts.Length != 9 && parts.Length != 10) || !int.TryParse(parts[0], out int system) || system < One || system > Many) return result;
             int count = GameSlots;
             if (parts.Length >= 6 && (!int.TryParse(parts[4], out count) || count < 1 || count > MaxNormal || (parts[5] != "0" && parts[5] != "1"))) return result;
-            int cooldown = 0, unlock = AllUnlocked;
+            int cooldown = 0, unlock = UnlockAtOnce;
             if (parts.Length >= 9 && ((parts[6] != "0" && parts[6] != "1") || !int.TryParse(parts[7], out cooldown) || cooldown < 0 || cooldown > 3
-                                      || !int.TryParse(parts[8], out unlock) || unlock < 0 || unlock > AllUnlocked)) return result;
+                                      || !int.TryParse(parts[8], out unlock) || unlock < 0 || unlock > 7)) return result;
+            // (Before R965 the ninth part was the unlock cheat's bits, 0..7: any past the timings reads as open at once.)
+            if (unlock > UnlockPawnThree) unlock = UnlockAtOnce;
             if (parts.Length == 10 && parts[9] != "0" && parts[9] != "1") return result;
             var slotTexts = parts[1].Split(',');
             var stageTexts = parts[2].Split(',');
@@ -569,7 +620,7 @@ namespace ChessFight.Network
             var read = new PawnRushLoadout
             {
                 system = system, hostOnly = parts.Length >= 4 && parts[3] == "1", slotCount = count, supportOn = parts.Length < 6 || parts[5] == "1",
-                ultOn = parts.Length < 9 || parts[6] == "1", cooldownStep = cooldown, unlockCheat = unlock, gaugeCheat = parts.Length < 10 || parts[9] == "1",
+                ultOn = parts.Length < 9 || parts[6] == "1", cooldownStep = cooldown, unlockTiming = unlock, gaugeCheat = parts.Length < 10 || parts[9] == "1",
             };
             for (int i = 0; i < slotTexts.Length; i++)
             {
@@ -589,10 +640,32 @@ namespace ChessFight.Network
         /// <summary>The skill system a loadout that comes with the game is made for (the skill window switches to it with
         /// the sets): 1안-a and the old 1안 one a piece, 2안-a and the old 2안 the growing one, 3안-a and the old 3안 several;
         /// 0 for the others (the system stays as it is).</summary>
-        public static int SystemOf(int preset) => preset == 9 || preset == 5 ? One : preset == 10 || preset == 7 ? Grow : preset == 8 || preset == 6 || preset == 11 || preset == 12 || preset == 13 || preset == 14 || preset == 15 || preset == 16 ? Many : 0;
+        public static int SystemOf(int preset) => preset == 9 || preset == 5 ? One : preset == 10 || preset == 7 ? Grow : preset == 8 || preset == 6 || preset == 11 || preset == 12 || preset == 13 || preset == 14 || preset == 15 || preset == 16 || preset == FirstPreset ? Many : 0;
 
         /// <summary>How many loadouts come with the game (<see cref="Preset"/>).</summary>
-        public const int Presets = 17;
+        public const int Presets = 18;
+
+        /// <summary>The loadout that comes with the game for the 1st confirmed skills (R965): each piece's first two of
+        /// <see cref="PawnRushSkillIds.Confirmed"/> in F and E, the pawn's third in R (it plays under
+        /// <see cref="UnlockPawnThree"/>).</summary>
+        public const int FirstPreset = 17;
+
+        /// <summary>The loadout every Pawn Rush round starts with (R965, the team's meeting, the user 2026-11-30: "게임의 기본
+        /// 셋팅은 스킬 슬롯 2개, 지원/궁극스킬 없음 으로 하고, 스킬 해금 타이밍 옵션도 기본은 처음부터 2개 다 열리는걸로"): the 1st
+        /// confirmed skills (<see cref="FirstPreset"/>), several a piece, two normal slots, no support, no ultimate, every slot
+        /// open from the start, the cooldowns as they are, no gauge cheat. A room's manager changes it in the skill tree.</summary>
+        public static PawnRushLoadout GameDefault()
+        {
+            var p = Preset(FirstPreset);
+            p.system = Many;
+            p.slotCount = GameSlots;
+            p.supportOn = false;
+            p.ultOn = false;
+            p.unlockTiming = UnlockAtOnce;
+            p.cooldownStep = 0;
+            p.gaugeCheat = false;
+            return p;
+        }
 
         /// <summary>The loadouts that come with the game: 0 the skills as they are (plan 1-가), 1 plan 1-나, 2 nothing
         /// in any slot, 3 the skill idea book's bundle A, 4 the kits' basic row (each piece's opening play:
@@ -609,6 +682,19 @@ namespace ChessFight.Network
         {
             var p = new PawnRushLoadout();
             if (which == 2) return p;
+            if (which == FirstPreset)
+            {
+                // The 1st confirmed skills (R965): every piece's in its order, as many as its slots take - the pawn's three
+                // (F, E, R), the others' two (F, E).
+                for (int i = 0; i < PawnRushSkillIds.Confirmed.Length && i < Rows; i++)
+                {
+                    var mine = PawnRushSkillIds.Confirmed[i];
+                    var kind = RowPieces[i];
+                    int take = kind == PieceKind.Pawn ? MaxNormal : GameSlots;
+                    for (int k = 0; k < take && k < mine.Length; k++) p.slots[i * Slots + k] = mine[k];
+                }
+                return p;
+            }
             if (which == 16)
             {
                 // The ten the user wrote ("JY", USER_SKILLS 1장): the pawn's steps and rope, the knight's jump and stomp with

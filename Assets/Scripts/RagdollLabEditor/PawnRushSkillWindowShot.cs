@@ -9,8 +9,9 @@ namespace ChessFight.RagdollLab.Editor
     /// <summary>
     /// Pictures of the developers' skill tree (K) for the user to look at (2026-11-27: "스킬트리 ui 어떻게 생겼는지
     /// 보여줄래?", then the layout from the user's sketch): the skill test scene in Play, the window opened, the game view
-    /// saved as Logs/SkillWindow/tree_N.png - the pawn under "최종 후보"; the rook with a card's panel and its clip
-    /// playing; three slots and every piece's skills with another panel. Run from the command line (not batch mode: the
+    /// saved as Logs/SkillWindow/tree_N.png - since R965 as the room's manager on the game's loadout: the pawn under "1차
+    /// 확정"; the knight with its jump-and-stomp's panel and its clip playing; the unlock timing's pawn of three and every
+    /// piece's confirmed skills with the diagonal hit's panel. Run from the command line (not batch mode: the
     /// window is IMGUI and is only drawn into a game view): -executeMethod
     /// ChessFight.RagdollLab.Editor.PawnRushSkillWindowShot.Run. Entering Play reloads the scripts, so the run is kept in
     /// SessionState and picked up again after the reload.
@@ -47,29 +48,33 @@ namespace ChessFight.RagdollLab.Editor
             if (w == null) return;
             if (frame == 120 && !w.Open)
             {
-                // As a player who is not the room's manager sees it in the skill test (the piece cheat theirs, the options not).
+                // R965: as the room's manager sees it (the only one who opens it), on the game's loadout - the "1차 확정" tab
+                // first, the pawn picked.
                 w.MyPiece = () => PieceKind.Pawn;
-                w.Manager = () => false;
+                w.Manager = () => true;
+                if (w.Skills != null) w.Skills.loadout.CopyFrom(PawnRushLoadout.GameDefault());
                 w.Toggle();
                 w.ShotPick(0, false);
             }
             if (frame == 200) Shot(1);
             if (frame == 210)
             {
-                w.ShotPick(3, false);
-                w.ShotHover = PawnRushSkillIds.Giant;
+                // The knight, the panel of its jump-and-stomp (the non-target one).
+                w.ShotPick(1, false);
+                w.ShotHover = PawnRushSkillIds.JumpStomp;
             }
             if (frame == 290) Shot(2);
             if (frame == 300)
             {
-                if (w.Skills != null) w.Skills.loadout.Apply(PawnRushLoadout.OpSlots, 3);
-                w.ShotPick(2, true);
-                w.ShotHover = PawnRushSkillIds.PinBeam;
+                // The unlock timing's pawn of three, every piece's confirmed skills, the diagonal hit's panel.
+                if (w.Skills != null) w.Skills.loadout.Apply(PawnRushLoadout.OpUnlock, PawnRushLoadout.UnlockPawnThree);
+                w.ShotPick(0, true);
+                w.ShotHover = PawnRushSkillIds.DiagHit;
             }
             if (frame == 380) Shot(3);
             if (frame == 460)
             {
-                if (w.Skills != null) w.Skills.loadout.Apply(PawnRushLoadout.OpSlots, 2);
+                if (w.Skills != null) w.Skills.loadout.CopyFrom(PawnRushLoadout.GameDefault());
                 EditorApplication.update -= Tick;
                 SessionState.SetBool(Key, false);
                 EditorApplication.Exit(0);

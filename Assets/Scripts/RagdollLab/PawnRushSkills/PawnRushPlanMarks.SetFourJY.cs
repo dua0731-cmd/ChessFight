@@ -71,12 +71,12 @@ namespace ChessFight.RagdollLab
                 if (me.Team != Teams.None && k.Team == me.Team) continue;
                 Vector3 from = k.PlanPoint, feet = me.FeetPoint;
                 if (new Vector2(feet.x - from.x, feet.z - from.z).magnitude > s.jyMarkRange || feet.y > from.y + s.jyMarkAbove) continue;
-                bool lit = k.PlanTarget == me;
-                float w = lit ? 250f : 200f, h = 46f, x = (Screen.width - w) * 0.5f, y = 18f;
+                // (R965: no enemy is marked any more - the knight stomps a mark on the floor; the one in reach is warned.)
+                float w = 270f, h = 46f, x = (Screen.width - w) * 0.5f, y = 18f;
                 Panel(white, new Rect(x, y, w, h));
                 var old = jySmall.normal.textColor;
-                jySmall.normal.textColor = lit ? new Color(1f, 0.4f, 0.32f) : new Color(0.95f, 0.85f, 0.55f);
-                GUI.Label(new Rect(x, y + 4f, w, h - 8f), lit ? "∩  편자! 밟힌다" : "∩  편자 무늬", jySmall);
+                jySmall.normal.textColor = new Color(1f, 0.55f, 0.4f);
+                GUI.Label(new Rect(x, y + 4f, w, h - 8f), "∩  나이트 밟기! 바닥 편자를 피해요", jySmall);
                 jySmall.normal.textColor = old;
                 break;
             }
@@ -141,13 +141,6 @@ namespace ChessFight.RagdollLab
                 GUI.color = Color.white;
             }
             else jyHeldSeen = -1f;
-            // 첫 두걸음: my own window for the headbutt.
-            if (me.JyDiagOpen)
-            {
-                float w = 220f, h = 40f, x = (Screen.width - w) * 0.5f, y = Screen.height - h - 96f;
-                Panel(white, new Rect(x, y, w, h));
-                GUI.Label(new Rect(x, y + 2f, w, h - 4f), "F 한 번 더", jySmall);
-            }
             // 성검 던지기 (2026-11-27): held - what the keys do; aiming (my own left click held) - a sight and the sword's way.
             if (me.JySwordHolding) DrawSwordAim(me, s, white);
             else swordAiming = false;

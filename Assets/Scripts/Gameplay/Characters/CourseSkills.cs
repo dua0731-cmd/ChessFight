@@ -10,6 +10,12 @@ namespace ChessFight.Gameplay
     {
         public static bool PawnRush;
 
+        // R965 (JY-skill-test-1127 merged into main, the team's 1st confirmed skills): the course plays the skill system -
+        // the skill lab's skills in each piece's slots, the developers' skill tree for a room's manager, the skill bar
+        // (PawnRushCourseSkills.SkillTest). The Pawn Rush round and its offline tests (the section and map tests) raise it
+        // with PawnRush; a course that raises PawnRush alone (the tutorial, the practice yard) plays the skills as they were.
+        public static bool SkillTree;
+
         // JY-skill-lab: a piece that stands on a platform without counting there. The ragdoll side sets it once (the
         // opposite-coloured bishop while enemy bodies pass through it) and CrownFinish asks; null: everyone counts.
         public static System.Func<ICharacterDriver, bool> OffTheCount;
@@ -23,6 +29,7 @@ namespace ChessFight.Gameplay
         static void ResetStatics()
         {
             PawnRush = false;
+            SkillTree = false;
             MiniGameDone = null;
         }
     }

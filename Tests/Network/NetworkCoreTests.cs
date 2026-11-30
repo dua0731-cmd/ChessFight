@@ -3213,7 +3213,7 @@ public static class NetworkCoreTests
                 plan2.Set(4,1,0); plan2.Apply(PawnRushLoadout.OpStage+4,3);
                 Check(plan2.Skill(PieceKind.Queen,0)==PawnRushSkillIds.Check,"the growing system: an empty second slot leaves the first skill at every stage");
                 var plan1=PawnRushLoadout.Preset(5);
-                Check(PawnRushLoadout.Presets==17&&plan1.Skill(PieceKind.Pawn,0)==PawnRushSkillIds.SteeredSteps&&plan1.Skill(PieceKind.Knight,0)==PawnRushSkillIds.BentLeap&&plan1.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.LongSnipe&&plan1.Skill(PieceKind.Queen,0)==PawnRushSkillIds.Check
+                Check(PawnRushLoadout.Presets==18&&plan1.Skill(PieceKind.Pawn,0)==PawnRushSkillIds.SteeredSteps&&plan1.Skill(PieceKind.Knight,0)==PawnRushSkillIds.BentLeap&&plan1.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.LongSnipe&&plan1.Skill(PieceKind.Queen,0)==PawnRushSkillIds.Check
                       &&plan1.Skill(PieceKind.Rook,0)==PawnRushSkillIds.ChainBehind&&plan1.Skill(PieceKind.King,0)==PawnRushSkillIds.KingSummon&&plan1.KingSlots
                       &&PawnRushSkillIds.Old(PawnRushSkillIds.SteeredSteps)&&PawnRushSkillIds.OldPiece(PawnRushSkillIds.SteeredSteps)==PieceKind.Pawn&&!PawnRushSkillIds.Old(PawnRushSkillIds.LongSnipe)
                       &&PawnRushSkillIds.OldPiece(PawnRushSkillIds.ChainBehind)==PieceKind.Rook&&PawnRushSkillIds.OldPiece(PawnRushSkillIds.KingSummon)==PieceKind.King,"the skill pool's plan 1: the pawn's steps, the rook's chain and the king's call run on the old ones' code, the snipe is a new skill");
@@ -3298,26 +3298,59 @@ public static class NetworkCoreTests
                 Check(room.Apply(PawnRushLoadout.OpHostOnly,1)&&room.hostOnly&&!room.Apply(PawnRushLoadout.OpHostOnly,1)&&!room.Allows(0,false)&&!room.Allows(PawnRushLoadout.OpPreset,false)&&room.Allows(0,true)&&room.Allows(PawnRushLoadout.OpHostOnly,true),"locked: the manager's alone");
                 var kept=PawnRushLoadout.Decode(room.Encode()); Check(kept.hostOnly&&kept.Same(room)&&!PawnRushLoadout.Decode("1|1,0,0,2,0,0,3,0,0,4,0,0,5,0,0|1,1,1,1,1").hostOnly&&PawnRushLoadout.Decode("1|1,0,0,2,0,0,3,0,0,4,0,0,5,0,0|1,1,1,1,1").Same(now),"the lock in the text; a text from before it reads as open");
                 var held=new PawnRushLoadout(); held.CopyFrom(room); Check(held.hostOnly&&held.Apply(PawnRushLoadout.OpHostOnly,0)&&!held.hostOnly&&room.hostOnly,"the lock is copied, and opened again");
-                // 2026-11-27: the skill test's options (the ultimate, the cooldowns, the unlock cheat) and each player's own slots.
+                // 2026-11-27: the skill test's options (the ultimate, the cooldowns, the unlock cheat - the unlock timing since R965).
                 var opts=PawnRushLoadout.Preset(0);
-                Check(opts.ultOn&&opts.cooldownStep==0&&opts.unlockCheat==PawnRushLoadout.AllUnlocked&&opts.CooldownFactor==1f&&opts.Unlocked(0)&&opts.Unlocked(2)&&opts.Unlocked(PawnRushLoadout.UltSlot)&&opts.Plays(PawnRushLoadout.UltSlot),"the options start as the game is: the ultimate on, the cooldowns as they are, every slot open");
+                Check(opts.ultOn&&opts.cooldownStep==0&&opts.unlockTiming==PawnRushLoadout.UnlockAtOnce&&opts.CooldownFactor==1f&&opts.GamesToOpen(PieceKind.Rook,0)==0&&opts.GamesToOpen(PieceKind.Pawn,2)==0&&opts.GamesToOpen(PieceKind.Rook,PawnRushLoadout.UltSlot)==0&&opts.Plays(PawnRushLoadout.UltSlot),"the options start as the game is: the ultimate on, the cooldowns as they are, every slot open");
                 Check(opts.Apply(PawnRushLoadout.OpUlt,0)&&!opts.ultOn&&!opts.Plays(PawnRushLoadout.UltSlot)&&!opts.Apply(PawnRushLoadout.OpUlt,0)&&opts.Apply(PawnRushLoadout.OpUlt,1)&&opts.Plays(PawnRushLoadout.UltSlot),"the ultimate off and on");
                 Check(opts.Apply(PawnRushLoadout.OpCooldown,1)&&opts.CooldownFactor==0.5f&&opts.Apply(PawnRushLoadout.OpCooldown,2)&&opts.CooldownFactor==0.25f&&opts.Apply(PawnRushLoadout.OpCooldown,3)&&opts.CooldownFactor==0f&&!opts.Apply(PawnRushLoadout.OpCooldown,4)&&!opts.Apply(PawnRushLoadout.OpCooldown,3),"the cooldowns: half, a quarter, none");
-                Check(opts.Apply(PawnRushLoadout.OpUnlock,5)&&opts.Unlocked(0)&&!opts.Unlocked(1)&&opts.Unlocked(2)&&opts.Unlocked(PawnRushLoadout.UltSlot)&&!opts.Apply(PawnRushLoadout.OpUnlock,8)&&!opts.Apply(PawnRushLoadout.OpUnlock,5),"the unlock cheat, a bit a slot");
+                Check(opts.Apply(PawnRushLoadout.OpUnlock,PawnRushLoadout.UnlockGames)&&opts.GamesToOpen(PieceKind.Knight,0)==1&&opts.GamesToOpen(PieceKind.Knight,1)==2&&opts.GamesToOpen(PieceKind.Knight,2)==2&&opts.GamesToOpen(PieceKind.Pawn,0)==1
+                      &&opts.GamesToOpen(PieceKind.Knight,PawnRushLoadout.UltSlot)==0&&!opts.Apply(PawnRushLoadout.OpUnlock,3)&&!opts.Apply(PawnRushLoadout.OpUnlock,PawnRushLoadout.UnlockGames),"R965: the unlock timing - F after the opening mini-game, E and R after the middle one");
                 Check(opts.gaugeCheat&&opts.Apply(PawnRushLoadout.OpGauge,0)&&!opts.gaugeCheat&&!opts.Apply(PawnRushLoadout.OpGauge,0)&&PawnRushLoadout.OpGauge==39&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpGauge),"the gauge cheat: on at first, off");
                 var optsBack=PawnRushLoadout.Decode(opts.Encode());
-                Check(optsBack.Same(opts)&&optsBack.cooldownStep==3&&optsBack.unlockCheat==5&&optsBack.ultOn&&!optsBack.gaugeCheat,"the options in the text and back");
-                var nine=PawnRushLoadout.Decode("3|"+string.Join(",",new int[24])+"|1,1,1,1,1,1|0|2|1|0|2|3");
-                Check(nine.system==PawnRushLoadout.Many&&!nine.ultOn&&nine.cooldownStep==2&&nine.unlockCheat==3&&nine.gaugeCheat,"a text from before the gauge cheat keeps its options, the cheat on");
+                Check(optsBack.Same(opts)&&optsBack.cooldownStep==3&&optsBack.unlockTiming==PawnRushLoadout.UnlockGames&&optsBack.ultOn&&!optsBack.gaugeCheat,"the options in the text and back");
+                var nine=PawnRushLoadout.Decode("3|"+string.Join(",",new int[24])+"|1,1,1,1,1,1|0|2|1|0|2|2");
+                Check(nine.system==PawnRushLoadout.Many&&!nine.ultOn&&nine.cooldownStep==2&&nine.unlockTiming==PawnRushLoadout.UnlockPawnThree&&nine.gaugeCheat,"a text from before the gauge cheat keeps its options, the cheat on");
+                Check(PawnRushLoadout.Decode("3|"+string.Join(",",new int[24])+"|1,1,1,1,1,1|0|2|1|0|2|7").unlockTiming==PawnRushLoadout.UnlockAtOnce,"an unlock cheat's bits from before R965 read as open at once");
                 var six=PawnRushLoadout.Decode("3|"+string.Join(",",new int[24])+"|1,1,1,1,1,1|0|2|1");
-                Check(six.system==PawnRushLoadout.Many&&six.ultOn&&six.cooldownStep==0&&six.unlockCheat==PawnRushLoadout.AllUnlocked&&six.slotCount==2&&six.gaugeCheat,"a text from before the options reads as the game is");
+                Check(six.system==PawnRushLoadout.Many&&six.ultOn&&six.cooldownStep==0&&six.unlockTiming==PawnRushLoadout.UnlockAtOnce&&six.slotCount==2&&six.gaugeCheat,"a text from before the options reads as the game is");
                 var ownSlots=new PawnRushLoadout(); ownSlots.Set(0,0,PawnRushSkillIds.Trip4); ownSlots.CopyRulesFrom(opts);
-                Check(ownSlots.Raw(0,0)==PawnRushSkillIds.Trip4&&ownSlots.cooldownStep==3&&ownSlots.unlockCheat==5&&!ownSlots.gaugeCheat&&!ownSlots.Same(opts),"a player's own slots under the room's rules");
+                Check(ownSlots.Raw(0,0)==PawnRushSkillIds.Trip4&&ownSlots.cooldownStep==3&&ownSlots.unlockTiming==PawnRushLoadout.UnlockGames&&!ownSlots.gaugeCheat&&!ownSlots.Same(opts),"the room's rules copied over other slots");
                 var slotsOnly=new PawnRushLoadout(); slotsOnly.CopyFrom(opts); slotsOnly.CopySlotsFrom(ownSlots);
                 Check(slotsOnly.Raw(0,0)==PawnRushSkillIds.Trip4&&slotsOnly.cooldownStep==3,"the slots alone copied");
                 Check(PawnRushLoadout.SlotOp(0)&&PawnRushLoadout.SlotOp(23)&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpStage)&&!PawnRushLoadout.SlotOp(PawnRushLoadout.OpPiece)&&PawnRushLoadout.OpPiece==38,"which changes are a player's own slots");
                 Check(PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.Bolas)&&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.TwoSteps)&&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.BackKick)&&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.Giant)&&!PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.Check)&&!PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.PromotionRun),"the final candidates: the set 4판's and the 3판 ones brought back (2026-11-27)");
                 Check(PawnRushSkillIds.GradeOf(PawnRushSkillIds.TwoSteps)==1&&PawnRushSkillIds.GradeOf(PawnRushSkillIds.Bolas)==2&&PawnRushSkillIds.GradeOf(PawnRushSkillIds.HolySwords)==3&&PawnRushSkillIds.GradeOf(PawnRushSkillIds.Giant)==3&&PawnRushSkillIds.GradeOf(PawnRushSkillIds.Check)==0,"the 3판 grades as KITS 6.13 gave them, the 4판's as they are"); });
+            Test("R965: the 1st confirmed skills, the game's loadout (two slots, no support, no ultimate, all open) and the unlock timing's pawn of three", () => {
+                // The meeting's list (2026-11-30), each piece's in the skill tree's order; the pawn's diagonal hit its own skill.
+                Check(PawnRushSkillIds.DiagHit==181&&PawnRushSkillIds.SetFour(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.SetFourJY(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.Grade4(PawnRushSkillIds.DiagHit)==1
+                      &&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.DiagHit)&&!PawnRushSkillIds.SetFour(182)&&PawnRushSkillIds.SetFour(PawnRushSkillIds.WallBuild),"the diagonal hit, 181: a set 4판 skill of the user's, a basic");
+                int[] pawn={PawnRushSkillIds.StepsDiag,PawnRushSkillIds.DiagHit,PawnRushSkillIds.RopePassant}, knight={PawnRushSkillIds.JumpStomp,PawnRushSkillIds.BackKick4,PawnRushSkillIds.Neigh},
+                      bishop={PawnRushSkillIds.PinBeam,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.CrossRope}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
+                      queen={PawnRushSkillIds.Insolent,PawnRushSkillIds.Procession,PawnRushSkillIds.QueenSac4};
+                Check(PawnRushSkillIds.Confirmed.Length==5&&PawnRushSkillIds.Confirmed[0].SequenceEqual(pawn)&&PawnRushSkillIds.Confirmed[1].SequenceEqual(knight)&&PawnRushSkillIds.Confirmed[2].SequenceEqual(bishop)
+                      &&PawnRushSkillIds.Confirmed[3].SequenceEqual(rook)&&PawnRushSkillIds.Confirmed[4].SequenceEqual(queen),"the meeting's list, piece by piece");
+                Check(PawnRushSkillIds.Confirmed.All(row=>row.All(PawnRushSkillIds.FirstConfirmed))&&!PawnRushSkillIds.FirstConfirmed(0)&&!PawnRushSkillIds.FirstConfirmed(PawnRushSkillIds.Giant)&&!PawnRushSkillIds.FirstConfirmed(PawnRushSkillIds.TwoSteps)
+                      &&PawnRushSkillIds.Confirmed.SelectMany(row=>row).Distinct().Count()==17,"seventeen skills, each once; the others are not confirmed");
+                for (int row=0; row<5; row++) Check(PawnRushLoadout.RowPieces[row]==new[]{PieceKind.Pawn,PieceKind.Knight,PieceKind.Bishop,PieceKind.Rook,PieceKind.Queen}[row],"the list's rows are the loadout's: "+row);
+                // The game's loadout.
+                var game=PawnRushLoadout.GameDefault();
+                Check(game.system==PawnRushLoadout.Many&&game.slotCount==2&&game.NormalSlots==2&&!game.supportOn&&!game.ultOn&&game.unlockTiming==PawnRushLoadout.UnlockAtOnce&&game.cooldownStep==0&&!game.gaugeCheat&&!game.Plays(PawnRushLoadout.UltSlot),"two slots, no support, no ultimate, every slot open from the start, no cheat");
+                Check(game.Skill(PieceKind.Pawn,0)==PawnRushSkillIds.StepsDiag&&game.Skill(PieceKind.Pawn,1)==PawnRushSkillIds.DiagHit&&game.Raw(0,2)==PawnRushSkillIds.RopePassant&&game.Skill(PieceKind.Pawn,2)==0
+                      &&game.Skill(PieceKind.Knight,0)==PawnRushSkillIds.JumpStomp&&game.Skill(PieceKind.Knight,1)==PawnRushSkillIds.BackKick4&&game.Raw(1,2)==0
+                      &&game.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.PinBeam&&game.Skill(PieceKind.Bishop,1)==PawnRushSkillIds.HolyWater4
+                      &&game.Skill(PieceKind.Rook,0)==PawnRushSkillIds.Strongman&&game.Skill(PieceKind.Rook,1)==PawnRushSkillIds.WallBuild
+                      &&game.Skill(PieceKind.Queen,0)==PawnRushSkillIds.Insolent&&game.Skill(PieceKind.Queen,1)==PawnRushSkillIds.Procession&&!game.KingSlots,"each piece's first two in F and E, the pawn's rope waiting in R");
+                Check(PawnRushLoadout.SystemOf(PawnRushLoadout.FirstPreset)==PawnRushLoadout.Many&&PawnRushLoadout.Presets==PawnRushLoadout.FirstPreset+1&&PawnRushLoadout.Decode(game.Encode()).Same(game),"the 1st confirmed loadout comes with the game, into a text and back");
+                var asChange=PawnRushLoadout.Preset(0); Check(asChange.Apply(PawnRushLoadout.OpPreset,PawnRushLoadout.FirstPreset)&&asChange.Raw(0,2)==PawnRushSkillIds.RopePassant&&asChange.Raw(4,1)==PawnRushSkillIds.Procession,"and as a change");
+                // The unlock timing: the pawn of three - F from the start, E after the opening mini-game, R after the middle one.
+                var three=PawnRushLoadout.GameDefault(); Check(three.Apply(PawnRushLoadout.OpUnlock,PawnRushLoadout.UnlockPawnThree),"the pawn of three picked");
+                Check(three.NormalSlotsOf(PieceKind.Pawn)==3&&three.NormalSlotsOf(PieceKind.Rook)==2&&three.Skill(PieceKind.Pawn,2)==PawnRushSkillIds.RopePassant&&three.SlotOf(PieceKind.Pawn,PawnRushSkillIds.RopePassant)==2
+                      &&three.Skill(PieceKind.Rook,2)==0&&three.Plays(PieceKind.Pawn,2)&&!three.Plays(PieceKind.Knight,2)&&!three.Plays(2),"the pawn plays three slots, the others two");
+                Check(three.GamesToOpen(PieceKind.Pawn,0)==0&&three.GamesToOpen(PieceKind.Pawn,1)==1&&three.GamesToOpen(PieceKind.Pawn,2)==2&&three.GamesToOpen(PieceKind.Bishop,0)==1&&three.GamesToOpen(PieceKind.Bishop,1)==2
+                      &&three.GamesToOpen(PieceKind.Pawn,PawnRushLoadout.UltSlot)==0&&three.GamesToOpen(PieceKind.Pawn,-1)==0,"its pawn's F at once, E after one mini-game, R after two; the others as by the mini-games");
+                var back=new PawnRushLoadout(); back.CopyFrom(three); Check(back.unlockTiming==PawnRushLoadout.UnlockPawnThree&&back.Same(three)&&PawnRushLoadout.Decode(three.Encode()).unlockTiming==PawnRushLoadout.UnlockPawnThree,"copied, and through a text");
+                var odd=new PawnRushLoadout{unlockTiming=9}; Check(odd.GamesToOpen(PieceKind.Pawn,1)==0&&odd.NormalSlotsOf(PieceKind.Pawn)==1,"a timing that is none: open at once");
+                Check(PawnRushRules.Decode(0).Skills==PawnRushRules.SkillsNow&&PawnRushLoadout.OpUnlock==37,"the room's rules number and the change numbers as they were"); });
             Test("JY-skill-lab: the skill tree's two rules (11-26) - one, two or three of F, E and R play, and the support slot's switch", () => {
                 var lo=PawnRushLoadout.Preset(16); lo.system=PawnRushLoadout.Many;
                 Check(PawnRushLoadout.OpSlots==33&&PawnRushLoadout.OpSupport==34&&PawnRushLoadout.MaxNormal==3&&PawnRushLoadout.GameSlots==2&&lo.slotCount==2&&lo.supportOn
@@ -4163,10 +4196,9 @@ public static class NetworkCoreTests
                 Check(GameModes.Default.Playable && GameModes.Find("kingrush") == GameModes.KingRush && GameModes.KingRush.Scene == "PawnRush_Round", "default (the 폰 러쉬 match is the section round since R508; course 01 before)");
                 Check(GameModes.Find("nope") == null && GameModes.Resolve("") == GameModes.Default && GameModes.IndexOf("swordfight") == 1, "lookup");
                 Check(GameModes.All.All(m => m.Playable == (m.Scene.Length > 0)), "playable means a scene");
-                // JY-skill-test-mode (11-26): 폰 러쉬-스킬 테스트 is the same round, a mode of its own (the last in the picker).
-                Check(GameModes.Find("rushskilltest") == GameModes.PawnRushSkillTest && GameModes.PawnRushSkillTest.Scene == GameModes.KingRush.Scene
-                      && GameModes.IndexOf("rushskilltest") == 2 && GameModes.PawnRushSkillTest.Name == "폰 러쉬-스킬 테스트"
-                      && GameModes.PawnRush("kingrush") && GameModes.PawnRush("rushskilltest") && !GameModes.PawnRush("swordfight") && !GameModes.PawnRush(null), "the skill test mode"); });
+                // R965: the skill test mode (JY-skill-test-mode, "rushskilltest") went into 폰 러쉬 itself - two modes.
+                Check(GameModes.All.Length == 2 && GameModes.Find("rushskilltest") == null
+                      && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("rushskilltest") && !GameModes.PawnRush("swordfight") && !GameModes.PawnRush(null), "the 폰 러쉬 round's modes"); });
             Test("Link simulator delays in order and drops about the configured share", () => {
                 var sim=new LinkSimulator<int>(7){Profile=new LinkProfile{RoundTripMs=200}}; var got=new List<int>();
                 for(int n=0;n<5;n++) sim.Push(n,n*0.01);

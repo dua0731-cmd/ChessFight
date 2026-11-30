@@ -69,6 +69,7 @@ namespace ChessFight.PawnRush
         {
             // The piece skills on (F) as on the course (PawnRushCourse); this PC plays white.
             CourseSkills.PawnRush = true;
+            CourseSkills.SkillTree = true;   // R965: the skill system as in the round
             MissionStation.LocalTeam = Teams.White;
             OrbitCamera.FlyKey = OrbitCamera.DefaultFlyKey;   // F4 (R529: F1 flies the pawn, DevCheats)
             mapRoot = new GameObject("Map (test)").transform;
@@ -87,6 +88,7 @@ namespace ChessFight.PawnRush
         void OnDestroy()
         {
             CourseSkills.PawnRush = false;
+            CourseSkills.SkillTree = false;
             Time.timeScale = 1f;
         }
 

@@ -102,12 +102,16 @@ namespace ChessFight.RagdollLab
             // (RagdollPawn.SetFourB.cs) and 다 (RagdollPawn.SetFourC.cs).
             // The ten the user wrote (Docs/Skills/PAWN_RUSH_SET4_USER_SKILLS.md, 11-26), first in each piece's list with a
             // "JY" tag. Names as the user wrote them ("케틀 궁" and "벨코즈 q 성벽" borrow other games' names for now).
-            Made(PawnRushSkillIds.StepsDiag, "첫 두걸음+대각선 공격", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block | SkillTag.Ally,
-                "키 = 겨눈 쪽으로 두 걸음 (3 m, 0.35초, 바닥에서만) · 곧게 부딪힌 적은 살짝 밀림, 넘어진 팀원은 일으킴\n1초 안에 키 한 번 더 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 박치기: 살짝 날아가 넘어짐 · 초급 · 쿨 6초"),
+            // (R965, the team's meeting: "폰의 대각선 박치기는 개별 스킬로 분리해야해" - the two steps and the diagonal hit are
+            // two skills, each on its own key.)
+            Made(PawnRushSkillIds.StepsDiag, "첫 두걸음", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block | SkillTag.Ally,
+                "키 = 겨눈 쪽으로 두 걸음 (3 m, 0.35초, 바닥에서만)\n곧게 부딪힌 적은 살짝 밀림, 넘어진 팀원은 일으킴 · 초급 · 쿨 6초"),
+            Made(PawnRushSkillIds.DiagHit, "대각선 공격", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block,
+                "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기: 살짝 날아가 넘어짐 (둘이면 겨눈 쪽)\n대각선에 적이 없으면 두 칸만 보이고 안 나감 (쿨 없음) · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.RopePassant, "앙파상-밧줄", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
                 "키 = 밧줄을 듦 (다시 키 = 넣음) · 좌클릭 누르고 있기 = 빙빙 돌리기 (1초까지), 놓기 = 던짐 (4 m ~ 10 m 포물선)\n맞은 적은 끌려오고 폰은 앞으로 당겨짐 · 닿으면 뒷목 \"탁!\" 콰당! 1.5초 · 중급 · 쿨 12초 (던질 때부터)"),
             Made(PawnRushSkillIds.JumpStomp, "점프&밟기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block,
-                "키 = 제자리에서 3 m 솟음 · 둘레 6 m 적의 머리에 편자 무늬 · 공중에서 키 한 번 더 = 빛나는 적의 머리를 밟음\n밟힌 적은 납작이 (Space 다섯 번), 둘레 3 m의 적은 묶임 1.5초 (포크) · 중급 · 쿨 12초"),
+                "키 = 제자리에서 3 m 솟음 · 겨눈 곳의 걸을 수 있는 바닥 (6 m 안)에만 편자 표시 · 공중에서 키 한 번 더 = 그 표시로 내리꽂힘\n표시 1.5 m 안의 적은 납작이 (Space 다섯 번), 그 둘레 3 m의 적은 묶임 1.5초 (포크) · 표시가 없으면 빨리 내려옴 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.SwordThrow, "성검 던지기", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block | SkillTag.Place,
                 "키 = 성검을 듦 (다시 키 = 넣기) · 좌클릭 꾹 = 어깨 너머로 겨눔, 궤적이 보임 · 떼면 던짐\n마우스를 돌린 쪽 (좌/우) 대각선으로 나가 휘어서 바라본 곳 (15 m)에 닿고 사라짐 · 맞은 적은 살짝 밀린 뒤 비스듬한 X자 십자가들 가운데 묶임 5초 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.KettleBow, "케틀 궁", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block,
@@ -137,7 +141,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.ForkBonk, "포크!", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
                 "키 = 겨눈 적 (3 m 안, 나보다 1 m 넘게 높지 않은)의 머리 위로 높이 2.5 m 뛰어 내려앉음 · 겨눈 적이 없으면 안 나감 (쿨 없음)\n내려앉은 자리 2 m 안의 가장 가까운 적 둘의 머리를 맞부딪침: 둘 다 헤롱헤롱 3초 · 하나면 머리를 밟음: 2초 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.BackKick4, "뒷발차기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
-                "키 = 0.2초 엉덩이가 들썩하고 나이트가 향한 쪽의 뒤를 뒷발로 뻥 (돌아서지 않음) · 나이트는 앞으로 2 m 튐\n뒤쪽 2.5 m (90°)의 적은 뻥 날아가고 헤롱헤롱 2초 · 초급 · 쿨 6초"),
+                "키 = 0.2초 엉덩이가 들썩하고 나이트가 향한 쪽의 뒤를 뒷발로 뻥 (돌아서지 않음) · 나이트는 앞으로 1 m 튐\n뒤쪽 2.5 m (90°)의 적은 뒤로 2.5 m 날아가고 헤롱헤롱 2초 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.ButtSlam, "엉덩방아", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
                 "키 = 뒤쪽 6 m 안의 적 위로 폴짝 (높이 1.5 m) · 뒤에 적이 없으면 안 나감 (쿨 없음)\n내려앉은 자리 1.5 m 안의 적: 콰당! 1.5초 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.Neigh, "히힝!", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
@@ -145,7 +149,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.Burrow, "땅속 헤엄", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
                 "키 = 바닥 속으로 (귀만 보임), 3초까지 초속 6 m로 헤엄치며 몰기 · 다시 누르거나 3초면 솟음\n솟는 자리 1.5 m 안의 적을 위로 쾅, 그다음 고무줄에 당겨져 들어간 구멍으로 날아 돌아옴 · 헤엄치는 동안 안 맞음 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.HolyWater4, "성수병", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,
-                "키 = 겨눈 곳 (15 m 안)으로 포물선으로 던짐 · 깨지면 지름 3 m 웅덩이 4초\n밟은 적: 미끌미끌 3초 (웅덩이를 나가도 남음) · 초급 · 쿨 6초"),
+                "키 = 겨눈 곳 (15 m 안)으로 포물선으로 던짐 · 깨지면 지름 3 m 성수 웅덩이가 10초 깔림 (덫)\n밟은 적마다 한 번: 지침 3초 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.Bell, "종 씌우기", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 겨눈 적 (18 m 안)의 머리 위 6 m에 큰 종 (지름 1.5 m), 0.8초 뒤 떨어짐 (그림자)\n\"댕~\" 헤롱헤롱 3초, 그동안 종이 머리에 씌워짐 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.Crook, "퇴장!", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
@@ -173,7 +177,7 @@ namespace ChessFight.RagdollLab
             // (Named on 2026-11-27, the user: "이름을 7번째 행의 돼지로 바꾸고": the chess "pigs on the seventh", the rooks
             // that eat up the seventh rank; Kirby's inhale its look.)
             Made(PawnRushSkillIds.GatePig, "7번째 행의 돼지", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Block,
-                "키 = 2초 동안 성문을 크게 벌려 앞쪽 (60°, 8 m)의 적을 바람째 빨아들임, 셋까지 · 그동안 걷기만\n삼키면 몸이 빵빵해지고, 2초 뒤 (또는 다시 누르면) 별이 되어 뒤로 뿅 뱉음 · 상급 · 쿨 30초"),
+                "키 = 2초 동안 성문을 크게 벌려 앞쪽 (60°, 8 m)의 적을 바람째 빨아들임 · 그동안 걷기만\n먹지는 않고 성문 앞으로 끌어오기만 함 (달려서 버티면 덜 끌려옴) · 다시 누르면 일찍 닫힘 · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.Mower, "잔디깎이", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
                 "키 = 3초 동안 머리 톱니가 돎 (빨라지지 않음, 몰 수 있음)\n닿는 적을 위로 쾅 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.RookLift, "룩 리프트", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,
@@ -479,9 +483,10 @@ namespace ChessFight.RagdollLab
         // The promotion cards' lines as the game has them (PawnRushPromotion.SkillLine), by skill.
         static readonly System.Collections.Generic.Dictionary<int, string> cards = new System.Collections.Generic.Dictionary<int, string>
         {
-            { PawnRushSkillIds.StepsDiag, "두 걸음 내닫고, 한 번 더 누르면 앞 대각선의 적에게 박치기" },
+            { PawnRushSkillIds.StepsDiag, "두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다" },
+            { PawnRushSkillIds.DiagHit, "앞 대각선의 적에게 뛰어들어 박치기" },
             { PawnRushSkillIds.RopePassant, "밧줄을 돌려 던져 적을 끌어오고 뒷목을 탁!" },
-            { PawnRushSkillIds.JumpStomp, "높이 솟아 적의 머리를 밟는다. 밟힌 적은 납작이" },
+            { PawnRushSkillIds.JumpStomp, "높이 솟아 바닥의 편자 표시로 내리꽂힌다. 밟힌 적은 납작이" },
             { PawnRushSkillIds.SwordThrow, "성검을 던져 맞은 자리에 큰 십자가를 세운다" },
             { PawnRushSkillIds.KettleBow, "적 팀의 1등을 저절로 저격한다. 대신 맞아 줄 수 있다" },
             { PawnRushSkillIds.PinBeam, "가느다란 빔으로 앞의 둘을 그 자세 그대로 멈춘다" },
@@ -500,7 +505,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.ButtSlam, "뒤의 적 위로 엉덩방아를 찧는다" },
             { PawnRushSkillIds.Neigh, "적의 등 뒤로 돌아가 히힝! 놀래킨다" },
             { PawnRushSkillIds.Burrow, "땅속을 헤엄치다 솟아 적을 띄우고 제자리로 돌아온다" },
-            { PawnRushSkillIds.HolyWater4, "성수 웅덩이를 깐다. 밟은 적은 발이 미끄러워진다" },
+            { PawnRushSkillIds.HolyWater4, "성수 웅덩이 덫을 깐다. 밟은 적은 지친다" },
             { PawnRushSkillIds.Bell, "큰 종을 떨어뜨려 머리에 씌운다. 댕~" },
             { PawnRushSkillIds.Crook, "갈고리 지팡이로 적을 낚아 뒤로 넘긴다" },
             { PawnRushSkillIds.SafetyPin, "큰 옷핀으로 적의 옷자락을 바닥에 꽂는다" },
@@ -513,7 +518,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.StoneCap, "적의 머리에 성벽 돌을 얹어 무겁게 만든다" },
             { PawnRushSkillIds.SideSlide, "옆으로 쭉 미끄러져 곁의 적을 밀어낸다" },
             { PawnRushSkillIds.Timber, "키 8 m 탑이 되어 앞으로 쓰러진다. 넘어간다~!" },
-            { PawnRushSkillIds.GatePig, "성문을 벌려 적을 삼켰다가 뒤로 뱉는다" },
+            { PawnRushSkillIds.GatePig, "성문을 벌려 앞의 적을 빨아들인다 (먹지는 않음)" },
             { PawnRushSkillIds.Mower, "머리 톱니를 돌리며 닿는 적을 띄운다" },
             { PawnRushSkillIds.RookLift, "탑을 솟게 해 위의 모두를 가둔 채 들어 올린다" },
             { PawnRushSkillIds.CrownToss, "왕관을 던져 씌운다. 쓴 적은 무거워진다" },

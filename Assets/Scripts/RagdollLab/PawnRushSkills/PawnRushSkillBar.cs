@@ -130,7 +130,7 @@ namespace ChessFight.RagdollLab
             for (int k = 0; k < PawnRushLoadout.Slots; k++)
             {
                 bool normal = k < PawnRushLoadout.MaxNormal;
-                if (normal ? k < rules.NormalSlots : rules.ultOn && me.SlotSkill(k) != 0) shown.Add(k);
+                if (normal ? k < rules.NormalSlotsOf(me.Piece) : rules.ultOn && me.SlotSkill(k) != 0) shown.Add(k);
             }
             if (rules.supportOn && RagdollPawn.HasSupport(me.Piece)) shown.Add(Support);
             if (shown.Count == 0) return;
@@ -235,7 +235,7 @@ namespace ChessFight.RagdollLab
                 tiny.fontSize = Mathf.RoundToInt(11f * scale);
                 Shadowed(new Rect(r.x, r.y + r.height * 0.18f, r.width, r.height * 0.35f), "잠김", tiny, Ink);
                 tiny.fontSize = Mathf.RoundToInt(9f * scale);
-                Shadowed(new Rect(r.x, r.y + r.height * 0.52f, r.width, r.height * 0.35f), k == 0 ? "1코스 미니게임" : "2코스 미니게임", tiny, Faint);
+                Shadowed(new Rect(r.x, r.y + r.height * 0.52f, r.width, r.height * 0.35f), OpensAt(me, k), tiny, Faint);
             }
             if (pop > 0f) Fill(r, new Color(1f, 1f, 1f, 0.55f * pop));
             // The frame: the grade's colour; gold and breathing while it runs.
@@ -342,7 +342,15 @@ namespace ChessFight.RagdollLab
             int id = me.SlotSkill(k);
             if (id == 0) return "이 칸은 비어 있어요. 스킬트리(F2)에서 넣어요.";
             string how = PawnRushSkillBook.How(id);
-            return me.SlotLocked(k) ? how + "\n(아직 잠김: " + (k == 0 ? "1코스" : "2코스") + " 미니게임을 끝내면 열려요)" : how;
+            return me.SlotLocked(k) ? how + "\n(아직 잠김: " + OpensAt(me, k) + "을 끝내면 열려요)" : how;
+        }
+
+        /// <summary>Where a locked slot opens (R965, the unlock timing: the pawn's E opens at the first under "폰 3칸").</summary>
+        static string OpensAt(RagdollPawn me, int k)
+        {
+            var lo = me != null && me.PawnRushSkills != null ? me.PawnRushSkills.loadout : null;
+            int games = lo != null ? lo.GamesToOpen(me.Piece, k) : (k == 0 ? 1 : 2);
+            return games <= 1 ? "1코스 미니게임" : "2코스 미니게임";
         }
     }
 }

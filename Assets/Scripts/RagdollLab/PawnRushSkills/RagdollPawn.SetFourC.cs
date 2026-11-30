@@ -296,36 +296,27 @@ namespace ChessFight.RagdollLab
                 {
                     planTime += dt;
                     Vector3 me = bodies[0].position, face = FlatDir(facing), mouth = me + face * 0.7f;
-                    int mouthful = Mathf.Max(1, s.pigMouthful);
+                    int drawn = 0;
                     foreach (var o in All)
                     {
-                        if (!UltFoe(o) || swallowed4.Contains(o) || swallowed4.Count >= mouthful) continue;
+                        if (!UltFoe(o)) continue;
                         Vector3 off = Flat(o.bodies[0].position - me);
                         float d = off.magnitude;
                         if (d > s.pigRange || (d > 0.1f && Vector3.Angle(face, off) > s.pigCone * 0.5f) || Mathf.Abs(o.bodies[0].position.y - me.y) > 2f) continue;
-                        if (Flat(o.bodies[0].position - mouth).magnitude < 0.9f)
-                        {
-                            // Gulp: limp inside it (no keys) until it is spat out. (The moment first, so every screen
-                            // knows it is out of sight before its 콰당! comes.)
-                            swallowed4.Add(o);
-                            IgnorePiece(o, true);
-                            Fx(SkillFxKind.S4Pig, o, mouth, face, 1);
-                            o.GiveCc(Cc4.Flop, Mathf.Max(0.5f, s.pigSeconds - planTime) + s.pigHold + 0.3f, this);
-                            continue;
-                        }
-                        // Pulled in about as hard as one runs: running away holds it.
+                        drawn++;
+                        // R965 (the team's meeting: "7번째 행의 돼지 (먹진 않고 흡수만)"): it only draws in - pulled in about as
+                        // hard as one runs (running away holds it), up against the gate, never swallowed nor spat.
+                        if (Flat(o.bodies[0].position - mouth).magnitude < 0.9f) continue;
                         Vector3 toward = -off / Mathf.Max(0.01f, d);
                         float inward = Vector3.Dot(Flat(o.bodies[0].linearVelocity), toward);
                         if (inward < s.pigPull) o.AddVelocity(toward * ((s.pigPull - inward) * Mathf.Clamp01(dt * 8f)));
                     }
-                    HoldSwallowed4();
-                    if (planTime < s.pigSeconds && !(press && planTime > 0.3f && swallowed4.Count > 0)) break;
-                    // The gate shuts on what it has; it is spat out pigHold later (or on the key).
+                    if (planTime < s.pigSeconds && !(press && planTime > 0.3f)) break;
+                    // The gate shuts (the key again: at once).
                     Fx(SkillFxKind.S4Pig, null, Chest, face, 3);
-                    SkillDetail = swallowed4.Count > 0 ? $"7번째 행의 돼지: {swallowed4.Count}명 삼킴" : "7번째 행의 돼지 (아무도 없음)";
+                    SkillDetail = drawn > 0 ? $"7번째 행의 돼지: {drawn}명 빨아들임" : "7번째 행의 돼지 (아무도 없음)";
                     planPhase = PlanPhase.Recovery;
-                    planTime = 0f;
-                    if (press || swallowed4.Count == 0) planTime = s.pigHold;   // (the key again: out at once)
+                    planTime = s.pigHold;   // (nothing to hold: done)
                     break;
                 }
                 case PlanPhase.Recovery:

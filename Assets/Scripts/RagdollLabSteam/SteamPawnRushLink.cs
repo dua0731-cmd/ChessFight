@@ -107,10 +107,9 @@ namespace ChessFight.RagdollLab.Net
             // R703: the round's flow rules, as the room's manager set them (none in a room random matching found).
             PawnRushRules.Current = PawnRushRules.Decode(session.RoomRules);
             Debug.Log("[ChessFight] 폰 러쉬: 이번 판의 규칙 - " + PawnRushRules.Current);
-            // JY-skill-test-mode: the mode 폰 러쉬-스킬 테스트 plays the skill tree (the room's manager changes it, the host
-            // sends it to everyone); every other 폰 러쉬 the skills as they are.
-            PawnRushCourseSkills.SkillTest = session.MatchMode != null && session.MatchMode.Key == GameModes.PawnRushSkillTest.Key;
-            if (PawnRushCourseSkills.SkillTest) Debug.Log("[ChessFight] 폰 러쉬-스킬 테스트: 스킬트리(K)는 방장만 바꾸고 모두에게 똑같이 적용");
+            // R965: every round plays the skill system (PawnRushRound raises it): the room's manager alone changes it in the
+            // skill tree (a room a player made; nobody in a random match), the host sends it to everyone.
+            Debug.Log("[ChessFight] 폰 러쉬: 스킬트리(F2) - " + (session.PrivateRoom ? "방장만 열고 바꾸며 모두에게 똑같이 적용" : "랜덤 매칭이라 기본 구성 그대로"));
             if (round != null)
             {
                 // R543 (user 11-11: "몇 대 몇이냐에 따라 미니게임 규모를 정할거야"): the round is built for the size the
@@ -172,10 +171,6 @@ namespace ChessFight.RagdollLab.Net
             public Quaternion UnstuckRotation;
             // JY-skill-lab: the number of this player's last change to the skill loadout taken.
             public byte LoadoutSeq;
-            // 2026-11-27: this player's own slots (the skill test) - host only: the version last sent and its number, the
-            // number of the client's own slots last taken; on every PC: the number last heard.
-            public int SlotsSent = -1;
-            public byte SlotsRev, SlotsAskSeq, SlotsHeard;
         }
 
         // What the match runs on (R508): course 01 or a section round.
@@ -407,9 +402,7 @@ namespace ChessFight.RagdollLab.Net
         {
             if (Spectating || !Started() || !runners.TryGetValue(session.Self, out var me)) return;
             // R745: with whether it is a ranked match (the room's word, the same on every PC), and the "나감" held from now.
-            // (JY-skill-test-mode: a skill test is kept under its own mode and never ranked.)
-            bool test = PawnRushCourseSkills.SkillTest;
-            MatchRecords.Arm(session.Match, test ? GameModes.PawnRushSkillTest.Key : GameModes.KingRush.Key, session.RankedMatch && !test);
+            MatchRecords.Arm(session.Match, GameModes.KingRush.Key, session.RankedMatch);
             int ours = 0, theirs = 0;
             foreach (var r in runners.Values) { if (r.Team == me.Team) ours++; else theirs++; }
             MatchRecords.Note(me.Pawn != null ? me.Pawn.Piece : PieceKind.Pawn, ours, theirs);
@@ -451,7 +444,6 @@ namespace ChessFight.RagdollLab.Net
             if (finish != null) finish.Decided -= OnDecided;
             // R704: the room's flow rules end with its match (an offline course after it plays the game as it was).
             PawnRushRules.Current = default;
-            PawnRushCourseSkills.SkillTest = false;
             if (PawnRushCourseSkills.Current != null)
             {
                 PawnRushCourseSkills.Current.LoadoutAsk = null;
@@ -635,12 +627,6 @@ namespace ChessFight.RagdollLab.Net
             if (host) loadoutRev = loadoutHeard;
             loadoutSent = -1;
             loadoutHeard = 0;
-            slotsAsked = false;
-            foreach (var r in runners.Values)
-            {
-                r.SlotsSent = -1;
-                if (host) r.SlotsRev = r.SlotsHeard;
-            }
             HookLoadout();
             if (finish != null) finish.Authority = host;
             if (host)
@@ -695,7 +681,6 @@ namespace ChessFight.RagdollLab.Net
                 r.UnstuckTime = -1f;   // R786: the way back waiting went with the old host, like its respawns
                 r.Stuck.Reset();
                 r.Jump = r.Shove = r.Ability = r.Ability2 = r.Skill = r.Ability3 = 0;
-                r.SlotsSent = -1;
             }
             pending = default;
             snapshotSchedule.Reset();
@@ -764,13 +749,14 @@ namespace ChessFight.RagdollLab.Net
                 foreach (var r in runners.Values) CheckRespawn(r);
                 if (SnapshotDue(now)) SendSnapshot();   // the course state goes with it, 30 a second at most
                 SendLoadout(now);
+                ReplayManager();
                 session.ReportHostSilence(0f);
             }
             else
             {
                 if (Debug.isDebugBuild && LegacyKeys.Down(OwnLeadKey) && !ChatBox.KeysHeld) ownLead = !ownLead;
                 ClientInput(local, now);
-                AskSlots();
+                ReplayManager();
                 Playback();
                 ApplyDueStates();
                 DispatchEvents();
@@ -1256,7 +1242,6 @@ namespace ChessFight.RagdollLab.Net
                             if (type == RagdollNetProtocol.TypeSkills) ReceiveSkills(bytes);
                             else if (type == RagdollNetProtocol.TypeSnapshot) ReceiveSnapshot(bytes);
                             else if (type == RagdollNetProtocol.TypeLoadout) ReceiveLoadout(bytes);
-                            else if (type == RagdollNetProtocol.TypeSlots) ReceiveSlots(bytes);
                         }
                     }
                     catch (Exception e)
@@ -1276,12 +1261,13 @@ namespace ChessFight.RagdollLab.Net
 
         // ------------------------------------------------------------------ the developers' skill tree (JY-skill-lab)
 
-        // The user (2026-11-19): "테스트하는 우리 모두 개발자이기 때문에 모두가 열 수도 있게 하되, 방장이 직접 지정하는 것(다른
-        // 인원들은 스킬 못 바꾸는 것)도 가능하게". The loadout every piece plays by (PawnRushCourseSkills.skills.loadout) is the
-        // host's: it sends it to everyone at once when it changes and every LoadoutEvery seconds besides (a PC that has
-        // just come in, a packet that crossed a host change). Anyone's change in the skill tree is asked of the host -
-        // reliably, numbered so it is taken once - and the host makes it if that player may: anyone while the loadout is
-        // open, the room's manager alone once he has locked it (and the lock itself is his alone).
+        // The loadout every piece plays by (PawnRushCourseSkills.skills.loadout) is the host's: it sends it to everyone at once
+        // when it changes and every LoadoutEvery seconds besides (a PC that has just come in, a packet that crossed a host
+        // change). Since R965 (the user 2026-11-30: "개발자 스킬트리는 남겨놓되 방장만 열 수 있고, 방장만 각 기물의 스킬들을
+        // 자유롭게 넣었다 뺐다 할 수 있고 그게 모든 유저한테 적용돼. 오른쪽 패널에 치트들도 마찬가지") only the manager of a room a
+        // player made opens the skill tree: its changes are asked of the host - reliably, numbered so they are taken once -
+        // and the host makes them for everyone; a random match has nobody to change it. As the match begins the manager
+        // plays the loadout it kept over the game's (ReplayManager).
         const float LoadoutEvery = 2f;
         byte loadoutRev, loadoutHeard, loadoutAskSeq;
         int loadoutSent = -1;
@@ -1292,7 +1278,7 @@ namespace ChessFight.RagdollLab.Net
         {
             var course = PawnRushCourseSkills.Current;
             if (course == null) return;
-            course.LoadoutManager = () => session.IsManager;
+            course.LoadoutManager = () => session.IsManager && session.PrivateRoom;
             course.LoadoutAsk = authority ? null : (Action<int, int>)AskLoadout;
         }
 
@@ -1304,11 +1290,7 @@ namespace ChessFight.RagdollLab.Net
             // they are on every PC.)
             if (course == null || !PawnRushCourseSkills.SkillTest) return;
             bool changed = course.LoadoutVersion != loadoutSent || loadoutRev == 0;
-            if (!changed && now < loadoutAt)
-            {
-                SendSlots(course, false);
-                return;
-            }
+            if (!changed && now < loadoutAt) return;
             if (changed)
             {
                 loadoutSent = course.LoadoutVersion;
@@ -1318,7 +1300,6 @@ namespace ChessFight.RagdollLab.Net
             byte[] bytes = RagdollNetProtocol.Loadout(session.Match, loadoutRev, course.skills.loadout, course.TeamGames(0), course.TeamGames(1));
             foreach (var id in session.Roster.Keys) Send(id, bytes, true);
             foreach (var id in session.Spectators) Send(id, bytes, true);
-            SendSlots(course, true);
         }
 
         // Not the host: the host's loadout. One overtaken on the way is dropped; the same number again only mends a copy
@@ -1333,69 +1314,19 @@ namespace ChessFight.RagdollLab.Net
             course.TakeTeamGames(games0, games1);
         }
 
-        // ------------------------------------------------------------------ each player's own slots (2026-11-27)
+        // The room's manager, once its match has begun (offline the course plays what this PC kept by itself): the loadout it
+        // kept in the skill tree, played over the game's - made at once by a manager that hosts, asked of the host by one
+        // that does not. Once a match (a new host goes on with the loadout it heard).
+        bool managerReplayed;
 
-        // The user: "스킬트리에서 스킬 지정은 방장만 가능한게 아니라 봇을 제외한 모든 플레이어들 모두 각자 가능하고, 전부
-        // 실시간으로 해당 셋팅이 동일하게 적용됨 (예를들어 내가 f키에 앙파상을 넣으면 다른 유저들한테도 내가 f키스킬이 앙파상이
-        // 되는거). 오른쪽 패널의 설정만 방장이 지정가능하도록". Each player's slots are its own (PawnRushCourseSkills.OwnOf): a
-        // client hands the host the slots it last kept as it comes into the round (TypeSlotsAsk), changes one slot at a time
-        // through the loadout's asks, and the host sends every player's slots to everyone (TypeSlots) when they change and
-        // with the loadout now and again; the options stay the room manager's (the loadout).
-        bool slotsAsked;
-        byte slotsAskSeq;
-        readonly PawnRushLoadout slotsIn = new PawnRushLoadout();
-
-        // Host: each player's own slots, those that changed (or all of them, with the loadout's periodic send).
-        void SendSlots(PawnRushCourseSkills course, bool all)
-        {
-            foreach (var r in runners.Values)
-            {
-                if (r.Bot || r.Pawn == null) continue;
-                var own = course.OwnOf(r.Pawn);
-                if (own == null) continue;
-                int version = course.OwnVersion(r.Pawn);
-                bool changed = version != r.SlotsSent;
-                if (!changed && !all) continue;
-                if (changed)
-                {
-                    r.SlotsSent = version;
-                    r.SlotsRev = (byte)(r.SlotsRev == 255 ? 1 : r.SlotsRev + 1);
-                }
-                byte[] bytes = RagdollNetProtocol.Slots(session.Match, r.Id, r.SlotsRev, own);
-                foreach (var id in session.Roster.Keys) Send(id, bytes, true);
-                foreach (var id in session.Spectators) Send(id, bytes, true);
-            }
-        }
-
-        // Not the host: a player's own slots (this PC's own among them).
-        void ReceiveSlots(byte[] bytes)
+        void ReplayManager()
         {
             var course = PawnRushCourseSkills.Current;
-            if (course == null || !RagdollNetProtocol.ReadSlots(bytes, session.Match, out ulong player, out byte rev, slotsIn)) return;
-            if (!runners.TryGetValue(player, out var r) || r.Pawn == null) return;
-            if (r.SlotsHeard != 0 && rev != r.SlotsHeard && (byte)(rev - r.SlotsHeard) > 127) return;
-            r.SlotsHeard = rev;
-            course.TakeOwnSlots(r.Pawn, slotsIn, player == session.Self);
-        }
-
-        // Not the host: the slots this PC last kept, to the host once it is in the skill test's round (again after a host change).
-        void AskSlots()
-        {
-            var course = PawnRushCourseSkills.Current;
-            if (slotsAsked || authority || course == null || !PawnRushCourseSkills.SkillTest || !Started()) return;
-            var mine = course.SavedSlots();
-            if (mine == null) return;
-            slotsAskSeq = (byte)(slotsAskSeq == 255 ? 1 : slotsAskSeq + 1);
-            slotsAsked = Send(session.Host, RagdollNetProtocol.SlotsAsk(session.Match, slotsAskSeq, mine), true);
-        }
-
-        // Host: a client's own slots as it kept them, taken once.
-        void ReceiveSlotsAsk(Runner r, byte[] bytes)
-        {
-            var course = PawnRushCourseSkills.Current;
-            if (course == null || r.Bot || r.Pawn == null || !RagdollNetProtocol.ReadSlotsAsk(bytes, session.Match, out byte seq, slotsIn) || seq == r.SlotsAskSeq) return;
-            r.SlotsAskSeq = seq;
-            course.TakeOwnSlots(r.Pawn, slotsIn, false);
+            if (managerReplayed || course == null || !PawnRushCourseSkills.SkillTest || Spectating || !Started()) return;
+            if (!session.PrivateRoom || !session.IsManager || !runners.TryGetValue(session.Self, out var me)) return;
+            managerReplayed = true;
+            if (authority) course.ReplaySaved((op, value) => course.EditLoadout(op, value, true, me.Pawn));
+            else course.ReplaySaved(AskLoadout);
         }
 
         // Not the host: one change made in this PC's skill tree, asked of the host.
@@ -1412,8 +1343,8 @@ namespace ChessFight.RagdollLab.Net
             var course = PawnRushCourseSkills.Current;
             if (course == null || !RagdollNetProtocol.ReadLoadoutAsk(bytes, session.Match, out byte seq, out byte op, out byte value) || seq == r.LoadoutSeq) return;
             r.LoadoutSeq = seq;
-            bool taken = course.EditLoadout(op, value, r.Id == session.Manager, r.Bot ? null : r.Pawn);
-            Debug.Log($"[PawnRush] 스킬트리: {session.Name(r.Id)} 님이 바꿈 ({op} = {value})" + (taken ? "" : " - 받지 않음 (잠겨 있거나 같은 값)"));
+            bool taken = course.EditLoadout(op, value, r.Id == session.Manager && session.PrivateRoom, r.Bot ? null : r.Pawn);
+            Debug.Log($"[PawnRush] 스킬트리: {session.Name(r.Id)} 님이 바꿈 ({op} = {value})" + (taken ? "" : " - 받지 않음 (방장이 아니거나 같은 값)"));
         }
 
         // R525: the mini-game cheat (development builds). The host finishes its own team's next mini-game; a client asks
@@ -1481,7 +1412,6 @@ namespace ChessFight.RagdollLab.Net
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeDevFly) { ReceiveDevFly(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeUnstuck) { ReceiveUnstuck(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeLoadoutAsk) { ReceiveLoadoutAsk(r, bytes); return; }
-            if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeSlotsAsk) { ReceiveSlotsAsk(r, bytes); return; }
             if (!RagdollNetProtocol.ReadLabInput(bytes, session.Match, out uint sequence, out uint clientTime, out var fresh)) return;
             if (r.Sequence != 0 && !RagdollNetProtocol.Newer(sequence, r.Sequence)) return;   // overtaken: its counts are stale
             if (!r.Synced)

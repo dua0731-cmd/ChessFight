@@ -57,9 +57,9 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.BackKick4: return new[] { C(Cc4.Dizzy, s.kick4Dizzy) };
                 case PawnRushSkillIds.ButtSlam: return new[] { C(Cc4.Flop, s.slamFlop) };
                 case PawnRushSkillIds.Neigh: return new[] { C(Cc4.Dizzy, s.neighDizzy) };
-                case PawnRushSkillIds.JumpStomp: return new[] { C(Cc4.Flat, s.flatSeconds, "밟힌 적, Space 5번이면 풀림"), C(Cc4.BoundRoot, s.jyForkBind, "둘레 3 m") };
+                case PawnRushSkillIds.JumpStomp: return new[] { C(Cc4.Flat, s.flatSeconds, "표시 1.5 m 안, Space 5번이면 풀림"), C(Cc4.BoundRoot, s.jyForkBind, "둘레 3 m") };
                 // The bishop.
-                case PawnRushSkillIds.HolyWater4: return new[] { C(Cc4.Slippery, s.water4Slip) };
+                case PawnRushSkillIds.HolyWater4: return new[] { C(Cc4.Tired, s.water4Tired, "밟은 적마다 한 번") };
                 case PawnRushSkillIds.Bell: return new[] { C(Cc4.Dizzy, s.bellDizzy) };
                 case PawnRushSkillIds.SafetyPin: return new[] { C(Cc4.Pinned, s.pin4Seconds, "고무줄 2 m") };
                 case PawnRushSkillIds.Censer: return new[] { C(Cc4.Tired, s.censerTired) };
@@ -71,7 +71,6 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.RookDive: return new[] { C(Cc4.Flop, s.diveFlop) };
                 case PawnRushSkillIds.StoneCap: return new[] { C(Cc4.Heavy, s.capHeavy) };
                 case PawnRushSkillIds.Timber: return new[] { C(Cc4.Flop, s.timberFlop) };
-                case PawnRushSkillIds.GatePig: return new[] { C(Cc4.Flop, s.pigSeconds + s.pigHold, "삼킨 동안") };
                 // The queen.
                 case PawnRushSkillIds.CrownToss: return new[] { C(Cc4.Heavy, s.crownHeavy) };
                 case PawnRushSkillIds.Insolent: return new[] { C(Cc4.Tiny, s.shoutTiny) };

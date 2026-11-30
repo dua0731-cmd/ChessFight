@@ -265,7 +265,7 @@ namespace ChessFight.Network
         //      round (the loadout packets, the skill state, the skills' moments of skilltest3 above), the developers'
         //      skill tree and the options the room's manager alone changes and everyone plays, the slots' unlock timing
         //      (open at once / after the mini-games / the pawn's three), the 1st confirmed skills (the pawn's two steps
-        //      and diagonal hit apart: 181, 182). A v65 PC would not read them.
+        //      and diagonal hit apart: 181), the skill test mode gone into Pawn Rush. A v65 PC would not read them.
         public const string Protocol = "chessfight.dua0731.network.v66";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).

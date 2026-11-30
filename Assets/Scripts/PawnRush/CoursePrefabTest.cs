@@ -38,6 +38,7 @@ namespace ChessFight.PawnRush
             MiniGameBase.Remote = false;
             // A course is a Pawn Rush course: the pieces' movement and skills, as in the round (PawnRushRound).
             CourseSkills.PawnRush = true;
+            CourseSkills.SkillTree = true;   // R965: the skill system as in the round
             List();
         }
 
@@ -50,6 +51,7 @@ namespace ChessFight.PawnRush
         void OnDestroy()
         {
             CourseSkills.PawnRush = false;
+            CourseSkills.SkillTree = false;
             if (current != null) Destroy(current);
             if (spawner != null && MiniGameBase.LocalDriver == spawner.Driver) MiniGameBase.LocalDriver = null;
         }

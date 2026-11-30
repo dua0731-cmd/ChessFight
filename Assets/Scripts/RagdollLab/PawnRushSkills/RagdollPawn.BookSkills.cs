@@ -346,9 +346,15 @@ namespace ChessFight.RagdollLab
                 n++;
                 Vector3 away = d > 0.05f ? flat / d : back;
                 // The set 4판's (11-26, ROUND1 4.2): a bang over no edge guard, and 헤롱헤롱 on top (RagdollPawn.SetFour.cs).
-                string result = activeSkill == PawnRushSkillIds.BackKick4
-                    ? Hit4(other, away, 2, Cc4.Dizzy, s.kick4Dizzy, "뒷발차기", n)
-                    : SkillHit(other, S3Push(away, s.kickThrow), true, "뒷발차기", false, s.kickKnockHold, true);
+                // (R965: the set 4판's weaker - its own short throw, ThrowArc, in place of the set's bang.)
+                string result;
+                if (activeSkill == PawnRushSkillIds.BackKick4)
+                {
+                    result = SkillHit(other, ThrowArc(away, s.kick4Throw, s.kick4ThrowUp), true, "뒷발차기");
+                    other.GiveCc(Cc4.Dizzy, s.kick4Dizzy, this);
+                    Fx(SkillFxKind.S3Hit, other, other.LassoBelly, FlatDir(away), n);
+                }
+                else result = SkillHit(other, S3Push(away, s.kickThrow), true, "뒷발차기", false, s.kickKnockHold, true);
                 Fx(SkillFxKind.PawnHit, other, SkillContact(other), away, 1);
                 FeelHit(other, SkillContact(other), away, FeelHard);
                 Log($"뒷발차기 → {other.DisplayName}: {result}");
@@ -371,7 +377,7 @@ namespace ChessFight.RagdollLab
             Vector3 run = Flat(bodies[0].linearVelocity);
             float along = Mathf.Max(0f, Vector3.Dot(run, planDir));
             Vector3 feet = FeetPoint;
-            float room = s.kickBounce;
+            float room = activeSkill == PawnRushSkillIds.BackKick4 ? s.kick4Bounce : s.kickBounce;   // (R965: the 4판's shorter)
             while (room > 0.05f && !FloorUnder(feet + planDir * (along * air + room + s.edgeGap))) room -= 0.1f;
             Launch(run + planDir * (Mathf.Max(0f, room) / air) + Vector3.up * up);
         }
