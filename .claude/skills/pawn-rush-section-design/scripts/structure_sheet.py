@@ -6,9 +6,10 @@
 #   python structure_sheet.py <options.json> <out.svg> [--png]
 #
 # --png also writes <out>.png through a headless Edge or Chrome, so the picture can be looked at and sent.
-# It prints what it measured for each option: the way's length, the easy way's length and steepest slope (the rule is
-# 13 degrees), the highest climb in one go (the rook's limit is 6.7 m), and where the way passes over itself (floors
-# stacked less than 9 m apart can be dropped between: say what stops that).
+# It prints what it measured for each option: the way's length, the highest climb in one go (the rook's limit is 6.7 m,
+# 65 % of it 4.4 m), every leg of the easy way steeper than 13 degrees, and every place the way passes again within 3 m
+# in the plan - over itself (floors stacked less than 9 m apart can be dropped between: say what stops that) or beside
+# itself on one level (say what keeps a pawn from stepping across).
 #
 # Section frame: x east, y up, z north (the way in), metres. The JSON's fields are described in the skill's
 # references/visuals.md; example_options.json next to this file is a whole sheet.
@@ -95,9 +96,17 @@ def wrap(s, size, limit):
     return lines
 
 
+UNKNOWN = set()
+
+
 def colour(name, default="stone"):
     name = name or default
-    return name if name.startswith("#") else PALETTE.get(name, PALETTE[default])
+    if name.startswith("#"):
+        return name
+    if name not in PALETTE:
+        UNKNOWN.add(name)
+        return PALETTE[default]
+    return PALETTE[name]
 
 
 def extent(shape):
@@ -123,22 +132,45 @@ def slope(a, b):
     return math.degrees(math.atan2(abs(b[1] - a[1]), max(math.hypot(b[0] - a[0], b[2] - a[2]), 1e-6)))
 
 
-def crossings(way):
-    # where two legs of the way cross in the plan: (x, z, the lower height, the higher height)
-    found = []
-    for i in range(len(way) - 1):
-        for j in range(i + 2, len(way) - 1):
-            a, b, c, d = way[i], way[i + 1], way[j], way[j + 1]
-            r, s = (b[0] - a[0], b[2] - a[2]), (d[0] - c[0], d[2] - c[2])
-            den = r[0] * s[1] - r[1] * s[0]
-            if abs(den) < 1e-9:
-                continue
-            t = ((c[0] - a[0]) * s[1] - (c[2] - a[2]) * s[0]) / den
-            u = ((c[0] - a[0]) * r[1] - (c[2] - a[2]) * r[0]) / den
-            if 0.0 < t < 1.0 and 0.0 < u < 1.0:
-                ya, yc = a[1] + (b[1] - a[1]) * t, c[1] + (d[1] - c[1]) * u
-                found.append((a[0] + r[0] * t, a[2] + r[1] * t, min(ya, yc), max(ya, yc)))
-    return found
+def passes_again(way, step=1.0, near=3.0, apart=14.0, spread=9.0):
+    # Where the way comes back within `near` metres of itself in the plan (crossing, stacked along one line or running
+    # beside itself): the way is sampled every `step` metres, and samples less than `apart` metres apart along the way
+    # are neighbours and do not count. Returns two lists of stretches - where it passes over itself, and where it comes
+    # back on the same level - each (x, z, the lower height, the higher height, the stretch's length) at its tightest.
+    pts, run = [], 0.0
+    for a, b in zip(way, way[1:]):
+        d = math.sqrt(sum((b[i] - a[i]) ** 2 for i in range(3)))
+        n = max(1, int(d / step))
+        for k in range(n):
+            t = k / float(n)
+            pts.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, run + d * t))
+        run += d
+    pts.append((way[-1][0], way[-1][1], way[-1][2], run))
+    over, beside = {}, {}                 # a 2 m grid cell of the plan -> the tightest place found in it
+    for i, p in enumerate(pts):
+        for q in pts[i + 1:]:
+            if q[3] - p[3] >= apart and math.hypot(p[0] - q[0], p[2] - q[2]) <= near:
+                gap, x, z = abs(p[1] - q[1]), (p[0] + q[0]) / 2.0, (p[2] + q[2]) / 2.0
+                cells = beside if gap < 1.0 else over
+                cell = (round(x / 2.0), round(z / 2.0))
+                if cell not in cells or gap < cells[cell][0]:
+                    cells[cell] = (gap, x, z, min(p[1], q[1]), max(p[1], q[1]))
+    return groups(over, spread), groups(beside, spread)
+
+
+def groups(cells, spread):
+    # Places within `spread` metres of one another are one stretch: (its tightest place x, z, lower, higher, its length).
+    left, out = list(cells.values()), []
+    while left:
+        grown, edge = [left.pop()], True
+        while edge:
+            edge = [r for r in left if any(math.hypot(r[1] - g[1], r[2] - g[2]) <= spread for g in grown)]
+            left = [r for r in left if r not in edge]
+            grown += edge
+        tight = min(grown)
+        span = max(math.hypot(a[1] - b[1], a[2] - b[2]) for a in grown for b in grown)
+        out.append((tight[1], tight[2], tight[3], tight[4], span))
+    return sorted(out, key=lambda g: (g[1], g[0]))
 
 
 def measure(option):
@@ -151,9 +183,10 @@ def measure(option):
             best = max(best, climb)
         else:
             climb = 0.0
-    steep = max([slope(a, b) for a, b in zip(easy, easy[1:])] or [0.0])
+    steep = [(slope(a, b), a, b) for a, b in zip(easy, easy[1:]) if slope(a, b) > EASY_SLOPE + 0.05]
     return {"way": total, "easy": length(easy)[0] if easy else 0.0, "top": max(p[1] for p in way), "exit": way[-1][1],
-            "climb": best, "easy_slope": steep, "cross": crossings(way)}
+            "climb": best, "easy_steep": steep, "easy_slope": max([slope(a, b) for a, b in zip(easy, easy[1:])] or [0.0]),
+            "again": passes_again(way)}
 
 
 # ---------------------------------------------------------------- read
@@ -171,7 +204,7 @@ ROOF = max(max(o["room"].get("ceiling", 0.0), o["_m"]["top"] + 5.0) for o in opt
 S = min(4.6, 470.0 / (X_MAX - X_MIN), 640.0 / (Z_MAX - Z_MIN))          # pixels per metre, every option alike
 COL_W = max((X_MAX - X_MIN) * S, 380.0)
 PITCH = COL_W + 55.0
-W = int(40 + PITCH * len(options) - 15)
+W = int(max(40 + PITCH * len(options) - 15, 80 + width_of(data.get("title", ""), 21), 780))      # room for the head and the legend
 bands = data.get("bands")
 if not bands:
     step = max(Y_MAX, 3.0) / 3.0
@@ -285,6 +318,8 @@ for k, o in enumerate(options):
 
     # ---- the elevation: looking north the plan's x runs across, looking west its z does (north to the right)
     cut = o.get("cut") or {}
+    if cut.get("look", "north") not in ("north", "west"):
+        print("option %d: cut.look is %r - only \"north\" and \"west\" are known, drawn as north" % (k + 1, cut.get("look")))
     west = cut.get("look") == "west"
     u0, u1 = (Z_MIN, Z_MAX) if west else (X_MIN, X_MAX)
     k_u = min(S, COL_W / (u1 - u0))
@@ -314,8 +349,8 @@ for k, o in enumerate(options):
             box(X0 + (a - u0) * k_u, sy(y1), (b - a) * k_u, (y1 - y0) * S, "none", colour(t.get("fill"), "copper"), 1.2, 'stroke-dasharray="5 4"')
         else:
             box(X0 + (a - u0) * k_u, sy(y1), (b - a) * k_u, (y1 - y0) * S, colour(t.get("fill")), DARK, 0.9, 'fill-opacity="0.72"')
-        if t.get("label"):
-            names.append((y1 - y0, X0 + ((a + b) / 2.0 - u0) * k_u, sy(y1) - 4, t["label"].split(" — ")[0].split(" (")[0]))
+        if t.get("cut_label") or t.get("label"):
+            names.append((y1 - y0, X0 + ((a + b) / 2.0 - u0) * k_u, sy(y1) - 4, t.get("cut_label") or t["label"].split(" (")[0]))
     placed = []
     for _, cx, cy, s in sorted(names, reverse=True):           # the tall things' names first; a name that would sit on another is left out
         half = width_of(s, 9) / 2.0 + 3
@@ -391,15 +426,28 @@ io.open(target, "w", encoding="utf-8", newline="\n").write("\n".join(svg) + "\n"
 # ---------------------------------------------------------------- what was measured
 for k, o in enumerate(options):
     m = o["_m"]
-    print("option %d: way %.0f m, top %.1f m, exit at %.1f m, highest climb in one go %.1f m%s" % (
-        k + 1, m["way"], m["top"], m["exit"], m["climb"], " (over the rook's %.1f m: give it a place to stand or a ride)" % ROOK_CLIMB if m["climb"] > ROOK_CLIMB else ""))
+    note = ""
+    if m["climb"] > ROOK_CLIMB:
+        note = "  <-- over the rook's %.1f m: give it a place to stand or a ride" % ROOK_CLIMB
+    elif m["climb"] > ROOK_CLIMB * 0.65 + 0.05:
+        note = "  <-- over 65 %% of the rook's %.1f m: tight for a rook" % ROOK_CLIMB
+    print("option %d: way %.0f m, top %.1f m, exit at %.1f m, highest climb in one go %.1f m%s" % (k + 1, m["way"], m["top"], m["exit"], m["climb"], note))
     if o.get("easy"):
-        print("          easy way %.0f m, steepest %.1f deg%s" % (m["easy"], m["easy_slope"], "  <-- over %.0f deg: not a walk" % EASY_SLOPE if m["easy_slope"] > EASY_SLOPE + 0.05 else ""))
+        print("          easy way %.0f m, steepest %.1f deg" % (m["easy"], m["easy_slope"]))
+        for deg, a, b in m["easy_steep"]:
+            print("          easy way from (%g, %g, %g) to (%g, %g, %g): %.1f deg  <-- over %.0f deg: not a walk" % (a[0], a[1], a[2], b[0], b[1], b[2], deg, EASY_SLOPE))
     else:
         print("          no easy way drawn  <-- say where it goes")
-    for x, z, lo, hi in m["cross"]:
-        print("          the way passes over itself at (%.0f, %.0f): %.1f m above %.1f m%s" % (
-            x, z, hi, lo, "" if hi - lo >= FALL_RULE else "  <-- less than %.0f m apart: say what stops a drop to the lower floor" % FALL_RULE))
+    over, beside = m["again"]
+    for x, z, lo, hi, span in over:
+        print("          the way passes over itself near (%.0f, %.0f)%s: %.1f m above %.1f m%s" % (
+            x, z, " for about %.0f m" % span if span >= 6.0 else "", hi, lo,
+            "" if hi - lo >= FALL_RULE else "  <-- less than %.0f m apart: say what stops a drop to the lower floor" % FALL_RULE))
+    for x, z, lo, hi, span in beside:
+        print("          the way comes back beside itself near (%.0f, %.0f)%s at %.1f m  <-- say what keeps a pawn from stepping across" % (
+            x, z, " for about %.0f m" % span if span >= 6.0 else "", lo))
+if UNKNOWN:
+    print("unknown colour names, drawn as the default: " + ", ".join(sorted(UNKNOWN)))
 print("drawn %s (%d x %d)" % (target, W, H))
 
 if "--png" in sys.argv[3:]:

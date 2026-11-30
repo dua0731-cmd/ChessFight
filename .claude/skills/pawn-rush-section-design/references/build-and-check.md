@@ -2,6 +2,20 @@
 
 설계서에 "이 구성으로 진행"을 받은 뒤의 일이다. 본보기 코드: 대연회장(`GrandBanquetHallBuilder` + `.Course`, `BanquetMovers`, `BanquetDevices`, `BanquetLooseChandeliers`, 점검 `GrandBanquetHallValidation`)과 룩 성벽길(`RookRampartBuilder` + `.Devices` + `.Course`, `RookRampartMovers`, 점검 `RookRampartValidation`).
 
+## 이름 짓기
+
+장소의 영어 이름 하나를 정해 네 가지 꼴로 쓴다. 장소 문서에 영어 이름이 없으면 뜻을 그대로 옮기고(왕궁 주방 → Royal Kitchen), 처음 쓸 때 사용자에게 한 번 알린다.
+
+| 어디에 | 꼴 | 본보기(대연회장) | 본보기(룩 성벽길) |
+| --- | --- | --- | --- |
+| 프리팹 · 클래스 | 붙여 쓴 대문자 꼴 | `Mid_2-4_GrandBanquetHall`, `GrandBanquetHallBuilder` | `Early_1-5_RookRampart`, `RookRampartBuilder` |
+| `ArtSource/PawnRush/` 폴더 | 붙여 쓴 대문자 꼴(짧게) | `BanquetHall/` | `RookRampart/` |
+| 그 폴더의 스크립트 · 자료 | 짧은 소문자 낱말 + `_` | `banquet_layout.py`, `banquet_options_sketch.py` | `rampart_layout.py` |
+| `Docs/PawnRush/` 문서 | `PAWN_RUSH_` + 대문자와 밑줄 | `PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md` | `PAWN_RUSH_ROOK_RAMPART_DESIGN_v0.1.md` |
+| 그림 | `Docs/PawnRush/Mockups/R<번호>_<대문자 꼴>….svg` | `R805_BanquetHall_Options.svg` | `R843_RookRampart.svg` |
+
+프리팹 이름 앞의 칸과 번호(`Early_1-5`, `Mid_2-4`, `Late_3-2`)는 `existing-sections.md`의 규칙으로 정한다.
+
 ## 프리팹과 빌더
 
 - 프리팹은 **뿌리만** 있다: `Assets/Prefabs/PawnRushSections/<칸>_<번호>_<이름>.prefab`(예: `Mid_2-4_GrandBanquetHall`, `Early_1-5_RookRampart`)에 `PawnRushSection`과 `<이름>Section`만. Play 때 `<이름>Section.Awake`가 `<이름>Builder.Build`를 불러 `Content`를 코드로 짓는다. 프리팹의 `exit` 값은 빌더가 정한 출구와 같게 적어 둔다(크기를 바꾸면 같이 고친다 — R866에서 빠뜨릴 뻔했다).
