@@ -197,7 +197,7 @@ FBX는 Blender (x, y, z)를 Unity (−x, z, −y)로 들여온다([PITFALLS §24
 
 | 무엇 | 어디 |
 |---|---|
-| 모델 | `Assets/Resources/PawnRushGarden/PawnRushRoyalWaterGarden.fbx`(Git LFS, 약 5 MB, 메시 419 · 빈 물체 5 · 재질 26) |
+| 모델 | `Assets/Resources/PawnRushGarden/PawnRushRoyalWaterGarden.fbx`(Git LFS, 약 5 MB, 메시 419 · 빈 물체 5 · 재질 26) — **R961(11-30) 용량 정리 때 폴더째 삭제**: 지금 정원은 `PawnRushGardenConcept` 키트로 짓고 이 모델은 코드 · 씬 어디서도 읽지 않았다. 꺼내려면 `git checkout 3f06ec13 -- Assets/Resources/PawnRushGarden` |
 | 가져오기 설정(`.meta`) | 도서관 환경 FBX 설정을 바탕으로: 재질 내장(`materialImportMode: 1`, 도서관 벽과 같은 방식), 애니메이션 없음. **배율 1 · 단위 변환 켬**(이 FBX는 미터 단위 `UnitScaleFactor 100`; 도서관 FBX는 센티미터라 배율 0.01 · 단위 변환 끔), 메시 읽기 켬(Play 때 지어도 MeshCollider가 붙게) |
 | 짓는 코드 | `Course01v4Builder.RoyalGarden.cs`(`RoyalGarden(b)`), 구역 목록 `Course01v4Builder.Zones.cs`(`E`, `G`), `SeoungTestCourse.Version` 8 → 9 |
 | 자리 | 시험 씬이 구역을 x 방향 한 줄에 80 m 간격으로 세우므로 도서관(E)의 동쪽 80 m 옆. 남쪽 끝이 z 0 |

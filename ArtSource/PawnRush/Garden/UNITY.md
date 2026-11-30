@@ -32,6 +32,8 @@ Same files (`RoyalWaterGarden.fbx` / `_Motion.json`), now the v26 content: 528 m
 
 # Unity garden: fixed file names (R282)
 
+> **R961 (2026-11-30):** `Assets/Resources/PawnRushGarden/` was removed in the size cleanup. The game builds the garden from the `PawnRushGardenConcept` kit and nothing read these models any more. The `.meta` that export scripts used as their template now lives at `ArtSource/Common/ModelImportTemplate.fbx.meta`. Older `.blend` versions (v10 - v32) and the review renders in this folder went too; v33 is the source. To get any of it back: `git checkout 3f06ec13 -- <path>`.
+
 From R282 the garden lives at `Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx` and `RoyalWaterGarden_Motion.json` (the v25 content, GUIDs kept). Future exports overwrite these two files instead of adding `_v2x` copies, so a pulled scene never points at a deleted model. `export_unity_v25.py` / `check_unity_export_v25.py` already use the fixed names.
 
 # Unity garden v25 (R281)
