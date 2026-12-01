@@ -76,7 +76,7 @@ namespace ChessFight.RagdollLab.Editor
                 var keys = new LegacyMoveInputSource();
                 EmoteKeys.EditorPress(2);
                 int first = keys.Read().Emote, again = keys.Read().Emote;
-                Check("E1 Ctrl+2 (the editor's forwarding) reaches the pawn's keys as slot 2, once for every reader in that frame",
+                Check("EM1 Ctrl+2 (the editor's forwarding) reaches the pawn's keys as slot 2, once for every reader in that frame",
                       first == 2 && again == 2, "read " + first + ", then " + again);
             });
             Add("emotes: the key is not kept", 0.15f, () =>
@@ -86,14 +86,14 @@ namespace ChessFight.RagdollLab.Editor
                 GameSettings.PointerTaken = true;   // a screen that holds the mouse: the skill tree, the promotion choice
                 EmoteKeys.EditorPress(1);
                 int held = keys.Read().Emote;
-                Check("E2 the next frame has no emote key, and none comes through while a screen holds the mouse",
+                Check("EM2 the next frame has no emote key, and none comes through while a screen holds the mouse",
                       later == 0 && held == 0, "next frame " + later + ", with the mouse taken " + held);
             });
             Add("emotes: a blocked key is dropped", 0.15f, () =>
             {
                 GameSettings.PointerTaken = false;
                 int after = new LegacyMoveInputSource().Read().Emote;
-                Check("E3 a key pressed while the mouse was held does not come later", after == 0, "read " + after);
+                Check("EM3 a key pressed while the mouse was held does not come later", after == 0, "read " + after);
                 stand = Pawn.Hips.position;
                 startedBefore = GameEmotes.Started;
             });
@@ -132,16 +132,16 @@ namespace ChessFight.RagdollLab.Editor
                     if (on) played++;
                     else missed += " " + one.piece + "/" + one.slot;
                     if (one.piece == PieceKind.Pawn || emote == EmoteSlots.Rage)
-                        EmotePicture("6" + (int)one.piece + "_emote_" + one.piece.ToString().ToLowerInvariant() + "_" + emote, Pawn);
+                        EmotePicture("8" + (int)one.piece + "_emote_" + one.piece.ToString().ToLowerInvariant() + "_" + emote, Pawn);
                 });
             }
             Add("emotes: the pieces", 0.1f, () =>
             {
-                Check("E4 every piece plays its emotes from Ctrl+n (the pawn every key, the others the free one and the rage)",
+                Check("EM4 every piece plays its emotes from Ctrl+n (the pawn every key, the others the free one and the rage)",
                       played == tried && tried == cases.Count && GameEmotes.Started - startedBefore == tried && emoteMoments == tried,
                       played + " of " + tried + " played" + (missed.Length > 0 ? ", not:" + missed : "") + ", " + (GameEmotes.Started - startedBefore)
                       + " started, " + emoteMoments + " moments");
-                Check("E5 the pawn stood where it was through them (the emote only draws)", Flat(Pawn.Hips.position - stand).magnitude < 0.5f,
+                Check("EM5 the pawn stood where it was through them (the emote only draws)", Flat(Pawn.Hips.position - stand).magnitude < 0.5f,
                       "moved " + F(Flat(Pawn.Hips.position - stand).magnitude) + " m");
                 GameEmotes.Stop(Pawn);
                 Pawn.SetPiece(PieceKind.King);
@@ -150,7 +150,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 int before = emoteMoments;
                 Command(SlotOf(EmoteSlots.Basic));
-                Check("E6 the king has no emotes: nothing starts", !Emoting(Pawn) && emoteMoments == before, "moments " + (emoteMoments - before));
+                Check("EM6 the king has no emotes: nothing starts", !Emoting(Pawn) && emoteMoments == before, "moments " + (emoteMoments - before));
                 Pawn.SetPiece(PieceKind.Pawn);
             });
             Add("emotes: the dance", 0.9f, () => Command(SlotOf(EmoteSlots.Joy)));
@@ -159,19 +159,19 @@ namespace ChessFight.RagdollLab.Editor
                 bool dancing = PawnEmote(Pawn) == PawnEmoteId.HopDance;
                 bool hidden = Pawn.skin != null && !Pawn.skin.enabled;
                 Spawner.MoveTo(Pawn.Hips.position - Vector3.up * Pawn.standHeight + Spawner.StartRotation * Vector3.forward * 1.5f, Spawner.StartRotation);
-                Check("E7 the dance goes on past its round until the pawn moves (the pawn's own drawing hidden meanwhile)", dancing && hidden,
+                Check("EM7 the dance goes on past its round until the pawn moves (the pawn's own drawing hidden meanwhile)", dancing && hidden,
                       "dancing " + dancing + ", own drawing hidden " + hidden);
             });
             Add("emotes: ended", 0.4f, () =>
             {
-                Check("E8 moved, the emote is gone and the pawn is drawn again", !Emoting(Pawn) && Pawn.skin != null && Pawn.skin.enabled, "");
+                Check("EM8 moved, the emote is gone and the pawn is drawn again", !Emoting(Pawn) && Pawn.skin != null && Pawn.skin.enabled, "");
             });
             Add("emotes: a jump's moment ends one", 1.2f, () => Command(SlotOf(EmoteSlots.Taunt)));
             Add("emotes: a jump's moment", 0.4f, () =>
             {
                 bool on = Emoting(Pawn);
                 RagdollPawn.RaiseSkillFx(new SkillFxEvent { kind = SkillFxKind.CourseJump, by = Pawn, at = Pawn.Hips.position });
-                Check("E9 another moment of the pawn's (a jump, a skill, a hit) ends its emote on every screen", on && !Emoting(Pawn), "playing before " + on);
+                Check("EM9 another moment of the pawn's (a jump, a skill, a hit) ends its emote on every screen", on && !Emoting(Pawn), "playing before " + on);
                 RagdollPawn.SkillFx -= CountEmote;
             });
         }
@@ -211,23 +211,23 @@ namespace ChessFight.RagdollLab.Editor
             {
                 var other = OtherPawn;
                 int told = SentEmotes(sentFrom, YardWire.EmoteShown, Other, EmoteSlots.Pack(PieceKind.Pawn, EmoteSlots.Taunt), out bool reliable);
-                Check("EN1 another player's emote key: this PC (which runs the yard) plays it on its pawn and tells its PC, reliably",
+                Check("EMN1 another player's emote key: this PC (which runs the yard) plays it on its pawn and tells its PC, reliably",
                       PawnEmote(other) == PawnEmoteId.FistPump && told == 1 && reliable,
                       "playing " + PawnEmote(other) + ", told " + told + (reliable ? "" : " (not reliably)"));
-                EmotePicture("67_emote_online_other_fist_pump", other);
+                EmotePicture("87_emote_online_other_fist_pump", other);
                 sentFrom = fake.Sent.Count;
                 Command(SlotOf(EmoteSlots.Basic));   // this PC's own basic emote key
             });
             Add("the online yard: this PC's emote is told", 0.4f, () =>
             {
                 int told = SentEmotes(sentFrom, YardWire.EmoteShown, Me, EmoteSlots.Pack(PieceKind.Pawn, EmoteSlots.Basic), out bool reliable);
-                Check("EN2 this PC's own emote is told to the other player's PC", PawnEmote(Pawn) == PawnEmoteId.March && told == 1 && reliable,
+                Check("EMN2 this PC's own emote is told to the other player's PC", PawnEmote(Pawn) == PawnEmoteId.March && told == 1 && reliable,
                       "playing " + PawnEmote(Pawn) + ", told " + told);
                 stepStart = Time.time;
             });
             Add("the online yard: walking off ends it there", 0f, () =>
             {
-                Check("EN3 the other player walking off ends its emote", !Emoting(OtherPawn), "");
+                Check("EMN3 the other player walking off ends its emote", !Emoting(OtherPawn), "");
                 GameEmotes.Stop(Pawn);
             }, () => { Feed(new Vector2(0f, 1f), WalkYaw); return Time.time - stepStart > 0.9f; }, 3f);
         }
@@ -242,9 +242,9 @@ namespace ChessFight.RagdollLab.Editor
             });
             Add("the online yard: it plays here", 0.4f, () =>
             {
-                Check("EN4 with another PC simulating, the emote it tells plays on this PC's own pawn (drawn from its packets)",
+                Check("EMN4 with another PC simulating, the emote it tells plays on this PC's own pawn (drawn from its packets)",
                       Pawn.NetworkPuppet && PawnEmote(Pawn) == PawnEmoteId.HopDance, "puppet " + Pawn.NetworkPuppet + ", playing " + PawnEmote(Pawn));
-                EmotePicture("68_emote_online_told_hop_dance", Pawn);
+                EmotePicture("88_emote_online_told_hop_dance", Pawn);
                 sentFrom = fake.Sent.Count;
                 // This PC's last key as the course read it (YardSeat.Emote), sent the way YardNet sends it.
                 Yard.Local.Emote = (byte)EmoteSlots.Count;
@@ -254,7 +254,7 @@ namespace ChessFight.RagdollLab.Editor
             Add("the online yard: this PC's key goes as an ask", 0.1f, () =>
             {
                 int asked = SentEmotes(sentFrom, YardWire.EmoteAsk, Me, EmoteSlots.Count, out bool reliable);
-                Check("EN5 with another PC simulating, this PC's emote key goes to it as an ask (reliably)", asked == 1 && reliable, "asked " + asked);
+                Check("EMN5 with another PC simulating, this PC's emote key goes to it as an ask (reliably)", asked == 1 && reliable, "asked " + asked);
                 GameEmotes.Stop(Pawn);
                 // This PC simulates again (the other player's PC left the role).
                 fake.Owner = Me;
