@@ -47,6 +47,8 @@ namespace ChessFight.RagdollLab.Editor
         static bool shotCrouch, shotLeap, shotLanding, shotSettle;
         static float lowest = float.MaxValue, highest = float.MinValue, clearanceWorst = float.MaxValue, rimWorst;
         static bool watchFlight;
+        // R969: the flying lesson is shown on a PC's first ride only; this PC's own flag is put back at the end.
+        static bool coachFlagHad, coachFlagWas, coachFlagSet;
 
         sealed class Step
         {
@@ -450,6 +452,11 @@ namespace ChessFight.RagdollLab.Editor
                 if (e0 != null)
                 {
                     YardEagle.AutoBoardForTest = true;   // R882: the ring's use key, which nobody presses here
+                    // R969: as a PC that has never flown (its own flag is put back in Finish).
+                    coachFlagHad = GameSettings.Has(YardFlightCoach.DoneKey);
+                    coachFlagWas = GameSettings.Bool(YardFlightCoach.DoneKey, false);
+                    coachFlagSet = true;
+                    GameSettings.SetBool(YardFlightCoach.DoneKey, false);
                     Put(e0.RingCentre, e0.Perch.yaw + 180f);
                 }
             });
@@ -544,6 +551,17 @@ namespace ChessFight.RagdollLab.Editor
                 var e = Eagle(0);
                 Check("F17 the moat's inner wall is not flown through (R873)", e.Position.y < L.RimTopY && e.Position.z < -LabLayout.MainHalfSize - 0.3f,
                       "at " + V(e.Position) + " (the main floor's south side at z " + F(-LabLayout.MainHalfSize) + ")");
+                // R969: down in the moat east of the balance beam, flying west under it.
+                e.PlaceForTest(new Vector3(8f, -4f, -23f), 270f);
+                Look(270f, L.LevelPitch);
+                e.DriveForTest(new Vector2(0f, 1f));
+            });
+            Add("under the balance beam", 3.5f, () =>
+            {
+                var e = Eagle(0);
+                // Before R969 it stopped east of the beam at about x 1.7 (half the beam, the body, MoatWallReach).
+                Check("F18 the balance beam over the moat is flown under, no unseen wall there (R969)", e.Position.x < -LabLayout.BeamWidth * 0.5f - L.BodyRadius - 0.5f && e.Position.y < L.RimTopY,
+                      "at " + V(e.Position) + " (the beam at x 0, z " + F(LabLayout.BeamEndZ) + " .. " + F(LabLayout.BeamStartZ) + ")");
                 // R874: the motions one by one, a picture of each (the eagle over the yard, flown by the check's keys).
                 e.PlaceForTest(new Vector3(-10f, 10f, -2f), 90f);
                 Look(90f, L.LevelPitch);
@@ -1089,6 +1107,14 @@ namespace ChessFight.RagdollLab.Editor
         {
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P9 errors logged in Play", errors.Count == 0, errors.Count.ToString());
+            if (coachFlagSet)
+            {
+                // R969: after the rides, the lesson is not shown again on this PC (the next ride starts without it).
+                Check("C2 the flying lesson is shown on the first ride only: remembered once it was flown", !YardFlightCoach.AlwaysShow
+                      && GameSettings.Bool(YardFlightCoach.DoneKey, false), "always " + YardFlightCoach.AlwaysShow + ", done " + GameSettings.Bool(YardFlightCoach.DoneKey, false));
+                if (coachFlagHad) GameSettings.SetBool(YardFlightCoach.DoneKey, coachFlagWas);
+                coachFlagSet = false;
+            }
             int bad = failures.Count + SessionState.GetInt(EditBadKey, 0);
             Log("");
             Log("Practice yard result: " + (bad == 0 ? "PASS" : "FAIL (" + bad + ")"));

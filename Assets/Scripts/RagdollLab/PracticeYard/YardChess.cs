@@ -128,6 +128,9 @@ namespace ChessFight.RagdollLab
             return Mathf.FloorToInt(r) * 8 + Mathf.FloorToInt(f);
         }
 
+        // How the piece on a square stands (Piece: White faces north, Black south); a piece carried turns and is set back so.
+        Quaternion Facing(int square) => position != null && position.Sq[square] < 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+
         static string LevelName(int level) => level <= ChessEngine.Easy ? Loc.T("하") : level == ChessEngine.Medium ? Loc.T("중") : Loc.T("상");
 
         // The pieces set out and nobody playing: the board as it waits to be asked about.
@@ -170,6 +173,8 @@ namespace ChessFight.RagdollLab
         {
             foreach (var p in pieces.Values) if (p != null) Destroy(p.gameObject);
             pieces.Clear();
+            heldThere = -1;   // R968: a piece another player held up is made anew on its square
+            holder = 0;
             if (position == null) return;
             for (int i = 0; i < 64; i++)
                 if (position.Sq[i] != 0) pieces[i] = Piece(position.Sq[i], SquareCentre(i));
@@ -189,10 +194,11 @@ namespace ChessFight.RagdollLab
             if (selected >= 0 && pieces.TryGetValue(selected, out var p) && p != null)
             {
                 p.position = SquareCentre(selected);
-                p.rotation = Quaternion.identity;
+                p.rotation = Facing(selected);
                 bounces.Add(new Bounce { t = p, since = Time.time });
                 Cue(PieceKnock, .5f, 1f);   // R899: set back down where it was
             }
+            if (selected >= 0) SendHold(-1);   // R968: the others see it put back
             selected = -1;
             targets.Clear();
             FxPutBack();
@@ -236,6 +242,7 @@ namespace ChessFight.RagdollLab
                 if (square < 0) Deselect();
                 else FxCarry(carried, at, now);
             }
+            CarryHeld(now);   // R968: the other player's piece, over its pawn
             bool free = Application.isFocused && !GameMenu.IsOpen && !ChatBox.KeysHeld && !SettingsWindow.IsOpen && !NameScreen.Showing;
             bool grab = free && GameSettings.Held(GameKey.Grab);
             bool pressed = grab && !grabWas;
@@ -435,6 +442,7 @@ namespace ChessFight.RagdollLab
                 }
                 Paint();
                 FxPicked(square);
+                SendHold(square);   // R968: the others see it picked up and carried
                 hud?.Notice(targets.Count > 0 ? Loc.T("빛나는 칸으로 가서 내려놓으세요") : Loc.T("이 기물은 지금 갈 곳이 없어요"), 2f);
                 return;
             }

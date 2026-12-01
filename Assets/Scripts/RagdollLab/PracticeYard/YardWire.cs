@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
     /// <summary>A word of the yard's two-player chess game (R896, YardChess.Duel.cs says what each kind means).</summary>
     public struct ChessNote
     {
-        public const byte Seek = 1, SeekOff = 2, Join = 3, Board = 4, Move = 5, Leave = 6;
+        public const byte Seek = 1, SeekOff = 2, Join = 3, Board = 4, Move = 5, Leave = 6, Hold = 7;
         public byte kind, end;
         public ulong a, b;
         public ushort ply;

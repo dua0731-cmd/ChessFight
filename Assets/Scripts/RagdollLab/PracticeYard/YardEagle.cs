@@ -628,9 +628,17 @@ namespace ChessFight.RagdollLab
         {
             Vector3 at = pos + step + step.normalized * L.MoatWallReach;
             int n = Physics.RaycastNonAlloc(new Vector3(at.x, L.CeilingY + 2f, at.z), Vector3.down, hits, 80f, ~0, QueryTriggerInteraction.Ignore);
-            float under = pos.y - L.BodyRadius;
+            float under = pos.y - L.BodyRadius, over = pos.y + L.BodyRadius;
             for (int i = 0; i < n; i++)
-                if (!Moves(hits[i].collider) && !Mine(hits[i].collider) && hits[i].point.y > under) return true;
+            {
+                var c = hits[i].collider;
+                if (Moves(c) || Mine(c) || hits[i].point.y <= under) continue;
+                // R969 (user 12-01, a picture from the moat: "여기 투명벽"): something wholly over the body - the balance
+                // beam across the south moat, 0.6 m with nothing under it - is flown under, not a wall. (The floors'
+                // own boxes reach down to the moat's floor through PracticeYardCourse.BuildUnseenWalls, so they still shut.)
+                if (c.bounds.min.y > over) continue;
+                return true;
+            }
             return false;
         }
 
