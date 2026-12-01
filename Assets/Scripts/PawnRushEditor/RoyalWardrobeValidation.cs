@@ -21,9 +21,10 @@ namespace ChessFight.PawnRush.Editor
     //         (E3), that no mover is nested and none carries two shells (E4), the section checks (SectionValidator, E5), and
     //         that the silk slide is one surface with neither a slot nor a step between its parts (E6).
     //   Play  the wardrobe alone in Play Mode, the shared clock frozen at chosen times: every mover is kinematic and stands
-    //         where RoyalWardrobeRules says for that time and seed (P1-P5), no error is logged (P9), and pictures are taken.
-    // THE STAGE: act 1 (the doorway, the silk way, the shears, the ironing board, the slide) has its machines; acts 2 and 3
-    // are floors only, so the section checks' findings north of the lower landing are listed as expected and are not failures.
+    //         where RoyalWardrobeRules says for that time and seed (P1-P8), no error is logged (P9), and pictures are taken.
+    // THE STAGE (R968): acts 1 and 2 (the doorway, the silk way, the shears, the ironing board, the slide; the robe rails,
+    // the music box, the pearls) have their machines; act 3 is floors only, so the section checks' findings north of the
+    // terraces' foot are listed as expected and are not failures.
     // Every timing and layout number comes from RoyalWardrobeRules or from the built geometry; the tolerances are the
     // checks' own. Not a play test with people and not online.
     [InitializeOnLoad]
@@ -45,8 +46,10 @@ namespace ChessFight.PawnRush.Editor
         const float Settle = 1f, RuntimeLimit = 600f, PoseTolerance = .03f;
         // The builder's own sizes the poses are read against (RoyalWardrobeBuilder's private constants).
         const float TileThick = .3f, PinSunk = .2f, StowedDrop = 40f;
-        // North of this the machines are not built yet at this stage (the lower landing's north side).
-        static float StageNorth => (float)R.LowZ1 + .5f;
+        // North of this the machines are not built yet at this stage (the terraces' foot).
+        static float StageNorth => (float)R.TerraceZ0 + .5f;
+        // More of the builder's own sizes: how far a drum pin's middle stands out of the drum, and the pin's height.
+        const float DrumPinOut = .25f, DrumPinRise = .12f;
 
         static readonly List<string> failures = new List<string>(), errors = new List<string>(), expected = new List<string>();
         static readonly Queue<Action> pictures = new Queue<Action>();
@@ -56,7 +59,7 @@ namespace ChessFight.PawnRush.Editor
         static int phase, shot, waitedSteps;
         static double beganAt, phaseAt, playRequestedAt, editorIdleAt, heldAt;
         static float waitFrom;
-        static bool stopping;
+        static bool stopping, posed;
 
         static RoyalWardrobeValidation()
         {
@@ -70,7 +73,7 @@ namespace ChessFight.PawnRush.Editor
         static void Header(string mode, string what)
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "R967 royal wardrobe, " + mode + " checks (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "R968 royal wardrobe, " + mode + " checks (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "): " + what + "\n");
         }
 
@@ -95,7 +98,7 @@ namespace ChessFight.PawnRush.Editor
             Log("");
             if (expected.Count > 0)
             {
-                Log(expected.Count + " finding(s) expected at this stage (acts 2 and 3 are floors only):");
+                Log(expected.Count + " finding(s) expected at this stage (act 3 is floors only):");
                 foreach (var e in expected) Log("  " + e);
             }
             Log("Royal wardrobe " + mode + " result: " + (failures.Count == 0 ? "PASS" : "FAIL (" + failures.Count + ")"));
@@ -222,38 +225,63 @@ namespace ChessFight.PawnRush.Editor
             Check(Count<WardrobeMover>("RW shear blade ") == 2, "E2 " + Count<WardrobeMover>("RW shear blade ") + " shear blades, 2 wanted");
             Check(Count<WardrobeMover>("RW pin ") == pins, "E2 " + Count<WardrobeMover>("RW pin ") + " pins, " + pins + " wanted");
             Check(Count<WardrobeMover>("RW iron ") == irons, "E2 " + Count<WardrobeMover>("RW iron ") + " irons, " + irons + " wanted");
-            Check(Count<WardrobeMover>() == tiles + bolts + 2 + pins + irons, "E2 " + Count<WardrobeMover>() + " movers in all, " + (tiles + bolts + 2 + pins + irons) + " wanted");
-            Check(Count<YardImpact>() == bolts + pins + irons, "E2 " + Count<YardImpact>() + " hit shells, " + (bolts + pins + irons) + " wanted (a bolt, a pin, an iron each)");
+            // Act 2: two rails of hangers and robes, the travelling brush, the comb, the drum's pins and key, the dancers, the pearls.
+            int robes = 2 * R.RobeCount, teeth = R.TeethCount, dancers = R.DancerCount, drumPins = R.Songs[0].Length;
+            int pearls = R.ClusterCount * (R.ClusterPearls[0] + R.ClusterPearls[1]);
+            Check(Count<WardrobeMover>("RW hanger ") == robes, "E2 " + Count<WardrobeMover>("RW hanger ") + " hangers, " + robes + " wanted");
+            Check(Count<WardrobeMover>("RW robe ") == robes, "E2 " + Count<WardrobeMover>("RW robe ") + " robes, " + robes + " wanted");
+            Check(Count<Collider>("Climb robe ") == robes, "E2 " + Count<Collider>("Climb robe ") + " robes to climb, " + robes + " wanted");
+            Check(Count<WardrobeMover>("RW comb tooth ") == teeth, "E2 " + Count<WardrobeMover>("RW comb tooth ") + " teeth, " + teeth + " wanted");
+            Check(Count<WardrobeMover>("RW drum pin ") == drumPins, "E2 " + Count<WardrobeMover>("RW drum pin ") + " drum pins, " + drumPins + " wanted");
+            Check(Count<WardrobeMover>("RW dancer ") == dancers, "E2 " + Count<WardrobeMover>("RW dancer ") + " dancers, " + dancers + " wanted");
+            Check(Count<WardrobeMover>("RW pearl ") == pearls, "E2 " + Count<WardrobeMover>("RW pearl ") + " pearls, " + pearls + " wanted");
+            int movers = tiles + bolts + 2 + pins + irons + robes * 2 + 1 + 1 + drumPins + teeth + dancers + pearls;
+            Check(Count<WardrobeMover>() == movers, "E2 " + Count<WardrobeMover>() + " movers in all, " + movers + " wanted");
+            Check(Count<YardImpact>() == bolts + pins + irons + dancers, "E2 " + Count<YardImpact>() + " hit shells, " + (bolts + pins + irons + dancers) + " wanted (a bolt, a pin, an iron, a dancer each)");
             Check(Count<WardrobeSteam>() == irons, "E2 " + Count<WardrobeSteam>() + " steam rings, " + irons + " wanted");
-            Check(Count<VaultCue>() == bolts + 4 + pins + irons, "E2 " + Count<VaultCue>() + " cue lamps, " + (bolts + 4 + pins + irons) + " wanted (cranks, the shears' four, pins, irons)");
+            Check(Count<WardrobeBrush>() == 4, "E2 " + Count<WardrobeBrush>() + " brushes and covers, 4 wanted (a brush and a cover a rail)");
+            Check(Count<WardrobePluck>() == teeth, "E2 " + Count<WardrobePluck>() + " plucks, " + teeth + " wanted (one a tooth)");
+            Check(Count<WardrobeString>() == 2, "E2 " + Count<WardrobeString>() + " pearl strings, 2 wanted");
+            Check(Count<VaultCue>() == bolts + 4 + pins + irons + teeth, "E2 " + Count<VaultCue>() + " cue lamps, " + (bolts + 4 + pins + irons + teeth) + " wanted (cranks, the shears' four, pins, irons, notes)");
             Check(Count<CourseCheckpoint>() == R.CheckpointX.Length, "E2 " + Count<CourseCheckpoint>() + " checkpoints, " + R.CheckpointX.Length + " wanted");
-            Check(Count<KillVolume>() == 2 && Count<ProgressPath>() == 1 && Count<WardrobeRound>() == 1, "E2 kill volumes " + Count<KillVolume>() + " (2), progress paths " + Count<ProgressPath>() + " (1), rounds " + Count<WardrobeRound>() + " (1)");
+            Check(Count<KillVolume>() == 3 && Count<ProgressPath>() == 1 && Count<WardrobeRound>() == 1, "E2 kill volumes " + Count<KillVolume>() + " (3), progress paths " + Count<ProgressPath>() + " (1), rounds " + Count<WardrobeRound>() + " (1)");
             foreach (string name in new[] { N.Doorway, N.Balcony, N.Stand(0), N.Stand(1), N.Table, N.Boss, N.Cushion(R.SideWest), N.Cushion(R.SideEast), N.BoardRest, N.Board, N.LowLanding,
-                                            N.Island, N.WestLanding, N.ClaspLanding, N.Gallery(0), N.Gallery(R.Storeys), N.Dais, N.DoorSill, "Start" })
+                                            N.Island, N.WestLanding, N.Sill(false), N.Sill(true), N.Drum, N.Barrel, N.ClaspLanding, N.ClaspRest, N.Gallery(0), N.Gallery(R.Storeys), N.Dais,
+                                            N.DoorSill, "Start" })
                 Check(content.Find(name) != null, "E2 '" + name + "' was not built");
             var path = content.GetComponentInChildren<ProgressPath>(true);
             Check(path != null && path.Count == R.RouteX.Length, "E2 the progress path has " + (path != null ? path.Count : 0) + " points, the Rules " + R.RouteX.Length);
             if (failures.Count == before)
-                Pass("E2 " + tiles + " silk tiles, " + bolts + " bolts, 2 blades, " + pins + " pins, " + irons + " irons, " + Count<YardImpact>() + " hit shells, " + Count<VaultCue>() +
+                Pass("E2 " + tiles + " silk tiles, " + bolts + " bolts, 2 blades, " + pins + " pins, " + irons + " irons; " + robes + " hangers and robes, 4 brushes and covers; " + teeth +
+                     " teeth, " + drumPins + " drum pins, " + dancers + " dancers; " + pearls + " pearls on 2 strings; " + Count<YardImpact>() + " hit shells, " + Count<VaultCue>() +
                      " cue lamps, " + R.CheckpointX.Length + " checkpoints and every named floor are there");
         }
 
-        // Every solid is "RW ..." and unclimbable (nothing is meant to be climbed before act 2's robes).
+        // Every solid is "RW ..." and unclimbable, but the robes: "Climb ..." solids that nothing on them or above them
+        // makes unclimbable or hold-only.
         static void E3NoClimb()
         {
-            int solids = 0, bad = 0;
+            int solids = 0, climbs = 0, bad = 0;
             string first = "";
             foreach (var c in content.GetComponentsInChildren<Collider>(true))
             {
                 if (c.isTrigger) continue;
                 solids++;
+                if (c.name.StartsWith("Climb ", StringComparison.Ordinal))
+                {
+                    climbs++;
+                    if (c.GetComponentInParent<NoClimbSurface>() == null && c.GetComponentInParent<GrabOnlySurface>() == null) continue;
+                    bad++;
+                    if (first.Length == 0) first = "'" + c.name + "' (meant to be climbed, but marked unclimbable or hold-only)";
+                    continue;
+                }
                 bool named = c.name.StartsWith("RW ", StringComparison.Ordinal), unclimbable = c.GetComponent<NoClimbSurface>() != null;
                 if (named && unclimbable) continue;
                 bad++;
                 if (first.Length == 0) first = "'" + c.name + "' (" + (named ? "no NoClimbSurface" : "not named RW ...") + ")";
             }
-            Check(bad == 0, "E3 " + bad + " of " + solids + " solids are not unclimbable 'RW ...' parts, the first: " + first);
-            if (bad == 0) Pass("E3 all " + solids + " solids are named 'RW ...' and carry NoClimbSurface");
+            Check(bad == 0, "E3 " + bad + " of " + solids + " solids are neither unclimbable 'RW ...' parts nor 'Climb ...' robes, the first: " + first);
+            if (bad == 0) Pass("E3 " + (solids - climbs) + " solids are named 'RW ...' and carry NoClimbSurface; the " + climbs + " 'Climb ...' robes can be climbed");
         }
 
         // No Obstacle is nested in another, each mover has a kinematic-to-be body and at most one hit shell.
@@ -285,8 +313,8 @@ namespace ChessFight.PawnRush.Editor
                 real++;
                 Check(false, "E5 SectionValidator: " + e);
             }
-            Log("SectionValidator: " + found.Count + " finding(s), " + real + " in act 1");
-            if (real == 0) Pass("E5 the section checks find nothing wrong in act 1 (" + (found.Count - real) + " expected finding(s) north of it)");
+            Log("SectionValidator: " + found.Count + " finding(s), " + real + " in acts 1 and 2");
+            if (real == 0) Pass("E5 the section checks find nothing wrong in acts 1 and 2 (" + (found.Count - real) + " expected finding(s) north of it)");
         }
 
         // Whether a finding names a place north of what this stage builds: its first "(x, y, z)" in the section frame or in
@@ -378,7 +406,7 @@ namespace ChessFight.PawnRush.Editor
         public static void RunPlayBatch()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            Header("Play", "the wardrobe alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ", the clock frozen at chosen times: P1-P5 the movers' poses against " +
+            Header("Play", "the wardrobe alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ", the clock frozen at chosen times: P1-P8 the movers' poses against " +
                    "RoyalWardrobeRules, P9 no error logged, and pictures.\nNot a play test with people and not online.");
             AssetDatabase.ImportAsset(SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -415,7 +443,7 @@ namespace ChessFight.PawnRush.Editor
             if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
             {
                 failures.Clear(); errors.Clear(); expected.Clear(); pictures.Clear();
-                phase = 0; shot = 0; stopping = false; section = null; frame = null; content = null;
+                phase = 0; shot = 0; stopping = false; posed = false; section = null; frame = null; content = null;
                 beganAt = phaseAt = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -470,13 +498,18 @@ namespace ChessFight.PawnRush.Editor
                         phase = 2; shot = -1;
                         return;
                     case 2:
-                        if (shot >= 0 && !Held()) return;
-                        if (shot >= 0)
+                        if (shot >= 0 && !posed)
                         {
+                            if (!Held()) return;
                             Poses(shots[shot].At, shots[shot].What);
                             shots[shot].Pictures?.Invoke();
+                            // Its pictures are taken over the next frames (the queue, above), the clock still held at this
+                            // shot's time: only then does the clock go on to the next one.
+                            posed = true;
+                            return;
                         }
                         shot++;
+                        posed = false;
                         if (shot >= shots.Length) { phase = 3; return; }
                         Hold(shots[shot].At);
                         return;
@@ -540,6 +573,7 @@ namespace ChessFight.PawnRush.Editor
 
         static void Plan()
         {
+            double pluck = PluckTime(T0 + 7.2);
             shots = new[]
             {
                 new Shot { At = T0 + .2, What = "the round's first look", Pictures = () =>
@@ -564,13 +598,37 @@ namespace ChessFight.PawnRush.Editor
                     Picture("09_ironing_board", new Vector3(33.5f, 6.5f, 77f), new Vector3(22f, .8f, 91f), 62f);
                     Picture("10_board_at_pawn_height", new Vector3(23f, 1.6f, 79.6f), new Vector3(23f, 1f, 95f), 62f);
                 } },
-                new Shot { At = T0 + 6.4, What = "the slide and the north half", Pictures = () =>
+                new Shot { At = T0 + 6.4, What = "the slide and the robe well", Pictures = () =>
                 {
                     Picture("11_slide_from_the_well", new Vector3(-2f, 3f, 92f), new Vector3(17f, -3.5f, 104f), 60f);
                     Picture("12_slide_from_above", new Vector3(30f, 14f, 112f), new Vector3(15f, -3f, 101f), 58f);
-                    Picture("13_north_half_floors_only", new Vector3(30f, 40f, 100f), new Vector3(-10f, 2f, 150f), 58f);
+                    Picture("13_robe_well_from_the_lower_landing", new Vector3(12f, -4.6f, 109.5f), new Vector3(-6f, -3.2f, 106.5f), 66f);
+                    Picture("14_robe_rails_from_above", new Vector3(-7f, 24f, 86f), new Vector3(-7f, -3f, 108f), 58f);
+                    Picture("15_hand_over_from_the_island", new Vector3(-4.6f, -2.9f, 103.4f), new Vector3(-12f, -1.2f, 106.5f), 70f);
+                } },
+                new Shot { At = pluck, What = "a tooth of the comb plucked", Pictures = () =>
+                {
+                    Picture("16_music_box_from_the_south_gate", new Vector3(-22.5f, 1.3f, 112.6f), new Vector3(-25.5f, .4f, 124f), 70f);
+                    Picture("17_music_box_from_above", new Vector3(-22.5f, 30f, 106f), new Vector3(-22.5f, 0f, 126f), 55f);
+                    Picture("18_comb_and_dancer_close", new Vector3(-33.5f, 5.5f, 119f), new Vector3(-25f, 0f, 127f), 60f);
+                } },
+                new Shot { At = T0 + 9.3, What = "the pearls flowing", Pictures = () =>
+                {
+                    Picture("19_pearls_from_the_clasp_landing", new Vector3(-19f, 2.1f, 139.6f), new Vector3(-11f, .6f, 152f), 66f);
+                    Picture("20_pearls_from_above", new Vector3(-27f, 17f, 140f), new Vector3(-11.5f, 0f, 150f), 55f);
+                    Picture("21_north_half", new Vector3(30f, 40f, 100f), new Vector3(-10f, 2f, 150f), 58f);
                 } },
             };
+        }
+
+        // A clock time after `from` at which some tooth of the comb stands nearly full up (the song is the seed's).
+        static double PluckTime(double from)
+        {
+            int song = R.Song(PlaySeed);
+            for (double t = from; t < from + R.DrumTurn; t += .01)
+                for (int k = 2; k < R.TeethCount - 2; k++)
+                    if (R.ToothLift(song, k, t) > .9) return t;
+            return from;
         }
 
         // Freezes the clock at `at`; Held says when every mover has stood there three physics steps and two frames.
@@ -642,9 +700,84 @@ namespace ChessFight.PawnRush.Editor
                 Check(steam != null && steam.Steaming == R.IronSteaming(i, t), "P5 " + iron.name + "'s steam does not follow the Rules (" + Clock(t) + ")");
                 read++;
             }
+            int away = 0, lifted = 0, strung = 0;
+            // P6: the hangers and their robes on the two rails (a robe whose hanger is empty this round is put away), and
+            // the brushes' heads.
+            for (int rail = 1; rail <= 2; rail++)
+            {
+                var middle = new Vector3(F(R.RailX(rail)), 0f, F(R.RailZ));
+                for (int k = 0; k < R.RobeCount; k++)
+                {
+                    Transform hanger = content.Find(N.Hanger(rail, k)), robe = content.Find(N.Robe(rail, k));
+                    if (hanger == null || robe == null) { Check(false, "P6 no " + N.Hanger(rail, k) + " or no " + N.Robe(rail, k)); continue; }
+                    double a = R.RobeAngle(rail, k, t), rad = a * Math.PI / 180.0;
+                    var hung = middle + new Vector3(F(R.RailRadius * Math.Cos(rad)), F(R.Hem(rail, a)), F(R.RailRadius * Math.Sin(rad)));
+                    bool empty = R.RobeEmpty(rail, k, PlaySeed);
+                    if (empty) away++;
+                    Near("P6 " + hanger.name, L(hanger.position), hung, t);
+                    Near("P6 " + robe.name + (empty ? " (put away)" : ""), L(robe.position), empty ? middle + Vector3.down * StowedDrop : hung, t);
+                    var outward = Quaternion.Inverse(frame.rotation) * robe.forward;
+                    Check(Vector3.Angle(outward, new Vector3(F(Math.Cos(rad)), 0f, F(Math.Sin(rad)))) < .5f, "P6 " + robe.name + " does not hang flat along its rail (" + Clock(t) + ")");
+                    read += 2;
+                }
+                var brush = content.Find(N.Brush(rail));
+                if (brush == null) { Check(false, "P6 no " + N.Brush(rail)); continue; }
+                double at = R.BrushAngle(rail);
+                Near("P6 " + brush.name, L(brush.position), new Vector3(F(R.RailPointX(rail, at)), F(R.Hem(rail, at) + R.BrushBottom(rail, t)), F(R.RailPointZ(at))), t);
+                read++;
+            }
+            // P7: the comb's teeth (the tip's height over the way), the drum's pins and the dancers.
+            int song = R.Song(PlaySeed);
+            float reach = F(R.ToothRoot - R.ToothTip);
+            var box = new Vector3(F(R.MusicX), F(R.Ground), F(R.MusicZ));
+            for (int k = 0; k < R.TeethCount; k++)
+            {
+                var tooth = content.Find(N.Tooth(k));
+                if (tooth == null) { Check(false, "P7 no " + N.Tooth(k)); continue; }
+                double lift = R.ToothLift(song, k, t);
+                if (lift > .05) lifted++;
+                float tip = L(tooth.TransformPoint(new Vector3(0f, 0f, reach))).y, want = F(R.Ground + R.PluckRise * lift);
+                Check(Mathf.Abs(tip - want) < .01f, "P7 " + tooth.name + "'s tip stands " + tip.ToString("0.000", CultureInfo.InvariantCulture) + ", the Rules say " +
+                      want.ToString("0.000", CultureInfo.InvariantCulture) + " (" + Clock(t) + ")");
+                read++;
+            }
+            for (int p = 0; p < R.Songs[0].Length; p++)
+            {
+                var pin = content.Find(N.DrumPin(p));
+                if (pin == null) { Check(false, "P7 no " + N.DrumPin(p)); continue; }
+                double rad = R.DrumPinAngle(song, p, t) * Math.PI / 180.0;
+                float r = F(R.DrumRadius) + DrumPinOut;
+                Near("P7 " + pin.name, L(pin.position), box + new Vector3(r * F(Math.Cos(rad)), DrumPinRise, r * F(Math.Sin(rad))), t);
+                read++;
+            }
+            for (int d = 0; d < R.DancerCount; d++)
+            {
+                var dancer = content.Find(N.Dancer(d));
+                if (dancer == null) { Check(false, "P7 no " + N.Dancer(d)); continue; }
+                double rad = R.DancerAngle(d, t) * Math.PI / 180.0;
+                var out3 = new Vector3(F(Math.Cos(rad)), 0f, F(Math.Sin(rad)));
+                Near("P7 " + dancer.name, L(dancer.position), box + out3 * F(R.DancerRadius), t);
+                Check(Vector3.Angle(Quaternion.Inverse(frame.rotation) * dancer.forward, -out3) < .5f, "P7 " + dancer.name + " does not face the drum (" + Clock(t) + ")");
+                read++;
+            }
+            // P8: the pearls - on their strings where the Rules say, or put away.
+            for (int neck = 0; neck < 2; neck++)
+                for (int c = 0; c < R.ClusterCount; c++)
+                    for (int p = 0; p < R.ClusterPearls[neck]; p++)
+                    {
+                        var pearl = content.Find(N.Pearl(neck, c, p));
+                        if (pearl == null) { Check(false, "P8 no " + N.Pearl(neck, c, p)); continue; }
+                        double along = R.PearlAlong(neck, c, p, t);
+                        bool on = R.PearlOn(neck, along);
+                        if (on) strung++;
+                        var want = on ? new Vector3(F(R.PearlX(neck, along, t)), F(R.PearlTop(along)), F(R.PearlZ(neck, along, t))) : new Vector3(F(R.NeckFromX), -StowedDrop, F(R.NeckFromZ));
+                        Near("P8 " + pearl.name + (on ? "" : " (put away)"), L(pearl.position), want, t);
+                        read++;
+                    }
             if (failures.Count == before)
-                Pass("P2-P5 " + read + " movers stand where the Rules say at " + Clock(t) + " (" + what + "): shears open " + R.ShearAngle(t, PlaySeed).ToString("0.0", CultureInfo.InvariantCulture) +
-                     " degrees, irons at z " + R.IronZAt(0, t).ToString("0.0", CultureInfo.InvariantCulture) + " and " + R.IronZAt(1, t).ToString("0.0", CultureInfo.InvariantCulture));
+                Pass("P2-P8 " + read + " movers stand where the Rules say at " + Clock(t) + " (" + what + "): shears open " + R.ShearAngle(t, PlaySeed).ToString("0.0", CultureInfo.InvariantCulture) +
+                     " degrees, irons at z " + R.IronZAt(0, t).ToString("0.0", CultureInfo.InvariantCulture) + " and " + R.IronZAt(1, t).ToString("0.0", CultureInfo.InvariantCulture) + "; " + away +
+                     " robes put away, the travelling brush " + R.Brush2Bottom(t).ToString("0.00", CultureInfo.InvariantCulture) + " m up; " + lifted + " teeth lifted; " + strung + " pearls on their strings");
         }
 
         static void Near(string name, Vector3 got, Vector3 want, double t)

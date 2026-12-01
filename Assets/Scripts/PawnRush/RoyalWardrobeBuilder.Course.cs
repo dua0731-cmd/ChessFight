@@ -72,6 +72,10 @@ namespace ChessFight.PawnRush
             float y0 = F(R.LowY) - 1f, y1 = F(R.HemHigh + R.RobeTall) + 1f;
             Root(b, "RW meant gap (the robe well)", V((x0 + x1) * .5f, (y0 + y1) * .5f, z)).gameObject.AddComponent<IntendedGap>()
                 .Configure(V(x1 - x0, y1 - y0, reach * 2f), "도는 옷걸이의 옷자락에 매달려 예복 우물을 건넘");
+            // And from the clasp landing to the terraces: the pearls flow in clusters with bare string between them.
+            float nx0 = Mathf.Min(F(R.NeckFromX), F(R.NeckToX)) - 4f, nx1 = Mathf.Max(F(R.NeckFromX), F(R.NeckToX)) + 4f, nz0 = F(R.ClaspZ1) - 1.5f, nz1 = F(R.TerraceZ0) + .5f;
+            Root(b, "RW meant gap (the pearls)", V((nx0 + nx1) * .5f, F(R.NeckRise) * .5f, (nz0 + nz1) * .5f)).gameObject.AddComponent<IntendedGap>()
+                .Configure(V(nx1 - nx0, F(R.NeckRise) + 6f, nz1 - nz0), "흐르는 진주 묶음을 밟고 건넘 — 묶음 사이의 맨 줄은 점프");
         }
 
         // ------------------------------------------------------------------ beats and signs
@@ -98,6 +102,14 @@ namespace ChessFight.PawnRush
             RoyalVaultLook.Sign(at, "가위가 닫혔을 때 끝에서 내리기 · 벌어지면 바늘꽂이로", V(tx, ground + 3.5f, F(R.TableZ1) - 1f), .7f);
             RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatBoard], V(tx, ground + 4.3f, F(R.ShoulderZ1)), 1f);
             RoyalVaultLook.Sign(at, "다리미 피하기 · 높은 봉은 다이빙으로 밑으로, 낮은 봉은 점프", V(tx, ground + 3.5f, F(R.ShoulderZ1)), .7f);
+            // Act 2.
+            float low = F(R.LowY), lx = F((R.LowX0 + R.LowX1) / 2), mx = F(R.MusicX), gate = F(R.MusicZ - R.MusicRadius), nx = F(R.NeckFromX) - 2f;
+            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatRails], V(lx, low + 5.1f, F(R.LowZ1)), 1f);
+            RoyalVaultLook.Sign(at, "지나가는 옷을 뛰어 잡고 솔 위로 오르기 · 섬 위에서 놓고 옆 레일의 옷으로", V(lx, low + 4.3f, F(R.LowZ1)), .7f);
+            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatMusic], V(mx, ground + 4.3f, gate), 1f);
+            RoyalVaultLook.Sign(at, "빗살이 튀기 직전에 점프 · 인형이 오면 안쪽으로", V(mx, ground + 3.5f, gate), .7f);
+            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatPearls], V(nx, ground + 4.3f, F(R.ClaspZ1)), 1f);
+            RoyalVaultLook.Sign(at, "서쪽 줄은 마주 흐른다 · 동쪽 줄은 실어 간다 · 맨 줄은 점프", V(nx, ground + 3.5f, F(R.ClaspZ1)), .7f);
         }
     }
 }

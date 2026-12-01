@@ -3041,7 +3041,7 @@ public static class NetworkCoreTests
                     double a1 = W.RobeAngle(1, 0, clock), a1b = W.RobeAngle(1, 0, clock + 0.01), a2 = W.RobeAngle(2, 0, clock), a2b = W.RobeAngle(2, 0, clock + 0.01);
                     Check(W.Wrap(a1b - a1, 360) < 1 && W.Wrap(a2 - a2b, 360) < 1, "rail 1 turns one way and rail 2 the other");
                     for (double t = clock; t < clock + 2 * W.Brush2Cycle; t += 0.05)
-                        Check(W.Brush2Bottom(t) >= 0 && W.Brush2Bottom(t) <= W.RobeTall - W.Brush2Band + 1e-9, "the travelling brush stays on the robe");
+                        Check(W.Brush2Bottom(t) >= 0 && W.Brush2Bottom(t) <= W.Brush2Travel + 1e-9, "the travelling brush stays on its travel");
                 }
                 for (int s = 0; s < W.SongCount; s++)
                 {
@@ -3065,6 +3065,108 @@ public static class NetworkCoreTests
                     for (int k = 0; k < W.Storeys; k++)
                         for (double t = clock; t < clock + 2 * W.RackCycle; t += 0.05)
                             Check(Math.Abs(W.RackX(k, t)) <= W.TerraceHalf - 1 + 1e-9, "a rack stays on its gallery"); });
+            Test("Royal wardrobe act 2 (R968): the island lies a jump under the hems and the bars fit the pawn, the brushes and covers stand over the well clear of every floor, a note glows before its tooth is plucked and a pluck throws by the radius, the pearls flow in clusters on the part of their strings that is clear of both ends' floors", () => {
+                // The pawn: a hem passes over a standing pawn's head on the island and within a jump of it; the bars.
+                Check(W.MidY == W.HemMid - W.IslandUnderHem && W.IslandUnderHem > W.PawnTall && W.IslandUnderHem < W.PawnChest + W.JumpRise - 0.15, "the island lies " + W.IslandUnderHem + " m under the hems: over a pawn's head, within a jump");
+                Check(W.HemLow - W.LowY < W.PawnChest + W.JumpRise - 0.3 && W.HemLow - W.LowY > 0.3, "a robe's hem passes the lower landing within a jump");
+                Check(W.BarDiveClear < W.PawnTall - 0.3 && W.BarDiveClear + W.BarDiveTall > W.JumpRise + 0.25, "the dive bar is lower than a pawn's head and higher than a jump");
+                Check(W.BarHopTop < W.JumpRise - 0.2 && W.BarHopTop > 0.25, "the hop bar is a jump");
+                // The brushes and the covers: their judged boxes stand over the well, a pawn's half width clear of every floor.
+                var floors = new[]
+                {
+                    new[] { W.LowX0, W.LowX1, W.LowZ0, W.LowZ1 }, new[] { W.MidX0, W.MidX1, W.MidZ0, W.MidZ1 }, new[] { W.WestX0, W.WestX1, W.WestZ0, W.WestZ1 },
+                    new[] { W.WestX1, W.WestTongueX1, W.WestTongueZ0, W.WestZ1 }, new[] { W.KeyBridgeX0, W.KeyBridgeX1, W.WestZ1, W.KeyBridgeZ1 },
+                };
+                for (int rail = 1; rail <= 2; rail++)
+                {
+                    for (int kind = 0; kind < 2; kind++)
+                    {
+                        double angle = kind == 0 ? W.BrushAngle(rail) : W.ScraperAngle(rail), along = (kind == 0 ? W.BrushWide : W.ScraperLong) / 2, rad = angle * Math.PI / 180.0;
+                        double x = W.RailPointX(rail, angle), z = W.RailPointZ(angle);
+                        double ex = Math.Abs(Math.Sin(rad)) * along + Math.Abs(Math.Cos(rad)) * W.BrushReach + W.BodyHalf, ez = Math.Abs(Math.Cos(rad)) * along + Math.Abs(Math.Sin(rad)) * W.BrushReach + W.BodyHalf;
+                        foreach (var f in floors)
+                            Check(x - ex > f[1] || x + ex < f[0] || z - ez > f[3] || z + ez < f[2], "rail " + rail + "'s " + (kind == 0 ? "brush" : "cover") + " at " + angle + " degrees stands clear of the floor at x " + f[0] + ".." + f[1]);
+                    }
+                }
+                Check(W.BrushBottom(1, 3.3) == 0 && W.BrushBottom(2, 0.5) == 0 && Math.Abs(W.BrushBottom(2, W.Brush2Dwell + (W.Brush2Cycle - 2 * W.Brush2Dwell) / 2 + 0.5) - W.Brush2Travel) < 1e-9, "the low brush stays at the hem; the travelling one dwells at the hem and Brush2Travel up");
+                // Over the low brush a pawn fits on the robe's face. The travelling brush is a tall head: down, it takes the whole
+                // face and leaves the shelf (a pawn standing on the robe's top); up, it leaves a pawn's room at the hem and takes the shelf.
+                Check(W.Brush1Band < W.RobeTall - W.PawnTall, "a pawn fits on a robe's face over the low brush");
+                Check(W.Brush2Band > W.RobeTall - W.PawnHips - 0.2 - 0.01 && W.Brush2Band < W.RobeTall, "down, the travelling brush takes the whole face and leaves the shelf");
+                Check(W.Brush2Travel > W.PawnTall + 0.3 && W.Brush2Travel + W.Brush2Band > W.RobeTall + W.ShelfSweep - 0.1, "up, the travelling brush leaves a pawn's room at the hem and takes the shelf");
+                Check(W.RailRise > W.PawnTall + 0.4 && W.ShelfIn + W.RobeThick > 0.63 + 0.3, "a pawn stands on a hanger's shelf under the rail's bar, a step in from both edges after climbing over the top");
+                Check(W.Rail1X - W.RailRadius - (W.Rail2X + W.RailRadius) > W.RobeThick + 2 * W.BodyHalf, "a pawn fits between the two rails' robes where they meet");
+                // Riders: the hand-over lies over the island, the way off over the west landing's tongue, and no hem sweeps a floor.
+                Check(W.RailPointX(1, 180) > W.MidX0 && W.RailPointX(1, 180) < W.MidX1 && W.RailPointX(2, 0) > W.MidX0 && W.RailPointX(2, 0) < W.MidX1 && W.RailZ > W.MidZ0 && W.RailZ < W.MidZ1, "both rails pass over the island where they meet");
+                Check(W.RailPointX(2, 180) < W.WestTongueX1 && W.RailPointX(2, 180) > W.WestX1 && W.Hem(2, 180) - W.Ground > 0.3, "rail 2's west point lies over the west landing's tongue, its hem clear of the floor");
+                for (double a = 0; a < 360; a += 1)
+                {
+                    double x1 = W.RailPointX(1, a), x2 = W.RailPointX(2, a), z = W.RailPointZ(a);
+                    if (x1 >= W.LowX0 && z >= W.LowZ0 && z <= W.LowZ1) Check(W.Hem(1, a) - W.LowY >= 0.3, "rail 1's hem clears the lower landing at " + a);
+                    if (x1 >= W.MidX0 && x1 <= W.MidX1 && z >= W.MidZ0 && z <= W.MidZ1) Check(W.Hem(1, a) - W.MidY >= 0.3, "rail 1's hem clears the island at " + a);
+                    if (x2 >= W.MidX0 && x2 <= W.MidX1 && z >= W.MidZ0 && z <= W.MidZ1) Check(W.Hem(2, a) - W.MidY >= 0.3, "rail 2's hem clears the island at " + a);
+                    if (x2 <= W.WestTongueX1 && z >= W.WestTongueZ0 && z <= W.WestZ1) Check(W.Hem(2, a) - W.Ground >= 0.25, "rail 2's hem clears the west landing's tongue at " + a);
+                }
+                // The music box: the comb between the sills, the barrel clear of the dancers, a pluck by the radius, the notes.
+                Check(W.ToothAngle(0) == -105 && W.ToothAngle(W.TeethCount - 1) == -255, "the comb lies between the south sill (-90) and the north one (-270)");
+                Check(Math.Abs(W.PluckSpeedAt(W.ToothTip) - W.PluckSpeed) < 1e-9 && W.PluckSpeedAt(W.ToothRoot) == 0 && Math.Abs(W.PluckSpeedAt(6.5) - 3.0) < 0.01, "a pluck throws " + W.PluckSpeed + " at the tips, 3.0 in the middle of the way and nothing at the roots");
+                Check(Math.Abs(W.ToothPitchUp - 4.096) < 0.01, "a tooth pitches " + W.ToothPitchUp + " degrees");
+                Check(W.DancerRadius - W.DancerSkirt > W.BarrelX - W.MusicX + W.BarrelRadius && W.BarrelX - W.MusicX - W.BarrelRadius > W.DrumRadius, "the barrel stands between the drum and the dancers' ring");
+                Check(W.PluckClear < W.JumpRise - 0.2, "a jump clears a pluck");
+                for (int song = 0; song < W.SongCount; song++)
+                    for (int k = 0; k < W.TeethCount; k++)
+                    {
+                        int plucks = 0;
+                        for (double t = 0; t < W.DrumTurn; t += 0.01)
+                        {
+                            double since = W.SincePluck(song, k, t), until = W.UntilPluck(song, k, t);
+                            Check(since >= 0 && until >= 0 && since <= W.DrumTurn && until <= W.DrumTurn, "the pluck times stay in a turn");
+                            if (W.SincePluck(song, k, t + 0.01) < since) plucks++;
+                            var cue = W.ToothCueAt(song, k, t);
+                            if (since < W.PluckUp + W.PluckRing - 0.02) Check(cue == W.Cue.Stop, "the note is red while its tooth rings");
+                            else if (since > W.PluckUp + W.PluckRing + 0.02 && until < W.NoteCue - 0.02) Check(cue == W.Cue.Warn, "the note glows before the pluck (song " + song + ", tooth " + k + ", t " + t + ")");
+                            else if (since > W.PluckUp + W.PluckRing + 0.02 && until > W.NoteCue + 0.02) Check(cue == W.Cue.Off, "the note is dark between plucks");
+                        }
+                        Check(plucks == W.Songs[song].Length, "tooth " + k + " is plucked " + plucks + " times a turn in song " + song);
+                    }
+                // The pearls.
+                Check(Math.Abs(W.PearlFlatRise - 0.6245) < 0.001, "a pearl's flat lies " + W.PearlFlatRise + " over its middle");
+                Check(2 * W.NeckOffset > W.PearlDiameter + 0.5 && 2 * (W.NeckOffset + W.NeckBow - W.NeckSway) > W.PearlDiameter + 0.5, "the two strings never swing into each other");
+                for (int neck = 0; neck < 2; neck++)
+                {
+                    Check(W.NeckLoop(neck) > W.NeckOff[neck] - W.NeckOn[neck] + W.PearlPitch, "string " + neck + "'s loop is longer than the part the pearls ride");
+                    Check(W.NeckOn[neck] > 0 && W.NeckOff[neck] < W.NeckLength && W.NeckOff[neck] - W.NeckOn[neck] > 10, "string " + neck + " carries pearls for over 10 m");
+                    // On its string a pearl's ball stays clear of the clasp landing and of the terraces' floors, whatever the sway.
+                    for (double t = 0; t < 13; t += 0.37)
+                        foreach (double along in new[] { W.NeckOn[neck], W.NeckOff[neck] })
+                        {
+                            double x = W.PearlX(neck, along, t), z = W.PearlZ(neck, along, t), ball = W.PearlDiameter / 2 + 0.03;
+                            double dc = Math.Sqrt(Math.Pow(Math.Max(Math.Max(W.ClaspX0 - x, 0), x - W.ClaspX1), 2) + Math.Pow(Math.Max(Math.Max(W.ClaspZ0 - z, 0), z - W.ClaspZ1), 2));
+                            double dg = Math.Sqrt(Math.Pow(Math.Max(Math.Max(-W.TerraceHalf - W.ClaspRestWide - x, 0), x - W.TerraceHalf), 2) + Math.Pow(Math.Max(W.TerraceZ0 - z, 0), 2));
+                            Check(dc >= ball && dg >= ball, "string " + neck + "'s pearl at " + along + " m stands " + dc + " m off the clasp landing and " + dg + " m off the terraces");
+                        }
+                    // The last pearl is a step under the floor its string ends on: the clasp rest (west) or the lowest gallery (east).
+                    double endFloor = neck == 0 ? W.GalleryY(0) - W.ClaspRestDrop : W.GalleryY(0), step = endFloor - W.PearlTop(W.NeckOff[neck]);
+                    Check(step > 0 && step < 0.45, "string " + neck + " ends " + step + " m under its floor");
+                    Check(Math.Abs(W.PearlTop(W.NeckOn[neck])) < 0.1, "string " + neck + " starts level with the clasp landing");
+                    // Clusters: a cluster's pearls are PearlPitch apart, clusters ClusterPitch apart, all flowing at NeckFlow.
+                    for (double t = 0; t < 40; t += 0.73)
+                    {
+                        for (int c = 0; c < W.ClusterCount; c++)
+                        {
+                            for (int p = 1; p < W.ClusterPearls[neck]; p++)
+                                Check(Math.Abs(W.Wrap(W.PearlAlong(neck, c, p, t) - W.PearlAlong(neck, c, p - 1, t), W.NeckLoop(neck)) - W.PearlPitch) < 1e-6, "a cluster's pearls are " + W.PearlPitch + " apart");
+                            Check(Math.Abs(W.Wrap(W.PearlAlong(neck, (c + 1) % W.ClusterCount, 0, t) - W.PearlAlong(neck, c, 0, t), W.NeckLoop(neck)) - W.ClusterPitch(neck)) < 1e-6, "clusters are " + W.ClusterPitch(neck) + " apart");
+                            double moved = W.Wrap(W.PearlAlong(neck, c, 0, t + 0.1) - W.PearlAlong(neck, c, 0, t) + W.NeckLoop(neck) / 2, W.NeckLoop(neck)) - W.NeckLoop(neck) / 2;
+                            Check(Math.Abs(moved - W.NeckFlow[neck] * 0.1) < 1e-6, "string " + neck + " flows " + W.NeckFlow[neck] + " m/s");
+                        }
+                        double off = W.Wrap(W.PearlAlong(neck, 0, 0, t) - W.ClusterOffset(neck, t) - W.PearlFlat / 2 + W.ClusterPitch(neck) / 2, W.ClusterPitch(neck)) - W.ClusterPitch(neck) / 2;
+                        Check(Math.Abs(off) < 1e-6, "the first cluster's first pearl stands half a flat past ClusterOffset");
+                    }
+                    // The strings hang NeckOffset either side of the middle line at their ends, bowed apart in the middle.
+                    Check(Math.Abs(Math.Abs(W.NeckAside(neck, 0, 3.1)) - W.NeckOffset) < 1e-9 && Math.Abs(W.NeckAside(neck, W.NeckLength / 2, 0) - (neck == 0 ? -1 : 1) * (W.NeckOffset + W.NeckBow)) < 1e-9, "string " + neck + " hangs its side of the line");
+                }
+            });
             Test("King Rush final starts with both kings or exactly first plus twenty-five", () => {
                 var r = new KingRushFinalRules(); r.Advance(1, 0, 0, 0); Check(!r.Started, "no kings");
                 r.ArriveKing(0, 2); r.Advance(26.999, 1, 0, 0); Check(!r.Started && r.Progress(0) == 0, "not early");

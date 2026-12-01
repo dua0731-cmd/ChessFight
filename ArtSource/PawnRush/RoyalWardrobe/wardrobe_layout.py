@@ -69,7 +69,7 @@ IRONS = [                                     # slide s, dwell s, lag s, centre 
 ]
 IRON_SWAY = 0.9
 STEAM_R, STEAM_PUSH, STEAM_DELAY = 2.6, 3.0, 0.35
-BAR_DIVE = (93.6, 0.95)                       # z, clear height under it
+BAR_DIVE = (93.6, 0.6)                        # z, clear height under it (R968: a pawn stands 1.02 m - 0.95 let it walk under)
 BAR_HOP = (95.4, 0.5)                         # z, its top
 
 # ---- the silk slide and the lower landing
@@ -84,9 +84,10 @@ ROBES = 8
 ROBE_W, ROBE_H = 1.6, 3.2
 HEM_LOW, HEM_MID, HEM_HIGH = LOW_Y + 0.5, -2.7, 0.5
 BRUSH1_BAND = 1.7                             # the low brush sweeps this much up from the hem
-BRUSH2_BAND, BRUSH2_T, BRUSH2_DWELL = 1.5, 6.0, 2.0
+BRUSH2_BAND, BRUSH2_T, BRUSH2_DWELL = 2.75, 6.0, 2.0   # R968: a tall head - down it leaves only the hanger's shelf, up the hem
+BRUSH2_TRAVEL = 1.7                           # how far the travelling brush's foot rises
 MID = (-10.0, -4.0, 102.5, 108.5)             # the hat-box island under the hand-over
-MID_Y = -4.2
+MID_Y = -3.8                                  # R968: 1.1 m under the hems (a jump lifts a pawn 0.87 m; it was 1.5 m)
 WEST_LANDING = [(-29.0, 102.5), (-20.5, 102.5), (-20.5, 105.8), (-17.5, 105.8), (-17.5, 112.0), (-29.0, 112.0)]
 
 # ---- beat 5, the music box
@@ -357,7 +358,7 @@ def robe_angle(t, rail, k):
 def brush2(t):
     """Bottom of the travelling brush's band, metres above the hem."""
     move = (BRUSH2_T - 2 * BRUSH2_DWELL) / 2
-    tau, top = t % BRUSH2_T, ROBE_H - BRUSH2_BAND
+    tau, top = t % BRUSH2_T, BRUSH2_TRAVEL
     if tau < BRUSH2_DWELL:
         return 0.0
     if tau < BRUSH2_DWELL + move:

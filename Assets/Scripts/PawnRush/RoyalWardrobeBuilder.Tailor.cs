@@ -67,7 +67,7 @@ namespace ChessFight.PawnRush
         }
 
         // The pincushions either side of the blades' points, and their pins.
-        const float CushionDeep = 1.6f, PinSunk = .2f, BeadDiameter = .6f;
+        const float CushionDeep = 1.6f, PinSunk = .2f, BeadDiameter = .6f, PinNudge = .6f;
 
         static void Cushions(CourseBuilder b, WardrobeRound round)
         {
@@ -86,14 +86,15 @@ namespace ChessFight.PawnRush
                     mover.FollowSeed(seed);
                     YardKit.Cylinder(root, Names.PinBody, Vector3.zero, Vector3.up, thick, body, Grey, Solid.NoClimb);
                     Lamp(root, "Cue pin " + (sd < 0 ? "W" : "E") + (p + 1), V(0f, body * .5f + BeadDiameter * .35f, 0f), BeadDiameter, t => R.PinCueAt(sd, p, t, seed()));
-                    // A pin coming up throws whoever stands over it straight up.
-                    var impact = YardKit.Shell(root, Names.Hit(Names.Pin(sd, p)), V(0f, body * .5f + .45f, 0f), V(.9f, .9f, .9f), F(R.PinLaunch));
-                    impact.knockdownSpeed = 3f;
+                    // A pin coming up throws whoever stands over it straight up: the throw is the shell's lift (a
+                    // YardImpact's push itself is always flat - here only a nudge off the pin's middle), and it staggers
+                    // without knocking down.
+                    var impact = YardKit.Shell(root, Names.Hit(Names.Pin(sd, p)), V(0f, body * .5f + .45f, 0f), V(.9f, .9f, .9f), PinNudge);
+                    impact.knockdownSpeed = 99f;
                     impact.minSpeed = 1f;
-                    impact.knockdownSeconds = .6f;
-                    impact.speedScale = .7f;
-                    impact.maxPush = F(R.PinLaunch);
-                    impact.lift = 0f;
+                    impact.speedScale = 0f;
+                    impact.maxPush = PinNudge;
+                    impact.lift = F(R.PinLaunch);
                     impact.alongShare = 1f;
                     impact.replaceSpeed = true;
                     impact.cooldown = .8f;

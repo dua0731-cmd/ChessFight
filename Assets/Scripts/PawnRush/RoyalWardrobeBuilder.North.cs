@@ -4,28 +4,19 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // Acts 2 and 3 of the royal wardrobe (R967, design v0.2 7): the robe well, the Queen's music box, the pearl necklaces,
-    // the wardrobe terraces and the mirror dais. THIS STAGE BUILDS THEIR FLOORS ONLY - the hat-box island (CP6), the west
-    // landing (CP7) and its key bridge, the clasp landing (CP8), the terraces as solid steps (CP9, CP10) and the dais (CP11)
-    // - so the hall reads as a whole and every checkpoint has its floor. Their machines (the robe rails and brushes, the comb
-    // and its drum, the dancers, the flowing pearls, the wardrobes' ladders and roof doors, the garment racks) come with
-    // their own acts and replace what stands here.
+    // Act 3 of the royal wardrobe (R967, design v0.2 7): the wardrobe terraces and the mirror dais. THIS STAGE BUILDS THEIR
+    // FLOORS ONLY - the terraces as solid steps (CP9, CP10) and the dais (CP11) - so the hall reads as a whole and every
+    // checkpoint has its floor. Their machines (the wardrobes' ladders and roof doors, the garment racks) come with act 3
+    // and replace what stands here. (Act 2 - the robe well, the music box, the pearls - has its own files since R968.)
     public static partial class RoyalWardrobeBuilder
     {
         static void North(CourseBuilder b, WardrobeRound round)
         {
-            float ground = F(R.Ground), half = F(R.TerraceHalf), foot = F(R.TerraceY0) - SlabDeep, top = F(R.ExitY), dais = F(R.DaisHalf);
-            Slab(b, Names.Island, F(R.MidX0), F(R.MidX1), F(R.MidZ0), F(R.MidZ1), F(R.MidY));
-            Slab(b, Names.WestLanding, F(R.WestX0), F(R.WestX1), F(R.WestZ0), F(R.WestZ1), ground);
-            Slab(b, Names.WestLanding + " tongue", F(R.WestX1), F(R.WestTongueX1), F(R.WestTongueZ0), F(R.WestZ1), ground);
-            Slab(b, "RW key bridge", F(R.KeyBridgeX0), F(R.KeyBridgeX1), F(R.WestZ1), F(R.KeyBridgeZ1), ground);
-            Slab(b, Names.ClaspLanding, F(R.ClaspX0), F(R.ClaspX1), F(R.ClaspZ0), F(R.ClaspZ1), ground);
+            float half = F(R.TerraceHalf), foot = F(R.TerraceY0) - SlabDeep, top = F(R.ExitY), dais = F(R.DaisHalf);
 
             // The terraces, solid for now: gallery k's block stands from the terraces' foot to its floor.
             for (int k = 0; k <= R.Storeys; k++)
                 FloorNC(b, Names.Gallery(k), -half, half, foot, F(R.GalleryY(k)), F(R.GalleryZ0(k)), F(R.GalleryZ1(k)));
-            // The clasp rest the necklaces end on, west of the lowest gallery.
-            Slab(b, "RW clasp rest", -half - 3.4f, -half, F(R.GalleryZ0(0)), F(R.GalleryZ1(0)), F(R.GalleryY(0)));
             // The mirror dais on the top tier, walled where the tier is wider than the dais, and the door's posts.
             float dz0 = F(R.GalleryZ1(R.Storeys)), dz1 = F(R.DaisZ1);
             FloorNC(b, Names.Dais, -dais, dais, foot, top, dz0, dz1);

@@ -58,6 +58,9 @@ namespace ChessFight.PawnRush
             Silk(b, round);
             Tailor(b, round);
             Slide(b);
+            Well(b, round);
+            MusicBox(b, round);
+            Pearls(b);
             North(b, round);
             Course(b);
 
@@ -280,6 +283,12 @@ namespace ChessFight.PawnRush
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
+            return Hull(parent, name, mesh, material, solid);
+        }
+
+        // The same of a mesh already made (shared by every part that has its shape: the pearls).
+        static GameObject Hull(Transform parent, string name, Mesh mesh, Material material, Solid solid)
+        {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -313,11 +322,13 @@ namespace ChessFight.PawnRush
             triangles.Add(at + 2);
         }
 
-        // Who works a machine, so it can be seen who does it: a pawn-shaped picture standing on `at` (no collider).
+        // Who works a machine, so it can be seen who does it: a pawn-shaped picture standing on `at` (no collider), as tall
+        // as the pawns that run here (RoyalWardrobeRules.PawnTall), so it also tells the size of what it works.
         static void Figure(Transform parent, string name, Vector3 at)
         {
-            YardKit.Cylinder(parent, name, at + V(0f, .55f, 0f), Vector3.up, .55f, 1.1f, Grey, Solid.None);
-            YardKit.Ball(parent, name + " head", at + V(0f, 1.38f, 0f), .55f, Grey, Solid.None);
+            float tall = F(R.PawnTall), head = .39f, body = tall - head * .8f;
+            YardKit.Cylinder(parent, name, at + V(0f, body * .5f, 0f), Vector3.up, .36f, body, Grey, Solid.None);
+            YardKit.Ball(parent, name + " head", at + V(0f, tall - head * .5f, 0f), head, Grey, Solid.None);
         }
 
         // A cue lamp (a ball in the vault's cue red, painted by VaultCue) that shows `state` of the Rules' clock.

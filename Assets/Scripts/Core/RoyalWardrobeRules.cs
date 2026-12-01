@@ -28,9 +28,13 @@ namespace ChessFight.Network
 
         // ------------------------------------------------------------------ frame, the hall, the pawn
 
-        public const double Ground = 0, LowY = -SlideDrop, MidY = -4.2, ExitX = 0, ExitY = TerraceY0 + TerraceRise * Storeys, ExitZ = 182,
+        public const double Ground = 0, LowY = -SlideDrop, MidY = HemMid - IslandUnderHem, ExitX = 0, ExitY = TerraceY0 + TerraceRise * Storeys, ExitZ = 182,
                             StartX = 0, StartZ = 3;
         public const double RunSpeed = 2.5, SprintSpeed = 3.6, ClimbSpeed = 1.2, BodyHalf = 0.3;
+        // The pawn (RagdollPawn, read from the code on 2026-12-01): its hips stand PawnHips over its soles, the top of its head
+        // PawnTall, and a jump lifts it JumpRise. A robe's hem passes IslandUnderHem over the hat-box island: over a standing
+        // pawn's head, and low enough that a jump puts its chest on the robe.
+        public const double PawnHips = 0.256, PawnTall = 1.02, PawnChest = PawnHips + 0.2, JumpRise = 0.87, IslandUnderHem = 1.1;
         // The hall: wardrobe towers TowerDeep deep inside both long walls, from the well's floor to ShellTop; the south wall
         // beside the 12 m entry under a lintel (the Late corridor's lid), the north wall beside the King's Door.
         public const double HallX0 = -38, HallX1 = 38, HallZ1 = 183, TowerDeep = 3, WallThick = 0.6, ShellTop = 40, WellFloor = -20,
@@ -279,7 +283,9 @@ namespace ChessFight.Network
                             IronCue = 0.5;
         // Two hanger bars across the board: one to dive under (its underside BarDiveClear over the board), one to hop over
         // (its top BarHopTop over the board).
-        public const double BarDiveZ = 93.6, BarDiveClear = 0.95, BarDiveTall = 0.25, BarHopZ = 95.4, BarHopTop = 0.5, BarThick = 0.25;
+        // The dive bar's underside is lower than a pawn's head and its top higher than a jump: only a dive, flat on the
+        // belly, gets under it.
+        public const double BarDiveZ = 93.6, BarDiveClear = 0.6, BarDiveTall = 0.6, BarHopZ = 95.4, BarHopTop = 0.5, BarThick = 0.25;
 
         public static double IronCycle(int i) => 2 * (IronSlide[i] + IronDwell[i]);
 
@@ -364,10 +370,21 @@ namespace ChessFight.Network
         // A robe's hem: HemLow over the lower landing, HemMid at the hand-over, HemHigh over the west landing.
         public const double HemLow = LowY + 0.5, HemMid = -2.7, HemHigh = 0.5;
         // The low brush (rail 1's north point) sweeps the lowest Brush1Band of a robe. The travelling brush (rail 2's south
-        // point) is a band Brush2Band tall that dwells Brush2Dwell at the hem and at the top and moves between in the rest of
+        // point) is a head Brush2Band tall that dwells Brush2Dwell at the hem and Brush2Travel up and moves between in the rest of
         // Brush2Cycle. A covered way on each rail's home half scrapes riders off.
-        public const double Brush1Band = 1.7, Brush2Band = 1.5, Brush2Cycle = 6.0, Brush2Dwell = 2.0, BrushWide = 2.6;
-        public const double Scraper1Angle = 250, Scraper2Angle = 90;
+        public const double Brush1Band = 1.7, Brush2Band = 2.75, Brush2Travel = 1.7, Brush2Cycle = 6.0, Brush2Dwell = 2.0, BrushWide = 2.6;
+        // A robe is climbed on its outer face only (its inner face is lined), and its top carries on ShelfIn toward the
+        // rail's middle as the hanger's shelf: whoever climbs over the top stands there and rides (a wall with nothing to
+        // stand on at its top drops whoever climbs past it). So the travelling brush is a tall head: down, it leaves only the
+        // shelf free; Brush2Travel up, it leaves the lowest Brush2Travel of the robe free and sweeps the shelf.
+        public const double ShelfIn = 0.7, ShelfThick = 0.1, ShelfSweep = PawnTall + 0.3;
+        public const double Scraper1Angle = 265, Scraper2Angle = 90;
+        // Where the brushes stand (plan angles of their rails) and the box they are judged in: BrushWide along the rail,
+        // BrushReach either side of its line (a pawn on either face of a robe), as tall as the band. A cover takes the whole
+        // robe, ScraperLong along the rail. Whoever has a part in the box lets go and is nudged BrushPush outward.
+        public const double Brush1Angle = 90, Brush2Angle = -90, BrushReach = 1.1, BrushPush = 1.5, ScraperLong = 1.6;
+        // The rail's bar runs RailRise over the robes' tops: over the head of a pawn that stands on a shelf.
+        public const double RailRise = 1.55;
         // The hat-box island under the hand-over, and the west landing (its east part runs under rail 2's west point).
         public const double MidX0 = -10, MidX1 = -4, MidZ0 = 102.5, MidZ1 = 108.5;
         public const double WestX0 = -29, WestX1 = -20.5, WestZ0 = 102.5, WestZ1 = 112, WestTongueX1 = -17.5, WestTongueZ0 = 105.8;
@@ -375,6 +392,14 @@ namespace ChessFight.Network
         const int SaltHangers = 301;
 
         public static double RailX(int rail) => rail == 1 ? Rail1X : Rail2X;
+        // A point of a rail's line at plan angle `degrees`.
+        public static double RailPointX(int rail, double degrees) => RailX(rail) + RailRadius * Math.Cos(degrees * Math.PI / 180.0);
+        public static double RailPointZ(double degrees) => RailZ + RailRadius * Math.Sin(degrees * Math.PI / 180.0);
+        // The brush of a rail: its plan angle and the bottom of its band over the hem there at `t`.
+        public static double BrushAngle(int rail) => rail == 1 ? Brush1Angle : Brush2Angle;
+        public static double BrushBand(int rail) => rail == 1 ? Brush1Band : Brush2Band;
+        public static double BrushBottom(int rail, double t) => rail == 1 ? 0 : Brush2Bottom(t);
+        public static double ScraperAngle(int rail) => rail == 1 ? Scraper1Angle : Scraper2Angle;
 
         // The height of a robe's hem at plan angle `degrees` of its rail.
         public static double Hem(int rail, double degrees)
@@ -411,7 +436,7 @@ namespace ChessFight.Network
         // The bottom of the travelling brush's band, metres above the hem.
         public static double Brush2Bottom(double t)
         {
-            double move = (Brush2Cycle - 2 * Brush2Dwell) / 2, tau = Wrap(t, Brush2Cycle), top = RobeTall - Brush2Band;
+            double move = (Brush2Cycle - 2 * Brush2Dwell) / 2, tau = Wrap(t, Brush2Cycle), top = Brush2Travel;
             if (tau < Brush2Dwell) return 0;
             if (tau < Brush2Dwell + move) return top * Smooth((tau - Brush2Dwell) / move);
             if (tau < 2 * Brush2Dwell + move) return top;
@@ -430,6 +455,8 @@ namespace ChessFight.Network
         // PluckUp and rings for PluckRing; whoever stands on the tooth is thrown up, PluckSpeed at the tip and nothing at the
         // root. The song is one of four sets of gaps between four pins (degrees).
         public const double DrumTurn = 12.0, PluckUp = 0.12, PluckRing = 0.6, PluckRise = 0.5, PluckSpeed = 6.0, NoteCue = 0.5;
+        // A pawn whose soles are PluckClear or more over a tooth when it is plucked is not thrown: it jumped the wave.
+        public const double PluckClear = 0.3;
         public static readonly int[][] Songs =
         {
             new[] { 60, 90, 75, 135 }, new[] { 45, 120, 60, 135 }, new[] { 75, 75, 120, 90 }, new[] { 50, 100, 70, 140 },
@@ -480,6 +507,33 @@ namespace ChessFight.Network
 
         public static double DancerAngle(int dancer, double t) => Wrap(360.0 * (dancer / (double)DancerCount + t / DancerTurn % 1.0), 360);
 
+        // Seconds until tooth k is plucked next.
+        public static double UntilPluck(int song, int k, double t)
+        {
+            double tooth = Wrap(ToothAngle(k), 360), best = DrumTurn;
+            for (int p = 0; p < Songs[song].Length; p++)
+            {
+                double ahead = Wrap(tooth - DrumPinAngle(song, p, t), 360);
+                best = Math.Min(best, ahead / 360.0 * DrumTurn);
+            }
+            return best;
+        }
+
+        // The note light at a tooth's tip: red while the tooth rings, blinking NoteCue before its pluck.
+        public static Cue ToothCueAt(int song, int k, double t)
+        {
+            if (SincePluck(song, k, t) < PluckUp + PluckRing) return Cue.Stop;
+            return UntilPluck(song, k, t) < NoteCue ? Cue.Warn : Cue.Off;
+        }
+
+        // How fast a pluck throws whoever stands `radius` from the box's middle: PluckSpeed at the tips, nothing at the roots.
+        public static double PluckSpeedAt(double radius) =>
+            PluckSpeed * Math.Max(0.0, Math.Min(1.0, (ToothRoot - radius) / (ToothRoot - ToothTip)));
+        // How far a tooth pitches up about its root when its tip stands PluckRise up (degrees).
+        public static double ToothPitchUp => Math.Asin(PluckRise / (ToothRoot - ToothTip)) * 180.0 / Math.PI;
+        // The spring barrel in the east half, clear of the dancers' ring.
+        public const double BarrelX = MusicX + 4.6, BarrelRadius = 2.4;
+
         // ------------------------------------------------------------------ beat 6, the pearl necklaces
 
         // The clasp landing north of the music box, and two strings from it to the lowest terrace: NeckOffset either side of
@@ -507,6 +561,35 @@ namespace ChessFight.Network
         // Where the first cluster's near end is at `t`, metres along the string (others follow every ClusterPitch).
         public static double ClusterOffset(int neck, double t) => Wrap(NeckFlow[neck] * t, ClusterPitch(neck));
         public static double NeckHeight(double u) => NeckRise * u - 4 * NeckSag * u * (1 - u);
+
+        // The pearls ride an endless loop of ClusterCount clusters; a pearl is on its string while its middle is between
+        // NeckOn and NeckOff metres along it (clear of the clasp landing at one end and of the terraces' floors at the other:
+        // the maids thread them on and take them off there). The rest of the loop it is put away.
+        public const int ClusterCount = 4;
+        public static readonly double[] NeckOn = { 2.0, 3.05 }, NeckOff = { 12.9, 14.55 };
+        // The clasp rest the west string ends on: a step ClaspRestDrop under the lowest gallery, west of it.
+        public const double ClaspRestDrop = 0.5, ClaspRestWide = 3.4;
+
+        public static double NeckLoop(int neck) => ClusterCount * ClusterPitch(neck);
+        // The middle of pearl `pearl` of cluster `cluster` at `t`, metres along the loop (0 .. NeckLoop).
+        public static double PearlAlong(int neck, int cluster, int pearl, double t) =>
+            Wrap(NeckFlow[neck] * t + cluster * ClusterPitch(neck) + PearlFlat / 2 + pearl * PearlPitch, NeckLoop(neck));
+        public static bool PearlOn(int neck, double along) => along >= NeckOn[neck] && along <= NeckOff[neck];
+        // How far a string hangs to the east of the middle line at `along` (the west one is negative): its side of the
+        // line, bowed apart in the middle, swaying.
+        public static double NeckAside(int neck, double along, double t)
+        {
+            double u = along / NeckLength, bow = Math.Sin(Math.PI * Math.Max(0.0, Math.Min(1.0, u)));
+            return (neck == 0 ? -1 : 1) * (NeckOffset + NeckBow * bow) + NeckSway * bow * Math.Sin(2 * Math.PI * (t / NeckSwayPeriod[neck] % 1.0));
+        }
+        // Where the flat top of a pearl `along` its string is at `t`.
+        public static double PearlX(int neck, double along, double t) =>
+            NeckFromX + (NeckToX - NeckFromX) * along / NeckLength + (NeckToZ - NeckFromZ) / NeckLength * NeckAside(neck, along, t);
+        public static double PearlZ(int neck, double along, double t) =>
+            NeckFromZ + (NeckToZ - NeckFromZ) * along / NeckLength - (NeckToX - NeckFromX) / NeckLength * NeckAside(neck, along, t);
+        public static double PearlTop(double along) => NeckHeight(along / NeckLength);
+        // The flat lies this far over a pearl's middle.
+        public static double PearlFlatRise => Math.Sqrt(PearlDiameter * PearlDiameter - PearlFlat * PearlFlat) / 2;
 
         // ------------------------------------------------------------------ beat 7, the wardrobe terraces and the King's Door
 
