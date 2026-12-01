@@ -113,9 +113,10 @@ NECK_SWAY, NECK_SWAY_T = 0.7, (5.6, 6.4)
 # ---- beat 7, the wardrobe terraces
 TER_HALF, TER_Z0, TER_DEPTH, TER_RISE, TER_Y0 = 9.0, 155.0, 3.0, 2.4, 1.5
 STOREYS = 5
-DOOR_X, WARD_W, HATCH_X = 3.5, 4.4, 5.0
+DOOR_X, WARD_W, HATCH_X = 3.5, 4.4, 3.5        # R969: the roof door lies over the ladder, in the wardrobe's middle (it was 5.0)
 EXAMPLE_TRUE = "WEEWW"                        # one seed's answers, storey 0 first (drawn as an example only)
 RACK_T, RACK_SPEED = 9.0, 5.0
+RACK_POCKET = 3.0                             # R969: a rack stops this far short of one end (where the pearls arrive)
 WRONG_COST = 7.5                              # s one wrong wardrobe costs (see catch_up)
 DAIS_Z1, DAIS_HALF = 181.0, 7.0
 DOOR_W, DOOR_H = 9.0, 12.0
@@ -397,7 +398,8 @@ def pearl_clusters(t, west):
 
 def rack_x(t, k):
     """A rolling garment rack's x on gallery k: it runs the gallery's length and back."""
-    run = 2 * (TER_HALF - 1.0)
+    start = -(TER_HALF - RACK_POCKET)
+    run = TER_HALF - 1.0 - start
     leg = run / RACK_SPEED
     tau = (t + 2.3 * k) % RACK_T
     dwell = RACK_T / 2 - leg
@@ -410,7 +412,7 @@ def rack_x(t, k):
         u = 1 - (tau - leg - dwell) / leg
     else:
         u = 0.0
-    return sign * (-(TER_HALF - 1.0) + run * u)
+    return sign * (start + run * u)
 
 
 # ============================================================================ 4. sums

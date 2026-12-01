@@ -1,0 +1,56 @@
+R969 royal wardrobe, Play checks (2026-12-01 11:58): the wardrobe alone in Play Mode at (100.00, 30.00, 200.00), seed 7, the clock frozen at chosen times: P1-P8 the movers' poses against RoyalWardrobeRules, P10 three wardrobes judged by hand, P11 every hit tried on a stand-in body, P9 no error logged, and pictures.
+Not a play test with people and not online.
+Beginning Play Mode after Editor startup settled
+Placed at (100.00, 30.00, 200.00), slot 4, seed 7, the round's start 30 s before T0
+PASS P1 all 157 movers are kinematic; the round's seed 7 reached the wardrobe
+PASS P2-P8 157 movers stand where the Rules say at clock T0 + 0.20 s (the round's first look): shears open 0.0 degrees, irons at z 89.9 and 90.5; 4 robes put away, the travelling brush 0.00 m up; 2 teeth lifted; 13 pearls on their strings
+Captured Logs/RoyalWardrobeValidation\01_top_whole_hall.png (clock T0 + 0.20 s)
+Captured Logs/RoyalWardrobeValidation\02_south_half_from_the_west.png (clock T0 + 0.20 s)
+Captured Logs/RoyalWardrobeValidation\03_doorway_at_pawn_height.png (clock T0 + 0.20 s)
+PASS P2-P8 157 movers stand where the Rules say at clock T0 + 1.70 s (bolts on the move): shears open 9.6 degrees, irons at z 89.4 and 85.9; 4 robes put away, the travelling brush 1.69 m up; 2 teeth lifted; 12 pearls on their strings
+Captured Logs/RoyalWardrobeValidation\04_silk_way_from_the_balcony.png (clock T0 + 1.70 s)
+Captured Logs/RoyalWardrobeValidation\05_silk_way_from_above.png (clock T0 + 1.70 s)
+PASS P2-P8 157 movers stand where the Rules say at clock T0 + 2.75 s (the shears held open): shears open 14.0 degrees, irons at z 84.5 and 84.5; 4 robes put away, the travelling brush 1.70 m up; 0 teeth lifted; 14 pearls on their strings
+Captured Logs/RoyalWardrobeValidation\06_shears_open_from_the_table.png (clock T0 + 2.75 s)
+Captured Logs/RoyalWardrobeValidation\07_shears_and_board_from_above.png (clock T0 + 2.75 s)
+PASS P2-P8 157 movers stand where the Rules say at clock T0 + 5.10 s (the shears shut, irons sliding): shears open 0.0 degrees, irons at z 90.5 and 90.5; 4 robes put away, the travelling brush 0.00 m up; 1 teeth lifted; 13 pearls on their strings
+Captured Logs/RoyalWardrobeValidation\08_shears_shut.png (clock T0 + 5.10 s)
+Captured Logs/RoyalWardrobeValidation\09_ironing_board.png (clock T0 + 5.10 s)
+Captured Logs/RoyalWardrobeValidation\10_board_at_pawn_height.png (clock T0 + 5.10 s)
+PASS P2-P8 157 movers stand where the Rules say at clock T0 + 6.40 s (the slide and the robe well): shears open 0.0 degrees, irons at z 87.5 and 88.3; 4 robes put away, the travelling brush 0.00 m up; 4 teeth lifted; 13 pearls on their strings
+Captured Logs/RoyalWardrobeValidation\11_slide_from_the_well.png (clock T0 + 6.40 s)
+Captured Logs/RoyalWardrobeValidation\12_slide_from_above.png (clock T0 + 6.40 s)
+Captured Logs/RoyalWardrobeValidation\13_robe_well_from_the_lower_landing.png (clock T0 + 6.40 s)
+Captured Logs/RoyalWardrobeValidation\14_robe_rails_from_above.png (clock T0 + 6.40 s)
+Captured Logs/RoyalWardrobeValidation\15_hand_over_from_the_island.png (clock T0 + 6.40 s)
+PASS P2-P8 157 movers stand where the Rules say at clock T0 + 7.36 s (a tooth of the comb plucked): shears open 3.8 degrees, irons at z 84.5 and 84.5; 4 robes put away, the travelling brush 1.13 m up; 4 teeth lifted; 13 pearls on their strings
+Captured Logs/RoyalWardrobeValidation\16_music_box_from_the_south_gate.png (clock T0 + 7.36 s)
+Captured Logs/RoyalWardrobeValidation\17_music_box_from_above.png (clock T0 + 7.36 s)
+Captured Logs/RoyalWardrobeValidation\18_comb_and_dancer_close.png (clock T0 + 7.36 s)
+PASS P2-P8 157 movers stand where the Rules say at clock T0 + 9.30 s (the pearls flowing): shears open 14.0 degrees, irons at z 90.5 and 89.7; 4 robes put away, the travelling brush 1.70 m up; 4 teeth lifted; 12 pearls on their strings
+Captured Logs/RoyalWardrobeValidation\19_pearls_from_the_clasp_landing.png (clock T0 + 9.30 s)
+Captured Logs/RoyalWardrobeValidation\20_pearls_from_above.png (clock T0 + 9.30 s)
+Captured Logs/RoyalWardrobeValidation\21_north_half.png (clock T0 + 9.30 s)
+PASS P10 before anyone climbs every wardrobe is shut and the true ones are the Rules' for seed 7
+PASS P10 judged by hand: storey 1's true wardrobe (east) opened its roof door 100 degrees and is proven, its false one's pile filled it to the doorway, storey 2's true one opened; nothing else moved; state FF-F0-00-00-00
+Captured Logs/RoyalWardrobeValidation\22_terraces_from_the_south.png (clock T0 + 9.30 s)
+Captured Logs/RoyalWardrobeValidation\23_lowest_gallery_at_pawn_height.png (clock T0 + 9.30 s)
+Captured Logs/RoyalWardrobeValidation\24_true_wardrobe_from_its_doorway.png (clock T0 + 9.30 s)
+Captured Logs/RoyalWardrobeValidation\25_terraces_from_above.png (clock T0 + 9.30 s)
+Captured Logs/RoyalWardrobeValidation\26_mirror_dais_and_the_Kings_Door.png (clock T0 + 9.30 s)
+P11 ok: a pin coming up under a pawn - first push (0.00, 4.00, 0.60) m/s, lets go
+P11 ok: a bolt winding back along its lane - first push (-1.85, 1.20, -6.23) m/s, down 1.00 s, lets go
+P11 ok: an iron sliding north - first push (-0.01, 1.50, 3.50) m/s, down 0.90 s, lets go
+P11 ok: the low brush on a pawn hanging at the hem - first push (0.00, 0.00, 1.50) m/s, lets go
+P11 ok: rail 2's cover on a pawn standing on a shelf - first push (0.00, 0.00, 1.50) m/s, lets go
+P11 ok: the travelling brush, up, on a pawn standing on a shelf - first push (0.00, 0.00, -1.50) m/s, lets go
+P11 ok: the travelling brush, down, leaves a pawn on a shelf alone - no hit
+P11 ok: a plucked tooth under a pawn 5 m from the drum's middle - first push (0.00, 4.29, 0.00) m/s
+P11 ok: a dancer's skirt on a pawn in its way - first push (2.95, 0.00, -0.56) m/s, lets go
+P11 ok: the lowest gallery's rack on a pawn in its strip - first push (4.50, 1.20, 0.00) m/s, down 0.60 s, lets go
+P11 ok: a pawn up the false wardrobe's ladder - first push (0.00, 0.00, -3.00) m/s, down 1.20 s, lets go
+P11 ok: a pawn up the true wardrobe's ladder - no hit
+PASS P11 all 12 hits found the stand-in body as the Rules say (the list above)
+PASS P9 no error was logged in Play
+
+Royal wardrobe Play result: PASS

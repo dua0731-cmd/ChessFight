@@ -67,7 +67,7 @@ namespace ChessFight.PawnRush
         }
 
         // The pincushions either side of the blades' points, and their pins.
-        const float CushionDeep = 1.6f, PinSunk = .2f, BeadDiameter = .6f, PinNudge = .6f;
+        const float CushionDeep = 1.6f, PinSunk = .2f, BeadDiameter = .6f, PinNudge = .6f, PinShellTop = .2f, PinShellTall = .8f;
 
         static void Cushions(CourseBuilder b, WardrobeRound round)
         {
@@ -88,8 +88,10 @@ namespace ChessFight.PawnRush
                     Lamp(root, "Cue pin " + (sd < 0 ? "W" : "E") + (p + 1), V(0f, body * .5f + BeadDiameter * .35f, 0f), BeadDiameter, t => R.PinCueAt(sd, p, t, seed()));
                     // A pin coming up throws whoever stands over it straight up: the throw is the shell's lift (a
                     // YardImpact's push itself is always flat - here only a nudge off the pin's middle), and it staggers
-                    // without knocking down.
-                    var impact = YardKit.Shell(root, Names.Hit(Names.Pin(sd, p)), V(0f, body * .5f + .45f, 0f), V(.9f, .9f, .9f), PinNudge);
+                    // without knocking down. The shell's top lies under a standing pawn's hips (0.256 m over its soles):
+                    // a YardImpact hits through the face of its box that the hips are nearest, and only if that face comes
+                    // at them - with the hips inside the box that face was its underside, and the pin hit nobody.
+                    var impact = YardKit.Shell(root, Names.Hit(Names.Pin(sd, p)), V(0f, body * .5f + PinShellTop - PinShellTall * .5f, 0f), V(.9f, PinShellTall, .9f), PinNudge);
                     impact.knockdownSpeed = 99f;
                     impact.minSpeed = 1f;
                     impact.speedScale = 0f;

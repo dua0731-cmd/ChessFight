@@ -20,10 +20,11 @@ namespace ChessFight.Network
         // none: CheckpointBox is the side of a square trigger there instead).
         //   0 the doorway   1, 2 the bolt stands   3 the cutting table   4 the board's south rest   5 the lower landing
         //   6 the hat-box island   7 the west landing   8 the clasp landing   9 the lowest gallery   10 the fourth gallery
+        //   (10 stands on the back of its gallery: the middle of a gallery's depth is where the roof doors open)
         //   11 the mirror dais (past the catch-up beat: nobody chooses again)
         public static readonly double[] CheckpointX = { 0, 4.0, 11.5, 23, 23, 9.5, -7, -24.5, -20.5, 0, 0, 0 };
         public static readonly double[] CheckpointY = { 0, 0, 0, 0, 0, LowY, MidY, 0, 0, TerraceY0, TerraceY0 + TerraceRise * 3, ExitY };
-        public static readonly double[] CheckpointZ = { 3, 24.5, 39.5, 55.5, 80.2, 107, 105.5, 107.5, 140.5, 156.5, 165.5, 174.5 };
+        public static readonly double[] CheckpointZ = { 3, 24.5, 39.5, 55.5, 80.2, 107, 105.5, 107.5, 140.5, 156.5, 166.55, 174.5 };
         public static readonly double[] CheckpointYaw = { 0, 27, 38, 0, 0, 270, 270, 0, 0, 0, 0, 0 };
         public static readonly double[] CheckpointWidth = { 10, 4, 4, 8, 10, 6, 5, 7, 8, 12, 12, 10 };
         public static readonly double[] CheckpointBox = { 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0 };

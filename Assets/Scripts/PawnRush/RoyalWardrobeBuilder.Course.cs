@@ -110,6 +110,10 @@ namespace ChessFight.PawnRush
             RoyalVaultLook.Sign(at, "빗살이 튀기 직전에 점프 · 인형이 오면 안쪽으로", V(mx, ground + 3.5f, gate), .7f);
             RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatPearls], V(nx, ground + 4.3f, F(R.ClaspZ1)), 1f);
             RoyalVaultLook.Sign(at, "서쪽 줄은 마주 흐른다 · 동쪽 줄은 실어 간다 · 맨 줄은 점프", V(nx, ground + 3.5f, F(R.ClaspZ1)), .7f);
+            // Act 3.
+            float g0 = F(R.GalleryY(0)), gz = F(R.GalleryZ0(0));
+            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatTerraces], V(0f, g0 + 4.7f, gz), 1f);
+            RoyalVaultLook.Sign(at, "층마다 두 옷장 가운데 하나만 지붕 문이 열린다 · 등 켜진 옷장이 진짜, 상자로 막힌 옷장은 가짜", V(0f, g0 + 3.9f, gz), .7f);
         }
     }
 }

@@ -3167,6 +3167,50 @@ public static class NetworkCoreTests
                     Check(Math.Abs(Math.Abs(W.NeckAside(neck, 0, 3.1)) - W.NeckOffset) < 1e-9 && Math.Abs(W.NeckAside(neck, W.NeckLength / 2, 0) - (neck == 0 ? -1 : 1) * (W.NeckOffset + W.NeckBow)) < 1e-9, "string " + neck + " hangs its side of the line");
                 }
             });
+            Test("Royal wardrobe act 3 (R969): a ladder comes up onto the back of the gallery above, a pawn is judged only when wholly on a ladder, a wardrobe's four bits carry the time since it was judged until nothing moves, and the racks leave a pocket where the pearls arrive", () => {
+                // A wardrobe: its ladder comes up a climber's step in from both edges of the strip behind the roof door, the
+                // roof door lies clear of the rack's strip, and the judging height is over a jumping pawn's head and under the roof.
+                double strip = W.TerraceDeep - W.WardrobeIn + W.LadderThick;
+                Check(strip > 0.63 + 0.3, "a climber comes up " + strip + " m behind the ladder's face: 0.63 m in, clear of the next storey's front");
+                Check(W.WardrobeIn - W.HatchDeep >= W.RackStrip, "the roof doors lie behind the rack's strip");
+                Check(W.JudgeAt > W.PawnTall + W.JumpRise && W.JudgeAt < W.TerraceRise - W.RoofThick - 0.1, "a pawn is judged " + W.JudgeAt + " m up: over a jump, under the roof");
+                Check(W.JudgeAt - (W.PawnTall - W.PawnHips) > 0.9, "a judged pawn's soles are off the wardrobe's floor: it is wholly on the ladder");
+                Check(W.WardrobeX0(W.SideEast) == W.DoorX - W.WardrobeWide / 2 && W.WardrobeX1(W.SideWest) == -(W.DoorX + W.WardrobeWide / 2) && W.DoorX + W.WardrobeWide / 2 < W.TerraceHalf, "the two wardrobes stand either side of the middle, inside the terraces");
+                Check(W.LadderWide < W.WardrobeWide - 1 && W.StoreyFrontZ(0) == W.GalleryZ1(0) && W.StoreyFrontZ(W.Storeys - 1) + W.TerraceDeep == W.GalleryZ1(W.Storeys), "the storeys stand behind their galleries, the last under the top tier");
+                // The pile comes forward at the thrown pawns' own speed and fills the wardrobe.
+                Check(Math.Abs(W.PileSeconds * W.SpillPush - W.WardrobeIn) < 1e-9, "the pile comes forward at " + W.SpillPush + " m/s");
+                Check(W.PileShare(0) == 0 && W.PileShare(W.PileDelay) == 0 && Math.Abs(W.PileShare(W.PileDelay + W.PileSeconds) - 1) < 1e-9 && W.PileShare(60) == 1 && W.PileShare(-1) == 0, "the pile waits PileDelay, then fills the wardrobe");
+                Check(W.LidShare(-1) == 0 && W.LidShare(0) == 0 && W.LidShare(W.LidSeconds) == 1 && W.LidShare(60) == 1, "the roof door swings open in LidSeconds");
+                for (double s = 0; s < 3; s += 0.013)
+                {
+                    Check(W.LidShare(s + 0.013) >= W.LidShare(s) - 1e-12 && W.PileShare(s + 0.013) >= W.PileShare(s) - 1e-12, "a judged wardrobe only opens further");
+                    int code = W.DoorCode(s);
+                    Check(code >= 1 && code <= W.DoorSettled, "a judged wardrobe's code is 1.." + W.DoorSettled);
+                    if (code < W.DoorSettled) Check(Math.Abs(W.DoorSince(code) - s) <= 0.1 + 1e-9, "a code tells the time since within a tenth of a second (" + s + ")");
+                }
+                Check(W.DoorCode(-1) == 0 && W.DoorSince(0) < 0 && W.DoorCode(0) == 1 && W.DoorCode(120) == W.DoorSettled, "0 is untouched; a long-judged wardrobe is settled");
+                Check(W.DoorSince(W.DoorSettled) >= W.LidSeconds && W.DoorSince(W.DoorSettled) >= W.PileDelay + W.PileSeconds, "by the settled code nothing moves any more");
+                Check(W.DoorSettled < 16, "a wardrobe's code fits four bits");
+                // The racks: each leaves a pocket at one end of its gallery, the lowest one where the pearls arrive.
+                double reach = W.TerraceHalf - W.RackPocket;
+                foreach (double clock in VaultClocks)
+                    for (int g = 0; g < W.Storeys; g++)
+                    {
+                        double low = double.MaxValue, high = double.MinValue;
+                        for (double t = clock; t < clock + 2 * W.RackCycle; t += 0.05)
+                        {
+                            double x = W.RackX(g, t);
+                            low = Math.Min(low, x);
+                            high = Math.Max(high, x);
+                            Check(Math.Abs(W.RackX(g, t + 0.05) - x) <= W.RackSpeed * 0.05 + 1e-9, "a rack never goes faster than " + W.RackSpeed + " m/s");
+                        }
+                        if (g % 2 == 0) Check(Math.Abs(low + reach) < 1e-6 && Math.Abs(high - (W.TerraceHalf - 1)) < 1e-6, "gallery " + g + "'s rack runs " + low + ".." + high + ": a pocket at the west end");
+                        else Check(Math.Abs(high - reach) < 1e-6 && Math.Abs(low + (W.TerraceHalf - 1)) < 1e-6, "gallery " + g + "'s rack runs " + low + ".." + high + ": a pocket at the east end");
+                    }
+                for (double t = 0; t < 13; t += 0.37)
+                    Check(W.PearlX(1, W.NeckOff[1], t) + W.PearlFlat / 2 < -reach - W.RackLong / 2 - W.BodyHalf, "the east string ends in the lowest gallery's pocket, clear of its rack");
+                Check(-W.TerraceHalf + W.BodyHalf < -reach - W.RackLong / 2 - W.BodyHalf, "a pawn fits in the pocket beside the parked rack");
+            });
             Test("King Rush final starts with both kings or exactly first plus twenty-five", () => {
                 var r = new KingRushFinalRules(); r.Advance(1, 0, 0, 0); Check(!r.Started, "no kings");
                 r.ArriveKing(0, 2); r.Advance(26.999, 1, 0, 0); Check(!r.Started && r.Progress(0) == 0, "not early");

@@ -594,14 +594,27 @@ namespace ChessFight.Network
         // ------------------------------------------------------------------ beat 7, the wardrobe terraces and the King's Door
 
         // Storeys terraces TerraceRise high and TerraceDeep deep, x -TerraceHalf..TerraceHalf, the lowest gallery at TerraceY0
-        // from TerraceZ0. Gallery k + 1 is the roof of storey k's two wardrobes (WardrobeWide, their middles at +-DoorX);
-        // a ladder LadderWide wide inside each, a roof door HatchSide square at +-HatchX. One of the two on a storey is true
-        // (by the seed): climbing JudgeAt up its ladder opens its roof door; the other spills hat boxes.
+        // from TerraceZ0. Gallery k + 1 is the roof of storey k's two wardrobes (WardrobeWide, their middles at +-DoorX):
+        // each is open to the gallery in front and WardrobeIn deep, a ladder LadderWide wide on its back wall, and over the
+        // ladder a roof door LadderWide by HatchDeep in the gallery above (RoofThick thick), so whoever climbs the ladder
+        // comes up onto the back of that gallery. One of the two on a storey is true (by the seed): a pawn JudgeAt up its
+        // ladder opens its roof door, and the door stays open. The other is false: its hat boxes come down - whoever is in
+        // it lets go and is thrown out of the doorway at SpillPush, down for SpillDown - and fill it for the rest of the round.
         public const double TerraceHalf = 9, TerraceZ0 = 155, TerraceDeep = 3, TerraceRise = 2.4, TerraceY0 = 1.5, DoorX = 3.5,
-                            WardrobeWide = 4.4, HatchX = 5.0, HatchSide = 1.5, LadderWide = 2.4, JudgeAt = 2.0, SpillPush = 3.0, SpillDown = 1.2;
+                            WardrobeWide = 4.4, WardrobeIn = 2.1, HatchDeep = 1.0, RoofThick = 0.2, LadderWide = 2.4, LadderThick = 0.12,
+                            JudgeAt = 2.0, SpillPush = 3.0, SpillDown = 1.2;
         public const int Storeys = 5;
-        // A rolling garment rack runs each gallery's front strip end to end.
-        public const double RackCycle = 9.0, RackSpeed = 5.0, RackStrip = 1.0;
+        // A judged wardrobe: its roof door swings up LidOpen degrees in LidSeconds (true), or its pile comes forward
+        // WardrobeIn in PileSeconds from PileDelay after (false: at SpillPush, the thrown pawns' own speed).
+        public const double LidSeconds = 0.3, LidOpen = 100, PileDelay = 0.15, PileSeconds = WardrobeIn / SpillPush;
+        // The host sends a wardrobe's state in four bits: 0 untouched, else 1 + the tenths of a second since it was judged,
+        // DoorSettled once nothing moves any more.
+        public const int DoorSettled = 15;
+        // A rolling garment rack runs each gallery's front strip (RackStrip deep), from RackPocket short of one end to the
+        // other end and back: the pocket is where pawns come onto the lowest gallery from the pearls. It strikes along its
+        // way at RackHit and lifts RackLift.
+        public const double RackCycle = 9.0, RackSpeed = 5.0, RackStrip = 1.0, RackPocket = 3.0, RackLong = 1.6, RackTall = 1.3, RackHit = 4.5,
+                            RackLift = 1.2;
         // The mirror dais on the top tier and the King's Door in the north wall.
         public const double DaisZ1 = 181, DaisHalf = 7, DoorWide = 9, DoorTall = 12;
         const int SaltDoors = 701;
@@ -612,12 +625,26 @@ namespace ChessFight.Network
         // Whether storey k's true wardrobe is the west one.
         public static bool TrueWest(int storey, int seed) => Mix(seed, SaltDoors, storey) % 2 == 0;
 
+        // Where a gallery's rack is: on the even galleries it leaves the west end a pocket, on the odd ones the east end.
         public static double RackX(int gallery, double t)
         {
-            double run = 2 * (TerraceHalf - 1), leg = run / RackSpeed, dwell = RackCycle / 2 - leg, tau = Wrap(t + 2.3 * gallery, RackCycle);
+            double from = -(TerraceHalf - RackPocket), run = TerraceHalf - 1 - from, leg = run / RackSpeed, dwell = RackCycle / 2 - leg;
+            double tau = Wrap(t + 2.3 * gallery, RackCycle);
             double u = tau < leg ? tau / leg : tau < leg + dwell ? 1 : tau < 2 * leg + dwell ? 1 - (tau - leg - dwell) / leg : 0;
-            return (gallery % 2 == 0 ? 1 : -1) * (-(TerraceHalf - 1) + run * u);
+            return (gallery % 2 == 0 ? 1 : -1) * (from + run * u);
         }
+
+        // Where storey k's wardrobes open (their fronts' z) and a wardrobe's two sides (x, the nearer to the middle first).
+        public static double StoreyFrontZ(int storey) => GalleryZ1(storey);
+        public static double WardrobeX0(int side) => side * (DoorX - WardrobeWide / 2);
+        public static double WardrobeX1(int side) => side * (DoorX + WardrobeWide / 2);
+
+        public static int DoorCode(double secondsSince) => secondsSince < 0 ? 0 : (int)Math.Min(DoorSettled, 1 + Math.Floor(secondsSince * 10));
+        // Seconds since a wardrobe was judged as its code says (-1: untouched).
+        public static double DoorSince(int code) => code <= 0 ? -1 : (code - 1) / 10.0;
+        // How far a judged wardrobe's roof door has swung open, and how far its pile has come forward (0..1).
+        public static double LidShare(double since) => since < 0 ? 0 : Smooth(since / LidSeconds);
+        public static double PileShare(double since) => since < PileDelay ? 0 : Math.Min(1.0, (since - PileDelay) / PileSeconds);
 
         // ------------------------------------------------------------------ the beats (HUD and CSV), first match wins
 

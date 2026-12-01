@@ -98,7 +98,7 @@ namespace ChessFight.PawnRush
             // A moving part's YardImpact shell: a child of its root named after it.
             public static string Hit(string root) => root + " (hit)";
 
-            static string Side(int side) => side < 0 ? "W" : "E";
+            public static string Side(int side) => side < 0 ? "W" : "E";
         }
 
         // ------------------------------------------------------------------ the shell
