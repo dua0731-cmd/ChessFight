@@ -349,7 +349,7 @@ namespace ChessFight.Game
                 UnityEngine.Cursor.lockState = CursorLockMode.None;
                 UnityEngine.Cursor.visible = true;
                 GameSettings.PointerTaken = true;
-                for (int i = 0; i < askCount && i < 9; i++)
+                for (int i = 0; i < askCount && i < 9 && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                     if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) { Answer(i); break; }
             }
             toastShown = Ease(toast, toastShown, toastOn, dt);

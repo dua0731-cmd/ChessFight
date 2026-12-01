@@ -157,6 +157,8 @@ namespace ChessFight.RagdollLab.Net
             public double ArrivedAt = -1d;
             // The last promotion choice heard (R130: the lab input's pieceSeq).
             public byte PieceSeq;
+            // Host only (R967): the last emote ask heard (the lab input's emoteSeq).
+            public byte EmoteSeq;
             public ushort EventAck;
             // Host only (R525): the last mini-game cheat press heard from this player (TypeDevClear's number).
             public byte DevClearSeq;
@@ -859,6 +861,7 @@ namespace ChessFight.RagdollLab.Net
                 aim = orbit != null ? orbit.AimForward : Vector3.forward,
                 jump = intent.Jump, shove = intent.Shove, shoveHeld = intent.ShoveHeld, grab = intent.Grab,
                 sprint = intent.Sprint, ability = intent.Ability, ability2 = intent.Ability2, ability3 = intent.Ability3, skill = skill,
+                emote = intent.Emote,   // R967: Ctrl+1 .. (the host's own pawn plays it; a client asks the host, ClientInput)
             };
         }
 
@@ -1425,12 +1428,20 @@ namespace ChessFight.RagdollLab.Net
                 r.Abilities3 = fresh.abilities3;
                 r.Skills = fresh.skills;
                 r.PieceSeq = fresh.pieceSeq;
+                r.EmoteSeq = fresh.emoteSeq;   // an emote asked for before the host heard this player is not played late
             }
             // A new promotion choice: the pad it is for checks that this pawn is the one choosing.
             if (fresh.pieceSeq != 0 && fresh.pieceSeq != r.PieceSeq)
             {
                 r.PieceSeq = fresh.pieceSeq;
                 if (r.Driver != null) StationPromotion.Choose(r.Driver, (PieceKind)fresh.pieceAsk);
+            }
+            // R967: a new emote ask (Ctrl+1 ..): the pawn plays it if it can now (RagdollPawn.PlayEmote), and the moment that
+            // raises reaches every PC with the others (OnPawnRushFx), which all play it (GameEmotes).
+            if (fresh.emoteSeq != 0 && fresh.emoteSeq != r.EmoteSeq)
+            {
+                r.EmoteSeq = fresh.emoteSeq;
+                if (r.Pawn != null) r.Pawn.PlayEmote(fresh.emoteAsk);
             }
             r.Jump = Mathf.Min(4, r.Jump + PressCount.Take(fresh.jumps, ref r.Jumps));
             r.Shove = Mathf.Min(4, r.Shove + PressCount.Take(fresh.shoves, ref r.Shoves));
@@ -1453,10 +1464,19 @@ namespace ChessFight.RagdollLab.Net
             pending.pieceSeq = (byte)(pending.pieceSeq == 255 ? 1 : pending.pieceSeq + 1);
         }
 
+        // Not the host (R967): my emote key, an ask like the promotion's - in every input from now on with a new number,
+        // so a lost packet does not lose it. The host decides; the emote shows here when its moment comes back.
+        void AskEmote(int slot)
+        {
+            pending.emoteAsk = (byte)slot;
+            pending.emoteSeq = (byte)(pending.emoteSeq == 255 ? 1 : pending.emoteSeq + 1);
+        }
+
         // Not the host: count my presses, draw my own press and aim at once (D-S3), send 60 times a second and at once
         // when the input changes (R306 [2]).
         void ClientInput(PawnInput local, float now)
         {
+            if (local.emote != 0) AskEmote(local.emote);
             if (local.jump) myJumps = PressCount.Add(myJumps);
             if (local.shove) myShoves = PressCount.Add(myShoves);
             if (local.ability) myAbilities = PressCount.Add(myAbilities);

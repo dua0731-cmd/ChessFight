@@ -266,7 +266,10 @@ namespace ChessFight.Network
         //      skill tree and the options the room's manager alone changes and everyone plays, the slots' unlock timing
         //      (open at once / after the mini-games / the pawn's three), the 1st confirmed skills (the pawn's two steps
         //      and diagonal hit apart: 181), the skill test mode gone into Pawn Rush. A v65 PC would not read them.
-        public const string Protocol = "chessfight.dua0731.network.v66";
+        // v67 (R967, 2026-12-01): the emotes in the game, Ctrl+1 .. - the lab input's emote ask now means the key's slot
+        //      (EmoteSlots, 1..5; the retired pose emotes' 1..4 are gone), the host's new moment SkillFxKind.Emote that
+        //      every PC plays, and the practice yard's packet YardWire.TypeEmote. A v66 PC would neither play nor send them.
+        public const string Protocol = "chessfight.dua0731.network.v67";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

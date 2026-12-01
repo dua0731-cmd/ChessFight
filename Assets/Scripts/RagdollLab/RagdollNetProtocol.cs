@@ -118,7 +118,7 @@ namespace ChessFight.RagdollLab
         /// <summary>2026-11-27: the third slot's key (R, the skill test's), counted like the others.</summary>
         public byte abilities3;
         public byte pieceAsk, pieceSeq;  // the piece asked for, and a number that changes with every ask (0 = none yet)
-        public byte emoteAsk, emoteSeq;  // the emote slot asked for (1..4), and a number that changes with every ask (0 = none yet)
+        public byte emoteAsk, emoteSeq;  // the emote key's slot asked for (Ctrl+1 .., EmoteSlots), and a number that changes with every ask (0 = none yet)
         public ushort eventAck;          // skill moments: everything up to this one has arrived
         // How the link looks from the client (R112, the skill network test screen): the host shows it per player.
         public ushort roundTripMs;       // measured on the snapshots' echo of this player's input times
@@ -426,7 +426,7 @@ namespace ChessFight.RagdollLab
                 input.aimPoint = new Vector3(ax, ay, az);
             }
             if (input.pieceSeq != 0 && !ChessPieces.IsValid(input.pieceAsk)) return false;
-            if (input.emoteSeq != 0 && !PieceEmotes.IsValidSlot(input.emoteAsk)) return false;
+            if (input.emoteSeq != 0 && !EmoteSlots.IsValid(input.emoteAsk)) return false;
             if (input.lossPercent > 100) return false;
             return true;
         }

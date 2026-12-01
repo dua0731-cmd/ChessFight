@@ -5226,20 +5226,32 @@ public static class NetworkCoreTests
                 int c = SwordBoard.ChooseSpawn(0, none, false, 2, new double[] { 0 }, new double[] { -5 }, new double[] { -7 }, new double[] { -3 });
                 double cx, cz; SwordBoard.Centre(c, 2, out cx, out cz); Check(SwordBoard.Y(c) == 1 || SwordBoard.Y(c) == 2, "own ranks"); Check(cx > 0, "away from the enemy");
                 Check(SwordBoard.At(cx, cz, 2) == c && SwordBoard.At(9, 0, 2) == -1, "square under a point"); });
-            Test("Piece emotes: slots 1 and 2 play for every piece but the pawn, 3 and 4 stay locked, slot 0 is none", () => {
-                foreach (PieceKind kind in new[] { PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.King, PieceKind.Queen })
+            Test("R967 emote keys: each of Ctrl+1 .. plays its own one of a piece's five emotes, Ctrl+1 the free basic one, the king has none", () => {
+                Check(EmoteSlots.Count >= 4 && EmoteSlots.Count <= 9, "Ctrl+4 .. Ctrl+9 at most (one number key each)");
+                var seen = new bool[EmoteSlots.PerPiece];
+                for (int slot = 1; slot <= EmoteSlots.Count; slot++)
                 {
-                    Check(PieceEmotes.Available(kind, 1) && PieceEmotes.Available(kind, 2), "first two open " + kind);
-                    Check(!PieceEmotes.Available(kind, 0) && !PieceEmotes.Available(kind, 3) && !PieceEmotes.Available(kind, 4) && !PieceEmotes.Available(kind, 5), "rest locked " + kind);
+                    int e = EmoteSlots.EmoteOf(slot);
+                    Check(EmoteSlots.IsValid(slot) && e >= 0 && e < EmoteSlots.PerPiece && !seen[e], "slot " + slot + " plays an emote no other key does");
+                    if (e >= 0 && e < seen.Length) seen[e] = true;
                 }
-                for (int slot = 0; slot <= 5; slot++) Check(!PieceEmotes.Available(PieceKind.Pawn, slot), "pawn has none yet");
-                Check(!PieceEmotes.Available((PieceKind)9, 1), "unknown piece"); });
-            Test("Piece emotes: every piece names all four slots and each slot has a length", () => {
+                Check(EmoteSlots.EmoteOf(1) == EmoteSlots.Basic, "Ctrl+1 is the free basic one");
+                Check(!EmoteSlots.IsValid(0) && !EmoteSlots.IsValid(EmoteSlots.Count + 1)
+                      && EmoteSlots.EmoteOf(0) == -1 && EmoteSlots.EmoteOf(EmoteSlots.Count + 1) == -1, "no slot 0, none past the last key");
                 for (int kind = 0; kind < ChessPieces.Count; kind++)
-                    for (int slot = 1; slot <= PieceEmotes.Slots; slot++)
-                        Check(PieceEmotes.Name((PieceKind)kind, slot).Length > 0, "name " + kind + "/" + slot);
-                for (int slot = 1; slot <= PieceEmotes.Slots; slot++) Check(PieceEmotes.Duration(slot) > 0.5f, "length " + slot);
-                Check(PieceEmotes.Name(PieceKind.Rook, 0) == "" && PieceEmotes.Duration(0) == 0f && PieceEmotes.Duration(5) == 0f, "slot 0 and 5 are nothing"); });
+                    Check(EmoteSlots.HasEmotes((PieceKind)kind) == ((PieceKind)kind != PieceKind.King), "only the king has none: " + (PieceKind)kind);
+                Check(!EmoteSlots.HasEmotes((PieceKind)9), "unknown piece"); });
+            Test("R967 emote keys: a skill moment's count carries the piece and the emote in a byte, and nothing else reads as one", () => {
+                for (int kind = 0; kind < ChessPieces.Count; kind++)
+                    for (int e = 0; e < EmoteSlots.PerPiece; e++)
+                    {
+                        int packed = EmoteSlots.Pack((PieceKind)kind, e);
+                        Check(packed >= 0 && packed <= 255, "fits the moment's byte " + kind + "/" + e);
+                        bool ok = EmoteSlots.Unpack(packed, out var back, out int emote);
+                        Check(ok == ((PieceKind)kind != PieceKind.King) && (!ok || (back == (PieceKind)kind && emote == e)), "round trip " + kind + "/" + e);
+                    }
+                Check(!EmoteSlots.Unpack(EmoteSlots.Pack(PieceKind.Pawn, EmoteSlots.PerPiece), out _, out _), "no sixth emote");
+                Check(!EmoteSlots.Unpack(-1, out _, out _) && !EmoteSlots.Unpack(255, out _, out _), "a bad count is no emote"); });
             Test("Skill clips (R190): each stage plays its span of the clip, stretched over a set length or at 1x and held", () => {
                 var m = new[] { 0f, 0.6f, 0.9f, 1.5f };
                 Func<float, float, bool> Near = (a, b) => Math.Abs(a - b) < 1e-4f;

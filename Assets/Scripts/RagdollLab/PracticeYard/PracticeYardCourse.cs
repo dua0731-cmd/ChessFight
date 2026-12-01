@@ -376,6 +376,7 @@ namespace ChessFight.RagdollLab
             s.Sprint = intent.Sprint;
             s.Use = !blocked && (intent.Interact || GameSettings.Held(GameKey.Use));
             s.Home = !blocked && LegacyKeys.Down(KeyCode.R);
+            s.Emote = intent.Emote;   // R967: Ctrl+1 .. (offline and on the PC that runs the yard the spawner plays it; YardNet asks it otherwise)
             s.Safe = chess != null && chess.AtPlay;
             if (orbit != null) { s.CamYaw = orbit.Yaw; s.Aim = orbit.AimForward; }
             if (spawner != null) { s.Start = spawner.StartPosition; s.StartRotation = spawner.StartRotation; }

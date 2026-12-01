@@ -809,6 +809,8 @@ namespace ChessFight.RagdollLab.Editor
                 Picture("04_platform_perch", p.Home + new Vector3(7f, 3f, -6f), p.Home, 55f);
             }, () => Eagle(1).Now == YardEagle.Mode.Perched, 30f);
             AddStepSixSteps();
+            // R967: the emote keys offline (PracticeYardValidation.Emote.cs; its online part is in AddNetSteps).
+            AddEmoteSteps();
             // R895: the online yard (PracticeYardValidation.Net.cs); its last step gives the shared settings back.
             AddNetSteps();
             Add("gave back", 0.3f, () =>

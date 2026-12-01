@@ -129,7 +129,7 @@ namespace ChessFight.PawnRush
                 LocalPlayer();
                 ToEntry();   // the pawn came up after the course was built
             }
-            for (int i = 0; i < 10 && i < entries.Count; i++)
+            for (int i = 0; i < 10 && i < entries.Count && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                 if (LegacyKeys.Down(i == 9 ? KeyCode.Alpha0 : (KeyCode)((int)KeyCode.Alpha1 + i))) Select(i);
             if (LegacyKeys.Down(KeyCode.F8)) Select(selected);
             // R960: the course's relief as a round gives it once the mini-game after it is cleared (SectionRelief) - here

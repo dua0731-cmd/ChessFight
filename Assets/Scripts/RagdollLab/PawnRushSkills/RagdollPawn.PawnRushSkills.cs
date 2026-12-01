@@ -192,6 +192,10 @@ namespace ChessFight.RagdollLab
         //              (at: the print), 4 the print gone (a reset)
         //   S4Teeter   stopped at an edge (at: the toe, dir: the way; size: seconds)
         S4Return, S4Teeter,
+        // R967: an emote started (RagdollPawn.Emote.cs; played by GameEmotes on every screen): by the pawn; at: the floor
+        // under it; dir: its facing; count: EmoteSlots.Pack(piece, emote). Last, so no kind's number moves; an older PC
+        // skips it.
+        Emote,
     }
 
     public struct SkillFxEvent

@@ -26,6 +26,8 @@ namespace ChessFight.Game
         // Edge (R): the third skill slot's key - in the skill test only (2026-11-27), as Q is its ultimate's there
         // (LegacyMoveInputSource.SkillTestKeys). R held is still the way back when stuck (R786).
         public bool Ability3;
+        // Edge (R967): the emote key pressed this frame, Ctrl+1 .. (EmoteKeys), 0 for none.
+        public byte Emote;
     }
 
     public interface IMoveInputSource
@@ -85,6 +87,7 @@ namespace ChessFight.Game
                     Interact = GameSettings.Held(GameKey.Use),
                     Ability2 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.Q),
                     Ability3 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.R),
+                    Emote = (byte)EmoteKeys.Pressed(),
                 };
             }
             catch (InvalidOperationException)

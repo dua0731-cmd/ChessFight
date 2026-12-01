@@ -37,7 +37,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Pressed: the piece skill key (the skill test scenes' F, LabGame.SkillKey). R111: it travels with the
         /// rest of the input, so a network match carries it to the host like a jump.</summary>
         public bool skill;
-        /// <summary>Pressed: the emote slot (1..4) to play, 0 for none (RagdollPawn.Emote). Online it travels as an ask
+        /// <summary>Pressed: the emote key's slot (Ctrl+1 .., EmoteSlots) to play, 0 for none (RagdollPawn.Emote). Online it travels as an ask
         /// with a changing number, like the piece ask.</summary>
         public byte emote;
         /// <summary>The mouse wheel's notches this frame (up positive): the Pawn Rush bishop's rope (10-26). The local

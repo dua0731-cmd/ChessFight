@@ -172,10 +172,9 @@ namespace ChessFight.RagdollLab
             if (game != null && skillKey == KeyCode.F) game.InteractKeyOff = true;
             // The key goes in with the rest of P1's input (R111): offline straight to the pawn, online to the host.
             if (game != null) game.SkillKey = skillKey;
-            // 11-22: the support slot. G is the team leader's key here (the emote wheel the net test adds moves to Y in this
-            // scene), and with no course to cut it, the scene's sections are bands of z supportTestSection long.
+            // 11-22: the support slot. G is the team leader's key here, and with no course to cut it, the scene's sections
+            // are bands of z supportTestSection long.
             if (game != null) game.SupportKey = supportKey;
-            MoveEmoteWheel();
             RagdollPawn.RaceSection = p => Mathf.FloorToInt(p.Hips.position.z / Mathf.Max(1f, supportTestSection));
             RagdollPawn.ResetSupport();
             Report($"폰 러쉬 스킬 시험 준비 완료 — 왼쪽 창에서 기물을 고르고 {skillKey}");
@@ -198,7 +197,6 @@ namespace ChessFight.RagdollLab
                 if (d != null) d.SkillBot = true;
             if (game.SkillKey != skillKey) game.SkillKey = skillKey;
             if (game.SupportKey != supportKey) game.SupportKey = supportKey;
-            MoveEmoteWheel();
             // R is the third slot's key (the queen's) while the piece played has a skill there; the lab's "everyone back"
             // otherwise (JY-skill-lab, the kits' second version).
             var played = Me;
@@ -272,16 +270,6 @@ namespace ChessFight.RagdollLab
             passRunDir = ahead;
             passRunUntil = Time.time + 3.2f;
             Report($"앙파상 시험: {d.DisplayName}가 뒤에서 내 오른쪽을 달려 지나감 (돌진으로 침) — 지나친 뒤 고리가 뜬 동안 {skillKey} ({passRunKey}로 다시)");
-        }
-
-        EmoteWheel emoteWheel;
-
-        /// <summary>11-22: the emote wheel (G, added by the net test) moves to Y in this scene: G is the support's key.</summary>
-        void MoveEmoteWheel()
-        {
-            if (game == null) return;
-            if (emoteWheel == null) emoteWheel = game.GetComponent<EmoteWheel>();
-            if (emoteWheel != null && supportKey != KeyCode.None && emoteWheel.key == supportKey) emoteWheel.key = KeyCode.Y;
         }
 
         RagdollPawn supportDummy;

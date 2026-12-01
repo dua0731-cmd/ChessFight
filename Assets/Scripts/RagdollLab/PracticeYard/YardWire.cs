@@ -42,15 +42,15 @@ namespace ChessFight.RagdollLab
     }
 
     /// <summary>
-    /// The practice yard's own packets (R895): a player's keys to the PC that simulates the yard, the eagles back, and a
-    /// line for one player's screen. The pawns travel as the matches' snapshots do (RagdollNetProtocol.Snapshot), the
+    /// The practice yard's own packets (R895): a player's keys to the PC that simulates the yard, the eagles back, a
+    /// line for one player's screen, and (R967) an emote asked for and started. The pawns travel as the matches' snapshots do (RagdollNetProtocol.Snapshot), the
     /// practice bots in a second one under the room's number turned by <see cref="BotSalt"/>. Every packet starts with
     /// <see cref="Magic"/>, a type and the room's number; one for another room, or cut short, is refused.
     /// </summary>
     public static class YardWire
     {
         public const uint Magic = 0x44524159;   // "YARD"
-        public const byte TypeInput = 1, TypeState = 2, TypeTell = 3, TypeChess = 4;
+        public const byte TypeInput = 1, TypeState = 2, TypeTell = 3, TypeChess = 4, TypeEmote = 5;
         public const ulong BotSalt = 0x00000000B0750000UL;
         public const int MaxEagles = 8, MaxBytes = 1024;
         public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 2 + 2 + 1 + 5;   // 33
@@ -261,6 +261,43 @@ namespace ChessFight.RagdollLab
             if (r == null) return false;
             code = r.ReadByte();
             return true;
+        }
+
+        // ---------------------------------------------------------------- an emote (R967, YardNet)
+
+        /// <summary>An emote word: a player's ask to the PC that runs the yard (<see cref="EmoteAsk"/>: value = the key's
+        /// slot, Ctrl+n), or that PC telling everybody one started (<see cref="EmoteShown"/>: who, value =
+        /// EmoteSlots.Pack(piece, emote), where it stands and which way it faces).</summary>
+        public const byte EmoteAsk = 1, EmoteShown = 2;
+        public const int EmoteBytes = Header + 1 + 8 + 1 + 12 + 2;   // 37
+
+        public static byte[] Emote(ulong match, byte kind, ulong who, byte value, Vector3 ground, Vector3 facing)
+        {
+            var w = Begin(TypeEmote, match);
+            w.Write(kind);
+            w.Write(who);
+            w.Write(value);
+            w.Write(ground.x); w.Write(ground.y); w.Write(ground.z);
+            w.Write(Angle(Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg));
+            return streams.Finish();
+        }
+
+        public static bool ReadEmote(byte[] bytes, ulong match, out byte kind, out ulong who, out byte value, out Vector3 ground, out Vector3 facing)
+        {
+            kind = value = 0;
+            who = 0;
+            ground = facing = Vector3.zero;
+            if (bytes == null || bytes.Length != EmoteBytes) return false;
+            var r = Open(bytes, TypeEmote, match);
+            if (r == null) return false;
+            kind = r.ReadByte();
+            who = r.ReadUInt64();
+            value = r.ReadByte();
+            ground = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            float yaw = r.ReadUInt16() / 65536f * 360f * Mathf.Deg2Rad;
+            facing = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
+            if (float.IsNaN(ground.x + ground.y + ground.z) || float.IsInfinity(ground.x + ground.y + ground.z)) return false;
+            return kind == EmoteAsk || kind == EmoteShown;
         }
     }
 }

@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>Online, the emote slot the person here asked for and a number that changes with every ask (like the piece
-        /// ask), so a lost input packet does not lose the emote. The keys 1..4 ask for it in the skill network test.</summary>
+        /// ask), so a lost input packet does not lose the emote. Ctrl+1 .. asks for it (R967, EmoteKeys).</summary>
         public byte NetEmoteAsk { get; private set; }
         public byte NetEmoteSeq { get; private set; }
 
@@ -120,14 +120,6 @@ namespace ChessFight.RagdollLab
         /// <summary>The test screen's panels hidden, the game alone (R146, for recording the network test: launched with
         /// -labCleanView, or the development command "panels off").</summary>
         public static bool CleanView = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-labCleanView") >= 0;
-
-        /// <summary>The emote wheel (G) is open: the cursor stays free for it and the clicks do not reach the pawn.</summary>
-        public bool EmoteWheelOpen { get; set; }
-
-        byte queuedEmote;
-
-        /// <summary>The emote wheel's pick, added to P1's next input (<see cref="PawnInput.emote"/>).</summary>
-        public void QueueEmote(int slot) => queuedEmote = (byte)slot;
 
         /// <summary>
         /// The skill network test (R112, branch skill-network-test): the skill test scenes are only for trying the skills
@@ -418,7 +410,7 @@ namespace ChessFight.RagdollLab
                 bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
                 for (int i = 0; i < LabParamSlots.Count; i++)
                 {
-                    if (!Input.GetKeyDown(KeyCode.Alpha1 + i)) continue;
+                    if (!Input.GetKeyDown(KeyCode.Alpha1 + i) || ChessFight.Game.EmoteKeys.CtrlHeld) continue;   // Ctrl+number: an emote (R967)
                     if (shift) slots.Save(i);
                     else slots.Load(i);
                 }
@@ -429,7 +421,7 @@ namespace ChessFight.RagdollLab
 
             // (JY-skill-lab: the developers' skill tree too - its own flag, as the skill list's: the network panel sets
             // UiWantsCursor every frame, before this reads it.)
-            if (PanelOpen || UiWantsCursor || SkillListOpen || EmoteWheelOpen || PawnRushSkillWindow.AnyOpen) Cursor.lockState = CursorLockMode.None;
+            if (PanelOpen || UiWantsCursor || SkillListOpen || PawnRushSkillWindow.AnyOpen) Cursor.lockState = CursorLockMode.None;
             else if (Cursor.lockState != CursorLockMode.Locked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
             {
                 Cursor.lockState = CursorLockMode.Locked;
@@ -464,10 +456,8 @@ namespace ChessFight.RagdollLab
                     input.skill = SkillKey != KeyCode.None && Input.GetKeyDown(SkillKey);
                     input.skillHeld = SkillKey != KeyCode.None && Input.GetKey(SkillKey);
                     input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
-                    // The emotes: 1..4 in the skill network test, where the lab's own number-key slots are gone.
-                    if (NetTestMode)
-                        for (int e = 0; e < ChessFight.Network.PieceEmotes.Slots; e++)
-                            if (Input.GetKeyDown(KeyCode.Alpha1 + e)) input.emote = (byte)(e + 1);
+                    // The emotes: Ctrl+1 .., as in the game (R967; the skill network test's bare 1..4 and its wheel are gone).
+                    input.emote = (byte)ChessFight.Game.EmoteKeys.Pressed();
                     // The clicks only count once the cursor is locked to the game (click the view once;
                     // Esc frees it again). Otherwise the click that locks it would also dive.
                     if (Cursor.lockState == CursorLockMode.Locked && !PanelOpen && !swallowMouse)
@@ -516,11 +506,6 @@ namespace ChessFight.RagdollLab
             input.move = cam.FlatRight * mv.x + cam.FlatForward * mv.y;
             input.aim = cam.AimForward;
             if (slotIndex == 0) AddDevInput(ref input);
-            if (slotIndex == 0 && queuedEmote != 0)
-            {
-                input.emote = queuedEmote;
-                queuedEmote = 0;
-            }
             return input;
         }
 

@@ -1188,34 +1188,6 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 {0} 대 {1} · 팀마다 {2}명 이상이면 시작할 수 있어요	{0} vs {1} · can start with {2} or more a team	{0} 对 {1} · 每队 {2} 人及以上即可开始	{0} против {1} · можно начать, если в команде от {2}
 {0} 대 {1} · 두 팀 인원이 같아야 시작할 수 있어요	{0} vs {1} · both teams need the same number to start	{0} 对 {1} · 两队人数相同才能开始	{0} против {1} · для старта нужно поровну игроков
 {0} 대 {1} · 모두 입장하면 시작할 수 있어요	{0} vs {1} · can start once everyone's in	{0} 对 {1} · 所有人进入后即可开始	{0} против {1} · можно начать, когда все войдут
-도발	Taunt	挑衅	Насмешка
-기쁨	Joy	喜悦	Радость
-당황	Flustered	慌张	Растерянность
-분노	Anger	愤怒	Гнев
-주먹 불끈	Fist pump	握拳	Кулак вверх
-깡충 점프	Hop	蹦跳	Подскок
-방패 뒤에 숨기	Hide behind the shield	躲到盾后	Спрятаться за щит
-땅 치며 울상	Pound the ground	捶地哭丧	Стучать по земле
-팔짱 끼고 우뚝	Arms crossed, standing tall	抱臂挺立	Руки на груди, гордо
-껄껄 웃음	Hearty laugh	哈哈大笑	Задорный смех
-성벽에 금이 감	The wall cracks	城墙裂开	Стена трескается
-성벽 쾅	Wall slam	城墙重击	Удар стеной
-음흉한 미소	Sly grin	阴险微笑	Хитрая ухмылка
-평온한 기도	Calm prayer	平静祈祷	Спокойная молитва
-지팡이를 떨어뜨림	Drops the staff	掉了法杖	Роняет посох
-한숨	Sigh	叹气	Вздох
-창 겨누기	Lance aimed	举枪瞄准	Копьё наготове
-승리 포즈	Victory pose	胜利姿势	Победная поза
-말이 뒷걸음질	The horse backs off	马儿后退	Конь пятится
-콧김 씩씩	Snorting	喷鼻气	Фырканье
-호령	Command	号令	Приказ
-호탕한 웃음	Roaring laugh	豪爽大笑	Раскатистый хохот
-왕관이 삐딱해짐	Crown askew	王冠歪了	Корона набекрень
-왕관을 벗어 쥠	Crown in hand	摘下王冠	Корона в руке
-턱 괴고 윙크	Chin on hand, wink	托腮眨眼	Щека на ладони, подмигивание
-우아한 박수	Graceful applause	优雅鼓掌	Изящные аплодисменты
-부채로 얼굴 가림	Hides behind a fan	用扇子遮脸	Прячется за веером
-홀을 겨눔	Scepter pointed	举起权杖	Скипетр нацелен
 # --- RagdollLabSteam/SteamPawnRushLink.Unstuck.cs (R786: 끼었을 때 되돌아가기)
 끼었나요?	Stuck?	卡住了吗？	Застряли?
 {0} 길게 누르면 뒤 체크포인트로 되돌아가요	Hold {0} to go back to a checkpoint behind you	长按 {0} 返回身后的检查点	Удерживайте {0}, чтобы вернуться к контрольной точке позади

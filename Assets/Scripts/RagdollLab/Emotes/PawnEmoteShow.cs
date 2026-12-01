@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// A pawn doing an emote (R938, this screen only - not yet sent to others). While it plays the physics pawn stands
+    /// A pawn doing an emote (R938; R967: in the game on Ctrl+1 .., on every screen - GameEmotes). While it plays the physics pawn stands
     /// where it is with its drawing hidden, and the emote's model is drawn in its place in the same team material
     /// (EMOTES §3.4: the picture moves, the body and what hits it do not). Moving, jumping, being knocked or grabbed
     /// ends it at once (EMOTES §5.3). A one-off ends by itself; the dance goes on until stopped.
@@ -39,10 +39,19 @@ namespace ChessFight.RagdollLab
         {
             if (pawn == null || pawn.skin == null) return false;
             if (pawn.State != PawnState.Active || !pawn.Grounded || pawn.Grabbing) return false;
+            return Play(pawn, id, GameEmotes.GroundUnder(pawn), pawn.Facing);
+        }
+
+        /// <summary>R967: starts <paramref name="id"/> standing on <paramref name="ground"/>, facing
+        /// <paramref name="facing"/> - the game's emote from its moment (GameEmotes), where the PC that raised it checked
+        /// the footing.</summary>
+        public static bool Play(RagdollPawn pawn, PawnEmoteId id, Vector3 ground, Vector3 facing)
+        {
+            if (pawn == null || pawn.skin == null) return false;
             if (pawn.Piece != ChessFight.Network.PieceKind.Pawn) return false;
             var show = pawn.GetComponent<PawnEmoteShow>();
             if (show == null) show = pawn.gameObject.AddComponent<PawnEmoteShow>();
-            show.Begin(pawn, id);
+            show.Begin(pawn, id, ground, facing);
             return show.Playing;
         }
 
@@ -53,20 +62,12 @@ namespace ChessFight.RagdollLab
             if (show != null) show.End();
         }
 
-        void Begin(RagdollPawn who, PawnEmoteId id)
+        void Begin(RagdollPawn who, PawnEmoteId id, Vector3 ground, Vector3 facing)
         {
             End();
             pawn = who;
             Vector3 hips = pawn.Hips.position;
-            Vector3 ground = hips - Vector3.up * pawn.standHeight;
-            float best = float.PositiveInfinity;
-            foreach (var hit in Physics.RaycastAll(hips + Vector3.up * 0.1f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (hit.collider.GetComponentInParent<RagdollPawn>() != null || hit.distance >= best) continue;
-                best = hit.distance;
-                ground = hit.point;
-            }
-            player = new PawnEmotePlayer(id, pawn.skin.sharedMaterial, ground, pawn.Facing);
+            player = new PawnEmotePlayer(id, pawn.skin.sharedMaterial, ground, facing);
             if (!player.Valid)
             {
                 player.Dispose();
@@ -86,7 +87,8 @@ namespace ChessFight.RagdollLab
         void LateUpdate()
         {
             if (player == null) return;
-            if (pawn == null || pawn.State != PawnState.Active || pawn.Grabbing || Moved())
+            if (pawn == null || pawn.State != PawnState.Active || pawn.Grabbing || Moved()
+                || pawn.Piece != ChessFight.Network.PieceKind.Pawn)   // R967: promoted mid-emote
             {
                 End();
                 return;

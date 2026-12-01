@@ -41,6 +41,8 @@ namespace ChessFight.RagdollLab
     ///   sends one last set of packets to the new one (reliably), which puts everything where they say and carries on;
     ///   failing that it carries on from what it last drew. Whoever hung in an eagle's talons at that moment falls.
     ///   Alone (no room yet, or nobody else of the room here) nothing is sent and the yard is the offline one.
+    ///   R967, the emotes (Ctrl+1 ..): another PC asks the simulating one (YardWire.TypeEmote), whose pawn decides
+    ///   (RagdollPawn.PlayEmote) and which tells everybody the emote that started, where and facing which way.
     /// Not shared: a chess game against the computer, the keyboard's tunes and the clones are each PC's own (a chess game
     /// between two players is shared, R896 - YardChess.Duel.cs, over SendChess here; a clone is not solid while
     /// others are here). The keyboard sounds wherever a pawn drawn here steps on it, so everybody hears everybody.
@@ -152,12 +154,14 @@ namespace ChessFight.RagdollLab
             course.Tell = TellPlayer;
             WaterZone.Entered += OnWater;
             KillVolume.Entered += OnKill;
+            RagdollPawn.SkillFx += OnFx;
         }
 
         void OnDestroy()
         {
             WaterZone.Entered -= OnWater;
             KillVolume.Entered -= OnKill;
+            RagdollPawn.SkillFx -= OnFx;
             if (course != null && course.Tell == TellPlayer) course.Tell = null;
             foreach (var r in runners.Values) if (r.Pawn != null) Destroy(r.Pawn.gameObject);
             runners.Clear();
@@ -238,6 +242,7 @@ namespace ChessFight.RagdollLab
             else
             {
                 SendInput(now);
+                AskEmote();
                 Playback();
                 if (lastWord.Count > 0)
                 {
@@ -517,6 +522,43 @@ namespace ChessFight.RagdollLab
             Carrier.Send(seat.Id, YardWire.Tell(matchId, (byte)code), true);
         }
 
+        // ------------------------------------------------------------------ emotes (R967)
+
+        // The PC that runs the yard: an emote started here (this player's Ctrl+n through the spawner, or another player's
+        // ask, HearEmote) goes to everybody else, reliably, with where it stands and which way it faces; each plays it at
+        // once (GameEmotes), and it ends on each screen as the pawn drawn there moves.
+        void OnFx(SkillFxEvent e)
+        {
+            if (e.kind != SkillFxKind.Emote || !Online || !Authority || Carrier == null || e.by == null) return;
+            ulong id = IdOf(e.by);
+            if (id == 0) return;
+            byte[] bytes = YardWire.Emote(matchId, YardWire.EmoteShown, id, (byte)Mathf.Clamp(e.count, 0, 255), e.at, e.dir);
+            foreach (var other in runners.Keys) Carrier.Send(other, bytes, true);
+        }
+
+        // Every other PC: this player's Ctrl+n, as the course read it last frame, asked of the PC that runs the yard.
+        void AskEmote()
+        {
+            int slot = course.Local.Emote;
+            if (slot == 0 || course.Local.Ridden != null || ownerId == 0) return;
+            Carrier.Send(ownerId, YardWire.Emote(matchId, YardWire.EmoteAsk, Carrier.Self, (byte)slot, Vector3.zero, Vector3.forward), true);
+        }
+
+        void HearEmote(ulong from, byte[] bytes)
+        {
+            if (!YardWire.ReadEmote(bytes, matchId, out byte kind, out ulong who, out byte value, out var ground, out var facing)) return;
+            if (Authority)
+            {
+                // Another player's ask: its pawn here plays it if it can (RagdollPawn.PlayEmote), and OnFx tells everybody.
+                if (kind == YardWire.EmoteAsk && runners.TryGetValue(from, out var r) && r.Pawn != null && r.Seat.Ridden == null)
+                    r.Pawn.PlayEmote(value);
+                return;
+            }
+            if (kind != YardWire.EmoteShown || !EmoteSlots.Unpack(value, out var piece, out int emote)) return;
+            var pawn = PawnOf(who);
+            if (pawn != null) GameEmotes.Show(pawn, piece, emote, ground, facing);
+        }
+
         // ------------------------------------------------------------------ what arrives
 
         void Deliver(ulong from, byte[] bytes)
@@ -528,6 +570,12 @@ namespace ChessFight.RagdollLab
             if (type == YardWire.TypeChess)
             {
                 if (YardWire.ReadChess(bytes, matchId, out var note)) ChessHeard?.Invoke(from, note);
+                return;
+            }
+            // R967: an emote - asked of this PC if it runs the yard, or started by the one that does.
+            if (type == YardWire.TypeEmote)
+            {
+                if (Authority || from == ownerId) HearEmote(from, bytes);
                 return;
             }
             if (Authority)

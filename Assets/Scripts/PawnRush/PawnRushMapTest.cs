@@ -280,7 +280,7 @@ namespace ChessFight.PawnRush
             if (Input.GetKeyDown(KeyCode.F5)) Open(current, false);
             if (Input.GetKeyDown(KeyCode.F2)) Overview();
             if (Input.GetKeyDown(KeyCode.T)) DropWhereLooking();
-            for (int i = 0; i < PieceKeys.Length; i++)
+            for (int i = 0; i < PieceKeys.Length && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i) && spawner.Driver is IPromotable piece) piece.Promote(PieceKeys[i]);
         }
 

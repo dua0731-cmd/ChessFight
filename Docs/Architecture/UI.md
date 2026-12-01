@@ -1102,7 +1102,7 @@ AI가 Unity 편집 모드에서 판을 직접 렌더해 보고 고친 값: 폰 �
 
 ### 남은 화면 글자 훑기 (R754, 2026-11-21)
 
-사용자 "다음". 번역을 안 거치는 한국어를 코드 전체에서 다시 훑음(시험 도구 · 로그 · 래그돌 시험대 제외). 옮긴 것: 대기실 시작 안내 줄(`MatchLoader` StartNote 6개 — "{0} 대 {1} · 지금 시작할 수 있어요 …"), 감정표현 휠(`EmoteWheel` — 기분 이름 넷 · `PieceEmotes.Name` · "준비 중", 글꼴에 YaHei; 지금은 `SkillNetTest`만 붙임). 표에 "# ===== waiting room start notes and the emote wheel (R754)" 34줄. 끝에 영어 · 중국어 708 / 708. 그대로 둔 것: `LoadingContent`의 Kicker · Rule · Note(로딩 화면이 읽지 않음 — 지울지 따로), `SteamRagdollLink`의 시험 패널, `GameSettings` 욕설 목록(데이터), `MatchResult`의 미리보기용 가짜 이름.
+사용자 "다음". 번역을 안 거치는 한국어를 코드 전체에서 다시 훑음(시험 도구 · 로그 · 래그돌 시험대 제외). 옮긴 것: 대기실 시작 안내 줄(`MatchLoader` StartNote 6개 — "{0} 대 {1} · 지금 시작할 수 있어요 …"), 감정표현 휠(`EmoteWheel` — 기분 이름 넷 · `PieceEmotes.Name` · "준비 중", 글꼴에 YaHei; 지금은 `SkillNetTest`만 붙임 — **R967에 휠과 그 문구 28줄을 지웠다**: 감정표현은 Ctrl+1 ~ 5, 화면에 글자 없음 — [EMOTES §5.1](../Project/EMOTES.md)). 표에 "# ===== waiting room start notes and the emote wheel (R754)" 34줄. 끝에 영어 · 중국어 708 / 708. 그대로 둔 것: `LoadingContent`의 Kicker · Rule · Note(로딩 화면이 읽지 않음 — 지울지 따로), `SteamRagdollLink`의 시험 패널, `GameSettings` 욕설 목록(데이터), `MatchResult`의 미리보기용 가짜 이름.
 
 **다음에 정할 것**: ① 영어 · 중국어 `@ready 1` — 켜면 Steam · Windows 언어가 영어 · 중국어인 사람은 설정을 안 건드려도 그 언어로 시작(지금은 설정에서 골라야 함). ② 중국어 제목 글꼴(지금 제목도 YaHei 본문 글꼴) — OFL 중국어 제목 글꼴을 넣을지. ③ Steamworks 앱 설정의 지원 언어(사용자가 Steamworks 사이트에서).
 

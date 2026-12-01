@@ -59,7 +59,7 @@ namespace ChessFight.PawnRush
             }
             if (pad == null) { GiveCursorBack(); return; }
             TakeCursor();
-            for (int i = 0; i < PawnRushPromotion.Pieces.Length; i++)
+            for (int i = 0; i < PawnRushPromotion.Pieces.Length && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                 if (LegacyKeys.Down(KeyCode.Alpha1 + i) || LegacyKeys.Down(KeyCode.Keypad1 + i)) Pick(PawnRushPromotion.Pieces[i]);
         }
 

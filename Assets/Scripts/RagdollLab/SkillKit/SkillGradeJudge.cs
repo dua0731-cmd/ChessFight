@@ -141,7 +141,8 @@ namespace ChessFight.RagdollLab
         void OnPawnRush(SkillFxEvent e)
         {
             // 11-26 (the set 4판): a hindrance put on an enemy is its giver's hit; a hindrance ending, a tied piece's hop
-            // and a speech bubble are nobody's cast (they opened a cast on the piece hindered, graded "?").
+            // and a speech bubble are nobody's cast (they opened a cast on the piece hindered, graded "?"). Nor is an emote (R967).
+            if (e.kind == SkillFxKind.Emote) return;
             if (e.kind == SkillFxKind.S4Cc || e.kind == SkillFxKind.S4Hop || e.kind == SkillFxKind.S4Say || e.kind == SkillFxKind.S4Flat
                 || e.kind == SkillFxKind.JyWallLeg || e.kind == SkillFxKind.JyWallEnd || e.kind == SkillFxKind.S4Return || e.kind == SkillFxKind.S4Teeter)
             {

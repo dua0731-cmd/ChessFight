@@ -36,6 +36,10 @@ namespace ChessFight.Gameplay
         // There F is not the interact key, so Interact stays off.
         public bool Skill;
 
+        // Edge (R967): the emote key (Ctrl+1 .., Game.EmoteKeys) pressed this tick, 0 for none. The character plays the
+        // piece's emote in that slot if it can (standing, not busy) - RagdollPawn.Emote.cs.
+        public byte Emote;
+
         // WORLD space unit vector the player aims along: the camera's forward, pitch
         // included. The hook is thrown along it and the charges go along it. Like
         // Move, the owning client works it out from its own camera. Zero = no aim.
