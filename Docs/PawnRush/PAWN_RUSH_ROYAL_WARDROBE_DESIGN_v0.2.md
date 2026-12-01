@@ -7,6 +7,7 @@
 > - **사람이 달려 본 적이 없다.** 숫자는 폰의 속도와 규칙(코드에서 읽은 값)으로 손계산한 것이고, 그림은 설계를 그린 것이다(게임을 찍은 것이 아니다). 확률은 전부 짐작이다.
 > - 사용자가 "두가지 초안 문서를 내용 수정해서 다시 만들어봐"라고 하셔서, 레벨 디자인 스킬(R964)의 관문 셋(구조 → 장치 → 설계서)을 **한 번에 지나 설계서까지** 썼다. 그래서 구조와 장치는 아직 사용자가 고르신 것이 아니다 — 무엇을 골랐고 왜인지는 §2에, 고르실 것은 맨 끝 §22에 있다. 구조가 마음에 안 드시면 이 문서의 비트들은 다시 놓으면 된다.
 > - 회색 상자는 "이 구성으로 진행"을 받은 뒤에 짓는다.
+> - **R967(12-01): 사용자 "이 구성으로 진행" → 회색 상자를 짓고 있다.** 지은 것 · 여는 법 · 설계와 다르게 한 것은 **§24**. 위의 "코드 · 프리팹은 바꾸지 않았다"는 R966 때의 상태다.
 
 ![위에서 본 배치 · 길을 따라 본 높이 · 새 장치 넷 · 시간 예산](Mockups/R966_RoyalWardrobe.svg)
 
@@ -551,3 +552,35 @@
 - v0.1의 배치도 [R962_RoyalWardrobe.svg](Mockups/R962_RoyalWardrobe.svg)는 같은 스크립트의 옛 판(커밋 c5869823)이 그린 것이다.
 - 회색 상자를 지은 뒤에는 C# 빌더의 상수가 기준이고, 이 스크립트와 그림은 초안으로 남는다.
 - 진행 영상과 입체 미리보기는 만들지 않았다(구조를 고르신 뒤에 만든다).
+
+## 24. 회색 상자 — 지은 것 · 여는 법 · 설계와 다른 것 (R967 ~)
+
+사용자 "이 구성으로 진행"(12-01) 뒤 금고실과 같은 짜임으로 짓는다. 색 · 무늬는 입히지 않는다(회색 한 가지 + 신호등의 빨강 · 초록, 우물 바닥만 한 단계 어두운 회색). 막마다 사진을 먼저 보이고 다음 막으로 간다.
+
+| 막 | 무엇 | 상태 |
+|---|---|---|
+| 1막 (R967) | 문간 · ① 펼쳐지는 비단 길 · 재단대 · ② 재단 가위 · ③ 다림판 · 비단 미끄럼 · 아래 승강장 | 장치까지 지음. 사본 Edit · Play 검사 PASS. 사용자 확인 전 |
+| 2막 | ④ 예복 걸이 · ⑤ 오르골 · ⑥ 진주 목걸이 | 바닥만(모자 상자 섬 · 서쪽 승강장 · 태엽 열쇠 다리 · 걸쇠 단) |
+| 3막 | ⑦ 옷장 속으로 · 왕의 문 | 바닥만(계단 모양 단 · 거울의 단 · 문틀) |
+
+**여는 법.** ChessFight → Pawn Rush → Open Course Prefab Test → Play → **`-` 키**(숫자 0의 오른쪽 — 열한 번째 구간). 또는 Project 창 `Assets/Prefabs/PawnRushMaps/RoyalWardrobe.prefab` 오른쪽 클릭 → ChessFight → Test In Pawn Rush Map Test. F8 다시 시작 · R 체크포인트 · F4 자유 카메라.
+
+**파일.**
+
+| 무엇 | 어디 |
+|---|---|
+| 숫자 · '시간 t에 어디 있나' · 길 · 체크포인트 · 비트(Unity 없이 시험) | `Assets/Scripts/Core/RoyalWardrobeRules.cs` · `RoyalWardrobeRules.Route.cs` — `wardrobe_layout.py`의 숫자를 그대로 옮긴 것. 시험은 `Tests/Network/NetworkCoreTests.cs`의 "Royal wardrobe … (R967)" 셋 |
+| 구간 · 짓는 코드 | `Assets/Scripts/PawnRush/RoyalWardrobeSection.cs` · `RoyalWardrobeBuilder.cs`(홀 껍데기 · 어휘 · 각기둥 `Prism` · 쐐기 `Wedge`) · `.Silk.cs` · `.Tailor.cs` · `.North.cs`(2 · 3막의 바닥) · `.Course.cs` |
+| 부품 | `WardrobeMover`(시계의 순수 함수로 움직이는 모든 것 — 자리 · 회전 · 크기 · 순간 이동 표시) · `WardrobeSteam`(증기 고리의 밀기) · `WardrobeRound`(판의 씨앗) |
+| 프리팹 | `Assets/Prefabs/PawnRushSections/Late_3-4_RoyalWardrobe.prefab`(루트뿐) · 맵 시험 쌍둥이 `Assets/Prefabs/PawnRushMaps/RoyalWardrobe.prefab` · 구간 목록 `Assets/Settings/PawnRushSections.asset` 슬롯 5의 `drafts` |
+| 검사 | `Assets/Scripts/PawnRushEditor/RoyalWardrobeValidation.cs`(Edit E1 ~ E6 · Play P1 ~ P5 · P9 · 사진) · 사본에서 돌리기 `Tools/Run-RoyalWardrobe.ps1 -What ValidateEdit` / `-What Validate` · 보고서 `Docs/PawnRush/Checks/RoyalWardrobe_2026-12-01/` |
+
+**1막에서 설계와 다르게 한 것.**
+
+- **비단 미끄럼은 쐐기 24조각.** 처음에는 기울인 상자 12개였는데, 굽은 길에서는 상자의 안쪽 끝이 겹쳐 톱니 턱이 되고 바깥쪽 끝이 벌어져 틈이 났다(사진에서 보임). 지금은 조각마다 윗면 네 모서리가 곡면 `SlideTop(각도, 반지름)` 위에 놓이고 이웃과 모서리를 통째로 공유한다 — 턱 · 틈이 없다(검사 E6: 광선 2700줄기, 가장 큰 턱 0.013 m). 기울임 8°는 처음 15° · 끝 22.5°에서 풀려 다림판 끝 · 아래 승강장과 수평으로 만난다.
+- **우물 바닥(−20 m)은 한 단계 어두운 회색.** 같은 회색이면 위에서 본 사진에서 길이 읽히지 않았다.
+- **가위에 끼이는 판정은 없다.** 날은 길일 뿐이고, 닫히는 날에 밀려 떨어지는 것은 물리 그대로다. 플레이에서 필요하면 더한다.
+- **굴대는 구르는 그림이 없다.** 감긴 만큼 굵어지고(지름 1.6 → 0.6 m) 줄을 따라 움직인다. 미는 줄의 굴대는 맞으면 넘어뜨린다.
+- 신호는 금고실의 신호등 말(`VaultCue`: 꺼짐 · 초록 = 가도 됨 · 빨강 깜빡 = 곧 · 빨강 = 멈춤)을 그대로 쓴다.
+
+**아직 없는 것.** 2 · 3막의 장치, 쉬운 길(§14), 봇 대리 달리기(§20의 지표), 소리, 사람이 해 본 확인. 구간 검사는 오르골 자리의 길 틈 23.6 m 하나를 '이 단계에서 예상'으로 적는다(2막을 지으면 사라진다).

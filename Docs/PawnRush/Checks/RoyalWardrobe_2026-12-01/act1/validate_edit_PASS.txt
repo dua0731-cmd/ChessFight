@@ -1,0 +1,20 @@
+R967 royal wardrobe, Edit checks (2026-12-01 10:47): both prefabs' stored values; the wardrobe built by RoyalWardrobeBuilder in a scratch scene at (0, 0, 20000) without waking (every part in its rest pose), E1-E6 and the section checks (SectionValidator).
+Not a play test and not online.
+PASS E1 both prefabs are root-only with the Rules' exit (0.00, 13.50, 182.00); the set drafts the wardrobe in slot 4
+PASS E2 60 silk tiles, 6 bolts, 2 blades, 10 pins, 2 irons, 18 hit shells, 22 cue lamps, 12 checkpoints and every named floor are there
+PASS E3 all 182 solids are named 'RW ...' and carry NoClimbSurface
+PASS E4 none of the 80 movers is nested in another, and none carries more than one hit shell
+SectionValidator: 구간 왕실 옷방 (Late_3-4_RoyalWardrobe)
+SectionValidator: 장애물 덮음 검사 0곳
+SectionValidator: 백팀 길 271.2 m, 가장 넓은 틈 23.60 m
+SectionValidator: 뜻한 틈 1곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+SectionValidator: 체크포인트 12개, 부활 자리 72곳
+SectionValidator: 오를 수 없는 면 182개
+SectionValidator: 입구 (0.0, 0.0, 20000.0) → 출구 (0.0, 13.5, 20182.0)
+SectionValidator: 1 finding(s), 0 in act 1
+PASS E5 the section checks find nothing wrong in act 1 (1 expected finding(s) north of it)
+PASS E6 the slide's 24 parts are one surface: 2700 rays, no slot, the largest step 0.013 m, within 0.077 m of the Rules' silk, both ends level with their floors
+
+1 finding(s) expected at this stage (acts 2 and 3 are floors only):
+  SectionValidator: 백팀 길 틈 23.60 m > 1.5 m (-22.5, 0.0, 20138.0)
+Royal wardrobe Edit result: PASS

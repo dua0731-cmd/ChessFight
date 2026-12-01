@@ -127,8 +127,8 @@ namespace ChessFight.PawnRush
                 LocalPlayer();
                 ToEntry();   // the pawn came up after the course was built
             }
-            for (int i = 0; i < 10 && i < entries.Count; i++)
-                if (LegacyKeys.Down(i == 9 ? KeyCode.Alpha0 : (KeyCode)((int)KeyCode.Alpha1 + i))) Select(i);
+            for (int i = 0; i < EntryKeys.Length && i < entries.Count; i++)
+                if (LegacyKeys.Down(EntryKeys[i])) Select(i);
             if (LegacyKeys.Down(KeyCode.F8)) Select(selected);
             if (spawner == null) return;
             if (LegacyKeys.Down(KeyCode.F5))
@@ -141,16 +141,25 @@ namespace ChessFight.PawnRush
 
         static readonly string[] CourseNames = { "", "코스 1 (초반)", "코스 2 (중반)", "코스 3 (후반)" };
 
+        // R967: the number row opens the entries - 1 .. 9, 0, then - and = for an eleventh and a twelfth (the late slot's
+        // second draft made eleven).
+        static readonly KeyCode[] EntryKeys =
+        {
+            KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8,
+            KeyCode.Alpha9, KeyCode.Alpha0, KeyCode.Minus, KeyCode.Equals,
+        };
+        static readonly string[] EntryKeyNames = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" };
+
         void OnGUI()
         {
             if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true, wordWrap = true };
-            GUILayout.BeginArea(new Rect(12f, 12f, Mathf.Min(Screen.width - 24f, 560f), 190f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12f, 12f, Mathf.Min(Screen.width - 24f, 560f), 210f), GUI.skin.box);
             string now = section != null ? section.DisplayName : "준비 중";
             int course = entries.Count > 0 ? entries[Mathf.Clamp(selected, 0, entries.Count - 1)].course : 0;
             GUILayout.Label($"<b>코스 프리팹 시험</b> · {(course < CourseNames.Length ? CourseNames[course] : "코스 " + course)} · {now} · 씨앗 {seed}", style);
             var rows = new System.Text.StringBuilder();
             int last = 0;
-            for (int i = 0; i < entries.Count && i < 10; i++)
+            for (int i = 0; i < entries.Count && i < EntryKeys.Length; i++)
             {
                 var e = entries[i];
                 if (e.course != last)
@@ -160,7 +169,7 @@ namespace ChessFight.PawnRush
                     last = e.course;
                 }
                 var root = e.prefab.GetComponent<PawnRushSection>();
-                rows.Append(' ').Append(i == 9 ? 0 : i + 1).Append(' ').Append(root != null ? root.DisplayName : e.prefab.name).Append(" ·");
+                rows.Append(' ').Append(EntryKeyNames[i]).Append(' ').Append(root != null ? root.DisplayName : e.prefab.name).Append(" ·");
             }
             GUILayout.Label(rows.ToString().TrimEnd('·', ' ').Replace(" ·\n", "\n"), style);
             GUILayout.Label("F8 다시 시작(새 씨앗) · F5 팀 전환\nR 체크포인트 · Backspace 처음 · F1 캐릭터 비행(개발) · F4 자유 카메라", style);

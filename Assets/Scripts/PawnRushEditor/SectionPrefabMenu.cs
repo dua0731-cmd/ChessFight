@@ -199,6 +199,9 @@ namespace ChessFight.PawnRush.Editor
                     // R860: and the rooks' rampart walk (a draft of the early obstacle slot).
                     var rampart = go.GetComponent<RookRampartSection>();
                     if (rampart != null && !rampart.HasContent) RookRampartBuilder.Build(rampart);
+                    // R967: and the royal wardrobe (the late obstacle slot's second draft).
+                    var wardrobe = go.GetComponent<RoyalWardrobeSection>();
+                    if (wardrobe != null && !wardrobe.HasContent) RoyalWardrobeBuilder.Build(wardrobe);
                     var section = go.GetComponent<PawnRushSection>();
                     if (section == null)
                     {

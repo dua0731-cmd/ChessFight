@@ -1,0 +1,26 @@
+R967 royal wardrobe, Play checks (2026-12-01 10:47): the wardrobe alone in Play Mode at (100.00, 30.00, 200.00), seed 7, the clock frozen at chosen times: P1-P5 the movers' poses against RoyalWardrobeRules, P9 no error logged, and pictures.
+Not a play test with people and not online.
+Beginning Play Mode after Editor startup settled
+Placed at (100.00, 30.00, 200.00), slot 4, seed 7, the round's start 30 s before T0
+PASS P1 all 80 movers are kinematic; the round's seed 7 reached the wardrobe
+PASS P2-P5 80 movers stand where the Rules say at clock T0 + 0.20 s (the round's first look): shears open 0.0 degrees, irons at z 89.9 and 90.5
+Captured Logs/RoyalWardrobeValidation\01_top_whole_hall.png (clock T0 + 1.70 s)
+Captured Logs/RoyalWardrobeValidation\02_south_half_from_the_west.png (clock T0 + 1.70 s)
+Captured Logs/RoyalWardrobeValidation\03_doorway_at_pawn_height.png (clock T0 + 1.70 s)
+PASS P2-P5 80 movers stand where the Rules say at clock T0 + 1.70 s (bolts on the move): shears open 9.6 degrees, irons at z 89.4 and 85.9
+Captured Logs/RoyalWardrobeValidation\04_silk_way_from_the_balcony.png (clock T0 + 2.75 s)
+Captured Logs/RoyalWardrobeValidation\05_silk_way_from_above.png (clock T0 + 2.75 s)
+PASS P2-P5 80 movers stand where the Rules say at clock T0 + 2.75 s (the shears held open): shears open 14.0 degrees, irons at z 84.5 and 84.5
+Captured Logs/RoyalWardrobeValidation\06_shears_open_from_the_table.png (clock T0 + 5.10 s)
+Captured Logs/RoyalWardrobeValidation\07_shears_and_board_from_above.png (clock T0 + 5.10 s)
+PASS P2-P5 80 movers stand where the Rules say at clock T0 + 5.10 s (the shears shut, irons sliding): shears open 0.0 degrees, irons at z 90.5 and 90.5
+Captured Logs/RoyalWardrobeValidation\08_shears_shut.png (clock T0 + 6.40 s)
+Captured Logs/RoyalWardrobeValidation\09_ironing_board.png (clock T0 + 6.40 s)
+Captured Logs/RoyalWardrobeValidation\10_board_at_pawn_height.png (clock T0 + 6.40 s)
+PASS P2-P5 80 movers stand where the Rules say at clock T0 + 6.40 s (the slide and the north half): shears open 0.0 degrees, irons at z 87.5 and 88.3
+Captured Logs/RoyalWardrobeValidation\11_slide_from_the_well.png (clock T0 + 6.40 s)
+Captured Logs/RoyalWardrobeValidation\12_slide_from_above.png (clock T0 + 6.40 s)
+Captured Logs/RoyalWardrobeValidation\13_north_half_floors_only.png (clock T0 + 6.40 s)
+PASS P9 no error was logged in Play
+
+Royal wardrobe Play result: PASS

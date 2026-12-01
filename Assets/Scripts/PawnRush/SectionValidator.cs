@@ -26,6 +26,8 @@ namespace ChessFight.PawnRush
             "Castle wall", "Castle tower", "Exit gate",
             // The royal vault (3-3, R725): every solid is "RV ..." and nothing there is climbable.
             "RV ",
+            // The royal wardrobe (3-4, R967): every solid is "RW ..." but what is meant to be climbed ("Climb ...").
+            "RW ",
         };
 
         public static List<string> Run(PawnRushSection section, List<string> notes)
