@@ -9,6 +9,11 @@ namespace ChessFight.Network
     public sealed class TeamReservations
     {
         public const int TeamSize = 6;
+        // R962: the seats a side of this room - a room found by random matching seats what its players picked
+        // (MatchFormat, room data "size"), a room a player made seats TeamSize. Whoever holds the books sets it from
+        // the room before seating anyone.
+        public int Size { get => size; set => size = value < 1 ? 1 : value > TeamSize ? TeamSize : value; }
+        int size = TeamSize;
         // The host cannot see who is really in a party (that lobby is the party's own),
         // so a request may declare made-up members who never come and keep their seats
         // for a reservation's 25 seconds. A sender whose people never came waits this
@@ -88,8 +93,8 @@ namespace ChessFight.Network
             }
             if (members.Any(id => Find(id) != null)) return false;
             int a = Used(0), b = Used(1), team = requestedTeam >= 0 ? requestedTeam : a <= b ? 0 : 1;
-            if (requestedTeam < 0 && Used(team) + members.Length > TeamSize) team = 1 - team;
-            if (Used(team) + members.Length > TeamSize) return false;
+            if (requestedTeam < 0 && Used(team) + members.Length > Size) team = 1 - team;
+            if (Used(team) + members.Length > Size) return false;
             result = new Group { Leader = leader, Party = party, Ticket = ticket,
                 Members = (ulong[])members.Clone(), Team = team, Deadline = now + 25 };
             groups.Add(result);
@@ -141,7 +146,7 @@ namespace ChessFight.Network
             var g = Find(id);
             if (g == null || BotIdentity.IsBot(id) || team < 0 || team > 1 || g.Team == team) return false;
             bool alone = !g.Members.Any(m => m != id && !BotIdentity.IsBot(m));
-            if (Used(team) + (alone ? g.Members.Length : 1) > TeamSize) return false;
+            if (Used(team) + (alone ? g.Members.Length : 1) > Size) return false;
             if (alone) { g.Team = team; return true; }
             Detach(g, id);
             Unlead(id);
@@ -152,7 +157,7 @@ namespace ChessFight.Network
         // or a member of a party that fits no single side (still on its way: the usual 25 s to arrive).
         public bool Seat(ulong id, int team, double now, bool committed = true)
         {
-            if (id == 0 || BotIdentity.IsBot(id) || team < 0 || team > 1 || Find(id) != null || Used(team) >= TeamSize) return false;
+            if (id == 0 || BotIdentity.IsBot(id) || team < 0 || team > 1 || Find(id) != null || Used(team) >= Size) return false;
             Unlead(id);
             groups.Add(new Group { Leader = id, Party = id, Ticket = "seat:" + id, Members = new[] { id }, Team = team, Deadline = now + 25, Committed = committed });
             return true;
@@ -183,7 +188,9 @@ namespace ChessFight.Network
             ulong person = g.Members.FirstOrDefault(m => !BotIdentity.IsBot(m));
             g.Leader = person != 0 ? person : g.Members[0];
         }
-        public bool Ready => Count == 12 && groups.All(g => g.Committed);
+        // Every seat of both sides taken and everyone arrived: a room found by random matching starts (R962: at its
+        // own size, twelve only for six a side).
+        public bool Ready => Count == 2 * Size && groups.All(g => g.Committed);
         // R148 (Pawn Rush): the host may start before twelve once each side has at least MinTeamToStart and the
         // two sides are the same size (3v3, 4v4, 5v5), everyone arrived.
         public const int MinTeamToStart = 3;
@@ -213,7 +220,7 @@ namespace ChessFight.Network
                 if (g == null || g.Leader == 0 || g.Members == null || g.Members.Length < 1 || g.Members.Length > TeamSize ||
                     g.Team < 0 || g.Team > 1 || g.Members.Any(id => id == 0) || g.Members.Distinct().Count() != g.Members.Length ||
                     g.Members.Any(id => Find(id) != null) || groups.Any(o => o.Leader == g.Leader) ||
-                    Used(g.Team) + g.Members.Length > TeamSize) continue;
+                    Used(g.Team) + g.Members.Length > Size) continue;
                 groups.Add(new Group { Leader = g.Leader, Party = g.Party, Ticket = g.Ticket ?? "", Members = (ulong[])g.Members.Clone(),
                                        Team = g.Team, Deadline = g.Deadline, Committed = g.Committed });
             }

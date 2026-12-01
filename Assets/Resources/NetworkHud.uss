@@ -195,6 +195,10 @@
            border-color: rgba(255, 220, 170, 0.15); border-top-color: rgb(226, 184, 102); }
 .busy-title { font-size: 22px; color: rgb(255, 243, 218); }
 .busy-sub { font-size: 12px; color: rgb(220, 200, 172); margin-top: 3px; }
+/* R870: "미니게임 둘러보기" under the matching row (the practice yard), gold like the lobby's way in. */
+.busy-card .busy-yard { display: none; margin-top: 10px; height: 34px; border-color: rgba(233, 198, 122, 0.85); color: rgb(255, 228, 168); }
+/* R918: a party member's line in that button's place - it goes into the yard with its leader. */
+.busy-card .busy-yard-hint { display: none; margin-top: 10px; font-size: 12px; -unity-text-align: middle-center; color: rgb(220, 200, 172); }
 
 .version { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 10px; -unity-text-align: middle-center;
            color: rgba(255, 255, 255, 0.35); }
@@ -704,7 +708,8 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-match .chat-line-party { border-color: rgb(95, 211, 163); }
 .chat-match .chat-line-team { border-color: rgb(106, 168, 240); }
 .chat-match .chat-line-all { border-color: rgb(239, 228, 210); }
-.chat-match .chat-line-me { border-color: rgb(242, 182, 50); background-color: rgba(72, 52, 22, 0.86); }
+/* 11-28: my own lines keep their channel's edge and name colour (only the warmer backing marks them as mine). */
+.chat-match .chat-line-me { background-color: rgba(72, 52, 22, 0.86); }
 .chat-match .chat-line-notice { border-color: rgb(242, 182, 50); background-color: rgba(20, 13, 8, 0.5); }
 .chat-match .chat-line .chat-text, .chat-match .chat-line .chat-notice { flex-grow: 0; flex-basis: auto; }
 .chat-match .chat-name { margin-right: 10px; font-size: 15px; }
@@ -713,7 +718,9 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-match .chat-name-party { color: rgb(143, 240, 200); }
 .chat-match .chat-name-team { color: rgb(142, 197, 255); }
 .chat-match .chat-name-all { color: rgb(239, 228, 210); }
-.chat-match .chat-name-me { color: rgb(242, 182, 50); }
+.chat-match .chat-text-party { color: rgb(170, 240, 205); }
+.chat-match .chat-text-team { color: rgb(172, 208, 255); }
+.chat-match .chat-text-all { color: rgb(239, 228, 210); }
 .chat-match .chat-text, .chat-match .chat-name, .chat-match .chat-notice { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 
 /* closed: "Tab 채팅" and the unread count, no box */
@@ -880,6 +887,20 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .current-mode-kicker { font-size: 11px; -unity-font-style: bold; letter-spacing: 2px; color: rgb(217, 174, 98); margin-right: 12px; }
 .current-mode-name { font-size: 19px; -unity-font-style: bold; color: rgb(243, 235, 221); margin-right: 10px; white-space: nowrap; flex-shrink: 0; }
 .current-mode-tag { font-size: 12px; color: rgba(243, 235, 221, 0.62); flex-shrink: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* R962: the size row between the mode plate and the start button - how many a side random matching looks for.
+   The picked size is the gold one; a size the party cannot pick is dimmed. */
+.size-row { flex-direction: row; align-items: center; height: 40px; margin: 0 0 8px 0; padding: 0 6px 0 14px;
+            background-color: rgba(14, 12, 10, 0.84); border-width: 1px; border-radius: 8px; border-color: rgba(217, 174, 98, 0.55); }
+.size-kicker { font-size: 11px; -unity-font-style: bold; letter-spacing: 2px; color: rgb(217, 174, 98); margin-right: 10px; flex-shrink: 0; }
+.size-list { flex-direction: row; flex-grow: 1; align-items: center; }
+.size-btn { flex-grow: 1; flex-basis: 0; height: 28px; margin: 0 2px; padding: 0; font-size: 14px; -unity-font-style: bold; white-space: nowrap;
+            -unity-text-align: middle-center;
+            color: rgba(243, 235, 221, 0.86); background-color: rgba(40, 32, 24, 0.9); border-width: 1px; border-radius: 6px;
+            border-color: rgba(217, 174, 98, 0.35); }
+.size-btn:hover { border-color: rgb(233, 196, 106); background-color: rgba(58, 46, 32, 0.95); }
+.size-btn.size-btn-on, .size-btn.size-btn-on:hover, .size-btn.size-btn-on:disabled
+    { color: rgb(21, 17, 14); border-color: rgb(233, 196, 106); background-color: rgb(233, 196, 106); opacity: 1; }
+.size-btn.size-btn-off, .size-btn.size-btn-off:disabled { opacity: 0.38; }
 .invite-card { display: none; width: 380px; padding: 12px 16px 12px 16px; margin-bottom: 8px;
                background-color: rgba(20, 16, 12, 0.95); border-width: 1px; border-radius: 10px; border-color: rgb(217, 174, 98); }
 .invite-text { font-size: 15px; -unity-font-style: bold; color: rgb(243, 235, 221); margin: 6px 0 10px 0; white-space: normal; }

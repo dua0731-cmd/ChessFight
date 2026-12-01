@@ -17,7 +17,7 @@ namespace ChessFight.Game
     // The lobby is a menu: nothing moves here, so WASD is gated off. The movement
     // test lives on in the match scene.
     [DisallowMultipleComponent]
-    public sealed class LobbyBootstrap : MonoBehaviour
+    public sealed partial class LobbyBootstrap : MonoBehaviour
     {
         const float RefreshSeconds = .2f;
         const int InviteSpotsShown = 1;      // R581: one invite spot, right after the last of the party
@@ -39,6 +39,7 @@ namespace ChessFight.Game
         ulong lastParty;
         ulong[] lastMembers = Array.Empty<ulong>();
         string lastError = "", lastMode = "";
+        int lastSize;
 
         void Awake()
         {
@@ -60,6 +61,8 @@ namespace ChessFight.Game
             hud = gameObject.AddComponent<NetworkHudView>();
             hud.Build(config.HudLayout, config.HudTheme, config.HudPanelSettings, config.HudReferenceResolution);
             WireHud();
+            // R862: the friend 1:1 chat - the friends card's "대화" and its window (LobbyFriendChat).
+            gameObject.AddComponent<LobbyFriendChat>().Attach(runtime, hud, () => Matching);
             // R651/R654: the lobby's music (LobbyMusic), on from the title screen; quiet while this PC is matching or
             // in a match room, and on from the start again when the lobby comes back after a match.
             hold = () => Matching;
@@ -80,12 +83,19 @@ namespace ChessFight.Game
             hud.CreateTest += () => session.FindMatch(true);
             hud.StartGame += () => session.StartGame();
             hud.Cancel += () => session.Cancel();
+            // R870: "미니게임 둘러보기" on the matching card - the practice yard while the matching goes on (LobbyBootstrap.Yard).
+            hud.BrowseYard += OnBrowseYard;
             hud.LeaveParty += () => session.LeaveParty();
             hud.JoinParty += id => session.JoinParty(id);
             hud.JoinMatch += id => session.JoinPrivateMatch(id);
             hud.PickMode += key =>
             {
                 if (session.SetMode(key)) hud.ShowToast(Loc.F("게임 모드: {0}", Loc.T(GameModes.Resolve(key).Name)));
+            };
+            // R962: the size row - how many a side random matching looks for.
+            hud.PickSize += size =>
+            {
+                if (session.SetSize(size)) hud.ShowToast(Loc.F("매칭 인원: {0} 대 {1}", size, size));
             };
 
             // The in-game picker replaces the Steam overlay, which renders at its
@@ -155,6 +165,7 @@ namespace ChessFight.Game
             // A party leader may start a search while this member changes the name.
             if (NameChange.Showing && Matching) NameChange.Abort();
             PollFriends(now);
+            FollowYard();   // R918: the party's leader called the party into the yard (LobbyBootstrap.Yard)
             // R533: a development build can wipe this player's desertions (to test the matchmaking stop itself).
             if (NetworkRuntime.TestRules && session.Online && LegacyKeys.Down(KeyCode.F9) && !ChatBox.KeysHeld)
             {
@@ -171,6 +182,7 @@ namespace ChessFight.Game
             stage.Show(lineup);
             hud.SetLineup(lineup, stage.View);
             hud.Render(in model);
+            Yard(in model);   // R870: the matching clock carried to and from the practice yard (LobbyBootstrap.Yard)
             // R529: the newest party invite this PC received (the session keeps a few, each for a while).
             var invites = session.Invites;
             if (invites.Count == 0) hud.SetInvite("", 0);
@@ -195,8 +207,10 @@ namespace ChessFight.Game
         {
             var members = session.PartyMembers;
             string mode = session.PartyMode.Key;
+            int size = session.PartySize;
             if (primed && session.Party == lastParty && session.Party != 0)
             {
+                if (size != lastSize && lastSize != 0 && !session.IsLeader) hud.ShowToast(Loc.F("파티장이 인원을 {0} 대 {1}(으)로 바꿨어요", size, size));
                 foreach (ulong id in members.Except(lastMembers)) hud.ShowToast(Loc.F("{0}님이 파티에 참가했어요", session.Name(id)));
                 foreach (ulong id in lastMembers.Except(members)) hud.ShowToast(Loc.F("{0}님이 파티를 나갔어요", session.Name(id)));
                 if (mode != lastMode && !session.IsLeader) hud.ShowToast(Loc.F("파티장이 모드를 {0}(으)로 바꿨어요", Loc.T(session.PartyMode.Name)));
@@ -208,6 +222,7 @@ namespace ChessFight.Game
             lastParty = session.Party;
             lastMembers = members;
             lastMode = mode;
+            lastSize = session.Party != 0 ? size : 0;
             lastError = session.Error;
         }
 
@@ -284,15 +299,22 @@ namespace ChessFight.Game
                 Online = session.Online,
                 CanRetry = !session.Online,
                 PlayerName = session.Online ? session.Name(session.Self) : OfflineName(Loc.T("오프라인")),
-                Status = session.Online ? session.Status : (string.IsNullOrEmpty(session.Error) ? session.Status : session.Error),
+                // R865: the session keeps its line in the language it was set in; Again shows it in the one picked since.
+                Status = Loc.Again(session.Online ? session.Status : (string.IsNullOrEmpty(session.Error) ? session.Status : session.Error)),
                 Details = "Steam: " + (session.Online ? Loc.T("연결됨") : Loc.T("연결 안 됨 - Steam 실행 후 다시 연결")) + "\n" +
-                          Line(motion?.ConnectionStatus) + Line(motion?.QualityLine) +
-                          Loc.F("입력: {0}", runtime.Controls?.DisplayName) + "\n" + Loc.F("버전 {0}", session.Build) +
+                          Line(Loc.Again(motion?.ConnectionStatus)) + Line(motion?.QualityLine) +
+                          Loc.F("입력: {0}", Loc.T(runtime.Controls?.DisplayName)) + "\n" + Loc.F("버전 {0}", session.Build) +
                           (Debug.isDebugBuild ? "\n" + Loc.T("F8 지연 시뮬레이터 · F9 탈주 기록 지우기") : NetworkRuntime.TestRules ? "\n" + Loc.T("F9 탈주 기록 지우기") : ""),
                 Version = $"v{session.Build} · STEAM",
                 FriendsOnline = friendsOnline,
 
                 ModeKey = mode.Key,
+                // R962: the size row. In a room its size is the room's; a size under the party's own cannot be picked.
+                MatchSize = session.QueueSize,
+                MatchSizes = session.MatchSizes,
+                LeastMatchSize = party,
+                CanChangeSize = idleLeader && !session.CanRejoin,
+                RoomSeats = session.QueueSize * 2,
                 CanChangeMode = idleLeader && !session.CanRejoin,
                 ModeHint = session.CanRejoin ? Loc.T("진행 중인 경기가 끝나기 전에는 모드를 바꿀 수 없습니다.")
                          : !session.IsLeader ? Loc.T("파티장만 모드를 바꿀 수 있습니다.")
@@ -321,7 +343,9 @@ namespace ChessFight.Game
                           : session.JoiningLive ? Loc.T("경기로 돌아가는 중")
                           : inRoom && session.PrivateRoom ? Loc.T("비공개 방")
                           : Loc.T("상대를 찾는 중"),
-                BusySub = quick ? Clock(now) : $"{Clock(now)} · {(inRoom ? roomCount : party)}/12",
+                // R962: a random match's card says the size it looks for beside the time.
+                BusySub = quick ? Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) + " · " + Clock(now)
+                        : $"{Clock(now)} · {(inRoom ? roomCount : party)}/{session.QueueSize * 2}",
                 CanCancel = session.Busy && !waiting,
                 ShowStart = inRoom && session.PrivateRoom && session.IsManager,
                 // Mirrors StartGame's real rules, so the button is never a no-op.
@@ -364,7 +388,12 @@ namespace ChessFight.Game
                 CanInvite = session.Online && !session.Busy && session.Party != 0 && humans < 6,
                 CanJoinParty = session.Online && !session.Busy,
                 CanJoinMatch = canQueue,
-                CanCreateTest = canQueue && partyMode.Playable
+                CanCreateTest = canQueue && partyMode.Playable,
+                // R870: the practice yard while a random match is searched for (LobbyBootstrap.Yard).
+                CanBrowseYard = YardOffered,
+                // R918: the leader's 미니게임 둘러보기 or a member's 파티가 있는 연습장으로; a member's line otherwise.
+                BrowseYardLabel = YardLabel,
+                YardHint = YardHint
             };
         }
 

@@ -18,6 +18,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Core tests failed.' }
 $sessionOutput = Join-Path $outputDirectory 'SessionFlowTests.exe'
 $sessionSources = @($coreSources)
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.cs'
+# R918: the practice yard's own room (the waiting room), a part of the same class.
+$sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Yard.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/FakeSteam.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/SessionFlowTests.cs'
 & $mono $compiler '-nologo' '-langversion:latest' '-r:System.Web.Extensions.dll' "-out:$sessionOutput" @sessionSources

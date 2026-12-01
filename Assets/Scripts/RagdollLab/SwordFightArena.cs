@@ -868,26 +868,25 @@ namespace ChessFight.RagdollLab
             return t;
         }
 
-        /// <summary>The room round the desk, far off in the fog: walls of dark bookcases behind the board and on both
-        /// sides, a tall window behind the board with pale panes, and the moonlight through it (cool, from behind,
-        /// no shadows: the lamp keeps the only shadow). It does not change with the board's size.</summary>
+        /// <summary>The room round the desk, far off in the fog: plain black walls behind the board and on both sides, a
+        /// tall window behind the board with pale panes, and the moonlight through it (cool, from behind, no shadows: the
+        /// lamp keeps the only shadow). It does not change with the board's size.</summary>
         void Room()
         {
             var room = new GameObject("Room").transform;
             room.SetParent(root, false);
-            var wood = Own(SwordFightShapes.Lit("#1c130d", 0.8f));
-            string[] spineCols = { "#3a1a16", "#1d2a22", "#1c2236", "#3a3018", "#2a1e2c" };
-            var spines = new Material[spineCols.Length];
-            for (int i = 0; i < spines.Length; i++) spines[i] = Own(SwordFightShapes.Lit(spineCols[i], 0.9f));
             const float wallZ = 48f, floorY = DeskY;
-            for (float x = -60f; x < 60f; x += 8.4f)
-            {
-                if (x > -14f && x < 14f) continue;   // the window
-                Bookcase(room, new Vector3(x + 4f, floorY, wallZ), Quaternion.identity, wood, spines, (int)(x + 60f));
-            }
+            // R980 (사용자 "책장말고 그냥 검은색으로 하자", after R979's fix of their z-fighting): the bookcases are gone;
+            // plain black walls stand where they stood (40 m tall, 3 m thick): behind the board either side of the window
+            // (whose frame spans -14 .. 14 and covers their inner ends), and down both sides from the back wall's corners.
+            var black = Own(SwordFightShapes.Lit("#050505", 0.9f));
             for (int side = -1; side <= 1; side += 2)
-                for (int n = 0; n < 5; n++)
-                    Bookcase(room, new Vector3(side * 55f, floorY, 40f - n * 8.4f), Quaternion.Euler(0f, side * 90f, 0f), wood, spines, n * 3 + side);
+            {
+                // (from 13 m out, a metre over the frame's edge so no slit shows beside it, to 64 m)
+                SwordFightShapes.Part(PrimitiveType.Cube, black, room, new Vector3(side * 38.5f, floorY + 20f, wallZ), new Vector3(51f, 40f, 3f)).name = "Back wall";
+                // (into the back wall a metre, so the corner has no seam; no two faces lie on one another)
+                SwordFightShapes.Part(PrimitiveType.Cube, black, room, new Vector3(side * 55f, floorY + 20f, 23.85f), new Vector3(3f, 40f, 47.3f)).name = "Side wall";
+            }
             // The window: R191 the Tripo arched frame as it is (28 m wide, its Front toward the board; user 10-28: no
             // glass or bars of ours) with the moonlit night behind it as before (one pale unlit sheet behind its
             // openings, "창틀에 아까처럼 배경을 해줘"); else a dark frame and twelve pale panes. Unlit, so the fog still dims it.
@@ -926,19 +925,6 @@ namespace ChessFight.RagdollLab
             moon.intensity = 0.3f;
             moon.shadows = LightShadows.None;
             moon.transform.rotation = Quaternion.LookRotation(new Vector3(0.2f, -0.55f, -1f));
-        }
-
-        /// <summary>One bookcase 8 m wide, 40 m tall, 3 m deep standing on the floor at <paramref name="at"/>, facing
-        /// -z turned by <paramref name="turn"/>, with nine rows of books.</summary>
-        static void Bookcase(Transform room, Vector3 at, Quaternion turn, Material wood, Material[] spines, int seed)
-        {
-            var g = new GameObject("Bookcase").transform;
-            g.SetParent(room, false);
-            g.localPosition = at;
-            g.localRotation = turn;
-            SwordFightShapes.Part(PrimitiveType.Cube, wood, g, new Vector3(0f, 20f, 0f), new Vector3(8f, 40f, 3f));
-            for (int row = 0; row < 9; row++)
-                SwordFightShapes.Part(PrimitiveType.Cube, spines[Mathf.Abs(seed + row) % spines.Length], g, new Vector3(0f, 3.5f + row * 4.2f, -1.3f), new Vector3(7.2f, 3f, 0.4f));
         }
 
         /// <summary>One length of the board's edge on a square, its middle at <paramref name="at"/> on the edge line (square

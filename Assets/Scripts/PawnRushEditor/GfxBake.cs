@@ -46,10 +46,10 @@ namespace ChessFight.PawnRush.Editor
         static float F(string name, float fallback) =>
             float.TryParse(Arg(name, null), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
 
-        [MenuItem("ChessFight/Graphics/Bake the sections' indirect light")]
+        [MenuItem("ChessFight/Development/Graphics/Bake the sections' indirect light")]
         public static void Bake() => Main(keep: true);
 
-        [MenuItem("ChessFight/Graphics/Bake test (pictures only)")]
+        [MenuItem("ChessFight/Development/Graphics/Bake test (pictures only)")]
         public static void Test() => Main(keep: false);
 
         static void Main(bool keep)
@@ -214,6 +214,11 @@ namespace ChessFight.PawnRush.Editor
             notes.AppendLine($"{name} ({(frozen != null ? "frozen" : "bare prefab")}): {still} still parts static, {moving} moving left live, {unwrapped} meshes given a second UV set, {unreadable} unreadable, {lights} lights mixed; set up in {clock.Elapsed.TotalSeconds:0} s");
 
             // Baked indirect: the sky's and the lights' bounces in lightmaps, their direct light still live.
+            // R981: a player build keeps only the shader variants of the lightmap mode these settings make - Project
+            // Settings > Graphics > Lightmap Modes is Custom with Baked Non-Directional ("Plain") alone, as no scene of the
+            // build has lightmaps to keep them by itself. Keeping all six modes (11-24) made every lit shader's variants
+            // about eight times as many and a build of the game hours long. Change the realtime GI, the mixed mode or
+            // the directionality here, and turn the matching mode on there too, or the build draws the bake without it.
             var settings = new LightingSettings { name = "GfxBake" };
             settings.bakedGI = true;
             settings.realtimeGI = false;
@@ -248,7 +253,7 @@ namespace ChessFight.PawnRush.Editor
         // The Royal Observatory's dome sky as a night sky glows: only its stars and the Milky Way, not the dark between
         // (JY: "실제 밤하늘은 푸르수름하긴 하지만 별이 많은부분이 빛나고, 별이 없는부분은 빛이 안나잖아"). Stars: brighter than
         // their own few pixels round them; the band: brighter than its row's mean sky. Resources/Gfx/Glow/RO_DomeSky_Glow.png.
-        [MenuItem("ChessFight/Graphics/Make the observatory dome's star glow")]
+        [MenuItem("ChessFight/Development/Graphics/Make the observatory dome's star glow")]
         public static void StarGlow()
         {
             const string From = "Assets/Art/RoyalObservatory/Textures/RO_DomeSky_Albedo.png", Dir = "Assets/Resources/Gfx/Glow";

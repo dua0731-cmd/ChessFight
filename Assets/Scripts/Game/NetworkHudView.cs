@@ -17,6 +17,12 @@ namespace ChessFight.Game
         // The mode card. Only an idle party leader may change it.
         public string ModeKey, ModeHint;
         public bool CanChangeMode;
+        // R962: the size row over the start button - how many a side random matching looks for (MatchFormat). Only an
+        // idle party leader may change it, and never to fewer than the party has (LeastMatchSize). RoomSeats: the
+        // seats of both sides of the room this player is in, or of the size it searches for.
+        public int MatchSize, LeastMatchSize, RoomSeats;
+        public int[] MatchSizes;
+        public bool CanChangeSize;
 
         public int PartySize;
         public string PartyCode, Bots, BotsNote;
@@ -30,6 +36,10 @@ namespace ChessFight.Game
         // (its mode); "" for no such match, and the button is not there.
         public string RejoinNote;
         public string BusyTitle, BusySub;
+        // R870: the matching card's "미니게임 둘러보기" (the practice yard while a random match is searched for).
+        public bool CanBrowseYard;
+        // R918: the button's words (a member's "파티가 있는 연습장으로"), and a member's line in its place ("" for none).
+        public string BrowseYardLabel, YardHint;
 
         // The matchmaking panel at the top: our side on the left, 6 slots each.
         public bool ShowMatch, ShowRoomTools, CanFillRoom, CanClearRoomBots;
@@ -50,6 +60,8 @@ namespace ChessFight.Game
         public event Action Play, StartGame, Cancel, LeaveParty, CreateTest, CopyParty, CopyMatch;
         // R538: "경기로 돌아가기" - back into the started match this player left.
         public event Action Rejoin;
+        // R870: "미니게임 둘러보기" on the matching card - to the practice yard while the matching goes on.
+        public event Action BrowseYard;
         public event Action AddBot, RemoveBot, FillRoom, ClearRoomBots, RetrySteam;
         public event Action AddAllyDummy, RemoveAllyDummy, AddEnemyDummy, RemoveEnemyDummy;
         public event Action FriendsOpened, RefreshFriends, SteamOverlayInvite;
@@ -59,6 +71,8 @@ namespace ChessFight.Game
         // R529: the party invite card's buttons (the party the invite is for).
         public event Action<ulong> AcceptInvite, DeclineInvite;
         public event Action<string> PickMode;
+        // R962: a size button of the size row.
+        public event Action<int> PickSize;
 
         const int FriendsPerPage = 7;
         const float ToastSeconds = 3.5f;
@@ -77,6 +91,8 @@ namespace ChessFight.Game
 
         Label status, details, profile, version, toast, offlineText;
         Button partyOpen, friendsOpen, profileOpen, retry, play, cancel, start, codeOpen, createTest, leaveParty, copyParty;
+        Button browseYard;   // R870
+        Label browseYardText, browseYardHint;   // R918: the button's words, a member's line in its place
         Button botsLess, botsMore, fillRoom, clearRoomBots, modeOpen, joinParty, joinMatch;
         Label partyCount, partyCode, bots, botsNote, busyTitle, busySub;
         Label modeName, modeTagline, modeBadge, modeChange, modeHint;
@@ -333,6 +349,9 @@ namespace ChessFight.Game
             SetRail(false);
             start = Bind(root, "start", () => StartGame?.Invoke());
             cancel = Bind(root, "cancel", () => Cancel?.Invoke());
+            browseYard = Bind(root, "browse-yard", () => BrowseYard?.Invoke());
+            browseYardText = browseYard?.Q<Label>(className: "a-btn-text");
+            browseYardHint = root.Q<Label>("browse-yard-hint");
             leaveParty = Bind(root, "leave-party", () => LeaveParty?.Invoke());
             createTest = Bind(root, "create-test", () => CreateTest?.Invoke());
             retry = Bind(root, "retry", () => RetrySteam?.Invoke());
@@ -375,6 +394,7 @@ namespace ChessFight.Game
             BuildModeList();
             BuildModeRail();
             BuildCurrentMode();
+            BuildSizeRow();
             BuildPlayNote();
             BuildRejoin();
             BuildInviteCard();
@@ -610,7 +630,7 @@ namespace ChessFight.Game
             if (!modal && LegacyKeys.Down(KeyCode.F))
             {
                 if (FriendsOpen) { MenuSound.Play(MenuSound.Kind.Close); Close(friendsPanel); }
-                else if (canInvite) { MenuSound.Play(MenuSound.Kind.Open); OpenFriends(); }
+                else if (canInvite || FriendChatAvailable) { MenuSound.Play(MenuSound.Kind.Open); OpenFriends(); }
             }
             if (!modal && LegacyKeys.Down(KeyCode.M) && Usable(modeOpen)) { MenuSound.Play(MenuSound.Kind.Open); Open(modeModal); }
         }
@@ -674,7 +694,8 @@ namespace ChessFight.Game
 
         void OpenFriends()
         {
-            if (!canInvite) return;
+            // R862: also to chat with a friend while no invite can go (a full party).
+            if (!canInvite && !FriendChatAvailable) return;
             Close(detailsPanel);
             Close(partyPanel);
             Open(friendsPanel);
@@ -1071,6 +1092,61 @@ namespace ChessFight.Game
             startRow.parent.Insert(startRow.parent.IndexOf(startRow), rejoin);
         }
 
+        // R962 (the user 2026-11-30: "몇 대 몇으로 게임을 플레이할건지 ... 설정 UI"): the size row between the mode plate and
+        // the start button - "인원" and one button a size (3 대 3 ... 6 대 6). The picked one is lit; a size the party
+        // does not fit in, and every size for anyone but an idle party leader, is dimmed.
+        VisualElement sizeRow, sizeList;
+        readonly Dictionary<int, Button> sizeButtons = new Dictionary<int, Button>();
+        void BuildSizeRow()
+        {
+            if (startRow == null || startRow.parent == null) return;
+            sizeRow = new VisualElement { name = "size-row" };
+            sizeRow.AddToClassList("size-row");
+            sizeKicker = new Label { pickingMode = PickingMode.Ignore };
+            sizeKicker.AddToClassList("size-kicker");
+            sizeRow.Add(sizeKicker);
+            sizeList = new VisualElement();
+            sizeList.AddToClassList("size-list");
+            sizeRow.Add(sizeList);
+            startRow.parent.Insert(startRow.parent.IndexOf(startRow), sizeRow);
+        }
+        Label sizeKicker;
+
+        void RenderSize(in HudModel model)
+        {
+            if (sizeRow == null) return;
+            var sizes = model.MatchSizes ?? Array.Empty<int>();
+            // Like the mode plate it gives way to the matching card, which says the size itself.
+            Show(sizeRow, model.Online && sizes.Length > 0 && !model.Busy);
+            sizeKicker.text = Loc.T("인원");
+            bool same = sizes.Length == sizeButtons.Count;
+            for (int i = 0; same && i < sizes.Length; i++) same = sizeButtons.ContainsKey(sizes[i]);
+            if (!same)
+            {
+                foreach (var old in sizeButtons.Values) actions.Remove(old);
+                sizeList.Clear(); sizeButtons.Clear();
+                foreach (int size in sizes)
+                {
+                    int picked = size;
+                    var button = new Button { focusable = false };
+                    button.AddToClassList("size-btn");
+                    Action pick = () => PickSize?.Invoke(picked);
+                    button.clicked += pick;
+                    actions[button] = pick;
+                    sizeButtons[size] = button;
+                    sizeList.Add(button);
+                }
+            }
+            foreach (var pair in sizeButtons)
+            {
+                bool on = pair.Key == model.MatchSize;
+                pair.Value.text = Loc.F("{0} 대 {1}", pair.Key, pair.Key);
+                pair.Value.EnableInClassList("size-btn-on", on);
+                pair.Value.EnableInClassList("size-btn-off", !on && !(model.CanChangeSize && pair.Key >= model.LeastMatchSize));
+                pair.Value.SetEnabled(model.CanChangeSize && !on && pair.Key >= model.LeastMatchSize);
+            }
+        }
+
         void BuildCurrentMode()
         {
             if (startRow == null || startRow.parent == null) return;
@@ -1286,6 +1362,7 @@ namespace ChessFight.Game
             text.Add(name); text.Add(state);
             row.Add(text);
 
+            AddTalkButton(row, friend.Id);   // R862: 1:1 chat (NetworkHudView.FriendChat.cs)
             if (partyIds.Contains(friend.Id))
             {
                 var member = new Label(Loc.T("내 파티"));
@@ -1328,13 +1405,14 @@ namespace ChessFight.Game
             if (details != null) details.text = model.Details;
             if (profile != null) profile.text = string.IsNullOrEmpty(model.PlayerName) ? "—" : model.PlayerName;
             if (version != null) version.text = model.Version;
-            SetText(friendsOpen, model.Online ? Loc.T("친구") + $" <color=#E2B866><b>{model.FriendsOnline}</b></color>" : Loc.T("친구"));
+            SetText(friendsOpen, FriendsButtonText(model.Online, model.FriendsOnline));   // R862: with the unread friend lines
 
             Show(offline, !model.Online);
             if (offlineText != null && !string.IsNullOrEmpty(model.Status) && !model.Online) offlineText.text = model.Status;
             Enable(retry, model.CanRetry);
 
             RenderMode(model);
+            RenderSize(model);
 
             if (partyCount != null) partyCount.text = $"{model.PartySize}<color=#E7BE72> / 6</color>";
             SetText(partyOpen, Loc.T("파티") + $" <color=#E9C46A><b>{model.PartySize}</b></color>/6");
@@ -1369,6 +1447,13 @@ namespace ChessFight.Game
             if (busyTitle != null) busyTitle.text = model.BusyTitle;
             if (busySub != null) busySub.text = model.BusySub;
             Enable(cancel, model.CanCancel);
+            Show(browseYard, model.CanBrowseYard);
+            // R918: a member's button reads "파티가 있는 연습장으로"; a member without one reads that it goes with its leader.
+            if (browseYardText != null && !string.IsNullOrEmpty(model.BrowseYardLabel) && browseYardText.text != model.BrowseYardLabel)
+                browseYardText.text = model.BrowseYardLabel;
+            bool hinted = model.Busy && !model.CanBrowseYard && !string.IsNullOrEmpty(model.YardHint);
+            Show(browseYardHint, hinted);
+            if (hinted && browseYardHint != null && browseYardHint.text != model.YardHint) browseYardHint.text = model.YardHint;
             Show(start, model.ShowStart);
             Enable(start, model.CanStart);
 
@@ -1383,7 +1468,10 @@ namespace ChessFight.Game
                 if (matchNote != null) matchNote.text = model.MatchNote;
                 Fill(ourSlots, model.OursFilled, model.OurTeam);
                 Fill(theirSlots, model.TheirsFilled, 1 - model.OurTeam);
-                if (matchCount != null) matchCount.text = (model.OursFilled + model.TheirsFilled) + " / " + TeamReservations.TeamSize * 2;
+                // R962: a room has as many seats a side as its size - the others are not drawn.
+                int seats = model.RoomSeats > 0 ? model.RoomSeats : TeamReservations.TeamSize * 2;
+                for (int i = 0; i < ourSlots.Count; i++) { Show(ourSlots[i], i < seats / 2); Show(theirSlots[i], i < seats / 2); }
+                if (matchCount != null) matchCount.text = (model.OursFilled + model.TheirsFilled) + " / " + seats;
                 if (matchNote != null) Show(matchNote, !string.IsNullOrEmpty(model.MatchNote));
             }
             Show(roomTools, model.ShowRoomTools);

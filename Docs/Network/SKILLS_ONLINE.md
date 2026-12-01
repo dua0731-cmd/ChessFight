@@ -1,5 +1,7 @@
 # 기물 스킬을 온라인으로 — R96 조건·계획 → R111 구현
 
+> **R967(12-01): 감정표현도 스킬 순간으로 간다.** 폰을 계산하는 PC가 감정표현을 판정하면 순간 `SkillFxKind.Emote`(by 폰, at 바닥, dir 바라보는 쪽, count = 기물 × 8 + 감정표현)를 올리고, 이 문서의 순간 흐름(번호 · 확인 · 재생 지연)이 그대로 모든 PC에 나른다. 받은 PC는 `GameEmotes`가 재생하고, 그 폰의 다른 순간이 오면 끝낸다. 연습장은 이 흐름이 없어 `YardNet`이 따로 보낸다. [EMOTES §6](../Project/EMOTES.md).
+>
 > **R111(10-10) 구현함.** 승규 님: "너가 할 수 있는 최대로 네트워크 지연 히트스톱 등등 해줘 시작해줘". 결정 D-S1~D-S9는 §6의 **추천대로** 했다.
 > 무엇을 보내나 → [§8](#8-r111-보내는-것과-칸-지도-프로토콜-v16-cfr7), 화면에 그리는 법 → [§9](#9-r111-화면에-그리는-법), PC 한 대로 시험(Steam 없이) → [§10](#10-r111-pc-한-대-로컬-시험-steam-없이), AI가 확인한 것 → [§11](#11-r111-ai가-pc-한-대에서-확인한-것-10-10), PC 두 대 시험 순서 → [§12](#12-r111-pc-두-대-시험-승규-님-steam), 남은 것 → [§13](#13-r111-남은-것과-한계).
 > 폰 러쉬 스킬 시험 씬과 퀸 오브 더 힐 스킬 시험 씬만. 소드 파이트 스킬과 실제 경기 씬은 아직 오프라인. **사람이 Unity·Steam에서 본 것은 아직 없다**(AI가 PC 한 대 로컬 시험으로 봄).
@@ -529,7 +531,7 @@ Unity 편집기가 방장, 빌드 1~2개가 참가자인 로컬 시험이다. �
 - 매 프레임 효과가 색을 정한 뒤(`LateUpdate` 끝) `SkillTeamTint`가 상대 팀 것만 빨갛게 바꾼다: 투명 재질의 모든 색 속성(렌더러 property block), 파티클 색(시작 · 수명 · 속도 · 꼬리), 트레일 · 라인 색, 빛. **밝기와 알파는 그대로**, 색상만 #D9473F 쪽 빨강(채도 최소 0.62 — 흰 심도 연한 빨강). 맞은 몸이 때린 쪽 색으로 번쩍이는 것(`FlashBody`)과 내 화면 가장자리 물듦도 상대 것이면 빨강.
 - **그대로 두는 것:** 불투명 Lit 물체(룩의 돌 석상 · 날아가는 칼 · 판 조각 · 놋쇠)는 물건이라 제 색. 공기 굴절 · 먼지(모든 기물 공용 그릇)도 제 색.
 - 패킷 · 프로토콜 변화 없음(각 PC가 자기 화면에서만 칠함).
-- **로컬 시험 스크립트(R534):** 빌드 방장이 `-labScript <파일>`로 §10의 시간표를 직접 돌린다(참가자가 들어오고 2초 뒤). 빌드: `-executeMethod ChessFight.RagdollLab.Editor.SwordFightBuilder.BuildSandboxBatch`(승규 님 `SeoungTest_SwordFight`, 개발 빌드, `-labOut` 폴더, 기본 `Builds/SeoungSwordFight`).
+- **로컬 시험 스크립트(R534):** 빌드 방장이 `-labScript <파일>`로 §10의 시간표를 직접 돌린다(참가자가 들어오고 2초 뒤). 빌드: `-executeMethod ChessFight.RagdollLab.Editor.SwordFightBuilder.BuildSandboxBatch`(승규 님 `SeoungTest_SwordFight`, 개발 빌드, `-labOut` 폴더, 기본 `Builds/SeoungSwordFight`; 2026-11-26 R852에 `SeoungTest_SwordFight` 장면과 함께 `BuildSandboxBatch`를 main에서 지웠다 — 이 시험은 seoungtest 브랜치에서 한다).
 - 시험대 패널(`SwordFightSkillBed`)도 `panels off` · `-labCleanView`에 숨는다(R534, 촬영용).
 - **AI 로컬 시험(11-10, 사람 확인 아님):** AI가 빌드 2개(방장 = 백팀, 참가자 = 흑팀, 로컬 시험)로 퀸 · 킹 · 비숍 F를 양쪽이 번갈아 쓰며 두 화면을 연속 저장: 6가지 모두 쓴 팀 화면은 제 색(퀸 · 킹 금색, 비숍 흰 칼빛), 상대 팀 화면은 빨강. 결과 `Builds/SeoungSwordFight/R534_captures`(요약 PNG + GIF 6개, git 제외). 스크립트 `skill` 뒤 0.2초 `click`(F = 조준, 좌클릭 = 발동). 팀은 방장이 무작위로 뽑으므로 보고 줄의 `(white)/(black)`으로 확인.
 

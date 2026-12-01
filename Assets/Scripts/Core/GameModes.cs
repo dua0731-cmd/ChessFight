@@ -43,7 +43,12 @@ namespace ChessFight.Network
             "swordfight", "소드 파이트", "대난투",   // 10-27 (승규 님): was "3 VS 3 · 떨어뜨리고 빼앗기"
             "상대를 판 밖으로 떨어뜨리면 1점, 먼저 10점", "SF", "SwordFight");   // R640: the steal sentence gone
 
+        // (JY-skill-test-mode's third mode, 폰 러쉬-스킬 테스트 "rushskilltest", never came into main: R965 merged its skill
+        // system into 폰 러쉬 itself - the team's 1st confirmed skills, the skill tree for a room's manager.)
         public static readonly GameModeInfo[] All = { KingRush, SwordFight };
+
+        // A mode whose match is the 폰 러쉬 round.
+        public static bool PawnRush(string key) => key == KingRush.Key;
 
         // What a fresh party queues for.
         public static GameModeInfo Default => KingRush;

@@ -246,7 +246,7 @@ namespace ChessFight.Network
                 // the return to the party is only the last resort. A waiting room waits (R525).
                 ConnectionStatus = session.Started
                     ? Loc.F("물리 담당 PC 응답 없음 - 멈춤. 다음 PC로 넘기는 중... ({0}초 안에 안 되면 파티로 복귀)", Math.Max(0, Math.Ceiling(LinkMonitor.LostAfter - Silence)))
-                    : Loc.T("물리 담당 PC의 대기실 움직임이 오지 않습니다 - 대기실에서 기다리는 중");
+                    : Loc.T("물리 담당 PC의 신호가 오지 않습니다 - 기다리는 중");
             else if (previous != LinkHealth.Ok) ConnectionStatus = Loc.T("Steam으로 연결됨");
         }
 

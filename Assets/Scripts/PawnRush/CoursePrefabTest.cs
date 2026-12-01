@@ -38,6 +38,7 @@ namespace ChessFight.PawnRush
             MiniGameBase.Remote = false;
             // A course is a Pawn Rush course: the pieces' movement and skills, as in the round (PawnRushRound).
             CourseSkills.PawnRush = true;
+            CourseSkills.SkillTree = true;   // R965: the skill system as in the round
             List();
         }
 
@@ -50,6 +51,7 @@ namespace ChessFight.PawnRush
         void OnDestroy()
         {
             CourseSkills.PawnRush = false;
+            CourseSkills.SkillTree = false;
             if (current != null) Destroy(current);
             if (spawner != null && MiniGameBase.LocalDriver == spawner.Driver) MiniGameBase.LocalDriver = null;
         }
@@ -127,9 +129,12 @@ namespace ChessFight.PawnRush
                 LocalPlayer();
                 ToEntry();   // the pawn came up after the course was built
             }
-            for (int i = 0; i < 10 && i < entries.Count; i++)
+            for (int i = 0; i < 10 && i < entries.Count && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                 if (LegacyKeys.Down(i == 9 ? KeyCode.Alpha0 : (KeyCode)((int)KeyCode.Alpha1 + i))) Select(i);
             if (LegacyKeys.Down(KeyCode.F8)) Select(selected);
+            // R960: the course's relief as a round gives it once the mini-game after it is cleared (SectionRelief) - here
+            // by a key, so its easy way can be walked without a room and its rules. F8 builds the course anew, without it.
+            if (LegacyKeys.Down(KeyCode.F6) && section != null) SectionRelief.Apply(section);
             if (spawner == null) return;
             if (LegacyKeys.Down(KeyCode.F5))
             {
@@ -144,7 +149,7 @@ namespace ChessFight.PawnRush
         void OnGUI()
         {
             if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true, wordWrap = true };
-            GUILayout.BeginArea(new Rect(12f, 12f, Mathf.Min(Screen.width - 24f, 560f), 190f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12f, 12f, Mathf.Min(Screen.width - 24f, 560f), 212f), GUI.skin.box);
             string now = section != null ? section.DisplayName : "준비 중";
             int course = entries.Count > 0 ? entries[Mathf.Clamp(selected, 0, entries.Count - 1)].course : 0;
             GUILayout.Label($"<b>코스 프리팹 시험</b> · {(course < CourseNames.Length ? CourseNames[course] : "코스 " + course)} · {now} · 씨앗 {seed}", style);
@@ -163,7 +168,8 @@ namespace ChessFight.PawnRush
                 rows.Append(' ').Append(i == 9 ? 0 : i + 1).Append(' ').Append(root != null ? root.DisplayName : e.prefab.name).Append(" ·");
             }
             GUILayout.Label(rows.ToString().TrimEnd('·', ' ').Replace(" ·\n", "\n"), style);
-            GUILayout.Label("F8 다시 시작(새 씨앗) · F5 팀 전환\nR 체크포인트 · Backspace 처음 · F1 캐릭터 비행(개발) · F4 자유 카메라", style);
+            GUILayout.Label("F8 다시 시작(새 씨앗) · F5 팀 전환 · F6 쉬운 길 열기(낙오자 구제)" + (SectionRelief.Given(section) ? " — <b>열림</b>" : "") +
+                            "\nR 체크포인트 · Backspace 처음 · F1 캐릭터 비행(개발) · F4 자유 카메라", style);
             GUILayout.EndArea();
         }
     }

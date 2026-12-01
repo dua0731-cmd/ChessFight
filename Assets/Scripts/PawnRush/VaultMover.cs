@@ -28,6 +28,7 @@ namespace ChessFight.PawnRush
 
         Vector3 travel, axis;
         Func<double, double> along, degrees;
+        Func<double, double, bool> cuts;
         bool seeThroughWhileMoving = true;
         readonly List<CameraSeeThrough> sees = new List<CameraSeeThrough>();
 
@@ -40,15 +41,22 @@ namespace ChessFight.PawnRush
         // localTravel: the slide at along = 1, in this object's frame. along: 0..1 of it at a clock time (null: none).
         // localAxis and degrees: the turn about that axis at a clock time (null or a zero axis: none). seeThroughWhileMoving:
         // switch the CameraSeeThrough parts on while moving and off at rest; false leaves them as the builder set them.
+        // cuts (R929): whether the pose between two clock times is a cut, not a motion - a bridge coin whose turn starts again
+        // from 0 in a new slot of its schedule, at rest on a multiple of 45 deg with a look and collider that repeat every 45
+        // deg (RoyalVaultRules.BridgeCoinCut). The step then puts the body there and tells nobody standing on it that it moved
+        // (Obstacle.JumpsBetween). Null: never.
         public void Configure(Vector3 localTravel, Func<double, double> along, Vector3 localAxis = default(Vector3),
-                              Func<double, double> degrees = null, bool seeThroughWhileMoving = true)
+                              Func<double, double> degrees = null, bool seeThroughWhileMoving = true, Func<double, double, bool> cuts = null)
         {
             travel = localTravel;
             this.along = along;
             axis = localAxis.sqrMagnitude > 1e-12f ? localAxis.normalized : Vector3.zero;
             this.degrees = degrees;
             this.seeThroughWhileMoving = seeThroughWhileMoving;
+            this.cuts = cuts;
         }
+
+        protected override bool JumpsBetween(double from, double to) => cuts != null && cuts(from, to);
 
         // The share of the slide and the turn at a clock time (what Evaluate is given), for validators and bots.
         public double AlongAt(double time) => along != null ? along(time) : 0.0;
@@ -81,7 +89,7 @@ namespace ChessFight.PawnRush
         {
             double dt = Math.Max(1e-4, Time.fixedDeltaTime), before = time - dt;
             if (along != null && Math.Abs(along(time) - along(before)) * travel.magnitude > MoveSpeed * dt) return true;
-            if (degrees == null || axis == Vector3.zero) return false;
+            if (degrees == null || axis == Vector3.zero || (cuts != null && cuts(before, time))) return false;
             double turned = (degrees(time) - degrees(before)) % 360.0;
             if (turned > 180.0) turned -= 360.0;
             else if (turned < -180.0) turned += 360.0;

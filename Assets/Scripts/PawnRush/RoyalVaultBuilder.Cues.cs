@@ -5,21 +5,31 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 namespace ChessFight.PawnRush
 {
     // Every gameplay cue of the royal vault, and nothing else: separate "Cue ..." pictures (no colliders) in the cue materials
-    // only - static CueGold on the edges to jump from or to (the hurdle bars' tops too, turning with them); VaultCue for the
-    // moving machines (Off hidden, Go green, Warn red blinking, Stop red), each reading its own RoyalVaultRules query and
-    // nothing of the machine itself; the belts' ink slats (VaultSlats from BeltTravel); the door's three countdowns (VaultCue
-    // text from DoorSign). Built last: the hurdle tops, the drawer faces and the plate rims hang on their mover roots. Every
-    // index a lambda reads is copied inside its loop first.
+    // only - static CueGold on the edges to jump or climb from or to and round the tops to land on; VaultCue for the moving
+    // machines (Off hidden, Go green, Warn red blinking, Stop red), each reading its own RoyalVaultRules query and nothing of
+    // the machine itself (R958: but the guards' lamps and "!"s, which read their guard's state through VaultGuards - the
+    // authority's, not the clock's - the Guards partial's GuardCues); the round door's countdown words (VaultCue text from
+    // DoorSign, R725's). Built last: the parts the cues ride or mark exist by now. Every index a lambda reads is copied
+    // inside its loop first (PITFALLS #91). The ramp's
+    // hole glows are its RollingSpawner's own "Cue ..." pictures (the rolls are the round's seed's, not a Rules function of the
+    // clock).
+    // R928 (v6): this file holds Cues (the order), the helpers every cue function shares (CuePicture, Watch, Countdown, the
+    // lip sizes) and the north half's cues - the scales' lips and rims, the door's lamps and countdowns, the board's rims.
+    // The south half's (CoinCues, GemCues, GuardCues, BridgeCues, ClimbCues, RoofCues) stand in its own partials, beside their
+    // machines.
     public static partial class RoyalVaultBuilder
     {
-        static void Cues(CourseBuilder b, Transform section)
+        static void Cues(CourseBuilder b)
         {
-            GoldEdges(b);
-            BulkheadCues(b);
-            HammerLamps(b);
-            ForkTwoCues(b);
-            PlateRims(b);
-            DoorCountdowns(b);
+            CoinCues(b);
+            GemCues(b);
+            GuardCues(b);
+            BridgeCues(b);
+            ClimbCues(b);
+            RoofCues(b);
+            ScaleCues(b);
+            DoorCues(b);
+            BoardRims(b);
         }
 
         static GameObject CuePicture(CourseBuilder b, string name, Vector3 a, Vector3 c, Material material) =>
@@ -27,150 +37,57 @@ namespace ChessFight.PawnRush
 
         static void Watch(GameObject cue, System.Func<double, R.Cue> state) => cue.AddComponent<VaultCue>().Configure(state);
 
-        // ------------------------------------------------------------------ static gold: where to jump from and to
+        // A lip's width into its floor and its thickness over it; a lamp strip's depth behind a lip.
+        const float Lip = .15f, LipThick = .02f, LampDeep = .2f;
 
-        static void GoldEdges(CourseBuilder b)
+        // ------------------------------------------------------------------ the great scales (v6 5)
+
+        // R928 (v6 5): the scales' static gold - a lip on the terrace's north edge and one on the mint landing's south edge at
+        // each launch lip (|x -+ ScalePanX| <= ScaleLipHalf: where the rails open), and a rim round each pan's top, riding the
+        // pan. No lamp: the pans answer to the weight on them, not to the clock, so there is no moment to wait for - the pans'
+        // own heights are the cue.
+        const int PanRimSegments = 40;
+
+        static void ScaleCues(CourseBuilder b)
         {
             var gold = RoyalVaultLook.CueGold;
-            float inner = OpeningInner, outer = OpeningOuter, x = TowerOuterX, landing = TowerInnerX;
-            // The take-off openings: the forecourt's north edge and the rest platform's.
-            float fz = F(R.ForecourtZ1);
-            CuePicture(b, "Cue forecourt lip W", V(-outer, Tier0, fz - .15f), V(-inner, Tier0 + .02f, fz), gold);
-            CuePicture(b, "Cue forecourt lip E", V(inner, Tier0, fz - .15f), V(outer, Tier0 + .02f, fz), gold);
-            float rest = F(R.TowerTop(R.TowerRest)), mid = F(R.TowerZ(R.TowerRest)), half = F(R.TowerDiameter / 2);
-            CuePicture(b, "Cue rest lip N W", V(-outer, rest, mid + half - .15f), V(-inner, rest + .02f, mid + half), gold);
-            CuePicture(b, "Cue rest lip N E", V(inner, rest, mid + half - .15f), V(outer, rest + .02f, mid + half), gold);
-            // The landing edges, fully open: the rest's south edge, J1's tower landings.
-            CuePicture(b, "Cue rest lip S", V(-x, rest, mid - half), V(x, rest + .02f, mid - half + .15f), gold);
-            float j1 = F(R.J1Z0);
-            CuePicture(b, "Cue J1 lip W", V(-x, Tier1, j1), V(-landing, Tier1 + .02f, j1 + .15f), gold);
-            CuePicture(b, "Cue J1 lip E", V(landing, Tier1, j1), V(x, Tier1 + .02f, j1 + .15f), gold);
-            // A rim round every tower top.
-            float lane = F(R.TowerLaneX);
-            for (int k = 1; k <= R.TowerCount; k++)
+            float y = F(R.Terrace), south = F(R.TerraceZ1), north = F(R.MintLandingZ0), half = F(R.ScaleLipHalf), rim = R.ScalePanDiameter * .5f - .08f;
+            var scales = Built(b, Names.Scales);
+            foreach (int column in new[] { R.ScaleWest, R.ScaleEast })
             {
-                if (k == R.TowerRest) continue;
-                float top = F(R.TowerTop(k)) + .005f, z = F(R.TowerZ(k));
-                YardKit.Ring(b.parent, "Cue tower rim W" + k, V(-lane, top, z), Vector3.up, half - .08f, .15f, .02f, 24, gold, Solid.None);
-                YardKit.Ring(b.parent, "Cue tower rim E" + k, V(lane, top, z), Vector3.up, half - .08f, .15f, .02f, 24, gold, Solid.None);
-            }
-            // The launch pad's rim, 0.12 m strips round its edge, and the shelf's lip where the throw comes down.
-            float px = F(R.PadX), pz = F(R.PadZ), ph = F(R.PadSize / 2), y0 = F(R.PadFloor) + .04f, y1 = y0 + .03f;
-            const float strip = .12f;
-            CuePicture(b, "Cue pad rim S", V(px - ph, y0, pz - ph), V(px + ph, y1, pz - ph + strip), gold);
-            CuePicture(b, "Cue pad rim N", V(px - ph, y0, pz + ph - strip), V(px + ph, y1, pz + ph), gold);
-            CuePicture(b, "Cue pad rim W", V(px - ph, y0, pz - ph + strip), V(px - ph + strip, y1, pz + ph - strip), gold);
-            CuePicture(b, "Cue pad rim E", V(px + ph - strip, y0, pz - ph + strip), V(px + ph, y1, pz + ph - strip), gold);
-            float sz = F(R.ShelfZ0);
-            CuePicture(b, "Cue shelf lip", V(F(R.ShelfX0), Tier2, sz), V(F(R.ShelfX1), Tier2 + .02f, sz + .15f), gold);
-            // R725 fun pass: the hurdle bars' tops, the design's V02 "a full gold bar" - a strip the bar's full length and width
-            // laid on its top face, riding the Spinner root so it turns with the bar. A picture 0.03 m thick: the height to clear
-            // is the log's top, HurdleBarHigh.
-            float barTop = F(R.HurdleBarHigh), barWide = F(R.HurdleBarHigh - R.HurdleBarLow), barLong = F(2 * R.HurdleReach);
-            const float barStrip = .03f;
-            for (int h = 0; h < R.HurdleHubZ.Length; h++)
-            {
-                var hurdle = Built(b, "RV hurdle " + (h + 1));
-                if (hurdle == null) continue;
-                YardKit.Box(hurdle, "Cue hurdle bar " + (h + 1), V(0f, barTop + barStrip * .5f, 0f), V(barLong, barStrip, barWide), gold, Solid.None);
-            }
-        }
-
-        // ------------------------------------------------------------------ the machines
-
-        // A floor strip before each half of each bulkhead (BulkheadCue: Go while the half's middle stays clear >= 1 s, Warn in its
-        // last second, Stop while blocked).
-        static void BulkheadCues(CourseBuilder b)
-        {
-            float cx = F(R.CorridorX), w = F(R.BulkheadHalfWidth);
-            for (int k = 0; k < R.BulkheadZ.Length; k++)
-                for (int s = -1; s <= 1; s += 2)
+                float x = R.ScalePanCentreX(column);
+                string side = column < 0 ? "W" : "E";
+                CuePicture(b, "Cue terrace lip " + side, V(x - half, y, south - Lip), V(x + half, y + LipThick, south), gold);
+                CuePicture(b, "Cue mint landing lip " + side, V(x - half, y, north), V(x + half, y + LipThick, north + Lip), gold);
+                foreach (int row in new[] { R.ScaleSouth, R.ScaleNorth })
                 {
-                    int bb = k, side = s;
-                    float z = F(R.BulkheadZ[bb]), x0 = side < 0 ? cx - w + .1f : cx + .1f, x1 = side < 0 ? cx - .1f : cx + w - .1f;
-                    var cue = CuePicture(b, "Cue bulkhead " + (bb + 1) + (side < 0 ? " W" : " E"), V(x0, Tier0 + .005f, z - 1.6f),
-                                         V(x1, Tier0 + .025f, z - .6f), RoyalVaultLook.CueRed);
-                    Watch(cue, t => R.BulkheadCue(bb, side, t));
+                    var pan = scales != null ? scales.Find(Names.ScalePan(column, row)) : null;
+                    if (pan == null) continue;
+                    YardKit.Ring(pan, "Cue scale pan rim " + (row < 0 ? "S" : "N") + side, V(0f, .005f, 0f), Vector3.up, rim, .15f, LipThick, PanRimSegments, gold,
+                                 Solid.None);
                 }
-        }
-
-        // A lamp beside each hammer's zone (HammerCue: Stop at body height, Warn in the second before it, Go for a second after).
-        static void HammerLamps(CourseBuilder b)
-        {
-            for (int i = 0; i < R.HammerAxleZ.Length; i++)
-            {
-                int h = i;
-                var lamp = YardKit.Box(b.parent, "Cue hammer lamp " + (h + 1), V(-4.6f, Tier1 + 2f, F(R.HammerAxleZ[h]) - 3.9f), Vector3.one * .4f,
-                                       RoyalVaultLook.CueRed, Solid.None);
-                Watch(lamp, t => R.HammerCue(h, t));
             }
         }
 
-        // Fork 2: the press band (PressCue), a strip at each belt's mouth (BeltCue), the belts' moving ink slats, the drawer faces
-        // (DrawerCue).
-        static void ForkTwoCues(CourseBuilder b)
-        {
-            float x = F(R.PressX), half = F(R.PressDieAcross / 2);
-            Watch(CuePicture(b, "Cue press band", V(x - half, Tier1 + .005f, F(R.PressBandZ0)), V(x + half, Tier1 + .025f, F(R.PressBandZ1)),
-                             RoyalVaultLook.CueRed), t => R.PressCue(t));
+        // ------------------------------------------------------------------ the round door and the board (v6 6)
 
-            float x0 = F(R.BeltWestX0), split = F(R.BeltSplitX), x1 = F(R.BeltEastX1), z0 = F(R.BeltZ0), z1 = F(R.BeltZ1);
-            Watch(CuePicture(b, "Cue belt W", V(x0, Tier1 + .005f, z0 + .1f), V(split, Tier1 + .025f, z0 + .5f), RoyalVaultLook.CueRed),
-                  t => R.BeltCue(0, t));
-            Watch(CuePicture(b, "Cue belt E", V(split, Tier1 + .005f, z0 + .1f), V(x1, Tier1 + .025f, z0 + .5f), RoyalVaultLook.CueRed),
-                  t => R.BeltCue(1, t));
-            // Bars every 2 m that ride each belt's travel, so its motion shows (on the east belt they stand still while it is
-            // stopped). Children of Content, not of the scaled belt boxes; a holder beside them carries the driver.
-            const float pitch = 2f;
-            int count = Mathf.RoundToInt((z1 - z0) / pitch);
-            for (int belt = 0; belt < 2; belt++)
+        // The round door: three lamps in a row over the opening on the wall's south face, "3 · 2 · 1" from the west
+        // (DoorLampCue n: red while the countdown stands at n or above, so they go out three, two, one; all green while the
+        // door is passable, all warning through its closing warning; dark otherwise), and R725's countdown words twice at eye
+        // level either side of the opening (DoorSign: the digits in ink, "열림" green while passable, "닫힘" red blinking while it
+        // is about to close, nothing otherwise), where the follow camera sees them from the balcony.
+        const float DoorLampEvery = .9f, DoorLampOver = .75f, DoorLampDiameter = .6f, DoorCountdownX = 4.8f, DoorCountdownY = 2.4f;
+
+        static void DoorCues(CourseBuilder b)
+        {
+            float z = F(R.DoorWallZ0), y = F(R.Finale), top = F(R.Finale + R.DoorCentreAbove + R.DoorOpeningRadius);
+            for (int n = 1; n <= 3; n++)
             {
-                string side = belt == 0 ? "W" : "E";
-                float mid = belt == 0 ? (x0 + split) * .5f : (split + x1) * .5f;
-                var slats = new Transform[count];
-                for (int k = 0; k < count; k++)
-                    slats[k] = YardKit.Box(b.parent, "Cue belt slat " + side + " " + k, V(mid, Tier1 + .005f, z0 + k * pitch), V(4.6f, .02f, .2f),
-                                           RoyalVaultLook.Ink, Solid.None).transform;
-                var holder = new GameObject("Cue belt slats " + side);
-                holder.transform.SetParent(b.parent, false);
-                holder.AddComponent<VaultSlats>().Configure(belt, slats, z0, z1 - z0, pitch);
+                int nn = n;
+                Watch(YardKit.Cylinder(b.parent, "Cue door lamp " + nn, V((2 - nn) * DoorLampEvery, top + DoorLampOver, z - .03f), Vector3.forward, DoorLampDiameter, .04f,
+                                       RoyalVaultLook.CueRed, Solid.None), t => R.DoorLampCue(nn, t));
             }
-
-            float face = F(R.DrawerTravel / 2) + .01f;
-            for (int k = 0; k < R.DrawerZ.Length; k++)
-            {
-                int d = k;
-                var root = Built(b, "RV drawer " + (d + 1));
-                if (root == null) continue;
-                Watch(YardKit.Box(root, "Cue drawer face " + (d + 1), V(-face, 0f, 0f), V(.02f, 1.6f, 2.2f), RoyalVaultLook.CueRed, Solid.None),
-                      t => R.DrawerCue(d, t));
-            }
-        }
-
-        // A strip along each plate's inner (lifting) edge, riding the plate (PlateCue: Warn during the warning, Stop while tilted).
-        static void PlateRims(CourseBuilder b)
-        {
-            float wide = F(R.PlateWide), length = F(R.PlateLong);
-            for (int row = 0; row < 2; row++)
-                for (int i = 0; i < R.PlateCount; i++)
-                {
-                    int r = row;
-                    var root = Built(b, "RV plate " + (r == 0 ? "W" : "E") + (i + 1));
-                    if (root == null) continue;
-                    Watch(YardKit.Box(root, "Cue plate rim", V(wide - .075f, .012f, length * .5f), V(.15f, .02f, length - .1f), RoyalVaultLook.CueRed,
-                                      Solid.None), t => R.PlateCue(r, t));
-                }
-        }
-
-        // The time-lock door's countdown (DoorSign: "3" / "2" / "1" in ink, "열림" green while passable, "닫힘" red blinking while
-        // it closes, else nothing): over the doorway as the landmark, and twice at eye level from the terrace, where the default
-        // camera does not see the top one.
-        static void DoorCountdowns(CourseBuilder b)
-        {
-            float z = F(R.DoorZ0) - .1f;
-            Countdown(b, "Cue door countdown", V(0f, Tier3 + 8.2f, z), 3f);
-            Countdown(b, "Cue door countdown W", V(-6f, Tier3 + 2.8f, z), 2.5f);
-            Countdown(b, "Cue door countdown E", V(6f, Tier3 + 2.8f, z), 2.5f);
+            for (int s = -1; s <= 1; s += 2) Countdown(b, "Cue door countdown " + (s < 0 ? "W" : "E"), V(s * DoorCountdownX, y + DoorCountdownY, z - .05f), 2f);
         }
 
         static void Countdown(CourseBuilder b, string name, Vector3 at, float size)
@@ -182,6 +99,32 @@ namespace ChessFight.PawnRush
                 R.DoorSign(t, out var look);
                 return look;
             });
+        }
+
+        // The board: a rim riding each tile along its top's four edges (BoardCue: Warn while the tile is warned, Stop while it
+        // opens, hangs open or closes, Off otherwise) - a warned square blinks red, an open one stays red.
+        const float BoardRimBand = .1f;
+
+        static void BoardRims(CourseBuilder b)
+        {
+            float tile = F(R.BoardTile), y = F(R.BoardTileThick) + .005f + LipThick * .5f, band = BoardRimBand;
+            for (int file = 1; file <= R.BoardFiles; file++)
+                for (int rank = 1; rank <= R.BoardRanks; rank++)
+                {
+                    if (!R.BoardTileRank(rank)) continue;
+                    int ff = file, rr = rank;
+                    string name = Names.BoardTile(ff, rr);
+                    var tileRoot = Built(b, name);
+                    if (tileRoot == null) continue;
+                    var rim = new GameObject("Cue board rim " + name.Substring(name.Length - 2)).transform;
+                    rim.SetParent(tileRoot, false);
+                    var red = RoyalVaultLook.CueRed;
+                    YardKit.Box(rim, rim.name + " S", V(tile * .5f, y, -(tile - band) * .5f), V(tile, LipThick, band), red, Solid.None);
+                    YardKit.Box(rim, rim.name + " N", V(tile * .5f, y, (tile - band) * .5f), V(tile, LipThick, band), red, Solid.None);
+                    YardKit.Box(rim, rim.name + " W", V(band * .5f, y, 0f), V(band, LipThick, tile - 2f * band), red, Solid.None);
+                    YardKit.Box(rim, rim.name + " E", V(tile - band * .5f, y, 0f), V(band, LipThick, tile - 2f * band), red, Solid.None);
+                    Watch(rim.gameObject, t => R.BoardCue(ff, rr, t));
+                }
         }
     }
 }

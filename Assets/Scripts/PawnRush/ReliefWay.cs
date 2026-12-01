@@ -37,25 +37,50 @@ namespace ChessFight.PawnRush
     // R784: what a span is walked on and held by - its deck's box and its two rail walls - is here and is not
     // drawn; what it looks like is its map's own (ReliefWay.Look.cs: a stone bridge in the garden, a timber gangway
     // in the yard, a marble gallery in the hall).
+    //
+    // R960 (the user 2026-11-30: "대연회장도 현재 버전으로 적용시켜주고 쉬운길 코스 짜서 판에 나오도록 적용시켜줘"): the
+    // grand banquet hall is a round's middle obstacle option now and has its easy way - a walnut gangway from the
+    // counter onto the long table, one up along the table to the east cloche lift (parked at the dais, its cloche
+    // lifted off: the platter is the gangway's last step), and the king's stair from the dais's gallery up to the
+    // front of the king's balcony (GrandBanquetHallBuilder.Relief.cs has the lines and what the hall's devices do).
+    // For it a stretch may be railed on one side only and shut at its far end.
     public static partial class ReliefWay
     {
-        public const string Garden = "Early_1-1_RoyalWaterGarden", Yard = "Early_1-2_RoyalCarriageYard", Hall = "Mid_2-1_GrandStairHall";
+        public const string Garden = "Early_1-1_RoyalWaterGarden", Yard = "Early_1-2_RoyalCarriageYard", Hall = "Mid_2-1_GrandStairHall",
+                            BanquetHall = "Mid_2-4_GrandBanquetHall";
         const float Lift = .03f, Thick = .3f, RailHigh = 1f, RailThick = .16f, Overlap = .35f;
 
+        // Which sides of a span are railed, seen walking along its line: the left, the right, both.
+        public const int NoRails = 0, LeftRail = 1, RightRail = 2, BothRails = 3;
+
         // The stretches of a section's easy way: the lines its decks are laid along (section frame, on the floors
-        // they join - the decks' tops are Lift over them), their widths, and whether they are railed.
+        // they join - the decks' tops are Lift over them), their widths, which sides are railed, and whether the
+        // far end of the last piece is shut with a rail across it.
         public struct Stretch
         {
             public string Name;
             public Vector3[] Line;
             public float Width;
-            public bool Rails;
+            public int Sides;
+            public bool Capped;
+
+            public bool Rails => Sides != NoRails;
 
             public Stretch(string name, float width, bool rails, params Vector3[] line)
             {
                 Name = name;
                 Width = width;
-                Rails = rails;
+                Sides = rails ? BothRails : NoRails;
+                Capped = false;
+                Line = line;
+            }
+
+            public Stretch(string name, float width, int sides, bool capped, params Vector3[] line)
+            {
+                Name = name;
+                Width = width;
+                Sides = sides;
+                Capped = capped;
                 Line = line;
             }
         }
@@ -98,10 +123,14 @@ namespace ChessFight.PawnRush
                         // Down the middle of the glass stones, from the dais to the balcony.
                         new Stretch("Glass stones deck", 2.4f, true, V(0f, 16f, 99.2f), V(0f, 16f, 121.2f)),
                     };
+                case BanquetHall:
+                    return GrandBanquetHallBuilder.EasyWay();
                 default:
                     return new Stretch[0];
             }
         }
+
+        public const string RootName = "Relief way (easy way)";
 
         // Lays the section's decks. Returns how many stretches (0 for a section with no plan).
         public static int Open(PawnRushSection section)
@@ -109,7 +138,7 @@ namespace ChessFight.PawnRush
             if (section == null) return 0;
             var plan = Plan(section.Id);
             if (plan.Length == 0) return 0;
-            var root = new GameObject("Relief way (easy way)");
+            var root = new GameObject(RootName);
             root.transform.SetParent(section.transform, false);
             var look = LookOf(section.Id);
             foreach (var stretch in plan)
@@ -117,32 +146,57 @@ namespace ChessFight.PawnRush
                 var group = new GameObject(stretch.Name);
                 group.transform.SetParent(root.transform, false);
                 for (int i = 0; i + 1 < stretch.Line.Length; i++)
-                    Span(group.transform, i + 1, stretch.Line[i] + Vector3.up * Lift, stretch.Line[i + 1] + Vector3.up * Lift, stretch.Width, stretch.Rails, look);
+                    Span(group.transform, "Span " + (i + 1), stretch.Line[i] + Vector3.up * Lift, stretch.Line[i + 1] + Vector3.up * Lift, stretch.Width,
+                         stretch.Sides, stretch.Capped && i + 2 == stretch.Line.Length, look);
             }
             return plan.Length;
         }
 
+        // R960: one more piece of a section's easy way, laid by the section itself after Open (the banquet hall's
+        // threshold onto its parked lift): from a to b on the floors they join, in the section's own look.
+        public static GameObject Lay(Transform parent, string sectionId, string name, Vector3 a, Vector3 b, float width, int sides) =>
+            Span(parent, name, a + Vector3.up * Lift, b + Vector3.up * Lift, width, sides, false, LookOf(sectionId));
+
+        // R960: a rail across a way (a wall RailHigh high, drawn as the section's rail), its foot's middle at `at` in
+        // the parent's frame, lying across the direction `yaw` degrees - a way's end kept shut until something is ready.
+        public static GameObject Bar(Transform parent, string sectionId, string name, Vector3 at, float yaw, float width)
+        {
+            var bar = new GameObject(name);
+            bar.transform.SetParent(parent, false);
+            bar.transform.localPosition = at + Vector3.up * Lift;
+            bar.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            Solid(bar.transform, "Rail", new Vector3(0f, RailHigh * .5f, 0f), new Vector3(width, RailHigh, RailThick), false, false);
+            EndRail(bar.transform, LookOf(sectionId), width, 0f);
+            return bar;
+        }
+
         // One straight piece from a to b (its top's middle line), a little longer either end so that pieces meeting
         // at a bend leave no wedge open.
-        static void Span(Transform parent, int number, Vector3 a, Vector3 b, float width, bool rails, Look look)
+        static GameObject Span(Transform parent, string name, Vector3 a, Vector3 b, float width, int sides, bool capped, Look look)
         {
             Vector3 along = b - a;
             float length = along.magnitude;
-            if (length < .01f) return;
+            if (length < .01f) return null;
             var facing = Quaternion.LookRotation(along / length, Vector3.up);
-            var piece = new GameObject("Span " + number);
+            var piece = new GameObject(name);
             piece.transform.SetParent(parent, false);
             piece.transform.localPosition = (a + b) * .5f;
             piece.transform.localRotation = facing;
             bool sloped = Mathf.Abs(b.y - a.y) > .01f;
             float full = length + Overlap * 2f;
             // What is drawn first: its piers and legs look for the floor under them, and must not find this deck.
-            Dress(piece.transform, look, width, full, rails, !sloped);
+            Dress(piece.transform, look, width, full, sides, !sloped);
             Solid(piece.transform, "Deck", new Vector3(0f, -Thick * .5f, 0f), new Vector3(width, Thick, full), true, sloped);
-            if (!rails) return;
             float side = width * .5f - RailThick * .5f;
-            Solid(piece.transform, "Rail L", new Vector3(-side, RailHigh * .5f, 0f), new Vector3(RailThick, RailHigh, full), false, false);
-            Solid(piece.transform, "Rail R", new Vector3(side, RailHigh * .5f, 0f), new Vector3(RailThick, RailHigh, full), false, false);
+            if ((sides & LeftRail) != 0) Solid(piece.transform, "Rail L", new Vector3(-side, RailHigh * .5f, 0f), new Vector3(RailThick, RailHigh, full), false, false);
+            if ((sides & RightRail) != 0) Solid(piece.transform, "Rail R", new Vector3(side, RailHigh * .5f, 0f), new Vector3(RailThick, RailHigh, full), false, false);
+            if (capped)
+            {
+                float end = full * .5f - RailThick * .5f;
+                Solid(piece.transform, "Rail end", new Vector3(0f, RailHigh * .5f, end), new Vector3(width, RailHigh, RailThick), false, false);
+                EndRail(piece.transform.Find("Look"), look, width, end);
+            }
+            return piece;
         }
 
         // A box that is stood on or leaned against and not drawn.

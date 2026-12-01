@@ -1,0 +1,113 @@
+﻿diff --git "a/C:\\\354\234\240\353\213\210\355\213\260\\ChessFight\\Assets\\Scripts\\Core\\RoyalVaultRules.cs" "b/C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\96c7c0e27746a940\\5e544952-6df6-4735-aa85-613ba25d7168\\scratchpad\\wf3\\geometry\\rules_c4\\RoyalVaultRules.cs"
+index 7c298c9c..9d84a2d3 100644
+--- "a/C:\\\354\234\240\353\213\210\355\213\260\\ChessFight\\Assets\\Scripts\\Core\\RoyalVaultRules.cs"
++++ "b/C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\96c7c0e27746a940\\5e544952-6df6-4735-aa85-613ba25d7168\\scratchpad\\wf3\\geometry\\rules_c4\\RoyalVaultRules.cs"
+@@ -62,47 +62,50 @@ public enum Cue { Off, Go, Warn, Stop }
+         // 2.4 J1, the merge and fork 2 (CP2): the main slab and the wing over the stair's top. Openings: the coin landings on the
+         // south edge (|x -+ TowerLaneX| <= J1LandingHalf), the stair on the wing's south edge, the walkway's mouth on the north
+         // edge (x WalkX0..WalkX1), the bridge's mouth on the east edge (z BridgeZ0..BridgeZ1). Crown circle picture J1Circle*.
+-        public const double J1X0 = -16, J1X1 = 8, J1Z0 = 48.7, J1Z1 = 58.7, WingX0 = HallX0, WingX1 = J1X0, WingZ0 = Stair1Z1, WingZ1 = J1Z1;
+-        public const double J1CircleX = -3, J1CircleZ = 54, J1CircleDiameter = 6;
++        public const double J1X0 = -16, J1X1 = 10, J1Z0 = 48.7, J1Z1 = 58.7, WingX0 = HallX0, WingX1 = J1X0, WingZ0 = Stair1Z1, WingZ1 = J1Z1;
++        public const double J1CircleX = 0, J1CircleZ = 54, J1CircleDiameter = 6;
+ 
+         // 2.5 Dial walkway (risky): no rails; the dials (pictures riding the hammers' Spinner roots) beside its west edge.
+-        public const double WalkX0 = -14, WalkX1 = -8, WalkZ0 = J1Z1, WalkZ1 = 81.0;
+-        public const double DialX = -15, DialDiameter = 7, DialThick = 0.8;
++        public const double WalkX0 = -3, WalkX1 = 3, WalkZ0 = J1Z1, WalkZ1 = 81.0;
++        public const double DialX = WalkX0 - 1, DialDiameter = 7, DialThick = 0.8;
+ 
+         // 2.6 The climb landing (CP3) and vault block V1, solid from VaultBlockBottom to Roof; the climb face is V13's.
+         public const double LandingZ0 = WalkZ1, LandingZ1 = 87;
+-        public const double V1X0 = -16, V1X1 = -6, V1Z0 = LandingZ1, V1Z1 = 103, VaultBlockBottom = 3;
++        public const double V1X0 = WalkX0 - 2, V1X1 = WalkX1 + 2, V1Z0 = LandingZ1, V1Z1 = 103, VaultBlockBottom = 3;
+ 
+         // 2.7 The roof (CP4): V1's top is the apron (all of V1 to ApronZ1) and the ledge west of the cabinet (x ShelfX0..ShelfX1,
+         // the roof drawers' V08), its west edge open over the pit; the apron's east edge is railed. The hop: a pit slot z
+         // HopZ0..HopZ1 across V1's width, then V2 at RoofHigh with the crown chest on it; V2's north edge is the drop opening
+         // (x DropX0..DropX1, a gold lip), railed east of it; its west edge is open, its east edge railed.
+-        public const double ApronZ1 = 91.4, CabinetX0 = -12, CabinetX1 = V1X1, CabinetZ0 = ApronZ1, CabinetZ1 = V1Z1, CabinetTop = 11.6;
++        public const double ApronZ1 = 91.4, CabinetX0 = V1X0 + 4, CabinetX1 = V1X1, CabinetZ0 = ApronZ1, CabinetZ1 = V1Z1, CabinetTop = 11.6;
+         public const double HopZ0 = V1Z1, HopZ1 = 103.85;
+         public const double V2X0 = V1X0, V2X1 = V1X1, V2Z0 = HopZ1, V2Z1 = 109;
+-        public const double ChestX0 = -10, ChestX1 = V2X1, ChestZ0 = 104.5, ChestZ1 = 108.5, ChestTop = 10.5;
+-        public const double DropX0 = V2X0, DropX1 = -10;
++        public const double ChestX0 = V2X1 - 4, ChestX1 = V2X1, ChestZ0 = 104.5, ChestZ1 = 108.5, ChestTop = 10.5;
++        public const double DropX0 = V2X0, DropX1 = ChestX0;
+ 
+         // 2.8 The bridge (belt 0, railed both sides) and the crown press court (CP5, CP6): rails on the court's west edge (open for
+         // the bridge), east and south. The press (V05) hangs from a gantry picture (beam GantryBeamY0..Y1, posts outside the rails
+         // at the band's corners) over a round medallion picture.
+-        public const double BridgeX0 = J1X1, BridgeX1 = 14, BridgeZ0 = 50.7, BridgeZ1 = 53.7;
+-        public const double CourtX0 = BridgeX1, CourtX1 = 22, CourtZ0 = 49, CourtZ1 = 67;
++        public const double BridgeX0 = J1X1, BridgeX1 = 16, BridgeZ0 = J1Z0, BridgeZ1 = J1Z0 + 3;
++        public const double CourtX0 = BridgeX1, CourtX1 = 24, CourtZ0 = J1Z0, CourtZ1 = 67;
+         public const double GantryBeamY0 = 15.5, GantryBeamY1 = 16.5, MedallionDiameter = 8;
+ 
+         // 2.9 The leaf strip: west leaves | belt 1 | east leaves, rails at StripX0 - RailThick..StripX0 and StripX1..+RailThick;
+         // landing 2 (railed east and west) and stair 2 (railed both sides) up to the terrace.
+-        public const double StripX0 = CourtX0, StripX1 = CourtX1, StripZ0 = CourtZ1, StripZ1 = 91, StripBeltX0 = 17, StripBeltX1 = 19;
+-        public const double Landing2X0 = 12, Landing2X1 = 24, Landing2Z0 = StripZ1, Landing2Z1 = 95;
+-        public const double Stair2Z0 = Landing2Z1, Stair2Z1 = 101;   // x Landing2X0..X1, 8 risers, 4 -> 6
++        public const double StripX0 = CourtX0, StripX1 = CourtX1, StripZ0 = CourtZ1, StripZ1 = 91, StripBeltX0 = 19, StripBeltX1 = 21;
++        public const double Landing2X0 = StripX0, Landing2X1 = HallX1 - RailThick, Landing2Z0 = StripZ1, Landing2Z1 = 95;
++        public const double Stair2Z0 = Landing2Z1, Stair2Z1 = 101, Stair2X0 = Landing2X1 - 6, Stair2X1 = Landing2X1;   // 8 risers, 4 -> 6
++        // The east gallery: stair 2's top carried on along the hall's east wall (x Stair2X0..Stair2X1) at the terrace tier to GalleryZ1,
++        // where it opens onto the terrace's north band; railed on its west side (the pit beside V2) and against the wall.
++        public const double GalleryZ1 = 113;
+ 
+         // 2.10 The terrace (CP7) in two parts (east, and west under the drop), the runout, the arch, the 4 m level and the exit.
+         // Rails: the south edge (x TerraceX0..Landing2X0 at TerraceZ0), the hop slot's mouth (x TerraceX0, z HopZ0..HopZ1), the
+         // west and east edges, the north edge beside the runout. V1's and V2's east faces are NoClimb walls above it. The arch:
+         // piers RunoutHalf..ArchPierX1 either side, lintel ArchLintelY0..Y1, "7" on it - an opening 12 m wide and 6 m tall.
+-        public const double TerraceX0 = V1X1, TerraceX1 = Landing2X1, TerraceZ0 = Stair2Z1, TerraceZ1 = NorthWallZ0;
+-        public const double TerraceWestX0 = V1X0, TerraceWestZ0 = V2Z1;
+-        public const double BalconyX0 = V1X0, BalconyX1 = -11, BalconyZ0 = 114, BalconyZ1 = TerraceZ1;
++        public const double TerraceX0 = V1X1, TerraceX1 = Landing2X1, TerraceZ0 = GalleryZ1, TerraceZ1 = NorthWallZ0;
++        public const double TerraceWestX0 = -16, TerraceWestZ0 = V2Z1;
++        public const double BalconyX0 = TerraceWestX0, BalconyX1 = -11, BalconyZ0 = 114, BalconyZ1 = TerraceZ1;
+         public const double RunoutHalf = 6, RunoutZ0 = TerraceZ1, ArchZ0 = 132.4, ArchZ1 = 133.0, ArchPierX1 = 7, ArchLintelY0 = 12,
+                             ArchLintelY1 = 13.5;
+ 
+@@ -120,11 +123,11 @@ public enum Cue { Off, Go, Warn, Stop }
+         // wing, CP3 the landing, CP4 the apron); otherwise a CheckpointBoxTall box that size centred on the point (CP1 on both
+         // rest stacks, CP5 south of the press band, CP6 north of it before the leaves, CP7 on the terrace's clear floor).
+         public static readonly double[] CheckpointX =
+-            { 0, 0, (J1X0 + J1X1) / 2, HammerAxleX, (V1X0 + V1X1) / 2, PressX, PressX, 4 };
+-        public static readonly double[] CheckpointY = { Ground, TowerStep * TowerRest, Gallery, Gallery, Roof, Gallery, Gallery, Terrace };
++            { 0, 0, (J1X0 + J1X1) / 2, HammerAxleX, (DropX0 + DropX1) / 2, PressX, PressX, 4 };
++        public static readonly double[] CheckpointY = { Ground, TowerStep * TowerRest, Gallery, Gallery, RoofHigh, Gallery, Gallery, Terrace };
+         public static readonly double[] CheckpointZ =
+-            { 9, 34.10, (J1Z0 + J1Z1) / 2, (LandingZ0 + LandingZ1) / 2, (V1Z0 + ApronZ1) / 2, 52, 65, 113 };
+-        public static readonly double[] CheckpointBoxX = { 0, 8.8, 0, 0, 0, 8, 8, 28 }, CheckpointBoxZ = { 0, 4.4, 0, 0, 0, 4, 4, 8 };
++            { 9, 34.10, (J1Z0 + J1Z1) / 2, (LandingZ0 + LandingZ1) / 2, (V2Z0 + V2Z1) / 2, 52, 65, 117 };
++        public static readonly double[] CheckpointBoxX = { 0, 8.8, 0, 0, 0, 8, 8, 28 }, CheckpointBoxZ = { 0, 4.4, 0, 0, 0, 4, 4, 6 };
+         public const double CheckpointBoxTall = 3;
+ 
+         // ------------------------------------------------------------------ beats
+@@ -140,12 +143,12 @@ public enum Cue { Off, Go, Warn, Stop }
+             "0 앞뜰", "1 금화 더미", "1 금고 회랑", "J1 둘째 갈림", "2 체스 시계 길", "2 서랍장 벽", "2 금고 지붕",
+             "2 왕관 프레스 마당", "2 파일 바꾸기 판", "2 계단", "3 테라스", "4 7랭크 아치",
+         };
+-        public static readonly double[] BeatX0 = { -22, -4.8, -22, -22, -14, -14, -16, 8, 13.7, 12, -16, -6 };
++        public static readonly double[] BeatX0 = { -22, -4.8, -22, -22, WalkX0, WalkX0, V1X0, J1X1, StripX0 - RailThick, StripX0 - RailThick, TerraceWestX0, -6 };
+         public static readonly double[] BeatY0 = { -1, -1, -1, 3, 3, 3, 7, 3, 3, 3, 5, 5 };
+-        public static readonly double[] BeatZ0 = { 0, 18, 18, 48.7, 58.7, 81, 87, 48.7, 67, 91, 101, 121 };
+-        public static readonly double[] BeatX1 = { 8, 4.8, -16, 8, -8, -8, -6, 22.3, 22.3, 24, 24, 6 };
++        public static readonly double[] BeatZ0 = { 0, 18, 18, 48.7, 58.7, 81, 87, J1Z0 - RailThick, 67, 91, 101, 121 };
++        public static readonly double[] BeatX1 = { 8, 4.8, -16, J1X1, WalkX1, WalkX1, V1X1, CourtX1 + RailThick, StripX1 + RailThick, HallX1, HallX1, 6 };
+         public static readonly double[] BeatY1 = { 6, 6, 8, 10, 12, 8.6, 12, 17, 10, 10, 12, 14 };
+-        public static readonly double[] BeatZ1 = { 18, 48.7, 53.5, 58.7, 81, 87.6, 109, 67, 91, 101, 121, 137 };
++        public static readonly double[] BeatZ1 = { 18, 48.7, 53.5, 58.7, 81, 87.6, 109, 67, 91, GalleryZ1, 121, 137 };
+ 
+         // The first beat holding the point, or -1.
+         public static int BeatAt(double x, double y, double z)
+@@ -487,7 +490,7 @@ public static Cue HammerCue(int i, double t) =>
+         // builder's YardImpact round it) reaches PressCrushBeyond past its faces and ends and PressCrushBelow under its bottom,
+         // so a standing piece (its top HammerBodyTop over the floor, as the hammers judge it) is clear of that reach only while
+         // the die's bottom stands PressHeadroom over the floor. VaultPressWave is R725's.
+-        public const double PressX = 18, PressZ = 59, PressDieAcross = CourtX1 - CourtX0, PressDieAlong = 4.0, PressDieTall = 1.6, PressDrop = 3.8,
++        public const double PressX = (CourtX0 + CourtX1) / 2, PressZ = 59, PressDieAcross = CourtX1 - CourtX0, PressDieAlong = 4.0, PressDieTall = 1.6, PressDrop = 3.8,
+                             PressPeriod = 5.0, PressSit = 0.4, PressRise = 1.0, PressWarnSeconds = 1.2, PressFall = 0.25,
+                             PressBandOut = 1.8, PressWaveSeconds = 0.3, PressWavePush = 4.0, PressWaveLift = 2.0,
+                             PressKnockdown = 1.0, PressCrushPush = 6.0, PressCrushBeyond = 0.15, PressCrushBelow = 0.3;

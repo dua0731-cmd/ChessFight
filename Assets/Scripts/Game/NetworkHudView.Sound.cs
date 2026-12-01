@@ -21,7 +21,7 @@ namespace ChessFight.Game
             switch (n)
             {
                 case "tab-play": case "tab-codex": case "tab-record": case "tab-rank": return MenuSound.Kind.Tab;
-                case "play": case "create-test": case "start": case "join-party": case "join-test": case "rejoin": return MenuSound.Kind.Confirm;
+                case "play": case "create-test": case "start": case "join-party": case "join-test": case "rejoin": case "browse-yard": return MenuSound.Kind.Confirm;
                 case "party-open": case "friends-open": case "details-open": case "code-open": case "mode-open": return MenuSound.Kind.Open;
                 case "party-close": case "details-close": case "code-close": case "mode-close": case "friends-close":
                 case "cancel": case "leave-party": return MenuSound.Kind.Close;

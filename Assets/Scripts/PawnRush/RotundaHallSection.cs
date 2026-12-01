@@ -7,7 +7,7 @@ namespace ChessFight.PawnRush
     // The audience hall, variant C: the rotunda (Docs/PawnRush/PAWN_RUSH_AUDIENCE_HALL_VARIANTS_v0.2.md §2 C). Under a
     // dome the floor is a chessboard of 4 m squares; its middle four squares are an island 0.6 m up - the throne
     // platform - in a moat one square wide that four bridges cross ("엔드게임의 킹은 중앙으로"). A pawn that falls in is a
-    // captured piece: it comes back from its own team's arch (the contest tells each runner its team's checkpoint).
+    // captured piece: it comes back at the door's checkpoint, or at its own team's arch once it has been in that alcove.
     //
     // Section frame: entry (0, 0, 0) in the middle of the south door, +z north; the rotunda's middle is (0, 0, 22).
     //   ring        radius 22 m, walls 12 m (marble panels), the 12 m door in the south, an arch 6.9 m wide and 7 m high
@@ -17,26 +17,19 @@ namespace ChessFight.PawnRush
     //   moat        x -8..8, z 14..30 round the island x -4..4, z 18..26; floor 4.5 m down, climbable sides, a pawn
     //               below -2.5 m is captured; bridges 2.5 m wide in the middle of each side
     //   platform    the island's inscribed circle (8 m): the finish; the throne at its north edge, the crown over it
-    //   stands      white at x -12, black at x +12, rows about z 22 (IThroneStage)
     [RequireComponent(typeof(PawnRushSection))]
-    public sealed class RotundaHallSection : MonoBehaviour, IThroneStage
+    public sealed class RotundaHallSection : MonoBehaviour
     {
         public const string Id = "Final_AudienceHall_C_Rotunda";
         public const string DisplayName = "국왕 알현실 C · 원형 돔";
         public const string ContentName = "Content";
         public const float Radius = 22f, Middle = 22f, WallHeight = 12f, DomeRise = 18f, Oculus = 1.5f;
         public const float Square = 4f, IslandHalf = 4f, MoatHalf = 8f, IslandTop = .6f, PitFloor = -4.5f, BridgeHalf = 1.25f;
-        public const float DoorHalf = 6f, DoorHeight = 10f, ArchHeight = 7f, AlcoveDepth = 6f, StandX = 12f;
+        public const float DoorHalf = 6f, DoorHeight = 10f, ArchHeight = 7f, AlcoveDepth = 6f;
         const int RingPanels = 40, DomeSegments = 16, DomeTiers = 4;
         const float Thick = .8f;
 
         [SerializeField] CourseKit kit;
-        [Tooltip("순간이동 뒤 발판이 켜지기까지 (초, 0 = 바로)")] [SerializeField, Range(0f, 5f)] float standoffSeconds = 3f;
-
-        public Vector3 StandRow(int team) => new Vector3(team == Teams.White ? -StandX : StandX, 0f, Middle);
-        public float StandoffSeconds => standoffSeconds;
-        // The kings' board: the floor's own, 4 m squares (the island its middle four); white's ranks on the west.
-        public ThroneBoard Board => new ThroneBoard(new Vector3(-14f, 0f, 8f), Vector3.forward, Vector3.right, Square);
 
         void Awake()
         {

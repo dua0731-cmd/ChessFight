@@ -1,0 +1,91 @@
+﻿=== ad5fdefd6693f203a
+{
+    "findings":  [
+                     {
+                         "id":  "F1",
+                         "severity":  "risk",
+                         "file":  "Assets/Scripts/PawnRush/RoyalVaultBuilder.Fork1.cs",
+                         "line":  151,
+                         "summary":  "The gold bars\u0027 let-through ends too early, and their push is fixed straight back. ghostSeconds = BarLetThrough is 1.0 s, but a pawn knocked down by a falling bar is still lying under it after that: BarKnockdown 1.0 s only counts while it lies low or still (PITFALLS #100), then it takes 0.2 s to get up, and the bar stays at its low pose for 1.3 s. The lane (line 143, Lane(impact, 180f), alongShare 1) pushes every body toward -z, so a pawn whose hips are already past the bar line is driven back under the bar.",
+                         "failure_scenario":  "Bar k starts its fall from the high pose while a runner\u0027s hips are 0.1-0.5 m on the +z side of the bar line. The bottom face hits it: knocked down for 1.0 s, speed set to 2.5 m/s toward -z, no lift. The floored body slides roughly 0.5-0.8 m back, so it ends on or across the bar line. The bar lands about 0.4 s after the hit and holds low until about 1.7 s. At hit + 1.0 s the ghost expires while the body still overlaps the log\u0027s AABB, and collisions with the log resume inside a lying ragdoll. PhysX then depenetrates it from the kinematic log: either a pin, or a throw like the one R725 measured on the hammers (12-17 m/s, the note at Walkway.cs:104-107; PITFALLS #98). Spec 6 requires 0 pins at the bars.",
+                         "fix":  "Make the let-through outlast the knockdown and the low hold, for example BarLetThrough of about 2.5 s. YardImpact already ends the ghost as soon as the body stops overlapping, and the 2.0 s cooldown stops the next rise from hitting again. Also, or instead, push to the side the hips are on, as the press crush does (lane across x, alongShare 0, forwardShare 0.6). Then a pawn already past the line goes out ahead instead of back under the bar."
+                     },
+                     {
+                         "id":  "F2",
+                         "severity":  "risk",
+                         "file":  "Assets/Scripts/Core/RoyalVaultRules.cs",
+                         "line":  705,
+                         "summary":  "The file lamp\u0027s Go (ClimbFileCue, line 758: the next punch at least ClimbGoSeconds = 2.2 s away) does not mean a whole pass fits, which spec D3 says it should. A pawn\u0027s body leaves the band ClimbBandLeaves(1) = 2.083 s after latching, so the last Go frame leaves 0.117 s of slack. A rook (Climb 0.7) leaves it at ClimbBandLeaves(0.7) = 2.976 s, so it is punched for most of the Go window.",
+                         "failure_scenario":  "A rook latches at the face\u0027s foot while its file shows Go with the punch 2.2-2.97 s away, which is drawer phase u 0.32-1.10, about 70 % of the 1.1 s Go window. It climbs nonstop at 0.84 m/s and its feet are still below y 6.5 when ClimbPunching starts, so VaultDrawerPunch knocks it off although it obeyed the green lamp. A pawn that latches near the end of Go is punched by any delay over 0.12 s: the first-step straightening, a hand-step sag, or a slightly late start. That threatens spec 6 \u0027Jumper \u003c= 10 % punched\u0027 for the bots that wait for Go.",
+                         "fix":  "Show Go only while ClimbSafeToLatch holds, with a margin, for the slowest climber, scale 0.7. That needs ClimbRest raised above about 3.2 s plus the wanted window, because with ClimbRest 3.3 the window nearly closes. Otherwise state that Go is pawn-timed: shrink Go to the safe part (punch at least about 2.4 s away for a pawn) and add the rook caveat to the sign and the bots\u0027 piece runs."
+                     },
+                     {
+                         "id":  "F3",
+                         "severity":  "nit",
+                         "file":  "Assets/Scripts/PawnRush/VaultDrawerPunch.cs",
+                         "line":  87,
+                         "summary":  "FixedUpdate counts and reports a punch (Punched++, YardKit.ReportHit, lines 85-87) whether or not the receiver took it. RagdollPawn.TakeHit returns before doing anything for a NetworkPuppet or a KingCallShielded pawn. Unlike YardImpact, the punch skips YardKit.Movable on purpose, because climbers are kinematic, so nothing filters those cases.",
+                         "failure_scenario":  "A pawn with the king-call shield passes through file k\u0027s box during an out stroke, or a puppet does in a lab or offline test that sets SetNetworkPuppet(true) with Authority true. TakeHit ignores the hit, but Punched goes up and HitGiven fires. RoyalVaultBotTest then records PunchedAt / \u0027punch k\u0027 and P11-style counters see a punch that moved nobody. On a match host there are no puppets, so only stats and logs are wrong.",
+                         "fix":  "Count and report only hits that were applied. For example, let IHitReceiver.ApplyHit (or a small \u0027accepts hits now\u0027 query on ICharacterDriver) say whether it took the hit, or skip ReportHit/Punched when the receiver declines. Otherwise note in the comment that the counter includes refused hits."
+                     }
+                 ]
+}
+=== adf772f368d37d5dd
+{
+    "findings":  [
+                     {
+                         "id":  "F1",
+                         "severity":  "bug",
+                         "file":  "Assets/Scripts/PawnRushEditor/RoyalVaultBotTest.cs",
+                         "line":  961,
+                         "summary":  "Falls are now credited to the wrong beat. Drive records DropVisit once the hips are DropBelow (1.5 m) under their standing height (FootY). Spec v3\u0027s beat boxes (RoyalVaultRules.BeatY0) start only 1 m under each floor; R725\u0027s went down to y -9. So the hips have usually left every beat box by then, DropVisit becomes the \u0027(none)\u0027 visit, and OnFall (line 2262-2267) counts the fall at beat -1.",
+                         "failure_scenario":  "A Run walks off the walkway\u0027s open west edge (floor 4, hips 4.26). DropVisit is taken at hips y 2.76, under the walkway box\u0027s y0 = 3, so BeatAt gives -1 and FallsAt[-1]++. The same happens for falls off the landing\u0027s sides, off the ledge or V2\u0027s west edge (y 6.76 \u003c 7), through the strip\u0027s rail holes, and on the forecourt-to-row-1 hop (-1.24 \u003c -1). Effects: (a) walkway_falls, roof_falls and strip_falls are always 0. (b) \u0027hammers: crossings with a walkway fall \u003c= 10 %\u0027 and \u0027leaves: Jumper crossings with a fall \u003c= 25 %\u0027 can never fail. (c) Forecourt-hop coin falls are dropped from the coin shares. (d) A fall into the hop slot passes y 6.76 inside the terrace box (x -16..24, y 5..12, z 101..121), so it counts as a terrace fall and the quiet check \u0027terrace: falls = 0\u0027 prints [OUT] on allowed play. (e) GiveUp(bot, -1) returns at once, so a blind Run never turns careful after two falls on the walkway, landing or strip. (f) Lost time goes to the (none) visit.",
+                         "fix":  "Take the drop\u0027s beat from the column at standing height: when DropVisit is set, store dropBeat = R.BeatAt(p.x, bot.FootY, p.z). If that is -1, use FootVisit\u0027s beat. Count OnFall, GiveUp and FallVisit.Lost against that beat. Do not use the visit the hips are falling through."
+                     },
+                     {
+                         "id":  "F2",
+                         "severity":  "bug",
+                         "file":  "Assets/Scripts/PawnRushEditor/RoyalVaultBotTest.cs",
+                         "line":  1298,
+                         "summary":  "A careful bot that switches door halves walks into the old half\u0027s leaf. DoorGoes(other) times a straight walk to the new lane at DoorIn and checks BulkheadBlocked only at the new lane\u0027s x. Once it commits, Door() steers diagonally from wherever the bot stands to (new lane, past + 0.5 = Z + 4). For the first ~2 m of the 3.8 m sweep the body is still in the old half, and a switch only happens when that half\u0027s leaf is closing or shut.",
+                         "failure_scenario":  "A Jumper holds on the west lane (x -20.1) at door 1\u0027s wait line (z 30). At u ??2.2-2.7 s of the cycle DoorGoes(west) is false (the west leaf shuts at 3.0) and DoorGoes(east) is true, so Half becomes +1 and it heads for (-17.9, 35.0). At the hinge line z 31 it is at x ??-19.7, still 0.7 m inside the west half, while the west leaf is at 47-90 deg, so it hits the leaf\u0027s leading face and is shoved. In a kinematic replay of the code (600 random starts, Jumper): 50 % of door-1 crossings switch, and every switch overlaps the old half\u0027s swinging leaf. For the Sprint: 47 % switch at door 1 and 97 % of those meet the old leaf; 9 % switch at door 2. door_shoves, door waits and the \u0027doors: 0 pins / wait \u003c= 2.5 s\u0027 lines then measure the harness, not the doors.",
+                         "fix":  "After a switch, steer to (lane, DoorIn(b) - 0.1) until |p.x - lane| \u003c 0.2, then on to past + 0.5. Or model the diagonal actually walked: check BulkheadBlocked at the interpolated x for each moment."
+                     },
+                     {
+                         "id":  "F3",
+                         "severity":  "bug",
+                         "file":  "Assets/Scripts/PawnRushEditor/RoyalVaultBotTest.cs",
+                         "line":  3064,
+                         "summary":  "Acceptance picks each device\u0027s crossings as \u0027crossings that visited its beat\u0027 (court at 3064, roof at 3055). Two probes put crossings in a beat whose device they never meet, so the report prints [OUT] instead of [n/a] for devices that were not run.",
+                         "failure_scenario":  "-Beat strip: SpawnSpot puts every bot at CP6 (z 64.2/65.8), inside the court beat (z 48.7..67), and Branch2 is \u0027safe\u0027 (fork2 = probe != Fork1). So \u0027press: Run crossings knocked down\u0027 prints [OUT] 0 % (want \u003e= 25 %), although no bot met the press. -Beat climb: Through needs the roof beat, so every crossing visits it and \u0027roof: Jumper crossings swept by a drawer\u0027 (want 5-30 %) and \u0027roof: Run crossings swept\u0027 (want \u003e= 30 %) print [OUT] 0 %. The header promises [n/a] for devices not met in the probe.",
+                         "fix":  "Select device sets by proof of meeting the device, not by beat visit. For example: the press = crossings that reached its wait line or have PressWait / PressDowns; the roof drawers = crossings that reached DrawerLine(0). Or skip each device block when the probe\u0027s stretch does not contain it."
+                     },
+                     {
+                         "id":  "F4",
+                         "severity":  "risk",
+                         "file":  "Assets/Scripts/PawnRushEditor/RoyalVaultBotTest.cs",
+                         "line":  649,
+                         "summary":  "The fork1 probe\u0027s finish line has no feet or ground test: beat == J1 \u0026\u0026 p.y \u003e= 3.7 fires as soon as the hips enter J1\u0027s box (z \u003e= 48.7, y up to 10), mid-air on the last hop. Progress (line 1792) sets AtJ1 the same way, and OnFall ignores Done bots.",
+                         "failure_scenario":  "A coin bot hops from row 7 (top 3.5, far edge 47.85) and clips J1\u0027s lip at z 48.7. Its hips (about 4.3 m up, apex 4.63) pass z 48.7, so Through marks it Done; the body then falls back into the pit. OnFall returns because bot.Done is set, so the crossing counts as finished with no coin fall. In full runs the same failed hop leaves AtJ1 at the failed attempt, so fork1_s leaves out the respawn and the climb back from CP1. That biases \u0027low path - coins \u003e= 3 s\u0027 in the coins\u0027 favour and undercounts last-row falls.",
+                         "fix":  "For the fork1 finish and for AtJ1, require bot.Feet \u0026\u0026 OnTier(bot, R.Gallery), as the climb and terrace finish lines already do."
+                     },
+                     {
+                         "id":  "F5",
+                         "severity":  "risk",
+                         "file":  "Assets/Scripts/PawnRushEditor/RoyalVaultBotTest.cs",
+                         "line":  1488,
+                         "summary":  "Several harness standing spots sit almost on the climb landing\u0027s open sides, and the landing has no rails (spec 2.6; Walkway builder: slab only). FootSpot puts the outer feet of files 0 and 2 at x -13.45 and -8.55, FootSide 0.45 from the file middle: hips 0.55 m, body edge 0.25 m from the drops at x -14 and -8. SpawnSpot for -Beat climb (line 744) and QueueSpot (line 1491) put columns 0 and 5 at 0.5 m from the edge, with up to 0.15 m spawn jitter in the probe.",
+                         "failure_scenario":  "In -Beat climb twelve bots converge on six feet and a queue on a 6 m unrailed slab. A spawn at x -13.65 leaves the body 0.05 m from the drop. A neighbour\u0027s shove, or a punched climber landing 1.3 m back, pushes an outer bot off, giving a fall to CP3 and lost time. The climb probe then reports falls and slower climbs that come from where the harness placed the bots, not from the face (and F1 then books the fall at beat -1).",
+                         "fix":  "Keep every harness spot at least 0.8-1.0 m in from the landing\u0027s sides: FootSide \u003c= 0.3 on the outer files, or inset the outer feet. Inset SpawnSpot and QueueSpot columns 0 and 5 the same way (e.g. WalkX0 + 1 .. WalkX1 - 1)."
+                     },
+                     {
+                         "id":  "F6",
+                         "severity":  "nit",
+                         "file":  "Assets/Scripts/PawnRushEditor/RoyalVaultBotTest.cs",
+                         "line":  2273,
+                         "summary":  "OnFall ends a wall latch with EndClimb(\"fell\") but leaves bot.Stage at Wall/Top until Respawn\u0027s Resume. If the run ends inside the kill volume\u0027s 1.5 s delay, EndRun (line 2569) sees Stage Wall/Top again and writes a second climbs.csv row for the same try.",
+                         "failure_scenario":  "A climber reaches the kill volume less than 1.5 s before the run\u0027s time limit (or before the last bot finishes). climbs.csv gets a \u0027fell\u0027 row and then an \u0027unfinished\u0027 row with the same try number. The report\u0027s latch counts and outcome shares for that policy are inflated by one.",
+                         "fix":  "Set bot.Stage = ClimbStage.None (and ReleaseClimb) in OnFall right after EndClimb(\"fell\")."
+                     }
+                 ]
+}
