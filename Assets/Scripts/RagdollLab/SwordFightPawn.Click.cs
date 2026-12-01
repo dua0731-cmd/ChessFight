@@ -91,6 +91,7 @@ namespace ChessFight.RagdollLab
 
         void CancelClickSwing()
         {
+            clickedAt = -1f;   // R983: a dropped click is not timed (NoteClick)
             inputBuffer = 0; SwingAge = 99f; sinceSwing = 99f; wasActive = false; hitThisSwing.Clear();
             Pawn.BodyTurn = 0f; Pawn.FaceHoldRate = 0f; pull = 0f; biteLeft = 0f; snapping = false; snapSaved = 0f;
         }
@@ -639,6 +640,10 @@ namespace ChessFight.RagdollLab
         {
             if (!SwordFeelStats.Measuring || Pawn == null || SwordFightSkillSfx.ViewerPawn != Pawn) return;
             SwordFeelStats.Clicks++;
+            // R983 (the 11-24 and 12-01 build tests: 'slowest' 1,200 - 1,498 ms, the 1.5 s window's end): a click while the
+            // piece is down or dead starts no cut - StepClickSwing drops it (CancelClickSwing) - so it is not timed, and a
+            // click still waiting from before is forgotten. On a client the state is the snapshot's.
+            if (!Alive || Pawn.State != PawnState.Active) { clickedAt = -1f; return; }
             if (clickedAt >= 0f && Time.unscaledTime - clickedAt < 1.5f) return;   // the first of a run of clicks
             clickedAt = Time.unscaledTime;
             clickIdle = Authority ? !Attacking : remoteCut <= 0f;

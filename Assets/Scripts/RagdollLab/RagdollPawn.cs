@@ -676,7 +676,12 @@ namespace ChessFight.RagdollLab
 
         public void AddVelocity(Vector3 dv)
         {
-            foreach (var rb in bodies) rb.linearVelocity += dv;
+            // R983 (the 12-01 build test: on the physics owner's PC "Setting linear velocity of a kinematic body" 341 lines at
+            // a time, four times - 11 bodies x 31 steps): a climbing or hanging pawn's bodies are kinematic (ApplyClimbPose,
+            // PlaceHanging) and take no velocity - Unity drops it and warns once a body. The rook's wall (PawnRushKitWall)
+            // pushes every piece at its face each step, a piece climbing it too. Nothing changes but the warnings.
+            foreach (var rb in bodies)
+                if (!rb.isKinematic) rb.linearVelocity += dv;
         }
 
         // Pawn Rush mini-games (R126): the move last given, sprint held, stamina spent from outside, held still.
@@ -3519,8 +3524,15 @@ namespace ChessFight.RagdollLab
                 rb.transform.SetPositionAndRotation(pos, r);
                 rb.position = pos;
                 rb.rotation = r;
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
+                // R983 (the 12-01 build test): a kinematic body takes no velocity, and Unity warns about each one it is
+                // given. A puppet is kinematic, and the practice yard seats a rider on its eagle with this every Update,
+                // LateUpdate and FixedUpdate (EagleRig.Ride) - on a PC that does not simulate the yard, 22 lines a rider
+                // each time: 4.3 million lines (263 MB of Player.log) in 4 min 35 s. As R683 did in SetNetworkPuppet.
+                if (!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
             }
             anchorPos = hipsPosition;
             anchorVel = Vector3.zero;
@@ -3570,8 +3582,11 @@ namespace ChessFight.RagdollLab
                 rb.transform.SetPositionAndRotation(pos, r);
                 rb.position = pos;
                 rb.rotation = r;
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
+                if (!rb.isKinematic)   // R983: as Teleport (a climbing or hanging pawn's bodies are kinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
             }
             targetsPrimed = false;
             NetworkSnap = true;

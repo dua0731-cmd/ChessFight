@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading.Tasks;
 using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
@@ -185,6 +186,10 @@ namespace ChessFight.PawnRush
             public Quaternion backTurn;
             public bool linen, runner;
             public float at = float.NaN;                    // the slide its vertices show
+            // R983: its LOD group (GrandBanquetHallDressing.SplitLods) and its level there, found when first asked.
+            public LODGroup group;
+            public LOD[] lods;
+            public int level = -1, lookAt;
         }
 
         enum Kind { Plate, Goblet, Candelabrum }
@@ -689,14 +694,21 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (trick == null || frame == null || !run.Set) return;
+            // R983: nothing of the table is seen from outside the hall (BanquetShowKit.Watched); back in view, the first
+            // frame moves what it draws as the laying's first frame does (Cloth's `back`).
+            if (!BanquetShowKit.Watched(frame)) { watching = false; return; }
+            bool back = !watching;
+            watching = true;
             double now = trick.Clock;   // R960: the trick's clock, stopped by the section's relief
             float u = run.Phase(now);
             Folds(u);
             float slide = run.Slide(u), wave = Mathf.Clamp01(run.Speed(u) / FullSpeed);
-            Cloth(u, slide, wave, trick.DrumRolling(now));
+            Cloth(u, slide, wave, trick.DrumRolling(now), back);
             MoveWare(u, wave);
             Magician(u);
         }
+
+        bool watching;
 
         float tug, settle, nerves, runnerHalf;
         Vector2[] wareFeet = Array.Empty<Vector2>();
@@ -733,11 +745,25 @@ namespace ChessFight.PawnRush
             if (laid >= 0f && laid < SettleTime) settle = Mathf.Exp(-laid / .35f) * (1f - laid / SettleTime);
         }
 
-        void Cloth(float u, float slide, float wave, bool rolling)
+        void Cloth(float u, float slide, float wave, bool rolling, bool back = false)
         {
             bool away = slide >= run.Away - 1e-3f, lying = slide <= 0f && tug <= 0f && settle <= 0f;
-            bool appearing = !away && !shown;
+            bool appearing = !away && (!shown || back);
             shown = !away;
+            // Only what is drawn is moved (a batch run draws by hand, so there all of them). R983 (the 12-01 build test: a
+            // 0.11 - 0.12 s frame every 10.0 s on a PC, wherever it was, in a round with the hall, until its relief stopped
+            // the trick): the laying's first frame and the first frame it lay flat again moved every sheet - all three LODs
+            // of each part, drawn or not (BanquetCostProbe: 97 ms in the Editor on a laptop, the three LOD0 sheets 44 of it).
+            // Those two frames now move what this frame will draw (Drawing: in the camera's view, at the LOD it is seen at -
+            // the cloth is 32 m long, so LOD0 to about 350 m), so it is never a frame late out of the hands; the rest wait,
+            // and are moved when they are drawn. (From outside the hall LateUpdate does nothing: BanquetShowKit.Watched.)
+            bool everything = BanquetShowKit.SeeEverything;
+            Camera viewer = null;
+            if (!everything && !away && (appearing || lying))
+            {
+                viewer = BanquetShowKit.Viewer();
+                if (viewer != null) GeometryUtility.CalculateFrustumPlanes(viewer, planes);
+            }
             foreach (var s in sheets)
             {
                 if (s.renderer == null) continue;
@@ -745,12 +771,10 @@ namespace ChessFight.PawnRush
                 if (away) continue;
                 if (lying)
                 {
-                    if (s.at != 0f) Move(s, 0f, 0f, u);
+                    if (s.at != 0f && (everything || s.renderer.isVisible || Drawing(s, viewer))) Move(s, 0f, 0f, u);
                     continue;
                 }
-                // Only what is drawn is moved (the LODs not shown wait, and are a frame late when they are shown), but
-                // never a frame late out of the hands; a batch run draws by hand, so there all of them.
-                if (s.renderer.isVisible || appearing || Application.isBatchMode) Move(s, slide, wave, u);
+                if (everything || s.renderer.isVisible || (appearing && Drawing(s, viewer))) Move(s, slide, wave, u);
                 else s.at = float.NaN;
             }
             if (!rolling && !tinted) return;
@@ -776,10 +800,82 @@ namespace ChessFight.PawnRush
             }
         }
 
+        readonly Plane[] planes = new Plane[6];
+
+        // R983: whether this frame will draw the sheet - in the viewer's view (its bounds: the walls are not asked) and at
+        // the level its LOD group shows from there (LODGroup's rule: the group's size over its distance, times the LOD bias,
+        // against each level's screen height; within a quarter of a level's edge both levels count). No viewer: yes.
+        bool Drawing(Sheet s, Camera viewer)
+        {
+            if (viewer == null) return true;
+            if (!GeometryUtility.TestPlanesAABB(planes, s.renderer.bounds)) return false;
+            if (s.group == null && Time.frameCount >= s.lookAt) Find(s);
+            if (s.group == null || s.lods == null || s.level < 0 || s.level >= s.lods.Length) return true;
+            var t = s.group.transform;
+            Vector3 scale = t.lossyScale;
+            float size = s.group.size * Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z))), height;
+            if (viewer.orthographic) height = size * .5f / Mathf.Max(1e-4f, viewer.orthographicSize);
+            else
+            {
+                float distance = Mathf.Max(1e-3f, Vector3.Distance(t.TransformPoint(s.group.localReferencePoint), viewer.transform.position));
+                height = size * .5f / (distance * Mathf.Tan(viewer.fieldOfView * .5f * Mathf.Deg2Rad));
+            }
+            height *= QualitySettings.lodBias;
+            float from = s.lods[s.level].screenRelativeTransitionHeight;
+            float to = s.level > 0 ? s.lods[s.level - 1].screenRelativeTransitionHeight : float.PositiveInfinity;
+            return height >= from * .75f && height < to * 1.25f;
+        }
+
+        // The sheet's LOD group: the one beside its levels (SplitLods puts a part's group next to them) that lists it. Not
+        // there yet: asked again some frames on.
+        static void Find(Sheet s)
+        {
+            s.lookAt = Time.frameCount + 120;
+            var parent = s.renderer.transform.parent;
+            if (parent == null) return;
+            foreach (var g in parent.GetComponentsInChildren<LODGroup>(true))
+            {
+                var lods = g.GetLODs();
+                for (int i = 0; i < lods.Length; i++)
+                    foreach (var r in lods[i].renderers)
+                        if (r == s.renderer) { s.group = g; s.lods = lods; s.level = i; return; }
+            }
+        }
+
         // The cloth drawn `slide` metres south. On the table it only slides (with a billow under its north end and
         // ripples behind it while it is fast, and its skirts fluttering); what has passed the south end is gathered
         // into the hands, where it ends as nothing.
         void Move(Sheet s, float slide, float wave, float u)
+        {
+            // R983 (BanquetCostProbe, the Editor on a 16-thread laptop: the sheets drawn up close - 188,000 vertices - took
+            // 38 - 44 ms a frame while the cloth moved): every vertex stands alone (its rest place and normal in, its place
+            // and normal out; the rest is read only), so runs of them are worked out on every core at once; the mesh is
+            // given them here, on the main thread, as before.
+            int n = s.rest.Length;
+            int parts = n < ParallelFrom ? 1 : Mathf.Clamp(Environment.ProcessorCount, 1, 32);
+            if (parts == 1) MoveRange(s, 0, n, slide, wave, u);
+            else
+            {
+                moving = s; movingSlide = slide; movingWave = wave; movingU = u; movingParts = parts;
+                movePart ??= c => MoveRange(moving, (int)((long)c * moving.rest.Length / movingParts),
+                    (int)((long)(c + 1) * moving.rest.Length / movingParts), movingSlide, movingWave, movingU);
+                Parallel.For(0, parts, movePart);
+                moving = null;
+            }
+            s.live.SetVertices(s.moved);
+            s.live.SetNormals(s.movedNormal);
+            // (folded while lying: shown as not at rest, so it is laid flat again once the folds are gone)
+            s.at = tug > 0f || settle > 0f ? -1f : slide;
+        }
+
+        const int ParallelFrom = 4096;   // fewer vertices than this: one run on the main thread (no handing out)
+        Sheet moving;
+        float movingSlide, movingWave, movingU;
+        int movingParts;
+        Action<int> movePart;
+
+        // Move's vertices from `from` up to `to`.
+        void MoveRange(Sheet s, int from, int to, float slide, float wave, float u)
         {
             Vector3[] rest = s.rest, restNormal = s.restNormal, moved = s.moved, movedNormal = s.movedNormal;
             var back = s.back;
@@ -787,7 +883,7 @@ namespace ChessFight.PawnRush
             float length = run.Length, k = 2f * Mathf.PI / RippleWave, beat = 14f * u, flap = 9f * u;
             bool still = slide <= 0f && wave <= 0f && tug <= 0f && settle <= 0f;
             float pulled = slide > 0f && slide < run.Away ? Mathf.Clamp01(slide / 1.5f) : 0f, k2 = 2f * Mathf.PI / FoldPitch;
-            for (int i = 0; i < rest.Length; i++)
+            for (int i = from; i < to; i++)
             {
                 Vector3 p = rest[i], n = restNormal[i];
                 if (!still)
@@ -858,10 +954,6 @@ namespace ChessFight.PawnRush
                 moved[i] = back.MultiplyPoint3x4(p);
                 movedNormal[i] = backTurn * n;
             }
-            s.live.SetVertices(moved);
-            s.live.SetNormals(movedNormal);
-            // (folded while lying: shown as not at rest, so it is laid flat again once the folds are gone)
-            s.at = tug > 0f || settle > 0f ? -1f : slide;
         }
 
         // The ware: a plate's picture follows its collider; a goblet or a candelabrum is dragged south a little while

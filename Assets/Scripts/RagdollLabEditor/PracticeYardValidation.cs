@@ -82,9 +82,14 @@ namespace ChessFight.RagdollLab.Editor
             if (!ok) failures.Add(name);
         }
 
+        // R983 (the 12-01 build test: 4.3 million "Setting linear / angular velocity of a kinematic body is not supported"
+        // lines on a PC that only drew the yard while another player rode an eagle): Unity's warning, counted in Play.
+        static int kinematicWarnings;
+
         static void OnLog(string condition, string stack, LogType type)
         {
             if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+            if (condition != null && condition.StartsWith("Setting ") && condition.Contains("velocity of a kinematic body")) kinematicWarnings++;
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) errors.Add(condition + "\n" + stack);
         }
 
@@ -167,6 +172,7 @@ namespace ChessFight.RagdollLab.Editor
             if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
             {
                 failures.Clear(); errors.Clear(); steps.Clear();
+                kinematicWarnings = 0;
                 stopping = false;
                 beganAt = EditorApplication.timeSinceStartup;
                 waitUntil = beganAt + 3f;   // the pawn stands up, the eagles stand on their perches
@@ -1107,6 +1113,8 @@ namespace ChessFight.RagdollLab.Editor
         {
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P9 errors logged in Play", errors.Count == 0, errors.Count.ToString());
+            // N10 - N11 draw a rider on its eagle on a PC that does not simulate the yard (its pawns are kinematic puppets).
+            Check("P10 no velocity given to a kinematic body in Play (R983: the drawn rider)", kinematicWarnings == 0, kinematicWarnings + " warnings");
             if (coachFlagSet)
             {
                 // R969: after the rides, the lesson is not shown again on this PC (the next ride starts without it).

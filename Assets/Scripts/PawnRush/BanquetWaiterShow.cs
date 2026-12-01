@@ -30,8 +30,11 @@ namespace ChessFight.PawnRush
         // As last drawn: the most a body leans (degrees).
         public float Leaning { get; private set; }
 
+        Transform hall;   // R983: the hall's frame (BanquetShowKit.Watched)
+
         public void Configure(GrandBanquetHallDressing dressing)
         {
+            hall = dressing.transform;
             foreach (var mover in dressing.GetComponentsInChildren<BanquetWaiter>(true))
             {
                 var root = mover.transform;
@@ -63,6 +66,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
+            if (!BanquetShowKit.Watched(hall)) return;   // R983: seen only from in or near the hall
             float most = 0f;
             foreach (var b in bodies)
             {
