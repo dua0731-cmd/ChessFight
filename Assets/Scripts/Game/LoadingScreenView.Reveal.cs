@@ -46,6 +46,8 @@ namespace ChessFight.Game
         // comes up full, so it lights up as it locks.
         // R615 ("고르기 전 미니게임 밝기를 0.25로 올려"): .25 (R612 .16).
         const float UnpickedBright = .25f;
+        // R971: a panel's ivory frame (RDeco) before its mini-game is picked
+        const float DecoUnpicked = .55f;
         // R613 ("카운트 다운 빼고 전체적으로 좀만 천천히 해줘"): everything up to the countdown about 1.2x slower, the hits
         // themselves (slides, pops, slices, shakes) as crisp as before: the panels come in 0.1 s apart (were 0.08), each
         // roll lasts 2.2 s (was 1.85) with its first cut 1.2x longer (HopTimes: 12 cuts, the last 0.35 s), 0.5 s between a
@@ -104,7 +106,13 @@ namespace ChessFight.Game
             return Mathf.Clamp(n, 1, PanelLabels.Length);
         }
 
-        static float PanelX(int index) => PanelLeft + (PanelLabels.Length - PanelCount) * PanelStep * .5f + index * PanelStep;
+        // R971: with fewer panels than three they stand PanelFrameRoom further apart (about the middle), so their ivory
+        // frames (RDeco, reaching about 20 px out) have room between them; the faces were only 14 px apart
+        const float PanelFrameRoom = 48f;
+
+        static float PanelX(int index)
+            => PanelLeft + (PanelLabels.Length - PanelCount) * PanelStep * .5f + index * PanelStep
+               + (PanelCount < PanelLabels.Length ? (index - (PanelCount - 1) * .5f) * PanelFrameRoom : 0f);
 
         // C1: ebony, ivory and brass.
         static readonly Color RevealDim = MenuArt.Hex(0x0a0806), Brass = MenuArt.Hex(0xb88a3e), Ebony = MenuArt.Hex(0x15110d), Ivory = MenuArt.Hex(0xefe6d2),
@@ -116,6 +124,7 @@ namespace ChessFight.Game
             public int Index, Slot, Pick = -1;
             public VisualElement Root;
             public RSlant Face, Slice;
+            public RDeco Deco;
             public Label Name;
             public Texture2D[] Pictures = new Texture2D[0];
             public string[] Names = new string[0];
@@ -252,6 +261,10 @@ namespace ChessFight.Game
             p.Face.Band(PanelTall - BandTall, Ebony);
             p.Face.Bar(PanelTall - BandTall, BarTall, Brass);
             p.Root.Add(p.Face);
+            // R971: the ivory art-deco frame round it (RDeco)
+            p.Deco = new RDeco(PanelLean);
+            RPlace(p.Deco, 0f, 0f, PanelWide, PanelTall);
+            p.Root.Add(p.Deco);
 
             // R750: PanelLabels' words, numbered, through the string table
             var label = RLabel(p.Root, Loc.F("미니게임 {0}", index + 1), 22f, Ivory, true);
@@ -394,6 +407,9 @@ namespace ChessFight.Game
             // R612: dark until it is picked, waiting for its turn (R611) or rolling
             p.Face.Picture(shown >= 0 ? p.Pictures[shown] : null, locked ? 1f - dim : UnpickedBright * cut);
             p.Face.BarFill(locked ? Eo3(Ph(age, .02f, .18f)) : 0f);
+            // R971 (시안 6번 "선택 대비"): the frame stands at DecoUnpicked until its mini-game is picked, then comes up full
+            // with the picture, so the frames alone tell which panels are settled
+            p.Deco.style.opacity = locked ? Mathf.Lerp(DecoUnpicked, 1f, Eo3(Ph(age, 0f, .18f))) : DecoUnpicked;
 
             // R750: the section's name (Resources/Loading/PawnRushCourse.txt) through the string table; no rows for them yet
             string name = locked ? Loc.T(p.Names[p.Pick]) : "? ? ?";
@@ -664,8 +680,11 @@ namespace ChessFight.Game
         // across its foot, a bar filled from the left and a skewed light slice.
         sealed class RSlant : VisualElement
         {
-            readonly float lean;
+            float lean;
             Color fill;
+            // the width of one screen pixel in this element's units, worked out each draw: every polygon is drawn with a
+            // one-pixel feather along its edges (UI Toolkit smooths only its own borders, and the UI gets no MSAA)
+            float pixel = 1f;
             // R625: any texture (the versus scene's panels show its 3D stage's render texture), and optionally a part of it
             // (pictureUv, in the texture's 0..1 with v up) stretched over the shape's box instead of cropped to cover it
             Texture picture;
@@ -689,6 +708,15 @@ namespace ChessFight.Game
                 this.fill = fill;
                 pickingMode = PickingMode.Ignore;
                 generateVisualContent += Draw;
+            }
+
+            // A shape drawn around another one (a frame, a glow layer) leans by more, so its slanted sides run parallel to
+            // the inner shape's and the rim between them is one width all the way down.
+            public void SetLean(float value)
+            {
+                if (value == lean) return;
+                lean = value;
+                MarkDirtyRepaint();
             }
 
             // R624: the Sword Fight pick cards change colour with their state (free, marked, mine, taken).
@@ -770,6 +798,7 @@ namespace ChessFight.Game
             {
                 float w = layout.width, h = layout.height;
                 if (float.IsNaN(w) || float.IsNaN(h) || w <= 0f || h <= 0f) return;
+                pixel = PixelOf(this, w);
                 Shape.Clear();
                 Shape.Add(new Vector2(lean, 0f));
                 Shape.Add(new Vector2(w, 0f));
@@ -820,12 +849,59 @@ namespace ChessFight.Game
 
             static float Side(Vector2 a, Vector2 b, Vector2 p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 
-            // A convex polygon (clockwise on screen) as a triangle fan; with a picture, cropped to cover w x h, or (`part`)
-            // that part of it stretched over w x h.
-            static void Fan(MeshGenerationContext context, List<Vector2> points, Color color, Texture image, float w, float h, Rect? part = null)
+            void Fan(MeshGenerationContext context, List<Vector2> points, Color color, Texture image, float w, float h, Rect? part = null)
+                => Feathered(context, points, color, image, w, h, part, pixel);
+
+            // One screen pixel in `e`'s units: its drawn width on the panel (worldBound, after every scale above it, the
+            // stage's fit included) over its own `w`, times the panel's pixels per point.
+            public static float PixelOf(VisualElement e, float w)
             {
-                int n = points.Count;
-                var mesh = context.Allocate(n, (n - 2) * 3, image);
+                var root = e.panel?.visualTree;
+                float drawn = e.worldBound.width;
+                if (root == null || drawn <= 0f || float.IsNaN(drawn) || root.layout.height <= 0f || Screen.height <= 0) return 1f;
+                float pixels = drawn / w * (Screen.height / root.layout.height);
+                return pixels > 0f ? Mathf.Clamp(1f / pixels, .1f, 4f) : 1f;
+            }
+
+            static readonly List<Vector2> Points = new List<Vector2>(12), Normals = new List<Vector2>(12), Inner = new List<Vector2>(12), Outer = new List<Vector2>(12);
+
+            // A convex polygon (clockwise on screen) as a triangle fan with a feathered rim: the solid part stops half a
+            // pixel inside each edge and a ring fades to clear half a pixel outside it, so slanted edges come out smooth
+            // instead of stepped (and a thin line along one stays whole instead of breaking into dashes). With a picture,
+            // cropped to cover w x h, or (`part`) that part of it stretched over w x h. With `bottom`, the colour runs from
+            // `color` at y = `fadeFrom` to `bottom` at y = `fadeTo` (an up-down sheen).
+            public static void Feathered(MeshGenerationContext context, List<Vector2> points, Color color, Texture image, float w, float h, Rect? part, float pixel,
+                                         Color? bottom = null, float fadeFrom = 0f, float fadeTo = 1f)
+            {
+                // the clipping leaves repeated corners; their zero-length edges have no direction
+                Points.Clear();
+                foreach (var p in points)
+                    if (Points.Count == 0 || (p - Points[Points.Count - 1]).sqrMagnitude > 1e-6f) Points.Add(p);
+                while (Points.Count > 1 && (Points[0] - Points[Points.Count - 1]).sqrMagnitude <= 1e-6f) Points.RemoveAt(Points.Count - 1);
+                int n = Points.Count;
+                if (n < 3) return;
+
+                // each edge's outward normal (clockwise with y down: the edge's direction turned left)
+                Normals.Clear();
+                for (int k = 0; k < n; k++)
+                {
+                    var d = (Points[(k + 1) % n] - Points[k]).normalized;
+                    Normals.Add(new Vector2(d.y, -d.x));
+                }
+                // each corner moved so both of its edges move by half a pixel (a mitre, held in at sharp corners)
+                float half = pixel * .5f;
+                Inner.Clear();
+                Outer.Clear();
+                for (int k = 0; k < n; k++)
+                {
+                    Vector2 a = Normals[(k + n - 1) % n], b = Normals[k];
+                    float along = 1f + Vector2.Dot(a, b);
+                    var mitre = along > .25f ? (a + b) / along : (a + b).normalized * 2f;
+                    Inner.Add(Points[k] - mitre * half);
+                    Outer.Add(Points[k] + mitre * half);
+                }
+
+                var mesh = context.Allocate(2 * n, (n - 2) * 3 + n * 6, image);
                 var region = mesh.uvRegion;
                 float su = 1f, sv = 1f;
                 if (image != null && image.height > 0)
@@ -835,33 +911,182 @@ namespace ChessFight.Game
                     else sv = picture / frame;
                 }
                 Color32 tint = color;
-                for (int k = 0; k < n; k++)
-                {
-                    var p = points[k];
-                    var uv = Vector2.zero;
-                    if (image != null)
+                for (int ring = 0; ring < 2; ring++)
+                    for (int k = 0; k < n; k++)
                     {
-                        float u, v;
-                        if (part.HasValue)
+                        var p = ring == 0 ? Inner[k] : Outer[k];
+                        var uv = Vector2.zero;
+                        if (image != null)
                         {
-                            u = part.Value.x + p.x / w * part.Value.width;
-                            v = part.Value.y + (1f - p.y / h) * part.Value.height;
+                            float u, v;
+                            if (part.HasValue)
+                            {
+                                u = part.Value.x + p.x / w * part.Value.width;
+                                v = part.Value.y + (1f - p.y / h) * part.Value.height;
+                            }
+                            else
+                            {
+                                u = .5f + (p.x / w - .5f) * su;
+                                v = .5f - (p.y / h - .5f) * sv;
+                            }
+                            uv = new Vector2(region.x + Mathf.Clamp01(u) * region.width, region.y + Mathf.Clamp01(v) * region.height);
                         }
-                        else
-                        {
-                            u = .5f + (p.x / w - .5f) * su;
-                            v = .5f - (p.y / h - .5f) * sv;
-                        }
-                        uv = new Vector2(region.x + u * region.width, region.y + v * region.height);
+                        Color32 at = tint;
+                        if (bottom.HasValue)
+                            at = Color.Lerp(color, bottom.Value, fadeTo > fadeFrom ? Mathf.Clamp01((p.y - fadeFrom) / (fadeTo - fadeFrom)) : 0f);
+                        if (ring == 1) at.a = 0;
+                        mesh.SetNextVertex(new Vertex { position = new Vector3(p.x, p.y, Vertex.nearZ), tint = at, uv = uv });
                     }
-                    mesh.SetNextVertex(new Vertex { position = new Vector3(p.x, p.y, Vertex.nearZ), tint = tint, uv = uv });
-                }
                 for (int k = 1; k < n - 1; k++)
                 {
                     mesh.SetNextIndex(0);
                     mesh.SetNextIndex((ushort)k);
                     mesh.SetNextIndex((ushort)(k + 1));
                 }
+                // the rim: a quad per edge from the solid corners out to the clear ones, wound like the fan
+                for (int k = 0; k < n; k++)
+                {
+                    ushort i0 = (ushort)k, i1 = (ushort)((k + 1) % n), o0 = (ushort)(n + k), o1 = (ushort)(n + (k + 1) % n);
+                    mesh.SetNextIndex(i0);
+                    mesh.SetNextIndex(o0);
+                    mesh.SetNextIndex(o1);
+                    mesh.SetNextIndex(i0);
+                    mesh.SetNextIndex(o1);
+                    mesh.SetNextIndex(i1);
+                }
+            }
+        }
+
+        // R971 (사용자, 미니게임 카드 사진에 테두리를 그려: "이런식으로 테두리에 고급스럽게 장식 … 흰색", 시안 D "아르데코
+        // 계단 모서리" → "모양은 D", "꼭 넣을 것 넣어주고"): an ivory art-deco frame round a mini-game panel - a fine line
+        // all round, a heavy L and a light L at each corner with a short tick past each arm, a small square just inside
+        // each corner and two bars over the top's middle. It leans with the panel (its sides run parallel to the panel's),
+        // and is finished as polished inlay rather than glowing lines: ivory brighter at the top than the foot, a hard
+        // shadow down-right under every piece, and on the heavy pieces a bright line on the lit (top / left) edge and a
+        // dark one on the other. Drawn over the panel's own box, reaching out past it.
+        sealed class RDeco : VisualElement
+        {
+            // the frame's measures (stage pixels): the fine line, the heavy and light Ls (offset out from the panel's
+            // edge, stroke, arm), the ticks past the heavy arms, the inside squares and the top bars
+            const float LineOff = 10f, LineWide = 1.4f, LineAlpha = .7f;
+            const float HeavyOff = 16f, HeavyWide = 4.4f, HeavyArm = 78f, LightOff = 5f, LightWide = 2f, LightArm = 44f;
+            const float TickGap = 10f, TickLong = 14f, SquareAt = 6f, SquareWide = 8f;
+            const float TopBarLong = 96f, TopBarAt = LineOff, TopBarThinLong = 56f, TopBarThinAt = 19f;
+            static readonly Color Top = MenuArt.Hex(0xf8f4ec), Foot = MenuArt.Hex(0xd6cdbc);
+            static readonly Color Lit = new Color(1f, 1f, 1f, .85f), Dark = new Color(.2f, .16f, .12f, .55f), Shadow = new Color(0f, 0f, 0f, .45f);
+            static readonly Vector2 ShadowAt = new Vector2(2f, 2.5f);
+
+            readonly float lean;
+
+            struct Piece
+            {
+                public float U0, V0, U1, V1, Alpha;
+                public bool Bevel;
+            }
+
+            static readonly List<Piece> Pieces = new List<Piece>(48);
+            static readonly List<Vector2> Quad = new List<Vector2>(4);
+
+            public RDeco(float lean)
+            {
+                this.lean = lean;
+                pickingMode = PickingMode.Ignore;
+                generateVisualContent += Draw;
+            }
+
+            void Draw(MeshGenerationContext context)
+            {
+                float w = layout.width, h = layout.height;
+                if (float.IsNaN(w) || float.IsNaN(h) || w <= 0f || h <= 0f) return;
+                float pixel = RSlant.PixelOf(this, w), across = w - lean;
+                Build(across, h);
+
+                // the shadow first, then the ivory with its sheen, then the bevel lines over the heavy pieces
+                foreach (var p in Pieces)
+                {
+                    var c = Shadow;
+                    c.a *= p.Alpha;
+                    Corners(p.U0, p.V0, p.U1, p.V1, h, ShadowAt);
+                    RSlant.Feathered(context, Quad, c, null, w, h, null, pixel);
+                }
+                foreach (var p in Pieces)
+                {
+                    Color top = Top, foot = Foot;
+                    top.a = foot.a = p.Alpha;
+                    Corners(p.U0, p.V0, p.U1, p.V1, h, Vector2.zero);
+                    RSlant.Feathered(context, Quad, top, null, w, h, null, pixel, foot, -HeavyOff, h + HeavyOff);
+                }
+                float edge = Mathf.Max(pixel, .9f);
+                foreach (var p in Pieces)
+                {
+                    if (!p.Bevel) continue;
+                    bool flat = p.U1 - p.U0 >= p.V1 - p.V0;
+                    if (flat)
+                    {
+                        Corners(p.U0, p.V0, p.U1, p.V0 + edge, h, Vector2.zero);
+                        RSlant.Feathered(context, Quad, Lit, null, w, h, null, pixel);
+                        Corners(p.U0, p.V1 - edge, p.U1, p.V1, h, Vector2.zero);
+                        RSlant.Feathered(context, Quad, Dark, null, w, h, null, pixel);
+                    }
+                    else
+                    {
+                        Corners(p.U0, p.V0, p.U0 + edge, p.V1, h, Vector2.zero);
+                        RSlant.Feathered(context, Quad, Lit, null, w, h, null, pixel);
+                        Corners(p.U1 - edge, p.V0, p.U1, p.V1, h, Vector2.zero);
+                        RSlant.Feathered(context, Quad, Dark, null, w, h, null, pixel);
+                    }
+                }
+            }
+
+            // The rectangle (u0, v0)-(u1, v1) of the upright panel (u across from its left side, v down) leaned like the
+            // panel - a point at height v moves right by lean * (1 - v / h) - and moved by `shift`: a parallelogram,
+            // clockwise on screen.
+            void Corners(float u0, float v0, float u1, float v1, float h, Vector2 shift)
+            {
+                Quad.Clear();
+                Quad.Add(new Vector2(u0 + lean * (1f - v0 / h), v0) + shift);
+                Quad.Add(new Vector2(u1 + lean * (1f - v0 / h), v0) + shift);
+                Quad.Add(new Vector2(u1 + lean * (1f - v1 / h), v1) + shift);
+                Quad.Add(new Vector2(u0 + lean * (1f - v1 / h), v1) + shift);
+            }
+
+            static void Add(float u0, float v0, float u1, float v1, float alpha, bool bevel)
+                => Pieces.Add(new Piece { U0 = Mathf.Min(u0, u1), V0 = Mathf.Min(v0, v1), U1 = Mathf.Max(u0, u1), V1 = Mathf.Max(v0, v1), Alpha = alpha, Bevel = bevel });
+
+            // The frame's pieces for an upright panel `across` x `tall`.
+            static void Build(float across, float tall)
+            {
+                Pieces.Clear();
+                // the fine line: top and foot the whole way, the sides between them (no doubled corners)
+                float o = LineOff, half = LineWide / 2f;
+                Add(-o - half, -o - half, across + o + half, -o + half, LineAlpha, false);
+                Add(-o - half, tall + o - half, across + o + half, tall + o + half, LineAlpha, false);
+                Add(-o - half, -o + half, -o + half, tall + o - half, LineAlpha, false);
+                Add(across + o - half, -o + half, across + o + half, tall + o - half, LineAlpha, false);
+
+                // each corner, drawn for the top left in its own frame (x across, y down, both from the corner) and mirrored
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    bool right = corner % 2 == 1, foot = corner >= 2;
+                    float U(float x) => right ? across - x : x;
+                    float V(float y) => foot ? tall - y : y;
+                    void Part(float x0, float y0, float x1, float y1, bool bevel) => Add(U(x0), V(y0), U(x1), V(y1), 1f, bevel);
+
+                    float ho = -HeavyOff, hw = HeavyWide / 2f;
+                    Part(ho - hw, ho - hw, HeavyArm, ho + hw, true);
+                    Part(ho - hw, ho + hw, ho + hw, HeavyArm, true);
+                    Part(HeavyArm + TickGap, ho - hw, HeavyArm + TickGap + TickLong, ho + hw, true);
+                    Part(ho - hw, HeavyArm + TickGap, ho + hw, HeavyArm + TickGap + TickLong, true);
+                    float lo = -LightOff, lw = LightWide / 2f;
+                    Part(lo - lw, lo - lw, LightArm, lo + lw, false);
+                    Part(lo - lw, lo + lw, lo + lw, LightArm, false);
+                    Part(SquareAt, SquareAt, SquareAt + SquareWide, SquareAt + SquareWide, false);
+                }
+
+                // over the top's middle: a heavy bar on the fine line and a light one above it
+                float mid = across / 2f;
+                Add(mid - TopBarLong / 2f, -TopBarAt - HeavyWide / 2f, mid + TopBarLong / 2f, -TopBarAt + HeavyWide / 2f, 1f, true);
+                Add(mid - TopBarThinLong / 2f, -TopBarThinAt - LightWide / 2f, mid + TopBarThinLong / 2f, -TopBarThinAt + LightWide / 2f, 1f, false);
             }
         }
     }
