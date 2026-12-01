@@ -21,7 +21,8 @@ namespace ChessFight.PawnRush
     public static class GfxSections
     {
         static readonly HashSet<int> looked = new HashSet<int>();
-        static readonly string[] OwnLight = { "3-1_RoyalLibrary", "3-2_RoyalObservatory" };
+        // seoungtest V10 (12-01): the royal vault keeps its own light too (RoyalVaultLighting) - tell JY before main.
+        static readonly string[] OwnLight = { "3-1_RoyalLibrary", "3-2_RoyalObservatory", "3-3_RoyalVault" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
