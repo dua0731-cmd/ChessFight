@@ -93,6 +93,7 @@ namespace ChessFight.PawnRush
             Finale(b, root);
             Course(b);
             Cues(b);   // last: the stacks, pistons, coins, posts, drawers, walls, pans and tiles it hangs cues on exist by now
+            if (Application.isPlaying) content.AddComponent<RoyalVaultDressing>();   // V0 (seoungtest R963): the Blender models over the grey-box
 
             vault.GetComponent<PawnRushSection>().Describe(RoyalVaultSection.Id, RoyalVaultSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalVaultSection.Entry, RoyalVaultSection.Exit, 0f, Beats());
