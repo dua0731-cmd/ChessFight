@@ -12,7 +12,11 @@ namespace ChessFight.PawnRush
     //              ends on the target; a rising lock-on whine, the beam's hum while it is on
     //   locked     the core blinks brighter, a red glow on the guard; three fast beeps
     //   fire       (the flash cue lighting up) a white-hot muzzle flare, a light flash, sparks forward, a puff of smoke; the
-    //              shot itself warm gold-white (not red: a shot is not a laser) with a short trail; the shot's crack
+    //              shot itself warm gold-white (not red: a shot is not a laser) with a short trail; the shot's crack.
+    //              12-02 (the user: "경비병이 투사체를 쏠 때 약간의 반동과 그에따른 잔 연기"): the hung head-and-gun model
+    //              kicks back (RecoilBack) and its muzzle up (RecoilPitch) in RecoilIn, settling over RecoilOut, and thin
+    //              wisps keep curling up from the muzzle for WispTime after the shot - the picture only: the aim
+    //              transform (VaultGuards turns it, the Rules aim the shot) is never moved.
     //   wall hit   (the shot gone) sparks and an ember where it ended; a sizzle
     //   reload     a little steam from the muzzle and the mechanism's click-clack
     // A pawn hit is the hits' (VaultGuards.Struck -> CourseHitSound, every PC).
@@ -33,6 +37,11 @@ namespace ChessFight.PawnRush
         Loop[] hums;
         ParticleSystem flare;
         Material coreMat, haloMat, dotMat;
+        Transform[] gunModels;
+        Vector3[] gunPos;
+        Quaternion[] gunRot;
+        float[] firedAt, wispClock;
+        const float RecoilBack = .09f, RecoilPitch = 6f, RecoilIn = .035f, RecoilOut = .32f, WispTime = 1.5f, WispRate = 9f;
 
         int SetupGuards()
         {
@@ -45,6 +54,8 @@ namespace ChessFight.PawnRush
             shotTrails = new TrailRenderer[n]; shotLast = new Vector3[n]; flashWas = new bool[n]; shotWas = new bool[n];
             reloadDone = new bool[n]; laserWas = new bool[n]; lastPhase = new R.GuardPhase[n]; lastSince = new double[n];
             lockLights = new Light[n]; hums = new Loop[n];
+            gunModels = new Transform[n]; gunPos = new Vector3[n]; gunRot = new Quaternion[n];
+            firedAt = new float[n]; wispClock = new float[n];
             var beam = BeamTexture();
             made.Add(beam);
             coreMat = Additive(beam, new Color(1f, .165f, .118f) * 6f);
@@ -107,8 +118,12 @@ namespace ChessFight.PawnRush
                 l.enabled = false;
                 lockLights[g] = l;
                 var aim = guardsSystem.Aim(g);
+                firedAt[g] = -1f;
                 if (aim != null)
                 {
+                    // the dressing's head-and-gun model hung under the aim ("rv_guard_aim_* (model)"): what kicks back
+                    foreach (Transform child in aim)
+                        if (child.name.EndsWith(" (model)")) { gunModels[g] = child; gunPos[g] = child.localPosition; gunRot[g] = child.localRotation; break; }
                     hums[g] = AddLoop(aim, Vector3.zero, "RvLaserHum", 2f, 16f, g, false);
                     lastPhase[g] = guardsSystem.State(g).Phase;
                     lastSince[g] = guardsSystem.State(g).Since;
@@ -159,6 +174,8 @@ namespace ChessFight.PawnRush
                     Sparks(muzzle, aim.forward, 10, 6f);
                     for (int i = 0; i < 3; i++)
                         Emit(smoke, muzzle + aim.forward * .1f, aim.forward * Random.Range(.3f, .7f) + Vector3.up * .2f, Random.Range(.2f, .35f), 1.2f, Color.white);
+                    firedAt[g] = Time.time;
+                    wispClock[g] = 0f;
                 }
                 flashWas[g] = flashOn;
 
@@ -232,6 +249,7 @@ namespace ChessFight.PawnRush
                         }
                     }
                 }
+                Recoil(g);
                 if (alerts[g] != null && alertAt[g] >= 0f)
                 {
                     float u = (Time.time - alertAt[g]) / .18f;
@@ -240,6 +258,51 @@ namespace ChessFight.PawnRush
                     if (u >= 1f) alertAt[g] = -1f;
                 }
             }
+        }
+
+        // The kick (fast back and up, then a slower settle with a small overshoot) on the hung model, and the wisps from
+        // where its muzzle is now - after VaultGuards has turned the aim this frame.
+        void Recoil(int g)
+        {
+            if (firedAt[g] < 0f) return;
+            var aim = guardsSystem.Aim(g);
+            float t = Time.time - firedAt[g];
+            float k = t < RecoilIn ? t / RecoilIn
+                    : t < RecoilIn + RecoilOut ? Settle((t - RecoilIn) / RecoilOut)
+                    : 0f;
+            var gun = gunModels[g];
+            if (gun != null)
+            {
+                gun.localPosition = gunPos[g] + Vector3.back * RecoilBack * k;
+                gun.localRotation = Quaternion.Euler(-RecoilPitch * k, 0f, 0f) * gunRot[g];   // about the aim's own x: muzzle up
+            }
+            if (aim != null && t < WispTime)
+            {
+                // thin grey wisps, fewer and fainter as the barrel cools, drifting up and a little back
+                var muzzle = aim.position + aim.forward * (.9f - RecoilBack * k);
+                float left = 1f - t / WispTime;
+                wispClock[g] += Time.deltaTime * WispRate * (.4f + .6f * left);
+                while (wispClock[g] >= 1f)
+                {
+                    wispClock[g] -= 1f;
+                    var drift = Vector3.up * Random.Range(.22f, .4f) - aim.forward * Random.Range(0f, .08f)
+                                + Random.insideUnitSphere * .05f;
+                    Emit(smoke, muzzle + Random.insideUnitSphere * .02f, drift, Random.Range(.07f, .13f) * (.7f + .3f * left),
+                         Random.Range(1.1f, 1.7f), new Color(1f, 1f, 1f, .35f + .5f * left));
+                }
+            }
+            if (t >= Mathf.Max(WispTime, RecoilIn + RecoilOut))
+            {
+                firedAt[g] = -1f;
+                if (gun != null) { gun.localPosition = gunPos[g]; gun.localRotation = gunRot[g]; }
+            }
+        }
+
+        // 1 -> 0 over u in 0..1, past zero by a tenth before resting (the gun settling back on the shoulder)
+        static float Settle(float u)
+        {
+            u = Mathf.Clamp01(u);
+            return (1f - u) * (1f - u) * Mathf.Cos(u * Mathf.PI * 1.2f);
         }
 
         static double ObstacleClockNow() => ChessFight.Gameplay.ObstacleClock.Now;
