@@ -269,7 +269,11 @@ namespace ChessFight.Network
         // v67 (R967, 2026-12-01): the emotes in the game, Ctrl+1 .. - the lab input's emote ask now means the key's slot
         //      (EmoteSlots, 1..5; the retired pose emotes' 1..4 are gone), the host's new moment SkillFxKind.Emote that
         //      every PC plays, and the practice yard's packet YardWire.TypeEmote. A v66 PC would neither play nor send them.
-        public const string Protocol = "chessfight.dua0731.network.v67";
+        // v68 (R992, 2026-12-03): the royal vault (Late_3-3_RoyalVault) is a round's late obstacle option beside the war
+        //      room, the Royal Library and the observatory - it was a draft the rounds never drew. A v67 PC would draw
+        //      another room from the same seed. The vault sends its guards (24 bytes) and its scales (4 bytes) in the
+        //      section state.
+        public const string Protocol = "chessfight.dua0731.network.v68";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
