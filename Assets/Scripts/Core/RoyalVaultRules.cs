@@ -60,9 +60,12 @@ namespace ChessFight.Network
         // BoardZ0..BoardZ1) for a quick respawn at CP7; a catch-all lies at CatchY0..PitBottom. Deep-vault dressing is
         // colliderless pictures under DressingTop, its floor picture at DeepFloorY, and nothing flat within ClearBelow under a
         // path.
-        public const double KillY0 = -8, KillY1 = -4, KillZ0 = SouthWallZ1, KillZ1 = BoardZ0, KillRespawnSeconds = 1.5,
-                            BoardKillY0 = Finale - 5, BoardKillY1 = Finale - 4, PitBottom = -40, CatchY0 = -42, DressingTop = -8,
-                            DeepFloorY = -30, ClearBelow = 12;
+        // A fallen pawn lands on the coins instead of passing through them while it waits to respawn: unseen solids with
+        // their tops at FallFloorY (the coin floor, section y -9 to -8.2) under the pit, and the hoard's shape under the
+        // board. Both volumes reach down to KillY0, under that floor, so a body lying there is still held by its volume.
+        public const double KillY0 = -10, KillY1 = -4, KillZ0 = SouthWallZ1, KillZ1 = BoardZ0, KillRespawnSeconds = 1.5,
+                            BoardKillY0 = KillY0, BoardKillY1 = Finale - 4, PitBottom = -40, CatchY0 = -42, DressingTop = -8,
+                            DeepFloorY = -30, ClearBelow = 12, FallFloorY = -8.65;
         // A rail is a 1.2 m NoClimb rail 0.3 m thick, standing just outside the floor edge it guards. R927 (v5 S-F2): every rail
         // wears a NoClimb ridge cap - a square bar of side RailCapSide turned 45 deg about the rail's long axis, centred on the
         // top's middle line (a sloped rail's along its slope) - so no rail top is a flat 0.3 m path. RailCapSide is RailThick /
@@ -1259,9 +1262,11 @@ namespace ChessFight.Network
         // walk, toward WindDirection (away from the jet), at WindDrift m/s (x WindAirScale in the air): off the cell's open edge
         // unless they lean into it or cross while it is not blowing (a fall respawns at CP4). The nozzle's lamp (WindCue): Go
         // while idle, Warn in the warning, Stop while it blows; streak pictures show while it blows.
+        // R990 (4) (the user 12-02: "바람이 폰을 미는 힘을" stronger): WindDrift 3.2 -> 3.5, the most the design keeps - still under
+        // SprintSpeed (a sprinter leaning in holds on the floor), a standing body carried 5.6 m of the walk's 6 in a blow.
         public static readonly double[] WindPhase = { 0.0, 2.2 };
         public static readonly int[] WindSide = { SideEast, SideWest }, WindCell = { 1, 3 };
-        public const double WindCycle = 4.4, WindIdleSeconds = 2.1, WindWarnSeconds = 0.7, WindBlowSeconds = 1.6, WindDrift = 3.2,
+        public const double WindCycle = 4.4, WindIdleSeconds = 2.1, WindWarnSeconds = 0.7, WindBlowSeconds = 1.6, WindDrift = 3.5,
                             WindAirScale = 1.2, WindBoxTall = 2.5, WindWallThick = 0.6, WindWallTall = 3;
 
         static double WU(int i, double t) => Wrap(t + WindPhase[i], WindCycle);

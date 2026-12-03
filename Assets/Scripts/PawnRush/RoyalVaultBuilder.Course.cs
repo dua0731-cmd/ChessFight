@@ -93,7 +93,39 @@ namespace ChessFight.PawnRush
             b.Trigger<KillVolume>("RV kill volume (pit)", V(F(R.HallX0), F(R.KillY0), F(R.KillZ0)), V(F(R.HallX1), F(R.KillY1), F(R.KillZ1)));
             b.Trigger<KillVolume>("RV kill volume (board)", V(F(R.BoardX0), F(R.BoardKillY0), F(R.BoardZ0)), V(F(R.BoardX1), F(R.BoardKillY1), F(R.BoardZ1)));
             b.Trigger<KillVolume>("RV kill volume (far below)", V(F(R.HallX0) - 20f, F(R.CatchY0), -10f), V(F(R.HallX1) + 20f, F(R.PitBottom), F(R.ExitZ) + 10f));
+            FallFloors(b);
         }
+
+        // What a fallen pawn lands on (R.FallFloorY): without it a body goes on through the coin floor's picture for the
+        // 1.5 s until it respawns. Unseen and never climbed. Under the board the hoard stands on the shaft's floor
+        // (section y -9): its coin bed, the stack of three safes in the middle and the ring of safes round it, to the
+        // numbers of ArtSource/PawnRush/RoyalVaultModels/rv_board_hoard_model.py (x, z from the board's middle).
+        const float HoardFloor = -9f, HoardBedTall = 1.2f;
+        static readonly Vector3 HoardStack = new Vector3(.2f, -.1f, 5f);   // x, z, top over the shaft floor
+        static readonly Vector3[] HoardRing =                              // x, z, the safe's size
+        {
+            new Vector3(-3.4f, -3.2f, 2f), new Vector3(3.3f, -3.3f, 1.9f), new Vector3(3.3f, 3.3f, 2f), new Vector3(-3.3f, 3.4f, 1.8f),
+            new Vector3(0f, -3.8f, 1.6f), new Vector3(3.9f, .1f, 1.5f), new Vector3(-3.8f, -.2f, 1.6f), new Vector3(.3f, 3.9f, 1.6f),
+        };
+
+        static void FallFloors(CourseBuilder b)
+        {
+            float low = F(R.KillY0), mid = F((R.BoardZ0 + R.BoardZ1) / 2);
+            FallSolid(b, "RV fall floor (pit)", V(F(R.HallX0), low, F(R.KillZ0)), V(F(R.HallX1), F(R.FallFloorY), F(R.KillZ1)));
+            FallSolid(b, "RV fall floor (board)", V(F(R.BoardX0), low, F(R.BoardZ0)), V(F(R.BoardX1), HoardFloor + HoardBedTall, F(R.BoardZ1)));
+            FallSolid(b, "RV fall floor (safe stack)", V(HoardStack.x - 1.15f, low, mid + HoardStack.y - .95f),
+                      V(HoardStack.x + 1.15f, HoardFloor + HoardStack.z, mid + HoardStack.y + .95f));
+            for (int i = 0; i < HoardRing.Length; i++)
+            {
+                var s = HoardRing[i];
+                float half = s.z * .45f;
+                FallSolid(b, "RV fall floor (safe " + (i + 1) + ")", V(s.x - half, low, mid + s.y - half),
+                          V(s.x + half, HoardFloor + s.z * 1.1f, mid + s.y + half));
+            }
+        }
+
+        static void FallSolid(CourseBuilder b, string name, Vector3 min, Vector3 max) =>
+            b.Trigger<NoClimbSurface>(name, min, max).GetComponent<BoxCollider>().isTrigger = false;
 
         // ------------------------------------------------------------------ the progress path
 

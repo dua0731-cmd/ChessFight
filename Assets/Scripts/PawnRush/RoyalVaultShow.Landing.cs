@@ -11,20 +11,26 @@ namespace ChessFight.PawnRush
     // FX doc R1, L7 - L9.
     //   R1  the gold landing rims gone (the user 12-01: "사진에서 보이는 금색 테두리는 없애고 다른 연출을 진행한다"): the coin
     //       stacks' "Cue coin rim W1..E4", the bridge coins' "Cue bridge coin n rim" and the scale pans' "Cue scale pan rim"
-    //       stop drawing; in their place, riding the same thing they rode, six small white-gold stars orbiting just inside
-    //       the edge (one turn in 6 s, always facing the camera) over a faint warm pool of light on the top - still "land
-    //       here", without the yellow ring. (The design review: no rising dust - the steam warnings' language - and no real
-    //       light on fifteen tops.)
+    //       stop drawing; in their place, riding the same thing they rode, a faint warm pool of light on the top, slowly
+    //       breathing - still "land here", without the yellow ring. (The design review: no rising dust - the steam warnings'
+    //       language - and no real light on fifteen tops.) R990 (the user 12-02: "초반 구간 동전 별빛을 원모양으로 되어
+    //       있는데 그거 말고 다른 연출"): no more six stars orbiting in a ring - four sparkles per top that each pop up at a
+    //       random spot of the face (grow, half a turn, gone in about 0.6 s), rest a moment and pop somewhere else, so the
+    //       face twinkles like a heap of new coins catching the light, with no shape to it.
     //   L7  rare white glints on the gold that is never walked on (hall trim, gantries, the mint's chests and bars, the
     //       forecourt's rails and lanterns), at most eight a second for the whole hall.
     //   L8  the three gem pendulums glow from inside, facet by facet (12-02: a brightness of its own on each facet that
     //       moves with the camera's bearing, see Gems) and their facets catch a glint now and then (no gem lights: a red
     //       or green light sweeping the way would read as a cue).
-    //   L9  a small real light on the largest signals only - the bridge coins' lamps, the door's three, the wind walls' -
-    //       its colour the lamp's state (green Go, red Warn/Stop, off when the lamp is).
+    //   L9  a small real light on the largest signals only - the door's three (R990: the bridge coins' and the wind walls'
+    //       went out with their lamps, Vents.cs Q1) - its colour the lamp's state (green Go, red Warn/Stop, off when the lamp
+    //       is).
     public sealed partial class RoyalVaultShow
     {
-        sealed class Landing { public Transform orbit; public List<Transform> stars; }
+        sealed class Landing { public Transform orbit, pool; public float radius, phase; public List<Sparkle> stars; }
+        sealed class Sparkle { public Transform t; public float start, length, size, turn; }
+
+        const int SparklesPerTop = 4;
         sealed class LampLight { public VaultCue cue; public Light light; public Renderer shown; }
 
         readonly List<Landing> landings = new List<Landing>();
@@ -61,21 +67,20 @@ namespace ChessFight.PawnRush
                 orbit.SetParent(host, true);
                 orbit.position = at;
                 orbit.rotation = frame.rotation;
-                var land = new Landing { orbit = orbit, stars = new List<Transform>() };
-                if (poolMat != null)
+                var land = new Landing { orbit = orbit, radius = Mathf.Max(.3f, radius), phase = Random.Range(0f, 6.3f), stars = new List<Sparkle>() };
+                if (Sparkles && poolMat != null)
                 {
-                    var pool = Quad("Landing pool", orbit, poolMat);
-                    pool.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    pool.localScale = Vector3.one * radius * 2.1f;
+                    land.pool = Quad("Landing pool", orbit, poolMat);
+                    land.pool.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    land.pool.localScale = Vector3.one * radius * 2.1f;
                 }
-                if (starMat != null)
-                    for (int i = 0; i < 6; i++)
+                if (Sparkles && starMat != null)
+                    for (int i = 0; i < SparklesPerTop; i++)
                     {
-                        float a = i * Mathf.PI / 3f;
-                        var star = Quad("Landing star", orbit, starMat);
-                        star.localPosition = new Vector3(Mathf.Cos(a), .05f, Mathf.Sin(a)) * Mathf.Max(.3f, radius - .1f) + Vector3.up * .05f;
-                        star.localScale = Vector3.one * .12f;
-                        land.stars.Add(star);
+                        var star = Quad("Landing sparkle", orbit, starMat);
+                        star.localScale = Vector3.zero;
+                        // the first pops spread over the first two seconds, so the tops do not twinkle in step
+                        land.stars.Add(new Sparkle { t = star, start = Time.time + Random.Range(0f, 2f), length = 0f });
                     }
                 landings.Add(land);
                 n++;
@@ -468,10 +473,9 @@ namespace ChessFight.PawnRush
 
         void Lamps()
         {
+            // R990: the door's only - the other lamps are Muted (Vents.cs Q1)
             var names = new List<string>();
-            for (int i = 0; i < R.BridgeCoinCount; i++) names.Add("Cue bridge coin " + (i + 1) + " lamp");
             for (int i = 1; i <= 3; i++) names.Add("Cue door lamp " + i);
-            for (int i = 1; i <= 2; i++) names.Add("Cue wind " + i + " lamp");
             foreach (var name in names)
             {
                 var t = Find(name);
@@ -494,17 +498,39 @@ namespace ChessFight.PawnRush
         void LandingLate()
         {
             var eye = Camera.main;
-            float turn = Time.deltaTime * 60f;   // one turn in 6 s
+            float now = Time.time;
             foreach (var land in landings)
             {
                 if (land.orbit == null) continue;
-                land.orbit.Rotate(0f, turn, 0f, Space.Self);
-                if (eye == null) continue;
+                if (land.pool != null) land.pool.localScale = Vector3.one * land.radius * 2.1f * (1f + .06f * Mathf.Sin(now * 1.4f + land.phase));
                 foreach (var s in land.stars)
                 {
-                    s.rotation = Quaternion.LookRotation(s.position - eye.transform.position);
-                    float tw = 1f + .25f * Mathf.Sin(Time.time * 5f + s.GetInstanceID() * .37f);
-                    s.localScale = Vector3.one * .12f * tw;
+                    if (s.t == null) continue;
+                    if (now < s.start)
+                    {
+                        if (s.t.localScale != Vector3.zero) s.t.localScale = Vector3.zero;
+                        continue;
+                    }
+                    if (s.length <= 0f)
+                    {
+                        // a new pop somewhere on the face
+                        var p = Random.insideUnitCircle * land.radius * .8f;
+                        s.t.localPosition = new Vector3(p.x, .07f, p.y);
+                        s.length = Random.Range(.45f, .75f);
+                        s.size = Random.Range(.16f, .28f);
+                        s.turn = Random.value < .5f ? -90f : 90f;
+                    }
+                    float u = (now - s.start) / s.length;
+                    if (u >= 1f)
+                    {
+                        s.start = now + Random.Range(.25f, 1.4f);
+                        s.length = 0f;
+                        s.t.localScale = Vector3.zero;
+                        continue;
+                    }
+                    float k = Mathf.Sin(u * Mathf.PI);
+                    s.t.localScale = Vector3.one * s.size * k * k;
+                    if (eye != null) s.t.rotation = Quaternion.LookRotation(s.t.position - eye.transform.position) * Quaternion.Euler(0f, 0f, s.turn * u);
                 }
             }
             // L7: up to eight glints a second over the hall's still gold

@@ -50,6 +50,12 @@ namespace ChessFight.PawnRush
             { "marble_green", "RV_MarbleGreen" }, { "wall_navy", "RV_WallNavy" }, { "velvet_purple", "RV_VelvetPurple" },
             { "carpet_red", "RV_CarpetRed" }, { "walnut", "RV_Walnut" }, { "ruby", "RV_Ruby" }, { "emerald", "RV_Emerald" },
             { "diamond", "RV_Diamond" },
+            // the guard treasure arches (.GuardArch.cs): their stone, chests, the two gems the vault had not, the coin heap
+            { "arch_stone", "RV_ArchStone" }, { "arch_stone_inside", "RV_ArchStoneInside" }, { "chest_red", "RV_ChestRed" },
+            { "chest_inside", "RV_ChestInside" }, { "sapphire", "RV_Sapphire" }, { "amethyst", "RV_Amethyst" },
+            { "coin_floor", "RV_CoinFloor" },
+            // the hoard under the trap board (.BoardHoard.cs): its gold bars, a deeper gold than RV_Gold
+            { "gold_bar", "RV_GoldBar" },
             { "piece_white", "BanquetHall/Materials/BH_Ivory" }, { "piece_black", "BanquetHall/Materials/BH_Ebony" },
         };
 

@@ -19,6 +19,7 @@ namespace ChessFight.PawnRush
     //   .Devices.cs   pistons, gems, bridge coins, hammers, drawer face, roof drawers, wind, scales, rolls, door, board, arch
     //   .Guards.cs    the guards: laser glow and end dot, "!" pop, lock glow, muzzle flash, tracer, wall hit, reload steam
     //   .Landing.cs   the gold landing rims replaced (R1), gold glints (L7), the gems' inner glow (L8), cue lamp lights (L9)
+    //   .Vents.cs     R990: the grey-box's red and green signals off but the round door's (Q1), the vents' smoke (Q2)
     // Clips: Resources/RoyalVaultSfx (ArtSource/PawnRush/RoyalVaultModels/Sound: ElevenLabs takes, bake.py). Every source goes
     // through SectionSoundGate (heard only in the vault, times the effects volume). Off: Enabled.
     public sealed partial class RoyalVaultShow : MonoBehaviour
@@ -83,13 +84,15 @@ namespace ChessFight.PawnRush
             int devices = SetupDevices();
             int guards = SetupGuards();
             int landing = SetupLanding();
+            int quiet = QuietCues();
+            int vented = SetupVents();
             RoomTone();
             YardKit.HitGiven += OnHitGiven;
             CourseHitSound.Heard += OnHeard;
             KillVolume.Entered += OnFell;
             RollingSpawner.Hit += OnRollHit;
             ready = true;
-            Debug.Log($"[금고실 연출] 장치 {devices} · 경비병 {guards} · 착지 면 · 반짝임 · 보석 · 신호등 {landing}");
+            Debug.Log($"[금고실 연출] 장치 {devices} · 경비병 {guards} · 착지 면 · 반짝임 · 보석 · 신호등 {landing} · 끈 빨강/초록 신호 {quiet} · 환풍구 {vented}");
         }
 
         void OnDestroy()
@@ -112,6 +115,7 @@ namespace ChessFight.PawnRush
             bool live = !double.IsNaN(before) && step > 0 && step < LongestStep;
             if (live) Devices(before, now);
             Loops(now, live);
+            Vents(now);
             GuardsUpdate(now, live);
             if (double.IsNaN(before) || step > 0) before = now;
             Flashes();

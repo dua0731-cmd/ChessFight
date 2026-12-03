@@ -263,9 +263,16 @@ namespace ChessFight.PawnRush
                 int c0 = R.DoorCountdown(t0), c1 = R.DoorCountdown(t1);
                 var centre = DoorCentre();
                 if (c1 > 0 && c1 != c0) Play("RvDoorTick", centre + Vector3.up * 3f, 4f, 30f, c1 == 1 ? 1.25f : 1f);
+                // R990 (5) (the user 12-02: "금고실 문 사운드 타이밍에 맞게 다시 해줘"): each take started where its own beats
+                // fall on the door's roll (Sound/judging.md). RvDoorOpen's big bolt clack is 0.36 s in: started that much before
+                // the disc starts rolling, the clack is the start and its hum the roll (was played as the roll began, the clack
+                // a third of a second into it). RvDoorShut grinds and slams 0.93 s in: started as the closing roll begins less
+                // what the roll outlasts it, the slam is the disc home (was played once it was shut - the slam 0.93 s late).
                 double d0 = R.DoorOpen(t0), d1 = R.DoorOpen(t1);
-                if (d0 <= 0 && d1 > 0) { Play("RvDoorOpen", centre, 5f, 36f); Dust(centre + Vector3.down * 1.1f, 16, 2.8f, 1f); }
-                if (d0 > 0 && d1 <= 0) { Play("RvDoorShut", centre, 5f, 36f); Dust(centre + Vector3.down * 1.1f, 20, 2.8f, 1.2f); }
+                if (Passes(t0, t1, -DoorOpenClackAt)) Play("RvDoorOpen", centre, 5f, 36f);
+                if (Passes(t0, t1, 2 * R.DoorRoll + R.DoorOpenHold - DoorShutSlamAt)) Play("RvDoorShut", centre, 5f, 36f);
+                if (d0 <= 0 && d1 > 0) Dust(centre + Vector3.down * 1.1f, 16, 2.8f, 1f);
+                if (d0 > 0 && d1 <= 0) Dust(centre + Vector3.down * 1.1f, 20, 2.8f, 1.2f);
             }
             // D12 board: the tiles that warn, open and shut this frame - one sound each at their middle, grit and dust at each
             Tiles(t0, t1);
@@ -281,6 +288,14 @@ namespace ChessFight.PawnRush
             var b = mf.sharedMesh.bounds;
             return sleeve.TransformPoint(new Vector3(b.center.x, b.max.y, b.center.z));
         }
+
+        // R990 (5): where the door takes' beats fall (s into the clip, Sound/judging.md and its envelope): RvDoorOpen's big
+        // bolt clack, RvDoorShut's slam.
+        const double DoorOpenClackAt = .36, DoorShutSlamAt = .93;
+
+        // Whether the clock step t0 -> t1 passes `phase` s into the door's period (any period; phase may be negative).
+        static bool Passes(double t0, double t1, double phase) =>
+            System.Math.Floor((t1 - phase) / R.DoorPeriod) > System.Math.Floor((t0 - phase) / R.DoorPeriod);
 
         Vector3 Upwind(Wind w)
         {

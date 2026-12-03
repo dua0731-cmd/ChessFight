@@ -14,8 +14,9 @@ namespace ChessFight.PawnRush
     // like a real room in the morning, no yellow in grade, fog or shadows - only the light sources are warm):
     //   sun        the scene's directional light, from the east-south-east at 42 deg through the hall's upper windows; the
     //              hall's shell (walls, roof, the V9 hall models) stops casting shadows so it reaches the course
-    //   ambient    light cool greys (a bright room, the shadowed drawer faces no longer crushed to black)
-    //   haze       a light grey linear fog: the pit and the far wall step back
+    //   ambient    a dim cool grey from above, gold from below (12-02: the air above darker, the gold floor's light on
+    //              every face turned down; was light cool greys)
+    //   haze       a dark neutral linear fog: the pit and the far wall step back into the dim (12-02, was light grey)
     //   grade      ZoneGrade: a little exposure and contrast, neutral colour, bloom over 1.05 (only light sources bloom,
     //              not sunlit gold), a light vignette
     //   shafts     soft sunbeams from the east windows, each a quad turned about its own axis to face the camera (never seen
@@ -24,7 +25,7 @@ namespace ChessFight.PawnRush
     //              flickering
     //   chandeliers four of the banquet hall's crystal chandeliers (bh_chandelier_65, its own materials) hung from the
     //              ceiling high over the way, each with a warm shadowless light
-    //   pit glow   a soft warm light from below over the pit (concept 03)
+    //   pit glow   gold lights just over the pit's coin floor (concept 03; 12-02 seven, RoyalVaultGoldFloor)
     //   probes     five box reflection probes, one a stretch of the way, drawn once under this light: the gold reads as
     //              gold, not copper
     // The scene-wide parts (sun, ambient, haze, grade, the fills) are the vault's only while the camera is in it (ZoneLight,
@@ -41,23 +42,27 @@ namespace ChessFight.PawnRush
         [Range(0f, 3f)] public float sunIntensity = 1.8f;
         [Range(0f, 1f)] public float shadowStrength = .85f;
 
+        // 12-02 (the user: "윗 공기는 약간의 어두움 아래는 골드 향이 쫙 깔려서"): the air above dimmer - the sky ambient a dark
+        // cool grey, the haze a dark neutral (it no longer pales the far hall) - and the ground ambient gold, so every face
+        // turned down (the platforms' and stacks' undersides) catches the gold floor's light (RoyalVaultGoldFloor).
+        // Was sky #AEB9CC, equator #A9ACB2, ground #8C8780, haze #C5CAD3.
         [Header("Ambient and haze")]
-        public Color ambientSky = new Color(.682f, .725f, .8f);         // #AEB9CC
-        public Color ambientEquator = new Color(.663f, .675f, .698f);   // #A9ACB2
-        public Color ambientGround = new Color(.549f, .529f, .502f);    // #8C8780
+        public Color ambientSky = new Color(.302f, .302f, .345f);       // #4D4D58
+        public Color ambientEquator = new Color(.471f, .431f, .384f);   // #786E62
+        public Color ambientGround = new Color(.82f, .588f, .29f);      // #D1964A
         public bool haze = true;
-        public Color hazeColor = new Color(.773f, .792f, .827f);        // #C5CAD3
+        public Color hazeColor = new Color(.235f, .224f, .216f);        // #3C3937
         public float hazeStart = 60f, hazeEnd = 450f;
 
         [Header("Grade (over the game's own)")]
-        public float exposure = .1f;
+        public float exposure = 0f;   // 12-02, was .1
         [Range(-100f, 100f)] public float contrast = 18f, saturation = 12f;
         public float bloomThreshold = 1.05f, bloomIntensity = .6f;
-        [Range(0f, 1f)] public float bloomScatter = .65f, vignette = .12f;
+        [Range(0f, 1f)] public float bloomScatter = .65f, vignette = .22f;   // 12-02, was .12: the top corners dimmer
 
         [Header("Sunbeams and dust")]
         public bool shafts = true;
-        [Range(0f, .3f)] public float shaftStrength = .06f;
+        [Range(0f, .3f)] public float shaftStrength = .045f;   // 12-02, was .06
         public Color shaftColor = new Color(1f, .97f, .92f);
         public bool dust = true;
 
@@ -66,8 +71,8 @@ namespace ChessFight.PawnRush
         public float lanternRange = 4f, lanternIntensity = 2f;
         public Color chandelierColor = new Color(1f, .851f, .651f);    // #FFD9A6
         public float chandelierRange = 18f, chandelierIntensity = 2.5f;
-        public Color pitGlowColor = new Color(1f, .78f, .5f);
-        public float pitGlowIntensity = 1.2f;
+        public Color pitGlowColor = new Color(1f, .7f, .34f);   // 12-02: gold off the coin floor (was 1, .78, .5)
+        public float pitGlowIntensity = 3f, pitGlowRange = 18f;   // 12-02, was 1.2 and 22 m, three lights; 12-02 (2) 2.4 -> 3.5; R990 (3) "약간만 낮춰" 3
 
         [Header("Reflections")]
         public bool probes = true;
@@ -126,7 +131,7 @@ namespace ChessFight.PawnRush
             zone = ZoneLight.Add("Royal Vault");
             Look();
             built = true;
-            Debug.Log("[금고실 조명] 햇빛 · 회색 주변광 · 엷은 안개 · 색 보정 · 블룸" + (shafts ? " · 창빛 줄기 " + beams.Count : "")
+            Debug.Log("[금고실 조명] 햇빛 · 위는 어둡고 아래는 금빛인 주변광 · 어두운 안개 · 색 보정 · 블룸" + (shafts ? " · 창빛 줄기 " + beams.Count : "")
                       + (dust ? " · 먼지" : "") + " · 앞뜰 등 " + lanterns + " · 샹들리에 " + chandeliers + (probes ? " · 반사 프로브 " + probeList.Count : "")
                       + ", 그림자 끈 껍데기 " + shell + "개 — 카메라가 금고실 안일 때만");
         }
@@ -335,11 +340,13 @@ namespace ChessFight.PawnRush
             return n;
         }
 
-        // A soft warm light from below over the pit, three along the way (concept 03: the treasure glows up from the dark).
+        // A soft warm light from below over the pit (concept 03: the treasure glows up from the dark). 12-02: the gold floor
+        // (RoyalVaultGoldFloor) lights the hall from below - seven gold lights just over the coins, every 31 m along the
+        // way, the last under the trap board (Forward+: no per-object light limit), was three.
         void PitGlow()
         {
-            foreach (float z in new[] { 40f, 100f, 150f })
-                PointLight("Pit glow", new Vector3(0f, F(RoyalVaultDressing.CutY) + 2f, z), pitGlowColor, 22f, pitGlowIntensity);
+            for (float z = 12f; z < 200f; z += 31f)
+                PointLight("Pit glow", new Vector3(0f, F(RoyalVaultDressing.CutY) + 1.5f, z), pitGlowColor, pitGlowRange, pitGlowIntensity);
         }
 
         // ------------------------------------------------------------------ sunbeams and dust
