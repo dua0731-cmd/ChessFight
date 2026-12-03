@@ -296,9 +296,10 @@ namespace ChessFight.RagdollLab
             bool hit = e.count > 1;
             Vector3 behind = e.at + back * 0.85f + Vector3.up * 0.45f;
             CmFlash(behind, hit ? 0.8f : 0.45f);
-            kit?.HalfRing(behind, back, p, hit ? 0.65f : 0.42f);
+            // R996: the kick's half ring and tail keep the knight's bronze, their core its team's (white, ebony).
+            kit?.HalfRing(behind, back, p, hit ? 0.65f : 0.42f, core: TeamCore(e.by, Color.white));
             CmPoof(e.at + back * 0.6f + Vector3.up * 0.1f, CmDust, 5, 0.9f, 0.32f, 0.45f, 0.25f, back * 0.8f);
-            if (e.by != null) CmStreak(e.by, p, 0.35f, 0.22f, 0.12f);
+            if (e.by != null) CmStreak(e.by, p, 0.35f, 0.22f, 0.12f, TeamCore(e.by, p.light));
             if (hit)
             {
                 HitStop(4f * Frame);
@@ -759,9 +760,14 @@ namespace ChessFight.RagdollLab
             if (kit == null) return;
             Vector3 from = e.at, to = e.normal;
             float time = Mathf.Max(0.1f, e.size);
-            var body = CmProp(CmFlaskMesh(), CmWater, "Holy water", 0.012f);
-            var cork = CmProp(CmCrossMesh(), CmGold, "Holy water cork", 0.01f);
+            // R996 (§3-4): a team's bottle is its holy water's glass with a cork of its metal, no cross on its belly.
+            var holy = HolyOf(e.by);
+            var body = CmProp(CmFlaskMesh(), holy?.flask ?? CmWater, "Holy water", 0.012f);
+            var cork = holy != null
+                ? CmProp(CmCorkMesh(), holy.Value.cork, "Holy water cork", 0.01f)
+                : CmProp(CmCrossMesh(), CmGold, "Holy water cork", 0.01f);
             Vector3 axis = Vector3.Cross(Vector3.up, FlatDir(to - from));
+            float nextGlint = 0.06f;
             var f = kit.Run(time, (fx, d) =>
             {
                 float t = Mathf.Clamp01(fx.age / time);
@@ -771,6 +777,13 @@ namespace ChessFight.RagdollLab
                 Vector3 foot = p - rot * (Vector3.up * (0.24f * S));   // turning round its middle
                 CmPlace(body, foot, rot, Vector3.one * S);
                 CmPlace(cork, foot, rot, Vector3.one * S);
+                // The glass catches the light as it turns: a twinkle riding the bottle now and then.
+                if (holy != null && fx.age >= nextGlint && t < 0.85f)
+                {
+                    nextGlint = fx.age + 0.3f;
+                    var who = body;
+                    kit.Glint(p, 0.3f, holy.Value.sparkle, 0f, 0.3f, () => who.t.position + who.t.rotation * (Vector3.up * (0.24f * S)) + Vector3.up * 0.1f);
+                }
                 return true;
             });
             f.props.Add(body);
@@ -783,6 +796,11 @@ namespace ChessFight.RagdollLab
             if (kit == null) return;
             Vector3 at = Ground(e.at) + Vector3.up * 0.012f;
             float radius = Mathf.Max(0.3f, e.size), seconds = lasts > 0f ? lasts : Params != null ? Params.waterSeconds : 4f;
+            if (HolyOf(e.by) is HolyWater holy)
+            {
+                HolyPuddle(e.by, holy, at, radius, seconds);
+                return;
+            }
             // The bottle breaks: a splash of drops and a pop of water.
             kit.Drops(at + Vector3.up * 0.3f, Vector3.up, CmWater, 6, 6f);
             CmFlash(at + Vector3.up * 0.3f, 0.55f, 8, CmWater);

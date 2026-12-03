@@ -331,7 +331,12 @@ namespace ChessFight.RagdollLab
             var by = e.by;
             if (e.count == 0)
             {
-                if (by != null) CmStreak(by, S3Colors(by), Mathf.Max(0.15f, e.size) + 0.1f, 0.2f, 0.16f);
+                // R996: the dash's tail keeps the knight's bronze, its core the team's (as it was, ebony for black).
+                if (by != null)
+                {
+                    var bronze = S3Colors(by);
+                    CmStreak(by, bronze, Mathf.Max(0.15f, e.size) + 0.1f, 0.2f, 0.16f, TeamCore(by, bronze.light));
+                }
                 CmPoof(e.at + Vector3.up * 0.1f, CmDust, 3, 0.4f, 0.2f, 0.3f, 0.2f);
                 UltClip(UltClipId.Whoosh, 0.7f * lvl, 1.5f);
                 return;
@@ -951,7 +956,9 @@ namespace ChessFight.RagdollLab
                     UltClip(UltClipId.Riser, 0.8f * lvl, 1.3f);
                     const int N = 10;
                     var rays = new Kit.Strip[N];
-                    for (int i = 0; i < N; i++) rays[i] = new Kit.Strip(kit, CmGold) { core = Color.white, coreShare = 0.5f, inkShare = 0.15f };
+                    // R996: the rays' core in her team's colour (white, ebony).
+                    var rayCore = TeamCore(by, Color.white);
+                    for (int i = 0; i < N; i++) rays[i] = new Kit.Strip(kit, CmGold) { core = rayCore, coreShare = 0.5f, inkShare = 0.15f };
                     var pts = new List<Vector3>(2);
                     float nextFlash = 0f;
                     var f = kit.Run(glow, (fx, d) =>
@@ -1000,7 +1007,8 @@ namespace ChessFight.RagdollLab
             Vector3 c = by.bodies[(int)BodyId.Chest].position, feet = by.FeetPoint;
             CmFlash(c, 1.4f, 10, CmGold);
             CmFlash(c, 0.9f, 7);
-            kit.FlashRing(Ground(feet) + Vector3.up * 0.05f, range, CmGold);
+            // R996: the ring in her team's dress (ivory and silver, ebony and gold), red-striped where it is aimed at me.
+            TeamFlashRing(Ground(feet) + Vector3.up * 0.05f, range, by, CmGold);
             kit.HalfRing(c, Vector3.up, CmGold, 1.2f, 0.25f);
             CmPoof(c, CmGold, 12, range * 0.35f, 0.55f, 0.6f, 0.5f);
             CmPoof(c, CmWhite, 8, range * 0.25f, 0.45f, 0.5f, 0.6f);
@@ -1017,9 +1025,13 @@ namespace ChessFight.RagdollLab
             var vel = new Vector3[N];
             var pos = new Vector3[N];
             var spinAxis = new Vector3[N];
+            // R996: six pieces in her team's paint (ivory, ebony) and the first a gold crown, the same for both teams.
+            bool dressed = Dress(by) != null;
+            if (dressed) p = TeamPaint(by, p);
             for (int i = 0; i < N; i++)
             {
-                chunks[i] = CmProp(i % 2 == 0 ? kit.meshBall : S4CapMesh(), i == 0 ? CmGold : p, "Queen chunk", 0.012f);
+                chunks[i] = dressed && i == 0 ? CmProp(S4CrownMesh(), BQueen, "Queen crown chunk", 0.012f)
+                    : CmProp(i % 2 == 0 ? kit.meshBall : S4CapMesh(), i == 0 ? CmGold : p, "Queen chunk", 0.012f);
                 float a = (i + Random.value * 0.6f) * Mathf.PI * 2f / N;
                 Vector3 outDir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 lie[i] = FloorBelow(feet + outDir * Random.Range(1f, 1.8f) + Vector3.up * 1.5f, 4f) + Vector3.up * 0.08f;
@@ -1055,8 +1067,12 @@ namespace ChessFight.RagdollLab
                         float t = Mathf.Clamp01(back / 0.3f);
                         at = Vector3.Lerp(pos[i], home, Kit.EaseIn(t)) + Vector3.up * (0.6f * Mathf.Sin(t * Mathf.PI));
                     }
-                    CmPlace(chunks[i], at, Quaternion.AngleAxis(fx.age * 400f, spinAxis[i]), Vector3.one * (i % 2 == 0 ? 0.26f : 0.7f));
+                    // (The crown, 0.14 m round, at three times that: about the size of the balls.)
+                    CmPlace(chunks[i], at, Quaternion.AngleAxis(fx.age * 400f, spinAxis[i]), Vector3.one * (dressed && i == 0 ? 2.6f : i % 2 == 0 ? 0.26f : 0.7f));
                 }
+                // R996: the crown twinkles now and then as it lies there.
+                if (dressed && back < 0f && fx.age > 0.5f && Random.value < d * 2.5f)
+                    kit.Glint(chunks[0].t.position + Vector3.up * 0.35f, 0.34f, BGold);
                 if (back >= 0.3f && !reformed)
                 {
                     // Put together again: a gold pop, and there she is.

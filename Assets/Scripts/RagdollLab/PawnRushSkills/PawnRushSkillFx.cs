@@ -808,7 +808,7 @@ namespace ChessFight.RagdollLab
                 foreach (var other in RagdollPawn.All)
                     if (other != null && other != k && other.Staggered && Flat(other.Hips.position - g).magnitude <= radius + 0.5f)
                     {
-                        kit.FlashBody(other, p.main);
+                        kit.FlashBody(other, FlashOf(p));
                         any = true;
                     }
                 if (any) HitStop(3f * Frame);

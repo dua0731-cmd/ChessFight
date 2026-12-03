@@ -10,7 +10,13 @@ param(
     [switch]$Clean,
     [string]$Clips = '',
     [switch]$NoVideo,
-    [int]$Limit = 900
+    [int]$Limit = 900,
+    # R996 (the teams' looks): the frames' folder under the project (default Logs/FxSheets), P1's team (white, black;
+    # default the lab's own, white) and whose screen the effects draw for (self, enemy: a staged dummy on the other
+    # team, spectator: nobody's).
+    [string]$Folder = 'Logs/FxSheets',
+    [string]$Team = '',
+    [string]$View = ''
 )
 # Films the skills' effects (PawnRushFxSheet) in a batch-mode Unity on this project, with a graphics device: every frame
 # of each shot (30 a second of game time, 960 x 540, captioned) in Logs/FxSheets/<shot>/, a contact sheet
@@ -26,13 +32,15 @@ $mine = $root.Replace('\', '/').ToLowerInvariant()
 $open = Get-CimInstance Win32_Process -Filter "Name = 'Unity.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -and $_.CommandLine.Replace('\', '/').ToLowerInvariant().Contains($mine) }
 if ($open) { throw "A Unity editor has this project open (pid $($open.ProcessId -join ', ')); close it first." }
-$out = Join-Path $root 'Logs/FxSheets'
+$out = Join-Path $root $Folder
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 $log = Join-Path $root 'Logs/fxsheets_unity.log'
 $arguments = @('-batchmode', '-projectPath', "`"$root`"", '-executeMethod', 'ChessFight.RagdollLab.Editor.PawnRushFxSheetBatch.Run',
                '-fxShots', $Shots, '-fxOut', "`"$out`"", '-logFile', "`"$log`"")
 if ($Note) { $arguments += @('-fxNote', "`"$Note`"") }
 if ($Clean) { $arguments += '-fxClean' }
+if ($Team) { $arguments += @('-fxTeam', $Team) }
+if ($View) { $arguments += @('-fxView', $View) }
 $arguments += @('-fxLimit', "$Limit")
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru

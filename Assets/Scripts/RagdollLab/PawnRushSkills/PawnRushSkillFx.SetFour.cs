@@ -44,7 +44,7 @@ namespace ChessFight.RagdollLab
         static readonly Kit.Palette CmShoe = new Kit.Palette("#4A3426", "#7A5A44", "#2E2018", "#120A06");
         static readonly Color BubbleInk = Kit.Hex("#1B2340");
 
-        sealed class CcLook { public RagdollPawn who; public Cc4 kind; public float until; }
+        sealed class CcLook { public RagdollPawn who, by; public Cc4 kind; public float until; }
         sealed class Brick4Fx { public RagdollPawn by, on; public Vector3 at, pos; public float born, delay, fall, landed; public int state; }
         sealed class Pit4Fx { public RagdollPawn by; public Vector3 at; public float until; public int state; }
         sealed class Crown4Fx { public RagdollPawn by, on; public Vector3 from, to; public float born, flight, landed, until; public int state; }
@@ -278,7 +278,7 @@ namespace ChessFight.RagdollLab
             }
             if (kind == Cc4.None) return;
             float seconds = Mathf.Max(0.2f, e.size);
-            var look = new CcLook { who = who, kind = kind, until = Clock + seconds };
+            var look = new CcLook { who = who, by = e.by, kind = kind, until = Clock + seconds };
             ccLooks[who] = look;
             switch (kind)
             {
@@ -468,18 +468,20 @@ namespace ChessFight.RagdollLab
         void CcBound(CcLook look, float lvl)
         {
             var who = look.who;
+            // R996: tied with the binder's team rope (bleached hemp, tarred black with a gold thread).
+            var rope = TeamRope(look.by, CmRope);
             UltClip(UltClipId.Tap, 0.6f * lvl, 0.8f);
-            CmPoof(who.FeetPoint + Vector3.up * 0.1f, CmRope, 4, 0.45f, 0.22f, 0.35f, 0.2f);
-            var loop1 = CmProp(kit.meshTorus, CmRope, "Bound rope", 0.015f);
-            var loop2 = CmProp(kit.meshTorus, CmRope, "Bound rope", 0.015f);
-            var knot = CmProp(kit.meshBall, CmRope, "Bound knot", 0.012f);
+            CmPoof(who.FeetPoint + Vector3.up * 0.1f, rope, 4, 0.45f, 0.22f, 0.35f, 0.2f);
+            var loop1 = CmProp(kit.meshTorus, rope, "Bound rope", 0.015f);
+            var loop2 = CmProp(kit.meshTorus, rope, "Bound rope", 0.015f);
+            var knot = CmProp(kit.meshBall, rope, "Bound knot", 0.012f);
             var f = kit.Run(Mathf.Max(0.3f, look.until - Clock) + 0.4f, (fx, d) =>
             {
                 if (who == null) return false;
                 float gone = Clock - look.until;
                 if (gone > 0.2f)
                 {
-                    CmPoof(who.FeetPoint + Vector3.up * 0.15f, CmRope, 4, 0.5f, 0.2f, 0.35f, 0.3f);
+                    CmPoof(who.FeetPoint + Vector3.up * 0.15f, rope, 4, 0.5f, 0.2f, 0.35f, 0.3f);
                     return false;
                 }
                 float k = GiantScaleOf(who);
@@ -922,7 +924,9 @@ namespace ChessFight.RagdollLab
             float seconds = Mathf.Max(0.3f, e.size);
             var mesh = SkillMeshes.Piece(PieceKind.Bishop);
             float tall = Mathf.Max(0.05f, mesh.bounds.size.y);
-            var mini = CmProp(mesh, Kit.Bishop, "Sermon bishop", 0.012f);   // (purple: it reads on any floor)
+            // R996 (design §4-3): the caster's team's bishop - ivory inked navy, ebony inked gold - or the old purple (no team).
+            bool dressed = Dress(e.by) != null;
+            var mini = CmProp(mesh, TeamPaint(e.by, Kit.Bishop), "Sermon bishop", dressed ? 0.016f : 0.012f);
             Bubble4 blah = font != null ? MakeBubble("블라블라~", 0.14f) : null, ahem = font != null ? MakeBubble("어흠!", 0.14f) : null;
             Vector3 from = e.at;
             float born = Clock;
@@ -952,6 +956,7 @@ namespace ChessFight.RagdollLab
                     {
                         sat = true;
                         CmPoof(seat, CmWhite, 3, 0.25f, 0.12f, 0.3f, 0.2f);
+                        if (dressed) kit.Glint(seat + Vector3.up * (0.3f * k), 0.24f, TeamMetal(e.by, BGold));
                     }
                     // Preaching: bobbing and leaning in.
                     at = seat + Vector3.up * (0.03f * Mathf.Abs(Mathf.Sin(t * 9f)));
@@ -1249,10 +1254,12 @@ namespace ChessFight.RagdollLab
             float range = Mathf.Max(1f, e.size), cone = Params != null ? Params.shoutCone : 90f;
             Vector3 at = e.at, dir = FlatDir(e.dir);
             var col = S3Colors(by);
+            // R996: the waves' core in her team's colour (white, ebony).
+            var waveCore = TeamCore(by, Color.white);
             for (int w = 0; w < 3; w++)
             {
                 float delay = w * 0.09f;
-                var wave = new Kit.Strip(kit, col) { core = Color.white, coreShare = 0.4f, inkShare = 0.22f };
+                var wave = new Kit.Strip(kit, col) { core = waveCore, coreShare = 0.4f, inkShare = 0.22f };
                 var pts = new List<Vector3>(13);
                 var f = kit.Run(delay + 0.45f, (fx, d) =>
                 {

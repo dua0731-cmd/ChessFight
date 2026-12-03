@@ -233,6 +233,20 @@ namespace ChessFight.RagdollLab
                     t.Floor(at, face, Vector2.one * (sq * pop));
                     t.shape = 0f;
                     t.round = 0.08f;
+                    // R996 (design §4-1): in the pawn's team's dress - an empty square faint, a taken one solid with its
+                    // metal line beating - the red rim and stripes on the screens of the side it aims at (beating too).
+                    if (TeamMark(t, by, 1f, taken ? 0.75f : 0.18f))
+                    {
+                        if (taken)
+                        {
+                            float beat = 0.5f + 0.5f * Mathf.Sin(fx.age * 18f);
+                            t.bevelWidth = 0.035f + 0.035f * beat;
+                            if (kit.Threat(by)) t.rimWidth = 0.13f + 0.06f * beat;
+                        }
+                        t.fade = 1f - outk;
+                        t.Apply();
+                        continue;
+                    }
                     t.fill = taken ? Kit.A(CmRed.main, 0.78f) : Kit.A(side.main, 0.18f);
                     t.ink = taken ? Kit.A(CmRed.ink, 1f) : Kit.A(side.ink, 0.7f);
                     t.inkWidth = taken ? 0.05f + 0.035f * (0.5f + 0.5f * Mathf.Sin(fx.age * 18f)) : 0.035f;
@@ -264,8 +278,12 @@ namespace ChessFight.RagdollLab
             UltClip(UltClipId.Crack, 0.6f * lvl, 1.4f);
             // A big "x" (the capture's mark) on the square it was hit on, 0.6 s.
             Vector3 cell = Ground((who != null ? who.FeetPoint : at) + Vector3.up * 0.6f) + Vector3.up * 0.06f;
-            var a = CmProp(kit.RoundBox(new Vector3(0.18f, 0.06f, 1.3f), 0.04f), CmRed, "Capture x", 0.016f);
-            var b = CmProp(kit.RoundBox(new Vector3(0.18f, 0.06f, 1.3f), 0.04f), CmRed, "Capture x", 0.016f);
+            // R996 (design §4-1): the X in the pawn's team's paint (ivory inked navy, ebony inked gold) with a twinkle of
+            // its metal; the old red for a piece of no team.
+            var xPaint = TeamPaint(by, CmRed);
+            var a = CmProp(kit.RoundBox(new Vector3(0.18f, 0.06f, 1.3f), 0.04f), xPaint, "Capture x", 0.016f);
+            var b = CmProp(kit.RoundBox(new Vector3(0.18f, 0.06f, 1.3f), 0.04f), xPaint, "Capture x", 0.016f);
+            if (Dress(by) != null) kit.Glint(cell + Vector3.up * 0.3f, 0.42f, TeamMetal(by, BGold), 0.08f);
             var f = kit.Run(0.6f, (fx, d) =>
             {
                 float s = Kit.Pop(fx.age, 1.15f, 0.2f) * (1f - Mathf.Clamp01((fx.age - 0.45f) / 0.15f));
@@ -379,10 +397,12 @@ namespace ChessFight.RagdollLab
             var look = new JyRopeLook { phase = 0 };
             jyRopes[by] = look;
             float spin = Params != null ? Mathf.Max(0.1f, Params.jyRopeSpin) : 1f;
-            var coil = CmProp(kit.meshTorus, HempRope, "Rope coil", 0.012f);
-            var knot = CmProp(kit.meshBall, HempRope, "Rope knot", 0.014f);
-            var span = new RopeSpan(this, "Rope line", 0.07f, 0.016f);   // (STAGING_REVIEW 공1: 7 cm, inked, its twist seen)
-            var ribbon = new Kit.Strip(kit, HempRope) { core = HempRope.light, coreShare = 0.4f, inkShare = 0.2f };
+            // R996 (design §4-1): the pawn's team's rope - bleached hemp, tarred black inked gold - or the natural hemp.
+            var rope = TeamRope(by, HempRope);
+            var coil = CmProp(kit.meshTorus, rope, "Rope coil", 0.012f);
+            var knot = CmProp(kit.meshBall, rope, "Rope knot", 0.014f);
+            var span = new RopeSpan(this, "Rope line", 0.07f, 0.016f, rope);   // (STAGING_REVIEW 공1: 7 cm, inked, its twist seen)
+            var ribbon = new Kit.Strip(kit, rope) { core = rope.light, coreShare = 0.4f, inkShare = 0.2f };
             var pts = new List<Vector3>(24);
             bool flashed = false;
             int bounces = 0;
@@ -688,7 +708,7 @@ namespace ChessFight.RagdollLab
                         WantPose(by, Quaternion.AngleAxis(360f * Mathf.SmoothStep(0f, 1f, fx.age / dive), right), true);
                         return true;
                     });
-                    CmStreak(by, CmShoe, dive + 0.1f, 0.24f, 0.2f);
+                    CmStreak(by, CmShoe, dive + 0.1f, 0.24f, 0.2f, TeamCore(by, CmShoe.light));
                     break;
                 }
                 case 4:
@@ -705,20 +725,25 @@ namespace ChessFight.RagdollLab
                 }
                 case 5:
                 {
-                    // The fork: a black and gold ring out along the floor to its radius.
+                    // The fork: a black and gold ring out along the floor to its radius. R996: in the knight's team metal
+                    // (polished silver, polished gold), a bright line round it, the team's dark ink.
                     float r = Mathf.Max(0.5f, e.size);
                     Vector3 c = Ground(e.at + Vector3.up * 0.3f) + Vector3.up * 0.04f;
                     var ring = new Kit.Tile(kit, "Fork ring");
+                    bool dressed = Dress(by) != null;
+                    var metal = TeamMetal(by, CmShoe);
+                    Color forkInk = !dressed ? CmShoe.ink : by.Team == ChessFight.Gameplay.Teams.Black ? TEbony.deep : BNavy;
                     var f = kit.Run(0.55f, (fx, d) =>
                     {
                         float t = fx.age / 0.55f, grow = Kit.EaseOut(Mathf.Clamp01(t / 0.6f));
                         ring.Floor(c, Vector3.forward, Vector2.one * (2f * r * Mathf.Max(0.05f, grow)));
                         ring.shape = 1f;
                         ring.inner = 0.86f;
-                        ring.fill = Kit.A(CmShoe.main, 0.9f);
-                        ring.core = Kit.A(CmGold.main, 0.95f);
+                        ring.fill = Kit.A(metal.main, 0.9f);
+                        ring.metal = dressed ? 1f : 0f;
+                        ring.core = Kit.A(dressed ? metal.light : CmGold.main, 0.95f);
                         ring.coreWidth = 0.05f;
-                        ring.ink = Kit.A(CmShoe.ink, 1f);
+                        ring.ink = Kit.A(forkInk, 1f);
                         ring.inkWidth = 0.04f;
                         ring.rim = Color.clear;
                         ring.stripe = Color.clear;
@@ -731,7 +756,7 @@ namespace ChessFight.RagdollLab
                     break;
                 }
                 case 6:
-                    JyShackleFx(e.target, Mathf.Max(0.3f, e.size));
+                    JyShackleFx(e.target, Mathf.Max(0.3f, e.size), by);
                     UltClip(UltClipId.Capture, 0.45f * lvl, 1.6f, 0.06f);
                     break;
                 case 8:
@@ -743,7 +768,8 @@ namespace ChessFight.RagdollLab
                     if (by != null && jyMarks.TryGetValue(by, out var list)) list.Clear();
                     JyFloorMarkOff(by);
                     Vector3 c = Ground(e.at + Vector3.up * 0.3f) + Vector3.up * 0.03f;
-                    var shoe = CmProp(SkillMeshes.Horseshoe(), CmShoe, "Landing shoe", 0.012f);
+                    // R996: in the knight's team metal (silver, gold), twinkling as it lands.
+                    var shoe = CmProp(SkillMeshes.Horseshoe(), TeamMetal(by, CmShoe), "Landing shoe", 0.012f);
                     var f = kit.Run(1.2f, (fx, d) =>
                     {
                         float s = Kit.Pop(fx.age, 1.15f, 0.2f) * (1f - Mathf.Clamp01((fx.age - 0.9f) / 0.3f));
@@ -751,6 +777,12 @@ namespace ChessFight.RagdollLab
                         return true;
                     });
                     f.props.Add(shoe);
+                    if (Dress(by) != null)
+                    {
+                        Vector3 side = Vector3.Cross(Vector3.up, FlatDirOr(e.dir));
+                        kit.Glint(c + side * 0.22f + Vector3.up * 0.2f, 0.36f, TeamMetal(by, BGold), 0.08f);
+                        kit.Glint(c - side * 0.2f + Vector3.up * 0.16f, 0.26f, TeamMetal(by, BGold), 0.2f);
+                    }
                     CmPoof(c + Vector3.up * 0.1f, CmDust, 2, 0.4f, 0.24f, 0.4f, 0.2f);
                     UltClip(UltClipId.Tap, 0.6f * lvl, 1.3f);   // ("착")
                     break;
@@ -770,7 +802,9 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A gold horseshoe lying on the floor at the mark, a red ring round it the stomp's size, beating; it glides
-        /// after the mark as the aim moves and goes with it.</summary>
+        /// after the mark as the aim moves and goes with it. R996: the horseshoe in the knight's team metal (silver, gold)
+        /// and the ring in its team's dress (ivory and silver, ebony and gold: "우리 편이 내려앉을 곳") on every screen
+        /// but the other team's players', who see it red with the red stripes sliding over it ("피해요").</summary>
         void JyFloorMarkFx(RagdollPawn by, Vector3 at, bool on)
         {
             if (by == null) return;
@@ -786,9 +820,11 @@ namespace ChessFight.RagdollLab
             const float lasts = 6f;
             spot.runUntil = Clock + lasts;
             float radius = Params != null ? Params.jyStompRadius : 1.5f;
-            var shoe = CmProp(SkillMeshes.Horseshoe(), CmShoeGold, "Stomp floor mark", 0.02f);
+            bool dressed = Dress(by) != null;
+            var shoe = CmProp(SkillMeshes.Horseshoe(), TeamMetal(by, CmShoeGold), "Stomp floor mark", 0.02f);
             var holes = CmProp(SkillMeshes.HorseshoeHoles(), CmIron, "Stomp floor mark holes", 0.004f);
             var ring = new Kit.Tile(kit, "Stomp floor ring");
+            float nextGlint = 0.3f;
             var f = kit.Run(lasts, (fx, dt) =>
             {
                 if (by == null || !spot.on)
@@ -804,6 +840,21 @@ namespace ChessFight.RagdollLab
                 CmPlace(holes, c + Vector3.up * 0.01f, lie, new Vector3(0.75f, 0.15f, 0.75f) * Mathf.Max(0.02f, pop));
                 ring.Floor(c, Vector3.forward, Vector2.one * (2f * radius * beat * Mathf.Max(0.05f, pop)));
                 ring.shape = 1f;
+                ring.fade = 1f;
+                if (dressed)
+                {
+                    // Aimed at me a wider band, so the stripes show between its red rims.
+                    bool threat = kit.Threat(by);
+                    ring.inner = threat ? 0.7f : 0.84f;
+                    TeamMark(ring, by, 1f, 0.75f);
+                    ring.Apply();
+                    if (fx.age >= nextGlint)
+                    {
+                        nextGlint = fx.age + Random.Range(0.45f, 0.8f);
+                        kit.Glint(c + Vector3.up * 0.25f + Random.insideUnitSphere * 0.12f, 0.3f, TeamMetal(by, BGold));
+                    }
+                    return true;
+                }
                 ring.inner = 0.84f;
                 ring.fill = Kit.A(CmRed.main, 0.6f);
                 ring.core = Kit.A(CmRed.light, 0.5f);
@@ -812,7 +863,6 @@ namespace ChessFight.RagdollLab
                 ring.inkWidth = 0.04f;
                 ring.rim = Color.clear;
                 ring.stripe = Color.clear;
-                ring.fade = 1f;
                 ring.Apply();
                 return true;
             });
@@ -897,10 +947,11 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>The fork's shackle: a horseshoe-shaped iron round its ankles, staked into the floor, as long as it is tied.</summary>
-        void JyShackleFx(RagdollPawn who, float seconds)
+        void JyShackleFx(RagdollPawn who, float seconds, RagdollPawn by = null)
         {
             if (who == null) return;
-            var shoe = CmProp(SkillMeshes.Horseshoe(), CmShoe, "Fork shackle", 0.014f);
+            // R996: in the knight's team metal (silver, gold).
+            var shoe = CmProp(SkillMeshes.Horseshoe(), TeamMetal(by, CmShoe), "Fork shackle", 0.014f);
             var f = kit.Run(seconds, (fx, d) =>
             {
                 if (who == null) return false;

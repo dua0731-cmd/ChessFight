@@ -51,9 +51,10 @@ namespace ChessFight.RagdollLab
 
         /// <summary>A rope prop: the rope's own material (the kit's if Skill Rope is missing), its dark brown ink edge; R142: it
         /// casts a shadow.</summary>
-        Kit.Prop RopeProp(Mesh mesh, string name, float inkWidth = 0.008f)
+        Kit.Prop RopeProp(Mesh mesh, string name, float inkWidth = 0.008f, Kit.Palette? colors = null)
         {
-            var prop = new Kit.Prop(kit, mesh, HempRope, name, null, matRope) { inkWidth = inkWidth };
+            // (R996: <paramref name="colors"/>, a team's rope - TeamRope - instead of the natural hemp)
+            var prop = new Kit.Prop(kit, mesh, colors ?? HempRope, name, null, matRope) { inkWidth = inkWidth };
             CastShadow(prop);
             return prop;
         }
@@ -145,12 +146,12 @@ namespace ChessFight.RagdollLab
             Vector3 builtFrom, builtTo;
             float builtSag = -1f;
 
-            public RopeSpan(PawnRushSkillFx fx, string name, float thick = RopeThick, float ink = 0.008f)
+            public RopeSpan(PawnRushSkillFx fx, string name, float thick = RopeThick, float ink = 0.008f, Kit.Palette? colors = null)
             {
                 mesh = new Mesh { name = name };
                 mesh.MarkDynamic();
                 this.thick = thick;
-                prop = fx.RopeProp(mesh, name, ink);
+                prop = fx.RopeProp(mesh, name, ink, colors);
                 prop.Show(false);
             }
 
