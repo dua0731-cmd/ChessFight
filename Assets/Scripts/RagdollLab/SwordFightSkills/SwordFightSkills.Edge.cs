@@ -876,7 +876,8 @@ namespace ChessFight.RagdollLab
         void Fling(SwordFightSkills other, Vector3 push, string cause, SfFxKind kind, float size)
         {
             var target = other.Pawn;
-            target.TakeHit(push, S.knockdownSeconds, 0f, true);
+            // R995: weight-free, like every skill push (SwordFightPawn.SameFall).
+            target.TakeHit(push * SwordFightPawn.SameFall(target), S.knockdownSeconds, 0f, true);
             other.Fighter.StopCombat();
             other.pinLeft = 0f;
             other.struckLeft = 0f;

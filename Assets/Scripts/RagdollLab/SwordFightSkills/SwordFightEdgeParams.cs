@@ -37,12 +37,12 @@ namespace ChessFight.RagdollLab
         [Tooltip("착지할 자리: 가장자리에서 안쪽으로 (m)")]
         public float kingLandIn = 1.5f;
         public float kingLandRadius = 2f;
-        public float kingLandPush = 2f;
+        public float kingLandPush = 2.79f;   // R995: was 2; (2) 3 x 0.93
         [Tooltip("칼을 박을 수 있는 가장자리까지의 거리 (m)")]
         public float kingReach = 3f;
 
         [Header("퀸 · 체크메이트 일섬")]
-        public float queenCooldown = 15f;
+        public float queenCooldown = 12f;   // R995: was 15
         [Tooltip("가장자리 구역의 적이 이 거리 안에 있으면 씀 (m)")]
         public float queenRange = 5f;
         [Tooltip("금색 선이 그어져 있는 예고 시간")]

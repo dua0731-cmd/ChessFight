@@ -610,7 +610,9 @@ namespace ChessFight.RagdollLab
             // with the body turning through it. 10-25 (승규 님: "퀸 너무 까딱까딱 거려 좀 멋있게"): it was drawn back behind
             // the shoulder, into the head, and the body check threw it from side to side; now it is raised high and upright
             // beside the head (its pommel hangs down the body's side, clear of it) and the body turns through the cut.
-            Windup = .12f, Active = .18f, Recovery = .38f,
+            // R995 (승규 님 12-03: "기물 베기 속도 약간 빠르게"): .12 / .18 / .38 (0.68 s) -> .10 / .18 / .32 (0.60 s); the blade
+            // pass keeps its length so the cut's reach and hit window stay the same, only the raise and the recovery shorten.
+            Windup = .10f, Active = .18f, Recovery = .32f,
             Keys = Arc(new Vector3(.6f, 1f, 0f), 100f, -65f, 8), TwistUp = 15f, TwistThrough = -20f, LeanIn = 12f, LeanBack = -4f,
             BodyUp = 0f, BodyThrough = -45f,
         };

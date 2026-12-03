@@ -112,7 +112,7 @@ namespace ChessFight.RagdollLab
                 {
                     // Head-on: both bounce, the pawn staggers (a 0-second knockdown is a stagger) and its steps are over.
                     Pawn.StopDash(0f);
-                    other.Pawn.TakeHit(pawnDir * S.pawnBounce, 0f, 0f, false);
+                    other.Pawn.TakeHit(pawnDir * S.pawnBounce * SwordFightPawn.SameFall(other.Pawn), 0f, 0f, false);   // R995: weight-free
                     Pawn.TakeHit(-pawnDir * S.pawnBounce, 0f, 0f, false);
                     Raise(SfFxKind.PawnBounce, other.Pawn, at, pawnDir, S.pawnBounce);
                     Say($"{Pawn.DisplayName} ↔ {other.Pawn.DisplayName}: 정면으로 부딪혀 튕김");
@@ -120,7 +120,7 @@ namespace ChessFight.RagdollLab
                     return;
                 }
                 Vector3 away = to.sqrMagnitude > 1e-4f ? to.normalized : pawnDir;
-                other.Pawn.TakeHit(away * S.pawnPush + Vector3.up * S.pawnPushUp, S.knockdownSeconds, 0f, true);
+                other.Pawn.TakeHit((away * S.pawnPush + Vector3.up * S.pawnPushUp) * SwordFightPawn.SameFall(other.Pawn), S.knockdownSeconds, 0f, true);   // R995: weight-free
                 other.Fighter.StopCombat();
                 if (other.Stage != SfStage.None) { other.Clear(); other.StartCooldown(); }
                 Raise(SfFxKind.PawnHit, other.Pawn, at, away, S.pawnPush);
