@@ -16,11 +16,13 @@ namespace ChessFight.Game
     public static class GameProbes
     {
         public static bool On = true;
-        /// <summary>How many probes at most, how far apart (m), each one's box (m) and resolution.</summary>
+        /// <summary>How many probes at most, how far apart (m), each one's box (m) and resolution. JY's rollback
+        /// (2026-12-02): laying one costs a weak chip about six frames of 7 to 28 ms, and one every 26 m was a hitch every
+        /// few seconds of running; now a box apart (the boxes just meet) and half the resolution.</summary>
         public static int Count = 6;
-        public static float Spacing = 26f;
+        public static float Spacing = 60f;
         public static Vector3 Box = new Vector3(64f, 36f, 64f);
-        public static int Resolution = 256;
+        public static int Resolution = 128;
 
         static readonly List<ReflectionProbe> probes = new List<ReflectionProbe>();
         static bool switched, realtime0;
@@ -115,6 +117,9 @@ namespace ChessFight.Game
             {
                 if (Time.realtimeSinceStartup < next) return;
                 next = Time.realtimeSinceStartup + .5f;
+                // Not on the loading screen's tour (RoundPrewarm): it stands one frame at each spot, and a probe drawn a face a
+                // frame would mix several places' light - and then be kept.
+                if (ZoneLight.Instant) return;
                 if (!Wanted)
                 {
                     foreach (var p in probes)

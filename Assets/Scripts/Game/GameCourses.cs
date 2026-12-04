@@ -59,6 +59,12 @@ namespace ChessFight.Game
         }
 
         public static bool On = true;
+        /// <summary>The day halls' vignettes times this (a section that lights itself, the night observatory, keeps its
+        /// own). JY's rollback (2026-12-02): no darkened edges in a day hall; 1 is as the looks were made.</summary>
+        public static float VignetteScale = 0f;
+        /// <summary>The day halls' exposure and saturation over their looks' (JY's rollback: the outdoors' grade went up by
+        /// .45 and 12, and a hall must not read as a dim room next to it).</summary>
+        public static float ExposureLift = .3f, SaturationLift = 6f;
         /// <summary>Metres out of a section's box over which its look fades (then eased over about a second).</summary>
         public static float Blend = 12f;
         const int Priority = 25;
@@ -110,7 +116,7 @@ namespace ChessFight.Game
             volume.priority = Priority;
             volume.weight = 0f;
             place.shaftsOnly = !grade;
-            place.profile = Profile(look, grade);
+            place.profile = Profile(look, grade, !light);
             volume.sharedProfile = place.profile;
             place.volume = volume;
 #endif
@@ -118,8 +124,9 @@ namespace ChessFight.Game
         }
 
 #if CF_URP
-        /// <summary>A look's grade and shafts over GameGrade's (only what a look changes); grade false: the shafts alone.</summary>
-        public static VolumeProfile Profile(Look look, bool grade = true)
+        /// <summary>A look's grade and shafts over GameGrade's (only what a look changes); grade false: the shafts alone;
+        /// ownLight: a section that lights itself keeps the look's numbers as they are.</summary>
+        public static VolumeProfile Profile(Look look, bool grade = true, bool ownLight = false)
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.name = look.Name;
@@ -132,15 +139,15 @@ namespace ChessFight.Game
                 return profile;
             }
             var adjust = profile.Add<ColorAdjustments>(false);
-            adjust.postExposure.Override(look.Exposure);
+            adjust.postExposure.Override(look.Exposure + (ownLight ? 0f : ExposureLift));
             adjust.contrast.Override(look.Contrast);
-            adjust.saturation.Override(look.Saturation);
+            adjust.saturation.Override(look.Saturation + (ownLight ? 0f : SaturationLift));
             var bloom = profile.Add<Bloom>(false);
             bloom.intensity.Override(look.BloomIntensity);
             bloom.threshold.Override(look.BloomThreshold);
             if (look.BloomScatter >= 0f) bloom.scatter.Override(look.BloomScatter);
             if (look.BloomTint != Color.white) bloom.tint.Override(look.BloomTint);
-            profile.Add<Vignette>(false).intensity.Override(look.Vignette);
+            profile.Add<Vignette>(false).intensity.Override(look.Vignette * (ownLight ? 1f : VignetteScale));
             if (look.Temperature != 0f || look.Tint != 0f)
             {
                 var balance = profile.Add<WhiteBalance>(false);
@@ -169,7 +176,7 @@ namespace ChessFight.Game
             {
                 if (p.volume == null) continue;
                 if (p.profile != null) Object.Destroy(p.profile);
-                p.profile = Profile(p.look, !p.shaftsOnly);
+                p.profile = Profile(p.look, !p.shaftsOnly, p.zone == null);
                 p.volume.sharedProfile = p.profile;
             }
 #endif

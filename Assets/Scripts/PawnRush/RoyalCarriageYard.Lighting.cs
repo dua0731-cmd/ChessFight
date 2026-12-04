@@ -22,8 +22,8 @@ namespace ChessFight.PawnRush
     //   haze               linear fog in the sky's horizon colour: the far palace and towers step back
     //   sky                the scene's sky (the Pawn Rush sky or Unity's default) as a copy: fewer clouds, the sun's
     //                      glow where the sun is
-    //   grade              ZoneGrade (Game): a touch more contrast and colour on the clay, cool shadows, warm highlights,
-    //                      a softer, warmer bloom, a light vignette - over GameLook's, so the 빛 번짐 switch still wins
+    //   grade              ZoneGrade (Game): a touch more contrast and colour on the clay, cool shadows, a faint bloom (JY
+    //                      12-02: neutral, no vignette) - over GameLook's, so the 빛 번짐 switch still wins
     //   reflection probes  one box per zone, drawn once 2.5 s after the build (the water and the gold trims)
     //   lamps              a point light in each lamp post's and storage shed's lamp, one at each coach's lamps that goes
     //                      amber / red with them, one at each loft hoist's lamp (green / amber / red); and any torches,
@@ -74,14 +74,17 @@ namespace ChessFight.PawnRush
             [Tooltip("The Pawn Rush sky's cloud cover in the yard (the concept: a few soft clouds)")]
             [Range(0f, 1f)] public float clouds = .36f;
 
+            // JY's rollback (2026-12-02): no yellow cast (temperature 5, a warm filter, warm highlights and bloom) and no dark edges
+            // (vignette .14); exposure .6 and contrast 9 were for the ACES tonemapper this map no longer has. New names on
+            // purpose: a prefab imported before keeps the old fields' defaults until it is imported again.
             [Header("Grade (over the game's own)")]
-            public float exposure = .6f;
-            [Range(-100f, 100f)] public float contrast = 9f, saturation = 10f;
-            [Range(-100f, 100f)] public float temperature = 5f;
-            public Color filter = new Color(1f, .985f, .955f);
-            public float bloomThreshold = 1.05f, bloomIntensity = .8f;
+            public float gradeExposure = .45f;
+            [Range(-100f, 100f)] public float gradeContrast = 20f, gradeSaturation = 18f;
+            [Range(-100f, 100f)] public float gradeTemperature = 0f;
+            public Color gradeFilter = Color.white;
+            public float bloomThreshold = 1.05f, gradeBloom = .3f;
             [Range(0f, 1f)] public float bloomScatter = .55f;
-            [Range(0f, 1f)] public float vignette = .14f;
+            [Range(0f, 1f)] public float gradeVignette = 0f;
 
             [Header("Reach and quality")]
             // R734: 14 -> 24 m, the change spread over the corridor and the next room's first stretch instead of the corridor
@@ -135,11 +138,11 @@ namespace ChessFight.PawnRush
 
             var grade = ZoneGrade.Add(rig, "Royal Carriage Yard grade", new ZoneGrade.Look
             {
-                exposure = s.exposure, contrast = s.contrast, saturation = s.saturation, temperature = s.temperature, tint = 0f,
-                filter = s.filter,
-                shadows = new Vector4(.95f, .98f, 1.06f, 0f), highlights = new Vector4(1.04f, 1.01f, .95f, 0f),
-                bloomThreshold = s.bloomThreshold, bloomIntensity = s.bloomIntensity, bloomScatter = s.bloomScatter,
-                bloomTint = new Color(1f, .95f, .86f), vignette = s.vignette, vignetteSmoothness = .45f,
+                exposure = s.gradeExposure, contrast = s.gradeContrast, saturation = s.gradeSaturation,
+                temperature = s.gradeTemperature, tint = 0f, filter = s.gradeFilter,
+                shadows = new Vector4(.97f, .99f, 1.03f, 0f), highlights = new Vector4(1f, 1f, 1f, 0f),
+                bloomThreshold = s.bloomThreshold, bloomIntensity = s.gradeBloom, bloomScatter = s.bloomScatter,
+                bloomTint = Color.white, vignette = s.gradeVignette, vignetteSmoothness = .45f,
             });
 
             var air = rig.AddComponent<YardAtmosphere>();
