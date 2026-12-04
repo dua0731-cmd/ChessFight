@@ -159,7 +159,7 @@ namespace ChessFight.PawnRush
                       + ", 그림자 끈 껍데기 " + shell + "개 — 카메라가 금고실 안일 때만");
         }
 
-        // The scene's sun (ZoneLight.KeepSun, from JY-gfx: "맵을 진행할수록 해 위치가 변하는 기믹은 없어"); without one, the fields' own way.
+        // The scene's sun (JY-gfx KeepSun: "맵을 진행할수록 해 위치가 변하는 기믹은 없어"); without one, the fields' own way.
         Vector3 SunDirection()
         {
             var sun = ZoneLight.Sun;
@@ -171,7 +171,7 @@ namespace ChessFight.PawnRush
 
         void Look()
         {
-            zone.KeepSun = true;   // the scene's own sun, its way, colour and strength (the fields below are for a scene with none)
+            zone.KeepSun = true;   // JY-gfx: the scene's own sun, its way, colour and strength (the fields below are for a scene with none)
             zone.TurnSun = false;
             zone.SunColor = sunColor;
             zone.SunIntensity = sunIntensity;
