@@ -349,6 +349,8 @@
 - 패치 밖에서 패치를 부르는 코드는 없다 — 패치 기호(`GameGfx` · `GameSky` · `GameGrade` · `GfxMapLights` · `KeepSun` · `CF_SURFACE` 등)를 쓰는 파일은 패치 파일과 위의 훅 파일뿐이다. 사진 · 시간 재기 도구 `GfxShots` · 굽기 `GfxBake` · 재질 변환 메뉴 `GfxConvert`도 같이 빠진다.
 - 롤백 뒤 확인: 같은 두 PC로 소드 파이트(11-24의 388 · 353 fps 근처로 돌아오는지), 대연회장 판과 마차뜰 판(§12-2 표의 자리).
 
+- **R1005(12-04)에 롤백함** — 사용자 "어 그래픽 롤백하고 커밋 푸쉬 해". 위 목록대로 했고, 예외 하나: `ZoneLight.KeepSun`은 금고실 조명(R963 ~)이 쓰고 있어 남겼다(패치 밖에서 패치를 부르는 유일한 곳 — 이 절을 쓴 뒤 생김). `DefaultVolumeProfile.asset`의 빛줄기 항목은 `00510edc`가 아니라 `d180e1ec`가 넣은 것이라 그 전으로 되돌렸다. → [HANDOFF R1005](../../HANDOFF.md) · [VALIDATION R1005](VALIDATION.md).
+
 ## 13. R983에서 고친 것 (12-02)
 
 사용자: "롤백은 트레푸스가 진행하고 고쳐야 할 것들 고쳐". 그래픽 패치 롤백은 트레푸스가 하므로 **패치 파일과 렌더 설정(`PC_RPAsset` · `QualitySettings` · `GraphicsSettings`)은 건드리지 않았다.** 프로토콜 v67 그대로, main에 커밋 · 푸시(12-02, 사용자 "커밋 푸쉬해").
