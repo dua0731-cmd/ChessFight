@@ -72,6 +72,11 @@ Shader "ChessFight/Pawn Rush Garden Clear Water"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
+            // 12-04: the strip of pool water over a weir's crest (RoyalWaterGardenBuilder.CrestWater turns it on in its own
+            // copy of the pool's material). Its UV1.x scales the swell, 1 where it joins the pool and 0 at the brink: the
+            // water is pinned there, and the nappe starting at the brink does not move with the swell. Every other water
+            // is drawn without it, as before.
+            #pragma multi_compile_local _ _CREST_STRIP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
@@ -110,7 +115,13 @@ Shader "ChessFight/Pawn Rush Garden Clear Water"
             float4 _GardenSplashesInfo[16];
             float _GardenSplashesCount;
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct Attributes
+            {
+                float4 positionOS : POSITION; float3 normalOS : NORMAL;
+                #if defined(_CREST_STRIP)
+                    float2 swell : TEXCOORD1;
+                #endif
+            };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -295,6 +306,9 @@ Shader "ChessFight/Pawn Rush Garden Clear Water"
                 float3 nws = TransformObjectToWorldNormal(v.normalOS);
                 // Only the top face swells; the sides of water boxes keep still.
                 float up = saturate(nws.y * 2 - 1);
+                #if defined(_CREST_STRIP)
+                    up *= saturate(v.swell.x);
+                #endif
                 float3 gn;
                 ws += Gerstner(ws.xz, gn) * up;
                 nws = normalize(lerp(nws, gn, up));
