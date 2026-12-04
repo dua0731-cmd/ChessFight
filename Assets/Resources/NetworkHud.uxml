@@ -161,52 +161,58 @@
             <ui:VisualElement name="mode-rail-list" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <!-- The party (10-17, was the bar along the bottom): count, code, AI bots and the ways in and out. -->
-        <ui:VisualElement name="party-card" class="side-card party-card a-panel">
+        <!-- The party (10-17, was the bar along the bottom): count, code, AI bots and the ways in and out.
+             R999 (12-04, "AI 티 안 나게", same as the friends card): the title alone with the count beside it (no
+             "PARTY" kicker, no gold corner rule), the code in a plain box, the bots as one stepper, quiet buttons,
+             leaving the party as a red text button under a hairline. -->
+        <ui:VisualElement name="party-card" class="side-card party-card flat-card a-panel">
             <ui:VisualElement class="row panel-head">
-                <ui:VisualElement class="grow">
-                    <ui:Label text="PARTY" class="a-kicker" />
-                    <ui:Label name="party-count" text="1 / 6" class="disp panel-title" />
-                </ui:VisualElement>
+                <ui:Label text="파티" class="panel-title" />
+                <ui:Label name="party-count" text="1/6" class="friends-info" />
                 <ui:Button name="party-close" text="✕" class="a-btn a-sq" />
             </ui:VisualElement>
-            <ui:Label text="파티 코드" class="a-label" />
-            <ui:VisualElement class="row party-line">
+            <ui:Label text="파티 코드" class="flat-label" />
+            <ui:VisualElement class="row party-line flat-box">
                 <ui:Label name="party-code" text="—" class="party-code" />
                 <ui:VisualElement class="grow" />
-                <ui:Button name="copy-party" text="복사" class="a-btn a-sm party-copy" />
+                <ui:Button name="copy-party" text="복사" class="a-btn a-sm flat-btn party-copy" />
             </ui:VisualElement>
-            <ui:Label name="party-bots-title" text="AI 봇" class="a-label party-gap" />
+            <ui:Label name="party-bots-title" text="AI 봇" class="flat-label party-gap" />
             <ui:VisualElement class="row party-line">
-                <ui:Button name="bots-less" text="−" class="a-btn a-sq" />
-                <ui:Label name="bots" text="0" class="bot-count" />
-                <ui:Button name="bots-more" text="+" class="a-btn a-sq" />
+                <ui:VisualElement class="row flat-stepper">
+                    <ui:Button name="bots-less" text="−" class="a-btn a-sq" />
+                    <ui:Label name="bots" text="0" class="bot-count" />
+                    <ui:Button name="bots-more" text="+" class="a-btn a-sq" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="bots-note" class="bots-note" />
             <ui:VisualElement class="row party-actions">
-                <ui:Button name="code-open" text="코드로 참가" class="a-btn a-sm party-action" />
+                <ui:Button name="code-open" text="코드로 참가" class="a-btn a-sm flat-btn party-action" />
             </ui:VisualElement>
-            <ui:Button name="leave-party" text="파티 나가기" class="a-btn a-sm a-danger party-leave" />
+            <ui:VisualElement class="row flat-foot">
+                <ui:Button name="leave-party" text="파티 나가기" class="link flat-danger" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Developer details, toggled from the top bar. -->
-        <ui:VisualElement name="details-card" class="side-card details-card a-panel">
+        <!-- Developer details, toggled from the top bar. R999: the status line, a hairline, then the details as
+             label / value rows (NetworkHudView.DrawDetails splits the "details" text; that label stays hidden). -->
+        <ui:VisualElement name="details-card" class="side-card details-card flat-card a-panel">
             <ui:VisualElement class="row panel-head">
-                <ui:Label text="연결 정보" class="disp panel-title" />
+                <ui:Label text="연결 정보" class="panel-title" />
                 <ui:Button name="details-close" text="✕" class="a-btn a-sq" />
             </ui:VisualElement>
             <ui:Label name="status" class="status" />
             <ui:Label name="details" class="details" />
+            <ui:VisualElement name="details-rows" class="details-rows" />
         </ui:VisualElement>
 
         <!-- Friend picker. Paged, not searched: a panel driven by the fallback
              click router receives no keystrokes, so nothing here needs typing. -->
-        <ui:VisualElement name="friends" class="side-card friends-card a-panel">
+        <!-- R999 (12-04, "AI 티 안 나게"): a plain client-style list - the title alone (no English kicker, no gold
+             corner rule), the pager only when there is a second page, flat rows with a presence dot on the avatar. -->
+        <ui:VisualElement name="friends" class="side-card friends-card flat-card a-panel">
             <ui:VisualElement class="row panel-head">
-                <ui:VisualElement class="grow">
-                    <ui:Label text="FRIENDS" class="a-kicker" />
-                    <ui:Label text="친구 초대" class="disp panel-title" />
-                </ui:VisualElement>
+                <ui:Label text="친구" class="panel-title" />
                 <ui:Label name="friends-info" class="friends-info" />
                 <ui:Button name="friends-close" text="✕" class="a-btn a-sq" />
             </ui:VisualElement>
@@ -214,16 +220,16 @@
                 <ui:Button name="friends-online" text="온라인" class="seg" />
                 <ui:Button name="friends-all" text="전체" class="seg" />
                 <ui:VisualElement class="grow" />
-                <ui:Button name="friends-prev" text="&lt;" class="a-btn a-sq" />
-                <ui:Label name="friends-page" text="1 / 1" class="friends-page" />
-                <ui:Button name="friends-next" text="&gt;" class="a-btn a-sq" />
-                <ui:Button name="friends-refresh" text="새로고침" class="a-btn a-sm a-gap" />
+                <ui:VisualElement name="friends-pager" class="row friends-pager">
+                    <ui:Button name="friends-prev" text="&lt;" class="a-btn a-sq" />
+                    <ui:Label name="friends-page" text="1 / 1" class="friends-page" />
+                    <ui:Button name="friends-next" text="&gt;" class="a-btn a-sq" />
+                </ui:VisualElement>
+                <ui:Button name="friends-refresh" text="새로고침" class="link friends-refresh" />
             </ui:VisualElement>
             <ui:VisualElement name="friends-list" class="friend-list" />
             <ui:VisualElement class="row friends-foot">
                 <ui:Button name="friends-overlay" text="Steam 오버레이로 초대" class="link" />
-                <ui:VisualElement class="grow" />
-                <ui:Label text="코드로도 참가 가능" class="friends-info" />
             </ui:VisualElement>
         </ui:VisualElement>
 

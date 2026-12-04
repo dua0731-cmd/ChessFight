@@ -15,7 +15,7 @@ namespace ChessFight.Game
         public static readonly Color Gold = new Color(233 / 255f, 198 / 255f, 122 / 255f);
 
         public float Radius = 12f;
-        bool bright, empty, hover, down, hidden;
+        bool bright, empty, hover, down, hidden, edgeOnly;
         readonly bool button;
         readonly VisualElement owner;
 
@@ -39,6 +39,11 @@ namespace ChessFight.Game
             element.RegisterCallback<PointerCaptureOutEvent>(_ => { plate.down = false; element.MarkDirtyRepaint(); });
             return plate;
         }
+
+        // R999 (the user: "전체 테두리도 방생성 모드선택과 같은 테두리로"): only a button's gold edge (dark-light-dark across),
+        // no glass and no hover, round a panel whose fill is its own (the lobby's plain-look side cards, the friend
+        // 1:1 chat).
+        public static GlassPlate Edge(VisualElement element, float radius = 8f) => new GlassPlate(element, true) { Radius = radius, edgeOnly = true };
 
         // Off: nothing is drawn (the settings window's tabs: only the chosen one has a plate).
         public void Show(bool on)
@@ -70,7 +75,7 @@ namespace ChessFight.Game
             float r = Mathf.Min(Radius, h / 2f, w / 2f);
             var top = new Vector2(0, 0);
             var bottom = new Vector2(0, h);
-            if (!empty)
+            if (!empty && !edgeOnly)
             {
                 // a faint gold glow round the picked plate
                 if (bright)

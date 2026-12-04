@@ -167,7 +167,6 @@ AI 봇	AI bots	AI 机器人	ИИ-боты
 전체	All	全部	Все
 새로고침	Refresh	刷新	Обновить
 Steam 오버레이로 초대	Invite via Steam overlay	通过 Steam 界面邀请	Пригласить через оверлей Steam
-코드로도 참가 가능	Friends can also join with a code	也可用代码加入	Друзья могут войти и по коду
 친구의 파티 코드나 비공개 방 번호를 넣으세요.	Enter a friend's party code or a private room number.	请输入好友的小队代码或私人房间号。	Введите код группы друга или номер закрытой комнаты.
 붙여넣기	Paste	粘贴	Вставить
 파티 참가	Join party	加入小队	Войти в группу
@@ -1327,14 +1326,9 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 독수리에서 내렸어요	Off the eagle	已从雄鹰上下来	Вы слезли с орла
 # --- Game/FriendChatWindow.cs, NetworkHudView.FriendChat.cs, Bootstrap/LobbyFriendChat.cs, Network/SteamFriendChat.cs (R862: the friend 1:1 chat)
 대화	Chat	聊天	Чат
-1:1 대화	DIRECT CHAT	私聊	ЛИЧНЫЙ ЧАТ
-Steam 친구 메시지로 가요 · 게임 밖의 친구는 Steam 채팅에서 받아요	Sent as a Steam friend message · friends outside the game get it in Steam chat	以 Steam 好友消息发送 · 不在游戏中的好友会在 Steam 聊天中收到	Отправляется как сообщение другу в Steam · друзья вне игры получат его в чате Steam
 보내기	Send	发送	Отправить
 Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭	Enter — отправить · Esc — закрыть
 {0}님에게 보내기	Message {0}	发消息给{0}	Сообщение для {0}
-아직 나눈 대화가 없어요. 첫 메시지를 보내 보세요.	No messages yet. Say hello!	还没有聊天记录。发送第一条消息吧。	Сообщений пока нет. Напишите первым!
+메시지는 Steam 친구 채팅으로 전달됩니다	Messages are delivered through Steam chat	消息会通过 Steam 好友聊天发送	Сообщения доставляются через чат Steam
 지금은 이 친구에게 메시지를 보낼 수 없어요.	You can't message this friend right now.	现在无法给这位好友发消息。	Сейчас нельзя написать этому другу.
-오프라인 · 다음에 접속하면 받아요	Offline · gets it on next sign-in	离线 · 下次上线时会收到	Не в сети · получит при следующем входе
-자리 비움 · Steam 채팅으로 받아요	Away · gets it in Steam chat	离开 · 会在 Steam 聊天中收到	Отошёл · получит в чате Steam
-Steam 온라인 · Steam 채팅으로 받아요	Online on Steam · gets it in Steam chat	Steam 在线 · 会在 Steam 聊天中收到	В сети Steam · получит в чате Steam
 {0}님의 메시지: {1}	{0}: {1}	{0}：{1}	{0}: {1}

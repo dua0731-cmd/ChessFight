@@ -307,6 +307,7 @@ namespace ChessFight.Game
             partyPanel = root.Q<VisualElement>("party-card");
             codeModal = root.Q<VisualElement>("code-modal"); modeModal = root.Q<VisualElement>("mode-modal");
             friendsList = root.Q<VisualElement>("friends-list");
+            WatchSideCards();   // R999: the side cards end over the bottom-right column
             friendsInfo = root.Q<Label>("friends-info"); friendsPage = root.Q<Label>("friends-page");
             modeList = root.Q<VisualElement>("mode-list");
             railList = root.Q<VisualElement>("mode-rail-list");
@@ -450,6 +451,10 @@ namespace ChessFight.Game
                     GlassPlate.On(e);
                     return;
                 }
+                // R999 (12-04, the user: "여기 매칭 색이랑 이어지게", then "전체 테두리도 방생성 모드선택과 같은
+                // 테두리로"): the plain-look side cards (friends, party, connection info) take the fill of the mode and
+                // size plates under them from the USS, and the start buttons' gold edge round them; no gold corner rule.
+                if (e.ClassListContains("flat-card")) { GlassPlate.Edge(e, 8f); return; }
                 Paint(e, cover);
                 e.Insert(0, Rule(46f, 150f, 2f, "a-panel-rule"));
             });
@@ -1260,6 +1265,49 @@ namespace ChessFight.Game
             }
         }
 
+        // ---------- connection info (R999) ----------
+
+        string drawnDetails;
+
+        // The details text ("Steam: 연결됨\n입력: 키보드\n버전 12 ...") as rows: what comes before the first colon on
+        // the left in grey, the rest on the right; a line without a colon (the connection's own sentence, the
+        // version, the developer keys) runs across the card.
+        void DrawDetails(string text)
+        {
+            var rows = root?.Q<VisualElement>("details-rows");
+            if (rows == null || text == drawnDetails) return;
+            drawnDetails = text;
+            rows.Clear();
+            foreach (string raw in (text ?? "").Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line == "") continue;
+                int colon = line.IndexOf(": ", StringComparison.Ordinal);
+                if (colon < 0) colon = line.IndexOf('：');
+                var row = new VisualElement { pickingMode = PickingMode.Ignore };
+                row.AddToClassList("details-row");
+                if (colon > 0)
+                {
+                    row.Add(DetailsText(line.Substring(0, colon), "details-key"));
+                    row.Add(DetailsText(line.Substring(colon + 1).Trim(), "details-value"));
+                }
+                else
+                {
+                    var whole = DetailsText(line, "details-value");
+                    whole.style.unityTextAlign = TextAnchor.MiddleLeft;
+                    row.Add(whole);
+                }
+                rows.Add(row);
+            }
+        }
+
+        static Label DetailsText(string text, string style)
+        {
+            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList(style);
+            return label;
+        }
+
         // ---------- friends ----------
 
         // The bootstrap pushes a fresh snapshot while the panel is open. Party
@@ -1289,11 +1337,17 @@ namespace ChessFight.Game
                 if (!onlineOnly || friend.Presence != FriendPresence.Offline) shown.Add(friend);
             }
 
-            int pages = Mathf.Max(1, (shown.Count + FriendsPerPage - 1) / FriendsPerPage);
+            // R999 ("UI가 겹쳐 보여"): the card ends over the mode and size plates, so a page holds what fits in
+            // the list's height (rows and the group headings among them), not a fixed seven.
+            var starts = PageStarts(shown);
+            int pages = starts.Count;
             friendPage = Mathf.Clamp(friendPage, 0, pages - 1);
             friendsOnline?.EnableInClassList("seg-on", onlineOnly);
             friendsAll?.EnableInClassList("seg-on", !onlineOnly);
             if (friendsPage != null) friendsPage.text = $"{friendPage + 1} / {pages}";
+            // R999: the pager only when there is somewhere to turn to.
+            var pager = root?.Q<VisualElement>("friends-pager");
+            if (pager != null) pager.style.display = pages > 1 ? DisplayStyle.Flex : DisplayStyle.None;
             if (friendsInfo != null) friendsInfo.text = friends.Count == 0 ? "" : Loc.F("{0} / {1} 온라인", online, friends.Count);
 
             if (shown.Count == 0)
@@ -1304,8 +1358,8 @@ namespace ChessFight.Game
                 friendsList.Add(empty);
                 return;
             }
-            int first = friendPage * FriendsPerPage;
-            int end = Mathf.Min(shown.Count, first + FriendsPerPage);
+            int first = starts[friendPage];
+            int end = friendPage + 1 < starts.Count ? starts[friendPage + 1] : shown.Count;
             for (int i = first; i < end; i++)
             {
                 // A heading wherever the presence group changes (the list is sorted by it).
@@ -1313,6 +1367,61 @@ namespace ChessFight.Game
                     friendsList.Add(GroupHeading(shown[i].Presence, Count(shown, shown[i].Presence)));
                 friendsList.Add(FriendRow(shown[i]));
             }
+        }
+
+        // Heights in the USS: .friend-row 42, .friend-group with its margins about 30.
+        const float FriendRowHeight = 42f, FriendHeadingHeight = 30f;
+
+        // Where each page begins: rows go on while they fit the list's height, a heading taking room wherever the
+        // presence changes or a page starts. Before the first layout, as many as the old seven rows' room.
+        List<int> PageStarts(List<FriendInfo> shown)
+        {
+            float room = friendsList != null ? friendsList.layout.height : float.NaN;
+            if (float.IsNaN(room) || room < FriendRowHeight + FriendHeadingHeight)
+                room = FriendsPerPage * FriendRowHeight + FriendHeadingHeight;
+            var starts = new List<int> { 0 };
+            float used = 0f;
+            for (int i = 0; i < shown.Count; i++)
+            {
+                int start = starts[starts.Count - 1];
+                bool heading = i == start || shown[i].Presence != shown[i - 1].Presence;
+                float need = FriendRowHeight + (heading ? FriendHeadingHeight : 0f);
+                if (i > start && used + need > room) { starts.Add(i); used = FriendRowHeight + FriendHeadingHeight; }
+                else used += need;
+            }
+            return starts;
+        }
+
+        // ---------- the side cards over the bottom-right column (R999) ----------
+
+        // How far up from the screen's bottom the side cards and the friend 1:1 chat end: over the bottom-right
+        // column (the mode plate, the size row and the start buttons), with a gap. In panel units.
+        public float SideCardsBottom { get; private set; } = 220f;
+        float drawnListHeight = -1f;
+
+        void WatchSideCards()
+        {
+            var column = root.Q<VisualElement>(className: "bottom-right");
+            column?.RegisterCallback<GeometryChangedEvent>(_ => FitSideCards(column));
+            root.RegisterCallback<GeometryChangedEvent>(_ => FitSideCards(column));
+            // The list's height decides the pages: draw again once it settles or changes.
+            friendsList?.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                float h = e.newRect.height;
+                if (float.IsNaN(h) || Mathf.Abs(h - drawnListHeight) < 1f) return;
+                drawnListHeight = h;
+                if (FriendsOpen) DrawFriends();
+            });
+        }
+
+        void FitSideCards(VisualElement column)
+        {
+            if (column == null || root == null) return;
+            float top = column.worldBound.yMin, bottom = root.worldBound.yMax;
+            if (float.IsNaN(top) || float.IsNaN(bottom)) return;
+            // An empty column (every plate hidden) has no height: keep the card off the screen's edge.
+            SideCardsBottom = Mathf.Max(28f, bottom - top + 10f);
+            if (friendsPanel != null) friendsPanel.style.bottom = SideCardsBottom;
         }
 
         static int Count(List<FriendInfo> list, FriendPresence presence)
@@ -1333,7 +1442,7 @@ namespace ChessFight.Game
             var label = new Label(Describe(presence));
             label.AddToClassList("friend-group-label");
             var number = new Label(count.ToString());
-            number.AddToClassList("friend-group-label");
+            number.AddToClassList("friend-group-count");
             row.Add(label); row.Add(number);
             return row;
         }
@@ -1342,6 +1451,7 @@ namespace ChessFight.Game
         {
             var row = new VisualElement();
             row.AddToClassList("friend-row");
+            row.EnableInClassList("friend-row-off", friend.Presence == FriendPresence.Offline);
 
             var avatar = new VisualElement();
             avatar.AddToClassList("avatar");
@@ -1349,6 +1459,7 @@ namespace ChessFight.Game
             var letter = new Label(string.IsNullOrEmpty(friend.Name) ? "?" : friend.Name.Substring(0, 1));
             letter.AddToClassList("avatar-letter");
             avatar.Add(letter);
+            avatar.Add(PresenceDot(friend.Presence));
             row.Add(avatar);
 
             var text = new VisualElement();
@@ -1359,6 +1470,7 @@ namespace ChessFight.Game
                                 : friend.Presence == FriendPresence.Offline ? Loc.T("오프라인")
                                 : friend.Presence == FriendPresence.Away ? Loc.T("자리 비움") : Loc.T("Steam 온라인"));
             state.AddToClassList("friend-state");
+            state.EnableInClassList("friend-state-ingame", friend.Presence == FriendPresence.InGame);
             text.Add(name); text.Add(state);
             row.Add(text);
 
@@ -1371,8 +1483,9 @@ namespace ChessFight.Game
                 return row;
             }
             ulong id = friend.Id;
-            var button = new Button { text = Loc.T("초대"), focusable = false };
+            var button = new Button { focusable = false };
             button.AddToClassList("friend-invite");
+            PlateButton(button, Loc.T("초대"));   // R999: the start buttons' plate and gold edge (방 생성 · 모드 선택)
             button.SetEnabled(canInvite);
             Action invite = () => InviteFriend?.Invoke(id);
             button.clicked += invite;
@@ -1382,12 +1495,35 @@ namespace ChessFight.Game
             return row;
         }
 
-        // Pastel per friend, greyed when they cannot join right now.
-        static Color AvatarColor(ulong id, FriendPresence presence)
+        // R999 (the user: "대화 초대 글씨를 밝게"): a small button in the start buttons' plate (방 생성 · 모드 선택). The
+        // words go on a child label, as on those buttons: a button's own text is drawn before the plate, which then
+        // covers it and dims it.
+        internal static void PlateButton(Button button, string text)
         {
-            if (presence == FriendPresence.Offline) return new Color(.45f, .48f, .54f);
+            button.text = "";
+            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("plate-btn-text");
+            button.Add(label);
+            GlassPlate.Button(button, 6f);
+        }
+
+        // R999: a muted tone per friend (was a bright pastel), grey when they cannot join right now;
+        // FriendChatWindow uses the same tone for its head.
+        public static Color AvatarColor(ulong id, FriendPresence presence)
+        {
+            if (presence == FriendPresence.Offline) return new Color(.30f, .30f, .32f);
             float hue = (id * 2654435761UL % 360UL) / 360f;
-            return Color.HSVToRGB(hue, .35f, .95f);
+            return Color.HSVToRGB(hue, .32f, .48f);
+        }
+
+        // The presence dot on an avatar's corner: green in this game, blue online, amber away, grey offline.
+        public static VisualElement PresenceDot(FriendPresence presence)
+        {
+            var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+            dot.AddToClassList("avatar-dot");
+            dot.AddToClassList(presence == FriendPresence.InGame ? "dot-ingame" : presence == FriendPresence.Online ? "dot-online"
+                             : presence == FriendPresence.Away ? "dot-away" : "dot-off");
+            return dot;
         }
 
         // ---------- render ----------
@@ -1403,6 +1539,7 @@ namespace ChessFight.Game
 
             if (status != null) status.text = model.Status;
             if (details != null) details.text = model.Details;
+            DrawDetails(model.Details);   // R999: as label / value rows
             if (profile != null) profile.text = string.IsNullOrEmpty(model.PlayerName) ? "—" : model.PlayerName;
             if (version != null) version.text = model.Version;
             SetText(friendsOpen, FriendsButtonText(model.Online, model.FriendsOnline));   // R862: with the unread friend lines
@@ -1414,7 +1551,7 @@ namespace ChessFight.Game
             RenderMode(model);
             RenderSize(model);
 
-            if (partyCount != null) partyCount.text = $"{model.PartySize}<color=#E7BE72> / 6</color>";
+            if (partyCount != null) partyCount.text = $"{model.PartySize}/6";   // R999: plain, beside the title
             SetText(partyOpen, Loc.T("파티") + $" <color=#E9C46A><b>{model.PartySize}</b></color>/6");
             if (partyCode != null) partyCode.text = model.PartyCode;
             if (bots != null) bots.text = model.Bots;

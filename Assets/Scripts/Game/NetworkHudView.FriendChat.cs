@@ -34,8 +34,9 @@ namespace ChessFight.Game
                 var sheet = Resources.Load<StyleSheet>("FriendChat");
                 if (sheet != null) root.styleSheets.Add(sheet);
             }
-            var button = new Button { text = Loc.T("대화"), focusable = false };
+            var button = new Button { focusable = false };
             button.AddToClassList("fc-talk");
+            PlateButton(button, Loc.T("대화"));   // R999: the start buttons' plate and gold edge
             button.EnableInClassList("fc-talk-on", id != 0 && id == ChattingWith);
             int unread = FriendUnread != null ? FriendUnread(id) : 0;
             if (unread > 0)
