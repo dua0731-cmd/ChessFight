@@ -30,7 +30,9 @@ namespace ChessFight.PawnRush
     //              gold, not copper
     // The scene-wide parts (sun, ambient, haze, grade, the fills) are the vault's only while the camera is in it (ZoneLight,
     // 24 m blend); the lamps, shafts, dust, chandeliers and probes are the course's own objects and stay.
-    public sealed class RoyalVaultLighting : MonoBehaviour
+    //   windows    (12-04, .Windows.cs) the hall's upper arched windows lit: warm glowing glass, a soft halo, a little gold
+    //              light inside each, and the sunbeams start at the windows the sun shines through, gold
+    public sealed partial class RoyalVaultLighting : MonoBehaviour
     {
         public static bool Enabled = true;
 
@@ -62,9 +64,29 @@ namespace ChessFight.PawnRush
 
         [Header("Sunbeams and dust")]
         public bool shafts = true;
-        [Range(0f, .3f)] public float shaftStrength = .045f;   // 12-02, was .06
-        public Color shaftColor = new Color(1f, .97f, .92f);
+        [Range(0f, .3f)] public float shaftStrength = .07f;   // 12-02, was .06 -> .045; 12-04 (gold, from the windows) .07
+        public Color shaftColor = new Color(1f, .8f, .5f);     // 12-04 gold (was a white 1, .97, .92)
         public bool dust = true;
+
+        // 12-04 (the user: "금고실 컨셉 시트 같이 위쪽 벽을 창문으로 해서 금 빛이 들어오게 하자"): .Windows.cs
+        [Header("Upper windows")]
+        public bool litWindows = true;
+        public Color windowGlass = new Color(1f, .7f, .32f);     // the glass's own light (HDR: times windowGlassIntensity)
+        [Range(0f, 6f)] public float windowGlassIntensity = 1.7f;
+        [Range(0f, 1f)] public float windowHalo = .3f;
+        public Color windowLightColor = new Color(1f, .76f, .42f);
+        public float windowLightRange = 7f, windowLightIntensity = 0f;   // R998 (3) frames: 1.3 -> 0, no window lights (were 32)
+        // R998 (2) ("빛이 바닥까지 깊게 ... 로비에 있는 빛 처럼"): the sunbeams ray-marched the lobby's way, window to floor
+        [Tooltip("Ray-marched shafts from the sunlit windows down to the floor (RoyalVault/VaultWindowShafts.shader); off: the flat beams")]
+        public bool marchedShafts = true;
+        public Color marchedColor = new Color(1.6f, 1.15f, .6f);   // HDR gold
+        public float marchedDensity = .032f, marchedSurface = .6f;   // copy capture: .025 a little faint in the air
+        // R998 (3) ("빛이 너무 정적이고 ... 프레임 드랍을 최대한 확보"): alive and lighter - clouds passing the sun, quicker
+        // dust, motes in the beams; fewer march steps near (was 40), fewer still with distance (.Windows.cs WindowsTick)
+        [Range(8, 64)] public int marchSteps = 28;
+        public float dustDrift = 2.2f, cloudSpeed = 1.6f;
+        [Range(0f, 1f)] public float cloudDepth = .55f;
+        public bool shaftMotes = true;
 
         [Header("Lamps")]
         public Color lanternColor = new Color(1f, .761f, .478f);       // #FFC27A
@@ -121,7 +143,8 @@ namespace ChessFight.PawnRush
                 vignette = vignette, vignetteSmoothness = .45f,
             });
             grade.Weight = 0f;
-            if (shafts) Shafts();
+            int windows = litWindows ? LightWindows() : 0;
+            if (shafts && !WindowShafts()) Shafts();
             if (dust) Dust();
             int lanterns = Lanterns();
             int chandeliers = Chandeliers();
@@ -131,8 +154,8 @@ namespace ChessFight.PawnRush
             zone = ZoneLight.Add("Royal Vault");
             Look();
             built = true;
-            Debug.Log("[금고실 조명] 햇빛 · 위는 어둡고 아래는 금빛인 주변광 · 어두운 안개 · 색 보정 · 블룸" + (shafts ? " · 창빛 줄기 " + beams.Count : "")
-                      + (dust ? " · 먼지" : "") + " · 앞뜰 등 " + lanterns + " · 샹들리에 " + chandeliers + (probes ? " · 반사 프로브 " + probeList.Count : "")
+            Debug.Log("[금고실 조명] 햇빛 · 위는 어둡고 아래는 금빛인 주변광 · 어두운 안개 · 색 보정 · 블룸" + (shafts ? (marched > 0 ? " · 바닥까지 닿는 창 햇살 " + marched : " · 창빛 줄기 " + beams.Count) : "")
+                      + (dust ? " · 먼지" : "") + " · 금빛 창 " + windows + " · 앞뜰 등 " + lanterns + " · 샹들리에 " + chandeliers + (probes ? " · 반사 프로브 " + probeList.Count : "")
                       + ", 그림자 끈 껍데기 " + shell + "개 — 카메라가 금고실 안일 때만");
         }
 
@@ -168,17 +191,36 @@ namespace ChessFight.PawnRush
             if (!built || zone == null) return;
             Look();
             float w = zone.Ease(ZoneLight.Inside(frame, Area, BlendMetres));
+            // R1003 (12-04, the user: "코스 이어지는 구간 자연스럽게 후처리 부분 이어지게" - the way in, from the corridor):
+            // the realtime reflections were switched on 24 m out while none of the probes had been drawn, so the forecourt's
+            // gold, seen from the corridor and the mini-game before it, reflected black until the camera was all the way
+            // in, then turned gold probe by probe. Now they come on only once a probe is drawn, and the probes are drawn
+            // behind the match's loading screen: on RoundPrewarm's tour (ZoneLight.Instant) the vault's light stands whole
+            // at its spots, and every probe is drawn there at once, each in one frame.
+            if (w >= .999f && ZoneLight.Instant)
+                while (nextProbe < probeList.Count) DrawProbe(probeList[nextProbe++]);
             if (w <= .0005f) { if (applied) { applied = false; grade.Weight = 0f; RealtimeProbes(false); } }
-            else { applied = true; grade.Weight = w; RealtimeProbes(true); }
-            // one probe drawn every 0.4 s once the camera is in (all five at once would hitch a running game)
+            else { applied = true; grade.Weight = w; RealtimeProbes(nextProbe > 0); }
+            // in play (no tour: offline, a respawn into a round built in play) one probe drawn every 0.4 s once the camera is
+            // in (all five at once would hitch a running game)
             if (w >= .999f && Time.time >= probesAt && nextProbe < probeList.Count)
             {
-                var p = probeList[nextProbe++];
-                if (p != null) p.RenderProbe();
+                DrawProbe(probeList[nextProbe++]);
+                RealtimeProbes(true);
                 probesAt = Time.time + .4f;
             }
             Flicker();
             FaceBeams();
+            WindowsTick();
+        }
+
+        // R1003: a probe drawn whole in one frame (time-sliced over 14 frames its first picture would show black until done),
+        // under the light of this frame.
+        static void DrawProbe(ReflectionProbe probe)
+        {
+            if (probe == null) return;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            probe.RenderProbe();
         }
 
         void RealtimeProbes(bool on)

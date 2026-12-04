@@ -155,7 +155,31 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // The warm light that leaks from behind the round door while it stands open (concept 03).
+        // The warm light that leaks from behind the round door while it stands open (concept 03). R1003 (12-04, the user
+        // with a picture of the open doorway: "여기 빛을 꽉 채워줘"): the soft dot faded to nothing well inside the bigger
+        // opening (DoorOpeningRadius 3.2) - now a disc even out to DoorGlowSolid of its radius (a little brighter in the
+        // middle) and only then fading, DoorGlowOver wider than the opening so the wall's bore hides its rim from every
+        // side.
+        const float DoorGlowOver = 1.6f, DoorGlowSolid = .82f;
+        static Texture2D doorGlowTex;
+
+        static Texture2D DoorGlowTexture()
+        {
+            if (doorGlowTex != null) return doorGlowTex;
+            const int S = 128;
+            doorGlowTex = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Vault door glow" };
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float dx = (x + .5f) / S * 2f - 1f, dy = (y + .5f) / S * 2f - 1f, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float rim = Mathf.Clamp01((1f - d) / (1f - DoorGlowSolid));
+                    float a = (.8f + .2f * Mathf.Clamp01(1f - d / DoorGlowSolid)) * rim * rim * (3f - 2f * rim);
+                    doorGlowTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            doorGlowTex.Apply();
+            return doorGlowTex;
+        }
+
         void DoorGlow()
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -164,9 +188,9 @@ namespace ChessFight.PawnRush
             go.transform.SetParent(transform, false);
             go.transform.position = DoorCentre() + Dir(Vector3.forward) * .8f;
             go.transform.rotation = frame.rotation;   // faces -z: toward the runners
-            go.transform.localScale = Vector3.one * 7f;
+            go.transform.localScale = Vector3.one * (2f * ((float)R.DoorOpeningRadius + DoorGlowOver));
             var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = Additive(dotTex, new Color(1f, .851f, .627f) * 2f);
+            r.sharedMaterial = Additive(DoorGlowTexture(), new Color(1f, .851f, .627f) * 2f);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             doorGlow = go.transform;
@@ -257,22 +281,30 @@ namespace ChessFight.PawnRush
                 if (!R.WindWarning(w.i, t0) && R.WindWarning(w.i, t1)) { Play("RvWindWarn", Upwind(w), 3f, 22f); Steam(w); }
                 if (R.WindBlowing(w.i, t1)) Carry(w, (float)(t1 - t0));
             }
-            // D11 door: the countdown's ticks (the last higher), the bolts and roll as it opens, the boom and dust as it shuts
+            // D11 door: the countdown's ticks (the last higher), the unlocking, the swing open, the swing shut, the boom and dust
+            // as it shuts, the locking
             if (door != null)
             {
                 int c0 = R.DoorCountdown(t0), c1 = R.DoorCountdown(t1);
                 var centre = DoorCentre();
                 if (c1 > 0 && c1 != c0) Play("RvDoorTick", centre + Vector3.up * 3f, 4f, 30f, c1 == 1 ? 1.25f : 1f);
-                // R990 (5) (the user 12-02: "금고실 문 사운드 타이밍에 맞게 다시 해줘"): each take started where its own beats
-                // fall on the door's roll (Sound/judging.md). RvDoorOpen's big bolt clack is 0.36 s in: started that much before
-                // the disc starts rolling, the clack is the start and its hum the roll (was played as the roll began, the clack
-                // a third of a second into it). RvDoorShut grinds and slams 0.93 s in: started as the closing roll begins less
-                // what the roll outlasts it, the slam is the disc home (was played once it was shut - the slam 0.93 s late).
+                // R1003 (12-04, the user: "사운드도 모델에 맞게 금고실 문 같은 컨셉으로 사운드 교체해"): a bank vault door's
+                // sounds on the hinged leaf's own motion (ElevenLabs takes, Sound/door_sfx.py), each started where its beat falls:
+                // RvDoorUnlock (the wheel's ratchet, then the bolts drawn: its clunk DoorUnlockHitAt in) as the bolts start to
+                // draw in; RvDoorOpen (a huge hinge's groan) as the leaf starts swinging open, RvDoorClose (the same groan,
+                // another take) as it starts swinging shut; RvDoorShut (the boom, DoorShutBoomAt in) as the leaf is home;
+                // RvDoorLock (the bolts shot home, DoorLockClackAt in, then the wheel spun back) as the bolts are out. All
+                // from the opening's centre. The dust at the leaf's foot.
                 double d0 = R.DoorOpen(t0), d1 = R.DoorOpen(t1);
-                if (Passes(t0, t1, -DoorOpenClackAt)) Play("RvDoorOpen", centre, 5f, 36f);
-                if (Passes(t0, t1, 2 * R.DoorRoll + R.DoorOpenHold - DoorShutSlamAt)) Play("RvDoorShut", centre, 5f, 36f);
-                if (d0 <= 0 && d1 > 0) Dust(centre + Vector3.down * 1.1f, 16, 2.8f, 1f);
-                if (d0 > 0 && d1 <= 0) Dust(centre + Vector3.down * 1.1f, 20, 2.8f, 1.2f);
+                var foot = At(0, R.Finale + .3, R.DoorWallZ0 - .6);
+                double shut = 2 * R.DoorSwing + R.DoorOpenHold;
+                if (Passes(t0, t1, -R.DoorUnlock * DoorBoltShare - DoorUnlockHitAt)) Play("RvDoorUnlock", centre, 4f, 30f);
+                if (Passes(t0, t1, 0)) Play("RvDoorOpen", centre, 5f, 36f);
+                if (Passes(t0, t1, R.DoorSwing + R.DoorOpenHold)) Play("RvDoorClose", centre, 5f, 36f);
+                if (Passes(t0, t1, shut - DoorShutBoomAt)) Play("RvDoorShut", centre, 5f, 40f);
+                if (Passes(t0, t1, shut + R.DoorLock * DoorBoltShare - DoorLockClackAt)) Play("RvDoorLock", centre, 4f, 30f);
+                if (d0 <= 0 && d1 > 0) Dust(foot, 16, 2.8f, 1f);
+                if (d0 > 0 && d1 <= 0) Dust(foot, 24, 3.4f, 1.2f);
             }
             // D12 board: the tiles that warn, open and shut this frame - one sound each at their middle, grit and dust at each
             Tiles(t0, t1);
@@ -289,9 +321,62 @@ namespace ChessFight.PawnRush
             return sleeve.TransformPoint(new Vector3(b.center.x, b.max.y, b.center.z));
         }
 
-        // R990 (5): where the door takes' beats fall (s into the clip, Sound/judging.md and its envelope): RvDoorOpen's big
-        // bolt clack, RvDoorShut's slam.
-        const double DoorOpenClackAt = .36, DoorShutSlamAt = .93;
+        // R1003: where the door takes' beats fall (s into the clip, measured by Sound/door_sfx.py): RvDoorUnlock's loudest
+        // clunk, RvDoorShut's boom, RvDoorLock's clack. DoorBoltShare: the part of DoorUnlock / DoorLock the bolts travel
+        // in (RoyalVaultRules.DoorBoltsIn: the last 0.6 of the unlocking, the first 0.6 of the locking).
+        const double DoorUnlockHitAt = .21, DoorShutBoomAt = .07, DoorLockClackAt = .02, DoorBoltShare = .6;
+
+        // R1003: the leaf model's handle wheel and bolts (RvVaultDoor's "RV9 door wheel" and "RV9 door bolt 1".."10", in the
+        // leaf root's frame), posed from the clock after the leaf has moved: the wheel turned DoorWheelTurn (unlocking
+        // anticlockwise as the balcony sees it) about the leaf's axis through the opening's centre, each bolt drawn in
+        // DoorBoltsIn x DoorBoltTravel towards that centre (rv_vault_leaf_model.py's slots are that long). Looked for every
+        // half second until the dressing has put the model on; without it (the grey box) nothing turns.
+        sealed class DoorPart { public Transform t; public Vector3 pos, inward; public Quaternion rot; }
+        DoorPart doorWheel;
+        readonly List<DoorPart> doorBolts = new List<DoorPart>();
+        float doorPartsLookAt;
+        const string DoorWheelModel = "RV9 door wheel", DoorBoltModel = "RV9 door bolt ";
+        const float DoorBoltTravel = .32f;
+
+        static Vector3 DoorLeafCentre() => new Vector3(-(float)R.DoorHingeX, (float)R.DoorCentreAbove, 0f);
+
+        void DoorLate()
+        {
+            if (door == null) return;
+            if (doorWheel == null && Time.time >= doorPartsLookAt) FindDoorParts();
+            if (doorWheel == null || doorWheel.t == null) return;
+            double now = ObstacleClock.Now;
+            var centre = DoorLeafCentre();
+            var turn = Quaternion.AngleAxis(-(float)(R.DoorWheelTurn(now) % 1.0 * 360.0), Vector3.forward);
+            PoseDoorPart(doorWheel, centre + turn * (doorWheel.pos - centre), turn * doorWheel.rot);
+            float drawn = (float)R.DoorBoltsIn(now) * DoorBoltTravel;
+            foreach (var bolt in doorBolts)
+                if (bolt.t != null) PoseDoorPart(bolt, bolt.pos + bolt.inward * drawn, bolt.rot);
+        }
+
+        void PoseDoorPart(DoorPart p, Vector3 pos, Quaternion rot) => p.t.SetPositionAndRotation(door.TransformPoint(pos), door.rotation * rot);
+
+        DoorPart DoorPartOf(Transform t) => new DoorPart { t = t, pos = door.InverseTransformPoint(t.position), rot = Quaternion.Inverse(door.rotation) * t.rotation };
+
+        void FindDoorParts()
+        {
+            doorPartsLookAt = Time.time + .5f;
+            var wheel = FindUnder(door, DoorWheelModel);
+            if (wheel == null) return;
+            doorWheel = DoorPartOf(wheel);
+            var centre = DoorLeafCentre();
+            for (int i = 1; i <= 16; i++)
+            {
+                var b = FindUnder(door, DoorBoltModel + i);
+                if (b == null) continue;
+                var part = DoorPartOf(b);
+                var mesh = b.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null ? mf.sharedMesh.bounds.center : Vector3.zero;
+                var mid = door.InverseTransformPoint(b.TransformPoint(mesh));
+                var outward = new Vector3(mid.x - centre.x, mid.y - centre.y, 0f);
+                part.inward = outward.sqrMagnitude > 1e-6f ? -outward.normalized : Vector3.zero;
+                doorBolts.Add(part);
+            }
+        }
 
         // Whether the clock step t0 -> t1 passes `phase` s into the door's period (any period; phase may be negative).
         static bool Passes(double t0, double t1, double phase) =>

@@ -6,12 +6,15 @@ using R = ChessFight.Network.RoyalVaultRules;
 namespace ChessFight.PawnRush
 {
     // V8 the finale (rv-back, seoungtest, ArtSource/PawnRush/RoyalVaultModels/rv_v8_finale_model.py):
-    //   RvFinale     (section frame) the door wall round the round bore with its gold frame ring, square frame, hinges,
-    //                countdown lamp tubes and plate and the blank plaques behind the countdown numbers; the sill; the
+    //   RvFinale     (section frame) the door wall round the round bore with its gold frame ring, square frame, the door's
+    //                hinge post and brackets (R1003), countdown lamp tubes and plate and the blank plaques behind the
+    //                countdown numbers; the sill; the
     //                balcony's marble, parapets and crown medallion; the board's fixed ranks 1 and 8; the runout's marble,
     //                carpet and medallion; the user's Tripo "7" arch (one scale, 7.5) and its tied curtains.
-    //   RvVaultDoor  (the "RV vault door" root's frame: it slides and turns with it) the green disc, its rings, bolts and
-    //                ship's wheel. The disc's collider stays the builder's.
+    //   RvVaultDoor  (the "RV vault door" root's frame: on the hinge's axis at the floor, it swings with it) R1003's leaf
+    //                (rv_vault_leaf_model.py: the bank vault's round door - the green plate, its gold rims, the plug and
+    //                its bolt work behind, the hinge's knuckles, the handle wheel "RV9 door wheel" and the bolts "RV9 door bolt
+    //                1".."10", which RoyalVaultShow turns and slides). The plate's and plug's colliders stay the builder's.
     //   RvBoardTile  (a tile root's frame: its bottom west edge, the hinge) one square, hung on all 48 "RV board tile a2"
     //                .. "h7"; the light squares ((file + rank) odd) are repainted white marble here.
     // Lamps, countdown numbers, rims ("Cue ...") and "Label 7" stay the builder's; Cover never touches them.
@@ -36,7 +39,7 @@ namespace ChessFight.PawnRush
                     zone = FinaleZone, model = "RvFinale",
                     covers = new[]
                     {
-                        "RV door wall*", "RV doorway corner*", "RV door sill", "RV vault door frame",
+                        "RV door wall*", "RV doorway corner*", "RV door sill", "RV vault door frame", RoyalVaultBuilder.Names.VaultDoorHinge + "*",
                         "RV balcony", "RV balcony crown circle*", "RV rail balcony*",
                         RoyalVaultBuilder.Names.BoardRank(1), RoyalVaultBuilder.Names.BoardRank(R.BoardRanks),
                         RoyalVaultBuilder.Names.Runout, "RV runout carpet*", "RV arch*",
@@ -45,7 +48,8 @@ namespace ChessFight.PawnRush
                 new Hang
                 {
                     zone = FinaleZone, model = "RvVaultDoor", on = RoyalVaultBuilder.Names.VaultDoor, under = RoyalVaultBuilder.Names.VaultDoor,
-                    covers = new[] { RoyalVaultBuilder.Names.VaultDoorDisc, "RV vault door spoke", "RV vault door hub", "RV vault door wheel*", "RV vault door bolt" },
+                    covers = new[] { RoyalVaultBuilder.Names.VaultDoorDisc, RoyalVaultBuilder.Names.VaultDoorPlug, "RV vault door hub", "RV vault door wheel*", "RV vault door bolt",
+                                     RoyalVaultBuilder.VaultDoorFace, RoyalVaultBuilder.VaultDoorKeeper, RoyalVaultBuilder.VaultDoorCam },
                 },
             };
             for (int file = 1; file <= R.BoardFiles; file++)

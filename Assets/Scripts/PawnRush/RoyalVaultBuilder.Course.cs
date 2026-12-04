@@ -194,7 +194,7 @@ namespace ChessFight.PawnRush
             double rollZ = (R.RampRollHoleZ + R.RampRollDrainZ) / 2;
             float rollY = F(R.RollProfile(R.RampRollProfileZ, R.RampRollProfileY, rollZ));
             SpanOn(Root(b, "RV span ramp rolls", V(F((R.RampX0 + R.RampX1) / 2), rollY, F(rollZ))), F((R.RampX1 - R.RampX0) / 2), rollY);
-            SpanOn(Built(b, Names.VaultDoor), F(R.DoorOpeningRadius), F(R.Finale));
+            SpanOn(Root(b, "RV span vault door", V(0f, F(R.Finale), F(R.DoorZ))), F(R.DoorOpeningRadius), F(R.Finale));   // R1003: the leaf's root is on its hinge
         }
 
         static void SpanOn(Transform at, float reach, float floor)
@@ -256,10 +256,11 @@ namespace ChessFight.PawnRush
             BeatSign(at, R.BeatMintLanding, V(0f, terrace + 5.4f, mouth), 1f);
             BeatSign(at, R.BeatRamp, V(0f, terrace + 4.5f, mouth), 1f);
             RoyalVaultLook.Sign(at, "금화 비탈길: 큰 금화는 옆으로 · 금괴는 옆 줄로", V(0f, terrace + 3.6f, mouth), .7f);
-            RoyalVaultLook.Sign(at, "원형 금고문: 3 · 2 · 1 다음 열림", V(0f, door + 1.5f, wall), .7f);
-            BeatSign(at, R.BeatBalcony, V(0f, door + 2.1f, wall), .9f);
-            RoyalVaultLook.Sign(at, "체스 함정판: 빨갛게 깜빡이는 칸에서 비키기", V(0f, door + 2.9f, wall), .7f);
-            BeatSign(at, R.BeatBoard, V(0f, door + 3.5f, wall), .9f);
+            // R1003: the door's top 1.2 m higher - its four signs closer together under the wall's top.
+            RoyalVaultLook.Sign(at, "원형 금고문: 3 · 2 · 1 다음 열림", V(0f, door + 1.5f, wall), .6f);
+            BeatSign(at, R.BeatBalcony, V(0f, door + 1.95f, wall), .8f);
+            RoyalVaultLook.Sign(at, "체스 함정판: 빨갛게 깜빡이는 칸에서 비키기", V(0f, door + 2.4f, wall), .6f);
+            BeatSign(at, R.BeatBoard, V(0f, door + 2.85f, wall), .8f);
             BeatSign(at, R.BeatRunout, V(0f, finale + 4.4f, F(R.RunoutZ0) + 3f), 1f);
         }
 

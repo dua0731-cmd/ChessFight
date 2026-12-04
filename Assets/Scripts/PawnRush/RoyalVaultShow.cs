@@ -39,7 +39,9 @@ namespace ChessFight.PawnRush
             { "RvDrawerPunch", 0.75f }, { "RvHitWood", 0.947f }, { "RvRoofSlide", 0.573f }, { "RvRoofSlam", 0.873f },
             { "RvWindWarn", 0.629f }, { "RvWindBlow", 0.558f }, { "RvScaleClunk", 0.951f }, { "RvScaleCreak", 0.51f },
             { "RvRollWarn", 0.687f }, { "RvRollSink", 0.86f }, { "RvCoinRoll", 0.558f }, { "RvBarRoll", 0.558f },
-            { "RvDoorTick", 1f }, { "RvDoorOpen", 1f }, { "RvDoorShut", 0.801f }, { "RvTileWarn", 0.751f }, { "RvTileOpen", 1f },
+            { "RvDoorTick", 1f }, { "RvDoorOpen", 0.875f }, { "RvDoorShut", 0.841f },
+            { "RvDoorUnlock", 1f }, { "RvDoorClose", 1f }, { "RvDoorLock", 1f },   // R1003: Sound/door_sfx.py, at the old door's loudness
+            { "RvTileWarn", 0.751f }, { "RvTileOpen", 1f },
             { "RvTileClose", 1f }, { "RvExitChime", 0.613f }, { "RvRoomTone", 0.249f }, { "RvLantern", 0.402f },
         };
 
@@ -126,6 +128,7 @@ namespace ChessFight.PawnRush
             if (!ready) return;
             GuardsLate();
             LandingLate();
+            DoorLate();
         }
 
         Vector3 At(double x, double y, double z) => frame.TransformPoint(new Vector3((float)x, (float)y, (float)z));

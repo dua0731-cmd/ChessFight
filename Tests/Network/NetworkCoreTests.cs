@@ -1110,7 +1110,7 @@ public static class NetworkCoreTests
                 double[] sx = { 0, 0, 3.2, 3.2, 3.2, 3.2, 3.2, 3.2, 3.2, 3.2, 3.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .75, 0 };
                 double[] sy = { 0, 0, 0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4, 4, 4, 4, 4, 4, 9.6, 9.6, 7.6, 7.6, 7.6, 7.6, 9.6, 9.6, 9.6, 9.6 };
                 double[] sz = { 0, 9, 17.6, 21.55, 27.65, 33.45, 40.45, 47.3, 52.575, 57.7, 61.25, 66.65, 71.45, 80.75, 90.05, 94.85, 100.45, 100.45, 124.6, 124.6,
-                                132, 154.9, 160.9, 172.9, 178.9, 191.4, 207.4 };
+                                132, 154.9, 160.9, 169.9, 178.9, 191.4, 207.4 };
                 for (int i = 0; i < n; i++)
                     Check(Math.Abs(x[i] - sx[i]) < 1e-9 && Math.Abs(y[i] - sy[i]) < 1e-9 && Math.Abs(z[i] - sz[i]) < 1e-9, "P" + i + " as the spec's: " + x[i] + ", " + y[i] + ", " + z[i]);
                 for (int k = 1; k <= R.TowerCount; k++)
@@ -1127,8 +1127,8 @@ public static class NetworkCoreTests
                 Check(R.HallX0 == -13 && R.HallX1 == 13 && R.SouthWallZ1 == .6 && Math.Abs(R.NorthWallZ0 - 160.9) < 1e-9 && R.MintHallHalf == 8 && R.CorridorHalf == 6 && R.EntryHalf == 6 && R.MintHallHalf < R.HallX1
                       && R.MintHallTop == R.Finale + 8 && R.MintHallTop > R.Finale + R.DoorCentreAbove + R.DoorOpeningRadius && R.StartX == 0 && R.StartZ > R.ForecourtZ0 && R.StartZ < R.CheckpointZ[0],
                       "the hall x -13..13 to its north wall at z 160.9, the mint hall's mouth |x| <= 8 and the corridor's half 6 beyond; the start inside the entry");
-                Check(R.RampDegrees < 19.5 && Math.Abs(R.RampDegrees - 9.46) < .01 && Math.Abs(R.RampWalk - 12.166) < .002 && R.RampX0 >= -R.MintHallHalf && R.RampX1 <= R.MintHallHalf,
-                      "the coin chute ramp: a 9.46 deg walking slope from the terrace's tier to the finale's, 12.17 m along it");
+                Check(R.RampDegrees < 19.5 && Math.Abs(R.RampDegrees - 12.53) < .01 && Math.Abs(R.RampWalk - 9.220) < .002 && R.RampX0 >= -R.MintHallHalf && R.RampX1 <= R.MintHallHalf,
+                      "the coin chute ramp: a 12.53 deg walking slope from the terrace's tier to the finale's, 9.22 m along it (R1003: 9 m, the balcony 3 m deeper)");
                 // The legs: direction, beats (each leg named by its own beat, the beats never going back), the two steep ones (the
                 // ramp's 9.5 deg is a walking slope).
                 int[] legs = { 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 11, 12 };
@@ -1181,7 +1181,7 @@ public static class NetworkCoreTests
                 // covers the floor the checkpoint stands on (CheckpointFloor*), CP1's box (v5 B-G2) lies inside the rest pair's tops, in
                 // their 3.91 m neck.
                 int[] beatOf = { R.BeatForecourt, R.BeatCoins, R.BeatJ1, R.BeatClimb, R.BeatRoof, R.BeatTerrace, R.BeatMintLanding, R.BeatBalcony };
-                double[] cpy = { 0, 2, 4, 4, 9.6, 7.6, 7.6, 9.6 }, cpz = { 9, 40.45, 63.65, 97.5, 102, 128, 157.9, 175.65 };
+                double[] cpy = { 0, 2, 4, 4, 9.6, 7.6, 7.6, 9.6 }, cpz = { 9, 40.45, 63.65, 97.5, 102, 128, 157.9, 174.15 };
                 int cps = R.CheckpointX.Length;
                 Check(cps == 8 && R.CheckpointY.Length == cps && R.CheckpointZ.Length == cps && R.CheckpointBoxX.Length == cps && R.CheckpointBoxZ.Length == cps && R.CheckpointFloorX0.Length == cps
                       && R.CheckpointFloorX1.Length == cps && R.CheckpointFloorZ0.Length == cps && R.CheckpointFloorZ1.Length == cps && R.CheckpointBoxTall == 3, "CP0..CP7");
@@ -1219,7 +1219,7 @@ public static class NetworkCoreTests
                 string[] names = { "forecourt", "coins", "j1", "bridge", "climb", "roof", "terrace", "scales", "mintlanding", "ramp", "balcony", "board", "runout" };
                 string[] labels = { "0 앞뜰", "1 금화 더미와 보석", "쉼터", "2 금화 다리와 망치", "3 서랍장 벽", "3 서랍과 바람", "저울 앞", "4 거대한 저울", "조폐소 마루", "5 금화 비탈길", "5 원형 금고문",
                                     "5 체스 함정판", "6 7랭크 아치" };
-                double[] starts = { .6, 18, 60.65, 66.65, 94.85, 100.85, 124, 132, 154.9, 160.9, 172.9, 179.4, 191.4 }, floorY = { 0, 0, 4, 4, 4, 9.6, 7.6, 7.6, 7.6, 7.6, 9.6, 9.6, 9.6 };
+                double[] starts = { .6, 18, 60.65, 66.65, 94.85, 100.85, 124, 132, 154.9, 160.9, 169.9, 179.4, 191.4 }, floorY = { 0, 0, 4, 4, 4, 9.6, 7.6, 7.6, 7.6, 7.6, 9.6, 9.6, 9.6 };
                 int beats = names.Length;
                 Check(beats == 13 && R.BeatName.Length == beats && R.BeatLabel.Length == beats && R.BeatX0.Length == beats && R.BeatY0.Length == beats && R.BeatZ0.Length == beats
                       && R.BeatX1.Length == beats && R.BeatY1.Length == beats && R.BeatZ1.Length == beats && R.BeatForecourt == 0 && R.BeatRunout == beats - 1, "thirteen beats");
@@ -1275,9 +1275,9 @@ public static class NetworkCoreTests
                 Check(R.ChasmZ0 == R.TerraceZ1 && Math.Abs(R.ChasmZ1 - 154.9) < 1e-9 && R.MintLandingZ0 == R.ChasmZ1 && R.MintLandingX0 == -9 && R.MintLandingX1 == 9 && R.MintLandingZ1 == R.NorthWallZ0
                       && R.ScalePanX + R.ScaleLipHalf < R.TerraceX1 && R.ScalePanX + R.ScaleLipHalf < R.MintLandingX1 && R.MintLandingX1 > R.MintHallHalf,
                       "the chasm z 132..154.9 (R928: the 3.3 m dive gaps) between the terrace and the mint landing (x -9..9 to the hall's north wall), the launch lips on both edges");
-                Check(R.RampX0 == -4 && R.RampX1 == 4 && R.RampZ0 == R.MintLandingZ1 && Math.Abs(R.RampZ1 - 172.9) < 1e-9 && R.BalconyZ0 == R.RampZ1 && R.BalconyX0 == -R.MintHallHalf && R.BalconyX1 == R.MintHallHalf
+                Check(R.RampX0 == -4 && R.RampX1 == 4 && R.RampZ0 == R.MintLandingZ1 && Math.Abs(R.RampZ1 - 169.9) < 1e-9 && R.BalconyZ0 == R.RampZ1 && R.BalconyX0 == -R.MintHallHalf && R.BalconyX1 == R.MintHallHalf
                       && R.BalconyZ1 == R.DoorWallZ0 && Math.Abs(R.DoorWallZ0 - 178.4) < 1e-9 && Math.Abs(R.DoorWallZ1 - 179.4) < 1e-9 && R.DoorWallZ1 == R.BoardZ0 && Math.Abs(R.BoardZ1 - 191.4) < 1e-9 && R.BoardZ1 == R.RunoutZ0 && R.BoardX1 == R.CorridorHalf
-                      && R.RunoutHalf == R.CorridorHalf, "the mint end to end: the ramp x -4..4 from the north wall's mouth up to the balcony (x -8..8, z 172.9..178.4), the door wall to 179.4, the board to 191.4, the runout");
+                      && R.RunoutHalf == R.CorridorHalf, "the mint end to end: the ramp x -4..4 from the north wall's mouth up to the balcony (x -8..8, z 169.9..178.4, R1003), the door wall to 179.4, the board to 191.4, the runout");
                 Check(R.KillZ0 == R.SouthWallZ1 && R.KillZ1 == R.BoardZ0 && R.KillY0 == -10 && R.KillY1 == -4 && R.KillY1 < R.Ground && R.BoardKillY0 == R.KillY0 && R.BoardKillY1 == R.Finale - 4 && Math.Abs(R.BoardKillY1 - 5.6) < 1e-12
                       && R.FallFloorY > R.KillY0 && R.FallFloorY < R.DressingTop
                       && R.BoardKillY1 < R.Finale - R.BoardTile && R.CatchY0 < R.PitBottom && R.PitBottom < R.KillY0 && R.TowerBottom == R.KillY1 && R.KillRespawnSeconds == 1.5,
@@ -2386,57 +2386,93 @@ public static class NetworkCoreTests
                 }
                 Console.WriteLine("NOTE Royal vault rolls: down the ramp " + ((R.RampRollHoleZ - R.RampRollDrainZ) / R.RollSpeed).ToString("F2") + " s; a coin's hit reaches " + (R.RollBigThick / 2 + R.RollStrikeReach).ToString("F2")
                                   + " m either side of its mid-plane, so a pawn steps " + R.CoinDodge.ToString("F2") + " m aside inside its 2.6 m lane"); });
-            Test("Royal vault door (R928): the round disc Ø5.6 covers the round opening Ø4.8 by 0.4 m and rolls 5.2 m east into the wall's pocket, just clear of the opening, on a 10 s cycle (opening 1, open 4, closing 1, shut 4); the opening's centre 1.2 m over the floor, so the floor cuts it - a sill flat for 2.08 m either side of the middle (v5: 0.48 m) - and the disc's bottom runs under the floor; passable 4.86 s of 10, while the disc's rim is a body's half past the middle line at every body height - a standing piece on the middle line then clears the disc and the opening - with a 1.3 s mean and a 5.1 s longest wait; rolling at most 7 m/s; the countdown 3 2 1 ending as it opens, the closing warning its last second, the three lamps and the signs in order", () => {
+            Test("Royal vault door (R1003): a bank vault's round door on a hinge - the leaf Ø7 (a 0.65 m plate, a 0.5 m plug behind it tapering 3.12 -> 2.95) over the round opening Ø6.4 whose centre stands 1.6 m over the floor (a sill flat 2.77 m either side), hung on a post 3.75 m east of the middle and 0.95 m out from the wall's face, swings 90 deg out over the 8.5 m balcony, its free edge 7.30 m from the post; a 10 s cycle (swing 2.2, open 2.8, swing 2.2, shut 2.8, the wheel and the bolts inside the shut time); passable 4.18 s of 10 - from 71 deg, while the leaf and its plug are a body's half past the middle line at every body height - with a 1.7 s mean and a 5.8 s longest wait; its free edge at most 8.2 m/s; the plug swings clear of the bore and the leaf of the post; the countdown 3 2 1 ending as it opens, the closing warning its last second, the three lamps and the signs in order", () => {
                 double period = R.DoorPeriod, start = R.DoorPassableStart, end = R.DoorPassableEnd, pass = R.DoorPassWidth;
-                Check(R.DoorRadius - R.DoorOpeningRadius >= .25 && R.DoorCentreAbove == 1.2 && Math.Abs(R.DoorTravel - R.DoorRadius - R.DoorOpeningRadius) < 1e-12
-                      && Math.Abs(R.DoorTravel + R.DoorRadius - R.DoorPocketX1) < 1e-12 && R.DoorPocketX1 <= R.BalconyX1 && R.DoorZ == (R.DoorWallZ0 + R.DoorWallZ1) / 2
-                      && R.DoorThick < R.DoorWallZ1 - R.DoorWallZ0 && R.DoorRadius == 2.8 && R.DoorOpeningRadius == 2.4, "the disc covers the opening by 0.4 m and rolls just clear of it into a pocket inside the wall's east end, thinner than the wall");
-                Check(Math.Abs(R.DoorSillHalf - 2.078) < .001 && Math.Abs(R.DoorSillHalf - Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - R.DoorCentreAbove * R.DoorCentreAbove)) < 1e-12
+                Check(R.DoorRadius == 3.5 && R.DoorOpeningRadius == 3.2 && R.DoorCentreAbove == 1.6 && R.DoorRadius - R.DoorOpeningRadius >= .25 && R.DoorPlugRadius < R.DoorOpeningRadius
+                      && R.DoorPlugBackRadius < R.DoorPlugRadius && R.DoorZ == (R.DoorWallZ0 + R.DoorWallZ1) / 2 && Math.Abs(R.DoorHingeZ - (R.DoorWallZ0 - R.DoorHingeAhead)) < 1e-12
+                      && R.DoorLeafZ0 > 0 && Math.Abs(R.DoorLeafZ1 - R.DoorLeafZ0 - R.DoorThick) < 1e-12 && Math.Abs(R.DoorHingeAhead - R.DoorLeafZ1 - R.DoorGap) < 1e-12
+                      && R.DoorPlugZ1 - R.DoorHingeAhead < R.DoorWallZ1 - R.DoorWallZ0 && R.DoorHingeX > R.DoorRadius && R.DoorHingeX + R.DoorHingeRadius < R.BalconyX1
+                      && Math.Sqrt(Math.Pow(R.DoorHingeX - R.DoorRadius, 2) + R.DoorLeafZ0 * R.DoorLeafZ0) > R.DoorHingeRadius && R.DoorHingeTall > R.DoorCentreAbove,
+                      "the leaf covers the opening by 0.3 m, the plug inside the bore and the wall, the hinge's post east of the leaf, never touched by it");
+                Check(Math.Abs(R.DoorSweep - 7.2997) < .001 && R.DoorSweep < R.BalconyZ1 - R.BalconyZ0 - R.DoorHingeAhead && Math.Abs(R.BalconyZ1 - R.BalconyZ0 - 8.5) < 1e-9
+                      && Math.Abs(R.DoorLeafWest(1) - (R.DoorHingeX - R.DoorPlugZ1)) < 1e-9 && R.DoorHingeX - R.DoorLeafZ0 + 1e-9 < R.BalconyX1 && Math.Abs(R.DoorLeafWest(0) + Math.Sqrt(R.DoorRadius * R.DoorRadius - .16)) < 1e-9,
+                      "swung open the leaf lies along the balcony's east side (x 2.4..3.55), its free edge 7.30 m from the post: inside the 8.5 m balcony with 0.25 m to its south edge");
+                Check(Math.Abs(R.DoorSillHalf - 2.7713) < .001 && Math.Abs(R.DoorSillHalf - Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - R.DoorCentreAbove * R.DoorCentreAbove)) < 1e-12
                       && R.DoorCentreAbove - R.DoorRadius < 0 && R.DoorCentreAbove + R.DoorOpeningRadius > R.HammerBodyTop + 2 && R.DoorPassHeight == Math.Min(R.DoorCentreAbove, R.HammerBodyTop)
-                      && Math.Abs(R.DoorPassWidth - (Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2)) + R.BodyHalf)) < 1e-12 && Math.Abs(R.DoorPassWidth - 2.7) < 1e-12,
-                      "the floor cuts the opening: a flat sill 2.08 m either side of the middle, the disc's bottom under the floor, the opening's top 3.6 m up; judged 1.2 m up (the disc's widest, a standing piece's top), where 2.7 m must be clear");
-                Check(Math.Abs(R.DoorShutHold - 4) < 1e-12 && R.DoorPeriod == 10 && R.DoorRoll == 1 && R.DoorOpenHold == 4 && R.DoorClosingWarnSeconds == 1 && R.DoorShovePush > 0 && R.DoorShoveLift >= 0,
-                      "opening 1, open 4, closing 1, shut 4: 10 s");
-                Check(Math.Abs(end - start - 4.86) <= .01 && R.DoorClearWidth(start) >= pass && R.DoorClearWidth(start - 1e-6) < pass && R.DoorClearWidth(end - 1e-6) >= pass && R.DoorClearWidth(end + 1e-6) < pass,
-                      "passable 4.86 s a period, just while 2.7 m are clear 1.2 m up: " + (end - start));
-                double full = 2 * Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2));
-                Check(R.DoorClearWidth(0) == 0 && Math.Abs(R.DoorClearWidth(R.DoorRoll + 1) - full) < 1e-9 && Math.Abs(full - 4.8) < 1e-9, "shut nothing is clear, open the opening's 4.8 m");
+                      && Math.Abs(R.DoorPassWidth - (Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2)) + R.BodyHalf)) < 1e-12 && Math.Abs(R.DoorPassWidth - 3.4749) < .001,
+                      "the floor cuts the opening: a flat sill 2.77 m either side of the middle, the leaf cut at the floor, the opening's top 4.8 m up; judged 1.2 m up (a standing piece's top), where 3.47 m must be clear");
+                Check(Math.Abs(R.DoorShutHold - 2.8) < 1e-12 && R.DoorPeriod == 10 && R.DoorSwing == 2.2 && R.DoorOpenHold == 2.8 && R.DoorSwingDegrees == 90 && R.DoorClosingWarnSeconds == 1
+                      && R.DoorShovePush > 0 && R.DoorShoveLift >= 0 && R.DoorUnlock + R.DoorLock <= R.DoorShutHold,
+                      "swing 2.2, open 2.8, swing 2.2, shut 2.8: 10 s; unlocking and locking inside the shut time");
+                Check(Math.Abs(end - start - 4.176) <= .01 && R.DoorClearWidth(start) >= pass && R.DoorClearWidth(start - 1e-6) < pass && R.DoorClearWidth(end - 1e-6) >= pass && R.DoorClearWidth(end + 1e-6) < pass
+                      && Math.Abs(R.DoorSwingDegrees * R.DoorOpen(start) - 71.0) < .1,
+                      "passable 4.18 s a period, from 71 deg, just while 3.47 m are clear 1.2 m up: " + (end - start));
+                double full = Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2)) + R.DoorLeafWest(1);
+                Check(R.DoorClearWidth(0) == 0 && Math.Abs(R.DoorClearWidth(R.DoorSwing + 1) - full) < 1e-9 && Math.Abs(full - 5.575) < .001, "shut nothing is clear, open 5.57 m (the plug of the open leaf 0.78 m into the opening's east side)");
+                // The leaf at a turn of `a` deg, seen from above h m over the floor: its plate's and plug's corners (x, z) turned about
+                // the hinge (z towards the wall from the hinge's axis), as RoyalVaultBuilder hangs it.
+                IEnumerable<(double x, double z)> Leaf(double a, double h)
+                {
+                    double y = h - R.DoorCentreAbove, c = Math.Cos(a * Math.PI / 180), s = Math.Sin(a * Math.PI / 180);
+                    foreach (var (r, z) in new[] { (R.DoorRadius, R.DoorLeafZ0), (R.DoorRadius, R.DoorLeafZ1), (R.DoorPlugRadius, R.DoorLeafZ1), (R.DoorPlugBackRadius, R.DoorPlugZ1) })
+                    {
+                        if (r * r <= y * y) continue;
+                        foreach (double side in new[] { -1.0, 1.0 })
+                        {
+                            double x = side * Math.Sqrt(r * r - y * y) - R.DoorHingeX;
+                            yield return (R.DoorHingeX + x * c - z * s, x * s + z * c);
+                        }
+                    }
+                }
                 // A standing piece walking the middle line from the moment the door turns passable: no part of its outline (BodyHalf
-                // either side, HammerBodyTop tall) inside the disc or outside the opening.
-                double xc = R.DoorTravel * R.DoorOpen(start);
+                // either side, HammerBodyTop tall) inside the leaf or outside the opening.
+                double turned = R.DoorSwingDegrees * R.DoorOpen(start);
                 for (double h = .02; h <= R.HammerBodyTop + 1e-9; h += .02)
                 {
                     double dy = R.DoorCentreAbove - h;
-                    Check(xc - Math.Sqrt(R.DoorRadius * R.DoorRadius - dy * dy) >= R.BodyHalf - 1e-9 && Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - dy * dy) >= R.BodyHalf,
-                          "a standing piece walking the middle line clears the disc and the opening " + h + " m up as the door turns passable");
+                    Check(Leaf(turned, h).All(p => p.x >= R.BodyHalf - 1e-9) && Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - dy * dy) >= R.BodyHalf,
+                          "a standing piece walking the middle line clears the leaf and the opening " + h + " m up as the door turns passable");
                 }
+                // The plug never reaches the bore's round as it swings out (its west back corner comes nearest, 0.10 m), and the
+                // plate's corners keep their distance from the post.
+                double nearest = 9;
+                for (double a = 0; a <= R.DoorSwingDegrees + 1e-9; a += .5)
+                    for (double h = R.DoorFloorGap; h <= R.DoorCentreAbove + R.DoorRadius; h += .05)
+                        foreach (var p in Leaf(a, h))
+                            if (p.z > R.DoorHingeAhead + 1e-9) nearest = Math.Min(nearest, R.DoorOpeningRadius - Math.Sqrt(p.x * p.x + Math.Pow(h - R.DoorCentreAbove, 2)));
+                Check(nearest > .05, "the plug swings clear of the bore's round: " + nearest + " m at the nearest");
                 string[] order = { "3", "2", "1", "열림", "닫힘", "" };
                 double careful = 0;
                 foreach (double origin in VaultClocks)
                 {
-                    double passable = 0, waits = 0, longest = 0, peak = 0, warned = 0, last = R.DoorOpen(origin - .0005);
+                    double passable = 0, waits = 0, longest = 0, peak = 0, warned = 0, last = R.DoorOpen(origin - .0005), lastBolts = R.DoorBoltsIn(origin - .0005), lastWheel = R.DoorWheelTurn(origin - .0005);
                     int samples = (int)Math.Round(2 * period / .001);
                     var signs = new List<string>();
                     for (int k = 0; k < samples; k++)
                     {
-                        double t = origin + (k + .5) * .001, wait = R.DoorOpensIn(t), open = R.DoorPassableFor(t), o = R.DoorOpen(t);
+                        double t = origin + (k + .5) * .001, wait = R.DoorOpensIn(t), open = R.DoorPassableFor(t), o = R.DoorOpen(t), bolts = R.DoorBoltsIn(t), wheel = R.DoorWheelTurn(t);
                         int count = R.DoorCountdown(t);
                         bool closing = R.DoorClosingWarn(t);
                         string sign = R.DoorSign(t, out R.Cue look);
-                        Check((open > 0) == (wait == 0) && (open > 0) == (R.DoorClearWidth(t) >= pass), "passable just while 2.7 m are clear, waiting otherwise");
+                        Check((open > 0) == (wait == 0) && (open > 0) == (R.DoorClearWidth(t) >= pass), "passable just while 3.47 m are clear, waiting otherwise");
                         Check(count == (wait > 0 && wait <= 3 ? (int)Math.Ceiling(wait) : 0) && closing == (open > 0 && open <= R.DoorClosingWarnSeconds), "the countdown and the closing warning");
                         Check(sign == (count > 0 ? count.ToString() : closing ? "닫힘" : open > 0 ? "열림" : "")
                               && look == (count > 0 ? R.Cue.Off : closing ? R.Cue.Warn : open > 0 ? R.Cue.Go : R.Cue.Off), "the sign: digits in ink, 열림 green, 닫힘 warning, else empty");
                         for (int lamp = 1; lamp <= 3; lamp++)
                             Check(R.DoorLampCue(lamp, t) == (open > 0 ? (closing ? R.Cue.Warn : R.Cue.Go) : count >= lamp ? R.Cue.Stop : R.Cue.Off),
                                   "lamp " + lamp + ": red from the countdown's " + lamp + ", green while passable, warning while closing, dark otherwise");
+                        Check(bolts >= 0 && bolts <= 1 && wheel >= 0 && wheel <= R.DoorWheelTurns && (o <= 0 || (bolts == 1 && wheel == R.DoorWheelTurns))
+                              && Math.Abs(bolts - lastBolts) < .005 && Math.Abs(wheel - lastWheel) < .005,
+                              "the bolts drawn in and the wheel turned whenever the leaf is off the wall; both move smoothly, only while it is shut");
                         if (signs.Count == 0 || signs[signs.Count - 1] != sign) signs.Add(sign);
                         if (open > 0) passable += .001;
                         if (closing) warned += .001;
                         waits += wait / samples;
                         longest = Math.Max(longest, wait);
-                        peak = Math.Max(peak, Math.Abs(o - last) * R.DoorTravel / .001);
+                        peak = Math.Max(peak, Math.Abs(o - last) * R.DoorSwingDegrees * Math.PI / 180 * R.DoorSweep / .001);
                         last = o;
+                        lastBolts = bolts;
+                        lastWheel = wheel;
                         if (origin == 0 && k % 10 == 0)
                         {
                             double c = 0;
@@ -2444,9 +2480,9 @@ public static class NetworkCoreTests
                             careful += c / (samples / 10);
                         }
                     }
-                    Check(Math.Abs(passable / 2 - 4.86) <= .01 && Math.Abs(warned / 2 - 1.0) <= .005, "passable 4.86 s and warning 1.0 s a period: " + passable / 2 + ", " + warned / 2);
-                    Check(Math.Abs(waits - 1.3) <= .1 && Math.Abs(longest - (period - (end - start))) <= .01, "a 1.3 s mean wait, 5.1 s at the longest: " + waits + ", " + longest);
-                    Check(peak <= 7.0 && peak > 6.8, "rolling at most 7 m/s: " + peak);
+                    Check(Math.Abs(passable / 2 - 4.176) <= .01 && Math.Abs(warned / 2 - 1.0) <= .005, "passable 4.18 s and warning 1.0 s a period: " + passable / 2 + ", " + warned / 2);
+                    Check(Math.Abs(waits - 1.7) <= .1 && Math.Abs(longest - (period - (end - start))) <= .01, "a 1.7 s mean wait, 5.8 s at the longest: " + waits + ", " + longest);
+                    Check(peak <= 8.25 && peak > 8.1, "the free edge at most 8.2 m/s: " + peak);
                     int at = Array.IndexOf(order, signs[0]);
                     Check(signs.Count >= 12 && at >= 0, "the signs come round twice: " + string.Join(" ", signs));
                     for (int i = 0; i < signs.Count; i++) Check(signs[i] == order[(at + i) % order.Length], "the signs in order: " + string.Join(" / ", signs));
@@ -2460,8 +2496,8 @@ public static class NetworkCoreTests
                           && R.DoorClosingWarn(closes - 1e-4) && !R.DoorClosingWarn(closes + 1e-4) && R.DoorPassableFor(closes + 1e-4) == 0,
                           "the closing warning through the last second");
                 }
-                Console.WriteLine("NOTE Royal vault door: passable " + (end - start).ToString("F2") + " s of 10, a 1.3 s mean wait, " + careful.ToString("F2")
-                                  + " s for a pawn that will not step in under the closing warning (spec v5 4.8 expects about 2.5 s; acceptance 1.5-4 s); the disc rolls at 6.9 m/s (R725's 5.0)"); });
+                Console.WriteLine("NOTE Royal vault door: passable " + (end - start).ToString("F2") + " s of 10, a 1.7 s mean wait, " + careful.ToString("F2")
+                                  + " s for a pawn that will not step in under the closing warning (spec v5 4.8 expects about 2.5 s; acceptance 1.5-4 s); the leaf's free edge at 8.2 m/s at the most (R928's disc rolled at 6.9)"); });
             Test("Royal vault board (R928): an 8 x 8 board of 1.5 m squares (x -6..6, z 179.4..191.4 at y 9.6), ranks 1 and 8 fixed, the 48 tiles of ranks 2..7 turning down 90 deg about their west edges; every 3.2 s one pattern: warned 0.9 s, opening 0.25, open 1.15, closing 0.25, resting 0.65; over 200 000 patterns rooks' ranks 20 %, rooks' files 25 %, bishops 30 %, knights 25 % (each within 1 %), never two rooks' ranks in a row, the same pattern for the same n every call; none of the 110 patterns opens ranks 1 or 8 or more than 27 tiles (11 at the most), and every point of the board lies within 2 m of a shut square through every pattern (1.5 m at the most, by a wall), so a warned pawn steps off in the warning even at a run; BoardTileOpen, the warning, ShutFor and the rims true to the pattern", () => {
                 Check(R.BoardFiles == 8 && R.BoardRanks == 8 && R.BoardSquare == 1.5 && R.BoardX1 - R.BoardX0 == R.BoardFiles * R.BoardSquare && R.BoardZ1 - R.BoardZ0 == R.BoardRanks * R.BoardSquare
                       && Math.Abs(R.BoardZ0 - 179.4) < 1e-9 && Math.Abs(R.BoardZ1 - 191.4) < 1e-9 && R.BoardX0 == -6 && R.BoardTile < R.BoardSquare && R.BoardTileThick == .3 && R.BoardTileDegrees == 90 && R.BoardWallTop == R.Finale + 6 && R.BoardPhase == 0,
@@ -2891,6 +2927,8 @@ public static class NetworkCoreTests
                 VaultRepeats("DoorPassableFor", t => R.DoorPassableFor(t), door, false);
                 VaultRepeats("DoorOpensIn", t => R.DoorOpensIn(t), door, false);
                 VaultRepeats("DoorCountdown", t => R.DoorCountdown(t), door, false);
+                VaultRepeats("DoorBoltsIn", t => R.DoorBoltsIn(t), door, false);
+                VaultRepeats("DoorWheelTurn", t => R.DoorWheelTurn(t), door, false);
                 VaultRepeats("DoorClosingWarn", t => R.DoorClosingWarn(t) ? 1 : 0, door, false);
                 VaultRepeats("DoorSign", t => { string text = R.DoorSign(t, out R.Cue look); return Array.IndexOf(new[] { "", "1", "2", "3", "열림", "닫힘" }, text) * 4 + (int)look; }, door, false);
                 for (int lamp = 1; lamp <= 3; lamp++)

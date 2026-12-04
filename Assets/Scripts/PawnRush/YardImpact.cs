@@ -87,6 +87,10 @@ namespace ChessFight.PawnRush
         [Tooltip("R662: a character let through the part and still under it once the part has come to rest (a hoist pallet "
                  + "set down on someone it could not shove clear) is lifted out on top of it at this speed (m/s); 0 never")]
         public float liftOut;
+        [Tooltip("R1003: the way liftOut sends whoever is still inside out, along this object's own axis (flat) - a royal "
+                 + "vault door's leaf shut on someone pushes them out of its face onto the balcony. Zero: straight up, on "
+                 + "top of the part (R662's hoist pallet)")]
+        public Vector3 liftOutAlong;
         [Tooltip("R662: the push (m/s) of a hit that knocks down, if not negative - kept under the part's own speed, a low load "
                  + "sweeping into the legs tips the character over itself and passes on, instead of driving it ahead to hit it "
                  + "again; staggers keep the usual push")]
@@ -210,11 +214,12 @@ namespace ChessFight.PawnRush
                     // R662 liftOut: the part has come to rest on the floor. Whoever it still holds inside itself (it could
                     // not shove them clear - deep in a well, or a leg under its edge) is lifted out on top of it, the same
                     // speed for every piece, again every half second until clear; whoever is clear of it is taken back at
-                    // once, so they step onto it rather than into it. Never squeezed out sideways by the physics.
+                    // once, so they step onto it rather than into it. Never squeezed out sideways by the physics. R1003:
+                    // or pushed out along liftOutAlong (a door leaf shut on them: out of its face).
                     bool inside = Inside(ghost.Parts);
                     if (inside && age >= .2f && Time.time - ghost.LiftedAt >= .5f)
                     {
-                        ghost.Receiver?.ApplyHit(Vector3.up * (liftOut * Weight(ghost.Who)), 0f, 0f, true);
+                        ghost.Receiver?.ApplyHit(LiftOutWay() * (liftOut * Weight(ghost.Who)), 0f, 0f, true);
                         ghost.LiftedAt = Time.time;
                         ghosts[i] = ghost;
                     }
@@ -222,8 +227,8 @@ namespace ChessFight.PawnRush
                 }
                 // Still coming down (liftOut parts): kept while any of it is under the part's footprint too, not only
                 // touching it - a knocked-down pawn topples flat faster than the pallet comes down, and must not have
-                // the pallet solid again above it before it is clear.
-                else keep = age < .35f || (age < ghostSeconds && (Overlaps(ghost.Parts) || (liftOut > 0f && Beneath(ghost.Parts))));
+                // the pallet solid again above it before it is clear (R1003: only a part that lifts them up).
+                else keep = age < .35f || (age < ghostSeconds && (Overlaps(ghost.Parts) || (liftOut > 0f && !LiftsAlong && Beneath(ghost.Parts))));
                 if (keep) continue;
                 Collide(ghost, true);
                 ghosts.RemoveAt(i);
@@ -235,6 +240,17 @@ namespace ChessFight.PawnRush
         {
             var piece = driver is Component owner ? owner.GetComponentInParent<IPromotable>() : null;
             return ChessPieces.Stats(piece != null ? piece.Piece : PieceKind.Pawn).Weight;
+        }
+
+        // R1003: liftOut along liftOutAlong (this object's axis, flat), or straight up (R662).
+        bool LiftsAlong => liftOutAlong.sqrMagnitude > 1e-6f;
+
+        Vector3 LiftOutWay()
+        {
+            if (!LiftsAlong) return Vector3.up;
+            var way = transform.TransformDirection(liftOutAlong);
+            way.y = 0f;
+            return way.sqrMagnitude > 1e-6f ? way.normalized : Vector3.up;
         }
 
         // The part not moving (a hoist pallet sitting on the floor).

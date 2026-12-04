@@ -273,7 +273,10 @@ namespace ChessFight.Network
         //      room, the Royal Library and the observatory - it was a draft the rounds never drew. A v67 PC would draw
         //      another room from the same seed. The vault sends its guards (24 bytes) and its scales (4 bytes) in the
         //      section state.
-        public const string Protocol = "chessfight.dua0731.network.v68";
+        // v69 (R1003, 2026-12-04): the royal vault's round door is a bank vault's leaf on a hinge that swings out over the
+        //      balcony (DoorAngle) instead of rolling along its pocket, the balcony 3 m deeper and the coin chute ramp 3 m
+        //      shorter (CP7 moved). A v68 PC would build another course and see the door elsewhere.
+        public const string Protocol = "chessfight.dua0731.network.v69";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
