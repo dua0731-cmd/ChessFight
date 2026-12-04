@@ -36,6 +36,9 @@ namespace ChessFight.RagdollLab
         public Rigidbody HeldBody { get; private set; }
         public bool HasReach { get; private set; }
 
+        /// <summary>Physics time the current grip took hold (R1006: how old a grip on a pawn is, for a clash).</summary>
+        public float AttachedAt { get; private set; }
+
         /// <summary>Surface direction at the grip, pointing from the surface toward the palm.
         /// Near-vertical y means a floor or a ceiling; near-zero y means a wall worth climbing.</summary>
         public Vector3 GripNormal { get; private set; } = Vector3.up;
@@ -96,6 +99,23 @@ namespace ChessFight.RagdollLab
                 // JY-skill-lab: nor does a ghost (the opposite-coloured bishop) take hold of an enemy.
                 if (RagdollPawn.ColliderOwner.TryGetValue(col, out var other)
                     && (other.GrabImmune || owner.PawnRushTeammate(other) || owner.SkillCannotGrab(other))) continue;
+                // R1006: the first grab wins. A pawn never takes hold of the one holding it - its way out is the
+                // struggle. Only a grip still younger than grabClashWindow at the moment this hand touches is a
+                // clash: both grips bounce off (RagdollPawn.GrabClash).
+                if (other != null && other != owner)
+                {
+                    float age = other.GripAgeOn(owner);
+                    if (age >= 0f)
+                    {
+                        if (age < p.grabClashWindow
+                            && Vector3.Distance(col.ClosestPoint(center), center) - radius <= p.grabContactDistance)
+                        {
+                            owner.GrabClash(other);
+                            return;
+                        }
+                        continue;
+                    }
+                }
                 if (col is MeshCollider mesh && !mesh.convex) continue;
                 // An unclimbable wall or railing cannot be gripped either, or a hang-and-vault would climb it.
                 if (IsEnvironment(col) && NoClimbSurface.Blocks(col)) continue;
@@ -130,6 +150,7 @@ namespace ChessFight.RagdollLab
             joint.enableCollision = false;
             HeldCollider = target;
             HeldBody = target.attachedRigidbody;
+            AttachedAt = Time.fixedTime;
             // A grab-only thing (R128) is held, never hung from: no vault over a statue or a cart.
             HoldingLedge = IsEnvironment(target) && IsLedge(target, point) && !GrabOnlySurface.Marks(target);
             Vector3 away = Center - point;

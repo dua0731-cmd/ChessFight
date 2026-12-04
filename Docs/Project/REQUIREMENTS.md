@@ -1,5 +1,7 @@
 # 사용자 요구사항 기록
 
+> **R1006 · 2026-12-04 · 폰끼리 잡기는 먼저 잡은 쪽만:** 요청: "폰 러쉬에서 지금은 서로 잡을 수 있는데 이거를 먼저 잡은 사람만 할 지 두명 다 동시에잡을 수 있 게 할 지 추천은 무엇이고 왜 그렇게 생각 하는 지 알려줘" → 추천: 먼저 잡은 쪽만 + 거의 동시(0.15초 안)면 둘 다 튕김 + 탈출 뒤 재잡기 면역 + 잡힘 안내 → "이 방식으로 구현 해줘". 결과: 나를 잡은 상대는 내 손이 못 잡고(`PawnHand.Tick`), 0.15초 안에 서로 잡으면 둘 다 놓고 2.5 m/s 튕기며 비틀(`RagdollPawn.GrabClash`, 0.5초 뒤 다시 잡기); 탈출 면역 1초 · 안내 문구는 이미 있어 그대로. 패킷 · 프로토콜 그대로. 컴파일 · Core 245 · 모의 세션 147 PASS, 사본 Unity 자동 점검 `GrabFirst` → [VALIDATION R1006](../Network/VALIDATION.md). 커밋: main 커밋 · 푸시(사용자 "커밋 푸쉬 해"). 상태: 사용자 Unity 확인 전.
+
 > **R1005 · 2026-12-04 · 그래픽 패치(JY-gfx) 롤백:** 요청: "어 그래픽 롤백하고 커밋 푸쉬 해". 결과: 병합 `6cfffda4`가 넣은 파일 178개(패치 코드 · 셰이더 · `Resources/Gfx` · `ArtSource/Gfx` · JY 인계 문서)와 `GfxLightShafts.cs`를 지우고, 훅을 넣은 팀 파일 13개를 병합 직전으로, 렌더 설정(`PC_RPAsset` MSAA 1 · 그림자 40 m · 캐스케이드 2 · LDR 색보정, `QualitySettings` PC AA 0, `GraphicsSettings` 라이트맵 Automatic, `DefaultVolumeProfile` 빛줄기 항목 뺌, `.gitattributes` 구운 빛 LFS 줄 뺌)을 패치 전으로 되돌림. 금고실 조명이 쓰는 `ZoneLight.KeepSun` 하나만 남김. 전체 컴파일 · Core 245 · 모의 세션 147 PASS, 사본 구간 조명 걷기 검사의 안개 FAIL은 롤백 전에도 같음. 상태: 롤백 파일만 main 커밋 · 푸시, 사용자 Unity · Steam 확인 전.
 
 > **R1004 · 2026-12-04 · 정원 가운데 큰 회전 막대의 허브 쪽 금색 링을 통나무에 맞추기:** 요청: (사진: 두 통나무가 허브에 들어가는 금색 칼라) "여기 가장 중앙에 있는 회전 고무링 맞쳐". 결과: `GardenSpinBarFit`가 금색 부품을 모양(둥근 링 / 두 통나무를 감는 띠 짝)으로 가려 자기 축을 통나무 쪽으로 돌리고 축 위로 옮김 — 가운데 막대 첫 팔의 칼라 두 개(0.185 m · 4.1° 어긋남)와 띠 짝 · 끝캡이 맞음. 컴파일 PASS, Unity 확인 전, 커밋 안 함. → [VALIDATION R1004](../Network/VALIDATION.md) · [정원 문서](../PawnRush/PAWN_RUSH_GARDEN.md)

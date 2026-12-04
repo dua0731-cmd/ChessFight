@@ -1972,6 +1972,67 @@ namespace ChessFight.RagdollLab
             heldCollider = null;
         }
 
+        // ---------------------------------------------------------------- 먼저 잡은 쪽만 (R1006)
+
+        /// <summary>Times this pawn's grab met another's at the same moment and both bounced off (R1006).</summary>
+        public int GrabClashes { get; private set; }
+
+        /// <summary>
+        /// R1006: how long this pawn has had a hand on <paramref name="victim"/>, in seconds; -1 when it has none.
+        /// The youngest grip counts: a second hand that just closed is still part of the same grab.
+        /// </summary>
+        public float GripAgeOn(RagdollPawn victim)
+        {
+            if (victim == null || victim == this) return -1f;
+            float age = -1f;
+            foreach (var hand in new[] { handL, handR })
+            {
+                if (hand == null || !hand.IsHolding || hand.HeldCollider == null || !victim.Owns(hand.HeldCollider)) continue;
+                float a = Mathf.Max(0f, Time.fixedTime - hand.AttachedAt);
+                if (age < 0f || a < age) age = a;
+            }
+            return age;
+        }
+
+        /// <summary>
+        /// R1006: this pawn's hand touched <paramref name="captor"/> within grabClashWindow of the captor taking hold of
+        /// it - the two grabbed at once. Neither gets the grip: the captor's hands on this pawn let go, this pawn's free
+        /// hands wait too (a hand on a ledge keeps it), and both reel apart a little, loose for a moment. No struggle meter,
+        /// no grab immunity: either may reach again after grabClashCooldown, and whoever is first then wins.
+        /// </summary>
+        public void GrabClash(RagdollPawn captor)
+        {
+            if (captor == null || captor == this) return;
+            var p = P;
+            float cooldown = p.grabClashCooldown;
+            foreach (var hand in new[] { captor.handL, captor.handR })
+                if (hand != null && hand.HeldCollider != null && ownSet.Contains(hand.HeldCollider)) hand.Release(cooldown);
+            foreach (var hand in new[] { handL, handR })
+                if (hand != null && (!hand.IsHolding || captor.Owns(hand.HeldCollider))) hand.Release(cooldown);
+            heldTimer = struggleTimer = escapeProgress = 0f;
+            holder = null;
+            heldCollider = null;
+
+            Vector3 dir = Flat(bodies[0].position - captor.Hips.position);
+            dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : -facing;
+            ClashPush(dir, p.grabClashPush);
+            captor.ClashPush(-dir, p.grabClashPush);
+            GrabClashes++;
+            captor.GrabClashes++;
+        }
+
+        void ClashPush(Vector3 dir, float push)
+        {
+            // Hands pinned to a wall are placed, not simulated (as in BreakFree).
+            if (!climbKinematic)
+            {
+                AddVelocity((dir * push + Vector3.up * (push * 0.3f)) * PushScale);
+                anchorVel += dir * push;
+                freeFlight = Mathf.Max(freeFlight, 0.2f);
+            }
+            NotifyShoved();
+        }
+
         Rigidbody BodyOf(Collider c)
         {
             for (int i = 0; i < Count; i++)
