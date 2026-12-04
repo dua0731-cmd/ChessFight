@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-05 R1007 · 연습장 상단 매칭 표시를 로비 매칭 카드로(시안 A): 연기 유리 · 금 테 · 도는 금색 링 · "상대를 찾는 중" + 시간 · 모드 이름 알약(폰 러쉬 · 소드 파이트), 찾으면 금 체크, 버튼 없음 — `PracticeYardHud`(흑단 탭 `MatchTab` 지움) · `GlassPlate.Line` — [UI](../Architecture/UI.md) · [DECISIONS U26](DECISIONS.md). 이어서 카드 짙은 바탕, 채팅창이 열린 동안 연습장 · 튜토리얼 폰이 안 움직이게(`PlaytestSpawner`), 채팅 안내 줄 두 개 지움. main 커밋 · 푸시, 사용자 확인 전.
 - 2026-12-04 R1006 · 폰끼리 잡기는 먼저 잡은 쪽만: 나를 잡은 상대는 내 손이 못 잡음, 0.15초 안에 서로 잡으면 둘 다 놓고 튕김(`PawnHand` · `RagdollPawn.GrabClash`, 튜닝 `grabClash*` 셋), 자동 점검 `GrabFirst` — [RAGDOLL](../Player/RAGDOLL.md). 프로토콜 그대로. 사용자 확인 전 · main 커밋 · 푸시.
 - 2026-12-04 R1005 · 그래픽 패치(JY-gfx) 롤백: 병합 `6cfffda4`의 새 파일 178개 + `GfxLightShafts.cs` 지움, 훅 파일 13개 병합 직전으로, 렌더 설정(MSAA 1 · 그림자 40 m · 캐스케이드 2 · LDR, PC AA 0, 라이트맵 Automatic, 볼륨 프로필 빛줄기 항목 · 구운 빛 LFS 줄 뺌) 패치 전으로; `ZoneLight.KeepSun`만 남김(금고실 조명). main 커밋 · 푸시.
 - 2026-12-04 R1004 · 정원 가운데 큰 회전 막대(`Spin bar 3`): 손맛 처리로 밀리고 기운 허브 쪽 금색 칼라 · 띠 짝 · 끝캡을 `GardenSpinBarFit`가 모양으로 가려 통나무 축에 돌려 맞춤(리벳 · 받침 따라감, 충돌 껍질도 맞춘 모양).

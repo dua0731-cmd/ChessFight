@@ -735,7 +735,6 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-match .chat-recent-line { background-color: rgba(0, 0, 0, 0); border-left-width: 2px; padding: 3px 8px; }
 .chat-match .chat-closed { background-color: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.2); }
 .chat-match .chat-entry { background-color: rgba(0, 0, 0, 0.3); }
-.chat-match .chat-note { background-color: rgba(0, 0, 0, 0.3); color: rgb(255, 236, 200); border-color: rgb(255, 201, 61); }
 .chat-match .chat-text, .chat-match .chat-name, .chat-match .chat-num, .chat-match .chat-notice,
 .chat-match .chat-tab-text, .chat-match .chat-chip, .chat-match .chat-hint, .chat-match .chat-placeholder,
 .chat-match .chat-closed-text, .chat-match .chat-close-text { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
@@ -754,9 +753,6 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-placeholder { position: absolute; left: 5px; top: 0; bottom: 0; font-size: 14px; -unity-text-align: middle-left;
                     color: rgba(185, 165, 140, 0.85); }
 .chat-hint { flex-shrink: 0; margin-left: 6px; font-size: 10px; color: rgb(185, 165, 140); }
-.chat-note { display: none; align-self: flex-start; margin: 4px 0 0 0; padding: 4px 10px; font-size: 12px;
-             -unity-font-style: bold; color: rgb(255, 179, 188); background-color: rgba(255, 77, 98, 0.16);
-             border-left-width: 3px; border-color: rgb(255, 77, 98); }
 .chat-note-error { color: rgb(255, 179, 188); }
 
 /* ---------- 10-31 chat design B1 (사용자: "채팅은 왼쪽에서", "B1 띠 그대로 위로 펼침 좋다",
@@ -817,10 +813,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-match .chat-dot-team { background-color: rgb(106, 168, 240); }
 .chat-match .chat-dot-all { background-color: rgb(239, 228, 210); }
 .chat-match .chat-close { display: none; }
-.chat-keys { display: none; }
-.chat-match .chat-keys { display: flex; font-size: 12px; color: rgb(141, 122, 98); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 .chat-match .chat-scrolled { margin: 0 10px 0 0; font-size: 11px; }
-.chat-match .chat-note { margin-top: 6px; }
 
 /* ---------- 10-27 design A (승규 님 chose "연기 유리 + 가는 금선"): smoked glass and gold hairlines ----------
    The glass and its gold edge are drawn by GlassPlate (the vector painter) on the matching card, the banner, the
@@ -1134,7 +1127,6 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 /* The open panel (lines, entry and tabs) reaches up to just under the spectators' row; the key hints do not fit beside
    the tabs at this width. */
 .chat-room .chat-panel { height: 176px; }
-.chat-room .chat-keys { display: none; }
 .chat-room .chat-tab-text { white-space: nowrap; }
 .chat-room .chat-entry { height: 38px; margin-top: 6px; }
 .chat-room .chat-line, .chat-room .chat-recent-line { background-color: rgba(9, 7, 5, 0.84); }

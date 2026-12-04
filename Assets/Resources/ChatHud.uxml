@@ -45,15 +45,12 @@
                     </ui:Button>
                     <ui:VisualElement class="grow" picking-mode="Ignore" />
                     <ui:Label name="chat-scrolled" text="이전 대화" class="chat-scrolled" picking-mode="Ignore" />
-                    <ui:Label name="chat-keys" text="Tab 채널 · Enter 보내기 · Esc 닫기" class="chat-keys" picking-mode="Ignore" />
                     <ui:Button name="chat-close" class="row chat-close">
                         <ui:Label text="닫기" class="chat-close-text" picking-mode="Ignore" />
                         <ui:Label text="Esc" class="chat-key" picking-mode="Ignore" />
                     </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <!-- Match only, under the open panel: "입력 중 · 이동 멈춤". -->
-            <ui:Label name="chat-note" class="chat-note" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

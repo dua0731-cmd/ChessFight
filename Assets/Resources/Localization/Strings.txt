@@ -412,7 +412,6 @@ Esc 목록으로	Esc: back to list	Esc 返回列表	Esc: к списку
 # --- other screens' UXML text (RuntimePanels.Create translates it; their code is not moved over yet)
 팀	Team	队伍	Команда
 이전 대화	Earlier messages	之前的消息	Предыдущие сообщения
-Tab 채널 · Enter 보내기 · Esc 닫기	Tab channel · Enter send · Esc close	Tab 切换频道 · Enter 发送 · Esc 关闭	Tab канал · Enter отправить · Esc закрыть
 닫기	Close	关闭	Закрыть
 클릭해서 시작	Click to start	点击开始	Нажмите, чтобы начать
 이름 바꾸기	Change name	更改名称	Сменить имя
@@ -780,7 +779,6 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 # --- Game/ChatBox.cs
 채팅에 연결되지 않았어요.	Chat isn't connected.	未连接到聊天。	Чат не подключён.
 {0}에 말하기	Say to {0}	对{0}说	Кому: {0}
-입력 중 · 이동 멈춤	Typing · movement paused	输入中 · 移动已暂停	Ввод · движение на паузе
 # --- Core/PlayerNames.cs (name check reasons, shown in place of the character count)
 쓸 수 없는 글자	Unsupported character	包含不支持的字符	Недопустимый символ
 다 쓰지 않은 글자	Unfinished letter	未完成的字	Незаконченный символ

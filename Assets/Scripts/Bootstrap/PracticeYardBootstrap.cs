@@ -94,10 +94,9 @@ namespace ChessFight.Game
                          : following ? Loc.T("파티장을 따라가는 중")
                          : Loc.T("상대를 찾는 중");
             var mode = session.MatchMode ?? session.PartyMode;
-            // R907 (user 11-28: "랜덤 매칭을 지워주고"): the tab names the mode alone.
-            string kicker = mode != null ? Loc.T(mode.Name) : Loc.T("매칭 중");
-            // R909: the tab in the mode's colours with its badge (no buttons on it any more: the Esc menu leaves).
-            hud.ShowMatch(busy, kicker, title, Clock(now), busy && !session.WaitingForParty && !session.Started && !leaving, mode?.Key);
+            // R907 (user 11-28: "랜덤 매칭을 지워주고"): the card names the mode alone. R1007: the lobby's matching card at
+            // the top, the mode (폰 러쉬 · 소드 파이트) in its pill, the gold tick once the match is found; no buttons (R909).
+            hud.ShowMatch(busy, mode != null ? Loc.T(mode.Name) : "", title, Clock(now), session.Started);
         }
 
         // R908: each way out says which it was in the log (the user saw the yard left by itself).
