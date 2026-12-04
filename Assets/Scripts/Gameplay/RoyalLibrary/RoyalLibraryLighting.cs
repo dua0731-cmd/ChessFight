@@ -77,6 +77,9 @@ namespace ChessFight.Gameplay
         [Range(0f, .5f)] public float shaftStrength = .085f;
 
         [Header("Grade (over the game's own)")]
+        [Tooltip("The library's own colour grade over the game's. Off since JY's rollback (2026-12-02: warmer, more contrast "
+                 + "and dark edges read heavy); on = as R7 made it")]
+        public bool grading = false;
         public float exposure = .12f;
         [Range(-100f, 100f)] public float contrast = 10f, saturation = 6f, temperature = 9f;
         public Color filter = new Color(1f, .975f, .93f);
@@ -140,7 +143,7 @@ namespace ChessFight.Gameplay
                 windows += Windows(rig, ChessWindowZ, 123.28f, 20f, 40f, 6f, "Chess room");
                 windows += Windows(rig, GalleryWindowZ, 37.95f, 16.8f, 23.6f, 3.6f, "Gallery");
             }
-            grade = ZoneGrade.Add(rig.gameObject, "Royal Library grade", new ZoneGrade.Look
+            if (grading) grade = ZoneGrade.Add(rig.gameObject, "Royal Library grade", new ZoneGrade.Look
             {
                 exposure = exposure, contrast = contrast, saturation = saturation, temperature = temperature, tint = 0f,
                 filter = filter,
@@ -148,7 +151,7 @@ namespace ChessFight.Gameplay
                 bloomThreshold = bloomThreshold, bloomIntensity = bloomIntensity, bloomScatter = bloomScatter,
                 bloomTint = new Color(1f, .87f, .66f), vignette = vignette, vignetteSmoothness = .45f,
             });
-            grade.Weight = 0f;
+            if (grade != null) grade.Weight = 0f;
             if (probes)
             {
                 Probe(rig, "Chess room probe", new Vector3(0f, 6f, 50f), new Vector3(0f, 17f, 80f), new Vector3(248f, 82f, 180f));
@@ -158,7 +161,7 @@ namespace ChessFight.Gameplay
             zone = ZoneLight.Add("Royal Library");
             foreach (var (light, _) in fills) ZoneLight.Own(light);
             Look();
-            Debug.Log("[왕의 서재 조명] 해 · 하늘빛 · 안개 · 색 보정" + (probes ? " · 반사 프로브 2" : "") + ", 창 " + windows
+            Debug.Log("[왕의 서재 조명] 해 · 하늘빛 · 안개" + (grading ? " · 색 보정" : "") + (probes ? " · 반사 프로브 2" : "") + ", 창 " + windows
                       + "개(" + (windowGlow ? "빛" : "") + (shafts ? " · 빛줄기" : "") + "), 그림자 끈 벽 · 천장 " + shell + "개"
                       + (zoned ? " — 판 구간: 카메라가 서재 안에 있을 때만" : ""));
         }

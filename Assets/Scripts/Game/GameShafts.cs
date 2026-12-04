@@ -112,6 +112,10 @@ namespace ChessFight.Game
     /// </summary>
     public static class GameShafts
     {
+        /// <summary>Off since JY's rollback (2026-12-02): the shafts made every place grand instead of light and funny, and
+        /// cost 7.7 ms of 105 on a weak chip. Step 2 takes the pass, its shader and GfxLightShafts out (with its entry in
+        /// Settings/DefaultVolumeProfile.asset, or a build starts with a missing script).</summary>
+        public static bool On = false;
         public static Camera CaptureCamera;
         static GfxLightShaftsPass pass;
 
@@ -133,7 +137,7 @@ namespace ChessFight.Game
 
         static void Enqueue(ScriptableRenderContext context, Camera camera)
         {
-            if (!GameGfx.Upgrade || !GameGfx.InScope() || camera.cameraType != CameraType.Game) return;
+            if (!On || !GameGfx.Upgrade || !GameGfx.InScope() || camera.cameraType != CameraType.Game) return;
             if (camera.targetTexture != null && camera != CaptureCamera) return;
             var data = camera.GetUniversalAdditionalCameraData();
             if (data == null || data.renderType != CameraRenderType.Base || data.scriptableRenderer == null) return;

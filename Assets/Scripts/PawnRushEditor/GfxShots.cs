@@ -509,8 +509,8 @@ namespace ChessFight.PawnRush.Editor
                 // one number of a map's look or rig (colours and ways as r|g|b), every other as the run found it.
                 GameCourses.On = F("course", 1f) > .5f;
                 MapKeys(s);
-                // ground=0: the paving without its tufts and pebbles (GfxGround).
-                GfxGround.On = F("ground", 1f) > .5f;
+                // ground=1: the paving with its tufts and pebbles (GfxGround; off in the game since 2026-12-02).
+                GfxGround.On = F("ground", GfxGround.On ? 1f : 0f) > .5f;
                 GameCharacters.Ambient = F("cama", GameCharacters.Ambient);
                 GameCharacters.Gloss = F("camg", GameCharacters.Gloss);
                 GameCharacters.Rim = F("camr", GameCharacters.Rim);
