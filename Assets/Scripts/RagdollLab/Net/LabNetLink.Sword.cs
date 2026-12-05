@@ -102,6 +102,12 @@ namespace ChessFight.RagdollLab
         SfStage swordPressStage, swordLastStage;
         SfEdge swordPressEdge, swordLastEdge;
 
+        // JY-sword-rework (review #1): until when a client's input carries its camera's floor point after a Q (the host may
+        // take the press a step or two after the packet that brought it). (Review #6): the room's mode read empty at
+        // SwordEnter, read again while the pick lasts.
+        float ultAimUntil;
+        bool swordModeLate;
+
         // ---------------------------------------------------------------- what the bed and the test screen read
 
         /// <summary>A match is on in the Sword Fight skill test scene.</summary>
@@ -186,8 +192,11 @@ namespace ChessFight.RagdollLab
                 // the loopback test keep the match's own choice (its development key).
                 if (RealMatch)
                 {
-                    var variant = GameModes.SwordVariantOf(NetModeKey());
+                    string key = NetModeKey();
+                    var variant = GameModes.SwordVariantOf(key);
                     if (variant != SwordVariant.Classic || sword.Match.Variant != SwordVariant.Classic) sword.Match.SetVariant(variant);
+                    // Review #6: the room's data can read empty for a moment: read again while the pick lasts (SwordModeLate).
+                    swordModeLate = !GameModes.Sword(key);
                 }
             }
             sword.ResetRound();
@@ -214,6 +223,7 @@ namespace ChessFight.RagdollLab
         void SwordExit()
         {
             matchActive = false;
+            swordModeLate = false;
             StopHostingGuard();
             var piece = sword.Local != null ? sword.Local.Pawn.Piece : PieceKind.Pawn;
             sword.ClearFighters();
@@ -237,13 +247,42 @@ namespace ChessFight.RagdollLab
                 if (Trace) Log("sword match off; returning to lobby");
                 return;
             }
-            if (sword.Match != null) { sword.Match.PresetPicks = null; sword.Match.StartHeld = null; }
+            if (sword.Match != null)
+            {
+                sword.Match.PresetPicks = null;
+                sword.Match.StartHeld = null;
+                // JY-sword-rework (review #10): back offline with this PC's own version, not the one a lab host's texts
+                // gave it (SwordRework.Adopt), before the round is built from it.
+                sword.Match.UseLocalVariant();
+            }
             sword.ResetRound();
             sword.SpawnOffline();
             // Back offline with the piece it had.
             if (sword.Local != null && piece != PieceKind.Pawn && swordBed != null) swordBed.SetPieceNow(sword.Local, piece);
             ResetStream();
             if (Trace) Log("sword match off");
+        }
+
+        /// <summary>JY-sword-rework (review #6): the room's mode read empty at SwordEnter (its data can lag a moment,
+        /// SteamMatchLabLink.NetModeKey) is read again each frame while the pick lasts and taken as SwordEnter takes it. No
+        /// new round: the pick has started nothing of the version (the rules hold the settings themselves, the board plans
+        /// again when its switch flips) and a client's screen follows the host's text. Once the pick is over a change would
+        /// rewrite a match under way, so the match stays as it began and the host's log says so once.</summary>
+        void SwordModeLate()
+        {
+            var match = sword.Match;
+            string key = NetModeKey();
+            bool known = GameModes.Sword(key);
+            if (match != null && match.Phase == SwordPhase.Pick)
+            {
+                if (!known) return;
+                var variant = GameModes.SwordVariantOf(key);
+                if (variant != SwordVariant.Classic || match.Variant != SwordVariant.Classic) match.SetVariant(variant);
+                if (Trace) Log($"sword match: the room's mode read late ({key}): {variant}");
+            }
+            else if (match != null && NetIsHost && (!known || GameModes.SwordVariantOf(key) != match.Variant))
+                Debug.LogWarning($"[LabNetLink] Sword Fight: the room's mode ({(known ? key : "unread")}) was not readable before the pick ended; this match plays {match.Variant} as it began.");
+            swordModeLate = false;
         }
 
         void ClearSwordStream()
@@ -266,6 +305,7 @@ namespace ChessFight.RagdollLab
             devSkill = devEdge = devClick = devCancel = devJump = false;
             devUlt = false;
             devHoldUntil = devMoveUntil = devAimUntil = 0f;
+            ultAimUntil = 0f;
         }
 
         // ---------------------------------------------------------------- the roster and the sides
@@ -531,6 +571,7 @@ namespace ChessFight.RagdollLab
 
         void SwordHostFrame()
         {
+            if (swordModeLate) SwordModeLate();
             var me = sword.Local;
             var local = SwordReadLocal(false, out bool skill, out bool edge, out bool cancel, out _, out bool ult);
             if (me != null)
@@ -636,6 +677,7 @@ namespace ChessFight.RagdollLab
 
         void SwordClientFrame()
         {
+            if (swordModeLate) SwordModeLate();
             var local = SwordReadLocal(true, out bool skill, out bool edge, out bool cancel, out bool edgeHeld, out bool ult);
             if (local.jump) myJumps = PressCount.Add(myJumps);
             if (local.shove) { myShoves = PressCount.Add(myShoves); sword.Local?.NoteClick(); }   // R813: the feel log's click
@@ -658,7 +700,7 @@ namespace ChessFight.RagdollLab
                 s.NetOwn = true;
                 // D-S3: this player's aim from this PC's camera at once, and the point it sends for the bishop and the knight.
                 s.NetViewAim(local.aim, cam != null ? cam.Cam : null);
-                pending.aimPoint = s.AimPoint;
+                pending.aimPoint = SwordUltAims(s, skill, ult) ? s.ViewFloorPoint() : s.AimPoint;   // JY-sword-rework (review #1)
                 pending.aimPointSet = s.HasSkill;
                 TimeSwordPress(s, skill, edge, local.shove, cancel);
                 float hold = Mathf.Clamp(roundTripMs / 1000f + 0.25f, 0.25f, 0.8f);
@@ -700,6 +742,22 @@ namespace ChessFight.RagdollLab
                 message = "물리 계산을 맡은 PC가 자세 전송을 멈췄어요. 경기를 나갑니다.";
                 NetLeave(message);
             }
+        }
+
+        /// <summary>JY-sword-rework (review #1): the host aims a client's ultimate at the point its input carries
+        /// (SwordFightSkills.UltAimPoint), and a client's AimPoint is only its F aim's (never written for the queen). So for a
+        /// moment after Q, while Q would start one and while one runs (the deep ones aim again on Q), this PC's floor point
+        /// goes instead - never while the bishop's or the knight's F aim starts or runs here or on the host: that aim reads
+        /// the same point (UpdateAim), and nothing else of F or E reads it (an F press while the ultimate runs starts no aim:
+        /// the host refuses it). Classic: no ultimate, AimPoint as before.</summary>
+        bool SwordUltAims(SwordFightSkills s, bool skill, bool ult)
+        {
+            if (!s.HasUlt) return false;
+            float now = Time.unscaledTime;
+            if (ult) ultAimUntil = now + 0.5f;
+            bool pointAim = (s.Piece == PieceKind.Bishop || s.Piece == PieceKind.Knight)
+                            && ((skill && !s.UltActive) || s.Stage == SfStage.Aim || s.HostStage == SfStage.Aim);
+            return !pointAim && (now < ultAimUntil || s.UltReady || s.UltActive);
         }
 
         /// <summary>Every client copy runs its skill timers between the host's packets (and knows whether it is this PC's own).</summary>

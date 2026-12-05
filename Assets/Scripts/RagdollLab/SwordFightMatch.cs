@@ -170,6 +170,10 @@ namespace ChessFight.RagdollLab
                 r.SpawnCell = s.SpawnCell;
                 if (!s.Alive) r.RespawnAt = rules.Time + s.Respawn;
             }
+            // JY-sword-rework: the hurt meters as the old host last sent them (only the host runs them; review #3).
+            if (settings.Rework)
+                foreach (var s in last.Fighters)
+                    if (game.Fighters.TryGetValue(s.Id, out var hurt) && hurt != null && hurt.Alive) hurt.AdoptHurt(s.Hurt);
             overReported = last.Phase == SwordPhase.Result;
             // R502: then who is out, and each piece, as the bodies show them (LabNetLink has put the newest sword frame
             // and pose on them): the text can be up to a tenth of a second older, and a fall in that gap left a piece
@@ -309,6 +313,8 @@ namespace ChessFight.RagdollLab
                 }
             if (!hold) rules.Advance(dt);
             EnterNewPhases();
+            // JY-sword-rework: the board's moves shoving and throwing pieces (SwordFightMatch.Moves.cs; no moves in Classic).
+            StepBoardHost();
             foreach (var f in game.Fighters.Values)
             {
                 if (f == null) continue;

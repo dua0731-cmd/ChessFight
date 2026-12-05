@@ -114,7 +114,15 @@ namespace ChessFight.RagdollLab
             Charging = false; ChargeLevel = 0; chargeAge = 0f; chargeRaise = 0f; chargedCut = 0; chargedHits = 0;
             clickHeld = false; shapeDone = false;
             waveOn = false; waveHit.Clear();
-            glowLevel = -1;
+            glowLevel = -1; glowOddSince = -1f;
+        }
+
+        /// <summary>This PC took over as host (SwordFightMatch.TakeOver): the meter as the old host last sent it (the match
+        /// text's), its fade starting afresh. The meter lived only on the old host's PC (review #3).</summary>
+        internal void AdoptHurt(float h)
+        {
+            Hurt = Mathf.Clamp(h, 0f, 100f);
+            sinceHurt = 0f; downGranted = 0f;
         }
 
         // ---------------------------------------------------------------- the charged cut (Expansion)

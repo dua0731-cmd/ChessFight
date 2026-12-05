@@ -343,6 +343,7 @@ namespace ChessFight.RagdollLab
             DrawRosters(w, s, myTeam);
             DrawFeed(w, s);
             DrawDock(w, h, s, me);
+            DrawBoardBanner();   // JY-sword-rework: the board's next move (SwordFightMatch.Moves.cs; nothing in Classic)
             switch (view.Phase)
             {
                 // R624: a lobby match picked on the entrance screen; the scene's cards are for offline and the lab rooms.

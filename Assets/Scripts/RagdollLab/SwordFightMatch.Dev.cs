@@ -17,8 +17,9 @@ namespace ChessFight.RagdollLab
     /// <item>F12: the hit volumes shown: the sword's cone, the ring-out line, when a falling piece "starts to fall".</item>
     /// <item>JY-sword-rework, offline and a lab room's host only (a lobby match plays its room's version): F6 during the
     /// pick plays the next version (기본 → 다듬은 판 → 확장판) from a new round and keeps it for the next session; F5 the
-    /// switch panel (a toggle per SwordFeature, sliders for a few SwordTune numbers; they act at once on the host). In a
-    /// lab room F5 is the link's team draw (LabNetLink.Sword.cs), so there Shift+F6 (anywhere) opens the panel.</item>
+    /// switch panel of the new versions (a toggle per SwordFeature, sliders for a few SwordTune numbers - the board's only
+    /// offline; they act at once on the host). In a lab room F5 is the link's team draw (LabNetLink.Sword.cs), so there
+    /// Shift+F6 (anywhere) opens the panel.</item>
     /// </list>
     /// </summary>
     public sealed partial class SwordFightMatch
@@ -57,14 +58,16 @@ namespace ChessFight.RagdollLab
         bool reworkPanel;
         GUIStyle reworkToggle;
 
-        /// <summary>The switch panel is up: the cursor is the panel's (Update) and OnGUI draws it last.</summary>
-        bool ReworkPanelOpen => reworkPanel && Debug.isDebugBuild && Authority && !PicksBefore;
+        /// <summary>The switch panel is up: the cursor is the panel's (Update) and OnGUI draws it last. Never in Classic.</summary>
+        bool ReworkPanelOpen => reworkPanel && settings.Rework && Debug.isDebugBuild && Authority && !PicksBefore;
 
         void ReworkDevKeys()
         {
             if (PicksBefore) { reworkPanel = false; return; }
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             if (!shift && Input.GetKeyDown(KeyCode.F6) && rules.Phase == SwordPhase.Pick) NextVariant();
+            // Classic has no panel, so F5 and Shift+F6 stay main's there (F6 above is the way into the versions; review #8).
+            if (!settings.Rework) { reworkPanel = false; return; }
             if ((Input.GetKeyDown(KeyCode.F5) && !LabNetLink.SwordOnline) || (shift && Input.GetKeyDown(KeyCode.F6))) reworkPanel = !reworkPanel;
         }
 
@@ -112,8 +115,11 @@ namespace ChessFight.RagdollLab
             reworkToggle.fontSize = Mathf.RoundToInt(12 * ui);
             float pad = 14f * ui, row = 21f * ui, colW = 196f * ui, slider = 34f * ui;
             int rows = (ReworkSwitches.Length + 1) / 2;
+            // Every PC plans the board's moves from its own Tune, which is never sent: in a room only the version's own
+            // MoveEvery and BishopOut, or the boards would disagree (review #5).
+            bool boardNumbers = !game.Networked;
             float pw = 2f * colW + 3f * pad;
-            float ph = 2f * pad + 46f * ui + (settings.Rework ? rows * row + 10f * ui + 5f * slider : 24f * ui);
+            float ph = 2f * pad + 46f * ui + rows * row + 10f * ui + 3f * slider + (boardNumbers ? 2f * slider : 20f * ui);
             var r = new Rect(14f * ui, 110f * ui, pw, ph);
             Panel(r, pickPanelTex, 16);
             float x = r.x + pad, y = r.y + pad, iw = pw - 2f * pad;
@@ -121,11 +127,6 @@ namespace ChessFight.RagdollLab
             y += 26f * ui;
             Text(new Rect(x, y, iw, 20f * ui), "고르는 동안 F6: 판 바꾸기 · F5 (방에서는 Shift+F6): 닫기", bodyStyle, Mathf.RoundToInt(11 * ui), Muted, TextAnchor.MiddleLeft);
             y += 20f * ui;
-            if (!settings.Rework)
-            {
-                Text(new Rect(x, y, iw, 24f * ui), "기본 판에는 스위치가 없어요 (지금의 소드 파이트 그대로).", bodyStyle, Mathf.RoundToInt(12 * ui), Parch, TextAnchor.MiddleLeft);
-                return;
-            }
             for (int i = 0; i < ReworkSwitches.Length; i++)
             {
                 var (flag, name) = ReworkSwitches[i];
@@ -143,6 +144,11 @@ namespace ChessFight.RagdollLab
             y += slider;
             if ((v = ReworkSlider(new Rect(x, y, iw, slider), ui, "궁극기 초당 충전 (UltPerSecond)", t.UltPerSecond, 0f, 5f, "0.00")) != t.UltPerSecond) t.UltPerSecond = Snap(v, 0.05f);
             y += slider;
+            if (!boardNumbers)
+            {
+                Text(new Rect(x, y, iw, 20f * ui), "판의 수 숫자 (간격 · 비숍)는 오프라인에서만 바꿔요", bodyStyle, Mathf.RoundToInt(11 * ui), Muted, TextAnchor.MiddleLeft);
+                return;
+            }
             if ((v = ReworkSlider(new Rect(x, y, iw, slider), ui, "판이 두는 간격 초 (MoveEvery)", (float)t.MoveEvery, 5f, 60f, "0")) != (float)t.MoveEvery) t.MoveEvery = Snap(v, 1f);
             y += slider;
             if ((v = ReworkSlider(new Rect(x, y, iw, slider), ui, "비숍 대각선 꺼짐 초 (BishopOut)", (float)t.BishopOut, 1f, 15f, "0.0")) != (float)t.BishopOut) t.BishopOut = Snap(v, 0.5f);

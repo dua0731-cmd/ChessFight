@@ -84,6 +84,32 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        // When the host's charge in its match text first differed from the glow the moments drew (-1: they agree).
+        float glowOddSince = -1f;
+        /// <summary>How long the text may differ before it wins: the moments are drawn a playback delay (70..160 ms) behind
+        /// the text, which comes ten times a second.</summary>
+        const float GlowOddGrace = .5f;
+
+        /// <summary>A client, each match text of a new version (SwordFightMatch.ViewRework): the host's charge level (0 is
+        /// both "none" and "still building"). The glow stays the moments' while they agree with it, or soon will; a
+        /// difference that lasts past GlowOddGrace is a moment never heard (a late join, a lost packet) and the text's
+        /// level is drawn instead (review #11).</summary>
+        internal void ViewCharge(int charge)
+        {
+            if (Pawn == null || !Alive) { glowOddSince = -1f; return; }
+            int want = charge >= 1 ? Mathf.Min(charge, 2) : -1;
+            // A glow still building is left to its moments until the host's charge would have reached level 1.
+            if (want < 0 && glowLevel == 0 && Time.time - glowAt < SwordReworkNow.Tune.Charge1 + GlowOddGrace) want = 0;
+            if (want == glowLevel) { glowOddSince = -1f; return; }
+            if (glowOddSince < 0f) { glowOddSince = Time.time; return; }
+            if (Time.time - glowOddSince < GlowOddGrace) return;
+            glowOddSince = -1f;
+            bool ring = glowLevel < 0 && want >= 0;
+            glowLevel = want;
+            glowAt = Time.time;
+            if (ring) FeetRing();
+        }
+
         /// <summary>The charging blade's colour over its own (LateUpdate, after the sword's colours are set): warm while it
         /// builds, orange at level 1, white-hot and quick at level 2.</summary>
         void ChargeGlow()

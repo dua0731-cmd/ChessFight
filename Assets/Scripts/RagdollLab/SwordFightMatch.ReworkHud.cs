@@ -184,7 +184,8 @@ namespace ChessFight.RagdollLab
             float gauge = Authority ? (sk != null ? sk.UltGauge : 0f) : info.HasValue ? info.Value.Ult : 0f;
             bool running = Authority ? sk != null && sk.UltActive : info.HasValue && info.Value.UltOn;
             float locked = UltLockLeft();
-            bool ready = gauge >= 99.5f && !running;
+            // The same number Q itself asks for (review #9: 99.5 glowed a moment before Q worked).
+            bool ready = gauge >= SwordFightSkills.UltFull && !running;
             var look = !alive ? SlotLook.Out : locked > 0f ? SlotLook.Locked : running ? SlotLook.Ready : ready ? SlotLook.Now : SlotLook.Cooling;
             bool byGauge = settings.Has(SwordFeature.UltGauge);
             float share = Mathf.Clamp01(gauge / 100f);
@@ -196,6 +197,23 @@ namespace ChessFight.RagdollLab
                 Fill(new Rect(r.x, r.yMax - r.height * share, r.width, r.height * share), new Color(HudGold.r, HudGold.g, HudGold.b, .2f));
                 Lit(r, Percent(gauge), displayStyle, 22f * s, HudIvory, TextAnchor.MiddleCenter, 2f);
             }
+            // A deep ultimate waiting for its second press (the queen's next sword, the rook's pushing wall, the knight's
+            // next leap). Only where the fight is run: a client has no such state, so it draws nothing.
+            if (Authority && alive && sk != null && sk.DeepUltWantsAgain) DrawUltAgain(r, s, pulse);
+        }
+
+        /// <summary>"Q 다시" on a small gold plate under the Q slot's name, pulsing with the dock's glow.</summary>
+        void DrawUltAgain(Rect r, float s, float pulse)
+        {
+            string text = Loc.T("Q 다시");
+            int bh = Px(18, s), ends = Mathf.CeilToInt(6f * s) + 1;
+            float bw = Mathf.Round(Mathf.Max(52f * s, Measure(bodyStyle, text, 12f * s) + 16f * s));
+            var plate = new Rect(Mathf.Round(r.center.x - bw / 2f), Mathf.Round(r.y + 109f * s), bw, bh);
+            var old = GUI.color;
+            GUI.color = new Color(old.r, old.g, old.b, old.a * pulse);
+            Sliced(plate, Baked("rw-again", () => Rounded(ends * 2 + 4, bh, 6f * s, HudGold, HudGold, 0f)), ends);
+            Words(plate, text, bodyStyle, 12f * s, HudDark);
+            GUI.color = old;
         }
 
         /// <summary>A slot the clock has not opened yet (Slot, SlotLook.Locked): "잠김" and the time until it opens.</summary>
@@ -206,19 +224,11 @@ namespace ChessFight.RagdollLab
             Lit(new Rect(r.x, r.y + r.height * .36f, r.width, r.height * .46f), $"{secs / 60}:{secs % 60:00}", displayStyle, 22f * s, HudIvory, TextAnchor.MiddleCenter, 2f);
         }
 
-        /// <summary>The ultimate's name under its slot: the light ones (다듬은 판; 확장판's deep ones fall back to them for now).</summary>
+        /// <summary>The ultimate's name under its slot: 확장판's deep ones (DeepUlt), else the light ones (다듬은 판).</summary>
         static string UltName(PieceKind piece)
         {
-            // TODO(rework): the deep ultimates' own names once SwordFightSkills.UltDeep.cs has them (round 2).
-            switch (piece)
-            {
-                case PieceKind.King: return "왕의 호령";
-                case PieceKind.Queen: return "거대 검";
-                case PieceKind.Rook: return "성벽 밀기";
-                case PieceKind.Bishop: return "대각 광선";
-                case PieceKind.Knight: return "대도약";
-                default: return "궁극기";
-            }
+            string name = SwordReworkNow.Has(SwordFeature.DeepUlt) ? SwordFightSkills.DeepUltName(piece) : SwordFightSkills.UltName(piece);
+            return string.IsNullOrEmpty(name) ? "궁극기" : name;
         }
     }
 }

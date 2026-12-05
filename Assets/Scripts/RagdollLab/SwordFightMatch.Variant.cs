@@ -11,7 +11,7 @@ namespace ChessFight.RagdollLab
     /// <list type="bullet">
     /// <item>A lobby match: LabNetLink.SwordEnter gives the room's version (<see cref="SetVariant"/>) before its round.</item>
     /// <item>Offline and in a lab room: the version last chosen with F6 during the pick (SwordFightMatch.Dev.cs), kept in
-    /// PlayerPrefs.</item>
+    /// PlayerPrefs (a development build's; a release build plays Classic there).</item>
     /// </list>
     /// Classic: nothing here acts - the fields only the new versions send are never written, the text stays main's.
     /// </summary>
@@ -32,12 +32,31 @@ namespace ChessFight.RagdollLab
 
         public SwordVariant Variant => settings.Variant;
 
+        /// <summary>This PC's own offline choice: F6's last one (PlayerPrefs), read in a development build only - only there
+        /// can F6 set it, so a release build plays Classic offline whatever an old test left behind (review #7).</summary>
+        static SwordVariant LocalVariant()
+        {
+            int saved = Debug.isDebugBuild ? PlayerPrefs.GetInt(VariantPref, 0) : 0;
+            return saved == (int)SwordVariant.Retouch || saved == (int)SwordVariant.Expansion ? (SwordVariant)saved : SwordVariant.Classic;
+        }
+
+        /// <summary>JY-sword-rework: back to this PC's own offline choice (<see cref="LocalVariant"/>, else Classic) - LabNetLink's
+        /// SwordExit on leaving a lab room, where a client played the host's version (Adopt). Like SetVariant it acts from the
+        /// next round: call it before the round restarts. Settings already Classic, wanted Classic, are left as they are
+        /// (review #10).</summary>
+        public void UseLocalVariant()
+        {
+            variantFromRoom = false;
+            var mine = LocalVariant();
+            if (mine != SwordVariant.Classic || settings.Rework) SwordRework.Apply(settings, mine);
+        }
+
         /// <summary>Awake: the offline choice (a lobby match's room overrides it later), and the statics the pieces, the
         /// skills and the board read the version from (they outlive the scene: cleared in OnDestroy).</summary>
         void ReworkAwake()
         {
-            int saved = PlayerPrefs.GetInt(VariantPref, 0);
-            if (saved == (int)SwordVariant.Retouch || saved == (int)SwordVariant.Expansion) SwordRework.Apply(settings, (SwordVariant)saved);
+            var mine = LocalVariant();
+            if (mine != SwordVariant.Classic) SwordRework.Apply(settings, mine);
             SwordReworkNow.Settings = settings;
             SwordReworkNow.ClockOf = () => Clock;
             // The host's rules (its physics steps before Update rebuilds the view), a client's view.
@@ -56,6 +75,14 @@ namespace ChessFight.RagdollLab
         {
             bool client = game != null && game.Networked && !game.Authority;
             if ((PicksBefore || client) && !variantFromRoom && settings.Rework) SwordRework.Apply(settings, SwordVariant.Classic);
+            // Every PC plans the board from its own Tune, which is never sent: a room's host plays the version's own board
+            // numbers, not what an offline F5 slider left (review #5; a client's tune is fresh from Apply or Adopt).
+            if (game != null && game.Networked && game.Authority && settings.Rework && settings.Tune != null)
+            {
+                var own = SwordRework.Tune(settings.Variant);
+                settings.Tune.MoveEvery = own.MoveEvery;
+                settings.Tune.BishopOut = own.BishopOut;
+            }
         }
 
         /// <summary>HostView, the new versions only: what a client's screen needs of a fighter (the hurt meter, the
@@ -70,11 +97,16 @@ namespace ChessFight.RagdollLab
             if (!SwordRework.EdgeOpen(settings, rules.Clock)) v.EReady = false;
         }
 
-        /// <summary>ApplyRemote, the new versions only: each piece's ultimate as the host has it (the HUD, the pose).</summary>
+        /// <summary>ApplyRemote, the new versions only: each piece's ultimate as the host has it (the HUD, the pose), and its
+        /// charge, for a glow whose moments this PC missed (SwordFightPawn.ViewCharge).</summary>
         void ViewRework(SwordMatchState state)
         {
             foreach (var v in state.Fighters)
-                if (game.Fighters.TryGetValue(v.Id, out var f) && f != null && f.Skills != null) f.Skills.ViewUlt(v.Ult, v.UltOn);
+            {
+                if (!game.Fighters.TryGetValue(v.Id, out var f) || f == null) continue;
+                if (f.Skills != null) f.Skills.ViewUlt(v.Ult, v.UltOn);
+                f.ViewCharge(v.Charge);
+            }
         }
 
         /// <summary>RingOut (host, UltGauge): the enemy credited with a fall fills its ultimate, the fallen piece a little.</summary>

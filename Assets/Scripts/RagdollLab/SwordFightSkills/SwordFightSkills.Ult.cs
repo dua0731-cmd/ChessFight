@@ -28,7 +28,7 @@ namespace ChessFight.RagdollLab
         /// <summary>This piece has an ultimate in this match (not a pawn; the Ultimate switch).</summary>
         public bool HasUlt => HasSkill && SwordReworkNow.Has(SwordFeature.Ultimate);
         /// <summary>Q would start it now.</summary>
-        public bool UltReady => HasUlt && !UltActive && UltGauge >= Full && SwordRework.UltOpen(SwordReworkNow.Settings, SwordReworkNow.Clock);
+        public bool UltReady => HasUlt && !UltActive && UltGauge >= UltFull && SwordRework.UltOpen(SwordReworkNow.Settings, SwordReworkNow.Clock);
         /// <summary>The ultimate is running (from its first frame to its last; F and E wait meanwhile). A client's: the match
         /// text's bit.</summary>
         public bool UltActive => UltStage != SfUlt.None || (NetPuppet && ultViewRunning);
@@ -46,7 +46,9 @@ namespace ChessFight.RagdollLab
         /// <summary>E's why while the clock has not opened it (WhyTexts, appended).</summary>
         public const string EdgeLockedWhy = "아직 잠김 (시간이 되면 열림)";
 
-        const float Full = 99.99f;
+        /// <summary>The gauge at which Q works: UltReady, TryStartUlt and the HUD's ready look all use this one number, so
+        /// the slot never glows before Q works (review #9).</summary>
+        public const float UltFull = 99.99f;
 
         bool ultKey, ultViewRunning;
         float ultCooldownLeft, ultCooldownTotal;
@@ -132,6 +134,10 @@ namespace ChessFight.RagdollLab
             UltTime += dt;
             if (UltDeep)
             {
+                // Q again while a deep one runs is its second press (the queen's next sword, the rook's pushing wall, the
+                // knight's next leap); every press reaches here (the host's, offline, a client's through PressUlt). The
+                // light ones have none: there it is dropped.
+                if (press) DeepUltAgain();
                 if (!StepDeepUlt(dt)) EndUlt();
             }
             else StepLightUlt(dt);
@@ -147,7 +153,7 @@ namespace ChessFight.RagdollLab
             }
             var s = SwordReworkNow.Settings;
             if (!SwordRework.UltOpen(s, SwordReworkNow.Clock)) { Say($"{Pawn.DisplayName}: 궁극기는 {ClockText(s.Tune.UltOpensAt)}에 열려요"); return; }
-            if (UltGauge < Full)
+            if (UltGauge < UltFull)
             {
                 if (s.Has(SwordFeature.UltGauge)) Say($"{Pawn.DisplayName}: 궁극기 게이지 {UltGauge:0}%");
                 else Say($"{Pawn.DisplayName}: 궁극기 쿨타임 {Mathf.Max(0f, ultCooldownLeft):0.0}초");
@@ -180,6 +186,9 @@ namespace ChessFight.RagdollLab
             UltSize = size;
             UltStage = SfUlt.Windup;
             UltTime = 0f;
+            // A click cut or a charged cut still going stops (review #4): its blade would sweep on, or its piece's shape
+            // go off, under the ultimate's windup. CancelClickSwing drops a charge too (as BeginKing's).
+            if (Fighter != null) Fighter.CancelSwing();
             Pawn.Face(UltDir);
             if (!deep)
             {
@@ -188,7 +197,7 @@ namespace ChessFight.RagdollLab
                 ultPoseDir = UltDir;
             }
             Raise(SfFxKind.UltCast, null, at, UltDir, size, deep ? 1 : 0);
-            Say($"{Pawn.DisplayName}: 궁극기 {UltName(Piece)}{(deep ? " (깊은)" : "")}");
+            Say($"{Pawn.DisplayName}: 궁극기 {(deep ? DeepUltName(Piece) : UltName(Piece))}");
         }
 
         void UltNext(SfUlt stage)
@@ -256,12 +265,13 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>What the match hands the sword while the ultimate runs: no cut, no sprint, rooted in its windup (and the
-        /// knight through its leap: the flight carries it).</summary>
+        /// knight through its leap: the flight carries it). The deep ones last 6-8 s and say their own (DeepUltFilter).</summary>
         PawnInput UltFilter(PawnInput raw)
         {
+            if (UltDeep) return DeepUltFilter(raw);
             raw.shove = raw.shoveHeld = false;
             raw.sprint = false;
-            if (UltStage == SfUlt.Windup || (UltStage == SfUlt.Go && Piece == PieceKind.Knight) || UltDeep)
+            if (UltStage == SfUlt.Windup || (UltStage == SfUlt.Go && Piece == PieceKind.Knight))
             {
                 raw.move = Vector3.zero;
                 raw.jump = false;

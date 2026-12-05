@@ -211,11 +211,14 @@ namespace ChessFight.RagdollLab
         /// the screen's rate rather than in 30 steps a second.</summary>
         public void AdvanceNetView(float dt)
         {
+            // JY-sword-rework (review #13): the awakening runs the cooldowns faster here too, as on the host (StepSkills);
+            // exactly dt in Classic.
+            float coolDt = SwordReworkNow.Has(SwordFeature.Awakening) ? dt * SwordRework.CooldownRate(SwordReworkNow.Settings, SwordReworkNow.Clock) : dt;
             if (Stage != SfStage.None) StageTime += dt;
             if (netStage != SfStage.None) netStageTime += dt;
-            cooldownLeft -= dt;
+            cooldownLeft -= coolDt;
             if (EdgeStage != SfEdge.None) EdgeTime += dt;
-            edgeCooldownLeft -= dt;
+            edgeCooldownLeft -= coolDt;
             slowLeft -= dt;
             pinLeft -= dt;
             if (predictLeft > 0f)

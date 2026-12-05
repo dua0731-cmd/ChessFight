@@ -148,6 +148,9 @@ namespace ChessFight.RagdollLab
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
         void OnDisable()
         {
+            // JY-sword-rework (review #2): a piece that goes mid-ultimate (its player left) lets go of what it holds - the
+            // rook's walls, the knight's flight - without a moment: its listeners may be going too. Never in Classic.
+            if (UltStage != SfUlt.None) StopUlt(false);
             All.Remove(this);
             PassThrough(false);
             Clearance(null, false);
@@ -155,6 +158,7 @@ namespace ChessFight.RagdollLab
         }
         void OnDestroy()
         {
+            if (UltStage != SfUlt.None) StopUlt(false);   // JY-sword-rework (review #2): as OnDisable, which comes first
             All.Remove(this);
             if (Fighter != null && Fighter.Skills == this) Fighter.Skills = null;
             DropClipRig();
@@ -489,6 +493,27 @@ namespace ChessFight.RagdollLab
                 // The enemy on the point is shown before the hands go (to both sides).
                 PinCandidate = Nearest(AimPoint, S.bishopRadius);
             }
+        }
+
+        /// <summary>JY-sword-rework (review #1): where this PC's camera centre meets the floor's plane at the piece's feet -
+        /// the point the ultimates take when no point is handed in (<see cref="UltAimPoint"/>), 5 m ahead when the camera
+        /// does not look down onto that plane. A client sends it with its input for its ultimate (LabNetLink.Sword.cs): its
+        /// AimPoint is only its F aim's. Not clamped: the host clamps it to the ultimate's own range.</summary>
+        public Vector3 ViewFloorPoint()
+        {
+            if (Pawn == null) return AimPoint;
+            Vector3 feet = Floor(Pawn.Hips.position);
+            Vector3 face = Flat(aimOverride ?? rawAim);
+            if (face.sqrMagnitude < 1e-4f) face = Flat(Pawn.Facing);
+            face = face.sqrMagnitude > 1e-4f ? face.normalized : Vector3.forward;
+            Vector3 p = feet + face * 5f;
+            var cam = aimCamera != null ? aimCamera : Camera.main;
+            if (cam != null)
+            {
+                var ray = new Ray(cam.transform.position, cam.transform.forward);
+                if (new Plane(Vector3.up, feet).Raycast(ray, out float d) && d > 0f) p = ray.GetPoint(d);
+            }
+            return p;
         }
 
         static bool HasFloor(Vector3 flatPoint)
