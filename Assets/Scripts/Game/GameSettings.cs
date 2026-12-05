@@ -11,7 +11,8 @@ namespace ChessFight.Game
     // still have swapped keys with the shown ones. Saved keys go by name (key.<action>.<slot>), so the order is free.
     // Unstuck (R, R786) is held to go back when the match says the pawn is stuck (SteamPawnRushLink.Unstuck, StuckWatch);
     // a new name, so a key once swapped onto the old Respawn does not come back with it.
-    public enum GameKey { Forward, Back, Left, Right, Jump, Sprint, Shove, Grab, Skill, Use, Unstuck, Chat, Sheet, Talk }
+    // Tease (12-05, the tease loop's 메롱, C; PawnRushTease.KeyPressed): a short picture over the head in a Pawn Rush round.
+    public enum GameKey { Forward, Back, Left, Right, Jump, Sprint, Shove, Grab, Skill, Use, Unstuck, Chat, Sheet, Talk, Tease }
 
     // What the settings window (R64, laid out again in R77) changes, kept on this
     // PC in PlayerPrefs and read by whoever it concerns: the movement code asks
@@ -136,6 +137,9 @@ namespace ChessFight.Game
         public static int TeamNames => Mathf.Clamp(Int("names", 0), 0, 2);
         public static int EnemyNames => Mathf.Clamp(Int("enemy", 1), 0, 2);
         public static bool ShowMyName => Bool("myname", false);
+        // 12-05, the tease loop (PawnRushTease.Shows): whose teases this PC's screen draws and plays - 0 everyone's, 1 my
+        // team's only, 2 none but my own.
+        public static int TeaseFrom => Mathf.Clamp(Int("teasefrom", 0), 0, 2);
         // The URP profile's bloom (GameLook).
         public static bool Bloom => Bool("bloom", true);
         // The match chat's backing, 0..1 (0: clear, as it was drawn before R674).
@@ -189,6 +193,9 @@ namespace ChessFight.Game
             { GameKey.Chat, new[] { KeyCode.Return, KeyCode.None } },
             { GameKey.Sheet, new[] { KeyCode.Tab, KeyCode.None } },
             { GameKey.Talk, new[] { KeyCode.V, KeyCode.None } },
+            // 12-05: C is free in a Pawn Rush round (only the F4 free camera flies down on it, and that camera takes the
+            // pawn's keys away; the emote stages and the skill test bed read it in their own scenes).
+            { GameKey.Tease, new[] { KeyCode.C, KeyCode.None } },
         };
         static readonly Dictionary<GameKey, KeyCode[]> keys = new Dictionary<GameKey, KeyCode[]>();
 

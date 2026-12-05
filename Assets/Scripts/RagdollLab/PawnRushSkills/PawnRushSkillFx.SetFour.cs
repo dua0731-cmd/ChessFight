@@ -271,14 +271,20 @@ namespace ChessFight.RagdollLab
             var who = e.target != null ? e.target : e.by;
             if (who == null) return;
             var kind = (Cc4)e.count;
+            // PawnRushCcTuning.PauseWhileDown: told again when its piece is up (dir down), the look starts over with the time
+            // left - quietly, no name popping, the giver's rope kept (RagdollPawn.CcTuning.cs).
+            bool again = e.dir.y < -0.5f;
+            var by = e.by;
             if (ccLooks.TryGetValue(who, out var old))
             {
+                if (again && old.kind == kind) by = old.by;
                 old.until = Mathf.Min(old.until, Clock);   // (its look ends its own way)
                 ccLooks.Remove(who);
             }
             if (kind == Cc4.None) return;
+            if (again) lvl = 0f;
             float seconds = Mathf.Max(0.2f, e.size);
-            var look = new CcLook { who = who, by = e.by, kind = kind, until = Clock + seconds };
+            var look = new CcLook { who = who, by = by, kind = kind, until = Clock + seconds };
             ccLooks[who] = look;
             switch (kind)
             {
@@ -294,6 +300,7 @@ namespace ChessFight.RagdollLab
                 case Cc4.Frozen: CcFrozenLook(look, lvl); break;
             }
             if (kind != Cc4.Flop && kind != Cc4.Frozen) CcLabel(look, seconds);   // (콰당! says itself; 멈춤's ⏸ and its ring tell it)
+            if (!again) CcNamePop(look);   // (PawnRushCcTuning.NamePop, off by default: PawnRushSkillFx.CcNamePop.cs)
         }
 
         /// <summary>Its name over the head in its colour, a bar under it running down with the time.</summary>
@@ -330,10 +337,11 @@ namespace ChessFight.RagdollLab
                 if (outk >= 1f) return false;
                 var cam = ViewCamera;
                 if (cam == null) return true;
-                float s = Mathf.Max(0.01f, Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.16f)) * (1f - outk));
+                float s = Mathf.Max(0.01f, Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.16f)) * (1f - outk)) * PawnRushCcTuning.LabelScale;
                 if (S4cHidden(who)) s = 0.01f;   // (swallowed: out of sight)
-                Vector3 at = DrawnHead(who) + Vector3.up * (0.7f + 0.34f * CcLabelRank(who));
+                Vector3 at = DrawnHead(who) + Vector3.up * (0.7f + 0.34f * PawnRushCcTuning.LabelScale * CcLabelRank(who));
                 if (JyWordNear(at, 2.5f)) s = 0.01f;   // (STAGING_REVIEW 공3: a word up here goes first)
+                if (CcNamePopUp(who)) s = 0.01f;   // (its big name is up over it: PawnRushSkillFx.CcNamePop.cs)
                 text.Place(at, cam, s, 1f);
                 Vector3 right = cam.transform.right, up = cam.transform.up;
                 float half = 0.36f * s, frac = Mathf.Clamp01(left / total);
@@ -1217,6 +1225,7 @@ namespace ChessFight.RagdollLab
 
         void S4ShoutFx(SkillFxEvent e, float lvl)
         {
+            if (FunShoutFx(e, lvl)) return;   // 12-05 fun test: one popped "뿅" (PawnRushSkillFx.FunQueenRook.cs)
             var by = e.by;
             if (e.count == 0)
             {

@@ -423,6 +423,12 @@ namespace ChessFight.RagdollLab
 
         void UpdateProcession(PawnRushSkillParams s, bool press, float dt)
         {
+            // 12-05 fun test (PawnRushQueenRookFun.CarpetPrep): a 0.3 s red roll first, the queen running on (RagdollPawn.FunQueenRook.cs).
+            if (FunProcessionTakes)
+            {
+                UpdateProcessionFun(s, press, dt);
+                return;
+            }
             if (planPhase != PlanPhase.None || !press || !CanStartSkill()) return;
             SkillUses++;
             Vector3 dir = FlatDir(AimRay()), from = FeetPoint;
@@ -537,6 +543,7 @@ namespace ChessFight.RagdollLab
                     input.shoveHeld = false;
                     break;
             }
+            FunQueenKeys4();   // 12-05 fun test: the queen's passive turned off roots her preps, to compare (RagdollPawn.FunQueenRook.cs)
         }
 
         // ---------------------------------------------------------------- the things left in the world (every step)
@@ -556,6 +563,7 @@ namespace ChessFight.RagdollLab
             if (pin4 != null) StepPin4(s, dt);
             if (carpet4 != null) StepCarpet4(s, dt);
             if (gambit4.Count > 0) StepGambit4(s, dt);
+            StepFunQueenRook4(s, dt);   // 12-05 fun test: the carpet's rolls back, the 성벽 짓기 walls' tops (RagdollPawn.FunQueenRook.cs)
         }
 
         void StepPromo4(PawnRushSkillParams s, float dt)
@@ -642,7 +650,9 @@ namespace ChessFight.RagdollLab
                     float along = Vector3.Dot(d, carpet4.dir), across = Vector3.Dot(d, right);
                     if (along < before - 0.6f || along > carpet4.rolled + 0.4f || Mathf.Abs(across) > s.carpetWide * 0.5f + 0.2f) continue;
                     if (Mathf.Abs(o.bodies[0].position.y - carpet4.from.y) > 2f) continue;
+                    if (PawnRushQueenRookFun.RewindOn && !o.FunFloorUnder4) continue;   // 12-05 review: none in the air (RagdollPawn.FunQueenRook.cs)
                     carpet4.rolledUp.Add(o);
+                    if (FunRollUp4(s, o)) continue;   // 12-05 fun test: rolled back toward the queen instead (PawnRushQueenRookFun.CarpetRewind)
                     o.GiveCc(Cc4.Flop, s.carpetRoll, this);
                     o.AddVelocity(carpet4.dir * (s.carpetPush * 1.4f) + Vector3.up * 1.2f);
                     Fx(SkillFxKind.S4Carpet, o, o.bodies[0].position, carpet4.dir, 1, s.carpetRoll);
@@ -690,6 +700,7 @@ namespace ChessFight.RagdollLab
             pin4 = null;
             carpet4 = null;
             gambit4.Clear();
+            ClearFunQueenRook4();
         }
     }
 }

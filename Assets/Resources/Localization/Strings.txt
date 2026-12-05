@@ -586,6 +586,13 @@ D 거인의 왕좌	D Giant's throne	D 巨人王座	D Трон великана
 관전석 {0} / {1}	Spectators {0} / {1}	观战席 {0} / {1}	Зрители {0} / {1}
 빈 관전석 · 눌러서 이동	Empty spectator seat · click to move	空观战席 · 点击移动	Свободное место зрителя · нажмите, чтобы перейти
 눌러서 이동	Click to move	点击移动	Нажмите, чтобы перейти
+# (12-05 fun test, Core PawnRushPromoFun: the room rules shown while the fun test is on)
+승격 수	Promotions	升变数量	Число превращений
+한 명 빼고	All but one	少一人	Все, кроме одного
+팀마다 2	2 per team	每队 2 个	По 2 на команду
+같은 기물	Same piece	相同棋子	Одинаковые фигуры
+네 기물 먼저	All four first	先集齐四种	Сначала все четыре
+겹쳐도 됨	Repeats OK	可以重复	Повторы можно
 # --- Game/LoadingScreenView.Reveal.cs (Pawn Rush course reveal; section names from Resources/Loading/PawnRushCourse.txt not added)
 이번 판 미니게임	This match's mini-games	本场小游戏	Мини-игры этого матча
 미니게임 {0}	Mini-game {0}	小游戏 {0}	Мини-игра {0}
@@ -771,6 +778,9 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 이동 중인 방향으로 짧게 돌진합니다	A short dash in the direction you are moving	朝移动方向短距离冲出	Короткий рывок в сторону движения
 연습 상대 앞에서 {0} {0} 를 연속으로 눌러 공격하세요	In front of a sparring partner, press {0} {0} in a row to attack	在陪练面前连按 {0} {0} 进行攻击	Перед спарринг-партнёром нажмите {0} {0} подряд, чтобы атаковать
 두 번째 스텝은 정면 가까이에 상대가 있을 때만 나갑니다	The second step only goes off with an opponent close in front	只有正前方近处有对手时才会使出第二步	Второй шаг срабатывает, только если противник близко перед вами
+# (12-05 fun test, PawnRushFunHud.TutorialText: 8-2 as the match plays the old step)
+연습 상대 앞에서 {0} 로 스텝한 뒤, 0.8초 안에 {0} 를 한 번 더 눌러 공격하세요	In front of a sparring partner, step with {0}, then press {0} again within 0.8 s to attack	在陪练面前用 {0} 冲步，然后在 0.8 秒内再按一次 {0} 进行攻击	Перед спарринг-партнёром сделайте шаг клавишей {0}, затем в течение 0,8 с нажмите {0} ещё раз, чтобы атаковать
+두 번째 스텝은 앞 3 m 안에 상대나 넘어진 팀원이 있을 때만 나갑니다	The second step only goes off with an opponent or a fallen teammate within 3 m in front	只有前方 3 米内有对手或倒地的队友时才会使出第二步	Второй шаг срабатывает, только если в 3 м перед вами противник или упавший союзник
 다리를 건너 금빛 문에 도착하세요	Cross the bridge and reach the golden gate	走过独木桥，到达金色之门	Перейдите мост и дойдите до золотых ворот
 떨어지면 다리 앞에서 다시 시작합니다	If you fall, you restart in front of the bridge	掉下去会从桥前重新开始	Упав, вы начнёте заново перед мостом
 # (R842, Game/SettingsWindow.cs: the tutorial again from the settings window)
@@ -974,8 +984,52 @@ Steam 필요	Needs Steam	需要 Steam	Нужен Steam
 물에 빠졌습니다!	Fell in the water!	掉进水里了！	Упали в воду!
 상대 진영입니다!	Enemy ground!	这里是对方阵地！	Чужая территория!
 떨어졌습니다!	You fell!	掉下去了！	Вы упали!
+{0}에게 떨어졌어요!	{0} knocked you off!	被{0}弄下去了！	{0} сбросил(а) вас!
+{0}에게 밀려 물에 빠졌어요!	{0} pushed you into the water!	被{0}推进水里了！	{0} столкнул(а) вас в воду!
+{0}에게 밀려났어요!	{0} pushed you out!	被{0}推出去了！	{0} вытолкнул(а) вас!
+{0}의 {1}에 떨어졌어요!	{0}'s {1} knocked you off!	被{0}的{1}弄下去了！	{0} сбросил(а) вас: {1}!
+{0}의 {1}에 밀려 물에 빠졌어요!	{0}'s {1} pushed you into the water!	被{0}的{1}推进水里了！	{0} столкнул(а) вас в воду: {1}!
+{0}의 {1}에 밀려났어요!	{0}'s {1} pushed you out!	被{0}的{1}推出去了！	{0} вытолкнул(а) вас: {1}!
+복수!	Revenge!	复仇！	Месть!
+메롱~	Nyah~	略略略~	Бе-бе-бе~
+갚았다!	Payback!	报仇了！	Расквитался!
+야호!	Yahoo!	耶！	Ура!
+엥?	Huh?	咦？	А?
+으으!	Grr!	气死了！	Ррр!
+안녕~	Hi~	嗨~	Привет~
+{0} 기본 세트	{0} basic set	{0}基础套装	Базовый набор: {0}
+{0} 메롱!	{0} Nyah!	{0} 略略略！	{0} — подразнить!
+{0} 대꾸!	{0} Talk back!	{0} 回嘴！	{0} — ответить!
+Ctrl+1~5 감정표현 · {0} 메롱	Ctrl+1-5 emotes · {0} nyah	Ctrl+1~5 表情 · {0} 略略略	Ctrl+1-5 эмоции · {0} дразнилка
+메롱	Nyah (tease)	略略略（嘲讽）	Дразнилка
+폰 러쉬에서 달리거나 넘어진 채로도 머리 위에 짧은 놀림을 띄웁니다. 기분은 상황에 맞게 정해집니다.	In Pawn Rush, shows a short teasing picture over your head, even while running or knocked down. The mood fits the moment.	在兵卒冲锋中，即使在奔跑或倒地时也能在头顶显示短暂的嘲讽图案。会根据情况自动选择心情。	В Пешечном рывке показывает над головой короткую дразнилку — даже на бегу или лёжа. Настроение подбирается по ситуации.
+다른 사람의 놀림	Others' teasing	他人的嘲讽	Дразнилки других
+우리 팀만	My team only	仅我方队伍	Только моя команда
+다른 플레이어의 메롱 그림과 소리를 내 화면에 보여 줄지 고릅니다.	Choose whether other players' tease pictures and sounds show on your screen.	选择是否在你的画面中显示其他玩家的嘲讽图案和声音。	Показывать ли на вашем экране дразнилки и звуки других игроков.
 승격! 원하는 기물을 고르세요	Promotion! Pick your piece	升变！选择你想要的棋子	Превращение! Выберите фигуру
 1~4 키 또는 클릭 · {0}초 뒤 무작위	Keys 1-4 or click · random in {0} s	按 1~4 键或点击 · {0} 秒后随机	Клавиши 1-4 или клик · случайно через {0} с
+# (12-05 fun test: PromotionChooser no duplicates, PawnRushPromoCountText over the pad)
+팀에 이미 있는 기물은 네 기물이 다 모일 때까지 못 골라요	Pieces your team already has can't be picked until it has all four	在队伍集齐四种棋子之前，不能选择队伍里已有的棋子	Фигуры, которые уже есть в команде, нельзя выбрать, пока не собраны все четыре
+팀에 이미 있어요	Already on your team	队伍里已经有了	Уже есть в команде
+팀 {0}/{1}명 승격	Team {0}/{1} promoted	队伍 {0}/{1} 人已升变	Команда: превращено {0}/{1}
+남은 승격 {0}	Promotions left {0}	剩余升变 {0}	Осталось превращений: {0}
+승격 다 했어요	All promoted	已全部升变	Все превращены
+이 방 몫 끝 · 다음 방에서	This room's share is done · next room	本房间名额已满 · 去下一个房间	Доля этой комнаты исчерпана · в следующей
+# (12-05 fun test, RagdollLab PawnRushFunHud.Hint: the F and E keys' few words under the skill bar)
+{0} {0}: 둘째는 적에게	{0} {0}: second one at an enemy	{0} {0}：第二下冲向敌人	{0} {0}: второй — к врагу
+{0}: 두 걸음	{0}: two steps	{0}：走两步	{0}: два шага
+{0}: 옆 대각선 적	{0}: enemy diagonal to the side	{0}：侧面斜线上的敌人	{0}: враг по диагонали сбоку
+{0}: 밧줄 던지기	{0}: throw a rope	{0}：扔绳子	{0}: бросить верёвку
+{0} 두 번: 내리꽂기	{0} twice: slam down	{0} 按两次：砸下去	{0} дважды: удар сверху
+{0}: 뒤의 적 뻥	{0}: kick the enemy behind	{0}：踢飞身后的敌人	{0}: пинок врагу сзади
+{0}: 등 뒤로 히힝	{0}: neigh behind you	{0}：向身后嘶鸣	{0}: ржание за спину
+{0}: 겨눈 쪽 빔	{0}: beam where you aim	{0}：朝瞄准方向发射光束	{0}: луч туда, куда целитесь
+{0}: 겨눈 곳에 덫	{0}: trap where you aim	{0}：在瞄准处设陷阱	{0}: ловушка туда, куда целитесь
+{0}: 앞의 적 설교	{0}: preach at the enemy ahead	{0}：对前方的敌人说教	{0}: проповедь врагу впереди
+{0} 뒤 우클릭: 들기	{0}, then right-click: lift	{0} 后右键：举起	{0}, затем ПКМ: поднять
+{0} 뒤 WASD: 꺾기	{0}, then WASD: turn	{0} 后 WASD：转向	{0}, затем WASD: поворот
+{0}: 앞에 호통	{0}: shout ahead	{0}：向前方怒喝	{0}: окрик вперёд
+{0}: 카펫 굴리기	{0}: roll the carpet	{0}：滚出地毯	{0}: раскатать ковёр
 금빛 킹에게 다이빙하거나 질주하세요	Dive or sprint into the golden king	向金色的王飞扑或冲刺	Нырком или бегом врежьтесь в золотого короля
 킹의 퇴로를 막아 체크하세요	Block the king's escape to check it	堵住王的退路将军	Перекройте королю отход, чтобы дать шах
 킹 포획   {0} / {1}	Kings caught   {0} / {1}	捕获王   {0} / {1}	Пойманные короли   {0} / {1}

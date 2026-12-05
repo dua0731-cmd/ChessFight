@@ -3425,6 +3425,34 @@ public static class NetworkCoreTests
                 var back=new PawnRushLoadout(); back.CopyFrom(three); Check(back.unlockTiming==PawnRushLoadout.UnlockPawnThree&&back.Same(three)&&PawnRushLoadout.Decode(three.Encode()).unlockTiming==PawnRushLoadout.UnlockPawnThree,"copied, and through a text");
                 var odd=new PawnRushLoadout{unlockTiming=9}; Check(odd.GamesToOpen(PieceKind.Pawn,1)==0&&odd.NormalSlotsOf(PieceKind.Pawn)==1,"a timing that is none: open at once");
                 Check(PawnRushRules.Decode(0).Skills==PawnRushRules.SkillsNow&&PawnRushLoadout.OpUnlock==37,"the room's rules number and the change numbers as they were"); });
+            Test("12-05: each skill's own cooldown and charges (PawnRushSkillTiming) - the arithmetic, the bundles, the fun test's switch picks the bundle", () => {
+                string bad=PawnRushSkillTiming.SelfCheck(); Check(bad==null,"the timing's self check: "+bad);
+                bool wasOn=PawnRushFunTest.On; PawnRushSkillTiming.FollowSwitch();
+                try {
+                    // The switch off: origin/main's game - the bundle with nothing of its own.
+                    PawnRushFunTest.On=false;
+                    Check(PawnRushSkillTiming.Selected==PawnRushSkillTiming.Now&&!PawnRushSkillTiming.AnyCharges&&PawnRushSkillIds.Confirmed.All(row=>row.All(id=>PawnRushSkillTiming.Charges(id)==1)),"the switch off: the bundle with nothing of its own, one charge each");
+                    float own; Check(PawnRushSkillIds.Confirmed.All(row=>row.All(id=>!PawnRushSkillTiming.TrySeconds(id,out own))),"and every cooldown its grade's");
+                    // On: the trial (종합안 3절).
+                    PawnRushFunTest.On=true;
+                    Check(PawnRushSkillTiming.Selected==PawnRushSkillTiming.Trial&&PawnRushSkillTiming.AnyCharges,"the switch on: the trial");
+                    Check(PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.DiagHit,out own)&&own==4f&&PawnRushSkillTiming.Charges(PawnRushSkillIds.DiagHit)==2
+                          &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.HolyWater4,out own)&&own==6f&&PawnRushSkillTiming.Charges(PawnRushSkillIds.HolyWater4)==2
+                          &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.JumpStomp,out own)&&own==12f&&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.BackKick4,out own)&&own==5f
+                          &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.PinBeam,out own)&&own==10f&&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.Strongman,out own)&&own==20f
+                          &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.WallBuild,out own)&&own==15f&&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.Insolent,out own)&&own==12f
+                          &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.Procession,out own)&&own==18f&&!PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.StepsDiag,out own)
+                          &&PawnRushSkillTiming.Charges(PawnRushSkillIds.StepsDiag)==1,"its numbers: 181 4 s x 2, 147 6 s x 2, 176 12, 143 5, 175 10, 178 20, 180 15, 164 12, 165 18; 171 as it was");
+                    Check(PawnRushSkillTiming.Notes(id=>0f)==null,"every own line within the packet's 25.5 s");
+                    // Set by hand: that bundle, whatever the switch; given back, the switch picks again.
+                    PawnRushSkillTiming.Selected=PawnRushSkillTiming.Now;
+                    Check(PawnRushSkillTiming.ByHand&&PawnRushSkillTiming.Selected==PawnRushSkillTiming.Now&&!PawnRushSkillTiming.AnyCharges,"set by hand to Now: the game as it is with the switch on");
+                    PawnRushFunTest.On=false; PawnRushSkillTiming.Selected=PawnRushSkillTiming.Trial;
+                    Check(PawnRushSkillTiming.Selected==PawnRushSkillTiming.Trial&&PawnRushSkillTiming.Charges(PawnRushSkillIds.DiagHit)==2,"set by hand to Trial: the trial with the switch off");
+                    PawnRushSkillTiming.FollowSwitch();
+                    Check(!PawnRushSkillTiming.ByHand&&PawnRushSkillTiming.Selected==PawnRushSkillTiming.Now,"given back: the switch picks again");
+                    Check(PawnRushFunTest.Describe()=="funTest off"&&PawnRushFunTest.DescribeParts().StartsWith("funTest off"),"the switch's log words");
+                } finally { PawnRushSkillTiming.FollowSwitch(); PawnRushFunTest.On=wasOn; } });
             Test("JY-skill-lab: the skill tree's two rules (11-26) - one, two or three of F, E and R play, and the support slot's switch", () => {
                 var lo=PawnRushLoadout.Preset(16); lo.system=PawnRushLoadout.Many;
                 Check(PawnRushLoadout.OpSlots==33&&PawnRushLoadout.OpSupport==34&&PawnRushLoadout.MaxNormal==3&&PawnRushLoadout.GameSlots==2&&lo.slotCount==2&&lo.supportOn

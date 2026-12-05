@@ -36,8 +36,13 @@ namespace ChessFight.RagdollLab
         /// one asks its host instead). An emote playing is no hindrance: the new one starts over it (GameEmotes.Show).</summary>
         public bool PlayEmote(int slot)
         {
+            // 12-05, the tease loop (RagdollPawn.Tease.cs): the tease key's ask (C), and an emote key while the whole-body
+            // emote cannot start (on the move, in the air, down), put a short picture over the head instead. Both say no
+            // outside a Pawn Rush round and with the loop off, as before.
+            if (slot == ChessFight.Game.PawnRushTease.Ask) return PlayTease();
             int emote = EmoteSlots.EmoteOf(slot);
-            if (NetworkPuppet || emote < 0 || !EmoteSlots.HasEmotes(piece) || !EmoteCanStart) return false;
+            if (NetworkPuppet || emote < 0 || !EmoteSlots.HasEmotes(piece)) return false;
+            if (!EmoteCanStart) return PlaySticker(emote);
             EmotesPlayed++;
             RaiseSkillFx(new SkillFxEvent
             {

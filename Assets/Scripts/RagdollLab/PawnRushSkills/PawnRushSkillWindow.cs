@@ -194,14 +194,15 @@ namespace ChessFight.RagdollLab
         {
             if (skills == null) return;
             if (skills.loadout == null) skills.loadout = PawnRushLoadout.Preset(0);
-            string kept = PlayerPrefs.GetString(Pref, "");
-            skills.loadout.CopyFrom(string.IsNullOrEmpty(kept) ? PawnRushLoadout.GameDefault() : PawnRushLoadout.Decode(kept));
+            // (12-05 fun test, PawnRushFunHud.cs: while the pawn's F is the old step, a key of its own and the test's loadout.)
+            string kept = PlayerPrefs.GetString(PawnRushFunHud.KeptKey(Pref), "");
+            skills.loadout.CopyFrom(string.IsNullOrEmpty(kept) ? PawnRushFunHud.GameLoadout() : PawnRushLoadout.Decode(kept));
         }
 
         /// <summary>Keeps a loadout as this PC's own for the next play.</summary>
         public static void Save(PawnRushLoadout loadout)
         {
-            if (loadout != null) PlayerPrefs.SetString(Pref, loadout.Encode());
+            if (loadout != null) PlayerPrefs.SetString(PawnRushFunHud.KeptKey(Pref), loadout.Encode());
         }
 
         void Update()
@@ -1372,7 +1373,7 @@ namespace ChessFight.RagdollLab
                 meta = $"{ChessPieces.Name(entry.home)} 스킬" + (tags.Length > 0 ? " · " + tags : "")
                        + (placedAt.TryGetValue(entry.id, out string at) ? " · 지금 " + at : "")
                        + (entry.built ? "" : " · 계획만 (아직 못 넣음)");
-                how = entry.how;
+                how = PawnRushSkillBook.How(entry.id);   // (12-05 fun test review: the test's words for a skill it changed)
             }
             else
             {

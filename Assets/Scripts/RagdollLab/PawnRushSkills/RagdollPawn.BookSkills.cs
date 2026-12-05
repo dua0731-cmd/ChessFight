@@ -280,7 +280,7 @@ namespace ChessFight.RagdollLab
             switch (planPhase)
             {
                 case PlanPhase.None:
-                    if (!press || !CanStartSkill()) break;
+                    if (!press || !CanStartSkill(KnightAirCast(PawnRushSkillIds.BackKick4))) break;   // (12-05 fun test: the knight's passive, RagdollPawn.KnightFun.cs)
                     SkillUses++;
                     planDir = FlatDir(facing);
                     planPoint = FeetPoint;
@@ -288,9 +288,9 @@ namespace ChessFight.RagdollLab
                     planNote = 0;
                     planPhase = PlanPhase.Windup;
                     planTime = 0f;
-                    KickBob(s);
+                    if (!KnightKickAir()) KickBob(s);   // (12-05 fun test: no bob in the air - it would lift the body)
                     SkillDetail = "엉덩이 들썩 (뒷발 준비)";
-                    Fx(SkillFxKind.S3Kick, null, FeetPoint, planDir, 0);
+                    Fx(SkillFxKind.S3Kick, null, FeetPoint, planDir, 0, KnightSnortSeconds(s));   // (size > 0: the 12-05 snort, PawnRushSkillFx.KnightFun.cs)
                     break;
                 case PlanPhase.Windup:
                     planTime += dt;
@@ -360,7 +360,7 @@ namespace ChessFight.RagdollLab
                 Log($"뒷발차기 → {other.DisplayName}: {result}");
             }
             if (n == 0) Log("뒷발차기: 빗나감 (반동만)");
-            KickSpring(s);
+            if (!KnightKickAirNoSpring()) KickSpring(s);   // (12-05 fun test: in the air no hop and no bounce, RagdollPawn.KnightFun.cs)
             // The pose of the kick: the feet go out behind (after the spring, which sets every body's speed).
             bodies[(int)BodyId.FootL].linearVelocity += back * s.kickLegs + Vector3.up * 1.5f;
             bodies[(int)BodyId.FootR].linearVelocity += back * s.kickLegs + Vector3.up * 1.5f;

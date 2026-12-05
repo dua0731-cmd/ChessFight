@@ -56,17 +56,24 @@ namespace ChessFight.RagdollLab
         PawnRushSkillParams CcParams => PawnRushSkills;
 
         /// <summary>Host: <paramref name="kind"/> on this piece for <paramref name="seconds"/>, ending whatever it had.
-        /// <paramref name="at"/>: where a stuck piece is held (its hips' spot if not given).</summary>
-        public void GiveCc(Cc4 kind, float seconds, RagdollPawn by, Vector3? at = null)
+        /// <paramref name="at"/>: where a stuck piece is held (its hips' spot if not given). <paramref name="skill"/> (12-05
+        /// fun test review): the skill it comes from when the giver knows it and may run no skill now (a puddle, a carpet
+        /// rolling on, a pin's snap) - only read by the blame (PawnRushBlame, <see cref="CcGivenSkill"/>); 0: not said.</summary>
+        public void GiveCc(Cc4 kind, float seconds, RagdollPawn by, Vector3? at = null, int skill = 0)
         {
+            CcGivenSkill = skill;
             if (NetworkPuppet || kind == Cc4.None || seconds <= 0f) return;
             if (SkillUntargetable || Floating) return;
             if (ccLeft > 0f && cc == Cc4.Frozen) return;   // (멈춤: nothing else takes meanwhile)
+            if (CcGuarded(kind)) return;   // (PawnRushCcTuning: the repeat guard; none by default)
+            seconds = PawnRushCcTuning.SecondsOf(kind, seconds);   // (×1 by default)
+            if (seconds <= 0f) return;
             EndCc(false);
             cc = kind;
             ccLeft = ccTotal = seconds;
             ccPhase = 0f;
             ccHopWait = 0f;
+            ResetCcClock();
             ccAt = at ?? bodies[0].position;
             switch (kind)
             {
@@ -90,6 +97,9 @@ namespace ChessFight.RagdollLab
         /// <summary>For the test bed's log: the last hindrance this piece gave.</summary>
         public string LastSkillHitOther { get; private set; }
 
+        /// <summary>The skill the last GiveCc on this piece named (0: none), as its S4Cc moment is raised (12-05 review).</summary>
+        public int CcGivenSkill { get; private set; }
+
         public static string CcName(Cc4 kind) => kind switch
         {
             Cc4.Flop => "콰당!",
@@ -111,6 +121,7 @@ namespace ChessFight.RagdollLab
         {
             if (ccLeft <= 0f && cc == Cc4.None) return;
             bool was = ccLeft > 0f;
+            if (tell && !NetworkPuppet) StartCcGuard(cc);   // (PawnRushCcTuning.RepeatGuard; 0 by default)
             LeaveCcBody();
             ccLeft = 0f;
             cc = Cc4.None;
@@ -121,19 +132,20 @@ namespace ChessFight.RagdollLab
         /// respawn ends it.</summary>
         void UpdateCc(float dt)
         {
+            TickCcGuard(dt);   // (PawnRushCcTuning.RepeatGuard)
             if (ccLeft <= 0f) return;
             ccPhase += dt;
             ccHopWait -= dt;
             if (!NetworkPuppet)
             {
-                ccLeft -= dt;
+                if (!CcClockHeld(dt)) ccLeft -= dt;   // (PawnRushCcTuning.PauseWhileDown: held while down; off by default)
                 if (ccLeft <= 0f || Floating || skillGuardLeft > 0f)
                 {
                     // A pin's band, run out: it springs back to where the pin went in.
                     bool snap = cc == Cc4.Pinned && ccLeft <= 0f && !Floating && State == PawnState.Active;
                     Vector3 home = ccAt;
                     EndCc();
-                    if (snap && Flat(home - FeetPoint).magnitude > 0.4f) Launch(ArcTo4(FeetPoint, home, 0.7f, out _));
+                    if (snap && !FunPinEnd(home) && Flat(home - FeetPoint).magnitude > 0.4f) Launch(ArcTo4(FeetPoint, home, 0.7f, out _));   // (12-05 fun test: a rubber pin pops, RagdollPawn.FunNumbers.cs)
                     return;
                 }
             }
@@ -239,6 +251,7 @@ namespace ChessFight.RagdollLab
         /// <summary>On a pin's band: free inside its length, pulled back past it (harder the farther).</summary>
         void HoldCcLeash()
         {
+            if (FunPinLeash()) return;   // (12-05 fun test: 175's rubber pin snaps back, RagdollPawn.FunNumbers.cs)
             float r = CcParams != null ? Mathf.Max(0.3f, CcParams.pinLeash) : 2f;
             Vector3 off = Flat(bodies[0].position - ccAt);
             float d = off.magnitude;
@@ -268,7 +281,7 @@ namespace ChessFight.RagdollLab
                     if (input.move.sqrMagnitude > 0.01f)
                     {
                         float period = s != null ? Mathf.Max(0.2f, s.ccDizzyPeriod) : 1.2f;
-                        float angle = (s != null ? s.ccDizzyAngle : 35f) * Mathf.Sin(ccPhase * Mathf.PI * 2f / period);
+                        float angle = PawnRushCcTuning.Angle(Cc4.Dizzy, s != null ? s.ccDizzyAngle : 35f) * Mathf.Sin(ccPhase * Mathf.PI * 2f / period);
                         input.move = Quaternion.AngleAxis(angle, Vector3.up) * input.move;
                     }
                     break;
@@ -285,9 +298,9 @@ namespace ChessFight.RagdollLab
                     {
                         float g = Mathf.Max(0.01f, -Physics.gravity.y);
                         float up = 2.6f, air = 2f * up / g;
-                        float dist = s != null ? s.ccHopDist : 1.2f;
+                        float dist = PawnRushCcTuning.HopDist(s != null ? s.ccHopDist : 1.2f);
                         Launch(way * (dist / air) + Vector3.up * up);
-                        ccHopWait = s != null ? s.ccHopEvery : 0.5f;
+                        ccHopWait = PawnRushCcTuning.HopEvery(s != null ? s.ccHopEvery : 0.5f);
                         Fx(SkillFxKind.S4Hop, this, FeetPoint, way, 0, 0f);
                     }
                     input.move = Vector3.zero;
@@ -330,13 +343,13 @@ namespace ChessFight.RagdollLab
             {
                 if (ccLeft <= 0f) return 1f;
                 var s = CcParams;
-                return cc switch
+                return PawnRushCcTuning.Felt(cc, cc switch   // (PawnRushCcTuning: ×1 by default)
                 {
                     Cc4.Heavy => s != null ? s.ccHeavyMove : 0.6f,
                     Cc4.Tiny => s != null ? s.ccTinyMove : 0.7f,
                     Cc4.Flat => s != null ? s.flatMove : 0.7f,
                     _ => 1f,
-                };
+                }) * (cc == Cc4.Tired ? PawnRushCcTuning.TiredRunScale : 1f);   // (지침's run: 1 by default)
             }
         }
 
@@ -347,14 +360,14 @@ namespace ChessFight.RagdollLab
             {
                 if (ccLeft <= 0f) return 1f;
                 var s = CcParams;
-                return cc switch
+                return PawnRushCcTuning.Felt(cc, cc switch   // (PawnRushCcTuning: ×1 by default)
                 {
                     Cc4.Tired => s != null ? s.ccTiredJump : 0.6f,
                     Cc4.Heavy => s != null ? s.ccHeavyJump : 0.5f,
                     Cc4.Tiny => s != null ? s.ccTinyJump : 0.6f,
                     Cc4.Flat => s != null ? s.flatJump : 0.3f,
                     _ => 1f,
-                };
+                });
             }
         }
 
@@ -365,18 +378,18 @@ namespace ChessFight.RagdollLab
             {
                 if (ccLeft <= 0f) return 1f;
                 var s = CcParams;
-                return cc switch
+                return PawnRushCcTuning.Felt(cc, cc switch   // (PawnRushCcTuning: ×1 by default)
                 {
                     Cc4.Dizzy => s != null ? s.ccDizzyPush : 1.5f,
                     Cc4.Heavy => s != null ? s.ccHeavyPush : 0.5f,
                     Cc4.Tiny => s != null ? s.ccTinyPush : 2f,
                     _ => 1f,
-                };
+                });
             }
         }
 
         /// <summary>How much speeding up, stopping and turning take (the run's acceleration): slippery feet.</summary>
-        float CcAccelScale => ccLeft > 0f && cc == Cc4.Slippery ? (CcParams != null ? Mathf.Clamp(CcParams.ccSlipAccel, 0.02f, 1f) : 0.2f) : 1f;
+        float CcAccelScale => ccLeft > 0f && cc == Cc4.Slippery ? PawnRushCcTuning.Felt(Cc4.Slippery, CcParams != null ? Mathf.Clamp(CcParams.ccSlipAccel, 0.02f, 1f) : 0.2f) : 1f;
 
         /// <summary>Gone with the skills' states (a reset, a respawn): every PC hears it ended (its look stops).</summary>
         void ClearCc()
@@ -385,6 +398,8 @@ namespace ChessFight.RagdollLab
             LeaveCcBody();
             ccLeft = 0f;
             cc = Cc4.None;
+            ccGuardLeft = 0f;   // (PawnRushCcTuning: a respawn starts clear)
+            ResetCcClock();
             if (had && !NetworkPuppet && bodies != null && bodies.Length > 0 && bodies[0] != null)
                 Fx(SkillFxKind.S4Cc, this, bodies[0].position, Vector3.up, 0, 0f);
         }

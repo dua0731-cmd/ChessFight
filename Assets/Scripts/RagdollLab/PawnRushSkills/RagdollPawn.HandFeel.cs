@@ -114,7 +114,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Free of what made a key wait: its cooldown, being down, getting up, staggered. (The king's step gets him up
         /// off the floor itself once he has lain there a moment.)</summary>
         bool FeelFree(PawnRushSkillParams s, int k, int id) =>
-            slotCd[k] <= 0f
+            ChargeWait(k) <= 0f   // (with charges: one is there, RagdollPawn.SkillCharges.cs)
             && ((State == PawnState.Active && !Staggered)
                 || (id == PawnRushSkillIds.KingStep && State == PawnState.Ragdoll && !Diving && downFor >= s.stepDownAfter));
 
@@ -127,7 +127,7 @@ namespace ChessFight.RagdollLab
             for (int k = 0; k < lo.SlotCount && k < feelKept.Length; k++)
             {
                 if (!slotPress[k] || feelSent[k] || SlotSkill(k) == 0) continue;
-                float cd = slotCd[k];
+                float cd = ChargeWait(k);   // (with charges: until one is back)
                 if (cd > s.feelBuffer) continue;   // too early in its cooldown: the key is just not taken
                 float keep = cd > 0f ? cd + 0.1f : 0f;
                 if (State != PawnState.Active) keep = Mathf.Max(keep, s.feelBufferDown);

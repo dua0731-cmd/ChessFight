@@ -793,6 +793,7 @@ namespace ChessFight.RagdollLab
 
         void S4CarpetFx(SkillFxEvent e, float lvl)
         {
+            if (FunCarpetFx(e, lvl)) return;   // 12-05 fun test's own moments: the prep, the roll back (PawnRushSkillFx.FunQueenRook.cs)
             if (e.count == 1)
             {
                 // Rolled up like a gimbap while it lies there.

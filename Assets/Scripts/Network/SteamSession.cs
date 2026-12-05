@@ -281,7 +281,17 @@ namespace ChessFight.Network
         //      "fit", what searches compare), any seated party moves into an older room it fits, used grant_ keys are
         //      deleted, a member that could not get in says so ("cancel" "fail:..."), Sword Fight is four a side in
         //      random matching. A v69 PC would neither read "fit" nor tell a failed member from one that cancelled.
-        public const string Protocol = "chessfight.dua0731.network.v70";
+        // v71 (12-05, Pawn Rush's first fun test, 폰러쉬-스킬-재미_12-05; the one switch PawnRushFunTest, -funTest off): the
+        //      tease loop's - the lab input's emote ask may be the tease key (PawnRushTease.Ask = 10, past every emote slot;
+        //      a v70 host would throw away a client's whole input packet over it, again with every packet until the next
+        //      ask) and the host's moment SkillFxKind.Tease (the blames with the skill's number in its size, the revenges
+        //      and the teases; last in the list) that every PC draws - and the other parts' new moments on kinds already
+        //      there, which a v70 PC would draw wrong: 175's rubber pin (JyBeam 20-22), 176's head bonk (S4Bonk 2) and the
+        //      knight's way home (S4Return 50-54), 143's snort (S3Kick 0 with a size), the carpet's wind-up and rewind
+        //      (S4Carpet 5-7), 164's push (S4Shout 2), the rook's "쿵!" (S4Say 200); and the room's rules bits 12-14 (the
+        //      promotion count and the same-piece rule), and room data "funTest" (the room maker's switch, which every PC
+        //      of the match plays by). The packets' layout is unchanged.
+        public const string Protocol = "chessfight.dua0731.network.v71";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -422,6 +432,17 @@ namespace ChessFight.Network
         // of a room a player made (PawnRushRules, one number in room data "rules"), the manager's to set before the
         // start. Every PC reads them from the room when the match begins; a room found by random matching has none.
         public int RoomRules => Match == 0 ? 0 : PawnRushRules.Decode(ParseInt(Data(Match, "rules"))).Encode();
+        // 12-05 fun test review (PawnRushFunTest): the room's switch - its maker's, written as the room was made (room data
+        // "funTest") - so every PC of the match plays the same test (SteamPawnRushLink sets it as the match loads): 1 on,
+        // 0 off, -1 the room says nothing.
+        public int RoomFunTest
+        {
+            get
+            {
+                string v = Match == 0 ? "" : Data(Match, "funTest");
+                return v == "1" ? 1 : v == "0" ? 0 : -1;
+            }
+        }
         public bool CanSetRules => RoomSeats && IsManager;
         public void SetRules(int packed)
         {
@@ -1395,6 +1416,7 @@ namespace ChessFight.Network
                     reservations.Reserve(Self, Party, ticket, queuedMembers, Time.realtimeSinceStartup, out _);
                     spectators.Clear(); spectatorSince.Clear();
                     Set(Match, "host", Self.ToString()); Set(Match, "phase", "waiting"); Set(Match, "mode", queuedMode);
+                    Set(Match, "funTest", PawnRushFunTest.On ? "1" : "0");   // (12-05 fun test review: the room's switch, RoomFunTest)
                     Set(Match, "size", MatchFormat.Format(reservations.Size));
                     // R644: the waiting room's hosts are numbered from 1, and each says which number it holds.
                     wepoch = ownWClaim = 1; Set(Match, "wepoch", "1");

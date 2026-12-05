@@ -118,7 +118,7 @@ namespace ChessFight.RagdollLab
         /// <summary>2026-11-27: the third slot's key (R, the skill test's), counted like the others.</summary>
         public byte abilities3;
         public byte pieceAsk, pieceSeq;  // the piece asked for, and a number that changes with every ask (0 = none yet)
-        public byte emoteAsk, emoteSeq;  // the emote key's slot asked for (Ctrl+1 .., EmoteSlots), and a number that changes with every ask (0 = none yet)
+        public byte emoteAsk, emoteSeq;  // the emote key's slot asked for (Ctrl+1 .., EmoteSlots; 12-05: or the tease key, PawnRushTease.Ask), and a number that changes with every ask (0 = none yet)
         public ushort eventAck;          // skill moments: everything up to this one has arrived
         // How the link looks from the client (R112, the skill network test screen): the host shows it per player.
         public ushort roundTripMs;       // measured on the snapshots' echo of this player's input times
@@ -426,7 +426,8 @@ namespace ChessFight.RagdollLab
                 input.aimPoint = new Vector3(ax, ay, az);
             }
             if (input.pieceSeq != 0 && !ChessPieces.IsValid(input.pieceAsk)) return false;
-            if (input.emoteSeq != 0 && !EmoteSlots.IsValid(input.emoteAsk)) return false;
+            // (12-05, v71: or the tease key's ask, PawnRushTease.Ask - the tease loop's 메롱, RagdollPawn.PlayEmote)
+            if (input.emoteSeq != 0 && !EmoteSlots.IsValid(input.emoteAsk) && input.emoteAsk != ChessFight.Game.PawnRushTease.Ask) return false;
             if (input.lossPercent > 100) return false;
             return true;
         }
@@ -616,8 +617,10 @@ namespace ChessFight.RagdollLab
             int count = (flags >> 2) & 3;
             int flags2 = r.ReadByte();
             int games = r.ReadByte();
+            // (flags2 bits 0..6: bit 6 is the gauge cheat's "off", set by the game's own loadout since R965 - the mask
+            // 0x3F refused every loadout the host sent; 12-05 review.)
             if (rev == 0 || system < PawnRushLoadout.One || system > PawnRushLoadout.Many || (flags & ~0x0F) != 0 || count < 1
-                || (flags2 & ~0x3F) != 0 || (games & ~0x0F) != 0) return false;
+                || (flags2 & ~0x7F) != 0 || (games & ~0x0F) != 0) return false;
             into.system = system;
             into.hostOnly = (flags & 1) != 0;
             into.supportOn = (flags & 2) == 0;

@@ -581,6 +581,7 @@ namespace ChessFight.RagdollLab
 
         void JyBeamFx(SkillFxEvent e, float lvl)
         {
+            if (FunBeamFx(e, lvl)) return;   // (12-05 fun test: the rubber pin's moments and the prep's line, PawnRushSkillFx.FunPin.cs)
             var by = e.by;
             switch (e.count)
             {

@@ -72,17 +72,18 @@ namespace ChessFight.RagdollLab
                     skillHitSet.Clear();
                     jyStepHit = false;
                     jyDiagCells = -1;
+                    StepFeelBegin();   // (the knobs, 12-05: PawnStepFeel, RagdollPawn.PawnStepFeel.cs)
                     SkillDetail = "첫 두걸음";
-                    Fx(SkillFxKind.JyStep, null, FeetPoint, planDir, 0, s.jyStepCrouch + s.jyStepTime);
+                    Fx(SkillFxKind.JyStep, null, FeetPoint, planDir, 0, PawnStepFeel.CrouchOf(s) + PawnStepFeel.SecondsOf(s));
                     break;
                 case PlanPhase.Windup:
                     planTime += dt;
-                    HoldStill(0.05f);
-                    if (planTime < s.jyStepCrouch) break;
+                    if (PawnStepFeel.CrouchHoldsKeys) HoldStill(0.05f);
+                    if (planTime < PawnStepFeel.CrouchOf(s)) break;
                     planPhase = PlanPhase.Active;
                     planTime = 0f;
                     skillDir = planDir;
-                    StartDash(s.jyStepDist / Mathf.Max(0.05f, s.jyStepTime), s.jyStepTime);
+                    StartDash(PawnStepFeel.DistanceOf(s) / Mathf.Max(0.05f, PawnStepFeel.SecondsOf(s)), PawnStepFeel.SecondsOf(s));
                     break;
                 case PlanPhase.Active:
                     planTime += dt;
@@ -100,8 +101,8 @@ namespace ChessFight.RagdollLab
                     }
                     if (dashLeft > 0f) break;
                     // (2.1: the steps' speed is gone when they end: it stands where they took it.) R965: the headbutt is a
-                    // skill of its own now (UpdateDiagHit) - the steps end here.
-                    JyEndSteps(s);
+                    // skill of its own now (UpdateDiagHit) - the steps end here. (12-05: PawnStepFeel.Carry may leave some on.)
+                    StepFeelEnd(s, false);
                     break;
                 default:
                     EndPlanSkill();
@@ -140,6 +141,7 @@ namespace ChessFight.RagdollLab
                     planDir = skillDir;
                     Fx(SkillFxKind.JyStep, null, FeetPoint, FlatDir(facing), 1, s.jyDiagLunge + 0.3f);
                     Fx(SkillFxKind.JyStep, null, FeetPoint, FlatDir(facing), 10 + cells);
+                    funDiagFace = FlatDir(facing);   // (12-05 fun test: its side is reckoned from here - the lunge turns it, RagdollPawn.FunNumbers.cs)
                     StartDash(Mathf.Max(2f, (d.magnitude - 0.3f) / Mathf.Max(0.05f, s.jyDiagLunge)), s.jyDiagLunge + 0.1f);
                     SkillDetail = $"대각선 공격 → {t.DisplayName}";
                     break;
@@ -173,7 +175,7 @@ namespace ChessFight.RagdollLab
                 if (jyStepHit || !IsEnemyOf(other) || other.SkillUntargetable) continue;
                 skillHitSet.Add(other);
                 jyStepHit = true;
-                SkillHit(other, skillDir * s.pawnFrontPush, false, "첫 두걸음", false, 0f, true);
+                SkillHit(other, skillDir * PawnStepFeel.PushOf(s), false, "첫 두걸음", false, 0f, true);
                 Fx(SkillFxKind.PawnHit, other, SkillContact(other), skillDir, 0);
                 dashLeft = Mathf.Min(dashLeft, 0.02f);
             }
@@ -222,8 +224,11 @@ namespace ChessFight.RagdollLab
                 {
                     // The headbutt: it flies a little and falls (physics, no hindrance).
                     Vector3 contact = Vector3.Lerp(bodies[(int)BodyId.Head].position, t.bodies[(int)BodyId.Head].position, 0.5f);
-                    SkillHit(t, Throw4(skillDir, 1), true, "대각선 공격");
-                    t.Launch(Throw4(skillDir, 1) * 0.6f);   // (STAGING_REVIEW 3.1: only the light 2 m - the lunge's bump added more)
+                    if (!FunDiagHit(t))   // (12-05 fun test: up 1.5 m, 2 m to its side, spinning - RagdollPawn.FunNumbers.cs)
+                    {
+                        SkillHit(t, Throw4(skillDir, 1), true, "대각선 공격");
+                        t.Launch(Throw4(skillDir, 1) * 0.6f);   // (STAGING_REVIEW 3.1: only the light 2 m - the lunge's bump added more)
+                    }
                     Fx(SkillFxKind.JyStep, t, contact, skillDir, 2);
                     FeelHit(t, contact, skillDir, FeelHard);
                     JyEndSteps(s);
@@ -501,10 +506,11 @@ namespace ChessFight.RagdollLab
 
         void UpdateJumpStomp(PawnRushSkillParams s, bool press, float dt)
         {
+            KnightForkTick(s, dt);   // 12-05 fun test: the floor it last stood on, the beat before the flight home (RagdollPawn.KnightFun.cs)
             switch (planPhase)
             {
                 case PlanPhase.None:
-                    if (!press || !CanStartSkill()) break;
+                    if (!press || !CanStartSkill(KnightAirCast(PawnRushSkillIds.JumpStomp))) break;   // (the knight's passive: in the air too)
                     SkillUses++;
                     planPhase = PlanPhase.Windup;
                     planTime = 0f;
@@ -525,7 +531,9 @@ namespace ChessFight.RagdollLab
                     if (planTime < s.jyJumpPrep) break;
                     // Up where it stands: no run speed, none to steer by on the way (2.1).
                     jyJumpFrom = FeetPoint;
+                    KnightForkUp();   // 12-05 fun test: where it goes back to; in the air, no speed across (RagdollPawn.KnightFun.cs)
                     float up = Mathf.Sqrt(2f * Gravity4 * Mathf.Max(0.3f, s.jyJumpHigh)) * (s.leapLift > 0f ? s.leapLift : 1f);
+                    up = KnightForkRise(s, up);   // 12-05 fun test: from the air no higher than from its floor
                     Launch(Vector3.up * up + carryVel);
                     skillAirSteer = 0f;
                     planPhase = PlanPhase.Active;
@@ -619,6 +627,7 @@ namespace ChessFight.RagdollLab
             planPoint = jySpot;
             jyDiveT = 0f;
             jyDiveFrom = bodies[0].position;
+            KnightForkDive();   // 12-05 fun test: the print it comes back to (RagdollPawn.KnightFun.cs)
             SkillDetail = "밟기!";
             Fx(SkillFxKind.JyStomp, null, jyDiveFrom, FlatDir(jySpot - jyDiveFrom), 3, s.jyDiveTime);
         }
@@ -655,6 +664,7 @@ namespace ChessFight.RagdollLab
             if (e == null)
             {
                 SkillDetail = "밟기: 아무도 없음";
+                KnightForkHomeNow();   // 12-05 fun test: back to the floor it last stood on (RagdollPawn.KnightFun.cs)
                 return;
             }
             var headBody = e.bodies[(int)BodyId.Head];
@@ -667,6 +677,7 @@ namespace ChessFight.RagdollLab
             FeelHit(e, hitAt, dir, FeelHard);
             // The fork: the other enemies near it, their ankles shackled.
             Vector3 ground = e.FeetPoint;
+            if (KnightForkBonk(s, e, ground, dir)) return;   // 12-05 fun test: two heads knocked, then home (RagdollPawn.KnightFun.cs)
             Fx(SkillFxKind.JyStomp, null, ground, dir, 5, s.jyForkRange);
             foreach (var o in All)
             {
@@ -675,6 +686,7 @@ namespace ChessFight.RagdollLab
                 o.GiveCc(Cc4.BoundRoot, s.jyForkBind, this, o.bodies[0].position);
                 Fx(SkillFxKind.JyStomp, o, o.FeetPoint, FlatDir(o.bodies[0].position - ground), 6, s.jyForkBind);
             }
+            if (KnightForkHomeNow()) { SkillDetail = $"밟음! {e.DisplayName} 납작"; return; }   // 12-05 fun test: home in place of the bounce
             // Off its back a metre up, to come down beside it.
             Vector3 side = Vector3.Cross(Vector3.up, dir);
             Launch(side * 1.6f + dir * 0.6f + Vector3.up * Mathf.Sqrt(2f * Gravity4 * Mathf.Max(0.1f, s.jyStompBounce)));
@@ -718,6 +730,8 @@ namespace ChessFight.RagdollLab
                     }
                     break;
                 case PawnRushSkillIds.StepsDiag:
+                    StepFeelKeys();   // no jump in the crouch or the steps - or, PawnStepFeel.JumpCuts, one cuts them short
+                    break;
                 case PawnRushSkillIds.DiagHit:
                     if (planPhase == PlanPhase.Windup || planPhase == PlanPhase.Active) input.jump = false;
                     break;
@@ -735,6 +749,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Every step (UpdateSetFourStates).</summary>
         void UpdateSetFourJYStates(PawnRushSkillParams s, float dt)
         {
+            StepFeelTick(dt);   // the speed the pawn's steps left, when PawnStepFeel.Carry leaves some (RagdollPawn.PawnStepFeel.cs)
             UpdateSetFourJYBStates(s, dt);
             UpdateSetFourJYCStates(s, dt);
         }

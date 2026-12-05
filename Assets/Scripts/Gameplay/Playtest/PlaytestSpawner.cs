@@ -155,7 +155,8 @@ namespace ChessFight.Gameplay
                 Move = Vector3.ClampMagnitude(move, 1f),
                 Jump = intent.Jump, Shove = intent.Shove, ShoveHeld = intent.ShoveHeld, Grab = intent.Grab,
                 Sprint = intent.Sprint, Ability = intent.Ability, Ability2 = intent.Ability2, Ability3 = intent.Ability3,
-                Emote = intent.Emote,
+                // 12-05, the tease loop: the tease key (C) rides the emote ask in a Pawn Rush round (RagdollPawn.PlayEmote).
+                Emote = intent.Emote != 0 ? intent.Emote : PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree),
                 // A scene with the Pawn Rush piece skills (course 01, R125): F is the skill key, not interact.
                 Interact = intent.Interact && !CourseSkills.PawnRush,
                 Skill = CourseSkills.PawnRush && intent.Interact && !useWasDown,

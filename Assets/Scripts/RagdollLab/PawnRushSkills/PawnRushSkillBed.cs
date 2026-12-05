@@ -93,6 +93,8 @@ namespace ChessFight.RagdollLab
             // The numbers come from the code every Play (10-25): the scene saves none of them, but an open scene kept the
             // old ones in memory, so a changed default (the bishop's bind) did not show until the scene was reopened.
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new PawnRushSkillParams()), skills);
+            PawnRushFunNumbers.BedOpen = true;        // (12-05 review: the test's body parts play here too, PawnRushFunNumbers.Here)
+            PawnRushFunNumbers.Fresh(skills, true);   // (12-05 fun test: the trial numbers while the switch is on, PawnRushFunNumbers.cs)
             // R997: the movement numbers too, as the course makes them fresh every round (PawnRushCourseSkills.physics).
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new PawnRushPhysicsParams()), physics);
             RagdollPawn.SkillLog += OnSkill;
@@ -103,6 +105,7 @@ namespace ChessFight.RagdollLab
 
         void OnDestroy()
         {
+            PawnRushFunNumbers.BedOpen = false;   // (12-05 review)
             RagdollPawn.SkillLog -= OnSkill;
             RagdollPawn.SkillSendBack = null;
             RagdollPawn.TeamLosing = null;
@@ -743,7 +746,7 @@ namespace ChessFight.RagdollLab
                 int id = me.SlotSkill(k);
                 if (id == 0) continue;
                 bool running = me.ActiveSlot == k;
-                float cd = me.SlotCooldown(k), total = me.SlotCooldownTotal(k);
+                float cd = me.SlotReadyIn(k), total = me.SlotCooldownTotal(k);   // (with charges: until one is back, RagdollPawn.SkillCharges.cs)
                 bool can = !me.SkillRunning && cd <= 0f;
                 string key = keyName != null ? keyName(k) : k == 0 ? "F" : k == 1 ? "E" : k == 2 ? "R" : "Q";
                 string use;

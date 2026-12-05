@@ -30,7 +30,8 @@ namespace ChessFight.RagdollLab
         }
 
         static readonly CcFact[] NoCc = new CcFact[0];
-        static readonly PawnRushSkillParams Defaults = new PawnRushSkillParams();
+        static readonly PawnRushSkillParams defaults = new PawnRushSkillParams();
+        static PawnRushSkillParams Defaults => PawnRushFunNumbers.Follow(defaults, true);   // (12-05 fun test: the trial numbers while the switch is on)
 
         static CcFact C(Cc4 kind, float seconds, string note = null) => new CcFact { kind = kind, min = seconds, max = seconds, note = note };
         static CcFact C(Cc4 kind, float min, float max, string note) => new CcFact { kind = kind, min = min, max = max, note = note };
@@ -43,6 +44,8 @@ namespace ChessFight.RagdollLab
         public static CcFact[] Cc(int id, PawnRushSkillParams s = null)
         {
             if (s == null) s = Defaults;
+            var fun = PawnRushFunNumbers.FactsCc(id, s);   // (12-05 fun test: 핀!'s rubber pin, 성수병's slip, 176's head bonk - PawnRushFunNumbers.cs)
+            if (fun != null) return fun;
             switch (id)
             {
                 // The pawn.
@@ -101,6 +104,8 @@ namespace ChessFight.RagdollLab
         public static float Cooldown(int id, PawnRushSkillParams s)
         {
             if (s == null) s = Defaults;
+            // (The timing table's own seconds first: PawnRushSkillTiming, 12-05; none in the game's bundle.)
+            if (PawnRushSkillTiming.TrySeconds(id, out float own)) return own;
             return id == PawnRushSkillIds.TwoSteps ? s.pawnCooldown : RagdollPawn.NewSkillCooldown(id, s);
         }
 
