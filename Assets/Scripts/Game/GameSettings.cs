@@ -163,6 +163,7 @@ namespace ChessFight.Game
         static void Load()
         {
             LoadKeys();
+            PipelineSettings.Remember();
             AudioListener.volume = Master;
             StreamerMode.Set(HideNames, HideCodes);
             ApplyDisplay();
@@ -476,16 +477,41 @@ namespace ChessFight.Game
         }
 
         // ---------- graphics quality ----------
-        // The quality level ("Mobile", "PC"), shadows, MSAA and LOD bias (PipelineSettings: the URP asset's), and the
-        // render scale (R792, on its own). Water and effects have no switch.
+        // The quality level ("Mobile", "PC"), shadows, MSAA and LOD bias (PipelineSettings: the URP asset's), and on their
+        // own the render scale (R792) and the ambient occlusion (JY 2026-12-02). Water and effects have no switch.
 
         public static readonly string[] Presets = { "낮음", "중간", "높음", "사용자 지정" };
-        static readonly int[][] PresetValues = { new[] { 0, 0, 0 }, new[] { 2, 1, 1 }, new[] { 3, 2, 2 } };   // shadow, aa, detail
+        // shadow, aa, detail. JY 2026-12-02 (the graphics rollback): 중간 is the project's own quality - what a PC that never
+        // opens the window draws with (shadows about 40 m, no MSAA).
+        static readonly int[][] PresetValues = { new[] { 0, 0, 0 }, new[] { 2, 0, 2 }, new[] { 3, 2, 2 } };
 
+        // For the places that take their own tier from the settings (the carriage yard's light, water and effects): the
+        // preset the player picked, and 높음 - all of it - until one is. The window shows the ...Shown ones.
         public static int Preset => Int("preset", 2);
         public static int Shadow => Int("shadow", 3);
-        public static int Antialias => Int("aa", 2);
-        public static int Detail => Int("detail", 2);
+
+        // Whether the player picked it. (Has also says yes once a fallback was read.)
+        static bool Picked(string id) => PlayerPrefs.HasKey(Prefix + id);
+
+        // What is on screen: what the player picked, else the project's own (PipelineSettings.Remember). Until 2026-12-02 the
+        // window showed 높음 · 4x from the start, though nothing is applied before the player picks something.
+        public static int ShadowShown => Picked("shadow") ? Mathf.Clamp(Int("shadow", 2), 0, 3) : PipelineSettings.OwnShadows;
+        public static int AntialiasShown => Picked("aa") ? Mathf.Clamp(Int("aa", 0), 0, 3) : PipelineSettings.OwnMsaa;
+        public static int DetailShown => Picked("detail") ? Mathf.Clamp(Int("detail", 2), 0, 2) : PipelineSettings.OwnDetail;
+
+        public static int PresetShown
+        {
+            get
+            {
+                if (Picked("preset")) return Mathf.Clamp(Int("preset", 3), 0, 3);
+                for (int i = 0; i < PresetValues.Length; i++)
+                {
+                    var v = PresetValues[i];
+                    if (v[0] == ShadowShown && v[1] == AntialiasShown && v[2] == DetailShown) return i;
+                }
+                return 3;
+            }
+        }
 
         public static void SetPreset(int preset)
         {
@@ -509,6 +535,37 @@ namespace ChessFight.Game
             ApplyGraphics();
         }
 
+        // The page's "기본값 복원": nothing picked, the project's own quality.
+        public static void ResetGraphics()
+        {
+            foreach (var id in new[] { "preset", "shadow", "aa", "detail" })
+            {
+                cache.Remove(id);
+                PlayerPrefs.DeleteKey(Prefix + id);
+            }
+            int levels = QualitySettings.names.Length;
+            if (levels > 0) QualitySettings.SetQualityLevel(levels - 1, true);
+            PipelineSettings.RestoreOwn();
+            ApplyGraphics();
+            Saved();
+        }
+
+        // JY 2026-12-02, settings → 그래픽 품질 → 주변 그림자: the ambient occlusion, off until it is picked (the heaviest single
+        // effect on a weak chip). Not part of the presets.
+        public static bool AmbientOcclusion => Bool("ssao", false);
+
+        public static void SetAmbientOcclusion(bool on)
+        {
+            SetBool("ssao", on);
+            PipelineSettings.SetAmbientOcclusion(AmbientOcclusion);
+        }
+
+        public static void ResetAmbientOcclusion()
+        {
+            Forget("ssao");
+            PipelineSettings.SetAmbientOcclusion(AmbientOcclusion);
+        }
+
         // R792, settings → 그래픽 품질 → 렌더 해상도: the share of the screen's pixels the 3D picture is drawn at (50..100 %),
         // upscaled with FSR; the menus and HUD stay sharp. Not part of the presets: never changed, each quality level
         // keeps its asset's own (PC 100 %, Mobile - the "낮음" preset - 80 %).
@@ -530,11 +587,12 @@ namespace ChessFight.Game
         static void ApplyGraphics()
         {
             int levels = QualitySettings.names.Length;
-            if (Has("preset") && levels > 0) QualitySettings.SetQualityLevel(Preset == 0 ? 0 : levels - 1, true);
+            if (Picked("preset") && levels > 0) QualitySettings.SetQualityLevel(PresetShown == 0 ? 0 : levels - 1, true);
             // Shadows and multisampling are the URP asset's (PipelineSettings), not QualitySettings'.
-            if (Has("shadow")) PipelineSettings.SetShadows(Shadow);
-            if (Has("aa")) PipelineSettings.SetMsaa(new[] { 1, 2, 4, 8 }[Mathf.Clamp(Antialias, 0, 3)]);
-            if (Has("detail")) QualitySettings.lodBias = new[] { .6f, 1f, 1.6f }[Mathf.Clamp(Detail, 0, 2)];
+            if (Picked("shadow")) PipelineSettings.SetShadows(ShadowShown);
+            if (Picked("aa")) PipelineSettings.SetMsaa(new[] { 1, 2, 4, 8 }[AntialiasShown]);
+            if (Picked("detail")) QualitySettings.lodBias = new[] { .6f, 1f, 1.6f }[DetailShown];
+            PipelineSettings.SetAmbientOcclusion(AmbientOcclusion);
             // R792: a quality level carries its own asset, and with it its render scale; keep the player's.
             if (Has("renderscale")) PipelineSettings.SetRenderScale(RenderScale);
             // A quality level carries its own vsync; keep the player's.

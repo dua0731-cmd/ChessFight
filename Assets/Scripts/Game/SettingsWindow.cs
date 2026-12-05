@@ -282,24 +282,32 @@ namespace ChessFight.Game
                 {
                     Label = "전체 품질", Drop = true, Options = () => GameSettings.Presets,
                     Desc = "그래픽 설정을 한 번에 조절합니다.",
-                    Get = () => GameSettings.Preset, Set = GameSettings.SetPreset, Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.PresetShown, Set = GameSettings.SetPreset, Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "그림자", Indent = true, Options = () => levels4, Desc = "그림자 품질을 설정합니다. 성능에 가장 큰 영향을 줍니다.",
-                    Get = () => GameSettings.Shadow, Set = v => GameSettings.SetGraphic("shadow", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.ShadowShown, Set = v => GameSettings.SetGraphic("shadow", v), Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "안티 에일리어싱", Indent = true, Options = () => new[] { "끔", "2x", "4x", "8x" },
                     Desc = "물체 가장자리의 계단 현상을 줄입니다.",
-                    Get = () => GameSettings.Antialias, Set = v => GameSettings.SetGraphic("aa", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.AntialiasShown, Set = v => GameSettings.SetGraphic("aa", v), Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "배경 디테일", Indent = true, Options = () => new[] { "낮음", "중간", "높음" },
                     Desc = "멀리 있는 배경의 디테일을 설정합니다.",
-                    Get = () => GameSettings.Detail, Set = v => GameSettings.SetGraphic("detail", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.DetailShown, Set = v => GameSettings.SetGraphic("detail", v), Reset = GameSettings.ResetGraphics,
+                },
+                // JY 2026-12-02: on its own, not part of the presets (GameSettings.AmbientOcclusion).
+                new Choice
+                {
+                    Label = "주변 그림자", Indent = true, Options = () => OffOn,
+                    Desc = "물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.",
+                    Get = () => GameSettings.AmbientOcclusion ? 1 : 0, Set = v => GameSettings.SetAmbientOcclusion(v == 1),
+                    Reset = GameSettings.ResetAmbientOcclusion,
                 },
                 Switch("bloom", "빛 번짐", true, "밝은 빛 주변에 빛 번짐 효과를 적용합니다.", indent: true),
                 // R792: on its own, not part of the presets (GameSettings.RenderScale).

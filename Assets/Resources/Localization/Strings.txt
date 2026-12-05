@@ -833,6 +833,8 @@ Unity 에디터에서는 안 바뀌고, 빌드한 게임에서만 바뀌어요.	
 배경 디테일	Background detail	背景细节	Детализация фона
 멀리 있는 배경의 디테일을 설정합니다.	Sets the detail level of distant scenery.	设置远处背景的细节。	Детализация дальнего фона.
 보통	Normal	普通	Обычное
+주변 그림자	Ambient occlusion	环境光遮蔽	Фоновое затенение
+물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.	Adds soft shade in corners where objects meet. Affects performance.	在物体相接的角落添加柔和的阴影。会影响性能。	Добавляет мягкие тени в углах и местах соприкосновения объектов. Влияет на производительность.
 빛 번짐	Bloom	泛光	Свечение
 밝은 빛 주변에 빛 번짐 효과를 적용합니다.	Adds a glow around bright lights.	为明亮光源添加泛光效果。	Добавляет свечение вокруг ярких источников света.
 사양이 낮은 PC는 "낮음"을 권장합니다	"Low" is recommended for low-end PCs	配置较低的电脑建议使用“低”	Для слабых ПК рекомендуется «Низкое»
