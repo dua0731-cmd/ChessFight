@@ -106,6 +106,7 @@ namespace ChessFight.RagdollLab
             (SwordFeature.Ultimate, "궁극기 (Q)"), (SwordFeature.UltGauge, "궁극기 게이지 충전"),
             (SwordFeature.DeepUlt, "깊은 궁극기"), (SwordFeature.Unlocks, "시간 해금 (E 1:00, Q 2:00)"),
             (SwordFeature.Awakening, "각성 (3:00)"), (SwordFeature.Bots, "더미가 싸움"),
+            (SwordFeature.UltBox, "궁극기 상자 (5번 떨어질 때마다)"), (SwordFeature.RushUlt, "폰러시 궁극기 (임시)"),
         };
 
         /// <summary>F5's panel (OnGUI, last): the version, a toggle per switch, sliders for the numbers tried most.</summary>
@@ -119,7 +120,7 @@ namespace ChessFight.RagdollLab
             // MoveEvery and BishopOut, or the boards would disagree (review #5).
             bool boardNumbers = !game.Networked;
             float pw = 2f * colW + 3f * pad;
-            float ph = 2f * pad + 46f * ui + rows * row + 10f * ui + 3f * slider + (boardNumbers ? 2f * slider : 20f * ui);
+            float ph = 2f * pad + 46f * ui + rows * row + 10f * ui + 3f * slider + (boardNumbers ? 2f * slider : 20f * ui) + row + 8f * ui;
             var r = new Rect(14f * ui, 110f * ui, pw, ph);
             Panel(r, pickPanelTex, 16);
             float x = r.x + pad, y = r.y + pad, iw = pw - 2f * pad;
@@ -135,6 +136,10 @@ namespace ChessFight.RagdollLab
                 if (GUI.Toggle(cell, on, " " + name, reworkToggle) != on) SetReworkFeatures(settings.Features ^ flag);
             }
             y += rows * row + 10f * ui;
+            // 2026-12-06 (UltBox): a box at once to try (the host's), and F10's items said where people look for them.
+            if (GUI.Button(new Rect(x, y, colW, row), "상자 바로 만들기")) DevBox();
+            Text(new Rect(x + colW + pad, y, colW, row), "F10: 모두에게 궁극기 아이템", bodyStyle, Mathf.RoundToInt(11 * ui), Muted, TextAnchor.MiddleLeft);
+            y += row + 8f * ui;
             // A number changes only when its slider moves (snapped then): opening the panel leaves the version's own.
             var t = settings.Tune;
             float v;

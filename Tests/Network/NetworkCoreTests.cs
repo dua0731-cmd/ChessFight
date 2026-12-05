@@ -5404,7 +5404,8 @@ public static class NetworkCoreTests
                 var w = new SwordMatchState { Phase = SwordPhase.SuddenDeath, PhaseTime = 3599.99, Clock = 3599.99, Seed = int.MaxValue,
                     White = 999, Black = 999, Winner = -1, OutsWhite = 999, OutsBlack = 999, FeedSeq = 999, Cell = 2.5f,
                     Variant = SwordVariant.Expansion, Features = (SwordFeature)uint.MaxValue, Duration = 3600, Target = 999, DoubleSeconds = 600,
-                    Off = ulong.MaxValue };
+                    Off = ulong.MaxValue, BoxesMade = SwordBoxes.MadeMax };
+                for (int i = 0; i < SwordBoxes.WireMax; i++) w.Boxes.Add(new SwordBox { Cell = 60 + i, Hits = 9, Item = i % 2 == 0 });
                 for (int i = 0; i < 12; i++)
                     w.Fighters.Add(new SwordMatchFighter { Id = (ulong)(100 + i), Piece = PieceKind.Knight, Picked = true, Alive = true, EReady = true,
                         UltOn = true, Charge = 2, SpawnCell = 63, Respawn = 2.5f, Hurt = 100, Ult = 100 });
@@ -5414,8 +5415,54 @@ public static class NetworkCoreTests
                 Func<byte, ulong> seat = b => (ulong)(100 + (b / 8) * 6 + b % 8);
                 string widest = SwordMatchWire.Encode(w, place);
                 Check(System.Text.Encoding.UTF8.GetByteCount(widest) <= 600 && SwordMatchWire.Decode(widest, seat, out back) && back.Fighters.Count == 12
-                    && back.Feed.Count == 6 && back.Off == ulong.MaxValue && back.Feed[5].Victim == 111 && back.Feed[5].Credit == 110,
+                    && back.Feed.Count == 6 && back.Off == ulong.MaxValue && back.Feed[5].Victim == 111 && back.Feed[5].Credit == 110
+                    && back.BoxesMade == SwordBoxes.MadeMax && back.Boxes.Count == SwordBoxes.WireMax && back.Boxes[0].Item && back.Boxes[1].Hits == 9 && back.Boxes[3].Cell == 63,
                     "the widest text: " + widest.Length + " " + widest); });
+            // JY-sword-rework (2026-12-06, JY: "5킬 생길때마다 맵 상에 박스가 생기고, 그걸 부수고 나온 아이템?같은걸 얻는 사람이
+            // 쓸 수 있는 시스템"; protocol sfrework3): the boxes' rules and their field in the match text.
+            Test("Sword rework: a box every five falls, room for two, three blows break it into the item; the boxes ride seventh in the fourth part, only with UltBox; junk refused", () => {
+                var t = SwordRework.Tune(SwordVariant.Expansion);
+                Check(SwordBoxes.Due(t, 0) == 0 && SwordBoxes.Due(t, 4) == 0 && SwordBoxes.Due(t, 5) == 1 && SwordBoxes.Due(t, 14) == 2 && SwordBoxes.ToNext(t, 0) == 5 && SwordBoxes.ToNext(t, 7) == 3, "five falls a box");
+                Check(SwordBoxes.Wants(t, 5, 0, 0) && !SwordBoxes.Wants(t, 5, 1, 0) && !SwordBoxes.Wants(t, 15, 1, 2) && SwordBoxes.Wants(t, 15, 1, 1), "owed, and room for two");
+                var box = new SwordBox { Cell = 27 };
+                Check(!SwordBoxes.Blow(ref box, 1, t) && !SwordBoxes.Blow(ref box, 1, t) && SwordBoxes.Blow(ref box, 1, t) && box.Item && !SwordBoxes.Blow(ref box, 2, t), "three blows, then the item");
+                var two = new SwordBox { Cell = 28 }; SwordBoxes.Blow(ref two, 2, t);
+                Check(!two.Item && two.Hits == 2 && SwordBoxes.Blow(ref two, 2, t) && two.Item, "a charged cut is two");
+                // The square: never closed, a pedestal or taken; inside the rim and away from the pieces when it can be.
+                var closed = new bool[SwordBoard.Count];
+                var draw = new Random(3);
+                for (int k = 0; k < 50; k++)
+                {
+                    int c = SwordBoxes.ChooseCell(closed, 2.0, new[] { 0.0 }, new[] { 0.0 }, new List<SwordBox> { new SwordBox { Cell = 9 } }, draw);
+                    Check(c >= 0 && !SwordBoard.Rim(c) && !SwordBoard.Obstacle(c) && c != 9, "inner, free: " + c);
+                    SwordBoard.Centre(c, 2.0, out double x, out double z);
+                    Check(Math.Sqrt(x * x + z * z) >= 1.5, "away from the piece: " + c);
+                }
+                for (int c = 0; c < SwordBoard.Count; c++) closed[c] = !SwordBoard.Rim(c) || c == 0;
+                int rim = SwordBoxes.ChooseCell(closed, 2.0, null, null, null, draw);
+                Check(rim > 0 && SwordBoard.Rim(rim) && !SwordBoard.Obstacle(rim), "only the rim left: a rim square " + rim);
+                for (int c = 0; c < SwordBoard.Count; c++) closed[c] = true;
+                Check(SwordBoxes.ChooseCell(closed, 2.0, null, null, null, draw) == -1, "nowhere: -1");
+                // The text.
+                var st = new SwordMatchSettings(); SwordRework.Apply(st, SwordVariant.Expansion);
+                var r = new SwordMatchRules(5, st); r.Add(1, 0); r.Add(2, 1);
+                var s = r.State();
+                s.BoxesMade = 3; s.Boxes.Add(new SwordBox { Cell = 27, Hits = 2 }); s.Boxes.Add(new SwordBox { Cell = 0x3f, Item = true });
+                string text = SwordMatchWire.Encode(s, id => (byte)id);
+                SwordMatchState back = null;
+                Check(text.Split('|')[3].Split(';')[0].EndsWith(",3.1b2.3fi") && SwordMatchWire.Decode(text, b => (ulong)b, out back), "the boxes last: " + text);
+                Check(back.BoxesMade == 3 && back.Boxes.Count == 2 && back.Boxes[0].Cell == 27 && back.Boxes[0].Hits == 2 && !back.Boxes[0].Item && back.Boxes[1].Cell == 63 && back.Boxes[1].Item, "read back");
+                var rt = new SwordMatchSettings(); SwordRework.Apply(rt, SwordVariant.Retouch);
+                var rs = new SwordMatchRules(5, rt).State(); rs.BoxesMade = 3; rs.Boxes.Add(new SwordBox { Cell = 5 });
+                string plain = SwordMatchWire.Encode(rs, id => (byte)id);
+                Check(plain.Split('|')[3].Split(';')[0].Split(',').Length == 6 && SwordMatchWire.Decode(plain, b => (ulong)b, out back) && back.Boxes.Count == 0 && back.BoxesMade == 0, "no UltBox: no field " + plain);
+                string head = text.Substring(0, text.LastIndexOf('|'));
+                string boxed = "|2," + (uint)SwordFeature.UltBox + ",240,0,30,0,";
+                Check(SwordMatchWire.Decode(head + boxed + "0", b => (ulong)b, out back) && back.Boxes.Count == 0 && back.BoxesMade == 0, "none made");
+                Check(!SwordMatchWire.Decode(head + "|2,0,240,0,30,0,0", b => (ulong)b, out back), "a seventh field without UltBox refused");
+                foreach (var bad in new[] { "x", "-1", "1.4", "1.40", "1.40x", "1.4g0", "1.000.", "1.000.010.020.030.040", "10000", "1.1b2.", "1,2" })
+                    Check(!SwordMatchWire.Decode(head + boxed + bad, b => (ulong)b, out back), "junk refused: '" + bad + "'");
+                Check(!SwordMatchWire.Decode(head + boxed + "0,0", b => (ulong)b, out back), "an eighth field refused"); });
             Test("Sword rework: Retouch is a 3:00 time match - no goal, a fall in the last 30 s scores two (still one fall), time up decides; Expansion 4:00 the same way", () => {
                 var st = new SwordMatchSettings(); SwordRework.Apply(st, SwordVariant.Retouch);
                 Check(st.Target == 0 && st.Duration == 180 && st.DoubleSeconds == 30 && st.Has(SwordFeature.TimeMatch) && st.Has(SwordFeature.LateDouble) && st.Has(SwordFeature.BoardMoves) && !st.Has(SwordFeature.Charge), "Retouch's numbers");
@@ -5434,7 +5481,7 @@ public static class NetworkCoreTests
                 tie.Advance(3.1); tie.TryRespawn(1); tie.TryRespawn(2); tie.RingOut(1);
                 Check(tie.Phase == SwordPhase.Result && tie.Winner == 1 && tie.Black == 1, "the next fall wins, one point");
                 var ex = new SwordMatchSettings(); SwordRework.Apply(ex, SwordVariant.Expansion);
-                Check(ex.Target == 0 && ex.Duration == 240 && ex.DoubleSeconds == 30 && ex.Has(SwordFeature.Charge) && ex.Has(SwordFeature.DeepUlt) && !ex.Has(SwordFeature.BoardMoves) && !ex.Has(SwordFeature.Sway), "Expansion's numbers");
+                Check(ex.Target == 0 && ex.Duration == 240 && ex.DoubleSeconds == 30 && ex.Has(SwordFeature.Charge) && ex.Has(SwordFeature.UltBox) && ex.Has(SwordFeature.RushUlt) && !ex.Has(SwordFeature.DeepUlt) && !ex.Has(SwordFeature.BoardMoves) && !ex.Has(SwordFeature.Sway), "Expansion's numbers");
                 var e = new SwordMatchRules(4, ex); e.Add(1, 0); e.Add(2, 1); e.Advance(15.1); e.Advance(3.1); e.Advance(205); e.RingOut(2); Check(e.White == 1, "3:25: one");
                 e.Advance(10.1); e.Advance(3.01); e.TryRespawn(2); e.RingOut(2); Check(e.White == 3 && e.Outs[0] == 2, "the last 30 s: two");
                 var classic = new SwordMatchRules(4); classic.Add(1, 0); classic.Add(2, 1); classic.Advance(15.1); classic.Advance(3.1); classic.Advance(235); classic.RingOut(2);
@@ -5460,7 +5507,9 @@ public static class NetworkCoreTests
                 for (int i = 0; i < 10; i++) left = SwordRework.DownAgain(e, left, 0.65f, ref granted);
                 Check(Math.Abs(granted - 0.9f) < 1e-4, "never more than 0.9 s a knockdown");
                 Check(SwordRework.Hurt(90, 20) == 100 && SwordRework.Hurt(50, -5) == 50 && SwordRework.Hurt(0, 8) == 8, "the meter");
-                Check(!SwordRework.EdgeOpen(e, 59.9) && SwordRework.EdgeOpen(e, 60) && !SwordRework.UltOpen(e, 119.9) && SwordRework.UltOpen(e, 120), "Expansion: E at 1:00, Q at 2:00");
+                Check(!SwordRework.EdgeOpen(e, 59.9) && SwordRework.EdgeOpen(e, 60) && SwordRework.UltOpen(e, 0), "Expansion: E at 1:00, Q whenever a box's item is held (UltBox)");
+                var e2 = new SwordMatchSettings(); SwordRework.Apply(e2, SwordVariant.Expansion, SwordRework.Preset(SwordVariant.Expansion) & ~SwordFeature.UltBox);
+                Check(!SwordRework.UltOpen(e2, 119.9) && SwordRework.UltOpen(e2, 120), "Expansion without boxes: Q at 2:00, as before");
                 Check(SwordRework.CooldownRate(e, 179.9) == 1f && Math.Abs(SwordRework.CooldownRate(e, 180) - 1.35f) < 1e-4 && SwordRework.Awake(e, 200) && !SwordRework.Awake(r, 200), "awakening at 3:00");
                 Check(SwordRework.EdgeOpen(r, 0) && SwordRework.UltOpen(r, 0) && SwordRework.EdgeOpen(c, 0) && !SwordRework.UltOpen(c, 1000) && SwordRework.CooldownRate(c, 1000) == 1f, "Retouch opens everything at once, Classic has no Q"); });
             Test("Sword rework: the two new versions are hidden mode keys - found, 4 a side, the sword scene, no card of their own", () => {

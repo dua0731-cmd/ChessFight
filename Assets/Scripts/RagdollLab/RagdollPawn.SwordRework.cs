@@ -17,5 +17,13 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The lying a hit's knockdown asked for in all (0 when not down, or down without a hit's count).</summary>
         public float KnockdownHold => NetworkPuppet || State != PawnState.Ragdoll || Diving ? 0f : knockdownHold;
+
+        /// <summary>2026-12-06 (Sword Fight's RushUlt, SwordFightSkills.UltRush.cs): the ultimate slot's key, as Pawn Rush's Q
+        /// presses it - the next step's PlanKeys takes it when the slot holds a skill. Sword Fight never hands the pawn this
+        /// bit otherwise (its ability2 is the sword's control style).</summary>
+        public void PressUltKey() => input.ability2 = true;
+
+        /// <summary>A press of <see cref="PressUltKey"/> not taken yet is dropped (Q called off before the pawn read it).</summary>
+        public void ClearUltKey() => input.ability2 = false;
     }
 }

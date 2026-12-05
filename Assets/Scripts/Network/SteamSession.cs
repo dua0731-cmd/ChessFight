@@ -292,7 +292,11 @@ namespace ChessFight.Network
         //      out (a sixth field, hex: SwordMatchState.Off), so a client keeps a held square out as long as the host,
         //      a late joiner takes it out and a new host starts from it. An sfrework1 PC refuses a group of six fields
         //      and would drop every text of the new versions.
-        public const string Protocol = "chessfight.dua0731.network.v70.sfrework2";
+        // sfrework3 (2026-12-06, JY: "5킬 생길때마다 맵 상에 박스가 생기고 ... 폰러시에서 만들던 궁극기"): 확장판's ultimate
+        //      comes out of a box - the fourth part's first group gets a seventh field, the boxes (SwordMatchState.Boxes) -
+        //      and plays the piece's Pawn Rush ultimate (its skill frames and moments ride the link as in Pawn Rush). An
+        //      sfrework2 PC refuses a group of seven fields.
+        public const string Protocol = "chessfight.dua0731.network.v70.sfrework3";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

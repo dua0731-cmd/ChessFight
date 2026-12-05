@@ -20,6 +20,8 @@ namespace ChessFight.RagdollLab
         public int ComboStep { get; private set; }
         Vector3 swingDirection = Vector3.forward, bufferedAim, previousGrip, previousBlade = Vector3.forward;
         readonly HashSet<SwordFightPawn> hitThisSwing = new HashSet<SwordFightPawn>();
+        /// <summary>2026-12-06 (UltBox): a cut's blade this step, from its grip to its tip (the host's).</summary>
+        public static event System.Action<SwordFightPawn, Vector3, Vector3, int> BoxStruck;
         // R670 (승규 님 11-15, a clip of the queen spun with the mouse while cutting: "마우스를 빠르게 움직이면서 칼을 휘두르면
         // 몸에 관통", "온라인에서 피격 할 때 잘 안맞는 경우", "어떻게 피격 할 때 쫀뜩하게"). A cut used to keep the way the
         // camera looked at the click while the body kept facing the way it walked, so a cut aimed round the body's side or
@@ -407,6 +409,9 @@ namespace ChessFight.RagdollLab
         void DetectClickHit(Vector3 start, Vector3 end)
         {
             if (!Attacking) return;   // stopped this step (a parried cut)
+            // 2026-12-06 (UltBox): the blade through an ultimate's box is a blow on it (a charged cut two; the match counts one
+            // a swing: SwordFightMatch.Box.cs).
+            BoxStruck?.Invoke(this, start, end, chargedCut != 0 ? 2 : 1);
             HitShells(start, end);
             int count = Physics.OverlapCapsuleNonAlloc(start, end, .15f, overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -416,7 +421,9 @@ namespace ChessFight.RagdollLab
                     target.Team == Pawn.Team || c.GetComponent<SwordBladeContact>() != null) continue;
                 var victim = target.GetComponent<SwordFightPawn>();
                 // A piece under its respawn protection takes no cut (its shell stops the blade first: HitShells).
-                if (victim == null || !victim.Alive || victim.Protection > 0 || !hitThisSwing.Add(victim)) continue;
+                // 2026-12-06 (RushUlt): nor one driving its Pawn Rush ultimate (the blade passes through; SwordFightSkills.UltRush.cs).
+                if (victim == null || !victim.Alive || victim.Protection > 0 || (victim.Skills != null && victim.Skills.RushDriving)
+                    || !hitThisSwing.Add(victim)) continue;
                 // A king in its guard (the skill test scene) takes the cut and answers it.
                 if (victim.Skills != null && victim.Skills.Parry(this, c.ClosestPoint(Hand.position))) { HitFlash = StrikeFlash; CancelClickSwing(); return; }
                 Vector3 away = target.Hips.position - Pawn.Hips.position; away.y = 0;

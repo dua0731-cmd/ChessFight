@@ -173,7 +173,11 @@ namespace ChessFight.RagdollLab
         public void Confirm() => confirmEdge = true;
 
         /// <summary>Call the aim off (the right click while aiming).</summary>
-        public void CancelAim() => cancelEdge = true;
+        public void CancelAim()
+        {
+            cancelEdge = true;
+            rushRightOwed = true;   // 2026-12-06 (RushUlt): a Pawn Rush ultimate's right click while one runs (UltRush.cs)
+        }
 
         /// <summary>Scripted runs: a left click while the bishop picks his diagonal, calling it off since R702 (players' come in through
         /// <see cref="Filter"/>).</summary>

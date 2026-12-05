@@ -181,13 +181,57 @@ namespace ChessFight.RagdollLab
                 sprint = !holding && dist > SprintFrom;
             }
             if (!down && Dodge(out var off)) { move = off; sprint = !holding; }
+            // 2026-12-06 (UltBox, RushUlt): a box near enough is cut open and its item walked onto; a Pawn Rush ultimate under
+            // way is driven at the target (SwordFightMatch.Box.cs, SwordFightSkills.UltRush.cs).
+            bool rushHold = false;
+            if (!down && skills != null && skills.RushDriving) DriveRush(dt, ref move, ref press, ref rushHold);
+            else if (!down && !busy && !holding && stepLeft <= 0f) GoForBox(game, skills, ref move, ref aim, ref sprint, ref press);
             if (!down) move = KeepOn(move);
 
             me.SetInput(new PawnInput
             {
                 move = move, aim = aim, sprint = sprint, ability2 = classic,
-                shove = press, shoveHeld = press || holding,
+                shove = press, shoveHeld = press || holding || rushHold,
             });
+        }
+
+        // ---------------------------------------------------------------- the ultimate's boxes (2026-12-06)
+
+        float rushHeld;
+
+        /// <summary>A box (or its item) the match has, nearer than its target or not much further: walk to it and cut it, or
+        /// walk onto the item. Not for a pawn (no ultimate) nor one already holding an item.</summary>
+        void GoForBox(SwordFightGame game, SwordFightSkills skills, ref Vector3 move, ref Vector3 aim, ref bool sprint, ref bool press)
+        {
+            var match = game.Match;
+            if (match == null || skills == null || !skills.HasUlt || skills.HoldsUlt) return;
+            if (!match.NearestBox(hips, out var at, out bool item)) return;
+            Vector3 to = Flat(at - hips);
+            float d = to.magnitude;
+            if (target != null && d > dist + 4f) return;   // an enemy much nearer comes first
+            Vector3 w = d > .05f ? to / d : way;
+            aim = w;
+            move = item || d > 1.0f ? w : Vector3.zero;
+            sprint = d > SprintFrom;
+            press = !item && d <= 1.6f && cutIn <= 0f;
+            if (press) cutIn = Range(CutMin, CutMax);
+        }
+
+        /// <summary>A Pawn Rush ultimate under way: at the target, a click now and then (the bishop holds it 0.65 s to
+        /// gather its shot and lets go).</summary>
+        void DriveRush(float dt, ref Vector3 move, ref bool press, ref bool hold)
+        {
+            if (target != null) move = way;
+            if (rushHeld > 0f)
+            {
+                rushHeld -= dt;
+                hold = rushHeld > 0f;
+                return;
+            }
+            if (cutIn > 0f || target == null) return;
+            cutIn = Range(1f, 1.6f);
+            press = true;
+            if (piece == PieceKind.Bishop) { rushHeld = .65f; hold = true; }
         }
 
         /// <summary>The Bots switch went off (the F5 panel, F6 back to Classic): the dummy stands as it does in Classic - still,

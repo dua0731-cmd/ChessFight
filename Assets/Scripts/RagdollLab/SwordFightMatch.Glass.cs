@@ -404,6 +404,7 @@ namespace ChessFight.RagdollLab
                 Lit(new Rect(clock.x, clock.y + 25f * s, clock.width, 36f * s), $"{left2 / 60}:{left2 % 60:00}", displayStyle, 34f * s, late ? HudLate : HudGoldText, TextAnchor.MiddleCenter);
             }
             if (settings.Rework) DrawDoubleBadge(clock, s);   // JY-sword-rework: "2배" while a fall scores two
+            if (settings.Rework) DrawBoxCount(clock, s);      // 2026-12-06 (UltBox): falls until the next box
 
             // The gold seam under the clock.
             if (Event.current.type == EventType.Repaint)

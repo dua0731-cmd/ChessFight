@@ -23,11 +23,15 @@ namespace ChessFight.RagdollLab
         /// <summary>A board cell's width (the knight's square, 2.2 m).</summary>
         float CellSize => FamSquare;
 
+        /// <summary>JY-sword-rework (2026-12-06, Sword Fight's RushUlt): where the squares' middles sit off a multiple of
+        /// <see cref="CellSize"/> (Sword Fight's 8 x 8 board: half a square). Zero in Pawn Rush, so nothing moves there.</summary>
+        public static Vector2 GridShift;
+
         /// <summary>The board cell a point is on.</summary>
-        Vector2Int Cell(Vector3 p) => new Vector2Int(Mathf.RoundToInt(p.x / CellSize), Mathf.RoundToInt(p.z / CellSize));
+        Vector2Int Cell(Vector3 p) => new Vector2Int(Mathf.RoundToInt((p.x - GridShift.x) / CellSize), Mathf.RoundToInt((p.z - GridShift.y) / CellSize));
 
         /// <summary>A cell's middle at height 0 (its floor height is the board code's, from Ground()).</summary>
-        Vector3 CellFlat(Vector2Int c) => new Vector3(c.x * CellSize, 0f, c.y * CellSize);
+        Vector3 CellFlat(Vector2Int c) => new Vector3(c.x * CellSize + GridShift.x, 0f, c.y * CellSize + GridShift.y);
 
         /// <summary>A dark square ((x + z) odd).</summary>
         static bool IsDark(Vector2Int c) => ((c.x + c.y) & 1) != 0;

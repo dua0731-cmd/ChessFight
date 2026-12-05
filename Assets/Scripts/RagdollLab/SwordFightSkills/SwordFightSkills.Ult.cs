@@ -38,6 +38,11 @@ namespace ChessFight.RagdollLab
         public float UltTime { get; private set; }
         /// <summary>The running one is the deep one (Expansion's, StartDeepUlt said yes).</summary>
         public bool UltDeep { get; private set; }
+        /// <summary>2026-12-06 (RushUlt): the running one is the piece's Pawn Rush ultimate (SwordFightSkills.UltRush.cs).</summary>
+        public bool UltRush { get; private set; }
+        /// <summary>2026-12-06 (UltBox): this piece holds a box's item - one ultimate (the host's; a client reads it as the
+        /// gauge's 100 in the match text). Kept through a fall; a new round empties it.</summary>
+        public bool HoldsUlt { get; private set; }
         /// <summary>Where the running ultimate is aimed (the king's feet, the queen's spot, the rook's wall, the bishop's
         /// feet, the knight's landing) and its way.</summary>
         public Vector3 UltAt { get; private set; }
@@ -87,6 +92,7 @@ namespace ChessFight.RagdollLab
         {
             if (UltStage != SfUlt.None) StopUlt(false);
             UltGauge = 0f;
+            HoldsUlt = false;
             ultCooldownLeft = ultCooldownTotal = 0f;
             ultKey = ultViewRunning = false;
             ultEndOwed = false;
@@ -124,6 +130,8 @@ namespace ChessFight.RagdollLab
             }
             if (!HasSkill) { UltGauge = 0f; return; }
             var s = SwordReworkNow.Settings;
+            // 2026-12-06 (UltBox): no clock, no gauge, no cooldown - the item held is the whole of it.
+            if (s.Has(SwordFeature.UltBox)) { UltGauge = HoldsUlt ? 100f : 0f; return; }
             if (s.Has(SwordFeature.UltGauge))
             {
                 if (UltStage == SfUlt.None && SwordReworkNow.Live) UltGauge = Mathf.Min(100f, UltGauge + s.Tune.UltPerSecond * dt);
@@ -142,11 +150,17 @@ namespace ChessFight.RagdollLab
         {
             if (UltStage == SfUlt.None)
             {
+                if (SwordReworkNow.Has(SwordFeature.RushUlt)) DropStrayRush();
                 if (press) TryStartUlt();
                 return UltStage != SfUlt.None;
             }
             UltTime += dt;
-            if (UltDeep)
+            // 2026-12-06 (RushUlt): Pawn Rush's runs on its pawn; Q again is its right click (the queen's sacrifice).
+            if (UltRush)
+            {
+                if (!StepRushUlt(press, dt)) EndUlt();
+            }
+            else if (UltDeep)
             {
                 // Q again while a deep one runs is its second press (the queen's next sword, the rook's pushing wall, the
                 // knight's next leap); every press reaches here (the host's, offline, a client's through PressUlt). The
@@ -166,10 +180,12 @@ namespace ChessFight.RagdollLab
                 return;
             }
             var s = SwordReworkNow.Settings;
+            bool box = s.Has(SwordFeature.UltBox);
             if (!SwordRework.UltOpen(s, SwordReworkNow.Clock)) { Say($"{Pawn.DisplayName}: 궁극기는 {ClockText(s.Tune.UltOpensAt)}에 열려요"); return; }
-            if (UltGauge < UltFull)
+            if (box ? !HoldsUlt : UltGauge < UltFull)
             {
-                if (s.Has(SwordFeature.UltGauge)) Say($"{Pawn.DisplayName}: 궁극기 게이지 {UltGauge:0}%");
+                if (box) Say($"{Pawn.DisplayName}: 궁극기 아이템이 없어요 (상자를 부숴서 주워요)");
+                else if (s.Has(SwordFeature.UltGauge)) Say($"{Pawn.DisplayName}: 궁극기 게이지 {UltGauge:0}%");
                 else Say($"{Pawn.DisplayName}: 궁극기 쿨타임 {Mathf.Max(0f, ultCooldownLeft):0.0}초");
                 return;
             }
@@ -178,6 +194,15 @@ namespace ChessFight.RagdollLab
             if (Stage == SfStage.Aim) Clear();
             ultHit.Clear();
             UltDeep = false;
+            UltRush = false;
+            if (s.Has(SwordFeature.RushUlt))
+            {
+                // 2026-12-06: the piece's Pawn Rush ultimate. Spent only once it has really started (StepRushUlt): a press
+                // its pawn refuses costs nothing.
+                if (!StartRushUlt()) return;
+                UltRush = true;
+                return;
+            }
             if (s.Has(SwordFeature.DeepUlt))
             {
                 // JY-sword-rework (round5 intent-3): Expansion plays its deep ones only. One with nowhere to go (the
@@ -188,13 +213,30 @@ namespace ChessFight.RagdollLab
             }
             else if (!StartLightUlt()) return;
             if (UltStage == SfUlt.None) return;
-            // Spent as it goes: the gauge to nothing, or the cooldown from now.
+            SpendUlt();
+        }
+
+        /// <summary>Spent as it goes: the item (UltBox), the gauge to nothing, or the cooldown from now.</summary>
+        void SpendUlt()
+        {
+            var s = SwordReworkNow.Settings;
             UltGauge = 0f;
+            if (s.Has(SwordFeature.UltBox)) { HoldsUlt = false; return; }
             if (!s.Has(SwordFeature.UltGauge))
             {
                 ultCooldownTotal = Mathf.Max(0.1f, s.Tune.UltCooldown);
                 ultCooldownLeft = ultCooldownTotal;
             }
+        }
+
+        /// <summary>2026-12-06 (UltBox): the match hands this piece a box's item (it walked onto it; F5's panel; F10). False
+        /// when it cannot hold one (a pawn, the switch off, already holding, a machine that only sees the fight).</summary>
+        public bool GiveUlt()
+        {
+            if (NetPuppet || !HasUlt || HoldsUlt || !SwordReworkNow.Has(SwordFeature.UltBox)) return false;
+            HoldsUlt = true;
+            UltGauge = 100f;
+            return true;
         }
 
         /// <summary>Starts the stages and tells everyone (UltCast: at = where it is aimed, dir = its way, size = its size,
@@ -246,11 +288,13 @@ namespace ChessFight.RagdollLab
 
         void DropUlt()
         {
-            if (UltDeep) StopDeepUlt();
+            if (UltRush) StopRushUlt();
+            else if (UltDeep) StopDeepUlt();
             else DropLightUlt();
             UltStage = SfUlt.None;
             UltTime = 0f;
             UltDeep = false;
+            UltRush = false;
             ultPoseOn = false;
             ultHit.Clear();
         }
@@ -258,7 +302,8 @@ namespace ChessFight.RagdollLab
         /// <summary>Called off in its windup: the gauge (or the cooldown) given back - nothing came of it.</summary>
         void RefundUlt()
         {
-            if (SwordReworkNow.Has(SwordFeature.UltGauge)) UltGauge = 100f;
+            if (SwordReworkNow.Has(SwordFeature.UltBox)) { HoldsUlt = HasUlt; UltGauge = HoldsUlt ? 100f : 0f; }
+            else if (SwordReworkNow.Has(SwordFeature.UltGauge)) UltGauge = 100f;
             else ultCooldownLeft = 0f;
         }
 
@@ -268,6 +313,7 @@ namespace ChessFight.RagdollLab
             if (!HasUlt) return;
             ultCooldownLeft = 0f;
             if (SwordReworkNow.Has(SwordFeature.UltGauge)) UltGauge = 100f;
+            if (SwordReworkNow.Has(SwordFeature.UltBox)) { HoldsUlt = true; UltGauge = 100f; }   // F10: an item each
         }
 
         /// <summary>This PC becomes the host: nothing of an ultimate was running here (a client runs none); Expansion's
@@ -280,10 +326,13 @@ namespace ChessFight.RagdollLab
             UltStage = SfUlt.None;
             UltTime = 0f;
             UltDeep = false;
+            UltRush = false;
             ultViewRunning = false;
             ultPoseOn = false;
             ultHit.Clear();
             var s = SwordReworkNow.Settings;
+            // 2026-12-06 (UltBox): an item the old host said this piece held (the text's 100) is held here now.
+            if (s.Has(SwordFeature.UltBox)) { HoldsUlt = HasUlt && UltGauge >= UltFull; return; }
             if (!HasUlt || s.Has(SwordFeature.UltGauge)) return;
             ultCooldownTotal = Mathf.Max(0.1f, s.Tune.UltCooldown);
             ultCooldownLeft = SwordRework.UltOpen(s, SwordReworkNow.Clock) ? ultCooldownTotal * (1f - Mathf.Clamp01(UltGauge / 100f)) : 0f;
@@ -293,6 +342,7 @@ namespace ChessFight.RagdollLab
         /// knight through its leap: the flight carries it). The deep ones last 6-8 s and say their own (DeepUltFilter).</summary>
         PawnInput UltFilter(PawnInput raw)
         {
+            if (UltRush) return RushUltFilter(raw);
             if (UltDeep) return DeepUltFilter(raw);
             raw.shove = raw.shoveHeld = false;
             raw.sprint = false;

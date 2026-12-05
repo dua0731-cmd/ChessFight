@@ -32,6 +32,7 @@ namespace ChessFight.RagdollLab
         /// <summary>10-25 (승규 님, the bishop's F: "그떄 비숍의 칼은 가지고 있지 않아"): the sword is out of the hand (thrown,
         /// in the board at someone's feet): its model is not drawn until it comes back. Drawing only.</summary>
         public bool SwordAway { get; set; }
+        bool rushAway;
         /// <summary>The sword model as drawn (its mesh and how big), for a copy of it; null with the boxes.</summary>
         public Transform SwordModel => swordModel;
         public float SwordModelScale => modelScale;
@@ -159,6 +160,8 @@ namespace ChessFight.RagdollLab
             if (!Authority) return;
             // R149: the countdown and the result hold everyone still (the prototype match); the control style stays.
             if (SwordFightGame.InputLocked) raw = new PawnInput { ability2 = raw.ability2, aim = raw.aim };
+            // 2026-12-06 (RushUlt, SwordFightSkills.UltRush.cs): a Pawn Rush ultimate under way takes the clicks and the jump.
+            PawnInput given = raw;
             if (Skills != null) raw = Skills.Filter(raw);
             // JY-sword-rework (Expansion): charging, the piece walks slowly and neither sprints nor jumps (Rework.cs).
             if (Charging) raw = ChargeWalk(raw);
@@ -172,6 +175,13 @@ namespace ChessFight.RagdollLab
             // A click waiting for the cut before it to end takes the aim it has when it starts.
             else if (inputBuffer > 0 && Finite(raw.aim) && raw.aim.sqrMagnitude > .01f) bufferedAim = raw.aim;
             if (Finite(raw.aim) && raw.aim.sqrMagnitude > .01f) requestedAim = raw.aim.normalized;
+            if (Skills != null && Skills.RushDriving)
+            {
+                Pawn.SetInput(new PawnInput { move = raw.move, jump = given.jump, sprint = raw.sprint, aim = raw.aim,
+                    shove = given.shove, shoveHeld = given.shoveHeld, grab = Skills.RushRight });
+                waitForRelease = true;   // a click held as it ends does not cut
+                return;
+            }
             Pawn.SetInput(new PawnInput { move = raw.move, jump = raw.jump, sprint = raw.sprint, aim = raw.aim });
         }
 
@@ -365,6 +375,8 @@ namespace ChessFight.RagdollLab
 
         Quaternion? SwordPose(int part)
         {
+            // 2026-12-06 (RushUlt): the Pawn Rush ultimate poses its own body (the sword is put away).
+            if (Skills != null && Skills.RushUltOn) return null;
             if (Alive && Skills != null)
             {
                 // 10-26 (승규 님: "기물이 스킬 쓸 때 연출과 모션이 필요하다고 하면 추가해도 돼"): the piece's own body through its
@@ -404,7 +416,11 @@ namespace ChessFight.RagdollLab
             if (!Alive) { SwordAway = false; return; }
             UpdateSwordModel();
             // 10-27: the bishop's sword is out of his hand while it is thrown (its copy flies, SwordFightPawn.OffHand.cs).
-            if (Skills != null && Pawn.Piece == PieceKind.Bishop) SwordAway = Skills.BishopSwordsOut;
+            // 2026-12-06 (RushUlt): and every piece's while it plays its Pawn Rush ultimate (every PC).
+            bool rush = Skills != null && Skills.RushUltOn;
+            if (Skills != null && Pawn.Piece == PieceKind.Bishop) SwordAway = Skills.BishopSwordsOut || rush;
+            else if (rush || rushAway) SwordAway = rush;
+            rushAway = rush;
             if (swordModel != null && swordModel.gameObject.activeSelf == SwordAway) swordModel.gameObject.SetActive(!SwordAway);
             // The click sword is placed in the drawn hand once the skeleton is drawn this frame (10-25: a frame behind
             // it, the sword left the hand in a fast cut once the arm went all the way with it). Hooked afresh each
@@ -416,7 +432,7 @@ namespace ChessFight.RagdollLab
                 // 10-27: and a skill's second sword in the left hand (SwordFightPawn.OffHand.cs), on every machine.
                 visualSync.Posed -= PoseOffHand; visualSync.Posed += PoseOffHand;
             }
-            Pawn.RightArmFree = ClassicControls || Drawn || (Skills != null && Skills.Blade != null);
+            Pawn.RightArmFree = !rush && (ClassicControls || Drawn || (Skills != null && Skills.Blade != null));
             // 10-26: a skill that poses the free arm has it drawn where it goes (every machine, from the skill's state);
             // 10-28: and so do the click cuts as it swings with them (StepOffArmShare).
             float offShare = StepOffArmShare();

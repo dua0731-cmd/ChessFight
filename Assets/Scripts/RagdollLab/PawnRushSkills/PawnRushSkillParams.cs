@@ -925,6 +925,11 @@ namespace ChessFight.RagdollLab
         public int kwMajority = 3;
         [Tooltip("킹 워크: 앞길의 적을 비키게 하는 거리 (m, 크기만큼 더); 충격파의 예고 (초), 거리 (m), 반각 (°), 사이 (초), 날리는 거리 (m), 넘어짐 (초)")]
         public float kwKeep = 2f, kwWarn = 0.4f, kwWaveReach = 30f, kwWaveHalf = 35f, kwWaveGap = 1f, kwThrow = 15f, kwKnock = 2f;
+        /// <summary>JY-sword-rework (2026-12-06, Sword Fight's RushUlt): the bishop's, the rook's, the queen's and the king's
+        /// throws land where they are thrown even with no floor there - off the board, the fall Sword Fight scores. Off (Pawn
+        /// Rush): a throw with no floor at its end leaves its piece where it stood, as always.</summary>
+        [Tooltip("소드 파이트 전용: 던질 곳에 바닥이 없어도 그곳으로 던짐 (판 밖으로 떨어뜨리기). 폰 러시는 끔")]
+        public bool ultOffEdge;
         [Tooltip("그리스 선물: 끌어오는 수 ×1 · ×2; 빛이 한 사람에게 가는 시간 (초); 끌려와 해롱 (초); 끌려오는 시간 (초); 비숍이 잡히기까지 (초)")]
         public float giftCount1 = 1f, giftCount2 = 3f, giftPer = 0.4f, giftDaze = 2f, giftFlight = 1.2f, giftTaken = 1.2f;
         [Tooltip("7번째 줄: 상대 1등 앞 거리 (m); 높이 · 두께 · 길 폭 (m); 서 있는 시간 ×1 · ×2 (초); 벽 앞의 적을 뒤로 미는 빠르기 (m/s)")]

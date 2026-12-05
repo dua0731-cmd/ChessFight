@@ -41,6 +41,8 @@ namespace ChessFight.RagdollLab
             if (!SwordReworkNow.On || target.NetworkPuppet) { target.TakeHit(push, seconds, stamina, drop); return; }
             var fighter = target.GetComponent<SwordFightPawn>();
             if (fighter == null || fighter.Pawn == null) { target.TakeHit(push, seconds, stamina, drop); return; }
+            // 2026-12-06 (RushUlt): a piece driving its Pawn Rush ultimate is not knocked down (a fall still counts).
+            if (fighter.Skills != null && fighter.Skills.RushDriving) return;
             fighter.ReworkHit(push, seconds, stamina, drop, kind, by);
         }
 
@@ -393,7 +395,8 @@ namespace ChessFight.RagdollLab
         }
 
         bool Foe(SwordFightPawn f) =>
-            f != null && f != this && f.Pawn != null && f.Alive && f.Protection <= 0f && f.Pawn.Team != Pawn.Team;
+            f != null && f != this && f.Pawn != null && f.Alive && f.Protection <= 0f && f.Pawn.Team != Pawn.Team
+            && !(f.Skills != null && f.Skills.RushDriving);   // 2026-12-06 (RushUlt): one driving its ultimate is not hit
 
         /// <summary>Foes on a strip of floor ahead (within <paramref name="half"/> of the line, up to <paramref name="reach"/>),
         /// thrown along it.</summary>

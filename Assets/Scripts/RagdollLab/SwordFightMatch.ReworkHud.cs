@@ -186,7 +186,10 @@ namespace ChessFight.RagdollLab
             float locked = UltLockLeft();
             // The same number Q itself asks for (review #9: 99.5 glowed a moment before Q worked).
             bool ready = gauge >= SwordFightSkills.UltFull && !running;
-            var look = !alive ? SlotLook.Out : locked > 0f ? SlotLook.Locked : running ? SlotLook.Ready : ready ? SlotLook.Now : SlotLook.Cooling;
+            // 2026-12-06 (UltBox): held or not - no cooldown to count, the slot only waits (quiet) for an item.
+            bool byBox = settings.Has(SwordFeature.UltBox);
+            var look = !alive ? SlotLook.Out : locked > 0f ? SlotLook.Locked : running ? SlotLook.Ready : ready ? SlotLook.Now
+                : byBox ? SlotLook.Quiet : SlotLook.Cooling;
             bool byGauge = settings.Has(SwordFeature.UltGauge);
             float share = Mathf.Clamp01(gauge / 100f);
             float left = look == SlotLook.Locked ? locked
@@ -199,13 +202,15 @@ namespace ChessFight.RagdollLab
             }
             // A deep ultimate waiting for its second press (the queen's next sword, the rook's pushing wall, the knight's
             // next leap). Only where the fight is run: a client has no such state, so it draws nothing.
-            if (Authority && alive && sk != null && sk.DeepUltWantsAgain) DrawUltAgain(r, s, pulse);
+            if (Authority && alive && sk != null && sk.DeepUltWantsAgain) DrawUltAgain(r, s, pulse, Loc.T("Q 다시"));
+            // 2026-12-06 (RushUlt): a Pawn Rush ultimate under way says its keys (every PC: a client's from the text).
+            else if (alive && sk != null && sk.RushUltOn) DrawUltAgain(r, s, pulse, Loc.T(SwordFightSkills.RushUltHow(piece)));
         }
 
-        /// <summary>"Q 다시" on a small gold plate under the Q slot's name, pulsing with the dock's glow.</summary>
-        void DrawUltAgain(Rect r, float s, float pulse)
+        /// <summary>A line on a small gold plate under the Q slot's name, pulsing with the dock's glow ("Q 다시", or the keys of
+        /// a Pawn Rush ultimate under way).</summary>
+        void DrawUltAgain(Rect r, float s, float pulse, string text)
         {
-            string text = Loc.T("Q 다시");
             int bh = Px(18, s), ends = Mathf.CeilToInt(6f * s) + 1;
             float bw = Mathf.Round(Mathf.Max(52f * s, Measure(bodyStyle, text, 12f * s) + 16f * s));
             var plate = new Rect(Mathf.Round(r.center.x - bw / 2f), Mathf.Round(r.y + 109f * s), bw, bh);
@@ -227,7 +232,8 @@ namespace ChessFight.RagdollLab
         /// <summary>The ultimate's name under its slot: 확장판's deep ones (DeepUlt), else the light ones (다듬은 판).</summary>
         static string UltName(PieceKind piece)
         {
-            string name = SwordReworkNow.Has(SwordFeature.DeepUlt) ? SwordFightSkills.DeepUltName(piece) : SwordFightSkills.UltName(piece);
+            string name = SwordReworkNow.Has(SwordFeature.RushUlt) ? SwordFightSkills.RushUltName(piece)
+                : SwordReworkNow.Has(SwordFeature.DeepUlt) ? SwordFightSkills.DeepUltName(piece) : SwordFightSkills.UltName(piece);
             return string.IsNullOrEmpty(name) ? "궁극기" : name;
         }
     }

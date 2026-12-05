@@ -14,8 +14,10 @@ namespace ChessFight.Network
     //               further), the board playing a chess move every 20 s, and a light ultimate each (Q) filled by fighting.
     //   Expansion - "확장판": JY's own Expansion v0.1 plan (2026-10-26) on today's match - the charged cut, damage that
     //               makes getting up slower, follow-up hits that delay the count instead of restarting it, skills that
-    //               open with the clock (F at the start, E at 1:00, the ultimate at 2:00, the awakening at 3:00) and a
-    //               deep ultimate each, over four minutes.
+    //               open with the clock (F at the start, E at 1:00, the awakening at 3:00) over four minutes. Since
+    //               2026-12-06 (JY: "5킬 생길때마다 맵 상에 박스가 생기고, 그걸 부수고 나온 아이템?같은걸 얻는 사람이 쓸 수 있는
+    //               시스템 ... 폰러시에서 만들던 궁극기 ... 우선은 그걸로 넣어봐") its ultimate comes out of a box every five
+    //               falls and plays the piece's Pawn Rush ultimate (UltBox, RushUlt); its own deep ultimates are a switch.
     // A version is a preset of switches (SwordFeature) and numbers (SwordTune); a room's host may flip a switch for a
     // test. Every PC plays by the host's: the variant, the switches and the numbers a screen needs ride in the match
     // text's fourth section (SwordMatchWire), which Classic never writes.
@@ -61,6 +63,16 @@ namespace ChessFight.Network
         Awakening = 1 << 14,
         /// <summary>Playing the scene alone, the dummies fight (SwordReworkBot).</summary>
         Bots = 1 << 15,
+        /// <summary>2026-12-06 (JY: "5킬 생길때마다 맵 상에 박스가 생기고, 그걸 부수고 나온 아이템?같은걸 얻는 사람이 쓸 수
+        /// 있는 시스템"): the ultimate comes out of a box. Every <see cref="SwordTune.BoxEvery"/> falls (both sides') a box
+        /// appears over a square; <see cref="SwordTune.BoxHits"/> blows break it and it leaves an item there; the first piece
+        /// to walk onto the item holds one ultimate (Q, once). No clock, no gauge, no cooldown (SwordBoxes,
+        /// SwordFightMatch.Box.cs).</summary>
+        UltBox = 1 << 16,
+        /// <summary>2026-12-06 (JY: "폰러시에서 만들던 궁극기 있잖아. 우선은 그걸로 넣어봐"): Q plays the piece's Pawn Rush
+        /// ultimate with its "!!" cast - the knight's 나이트메어, the bishop's 롱 다이애거널, the rook's 룩앤롤, the queen's 여왕
+        /// 강림, the king's 킹 워크 - sized to this board (SwordFightSkills.UltRush.cs). For now: JY is planning the game's own.</summary>
+        RushUlt = 1 << 17,
     }
 
     /// <summary>A version's numbers. Plain fields: the host's switch panel edits them for a test; the ones a client's
@@ -94,6 +106,13 @@ namespace ChessFight.Network
         /// <summary>Without the gauge: seconds between two uses.</summary>
         public float UltCooldown = 60f;
 
+        // ---- the ultimate's boxes (UltBox)
+        /// <summary>A box every this many falls (both sides' together); at most <see cref="BoxMax"/> boxes and items on the
+        /// board at once (one more waits for room).</summary>
+        public int BoxEvery = 5, BoxMax = 2;
+        /// <summary>Blows that break a box: a click cut is one, a charged cut two.</summary>
+        public int BoxHits = 3;
+
         // ---- the clock's unlocks
         public double EdgeOpensAt = 60, UltOpensAt = 120, AwakenAt = 180;
         /// <summary>Awakening: cooldowns run this many times faster.</summary>
@@ -122,9 +141,11 @@ namespace ChessFight.Network
                     return SwordFeature.TimeMatch | SwordFeature.LateDouble | SwordFeature.GoalText | SwordFeature.BoardMoves
                          | SwordFeature.Hurt | SwordFeature.Sway | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.Bots;
                 case SwordVariant.Expansion:
+                    // 2026-12-06: the ultimate from a box, Pawn Rush's (UltBox, RushUlt); DeepUlt is the F5 panel's now.
                     return SwordFeature.TimeMatch | SwordFeature.LateDouble | SwordFeature.GoalText
                          | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge
-                         | SwordFeature.Ultimate | SwordFeature.DeepUlt | SwordFeature.Unlocks | SwordFeature.Awakening | SwordFeature.Bots;
+                         | SwordFeature.Ultimate | SwordFeature.UltBox | SwordFeature.RushUlt | SwordFeature.Unlocks | SwordFeature.Awakening
+                         | SwordFeature.Bots;
                 default:
                     return SwordFeature.None;
             }
@@ -268,11 +289,12 @@ namespace ChessFight.Network
             return s == null || !s.Has(SwordFeature.Unlocks) || clock >= s.Tune.EdgeOpensAt;
         }
 
-        /// <summary>The ultimate exists and its time has come (the gauge or the cooldown still decides whether it is ready).</summary>
+        /// <summary>The ultimate exists and its time has come (the gauge, the cooldown or a box's item still decides whether
+        /// it is ready). From a box (UltBox) the clock never holds it back.</summary>
         public static bool UltOpen(SwordMatchSettings s, double clock)
         {
             if (s == null || !s.Has(SwordFeature.Ultimate)) return false;
-            return !s.Has(SwordFeature.Unlocks) || s.Has(SwordFeature.UltGauge) || clock >= s.Tune.UltOpensAt;
+            return !s.Has(SwordFeature.Unlocks) || s.Has(SwordFeature.UltGauge) || s.Has(SwordFeature.UltBox) || clock >= s.Tune.UltOpensAt;
         }
 
         public static bool Awake(SwordMatchSettings s, double clock)

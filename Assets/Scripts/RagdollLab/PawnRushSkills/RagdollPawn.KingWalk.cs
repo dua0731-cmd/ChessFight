@@ -278,7 +278,8 @@ namespace ChessFight.RagdollLab
                 driveHit.Add(e);
                 n++;
                 Vector3 away = d.normalized;
-                var to = DriveFloor(e.FeetPoint + away * s.kwThrow, 4f, 12f) ?? e.FeetPoint;
+                // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
+                var to = DriveFloor(e.FeetPoint + away * s.kwThrow, 4f, 12f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.kwThrow : e.FeetPoint);
                 Fx(SkillFxKind.UltStrike, e, e.bodies[0].position, away, driveHit.Count, 0f);
                 e.UltThrow(to, 0.7f, 4f, s.kwKnock, this);
                 e.LastSkillHit = $"킹 워크: 왕관 충격파에 {s.kwThrow:0} m";

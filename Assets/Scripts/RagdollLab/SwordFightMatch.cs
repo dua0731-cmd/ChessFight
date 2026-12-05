@@ -104,6 +104,7 @@ namespace ChessFight.RagdollLab
             SwordFightSkills.Fx += OnSkillFx;
             SwordFightSkills.Fx += OnRecordSkill;   // R742 (SwordFightMatch.Hud.cs)
             SwordFightEdgeFloor.KnockedLoose += OnKnockedLoose;
+            SwordFightPawn.BoxStruck += OnBoxStruck;   // 2026-12-06 (UltBox, SwordFightMatch.Box.cs)
             StartMusic();   // R863 (SwordFightMatch.Music.cs)
         }
 
@@ -114,6 +115,7 @@ namespace ChessFight.RagdollLab
             SwordFightSkills.Fx -= OnSkillFx;
             SwordFightSkills.Fx -= OnRecordSkill;
             SwordFightEdgeFloor.KnockedLoose -= OnKnockedLoose;
+            SwordFightPawn.BoxStruck -= OnBoxStruck;
             StopMusicHooks();
         }
 
@@ -127,6 +129,8 @@ namespace ChessFight.RagdollLab
             if (slowing) Time.timeScale = 1f;
             DestroyBoardPictures();
             DropGlass();   // R1008: the HUD's baked glass (SwordFightMatch.Glass.cs)
+            DestroyBoxPictures();   // 2026-12-06: the ultimate's boxes (SwordFightMatch.Box.cs)
+            DropRush();             // ...and the Pawn Rush ultimates' numbers and hooks (SwordFightMatch.Rush.cs)
             ReworkDestroy();   // JY-sword-rework: SwordReworkNow outlives the scene
         }
 
@@ -138,6 +142,7 @@ namespace ChessFight.RagdollLab
             view = rules.State();
             overReported = false;
             heldSince = -1f;
+            ResetBoxes();   // 2026-12-06 (UltBox): no box yet (SwordFightMatch.Box.cs)
             ResetBoard();
         }
 
@@ -184,6 +189,8 @@ namespace ChessFight.RagdollLab
             // of the rules, like every other step. A result the old host had already shown is not entered again here:
             // this PC saw it as a client, and the room hears of it from the session - SteamSession.ChangeHost.)
             EnterNewPhases();
+            // 2026-12-06 (UltBox): the boxes and items as the old host last sent them.
+            AdoptBoxes(last);
             // JY-sword-rework (round5 network-2): a board square the old host still held out but this screen had back,
             // out again where a living limb lies in it - the bodies are dynamic from now on (LabNetLink.SwordHostChanged).
             // Nothing in Classic or without board moves (SwordFightMatch.Moves.cs).
@@ -269,11 +276,13 @@ namespace ChessFight.RagdollLab
             }
             if (phase == SwordPhase.Pick && !PicksBefore) PickKeys();
             DevKeys();
+            StepRush();   // 2026-12-06 (RushUlt): Pawn Rush's numbers and pictures while an item is about (SwordFightMatch.Rush.cs)
             if (slowing && Time.realtimeSinceStartup >= slowUntil) { Time.timeScale = 1f; slowing = false; }
             StepBoard(Clock, view.Seed);
             StepPictures();
             StepFeed();
             StepReworkHud();   // JY-sword-rework: the new versions' once-a-match stamps (SwordFightMatch.ReworkHud.cs)
+            StepBoxPictures(); // 2026-12-06 (UltBox): the boxes, the items, who holds one (SwordFightMatch.Box.cs)
             StepClockSound();
             StepMusic();
         }
@@ -294,6 +303,7 @@ namespace ChessFight.RagdollLab
                 if (settings.Rework && f != null && f.Skills != null) ReworkView(ref v, f);
                 s.Fighters[i] = v;
             }
+            ViewBoxes(s);   // 2026-12-06 (UltBox): the text's boxes (none without the switch)
             return s;
         }
 
@@ -340,6 +350,8 @@ namespace ChessFight.RagdollLab
                     if (rules.TryRespawn(f.Id)) Respawn(f, r);
                 }
             }
+            // 2026-12-06 (UltBox): a box for every five falls, items taken (SwordFightMatch.Box.cs).
+            StepBoxesHost();
             // R683 (the 11-15 build test): the fall that decides the match - the tenth point, or a point in sudden
             // death - is scored in the loop above, after the phases Advance entered were looked at. The host compared
             // the phase before and after Advance only, so a match won on points never entered its result here: the
