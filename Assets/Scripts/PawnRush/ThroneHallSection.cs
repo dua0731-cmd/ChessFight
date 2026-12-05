@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ChessFight.PawnRush
 {
@@ -8,8 +10,12 @@ namespace ChessFight.PawnRush
     // 만들꺼야. 바로 제작 진행해줘. 왕과 부분에 일부러 저렇게 계단을 높고 경사지게 설치해서 싸우다가 굴러 떨어지도록
     // 설계했어"; the light, 12-06 01:42: "더 멋지고 웅장하게, 왕좌도 멀리서도 한눈에 보이도록 연출할 필요가 있어").
     // The first hall with its own art: a stone hall modelled in Blender (C:\cf-art\blender\hall\th_build.py --game 1,
-    // 367k triangles in ten FBX under Resources/PawnRushThroneHall, the game's throne model among them) over colliders
+    // 410k triangles in ten FBX under Resources/PawnRushThroneHall, the game's throne model among them) over colliders
     // built here from the art's own numbers (the pack's colliders.csv, the art frame + ArtZ).
+    // Its soft light is baked into the models' vertices (th_bake.py: colour + occlusion in the vertex colours, five
+    // light channels in UV sets 1 ~ 4) and drawn by its own shader (ThroneHallBaked); the sunset sun, the sky in the
+    // windows, the light in the air and the grade are ThroneHallLighting's (JY 12-06 03:10 on the first Unity pictures:
+    // "유니티 인게임 상에서도 훨씬 퀄리티 좋도록 해주고 아예 배경은 밤이나 노을 질 무렵으로").
     //
     // Section frame: entry (0, 0, 0) on the door's outer face, +z toward the throne.
     //   hall      22 m wide inside (x +-11), the door wall 1.5 m thick (a 12 x 8 m door), 47 m from its inner face to
@@ -25,7 +31,8 @@ namespace ChessFight.PawnRush
     //   window    the great window behind the throne glows: the throne reads against it from the door
     //
     // Built from code when the prefab wakes (the prefab holds the root only), like the other halls. Without its art
-    // (Resources missing) the colliders show as a graybox.
+    // (Resources missing) the colliders show as a graybox; without the baked light (its shader missing or not for
+    // this PC, models without the channels) the art shows in plain materials under the lights of before.
     [RequireComponent(typeof(PawnRushSection))]
     public sealed class ThroneHallSection : MonoBehaviour
     {
@@ -64,13 +71,14 @@ namespace ChessFight.PawnRush
             var hall = b.In("Hall", () => Hall(b));
             var stair = b.In("Stair", () => Stair(b));
             var platform = b.In("Platform", () => Platform(b));
-            b.In("Lights", () => Lights(b));
-            if (Art(root.transform))
+            if (Art(root.transform, out bool baked))
             {
                 Unseen(hall);
                 Unseen(stair);
                 Unseen(platform);
             }
+            if (baked) ThroneHallLighting.AddTo(root);
+            else b.In("Lights", () => Lights(b));
             HallParts.Ends(b, root.transform, HalfWidth, ExitZ, 10f, new[]
                 { Vector3.zero, At(0f, 0f, StairFoot), At(0f, Top, CircleZ), At(0f, Top, Length) });
 
@@ -133,9 +141,9 @@ namespace ChessFight.PawnRush
             b.Box("Throne (solid)", At(-2.3f, Top, ThroneZ - 1.6f), At(2.3f, Top + 4f, ThroneZ + 1.6f), b.kit.rankGold);
         }
 
-        // JY 12-06 01:42: the light comes from the great window behind the throne toward the door, the throne at a glance
-        // from far. The window's light (shadows: the throne's falls down the stair), a warm key on the throne from the
-        // nave, a glow before the window, low lamps down the nave.
+        // The lights of the hall without its baked light (JY 12-06 01:42: the light comes from the great window behind
+        // the throne toward the door, the throne at a glance from far): the window's light (shadows: the throne's falls
+        // down the stair), a warm key on the throne from the nave, a glow before the window, low lamps down the nave.
         void Lights(CourseBuilder b)
         {
             var warm = new Color(1f, .87f, .66f);
@@ -173,10 +181,29 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // The ten FBX (Blender's axes: turned 180 degrees about y, as the grand stair hall's model) with the game's
-        // materials put on by the Blender material names. False when a part is missing.
-        static bool Art(Transform root)
+        // What stands in the sun's way and draws its shadow. The end wall's body is seen from the sun's side through
+        // its back (both sides cast); the stair, the columns, the statues, the banners and the throne cast as they
+        // stand; nothing else does (the lid below keeps the sun out elsewhere). The end wall's trim and the window's
+        // tracery do not: their shadow is the pattern the hall's shader reads from the window's mask, soft by the
+        // distance (ThroneHallBaked.shader), and a second, hard copy from the shadow map would cut it.
+        static readonly string[] CastNone = { "SM_StairCarpet", "SM_StairGold" };
+        static readonly string[] CastBoth = { "SM_EndBody", "SM_Banners" };
+        static readonly string[] CastOne = { "SM_Stair", "SM_Columns", "SM_Pedestals", "SM_Knight_", "SM_Throne", "TH_Throne" };
+
+        static ShadowCastingMode Casts(string piece)
         {
+            foreach (var s in CastNone) if (piece.StartsWith(s, System.StringComparison.Ordinal)) return ShadowCastingMode.Off;
+            foreach (var s in CastBoth) if (piece.StartsWith(s, System.StringComparison.Ordinal)) return ShadowCastingMode.TwoSided;
+            foreach (var s in CastOne) if (piece.StartsWith(s, System.StringComparison.Ordinal)) return ShadowCastingMode.On;
+            return ShadowCastingMode.Off;
+        }
+
+        // The ten FBX (Blender's axes: turned 180 degrees about y, as the grand stair hall's model) with the game's
+        // materials put on by the Blender material names. False when a part is missing. baked: the models carry their
+        // light and the hall's shader runs here.
+        static bool Art(Transform root, out bool baked)
+        {
+            baked = false;
             var models = new GameObject[Parts.Length];
             for (int i = 0; i < Parts.Length; i++)
             {
@@ -187,6 +214,7 @@ namespace ChessFight.PawnRush
                     return false;
                 }
             }
+            baked = BakedShader() != null && HasBakedLight(models[0]);
             var pivot = new GameObject("Throne hall art").transform;
             pivot.SetParent(root, false);
             pivot.localPosition = new Vector3(0f, 0f, ArtZ);
@@ -199,16 +227,204 @@ namespace ChessFight.PawnRush
                 foreach (var r in view.GetComponentsInChildren<Renderer>(true))
                 {
                     var slots = r.sharedMaterials;
-                    for (int k = 0; k < slots.Length; k++) slots[k] = ArtMaterial(slots[k] != null ? slots[k].name : "");
+                    for (int k = 0; k < slots.Length; k++)
+                    {
+                        string name = slots[k] != null ? slots[k].name : "";
+                        slots[k] = baked ? BakedMaterial(name) : ArtMaterial(name);
+                    }
                     r.sharedMaterials = slots;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                    r.shadowCastingMode = baked ? Casts(r.name) : ShadowCastingMode.On;
+                    if (baked)
+                    {
+                        // the light is in the vertices: no light probes; the reflections are the hall's own probe
+                        r.lightProbeUsage = LightProbeUsage.Off;
+                    }
                     pieces++;
                 }
                 foreach (var c in view.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             }
-            Debug.Log("[왕좌 계단 홀] 모델 " + Parts.Length + "개 파일, " + pieces + "개 조각");
+            if (baked) Shell(root);
+            Debug.Log("[왕좌 계단 홀] 모델 " + Parts.Length + "개 파일, " + pieces + "개 조각" + (baked ? ", 구운 빛" : ", 구운 빛 없음(기본 재질)"));
             return true;
         }
+
+        // ------------------------------------------------------------------ the baked hall
+
+        static Shader bakedShader;
+        static bool bakedLooked;
+        static Material bakedStone, bakedGold, bakedMarble, bakedCloth, bakedStatue, bakedThrone;
+        static Mesh lidMesh, skyWallMesh;
+        /// <summary>The sky in the great window's pane, in the skylight and outside the side windows (ThroneHallLighting
+        /// places the sunset in them); null without the sky's shader or picture.</summary>
+        internal static Material EndSky, TopSky, SideSky;
+
+        // The hall's own shader over its baked light, or null (missing, or this PC cannot run it).
+        static Shader BakedShader()
+        {
+            if (bakedLooked) return bakedShader;
+            bakedLooked = true;
+            var shader = Resources.Load<Shader>(ArtFolder + "ThroneHallBaked");
+            bakedShader = shader != null && shader.isSupported ? shader : null;
+            if (bakedShader == null)
+                Debug.LogWarning("[왕좌 계단 홀] 구운 빛 셰이더(Resources/" + ArtFolder + "ThroneHallBaked)를 쓸 수 없어 기본 재질로 보여요");
+            return bakedShader;
+        }
+
+        // The bake's channels are in the vertex colours and UV sets 1 ~ 4.
+        static bool HasBakedLight(GameObject model)
+        {
+            var filter = model.GetComponentInChildren<MeshFilter>(true);
+            var mesh = filter != null ? filter.sharedMesh : null;
+            bool has = mesh != null && mesh.HasVertexAttribute(VertexAttribute.Color) && mesh.HasVertexAttribute(VertexAttribute.TexCoord4);
+            if (!has) Debug.LogWarning("[왕좌 계단 홀] 모델에 구운 빛(버텍스 색, UV 1~4)이 없어 기본 재질로 보여요");
+            return has;
+        }
+
+        // The colour of every piece is in its vertices, so the materials are few: stone (walls, columns, joints), gold,
+        // the floor's marble, cloth (carpet, banners), the knights, the throne in its own textures. Stone, gold and
+        // cloth take one of the game's surface sets (Resources/Gfx/Sets: grain, relief, wear), the ones JY rolled back
+        // for the game and allowed on this map (12-06 04:00); without the set (deleted with the rollback's second
+        // step) they stay plain.
+        static Material BakedMaterial(string name)
+        {
+            if (name.StartsWith("MAT_Gold")) return bakedGold ??= Surface("Throne hall gold", .66f, .85f, .05f, "brass", .3f, .28f, .6f);
+            if (name.StartsWith("MAT_Marble")) return bakedMarble ??= Surface("Throne hall marble", .8f, 0f, .08f);
+            if (name.StartsWith("MAT_Carpet") || name.StartsWith("MAT_Red")) return bakedCloth ??= Cloth();
+            if (name.StartsWith("MAT_WhitePiece") || name.StartsWith("MAT_BlackPiece")) return bakedStatue ??= Surface("Throne hall statue", .5f, 0f, 0f);
+            if (name.StartsWith("MAT_EndGlass")) return (EndSky ??= SkyMaterial("Throne hall window sky", CullMode.Off)) ?? ArtMaterial(name);
+            if (name.StartsWith("MAT_TopGlass")) return (TopSky ??= SkyMaterial("Throne hall skylight sky", CullMode.Off)) ?? ArtMaterial(name);
+            if (name.StartsWith("MAT_Throne")) return bakedThrone ??= BakedThrone();
+            return bakedStone ??= Surface("Throne hall stone", .22f, 0f, .14f, "limestone", 2.4f, .8f, .22f);   // MAT_WallBlock, MAT_Stone, MAT_ColumnStone, MAT_Mortar
+        }
+
+        static Material Surface(string name, float smoothness, float metallic, float tone, string set = null, float tile = 1f, float rough = .5f, float strength = 1f)
+        {
+            var m = new Material(BakedShader()) { name = name };
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_Metallic", metallic);
+            m.SetFloat("_Tone", tone);
+            if (set == null) return m;
+            var mask = Resources.Load<Texture2D>("Gfx/Sets/" + set + "_mask");
+            var normal = Resources.Load<Texture2D>("Gfx/Sets/" + set + "_normal");
+            if (mask == null || normal == null) return m;
+            m.SetTexture("_DetailMask", mask);
+            m.SetTexture("_DetailNormal", normal);
+            m.SetFloat("_DetailTile", tile);
+            m.SetFloat("_DetailRough", rough);
+            m.SetFloat("_Detail", strength);
+            m.EnableKeyword("_TH_DETAIL");
+            return m;
+        }
+
+        // Carpet and banners: the modelled red is nearly pure (2 % green), so in shade it left the screen's colours
+        // (81/0/2, one flat value) and in the window's sun it went orange (Unity pictures 12-06): a little white in
+        // it (the vertex colour's share under 1), a little less green and blue than that gives, broad value patches.
+        static Material Cloth()
+        {
+            var m = Surface("Throne hall cloth", .1f, 0f, .24f, "canvas", .2f, .9f, 1f);
+            m.SetFloat("_VertexTint", .98f);
+            m.SetColor("_BaseColor", new Color(1f, .9f, .92f));
+            return m;
+        }
+
+        // The throne keeps its own textures (the vertex colours stay out of its colour): smoothness = the mask's alpha
+        // x .55, velvet and carved gold without a mirror's glint (Unity pictures 12-06).
+        static Material BakedThrone()
+        {
+            var m = Surface("Throne hall throne", .55f, 1f, 0f);
+            m.SetFloat("_VertexTint", 0f);
+            m.SetColor("_BaseColor", new Color(1f, .93f, .82f));   // its gold deeper, off lemon (Unity pictures 12-06)
+            var albedo = Resources.Load<Texture2D>(ArtFolder + "Throne_Albedo");
+            if (albedo == null) Debug.LogError("[왕좌 계단 홀] 왕좌 텍스처를 불러오지 못했습니다: Resources/" + ArtFolder + "Throne_Albedo.png");
+            else m.SetTexture("_MainTex", albedo);
+            var mask = Resources.Load<Texture2D>(ArtFolder + "Throne_MetalSmooth");
+            if (mask != null) m.SetTexture("_MaskTex", mask);
+            var normal = Resources.Load<Texture2D>(ArtFolder + "Throne_Normal");
+            if (normal != null) m.SetTexture("_BumpMap", normal);
+            var occlusion = Resources.Load<Texture2D>(ArtFolder + "Throne_Occlusion");
+            if (occlusion != null) m.SetTexture("_OcclusionMap", occlusion);
+            m.EnableKeyword("_TH_MAPS");
+            return m;
+        }
+
+        // A piece of sky (ThroneHallSky: the intro's sunset by the way the camera looks), or null.
+        static Material SkyMaterial(string name, CullMode cull)
+        {
+            var shader = Resources.Load<Shader>(ArtFolder + "ThroneHallSky");
+            var picture = Resources.Load<Texture2D>("Intro/SunsetSky");
+            if (shader == null || !shader.isSupported || picture == null) return null;
+            var m = new Material(shader) { name = name, mainTexture = picture };
+            m.SetFloat("_Cull", (float)cull);
+            return m;
+        }
+
+        // What the models leave open. To the sun: an unseen lid, side walls and door wall that only cast shadows (in
+        // the walls' outer faces and just under the end wall's top, so they close on the end wall; the door wall with
+        // its opening left out: the round's own sun, while the camera is still outside, comes in by the door alone),
+        // so the hall's sun comes in by the great window alone, as it was baked. To the eye: a wall of sky outside each row of side windows (the round's
+        // own sky is the morning's), seen from inside only.
+        static void Shell(Transform root)
+        {
+            const float y0 = -1f, y1 = Height + .95f, z0 = 0f, z1 = ExitZ + .2f, zd = .05f;
+            if (lidMesh == null)
+            {
+                float x = Outer - .05f;
+                lidMesh = Quads("Throne hall sun lid", true,
+                    new Vector3(-x, y1, z0), new Vector3(-x, y1, z1), new Vector3(x, y1, z1), new Vector3(x, y1, z0),
+                    new Vector3(-x, y0, z0), new Vector3(-x, y1, z0), new Vector3(-x, y1, z1), new Vector3(-x, y0, z1),
+                    new Vector3(x, y0, z0), new Vector3(x, y0, z1), new Vector3(x, y1, z1), new Vector3(x, y1, z0),
+                    // the door wall: left of the door, right of it, over it
+                    new Vector3(-x, y0, zd), new Vector3(-x, y1, zd), new Vector3(-DoorHalf, y1, zd), new Vector3(-DoorHalf, y0, zd),
+                    new Vector3(DoorHalf, y0, zd), new Vector3(DoorHalf, y1, zd), new Vector3(x, y1, zd), new Vector3(x, y0, zd),
+                    new Vector3(-DoorHalf, DoorHeight, zd), new Vector3(-DoorHalf, y1, zd), new Vector3(DoorHalf, y1, zd), new Vector3(DoorHalf, DoorHeight, zd));
+            }
+            Piece(root, "Sun lid (shadows only)", lidMesh, BakedMaterial("MAT_Stone"), ShadowCastingMode.ShadowsOnly);
+            SideSky ??= SkyMaterial("Throne hall side sky", CullMode.Back);
+            if (SideSky == null) return;
+            if (skyWallMesh == null)
+            {
+                float x = Outer + .5f;
+                skyWallMesh = Quads("Throne hall sky walls", false,
+                    new Vector3(-x, y0, z0), new Vector3(-x, y1, z0), new Vector3(-x, y1, z1), new Vector3(-x, y0, z1),
+                    new Vector3(x, y0, z0), new Vector3(x, y0, z1), new Vector3(x, y1, z1), new Vector3(x, y1, z0));
+            }
+            Piece(root, "Sky outside the side windows", skyWallMesh, SideSky, ShadowCastingMode.Off);
+        }
+
+        // Quads by four corners each, the front where the corners run clockwise; both: a back for each too.
+        static Mesh Quads(string name, bool both, params Vector3[] corners)
+        {
+            var points = new List<Vector3>();
+            var triangles = new List<int>();
+            for (int q = 0; q + 3 < corners.Length; q += 4)
+                for (int side = 0; side < (both ? 2 : 1); side++)
+                {
+                    int k = points.Count;
+                    for (int i = 0; i < 4; i++) points.Add(corners[q + i]);
+                    triangles.AddRange(side == 0 ? new[] { k, k + 1, k + 2, k, k + 2, k + 3 } : new[] { k, k + 2, k + 1, k, k + 3, k + 2 });
+                }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(points);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        static void Piece(Transform root, string name, Mesh mesh, Material material, ShadowCastingMode cast)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = cast;
+            r.receiveShadows = false;
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        // ------------------------------------------------------------------ the plain hall (no baked light)
 
         static Material palace, stone, mortar, brass, marbleLight, marbleDark, carpet, banner, whitePiece, blackPiece, endGlass, topGlass, throne;
 
