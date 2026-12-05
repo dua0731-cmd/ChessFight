@@ -254,7 +254,9 @@ namespace ChessFight.RagdollLab
         /// </summary>
         public void PredictPress(int key, float hold)
         {
-            if (!HasSkill || Pawn == null || S == null || Pawn.State != PawnState.Active || EdgeStage != SfEdge.None) return;
+            // JY-sword-rework (check-fixnet #3): the host drops F while this piece's ultimate runs - no aim or guard to guess
+            // (UltActive is never true in Classic).
+            if (!HasSkill || Pawn == null || S == null || Pawn.State != PawnState.Active || EdgeStage != SfEdge.None || UltActive) return;
             switch (key)
             {
                 case 0:
@@ -402,6 +404,7 @@ namespace ChessFight.RagdollLab
                 $"앞 {X.knightFront:0.#} m 안에 적이 없음",
                 "폰은 스킬이 없어요",
                 EdgeLockedWhy,   // JY-sword-rework: E not open yet (the Unlocks switch); appended, every older code as it was
+                EdgeOffWhy,      // JY-sword-rework: the rook's E over a square the board's bishop move took out for a moment
             };
             return whyTexts;
         }

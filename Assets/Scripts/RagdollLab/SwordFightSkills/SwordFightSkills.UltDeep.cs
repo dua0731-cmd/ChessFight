@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
     /// <item>룩 성채 선포: two walls 8 m long, 4 m apart, along the aim, for 8 s (kinematic bodies); Q again sends a pushing wall
     /// down the corridor between them (8 m in 1.2 s) that shovels enemies out of its end.</item>
     /// <item>비숍 공간 접기: two portals for 6 s, at his feet and on the aimed spot (10 m at most): any piece whose hips enter one
-    /// comes out of the other with its speed (lying pieces stay lying), at most once a second each.</item>
+    /// comes out beside the other, where its body fits, with its speed (lying pieces stay lying), at most once a second each.</item>
     /// <item>나이트 폭풍 유랑: three chained leaps to the aimed spot (6 m at most), the next on Q within 1.5 s of a landing; each
     /// landing stomps the eight L squares round it.</item>
     /// </list>
@@ -27,7 +27,7 @@ namespace ChessFight.RagdollLab
     /// queen: cast = sword 1's warning (at = its spot, size = its radius); beat 11 + k = sword k+1's warning (k = 1, 2);
     /// beat k = sword k's blow (k = 1..3).
     /// rook: cast at = the corridor's mouth, dir = its way, size = its length; beat 1 = the walls stand, beat 2 = the pushing
-    /// wall goes (at/dir/size = the corridor), beat 3 = the walls sink.
+    /// wall goes (at/dir = the corridor, size = how far it goes: short of a statue in its way), beat 3 = the walls sink.
     /// bishop: cast at = the far mouth, dir = from his mouth to it, size = their distance; beat 1 = open; beat 10 = a piece went
     /// from his mouth to the far one, 11 = back (at = the mouth it entered, dir/size = to the other).
     /// knight: cast at = landing 1 (dir, size = distance); beat 1 = a take-off (at = its landing, size = distance); beat 1 + k =
@@ -41,6 +41,8 @@ namespace ChessFight.RagdollLab
         internal const float DeepKingWind = 0.45f, DeepKingShock = 5f, DeepKingSpeed = 9f, DeepKingUp = 2.6f, DeepKingDown = 0.9f,
             DeepKingAura = 4f, DeepKingTime = 8f, DeepKingRaise = 0.35f, DeepKingEvery = 1f,
             DeepKingRepel = 5.5f, DeepKingRepelUp = 1.6f, DeepKingRepelDown = 0.35f;
+        // The aura's push back is a light hit on the hurt meter, a skill's and not a whole ultimate's (review2 #6).
+        internal const SwordHurtKind DeepKingRepelKind = SwordHurtKind.Skill;
         // Queen 여왕의 차례
         internal const float DeepQueenRange = 9f, DeepQueenWarn = 0.6f, DeepQueenRadius = 2f, DeepQueenWindow = 6f, DeepQueenGap = 0.25f,
             DeepQueenOut = 6.5f, DeepQueenUp = 6.5f, DeepQueenDown = 1.0f;
@@ -49,9 +51,21 @@ namespace ChessFight.RagdollLab
         internal const float DeepRookWind = 0.35f, DeepRookLength = 8f, DeepRookGap = 4f, DeepRookTall = 1.8f, DeepRookThick = 0.4f,
             DeepRookBack = 1f, DeepRookTime = 8f, DeepRookSink = 0.3f, DeepRookPushTime = 1.2f, DeepRookPushTall = 1.6f,
             DeepRookPushThick = 0.5f, DeepRookPushDown = 0.9f;
+        // Whoever has a body where a wall rises goes through that wall until its hips are DeepRookClear clear of it (a
+        // kinematic box rising under a foot would throw it up); the volume looked at is the wall's, DeepRookRoom bigger
+        // (review2 #2). The pushing wall stops DeepRookPushShort short of anything fixed in its corridor (a statue), looked
+        // for from DeepRookPushOver up (the rails are lower: bodies only go over them), and stops carrying bodies within
+        // DeepRookPushNear of it (review2 #5).
+        internal const float DeepRookClear = 0.6f, DeepRookRoom = 0.08f, DeepRookPushShort = 0.6f, DeepRookPushOver = 0.5f,
+            DeepRookPushNear = 0.8f;
         // Bishop 공간 접기
         internal const float DeepBishopWind = 0.5f, DeepBishopRange = 10f, DeepBishopMin = 2.5f, DeepBishopTime = 6f,
             DeepBishopMouth = 0.75f, DeepBishopEvery = 1f;
+        // A passer comes out DeepBishopOut past the far mouth's rim (never on its centre), where a body of DeepBishopRoom
+        // round fits, on floor at most DeepBishopRaise above the mouth's; its own way first, then these bearings round the
+        // mouth (review2 #1). The far mouth is never on a pedestal's square nor DeepBishopRaise above the bishop's feet.
+        internal const float DeepBishopOut = 0.35f, DeepBishopRoom = 0.3f, DeepBishopRaise = 0.3f;
+        static readonly float[] DeepBishopTurns = { 0f, 60f, -60f, 120f, -120f, 180f };
         // Knight 폭풍 유랑
         internal const float DeepKnightWind = 0.3f, DeepKnightRange = 6f, DeepKnightMin = 2f, DeepKnightWindow = 1.5f,
             DeepKnightOut = 5.5f, DeepKnightUp = 7f, DeepKnightDown = 1.0f;
@@ -74,7 +88,8 @@ namespace ChessFight.RagdollLab
         {
             get
             {
-                if (!UltDeep || UltStage == SfUlt.None) return false;
+                // A press already waiting is all one more would be (deepKey is one press): no "again" (check-fixult #2).
+                if (!UltDeep || UltStage == SfUlt.None || deepKey) return false;
                 switch (Piece)
                 {
                     case PieceKind.Queen: return deepCount < DeepQueenSwords && deepClock < DeepQueenWindow;
@@ -100,7 +115,16 @@ namespace ChessFight.RagdollLab
         // Rook: the two walls and the pushing wall (host bodies; clients draw them).
         GameObject deepWallA, deepWallB, deepPush;
         Rigidbody deepWallBodyA, deepWallBodyB, deepPushBody;
+        BoxCollider deepWallBoxA, deepWallBoxB;
         float deepPushAge = -1f;
+        // Rook: how far the pushing wall goes, and where the fixed thing in its way stands along the corridor (none: infinity).
+        float deepPushReach = DeepRookLength, deepPushStop = float.PositiveInfinity;
+        // Rook: pieces going through a wall they stood in as it rose (the wall, the piece, the colliders ignored).
+        readonly List<(BoxCollider wall, RagdollPawn pawn, Collider[] bodies)> deepThrough = new List<(BoxCollider, RagdollPawn, Collider[])>();
+        // Scratch for the physics queries (the portal's exit is looked for every step while it is blocked: no garbage).
+        readonly Collider[] deepNear = new Collider[96];
+        readonly RaycastHit[] deepRays = new RaycastHit[16];
+        readonly RaycastHit[] deepSweep = new RaycastHit[64];
         // Bishop: the mouths. Knight: where the leap left from and where it lands.
         Vector3 deepMouthA, deepMouthB, deepFrom, deepLand;
 
@@ -117,7 +141,9 @@ namespace ChessFight.RagdollLab
         PawnInput DeepUltFilter(PawnInput raw)
         {
             bool rooted = UltStage == SfUlt.Windup || Piece == PieceKind.Knight;
-            bool cut = !rooted && Piece != PieceKind.Queen;
+            // No click cut while the cast's raised-sword pose still holds the blade (UltBlade): the cut's path would sweep
+            // unseen under it (check-fixult #1). The filter runs on the host; clients draw its sword.
+            bool cut = !rooted && !UltPoseHolds && Piece != PieceKind.Queen;
             raw.sprint = false;
             if (!cut) raw.shove = raw.shoveHeld = false;
             if (rooted)
@@ -155,7 +181,7 @@ namespace ChessFight.RagdollLab
                     break;
                 case PieceKind.Bishop:
                 {
-                    if (!DeepSpot(feet, face, DeepBishopRange, DeepBishopMin, out Vector3 far, out Vector3 way, out float d))
+                    if (!DeepSpot(feet, face, DeepBishopRange, DeepBishopMin, out Vector3 far, out Vector3 way, out float d, true))
                     {
                         Say($"{Pawn.DisplayName}: 공간 접기 — 문을 열 바닥이 없음");
                         return false;
@@ -210,9 +236,13 @@ namespace ChessFight.RagdollLab
         /// <summary>Whatever the deep ultimate holds lets go (its end, a call-off, a new round, a host change).</summary>
         void StopDeepUlt()
         {
+            // No DeepWallsLetGo here: turning collision back on before the walls go would make them solid for one more
+            // physics step round whoever is still inside them (a launch past the door). The walls leave the physics scene at
+            // once (DropDeepBody) and their ignore pairs go with them.
             DropDeepBody(ref deepWallA, ref deepWallBodyA);
             DropDeepBody(ref deepWallB, ref deepWallBodyB);
             DropDeepBody(ref deepPush, ref deepPushBody);
+            deepWallBoxA = deepWallBoxB = null;
             if (Piece == PieceKind.Knight)
             {
                 if (Pawn != null && Pawn.OuterFlying) Pawn.EndFlight();
@@ -221,15 +251,27 @@ namespace ChessFight.RagdollLab
             ClearDeep();
         }
 
-        /// <summary>The sword raised through the cast, as the light ones (every PC: the host here, a client from the
-        /// UltCast moment through SwordFightSkillFx.UltDeep.cs; Ult.cs leaves the deep ones' pose to them).</summary>
+        /// <summary>The sword raised through the cast, as the light ones, timed with the deep windup (the host here; a client
+        /// from the UltCast moment in NoteUltMoment, SwordFightSkills.Ult.cs - never from the effects, review2 #12).</summary>
         internal void PoseDeepUlt(Vector3 dir)
         {
             Vector3 d = Flat(dir);
             ultPoseOn = true;
+            ultPoseDeep = true;
             ultPoseAt = Time.time;
             ultPoseDir = d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.forward;
         }
+
+        /// <summary>Seconds from a deep cast to its first blow: the raised sword's pose keys on it (UltBlade, every PC).</summary>
+        float DeepUltWindup(PieceKind kind) => kind switch
+        {
+            PieceKind.King => DeepKingWind,
+            PieceKind.Queen => DeepQueenWarn,
+            PieceKind.Rook => DeepRookWind,
+            PieceKind.Bishop => DeepBishopWind,
+            PieceKind.Knight => DeepKnightWind + KnightTime,
+            _ => 0.4f,
+        };
 
         // ---------------------------------------------------------------- king 왕의 행차
 
@@ -290,7 +332,7 @@ namespace ChessFight.RagdollLab
                 deepNext[p] = deepClock + DeepKingEvery;
                 Vector3 away = d.sqrMagnitude > 1e-4f ? d.normalized : -Flat(p.Facing).normalized;
                 if (away.sqrMagnitude < 1e-4f) away = UltDir;
-                DeepThrow(other, away * DeepKingRepel + Vector3.up * DeepKingRepelUp, DeepKingRepelDown, n++);
+                DeepThrow(other, away * DeepKingRepel + Vector3.up * DeepKingRepelUp, DeepKingRepelDown, n++, DeepKingRepelKind);
             }
         }
 
@@ -362,12 +404,16 @@ namespace ChessFight.RagdollLab
         bool StepDeepRook(float dt)
         {
             Vector3 side = Vector3.Cross(Vector3.up, UltDir);
+            // A piece that went through a wall collides with it again once clear of it.
+            if (deepThrough.Count > 0) DeepWallsLetGo(false);
             switch (UltStage)
             {
                 case SfUlt.Windup:
                 {
-                    // The walls rise out of the floor (moved, so a piece on their line is lifted aside, not popped).
+                    // The walls rise out of the floor; whoever stands where they rise goes through them first (review2 #2:
+                    // a kinematic box rising under a foot throws it up at the wall's speed).
                     float k = Mathf.Clamp01(UltTime / DeepRookWind);
+                    DeepWallsMakeRoom(side);
                     MoveDeepWalls(side, k);
                     if (UltTime < DeepRookWind) return true;
                     Raise(SfFxKind.UltBeat, null, UltAt, UltDir, UltSize, 1);
@@ -402,7 +448,66 @@ namespace ChessFight.RagdollLab
         {
             deepWallA = MakeDeepBox("Rook deep wall L", new Vector3(DeepRookThick, DeepRookTall, DeepRookLength), out deepWallBodyA);
             deepWallB = MakeDeepBox("Rook deep wall R", new Vector3(DeepRookThick, DeepRookTall, DeepRookLength), out deepWallBodyB);
-            MoveDeepWalls(Vector3.Cross(Vector3.up, UltDir), 0f, true);
+            deepWallBoxA = deepWallA.GetComponent<BoxCollider>();
+            deepWallBoxB = deepWallB.GetComponent<BoxCollider>();
+            Vector3 side = Vector3.Cross(Vector3.up, UltDir);
+            MoveDeepWalls(side, 0f, true);
+            DeepWallsMakeRoom(side);
+        }
+
+        /// <summary>Every piece with a body where a wall will stand goes through that wall (host; at the cast and through
+        /// the rise, so one stepping onto the line meanwhile too).</summary>
+        void DeepWallsMakeRoom(Vector3 side)
+        {
+            Vector3 mid = UltAt + UltDir * (DeepRookLength * 0.5f) + Vector3.up * (DeepRookTall * 0.5f - 0.02f);
+            Vector3 off = side * (DeepRookGap * 0.5f);
+            DeepWallRoom(deepWallBoxA, mid - off);
+            DeepWallRoom(deepWallBoxB, mid + off);
+        }
+
+        void DeepWallRoom(BoxCollider wall, Vector3 standing)
+        {
+            if (wall == null) return;
+            Vector3 half = new Vector3(DeepRookThick, DeepRookTall, DeepRookLength) * 0.5f + Vector3.one * DeepRookRoom;
+            int n = Physics.OverlapBoxNonAlloc(standing, half, deepNear, Quaternion.LookRotation(UltDir, Vector3.up), ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (!RagdollPawn.ColliderOwner.TryGetValue(deepNear[i], out var p) || p == null || DeepGoesThrough(wall, p)) continue;
+                // All its colliders, so its own probes skip the wall too (RagdollPawn.PassesThrough): its feet never stand
+                // on the wall's top inside it.
+                var bodies = p.GetComponentsInChildren<Collider>();
+                foreach (var b in bodies) if (b != null && !b.isTrigger) Physics.IgnoreCollision(wall, b, true);
+                deepThrough.Add((wall, p, bodies));
+            }
+        }
+
+        bool DeepGoesThrough(BoxCollider wall, RagdollPawn p)
+        {
+            foreach (var t in deepThrough) if (t.wall == wall && t.pawn == p) return true;
+            return false;
+        }
+
+        /// <summary>Who went through a wall collides with it again once its hips are clear of it (<paramref name="all"/>:
+        /// everyone, as the walls go).</summary>
+        void DeepWallsLetGo(bool all)
+        {
+            for (int i = deepThrough.Count - 1; i >= 0; i--)
+            {
+                var (wall, p, bodies) = deepThrough[i];
+                if (!all && wall != null && p != null && !DeepClearOf(wall, p.Hips.position)) continue;
+                if (wall != null) foreach (var b in bodies) if (b != null && !b.isTrigger) Physics.IgnoreCollision(wall, b, false);
+                deepThrough.RemoveAt(i);
+            }
+        }
+
+        static bool DeepClearOf(BoxCollider wall, Vector3 hips)
+        {
+            var body = wall.attachedRigidbody;
+            Vector3 at = body != null ? body.position : wall.transform.position;
+            Quaternion turn = body != null ? body.rotation : wall.transform.rotation;
+            Vector3 local = Quaternion.Inverse(turn) * (hips - at);
+            Vector3 half = wall.size * 0.5f + Vector3.one * DeepRookClear;
+            return Mathf.Abs(local.x) > half.x || Mathf.Abs(local.y) > half.y || Mathf.Abs(local.z) > half.z;
         }
 
         /// <summary>The walls <paramref name="up"/> of the way out of the floor (0 = sunk, 1 = standing).</summary>
@@ -420,24 +525,51 @@ namespace ChessFight.RagdollLab
             deepPushAge = 0f;
             deepSet.Clear();
             float wide = DeepRookGap - DeepRookThick - 0.2f;
+            DeepPushReach(wide);
             deepPush = MakeDeepBox("Rook deep pushing wall", new Vector3(wide, DeepRookPushTall, DeepRookPushThick), out deepPushBody);
             // The rook's own side passes through it.
             var box = deepPush.GetComponent<BoxCollider>();
             foreach (var kv in RagdollPawn.ColliderOwner)
                 if (kv.Key != null && kv.Value != null && kv.Value.Team == Pawn.Team) Physics.IgnoreCollision(box, kv.Key, true);
             PlaceDeepBody(deepPush, deepPushBody, UltAt + Vector3.up * (DeepRookPushTall * 0.5f), true);
-            Raise(SfFxKind.UltBeat, null, UltAt, UltDir, UltSize, 2);
+            // Size = how far it goes (short of a statue in its way); every screen slides it at the one speed.
+            Raise(SfFxKind.UltBeat, null, UltAt, UltDir, deepPushReach, 2);
             Say($"{Pawn.DisplayName}: 성채 선포 — 밀어내는 벽");
+        }
+
+        /// <summary>The pushing wall's reach: short of the first fixed thing in its corridor (a statue), so it never presses a
+        /// body into stone with its endless mass (review2 #5). Only static colliders over the rails count.</summary>
+        void DeepPushReach(float wide)
+        {
+            deepPushReach = DeepRookLength;
+            deepPushStop = float.PositiveInfinity;
+            Vector3 half = new Vector3(wide * 0.5f, (DeepRookPushTall - DeepRookPushOver) * 0.5f, DeepRookPushThick * 0.5f);
+            Vector3 from = UltAt + Vector3.up * (DeepRookPushOver + half.y);
+            // Its own big buffer: the sweep also meets the corridor's bodies (filtered after the query), and a full buffer
+            // silently drops hits - the statue's must not be the one lost.
+            int n = Physics.BoxCastNonAlloc(from, half, UltDir, deepSweep, Quaternion.LookRotation(UltDir, Vector3.up), DeepRookLength, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = deepSweep[i].collider;
+                if (c == null || c.attachedRigidbody != null || RagdollPawn.ColliderOwner.ContainsKey(c)) continue;
+                // One already touching the start box reports 0: the wall moves away from it (or through it), so it is left
+                // behind - no body can be pressed between them.
+                if (deepSweep[i].distance <= 0f) continue;
+                deepPushStop = Mathf.Min(deepPushStop, deepSweep[i].distance + DeepRookPushThick * 0.5f);
+                deepPushReach = Mathf.Min(deepPushReach, Mathf.Max(0f, deepSweep[i].distance - DeepRookPushShort));
+            }
         }
 
         void StepDeepPush(float dt, Vector3 side)
         {
             deepPushAge += dt;
-            float k = Mathf.Clamp01(deepPushAge / DeepRookPushTime);
-            Vector3 foot = UltAt + UltDir * (DeepRookLength * k);
+            // Stopped short of a statue it goes for less time at the same speed.
+            float time = DeepRookPushTime * (deepPushReach / DeepRookLength);
+            float k = time > 1e-4f ? Mathf.Clamp01(deepPushAge / time) : 1f;
+            Vector3 foot = UltAt + UltDir * (deepPushReach * k);
             if (deepPushBody != null) deepPushBody.MovePosition(foot + Vector3.up * (DeepRookPushTall * 0.5f));
             DeepPushes(foot, side);
-            if (deepPushAge < DeepRookPushTime) return;
+            if (deepPushAge < time) return;
             DropDeepBody(ref deepPush, ref deepPushBody);
             deepPushAge = -1f;
         }
@@ -461,6 +593,8 @@ namespace ChessFight.RagdollLab
                     DeepThrow(other, UltDir * (speed + 2f) + Vector3.up * 1.6f, DeepRookPushDown, deepSet.Count - 1);
                     continue;
                 }
+                // Near the statue that stops the wall: no more carrying into it.
+                if (Vector3.Dot(Flat(p.Hips.position - UltAt), UltDir) > deepPushStop - DeepRookPushNear) continue;
                 float ahead = Vector3.Dot(Flat(p.Hips.linearVelocity), UltDir);
                 if (ahead < speed + 1f) p.AddVelocity(UltDir * (speed + 1f - ahead));
             }
@@ -494,7 +628,8 @@ namespace ChessFight.RagdollLab
 
         static void DropDeepBody(ref GameObject go, ref Rigidbody body)
         {
-            if (go != null) Destroy(go);
+            // Out of the physics scene now (Destroy waits for the frame's end, a physics step may come first).
+            if (go != null) { go.SetActive(false); Destroy(go); }
             go = null;
             body = null;
         }
@@ -549,12 +684,18 @@ namespace ChessFight.RagdollLab
         {
             var p = other.Pawn;
             Vector3 v = p.Hips.linearVelocity;
+            float lift = Mathf.Max(p.standHeight + 0.02f, p.Hips.position.y - from.y);
+            // Out beside the far mouth, never on its centre where the bishop or the last passer may stand, and only where a
+            // body fits (review2 #1: one body put inside another is thrown apart by PhysX, past the door). No room: not now
+            // (no deepNext either, so it goes the step there is).
+            Vector3 travel = Flat(v).sqrMagnitude > 0.04f ? Flat(v) : Flat(to - from);
+            travel = travel.sqrMagnitude > 1e-4f ? travel.normalized : UltDir;
+            if (!DeepExit(p, to, travel, lift, out Vector3 exit)) return;
             bool down = p.State == PawnState.Ragdoll;
             float left = p.KnockdownLeft;
-            float lift = Mathf.Max(p.standHeight + 0.02f, p.Hips.position.y - from.y);
             Vector3 face = Flat(v).sqrMagnitude > 0.04f ? Flat(v).normalized : Flat(p.Facing);
             other.Fighter.StopCombat();
-            p.Teleport(to + Vector3.up * lift, face.sqrMagnitude > 1e-4f ? face : UltDir);
+            p.Teleport(exit + Vector3.up * lift, face.sqrMagnitude > 1e-4f ? face : UltDir);
             if (down) p.Knockdown("공간 접기", Mathf.Max(0.3f, left));
             else if (BodyMotion) p.SnapPose(part => p.puppet[part] != null ? p.puppet[part].localRotation : (Quaternion?)null);
             p.AddVelocity(v);
@@ -563,6 +704,67 @@ namespace ChessFight.RagdollLab
             Vector3 way = Flat(to - from);
             Raise(SfFxKind.UltBeat, null, from, way.sqrMagnitude > 1e-4f ? way.normalized : UltDir, way.magnitude, order);
             Say($"{Pawn.DisplayName}: 공간 접기 — {p.DisplayName} 통과");
+        }
+
+        /// <summary>Where <paramref name="p"/> comes out of <paramref name="mouth"/>: just past its rim along
+        /// <paramref name="travel"/>, else at another bearing round it; on floor (not a hole, not raised above the mouth's)
+        /// with room for the body. False when every bearing is blocked.</summary>
+        bool DeepExit(RagdollPawn p, Vector3 mouth, Vector3 travel, float lift, out Vector3 exit)
+        {
+            float r = DeepBishopMouth + DeepBishopOut;
+            foreach (float turn in DeepBishopTurns)
+            {
+                Vector3 at = mouth + Quaternion.Euler(0f, turn, 0f) * travel * r;
+                if (!DeepGround(at, mouth.y, out exit) || exit.y > mouth.y + DeepBishopRaise) continue;
+                if (DeepRoomFor(p, exit, lift)) return true;
+            }
+            exit = mouth;
+            return false;
+        }
+
+        /// <summary>The walkable top under <paramref name="at"/>, from 1.5 m over <paramref name="y"/> to 1.5 m under it (as
+        /// Floor: no piece, nothing loose); false over a hole or the void. No garbage: tried every step while blocked.</summary>
+        bool DeepGround(Vector3 at, float y, out Vector3 ground)
+        {
+            ground = at;
+            int n = Physics.RaycastNonAlloc(new Vector3(at.x, y + 1.5f, at.z), Vector3.down, deepRays, 3f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                var h = deepRays[i];
+                if (RagdollPawn.ColliderOwner.ContainsKey(h.collider)) continue;
+                var rb = h.collider.attachedRigidbody;
+                if (rb != null && !rb.isKinematic) continue;
+                if (h.normal.y < 0.5f || h.distance >= best) continue;
+                best = h.distance;
+                ground = h.point;
+            }
+            return best < float.MaxValue;
+        }
+
+        /// <summary>Room for <paramref name="p"/> standing at <paramref name="ground"/> with its hips <paramref name="lift"/>
+        /// over it: no other piece's body (standing or lying) and nothing fixed standing up from the floor (a statue, a rail,
+        /// a wall's body) in a capsule from just over the floor to over its head.</summary>
+        bool DeepRoomFor(RagdollPawn p, Vector3 ground, float lift)
+        {
+            // From 5 cm over the floor: a lying body is a few centimetres thick (the floor itself is told apart below).
+            float r = DeepBishopRoom, low = 0.05f + r, high = Mathf.Max(low, lift + 0.5f - r);
+            int n = Physics.OverlapCapsuleNonAlloc(ground + Vector3.up * low, ground + Vector3.up * high, r, deepNear, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = deepNear[i];
+                if (c == null) continue;
+                if (RagdollPawn.ColliderOwner.TryGetValue(c, out var owner))
+                {
+                    if (owner != p) return false;
+                    continue;
+                }
+                var rb = c.attachedRigidbody;
+                if (rb != null && !rb.isKinematic) continue;   // a loose thing is pushed aside
+                if (c.bounds.max.y <= ground.y + 0.12f) continue;   // the floor under it
+                return false;
+            }
+            return true;
         }
 
         // ---------------------------------------------------------------- knight 폭풍 유랑
@@ -669,14 +871,15 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- shared
 
         /// <summary>One enemy thrown by a deep ultimate: as the light ones' throw (the door, its own skill cut short, the
-        /// moment for the pictures and the kill credit), but not once per cast - each blow decides who it takes.</summary>
-        void DeepThrow(SwordFightSkills other, Vector3 velocity, float down, int order)
+        /// moment for the pictures and the kill credit), but not once per cast - each blow decides who it takes.
+        /// <paramref name="kind"/>: what the hurt meter counts it as (the king's aura push back is lighter).</summary>
+        void DeepThrow(SwordFightSkills other, Vector3 velocity, float down, int order, SwordHurtKind kind = SwordHurtKind.Ult)
         {
             var target = other.Pawn;
             if (target == null || other.Fighter == null) return;
             if (target.OuterFlying) target.EndFlight();
             target.StopDash(0f);
-            SwordFightPawn.Down(target, velocity * SwordFightPawn.SameFall(target), down, 0f, true, SwordHurtKind.Ult, this);
+            SwordFightPawn.Down(target, velocity * SwordFightPawn.SameFall(target), down, 0f, true, kind, this);
             other.Fighter.StopCombat();
             other.pinLeft = 0f;
             other.struckLeft = 0f;
@@ -694,17 +897,29 @@ namespace ChessFight.RagdollLab
             return face.sqrMagnitude > 1e-4f ? face.normalized : Vector3.forward;
         }
 
-        /// <summary>The aimed spot within range, pulled back toward the piece until there is floor under it.</summary>
-        bool DeepSpot(Vector3 feet, Vector3 face, float range, float min, out Vector3 spot, out Vector3 way, out float d)
+        /// <summary>The aimed spot within range, pulled back toward the piece until there is floor under it (with
+        /// <paramref name="level"/>, the bishop's far mouth: also never a pedestal's square nor a raised top).</summary>
+        bool DeepSpot(Vector3 feet, Vector3 face, float range, float min, out Vector3 spot, out Vector3 way, out float d, bool level = false)
         {
             Vector3 aim = UltAimPoint(feet, face, range, min);
             way = Flat(aim - feet);
             d = way.magnitude;
             way = way.sqrMagnitude > 1e-4f ? way.normalized : face;
-            while (d > min && !HasFloor(Flat(feet + way * d))) d -= 0.5f;
+            while (d > min && !DeepSpotOk(feet, feet + way * d, level)) d -= 0.5f;
             d = Mathf.Max(d, min);
             spot = Floor(feet + way * d);
-            return HasFloor(Flat(feet + way * d));
+            return DeepSpotOk(feet, feet + way * d, level);
+        }
+
+        bool DeepSpotOk(Vector3 feet, Vector3 p, bool level)
+        {
+            if (!HasFloor(Flat(p))) return false;
+            if (!level) return true;
+            // A portal's mouth on a statue would put its passers into the stone or onto its top (review2 #1); the square
+            // test also holds where the floor ray starts inside a tall statue and misses its top.
+            var floor = SwordFightEdgeFloor.Current;
+            if (floor != null && floor.Snap > 0f && SwordBoard.Obstacle(SwordBoard.At(p.x, p.z, floor.Snap))) return false;
+            return Floor(p).y <= feet.y + DeepBishopRaise;
         }
 
         void ClearDeep()
@@ -714,6 +929,9 @@ namespace ChessFight.RagdollLab
             deepClock = 0f;
             deepLastPress = -10f;
             deepPushAge = -1f;
+            deepPushReach = DeepRookLength;
+            deepPushStop = float.PositiveInfinity;
+            deepThrough.Clear();
             deepDown.Clear();
             deepNext.Clear();
             deepSet.Clear();

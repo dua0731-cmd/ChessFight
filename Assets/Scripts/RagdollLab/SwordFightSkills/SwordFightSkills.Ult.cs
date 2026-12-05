@@ -51,15 +51,20 @@ namespace ChessFight.RagdollLab
         public const float UltFull = 99.99f;
 
         bool ultKey, ultViewRunning;
+        // A takeover found an ultimate running that this PC only drew: its call-off is raised on the first host step.
+        bool ultEndOwed;
         float ultCooldownLeft, ultCooldownTotal;
         /// <summary>How many times as fast the cooldowns run this step (the awakening; exactly 1 in Classic).</summary>
         float coolRate = 1f;
         readonly HashSet<RagdollPawn> ultHit = new HashSet<RagdollPawn>();
 
-        // The pose's clock, on every PC: the host sets it as it starts one, a client from the UltCast moment (RaiseNet).
-        bool ultPoseOn;
+        // The pose's clock, on every PC: the host sets it as it starts one, a client from the UltCast moment (RaiseNet);
+        // a deep one's keeps to the deep windups (review2 #12).
+        bool ultPoseOn, ultPoseDeep;
         float ultPoseAt;
         Vector3 ultPoseDir = Vector3.forward;
+        // How long the raised sword takes to come down and be handed back after the windup (UltBlade).
+        const float UltPoseLower = 0.45f;
 
         // ---------------------------------------------------------------- the contract
 
@@ -83,6 +88,7 @@ namespace ChessFight.RagdollLab
             UltGauge = 0f;
             ultCooldownLeft = ultCooldownTotal = 0f;
             ultKey = ultViewRunning = false;
+            ultEndOwed = false;
             ultPoseOn = false;
         }
 
@@ -108,6 +114,13 @@ namespace ChessFight.RagdollLab
         void TickUlt(float dt)
         {
             if (!SwordReworkNow.Has(SwordFeature.Ultimate)) return;
+            if (ultEndOwed)
+            {
+                // The takeover's call-off (AdoptUlt), now that this PC is the host for sure: every screen's lasting pictures
+                // of the old host's ultimate go (review2 #10).
+                ultEndOwed = false;
+                if (Pawn != null) Raise(SfFxKind.UltEnd, null, Pawn.Hips.position, Vector3.forward, 0f, 1);
+            }
             if (!HasSkill) { UltGauge = 0f; return; }
             var s = SwordReworkNow.Settings;
             if (s.Has(SwordFeature.UltGauge))
@@ -193,6 +206,7 @@ namespace ChessFight.RagdollLab
             if (!deep)
             {
                 ultPoseOn = true;
+                ultPoseDeep = false;
                 ultPoseAt = Time.time;
                 ultPoseDir = UltDir;
             }
@@ -249,9 +263,12 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>This PC becomes the host: nothing of an ultimate was running here (a client runs none); Expansion's
-        /// cooldown comes back from the gauge the old host sent.</summary>
+        /// cooldown comes back from the gauge the old host sent. One the old host was running is called off on every
+        /// screen: its walls, portals and aura had bodies only there (review2 #10; raised on the first host step, TickUlt,
+        /// not in the middle of the takeover).</summary>
         void AdoptUlt()
         {
+            ultEndOwed = ultViewRunning || UltStage != SfUlt.None;
             UltStage = SfUlt.None;
             UltTime = 0f;
             UltDeep = false;
@@ -288,7 +305,11 @@ namespace ChessFight.RagdollLab
             if (e.kind == SfFxKind.UltCast)
             {
                 ultViewRunning = true;
-                ultPoseOn = e.order == 0;   // the deep ones hold their own (round 2)
+                ultEndOwed = false;
+                // The deep ones too, here and not in the effects (a PC may run without them: review2 #12), timed with
+                // their own windups (order 1 = deep).
+                ultPoseOn = true;
+                ultPoseDeep = e.order == 1;
                 ultPoseAt = Time.time;
                 Vector3 d = Flat(e.dir);
                 ultPoseDir = d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.forward;
@@ -300,11 +321,17 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>The windup the pose keys on: the light one's, or the deep one's (SwordFightSkills.UltDeep.cs).</summary>
+        float UltPoseWind() => ultPoseDeep ? DeepUltWindup(Piece) : UltWindup(Piece);
+
+        /// <summary>The cast's raised-sword pose still holds the blade (exactly while UltBlade gives one).</summary>
+        bool UltPoseHolds => ultPoseOn && Time.time - ultPoseAt <= UltPoseWind() + UltPoseLower;
+
         /// <summary>The sword raised high through the windup, then brought down ahead as it goes; the match's own after.</summary>
         Vector3? UltBlade()
         {
-            float t = Time.time - ultPoseAt, wind = UltWindup(Piece);
-            if (t > wind + 0.45f) return null;
+            float t = Time.time - ultPoseAt, wind = UltPoseWind();
+            if (t > wind + UltPoseLower) return null;
             Vector3 f = ultPoseDir, side = Vector3.Cross(Vector3.up, f);
             Vector3 high = (Vector3.up * 0.95f - f * 0.18f + side * 0.12f).normalized;
             if (t < wind)

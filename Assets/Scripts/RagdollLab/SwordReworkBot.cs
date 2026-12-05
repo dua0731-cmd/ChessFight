@@ -187,7 +187,9 @@ namespace ChessFight.RagdollLab
             target = null;
             if (Me == null || Me.Pawn == null) return;
             if (Me.Skills != null) Me.Skills.OverrideAim(null, null);
-            Me.SetInput(new PawnInput { aim = Flat(Me.Pawn.Facing) });
+            // Empty, as main's dummy holds it (review2 #14): a held aim would turn the piece back to this facing after its
+            // next respawn, which main never does.
+            Me.SetInput(default);
         }
 
         // ---------------------------------------------------------------- F, E and Q

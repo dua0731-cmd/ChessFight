@@ -16,7 +16,7 @@ namespace ChessFight.RagdollLab
     /// what stands on the line just ahead of it - knocked down at the first touch, then kept ahead of the rook - so it
     /// goes on to the line's end and over the edge unless it got off the line in time.</item>
     /// <item>The bishop (violet): its diagonal drops out (the floor's Off list, the arena's squares sink) and comes back
-    /// <see cref="SwordTune.BishopOut"/> s later, once no body lies in the hole (2 s at most).</item>
+    /// <see cref="SwordTune.BishopOut"/> s later, once no limb lies in the hole (after 2 s the host lifts out whoever does).</item>
     /// <item>The knight (orange) slams down on its L: what stands there is thrown up and a little outward.</item>
     /// </list>
     /// Every PC works the same moves out from the seed and the clock (made once per seed with the plan); nothing new goes
@@ -37,19 +37,41 @@ namespace ChessFight.RagdollLab
         bool[] moveActed = new bool[0];   // the host: the knight's slam has thrown
         int rookFor = -1;                 // the rook move rookTouched belongs to
         readonly HashSet<RagdollPawn> rookTouched = new HashSet<RagdollPawn>();
+        // review2 #11: the rules this PC runs the board's host physics with, and the clock it began at (a new host's
+        // TakeOver makes new rules). A rook already rolling then only carries (its first touches were the old host's), a
+        // knight already landed never slams again.
+        SwordMatchRules hostRules;
+        double hostSince;
+        // review2 #4: the rook's first touch is a small knock (Sway may scale it); the carrying is the top-up's, which the
+        // door never scales.
+        const float RookKnock = 3f, RookKnockUp = 1.5f;
+        // review2 #8: ChooseSpawn also keeps off the squares busy this long after the respawn lands (RingLead), so a
+        // piece never lands just before a move's warning starts under it.
+        const double SpawnAhead = 0.6;
 
         // The diagonals out (the windows of Core's SwordMoves.OutAt, ActAt to EndAt): each bishop move's state only goes
         // forward - 0 not yet, 1 out, 2 over - so a client's clock stepping back a hair when a text arrives never brings a
         // square back up for a frame. cellHeld: how many diagonals out now hold a square. What the floor and the arena
-        // have is cellOff: a square stays out past its time while a body lies in it, at most OffWait s (offDue: when it
-        // was due back, Time.time).
+        // have is cellOff: a square stays out past its time while any limb lies in its slab or its rail's box (review2
+        // #3; offDue: when it was due back, Time.time). After OffWait s the host lifts whoever is still there out through
+        // the door, every LiftEvery s, and waits on; a client never knocks and gives up ClientGiveUp s later (its bodies
+        // are the host's, lifted by then).
         byte[] moveOut = new byte[0];
         readonly int[] cellHeld = new int[SwordBoard.Count];
         readonly bool[] cellOff = new bool[SwordBoard.Count];
         readonly float[] offDue = new float[SwordBoard.Count];
+        readonly float[] offLift = new float[SwordBoard.Count];   // the host's last lift out of the square (Time.time)
         readonly List<Rect> offBatch = new List<Rect>(8);
         readonly List<int> offCells = new List<int>(8);
         const float OffWait = 2f;
+        // The lift: up and away from the square's middle, a short knockdown (kind Board).
+        const float LiftUp = 3f, LiftAway = 1.5f, LiftDown = 0.4f, LiftEvery = 0.75f;
+        const float ClientGiveUp = 3f;
+        // The slab's test stays this far inside the square's sides and under its top: a piece standing at the hole's
+        // edge (a foot over it, resting on the floor's top) is not lying in it.
+        const float OffSkin = 0.02f;
+        readonly Collider[] offHits = new Collider[96];
+        readonly List<SwordFightPawn> offIn = new List<SwordFightPawn>(4), offLifted = new List<SwordFightPawn>(4);
 
         // Pictures: one ghost a kind (a kind's moves are three moves apart, never on the screen together).
         readonly GameObject[] moveGhosts = new GameObject[3];
@@ -95,7 +117,7 @@ namespace ChessFight.RagdollLab
             rookFor = -1;
             rookTouched.Clear();
             bannerMove = null;
-            for (int c = 0; c < SwordBoard.Count; c++) { cellOff[c] = false; cellHeld[c] = 0; offDue[c] = -1f; }
+            for (int c = 0; c < SwordBoard.Count; c++) { cellOff[c] = false; cellHeld[c] = 0; offDue[c] = -1f; offLift[c] = -100f; }
             for (int k = 0; k < moveGhosts.Length; k++) if (moveGhosts[k] != null) moveGhosts[k].SetActive(false);
         }
 
@@ -109,13 +131,15 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>ChooseSpawn's squares with BoardMoves: the erased ones, the ones a move is about to use or still uses
-        /// (Core's SwordMoves.Busy) and the ones out now, so nobody is put back on a move's squares.</summary>
+        /// (Core's SwordMoves.Busy, now and as the piece lands: the square is chosen RingLead s before) and the ones out
+        /// now, so nobody is put back on a move's squares.</summary>
         bool[] MovesErasedNow()
         {
             double clock = Clock;
             var mask = SwordMoves.Busy(moves, clock, movesBishopOut);
+            var ahead = SwordMoves.Busy(moves, clock + settings.RingLead + SpawnAhead, movesBishopOut);
             var gone = SwordMoves.OutAt(moves, clock, movesBishopOut);
-            for (int c = 0; c < SwordBoard.Count; c++) mask[c] |= erased[c] || gone[c] || cellOff[c];
+            for (int c = 0; c < SwordBoard.Count; c++) mask[c] |= ahead[c] || erased[c] || gone[c] || cellOff[c];
             return mask;
         }
 
@@ -162,7 +186,8 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The diagonals out now into the floor (a hole on every PC; the host knocks loose what stands there) and
         /// the arena (the squares sink), from ActAt (a late joiner's first look inside the window too, without the knock);
-        /// back once EndAt has come and no body lies in the hole, or OffWait s after that.</summary>
+        /// back once EndAt has come and no limb lies in the square's volume (the host lifting out whoever is still there
+        /// from OffWait s on; a client giving up ClientGiveUp s after that).</summary>
         void StepOff(double clock)
         {
             offBatch.Clear();
@@ -196,12 +221,21 @@ namespace ChessFight.RagdollLab
             }
             offBatch.Clear();
             offCells.Clear();
+            offLifted.Clear();
             for (int c = 0; c < SwordBoard.Count; c++)
             {
                 if (cellHeld[c] > 0 || !cellOff[c]) continue;
                 if (offDue[c] < 0f) offDue[c] = Time.time;
-                // Never back inside a lying (or falling) body: a static box appearing in a ragdoll throws it about.
-                if (BodyIn(c) && Time.time - offDue[c] < OffWait) continue;
+                float waited = Time.time - offDue[c];
+                // Never back inside a body (review2 #3): a static box appearing in a ragdoll's limbs throws it about with
+                // no door, credit or hurt. The host lifts out whoever is still there and waits on; a client never knocks.
+                bool lift = game.Authority && rules != null && rules.Live && waited >= OffWait && Time.time - offLift[c] >= LiftEvery;
+                offIn.Clear();
+                if (BodyIn(c, lift ? offIn : null))
+                {
+                    if (lift) LiftOut(c);
+                    if (game.Authority || waited < OffWait + ClientGiveUp) continue;
+                }
                 offBatch.Add(CellRect(c));
                 offCells.Add(c);
             }
@@ -212,17 +246,58 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>A living piece's hips are in this square's hole (falling through it, or lying in its mouth).</summary>
-        bool BodyIn(int cell)
+        /// <summary>Any limb of a living piece is in this square's volume - its slab, and on files a and h its rail's box
+        /// (falling through it, lying in its mouth, bridging it). With <paramref name="into"/>, every such piece is listed
+        /// there (once each); without, the first one found answers.</summary>
+        bool BodyIn(int cell, List<SwordFightPawn> into)
         {
             var r = CellRect(cell);
-            foreach (var f in game.Fighters.Values)
+            float top = floor.Top - OffSkin, bottom = floor.Bottom;
+            var centre = new Vector3(r.center.x, (top + bottom) * 0.5f, r.center.y);
+            var half = new Vector3(r.width * 0.5f - OffSkin, Mathf.Max(0.01f, (top - bottom) * 0.5f), r.height * 0.5f - OffSkin);
+            bool any = LivingIn(Physics.OverlapBoxNonAlloc(centre, half, offHits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore), into);
+            if ((into != null || !any) && arena.RailBox(cell, out var railAt, out var railHalf, out var railTurn))
+                any |= LivingIn(Physics.OverlapBoxNonAlloc(railAt, railHalf, offHits, railTurn, ~0, QueryTriggerInteraction.Ignore), into);
+            return any;
+        }
+
+        bool LivingIn(int hits, List<SwordFightPawn> into)
+        {
+            bool any = false;
+            for (int k = 0; k < hits; k++)
             {
-                if (f == null || !f.Alive || f.Pawn == null) continue;
-                var h = f.Pawn.Hips.position;
-                if (r.Contains(new Vector2(h.x, h.z)) && h.y > floor.Bottom - 1.5f && h.y < floor.Top + 0.4f) return true;
+                if (!RagdollPawn.ColliderOwner.TryGetValue(offHits[k], out var owner) || owner == null) continue;
+                SwordFightPawn who = null;
+                foreach (var f in game.Fighters.Values) if (f != null && f.Pawn == owner) { who = f; break; }
+                if (who == null || !who.Alive) continue;   // an eliminated body is a kinematic puppet: nothing to throw
+                any = true;
+                if (into == null) return true;
+                if (!into.Contains(who)) into.Add(who);
             }
-            return false;
+            return any;
+        }
+
+        /// <summary>The host, a square due back with someone still in it (offIn): each is lifted up and away from the square
+        /// (hips over the hole itself: toward the nearest floor) through the door - kind Board, a short knockdown - so it
+        /// can come back. Protected pieces are waited for; nobody is lifted twice a frame (a diagonal's squares touch).</summary>
+        void LiftOut(int cell)
+        {
+            offLift[cell] = Time.time;
+            var r = CellRect(cell);
+            foreach (var f in offIn)
+            {
+                if (f.Protection > 0f || f.Pawn == null || offLifted.Contains(f)) continue;
+                offLifted.Add(f);
+                var p = f.Pawn;
+                Vector3 h = p.Hips.position;
+                Vector3 away = new Vector3(h.x - Mathf.Clamp(h.x, r.xMin, r.xMax), 0f, h.z - Mathf.Clamp(h.z, r.yMin, r.yMax));
+                // Hips over this square, or over any other hole (the diagonal's next square, an erased one, the void): toward
+                // the nearest floor - "away from this square" could throw the body further over a hole.
+                if ((away.sqrMagnitude < 0.0025f || !floor.OnFloor(h)) && floor.Nearest(h, out var edge)) away = -edge.outward;
+                away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.zero;
+                SwordFightPawn.Down(p, (Vector3.up * LiftUp + away * LiftAway) * SwordFightPawn.SameFall(p), LiftDown, 0f, true, SwordHurtKind.Board, null);
+                f.StopCombat();
+            }
         }
 
         // ---------------------------------------------------------------- the ghosts
@@ -301,6 +376,7 @@ namespace ChessFight.RagdollLab
         {
             if (!planMoves || moves == null || !Authority || !rules.Live || floor == null || game == null) return;
             double clock = rules.Clock;
+            if (hostRules != rules) { hostRules = rules; hostSince = clock; }
             for (int i = 0; i < moves.Count; i++)
             {
                 var m = moves[i];
@@ -311,20 +387,23 @@ namespace ChessFight.RagdollLab
                 else if (m.Kind == SwordMoveKind.KnightSlam && !moveActed[i] && clock >= m.ActAt)
                 {
                     moveActed[i] = true;
-                    if (clock - m.ActAt < 0.5) KnightSlam(m);   // a new host looking back at an old move does nothing
+                    // a new host looking back at an old move does nothing (one that landed before it took over included)
+                    if (clock - m.ActAt < 0.5 && m.ActAt >= hostSince) KnightSlam(m);
                 }
             }
         }
 
         /// <summary>The rook rolling (no collider: the push is the code): a piece whose hips are on the line just ahead of it
-        /// is knocked down and thrown on at the first touch, then its speed along the line is topped up while the rook
+        /// is knocked down with a small knock at the first touch, then its speed along the line is topped up while the rook
         /// passes (PawnRushKitWall's way), so it rolls to the line's end and over the edge. A rank that ends at a low rail
-        /// (files a and h) lifts the body a little over its last square. Protected pieces are left alone.</summary>
+        /// (files a and h) lifts the body a little over its last square. Protected pieces are left alone. A roll that began
+        /// before this PC took the match over only carries: the old host gave its first touches.</summary>
         void RookShove(int i, SwordMove m, double clock)
         {
             int n = m.Cells.Length;
             if (n < 2) return;
             if (rookFor != i) { rookFor = i; rookTouched.Clear(); }
+            bool late = m.ActAt < hostSince;
             Vector3 a = CellCentre(m.Cells[0]), b = CellCentre(m.Cells[n - 1]);
             Vector3 line = new Vector3(b.x - a.x, 0f, b.z - a.z);
             float len = line.magnitude;
@@ -341,9 +420,10 @@ namespace ChessFight.RagdollLab
                 Vector3 h = p.Hips.position, d = new Vector3(h.x - rook.x, 0f, h.z - rook.z);
                 float along = Vector3.Dot(d, dir), across = Vector3.Dot(d, side), rise = h.y - floor.Top;
                 if (Mathf.Abs(across) > half + 0.15f || along < -half * 0.6f || along > half + 0.8f || rise < -1f || rise > 3f) continue;
-                if (rookTouched.Add(p))
+                if (!late && rookTouched.Add(p))
                 {
-                    SwordFightPawn.Down(p, (dir * (speed + 1f) + Vector3.up * 1.5f) * SwordFightPawn.SameFall(p), 0.65f, 0f, true, SwordHurtKind.Board, null);
+                    // review2 #4: a knock, not the launch (speed + 1 was 14-17 m/s, 44 with Sway); the top-up carries it
+                    SwordFightPawn.Down(p, (dir * RookKnock + Vector3.up * RookKnockUp) * SwordFightPawn.SameFall(p), 0.65f, 0f, true, SwordHurtKind.Board, null);
                     f.StopCombat();
                     continue;
                 }

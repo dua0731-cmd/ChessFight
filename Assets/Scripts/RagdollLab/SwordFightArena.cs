@@ -53,6 +53,8 @@ namespace ChessFight.RagdollLab
             public readonly List<MoveMark> marks = new List<MoveMark>();
             public bool off;
             public float offAt = -100f, backAt = -100f, sinkY = -0.3f, sinkFrom = -0.3f;
+            /// <summary>The height it starts sinking from (review2 #13: where a rook's chunk rising under it had it).</summary>
+            public float offFrom = -0.3f;
             public Color offTint;
         }
 
@@ -1026,7 +1028,7 @@ namespace ChessFight.RagdollLab
                 s.marks.Clear();
                 s.off = false;
                 s.offAt = s.backAt = -100f;
-                s.sinkY = s.sinkFrom = -0.3f;
+                s.sinkY = s.sinkFrom = s.offFrom = -0.3f;
             }
         }
 
@@ -1052,6 +1054,7 @@ namespace ChessFight.RagdollLab
                 if (off)
                 {
                     s.offAt = Time.time;
+                    s.offFrom = Mathf.Min(-0.3f, s.t.localPosition.y);   // on from a rising chunk's picture, not a jump
                     s.offTint = GlowColor;
                     foreach (var m in s.marks) if (m.kind == SwordMoveKind.BishopOut) s.offTint = m.tint;
                 }
@@ -1059,6 +1062,25 @@ namespace ChessFight.RagdollLab
                 // A ghost's square gone for good keeps its rail off (Step turns it off as the square drops).
                 if (s.rail != null) s.rail.enabled = !off && (double.IsNaN(s.drop) || stepClock < s.drop);
             }
+        }
+
+        /// <summary>review2 #3: the rail's box on this square (files a and h) in the world - its middle, half its size, its
+        /// turn - whether its collider is on now or not (a disabled collider has no bounds). False without one.</summary>
+        public bool RailBox(int cell, out Vector3 centre, out Vector3 half, out Quaternion turn)
+        {
+            foreach (var s in squares)
+            {
+                var box = s.rail as BoxCollider;
+                if (s.cell != cell || box == null) continue;
+                var t = box.transform;
+                centre = t.TransformPoint(box.center);
+                half = Vector3.Scale(box.size, t.lossyScale) * 0.5f;
+                turn = t.rotation;
+                return true;
+            }
+            centre = half = Vector3.zero;
+            turn = Quaternion.identity;
+            return false;
         }
 
         const float SinkDepth = -3.4f, SinkRise = 0.45f;
@@ -1104,7 +1126,7 @@ namespace ChessFight.RagdollLab
             if (s.off)
             {
                 float f = now - s.offAt;
-                s.sinkY = Mathf.Max(SinkDepth, -0.3f - 0.5f * 9.81f * f * f) + (f > 0.9f ? 0.06f * Mathf.Sin((f - 0.9f) * 2.2f) : 0f);
+                s.sinkY = Mathf.Max(SinkDepth, s.offFrom - 0.5f * 9.81f * f * f) + (f > 0.9f ? 0.06f * Mathf.Sin((f - 0.9f) * 2.2f) : 0f);
                 p.y = s.sinkY;
                 if (0.3f > glow) { glow = 0.3f; tint = s.offTint; }
             }
@@ -1175,8 +1197,9 @@ namespace ChessFight.RagdollLab
                 // JY-sword-rework (BoardMoves): the board's own moves over this square (never in Classic: no marks).
                 if ((s.marks.Count > 0 || s.off) && (double.IsNaN(s.drop) || clock < s.drop))
                     MoveLook(s, clock, ref p, ref glow, ref jit, ref trembling, ref tint);
-                // Over a rook's collapse (the floor's own phases).
-                if (floor != null && (double.IsNaN(s.drop) || clock < s.drop))
+                // Over a rook's collapse (the floor's own phases). JY-sword-rework (review2 #13): a square out for a board
+                // move keeps its sunk picture (off is never set in Classic).
+                if (floor != null && !s.off && (double.IsNaN(s.drop) || clock < s.drop))
                     foreach (var c in floor.Collapses)
                     {
                         if (!c.rect.Contains(new Vector2(s.home.x, s.home.z))) continue;

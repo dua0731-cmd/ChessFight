@@ -747,17 +747,21 @@ namespace ChessFight.RagdollLab
         /// <summary>JY-sword-rework (review #1): the host aims a client's ultimate at the point its input carries
         /// (SwordFightSkills.UltAimPoint), and a client's AimPoint is only its F aim's (never written for the queen). So for a
         /// moment after Q, while Q would start one and while one runs (the deep ones aim again on Q), this PC's floor point
-        /// goes instead - never while the bishop's or the knight's F aim starts or runs here or on the host: that aim reads
-        /// the same point (UpdateAim), and nothing else of F or E reads it (an F press while the ultimate runs starts no aim:
-        /// the host refuses it). Classic: no ultimate, AimPoint as before.</summary>
+        /// goes instead - outside Q's window never while the bishop's or the knight's F aim starts or runs here or on the
+        /// host: that aim reads the same point (UpdateAim), and nothing else of F or E reads it (an F press while the ultimate
+        /// runs starts no aim: the host refuses it). Classic: no ultimate, AimPoint as before.</summary>
         bool SwordUltAims(SwordFightSkills s, bool skill, bool ult)
         {
             if (!s.HasUlt) return false;
             float now = Time.unscaledTime;
             if (ult) ultAimUntil = now + 0.5f;
+            // Q's window wins over an F aim (check-fixnet #1): the host calls that aim off as the ultimate starts, and its
+            // AimPoint is clamped to F's shorter range. A refused Q costs nothing: the F aim reads the same camera point on
+            // the same plane, and the host clamps it to F's range itself.
+            if (now < ultAimUntil) return true;
             bool pointAim = (s.Piece == PieceKind.Bishop || s.Piece == PieceKind.Knight)
                             && ((skill && !s.UltActive) || s.Stage == SfStage.Aim || s.HostStage == SfStage.Aim);
-            return !pointAim && (now < ultAimUntil || s.UltReady || s.UltActive);
+            return !pointAim && (s.UltReady || s.UltActive);
         }
 
         /// <summary>Every client copy runs its skill timers between the host's packets (and knows whether it is this PC's own).</summary>
@@ -779,8 +783,10 @@ namespace ChessFight.RagdollLab
         {
             var stage = s.HostStage;
             bool aiming = stage == SfStage.Aim;
+            // JY-sword-rework (check-fixnet #3): an F press while this piece's ultimate runs starts nothing (the host drops it),
+            // so it is no lost reaction (never in Classic).
             bool starts = skill && stage == SfStage.None && s.Cooldown <= 0.05f && s.HasSkill && s.EdgeStage == SfEdge.None
-                          && s.Pawn != null && s.Pawn.State == PawnState.Active;
+                          && s.Pawn != null && s.Pawn.State == PawnState.Active && !s.UltActive;
             bool timed = starts || (aiming && (skill || click || cancel)) || (edge && s.EdgeReady);
             float now = Time.realtimeSinceStartup;
             if (timed && swordPressAt < 0f)

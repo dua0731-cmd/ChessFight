@@ -331,6 +331,12 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the step
 
+        /// <summary>JY-sword-rework (review2 #9): the parts of an ultimate that root or carry its piece land it standing - a
+        /// light one's whole run (under 3 s), a deep one's windup, a flight and the deep knight's landing - but not a deep
+        /// one's 6-9 s of walking and cutting, where a fall knocks it down as anyone. Never in Classic (no stage).</summary>
+        bool UltLandingSafe => UltStage != SfUlt.None
+            && (!UltDeep || UltStage == SfUlt.Windup || Pawn.OuterFlying || (Piece == PieceKind.Knight && UltStage == SfUlt.Hit));
+
         /// <summary>The skills' step (FixedUpdate, SwordFightSkills.Motion: the bodies' motion follows it).</summary>
         void StepSkills()
         {
@@ -368,7 +374,7 @@ namespace ChessFight.RagdollLab
             ultKey = false;
             TrackFall(dt);
             // A leap, a dash or an edge flight lands its piece standing (RagdollPawn.SkillLanding, 10-11).
-            if ((Stage != SfStage.None && Stage != SfStage.Aim) || EdgeStage != SfEdge.None || UltStage != SfUlt.None) Pawn.KeepSkillLandingSafe();
+            if ((Stage != SfStage.None && Stage != SfStage.Aim) || EdgeStage != SfEdge.None || UltLandingSafe) Pawn.KeepSkillLandingSafe();
 
             // R149: attacking ends the respawn protection (spec §8.4).
             if ((press || confirm || edge || ult) && Fighter.Protection > 0f) Fighter.EndProtection();
@@ -502,7 +508,7 @@ namespace ChessFight.RagdollLab
         public Vector3 ViewFloorPoint()
         {
             if (Pawn == null) return AimPoint;
-            Vector3 feet = Floor(Pawn.Hips.position);
+            Vector3 feet = ViewFloor(Pawn.Hips.position);
             Vector3 face = Flat(aimOverride ?? rawAim);
             if (face.sqrMagnitude < 1e-4f) face = Flat(Pawn.Facing);
             face = face.sqrMagnitude > 1e-4f ? face.normalized : Vector3.forward;
@@ -516,9 +522,37 @@ namespace ChessFight.RagdollLab
             return p;
         }
 
-        static bool HasFloor(Vector3 flatPoint)
+        // JY-sword-rework (check-fixnet #2): a client asks ViewFloorPoint every frame while its Q is ready (minutes in
+        // Retouch), so its floor probe allocates nothing. Room for the piece's own parts and the floor's boxes on the ray.
+        static readonly RaycastHit[] viewFloorHits = new RaycastHit[16];
+
+        /// <summary><see cref="Floor"/>'s answer without allocating (the same ray and filter; Floor itself stays main's).</summary>
+        Vector3 ViewFloor(Vector3 p)
+        {
+            int n = Physics.RaycastNonAlloc(Flat(p) + Vector3.up * (p.y + 1.5f), Vector3.down, viewFloorHits, 8f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            Vector3 found = new Vector3(p.x, Pawn != null ? Pawn.Hips.position.y - Pawn.standHeight : 0f, p.z);
+            for (int i = 0; i < n; i++)
+            {
+                RaycastHit h = viewFloorHits[i];
+                if (RagdollPawn.ColliderOwner.ContainsKey(h.collider)) continue;
+                var rb = h.collider.attachedRigidbody;
+                if (rb != null && !rb.isKinematic) continue;
+                if (h.normal.y < 0.5f || h.distance >= best) continue;
+                best = h.distance;
+                found = h.point;
+            }
+            return found;
+        }
+
+        static bool HasFloor(Vector3 flatPoint, bool deepWallIsFloor = false)
         {
             var hits = Physics.RaycastAll(flatPoint + Vector3.up * 2f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore);
+            // JY-sword-rework (review2 #2, Expansion): a deep rook wall's top is no floor - it sinks within seconds, and a spot
+            // over it would put a knight's landing or a bishop's mouth on it or in it. Only with DeepUlt (its only maker).
+            // The knight's eight stomp squares keep counting it (deepWallIsFloor): clients have no wall bodies and light every
+            // square, so the host must stomp the same squares.
+            if (!deepWallIsFloor && SwordReworkNow.Has(SwordFeature.DeepUlt) && TopIsDeepWall(hits)) return false;
             foreach (var h in hits)
             {
                 if (RagdollPawn.ColliderOwner.ContainsKey(h.collider)) continue;
@@ -526,6 +560,28 @@ namespace ChessFight.RagdollLab
                 if (rb != null && !rb.isKinematic) continue;
                 if (h.normal.y > 0.5f) return true;
             }
+            return false;
+        }
+
+        /// <summary>The nearest top HasFloor would take is a deep rook ultimate's wall (a sunk one lies under the floor's own
+        /// top, so it never counts).</summary>
+        static bool TopIsDeepWall(RaycastHit[] hits)
+        {
+            float best = float.MaxValue;
+            Rigidbody top = null;
+            foreach (var h in hits)
+            {
+                if (RagdollPawn.ColliderOwner.ContainsKey(h.collider)) continue;
+                var rb = h.collider.attachedRigidbody;
+                if (rb != null && !rb.isKinematic) continue;
+                if (h.normal.y <= 0.5f || h.distance >= best) continue;
+                best = h.distance;
+                top = rb;
+            }
+            if (top == null) return false;
+            // The walls are the host's bodies (SwordFightSkills.UltDeep.cs; null when none stand, and on clients).
+            foreach (var s in All)
+                if (s != null && (top == s.deepWallBodyA || top == s.deepWallBodyB || top == s.deepPushBody)) return true;
             return false;
         }
 
@@ -1076,7 +1132,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < KnightMoves.Length; i++)
             {
                 Vector3 p = point + (right * KnightMoves[i].x + along * KnightMoves[i].y) * S.knightCell;
-                KnightSquareOn[i] = HasFloor(Flat(p));
+                KnightSquareOn[i] = HasFloor(Flat(p), true);
                 KnightSquares[i] = Floor(p);
             }
         }

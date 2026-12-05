@@ -35,8 +35,8 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.UltCast:
                     deepBeats[by] = 0;
                     deepSinking.Remove(by);
-                    // A client's copy of the sword raised (Ult.cs leaves the deep ones' pose to this lane).
-                    by.PoseDeepUlt(dir);
+                    // The raised sword is not drawn from here: a client's pose comes with the moment itself (NoteUltMoment,
+                    // SwordFightSkills.Ult.cs), so it holds on a PC without these effects too (review2 #12).
                     kit.FlashBody(by.Pawn, pal.main);
                     DeepCastFx(e, by, epoch, pal, dir);
                     return true;
@@ -282,7 +282,9 @@ namespace ChessFight.RagdollLab
 
         void DeepRookPushFx(SfFxEvent e, SwordFightSkills by, int epoch, Kit.Palette pal, Vector3 dir)
         {
-            float slide = SwordFightSkills.DeepRookPushTime, crumble = 0.35f, tall = SwordFightSkills.DeepRookPushTall;
+            // It goes e.size metres at the host's one speed (less than the corridor when a statue stands in its way).
+            float slide = Mathf.Max(0.05f, SwordFightSkills.DeepRookPushTime * Mathf.Clamp01(e.size / SwordFightSkills.DeepRookLength));
+            float crumble = 0.35f, tall = SwordFightSkills.DeepRookPushTall;
             float wide = SwordFightSkills.DeepRookGap - SwordFightSkills.DeepRookThick - 0.2f, thick = SwordFightSkills.DeepRookPushThick;
             var wall = new Kit.Prop(kit, UltCube(), pal, "Rook deep pushing wall");
             var turn = Quaternion.LookRotation(dir, Vector3.up);

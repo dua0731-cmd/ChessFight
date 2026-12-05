@@ -324,6 +324,13 @@ namespace ChessFight.RagdollLab
             return false;
         }
 
+        /// <summary>JY-sword-rework: somewhere a square is out for a while (a board move's hole). Always false in Classic.</summary>
+        public bool OverOff(Rect rect)
+        {
+            foreach (var e in Off) if (e.Overlaps(Shrink(rect))) return true;
+            return false;
+        }
+
         public Collapse Begin(Rect rect, Vector3 outward, Vector3 along, Vector3 lip, float crack, float open, SwordFightSkills by)
         {
             if (!Find() || platform == null || Quaternion.Angle(platform.rotation, Quaternion.identity) > 0.5f) return null;
@@ -424,9 +431,27 @@ namespace ChessFight.RagdollLab
                 else if (!off && at >= 0) { Off.RemoveAt(at); changed = true; }
             }
             if (!changed) return false;
+            FreeRestMeshes();
             Rebuild();
             if (off && knock) foreach (var square in squares) Knock(square);
             return true;
+        }
+
+        /// <summary>JY-sword-rework (review2 #7): the boxes round the holes give their meshes back now (Rebuild drops the
+        /// boxes next) instead of keeping them in <see cref="meshes"/> until the scene ends. Only SetOff calls it - a board
+        /// move's squares go out and back several times a round; Classic's rebuilds stay as they were.</summary>
+        void FreeRestMeshes()
+        {
+            foreach (var go in rest)
+            {
+                if (go == null) continue;
+                var filter = go.GetComponent<MeshFilter>();
+                if (filter == null || filter.sharedMesh == null) continue;
+                var mesh = filter.sharedMesh;
+                filter.sharedMesh = null;
+                meshes.Remove(mesh);
+                Destroy(mesh);
+            }
         }
 
         readonly List<Rect> offOne = new List<Rect>(1);
@@ -517,6 +542,21 @@ namespace ChessFight.RagdollLab
                         break;
                     case Phase.Rise:
                     {
+                        // JY-sword-rework (review2 #13): a square under it dropping out (a board move) ends it as the Open
+                        // case does - it must not rise on as floor over the hole. Off is always empty in Classic. Not while
+                        // someone rides it: the rebuild would put full-height floor round their legs (a launch past the
+                        // door); then it rises home and the normal end rebuilds with the Off square open.
+                        if (OverOff(c.rect) && !Ridden(c))
+                        {
+                            c.phase = Phase.Done;
+                            edgesDirty = true;
+                            Changed?.Invoke(c);
+                            c.chunk.SetActive(false);   // its collider goes now: it is still under the floor, rising
+                            Destroy(c.chunk);
+                            Collapses.RemoveAt(i);
+                            rebuild = true;
+                            break;
+                        }
                         float k = c.Rise;
                         c.body.MovePosition(c.home + Vector3.down * (2.5f * (1f - Ease(k))));
                         if (k >= 1f)
@@ -533,6 +573,21 @@ namespace ChessFight.RagdollLab
                 }
             }
             if (rebuild) Rebuild();
+        }
+
+        // JY-sword-rework: a living body in a rising chunk's volume (puppets do not count: on clients every body is one).
+        readonly Collider[] rideHits = new Collider[64];
+
+        bool Ridden(Collapse c)
+        {
+            var r = c.rect;
+            float top = Top - 0.02f;
+            var centre = new Vector3(r.center.x, (top + Bottom) * 0.5f, r.center.y);
+            var half = new Vector3(r.width * 0.5f - 0.02f, Mathf.Max(0.01f, (top - Bottom) * 0.5f), r.height * 0.5f - 0.02f);
+            int n = Physics.OverlapBoxNonAlloc(centre, half, rideHits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (RagdollPawn.ColliderOwner.TryGetValue(rideHits[i], out var p) && p != null && !p.NetworkPuppet) return true;
+            return false;
         }
 
         static float Ease(float k) => 1f - Mathf.Pow(1f - Mathf.Clamp01(k), 3f) + 0.06f * Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI);

@@ -55,6 +55,9 @@ namespace ChessFight.RagdollLab
         public bool EdgeCondition { get; private set; }
         /// <summary>Why it cannot be used now (empty when it can).</summary>
         public string EdgeWhy { get; private set; } = "";
+        /// <summary>JY-sword-rework (review2 #15): the rook's chunk would lie over a board move's square that is out (it
+        /// comes back by itself). A client gets it once SwordFightSkills.Net.cs's WhyTexts lists it.</summary>
+        public const string EdgeOffWhy = "그 칸은 잠깐 빠져 있음";
         public bool EdgeReady => EdgeParams != null && EdgeCondition && EdgeStage == SfEdge.None && edgeCooldownLeft <= 0f
                                  && (Stage == SfStage.None || Stage == SfStage.Aim)
                                  && !UltActive;   // JY-sword-rework: E waits while the ultimate runs (never in Classic)
@@ -292,6 +295,7 @@ namespace ChessFight.RagdollLab
                     rookOut = plan.outward;
                     rookAlong = plan.along;
                     Glow(plan);
+                    if (floor.OverOff(EdgeChunk)) { EdgeWhy = EdgeOffWhy; return; }   // never in Classic (no squares out)
                     if (floor.Overlaps(EdgeChunk)) { EdgeWhy = "그 자리는 이미 무너지는 중"; return; }
                     EdgeCondition = true;
                     return;
