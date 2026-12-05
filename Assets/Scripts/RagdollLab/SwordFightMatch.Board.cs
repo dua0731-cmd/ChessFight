@@ -29,7 +29,9 @@ namespace ChessFight.RagdollLab
         GameObject[] ghostShapes = new GameObject[4];
         Material[] ghostMats = new Material[4];
 
-        bool[] ErasedNow => erased;
+        /// <summary>The squares nobody comes back on (ChooseSpawn): the erased ones; JY-sword-rework (BoardMoves) also the
+        /// squares a board move is about to use, still uses or has out (SwordFightMatch.Moves.cs).</summary>
+        bool[] ErasedNow => planMoves && moves != null ? MovesErasedNow() : erased;
         bool QueenDone => dropped[3];
         float K => Cell / 2f;
 
@@ -63,6 +65,7 @@ namespace ChessFight.RagdollLab
             planSeed = 0;
             for (int i = 0; i < 4; i++) dropped[i] = false;
             for (int c = 0; c < erased.Length; c++) erased[c] = false;
+            ResetMoves();   // JY-sword-rework: the board's moves (none in Classic)
             if (arena != null) arena.ResetPlan();
             if (floor != null) floor.ClearAll();
         }
@@ -70,12 +73,18 @@ namespace ChessFight.RagdollLab
         void StepBoard(double clock, int seed)
         {
             if (seed == 0 || arena == null) return;
-            if (plan == null || planSeed != seed)
+            // JY-sword-rework (BoardMoves, SwordFightMatch.Moves.cs): the board plays a move every MoveEvery s and only the
+            // queen's pass is left (SwordMoves.Ghosts: three passes that take nothing, then the rim); made once per seed,
+            // and again if the switch is flipped (the host's panel). Classic: today's four passes.
+            bool withMoves = settings.Rework && settings.Has(SwordFeature.BoardMoves);
+            if (plan == null || planSeed != seed || planMoves != withMoves)
             {
                 int keepSeed = seed;
                 ResetBoard();
-                plan = SwordGhosts.Plan(keepSeed);
+                plan = withMoves ? SwordMoves.Ghosts(settings.Duration, settings.Tune) : SwordGhosts.Plan(keepSeed);
                 planSeed = keepSeed;
+                planMoves = withMoves;
+                if (withMoves) MakeMoves(keepSeed);
                 foreach (var g in plan) foreach (int c in g.Cells) arena.Plan(c, g.At, g.DropAt);
             }
             var phase = view.Phase;
@@ -95,6 +104,7 @@ namespace ChessFight.RagdollLab
                 }
                 if (g.Cells.Length > 0) shake = Mathf.Max(shake, 0.12f);
             }
+            if (planMoves) StepMoves(clock);   // JY-sword-rework: the board's moves (never in Classic)
         }
 
         /// <summary>The ghost piece: fades in 0.35 s before its warning, glides over its squares (eased) at 3.4 m, slams
@@ -135,6 +145,8 @@ namespace ChessFight.RagdollLab
                 path.Add(new Vector3(-e, 0f, -e)); path.Add(new Vector3(e, 0f, -e)); path.Add(new Vector3(e, 0f, e)); path.Add(new Vector3(-e, 0f, e)); path.Add(new Vector3(-e, 0f, -e));
                 return path;
             }
+            // JY-sword-rework: a pass that takes nothing (BoardMoves' three empty ones) has no way (StepGhost never shows it).
+            if (g.Cells == null || g.Cells.Length == 0) return path;
             foreach (int c in g.Cells) path.Add(CellCentre(c));
             if (g.Piece != PieceKind.Knight && path.Count >= 2)
             {
@@ -167,6 +179,7 @@ namespace ChessFight.RagdollLab
         {
             foreach (var g in ghostShapes) if (g != null) Destroy(g);
             foreach (var m in ghostMats) if (m != null) Destroy(m);
+            DestroyMovePictures();   // JY-sword-rework: the board moves' ghosts (none in Classic)
             foreach (var f in figures.Values) if (f.go != null) Destroy(f.go);
             figures.Clear();
             foreach (var b in bubbles.Values) if (b != null) Destroy(b);

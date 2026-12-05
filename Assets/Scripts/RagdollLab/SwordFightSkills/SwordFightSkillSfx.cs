@@ -165,7 +165,46 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The clip a moment plays: the cast is the piece's own, the rest are the moment's name.</summary>
         public static string ClipName(SfFxEvent e) =>
-            e.kind == SfFxKind.Cast ? (e.by != null && e.by.Pawn != null ? "Cast" + e.by.Piece : null) : e.kind.ToString();
+            e.kind == SfFxKind.Cast ? (e.by != null && e.by.Pawn != null ? "Cast" + e.by.Piece : null)
+            : e.kind >= SfFxKind.UltCast && e.kind <= SfFxKind.UltEnd ? UltClip(e)
+            : e.kind.ToString();
+
+        /// <summary>JY-sword-rework: the ultimates have no clips of their own yet, so each moment borrows its piece's
+        /// nearest one (the cast, the blow, the hit; the rook's wall crumbles as his chunk falls). Null: silent.
+        /// TODO(rework): their own clips (ElevenLabs, as R116) once JY has played them.</summary>
+        static string UltClip(SfFxEvent e)
+        {
+            if (e.by == null || e.by.Pawn == null) return null;
+            var piece = e.by.Piece;
+            switch (e.kind)
+            {
+                case SfFxKind.UltCast:
+                    return piece == ChessFight.Network.PieceKind.Knight ? "KnightCrouch" : piece == ChessFight.Network.PieceKind.Pawn ? null : "Cast" + piece;
+                case SfFxKind.UltBeat:
+                    switch (piece)
+                    {
+                        case ChessFight.Network.PieceKind.King: return "KingCounterSpin";
+                        case ChessFight.Network.PieceKind.Queen: return "RookSlam";
+                        case ChessFight.Network.PieceKind.Rook: return "RookSlam";
+                        case ChessFight.Network.PieceKind.Bishop: return "BishopCross";
+                        case ChessFight.Network.PieceKind.Knight: return e.order >= 2 ? "KnightLand" : "KnightLeap";
+                    }
+                    return null;
+                case SfFxKind.UltHit:
+                    switch (piece)
+                    {
+                        case ChessFight.Network.PieceKind.King: return "KingCounterHit";
+                        case ChessFight.Network.PieceKind.Queen: return "QueenHit";
+                        case ChessFight.Network.PieceKind.Rook: return "RookHit";
+                        case ChessFight.Network.PieceKind.Bishop: return "BishopHit";
+                        case ChessFight.Network.PieceKind.Knight: return "KnightHit";
+                    }
+                    return null;
+                case SfFxKind.UltEnd:
+                    return piece == ChessFight.Network.PieceKind.Rook && e.order == 0 ? "RookCollapse" : null;
+            }
+            return null;
+        }
 
         void Awake()
         {

@@ -160,6 +160,8 @@ namespace ChessFight.RagdollLab
             // R149: the countdown and the result hold everyone still (the prototype match); the control style stays.
             if (SwordFightGame.InputLocked) raw = new PawnInput { ability2 = raw.ability2, aim = raw.aim };
             if (Skills != null) raw = Skills.Filter(raw);
+            // JY-sword-rework (Expansion): charging, the piece walks slowly and neither sprints nor jumps (Rework.cs).
+            if (Charging) raw = ChargeWalk(raw);
             // This mode reserves ability2 as an absolute control-style bit. Never forward it
             // to the shared pawn, and never encode a lossy toggle edge over the network.
             SetControlStyle(raw.ability2);
@@ -190,6 +192,8 @@ namespace ChessFight.RagdollLab
             if (Pawn == null || !Authority || !Alive) return;
             float dt = Time.fixedDeltaTime;
             Protection = Mathf.Max(0, Protection - dt); HitFlash = Mathf.Max(0, HitFlash - dt);
+            // JY-sword-rework: the new versions' own step (the hurt meter fading, the bishop's charged wave). Not in Classic.
+            if (SwordReworkNow.On) StepRework(dt);
             if (ClassicControls) { aim = requestedAim; StepClickSwing(dt); return; }
             SetDrawn(held && Pawn.State == PawnState.Active);
             if (!Drawn) { aim = requestedAim; contactCount = 0; return; }
@@ -344,8 +348,9 @@ namespace ChessFight.RagdollLab
             Vector3 direction = Vector3.ProjectOnPlane(cut, Vector3.up).normalized * .65f + away.normalized * .35f;
             if (direction.sqrMagnitude < .01f) direction = Pawn.Facing;
             float strength = Mathf.Lerp(2.8f, 4.5f, Mathf.InverseLerp(StrongCutEnergy, 2.5f, energy));
-            // FixedUpdate, not a physics callback. Downed follow-ups remain legal.
-            target.TakeHit((direction.normalized * strength + Vector3.up * .7f) * SameFall(target), .65f, 0, true);
+            // FixedUpdate, not a physics callback. Downed follow-ups remain legal. JY-sword-rework: through the door (Classic:
+            // this same TakeHit).
+            Down(target, (direction.normalized * strength + Vector3.up * .7f) * SameFall(target), .65f, 0, true, SwordHurtKind.Sword, Skills);
             victim.StopCombat(); victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
             RaiseStruck(this, victim);
         }
@@ -391,6 +396,8 @@ namespace ChessFight.RagdollLab
         void LateUpdate()
         {
             if (sword == null || Pawn == null) return;
+            // JY-sword-rework: the charge's pictures (SwordFightPawn.ChargeFx.cs; their moments and their kit). Not in Classic.
+            if (SwordReworkNow.On) ChargeFxFrame();
             // R808: a cut sent by the host, once the bodies drawn here reach it (RemoteFlash).
             if (cutWaiting && Time.unscaledTime >= waitingCutDue) PlayWaitingCut();
             sword.gameObject.SetActive(Alive);
@@ -443,6 +450,8 @@ namespace ChessFight.RagdollLab
             // 완전 실사"): no yellow flash on a hit or a parry any more - a steel blade stays steel (the sparks show the blow).
             if (modelMaterial != null)
                 modelMaterial.color = Skills != null && Skills.BladeTint is Color mt ? Color.Lerp(modelBase, mt, .7f) : modelBase;
+            // JY-sword-rework: a charging blade glows, more with each level (ChargeFx). Never on in Classic.
+            if (glowLevel >= 0) ChargeGlow();
         }
 
         /// <summary>Swap in the sword of the piece this pawn is now (Resources/SwordFightSwords/&lt;piece&gt;), or the boxes if
@@ -510,6 +519,7 @@ namespace ChessFight.RagdollLab
         public void Eliminate()
         {
             StopCombat(); Alive = false; Pawn.SetNetworkPuppet(true);
+            ClearRework();   // JY-sword-rework: the hurt meter and any charge go with the fall (all zero in Classic)
             foreach (var r in Pawn.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
         }
         public void Respawn(Vector3 floor, Vector3 facing, bool authority)
@@ -522,6 +532,7 @@ namespace ChessFight.RagdollLab
             Alive = true; Protection = 1.25f; aim = requestedAim = facing;
             hits.Clear(); travel = 0; HitFlash = 0; waitForRelease = false;
             cutWaiting = false; strikeMs = double.NegativeInfinity;   // R808: nothing from before the fall plays now
+            ClearRework();   // JY-sword-rework: a fresh piece - the hurt meter empty, no charge (all zero in Classic)
             if (ClassicControls) PoseClickSword(); else PoseHolstered();
             foreach (var r in Pawn.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
         }
@@ -709,6 +720,7 @@ namespace ChessFight.RagdollLab
             if (visualSync != null) { visualSync.Posed -= PoseAfterSkeleton; visualSync.Posed -= PoseOffHand; }
             DestroyOffSword();
             everyone.Remove(this);
+            if (chargeHooked || chargeKit != null) ChargeFxGone();   // JY-sword-rework: never made in Classic
             if (bladeCollider != null) RagdollPawn.ColliderOwner.Remove(bladeCollider);
             if (Pawn != null) { Pawn.PoseOverride = null; Pawn.FaceHoldRate = 0f; }
             if (bladeMaterial != null) Destroy(bladeMaterial);

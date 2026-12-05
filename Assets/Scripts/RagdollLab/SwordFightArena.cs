@@ -47,6 +47,24 @@ namespace ChessFight.RagdollLab
             /// <summary>10-25: its brass (edge squares only; R191 the frame and its corner): hidden while a rook's collapse
             /// throws it (the skill effects draw it buckling and falling on its own, SwordFightSkillFx.RealEdge.cs).</summary>
             public readonly List<Trim> brass = new List<Trim>();
+            /// <summary>JY-sword-rework (BoardMoves): the board's moves over this square (<see cref="Mark"/>), and while a
+            /// bishop's diagonal is out (<see cref="SetOff"/>) the square hangs below the board: when it went and came back
+            /// (Time.time), the height it rises back from. All empty / false in Classic.</summary>
+            public readonly List<MoveMark> marks = new List<MoveMark>();
+            public bool off;
+            public float offAt = -100f, backAt = -100f, sinkY = -0.3f, sinkFrom = -0.3f;
+            public Color offTint;
+        }
+
+        /// <summary>JY-sword-rework (BoardMoves, Core/SwordMoves.cs): one move of the board over a square, in match-clock
+        /// seconds: its warning glows from <see cref="warn"/> to <see cref="act"/> in the move's colour; then the rook
+        /// flashes the square as it rolls over it (<see cref="pass"/>), the knight's slam jolts it (at act), the bishop's
+        /// trembles before it drops (<see cref="SetOff"/> sinks it). Over by <see cref="end"/>.</summary>
+        sealed class MoveMark
+        {
+            public double warn, act, pass, end;
+            public Color tint;
+            public SwordMoveKind kind;
         }
 
         /// <summary>One length of the edge on a square: what draws it, and (in the square's space) its middle at the
@@ -1004,7 +1022,100 @@ namespace ChessFight.RagdollLab
                 s.landed = false;
                 s.t.gameObject.SetActive(true);
                 if (s.rail != null) s.rail.enabled = true;
+                // JY-sword-rework: the board's moves too (nothing to clear in Classic)
+                s.marks.Clear();
+                s.off = false;
+                s.offAt = s.backAt = -100f;
+                s.sinkY = s.sinkFrom = -0.3f;
             }
+        }
+
+        // ---------------------------------------------------------------- JY-sword-rework: the board's moves (BoardMoves)
+
+        /// <summary>A board move over a square (SwordFightMatch.Moves.cs registers every move's squares with its plan, on
+        /// every PC): its warning in <paramref name="tint"/> from <paramref name="warn"/> to <paramref name="act"/>; the
+        /// rook's pass over this square at <paramref name="pass"/>; over at <paramref name="end"/>.</summary>
+        public void Mark(int cell, SwordMoveKind kind, double warn, double act, double pass, double end, Color tint)
+        {
+            foreach (var s in squares)
+                if (s.cell == cell) s.marks.Add(new MoveMark { kind = kind, warn = warn, act = act, pass = pass, end = end, tint = tint });
+        }
+
+        /// <summary>A bishop's square drops out (<paramref name="off"/>: it sinks under the board and hangs there) or comes
+        /// back (rises into place) - when the floor takes it out or back. Its rail (files a and h) goes and comes with it.</summary>
+        public void SetOff(int cell, bool off)
+        {
+            foreach (var s in squares)
+            {
+                if (s.cell != cell || s.off == off) continue;
+                s.off = off;
+                if (off)
+                {
+                    s.offAt = Time.time;
+                    s.offTint = GlowColor;
+                    foreach (var m in s.marks) if (m.kind == SwordMoveKind.BishopOut) s.offTint = m.tint;
+                }
+                else { s.backAt = Time.time; s.sinkFrom = s.sinkY; }
+                // A ghost's square gone for good keeps its rail off (Step turns it off as the square drops).
+                if (s.rail != null) s.rail.enabled = !off && (double.IsNaN(s.drop) || stepClock < s.drop);
+            }
+        }
+
+        const float SinkDepth = -3.4f, SinkRise = 0.45f;
+        double stepClock;
+
+        /// <summary>The board's moves on one square (Step, over its own look): the warning's glow in the move's colour (the
+        /// ghosts' maths), the bishop's square trembling before it drops; the rook's flash as it rolls over, the knight's
+        /// slam; the sunk square hanging under the board, rising back with a last flash.</summary>
+        void MoveLook(Square s, double clock, ref Vector3 p, ref float glow, ref float jit, ref bool trembling, ref Color tint)
+        {
+            for (int i = 0; i < s.marks.Count; i++)
+            {
+                var m = s.marks[i];
+                if (clock < m.warn || clock > m.end + 0.6) continue;
+                float g = 0f;
+                if (clock < m.act)
+                {
+                    float age = (float)(clock - m.warn), u = age / Mathf.Max(0.05f, (float)(m.act - m.warn));
+                    g = (0.25f + 0.75f * (0.5f + 0.5f * Mathf.Sin(age * (5f + u * 18f) * Mathf.PI))) * (0.6f + u * 0.8f);
+                    if (m.kind != SwordMoveKind.RookSweep && u > 0.6f)
+                    {
+                        jit = (u - 0.6f) * 0.12f * Mathf.Sin(Time.time * 90f + s.cell * 3f);
+                        trembling = true;
+                    }
+                }
+                else if (m.kind != SwordMoveKind.BishopOut)
+                {
+                    // The rook's line stays lit until the rook is over it; then (and at the knight's slam) a flash and a dip.
+                    double hit = m.kind == SwordMoveKind.RookSweep ? m.pass : m.act;
+                    float since = (float)(clock - hit);
+                    if (since < 0f) g = 0.9f;
+                    else if (since < 0.6f)
+                    {
+                        g = 1.4f * (1f - since / 0.6f);
+                        p.y -= 0.14f * Mathf.Exp(-since * 7f) * Mathf.Sin(Mathf.Min(1f, since / 0.12f) * Mathf.PI * 0.5f);
+                    }
+                }
+                if (g > glow) { glow = g; tint = m.tint; }
+            }
+            // Out: it falls under the board and hangs there, breathing, faintly lit in the bishop's colour (it comes back);
+            // back: it rises into place and flashes once.
+            float now = Time.time;
+            if (s.off)
+            {
+                float f = now - s.offAt;
+                s.sinkY = Mathf.Max(SinkDepth, -0.3f - 0.5f * 9.81f * f * f) + (f > 0.9f ? 0.06f * Mathf.Sin((f - 0.9f) * 2.2f) : 0f);
+                p.y = s.sinkY;
+                if (0.3f > glow) { glow = 0.3f; tint = s.offTint; }
+            }
+            else if (now - s.backAt < SinkRise + 0.4f)
+            {
+                float r = Mathf.Clamp01((now - s.backAt) / SinkRise), flash = 0.9f * (1f - Mathf.Clamp01((now - s.backAt) / (SinkRise + 0.4f)));
+                s.sinkY = Mathf.Lerp(s.sinkFrom, -0.3f, Ease(r));
+                p.y = s.sinkY;
+                if (flash > glow) { glow = flash; tint = s.offTint; }
+            }
+            else s.sinkY = -0.3f;
         }
 
         /// <summary>The squares at <paramref name="clock"/> (the match clock): glowing, trembling, falling, lying on the desk;
@@ -1013,12 +1124,14 @@ namespace ChessFight.RagdollLab
         {
             const float g = 9.81f;
             float fallTime = Mathf.Sqrt(2f * (-0.3f - (DeskY + 0.3f)) / g);
+            stepClock = clock;
             foreach (var s in squares)
             {
                 Vector3 p = s.home;
                 Quaternion turn = Quaternion.identity;
                 float glow = 0f, jit = 0f;
                 bool shown = true, trembling = false;
+                Color tint = GlowColor;
                 if (!double.IsNaN(s.drop))
                 {
                     if (clock >= s.warn && clock < s.drop)
@@ -1059,6 +1172,9 @@ namespace ChessFight.RagdollLab
                         if (s.rail != null && s.rail.enabled) s.rail.enabled = false;
                     }
                 }
+                // JY-sword-rework (BoardMoves): the board's own moves over this square (never in Classic: no marks).
+                if ((s.marks.Count > 0 || s.off) && (double.IsNaN(s.drop) || clock < s.drop))
+                    MoveLook(s, clock, ref p, ref glow, ref jit, ref trembling, ref tint);
                 // Over a rook's collapse (the floor's own phases).
                 if (floor != null && (double.IsNaN(s.drop) || clock < s.drop))
                     foreach (var c in floor.Collapses)
@@ -1083,7 +1199,7 @@ namespace ChessFight.RagdollLab
                 if (trembling && shown) TrembleDust(s, p, Time.deltaTime);
                 s.t.localPosition = new Vector3(p.x + jit, p.y, p.z - jit);
                 s.t.localRotation = turn;
-                s.mat.color = Color.Lerp(s.baseColor, GlowColor, Mathf.Clamp01(glow * 0.6f));
+                s.mat.color = Color.Lerp(s.baseColor, tint, Mathf.Clamp01(glow * 0.6f));
             }
             // R191: a rook's collapse tearing the edge off sways the lamp, once per collapse.
             if (floor != null)

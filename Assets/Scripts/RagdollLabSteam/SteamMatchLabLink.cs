@@ -74,9 +74,26 @@ namespace ChessFight.RagdollLab.Net
             roster.Clear();
             if (session == null) return;
             foreach (var entry in session.Roster) roster[entry.Key] = new LabSeat { Team = entry.Value.Team, Slot = entry.Value.Slot };
-            // R736: this player's match record, armed from the shared start with this player seated.
+            // R736: this player's match record, armed from the shared start with this player seated. JY-sword-rework: a
+            // version's match (다듬은 판, 확장판) is recorded as Sword Fight's and never ranked.
             if (session.Started && session.Match != 0 && NetStarted && session.Roster.ContainsKey(session.Self))
-                MatchRecords.Arm(session.Match, GameModes.SwordFight.Key, session.RankedMatch);   // R745: ranked or not
+                MatchRecords.Arm(session.Match, GameModes.SwordFight.Key,
+                                 session.RankedMatch && GameModes.SwordVersion(NetModeKey()) <= 0);   // R745: ranked or not
+        }
+
+        // JY-sword-rework: the room's mode key (소드 파이트 or one of its versions), read once a match: the room's "mode" is
+        // written when the room is made and never changes in it.
+        ulong modeKeyFor;
+        string modeKey;
+
+        protected override string NetModeKey()
+        {
+            if (session == null || session.Match == 0) return null;
+            if (modeKeyFor == session.Match) return modeKey;
+            string key = session.MatchMode?.Key;
+            // Kept only once the room has said a Sword Fight key (a room's data can read empty for a moment).
+            if (GameModes.Sword(key)) { modeKeyFor = session.Match; modeKey = key; }
+            return key;
         }
 
         protected override void NetHostSilence(float seconds) => session.ReportHostSilence(seconds);

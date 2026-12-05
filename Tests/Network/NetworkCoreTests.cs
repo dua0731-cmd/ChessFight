@@ -5300,6 +5300,170 @@ public static class NetworkCoreTests
                 int c = SwordBoard.ChooseSpawn(0, none, false, 2, new double[] { 0 }, new double[] { -5 }, new double[] { -7 }, new double[] { -3 });
                 double cx, cz; SwordBoard.Centre(c, 2, out cx, out cz); Check(SwordBoard.Y(c) == 1 || SwordBoard.Y(c) == 2, "own ranks"); Check(cx > 0, "away from the enemy");
                 Check(SwordBoard.At(cx, cz, 2) == c && SwordBoard.At(9, 0, 2) == -1, "square under a point"); });
+            // JY-sword-rework (2026-12-05, JY: "기존 게임모드는 그대로 두고 ... 둘다 동시에 만들어서 게임에 넣고 직접 해보며
+            // 피드백"): Sword Fight gets two more versions beside the one played today (Core/SwordVariants.cs). Classic's text
+            // and board are pinned here to what GitHub main wrote on 12-05 (a probe built from main's own Core), so the three
+            // versions live side by side and Classic stays what it is.
+            Test("Sword rework: Classic's match text and ghost passes are main's to the letter (golden), whatever the new fields hold", () => {
+                var a = new SwordMatchRules(5); a.Add(1, 0); a.Add(2, 1); a.Pick(1, PieceKind.King); a.Pick(2, PieceKind.Queen);
+                Check(SwordMatchWire.Encode(a.State(), id => (byte)id) == "0,0,0,5,0,0,-1,0,0,0,0,0,0|1:4:3:-1:0;2:5:3:-1:0|", "the pick's text");
+                a.Advance(15.1); a.Advance(3.1); a.Advance(200); a.Hit(1, 2, SwordCause.Sword, 1); a.RingOut(2); a.RingOut(1); a.Advance(2.5);
+                Check(a.White == 1 && a.Black == 1 && a.Outs[0] == 1, "a fall at 3:20 scores one in Classic");
+                var s = a.State(); s.Cell = 2.5f;
+                for (int i = 0; i < s.Fighters.Count; i++) { var f = s.Fighters[i]; if (f.Id == 2) f.SpawnCell = 50; if (f.Id == 1) f.EReady = true; s.Fighters[i] = f; }
+                string text = SwordMatchWire.Encode(s, id => (byte)id);
+                Check(text == "2,202.5,202.5,5,1,1,-1,1,1,0,0,2,2.5|1:4:5:-1:0.5;2:5:1:50:0.5|1:2:1:1:1:1:255;2:1:255:0:0:0:255", "the play's text " + text);
+                for (int i = 0; i < s.Fighters.Count; i++) { var f = s.Fighters[i]; f.Hurt = 50; f.Ult = 70; f.UltOn = true; f.Charge = 2; s.Fighters[i] = f; }
+                Check(SwordMatchWire.Encode(s, id => (byte)id) == text, "Classic writes none of the new numbers");
+                SwordMatchState back;
+                Check(SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Variant == SwordVariant.Classic && !back.Rework && back.Fighters[0].Hurt == 0 && !back.Fighters[0].UltOn && back.Fighters[0].Charge == 0, "read back as Classic");
+                string rim = "0.1.2.3.4.5.6.7.15.23.31.39.47.55.63.62.61.60.59.58.57.56.48.40.32.24.16.8";
+                var golden = new[] { "120:1:1.2.3.4.5.6/150:2:16.25.34.43/180:3:46.55/210:5:" + rim,
+                                     "120:1:22.30.38.46/150:2:21.28.35.42/180:3:26.27.19/210:5:" + rim,
+                                     "120:1:17.25.33.41/150:2:28.35.42/180:3:53.61.60/210:5:" + rim };
+                for (int k = 0; k < golden.Length; k++)
+                {
+                    var parts = new List<string>();
+                    foreach (var g in SwordGhosts.Plan(k * 7919 + 11)) parts.Add(g.At.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + (int)g.Piece + ":" + string.Join(".", g.Cells));
+                    Check(string.Join("/", parts) == golden[k], "seed " + (k * 7919 + 11) + "'s passes: " + string.Join("/", parts));
+                }
+                var c = new SwordMatchSettings(); SwordRework.Apply(c, SwordVariant.Classic);
+                Check(c.Variant == SwordVariant.Classic && c.Features == SwordFeature.None && c.Target == 10 && c.Duration == 240 && c.DoubleSeconds == 0, "Classic's numbers");
+                var d = new SwordMatchSettings(); SwordRework.Apply(d, SwordVariant.Classic, SwordFeature.LateDouble | SwordFeature.Ultimate);
+                Check(d.Features == SwordFeature.None && d.DoubleSeconds == 0 && !d.Rework, "Classic takes no switches"); });
+            Test("Sword rework: a Retouch or Expansion text adds a fourth part - version, switches, length, goal, double window, each fighter's hurt and gauge; junk there is refused", () => {
+                SwordMatchState back = null;
+                foreach (var v in new[] { SwordVariant.Retouch, SwordVariant.Expansion })
+                {
+                    var st = new SwordMatchSettings(); SwordRework.Apply(st, v);
+                    var r = new SwordMatchRules(9, st); r.Add(1, 0); r.Add(2, 1); r.Add(3, 1);
+                    r.Advance(15.1); r.Advance(3.1); r.Advance(30);
+                    var s = r.State();
+                    Check(s.Variant == v && s.Rework && s.Features == st.Features, "the state says the version");
+                    for (int i = 0; i < s.Fighters.Count; i++) { var f = s.Fighters[i]; f.Hurt = (byte)(10 * (i + 1)); f.Ult = (byte)(45 * i); f.UltOn = i == 1; f.Charge = (byte)i; s.Fighters[i] = f; }
+                    string text = SwordMatchWire.Encode(s, id => (byte)id);
+                    Check(text.Split('|').Length == 4 && SwordMatchWire.Decode(text, b => (ulong)b, out back), "four parts: " + text);
+                    Check(back.Variant == v && back.Features == st.Features && back.Duration == (int)st.Duration && back.Target == st.Target && back.DoubleSeconds == (int)st.DoubleSeconds, "the version's numbers: " + text);
+                    for (int i = 0; i < 3; i++)
+                        Check(back.Fighters[i].Hurt == s.Fighters[i].Hurt && back.Fighters[i].Ult == s.Fighters[i].Ult && back.Fighters[i].UltOn == s.Fighters[i].UltOn && back.Fighters[i].Charge == s.Fighters[i].Charge, "fighter " + i + ": " + text);
+                    var client = new SwordMatchSettings(); SwordRework.Adopt(client, back);
+                    Check(client.Variant == v && client.Features == st.Features && client.Duration == st.Duration && client.Target == st.Target && client.DoubleSeconds == st.DoubleSeconds && client.Tune.Pips == st.Tune.Pips, "a client plays the host's version");
+                    SwordRework.Adopt(client, new SwordMatchState());
+                    Check(client.Variant == SwordVariant.Classic && client.Target == 10 && client.Duration == 240 && client.Features == SwordFeature.None, "a text with no fourth part: Classic again");
+                    string head = text.Substring(0, text.LastIndexOf('|'));
+                    Check(!SwordMatchWire.Decode(head + "|7,0,180,0,30", b => (ulong)b, out back) && !SwordMatchWire.Decode(head + "|0,0,180,0,30", b => (ulong)b, out back), "an unknown version refused (Classic writes no fourth part)");
+                    Check(!SwordMatchWire.Decode(head + "|1,x,180,0,30", b => (ulong)b, out back) && !SwordMatchWire.Decode(head + "|1,-1,180,0,30", b => (ulong)b, out back), "wild switches refused");
+                    Check(!SwordMatchWire.Decode(head + "|1,0,180,0", b => (ulong)b, out back) && !SwordMatchWire.Decode(head + "|1,0,5,0,30", b => (ulong)b, out back), "a short part or a wild length refused");
+                    Check(!SwordMatchWire.Decode(head + "|1,0,180,0,30;1:101:0", b => (ulong)b, out back) && !SwordMatchWire.Decode(head + "|1,0,180,0,30;1:5", b => (ulong)b, out back), "a wild meter refused");
+                    Check(SwordMatchWire.Decode(head + "|1,0,180,0,30;77:5:5", b => b == 77 ? 0UL : (ulong)b, out back) && back.Fighters.Count == 3, "a fighter not seated here is skipped");
+                }
+                // A full room (six a side) with a full feed stays well under the packet's text limit
+                // (RagdollNetProtocol.MaxMatchText, raised from 400 to 700 for the versions' fourth part).
+                var big = new SwordMatchSettings(); SwordRework.Apply(big, SwordVariant.Expansion);
+                var full = new SwordMatchRules(1234567891, big); for (int i = 1; i <= 12; i++) full.Add((ulong)i, i % 2);
+                full.Advance(15.1); full.Advance(3.1); full.Advance(200);
+                for (int i = 0; i < 8; i++) { full.Advance(0.37); full.Hit((ulong)(1 + i % 12), (ulong)(2 + i % 11), SwordCause.Ultimate, 4); full.RingOut((ulong)(2 + i % 11)); }
+                var fs = full.State();
+                for (int i = 0; i < fs.Fighters.Count; i++) { var f = fs.Fighters[i]; f.Hurt = 100; f.Ult = 100; f.UltOn = true; f.Charge = 2; f.Respawn = 2.5f; f.SpawnCell = 63; fs.Fighters[i] = f; }
+                string longest = SwordMatchWire.Encode(fs, id => (byte)id);
+                Check(System.Text.Encoding.UTF8.GetByteCount(longest) <= 600 && SwordMatchWire.Decode(longest, b => (ulong)b, out back) && back.Fighters.Count == 12 && back.Feed.Count == 6, "twelve fighters, six feed lines: " + longest.Length + " " + longest); });
+            Test("Sword rework: Retouch is a 3:00 time match - no goal, a fall in the last 30 s scores two (still one fall), time up decides; Expansion 4:00 the same way", () => {
+                var st = new SwordMatchSettings(); SwordRework.Apply(st, SwordVariant.Retouch);
+                Check(st.Target == 0 && st.Duration == 180 && st.DoubleSeconds == 30 && st.Has(SwordFeature.TimeMatch) && st.Has(SwordFeature.LateDouble) && st.Has(SwordFeature.BoardMoves) && !st.Has(SwordFeature.Charge), "Retouch's numbers");
+                var r = new SwordMatchRules(4, st); r.Add(1, 0); r.Add(2, 1); r.Advance(15.1); r.Advance(3.1);
+                for (int i = 0; i < 12; i++) { Check(r.RingOut(2).Valid, "fall " + i); r.Advance(3.01); r.TryRespawn(2); }
+                Check(r.White == 12 && r.Phase == SwordPhase.Playing, "no goal: twelve and on");
+                Check(SwordRework.Points(st, r.Phase, r.Clock) == 1 && !SwordRework.DoubleNow(st, SwordPhase.Playing, 149.9), "one point before the last 30 s");
+                while (r.Clock < 151) r.Advance(0.5);
+                Check(SwordRework.DoubleNow(st, r.Phase, r.Clock) && !SwordRework.DoubleNow(st, SwordPhase.SuddenDeath, r.Clock), "the last 30 s, in play only");
+                r.RingOut(2); Check(r.White == 14 && r.Outs[0] == 13, "two points, one fall");
+                r.Advance(3.01); r.TryRespawn(2); r.RingOut(1); Check(r.Black == 2 && r.Outs[1] == 1, "the other side too");
+                while (r.Phase == SwordPhase.Playing) r.Advance(0.5);
+                Check(r.Phase == SwordPhase.Result && r.Winner == 0, "time up: more points wins");
+                var tie = new SwordMatchRules(4, st); tie.Add(1, 0); tie.Add(2, 1); tie.Advance(15.1); tie.Advance(3.1); tie.Advance(181);
+                Check(tie.Phase == SwordPhase.SuddenDeath, "a tie at 3:00: sudden death as today");
+                tie.Advance(3.1); tie.TryRespawn(1); tie.TryRespawn(2); tie.RingOut(1);
+                Check(tie.Phase == SwordPhase.Result && tie.Winner == 1 && tie.Black == 1, "the next fall wins, one point");
+                var ex = new SwordMatchSettings(); SwordRework.Apply(ex, SwordVariant.Expansion);
+                Check(ex.Target == 0 && ex.Duration == 240 && ex.DoubleSeconds == 30 && ex.Has(SwordFeature.Charge) && ex.Has(SwordFeature.DeepUlt) && !ex.Has(SwordFeature.BoardMoves) && !ex.Has(SwordFeature.Sway), "Expansion's numbers");
+                var e = new SwordMatchRules(4, ex); e.Add(1, 0); e.Add(2, 1); e.Advance(15.1); e.Advance(3.1); e.Advance(205); e.RingOut(2); Check(e.White == 1, "3:25: one");
+                e.Advance(10.1); e.Advance(3.01); e.TryRespawn(2); e.RingOut(2); Check(e.White == 3 && e.Outs[0] == 2, "the last 30 s: two");
+                var classic = new SwordMatchRules(4); classic.Add(1, 0); classic.Add(2, 1); classic.Advance(15.1); classic.Advance(3.1); classic.Advance(235); classic.RingOut(2);
+                Check(classic.White == 1, "Classic: one point to the end");
+                var lines = new List<SwordResultLine>();
+                for (int i = 0; i < 13; i++) lines.Add(new SwordResultLine { Victim = 2, VictimTeam = 1 });
+                lines.Add(new SwordResultLine { Victim = 1, VictimTeam = 0 });
+                var players = new[] { new SwordResultPlayer { Id = 1, Team = 0 }, new SwordResultPlayer { Id = 2, Team = 1 } };
+                Check(!SwordResult.Build(players, lines, 14, 2, 0).Complete && SwordResult.Build(players, lines, 14, 2, 0, 14).Complete, "the result counts falls, not points"); });
+            Test("Sword rework: the hurt meter throws further (Retouch) or keeps a piece down longer (Expansion) only where switched on; a follow-up hit adds a little, up to a cap; E and Q open with the clock", () => {
+                var c = new SwordMatchSettings();
+                Check(SwordRework.Fly(c, 100) == 1f && SwordRework.Down(c, 100, 0.65f) == 0.65f && SwordRework.Pips(c.Tune, 0) == 0, "Classic: as today");
+                float g0 = 0f; Check(SwordRework.DownAgain(c, 0.2f, 0.65f, ref g0) == 0.65f && g0 == 0f, "Classic: a hit restarts the count, as today");
+                var r = new SwordMatchSettings(); SwordRework.Apply(r, SwordVariant.Retouch);
+                Check(Math.Abs(SwordRework.Fly(r, 0) - 0.8f) < 1e-4 && Math.Abs(SwordRework.Fly(r, 100) - 2.6f) < 1e-4 && Math.Abs(SwordRework.Fly(r, 50) - 1.7f) < 1e-4, "Retouch: 0.8 .. 2.6");
+                Check(SwordRework.Down(r, 100, 0.65f) == 0.65f, "Retouch: no slow rise");
+                Check(SwordRework.Pips(r.Tune, 0) == 0 && SwordRework.Pips(r.Tune, 1) == 1 && SwordRework.Pips(r.Tune, r.Tune.HurtSword) == 1 && SwordRework.Pips(r.Tune, r.Tune.HurtSword + r.Tune.HurtSkill) == 3 && SwordRework.Pips(r.Tune, 100) == 6, "a cut one pip, a skill two, six in all");
+                var e = new SwordMatchSettings(); SwordRework.Apply(e, SwordVariant.Expansion);
+                Check(SwordRework.Fly(e, 100) == 1f, "Expansion: no sway unless switched on");
+                Check(Math.Abs(SwordRework.Down(e, 0, 0.65f) - 0.5005f) < 1e-3 && Math.Abs(SwordRework.Down(e, 100, 0.65f) - 1.599f) < 1e-3 && SwordRework.Down(e, 100, 0f) == 0f, "0.5 s .. 1.6 s; no knockdown stays none");
+                float granted = 0f; float left = SwordRework.DownAgain(e, 0.3f, 0.65f, ref granted);
+                Check(Math.Abs(left - 0.52f) < 1e-4 && Math.Abs(granted - 0.22f) < 1e-4, "a follow-up adds 0.22 s to what was left");
+                for (int i = 0; i < 10; i++) left = SwordRework.DownAgain(e, left, 0.65f, ref granted);
+                Check(Math.Abs(granted - 0.9f) < 1e-4, "never more than 0.9 s a knockdown");
+                Check(SwordRework.Hurt(90, 20) == 100 && SwordRework.Hurt(50, -5) == 50 && SwordRework.Hurt(0, 8) == 8, "the meter");
+                Check(!SwordRework.EdgeOpen(e, 59.9) && SwordRework.EdgeOpen(e, 60) && !SwordRework.UltOpen(e, 119.9) && SwordRework.UltOpen(e, 120), "Expansion: E at 1:00, Q at 2:00");
+                Check(SwordRework.CooldownRate(e, 179.9) == 1f && Math.Abs(SwordRework.CooldownRate(e, 180) - 1.35f) < 1e-4 && SwordRework.Awake(e, 200) && !SwordRework.Awake(r, 200), "awakening at 3:00");
+                Check(SwordRework.EdgeOpen(r, 0) && SwordRework.UltOpen(r, 0) && SwordRework.EdgeOpen(c, 0) && !SwordRework.UltOpen(c, 1000) && SwordRework.CooldownRate(c, 1000) == 1f, "Retouch opens everything at once, Classic has no Q"); });
+            Test("Sword rework: the two new versions are hidden mode keys - found, 4 a side, the sword scene, no card of their own", () => {
+                Check(GameModes.Find("swordfight_retouch") == GameModes.SwordRetouch && GameModes.Find("swordfight_expansion") == GameModes.SwordExpansion && GameModes.Find("swordfight") == GameModes.SwordFight, "found");
+                Check(GameModes.Resolve("swordfight_expansion") == GameModes.SwordExpansion && GameModes.Find("swordfight_x") == null, "resolved");
+                Check(GameModes.Sword("swordfight") && GameModes.Sword("swordfight_retouch") && GameModes.Sword("swordfight_expansion") && !GameModes.Sword(GameModes.KingRush.Key) && !GameModes.Sword(null) && !GameModes.Sword(""), "the sword family");
+                Check(GameModes.SwordVariantOf("swordfight_expansion") == SwordVariant.Expansion && GameModes.SwordVariantOf("swordfight_retouch") == SwordVariant.Retouch && GameModes.SwordVariantOf("swordfight") == SwordVariant.Classic && GameModes.SwordVariantOf(GameModes.KingRush.Key) == SwordVariant.Classic, "the version of a key");
+                Check(GameModes.SwordKey(SwordVariant.Retouch) == "swordfight_retouch" && GameModes.SwordKey(SwordVariant.Classic) == "swordfight" && GameModes.SwordKey((SwordVariant)9) == "swordfight", "the key of a version");
+                Check(GameModes.CardKey("swordfight_expansion") == "swordfight" && GameModes.CardKey(GameModes.KingRush.Key) == GameModes.KingRush.Key, "picked on 소드 파이트's card");
+                Check(MatchFormat.Fixed("swordfight_retouch") == MatchFormat.Fixed("swordfight") && MatchFormat.Fixed("swordfight_expansion") == MatchFormat.SwordFightSize && MatchFormat.Fixed(GameModes.KingRush.Key) == 0, "four a side");
+                Check(Array.IndexOf(GameModes.All, GameModes.SwordRetouch) < 0 && Array.IndexOf(GameModes.All, GameModes.SwordExpansion) < 0 && GameModes.All.Length == 2, "no new cards (the mode screen has four places, R1009)");
+                Check(GameModes.SwordRetouch.Scene == GameModes.SwordFight.Scene && GameModes.SwordExpansion.Scene == GameModes.SwordFight.Scene && GameModes.IndexOf("swordfight_retouch") < 0, "the same scene");
+                Check(SwordRework.Name(SwordVariant.Retouch) == "다듬은 판" && SwordRework.Name(SwordVariant.Expansion) == "확장판" && SwordRework.Name(SwordVariant.Classic) == "기본", "names"); });
+            Test("Sword rework: the board's chess moves - one every 20 s from 0:20, no pedestal square, a rook rolls a whole line, a diagonal never cuts the board or the respawn squares, same seed same moves, only the queen's rim for good", () => {
+                var t = SwordRework.Tune(SwordVariant.Retouch);
+                var ghosts = SwordMoves.Ghosts(180, t);
+                Check(ghosts.Count == 4 && ghosts[0].Cells.Length == 0 && ghosts[1].Cells.Length == 0 && ghosts[2].Cells.Length == 0 && ghosts[3].Cells.Length == 28 && ghosts[3].Piece == PieceKind.Queen && Math.Abs(ghosts[3].At - 120) < 1e-9, "the passes: the queen's rim at 2:00, nothing else erased");
+                var kinds = new int[3];
+                for (int seed = 0; seed < 40; seed++)
+                {
+                    var plan = SwordMoves.Plan(seed, 180, t);
+                    Check(plan.Count >= 6, "moves " + seed + ": " + plan.Count);
+                    var again = SwordMoves.Plan(seed, 180, t);
+                    for (int i = 0; i < plan.Count; i++) Check(again[i].At == plan[i].At && again[i].Kind == plan[i].Kind && string.Join(",", again[i].Cells) == string.Join(",", plan[i].Cells), "same seed, same moves");
+                    double last = 0;
+                    foreach (var m in plan)
+                    {
+                        kinds[(int)m.Kind]++;
+                        Check(m.At >= 20 && m.At > last && m.EndAt(t.BishopOut) < 175, "in order, inside the match " + m.At); last = m.At;
+                        Check(m.EndAt(t.BishopOut) <= 119.5 || m.At >= 123.5, "never in the queen's seconds " + m.At);
+                        foreach (int c in m.Cells) Check(c >= 0 && c < 64 && !SwordBoard.Obstacle(c) && (m.At < 120 || !SwordBoard.Rim(c)), "a square " + c + " at " + m.At);
+                        if (m.Kind == SwordMoveKind.RookSweep)
+                        {
+                            Check((m.Dx != 0) != (m.Dy != 0) && m.Cells.Length == (m.At < 120 ? 8 : 6), "a rook rolls a whole line, one way");
+                            for (int i = 1; i < m.Cells.Length; i++) Check(m.Cells[i] - m.Cells[i - 1] == m.Dx + 8 * m.Dy, "square after square");
+                        }
+                        else Check(m.Dx == 0 && m.Dy == 0 && m.Cells.Length >= (m.Kind == SwordMoveKind.BishopOut ? 3 : 2), "a diagonal of four, an L of three");
+                    }
+                    for (double clock = 0; clock < 185; clock += 0.25)
+                    {
+                        var gone = SwordMoves.OutAt(plan, clock, t.BishopOut);
+                        var erased = SwordGhosts.ErasedAt(ghosts, clock); bool queen = SwordGhosts.QueenDone(ghosts, clock);
+                        for (int c = 0; c < 64; c++) gone[c] |= erased[c];
+                        Check(SwordBoard.Connected(gone), "one piece at " + clock + " seed " + seed);
+                        Check(SwordBoard.SpawnCells(0, gone, queen).Count >= 2 && SwordBoard.SpawnCells(1, gone, queen).Count >= 2, "respawn squares at " + clock + " seed " + seed);
+                    }
+                    Check(SwordMoves.Current(plan, 5, t.BishopOut) == null && SwordMoves.Current(plan, plan[0].At + 0.1, t.BishopOut) == plan[0], "the move running");
+                    var busy = SwordMoves.Busy(plan, plan[0].At, t.BishopOut);
+                    foreach (int c in plan[0].Cells) Check(busy[c], "a move's squares are kept from respawns");
+                }
+                Check(kinds[0] > 20 && kinds[1] > 20 && kinds[2] > 20, "all three kinds: " + string.Join(",", kinds));
+                Check(SwordMoves.Plan(1, 180, null).Count == 0 && SwordMoves.Plan(1, 180, new SwordTune { MoveEvery = 0 }).Count == 0, "no tune, no moves"); });
             Test("R967 emote keys: each of Ctrl+1 .. plays its own one of a piece's five emotes, Ctrl+1 the free basic one, the king has none", () => {
                 Check(EmoteSlots.Count >= 4 && EmoteSlots.Count <= 9, "Ctrl+4 .. Ctrl+9 at most (one number key each)");
                 var seen = new bool[EmoteSlots.PerPiece];

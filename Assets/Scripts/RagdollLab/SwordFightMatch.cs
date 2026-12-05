@@ -92,6 +92,8 @@ namespace ChessFight.RagdollLab
             SwordFightSkills.PawnSteps = true;
             SizeBoard(cellSize);
             game.PieceRequest = OnPieceRequest;
+            // JY-sword-rework: the version (offline: F6's last choice) and SwordReworkNow (SwordFightMatch.Variant.cs).
+            ReworkAwake();
             NewRules();
         }
 
@@ -125,6 +127,7 @@ namespace ChessFight.RagdollLab
             if (slowing) Time.timeScale = 1f;
             DestroyBoardPictures();
             DropGlass();   // R1008: the HUD's baked glass (SwordFightMatch.Glass.cs)
+            ReworkDestroy();   // JY-sword-rework: SwordReworkNow outlives the scene
         }
 
         // ---------------------------------------------------------------- the round's start and its owners
@@ -142,6 +145,7 @@ namespace ChessFight.RagdollLab
         /// no rules: it waits for the host's state.</summary>
         public void Restart()
         {
+            ReworkRestart();   // JY-sword-rework: a lobby match plays its room's version only
             NewRules();
             if (game.Networked && !game.Authority) { rules = null; view = new SwordMatchState(); }
             else foreach (var f in game.Fighters.Values) if (f != null) rules.Add(f.Id, f.Pawn.Team);
@@ -234,7 +238,8 @@ namespace ChessFight.RagdollLab
             MatchNameplate.Hidden = Flying;
             SwordFightGame.InputLocked = phase == SwordPhase.Pick || phase == SwordPhase.Countdown || phase == SwordPhase.Result;
             // The pick and the result want the mouse for their buttons (R624: not a pick made on the entrance screen).
-            game.UiWantsCursor = (phase == SwordPhase.Pick && !PicksBefore) || phase == SwordPhase.Result;
+            // JY-sword-rework: and the development switch panel while it is open (F5, SwordFightMatch.Dev.cs).
+            game.UiWantsCursor = (phase == SwordPhase.Pick && !PicksBefore) || phase == SwordPhase.Result || ReworkPanelOpen;
 
             var me = game.Local;
             if (me != null && me.Skills != null)
@@ -248,6 +253,8 @@ namespace ChessFight.RagdollLab
                     if (GameSettings.Pressed(GameKey.Use)) me.Skills.PressKey();
                     if (GameSettings.Pressed(GameKey.Grab)) me.Skills.CancelAim();
                     if (GameSettings.Pressed(GameKey.Skill)) me.Skills.PressEdge();
+                    // JY-sword-rework: Q is the new versions' ultimate (a client's Q goes to the host: LabNetLink.Sword.cs).
+                    if (SwordReworkNow.Has(SwordFeature.Ultimate) && Input.GetKeyDown(KeyCode.Q)) me.Skills.PressUlt();
                 }
                 // R236: the bishop picks his diagonal while E is held (let go: he goes).
                 if (!LabNetLink.SwordClient) me.Skills.HoldEdge(game.KeysFree && !SwordFightGame.InputLocked && GameSettings.Held(GameKey.Skill));
@@ -258,6 +265,7 @@ namespace ChessFight.RagdollLab
             StepBoard(Clock, view.Seed);
             StepPictures();
             StepFeed();
+            StepReworkHud();   // JY-sword-rework: the new versions' once-a-match stamps (SwordFightMatch.ReworkHud.cs)
             StepClockSound();
             StepMusic();
         }
@@ -271,6 +279,8 @@ namespace ChessFight.RagdollLab
                 var v = s.Fighters[i];
                 if (game.Fighters.TryGetValue(v.Id, out var f) && f != null && f.Skills != null)
                     v.EReady = v.Alive && v.Piece != PieceKind.Pawn && f.Skills.EdgeCooldown <= 0f && f.Skills.EdgeStage == SfEdge.None;
+                // JY-sword-rework: the meters a client's screen shows (the text's fourth part; never in Classic).
+                if (settings.Rework && f != null && f.Skills != null) ReworkView(ref v, f);
                 s.Fighters[i] = v;
             }
             return s;
@@ -374,6 +384,8 @@ namespace ChessFight.RagdollLab
             if (!result.Valid) return;
             // R640: no steal (spec §8.3 is gone): the credit keeps its own piece.
             f.Eliminate();
+            // JY-sword-rework (UltGauge): a ring-out fills the credited enemy's ultimate, and a little of the fallen one's.
+            if (settings.Rework && settings.Has(SwordFeature.UltGauge)) FallUlt(f, result.Credit);
         }
 
         /// <summary>R640 (승규 님: "떨어져도 처음 고른 기물 되살아나게"): back as the piece it picked, not a pawn, and its F
@@ -433,7 +445,10 @@ namespace ChessFight.RagdollLab
                     cause = SwordCause.Edge; break;
                 case SfFxKind.PawnHit: case SfFxKind.PawnBounce:
                     cause = SwordCause.PawnStep; break;
-                default: return;
+                default:
+                    // JY-sword-rework: a charged cut's or an ultimate's hit (moments Classic never raises).
+                    if (!ReworkCause(e.kind, out cause)) return;
+                    break;
             }
             rules.Hit(e.by.Fighter.Id, victim.Id, cause, (byte)e.by.Piece);
         }
@@ -518,6 +533,10 @@ namespace ChessFight.RagdollLab
             view = state;
             viewAt = Time.realtimeSinceStartup;
             viewHeard = true;
+            // JY-sword-rework: the host's version (its length, its goal, its switches: the fourth part; a text without it
+            // is Classic), and each piece's ultimate as the host has it.
+            SwordRework.Adopt(settings, state);
+            if (state.Rework) ViewRework(state);
             // R640 (승규 님 팀 시험: "경기 끝나고 탈주됨"): a client sees the result too. Only the host's EnterPhase used to
             // say so, so a client leaving from the end card before the room's "ended" arrived was counted a deserter.
             if (state.Phase == SwordPhase.Result && !overReported) { overReported = true; link.ReportMatchOver(); }

@@ -12,8 +12,10 @@ namespace ChessFight.Network
 
     public enum SwordPhase : byte { Pick = 0, Countdown = 1, Playing = 2, SuddenDeath = 3, Result = 4 }
 
-    /// <summary>What made a fall: shown in the kill feed ("흑 2 ← 백 1의 폰 걸음").</summary>
-    public enum SwordCause : byte { Self = 0, Sword = 1, Skill = 2, Edge = 3, PawnStep = 4, Collapse = 5, Debug = 6 }
+    /// <summary>What made a fall: shown in the kill feed ("흑 2 ← 백 1의 폰 걸음").
+    /// JY-sword-rework: Charge (a charged cut), Ultimate and Board (a move of the board's) are the new versions' only:
+    /// Classic never writes them.</summary>
+    public enum SwordCause : byte { Self = 0, Sword = 1, Skill = 2, Edge = 3, PawnStep = 4, Collapse = 5, Debug = 6, Charge = 7, Ultimate = 8, Board = 9 }
 
     /// <summary>The match's numbers, in one place (spec §3–§9).</summary>
     public sealed class SwordMatchSettings
@@ -30,6 +32,16 @@ namespace ChessFight.Network
         public double SuddenDeathLimit = 60;
         /// <summary>The respawn tile is chosen this long before the piece comes back (the hand lowering it, the demo).</summary>
         public double RingLead = 0.9;
+
+        // JY-sword-rework (SwordVariants.cs): the version played, its switches and its numbers. The defaults are Classic:
+        // main's match. SwordRework.Apply sets them together with Target and Duration. Target 0: no target (TimeMatch).
+        public SwordVariant Variant = SwordVariant.Classic;
+        public SwordFeature Features = SwordFeature.None;
+        /// <summary>LateDouble: a fall in this many last seconds of the clock scores two (0: never).</summary>
+        public double DoubleSeconds = 0;
+        public SwordTune Tune = new SwordTune();
+        public bool Has(SwordFeature feature) => (Features & feature) != 0;
+        public bool Rework => Variant != SwordVariant.Classic;
     }
 
     /// <summary>One line of the kill feed. <see cref="Stolen"/> is the piece the credit took (a pawn's steal), or
@@ -267,7 +279,9 @@ namespace ChessFight.Network
             v.RespawnAt = Time + Settings.RespawnDelay;
             v.SpawnCell = -1;
             int scorer = 1 - v.Team;
-            if (scorer == 0) White++; else Black++;
+            // JY-sword-rework: two in a LateDouble match's last seconds (always one in Classic). Outs counts falls.
+            int points = SwordRework.Points(Settings, Phase, Clock);
+            if (scorer == 0) White += points; else Black += points;
             Outs[scorer]++;
 
             Fighter credit = Get(v.HitBy);
@@ -288,7 +302,8 @@ namespace ChessFight.Network
             feed.Add(line);
             while (feed.Count > FeedKeep) feed.RemoveAt(0);
 
-            if (White >= Settings.Target || Black >= Settings.Target) Finish(White > Black ? 0 : 1);
+            // JY-sword-rework: a TimeMatch has no target (0) - only the clock, or sudden death's one fall, ends it.
+            if (Settings.Target > 0 && (White >= Settings.Target || Black >= Settings.Target)) Finish(White > Black ? 0 : 1);
             else if (Phase == SwordPhase.SuddenDeath) Finish(scorer);
             return result;
         }
@@ -397,6 +412,8 @@ namespace ChessFight.Network
             {
                 Phase = Phase, PhaseTime = PhaseTime, Clock = Clock, Seed = Seed, White = White, Black = Black, Winner = Winner,
                 OutsWhite = Outs[0], OutsBlack = Outs[1], StealsWhite = Steals[0], StealsBlack = Steals[1], FeedSeq = FeedSeq,
+                Variant = Settings.Variant, Features = Settings.Features, Duration = (int)Math.Round(Settings.Duration),
+                Target = Settings.Target, DoubleSeconds = (int)Math.Round(Settings.DoubleSeconds),
             };
             foreach (var f in fighters.Values)
                 s.Fighters.Add(new SwordMatchFighter { Id = f.Id, Piece = f.Piece, Picked = f.Picked, Alive = f.Alive,
@@ -413,6 +430,11 @@ namespace ChessFight.Network
         public bool Picked, Alive, EReady;
         public int SpawnCell;
         public float Respawn;
+        // JY-sword-rework (never set in Classic): the hurt meter and the ultimate's readiness, 0..100 each (100: the
+        // ultimate can be used now); the ultimate running; the click held into a charge (its level 0..2).
+        public byte Hurt, Ult;
+        public bool UltOn;
+        public byte Charge;
     }
 
     public sealed class SwordMatchState
@@ -427,6 +449,12 @@ namespace ChessFight.Network
         /// screen still drew, and the ghosts' holes opened elsewhere. A client builds the board the host says.</summary>
         public float Cell;
         public const float MinCell = 1f, MaxCell = 4f;
+        // JY-sword-rework: the version the host plays and what a screen needs of it (the match text's fourth section;
+        // absent = Classic, the fields then as below). Duration is whole seconds, Target 0 = none.
+        public SwordVariant Variant = SwordVariant.Classic;
+        public SwordFeature Features = SwordFeature.None;
+        public int Duration, Target = SwordRework.ClassicTarget, DoubleSeconds;
+        public bool Rework => Variant != SwordVariant.Classic;
         public readonly List<SwordMatchFighter> Fighters = new List<SwordMatchFighter>();
         public readonly List<SwordFeed> Feed = new List<SwordFeed>();
 
@@ -457,6 +485,9 @@ namespace ChessFight.Network
     /// a second. Pieces go by roster place (SkillWire.Ref), not by id, to stay well under the packet's 400 characters:
     /// <c>phase,phaseTime,clock,seed,white,black,winner,outsW,outsB,stealsW,stealsB,feedSeq,boardCell|ref:piece:flags:cell:respawn;…|seq:victim:credit:team:cause:piece:stolen;…</c>
     /// (boardCell since R655, protocol v42).
+    /// JY-sword-rework (protocol v71): the new versions add a fourth section,
+    /// <c>|variant,features,duration,target,doubleSeconds;ref:hurt:ult;…</c>, and three more bits in a fighter's flags
+    /// (8 the ultimate running, 16 and 32 the charge's level). Classic writes neither: its text is main's, to the letter.
     /// </summary>
     public static class SwordMatchWire
     {
@@ -477,6 +508,7 @@ namespace ChessFight.Network
                 if (!first) b.Append(';');
                 first = false;
                 int flags = (f.Picked ? 1 : 0) | (f.Alive ? 2 : 0) | (f.EReady ? 4 : 0);
+                if (s.Variant != SwordVariant.Classic) flags |= (f.UltOn ? 8 : 0) | ((f.Charge & 3) << 4);
                 b.Append(r).Append(':').Append((int)f.Piece).Append(':').Append(flags).Append(':').Append(f.SpawnCell)
                  .Append(':').Append(f.Respawn.ToString("0.#", Inv));
             }
@@ -489,6 +521,17 @@ namespace ChessFight.Network
                 b.Append(e.Seq).Append(':').Append(refOf(e.Victim)).Append(':').Append(e.Credit == 0 ? SkillWire.None : refOf(e.Credit))
                  .Append(':').Append(e.VictimTeam).Append(':').Append((int)e.Cause).Append(':').Append(e.CausePiece).Append(':').Append(e.Stolen);
             }
+            if (s.Variant != SwordVariant.Classic)
+            {
+                b.Append('|').Append((int)s.Variant).Append(',').Append(((uint)s.Features).ToString(Inv)).Append(',').Append(s.Duration)
+                 .Append(',').Append(s.Target).Append(',').Append(s.DoubleSeconds);
+                foreach (var f in s.Fighters)
+                {
+                    byte r = refOf(f.Id);
+                    if (r == SkillWire.None) continue;
+                    b.Append(';').Append((int)r).Append(':').Append((int)Math.Min((byte)100, f.Hurt)).Append(':').Append((int)Math.Min((byte)100, f.Ult));
+                }
+            }
             return b.ToString();
         }
 
@@ -497,7 +540,7 @@ namespace ChessFight.Network
             state = null;
             if (string.IsNullOrEmpty(text) || text.Length > 1000) return false;
             string[] parts = text.Split('|');
-            if (parts.Length != 3) return false;
+            if (parts.Length != 3 && parts.Length != 4) return false;
             string[] h = parts[0].Split(',');
             if (h.Length != 13) return false;
             var s = new SwordMatchState();
@@ -523,7 +566,8 @@ namespace ChessFight.Network
                     ulong id = idOf((byte)r);
                     if (id == 0) continue;   // not seated here yet
                     s.Fighters.Add(new SwordMatchFighter { Id = id, Piece = (PieceKind)piece, Picked = (flags & 1) != 0, Alive = (flags & 2) != 0,
-                        EReady = (flags & 4) != 0, SpawnCell = cell, Respawn = respawn });
+                        EReady = (flags & 4) != 0, SpawnCell = cell, Respawn = respawn,
+                        UltOn = parts.Length == 4 && (flags & 8) != 0, Charge = parts.Length == 4 ? (byte)((flags >> 4) & 3) : (byte)0 });
                 }
             if (parts[2].Length > 0)
                 foreach (string item in parts[2].Split(';'))
@@ -532,12 +576,50 @@ namespace ChessFight.Network
                     int seq, victim, credit, team, cause, causePiece, stolen;
                     if (p.Length != 7 || !Int(p[0], out seq) || !Int(p[1], out victim) || !Int(p[2], out credit) || !Int(p[3], out team) ||
                         !Int(p[4], out cause) || !Int(p[5], out causePiece) || !Int(p[6], out stolen)) return false;
-                    if (cause < 0 || cause > 6 || team < 0 || team > 1) return false;
+                    if (cause < 0 || cause > (parts.Length == 4 ? 9 : 6) || team < 0 || team > 1) return false;
                     s.Feed.Add(new SwordFeed { Seq = seq, Victim = victim >= 0 && victim < 255 ? idOf((byte)victim) : 0,
                         Credit = credit >= 0 && credit < 255 ? idOf((byte)credit) : 0, VictimTeam = team, Cause = (SwordCause)cause,
                         CausePiece = (byte)causePiece, Stolen = (byte)stolen });
                 }
+            if (parts.Length == 4 && !Rework(parts[3], idOf, s)) return false;
             state = s;
+            return true;
+        }
+
+        /// <summary>JY-sword-rework: the fourth section into <paramref name="s"/> - the version, then each fighter's
+        /// meters (a fighter not seated here is skipped, one the section does not name keeps 0).</summary>
+        static bool Rework(string text, Func<byte, ulong> idOf, SwordMatchState s)
+        {
+            string[] items = text.Split(';');
+            string[] g = items[0].Split(',');
+            int variant, duration, target, twice;
+            uint features;
+            if (g.Length != 5 || !Int(g[0], out variant) || !uint.TryParse(g[1], NumberStyles.None, Inv, out features) ||
+                !Int(g[2], out duration) || !Int(g[3], out target) || !Int(g[4], out twice)) return false;
+            if (variant < 1 || variant > 2 || duration < 30 || duration > 3600 || target < 0 || target > 999 || twice < 0 || twice > 600) return false;
+            s.Variant = (SwordVariant)variant;
+            s.Features = (SwordFeature)features;
+            s.Duration = duration;
+            s.Target = target;
+            s.DoubleSeconds = twice;
+            for (int i = 1; i < items.Length; i++)
+            {
+                string[] p = items[i].Split(':');
+                int r, hurt, ult;
+                if (p.Length != 3 || !Int(p[0], out r) || !Int(p[1], out hurt) || !Int(p[2], out ult)) return false;
+                if (r < 0 || r > 254 || hurt < 0 || hurt > 100 || ult < 0 || ult > 100) return false;
+                ulong id = idOf((byte)r);
+                if (id == 0) continue;
+                for (int k = 0; k < s.Fighters.Count; k++)
+                {
+                    if (s.Fighters[k].Id != id) continue;
+                    var f = s.Fighters[k];
+                    f.Hurt = (byte)hurt;
+                    f.Ult = (byte)ult;
+                    s.Fighters[k] = f;
+                    break;
+                }
+            }
             return true;
         }
 
@@ -791,7 +873,7 @@ namespace ChessFight.Network
         }
 
         /// <summary>The rim in path order, round from a1.</summary>
-        static int[] RimPath()
+        public static int[] RimPath()
         {
             var list = new List<int>();
             int n = SwordBoard.Size - 1;

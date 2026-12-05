@@ -56,6 +56,10 @@ namespace ChessFight.RagdollLab
         bool savedCursor;
         bool waitForAttackRelease;
         bool menuOnline;
+        // JY-sword-rework (lanes-spec-r2 "bot"): the dummies' brains (SwordReworkBot.cs), made only once a new version's Bots
+        // switch has them fight offline (StepBots); null in Classic and online. botsOn: they fought last step.
+        Dictionary<ulong, SwordReworkBot> bots;
+        bool botsOn;
 
         void Awake()
         {
@@ -161,6 +165,7 @@ namespace ChessFight.RagdollLab
         {
             if (!Fighters.TryGetValue(id, out var f)) return;
             Destroy(f.gameObject); Fighters.Remove(id); Rules.Remove(id); Match?.Left(id);
+            bots?.Remove(id);   // JY-sword-rework: its brain goes with it (never made in Classic)
         }
 
         void Update()
@@ -206,8 +211,32 @@ namespace ChessFight.RagdollLab
         }
         void FixedUpdate()
         {
-            if (!Authority || Automated || Match != null) return;   // the prototype match steps its own round
+            if (!Authority || Automated) return;
+            // The prototype match steps its own round. JY-sword-rework: played alone in a new version its dummies fight
+            // (StepBots: nothing in Classic or online).
+            if (Match != null) { StepBots(Time.fixedDeltaTime); return; }
             StepRound(Time.fixedDeltaTime);
+        }
+
+        /// <summary>JY-sword-rework (lanes-spec-r2 "bot"): the match scene played alone (not <see cref="Networked"/>) in a new
+        /// version with its Bots switch: each dummy's brain (<see cref="SwordReworkBot"/>) steps here, before the skills
+        /// (-75) and the swords (-60), through the door a remote player's input takes on the host (SetInput and the skills'
+        /// keys, as LabNetLink.SwordFixedUpdate). The switch going off (the F5 panel, F6 back to Classic) hands every dummy a
+        /// still input once (standing as in Classic), and the brains rest. In Classic and online this returns at its second
+        /// line.</summary>
+        void StepBots(float dt)
+        {
+            bool on = !Networked && SwordReworkNow.Has(SwordFeature.Bots);
+            if (!on && !botsOn) return;
+            botsOn = on;
+            if (bots == null) bots = new Dictionary<ulong, SwordReworkBot>();
+            foreach (var f in Fighters.Values)
+            {
+                if (f == null || !f.Bot || f.Scripted) continue;
+                if (!bots.TryGetValue(f.Id, out var brain) || brain.Me != f) bots[f.Id] = brain = new SwordReworkBot(f);
+                if (on) brain.Step(this, dt);
+                else brain.Rest();
+            }
         }
         public void StepRound(float dt)
         {

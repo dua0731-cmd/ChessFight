@@ -48,7 +48,12 @@ namespace ChessFight.RagdollLab
         public SfStage HostStage => NetPuppet ? netStage : Stage;
 
         /// <summary>A moment a client was sent, raised for the effects and the sounds as if it had happened here.</summary>
-        public static void RaiseNet(SfFxEvent e) => Fx?.Invoke(e);
+        public static void RaiseNet(SfFxEvent e)
+        {
+            // JY-sword-rework: the ultimate's moments set the client's copy of its pose clock (no state block for it).
+            if (e.kind >= SfFxKind.UltCast && e.kind <= SfFxKind.UltEnd && e.by != null) e.by.NoteUltMoment(e);
+            Fx?.Invoke(e);
+        }
 
         // ---------------------------------------------------------------- host: what the others need
 
@@ -348,6 +353,8 @@ namespace ChessFight.RagdollLab
             if (midF && cooldownLeft <= 0f) StartCooldown();
             if (midE && edgeCooldownLeft <= 0f && EdgeParams != null) StartEdgeCooldown(1f);
             FallTime = -1f;
+            // JY-sword-rework: an ultimate in flight is called off; its gauge (or cooldown) goes on from the host's text.
+            AdoptUlt();
         }
 
         /// <summary>This PC hands the host role on: whatever it was carrying (a flight, a dash, pieces passing through)
@@ -362,6 +369,8 @@ namespace ChessFight.RagdollLab
             PassThrough(false);
             Clearance(null, false);
             if (carried != null && carried.OuterFlying) carried.EndFlight();
+            // JY-sword-rework: an ultimate this PC was running lets go too (its wall, its leap; nothing in Classic).
+            if (UltStage != SfUlt.None) StopUlt(false);
             NetPuppet = true;
         }
 
@@ -389,6 +398,7 @@ namespace ChessFight.RagdollLab
                 "발판 위에서만",
                 $"앞 {X.knightFront:0.#} m 안에 적이 없음",
                 "폰은 스킬이 없어요",
+                EdgeLockedWhy,   // JY-sword-rework: E not open yet (the Unlocks switch); appended, every older code as it was
             };
             return whyTexts;
         }

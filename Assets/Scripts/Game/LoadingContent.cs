@@ -34,6 +34,8 @@ namespace ChessFight.Game
             // R750: the title and the tips are shown, so they go through the string table here (Kicker, Rule and Note are
             // not on the screen any more: R607, 10-27).
             string title = mode != null ? Loc.T(mode.Name) : "";
+            // JY-sword-rework: Sword Fight's versions (다듬은 판, 확장판) - its pick and words with their own rule and tips.
+            if (mode != null && GameModes.SwordVersion(mode.Key) > 0) return SwordVersion(GameModes.SwordVariantOf(mode.Key), title, versus);
             switch (mode != null ? mode.Key : "")
             {
                 case "kingrush":
@@ -82,6 +84,36 @@ namespace ChessFight.Game
                         Rule = mode != null ? mode.Summary : ""
                     };
             }
+        }
+
+        // JY-sword-rework (2026-12-05): a version of Sword Fight - the same pick on the entrance screen (SwordPick: the
+        // session's SwordPicking holds for every version), its name as the title, its own rule and tips. Classic is the
+        // "swordfight" case above, untouched.
+        static LoadingContent SwordVersion(SwordVariant variant, string title, string versus)
+        {
+            bool expansion = variant == SwordVariant.Expansion;
+            var tips = expansion
+                ? new[]
+                {
+                    new LoadingTip("TIP · " + Loc.T("모아 베기"), Loc.T("클릭을 꾹 누르면 모아 베기"), PieceKind.Rook),
+                    new LoadingTip("TIP · " + Loc.T("열리는 스킬"), Loc.T("E는 1:00, 궁극기(Q)는 2:00에 열려요"), PieceKind.Queen),
+                    new LoadingTip("TIP · " + Loc.T("각성"), Loc.T("3:00부터 각성: 스킬이 빨리 돌아와요"), PieceKind.King)
+                }
+                : new[]
+                {
+                    new LoadingTip("TIP · " + Loc.T("날려 보내기"), Loc.T("맞을수록 멀리 날아가요 (머리 위 칸)"), PieceKind.Knight),
+                    new LoadingTip("TIP · " + Loc.T("판의 수"), Loc.T("판이 20초마다 체스를 둬요"), PieceKind.Bishop),
+                    new LoadingTip("TIP · " + Loc.T("궁극기"), Loc.T("게이지가 차면 Q로 궁극기"), PieceKind.Queen)
+                };
+            return new LoadingContent
+            {
+                Title = title,
+                SwordPick = true,
+                Kicker = versus,
+                Rule = expansion ? "4분 동안 더 많이 떨어뜨린 팀 승리 · 막판 30초는 2점" : "3분 동안 더 많이 떨어뜨린 팀 승리 · 막판 30초는 2점",
+                Note = "시작할 때 기물을 고르고, 떨어져도 그 기물로 돌아와요",
+                Tips = tips
+            };
         }
     }
 }

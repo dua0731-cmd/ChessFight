@@ -279,7 +279,7 @@ namespace ChessFight.Game
             int humans = session.PartyMembers.Length;
             int party = humans + session.PartyBots;
             int roomCount = session.Roster.Count;
-            bool sword = mode == GameModes.SwordFight;
+            bool sword = GameModes.Sword(mode.Key);   // JY-sword-rework: any version of Sword Fight
             bool dummyRoom = inRoom && session.PrivateRoom && sword && !session.Started;
 
             // R693: random matching - a public search or the public room it found. The lobby stays; its card counts the

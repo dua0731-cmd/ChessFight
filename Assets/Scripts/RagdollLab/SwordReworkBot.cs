@@ -1,0 +1,525 @@
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// JY-sword-rework (2026-12-05, lanes-spec-r2 "bot"): a dummy that fights. Played alone in a new version of the match
+    /// (the Bots switch; never in Classic, never online), every dummy (<see cref="SwordFightPawn.Bot"/>) gets one of these
+    /// on the host, stepped every physics step by <see cref="SwordFightGame"/> (StepBots) before the skills and the swords
+    /// step. Its hands are a remote player's on the host (LabNetLink.SwordFixedUpdate): <see cref="SwordFightPawn.SetInput"/>
+    /// (the walk, the aim, the sprint, the click and its hold) and the skills' PressKey / CancelAim / PressEdge /
+    /// PressUlt, one key a step and no click in that step, its aim point given as a client's is (OverrideAim). So it plays
+    /// by every rule a player does: the countdown's lock, the skill stages that swallow the click, the cooldowns, the
+    /// clock's unlocks, the charge.
+    /// <para>Mild on purpose (JY must be able to win): it looks for the nearest enemy it can hurt every 0.3 s (one a
+    /// teammate is already nearer to counts as a little further) and walks at it, sprinting from 5 m; it cuts from 1.7 m
+    /// every 0.6-1.0 s with a few degrees of aim error, seldom cuts a piece that is down, stops for a moment now and then,
+    /// and keeps 1 m off every edge (a hole's too) unless it is shoving an enemy over it. F now and then when its piece's
+    /// skill has someone to hit (the king's guard when a cut comes at him), E when the edge skill lights up (most of the
+    /// time, a little late), Q when the ultimate is ready and has someone in reach (and while a deep one runs, Q again for
+    /// its next beat), and in Expansion it holds the click now and then to charge, letting go near its target.</para>
+    /// Every number is a first guess for JY to tune; nobody has seen it in Unity yet.
+    /// </summary>
+    public sealed class SwordReworkBot
+    {
+        // ---------------------------------------------------------------- how it plays
+
+        /// <summary>How often it looks round for its target (s).</summary>
+        const float LookEvery = .3f;
+        /// <summary>A click cut from this close (hips to hips, flat, m); it walks in to CloseIn, and to ShellOff of an enemy
+        /// still in its respawn shell (no camping on a spawn).</summary>
+        const float CutReach = 1.7f, CloseIn = 1.2f, ShellOff = 3f;
+        /// <summary>It sprints at a target further than this (m).</summary>
+        const float SprintFrom = 5f;
+        /// <summary>It never walks on to a point nearer an edge than EdgeKeep, unless its target stands between it and that
+        /// edge: then not nearer than EdgePush (the enemy goes over, not itself). It looks LookAhead m ahead of its hips.</summary>
+        const float EdgeKeep = 1f, EdgePush = .45f, LookAhead = .9f;
+        /// <summary>Seconds between two click presses.</summary>
+        const float CutMin = .6f, CutMax = 1f;
+        /// <summary>A downed enemy in reach is cut only this share of the times it could be.</summary>
+        const float DownedCut = .25f;
+        /// <summary>The aim's error: up to this many degrees either way, a new one every 0.6-1.2 s.</summary>
+        const float Wobble = 7f;
+        /// <summary>Expansion: the share of its chances (one every 2.5-4.5 s) it takes to charge, and how long it waits at a
+        /// level at most for its target to come into reach (the charge itself lets go at ChargeHold).</summary>
+        const float ChargeChance = .35f, ChargeWait = 2f;
+        /// <summary>The share of the times F, the king's guard, E, the king's catch and Q could go that they do.</summary>
+        const float SkillChance = .45f, GuardChance = .4f, EdgeChance = .6f, CatchChance = .75f, UltChance = .8f;
+
+        public SwordFightPawn Me { get; }
+
+        readonly System.Random rng;
+        SwordFightPawn target;
+        // This step's look at the world (Step sets them before anything reads them).
+        SwordFightEdgeFloor floor;
+        Vector3 hips, way;
+        float dist;
+        PieceKind piece;
+        // awake: it is acting (in play, alive); off for a step, it takes a moment before it starts again (Wake).
+        bool awake, foeWasCutting, edgeSeen, ultSeen, holding, inReach;
+        float lookIn, cutIn, chargeIn, skillIn, edgeIn, ultIn, againIn, pauseIn, pauseLeft, wobbleIn, wobble, aimIn,
+            bishopIn, stepLeft, heldFor;
+        int aimTries, agains, holdLevel;
+        Vector3 stepWay;
+
+        public SwordReworkBot(SwordFightPawn me)
+        {
+            Me = me;
+            rng = new System.Random(unchecked((int)(me != null ? me.Id : 0UL) * 7919 + System.Environment.TickCount));
+        }
+
+        // ---------------------------------------------------------------- the step
+
+        /// <summary>One physics step (the host, offline): what it sees, then its keys and its input.</summary>
+        public void Step(SwordFightGame game, float dt)
+        {
+            var me = Me;
+            if (me == null || me.Pawn == null) return;
+            // Out of the match a fighter takes no input (SetInput drops it).
+            if (!me.Alive) { Sleep(); target = null; return; }
+            bool classic = game.ClassicControls;
+            // Nothing before play or after it, while the countdown or the result holds everyone, or while my menu is open.
+            if (SwordFightGame.InputLocked || game.Finished || game.MenuOpen || !SwordReworkNow.Live)
+            {
+                Sleep();
+                me.SetInput(Still(me, classic));
+                return;
+            }
+            if (!awake) Wake();
+            Tick(dt);
+            var pawn = me.Pawn;
+            var skills = me.Skills;
+            floor = SwordFightEdgeFloor.Current;
+            if (floor != null && !floor.Find()) floor = null;
+            hips = pawn.Hips.position;
+            piece = pawn.Piece;
+
+            if (lookIn <= 0f || !CanHit(target)) { target = Pick(game); lookIn = LookEvery; }
+            dist = 0f;
+            way = Flat(pawn.Facing);
+            if (target != null)
+            {
+                Vector3 to = Flat(target.Pawn.Hips.position - hips);
+                dist = to.magnitude;
+                if (dist > .05f) way = to / dist;
+            }
+            if (way.sqrMagnitude < .01f) way = Vector3.forward;
+            way.Normalize();
+            if (wobbleIn <= 0f) { wobble = Range(-Wobble, Wobble); wobbleIn = Range(.6f, 1.2f); }
+            Vector3 aim = Quaternion.AngleAxis(wobble, Vector3.up) * way;
+            if (pauseIn <= 0f && !holding) { pauseLeft = Range(.4f, 1f); pauseIn = Range(4f, 8f); }
+
+            bool down = pawn.State != PawnState.Active;
+            bool busy = skills != null && (skills.Stage != SfStage.None || skills.EdgeStage != SfEdge.None || skills.UltActive);
+            bool key = false;
+            if (skills != null)
+            {
+                // Its point aims (the bishop's and the knight's F, the queen's and the knight's Q) go to its target, as a
+                // client's go where its camera looks - never this PC's camera.
+                skills.OverrideAim(null, target != null ? target.Pawn.Hips.position : hips + way * 3f);
+                key = Keys(skills, down, busy, ref aim);
+            }
+
+            // The click: a cut in reach; in Expansion now and then a held one that charges (SwordFightPawn.Rework.cs). A target
+            // just come into reach gets a moment first (a player who walks in may strike first).
+            bool reach = target != null && dist <= CutReach;
+            if (reach && !inReach) cutIn = Mathf.Max(cutIn, Range(.2f, .45f));
+            inReach = reach;
+            bool press = false;
+            bool chargeOn = SwordReworkNow.Has(SwordFeature.Charge);
+            if (holding)
+            {
+                heldFor += dt;
+                bool letGo = down || busy || key || target == null || !chargeOn;
+                if (me.Charging)
+                {
+                    if (me.ChargeLevel >= holdLevel && dist <= ChargeReach(piece)) letGo = true;
+                    else if (me.ChargeLevel >= 1 && heldFor >= ChargeWait) letGo = true;
+                }
+                else if (heldFor > .7f) letGo = true;   // no charge came (the cut was stopped, a skill took the sword)
+                if (letGo) { holding = false; cutIn = Range(.7f, 1.1f); }
+            }
+            else if (!key && !down && !busy && pauseLeft <= 0f && cutIn <= 0f && target != null && target.Protection <= 0f)
+            {
+                bool charge = false;
+                if (chargeOn && chargeIn <= 0f && dist >= 1.1f && dist <= ChargeReach(piece) + 2f)
+                {
+                    chargeIn = Range(2.5f, 4.5f);
+                    charge = Chance(ChargeChance);
+                }
+                if (charge || dist <= CutReach)
+                {
+                    cutIn = Range(CutMin, CutMax);
+                    // Mild: a piece that is down is seldom cut again (it would roll a downed player to the edge every time).
+                    if (charge || target.Pawn.State == PawnState.Active || Chance(DownedCut))
+                    {
+                        press = true;
+                        if (charge) { holding = true; heldFor = 0f; holdLevel = Chance(.4f) ? 2 : 1; }
+                    }
+                }
+            }
+
+            // The walk: at its target (sprinting when far), the pawn's two steps along their diagonal, kept on the board.
+            Vector3 move = Vector3.zero;
+            bool sprint = false;
+            if (stepLeft > 0f) move = stepWay;
+            else if (target != null && pauseLeft <= 0f && !down && dist > (target.Protection > 0f ? ShellOff : CloseIn))
+            {
+                move = way;
+                sprint = !holding && dist > SprintFrom;
+            }
+            if (!down) move = KeepOn(move);
+
+            me.SetInput(new PawnInput
+            {
+                move = move, aim = aim, sprint = sprint, ability2 = classic,
+                shove = press, shoveHeld = press || holding,
+            });
+        }
+
+        /// <summary>The Bots switch went off (the F5 panel, F6 back to Classic): the dummy stands as it does in Classic - still,
+        /// its sword at its hip (the match never gives a dummy a control style: the drag style's, off) - and its aim points
+        /// go back to the skills.</summary>
+        public void Rest()
+        {
+            Sleep();
+            target = null;
+            if (Me == null || Me.Pawn == null) return;
+            if (Me.Skills != null) Me.Skills.OverrideAim(null, null);
+            Me.SetInput(new PawnInput { aim = Flat(Me.Pawn.Facing) });
+        }
+
+        // ---------------------------------------------------------------- F, E and Q
+
+        /// <summary>F, E and Q: at most one a step (as the host takes a remote player's). True if one went (no click then).
+        /// <paramref name="aim"/> may be turned (the bishop's slide goes toward the board's middle).</summary>
+        bool Keys(SwordFightSkills skills, bool down, bool busy, ref Vector3 aim)
+        {
+            bool cutComing = target != null && dist <= 2.4f && target.Attacking;
+            bool cutStarts = cutComing && !foeWasCutting;
+            foeWasCutting = cutComing;
+
+            // E: the edge skill lit up (its condition, its cooldown, nothing else running). The king's catch, falling, is quick.
+            if (skills.EdgeReady && !holding)
+            {
+                if (!edgeSeen) { edgeSeen = true; edgeIn = piece == PieceKind.King ? Range(.08f, .25f) : Range(.2f, .5f); }
+                else if (edgeIn <= 0f)
+                {
+                    edgeIn = 1.2f;   // one roll, then a look again a little later
+                    if (WantsEdge(skills) && Chance(piece == PieceKind.King ? CatchChance : EdgeChance))
+                    {
+                        skills.PressEdge();
+                        bishopIn = Range(.3f, .6f);
+                        return true;
+                    }
+                }
+            }
+            else edgeSeen = false;
+            // The bishop picking his diagonal (his E's aim): toward the board's middle, then E again sends him.
+            if (skills.EdgeStage == SfEdge.Aim)
+            {
+                Vector3 mid = Flat(Middle() - hips);
+                if (mid.sqrMagnitude > .01f) aim = mid.normalized;
+                if (bishopIn > 0f) return false;
+                skills.PressEdge();
+                bishopIn = 1f;
+                return true;
+            }
+
+            // F's aim (the queen's and the rook's line, the bishop's and the knight's point): a moment's aim, then F again -
+            // or the right click when there is nothing to hit any more (or it did not go).
+            if (skills.Stage == SfStage.Aim)
+            {
+                if (aimIn > 0f) return false;
+                aimTries++;
+                if (aimTries == 1 && WantsSkill(skills)) skills.PressKey();
+                else skills.CancelAim();
+                aimIn = .5f;
+                return true;
+            }
+            aimTries = 0;
+
+            // The king's guard (F; in the match it takes swords only): when the enemy close by starts a cut, one roll a cut.
+            if (piece == PieceKind.King && cutStarts && !down && !busy && !holding && skills.Stage == SfStage.None
+                && skills.Cooldown <= 0f && Chance(GuardChance))
+            {
+                skills.PressKey();
+                return true;
+            }
+
+            // Q: ready, with someone in reach; a moment after it is first seen ready.
+            if (skills.UltReady && !holding && !busy && !down)
+            {
+                if (!ultSeen) { ultSeen = true; ultIn = Range(.6f, 1.6f); }
+                else if (ultIn <= 0f)
+                {
+                    ultIn = .5f;
+                    if (WantsUlt() && Chance(UltChance))
+                    {
+                        skills.PressUlt();
+                        againIn = Range(1f, 1.5f);
+                        agains = 0;
+                        return true;
+                    }
+                }
+            }
+            else if (!skills.UltReady) ultSeen = false;
+            // Expansion's deep ultimate: Q again while it runs is its next beat (the queen's next sword, the knight's next
+            // leap, the rook's push down the corridor).
+            if (skills.UltActive && skills.UltDeep && target != null && againIn <= 0f && agains < 3)
+            {
+                skills.PressUlt();
+                agains++;
+                againIn = Range(.9f, 1.4f);
+                return true;
+            }
+
+            // F: now and then, when the piece's skill has someone to hit.
+            if (skillIn <= 0f && !down && !busy && !holding && piece != PieceKind.King && skills.Cooldown <= 0f
+                && (skills.HasSkill || SwordFightSkills.PawnSteps))
+            {
+                skillIn = Range(1.5f, 3f);
+                if (WantsSkill(skills) && Chance(SkillChance))
+                {
+                    skills.PressKey();
+                    aimIn = Range(.25f, .5f);
+                    // The pawn's two steps go where its keys say: past its target on a diagonal (head-on they bounce off).
+                    if (piece == PieceKind.Pawn)
+                    {
+                        stepWay = Quaternion.AngleAxis(Chance(.5f) ? 40f : -40f, Vector3.up) * way;
+                        stepLeft = .7f;
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>F has someone to hit now (the target, in the skill's reach, the floor safe where it goes).</summary>
+        bool WantsSkill(SwordFightSkills skills)
+        {
+            var p = skills.S;
+            if (target == null || target.Protection > 0f || p == null) return false;
+            switch (piece)
+            {
+                // 꼬치 베기 dashes her whole line and sails off the board where it ends: only with floor past it.
+                case PieceKind.Queen: return dist >= 2f && dist <= p.queenLength - 1f && FloorAhead(way, p.queenLength + 1f);
+                case PieceKind.Rook: return dist >= 1.5f && dist <= Mathf.Min(6.5f, p.rookLength);
+                case PieceKind.Bishop: return dist >= 2f && dist <= p.bishopRange - .5f;
+                case PieceKind.Knight:
+                    return dist >= Mathf.Max(2f, p.knightMinRange) && dist <= p.knightRange - .5f && LandsOn(target.Pawn.Hips.position);
+                case PieceKind.Pawn: return dist >= .8f && dist <= 1.8f;
+                default: return false;   // the king's guard is rolled on its own (Keys)
+            }
+        }
+
+        /// <summary>The lit edge skill is worth it now (EdgeReady has said it may go).</summary>
+        bool WantsEdge(SwordFightSkills skills)
+        {
+            switch (piece)
+            {
+                case PieceKind.Rook:
+                {
+                    // 성벽 붕괴 drops its chunk with everyone on it: only with its target on it and itself well off it.
+                    if (target == null) return false;
+                    var chunk = skills.EdgeChunk;
+                    Vector3 t = target.Pawn.Hips.position;
+                    var wide = new Rect(chunk.x - .5f, chunk.y - .5f, chunk.width + 1f, chunk.height + 1f);
+                    return chunk.Contains(new Vector2(t.x, t.z)) && !wide.Contains(new Vector2(hips.x, hips.z));
+                }
+                // 대각선 미끄럼 is the way out of a corner: with an enemy close.
+                case PieceKind.Bishop: return target != null && dist <= 2.5f;
+                // The king's catch, the queen's cut, the knight's flip: whenever they light up.
+                default: return true;
+            }
+        }
+
+        /// <summary>The ultimate has someone in reach (the light ones' numbers, SwordFightSkills.UltLight.cs; the deep ones'
+        /// from the spec: their first beat).</summary>
+        bool WantsUlt()
+        {
+            if (target == null || target.Protection > 0f) return false;
+            bool deep = SwordReworkNow.Has(SwordFeature.DeepUlt);
+            switch (piece)
+            {
+                case PieceKind.King: return dist <= 4f;   // the shout's ring, 5 m
+                case PieceKind.Queen: return dist <= 8.5f;   // the giant sword's spot, 9 m at most, on the target
+                case PieceKind.Rook: return dist <= 6f;   // the wall slides 8 m ahead (deep: the corridor's walls)
+                case PieceKind.Bishop:
+                    // The light beam runs the board's diagonal nearest the aim: only with the target near that line. The deep
+                    // one folds space (a portal on the target).
+                    return deep ? dist <= 9f : dist <= 9.5f && OffDiagonal(target.Pawn.Hips.position - hips) <= .8f;
+                case PieceKind.Knight: return dist <= (deep ? 5.5f : 7.5f) && LandsOn(target.Pawn.Hips.position);
+                default: return false;
+            }
+        }
+
+        /// <summary>How near its target it lets a charge go (flat, hips to hips): a little short of its piece's charged
+        /// shape (SwordFightPawn.Rework.cs: the rook's slam 3 m ahead, the queen's thrust 4.5 m, the knight's spin 2.3 m,
+        /// the king's shout 3 m, the bishop's wave 5 m, the pawn's blade).</summary>
+        static float ChargeReach(PieceKind piece)
+        {
+            switch (piece)
+            {
+                case PieceKind.Rook: return 2.6f;
+                case PieceKind.Queen: return 3.8f;
+                case PieceKind.Knight: return 2f;
+                case PieceKind.King: return 2.5f;
+                case PieceKind.Bishop: return 4.2f;
+                default: return 1.6f;
+            }
+        }
+
+        // ---------------------------------------------------------------- whom, and where it may walk
+
+        /// <summary>The nearest enemy it can hurt: one in its respawn shell counts as much further, one a teammate is nearer
+        /// to as a little further (two dummies seldom pile on one piece), the one it has as a little nearer (no dithering).</summary>
+        SwordFightPawn Pick(SwordFightGame game)
+        {
+            SwordFightPawn best = null;
+            float bestScore = float.MaxValue;
+            foreach (var f in game.Fighters.Values)
+            {
+                if (!CanHit(f)) continue;
+                Vector3 at = f.Pawn.Hips.position;
+                float mine = Flat(at - hips).magnitude, score = mine;
+                if (f.Protection > 0f) score += 8f;
+                if (f == target) score -= 1.5f;
+                foreach (var mate in game.Fighters.Values)
+                {
+                    if (mate == null || mate == Me || !mate.Alive || mate.Pawn == null || mate.Pawn.Team != Me.Pawn.Team) continue;
+                    if (Flat(at - mate.Pawn.Hips.position).magnitude < mine) score += 2f;
+                }
+                if (score < bestScore) { bestScore = score; best = f; }
+            }
+            return best;
+        }
+
+        /// <summary>An enemy in the match, on the board (one going over an edge is gone already).</summary>
+        bool CanHit(SwordFightPawn f)
+        {
+            if (f == null || f == Me || !f.Alive || f.Pawn == null || f.Pawn.Team == Me.Pawn.Team || !f.Pawn.IsFinite()) return false;
+            return floor == null || floor.OnFloor(f.Pawn.Hips.position);
+        }
+
+        /// <summary>The walk kept on the board: never on to a point under EdgeKeep from an edge (the rim, a hole's side) unless
+        /// its target stands between it and that edge (then not under EdgePush: it shoves the enemy over, not itself) - the
+        /// part of the walk toward that edge is taken away, so it slides along it - and a step in when it stands that near
+        /// an edge itself with nobody to shove. A chunk cracking under a rook's 성벽 붕괴 (the floor still has it) falls with
+        /// whoever is on it: it walks off one and never on to one.</summary>
+        Vector3 KeepOn(Vector3 move)
+        {
+            if (floor == null) return move;
+            foreach (var c in floor.Collapses)
+                if (c.phase == SwordFightEdgeFloor.Phase.Crack && c.rect.Contains(new Vector2(hips.x, hips.z))) return -Flat(c.outward);
+            Vector3 flat = Flat(move);
+            if (floor.Nearest(hips, out var here) && here.distance < EdgeKeep * .7f && !Between(here))
+                flat = Vector3.ClampMagnitude(flat - here.outward * .7f, 1f);
+            float speed = flat.magnitude;
+            if (speed < .05f) return Vector3.zero;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Vector3 dir = flat / speed;
+                Vector3 ahead = hips + dir * LookAhead;
+                if (Cracking(ahead)) return Vector3.zero;
+                if (!floor.Nearest(ahead, out var e)) break;
+                float inside = floor.OnFloor(ahead) ? e.distance : -e.distance;
+                if (inside >= (Between(e) ? EdgePush : EdgeKeep)) break;
+                float outward = Vector3.Dot(dir, e.outward);
+                if (outward <= 0f) break;   // already walking away from it
+                flat = (dir - e.outward * outward) * speed;
+                speed = flat.magnitude;
+                if (speed < .15f) return Vector3.zero;
+            }
+            return flat;
+        }
+
+        /// <summary>The point is on a chunk that is cracking (about to fall, SwordFightEdgeFloor.Phase.Crack).</summary>
+        bool Cracking(Vector3 p)
+        {
+            foreach (var c in floor.Collapses)
+                if (c.phase == SwordFightEdgeFloor.Phase.Crack && c.rect.Contains(new Vector2(p.x, p.z))) return true;
+            return false;
+        }
+
+        /// <summary>Its target stands close by between it and this edge (nearer the void, still about on the board).</summary>
+        bool Between(EdgeHit e)
+        {
+            if (target == null || target.Pawn == null) return false;
+            Vector3 t = target.Pawn.Hips.position;
+            if (Flat(t - hips).sqrMagnitude > 2.5f * 2.5f) return false;
+            float mine = Vector3.Dot(Flat(e.point - hips), e.outward), theirs = Vector3.Dot(Flat(e.point - t), e.outward);
+            return theirs < mine - .2f && theirs > -.6f;
+        }
+
+        /// <summary>The floor goes on along this way from the hips for this long (no hole, no edge).</summary>
+        bool FloorAhead(Vector3 dir, float length)
+        {
+            if (floor == null) return true;
+            for (float s = .5f; s <= length; s += .5f)
+                if (!floor.OnFloor(hips + dir * s)) return false;
+            return true;
+        }
+
+        /// <summary>A landing there is on the board and not at its edge.</summary>
+        bool LandsOn(Vector3 p) => floor == null || (floor.OnFloor(p) && (!floor.Nearest(p, out var e) || e.distance >= 1f));
+
+        Vector3 Middle()
+        {
+            if (floor == null) return Vector3.zero;
+            Vector2 c = floor.Area.center;
+            return new Vector3(c.x, 0f, c.y);
+        }
+
+        /// <summary>How far a flat offset lies off the board's diagonal nearest it (the floor is square to x/z).</summary>
+        static float OffDiagonal(Vector3 d)
+        {
+            float x = d.x >= 0f ? 1f : -1f, z = d.z >= 0f ? 1f : -1f;
+            return Mathf.Abs(d.x * z - d.z * x) * .70710678f;
+        }
+
+        // ---------------------------------------------------------------- its clocks
+
+        /// <summary>Acting again (in play, alive): it takes a moment before it starts.</summary>
+        void Wake()
+        {
+            awake = true;
+            lookIn = 0f;
+            cutIn = Range(.8f, 1.4f);
+            chargeIn = Range(2f, 4f);
+            skillIn = Range(2f, 4f);
+            pauseIn = Range(4f, 8f);
+        }
+
+        /// <summary>Not acting (out, locked, not in play): nothing held, nothing half done.</summary>
+        void Sleep()
+        {
+            awake = false;
+            holding = false;
+            heldFor = 0f;
+            edgeSeen = ultSeen = foeWasCutting = inReach = false;
+            aimTries = agains = 0;
+            pauseLeft = stepLeft = 0f;
+        }
+
+        void Tick(float dt)
+        {
+            lookIn -= dt; cutIn -= dt; chargeIn -= dt; skillIn -= dt; edgeIn -= dt; ultIn -= dt; againIn -= dt;
+            pauseIn -= dt; pauseLeft -= dt; wobbleIn -= dt; aimIn -= dt; bishopIn -= dt; stepLeft -= dt;
+        }
+
+        // ---------------------------------------------------------------- small helpers
+
+        static PawnInput Still(SwordFightPawn me, bool classic) => new PawnInput { ability2 = classic, aim = Flat(me.Pawn.Facing) };
+
+        static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v;
+        }
+
+        float Range(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        bool Chance(float p) => rng.NextDouble() < p;
+    }
+}

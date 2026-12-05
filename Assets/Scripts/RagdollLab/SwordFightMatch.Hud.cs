@@ -70,6 +70,10 @@ namespace ChessFight.RagdollLab
                 case SwordCause.PawnStep: return "폰 걸음";
                 case SwordCause.Collapse: return "성벽 붕괴";
                 case SwordCause.Debug: return "F7";
+                // JY-sword-rework: the new versions' means (Classic never writes them).
+                case SwordCause.Charge: return "모아 베기";
+                case SwordCause.Ultimate: return "궁극기";
+                case SwordCause.Board: return "판";
                 default: return "";
             }
         }
@@ -105,9 +109,11 @@ namespace ChessFight.RagdollLab
         {
             NoteRecord();
             if (view.FeedSeq < feedSeen) { recordKnockouts = recordFalls = 0; recordBy.Clear(); recordOf.Clear(); feedRows.Clear(); ResultReset(); }   // a new round
+            CountTwos();   // JY-sword-rework (LateDouble): which of the new falls scored two (SwordFightMatch.ReworkHud.cs)
             foreach (var e in view.Feed)
             {
                 if (e.Seq <= feedSeen) continue;
+                bool two = TwoPoints(e);
                 feedSeen = e.Seq;
                 // R736: the falls this player caused and took, for the match record.
                 if (e.Credit != 0 && e.Credit == game.LocalId) recordKnockouts++;
@@ -134,7 +140,10 @@ namespace ChessFight.RagdollLab
                 if (mine)
                 {
                     string who = e.Credit == 0 ? Loc.F("{0} — 스스로", NameOf(e.Victim)) : Loc.F("{0} ← {1}의 {2}", NameOf(e.Victim), NameOf(e.Credit), CauseShown(e));
-                    Stamp(Loc.T("장외!"), who, 1.1f, 0f, IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +1") : Loc.T("흑팀 +1"), 1 - e.VictimTeam);
+                    // JY-sword-rework: "+2" for a fall in a LateDouble match's last seconds (never in Classic).
+                    string chip = two ? (IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +2") : Loc.T("흑팀 +2"))
+                                      : IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +1") : Loc.T("흑팀 +1");
+                    Stamp(Loc.T("장외!"), who, 1.1f, 0f, chip, 1 - e.VictimTeam);
                     // R871 (user 11-27: "장외! 문구가 나오는 사운드가 없어" → take A2): the stamp's thump, centred (heard from
                     // the view's own camera), with the music's point duck under it. R1008: with the stamp, so the falls
                     // this player made or took.
@@ -153,7 +162,9 @@ namespace ChessFight.RagdollLab
             {
                 endStamped = true;
                 ResultBegin();   // R868: the result screen's numbers, from every line of the match
-                string how = view.Phase == SwordPhase.Result && view.Clock < settings.Duration - 0.01 ? Loc.F("먼저 {0}점", settings.Target) : view.Clock > settings.Duration + 0.01 ? Loc.T("서든데스") : Loc.T("4:00 종료");
+                // JY-sword-rework: a time match has no target, and the clock ends a version's match at its own length.
+                string how = view.Phase == SwordPhase.Result && settings.Target > 0 && view.Clock < settings.Duration - 0.01 ? Loc.F("먼저 {0}점", settings.Target)
+                    : view.Clock > settings.Duration + 0.01 ? Loc.T("서든데스") : settings.Rework ? EndAtText() : Loc.T("4:00 종료");
                 Stamp(view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("백팀 승리") : Loc.T("흑팀 승리"), $"{view.White} : {view.Black} · {how}", 3.6f, 0.05f);
                 // R679: the winners' or the losers' music from the result on (a draw has none; nothing until its file exists)
                 var self = game.Local;
@@ -346,6 +357,7 @@ namespace ChessFight.RagdollLab
             }
             if (Time.time - stampAt < stampLen) BandStamp(w, h, stampTitle, stampSub, (Time.time - stampAt) / stampLen, stampChip, stampChipTeam);
             if (debugView) Text(new Rect(14f, 70f * ui, 600f, 22f), "F12 판정 표시: 칼 원뿔(노랑) · 장외 선(빨강) · 떨어지기 시작(머리 위)", bodyStyle, Mathf.RoundToInt(13 * ui), Color.yellow, TextAnchor.MiddleLeft);
+            if (ReworkPanelOpen) DrawReworkPanel(ui);   // JY-sword-rework: F5's switch panel (SwordFightMatch.Dev.cs)
         }
 
         // ---------------------------------------------------------------- R808: this player's own hits
@@ -401,14 +413,18 @@ namespace ChessFight.RagdollLab
         {
             var cam = game.CameraRig != null ? game.CameraRig.Cam : Camera.main;
             if (cam == null || Event.current.type != EventType.Repaint) return;
+            // JY-sword-rework: the hurt pips over the tags (SwordFightMatch.ReworkHud.cs; the tags themselves as they were).
+            bool pips = settings.Rework && settings.Has(SwordFeature.Hurt) && Live(view.Phase);
             foreach (var f in game.Fighters.Values)
             {
                 if (f == null || !f.Alive) continue;
                 var info = view.Find(f.Id);
                 var piece = view.Phase == SwordPhase.Pick && info.HasValue ? info.Value.Piece : f.Pawn.Piece;
                 bool ready = info.HasValue && info.Value.EReady;
-                if (MatchNameplate.Draw(cam, f.Pawn, piece, ready, out var screen) && debugView)
+                bool drawn = MatchNameplate.Draw(cam, f.Pawn, piece, ready, out var screen);
+                if (drawn && debugView)
                     DrawFallStart(f, screen, Screen.height);
+                if (pips) DrawHurtPips(cam, f, info, drawn, screen);
             }
         }
 

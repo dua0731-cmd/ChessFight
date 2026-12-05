@@ -62,6 +62,12 @@ namespace ChessFight.RagdollLab
         /// open collapse (no floor, their sides are edges) and nothing ever fills them again, a rook's chunk included.</summary>
         public readonly List<Rect> Erased = new List<Rect>();
 
+        /// <summary>JY-sword-rework (BoardMoves, Core/SwordMoves.cs): squares out for a while - a bishop's diagonal drops out
+        /// and comes back (<see cref="SetOff(Rect, bool, bool)"/>). While listed they are holes like <see cref="Erased"/> (no
+        /// floor, their sides are edges, a rook's chunk over one does not rise); every PC works them out from the seed and
+        /// the clock (SwordFightMatch.Moves.cs), the arena draws them. Always empty in Classic.</summary>
+        public readonly List<Rect> Off = new List<Rect>();
+
         /// <summary>R149: someone else draws the floor (the prototype match's own squares, SwordFightArena): the platform,
         /// the boxes round the holes and the chunks are colliders only here.</summary>
         public bool Hidden;
@@ -146,6 +152,7 @@ namespace ChessFight.RagdollLab
             foreach (var c in Collapses)
                 if ((c.phase == Phase.Open || c.phase == Phase.Rise && c.Rise < 0.9f) && c.rect.Contains(v)) return false;
             foreach (var e in Erased) if (e.Contains(v)) return false;
+            foreach (var e in Off) if (e.Contains(v)) return false;
             return true;
         }
 
@@ -156,6 +163,7 @@ namespace ChessFight.RagdollLab
             foreach (var c in Collapses)
                 if ((c.phase == Phase.Open || c.phase == Phase.Rise) && c.rect.Contains(v)) return false;
             foreach (var e in Erased) if (e.Contains(v)) return false;
+            foreach (var e in Off) if (e.Contains(v)) return false;
             return true;
         }
 
@@ -228,6 +236,7 @@ namespace ChessFight.RagdollLab
                 xs.Add(c.rect.xMin); xs.Add(c.rect.xMax); zs.Add(c.rect.yMin); zs.Add(c.rect.yMax);
             }
             foreach (var e in Erased) { xs.Add(e.xMin); xs.Add(e.xMax); zs.Add(e.yMin); zs.Add(e.yMax); }
+            foreach (var e in Off) { xs.Add(e.xMin); xs.Add(e.xMax); zs.Add(e.yMin); zs.Add(e.yMax); }
             xs = Sorted(xs);
             zs = Sorted(zs);
             const float eps = 0.01f;
@@ -306,10 +315,12 @@ namespace ChessFight.RagdollLab
             return Rect.MinMaxRect(Mathf.Max(rect.xMin, r.xMin), Mathf.Max(rect.yMin, r.yMin), Mathf.Min(rect.xMax, r.xMax), Mathf.Min(rect.yMax, r.yMax));
         }
 
-        /// <summary>Somewhere a collapse still going on already has.</summary>
+        /// <summary>Somewhere a collapse still going on already has (JY-sword-rework: or a square out for a while, so a
+        /// rook's chunk never lies over a board move's hole).</summary>
         public bool Overlaps(Rect rect)
         {
             foreach (var c in Collapses) if (c.phase != Phase.Done && c.rect.Overlaps(rect)) return true;
+            foreach (var e in Off) if (e.Overlaps(Shrink(rect))) return true;
             return false;
         }
 
@@ -362,12 +373,15 @@ namespace ChessFight.RagdollLab
             foreach (var c in Collapses) if (c.chunk != null) Destroy(c.chunk);
             Collapses.Clear();
             Erased.Clear();
+            Off.Clear();
             Rebuild();
         }
 
         bool OverErased(Rect r)
         {
             foreach (var e in Erased) if (e.Overlaps(Shrink(r))) return true;
+            // JY-sword-rework: a square out for a while is no place to rise into either (it comes back on its own clock).
+            foreach (var e in Off) if (e.Overlaps(Shrink(r))) return true;
             return false;
         }
 
@@ -387,6 +401,43 @@ namespace ChessFight.RagdollLab
             if (knock) Knock(square);
         }
 
+        /// <summary>JY-sword-rework (BoardMoves): a square out for a while (<paramref name="off"/>) or back. Out, it is a
+        /// hole like an erased square and, if <paramref name="knock"/> (the host), every piece standing on it is knocked
+        /// loose and falls; back, the floor is simply there again (the caller waits until no body lies in it). No picture
+        /// here: the arena sinks and raises its square. True if it changed.</summary>
+        public bool SetOff(Rect square, bool off, bool knock)
+        {
+            offOne.Clear();
+            offOne.Add(square);
+            return SetOff(offOne, off, knock);
+        }
+
+        /// <summary>As <see cref="SetOff(Rect, bool, bool)"/> for several squares at once (one rebuild of the floor).</summary>
+        public bool SetOff(List<Rect> squares, bool off, bool knock)
+        {
+            if (squares == null || !Find()) return false;
+            bool changed = false;
+            foreach (var square in squares)
+            {
+                int at = OffIndex(square);
+                if (off && at < 0) { Off.Add(square); changed = true; }
+                else if (!off && at >= 0) { Off.RemoveAt(at); changed = true; }
+            }
+            if (!changed) return false;
+            Rebuild();
+            if (off && knock) foreach (var square in squares) Knock(square);
+            return true;
+        }
+
+        readonly List<Rect> offOne = new List<Rect>(1);
+
+        int OffIndex(Rect square)
+        {
+            for (int i = 0; i < Off.Count; i++)
+                if (Mathf.Abs(Off[i].xMin - square.xMin) < 0.01f && Mathf.Abs(Off[i].yMin - square.yMin) < 0.01f) return i;
+            return -1;
+        }
+
         void Knock(Rect square)
         {
             foreach (var p in RagdollPawn.All)
@@ -396,7 +447,9 @@ namespace ChessFight.RagdollLab
                 if (!square.Contains(new Vector2(hips.x, hips.z)) || hips.y < Bottom - 0.2f || hips.y > Top + 1.5f) continue;
                 var f = p.GetComponent<SwordFightPawn>();
                 if (f != null && !f.Alive) continue;
-                p.TakeHit(Vector3.down * 1.5f * SwordFightPawn.SameFall(p), 0.65f, 0f, true);   // R995: weight-free
+                // JY-sword-rework: through the door (the board's own knock fills the hurt meter in the new versions;
+                // Classic: the same TakeHit).
+                SwordFightPawn.Down(p, Vector3.down * 1.5f * SwordFightPawn.SameFall(p), 0.65f, 0f, true, SwordHurtKind.Board, null);   // R995: weight-free
                 if (f != null) f.StopCombat();
             }
         }
@@ -520,7 +573,8 @@ namespace ChessFight.RagdollLab
                 if (!c.rect.Contains(new Vector2(hips.x, hips.z)) || hips.y < Bottom - 0.2f || hips.y > Top + 1.5f) continue;
                 var f = p.GetComponent<SwordFightPawn>();
                 if (f != null && !f.Alive) continue;
-                p.TakeHit((Vector3.down * 1.5f + c.outward * 0.4f) * SwordFightPawn.SameFall(p), 0.65f, 0f, true);   // R995: weight-free
+                // JY-sword-rework: through the door, the rook's E (Classic: the same TakeHit).
+                SwordFightPawn.Down(p, (Vector3.down * 1.5f + c.outward * 0.4f) * SwordFightPawn.SameFall(p), 0.65f, 0f, true, SwordHurtKind.Edge, c.by);   // R995: weight-free
                 if (f != null) f.StopCombat();
                 KnockedLoose?.Invoke(c, p);
             }
@@ -554,7 +608,7 @@ namespace ChessFight.RagdollLab
             DropRest();
             rest.Clear();
             edgesDirty = true;
-            if (Collapses.Count == 0 && Erased.Count == 0)
+            if (Collapses.Count == 0 && Erased.Count == 0 && Off.Count == 0)
             {
                 Restore();
                 return;
@@ -574,6 +628,11 @@ namespace ChessFight.RagdollLab
                 xs.Add(e.xMin); xs.Add(e.xMax);
                 zs.Add(e.yMin); zs.Add(e.yMax);
             }
+            foreach (var e in Off)
+            {
+                xs.Add(e.xMin); xs.Add(e.xMax);
+                zs.Add(e.yMin); zs.Add(e.yMax);
+            }
             xs = Sorted(xs);
             zs = Sorted(zs);
             // Cells not in any hole, merged along x into strips, then strips of the same span merged along z.
@@ -588,6 +647,7 @@ namespace ChessFight.RagdollLab
                     bool hole = false;
                     foreach (var c in Collapses) hole |= c.rect.Overlaps(Shrink(cell));
                     foreach (var e in Erased) hole |= e.Overlaps(Shrink(cell));
+                    foreach (var e in Off) hole |= e.Overlaps(Shrink(cell));
                     if (!hole && start == null) start = xs[i];
                     if (hole && start != null) { strips.Add(Rect.MinMaxRect(start.Value, z0, xs[i], z1)); start = null; }
                 }

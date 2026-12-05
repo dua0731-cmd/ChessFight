@@ -35,6 +35,14 @@ namespace ChessFight.RagdollLab
         // HitShells; at = where the blade met the shell, target = that piece). Last, so every older number keeps its
         // meaning: a build without it draws nothing for it.
         SwordBlocked,
+        // JY-sword-rework (2026-12-05): the new versions' moments, appended so every number above keeps its meaning (a
+        // build without them draws nothing for them). The charged cut (SwordFightPawn.Rework.cs): it starts, reaches a
+        // level (order = 1 or 2), is let go (order = the level), and lands (target = the piece it threw). The ultimate
+        // (SwordFightSkills.Ult*.cs): it starts (order = 0 light, 1 deep), one of its beats (order = which), a piece it
+        // threw (target), its end. The board's moves (SwordFightMatch.Moves.cs) need none: every PC plays them from the
+        // seed and the clock.
+        ChargeStart, ChargeLevel, ChargeRelease, ChargedHit,
+        UltCast, UltBeat, UltHit, UltEnd,
     }
 
     /// <summary>R130: what the king's guard took (the block's effects answer each one: a cut, the queen's thrust or her
@@ -214,6 +222,8 @@ namespace ChessFight.RagdollLab
                 raw.move *= S != null ? S.kingGuardMove : 0.7f;
                 raw.jump = false;
             }
+            // JY-sword-rework: the ultimate holds its own (SwordFightSkills.Ult.cs); never running in Classic.
+            if (UltStage != SfUlt.None) raw = UltFilter(raw);
             return raw;
         }
 
@@ -283,7 +293,8 @@ namespace ChessFight.RagdollLab
             pawn.StopDash(0f);
             if (pawn.OuterFlying) pawn.EndFlight();
             // R995: weight-free, like every skill push (SwordFightPawn.SameFall).
-            pawn.TakeHit((away * (metres * S.pushPerMetre) + Vector3.up * up) * SwordFightPawn.SameFall(pawn), S.knockdownSeconds, 0f, true);
+            // JY-sword-rework: through the knockdown door (Classic: exactly this TakeHit).
+            SwordFightPawn.Down(pawn, (away * (metres * S.pushPerMetre) + Vector3.up * up) * SwordFightPawn.SameFall(pawn), S.knockdownSeconds, 0f, true, SwordHurtKind.Skill, this);
             attacker.Fighter.StopCombat();
             attacker.pinLeft = 0f;
             if (kind == SfBlock.Queen && attacker.Stage != SfStage.None)
@@ -311,6 +322,7 @@ namespace ChessFight.RagdollLab
             edgeCooldownLeft = EdgeCooldownTotal = 0f;
             slowLeft = pinLeft = 0f;
             FallTime = -1f;
+            ClearUlt();
         }
 
         // ---------------------------------------------------------------- the step
@@ -322,33 +334,40 @@ namespace ChessFight.RagdollLab
             // Online a client's copy only draws what the host sends (R121, SwordFightSkills.Net.cs).
             if (NetPuppet) return;
             float dt = Time.fixedDeltaTime;
+            // JY-sword-rework: the awakening runs the cooldowns faster (exactly dt in Classic: the rate is 1).
+            coolRate = SwordReworkNow.Has(SwordFeature.Awakening) ? SwordRework.CooldownRate(SwordReworkNow.Settings, SwordReworkNow.Clock) : 1f;
+            float coolDt = dt * coolRate;
             slowLeft -= dt;
             pinLeft -= dt;
             if (!Fighter.Alive || !Fighter.Authority)
             {
                 if (Stage != SfStage.None) Clear();
                 if (EdgeStage != SfEdge.None) ClearEdge();
+                if (UltStage != SfUlt.None) StopUlt(true);
                 if (clearedFrom != null) Clearance(null, false);
                 pressEdge = confirmEdge = cancelEdge = edgeKey = false;
+                ultKey = false;
                 FallTime = -1f;
                 EdgeCondition = false;
                 // R640: a piece out of the match comes back as itself (SwordFightMatch.Respawn), so its cooldowns run
                 // on while it is out, as they would have (the host's copy; a client's comes with the host's text).
-                if (!Fighter.Alive && Fighter.Authority) { cooldownLeft -= dt; edgeCooldownLeft -= dt; }
+                if (!Fighter.Alive && Fighter.Authority) { cooldownLeft -= coolDt; edgeCooldownLeft -= coolDt; TickUlt(dt); }
                 return;
             }
-            cooldownLeft -= dt;
+            cooldownLeft -= coolDt;
             StageTime += dt;
+            TickUlt(dt);
             // R149: the countdown and the result hold every key (the prototype match).
-            if (SwordFightGame.InputLocked) pressEdge = confirmEdge = cancelEdge = edgeKey = false;
-            bool press = pressEdge, confirm = confirmEdge, cancel = cancelEdge, edge = edgeKey;
+            if (SwordFightGame.InputLocked) { pressEdge = confirmEdge = cancelEdge = edgeKey = false; ultKey = false; }
+            bool press = pressEdge, confirm = confirmEdge, cancel = cancelEdge, edge = edgeKey, ult = ultKey;
             pressEdge = confirmEdge = cancelEdge = edgeKey = false;
+            ultKey = false;
             TrackFall(dt);
             // A leap, a dash or an edge flight lands its piece standing (RagdollPawn.SkillLanding, 10-11).
-            if ((Stage != SfStage.None && Stage != SfStage.Aim) || EdgeStage != SfEdge.None) Pawn.KeepSkillLandingSafe();
+            if ((Stage != SfStage.None && Stage != SfStage.Aim) || EdgeStage != SfEdge.None || UltStage != SfUlt.None) Pawn.KeepSkillLandingSafe();
 
             // R149: attacking ends the respawn protection (spec §8.4).
-            if ((press || confirm || edge) && Fighter.Protection > 0f) Fighter.EndProtection();
+            if ((press || confirm || edge || ult) && Fighter.Protection > 0f) Fighter.EndProtection();
             if (!HasSkill)
             {
                 // The pawn's F is its first two steps in the prototype match (R149, SwordFightSkills.Match.cs).
@@ -359,6 +378,9 @@ namespace ChessFight.RagdollLab
             // The edge skill (its own key and cooldown, R103) first: it is used falling, knocked down. While it runs the
             // F skill waits.
             if (StepEdge(edge, cancel, dt)) return;
+            // JY-sword-rework: the ultimate (Q, SwordFightSkills.Ult.cs) after the edge skill's step (its cooldown runs on);
+            // while it runs the F skill waits. Never anything in Classic (no key, no stage).
+            if (StepUlt(ult, dt)) return;
             // Knocked down mid-skill: it ends here (the knight's leap goes on: it is already thrown - once it has left the
             // board; knocked out of its gather it is a windup like any other).
             if (Stage != SfStage.None && Pawn.State != PawnState.Active && !(Piece == PieceKind.Knight && Stage == SfStage.Active && KnightClock >= 0f))
@@ -1187,7 +1209,8 @@ namespace ChessFight.RagdollLab
             // scale is swapped for the pawn's (SwordFightPawn.SameFall), as the sword cut already does.
             Vector3 push = (dir * (metres * S.pushPerMetre * carry) + Vector3.up * (lift >= 0f ? lift : S.pushLift)) * SwordFightPawn.SameFall(target);
             // R671: a skill may keep its piece down for its own time (the knight's dive).
-            target.TakeHit(push, down >= 0f ? down : S.knockdownSeconds, 0f, true);
+            // JY-sword-rework: through the knockdown door (Classic: exactly this TakeHit).
+            SwordFightPawn.Down(target, push, down >= 0f ? down : S.knockdownSeconds, 0f, true, HurtOf(kind), this);
             other.Fighter.StopCombat();
             other.pinLeft = 0f;
             other.struckLeft = 0f;
@@ -1197,6 +1220,18 @@ namespace ChessFight.RagdollLab
             Say($"{Pawn.DisplayName} → {target.DisplayName}: {cause} {metres:0.0} m 밀림");
             return true;
         }
+
+        /// <summary>JY-sword-rework: what a skill's hit fills the hurt meter as (SwordTune.Hurt*): the edge skills' hits are
+        /// E's, the ultimate's its own, the rest F's.</summary>
+        static SwordHurtKind HurtOf(SfFxKind kind) => kind switch
+        {
+            SfFxKind.KingLandHit => SwordHurtKind.Edge,
+            SfFxKind.QueenCut => SwordHurtKind.Edge,
+            SfFxKind.BishopSlideHit => SwordHurtKind.Edge,
+            SfFxKind.KnightKickHit => SwordHurtKind.Edge,
+            SfFxKind.UltHit => SwordHurtKind.Ult,
+            _ => SwordHurtKind.Skill,
+        };
 
         /// <summary>Which of a king's blocks a skill's hit is (R130); the king's own counter is never blocked, nor (R132,
         /// 승규 님: "왕은 룩의 F 스킬을 막지 못해") the rook's wave.</summary>
@@ -1252,6 +1287,8 @@ namespace ChessFight.RagdollLab
                 // An edge skill's own pose (the king's sword stays in the stone even while he is still getting up).
                 if (EdgeStage != SfEdge.None && (Pawn.State == PawnState.Active || KingHanging)) return EdgeBlade();
                 if (Pawn.State != PawnState.Active) return null;
+                // JY-sword-rework: the ultimate's pose (every PC: its clock comes with its moments; never in Classic).
+                if (ultPoseOn && UltBlade() is Vector3 ultBlade) return ultBlade;
                 Vector3 f = Stage == SfStage.Aim ? AimDir : Dir;
                 Vector3 side = Vector3.Cross(Vector3.up, f);   // the piece's right
                 switch (Piece)

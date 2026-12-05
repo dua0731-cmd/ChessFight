@@ -15,6 +15,10 @@ namespace ChessFight.RagdollLab
     /// <item>F10: every cooldown over.</item>
     /// <item>F11: a still dummy on the other side, each press the next piece (seen only on the host's screen online).</item>
     /// <item>F12: the hit volumes shown: the sword's cone, the ring-out line, when a falling piece "starts to fall".</item>
+    /// <item>JY-sword-rework, offline and a lab room's host only (a lobby match plays its room's version): F6 during the
+    /// pick plays the next version (기본 → 다듬은 판 → 확장판) from a new round and keeps it for the next session; F5 the
+    /// switch panel (a toggle per SwordFeature, sliders for a few SwordTune numbers; they act at once on the host). In a
+    /// lab room F5 is the link's team draw (LabNetLink.Sword.cs), so there Shift+F6 (anywhere) opens the panel.</item>
     /// </list>
     /// </summary>
     public sealed partial class SwordFightMatch
@@ -45,7 +49,112 @@ namespace ChessFight.RagdollLab
             if (Input.GetKeyDown(KeyCode.F10))
                 foreach (var f in game.Fighters.Values) f?.Skills?.ClearCooldowns();
             if (Input.GetKeyDown(KeyCode.F11) && me != null) AddDummy(1 - me.Pawn.Team);
+            ReworkDevKeys();   // JY-sword-rework: F6 the version, F5 the switch panel
         }
+
+        // ---------------------------------------------------------------- JY-sword-rework: F6, F5
+
+        bool reworkPanel;
+        GUIStyle reworkToggle;
+
+        /// <summary>The switch panel is up: the cursor is the panel's (Update) and OnGUI draws it last.</summary>
+        bool ReworkPanelOpen => reworkPanel && Debug.isDebugBuild && Authority && !PicksBefore;
+
+        void ReworkDevKeys()
+        {
+            if (PicksBefore) { reworkPanel = false; return; }
+            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            if (!shift && Input.GetKeyDown(KeyCode.F6) && rules.Phase == SwordPhase.Pick) NextVariant();
+            if ((Input.GetKeyDown(KeyCode.F5) && !LabNetLink.SwordOnline) || (shift && Input.GetKeyDown(KeyCode.F6))) reworkPanel = !reworkPanel;
+        }
+
+        /// <summary>F6: the next version, from a new round (the pick again), kept as the offline choice. A lab room's clients
+        /// follow from the host's next text (SwordRework.Adopt).</summary>
+        void NextVariant()
+        {
+            var next = (SwordVariant)(((int)settings.Variant + 1) % 3);
+            SwordRework.Apply(settings, next);
+            PlayerPrefs.SetInt(VariantPref, (int)next);
+            game.ResetRound();
+            Stamp(Loc.T(SwordRework.Name(next)), VariantLine(next), 1.8f);
+        }
+
+        static string VariantLine(SwordVariant v) =>
+            v == SwordVariant.Retouch ? "F6 · 3분 · 막판 30초 2배 · 맞을수록 멀리 · Q 궁극기"
+            : v == SwordVariant.Expansion ? "F6 · 4분 · 모아 베기 · E 1:00, Q 2:00 · 3:00 각성"
+            : "F6 · 지금의 소드 파이트 (먼저 10점 · 4분)";
+
+        /// <summary>The panel's switches: the version's numbers stay (only the length, the goal and the double window
+        /// follow the switches, as SwordRework.Apply sets them).</summary>
+        void SetReworkFeatures(SwordFeature features)
+        {
+            var tune = settings.Tune;
+            SwordRework.Apply(settings, settings.Variant, features);
+            settings.Tune = tune;
+        }
+
+        static readonly (SwordFeature flag, string name)[] ReworkSwitches =
+        {
+            (SwordFeature.TimeMatch, "시간제 (목표 점수 없음)"), (SwordFeature.LateDouble, "막판 30초 2점"),
+            (SwordFeature.GoalText, "목표 문구 · 2배 표시"), (SwordFeature.BoardMoves, "판이 체스를 둠"),
+            (SwordFeature.Hurt, "피해 게이지 (머리 위 칸)"), (SwordFeature.Sway, "맞을수록 멀리"),
+            (SwordFeature.SlowRise, "맞을수록 늦게 일어남"), (SwordFeature.DownDelay, "누운 상대 추가타"),
+            (SwordFeature.HurtFade, "게이지 서서히 비움"), (SwordFeature.Charge, "모아 베기"),
+            (SwordFeature.Ultimate, "궁극기 (Q)"), (SwordFeature.UltGauge, "궁극기 게이지 충전"),
+            (SwordFeature.DeepUlt, "깊은 궁극기"), (SwordFeature.Unlocks, "시간 해금 (E 1:00, Q 2:00)"),
+            (SwordFeature.Awakening, "각성 (3:00)"), (SwordFeature.Bots, "더미가 싸움"),
+        };
+
+        /// <summary>F5's panel (OnGUI, last): the version, a toggle per switch, sliders for the numbers tried most.</summary>
+        void DrawReworkPanel(float ui)
+        {
+            if (reworkToggle == null) reworkToggle = new GUIStyle(GUI.skin.toggle);
+            reworkToggle.fontSize = Mathf.RoundToInt(12 * ui);
+            float pad = 14f * ui, row = 21f * ui, colW = 196f * ui, slider = 34f * ui;
+            int rows = (ReworkSwitches.Length + 1) / 2;
+            float pw = 2f * colW + 3f * pad;
+            float ph = 2f * pad + 46f * ui + (settings.Rework ? rows * row + 10f * ui + 5f * slider : 24f * ui);
+            var r = new Rect(14f * ui, 110f * ui, pw, ph);
+            Panel(r, pickPanelTex, 16);
+            float x = r.x + pad, y = r.y + pad, iw = pw - 2f * pad;
+            Text(new Rect(x, y, iw, 26f * ui), "소드 파이트 판: " + Loc.T(SwordRework.Name(settings.Variant)), displayStyle, Mathf.RoundToInt(18 * ui), Amber, TextAnchor.MiddleLeft);
+            y += 26f * ui;
+            Text(new Rect(x, y, iw, 20f * ui), "고르는 동안 F6: 판 바꾸기 · F5 (방에서는 Shift+F6): 닫기", bodyStyle, Mathf.RoundToInt(11 * ui), Muted, TextAnchor.MiddleLeft);
+            y += 20f * ui;
+            if (!settings.Rework)
+            {
+                Text(new Rect(x, y, iw, 24f * ui), "기본 판에는 스위치가 없어요 (지금의 소드 파이트 그대로).", bodyStyle, Mathf.RoundToInt(12 * ui), Parch, TextAnchor.MiddleLeft);
+                return;
+            }
+            for (int i = 0; i < ReworkSwitches.Length; i++)
+            {
+                var (flag, name) = ReworkSwitches[i];
+                var cell = new Rect(x + (i % 2) * (colW + pad), y + (i / 2) * row, colW, row);
+                bool on = settings.Has(flag);
+                if (GUI.Toggle(cell, on, " " + name, reworkToggle) != on) SetReworkFeatures(settings.Features ^ flag);
+            }
+            y += rows * row + 10f * ui;
+            // A number changes only when its slider moves (snapped then): opening the panel leaves the version's own.
+            var t = settings.Tune;
+            float v;
+            if ((v = ReworkSlider(new Rect(x, y, iw, slider), ui, "날려 보내기 최대 (FlyMax)", t.FlyMax, 0.5f, 4f, "0.00")) != t.FlyMax) t.FlyMax = Snap(v, 0.05f);
+            y += slider;
+            if ((v = ReworkSlider(new Rect(x, y, iw, slider), ui, "눕는 시간 최대 배수 (DownMax)", t.DownMax, 0.5f, 4f, "0.00")) != t.DownMax) t.DownMax = Snap(v, 0.05f);
+            y += slider;
+            if ((v = ReworkSlider(new Rect(x, y, iw, slider), ui, "궁극기 초당 충전 (UltPerSecond)", t.UltPerSecond, 0f, 5f, "0.00")) != t.UltPerSecond) t.UltPerSecond = Snap(v, 0.05f);
+            y += slider;
+            if ((v = ReworkSlider(new Rect(x, y, iw, slider), ui, "판이 두는 간격 초 (MoveEvery)", (float)t.MoveEvery, 5f, 60f, "0")) != (float)t.MoveEvery) t.MoveEvery = Snap(v, 1f);
+            y += slider;
+            if ((v = ReworkSlider(new Rect(x, y, iw, slider), ui, "비숍 대각선 꺼짐 초 (BishopOut)", (float)t.BishopOut, 1f, 15f, "0.0")) != (float)t.BishopOut) t.BishopOut = Snap(v, 0.5f);
+        }
+
+        float ReworkSlider(Rect r, float ui, string name, float value, float min, float max, string format)
+        {
+            Text(new Rect(r.x, r.y, r.width, 16f * ui), name + "  " + value.ToString(format), bodyStyle, Mathf.RoundToInt(11 * ui), Parch, TextAnchor.MiddleLeft);
+            return GUI.HorizontalSlider(new Rect(r.x, r.y + 18f * ui, r.width, 12f * ui), value, min, max);
+        }
+
+        static float Snap(float value, float step) => step > 0f ? Mathf.Round(value / step) * step : value;
 
         void DevSetPiece(ulong id, PieceKind kind)
         {

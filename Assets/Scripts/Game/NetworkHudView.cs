@@ -960,10 +960,11 @@ namespace ChessFight.Game
             return wrapped.ToString();
         }
 
-        // R797: each mode's badge picture, or none for a mode without one.
+        // R797: each mode's badge picture, or none for a mode without one. JY-sword-rework: a version of Sword Fight has
+        // Sword Fight's (GameModes.CardKey).
         static Texture2D ModeLogo(string key)
         {
-            switch (key)
+            switch (GameModes.CardKey(key))
             {
                 case "kingrush": return Resources.Load<Texture2D>("Menu/ModeLogo_PawnRush");
                 case "swordfight": return Resources.Load<Texture2D>("Menu/ModeLogo_SwordFight");
@@ -1322,7 +1323,7 @@ namespace ChessFight.Game
             Show(roomTools, model.ShowRoomTools);
             if (roomCode != null) roomCode.text = model.RoomCode;
             Enable(fillRoom, model.CanFillRoom); Enable(clearRoomBots, model.CanClearRoomBots);
-            bool sword = model.ModeKey == GameModes.SwordFight.Key;
+            bool sword = GameModes.Sword(model.ModeKey);   // JY-sword-rework: any version of Sword Fight
             Show(testBots, model.ShowTestBots);
             matchPanel?.EnableInClassList("dummy-room", model.ShowTestBots);
             if (allyDummies != null) allyDummies.text = model.AllyDummies.ToString();
