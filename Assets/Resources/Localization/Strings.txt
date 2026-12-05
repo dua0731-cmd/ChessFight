@@ -202,7 +202,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 # --- NetworkHudView.cs: GameModes' names, taglines and summaries (Core/GameModes.cs data, wrapped where shown)
 팀 레이스	Team Race	团队竞速	Командная гонка
 대난투	Brawl	大乱斗	Потасовка
-장애물 구간과 미니게임을 지나 작전 회의실의 골에 팀 과반이 먼저 서면 승리	Get through obstacle sections and mini-games; the first team with most of its players on the war room goal wins	穿过障碍区和小游戏，率先让过半队员站上作战会议室终点的队伍获胜	Пройдите участки с препятствиями и мини-игры; побеждает команда, большинство которой первым встанет на цель в штабном зале
+밀치고 붙잡으며 장애물을 넘어, 결승점에 팀 과반이 먼저 서면 승리	Shove and grab your way past the obstacles; the first team to get most of its players onto the finish wins	推挤、抓住对手，越过重重障碍，率先让过半队员站上终点的队伍获胜	Толкайте и хватайте соперников на пути через препятствия; побеждает команда, большинство которой первым встанет на финиш
 상대를 판 밖으로 떨어뜨리면 1점, 먼저 10점	Knock rivals off the board for 1 point each; first to 10 wins	把对手打出棋盘得 1 分，先得 10 分者获胜	Сбросьте соперника с доски - 1 очко; побеждает первый, кто наберёт 10
 # --- NetworkHudView.Tabs.cs
 팀 색으로 보기	Show team colors	以队伍颜色显示	Цвета команд
@@ -465,6 +465,7 @@ Steam 검색 실패. 다시 시도합니다...	Steam search failed. Retrying...	
 파티장이 나갔습니다. 매칭이 취소되었습니다.	The party leader left. Matchmaking was canceled.	队长已离开。匹配已取消。	Лидер группы вышел. Подбор отменён.
 파티 구성이 바뀌어 매칭을 취소했습니다.	The party changed, so matchmaking was canceled.	小队成员发生变化，匹配已取消。	Состав группы изменился, подбор отменён.
 파티원이 취소했습니다.	A party member canceled.	队友取消了匹配。	Участник группы отменил подбор.
+파티원이 경기에 들어가지 못해 매칭을 멈췄습니다.	A party member couldn't get into the match, so matchmaking stopped.	有队友未能进入比赛，匹配已停止。	Участник группы не смог попасть в матч, поиск матча остановлен.
 파티 준비 완료. 파티장을 기다리는 중.	Party ready. Waiting for the party leader.	小队已就绪。正在等待队长。	Группа готова. Ждём лидера группы.
 파티가 매칭 중입니다. 매칭이 끝나면 파티에 다시 합류합니다.	Your party is in matchmaking. You'll rejoin it when matchmaking ends.	队伍正在匹配中。匹配结束后你将重新加入队伍。	Ваша группа ищет матч. Вы вернётесь в неё, когда поиск завершится.
 파티원들이 아직 경기 중입니다. 경기가 끝나면 파티로 다시 모입니다.	Party members are still in a match. The party regroups when it ends.	队友仍在比赛中。比赛结束后将重新集结为小队。	Участники группы ещё в матче. Группа соберётся снова после его окончания.
@@ -513,6 +514,7 @@ PC 성능 1등인 {0} 님의 PC가 물리 계산을 맡았습니다.	{0} has the
 파티원이 아직 경기 중입니다. 경기가 끝나고 돌아오면 다시 시작하세요.	A party member is still in a match. Start again once they're back.	队友仍在比赛中。等他们回来后再开始。	Участник группы ещё в матче. Начните снова, когда он вернётся.
 진행 중인 경기가 있어요. 그 경기로 돌아가거나 끝날 때까지 다른 경기는 할 수 없어요.	You have a match in progress. Go back to it, or wait for it to end, before playing another.	你有进行中的比赛。返回该比赛或等它结束前，无法进行其他比赛。	У вас есть незавершённый матч. Вернитесь в него или дождитесь его конца, прежде чем играть другой.
 봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 테스트 방을 만드세요.	A party with bots can't join public matchmaking. Remove the bots or make a test room.	含机器人的小队无法进入公开匹配。请移除机器人或创建测试房间。	Группа с ботами не может участвовать в открытом подборе. Уберите ботов или создайте тестовую комнату.
+소드 파이트 매칭은 {0}명까지인 파티만 할 수 있습니다.	Sword Fight matchmaking is only for parties of up to {0}.	剑斗匹配仅限{0}人及以下的小队。	Поиск матча в Бое на мечах — только для групп до {0} человек.
 방장이 방에서 내보냈습니다.	The host removed you from the room.	房主已将你移出房间。	Хост удалил вас из комнаты.
 그 경기에는 돌아갈 수 없습니다(경기가 끝났거나 이 계정이 시작 멤버가 아닙니다).	You can't return to that match (it has ended, or this account wasn't in it at the start).	无法返回该比赛（比赛已结束，或此账号不是开局成员）。	Вернуться в этот матч нельзя (он окончен или этот аккаунт не участвовал в нём с начала).
 # --- Assets/Scripts/Network/SteamRoute.cs
@@ -532,7 +534,7 @@ Steam이 이 계정의 음성을 막았어요.	Steam has blocked voice chat for 
 방해	Sabotage	干扰	Саботаж
 판 축소	Shrinking board	棋盘缩小	Сужение доски
 두 걸음으로 넘어진 팀원에게 닿으면 바로 일으켜요. 둘 다 1.5초 동안 빨라져요.	Reach a fallen teammate with your double step to help them up at once. You both get faster for 1.5 seconds.	用双步冲刺碰到倒地的队友即可立刻扶起。两人都会加速 1.5 秒。	Коснитесь упавшего союзника двойным шагом — он сразу встанет. Вы оба ускоритесь на 1,5 секунды.
-1등 혼자로는 못 이겨요. 우리 팀 {0}명이 먼저 작전 회의실의 골에 서야 해요.	Finishing first alone won't win it. {0} of your team must stand on the war room goal first.	只有一人第一个到达赢不了。我方需要 {0} 人先站上作战会议室的终点。	Одного первого места мало. На цели в штабе первыми должны встать игроки вашей команды: {0}.
+1등 혼자로는 못 이겨요. 우리 팀 {0}명이 먼저 결승점에 서야 해요.	Finishing first alone won't win it. {0} of your team must stand on the finish first.	只有一人第一个到达赢不了。我方需要 {0} 人先站上终点。	Одного первого места мало. На финиш первыми должны встать игроки вашей команды: {0}.
 판마다 장애물 구간과 미니게임이 새로 골라져요. 한 판의 구성은 모두에게 똑같아요.	Every match draws new obstacle sections and mini-games. The lineup is the same for everyone in it.	每场比赛都会重新抽选障碍区和小游戏。同一场比赛中所有人的组合相同。	В каждом матче заново выбираются участки с препятствиями и мини-игры. Набор одинаков для всех участников.
 줄눈이 보이는 돌 블록 벽은 오를 수 있어요. 매끈한 벽은 못 올라가요.	You can climb stone block walls with visible joints. Smooth walls can't be climbed.	看得见砖缝的石块墙可以攀爬。光滑的墙爬不上去。	По каменным стенам с видимыми швами можно лазать. На гладкие стены не залезть.
 팀 문은 우리 팀 미니게임을 끝내야 열려요. 여럿이 같이 하면 훨씬 빨라요.	Your team's door opens once your team clears its mini-game. It goes much faster together.	完成我方的小游戏后，队伍之门才会打开。多人一起会快很多。	Дверь команды откроется, когда ваша команда пройдёт мини-игру. Вместе гораздо быстрее.
@@ -1101,12 +1103,10 @@ J 나이트의 길	J Knight's Path	J 骑士之路	J Путь коня
 백팀 출구	White team exit	白队出口	Выход белых
 흑팀 출구	Black team exit	黑队出口	Выход чёрных
 # ===== Sword Fight in the match (R752): SwordFightMatch.Hud, SteamSwordFightLink
-# --- RagdollLab/SwordFightMatch.Hud.cs (Sword Fight match HUD: stamps, score, caption, pick cards, end card)
+# --- RagdollLab/SwordFightMatch.Hud.cs (Sword Fight match HUD: stamps, pick cards; R1008 the score and the caption moved to SwordFightMatch.Glass.cs)
 {0} — 스스로	{0} — on their own	{0} — 自己掉落	{0} — сам
 {0} ← {1}의 {2}	{0} ← {1}'s {2}	{0} ← {1}的{2}	{0} ← {2} ({1})
 장외!	Ring out!	出界！	Вылет!
-{0} · 백팀 +1	{0} · White +1	{0} · 白队 +1	{0} · Белые +1
-{0} · 흑팀 +1	{0} · Black +1	{0} · 黑队 +1	{0} · Чёрные +1
 빼앗음!	Stolen!	夺取！	Отобрано!
 먼저 {0}점	First to {0}	先得 {0} 分	Первым до {0}
 4:00 종료	Full time	4:00 结束	Время вышло
@@ -1123,13 +1123,18 @@ J 나이트의 길	J Knight's Path	J 骑士之路	J Путь коня
 성벽 붕괴!	Wall Breaker!	城墙崩塌！	Сокрушитель стен!
 바닥째 무너진다	The floor caves in	连地面一起崩塌	Пол обрушивается
 시작!	Go!	开始！	Начали!
-{0:0.0}초 뒤 돌아온다	Back in {0:0.0} s	{0:0.0} 秒后回来	Возврат через {0:0.0} с
-{0} 그대로 돌아온다. 스킬 쿨타임도 이어진다	Back as the same {0}. Skill cooldowns keep running	以原来的{0}回来。技能冷却继续计算	Вернётесь той же фигурой: {0}. Перезарядка навыков продолжается
-{0:0.0}초	{0:0.0} s	{0:0.0} 秒	{0:0.0} с
+백팀 +1	White +1	白队 +1	Белые +1
+흑팀 +1	Black +1	黑队 +1	Чёрные +1
+# --- RagdollLab/SwordFightMatch.Glass.cs (R1008: the lobby-look HUD: fall log, skill slots, controls, the way back)
+스스로 떨어짐	Fell on their own	自己掉落	Упал сам
+베기	Slash	挥砍	Удар
+조준 뒤 발동	Aim, then cast	瞄准后发动	Прицел и применение
+떨어질 때	While falling	坠落时	При падении
+{0:0.0}초 뒤 돌아옵니다	Back in {0:0.0} s	{0:0.0} 秒后回来	Возврат через {0:0.0} с
+{0}로 돌아옵니다 · 재사용 대기시간은 그대로 흐릅니다	Back as the {0} · cooldowns keep running	以{0}回来 · 冷却时间照常计算	Возврат: {0} · перезарядка идёт
+{0}으로 돌아옵니다 · 재사용 대기시간은 그대로 흐릅니다	Back as the {0} · cooldowns keep running	以{0}回来 · 冷却时间照常计算	Возврат: {0} · перезарядка идёт
+# --- RagdollLab/SwordFightMatch.Hud.cs (pick cards)
 준비	ready	就绪	— к бою
-E 없음	E none	无 E	E нет
-대각선으로 부딪히면 넘어뜨린다. 둘째 걸음은 방향을 바꿀 수 있다	Bump diagonally to knock down. The second step can change direction	斜向撞上可击倒。第二步可以改变方向	Удар по диагонали сбивает с ног. Второй шаг может сменить направление
-좌클릭 베기 · F 조준 뒤 F 발동, 좌·우클릭 취소 · E는 떨어지기 시작할 때	Click: slash · F aims, F again casts, clicks cancel · E as you start to fall	左键挥砍 · 按 F 瞄准再按 F 发动，左/右键取消 · E 在开始坠落时使用	ЛКМ: удар · F — прицел, ещё F — применить, клики отменяют · E — когда начинаете падать
 시작 기물 고르기	Pick your starting piece	选择初始棋子	Выберите стартовую фигуру
 같은 팀 안에서는 겹치지 않아요	Teammates can't pick the same piece	同队内不能选相同的棋子	Союзники не могут выбрать одну фигуру
 {0} 고름	{0}'s pick	{0} 的选择	Выбор: {0}
@@ -1194,7 +1199,6 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 # --- Game/PracticeYardHud.cs, RagdollLab/PracticeYard/YardEagle.cs, NetworkHud.uxml (R870: the matchmaking practice yard - its screen, the eagles, the lobby card's button; 로비로 · 매칭 취소 · 상대를 찾는 중 are above)
 연습장 입장	Enter Practice Yard	进入练习场	На тренировочный двор
 연습장에서 파티 합류	Join Party in Practice Yard	在练习场与队伍会合	К группе на тренировочный двор
-파티장이 연습장에 입장하면 함께 이동합니다	You'll move to the Practice Yard when your party leader enters.	队长进入练习场时，你将一同前往。	Вы перейдёте на тренировочный двор вместе с лидером группы.
 파티와 나가기	Leave with Party	与队伍一起离开	Выйти вместе с группой
 연습장	Practice Yard	练习场	Тренировочный двор
 연습장에서 할 것	Things to do here	练习场玩法	Чем заняться
@@ -1330,3 +1334,16 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 메시지는 Steam 친구 채팅으로 전달됩니다	Messages are delivered through Steam chat	消息会通过 Steam 好友聊天发送	Сообщения доставляются через чат Steam
 지금은 이 친구에게 메시지를 보낼 수 없어요.	You can't message this friend right now.	现在无法给这位好友发消息。	Сейчас нельзя написать этому другу.
 {0}님의 메시지: {1}	{0}: {1}	{0}：{1}	{0}: {1}
+# --- Game/NetworkHudView.ModeSelect.cs, NetworkHud.uxml (R1009: the lobby's "게임 시작" and the mode screen it opens; GAME MODE · COMING SOON · ESC stay English, 게임 시작 · 방 생성 · 인원 · 선택됨 · 준비 중 · {0} 대 {1} · 연습장 · 연습장 입장 · 연습장에서 파티 합류 · 매칭 중 · 상대를 찾는 중 · 매칭 취소 are above)
+파티장이 고르는 중	Leader is choosing	队长正在选择	Лидер выбирает
+게임 모드 선택	Choose Game Mode	选择游戏模式	Выбор режима
+방 번호로 참가	Join with room code	用房间号加入	Войти по коду комнаты
+매칭 시작	Start Matchmaking	开始匹配	Начать поиск матча
+이전으로	Back	返回	Назад
+모드	Mode	模式	Режим
+인원 선택 없음	No size to pick	无需选择人数	Состав не выбирается
+방 만들기	Create Room	开设房间	Создать комнату
+인원을 고르세요	Choose team size	请选择人数	Выберите состав
+자유 연습	Free Practice	自由练习	Свободная тренировка
+스크림	Scrim	训练赛	Скрим
+연타	Mash	连点	Жми

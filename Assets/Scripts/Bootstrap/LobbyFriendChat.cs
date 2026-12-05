@@ -72,7 +72,7 @@ namespace ChessFight.Game
             hud.FriendChatAvailable = usable;
             if (window != null)
             {
-                window.Allowed = usable && hud.Tab == LobbyTab.Play;
+                window.Allowed = usable && hud.Tab == LobbyTab.Play && !hud.ModeSelectOpen;   // R1009: not over the mode screen
                 window.BesideFriends = hud.FriendsOpen;
                 window.BottomGap = hud.SideCardsBottom;   // R999: end over the mode and size plates
                 hud.ChattingWith = window.Friend;

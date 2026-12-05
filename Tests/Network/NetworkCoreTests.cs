@@ -3175,6 +3175,9 @@ public static class NetworkCoreTests
                 Check(MatchFormat.Allowed(3,false)&&MatchFormat.Allowed(6,false)&&!MatchFormat.Allowed(2,false)&&!MatchFormat.Allowed(7,false)&&MatchFormat.Allowed(1,true)&&!MatchFormat.Allowed(0,true),"what may be picked");
                 Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==3&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==3,"a party's size");
                 Check(MatchFormat.Room("")==6&&MatchFormat.Room("2")==2&&MatchFormat.Room("0")==6&&MatchFormat.Room("7")==6&&MatchFormat.Room("-1")==6&&MatchFormat.Format(4)=="4","a room's size as it says it");
+                // R1009: the lobby's mode screen - Pawn Rush offers 3 or 6 a side, Sword Fight plays 4 a side (never fewer than the party)
+                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{3,6})&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
+                Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
                 var r=new TeamReservations{Size=2}; Check(r.Size==2&&new TeamReservations().Size==TeamReservations.TeamSize&&new TeamReservations{Size=0}.Size==1&&new TeamReservations{Size=9}.Size==6,"the room's seats a side");
                 Reserve(r,1,2); Reserve(r,3,1); Check(r.Used(0)==2&&r.Used(1)==1&&!r.Ready,"two and one of two a side");
                 Check(!r.Reserve(4,104,"t4",new ulong[]{4,5},0,out _)&&r.Count==3,"a party of two went into a room with one seat left");
@@ -3184,6 +3187,38 @@ public static class NetworkCoreTests
                 var six=new TeamReservations(); Reserve(six,1,2); Reserve(six,3,1); Reserve(six,6,1); six.Reconcile(new HashSet<ulong>{1,2,3,6},1); Check(!six.Ready,"four in a room of twelve");
                 var kept=new TeamReservations{Size=2}; kept.Restore(r.Groups); Check(kept.Count==4&&kept.Used(0)==2&&kept.Used(1)==2,"a new host takes the books at the room's size");
                 var tight=new TeamReservations{Size=1}; tight.Restore(r.Groups); Check(tight.Used(0)<=1&&tight.Used(1)<=1,"a group that does not fit the size is dropped"); });
+            // R1011 (gap D of the 12-05 matchmaking load simulation; the user: "D는 규칙을 안바꾸는 개선을 해주고"): a room found by
+            // random matching moves whole parties across to seat one that fits neither side as it stands - never splitting
+            // a party - and says the largest party it can still seat ("fit"). The user: "소드 파이트는 4대4 고정".
+            Test("R1011: a random-matching room moves whole parties across to seat one that fits neither side; the largest party it seats; Sword Fight takes parties of up to four", () => {
+                // [3,1,1] v [1,1,1,1,1] at six a side: one seat a side, and a party of two.
+                TeamReservations Five(bool rebalance) { var t=new TeamReservations{Rebalance=rebalance}; Reserve(t,1,3); for (int id=4; id<=10; id++) Reserve(t,id,1); return t; }
+                var fixedSides=Five(false); var moving=Five(true);
+                Check(fixedSides.Used(0)==5&&fixedSides.Used(1)==5&&fixedSides.Find(1).Team==0&&fixedSides.Groups.Count(g=>g.Team==0)==3,"setup: [3,1,1] v [1,1,1,1,1]");
+                Check(fixedSides.MostThatFits==1&&moving.MostThatFits==2,"the largest party it seats: "+fixedSides.MostThatFits+" / "+moving.MostThatFits);
+                Check(!Reserve(fixedSides,11,2)&&fixedSides.Count==10,"a room that does not move parties took a party of two");
+                var before=moving.Groups.ToDictionary(g=>g.Leader,g=>g.Team);
+                Check(Reserve(moving,11,2)&&moving.Used(0)==6&&moving.Used(1)==6&&moving.Find(11).Team==moving.Find(12).Team,"the party of two did not sit down: "+moving.Used(0)+" v "+moving.Used(1));
+                var moved=moving.Groups.Where(g=>before.ContainsKey(g.Leader)&&before[g.Leader]!=g.Team).ToList();
+                Check(moved.Count==1&&moved[0].Members.Length==1&&moving.Find(1).Team==0,"one player of one, and nobody else, moves across: "+moved.Count);
+                Check(moving.Groups.All(g=>g.Members.All(id=>moving.Find(id).Team==g.Team)),"a party was split");
+                Check(moving.MostThatFits==0&&!Reserve(moving,13,1),"a full room seats nobody more");
+                // The fewest parties move, then the fewest people: [2,2,1] v [3,1] and three more - the one of one goes over.
+                var few=new TeamReservations{Rebalance=true}; Reserve(few,1,2); Reserve(few,3,3); Reserve(few,6,2); Reserve(few,8,1); Reserve(few,9,1);
+                Check(few.Used(0)==5&&few.Used(1)==4&&few.Find(3).Team==1,"setup: [2,2,1] v [3,1]: "+few.Used(0)+" v "+few.Used(1));
+                Check(Reserve(few,20,3)&&few.Used(0)==6&&few.Used(1)==6&&few.Find(20).Team==1&&few.Find(3).Team==1,"the party of three: "+few.Used(0)+" v "+few.Used(1));
+                // Never more than both sides have, nor a move no party fits: [3,2] v [3,2] has two seats but no one player
+                // to move, so it seats one more; nor with a side asked for (a room a player made puts bots where it is told).
+                var shy=new TeamReservations{Rebalance=true}; Reserve(shy,1,3); Reserve(shy,4,3); Reserve(shy,7,2); Reserve(shy,9,2);
+                Check(!Reserve(shy,20,3)&&!Reserve(shy,30,2)&&shy.Count==10&&shy.MostThatFits==1,"[3,2] v [3,2] took three or two, or says it fits "+shy.MostThatFits);
+                ulong host=500; var bots=new TeamReservations{Rebalance=true}; Reserve(bots,1,5); Reserve(bots,6,5);
+                Check(!bots.ReserveBots(host,new[]{BotIdentity.Id(host,0),BotIdentity.Id(host,1)},0,0,out _),"bots asked onto a side moved a party");
+                // A new host takes the moved books as they are.
+                var kept=new TeamReservations{Rebalance=true}; kept.Restore(moving.Groups); Check(kept.Used(0)==6&&kept.Used(1)==6&&kept.Count==12,"a new host lost a seat");
+                // Sword Fight's random matching: four a side, no party bigger than that (방 생성 still seats it: Fit).
+                Check(!MatchFormat.TooBig(GameModes.SwordFight.Key,4)&&MatchFormat.TooBig(GameModes.SwordFight.Key,5)&&MatchFormat.TooBig(GameModes.SwordFight.Key,6)
+                      &&!MatchFormat.TooBig(GameModes.KingRush.Key,6)&&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
+                Check(string.Format(MatchFormat.FixedSizeMessage,MatchFormat.Fixed(GameModes.SwordFight.Key))=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","the line a party too big reads"); });
             Test("JY-audience-hall: the ending map packs beside the other rules (bits 8-10) and pins the last slot alike in the round and the course table", () => {
                 for (int map=0; map<=PawnRushRules.MapLast; map++) {
                     var r=new PawnRushRules{Relief=1,After=2,EndingMap=map}; var back=PawnRushRules.Decode(r.Encode());

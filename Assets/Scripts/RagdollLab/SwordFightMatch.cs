@@ -124,6 +124,7 @@ namespace ChessFight.RagdollLab
             MatchNameplate.Hidden = false;
             if (slowing) Time.timeScale = 1f;
             DestroyBoardPictures();
+            DropGlass();   // R1008: the HUD's baked glass (SwordFightMatch.Glass.cs)
         }
 
         // ---------------------------------------------------------------- the round's start and its owners

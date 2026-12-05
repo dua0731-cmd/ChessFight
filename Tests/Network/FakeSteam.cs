@@ -38,7 +38,7 @@ namespace Steamworks
     public enum ELobbyType { k_ELobbyTypePublic, k_ELobbyTypePrivate, k_ELobbyTypeInvisible }
     public enum ELobbyComparison { k_ELobbyComparisonEqual }
     public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault }
-    public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess=1, k_EChatRoomEnterResponseFull=4 }
+    public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess=1, k_EChatRoomEnterResponseDoesntExist=2, k_EChatRoomEnterResponseNotAllowed=3, k_EChatRoomEnterResponseFull=4 }
     public enum EChatEntryType { k_EChatEntryTypeChatMsg }
     public enum EFriendFlags { k_EFriendFlagImmediate = 4 }
     public enum EPersonaState { k_EPersonaStateOffline, k_EPersonaStateOnline, k_EPersonaStateBusy, k_EPersonaStateAway }
@@ -138,7 +138,8 @@ namespace Steamworks
             {OwnerChanges.Remove(l.Id);if(l.Members.Contains(change.to))l.Owner=change.to;}
             // Room data that has reached the servers by now, in the order written: kept only from the room's owner.
             while(l.Writes.Count>0&&UnityEngine.Time.realtimeSinceStartup>=l.Writes[0].at)
-            {var w=l.Writes[0];l.Writes.RemoveAt(0);if(w.by==l.Owner)l.Data[w.key]=w.value;}
+            // R1011: a write of no value is a delete (DeleteLobbyData).
+            {var w=l.Writes[0];l.Writes.RemoveAt(0);if(w.by==l.Owner){if(w.value==null)l.Data.Remove(w.key);else l.Data[w.key]=w.value;}}
             return l;
         }
         public static SteamAPICall_t Create(ELobbyType type,int limit)
@@ -191,8 +192,29 @@ namespace Steamworks
         {
             var lobby=FakeSteam.Get(id);if(lobby==null)return "";
             // A writer reads its own value back before it has reached the servers.
-            for(int i=lobby.Writes.Count-1;i>=0;i--)if(lobby.Writes[i].by==FakeSteam.User&&lobby.Writes[i].key==key)return lobby.Writes[i].value;
+            for(int i=lobby.Writes.Count-1;i>=0;i--)if(lobby.Writes[i].by==FakeSteam.User&&lobby.Writes[i].key==key)return lobby.Writes[i].value??"";
             return lobby.Data.TryGetValue(key,out var value)?value:"";
+        }
+        // R1011: the room's data listed key by key, and a key's delete (the owner's only, on its way as SetLobbyData's
+        // writes are: a write of no value).
+        public static int GetLobbyDataCount(CSteamID id)=>View(id).Count;
+        public static bool GetLobbyDataByIndex(CSteamID id,int index,out string key,int keySize,out string value,int valueSize)
+        {var view=View(id);if(index<0||index>=view.Count){key=value="";return false;}key=view[index].Key;value=view[index].Value;return true;}
+        public static bool DeleteLobbyData(CSteamID id,string key)
+        {
+            var l=FakeSteam.Get(id);if(l==null||l.Owner!=FakeSteam.User)return false;
+            if(FakeSteam.DataDelay<=0){l.Data.Remove(key);return true;}
+            // "This will only send the data if the key existed."
+            if(!View(id).Exists(p=>p.Key==key))return true;
+            l.Writes.Add((FakeSteam.User,key,null,UnityEngine.Time.realtimeSinceStartup+FakeSteam.DataDelay));return true;
+        }
+        // The room's data as this user's Steam client holds it: what reached the servers, then its own writes on their way.
+        static List<KeyValuePair<string,string>> View(CSteamID id)
+        {
+            var l=FakeSteam.Get(id);if(l==null)return new List<KeyValuePair<string,string>>();
+            var data=new Dictionary<string,string>(l.Data);
+            foreach(var w in l.Writes)if(w.by==FakeSteam.User){if(w.value==null)data.Remove(w.key);else data[w.key]=w.value;}
+            return data.ToList();
         }
         public static bool SetLobbyData(CSteamID id,string key,string value)
         {
@@ -229,9 +251,17 @@ namespace Steamworks
         public static SteamAPICall_t CreateLobby(ELobbyType type,int limit)=>FakeSteam.Create(type,limit);
         public static SteamAPICall_t JoinLobby(CSteamID id)
         {
-            var l=FakeSteam.Get(id);bool ok=l!=null&&l.Joinable&&l.Members.Count<l.Limit&&!FakeSteam.Denied.Contains(FakeSteam.User);
-            if(ok&&!l.Members.Contains(FakeSteam.User))l.Members.Add(FakeSteam.User);
-            return FakeSteam.Result(new LobbyEnter_t{m_EChatRoomEnterResponse=(uint)(ok?EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess:EChatRoomEnterResponse.k_EChatRoomEnterResponseFull)});
+            // R1011: the answer says why - no such room, a player refused or a room shut to newcomers, or no free place
+            // (Full: what a party member following its leader tries again for a while, SteamSession.FollowAgain). Which
+            // answer real Steam gives a room shut with SetLobbyJoinable is not checked; the game treats every one but
+            // Full alike.
+            var l=FakeSteam.Get(id);
+            var answer=l==null?EChatRoomEnterResponse.k_EChatRoomEnterResponseDoesntExist
+                :FakeSteam.Denied.Contains(FakeSteam.User)||!l.Joinable?EChatRoomEnterResponse.k_EChatRoomEnterResponseNotAllowed
+                :l.Members.Count>=l.Limit?EChatRoomEnterResponse.k_EChatRoomEnterResponseFull
+                :EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess;
+            if(answer==EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess&&!l.Members.Contains(FakeSteam.User))l.Members.Add(FakeSteam.User);
+            return FakeSteam.Result(new LobbyEnter_t{m_EChatRoomEnterResponse=(uint)answer});
         }
         public static void LeaveLobby(CSteamID id) {var l=FakeSteam.Get(id);if(l==null)return;l.Members.Remove(FakeSteam.User);if(l.Owner==FakeSteam.User)l.Owner=l.Members.FirstOrDefault();if(l.Members.Count==0)FakeSteam.Lobbies.Remove(l.Id);}
         public static void AddRequestLobbyListStringFilter(string key,string value,ELobbyComparison comparison)=>FakeSteam.Filters[key]=value;

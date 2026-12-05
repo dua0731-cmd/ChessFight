@@ -15,13 +15,19 @@ namespace ChessFight.Game
     // leader calls the party in - the lobby goes as soon as nothing is in the way (FollowYard). A member that went back
     // to the lobby on its own has "파티가 있는 연습장으로" to go back to its party; any other member only reads that it goes
     // with its leader.
+    //
+    // R1009 (the user 12-05): the leader's way in is the lobby's mode screen - its 연습장 card, matching or not, the screen
+    // staying open over the matching it started ("매칭 시작을 눌러도 게임 모드 선택 창에 그대로 남아 있고 여기서 연습장을
+    // 가는 구조로"). The matching card has no yard row any more ("상대를 찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는
+    // 빼줘"): no button, no member's line; a member whose party is in the yard without it while idle has the lobby's
+    // button (연습장에서 파티 합류).
     public sealed partial class LobbyBootstrap
     {
         bool enteringYard;
 
         bool YardTravel => PracticeYard.Available && session.Online && !SceneTransition.Busy && !NameScreen.Showing;
 
-        // The button on the matching card: the leader's 미니게임 둘러보기 or a member's 파티가 있는 연습장으로.
+        // The yard may be gone to now: the leader (the mode screen's 연습장 card) or a member back in the lobby on its own.
         bool YardOffered
         {
             get
@@ -33,10 +39,6 @@ namespace ChessFight.Game
         }
 
         string YardLabel => session.YardOfferNow == SteamSession.YardOffer.JoinParty ? Loc.T("연습장에서 파티 합류") : Loc.T("연습장 입장");
-
-        // A member while its party is not in the yard: the line in place of the button.
-        string YardHint => PracticeYard.Available && session.Online && session.YardOfferNow == SteamSession.YardOffer.WithLeader
-            ? Loc.T("파티장이 연습장에 입장하면 함께 이동합니다") : "";
 
         // Back from the yard while still matching: the clock goes on from when the matching began, not from 00:00.
         void Start()
@@ -50,10 +52,13 @@ namespace ChessFight.Game
             PracticeYard.MatchingSince = model.Busy && busySince >= 0f ? busySince : -1f;
         }
 
+        // R1009: also the mode screen's 연습장 card (no matching needed) and a member's lobby button while its party is
+        // in the yard without it.
         void OnBrowseYard()
         {
+            bool matching = session.Busy;
             if (!YardOffered || !session.GoToYard()) return;
-            EnterYard("[ChessFight] 매칭 중 연습장으로 갑니다.");
+            EnterYard(matching ? "[ChessFight] 매칭 중 연습장으로 갑니다." : "[ChessFight] 매칭 없이 연습장으로 갑니다.");
         }
 
         // R918: the session has this PC in the yard (its party's leader called the party in): the lobby takes it there

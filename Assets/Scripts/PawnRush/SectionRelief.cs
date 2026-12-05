@@ -132,7 +132,6 @@ namespace ChessFight.PawnRush
         static SectionReliefNotice current;
         string line = "";
         float until = -1f;
-        GUIStyle style;
 
         public static void Show(string sectionName)
         {
@@ -145,21 +144,25 @@ namespace ChessFight.PawnRush
             current.until = Time.unscaledTime + Seconds;
         }
 
+        // R1010 (the Pawn Rush HUD canvas "A안 3차"): the lobby's glass box, as wide as its words, under the standings
+        // strip; a soft green edge on its left still says "easier".
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || Time.unscaledTime > until || LoadingScreenView.Showing) return;
-            float unit = Screen.height / 1080f;
-            if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, richText = false };
-            style.fontSize = Mathf.Max(11, Mathf.RoundToInt(24f * unit));
+            float s = HudGlass.Scale;
             float left = until - Time.unscaledTime, alpha = Mathf.Clamp01(left / .6f) * Mathf.Clamp01((Seconds - left) / .3f);
-            var box = new Rect(Screen.width * .5f - 430f * unit, 150f * unit, 860f * unit, 52f * unit);
+            float size = 16f * s, need = HudGlass.Width(line, HudGlass.Body, size, true) + 48f * s;
+            float width = Mathf.Min(need, Screen.width - 16f), h = 36f * s;
+            if (need > width) size *= width / need;
+            float top = Mathf.Max(100f * s, PawnRushStandingsHud.Showing ? PawnRushStandingsHud.Bottom + 10f * s : 0f);
+            var box = new Rect((Screen.width - width) * .5f, top, width, h);
             var was = GUI.color;
-            GUI.color = new Color(.06f, .08f, .05f, .8f * alpha);
-            GUI.DrawTexture(box, Texture2D.whiteTexture);
-            GUI.color = new Color(.55f, .9f, .6f, alpha);
-            GUI.DrawTexture(new Rect(box.x, box.y, 5f * unit, box.height), Texture2D.whiteTexture);
-            GUI.color = new Color(.92f, 1f, .9f, alpha);
-            GUI.Label(box, line, style);
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            HudGlass.Shadow(box, s, 6f, 2f, .35f);
+            HudGlass.Box(box, s);
+            float edge = Mathf.Max(1f, s);
+            HudGlass.Round(new Rect(box.x + edge, box.y + edge, 4f * s, h - 2f * edge), new Color(.55f, .9f, .6f), 0f);
+            HudGlass.Text(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), line, HudGlass.Body, size, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
             GUI.color = was;
         }
     }

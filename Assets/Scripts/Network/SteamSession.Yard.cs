@@ -33,6 +33,8 @@ namespace ChessFight.Network
     //   best machine left. One that simulates and leaves says "soon" first and goes YardRoom.HandOverSeconds later.
     //   Steam runs one lobby search at a time (a new one cancels the older, whose answer never comes): the match's search
     //   and the yard's take turns (Listing).
+    //   R1009 (the user 12-05): players not matching go in too (the mode screen's 연습장 card, or following their
+    //   leader's call) and meet the matching ones in the same rooms; they stay until they go out themselves (yardVisit).
     public sealed partial class SteamSession
     {
         // What the lobby's matching card offers for the yard: nothing; 미니게임 둘러보기 (the party's leader, or a player
@@ -86,16 +88,33 @@ namespace ChessFight.Network
 
         // Whether this PC's matching is one the yard waits on: a random match looked for or waited for (in its match
         // room or before one), not started, not a room a player made, not left on its own (WaitingForParty), not a way
-        // back into a match it left.
-        bool YardMatching => Online && Party != 0 && Busy && !Started && !WaitingForParty && !JoiningLive && !rejoining && !CanRejoin
-                             && !(IsLeader ? privateRoom : Match != 0 && privateRoom);
+        // back into a match it left. R1009: also the lobby's, whose mode screen stays open over such a matching.
+        public bool YardMatching => Online && Party != 0 && Busy && !Started && !WaitingForParty && !JoiningLive && !rejoining && !CanRejoin
+                                    && !(IsLeader ? privateRoom : Match != 0 && privateRoom);
 
-        // The matching as the yard goes by it: over only once it has looked so for YardRoom.EndedFor (R908), or at once
-        // when its match has started.
+        // R1009 (the user 12-05: "매칭을 안돌린 사람이랑 매칭 돌린 사람도 같이 들어 올 수 있게"): a player that is not matching
+        // goes into the yard as well - the lobby's mode screen has a 연습장 card - into the same yard rooms as the matching
+        // ones (the same search, the same call for its party). Such a visit lasts until the player goes out itself (or a
+        // match, a room of its own, a way back into a match or Steam gone takes it), matching or not meanwhile - its
+        // leader may start a matching from the lobby while it waits. A player that went in matching goes back once that
+        // matching ends without a match, as before (R918).
+        bool yardVisit;
+        // Free to visit the yard: online, in its party (a player alone leads one), nothing under way - no matching, no
+        // match room, no match to go back into.
+        bool YardIdle => Online && Party != 0 && !Busy && !Started && !JoiningLive && !rejoining && !CanRejoin;
+        // May go into the yard now: matching, or free to visit.
+        bool YardCanGo => YardMatching || YardIdle;
+        // May stay in the yard now: matching, or on a visit while free.
+        bool YardAllowed => YardMatching || (yardVisit && YardIdle);
+        // This PC is in the yard (or on its way) without having gone in matching (R1009), for the tests and the log.
+        public bool YardVisit => yardWanted && yardVisit;
+
+        // The matching (R1009: or the visit) as the yard goes by it: over only once it has looked so for YardRoom.EndedFor
+        // (R908), or at once when its match has started.
         float yardIdleSince = -1;
         bool SteadyMatching(float now)
         {
-            if (YardMatching) { yardIdleSince = -1; return true; }
+            if (YardAllowed) { yardIdleSince = -1; return true; }
             if (Started) return false;
             if (yardIdleSince < 0) yardIdleSince = now;
             return now - yardIdleSince < YardRoom.EndedFor;
@@ -118,7 +137,7 @@ namespace ChessFight.Network
         {
             get
             {
-                if (!YardMatching || yardWanted) return YardOffer.None;
+                if (!YardCanGo || yardWanted) return YardOffer.None;   // R1009: matching or not
                 if (IsLeader) return YardOffer.Browse;
                 return PartyYard != 0 ? YardOffer.JoinParty : YardOffer.WithLeader;
             }
@@ -139,6 +158,7 @@ namespace ChessFight.Network
             var offer = YardOfferNow;
             if (offer != YardOffer.Browse && offer != YardOffer.JoinParty) return false;
             yardWanted = true;
+            yardVisit = !YardMatching;   // R1009: gone in without a matching - it stays once one ends
             yardBye = yardRelocate = false; yardLeaveAt = -1; yardFailed = 0;
             if (offer == YardOffer.Browse)
             {
@@ -167,7 +187,7 @@ namespace ChessFight.Network
         public void LeaveYard(bool withParty)
         {
             if (!yardWanted) return;
-            yardWanted = false;
+            yardWanted = yardVisit = false;
             bool all = withParty && IsLeader && Party != 0;
             if (all && Data(Party, "yard") != "") Set(Party, "yard", "");
             if (!IsLeader) yardCallSeen = Data(Party, "yard");
@@ -200,13 +220,17 @@ namespace ChessFight.Network
             bool matching = SteadyMatching(now);
             if (yardWanted && !matching)
             {
-                yardWanted = false;
-                YardDiagnose(Started ? "경기를 찾아 연습장을 떠남" : $"매칭이 끝나 연습장을 떠남 (찾는 중 {Searching} · 방 {Match} · 파티 길 {Route(Party)})");
+                YardDiagnose(Started ? "경기를 찾아 연습장을 떠남"
+                    : yardVisit ? $"연습장에 머물 수 없어 떠남 (Steam {Online} · 방 {Match} · 파티 길 {Route(Party)})"
+                    : $"매칭이 끝나 연습장을 떠남 (찾는 중 {Searching} · 방 {Match} · 파티 길 {Route(Party)})");
+                yardWanted = yardVisit = false;
             }
+            // R1009: who may go in now - matching, or free to visit - for the leader's call and a member's following.
+            bool canGo = matching || YardCanGo;
             if (Party != 0)
             {
-                if (IsLeader) LeadYard(now, matching);
-                else { yardLeading = 0; FollowYard(now, matching); }
+                if (IsLeader) LeadYard(now, canGo);
+                else { yardLeading = 0; FollowYard(now, canGo); }
             }
             if (yardWanted)
             {
@@ -235,18 +259,21 @@ namespace ChessFight.Network
         }
 
         // The leader: the party's call names the yard it is in; a member that could not get in moves the party; out of
-        // the yard itself, the call stands while some of the party is still there.
-        void LeadYard(float now, bool matching)
+        // the yard itself, the call stands while some of the party is still there. R1009: `canGo` - the leader could be
+        // in the yard now (matching, or free to visit): a matching ended no longer clears the call by itself, as members on
+        // a visit stay; those that went in matching come out with their own matching's end, and the call goes once none
+        // of the party is left in the yard.
+        void LeadYard(float now, bool canGo)
         {
             AdoptCall();
             string call = Data(Party, "yard");
             YardRoom.ParseCall(call, out ulong called, out _);
             if (!yardWanted)
             {
-                if (call != "" && (!matching || (now - yardCalledAt > 3f && !PartyInYard(called))))
+                if (call != "" && (!canGo || (now - yardCalledAt > 3f && !PartyInYard(called))))
                 {
                     Set(Party, "yard", "");
-                    YardDiagnose(matching ? "파티원이 아무도 연습장에 없어 부르기를 지움" : "매칭이 끝나 파티의 연습장 부르기를 지움");
+                    YardDiagnose(canGo ? "파티원이 아무도 연습장에 없어 부르기를 지움" : "파티장이 연습장에 갈 수 없는 상태라 파티의 연습장 부르기를 지움");
                 }
                 return;
             }
@@ -277,8 +304,9 @@ namespace ChessFight.Network
             yardCall = Math.Max(yardCall, number);
         }
 
-        // A member: the leader's call.
-        void FollowYard(float now, bool matching)
+        // A member: the leader's call. R1009: `canGo` - matching, or free to visit (a member not matching follows a call
+        // too, and stays as a visit).
+        void FollowYard(float now, bool canGo)
         {
             // A new party: its call so far is not this PC's to follow (only a new one is).
             if (yardCallParty != Party) { yardCallParty = Party; yardCallSeen = Data(Party, "yard"); }
@@ -291,11 +319,15 @@ namespace ChessFight.Network
                 YardRoom.ParseCall(before, out ulong was, out int wasNumber);
                 if (room == 0)
                 {
-                    if (yardWanted) { yardWanted = false; YardDiagnose("파티장이 파티와 함께 연습장을 나가 같이 나감"); }
+                    if (yardWanted) { yardWanted = yardVisit = false; YardDiagnose("파티장이 파티와 함께 연습장을 나가 같이 나감"); }
                 }
                 else if (number != wasNumber)
                 {
-                    if (matching && !yardWanted) { yardWanted = true; yardTarget = room; yardFailed = 0; yardBye = false; yardLeaveAt = -1; YardDiagnose("파티장을 따라 연습장으로 감"); }
+                    if (canGo && !yardWanted)
+                    {
+                        yardWanted = true; yardVisit = !YardMatching; yardTarget = room; yardFailed = 0; yardBye = false; yardLeaveAt = -1;
+                        YardDiagnose(yardVisit ? "파티장을 따라 연습장으로 감 (매칭 없이)" : "파티장을 따라 연습장으로 감");
+                    }
                     else if (yardWanted && room != was) { yardTarget = room; yardFailed = 0; }
                 }
                 else if (yardWanted && room != was) { yardTarget = room; yardFailed = 0; YardDiagnose("파티를 따라 다른 연습장 방으로 옮김"); }
@@ -490,7 +522,8 @@ namespace ChessFight.Network
             return YardRoom.Fits(inRoom.Count, held, coming);
         }
 
-        // The members the leader takes along: every one that is matching on a new call; on a move only those in the yard.
+        // The members the leader takes along: every one on a new call (R1009: matching or not - one not free to come lets
+        // its held seat lapse); on a move only those in the yard.
         IEnumerable<ulong> ComingMembers() =>
             PartyMembers.Where(id => id != Self && !BotIdentity.IsBot(id) && (yardExpectAll || MemberData(Party, id, "yroom") != ""));
 
@@ -633,7 +666,7 @@ namespace ChessFight.Network
         // The game closes: out of the yard's room as well.
         void LeaveYardForGood()
         {
-            yardWanted = false;
+            yardWanted = yardVisit = false;
             if (yardPending) { yardGeneration++; yardPending = false; }
             if (Yard != 0) LeaveYardRoom("게임 종료");
         }

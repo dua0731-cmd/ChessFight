@@ -74,7 +74,7 @@ namespace ChessFight.Game
             Tabbed(LobbyTab.Record, "tab-record");
             Tabbed(LobbyTab.Rank, "tab-rank");
             // What only the play tab shows.
-            foreach (var name in new[] { "lineup", "mode-rail" }) root.Q(name)?.AddToClassList("play-only");
+            root.Q("lineup")?.AddToClassList("play-only");   // (R1009: the mode rail that was here is gone)
             root.Q(className: "bottom-right")?.AddToClassList("play-only");
 
             // The pages go under the top bar and every window (they come after in the tree), over the lineup's layer.
@@ -129,7 +129,7 @@ namespace ChessFight.Game
             }
             if (away)
             {
-                SetRail(false);
+                CloseModeSelect(false);   // R1009
                 CloseVoiceMenu();
                 Close(partyPanel);
                 Close(friendsPanel);

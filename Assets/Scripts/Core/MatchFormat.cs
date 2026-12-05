@@ -7,7 +7,9 @@ namespace ChessFight.Network
     // leader picks it beside the mode (party data "size"); matchmaking only pairs parties that picked the same one (room
     // data "size", a search filter), the room seats that many a side and starts the moment it is full.
     //
-    // A room a player made is not one of these: it seats TeamReservations.TeamSize a side and its manager starts it.
+    // A room a player made is not one of these: its manager starts it with two or more in. It seats what its maker picked
+    // on the lobby's 방 생성 card (R1009, the user 12-05: "친구끼리 6대6을 할 수도 있고 4대4 이런식으로 다양하게" - Smallest
+    // to Largest, never under the party), or TeamReservations.TeamSize a side when it does not say.
     // Core: no Unity, no Steam.
     public static class MatchFormat
     {
@@ -28,6 +30,32 @@ namespace ChessFight.Network
         }
 
         public static bool Allowed(int size, bool testRules) => size >= Least(testRules) && size <= Largest;
+
+        // R1009 (the lobby's mode screen as the 12-05 proposal draws it; the user: "제안서대로 두 칸", "소드 파이트는 4대4
+        // 고정 글씨 띄우지 마"): the sizes that screen offers for a mode. Pawn Rush: three or six a side. Sword Fight: four
+        // a side, picked with the mode and never shown. A mode not named here offers what Sizes does.
+        public const int SwordFightSize = 4;
+
+        public static int[] Picks(string mode, bool testRules) =>
+            GameModes.PawnRush(mode) ? new[] { Smallest, Largest }
+            : Fixed(mode) > 0 ? new[] { Fixed(mode) }
+            : Sizes(testRules);
+
+        // The one size a mode plays at, picked with the mode; 0 for a mode whose leader picks it.
+        public static int Fixed(string mode) => mode == GameModes.SwordFight.Key ? SwordFightSize : 0;
+
+        // R1011 (the user 12-05: "소드 파이트는 4대4 고정"): random matching takes no party (with its bots) bigger than a side
+        // of the one size its mode plays at - a party is never split. 방 생성 still seats it (Fit).
+        public static bool TooBig(string mode, int members) => Fixed(mode) > 0 && members > Fixed(mode);
+        public const string FixedSizeMessage = "소드 파이트 매칭은 {0}명까지인 파티만 할 수 있습니다.";
+
+        // A pick for a party of `members` (with its bots): never fewer than that (a party is not split), never more
+        // than Largest.
+        public static int Fit(int size, int members)
+        {
+            if (size < members) size = members;
+            return size > Largest ? Largest : size;
+        }
 
         // What a party plays: what it picked, never fewer than it has members (a party is not split) and never fewer
         // than the rules allow. `fallback` is for a party that has not said (a moment after it is made).
