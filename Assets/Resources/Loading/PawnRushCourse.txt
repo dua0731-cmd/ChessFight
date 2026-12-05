@@ -23,3 +23,4 @@
 5	Final_AudienceHall_B_Cathedral	국왕 알현실 B · 대성당
 5	Final_AudienceHall_C_Rotunda	국왕 알현실 C · 원형 돔
 5	Final_AudienceHall_D_GiantThrone	국왕 알현실 D · 거인의 왕좌
+5	Final_AudienceHall_E_ThroneStair	국왕 알현실 E · 왕좌 계단

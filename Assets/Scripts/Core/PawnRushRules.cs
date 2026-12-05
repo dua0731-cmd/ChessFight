@@ -13,7 +13,7 @@ namespace ChessFight.Network
     //            opening GateDelay seconds later whether that team has cleared or not (option 4).
     //   EndingMap (JY-audience-hall, 11-21: "아예 이 구간을 여러개를 만들어보고 직접 플레이하며 비교해보려고 해") which
     //            audience hall the round ends in: drawn from the seed like any slot (as before), or one of the halls A
-    //            to D (the last slot's prefabs in their order). Bits 8-10: bits 5-7 are the skill lab's (JY-skill-lab:
+    //            to E (the last slot's prefabs in their order; E since 12-06). Bits 8-10: bits 5-7 are the skill lab's (JY-skill-lab:
     //            Skills, Hold), so the two branches' rules can be put together.
     //
     //   Skills   which skill plan the pieces play by (JY-skill-lab, 2026-11-19, the user: "프로토타입을 만들어보고, 다 직접
@@ -38,7 +38,8 @@ namespace ChessFight.Network
     {
         public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2;
         public const int AfterStraight = 0, AfterGather = 1, AfterDelay = 2;
-        public const int MapDrawn = 0, MapLast = 4;
+        // JY-ending-throne-hall (2026-12-06): hall E, the throne stair of JY's concept art, is the fifth (MapLast 5).
+        public const int MapDrawn = 0, MapLast = 5;
         public const int SkillsNow = 0, SkillsChessMoves = 1, SkillsTree = 2;
         // JY-skill-lab (2026-11-21, the skill system's X-판17, a must with the team's comeback ultimates): the crown
         // platform's majority wins at once (as before), or only after holding it PawnRushFinish.HoldSeconds.
@@ -76,7 +77,7 @@ namespace ChessFight.Network
         {
             new[] { "한 팀이 깨면", "끔", "두 팀이 깨면" },
             new[] { "바로 통과", "모여서 발판", "상대 문 20초 뒤" },
-            new[] { "무작위", "A 지금 초안", "B 대성당", "C 원형 돔", "D 거인의 왕좌" },
+            new[] { "무작위", "A 지금 초안", "B 대성당", "C 원형 돔", "D 거인의 왕좌", "E 왕좌 계단" },
         };
         // The panel's number of the ending map's setting (SectionPlaytest names the map by it).
         public const int MapSetting = 2;

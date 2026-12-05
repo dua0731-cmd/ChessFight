@@ -281,7 +281,10 @@ namespace ChessFight.Network
         //      "fit", what searches compare), any seated party moves into an older room it fits, used grant_ keys are
         //      deleted, a member that could not get in says so ("cancel" "fail:..."), Sword Fight is four a side in
         //      random matching. A v69 PC would neither read "fit" nor tell a failed member from one that cancelled.
-        public const string Protocol = "chessfight.dua0731.network.v70";
+        // JY-ending-throne-hall's builds (onto v70): hallE1 (2026-12-06): the last slot may draw hall E, the throne
+        //      stair of JY's concept art (ThroneHallSection), and the room rule "엔딩 맵" has it as its sixth choice
+        //      (rules bits 8-10 = 5). A v70 PC would draw another ending from the same seed.
+        public const string Protocol = "chessfight.dua0731.network.v70.hallE1";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
