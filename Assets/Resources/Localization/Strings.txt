@@ -1349,3 +1349,22 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 자유 연습	Free Practice	自由练习	Свободная тренировка
 스크림	Scrim	训练赛	Скрим
 연타	Mash	连点	Жми
+# --- Game/SettingsWindow.cs, Network/SteamPlayLogs.cs, Bootstrap/NetworkRuntime.cs (R1013: the play-log page of test builds, 게임플레이 → 플레이 로그; Steam 연결 시 사용 가능 is above)
+플레이 로그	Play logs	游戏日志	Журналы игры
+시험 빌드에만 있는 항목입니다	Test builds only	仅测试版本提供	Только в тестовых сборках
+내 로그를 받는 사람	Who receives my logs	接收我日志的玩家	Кто получает мои журналы
+같은 파티 · 경기 · 연습장에서 "다른 플레이어 로그 받기"를 켠 플레이어에게 이 PC의 플레이 로그가 자동으로 전송됩니다.	This PC's play logs are sent automatically to anyone in your party, match or Practice Yard who turned on "Receive other players' logs".	同一队伍、比赛或练习场中开启了“接收其他玩家日志”的玩家，会自动收到本机的游戏日志。	Журналы игры с этого ПК автоматически отправляются игрокам из вашей группы, матча или тренировочного двора, у которых включено «Получать журналы других игроков».
+다른 플레이어 로그 받기	Receive other players' logs	接收其他玩家日志	Получать журналы других игроков
+같은 파티 · 경기 · 연습장에 있는 다른 플레이어의 플레이 로그(Player.log와 폰 러쉬 구간 기록)를 이 PC로 받습니다. 받은 로그는 플레이어별 폴더에 저장됩니다.	Receives on this PC the play logs (Player.log and Pawn Rush section records) of other players in your party, match or Practice Yard. Logs are saved in a folder for each player.	在本机接收同一队伍、比赛或练习场中其他玩家的游戏日志（Player.log 与兵卒冲锋区段记录）。日志按玩家分文件夹保存。	Получает на этот ПК журналы игры (Player.log и записи участков «Пешечного рывка») других игроков из вашей группы, матча или тренировочного двора. Журналы сохраняются в отдельной папке для каждого игрока.
+받은 로그	Received logs	已接收的日志	Полученные журналы
+이번 실행에서 로그를 보낸 플레이어 수와 받은 양입니다.	How many players have sent logs since the game started, and how much.	本次运行中发送日志的玩家人数与接收量。	Сколько игроков прислали журналы с запуска игры и их общий объём.
+받은 로그 폴더	Logs folder	日志文件夹	Папка журналов
+열기	Open	打开	Открыть
+플레이어별 로그가 저장된 폴더를 엽니다.	Opens the folder where each player's logs are saved.	打开按玩家保存日志的文件夹。	Открывает папку, где сохранены журналы каждого игрока.
+폴더를 열 수 없습니다.	Couldn't open the folder.	无法打开文件夹。	Не удалось открыть папку.
+에디터에서는 보내지 않습니다	Not sent from the editor	编辑器中不发送	Из редактора не отправляются
+받는 사람 없음	Nobody	无人接收	Никто
+{0} · 보내는 중 · {1}	{0} · sending · {1}	{0} · 发送中 · {1}	{0} · отправка · {1}
+{0} · 모두 보냄 · {1}	{0} · all sent · {1}	{0} · 已全部发送 · {1}	{0} · всё отправлено · {1}
+아직 받은 로그 없음	No logs yet	尚未收到日志	Журналов пока нет
+{0}명 · {1}	{0} players · {1}	{0}人 · {1}	Игроков: {0} · {1}

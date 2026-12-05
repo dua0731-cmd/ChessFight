@@ -6301,6 +6301,239 @@ public static class NetworkCoreTests
                 Check(zh != null && zh.Contains("20") && ru != null && ru.Contains("20") && table.Refill(ru, "ru", "ko") == rule, "on to Chinese, Russian and back to Korean");
                 string vs = string.Format("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", 2);
                 Check(table.Refill(vs, "ko", "en") == string.Format(table.Get("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", "en"), 2), "one value used twice"); });
+            // R1013: the play-log share of test builds (Core PlayLogShare, Docs/Network/PLAY_LOGS.md).
+            Test("R1013 play logs: messages read back, and nothing else does", () => {
+                byte[] offer = PlayLogWire.Offer("20261207-213015-ab12_Player.log", 123456789012L, "트레푸스");
+                Check(PlayLogWire.TryRead(offer, offer.Length, out var o) && o.Type == PlayLogWire.TypeOffer && o.Key == "20261207-213015-ab12_Player.log"
+                      && o.Size == 123456789012L && o.Name == "트레푸스", "an offer");
+                byte[] want = PlayLogWire.Want("sections_20261207_213015.csv", 5L << 32);
+                Check(PlayLogWire.TryRead(want, want.Length, out var w) && w.Type == PlayLogWire.TypeWant && w.Offset == 5L << 32, "a want");
+                byte[] stop = PlayLogWire.Want("a.log", PlayLogWire.Stop);
+                Check(PlayLogWire.TryRead(stop, stop.Length, out var s) && s.Offset == PlayLogWire.Stop, "a stop");
+                var text = System.Text.Encoding.UTF8.GetBytes(string.Concat(Enumerable.Range(0, 1500).Select(i => "[ChessFight] 끊김 " + i + " · 0.12초\n")));
+                byte[] data = PlayLogWire.Data("a.log", 77, text, text.Length);
+                Check(data.Length < text.Length / 2, "log text goes deflated: " + data.Length + " of " + text.Length);
+                Check(PlayLogWire.TryRead(data, data.Length, out var d) && d.Type == PlayLogWire.TypeData && d.Offset == 77 && d.Raw.SequenceEqual(text), "a deflated piece back as it was");
+                var noise = new byte[1000];
+                new Random(5).NextBytes(noise);
+                byte[] plain = PlayLogWire.Data("a.log", 0, noise, noise.Length);
+                Check(plain.Length > noise.Length && PlayLogWire.TryRead(plain, plain.Length, out var p) && p.Raw.SequenceEqual(noise), "noise goes as it is");
+                byte[] empty = PlayLogWire.Data("a.log", 3, noise, 0);
+                Check(PlayLogWire.TryRead(empty, empty.Length, out var e) && e.Raw.Length == 0 && e.Offset == 3, "an empty piece");
+                Func<byte[], int, bool> reads = (b, n) => PlayLogWire.TryRead(b, n, out _);
+                var bad = (byte[])offer.Clone(); bad[0] = 0x43;
+                Check(!reads(bad, bad.Length), "another magic");
+                bad = (byte[])offer.Clone(); bad[1] = 2;
+                Check(!reads(bad, bad.Length), "another version");
+                Check(!reads(offer, offer.Length - 1) && !reads(data, data.Length - 1) && !reads(want, 3), "cut short");
+                var longer = offer.Concat(new byte[] { 0 }).ToArray();
+                Check(!reads(longer, longer.Length) && !reads(offer, offer.Length + 1), "one byte too many, a length past the buffer");
+                var evil = new List<byte> { PlayLogWire.Magic, PlayLogWire.Version, PlayLogWire.TypeWant, 6 };
+                evil.AddRange(System.Text.Encoding.ASCII.GetBytes("../a.b"));
+                evil.AddRange(new byte[8]);
+                Check(!reads(evil.ToArray(), evil.Count), "a key that leaves the folder");
+                // The piece's length sits after the header (4), the key "a.log" (5) and the offset (8).
+                const int countAt = 4 + 5 + 8;
+                var big = (byte[])plain.Clone(); big[countAt + 2] = 0x10;
+                Check(!reads(big, big.Length), "a piece longer than MaxPiece");
+                var lying = (byte[])data.Clone(); lying[countAt] = (byte)(lying[countAt] - 1);
+                Check(!reads(lying, lying.Length), "a piece that inflates to another length than it says");
+                bool threw = false;
+                try { PlayLogWire.Want("../x", 0); } catch (ArgumentException) { threw = true; }
+                Check(threw, "no message is made with a bad key"); });
+            Test("R1013 play logs: sessions, keys, folders and what a build offers", () => {
+                string session = PlayLogFiles.NewSession(new DateTime(2026, 12, 7, 21, 30, 15), new Random(1));
+                Check(System.Text.RegularExpressions.Regex.IsMatch(session, @"^20261207-213015-[0-9a-f]{4}$"), "a session: " + session);
+                string head = "Mono path[0] = 'C:/x'\nInitialize engine version: 6000.3.11f1\n" + PlayLogFiles.Marker + session + " · 1.0\n(Filename: x)\n";
+                Check(PlayLogFiles.FindSession(head) == session && PlayLogFiles.FindSession("Initialize engine") == null && PlayLogFiles.FindSession(null) == null, "the marker found");
+                string key = PlayLogFiles.LogKey(session);
+                Check(key == session + "_Player.log" && PlayLogFiles.ValidKey(key), "a log's key");
+                Check(PlayLogFiles.UnmarkedKey(new DateTime(2026, 12, 1, 23, 50, 0)) == "prev-20261201-235000_Player.log", "a log from before R1013");
+                Check(PlayLogFiles.ValidKey("sections_20261207_213015.csv") && PlayLogFiles.ValidKey(new string('a', 96)), "good keys");
+                foreach (var no in new[] { null, "", "../a.log", "a/b.log", "a\\b.log", "C:x.log", ".hidden", "a..b", "-a", new string('a', 97), "한글.log", "a b.log", "a\nb" })
+                    Check(!PlayLogFiles.ValidKey(no), "not a key: " + no);
+                Check(PlayLogFiles.Safe("트레푸스") == "트레푸스" && PlayLogFiles.Safe("a/b:c*?\"<>|d") == "a_b_c______d" && PlayLogFiles.Safe("   ") == "player"
+                      && PlayLogFiles.Safe(null) == "player" && PlayLogFiles.Safe("dots... ") == "dots" && PlayLogFiles.Safe(new string('x', 50)).Length == 32, "names made safe");
+                Check(PlayLogFiles.Folder("승규", 76561198000000001UL) == "승규 (76561198000000001)", "a player's folder");
+                var now = new DateTime(2026, 12, 7, 23, 0, 0);
+                var current = new PlayLogSource(key, System.IO.Path.Combine("x", "Player.log"));
+                var previous = new PlayLogSource(PlayLogFiles.LogKey("20261207-200000-0001"), System.IO.Path.Combine("x", "Player-prev.log"));
+                var csvs = new[]
+                {
+                    (System.IO.Path.Combine("d", "sections_20261207_220000.csv"), now.AddHours(-1)),
+                    (System.IO.Path.Combine("d", "sections_20261203_100000.csv"), now.AddDays(-4)),
+                    (System.IO.Path.Combine("d", "sections_20261207_210000.csv"), now.AddHours(-2)),
+                    (System.IO.Path.Combine("d", "bad name.csv"), now),
+                };
+                var picked = PlayLogFiles.Pick(current, previous, csvs, now);
+                Check(picked.Select(x => x.Key).SequenceEqual(new[] { key, previous.Key, "sections_20261207_210000.csv", "sections_20261207_220000.csv" }),
+                      "this run's log, the run before's, the young CSVs oldest first: " + string.Join(", ", picked.Select(x => x.Key)));
+                Check(PlayLogFiles.Pick(current, new PlayLogSource(key, System.IO.Path.Combine("x", "Player-prev.log")), null, now).Count == 1, "one key once");
+                Check(PlayLogFiles.SizeText(0) == "0 KB" && PlayLogFiles.SizeText(1) == "1 KB" && PlayLogFiles.SizeText(1536) == "2 KB"
+                      && PlayLogFiles.SizeText(1 << 20) == "1.0 MB" && PlayLogFiles.SizeText(13002342) == "12.4 MB", "sizes");
+                Check(!PlayLogPace.MaySend(PlayLogPace.Mode.Paused, 99f, 0) && !PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .1f, 0)
+                      && !PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .3f, 2000) && PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .3f, 0)
+                      && PlayLogPace.MaySend(PlayLogPace.Mode.Idle, 0f, 1 << 20), "the pace");
+                Check(PlayLogPace.Piece(PlayLogPace.Mode.Busy) == 16 * 1024 && PlayLogPace.Piece(PlayLogPace.Mode.Idle) == PlayLogWire.MaxPiece, "piece sizes"); });
+            Test("R1013 play logs: a log goes across in pieces, keeps up as it grows, goes on after a lost piece and with a new collector", () => {
+                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cf_r1012_" + Guid.NewGuid().ToString("N"));
+                System.IO.Directory.CreateDirectory(dir);
+                PlayLogSender sender = null;
+                PlayLogStore store = null;
+                try
+                {
+                    string log = System.IO.Path.Combine(dir, "Player.log");
+                    Action<int, int> write = (from, to) => {
+                        var sb = new System.Text.StringBuilder();
+                        for (int i = from; i < to; i++) sb.Append("[ChessFight] 줄 ").Append(i).Append(" · 끊김 0.12초 · 물리 담당 그대로\n");
+                        System.IO.File.AppendAllText(log, sb.ToString());
+                    };
+                    write(0, 12000);
+                    string key = PlayLogFiles.LogKey("20261207-213015-ab12");
+                    var sources = new List<PlayLogSource> { new PlayLogSource(key, log) };
+                    string root = System.IO.Path.Combine(dir, "PlayLogs");
+                    const ulong id = 76561198000000001UL;
+                    string dest = System.IO.Path.Combine(root, PlayLogFiles.Folder("트레푸스", id), key);
+                    // The collector keeps its file open for writing: read it shared.
+                    Func<string, byte[]> readShared = path => {
+                        using (var f = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete))
+                        {
+                            var b = new byte[f.Length];
+                            int n = 0;
+                            while (n < b.Length) { int r = f.Read(b, n, b.Length - n); if (r <= 0) break; n += r; }
+                            return b;
+                        }
+                    };
+                    store = new PlayLogStore(root);
+                    sender = new PlayLogSender("트레푸스");
+                    sender.Update(sources);
+                    float now = 0f;
+                    int pieces = 0, largest = 0;
+                    byte lastType = 0;
+                    // One exchange: the sender's next message, and the collector's answer back unless the message is lost.
+                    Func<PlayLogPace.Mode, int, bool, bool> step = (mode, queued, lose) => {
+                        byte[] sent = sender.Next(now, mode, queued);
+                        if (sent == null) return false;
+                        Check(PlayLogWire.TryRead(sent, sent.Length, out var m), "what the sender sends reads back");
+                        lastType = m.Type;
+                        if (m.Type == PlayLogWire.TypeData) { pieces++; largest = Math.Max(largest, m.Raw.Length); }
+                        if (lose) return true;
+                        byte[] answer = m.Type == PlayLogWire.TypeOffer ? store.Offer(id, m.Name, m.Key, m.Size)
+                                      : store.Data(id, "트레푸스", m.Key, m.Offset, m.Raw, m.Raw.Length, now);
+                        Check(answer != null && PlayLogWire.TryRead(answer, answer.Length, out var a) && a.Type == PlayLogWire.TypeWant, "the collector answers");
+                        PlayLogWire.TryRead(answer, answer.Length, out var back);
+                        sender.OnWant(back.Key, back.Offset);
+                        return true;
+                    };
+                    Check(!sender.CaughtUp, "not across before it is sent");
+                    // 1. In the lobby: big pieces until the collector has it all.
+                    for (int i = 0; i < 200 && !sender.CaughtUp; i++) { now += .01f; step(PlayLogPace.Mode.Idle, 0, false); }
+                    var all = System.IO.File.ReadAllBytes(log);
+                    Check(sender.CaughtUp && readShared(dest).SequenceEqual(all), "the whole log across");
+                    Check(pieces >= 3 && largest <= PlayLogWire.MaxPiece && sender.Delivered == all.Length,
+                          $"in pieces: {pieces}, the largest {largest}, delivered {sender.Delivered} of {all.Length}");
+                    // 2. In a match: the log grows, small pieces with a gap between them, none while Steam's queue is full.
+                    write(12000, 13000);
+                    sender.Update(sources);
+                    largest = 0;
+                    now += 1f;
+                    Check(step(PlayLogPace.Mode.Busy, 0, false) && lastType == PlayLogWire.TypeData, "a piece in a match");
+                    Check(!step(PlayLogPace.Mode.Busy, 0, false), "not again within BusyGap");
+                    now += .3f;
+                    Check(!step(PlayLogPace.Mode.Busy, 5000, false), "not while Steam's queue to the collector is full");
+                    Check(!step(PlayLogPace.Mode.Paused, 0, false), "nothing behind a loading screen");
+                    for (int i = 0; i < 400 && !sender.CaughtUp; i++) { now += .3f; step(PlayLogPace.Mode.Busy, 0, false); }
+                    Check(sender.CaughtUp && largest <= PlayLogPace.BusyPiece && readShared(dest).SequenceEqual(System.IO.File.ReadAllBytes(log)),
+                          "kept up in a match with small pieces: the largest " + largest);
+                    // 3. A piece lost on the way: nothing more until AnswerWait, then the sender asks again and goes on.
+                    write(13000, 14000);
+                    sender.Update(sources);
+                    now += 1f;
+                    Check(step(PlayLogPace.Mode.Idle, 0, true) && lastType == PlayLogWire.TypeData, "a piece sent and lost");
+                    now += 1f;
+                    Check(!step(PlayLogPace.Mode.Idle, 0, false), "waits for its answer");
+                    now += PlayLogPace.AnswerWait;
+                    Check(step(PlayLogPace.Mode.Idle, 0, false) && lastType == PlayLogWire.TypeOffer, "asks again where the collector stands");
+                    for (int i = 0; i < 200 && !sender.CaughtUp; i++) { now += .01f; step(PlayLogPace.Mode.Idle, 0, false); }
+                    Check(sender.CaughtUp && readShared(dest).SequenceEqual(System.IO.File.ReadAllBytes(log)), "goes on after the lost piece");
+                    // 4. The collector's game starts again: a new store finds the player's folder by the Steam ID and goes on there.
+                    store.Dispose();
+                    store = new PlayLogStore(root);
+                    long before = System.IO.File.ReadAllBytes(log).Length;
+                    write(14000, 14500);
+                    sender.Update(sources);
+                    for (int i = 0; i < 200 && !sender.CaughtUp; i++) { now += .01f; step(PlayLogPace.Mode.Idle, 0, false); }
+                    long grown = System.IO.File.ReadAllBytes(log).Length - before;
+                    Check(sender.CaughtUp && readShared(dest).SequenceEqual(System.IO.File.ReadAllBytes(log)), "a new collector goes on in the same file");
+                    Check(System.IO.Directory.GetDirectories(root).Length == 1 && store.PlayersThisRun == 1 && store.BytesThisRun == grown,
+                          $"one folder, and this run's count: {store.PlayersThisRun} players, {store.BytesThisRun} of {grown} bytes");
+                    // 5. A file that is gone is no longer offered.
+                    sender.Update(new List<PlayLogSource> { new PlayLogSource("gone.csv", System.IO.Path.Combine(dir, "gone.csv")) });
+                    Check(sender.Next(now + 99f, PlayLogPace.Mode.Idle, 0) == null && sender.CaughtUp, "nothing to send");
+                }
+                finally
+                {
+                    sender?.Dispose();
+                    store?.Dispose();
+                    try { System.IO.Directory.Delete(dir, true); } catch (Exception) { }
+                } });
+            Test("R1013 play logs: the collector writes only in its players' folders, within its limits, and copies its own logs", () => {
+                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cf_r1012_" + Guid.NewGuid().ToString("N"));
+                System.IO.Directory.CreateDirectory(dir);
+                PlayLogStore store = null;
+                PlayLogSender sender = null;
+                try
+                {
+                    string root = System.IO.Path.Combine(dir, "PlayLogs");
+                    store = new PlayLogStore(root);
+                    const ulong id = 76561198000000002UL;
+                    Func<byte[], PlayLogMessage> read = b => { PlayLogWire.TryRead(b, b.Length, out var m); return m; };
+                    foreach (var bad in new[] { "../evil.log", "..\\evil.log", "a/b.log", "C:evil.log", "" })
+                        Check(store.Offer(id, "x", bad, 10) == null && store.Data(id, "x", bad, 0, new byte[3], 3, 0f) == null, "no answer to a bad key: " + bad);
+                    Check(store.Offer(0, "x", "a.log", 10) == null && !System.IO.Directory.Exists(root), "nobody's, and nothing written");
+                    var bytes = System.Text.Encoding.UTF8.GetBytes("hello\n");
+                    Check(read(store.Offer(id, "성한/PC", "a.log", 6)).Offset == 0, "a new file starts at 0");
+                    Check(read(store.Data(id, "성한/PC", "a.log", 3, bytes, 6, 0f)).Offset == 0, "a piece from another place: where the file stands");
+                    Check(read(store.Data(id, "성한/PC", "a.log", 0, bytes, 6, 0f)).Offset == 6, "a piece in place");
+                    string folder = System.IO.Path.Combine(root, "성한_PC (" + id + ")");
+                    Check(System.IO.Directory.Exists(folder) && System.IO.File.Exists(System.IO.Path.Combine(folder, "a.log")), "the folder by the safe name and the Steam ID");
+                    // A later run, another name: the same folder.
+                    store.Dispose();
+                    store = new PlayLogStore(root);
+                    Check(read(store.Offer(id, "성한", "a.log", 6)).Offset == 6 && System.IO.Directory.GetDirectories(root).Length == 1, "found again by the Steam ID");
+                    // Too many files: no new one, the ones there go on.
+                    for (int i = 0; i < PlayLogLimits.MaxFiles; i++) System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "f" + i + ".csv"), "");
+                    store.Dispose();
+                    store = new PlayLogStore(root);
+                    Check(read(store.Offer(id, "성한", "new.log", 10)).Offset == PlayLogWire.Stop, "no new file past MaxFiles");
+                    Check(read(store.Offer(id, "성한", "a.log", 12)).Offset == 6, "an old one goes on");
+                    // A sender told to stop sends no more of that file.
+                    string csv = System.IO.Path.Combine(dir, "sections_20261207_210000.csv");
+                    System.IO.File.WriteAllText(csv, "beat,event\n");
+                    sender = new PlayLogSender("성한");
+                    sender.Update(new List<PlayLogSource> { new PlayLogSource("sections_20261207_210000.csv", csv) });
+                    var first = read(sender.Next(0f, PlayLogPace.Mode.Idle, 0));
+                    Check(first.Type == PlayLogWire.TypeOffer, "offered");
+                    var answer = read(store.Offer(id, first.Name, first.Key, first.Size));
+                    sender.OnWant(answer.Key, answer.Offset);
+                    Check(answer.Offset == PlayLogWire.Stop && sender.Next(99f, PlayLogPace.Mode.Idle, 0) == null && sender.CaughtUp, "stopped");
+                    // The collector's own logs, copied in as they grow; they are not counted as received.
+                    string mine = System.IO.Path.Combine(dir, "Player.log");
+                    System.IO.File.WriteAllText(mine, "one\n");
+                    const ulong self = 76561198000000003UL;
+                    var own = new PlayLogSource(PlayLogFiles.LogKey("20261207-213015-0000"), mine);
+                    Check(store.Mirror(self, "승규", own, 0f) == 4 && store.Mirror(self, "승규", own, 1f) == 0, "copied, then nothing new");
+                    System.IO.File.AppendAllText(mine, "two\n");
+                    Check(store.Mirror(self, "승규", own, 2f) == 4 && store.PlayersThisRun == 0, "only what is new, and not counted");
+                    store.Dispose();
+                    Check(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "승규 (" + self + ")", own.Key)) == "one\ntwo\n", "the copy");
+                }
+                finally
+                {
+                    sender?.Dispose();
+                    store?.Dispose();
+                    try { System.IO.Directory.Delete(dir, true); } catch (Exception) { }
+                } });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
