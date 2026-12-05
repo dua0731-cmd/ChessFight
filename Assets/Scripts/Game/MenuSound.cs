@@ -14,9 +14,14 @@ namespace ChessFight.Game
     // the settings' lines) sound too: the pointer coming onto an enabled button is Hover, a click is the button's kind -
     // a class on the button (SoundClass) or the chooser's answer, else Click. Opening and closing windows, switching
     // tabs and the like the views play themselves (Play).
+    //
+    // R1014 (user 12-05, "전부 적용시켜줘"): three notices that no button makes, played by whoever sees the moment - a match
+    // found (MatchFound: NetworkRuntime, as the match starts loading from the lobby or the yard), a chat or friend line
+    // while that chat is shut (Message: ChatBox, LobbyFriendChat) and a party invite card coming up (Invite:
+    // NetworkHudView.SetInvite). The user's ElevenLabs takes, cut by ArtSource/Lobby/UiSound/bake_notify.py.
     public static class MenuSound
     {
-        public enum Kind { Hover, Click, Tab, Open, Close, Toggle, Confirm, Piece, Page, None }
+        public enum Kind { Hover, Click, Tab, Open, Close, Toggle, Confirm, Piece, Page, MatchFound, Message, Invite, None }
 
         // A class on a button that says which sound its click makes ("snd-none": it plays its own, or none).
         public static string SoundClass(Kind kind) => "snd-" + kind.ToString().ToLowerInvariant();

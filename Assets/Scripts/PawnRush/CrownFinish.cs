@@ -22,7 +22,7 @@ namespace ChessFight.PawnRush
     // number a team needs follows who is playing: 4 of 6, 3 of 5 or 4, 2 of 3 or 2, 1 of 1. The count line shows the
     // number as it stands, and a line under it says so for a few seconds when it changes.
     [DefaultExecutionOrder(-50)]
-    public sealed class CrownFinish : MonoBehaviour
+    public sealed partial class CrownFinish : MonoBehaviour
     {
         // How long the winner shows on the course before the result scenes load.
         public const float BannerSeconds = 3.5f;
@@ -186,6 +186,7 @@ namespace ChessFight.PawnRush
             holdTeam = PawnRushFinish.None;
             holdTime = 0f;
             foreach (var r in runners) { r.FirstOn = -1f; r.On = false; }
+            selfOnHeard = false;
         }
 
         // ------------------------------------------------------------------ judging
@@ -200,6 +201,7 @@ namespace ChessFight.PawnRush
                 r.On = hips != null && PawnRushFinish.OnPlatform(hips.position.x - middle.x, hips.position.y - middle.y, hips.position.z - middle.z, radius);
                 // JY-skill-lab: a piece a skill takes off the count (a ghost bishop) is not on it while that lasts.
                 if (r.On && CourseSkills.OffTheCount != null && CourseSkills.OffTheCount(r.Driver)) r.On = false;
+                if (r.Self) HearSelfOn(r.On);   // R1014: this PC's pawn up on the platform (CrownFinish.Sound.cs)
                 if (!Authority) continue;
                 if (r.On && r.FirstOn < 0f && Winner == PawnRushFinish.None) r.FirstOn = Clock;
                 if (!r.Counts) continue;
@@ -225,6 +227,7 @@ namespace ChessFight.PawnRush
             WinClock = clock;
             decidedAt = Time.time;
             Debug.Log($"[PawnRush] 승리: {Teams.Name(team)}팀 (왕관 발판 과반, {MatchResult.Clock(clock)})");
+            HearWinner();   // R1014: on every PC, the host's decision or its word (CrownFinish.Sound.cs)
             // R736: this player's match record (only an online match armed by its link is written).
             if (MatchRecords.Armed)
                 try { MatchRecords.Finish(RecordBuild.PawnRush(Result(), MatchRecords.Log)); }

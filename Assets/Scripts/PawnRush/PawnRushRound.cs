@@ -212,6 +212,8 @@ namespace ChessFight.PawnRush
             if (Application.isPlaying && GetComponent<PawnRushRoundMusic>() == null) gameObject.AddComponent<PawnRushRoundMusic>();
             // R679: what the player is shown when its own pawn falls and comes back (PawnRushFallNotice)
             if (Application.isPlaying && GetComponent<PawnRushFallNotice>() == null) gameObject.AddComponent<PawnRushFallNotice>();
+            // R1014: the go and this PC's new checkpoints (PawnRushRaceSounds)
+            if (Application.isPlaying && GetComponent<PawnRushRaceSounds>() == null) gameObject.AddComponent<PawnRushRaceSounds>();
             // R682: the standings - this PC's rank, the course's progress strip, the ranking list (PawnRushStandingsHud)
             if (Application.isPlaying && GetComponent<PawnRushStandingsHud>() == null) gameObject.AddComponent<PawnRushStandingsHud>();
             Debug.Log(log.ToString());

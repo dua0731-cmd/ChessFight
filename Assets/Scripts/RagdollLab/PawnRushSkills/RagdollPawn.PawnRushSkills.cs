@@ -196,6 +196,10 @@ namespace ChessFight.RagdollLab
         // under it; dir: its facing; count: EmoteSlots.Pack(piece, emote). Last, so no kind's number moves; an older PC
         // skips it.
         Emote,
+        // R1014: a wall climb started (count 1) or ended (count 0) - by the pawn; at: its hips (RagdollPawn.CourseSounds.cs,
+        // where the body is simulated; the host's stream sends it on). PawnRushClimbSfx holds the climbing taps loop in
+        // between. Last, so no kind's number moves; an older PC skips it.
+        CourseClimb,
     }
 
     public struct SkillFxEvent

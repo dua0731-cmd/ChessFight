@@ -88,7 +88,7 @@ R47 소드파이트 경기 HUD는 `SwordFightHud.uxml/.uss` + `SwordFightTheme.t
 
 ### 3-2. 메뉴 소리 (R738, 2026-11-21)
 
-사용자 "설정창, 플레이, 기물도감, 전적 UI 사운드도 넣어야 해". 그때까지 로비 · 설정 창은 소리가 하나도 없었다(R63의 "Kenney UI Audio는 허락 안 됨"). `Game/MenuSound.cs`가 `Resources/UiSound/Menu<종류>.wav` 9개를 설정 **소리 → 버튼 소리** 크기(기본 60 %, 전체 소리 아래)로 낸다. 소리 4개를 돌려 쓰고, 같은 종류가 0.05초 안에 또 오면 한 번만, 높이를 ±2.5 % 흔든다.
+사용자 "설정창, 플레이, 기물도감, 전적 UI 사운드도 넣어야 해". 그때까지 로비 · 설정 창은 소리가 하나도 없었다(R63의 "Kenney UI Audio는 허락 안 됨"). `Game/MenuSound.cs`가 `Resources/UiSound/Menu<종류>.wav` 12개(R1014에서 알림 셋을 더함)를 설정 **소리 → 버튼 소리** 크기(기본 60 %, 전체 소리 아래)로 낸다. 소리 4개를 돌려 쓰고, 같은 종류가 0.05초 안에 또 오면 한 번만, 높이를 ±2.5 % 흔든다.
 
 | 소리 | 언제 |
 |---|---|
@@ -101,9 +101,12 @@ R47 소드파이트 경기 HUD는 `SwordFightHud.uxml/.uss` + `SwordFightTheme.t
 | 확정 | 랜덤 매칭(카드가 올라온 뒤) · 방 생성 · 경기 시작(Enter도) · 파티 / 방 참가 · 경기로 돌아가기 · 초대 수락 · 게임 나가기(확인) |
 | 기물 고르기 | 도감 목록의 기물 |
 | 쪽 넘김 | 전적의 거르기와 ‹ ›, 친구 목록 쪽 |
+| 매칭 성사 (R1014) | 로비 · 연습장에서 매칭이 잡혀 경기 장면을 불러오기 시작할 때(`NetworkRuntime.FollowMatch`) |
+| 메시지 (R1014) | 경기 · 연습장 채팅이 닫혀 있을 때 남의 줄(내 줄 · 알림 줄 · 로비 빼고, 0.6초에 한 번, `ChatBox.HearNew`), 로비 1:1 대화 알림(`LobbyFriendChat`, 전에는 창 열기 소리) |
+| 파티 초대 (R1014) | 초대 카드에 새 초대가 뜰 때(`NetworkHudView.SetInvite`, 같은 초대가 다시 와도 한 번) |
 
 - 붙이는 법: `MenuSound.Wire(패널 root, 고르는 함수)` 한 번 — 이벤트가 위로 올라오는 것을 받으므로 **나중에 생기는 버튼도** 소리가 난다. 종류는 버튼의 `snd-<종류>` 클래스, 없으면 고르는 함수(로비 `NetworkHudView.LobbySound`: 버튼 이름 · 클래스 표, 설정 창 `SettingsWindow.Build`의 람다), 없으면 클릭. `snd-none`은 소리 없음(그 버튼이 직접 냄). 키보드(Esc · Enter · F · M)와 대체 클릭 경로(§2, `FallbackSound`)도 같은 소리를 낸다. 새 화면을 만들면 그 root에 `Wire`만 부르면 된다.
-- 소리 파일: ElevenLabs 후보 36개 중 AI가 **파형 숫자로만** 고르고, 사용자가 듣기 페이지를 보고 그대로 **확정**(11-21; 게임 안에서는 아직) — 원본 · 프롬프트 · 고른 기준은 `ArtSource/Lobby/UiSound/prompts.md`, 듣기 페이지 https://claude.ai/artifact/FUVfWdvZvRFxTBQktpcUNS. 바꾸려면 `picks.json`을 고치고 `bake.py`.
+- 소리 파일: ElevenLabs 후보 36개 중 AI가 **파형 숫자로만** 고르고, 사용자가 듣기 페이지를 보고 그대로 **확정**(11-21; 게임 안에서는 아직) — 원본 · 프롬프트 · 고른 기준은 `ArtSource/Lobby/UiSound/prompts.md`, 듣기 페이지 https://claude.ai/artifact/FUVfWdvZvRFxTBQktpcUNS. 바꾸려면 `picks.json`을 고치고 `bake.py`. R1014의 알림 셋은 사용자가 만든 ElevenLabs 테이크(`raw_R1014/`)를 `bake_notify.py`가 잘라 넣는다(프롬프트는 [폰 러쉬 소리 §20](../PawnRush/PAWN_RUSH_AUDIO.md)).
 
 ### 3-3. 순위 탭 (R743, 2026-11-21 · R745에서 한계를 고침)
 
