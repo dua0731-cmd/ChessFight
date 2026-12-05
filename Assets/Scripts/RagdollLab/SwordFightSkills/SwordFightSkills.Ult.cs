@@ -15,7 +15,8 @@ namespace ChessFight.RagdollLab
     /// <see cref="SwordTune.UltPerSecond"/> a second in play plus what fighting gives (<see cref="AddUlt"/>: the knockdown
     /// door and the match's ring-outs); without it (Expansion) the clock opens it (<see cref="SwordRework.UltOpen"/>) and every
     /// use has <see cref="SwordTune.UltCooldown"/> s of cooldown, which <see cref="UltGauge"/> shows as 0..100. With DeepUlt
-    /// the deep one starts (<see cref="StartDeepUlt"/>, round 2) and the light one stands in while it says no.
+    /// the deep one starts (<see cref="StartDeepUlt"/>, round 2), and while it says no nothing starts and nothing is spent
+    /// (round5 intent-3: never the light one in its place).
     /// Host only, in the skills' step after the edge skill's (F and E wait while it runs); everything is off in Classic
     /// (no key, no gauge, no stage: <see cref="PressUlt"/> is ignored without the Ultimate switch).
     /// Nobody has seen it in Unity yet.
@@ -177,7 +178,14 @@ namespace ChessFight.RagdollLab
             if (Stage == SfStage.Aim) Clear();
             ultHit.Clear();
             UltDeep = false;
-            if (s.Has(SwordFeature.DeepUlt) && StartDeepUlt()) UltDeep = true;
+            if (s.Has(SwordFeature.DeepUlt))
+            {
+                // JY-sword-rework (round5 intent-3): Expansion plays its deep ones only. One with nowhere to go (the
+                // bishop's far mouth, the knight's landing) starts nothing and spends nothing - never Retouch's light one
+                // in its place, which would spend the cooldown under the deep one's name on the Q slot.
+                if (!StartDeepUlt()) return;
+                UltDeep = true;
+            }
             else if (!StartLightUlt()) return;
             if (UltStage == SfUlt.None) return;
             // Spent as it goes: the gauge to nothing, or the cooldown from now.

@@ -288,7 +288,11 @@ namespace ChessFight.Network
         //      text's fourth part (RagdollNetProtocol.MaxMatchText 400 -> 700), the ultimate's key (Q) in the sword input's
         //      third press count, the new moments (SfFxKind ChargeStart .. UltEnd). A v70 PC would know none of the keys
         //      and read none of it, so prototype builds never meet main's rooms.
-        public const string Protocol = "chessfight.dua0731.network.v70.sfrework1";
+        // sfrework2 (2026-12-06, round5 network-2): the match text's fourth part ends with the board squares the host has
+        //      out (a sixth field, hex: SwordMatchState.Off), so a client keeps a held square out as long as the host,
+        //      a late joiner takes it out and a new host starts from it. An sfrework1 PC refuses a group of six fields
+        //      and would drop every text of the new versions.
+        public const string Protocol = "chessfight.dua0731.network.v70.sfrework2";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

@@ -19,10 +19,11 @@ namespace ChessFight.RagdollLab
     /// <see cref="SwordTune.BishopOut"/> s later, once no limb lies in the hole (after 2 s the host lifts out whoever does).</item>
     /// <item>The knight (orange) slams down on its L: what stands there is thrown up and a little outward.</item>
     /// </list>
-    /// Every PC works the same moves out from the seed and the clock (made once per seed with the plan); nothing new goes
-    /// on the wire. The host's knocks go through the door (<see cref="SwordFightPawn.Down"/>, kind Board, no credit) and
-    /// leave protected pieces alone. Nothing here runs in Classic or in a version without BoardMoves: the moves are never
-    /// made, and every entry below returns at once.
+    /// Every PC works the same moves out from the seed and the clock (made once per seed with the plan); only the squares
+    /// the host has out ride on the wire (round5 network-2: SwordMatchState.Off, the match text's fourth part), because
+    /// the host's wait for a square to empty has no end the clock knows. The host's knocks go through the door
+    /// (<see cref="SwordFightPawn.Down"/>, kind Board, no credit) and leave protected pieces alone. Nothing here runs in
+    /// Classic or in a version without BoardMoves: the moves are never made, and every entry below returns at once.
     /// </summary>
     public sealed partial class SwordFightMatch
     {
@@ -34,6 +35,7 @@ namespace ChessFight.RagdollLab
         /// counts from the next round, like MoveEvery).</summary>
         double movesBishopOut = 6;
         bool[] moveSeen = new bool[0];    // every PC: the move's own moment was shown here (rings, jolt, shake)
+        bool[] moveWarned = new bool[0];  // every PC: the move's warning rumble was played here
         bool[] moveActed = new bool[0];   // the host: the knight's slam has thrown
         int rookFor = -1;                 // the rook move rookTouched belongs to
         readonly HashSet<RagdollPawn> rookTouched = new HashSet<RagdollPawn>();
@@ -54,8 +56,9 @@ namespace ChessFight.RagdollLab
         // square back up for a frame. cellHeld: how many diagonals out now hold a square. What the floor and the arena
         // have is cellOff: a square stays out past its time while any limb lies in its slab or its rail's box (review2
         // #3; offDue: when it was due back, Time.time). After OffWait s the host lifts whoever is still there out through
-        // the door, every LiftEvery s, and waits on; a client never knocks and gives up ClientGiveUp s later (its bodies
-        // are the host's, lifted by then).
+        // the door, every LiftEvery s, and waits on. A client never knocks: it keeps a square out while the host's last
+        // text says the host still has it out (round5 network-2, HostHolds), then waits on its own drawn bodies and gives
+        // up ClientGiveUp s after OffWait (its bodies are the host's, lifted by then).
         byte[] moveOut = new byte[0];
         readonly int[] cellHeld = new int[SwordBoard.Count];
         readonly bool[] cellOff = new bool[SwordBoard.Count];
@@ -96,6 +99,7 @@ namespace ChessFight.RagdollLab
             moves = SwordMoves.Plan(seed, settings.Duration, tune);
             movesBishopOut = tune != null ? tune.BishopOut : 6;
             moveSeen = new bool[moves.Count];
+            moveWarned = new bool[moves.Count];
             moveActed = new bool[moves.Count];
             moveOut = new byte[moves.Count];
             if (arena == null) return;
@@ -154,16 +158,66 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < moves.Count; i++)
             {
                 var m = moves[i];
+                if (!moveWarned[i] && clock >= m.At)
+                {
+                    moveWarned[i] = true;
+                    if (clock - m.At < 0.5) MoveSound(m, false);
+                }
                 if (moveSeen[i] || clock < m.ActAt) continue;
                 moveSeen[i] = true;
                 if (clock - m.ActAt < 0.5) MoveMoment(m);   // a late joiner skips the ones long over
             }
         }
 
+        // The board's moves borrow the skills' clips (SwordFightSkillSfx; their own once JY has played them): a low rumble
+        // under the warning, then the rook's slam where it drops, the floor's fall for the diagonal, the knight's landing,
+        // and a softer rumble as sunk squares come back. Every PC plays them from its own clock, like the pictures, at a
+        // fixed share (the board is everyone's, not a far player's cut).
+        const float MoveWarnShare = 0.45f, MoveActShare = 0.9f, MoveBackShare = 0.3f;
+
+        static void MoveSound(string clip, Vector3 at, float pitch, float share) =>
+            SwordFightSkillSfx.Moment(clip, at, null, pitch, share);
+
+        void MoveSound(SwordMove m, bool acting)
+        {
+            if (m.Cells.Length == 0) return;
+            var at = Vector3.zero;
+            foreach (int c in m.Cells) at += CellCentre(c);
+            at /= m.Cells.Length;
+            if (!acting) { MoveSound("RookTremble", at, 0.9f, MoveWarnShare); return; }
+            switch (m.Kind)
+            {
+                case SwordMoveKind.RookSweep: MoveSound("RookSlam", CellCentre(m.Cells[0]), 0.85f, MoveActShare); break;
+                case SwordMoveKind.BishopOut: MoveSound("RookCollapse", at, 1.05f, MoveActShare); break;
+                case SwordMoveKind.KnightSlam: MoveSound("KnightLand", at, 0.8f, MoveActShare); break;
+            }
+        }
+
+        // ---------------------------------------------------------------- the offline bots' look (SwordReworkBot)
+
+        /// <summary>A board move warns of or strikes this square now: from its warning until it is over, a rook's square
+        /// only until the rook has rolled past it. False without BoardMoves (no moves made).</summary>
+        public bool MoveThreatens(int cell)
+        {
+            if (moves == null || cell < 0 || cell >= SwordBoard.Count) return false;
+            double clock = Clock;
+            foreach (var m in moves)
+            {
+                if (clock < m.At || clock >= m.EndAt(movesBishopOut)) continue;
+                for (int k = 0; k < m.Cells.Length; k++)
+                    if (m.Cells[k] == cell && (m.Kind != SwordMoveKind.RookSweep || clock < m.RollsOver(k) + 0.25)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The square under a world point (-1 off the board).</summary>
+        public int CellAt(Vector3 p) => Cell > 0f ? SwordBoard.At(p.x, p.z, Cell) : -1;
+
         /// <summary>A move happening, on this screen: the rook's landing, the diagonal dropping, the knight's slam.</summary>
         void MoveMoment(SwordMove m)
         {
             if (m.Cells.Length == 0) return;
+            MoveSound(m, true);
             string hex = MoveHex[Mathf.Clamp((int)m.Kind, 0, 2)];
             switch (m.Kind)
             {
@@ -185,9 +239,10 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>The diagonals out now into the floor (a hole on every PC; the host knocks loose what stands there) and
-        /// the arena (the squares sink), from ActAt (a late joiner's first look inside the window too, without the knock);
-        /// back once EndAt has come and no limb lies in the square's volume (the host lifting out whoever is still there
-        /// from OffWait s on; a client giving up ClientGiveUp s after that).</summary>
+        /// the arena (the squares sink), from ActAt (a late joiner's first look inside the window too, without the knock;
+        /// after it, the squares the host still holds); back once EndAt has come and no limb lies in the square's volume
+        /// (the host lifting out whoever is still there from OffWait s on; a client first waiting for its host to let the
+        /// square back, then giving up ClientGiveUp s after OffWait).</summary>
         void StepOff(double clock)
         {
             offBatch.Clear();
@@ -200,7 +255,15 @@ namespace ChessFight.RagdollLab
                 if (moveOut[i] == 0)
                 {
                     moveOut[i] = over ? (byte)2 : (byte)1;   // over already (joined late): nothing to do
-                    if (over) continue;
+                    if (over)
+                    {
+                        // round5 network-2: ... but what the host still holds of it (a limb lay in it there past its time)
+                        // goes out here too, without the knock (a client's); the return below then waits for the host. A
+                        // square the queen has erased is a hole for good already.
+                        foreach (int c in m.Cells)
+                            if (HostHolds(c) && !cellOff[c] && !erased[c] && !offCells.Contains(c)) { offBatch.Add(CellRect(c)); offCells.Add(c); }
+                        continue;
+                    }
                     foreach (int c in m.Cells)
                     {
                         cellHeld[c]++;
@@ -225,6 +288,9 @@ namespace ChessFight.RagdollLab
             for (int c = 0; c < SwordBoard.Count; c++)
             {
                 if (cellHeld[c] > 0 || !cellOff[c]) continue;
+                // round5 network-2: a client keeps the square out while its host does (the host's wait has no cap; this
+                // screen's bodies are drawn a playback delay late), and only then starts its own wait.
+                if (HostHolds(c)) { offDue[c] = -1f; continue; }
                 if (offDue[c] < 0f) offDue[c] = Time.time;
                 float waited = Time.time - offDue[c];
                 // Never back inside a body (review2 #3): a static box appearing in a ragdoll's limbs throws it about with
@@ -243,6 +309,7 @@ namespace ChessFight.RagdollLab
             {
                 floor.SetOff(offBatch, false, false);
                 foreach (int c in offCells) { cellOff[c] = false; offDue[c] = -1f; arena.SetOff(c, false); }
+                MoveSound("RookTremble", CellCentre(offCells[0]), 1.15f, MoveBackShare);
             }
         }
 
@@ -298,6 +365,44 @@ namespace ChessFight.RagdollLab
                 SwordFightPawn.Down(p, (Vector3.up * LiftUp + away * LiftAway) * SwordFightPawn.SameFall(p), LiftDown, 0f, true, SwordHurtKind.Board, null);
                 f.StopCombat();
             }
+        }
+
+        // ---------------------------------------------------------------- the host's held squares (round5 network-2)
+
+        /// <summary>The host's text: the squares out here now, one bit a square (SwordMatchState.Off). With the host's
+        /// wait uncapped, nothing else tells a client, a late joiner or a new host that a square is still a hole there.</summary>
+        ulong OffMask()
+        {
+            ulong mask = 0UL;
+            for (int c = 0; c < SwordBoard.Count; c++) if (cellOff[c]) mask |= 1UL << c;
+            return mask;
+        }
+
+        /// <summary>A client, and its host's last text says the host still has this square out.</summary>
+        bool HostHolds(int cell) => !game.Authority && ((view.Off >> cell) & 1UL) != 0UL;
+
+        /// <summary>TakeOver, the new host: a square the old host still had out (<paramref name="hostOff"/>, its last
+        /// text) that this screen has back is taken out again - without the knock - where a living limb lies in it: those
+        /// bodies are dynamic from now on, and a static box inside them would throw them out with no door, credit or hurt
+        /// (review2 #3). StepOff then waits and lifts as a host always does. An empty square stays (nothing to throw), and
+        /// a square the old host had back is never opened. Nothing without moves (Classic, a version without BoardMoves).</summary>
+        void HoldOffAfterTakeOver(ulong hostOff)
+        {
+            if (hostOff == 0UL || moves == null || floor == null || arena == null || game == null) return;
+            offBatch.Clear();
+            offCells.Clear();
+            for (int c = 0; c < SwordBoard.Count; c++)
+            {
+                if (((hostOff >> c) & 1UL) == 0UL || cellOff[c] || erased[c] || SwordBoard.Obstacle(c)) continue;
+                if (BodyIn(c, null)) { offBatch.Add(CellRect(c)); offCells.Add(c); }
+            }
+            if (offBatch.Count > 0)
+            {
+                floor.SetOff(offBatch, true, false);
+                foreach (int c in offCells) { cellOff[c] = true; offDue[c] = -1f; arena.SetOff(c, true); }
+            }
+            offBatch.Clear();
+            offCells.Clear();
         }
 
         // ---------------------------------------------------------------- the ghosts
@@ -465,7 +570,7 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the banner
 
         /// <summary>The move coming, a short line at the top centre under the score and the rosters (the HUD's OnGUI calls
-        /// it after the glass): the piece's icon and "룩이 4번 줄을 밀어요" / "비숍 대각선이 잠깐 빠져요" / "나이트가 내려찍어요",
+        /// it after the glass): the piece's icon and "룩이 빛나는 줄을 밀어요" / "비숍 대각선이 잠깐 빠져요" / "나이트가 내려찍어요",
         /// from the move's warning until just after it happens. Nothing in Classic (no moves).</summary>
         public void DrawBoardBanner()
         {
@@ -506,9 +611,9 @@ namespace ChessFight.RagdollLab
             {
                 case SwordMoveKind.RookSweep:
                     if (m.Cells.Length == 0) return null;
-                    // a rank (rolling along x) by its number, a file (along z) by its letter
-                    return m.Dx != 0 ? Loc.F("룩이 {0}번 줄을 밀어요", SwordBoard.Y(m.Cells[0]) + 1)
-                                     : Loc.F("룩이 {0}줄을 밀어요", (char)('a' + SwordBoard.X(m.Cells[0])));
+                    // round5 intent-4: the board shows no coordinates (no rank numbers, no file letters, and a rank counted
+                    // from White's side is another line to Black): the line is the one glowing under the ghost rook.
+                    return Loc.T("룩이 빛나는 줄을 밀어요");
                 case SwordMoveKind.BishopOut: return Loc.T("비숍 대각선이 잠깐 빠져요");
                 case SwordMoveKind.KnightSlam: return Loc.T("나이트가 내려찍어요");
             }

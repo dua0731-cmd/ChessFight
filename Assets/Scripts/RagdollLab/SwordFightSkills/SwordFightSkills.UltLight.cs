@@ -4,15 +4,17 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// JY-sword-rework: the light ultimates (Retouch's, and Expansion's while its deep ones are not there), one per piece,
-    /// staged 준비 -> 나감 -> 맞음 -> 뒷맛 in third person (the camera is never steered). The host's physics, every throw through
+    /// JY-sword-rework: the light ultimates (Retouch's: a version without the DeepUlt switch; never in place of a deep one,
+    /// round5 intent-3), one per piece, staged 준비 -> 나감 -> 맞음 -> 뒷맛 in third person (the camera is never steered).
+    /// The host's physics, every throw through
     /// the knockdown door (<see cref="SwordFightPawn.Down"/>, kind Ult); the moments carry everything a screen draws
     /// (SwordFightSkillFx.UltLight.cs): UltCast (at/dir/size of the whole thing), UltBeat (order = the beat), UltHit
     /// (target: the kill credit), UltEnd.
     /// <list type="bullet">
     /// <item>킹 왕의 호령: sword raised 0.45 s, a shout ring of 5 m: enemies thrown outward, allies in it stand up.</item>
     /// <item>퀸 거대 검: a giant sword falls on the aimed spot (9 m at most) after a 0.8 s warning: 2.2 m round thrown out and up.</item>
-    /// <item>룩 성벽 밀기: a wall 2.5 m wide, 1.6 m high rises in front and slides 8 m in 1.2 s, shovelling enemies, then crumbles.</item>
+    /// <item>룩 성벽 밀기: a wall 2.5 m wide, 1.6 m high rises in front and slides 8 m in 1.2 s (less, at the same speed, short of a
+    /// statue in its way; the cast's size is how far), shovelling enemies, then crumbles.</item>
     /// <item>비숍 대각 광선: 0.6 s of charge, then a 1.2 m beam 10 m along the board diagonal nearest the aim: pushed off the line.</item>
     /// <item>나이트 대도약: a leap to the aimed square (8 m at most); the landing stomps the eight L squares round it.</item>
     /// </list>
@@ -58,6 +60,9 @@ namespace ChessFight.RagdollLab
 
         GameObject rookWall;
         Rigidbody rookWallBody;
+        // JY-sword-rework (round5 runtime-4): where the fixed thing in the rook wall's way stands along its slide, from its
+        // start (none: infinity).
+        float rookWallStop = float.PositiveInfinity;
         Vector3 ultFrom, ultLand;
 
         // ---------------------------------------------------------------- start
@@ -82,8 +87,13 @@ namespace ChessFight.RagdollLab
                     return true;
                 }
                 case PieceKind.Rook:
-                    BeginUlt(Flat(feet + face * RookUltAhead) + Vector3.up * feet.y, face, RookUltSlide, false);
+                {
+                    // round5 runtime-4: the size is how far the wall slides - short of a statue in its way - and every
+                    // screen slides it that far at the one speed (SwordFightSkillFx.UltLight.cs).
+                    Vector3 at = Flat(feet + face * RookUltAhead) + Vector3.up * feet.y;
+                    BeginUlt(at, face, RookWallReach(at, face), false);
                     return true;
+                }
                 case PieceKind.Bishop:
                     BeginUlt(feet, NearestDiagonal(face), BishopUltLength, false);
                     return true;
@@ -180,9 +190,10 @@ namespace ChessFight.RagdollLab
         /// <summary>What a called-off or finished light ultimate leaves: the rook's wall goes, the knight lands.</summary>
         void DropLightUlt()
         {
-            if (rookWall != null) Destroy(rookWall);
-            rookWall = null;
-            rookWallBody = null;
+            // round5 runtime-1: out of the physics scene now, as the deep bodies (Destroy waits for the frame's end, and a
+            // physics step may come first with the wall still solid round whoever it carried).
+            DropDeepBody(ref rookWall, ref rookWallBody);
+            rookWallStop = float.PositiveInfinity;
             if (Piece == PieceKind.Knight)
             {
                 if (Pawn != null && Pawn.OuterFlying) Pawn.EndFlight();
@@ -256,25 +267,29 @@ namespace ChessFight.RagdollLab
 
         void StepRookUlt(float dt)
         {
+            // round5 runtime-4: UltSize metres (short of a statue in its way) at the one speed, so less time when shorter.
+            float time = RookUltSlideTime * (UltSize / RookUltSlide);
             switch (UltStage)
             {
                 case SfUlt.Windup:
                     if (UltTime < RookUltWind) return;
                     MakeRookWall();
-                    Raise(SfFxKind.UltBeat, null, UltAt, UltDir, RookUltSlide, 1);
+                    Raise(SfFxKind.UltBeat, null, UltAt, UltDir, UltSize, 1);
+                    // round5 runtime-1: the first touches now, through the door, before a physics step meets the new wall
+                    // (after the beat, so every screen has the blow before its hits).
+                    RookWallPush(UltAt);
                     UltNext(SfUlt.Go);
                     return;
                 case SfUlt.Go:
                 {
-                    float k = Mathf.Clamp01(UltTime / RookUltSlideTime);
-                    Vector3 at = UltAt + UltDir * (RookUltSlide * k);
+                    float k = time > 1e-4f ? Mathf.Clamp01(UltTime / time) : 1f;
+                    Vector3 at = UltAt + UltDir * (UltSize * k);
                     if (rookWallBody != null) rookWallBody.MovePosition(at + Vector3.up * (RookUltHeight * 0.5f));
                     RookWallPush(at);
-                    if (UltTime < RookUltSlideTime) return;
-                    // It crumbles where it stopped (the pictures from the beat's numbers; the body goes now).
-                    if (rookWall != null) Destroy(rookWall);
-                    rookWall = null;
-                    rookWallBody = null;
+                    if (UltTime < time) return;
+                    // It crumbles where it stopped (the pictures from the cast's numbers; the body goes now, out of the
+                    // physics scene at once: round5 runtime-1).
+                    DropDeepBody(ref rookWall, ref rookWallBody);
                     UltNext(SfUlt.After);
                     return;
                 }
@@ -285,11 +300,14 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>The wall's body on the host: a kinematic box (so no floor finder ever takes it), moved with MovePosition
-        /// so the physics sees it sweep; the rook's own side passes through it. Clients draw it from the moments only.</summary>
+        /// so the physics sees it sweep; the rook's own side passes through it, and so does every other piece with a body
+        /// where it rises (round5 runtime-1). Clients draw it from the moments only.</summary>
         void MakeRookWall()
         {
+            Vector3 mid = UltAt + Vector3.up * (RookUltHeight * 0.5f);
+            Quaternion turn = Quaternion.LookRotation(UltDir, Vector3.up);
             rookWall = new GameObject("Rook ultimate wall");
-            rookWall.transform.SetPositionAndRotation(UltAt + Vector3.up * (RookUltHeight * 0.5f), Quaternion.LookRotation(UltDir, Vector3.up));
+            rookWall.transform.SetPositionAndRotation(mid, turn);
             var box = rookWall.AddComponent<BoxCollider>();
             box.size = new Vector3(RookUltWidth, RookUltHeight, RookUltThick);
             rookWallBody = rookWall.AddComponent<Rigidbody>();
@@ -298,10 +316,49 @@ namespace ChessFight.RagdollLab
             rookWallBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             foreach (var kv in RagdollPawn.ColliderOwner)
                 if (kv.Key != null && kv.Value != null && kv.Value.Team == Pawn.Team) Physics.IgnoreCollision(box, kv.Key, true);
+            // JY-sword-rework (round5 runtime-1): an enemy fighting the rook at sword range stands where the wall rises (it
+            // fills 0.85-1.35 m ahead of him). Every such piece goes through the wall for its whole slide: the first touch
+            // throws it ahead through the door (RookWallPush, this step) and the top-up keeps it ahead, where the physics
+            // step would otherwise push its limbs out of the nearer face past the door, half of them back toward the rook.
+            // The volume looked at is the wall's, DeepRookRoom bigger, as the deep walls' (DeepWallRoom); the pairs go
+            // with the wall (DropDeepBody).
+            int n = Physics.OverlapBoxNonAlloc(mid, box.size * 0.5f + Vector3.one * DeepRookRoom, deepNear, turn, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = deepNear[i];
+                if (c == null || !RagdollPawn.ColliderOwner.TryGetValue(c, out var p) || p == null || p.Team == Pawn.Team) continue;
+                if (Physics.GetIgnoreCollision(box, c)) continue;   // this piece's colliders are done already
+                // All its colliders, so its own probes skip the wall too (RagdollPawn.PassesThrough).
+                foreach (var b in p.GetComponentsInChildren<Collider>()) if (b != null && !b.isTrigger) Physics.IgnoreCollision(box, b, true);
+            }
+        }
+
+        /// <summary>JY-sword-rework (round5 runtime-4): how far the wall slides from <paramref name="at"/> along
+        /// <paramref name="face"/> - short of the first fixed thing in its way (a statue), so its endless mass never presses
+        /// a body into stone - and where that thing stands (rookWallStop). The deep pushing wall's DeepPushReach (review2 #5)
+        /// with this wall's box: only static colliders over the rails count, one already in the start box is left behind.</summary>
+        float RookWallReach(Vector3 at, Vector3 face)
+        {
+            rookWallStop = float.PositiveInfinity;
+            float reach = RookUltSlide;
+            Vector3 half = new Vector3(RookUltWidth * 0.5f, (RookUltHeight - DeepRookPushOver) * 0.5f, RookUltThick * 0.5f);
+            Vector3 from = at + Vector3.up * (DeepRookPushOver + half.y);
+            // The deep sweep's own big buffer: a full one silently drops hits, and the statue's must not be the one lost.
+            int n = Physics.BoxCastNonAlloc(from, half, face, deepSweep, Quaternion.LookRotation(face, Vector3.up), RookUltSlide, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = deepSweep[i].collider;
+                if (c == null || c.attachedRigidbody != null || RagdollPawn.ColliderOwner.ContainsKey(c)) continue;
+                if (deepSweep[i].distance <= 0f) continue;
+                rookWallStop = Mathf.Min(rookWallStop, deepSweep[i].distance + RookUltThick * 0.5f);
+                reach = Mathf.Min(reach, Mathf.Max(0f, deepSweep[i].distance - DeepRookPushShort));
+            }
+            return reach;
         }
 
         /// <summary>Enemies just ahead of the wall's face: the first touch throws them (the door), afterwards their speed is
-        /// topped up to the wall's so a limp body rolls ahead of it (as PawnRushKitWall does).</summary>
+        /// topped up to the wall's so a limp body rolls ahead of it (as PawnRushKitWall does), but not into the statue that
+        /// stops the wall (round5 runtime-4).</summary>
         void RookWallPush(Vector3 foot)
         {
             Vector3 side = Vector3.Cross(Vector3.up, UltDir);
@@ -319,6 +376,8 @@ namespace ChessFight.RagdollLab
                     UltThrow(other, UltDir * (speed + 2f) + Vector3.up * 1.6f, RookUltDown, ultHit.Count);
                     continue;
                 }
+                // Near the statue that stops the wall: no more carrying into it (as the deep pushing wall's DeepPushes).
+                if (Vector3.Dot(Flat(p.Hips.position - UltAt), UltDir) > rookWallStop - DeepRookPushNear) continue;
                 Vector3 v = p.Hips.linearVelocity;
                 float ahead = Vector3.Dot(Flat(v), UltDir);
                 if (ahead < speed + 1f) p.AddVelocity(UltDir * (speed + 1f - ahead));

@@ -518,6 +518,12 @@ namespace ChessFight.RagdollLab
                     case Phase.Open:
                         if (c.age >= c.crack + c.open && OverErased(c.rect))
                         {
+                            // JY-sword-rework (round5 runtime-5): over a board move's square out for a while (Off: never in
+                            // Classic), it stays a hole while a living body falls through it or hangs into it at the lip -
+                            // the rebuild below would put full-height floor round their limbs at once (a launch past the
+                            // door), as the Rise case already guards. Its age is held meanwhile: if the square comes back
+                            // first, the Rise below starts from its beginning instead of jumping home in one step.
+                            if (OverOff(c.rect) && Ridden(c)) { c.age = c.crack + c.open; break; }
                             // R149 (spec §7.4 rule 5): a chunk under a ghost's squares does not rise again; the rest of
                             // its floor comes back at once.
                             c.phase = Phase.Done;

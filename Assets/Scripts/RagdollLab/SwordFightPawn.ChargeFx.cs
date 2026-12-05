@@ -8,9 +8,10 @@ namespace ChessFight.RagdollLab
     // from the moments the host raises (SfFxKind.ChargeStart, ChargeLevel, ChargeRelease, ChargedHit; a client gets them
     // through LabNetLink in step with the bodies) and from this fighter's own state - the blade glowing more with each
     // level, a ring at the feet that closes as the levels come, a flash and an arc on the release with the piece's shape
-    // drawn on the floor (the rook's shockwave, the queen's line, the knight's spin, the king's shout, the bishop's wave
-    // bending onto its diagonal), a ring where a charged hit lands. The parts are the skills' ink kit (SkillInkKit), one
-    // kit for every fighter, made only once a new version plays and gone with the last fighter. Classic makes none of it.
+    // drawn on the floor (the rook's shockwave, the queen's fan wave, the knight's spin, the king's shout, the bishop's
+    // wave bending onto its diagonal), a ring where a charged hit lands. The parts are the skills' ink kit (SkillInkKit),
+    // one kit for every fighter, made only once a new version plays and gone with the last fighter. Classic makes none
+    // of it.
     public sealed partial class SwordFightPawn
     {
         /// <summary>The charge glow drawn on this screen: -1 none, else the level reached (0 while it builds).</summary>
@@ -179,7 +180,7 @@ namespace ChessFight.RagdollLab
                     kit.ImpactRing(feet + way * e.size + Vector3.up * .3f, way, pal, .4f, 1.3f);
                     break;
                 case PieceKind.Queen:
-                    Travel(feet, way, e.size, QueenThrustHalf * 2f, .12f, pal, false);
+                    FanWave(feet, way, e.size, level, pal);
                     break;
                 case PieceKind.Knight:
                     SpinRing(feet, way, e.size, pal);
@@ -236,6 +237,40 @@ namespace ChessFight.RagdollLab
                 return true;
             });
             fx.tiles.Add(bar);
+        }
+
+        /// <summary>The fan wave's flight out to its reach and its fade after it (s); how many points draw its arc.</summary>
+        const float FanSeconds = .16f, FanFade = .22f;
+        const int FanPoints = 12;
+
+        /// <summary>JY-sword-rework (round5 intent-6): the queen's 왕관참, JY's plan's "넓은 부채꼴 검기": a crescent of her
+        /// colour flung over the floor from her feet out to <paramref name="length"/> (the fan's reach, the moment's size),
+        /// as wide as her fan (QueenFanHalf either side of <paramref name="way"/>) and thickening as it goes, then fading.
+        /// The host's fan hit everyone in it as the blade started (ShapeFan); this is its picture, out to its reach in the
+        /// rook's shockwave's time. A ribbon, not a tile: a tile under the whole fan would be a quad twice its reach across,
+        /// laid over the floor again (SkillInkKit.FloorDrape) every frame it grows.</summary>
+        void FanWave(Vector3 feet, Vector3 way, float length, int level, Kit.Palette pal)
+        {
+            var kit = ChargeKit();
+            var wave = new Kit.Strip(kit, pal) { core = Color.white, coreShare = .45f, inkShare = .2f };
+            var points = new Vector3[FanPoints + 1];
+            // A ribbon lies where it is put (only the tiles are draped): just over the floor under the feet.
+            Vector3 ground = Kit.FloorUnder(feet, 1f) + Vector3.up * .04f;
+            float widest = level >= 2 ? .6f : .48f;
+            var fx = kit.Run(FanSeconds + FanFade, (x, d) =>
+            {
+                float k = Mathf.Clamp01(x.age / FanSeconds), r = Mathf.Lerp(.5f, length, Kit.EaseOut(k));
+                float band = widest * Mathf.Lerp(.45f, 1f, k);
+                for (int i = 0; i <= FanPoints; i++)
+                    points[i] = ground + Quaternion.AngleAxis(Mathf.Lerp(-QueenFanHalf, QueenFanHalf, i / (float)FanPoints), Vector3.up) * way * r;
+                // Fullest in the middle, thinning to its tips.
+                wave.Build(points, i => band * (.3f + .7f * Mathf.Sin(Mathf.PI * Mathf.Lerp(.05f, .95f, i / (float)FanPoints))), kit.Eye, true);
+                wave.core = x.age < 2f * Kit.F ? Color.white : pal.light;
+                wave.fade = x.age <= FanSeconds ? 1f : 1f - (x.age - FanSeconds) / FanFade;
+                wave.Apply();
+                return true;
+            });
+            fx.strips.Add(wave);
         }
 
         /// <summary>The knight's spin: a ring swept once round at the spin's reach.</summary>

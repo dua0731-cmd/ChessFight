@@ -549,10 +549,12 @@ namespace ChessFight.RagdollLab
         {
             var hits = Physics.RaycastAll(flatPoint + Vector3.up * 2f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore);
             // JY-sword-rework (review2 #2, Expansion): a deep rook wall's top is no floor - it sinks within seconds, and a spot
-            // over it would put a knight's landing or a bishop's mouth on it or in it. Only with DeepUlt (its only maker).
+            // over it would put a knight's landing or a bishop's mouth on it or in it. Nor (round5 runtime-7, Retouch) the light
+            // rook wall's: it slides up to 8 m in 1.2 s, past the board's rim too, so a landing searched over it would be over the
+            // void by the time the knight comes down. Only with the Ultimate switch (the walls' only makers; never Classic).
             // The knight's eight stomp squares keep counting it (deepWallIsFloor): clients have no wall bodies and light every
             // square, so the host must stomp the same squares.
-            if (!deepWallIsFloor && SwordReworkNow.Has(SwordFeature.DeepUlt) && TopIsDeepWall(hits)) return false;
+            if (!deepWallIsFloor && SwordReworkNow.Has(SwordFeature.Ultimate) && TopIsUltWall(hits)) return false;
             foreach (var h in hits)
             {
                 if (RagdollPawn.ColliderOwner.ContainsKey(h.collider)) continue;
@@ -563,9 +565,9 @@ namespace ChessFight.RagdollLab
             return false;
         }
 
-        /// <summary>The nearest top HasFloor would take is a deep rook ultimate's wall (a sunk one lies under the floor's own
-        /// top, so it never counts).</summary>
-        static bool TopIsDeepWall(RaycastHit[] hits)
+        /// <summary>The nearest top HasFloor would take is a rook ultimate's wall: a deep one's (a sunk one lies under the
+        /// floor's own top, so it never counts) or the light one's (round5 runtime-7).</summary>
+        static bool TopIsUltWall(RaycastHit[] hits)
         {
             float best = float.MaxValue;
             Rigidbody top = null;
@@ -579,9 +581,9 @@ namespace ChessFight.RagdollLab
                 top = rb;
             }
             if (top == null) return false;
-            // The walls are the host's bodies (SwordFightSkills.UltDeep.cs; null when none stand, and on clients).
+            // The walls are the host's bodies (SwordFightSkills.UltDeep.cs, .UltLight.cs; null when none stand, and on clients).
             foreach (var s in All)
-                if (s != null && (top == s.deepWallBodyA || top == s.deepWallBodyB || top == s.deepPushBody)) return true;
+                if (s != null && (top == s.deepWallBodyA || top == s.deepWallBodyB || top == s.deepPushBody || top == s.rookWallBody)) return true;
             return false;
         }
 

@@ -448,6 +448,17 @@ namespace ChessFight.RagdollLab
             var rr = new Rect(r.xMax - pad - ring, y, ring, ring);
             Panel(rr, ringTex, 30);
             Text(rr, Mathf.CeilToInt(left).ToString(), displayStyle, Mathf.RoundToInt(26 * ui), ParchBright);
+            // JY-sword-rework (round5 intent-2): the version this pick plays, in the new versions only (Classic's pick screen
+            // is main's), with F6's key where F6 changes it (a development build, offline or a lab room's host:
+            // SwordFightMatch.Dev.cs); a lab room's client shows the host's once its text has come (SwordRework.Adopt). On
+            // the rule line's row, right-aligned short of the ring, so nothing else moves.
+            if (settings.Rework)
+            {
+                string version = Loc.T(SwordRework.Name(settings.Variant));
+                Text(new Rect(x, y + 40f * ui, iw - ring - 12f * ui, 20f * ui),
+                    Debug.isDebugBuild && Authority ? Loc.F("판: {0} · F6 바꾸기", version) : Loc.F("판: {0}", version),
+                    bodyStyle, Mathf.RoundToInt(13 * ui), Amber, TextAnchor.MiddleRight);
+            }
             float frac = settings.PickSeconds > 0 ? Mathf.Clamp01(left / (float)settings.PickSeconds) : 0f;
             var rail = new Rect(x, y + 70f * ui, iw, 4f * ui);
             Panel(rail, railTex, 2);
@@ -485,10 +496,17 @@ namespace ChessFight.RagdollLab
                 GUI.DrawTexture(new Rect(cr.center.x - icw / 2f, cr.y + 22f * ui, icw, ih), icon);
                 Text(new Rect(cr.x, cr.y + 108f * ui, cw, 30f * ui), Loc.T(ChessPieces.Name(p)), displayStyle, Mathf.RoundToInt(24 * ui), hot ? ParchBright : Parch);
                 // R674: the keys as bound in the settings window (F and E unless rebound).
-                SkillLine(new Rect(cr.x + 14f * ui, cr.y + 150f * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Use), Loc.T(SwordFightSkills.Name(p)), chosen, ui);
-                SkillLine(new Rect(cr.x + 14f * ui, cr.y + 182f * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Skill), Loc.T(SwordFightSkills.EdgeName(p)), chosen, ui);
+                // JY-sword-rework (round5 intent-2): with an ultimate (the new versions' Q) a third line names it, the three
+                // lines a little closer and the foot a little lower to make room; Classic keeps main's two lines and foot.
+                bool ultLine = settings.Rework && settings.Has(SwordFeature.Ultimate);
+                float lineF = ultLine ? 144f : 150f, lineE = ultLine ? 170f : 182f, footUp = ultLine ? 26f : 34f;
+                SkillLine(new Rect(cr.x + 14f * ui, cr.y + lineF * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Use), Loc.T(SwordFightSkills.Name(p)), chosen, ui);
+                SkillLine(new Rect(cr.x + 14f * ui, cr.y + lineE * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Skill), Loc.T(SwordFightSkills.EdgeName(p)), chosen, ui);
+                // The ultimate's key is Q whatever the settings bind (SwordFightMatch.cs, LabNetLink.Sword.cs); its name as the
+                // dock's Q slot shows it (SwordFightMatch.ReworkHud.cs UltName: the deep ones in 확장판).
+                if (ultLine) SkillLine(new Rect(cr.x + 14f * ui, cr.y + 196f * ui, cw - 28f * ui, 24f * ui), "Q", Loc.T(UltName(p)), chosen, ui);
                 string foot = takenBy != 0 ? Loc.F("{0} 고름", NameOf(takenBy)) : mineNow ? Loc.T("골랐어요") : chosen ? Loc.T("Space · 더블클릭으로 확정") : hot ? Loc.T("클릭해서 선택") : "";
-                if (foot != "") Text(new Rect(cr.x, cr.yMax - 34f * ui, cw, 22f * ui), foot, bodyStyle, Mathf.RoundToInt(12 * ui), takenBy != 0 ? Muted : Amber);
+                if (foot != "") Text(new Rect(cr.x, cr.yMax - footUp * ui, cw, 22f * ui), foot, bodyStyle, Mathf.RoundToInt(12 * ui), takenBy != 0 ? Muted : Amber);
                 GUI.color = old;
                 // One click marks the card, a double click sends it (Enter sends the marked one: PickKeys).
                 var e = Event.current;

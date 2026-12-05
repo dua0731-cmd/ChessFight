@@ -142,8 +142,11 @@ namespace ChessFight.Network
                     t.HurtSword = 100f / 6f; t.HurtCharge1 = 200f / 6f; t.HurtCharge2 = 300f / 6f;
                     t.HurtSkill = 200f / 6f; t.HurtEdge = 200f / 6f; t.HurtUlt = 300f / 6f; t.HurtBoard = 100f / 6f;
                     t.FlyMin = 0.8f; t.FlyMax = 2.6f;
-                    // light ultimates: one or two a player in three minutes
-                    t.UltPerSecond = 0.45f; t.UltPerHit = 4f; t.UltPerHurt = 3f; t.UltPerOut = 14f; t.UltPerFall = 10f;
+                    // light ultimates: one or two a player in three minutes. The first numbers (0.45 a second, +4 a hit
+                    // landed, +3 taken, +14 a fall credited, +10 one's own) gave about five a player in the 12-06 batch
+                    // run (four pieces, the bots fighting, about 36 falls a match): falls and hits feed it far more than
+                    // the clock, so every gain is cut to about two fifths.
+                    t.UltPerSecond = 0.25f; t.UltPerHit = 2f; t.UltPerHurt = 1.5f; t.UltPerOut = 6f; t.UltPerFall = 4f;
                     t.MoveFirst = 20; t.MoveEvery = 20; t.RimBeforeEnd = 60;
                     break;
                 case SwordVariant.Expansion:

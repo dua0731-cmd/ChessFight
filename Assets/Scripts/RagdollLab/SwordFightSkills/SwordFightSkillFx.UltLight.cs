@@ -171,8 +171,11 @@ namespace ChessFight.RagdollLab
                 case PieceKind.Rook:
                 {
                     // The wall rises out of the floor, slides its way, and crumbles where it stops (the host's body does
-                    // the same with the same numbers).
-                    float rise = SwordFightSkills.RookUltWind, slide = SwordFightSkills.RookUltSlideTime, crumble = SwordFightSkills.RookUltCrumble;
+                    // the same with the same numbers). JY-sword-rework (round5 runtime-4): it slides e.size metres (less
+                    // than RookUltSlide short of a statue in its way) at the host's one speed, so for less time - as the
+                    // deep pushing wall's picture (DeepRookPushFx) - in step with the host's body on every screen.
+                    float rise = SwordFightSkills.RookUltWind, crumble = SwordFightSkills.RookUltCrumble;
+                    float slide = Mathf.Max(0.05f, SwordFightSkills.RookUltSlideTime * Mathf.Clamp01(e.size / SwordFightSkills.RookUltSlide));
                     float wide = SwordFightSkills.RookUltWidth, tall = SwordFightSkills.RookUltHeight, thick = SwordFightSkills.RookUltThick;
                     var wall = new Kit.Prop(kit, UltCube(), pal, "Rook ultimate wall");
                     var turn = Quaternion.LookRotation(dir, Vector3.up);

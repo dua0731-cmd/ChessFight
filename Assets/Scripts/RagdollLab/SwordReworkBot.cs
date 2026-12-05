@@ -15,7 +15,8 @@ namespace ChessFight.RagdollLab
     /// <para>Mild on purpose (JY must be able to win): it looks for the nearest enemy it can hurt every 0.3 s (one a
     /// teammate is already nearer to counts as a little further) and walks at it, sprinting from 5 m; it cuts from 1.7 m
     /// every 0.6-1.0 s with a few degrees of aim error, seldom cuts a piece that is down, stops for a moment now and then,
-    /// and keeps 1 m off every edge (a hole's too) unless it is shoving an enemy over it. F now and then when its piece's
+    /// and keeps 1 m off every edge (a hole's too) unless it is shoving an enemy over it; in Retouch it walks off a square
+    /// the board's move warns of (most of the time, a moment late) and never on to one. F now and then when its piece's
     /// skill has someone to hit (the king's guard when a cut comes at him), E when the edge skill lights up (most of the
     /// time, a little late), Q when the ultimate is ready and has someone in reach (and while a deep one runs, Q again for
     /// its next beat), and in Expansion it holds the click now and then to charge, letting go near its target.</para>
@@ -46,6 +47,9 @@ namespace ChessFight.RagdollLab
         const float ChargeChance = .35f, ChargeWait = 2f;
         /// <summary>The share of the times F, the king's guard, E, the king's catch and Q could go that they do.</summary>
         const float SkillChance = .45f, GuardChance = .4f, EdgeChance = .6f, CatchChance = .75f, UltChance = .8f;
+        /// <summary>Retouch's board moves: the share of the warned squares it stands on that it walks off (the rest catch it -
+        /// mild, and funny), and its reaction after the warning shows (s).</summary>
+        const float DodgeChance = .7f, DodgeMin = .25f, DodgeMax = .7f;
 
         public SwordFightPawn Me { get; }
 
@@ -62,6 +66,12 @@ namespace ChessFight.RagdollLab
             bishopIn, stepLeft, heldFor;
         int aimTries, agains, holdLevel;
         Vector3 stepWay;
+        // Board moves (BoardMoves): the match this step (null without the moves), the warned square it stands on and whether
+        // it dodges that one (rolled once a square), its reaction left.
+        SwordFightMatch board;
+        int threatCell = -1;
+        bool dodgeRoll;
+        float dodgeIn;
 
         public SwordReworkBot(SwordFightPawn me)
         {
@@ -92,6 +102,7 @@ namespace ChessFight.RagdollLab
             var skills = me.Skills;
             floor = SwordFightEdgeFloor.Current;
             if (floor != null && !floor.Find()) floor = null;
+            board = SwordReworkNow.Has(SwordFeature.BoardMoves) ? game.Match : null;
             hips = pawn.Hips.position;
             piece = pawn.Piece;
 
@@ -169,6 +180,7 @@ namespace ChessFight.RagdollLab
                 move = way;
                 sprint = !holding && dist > SprintFrom;
             }
+            if (!down && Dodge(out var off)) { move = off; sprint = !holding; }
             if (!down) move = KeepOn(move);
 
             me.SetInput(new PawnInput
@@ -358,14 +370,16 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>How near its target it lets a charge go (flat, hips to hips): a little short of its piece's charged
-        /// shape (SwordFightPawn.Rework.cs: the rook's slam 3 m ahead, the queen's thrust 4.5 m, the knight's spin 2.3 m,
+        /// shape (SwordFightPawn.Rework.cs: the rook's slam 3 m ahead, the queen's fan 4.5 m, the knight's spin 2.3 m,
         /// the king's shout 3 m, the bishop's wave 5 m, the pawn's blade).</summary>
         static float ChargeReach(PieceKind piece)
         {
             switch (piece)
             {
                 case PieceKind.Rook: return 2.6f;
-                case PieceKind.Queen: return 3.8f;
+                // JY-sword-rework (round5 intent-6): the fan is 100 degrees wide, so the aim's wobble no longer costs the
+                // queen a hit (the thrust's 1.2 m line did); only her target's step through the windup (.08 s) does.
+                case PieceKind.Queen: return 4f;
                 case PieceKind.Knight: return 2f;
                 case PieceKind.King: return 2.5f;
                 case PieceKind.Bishop: return 4.2f;
@@ -420,11 +434,14 @@ namespace ChessFight.RagdollLab
                 flat = Vector3.ClampMagnitude(flat - here.outward * .7f, 1f);
             float speed = flat.magnitude;
             if (speed < .05f) return Vector3.zero;
+            bool warnedHere = Threatened(hips);
             for (int pass = 0; pass < 2; pass++)
             {
                 Vector3 dir = flat / speed;
                 Vector3 ahead = hips + dir * LookAhead;
                 if (Cracking(ahead)) return Vector3.zero;
+                // Never on to a square a board move warns of (off one it is on, it walks: Dodge).
+                if (!warnedHere && Threatened(ahead)) return Vector3.zero;
                 if (!floor.Nearest(ahead, out var e)) break;
                 float inside = floor.OnFloor(ahead) ? e.distance : -e.distance;
                 if (inside >= (Between(e) ? EdgePush : EdgeKeep)) break;
@@ -436,6 +453,43 @@ namespace ChessFight.RagdollLab
             }
             return flat;
         }
+
+        /// <summary>Retouch's board moves: standing on a square a move warns of (SwordFightMatch.MoveThreatens), it walks to
+        /// the middle of the nearest neighbour no move threatens and the floor still has - a moment after it first stands
+        /// warned, and only DodgeChance of the times. True with the way off in <paramref name="off"/>.</summary>
+        bool Dodge(out Vector3 off)
+        {
+            off = Vector3.zero;
+            int here = board != null ? board.CellAt(hips) : -1;
+            if (here < 0 || !board.MoveThreatens(here)) { threatCell = -1; return false; }
+            if (threatCell < 0)
+            {
+                // Newly warned: roll once whether it dodges (a warned square it crosses on the way keeps the roll).
+                dodgeRoll = Chance(DodgeChance);
+                dodgeIn = Range(DodgeMin, DodgeMax);
+            }
+            threatCell = here;
+            if (!dodgeRoll || dodgeIn > 0f) return false;
+            int x = SwordBoard.X(here), y = SwordBoard.Y(here);
+            float best = float.MaxValue;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int c = SwordBoard.Cell(x + dx, y + dy);
+                    if (c < 0 || c == here || board.MoveThreatens(c)) continue;
+                    Vector3 centre = board.CellCentre(c);
+                    if (floor != null && !floor.OnFloor(centre)) continue;
+                    Vector3 to = Flat(centre - hips);
+                    float score = to.magnitude - .3f * Vector3.Dot(to.normalized, way);   // its target's side a little first
+                    if (score < best) { best = score; off = to; }
+                }
+            if (best == float.MaxValue || off.sqrMagnitude < .0001f) return false;
+            off.Normalize();
+            return true;
+        }
+
+        /// <summary>A board move warns of or strikes the square under this point.</summary>
+        bool Threatened(Vector3 p) => board != null && board.MoveThreatens(board.CellAt(p));
 
         /// <summary>The point is on a chunk that is cracking (about to fall, SwordFightEdgeFloor.Phase.Crack).</summary>
         bool Cracking(Vector3 p)
@@ -503,12 +557,13 @@ namespace ChessFight.RagdollLab
             edgeSeen = ultSeen = foeWasCutting = inReach = false;
             aimTries = agains = 0;
             pauseLeft = stepLeft = 0f;
+            threatCell = -1;
         }
 
         void Tick(float dt)
         {
             lookIn -= dt; cutIn -= dt; chargeIn -= dt; skillIn -= dt; edgeIn -= dt; ultIn -= dt; againIn -= dt;
-            pauseIn -= dt; pauseLeft -= dt; wobbleIn -= dt; aimIn -= dt; bishopIn -= dt; stepLeft -= dt;
+            pauseIn -= dt; pauseLeft -= dt; wobbleIn -= dt; aimIn -= dt; bishopIn -= dt; stepLeft -= dt; dodgeIn -= dt;
         }
 
         // ---------------------------------------------------------------- small helpers

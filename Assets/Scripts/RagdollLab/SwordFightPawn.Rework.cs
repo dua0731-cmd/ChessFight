@@ -141,9 +141,12 @@ namespace ChessFight.RagdollLab
         /// <summary>A click cut's throw (CutPush: m/s along the ground) and knockdown (s), which a charged cut multiplies.</summary>
         const float CutSpeed = 2.3f, CutDown = .65f;
         /// <summary>The pieces' charged shapes (metres): the rook's slam (a shockwave this far ahead and this wide), the
-        /// queen's thrust line, the knight's spin, the king's shout (smaller push, longer knockdown), the bishop's wave
-        /// (this long, bending onto the board's nearest diagonal after the first BishopBend, at this speed).</summary>
-        const float RookSlamReach = 3f, RookSlamHalf = 1.3f, QueenThrustReach = 4.5f, QueenThrustHalf = .6f,
+        /// queen's fan (a sword wave thrown this far, QueenFanHalf degrees either side of the way), the knight's spin, the
+        /// king's shout (smaller push, longer knockdown), the bishop's wave (this long, bending onto the board's nearest
+        /// diagonal after the first BishopBend, at this speed).
+        /// JY-sword-rework (round5 intent-6): the queen's 왕관참 is JY's plan's "넓은 부채꼴 검기를 날림", a wide fan; it was
+        /// a 1.2 m-wide thrust line of the same reach, which missed a foe standing more than 0.6 m off the line.</summary>
+        const float RookSlamReach = 3f, RookSlamHalf = 1.3f, QueenFanReach = 4.5f, QueenFanHalf = 50f,
             KnightSpinRadius = 2.3f, KingShoutRadius = 3f, KingShoutPush = .6f, KingShoutDown = 1.5f,
             BishopWaveLength = 5f, BishopBend = 2f, BishopWaveSpeed = 12f, BishopWaveHalf = .7f;
 
@@ -243,16 +246,17 @@ namespace ChessFight.RagdollLab
         Vector3 ChargeBlend(Vector3 line) => Vector3.Slerp(line, ChargeLine(), Smooth(chargeRaise));
 
         /// <summary>The raised sword of a charge, per piece (the body's frame: x to the sword hand, y up, z ahead): the
-        /// rook's high over his head and back for the slam, the queen's drawn back level for her thrust, the knight's out
-        /// low to the side for his spin, the king's straight up, the bishop's raised out to the side, the pawn's over its
-        /// shoulder.</summary>
+        /// rook's high over his head and back for the slam, the queen's held out level to her sword side for her wide
+        /// slash, the knight's out low to the side for his spin, the king's straight up, the bishop's raised out to the
+        /// side, the pawn's over its shoulder.</summary>
         Vector3 ChargeLine()
         {
             Vector3 local;
             switch (Pawn.Piece)
             {
                 case PieceKind.Rook: local = new Vector3(.15f, 1f, -.55f); break;
-                case PieceKind.Queen: local = new Vector3(.45f, .15f, -1f); break;
+                // JY-sword-rework (round5 intent-6): out to the side, where her fan's slash starts (it was drawn back for a thrust).
+                case PieceKind.Queen: local = new Vector3(1f, .2f, -.35f); break;
                 case PieceKind.Knight: local = new Vector3(1f, .05f, -.45f); break;
                 case PieceKind.King: local = new Vector3(.1f, 1f, .1f); break;
                 case PieceKind.Bishop: local = new Vector3(.75f, .7f, -.25f); break;
@@ -299,10 +303,12 @@ namespace ChessFight.RagdollLab
         };
         static readonly SwingStyle QueenCharged = new SwingStyle
         {
-            // 왕관참: a long thrust - the arm drawn back, then driven out along the blade.
-            Windup = .08f, Active = .14f, Recovery = .45f,
-            Keys = new[] { new Vector3(.3f, .12f, 1f).normalized, new Vector3(.1f, .04f, 1f).normalized, new Vector3(0f, 0f, 1f) },
-            TwistUp = 25f, TwistThrough = -10f, LeanIn = 18f, LeanBack = -6f, ArmDrawn = new Vector3(.55f, .05f, -.6f), Snap = true,
+            // 왕관참: one wide flat slash from the sword held out at her side right across her front to the far side, the
+            // body turning through it - the sweep that throws the fan (ChargeShape's ShapeFan). JY-sword-rework (round5
+            // intent-6): it was a thrust (the arm drawn back, then driven out along the blade).
+            Windup = .08f, Active = .16f, Recovery = .45f,
+            Keys = Arc(new Vector3(1f, .12f, 0f), 85f, -85f, 10), TwistUp = 30f, TwistThrough = -30f, LeanIn = 12f, LeanBack = -5f,
+            BodyUp = 20f, BodyThrough = -50f,
         };
         static readonly SwingStyle KnightCharged = new SwingStyle
         {
@@ -340,7 +346,7 @@ namespace ChessFight.RagdollLab
         internal static float ShapeReach(PieceKind piece) => piece switch
         {
             PieceKind.Rook => RookSlamReach,
-            PieceKind.Queen => QueenThrustReach,
+            PieceKind.Queen => QueenFanReach,
             PieceKind.Knight => KnightSpinRadius,
             PieceKind.King => KingShoutRadius,
             PieceKind.Bishop => BishopWaveLength,
@@ -365,8 +371,8 @@ namespace ChessFight.RagdollLab
         SwordHurtKind CutKind => chargedCut >= 2 ? SwordHurtKind.Charge2 : chargedCut == 1 ? SwordHurtKind.Charge1 : SwordHurtKind.Sword;
 
         /// <summary>The charged cut's blade has started (StepClickSwing): its piece's own shape goes off once - the rook's
-        /// shockwave, the queen's thrust line, the knight's spin, the king's shout ring, the bishop's wave (the pawn's is
-        /// its blade alone) - and its moment tells every screen (ChargeRelease: at the feet, the way, the reach, the level).</summary>
+        /// shockwave, the queen's fan, the knight's spin, the king's shout ring, the bishop's wave (the pawn's is its blade
+        /// alone) - and its moment tells every screen (ChargeRelease: at the feet, the way, the reach, the level).</summary>
         void ChargeShape()
         {
             shapeDone = true;
@@ -379,7 +385,7 @@ namespace ChessFight.RagdollLab
             switch (piece)
             {
                 case PieceKind.Rook: ShapeLine(from, way, RookSlamReach, RookSlamHalf, pushK, downK, 1f, level); break;
-                case PieceKind.Queen: ShapeLine(from, way, QueenThrustReach, QueenThrustHalf, pushK, downK, .6f, level); break;
+                case PieceKind.Queen: ShapeFan(from, way, QueenFanReach, QueenFanHalf, pushK, downK, .6f, level); break;
                 case PieceKind.Knight: ShapeRing(from, way, KnightSpinRadius, pushK, downK, .7f, level); break;
                 case PieceKind.King: ShapeRing(from, way, KingShoutRadius, pushK * KingShoutPush, downK * KingShoutDown, .9f, level); break;
                 case PieceKind.Bishop: StartWave(from, way, level); break;
@@ -418,6 +424,25 @@ namespace ChessFight.RagdollLab
                 d.y = 0f;
                 float r = d.magnitude;
                 if (r > radius) continue;
+                if (!ShapeHit(f, r > .05f ? d / r : way, pushK, downK, lift, level)) return;
+            }
+        }
+
+        /// <summary>JY-sword-rework (round5 intent-6): foes in a fan ahead - within <paramref name="reach"/> of the piece
+        /// and <paramref name="halfAngle"/> degrees either side of the way (within half a metre at any angle, but never
+        /// more than 0.3 m behind it: ShapeLine's own limit) - thrown straight out from it, all at once as the blade starts,
+        /// like the other shapes (the wave on the screens flies out after, SwordFightPawn.ChargeFx.cs FanWave).</summary>
+        void ShapeFan(Vector3 from, Vector3 way, float reach, float halfAngle, float pushK, float downK, float lift, int level)
+        {
+            for (int i = 0; i < everyone.Count; i++)
+            {
+                var f = everyone[i];
+                if (!Foe(f)) continue;
+                Vector3 d = f.Pawn.Hips.position - from;
+                if (Mathf.Abs(d.y) > 1.4f) continue;
+                d.y = 0f;
+                float r = d.magnitude;
+                if (r > reach || Vector3.Dot(d, way) < -.3f || (r > .5f && Vector3.Angle(way, d) > halfAngle)) continue;
                 if (!ShapeHit(f, r > .05f ? d / r : way, pushK, downK, lift, level)) return;
             }
         }

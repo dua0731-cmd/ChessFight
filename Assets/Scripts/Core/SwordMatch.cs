@@ -454,6 +454,12 @@ namespace ChessFight.Network
         public SwordVariant Variant = SwordVariant.Classic;
         public SwordFeature Features = SwordFeature.None;
         public int Duration, Target = SwordRework.ClassicTarget, DoubleSeconds;
+        /// <summary>JY-sword-rework (round5 network-2, protocol sfrework2): the board's squares the host has out now - a
+        /// bishop's diagonal, and a square it still holds past its time while a living limb lies in it - one bit a square
+        /// (<c>1UL &lt;&lt; cell</c>; SwordBoard.Count is 64). The host's wait has no cap, so a client keeps a square out
+        /// while its host does, a late joiner takes such squares out, and a new host starts from them
+        /// (SwordFightMatch.Moves.cs). The fourth section's sixth field; 0 in Classic, which never writes it.</summary>
+        public ulong Off;
         public bool Rework => Variant != SwordVariant.Classic;
         public readonly List<SwordMatchFighter> Fighters = new List<SwordMatchFighter>();
         public readonly List<SwordFeed> Feed = new List<SwordFeed>();
@@ -486,8 +492,10 @@ namespace ChessFight.Network
     /// <c>phase,phaseTime,clock,seed,white,black,winner,outsW,outsB,stealsW,stealsB,feedSeq,boardCell|ref:piece:flags:cell:respawn;…|seq:victim:credit:team:cause:piece:stolen;…</c>
     /// (boardCell since R655, protocol v42).
     /// JY-sword-rework (protocol v71): the new versions add a fourth section,
-    /// <c>|variant,features,duration,target,doubleSeconds;ref:hurt:ult;…</c>, and three more bits in a fighter's flags
+    /// <c>|variant,features,duration,target,doubleSeconds,off;ref:hurt:ult;…</c>, and three more bits in a fighter's flags
     /// (8 the ultimate running, 16 and 32 the charge's level). Classic writes neither: its text is main's, to the letter.
+    /// <c>off</c> (round5 network-2, protocol sfrework2): the squares the host holds out (<see cref="SwordMatchState.Off"/>)
+    /// in lowercase hex, at most sixteen digits.
     /// </summary>
     public static class SwordMatchWire
     {
@@ -523,8 +531,9 @@ namespace ChessFight.Network
             }
             if (s.Variant != SwordVariant.Classic)
             {
+                // round5 network-2: the held squares last (sfrework2), so the five fields before keep their places.
                 b.Append('|').Append((int)s.Variant).Append(',').Append(((uint)s.Features).ToString(Inv)).Append(',').Append(s.Duration)
-                 .Append(',').Append(s.Target).Append(',').Append(s.DoubleSeconds);
+                 .Append(',').Append(s.Target).Append(',').Append(s.DoubleSeconds).Append(',').Append(s.Off.ToString("x", Inv));
                 foreach (var f in s.Fighters)
                 {
                     byte r = refOf(f.Id);
@@ -594,14 +603,19 @@ namespace ChessFight.Network
             string[] g = items[0].Split(',');
             int variant, duration, target, twice;
             uint features;
-            if (g.Length != 5 || !Int(g[0], out variant) || !uint.TryParse(g[1], NumberStyles.None, Inv, out features) ||
+            // round5 network-2 (sfrework2): a sixth field, the squares the host holds out, in hex digits only (no sign, no
+            // "0x", no spaces; a value past 64 bits overflows and is refused). A group of five still reads, none held.
+            ulong off = 0UL;
+            if ((g.Length != 5 && g.Length != 6) || !Int(g[0], out variant) || !uint.TryParse(g[1], NumberStyles.None, Inv, out features) ||
                 !Int(g[2], out duration) || !Int(g[3], out target) || !Int(g[4], out twice)) return false;
+            if (g.Length == 6 && !ulong.TryParse(g[5], NumberStyles.AllowHexSpecifier, Inv, out off)) return false;
             if (variant < 1 || variant > 2 || duration < 30 || duration > 3600 || target < 0 || target > 999 || twice < 0 || twice > 600) return false;
             s.Variant = (SwordVariant)variant;
             s.Features = (SwordFeature)features;
             s.Duration = duration;
             s.Target = target;
             s.DoubleSeconds = twice;
+            s.Off = off;
             for (int i = 1; i < items.Length; i++)
             {
                 string[] p = items[i].Split(':');

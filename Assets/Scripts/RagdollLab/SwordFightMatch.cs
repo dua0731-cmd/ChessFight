@@ -184,6 +184,10 @@ namespace ChessFight.RagdollLab
             // of the rules, like every other step. A result the old host had already shown is not entered again here:
             // this PC saw it as a client, and the room hears of it from the session - SteamSession.ChangeHost.)
             EnterNewPhases();
+            // JY-sword-rework (round5 network-2): a board square the old host still held out but this screen had back,
+            // out again where a living limb lies in it - the bodies are dynamic from now on (LabNetLink.SwordHostChanged).
+            // Nothing in Classic or without board moves (SwordFightMatch.Moves.cs).
+            HoldOffAfterTakeOver(last.Off);
         }
 
         /// <summary>A fighter came into the match (SwordFightGame.Add).</summary>
@@ -278,6 +282,9 @@ namespace ChessFight.RagdollLab
         {
             var s = rules.State();
             s.Cell = Cell;   // R655: the clients build this board
+            // JY-sword-rework (round5 network-2): the board's squares out here, so every client holds them as long as this
+            // PC does (the text's fourth part; Classic writes none, and without board moves none is ever out).
+            if (settings.Rework) s.Off = OffMask();
             for (int i = 0; i < s.Fighters.Count; i++)
             {
                 var v = s.Fighters[i];
@@ -402,6 +409,8 @@ namespace ChessFight.RagdollLab
             int cell = r != null && r.SpawnCell >= 0 ? r.SpawnCell : ChooseSpawn(f);
             if (r != null) r.SpawnCell = -1;
             f.Respawn(CellCentre(cell), SwordFightGame.Facing(f.Pawn.Team), true);
+            // JY-sword-rework (round5 runtime-3): a square under a standing ultimate wall lets the piece through it.
+            SwordFightSkills.ThroughUltWalls(f.Pawn);
             if (r != null && f.Pawn.Piece != r.Piece) f.Pawn.SetPiece(r.Piece);
         }
 

@@ -11,7 +11,8 @@ namespace ChessFight.RagdollLab
     /// <list type="bullet">
     /// <item>A lobby match: LabNetLink.SwordEnter gives the room's version (<see cref="SetVariant"/>) before its round.</item>
     /// <item>Offline and in a lab room: the version last chosen with F6 during the pick (SwordFightMatch.Dev.cs), kept in
-    /// PlayerPrefs (a development build's; a release build plays Classic there).</item>
+    /// PlayerPrefs (a development build's; a release build plays Classic there, and so does a batch run). The pick screen
+    /// names it in the new versions (SwordFightMatch.Hud.cs DrawPick).</item>
     /// </list>
     /// Classic: nothing here acts - the fields only the new versions send are never written, the text stays main's.
     /// </summary>
@@ -33,10 +34,13 @@ namespace ChessFight.RagdollLab
         public SwordVariant Variant => settings.Variant;
 
         /// <summary>This PC's own offline choice: F6's last one (PlayerPrefs), read in a development build only - only there
-        /// can F6 set it, so a release build plays Classic offline whatever an old test left behind (review #7).</summary>
+        /// can F6 set it, so a release build plays Classic offline whatever an old test left behind (review #7). Never in
+        /// batch mode either (round5 classic-1): the editor's batch runs (Tools/Run-SwordHitFeel.ps1's hit-feel check, the
+        /// arena stills) play a test copy that shares this editor's PlayerPrefs, and they check Classic, as on main. A batch
+        /// run that wants a version sets it itself (SetVariant, then SwordFightGame.ResetRound).</summary>
         static SwordVariant LocalVariant()
         {
-            int saved = Debug.isDebugBuild ? PlayerPrefs.GetInt(VariantPref, 0) : 0;
+            int saved = Debug.isDebugBuild && !Application.isBatchMode ? PlayerPrefs.GetInt(VariantPref, 0) : 0;
             return saved == (int)SwordVariant.Retouch || saved == (int)SwordVariant.Expansion ? (SwordVariant)saved : SwordVariant.Classic;
         }
 

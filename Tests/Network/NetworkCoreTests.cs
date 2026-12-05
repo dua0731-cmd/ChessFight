@@ -5367,6 +5367,55 @@ public static class NetworkCoreTests
                 for (int i = 0; i < fs.Fighters.Count; i++) { var f = fs.Fighters[i]; f.Hurt = 100; f.Ult = 100; f.UltOn = true; f.Charge = 2; f.Respawn = 2.5f; f.SpawnCell = 63; fs.Fighters[i] = f; }
                 string longest = SwordMatchWire.Encode(fs, id => (byte)id);
                 Check(System.Text.Encoding.UTF8.GetByteCount(longest) <= 600 && SwordMatchWire.Decode(longest, b => (ulong)b, out back) && back.Fighters.Count == 12 && back.Feed.Count == 6, "twelve fighters, six feed lines: " + longest.Length + " " + longest); });
+            // JY-sword-rework (round5 network-2, protocol sfrework2): a held board square has no end the clock knows (the host
+            // waits until no limb lies in it), so the squares the host has out ride as a sixth field of the fourth part -
+            // a client keeps them out while the host does, a late joiner takes them out, a new host starts from them.
+            Test("Sword rework: the host's held squares ride last in the fourth part (hex, all 64 squares); Classic writes none; a wild mask is refused; the widest text still fits", () => {
+                SwordMatchState back = null;
+                var st = new SwordMatchSettings(); SwordRework.Apply(st, SwordVariant.Retouch);
+                var r = new SwordMatchRules(9, st); r.Add(1, 0); r.Add(2, 1);
+                r.Advance(15.1); r.Advance(3.1); r.Advance(30);
+                var s = r.State(); s.Off = 0x8000000000000001UL;
+                string text = SwordMatchWire.Encode(s, id => (byte)id);
+                string group = text.Split('|')[3].Split(';')[0];
+                Check(group.Split(',').Length == 6 && group.EndsWith(",8000000000000001"), "the sixth field: " + text);
+                Check(SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Off == 0x8000000000000001UL && back.Variant == SwordVariant.Retouch
+                    && back.DoubleSeconds == 30 && back.Fighters.Count == 2, "a1 and h8 back: " + text);
+                s.Off = 0UL; text = SwordMatchWire.Encode(s, id => (byte)id);
+                Check(text.Split('|')[3].Split(';')[0].EndsWith(",0") && SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Off == 0UL, "none held: 0 " + text);
+                string head = text.Substring(0, text.LastIndexOf('|'));
+                Check(SwordMatchWire.Decode(head + "|1,0,180,0,30;1:5:5", b => (ulong)b, out back) && back.Off == 0UL && back.DoubleSeconds == 30
+                    && back.Find(1).HasValue && back.Find(1).Value.Hurt == 5, "a group of five still reads, none held");
+                Check(SwordMatchWire.Decode(head + "|1,0,180,0,30,ffffffffffffffff;2:7:9", b => (ulong)b, out back) && back.Off == ulong.MaxValue
+                    && back.Find(2).HasValue && back.Find(2).Value.Ult == 9, "every square, the meters after it");
+                Check(SwordMatchWire.Decode(head + "|1,0,180,0,30,FFFF", b => (ulong)b, out back) && back.Off == 0xFFFFUL, "capital hex digits read");
+                foreach (string bad in new[] { "", "x", "g1", "-1", "+1", "0x1", "1.5", "10000000000000000", "1,2" })
+                    Check(!SwordMatchWire.Decode(head + "|1,0,180,0,30," + bad, b => (ulong)b, out back), "a wild mask refused: '" + bad + "'");
+                // Classic sends no fourth part, so never a mask, whatever the state holds.
+                var classic = new SwordMatchRules(5); classic.Add(1, 0); classic.Add(2, 1);
+                var cs = classic.State();
+                string plain = SwordMatchWire.Encode(cs, id => (byte)id);
+                cs.Off = ulong.MaxValue;
+                Check(SwordMatchWire.Encode(cs, id => (byte)id) == plain && plain.Split('|').Length == 3, "Classic writes no mask: " + plain);
+                Check(SwordMatchWire.Decode(plain, b => (ulong)b, out back) && back.Off == 0UL && !back.Rework, "Classic reads back with none held");
+                // The widest text a match can send: twelve fighters (RagdollWire.MaxPawns) on the widest roster places
+                // (SkillWire.Ref: 0..5 and 8..13), six feed lines of three-digit numbers, every header and fourth-part field
+                // at the widest the decoder takes and all 64 squares held: under 600 bytes, inside RagdollNetProtocol.MaxMatchText (700).
+                var w = new SwordMatchState { Phase = SwordPhase.SuddenDeath, PhaseTime = 3599.99, Clock = 3599.99, Seed = int.MaxValue,
+                    White = 999, Black = 999, Winner = -1, OutsWhite = 999, OutsBlack = 999, FeedSeq = 999, Cell = 2.5f,
+                    Variant = SwordVariant.Expansion, Features = (SwordFeature)uint.MaxValue, Duration = 3600, Target = 999, DoubleSeconds = 600,
+                    Off = ulong.MaxValue };
+                for (int i = 0; i < 12; i++)
+                    w.Fighters.Add(new SwordMatchFighter { Id = (ulong)(100 + i), Piece = PieceKind.Knight, Picked = true, Alive = true, EReady = true,
+                        UltOn = true, Charge = 2, SpawnCell = 63, Respawn = 2.5f, Hurt = 100, Ult = 100 });
+                for (int i = 0; i < SwordMatchRules.FeedKeep; i++)
+                    w.Feed.Add(new SwordFeed { Seq = 994 + i, Victim = 111, Credit = 110, VictimTeam = 1, Cause = SwordCause.Board, CausePiece = 5, Stolen = 255 });
+                Func<ulong, byte> place = id => SkillWire.Ref(id >= 106 ? 1 : 0, (int)((id - 100) % 6));
+                Func<byte, ulong> seat = b => (ulong)(100 + (b / 8) * 6 + b % 8);
+                string widest = SwordMatchWire.Encode(w, place);
+                Check(System.Text.Encoding.UTF8.GetByteCount(widest) <= 600 && SwordMatchWire.Decode(widest, seat, out back) && back.Fighters.Count == 12
+                    && back.Feed.Count == 6 && back.Off == ulong.MaxValue && back.Feed[5].Victim == 111 && back.Feed[5].Credit == 110,
+                    "the widest text: " + widest.Length + " " + widest); });
             Test("Sword rework: Retouch is a 3:00 time match - no goal, a fall in the last 30 s scores two (still one fall), time up decides; Expansion 4:00 the same way", () => {
                 var st = new SwordMatchSettings(); SwordRework.Apply(st, SwordVariant.Retouch);
                 Check(st.Target == 0 && st.Duration == 180 && st.DoubleSeconds == 30 && st.Has(SwordFeature.TimeMatch) && st.Has(SwordFeature.LateDouble) && st.Has(SwordFeature.BoardMoves) && !st.Has(SwordFeature.Charge), "Retouch's numbers");

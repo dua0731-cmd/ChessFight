@@ -154,8 +154,8 @@ namespace ChessFight.RagdollLab
             return raw;
         }
 
-        /// <summary>Aims and starts this piece's deep ultimate (BeginUlt, deep); false when it has nothing to go to (the light
-        /// one is tried instead, SwordFightSkills.Ult.cs).</summary>
+        /// <summary>Aims and starts this piece's deep ultimate (BeginUlt, deep); false when it has nothing to go to (nothing
+        /// starts and nothing is spent, SwordFightSkills.Ult.cs: never the light one in its place, round5 intent-3).</summary>
         bool StartDeepUlt()
         {
             if (Pawn == null || S == null) return false;
@@ -465,14 +465,19 @@ namespace ChessFight.RagdollLab
             DeepWallRoom(deepWallBoxB, mid + off);
         }
 
-        void DeepWallRoom(BoxCollider wall, Vector3 standing)
+        /// <summary>Every piece with a body where <paramref name="wall"/> stands at <paramref name="standing"/> goes through it
+        /// until clear of it (DeepWallsLetGo). <paramref name="ownSidePasses"/>: the wall's maker already lets the rook's side
+        /// through it for good (the pushing wall), so none of them is listed (letting go would end that).</summary>
+        void DeepWallRoom(BoxCollider wall, Vector3 standing, bool ownSidePasses = false)
         {
             if (wall == null) return;
-            Vector3 half = new Vector3(DeepRookThick, DeepRookTall, DeepRookLength) * 0.5f + Vector3.one * DeepRookRoom;
+            // The wall's own box (the side walls': DeepRookThick x DeepRookTall x DeepRookLength), DeepRookRoom bigger.
+            Vector3 half = wall.size * 0.5f + Vector3.one * DeepRookRoom;
             int n = Physics.OverlapBoxNonAlloc(standing, half, deepNear, Quaternion.LookRotation(UltDir, Vector3.up), ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 if (!RagdollPawn.ColliderOwner.TryGetValue(deepNear[i], out var p) || p == null || DeepGoesThrough(wall, p)) continue;
+                if (ownSidePasses && p.Team == Pawn.Team) continue;
                 // All its colliders, so its own probes skip the wall too (RagdollPawn.PassesThrough): its feet never stand
                 // on the wall's top inside it.
                 var bodies = p.GetComponentsInChildren<Collider>();
@@ -487,27 +492,105 @@ namespace ChessFight.RagdollLab
             return false;
         }
 
-        /// <summary>Who went through a wall collides with it again once its hips are clear of it (<paramref name="all"/>:
+        /// <summary>Who went through a wall collides with it again once it is clear of it (<paramref name="all"/>:
         /// everyone, as the walls go).</summary>
         void DeepWallsLetGo(bool all)
         {
             for (int i = deepThrough.Count - 1; i >= 0; i--)
             {
                 var (wall, p, bodies) = deepThrough[i];
-                if (!all && wall != null && p != null && !DeepClearOf(wall, p.Hips.position)) continue;
-                if (wall != null) foreach (var b in bodies) if (b != null && !b.isTrigger) Physics.IgnoreCollision(wall, b, false);
+                // JY-sword-rework (round5 runtime-2): a wall gone or going (DropDeepBody: out of the physics scene at once,
+                // destroyed at the frame's end - the pushing wall at its end while its passers are still listed) took its
+                // pairs with it: no IgnoreCollision on an inactive collider (Unity's "Ignore collision failed").
+                if (wall == null || !wall.gameObject.activeInHierarchy) { deepThrough.RemoveAt(i); continue; }
+                if (!all && p != null && !DeepClearOf(wall, p.Hips.position, bodies)) continue;
+                foreach (var b in bodies) if (b != null && !b.isTrigger) Physics.IgnoreCollision(wall, b, false);
                 deepThrough.RemoveAt(i);
             }
         }
 
-        static bool DeepClearOf(BoxCollider wall, Vector3 hips)
+        /// <summary>The piece is clear of the wall: its hips DeepRookClear out of the wall's box, and none of
+        /// <paramref name="bodies"/> still in it.</summary>
+        static bool DeepClearOf(BoxCollider wall, Vector3 hips, Collider[] bodies)
         {
             var body = wall.attachedRigidbody;
             Vector3 at = body != null ? body.position : wall.transform.position;
             Quaternion turn = body != null ? body.rotation : wall.transform.rotation;
             Vector3 local = Quaternion.Inverse(turn) * (hips - at);
             Vector3 half = wall.size * 0.5f + Vector3.one * DeepRookClear;
-            return Mathf.Abs(local.x) > half.x || Mathf.Abs(local.y) > half.y || Mathf.Abs(local.z) > half.z;
+            if (Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y && Mathf.Abs(local.z) <= half.z) return false;
+            // JY-sword-rework (round5 runtime-6): the hips alone are not enough. A piece lying across the wall's line has
+            // its legs through it with its hips clear, and one thrown over the top dangles them into it: collision back on
+            // then would kick them out of the box, past the door.
+            return !DeepWallHolds(wall, at, turn, bodies);
+        }
+
+        /// <summary>JY-sword-rework (round5 runtime-3, runtime-6): some collider of <paramref name="bodies"/> overlaps
+        /// <paramref name="wall"/> standing at <paramref name="at"/>/<paramref name="turn"/> (its body's pose). Geometry only:
+        /// ComputePenetration ignores IgnoreCollision, and allocates nothing.</summary>
+        static bool DeepWallHolds(BoxCollider wall, Vector3 at, Quaternion turn, Collider[] bodies)
+        {
+            if (bodies == null) return false;
+            foreach (var b in bodies)
+            {
+                if (b == null || b.isTrigger || !b.enabled || !b.gameObject.activeInHierarchy) continue;
+                PhysicsPose(b, out Vector3 bAt, out Quaternion bTurn);
+                if (Physics.ComputePenetration(wall, at, turn, b, bAt, bTurn, out _, out _)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Where a collider is in the physics scene now: from its body's pose, as DeepClearOf reads the wall's and
+        /// the hips' (an interpolated body's transform is the last frame's drawing, up to a step or two behind in
+        /// FixedUpdate); the transform's for one without a body.</summary>
+        static void PhysicsPose(Collider c, out Vector3 at, out Quaternion turn)
+        {
+            Transform t = c.transform;
+            var rb = c.attachedRigidbody;
+            if (rb == null) { at = t.position; turn = t.rotation; return; }
+            Transform bt = rb.transform;
+            if (bt == t) { at = rb.position; turn = rb.rotation; return; }
+            // A collider on a child of its body (a thigh's): the same offset from the body's physics pose.
+            Quaternion back = Quaternion.Inverse(bt.rotation);
+            at = rb.position + rb.rotation * (back * (t.position - bt.position));
+            turn = rb.rotation * (back * t.rotation);
+        }
+
+        /// <summary>JY-sword-rework (round5 runtime-3): <paramref name="p"/> was just put down (a respawn, on the host:
+        /// SwordFightMatch.Respawn). With a body inside a standing ultimate wall - a deep rook's two walls or his pushing
+        /// wall, a light rook's wall - it goes through that wall, as a piece standing where one rises does (DeepWallRoom,
+        /// MakeRookWall): else the physics step would push it out past the door while it is protected. The deep walls take
+        /// it back once it is clear of them (DeepWallsLetGo); the light wall's pair goes with the wall (1.2 s at most). The
+        /// rook's own side goes through his pushing and light walls already. Nothing in Classic: no ultimate, no wall.</summary>
+        internal static void ThroughUltWalls(RagdollPawn p)
+        {
+            if (p == null || !SwordReworkNow.On) return;
+            Collider[] bodies = null;
+            foreach (var s in All)
+            {
+                if (s == null) continue;
+                s.ThroughUltWall(p, s.deepWallBoxA, true, false, ref bodies);
+                s.ThroughUltWall(p, s.deepWallBoxB, true, false, ref bodies);
+                if (s.deepPush != null) s.ThroughUltWall(p, s.deepPush.GetComponent<BoxCollider>(), true, true, ref bodies);
+                if (s.rookWall != null) s.ThroughUltWall(p, s.rookWall.GetComponent<BoxCollider>(), false, true, ref bodies);
+            }
+        }
+
+        /// <summary>One of this rook's walls for ThroughUltWalls (<paramref name="deep"/>: listed in deepThrough, let go once
+        /// clear; <paramref name="ownSidePasses"/>: the wall's maker lets the rook's side through it already).</summary>
+        void ThroughUltWall(RagdollPawn p, BoxCollider wall, bool deep, bool ownSidePasses, ref Collider[] bodies)
+        {
+            if (wall == null || !wall.gameObject.activeInHierarchy) return;
+            if (ownSidePasses && (Pawn == null || p.Team == Pawn.Team)) return;
+            if (deep && DeepGoesThrough(wall, p)) return;
+            if (bodies == null) bodies = p.GetComponentsInChildren<Collider>();
+            var body = wall.attachedRigidbody;
+            Vector3 at = body != null ? body.position : wall.transform.position;
+            Quaternion turn = body != null ? body.rotation : wall.transform.rotation;
+            if (!DeepWallHolds(wall, at, turn, bodies)) return;
+            // All its colliders, so its own probes skip the wall too (RagdollPawn.PassesThrough).
+            foreach (var b in bodies) if (b != null && !b.isTrigger) Physics.IgnoreCollision(wall, b, true);
+            if (deep) deepThrough.Add((wall, p, bodies));
         }
 
         /// <summary>The walls <paramref name="up"/> of the way out of the floor (0 = sunk, 1 = standing).</summary>
@@ -531,7 +614,13 @@ namespace ChessFight.RagdollLab
             var box = deepPush.GetComponent<BoxCollider>();
             foreach (var kv in RagdollPawn.ColliderOwner)
                 if (kv.Key != null && kv.Value != null && kv.Value.Team == Pawn.Team) Physics.IgnoreCollision(box, kv.Key, true);
-            PlaceDeepBody(deepPush, deepPushBody, UltAt + Vector3.up * (DeepRookPushTall * 0.5f), true);
+            Vector3 mid = UltAt + Vector3.up * (DeepRookPushTall * 0.5f);
+            PlaceDeepBody(deepPush, deepPushBody, mid, true);
+            // JY-sword-rework (round5 runtime-2): it snaps into the mouth, so an enemy standing there (the rook may have
+            // walked on) would have the box inside its limbs: the physics step would push them out of the nearer face past
+            // the door while the first touch (DeepPushes, this step) throws it ahead. Whoever has a body there goes through
+            // it until clear of it, as the side walls (review2 #2).
+            DeepWallRoom(box, mid, true);
             // Size = how far it goes (short of a statue in its way); every screen slides it at the one speed.
             Raise(SfFxKind.UltBeat, null, UltAt, UltDir, deepPushReach, 2);
             Say($"{Pawn.DisplayName}: 성채 선포 — 밀어내는 벽");
