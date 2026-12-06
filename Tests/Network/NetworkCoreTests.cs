@@ -5300,6 +5300,28 @@ public static class NetworkCoreTests
                 int c = SwordBoard.ChooseSpawn(0, none, false, 2, new double[] { 0 }, new double[] { -5 }, new double[] { -7 }, new double[] { -3 });
                 double cx, cz; SwordBoard.Centre(c, 2, out cx, out cz); Check(SwordBoard.Y(c) == 1 || SwordBoard.Y(c) == 2, "own ranks"); Check(cx > 0, "away from the enemy");
                 Check(SwordBoard.At(cx, cz, 2) == c && SwordBoard.At(9, 0, 2) == -1, "square under a point"); });
+            Test("Sword Fight board: a square's picture falls with the first pass over it, when its floor goes (the queen's rim repeats earlier squares)", () => {
+                int repeated = 0;
+                for (int seed = 0; seed < 200; seed++)
+                {
+                    var plan = SwordGhosts.Plan(seed);
+                    var first = SwordGhosts.FirstPasses(plan);
+                    for (int cell = 0; cell < SwordBoard.Count; cell++)
+                    {
+                        int earliest = -1;
+                        for (int i = 0; i < plan.Count; i++) if (Array.IndexOf(plan[i].Cells, cell) >= 0 && (earliest < 0 || plan[i].DropAt < plan[earliest].DropAt)) earliest = i;
+                        Check(first[cell] == earliest, "first pass of square " + cell + " seed " + seed);
+                        if (earliest >= 0 && earliest < 3 && Array.IndexOf(plan[3].Cells, cell) >= 0) repeated++;
+                    }
+                    // The picture's time and the floor's agree at every moment: drawn whole exactly while the floor is there.
+                    foreach (double t in new[] { 0.0, 121.6, 151.6, 181.6, 211.6 })
+                    {
+                        var e = SwordGhosts.ErasedAt(plan, t);
+                        for (int cell = 0; cell < SwordBoard.Count; cell++)
+                            Check(e[cell] == (first[cell] >= 0 && t >= plan[first[cell]].DropAt), "picture and floor agree on square " + cell + " at " + t + " seed " + seed);
+                    }
+                }
+                Check(repeated > 0, "some seed's earlier pass takes a rim square (the case this guards)"); });
             Test("R967 emote keys: each of Ctrl+1 .. plays its own one of a piece's five emotes, Ctrl+1 the free basic one, the king has none", () => {
                 Check(EmoteSlots.Count >= 4 && EmoteSlots.Count <= 9, "Ctrl+4 .. Ctrl+9 at most (one number key each)");
                 var seen = new bool[EmoteSlots.PerPiece];

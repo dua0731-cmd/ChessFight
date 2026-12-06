@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
     /// rounded walnut frame with a bronze line instead of the brass strip, rails with bronze caps. Any model that does not
     /// load (or UseModels = false) falls back to the demo's box. The book stacks, the clock and the lamp stay the demo's.
     /// </summary>
-    public sealed class SwordFightArena : MonoBehaviour
+    public sealed partial class SwordFightArena : MonoBehaviour
     {
         public const float DeskY = -6f;
 
@@ -42,6 +42,9 @@ namespace ChessFight.RagdollLab
             public bool broken;
             /// <summary>R191: it has landed on the desk (the lamp swayed for it).</summary>
             public bool landed;
+            /// <summary>12-06: its drop burst has been thrown (or was too long ago to throw); its warning marks (.Warn.cs).</summary>
+            public bool burst;
+            public Mark mark;
             /// <summary>R191: the dust a trembling square still owes (fractions carried between frames).</summary>
             public float puffs, grit;
             /// <summary>10-25: its brass (edge squares only; R191 the frame and its corner): hidden while a rook's collapse
@@ -373,6 +376,7 @@ namespace ChessFight.RagdollLab
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = SwordFightShapes.Hex("#140f0c");
             }
+            WarmMarks();   // 12-06: the falling squares' warning marks (.Warn.cs), drawn now rather than at 2:00
         }
 
         T Own<T>(T thing) where T : Object { owned.Add(thing); return thing; }
@@ -955,6 +959,7 @@ namespace ChessFight.RagdollLab
             owned.Clear();
             named.Clear();
             squares.Clear();
+            ForgetMarks();
         }
 
         void OnDestroy() => Clear();
@@ -993,7 +998,10 @@ namespace ChessFight.RagdollLab
 
         public void Plan(int cell, double warn, double drop)
         {
-            foreach (var s in squares) if (s.cell == cell) { s.warn = warn; s.drop = drop; }
+            // 12-06: a square falls once, with the first pass over it (the queen's rim goes over squares an earlier pass
+            // took; its floor is gone since then): a later pass never puts its picture back. ResetPlan clears it.
+            foreach (var s in squares)
+                if (s.cell == cell && (double.IsNaN(s.drop) || drop < s.drop)) { s.warn = warn; s.drop = drop; }
         }
 
         public void ResetPlan()
@@ -1002,6 +1010,7 @@ namespace ChessFight.RagdollLab
             {
                 s.warn = s.drop = double.NaN;
                 s.landed = false;
+                s.burst = false;
                 s.t.gameObject.SetActive(true);
                 if (s.rail != null) s.rail.enabled = true;
             }
@@ -1081,9 +1090,10 @@ namespace ChessFight.RagdollLab
                 if (s.broken) shown = false;
                 if (s.t.gameObject.activeSelf != shown) s.t.gameObject.SetActive(shown);
                 if (trembling && shown) TrembleDust(s, p, Time.deltaTime);
+                StepMark(s, clock, jit);
                 s.t.localPosition = new Vector3(p.x + jit, p.y, p.z - jit);
                 s.t.localRotation = turn;
-                s.mat.color = Color.Lerp(s.baseColor, GlowColor, Mathf.Clamp01(glow * 0.6f));
+                s.mat.color = Color.Lerp(s.baseColor, GlowColor, Mathf.Clamp01(glow * 0.8f));   // 12-06: was 0.6 ("더 잘보이게")
             }
             // R191: a rook's collapse tearing the edge off sways the lamp, once per collapse.
             if (floor != null)
