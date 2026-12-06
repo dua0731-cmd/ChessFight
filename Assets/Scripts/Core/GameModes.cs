@@ -37,7 +37,9 @@ namespace ChessFight.Network
         // (PawnRush_Round: seven sections drawn by the match's number).
         public static readonly GameModeInfo KingRush = new GameModeInfo(
             "kingrush", "폰 러쉬", "팀 레이스",
-            "장애물 구간과 미니게임을 지나 작전 회의실의 골에 팀 과반이 먼저 서면 승리", "PR", "PawnRush_Round");
+            // R1009 (the user, 12-05): no course, section or mini-game names - the sections are drawn per match, so
+            // which room the goal is in is never known here. Was "장애물 구간과 미니게임을 지나 작전 회의실의 골에 …".
+            "밀치고 붙잡으며 장애물을 넘어, 결승점에 팀 과반이 먼저 서면 승리", "PR", "PawnRush_Round");
 
         public static readonly GameModeInfo SwordFight = new GameModeInfo(
             "swordfight", "소드 파이트", "대난투",   // 10-27 (승규 님): was "3 VS 3 · 떨어뜨리고 빼앗기"

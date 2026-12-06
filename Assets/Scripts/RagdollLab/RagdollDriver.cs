@@ -48,6 +48,14 @@ namespace ChessFight.RagdollLab
         public bool HeldAt(out Vector3 grip) => Pawn.HeldGrip(out grip);
         public bool HoldingPiece(out Vector3 grip) => Pawn.HoldingPawn(out grip);
 
+        // R1010: where the grab cue floats - over the piece's drawn top, where its name tag sits (MatchNameplate).
+        public bool OverHead(out Vector3 point)
+        {
+            var head = Pawn.bodies[(int)BodyId.Head];
+            point = head != null ? head.position + Vector3.up * Pawn.NameplateRise : default;
+            return head != null;
+        }
+
         // `position` is the ground point; the hips go standHeight above it, as LabGame.Respawn does.
         // RagdollPawn.Teleport lets go of everything first (wall, hands, anyone holding it).
         public void Teleport(Vector3 position, Quaternion rotation) =>

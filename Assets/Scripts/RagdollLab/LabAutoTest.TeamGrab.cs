@@ -46,5 +46,68 @@ namespace ChessFight.RagdollLab
             Drive(a, Vector3.zero);
             yield return Clear();
         }
+
+        /// <summary>
+        /// R1006 (사용자 12-04 "먼저 잡은 사람만"): a grab is one way. Two Pawn Rush pawns of opposite teams, face to face:
+        ///   first grab wins      A takes hold of B; 0.6 s later B reaches for A too - B never holds A, A keeps B
+        ///   both at once         both reach from the start - they clash (both bounce), and at no step do both hold each other
+        /// Run alone: RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly GrabFirst
+        /// </summary>
+        IEnumerator GrabFirst()
+        {
+            {
+                var a = SpawnRush(new Vector3(-8f, 0f, 3f), Vector3.forward, "first");
+                var b = SpawnRush(new Vector3(-8f, 0f, 3.75f), Vector3.back, "late");
+                a.Team = Teams.White;
+                b.Team = Teams.Black;
+                yield return Sim(0.8f);
+                Drive(a, Vector3.forward * 0.25f, grab: true);
+                yield return Sim(0.6f);
+                bool aHeldB = a.GripAgeOn(b) >= 0f;
+                Drive(b, Vector3.back * 0.25f, grab: true);
+                bool bEverHeldA = false, mutual = false;
+                float aKept = 0f;
+                yield return Sim(2f, () =>
+                {
+                    bool ab = a.GripAgeOn(b) >= 0f, ba = b.GripAgeOn(a) >= 0f;
+                    bEverHeldA |= ba;
+                    mutual |= ab && ba;
+                    if (ab) aKept += Dt;
+                });
+                Report("먼저 잡은 쪽만 잡음", aHeldB && !bEverHeldA && !mutual && aKept > 1.8f && b.GrabClashes == 0,
+                    $"A가 먼저 잡음 {aHeldB}, B가 A를 잡은 적 {bEverHeldA}, 서로 잡음 {mutual}, A가 쥔 시간 {aKept:F2}/2 s, 맞잡기 {b.GrabClashes}");
+                Drive(a, Vector3.zero);
+                Drive(b, Vector3.zero);
+                yield return Clear();
+            }
+            {
+                var a = SpawnRush(new Vector3(-8f, 0f, 3f), Vector3.forward, "left");
+                var b = SpawnRush(new Vector3(-8f, 0f, 3.75f), Vector3.back, "right");
+                a.Team = Teams.White;
+                b.Team = Teams.Black;
+                yield return Sim(0.8f);
+                Drive(a, Vector3.forward * 0.25f, grab: true);
+                Drive(b, Vector3.back * 0.25f, grab: true);
+                bool mutual = false;
+                float t = 0f, firstAB = -1f, firstBA = -1f, firstClash = -1f, reachA = -1f, reachB = -1f;
+                yield return Sim(2f, () =>
+                {
+                    t += Dt;
+                    bool ab = a.GripAgeOn(b) >= 0f, ba = b.GripAgeOn(a) >= 0f;
+                    mutual |= ab && ba;
+                    if (ab && firstAB < 0f) firstAB = t;
+                    if (ba && firstBA < 0f) firstBA = t;
+                    if (a.GrabClashes > 0 && firstClash < 0f) firstClash = t;
+                    if (reachA < 0f && (a.handL.HasReach || a.handR.HasReach)) reachA = t;
+                    if (reachB < 0f && (b.handL.HasReach || b.handR.HasReach)) reachB = t;
+                });
+                int clashes = a.GrabClashes;
+                Report("동시에 잡으면 둘 다 튕김", clashes > 0 && b.GrabClashes == clashes && !mutual,
+                    $"맞잡기 A {a.GrabClashes} · B {b.GrabClashes} (첫 {firstClash:F2} s), 서로 잡음 {mutual}, 처음 잡음 A→B {firstAB:F2} · B→A {firstBA:F2} s, 손 뻗음 A {reachA:F2} · B {reachB:F2} s");
+                Drive(a, Vector3.zero);
+                Drive(b, Vector3.zero);
+                yield return Clear();
+            }
+        }
     }
 }

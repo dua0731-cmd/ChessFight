@@ -103,6 +103,8 @@
 
 > **R415 v3(11-05):** 레퍼런스 렌더대로 회전 막대(팔각 돌 축 · 잎 문양 · 금 지붕 · 나무결 통나무 · 리벳 금 띠 · 끝 마개) · 화단(둥근 블록 2단 + 갓돌, 패널 기둥, 금 돔/화분) · 꽃(꽃잎 5장 + 꽃술, 잎 덤불, 토피어리). `plaza_sample_v3.py` → `export_plaza_v3.py`(텍스처 · 색 · 반복은 재질의 `gc_texture` · `gc_tint` · `gc_tiling`). 약 34만 삼각형.
 
+> **R1004(12-04, 사용자 Unity 확인 전) 회전 막대 금색 링 맞춤:** 사용자 "가장 중앙에 있는 회전 고무링 맞쳐". 손맛 처리(`handmade_pass.py`)가 가운데 3팔 막대(`Spin bar 3`) 첫 팔의 허브 쪽 칼라 두 개를 0.185 m 옆으로 밀고 4.1° 기울였고(띠 짝 0.9 · 3.2°, 끝캡 2°), `GardenSpinBarFit`(Play에서 장식을 그레이박스에 앉히는 코드)는 그 칼라를 두 통나무에 걸친 부품으로 잘못 봐 그대로 뒀다. 이제 금색 부품은 통나무를 가로지른 단면 모양으로 가린다 — 둥글면 한 통나무의 링(통나무 축으로), 높이가 폭의 1.25배 넘으면 두 통나무를 감는 띠 짝(두 통나무 사이 선으로) — 그리고 부품 자체의 축(가장 얇은 방향)을 통나무 쪽으로 돌리고 가운데를 그 선 위로 옮긴다. 20° 넘게 돈 부품은 건드리지 않는다. 리벳 · 사이 받침은 바깥면이 8 cm 안인 부품을 따라간다. 모델 파일은 그대로다.
+
 > **R412 Unity 반영(11-05):** `export_plaza_v2.py` → `Resources/PawnRushGardenConcept/GardenPlaza.fbx` · `Materials/GC_*.mat` · `Textures/Herringbone_PinkBeige.png`. `RoyalWaterGardenBuilder.Concept.cs` `ConceptDressing`: `Content/Concept dressing`(Y 180°)에 FBX, 재질은 이름으로 `GC_*` 교체, 덮인 광장 블록아웃(`Start yard` · `Start yard rail W/E` · `Fountain plaza` · `Plaza kerb*`)은 그림만 끔, `Spin bar N` 장식은 같은 이름 회전 부품의 자식(블록아웃 막대 · 허브 그림 끔). 다음 구간도 같은 방식: Blender 견본 → 내보내기 → `ConceptDressing`에 덮을 이름 추가.
 
 > **R409 견본 v2(11-05):** `plaza_sample_v2.py` — 바닥 동심원 띠 · 가운데 별, 입구 기둥 2.1 m · 깃발 · 큰 화분, 통나무 r 0.175 · 금 마개(그린 끝 ≤ 충돌 길이), 높은 막대 금 끝판, 화단 받침띠 · 몰딩, 반투명 물줄기 · 물보라. 이후 작업은 v2 기준.
@@ -216,6 +218,11 @@ FBX는 Blender (x, y, z)를 Unity (−x, z, −y)로 들여온다([PITFALLS §24
 
 ## 4. 알고 있는 것 · 아직 안 한 것
 
+- **둑 · 배수로 폭포(R1002, 12-04, 사용자 Unity 확인 전):** 사용자 사진 다섯 장("물에 비어 보여" → "떠 보여" → "따로 떨어져 보여" → "경계나 네모로 나눠져 있어"). `GardenWater.fbx`의 연못 판(`Water middle`)은 둑마루의 위쪽 끝(y −15.15)에서 끝나고, 둑마루 위 약 0.76 m는 `Fall weir E/W` · `Fall spillway`의 물 넘침 곡선(water_tiers.py: 정점 색 g = 0인 7줄, 연못보다 1 cm 아래에서 둑 끝까지 내려감)만 덮었다. 지금은:
+  - **둑마루 위 = 연못 물:** Play 때 `RoyalWaterGardenBuilder.CrestWater`(`RoyalWaterGarden.Awake`, `AttachLods` 전)가 그 g = 0 삼각형을 복사해 그 연못의 재질 복사본(키워드 `_CREST_STRIP`)으로 띠(`… crest water`, 그림자 · 충돌 없음)를 깐다. 모양은 물 넘침 곡선 그대로(연못과 만나는 줄만 1 cm 올려 연못 높이), 연못 쪽 줄은 연못 밑으로 20 cm 겹치고, 출렁임(`PR_GardenClearWater`의 Gerstner)은 UV1.x로 연못 쪽 1 → 둑 끝 0. 둑 끝에서 폭포 머리와 같은 점에서 만나고 움직이지 않는다(전에는 띠 끝이 출렁임을 따라 위아래 약 10 cm, 앞뒤 20 cm 넘게 움직여 경계가 벌어졌다).
+  - **떨어지는 물 = `Nappe()`:** `PR_GardenFallSheet`의 재질 키워드 `_NAPPE`(`[Toggle] _Brink`, `PR_GardenFallLower` · `Upper`만). g = 0(둑마루 위)은 그리지 않고, 둑 끝에서 연못의 색(깊은 색 · 얕은 색 · 하늘 반사, 같은 공식)으로 시작해 맑게 얇아지며, 흐름 따라 결(높이 → 화면 미분으로 법선) · 은빛 줄 · 뒤에 가까이 있는 것(둑 벽)만 굴절, 아래로 갈수록 공기 · 흰 줄 · 찢어짐, 수면 위 `_StrikeHeight`(둑 0.25 m, 배수로 0.45 m)는 흰 물. 무늬는 UV0.y(= `_Speed` × 둑 끝부터 날아간 시간)로 흘러 물과 같이 내려가며 빨라질수록 늘어난다. 뒤가 멀면(연못 바닥 — 불투명 텍스처에는 투명한 물이 없음) 굴절하지 않고 실제 화면 위 옅은 막.
+  - **분수 · 다른 곳은 그대로:** 섬 분수의 물 종 · 물줄기는 같은 `GC | fall lower`라 Play 때 `RoyalWaterGardenBuilder.FountainFall`이 `PR_GardenFallFountain`(예전 `Lower` 값 그대로, 키워드 없음)으로 바꾼다. 같은 셰이더의 다른 사용처(마차뜰 · 튜토리얼 해자 `YardWaterfall`, 광장 `GC_jet`, 옛 정원 `PR_GardenFallSheet`)는 `_NAPPE`가 없어 처음 코드 그대로 그려진다.
+  - 숫자: 둑 q 0.043 m²/s, 둑 끝 수심 4 cm · 속도 1.0 m/s, 낙차 1.31 m, 0.52초에 아래 연못(바닥에서 5.2 m/s, 두께 8 mm). 고칠 값은 재질에 있다(`_BrinkBody` 둑 끝 연못 색, `_Ribs` 결 깊이, `_Sheen` 은빛, `_NappeAir` 공기, `_Tear` 찢어짐, `_Bend` 굴절).
 - **진자 해머가 지지 기둥을 지나감:** 가장 크게 흔들릴 때(2 · 6초) 해머(x ±2.35 ~ 6.25)가 기둥(x ±4.38 ~ 5.23)과 겹친다. v03 배치부터 있던 것(그때 공 지름 3 m도 같음). Unity에서는 움직이는 쪽이 Kinematic이라 부딪히지 않고 겹쳐 보이기만 한다. 기둥을 벌리거나 진폭을 줄일지 결정 대기.
 - **회전봉 높이:** 팔이 바닥에서 약 0.7 ~ 1.4 m(띠 포함)라 지금 폰 러쉬 점프로 넘기 어렵고 숙여 지나갈 수도 없다(v03 그대로). 의도인지 Play로 확인.
 - 팀 전용 승선(보트의 `team_only`), 체크포인트, 결승 · 골 판정, 미션 광장, 난간, `NoClimbSurface`는 아직 없다. 떨어지면 구역 출발점으로 간다.

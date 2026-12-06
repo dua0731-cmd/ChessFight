@@ -396,7 +396,7 @@ namespace ChessFight.RagdollLab
                 if (!square.Contains(new Vector2(hips.x, hips.z)) || hips.y < Bottom - 0.2f || hips.y > Top + 1.5f) continue;
                 var f = p.GetComponent<SwordFightPawn>();
                 if (f != null && !f.Alive) continue;
-                p.TakeHit(Vector3.down * 1.5f, 0.65f, 0f, true);
+                p.TakeHit(Vector3.down * 1.5f * SwordFightPawn.SameFall(p), 0.65f, 0f, true);   // R995: weight-free
                 if (f != null) f.StopCombat();
             }
         }
@@ -520,7 +520,7 @@ namespace ChessFight.RagdollLab
                 if (!c.rect.Contains(new Vector2(hips.x, hips.z)) || hips.y < Bottom - 0.2f || hips.y > Top + 1.5f) continue;
                 var f = p.GetComponent<SwordFightPawn>();
                 if (f != null && !f.Alive) continue;
-                p.TakeHit(Vector3.down * 1.5f + c.outward * 0.4f, 0.65f, 0f, true);
+                p.TakeHit((Vector3.down * 1.5f + c.outward * 0.4f) * SwordFightPawn.SameFall(p), 0.65f, 0f, true);   // R995: weight-free
                 if (f != null) f.StopCombat();
                 KnockedLoose?.Invoke(c, p);
             }

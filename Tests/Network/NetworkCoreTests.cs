@@ -1532,7 +1532,7 @@ public static class NetworkCoreTests
                 double[] sx = { 0, 0, 3.2, 3.2, 3.2, 3.2, 3.2, 3.2, 3.2, 3.2, 3.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .75, 0 };
                 double[] sy = { 0, 0, 0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4, 4, 4, 4, 4, 4, 9.6, 9.6, 7.6, 7.6, 7.6, 7.6, 9.6, 9.6, 9.6, 9.6 };
                 double[] sz = { 0, 9, 17.6, 21.55, 27.65, 33.45, 40.45, 47.3, 52.575, 57.7, 61.25, 66.65, 71.45, 80.75, 90.05, 94.85, 100.45, 100.45, 124.6, 124.6,
-                                132, 154.9, 160.9, 172.9, 178.9, 191.4, 207.4 };
+                                132, 154.9, 160.9, 169.9, 178.9, 191.4, 207.4 };
                 for (int i = 0; i < n; i++)
                     Check(Math.Abs(x[i] - sx[i]) < 1e-9 && Math.Abs(y[i] - sy[i]) < 1e-9 && Math.Abs(z[i] - sz[i]) < 1e-9, "P" + i + " as the spec's: " + x[i] + ", " + y[i] + ", " + z[i]);
                 for (int k = 1; k <= R.TowerCount; k++)
@@ -1549,8 +1549,8 @@ public static class NetworkCoreTests
                 Check(R.HallX0 == -13 && R.HallX1 == 13 && R.SouthWallZ1 == .6 && Math.Abs(R.NorthWallZ0 - 160.9) < 1e-9 && R.MintHallHalf == 8 && R.CorridorHalf == 6 && R.EntryHalf == 6 && R.MintHallHalf < R.HallX1
                       && R.MintHallTop == R.Finale + 8 && R.MintHallTop > R.Finale + R.DoorCentreAbove + R.DoorOpeningRadius && R.StartX == 0 && R.StartZ > R.ForecourtZ0 && R.StartZ < R.CheckpointZ[0],
                       "the hall x -13..13 to its north wall at z 160.9, the mint hall's mouth |x| <= 8 and the corridor's half 6 beyond; the start inside the entry");
-                Check(R.RampDegrees < 19.5 && Math.Abs(R.RampDegrees - 9.46) < .01 && Math.Abs(R.RampWalk - 12.166) < .002 && R.RampX0 >= -R.MintHallHalf && R.RampX1 <= R.MintHallHalf,
-                      "the coin chute ramp: a 9.46 deg walking slope from the terrace's tier to the finale's, 12.17 m along it");
+                Check(R.RampDegrees < 19.5 && Math.Abs(R.RampDegrees - 12.53) < .01 && Math.Abs(R.RampWalk - 9.220) < .002 && R.RampX0 >= -R.MintHallHalf && R.RampX1 <= R.MintHallHalf,
+                      "the coin chute ramp: a 12.53 deg walking slope from the terrace's tier to the finale's, 9.22 m along it (R1003: 9 m, the balcony 3 m deeper)");
                 // The legs: direction, beats (each leg named by its own beat, the beats never going back), the two steep ones (the
                 // ramp's 9.5 deg is a walking slope).
                 int[] legs = { 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 11, 12 };
@@ -1603,7 +1603,7 @@ public static class NetworkCoreTests
                 // covers the floor the checkpoint stands on (CheckpointFloor*), CP1's box (v5 B-G2) lies inside the rest pair's tops, in
                 // their 3.91 m neck.
                 int[] beatOf = { R.BeatForecourt, R.BeatCoins, R.BeatJ1, R.BeatClimb, R.BeatRoof, R.BeatTerrace, R.BeatMintLanding, R.BeatBalcony };
-                double[] cpy = { 0, 2, 4, 4, 9.6, 7.6, 7.6, 9.6 }, cpz = { 9, 40.45, 63.65, 97.5, 102, 128, 157.9, 175.65 };
+                double[] cpy = { 0, 2, 4, 4, 9.6, 7.6, 7.6, 9.6 }, cpz = { 9, 40.45, 63.65, 97.5, 102, 128, 157.9, 174.15 };
                 int cps = R.CheckpointX.Length;
                 Check(cps == 8 && R.CheckpointY.Length == cps && R.CheckpointZ.Length == cps && R.CheckpointBoxX.Length == cps && R.CheckpointBoxZ.Length == cps && R.CheckpointFloorX0.Length == cps
                       && R.CheckpointFloorX1.Length == cps && R.CheckpointFloorZ0.Length == cps && R.CheckpointFloorZ1.Length == cps && R.CheckpointBoxTall == 3, "CP0..CP7");
@@ -1641,7 +1641,7 @@ public static class NetworkCoreTests
                 string[] names = { "forecourt", "coins", "j1", "bridge", "climb", "roof", "terrace", "scales", "mintlanding", "ramp", "balcony", "board", "runout" };
                 string[] labels = { "0 앞뜰", "1 금화 더미와 보석", "쉼터", "2 금화 다리와 망치", "3 서랍장 벽", "3 서랍과 바람", "저울 앞", "4 거대한 저울", "조폐소 마루", "5 금화 비탈길", "5 원형 금고문",
                                     "5 체스 함정판", "6 7랭크 아치" };
-                double[] starts = { .6, 18, 60.65, 66.65, 94.85, 100.85, 124, 132, 154.9, 160.9, 172.9, 179.4, 191.4 }, floorY = { 0, 0, 4, 4, 4, 9.6, 7.6, 7.6, 7.6, 7.6, 9.6, 9.6, 9.6 };
+                double[] starts = { .6, 18, 60.65, 66.65, 94.85, 100.85, 124, 132, 154.9, 160.9, 169.9, 179.4, 191.4 }, floorY = { 0, 0, 4, 4, 4, 9.6, 7.6, 7.6, 7.6, 7.6, 9.6, 9.6, 9.6 };
                 int beats = names.Length;
                 Check(beats == 13 && R.BeatName.Length == beats && R.BeatLabel.Length == beats && R.BeatX0.Length == beats && R.BeatY0.Length == beats && R.BeatZ0.Length == beats
                       && R.BeatX1.Length == beats && R.BeatY1.Length == beats && R.BeatZ1.Length == beats && R.BeatForecourt == 0 && R.BeatRunout == beats - 1, "thirteen beats");
@@ -1697,12 +1697,13 @@ public static class NetworkCoreTests
                 Check(R.ChasmZ0 == R.TerraceZ1 && Math.Abs(R.ChasmZ1 - 154.9) < 1e-9 && R.MintLandingZ0 == R.ChasmZ1 && R.MintLandingX0 == -9 && R.MintLandingX1 == 9 && R.MintLandingZ1 == R.NorthWallZ0
                       && R.ScalePanX + R.ScaleLipHalf < R.TerraceX1 && R.ScalePanX + R.ScaleLipHalf < R.MintLandingX1 && R.MintLandingX1 > R.MintHallHalf,
                       "the chasm z 132..154.9 (R928: the 3.3 m dive gaps) between the terrace and the mint landing (x -9..9 to the hall's north wall), the launch lips on both edges");
-                Check(R.RampX0 == -4 && R.RampX1 == 4 && R.RampZ0 == R.MintLandingZ1 && Math.Abs(R.RampZ1 - 172.9) < 1e-9 && R.BalconyZ0 == R.RampZ1 && R.BalconyX0 == -R.MintHallHalf && R.BalconyX1 == R.MintHallHalf
+                Check(R.RampX0 == -4 && R.RampX1 == 4 && R.RampZ0 == R.MintLandingZ1 && Math.Abs(R.RampZ1 - 169.9) < 1e-9 && R.BalconyZ0 == R.RampZ1 && R.BalconyX0 == -R.MintHallHalf && R.BalconyX1 == R.MintHallHalf
                       && R.BalconyZ1 == R.DoorWallZ0 && Math.Abs(R.DoorWallZ0 - 178.4) < 1e-9 && Math.Abs(R.DoorWallZ1 - 179.4) < 1e-9 && R.DoorWallZ1 == R.BoardZ0 && Math.Abs(R.BoardZ1 - 191.4) < 1e-9 && R.BoardZ1 == R.RunoutZ0 && R.BoardX1 == R.CorridorHalf
-                      && R.RunoutHalf == R.CorridorHalf, "the mint end to end: the ramp x -4..4 from the north wall's mouth up to the balcony (x -8..8, z 172.9..178.4), the door wall to 179.4, the board to 191.4, the runout");
-                Check(R.KillZ0 == R.SouthWallZ1 && R.KillZ1 == R.BoardZ0 && R.KillY0 == -8 && R.KillY1 == -4 && R.KillY1 < R.Ground && R.BoardKillY0 == R.Finale - 5 && R.BoardKillY1 == R.Finale - 4 && Math.Abs(R.BoardKillY0 - 4.6) < 1e-12
+                      && R.RunoutHalf == R.CorridorHalf, "the mint end to end: the ramp x -4..4 from the north wall's mouth up to the balcony (x -8..8, z 169.9..178.4, R1003), the door wall to 179.4, the board to 191.4, the runout");
+                Check(R.KillZ0 == R.SouthWallZ1 && R.KillZ1 == R.BoardZ0 && R.KillY0 == -10 && R.KillY1 == -4 && R.KillY1 < R.Ground && R.BoardKillY0 == R.KillY0 && R.BoardKillY1 == R.Finale - 4 && Math.Abs(R.BoardKillY1 - 5.6) < 1e-12
+                      && R.FallFloorY > R.KillY0 && R.FallFloorY < R.DressingTop
                       && R.BoardKillY1 < R.Finale - R.BoardTile && R.CatchY0 < R.PitBottom && R.PitBottom < R.KillY0 && R.TowerBottom == R.KillY1 && R.KillRespawnSeconds == 1.5,
-                      "the kill volumes: the pit's (y -8..-4) under the hall and on under the mint hall to the board; the board's own (y 4.6..5.6) under its tiles, below a tile hanging open; the catch far below"); });
+                      "the kill volumes: the pit's (y -10..-4) under the hall and on under the mint hall to the board; the board's own (y -10..5.6) under its tiles, below a tile hanging open; the fall floor inside them; the catch far below"); });
             Test("Royal vault route (R928): RouteAlong is ProgressPath.Along in double; the walking lines of the one way - both coin lanes, the bridge either side of its middle line, every file of the climb face, both edges of the roof's walk, the terrace and the scales by either column of pans, the ramp's lanes, the doorway's sides and the board's outer files - project onto the progress path in z order", () => {
                 double walked = 0;
                 for (int i = 0; i < R.RouteX.Length; i++)
@@ -2521,10 +2522,10 @@ public static class NetworkCoreTests
                               "warned 1 s; a body on the walk's middle line blocked 2.03 s and clear at most 3.58 s a cycle: " + warned + ", " + blocked + ", " + most);
                     }
                 } });
-            Test("Royal vault wind jets (R928): two jets on a 4.4 s cycle - idle 2.1, warning 0.7, blowing 1.6 - half a cycle apart, never both at once; the east jet over cell W1 blows west and the west jet over W2 blows east, each toward its cell's open edge at 3.2 m/s (x 1.2 in the air) in a box 2.5 m tall; the nozzle's lamp green while idle, warning 0.7 s, red while it blows; WindCalmFor, WindBlowsFor and WindSafeToCross true to the cycle; a body standing in a blowing cell is carried 5.12 m - off the open edge from all but the 0.88 m by the jet - and a runner leaning into it still gives 1.12 m", () => {
+            Test("Royal vault wind jets (R928): two jets on a 4.4 s cycle - idle 2.1, warning 0.7, blowing 1.6 - half a cycle apart, never both at once; the east jet over cell W1 blows west and the west jet over W2 blows east, each toward its cell's open edge at 3.5 m/s (R990, was 3.2) (x 1.2 in the air) in a box 2.5 m tall; the nozzle's lamp green while idle, warning 0.7 s, red while it blows; WindCalmFor, WindBlowsFor and WindSafeToCross true to the cycle; a body standing in a blowing cell is carried 5.6 m - off the open edge from all but the 0.4 m by the jet - and a runner leaning into it still gives 1.6 m", () => {
                 double cycle = R.WindCycle;
                 Check(cycle == 4.4 && R.WindIdleSeconds == 2.1 && R.WindWarnSeconds == .7 && R.WindBlowSeconds == 1.6 && Math.Abs(R.WindIdleSeconds + R.WindWarnSeconds + R.WindBlowSeconds - cycle) < 1e-12
-                      && R.WindPhase.Length == 2 && R.WindPhase[0] == 0 && R.WindPhase[1] == 2.2 && R.WindDrift == 3.2 && R.WindAirScale == 1.2 && R.WindBoxTall == 2.5 && R.WindWallThick == .6 && R.WindWallTall == 3
+                      && R.WindPhase.Length == 2 && R.WindPhase[0] == 0 && R.WindPhase[1] == 2.2 && R.WindDrift == 3.5 && R.WindAirScale == 1.2 && R.WindBoxTall == 2.5 && R.WindWallThick == .6 && R.WindWallTall == 3
                       && Math.Abs(R.WindPassLong - (R.RoofCellLong + 2 * R.BodyHalf)) < 1e-12, "spec v6 4's jets: idle 2.1, warning 0.7, blowing 1.6: 4.4 s; phases 0 and 2.2");
                 Check(R.WindSide[0] == R.SideEast && R.WindDirection(0) == -1 && R.WindSide[1] == R.SideWest && R.WindDirection(1) == 1, "W1's jet stands east and blows toward -x, W2's west and blows toward +x");
                 int jets = R.WindPhase.Length;
@@ -2573,9 +2574,9 @@ public static class NetworkCoreTests
                 // Carried: standing still a body drifts WindDrift x WindBlowSeconds in one blow; leaning into it at a run it still gives
                 // (WindDrift - RunSpeed) x WindBlowSeconds; in the air even a sprinter is carried.
                 double carried = R.WindDrift * R.WindBlowSeconds, width = R.RoofWalkX1 - R.RoofWalkX0;
-                Check(Math.Abs(carried - 5.12) < 1e-9 && carried < width && carried > width / 2 + R.BodyHalf && R.WindDrift > R.RunSpeed && R.WindDrift < R.SprintSpeed
-                      && Math.Abs((R.WindDrift - R.RunSpeed) * R.WindBlowSeconds - 1.12) < 1e-9 && R.WindDrift * R.WindAirScale > R.SprintSpeed && R.WindBoxTall > R.HammerBodyTop + R.JumpApex,
-                      "a standing body is carried 5.12 m of the walk's 6 (off the open edge from the middle line and from all but the 0.88 m by the jet); a runner leaning in gives 1.12 m, a sprinter holds on the floor but not in the air; the box over a jumper's head");
+                Check(Math.Abs(carried - 5.6) < 1e-9 && carried < width && carried > width / 2 + R.BodyHalf && R.WindDrift > R.RunSpeed && R.WindDrift < R.SprintSpeed
+                      && Math.Abs((R.WindDrift - R.RunSpeed) * R.WindBlowSeconds - 1.6) < 1e-9 && R.WindDrift * R.WindAirScale > R.SprintSpeed && R.WindBoxTall > R.HammerBodyTop + R.JumpApex,
+                      "a standing body is carried 5.6 m of the walk's 6 (off the open edge from the middle line and from all but the 0.4 m by the jet; R990 3.2 -> 3.5 m/s); a runner leaning in gives 1.6 m, a sprinter holds on the floor but not in the air; the box over a jumper's head");
                 Console.WriteLine("NOTE Royal vault wind jets: a body may step into a jet's cell and be out before it blows" + note + " standing still it is carried " + carried.ToString("F2") + " m in a blow, off the open edge within "
                                   + (width / 2 / R.WindDrift).ToString("F2") + " s from the middle line"); });
             Test("Royal vault scales (R928): four pans Ø6.5 in a 2 x 2 over the chasm at x -+4.9, z 138.55 and 148.35 - 3.3 m from the terrace, between the rows, between the columns and to the mint landing (the user's jump-and-dive gaps) - with launch lips 1.6 m either side of a column's line and a post in the middle; a pan's top is the terrace's level less 0.25 (column x roll + row x pitch): a pan sinks when its side is the heavier, pans of a row or a column move against each other, the diagonal one the most; the targets pull 0.5 a rider and sway 0.35 on 7 s and 5.5 s; ScaleStep at 0.02 s is a'' = 9 (a* - a) - 2.7 a', settles within 2 % in under 3 s and never leaves -1..1; neighbours and ledges never more than 0.5 m apart in height; every gap a dive's (R928): past a sprint jump alone, within a jump and a dive - a lone rider's next top always within a run's jump and dive on the middle line and a sprint's from off it", () => {
@@ -2807,57 +2808,93 @@ public static class NetworkCoreTests
                 }
                 Console.WriteLine("NOTE Royal vault rolls: down the ramp " + ((R.RampRollHoleZ - R.RampRollDrainZ) / R.RollSpeed).ToString("F2") + " s; a coin's hit reaches " + (R.RollBigThick / 2 + R.RollStrikeReach).ToString("F2")
                                   + " m either side of its mid-plane, so a pawn steps " + R.CoinDodge.ToString("F2") + " m aside inside its 2.6 m lane"); });
-            Test("Royal vault door (R928): the round disc Ø5.6 covers the round opening Ø4.8 by 0.4 m and rolls 5.2 m east into the wall's pocket, just clear of the opening, on a 10 s cycle (opening 1, open 4, closing 1, shut 4); the opening's centre 1.2 m over the floor, so the floor cuts it - a sill flat for 2.08 m either side of the middle (v5: 0.48 m) - and the disc's bottom runs under the floor; passable 4.86 s of 10, while the disc's rim is a body's half past the middle line at every body height - a standing piece on the middle line then clears the disc and the opening - with a 1.3 s mean and a 5.1 s longest wait; rolling at most 7 m/s; the countdown 3 2 1 ending as it opens, the closing warning its last second, the three lamps and the signs in order", () => {
+            Test("Royal vault door (R1003): a bank vault's round door on a hinge - the leaf Ø7 (a 0.65 m plate, a 0.5 m plug behind it tapering 3.12 -> 2.95) over the round opening Ø6.4 whose centre stands 1.6 m over the floor (a sill flat 2.77 m either side), hung on a post 3.75 m east of the middle and 0.95 m out from the wall's face, swings 90 deg out over the 8.5 m balcony, its free edge 7.30 m from the post; a 10 s cycle (swing 2.2, open 2.8, swing 2.2, shut 2.8, the wheel and the bolts inside the shut time); passable 4.18 s of 10 - from 71 deg, while the leaf and its plug are a body's half past the middle line at every body height - with a 1.7 s mean and a 5.8 s longest wait; its free edge at most 8.2 m/s; the plug swings clear of the bore and the leaf of the post; the countdown 3 2 1 ending as it opens, the closing warning its last second, the three lamps and the signs in order", () => {
                 double period = R.DoorPeriod, start = R.DoorPassableStart, end = R.DoorPassableEnd, pass = R.DoorPassWidth;
-                Check(R.DoorRadius - R.DoorOpeningRadius >= .25 && R.DoorCentreAbove == 1.2 && Math.Abs(R.DoorTravel - R.DoorRadius - R.DoorOpeningRadius) < 1e-12
-                      && Math.Abs(R.DoorTravel + R.DoorRadius - R.DoorPocketX1) < 1e-12 && R.DoorPocketX1 <= R.BalconyX1 && R.DoorZ == (R.DoorWallZ0 + R.DoorWallZ1) / 2
-                      && R.DoorThick < R.DoorWallZ1 - R.DoorWallZ0 && R.DoorRadius == 2.8 && R.DoorOpeningRadius == 2.4, "the disc covers the opening by 0.4 m and rolls just clear of it into a pocket inside the wall's east end, thinner than the wall");
-                Check(Math.Abs(R.DoorSillHalf - 2.078) < .001 && Math.Abs(R.DoorSillHalf - Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - R.DoorCentreAbove * R.DoorCentreAbove)) < 1e-12
+                Check(R.DoorRadius == 3.5 && R.DoorOpeningRadius == 3.2 && R.DoorCentreAbove == 1.6 && R.DoorRadius - R.DoorOpeningRadius >= .25 && R.DoorPlugRadius < R.DoorOpeningRadius
+                      && R.DoorPlugBackRadius < R.DoorPlugRadius && R.DoorZ == (R.DoorWallZ0 + R.DoorWallZ1) / 2 && Math.Abs(R.DoorHingeZ - (R.DoorWallZ0 - R.DoorHingeAhead)) < 1e-12
+                      && R.DoorLeafZ0 > 0 && Math.Abs(R.DoorLeafZ1 - R.DoorLeafZ0 - R.DoorThick) < 1e-12 && Math.Abs(R.DoorHingeAhead - R.DoorLeafZ1 - R.DoorGap) < 1e-12
+                      && R.DoorPlugZ1 - R.DoorHingeAhead < R.DoorWallZ1 - R.DoorWallZ0 && R.DoorHingeX > R.DoorRadius && R.DoorHingeX + R.DoorHingeRadius < R.BalconyX1
+                      && Math.Sqrt(Math.Pow(R.DoorHingeX - R.DoorRadius, 2) + R.DoorLeafZ0 * R.DoorLeafZ0) > R.DoorHingeRadius && R.DoorHingeTall > R.DoorCentreAbove,
+                      "the leaf covers the opening by 0.3 m, the plug inside the bore and the wall, the hinge's post east of the leaf, never touched by it");
+                Check(Math.Abs(R.DoorSweep - 7.2997) < .001 && R.DoorSweep < R.BalconyZ1 - R.BalconyZ0 - R.DoorHingeAhead && Math.Abs(R.BalconyZ1 - R.BalconyZ0 - 8.5) < 1e-9
+                      && Math.Abs(R.DoorLeafWest(1) - (R.DoorHingeX - R.DoorPlugZ1)) < 1e-9 && R.DoorHingeX - R.DoorLeafZ0 + 1e-9 < R.BalconyX1 && Math.Abs(R.DoorLeafWest(0) + Math.Sqrt(R.DoorRadius * R.DoorRadius - .16)) < 1e-9,
+                      "swung open the leaf lies along the balcony's east side (x 2.4..3.55), its free edge 7.30 m from the post: inside the 8.5 m balcony with 0.25 m to its south edge");
+                Check(Math.Abs(R.DoorSillHalf - 2.7713) < .001 && Math.Abs(R.DoorSillHalf - Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - R.DoorCentreAbove * R.DoorCentreAbove)) < 1e-12
                       && R.DoorCentreAbove - R.DoorRadius < 0 && R.DoorCentreAbove + R.DoorOpeningRadius > R.HammerBodyTop + 2 && R.DoorPassHeight == Math.Min(R.DoorCentreAbove, R.HammerBodyTop)
-                      && Math.Abs(R.DoorPassWidth - (Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2)) + R.BodyHalf)) < 1e-12 && Math.Abs(R.DoorPassWidth - 2.7) < 1e-12,
-                      "the floor cuts the opening: a flat sill 2.08 m either side of the middle, the disc's bottom under the floor, the opening's top 3.6 m up; judged 1.2 m up (the disc's widest, a standing piece's top), where 2.7 m must be clear");
-                Check(Math.Abs(R.DoorShutHold - 4) < 1e-12 && R.DoorPeriod == 10 && R.DoorRoll == 1 && R.DoorOpenHold == 4 && R.DoorClosingWarnSeconds == 1 && R.DoorShovePush > 0 && R.DoorShoveLift >= 0,
-                      "opening 1, open 4, closing 1, shut 4: 10 s");
-                Check(Math.Abs(end - start - 4.86) <= .01 && R.DoorClearWidth(start) >= pass && R.DoorClearWidth(start - 1e-6) < pass && R.DoorClearWidth(end - 1e-6) >= pass && R.DoorClearWidth(end + 1e-6) < pass,
-                      "passable 4.86 s a period, just while 2.7 m are clear 1.2 m up: " + (end - start));
-                double full = 2 * Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2));
-                Check(R.DoorClearWidth(0) == 0 && Math.Abs(R.DoorClearWidth(R.DoorRoll + 1) - full) < 1e-9 && Math.Abs(full - 4.8) < 1e-9, "shut nothing is clear, open the opening's 4.8 m");
+                      && Math.Abs(R.DoorPassWidth - (Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2)) + R.BodyHalf)) < 1e-12 && Math.Abs(R.DoorPassWidth - 3.4749) < .001,
+                      "the floor cuts the opening: a flat sill 2.77 m either side of the middle, the leaf cut at the floor, the opening's top 4.8 m up; judged 1.2 m up (a standing piece's top), where 3.47 m must be clear");
+                Check(Math.Abs(R.DoorShutHold - 2.8) < 1e-12 && R.DoorPeriod == 10 && R.DoorSwing == 2.2 && R.DoorOpenHold == 2.8 && R.DoorSwingDegrees == 90 && R.DoorClosingWarnSeconds == 1
+                      && R.DoorShovePush > 0 && R.DoorShoveLift >= 0 && R.DoorUnlock + R.DoorLock <= R.DoorShutHold,
+                      "swing 2.2, open 2.8, swing 2.2, shut 2.8: 10 s; unlocking and locking inside the shut time");
+                Check(Math.Abs(end - start - 4.176) <= .01 && R.DoorClearWidth(start) >= pass && R.DoorClearWidth(start - 1e-6) < pass && R.DoorClearWidth(end - 1e-6) >= pass && R.DoorClearWidth(end + 1e-6) < pass
+                      && Math.Abs(R.DoorSwingDegrees * R.DoorOpen(start) - 71.0) < .1,
+                      "passable 4.18 s a period, from 71 deg, just while 3.47 m are clear 1.2 m up: " + (end - start));
+                double full = Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - Math.Pow(R.DoorPassHeight - R.DoorCentreAbove, 2)) + R.DoorLeafWest(1);
+                Check(R.DoorClearWidth(0) == 0 && Math.Abs(R.DoorClearWidth(R.DoorSwing + 1) - full) < 1e-9 && Math.Abs(full - 5.575) < .001, "shut nothing is clear, open 5.57 m (the plug of the open leaf 0.78 m into the opening's east side)");
+                // The leaf at a turn of `a` deg, seen from above h m over the floor: its plate's and plug's corners (x, z) turned about
+                // the hinge (z towards the wall from the hinge's axis), as RoyalVaultBuilder hangs it.
+                IEnumerable<(double x, double z)> Leaf(double a, double h)
+                {
+                    double y = h - R.DoorCentreAbove, c = Math.Cos(a * Math.PI / 180), s = Math.Sin(a * Math.PI / 180);
+                    foreach (var (r, z) in new[] { (R.DoorRadius, R.DoorLeafZ0), (R.DoorRadius, R.DoorLeafZ1), (R.DoorPlugRadius, R.DoorLeafZ1), (R.DoorPlugBackRadius, R.DoorPlugZ1) })
+                    {
+                        if (r * r <= y * y) continue;
+                        foreach (double side in new[] { -1.0, 1.0 })
+                        {
+                            double x = side * Math.Sqrt(r * r - y * y) - R.DoorHingeX;
+                            yield return (R.DoorHingeX + x * c - z * s, x * s + z * c);
+                        }
+                    }
+                }
                 // A standing piece walking the middle line from the moment the door turns passable: no part of its outline (BodyHalf
-                // either side, HammerBodyTop tall) inside the disc or outside the opening.
-                double xc = R.DoorTravel * R.DoorOpen(start);
+                // either side, HammerBodyTop tall) inside the leaf or outside the opening.
+                double turned = R.DoorSwingDegrees * R.DoorOpen(start);
                 for (double h = .02; h <= R.HammerBodyTop + 1e-9; h += .02)
                 {
                     double dy = R.DoorCentreAbove - h;
-                    Check(xc - Math.Sqrt(R.DoorRadius * R.DoorRadius - dy * dy) >= R.BodyHalf - 1e-9 && Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - dy * dy) >= R.BodyHalf,
-                          "a standing piece walking the middle line clears the disc and the opening " + h + " m up as the door turns passable");
+                    Check(Leaf(turned, h).All(p => p.x >= R.BodyHalf - 1e-9) && Math.Sqrt(R.DoorOpeningRadius * R.DoorOpeningRadius - dy * dy) >= R.BodyHalf,
+                          "a standing piece walking the middle line clears the leaf and the opening " + h + " m up as the door turns passable");
                 }
+                // The plug never reaches the bore's round as it swings out (its west back corner comes nearest, 0.10 m), and the
+                // plate's corners keep their distance from the post.
+                double nearest = 9;
+                for (double a = 0; a <= R.DoorSwingDegrees + 1e-9; a += .5)
+                    for (double h = R.DoorFloorGap; h <= R.DoorCentreAbove + R.DoorRadius; h += .05)
+                        foreach (var p in Leaf(a, h))
+                            if (p.z > R.DoorHingeAhead + 1e-9) nearest = Math.Min(nearest, R.DoorOpeningRadius - Math.Sqrt(p.x * p.x + Math.Pow(h - R.DoorCentreAbove, 2)));
+                Check(nearest > .05, "the plug swings clear of the bore's round: " + nearest + " m at the nearest");
                 string[] order = { "3", "2", "1", "열림", "닫힘", "" };
                 double careful = 0;
                 foreach (double origin in VaultClocks)
                 {
-                    double passable = 0, waits = 0, longest = 0, peak = 0, warned = 0, last = R.DoorOpen(origin - .0005);
+                    double passable = 0, waits = 0, longest = 0, peak = 0, warned = 0, last = R.DoorOpen(origin - .0005), lastBolts = R.DoorBoltsIn(origin - .0005), lastWheel = R.DoorWheelTurn(origin - .0005);
                     int samples = (int)Math.Round(2 * period / .001);
                     var signs = new List<string>();
                     for (int k = 0; k < samples; k++)
                     {
-                        double t = origin + (k + .5) * .001, wait = R.DoorOpensIn(t), open = R.DoorPassableFor(t), o = R.DoorOpen(t);
+                        double t = origin + (k + .5) * .001, wait = R.DoorOpensIn(t), open = R.DoorPassableFor(t), o = R.DoorOpen(t), bolts = R.DoorBoltsIn(t), wheel = R.DoorWheelTurn(t);
                         int count = R.DoorCountdown(t);
                         bool closing = R.DoorClosingWarn(t);
                         string sign = R.DoorSign(t, out R.Cue look);
-                        Check((open > 0) == (wait == 0) && (open > 0) == (R.DoorClearWidth(t) >= pass), "passable just while 2.7 m are clear, waiting otherwise");
+                        Check((open > 0) == (wait == 0) && (open > 0) == (R.DoorClearWidth(t) >= pass), "passable just while 3.47 m are clear, waiting otherwise");
                         Check(count == (wait > 0 && wait <= 3 ? (int)Math.Ceiling(wait) : 0) && closing == (open > 0 && open <= R.DoorClosingWarnSeconds), "the countdown and the closing warning");
                         Check(sign == (count > 0 ? count.ToString() : closing ? "닫힘" : open > 0 ? "열림" : "")
                               && look == (count > 0 ? R.Cue.Off : closing ? R.Cue.Warn : open > 0 ? R.Cue.Go : R.Cue.Off), "the sign: digits in ink, 열림 green, 닫힘 warning, else empty");
                         for (int lamp = 1; lamp <= 3; lamp++)
                             Check(R.DoorLampCue(lamp, t) == (open > 0 ? (closing ? R.Cue.Warn : R.Cue.Go) : count >= lamp ? R.Cue.Stop : R.Cue.Off),
                                   "lamp " + lamp + ": red from the countdown's " + lamp + ", green while passable, warning while closing, dark otherwise");
+                        Check(bolts >= 0 && bolts <= 1 && wheel >= 0 && wheel <= R.DoorWheelTurns && (o <= 0 || (bolts == 1 && wheel == R.DoorWheelTurns))
+                              && Math.Abs(bolts - lastBolts) < .005 && Math.Abs(wheel - lastWheel) < .005,
+                              "the bolts drawn in and the wheel turned whenever the leaf is off the wall; both move smoothly, only while it is shut");
                         if (signs.Count == 0 || signs[signs.Count - 1] != sign) signs.Add(sign);
                         if (open > 0) passable += .001;
                         if (closing) warned += .001;
                         waits += wait / samples;
                         longest = Math.Max(longest, wait);
-                        peak = Math.Max(peak, Math.Abs(o - last) * R.DoorTravel / .001);
+                        peak = Math.Max(peak, Math.Abs(o - last) * R.DoorSwingDegrees * Math.PI / 180 * R.DoorSweep / .001);
                         last = o;
+                        lastBolts = bolts;
+                        lastWheel = wheel;
                         if (origin == 0 && k % 10 == 0)
                         {
                             double c = 0;
@@ -2865,9 +2902,9 @@ public static class NetworkCoreTests
                             careful += c / (samples / 10);
                         }
                     }
-                    Check(Math.Abs(passable / 2 - 4.86) <= .01 && Math.Abs(warned / 2 - 1.0) <= .005, "passable 4.86 s and warning 1.0 s a period: " + passable / 2 + ", " + warned / 2);
-                    Check(Math.Abs(waits - 1.3) <= .1 && Math.Abs(longest - (period - (end - start))) <= .01, "a 1.3 s mean wait, 5.1 s at the longest: " + waits + ", " + longest);
-                    Check(peak <= 7.0 && peak > 6.8, "rolling at most 7 m/s: " + peak);
+                    Check(Math.Abs(passable / 2 - 4.176) <= .01 && Math.Abs(warned / 2 - 1.0) <= .005, "passable 4.18 s and warning 1.0 s a period: " + passable / 2 + ", " + warned / 2);
+                    Check(Math.Abs(waits - 1.7) <= .1 && Math.Abs(longest - (period - (end - start))) <= .01, "a 1.7 s mean wait, 5.8 s at the longest: " + waits + ", " + longest);
+                    Check(peak <= 8.25 && peak > 8.1, "the free edge at most 8.2 m/s: " + peak);
                     int at = Array.IndexOf(order, signs[0]);
                     Check(signs.Count >= 12 && at >= 0, "the signs come round twice: " + string.Join(" ", signs));
                     for (int i = 0; i < signs.Count; i++) Check(signs[i] == order[(at + i) % order.Length], "the signs in order: " + string.Join(" / ", signs));
@@ -2881,8 +2918,8 @@ public static class NetworkCoreTests
                           && R.DoorClosingWarn(closes - 1e-4) && !R.DoorClosingWarn(closes + 1e-4) && R.DoorPassableFor(closes + 1e-4) == 0,
                           "the closing warning through the last second");
                 }
-                Console.WriteLine("NOTE Royal vault door: passable " + (end - start).ToString("F2") + " s of 10, a 1.3 s mean wait, " + careful.ToString("F2")
-                                  + " s for a pawn that will not step in under the closing warning (spec v5 4.8 expects about 2.5 s; acceptance 1.5-4 s); the disc rolls at 6.9 m/s (R725's 5.0)"); });
+                Console.WriteLine("NOTE Royal vault door: passable " + (end - start).ToString("F2") + " s of 10, a 1.7 s mean wait, " + careful.ToString("F2")
+                                  + " s for a pawn that will not step in under the closing warning (spec v5 4.8 expects about 2.5 s; acceptance 1.5-4 s); the leaf's free edge at 8.2 m/s at the most (R928's disc rolled at 6.9)"); });
             Test("Royal vault board (R928): an 8 x 8 board of 1.5 m squares (x -6..6, z 179.4..191.4 at y 9.6), ranks 1 and 8 fixed, the 48 tiles of ranks 2..7 turning down 90 deg about their west edges; every 3.2 s one pattern: warned 0.9 s, opening 0.25, open 1.15, closing 0.25, resting 0.65; over 200 000 patterns rooks' ranks 20 %, rooks' files 25 %, bishops 30 %, knights 25 % (each within 1 %), never two rooks' ranks in a row, the same pattern for the same n every call; none of the 110 patterns opens ranks 1 or 8 or more than 27 tiles (11 at the most), and every point of the board lies within 2 m of a shut square through every pattern (1.5 m at the most, by a wall), so a warned pawn steps off in the warning even at a run; BoardTileOpen, the warning, ShutFor and the rims true to the pattern", () => {
                 Check(R.BoardFiles == 8 && R.BoardRanks == 8 && R.BoardSquare == 1.5 && R.BoardX1 - R.BoardX0 == R.BoardFiles * R.BoardSquare && R.BoardZ1 - R.BoardZ0 == R.BoardRanks * R.BoardSquare
                       && Math.Abs(R.BoardZ0 - 179.4) < 1e-9 && Math.Abs(R.BoardZ1 - 191.4) < 1e-9 && R.BoardX0 == -6 && R.BoardTile < R.BoardSquare && R.BoardTileThick == .3 && R.BoardTileDegrees == 90 && R.BoardWallTop == R.Finale + 6 && R.BoardPhase == 0,
@@ -3312,6 +3349,8 @@ public static class NetworkCoreTests
                 VaultRepeats("DoorPassableFor", t => R.DoorPassableFor(t), door, false);
                 VaultRepeats("DoorOpensIn", t => R.DoorOpensIn(t), door, false);
                 VaultRepeats("DoorCountdown", t => R.DoorCountdown(t), door, false);
+                VaultRepeats("DoorBoltsIn", t => R.DoorBoltsIn(t), door, false);
+                VaultRepeats("DoorWheelTurn", t => R.DoorWheelTurn(t), door, false);
                 VaultRepeats("DoorClosingWarn", t => R.DoorClosingWarn(t) ? 1 : 0, door, false);
                 VaultRepeats("DoorSign", t => { string text = R.DoorSign(t, out R.Cue look); return Array.IndexOf(new[] { "", "1", "2", "3", "열림", "닫힘" }, text) * 4 + (int)look; }, door, false);
                 for (int lamp = 1; lamp <= 3; lamp++)
@@ -3558,6 +3597,9 @@ public static class NetworkCoreTests
                 Check(MatchFormat.Allowed(3,false)&&MatchFormat.Allowed(6,false)&&!MatchFormat.Allowed(2,false)&&!MatchFormat.Allowed(7,false)&&MatchFormat.Allowed(1,true)&&!MatchFormat.Allowed(0,true),"what may be picked");
                 Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==3&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==3,"a party's size");
                 Check(MatchFormat.Room("")==6&&MatchFormat.Room("2")==2&&MatchFormat.Room("0")==6&&MatchFormat.Room("7")==6&&MatchFormat.Room("-1")==6&&MatchFormat.Format(4)=="4","a room's size as it says it");
+                // R1009: the lobby's mode screen - Pawn Rush offers 3 or 6 a side, Sword Fight plays 4 a side (never fewer than the party)
+                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{3,6})&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
+                Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
                 var r=new TeamReservations{Size=2}; Check(r.Size==2&&new TeamReservations().Size==TeamReservations.TeamSize&&new TeamReservations{Size=0}.Size==1&&new TeamReservations{Size=9}.Size==6,"the room's seats a side");
                 Reserve(r,1,2); Reserve(r,3,1); Check(r.Used(0)==2&&r.Used(1)==1&&!r.Ready,"two and one of two a side");
                 Check(!r.Reserve(4,104,"t4",new ulong[]{4,5},0,out _)&&r.Count==3,"a party of two went into a room with one seat left");
@@ -3567,6 +3609,38 @@ public static class NetworkCoreTests
                 var six=new TeamReservations(); Reserve(six,1,2); Reserve(six,3,1); Reserve(six,6,1); six.Reconcile(new HashSet<ulong>{1,2,3,6},1); Check(!six.Ready,"four in a room of twelve");
                 var kept=new TeamReservations{Size=2}; kept.Restore(r.Groups); Check(kept.Count==4&&kept.Used(0)==2&&kept.Used(1)==2,"a new host takes the books at the room's size");
                 var tight=new TeamReservations{Size=1}; tight.Restore(r.Groups); Check(tight.Used(0)<=1&&tight.Used(1)<=1,"a group that does not fit the size is dropped"); });
+            // R1011 (gap D of the 12-05 matchmaking load simulation; the user: "D는 규칙을 안바꾸는 개선을 해주고"): a room found by
+            // random matching moves whole parties across to seat one that fits neither side as it stands - never splitting
+            // a party - and says the largest party it can still seat ("fit"). The user: "소드 파이트는 4대4 고정".
+            Test("R1011: a random-matching room moves whole parties across to seat one that fits neither side; the largest party it seats; Sword Fight takes parties of up to four", () => {
+                // [3,1,1] v [1,1,1,1,1] at six a side: one seat a side, and a party of two.
+                TeamReservations Five(bool rebalance) { var t=new TeamReservations{Rebalance=rebalance}; Reserve(t,1,3); for (int id=4; id<=10; id++) Reserve(t,id,1); return t; }
+                var fixedSides=Five(false); var moving=Five(true);
+                Check(fixedSides.Used(0)==5&&fixedSides.Used(1)==5&&fixedSides.Find(1).Team==0&&fixedSides.Groups.Count(g=>g.Team==0)==3,"setup: [3,1,1] v [1,1,1,1,1]");
+                Check(fixedSides.MostThatFits==1&&moving.MostThatFits==2,"the largest party it seats: "+fixedSides.MostThatFits+" / "+moving.MostThatFits);
+                Check(!Reserve(fixedSides,11,2)&&fixedSides.Count==10,"a room that does not move parties took a party of two");
+                var before=moving.Groups.ToDictionary(g=>g.Leader,g=>g.Team);
+                Check(Reserve(moving,11,2)&&moving.Used(0)==6&&moving.Used(1)==6&&moving.Find(11).Team==moving.Find(12).Team,"the party of two did not sit down: "+moving.Used(0)+" v "+moving.Used(1));
+                var moved=moving.Groups.Where(g=>before.ContainsKey(g.Leader)&&before[g.Leader]!=g.Team).ToList();
+                Check(moved.Count==1&&moved[0].Members.Length==1&&moving.Find(1).Team==0,"one player of one, and nobody else, moves across: "+moved.Count);
+                Check(moving.Groups.All(g=>g.Members.All(id=>moving.Find(id).Team==g.Team)),"a party was split");
+                Check(moving.MostThatFits==0&&!Reserve(moving,13,1),"a full room seats nobody more");
+                // The fewest parties move, then the fewest people: [2,2,1] v [3,1] and three more - the one of one goes over.
+                var few=new TeamReservations{Rebalance=true}; Reserve(few,1,2); Reserve(few,3,3); Reserve(few,6,2); Reserve(few,8,1); Reserve(few,9,1);
+                Check(few.Used(0)==5&&few.Used(1)==4&&few.Find(3).Team==1,"setup: [2,2,1] v [3,1]: "+few.Used(0)+" v "+few.Used(1));
+                Check(Reserve(few,20,3)&&few.Used(0)==6&&few.Used(1)==6&&few.Find(20).Team==1&&few.Find(3).Team==1,"the party of three: "+few.Used(0)+" v "+few.Used(1));
+                // Never more than both sides have, nor a move no party fits: [3,2] v [3,2] has two seats but no one player
+                // to move, so it seats one more; nor with a side asked for (a room a player made puts bots where it is told).
+                var shy=new TeamReservations{Rebalance=true}; Reserve(shy,1,3); Reserve(shy,4,3); Reserve(shy,7,2); Reserve(shy,9,2);
+                Check(!Reserve(shy,20,3)&&!Reserve(shy,30,2)&&shy.Count==10&&shy.MostThatFits==1,"[3,2] v [3,2] took three or two, or says it fits "+shy.MostThatFits);
+                ulong host=500; var bots=new TeamReservations{Rebalance=true}; Reserve(bots,1,5); Reserve(bots,6,5);
+                Check(!bots.ReserveBots(host,new[]{BotIdentity.Id(host,0),BotIdentity.Id(host,1)},0,0,out _),"bots asked onto a side moved a party");
+                // A new host takes the moved books as they are.
+                var kept=new TeamReservations{Rebalance=true}; kept.Restore(moving.Groups); Check(kept.Used(0)==6&&kept.Used(1)==6&&kept.Count==12,"a new host lost a seat");
+                // Sword Fight's random matching: four a side, no party bigger than that (방 생성 still seats it: Fit).
+                Check(!MatchFormat.TooBig(GameModes.SwordFight.Key,4)&&MatchFormat.TooBig(GameModes.SwordFight.Key,5)&&MatchFormat.TooBig(GameModes.SwordFight.Key,6)
+                      &&!MatchFormat.TooBig(GameModes.KingRush.Key,6)&&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
+                Check(string.Format(MatchFormat.FixedSizeMessage,MatchFormat.Fixed(GameModes.SwordFight.Key))=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","the line a party too big reads"); });
             Test("JY-audience-hall: the ending map packs beside the other rules (bits 8-10) and pins the last slot alike in the round and the course table", () => {
                 for (int map=0; map<=PawnRushRules.MapLast; map++) {
                     var r=new PawnRushRules{Relief=1,After=2,EndingMap=map}; var back=PawnRushRules.Decode(r.Encode());
@@ -5648,6 +5722,28 @@ public static class NetworkCoreTests
                 int c = SwordBoard.ChooseSpawn(0, none, false, 2, new double[] { 0 }, new double[] { -5 }, new double[] { -7 }, new double[] { -3 });
                 double cx, cz; SwordBoard.Centre(c, 2, out cx, out cz); Check(SwordBoard.Y(c) == 1 || SwordBoard.Y(c) == 2, "own ranks"); Check(cx > 0, "away from the enemy");
                 Check(SwordBoard.At(cx, cz, 2) == c && SwordBoard.At(9, 0, 2) == -1, "square under a point"); });
+            Test("Sword Fight board: a square's picture falls with the first pass over it, when its floor goes (the queen's rim repeats earlier squares)", () => {
+                int repeated = 0;
+                for (int seed = 0; seed < 200; seed++)
+                {
+                    var plan = SwordGhosts.Plan(seed);
+                    var first = SwordGhosts.FirstPasses(plan);
+                    for (int cell = 0; cell < SwordBoard.Count; cell++)
+                    {
+                        int earliest = -1;
+                        for (int i = 0; i < plan.Count; i++) if (Array.IndexOf(plan[i].Cells, cell) >= 0 && (earliest < 0 || plan[i].DropAt < plan[earliest].DropAt)) earliest = i;
+                        Check(first[cell] == earliest, "first pass of square " + cell + " seed " + seed);
+                        if (earliest >= 0 && earliest < 3 && Array.IndexOf(plan[3].Cells, cell) >= 0) repeated++;
+                    }
+                    // The picture's time and the floor's agree at every moment: drawn whole exactly while the floor is there.
+                    foreach (double t in new[] { 0.0, 121.6, 151.6, 181.6, 211.6 })
+                    {
+                        var e = SwordGhosts.ErasedAt(plan, t);
+                        for (int cell = 0; cell < SwordBoard.Count; cell++)
+                            Check(e[cell] == (first[cell] >= 0 && t >= plan[first[cell]].DropAt), "picture and floor agree on square " + cell + " at " + t + " seed " + seed);
+                    }
+                }
+                Check(repeated > 0, "some seed's earlier pass takes a rim square (the case this guards)"); });
             Test("R967 emote keys: each of Ctrl+1 .. plays its own one of a piece's five emotes, Ctrl+1 the free basic one, the king has none", () => {
                 Check(EmoteSlots.Count >= 4 && EmoteSlots.Count <= 9, "Ctrl+4 .. Ctrl+9 at most (one number key each)");
                 var seen = new bool[EmoteSlots.PerPiece];
@@ -6649,6 +6745,239 @@ public static class NetworkCoreTests
                 Check(zh != null && zh.Contains("20") && ru != null && ru.Contains("20") && table.Refill(ru, "ru", "ko") == rule, "on to Chinese, Russian and back to Korean");
                 string vs = string.Format("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", 2);
                 Check(table.Refill(vs, "ko", "en") == string.Format(table.Get("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", "en"), 2), "one value used twice"); });
+            // R1013: the play-log share of test builds (Core PlayLogShare, Docs/Network/PLAY_LOGS.md).
+            Test("R1013 play logs: messages read back, and nothing else does", () => {
+                byte[] offer = PlayLogWire.Offer("20261207-213015-ab12_Player.log", 123456789012L, "트레푸스");
+                Check(PlayLogWire.TryRead(offer, offer.Length, out var o) && o.Type == PlayLogWire.TypeOffer && o.Key == "20261207-213015-ab12_Player.log"
+                      && o.Size == 123456789012L && o.Name == "트레푸스", "an offer");
+                byte[] want = PlayLogWire.Want("sections_20261207_213015.csv", 5L << 32);
+                Check(PlayLogWire.TryRead(want, want.Length, out var w) && w.Type == PlayLogWire.TypeWant && w.Offset == 5L << 32, "a want");
+                byte[] stop = PlayLogWire.Want("a.log", PlayLogWire.Stop);
+                Check(PlayLogWire.TryRead(stop, stop.Length, out var s) && s.Offset == PlayLogWire.Stop, "a stop");
+                var text = System.Text.Encoding.UTF8.GetBytes(string.Concat(Enumerable.Range(0, 1500).Select(i => "[ChessFight] 끊김 " + i + " · 0.12초\n")));
+                byte[] data = PlayLogWire.Data("a.log", 77, text, text.Length);
+                Check(data.Length < text.Length / 2, "log text goes deflated: " + data.Length + " of " + text.Length);
+                Check(PlayLogWire.TryRead(data, data.Length, out var d) && d.Type == PlayLogWire.TypeData && d.Offset == 77 && d.Raw.SequenceEqual(text), "a deflated piece back as it was");
+                var noise = new byte[1000];
+                new Random(5).NextBytes(noise);
+                byte[] plain = PlayLogWire.Data("a.log", 0, noise, noise.Length);
+                Check(plain.Length > noise.Length && PlayLogWire.TryRead(plain, plain.Length, out var p) && p.Raw.SequenceEqual(noise), "noise goes as it is");
+                byte[] empty = PlayLogWire.Data("a.log", 3, noise, 0);
+                Check(PlayLogWire.TryRead(empty, empty.Length, out var e) && e.Raw.Length == 0 && e.Offset == 3, "an empty piece");
+                Func<byte[], int, bool> reads = (b, n) => PlayLogWire.TryRead(b, n, out _);
+                var bad = (byte[])offer.Clone(); bad[0] = 0x43;
+                Check(!reads(bad, bad.Length), "another magic");
+                bad = (byte[])offer.Clone(); bad[1] = 2;
+                Check(!reads(bad, bad.Length), "another version");
+                Check(!reads(offer, offer.Length - 1) && !reads(data, data.Length - 1) && !reads(want, 3), "cut short");
+                var longer = offer.Concat(new byte[] { 0 }).ToArray();
+                Check(!reads(longer, longer.Length) && !reads(offer, offer.Length + 1), "one byte too many, a length past the buffer");
+                var evil = new List<byte> { PlayLogWire.Magic, PlayLogWire.Version, PlayLogWire.TypeWant, 6 };
+                evil.AddRange(System.Text.Encoding.ASCII.GetBytes("../a.b"));
+                evil.AddRange(new byte[8]);
+                Check(!reads(evil.ToArray(), evil.Count), "a key that leaves the folder");
+                // The piece's length sits after the header (4), the key "a.log" (5) and the offset (8).
+                const int countAt = 4 + 5 + 8;
+                var big = (byte[])plain.Clone(); big[countAt + 2] = 0x10;
+                Check(!reads(big, big.Length), "a piece longer than MaxPiece");
+                var lying = (byte[])data.Clone(); lying[countAt] = (byte)(lying[countAt] - 1);
+                Check(!reads(lying, lying.Length), "a piece that inflates to another length than it says");
+                bool threw = false;
+                try { PlayLogWire.Want("../x", 0); } catch (ArgumentException) { threw = true; }
+                Check(threw, "no message is made with a bad key"); });
+            Test("R1013 play logs: sessions, keys, folders and what a build offers", () => {
+                string session = PlayLogFiles.NewSession(new DateTime(2026, 12, 7, 21, 30, 15), new Random(1));
+                Check(System.Text.RegularExpressions.Regex.IsMatch(session, @"^20261207-213015-[0-9a-f]{4}$"), "a session: " + session);
+                string head = "Mono path[0] = 'C:/x'\nInitialize engine version: 6000.3.11f1\n" + PlayLogFiles.Marker + session + " · 1.0\n(Filename: x)\n";
+                Check(PlayLogFiles.FindSession(head) == session && PlayLogFiles.FindSession("Initialize engine") == null && PlayLogFiles.FindSession(null) == null, "the marker found");
+                string key = PlayLogFiles.LogKey(session);
+                Check(key == session + "_Player.log" && PlayLogFiles.ValidKey(key), "a log's key");
+                Check(PlayLogFiles.UnmarkedKey(new DateTime(2026, 12, 1, 23, 50, 0)) == "prev-20261201-235000_Player.log", "a log from before R1013");
+                Check(PlayLogFiles.ValidKey("sections_20261207_213015.csv") && PlayLogFiles.ValidKey(new string('a', 96)), "good keys");
+                foreach (var no in new[] { null, "", "../a.log", "a/b.log", "a\\b.log", "C:x.log", ".hidden", "a..b", "-a", new string('a', 97), "한글.log", "a b.log", "a\nb" })
+                    Check(!PlayLogFiles.ValidKey(no), "not a key: " + no);
+                Check(PlayLogFiles.Safe("트레푸스") == "트레푸스" && PlayLogFiles.Safe("a/b:c*?\"<>|d") == "a_b_c______d" && PlayLogFiles.Safe("   ") == "player"
+                      && PlayLogFiles.Safe(null) == "player" && PlayLogFiles.Safe("dots... ") == "dots" && PlayLogFiles.Safe(new string('x', 50)).Length == 32, "names made safe");
+                Check(PlayLogFiles.Folder("승규", 76561198000000001UL) == "승규 (76561198000000001)", "a player's folder");
+                var now = new DateTime(2026, 12, 7, 23, 0, 0);
+                var current = new PlayLogSource(key, System.IO.Path.Combine("x", "Player.log"));
+                var previous = new PlayLogSource(PlayLogFiles.LogKey("20261207-200000-0001"), System.IO.Path.Combine("x", "Player-prev.log"));
+                var csvs = new[]
+                {
+                    (System.IO.Path.Combine("d", "sections_20261207_220000.csv"), now.AddHours(-1)),
+                    (System.IO.Path.Combine("d", "sections_20261203_100000.csv"), now.AddDays(-4)),
+                    (System.IO.Path.Combine("d", "sections_20261207_210000.csv"), now.AddHours(-2)),
+                    (System.IO.Path.Combine("d", "bad name.csv"), now),
+                };
+                var picked = PlayLogFiles.Pick(current, previous, csvs, now);
+                Check(picked.Select(x => x.Key).SequenceEqual(new[] { key, previous.Key, "sections_20261207_210000.csv", "sections_20261207_220000.csv" }),
+                      "this run's log, the run before's, the young CSVs oldest first: " + string.Join(", ", picked.Select(x => x.Key)));
+                Check(PlayLogFiles.Pick(current, new PlayLogSource(key, System.IO.Path.Combine("x", "Player-prev.log")), null, now).Count == 1, "one key once");
+                Check(PlayLogFiles.SizeText(0) == "0 KB" && PlayLogFiles.SizeText(1) == "1 KB" && PlayLogFiles.SizeText(1536) == "2 KB"
+                      && PlayLogFiles.SizeText(1 << 20) == "1.0 MB" && PlayLogFiles.SizeText(13002342) == "12.4 MB", "sizes");
+                Check(!PlayLogPace.MaySend(PlayLogPace.Mode.Paused, 99f, 0) && !PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .1f, 0)
+                      && !PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .3f, 2000) && PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .3f, 0)
+                      && PlayLogPace.MaySend(PlayLogPace.Mode.Idle, 0f, 1 << 20), "the pace");
+                Check(PlayLogPace.Piece(PlayLogPace.Mode.Busy) == 16 * 1024 && PlayLogPace.Piece(PlayLogPace.Mode.Idle) == PlayLogWire.MaxPiece, "piece sizes"); });
+            Test("R1013 play logs: a log goes across in pieces, keeps up as it grows, goes on after a lost piece and with a new collector", () => {
+                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cf_r1012_" + Guid.NewGuid().ToString("N"));
+                System.IO.Directory.CreateDirectory(dir);
+                PlayLogSender sender = null;
+                PlayLogStore store = null;
+                try
+                {
+                    string log = System.IO.Path.Combine(dir, "Player.log");
+                    Action<int, int> write = (from, to) => {
+                        var sb = new System.Text.StringBuilder();
+                        for (int i = from; i < to; i++) sb.Append("[ChessFight] 줄 ").Append(i).Append(" · 끊김 0.12초 · 물리 담당 그대로\n");
+                        System.IO.File.AppendAllText(log, sb.ToString());
+                    };
+                    write(0, 12000);
+                    string key = PlayLogFiles.LogKey("20261207-213015-ab12");
+                    var sources = new List<PlayLogSource> { new PlayLogSource(key, log) };
+                    string root = System.IO.Path.Combine(dir, "PlayLogs");
+                    const ulong id = 76561198000000001UL;
+                    string dest = System.IO.Path.Combine(root, PlayLogFiles.Folder("트레푸스", id), key);
+                    // The collector keeps its file open for writing: read it shared.
+                    Func<string, byte[]> readShared = path => {
+                        using (var f = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete))
+                        {
+                            var b = new byte[f.Length];
+                            int n = 0;
+                            while (n < b.Length) { int r = f.Read(b, n, b.Length - n); if (r <= 0) break; n += r; }
+                            return b;
+                        }
+                    };
+                    store = new PlayLogStore(root);
+                    sender = new PlayLogSender("트레푸스");
+                    sender.Update(sources);
+                    float now = 0f;
+                    int pieces = 0, largest = 0;
+                    byte lastType = 0;
+                    // One exchange: the sender's next message, and the collector's answer back unless the message is lost.
+                    Func<PlayLogPace.Mode, int, bool, bool> step = (mode, queued, lose) => {
+                        byte[] sent = sender.Next(now, mode, queued);
+                        if (sent == null) return false;
+                        Check(PlayLogWire.TryRead(sent, sent.Length, out var m), "what the sender sends reads back");
+                        lastType = m.Type;
+                        if (m.Type == PlayLogWire.TypeData) { pieces++; largest = Math.Max(largest, m.Raw.Length); }
+                        if (lose) return true;
+                        byte[] answer = m.Type == PlayLogWire.TypeOffer ? store.Offer(id, m.Name, m.Key, m.Size)
+                                      : store.Data(id, "트레푸스", m.Key, m.Offset, m.Raw, m.Raw.Length, now);
+                        Check(answer != null && PlayLogWire.TryRead(answer, answer.Length, out var a) && a.Type == PlayLogWire.TypeWant, "the collector answers");
+                        PlayLogWire.TryRead(answer, answer.Length, out var back);
+                        sender.OnWant(back.Key, back.Offset);
+                        return true;
+                    };
+                    Check(!sender.CaughtUp, "not across before it is sent");
+                    // 1. In the lobby: big pieces until the collector has it all.
+                    for (int i = 0; i < 200 && !sender.CaughtUp; i++) { now += .01f; step(PlayLogPace.Mode.Idle, 0, false); }
+                    var all = System.IO.File.ReadAllBytes(log);
+                    Check(sender.CaughtUp && readShared(dest).SequenceEqual(all), "the whole log across");
+                    Check(pieces >= 3 && largest <= PlayLogWire.MaxPiece && sender.Delivered == all.Length,
+                          $"in pieces: {pieces}, the largest {largest}, delivered {sender.Delivered} of {all.Length}");
+                    // 2. In a match: the log grows, small pieces with a gap between them, none while Steam's queue is full.
+                    write(12000, 13000);
+                    sender.Update(sources);
+                    largest = 0;
+                    now += 1f;
+                    Check(step(PlayLogPace.Mode.Busy, 0, false) && lastType == PlayLogWire.TypeData, "a piece in a match");
+                    Check(!step(PlayLogPace.Mode.Busy, 0, false), "not again within BusyGap");
+                    now += .3f;
+                    Check(!step(PlayLogPace.Mode.Busy, 5000, false), "not while Steam's queue to the collector is full");
+                    Check(!step(PlayLogPace.Mode.Paused, 0, false), "nothing behind a loading screen");
+                    for (int i = 0; i < 400 && !sender.CaughtUp; i++) { now += .3f; step(PlayLogPace.Mode.Busy, 0, false); }
+                    Check(sender.CaughtUp && largest <= PlayLogPace.BusyPiece && readShared(dest).SequenceEqual(System.IO.File.ReadAllBytes(log)),
+                          "kept up in a match with small pieces: the largest " + largest);
+                    // 3. A piece lost on the way: nothing more until AnswerWait, then the sender asks again and goes on.
+                    write(13000, 14000);
+                    sender.Update(sources);
+                    now += 1f;
+                    Check(step(PlayLogPace.Mode.Idle, 0, true) && lastType == PlayLogWire.TypeData, "a piece sent and lost");
+                    now += 1f;
+                    Check(!step(PlayLogPace.Mode.Idle, 0, false), "waits for its answer");
+                    now += PlayLogPace.AnswerWait;
+                    Check(step(PlayLogPace.Mode.Idle, 0, false) && lastType == PlayLogWire.TypeOffer, "asks again where the collector stands");
+                    for (int i = 0; i < 200 && !sender.CaughtUp; i++) { now += .01f; step(PlayLogPace.Mode.Idle, 0, false); }
+                    Check(sender.CaughtUp && readShared(dest).SequenceEqual(System.IO.File.ReadAllBytes(log)), "goes on after the lost piece");
+                    // 4. The collector's game starts again: a new store finds the player's folder by the Steam ID and goes on there.
+                    store.Dispose();
+                    store = new PlayLogStore(root);
+                    long before = System.IO.File.ReadAllBytes(log).Length;
+                    write(14000, 14500);
+                    sender.Update(sources);
+                    for (int i = 0; i < 200 && !sender.CaughtUp; i++) { now += .01f; step(PlayLogPace.Mode.Idle, 0, false); }
+                    long grown = System.IO.File.ReadAllBytes(log).Length - before;
+                    Check(sender.CaughtUp && readShared(dest).SequenceEqual(System.IO.File.ReadAllBytes(log)), "a new collector goes on in the same file");
+                    Check(System.IO.Directory.GetDirectories(root).Length == 1 && store.PlayersThisRun == 1 && store.BytesThisRun == grown,
+                          $"one folder, and this run's count: {store.PlayersThisRun} players, {store.BytesThisRun} of {grown} bytes");
+                    // 5. A file that is gone is no longer offered.
+                    sender.Update(new List<PlayLogSource> { new PlayLogSource("gone.csv", System.IO.Path.Combine(dir, "gone.csv")) });
+                    Check(sender.Next(now + 99f, PlayLogPace.Mode.Idle, 0) == null && sender.CaughtUp, "nothing to send");
+                }
+                finally
+                {
+                    sender?.Dispose();
+                    store?.Dispose();
+                    try { System.IO.Directory.Delete(dir, true); } catch (Exception) { }
+                } });
+            Test("R1013 play logs: the collector writes only in its players' folders, within its limits, and copies its own logs", () => {
+                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cf_r1012_" + Guid.NewGuid().ToString("N"));
+                System.IO.Directory.CreateDirectory(dir);
+                PlayLogStore store = null;
+                PlayLogSender sender = null;
+                try
+                {
+                    string root = System.IO.Path.Combine(dir, "PlayLogs");
+                    store = new PlayLogStore(root);
+                    const ulong id = 76561198000000002UL;
+                    Func<byte[], PlayLogMessage> read = b => { PlayLogWire.TryRead(b, b.Length, out var m); return m; };
+                    foreach (var bad in new[] { "../evil.log", "..\\evil.log", "a/b.log", "C:evil.log", "" })
+                        Check(store.Offer(id, "x", bad, 10) == null && store.Data(id, "x", bad, 0, new byte[3], 3, 0f) == null, "no answer to a bad key: " + bad);
+                    Check(store.Offer(0, "x", "a.log", 10) == null && !System.IO.Directory.Exists(root), "nobody's, and nothing written");
+                    var bytes = System.Text.Encoding.UTF8.GetBytes("hello\n");
+                    Check(read(store.Offer(id, "성한/PC", "a.log", 6)).Offset == 0, "a new file starts at 0");
+                    Check(read(store.Data(id, "성한/PC", "a.log", 3, bytes, 6, 0f)).Offset == 0, "a piece from another place: where the file stands");
+                    Check(read(store.Data(id, "성한/PC", "a.log", 0, bytes, 6, 0f)).Offset == 6, "a piece in place");
+                    string folder = System.IO.Path.Combine(root, "성한_PC (" + id + ")");
+                    Check(System.IO.Directory.Exists(folder) && System.IO.File.Exists(System.IO.Path.Combine(folder, "a.log")), "the folder by the safe name and the Steam ID");
+                    // A later run, another name: the same folder.
+                    store.Dispose();
+                    store = new PlayLogStore(root);
+                    Check(read(store.Offer(id, "성한", "a.log", 6)).Offset == 6 && System.IO.Directory.GetDirectories(root).Length == 1, "found again by the Steam ID");
+                    // Too many files: no new one, the ones there go on.
+                    for (int i = 0; i < PlayLogLimits.MaxFiles; i++) System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "f" + i + ".csv"), "");
+                    store.Dispose();
+                    store = new PlayLogStore(root);
+                    Check(read(store.Offer(id, "성한", "new.log", 10)).Offset == PlayLogWire.Stop, "no new file past MaxFiles");
+                    Check(read(store.Offer(id, "성한", "a.log", 12)).Offset == 6, "an old one goes on");
+                    // A sender told to stop sends no more of that file.
+                    string csv = System.IO.Path.Combine(dir, "sections_20261207_210000.csv");
+                    System.IO.File.WriteAllText(csv, "beat,event\n");
+                    sender = new PlayLogSender("성한");
+                    sender.Update(new List<PlayLogSource> { new PlayLogSource("sections_20261207_210000.csv", csv) });
+                    var first = read(sender.Next(0f, PlayLogPace.Mode.Idle, 0));
+                    Check(first.Type == PlayLogWire.TypeOffer, "offered");
+                    var answer = read(store.Offer(id, first.Name, first.Key, first.Size));
+                    sender.OnWant(answer.Key, answer.Offset);
+                    Check(answer.Offset == PlayLogWire.Stop && sender.Next(99f, PlayLogPace.Mode.Idle, 0) == null && sender.CaughtUp, "stopped");
+                    // The collector's own logs, copied in as they grow; they are not counted as received.
+                    string mine = System.IO.Path.Combine(dir, "Player.log");
+                    System.IO.File.WriteAllText(mine, "one\n");
+                    const ulong self = 76561198000000003UL;
+                    var own = new PlayLogSource(PlayLogFiles.LogKey("20261207-213015-0000"), mine);
+                    Check(store.Mirror(self, "승규", own, 0f) == 4 && store.Mirror(self, "승규", own, 1f) == 0, "copied, then nothing new");
+                    System.IO.File.AppendAllText(mine, "two\n");
+                    Check(store.Mirror(self, "승규", own, 2f) == 4 && store.PlayersThisRun == 0, "only what is new, and not counted");
+                    store.Dispose();
+                    Check(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "승규 (" + self + ")", own.Key)) == "one\ntwo\n", "the copy");
+                }
+                finally
+                {
+                    sender?.Dispose();
+                    store?.Dispose();
+                    try { System.IO.Directory.Delete(dir, true); } catch (Exception) { }
+                } });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}

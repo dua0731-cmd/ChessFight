@@ -608,11 +608,16 @@ namespace ChessFight.RagdollLab
                     Vector3 from = e.at, dir = FlatDirOr(e.dir);
                     Vector3 full = e.dir.sqrMagnitude > 1e-6f ? e.dir.normalized : dir;
                     float len = Mathf.Max(0.5f, e.size);
-                    var glow = new Kit.Strip(kit, CmGold) { core = Color.white, coreShare = 0.35f, inkShare = 0.05f };
+                    // R996: the beam's core and the diamond cells in the bishop's team (white, ebony core; ivory cells
+                    // with a silver line, ebony with a gold one - a moment, not a warning: the same on every screen),
+                    // a twinkle in its metal where it ends.
+                    bool dressed = Dress(by) != null;
+                    var glow = new Kit.Strip(kit, CmGold) { core = TeamCore(by, Color.white), coreShare = 0.35f, inkShare = 0.05f };
                     var pts = new List<Vector3>(2);
                     var cells = new List<Kit.Tile>();
                     int n = Mathf.Clamp(Mathf.FloorToInt(len / 1.6f), 1, 20);
                     for (int i = 0; i < n; i++) cells.Add(new Kit.Tile(kit, "Beam cell"));
+                    if (dressed) kit.Glint(from + full * len, 0.42f, TeamMetal(by, BGold), 0.1f);
                     UltClip(UltClipId.Whoosh, 0.8f * lvl, 2.6f);   // ("피융!")
                     var f = kit.Run(0.5f, (fx, d) =>
                     {
@@ -629,13 +634,18 @@ namespace ChessFight.RagdollLab
                             var c = cells[i];
                             c.Floor(Ground(from + full * along + Vector3.up * 1f) + Vector3.up * 0.02f, Quaternion.AngleAxis(45f, Vector3.up) * dir, Vector2.one * 0.75f);
                             c.shape = 0f;
+                            c.fade = lit;
+                            if (TeamPlain(c, by, 0.9f))
+                            {
+                                c.Apply();
+                                continue;
+                            }
                             c.fill = Kit.A(CmGold.light, 0.55f);
                             c.ink = Kit.A(CmGold.ink, 0.8f);
                             c.inkWidth = 0.03f;
                             c.core = Color.clear;
                             c.rim = Color.clear;
                             c.stripe = Color.clear;
-                            c.fade = lit;
                             c.Apply();
                         }
                         return true;
@@ -659,7 +669,9 @@ namespace ChessFight.RagdollLab
                     }
                     else if (by != null && jyBeamFirst.TryGetValue(by, out var first) && first != null)
                     {
-                        var thread = new Kit.Strip(kit, CmGold) { core = Color.white, coreShare = 0.6f, inkShare = 0.1f };
+                        // R996: a thread of the bishop's team metal (silver, gold).
+                        var threadPal = TeamMetal(by, CmGold);
+                        var thread = new Kit.Strip(kit, threadPal) { core = Dress(by) != null ? threadPal.light : Color.white, coreShare = 0.6f, inkShare = 0.1f };
                         var pts = new List<Vector3>(2);
                         var f = kit.Run(seconds, (fx, d) =>
                         {

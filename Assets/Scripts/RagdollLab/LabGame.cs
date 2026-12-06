@@ -112,6 +112,16 @@ namespace ChessFight.RagdollLab
         /// <summary>The Pawn Rush support key (G; None in every other scene): held, it goes into P1's input (supportHeld).</summary>
         public KeyCode SupportKey { get; set; }
 
+        /// <summary>R997 (the user 12-03: "그 폰 러쉬 스킬 테스트를 조작감을 실제 인게임에 맞쳐"): P1's keyboard and mouse are read
+        /// the way the Pawn Rush match reads them (SteamPawnRushLink.ReadLocalInput, PlaytestSpawner): the settings' key
+        /// bindings and sprint mode (GameSettings), the skill on the use key's press, no rope reel on the wheel (it zooms
+        /// the camera there), and the clicks blocked while a panel has the mouse (GameSettings.PointerTaken) instead of
+        /// the first click being swallowed. The Pawn Rush skill test bed sets it, with labCamera's match camera.</summary>
+        public bool MatchControls { get; set; }
+
+        ChessFight.Game.IMoveInputSource matchKeys;
+        bool matchUseWasDown, wrotePointer;
+
         /// <summary>Another on-screen panel needs the mouse; keep the cursor free so its buttons work.</summary>
         public bool UiWantsCursor { get; set; }
         /// <summary>A skill's list is open and is clicked (R146, the Pawn Rush king's call): the cursor stays free. Its own flag:
@@ -156,6 +166,7 @@ namespace ChessFight.RagdollLab
             Physics.gravity = savedGravity;
             Time.fixedDeltaTime = savedFixedDelta;
             Time.timeScale = 1f;
+            if (wrotePointer) ChessFight.Game.GameSettings.PointerTaken = false;
             // The lab locks the mouse for look controls; the lobby HUD needs it back.
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -421,7 +432,20 @@ namespace ChessFight.RagdollLab
 
             // (JY-skill-lab: the developers' skill tree too - its own flag, as the skill list's: the network panel sets
             // UiWantsCursor every frame, before this reads it.)
-            if (PanelOpen || UiWantsCursor || SkillListOpen || PawnRushSkillWindow.AnyOpen) Cursor.lockState = CursorLockMode.None;
+            bool panelMouse = PanelOpen || UiWantsCursor || SkillListOpen || PawnRushSkillWindow.AnyOpen;
+            // R997: with the match's controls the clicks are the settings' (and the match camera locks the cursor on a
+            // click by itself): over a panel they are the panel's, as over the match's own windows.
+            if (MatchControls && panelMouse)
+            {
+                ChessFight.Game.GameSettings.PointerTaken = true;
+                wrotePointer = true;
+            }
+            else if (wrotePointer)
+            {
+                ChessFight.Game.GameSettings.PointerTaken = false;
+                wrotePointer = false;
+            }
+            if (panelMouse) Cursor.lockState = CursorLockMode.None;
             else if (Cursor.lockState != CursorLockMode.Locked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
             {
                 Cursor.lockState = CursorLockMode.Locked;
@@ -445,6 +469,11 @@ namespace ChessFight.RagdollLab
             {
                 case LabDevice.KeyboardMouse:
                     if (labCamera.freeMode) break;
+                    if (MatchControls)
+                    {
+                        mv = ReadMatchKeys(ref input);
+                        break;
+                    }
                     mv.x = (Input.GetKey(KeyCode.D) ? 1f : 0f) - (Input.GetKey(KeyCode.A) ? 1f : 0f);
                     mv.y = (Input.GetKey(KeyCode.W) ? 1f : 0f) - (Input.GetKey(KeyCode.S) ? 1f : 0f);
                     input.jump = Input.GetKeyDown(KeyCode.Space);
@@ -507,6 +536,38 @@ namespace ChessFight.RagdollLab
             input.aim = cam.AimForward;
             if (slotIndex == 0) AddDevInput(ref input);
             return input;
+        }
+
+        /// <summary>R997: P1's keys as the Pawn Rush match reads them (SteamPawnRushLink.ReadLocalInput): the settings' bindings
+        /// through the game's own input source - move, jump, dive (click), grab, sprint (held, or toggled if the settings
+        /// say so), E the second slot, the use key (F) the first slot on its press - and the emotes. Q and R are the
+        /// match's skill-test keys there (the ultimate, the third slot), the same keys as here. Returns the move keys.</summary>
+        Vector2 ReadMatchKeys(ref PawnInput input)
+        {
+            if (matchKeys == null)
+            {
+                matchKeys = ChessFight.Game.MoveInputSources.Create();
+                matchKeys.Enable();
+            }
+            var intent = matchKeys.Read();
+            bool use = Application.isFocused && intent.Interact;
+            input.jump = intent.Jump;
+            input.shove = intent.Shove;
+            input.shoveHeld = intent.ShoveHeld;
+            input.grab = intent.Grab;
+            input.sprint = intent.Sprint;
+            input.ability = intent.Ability;
+            input.ability2 = Input.GetKeyDown(KeyCode.Q);
+            input.ability3 = Ability3Key != KeyCode.None && Input.GetKeyDown(Ability3Key);
+            // The match: interact only off the Pawn Rush course (CourseSkills.PawnRush), the skill on the use key's press.
+            input.interact = !InteractKeyOff && use;
+            input.skill = use && !matchUseWasDown;
+            matchUseWasDown = use;
+            // (The match sends no hold of it; the support slot's test here reads it - off in the game's loadout.)
+            input.skillHeld = use;
+            input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
+            input.emote = intent.Emote;
+            return intent.Move;
         }
 
         /// <summary>The loopback test link's commands (development): taken once, then cleared.</summary>

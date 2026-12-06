@@ -811,5 +811,21 @@ namespace ChessFight.Network
         }
 
         public static bool QueenDone(List<SwordGhost> plan, double clock) => plan.Count >= 4 && clock >= plan[3].DropAt;
+
+        /// <summary>
+        /// Each square's first pass (the index in <paramref name="plan"/>), -1 for a square no pass takes. The queen's rim
+        /// goes round every rim square, the ones an earlier line, diagonal or L already took as well: a square falls with
+        /// the first pass over it, and its picture must too (12-06: the picture took the queen's later time, so a rim
+        /// square the rook had taken at 2:01 stayed drawn, with no floor under it, until 3:31).
+        /// </summary>
+        public static int[] FirstPasses(List<SwordGhost> plan)
+        {
+            var first = new int[SwordBoard.Count];
+            for (int c = 0; c < first.Length; c++) first[c] = -1;
+            for (int i = 0; i < plan.Count; i++)
+                foreach (int c in plan[i].Cells)
+                    if (c >= 0 && c < first.Length && (first[c] < 0 || plan[i].DropAt < plan[first[c]].DropAt)) first[c] = i;
+            return first;
+        }
     }
 }

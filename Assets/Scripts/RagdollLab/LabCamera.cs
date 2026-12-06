@@ -71,11 +71,20 @@ namespace ChessFight.RagdollLab
             return sprintPawn != null && sprintPawn.Sprinting ? 1f : 0f;
         }
 
-        public Vector3 FlatForward => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        public Vector3 FlatRight => Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+        /// <summary>R997 (the user 12-03: "그 폰 러쉬 스킬 테스트를 조작감을 실제 인게임에 맞쳐"): the Pawn Rush match's own camera
+        /// (OrbitCamera, with PawnRush_Round's numbers) on this one's object. While it is set and on, it moves the view
+        /// and this camera stands down: the keys and the aim are read against the match camera's view, and its F4 flies
+        /// it. The Pawn Rush skill test bed sets it; null everywhere else (the lab's own follow below).</summary>
+        public OrbitCamera Match { get; set; }
+
+        bool Matched => Match != null && Match.isActiveAndEnabled;
+
+        public Vector3 FlatForward => Matched ? Match.FlatForward : Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+        public Vector3 FlatRight => Matched ? Match.FlatRight : Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
 
         /// <summary>Where the player aims: straight along the view, pitch included (the hook, the charges).</summary>
-        public Vector3 AimForward => freeMode ? transform.forward : Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
+        public Vector3 AimForward => Matched ? Match.AimForward
+            : freeMode ? transform.forward : Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
 
         /// <summary>The pawn this camera is following, or null.</summary>
         public RagdollPawn Target
@@ -103,6 +112,7 @@ namespace ChessFight.RagdollLab
 
         public void SetFreeMode(bool on)
         {
+            if (Matched) return;   // the match camera flies itself on the same key (OrbitCamera.FlyKey, F4)
             if (on && !freeMode)
             {
                 Vector3 e = transform.eulerAngles;
@@ -119,6 +129,15 @@ namespace ChessFight.RagdollLab
 
         void LateUpdate()
         {
+            if (Matched)
+            {
+                // R997: the match camera moves the view. Its free flight stands for this one's (the lab reads no keys
+                // while it flies), and when it is taken off again this one cuts back in behind the pawn.
+                freeMode = Match.FreeFly;
+                yaw = Match.Yaw;
+                initialized = false;
+                return;
+            }
             float dt = GameTimeClock ? Time.deltaTime : Time.unscaledDeltaTime;
             bool mouseLook = MouseDriven && Cursor.lockState == CursorLockMode.Locked && (game == null || !game.PanelOpen);
             if (freeMode)

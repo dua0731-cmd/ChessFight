@@ -1,0 +1,14 @@
+{
+    "name": "ChessFight.BanquetCostProbe.Editor",
+    "rootNamespace": "ChessFight.PawnRush.Editor",
+    "references": [
+        "ChessFight.PawnRush",
+        "ChessFight.PawnRush.Editor",
+        "ChessFight.Gameplay",
+        "ChessFight.Game"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

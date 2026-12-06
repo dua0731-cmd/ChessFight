@@ -352,8 +352,10 @@ namespace ChessFight.RagdollLab
 
         /// <summary>11-02 (승규 님: "칼베기를 할 때 기물별로 넘어지는 게 달라", then "폰 기준으로 배율 맞춰"): a sword cut throws
         /// every piece as far as it throws a pawn, so it swaps TakeHit's weight scale (RagdollPawn.PushScale, the king a
-        /// third, the rook two thirds) for the pawn's.</summary>
-        static float SameFall(RagdollPawn target) =>
+        /// third, the rook two thirds) for the pawn's. R995 (승규 님 12-03: "모든 기물이 동일한 반경으로 넘어져야 해 … 기물마다
+        /// 밀린 거리가 다르면 안되고"): every skill's push (SwordFightSkills.Hit, Fling, Repel, the pawn's steps, the rook's
+        /// floor) goes through it as well.</summary>
+        internal static float SameFall(RagdollPawn target) =>
             1f / Mathf.Max(.1f, ChessPieces.Stats(PieceKind.Pawn).Weight) / Mathf.Max(.01f, target.PushScale);
 
         Quaternion? SwordPose(int part)

@@ -479,12 +479,6 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **원인:** 구름마다 볼륨 상자(재질 따로)를 두었는데 상자가 서로 겹쳤다. 겹친 곳에서 두 볼륨이 더해지지 않고 한쪽이 지워졌다(Blender 5.2.3에서 본 것, 원인 코드는 확인 안 함).
 - **규칙:** 볼륨 상자끼리 겹치지 않게 둔다. 정사영 렌더면 깊이(카메라 방향)로 떼어 놓으면 화면은 그대로다(`render_sky.py`: 구름마다 y를 40씩, 상자 깊이 32).
 
-<<<<<<< HEAD
-## 105. 포크에 upstream을 '복사해서' 합치면 다음 병합에서 수천 곳이 충돌한다 — 그리고 충돌 표시째 커밋되기 쉽다 (R843, 11-29, pr/2)
-- **증상:** Unity Package Manager "Error fetching package list (offline)". `Packages/packages-lock.json`을 열면 `<<<<<<< HEAD` 줄. 같은 커밋에 346개 파일 7,502곳의 충돌 표시(C# 223개 포함).
-- **원인:** pr/2는 11-08에 upstream main을 부모 하나짜리 커밋으로 복사했다(`b93100f7`). git은 그것을 병합으로 모르니 11-29의 `git merge`가 공통 조상을 10-06(R67)으로 잡아, 양쪽이 그 뒤 바꾼 거의 모든 줄이 충돌했다. 너무 많아 다 풀지 못하고 `git add .`로 표시째 커밋됐다. 덧붙여 포크 트리에는 LFS 파일 1,512개(`.meta` 포함)가 빠져 있어, 기준점이 맞아도 그대로 합치면 main의 모델 · 텍스처 · 소리가 지워질 뻔했다.
-- **규칙:** 포크에 upstream을 합칠 때는 `git merge`(병합 커밋)로 한다 — 복사 · squash로 하지 않는다. 충돌이 수백 개면 먼저 `git merge-base`가 맞는지 본다; 틀리면 `git merge-tree --write-tree --merge-base=<실제 기준> A B`로 다시 계산한다. 커밋 전에 `git grep -nE '^(<<<<<<<|>>>>>>>) '`가 비어 있어야 한다. 포크 쪽에서 지워진 파일이 전부 LFS 대상이면 LFS 없이 받은 흔적이니 그 삭제는 합치지 않는다. 자세히: [PR2_MERGE_REDO_R843](PR2_MERGE_REDO_R843.md).
-=======
 ## 105. 코드로 메시 꼭짓점을 늘릴 때 법선 · UV · 탄젠트를 한 꼭짓점만 붙이면 방 전체가 하얗게 날아간다 (R904, 11-28, 대연회장 · 왕의 서재)
 
 - **증상:** 겹친 면 고침(R904) 뒤 대연회장과 왕의 서재가 통째로 하얀 빛에 묻히고 모서리만 검은 줄로 보였다(사용자 사진). 자동 점검(`CoplanarScan`)은 '겹침 0'으로 통과했다 — 점검이 위치만 보고 그림은 안 봤기 때문.
@@ -611,4 +605,20 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 11.30 빌드가 3시간 19분 돌다가 취소됐다(`Library/LastBuild.buildreport` — 취소된 빌드도 남는다: `Packaging assets - resources.assets` 11,769초, 결과물 없음). 11.23 빌드는 약 4분이었다. 사본에서 다시 빌드해 보니 `Universal Render Pipeline/Lit`의 ForwardLit 조각 셰이더 한 패스만 변형 34,048개, CPU 24스레드(i7-14650HX)를 다 써도 초당 약 1.5개 — 이 패스 하나에 4시간 가까이.
 - **까닭:** 11-24 JY-gfx(`cb082068`, 실행 중에 놓는 구간에 구운 간접광)가 Project Settings › Graphics › Lightmap Modes를 Automatic에서 Custom으로 바꾸며 여섯 모드를 모두 켰다(`m_LightmapStripping: 1`, `m_LightmapKeep*: 1`). Custom은 맞다 — 자동은 빌드에 든 장면의 라이트맵만 보고 남기는데 구간은 실행 중에 놓여 장면에는 라이트맵이 없으니, 자동이면 구운 빛이 빌드에서 안 그려진다. 그러나 굽는 방식(`GfxBake`)은 간접광만 · 방향 없음 · 실시간 GI 끔이라 쓰는 모드는 Plain 하나뿐이다. 나머지 다섯(방향 · 실시간 GI 둘 · 섀도마스크 · 서브트랙티브)이 키워드 다섯(`LIGHTMAP_ON` · `DIRLIGHTMAP_COMBINED` · `DYNAMICLIGHTMAP_ON` · `SHADOWS_SHADOWMASK` · `LIGHTMAP_SHADOW_MIXING`)의 조합을 모두 남겨, URP Lit와 그 복사본(GfxLit · RcyTintLit)마다 변형이 불었다. 셰이더 · 설정이 바뀐 뒤의 첫 빌드(셰이더 캐시 `Library/ShaderCache`에 없는 변형)가 이것을 모두 컴파일한다.
 - **이렇게 한다:** Custom에 Plain만 켠다(R981). 굽는 설정을 바꾸면(방향 · 섀도마스크 · 실시간 GI) 맞는 모드를 함께 켠다 — `GfxBake.cs`에 주석. 빌드가 오래 걸리면 `Library/LastBuild.buildreport`의 단계별 시간(Unity의 `BuildReport.GetLatestReport()`)과 빌드 로그의 `Compiling shader "…"` 아래 `After scriptable stripping: N` · `[Ns] a / b variants ready`로 어느 셰이더 · 패스가 많은지 본다. 첫 빌드가 길어도 끝까지 두면 다음 빌드는 캐시로 몇 분이다(취소해도 컴파일된 것은 캐시에 남는다). 같은 PC에서 다른 Unity가 셰이더를 컴파일하면 CPU를 나눠 쓴다. IL2CPP는 Mono보다 C++ 컴파일만큼 더 걸린다(11.30은 IL2CPP, 11.23은 Mono).
->>>>>>> main
+
+## 129. kinematic 몸에 속도를 넣으면 Unity가 몸마다 경고 한 줄 — 매 프레임 그러면 Player.log가 몇 분에 수백 MB (R982 · R983, 12-01, 연습장 · 룩 벽)
+
+- **증상:** 12-01 빌드 시험에서 참가자 PC의 Player.log 263 MB 중 433만 줄이 `Setting linear velocity of a kinematic body is not supported.` · `Setting angular velocity …` 두 줄이었다(연습장 4분 35초, 초당 약 1만 5,800줄). 물리 담당 PC에도 경기 중 '선 속도'만 341줄(11조각 × 31걸음)씩 네 번. 11-15 빌드(R683)의 770줄과 같은 경고다.
+- **까닭:** kinematic `Rigidbody`는 속도를 받지 않는다 — Unity는 넣은 값을 버리고 몸마다 경고를 쓴다. 꼭두각시(`SetNetworkPuppet`) · 벽 오르기(`ApplyClimbPose`) · 매달리기(`PlaceHanging`)는 폰의 11조각을 모두 kinematic으로 둔다. ① 연습장은 독수리를 탄 폰을 그 화면에서도 등에 앉히는데(`YardEagle.Seat` → `EagleRig.Ride` → `RagdollPawn.Teleport`, Update · LateUpdate · FixedUpdate마다), 연습장을 돌리지 않는 PC에서는 그 폰이 꼭두각시라 `Teleport`가 넣는 속도 0이 한 번에 22줄이 됐다. ② 룩 스킬 벽(`PawnRushKitWall`)이 벽 앞의 상대를 물리 걸음마다 `AddVelocity`로 밀었고, 벽을 타고 오르는 폰은 kinematic이었다.
+- **이렇게 한다:** 폰 몸에 속도를 넣는 공용 길(`Teleport` · `SnapPose` · `AddVelocity`)은 `rb.isKinematic`이면 건너뛴다(R683의 `SetNetworkPuppet`, R983). 움직임은 같다(어차피 버려지는 값). 새 코드가 다른 기물의 몸에 속도를 줄 때는 이 공용 길을 쓰거나 같은 검사를 한다. 연습장 자동 점검(`Tools/Run-PracticeYard.ps1`)의 P10이 Play 동안 이 경고를 센다. 빌드 시험 로그를 받으면 `grep -c "kinematic body"`부터 본다.
+
+## 130. 대기실의 물리 담당이 파티원이면, 파티가 통째로 떠날 때 그 PC는 자기만 장부에서 빼고 방을 넘겼다 — 떠난 파티가 다음 담당의 장부에 남는다 (R1011, 12-05, 매칭 부하 모의)
+
+- **증상:** R1011에서 여러 파티가 든 공개 대기방도 파티째 더 오래된 방으로 옮겨 가게 하자, 매칭 부하 모의(6,000명 몰림, Steam 지연 흉내)에서 "한 사람이 두 방의 명단에 3초 넘게" 0 → 27번, "공개 방이 덜 찬 채 시작" 2 → 8번, "시작 때 자리 주인이 다른 방에 있음" 3 → 11번이 생겼다. 지연 없는 Steam 흉내(`ideal`)에서는 0이었다.
+- **까닭:** ① 파티원(파티장 아님)이 물리 담당인 파티가 방을 떠날 때(파티장이 다른 방으로 옮김 · 다시 찾음 · 매칭 취소 — 파티원은 파티 route를 보고 따라 나감), 그 PC는 파티원 한 명이 혼자 나갈 때의 길(R644 "그 사람만 자리를 내놓는다")로 나가 **자기 자리만** 빼고 같이 떠나는 파티원의 자리는 장부에 남긴 채, 아직 Steam 목록에 보이는 앉은 사람(같이 떠나는 자기 파티원일 수도)에게 방을 넘겼다. ② 방 주인이 나가면 Steam은 주인을 바로 옮기고 나가는 PC가 마지막에 쓴 방 데이터는 버릴 수 있다(빈틈 B) — 다음 담당은 더 낡은 장부를 이어받아 넘겨받은 자리를 3초 지킨다(R689 `AdoptedSeatHold`).
+- **이렇게 한다:** 파티와 함께 나가는 길(파티장의 이동 · 다시 찾기 · 취소와 그것을 따라 나가는 파티원)은 `LeaveMatchInternal(withParty: true)` — 물리 담당이면 파티 전원의 자리를 장부에서 빼고 **남는 사람**에게 넘기며, 남는 사람이 없으면 방을 닫는다. 물리 담당이나 Steam 방 주인이 든 파티는 다른 파티가 앉아 있는 방에서 옮겨 가지 않는다(`MayMoveParty` — 다른 파티가 먼저 옮겨 가고, 혼자 남으면 그때). 매칭 쪽을 바꾸면 Steam 지연을 넣은 부하 모의로 위반 표를 본다: 지연 없는 모의 세션 시험만으로는 이런 일이 안 보인다(모의기 위치는 [SESSION §14](../Network/SESSION.md)).
+
+## 131. 포크에 main을 '복사해서' 합치면 다음 병합이 수천 곳에서 충돌하고, LFS를 안 받은 PC에서 복사하면 그림 · 소리가 지워진다 (pr/2, R843 11-29 · R1017 12-06)
+- **증상:** 11-29 Unity Package Manager "Error fetching package list (offline)" — `Packages/packages-lock.json`에 `<<<<<<< HEAD`. 같은 커밋에 346개 파일 7,502곳의 충돌 표시. 12-02에 같은 일이 다시: 문서 5개에 충돌 표시, LFS 파일 475개(이모트 소리 · 스킬 아이콘 · 연습장 모델) 삭제.
+- **원인:** pr/2(포크)가 upstream main을 부모 하나짜리 커밋으로 복사했다(11-08 `b93100f7`, 12-02 `d56c5ba9`). git은 그것을 병합으로 모르니 다음 병합의 공통 조상을 한참 옛것으로 잡아 거의 모든 줄이 충돌하고, 너무 많아 `git add .`로 표시째 커밋됐다. 복사한 PC에 LFS 내용이 없으면(포인터만 있거나 파일이 없으면) 그 파일들이 삭제로 들어간다.
+- **규칙:** 포크에 main을 합칠 때는 `git merge origin/main`(병합 커밋)으로 한다 — 복사 · squash로 하지 않는다. 그 전에 `git lfs pull`. 커밋 전에 `git grep -nE '^(<<<<<<<|>>>>>>>) '`가 비어 있어야 하고, `git diff --diff-filter=D --name-only origin/main` 목록이 전부 LFS 대상이면 그 삭제는 넣지 않는다. 이미 복사된 상태를 고칠 때는 실제로 복사한 main 커밋을 기준점으로 `git merge-tree --write-tree --merge-base=<그 커밋> <pr/2> origin/main`을 쓰고, 결과를 main을 두 번째 부모로 둔 병합 커밋으로 남긴다(R1017). 자세히: [PR2_MERGE_REDO_R843](PR2_MERGE_REDO_R843.md).

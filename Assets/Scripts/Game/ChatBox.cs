@@ -66,7 +66,7 @@ namespace ChessFight.Game
         VisualElement box, panel, recent, closedHint, lines;
         TextField field;
         VisualElement entry;
-        Label chip, placeholder, hint, note, scrolled, closedUnread, closedKey;
+        Label chip, placeholder, hint, scrolled, closedUnread, closedKey;
         readonly Dictionary<ChatChannel, Button> tabs = new Dictionary<ChatChannel, Button>();
         readonly Dictionary<ChatChannel, Label> unread = new Dictionary<ChatChannel, Label>();
         readonly List<KeyValuePair<ChatEntry, VisualElement>> recentRows = new List<KeyValuePair<ChatEntry, VisualElement>>();
@@ -111,7 +111,6 @@ namespace ChessFight.Game
             chip = root.Q<Label>("chat-channel");
             placeholder = root.Q<Label>("chat-placeholder");
             hint = root.Q<Label>("chat-hint");
-            note = root.Q<Label>("chat-note");
             scrolled = root.Q<Label>("chat-scrolled");
             closedUnread = root.Q<Label>("chat-closed-unread");
             closedKey = root.Q<Label>("chat-closed-key");
@@ -350,14 +349,10 @@ namespace ChessFight.Game
             if (!error) noteError = false;
             if (hint != null)
             {
-                // The keys are in the channel row under it (chat-keys); here the letters used.
+                // The letters used. R1007 (user 12-05: "채팅 안내문 지워줘"): no key line ("Tab 채널 · Enter 보내기 · Esc
+                // 닫기") and no "입력 중 · 이동 멈춤" note under the panel any more.
                 hint.text = error ? noteText : $"{(field.value ?? "").Length}/{ChatText.MaxLength}";
                 hint.EnableInClassList("chat-note-error", error);
-            }
-            if (note != null)
-            {
-                note.text = open && Where == Layout.Match ? Loc.T("입력 중 · 이동 멈춤") : "";
-                Show(note, note.text != "");
             }
             if (scrolled != null) Show(scrolled, open && scroll > 0);
 

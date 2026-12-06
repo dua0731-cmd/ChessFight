@@ -82,9 +82,14 @@ namespace ChessFight.RagdollLab.Editor
             if (!ok) failures.Add(name);
         }
 
+        // R983 (the 12-01 build test: 4.3 million "Setting linear / angular velocity of a kinematic body is not supported"
+        // lines on a PC that only drew the yard while another player rode an eagle): Unity's warning, counted in Play.
+        static int kinematicWarnings;
+
         static void OnLog(string condition, string stack, LogType type)
         {
             if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+            if (condition != null && condition.StartsWith("Setting ") && condition.Contains("velocity of a kinematic body")) kinematicWarnings++;
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) errors.Add(condition + "\n" + stack);
         }
 
@@ -167,6 +172,7 @@ namespace ChessFight.RagdollLab.Editor
             if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
             {
                 failures.Clear(); errors.Clear(); steps.Clear();
+                kinematicWarnings = 0;
                 stopping = false;
                 beganAt = EditorApplication.timeSinceStartup;
                 waitUntil = beganAt + 3f;   // the pawn stands up, the eagles stand on their perches
@@ -877,13 +883,14 @@ namespace ChessFight.RagdollLab.Editor
         // device - a comparison of the same Editor with 4 and with 12 pawns, not a player build's number.
         static RenderTexture screenShot;
 
-        static void TabPicture(string file, string mode, string key)
+        // R1007: the lobby's matching card at the top - `key` names the picture's case, `found` the gold tick.
+        static void TabPicture(string file, string mode, string key, string line = "상대를 찾는 중", bool found = false)
         {
             Add("screen: the matching tab, " + key, 0.1f, () =>
             {
                 var hud = PracticeYardHud.Current;
                 if (hud == null || Array.IndexOf(Environment.GetCommandLineArgs(), "-yardNoCapture") >= 0) return;
-                hud.ShowMatch(true, mode, "상대를 찾는 중", "01:23", true, key);
+                hud.ShowMatch(true, mode, line, "01:23", found);
                 screenShot = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
                 hud.DrawToForTest(screenShot);
             });
@@ -904,7 +911,7 @@ namespace ChessFight.RagdollLab.Editor
                 File.WriteAllBytes(Path.Combine(Folder, file + ".png"), tex.EncodeToPNG());
                 Object.DestroyImmediate(tex);
                 hud.DrawToForTest(null);
-                hud.ShowMatch(false, "", "", "", false);
+                hud.ShowMatch(false, "", "", "");
                 screenShot.Release();
                 Object.DestroyImmediate(screenShot);
                 screenShot = null;
@@ -925,6 +932,8 @@ namespace ChessFight.RagdollLab.Editor
             // R909: one per mode (its colours and badge).
             TabPicture("60_matching_tab", "폰 러쉬", "kingrush");
             TabPicture("61_matching_tab_sword", "소드 파이트", "swordfight");
+            TabPicture("62_matching_tab_found", "폰 러쉬", "found", "상대를 찾았습니다", true);
+            TabPicture("63_matching_tab_follow", "소드 파이트", "following", "파티장을 따라가는 중");
             Add("bots: two players in the yard", 0.4f, () =>
             {
                 // Off the wall perch's ring first (F15 let it off there): standing in a ring the check's AutoBoardForTest
@@ -1107,6 +1116,8 @@ namespace ChessFight.RagdollLab.Editor
         {
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P9 errors logged in Play", errors.Count == 0, errors.Count.ToString());
+            // N10 - N11 draw a rider on its eagle on a PC that does not simulate the yard (its pawns are kinematic puppets).
+            Check("P10 no velocity given to a kinematic body in Play (R983: the drawn rider)", kinematicWarnings == 0, kinematicWarnings + " warnings");
             if (coachFlagSet)
             {
                 // R969: after the rides, the lesson is not shown again on this PC (the next ride starts without it).

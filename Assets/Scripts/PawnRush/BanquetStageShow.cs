@@ -216,7 +216,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
-            if (clock == null || frame == null) return;
+            if (clock == null || frame == null || !BanquetShowKit.Watched(frame)) return;   // R983: seen only from in or near the hall
             watch.Restart();
             double now = ObstacleClock.Now;
             float opened = clock.Open(now);

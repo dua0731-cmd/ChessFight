@@ -51,8 +51,9 @@ namespace ChessFight.RagdollLab
         float top;
         string folder;
 
-        // What the game said while the checks ran.
-        readonly List<(SwordFightPawn victim, SwordFightPawn by, float at)> cuts = new List<(SwordFightPawn, SwordFightPawn, float)>();
+        // What the game said while the checks ran. `chest`: the cut piece's chest at the cut, where its hit sound is heard from
+        // (SwordFightPawn.PlayCut) - since R828 a cut throws the piece on, so later it is somewhere else.
+        readonly List<(SwordFightPawn victim, SwordFightPawn by, float at, Vector3 chest)> cuts = new List<(SwordFightPawn, SwordFightPawn, float, Vector3)>();
         readonly List<SfFxEvent> moments = new List<SfFxEvent>();
         readonly List<(string name, float gain)> sounds = new List<(string, float)>();
         // The cut piece's picture held (RagdollPawn.VisualHeld), watched every frame: how long the cut asked (set at the
@@ -92,7 +93,7 @@ namespace ChessFight.RagdollLab
 
         void OnCut(SwordFightPawn victim, SwordFightPawn by)
         {
-            cuts.Add((victim, by, Time.unscaledTime));
+            cuts.Add((victim, by, Time.unscaledTime, victim != null && victim.Pawn != null ? victim.Pawn.bodies[(int)BodyId.Chest].position : Vector3.zero));
             // The hit effect's own handler (SwordFightSkillFx.OnCut, hooked when the scene started) has held it by now.
             if (victim == watched && holdSet < 0f && HoldField != null)
                 holdSet = (float)HoldField.GetValue(victim.Pawn) - Time.unscaledTime;
@@ -168,10 +169,13 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- 1. windups and whole cuts
 
+        // R828 (승규 님 11-24: "모든 기물 퀸 대각선으로"): every piece cuts the queen's one diagonal cut - 0.12 s windup, 0.18 s
+        // blade, 0.38 s recovery (Docs/GameModes/SwordFight/HIT_FEEL_PLAN.md §1). R808's own table (king 0.14, knight and pawn
+        // 0.10, the pawn's cut 0.56 s) was left here until R983 and failed three lines from R828 on.
         static readonly (PieceKind piece, float windup, float length)[] Expected =
         {
-            (PieceKind.King, .14f, .68f), (PieceKind.Queen, .12f, .68f), (PieceKind.Rook, .12f, .68f),
-            (PieceKind.Bishop, .12f, .68f), (PieceKind.Knight, .10f, .68f), (PieceKind.Pawn, .10f, .56f),
+            (PieceKind.King, .12f, .68f), (PieceKind.Queen, .12f, .68f), (PieceKind.Rook, .12f, .68f),
+            (PieceKind.Bishop, .12f, .68f), (PieceKind.Knight, .12f, .68f), (PieceKind.Pawn, .12f, .68f),
         };
 
         IEnumerator Windups()
@@ -355,8 +359,11 @@ namespace ChessFight.RagdollLab
             Check(enemyB.Pawn.Hits == taken + 1 && theirs.victim != null && theirs.by == ally, "the ally's cut lands, its cutter known",
                   theirs.victim != null ? $"by {(theirs.by != null ? theirs.by.Pawn.DisplayName : "null")}" : $"no Cut event (taken {enemyB.Pawn.Hits - taken})");
             Check(Marks() <= marks, "no hit mark on my screen for it", $"marks +{Mathf.Max(0, Marks() - marks)}");
-            float d = Vector3.Distance(me.Pawn.Hips.position, enemyB.Pawn.bodies[(int)BodyId.Chest].position);
-            float heard = SwordFightSkillSfx.Heard(enemyB.Pawn.bodies[(int)BodyId.Chest].position, false);
+            // Where the hit was heard from: the cut piece's chest at the cut (R983 - read 1.2 s on, after R828's throw, it was
+            // further off than at the hit, and the hit's level, set at the hit, read 0.49 of mine against 0.45).
+            Vector3 chest = theirs.victim != null ? theirs.chest : enemyB.Pawn.bodies[(int)BodyId.Chest].position;
+            float d = Vector3.Distance(me.Pawn.Hips.position, chest);
+            float heard = SwordFightSkillSfx.Heard(chest, false);
             float want = Mathf.Lerp(SwordFightSkillSfx.OthersNear, SwordFightSkillSfx.OthersFar,
                 Mathf.InverseLerp(SwordFightSkillSfx.OthersNearTo, SwordFightSkillSfx.OthersFarFrom, d));
             Check(Mathf.Abs(heard - want) < .01f && SwordFightSkillSfx.Heard(Vector3.zero, true) == 1f,

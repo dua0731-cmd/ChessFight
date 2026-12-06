@@ -1,0 +1,50 @@
+Banquet cost probe (R983) 2026-12-02 00:51:17
+device: 12th Gen Intel(R) Core(TM) i5-1240P (16 threads) | Intel(R) Iris(R) Xe Graphics
+section: Mid_2-4_GrandBanquetHall
+components that run in the section, by kind (count):
+  CandleFlameFacing 368, NoClimbSurface 141, CourseFloor 45, SectionSoundGate 31, CurtainPleat 20, Checkpoint 12, CourseCheckpoint 12, WaltzCouple 10, RopeLine 10, ChandelierLook 10, ChandelierRideLights 10, HoistLine 6, IntendedGap 6, BanquetPlate 5, KillVolume 5, BanquetWaiter 4, ClocheLift 4, ClockLamp 4, ChocolateFloor 4, ChocolateFlow 3, ChocolateRipples 3, HoistChain 2, PawnRushSection 1, GrandBanquetHallSection 1, GrandBanquetHallDressing 1, GrandBanquetHallSound 1, BanquetDaisShow 1, BanquetHearthFires 1, BanquetWayArrows 1, KitchenDoors 1, BanquetWaiterShow 1, BanquetGreatChandelierShow 1, BanquetHallShow 1, BanquetStageShow 1, BanquetFountainShow 1, BanquetTableShow 1, BanquetLiftShow 1, BanquetGuestShow 1, BanquetWandShow 1, BanquetWaltzShow 1, TableclothTrick 1, LooseChandeliers 1, ProgressPath 1
+shows: 409 components of 19 kinds
+
+1. frames, 11.00 s each (a whole tablecloth trick and more); ms: scripts' Update + LateUpdate mean / 95% / max
+   'as before' = BanquetShowKit.SeeEverything (every show runs, every sheet moves: the hall's checks, and the game
+   before R983 wherever the camera was); 'as a player' = what a player's PC does now (the camera drawn every frame,
+   so the drawn sheets are the ones a player's screen draws)
+  as before, in the hall: scripts 6.36 / 20.48 / 43.16 ms over 1340 frames
+  as a player, in the hall: scripts 11.83 / 21.72 / 29.38 ms over 250 frames
+  as a player, 700 m away: scripts 0.83 / 0.97 / 2.64 ms over 2625 frames
+  700 m away, shows off: scripts 0.42 / 0.48 / 3.67 ms over 3156 frames
+  as before, in the hall, without BanquetTableShow: scripts 3.26 / 3.60 / 9.00 ms over 2322 frames
+  as before, in the hall, without BanquetTableShow and BanquetFountainShow: scripts 1.08 / 1.37 / 4.21 ms over 4905 frames
+
+2. the tablecloth (BanquetTableShow.Move a sheet, ms, median of 5)
+  laying's first frame (u 8.00 s, slide 35.58 m, wave 1.00): every sheet 20.00 ms
+    LOD0: 3 sheets · 187,868 vertices · 9.71 ms
+    LOD1: 3 sheets · 123,202 vertices · 5.95 ms
+    LOD2: 3 sheets · 72,115 vertices · 4.34 ms
+    BH0 cloth border_LOD0: 105,474 vertices · 4.05 ms
+    BH0 cloth border_LOD1: 79,842 vertices · 2.81 ms
+    BH0 cloth border_LOD2: 31,900 vertices · 1.22 ms
+    BH0 cloth_LOD0: 70,472 vertices · 4.87 ms
+    BH0 cloth_LOD1: 31,464 vertices · 2.32 ms
+    BH0 cloth_LOD2: 28,430 vertices · 2.32 ms
+    BH0 runner_LOD0: 11,922 vertices · 0.78 ms
+    BH0 runner_LOD1: 11,896 vertices · 0.82 ms
+    BH0 runner_LOD2: 11,785 vertices · 0.80 ms
+  pull (u 5.90 s, slide 10.96 m, wave 1.00): every sheet 35.82 ms
+    LOD0: 3 sheets · 187,868 vertices · 16.24 ms
+    LOD1: 3 sheets · 123,202 vertices · 11.80 ms
+    LOD2: 3 sheets · 72,115 vertices · 7.77 ms
+  drum roll (u 4.90 s, slide 0.00 m, wave 0.00): every sheet 26.63 ms
+    LOD0: 3 sheets · 187,868 vertices · 12.38 ms
+    LOD1: 3 sheets · 123,202 vertices · 7.79 ms
+    LOD2: 3 sheets · 72,115 vertices · 6.46 ms
+
+3. which sheets a frame will draw (BanquetTableShow.Drawing, R983) against what Unity draws (a render each)
+  3 m: drawn and named 3 · named only 0 · drawn only 0 | drawn: BH0 cloth border_LOD0, BH0 cloth_LOD0, BH0 runner_LOD0
+  8 m: drawn and named 3 · named only 0 · drawn only 0 | drawn: BH0 cloth border_LOD0, BH0 cloth_LOD0, BH0 runner_LOD0
+  16 m: drawn and named 3 · named only 0 · drawn only 0 | drawn: BH0 cloth border_LOD0, BH0 cloth_LOD0, BH0 runner_LOD0
+  30 m: drawn and named 3 · named only 0 · drawn only 0 | drawn: BH0 cloth border_LOD0, BH0 cloth_LOD0, BH0 runner_LOD0
+  55 m: drawn and named 3 · named only 0 · drawn only 0 | drawn: BH0 cloth border_LOD0, BH0 cloth_LOD0, BH0 runner_LOD0
+  90 m: drawn and named 3 · named only 0 · drawn only 0 | drawn: BH0 cloth border_LOD0, BH0 cloth_LOD0, BH0 runner_LOD0
+  140 m: drawn and named 3 · named only 0 · drawn only 0 | drawn: BH0 cloth border_LOD0, BH0 cloth_LOD0, BH0 runner_LOD0
+RESULT PASS (probe ran; see the numbers)

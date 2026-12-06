@@ -14,8 +14,8 @@ namespace ChessFight.Game
     /// </summary>
     public static class GameGrass
     {
-        /// <summary>Whether lawns grow grass in Play.</summary>
-        public static bool On = true;
+        /// <summary>Whether lawns grow grass in Play. Off since JY's rollback (2026-12-02; the code goes in its step 2).</summary>
+        public static bool On = false;
         /// <summary>Blades a square metre, a blade's height range (m), its width (m).</summary>
         public static float Density = 700f, MinHeight = .1f, MaxHeight = .2f, Width = .035f;
         /// <summary>At most this many blades in a scene; a lawn that would get fewer than MinDensity a square metre out

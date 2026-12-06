@@ -8,8 +8,9 @@ namespace ChessFight.RagdollLab
     /// The prototype match's pictures, as the demo plays them (R149, Docs/GameModes/SwordFight/DEMO.md):
     /// <list type="bullet">
     /// <item>the stage (<see cref="SwordFightArena"/>: separate squares over a desk, pedestals, rails, the study);</item>
-    /// <item>the ghost pieces: from 2:00, every 30 s, a big see-through turned piece fades in over the board, glides along
-    /// its squares while they glow faster and faster, then slams down as they drop onto the desk;</item>
+    /// <item>the board shrinking: from 2:00, every 30 s, a pass's squares glow faster and faster, then drop onto the desk
+    /// (12-06, 사용자 "유령 기물은 빼주고": the big see-through ghost piece that glided over them is gone; the squares'
+    /// own warning marks show them, SwordFightArena.Warn.cs);</item>
     /// <item>a fallen piece goes on falling as a turned piece of its colour, lands on the desk, slides, and is laid on its
     /// team's brass tray until it comes back;</item>
     /// <item>coming back: a big hand in a blue sleeve lowers a pawn onto the square (0.9 s), lets go and rises (0.5 s);
@@ -26,8 +27,13 @@ namespace ChessFight.RagdollLab
         readonly bool[] dropped = new bool[4];
         readonly bool[] erased = new bool[SwordBoard.Count];
         SwordFightArena arena;
-        GameObject[] ghostShapes = new GameObject[4];
-        Material[] ghostMats = new Material[4];
+        /// <summary>12-06: the match clock last frame the board's sounds were checked (NaN: none yet; a late joiner or a
+        /// new plan hears only what starts from now).</summary>
+        double boardHeard = double.NaN;
+        /// <summary>12-06: seconds the warning sound starts before a pass's drop, and the drop sound after it (HearBoard;
+        /// set for the takes WC_3 and DC_2, ArtSource/SwordFight/BoardDropSfx: the warning with the squares' first glow,
+        /// SwordGhost.Warning, the drop's crack as they give way - neither take has a quiet lead-in to wait).</summary>
+        public static double WarnLead = 1.5, DropLead = 0;
 
         bool[] ErasedNow => erased;
         bool QueenDone => dropped[3];
@@ -61,6 +67,7 @@ namespace ChessFight.RagdollLab
         {
             plan = null;
             planSeed = 0;
+            boardHeard = double.NaN;
             for (int i = 0; i < 4; i++) dropped[i] = false;
             for (int c = 0; c < erased.Length; c++) erased[c] = false;
             if (arena != null) arena.ResetPlan();
@@ -76,16 +83,21 @@ namespace ChessFight.RagdollLab
                 ResetBoard();
                 plan = SwordGhosts.Plan(keepSeed);
                 planSeed = keepSeed;
-                foreach (var g in plan) foreach (int c in g.Cells) arena.Plan(c, g.At, g.DropAt);
+                // 12-06 (사용자 "가장 자리 구간에 바닥이 그냥 통과됨 경기 후반부에 … 멀쩡히 그려진 칸 위에서 쑥"): each square's
+                // picture falls with the first pass over it, as its floor does below. Planned pass by pass, the queen's rim
+                // (which goes over squares an earlier pass took) gave them its later time: drawn whole, no floor, for 90 s.
+                var first = SwordGhosts.FirstPasses(plan);
+                for (int c = 0; c < first.Length; c++)
+                    if (first[c] >= 0) arena.Plan(c, plan[first[c]].At, plan[first[c]].DropAt);
             }
             var phase = view.Phase;
             bool started = phase != SwordPhase.Pick && phase != SwordPhase.Countdown;
             arena.Step(started ? clock : 0d);
             if (!started) return;
+            HearBoard(clock);
             for (int i = 0; i < plan.Count; i++)
             {
                 var g = plan[i];
-                StepGhost(i, g, clock);
                 if (dropped[i] || clock < g.DropAt) continue;
                 dropped[i] = true;
                 foreach (int c in g.Cells)
@@ -97,76 +109,38 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>The ghost piece: fades in 0.35 s before its warning, glides over its squares (eased) at 3.4 m, slams
-        /// 2.8 m down as they drop, fades out in 0.5 s; turning slowly, bobbing.</summary>
-        void StepGhost(int i, SwordGhost g, double clock)
+        /// <summary>12-06 (사용자: 소리는 "예고(유령 등장·흔들림)" · "칸이 떨어지는 순간"; picked by ear "wc3 dc2 해서
+        /// 사운드를 좀 크게 해서 자연스럽게"): each pass's warning rattle <see cref="WarnLead"/> before its squares drop
+        /// (as they start to glow: the shaking is loudest while they pulse and dies away into the drop) and its drop crack
+        /// <see cref="DropLead"/> after they go (the boom as they give way) - once per pass
+        /// (the queen's 28 squares are one sound), from the middle of its squares. Only a time the clock goes over live and
+        /// less than half a second ago: a late joiner, a new plan or the debug clock jump (F9) start none from the past.
+        /// Every PC hears its own (the plan and the clock are everyone's).</summary>
+        void HearBoard(double clock)
         {
-            double t0 = g.At - 0.35, t1 = g.DropAt + 0.5;
-            bool on = g.Cells.Length > 0 && clock >= t0 && clock <= t1;
-            if (!on) { if (ghostShapes[i] != null) ghostShapes[i].SetActive(false); return; }
-            if (ghostShapes[i] == null)
+            double before = boardHeard;
+            boardHeard = clock;
+            if (double.IsNaN(before) || plan == null) return;
+            foreach (var g in plan)
             {
-                ghostMats[i] = SwordFightShapes.Glow("#fff1c6", 0f);
-                ghostShapes[i] = SwordFightShapes.Piece(g.Piece, ghostMats[i]);
-                ghostShapes[i].transform.localScale = Vector3.one * 3.4f * K;
-                foreach (var r in ghostShapes[i].GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (g.Cells.Length == 0) continue;
+                double warn = g.DropAt - WarnLead, drop = g.DropAt + DropLead;
+                if (before < warn && clock >= warn && clock - warn < 0.5) SwordFightSkillSfx.Moment("BoardWarn", PassMiddle(g), null);
+                if (before < drop && clock >= drop && clock - drop < 0.5) SwordFightSkillSfx.Moment("BoardDrop", PassMiddle(g), null);
             }
-            var go = ghostShapes[i];
-            go.SetActive(true);
-            float u = Mathf.Clamp01((float)((clock - g.At) / SwordGhost.Warning));
-            Vector3 p = PathPoint(GhostPath(g), Ease(u));
-            float o = Mathf.Min(Mathf.Clamp01((float)((clock - t0) / 0.35)), clock > g.DropAt ? 1f - (float)((clock - g.DropAt) / 0.5) : 1f);
-            var c = ghostMats[i].color;
-            c.a = 0.5f * Mathf.Clamp01(o);
-            ghostMats[i].color = c;
-            float slam = clock > g.DropAt ? Mathf.Min(1f, (float)((clock - g.DropAt) / 0.18)) : 0f;
-            go.transform.position = new Vector3(p.x, 3.4f - slam * 2.8f + Mathf.Sin(Time.time * 3f) * 0.12f, p.z);
-            go.transform.rotation = Quaternion.Euler(0f, Time.time * 0.6f * Mathf.Rad2Deg, 0f);
         }
 
-        /// <summary>The ghost's way over the board: a line from a square before its first to one past its last (the rook,
-        /// the bishop), the knight's three squares, the queen round the rim's corners.</summary>
-        List<Vector3> GhostPath(SwordGhost g)
+        Vector3 PassMiddle(SwordGhost g)
         {
-            var path = new List<Vector3>();
-            if (g.Piece == PieceKind.Queen)
-            {
-                float e = (SwordBoard.Size / 2f - 0.5f) * Cell;
-                path.Add(new Vector3(-e, 0f, -e)); path.Add(new Vector3(e, 0f, -e)); path.Add(new Vector3(e, 0f, e)); path.Add(new Vector3(-e, 0f, e)); path.Add(new Vector3(-e, 0f, -e));
-                return path;
-            }
-            foreach (int c in g.Cells) path.Add(CellCentre(c));
-            if (g.Piece != PieceKind.Knight && path.Count >= 2)
-            {
-                Vector3 d = (path[1] - path[0]).normalized * Cell;
-                path.Insert(0, path[0] - d);
-                path.Add(path[path.Count - 1] + d);
-            }
-            return path;
-        }
-
-        static Vector3 PathPoint(List<Vector3> path, float f)
-        {
-            if (path.Count == 0) return Vector3.zero;
-            if (path.Count == 1) return path[0];
-            float total = 0f;
-            for (int k = 0; k + 1 < path.Count; k++) total += Vector3.Distance(path[k], path[k + 1]);
-            float d = f * total;
-            for (int k = 0; k + 1 < path.Count; k++)
-            {
-                float l = Vector3.Distance(path[k], path[k + 1]);
-                if (d <= l || k == path.Count - 2) return Vector3.Lerp(path[k], path[k + 1], l > 0f ? Mathf.Clamp01(d / l) : 0f);
-                d -= l;
-            }
-            return path[0];
+            var sum = Vector3.zero;
+            foreach (int c in g.Cells) sum += CellCentre(c);
+            return g.Cells.Length > 0 ? sum / g.Cells.Length : Vector3.zero;
         }
 
         static float Ease(float u) => u < 0.5f ? 2f * u * u : 1f - Mathf.Pow(-2f * u + 2f, 2f) / 2f;
 
         void DestroyBoardPictures()
         {
-            foreach (var g in ghostShapes) if (g != null) Destroy(g);
-            foreach (var m in ghostMats) if (m != null) Destroy(m);
             foreach (var f in figures.Values) if (f.go != null) Destroy(f.go);
             figures.Clear();
             foreach (var b in bubbles.Values) if (b != null) Destroy(b);

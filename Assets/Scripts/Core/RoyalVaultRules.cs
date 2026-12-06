@@ -60,9 +60,12 @@ namespace ChessFight.Network
         // BoardZ0..BoardZ1) for a quick respawn at CP7; a catch-all lies at CatchY0..PitBottom. Deep-vault dressing is
         // colliderless pictures under DressingTop, its floor picture at DeepFloorY, and nothing flat within ClearBelow under a
         // path.
-        public const double KillY0 = -8, KillY1 = -4, KillZ0 = SouthWallZ1, KillZ1 = BoardZ0, KillRespawnSeconds = 1.5,
-                            BoardKillY0 = Finale - 5, BoardKillY1 = Finale - 4, PitBottom = -40, CatchY0 = -42, DressingTop = -8,
-                            DeepFloorY = -30, ClearBelow = 12;
+        // A fallen pawn lands on the coins instead of passing through them while it waits to respawn: unseen solids with
+        // their tops at FallFloorY (the coin floor, section y -9 to -8.2) under the pit, and the hoard's shape under the
+        // board. Both volumes reach down to KillY0, under that floor, so a body lying there is still held by its volume.
+        public const double KillY0 = -10, KillY1 = -4, KillZ0 = SouthWallZ1, KillZ1 = BoardZ0, KillRespawnSeconds = 1.5,
+                            BoardKillY0 = KillY0, BoardKillY1 = Finale - 4, PitBottom = -40, CatchY0 = -42, DressingTop = -8,
+                            DeepFloorY = -30, ClearBelow = 12, FallFloorY = -8.65;
         // A rail is a 1.2 m NoClimb rail 0.3 m thick, standing just outside the floor edge it guards. R927 (v5 S-F2): every rail
         // wears a NoClimb ridge cap - a square bar of side RailCapSide turned 45 deg about the rail's long axis, centred on the
         // top's middle line (a sloped rail's along its slope) - so no rail top is a flat 0.3 m path. RailCapSide is RailThick /
@@ -121,21 +124,23 @@ namespace ChessFight.Network
         public const double MintLandingX0 = -9, MintLandingX1 = 9, MintLandingZ0 = ChasmZ1, MintLandingZ1 = NorthWallZ0;
 
         // J The coin chute ramp: a walking slope from Terrace to Finale between ridge-capped rails (its rolls are V15's), the
-        // pits beside it railed off.
-        public const double RampX0 = -4, RampX1 = 4, RampZ0 = MintLandingZ1, RampZ1 = RampZ0 + 12;
+        // pits beside it railed off. R1003 (12-04): 12 -> 9 m, so the balcony is 3 m deeper for the hinged door's swing; the
+        // door wall and everything after it stay where they were.
+        public const double RampX0 = -4, RampX1 = 4, RampZ0 = MintLandingZ1, RampZ1 = RampZ0 + 9;
 
         // K The balcony (CP7), the ramp's top: railed on its south edge beside the ramp; then the door wall across the mint hall
         // (x BalconyX0..BalconyX1, z DoorWallZ0..DoorWallZ1, Finale..MintHallTop, NoClimb) round the round vault door (V10').
+        // R1003: 5.5 -> 8.5 m deep - the door's leaf swings out over it (DoorSweep 7.3 m from its hinge, 0.95 m out).
         public const double BalconyX0 = -MintHallHalf, BalconyX1 = MintHallHalf, BalconyZ0 = RampZ1, BalconyZ1 = DoorWallZ0,
-                            DoorWallZ0 = RampZ1 + 5.5, DoorWallZ1 = DoorWallZ0 + 1;
+                            DoorWallZ0 = RampZ1 + 8.5, DoorWallZ1 = DoorWallZ0 + 1;
 
         // M The runout after the board (L, V20), the arch (piers RunoutHalf..ArchPierX1 either side, lintel ArchLintelY0..Y1,
         // "7" on it - an opening 12 m wide and 6 m tall), the 4 m level and the exit: R690's ending, at Finale.
         public const double RunoutHalf = CorridorHalf, RunoutZ0 = BoardZ1, ArchZ0 = BoardZ1 + 11.4, ArchZ1 = ArchZ0 + 0.6, ArchPierX1 = 7,
                             ArchLintelY0 = Finale + 6, ArchLintelY1 = Finale + 7.5;
 
-        // The metres walked along the ramp and its slope (9.46 deg, a walking slope under 19.5 deg).
-        public static double RampWalk => Hyp(RampZ1 - RampZ0, Finale - Terrace);   // 12.17
+        // The metres walked along the ramp and its slope (12.53 deg since R1003, 9.46 before; a walking slope under 19.5 deg).
+        public static double RampWalk => Hyp(RampZ1 - RampZ0, Finale - Terrace);   // 9.22
         public static double RampDegrees => Math.Atan((Finale - Terrace) / (RampZ1 - RampZ0)) * 180 / Math.PI;
 
         // ------------------------------------------------------------------ checkpoints
@@ -1259,9 +1264,11 @@ namespace ChessFight.Network
         // walk, toward WindDirection (away from the jet), at WindDrift m/s (x WindAirScale in the air): off the cell's open edge
         // unless they lean into it or cross while it is not blowing (a fall respawns at CP4). The nozzle's lamp (WindCue): Go
         // while idle, Warn in the warning, Stop while it blows; streak pictures show while it blows.
+        // R990 (4) (the user 12-02: "바람이 폰을 미는 힘을" stronger): WindDrift 3.2 -> 3.5, the most the design keeps - still under
+        // SprintSpeed (a sprinter leaning in holds on the floor), a standing body carried 5.6 m of the walk's 6 in a blow.
         public static readonly double[] WindPhase = { 0.0, 2.2 };
         public static readonly int[] WindSide = { SideEast, SideWest }, WindCell = { 1, 3 };
-        public const double WindCycle = 4.4, WindIdleSeconds = 2.1, WindWarnSeconds = 0.7, WindBlowSeconds = 1.6, WindDrift = 3.2,
+        public const double WindCycle = 4.4, WindIdleSeconds = 2.1, WindWarnSeconds = 0.7, WindBlowSeconds = 1.6, WindDrift = 3.5,
                             WindAirScale = 1.2, WindBoxTall = 2.5, WindWallThick = 0.6, WindWallTall = 3;
 
         static double WU(int i, double t) => Wrap(t + WindPhase[i], WindCycle);
@@ -1450,30 +1457,46 @@ namespace ChessFight.Network
         // ------------------------------------------------------------------ V10' the round vault door (K: R725's time-lock door, scaled)
 
         // The door wall round a circular opening (radius DoorOpeningRadius, its centre DoorCentreAbove over the floor on the
-        // corridor's middle line), closed by a disc (DoorRadius, DoorThick) that rolls DoorTravel east into a pocket in the wall
-        // (x DoorPocketX0..DoorPocketX1) and back, turning as it rolls. The period starts as the disc starts rolling open,
-        // toward +x: roll open, open, roll shut, shut (DoorShutHold). The countdown lamps "3 · 2 · 1" over the door through the
-        // last three seconds before it is passable, the closing warning through the passable time's last
-        // DoorClosingWarnSeconds. The closing disc's shove (a translate-only sibling mover, as R725's) pushes anyone in the
-        // doorway out along -+z (alongShare 0), DoorShovePush at most and DoorShoveLift up, never a knockdown, and lets them
-        // through as the door leaves' shoveThrough, so it never pins.
-        // R928 (v6 6): DoorCentreAbove 2.4 -> 1.2, so the floor cuts the round opening and the sill is flat for |x| <=
-        // DoorSillHalf (2.08 m; v5's opening touched the floor at one point and was flat for 0.48 m). The disc's bottom runs
-        // under the floor, inside the sill and the wall's foot (R725 did the same). Passable while the disc's rim is BodyHalf
-        // past the middle line at every body height: its rim reaches furthest at its centre's height, so that is judged at
-        // DoorPassHeight = min(DoorCentreAbove, HammerBodyTop) over the floor, where DoorPassWidth - the opening's half chord
-        // there and BodyHalf - must be clear (v5: 2.5 m clear 1.0 m up).
-        public const double DoorPeriod = 10, DoorRoll = 1.0, DoorRollRamp = 0.25, DoorOpenHold = 4.0, DoorRadius = 2.8, DoorThick = 0.4,
-                            DoorOpeningRadius = 2.4, DoorCentreAbove = 1.2, DoorPocketX0 = DoorOpeningRadius, DoorPocketX1 = 8.0,
-                            DoorTravel = DoorPocketX0 + DoorRadius, DoorPassHeight = DoorCentreAbove < HammerBodyTop ? DoorCentreAbove : HammerBodyTop,
-                            DoorClosingWarnSeconds = 1.0, DoorShovePush = 4.5, DoorShoveLift = 0.5;
-        public const double DoorZ = (DoorWallZ0 + DoorWallZ1) / 2;   // 171.5
-        public static double DoorShutHold => DoorPeriod - DoorOpenHold - 2 * DoorRoll;   // 4.0
+        // corridor's middle line, so the floor cuts it and the sill is flat for |x| <= DoorSillHalf).
+        // R1003 (12-04, the user: "금고실 문도 아주 크게 해서 지금은 굴러 가는데 실제 금고 같이 열리는 걸로"): a bank vault's
+        // round door on a hinge instead of R928's disc rolling into a pocket. The leaf hangs on a vertical hinge post on the
+        // wall's south face east of the opening (DoorHingeX, DoorHingeAhead out from the wall) and swings DoorSwingDegrees out
+        // over the balcony, its free west edge first (the user's choice: "발코니 쪽"). The leaf: a round plate (DoorRadius,
+        // DoorThick) standing DoorGap off the wall, cut flat DoorFloorGap over the floor, and behind it the plug that fills the
+        // bore when shut (DoorPlugThick deep, tapering DoorPlugRadius -> DoorPlugBackRadius, so it swings clear of the bore's
+        // west edge). The period starts as the leaf starts swinging open: swing open (DoorSwing, a heavy start and stop over
+        // DoorSwingRamp), open, swing shut, shut (DoorShutHold). The looks inside the shut time: through the DoorUnlock s before
+        // the swing the handle wheel turns DoorWheelTurns and the bolts on the leaf's face draw in; through the DoorLock s after
+        // it they shoot out and the wheel turns back (DoorWheelTurn, DoorBoltsIn: the model's, no collider). The countdown
+        // lamps "3 · 2 · 1" over the door through the last three seconds before it is passable, the closing warning through
+        // the passable time's last DoorClosingWarnSeconds. The swinging leaf shoves whoever it sweeps (a shell turning with it)
+        // along its sweep, DoorShovePush at most and DoorShoveLift up, never a knockdown, and lets them through it as it goes
+        // (shoveThrough), so it never pins anyone against the wall or the hinge.
+        // Passable while the leaf is BodyHalf past the middle line at every body height (R928's rule): judged at DoorPassHeight
+        // = min(DoorCentreAbove, HammerBodyTop) over the floor, where the leaf (and its plug) reaches furthest west of the
+        // heights a body has, and where DoorPassWidth - the opening's half chord there and BodyHalf - must be clear.
+        public const double DoorPeriod = 10, DoorSwing = 2.2, DoorSwingRamp = 0.8, DoorOpenHold = 2.8, DoorSwingDegrees = 90,
+                            DoorRadius = 3.5, DoorThick = 0.65, DoorGap = 0.1, DoorFloorGap = 0.03,
+                            DoorPlugThick = 0.5, DoorPlugRadius = 3.12, DoorPlugBackRadius = 2.95,
+                            DoorOpeningRadius = 3.2, DoorCentreAbove = 1.6,
+                            DoorHingeX = 3.75, DoorHingeAhead = 0.95, DoorHingeRadius = 0.25, DoorHingeTall = 4.4,
+                            DoorPassHeight = DoorCentreAbove < HammerBodyTop ? DoorCentreAbove : HammerBodyTop,
+                            DoorClosingWarnSeconds = 1.0, DoorShovePush = 4.5, DoorShoveLift = 0.5,
+                            DoorUnlock = 1.2, DoorLock = 1.0, DoorWheelTurns = 1.5;
+        public const double DoorZ = (DoorWallZ0 + DoorWallZ1) / 2;   // the doorway's middle, 178.9
+        public const double DoorHingeZ = DoorWallZ0 - DoorHingeAhead;   // the hinge's axis, 177.45
+        // The leaf in the hinge's frame (+z towards the wall, 0 on the hinge's axis): the plate's face and back, the plug's back.
+        public const double DoorLeafZ0 = DoorHingeAhead - DoorGap - DoorThick, DoorLeafZ1 = DoorHingeAhead - DoorGap,
+                            DoorPlugZ1 = DoorLeafZ1 + DoorPlugThick;
+        public static double DoorShutHold => DoorPeriod - DoorOpenHold - 2 * DoorSwing;   // 2.8
+        // The furthest any of the leaf reaches from the hinge's axis (its free edge, the plate's back corner at the centre's
+        // height), what the balcony's depth leaves room for (7.30 of 8.5 - DoorHingeAhead).
+        public static double DoorSweep => Hyp(DoorHingeX + DoorRadius, DoorLeafZ1);
 
-        // Half the width of the flat sill: the opening's chord at the floor (2.08).
+        // Half the width of the flat sill: the opening's chord at the floor (2.77).
         public static double DoorSillHalf => Math.Sqrt(DoorOpeningRadius * DoorOpeningRadius - DoorCentreAbove * DoorCentreAbove);
 
-        // The clear width that makes the door passable: the opening's half chord DoorPassHeight up and BodyHalf (2.7).
+        // The clear width that makes the door passable: the opening's half chord DoorPassHeight up and BodyHalf (3.48).
         public static double DoorPassWidth
         {
             get
@@ -1483,34 +1506,52 @@ namespace ChessFight.Network
             }
         }
 
-        // 0 shut .. 1 rolled open.
+        // 0 shut .. 1 swung open.
         public static double DoorOpen(double t)
         {
             double u = Wrap(t, DoorPeriod);
-            if (u < DoorRoll) return SortingYardRules.Profile(u, DoorRoll, DoorRollRamp);   // 6.9 m/s cruise
-            u -= DoorRoll;
+            if (u < DoorSwing) return SortingYardRules.Profile(u, DoorSwing, DoorSwingRamp);
+            u -= DoorSwing;
             if (u < DoorOpenHold) return 1;
             u -= DoorOpenHold;
-            if (u < DoorRoll) return 1 - SortingYardRules.Profile(u, DoorRoll, DoorRollRamp);
+            if (u < DoorSwing) return 1 - SortingYardRules.Profile(u, DoorSwing, DoorSwingRamp);
             return 0;
         }
 
-        // The doorway's clear width DoorPassHeight over the floor: the opening's chord there, less what the disc's chord covers.
+        // The leaf's turn about the hinge's vertical axis (degrees, Unity's: about +y, negative swings the free west edge
+        // south, out over the balcony).
+        public static double DoorAngle(double t) => -DoorSwingDegrees * DoorOpen(t);
+
+        // How far east (x) the leaf leaves the doorway clear DoorPassHeight over the floor, swung `open` (0..1) of the way:
+        // the westmost of its plate's and plug's west corners there, turned about the hinge.
+        public static double DoorLeafWest(double open)
+        {
+            double y = DoorPassHeight - DoorCentreAbove, a = DoorSwingDegrees * open * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+            double west = double.MaxValue;
+            foreach (var (r, z) in new[] { (DoorRadius, DoorLeafZ0), (DoorRadius, DoorLeafZ1), (DoorPlugRadius, DoorLeafZ1), (DoorPlugBackRadius, DoorPlugZ1) })
+            {
+                double x = -(Math.Sqrt(r * r - y * y) + DoorHingeX);
+                west = Math.Min(west, DoorHingeX + x * c - z * s);
+            }
+            return west;
+        }
+
+        // The doorway's clear width DoorPassHeight over the floor: from the opening's west edge to the leaf (or the opening's
+        // east edge, if the leaf is past it).
         public static double DoorClearWidth(double t)
         {
             double y = DoorPassHeight - DoorCentreAbove;
-            double half = Math.Sqrt(DoorOpeningRadius * DoorOpeningRadius - y * y);   // 2.4
-            double chord = Math.Sqrt(DoorRadius * DoorRadius - y * y);                // 2.8
-            return Math.Max(0, Math.Min(half, DoorTravel * DoorOpen(t) - chord) + half);
+            double half = Math.Sqrt(DoorOpeningRadius * DoorOpeningRadius - y * y);   // 3.17
+            return Math.Max(0, Math.Min(half, DoorLeafWest(DoorOpen(t))) + half);
         }
 
         // Seconds into the period from which, and until which, the clear width is at least DoorPassWidth.
         public static readonly double DoorPassableStart = FindPassableStart();
-        public static double DoorPassableEnd => 2 * DoorRoll + DoorOpenHold - DoorPassableStart;
+        public static double DoorPassableEnd => 2 * DoorSwing + DoorOpenHold - DoorPassableStart;
 
         static double FindPassableStart()
         {
-            double lo = 0, hi = DoorRoll;
+            double lo = 0, hi = DoorSwing;
             for (int k = 0; k < 60; k++)
             {
                 double mid = (lo + hi) / 2;
@@ -1518,6 +1559,28 @@ namespace ChessFight.Network
                 else lo = mid;
             }
             return hi;
+        }
+
+        // The looks (R1003, no collider: the leaf model's wheel and bolts). The bolts on the leaf's face, 0 shot out (locked)
+        // .. 1 drawn in: in over the last 60 % of the unlocking wheel's turn, out over the first 60 % of the locking one's.
+        public static double DoorBoltsIn(double t)
+        {
+            double u = Wrap(t, DoorPeriod), shut = 2 * DoorSwing + DoorOpenHold;
+            if (u >= DoorPeriod - DoorUnlock) return Smooth(((u - (DoorPeriod - DoorUnlock)) / DoorUnlock - .4) / .6);
+            if (u < shut) return 1;
+            if (u < shut + DoorLock) return 1 - Smooth((u - shut) / DoorLock / .6);
+            return 0;
+        }
+
+        // The handle wheel's turn in turns (0 locked .. DoorWheelTurns unlocked): turned through the unlocking, back through the
+        // locking.
+        public static double DoorWheelTurn(double t)
+        {
+            double u = Wrap(t, DoorPeriod), shut = 2 * DoorSwing + DoorOpenHold;
+            if (u >= DoorPeriod - DoorUnlock) return DoorWheelTurns * Smooth((u - (DoorPeriod - DoorUnlock)) / DoorUnlock);
+            if (u < shut) return DoorWheelTurns;
+            if (u < shut + DoorLock) return DoorWheelTurns * (1 - Smooth((u - shut) / DoorLock));
+            return 0;
         }
 
         // Seconds the door stays passable (0 while it is not).

@@ -24,10 +24,20 @@ namespace ChessFight.RagdollLab
         /// <summary>The rope's thickness (m): thinner than 6 cm the builder's strand normals fold in (Sword Fight's note).</summary>
         const float LassoThick = 0.06f;
         static readonly Color LassoHemp = new Color(0.42f, 0.3f, 0.17f);
-        Material lassoMat;
+        /// <summary>R996 (Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md §4-3, the 교차 밧줄 row): the white team's bleached
+        /// hemp; the black team's tarred rope (a satin sheen) with a gold yarn laid along one strand's crown.</summary>
+        static readonly Color LassoBleached = new Color(0.86f, 0.81f, 0.71f), LassoTar = new Color(0.27f, 0.23f, 0.21f), LassoGoldYarn = new Color(0.85f, 0.66f, 0.23f);
+        Material lassoMat, lassoWhiteMat, lassoBlackMat;
+        Texture2D lassoYarn;
 
-        Material LassoMaterial()
+        /// <summary>The rope for <paramref name="b"/>'s team, or the weathered natural hemp (no team: the test bed's look).</summary>
+        Material LassoMaterial(RagdollPawn b = null)
         {
+            if (Dress(b) != null)
+            {
+                if (b.Team == ChessFight.Gameplay.Teams.Black) return lassoBlackMat != null ? lassoBlackMat : lassoBlackMat = LassoTeamMaterial(true);
+                return lassoWhiteMat != null ? lassoWhiteMat : lassoWhiteMat = LassoTeamMaterial(false);
+            }
             if (lassoMat != null) return lassoMat;
             lassoMat = LitMaterials.NewLit(LassoHemp, 0.08f);
             lassoMat.hideFlags = HideFlags.HideAndDontSave;
@@ -35,18 +45,57 @@ namespace ChessFight.RagdollLab
             return lassoMat;
         }
 
+        Material LassoTeamMaterial(bool black)
+        {
+            Material m;
+            if (black)
+            {
+                // Across the rope's uv (x along it in lays, y once round it, BuildRope) a strand's crown lies where y - x is
+                // whole (RopePoint's lobes turn once round per lay): the gold yarn there, tar everywhere else.
+                const int N = 64;
+                lassoYarn = new Texture2D(N, N, TextureFormat.RGBA32, true)
+                {
+                    name = "Bishop rope gold yarn", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave,
+                };
+                var px = new Color[N * N];
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float d = Mathf.Repeat((y - x) / (float)N + 0.5f, 1f) - 0.5f;   // how far round from the crown (turns)
+                        px[y * N + x] = Mathf.Abs(d) < 0.045f ? LassoGoldYarn : LassoTar;
+                    }
+                lassoYarn.SetPixels(px);
+                lassoYarn.Apply(true);
+                m = LitMaterials.NewLit(Color.white, 0.32f);
+                m.mainTexture = lassoYarn;
+            }
+            else m = LitMaterials.NewLit(LassoBleached, 0.1f);
+            m.hideFlags = HideFlags.HideAndDontSave;
+            m.name = black ? "Bishop tarred rope" : "Bishop bleached rope";
+            return m;
+        }
+
+        /// <summary>The fibres a rope of <paramref name="b"/>'s team sheds (bleached, tarred; the natural hemp's).</summary>
+        Color LassoFibre(RagdollPawn b) =>
+            Dress(b) == null ? LassoHemp : b.Team == ChessFight.Gameplay.Teams.Black ? LassoTar : LassoBleached * 0.9f;
+
         void DestroyLasso()
         {
             if (lassoMat != null) Destroy(lassoMat);
+            if (lassoWhiteMat != null) Destroy(lassoWhiteMat);
+            if (lassoBlackMat != null) Destroy(lassoBlackMat);
+            if (lassoYarn != null) Destroy(lassoYarn);
+            lassoMat = lassoWhiteMat = lassoBlackMat = null;
+            lassoYarn = null;
         }
 
-        GameObject LassoObject(string name, Mesh mesh)
+        GameObject LassoObject(string name, Mesh mesh, RagdollPawn b = null)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(kit.root, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = LassoMaterial();
+            r.sharedMaterial = LassoMaterial(b);
             r.shadowCastingMode = ShadowCastingMode.On;
             r.receiveShadows = false;   // a thin tube speckles black with its own shadow
             return go;
@@ -203,7 +252,7 @@ namespace ChessFight.RagdollLab
                 {
                     meshes[i] = new Mesh { name = i == 2 ? "Bishop rope round the waist" : i < 2 ? "Bishop rope" : "Bishop rope, the broken end", hideFlags = HideFlags.HideAndDontSave };
                     meshes[i].MarkDynamic();
-                    objs[i] = LassoObject(meshes[i].name, meshes[i]);
+                    objs[i] = LassoObject(meshes[i].name, meshes[i], b);
                     objs[i].SetActive(false);
                 }
                 // The two strands; a snapped rope's far halves (3, 4).
@@ -383,7 +432,7 @@ namespace ChessFight.RagdollLab
                 {
                     meshes[i] = new Mesh { name = i < 2 ? "Bishop rope coil in hand" : "Bishop rope loop between the hands", hideFlags = HideFlags.HideAndDontSave };
                     meshes[i].MarkDynamic();
-                    objs[i] = LassoObject(meshes[i].name, meshes[i]);
+                    objs[i] = LassoObject(meshes[i].name, meshes[i], b);
                 }
                 const float CoilR = 0.075f, CoilThick = 0.045f;
                 RopeCoil(meshes[0], CoilR, 0.07f, 2.5f, CoilThick);
@@ -452,7 +501,7 @@ namespace ChessFight.RagdollLab
         void BishopRopeHookFx(SkillFxEvent e)
         {
             // Hemp fibres knocked off as it wraps round, a jolt.
-            RealChips(e.at, Vector3.up + e.dir * 0.3f, LassoHemp * 1.3f, 6, 1.6f);
+            RealChips(e.at, Vector3.up + e.dir * 0.3f, LassoFibre(e.by) * 1.3f, 6, 1.6f);
             HitStop(3f * Frame);
             Shake(0.05f, 6f * Frame);
         }
@@ -468,7 +517,10 @@ namespace ChessFight.RagdollLab
         void BishopRopeSnapFx(SkillFxEvent e)
         {
             // Snapped: a burst of hemp fibres where it broke, a jolt (no flash: 승규 님 "불빛도 지워줘").
-            RealChips(e.at, Vector3.up * 0.6f + Random.insideUnitSphere * 0.4f, LassoHemp * 1.4f, 14, 3f);
+            RealChips(e.at, Vector3.up * 0.6f + Random.insideUnitSphere * 0.4f, LassoFibre(e.by) * 1.4f, 14, 3f);
+            // R996: the tarred rope's gold yarn flies too.
+            if (Dress(e.by) != null && e.by.Team == ChessFight.Gameplay.Teams.Black)
+                RealChips(e.at, Vector3.up * 0.6f + Random.insideUnitSphere * 0.4f, LassoGoldYarn, 4, 3f);
             HitStop(4f * Frame);
             Shake(0.12f, 10f * Frame);
         }

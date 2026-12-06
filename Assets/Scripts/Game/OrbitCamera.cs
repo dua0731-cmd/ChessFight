@@ -123,6 +123,15 @@ namespace ChessFight.Game
             view.fieldOfView = Mathf.Clamp(baseFov + GameSettings.Fov - 60f + widened.x + sprintKick - AimFov * aimK, 20f, 120f);
         }
 
+        // R997: the numbers the Pawn Rush round (PawnRush_Round.unity) saves on its camera - 6 m back, out to 16 m; every
+        // other number there is this class's default. The Pawn Rush skill test bed's camera takes them before its first
+        // Follow, so the test plays with the match's camera. Change them together with that scene's.
+        public void UseRoundNumbers()
+        {
+            distance = 6f;
+            maxDistance = 16f;
+        }
+
         // A teleport: cut to the new place instead of swooping there.
         public void Cut() => initialized = false;
 

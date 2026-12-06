@@ -77,24 +77,75 @@ namespace ChessFight.PawnRush.Editor
             ("8e_settings_desc_hud", () => SettingsDesc("게임플레이", "화면 표시")),
             ("8f_settings_desc_access", () => SettingsDesc("접근성", "보기 편하게")),
             ("9_settings_quit", SettingsWindow.AskQuitNow),
-            // R918: the matching card's practice yard row - the leader's 미니게임 둘러보기, a member's line, a member's
-            // 파티가 있는 연습장으로 (the yard's Esc menu is IMGUI, which batch mode does not draw: YardMenuCapture).
-            ("10_yard_leader", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(YardCard(true, "연습장 입장", "")); }),
-            ("10b_yard_member", () => hud.Render(YardCard(false, "", "파티장이 연습장에 입장하면 함께 이동합니다"))),
-            ("10c_yard_member_back", () => hud.Render(YardCard(true, "연습장에서 파티 합류", ""))),
+            // R1009 (the user 12-05: "상대를 찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"): the lobby's matching card -
+            // the search and 매칭 취소 only (R918's yard row - the leader's button, a member's line or button - is gone;
+            // the yard's Esc menu is IMGUI, which batch mode does not draw: YardMenuCapture).
+            ("10_lobby_matching", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(MatchingCard()); }),
+            // R1009: the lobby's one "게임 시작" and the mode screen it opens - nothing picked, Pawn Rush, Pawn Rush 3 a side,
+            // Sword Fight (no size shown); then a member's lobby, "파티장이 고르는 중".
+            ("12_mode_select", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(Picking(GameModes.KingRush.Key, 3, true)); hud.PreviewModeSelect(null, 0); }),
+            // R1009 (12-05): the practice yard's card after its first click - picked, the next click goes in.
+            ("12a_mode_yard", () => hud.PreviewModeSelect(null, 0, true)),
+            ("12b_mode_pawnrush", () => hud.PreviewModeSelect(GameModes.KingRush.Key, 0)),
+            ("12c_mode_pawnrush_3", () => hud.PreviewModeSelect(GameModes.KingRush.Key, 3)),
+            ("12d_mode_sword", () => { hud.Render(Picking(GameModes.SwordFight.Key, 4, true)); hud.PreviewModeSelect(GameModes.SwordFight.Key, 4); }),
+            ("12e_lobby_member", () => hud.Render(Picking(GameModes.KingRush.Key, 3, false))),
+            // R1009 (12-05): a member whose party is in the practice yard without it - the button takes it there.
+            ("12f_lobby_member_yard", () =>
+            {
+                var model = Picking(GameModes.KingRush.Key, 3, false);
+                model.CanBrowseYard = true;
+                model.BrowseYardLabel = Loc.T("연습장에서 파티 합류");
+                hud.Render(model);
+            }),
+            // R1009 (12-05, the user: "나머지 커밍 순에 방생성을 넣어줘서 … 친구끼리 6대6을 할 수도 있고 4대4"): 방 생성's card
+            // picked - its mode and size asked; then Sword Fight at four a side picked, 방 만들기 on.
+            ("12g_mode_room", () => { hud.Render(Picking(GameModes.KingRush.Key, 3, true)); hud.PreviewRoomCard(null, 0); }),
+            ("12h_mode_room_sword_4", () => { hud.Render(Picking(GameModes.SwordFight.Key, 4, true)); hud.PreviewRoomCard(GameModes.SwordFight.Key, 4); }),
+            // R1009 (12-05, the user: "매칭 시작을 눌러도 게임 모드 선택 창에 그대로 남아 있고 여기서 연습장을 가는 구조로"):
+            // Pawn Rush 3 a side matching with the screen open - the matching row, "매칭 중", every card locked but
+            // 연습장's; then 연습장 picked meanwhile.
+            ("12i_mode_matching", () =>
+            {
+                hud.Render(Picking(GameModes.KingRush.Key, 3, true));
+                hud.PreviewModeSelect(GameModes.KingRush.Key, 3);
+                hud.Render(MatchingCard());
+            }),
+            ("12j_mode_matching_yard", () => hud.PreviewModeSelect(null, 0, true)),
+            // R1009 (12-05, the user: "매칭 중에도 로비랑 매칭 창을 들어 갈 수 있게 해 … 다시 게임 선택 모드로 못가니까 갈 수
+            // 있게 해"): back in the lobby over the matching (a member's model shuts the screen first), the leader's
+            // matching card opens it again - what a click on the card, Enter or M does (OpenModeSelect, here through the
+            // preview); the matching row and "매칭 중" as before.
+            ("12k_mode_matching_reopen", () =>
+            {
+                hud.Render(Picking(GameModes.KingRush.Key, 3, false));
+                hud.Render(MatchingCard());
+                hud.PreviewModeSelect(null, 0);
+            }),
         };
         // `-captureOnly 10,11`: only the pictures whose names start so (Run-LobbyTabsCapture.ps1 -Only).
         static (string name, Action show)[] run = Shots;
 
-        // R918: the lobby while random matching for Pawn Rush, the party of two, the yard's row as given.
-        static HudModel YardCard(bool button, string label, string hint) => new HudModel
+        // R918, R1009: the leader of a party of two random matching for Pawn Rush three a side; the yard may be gone to
+        // (the mode screen's 연습장 card).
+        static HudModel MatchingCard() => new HudModel
         {
-            Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture",
+            Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture", Leader = true,
             ModeKey = GameModes.KingRush.Key, PartySize = 2, PartyCode = "123456", Bots = "0",
             MatchSize = 3, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, RoomSeats = 6,   // R962: while matching the row is fixed
 
-            Busy = true, BusyTitle = Loc.T("상대를 찾는 중"), BusySub = "00:42", CanCancel = true,
-            CanBrowseYard = button, BrowseYardLabel = label == "" ? "" : Loc.T(label), YardHint = hint == "" ? "" : Loc.T(hint),
+            Busy = true, Matching = true, BusyTitle = Loc.T("상대를 찾는 중"), BusySub = Loc.F("{0} 대 {1}", 3, 3) + " · 00:42", CanCancel = true,
+            CanBrowseYard = true,
+        };
+        // R1009: the lobby idle, a party of two; the leader may pick (the mode screen) and go to the practice yard (its
+        // card there), a member may not.
+        static HudModel Picking(string mode, int size, bool leader) => new HudModel
+        {
+            Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture", Leader = leader,
+            ModeKey = mode, CanChangeMode = leader, PartySize = 2, PartyCode = "123456", Bots = "0",
+            MatchSize = size, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = leader, RoomSeats = size * 2,
+            CanPlay = leader, CanCreateTest = leader, CanInvite = true, CanJoinParty = true, CanJoinMatch = leader, CanLeaveParty = true, CanCopyParty = true,
+            CanBrowseYard = leader,
         };
         static readonly HashSet<string> SettingsShots = new HashSet<string>
         {
@@ -263,7 +314,7 @@ namespace ChessFight.PawnRush.Editor
                 hud.Render(new HudModel
                 {
                     Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture",
-                    ModeKey = GameModes.KingRush.Key, CanChangeMode = true, PartySize = 2, PartyCode = "123456", Bots = "0",
+                    ModeKey = GameModes.KingRush.Key, CanChangeMode = true, Leader = true, PartySize = 2, PartyCode = "123456", Bots = "0",
                     // R962: the size row - four a side picked, a party of two (so every size offered can be picked).
                     MatchSize = 4, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = true, RoomSeats = 8,
                     CanPlay = true, CanCreateTest = true, CanInvite = true, CanJoinParty = true, CanLeaveParty = true, CanCopyParty = true,

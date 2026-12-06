@@ -16,12 +16,16 @@ namespace ChessFight.Game
     // yard's scene is up (YardScene) and goes back to the lobby when the session no longer has this PC in the yard while
     // the matching goes on (its party's leader went back with 파티와 나가기).
     //
+    // R1009: a player not matching may be here too (the lobby's mode screen, 연습장): the lobby again only once the
+    // session no longer has this PC in the yard (or Steam is gone), not because nothing is being matched; the matching
+    // card shows only while there is a matching.
+    //
     // The yard opened on its own in the Editor has no NetworkRuntime and no bootstrap: an offline practice.
     [DisallowMultipleComponent]
     public sealed class PracticeYardBootstrap : MonoBehaviour
     {
         const float RefreshSeconds = .2f, EndedFor = 1.5f;
-        float idleSince = -1f;
+        float idleSince = -1f, offlineSince = -1f;
 
         NetworkRuntime runtime;
         SteamSession session => runtime.Session;
@@ -73,17 +77,16 @@ namespace ChessFight.Game
             bool busy = busyNow || now - idleSince < EndedFor;
             if (busy && PracticeYard.MatchingSince < 0f) PracticeYard.MatchingSince = now;
             if (!busy) PracticeYard.MatchingSince = -1f;
-            // The matching ended without a match: the lobby again (once the way in has finished opening).
-            if (PracticeYard.FromLobby && !busy && !leaving && !PracticeYard.Moving)
+            if (session.Online) offlineSince = -1f;
+            else if (offlineSince < 0f) offlineSince = now;
+            // R1009 (the user 12-05: players not matching come into the yard too): the lobby again only once the session no
+            // longer has this PC in the yard - a matching it came in with ended without a match (the session waits
+            // YardRoom.EndedFor on that, R908), its party's leader went back with 파티와 나가기, a room of its own - or Steam
+            // has been gone for EndedFor; no longer just because nothing is being matched (a visit stays).
+            bool steamGone = !session.Online && now - offlineSince >= EndedFor;
+            if (PracticeYard.FromLobby && !session.Started && (steamGone || !session.YardWanted) && !leaving && !PracticeYard.Moving)
             {
-                Debug.Log("[ChessFight] 매칭 연습장: 매칭이 끝나 로비로 갑니다 (" + State() + ")");
-                BackToLobby();
-            }
-            // R918: the session no longer has this PC in the yard while the matching goes on - its party's leader went
-            // back with 파티와 나가기, or the yard was left some other way: the lobby again, the matching going on.
-            if (PracticeYard.FromLobby && busy && session.Online && !session.Started && !session.YardWanted && !leaving && !PracticeYard.Moving)
-            {
-                Debug.Log("[ChessFight] 매칭 연습장: 세션이 연습장을 나가 로비로 갑니다 - 파티장의 파티와 나가기 등 (" + State() + ")");
+                Debug.Log("[ChessFight] 매칭 연습장: 세션이 연습장을 나가 로비로 갑니다 - 매칭이 끝남 · 파티장의 파티와 나가기 · Steam 끊김 등 (" + State() + ")");
                 BackToLobby();
             }
 
@@ -94,10 +97,9 @@ namespace ChessFight.Game
                          : following ? Loc.T("파티장을 따라가는 중")
                          : Loc.T("상대를 찾는 중");
             var mode = session.MatchMode ?? session.PartyMode;
-            // R907 (user 11-28: "랜덤 매칭을 지워주고"): the tab names the mode alone.
-            string kicker = mode != null ? Loc.T(mode.Name) : Loc.T("매칭 중");
-            // R909: the tab in the mode's colours with its badge (no buttons on it any more: the Esc menu leaves).
-            hud.ShowMatch(busy, kicker, title, Clock(now), busy && !session.WaitingForParty && !session.Started && !leaving, mode?.Key);
+            // R907 (user 11-28: "랜덤 매칭을 지워주고"): the card names the mode alone. R1007: the lobby's matching card at
+            // the top, the mode (폰 러쉬 · 소드 파이트) in its pill, the gold tick once the match is found; no buttons (R909).
+            hud.ShowMatch(busy, mode != null ? Loc.T(mode.Name) : "", title, Clock(now), session.Started);
         }
 
         // R908: each way out says which it was in the log (the user saw the yard left by itself).

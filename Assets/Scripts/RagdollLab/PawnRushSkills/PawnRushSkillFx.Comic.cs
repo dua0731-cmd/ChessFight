@@ -28,7 +28,7 @@ namespace ChessFight.RagdollLab
         static readonly Kit.Palette CmRed = new Kit.Palette("#F0473E", "#FFD5CF", "#B3241E", "#3A0A08");
         static readonly Kit.Palette CmCrackInk = new Kit.Palette("#4A3B30", "#6E5A4A", "#2A2019", "#0E0A07");
 
-        Mesh cmRock, cmBlade, cmHilt, cmFlask, cmCross, cmStar, cmPuddle;
+        Mesh cmRock, cmBlade, cmHilt, cmFlask, cmCross, cmCork, cmHinge, cmStar, cmPuddle;
         Material cmFillMat;
 
         // ---------------------------------------------------------------- moments
@@ -87,17 +87,18 @@ namespace ChessFight.RagdollLab
             CmFlash(at, 0.5f * size);
             kit.HalfRing(at, way, p, 0.5f * size, 0.16f * Mathf.Sqrt(size));
             kit.Drops(at, way + Vector3.up * 0.4f, p, Mathf.Clamp(Mathf.RoundToInt(3f + 2f * size), 3, 6), 6f + 2f * size);
-            if (target != null) kit.FlashBody(target, p.main);
+            if (target != null) kit.FlashBody(target, FlashOf(p));
             HitStop(Mathf.Lerp(3f, 6f, Mathf.InverseLerp(0.6f, 1.6f, size)) * Frame);
             Shake(0.05f * size, 10f * Frame);
         }
 
-        /// <summary>Inked streaks behind a body for <paramref name="seconds"/> (it flies, it dashes, it dives).</summary>
-        void CmStreak(RagdollPawn who, Kit.Palette p, float seconds, float width = 0.16f, float tail = 0.16f)
+        /// <summary>Inked streaks behind a body for <paramref name="seconds"/> (it flies, it dashes, it dives); their core
+        /// the palette's light, or <paramref name="core"/> (R996: the black team's ebony).</summary>
+        void CmStreak(RagdollPawn who, Kit.Palette p, float seconds, float width = 0.16f, float tail = 0.16f, Color? core = null)
         {
             if (kit == null || who == null) return;
             float until = Clock + seconds;
-            InkTrail(() => who != null && Clock < until ? who.Hips.position : (Vector3?)null, p, tail, width, p.light);
+            InkTrail(() => who != null && Clock < until ? who.Hips.position : (Vector3?)null, p, tail, width, core ?? p.light);
         }
 
         /// <summary>Dust puffed up at a piece's feet every so often while <paramref name="seconds"/> last (a skid, a pull).</summary>
@@ -333,9 +334,9 @@ namespace ChessFight.RagdollLab
 
         void DestroyComic()
         {
-            foreach (var m in new UnityEngine.Object[] { cmRock, cmBlade, cmHilt, cmFlask, cmCross, cmStar, cmPuddle, cmFillMat })
+            foreach (var m in new UnityEngine.Object[] { cmRock, cmBlade, cmHilt, cmFlask, cmCross, cmCork, cmHinge, cmStar, cmPuddle, cmFillMat })
                 if (m != null) Destroy(m);
-            cmRock = cmBlade = cmHilt = cmFlask = cmCross = cmStar = cmPuddle = null;
+            cmRock = cmBlade = cmHilt = cmFlask = cmCross = cmCork = cmHinge = cmStar = cmPuddle = null;
             cmFillMat = null;
         }
     }

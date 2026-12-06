@@ -17,6 +17,17 @@ namespace ChessFight.RagdollLab
     public class PawnRushSkillBed : MonoBehaviour
     {
         public PawnRushSkillParams skills = new PawnRushSkillParams();
+
+        [Header("조작감 (R997)")]
+        [Tooltip("켜면 실제 폰 러쉬 경기와 같은 조작감: 폰 러쉬 이동값(점프 · 중력 · 다이빙 · 턱 넘기), 경기 카메라(6 m 뒤 · 어깨 너머), " +
+                 "설정 창의 키. 끄면 옛 연구실 조작(공용 이동값 · 연구실 카메라 3.6 m · 고정 키)")]
+        public bool matchFeel = true;
+        [Tooltip("폰 러쉬 기물의 이동값 — 경기(코스)의 'Pawn Rush skills (course)'와 같은 기본값. Play마다 코드의 값으로 돌아감")]
+        public PawnRushPhysicsParams physics = new PawnRushPhysicsParams();
+        // The match camera on the lab camera's object while matchFeel is on, and the body it follows.
+        OrbitCamera orbit;
+        Transform orbitFollows;
+
         // The test cooldown the panel's cooldown button gives back after "기획 쿨" (JY-skill-lab 11-20).
         float keptTestCooldown = 2f;
 
@@ -82,6 +93,8 @@ namespace ChessFight.RagdollLab
             // The numbers come from the code every Play (10-25): the scene saves none of them, but an open scene kept the
             // old ones in memory, so a changed default (the bishop's bind) did not show until the scene was reopened.
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new PawnRushSkillParams()), skills);
+            // R997: the movement numbers too, as the course makes them fresh every round (PawnRushCourseSkills.physics).
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new PawnRushPhysicsParams()), physics);
             RagdollPawn.SkillLog += OnSkill;
             // The skill network test (R112, branch skill-network-test): the lab's tools stand down before LabGame.Start,
             // and the test screen draws the numbers.
@@ -96,6 +109,62 @@ namespace ChessFight.RagdollLab
             RagdollPawn.TeamComeback = null;
             RagdollPawn.RaceSection = null;
             PawnRushGaugeCrown.ClearAll();
+            if (OrbitCamera.AimShare == (System.Func<Transform, float>)AimShare) OrbitCamera.AimShare = null;
+        }
+
+        // ---------------------------------------------------------------- R997: the match's feel
+
+        /// <summary>
+        /// R997 (the user 12-03: "그 폰 러쉬 스킬 테스트를 조작감을 실제 인게임에 맞쳐"): with matchFeel on, the test plays as the
+        /// Pawn Rush match does - every piece moves by the Pawn Rush movement numbers (the course hands them out,
+        /// PawnRushCourseSkills.physics: jump 4.9 m/s under 1.4 g, the dive's throw and slide, lips stepped up, ledges
+        /// carried over, the same jump every time; and the Pawn Rush models with them), P1 looks through the match's
+        /// camera (OrbitCamera with PawnRush_Round's numbers: 6 m back over the right shoulder, the hips followed, the
+        /// sprint and the holy sword's aim as there) and P1's keys are the settings' (LabGame.MatchControls). Off: the
+        /// lab as it was. Not in an automated run (the checks keep the lab's own) nor with P1 on a pad.
+        /// </summary>
+        void ApplyMatchFeel()
+        {
+            foreach (var pawn in RagdollPawn.All)
+                if (pawn != null) pawn.PawnRushPhysics = matchFeel ? physics : null;
+            var cam = game.labCamera;
+            bool on = matchFeel && cam != null && game.players.Length > 0 && game.players[0].device == LabDevice.KeyboardMouse;
+            game.MatchControls = on;
+            if (on)
+            {
+                if (orbit == null)
+                {
+                    orbit = cam.GetComponent<OrbitCamera>();
+                    if (orbit == null) orbit = cam.gameObject.AddComponent<OrbitCamera>();
+                    orbit.UseRoundNumbers();
+                }
+                if (!orbit.enabled) orbit.enabled = true;
+                cam.Match = orbit;
+                var me = Me;
+                var body = me != null ? me.Hips.transform : null;
+                if (body != orbitFollows)
+                {
+                    orbitFollows = body;
+                    // (Its own colliders never block the view; it starts behind the piece, as the match's spawn does.)
+                    if (body != null) orbit.Follow(body, me.transform, me.Facing);
+                }
+            }
+            else if (orbit != null && orbit.enabled)
+            {
+                orbit.enabled = false;
+                cam.Match = null;
+                cam.freeMode = false;
+                orbitFollows = null;
+            }
+        }
+
+        /// <summary>As the match's (PawnRushCourseSkills.AimShare): while P1 holds the holy sword and keeps the click down, the
+        /// match camera comes in over the shoulder.</summary>
+        float AimShare(Transform followed)
+        {
+            var me = Me;
+            if (!matchFeel || me == null || !me.JySwordHolding || (window != null && window.Open)) return 0f;
+            return GameSettings.Held(GameKey.Shove) ? 1f : 0f;
         }
 
         // ---------------------------------------------------------------- the ultimate gauge's test (the kits' second version)
@@ -177,6 +246,8 @@ namespace ChessFight.RagdollLab
             if (game != null) game.SupportKey = supportKey;
             RagdollPawn.RaceSection = p => Mathf.FloorToInt(p.Hips.position.z / Mathf.Max(1f, supportTestSection));
             RagdollPawn.ResetSupport();
+            // R997: the match camera's holy-sword aim, as the course sets it (it reads matchFeel itself).
+            if (game == null || !game.AutoTest) OrbitCamera.AimShare = AimShare;
             Report($"폰 러쉬 스킬 시험 준비 완료 — 왼쪽 창에서 기물을 고르고 {skillKey}");
         }
 
@@ -192,6 +263,7 @@ namespace ChessFight.RagdollLab
             if (game == null || game.AutoTest) return;
             foreach (var pawn in RagdollPawn.All)
                 if (pawn != null && pawn.PawnRushSkills == null) pawn.PawnRushSkills = skills;
+            ApplyMatchFeel();
             // R146: the dummies answer a king's call by themselves (standing in for the other PC's F).
             foreach (var d in game.dummies)
                 if (d != null) d.SkillBot = true;
@@ -987,6 +1059,8 @@ namespace ChessFight.RagdollLab
                 else skills.testCooldown = keptTestCooldown > 0f ? keptTestCooldown : 2f;
             }
             GUILayout.EndHorizontal();
+            // R997: the match's feel (movement, camera, keys) or the lab's old one, to compare.
+            if (GUILayout.Button(matchFeel ? "조작감: 실제 경기와 같게" : "조작감: 옛 연구실", matchFeel ? selected : button)) matchFeel = !matchFeel;
 
             if (Online)
             {

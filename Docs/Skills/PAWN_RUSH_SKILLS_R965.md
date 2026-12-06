@@ -32,6 +32,23 @@
 - **오른쪽 패널의 치트도 방장만**: 기물 변경(방장 자신의 기물), 궁극기 게이지 치트, 쿨타임, 해금 타이밍, 칸 수, 지원 · 궁극기 켬/끔. (11-27 브랜치에서는 칸을 각자 정하고 기물 변경은 누구나였다 — 사용자 요청으로 되돌림.)
 - 방장의 구성은 **방장 PC에 저장**된다(`PlayerPrefs` 키 `ChessFight.PawnRushLoadout.R965` — 브랜치 시절 키와 다르게 해서 예전 저장이 새 기본값을 덮지 않게). 다음에 방을 만들면 경기가 시작될 때 그 구성이 다시 적용된다.
 
+### 1-1. 스킬 시험 씬의 조작감 = 실제 경기 (R997, 2026-12-03)
+
+사용자 "그 폰 러쉬 스킬 테스트를 조작감을 실제 인게임에 맞쳐". 스킬 시험 씬(`PawnRush_SkillTest`, `PawnRushSkillBed` + 연구실 `LabGame` · `LabCamera`)과 경기(`PawnRush_Round` — `PlaytestSpawner` · `SteamPawnRushLink` + `OrbitCamera` + `PawnRushCourseSkills`)를 코드에서 비교한 차이와 고친 것:
+
+| 항목 | 경기 | 시험 씬(전) | 지금 |
+|---|---|---|---|
+| **기물 이동값** | `PawnRushCourseSkills.physics`(`PawnRushPhysicsParams`)를 모든 기물에 줌 — 점프 4.9 m/s · 중력 1.4배(내려올 때 1.15배 더) · 늘 같은 점프 높이 · 점프 미리 누르기 0.12초 · 0.25 m 턱 저절로 오르기 · 모서리 넘겨 주기 · 다이빙 앞 +3 · 위 2.2 · 최고 8 m/s · 다이빙 미끄러짐 · 몸 곧게 · 뛰는 팔 · 폰 러쉬 기물 모델 | **안 줌** — 공용 `RagdollTuning`(점프 3.8 m/s 보통 중력 등, 소드 파이트와 같은 움직임) | 같음(`PawnRushSkillBed.physics`, Play마다 코드의 기본값) |
+| **카메라** | `OrbitCamera`(경기 씬 값: 6 m 뒤 · 1.5 ~ 16 m · 높낮이 −40 ~ 75° · 오른쪽 어깨 0.45 m · 따라가기 0.1 / 0.25초 · 골반을 따라감), 설정 '카메라 거리'는 바꾼 사람만, 질주 시야는 질주 중인지로, 성검 조준 때 어깨 너머로 당김(`AimShare`) | `LabCamera`(3.6 m · 1.4 ~ 9 m · −35 ~ 70° · 어깨 없음 · 0.12 / 0.3초 · 몸 무게중심 + 진행 방향 앞당김 · 벽 탈 때 같이 돎), 설정 '카메라 거리'를 늘 씀, 질주 시야는 속도로 | 같음 — 연구실 카메라 위에 `OrbitCamera`를 얹어 그것이 움직이고(`LabCamera.Match`), 키 · 조준은 그 시점으로(`OrbitCamera.UseRoundNumbers`) |
+| **키** | 설정 창의 키(`GameSettings` — 다시 정한 키 · 질주 누르고 있기/전환 · 채팅 중 막힘), 스킬 1칸 = '기물 스킬'(F) 누를 때, 2칸 = E, Q · R = 궁극기 · 3칸, 휠 = 카메라 확대만 | 고정 키(WASD · Space · 왼 Shift · 마우스 · E · F · Q · R), 휠이 비숍 밧줄 감기에도 감, 커서를 잡는 첫 클릭은 버림 | 같음(`LabGame.MatchControls` — 지원 칸 시험의 G 누르고 있기와 R(3칸 없을 때 모두 제자리)만 시험 도구로 남김). 왼쪽 창 · 스킬트리 위 클릭은 `GameSettings.PointerTaken`으로 막음 |
+| 물리 주기 · 반복 · 중력 · 래그돌 값 | 120 Hz · 24회 · 9.81 · `RagdollTuning.asset` | 같음 | 그대로 |
+| 손맛 장치 · 낭떠러지 보호 | 켬 | 켬(왼쪽 창에서 끌 수 있음) | 그대로 |
+| 쿨 | 기획 쿨 | 시험용 2초(왼쪽 창 '쿨' 버튼) | 그대로 — 조작감이 아니라 시험 도구 |
+
+- 왼쪽 창 맨 아래 **'조작감: 실제 경기와 같게 / 옛 연구실'** 버튼(인스펙터 `matchFeel`)으로 옛 조작과 비교할 수 있다. 자동 점검(`-ragdollAutoTest` 등) · P1이 패드일 때 · 궁극기 촬영(`PawnRushUltFilm`, 카메라를 직접 돌림)은 옛 조작 그대로.
+- **경기 카메라에 없는 것**: 연구실 카메라가 해 주던 거인화(2.5배 뒤로) · 룩 벽 짓기 분신 따라가기 · 벽 탈 때 같이 돌기 · 갈고리 조준은 경기 카메라(`OrbitCamera`)에 없어서 시험 씬에서도 이제 안 보인다. 경기에도 넣을지는 사용자가 정한다.
+- 코드: `PawnRushSkillBed.ApplyMatchFeel` · `AimShare`, `LabGame.MatchControls` · `ReadMatchKeys`, `LabCamera.Match`, `OrbitCamera.UseRoundNumbers`(`PawnRush_Round.unity`의 카메라 값을 바꾸면 같이 바꿈). 사람이 Unity에서 본 것 없음 → [VALIDATION R997](../Network/VALIDATION.md).
+
 ## 2. 기본 설정 (`PawnRushLoadout.GameDefault`)
 
 | 옵션 | 기본 | 고를 수 있는 것 |
@@ -155,5 +172,6 @@
 3. 대각선 공격만의 영상 · 아이콘(지금은 첫 두걸음 것).
 4. 스킬 화면 글자(스킬트리 · 스킬 바 · 설명)는 한국어뿐이다 — 번역표(`Strings.txt`)에 없음.
 5. 히힝 · 설교 · 넘어간다 · 퀸 희생은 탭에만 있고 기본 칸에는 없다(방장이 넣을 수 있음).
+6. ~~온라인에서 팀을 가르는 색 · 재질~~ — R996(12-03)에 넣음: 스킬 물건은 시전자 팀의 재질(백 상아 · 은 / 흑 흑단 · 금)로 모든 화면에 같게, 상대 팀이 깐 범위만 상대 선수 화면에 빨간 테 + 줄무늬([팀 구분 텍스처 설계 §9](PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md)). 사용자 Unity · Steam 확인 전. 스킬트리의 호버 영상 · 그림은 아직 옛 모습이다.
 
 그림: `Docs/Skills/Checks/R965_SkillTree/`(사본 Unity의 스킬 연구 시험 씬에서 방장으로 연 스킬트리 — 1차 확정 탭의 폰, 나이트와 점프&밟기 설명, '폰 3칸'의 모든 기물).

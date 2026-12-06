@@ -6,18 +6,16 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// The prototype match's HUD in the demo's look (R149, Docs/GameModes/SwordFight/DEMO.md), drawn with IMGUI:
-    /// cream panels with a brass line; at the top the score panel (each side's pieces as round pips, dim and dropped while
-    /// out; "3 : 2" and the clock "1:23 / 4:00", red for the last 30 s, a tick each of the last 10); a pill name tag over
-    /// every head (the piece, the name, a gold "E" when its edge skill is ready, enemies' too); the big tilted stamp
-    /// ("장외!" with who and how, "빼앗음!", "반격!", "귀환!", "역전!", "탈출!", "성벽 붕괴!", the winner) that pops in and
-    /// fades; the caption panel at the bottom (here: what this player can do now); the pick cards, the 3·2·1 and the end
-    /// card.
+    /// The prototype match's HUD (R149, Docs/GameModes/SwordFight/DEMO.md), drawn with IMGUI: a pill name tag over every
+    /// head (the piece, the name, a gold "E" when its edge skill is ready, enemies' too), the pick cards, the 3·2·1, a tick
+    /// each of the last 10 s and the result screen (SwordFightMatch.Result.cs). R1008: the score, the clock, the pieces, the
+    /// fall log, the big stamp ("장외!" for the falls this player made or took, "빼앗음!", "반격!", "귀환!", "역전!", "탈출!",
+    /// "성벽 붕괴!", the winner) and the skills at the bottom are the lobby-look glass of SwordFightMatch.Glass.cs (the
+    /// demo's cream score panel and caption panel are gone).
     /// </summary>
     public sealed partial class SwordFightMatch
     {
-        static readonly Color Ink = SwordFightShapes.Hex("#2b1f17"), InkSoft = SwordFightShapes.Hex("#6a5443"), StampFill = SwordFightShapes.Hex("#f4e2b0"),
-            StampLine = SwordFightShapes.Hex("#3a2414"), Cream = SwordFightShapes.Hex("#f3ecdd"), Gold = SwordFightShapes.Hex("#f2c14e");
+        static readonly Color Ink = SwordFightShapes.Hex("#2b1f17"), Cream = SwordFightShapes.Hex("#f3ecdd");
 
         Font display;
         GUIStyle displayStyle, bodyStyle;
@@ -44,13 +42,14 @@ namespace ChessFight.RagdollLab
         AudioSource tick;
         int lastTickSecond = -1;
 
-        // The stamp: one at a time, the newest replaces it (as the demo).
-        string stampTitle, stampSub;
+        // The stamp: one at a time, the newest replaces it (as the demo). R1008: a fall's carries the side's point as a chip.
+        string stampTitle, stampSub, stampChip;
+        int stampChipTeam;
         float stampAt = -99f, stampLen = 1f;
-        readonly List<(float at, string title, string sub, float len)> stampQueue = new List<(float, string, string, float)>();
+        readonly List<(float at, string title, string sub, float len, string chip, int chipTeam)> stampQueue = new List<(float, string, string, float, string, int)>();
         bool endStamped;
 
-        // The team words live inside whole Loc keys ("백팀 승리", "{0} · 백팀 +1"), so each language words them its own way.
+        // The team words live inside whole Loc keys ("백팀 승리", "백팀 +1"), so each language words them its own way.
         static bool IsWhite(int team) => team == 0;
         // The feed's cause as shown (CauseName stays Korean: the match record stores it).
         static string CauseShown(SwordFeed e) => Loc.T(CauseName(e));
@@ -96,13 +95,16 @@ namespace ChessFight.RagdollLab
             MatchRecords.Note(self.Pawn.Piece, ours, theirs);
         }
 
-        void Stamp(string title, string sub, float len, float delay = 0f) => stampQueue.Add((Time.time + delay, title, sub, len));
+        void Stamp(string title, string sub, float len, float delay = 0f, string chip = null, int chipTeam = 0) =>
+            stampQueue.Add((Time.time + delay, title, sub, len, chip, chipTeam));
 
-        /// <summary>New lines of the feed: "장외!" with who and how, then "빼앗음!" a quarter second later.</summary>
+        /// <summary>New lines of the feed: a row of the fall log for each; for a fall this player made or took (every fall
+        /// for one watching with no piece) "장외!" with who and how and the side's point, then "빼앗음!" a quarter second
+        /// later.</summary>
         void StepFeed()
         {
             NoteRecord();
-            if (view.FeedSeq < feedSeen) { recordKnockouts = recordFalls = 0; recordBy.Clear(); recordOf.Clear(); ResultReset(); }   // a new round
+            if (view.FeedSeq < feedSeen) { recordKnockouts = recordFalls = 0; recordBy.Clear(); recordOf.Clear(); feedRows.Clear(); ResultReset(); }   // a new round
             foreach (var e in view.Feed)
             {
                 if (e.Seq <= feedSeen) continue;
@@ -125,15 +127,23 @@ namespace ChessFight.RagdollLab
                     Credit = e.Credit == 0 ? "" : NameOf(e.Credit),
                     Cause = e.Credit == 0 ? "스스로" : CauseName(e),
                 });
-                string who = e.Credit == 0 ? Loc.F("{0} — 스스로", NameOf(e.Victim)) : Loc.F("{0} ← {1}의 {2}", NameOf(e.Victim), NameOf(e.Credit), CauseShown(e));
-                Stamp(Loc.T("장외!"), IsWhite(1 - e.VictimTeam) ? Loc.F("{0} · 백팀 +1", who) : Loc.F("{0} · 흑팀 +1", who), 1.1f);
-                // R871 (user 11-27: "장외! 문구가 나오는 사운드가 없어" → take A2): the stamp's thump on every screen, centred
-                // (heard from the view's own camera), with the music's point duck under it.
-                var view0 = game.CameraRig != null ? game.CameraRig.Cam : Camera.main;
-                SwordFightSkillSfx.Moment("RingOut", view0 != null ? view0.transform.position : Vector3.zero, null);
+                AddFeedRow(e);   // R1008: the fall log at the top right, every fall
+                // R1008 (the HUD canvas B안 3차's rule): the big stamp only for a fall this player made or took; the others
+                // are the log's. One watching with no piece of its own sees them all.
+                bool mine = me == null || (e.Credit != 0 && e.Credit == game.LocalId) || e.Victim == game.LocalId;
+                if (mine)
+                {
+                    string who = e.Credit == 0 ? Loc.F("{0} — 스스로", NameOf(e.Victim)) : Loc.F("{0} ← {1}의 {2}", NameOf(e.Victim), NameOf(e.Credit), CauseShown(e));
+                    Stamp(Loc.T("장외!"), who, 1.1f, 0f, IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +1") : Loc.T("흑팀 +1"), 1 - e.VictimTeam);
+                    // R871 (user 11-27: "장외! 문구가 나오는 사운드가 없어" → take A2): the stamp's thump, centred (heard from
+                    // the view's own camera), with the music's point duck under it. R1008: with the stamp, so the falls
+                    // this player made or took.
+                    var view0 = game.CameraRig != null ? game.CameraRig.Cam : Camera.main;
+                    SwordFightSkillSfx.Moment("RingOut", view0 != null ? view0.transform.position : Vector3.zero, null);
+                }
                 if (e.Stolen != 255 && e.Credit != 0)
                 {
-                    Stamp(Loc.T("빼앗음!"), $"{NameOf(e.Credit)} → {Loc.T(ChessPieces.Name((PieceKind)e.Stolen))}", 1.2f, 0.25f);
+                    if (mine) Stamp(Loc.T("빼앗음!"), $"{NameOf(e.Credit)} → {Loc.T(ChessPieces.Name((PieceKind)e.Stolen))}", 1.2f, 0.25f);
                     game.Fighters.TryGetValue(e.Credit, out var credit);
                     StealPillar(credit);
                 }
@@ -180,7 +190,7 @@ namespace ChessFight.RagdollLab
             for (int i = stampQueue.Count - 1; i >= 0; i--)
             {
                 if (Time.time < stampQueue[i].at) continue;
-                (stampTitle, stampSub, stampLen) = (stampQueue[i].title, stampQueue[i].sub, stampQueue[i].len);
+                (stampTitle, stampSub, stampLen, stampChip, stampChipTeam) = (stampQueue[i].title, stampQueue[i].sub, stampQueue[i].len, stampQueue[i].chip, stampQueue[i].chipTeam);
                 stampAt = Time.time;
                 stampQueue.RemoveAt(i);
             }
@@ -312,61 +322,30 @@ namespace ChessFight.RagdollLab
                 DrawResult(w, h, myTeam);
                 return;
             }
+            // R1008: the lobby-look glass (SwordFightMatch.Glass.cs) on the canvas's 1280 x 720; the name tags stay as they were.
+            float s = HudScale(h);
+            GlassScale(s);
+            DrawShade(w, h, s, me);
             DrawTags();
             DrawHitMarks(ui);   // R808
-            DrawScore(w, ui);
-            DrawCaption(w, h, ui, me);
+            DrawScoreGlass(w, s, myTeam);
+            DrawRosters(w, s, myTeam);
+            DrawFeed(w, s);
+            DrawDock(w, h, s, me);
             switch (view.Phase)
             {
                 // R624: a lobby match picked on the entrance screen; the scene's cards are for offline and the lab rooms.
                 case SwordPhase.Pick: if (!PicksBefore) DrawPick(w, h, ui, myTeam); break;
                 case SwordPhase.Countdown:
                     double count = CountTime;
-                    if (count >= 0) BigStamp(w, h, Mathf.Clamp(3 - (int)count, 1, 3).ToString(), null, (float)(count % 1.0), 1f);
+                    if (count >= 0) BandStamp(w, h, Mathf.Clamp(3 - (int)count, 1, 3).ToString(), null, (float)(count % 1.0), null, 0);
                     break;
                 case SwordPhase.Playing:
-                    if (view.Clock < 1.0 && PhaseTime < 1.0) BigStamp(w, h, Loc.T("시작!"), null, (float)PhaseTime, 1f);
+                    if (view.Clock < 1.0 && PhaseTime < 1.0) BandStamp(w, h, Loc.T("시작!"), null, (float)PhaseTime, null, 0);
                     break;
             }
-            if (Time.time - stampAt < stampLen) BigStamp(w, h, stampTitle, stampSub, (Time.time - stampAt) / stampLen, ui);
+            if (Time.time - stampAt < stampLen) BandStamp(w, h, stampTitle, stampSub, (Time.time - stampAt) / stampLen, stampChip, stampChipTeam);
             if (debugView) Text(new Rect(14f, 70f * ui, 600f, 22f), "F12 판정 표시: 칼 원뿔(노랑) · 장외 선(빨강) · 떨어지기 시작(머리 위)", bodyStyle, Mathf.RoundToInt(13 * ui), Color.yellow, TextAnchor.MiddleLeft);
-        }
-
-        void DrawScore(float w, float ui)
-        {
-            var whites = new List<SwordMatchFighter>();
-            var blacks = new List<SwordMatchFighter>();
-            foreach (var f in view.Fighters)
-                if (game.Fighters.TryGetValue(f.Id, out var fighter) && fighter != null) (fighter.Pawn.Team == 0 ? whites : blacks).Add(f);
-            float pip = 26f * ui, gap = 5f * ui, clockW = 92f * ui;
-            float sideW = Mathf.Max(whites.Count, blacks.Count, 1) * (pip + gap) - gap;
-            float panelW = sideW * 2f + clockW + 2f * 14f * ui + 32f * ui, panelH = 46f * ui;
-            var r = new Rect(w * 0.5f - panelW / 2f, 14f * ui, panelW, panelH);
-            Panel(r, panelTex);
-            float x = r.x + 16f * ui, cy = r.y + panelH / 2f;
-            for (int i = 0; i < whites.Count; i++) DrawPip(new Rect(x + sideW - (whites.Count - i) * (pip + gap) + gap, cy - pip / 2f, pip, pip), whites[i], true);
-            for (int i = 0; i < blacks.Count; i++) DrawPip(new Rect(r.xMax - 16f * ui - sideW + i * (pip + gap), cy - pip / 2f, pip, pip), blacks[i], false);
-            float clockX = w * 0.5f - clockW / 2f;
-            Text(new Rect(clockX, r.y + 3f * ui, clockW, 26f * ui), $"{view.White} : {view.Black}", displayStyle, Mathf.RoundToInt(22 * ui), Ink);
-            string small;
-            if (view.Phase == SwordPhase.SuddenDeath) small = Loc.T("서든데스");
-            else { int g = Mathf.Clamp(Mathf.FloorToInt((float)(view.Phase == SwordPhase.Pick || view.Phase == SwordPhase.Countdown ? 0 : Clock)), 0, (int)settings.Duration); small = $"{g / 60}:{g % 60:00} / 4:00"; }
-            Color c = view.Phase == SwordPhase.Playing && Remaining <= 30f ? SwordFightShapes.Hex("#c0392b") : InkSoft;
-            Text(new Rect(clockX - 10f, r.y + 27f * ui, clockW + 20f, 16f * ui), small, bodyStyle, Mathf.RoundToInt(11 * ui), c);
-        }
-
-        void DrawPip(Rect r, SwordMatchFighter f, bool white)
-        {
-            bool gone = !f.Alive;
-            var old = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, gone ? 0.18f : 1f);
-            if (gone) r.y += 4f;
-            GUI.DrawTexture(r, white ? pipW : pipB);
-            var piece = view.Phase == SwordPhase.Pick && !f.Picked ? PieceKind.Pawn : f.Piece;
-            var icon = MatchNameplate.Icon(piece, white);
-            float ih = r.height * 0.78f, iw = ih * icon.width / icon.height;
-            GUI.DrawTexture(new Rect(r.center.x - iw / 2f, r.center.y - ih / 2f, iw, ih), icon);
-            GUI.color = old;
         }
 
         // ---------------------------------------------------------------- R808: this player's own hits
@@ -431,79 +410,6 @@ namespace ChessFight.RagdollLab
                 if (MatchNameplate.Draw(cam, f.Pawn, piece, ready, out var screen) && debugView)
                     DrawFallStart(f, screen, Screen.height);
             }
-        }
-
-        /// <summary>The demo's stamp: Black Han Sans, cream with a dark brown edge and drop, tilted 6°, popping in from 1.8×
-        /// and fading at the end; a smaller line under it.</summary>
-        void BigStamp(float w, float h, string title, string sub, float u, float ui)
-        {
-            if (string.IsNullOrEmpty(title) || u < 0f || u > 1f) return;
-            float sc = 1f, op = 1f;
-            if (u < 0.12f) { float q = u / 0.12f; sc = 1.8f - 0.85f * q; op = q; }
-            else if (u < 0.2f) sc = 0.95f + 0.05f * (u - 0.12f) / 0.08f;
-            else if (u > 0.82f) op = 1f - (u - 0.82f) / 0.18f;
-            var pivot = new Vector2(w * 0.5f, h * 0.4f);
-            var saved = GUI.matrix;
-            GUIUtility.ScaleAroundPivot(Vector2.one * sc, pivot);
-            GUIUtility.RotateAroundPivot(-6f, pivot);
-            int size = Mathf.RoundToInt(Mathf.Clamp(w * 0.11f, 54f, 120f));
-            var r = new Rect(pivot.x - w, pivot.y - size * 0.6f, w * 2f, size * 1.2f);
-            displayStyle.fontSize = size;
-            displayStyle.alignment = TextAnchor.MiddleCenter;
-            var old = GUI.color;
-            // The drop under it, then the dark edge all round, then the cream face.
-            GUI.color = new Color(StampLine.r, StampLine.g, StampLine.b, op);
-            GUI.Label(new Rect(r.x, r.y + 6f, r.width, r.height), title, displayStyle);
-            for (int k = 0; k < 8; k++)
-            {
-                float a = k / 8f * Mathf.PI * 2f;
-                GUI.Label(new Rect(r.x + Mathf.Cos(a) * 3f, r.y + Mathf.Sin(a) * 3f, r.width, r.height), title, displayStyle);
-            }
-            GUI.color = new Color(StampFill.r, StampFill.g, StampFill.b, op);
-            GUI.Label(r, title, displayStyle);
-            if (!string.IsNullOrEmpty(sub))
-            {
-                int subSize = Mathf.RoundToInt(size * 0.24f);
-                var sr = new Rect(r.x, r.yMax + 2f, r.width, subSize * 1.6f);
-                bodyStyle.fontSize = subSize;
-                bodyStyle.alignment = TextAnchor.MiddleCenter;
-                GUI.color = new Color(0f, 0f, 0f, 0.6f * op);
-                GUI.Label(new Rect(sr.x + 1f, sr.y + 2f, sr.width, sr.height), sub, bodyStyle);
-                GUI.color = new Color(1f, 0.957f, 0.84f, op);
-                GUI.Label(sr, sub, bodyStyle);
-            }
-            GUI.color = old;
-            GUI.matrix = saved;
-        }
-
-        /// <summary>The demo's caption panel at the bottom: here what this player has now (its piece, its F and E).</summary>
-        void DrawCaption(float w, float h, float ui, SwordFightPawn me)
-        {
-            if (me == null || !Live(view.Phase)) return;
-            string main, sub;
-            var info = view.Find(me.Id);
-            if (!me.Alive)
-            {
-                float left = info.HasValue ? Mathf.Max(0f, LeftFor(info.Value)) : me.RespawnSeconds;
-                // R640: back as the piece it picked (no pawn, no steal), its cooldowns going on.
-                main = Loc.F("{0:0.0}초 뒤 돌아온다", left);
-                sub = Loc.F("{0} 그대로 돌아온다. 스킬 쿨타임도 이어진다", Loc.T(ChessPieces.Name(me.Pawn.Piece)));
-            }
-            else
-            {
-                var sk = me.Skills;
-                var piece = me.Pawn.Piece;
-                string f = piece == PieceKind.Pawn ? "F " + Loc.T("첫 두 걸음") : "F " + Loc.T(SwordFightSkills.Name(piece));
-                if (sk != null) f += sk.Cooldown > 0f ? " " + Loc.F("{0:0.0}초", sk.Cooldown) : " " + Loc.T("준비");
-                string e = piece == PieceKind.Pawn ? Loc.T("E 없음") : "E " + Loc.T(SwordFightSkills.EdgeName(piece)) + (sk != null && sk.EdgeCooldown > 0f ? " " + Loc.F("{0:0.0}초", sk.EdgeCooldown) : " " + Loc.T("준비"));
-                main = $"{Loc.T(ChessPieces.Name(piece))} · {f} · {e}";
-                sub = piece == PieceKind.Pawn ? Loc.T("대각선으로 부딪히면 넘어뜨린다. 둘째 걸음은 방향을 바꿀 수 있다") : Loc.T("좌클릭 베기 · F 조준 뒤 F 발동, 좌·우클릭 취소 · E는 떨어지기 시작할 때");
-            }
-            float pw = Mathf.Min(760f * ui, w - 24f), ph = 58f * ui;
-            var r = new Rect(w * 0.5f - pw / 2f, h - ph - 14f * ui, pw, ph);
-            Panel(r, panelTex);
-            Text(new Rect(r.x + 18f * ui, r.y + 8f * ui, pw - 36f * ui, 26f * ui), main, displayStyle, Mathf.RoundToInt(20 * ui), Ink, TextAnchor.MiddleLeft);
-            Text(new Rect(r.x + 18f * ui, r.y + 33f * ui, pw - 36f * ui, 18f * ui), sub, bodyStyle, Mathf.RoundToInt(12 * ui), InkSoft, TextAnchor.MiddleLeft);
         }
 
         void DrawPick(float w, float h, float ui, int myTeam)

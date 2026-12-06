@@ -282,7 +282,8 @@ namespace ChessFight.RagdollLab
             away = away.sqrMagnitude > 1e-4f ? away.normalized : -Dir;
             pawn.StopDash(0f);
             if (pawn.OuterFlying) pawn.EndFlight();
-            pawn.TakeHit(away * (metres * S.pushPerMetre) + Vector3.up * up, S.knockdownSeconds, 0f, true);
+            // R995: weight-free, like every skill push (SwordFightPawn.SameFall).
+            pawn.TakeHit((away * (metres * S.pushPerMetre) + Vector3.up * up) * SwordFightPawn.SameFall(pawn), S.knockdownSeconds, 0f, true);
             attacker.Fighter.StopCombat();
             attacker.pinLeft = 0f;
             if (kind == SfBlock.Queen && attacker.Stage != SfStage.None)
@@ -1182,7 +1183,9 @@ namespace ChessFight.RagdollLab
             if (block != SfBlock.None && other.Block(this, Pawn, Vector3.Lerp(Pawn.bodies[(int)BodyId.Chest].position, target.bodies[(int)BodyId.Chest].position, 0.75f), block))
                 return false;
             dir = Flat(dir).normalized;
-            Vector3 push = dir * (metres * S.pushPerMetre * carry) + Vector3.up * (lift >= 0f ? lift : S.pushLift);
+            // R995 (승규 님 12-03): a skill throws every piece alike - the king as far as the bishop - so TakeHit's weight
+            // scale is swapped for the pawn's (SwordFightPawn.SameFall), as the sword cut already does.
+            Vector3 push = (dir * (metres * S.pushPerMetre * carry) + Vector3.up * (lift >= 0f ? lift : S.pushLift)) * SwordFightPawn.SameFall(target);
             // R671: a skill may keep its piece down for its own time (the knight's dive).
             target.TakeHit(push, down >= 0f ? down : S.knockdownSeconds, 0f, true);
             other.Fighter.StopCombat();

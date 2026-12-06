@@ -41,8 +41,11 @@ namespace ChessFight.PawnRush
         public float Flared { get; private set; }
         public float Risen { get; private set; }
 
+        Transform hall;   // R983: the hall's frame (BanquetShowKit.Watched)
+
         public void Configure(GrandBanquetHallDressing dressing)
         {
+            hall = dressing.transform;
             for (int i = 0; i < BanquetWaltz.Couples; i++)
                 foreach (var root in dressing.FindAll("BH couple " + (i + 1)))
                 {
@@ -130,6 +133,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
+            if (!BanquetShowKit.Watched(hall)) return;   // R983: seen only from in or near the hall
             double now = ObstacleClock.Now;
             float bar = (float)(now % (Bar * 1000.0)) / Bar, phase = bar - Mathf.Floor(bar);
             // up through beats 2 and 3, down on 1; the gown kicks out on 1

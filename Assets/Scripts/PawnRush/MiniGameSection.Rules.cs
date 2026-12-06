@@ -1,3 +1,4 @@
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -126,7 +127,9 @@ namespace ChessFight.PawnRush
 
         // Guidance's OnGUI draws it over the lane hint. The gather line goes to the whole team wherever its players
         // are (the ones behind are who the gate waits for); the countdown only to the ones in the room.
-        void RulesLine(float scale, bool inRoom)
+        // R1010 (the HUD canvas "A안 3차"): a glass box as wide as its words, a gold edge on its left, the words in gold,
+        // over the way line (s: HudGlass.Scale, the canvas's 720).
+        void RulesLine(float s, bool inRoom)
         {
             string words = null;
             if (gatherOn >= 0)
@@ -135,15 +138,16 @@ namespace ChessFight.PawnRush
             else if (inRoom && gateOpensIn >= 0f)
                 words = Loc.F("상대 팀이 먼저 통과했습니다 · {0}초 뒤 우리 문도 열립니다", Mathf.CeilToInt(gateOpensIn));
             if (words == null) return;
-            float width = Mathf.Min(620f * scale, Screen.width - 8f);
-            var rect = new Rect((Screen.width - width) * .5f, Screen.height - 176f * scale, width, 38f * scale);
-            GUI.color = new Color(.13f, .07f, .05f, .9f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, .78f, .35f, 1f);
-            GUI.DrawTexture(new Rect(rect.x, rect.y, 4f * scale, rect.height), Texture2D.whiteTexture);
+            float size = 15f * s, need = HudGlass.Width(words, HudGlass.Body, size, true) + 44f * s;
+            float width = Mathf.Min(need, Screen.width - 8f), h = 34f * s;
+            if (need > width) size *= width / need;
+            var box = new Rect((Screen.width - width) * .5f, Screen.height - 148f * s, width, h);
             GUI.color = Color.white;
-            directionStyle.fontSize = Mathf.RoundToInt(17f * scale);
-            GUI.Label(rect, words, directionStyle);
+            HudGlass.Shadow(box, s, 6f, 2f, .35f);
+            HudGlass.Box(box, s);
+            float line = Mathf.Max(1f, s);
+            HudGlass.Round(new Rect(box.x + line, box.y + line, 4f * s, h - 2f * line), HudGlass.Gold, 0f);
+            HudGlass.Text(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), words, HudGlass.Body, size, HudGlass.GoldText, TextAnchor.MiddleCenter, true);
         }
     }
 }

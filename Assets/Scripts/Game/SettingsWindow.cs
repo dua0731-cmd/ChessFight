@@ -49,6 +49,10 @@ namespace ChessFight.Game
         VisualElement root, tabsBox, subsBox, view, content, bar, thumb, layer;
         Label descTitle, descText, descNote, resetText;
         readonly List<Action> refreshers = new List<Action>();
+        // R1013: the open page's Info lines, read again every LiveEvery seconds.
+        readonly List<Action> live = new List<Action>();
+        const float LiveEvery = .5f;
+        float nextLive;
         // Built in Build, not as a field initializer: Unity refuses Screen calls in a constructor.
         List<Tab> tabs;
         float scroll;
@@ -124,10 +128,25 @@ namespace ChessFight.Game
         // R842: a line with one button that does something (튜토리얼 다시 하기). Run says whether it could; when it
         // could not, the description panel shows Refused.
         sealed class Act : Item { public string Button, Refused; public Func<bool> Run; }
+        // R1013: a line that only shows something (the play logs' state), read again twice a second while its page is open.
+        sealed class Info : Item { public Func<string> Text; }
 
         /// <summary>R842: starts the tutorial again from the lobby (set by the game's runtime, which knows the scene and the
         /// party); false when it cannot just now. Null: the line is not shown.</summary>
         public static Func<bool> TutorialReplay;
+
+        /// <summary>R1013: the play-log page (게임플레이 → 플레이 로그, Docs/Network/PLAY_LOGS.md) - set by the game's runtime
+        /// while NetworkRuntime.TestRules is on; null: no page (a release build). Sending: who takes this PC's logs now;
+        /// Taking: what this PC took during this run (while it collects); Folder: where they go.</summary>
+        public sealed class PlayLogHooks
+        {
+            public Func<string> Sending, Taking;
+            public Func<bool> OpenFolder;
+            public string Folder;
+        }
+        public static PlayLogHooks PlayLogs;
+        /// <summary>R1013: the switch "다른 플레이어 로그 받기" (kept on this PC; the runtime reads it every frame).</summary>
+        public const string PlayLogSwitch = "cflogs";
         sealed class MicTest : Item { }
 
         // The voice-activated threshold (R131): a slider whose rail also shows the live microphone level.
@@ -282,24 +301,32 @@ namespace ChessFight.Game
                 {
                     Label = "전체 품질", Drop = true, Options = () => GameSettings.Presets,
                     Desc = "그래픽 설정을 한 번에 조절합니다.",
-                    Get = () => GameSettings.Preset, Set = GameSettings.SetPreset, Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.PresetShown, Set = GameSettings.SetPreset, Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "그림자", Indent = true, Options = () => levels4, Desc = "그림자 품질을 설정합니다. 성능에 가장 큰 영향을 줍니다.",
-                    Get = () => GameSettings.Shadow, Set = v => GameSettings.SetGraphic("shadow", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.ShadowShown, Set = v => GameSettings.SetGraphic("shadow", v), Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "안티 에일리어싱", Indent = true, Options = () => new[] { "끔", "2x", "4x", "8x" },
                     Desc = "물체 가장자리의 계단 현상을 줄입니다.",
-                    Get = () => GameSettings.Antialias, Set = v => GameSettings.SetGraphic("aa", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.AntialiasShown, Set = v => GameSettings.SetGraphic("aa", v), Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "배경 디테일", Indent = true, Options = () => new[] { "낮음", "중간", "높음" },
                     Desc = "멀리 있는 배경의 디테일을 설정합니다.",
-                    Get = () => GameSettings.Detail, Set = v => GameSettings.SetGraphic("detail", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.DetailShown, Set = v => GameSettings.SetGraphic("detail", v), Reset = GameSettings.ResetGraphics,
+                },
+                // JY 2026-12-02: on its own, not part of the presets (GameSettings.AmbientOcclusion).
+                new Choice
+                {
+                    Label = "주변 그림자", Indent = true, Options = () => OffOn,
+                    Desc = "물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.",
+                    Get = () => GameSettings.AmbientOcclusion ? 1 : 0, Set = v => GameSettings.SetAmbientOcclusion(v == 1),
+                    Reset = GameSettings.ResetAmbientOcclusion,
                 },
                 Switch("bloom", "빛 번짐", true, "밝은 빛 주변에 빛 번짐 효과를 적용합니다.", indent: true),
                 // R792: on its own, not part of the presets (GameSettings.RenderScale).
@@ -311,7 +338,7 @@ namespace ChessFight.Game
                 },
             };
 
-            return new List<Tab>
+            var schema = new List<Tab>
             {
                 new Tab { Name = "화면", Pages = new[]
                 {
@@ -482,6 +509,43 @@ namespace ChessFight.Game
                     } },
                 } },
             };
+            // R1013: test builds only - the last page of 게임플레이.
+            var play = PlayLogs != null ? schema.Find(t => t.Name == "게임플레이") : null;
+            if (play != null) play.Pages = new List<Page>(play.Pages) { PlayLogPage(PlayLogs) }.ToArray();
+            return schema;
+        }
+
+        // R1013 (Docs/Network/PLAY_LOGS.md): this PC's logs go by themselves to anyone in the same party, match or practice
+        // yard who turned the switch on; with it on, this PC takes everyone's.
+        static Page PlayLogPage(PlayLogHooks hooks)
+        {
+            Func<bool> taking = () => GameSettings.Bool(PlayLogSwitch, false);
+            return new Page { Name = "플레이 로그", Sections = new[]
+            {
+                new Section { Title = "플레이 로그", Note = "시험 빌드에만 있는 항목입니다", Items = new Item[]
+                {
+                    new Info
+                    {
+                        Label = "내 로그를 받는 사람",
+                        Desc = "같은 파티 · 경기 · 연습장에서 \"다른 플레이어 로그 받기\"를 켠 플레이어에게 이 PC의 플레이 로그가 자동으로 전송됩니다.",
+                        Text = () => hooks.Sending != null ? hooks.Sending() : "",
+                    },
+                    Switch(PlayLogSwitch, "다른 플레이어 로그 받기", false,
+                           "같은 파티 · 경기 · 연습장에 있는 다른 플레이어의 플레이 로그(Player.log와 폰 러쉬 구간 기록)를 이 PC로 받습니다. 받은 로그는 플레이어별 폴더에 저장됩니다."),
+                    ShownWhen(new Info
+                    {
+                        Label = "받은 로그", Indent = true, Desc = "이번 실행에서 로그를 보낸 플레이어 수와 받은 양입니다.",
+                        Text = () => hooks.Taking != null ? hooks.Taking() : "",
+                    }, taking),
+                    ShownWhen(new Act
+                    {
+                        Label = "받은 로그 폴더", Button = "열기", Indent = true, Note = hooks.Folder,
+                        Desc = "플레이어별 로그가 저장된 폴더를 엽니다.",
+                        Refused = "폴더를 열 수 없습니다.",
+                        Run = () => hooks.OpenFolder != null && hooks.OpenFolder(),
+                    }, taking),
+                } },
+            } };
         }
 
         // ---------- building ----------
@@ -613,6 +677,7 @@ namespace ChessFight.Game
             if (content == null) return;
             content.Clear();
             refreshers.Clear();
+            live.Clear();
             var page = tabs[tabIndex].Pages[pageIndex];
             // R747: every name, title and description below goes through Loc.T as it is drawn, so the whole window
             // follows the string table without each line in Schema being wrapped (the Korean stays the key).
@@ -672,6 +737,7 @@ namespace ChessFight.Game
                 case Slide s: SlideLine(val, s); break;
                 case Keys k: KeysLine(val, k); break;
                 case Act a: ActLine(val, a); break;
+                case Info i: InfoLine(val, i); break;
                 case MicTest _: MicLine(val); break;
                 case Gate _: GateLine(val); break;
             }
@@ -955,6 +1021,13 @@ namespace ChessFight.Game
             box.Add(button);
         }
 
+        // R1013: text only, kept fresh by Update while the page is open (`live`).
+        void InfoLine(VisualElement val, Info info)
+        {
+            var text = Add(val, "s2-info", info.Text != null ? info.Text() : "");
+            if (info.Text != null) live.Add(() => text.text = info.Text());
+        }
+
         void KeysLine(VisualElement val, Keys k)
         {
             var box = Add(val, "s2-keys");
@@ -1107,6 +1180,11 @@ namespace ChessFight.Game
         void Update()
         {
             if (builtIn != Loc.Lang) { Rebuild(); return; }
+            if (live.Count > 0 && Time.unscaledTime >= nextLive)
+            {
+                nextLive = Time.unscaledTime + LiveEvery;
+                foreach (var line in live) line();
+            }
             ReadMic();
             if (waitingKey != null)
             {

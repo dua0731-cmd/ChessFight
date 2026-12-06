@@ -85,8 +85,58 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>The colours of the side a piece is on as the viewer sees it: teal for mine and my side's, red for the
-        /// other side's (the pawn's own colours: it has none of its own).</summary>
-        public Palette SideColors(RagdollPawn pawn) => SideOf(pawn) == Side.Enemy ? enemy : ally;
+        /// other side's (the pawn's own colours: it has none of its own). R996: a dressed team's paint (ivory, ebony) on
+        /// every screen, red only where a player of the other team watches (<see cref="Threat"/>).</summary>
+        public Palette SideColors(RagdollPawn pawn)
+        {
+            var dress = DressOf(pawn);
+            if (dress != null) return Threat(pawn) ? enemy : dress.Value.paint;
+            return SideOf(pawn) == Side.Enemy ? enemy : ally;
+        }
+
+        // ---------------------------------------------------------------- team dress (R996, Pawn Rush)
+
+        /// <summary>
+        /// R996 (Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md, 사용자 12-03 "확인 유니티에 적용 시켜"): what a team's
+        /// skill things are made of, the same on every screen - white in ivory paint and polished silver, black in ebony
+        /// paint and polished gold, a gold line round its edges so it reads on a dark floor. Only a warning aimed at the
+        /// person at this PC (<see cref="Threat"/>) gets the red rim and sliding stripes on top. Set by a mode that dresses
+        /// its skills by team (Pawn Rush's board look); unset, every colour is read for the viewer as before (Sword Fight).
+        /// </summary>
+        public struct TeamDress
+        {
+            /// <summary>Matte paint; its ink is the edge a prop, a puff or a ring is drawn with.</summary>
+            public Palette paint;
+            /// <summary>Polished metal: trims, hinges, threads, glints.</summary>
+            public Palette metal;
+            /// <summary>A floor mark's frame: a band of the paint just inside the ink, a thin line of the metal inside it.</summary>
+            public Color band, line;
+            /// <summary>A floor mark's ink (navy; the black team's gold, the line that keeps it apart from a dark floor).</summary>
+            public Color ink;
+            /// <summary>A ribbon's core (the white team's white, the black team's ebony).</summary>
+            public Color core;
+        }
+
+        /// <summary>The two teams' dress (null: not dressed, the colours are read for the viewer).</summary>
+        public TeamDress? whiteDress, blackDress;
+
+        /// <summary>The dress of the team a piece is on, or null (no dress set, or a piece of no team - the test bed's
+        /// dummies - keeps the look it had; the tutorial's and the practice yard's players and bots are on teams).</summary>
+        public TeamDress? DressOf(RagdollPawn pawn) => pawn == null ? null : DressOf(pawn.Team);
+
+        public TeamDress? DressOf(int team) => team == Teams.White ? whiteDress : team == Teams.Black ? blackDress : null;
+
+        /// <summary>The person at this PC (null: nobody's piece - a spectator, a film).</summary>
+        public RagdollPawn Viewer => viewer != null ? viewer() : null;
+
+        /// <summary>A dressed piece's skill as seen by a player of the other team: the one screen where its warnings wear the
+        /// red rim and sliding stripes. A spectator, a team mate and the piece itself never see them.</summary>
+        public bool Threat(RagdollPawn owner)
+        {
+            if (owner == null || DressOf(owner) == null) return false;
+            var v = Viewer;
+            return v != null && v != owner && v.Team != Teams.None && v.Team != owner.Team;
+        }
 
         /// <summary>A piece's own colours; the pawn wears its side's.</summary>
         public Palette PieceColors(RagdollPawn pawn)
@@ -771,6 +821,10 @@ namespace ChessFight.RagdollLab
             /// round its silhouette (black: none).</summary>
             public float fade = 1f, rimPower = 2.4f;
             public Color rim = Color.black;
+            /// <summary>R996 (the board look): how strong its highlight is (1: as its metal says). A big flat prop lying on
+            /// the floor (the holy water) sits in the sun's crisp highlight all at once from some angles and would go white
+            /// all over, its team's colour lost: it takes a little.</summary>
+            public float spec = 1f;
             // The board look (R125): glossy (Skill Gloss): polished metal from the palette, or a slab's sides in their
             // own colour (the course's pads on their blocks).
             public readonly bool board;
@@ -812,7 +866,7 @@ namespace ChessFight.RagdollLab
                 if (board)
                 {
                     bf.SetFloat("_Metal", colors.metal);
-                    bf.SetColor("_Spec", colors.metal > 0.5f ? new Color(1.45f, 1.42f, 1.32f) : new Color(0.75f, 0.75f, 0.72f));
+                    bf.SetColor("_Spec", (colors.metal > 0.5f ? new Color(1.45f, 1.42f, 1.32f) : new Color(0.75f, 0.75f, 0.72f)) * spec);
                     bf.SetFloat("_Gloss", colors.metal > 0.5f ? 60f : 38f);
                     bf.SetFloat("_Ink", 0.1f);
                     bf.SetColor("_InkColor", colors.ink);
@@ -1043,6 +1097,20 @@ namespace ChessFight.RagdollLab
         /// </summary>
         void BoardWarn(Tile t, RagdollPawn caster, float strength, float flash, Palette? fillOverride)
         {
+            // R996: a dressed team's warning is its own paint (ivory, ebony) framed by a band of it and a line of its metal,
+            // the same on every screen; the red rim and stripes go on top only where it is aimed at me (BoardSide).
+            var dress = DressOf(caster);
+            if (dress != null)
+            {
+                TeamPad(t, dress.Value, Mathf.Lerp(0.9f, 1f, strength));
+                t.thickScale = Mathf.Lerp(0.45f, 1f, strength);
+                t.ink = A(dress.Value.ink, Mathf.Lerp(0.65f, 1f, strength));
+                BoardSide(t, caster, strength);
+                Charging(t, dress.Value.metal, caster, strength, flash);
+                t.flash = flash;
+                t.Apply();
+                return;
+            }
             bool pawn = caster != null && caster.Piece == PieceKind.Pawn && fillOverride == null;
             var p = fillOverride ?? (pawn ? boardTile : PieceColors(caster));
             t.fill = A(p.main, Mathf.Lerp(0.9f, 1f, strength));
@@ -1073,6 +1141,9 @@ namespace ChessFight.RagdollLab
             t.dotStep = 0.1f;
             var side = SideOf(caster);
             Color neon = side == Side.Enemy ? enemy.main : side == Side.Ally ? allyRim : p.light;
+            // R996: a dressed team's tube glows in its metal's light (silver-white, warm gold), red only aimed at me.
+            var dress = DressOf(caster);
+            if (dress != null) neon = Threat(caster) ? enemy.main : dress.Value.metal.light;
             neon = new Color(neon.r * 1.25f, neon.g * 1.25f, neon.b * 1.25f, Mathf.Max(flash, Mathf.Lerp(0.3f, 0.9f, k)));
             t.glow = neon;
             t.glowWidth = 0.12f;
@@ -1082,12 +1153,83 @@ namespace ChessFight.RagdollLab
         /// a thick mauve rim and sliding mauve stripes for the other side's.</summary>
         public void BoardSide(Tile t, RagdollPawn owner, float strength = 1f)
         {
+            // R996: a dressed team's frame - a band of its paint and the line of its metal (set by TeamPad) - on every
+            // screen; aimed at me, the thick red rim and the red stripes sliding over the team's paint instead.
+            var dress = DressOf(owner);
+            if (dress != null)
+            {
+                var d = dress.Value;
+                bool threat = Threat(owner);
+                t.baseColor = d.paint.deep;
+                t.rim = A(threat ? enemy.main : d.band, Mathf.Lerp(0.7f, 1f, strength));
+                t.rimWidth = threat ? 0.13f : 0.07f;
+                t.stripe = threat ? A(enemy.main, 0.5f * strength) : Color.clear;
+                t.stripePhase = Clock * 0.5f;
+                return;
+            }
             var side = SideOf(owner);
             t.baseColor = side == Side.Enemy ? enemy.deep : boardBase;
             t.rim = side == Side.Enemy ? A(enemy.main, Mathf.Lerp(0.7f, 1f, strength)) : side == Side.Ally ? A(allyRim, Mathf.Lerp(0.7f, 1f, strength)) : Color.clear;
             t.rimWidth = side == Side.Enemy ? 0.13f : 0.07f;
             t.stripe = side == Side.Enemy ? A(enemy.main, 0.5f * strength) : Color.clear;
             t.stripePhase = Clock * 0.5f;
+        }
+
+        /// <summary>
+        /// R996: paint a pad in a team's dress: its paint (see-through on the floor, as every warning), no polish, the line
+        /// of its metal inside the band <see cref="BoardSide"/> puts round it, the team's ink. <paramref name="cover"/>: how
+        /// solid its fill is (0..1).
+        /// </summary>
+        public void TeamPad(Tile t, TeamDress d, float cover = 1f)
+        {
+            t.fill = A(d.paint.main, cover);
+            t.metal = 0f;
+            t.bevel = A(d.line, 0.95f);
+            t.bevelWidth = 0.035f;
+            t.ink = A(d.ink, 1f);
+            t.inkWidth = 0.035f;
+            t.core = Color.clear;
+            t.chevron = Color.clear;
+        }
+
+        /// <summary>
+        /// R996: a little four-point glint popping out facing the eye (Skill Tile Board's glint shape): it swells past its
+        /// size in the first third of <paramref name="life"/>, turns a little and shrinks away. <paramref name="follow"/>
+        /// moves it with a thing that moves (null: it stays at <paramref name="at"/>).
+        /// </summary>
+        public void Glint(Vector3 at, float size, Palette metal, float delay = 0f, float life = 0.42f, Func<Vector3> follow = null)
+        {
+            if (!Board) return;
+            var t = new Tile(this, "Glint");
+            float turn0 = Random.Range(-25f, 25f), spin = Random.Range(30f, 70f) * (Random.value < 0.5f ? -1f : 1f);
+            var f = Run(delay + life, (fx, d) =>
+            {
+                float age = fx.age - delay;
+                if (age < 0f) { t.Hide(); return true; }
+                float k = Mathf.Clamp01(age / life);
+                float s = k < 0.3f ? EaseOutBack(k / 0.3f) : 1f - EaseIn((k - 0.3f) / 0.7f);
+                Vector3 p = follow != null ? follow() : at;
+                Vector3 toEye = Eye - p;
+                Vector3 up = Quaternion.AngleAxis(turn0 + spin * k, toEye) * Vector3.up;
+                t.Facing(p, toEye, Vector2.one * Mathf.Max(0.002f, size * s), up);
+                t.thick = 0f;
+                t.shadow = 0f;
+                t.shape = 5f;
+                t.fill = A(metal.light, 1f);
+                t.core = A(Color.white, 1f);
+                t.coreWidth = 0f;
+                t.metal = 0f;
+                t.ink = A(metal.deep, 1f);
+                t.inkWidth = Mathf.Max(0.006f, size * 0.07f);
+                t.rim = Color.clear;
+                t.stripe = Color.clear;
+                t.bevel = Color.clear;
+                t.glow = Color.clear;
+                t.fade = 1f;
+                t.Apply();
+                return true;
+            });
+            f.tiles.Add(t);
         }
 
         /// <summary>Squares of the board along a flat line from <paramref name="from"/>, each on the floor under it.</summary>
@@ -1247,10 +1389,11 @@ namespace ChessFight.RagdollLab
         /// A C half ring flung the way a piece flies (design A's shove: a 140° sector of a flat ring, white core, the
         /// hitter's colour, ink): radius 0.5 → 1.1 at f3 → 1 at f6 of <paramref name="radius"/>, then eaten away from
         /// its tail over eight frames. <paramref name="dir"/> is the way it opens (the push); <paramref name="tilt"/> tips
-        /// it down (degrees).
+        /// it down (degrees); <paramref name="core"/> its core (white unless given: R996, a team's).
         /// </summary>
-        public void HalfRing(Vector3 at, Vector3 dir, Palette p, float radius, float band = 0.18f, float tilt = 0f)
+        public void HalfRing(Vector3 at, Vector3 dir, Palette p, float radius, float band = 0.18f, float tilt = 0f, Color? core = null)
         {
+            Color coreColor = core ?? Color.white;
             dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward;
             Vector3 flat = FlatDir(dir, Vector3.forward);
             // The ring stands across the push (the quad faces it) and only 140° of it shows, arching over the top. The
@@ -1274,7 +1417,7 @@ namespace ChessFight.RagdollLab
                 t.inner = Mathf.Clamp01(1f - band / Mathf.Max(0.05f, r));
                 t.fill = A(p.main, 1f);
                 t.metal = p.metal;
-                t.core = A(Color.white, 1f);
+                t.core = A(coreColor, 1f);
                 t.coreWidth = Mathf.Min(0.04f, band * 0.25f);
                 t.ink = A(p.ink, 1f);
                 t.inkWidth = 0.035f;

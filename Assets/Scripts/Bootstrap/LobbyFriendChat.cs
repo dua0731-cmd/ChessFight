@@ -64,7 +64,7 @@ namespace ChessFight.Game
                 if (chat != null)
                 {
                     chat.Heard += OnHeard;
-                    window?.Connect(chat.Book, id => session.RealName(id), StateOf, chat.Send);
+                    window?.Connect(chat.Book, id => session.RealName(id), StateOf, chat.Send, PresenceOf);
                 }
                 drawnVersion = -1;
             }
@@ -72,8 +72,9 @@ namespace ChessFight.Game
             hud.FriendChatAvailable = usable;
             if (window != null)
             {
-                window.Allowed = usable && hud.Tab == LobbyTab.Play;
+                window.Allowed = usable && hud.Tab == LobbyTab.Play && !hud.ModeSelectOpen;   // R1009: not over the mode screen
                 window.BesideFriends = hud.FriendsOpen;
+                window.BottomGap = hud.SideCardsBottom;   // R999: end over the mode and size plates
                 hud.ChattingWith = window.Friend;
             }
             if (chat == null) return;
@@ -94,9 +95,13 @@ namespace ChessFight.Game
             if (!presence.TryGetValue(id, out var friend)) return "";
             if (friend.Presence == FriendPresence.InGame)
                 return string.IsNullOrEmpty(friend.Detail) ? Loc.T("이 게임 중") : Loc.T("이 게임 중") + " · " + friend.Detail;
-            return friend.Presence == FriendPresence.Offline ? Loc.T("오프라인 · 다음에 접속하면 받아요")
-                 : friend.Presence == FriendPresence.Away ? Loc.T("자리 비움 · Steam 채팅으로 받아요") : Loc.T("Steam 온라인 · Steam 채팅으로 받아요");
+            // R999: the presence alone - how the line reaches them is said once, in the empty conversation.
+            return friend.Presence == FriendPresence.Offline ? Loc.T("오프라인")
+                 : friend.Presence == FriendPresence.Away ? Loc.T("자리 비움") : Loc.T("Steam 온라인");
         }
+
+        // For the window's avatar tone and presence dot (R999).
+        FriendPresence PresenceOf(ulong id) => presence.TryGetValue(id, out var friend) ? friend.Presence : FriendPresence.Online;
 
         // A friend's line with their window shut: a notice with its start (the name as streamer mode allows, R792).
         void OnHeard(FriendChatLine line)

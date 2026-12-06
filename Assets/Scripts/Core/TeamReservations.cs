@@ -94,11 +94,63 @@ namespace ChessFight.Network
             if (members.Any(id => Find(id) != null)) return false;
             int a = Used(0), b = Used(1), team = requestedTeam >= 0 ? requestedTeam : a <= b ? 0 : 1;
             if (requestedTeam < 0 && Used(team) + members.Length > Size) team = 1 - team;
-            if (Used(team) + members.Length > Size) return false;
+            if (Used(team) + members.Length > Size)
+            {
+                // R1011: a room that may move whole groups across makes room on one side that way.
+                List<Group> moving;
+                if (requestedTeam >= 0 || !Rebalance || !Room(members.Length, out team, out moving)) return false;
+                foreach (var g in moving) g.Team = 1 - team;
+            }
             result = new Group { Leader = leader, Party = party, Ticket = ticket,
                 Members = (ulong[])members.Clone(), Team = team, Deadline = now + 25 };
             groups.Add(result);
             return true;
+        }
+
+        // R1011 (gap D of the 12-05 matchmaking load simulation; the user: "규칙을 안바꾸는 개선을 해주고"): a room found
+        // by random matching (SteamSession sets this, never for a room a player made, whose sides are the players' own
+        // pick) may move whole groups - a party is never split (HANDOFF rule 8) - from one side to the other when a new
+        // party fits neither side as it stands but both sides together have the seats. [3+2] v [1+1+1+1+1] at six a side
+        // used to turn every party of two away; one of the five moves over and the two sit down. Before the start
+        // only: the books hold the waiting room, and a started match seats nobody new this way (R538).
+        public bool Rebalance;
+
+        // The side a party of `count` can sit on once the groups in `moving` (all on that side) go to the other one;
+        // the fewest groups move, then the fewest people. False when no such move exists.
+        bool Room(int count, out int team, out List<Group> moving)
+        {
+            team = -1; moving = null;
+            int bestGroups = int.MaxValue, bestPeople = int.MaxValue;
+            for (int side = 0; side < 2; side++)
+            {
+                var mine = groups.Where(g => g.Team == side).ToList();
+                if (mine.Count > 16) continue;   // never: a side seats at most TeamSize people
+                int least = Used(side) + count - Size, most = Size - Used(1 - side);
+                if (least <= 0 || least > most) continue;
+                for (int mask = 1; mask < 1 << mine.Count; mask++)
+                {
+                    int people = 0, picked = 0;
+                    for (int i = 0; i < mine.Count; i++)
+                        if ((mask & (1 << i)) != 0) { people += mine[i].Members.Length; picked++; }
+                    if (people < least || people > most) continue;
+                    if (picked > bestGroups || (picked == bestGroups && people >= bestPeople)) continue;
+                    bestGroups = picked; bestPeople = people; team = side;
+                    moving = mine.Where((g, i) => (mask & (1 << i)) != 0).ToList();
+                }
+            }
+            return moving != null;
+        }
+
+        // R1011: the largest party this room can still seat whole, moving groups across when it may (Rebalance) -
+        // room data "fit", what a search compares with its party's size (SteamSession.Search). 0 when full.
+        public int MostThatFits
+        {
+            get
+            {
+                for (int count = Size; count >= 1; count--)
+                    if (Used(0) + count <= Size || Used(1) + count <= Size || (Rebalance && Room(count, out _, out _))) return count;
+                return 0;
+            }
         }
 
         // Before the start: a group whose people never all came is released whole and starts its

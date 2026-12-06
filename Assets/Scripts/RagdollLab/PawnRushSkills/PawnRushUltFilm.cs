@@ -68,6 +68,9 @@ namespace ChessFight.RagdollLab
                 Status = "done (no P1)";
                 yield break;
             }
+            // R997: this film turns the lab camera itself (SetView, SetLook), which the match camera of the bed's match
+            // feel would override.
+            bed.matchFeel = false;
             Application.runInBackground = true;
             width = w;
             height = h;

@@ -79,6 +79,10 @@ namespace ChessFight.RagdollLab.Editor
                 string folder = Arg("-fxOut", "Logs/FxSheets");
                 PawnRushFxSheet.Note = Arg("-fxNote", "");
                 PawnRushFxSheet.Bare = Array.IndexOf(Environment.GetCommandLineArgs(), "-fxClean") >= 0;
+                // R996: -fxTeam white|black (P1's team), -fxView self|enemy|spectator (whose screen the effects draw for).
+                string team = Arg("-fxTeam", "").ToLowerInvariant();
+                PawnRushFxSheet.CasterTeam = team == "white" ? 0 : team == "black" ? 1 : -1;
+                PawnRushFxSheet.ViewAs = Arg("-fxView", "self").ToLowerInvariant();
                 PawnRushFxSheet.Begin(folder, Arg("-fxShots", "set3"), () =>
                 {
                     SessionState.SetBool(ExitKey, true);

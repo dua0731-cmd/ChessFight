@@ -112,7 +112,19 @@ namespace ChessFight.RagdollLab
             // glide, an enemy shoved off his way, the stop.
             { "BishopSlideAim", 0.5f }, { "BishopSlideCancel", 0.45f }, { "BishopSlide", 0.85f }, { "BishopSlideHit", 0.75f },
             { "BishopSlideStop", 0.55f },
+            // 12-06 (사용자 "판이 떨어지는 효과 … 사운드를 넣어줘" → 예고 · 떨어지는 순간): the board's ghost passes
+            // (SwordFightMatch.Board HearBoard), once per pass on every screen, centred on its squares
+            // (ArtSource/SwordFight/BoardDropSfx: ElevenLabs takes, the user picks by ear).
+            // 12-06 "wc3 dc2 해서 사운드를 좀 크게": the effects volume tops a Level out at 1.25 (the default 0.8 × 1.25 = 1),
+            // so past that they are louder clips (Hotter).
+            { "BoardWarn", 1.25f }, { "BoardDrop", 1.25f },
         };
+
+        /// <summary>12-06: clips matched louder than the others' −21 dB, in dB (Prepare; the peak limit still holds). The
+        /// board's warning and drop (user: "사운드를 좀 크게"): both takes are dense (peaks 6.5 and 9.4 dB over their
+        /// loudest 0.3 s), so +6 dB leaves them headroom. Then "판 금이 가는 사운드 더 크게": the drop's crack +10 dB
+        /// (its peak then at about −1.6 dB, just under the limit: the most it can go).</summary>
+        static readonly Dictionary<string, float> Hotter = new Dictionary<string, float> { { "BoardWarn", 6f }, { "BoardDrop", 10f } };
 
         /// <summary>Moments that play another moment's clip (10-28): the king's landing hit is his counter's hit, his fall
         /// when the sword is cut out is his whiff (the gold falling from the blade) - one family of sounds for the king.</summary>
@@ -392,7 +404,8 @@ namespace ChessFight.RagdollLab
                 if (i >= win - 1) best = Math.Max(best, sum);
             }
             float rms = (float)Math.Sqrt(best / Math.Max(1, win * ch));
-            float gain = Mathf.Min(8f, Mathf.Pow(10f, -21f / 20f) / Mathf.Max(1e-5f, rms), 0.98f / top);
+            float target = -21f + (Hotter.TryGetValue(clip.name, out float hot) ? hot : 0f);
+            float gain = Mathf.Min(8f, Mathf.Pow(10f, target / 20f) / Mathf.Max(1e-5f, rms), 0.98f / top);
             int fade = Mathf.Min(count, rate * 3 / 100);
             for (int i = 0; i < count; i++)
             {

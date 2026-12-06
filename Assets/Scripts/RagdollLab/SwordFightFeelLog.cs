@@ -36,9 +36,50 @@ namespace ChessFight.RagdollLab
 
         void OnFx(SfFxEvent e)
         {
-            if (!measuring || e.kind != SfFxKind.SwordBlocked) return;
+            if (!measuring) return;
+            Note("스킬 순간 " + e.kind);
+            if (e.kind != SfFxKind.SwordBlocked) return;
             if (e.by != null && IsLocal(e.by.Pawn)) SwordFeelStats.MyBlocked++;
             if (e.target != null && IsLocal(e.target)) SwordFeelStats.BlockedOnMe++;
+        }
+
+        // R983 (the 11-24 and 12-01 build tests: 3 to 7 frames over 0.1 s a match, up to 0.79 s, and nothing said when):
+        // each such frame while the match is played is a line in Player.log, as Pawn Rush writes its own (SectionPlaytest,
+        // "[끊김]"): when in the match, and what this screen saw in the second before it - hits, the skills' moments - each
+        // marked '첫' the first time in the match (a stop at a first use is a first-use cost: an effect, a sound, a shader).
+        const int MaxHitchLines = 40;
+        int hitchLines, lastMyHits, lastHitsOnMe, lastCuts;
+        readonly List<(float at, string what)> recent = new List<(float at, string what)>();
+        readonly HashSet<string> seenOnce = new HashSet<string>();
+
+        void Note(string what)
+        {
+            recent.Add((Time.unscaledTime, seenOnce.Add(what) ? "첫 " + what : what));
+            if (recent.Count > 32) recent.RemoveAt(0);
+        }
+
+        static int CutsSeen() =>
+            SwordFeelStats.CutsKnown + SwordFeelStats.CutsByStrike + SwordFeelStats.CutsByNearest + SwordFeelStats.CutsWithout;
+
+        void NoteHitches()
+        {
+            if (SwordFeelStats.MyHits > lastMyHits) Note("내 맞힘");
+            if (SwordFeelStats.HitsOnMe > lastHitsOnMe) Note("맞음");
+            int cuts = CutsSeen();
+            if (cuts > lastCuts && SwordFeelStats.MyHits == lastMyHits && SwordFeelStats.HitsOnMe == lastHitsOnMe) Note("다른 기물끼리 타격");
+            lastMyHits = SwordFeelStats.MyHits;
+            lastHitsOnMe = SwordFeelStats.HitsOnMe;
+            lastCuts = cuts;
+            float dt = Time.unscaledDeltaTime, now = Time.unscaledTime;
+            if (dt <= .1f || hitchLines >= MaxHitchLines) return;
+            hitchLines++;
+            // The long frame began at now - dt: what was noted from a second before it, up to its own frame.
+            var before = new List<string>();
+            foreach (var (at, what) in recent)
+                if (at >= now - dt - 1f) before.Add(what);
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[끊김] {0:0.00}초 멈춤 | 소드 파이트 | 경기 {1:0.0}초 | 바로 앞 1초: {2}",
+                dt, now - startedAt, before.Count > 0 ? string.Join(" · ", before) : "없음"));
+            if (hitchLines == MaxHitchLines) Debug.Log("[끊김] 이 판은 " + MaxHitchLines + "번을 넘어 더 적지 않습니다.");
         }
 
         bool IsLocal(RagdollPawn pawn) => game != null && game.Local != null && pawn == game.Local.Pawn;
@@ -56,6 +97,7 @@ namespace ChessFight.RagdollLab
             }
             if (!measuring) return;
             frames.Add(Time.unscaledDeltaTime);
+            NoteHitches();
             lastSeenAt = Time.unscaledTime;
             if (Time.unscaledTime >= sampleAt + 1f || peakPeople + peakBots == 0)
             {

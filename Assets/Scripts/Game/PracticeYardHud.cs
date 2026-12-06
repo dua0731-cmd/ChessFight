@@ -9,7 +9,8 @@ namespace ChessFight.Game
     // "오른쪽에서 연습장에서 할 것이랑 밑에 조작키 가이드 지워주고 UI배치를 모던하게 다시 해"). Nothing stands on the
     // screen all the time any more: no list of things to do, no row of keys. What is there comes when it has something
     // to say and goes again, all of it down the middle of the screen, on dark glass with a hairline edge:
-    //   top     the matching card (only in a matching): the mode, "상대를 찾는 중", the clock, [로비로] and [매칭 취소];
+    //   top     the matching card (only in a matching; R1007: the lobby's own matching card) - the turning gold ring,
+    //           "상대를 찾는 중" over the time, the mode in a pill; no buttons (R909);
     //   bottom  the status card - one thing at a time: the flying lesson's step, the chess game's turn, the keyboard's
     //           tune, the clone loop's recording - a small gold label, a line of words, a thin line of progress;
     //           over it a short notice (a pill: "[F] 키를 눌러 독수리에 올라타세요", "체크메이트!") for a few seconds;
@@ -46,9 +47,10 @@ namespace ChessFight.Game
         bool askOn;
         float askShown;
         int askCount;
-        Label kicker, title, clock, toastText, holdLabel, statusKicker, statusWords;
-        VisualElement matchTab, matchBadge;
-        int matchTheme;
+        Label title, clock, modePill, toastText, holdLabel, statusKicker, statusWords;
+        VisualElement spinner, doneMark;
+        bool matchShown, matchFound;
+        float spin;
         bool taking, built, statusOn, toastOn;
         float noticeUntil = -1f, statusShown, toastShown;
 
@@ -79,50 +81,77 @@ namespace ChessFight.Game
             root.pickingMode = PickingMode.Ignore;
             root.style.unityFont = RuntimePanels.BodyFont;
 
-            // Top middle: the matching card (only in a matching) - R907 (user 11-28, with a drawing of a tab hanging from
-            // the screen's top edge: "오버워치처럼 코팅이 되어 있으며", "체스랑 잘 어울렸으면", picked the ebony one, "양
-            // 사이드에 폰은 지워주고 A로 하자"): a strip of ivory and ebony squares along the screen's top edge, and from it
-            // an ebony tab hangs, lacquered (lighter at the top, a gloss over its upper half), its lower edge coming in to a
-            // rounded point with a band of chess squares along it, a gold rim. On it: the mode, the clock (large), "상대를
-            // 찾는 중". Drawn with Painter2D (MatchTab), plain elements.
-            // R909 (user 11-28, with the lobby's mode badges: "매칭 시안을 첫번 째 사진이랑 엮어서 폰 러쉬는 폰 러쉬 소드
-            // 파이트는 소드파이트 만에 것으로", "위에 상단 줄이랑 로비로 매칭 취소는 지워줘", then "B안"): the strip along the
-            // screen's edge and the two chips are gone (the Esc menu's 나가기 is the way back); the mode's own badge (the
-            // lobby's Menu/ModeIcon_*) sits in the tab on the left, the words on the right (the mode over the clock and
-            // "상대를 찾는 중"), and the tab takes the mode's colours: Pawn Rush warm brown lacquer with gold, Sword Fight
-            // charcoal with silver (MatchTab.Theme).
+            // Top middle: the matching card (only in a matching). R907 hung an ebony lacquered tab here and R909 put the
+            // mode's badge and colours in it; R1007 (user 12-05: "매칭 중 연습장을 갔을 때 위에 상단에 나오는 UI를 로비랑
+            // 관련 되게", picked draft A, "폰러쉬 소드 파이트 해") takes the lobby's own matching card (NetworkHud's busy card,
+            // bottom right there) up here instead, so the card seen in the lobby is the card that comes along: the smoked
+            // glass with the thin gold edge (GlassPlate, drawn as the lobby draws it), the gold ring turning (a gold tick
+            // once a match is found), "상대를 찾는 중" in the title face over the time, and the mode - 폰 러쉬 or 소드
+            // 파이트 - in a small gold-edged pill like the lobby's mode badges. No buttons on it (R909: the Esc menu leaves).
+            // The lobby's HUD is laid out at 1280 x 720 and this one at 1920 x 1080: every size here is the lobby's x Lobby.
             var top = Layer(root);
-            top.style.top = 0; top.style.left = 0; top.style.right = 0;
+            top.style.top = 16 * Lobby; top.style.left = 0; top.style.right = 0;
             top.style.alignItems = Align.Center;
             matchCard = new VisualElement { pickingMode = PickingMode.Ignore };
-            matchCard.style.width = Length.Percent(100);
+            matchCard.style.width = 400 * Lobby;
+            matchCard.style.flexDirection = FlexDirection.Row;
             matchCard.style.alignItems = Align.Center;
+            matchCard.style.paddingLeft = 16 * Lobby; matchCard.style.paddingRight = 16 * Lobby;
+            matchCard.style.paddingTop = 12 * Lobby; matchCard.style.paddingBottom = 12 * Lobby;
+            GlassPlate.On(matchCard, 12f * Lobby).Line = Lobby;
+            // R1007 (2) (user, a picture: "살짝 로비에 있는 색이랑 달라 이건 더 투명하잖아"): in the lobby the card sits on the
+            // screen's right and bottom shades (scrim-right, scrim-bottom - its floor colour at about .5 and .6, some .75
+            // together), so its glass reads darker there; up here over the bright sky it read thin. The same shade under
+            // the glass, inside the card's own rounded edge.
+            matchCard.style.backgroundColor = new Color(16 / 255f, 12 / 255f, 9 / 255f, .75f);
+            Round(matchCard, 12f * Lobby);
             top.Add(matchCard);
-            matchTab = new VisualElement { pickingMode = PickingMode.Ignore };
-            matchTab.style.width = MatchTab.Width; matchTab.style.height = MatchTab.Height;
-            matchTab.style.flexDirection = FlexDirection.Row;
-            matchTab.style.alignItems = Align.FlexStart;
-            matchTab.style.justifyContent = Justify.Center;
-            matchTab.style.paddingTop = 8;
-            matchTab.generateVisualContent += context => MatchTab.DrawTab(context, matchTheme);
-            matchCard.Add(matchTab);
-            matchBadge = new VisualElement { pickingMode = PickingMode.Ignore };
-            matchBadge.style.width = MatchTab.Badge; matchBadge.style.height = MatchTab.Badge;
-            matchBadge.style.marginRight = 14;
-            matchTab.Add(matchBadge);
+            // The lobby's spinner (.spinner): a ring, faint, its top quarter bright; turned in Update.
+            spinner = new VisualElement { pickingMode = PickingMode.Ignore };
+            spinner.style.width = 26 * Lobby; spinner.style.height = 26 * Lobby;
+            spinner.style.flexShrink = 0;
+            spinner.style.marginRight = 12 * Lobby;
+            float ring = 4 * Lobby;
+            spinner.style.borderLeftWidth = ring; spinner.style.borderRightWidth = ring;
+            spinner.style.borderTopWidth = ring; spinner.style.borderBottomWidth = ring;
+            var faint = new Color(GlassPlate.Gold.r, GlassPlate.Gold.g, GlassPlate.Gold.b, .16f);
+            spinner.style.borderLeftColor = faint; spinner.style.borderRightColor = faint; spinner.style.borderBottomColor = faint;
+            spinner.style.borderTopColor = new Color(1f, 226 / 255f, 160 / 255f);
+            Round(spinner, 13 * Lobby);
+            matchCard.Add(spinner);
+            // A match found: a gold disc with a dark tick in the ring's place.
+            doneMark = new VisualElement { pickingMode = PickingMode.Ignore };
+            doneMark.style.width = 26 * Lobby; doneMark.style.height = 26 * Lobby;
+            doneMark.style.flexShrink = 0;
+            doneMark.style.marginRight = 12 * Lobby;
+            doneMark.style.backgroundColor = GlassPlate.Gold;
+            Round(doneMark, 13 * Lobby);
+            doneMark.generateVisualContent += DrawTick;
+            doneMark.style.display = DisplayStyle.None;
+            matchCard.Add(doneMark);
             var words = new VisualElement { pickingMode = PickingMode.Ignore };
-            words.style.paddingTop = 2;
-            matchTab.Add(words);
-            kicker = Text(words, "", 13, MatchTab.Themes[0].Accent, true);
-            kicker.style.letterSpacing = 4f;
-            var line = new VisualElement { pickingMode = PickingMode.Ignore };
-            line.style.flexDirection = FlexDirection.Row;
-            line.style.alignItems = Align.Center;
-            words.Add(line);
-            clock = Text(line, "", 34, MatchTab.Themes[0].Ink, true);
-            clock.style.marginRight = 14;
-            title = Text(line, "", 14, MatchTab.Themes[0].Soft, false);
-            title.style.minWidth = 118;   // the dots after it come and go without the line moving
+            words.style.flexGrow = 1; words.style.flexShrink = 1; words.style.minWidth = 0;
+            matchCard.Add(words);
+            // .busy-title (the title face, 22) and .busy-sub (12, margin 3) of NetworkHud.uss.
+            title = Text(words, "", Mathf.RoundToInt(22 * Lobby), new Color(1f, 243 / 255f, 218 / 255f), false);
+            title.style.textShadow = new TextShadow { offset = new Vector2(0f, 1.5f), blurRadius = 6f, color = new Color(0f, 0f, 0f, .6f) };
+            RuntimePanels.Display(title);
+            clock = Text(words, "", Mathf.RoundToInt(12 * Lobby), new Color(220 / 255f, 200 / 255f, 172 / 255f), false);
+            clock.style.marginTop = 3 * Lobby;
+            // The mode, as the lobby's mode badges (.rail-badge): gold edge, gold words, round ends.
+            modePill = Text(matchCard, "", Mathf.RoundToInt(12 * Lobby), new Color(1f, 220 / 255f, 149 / 255f), true);
+            modePill.style.flexShrink = 0;
+            modePill.style.marginLeft = 12 * Lobby;
+            modePill.style.paddingLeft = 10 * Lobby; modePill.style.paddingRight = 10 * Lobby;
+            modePill.style.paddingTop = 2 * Lobby; modePill.style.paddingBottom = 3 * Lobby;
+            float pillEdge = Lobby;
+            var pillLine = new Color(GlassPlate.Gold.r, GlassPlate.Gold.g, GlassPlate.Gold.b, .5f);
+            modePill.style.borderLeftWidth = pillEdge; modePill.style.borderRightWidth = pillEdge;
+            modePill.style.borderTopWidth = pillEdge; modePill.style.borderBottomWidth = pillEdge;
+            modePill.style.borderLeftColor = pillLine; modePill.style.borderRightColor = pillLine;
+            modePill.style.borderTopColor = pillLine; modePill.style.borderBottomColor = pillLine;
+            Round(modePill, 9 * Lobby);
+            modePill.style.unityTextAlign = TextAnchor.MiddleCenter;
             matchCard.style.display = DisplayStyle.None;
 
             // Bottom middle, from the top down: the hold bar, the notice, the status card.
@@ -217,31 +246,46 @@ namespace ChessFight.Game
             built = true;
         }
 
-        /// <summary>The matching card (the bootstrap, every refresh): hidden when shown is false.</summary>
-        /// <summary>`modeKey` (GameModeInfo.Key: "kingrush", "swordfight") picks the badge and the colours; null or
-        /// another: Pawn Rush's. `searching` makes the dots after the line count.</summary>
-        public void ShowMatch(bool shown, string kickerText, string titleText, string clockText, bool searching, string modeKey = null)
+        /// <summary>The matching card (the bootstrap, every refresh): hidden when shown is false. `modeText` is the mode's
+        /// name in the pill (폰 러쉬, 소드 파이트; empty: no pill), `titleText` the line ("상대를 찾는 중"), `clockText` the
+        /// time under it; `found` puts the gold tick in the turning ring's place.</summary>
+        public void ShowMatch(bool shown, string modeText, string titleText, string clockText, bool found = false)
         {
             if (!built) return;
+            matchShown = shown;
             matchCard.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
             if (!shown) return;
-            int theme = modeKey == "swordfight" ? 1 : 0;
-            if (theme != matchTheme || matchBadge.style.backgroundImage.value.texture == null)
+            title.text = titleText ?? "";
+            clock.text = clockText ?? "";
+            modePill.text = modeText ?? "";
+            modePill.style.display = string.IsNullOrEmpty(modeText) ? DisplayStyle.None : DisplayStyle.Flex;
+            if (found != matchFound)
             {
-                matchTheme = theme;
-                var t = MatchTab.Themes[theme];
-                var badge = Resources.Load<Texture2D>(t.BadgePath);
-                matchBadge.style.backgroundImage = badge != null ? new StyleBackground(badge) : new StyleBackground(StyleKeyword.None);
-                kicker.style.color = t.Accent;
-                clock.style.color = t.Ink;
-                title.style.color = t.Soft;
-                matchTab.MarkDirtyRepaint();
+                matchFound = found;
+                spinner.style.display = found ? DisplayStyle.None : DisplayStyle.Flex;
+                doneMark.style.display = found ? DisplayStyle.Flex : DisplayStyle.None;
             }
-            kicker.text = kickerText;
-            // R907: the dots after "상대를 찾는 중" count up and start again, so the tab is seen to be waiting.
-            int dots = searching ? (int)(Time.unscaledTime * 2.2f) % 4 : 0;
-            title.text = searching ? titleText + " " + new string('·', dots) : titleText;
-            clock.text = clockText;
+        }
+
+        // The lobby's sizes are for a 1280 x 720 panel, this screen's for 1920 x 1080.
+        const float Lobby = 1.5f;
+
+        // The tick on the gold disc (a match is found).
+        static void DrawTick(MeshGenerationContext context)
+        {
+            var r = context.visualElement.layout;
+            float w = r.width, h = r.height;
+            if (float.IsNaN(w) || w <= 2f || h <= 2f) return;
+            var p = context.painter2D;
+            p.strokeColor = new Color(42 / 255f, 28 / 255f, 12 / 255f);
+            p.lineWidth = w * .1f;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            p.BeginPath();
+            p.MoveTo(new Vector2(w * .29f, h * .53f));
+            p.LineTo(new Vector2(w * .45f, h * .69f));
+            p.LineTo(new Vector2(w * .73f, h * .34f));
+            p.Stroke();
         }
 
         /// <summary>The automatic check's picture of the screen: draws the whole screen into `target` (null: on the
@@ -341,6 +385,12 @@ namespace ChessFight.Game
             if (!built) return;
             if (noticeUntil >= 0f && Time.unscaledTime >= noticeUntil) { toastOn = false; noticeUntil = -1f; }
             float dt = Time.unscaledDeltaTime;
+            // The matching card's ring turns once a second, as the lobby's does.
+            if (matchShown && !matchFound)
+            {
+                spin = (spin + dt * 360f) % 360f;
+                spinner.style.rotate = new StyleRotate(new Rotate(new Angle(spin, AngleUnit.Degree)));
+            }
             statusShown = Ease(statusCard, statusShown, statusOn, dt);
             askShown = Ease(askCard, askShown, askOn, dt);
             if (askOn && !GameMenu.IsOpen && !SettingsWindow.IsOpen && !ChatBox.KeysHeld)
@@ -418,7 +468,7 @@ namespace ChessFight.Game
             return label;
         }
 
-        // A button on the matching card: filled (the one that ends the matching) or an outline (the way back).
+        // A button on a question card: filled (the main answer, coloured by the caller) or an outline.
         static Button Press(VisualElement parent, string text, bool filled, Action click)
         {
             var button = new Button(click) { text = text, focusable = false };   // R908: never pressed by Space / Enter (jump, flap) - only by the mouse
@@ -438,128 +488,6 @@ namespace ChessFight.Game
             Round(button, 11);
             parent.Add(button);
             return button;
-        }
-
-        // R907: the matching card's look - the hanging lacquered tab. R909: in the mode's own colours, the mode's badge in it.
-        static class MatchTab
-        {
-            public const float Width = 420f, Height = 112f, Badge = 66f;
-            const float Shoulder = 80f;      // where the sides end and the lower edge starts in to the point
-            const float Band = 12f, Cell = 6f;   // the chess band along the lower edge: two rows of 6 px squares
-
-            /// <summary>A mode's look: its lacquer (top, low), its metal (the rim and the line over the band), the words'
-            /// colours, the band's two squares, and its badge (the lobby's mode icon).</summary>
-            public sealed class Theme
-            {
-                public Color Top, Low, Rim, Accent, Ink, Soft, Light, Dark;
-                public string BadgePath;
-            }
-
-            public static readonly Theme[] Themes =
-            {
-                // Pawn Rush: warm brown-black lacquer, gold, ivory and ebony squares.
-                new Theme
-                {
-                    Top = new Color(.18f, .145f, .125f), Low = new Color(.067f, .051f, .043f), Rim = new Color(.79f, .64f, .35f),
-                    Accent = new Color(.86f, .69f, .40f), Ink = new Color(.965f, .937f, .878f), Soft = new Color(.80f, .75f, .65f),
-                    Light = new Color(.945f, .90f, .81f), Dark = new Color(.10f, .082f, .07f), BadgePath = "Menu/ModeIcon_PawnRush",
-                },
-                // Sword Fight: cool charcoal lacquer, silver, white and black squares.
-                new Theme
-                {
-                    Top = new Color(.17f, .175f, .19f), Low = new Color(.05f, .055f, .062f), Rim = new Color(.80f, .82f, .86f),
-                    Accent = new Color(.83f, .85f, .89f), Ink = new Color(.95f, .96f, .97f), Soft = new Color(.71f, .74f, .78f),
-                    Light = new Color(.89f, .90f, .92f), Dark = new Color(.08f, .08f, .085f), BadgePath = "Menu/ModeIcon_SwordFight",
-                },
-            };
-
-            // The lower edge's height at x: the sides' foot at the shoulder, down to the point in the middle.
-            static float Edge(float x, float w, float h)
-            {
-                float half = w * .5f;
-                float t = 1f - Mathf.Abs(x - half) / half;
-                return Shoulder + (h - 4f - Shoulder) * t;
-            }
-
-            static void Outline(Painter2D p, float w, float h)
-            {
-                float half = w * .5f, k = 18f;
-                p.BeginPath();
-                p.MoveTo(new Vector2(0f, 0f));
-                p.LineTo(new Vector2(w, 0f));
-                p.LineTo(new Vector2(w, Shoulder));
-                p.LineTo(new Vector2(half + k, Edge(half + k, w, h)));
-                p.QuadraticCurveTo(new Vector2(half, h), new Vector2(half - k, Edge(half - k, w, h)));
-                p.LineTo(new Vector2(0f, Shoulder));
-                p.ClosePath();
-            }
-
-            public static void DrawTab(MeshGenerationContext context, int theme)
-            {
-                var c = Themes[Mathf.Clamp(theme, 0, Themes.Length - 1)];
-                // The whole box (the padding too: the words sit inside it, the drawing covers it all).
-                var r = context.visualElement.layout;
-                float w = r.width, h = r.height;
-                if (w <= 0f || h <= 0f) return;
-                var p = context.painter2D;
-                // The lacquer: the whole tab dark, then bands lighter toward the top over its square part.
-                p.fillColor = new Color(c.Low.r, c.Low.g, c.Low.b, .96f);
-                Outline(p, w, h);
-                p.Fill();
-                const int Steps = 10;
-                for (int i = 0; i < Steps; i++)
-                {
-                    float y0 = Shoulder * i / Steps, y1 = Shoulder * (i + 1) / Steps;
-                    Rect(p, 0f, y0, w, y1 - y0, Color.Lerp(c.Top, c.Low, (i + .5f) / Steps));
-                }
-                // The chess band along the pointed lower edge (cells follow the slope; 0 .. w in 6 px columns).
-                int columns = Mathf.FloorToInt(w / Cell);
-                for (int col = 0; col < columns; col++)
-                {
-                    float x0 = col * Cell, x1 = Mathf.Min(w, x0 + Cell);
-                    for (int row = 0; row < 2; row++)
-                    {
-                        float a0 = Edge(x0, w, h) - Band - 3f + row * Cell, a1 = Edge(x1, w, h) - Band - 3f + row * Cell;
-                        p.fillColor = (col + row) % 2 == 0 ? c.Light : c.Dark;
-                        p.BeginPath();
-                        p.MoveTo(new Vector2(x0, a0)); p.LineTo(new Vector2(x1, a1));
-                        p.LineTo(new Vector2(x1, a1 + Cell)); p.LineTo(new Vector2(x0, a0 + Cell));
-                        p.ClosePath();
-                        p.Fill();
-                    }
-                }
-                // The coating's gloss: a sheen over the upper part, in thin layers that fade out (a sheen on the lacquer,
-                // not a lighter band with an edge), and a bright hairline along the top.
-                const int Sheen = 12;
-                for (int i = 0; i < Sheen; i++)
-                {
-                    float t = (i + .5f) / Sheen;
-                    Rect(p, 0f, Shoulder * .5f * i / Sheen, w, Shoulder * .5f / Sheen, new Color(1f, 1f, 1f, .07f * (1f - t) * (1f - t)));
-                }
-                Rect(p, 0f, 0f, w, 1.5f, new Color(1f, 1f, 1f, .22f));
-                // The metal: a line over the chess band, and the rim down the sides and round the point.
-                p.lineJoin = LineJoin.Round;
-                p.strokeColor = c.Rim;
-                p.lineWidth = 1.2f;
-                p.BeginPath();
-                p.MoveTo(new Vector2(0f, Edge(0f, w, h) - Band - 4f));
-                p.LineTo(new Vector2(w * .5f, Edge(w * .5f, w, h) - Band - 4f));
-                p.LineTo(new Vector2(w, Edge(w, w, h) - Band - 4f));
-                p.Stroke();
-                p.lineWidth = 2.4f;
-                Outline(p, w, h);
-                p.Stroke();
-            }
-
-            static void Rect(Painter2D p, float x, float y, float w, float h, Color color)
-            {
-                p.fillColor = color;
-                p.BeginPath();
-                p.MoveTo(new Vector2(x, y)); p.LineTo(new Vector2(x + w, y));
-                p.LineTo(new Vector2(x + w, y + h)); p.LineTo(new Vector2(x, y + h));
-                p.ClosePath();
-                p.Fill();
-            }
         }
 
         static void Round(VisualElement element, float radius)

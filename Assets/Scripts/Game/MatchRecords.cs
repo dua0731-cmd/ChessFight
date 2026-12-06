@@ -180,8 +180,7 @@ namespace ChessFight.Game
             {
                 if (!Book.Add(record)) return;
                 Save();
-                Debug.Log($"[ChessFight] 전적 기록: {RecordText.ModeName(record.Mode)} {RecordText.Badge(record.Result)} · {RecordText.Headline(record)}" +
-                          (record.Ranked ? " · 순위 판" : ""));
+                Debug.Log(LogLine(record));
                 Changed?.Invoke();
             }
             catch (Exception e) { Debug.LogException(e); }
@@ -189,6 +188,15 @@ namespace ChessFight.Game
 
         // The armed match is going away before its end: this player left it ("나감", a loss). The held "나감" stays,
         // with the piece and the sides as they were last.
+        // Player.log's line for a record. R983 (the 12-01 build test: "전적 기록: 폰 러쉬 탈주 ·  · 순위 판"): a match left
+        // has no headline (RecordText.Headline), so no empty part between two dots.
+        static string LogLine(MatchRecord r)
+        {
+            string head = RecordText.Headline(r);
+            return $"[ChessFight] 전적 기록: {RecordText.ModeName(r.Mode)} {RecordText.Badge(r.Result)}" +
+                   (string.IsNullOrEmpty(head) ? "" : " · " + head) + (r.Ranked ? " · 순위 판" : "");
+        }
+
         public static void Abandon()
         {
             if (!Armed) return;
@@ -200,8 +208,7 @@ namespace ChessFight.Game
                 if (Book.Hold(left))
                 {
                     Save();
-                    Debug.Log($"[ChessFight] 전적 기록: {RecordText.ModeName(left.Mode)} {RecordText.Badge(left.Result)} · {RecordText.Headline(left)}" +
-                              (left.Ranked ? " · 순위 판" : ""));
+                    Debug.Log(LogLine(left));
                 }
                 // The held "나감" is this player's result from here on: the Steam side may send it.
                 Changed?.Invoke();

@@ -171,6 +171,11 @@ namespace ChessFight.RagdollLab
         [Tunable(GroupAction, "버둥 게이지 유지 (초)")] [Range(0f, 1.5f)] public float struggleGrace = 0.25f;
         [Tunable(GroupAction, "탈출 뒤 다시 안 잡히는 시간 (초)")] [Range(0f, 3f)] public float struggleFreeTime = 1f;
         [Tunable(GroupAction, "탈출할 때 튕겨 나가는 속도 (m/s)")] [Range(0f, 6f)] public float struggleEscapePush = 3.5f;
+        // R1006: only the first hand counts. A pawn held by someone never takes hold of that someone back; two
+        // grabs this close together are a clash instead - both hands bounce off and both reel apart.
+        [Tunable(GroupAction, "맞잡기 판정 시간 (초, 이 안에 서로 잡으면 둘 다 튕김)")] [Range(0f, 0.5f)] public float grabClashWindow = 0.15f;
+        [Tunable(GroupAction, "맞잡기 튕겨 나가는 속도 (m/s)")] [Range(0f, 6f)] public float grabClashPush = 2.5f;
+        [Tunable(GroupAction, "맞잡기 뒤 다시 잡기 대기 (초)")] [Range(0f, 2f)] public float grabClashCooldown = 0.5f;
         [Tunable(GroupAction, "버둥 1회 지속 (초)")] [Range(0.05f, 0.8f)] public float struggleBurst = 0.22f;
         [Tunable(GroupAction, "연타 보너스 상한 (배, 흔들림만)")] [Range(1f, 4f)] public float struggleRushBonus = 1.5f;
         [Tunable(GroupAction, "반대로 당기며 연타 (게이지 배)")] [Range(1f, 3f)] public float struggleAwayBonus = 1.35f;

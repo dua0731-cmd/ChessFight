@@ -35,6 +35,11 @@ namespace ChessFight.Game
         // the lobby's friends card opens it (LobbyBootstrap, FriendChatWindow), a match's chat box shows what arrives.
         public SteamFriendChat FriendChat { get; private set; }
         bool friendChatFailed;
+        // R1013 (Docs/Network/PLAY_LOGS.md): the play-log share, test builds only (TestRules): this PC's logs go to every
+        // player in its party, match or practice yard who turned on 게임플레이 → 플레이 로그 → "다른 플레이어 로그 받기";
+        // with that on, this PC takes theirs. Null until Steam is up, and in a release build.
+        public SteamPlayLogs PlayLogs { get; private set; }
+        float playLogsResume;
         public IMoveInputSource Controls { get; private set; }
 
         // The active scene says whether local input may move the pawn: false while
@@ -141,6 +146,15 @@ namespace ChessFight.Game
             HostFitnessProbe.Start();
             // The settings window's top bar shows who is playing (R77).
             SettingsWindow.Identity = () => Session.Online ? Session.Name(Session.Self) : null;
+            // R1013: the play-log page, in test builds only.
+            if (TestRules)
+                SettingsWindow.PlayLogs = new SettingsWindow.PlayLogHooks
+                {
+                    Sending = () => PlayLogs != null ? PlayLogs.SendingLine() : Loc.T("Steam 연결 시 사용 가능"),
+                    Taking = () => PlayLogs != null ? PlayLogs.TakingLine() : "",
+                    OpenFolder = SteamPlayLogs.OpenFolder,
+                    Folder = SteamPlayLogs.Folder,
+                };
             // R842: the settings window's "튜토리얼 다시 하기" - from the lobby, alone and not matching.
             SettingsWindow.TutorialReplay = () =>
             {
@@ -293,6 +307,7 @@ namespace ChessFight.Game
                 leaderboards?.Tick();
             }
             catch (Exception e) { Debug.LogException(e); }
+            UpdatePlayLogs();
 
             // Read every frame so an edge-triggered jump is never buffered across
             // the frames where movement is suppressed.
@@ -481,6 +496,29 @@ namespace ChessFight.Game
             string.Join("\n", session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot)
                 .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(p.Id == session.Host ? " · 물리 담당" : "")}"));
 
+        // R1013: the play-log share, every frame while Steam is up in a test build. Pieces wait behind a loading screen
+        // (sessions are set up then, R683) and go small in a match room or the practice yard, where the game's own streams
+        // share the connection (Core PlayLogPace). An error stops it for 30 seconds: a share that failed every frame would
+        // fill the very log it sends.
+        void UpdatePlayLogs()
+        {
+            if (!TestRules || Session == null || !Session.Online || Time.realtimeSinceStartup < playLogsResume) return;
+            try
+            {
+                if (PlayLogs == null) PlayLogs = new SteamPlayLogs(Session, !Application.isEditor);
+                PlayLogs.Collecting = GameSettings.Bool(SettingsWindow.PlayLogSwitch, false);
+                PlayLogs.Mode = loading || loader == null || loader.Blocking ? PlayLogPace.Mode.Paused
+                              : Session.Match != 0 || Session.Yard != 0 ? PlayLogPace.Mode.Busy
+                              : PlayLogPace.Mode.Idle;
+                PlayLogs.Tick();
+            }
+            catch (Exception e)
+            {
+                playLogsResume = Time.realtimeSinceStartup + 30f;
+                Debug.LogException(e);
+            }
+        }
+
         void OnDestroy()
         {
             if (Instance != this) return;
@@ -503,6 +541,10 @@ namespace ChessFight.Game
             // R862: stops listening for friend messages while Steam is still up.
             FriendChat?.Dispose();
             FriendChat = null;
+            // R1013: the play logs' streams and Steam callback, while Steam is still up.
+            PlayLogs?.Dispose();
+            PlayLogs = null;
+            SettingsWindow.PlayLogs = null;
             // Motion must go before the session: it unregisters from SessionChanged.
             Motion?.Dispose();
             Session?.Dispose();

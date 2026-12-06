@@ -424,7 +424,11 @@ namespace ChessFight.RagdollLab
                     int lastPhase = 0;
                     UltClip(UltClipId.Riser, 0.8f * lvl, 0.6f);
                     UltClip(UltClipId.Castle, 0.7f * lvl, 0.7f);
-                    kit.Run(grow + fall + bridge + 3f, (fx, d) =>
+                    // R996 (design §6 3, "셋 다 깐다"): the strip it really catches (RagdollPawn.UpdateTimber: from 0.3 m ahead to
+                    // its height, its width and 0.3 m each side) in the team's dress under the red rim and stripes, only on
+                    // the screens of the side it falls on.
+                    var warn = new Kit.Tile(kit, "Timber warning");
+                    var tf = kit.Run(grow + fall + bridge + 3f, (fx, d) =>
                     {
                         if (by == null || !s4cTimbers.TryGetValue(by, out var ph))
                         {
@@ -445,9 +449,15 @@ namespace ChessFight.RagdollLab
                             // The shadow of where it will lie, darker as it comes.
                             float k = ph == 0 ? Mathf.Clamp01(since / grow) * 0.6f : 0.6f + 0.4f * Mathf.Clamp01(since / fall);
                             for (int i = 1; i <= 5; i++) DrawShade(feet + dir * (tall * i / 5.5f) + Vector3.up * 0.02f, wide * 0.55f, 0.12f + 0.3f * k);
+                            float reach = Mathf.Max(0.5f, tall - 0.3f);
+                            warn.Floor(feet + dir * (0.3f + reach * 0.5f) + Vector3.up * 0.025f, dir, new Vector2(wide + 0.6f, reach));
+                            warn.shape = 0f;
+                            ThreatBand(warn, by, 0.6f + 0.4f * k, ph == 0 ? Mathf.Clamp01(since / 0.15f) : 1f);
                         }
+                        else warn.Hide();
                         return true;
                     });
+                    tf.tiles.Add(warn);
                     break;
                 }
                 case 1:
@@ -573,9 +583,16 @@ namespace ChessFight.RagdollLab
                     // The gate on its front swinging open, air streaking into it.
                     s4cGates[by] = 0;
                     float seconds = Mathf.Max(0.3f, e.size), range = Params != null ? Params.pigRange : 8f, cone = Params != null ? Params.pigCone : 60f;
-                    var left = CmProp(kit.RoundBox(new Vector3(0.3f, 0.66f, 0.05f), 0.03f), CmWood, "Gate leaf", 0.014f);
-                    var right = CmProp(kit.RoundBox(new Vector3(0.3f, 0.66f, 0.05f), 0.03f), CmWood, "Gate leaf", 0.014f);
+                    // R996 (design §4-4): the leaves in the team's wood (maple; ebony) strapped in its metal (silver; gold);
+                    // the cone it draws in from (RagdollPawn.UpdateGatePig: pigCone and pigRange from its hips) in the team's
+                    // dress under the red rim and stripes, only on the screens of the side it pulls (§6 3).
+                    var wood = GateWood(by, CmWood);
+                    var left = CmProp(kit.RoundBox(new Vector3(0.3f, 0.66f, 0.05f), 0.03f), wood, "Gate leaf", 0.014f);
+                    var right = CmProp(kit.RoundBox(new Vector3(0.3f, 0.66f, 0.05f), 0.03f), wood, "Gate leaf", 0.014f);
+                    StrapLeaf(left, by);
+                    StrapLeaf(right, by);
                     var door = CmProp(S4cCylinderMesh(), CmHole, "Gate doorway", 0.01f);
+                    var fan = new Kit.Tile(kit, "Gate pull warning");
                     // 2026-11-27 (the user: "별의 커비 흡입 장면을 더 참고"): the inhale as Kirby's - air curling in from all over
                     // the cone in many streaks, dust and bits carried along them, the rook leaning back to draw it in, the
                     // enemies in it leaning into the pull with their feet scraping.
@@ -602,6 +619,15 @@ namespace ChessFight.RagdollLab
                         CmPlace(door, mouth - face * 0.02f, Quaternion.LookRotation(Vector3.up, face), new Vector3(0.3f * Mathf.Max(0.05f, open), 0.04f, 0.4f * Mathf.Max(0.05f, open)));
                         CmPlace(left, mouth - side * 0.3f + Quaternion.AngleAxis(-100f * open, Vector3.up) * side * 0.15f, look * Quaternion.Euler(0f, -100f * open, 0f), Vector3.one);
                         CmPlace(right, mouth + side * 0.3f - Quaternion.AngleAxis(100f * open, Vector3.up) * side * 0.15f, look * Quaternion.Euler(0f, 100f * open, 0f), Vector3.one);
+                        if (st != 1)
+                        {
+                            Vector3 apex = Ground(by.Hips.position + Vector3.up * 0.3f) + Vector3.up * 0.03f;
+                            fan.Floor(apex + face * (range * 0.5f), face, new Vector2(2f * range * Mathf.Sin(cone * 0.5f * Mathf.Deg2Rad), range));
+                            fan.shape = 7f;
+                            fan.gap = cone;
+                            ThreatBand(fan, by, 1f, open, 0.3f);
+                        }
+                        else fan.Hide();
                         for (int i = 0; i < N; i++)
                         {
                             if (st == 1) { streaks[i].Hide(); continue; }
@@ -655,6 +681,7 @@ namespace ChessFight.RagdollLab
                     f.props.Add(left);
                     f.props.Add(right);
                     f.props.Add(door);
+                    f.tiles.Add(fan);
                     foreach (var s in streaks) f.strips.Add(s);
                     break;
                 }
@@ -772,7 +799,9 @@ namespace ChessFight.RagdollLab
                 var who = e.target;
                 if (who == null) return;
                 float seconds = Mathf.Max(0.3f, e.size);
-                var roll = CmProp(S4cCylinderMesh(), CmCarpet, "Rolled carpet", 0.014f);
+                // R996: rolled up in the queen's own carpet (her team's rose or wine; the old red for no team).
+                var rolledRug = CarpetOf(e.by);
+                var roll = CmProp(S4cCylinderMesh(), rolledRug, "Rolled carpet", 0.014f);
                 UltClip(UltClipId.Whoosh, 0.6f * lvl, 0.9f);
                 var f = kit.Run(seconds + 0.3f, (fx, d) =>
                 {
@@ -780,7 +809,7 @@ namespace ChessFight.RagdollLab
                     float outk = Mathf.Clamp01((fx.age - seconds) / 0.3f);
                     if (outk >= 1f)
                     {
-                        CmPoof(who.Hips.position, CmCarpet, 5, 0.6f, 0.26f, 0.4f, 0.3f);
+                        CmPoof(who.Hips.position, rolledRug, 5, 0.6f, 0.26f, 0.4f, 0.3f);
                         return false;
                     }
                     Vector3 hips = who.Hips.position, head = who.bodies[(int)BodyId.Head].position;
@@ -797,10 +826,40 @@ namespace ChessFight.RagdollLab
             float speed = Mathf.Max(1f, e.size), length = e.normal.x > 0f ? e.normal.x : 20f, width = e.normal.y > 0f ? e.normal.y : 3f;
             float seconds2 = e.normal.z > 0f ? e.normal.z : 5f, unroll = length / speed;
             Vector3 from = Ground(e.at) + Vector3.up * 0.03f, dir = FlatDir(e.dir), side = Vector3.Cross(Vector3.up, dir);
-            var cloth = new Kit.Strip(kit, CmCarpet) { core = CmCarpet.main, coreShare = 0.82f, inkShare = 0.08f };
-            var edgeL = new Kit.Strip(kit, CmGold) { core = CmGold.light, coreShare = 0.3f, inkShare = 0.25f };
-            var edgeR = new Kit.Strip(kit, CmGold) { core = CmGold.light, coreShare = 0.3f, inkShare = 0.25f };
-            var drum = CmProp(S4cCylinderMesh(), CmCarpet, "Carpet roll", 0.014f);
+            // R996 (§3-4, 사용자 12-03 "퀸 행차도 백팀과 흑팀에 빨간색을 섞어줘 그렇지만 완전한 빨강은 아니고"): her team's
+            // carpet - rose ivory silk, a silver trim with a rose line inside, a navy pawn crest (white); wine-dark ebony
+            // velvet, a gold trim with a dark gold line inside, a gold crest (black) - a soft sheen down its middle (the
+            // velvet's lower and narrower), a border line inside the trim, the trims twinkling. No stripes on it ever: on a
+            // screen it is aimed at, a red-striped band rides in front of the roll instead (§6 3). A queen of no team
+            // rolls out the old red one with gold edges.
+            bool dressed = Dress(by) != null, black = dressed && by.Team == ChessFight.Gameplay.Teams.Black;
+            var rug = CarpetOf(by);
+            var clothPal = rug;
+            if (dressed) clothPal.ink = rug.deep;
+            var trimPal = !dressed ? CmGold : black ? CarpetTrimGold : CarpetTrimSilver;
+            var cloth = dressed
+                ? new Kit.Strip(kit, clothPal) { core = Color.Lerp(rug.main, rug.light, black ? 0.4f : 0.55f), coreShare = black ? 0.22f : 0.34f, inkShare = 0.1f }
+                : new Kit.Strip(kit, CmCarpet) { core = CmCarpet.main, coreShare = 0.82f, inkShare = 0.08f };
+            var edgeL = new Kit.Strip(kit, trimPal) { core = trimPal.light, coreShare = 0.3f, inkShare = 0.25f };
+            var edgeR = new Kit.Strip(kit, trimPal) { core = trimPal.light, coreShare = 0.3f, inkShare = 0.25f };
+            var drum = CmProp(S4cCylinderMesh(), rug, "Carpet roll", 0.014f);
+            Color nap = black ? CarpetWineNap : CarpetRoseNap;
+            var napPal = new Kit.Palette { main = nap, light = nap, deep = nap, ink = nap };
+            var lineL = dressed ? new Kit.Strip(kit, napPal) { core = nap, coreShare = 0f, inkShare = 0f } : null;
+            var lineR = dressed ? new Kit.Strip(kit, napPal) { core = nap, coreShare = 0f, inkShare = 0f } : null;
+            // The crests every 4 m down the middle (from 2 m), each popping up as the roll passes it.
+            int crestN = dressed && length > 2.6f ? Mathf.FloorToInt((length - 2.6f) / 4f) + 1 : 0;
+            var crests = new Kit.Tile[crestN];
+            var crestAt = new float[crestN];
+            for (int i = 0; i < crestN; i++)
+            {
+                crests[i] = new Kit.Tile(kit, "Carpet crest");
+                crestAt[i] = -1f;
+            }
+            Color crestFill = black ? BGold.main : BNavy, crestInk = black ? BGold.deep : rug.light;
+            var band = dressed ? new Kit.Tile(kit, "Carpet roll warning") : null;
+            float nextGlint = 0.1f;
+            int glintSide = 0;
             var pts = new List<Vector3>(2);
             var ptsL = new List<Vector3>(2);
             var ptsR = new List<Vector3>(2);
@@ -829,6 +888,57 @@ namespace ChessFight.RagdollLab
                 edgeR.Build(ptsR, i => 0.14f, kit.Eye, true);
                 edgeR.fade = fade;
                 edgeR.Apply();
+                if (dressed)
+                {
+                    // The border lines, a little above the cloth, 0.32 m in from its edges.
+                    float inset = width * 0.5f - 0.32f;
+                    Vector3 lift = Vector3.up * 0.004f;
+                    ptsL.Clear();
+                    ptsL.Add(from - side * inset + lift);
+                    ptsL.Add(end - side * inset + lift);
+                    lineL.Build(ptsL, i => 0.06f, kit.Eye, true);
+                    lineL.fade = fade;
+                    lineL.Apply();
+                    ptsR.Clear();
+                    ptsR.Add(from + side * inset + lift);
+                    ptsR.Add(end + side * inset + lift);
+                    lineR.Build(ptsR, i => 0.06f, kit.Eye, true);
+                    lineR.fade = fade;
+                    lineR.Apply();
+                    for (int i = 0; i < crestN; i++)
+                    {
+                        float along = 2f + 4f * i;
+                        if (crestAt[i] < 0f)
+                        {
+                            if (rolled < along + 0.6f)
+                            {
+                                crests[i].Hide();
+                                continue;
+                            }
+                            crestAt[i] = fx.age;
+                        }
+                        float grow = Kit.EaseOutBack(Mathf.Clamp01((fx.age - crestAt[i]) / 0.18f));
+                        crests[i].fade = fade;
+                        LayCrest(crests[i], from + dir * along + Vector3.up * 0.012f, dir, Mathf.Max(0.02f, 1.1f * grow), crestFill, crestInk, black ? 1f : 0f);
+                    }
+                    // Its trims twinkle: at the roll's front as it runs, now and then along them after.
+                    if (fx.age >= nextGlint && fade > 0.6f)
+                    {
+                        bool running = rolled < length - 0.05f;
+                        nextGlint = fx.age + (running ? 0.16f : Random.Range(0.35f, 0.7f));
+                        glintSide = 1 - glintSide;
+                        float at = running ? rolled : Random.Range(0.5f, length - 0.5f);
+                        kit.Glint(from + dir * at + side * (width * 0.5f) * (glintSide == 0 ? -1f : 1f) + Vector3.up * 0.12f, running ? 0.3f : 0.36f, trimPal);
+                    }
+                    // Aimed at me: the red-striped band in front of the roll where it will roll me up.
+                    if (rolled < length - 0.05f)
+                    {
+                        band.Floor(from + Vector3.down * 0.014f + dir * (rolled + 0.6f), dir, new Vector2(width + 0.4f, 1.2f));
+                        band.shape = 0f;
+                        ThreatBand(band, by, 1f, fade);
+                    }
+                    else band.Hide();
+                }
                 // The roll at the front, thinner as it unrolls, turning as it goes.
                 float left = 1f - rolled / length;
                 if (left > 0.01f)
@@ -843,6 +953,10 @@ namespace ChessFight.RagdollLab
             f2.strips.Add(cloth);
             f2.strips.Add(edgeL);
             f2.strips.Add(edgeR);
+            if (lineL != null) f2.strips.Add(lineL);
+            if (lineR != null) f2.strips.Add(lineR);
+            foreach (var c in crests) f2.tiles.Add(c);
+            if (band != null) f2.tiles.Add(band);
             f2.props.Add(drum);
         }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
 #if CF_URP
@@ -51,6 +52,11 @@ namespace ChessFight.RagdollLab
         public static bool Bare;
         /// <summary>The caption's second line (e.g. which build of the effects this is).</summary>
         public static string Note = "";
+        /// <summary>R996 (the teams' looks): the team P1 casts for (Teams.White, Teams.Black; below 0: as the bed set it) and
+        /// whose screen the effects are drawn for - "self" (P1's), "enemy" (the first dummy's, its dummies then on the
+        /// other team) or "spectator" (nobody's).</summary>
+        public static int CasterTeam = -1;
+        public static string ViewAs = "self";
         const int Cols = 4, MaxFrames = 24, CellW = 480, CellH = 270, FrameW = 960, FrameH = 540, Fps = 30;
         const float Lead = 0.4f;
         static readonly Vector3 Ground = new Vector3(0f, 0f, 9f), Face = Vector3.back;
@@ -119,6 +125,10 @@ namespace ChessFight.RagdollLab
             // The user's own (JY, 11-26), bundle 1.
             S("StepsDiag", PawnRushSkillIds.StepsDiag, PieceKind.Pawn, 0, "k w0.9 k", 3.2f, new Vector3(5f, 3f, 0f), new Vector3(0f, 0.6f, 3f), V(1.2f, 4.2f)),
             S("RopePassant", PawnRushSkillIds.RopePassant, PieceKind.Pawn, 1, "k w0.3 c+ w1.05 c-", 4.2f, new Vector3(4.5f, 2.8f, -1.5f), new Vector3(0f, 0.8f, 2f), V(0.3f, 3f)),
+            // R996: the R965 skills that had no shot - the diagonal attack (an enemy ahead to the right) and the bishop's
+            // cross rope (aimed, then thrown at an enemy 4.5 m ahead; played by the many-skill system, as the probe does).
+            S("DiagHit", PawnRushSkillIds.DiagHit, PieceKind.Pawn, 1, "k", 2.6f, new Vector3(4.5f, 2.6f, -1f), new Vector3(0.6f, 0.5f, 1.4f), V(1.2f, 1.5f)),
+            S("CrossRope", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "k w0.35 c", 4.2f, new Vector3(4.5f, 3f, -1.5f), new Vector3(0f, 0.5f, 2.5f), V(0.3f, 4.5f)),
             S("RopeMiss", PawnRushSkillIds.RopePassant, PieceKind.Pawn, 1, "k w0.3 c+ w0.25 c-", 3.2f, new Vector3(5f, 3f, 0f), new Vector3(0f, 0.6f, 3f)),
             S("JumpStomp", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 0, "a0,1,-0.22 w0.1 k w0.75 k", 3.6f, new Vector3(6f, 4f, -1f), new Vector3(0f, 1.5f, 3.5f), V(0.3f, 4.5f), V(1.8f, 3.6f), V(-1.2f, 3.2f), V(-3.5f, 1f)),
             S("FlatPop", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 1, "x10 w1 j w0.35 j w0.35 j w0.35 j w0.35 j", 4.2f, new Vector3(3f, 2f, 2.5f), new Vector3(0f, 0.3f, 0f)),
@@ -274,11 +284,20 @@ namespace ChessFight.RagdollLab
                 lo.Apply(PawnRushLoadout.OpSlots, PawnRushLoadout.MaxNormal);           // (every slot plays: a shot may be on R)
                 int row = Array.IndexOf(PawnRushLoadout.RowPieces, shot.piece);
                 if (row >= 0) lo.Apply(row * PawnRushLoadout.Slots + shot.slot, shot.id);
+                // R996: the cross rope is an old skill the many-skill system plays (as the probe's own R965 runs set it).
+                if (shot.id == PawnRushSkillIds.CrossRope && row >= 0)
+                {
+                    lo.system = PawnRushLoadout.Many;
+                    lo.Set(row, shot.slot, shot.id);
+                }
                 string keyName = shot.slot == 0 ? "F" : shot.slot == 1 ? "E" : shot.slot == 2 ? "R" : "Q";
-                SetCaption($"{PawnRushSkillBook.Name(shot.id)}  ·  {ChessPieces.Name(shot.piece)} {keyName}", Note);
+                string whose = CasterTeam < 0 && ViewAs == "self" ? ""
+                    : $"  ·  {(CasterTeam == Teams.Black ? "흑팀" : "백팀")} · {(ViewAs == "enemy" ? "상대 화면" : ViewAs == "spectator" ? "관전자 화면" : "내 화면")}";
+                SetCaption($"{PawnRushSkillBook.Name(shot.id)}  ·  {ChessPieces.Name(shot.piece)} {keyName}{whose}", Note);
                 PawnRushSkillProbe.Perform(shot.piece, shot.slot, $"w{Lead.ToString(System.Globalization.CultureInfo.InvariantCulture)} {shot.script}", Ground, face, shot.enemies, shot.seconds + 0.5f);
                 yield return null;
                 while (!PawnRushSkillProbe.Staged && !PawnRushSkillProbe.Status.StartsWith("done")) yield return null;
+                Whose();
                 if (shot.name.StartsWith("Portrait"))
                 {
                     yield return Portrait(folder, shot, face);
@@ -501,8 +520,30 @@ namespace ChessFight.RagdollLab
             return go.transform;
         }
 
+        /// <summary>R996: P1 on <see cref="CasterTeam"/>, and the effects drawn for <see cref="ViewAs"/>'s screen (the staged
+        /// dummies put on the other team for "enemy").</summary>
+        void Whose()
+        {
+            var p1 = game.players.Length > 0 ? game.players[0].pawn : null;
+            if (p1 == null) return;
+            if (CasterTeam >= 0 && p1.Team != CasterTeam)
+            {
+                p1.Team = CasterTeam;
+                if (p1.skin != null) p1.skin.sharedMaterial = game.TeamMaterial(CasterTeam);
+            }
+            if (ViewAs == "enemy")
+            {
+                int other = p1.Team == Teams.Black ? Teams.White : Teams.Black;
+                foreach (var d in game.dummies) if (d != null) d.Team = other;
+                PawnRushSkillFx.FilmViewer = () => game.dummies.Count > 0 ? game.dummies[0] : null;
+            }
+            else if (ViewAs == "spectator") PawnRushSkillFx.FilmViewer = () => null;
+            else PawnRushSkillFx.FilmViewer = null;
+        }
+
         void Clean()
         {
+            PawnRushSkillFx.FilmViewer = null;
             Time.captureFramerate = 0;
             LabCamera.GameTimeClock = false;
             if (game != null) game.SuppressInput = false;

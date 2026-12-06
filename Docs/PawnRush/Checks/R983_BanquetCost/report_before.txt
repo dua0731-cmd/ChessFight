@@ -1,0 +1,47 @@
+Banquet cost probe (R983, the first version: 240 frames a row, each kind off in turn) 2026-12-02 00:41:50
+device: 12th Gen Intel(R) Core(TM) i5-1240P (16 threads) | Intel(R) Iris(R) Xe Graphics
+section: Mid_2-4_GrandBanquetHall
+(before R983's Watched gate and parallel Move: every show runs wherever the camera is; batch mode moves every tablecloth sheet
+while the cloth moves - so a row that fell on the cloth's moving phase reads 10 - 14 ms with a 95% of 50 - 95 ms)
+shows: 409 components of 19 kinds (CandleFlameFacing 368)
+
+1. frames (240 a row; ms: scripts' Update + LateUpdate mean / 95% / max · the frame's mean / max)
+  in the hall, all on: scripts 3.61 / 4.23 / 8.12 · frame 5.31 / 10.96
+  700 m away, all on: scripts 10.95 / 52.25 / 101.09 · frame 13.41 / 112.24
+  700 m away, shows off: scripts 0.35 / 0.47 / 0.63 · frame 1.29 / 9.25
+  in the hall, shows off: scripts 0.35 / 0.47 / 0.62 · frame 1.28 / 2.65
+  in the hall, without BanquetDaisShow (1): scripts 3.78 / 5.75 / 8.94
+  in the hall, without BanquetFountainShow (1): scripts 1.26 / 1.60 / 2.48
+  in the hall, without BanquetGreatChandelierShow (1): scripts 3.26 / 3.46 / 3.67
+  in the hall, without BanquetGuestShow (1): scripts 13.65 / 50.95 / 96.73   (cloth moving)
+  in the hall, without BanquetHallShow (1): scripts 10.76 / 83.03 / 97.15   (cloth moving)
+  in the hall, without BanquetHearthFires (1): scripts 3.35 / 3.64 / 4.15
+  in the hall, without BanquetLiftShow (1): scripts 3.21 / 3.61 / 4.75
+  in the hall, without BanquetStageShow (1): scripts 13.43 / 50.74 / 95.13   (cloth moving)
+  in the hall, without BanquetTableShow (1): scripts 3.52 / 4.17 / 10.69
+  in the hall, without BanquetWaiterShow (1): scripts 3.52 / 4.73 / 5.56
+  in the hall, without BanquetWaltzShow (1): scripts 3.57 / 4.57 / 5.95
+  in the hall, without BanquetWandShow (1): scripts 13.80 / 56.42 / 100.97   (cloth moving)
+  in the hall, without BanquetWayArrows (1): scripts 11.40 / 95.05 / 127.40   (cloth moving)
+  in the hall, without CandleFlameFacing (368): scripts 3.55 / 4.64 / 6.21
+  in the hall, without ChandelierLook (10): scripts 3.64 / 4.14 / 5.48
+  in the hall, without ChandelierRideLights (10): scripts 14.00 / 59.73 / 99.65   (cloth moving)
+  in the hall, without ChocolateRipples (3): scripts 11.08 / 93.87 / 169.58   (cloth moving)
+  in the hall, without ClockLamp (4): scripts 3.42 / 4.06 / 6.68
+  in the hall, without GrandBanquetHallSound (1): scripts 3.63 / 4.31 / 5.89
+
+2. the tablecloth (BanquetTableShow.Move a sheet, ms, median of 5; one thread)
+  laying's first frame (u 8.00 s, slide 35.58 m, wave 1.00): every sheet 97.02 ms
+    LOD0: 3 sheets · 187,868 vertices · 43.97 ms
+    LOD1: 3 sheets · 123,202 vertices · 31.11 ms
+    LOD2: 3 sheets · 72,115 vertices · 21.94 ms
+  pull (u 5.90 s, slide 10.96 m, wave 1.00): every sheet 81.82 ms
+    LOD0: 3 sheets · 187,868 vertices · 38.47 ms
+    LOD1: 3 sheets · 123,202 vertices · 25.40 ms
+    LOD2: 3 sheets · 72,115 vertices · 17.96 ms
+  drum roll (u 4.90 s, slide 0.00 m, wave 0.00): every sheet 45.51 ms
+    LOD0: 3 sheets · 187,868 vertices · 22.25 ms
+    LOD1: 3 sheets · 123,202 vertices · 14.35 ms
+    LOD2: 3 sheets · 72,115 vertices · 8.91 ms
+
+3. Drawing (already in this run) against a render: the same as report_after.txt - LOD0, 3 sheets, at 3 to 140 m.

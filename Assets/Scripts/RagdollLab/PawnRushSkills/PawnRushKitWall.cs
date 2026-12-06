@@ -45,6 +45,14 @@ namespace ChessFight.RagdollLab
         /// <summary>The team of the piece played at this PC (the effects set it every frame): a wall of its team is drawn
         /// half clear with a teal band, any other with a red one.</summary>
         public static int ViewerTeam = -1;
+        /// <summary>
+        /// R996 (Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md §4-4, 성벽 짓기; set by the effects every frame while the
+        /// skills wear the teams' dress): a wall in its owner's team stone on every screen - the white team's ivory
+        /// limestone, the black team's black basalt - half clear to its own side as before; at its foot the band of its
+        /// team (ivory stripes; gold stripes) for its own side and a spectator, the red one for the other side. A wall of
+        /// no team (the test bed's), or with this off: the sand bricks and the teal or red band as before.
+        /// </summary>
+        public static bool TeamDressed;
         /// <summary>A wall starts tumbling down (from, to: its line): the effects add the dust and the bouncing bricks.</summary>
         public static System.Action<PawnRushKitWall, Vector3, Vector3> OnCrumble;
 
@@ -61,6 +69,9 @@ namespace ChessFight.RagdollLab
         MaterialPropertyBlock mpb;   // (made on first use: no Unity objects in a component's field initializers)
         static Material brickMat, brickClearMat, inkMat, bandRedMat, bandTealMat;
         static Texture2D brickTex, stripeTex;
+        // R996: the teams' stone and bands.
+        static Material limeMat, limeClearMat, basaltMat, basaltClearMat, bandIvoryMat, bandGoldMat;
+        static Texture2D limeTex, basaltTex;
         float created, crumbleAt = -1f;
         bool firstFit = true;
         const float PieceLength = 1f;
@@ -219,16 +230,33 @@ namespace ChessFight.RagdollLab
         static Texture2D BrickTexture()
         {
             if (brickTex != null) return brickTex;
+            // (STAGING_REVIEW 3.1: the mortar one step darker than the bricks, fine)
+            return brickTex = BakeBricks("Wall bricks", new Color32(196, 164, 116, 255), new Vector3(240, 216, 168), 0.08f);
+        }
+
+        /// <summary>R996: the white team's ivory limestone - pale cream blocks, the mortar a warm grey a step darker.</summary>
+        static Texture2D LimeTexture() =>
+            limeTex != null ? limeTex : limeTex = BakeBricks("Wall bricks (limestone)", new Color32(201, 190, 168, 255), new Vector3(238, 229, 211), 0.07f);
+
+        /// <summary>R996: the black team's black basalt - dark grey-black blocks, the mortar a lighter warm grey so the
+        /// courses still read on a dark floor.</summary>
+        static Texture2D BasaltTexture() =>
+            basaltTex != null ? basaltTex : basaltTex = BakeBricks("Wall bricks (basalt)", new Color32(112, 104, 96, 255), new Vector3(70, 66, 68), 0.16f);
+
+        /// <summary>Bricks two across and four up (128²): each of sixteen tints of <paramref name="brick"/> (0-255) between
+        /// 0.94 and 0.94 + <paramref name="spread"/> of it, two-texel <paramref name="mortar"/> joints, a slightly darker
+        /// texel inside each joint.</summary>
+        static Texture2D BakeBricks(string name, Color32 mortar, Vector3 brick, float spread)
+        {
             const int N = 128;
-            brickTex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Wall bricks", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = name, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
             var px = new Color32[N * N];
-            var mortar = new Color32(196, 164, 116, 255);   // (STAGING_REVIEW 3.1: one step darker than the bricks, fine)
             var rnd = new System.Random(7);
             var tints = new Color32[16];
             for (int i = 0; i < tints.Length; i++)
             {
-                float k = 0.94f + 0.08f * (float)rnd.NextDouble();
-                tints[i] = new Color32((byte)Mathf.Clamp(240 * k, 0, 255), (byte)Mathf.Clamp(216 * k, 0, 255), (byte)Mathf.Clamp(168 * k, 0, 255), 255);
+                float k = 0.94f + spread * (float)rnd.NextDouble();
+                tints[i] = new Color32((byte)Mathf.Clamp(brick.x * k, 0, 255), (byte)Mathf.Clamp(brick.y * k, 0, 255), (byte)Mathf.Clamp(brick.z * k, 0, 255), 255);
             }
             for (int y = 0; y < N; y++)
             {
@@ -244,9 +272,9 @@ namespace ChessFight.RagdollLab
                     px[y * N + x] = c;
                 }
             }
-            brickTex.SetPixels32(px);
-            brickTex.Apply(true);
-            return brickTex;
+            tex.SetPixels32(px);
+            tex.Apply(true);
+            return tex;
         }
 
         /// <summary>Diagonal stripes, white over clear, for the band at the foot (tinted by its material).</summary>
@@ -313,6 +341,32 @@ namespace ChessFight.RagdollLab
             if (inkMat.HasProperty("_Cull")) inkMat.SetFloat("_Cull", 1f);   // (front faces off: an outline round the piece)
             bandRedMat = NewWallMaterial(new Color(0.95f, 0.25f, 0.2f), StripeTexture(), "Wall band (theirs)");
             bandTealMat = NewWallMaterial(new Color(0.2f, 0.78f, 0.72f), StripeTexture(), "Wall band (ours)");
+            // R996: the teams' stone (half clear to their own side) and their bands (ivory, gold).
+            limeMat = NewWallMaterial(Color.white, LimeTexture(), "Wall limestone (white team)");
+            limeClearMat = NewWallMaterial(Color.white, LimeTexture(), "Wall limestone (white team, own side)");
+            MakeClear(limeClearMat, 0.45f);
+            basaltMat = NewWallMaterial(Color.white, BasaltTexture(), "Wall basalt (black team)");
+            basaltClearMat = NewWallMaterial(Color.white, BasaltTexture(), "Wall basalt (black team, own side)");
+            MakeClear(basaltClearMat, 0.45f);
+            bandIvoryMat = NewWallMaterial(new Color(0.95f, 0.92f, 0.86f), StripeTexture(), "Wall band (white team)");
+            bandGoldMat = NewWallMaterial(new Color(0.91f, 0.7f, 0.24f), StripeTexture(), "Wall band (black team)");
+        }
+
+        /// <summary>The bricks and the foot band this PC draws the wall in: R996, in its owner's team's (see
+        /// <see cref="TeamDressed"/>); else the sand bricks, half clear and teal to its own side, red to any other.</summary>
+        void WallMaterials(bool ours, out Material bodyMat, out Material bandMat)
+        {
+            int team = TeamDressed && Owner != null ? (int)Owner.Team : Teams.None;
+            if (team != Teams.White && team != Teams.Black)
+            {
+                bodyMat = ours ? brickClearMat : brickMat;
+                bandMat = ours ? bandTealMat : bandRedMat;
+                return;
+            }
+            bool white = team == Teams.White;
+            bodyMat = white ? ours ? limeClearMat : limeMat : ours ? basaltClearMat : basaltMat;
+            bool theirs = ViewerTeam >= 0 && ViewerTeam != team;
+            bandMat = theirs ? bandRedMat : white ? bandIvoryMat : bandGoldMat;
         }
 
         Piece NewPiece(int index)
@@ -409,13 +463,12 @@ namespace ChessFight.RagdollLab
                 p.body.gameObject.SetActive(!settled);
                 p.inkBody.gameObject.SetActive(!settled);
                 p.band.gameObject.SetActive(!settled);
-                var bodyMat = ours ? brickClearMat : brickMat;
+                WallMaterials(ours, out var bodyMat, out var bandMat);
                 if (p.bodyR.sharedMaterial != bodyMat)
                 {
                     p.bodyR.sharedMaterial = bodyMat;
                     p.topR.sharedMaterial = bodyMat;
                 }
-                var bandMat = ours ? bandTealMat : bandRedMat;
                 if (p.bandR.sharedMaterial != bandMat) p.bandR.sharedMaterial = bandMat;
                 // The bricks a metre to a metre; the band's stripes flowing along.
                 mpb.Clear();
@@ -460,9 +513,8 @@ namespace ChessFight.RagdollLab
             float bh = Mathf.Min(0.28f, h * 0.3f);
             wholeBand.localScale = new Vector3(thick + 0.04f, bh, length);
             wholeBand.localPosition = new Vector3(0f, bh * 0.5f, 0f);
-            var bodyMat = ours ? brickClearMat : brickMat;
+            WallMaterials(ours, out var bodyMat, out var bandMat);
             if (wholeBodyR.sharedMaterial != bodyMat) wholeBodyR.sharedMaterial = bodyMat;
-            var bandMat = ours ? bandTealMat : bandRedMat;
             if (wholeBandR.sharedMaterial != bandMat) wholeBandR.sharedMaterial = bandMat;
             mpb.Clear();
             mpb.SetVector("_BaseMap_ST", new Vector4(length, h, 0f, 0f));

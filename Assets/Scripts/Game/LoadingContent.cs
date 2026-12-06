@@ -42,14 +42,15 @@ namespace ChessFight.Game
                         CourseModel = true,
                         Title = title,
                         Kicker = versus + " · 팀 레이스",
-                        // R508: the match is a round of random sections ending in the war room (course 01's own tips -
-                        // its plazas, pads, spin bars, rook walls and 8th-rank tower - went with it).
-                        Rule = "팀원 <color=#FFC93D>" + need + "명</color>이 먼저 작전 회의실의 골에 서면 승리",
+                        // R508: the match is a round of random sections (course 01's own tips - its plazas, pads, spin
+                        // bars, rook walls and 8th-rank tower - went with it). R1009 (the user, 12-05): no course or room
+                        // names - which room the goal is in changes with the sections drawn, so it is just the finish.
+                        Rule = "팀원 <color=#FFC93D>" + need + "명</color>이 먼저 결승점에 서면 승리",
                         Note = "장애물 구간과 미니게임 구간은 판마다 무작위로 골라져요",
                         Tips = new[]
                         {
                             new LoadingTip("TIP · " + Loc.T("부축"), Loc.T("두 걸음으로 넘어진 팀원에게 닿으면 바로 일으켜요. 둘 다 1.5초 동안 빨라져요."), PieceKind.Pawn),
-                            new LoadingTip("TIP · " + Loc.T("과반 승리"), Loc.F("1등 혼자로는 못 이겨요. 우리 팀 {0}명이 먼저 작전 회의실의 골에 서야 해요.", need), PieceKind.Rook),
+                            new LoadingTip("TIP · " + Loc.T("과반 승리"), Loc.F("1등 혼자로는 못 이겨요. 우리 팀 {0}명이 먼저 결승점에 서야 해요.", need), PieceKind.Rook),
                             new LoadingTip("TIP · " + Loc.T("무작위 구간"), Loc.T("판마다 장애물 구간과 미니게임이 새로 골라져요. 한 판의 구성은 모두에게 똑같아요."), PieceKind.Bishop),
                             // 10-25 (승규 님: more tips useful to players), from course 01 v0.4
                             new LoadingTip("TIP · " + Loc.T("벽타기"), Loc.T("줄눈이 보이는 돌 블록 벽은 오를 수 있어요. 매끈한 벽은 못 올라가요."), PieceKind.Rook),

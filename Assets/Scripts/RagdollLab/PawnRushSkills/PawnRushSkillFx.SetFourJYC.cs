@@ -26,6 +26,11 @@ namespace ChessFight.RagdollLab
     ///              other), dotted cells ahead of the clone; a squeal and a little tower at each turn; a red flash and "!"
     ///              over anyone shut in; a flag on the last piece and the clone gone in sparkles ("짠!"), the rook its colour
     ///              again; cut short, the clone pops
+    /// R996 (Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md §4-4): a dressed rook's things in its team's dress on every
+    /// screen - the strength ring and throw trail ivory (white core) or ebony (gold core), the liftable cell, the build
+    /// cells and the clone in its paint (red only on the other side's screens), the towers limestone or basalt with silver
+    /// or gold battlements and a flag with the team's pawn crest, the finish's sparkles in its metal, the walls' bricks
+    /// (PawnRushKitWall.TeamDressed) and the bricks they throw in its stone.
     /// </summary>
     public partial class PawnRushSkillFx
     {
@@ -53,6 +58,8 @@ namespace ChessFight.RagdollLab
             if (SkillGradeStamps.HoldFor == null) HookStampHold();
             var v = Viewer;
             PawnRushKitWall.ViewerTeam = v != null ? (int)v.Team : -1;
+            // R996: walls in their owner's team stone while the skills wear the teams' dress.
+            PawnRushKitWall.TeamDressed = kit != null && (kit.whiteDress != null || kit.blackDress != null);
             PawnRushKitWall.OnCrumble = JyWallCrumbleFx;
         }
 
@@ -66,9 +73,10 @@ namespace ChessFight.RagdollLab
             UltClip(UltClipId.Crack, 0.6f * S3Heard(a), 0.6f);
             UltClip(UltClipId.SubDrop, 0.4f * S3Heard(a), 1.2f);   // ("와르르")
             int bricks = Mathf.Clamp(Mathf.RoundToInt(len / 2f), 2, 4);
+            var stone = TeamStone(w.Owner, CmSand);   // (R996: the owner's team's stone)
             for (int i = 0; i < bricks; i++)
             {
-                var brick = CmProp(kit.RoundBox(new Vector3(0.36f, 0.18f, 0.18f), 0.03f), CmSand, "Wall brick", 0.012f);
+                var brick = CmProp(kit.RoundBox(new Vector3(0.36f, 0.18f, 0.18f), 0.03f), stone, "Wall brick", 0.012f);
                 Vector3 from = Vector3.Lerp(a, b, Random.value) + Vector3.up * 1.2f;
                 Vector3 v = new Vector3(Random.Range(-2.5f, 2.5f), Random.Range(2.5f, 4f), Random.Range(-2.5f, 2.5f));
                 Vector3 spin = Random.onUnitSphere * 500f;
@@ -361,7 +369,7 @@ namespace ChessFight.RagdollLab
                     if (by != null) SayBubble(by, "이얍!", 0.7f);
                     UltClip(UltClipId.Whoosh, 0.8f * lvl, 1f);
                     if (who == null) break;
-                    CmStreak(who, CmOrange, 0.8f, 0.26f, 0.2f);
+                    CmStreak(who, TeamPaint(by, CmOrange), 0.8f, 0.26f, 0.2f, PaintCore(by));   // (R996: ivory, white core; ebony, gold)
                     bool landed = false;
                     kit.Run(1.2f, (fx, d) =>
                     {
@@ -411,7 +419,10 @@ namespace ChessFight.RagdollLab
         /// enemy it could lift.</summary>
         void JyStrongRunFx(RagdollPawn by, JyStrongLook look, float seconds, float big, float lvl)
         {
-            var timer = new Kit.Strip(kit, CmOrange) { core = Color.white, coreShare = 0.3f, inkShare = 0.25f };
+            // R996 (design §4-4): the timer ring in the team's paint (ivory with a white core, ebony with a gold one); the
+            // cell under the one it could lift in the team's dress, the red rim and stripes on the lifted side's screens.
+            var paint = TeamPaint(by, CmOrange);
+            var timer = new Kit.Strip(kit, paint) { core = PaintCore(by) ?? Color.white, coreShare = 0.3f, inkShare = 0.25f };
             var cell = new Kit.Tile(kit, "Liftable");
             var pts = new List<Vector3>(34);
             float nextStep = 0f, reach = Params != null ? Params.jyStrongReach : 2f;
@@ -439,7 +450,7 @@ namespace ChessFight.RagdollLab
                     UltClip(UltClipId.Tock, 0.35f * S3Heard(by.FeetPoint), 0.6f);   // (a heavy step)
                     CmPoof(by.FeetPoint + Vector3.up * 0.05f, CmDust, 1, 0.3f, 0.2f, 0.35f, 0.15f);
                 }
-                if (Random.value < 0.03f) CmStreak(by, CmOrange, 0.25f, 0.2f, 0.16f);
+                if (Random.value < 0.03f) CmStreak(by, paint, 0.25f, 0.2f, 0.16f, PaintCore(by));
                 // The enemy it could lift: a red cell under it.
                 RagdollPawn best = null;
                 float bestA = 60f;
@@ -462,6 +473,12 @@ namespace ChessFight.RagdollLab
                 {
                     cell.Floor(Ground(best.FeetPoint + Vector3.up * 0.4f) + Vector3.up * 0.02f, FlatDir(by.Facing), Vector2.one * 1f);
                     cell.shape = 0f;
+                    if (TeamMark(cell, by, 1f, 0.6f))
+                    {
+                        cell.fade = 1f;
+                        cell.Apply();
+                        return true;
+                    }
                     cell.fill = Kit.A(CmRed.main, 0.55f);
                     cell.ink = Kit.A(CmRed.ink, 0.9f);
                     cell.inkWidth = 0.035f;
@@ -544,28 +561,52 @@ namespace ChessFight.RagdollLab
             });
             f2.props.Add(l);
             f2.props.Add(r);
-            JyTowerFx(at, dir, stand + 0.4f, true, lvl);
+            JyTowerFx(at, dir, stand + 0.4f, true, lvl, by);
         }
 
         /// <summary>A little round tower (a corner's), its battlements up, a red flag on top if <paramref name="flag"/>;
-        /// standing <paramref name="seconds"/>, then tumbling with the wall.</summary>
-        void JyTowerFx(Vector3 at, Vector3 dir, float seconds, bool flag, float lvl)
+        /// standing <paramref name="seconds"/>, then tumbling with the wall. R996 (design §4-4): <paramref name="by"/>'s
+        /// team's - limestone with silver battlements and an ivory flag with the navy pawn crest, basalt with gold
+        /// battlements and an ebony flag with the gold crest, its metal twinkling as it goes up - or the sand one with the
+        /// red flag (no team).</summary>
+        void JyTowerFx(Vector3 at, Vector3 dir, float seconds, bool flag, float lvl, RagdollPawn by = null)
         {
-            var drum = CmProp(S4cCylinderMesh(), CmSand, "Corner tower", 0.016f);
-            var cap = CmProp(S4cCylinderMesh(), CmKeepDark, "Corner tower top", 0.014f);
-            var pole = CmProp(kit.RoundBox(new Vector3(0.05f, 1f, 0.05f), 0.02f), CmWood, "Flag pole", 0.008f);
-            var cloth = CmProp(CmExtrude(new[] { new Vector2(0f, 0f), new Vector2(0.55f, 0.18f), new Vector2(0f, 0.36f) }, 0.02f, "Flag"), CmRed, "Flag", 0.008f);
+            var dress = Dress(by);
+            bool black = dress != null && by.Team == Teams.Black;
+            var drum = CmProp(S4cCylinderMesh(), TeamStone(by, CmSand), "Corner tower", 0.016f);
+            var cap = CmProp(S4cCylinderMesh(), TeamMetal(by, CmKeepDark), "Corner tower top", 0.014f);
+            var pole = CmProp(kit.RoundBox(new Vector3(0.05f, 1f, 0.05f), 0.02f), dress != null ? dress.Value.metal : CmWood, "Flag pole", 0.008f);
+            var cloth = CmProp(CmExtrude(new[] { new Vector2(0f, 0f), new Vector2(0.55f, 0.18f), new Vector2(0f, 0.36f) }, 0.02f, "Flag"), TeamPaint(by, CmRed), "Flag", 0.008f);
+            var crest = dress != null && flag ? new Kit.Tile(kit, "Flag crest") : null;
+            Color crestFill = black ? dress.Value.metal.main : BNavy, crestInk = black ? dress.Value.metal.deep : BNavy;
             float high = (Params != null ? Params.jyWallHigh : 2f) + 0.6f;
+            bool twinkled = false;
             var f = kit.Run(seconds + 0.4f, (fx, d) =>
             {
                 float rise = Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.25f)), fall = Mathf.Clamp01((fx.age - seconds) / 0.35f);
                 float h = high * rise * (1f - fall * fall);
                 CmPlace(drum, at, Quaternion.identity, new Vector3(0.6f, Mathf.Max(0.02f, h), 0.6f));
                 CmPlace(cap, at + Vector3.up * h, Quaternion.identity, new Vector3(0.72f, 0.22f * rise, 0.72f));
+                if (dress != null && !twinkled && fx.age > 0.25f)
+                {
+                    twinkled = true;
+                    kit.Glint(at + Vector3.up * (h + 0.25f) + Vector3.Cross(Vector3.up, dir) * 0.3f, 0.36f, dress.Value.metal);
+                }
                 if (flag)
                 {
-                    CmPlace(pole, at + Vector3.up * (h + 0.6f), Quaternion.identity, Vector3.one * Mathf.Max(0.02f, rise * (1f - fall)));
-                    CmPlace(cloth, at + Vector3.up * (h + 0.75f), Quaternion.LookRotation(Vector3.Cross(Vector3.up, dir), Vector3.up) * Quaternion.Euler(0f, 8f * Mathf.Sin(fx.age * 9f), 0f), Vector3.one * Mathf.Max(0.02f, rise * (1f - fall)));
+                    float s = Mathf.Max(0.02f, rise * (1f - fall));
+                    Quaternion wave = Quaternion.LookRotation(Vector3.Cross(Vector3.up, dir), Vector3.up) * Quaternion.Euler(0f, 8f * Mathf.Sin(fx.age * 9f), 0f);
+                    Vector3 flagAt = at + Vector3.up * (h + 0.75f);
+                    CmPlace(pole, at + Vector3.up * (h + 0.6f), Quaternion.identity, Vector3.one * s);
+                    CmPlace(cloth, flagAt, wave, Vector3.one * s);
+                    if (crest != null)
+                    {
+                        // The team's pawn on the side of the flag this screen sees.
+                        Vector3 normal = wave * Vector3.forward;
+                        Vector3 mid = flagAt + wave * new Vector3(0.19f * s, 0.18f * s, 0f);
+                        if (Vector3.Dot(normal, kit.Eye - mid) < 0f) normal = -normal;
+                        PinCrest(crest, mid + normal * (0.016f * s), normal, wave * Vector3.up, 0.24f * s, crestFill, crestInk, black ? 1f : 0f);
+                    }
                 }
                 else
                 {
@@ -578,6 +619,7 @@ namespace ChessFight.RagdollLab
             f.props.Add(cap);
             f.props.Add(pole);
             f.props.Add(cloth);
+            if (crest != null) f.tiles.Add(crest);
         }
 
         // ---------------------------------------------------------------- 성벽 짓기
@@ -602,7 +644,7 @@ namespace ChessFight.RagdollLab
                 case 1:
                     // A turn: a squeal, a little tower at the corner.
                     UltClip(UltClipId.Wah, 0.4f * lvl, 2.4f);   // ("끽!")
-                    JyTowerFx(Ground(e.at + Vector3.up * 0.5f), FlatDirOr(e.dir), (Params != null ? Params.jyBuildSeconds : 5f) + 6f, false, lvl);
+                    JyTowerFx(Ground(e.at + Vector3.up * 0.5f), FlatDirOr(e.dir), (Params != null ? Params.jyBuildSeconds : 5f) + 6f, false, lvl, by);
                     break;
                 case 2:
                 {
@@ -623,8 +665,16 @@ namespace ChessFight.RagdollLab
                     if (done)
                     {
                         // A flag on the last piece; the clone gone in sparkles.
-                        JyTowerFx(at, FlatDirOr(e.dir), Params != null ? Params.jyBuildSeconds : 5f, true, lvl);
-                        CmPoof(at + Vector3.up * 1f, CmTeal, 5, 0.8f, 0.24f, 0.5f, 0.5f);
+                        JyTowerFx(at, FlatDirOr(e.dir), Params != null ? Params.jyBuildSeconds : 5f, true, lvl, by);
+                        // R996: the sparkles in the team's metal (silver, gold) with its twinkles; teal for no team.
+                        var sparkle = TeamMetal(by, CmTeal);
+                        CmPoof(at + Vector3.up * 1f, sparkle, 5, 0.8f, 0.24f, 0.5f, 0.5f);
+                        if (Dress(by) != null)
+                            for (int i = 0; i < 4; i++)
+                            {
+                                Vector2 r = Random.insideUnitCircle * 0.7f;
+                                kit.Glint(at + new Vector3(r.x, 0.8f + 0.25f * i, r.y), 0.34f, sparkle, 0.06f * i);
+                            }
                         UltClip(UltClipId.Promote, 0.6f * lvl, 1.3f);   // ("짠!")
                     }
                     else
@@ -643,7 +693,17 @@ namespace ChessFight.RagdollLab
         {
             var grey = JyGreyMaterial();
             bool ours = Viewer != null && Viewer.Team == by.Team && by.Team != Teams.None;
-            var clone = CmProp(SkillMeshes.Piece(PieceKind.Rook), ours ? CmTeal : CmRed, "Wall clone", 0.025f);
+            // R996 (design §4-4): the clone in the team's paint with its metal's light round it, the cells ahead in the
+            // team's dress; red only on the screens of the side it walls in (no team: teal to its side, red to the other).
+            var dress = Dress(by);
+            bool threat = kit.Threat(by);
+            var clonePal = dress == null ? ours ? CmTeal : CmRed : threat ? CmRed : dress.Value.paint;
+            var clone = CmProp(SkillMeshes.Piece(PieceKind.Rook), clonePal, "Wall clone", 0.025f);
+            if (dress != null && !threat)
+            {
+                clone.rim = dress.Value.metal.light;
+                clone.rimPower = 3f;
+            }
             var handle = CmProp(kit.RoundBox(new Vector3(0.06f, 0.4f, 0.06f), 0.02f), CmWood, "Hammer handle", 0.01f);
             var head = CmProp(kit.RoundBox(new Vector3(0.28f, 0.14f, 0.14f), 0.03f), CmIron, "Hammer head", 0.01f);
             var cells = new Kit.Tile[3];
@@ -665,12 +725,18 @@ namespace ChessFight.RagdollLab
                 Vector3 c = by.PlanPoint, dir = FlatDirOr(by.PlanDir);
                 clone.fade = 0.55f;
                 CmPlace(clone, c, Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(0f, 0f, 6f * Mathf.Sin(fx.age * 5f)), Vector3.one * size);
-                if (Random.value < 0.25f) CmPoof(c + Vector3.up * 0.8f, ours ? CmTeal : CmRed, 1, 0.3f, 0.12f, 0.4f, 0.3f);
+                if (Random.value < 0.25f) CmPoof(c + Vector3.up * 0.8f, clonePal, 1, 0.3f, 0.12f, 0.4f, 0.3f);
                 for (int i = 0; i < cells.Length; i++)
                 {
                     var t = cells[i];
                     t.Floor(Ground(c + dir * (1f + i) + Vector3.up * 0.8f) + Vector3.up * 0.03f, dir, new Vector2(0.6f, 0.9f));
                     t.shape = 0f;
+                    if (TeamMark(t, by, 1f - 0.2f * i, 0.4f))
+                    {
+                        t.fade = 1f - 0.25f * i;
+                        t.Apply();
+                        continue;
+                    }
                     t.fill = Color.clear;
                     t.ink = Kit.A(ours ? CmTeal.main : CmRed.main, 0.8f - 0.2f * i);
                     t.inkWidth = 0.04f;

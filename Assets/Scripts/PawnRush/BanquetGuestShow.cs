@@ -75,7 +75,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
-            if (trick == null || !run.Set) return;
+            if (trick == null || !run.Set || !BanquetShowKit.Watched(frame)) return;   // R983: seen only from in or near the hall
             float u = run.Phase(trick.Clock), most = 0f;
             foreach (var g in guests)
             {

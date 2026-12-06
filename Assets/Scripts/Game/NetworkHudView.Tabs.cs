@@ -41,8 +41,8 @@ namespace ChessFight.Game
         // ---------- codex widgets ----------
         readonly List<(Button button, VisualElement icon, Label sub)> codexItems = new List<(Button, VisualElement, Label)>();
         Button codexWhite, codexBlack;
-        Label cxEn, cxName, cxWhere, cxPrName, cxPrLine, cxPrNone, cxSfF, cxSfE, cxSfNone, cxRecord;
-        VisualElement cxPrSkill, cxSfSkillF, cxSfSkillE, cxImmune;
+        Label cxEn, cxName, cxWhere, cxPrNone, cxSfF, cxSfE, cxSfFLine, cxSfELine, cxSfNone, cxRecord;
+        VisualElement cxPrRows, cxSfSkillF, cxSfSkillE, cxImmune;
         readonly List<(VisualElement fill, Label value)> cxBars = new List<(VisualElement, Label)>();
         bool spinning;
         float spinX;
@@ -74,7 +74,7 @@ namespace ChessFight.Game
             Tabbed(LobbyTab.Record, "tab-record");
             Tabbed(LobbyTab.Rank, "tab-rank");
             // What only the play tab shows.
-            foreach (var name in new[] { "lineup", "mode-rail" }) root.Q(name)?.AddToClassList("play-only");
+            root.Q("lineup")?.AddToClassList("play-only");   // (R1009: the mode rail that was here is gone)
             root.Q(className: "bottom-right")?.AddToClassList("play-only");
 
             // The pages go under the top bar and every window (they come after in the tree), over the lineup's layer.
@@ -129,7 +129,7 @@ namespace ChessFight.Game
             }
             if (away)
             {
-                SetRail(false);
+                CloseModeSelect(false);   // R1009
                 CloseVoiceMenu();
                 Close(partyPanel);
                 Close(friendsPanel);
@@ -265,10 +265,8 @@ namespace ChessFight.Game
             var prHead = Element("cx-mode-head", pr);
             Element("cx-dot cx-dot-pr", prHead);
             Text(Loc.T("폰 러쉬"), "a-label cx-mode-label", prHead);
-            cxPrSkill = Element("cx-skill", pr);
-            Text("F", "cx-key", cxPrSkill);
-            cxPrName = Text("", "cx-skill-name", cxPrSkill);
-            cxPrLine = Text("", "cx-skill-line", pr);
+            // R997: the rows are the game's default loadout's skills (refreshed with the piece; see RefreshCodex).
+            cxPrRows = Element("cx-rows", pr);
             cxPrNone = Text(Loc.T("이 모드에는 등장하지 않습니다"), "cx-none", pr);
 
             var sf = Element("cx-section", panel);
@@ -278,9 +276,11 @@ namespace ChessFight.Game
             cxSfSkillF = Element("cx-skill", sf);
             Text("F", "cx-key", cxSfSkillF);
             cxSfF = Text("", "cx-skill-name", cxSfSkillF);
+            cxSfFLine = Text("", "cx-skill-line", sf);
             cxSfSkillE = Element("cx-skill", sf);
             Text("E", "cx-key", cxSfSkillE);
             cxSfE = Text("", "cx-skill-name", cxSfSkillE);
+            cxSfELine = Text("", "cx-skill-line", sf);
             cxSfNone = Text(Loc.T("선택할 수 없는 기물입니다"), "cx-none", sf);
 
             Element("cx-grow", panel);
@@ -354,18 +354,34 @@ namespace ChessFight.Game
             Show(cxImmune, stats.StatusImmune);
 
             bool rush = kind == PieceKind.Pawn || PawnRushPromotion.Pieces.Contains(kind);
-            Show(cxPrSkill, rush);
-            Show(cxPrLine, rush);
+            Show(cxPrRows, rush);
             Show(cxPrNone, !rush);
-            cxPrName.text = rush ? Loc.T(PawnRushPromotion.SkillName(kind)) : "";
-            cxPrLine.text = rush ? Loc.T(PawnRushPromotion.SkillLine(kind)) : "";
+            cxPrRows.Clear();
+            if (rush)
+            {
+                // R997: the game's default loadout (PawnRushPromotion.DefaultRows); without it, the older names.
+                var rows = PawnRushPromotion.DefaultRows?.Invoke(kind);
+                if (rows == null || rows.Length == 0)
+                    rows = new[] { ("F", PawnRushPromotion.SkillName(kind), PawnRushPromotion.SkillLine(kind)) };
+                foreach (var (key, name, line) in rows)
+                {
+                    var row = Element("cx-skill", cxPrRows);
+                    Text(key, "cx-key", row);
+                    Text(Loc.T(name), "cx-skill-name", row);
+                    Text(Loc.T(line), "cx-skill-line", cxPrRows);
+                }
+            }
 
             bool sword = SwordMatchRules.Pickable.Contains(kind);
             Show(cxSfSkillF, sword);
+            Show(cxSfFLine, sword);
             Show(cxSfSkillE, sword);
+            Show(cxSfELine, sword);
             Show(cxSfNone, !sword);
             cxSfF.text = sword ? Loc.T(SwordSkillNames.Skill(kind)) : "";
+            cxSfFLine.text = sword ? Loc.T(SwordSkillNames.SkillLine(kind)) : "";
             cxSfE.text = sword ? Loc.T(SwordSkillNames.Edge(kind)) : "";
+            cxSfELine.text = sword ? Loc.T(SwordSkillNames.EdgeLine(kind)) : "";
 
             var book = MatchRecords.Book;
             int games = book.PieceGames[(int)kind], wins = book.PieceWins[(int)kind];

@@ -33,9 +33,12 @@ namespace ChessFight.PawnRush
         // As last drawn: the most a banner's point stands out of its rest (m).
         public float Stirred { get; private set; }
 
+        Transform hall;   // R983: the hall's frame (BanquetShowKit.Watched)
+
         public void Configure(GrandBanquetHallDressing dressing)
         {
             var frame = dressing.transform;
+            hall = frame;
             var model = GrandBanquetHallDressing.ModelOn(frame, "bh_hall_pilasters");
             if (model == null) return;
             var holder = new GameObject("BH hall show").transform;
@@ -96,6 +99,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
+            if (!BanquetShowKit.Watched(hall)) return;   // R983: seen only from in or near the hall
             var viewer = BanquetShowKit.Viewer();
             flames?.Update(1f, viewer != null ? viewer.transform : null);
             float t = (float)(ObstacleClock.Now % 3600.0), most = 0f;
