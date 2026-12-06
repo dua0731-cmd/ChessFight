@@ -122,3 +122,9 @@ __pycache__/
 /Assets/_Recovery.meta
 /Assets/_PiecePreview/
 /Assets/_PiecePreview.meta
+
+# R1018 (pr/2, 12-06 "계속 쓸 때 마다 changes가 생겨 난 바꾼적이 없는데"): files the editor or the IDE writes again on
+# every compile, different on every PC. Unity's Visual Studio package now writes the solution as .slnx (the template's
+# *.sln does not catch it; ChessFight.slnx was committed by accident on 11-14), and the VS Code integration writes .vscode/.
+*.slnx
+/.vscode/

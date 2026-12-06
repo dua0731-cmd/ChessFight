@@ -1,5 +1,17 @@
 # Network 구현 검증 기록
 
+## R1018 (pr/2) · 저절로 생기는 변경 없애기 (2026-12-06, 사용자 확인 전)
+
+AI 자동: `BlockoutDumpStamp` 시험 10개 PASS(Unity 밖, Roslyn + Mono), 편집기 어셈블리 오류는 main과 같음. 사용자 PC에는 연결하지 못해 실제 화면은 아무도 보지 않았다.
+
+| # | 확인할 것 | 결과 |
+|---|---|---|
+| 1 | (처음 한 번) Unity를 닫고 GitHub Desktop의 Changes를 정리(정말 바꾼 게 없으면 Discard, 있으면 먼저 커밋)한 뒤 pr/2 Pull이 됨 | 확인 전 |
+| 2 | Unity를 열고 스크립트가 한 번 컴파일된 뒤에도 Changes에 `ChessFight.slnx` · `.vscode/...`가 안 생김 | 확인 전 |
+| 3 | Play를 한 번 눌렀다 멈춰도 `Assets/Resources/Loading/PawnRushCourse.txt`가 Changes에 안 생김 | 확인 전 |
+| 4 | Unity를 껐다 켜도 `ro_blockout.json` · `bh_blockout.json`이 Changes에 안 생김 | 확인 전 |
+| 5 | 그래도 Changes에 생기는 파일이 있으면 그 목록 화면을 보내기(다음에 그 원인을 고침) | 확인 전 |
+
 ## R1017 (pr/2) · main R1016 병합 — 로비 "게임 시작" 하나 + 모드 선택, 파티원 꺼짐 (2026-12-06, 사용자 확인 전)
 
 AI 자동(Unity 밖, main R1016과 같은 조건으로 비교): 런타임 어셈블리 9개 컴파일 PASS(main도 같음), 편집기 어셈블리 오류는 main과 똑같음(Unity 6 편집기 API가 참조 DLL에 없음). Core 279 통과(main 249 + 체스 타이머 30, 실패 2개는 main과 같은 것 — Mono의 패킷 고정 바이트 · 번역 표 경로), 모의 세션 161 통과(main 160 + 체스 타이머 1). 화면은 main R1009와 같은 코드라 R1009 확인 목록도 함께 본다. Unity는 열지 않았다.

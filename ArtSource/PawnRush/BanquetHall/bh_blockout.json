@@ -1,6 +1,7 @@
 {
  "section": "Mid_2-4_GrandBanquetHall",
  "frame": "Unity section-local: x east, y up, z north, metres",
+ "builder": "01a1222ccf621bdb8c48556d12aef3589f37d928",
  "nodes": [
   {"name": "Content", "path": "Content", "parent": -1, "active": true, "local": [0,0,0,0,0,0,1,1,1,1], "matrix": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
   {"name": "BH hall floor", "path": "Content/BH hall floor", "parent": 0, "active": true, "local": [0,-0.5,36,0,0,0,1,64,1,72], "matrix": [64,0,0,0,0,1,0,-0.5,0,0,72,36,0,0,0,1], "draws": "cube", "material": "M_ClockFloor", "colour": [0.74118,0.72549,0.69412,1], "bounds": [-32,-1,0,32,0,72], "collider": "BoxCollider", "components": ["NoClimbSurface", "CourseFloor"]},

@@ -1,6 +1,7 @@
 {
  "section": "Late_3-2_RoyalObservatory",
  "frame": "Unity section-local: x east, y up, z north, metres",
+ "builder": "8387333b71d5935167801ee199c7ac306a41bd66",
  "nodes": [
   {"name": "Content", "path": "Content", "parent": -1, "active": true, "local": [0,0,0,0,0,0,1,1,1,1], "matrix": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
   {"name": "0 Entry tunnel", "path": "Content/0 Entry tunnel", "parent": 0, "active": true, "local": [0,0,0,0,0,0,1,1,1,1], "matrix": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},

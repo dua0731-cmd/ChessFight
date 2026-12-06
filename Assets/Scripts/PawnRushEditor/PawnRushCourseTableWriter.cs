@@ -72,11 +72,15 @@ namespace ChessFight.PawnRush.Editor
             string text = PawnRushCourseTable.Format(rows, Header);
             string full = Path.GetFullPath(TablePath);
             string old = File.Exists(full) ? File.ReadAllText(full, Encoding.UTF8) : null;
-            if (old == text)
+            // R1018 (pr/2): line endings do not count. A Windows checkout has this file in CRLF while Format writes LF,
+            // so every Play wrote it again and git showed a change nobody made ("계속 쓸 때 마다 changes가 생겨").
+            if (old != null && old.Replace("\r\n", "\n") == text)
             {
                 if (tell) Debug.Log("[PawnRush] 코스 이름표가 이미 구간 목록과 같습니다 (" + rows.Count + "개 구간).");
                 return true;
             }
+            // A real change keeps the file's own line endings, so the diff is the rows that changed and nothing else.
+            if (old != null && old.Contains("\r\n")) text = text.Replace("\n", "\r\n");
             Directory.CreateDirectory(Path.GetDirectoryName(full));
             File.WriteAllText(full, text, new UTF8Encoding(false));
             AssetDatabase.ImportAsset(TablePath, ImportAssetOptions.ForceSynchronousImport);

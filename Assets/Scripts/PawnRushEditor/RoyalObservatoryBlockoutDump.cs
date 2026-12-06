@@ -15,7 +15,8 @@ namespace ChessFight.PawnRush.Editor
     // metres, the entry's threshold at 0), what it draws (Unity's cube / cylinder / sphere, or a built mesh written
     // once under "meshes"), its material, its collider and its components. ro_blockout.py stands it up in Blender and
     // ro_kit.frame() reads the device frames from it. Moving devices are written at rest (the clock not applied).
-    // Written again by itself after a compile when the builder is newer than the file (not in Play, not in batch
+    // Written again by itself after a compile when the builder's text is not the one the file was made from (its
+    // "builder" hash, BlockoutDumpStamp - R1018: not the files' times, which a checkout sets) (not in Play, not in batch
     // runs), or from ChessFight > Pawn Rush > Royal Observatory > Dump Blockout For Blender.
     [InitializeOnLoad]
     static class RoyalObservatoryBlockoutDump
@@ -31,10 +32,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                 var root = Directory.GetCurrentDirectory();
-                string json = Path.Combine(root, Out), builder = Path.Combine(root, Builder);
-                if (!File.Exists(builder)) return;
-                if (File.Exists(json) && File.GetLastWriteTimeUtc(json) >= File.GetLastWriteTimeUtc(builder)) return;
-                Dump();
+                if (BlockoutDumpStamp.Stale(Path.Combine(root, Out), Path.Combine(root, Builder))) Dump();
             };
         }
 
@@ -53,8 +51,11 @@ namespace ChessFight.PawnRush.Editor
                 }
                 var text = Write(shell.transform);
                 var path = Path.Combine(Directory.GetCurrentDirectory(), Out);
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllText(path, text, new UTF8Encoding(false));
+                if (!BlockoutDumpStamp.WriteIfChanged(path, text))
+                {
+                    Debug.Log("[천문대 블록아웃] " + Out + " 가 이미 지금 회색 상자와 같습니다.");
+                    return;
+                }
                 Debug.Log("[천문대 블록아웃] " + Out + " 를 썼습니다 (Blender ro_blockout.py가 읽음).");
             }
             finally
@@ -83,7 +84,8 @@ namespace ChessFight.PawnRush.Editor
 
             var toSection = section.worldToLocalMatrix;
             var sb = new StringBuilder();
-            sb.Append("{\n \"section\": \"").Append(RoyalObservatorySection.Id).Append("\",\n \"frame\": \"Unity section-local: x east, y up, z north, metres\",\n \"nodes\": [\n");
+            sb.Append("{\n \"section\": \"").Append(RoyalObservatorySection.Id).Append("\",\n \"frame\": \"Unity section-local: x east, y up, z north, metres\",\n \"builder\": \"")
+              .Append(BlockoutDumpStamp.BuilderHash(Path.Combine(Directory.GetCurrentDirectory(), Builder))).Append("\",\n \"nodes\": [\n");
             for (int i = 0; i < nodes.Count; i++)
             {
                 var t = nodes[i];
