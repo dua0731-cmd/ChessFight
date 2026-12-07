@@ -391,11 +391,11 @@ namespace ChessFight.RagdollLab
             var clock = new Rect(Mathf.Round(cx - 78f * s), Mathf.Round(10f * s), cw, chh);
             Image(clock, clockTex);
             bool sudden = view.Phase == SwordPhase.SuddenDeath;
-            string kick = Loc.F("먼저 {0}점", sudden ? 1 : settings.Target);
-            // JY-sword-rework: a time match has no target - its kicker says how it is won (SwordFightMatch.ReworkHud.cs).
-            float kickSize = 10f * s;
-            if (settings.Rework && !sudden && settings.Target <= 0) kick = GoalKick(clock.width, s, ref kickSize);
-            Words(new Rect(clock.x, clock.y + 9f * s, clock.width, 16f * s), kick, bodyStyle, Mathf.RoundToInt(kickSize), HudKick);
+            // JY-sword-rework: a time match has no target, so no kicker - R1019 (2026-12-07, the user: "글이 삐져 나와서 글은
+            // 지워줘"): its "4분 · 더 많이 떨어뜨리면 승리" ran past the plate even shrunk, so the plate shows the time alone.
+            if (!(settings.Rework && !sudden && settings.Target <= 0))
+                Words(new Rect(clock.x, clock.y + 9f * s, clock.width, 16f * s), Loc.F("먼저 {0}점", sudden ? 1 : settings.Target),
+                      bodyStyle, Mathf.RoundToInt(10f * s), HudKick);
             if (sudden)
                 Lit(new Rect(clock.x, clock.y + 25f * s, clock.width, 36f * s), Loc.T("서든데스"), displayStyle, 24f * s, HudGoldText, TextAnchor.MiddleCenter);
             else
@@ -451,6 +451,9 @@ namespace ChessFight.RagdollLab
         /// out dim with its seconds.</summary>
         void DrawRosters(float w, float s, int myTeam)
         {
+            // R1019 (2026-12-07, the user: "위에 UI랑 겹치는데 기물 모양 아이콘 지워줘"): while 확장판's box count shows
+            // under the clock (DrawBoxCount, as wide as its words) it sits on the pieces next to the clock - the row goes.
+            if (BoxesOn && Live(view.Phase)) return;
             rosterOurs.Clear();
             rosterTheirs.Clear();
             SwordMatchFighter? self = null;

@@ -7,7 +7,7 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// JY-sword-rework (2026-12-05): the new versions' HUD (Core/SwordVariants.cs), IMGUI like the rest of the match's:
     /// <list type="bullet">
-    /// <item>a time match's kicker over the clock ("3분 · 더 많이 떨어뜨리면 승리") and, while a fall scores two, a pulsing
+    /// <item>(R1019: no kicker over a time match's clock - its words ran past the plate) while a fall scores two, a pulsing
     /// "2배" under it, with a stamp once as the last seconds begin ("막판 30초 / 떨어뜨리면 2점!");</item>
     /// <item>a ring-out stamp's chip says "+2" when that fall scored two;</item>
     /// <item>the hurt pips over every living piece's name tag (the tag itself as it was: "이름표는 바꾸면 안된다");</item>
@@ -47,16 +47,6 @@ namespace ChessFight.RagdollLab
         }
 
         // ---------------------------------------------------------------- the clock's plate
-
-        /// <summary>A time match's kicker over the clock (no target to say), shrunk to fit the plate.</summary>
-        string GoalKick(float width, float s, ref float size)
-        {
-            int minutes = Mathf.Max(1, Mathf.RoundToInt((float)settings.Duration / 60f));
-            string kick = Loc.F("{0}분 · 더 많이 떨어뜨리면 승리", minutes);
-            float room = width - 14f * s, tw = Measure(bodyStyle, kick, size);
-            if (tw > room && tw > 0f) size = Mathf.Max(7f * s, size * room / tw);
-            return kick;
-        }
 
         /// <summary>"2배" under the clock, pulsing, while a fall scores two (LateDouble, with GoalText).</summary>
         void DrawDoubleBadge(Rect clock, float s)
