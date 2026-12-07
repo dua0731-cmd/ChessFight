@@ -89,7 +89,7 @@ $compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$o
 Invoke-Csc $compileArgs
 if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compilation failed.' }
 $ragdollNet = Get-AssemblySources 'RagdollLabSteam'
-$compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$output/Steamworks.NET.dll", "-r:$output/ChessFight.Network.Core.dll", "-r:$output/ChessFight.Network.Steam.dll", "-r:$output/ChessFight.RagdollLab.dll", "-r:$output/ChessFight.Gameplay.dll", "-r:$output/ChessFight.Game.dll", "-r:$output/ChessFight.Game.Steam.dll", "-r:$output/ChessFight.PawnRush.dll", "-out:$output/ChessFight.RagdollLab.Net.dll") + @($ragdollNet)
+$compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$data/Managed/UnityEditor.dll", "-r:$output/Steamworks.NET.dll", "-r:$output/ChessFight.Network.Core.dll", "-r:$output/ChessFight.Network.Steam.dll", "-r:$output/ChessFight.RagdollLab.dll", "-r:$output/ChessFight.Gameplay.dll", "-r:$output/ChessFight.Game.dll", "-r:$output/ChessFight.Game.Steam.dll", "-r:$output/ChessFight.PawnRush.dll", "-out:$output/ChessFight.RagdollLab.Net.dll") + @($ragdollNet)
 Invoke-Csc $compileArgs
 if ($LASTEXITCODE -ne 0) { throw 'Ragdoll lab Steam bridge compilation failed.' }
 $ragdollEditor = Get-AssemblySources 'RagdollLabEditor'

@@ -1046,7 +1046,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A board move over a square (SwordFightMatch.Moves.cs registers every move's squares with its plan, on
         /// every PC): its warning in <paramref name="tint"/> from <paramref name="warn"/> to <paramref name="act"/>; the
         /// rook's pass over this square at <paramref name="pass"/>; over at <paramref name="end"/>.</summary>
-        public void Mark(int cell, SwordMoveKind kind, double warn, double act, double pass, double end, Color tint)
+        public void MarkMove(int cell, SwordMoveKind kind, double warn, double act, double pass, double end, Color tint)
         {
             foreach (var s in squares)
                 if (s.cell == cell) s.marks.Add(new MoveMark { kind = kind, warn = warn, act = act, pass = pass, end = end, tint = tint });

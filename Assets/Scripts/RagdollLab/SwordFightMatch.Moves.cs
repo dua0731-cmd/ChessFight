@@ -109,7 +109,7 @@ namespace ChessFight.RagdollLab
                 double end = m.EndAt(movesBishopOut);
                 var tint = MoveTint[Mathf.Clamp((int)m.Kind, 0, 2)];
                 for (int k = 0; k < m.Cells.Length; k++)
-                    arena.Mark(m.Cells[k], m.Kind, m.At, m.ActAt, m.Kind == SwordMoveKind.RookSweep ? m.RollsOver(k) : m.ActAt, end, tint);
+                    arena.MarkMove(m.Cells[k], m.Kind, m.At, m.ActAt, m.Kind == SwordMoveKind.RookSweep ? m.RollsOver(k) : m.ActAt, end, tint);
             }
         }
 

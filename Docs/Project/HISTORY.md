@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-07 R1017 · JY 새 모드 브랜치 병합: `JY-pawnrush-fun-test`(폰 러쉬 개선판, 스위치 켜짐) · `JY-sword-rework-next`(소드 파이트 다듬은 판 · 확장판)를 main에 합침, R1014 ~ R1016과의 충돌 풀기 · `Mark` → `MarkMove` · 프로토콜 v72, Core 260 · 모의 세션 162 · 전체 컴파일 PASS, 로컬 커밋만(푸시 안 함), 사용자 확인 전.
 - 2026-12-06 R1016 · 소드 파이트 매칭 → 경기 음악 넘기기: 경기 곡 시작을 27 ms 앞당겨 두 곡 타격을 맞추고(`SwordFightMusic.LoopHit` .003 → .027, 전엔 약 24 ms 늦어 겹치는 두 마디 동안 '따닥'), 넘기는 두 마디 동안 경기 곡 로우패스 500 Hz → 22 kHz(사용자가 듣기 페이지에서 D 고름), 측정 · 미리 섞기 `ArtSource/SwordFight/Music/handover.py`. 컴파일 · Core · 모의 세션 PASS, 커밋 안 함, 사용자 Unity 확인 전.
 - 2026-12-06 R1015 · 소드 파이트 판 낙하 효과 · 소리: 유령 → 깜빡임 → 낙하는 그대로, 예고 칸에 붉은 빛 테두리 · 솟는 빛 벽, 낙하 때 나무 조각 · 불티 · 먼지(`SwordFightArena.Warn.cs`), 큰 유령 기물 없앰(사용자), 소리 BoardWarn · BoardDrop(ElevenLabs 시안 16개 중 2차 시안 16개 중 사용자가 고른 WC3 + DC2, 예고 +6dB · 낙하 +10dB), 빨간 예고 다시 그림(경고 빗금 테두리 · 번지는 빛나는 금 · 빛줄기 벽 · 불티). 사용자 확인 전, 커밋 안 함.
 - 2026-12-06 R1014 · 소드 파이트 가장자리 칸 바닥 통과: 퀸 유령의 테두리가 앞 유령이 지운 가장자리 칸을 다시 지나며 그 칸 그림의 낙하 시각을 3:31로 덮어써, 바닥은 사라졌는데 그림이 남던 것을 칸마다 첫 유령의 시각으로 — Core `SwordGhosts.FirstPasses` · `SwordFightMatch.Board.StepBoard` · `SwordFightArena.Plan`, Core 시험 1개. 커밋 안 함, Unity 확인 전.
