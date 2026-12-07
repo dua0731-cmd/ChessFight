@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-05 R1020 · 빠진 소리 12개를 사용자가 만든 ElevenLabs 소리로: 승리 · 패배 결과 음악, 룩 성벽, 세탁장 도약대, 출발 · 체크포인트 · 왕관 발판 · 승리 순간(`PawnRushRaceSounds` · `CrownFinish.Sound`), 벽타기 반복음(`PawnRushClimbSfx`, `SkillFxKind.CourseClimb`), 매칭 성사 · 메시지 · 파티 초대(`MenuSound`). 프로토콜 v70 그대로 — [소리 §20](../PawnRush/PAWN_RUSH_AUDIO.md). 사용자 확인 전.
 - 2026-12-07 R1019 · 소드 파이트 새 버전 위쪽 HUD: 확장판 상자 칸과 겹치던 기물 아이콘 줄을 상자 칸이 보이는 동안 숨김, 시간 판 시계 위 글 지움, 전체 컴파일 PASS, 로컬 커밋만, 사용자 확인 전.
 - 2026-12-07 R1018 · 폰 러쉬 개선판을 따로 된 모드 `pawnrush_fun`으로(폰 러쉬 카드에서 기본 / 개선판, 그 판에서만 `PawnRushFunTest` 켜짐, 기존 폰 러쉬 그대로, 순위 안 셈), Core 261 · 모의 세션 164 · 전체 컴파일 PASS, 로컬 커밋만(푸시 안 함), 사용자 확인 전.
 - 2026-12-07 R1017 · JY 새 모드 브랜치 병합: `JY-pawnrush-fun-test`(폰 러쉬 개선판, 스위치 켜짐) · `JY-sword-rework-next`(소드 파이트 다듬은 판 · 확장판)를 main에 합침, R1014 ~ R1016과의 충돌 풀기 · `Mark` → `MarkMove` · 프로토콜 v72, Core 260 · 모의 세션 162 · 전체 컴파일 PASS, 로컬 커밋만(푸시 안 함), 사용자 확인 전.

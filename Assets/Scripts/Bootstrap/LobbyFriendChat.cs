@@ -109,7 +109,7 @@ namespace ChessFight.Game
             if (window != null && window.IsOpen && window.Friend == line.Friend && window.Allowed) return;
             string name = StreamerMode.Name(line.Friend, session.RealName(line.Friend), false);
             hud.ShowToast(Loc.F("{0}님의 메시지: {1}", name, GameSettings.Filter(FriendChatText.Preview(line.Text))));
-            MenuSound.Play(MenuSound.Kind.Open);
+            MenuSound.Play(MenuSound.Kind.Message);   // R1020: the message notice (was the window-open sound)
         }
 
         void OnDestroy()

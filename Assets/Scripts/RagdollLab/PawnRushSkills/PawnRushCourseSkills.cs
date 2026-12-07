@@ -233,6 +233,7 @@ namespace ChessFight.RagdollLab
             fx.ViewerOverride = () => Viewer;
             sfx = gameObject.AddComponent<PawnRushSkillSfx>();
             gameObject.AddComponent<PawnRushStepSfx>();   // R652: footsteps, timed on every PC from what it sees
+            gameObject.AddComponent<PawnRushClimbSfx>();  // R1020: the climbing taps, between the climb's start and end
             // JY-skill-lab: the 2.0 skill plan prototypes' lines and rings (plan 1-나, RagdollPawn.SkillPlans.cs).
             var marks = gameObject.AddComponent<PawnRushPlanMarks>();
             marks.Viewer = () => Viewer;

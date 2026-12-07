@@ -70,7 +70,7 @@
   - 미니게임 소리(R675): 같은 파이썬으로 `ArtSource/PawnRush/Sfx/bake_minigame.py`. 원본은 `raw/MiniGame/`, 자르는 곳 · 크기는 파일 맨 위 표(§8).
   - 음악: `ArtSource/PawnRush/Music/bake.py`. `--try 시작 끝`으로 이음새를 잰 뒤 `START`·`END`를 고치고, 출력된 `RACE_GAIN`을 `PawnRushRoundMusic.Gain`에 넣는다.
 - **크기 조절:** `PawnRushSkillSfx.Level`의 `Course*` 값, `PawnRushStepSfx.WalkGain` · `RunGain`. 미니게임 소리는 `bake_minigame.py`의 `heard`(들리는 크기)를 고쳐 다시 굽거나, 부르는 곳(`ArenaFx.Sfx` · `Hold`)의 volume을 낮춘다.
-- **벽타기 소리:** 프롬프트만 있고 파일이 없어 아직 연결하지 않았다. 넣을 때는 오르는 동안 도는 반복음을 권한다(손은 초당 최대 8번 바뀜).
+- **벽타기 소리:** ~~프롬프트만 있고 파일이 없어 아직 연결하지 않았다.~~ **R1020에 들어감** — 오르는 동안 도는 반복음 `sfx_climb_loop`(`PawnRushClimbSfx`, §20).
 
 ## 5. 대계단 · 유리 · 킹 잡기 (R653)
 
@@ -151,7 +151,7 @@ R646(11-14, "폰러시 테스트 후속")이 다이빙 · 잡기 소리와 코�
 
 | 파일 | 나는 때 | 프롬프트 |
 |---|---|---|
-| `sfx_pad_launch` | 도약대가 폰을 ㄱ자로 튕겨 올림 | A springy wooden launch pad flinging a small toy figure into the air: a quick taut spring twang with a soft wooden thump and a short whoosh, about 0.4 seconds, playful, close and dry, no voice, no music. |
+| `sfx_pad_launch` (R1020에 들어감, §20) | 도약대가 폰을 ㄱ자로 튕겨 올림 | A springy wooden launch pad flinging a small toy figure into the air: a quick taut spring twang with a soft wooden thump and a short whoosh, about 0.4 seconds, playful, close and dry, no voice, no music. |
 | `sfx_splash` | 물에 빠짐 | A small toy figure falling into a tub of soapy laundry water: a medium splash with bubbly foam fizz, about 0.8 seconds, close, no voice, no music. |
 
 ### 7.7 소드 파이트 스킬 — `Resources/SwordFightSkillSfx/`
@@ -316,7 +316,7 @@ ElevenLabs 프롬프트:
 **R778(11-22) 낙하 · 복귀 파일 들어감.** 사용자 "낙하 · 복귀 시작". ElevenLabs flow `공용 낙하 · 복귀 소리`(`DRKko7Y2IUGNbouzEKmz`, 2가지 × 4), 테이크 `ArtSource/PawnRush/Sfx/raw/MiniGame/takes_R778/`, `bake_minigame.py`로 굽기. 숫자로만 골랐다.
 - `sfx_fall`: 위 프롬프트에서 끝의 "ending in a soft muffled thud"를 "fading away downward … no thud at the end"로(물에 빠질 때도 같은 소리라). 넷 다 깨끗한 미끄럼 휘슬, 4번 = 가장 빨리 내려감(1.8 → 0.83 kHz, 0.5 s). 0.62 s, 들리는 크기 −21 dB(볼륨 .8).
 - `sfx_respawn`: 위 프롬프트 그대로. 4번 = 유일하게 두 번 오르는 차임(1.5 → 1.7 → 2.0 kHz), 34 dB 작게 나와 가장 많이 키움. 0.45 s, −22 / −16.1 dB(볼륨 .7).
-- 남은 것: 승리 · 패배 결과 음악(`ResultMusic/Victory` · `Defeat`).
+- 남은 것: 승리 · 패배 결과 음악(`ResultMusic/Victory` · `Defeat`). → **R1020(12-05)에 들어감**(§20).
 
 ## 10. 마차뜰 말 마차 소리 (R686 소리 1, 2026-11-17, seoungtest)
 
@@ -528,3 +528,43 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 - **M2 체스판 투기장 록** (Music, 75초): `Fast medieval folk-rock arena battle theme, 150 BPM, E minor, punchy rock drums, a gritty lute-like guitar riff with a shawm or bagpipe lead, pizzicato strings, crashing cymbals, heroic and cheeky, wooden chess pieces dueling with swords on a giant floating board, constant energy throughout, no slow intro and no ending, loopable, about 75 seconds, instrumental only`
 - **M3 오케스트라 칼싸움** (Music, 80초): `Playful swashbuckling orchestral skirmish music, 132 BPM, G minor, staccato strings, marching snare and timpani, horn calls answered by trumpets, harpsichord and xylophone runs for a wooden chess-piece feel, light and adventurous, even energy for a four-minute match, loop-friendly with no ending, about 80 seconds, instrumental only`
 - **E1 새 입장(매칭) 음악** (Music, 60초): `Tense matchmaking loop for a sword-fighting chess game, 120 BPM, A minor, ticking hi-hats, a deep sub-bass pulse on every beat, muted blade swishes and metallic shings as accents, low drone strings slowly building anticipation before a duel, no melodic climax and no ending, seamless loop, about 60 seconds, instrumental only`
+
+## 20. 빠진 소리 12개 — 사용자가 만든 ElevenLabs 소리 (R1020, 2026-12-05)
+
+사용자 "아직 적용되지 않은 SFX나 BGM을 ElevenLabs를 이용해 제작해줘 … 하나 씩만 만들어서 나에게 알려주고, 추가로 더 있으면 좋을 SFX나 BGM같은 소리들이 있다면 나에게 알려줘". 이 클라우드 세션은 ElevenLabs에 닿지 못해(api.elevenlabs.io 403 · 커넥터 없음) AI가 아래 프롬프트를 주고 **사용자가 직접 만들어 올린 테이크 하나씩**을 썼다(여러 테이크에서 고르지 않음). 처음 넷은 하나씩, 나머지 여덟은 사용자 "한 번에 하자. 다음 추가하면 좋을 소리를 한 번에 다 알려줘"로 한꺼번에. 매칭 성사는 사용자 "둔탁한 소리는 UI 소리라서 안어울려"로 나무 소리 없는 차임으로 다시 썼다. **AI는 소리를 들을 수 없어 길이 · 크기 숫자로만 다듬었다** — 확인은 [VALIDATION R1020](../Network/VALIDATION.md).
+
+| 소리 | 파일 (`Assets/Resources/…`) | 언제 · 누구에게 | 부르는 곳 | 길이 · 크기 |
+|---|---|---|---|---|
+| 승리 결과 음악 | `ResultMusic/Victory.wav` | 결과 화면(§9) | `ResultMusic.Play` | 11.4초. 불러올 때 −28 dB로 맞춤(게인 .53) |
+| 패배 결과 음악 | `ResultMusic/Defeat.wav` | 결과 화면(§9) | `ResultMusic.Play` | 8.8초. 테이크가 −30 dB라 게인 한계 1.5로는 모자라 파일을 +7.9 dB(−22 dB RMS) → 게인 .72 |
+| 룩 성벽 | `PawnRushSkillSfx/RookWall.wav` | 룩 구르다 부딪힘 · 궁극기 '좋음' 이상 · 룩 지원(다른 소리 위에, 코드가 0.7 ~ 0.8배 높이로도) | `PawnRushSkillSfx`(전부터) | 타격 2 ms 앞부터 0.8초, 끝 0.25초 페이드, 들리는 크기 −21.9 dB |
+| 세탁장 도약대 | `PawnRushMiniGameSfx/sfx_pad_launch.wav` | 도약대 물줄기(§7.6) | `MgKnightPads`(전부터, 없으면 정원 `PadSplash`) | 0.56초, −21 dB(볼륨 .8) |
+| 출발 | `PawnRushMiniGameSfx/sfx_start_go.wav` | 판이 지어지고 로딩 화면이 걷히는 순간(결승 뒤 다시 시작해도), 모든 PC · 2D | `PawnRushRaceSounds`(`PawnRushRound`가 붙임) | 테이크 0.35초부터 0.65초(막대 소리를 덜고 나팔이 0.3초쯤), −19 dB |
+| 체크포인트 | `PawnRushMiniGameSfx/sfx_checkpoint.wav` | 내 폰이 지금까지보다 앞의 체크포인트(내 팀 것 · 공용)에 처음 닿을 때, 내 화면만 · 2D, 경주 중에만 | `PawnRushRaceSounds` | 0.61초, −21 dB(볼륨 .7) |
+| 왕관 발판 | `PawnRushMiniGameSfx/sfx_crown_step.wav` | 내 폰이 왕관 발판에 처음 올라설 때(승부 전, 한 판에 한 번), 내 화면만 · 2D | `CrownFinish.Sound.cs` `HearSelfOn` | 0.8초, −20 dB(볼륨 .8) |
+| 승리 팀 정해짐 | `PawnRushMiniGameSfx/sfx_race_won.wav` | 이긴 팀이 정해지는 순간, 모든 PC · 2D | `CrownFinish.Sound.cs` `HearWinner`(`Decide`) | 2.0초, 끝 0.4초 페이드, −18 dB |
+| 벽타기 반복음 | `PawnRushMiniGameSfx/sfx_climb_loop.wav` | 폰이 벽에 붙어 있는 동안, 모든 PC · 폰 자리에서(거리 6 ~ 26 m로 줄고 좌우 ±.4) | `PawnRushClimbSfx`(`PawnRushCourseSkills`가 붙임) | 3초 통째(ElevenLabs Loop), −30 dB(볼륨 .5) × 골반 속도(0.12 → 0.7 m/s) |
+| 매칭 성사 | `UiSound/MenuMatchFound.wav` | 로비 · 연습장에서 경기 장면을 불러오기 시작할 때 | `NetworkRuntime.FollowMatch` | 0.73초, 앞 100 ms −15 dB |
+| 메시지 | `UiSound/MenuMessage.wav` | 경기 · 연습장 채팅이 닫혀 있을 때 남의 줄(0.6초에 한 번), 로비 1:1 대화 알림 | `ChatBox.HearNew` · `LobbyFriendChat.OnHeard` | 0.42초, −20 dB |
+| 파티 초대 | `UiSound/MenuInvite.wav` | 초대 카드에 새 초대가 뜰 때 | `NetworkHudView.SetInvite` | 0.71초, −16 dB(L/R이 서로 상쇄돼 큰 L 채널만) |
+
+- **크기:** 폰 러쉬 소리는 R654 '들리는 크기'(§0), 메뉴 소리는 버튼 소리 크기(설정 → 버튼 소리)를 따른다. 결과 음악은 음악 크기.
+- **굽기:** 원본은 `ArtSource/ResultMusic/raw/` · `ArtSource/PawnRush/Sfx/raw/RookWall_2026-12-05.wav` · `ArtSource/PawnRush/Sfx/raw/MiniGame/<이름>.wav` · `ArtSource/Lobby/UiSound/raw_R1014/`. 스크립트는 `ArtSource/ResultMusic/bake.py`, `ArtSource/PawnRush/Sfx/bake_rook_wall.py`, `ArtSource/PawnRush/Sfx/bake_minigame.py <이름…>`(이름을 주면 그것만 — 다른 미니게임 소리를 다시 굽지 않게), `ArtSource/Lobby/UiSound/bake_notify.py`. 하나만 바꾸려면 raw 파일을 같은 이름으로 바꾸고 그 스크립트를 다시 돌린다.
+- **온라인:** 출발 · 체크포인트 · 왕관 · 승리는 보내지 않고 각 PC가 제 화면의 상태로 낸다. 벽타기만 몸을 계산하는 PC가 시작 · 끝을 효과 순간 `SkillFxKind.CourseClimb`(맨 끝)로 알린다 — 프로토콜 그대로([DECISIONS R1020](../Project/DECISIONS.md)). 모든 PC에 같은 2D 소리는 구간 소리 문(`SectionSoundGate`)에 막히지 않게 듣는 사람 자리(`SectionSoundGate.EarOr`)에서 낸다.
+- **되돌리기:** `sfx_pad_launch`는 11-22에 사용자가 "물방울 소리가 더 나아"라 해 뺐던 자리다 — 이 파일과 .meta를 지우면 정원 `PadSplash`로 돌아간다. 다른 새 소리는 파일을 지우면 그 소리만 없어진다.
+- **남은 것:** 룩 성벽길 · 왕실 시계탑 장치 소리는 두 구간이 회색 상자를 벗어난 뒤에 만든다(크레딧 아끼기).
+
+프롬프트(모두 ElevenLabs. 결과 음악 둘은 **Music**, 나머지는 **Sound Effects**):
+
+- **Victory** (Music, 12초): §9의 프롬프트 그대로.
+- **Defeat** (Music, 10초): §9의 프롬프트 그대로.
+- **RookWall** (1초): `A heavy stone castle wall slamming into place: one deep punchy stone thud with a short crumble of small rocks and dust, solid and weighty but playful, about 0.8 seconds, close and dry, no reverb tail, no voice, no music`
+- **sfx_pad_launch** (1초): `A springy wooden launch pad in a palace laundry shooting a small wooden toy figure up into the air on a jet of soapy water: a quick taut spring boing, a short gushing water spurt with fizzy soap bubbles, and a light upward whoosh, playful and bouncy, about 0.6 seconds, close and dry, no reverb tail, no voice, no music`
+- **sfx_checkpoint** (1초): `A short bright checkpoint chime for a playful wooden chess game: a quick rising two-note glockenspiel ding with a soft wooden tock underneath and a tiny sparkle, cheerful and encouraging, about 0.6 seconds, clean attack, dry, no reverb tail, no voice, no music`
+- **sfx_start_go** (1.5초): `A heavy wooden starting gate bar sliding down into a stone floor at the start of a race: a quick low wood-and-stone thunk, followed by one short bright brass horn blast meaning go, playful and energetic, about 1.2 seconds, close, dry, no voice`
+- **sfx_crown_step** (1초): `A small wooden chess piece stepping onto a golden crown platform at the finish line: a bright magical shimmer swell with one warm bell ding and a soft wooden tap, triumphant but short, about 0.8 seconds, clean, no voice, no music`
+- **sfx_race_won** (2.5초): `A royal palace bell ringing twice, then a short cheerful brass fanfare flourish announcing the winner of a race, celebratory and a little silly, about 2 seconds, light hall reverb, no voice`
+- **sfx_climb_loop** (3초, Loop 켬): `Seamless loop of a small wooden toy figure scrambling quickly up a rough stone castle wall: rapid light wooden hand taps and short scrapes on stone, about six taps per second, even and continuous, close and dry, no voice, no music`
+- **MenuMatchFound** (1초, 다시 쓴 것): `A bright clean match-found UI notification: a quick rising three-note glassy chime arpeggio with a soft shimmering sparkle on top, light and airy, crisp attack, uplifting and exciting, about 0.8 seconds, short natural ring-out, no thud, no wood, no low end, no voice, no music`
+- **MenuMessage** (0.5초): `A soft short message notification ping: one gentle wooden marimba tap with a tiny glassy chime on top, friendly and unobtrusive, not alarming, about 0.3 seconds, dry, no voice, no music`
+- **MenuInvite** (1초): `A friendly invitation notification: a quick two-note brass and bell flourish like a tiny royal herald, warm and inviting, about 0.7 seconds, clean, dry, no voice`

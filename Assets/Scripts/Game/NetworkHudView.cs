@@ -934,6 +934,8 @@ namespace ChessFight.Game
         public void SetInvite(string from, ulong lobby, int more = 0)
         {
             if (inviteCard == null) return;
+            // R1020: a new invite on the card (also one waiting when the lobby opens) rings once; the same one again is quiet
+            if (lobby != 0 && lobby != inviteLobby) MenuSound.Play(MenuSound.Kind.Invite);
             inviteLobby = lobby;
             Show(inviteCard, lobby != 0);
             if (lobby == 0 || inviteText == null) return;

@@ -206,6 +206,10 @@ namespace ChessFight.RagdollLab
         // teaser; at: its head; then the mood in bits 3-5 (EmoteSlots), half size in bit 6, "갚았다!" in bit 7
         // (PawnRushTease.Pack). 5-7 are still free.
         Tease,
+        // R1020: a wall climb started (count 1) or ended (count 0) - by the pawn; at: its hips (RagdollPawn.CourseSounds.cs,
+        // where the body is simulated; the host's stream sends it on). PawnRushClimbSfx holds the climbing taps loop in
+        // between. Last, so no kind's number moves; an older PC skips it.
+        CourseClimb,
     }
 
     public struct SkillFxEvent

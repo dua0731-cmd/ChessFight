@@ -455,6 +455,8 @@ namespace ChessFight.Game
                 // The lobby never offers a mode without a scene, but a room joined
                 // by its number is the host's choice, so check before loading.
                 if (!mode.Playable) { Session.Abort(mode.Name + " 모드는 아직 준비 중입니다."); return; }
+                // R1020: the match found - from the lobby or the practice yard, once, as its loading starts
+                MenuSound.Play(MenuSound.Kind.MatchFound);
                 inMatchScene = true;
                 matchScene = mode.Scene;
                 PlaytestSpawner.NetworkDriven = true;

@@ -156,6 +156,38 @@ namespace ChessFight.Game
         {
             log = chatLog; canUse = usable; send = sender;
             panelVersion = recentVersion = -1;
+            heardVersion = -1; heardPrimed = false;
+        }
+
+        // R1020 (user 12-05, "채팅 · 1:1 메시지 받음"): a soft ping (MenuSound.Message) when someone else's line arrives while
+        // the chat is shown but shut - not for this PC's own lines, notices, a line while it is open (it is in view) or
+        // where the chat is not shown (the lobby has none: a friend's line there is LobbyFriendChat's). Lines already in
+        // the log when it is connected are only noted. At most one ping a PingGap.
+        const float PingGap = .6f;
+        int heardVersion = -1;
+        bool heardPrimed;
+        double heardUpTo = double.NegativeInfinity;
+        float pingedAt = -10f;
+
+        void HearNew()
+        {
+            if (log == null || log.Version == heardVersion) return;
+            heardVersion = log.Version;
+            bool someone = false;
+            double newest = heardUpTo;
+            foreach (var e in log.Entries)
+            {
+                if (e.Time <= heardUpTo) continue;
+                if (e.Time > newest) newest = e.Time;
+                if (!e.Mine && !e.Notice) someone = true;
+            }
+            heardUpTo = newest;
+            bool primed = heardPrimed;
+            heardPrimed = true;
+            if (!primed || !someone || open || Where == Layout.Hidden || Where == Layout.Lobby || !GameSettings.ChatOn
+                || NameScreen.Showing || Time.unscaledTime - pingedAt < PingGap) return;
+            pingedAt = Time.unscaledTime;
+            MenuSound.Play(MenuSound.Kind.Message);
         }
 
         bool Typing
@@ -170,6 +202,7 @@ namespace ChessFight.Game
         void Update()
         {
             if (box == null) return;
+            HearNew();
             if (Where != lastWhere)
             {
                 lastWhere = Where; picked = false; scroll = 0;
