@@ -1435,7 +1435,9 @@ namespace ChessFight.Network
                     reservations.Reserve(Self, Party, ticket, queuedMembers, Time.realtimeSinceStartup, out _);
                     spectators.Clear(); spectatorSince.Clear();
                     Set(Match, "host", Self.ToString()); Set(Match, "phase", "waiting"); Set(Match, "mode", queuedMode);
-                    Set(Match, "funTest", PawnRushFunTest.On ? "1" : "0");   // (12-05 fun test review: the room's switch, RoomFunTest)
+                    // (12-05 fun test review: the room's switch, RoomFunTest.) R1017: it is the room's mode's - on only for
+                    // 폰 러쉬 개선판 (GameModes.PawnRushFun), whatever the maker's own switch says.
+                    Set(Match, "funTest", GameModes.PawnRushFunMode(queuedMode) ? "1" : "0");
                     Set(Match, "size", MatchFormat.Format(reservations.Size));
                     // R644: the waiting room's hosts are numbered from 1, and each says which number it holds.
                     wepoch = ownWClaim = 1; Set(Match, "wepoch", "1");

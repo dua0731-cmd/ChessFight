@@ -1422,3 +1422,9 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 {0} · 모두 보냄 · {1}	{0} · all sent · {1}	{0} · 已全部发送 · {1}	{0} · всё отправлено · {1}
 아직 받은 로그 없음	No logs yet	尚未收到日志	Журналов пока нет
 {0}명 · {1}	{0} players · {1}	{0}人 · {1}	Игроков: {0} · {1}
+# --- R1017: 폰 러쉬 개선판 as its own mode (GameModes.PawnRushFun, NetworkHudView.ModeSelect.cs)
+폰 러쉬 · 개선판	Pawn Rush · Fun Test	兵卒冲锋 · 改进版	
+개선판	Fun Test	改进版	
+폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	
+버전과 인원을 고르세요	Pick a version and a size	请选择版本和人数	
+새 스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기까지 - 팀이 시험하는 폰 러쉬	New skill cooldowns and charges, passives, promotion counts and taunts - the Pawn Rush the team is testing	新的技能冷却与充能、被动、升变次数和嘲讽——团队正在测试的兵卒冲锋	

@@ -278,6 +278,22 @@ public static class SessionFlowTests
                 As(c,c.FillRoomWithBots); Step(); As(c,c.StartGame); Step();
                 Check(c.Started&&c.MatchMode.Scene=="SwordFight"&&c.SwordPicking,"version start / pick: started "+c.Started+" picking "+c.SwordPicking);
                 As(c,c.Cancel); Step(); Check(c.Match==0&&c.Party==party&&c.PartyMode.Key=="swordfight_retouch","return party");});
+            Test("R1017: a 폰 러쉬 개선판 room carries its key and says the fun test is on; a 폰 러쉬 room says it is off",()=>{
+                Setup(1); var c=clients[0]; ulong party=c.Party; bool changed=false;
+                As(c,()=>changed=c.SetMode("pawnrush_fun")); Step();
+                Check(changed&&c.PartyMode.Key=="pawnrush_fun","version mode refused");
+                As(c,()=>c.FindMatch(true)); Step(20);
+                Check(c.Match!=0&&c.MatchMode.Key=="pawnrush_fun"&&RoomData(c,"funTest")=="1"&&c.RoomFunTest==1,"the fun room: mode "+c.MatchMode?.Key+" funTest "+RoomData(c,"funTest"));
+                Check(c.SpectatingAllowed&&c.MatchMode.Scene=="PawnRush_Round","the same round");
+                As(c,c.Cancel); Step(); Check(c.Match==0&&c.Party==party&&c.PartyMode.Key=="pawnrush_fun","return party");
+                As(c,()=>c.SetMode("kingrush")); Step(); As(c,()=>c.FindMatch(true)); Step(20);
+                Check(c.Match!=0&&c.MatchMode==GameModes.KingRush&&RoomData(c,"funTest")=="0"&&c.RoomFunTest==0,"the plain room: funTest "+RoomData(c,"funTest"));});
+            Test("R1017: public search pairs 폰 러쉬 개선판 only with 폰 러쉬 개선판",()=>{
+                Setup(3);As(clients[0],()=>clients[0].SetMode("pawnrush_fun"));As(clients[1],()=>clients[1].SetMode("kingrush"));As(clients[2],()=>clients[2].SetMode("pawnrush_fun"));Step();
+                foreach(var c in clients)As(c,()=>c.FindMatch());Step(80);
+                Check(clients.All(c=>c.Match!=0),"someone never got a room");
+                Check(clients[0].Match==clients[2].Match&&clients[1].Match!=clients[0].Match,"versions shared a room");
+                Check(clients[0].MatchMode.Key=="pawnrush_fun"&&clients[1].MatchMode==GameModes.KingRush&&clients[0].EarlyStartMode,"room modes");});
             Test("JY-sword-rework: public search pairs only parties of the same version",()=>{
                 Setup(3);As(clients[0],()=>clients[0].SetMode("swordfight_expansion"));As(clients[1],()=>clients[1].SetMode("swordfight"));As(clients[2],()=>clients[2].SetMode("swordfight_expansion"));Step();
                 foreach(var c in clients)As(c,()=>c.FindMatch());Step(80);

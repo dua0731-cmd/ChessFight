@@ -174,22 +174,28 @@ namespace ChessFight.Game
 
             // The picked card asks for the size where its summary was. JY-sword-rework: Sword Fight's (its size comes with
             // it) asks for its version - 기본, 다듬은 판, 확장판 - in the room card's smaller buttons (three in 214 px).
-            bool versions = GameModes.Sword(mode.Key);
+            // R1017: 폰 러쉬's asks for its version too (기본 / 개선판), in a row of its own over the sizes.
+            var versionList = GameModes.Versions(mode.Key);
+            bool versions = versionList != null;
             card.Sizes = Element("ms-sizes", card.Root);
-            Text(versions ? Loc.T("버전을 고르세요") : Loc.T("인원을 고르세요"), "ms-sizes-ask", card.Sizes);
+            Text(versions && picks.Length > 0 ? Loc.T("버전과 인원을 고르세요") : versions ? Loc.T("버전을 고르세요") : Loc.T("인원을 고르세요"),
+                 "ms-sizes-ask", card.Sizes);
+            if (versions)
+            {
+                var versionRow = Element(picks.Length > 0 ? "ms-size-row ms-room-row" : "ms-size-row", card.Sizes);
+                for (int v = 0; v < versionList.Length; v++)
+                {
+                    int version = v;
+                    card.VersionButtons[v] = Pressable(Loc.T(GameModes.VersionName(versionList[v].Key)), "size-btn ms-size ms-room-pick",
+                                                       versionRow, () => PickVersion(version));
+                }
+            }
             var row = Element("ms-size-row", card.Sizes);
             foreach (int n in picks)
             {
                 int size = n;
                 card.SizeButtons[n] = Pressable(Loc.F("{0} 대 {1}", n, n), "size-btn ms-size", row, () => PickModeSize(size));
             }
-            if (versions)
-                for (int v = 0; v < GameModes.SwordVersions.Length; v++)
-                {
-                    var variant = (SwordVariant)v;
-                    card.VersionButtons[v] = Pressable(Loc.T(SwordRework.Name(variant)), "size-btn ms-size ms-room-pick", row,
-                                                       () => PickSwordVersion(variant));
-                }
             Show(card.Sizes, false);
             card.Badge = Text(Loc.T("선택됨"), "ms-badge", card.Root);
             Show(card.Badge, false);
@@ -298,11 +304,13 @@ namespace ChessFight.Game
             if (!msRoomPicked || !msModel.CanChangeMode) return;
             // JY-sword-rework: 소드 파이트's button picked again goes on to the next version (기본 > 다듬은 판 > 확장판 > 기본,
             // its words say which: RenderModeSelect); picked first it keeps the version the party has.
-            if (GameModes.Sword(key))
+            // R1017: 폰 러쉬's button the same way (폰 러쉬 > 폰 러쉬 개선판 > 폰 러쉬).
+            var versions = GameModes.Versions(key);
+            if (versions != null)
             {
-                int now = GameModes.SwordVersion(msRoomMode);
-                if (now >= 0) key = GameModes.SwordVersions[(now + 1) % GameModes.SwordVersions.Length].Key;
-                else if (GameModes.Sword(msModel.ModeKey)) key = msModel.ModeKey;
+                int now = GameModes.CardKey(msRoomMode) == key ? GameModes.VersionOf(msRoomMode) : -1;
+                if (now >= 0) key = versions[(now + 1) % versions.Length].Key;
+                else if (GameModes.CardKey(msModel.ModeKey) == key) key = msModel.ModeKey;
             }
             msRoomMode = key;
             if (key != msModel.ModeKey) PickMode?.Invoke(key);
@@ -314,6 +322,10 @@ namespace ChessFight.Game
             version == (int)SwordVariant.Retouch ? Loc.T("소드 다듬은 판")
             : version == (int)SwordVariant.Expansion ? Loc.T("소드 확장판")
             : Loc.T(GameModes.SwordFight.Name);
+
+        // R1017: the words on 방 생성's 폰 러쉬 button for a version.
+        static string RoomPawnRushLabel(int version) =>
+            version == 1 ? Loc.T("폰 러쉬 개선판") : Loc.T(GameModes.KingRush.Name);
 
         void PickRoomSize(int size)
         {
@@ -452,8 +464,9 @@ namespace ChessFight.Game
             // A second click on the picked card lets it go: nothing can start until one is picked again (the party
             // keeps the mode it has).
             if (GameModes.CardKey(msMode) == key) { msMode = null; msSize = 0; RenderModeSelect(msModel); return; }
-            // JY-sword-rework: Sword Fight's card keeps the version the party already has (its buttons say which).
-            if (GameModes.Sword(key) && GameModes.Sword(msModel.ModeKey)) key = msModel.ModeKey;
+            // JY-sword-rework: Sword Fight's card keeps the version the party already has (its buttons say which); R1017
+            // 폰 러쉬's too.
+            if (GameModes.Versions(key) != null && GameModes.CardKey(msModel.ModeKey) == key) key = msModel.ModeKey;
             msMode = key;
             msSize = 0;   // Pawn Rush's size is picked again each time its card is (the proposal, page 5)
             if (key != msModel.ModeKey) PickMode?.Invoke(key);
@@ -468,11 +481,13 @@ namespace ChessFight.Game
         }
 
         // JY-sword-rework: a version on Sword Fight's picked card - it is the party's mode (PickMode, as the card's own pick
-        // goes), so the matching and the room it makes carry it by themselves; its size is Sword Fight's.
-        void PickSwordVersion(SwordVariant variant)
+        // goes), so the matching and the room it makes carry it by themselves; its size is Sword Fight's. R1017: 폰 러쉬's
+        // versions the same way (the size picked stays).
+        void PickVersion(int version)
         {
-            if (!GameModes.Sword(msMode) || !msModel.CanChangeMode || MatchingNow(msModel)) return;
-            string key = GameModes.SwordKey(variant);
+            var versions = GameModes.Versions(msMode);
+            if (versions == null || version < 0 || version >= versions.Length || !msModel.CanChangeMode || MatchingNow(msModel)) return;
+            string key = versions[version].Key;
             msMode = key;
             if (key != msModel.ModeKey) PickMode?.Invoke(key);
             RenderModeSelect(msModel);
@@ -543,14 +558,15 @@ namespace ChessFight.Game
                 }
                 if (card.VersionButtons.Count > 0)
                 {
-                    int version = on ? GameModes.SwordVersion(matching ? model.ModeKey : msMode) : -1;
+                    int version = on ? GameModes.VersionOf(matching ? model.ModeKey : msMode) : -1;
                     foreach (var pair in card.VersionButtons)
                     {
                         pair.Value.EnableInClassList("size-btn-on", pair.Key == version);
                         pair.Value.SetEnabled(model.CanChangeMode);
                     }
                     // The version matched says its own summary (rewrapped only when it changes).
-                    string summaryKey = version > 0 ? GameModes.SwordVersions[version].Key : card.Key;
+                    var versionList = GameModes.Versions(card.Key);
+                    string summaryKey = version > 0 && versionList != null && version < versionList.Length ? versionList[version].Key : card.Key;
                     if (card.SummaryKey != summaryKey)
                     {
                         card.SummaryKey = summaryKey;
@@ -594,9 +610,10 @@ namespace ChessFight.Game
                     bool picked = pair.Key == GameModes.CardKey(msRoomMode);
                     pair.Value.EnableInClassList("size-btn-on", picked);
                     // JY-sword-rework: 소드 파이트's button says the version picked (clicked again it goes on to the next).
-                    if (GameModes.Sword(pair.Key))
+                    if (GameModes.Sword(pair.Key) || GameModes.PawnRush(pair.Key))
                     {
-                        string label = RoomSwordLabel(picked ? GameModes.SwordVersion(msRoomMode) : 0);
+                        int version = picked ? GameModes.VersionOf(msRoomMode) : 0;
+                        string label = GameModes.Sword(pair.Key) ? RoomSwordLabel(version) : RoomPawnRushLabel(version);
                         if (pair.Value.text != label) pair.Value.text = label;
                     }
                 }

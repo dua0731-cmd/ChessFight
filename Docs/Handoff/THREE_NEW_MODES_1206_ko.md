@@ -16,6 +16,8 @@ JY: "메인에 병합하고 실제 게임에 넣는건 승규님이 하실꺼야
 
 ## 폰 러쉬 개선판을 따로 된 모드로 만드는 법
 
+> **2026-12-07 R1018 (main, 승규 쪽에서 함):** 아래대로 했어요. 모드 키 `pawnrush_fun`("폰 러쉬 · 개선판", 폰 러쉬 카드 안에서 기본 / 개선판), `DefaultOn = false`, 방 데이터 `funTest`는 방 모드가 개선판일 때만 1, 순위 안 셈. 프로토콜은 두 브랜치를 합친 **v72** 하나(R1017). 자세한 것은 HANDOFF R1017 · R1018.
+
 - 스위치: `Assets/Scripts/Core/PawnRushFunTest.cs`의 `PawnRushFunTest.On`. **이 브랜치에서는 `DefaultOn = true`라서, 그대로 합치면 기존 폰 러쉬가 바뀌어요.**
 - 기존 모드를 그대로 두려면: `DefaultOn = false`로 바꾸고, 모드 목록에 새 항목(예: 키 `pawnrush_fun`, 이름 "폰 러쉬 개선판")을 만들어 그 항목을 고른 판에서만 `On = true`로 켜 주세요.
 - 온라인: 지금은 방장 스위치를 방 데이터 `funTest`(`SteamSession.RoomFunTest`)로 보내고, `SteamPawnRushLink.Attach`에서 모두 맞춰요(`OnDestroy`에서 되돌림). 이것을 고른 모드에서 정하게 바꾸면 돼요.

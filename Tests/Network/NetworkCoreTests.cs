@@ -5573,6 +5573,19 @@ public static class NetworkCoreTests
                 Check(Array.IndexOf(GameModes.All, GameModes.SwordRetouch) < 0 && Array.IndexOf(GameModes.All, GameModes.SwordExpansion) < 0 && GameModes.All.Length == 2, "no new cards (the mode screen has four places, R1009)");
                 Check(GameModes.SwordRetouch.Scene == GameModes.SwordFight.Scene && GameModes.SwordExpansion.Scene == GameModes.SwordFight.Scene && GameModes.IndexOf("swordfight_retouch") < 0, "the same scene");
                 Check(SwordRework.Name(SwordVariant.Retouch) == "다듬은 판" && SwordRework.Name(SwordVariant.Expansion) == "확장판" && SwordRework.Name(SwordVariant.Classic) == "기본", "names"); });
+            // R1017 (2026-12-07, the user: "따로 빼줘"): Pawn Rush's fun test is its own mode beside 폰 러쉬, as Sword Fight's
+            // versions are, and the switch is off unless a match of that mode turns it on.
+            Test("R1017: 폰 러쉬 개선판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
+                Check(GameModes.Find("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Resolve("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Find("kingrush") == GameModes.KingRush, "found");
+                Check(GameModes.PawnRush("pawnrush_fun") && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("swordfight") && !GameModes.Sword("pawnrush_fun"), "the 폰 러쉬 family");
+                Check(GameModes.PawnRushFunMode("pawnrush_fun") && !GameModes.PawnRushFunMode("kingrush") && !GameModes.PawnRushFunMode(null), "the fun one");
+                Check(GameModes.CardKey("pawnrush_fun") == GameModes.KingRush.Key && GameModes.CardKey("swordfight_retouch") == GameModes.SwordFight.Key, "picked on its card");
+                Check(GameModes.Versions("pawnrush_fun") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == GameModes.SwordVersions && GameModes.Versions("other") == null, "a card's versions");
+                Check(GameModes.VersionOf("pawnrush_fun") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight_expansion") == 2 && GameModes.VersionOf("x") == -1, "a key's place");
+                Check(GameModes.VersionName("pawnrush_fun") == "개선판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight_retouch") == "다듬은 판", "names");
+                Check(GameModes.PawnRushFun.Scene == GameModes.KingRush.Scene && MatchFormat.Picks("pawnrush_fun", true).SequenceEqual(MatchFormat.Picks("kingrush", true)) && MatchFormat.Fixed("pawnrush_fun") == 0, "the same round, the same sizes");
+                Check(Array.IndexOf(GameModes.All, GameModes.PawnRushFun) < 0 && GameModes.All.Length == 2 && GameModes.Default == GameModes.KingRush, "no card of its own, 폰 러쉬 the default");
+                Check(!PawnRushFunTest.DefaultOn, "폰 러쉬 stays as it was: the switch is off unless 폰 러쉬 개선판 turns it on"); });
             Test("Sword rework: the board's chess moves - one every 20 s from 0:20, no pedestal square, a rook rolls a whole line, a diagonal never cuts the board or the respawn squares, same seed same moves, only the queen's rim for good", () => {
                 var t = SwordRework.Tune(SwordVariant.Retouch);
                 var ghosts = SwordMoves.Ghosts(180, t);

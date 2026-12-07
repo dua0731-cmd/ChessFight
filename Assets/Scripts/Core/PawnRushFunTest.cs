@@ -8,9 +8,9 @@ namespace ChessFight.Network
     /// The one switch for Pawn Rush's first fun test (2026-12-05, branch JY-pawnrush-fun-test; the plan is
     /// 폰러쉬-스킬-재미_12-05/03_설계/종합안.md section 3 in chess3333). JY that evening, after the team had played the
     /// R965 skills: "다 실패하고 지금은 굳이 없어도 의미없다는 생각이야" and "너가 알아서 진행해줘". On - this branch's
-    /// default - the test plays: the trial cooldowns and charges, the stronger body CC, the old double-press pawn step,
+    /// mode - the test plays: the trial cooldowns and charges, the stronger body CC, the old double-press pawn step,
     /// the skills' new body results, the fairness rules, the five passives, the promotion count, the tease loop and the
-    /// match log. Off, the game plays as origin/main does; the one bug fix underneath (a guest dropping the loadout packet
+    /// match log (the branch had it on by default; since R1017 it is its own mode, 폰 러쉬 개선판). Off, the game plays as origin/main does; the one bug fix underneath (a guest dropping the loadout packet
     /// when the gauge cheat is off) stays either way. Every part also has a knob of its own, so a part can be turned off
     /// alone while the rest plays.
     ///
@@ -22,8 +22,10 @@ namespace ChessFight.Network
     /// </summary>
     public static class PawnRushFunTest
     {
-        /// <summary>This branch's default: on.</summary>
-        public const bool DefaultOn = true;
+        /// <summary>Off (R1017, 2026-12-07, main: the fun test is its own mode, 폰 러쉬 개선판 - GameModes.PawnRushFun - and
+        /// 폰 러쉬 stays as it was; the branch had it on). An online match plays its room's mode (SteamPawnRushLink); offline
+        /// it is the command line's or the editor menu's.</summary>
+        public const bool DefaultOn = false;
 
         static bool read;
         static bool on = DefaultOn;

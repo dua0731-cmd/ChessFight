@@ -113,7 +113,10 @@ namespace ChessFight.RagdollLab.Net
             // 12-05 fun test review: the room's switch (its maker's) on every PC of the match - the host decides the game, and
             // what every PC works out alike (the start bar's countdown, the finish banner, the promotion cards, the skill bar's
             // charges, the rook's look) must agree. This PC's own comes back with the match's end (OnDestroy).
-            int roomFun = session.RoomFunTest;
+            // R1017: the room's mode decides it (폰 러쉬 개선판 on, 폰 러쉬 off); the room's "funTest" (written from the same
+            // mode) only while the mode reads empty for a moment.
+            string roomMode = session.MatchMode?.Key;
+            int roomFun = GameModes.PawnRush(roomMode) ? (GameModes.PawnRushFunMode(roomMode) ? 1 : 0) : session.RoomFunTest;
             if (roomFun >= 0)
             {
                 if (!funTestKept) { funTestOwn = PawnRushFunTest.On; funTestKept = true; }
@@ -418,7 +421,9 @@ namespace ChessFight.RagdollLab.Net
         {
             if (Spectating || !Started() || !runners.TryGetValue(session.Self, out var me)) return;
             // R745: with whether it is a ranked match (the room's word, the same on every PC), and the "나감" held from now.
-            MatchRecords.Arm(session.Match, GameModes.KingRush.Key, session.RankedMatch);
+            // R1017: 폰 러쉬 개선판's matches are recorded as 폰 러쉬's and never ranked (as Sword Fight's versions).
+            MatchRecords.Arm(session.Match, GameModes.KingRush.Key,
+                             session.RankedMatch && !GameModes.PawnRushFunMode(session.MatchMode?.Key));
             int ours = 0, theirs = 0;
             foreach (var r in runners.Values) { if (r.Team == me.Team) ours++; else theirs++; }
             MatchRecords.Note(me.Pawn != null ? me.Pawn.Piece : PieceKind.Pawn, ours, theirs);

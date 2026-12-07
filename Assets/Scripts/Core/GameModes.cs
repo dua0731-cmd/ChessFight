@@ -60,12 +60,51 @@ namespace ChessFight.Network
         // Sword Fight's versions by SwordVariant's number: Classic, Retouch, Expansion.
         public static readonly GameModeInfo[] SwordVersions = { SwordFight, SwordRetouch, SwordExpansion };
 
+        // R1017 (2026-12-07, the user: "따로 빼줘"; JY 12-06: "기존 게임모드는 그대로 놔두고 게임모드 목록에서 이 3개를
+        // 추가하는거야"): Pawn Rush's first fun test (PawnRushFunTest, branch JY-pawnrush-fun-test) as a version of 폰 러쉬
+        // beside it, as Sword Fight's are: its own key, so matchmaking pairs only parties that picked it and the room says
+        // it plays it (SteamSession writes "funTest" from it, SteamPawnRushLink turns the switch on for the match); picked on
+        // 폰 러쉬's card. The same round scene. Its matches are never ranked and are recorded as 폰 러쉬's.
+        public static readonly GameModeInfo PawnRushFun = new GameModeInfo(
+            "pawnrush_fun", "폰 러쉬 · 개선판", "팀 레이스",
+            "새 스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기까지 - 팀이 시험하는 폰 러쉬", "PR", "PawnRush_Round");
+        // 폰 러쉬's versions: 기본, 개선판.
+        public static readonly GameModeInfo[] PawnRushVersions = { KingRush, PawnRushFun };
+
         // (JY-skill-test-mode's third mode, 폰 러쉬-스킬 테스트 "rushskilltest", never came into main: R965 merged its skill
         // system into 폰 러쉬 itself - the team's 1st confirmed skills, the skill tree for a room's manager.)
         public static readonly GameModeInfo[] All = { KingRush, SwordFight };
 
-        // A mode whose match is the 폰 러쉬 round.
-        public static bool PawnRush(string key) => key == KingRush.Key;
+        // A mode whose match is the 폰 러쉬 round, in any version.
+        public static bool PawnRush(string key) => PawnRushVersion(key) >= 0;
+
+        // R1017: whether a key is 폰 러쉬's fun test version (its match plays with PawnRushFunTest on).
+        public static bool PawnRushFunMode(string key) => string.Equals(key, PawnRushFun.Key, StringComparison.Ordinal);
+
+        // Which version of 폰 러쉬 a key is (0 기본, 1 개선판), -1 for another mode.
+        public static int PawnRushVersion(string key)
+        {
+            for (int i = 0; i < PawnRushVersions.Length; i++)
+                if (string.Equals(PawnRushVersions[i].Key, key, StringComparison.Ordinal)) return i;
+            return -1;
+        }
+
+        // R1017: a card's versions (폰 러쉬's or Sword Fight's), null for a card without; a key's place among its card's
+        // versions (-1 for none); and a version's short words on the card's buttons.
+        public static GameModeInfo[] Versions(string key) =>
+            PawnRush(key) ? PawnRushVersions : Sword(key) ? SwordVersions : null;
+
+        public static int VersionOf(string key)
+        {
+            int v = PawnRushVersion(key);
+            return v >= 0 ? v : SwordVersion(key);
+        }
+
+        public static string VersionName(string key)
+        {
+            if (PawnRush(key)) return PawnRushFunMode(key) ? "개선판" : "기본";
+            return Sword(key) ? SwordRework.Name(SwordVariantOf(key)) : "";
+        }
 
         // JY-sword-rework: a mode whose match is Sword Fight, in any version.
         public static bool Sword(string key) => SwordVersion(key) >= 0;
@@ -91,8 +130,9 @@ namespace ChessFight.Network
             return SwordVersions[v >= 0 && v < SwordVersions.Length ? v : 0].Key;
         }
 
-        // The key of the card a mode is picked on: a version of Sword Fight is picked on 소드 파이트's.
-        public static string CardKey(string key) => Sword(key) ? SwordFight.Key : key;
+        // The key of the card a mode is picked on: a version of Sword Fight is picked on 소드 파이트's, R1017 a version of
+        // 폰 러쉬 on 폰 러쉬's.
+        public static string CardKey(string key) => Sword(key) ? SwordFight.Key : PawnRush(key) ? KingRush.Key : key;
 
         // What a fresh party queues for.
         public static GameModeInfo Default => KingRush;
@@ -102,7 +142,9 @@ namespace ChessFight.Network
         {
             foreach (var mode in All) if (string.Equals(mode.Key, key, StringComparison.Ordinal)) return mode;
             int version = SwordVersion(key);
-            return version >= 0 ? SwordVersions[version] : null;
+            if (version >= 0) return SwordVersions[version];
+            version = PawnRushVersion(key);
+            return version >= 0 ? PawnRushVersions[version] : null;
         }
 
         // Lobby data can be empty for a moment after a lobby is created; the party
