@@ -3223,7 +3223,7 @@ public static class NetworkCoreTests
                 for (int map=0; map<=PawnRushRules.MapLast; map++) {
                     var r=new PawnRushRules{Relief=1,After=2,EndingMap=map}; var back=PawnRushRules.Decode(r.Encode());
                     Check(back.EndingMap==map&&back.Relief==1&&back.After==2,"map changed on the way: "+map); }
-                Check(PawnRushRules.Decode(7*256).EndingMap==0&&PawnRushRules.Decode(5*256).EndingMap==0,"a map number past the last is drawn");
+                Check(PawnRushRules.Decode(7*256).EndingMap==0&&PawnRushRules.Decode(6*256).EndingMap==0&&PawnRushRules.Decode(5*256).EndingMap==5,"a map number past the last is drawn (hall E is 5)");
                 Check(PawnRushRules.Decode(32+64+128).EndingMap==0,"the skill lab's bits 5-7 are not the map");
                 var withMap=new PawnRushRules().With(PawnRushRules.MapSetting,2);
                 Check(withMap.EndingMap==2&&withMap.Of(PawnRushRules.MapSetting)==2&&withMap.Relief==0&&withMap.After==0,"With and Of for the map");

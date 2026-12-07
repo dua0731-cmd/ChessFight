@@ -309,7 +309,12 @@ namespace ChessFight.Network
         // v72 (R1017, 2026-12-07, main merges JY-pawnrush-fun-test and JY-sword-rework-next): v71 and sfrework3 together
         //      in one build. A v71 PC knows neither Sword Fight version's keys nor reads their match text; an sfrework3 PC
         //      neither reads the fun test's room data nor sends or reads its tease ask and moments.
-        public const string Protocol = "chessfight.dua0731.network.v72";
+        // JY-ending-throne-hall's builds (onto v70): hallE1 (2026-12-06): the last slot may draw hall E, the throne
+        //      stair of JY's concept art (ThroneHallSection), and the room rule "엔딩 맵" has it as its sixth choice
+        //      (rules bits 8-10 = 5). A v70 PC would draw another ending from the same seed.
+        // v73 (R1021, 2026-12-07, main merges JY-ending-throne-hall): v72 with hallE1 - the last slot may draw hall E
+        //      and "엔딩 맵" has it as its sixth choice. A v72 PC would draw another ending from the same seed.
+        public const string Protocol = "chessfight.dua0731.network.v73";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

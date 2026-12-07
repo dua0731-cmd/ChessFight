@@ -22,7 +22,8 @@ namespace ChessFight.PawnRush
     {
         static readonly HashSet<int> looked = new HashSet<int>();
         // seoungtest V10 (12-01): the royal vault keeps its own light too (RoyalVaultLighting) - tell JY before main.
-        static readonly string[] OwnLight = { "3-1_RoyalLibrary", "3-2_RoyalObservatory", "3-3_RoyalVault" };
+        // JY-ending-throne-hall (12-06): so does the throne hall, ending E (ThroneHallLighting over its baked light).
+        static readonly string[] OwnLight = { "3-1_RoyalLibrary", "3-2_RoyalObservatory", "3-3_RoyalVault", "AudienceHall_E_ThroneStair" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -55,6 +56,9 @@ namespace ChessFight.PawnRush
                 if (course == 1) GfxGround.Request(section);
                 bool own = false;
                 foreach (var n in OwnLight) own |= section.name.Contains(n);
+                // The throne hall lights itself only over its baked light; its plain form (the shader or the baked
+                // models missing) keeps the course's indoor look, as before it had a light of its own.
+                if (own && section.name.Contains("AudienceHall_E_ThroneStair")) own = section.GetComponentInChildren<ThroneHallLighting>(true) != null;
                 // A section that lights itself is dressed only when its map says what to add (GfxMapLights.Map.OwnLook:
                 // its light plan and its bake, never a look over its own).
                 if ((course == 2 || course == 3) && (!own || GfxMapLights.Has(section.name))) GfxMapLights.Dress(section, course);

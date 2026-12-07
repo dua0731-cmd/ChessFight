@@ -55,6 +55,7 @@ RTX 4080에서는 한 항목의 차이가 잡히지 않는다. 실제 판에서�
 - 표면 무늬는 `CFSurface.hlsl`을 쓰는 셰이더(PR_* 여섯, `CoursePattern`, `CFLit`)에도 걸려 있다.
 - `GfxMapLights`의 바닥 바꾸기가 `GameSurfaces.Dressed`를 부른다(끄면 받은 재질을 그대로 돌려줌).
 - `GfxShots`(사진 · 시간 재기 도구)의 키 `surf` `macro` `lit` `relief` `grass` `ground` `shaft`.
+- 엔딩 E 왕좌 계단 홀(`ThroneHallSection`, 브랜치 JY-ending-throne-hall)은 `Resources/Gfx/Sets`의 `limestone` `brass` `canvas`(각 `_mask` `_normal`, 여섯 장)를 직접 불러 쓴다(JY 12-06: 롤백한 것 중 일부는 이 맵에서는 써도 된다). 지우면 오류는 없고 그 홀의 돌 · 금 · 천이 민무늬가 된다. 이 여섯 장은 남긴다.
 
 ## 아직 안 한 것
 

@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // Pictures of the audience halls A to D (JY-audience-hall), for a project copy in batch mode:
+    // Pictures of the audience halls A to E (JY-audience-hall; E: JY-ending-throne-hall), for a project copy in batch mode:
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.AudienceHallPictures.Run
     // (no -quit, no -nographics). For each hall: a new scene with the prefab built as a round builds it and a sun.
     // From above the roof and the dome are left out so the inside shows.
@@ -111,7 +111,34 @@ namespace ChessFight.PawnRush.Editor
                     View.Look("05_platform", new Vector3(8f, 9f, 22f), new Vector3(0f, 3f, 32f), 55f),
                     View.Look("06_way_up", new Vector3(-3f, 1.2f, 16.5f), new Vector3(0f, 2.5f, 28f), 70f),
                 } },
+            new Hall { Letter = "E", Prefab = "Final_AudienceHall_E_ThroneStair", Builder = typeof(ThroneHallSection), Ways = new[]
+                {
+                    new Way("정문 → 계단 아래 (x 0, 카펫)", new Vector3(0f, 0f, .5f), new Vector3(0f, 0f, 30.8f), .05f),
+                    new Way("가운데 계단 → 왕좌 단 (x 0, 33도)", new Vector3(0f, 0f, 30.5f), new Vector3(0f, 0f, 41.5f), .2f),
+                    new Way("서쪽 옆 계단 (x -5.35)", new Vector3(-5.35f, 0f, 30.5f), new Vector3(-5.35f, 0f, 41.5f), .2f),
+                    new Way("동쪽 옆 계단 (x 5.35)", new Vector3(5.35f, 0f, 30.5f), new Vector3(5.35f, 0f, 41.5f), .2f),
+                    new Way("옆 통로 (x -9.3, 바닥)", new Vector3(-9.3f, 0f, 1.6f), new Vector3(-9.3f, 0f, 48f), .05f),
+                }, Views = new[]
+                {
+                    View.Look("01_from_the_door", new Vector3(0f, 1.95f, 4.5f), new Vector3(0f, 17.07f, 104.5f), 51.4f),
+                    View.Look("02_stair", new Vector3(2f, 2.2f, 23f), new Vector3(-.3f, 6.4f, 39.52f), 58.7f),
+                    View.Look("03_overview", new Vector3(-26f, 40f, -6f), new Vector3(0f, 2f, 28f), 55f, true),
+                    View.Above("04_plan", new Vector3(0f, 0f, 25f), 27f, 1000, 1300),
+                    View.Look("05_platform", new Vector3(6f, 9.5f, 33f), new Vector3(0f, 6f, 44f), 60f),
+                    View.Look("06_side_aisle", new Vector3(-9.3f, 1.7f, 26f), new Vector3(-8f, 2.5f, 48f), 70f),
+                } },
         };
+
+        // "-hallPictures E" on the command line takes one hall (12-06: hall E alone).
+        static string Only
+        {
+            get
+            {
+                var args = System.Environment.GetCommandLineArgs();
+                for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "-hallPictures") return args[i + 1];
+                return null;
+            }
+        }
 
         [MenuItem("ChessFight/Pawn Rush/Validate/Audience hall pictures", false, 213)]
         public static void Run()
@@ -121,6 +148,7 @@ namespace ChessFight.PawnRush.Editor
             bool ok = true;
             foreach (var hall in Halls)
             {
+                if (Only != null && hall.Letter != Only) continue;
                 try { ok &= Take(hall); }
                 catch (System.Exception e) { ok = false; Note("FAIL " + hall.Letter + ": " + e); }
             }
@@ -220,7 +248,7 @@ namespace ChessFight.PawnRush.Editor
         static void Cutaway(bool on)
         {
             foreach (var r in hallRoot.GetComponentsInChildren<Renderer>(true))
-                if (r.name.StartsWith("Roof") || r.name.StartsWith("Dome")) r.enabled = !on;
+                if (r.name.StartsWith("Roof") || r.name.StartsWith("Dome") || r.name.StartsWith("SM_Vault") || r.name.StartsWith("SM_SkyGlass")) r.enabled = !on;
         }
 
         static void Capture(string name, View view)

@@ -408,6 +408,7 @@ Esc 목록으로	Esc: back to list	Esc 返回列表	Esc: к списку
 국왕 알현실 B · 대성당	Throne Room B · Cathedral	国王谒见厅 B · 大教堂	Тронный зал B · Собор
 국왕 알현실 C · 원형 돔	Throne Room C · Rotunda	国王谒见厅 C · 圆顶大厅	Тронный зал C · Ротонда
 국왕 알현실 D · 거인의 왕좌	Throne Room D · Giant's Throne	国王谒见厅 D · 巨人王座	Тронный зал D · Трон великана
+국왕 알현실 E · 왕좌 계단	Throne Room E · Throne Stair	国王谒见厅 E · 王座阶梯	Тронный зал E · Тронная лестница
 후반 장애물 (임시 바닥)	Late Obstacles (temp floor)	后段障碍（临时地面）	Поздние препятствия (временный пол)
 # --- other screens' UXML text (RuntimePanels.Create translates it; their code is not moved over yet)
 팀	Team	队伍	Команда
@@ -578,6 +579,7 @@ A 지금 초안	A Current draft	A 当前草案	A Текущий черновик
 B 대성당	B Cathedral	B 大教堂	B Собор
 C 원형 돔	C Rotunda	C 圆顶大厅	C Ротонда
 D 거인의 왕좌	D Giant's throne	D 巨人王座	D Трон великана
+E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
 방장이 정해요	The host decides	由房主决定	Решает хост
 눌러서 바꾸기 · 흐린 칸은 준비 중	Click to change · dim ones coming soon	点击更改 · 灰色项即将推出	Нажмите, чтобы сменить · тусклые — скоро
 눌러서 바꾸기	Click to change	点击更改	Нажмите, чтобы сменить
