@@ -71,7 +71,11 @@ namespace ChessFight.RagdollLab
         void ResultBegin()
         {
             foreach (var id in game.Fighters.Keys) ResultNote(id);
-            result = SwordResult.Build(resultRoster.Values, resultLines, view.White, view.Black, view.Winner);
+            // JY-sword-rework: a version's score is not its falls (LateDouble's falls score two): the falls say how many
+            // lines a complete match has.
+            result = settings.Rework
+                ? SwordResult.Build(resultRoster.Values, resultLines, view.White, view.Black, view.Winner, view.OutsWhite + view.OutsBlack)
+                : SwordResult.Build(resultRoster.Values, resultLines, view.White, view.Black, view.Winner);
             // every face the screen will show, made now (out of OnGUI): MenuArt.Portrait renders with a camera of its own
             foreach (var p in result.Players) PipFace(p.Piece, p.Team);
             resultAt = Time.unscaledTime;
@@ -400,7 +404,8 @@ namespace ChessFight.RagdollLab
 
         string ResultHow()
         {
-            string how = view.Clock > settings.Duration + .01 ? Loc.T("서든데스") : view.Clock < settings.Duration - .01 ? Loc.F("먼저 {0}점", settings.Target) : Loc.T("시간 종료");
+            // JY-sword-rework: a time match (no target, settings.Target 0) only ever ends by the clock or in sudden death.
+            string how = view.Clock > settings.Duration + .01 ? Loc.T("서든데스") : settings.Target > 0 && view.Clock < settings.Duration - .01 ? Loc.F("먼저 {0}점", settings.Target) : Loc.T("시간 종료");
             string side = view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("백팀 승리") : Loc.T("흑팀 승리");
             return $"{side} · {how}";
         }

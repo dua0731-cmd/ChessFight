@@ -89,6 +89,8 @@ namespace ChessFight.RagdollLab
         // with every input: a test window is not in front, so the game reads no aim from it, and the aim of the one frame
         // a command came in was overwritten before the next input packet left (a queen dashing the camera's old way).
         bool devSkill, devEdge, devClick, devCancel, devJump;
+        // JY-sword-rework: the ultimate's key (Q) as a command ("ult"), taken only while a version with one plays.
+        bool devUlt;
         float devHoldUntil, devMoveUntil, devAimUntil;
         Vector3 devMove;
         // R297: a development build's autopilot (-autopilot, AutoPilot) plays this PC's fighter in a match.
@@ -99,6 +101,12 @@ namespace ChessFight.RagdollLab
         float swordPressAt = -1f;
         SfStage swordPressStage, swordLastStage;
         SfEdge swordPressEdge, swordLastEdge;
+
+        // JY-sword-rework (review #1): until when a client's input carries its camera's floor point after a Q (the host may
+        // take the press a step or two after the packet that brought it). (Review #6): the room's mode read empty at
+        // SwordEnter, read again while the pick lasts.
+        float ultAimUntil;
+        bool swordModeLate;
 
         // ---------------------------------------------------------------- what the bed and the test screen read
 
@@ -178,6 +186,18 @@ namespace ChessFight.RagdollLab
             {
                 sword.Match.PresetPicks = RealMatch ? NetSwordPicks : (Func<Dictionary<ulong, PieceKind>>)null;
                 sword.Match.StartHeld = () => !NetStarted;
+                // JY-sword-rework: a lobby match plays the version its room was made for (the room's mode key), on every
+                // PC, before the round is built from the settings (a client's clock reads them too until the host's text
+                // says them). A Classic room whose match is Classic already is left exactly as it was; the lab rooms and
+                // the loopback test keep the match's own choice (its development key).
+                if (RealMatch)
+                {
+                    string key = NetModeKey();
+                    var variant = GameModes.SwordVariantOf(key);
+                    if (variant != SwordVariant.Classic || sword.Match.Variant != SwordVariant.Classic) sword.Match.SetVariant(variant);
+                    // Review #6: the room's data can read empty for a moment: read again while the pick lasts (SwordModeLate).
+                    swordModeLate = !GameModes.Sword(key);
+                }
             }
             sword.ResetRound();
             SwordFightEdgeFloor.Current?.ClearAll();
@@ -203,6 +223,7 @@ namespace ChessFight.RagdollLab
         void SwordExit()
         {
             matchActive = false;
+            swordModeLate = false;
             StopHostingGuard();
             var piece = sword.Local != null ? sword.Local.Pawn.Piece : PieceKind.Pawn;
             sword.ClearFighters();
@@ -226,13 +247,42 @@ namespace ChessFight.RagdollLab
                 if (Trace) Log("sword match off; returning to lobby");
                 return;
             }
-            if (sword.Match != null) { sword.Match.PresetPicks = null; sword.Match.StartHeld = null; }
+            if (sword.Match != null)
+            {
+                sword.Match.PresetPicks = null;
+                sword.Match.StartHeld = null;
+                // JY-sword-rework (review #10): back offline with this PC's own version, not the one a lab host's texts
+                // gave it (SwordRework.Adopt), before the round is built from it.
+                sword.Match.UseLocalVariant();
+            }
             sword.ResetRound();
             sword.SpawnOffline();
             // Back offline with the piece it had.
             if (sword.Local != null && piece != PieceKind.Pawn && swordBed != null) swordBed.SetPieceNow(sword.Local, piece);
             ResetStream();
             if (Trace) Log("sword match off");
+        }
+
+        /// <summary>JY-sword-rework (review #6): the room's mode read empty at SwordEnter (its data can lag a moment,
+        /// SteamMatchLabLink.NetModeKey) is read again each frame while the pick lasts and taken as SwordEnter takes it. No
+        /// new round: the pick has started nothing of the version (the rules hold the settings themselves, the board plans
+        /// again when its switch flips) and a client's screen follows the host's text. Once the pick is over a change would
+        /// rewrite a match under way, so the match stays as it began and the host's log says so once.</summary>
+        void SwordModeLate()
+        {
+            var match = sword.Match;
+            string key = NetModeKey();
+            bool known = GameModes.Sword(key);
+            if (match != null && match.Phase == SwordPhase.Pick)
+            {
+                if (!known) return;
+                var variant = GameModes.SwordVariantOf(key);
+                if (variant != SwordVariant.Classic || match.Variant != SwordVariant.Classic) match.SetVariant(variant);
+                if (Trace) Log($"sword match: the room's mode read late ({key}): {variant}");
+            }
+            else if (match != null && NetIsHost && (!known || GameModes.SwordVariantOf(key) != match.Variant))
+                Debug.LogWarning($"[LabNetLink] Sword Fight: the room's mode ({(known ? key : "unread")}) was not readable before the pick ended; this match plays {match.Variant} as it began.");
+            swordModeLate = false;
         }
 
         void ClearSwordStream()
@@ -253,7 +303,9 @@ namespace ChessFight.RagdollLab
             swordLastStage = SfStage.None;
             swordLastEdge = SfEdge.None;
             devSkill = devEdge = devClick = devCancel = devJump = false;
+            devUlt = false;
             devHoldUntil = devMoveUntil = devAimUntil = 0f;
+            ultAimUntil = 0f;
         }
 
         // ---------------------------------------------------------------- the roster and the sides
@@ -409,8 +461,9 @@ namespace ChessFight.RagdollLab
         /// <summary>This PC's input: the game's own reading (mouse and keys, nothing while a menu or the panel has the
         /// mouse), with the development presses on top. <paramref name="keys"/>: also read the skill keys here (a client;
         /// on the host the bed presses them itself, as offline). <paramref name="edgeHeld"/>: E held now (R236, the bishop's
-        /// aim; a development press is a tap).</summary>
-        PawnInput SwordReadLocal(bool keys, out bool skill, out bool edge, out bool cancel, out bool edgeHeld)
+        /// aim; a development press is a tap). <paramref name="ult"/>: JY-sword-rework's ultimate (Q), only while a version
+        /// with one plays (in Classic it is never pressed and the packets stay as they were).</summary>
+        PawnInput SwordReadLocal(bool keys, out bool skill, out bool edge, out bool cancel, out bool edgeHeld, out bool ult)
         {
             var input = sword.ReadLocalInput();
             bool free = keys && (swordBed != null ? swordBed.KeysFree : sword.KeysFree && !KeysTaken);
@@ -419,8 +472,9 @@ namespace ChessFight.RagdollLab
             edge = (free && GameSettings.Pressed(GameKey.Skill)) || devEdge;
             edgeHeld = free && GameSettings.Held(GameKey.Skill);
             cancel = (free && GameSettings.Pressed(GameKey.Grab)) || devCancel;
+            ult = SwordReworkNow.Has(SwordFeature.Ultimate) && ((free && Input.GetKeyDown(KeyCode.Q)) || devUlt);
             float now = Time.unscaledTime;
-            if (devSkill || devEdge || devCancel || devClick || devJump || now < devHoldUntil || now < devMoveUntil || now < devAimUntil)
+            if (devSkill || devEdge || devCancel || devClick || devJump || devUlt || now < devHoldUntil || now < devMoveUntil || now < devAimUntil)
             {
                 // A loopback test's window is not in front: its input is empty unless the commands make it.
                 if (cam != null) input.aim = cam.AimForward;
@@ -431,6 +485,7 @@ namespace ChessFight.RagdollLab
                 if (now < devMoveUntil) input.move = devMove;
             }
             devSkill = devEdge = devCancel = devClick = devJump = false;
+            devUlt = false;
             if (Piloted()) Pilot(ref input, ref skill);
             return input;
         }
@@ -495,6 +550,8 @@ namespace ChessFight.RagdollLab
                     if (Take(ref r.skill)) { s.PressKey(); key = true; }
                     else if (Take(ref r.ability)) { s.PressEdge(); key = true; }
                     else if (Take(ref r.ability2)) { s.CancelAim(); key = true; }
+                    // JY-sword-rework: the ultimate (Q), one key a step like the others; never taken in Classic.
+                    else if (SwordReworkNow.Has(SwordFeature.Ultimate) && Take(ref r.ability3)) { s.PressUlt(); key = true; }
                 }
                 var input = new PawnInput
                 {
@@ -514,8 +571,9 @@ namespace ChessFight.RagdollLab
 
         void SwordHostFrame()
         {
+            if (swordModeLate) SwordModeLate();
             var me = sword.Local;
-            var local = SwordReadLocal(false, out bool skill, out bool edge, out bool cancel, out _);
+            var local = SwordReadLocal(false, out bool skill, out bool edge, out bool cancel, out _, out bool ult);
             if (me != null)
             {
                 me.SetInput(local);
@@ -524,6 +582,9 @@ namespace ChessFight.RagdollLab
                     if (skill) me.Skills.PressKey();
                     if (edge) me.Skills.PressEdge();
                     if (cancel) me.Skills.CancelAim();
+                    // JY-sword-rework: the ultimate as a development press (the host's own Q key is read by the match,
+                    // SwordFightMatch.Update, as its F and E are: not here, or it would be pressed twice).
+                    if (ult) me.Skills.PressUlt();
                 }
             }
             if (!RealMatch && Input.GetKeyDown(KeyCode.F5) && !KeysTaken && !ChatBox.KeysHeld) DrawSwordTeams();
@@ -616,14 +677,16 @@ namespace ChessFight.RagdollLab
 
         void SwordClientFrame()
         {
-            var local = SwordReadLocal(true, out bool skill, out bool edge, out bool cancel, out bool edgeHeld);
+            if (swordModeLate) SwordModeLate();
+            var local = SwordReadLocal(true, out bool skill, out bool edge, out bool cancel, out bool edgeHeld, out bool ult);
             if (local.jump) myJumps = PressCount.Add(myJumps);
             if (local.shove) { myShoves = PressCount.Add(myShoves); sword.Local?.NoteClick(); }   // R813: the feel log's click
             if (skill) mySkills = PressCount.Add(mySkills);
             if (edge) myAbilities = PressCount.Add(myAbilities);
             if (cancel) myAbilities2 = PressCount.Add(myAbilities2);
+            if (ult) myAbilities3 = PressCount.Add(myAbilities3);   // JY-sword-rework: Q, only in a version with an ultimate
             // R306 [0]: a press timed until the host's answer comes back and until this PC draws it.
-            if (local.jump || local.shove || skill || edge || cancel) presses.Pressed(NowMs());
+            if (local.jump || local.shove || skill || edge || cancel || ult) presses.Pressed(NowMs());
             pending.Hold(local);
             pending.grab = false;
             pending.edgeHeld = edgeHeld;
@@ -637,7 +700,7 @@ namespace ChessFight.RagdollLab
                 s.NetOwn = true;
                 // D-S3: this player's aim from this PC's camera at once, and the point it sends for the bishop and the knight.
                 s.NetViewAim(local.aim, cam != null ? cam.Cam : null);
-                pending.aimPoint = s.AimPoint;
+                pending.aimPoint = SwordUltAims(s, skill, ult) ? s.ViewFloorPoint() : s.AimPoint;   // JY-sword-rework (review #1)
                 pending.aimPointSet = s.HasSkill;
                 TimeSwordPress(s, skill, edge, local.shove, cancel);
                 float hold = Mathf.Clamp(roundTripMs / 1000f + 0.25f, 0.25f, 0.8f);
@@ -652,6 +715,7 @@ namespace ChessFight.RagdollLab
             pending.shoves = myShoves;
             pending.abilities = myAbilities;
             pending.abilities2 = myAbilities2;
+            pending.abilities3 = myAbilities3;   // JY-sword-rework: 0 all match in Classic, as before
             pending.skills = mySkills;
             pending.pieceAsk = (byte)swordPieceAsk;
             pending.pieceSeq = swordPieceSeq;
@@ -680,6 +744,26 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>JY-sword-rework (review #1): the host aims a client's ultimate at the point its input carries
+        /// (SwordFightSkills.UltAimPoint), and a client's AimPoint is only its F aim's (never written for the queen). So for a
+        /// moment after Q, while Q would start one and while one runs (the deep ones aim again on Q), this PC's floor point
+        /// goes instead - outside Q's window never while the bishop's or the knight's F aim starts or runs here or on the
+        /// host: that aim reads the same point (UpdateAim), and nothing else of F or E reads it (an F press while the ultimate
+        /// runs starts no aim: the host refuses it). Classic: no ultimate, AimPoint as before.</summary>
+        bool SwordUltAims(SwordFightSkills s, bool skill, bool ult)
+        {
+            if (!s.HasUlt) return false;
+            float now = Time.unscaledTime;
+            if (ult) ultAimUntil = now + 0.5f;
+            // Q's window wins over an F aim (check-fixnet #1): the host calls that aim off as the ultimate starts, and its
+            // AimPoint is clamped to F's shorter range. A refused Q costs nothing: the F aim reads the same camera point on
+            // the same plane, and the host clamps it to F's range itself.
+            if (now < ultAimUntil) return true;
+            bool pointAim = (s.Piece == PieceKind.Bishop || s.Piece == PieceKind.Knight)
+                            && ((skill && !s.UltActive) || s.Stage == SfStage.Aim || s.HostStage == SfStage.Aim);
+            return !pointAim && (s.UltReady || s.UltActive);
+        }
+
         /// <summary>Every client copy runs its skill timers between the host's packets (and knows whether it is this PC's own).</summary>
         void AdvanceSwordViews(float dt)
         {
@@ -699,8 +783,10 @@ namespace ChessFight.RagdollLab
         {
             var stage = s.HostStage;
             bool aiming = stage == SfStage.Aim;
+            // JY-sword-rework (check-fixnet #3): an F press while this piece's ultimate runs starts nothing (the host drops it),
+            // so it is no lost reaction (never in Classic).
             bool starts = skill && stage == SfStage.None && s.Cooldown <= 0.05f && s.HasSkill && s.EdgeStage == SfEdge.None
-                          && s.Pawn != null && s.Pawn.State == PawnState.Active;
+                          && s.Pawn != null && s.Pawn.State == PawnState.Active && !s.UltActive;
             bool timed = starts || (aiming && (skill || click || cancel)) || (edge && s.EdgeReady);
             float now = Time.realtimeSinceStartup;
             if (timed && swordPressAt < 0f)
@@ -981,7 +1067,8 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- development commands (loopback tests)
 
-        /// <summary>The Sword Fight test's own commands: <c>piece Bishop</c>, <c>skill</c> (F), <c>edge</c> (E),
+        /// <summary>The Sword Fight test's own commands: <c>piece Bishop</c>, <c>skill</c> (F), <c>edge</c> (E), <c>ult</c>
+        /// (Q, JY-sword-rework's versions only),
         /// <c>click</c>, <c>hold 0.5</c> (the left button held), <c>rclick</c>, <c>jump</c>, <c>move x z seconds</c>,
         /// <c>teams</c> (the host draws the sides again), <c>classic</c> (F6). False for the others (look, lag, shot, trace,
         /// report...).</summary>
@@ -998,6 +1085,9 @@ namespace ChessFight.RagdollLab
                     return true;
                 case "edge":
                     devEdge = true;
+                    return true;
+                case "ult":   // JY-sword-rework: Q (a version with an ultimate only)
+                    devUlt = true;
                     return true;
                 case "click":
                     devClick = true;
@@ -1037,6 +1127,9 @@ namespace ChessFight.RagdollLab
                 if (s != null)
                     sb.Append($" {s.Stage} {s.StageTime:0.00}s cd {s.Cooldown:0.0}s, edge {s.EdgeStage} {s.EdgeTime:0.00}s cd {s.EdgeCooldown:0.0}s{(s.EdgeCondition ? " ready" : "")}"
                               + (s.PinLeft > 0f ? $" pinned {s.PinLeft:0.0}s" : "") + (s.SlowLeft > 0f ? $" slowed {s.SlowLeft:0.0}s" : ""));
+                // JY-sword-rework: the ultimate's gauge for the loopback checks ("ult" presses Q), in a version with one.
+                if (s != null && SwordReworkNow.Has(SwordFeature.Ultimate))
+                    sb.Append($", ult {s.UltGauge:0}{(s.UltReady ? " ready" : "")}{(s.UltActive ? " running" : "")}");
                 if (f.Pawn.NetworkPuppet) sb.Append(" (puppet)");
             }
             // The sounds this PC has played (the AI cannot hear them: the loopback checks count them on each client).

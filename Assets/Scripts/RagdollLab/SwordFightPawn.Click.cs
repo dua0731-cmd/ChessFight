@@ -20,6 +20,8 @@ namespace ChessFight.RagdollLab
         public int ComboStep { get; private set; }
         Vector3 swingDirection = Vector3.forward, bufferedAim, previousGrip, previousBlade = Vector3.forward;
         readonly HashSet<SwordFightPawn> hitThisSwing = new HashSet<SwordFightPawn>();
+        /// <summary>2026-12-06 (UltBox): a cut's blade this step, from its grip to its tip (the host's).</summary>
+        public static event System.Action<SwordFightPawn, Vector3, Vector3, int> BoxStruck;
         // R670 (승규 님 11-15, a clip of the queen spun with the mouse while cutting: "마우스를 빠르게 움직이면서 칼을 휘두르면
         // 몸에 관통", "온라인에서 피격 할 때 잘 안맞는 경우", "어떻게 피격 할 때 쫀뜩하게"). A cut used to keep the way the
         // camera looked at the click while the body kept facing the way it walked, so a cut aimed round the body's side or
@@ -94,6 +96,9 @@ namespace ChessFight.RagdollLab
             clickedAt = -1f;   // R983: a dropped click is not timed (NoteClick)
             inputBuffer = 0; SwingAge = 99f; sinceSwing = 99f; wasActive = false; hitThisSwing.Clear();
             Pawn.BodyTurn = 0f; Pawn.FaceHoldRate = 0f; pull = 0f; biteLeft = 0f; snapping = false; snapSaved = 0f;
+            // JY-sword-rework (Expansion): a charge or a charged cut stops with the cut (SwordFightPawn.Rework.cs). Never set
+            // in Classic.
+            if (Charging || chargeRaise > 0f || chargedCut != 0) DropCharge();
         }
 
         /// <summary>A click while a cut runs waits for its blade to go through (the next cut of the combo) instead of being
@@ -111,6 +116,8 @@ namespace ChessFight.RagdollLab
                 if (Skills != null && Skills.Blade != null) return false;
                 if (!Authority) return remoteCut > .12f;
                 if (!ClassicControls) return Attacking;
+                // JY-sword-rework: a charge holds its cut at the end of the blade's pass - no afterimage while it waits.
+                if (Charging) return false;
                 return Attacking && SwingAge >= windup - .01f && SwingAge <= windup + style.Active + .01f;
             }
         }
@@ -121,6 +128,13 @@ namespace ChessFight.RagdollLab
         void StepClickSwing(float dt)
         {
             if (Pawn.State != PawnState.Active) { CancelClickSwing(); StepOffArm(dt); return; }
+            // JY-sword-rework (Expansion): the click held through a cut charges the piece's strong cut; the cut waits at the
+            // end of its blade's pass meanwhile (SwordFightPawn.Rework.cs). Never in Classic: nothing sets Charging there.
+            if (Charging)
+            {
+                StepCharge(dt);
+                if (Charging) { StepOffArm(dt); return; }
+            }
             // A waiting click starts the next cut once this one's blade has gone through; its windup takes over the rest of
             // the recovery, so it lands when it did before, but the blade goes on round to it instead of back to the guard.
             bool through = Attacking && SwingAge >= windup + style.Active;
@@ -129,6 +143,7 @@ namespace ChessFight.RagdollLab
                 // R670: kept against the way the body faces, not the world: the body turns to the new cut through its
                 // windup, and a line left where the world had it would be passed through by the turning body.
                 Vector3 lineNow = Attacking ? SwingLine(SwingAge) : IdleLine(), armNow = ArmLine(ClickBladeDirection());
+                if (chargeRaise > 0f) lineNow = ChargeBlend(lineNow);   // JY-sword-rework: from a charge let go at level 0
                 fromLine = BodyLocal(lineNow);
                 fromArm = BodyLocal(armNow);
                 ChestChannels(out fromLean, out fromTwist, out fromRoll);
@@ -144,11 +159,17 @@ namespace ChessFight.RagdollLab
                 windup = style.Windup + carried;
                 SwingAge = 0; Swings++; inputBuffer = 0; Protection = 0;
                 hitThisSwing.Clear(); wasActive = false; pull = 0f; biteLeft = 0f; snapping = false; snapSaved = 0f;
+                // JY-sword-rework: a plain cut (not a charged one), started by a click that may be held into a charge.
+                chargedCut = 0; chargeRaise = 0f; shapeDone = false; clickHeld = true;
                 BladeSeenMoving();   // R813: where the cut is run, its pose moves from this step
             }
             inputBuffer = Mathf.Max(0, inputBuffer - dt);
             if (!Attacking) { Pawn.BodyTurn = 0f; Pawn.FaceHoldRate = 0f; pull = 0f; sinceSwing += dt; StepOffArm(dt); return; }
             sinceSwing = 0f;
+            // JY-sword-rework: the click let go during its cut charges nothing; a charge let go at level 0 lowers its sword
+            // back into the cut's recovery.
+            if (!held) clickHeld = false;
+            if (chargeRaise > 0f) chargeRaise = Mathf.Max(0f, chargeRaise - dt / ChargeLowerTime);
             // R670: a hit catches the blade for a moment (the cut all but stops in the piece, then goes on through).
             float pace = 1f;
             bool passing = SwingAge < windup + style.Active;
@@ -176,11 +197,17 @@ namespace ChessFight.RagdollLab
             Pawn.FaceHold = swingDirection;
             Pawn.FaceHoldRate = SwingAge < windup + style.Active ? FaceTurnRate : 0f;
             Pawn.BodyTurn = SwingPhase(fromBody, style.BodyUp, style.BodyThrough);
+            if (chargeRaise > 0f) Pawn.BodyTurn = Mathf.Lerp(Pawn.BodyTurn, 0f, Smooth(chargeRaise));
             bool active = SwingAge >= windup && SwingAge <= windup + style.Active;
             Vector3 grip = ClickGrip(), blade = ClickBladeDirection();
             if (active)
             {
-                if (!wasActive) { previousGrip = grip; previousBlade = blade; SwingSound(); }
+                if (!wasActive)
+                {
+                    previousGrip = grip; previousBlade = blade; SwingSound();
+                    // JY-sword-rework: a charged cut's piece shape goes off as its blade starts (SwordFightPawn.Rework.cs).
+                    if (chargedCut != 0 && !shapeDone) ChargeShape();
+                }
                 // R670: one sample for every 6 degrees the blade turned this step, turned (not slid) from where it was to
                 // where it is: four straight-line samples left gaps at the tip when a fast cut met a turning body, and
                 // their chords fell short of the blade's reach.
@@ -193,6 +220,8 @@ namespace ChessFight.RagdollLab
                 }
             }
             previousGrip = grip; previousBlade = blade; wasActive = active;
+            // JY-sword-rework (Expansion): the click still held as the blade has gone through starts the charge.
+            if (clickHeld && held && chargedCut == 0 && SwordReworkNow.Has(SwordFeature.Charge)) TryBeginCharge();
             StepOffArm(dt);
         }
 
@@ -380,6 +409,9 @@ namespace ChessFight.RagdollLab
         void DetectClickHit(Vector3 start, Vector3 end)
         {
             if (!Attacking) return;   // stopped this step (a parried cut)
+            // 2026-12-06 (UltBox): the blade through an ultimate's box is a blow on it (a charged cut two; the match counts one
+            // a swing: SwordFightMatch.Box.cs).
+            BoxStruck?.Invoke(this, start, end, chargedCut != 0 ? 2 : 1);
             HitShells(start, end);
             int count = Physics.OverlapCapsuleNonAlloc(start, end, .15f, overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -389,20 +421,28 @@ namespace ChessFight.RagdollLab
                     target.Team == Pawn.Team || c.GetComponent<SwordBladeContact>() != null) continue;
                 var victim = target.GetComponent<SwordFightPawn>();
                 // A piece under its respawn protection takes no cut (its shell stops the blade first: HitShells).
-                if (victim == null || !victim.Alive || victim.Protection > 0 || !hitThisSwing.Add(victim)) continue;
+                // 2026-12-06 (RushUlt): nor one driving its Pawn Rush ultimate (the blade passes through; SwordFightSkills.UltRush.cs).
+                if (victim == null || !victim.Alive || victim.Protection > 0 || (victim.Skills != null && victim.Skills.RushDriving)
+                    || !hitThisSwing.Add(victim)) continue;
                 // A king in its guard (the skill test scene) takes the cut and answers it.
                 if (victim.Skills != null && victim.Skills.Parry(this, c.ClosestPoint(Hand.position))) { HitFlash = StrikeFlash; CancelClickSwing(); return; }
                 Vector3 away = target.Hips.position - Pawn.Hips.position; away.y = 0;
                 CutPush(away.normalized, out Vector3 push, out Vector3 topple);
-                target.TakeHit(push * SameFall(target), .65f, 0, true);
+                // JY-sword-rework: the knockdown goes through the door (Classic: this same TakeHit). The new versions: a
+                // charged cut's own push and knockdown, and the upper body's extra thrown as far as the push (Sway).
+                float down = .65f;
+                if (SwordReworkNow.On) ReworkCut(victim, ref push, ref topple, ref down);
+                Down(target, push * SameFall(target), down, 0, true, CutKind, Skills);
                 // The upper body goes on a little faster the way the blade went than the hips, so it falls that way.
                 if (!target.NetworkPuppet)
                     for (int b = (int)BodyId.Chest; b <= (int)BodyId.HandR; b++) target.bodies[b].linearVelocity += topple * target.PushScale * SameFall(target);
                 // R808: the cut's own cutter goes with it (the hit sound and effect know whose it was on this machine).
                 victim.StopCombat(); victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
-                // R670: the blade is caught in the piece it cut (StepClickSwing).
-                biteLeft = BiteTime; Bites++;
-                RaiseStruck(this, victim);
+                // R670: the blade is caught in the piece it cut (StepClickSwing). A charged blade only in the first it cuts.
+                if (chargedCut == 0 || chargedHits++ == 0) { biteLeft = BiteTime; Bites++; }
+                // A charged cut's credit is its moment's (SwordFightMatch: SwordCause.Charge).
+                if (chargedCut == 0) RaiseStruck(this, victim);
+                else Skills?.RaiseRework(SfFxKind.ChargedHit, target, c.ClosestPoint(Hand.position), FlatWay(push), 1f, chargedCut);
             }
         }
 
@@ -457,6 +497,8 @@ namespace ChessFight.RagdollLab
         {
             if (!Alive || Pawn.State != PawnState.Active) return Hand.rotation * Vector3.right;
             Vector3 dir = Attacking ? SwingLine(SwingAge) : IdleLine();
+            // JY-sword-rework (Expansion): raised for a charge (SwordFightPawn.Rework.cs, ChargeLine).
+            if (chargeRaise > 0f) dir = ChargeBlend(dir);
             // The posed blade has no collider: it is kept over the floor, not swept through it - and out of its own body.
             Vector3 grip = ClickGrip();
             return AboveFloor(grip, ClearOfBody(grip, dir));
@@ -685,6 +727,8 @@ namespace ChessFight.RagdollLab
             lean = SwingPhase(fromLean, style.LeanBack, 0f) + style.LeanIn * sweep;
             twist = SwingPhase(fromTwist, style.TwistUp, style.TwistThrough);
             roll = SwingPhase(fromRoll, 0f, 0f) - 6f * sweep;
+            // JY-sword-rework (Expansion): wound up for a charge, eased in with the raised sword.
+            if (chargeRaise > 0f) ChargeChest(ref lean, ref twist, ref roll);
         }
 
         Vector3 SwingWorld(Vector3 local)

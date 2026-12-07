@@ -291,7 +291,25 @@ namespace ChessFight.Network
         //      (S4Carpet 5-7), 164's push (S4Shout 2), the rook's "쿵!" (S4Say 200); and the room's rules bits 12-14 (the
         //      promotion count and the same-piece rule), and room data "funTest" (the room maker's switch, which every PC
         //      of the match plays by). The packets' layout is unchanged.
-        public const string Protocol = "chessfight.dua0731.network.v71";
+        // JY-sword-rework's builds (v70.sfrework1 ..; the plain next number when it goes into main - v72 below):
+        // sfrework1 (2026-12-05): Sword Fight's two new versions beside it, 다듬은 판 and 확장판 - their own mode keys
+        //      (swordfight_retouch, swordfight_expansion: picked on 소드 파이트's card, matchmaking pairs only parties that
+        //      picked the same one, the room says which one it plays), the version's switches and numbers in the match
+        //      text's fourth part (RagdollNetProtocol.MaxMatchText 400 -> 700), the ultimate's key (Q) in the sword input's
+        //      third press count, the new moments (SfFxKind ChargeStart .. UltEnd). A v70 PC would know none of the keys
+        //      and read none of it, so prototype builds never meet main's rooms.
+        // sfrework2 (2026-12-06, round5 network-2): the match text's fourth part ends with the board squares the host has
+        //      out (a sixth field, hex: SwordMatchState.Off), so a client keeps a held square out as long as the host,
+        //      a late joiner takes it out and a new host starts from it. An sfrework1 PC refuses a group of six fields
+        //      and would drop every text of the new versions.
+        // sfrework3 (2026-12-06, JY: "5킬 생길때마다 맵 상에 박스가 생기고 ... 폰러시에서 만들던 궁극기"): 확장판's ultimate
+        //      comes out of a box - the fourth part's first group gets a seventh field, the boxes (SwordMatchState.Boxes) -
+        //      and plays the piece's Pawn Rush ultimate (its skill frames and moments ride the link as in Pawn Rush). An
+        //      sfrework2 PC refuses a group of seven fields.
+        // v72 (R1017, 2026-12-07, main merges JY-pawnrush-fun-test and JY-sword-rework-next): v71 and sfrework3 together
+        //      in one build. A v71 PC knows neither Sword Fight version's keys nor reads their match text; an sfrework3 PC
+        //      neither reads the fun test's room data nor sends or reads its tease ask and moments.
+        public const string Protocol = "chessfight.dua0731.network.v72";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -390,9 +408,9 @@ namespace ChessFight.Network
             }
         }
         // R148: a public 폰 러쉬 room's host may start it short of twelve - three or more a side, the sides even.
-        // R149: a 소드 파이트 room too (its prototype is played three against three).
+        // R149: a 소드 파이트 room too (its prototype is played three against three). JY-sword-rework: in any version.
         public bool EarlyStartMode => !privateRoom && Match != 0 && (GameModes.PawnRush((MatchMode ?? PartyMode)?.Key)
-                                                                    || (MatchMode ?? PartyMode)?.Key == GameModes.SwordFight.Key);
+                                                                    || GameModes.Sword((MatchMode ?? PartyMode)?.Key));
         public bool CanStartEarly => EarlyStartMode && reservations.ReadyEarlyFrom(MinTeamToStart);
         // R693 (the user 2026-11-17: random matching stays on the lobby screen, so nobody is shown a room to start): a
         // public room starts by itself. Twelve start at once, as before; short of twelve it starts as soon as it is
@@ -691,7 +709,8 @@ namespace ChessFight.Network
         public double BegunAt => MatchStart.ParseTime(Data(Match, "begun"));
         // ---- Sword Fight's pick on the entrance screen (R624, SwordPickDraft) ----
         // A started Sword Fight match: its entrance screen shows "매칭 완료!" and the piece cards from BegunAt.
-        public bool SwordPicking => Match != 0 && Started && MatchMode != null && MatchMode.Key == GameModes.SwordFight.Key;
+        // JY-sword-rework: in any version (without the picks the scene's host would deal random pieces).
+        public bool SwordPicking => Match != 0 && Started && MatchMode != null && GameModes.Sword(MatchMode.Key);
         // This player's pick, as member data "pick" ("<piece>,<shared time>"): each player writes only its own, so it
         // survives a change of host. Picking again (after a teammate took the piece first) writes over it.
         public void PickSword(PieceKind piece)

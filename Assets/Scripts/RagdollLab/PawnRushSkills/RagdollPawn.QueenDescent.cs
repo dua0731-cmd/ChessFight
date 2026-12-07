@@ -179,7 +179,8 @@ namespace ChessFight.RagdollLab
                 driveHit.Add(e);
                 n++;
                 Vector3 away = d.sqrMagnitude > 0.04f ? d.normalized : planDir;
-                var floor = DriveFloor(e.FeetPoint + away * s.qdThrow, 5f, 15f) ?? e.FeetPoint;
+                // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
+                var floor = DriveFloor(e.FeetPoint + away * s.qdThrow, 5f, 15f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.qdThrow : e.FeetPoint);
                 Fx(SkillFxKind.UltStrike, e, e.bodies[0].position, away, driveHit.Count, qdSac ? 1f : 0f);
                 e.UltThrow(floor, 0.75f, 7f, s.qdKnock, this);
                 e.LastSkillHit = qdSac ? $"여왕 강림: 퀸 희생에 {s.qdThrow:0} m" : $"여왕 강림: 내리꽂기에 {s.qdThrow:0} m";

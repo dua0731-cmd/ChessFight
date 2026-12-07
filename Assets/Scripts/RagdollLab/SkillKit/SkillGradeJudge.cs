@@ -252,8 +252,16 @@ namespace ChessFight.RagdollLab
         void OnSword(SfFxEvent e)
         {
             var by = e.by != null ? e.by.Pawn : null;
+            // JY-sword-rework: the charged cut is the sword's, not a skill's cast - only who it threw counts (as a cut's).
+            if (e.kind >= SfFxKind.ChargeStart && e.kind <= SfFxKind.ChargedHit)
+            {
+                if (e.kind == SfFxKind.ChargedHit) Struck(e.target, by);
+                return;
+            }
             Struck(e.target, by);
-            bool edge = e.kind >= SfFxKind.EdgeCast;
+            // The ultimate (JY-sword-rework) is judged as an attack, like F: never as an edge moment.
+            bool ult = e.kind >= SfFxKind.UltCast && e.kind <= SfFxKind.UltEnd;
+            bool edge = !ult && e.kind >= SfFxKind.EdgeCast;
             var c = Touch(by, edge ? Mode.SwordEdge : Mode.SwordF, e.by != null ? e.by.Piece : PieceKind.Pawn);
             if (c == null) return;
             if (edge) c.mode = Mode.SwordEdge;
@@ -262,7 +270,11 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.KingCounterHit: case SfFxKind.QueenHit: case SfFxKind.RookHit: case SfFxKind.BishopPin:
                 case SfFxKind.KnightHit: case SfFxKind.KingLandHit: case SfFxKind.QueenCut: case SfFxKind.KnightKickHit:
                 case SfFxKind.BishopSlideHit:
+                case SfFxKind.UltHit:
                     Hit(c, e.target); break;
+                // An ultimate called off in its windup (knocked down) is a cancelled cast.
+                case SfFxKind.UltEnd when e.order == 1:
+                    c.cancelled = true; break;
                 case SfFxKind.KingParry: case SfFxKind.BishopCatch:
                 case SfFxKind.BishopSlideStop:   // R236: got out of the corner (saved himself, like the king's landing)
                     c.helped++; break;

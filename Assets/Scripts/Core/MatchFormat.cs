@@ -42,7 +42,8 @@ namespace ChessFight.Network
             : Sizes(testRules);
 
         // The one size a mode plays at, picked with the mode; 0 for a mode whose leader picks it.
-        public static int Fixed(string mode) => mode == GameModes.SwordFight.Key ? SwordFightSize : 0;
+        // (JY-sword-rework: Sword Fight in any of its versions.)
+        public static int Fixed(string mode) => GameModes.Sword(mode) ? SwordFightSize : 0;
 
         // R1011 (the user 12-05: "소드 파이트는 4대4 고정"): random matching takes no party (with its bots) bigger than a side
         // of the one size its mode plays at - a party is never split. 방 생성 still seats it (Fit).

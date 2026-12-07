@@ -32,6 +32,7 @@ namespace ChessFight.RagdollLab
         /// <summary>10-25 (승규 님, the bishop's F: "그떄 비숍의 칼은 가지고 있지 않아"): the sword is out of the hand (thrown,
         /// in the board at someone's feet): its model is not drawn until it comes back. Drawing only.</summary>
         public bool SwordAway { get; set; }
+        bool rushAway;
         /// <summary>The sword model as drawn (its mesh and how big), for a copy of it; null with the boxes.</summary>
         public Transform SwordModel => swordModel;
         public float SwordModelScale => modelScale;
@@ -159,7 +160,11 @@ namespace ChessFight.RagdollLab
             if (!Authority) return;
             // R149: the countdown and the result hold everyone still (the prototype match); the control style stays.
             if (SwordFightGame.InputLocked) raw = new PawnInput { ability2 = raw.ability2, aim = raw.aim };
+            // 2026-12-06 (RushUlt, SwordFightSkills.UltRush.cs): a Pawn Rush ultimate under way takes the clicks and the jump.
+            PawnInput given = raw;
             if (Skills != null) raw = Skills.Filter(raw);
+            // JY-sword-rework (Expansion): charging, the piece walks slowly and neither sprints nor jumps (Rework.cs).
+            if (Charging) raw = ChargeWalk(raw);
             // This mode reserves ability2 as an absolute control-style bit. Never forward it
             // to the shared pawn, and never encode a lossy toggle edge over the network.
             SetControlStyle(raw.ability2);
@@ -170,6 +175,13 @@ namespace ChessFight.RagdollLab
             // A click waiting for the cut before it to end takes the aim it has when it starts.
             else if (inputBuffer > 0 && Finite(raw.aim) && raw.aim.sqrMagnitude > .01f) bufferedAim = raw.aim;
             if (Finite(raw.aim) && raw.aim.sqrMagnitude > .01f) requestedAim = raw.aim.normalized;
+            if (Skills != null && Skills.RushDriving)
+            {
+                Pawn.SetInput(new PawnInput { move = raw.move, jump = given.jump, sprint = raw.sprint, aim = raw.aim,
+                    shove = given.shove, shoveHeld = given.shoveHeld, grab = Skills.RushRight });
+                waitForRelease = true;   // a click held as it ends does not cut
+                return;
+            }
             Pawn.SetInput(new PawnInput { move = raw.move, jump = raw.jump, sprint = raw.sprint, aim = raw.aim });
         }
 
@@ -190,6 +202,8 @@ namespace ChessFight.RagdollLab
             if (Pawn == null || !Authority || !Alive) return;
             float dt = Time.fixedDeltaTime;
             Protection = Mathf.Max(0, Protection - dt); HitFlash = Mathf.Max(0, HitFlash - dt);
+            // JY-sword-rework: the new versions' own step (the hurt meter fading, the bishop's charged wave). Not in Classic.
+            if (SwordReworkNow.On) StepRework(dt);
             if (ClassicControls) { aim = requestedAim; StepClickSwing(dt); return; }
             SetDrawn(held && Pawn.State == PawnState.Active);
             if (!Drawn) { aim = requestedAim; contactCount = 0; return; }
@@ -344,8 +358,9 @@ namespace ChessFight.RagdollLab
             Vector3 direction = Vector3.ProjectOnPlane(cut, Vector3.up).normalized * .65f + away.normalized * .35f;
             if (direction.sqrMagnitude < .01f) direction = Pawn.Facing;
             float strength = Mathf.Lerp(2.8f, 4.5f, Mathf.InverseLerp(StrongCutEnergy, 2.5f, energy));
-            // FixedUpdate, not a physics callback. Downed follow-ups remain legal.
-            target.TakeHit((direction.normalized * strength + Vector3.up * .7f) * SameFall(target), .65f, 0, true);
+            // FixedUpdate, not a physics callback. Downed follow-ups remain legal. JY-sword-rework: through the door (Classic:
+            // this same TakeHit).
+            Down(target, (direction.normalized * strength + Vector3.up * .7f) * SameFall(target), .65f, 0, true, SwordHurtKind.Sword, Skills);
             victim.StopCombat(); victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
             RaiseStruck(this, victim);
         }
@@ -360,6 +375,8 @@ namespace ChessFight.RagdollLab
 
         Quaternion? SwordPose(int part)
         {
+            // 2026-12-06 (RushUlt): the Pawn Rush ultimate poses its own body (the sword is put away).
+            if (Skills != null && Skills.RushUltOn) return null;
             if (Alive && Skills != null)
             {
                 // 10-26 (승규 님: "기물이 스킬 쓸 때 연출과 모션이 필요하다고 하면 추가해도 돼"): the piece's own body through its
@@ -391,13 +408,19 @@ namespace ChessFight.RagdollLab
         void LateUpdate()
         {
             if (sword == null || Pawn == null) return;
+            // JY-sword-rework: the charge's pictures (SwordFightPawn.ChargeFx.cs; their moments and their kit). Not in Classic.
+            if (SwordReworkNow.On) ChargeFxFrame();
             // R808: a cut sent by the host, once the bodies drawn here reach it (RemoteFlash).
             if (cutWaiting && Time.unscaledTime >= waitingCutDue) PlayWaitingCut();
             sword.gameObject.SetActive(Alive);
             if (!Alive) { SwordAway = false; return; }
             UpdateSwordModel();
             // 10-27: the bishop's sword is out of his hand while it is thrown (its copy flies, SwordFightPawn.OffHand.cs).
-            if (Skills != null && Pawn.Piece == PieceKind.Bishop) SwordAway = Skills.BishopSwordsOut;
+            // 2026-12-06 (RushUlt): and every piece's while it plays its Pawn Rush ultimate (every PC).
+            bool rush = Skills != null && Skills.RushUltOn;
+            if (Skills != null && Pawn.Piece == PieceKind.Bishop) SwordAway = Skills.BishopSwordsOut || rush;
+            else if (rush || rushAway) SwordAway = rush;
+            rushAway = rush;
             if (swordModel != null && swordModel.gameObject.activeSelf == SwordAway) swordModel.gameObject.SetActive(!SwordAway);
             // The click sword is placed in the drawn hand once the skeleton is drawn this frame (10-25: a frame behind
             // it, the sword left the hand in a fast cut once the arm went all the way with it). Hooked afresh each
@@ -409,7 +432,7 @@ namespace ChessFight.RagdollLab
                 // 10-27: and a skill's second sword in the left hand (SwordFightPawn.OffHand.cs), on every machine.
                 visualSync.Posed -= PoseOffHand; visualSync.Posed += PoseOffHand;
             }
-            Pawn.RightArmFree = ClassicControls || Drawn || (Skills != null && Skills.Blade != null);
+            Pawn.RightArmFree = !rush && (ClassicControls || Drawn || (Skills != null && Skills.Blade != null));
             // 10-26: a skill that poses the free arm has it drawn where it goes (every machine, from the skill's state);
             // 10-28: and so do the click cuts as it swings with them (StepOffArmShare).
             float offShare = StepOffArmShare();
@@ -443,6 +466,8 @@ namespace ChessFight.RagdollLab
             // 완전 실사"): no yellow flash on a hit or a parry any more - a steel blade stays steel (the sparks show the blow).
             if (modelMaterial != null)
                 modelMaterial.color = Skills != null && Skills.BladeTint is Color mt ? Color.Lerp(modelBase, mt, .7f) : modelBase;
+            // JY-sword-rework: a charging blade glows, more with each level (ChargeFx). Never on in Classic.
+            if (glowLevel >= 0) ChargeGlow();
         }
 
         /// <summary>Swap in the sword of the piece this pawn is now (Resources/SwordFightSwords/&lt;piece&gt;), or the boxes if
@@ -510,6 +535,7 @@ namespace ChessFight.RagdollLab
         public void Eliminate()
         {
             StopCombat(); Alive = false; Pawn.SetNetworkPuppet(true);
+            ClearRework();   // JY-sword-rework: the hurt meter and any charge go with the fall (all zero in Classic)
             foreach (var r in Pawn.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
         }
         public void Respawn(Vector3 floor, Vector3 facing, bool authority)
@@ -522,6 +548,7 @@ namespace ChessFight.RagdollLab
             Alive = true; Protection = 1.25f; aim = requestedAim = facing;
             hits.Clear(); travel = 0; HitFlash = 0; waitForRelease = false;
             cutWaiting = false; strikeMs = double.NegativeInfinity;   // R808: nothing from before the fall plays now
+            ClearRework();   // JY-sword-rework: a fresh piece - the hurt meter empty, no charge (all zero in Classic)
             if (ClassicControls) PoseClickSword(); else PoseHolstered();
             foreach (var r in Pawn.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
         }
@@ -709,6 +736,7 @@ namespace ChessFight.RagdollLab
             if (visualSync != null) { visualSync.Posed -= PoseAfterSkeleton; visualSync.Posed -= PoseOffHand; }
             DestroyOffSword();
             everyone.Remove(this);
+            if (chargeHooked || chargeKit != null) ChargeFxGone();   // JY-sword-rework: never made in Classic
             if (bladeCollider != null) RagdollPawn.ColliderOwner.Remove(bladeCollider);
             if (Pawn != null) { Pawn.PoseOverride = null; Pawn.FaceHoldRate = 0f; }
             if (bladeMaterial != null) Destroy(bladeMaterial);

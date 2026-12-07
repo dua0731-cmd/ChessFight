@@ -201,7 +201,8 @@ namespace ChessFight.RagdollLab
                     driveHit.Add(e);
                     float side = across >= 0f ? 1f : -1f;
                     Vector3 away = FlatDir(planDir + right * side * Random.Range(0.5f, 1.1f));
-                    var to = DriveFloor(e.FeetPoint + away * s.rrThrow, 5f, 15f) ?? e.FeetPoint;
+                    // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
+                    var to = DriveFloor(e.FeetPoint + away * s.rrThrow, 5f, 15f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.rrThrow : e.FeetPoint);
                     Fx(SkillFxKind.UltStrike, e, p, away, driveHit.Count, rrSpeed);
                     e.UltThrow(to, 0.9f, 6f, s.rrKnock, this);
                     e.LastSkillHit = $"룩앤롤: 볼링 핀처럼 {s.rrThrow:0} m";

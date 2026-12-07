@@ -132,6 +132,17 @@ namespace ChessFight.RagdollLab
                 if (Time.realtimeSinceStartup > until) { Check(false, "the match scene starts with four fighters", "it did not"); Finish(); yield break; }
                 yield return null;
             }
+            // JY-sword-rework (round5 classic-1): these checks are Classic's. A version F6 left in this editor's PlayerPrefs
+            // (sf_rework_variant: the menu run reads it; a batch run never does, SwordFightMatch.LocalVariant) gives the
+            // dummies fighting brains, the board its moves and every cut another push - so the match goes back to Classic
+            // first, a new pick as F6 itself makes one (SwordFightMatch.Dev.cs NextVariant), the pref left as it is.
+            if (game.Match.Variant != SwordVariant.Classic)
+            {
+                Line("Version " + game.Match.Variant + " remembered by F6 (sf_rework_variant): pinned to Classic for this check.");
+                game.Match.SetVariant(SwordVariant.Classic);
+                game.ResetRound();
+                yield return null;
+            }
             match = game.Match;
             Hook();
             me = game.Local;
@@ -153,7 +164,8 @@ namespace ChessFight.RagdollLab
             yield return Wait(.5f);
             var floor = SwordFightEdgeFloor.Current;
             top = floor != null && floor.Found ? floor.Top : 0f;
-            Line($"Playing. Floor top {top:0.00} m. Me = {me.Pawn.DisplayName} (team {me.Pawn.Team}), ally {ally.Pawn.DisplayName}, enemies {enemyA.Pawn.DisplayName} · {enemyB.Pawn.DisplayName}.");
+            // JY-sword-rework (round5 classic-1): the version the checks ran in, in the report.
+            Line($"Playing ({match.Variant}). Floor top {top:0.00} m. Me = {me.Pawn.DisplayName} (team {me.Pawn.Team}), ally {ally.Pawn.DisplayName}, enemies {enemyA.Pawn.DisplayName} · {enemyB.Pawn.DisplayName}.");
             bool sound = SwordFightSkillSfx.Current != null && SwordFightSkillSfx.Current.Sounds.Count > 0;
             Line(sound ? $"Sounds loaded: {SwordFightSkillSfx.Current.Sounds.Count}." : "Sounds: none loaded here (batch mode) - the sound checks are skipped; Heard() is checked by itself.");
             MakeShooter();

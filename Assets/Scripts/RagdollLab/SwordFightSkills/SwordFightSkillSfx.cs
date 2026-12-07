@@ -118,6 +118,9 @@ namespace ChessFight.RagdollLab
             // 12-06 "wc3 dc2 해서 사운드를 좀 크게": the effects volume tops a Level out at 1.25 (the default 0.8 × 1.25 = 1),
             // so past that they are louder clips (Hotter).
             { "BoardWarn", 1.25f }, { "BoardDrop", 1.25f },
+            // JY-sword-rework (UltClip): the deep ultimates' quiet beats - a mark (the queen's next sword hanging, a piece
+            // through the bishop's door) and the rook's walls sinking - are their piece's clip well under its own level.
+            { "UltQueenMark", 0.3f }, { "UltBishopPass", 0.35f }, { "UltRookSink", 0.4f },
         };
 
         /// <summary>12-06: clips matched louder than the others' −21 dB, in dB (Prepare; the peak limit still holds). The
@@ -134,6 +137,8 @@ namespace ChessFight.RagdollLab
             { "SwordHitBody", "SwordHit" }, { "SwordBlocked", "KingParry" },   // R808
             // (10-29: the queen's edge cut finding no one has its own QueenMiss now, not her thrust's stop - 승규 님 "퀸 E
             // 스킬 sfx 하나하나 다시".)
+            // JY-sword-rework: the deep ultimates' quiet beats (UltClip; their levels in Level).
+            { "UltQueenMark", "CastQueen" }, { "UltBishopPass", "BishopSlide" }, { "UltRookSink", "RookTremble" },
         };
 
         /// <summary>Sounds laid over a moment's own, started with it and never delayed (10-26): the queen's sparks.</summary>
@@ -177,7 +182,53 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The clip a moment plays: the cast is the piece's own, the rest are the moment's name.</summary>
         public static string ClipName(SfFxEvent e) =>
-            e.kind == SfFxKind.Cast ? (e.by != null && e.by.Pawn != null ? "Cast" + e.by.Piece : null) : e.kind.ToString();
+            e.kind == SfFxKind.Cast ? (e.by != null && e.by.Pawn != null ? "Cast" + e.by.Piece : null)
+            : e.kind >= SfFxKind.UltCast && e.kind <= SfFxKind.UltEnd ? UltClip(e)
+            : e.kind.ToString();
+
+        /// <summary>JY-sword-rework: the ultimates have no clips of their own yet, so each moment borrows its piece's
+        /// nearest one (the cast, the blow, the hit; the rook's wall crumbles as his chunk falls). Null: silent.
+        /// TODO(rework): their own clips (ElevenLabs, as R116) once JY has played them.</summary>
+        static string UltClip(SfFxEvent e)
+        {
+            if (e.by == null || e.by.Pawn == null) return null;
+            var piece = e.by.Piece;
+            switch (e.kind)
+            {
+                case SfFxKind.UltCast:
+                    return piece == ChessFight.Network.PieceKind.Knight ? "KnightCrouch" : piece == ChessFight.Network.PieceKind.Pawn ? null : "Cast" + piece;
+                case SfFxKind.UltBeat:
+                    // A mark (order >= 10, the deep ones': the queen's next sword hanging, a piece through the bishop's
+                    // door) is no blow, and the deep rook's walls sinking (beat 3) no slam: a quiet clip, not the blow's.
+                    if (e.order >= 10)
+                        return piece == ChessFight.Network.PieceKind.Queen ? "UltQueenMark" : piece == ChessFight.Network.PieceKind.Bishop ? "UltBishopPass" : null;
+                    if (piece == ChessFight.Network.PieceKind.Rook && e.order == 3) return "UltRookSink";
+                    switch (piece)
+                    {
+                        case ChessFight.Network.PieceKind.King: return "KingCounterSpin";
+                        case ChessFight.Network.PieceKind.Queen: return "RookSlam";
+                        case ChessFight.Network.PieceKind.Rook: return "RookSlam";
+                        case ChessFight.Network.PieceKind.Bishop: return "BishopCross";
+                        case ChessFight.Network.PieceKind.Knight: return e.order >= 2 ? "KnightLand" : "KnightLeap";
+                    }
+                    return null;
+                case SfFxKind.UltHit:
+                    switch (piece)
+                    {
+                        case ChessFight.Network.PieceKind.King: return "KingCounterHit";
+                        case ChessFight.Network.PieceKind.Queen: return "QueenHit";
+                        case ChessFight.Network.PieceKind.Rook: return "RookHit";
+                        case ChessFight.Network.PieceKind.Bishop: return "BishopHit";
+                        case ChessFight.Network.PieceKind.Knight: return "KnightHit";
+                    }
+                    return null;
+                case SfFxKind.UltEnd:
+                    // The light rook's wall crumbles at its end; the deep rook's walls have already sunk with their quiet
+                    // beat 3 (the rook never falls back to the light one), so nothing loud follows them.
+                    return piece == ChessFight.Network.PieceKind.Rook && e.order == 0 && !SwordReworkNow.Has(ChessFight.Network.SwordFeature.DeepUlt) ? "RookCollapse" : null;
+            }
+            return null;
+        }
 
         void Awake()
         {

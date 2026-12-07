@@ -392,7 +392,10 @@ namespace ChessFight.RagdollLab
             Image(clock, clockTex);
             bool sudden = view.Phase == SwordPhase.SuddenDeath;
             string kick = Loc.F("먼저 {0}점", sudden ? 1 : settings.Target);
-            Words(new Rect(clock.x, clock.y + 9f * s, clock.width, 16f * s), kick, bodyStyle, Mathf.RoundToInt(10f * s), HudKick);
+            // JY-sword-rework: a time match has no target - its kicker says how it is won (SwordFightMatch.ReworkHud.cs).
+            float kickSize = 10f * s;
+            if (settings.Rework && !sudden && settings.Target <= 0) kick = GoalKick(clock.width, s, ref kickSize);
+            Words(new Rect(clock.x, clock.y + 9f * s, clock.width, 16f * s), kick, bodyStyle, Mathf.RoundToInt(kickSize), HudKick);
             if (sudden)
                 Lit(new Rect(clock.x, clock.y + 25f * s, clock.width, 36f * s), Loc.T("서든데스"), displayStyle, 24f * s, HudGoldText, TextAnchor.MiddleCenter);
             else
@@ -400,6 +403,8 @@ namespace ChessFight.RagdollLab
                 int left2 = Mathf.Max(0, Mathf.CeilToInt(Remaining));
                 Lit(new Rect(clock.x, clock.y + 25f * s, clock.width, 36f * s), $"{left2 / 60}:{left2 % 60:00}", displayStyle, 34f * s, late ? HudLate : HudGoldText, TextAnchor.MiddleCenter);
             }
+            if (settings.Rework) DrawDoubleBadge(clock, s);   // JY-sword-rework: "2배" while a fall scores two
+            if (settings.Rework) DrawBoxCount(clock, s);      // 2026-12-06 (UltBox): falls until the next box
 
             // The gold seam under the clock.
             if (Event.current.type == EventType.Repaint)
@@ -525,6 +530,9 @@ namespace ChessFight.RagdollLab
                 SwordCause.Skill => SkillIcon(row.CausePiece, false, row.CreditTeam),
                 SwordCause.Edge => SkillIcon(row.CausePiece, true, row.CreditTeam),
                 SwordCause.Collapse => SkillIcon(PieceKind.Rook, true, row.CreditTeam),
+                // JY-sword-rework: no art yet - the ultimate shows its piece, the board a rook (a charged cut is the sword's).
+                SwordCause.Ultimate => ChessIcon(row.CausePiece, row.CreditTeam),
+                SwordCause.Board => ChessIcon(PieceKind.Rook, row.CreditTeam),
                 _ => null,
             };
             return icon != null ? icon : Baked("sword-mark", () => SwordMarkTex(s));
@@ -660,7 +668,8 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the bottom: skills, keys, the way back
 
-        enum SlotLook { Ready, Cooling, Quiet, Now, Out }
+        // JY-sword-rework: Locked, a slot the clock has not opened yet (확장판's E before 1:00, Q before 2:00).
+        enum SlotLook { Ready, Cooling, Quiet, Now, Out, Locked }
 
         /// <summary>The bottom's shade (always) and the edges' dark while this player is out.</summary>
         void DrawShade(float w, float h, float s, SwordFightPawn me)
@@ -699,12 +708,14 @@ namespace ChessFight.RagdollLab
             if (!pawn) keysWidth = Mathf.Max(keysWidth, Mathf.Max(rowH, KeyWidth(edgeKey, s)) + 9f * s + Measure(bodyStyle, edgeLine, text));
             float kx = Mathf.Round(w - 24f * s - keysWidth);
             float lastSlot = Mathf.Round(kx - 28f * s - 76f * s);   // the slot next to the controls: E, or F for the pawn
+            // JY-sword-rework: the ultimate's slot (Q) goes left of E and pushes F one further left; a pawn has none.
+            bool ult = !pawn && settings.Rework && settings.Has(SwordFeature.Ultimate);
 
             // F
             float fLeft = sk != null ? sk.Cooldown : 0f, fTotal = sk != null ? sk.CooldownTotal : 0f;
             var fLook = !alive ? SlotLook.Out : fLeft > 0f ? SlotLook.Cooling : SlotLook.Ready;
             float fBar = fLeft > 0f && fTotal > 0f ? 1f - fLeft / fTotal : 1f;
-            Slot(new Rect(pawn ? lastSlot : Mathf.Round(lastSlot - 98f * s), top, Px(76, s), Px(76, s)), pawn ? null : SkillIcon(piece, false, team), piece, team,
+            Slot(new Rect(pawn ? lastSlot : Mathf.Round(lastSlot - (ult ? 196f : 98f) * s), top, Px(76, s), Px(76, s)), pawn ? null : SkillIcon(piece, false, team), piece, team,
                  useKey, fLook, fLeft, fBar, HudGold,
                  pawn ? Loc.T("첫 두 걸음") : Loc.T(SwordFightSkills.Name(piece)), s, pulse);
 
@@ -715,10 +726,14 @@ namespace ChessFight.RagdollLab
                 bool now = sk != null && sk.EdgeCondition && sk.EdgeStage == SfEdge.None;
                 var eLook = !alive ? SlotLook.Out : eLeft > 0f ? SlotLook.Cooling : now ? SlotLook.Now : SlotLook.Quiet;
                 float eBar = eLeft > 0f && eTotal > 0f ? 1f - eLeft / eTotal : 1f;
+                // JY-sword-rework (Unlocks): E opens with the clock - locked until then, with the time left (0 in Classic).
+                float eLock = EdgeLockLeft();
+                if (alive && eLock > 0f) { eLook = SlotLook.Locked; eLeft = eLock; }
                 Slot(new Rect(lastSlot, top, Px(76, s), Px(76, s)), SkillIcon(piece, true, team), piece, team,
                      edgeKey, eLook, eLeft, eBar,
                      eLook == SlotLook.Quiet ? new Color(HudGold.r, HudGold.g, HudGold.b, .55f) : eLook == SlotLook.Now ? HudGoldText : HudGold,
                      Loc.T(SwordFightSkills.EdgeName(piece)), s, pulse);
+                if (ult) DrawUltSlot(new Rect(Mathf.Round(lastSlot - 98f * s), top, Px(76, s), Px(76, s)), me, piece, team, alive, s, pulse);
             }
 
             // The controls to the skills' right: a drawn mouse and drawn keys (user 12-05: no "좌클릭" written, no "·").
@@ -776,7 +791,7 @@ namespace ChessFight.RagdollLab
                     break;
             }
             Image(new Rect(r.x - pad, r.y - pad, size + 2 * pad, size + 2 * pad), ring, 1f, ringAlpha);
-            float bright = look == SlotLook.Cooling ? 0.42f : look == SlotLook.Out ? 0.32f : 1f;
+            float bright = look == SlotLook.Cooling ? 0.42f : look == SlotLook.Out || look == SlotLook.Locked ? 0.32f : 1f;
             if (icon != null) Image(r, icon, bright);
             else
             {
@@ -784,6 +799,8 @@ namespace ChessFight.RagdollLab
                 Image(r, Baked("slot-blank", () => Rounded(size, size, 10f * s, new Color(30 / 255f, 24 / 255f, 18 / 255f, .9f), HudLine, Mathf.Max(1f, s))), bright);
                 Icon(new Rect(r.x + r.width * .2f, r.y + r.height * .2f, r.width * .6f, r.height * .6f), ChessIcon(piece, team), bright);
             }
+            // JY-sword-rework: a slot the clock has not opened: "잠김" and the time until it opens, no seconds, no bar.
+            if (look == SlotLook.Locked) { LockedFace(r, left, s); left = 0f; bar = 0f; }
             if (left > 0f) Lit(r, left.ToString("0.0"), displayStyle, 26f * s, HudIvory, TextAnchor.MiddleCenter, 2f);
 
             // The key on the corner.

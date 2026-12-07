@@ -70,6 +70,10 @@ namespace ChessFight.RagdollLab
                 case SwordCause.PawnStep: return "폰 걸음";
                 case SwordCause.Collapse: return "성벽 붕괴";
                 case SwordCause.Debug: return "F7";
+                // JY-sword-rework: the new versions' means (Classic never writes them).
+                case SwordCause.Charge: return "모아 베기";
+                case SwordCause.Ultimate: return "궁극기";
+                case SwordCause.Board: return "판";
                 default: return "";
             }
         }
@@ -105,9 +109,11 @@ namespace ChessFight.RagdollLab
         {
             NoteRecord();
             if (view.FeedSeq < feedSeen) { recordKnockouts = recordFalls = 0; recordBy.Clear(); recordOf.Clear(); feedRows.Clear(); ResultReset(); }   // a new round
+            CountTwos();   // JY-sword-rework (LateDouble): which of the new falls scored two (SwordFightMatch.ReworkHud.cs)
             foreach (var e in view.Feed)
             {
                 if (e.Seq <= feedSeen) continue;
+                bool two = TwoPoints(e);
                 feedSeen = e.Seq;
                 // R736: the falls this player caused and took, for the match record.
                 if (e.Credit != 0 && e.Credit == game.LocalId) recordKnockouts++;
@@ -134,7 +140,10 @@ namespace ChessFight.RagdollLab
                 if (mine)
                 {
                     string who = e.Credit == 0 ? Loc.F("{0} — 스스로", NameOf(e.Victim)) : Loc.F("{0} ← {1}의 {2}", NameOf(e.Victim), NameOf(e.Credit), CauseShown(e));
-                    Stamp(Loc.T("장외!"), who, 1.1f, 0f, IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +1") : Loc.T("흑팀 +1"), 1 - e.VictimTeam);
+                    // JY-sword-rework: "+2" for a fall in a LateDouble match's last seconds (never in Classic).
+                    string chip = two ? (IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +2") : Loc.T("흑팀 +2"))
+                                      : IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +1") : Loc.T("흑팀 +1");
+                    Stamp(Loc.T("장외!"), who, 1.1f, 0f, chip, 1 - e.VictimTeam);
                     // R871 (user 11-27: "장외! 문구가 나오는 사운드가 없어" → take A2): the stamp's thump, centred (heard from
                     // the view's own camera), with the music's point duck under it. R1008: with the stamp, so the falls
                     // this player made or took.
@@ -153,7 +162,9 @@ namespace ChessFight.RagdollLab
             {
                 endStamped = true;
                 ResultBegin();   // R868: the result screen's numbers, from every line of the match
-                string how = view.Phase == SwordPhase.Result && view.Clock < settings.Duration - 0.01 ? Loc.F("먼저 {0}점", settings.Target) : view.Clock > settings.Duration + 0.01 ? Loc.T("서든데스") : Loc.T("4:00 종료");
+                // JY-sword-rework: a time match has no target, and the clock ends a version's match at its own length.
+                string how = view.Phase == SwordPhase.Result && settings.Target > 0 && view.Clock < settings.Duration - 0.01 ? Loc.F("먼저 {0}점", settings.Target)
+                    : view.Clock > settings.Duration + 0.01 ? Loc.T("서든데스") : settings.Rework ? EndAtText() : Loc.T("4:00 종료");
                 Stamp(view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("백팀 승리") : Loc.T("흑팀 승리"), $"{view.White} : {view.Black} · {how}", 3.6f, 0.05f);
                 // R679: the winners' or the losers' music from the result on (a draw has none; nothing until its file exists)
                 var self = game.Local;
@@ -332,6 +343,7 @@ namespace ChessFight.RagdollLab
             DrawRosters(w, s, myTeam);
             DrawFeed(w, s);
             DrawDock(w, h, s, me);
+            DrawBoardBanner();   // JY-sword-rework: the board's next move (SwordFightMatch.Moves.cs; nothing in Classic)
             switch (view.Phase)
             {
                 // R624: a lobby match picked on the entrance screen; the scene's cards are for offline and the lab rooms.
@@ -346,6 +358,7 @@ namespace ChessFight.RagdollLab
             }
             if (Time.time - stampAt < stampLen) BandStamp(w, h, stampTitle, stampSub, (Time.time - stampAt) / stampLen, stampChip, stampChipTeam);
             if (debugView) Text(new Rect(14f, 70f * ui, 600f, 22f), "F12 판정 표시: 칼 원뿔(노랑) · 장외 선(빨강) · 떨어지기 시작(머리 위)", bodyStyle, Mathf.RoundToInt(13 * ui), Color.yellow, TextAnchor.MiddleLeft);
+            if (ReworkPanelOpen) DrawReworkPanel(ui);   // JY-sword-rework: F5's switch panel (SwordFightMatch.Dev.cs)
         }
 
         // ---------------------------------------------------------------- R808: this player's own hits
@@ -401,14 +414,18 @@ namespace ChessFight.RagdollLab
         {
             var cam = game.CameraRig != null ? game.CameraRig.Cam : Camera.main;
             if (cam == null || Event.current.type != EventType.Repaint) return;
+            // JY-sword-rework: the hurt pips over the tags (SwordFightMatch.ReworkHud.cs; the tags themselves as they were).
+            bool pips = settings.Rework && settings.Has(SwordFeature.Hurt) && Live(view.Phase);
             foreach (var f in game.Fighters.Values)
             {
                 if (f == null || !f.Alive) continue;
                 var info = view.Find(f.Id);
                 var piece = view.Phase == SwordPhase.Pick && info.HasValue ? info.Value.Piece : f.Pawn.Piece;
                 bool ready = info.HasValue && info.Value.EReady;
-                if (MatchNameplate.Draw(cam, f.Pawn, piece, ready, out var screen) && debugView)
+                bool drawn = MatchNameplate.Draw(cam, f.Pawn, piece, ready, out var screen);
+                if (drawn && debugView)
                     DrawFallStart(f, screen, Screen.height);
+                if (pips) DrawHurtPips(cam, f, info, drawn, screen);
             }
         }
 
@@ -431,6 +448,17 @@ namespace ChessFight.RagdollLab
             var rr = new Rect(r.xMax - pad - ring, y, ring, ring);
             Panel(rr, ringTex, 30);
             Text(rr, Mathf.CeilToInt(left).ToString(), displayStyle, Mathf.RoundToInt(26 * ui), ParchBright);
+            // JY-sword-rework (round5 intent-2): the version this pick plays, in the new versions only (Classic's pick screen
+            // is main's), with F6's key where F6 changes it (a development build, offline or a lab room's host:
+            // SwordFightMatch.Dev.cs); a lab room's client shows the host's once its text has come (SwordRework.Adopt). On
+            // the rule line's row, right-aligned short of the ring, so nothing else moves.
+            if (settings.Rework)
+            {
+                string version = Loc.T(SwordRework.Name(settings.Variant));
+                Text(new Rect(x, y + 40f * ui, iw - ring - 12f * ui, 20f * ui),
+                    Debug.isDebugBuild && Authority ? Loc.F("판: {0} · F6 바꾸기", version) : Loc.F("판: {0}", version),
+                    bodyStyle, Mathf.RoundToInt(13 * ui), Amber, TextAnchor.MiddleRight);
+            }
             float frac = settings.PickSeconds > 0 ? Mathf.Clamp01(left / (float)settings.PickSeconds) : 0f;
             var rail = new Rect(x, y + 70f * ui, iw, 4f * ui);
             Panel(rail, railTex, 2);
@@ -468,10 +496,17 @@ namespace ChessFight.RagdollLab
                 GUI.DrawTexture(new Rect(cr.center.x - icw / 2f, cr.y + 22f * ui, icw, ih), icon);
                 Text(new Rect(cr.x, cr.y + 108f * ui, cw, 30f * ui), Loc.T(ChessPieces.Name(p)), displayStyle, Mathf.RoundToInt(24 * ui), hot ? ParchBright : Parch);
                 // R674: the keys as bound in the settings window (F and E unless rebound).
-                SkillLine(new Rect(cr.x + 14f * ui, cr.y + 150f * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Use), Loc.T(SwordFightSkills.Name(p)), chosen, ui);
-                SkillLine(new Rect(cr.x + 14f * ui, cr.y + 182f * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Skill), Loc.T(SwordFightSkills.EdgeName(p)), chosen, ui);
+                // JY-sword-rework (round5 intent-2): with an ultimate (the new versions' Q) a third line names it, the three
+                // lines a little closer and the foot a little lower to make room; Classic keeps main's two lines and foot.
+                bool ultLine = settings.Rework && settings.Has(SwordFeature.Ultimate);
+                float lineF = ultLine ? 144f : 150f, lineE = ultLine ? 170f : 182f, footUp = ultLine ? 26f : 34f;
+                SkillLine(new Rect(cr.x + 14f * ui, cr.y + lineF * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Use), Loc.T(SwordFightSkills.Name(p)), chosen, ui);
+                SkillLine(new Rect(cr.x + 14f * ui, cr.y + lineE * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Skill), Loc.T(SwordFightSkills.EdgeName(p)), chosen, ui);
+                // The ultimate's key is Q whatever the settings bind (SwordFightMatch.cs, LabNetLink.Sword.cs); its name as the
+                // dock's Q slot shows it (SwordFightMatch.ReworkHud.cs UltName: the deep ones in 확장판).
+                if (ultLine) SkillLine(new Rect(cr.x + 14f * ui, cr.y + 196f * ui, cw - 28f * ui, 24f * ui), "Q", Loc.T(UltName(p)), chosen, ui);
                 string foot = takenBy != 0 ? Loc.F("{0} 고름", NameOf(takenBy)) : mineNow ? Loc.T("골랐어요") : chosen ? Loc.T("Space · 더블클릭으로 확정") : hot ? Loc.T("클릭해서 선택") : "";
-                if (foot != "") Text(new Rect(cr.x, cr.yMax - 34f * ui, cw, 22f * ui), foot, bodyStyle, Mathf.RoundToInt(12 * ui), takenBy != 0 ? Muted : Amber);
+                if (foot != "") Text(new Rect(cr.x, cr.yMax - footUp * ui, cw, 22f * ui), foot, bodyStyle, Mathf.RoundToInt(12 * ui), takenBy != 0 ? Muted : Amber);
                 GUI.color = old;
                 // One click marks the card, a double click sends it (Enter sends the marked one: PickKeys).
                 var e = Event.current;

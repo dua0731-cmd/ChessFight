@@ -198,7 +198,8 @@ namespace ChessFight.RagdollLab
                 Vector3 to = GdBackOnLine(gdPoints, count, along, s.gdPull);
                 // Never past the bishop: at least gdKeep in front of it on the first stretch.
                 if (along - s.gdPull < s.gdKeep) to = ahead;
-                var floor = DriveFloor(to, 3f, 12f) ?? e.FeetPoint;
+                // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
+                var floor = DriveFloor(to, 3f, 12f) ?? (s.ultOffEdge ? to : e.FeetPoint);
                 Vector3 hitAt = e.bodies[0].position;
                 Fx(SkillFxKind.UltStrike, e, hitAt, FlatDir(to - hitAt), driveHit.Count, along);
                 e.UltThrow(floor, s.gdPullTime, s.gdPullTop, s.gdKnock, this);

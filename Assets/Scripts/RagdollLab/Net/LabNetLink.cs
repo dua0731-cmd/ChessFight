@@ -112,6 +112,9 @@ namespace ChessFight.RagdollLab
         /// <summary>R624: everyone's Sword Fight piece as picked on the entrance screen before the scene (SwordPickDraft),
         /// null when this carrier has no such pick (the lab rooms, the loopback test: the scene's own pick runs).</summary>
         protected virtual Dictionary<ulong, PieceKind> NetSwordPicks() => null;
+        /// <summary>JY-sword-rework: the room's mode key (GameModes: 소드 파이트 or one of its versions) in a real match, null
+        /// when this carrier has no room of the lobby's (the lab rooms, the loopback test: the match keeps its own version).</summary>
+        protected virtual string NetModeKey() => null;
 
         /// <summary>R149: the match has a result (SwordFightMatch, on every PC): the host tells the room it is over.
         /// R533: every PC notes that it saw the result.</summary>
@@ -142,6 +145,9 @@ namespace ChessFight.RagdollLab
             public bool synced;
             public byte jumps, shoves, abilities, abilities2, skills, pieceSeq, emoteSeq;   // counts already taken
             public int jump, shove, ability, ability2, skill;                    // presses waiting for a physics step
+            // JY-sword-rework: the third press count (a Sword Fight version's ultimate, Q), taken like abilities2.
+            public byte abilities3;
+            public int ability3;
             public bool interactLatch, interactNow;
             // JY-skill-lab 11-22: the support key (G) and the skill key (F) held, latched like interact.
             public bool supportLatch, supportNow, skillHeldLatch, skillHeldNow;
@@ -217,6 +223,8 @@ namespace ChessFight.RagdollLab
         // A client's own presses, counted (D-S7), and the rest of its input waiting for the next send.
         RagdollLabInput pending;
         byte myJumps, myShoves, myAbilities, myAbilities2, mySkills, ownPieceSeq;
+        // JY-sword-rework: the ultimate's presses (Q), counted only while a version with one plays (Classic sends 0).
+        byte myAbilities3;
         // R146: the king's picks, sent with the next few inputs after he calls (a lost one does not matter); the host acts on
         // each call's number once.
         byte kingCallSent;
@@ -794,6 +802,7 @@ namespace ChessFight.RagdollLab
                 r.shoves = fresh.shoves;
                 r.abilities = fresh.abilities;
                 r.abilities2 = fresh.abilities2;
+                r.abilities3 = fresh.abilities3;   // JY-sword-rework
                 r.skills = fresh.skills;
                 r.pieceSeq = sword != null && sword.Match != null && sword.Match.Phase != SwordPhase.Pick ? fresh.pieceSeq : (byte)0;
                 r.emoteSeq = fresh.emoteSeq;   // an emote asked for before the host heard this client is not played late
@@ -802,6 +811,8 @@ namespace ChessFight.RagdollLab
             r.shove = Mathf.Min(4, r.shove + PressCount.Take(fresh.shoves, ref r.shoves));
             r.ability = Mathf.Min(4, r.ability + PressCount.Take(fresh.abilities, ref r.abilities));
             r.ability2 = Mathf.Min(4, r.ability2 + PressCount.Take(fresh.abilities2, ref r.abilities2));
+            // JY-sword-rework: the ultimate's presses (only a version with one sends any: Classic's count stays 0).
+            r.ability3 = Mathf.Min(4, r.ability3 + PressCount.Take(fresh.abilities3, ref r.abilities3));
             int skillsNow = PressCount.Take(fresh.skills, ref r.skills);
             r.skill = Mathf.Min(4, r.skill + skillsNow);
             r.skillsTaken += skillsNow;

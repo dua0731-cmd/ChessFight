@@ -35,7 +35,9 @@ namespace ChessFight.RagdollLab
         /// SwordGhost.Warning, the drop's crack as they give way - neither take has a quiet lead-in to wait).</summary>
         public static double WarnLead = 1.5, DropLead = 0;
 
-        bool[] ErasedNow => erased;
+        /// <summary>The squares nobody comes back on (ChooseSpawn): the erased ones; JY-sword-rework (BoardMoves) also the
+        /// squares a board move is about to use, still uses or has out (SwordFightMatch.Moves.cs).</summary>
+        bool[] ErasedNow => planMoves && moves != null ? MovesErasedNow() : erased;
         bool QueenDone => dropped[3];
         float K => Cell / 2f;
 
@@ -70,6 +72,7 @@ namespace ChessFight.RagdollLab
             boardHeard = double.NaN;
             for (int i = 0; i < 4; i++) dropped[i] = false;
             for (int c = 0; c < erased.Length; c++) erased[c] = false;
+            ResetMoves();   // JY-sword-rework: the board's moves (none in Classic)
             if (arena != null) arena.ResetPlan();
             if (floor != null) floor.ClearAll();
         }
@@ -77,12 +80,18 @@ namespace ChessFight.RagdollLab
         void StepBoard(double clock, int seed)
         {
             if (seed == 0 || arena == null) return;
-            if (plan == null || planSeed != seed)
+            // JY-sword-rework (BoardMoves, SwordFightMatch.Moves.cs): the board plays a move every MoveEvery s and only the
+            // queen's pass is left (SwordMoves.Ghosts: three passes that take nothing, then the rim); made once per seed,
+            // and again if the switch is flipped (the host's panel). Classic: today's four passes.
+            bool withMoves = settings.Rework && settings.Has(SwordFeature.BoardMoves);
+            if (plan == null || planSeed != seed || planMoves != withMoves)
             {
                 int keepSeed = seed;
                 ResetBoard();
-                plan = SwordGhosts.Plan(keepSeed);
+                plan = withMoves ? SwordMoves.Ghosts(settings.Duration, settings.Tune) : SwordGhosts.Plan(keepSeed);
                 planSeed = keepSeed;
+                planMoves = withMoves;
+                if (withMoves) MakeMoves(keepSeed);
                 // 12-06 (사용자 "가장 자리 구간에 바닥이 그냥 통과됨 경기 후반부에 … 멀쩡히 그려진 칸 위에서 쑥"): each square's
                 // picture falls with the first pass over it, as its floor does below. Planned pass by pass, the queen's rim
                 // (which goes over squares an earlier pass took) gave them its later time: drawn whole, no floor, for 90 s.
@@ -107,6 +116,7 @@ namespace ChessFight.RagdollLab
                 }
                 if (g.Cells.Length > 0) shake = Mathf.Max(shake, 0.12f);
             }
+            if (planMoves) StepMoves(clock);   // JY-sword-rework: the board's moves (never in Classic)
         }
 
         /// <summary>12-06 (사용자: 소리는 "예고(유령 등장·흔들림)" · "칸이 떨어지는 순간"; picked by ear "wc3 dc2 해서
@@ -137,10 +147,29 @@ namespace ChessFight.RagdollLab
             return g.Cells.Length > 0 ? sum / g.Cells.Length : Vector3.zero;
         }
 
+        /// <summary>A point a fraction <paramref name="f"/> of the way along <paramref name="path"/>: the board moves'
+        /// ghosts (JY-sword-rework, SwordFightMatch.Moves.cs). The big ghost pieces that also used it are gone (12-06).</summary>
+        static Vector3 PathPoint(List<Vector3> path, float f)
+        {
+            if (path.Count == 0) return Vector3.zero;
+            if (path.Count == 1) return path[0];
+            float total = 0f;
+            for (int k = 0; k + 1 < path.Count; k++) total += Vector3.Distance(path[k], path[k + 1]);
+            float d = f * total;
+            for (int k = 0; k + 1 < path.Count; k++)
+            {
+                float l = Vector3.Distance(path[k], path[k + 1]);
+                if (d <= l || k == path.Count - 2) return Vector3.Lerp(path[k], path[k + 1], l > 0f ? Mathf.Clamp01(d / l) : 0f);
+                d -= l;
+            }
+            return path[0];
+        }
+
         static float Ease(float u) => u < 0.5f ? 2f * u * u : 1f - Mathf.Pow(-2f * u + 2f, 2f) / 2f;
 
         void DestroyBoardPictures()
         {
+            DestroyMovePictures();   // JY-sword-rework: the board moves' ghosts (none in Classic)
             foreach (var f in figures.Values) if (f.go != null) Destroy(f.go);
             figures.Clear();
             foreach (var b in bubbles.Values) if (b != null) Destroy(b);

@@ -249,7 +249,12 @@ namespace ChessFight.RagdollLab
         public const int LoadoutAskBytes = 4 + 1 + 8 + 1 + 1 + 1 + 1;   // 17
         public const int HeaderBytes = 4 + 1 + 8;
         public const int MatchHeaderBytes = 4 + 1 + 8 + 2;
-        public const int MaxMatchText = 400;
+        // JY-sword-rework: 700 (was 400) for the Sword Fight versions' fourth part of the match text (the version, its
+        // switches and numbers, each fighter's hurt, gauge and charge); NetworkCoreTests holds twelve fighters with a full
+        // feed at 600 bytes or less. The Dev packet's text shares it. Both packets stay under MaxBytes (MaxMatchFits).
+        public const int MaxMatchText = 700;
+        // A constant division by zero if the match text (or a development command) could outgrow a packet.
+        const int MaxMatchFits = 1 / (MatchHeaderBytes + MaxMatchText <= MaxBytes && HeaderBytes + 2 + MaxMatchText <= MaxBytes ? 1 : 0);
         public const int MaxBytes = RagdollWire.MaxBytes;
         public const int MaxPawns = RagdollWire.MaxPawns;
         // Positions travel as WirePoint (Core, R541): x and z a millimetre a step over +-8388 m around the scene origin, y

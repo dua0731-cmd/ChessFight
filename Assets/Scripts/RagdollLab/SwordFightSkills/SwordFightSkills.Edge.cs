@@ -55,8 +55,12 @@ namespace ChessFight.RagdollLab
         public bool EdgeCondition { get; private set; }
         /// <summary>Why it cannot be used now (empty when it can).</summary>
         public string EdgeWhy { get; private set; } = "";
+        /// <summary>JY-sword-rework (review2 #15): the rook's chunk would lie over a board move's square that is out (it
+        /// comes back by itself). A client gets it once SwordFightSkills.Net.cs's WhyTexts lists it.</summary>
+        public const string EdgeOffWhy = "그 칸은 잠깐 빠져 있음";
         public bool EdgeReady => EdgeParams != null && EdgeCondition && EdgeStage == SfEdge.None && edgeCooldownLeft <= 0f
-                                 && (Stage == SfStage.None || Stage == SfStage.Aim);
+                                 && (Stage == SfStage.None || Stage == SfStage.Aim)
+                                 && !UltActive;   // JY-sword-rework: E waits while the ultimate runs (never in Classic)
         /// <summary>The edge that glows: the one this skill would use.</summary>
         public bool HasEdgeGlow { get; private set; }
         public EdgeHit EdgeGlow { get; private set; }
@@ -155,7 +159,8 @@ namespace ChessFight.RagdollLab
         {
             var X = EdgeParams;
             if (X == null) return false;
-            edgeCooldownLeft -= dt;
+            // JY-sword-rework: coolRate is the awakening's (exactly 1 in Classic, SwordFightSkills.Ult.cs).
+            edgeCooldownLeft -= dt * coolRate;
             StepClearance(dt);
             if (EdgeStage == SfEdge.None)
             {
@@ -163,6 +168,7 @@ namespace ChessFight.RagdollLab
                 if (!press) return false;
                 if (edgeCooldownLeft > 0f) { Say($"{Pawn.DisplayName}: {EdgeName(Piece)} 쿨타임 {edgeCooldownLeft:0.0}초"); return false; }
                 if (Stage != SfStage.None && Stage != SfStage.Aim) { Say($"{Pawn.DisplayName}: 다른 스킬을 쓰는 중"); return false; }
+                if (UltStage != SfUlt.None) { Say($"{Pawn.DisplayName}: 궁극기를 쓰는 중"); return false; }
                 if (!EdgeCondition) { Say($"{Pawn.DisplayName}: {EdgeName(Piece)} — {EdgeWhy}"); return false; }
                 if (Stage == SfStage.Aim) Clear();
                 BeginEdge();
@@ -251,6 +257,9 @@ namespace ChessFight.RagdollLab
             HasEdgeGlow = false;
             EdgeTarget = null;
             EdgeWhy = "";
+            // JY-sword-rework (Expansion v0.1: "E는 1:00에 열린다"): the clock opens E (every PC has the clock; the HUD's
+            // E slot shows the lock). Without the Unlocks switch (Classic) E is always open.
+            if (SwordReworkNow.Has(SwordFeature.Unlocks) && !SwordRework.EdgeOpen(SwordReworkNow.Settings, SwordReworkNow.Clock)) { EdgeWhy = EdgeLockedWhy; return; }
             var X = EdgeParams;
             var floor = SwordFightEdgeFloor.Current;
             if (floor == null || !floor.Find()) { EdgeWhy = "발판을 못 찾음"; return; }
@@ -286,6 +295,7 @@ namespace ChessFight.RagdollLab
                     rookOut = plan.outward;
                     rookAlong = plan.along;
                     Glow(plan);
+                    if (floor.OverOff(EdgeChunk)) { EdgeWhy = EdgeOffWhy; return; }   // never in Classic (no squares out)
                     if (floor.Overlaps(EdgeChunk)) { EdgeWhy = "그 자리는 이미 무너지는 중"; return; }
                     EdgeCondition = true;
                     return;
@@ -877,7 +887,8 @@ namespace ChessFight.RagdollLab
         {
             var target = other.Pawn;
             // R995: weight-free, like every skill push (SwordFightPawn.SameFall).
-            target.TakeHit(push * SwordFightPawn.SameFall(target), S.knockdownSeconds, 0f, true);
+            // JY-sword-rework: through the knockdown door (Classic: exactly this TakeHit).
+            SwordFightPawn.Down(target, push * SwordFightPawn.SameFall(target), S.knockdownSeconds, 0f, true, SwordHurtKind.Edge, this);
             other.Fighter.StopCombat();
             other.pinLeft = 0f;
             other.struckLeft = 0f;
