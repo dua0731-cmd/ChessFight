@@ -291,6 +291,7 @@ namespace ChessFight.RagdollLab
                 CmPoof(e.at + Vector3.up * 0.05f, CmDust, 3, 0.35f, 0.22f, 0.3f, 0.1f);
                 if (e.by != null) kit?.AddSquash(e.by, Kit.SquashKind.Spring);
                 UltClip(UltClipId.Tap, 0.5f * lvl, 1.4f);
+                if (e.size > 0f) KnightSnortFx(e, lvl);   // 12-05 fun test: the "푸르릉" through the wind-up (PawnRushSkillFx.KnightFun.cs)
                 return;
             }
             bool hit = e.count > 1;

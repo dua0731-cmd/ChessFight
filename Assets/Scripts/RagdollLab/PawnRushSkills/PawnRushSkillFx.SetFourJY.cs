@@ -160,7 +160,7 @@ namespace ChessFight.RagdollLab
                 {
                     // Ready: crouched 20%, a handful of dust off the back foot; then two steps, stretched forward, a square
                     // stamped where each lands, speed wedges behind.
-                    float crouch = Params != null ? Params.jyStepCrouch : 0.1f, steps = Params != null ? Params.jyStepTime : 0.35f;
+                    float crouch = PawnStepFeel.CrouchOf(Params), steps = PawnStepFeel.SecondsOf(Params);   // (12-05: the knobs')
                     Vector3 dir = FlatDir(e.dir), feet = Ground(e.at);
                     kit.AddSquash(by, Kit.SquashKind.Down);
                     CmPoof(feet - dir * 0.3f + Vector3.up * 0.1f, CmDust, 3, 0.3f, 0.22f, 0.35f, 0.3f);

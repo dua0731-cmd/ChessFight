@@ -81,6 +81,9 @@ namespace ChessFight.RagdollLab.Net
         /// the yard's carriages take a start more than RoamingFleet.Leap away for a clock leap and set off at once.</summary>
         const double ProvisionalStart = 600;
 
+        // 12-05 fun test review: this PC's own fun test switch while a match plays the room's (Attach, OnDestroy).
+        static bool funTestKept, funTestOwn;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -107,6 +110,17 @@ namespace ChessFight.RagdollLab.Net
             // R703: the round's flow rules, as the room's manager set them (none in a room random matching found).
             PawnRushRules.Current = PawnRushRules.Decode(session.RoomRules);
             Debug.Log("[ChessFight] 폰 러쉬: 이번 판의 규칙 - " + PawnRushRules.Current);
+            // 12-05 fun test review: the room's switch (its maker's) on every PC of the match - the host decides the game, and
+            // what every PC works out alike (the start bar's countdown, the finish banner, the promotion cards, the skill bar's
+            // charges, the rook's look) must agree. This PC's own comes back with the match's end (OnDestroy).
+            int roomFun = session.RoomFunTest;
+            if (roomFun >= 0)
+            {
+                if (!funTestKept) { funTestOwn = PawnRushFunTest.On; funTestKept = true; }
+                if (PawnRushFunTest.On != (roomFun == 1))
+                    Debug.Log($"[FunTest] 방의 스위치를 따라요: {(roomFun == 1 ? "on" : "off")} (이 PC는 {(funTestOwn ? "on" : "off")})");
+                PawnRushFunTest.On = roomFun == 1;
+            }
             // R965: every round plays the skill system (PawnRushRound raises it): the room's manager alone changes it in the
             // skill tree (a room a player made; nobody in a random match), the host sends it to everyone.
             Debug.Log("[ChessFight] 폰 러쉬: 스킬트리(F2) - " + (session.PrivateRoom ? "방장만 열고 바꾸며 모두에게 똑같이 적용" : "랜덤 매칭이라 기본 구성 그대로"));
@@ -446,6 +460,12 @@ namespace ChessFight.RagdollLab.Net
             if (finish != null) finish.Decided -= OnDecided;
             // R704: the room's flow rules end with its match (an offline course after it plays the game as it was).
             PawnRushRules.Current = default;
+            // 12-05 fun test review: this PC's own switch again (the room's played the match).
+            if (funTestKept)
+            {
+                funTestKept = false;
+                PawnRushFunTest.On = funTestOwn;
+            }
             if (PawnRushCourseSkills.Current != null)
             {
                 PawnRushCourseSkills.Current.LoadoutAsk = null;
@@ -855,7 +875,7 @@ namespace ChessFight.RagdollLab.Net
             if (blocked) return default;
             Vector3 move = orbit != null ? orbit.FlatRight * intent.Move.x + orbit.FlatForward * intent.Move.y
                                          : new Vector3(intent.Move.x, 0f, intent.Move.y);
-            return new PawnInput
+            var local = new PawnInput
             {
                 move = Vector3.ClampMagnitude(move, 1f),
                 aim = orbit != null ? orbit.AimForward : Vector3.forward,
@@ -863,6 +883,9 @@ namespace ChessFight.RagdollLab.Net
                 sprint = intent.Sprint, ability = intent.Ability, ability2 = intent.Ability2, ability3 = intent.Ability3, skill = skill,
                 emote = intent.Emote,   // R967: Ctrl+1 .. (the host's own pawn plays it; a client asks the host, ClientInput)
             };
+            // 12-05, the tease loop: the tease key (C) rides the emote ask (PawnRushTease.Ask), so it goes the emotes' way.
+            if (intent.Emote == 0) local.emote = PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree);
+            return local;
         }
 
         // R297: the autopilot's keys in place of the player's - a walk against the orbit camera, a sprint, a jump, a click

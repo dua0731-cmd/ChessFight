@@ -17,7 +17,7 @@ namespace ChessFight.RagdollLab
         /// once the pawn has three slots (the unlock timing), which the default does not set.</summary>
         public static (string key, string name, string line)[] Rows(PieceKind piece)
         {
-            var loadout = PawnRushLoadout.GameDefault();
+            var loadout = PawnRushFunHud.GameLoadout();   // (12-05 fun test: the pawn's F the old step while it plays)
             var rows = new System.Collections.Generic.List<(string, string, string)>();
             for (int slot = 0; slot < PawnRushLoadout.GameSlots && slot < Keys.Length; slot++)
             {
@@ -25,6 +25,10 @@ namespace ChessFight.RagdollLab
                 if (id == 0) continue;
                 rows.Add((Keys[slot], PawnRushSkillBook.Name(id), PawnRushSkillBook.Card(id)));
             }
+            // 12-05 fun test review: the rook's climbing 1.0 in a Pawn Rush round (PawnRushFunNumbers.RookClimb) is told in
+            // this Pawn Rush part, not on the codex's climbing bar, which is every mode's (ChessPieces' 0.7).
+            if (piece == PieceKind.Rook && PawnRushFunNumbers.ClimbOn)
+                rows.Add(("+", $"오르기 {PawnRushFunNumbers.RookClimbScale:0.0}", $"폰 러쉬에서는 벽을 더 빨리 오른다 (다른 모드 {ChessPieces.Stats(PieceKind.Rook).Climb:0.0})"));
             return rows.ToArray();
         }
     }

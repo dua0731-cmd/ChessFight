@@ -45,6 +45,7 @@ namespace ChessFight.RagdollLab
         const int Support = 4;   // (the support's place in the row, after the four slots)
         static readonly float[] readyAt = new float[5];
         static readonly bool[] coolingWas = new bool[5];
+        static readonly int[] chargesWas = { -1, -1, -1, -1, -1 };   // (a slot's charges last frame, -1: one charge)
         static readonly List<int> shown = new List<int>(5);
         static GUIStyle keyStyle, label, small, smallWrap, name, glyph;
         static GUIContent measure;
@@ -159,6 +160,7 @@ namespace ChessFight.RagdollLab
                 }
             }
             var row = new Rect(x0, y0, right - x0, box);
+            PawnRushFunHud.DrawKeyHints(me, shown, x0, y0, step, box, scale, keyName);   // 12-05 fun test: what F and E do, under them (PawnRushFunHud.cs)
             if (doing != null)
                 HudGlass.Text(new Rect(row.x - 60f * scale, row.y - 34f * scale, row.width + 120f * scale, 24f * scale), doing, HudGlass.Body,
                               15f * scale, HudGlass.GoldText, TextAnchor.MiddleCenter, true, 2f * scale);
@@ -215,10 +217,22 @@ namespace ChessFight.RagdollLab
             bool locked = me.SlotLocked(k), running = me.ActiveSlot == k;
             bool gauge = me.UltOnGauge(k);
             float cd = me.SlotCooldown(k), total = me.SlotCooldownTotal(k);
+            // Charges (PawnRushSkillTiming, 12-05; none in the game's bundle): ready while one is there, the seconds and the
+            // curtain only when none is; the bar fills with the one coming back, and how many are there sits on the corner.
+            int charges = gauge ? 1 : me.SlotChargesMax(k), have = 0;
+            float barCd = 0f;
+            if (charges > 1)
+            {
+                have = me.SlotCharges(k);
+                barCd = me.SlotChargeCooldown(k);
+                cd = have > 0 ? 0f : barCd;
+            }
             bool cooling = !gauge && cd > 0.05f && entry != null;
-            // Ready at last: a flash and a spring for a third of a second.
+            // Ready at last: a flash and a spring for a third of a second (with charges, each one back too).
             if (coolingWas[k] && !cooling) readyAt[k] = now;
             coolingWas[k] = cooling;
+            if (charges > 1 && have > chargesWas[k] && chargesWas[k] >= 0) readyAt[k] = now;
+            chargesWas[k] = charges > 1 ? have : -1;
             float pop = Mathf.Clamp01(1f - (now - readyAt[k]) / 0.35f);
             var slot = pop > 0f ? Grow(r, 1f + 0.12f * pop * pop) : r;
             float radius = 10f * scale;
@@ -227,6 +241,7 @@ namespace ChessFight.RagdollLab
             if (cooling && total > 0f) left = Mathf.Clamp01(cd / total);
             else if (gauge && entry != null) left = 1f - me.UltGauge;
             bool ready = entry != null && !locked && left <= 0f;
+            float barLeft = charges > 1 && barCd > 0.05f && total > 0f ? Mathf.Clamp01(barCd / total) : left;   // (one charge: the same)
 
             // the ring and the glow first, under the picture
             if (running) Ring(Grow(slot, 1f + 0.03f * Mathf.Sin(now * 9f)), HudGlass.Gold, 3f * scale, 18f * scale, .7f, radius);
@@ -251,11 +266,20 @@ namespace ChessFight.RagdollLab
                               HudGlass.Alpha(HudGlass.Ivory, .75f), TextAnchor.MiddleCenter, true, 1f * scale);
             }
             if (pop > 0f) HudGlass.Round(slot, new Color(1f, 1f, 1f, 0.5f * pop), radius);
+            if (charges > 1 && entry != null && !locked)
+            {
+                // How many charges are there: a small number on the bottom right corner, gold while one is.
+                float h = 20f * scale;
+                var count = new Rect(slot.xMax - h + 4f * scale, slot.yMax - h + 4f * scale, h, h);
+                HudGlass.Round(new Rect(count.x, count.y + 2f * scale, count.width, count.height), new Color(0f, 0f, 0f, .5f), 6f * scale);
+                HudGlass.Round(count, have > 0 ? HudGlass.Gold : new Color(40 / 255f, 32 / 255f, 24 / 255f, .95f), 6f * scale);
+                HudGlass.Text(count, have.ToString(), HudGlass.Body, 12f * scale, have > 0 ? HudGlass.Dark : HudGlass.Ivory, TextAnchor.MiddleCenter, true);
+            }
             Cap(slot, key, ready || running, scale);
             // the bar under it: full when ready, filling while it cools; the name under that
             var bar = new Rect(r.x, r.y + 82f * scale, r.width, Mathf.Max(2f, 3f * scale));
             HudGlass.Round(bar, HudGlass.Alpha(HudGlass.Kick, .22f), 0f);
-            if (entry != null && !locked) HudGlass.Round(new Rect(bar.x, bar.y, bar.width * (1f - left), bar.height), HudGlass.Gold, 0f);
+            if (entry != null && !locked) HudGlass.Round(new Rect(bar.x, bar.y, bar.width * (1f - barLeft), bar.height), HudGlass.Gold, 0f);
             if (entry != null)
                 HudGlass.Text(new Rect(r.center.x - 60f * scale, r.y + 89f * scale, 120f * scale, 18f * scale), entry.name, HudGlass.Body, 13f * scale,
                               HudGlass.Ivory, TextAnchor.MiddleCenter, true, 1f * scale);
@@ -358,7 +382,8 @@ namespace ChessFight.RagdollLab
                 {
                     tx += Tag(tx, ty, GradeName(g), GradeTint[g], 18f, 0.24f) + 4f;
                     float cd = PawnRushSkillWindow.CooldownOf(id, s);
-                    Tag(tx, ty, cd > 0f ? $"쿨 {cd:0.#}초" : "쿨 없음", Ink, 18f, 0.08f);
+                    int charges = me.SlotChargesMax(k);   // (PawnRushSkillTiming: one in the game's bundle)
+                    Tag(tx, ty, (cd > 0f ? $"쿨 {cd:0.#}초" : "쿨 없음") + (charges > 1 ? $" · {charges}회 충전" : ""), Ink, 18f, 0.08f);
                 }
                 else if (k == Support) Tag(tx, ty, "팀 선두만", SupportTint, 18f, 0.18f);
                 // The hindrances under the picture.

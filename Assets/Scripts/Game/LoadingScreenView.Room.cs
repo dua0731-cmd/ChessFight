@@ -132,12 +132,13 @@ namespace ChessFight.Game
             rulesNote = Text("", "load-rules-note");
             head.Add(rulesNote);
             rulesBox.Add(head);
-            for (int setting = 0; setting < Network.PawnRushRules.Settings.Length; setting++)
+            // (12-05 fun test: PanelSettings adds the promotion rows while the fun test is on; off, the three as before.)
+            for (int setting = 0; setting < Network.PawnRushRules.PanelSettings; setting++)
             {
                 // R750: the settings' and choices' names are Core data, translated here where they are shown.
-                rulesBox.Add(Text(Loc.T(Network.PawnRushRules.Settings[setting]), "load-rules-label"));
+                rulesBox.Add(Text(Loc.T(Network.PawnRushRules.SettingName(setting)), "load-rules-label"));
                 var row = Box("load-rules-row");
-                var names = Network.PawnRushRules.Choices[setting];
+                var names = Network.PawnRushRules.ChoiceNames(setting);
                 var buttons = new Button[names.Length];
                 for (int choice = 0; choice < names.Length; choice++)
                 {

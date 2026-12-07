@@ -26,6 +26,11 @@ namespace ChessFight.PawnRush
     {
         // How long the winner shows on the course before the result scenes load.
         public const float BannerSeconds = 3.5f;
+        // 12-05, the tease loop (PawnRushTease.FinishBannerSeconds, 6 s): longer while it is on, so both teams have time
+        // for a whole-body emote on the course (nothing stops their keys meanwhile); BannerSeconds with it off or outside a
+        // Pawn Rush round. 12-05 review: the fun test's switch alone (the room's online, the same on every PC), not the
+        // loop's own knob.
+        static float Banner => PawnRushFunTest.On && CourseSkills.SkillTree ? Mathf.Max(BannerSeconds, PawnRushTease.FinishBannerSeconds) : BannerSeconds;
 
         public sealed class Runner
         {
@@ -266,7 +271,7 @@ namespace ChessFight.PawnRush
 
         void Update()
         {
-            if (Winner == PawnRushFinish.None || shown || Time.time - decidedAt < BannerSeconds) return;
+            if (Winner == PawnRushFinish.None || shown || Time.time - decidedAt < Banner) return;
             shown = true;
             var self = Self;
             // R697: a spectator (no pawn of its own here) is shown the winners' side of the result.

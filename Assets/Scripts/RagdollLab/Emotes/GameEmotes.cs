@@ -29,6 +29,10 @@ namespace ChessFight.RagdollLab
 
         static void OnFx(SkillFxEvent e)
         {
+            // 12-05, the tease loop (PawnRushBlame): a word about who made whom fall, not something the pawn does - it must
+            // not end the taunt its blamer may have started meanwhile. (Part B: nor does a tease picture over the head,
+            // PawnRushTeaseShow - C over a whole-body emote leaves it playing.)
+            if (e.kind == SkillFxKind.Tease) return;
             if (e.kind == SkillFxKind.Emote)
             {
                 if (e.by != null && EmoteSlots.Unpack(e.count, out var piece, out int emote)) Show(e.by, piece, emote, e.at, e.dir);

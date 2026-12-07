@@ -476,6 +476,8 @@ namespace ChessFight.RagdollLab
 
         public static string How(int id)
         {
+            string fun = PawnRushFunNumbers.How(id);   // (12-05 fun test: the words of a skill the test changed, while its part is on)
+            if (fun != null) return fun;
             var e = Find(id);
             return e != null ? e.how : "";
         }
@@ -615,6 +617,8 @@ namespace ChessFight.RagdollLab
         {
             var e = Find(id);
             if (e == null) return "";
+            string fun = PawnRushFunNumbers.Card(id);   // (12-05 fun test: the line of a skill the test changed, while its part is on)
+            if (fun != null) return fun;
             if (!string.IsNullOrEmpty(e.card)) return e.card;
             if (cards.TryGetValue(id, out string line)) return line;
             int cutAt = e.how.IndexOf('\n');

@@ -50,19 +50,24 @@ namespace ChessFight.Network
         public int Relief, After, EndingMap;
         // JY-skill-lab: the skill plan (bits 5-6) and the crown platform's hold (bit 7). Not on the room panel.
         public int Skills, Hold;
+        // 12-05 fun test (PawnRushPromoFun): how many of a team promote (bits 12-13: 0 all but one, 1 two, 2 all) and
+        // whether the cards leave out pieces the team holds (bit 14: 0 yes, 1 no). On the room panel while the fun test
+        // is on (PanelSettings); a room that says nothing reads the first of each.
+        public int Promos, Dupes;
 
         // What the running round plays by: the match link sets it from the room before the round is built; offline it
         // stays as it is (a test may set it).
         public static PawnRushRules Current;
 
         public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(Skills, 2) * 32 + Clamp(Hold, 1) * 128
-                               + Clamp(EndingMap, MapLast) * 256;
+                               + Clamp(EndingMap, MapLast) * 256 + Clamp(Promos, 2) * 4096 + Clamp(Dupes, 1) * 16384;
 
         public static PawnRushRules Decode(int packed)
         {
             if (packed < 0) packed = 0;
             return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), EndingMap = Clamp((packed >> 8) & 7, MapLast),
-                                       Skills = Clamp((packed >> 5) & 3, 2), Hold = Clamp((packed >> 7) & 1, 1) };
+                                       Skills = Clamp((packed >> 5) & 3, 2), Hold = Clamp((packed >> 7) & 1, 1),
+                                       Promos = Clamp((packed >> 12) & 3, 2), Dupes = Clamp((packed >> 14) & 1, 1) };
         }
 
         static int Clamp(int value, int max) => value < 0 ? 0 : value > max ? 0 : value;
@@ -81,12 +86,22 @@ namespace ChessFight.Network
         // The panel's number of the ending map's setting (SectionPlaytest names the map by it).
         public const int MapSetting = 2;
 
-        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : EndingMap;
+        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 3 ? Promos : setting == 4 ? Dupes : EndingMap;
+
+        // 12-05 fun test: the panel's rows - the three above, and while the fun test is on PawnRushPromoFun's two after
+        // them (settings 3 and 4). Settings and Choices keep the three (the tests and SectionPlaytest read them).
+        public static int PanelSettings => PawnRushFunTest.On ? Settings.Length + PawnRushPromoFun.Settings.Length : Settings.Length;
+        public static string SettingName(int setting) =>
+            setting < Settings.Length ? Settings[setting] : PawnRushPromoFun.Settings[setting - Settings.Length];
+        public static string[] ChoiceNames(int setting) =>
+            setting < Choices.Length ? Choices[setting] : PawnRushPromoFun.Choices[setting - Choices.Length];
 
         public PawnRushRules With(int setting, int choice)
         {
             var r = this;
-            if (setting == 0) r.Relief = choice; else if (setting == 1) r.After = choice; else r.EndingMap = choice;
+            if (setting == 0) r.Relief = choice; else if (setting == 1) r.After = choice;
+            else if (setting == 3) r.Promos = choice; else if (setting == 4) r.Dupes = choice;   // (12-05 fun test)
+            else r.EndingMap = choice;
             return Decode(r.Encode());
         }
 

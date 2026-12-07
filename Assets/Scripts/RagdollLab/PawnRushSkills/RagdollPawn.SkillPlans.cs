@@ -168,6 +168,7 @@ namespace ChessFight.RagdollLab
 
             activeSlot = -1;
             activeSkill = 0;
+            ChargeUsesClose();   // nothing under way: a start from here on is a use of its own (RagdollPawn.SkillCharges.cs)
             bool anyOld = false;
             for (int k = 0; k < lo.SlotCount; k++)
             {
@@ -191,7 +192,7 @@ namespace ChessFight.RagdollLab
                 }
                 else RunNewSkill(id, s, slotPress[k], false, false, dt);
                 // The key started a use (under way, or its cooldown begun at once): the hand feel's press.
-                if (slotPress[k] && (SkillRunning || (cdBefore <= 0f && slotCd[k] > 0f))) FeelUsed(k);
+                if (slotPress[k] && (SkillRunning || CooldownBegunAtOnce(k, cdBefore))) FeelUsed(k);
                 if (!SkillRunning) continue;
                 activeSlot = k;
                 activeSkill = id;
@@ -1309,6 +1310,7 @@ namespace ChessFight.RagdollLab
 
         void SeeSlotCooldown(int slot, float left)
         {
+            if (SeeChargedCooldown(slot, left)) return;   // a skill with charges: one charge's seconds from the table (RagdollPawn.SkillCharges.cs)
             slotCd[slot] = left;
             if (left <= 0f) slotCdTotal[slot] = 0f;
             else if (left > slotCdTotal[slot]) slotCdTotal[slot] = left;

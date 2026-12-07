@@ -196,6 +196,16 @@ namespace ChessFight.RagdollLab
         // under it; dir: its facing; count: EmoteSlots.Pack(piece, emote). Last, so no kind's number moves; an older PC
         // skips it.
         Emote,
+        // 12-05, the tease loop 1 (놀림 고리; PawnRushTease, PawnRushBlame): raised by the PC that simulates the pieces, sent on
+        // like the skills' moments. count: the moment in bits 0-2 - 0 a blame (by: the enemy blamed; target: the piece that
+        // fell over or fell; at: its hips), 1 a revenge (by: the avenger; target: the one paid back; at: the avenger's hips),
+        // 2-7 free for the tease and its reply - then a blame's how in bits 3-5 (PawnRushTease.BlameHow) and what in bits
+        // 6-7 (PawnRushTease.BlameWhat). Last, so no kind's number moves; an older PC skips it.
+        // Part B (RagdollPawn.Tease.cs, PawnRushTeaseShow): 2 a tease on the piece just blamed (target: it), 3 a reply to
+        // the blamer (target: it), 4 any other picture over the head (target: none, or a chained reply's blamer); by: the
+        // teaser; at: its head; then the mood in bits 3-5 (EmoteSlots), half size in bit 6, "갚았다!" in bit 7
+        // (PawnRushTease.Pack). 5-7 are still free.
+        Tease,
     }
 
     public struct SkillFxEvent
@@ -450,6 +460,7 @@ namespace ChessFight.RagdollLab
             ChainGrabKey();          // R153: a rook's chain handle held out to it (the right click), or riding the chain
             PlanKeys();              // plan 1-나: in a castling's flight
             CcKeys();                // the set 4판's hindrance on the keys: dizzy, tired, tied, stuck (RagdollPawn.Cc.cs)
+            FunBuildWalkAfterCc4();  // 12-05 review: the building rook's walk, turned by a hindrance, looked at for a drop again
             if (Aiming)
             {
                 // Aiming: the left click (the dive) fires the skill and the right click (the grab) calls it off.
@@ -481,6 +492,7 @@ namespace ChessFight.RagdollLab
             }
             // Aiming, the rook walks (and jumps) as usual but cannot sprint; from the click to the end it stays put (R153).
             if (Aiming && skillPiece == PieceKind.Rook) input.sprint = false;
+            FunHudKeys();   // 12-05 fun test: the old step's jump cut, the bishop's belly slide, the rook's run (RagdollPawn.FunHud.cs)
             bool rooted = dashing || skillStage == SkillStage.Recovery
                           || (skillStage == SkillStage.Windup && (skillPiece == PieceKind.Queen || (skillPiece == PieceKind.Rook && aimLocked)))
                           || (skillPiece == PieceKind.Rook && skillStage == SkillStage.Active);
@@ -605,13 +617,15 @@ namespace ChessFight.RagdollLab
                 cooldownTotal = skillCooldownLeft = 0f;
                 return;
             }
-            seconds *= VariantCooldownScale(SlotSkill(cdSlot));   // a set's variant on its own cooldown (RagdollPawn.SetSkills.cs)
+            // The timing table's own seconds for the skill (PawnRushSkillTiming, 12-05; none in the game's bundle), else a set's
+            // variant on its own cooldown (RagdollPawn.SetSkills.cs).
+            seconds = TimedSeconds(SlotSkill(cdSlot), seconds);
             // The test bed's flat cooldown (2 s for quick tries) stands in for every piece's own.
             if (PawnRushSkills != null && PawnRushSkills.testCooldown > 0f) seconds = PawnRushSkills.testCooldown;
             seconds *= StageCooldown;   // the growing system's stage (the skill window)
             if (Loadout != null) seconds *= Loadout.CooldownFactor;   // the skill test's cooldown option (2026-11-27)
             cooldownTotal = Mathf.Max(0f, seconds);
-            skillCooldownLeft = cooldownTotal;
+            skillCooldownLeft = ChargedLeft(cdSlot, cooldownTotal);   // with charges, one spent (RagdollPawn.SkillCharges.cs)
         }
 
         /// <summary>Free to start a skill: on the ground, or anywhere for one that works in the air (the rook, the knight).
@@ -619,7 +633,7 @@ namespace ChessFight.RagdollLab
         bool CanStartSkill(bool inAir = false) =>
             State == PawnState.Active && !Climbing && rope == null && !Floating && !BeingHeld && !Squashed && !Staggered && bindLeft <= 0f
             && !chainCarry && ghostLeft <= 0f && !Returning4
-            && (hookPhase == HookPhase.None || hookPhase == HookPhase.Held) && skillCooldownLeft <= 0f
+            && (hookPhase == HookPhase.None || hookPhase == HookPhase.Held) && ChargeReady(cdSlot)   // (a charge there: RagdollPawn.SkillCharges.cs)
             && (inAir || Grounded || coyote > 0f);
 
         bool OnFloor => Grounded || coyote > 0f;
@@ -704,6 +718,7 @@ namespace ChessFight.RagdollLab
                 return $"{cover.DisplayName}이(가) 대신 막음";
             }
             if (edgeSafe) target.GuardEdge();
+            PawnRushBlame.NoteSkillHit(this, target, cause);   // 12-05, the tease loop's blame: an enemy's skill touched it
             if (target.wardLeft > 0f && target.State != PawnState.Ragdoll)
             {
                 target.TakeHit(Flat(push), 0f, 0f, false);   // (TakeHit scales a guarded piece's push down)
@@ -737,6 +752,7 @@ namespace ChessFight.RagdollLab
             }
             // A piece in the air on a thrown arc (a knight's leap) flies on from the new speed.
             if (target.launched) target.carryVel += Flat(push * target.PushScale);
+            PlayLogHit(target, cause, result);   // the match play log (RagdollPawn.PlayLog.cs; nothing else listens)
             target.LastSkillHit = $"{cause}: {result}";
             return result;
         }
@@ -873,7 +889,7 @@ namespace ChessFight.RagdollLab
                     pawnTarget = SeekTarget(s);
                     SkillDetail = pawnTarget != null ? Loc.F("연결 (키 한 번 더 → {0})", pawnTarget.DisplayName) : Loc.T("연결 (대상 없음)");
                     if (press) pawnBuffered = true;
-                    if (pawnBuffered && stageTime >= s.pawnLinkMin && State == PawnState.Active && !Climbing)
+                    if (pawnBuffered && stageTime >= s.pawnLinkMin && State == PawnState.Active && !Climbing && FunStepMayGo())   // (12-05 fun test: from the floor only, RagdollPawn.FunHud.cs)
                     {
                         if (pawnTarget != null) PawnStep(s, 2);
                         else

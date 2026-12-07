@@ -491,6 +491,7 @@ namespace ChessFight.RagdollLab
                         Vector3 off = Flat(o.bodies[0].position - me);
                         if (off.magnitude > s.shoutRange || (off.sqrMagnitude > 0.01f && Vector3.Angle(way, off) > s.shoutCone * 0.5f)) continue;
                         o.GiveCc(Cc4.Tiny, s.shoutTiny, this);
+                        FunInsolentPop4(s, o, off);   // 12-05 fun test: 뿅 back 1 m, a teeter at an edge instead (RagdollPawn.FunQueenRook.cs)
                         n++;
                     }
                     Fx(SkillFxKind.S4Shout, null, Chest, way, 1, s.shoutRange);
@@ -528,6 +529,7 @@ namespace ChessFight.RagdollLab
                 input.ability = input.ability2 = input.ability3 = false;
                 return;
             }
+            StepFeelAfterKeys();   // the pawn's steps' speed left on: a jump or a dive off it no faster than a sprint (RagdollPawn.PawnStepFeel.cs)
             if (planPhase == PlanPhase.None) return;
             switch (activeSkill)
             {
@@ -665,7 +667,7 @@ namespace ChessFight.RagdollLab
                     // R965 (the team's meeting: "설치기 느낌으로 지침 효과"): a trap laid on the floor - each enemy that steps in
                     // is 지침 once (the puddle stays for the next).
                     w.wet.Add(o);
-                    o.GiveCc(Cc4.Tired, s.water4Tired, this);
+                    if (!FunPuddleStep(o, w.at)) o.GiveCc(Cc4.Tired, s.water4Tired, this);   // (12-05 fun test: slide, sit, 미끌미끌 - RagdollPawn.FunNumbers.cs)
                     Fx(SkillFxKind.S3Slip, o, o.FeetPoint, Flat(o.bodies[0].linearVelocity));
                 }
             }

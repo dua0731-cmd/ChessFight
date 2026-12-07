@@ -714,8 +714,13 @@ namespace ChessFight.RagdollLab
             var f = kit.Run(40f, (fx, d) =>
             {
                 if (by == null || look.phase >= 2 || !by.JyBuilding && fx.age > 0.5f) return false;
-                if (grey != null) WantGiant(by, 1f, 60f, grey);
-                WantStretch(by, new Vector3(1.08f, 0.86f, 1.08f));   // (sat down)
+                // (12-05 fun test, PawnRushQueenRookFun.WallWalk: the rook walks while its clone builds, so not a grey
+                // statue sat down - its own look; the hammer stays. Each frame's want, so nothing to undo.)
+                if (!PawnRushQueenRookFun.WallWalkOn)
+                {
+                    if (grey != null) WantGiant(by, 1f, 60f, grey);
+                    WantStretch(by, new Vector3(1.08f, 0.86f, 1.08f));   // (sat down)
+                }
                 float k = GiantScaleOf(by);
                 Vector3 h = DrawnHead(by) + Vector3.up * (0.7f * k);
                 Quaternion tap = Quaternion.Euler(0f, fx.age * 60f, 25f * Mathf.Sin(fx.age * 8f));

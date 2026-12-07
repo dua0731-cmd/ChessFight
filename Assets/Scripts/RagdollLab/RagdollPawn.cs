@@ -3463,6 +3463,7 @@ namespace ChessFight.RagdollLab
             if (into > 0f) anchorVel += away * into;
             // The lighter piece bounces further: a pawn off the king 1.5 times as far, the king half as far.
             AddVelocity(away * (Mathf.Min(p.bumpBounceMax, closing * p.bumpBounce) * BumpShare(other)));
+            FunSolidBump(p, other, away, closing);   // 12-05 fun test: the rook's 단단한 몸 (RagdollPawn.FunHud.cs; nothing with the switch off)
         }
 
         // ---------------------------------------------------------------- hits (IHitReceiver)

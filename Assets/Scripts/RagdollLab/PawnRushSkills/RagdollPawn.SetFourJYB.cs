@@ -430,10 +430,12 @@ namespace ChessFight.RagdollLab
                     for (int i = 0; i < on.Count && i < Mathf.Max(1, s.jyBeamHits); i++)
                     {
                         var o = on[i].who;
+                        if (FunPinCatch(o, dir)) continue;   // (12-05 fun test: a rubber pin, not 멈춤 - RagdollPawn.FunNumbers.cs)
                         o.GiveCc(Cc4.Frozen, s.jyBeamFreeze, this);
                         Fx(SkillFxKind.JyBeam, o, o.Chest, dir, 2 + i, s.jyBeamFreeze);
                     }
-                    SkillDetail = on.Count > 0 ? $"핀! {Mathf.Min(on.Count, s.jyBeamHits)}명 멈춤" : "핀! (빗나감)";
+                    // (12-05 merge: with the rubber pin on, they are pinned, not stopped.)
+                    SkillDetail = on.Count > 0 ? $"핀! {Mathf.Min(on.Count, s.jyBeamHits)}명 {(PawnRushFunNumbers.PinOn ? "핀" : "멈춤")}" : "핀! (빗나감)";
                     planPhase = PlanPhase.Recovery;
                     planTime = 0f;
                     break;

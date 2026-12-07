@@ -607,9 +607,10 @@ namespace ChessFight.RagdollLab
                     break;
                 case PawnRushSkillIds.WallBuild:
                     if (planPhase != PlanPhase.Active) break;
-                    // The keys steer the clone: the rook itself stands.
+                    // The keys steer the clone: the rook itself stands (12-05 fun test: walks along the wall's way instead,
+                    // PawnRushQueenRookFun.WallWalk; RagdollPawn.FunQueenRook.cs).
                     jyBuildMove = input.move;
-                    input.move = Vector3.zero;
+                    input.move = FunBuildWalk4(jyBuildMove);
                     input.jump = false;
                     input.sprint = false;
                     input.shove = false;

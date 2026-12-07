@@ -105,10 +105,10 @@ namespace ChessFight.RagdollLab
         public void ReplaySaved(System.Action<int, int> apply)
         {
             if (apply == null || !SkillTest) return;
-            var kept = new PawnRushSkillParams { loadout = PawnRushLoadout.GameDefault() };
+            var kept = new PawnRushSkillParams { loadout = PawnRushFunHud.GameLoadout() };   // (12-05 fun test: the pawn's F the old step, PawnRushFunHud.cs; GameDefault with the switch off)
             PawnRushSkillWindow.LoadSaved(kept);
             var want = kept.loadout;
-            var from = PawnRushLoadout.GameDefault();
+            var from = PawnRushFunHud.GameLoadout();
             if (want.system == PawnRushLoadout.Many) { if (want.slotCount != from.slotCount) apply(PawnRushLoadout.OpSlots, want.slotCount); }
             else apply(PawnRushLoadout.OpSystem, want.system);
             if (want.supportOn != from.supportOn) apply(PawnRushLoadout.OpSupport, want.supportOn ? 1 : 0);
@@ -268,6 +268,7 @@ namespace ChessFight.RagdollLab
             staminaRing = gameObject.AddComponent<StaminaHud>();
             staminaRing.Single = () => SkillTest ? Viewer : null;
             staminaRing.SingleCam = () => Camera.main;
+            gameObject.AddComponent<PawnRushFunHudView>().Setup(fx, () => Viewer, skills);   // 12-05 fun test: the incoming arrow, "?", "쿵!" (PawnRushFunHudView.cs)
         }
 
         StaminaHud staminaRing;
@@ -335,11 +336,12 @@ namespace ChessFight.RagdollLab
             // without it (the tutorial, the practice yard) plays the skills as they were. (Looked at every frame: the match
             // link hooks in a moment after the course is up.)
             int start = !SkillTest ? PlainLoadout : LoadoutManager != null ? MatchLoadout : KeptLoadout;
+            PawnRushFunNumbers.Follow(skills, SkillTest);   // (12-05 fun test: the trial numbers while the switch is on, PawnRushFunNumbers.cs)
             if (start != loadoutPreset)
             {
                 loadoutPreset = start;
                 if (start == KeptLoadout) PawnRushSkillWindow.LoadSaved(skills);
-                else if (start == MatchLoadout) skills.loadout.CopyFrom(PawnRushLoadout.GameDefault());
+                else if (start == MatchLoadout) skills.loadout.CopyFrom(PawnRushFunHud.GameLoadout());   // (12-05 fun test: GameDefault, the pawn's F the old step while it plays)
                 else
                 {
                     skills.loadout.CopyFrom(PawnRushLoadout.Preset(0));
@@ -348,6 +350,7 @@ namespace ChessFight.RagdollLab
                 skills.loadout.hostOnly = start != PlainLoadout;
                 skills.feel = skills.basicEdgeSafe = start != PlainLoadout;
                 OnLoadoutChanged();
+                if (start != PlainLoadout && loadoutAsk == null) PawnRushFunNumbers.Announce(start == MatchLoadout ? "match, host" : "offline");   // (12-05 fun test: the one [FunTest] line)
             }
             // 2026-11-27: the skill test's keys (Q the ultimate's, R the third slot's) and F2 (the skill tree's, not the
             // library's fly camera).

@@ -181,8 +181,11 @@ namespace ChessFight.RagdollLab
                 () => Loc.F("{0} 로 스텝을 사용하세요", Key(GameKey.Use)),
                 () => Loc.T("이동 중인 방향으로 짧게 돌진합니다"), -1, "8-1");
             Add(8, "연속 스텝", Goal.StepTwice, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
-                () => Loc.F("연습 상대 앞에서 {0} {0} 를 연속으로 눌러 공격하세요", Key(GameKey.Use)),
-                () => Loc.T("두 번째 스텝은 정면 가까이에 상대가 있을 때만 나갑니다"), -1, "8-2");
+                // 12-05 fun test (PawnRushFunHud.TutorialText, text only): the old step's timing, as the match plays it then.
+                () => PawnRushFunHud.TutorialOn ? Loc.F("연습 상대 앞에서 {0} 로 스텝한 뒤, 0.8초 안에 {0} 를 한 번 더 눌러 공격하세요", Key(GameKey.Use))
+                    : Loc.F("연습 상대 앞에서 {0} {0} 를 연속으로 눌러 공격하세요", Key(GameKey.Use)),
+                () => PawnRushFunHud.TutorialOn ? Loc.T("두 번째 스텝은 앞 3 m 안에 상대나 넘어진 팀원이 있을 때만 나갑니다")
+                    : Loc.T("두 번째 스텝은 정면 가까이에 상대가 있을 때만 나갑니다"), -1, "8-2");
             Add(10, "외나무다리", Goal.Goal, TutorialLayout.BeamStart, TutorialLayout.BeamStartYaw, TutorialLayout.GoalMark,
                 () => Loc.T("다리를 건너 금빛 문에 도착하세요"),
                 () => Loc.T("떨어지면 다리 앞에서 다시 시작합니다"));
