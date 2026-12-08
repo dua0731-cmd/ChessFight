@@ -317,7 +317,10 @@ namespace ChessFight.Network
         // v74 (R1025, 2026-12-08, user 12-07 2v2 test "정원 코스에서 배 교차로가 확실히 나올 수 있게"): the royal water
         //      garden's neighbouring boat lanes run opposite ways (RoyalWaterGarden.RollBoatLanes). A v73 PC would roll
         //      other boats from the same seed.
-        public const string Protocol = "chessfight.dua0731.network.v74";
+        // v75 (R1027, 2026-12-09, user 12-09 on the banquet hall): the waltz's couples are bigger and seven, not ten (a
+        //      queen's gold collar is held to ride), beat 5 is the timpani (the curtain stands open), the dais's empty
+        //      ends are screened off. A v74 PC would build another hall: other couples on the clock, other floors.
+        public const string Protocol = "chessfight.dua0731.network.v75";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

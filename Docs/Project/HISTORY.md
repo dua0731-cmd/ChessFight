@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-09 R1027 · 대연회장: 왈츠 커플 1.41배 · 일곱 쌍 · 금 옷깃 잡고 타기(`BanquetWaltz.Grow`, `BH queen collar`, 숫자 `banquet_waltz_r1027.py`), 단 앞 호두나무 칸막이 · 유리 그릇장(`BanquetPropShapes.Screen`), 5비트 무대 막 → 팀파니(`GrandBanquetHallBuilder.Timpani`, `BanquetTimpaniShow`, 막은 열린 채 · 세 안 중 사용자 선택 대기), 프로토콜 v75, 컴파일 · Core 264 · 모의 세션 165 PASS, 사용자 확인 전.
 - 2026-12-08 R1026 · 대연회장 회랑 위 낙사 상자가 아래에서 올라온 폰(나이트 점프)을 잡지 않음(`KillVolume.risen`; R1025는 폰에 없는 FallDistanceRespawn을 읽었음), 왈츠 타기 손질안 셋 그림(사용자 선택 대기).
 - 2026-12-08 R1025 · 12-07 테스트 피드백 1 · 3 · 5 · 12: 쉬운 길을 걸어서 닿게(대연회장 무대 · 고미다락 · 등불지기 길, 마차뜰 고미다락 북쪽 경사로, `ReliefWay` 매단 길 · 사슬), 5초 예고(`SectionRelief.WarnSeconds`), 정원 이웃 배 반대 방향(프로토콜 v74), 단 위 낙사 상자는 위에서 떨어진 것만 · 나이트 표시는 낙사 자리 피함, 왈츠 카운트다운(`BanquetWaltzCoach`). 사용자 확인 전.
 - 2026-12-08 R1024 · 12-07 테스트 피드백 4 · 10 · 11(채팅): 친구 탭 · `/w` `/r` `/?` 명령어(Core `ChatCommands` · Bootstrap `ChatRouter`), 욕설 가리기 우회 막기(Core `ChatFilter`), 보낸 뒤 새 입력 칸(`FreshTextField`). Core 264 · 모의 세션 165 PASS, 사용자 확인 전.

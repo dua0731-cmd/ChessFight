@@ -1489,7 +1489,7 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 /w 친구이름 할 말 로 써 주세요.	Type /w FriendName message.	请输入 /w 好友名 内容。	Введите /w ИмяДруга текст.
 이름이 겹쳐요: {0}	More than one friend matches: {0}	有多个好友匹配：{0}	Подходит несколько друзей: {0}
 그런 이름의 Steam 친구가 없어요.	No Steam friend by that name.	没有这个名字的 Steam 好友。	Нет друга Steam с таким именем.
-지금! 여왕 드레스로 뛰어 붙기 (우클릭)	Now! Jump onto the queen's gown (right-click)	现在！跳上女王的裙摆（右键）	Сейчас! Прыгай на платье королевы (ПКМ)
+지금! 여왕 어깨로 건너가 금 옷깃 잡기 (우클릭)	Now! Step across onto the queen's shoulders and grab her gold collar (right-click)	现在！跨到女王肩上，抓住金色衣领（右键）	Сейчас! Переходи на плечи королевы и хватайся за золотой воротник (ПКМ)
 다음 여왕이 멈출 때까지 {0}초	Next queen stops in {0} s	下一位女王 {0} 秒后停下	Следующая королева остановится через {0} с
-지금! 무대로 건너 내리기	Now! Step off onto the stage	现在！跨到舞台上	Сейчас! Сходи на сцену
-무대 앞에 멈출 때까지 {0}초 · 어깨 위에서 기다리기	Stops at the stage in {0} s · wait on her shoulders	{0} 秒后停在舞台前 · 在肩上等候	Остановится у сцены через {0} с · жди на плечах
+지금! 옷깃을 놓고 무대로 뛰어내리기	Now! Let go of the collar and jump down onto the stage	现在！松开衣领，跳到舞台上	Сейчас! Отпусти воротник и прыгай на сцену
+무대 앞에 멈출 때까지 {0}초 · 옷깃을 잡고 기다리기	Stops at the stage in {0} s · hold on to her collar	{0} 秒后停在舞台前 · 抓住衣领等候	Остановится у сцены через {0} с · держись за воротник

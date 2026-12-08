@@ -8,8 +8,8 @@ namespace ChessFight.PawnRush
     // given once the mini-game after the hall is cleared) - its easy way, walked from the doorway to the king's balcony
     // with no ride, no climb and nothing to time.
     //
-    // The hall's way goes up to the dais's gallery and then round the whole hall (the waltz, the curtain, the fountain,
-    // the chandeliers) back to the king's balcony, which stands on the dais right over that gallery. The easy way does
+    // The hall's way goes up to the dais's gallery and then round the whole hall (the waltz, the timpani - R1027, it was
+    // the curtain - the fountain, the chandeliers) back to the king's balcony, which stands on the dais right over that gallery. The easy way does
     // not go round: three walnut gangways (ReliefWay, in the hall's own look) and one lift that has stopped.
     //
     //   the counter            reached by the hall's own ramp, as before
@@ -24,7 +24,7 @@ namespace ChessFight.PawnRush
     // Every slope is 13 degrees. What stops for it: the magician's tablecloth trick (nobody is thrown off the table
     // again; the cloth lies), the two cloche lifts (at the dais, open), the chandeliers (LooseChandeliers.Relieve: they
     // all hold, the fallen ones are wound up, and their swings die down - the stair comes up under the last pair).
-    // The waiters, the waltz, the curtain and the fountain go on as they were: nothing of the easy way meets them.
+    // The waiters, the waltz, the timpani and the fountain go on as they were: nothing of the easy way meets them.
     //
     // Whoever is past the gallery when the relief comes - on the stage, the buffet, the loft, a candle beam - had no
     // gangway of its own (R960): only a fall brought one back, to the foot of the king's stair, where the checkpoints from
@@ -32,8 +32,9 @@ namespace ChessFight.PawnRush
     // 사용 가능하게끔(현재 코스 중간에 있던 유저는 이용 못하는 구간이 있음.. like 대연회장)"; the user chose to lay more ways
     // to walk, not to move anyone): from every floor past the gallery a way is walked to the balcony -
     //
-    //   buffet -> stage        a level gangway along the west wall, over the orchestra pit (7.4 m)
-    //   stage -> loft          the stage stair: up the stage behind the curtain (which stops open), a landing over
+    //   buffet -> stage        a level gangway along the west wall, over the orchestra pit (7.4 m); R1027: against the
+    //                          wall, west of the timpani and their throws (it ran over the drums' line)
+    //   stage -> loft          the stage stair: up the stage behind the curtain (open for good since R1027), a landing over
     //                          the pit's north end, and back south along the west wall over the stage, the pit, the
     //                          buffet and the fountain to the loft's west end (7.4 -> 20 m)
     //   loft -> balcony        the lamplighters' walk between the two lines of chandeliers (which hang still): over
@@ -74,7 +75,7 @@ namespace ChessFight.PawnRush
         // R1025: the ways back from past the gallery (see the top). x of their lines; the stage stair's foot on the stage,
         // its landing's line, and the lamplighters' walk's peak over the loft's middle rail (that rail's top is LoftY + 1.1;
         // the walk is 13 degrees up to it from LoftStileZ).
-        public const float WestWalkX = -27.2f, StageStairX = -27.2f, StageStairBackX = -29.95f, StageStairFootZ = 39f, StageLandingZ = 51f,
+        public const float WestWalkX = -30.75f, StageStairX = -27.2f, StageStairBackX = -29.95f, StageStairFootZ = 39f, StageLandingZ = 51f,
                            EasyWestWide = 2.6f, StageStairBackWide = 2.5f, LampWalkWide = 2.4f, LoftStileZ = .9f, LoftStileTopZ = 6.2f;
         public const string EasyBuffetName = "Buffet gangway", EasyStageStairName = "Stage stair", EasyStageLandingName = "Stage stair landing",
                             EasyStageBackName = "Stage stair back", EasyLoftStileName = "Loft stile", EasyLampWalkName = "Lamplighters' walk",
@@ -102,7 +103,8 @@ namespace ChessFight.PawnRush
             // Railed on its south side only (the balcony's front is its north side) and shut at its west end.
             new ReliefWay.Stretch(EasyLandingName, EasyStairWide, ReliefWay.LeftRail, true,
                 V(EasyStairTopX, BalconyY, EasyStairZ), V(EasyStairTopX - EasyLandingLong, BalconyY, EasyStairZ)),
-            // R1025: buffet -> stage, level over the pit along the west wall (the basses stand at x -23.95).
+            // R1025: buffet -> stage, level over the pit along the west wall. R1027: 2.05 m off the wall (the timpani stand
+            // at x TimpaniX, the south drum's rim 0.2 m from its east edge; bh_buffet's north cake stand moved off its end).
             new ReliefWay.Stretch(EasyBuffetName, EasyWestWide, true, V(WestWalkX, BuffetY, BuffetZ1 - .4f), V(WestWalkX, StageY, StageZ0 + .4f)),
             // Stage -> loft: up the stage behind the curtain, a landing over the pit's north end (railed on its north side,
             // shut at its east end; the west end against the hall's wall), back south up to the loft's west end.
@@ -150,7 +152,8 @@ namespace ChessFight.PawnRush
                 trick.Relieve();
                 stopped++;
             }
-            // R1025: the stage curtain opens and stays open (the stage stair's foot is behind it).
+            // R1025: the stage curtain opens and stays open (the stage stair's foot is behind it). R1027: it stands open
+            // for good anyway (no longer a way); kept for a hall built before.
             foreach (var pleat in section.GetComponentsInChildren<CurtainPleat>(true))
             {
                 pleat.Relieve();

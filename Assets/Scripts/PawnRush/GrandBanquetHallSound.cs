@@ -28,6 +28,9 @@ namespace ChessFight.PawnRush
     //   guests (west row)  spoons on glasses as the cloth lands back under the ware (the trick's cycle end)
     //   double basses      a low string boom when any pawn bumps one (each PC from what it sees: nothing sent)
     //   chocolate          sticky footsteps on the fountain's bowl and tiers (ChocolateFloor, PawnRushStepSfx)
+    // R1027: the curtain stands open for good (no taps, no rail, no thud: its clock stands still), and the timpani -
+    //   kettledrums        a boom as the timpanist strikes each (its LaunchPad fires on the clock), the small north one
+    //                      higher; for now the double bass's boom pitched (a timpani take is still to be made)
     // Clips: Resources/BanquetHallSfx (ArtSource/PawnRush/BanquetHall/Sound: ElevenLabs takes, bake.py). Every source
     // goes through SectionSoundGate (heard only in the hall, times the effects volume). Added by GrandBanquetHallBuilder
     // in play; works on the grey box (main) and on the dressed hall (seoungtest) alike.
@@ -71,6 +74,7 @@ namespace ChessFight.PawnRush
         sealed class Lamp { public ClockLamp lamp; public Vector3 at; public float pitch; public bool was; }
         sealed class Swing { public RopeLine rope; public float last, rate; }
         sealed class Curtain { public CurtainPleat pleat; public Loop draw; public float last; }
+        sealed class Drum { public LaunchPad pad; public Vector3 at; public float pitch, last; }
         sealed class Loop { public AudioSource a; public float volume; }
         sealed class Bass { public float z; public Bounds box; public bool touched; public float quietUntil; }
         readonly List<Bass> basses = new List<Bass>();
@@ -82,6 +86,7 @@ namespace ChessFight.PawnRush
         readonly List<Lamp> lamps = new List<Lamp>();
         readonly List<Swing> swings = new List<Swing>();
         readonly List<Curtain> curtains = new List<Curtain>();
+        readonly List<Drum> drums = new List<Drum>();
         readonly List<WaltzCouple> couples = new List<WaltzCouple>();
         readonly List<Loop> gowns = new List<Loop>();
         readonly AudioSource[] voices = new AudioSource[Voices];
@@ -161,6 +166,12 @@ namespace ChessFight.PawnRush
                 curtains.Add(new Curtain { pleat = pleat, draw = draw, last = pleat.Open(ObstacleClock.Now) });
             }
 
+            // R1027: the kettledrums' heads (their LaunchPads)
+            foreach (var pad in GetComponentsInChildren<LaunchPad>(true))
+                if (pad.name.StartsWith("BH timpano", System.StringComparison.Ordinal))
+                    drums.Add(new Drum { pad = pad, at = pad.transform.position + Vector3.up * .4f, last = pad.SecondsToFire,
+                                         pitch = pad.name.Contains(" N ") ? TimpanoN : TimpanoS });
+
             GetComponentsInChildren(true, couples);
             for (int i = 0; i < GownLoops && i < couples.Count; i++)
             {
@@ -205,7 +216,7 @@ namespace ChessFight.PawnRush
 
             ready = true;
             Debug.Log($"[대연회장 소리] 웨이터 {waiters.Count} · 식탁보 {(trick != null ? 1 : 0)} · 은 뚜껑 {lifts.Count} · 등 {lamps.Count}"
-                      + $" · 샹들리에 {swings.Count} · 막 {curtains.Count} · 춤추는 쌍 {couples.Count}(가까운 {gowns.Count}쌍에 소리)");
+                      + $" · 샹들리에 {swings.Count} · 막 {curtains.Count} · 팀파니 {drums.Count} · 춤추는 쌍 {couples.Count}(가까운 {gowns.Count}쌍에 소리)");
         }
 
         void OnDestroy()
@@ -322,6 +333,21 @@ namespace ChessFight.PawnRush
             Gowns();
             Arrival();
             Basses();
+            Timpani();
+        }
+
+        // R1027: a stroke on a kettledrum: its spring's count to the next throw jumps back up to the period.
+        const float TimpanoN = .72f, TimpanoS = .58f;
+
+        void Timpani()
+        {
+            foreach (var d in drums)
+            {
+                if (d.pad == null || !d.pad.isActiveAndEnabled) continue;
+                float s = d.pad.SecondsToFire;
+                if (s > d.last + .5f * d.pad.Period) Play("BhBassBump", d.at, 5f, 45f, d.pitch);
+                d.last = s;
+            }
         }
 
         // R845 이어서: a pawn (any character body) touching a double bass booms its low strings, once per touch and at most

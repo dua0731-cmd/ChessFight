@@ -9,7 +9,11 @@ namespace ChessFight.PawnRush
     // R1025 (user 12-07 2v2 test: "대연회장 왈츠가 너무 불친절함"): a line of help for this PC's own pawn at the waltz.
     // At the boarding opening in the dais balustrade it counts down to the next queen standing still there and says
     // "now" while the green lamps are lit; on a queen's shoulders it counts down to the moment *that* queen stands still
-    // in front of the stage (8.4 s from the dais; a lap, 48 s, if that stop is missed) and says "now" while the stage lamps are lit.
+    // in front of the stage and says "now" while the stage lamps are lit.
+    // R1027 (the user 12-09: "왈츠는 여왕 옷깃이나 어깨를 잡는 걸로 해줘"): the queens' shoulders are level with the gallery
+    // and a pawn holds on by a queen's gold collar; she stands still in front of the stage twice a lap - its north end
+    // 5.0 s from the dais, its south end by the timpani 6.7 s later - and the count is to the nearer of the two. Riding
+    // is looked at first: a queen standing at the boarding opening is inside the opening's area.
     // Read-only: it looks at the same clock as the couples (BanquetWaltz) and draws nothing in the world.
     public sealed class BanquetWaltzCoach : MonoBehaviour
     {
@@ -28,28 +32,36 @@ namespace ChessFight.PawnRush
             var p = transform.InverseTransformPoint(target.position);
             double clock = ObstacleClock.Now;
             float period = Period;
-            const float daisY = GrandBanquetHallBuilder.DaisY, daisZ = GrandBanquetHallBuilder.DaisZ, stageY = GrandBanquetHallBuilder.StageY;
+            const float daisY = GrandBanquetHallBuilder.DaisY, daisZ = GrandBanquetHallBuilder.DaisZ, shoulder = BanquetWaltz.Shoulder;
+
+            // Riding: on the shoulders of the nearest queen or hanging from her collar, off the gallery and the stage.
+            if (p.y > shoulder - 1.6f && p.y < shoulder + 3.5f && p.z < daisZ - .2f && p.x > GrandBanquetHallBuilder.StageX1 + .3f)
+            {
+                int couple = -1;
+                float best = BanquetWaltz.ShoulderR + .4f;
+                for (int i = 0; i < BanquetWaltz.Couples; i++)
+                {
+                    float d = Vector2.Distance(BanquetWaltz.Queen(i, clock), new Vector2(p.x, p.z));
+                    if (d < best) { best = d; couple = i; }
+                }
+                if (couple >= 0)
+                {
+                    // Couple i is i stops ahead of couple 0, so it stands in front of the stage i periods before couple 0
+                    // does; the stage's two stops are a period apart.
+                    float wait = float.MaxValue;
+                    for (int k = 0; k < BanquetWaltz.StageStops && wait >= 0f; k++)
+                    {
+                        float w = Wait(clock, BanquetWaltz.AlightAt + (k - couple) * period, BanquetWaltz.Lap);
+                        wait = w < 0f ? -1f : Mathf.Min(wait, w);
+                    }
+                    Say(wait, "지금! 옷깃을 놓고 무대로 뛰어내리기", "무대 앞에 멈출 때까지 {0}초 · 옷깃을 잡고 기다리기");
+                    return;
+                }
+            }
 
             // At the boarding opening: some queen stands still there at every whole period (couple 0 at clock 0).
             if (Mathf.Abs(p.x - BanquetWaltz.BoardX) < 5f && p.z > daisZ - 1.5f && p.z < daisZ + 5f && p.y > daisY - .6f && p.y < daisY + 3f)
-            {
-                Say(Wait(clock, 0.0, period), "지금! 여왕 드레스로 뛰어 붙기 (우클릭)", "다음 여왕이 멈출 때까지 {0}초");
-                return;
-            }
-
-            // Riding: on top of the nearest queen's gown, away from the stage.
-            if (p.y < stageY - .4f || p.y > stageY + 3.5f || p.x < GrandBanquetHallBuilder.StageX1 + .8f) return;
-            int couple = -1;
-            float best = 1.7f;
-            for (int i = 0; i < BanquetWaltz.Couples; i++)
-            {
-                float d = Vector2.Distance(BanquetWaltz.Queen(i, clock), new Vector2(p.x, p.z));
-                if (d < best) { best = d; couple = i; }
-            }
-            if (couple < 0) return;
-            // Couple i is i stops ahead of couple 0, so it stands in front of the stage i periods before couple 0 does.
-            Say(Wait(clock, GrandBanquetHallBuilder.AlightAt - couple * period, BanquetWaltz.Lap), "지금! 무대로 건너 내리기",
-                "무대 앞에 멈출 때까지 {0}초 · 어깨 위에서 기다리기");
+                Say(Wait(clock, 0.0, period), "지금! 여왕 어깨로 건너가 금 옷깃 잡기 (우클릭)", "다음 여왕이 멈출 때까지 {0}초");
         }
 
         // Seconds until the next stop at `at` (mod `every`), or a negative number while the lamps are lit.
