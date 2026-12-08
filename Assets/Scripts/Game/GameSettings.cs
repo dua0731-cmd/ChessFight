@@ -348,30 +348,9 @@ namespace ChessFight.Game
 
         // ---------- chat filter ----------
 
-        // Common Korean and English swear words, matched inside words too and
-        // drawn as stars. A short list on purpose: it covers the usual ones, it is
-        // not a moderation system.
-        static readonly string[] Swears =
-        {
-            "씨발", "시발", "씨빨", "ㅅㅂ", "ㅆㅂ", "병신", "븅신", "ㅂㅅ", "개새끼", "개새", "새끼", "ㅅㄲ",
-            "좆", "존나", "졸라", "ㅈㄴ", "지랄", "ㅈㄹ", "닥쳐", "꺼져", "미친놈", "미친년", "염병", "엠창", "느금",
-            "fuck", "shit", "bitch", "asshole", "bastard",
-        };
-
-        public static string Filter(string text)
-        {
-            if (!ChatFilter || string.IsNullOrEmpty(text)) return text;
-            foreach (var word in Swears)
-            {
-                int at = text.IndexOf(word, StringComparison.OrdinalIgnoreCase);
-                while (at >= 0)
-                {
-                    text = text.Substring(0, at) + new string('*', word.Length) + text.Substring(at + word.Length);
-                    at = text.IndexOf(word, at + word.Length, StringComparison.OrdinalIgnoreCase);
-                }
-            }
-            return text;
-        }
+        // The swear mask (settings → 채팅 → 욕설 가리기). R1024: the list and the matching moved to Core ChatFilter, which
+        // also sees through digits and symbols slipped between the letters ("시1발") - the 12-07 build test.
+        public static string Filter(string text) => !ChatFilter || string.IsNullOrEmpty(text) ? text : ChessFight.Network.ChatFilter.Mask(text);
 
         // ---------- display ----------
 

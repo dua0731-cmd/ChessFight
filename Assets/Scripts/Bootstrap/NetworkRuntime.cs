@@ -176,7 +176,10 @@ namespace ChessFight.Game
                 chatHost.transform.SetParent(transform, false);
                 chat = chatHost.AddComponent<ChatBox>();
                 chat.Build();
-                chat.Connect(Session.Chat, Session.CanChat, Session.Say);
+                // R1024: through the router - the 친구 channel and the "/w" · "/r" commands go as Steam friend messages.
+                var router = new ChatRouter(this);
+                chat.Connect(Session.Chat, router.CanUse, router.Say);
+                chat.FriendTarget = router.Target;
             }
             catch (Exception e) { Debug.LogException(e); }
             // The voice chat (R131), built the same way: speakers and its HUD on objects of their own,

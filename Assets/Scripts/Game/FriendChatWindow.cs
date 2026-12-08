@@ -60,7 +60,7 @@ namespace ChessFight.Game
         float noteUntil;
         string noteText = "";
 
-        bool HoldsKeys => (open && (Typing || submitFrame >= 0)) || Time.frameCount - releasedFrame <= 1;
+        bool HoldsKeys => (open && (Typing || submitFrame >= 0 || (focusFrames > 0 && !Covered))) || Time.frameCount - releasedFrame <= 1;
 
         public void Build()
         {
@@ -90,7 +90,6 @@ namespace ChessFight.Game
             if (window == null || lines == null || field == null)
             { Debug.LogError("[ChessFight] FriendChatHud.uxml의 이름이 FriendChatWindow와 맞지 않습니다."); window = null; return; }
             GlassPlate.Edge(window, 8f);   // R999: the start buttons' gold edge, as the side cards beside it
-            ImeGuard.Watch(field);   // the IME on only while typing here (Korean), as in the chat box
             if (nameLabel != null) { nameLabel.enableRichText = false; nameLabel.parseEscapeSequences = false; }
 
             var close = root.Q<Button>("fc-close");
@@ -101,20 +100,28 @@ namespace ChessFight.Game
             if (sendButton != null) { sendButton.focusable = false; sendButton.clicked += () => { if (open) submitFrame = Time.frameCount; }; }
 
             field.maxLength = ChatText.MaxLength;
-            field.selectAllOnFocus = false;
-            field.selectAllOnMouseUp = false;
+            Wire(field);
+            lines.RegisterCallback<WheelEvent>(e => { Scroll(e.delta.y < 0 ? 2 : -2); e.StopPropagation(); });
+            Show(window, false);
+        }
+
+        // The text field's own setup, for the first one and each fresh one after a sent line (R1024, FreshTextField).
+        void Wire(TextField f)
+        {
+            field = f;
+            ImeGuard.Watch(f);   // the IME on only while typing here (Korean), as in the chat box
+            f.selectAllOnFocus = false;
+            f.selectAllOnMouseUp = false;
             // Enter and Esc belong to the window (left to the field, Enter gives up the focus).
-            field.RegisterCallback<KeyDownEvent>(e =>
+            f.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode == KeyCode.Escape) { Swallow(e); Close(); return; }
                 bool enter = e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.character == '\n' || e.character == '\r';
                 if (enter || e.keyCode == KeyCode.Tab || e.character == '\t') Swallow(e);
             }, TrickleDown.TrickleDown);
-            field.RegisterCallback<NavigationMoveEvent>(Swallow, TrickleDown.TrickleDown);
-            field.RegisterCallback<NavigationSubmitEvent>(Swallow, TrickleDown.TrickleDown);
-            field.RegisterCallback<NavigationCancelEvent>(e => { Swallow(e); Close(); }, TrickleDown.TrickleDown);
-            lines.RegisterCallback<WheelEvent>(e => { Scroll(e.delta.y < 0 ? 2 : -2); e.StopPropagation(); });
-            Show(window, false);
+            f.RegisterCallback<NavigationMoveEvent>(Swallow, TrickleDown.TrickleDown);
+            f.RegisterCallback<NavigationSubmitEvent>(Swallow, TrickleDown.TrickleDown);
+            f.RegisterCallback<NavigationCancelEvent>(e => { Swallow(e); Close(); }, TrickleDown.TrickleDown);
         }
 
         // realName: a friend's Steam name (the window shows "플레이어 N" itself under streamer mode, R792);
@@ -131,7 +138,7 @@ namespace ChessFight.Game
         {
             if (window == null || id == 0) return;
             if (open && friend == id) { field.Focus(); return; }
-            if (friend != id) { field.value = ""; scroll = 0; }
+            if (friend != id) { FreshTextField.Replace(field, "", Wire); scroll = 0; }
             friend = id; open = true; noteError = false;
             drawnVersion = -1;
             focusFrames = 3;
@@ -205,9 +212,12 @@ namespace ChessFight.Game
             if (ChatText.Clean(text) == "") return;
             string refused = send?.Invoke(friend, text) ?? Loc.T("채팅에 연결되지 않았어요.");
             if (refused != "") { ShowNote(refused); return; }
-            field.value = "";
             scroll = 0;
-            field.Focus();
+            // R1024: a new, empty field instead of clearing this one under the IME (FreshTextField: "한 글자 밖에 안쳐지는
+            // 버그"); it takes the keyboard over the next frames, as when the window opens.
+            if (Typing && field.focusController?.focusedElement is Focusable focused) focused.Blur();
+            FreshTextField.Replace(field, "", Wire);
+            focusFrames = 3;
         }
 
         void Scroll(int by)
@@ -310,8 +320,9 @@ namespace ChessFight.Game
             if (run) row.AddToClassList("fc-line-run");
             var bubble = new VisualElement { pickingMode = PickingMode.Ignore };
             bubble.AddToClassList("fc-bubble");
-            // Settings → 채팅 → 욕설 가리기 for the friend's words, as in the chat box.
-            bubble.Add(Text(line.Mine ? line.Text : GameSettings.Filter(line.Text), "fc-text"));
+            // Settings → 채팅 → 욕설 가리기, as in the chat box. R1024 (12-07 build test: "본인한텐 필터 안된 것 처럼 보임"):
+            // this player's own words too - the friend sees them masked, so the sender should as well.
+            bubble.Add(Text(GameSettings.Filter(line.Text), "fc-text"));
             row.Add(bubble);
             if (last)
             {

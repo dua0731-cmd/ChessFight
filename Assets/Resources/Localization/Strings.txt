@@ -1474,3 +1474,17 @@ ESC 이전으로	ESC Back	ESC 返回	ESC Назад
 상대를 찾으면 자동으로 경기로 이동합니다 · Esc 메뉴에서 매칭 취소	You'll be taken to the match automatically when it's found · Cancel matchmaking from the Esc menu	找到对手后会自动进入对局 · 可在 Esc 菜单中取消匹配	Когда матч найдётся, вас перенесёт туда автоматически · Отменить поиск можно в меню Esc
 파티장을 따라 연습장에 왔습니다 · 매칭은 계속됩니다	You followed your party leader to the Practice Yard · Matchmaking keeps going	你跟随队长来到了练习场 · 匹配仍在继续	Вы пришли за лидером группы на тренировочный двор · Поиск продолжается
 매칭은 계속됩니다 · 연습장에서 놀며 기다리세요	Matchmaking keeps going · Have fun in the Practice Yard while you wait	匹配仍在继续 · 在练习场边玩边等吧	Поиск продолжается · Развлекайтесь на тренировочном дворе, пока ждёте
+# --- Bootstrap/ChatRouter.cs, Core/ChatCommands.cs, Game/ChatBox.cs (R1024: chat commands and the 친구 channel)
+{0}님에게 말하기	Say to {0}	对{0}说	Сообщение для {0}
+/w 친구이름 할 말 · /? 명령어	/w FriendName message · /? commands	/w 好友名 内容 · /? 命令	/w ИмяДруга текст · /? команды
+/w 친구이름 할 말 — 친구에게 귓속말 (Steam 친구 메시지)	/w FriendName message — whisper to a friend (Steam friend message)	/w 好友名 内容 — 悄悄话给好友（Steam 好友消息）	/w ИмяДруга текст — шёпот другу (сообщение Steam)
+/r 할 말 — 마지막으로 말을 건 친구에게 답장	/r message — reply to the friend who last wrote to you	/r 内容 — 回复最后给你发消息的好友	/r текст — ответить другу, который написал последним
+Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 말합니다	Pick the 'Friends' channel with Tab to keep talking to your latest friend	按 Tab 选择“好友”频道，可继续和最近聊天的好友对话	Выберите канал «Друзья» клавишей Tab, чтобы продолжить разговор с последним другом
+모르는 명령어예요: /{0} · /? 로 목록을 볼 수 있어요.	Unknown command: /{0} · type /? for the list.	未知命令：/{0} · 输入 /? 查看列表。	Неизвестная команда: /{0} · /? — список команд.
+답장할 친구가 없어요.	No friend to reply to.	没有可回复的好友。	Некому ответить.
+보낼 말을 써 주세요.	Type a message to send.	请输入要发送的内容。	Введите сообщение.
+먼저 /w 친구이름 할 말 로 친구에게 말을 걸어 주세요.	Start with /w FriendName message first.	请先用 /w 好友名 内容 给好友发消息。	Сначала напишите другу: /w ИмяДруга текст.
+지금은 친구에게 메시지를 보낼 수 없어요.	You can't message friends right now.	现在无法给好友发消息。	Сейчас нельзя писать друзьям.
+/w 친구이름 할 말 로 써 주세요.	Type /w FriendName message.	请输入 /w 好友名 内容。	Введите /w ИмяДруга текст.
+이름이 겹쳐요: {0}	More than one friend matches: {0}	有多个好友匹配：{0}	Подходит несколько друзей: {0}
+그런 이름의 Steam 친구가 없어요.	No Steam friend by that name.	没有这个名字的 Steam 好友。	Нет друга Steam с таким именем.

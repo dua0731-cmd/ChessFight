@@ -10,8 +10,10 @@ namespace ChessFight.Network
     // server: party lines go through the party lobby's Steam chat, match lines
     // through the match room's. Team lines travel through the match room as well,
     // and each PC shows only those of its own team.
-    // R862: Friend - a Steam friend message (FriendChat, SteamFriendChat) shown in the match chat as it arrives; never
-    // chosen with Tab nor sent from the chat box (the lobby friends tab answers it).
+    // R862: Friend - a Steam friend message (FriendChat, SteamFriendChat) shown in the match chat as it arrives.
+    // R1024 (chat unified with the friend chat): Tab reaches it too, after 전체, and a line typed there goes to the friend
+    // of the latest conversation (FriendChatBook.Partner); "/w 이름" and "/r" reach any friend from any channel
+    // (ChatCommands). It still never travels as lobby chat (Encode's 'f' is read by nobody).
     public enum ChatChannel { Party, Team, All, Friend }
 
     // One line in the chat box: something a player said, or a notice such as
@@ -27,6 +29,9 @@ namespace ChessFight.Network
         public string Name = "";
         public string Text = "";
         public bool Notice, Mine;
+        // R1024: a Friend line this player sent - the friend it went to and their name then (shown "→ 이름").
+        public ulong To;
+        public string ToName = "";
         // When it arrived, in local seconds, so the match layout can fade it out.
         public double Time;
     }
@@ -99,13 +104,13 @@ namespace ChessFight.Network
         }
 
         // The channel after `current` among those usable right now, for the Tab key
-        // (파티 → 팀 → 전체, the order the user asked for);
+        // (파티 → 팀 → 전체, the order the user asked for; R1024: → 친구 after them);
         // `current` itself when nothing else is usable.
         public static ChatChannel Next(ChatChannel current, Func<ChatChannel, bool> usable)
         {
-            for (int step = 1; step <= 3; step++)
+            for (int step = 1; step <= 4; step++)
             {
-                var next = (ChatChannel)(((int)current + step) % 3);
+                var next = (ChatChannel)(((int)current + step) % 4);
                 if (usable(next)) return next;
             }
             return current;

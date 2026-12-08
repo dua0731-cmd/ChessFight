@@ -4941,7 +4941,7 @@ public static class NetworkCoreTests
                       !ChatText.TryDecode("CFC1|a|   ", out _, out _, out _) && !ChatText.TryDecode("CFC1|a", out _, out _, out _) &&
                       !ChatText.TryDecode(null, out _, out _, out _), "not chat");
                 Check(ChatText.Label(ChatChannel.Party) == "파티" && ChatText.Label(ChatChannel.All) == "전체" && ChatText.Label(ChatChannel.Team) == "팀", "labels");
-                Check(ChatText.Next(ChatChannel.Party, c => true) == ChatChannel.Team && ChatText.Next(ChatChannel.Team, c => true) == ChatChannel.All && ChatText.Next(ChatChannel.All, c => true) == ChatChannel.Party &&
+                Check(ChatText.Next(ChatChannel.Party, c => true) == ChatChannel.Team && ChatText.Next(ChatChannel.Team, c => true) == ChatChannel.All && ChatText.Next(ChatChannel.All, c => c != ChatChannel.Friend) == ChatChannel.Party &&
                       ChatText.Next(ChatChannel.Party, c => c != ChatChannel.Team) == ChatChannel.All && ChatText.Next(ChatChannel.All, c => false) == ChatChannel.All, "tab order"); });
             Test("Chat: one line a second, numbered per channel, fifty kept per channel, unread counted", () => {
                 var throttle = new ChatThrottle();
@@ -4965,7 +4965,9 @@ public static class NetworkCoreTests
                 Check(FriendChatText.Incoming(new string('b', 500)).Length == FriendChatText.MaxIncoming && FriendChatText.Incoming(" \n ") == "", "incoming keeps a Steam line up to its own limit");
                 Check(FriendChatText.Preview("짧은 말") == "짧은 말" && FriendChatText.Preview(new string('c', 60)) == new string('c', FriendChatText.PreviewLength) + "…", "preview");
                 Check(ChatText.Label(ChatChannel.Friend) == "친구" && !ChatText.TryDecode(ChatText.Encode(ChatChannel.Friend, 0, "hi"), out _, out _, out _), "a friend line never travels as lobby chat");
-                Check(ChatText.Next(ChatChannel.All, c => true) == ChatChannel.Party, "Tab never lands on the friend channel");
+                // R1024: the friend channel joined the Tab order, after 전체.
+                Check(ChatText.Next(ChatChannel.All, c => true) == ChatChannel.Friend && ChatText.Next(ChatChannel.Friend, c => true) == ChatChannel.Party &&
+                      ChatText.Next(ChatChannel.Team, c => c != ChatChannel.All) == ChatChannel.Friend, "Tab reaches the friend channel after 전체");
                 var book = new FriendChatBook();
                 Check(book.Add(0, false, "hi", 0) == null && book.Add(5, true, "   ", 0) == null && book.Version == 0, "nothing to add");
                 var first = book.Add(5, false, "같이 할래?", 1);
@@ -4988,6 +4990,45 @@ public static class NetworkCoreTests
                 for (ulong f = 2; f < 2 + FriendChatBook.ConversationsKept + 3; f++) { many.Add(f, true, "hi", 1); }
                 Check(many.Recent.Count == FriendChatBook.ConversationsKept && many.Lines(1).Count == 1 && many.Lines(2).Count == 0 &&
                       many.Lines(1 + FriendChatBook.ConversationsKept + 3).Count == 1, "the quietest read conversations go first"); });
+            Test("R1024 chat filter: digits, symbols and spaced-out letters slipped into a swear are starred, ordinary words are not", () => {
+                Check(ChatFilter.Mask("시발") == "**" && ChatFilter.Mask("아 씨발 진짜") == "아 ** 진짜", "plain");
+                Check(ChatFilter.Mask("시1발") == "***" && ChatFilter.Mask("ㅅ.ㅂ") == "***" && ChatFilter.Mask("씨~!발아") == "****아", "filler between the letters");
+                Check(ChatFilter.Mask("f-u-c-k you") == "******* you" && ChatFilter.Mask("FuCk") == "****" && ChatFilter.Mask("s.h.i.t") == "*******", "English, any case");
+                Check(ChatFilter.Mask("시 발") == "* *" && ChatFilter.Mask("f u c k") == "* * * *", "spaced out on its own");
+                Check(ChatFilter.Mask("개 새로운 맵") == "개 새로운 맵" && ChatFilter.Mask("1등 시 발표") == "1등 시 발표", "a space between two ordinary words is not filler");
+                Check(ChatFilter.Mask("1") == "1" && ChatFilter.Mask("gg 1:1 ㄱㄱ") == "gg 1:1 ㄱㄱ" && ChatFilter.Mask("") == "" && ChatFilter.Mask(null) == null, "nothing to hide"); });
+            Test("R1024 chat commands: /w names a friend by the start of their name, /r answers, // sends a slash", () => {
+                Check(ChatCommands.Parse("안녕").Kind == ChatCommandKind.None && ChatCommands.Parse("안녕").Rest == "안녕", "a plain line");
+                Check(ChatCommands.Parse("//샵").Kind == ChatCommandKind.None && ChatCommands.Parse("//샵").Rest == "/샵", "a slash line");
+                var w = ChatCommands.Parse(" /w 캐슬링 한 판 ㄱ ");
+                Check(w.Kind == ChatCommandKind.Whisper && w.Rest == "캐슬링 한 판 ㄱ", "whisper");
+                Check(ChatCommands.Parse("/귓 a b").Kind == ChatCommandKind.Whisper && ChatCommands.Parse("/ㅈ a b").Kind == ChatCommandKind.Whisper &&
+                      ChatCommands.Parse("/W a b").Kind == ChatCommandKind.Whisper, "whisper words");
+                var r = ChatCommands.Parse("/r   ㅇㅋ 지금 감");
+                Check(r.Kind == ChatCommandKind.Reply && r.Rest == "ㅇㅋ 지금 감" && ChatCommands.Parse("/답").Kind == ChatCommandKind.Reply && ChatCommands.Parse("/답").Rest == "", "reply");
+                Check(ChatCommands.Parse("/?").Kind == ChatCommandKind.Help && ChatCommands.Parse("/도움").Kind == ChatCommandKind.Help, "help");
+                var u = ChatCommands.Parse("/춤 1");
+                Check(u.Kind == ChatCommandKind.Unknown && u.Word == "춤", "unknown");
+                var friends = new Dictionary<ulong, string> { { 1, "캐슬링" }, { 2, "Pawn King" }, { 3, "Pawn" }, { 4, "퀸사이드" }, { 5, "퀸즈갬빗" } };
+                Check(ChatCommands.PickFriend("캐슬링 한 판?", friends, out ulong id, out string line) == FriendPick.Found && id == 1 && line == "한 판?", "whole name");
+                Check(ChatCommands.PickFriend("pawn king hi", friends, out id, out line) == FriendPick.Found && id == 2 && line == "hi", "longest name with a space wins");
+                Check(ChatCommands.PickFriend("Pawn hi", friends, out id, out line) == FriendPick.Found && id == 3 && line == "hi", "shorter name exactly");
+                Check(ChatCommands.PickFriend("캐슬 ㄱㄱ", friends, out id, out line) == FriendPick.Found && id == 1 && line == "ㄱㄱ", "start of one name");
+                var names = new List<string>();
+                Check(ChatCommands.PickFriend("퀸 ㄱㄱ", friends, out id, out line, names) == FriendPick.Ambiguous && names.Count == 2, "start of two names");
+                Check(ChatCommands.PickFriend("\"Pawn King\" yo", friends, out id, out line) == FriendPick.Found && id == 2 && line == "yo", "quoted name");
+                Check(ChatCommands.PickFriend("캐슬링", friends, out id, out line) == FriendPick.NoText && id == 1, "a name with nothing to say");
+                var twice = new[] { new KeyValuePair<ulong, string>(7, "Rookie"), new KeyValuePair<ulong, string>(7, "Rookie Kim") };
+                Check(ChatCommands.PickFriend("Roo hi", twice, out id, out line) == FriendPick.Found && id == 7 && line == "hi", "one friend under two names is not two");
+                Check(ChatCommands.PickFriend("룩 hi", friends, out id, out line) == FriendPick.NotFound && ChatCommands.PickFriend("", friends, out id, out line) == FriendPick.NotFound, "no such friend"); });
+            Test("R1024 friend chat partner: the latest conversation either way", () => {
+                var book = new FriendChatBook();
+                Check(book.Partner == 0, "none yet");
+                book.Add(5, false, "hi", 1); Check(book.Partner == 5, "who wrote");
+                book.Add(9, true, "yo", 2); Check(book.Partner == 9 && book.LastFrom == 5, "who I wrote to; /r still answers 5");
+                var log = new ChatLog();
+                var e = log.Add(ChatChannel.Friend, 1, "캐슬링", "ㄱㄱ", false, true, 3);
+                Check(e.To == 0 && e.ToName == "" && log.Unread(ChatChannel.Friend) == 0, "a sent friend line is not unread"); });
             Test("Result screen: crossing order, the winners' first four marked and the fourth clinches", () => {
                 var r = MatchResult.Example(0);
                 var order = r.FinishOrder();

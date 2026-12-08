@@ -43,6 +43,12 @@
                         <ui:Label text="전체" class="chat-tab-text" picking-mode="Ignore" />
                         <ui:Label name="chat-unread-all" class="chat-unread" picking-mode="Ignore" />
                     </ui:Button>
+                    <!-- R1024: a Steam friend - the latest conversation; "/w 이름 할 말" and "/r 할 말" from any tab. -->
+                    <ui:Button name="chat-tab-friend" class="chat-tab">
+                        <ui:VisualElement class="chat-dot chat-dot-friend" picking-mode="Ignore" />
+                        <ui:Label text="친구" class="chat-tab-text" picking-mode="Ignore" />
+                        <ui:Label name="chat-unread-friend" class="chat-unread" picking-mode="Ignore" />
+                    </ui:Button>
                     <ui:VisualElement class="grow" picking-mode="Ignore" />
                     <ui:Label name="chat-scrolled" text="이전 대화" class="chat-scrolled" picking-mode="Ignore" />
                     <ui:Button name="chat-close" class="row chat-close">

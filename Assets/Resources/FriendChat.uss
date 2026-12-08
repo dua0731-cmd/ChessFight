@@ -72,3 +72,14 @@
 .chat-name-friend { color: rgb(160, 214, 255); }
 .chat-friend-tag { flex-shrink: 0; margin-right: 6px; padding: 0 4px; font-size: 10px; -unity-font-style: bold;
                    color: rgb(20, 30, 44); background-color: rgb(160, 214, 255); }
+
+/* R1024 (chat unified with the friend chat): the 친구 channel in the chat box - its tab after 전체, its chip and input strip,
+   a line sent to a friend ("→ 이름"). Sky blue, as the friend's lines; .chat-match rules so they win over the cream defaults. */
+.chat-dot-friend { background-color: rgb(120, 196, 255); }
+.chat-chip-friend { color: rgb(160, 214, 255); }
+.chat-match .chat-dot-friend { background-color: rgb(120, 196, 255); }
+.chat-match .chat-line-friend { border-color: rgb(120, 196, 255); }
+.chat-match .chat-entry.chat-line-friend { border-color: rgb(120, 196, 255); }
+.chat-match .chat-chip-friend { color: rgb(160, 214, 255); background-color: rgba(120, 196, 255, 0.2); }
+.chat-match .chat-name-friend { color: rgb(160, 214, 255); }
+.chat-match .chat-text-friend { color: rgb(190, 226, 255); }

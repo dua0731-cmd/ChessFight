@@ -11,8 +11,8 @@ namespace ChessFight.Network
     // it. Plain text on purpose: a friend outside the game reads the very words, with no prefix of ours.
     //
     // Owned by NetworkRuntime next to the session (Steam's callbacks run in SteamSession.Tick). The lines go to Book
-    // (Core FriendChatBook, the lobby's 1:1 window) and, for a friend's line, also to the session's chat log as a
-    // Friend line, so a match's chat box shows it as it comes.
+    // (Core FriendChatBook, the lobby's 1:1 window) and also to the session's chat log as Friend lines, so a match's chat
+    // box shows them (R1024: this player's own lines too, and the chat box sends here - "/w", "/r", the 친구 channel).
     public sealed class SteamFriendChat : IDisposable
     {
         // Steam's own limit for one chat message is far above this; a longer one is cut by the cleaning anyway.
@@ -50,7 +50,13 @@ namespace ChessFight.Network
             if (!throttle.TryPass(Time.realtimeSinceStartup)) return Loc.T("1초에 한 번까지 보낼 수 있어요.");
             // Steam says false when this account is rate limited or chat restricted.
             if (!SteamFriends.ReplyToFriendMessage(new CSteamID(friend), text)) return Loc.T("메시지를 보내지 못했어요.");
-            Book.Add(friend, true, text, Time.realtimeSinceStartup);
+            double now = Time.realtimeSinceStartup;
+            Book.Add(friend, true, text, now);
+            // R1024 (chat unified): the line in the chat box's log as well, "→ 친구" - sent from the chat box ("/w", the 친구
+            // channel) or from the lobby's 1:1 window, both views show one conversation.
+            var entry = session.Chat.Add(ChatChannel.Friend, session.Self, session.RealName(session.Self), text, false, true, now);
+            entry.To = friend;
+            entry.ToName = session.RealName(friend);
             return "";
         }
 
