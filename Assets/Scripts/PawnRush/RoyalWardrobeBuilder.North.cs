@@ -17,7 +17,7 @@ namespace ChessFight.PawnRush
     // round's seed's). A lamp over each doorway is lit once its wardrobe is proven true.
     //
     // A rolling garment rack runs the front strip of each gallery (a WardrobeMover with a hit shell). The top tier carries
-    // on north as the mirror dais (CP11), and the King's Door stands open in the hall's north wall behind it.
+    // on north as the mirror dais (CP9), and the King's Door stands open in the hall's north wall behind it.
     public static partial class RoyalWardrobeBuilder
     {
         public static partial class Names

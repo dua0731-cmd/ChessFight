@@ -8,33 +8,34 @@ using VaultCueState = ChessFight.Network.RoyalVaultRules.Cue;
 
 namespace ChessFight.PawnRush
 {
-    // The royal wardrobe (왕실 옷방), late obstacle section 3-4, grey-box (R967): level design draft v0.2
-    // (Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md) built from code, the way the vault is -
-    //   the doorway (CP0) -> three spans of unrolling silk by two bolt stands (CP1, CP2) -> the cutting table (CP3) -> the
-    //   shears and their pincushions -> the ironing board (CP4), its irons and hanger bars -> the silk slide down to the lower
-    //   landing (CP5) -> the robe rails over the well and the hat-box island (CP6) -> the west landing (CP7) -> the Queen's
-    //   music box -> the clasp landing (CP8) -> the pearl necklaces -> the wardrobe terraces (CP9, CP10) -> the mirror dais
-    //   (CP11) and the King's Door.
-    // Section frame: x across (east +), y up, +z the way on, metres; entry (0, 0, 0) in the middle of the 12 m threshold,
-    // exit (RoyalWardrobeRules.ExitX, ExitY, ExitZ), exit yaw 0. Every extent and timing a machine, a validator or a bot also
-    // reads is RoyalWardrobeRules' (Core) and is never retyped here; what only the builder knows - the pictures' shapes, the
-    // hits' literals - is written where it is used.
+    // The royal wardrobe (왕실 옷방), late obstacle section 3-4, grey-box (R967; laid out anew in R1027): level design
+    // draft v0.2 (Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md) built from code, the way the vault is -
+    //   the doorway (CP0) -> the tailor's shears, whose handles and blades are the way -> the cutting table (CP1) -> one
+    //   long span of unrolling silk -> the ironing board (CP2), its irons and hanger bars -> the silk slide down to the lower
+    //   landing (CP3) -> the robe rails over the well and the hat-box island (CP4) -> the west landing (CP5) -> the Queen's
+    //   music box -> the clasp landing (CP6) -> the pearl necklaces under their pendulums, the cushions between them -> the
+    //   wardrobe terraces (CP7, CP8) -> the mirror dais (CP9) and the King's Door.
+    // Section frame: x across (east +), y up, +z the way on, metres; entry (RoyalWardrobeRules.EntryX, 0, 0) in the middle
+    // of the 12 m threshold, exit (ExitX, ExitY, ExitZ), exit yaw 0. Every extent and timing a machine, a validator or a bot
+    // also reads is RoyalWardrobeRules' (Core) and is never retyped here; what only the builder knows - the pictures' shapes,
+    // the hits' literals - is written where it is used.
     //
     //   Late_3-4_RoyalWardrobe (RoyalWardrobeSection, PawnRushSection)
     //     Content (WardrobeRound: the round's seed)   built inactive and switched on at the end (Build)
     //       RW ...                 every solid and picture; every solid is NoClimb but the parts named "Climb ..."
+    //       RW shear blade W, E    WardrobeMover roots turning about the screw: an arm's blade, shank and finger ring
     //       RW silk tile 1W-0 ..   WardrobeMover roots: a tile of a runner (there, or stowed far below)
-    //       RW bolt 1W ..          WardrobeMover roots: a runner's bolt, with its one YardImpact shell
-    //       RW shear blade W, E    WardrobeMover roots turning about the screw
-    //       RW pin W1 .. E5        WardrobeMover roots rising out of the pincushions
+    //       RW bolt 1W, 1E         WardrobeMover roots: a runner's bolt, with its one YardImpact shell
     //       RW iron 1, 2           WardrobeMover roots, each with its shell and its WardrobeSteam
+    //       RW pendulum W1 .. E2   WardrobeMover roots swinging about their pivots, each with its shell
+    //       RW cushion 1 .. 3      the bouncing cushions (WardrobeCushion: a StateDrivenMover, no Obstacle)
     //       Cue ...                every gameplay cue (VaultCue lamps in the vault's cue red and green)
     //       Label ...              the signs
-    //       CP0 .. CP11, RW kill volume ..., ProgressPath, RW meant gap ..., Start
+    //       CP0 .. CP9, RW kill volume ..., ProgressPath, RW meant gap ..., Start
     //
-    // The partials: this file (Build, the names, the shell, the vocabulary), Silk (the doorway and beat 1), Tailor (the
-    // cutting table, the shears, the ironing board, the slide and the lower landing), North (acts 2 and 3) and Course
-    // (checkpoints, kill volumes, the progress path, the beats, the signs).
+    // The partials: this file (Build, the names, the shell, the vocabulary), Silk (the doorway and beat 2), Tailor (the
+    // shears, the cutting table, the ironing board, the slide and the lower landing), Well, MusicBox and Pearls (act 2),
+    // North (act 3) and Course (checkpoints, kill volumes, the progress path, the beats, the signs).
     //
     // Grey-box: every model wears RoyalVaultLook.Greybox (the one neutral material the vault uses); cues are separate
     // "Cue ..." objects. Every motion is a pure function of ObstacleClock and the round's seed (WardrobeMover reads
@@ -55,8 +56,12 @@ namespace ChessFight.PawnRush
 
             Shell(b);
             Doorway(b);
+            Shears(b);
+            Table(b);
             Silk(b, round);
-            Tailor(b, round);
+            Board(b);
+            Irons(b);
+            Bars(b);
             Slide(b);
             Well(b, round);
             MusicBox(b, round);
@@ -78,21 +83,19 @@ namespace ChessFight.PawnRush
                                 BoardRest = "RW board rest", Board = "RW ironing board", LowLanding = "RW lower landing",
                                 Island = "RW hat-box island", WestLanding = "RW west landing", ClaspLanding = "RW clasp landing",
                                 Dais = "RW mirror dais", DoorSill = "RW King's Door sill";
-            public const string SilkSlab = "RW silk", BoltBody = "RW bolt body", BladeBody = "RW shear blade body", PinBody = "RW pin body",
-                                IronBody = "RW iron body", SlidePart = "RW silk slide";
+            // The solids of a shears' arm, under its root: the blade, the shank, and each part of the finger ring.
+            public const string SilkSlab = "RW silk", BoltBody = "RW bolt body", BladeBody = "RW shear blade body", ShankBody = "RW shear shank body",
+                                RingBody = "RW shear ring body", IronBody = "RW iron body", SlidePart = "RW silk slide";
 
-            // A bolt stand (0 the first, "A").
-            public static string Stand(int i) => "RW bolt stand " + (i == 0 ? "A" : "B");
-            // Runner (span 0..2, side -1 west / +1 east): "1W" .. "3E".
+            // Runner (the one span, side -1 west / +1 east): "1W", "1E".
             public static string Runner(int span, int side) => (span + 1) + Side(side);
             // Tile j of a runner: its WardrobeMover root.
             public static string Tile(int span, int side, int j) => "RW silk tile " + Runner(span, side) + "-" + j;
             // A runner's bolt: its WardrobeMover root, and its crank's lamp.
             public static string Bolt(int span, int side) => "RW bolt " + Runner(span, side);
             public static string Crank(int span, int side) => "Cue crank " + Runner(span, side);
+            // An arm of the shears, named by the side its blade lies on: its WardrobeMover root.
             public static string Blade(int side) => "RW shear blade " + Side(side);
-            public static string Cushion(int side) => "RW pincushion " + Side(side);
-            public static string Pin(int side, int pin) => "RW pin " + Side(side) + (pin + 1);
             public static string Iron(int i) => "RW iron " + (i + 1);
             public static string Gallery(int k) => "RW gallery " + k;
             // A moving part's YardImpact shell: a child of its root named after it.
@@ -104,16 +107,16 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ the shell
 
         // The hall: the wardrobe towers down both long walls (TowerDeep deep, from the well's floor to ShellTop), the south
-        // wall beside the 12 m entry under its lintel, the north wall beside and over the King's Door with the door's sill
-        // (the exit stands on it), a shadowless roof, and the well's floor far below as a picture. Where the map test drops
-        // the pawn: "Start".
+        // wall beside the 12 m entry (in the hall's east half, about EntryX) under its lintel, the north wall beside and over
+        // the King's Door with the door's sill (the exit stands on it), a shadowless roof, and the well's floor far below as
+        // a picture. Where the map test drops the pawn: "Start".
         static void Shell(CourseBuilder b)
         {
             float x0 = F(R.HallX0), x1 = F(R.HallX1), z1 = F(R.HallZ1), top = F(R.ShellTop), pit = F(R.WellFloor), tower = F(R.TowerDeep);
-            float entry = F(R.EntryHalf), south = F(R.SouthWallZ1), door = F(R.DoorWide / 2), exitY = F(R.ExitY), north = F(R.DaisZ1);
-            Block(b, "RW wall S-W", x0, -entry, pit, top, 0f, south);
-            Block(b, "RW wall S-E", entry, x1, pit, top, 0f, south);
-            Block(b, "RW entrance lintel", -entry, entry, F(R.EntryLintelY), top, 0f, south);
+            float entry = F(R.EntryHalf), south = F(R.SouthWallZ1), door = F(R.DoorWide / 2), exitY = F(R.ExitY), north = F(R.DaisZ1), ex = F(R.EntryX);
+            Block(b, "RW wall S-W", x0, ex - entry, pit, top, 0f, south);
+            Block(b, "RW wall S-E", ex + entry, x1, pit, top, 0f, south);
+            Block(b, "RW entrance lintel", ex - entry, ex + entry, F(R.EntryLintelY), top, 0f, south);
             Block(b, "RW tower W", x0, x0 + tower, pit, top, south, north);
             Block(b, "RW tower E", x1 - tower, x1, pit, top, south, north);
             // The towers' storeys, for scale: a cornice every 6 m (pictures).
@@ -212,7 +215,7 @@ namespace ChessFight.PawnRush
         static void SeeThrough(GameObject part) => part.AddComponent<ChessFight.Game.CameraSeeThrough>().enabled = false;
 
         // A convex prism: `outline` are the (x, z) corners of a convex polygon in `parent`'s frame, standing from y0 to y1 -
-        // a shear blade, the cutting table with its cut corner, a tooth of the music box's comb. Every face is flat (its own
+        // a shear blade, a part of its finger ring, a tooth of the music box's comb. Every face is flat (its own
         // corners); the collider is the same convex mesh.
         static GameObject Prism(Transform parent, string name, Vector2[] outline, float y0, float y1, Material material, Solid solid)
         {

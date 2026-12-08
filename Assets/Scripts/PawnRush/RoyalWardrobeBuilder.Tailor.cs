@@ -4,105 +4,71 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // The tailors' long bench down the east wall of the royal wardrobe (R967, design v0.2 7): the cutting table (CP3),
-    // beat 2 - the great shears whose two blades are the bridge (WardrobeMovers turning about the screw by ShearAngle) and
-    // the two pincushions with their tacking pins (WardrobeMovers rising by PinUp, each with a shell that throws upward) -
-    // beat 3 - the ironing board with its south rest (CP4), two irons (WardrobeMovers by IronXAt / IronZAt, each with a
-    // shell and a WardrobeSteam) and two hanger bars, one to dive under and one to hop over - and the silk slide: the
-    // pressed silk running off the board's end, turning west and down to the lower landing (CP5), too steep to walk and
-    // slippery, with three button bumpers and a lip on its outer edge.
+    // The tailors' long bench down the east wall of the royal wardrobe (R967; R1027: the shears first - design v0.2 7):
+    // beat 1 - the tailor's shears, which are the way from the balcony to the cutting table: two arms (WardrobeMovers
+    // turning about the screw by ShearAngle), each a blade north of the screw and a shank and a finger ring south of it,
+    // and the fixed boss over the screw between them - the cutting table (CP1) - beat 3 - the ironing board with its south
+    // rest (CP2), two irons (WardrobeMovers by IronXAt / IronZAt, each with a shell and a WardrobeSteam) and two hanger
+    // bars, one to dive under and one to hop over - and the silk slide: the pressed silk running off the board's end,
+    // turning west and down to the lower landing (CP3), too steep to walk and slippery, with three button bumpers and a
+    // lip on its outer edge.
     public static partial class RoyalWardrobeBuilder
     {
-        static void Tailor(CourseBuilder b, WardrobeRound round)
-        {
-            Table(b);
-            Shears(b, round);
-            Cushions(b, round);
-            Board(b);
-            Irons(b);
-            Bars(b);
-        }
+        // ------------------------------------------------------------------ the shears and the cutting table
 
-        // ------------------------------------------------------------------ the cutting table and the shears
+        // The shank's top lies ShankUnder under the ring's, which it reaches into, and the boss reaches BossUnder under the
+        // arms: no two tops lie in one plane.
+        const float ShankUnder = .01f, BossUnder = .1f, ScrewPost = 1.6f;
 
-        static void Table(CourseBuilder b)
+        static void Shears(CourseBuilder b)
         {
-            float ground = F(R.Ground);
-            var outline = new[]
-            {
-                new Vector2(F(R.TableX0), F(R.TableChamferZ)), new Vector2(F(R.TableChamferX), F(R.TableZ0)), new Vector2(F(R.TableX1), F(R.TableZ0)),
-                new Vector2(F(R.TableX1), F(R.TableZ1)), new Vector2(F(R.TableX0), F(R.TableZ1)),
-            };
-            Walkable(Prism(b.parent, Names.Table, outline, ground - SlabDeep, ground, Grey, Solid.NoClimb));
-            // The boss the screw stands in: 2 cm under the table and the blades, so no two tops lie in one plane.
-            Round(b, Names.Boss, F(R.PivotX), F(R.PivotZ), F(R.BossRadius), ground - .02f, SlabDeep);
-        }
-
-        static void Shears(CourseBuilder b, WardrobeRound round)
-        {
-            float ground = F(R.Ground), length = F(R.BladeLength), seam = F(R.BladeSeam / 2), wide = F(R.BladeRoot), tip = F(R.BladeTip);
-            float thick = F(R.BladeThick), px = F(R.PivotX), pz = F(R.PivotZ);
-            System.Func<int> seed = () => round.Seed;
+            float ground = F(R.Ground), thick = F(R.BladeThick), px = F(R.PivotX), pz = F(R.PivotZ), proud = F(R.BossProud), pit = F(R.WellFloor);
+            // The boss over the screw: the one part of the shears that never moves, and where a pawn waits for them to shut.
+            // Its post goes down to the well's floor (a picture: what the pair stands on).
+            Round(b, Names.Boss, px, pz, F(R.BossRadius), ground + proud, thick + proud + BossUnder);
+            b.Cylinder("RW shears screw post", V(px, pit, pz), ScrewPost, ground - thick - BossUnder - pit, Grey, false);
             foreach (int side in new[] { R.SideWest, R.SideEast })
             {
                 int sd = side;   // copied: the lambda keeps its own
-                var blade = Root(b, Names.Blade(sd), V(px, ground, pz));
-                var mover = blade.gameObject.AddComponent<WardrobeMover>();
-                mover.Configure(null, t => Quaternion.AngleAxis(sd * F(R.ShearAngle(t, seed())), Vector3.up));
-                mover.FollowSeed(seed);
-                var outline = new[] { new Vector2(sd * seam, 0f), new Vector2(sd * wide, 0f), new Vector2(sd * tip, length), new Vector2(sd * seam, length) };
-                Walkable(Prism(blade, Names.BladeBody, outline, -thick, 0f, Grey, Solid.NoClimb));
-                // The handle's ring behind the screw and the tailor who works it (pictures).
-                YardKit.Ring(b.parent, "RW shears handle " + (sd < 0 ? "W" : "E"), V(px + sd * 1.5f, ground + .2f, pz - 3.4f), Vector3.up, 1.15f, .3f, .3f, 20, Grey, Solid.None);
-                Figure(b.parent, "RW tailor " + (sd < 0 ? "W" : "E"), V(px + sd * 3.4f, ground, pz - 3.4f));
+                // An arm, named by the side its blade lies on: the Rules' outlines are the east arm's, the west arm's
+                // are their mirror in x, and it turns the other way.
+                var arm = Root(b, Names.Blade(sd), V(px, ground, pz));
+                arm.gameObject.AddComponent<WardrobeMover>().Configure(null, t => Quaternion.AngleAxis(sd * F(R.ShearAngle(t)), Vector3.up));
+                Walkable(Prism(arm, Names.BladeBody, ArmOutline(R.BladeOutlineX, R.BladeOutlineZ, sd), -thick, 0f, Grey, Solid.NoClimb));
+                Walkable(Prism(arm, Names.ShankBody, ArmOutline(R.ShankOutlineX, R.ShankOutlineZ, sd), -thick, -ShankUnder, Grey, Solid.NoClimb));
+                // The finger ring: RingSegments parts between its outer line and its hole, each sharing its two ends with
+                // its neighbours - no slot between them, and the hole is a hole.
+                for (int k = 0; k < R.RingSegments; k++)
+                {
+                    double d0 = 360.0 * k / R.RingSegments, d1 = 360.0 * (k + 1) / R.RingSegments;
+                    var part = new[] { RingCorner(d0, true, sd), RingCorner(d1, true, sd), RingCorner(d1, false, sd), RingCorner(d0, false, sd) };
+                    Walkable(Prism(arm, Names.RingBody, part, -thick, 0f, Grey, Solid.NoClimb));
+                }
             }
-            // The screw's lamp, seen from the table and from the blades' points.
-            float rest = F(R.BoardZ0) + .5f, out1 = F(R.BossRadius) + .5f;
-            foreach (var at in new[] { V(px - out1, ground, pz), V(px + out1, ground, pz), V(px - 3.6f, ground, rest), V(px + 3.6f, ground, rest) })
+            // The lamps, seen from both floors: two on the balcony beside its open mouth, two on the table's near edge.
+            // A tailor stands by each of the balcony's (the two who work the pair).
+            float front = F(R.BalconyZ1) - .5f, beside = ShearsMouth + .35f, far = F(R.TableZ0) + .4f;
+            foreach (var at in new[] { V(px - beside, ground, front), V(px + beside, ground, front), V(px - 3.2f, ground, far), V(px + 3.2f, ground, far) })
             {
                 var post = Root(b, "RW shears lamp post", at);
                 Part(post, "RW shears lamp post", V(0f, .8f, 0f), V(.16f, 1.6f, .16f), Solid.None);
-                Lamp(post, "Cue shears", V(0f, 1.85f, 0f), .45f, t => R.ShearCueAt(t, seed()));
+                Lamp(post, "Cue shears", V(0f, 1.85f, 0f), .45f, t => R.ShearCueAt(t));
             }
+            Figure(b.parent, "RW tailor W", V(px - beside - 1.1f, ground, front - .2f));
+            Figure(b.parent, "RW tailor E", V(px + beside + 1.1f, ground, front - .2f));
         }
 
-        // The pincushions either side of the blades' points, and their pins.
-        const float CushionDeep = 1.6f, PinSunk = .2f, BeadDiameter = .6f, PinNudge = .6f, PinShellTop = .2f, PinShellTall = .8f;
-
-        static void Cushions(CourseBuilder b, WardrobeRound round)
+        // The (x, z) corners the Rules give for the arm whose blade lies east, as the arm on `side` has them.
+        static Vector2[] ArmOutline(double[] x, double[] z, int side)
         {
-            float top = F(R.Ground + R.CushionTop), body = F(R.PinTall) + PinSunk, thick = F(R.PinThick);
-            System.Func<int> seed = () => round.Seed;
-            foreach (int side in new[] { R.SideWest, R.SideEast })
-            {
-                Round(b, Names.Cushion(side), F(R.CushionX(side)), F(R.CushionZ), F(R.CushionRadius), top, CushionDeep);
-                for (int pin = 0; pin < R.PinCount; pin++)
-                {
-                    int sd = side, p = pin;   // copied: the lambdas keep their own
-                    // At rest the pin's head is level with the cushion's top; up, it stands PinTall out of it.
-                    var root = Root(b, Names.Pin(sd, p), V(F(R.PinX(sd, p)), top - body * .5f, F(R.PinZ(p))));
-                    var mover = root.gameObject.AddComponent<WardrobeMover>();
-                    mover.Configure(t => V(0f, F(R.PinTall * R.PinUp(sd, p, t, seed())), 0f));
-                    mover.FollowSeed(seed);
-                    YardKit.Cylinder(root, Names.PinBody, Vector3.zero, Vector3.up, thick, body, Grey, Solid.NoClimb);
-                    Lamp(root, "Cue pin " + (sd < 0 ? "W" : "E") + (p + 1), V(0f, body * .5f + BeadDiameter * .35f, 0f), BeadDiameter, t => R.PinCueAt(sd, p, t, seed()));
-                    // A pin coming up throws whoever stands over it straight up: the throw is the shell's lift (a
-                    // YardImpact's push itself is always flat - here only a nudge off the pin's middle), and it staggers
-                    // without knocking down. The shell's top lies under a standing pawn's hips (0.256 m over its soles):
-                    // a YardImpact hits through the face of its box that the hips are nearest, and only if that face comes
-                    // at them - with the hips inside the box that face was its underside, and the pin hit nobody.
-                    var impact = YardKit.Shell(root, Names.Hit(Names.Pin(sd, p)), V(0f, body * .5f + PinShellTop - PinShellTall * .5f, 0f), V(.9f, PinShellTall, .9f), PinNudge);
-                    impact.knockdownSpeed = 99f;
-                    impact.minSpeed = 1f;
-                    impact.speedScale = 0f;
-                    impact.maxPush = PinNudge;
-                    impact.lift = F(R.PinLaunch);
-                    impact.alongShare = 1f;
-                    impact.replaceSpeed = true;
-                    impact.cooldown = .8f;
-                }
-            }
+            var outline = new Vector2[x.Length];
+            for (int i = 0; i < outline.Length; i++) outline[i] = new Vector2(side * F(x[i]), F(z[i]));
+            return outline;
         }
+
+        static Vector2 RingCorner(double degrees, bool outer, int side) => new Vector2(side * F(R.RingX(degrees, outer)), F(R.RingZ(degrees, outer)));
+
+        static void Table(CourseBuilder b) => Slab(b, Names.Table, F(R.TableX0), F(R.TableX1), F(R.TableZ0), F(R.TableZ1), F(R.Ground));
 
         // ------------------------------------------------------------------ the ironing board
 

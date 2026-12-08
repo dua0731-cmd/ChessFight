@@ -48,8 +48,8 @@ MonoBehaviour:
   id: Late_3-4_RoyalWardrobe
   displayName: "\uC655\uC2E4 \uC637\uBC29"
   kind: 0
-  entry: {x: 0, y: 0, z: 0}
-  exit: {x: 0, y: 13.5, z: 182}
+  entry: {x: 23, y: 0, z: 0}
+  exit: {x: 0, y: 13.5, z: 177}
   exitYaw: 0
   beats: []
   slot: 0

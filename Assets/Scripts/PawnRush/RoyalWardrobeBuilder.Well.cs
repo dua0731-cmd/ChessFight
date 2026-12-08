@@ -5,8 +5,8 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // Act 2 of the royal wardrobe, the robe well (R968, design v0.2 7 beat 4): the hat-box island (CP6), the west landing
-    // (CP7) with its tongue and the key bridge, and the two robe rails that carry pawns up out of the well.
+    // Act 2 of the royal wardrobe, the robe well (R968, design v0.2 7 beat 4): the hat-box island (CP4), the west landing
+    // (CP5) with its tongue and the key bridge, and the two robe rails that carry pawns up out of the well.
     //
     // A rail is a round bar that climbs as it turns (RoyalWardrobeRules.Hem); its eight hangers ride it, each a
     // WardrobeMover, and so does the robe under each hanger - a second mover, put away while its hanger is empty this

@@ -1,37 +1,37 @@
 namespace ChessFight.Network
 {
-    // The Royal Wardrobe's one way and its checkpoints (R967). The route's points are the layout script's own path
-    // (ArtSource/PawnRush/RoyalWardrobe/wardrobe_layout.py, thinned), so the HUD's progress line and the document's picture
-    // are one line: on floors it runs on the floor, on the robe rails where a hanging pawn's middle is (the hem + 1.2), and up
-    // the wardrobe terraces along their middle line, which is the same for every seed.
+    // The Royal Wardrobe's one way and its checkpoints (R967, laid out anew in R1027). The route runs over real floors so the
+    // HUD's progress line and the section checks agree: on floors it runs on the floor, on the robe rails where a hanging
+    // pawn's middle is (the hem + 1.2), over the pearls along the cushions between the two strings, and up the wardrobe
+    // terraces along their middle line, which is the same for every seed.
     public static partial class RoyalWardrobeRules
     {
-        // 71 points, 70 legs, 283.0 m. The leg from point i to point i + 1 belongs to the beat RouteLeg[i]. Over the silk
-        // way the route runs along each span's west runner, not along the span's axis (between the two runners there is
-        // no floor), and at the blades' tips it stands on the east blade, off the seam between the two: the section
-        // checks look for a floor straight under the route.
-        public static readonly double[] RouteX = { 0, 0, -1.82, 1.19, 3.01, 5.57, 3.87, 8.23, 9.93, 13.66, 12.16, 19, 20.5, 23, 23, 23.75, 23, 23, 22.96, 22.06, 20.07, 17.23, 13.87, 13, 6.3, 5.5, 5.47, 5.37, 4.7, 3.03, 0.75, -1.75, -4.03, -5.7, -6.37, -6.5, -7.5, -8.02, -9.49, -11.65, -13.5, -15.94, -17.96, -18.98, -19.5, -20.8, -22.5, -22.5, -22.5, -24.72, -26.68, -28.13, -28.9, -28.9, -28.13, -26.68, -24.72, -22.5, -22.5, -20.5, -16, -15.65, -12.85, -10.05, -9, 0, 0, 0, 0, 0, 0 };
-        public static readonly double[] RouteY = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.36, -1.78, -3.2, -4.62, -6.04, -6.4, -6.4, -4.7, -4.7, -4.66, -4.32, -3.87, -3.42, -2.97, -2.52, -2.06, -1.73, -1.5, -1.5, -1.07, -0.65, -0.22, 0.1, 0.53, 0.95, 1.27, 1.7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.02, 0.18, 1.02, 1.5, 1.5, 6.3, 11.1, 13.5, 13.5, 13.5 };
-        public static readonly double[] RouteZ = { 0, 11, 11.54, 21.68, 21.14, 27.63, 28.48, 37.22, 36.37, 42.26, 43.43, 52.17, 51, 55.5, 62, 78.5, 79, 97, 97.87, 101.23, 104.07, 106.06, 106.96, 107, 107, 107, 107.63, 108.25, 110, 111.85, 112.87, 112.87, 111.85, 110, 108.25, 107, 107, 104.56, 102.54, 101.29, 101, 101.52, 102.99, 104.56, 107, 107.6, 110, 114, 119.5, 119.89, 121.02, 122.75, 124.87, 127.13, 129.25, 130.98, 132.11, 132.5, 138, 140.5, 141.5, 142.25, 148.25, 154.25, 156.5, 156.5, 162.5, 168.5, 171.5, 175.5, 182 };
-        public static readonly int[] RouteLeg = { BeatDoorway, BeatSilk, BeatSilk, BeatSilk, BeatSilk, BeatSilk, BeatSilk, BeatSilk, BeatSilk, BeatSilk, BeatSilk, BeatSilk, BeatTable, BeatTable, BeatShears, BeatShears, BeatBoard, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatWest, BeatWest, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatClasp, BeatClasp, BeatPearls, BeatPearls, BeatPearls, BeatPearls, BeatTerraces, BeatTerraces, BeatTerraces, BeatTerraces, BeatDoor, BeatDoor };
+        // 69 points, 68 legs, 267.3 m. The leg from point i to point i + 1 belongs to the beat RouteLeg[i]. Over the shears
+        // the route runs as a pawn does when they lie shut: onto the west ring's south bow (a hand's width off its middle,
+        // which is the line where two of the ring's parts meet - a ray straight down that line has no one part under
+        // it), round the finger hole, up the shank, over the screw's boss and along the east blade (off the seam between
+        // the two blades); over the silk way it runs along the west runner, not along the span's axis (between the two
+        // runners there is no floor): the section checks look for a floor straight under the route.
+        public static readonly double[] RouteX = { 23, 21.3, 21.3, 22.4, 22.4, 23, 23, 23.6, 23.6, 23, 23, 21.1, 21.1, 23, 23, 22.96, 22.06, 20.07, 17.23, 13.87, 13, 6.3, 5.5, 5.47, 5.37, 4.7, 3.03, 0.75, -1.75, -4.03, -5.7, -6.37, -6.5, -7.5, -8.02, -9.49, -11.65, -13.5, -15.94, -17.96, -18.98, -19.5, -20.8, -22.5, -22.5, -22.5, -24.72, -26.68, -28.13, -28.9, -28.9, -28.13, -26.68, -24.72, -22.5, -22.5, -15.5, -12.5, -12.5, -12.5, -12.5, -12.5, -8, 0, 0, 0, 0, 0, 0 };
+        public static readonly double[] RouteY = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.36, -1.78, -3.2, -4.62, -6.04, -6.4, -6.4, -4.7, -4.7, -4.66, -4.32, -3.87, -3.42, -2.97, -2.52, -2.06, -1.73, -1.5, -1.5, -1.07, -0.65, -0.22, 0.1, 0.53, 0.95, 1.27, 1.7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.25, 0.5, 0.75, 1, 1.5, 1.5, 6.3, 11.1, 13.5, 13.5, 13.5 };
+        public static readonly double[] RouteZ = { 0, 10.7, 11.7, 12.7, 17.5, 19, 25, 26.6, 34.2, 35, 43.9, 44.9, 67.5, 68.6, 86, 86.87, 90.23, 93.07, 95.06, 95.96, 96, 96, 96, 96.63, 97.25, 99, 100.85, 101.87, 101.87, 100.85, 99, 97.25, 96, 96, 93.56, 91.54, 90.29, 90, 90.52, 91.99, 93.56, 96, 96.6, 99, 103, 108.5, 108.89, 110.02, 111.75, 113.87, 116.13, 118.25, 119.98, 121.11, 121.5, 127, 129.5, 131.6, 135.1, 140.5, 145.9, 151.3, 151.5, 151.5, 157.5, 163.5, 166.5, 170.5, 177 };
+        public static readonly int[] RouteLeg = { BeatDoorway, BeatShears, BeatShears, BeatShears, BeatShears, BeatShears, BeatShears, BeatShears, BeatShears, BeatTable, BeatSilk, BeatSilk, BeatSilk, BeatBoard, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatWest, BeatWest, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatClasp, BeatClasp, BeatPearls, BeatPearls, BeatPearls, BeatPearls, BeatTerraces, BeatTerraces, BeatTerraces, BeatTerraces, BeatTerraces, BeatDoor, BeatDoor };
 
-        // CP0..CP11 (the round makes them 400..411 in slot 4): the ground point, the way a respawn faces (degrees from +z
-        // toward +x), the width its six spots spread over, and the floor its trigger covers (x0..x1, z0..z1; a round stand has
-        // none: CheckpointBox is the side of a square trigger there instead).
-        //   0 the doorway   1, 2 the bolt stands   3 the cutting table   4 the board's south rest   5 the lower landing
-        //   6 the hat-box island   7 the west landing   8 the clasp landing   9 the lowest gallery   10 the fourth gallery
-        //   (10 stands on the back of its gallery: the middle of a gallery's depth is where the roof doors open)
-        //   11 the mirror dais (past the catch-up beat: nobody chooses again)
-        public static readonly double[] CheckpointX = { 0, 4.0, 11.5, 23, 23, 9.5, -7, -24.5, -20.5, 0, 0, 0 };
-        public static readonly double[] CheckpointY = { 0, 0, 0, 0, 0, LowY, MidY, 0, 0, TerraceY0, TerraceY0 + TerraceRise * 3, ExitY };
-        public static readonly double[] CheckpointZ = { 3, 24.5, 39.5, 55.5, 80.2, 107, 105.5, 107.5, 140.5, 156.5, 166.55, 174.5 };
-        public static readonly double[] CheckpointYaw = { 0, 27, 38, 0, 0, 270, 270, 0, 0, 0, 0, 0 };
-        public static readonly double[] CheckpointWidth = { 10, 4, 4, 8, 10, 6, 5, 7, 8, 12, 12, 10 };
-        public static readonly double[] CheckpointBox = { 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-        public static readonly double[] CheckpointFloorX0 = { -BalconyHalf, 0, 0, TableX0, TableX - ShoulderHalf, LowX0, MidX0, WestX0, ClaspX0, -TerraceHalf, -TerraceHalf, -DaisHalf };
-        public static readonly double[] CheckpointFloorX1 = { BalconyHalf, 0, 0, TableX1, TableX + ShoulderHalf, LowX1, MidX1, WestX1, ClaspX1, TerraceHalf, TerraceHalf, DaisHalf };
-        public static readonly double[] CheckpointFloorZ0 = { 0, 0, 0, TableZ0, BoardZ0, LowZ0, MidZ0, WestZ0, ClaspZ0, TerraceZ0, TerraceZ0 + TerraceDeep * 3, TerraceZ0 + TerraceDeep * (Storeys + 1) };
-        public static readonly double[] CheckpointFloorZ1 = { BalconyZ1, 0, 0, TableZ1, ShoulderZ1, LowZ1, MidZ1, WestZ1, ClaspZ1, TerraceZ0 + TerraceDeep, TerraceZ0 + TerraceDeep * 4, DaisZ1 };
+        // CP0..CP9 (the round makes them 400..409 in slot 4): the ground point, the way a respawn faces (degrees from +z
+        // toward +x), the width its six spots spread over, and the floor its trigger covers (x0..x1, z0..z1).
+        //   0 the doorway   1 the cutting table (past the shears)   2 the board's south rest (past the silk way)
+        //   3 the lower landing   4 the hat-box island   5 the west landing   6 the clasp landing   7 the lowest gallery
+        //   8 the fourth gallery (it stands on the back of its gallery: the middle of a gallery's depth is where the roof
+        //   doors open)   9 the mirror dais (past the catch-up beat: nobody chooses again)
+        public static readonly double[] CheckpointX = { EntryX, TableX, TableX, 9.5, -7, -24.5, -15.5, 0, 0, 0 };
+        public static readonly double[] CheckpointY = { 0, 0, 0, LowY, MidY, 0, 0, TerraceY0, TerraceY0 + TerraceRise * 3, ExitY };
+        public static readonly double[] CheckpointZ = { 3, 39.5, 69.2, 96, 94.5, 96.5, 129.5, 151.5, 161.55, 169.5 };
+        public static readonly double[] CheckpointYaw = { 0, 0, 0, 270, 270, 0, 0, 0, 0, 0 };
+        public static readonly double[] CheckpointWidth = { 10, 8, 10, 6, 5, 7, 12, 12, 12, 10 };
+        public static readonly double[] CheckpointFloorX0 = { EntryX - BalconyHalf, TableX0, TableX - ShoulderHalf, LowX0, MidX0, WestX0, ClaspX0, -TerraceHalf, -TerraceHalf, -DaisHalf };
+        public static readonly double[] CheckpointFloorX1 = { EntryX + BalconyHalf, TableX1, TableX + ShoulderHalf, LowX1, MidX1, WestX1, ClaspX1, TerraceHalf, TerraceHalf, DaisHalf };
+        public static readonly double[] CheckpointFloorZ0 = { 0, TableZ0, BoardZ0, LowZ0, MidZ0, WestZ0, ClaspZ0, TerraceZ0, TerraceZ0 + TerraceDeep * 3, TerraceZ0 + TerraceDeep * (Storeys + 1) };
+        public static readonly double[] CheckpointFloorZ1 = { BalconyZ1, TableZ1, ShoulderZ1, LowZ1, MidZ1, WestZ1, ClaspZ1, TerraceZ0 + TerraceDeep, TerraceZ0 + TerraceDeep * 4, DaisZ1 };
 
         public static double RouteLength
         {
