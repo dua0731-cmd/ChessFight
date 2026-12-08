@@ -7,7 +7,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 namespace ChessFight.PawnRush
 {
     // Act 2 of the royal wardrobe, the Queen's music box (R968, design v0.2 7 beat 5): a round box MusicRadius about
-    // (MusicX, MusicZ), entered by its south gate from the key bridge and left by its north gate to the clasp landing.
+    // (MusicX, MusicZ), entered by its south gate from the key bridge and left by its north gate to the north landing.
     //
     //   the rim        a wall from the box's floor to RimTall over the way, all round but the two gates (22 pieces)
     //   the sills      a fixed plank from each gate in to the drum

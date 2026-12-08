@@ -7,27 +7,26 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // Act 2 of the royal wardrobe, the pearl necklaces (R968; R1027: straight north, with pendulums and cushions - design
-    // v0.2 7 beat 6): the clasp landing north of the music box (CP6), and three ways from it to the wardrobe terraces.
+    // Beat 2 of the royal wardrobe, the pearl necklace way (R968; R1027: pendulums and cushions; R1028: right after the
+    // shears - the user's revision): three ways from the cutting table's north edge to the ironing board's south rest.
     //   the strings    two strings of pearls. The pearls flow along their strings in clusters - the west string's toward
     //                  the pawn, the east string's the pawn's way - and both strings sway. Every pearl is a WardrobeMover
     //                  (RoyalWardrobeRules.PearlAlong / PearlX / PearlZ / PearlTop): a ball with its top cut flat to stand
     //                  on, on its string while its middle is between NeckOn and NeckOff, put away far below for the rest of
     //                  its loop (the maids at the clasps thread them on and take them off). The bare string between
     //                  clusters is a picture (WardrobeString): nobody stands on it.
-    //   the pendulums  two over each string, hung from beams across the hall: a bob on a chain (a WardrobeMover turning
+    //   the pendulums  three over each string, a pair to a beam hung from the roof: a bob on a chain (a WardrobeMover turning
     //                  about its pivot by PendulumAngle, with one YardImpact shell) that sweeps across the pearls and, at
     //                  the inner end of its swing, through the cushions' way.
     //   the cushions   three bouncing cushions on the middle line between the strings (WardrobeCushion: whoever lands is
-    //                  thrown on to the next one, or straight up if it does not steer). The fast way, and the risky one.
-    // The west string and the cushions end on the clasp rest, a step under the lowest gallery; the east string at that
-    // gallery's own front edge.
+    //                  thrown on to the next one - off the last one onto the board's rest - or straight up if it does not
+    //                  steer). The fast way, and the risky one.
+    // Both strings are clasped to the table's edge and to the rest's (a post at each end: pictures).
     public static partial class RoyalWardrobeBuilder
     {
         public static partial class Names
         {
-            public const string PearlBody = "RW pearl body", ClaspRest = "RW clasp rest", ClaspTongue = "RW clasp rest tongue",
-                                CushionBody = "RW cushion body", BobBody = "RW pendulum bob";
+            public const string PearlBody = "RW pearl body", CushionBody = "RW cushion body", BobBody = "RW pendulum bob";
             // Pearl `pearl` of cluster `cluster` of a string (0 the west, 1 the east): its WardrobeMover root.
             public static string Pearl(int neck, int cluster, int pearl) => "RW pearl " + (neck == 0 ? "W" : "E") + (cluster + 1) + "-" + (pearl + 1);
             // Cushion i (0 the first): its root, in the middle of its top.
@@ -37,23 +36,29 @@ namespace ChessFight.PawnRush
         }
 
         const int PearlSides = 16;
-        const float StringWide = .1f;
+        const float StringWide = .1f, ClaspPost = .24f, ClaspTall = 1.1f, ClaspIn = .2f, MaidAside = .95f, MaidIn = .6f;
+        // Where a pearl waits while it is off its string: far below the well's floor.
+        static readonly Vector3 Stowed = new Vector3(0f, -40f, 0f);
 
         static void Pearls(CourseBuilder b)
         {
-            float ground = F(R.Ground), rest = F(R.ClaspRestTop), rail = F(R.RailThick);
-            float rx0 = F(R.ClaspRestX0), rx1 = F(R.ClaspRestX1), rz0 = F(R.ClaspRestZ0), rz1 = F(R.ClaspRestZ1), tz0 = F(R.ClaspTongueZ0);
-            Slab(b, Names.ClaspLanding, F(R.ClaspX0), F(R.ClaspX1), F(R.ClaspZ0), F(R.ClaspZ1), ground);
-            Slab(b, Names.ClaspRest, rx0, rx1, rz0, rz1, rest);
-            Slab(b, Names.ClaspTongue, rx0, F(R.ClaspTongueX1), tz0, rz0, rest);
-            // Railed on its far and west sides: a pawn thrown off the last cushion lands here at speed.
-            Rail(b, "RW rail clasp rest N", rx0 - rail, rx1, rz1, rz1 + rail, rest);
-            Rail(b, "RW rail clasp rest W", rx0 - rail, rx0, tz0, rz1, rest);
-            // Who threads the pearls on and takes them off: a maid by each string's near end, one at the far end.
-            float maidZ = F(R.ClaspZ1) - .6f;
-            Figure(b.parent, "RW pearl maid S-W", V(F(R.NeckPointX(0, R.NeckMean(0, 0))) - 1.6f, ground, maidZ));
-            Figure(b.parent, "RW pearl maid S-E", V(F(R.NeckPointX(0, R.NeckMean(1, 0))) + 1.2f, ground, maidZ));
-            Figure(b.parent, "RW pearl maid N", V(rx0 + .6f, rest, rz1 - .6f));
+            float ground = F(R.Ground), length = F(R.NeckLength);
+            // Who threads the pearls on and takes them off: a maid beside each string's end, and the post the string is
+            // clasped to (pictures, just inside the floor's edge: the way onto the pearls stays open).
+            for (int neck = 0; neck < 2; neck++)
+            {
+                string side = neck == 0 ? "W" : "E";
+                float outward = neck == 0 ? -1f : 1f;
+                foreach (bool far in new[] { false, true })
+                {
+                    float along = far ? length : 0f, inward = far ? 1f : -1f;
+                    float x = F(R.NeckPointX(along, R.NeckMean(neck, along))), z = F(R.NeckPointZ(along, R.NeckMean(neck, along)));
+                    string end = (far ? "N-" : "S-") + side;
+                    Picture(b, "RW pearl clasp " + end, V(x - ClaspPost * .5f, ground, z + inward * ClaspIn - ClaspPost * .5f),
+                            V(x + ClaspPost * .5f, ground + ClaspTall, z + inward * ClaspIn + ClaspPost * .5f));
+                    Figure(b.parent, "RW pearl maid " + end, V(x + outward * MaidAside, ground, z + inward * MaidIn));
+                }
+            }
 
             var mesh = PearlMesh(F(R.PearlDiameter) * .5f, F(R.PearlFlat) * .5f);
             for (int neck = 0; neck < 2; neck++)
@@ -80,9 +85,10 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the pendulums
 
-        const float ChainWide = .12f, BeamDeep = .6f, BeamHalf = 1.1f;
+        // A pair's beam reaches BeamReach either side of the middle line (the pivots hang about 5 m from it).
+        const float ChainWide = .12f, BeamDeep = .6f, BeamHalf = 1.1f, BeamReach = 7.5f, BeamRod = .3f, BeamRodIn = 1f;
 
-        // Two over each string. A pendulum's root is its pivot, turned the way the strings run: it swings across them,
+        // Three over each string. A pendulum's root is its pivot, turned the way the strings run: it swings across them,
         // about that way's own line, and a positive turn about +z carries what hangs under the pivot east - toward the
         // middle line for the west string's, away from it for the east string's (the Rules count toward the middle as
         // positive on both).
@@ -115,8 +121,13 @@ namespace ChessFight.PawnRush
                     impact.replaceSpeed = true;
                     impact.cooldown = .6f;
                 }
-                // The beam both of a pair hang from, from wardrobe tower to wardrobe tower (a picture).
-                Picture(b, "RW pendulum beam " + (i + 1), V(F(R.HallX0 + R.TowerDeep), beam - .05f, middle - BeamHalf), V(F(R.HallX1 - R.TowerDeep), beam + BeamDeep, middle + BeamHalf));
+                // The beam both of a pair hang from, over the two strings, and the two rods it hangs by from the roof
+                // (pictures).
+                float west = F(R.NeckFromX) - BeamReach, east = F(R.NeckFromX) + BeamReach;
+                Picture(b, "RW pendulum beam " + (i + 1), V(west, beam - .05f, middle - BeamHalf), V(east, beam + BeamDeep, middle + BeamHalf));
+                foreach (float x in new[] { west + BeamRodIn, east - BeamRodIn })
+                    Picture(b, "RW pendulum beam rod " + (i + 1) + (x < F(R.NeckFromX) ? " W" : " E"), V(x - BeamRod * .5f, beam + BeamDeep, middle - BeamRod * .5f),
+                            V(x + BeamRod * .5f, F(R.ShellTop), middle + BeamRod * .5f));
             }
         }
 
@@ -124,7 +135,7 @@ namespace ChessFight.PawnRush
 
         const float TasselDiameter = .32f, CushionPost = .5f;
 
-        // Three on the middle line, each a step higher: a square pad on a post (the post a picture), a tassel at each
+        // Three on the middle line, their tops level: a square pad on a post (the post a picture), a tassel at each
         // corner, and its WardrobeCushion, which throws whoever lands on it. The root is the middle of the pad's top,
         // turned the way the strings run.
         static void Cushions(CourseBuilder b)
@@ -139,9 +150,10 @@ namespace ChessFight.PawnRush
                     foreach (float z in new[] { -.5f, .5f })
                         YardKit.Ball(root, "RW cushion tassel", V(x * side, -thick * .5f, z * side), TasselDiameter, Grey, Solid.None);
                 b.Cylinder("RW cushion post", V(at.x, pit, at.z), CushionPost, at.y - thick - pit, Grey, false);
-                // Where it throws a pawn that steers on: a hop along the root's own +z and a step up - the next cushion's
-                // top (RoyalWardrobeRules.CushionNextAlong), or past the last one the clasp rest.
-                root.gameObject.AddComponent<WardrobeCushion>().Configure(i, side, V(0f, F(R.CushionRise), F(R.CushionHop)));
+                // Where it throws a pawn that steers on: a hop along the root's own +z, onto the next stop's top - the
+                // next cushion's (RoyalWardrobeRules.CushionNextAlong / CushionNextTop), or past the last one the
+                // board's rest, which lies lower.
+                root.gameObject.AddComponent<WardrobeCushion>().Configure(i, side, V(0f, F(R.CushionNextTop(i) - R.CushionTop(i)), F(R.CushionHop)));
             }
         }
 

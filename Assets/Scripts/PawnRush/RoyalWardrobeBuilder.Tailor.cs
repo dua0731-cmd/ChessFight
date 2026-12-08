@@ -5,15 +5,39 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 namespace ChessFight.PawnRush
 {
     // The tailors' long bench down the east wall of the royal wardrobe (R967; R1027: the shears first - design v0.2 7):
-    // beat 1 - the tailor's shears, which are the way from the balcony to the cutting table: two arms (WardrobeMovers
-    // turning about the screw by ShearAngle), each a blade north of the screw and a shank and a finger ring south of it,
-    // and the fixed boss over the screw between them - the cutting table (CP1) - beat 3 - the ironing board with its south
-    // rest (CP2), two irons (WardrobeMovers by IronXAt / IronZAt, each with a shell and a WardrobeSteam) and two hanger
-    // bars, one to dive under and one to hop over - and the silk slide: the pressed silk running off the board's end,
-    // turning west and down to the lower landing (CP3), too steep to walk and slippery, with three button bumpers and a
-    // lip on its outer edge.
+    // the servants' door and its balcony (CP0), whose open north edge the shears' rings rest against - beat 1 - the
+    // tailor's shears, which are the way from the balcony to the cutting table: two arms (WardrobeMovers turning about the
+    // screw by ShearAngle), each a blade north of the screw and a shank and a finger ring south of it, and the fixed boss
+    // over the screw between them - the cutting table (CP1) - (beat 2, the pearl necklaces from the table to the board, is
+    // the Pearls partial) - beat 3 - the ironing board with its south rest (CP2), two irons (WardrobeMovers by IronXAt /
+    // IronZAt, each with a shell and a WardrobeSteam) and two hanger bars, one to dive under and one to hop over - and the
+    // silk slide: the pressed silk running off the board's end, turning west and down to the lower landing (CP3), too steep
+    // to walk and slippery, with three button bumpers and a lip on its outer edge.
     public static partial class RoyalWardrobeBuilder
     {
+        // ------------------------------------------------------------------ the doorway
+
+        static void Doorway(CourseBuilder b)
+        {
+            float ground = F(R.Ground), ex = F(R.EntryX), door = F(R.DoorwayHalf), z1 = F(R.DoorwayZ1), half = F(R.BalconyHalf), front = F(R.BalconyZ1);
+            float rail = F(R.RailThick), south = F(R.SouthWallZ1);
+            Slab(b, Names.Doorway, ex - door, ex + door, 0f, z1, ground);
+            Slab(b, Names.Balcony, ex - half, ex + half, z1, front, ground);
+            Rail(b, "RW rail doorway W", ex - door - rail, ex - door, south, z1 - rail, ground);
+            Rail(b, "RW rail doorway E", ex + door, ex + door + rail, south, z1 - rail, ground);
+            Rail(b, "RW rail balcony S-W", ex - half - rail, ex - door, z1 - rail, z1, ground);
+            Rail(b, "RW rail balcony S-E", ex + door, ex + half + rail, z1 - rail, z1, ground);
+            Rail(b, "RW rail balcony W", ex - half - rail, ex - half, z1, front, ground);
+            Rail(b, "RW rail balcony E", ex + half, ex + half + rail, z1, front, ground);
+            // The front is open where the shears' two rings rest against it, railed beside them.
+            float mouth = ShearsMouth;
+            Rail(b, "RW rail balcony N-W", ex - half - rail, ex - mouth, front, front + rail, ground);
+            Rail(b, "RW rail balcony N-E", ex + mouth, ex + half + rail, front, front + rail, ground);
+        }
+
+        // Half the open mouth of the balcony's north edge: the two shut rings and a pawn's width beside them.
+        static float ShearsMouth => F(R.RingAside + R.RingHalfWide) + .9f;
+
         // ------------------------------------------------------------------ the shears and the cutting table
 
         // The shank's top lies ShankUnder under the ring's, which it reaches into, and the boss reaches BossUnder under the

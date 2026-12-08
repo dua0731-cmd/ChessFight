@@ -5,13 +5,15 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // A bouncing cushion of the royal wardrobe's pearl necklaces (R1027, beat 6): whoever comes down on its pad on its feet
-    // is thrown (ILaunchable.Launch: the body is SET to the throw, so every bounce flies the same arc whatever the pawn was
-    // doing) - RoyalWardrobeRules.CushionUp up, and across by how it steers as it lands:
+    // A bouncing cushion of the royal wardrobe's pearl necklaces (R1027; R1028: beat 2, between the cutting table and the
+    // ironing board): whoever comes down on its pad on its feet is thrown (ILaunchable.Launch: the body is SET to the throw,
+    // so every bounce flies the same arc whatever the pawn was doing) - RoyalWardrobeRules.CushionUp up, and across by how
+    // it steers as it lands:
     //   not at all              straight up: it bounces on the spot, and may wait there for the pendulums to open.
     //   toward the next stop    within CushionAim degrees of the way there: onto the middle of that stop (`next`, in this
-    //                           object's frame: the next cushion's top, or past the last one the clasp rest), in CushionAir
-    //                           - so a pawn that keeps steering on rides the whole row, wherever on a pad it comes down.
+    //                           object's frame: the next cushion's top, or past the last one the board's rest), in the
+    //                           time the throw takes to come down that high (CushionAirTo) - so a pawn that keeps
+    //                           steering on rides the whole row, wherever on a pad it comes down.
     //   another way             that way, at CushionCarry.
     // "Comes down on its pad": its hips are over the pad, no higher than a standing pawn's a little over it, and it is not
     // on its way up. A pawn that is knocked down is left lying until it is up again, and nobody is thrown twice within
@@ -27,11 +29,11 @@ namespace ChessFight.PawnRush
         // it may still be rising, and the least steering that counts as steering.
         const float Margin = .15f, Over = .15f, Under = .1f, MaxRise = 1f, DeadZone = .2f;
 
-        [Tooltip("0 the first cushion past the clasp landing")]
+        [Tooltip("0 the first cushion past the cutting table")]
         [SerializeField] int index;
         [SerializeField] float side = 2.6f;
-        [Tooltip("The stop it throws on to, in this object's frame: the middle of the next cushion's top, or of the landing on the clasp rest")]
-        [SerializeField] Vector3 next = new Vector3(0f, .25f, 5.4f);
+        [Tooltip("The stop it throws on to, in this object's frame: the middle of the next cushion's top, or where the last throw comes down on the board's rest")]
+        [SerializeField] Vector3 next = new Vector3(0f, 0f, 7.2f);
 
         static readonly Collider[] found = new Collider[256];
         readonly Dictionary<ICharacterDriver, float> thrownAt = new Dictionary<ICharacterDriver, float>();
@@ -64,7 +66,8 @@ namespace ChessFight.PawnRush
             if (way.sqrMagnitude > 1e-4f && Vector3.Angle(move, way) <= (float)RoyalWardrobeRules.CushionAim)
             {
                 on = true;
-                return way / (float)RoyalWardrobeRules.CushionAir + up;
+                // `next.y`: how much higher the stop's top lies than this pad's (the board's rest lies lower).
+                return way / (float)RoyalWardrobeRules.CushionAirTo(next.y) + up;
             }
             return move.normalized * (float)RoyalWardrobeRules.CushionCarry + up;
         }

@@ -4,8 +4,9 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // Act 3 of the royal wardrobe (R969, design v0.2 7 beat 7 and the King's Door): the wardrobe terraces and the mirror
-    // dais at the hall's north end.
+    // Act 3 of the royal wardrobe (R969, design v0.2 7 the wardrobe terraces and the King's Door; R1028: beat 6, right
+    // north of the music box): the north landing (CP6) the music box's north gate opens onto, the stair from it up into
+    // the lowest gallery's pocket, the wardrobe terraces and the mirror dais at the hall's north end.
     //
     // The terraces are five storeys of wardrobes, each storey's roof the next gallery. A storey is a block the height of
     // its gallery in front (its top is the wardrobes' floor), three piers and two back walls up to the roof, and the roof
@@ -38,6 +39,7 @@ namespace ChessFight.PawnRush
         static void North(CourseBuilder b, WardrobeRound round)
         {
             float half = F(R.TerraceHalf), foot = F(R.TerraceY0) - SlabDeep;
+            Landing(b);
             // The lowest gallery stands on its own block.
             FloorNC(b, Names.Gallery(0), -half, half, foot, F(R.GalleryY(0)), F(R.GalleryZ0(0)), F(R.GalleryZ1(0)));
 
@@ -54,6 +56,29 @@ namespace ChessFight.PawnRush
             }
             doors.Configure(judges, rooms, lids, piles);
             Dais(b);
+        }
+
+        // ------------------------------------------------------------------ the north landing and the stair
+
+        // The landing north of the music box, and the stair along its north edge: StairSteps slabs side by side, each a
+        // jump higher than the one before, the last one a jump under the lowest gallery - whoever comes up it stands in the
+        // pocket that gallery's rack leaves. Railed on the two sides that look out over the well (north, and the lowest
+        // step's west end): a pawn that jumps up a step does not jump off it. The landing's own north edge is railed west
+        // of the stair (the lowest step's front is the one way on), and east of it the slot between the landing and the
+        // lowest gallery's underside is walled.
+        static void Landing(CourseBuilder b)
+        {
+            float ground = F(R.Ground), rail = F(R.RailThick), z0 = F(R.StairZ0), z1 = F(R.StairZ1), north = F(R.NorthZ1);
+            Slab(b, Names.NorthLanding, F(R.NorthX0), F(R.NorthX1), F(R.NorthZ0), north, ground);
+            for (int step = 0; step < R.StairSteps; step++)
+            {
+                float x0 = F(R.StairX0(step)), x1 = F(R.StairX1(step)), top = F(R.StairTop(step));
+                Slab(b, Names.Stair(step), x0, x1, z0, z1, top);
+                Rail(b, "RW rail stair N " + (step + 1), x0, x1, z1, z1 + rail, top);
+                if (step == 0) Rail(b, "RW rail stair W", x0 - rail, x0, z0, z1 + rail, top);
+            }
+            Rail(b, "RW rail north landing N", F(R.NorthX0), F(R.StairX0(0)) - rail, north, north + rail, ground);
+            Block(b, "RW gallery 0 foot", -F(R.TerraceHalf), F(R.NorthX1), ground - SlabDeep, F(R.TerraceY0) - SlabDeep, z0, z0 + rail);
         }
 
         // ------------------------------------------------------------------ a storey and its two wardrobes
