@@ -23,7 +23,9 @@ namespace ChessFight.Game
         // never to fewer than the party has (LeastMatchSize). RoomSeats: the seats of both sides of the room this
         // player is in, or of the size it searches for. MatchSizes: what the session allows (the mode screen offers
         // MatchFormat.Picks of the mode since R1009).
-        public int MatchSize, LeastMatchSize, RoomSeats;
+        // LeastRoomSize (R1023): the smallest size the 방 생성 card offers - the spectators' seats take what does not fit
+        // the two sides (MatchFormat.LeastRoom); 0 reads as LeastMatchSize.
+        public int MatchSize, LeastMatchSize, RoomSeats, LeastRoomSize;
         public int[] MatchSizes;
         public bool CanChangeSize;
 

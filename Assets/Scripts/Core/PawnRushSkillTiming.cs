@@ -17,7 +17,7 @@ namespace ChessFight.Network
     /// test's flat cooldown (PawnRushSkillParams.testCooldown) still stands in for them all. A hit gives nothing back (JY
     /// 11-20: "맞히면 쿨 감소는 밸런스를 너무 파괴해 빼는게 맞고").
     ///
-    /// The tables come in bundles that swap whole: <see cref="Now"/> (0, "지금(R965)") is empty - the game as it is - and
+    /// The tables come in bundles that swap whole: <see cref="Now"/> (0, "지금(R965)") is the game as it is (R1023: its only line, 성수병 10 s) - and
     /// <see cref="Trial"/> (1, "시험안") holds the first fun test's numbers (12-05). <see cref="Selected"/> says which one plays:
     /// the fun test's switch picks it (PawnRushFunTest: Trial on, Now off) unless it was set by hand, the same on every PC
     /// of one build (a room manager's switch in the skill tree waits). Only the host runs the skills and their cooldowns, so
@@ -68,13 +68,21 @@ namespace ChessFight.Network
             }
         }
 
+        /// <summary>R1023: 성수병's cooldown in both bundles (the 12-07 playtest's nerf; was 초급 6 s, the trial's 6 s x 2).</summary>
+        public const float HolyWaterSeconds = 10f;
+
         /// <summary>The bundles' numbers: the game as it is, and the planning side's trial.</summary>
         public const int Now = 0, Trial = 1;
 
         public static readonly Bundle[] Bundles =
         {
-            // 0 지금(R965): nothing of its own - every skill's cooldown is its grade's (or its own number), one charge.
-            new Bundle("지금(R965)", new Row[0]),
+            // 0 지금(R965): every skill's cooldown is its grade's (or its own number), one charge - but for R1023's lines.
+            // R1023 (the user's 12-07 playtest: "성수병 너프 등 스킬 밸런스 조정(지속시간 짧게, 쿨타임을 좀 더 길게, 1개씩만)"):
+            // 성수병 waits 10 s (was 초급 6 s), one at a time. Its puddle's shorter time is PawnRushSkillParams.water4Seconds.
+            new Bundle("지금(R965)", new[]
+            {
+                new Row(PawnRushSkillIds.HolyWater4, HolyWaterSeconds, 1),   // 성수병: 10 s x 1 (was 초급 6 s)
+            }),
             // 1 시험안: Pawn Rush's first fun test (12-05, 폰러쉬-스킬-재미_12-05/03_설계/종합안.md 3절, the draft's 3절 - "난사 칸"
             // 4-6 s, "한 방 칸" 10-20 s, no 30 s). Each of the 1st confirmed skills (PawnRushSkillIds.Confirmed) on a line; the
             // comment says what it was (before the room's option). ByGrade: as it was. Charges x seconds within 25.5 s.
@@ -90,7 +98,7 @@ namespace ChessFight.Network
                 new Row(PawnRushSkillIds.Neigh, ByGrade, 1),         // 히힝!: 초급 6 s (as it was)
                 // the bishop
                 new Row(PawnRushSkillIds.PinBeam, 10f, 1),           // 핀!: 10 s (was 중급 12 s)
-                new Row(PawnRushSkillIds.HolyWater4, 6f, 2),         // 성수병: 6 s x 2 (was 초급 6 s x 1)
+                new Row(PawnRushSkillIds.HolyWater4, HolyWaterSeconds, 1),   // 성수병: 10 s x 1 (R1023; the trial had 6 s x 2)
                 new Row(PawnRushSkillIds.Sermon, ByGrade, 1),        // 설교: 초급 6 s (as it was)
                 new Row(PawnRushSkillIds.CrossRope, ByGrade, 1),     // 교차 밧줄: its own number, bishopCooldown 8 s (as it was)
                 // the rook
@@ -275,7 +283,9 @@ namespace ChessFight.Network
             // The room's 'none' (factor 0): nothing to wait for.
             Expect(bad, AfterUse(0f, 0f, 2, -1f) == 0f && ChargesLeft(0f, 0f, 2) == 2 && ReadyIn(0f, 0f, 2) <= 0f, "no cooldown: every charge always there");
             // The bundles: the first is the game as it is; every line a skill once, its charges and seconds possible.
-            Expect(bad, Bundles.Length >= 2 && Bundles[Now].Rows.Length == 0, "지금(R965) is empty: the game as it is");
+            // (R1023: the game as it is gives its own seconds to 성수병 alone, and no charges.)
+            Expect(bad, Bundles.Length >= 2 && Bundles[Now].Rows.Length == 1 && Bundles[Now].Rows[0].Skill == PawnRushSkillIds.HolyWater4
+                        && Bundles[Now].Rows[0].Charges == 1, "지금(R965): the game as it is, but for 성수병's 10 s");
             for (int b = 0; b < Bundles.Length; b++)
             {
                 var rows = Bundles[b].Rows;

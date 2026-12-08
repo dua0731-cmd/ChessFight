@@ -149,7 +149,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.Burrow, "땅속 헤엄", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
                 "키 = 바닥 속으로 (귀만 보임), 3초까지 초속 6 m로 헤엄치며 몰기 · 다시 누르거나 3초면 솟음\n솟는 자리 1.5 m 안의 적을 위로 쾅, 그다음 고무줄에 당겨져 들어간 구멍으로 날아 돌아옴 · 헤엄치는 동안 안 맞음 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.HolyWater4, "성수병", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,
-                "키 = 겨눈 곳 (15 m 안)으로 포물선으로 던짐 · 깨지면 지름 3 m 성수 웅덩이가 10초 깔림 (덫)\n밟은 적마다 한 번: 지침 3초 · 초급 · 쿨 6초"),
+                "키 = 겨눈 곳 (15 m 안)으로 포물선으로 던짐 · 깨지면 지름 3 m 성수 웅덩이가 5초 깔림 (덫)\n밟은 적마다 한 번: 지침 3초 · 초급 · 쿨 10초"),
             Made(PawnRushSkillIds.Bell, "종 씌우기", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 겨눈 적 (18 m 안)의 머리 위 6 m에 큰 종 (지름 1.5 m), 0.8초 뒤 떨어짐 (그림자)\n\"댕~\" 헤롱헤롱 3초, 그동안 종이 머리에 씌워짐 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.Crook, "퇴장!", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,

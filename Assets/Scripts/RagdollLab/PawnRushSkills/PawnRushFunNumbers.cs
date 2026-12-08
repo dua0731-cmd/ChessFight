@@ -68,8 +68,9 @@ namespace ChessFight.RagdollLab
         public static float FlatSeconds = 3f;
         /// <summary>175 핀!: the wind-up (0.15 → 0.4 s) and the beam's width (0.4 → 0.6 m).</summary>
         public static float BeamPrep = 0.4f, BeamWide = 0.6f;
-        /// <summary>147 성수병: the puddle across (3 → 3.5 m) and how long it stays (10 → 8 s).</summary>
-        public static float WaterSize = 3.5f, WaterSeconds = 8f;
+        /// <summary>147 성수병: the puddle across (3 → 3.5 m) and how long it stays (10 → 8 s; R1023, the 12-07 playtest's nerf:
+        /// 5 s as in 폰 러쉬).</summary>
+        public static float WaterSize = 3.5f, WaterSeconds = 5f;
         /// <summary>178 힘세지기: the run while big (0.9 → 1.0).</summary>
         public static float StrongMove = 1f;
         /// <summary>164 무엄하다!: the breath in (0.4 → 0.6 s).</summary>

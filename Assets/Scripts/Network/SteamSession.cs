@@ -428,7 +428,7 @@ namespace ChessFight.Network
         // spectator's seat, the manager moves players): a room a player made has SpectatorSeats seats beside its
         // twelve. A spectator is in the room but not on its roster; the host keeps who they are and the room says so
         // ("spec"). Until spectators can watch a match, a room with one in a spectator's seat does not start.
-        public const int SpectatorSeats = 4;
+        public const int SpectatorSeats = MatchFormat.SpectatorSeats;
         // R695: a party Steam failed to make is tried again after PartyRetryFirst seconds, then twice as long each time.
         public const float PartyRetryFirst = 3f, PartyRetryMax = 30f;
         float partyRetryAt = -1, partyRetryWait = PartyRetryFirst;
@@ -1437,8 +1437,12 @@ namespace ChessFight.Network
                     // R1011: a room matchmaking made moves whole parties across to seat a newcomer; a room a player made
                     // keeps the sides its players picked.
                     reservations.Rebalance = !privateRoom;
-                    reservations.Reserve(Self, Party, ticket, queuedMembers, Time.realtimeSinceStartup, out _);
                     spectators.Clear(); spectatorSince.Clear();
+                    // R1023: a room of one's own seats what its maker picked even for a party bigger than a side (its
+                    // spectators' seats are not counted in the size, MatchFormat.RoomFit) - such a party is seated apart at
+                    // once, as one joining it would be.
+                    if (!reservations.Reserve(Self, Party, ticket, queuedMembers, Time.realtimeSinceStartup, out _) && privateRoom)
+                        SeatApart(Self, new Request { kind = "reserve", ticket = ticket, party = Party, members = queuedMembers }, Time.realtimeSinceStartup);
                     Set(Match, "host", Self.ToString()); Set(Match, "phase", "waiting"); Set(Match, "mode", queuedMode);
                     // (12-05 fun test review: the room's switch, RoomFunTest.) R1017: it is the room's mode's - on only for
                     // 폰 러쉬 개선판 (GameModes.PawnRushFun), whatever the maker's own switch says.
@@ -1753,7 +1757,11 @@ namespace ChessFight.Network
         // humans + bots for the reservation the host has to honour.
         // R1009: the seats a side of the room this PC is making as a room of its own (FindMatch(true, size)).
         int madeRoomSize;
-        int MadeRoomSize => madeRoomSize > 0 ? MatchFormat.Fit(madeRoomSize, queuedMembers.Length) : TeamReservations.TeamSize;
+        // R1023 (the user's 12-07 playtest: "관전석은 N대 N에 포함 안되게"): the size picked stands for a party bigger than a
+        // side while the rest of it fits the spectators' seats (MatchFormat.RoomFit); before, a party of five picking 3 대 3
+        // got a room of 5 대 5.
+        int MadeRoomSize => madeRoomSize > 0 ? MatchFormat.RoomFit(madeRoomSize, queuedHumans.Length, queuedMembers.Length - queuedHumans.Length)
+                                             : TeamReservations.TeamSize;
         void FreezeQueue()
         {
             queuedHumans = PartyMembers;

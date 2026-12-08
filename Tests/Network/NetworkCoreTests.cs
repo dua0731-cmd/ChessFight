@@ -3178,6 +3178,10 @@ public static class NetworkCoreTests
                 // R1009: the lobby's mode screen - Pawn Rush offers 3 or 6 a side, Sword Fight plays 4 a side (never fewer than the party)
                 Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{3,6})&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
                 Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
+                // R1023: a room a player made keeps its size for a party of people bigger than a side (spectators' seats).
+                Check(MatchFormat.RoomFit(3,5,0)==3&&MatchFormat.RoomFit(3,4,0)==3&&MatchFormat.RoomFit(1,6,0)==1&&MatchFormat.RoomFit(1,7,0)==2
+                      &&MatchFormat.RoomFit(3,3,1)==4&&MatchFormat.RoomFit(3,6,1)==6&&MatchFormat.LeastRoom(5,0)==1&&MatchFormat.LeastRoom(3,1)==4
+                      &&MatchFormat.SpectatorSeats==4,"a room's size, its spectators' seats not counted in it");
                 var r=new TeamReservations{Size=2}; Check(r.Size==2&&new TeamReservations().Size==TeamReservations.TeamSize&&new TeamReservations{Size=0}.Size==1&&new TeamReservations{Size=9}.Size==6,"the room's seats a side");
                 Reserve(r,1,2); Reserve(r,3,1); Check(r.Used(0)==2&&r.Used(1)==1&&!r.Ready,"two and one of two a side");
                 Check(!r.Reserve(4,104,"t4",new ulong[]{4,5},0,out _)&&r.Count==3,"a party of two went into a room with one seat left");
@@ -3431,18 +3435,19 @@ public static class NetworkCoreTests
                 try {
                     // The switch off: origin/main's game - the bundle with nothing of its own.
                     PawnRushFunTest.On=false;
-                    Check(PawnRushSkillTiming.Selected==PawnRushSkillTiming.Now&&!PawnRushSkillTiming.AnyCharges&&PawnRushSkillIds.Confirmed.All(row=>row.All(id=>PawnRushSkillTiming.Charges(id)==1)),"the switch off: the bundle with nothing of its own, one charge each");
-                    float own; Check(PawnRushSkillIds.Confirmed.All(row=>row.All(id=>!PawnRushSkillTiming.TrySeconds(id,out own))),"and every cooldown its grade's");
+                    Check(PawnRushSkillTiming.Selected==PawnRushSkillTiming.Now&&!PawnRushSkillTiming.AnyCharges&&PawnRushSkillIds.Confirmed.All(row=>row.All(id=>PawnRushSkillTiming.Charges(id)==1)),"the switch off: the game's bundle, one charge each");
+                    float own; Check(PawnRushSkillIds.Confirmed.All(row=>row.All(id=>id==PawnRushSkillIds.HolyWater4||!PawnRushSkillTiming.TrySeconds(id,out own))),"and every cooldown its grade's");
+                    Check(PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.HolyWater4,out own)&&own==10f,"but for R1023's 성수병: 10 s (was 초급 6 s)");
                     // On: the trial (종합안 3절).
                     PawnRushFunTest.On=true;
                     Check(PawnRushSkillTiming.Selected==PawnRushSkillTiming.Trial&&PawnRushSkillTiming.AnyCharges,"the switch on: the trial");
                     Check(PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.DiagHit,out own)&&own==4f&&PawnRushSkillTiming.Charges(PawnRushSkillIds.DiagHit)==2
-                          &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.HolyWater4,out own)&&own==6f&&PawnRushSkillTiming.Charges(PawnRushSkillIds.HolyWater4)==2
+                          &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.HolyWater4,out own)&&own==10f&&PawnRushSkillTiming.Charges(PawnRushSkillIds.HolyWater4)==1
                           &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.JumpStomp,out own)&&own==12f&&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.BackKick4,out own)&&own==5f
                           &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.PinBeam,out own)&&own==10f&&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.Strongman,out own)&&own==20f
                           &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.WallBuild,out own)&&own==15f&&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.Insolent,out own)&&own==12f
                           &&PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.Procession,out own)&&own==18f&&!PawnRushSkillTiming.TrySeconds(PawnRushSkillIds.StepsDiag,out own)
-                          &&PawnRushSkillTiming.Charges(PawnRushSkillIds.StepsDiag)==1,"its numbers: 181 4 s x 2, 147 6 s x 2, 176 12, 143 5, 175 10, 178 20, 180 15, 164 12, 165 18; 171 as it was");
+                          &&PawnRushSkillTiming.Charges(PawnRushSkillIds.StepsDiag)==1,"its numbers: 181 4 s x 2, 147 10 s x 1 (R1023), 176 12, 143 5, 175 10, 178 20, 180 15, 164 12, 165 18; 171 as it was");
                     Check(PawnRushSkillTiming.Notes(id=>0f)==null,"every own line within the packet's 25.5 s");
                     // Set by hand: that bundle, whatever the switch; given back, the switch picks again.
                     PawnRushSkillTiming.Selected=PawnRushSkillTiming.Now;

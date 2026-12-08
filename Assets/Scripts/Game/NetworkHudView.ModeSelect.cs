@@ -107,8 +107,11 @@ namespace ChessFight.Game
                                 && (MatchFormat.Fixed(msMode) > 0 ? !MatchFormat.TooBig(msMode, msModel.LeastMatchSize)
                                                                   : msSize > 0 && msModel.MatchSize == msSize);
 
+        // R1023: the smallest room size the party may pick (the spectators' seats not counted in it).
+        static int LeastRoom(in HudModel model) => model.LeastRoomSize > 0 ? model.LeastRoomSize : model.LeastMatchSize;
+
         // R1009: 방 생성's card is picked with a mode the party has and a size the party fits in.
-        bool RoomReady => msRoomPicked && msRoomMode != null && msModel.ModeKey == msRoomMode && msRoomSize >= msModel.LeastMatchSize;
+        bool RoomReady => msRoomPicked && msRoomMode != null && msModel.ModeKey == msRoomMode && msRoomSize >= LeastRoom(msModel);
 
         // R1009: the random matching the leader's party is on, its search running - the screen stays open over it.
         static bool MatchingNow(in HudModel model) => model.Online && model.Leader && model.Matching && model.Busy;
@@ -335,7 +338,7 @@ namespace ChessFight.Game
 
         void PickRoomSize(int size)
         {
-            if (!msRoomPicked || !msModel.CanChangeMode || size < msModel.LeastMatchSize) return;
+            if (!msRoomPicked || !msModel.CanChangeMode || size < LeastRoom(msModel)) return;
             msRoomSize = size;
             RenderModeSelect(msModel);
         }
@@ -523,7 +526,7 @@ namespace ChessFight.Game
             bool matching = MatchingNow(model), room = msRoomPicked && !matching;
             // A size the party has outgrown (someone joined) is picked again.
             if (msMode != null && MatchFormat.Fixed(msMode) == 0 && msSize > 0 && msSize < model.LeastMatchSize) msSize = 0;
-            if (msRoomSize > 0 && msRoomSize < model.LeastMatchSize) msRoomSize = 0;
+            if (msRoomSize > 0 && msRoomSize < LeastRoom(model)) msRoomSize = 0;
             // What the chips say: the matching's mode and size while it goes on (the party's), 방 생성's while its card is
             // picked, the mode card's otherwise.
             string shownKey = matching ? model.ModeKey : room ? msRoomMode : msMode;
@@ -631,7 +634,7 @@ namespace ChessFight.Game
                 }
                 foreach (var pair in msRoomSizes)
                 {
-                    bool picked = pair.Key == msRoomSize, fits = pair.Key >= model.LeastMatchSize;
+                    bool picked = pair.Key == msRoomSize, fits = pair.Key >= LeastRoom(model);
                     pair.Value.EnableInClassList("size-btn-on", picked);
                     pair.Value.EnableInClassList("size-btn-off", !picked && !fits);
                     pair.Value.SetEnabled(fits);

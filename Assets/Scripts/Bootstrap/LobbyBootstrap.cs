@@ -313,6 +313,7 @@ namespace ChessFight.Game
                 MatchSize = session.QueueSize,
                 MatchSizes = session.MatchSizes,
                 LeastMatchSize = party,
+                LeastRoomSize = MatchFormat.LeastRoom(humans, session.PartyBots),   // R1023: spectators' seats not in the size
                 CanChangeSize = idleLeader && !session.CanRejoin,
                 RoomSeats = session.QueueSize * 2,
                 CanChangeMode = idleLeader && !session.CanRejoin,

@@ -1099,8 +1099,10 @@ namespace ChessFight.RagdollLab
         [Header("4판 · 비숍 성수병 (초급)")]
         // R965 (the team's meeting: "성수병 - 지속시간 늘리고 설치기 느낌으로 지침 효과"): the puddle stays 10 s (4) as a trap
         // laid on the floor, and what steps in is 지침 (Tired), not 미끌미끌 - once for each enemy and puddle.
-        [Tooltip("던지는 거리 (m), 웅덩이 지름 (m), 남는 시간 (초, R965: 4 → 10), 미끌미끌 (초, R965부터 안 씀), 날아가는 시간 (초), 밟은 적의 지침 (초)")]
-        public float water4Range = 15f, water4Size = 3f, water4Seconds = 10f, water4Slip = 3f, water4Flight = 0.7f, water4Tired = 3f;
+        // R1023 (the user's 12-07 playtest: "성수병 너프 … 지속시간 짧게, 쿨타임을 좀 더 길게, 1개씩만"): 10 → 5 s, shorter than its
+        // 10 s cooldown (PawnRushSkillTiming.HolyWaterSeconds), so one bishop has one puddle down at a time.
+        [Tooltip("던지는 거리 (m), 웅덩이 지름 (m), 남는 시간 (초, R965: 4 → 10, R1023: 10 → 5), 미끌미끌 (초, R965부터 안 씀), 날아가는 시간 (초), 밟은 적의 지침 (초)")]
+        public float water4Range = 15f, water4Size = 3f, water4Seconds = 5f, water4Slip = 3f, water4Flight = 0.7f, water4Tired = 3f;
         [Header("4판 · 비숍 설교 (초급)")]
         [Tooltip("겨누는 거리 (m), 지침 (초)")]
         public float sermonRange = 20f, sermonTired = 3f;

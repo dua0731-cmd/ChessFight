@@ -2099,6 +2099,19 @@ public static class SessionFlowTests
                 As(leader,()=>leader.FindMatch(true,3));Step(20);
                 Check(leader.Match!=0&&leader.RoomSize==4,"three people and a bot made a room under four a side: "+leader.RoomSize);
                 Check(clients.All(c=>c.Match==leader.Match),"the party did not all go in: "+string.Join(",",clients.Select(c=>c.Match)));});
+            // ---- R1023 (the user's 12-07 playtest: "관전석은 N대 N에 포함 안되게"): a room's size does not count its spectators'
+            // seats - a party of people bigger than a side keeps the size picked, seated apart on both sides.
+            Test("R1023: a party of four people making a room of three a side gets three a side, seated two and two; of five, three and two",()=>{
+                Setup(4);JoinParty(1,0);JoinParty(2,0);JoinParty(3,0);var leader=clients[0];
+                As(leader,()=>leader.FindMatch(true,3));Step(30);
+                Check(leader.Match!=0&&leader.RoomSize==3&&RoomData(leader,"size")=="3","four people made a room that is not three a side: "+leader.RoomSize);
+                Check(clients.All(c=>c.Match==leader.Match),"the party did not all go in: "+string.Join(",",clients.Select(c=>c.Match)));
+                Check(leader.TeamCount(0)==2&&leader.TeamCount(1)==2&&leader.Spectators.Count==0,"not two and two: "+leader.TeamCount(0)+" "+leader.TeamCount(1)+" spec "+leader.Spectators.Count);
+                Check(clients.All(c=>c.Roster.ContainsKey(c.Self)),"someone has no seat");
+                Setup(5);for(int i=1;i<5;i++)JoinParty(i,0);leader=clients[0];
+                As(leader,()=>leader.FindMatch(true,3));Step(30);
+                Check(leader.Match!=0&&leader.RoomSize==3,"five people made a room that is not three a side: "+leader.RoomSize);
+                Check(clients.All(c=>c.Match==leader.Match)&&leader.Roster.Count+leader.Spectators.Count==5,"the five are not all placed: "+leader.Roster.Count+" + "+leader.Spectators.Count);});
             // ---- R1011: gaps A, C, D, E and G of the 12-05 matchmaking load simulation, and Sword Fight's four a side ----
             // Gap A: Steam moves a waiting room to the PC it was handed to; a party asks for seats in that very moment, before
             // the new host's first poll has read the last host's books. It used to be answered from empty books, and once the

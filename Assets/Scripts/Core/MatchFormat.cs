@@ -58,6 +58,28 @@ namespace ChessFight.Network
             return size > Largest ? Largest : size;
         }
 
+        // R694: the spectators' seats of a room a player made, beside its two sides (SteamSession.SpectatorSeats).
+        public const int SpectatorSeats = 4;
+
+        // R1023 (the user's 12-07 playtest: "관전석은 N대 N에 포함 안되게"): a room a player made seats what its maker picked,
+        // the spectators' seats not counted in it. A party of people only that is bigger than a side is seated apart, and
+        // past both sides in the spectators' seats (SteamSession.SeatApart), so its size is bumped only when the party
+        // would not fit even so. A party with bots is never seated apart (its bots cannot watch): it still fits on one side.
+        public static int RoomFit(int size, int humans, int bots)
+        {
+            int least = LeastRoom(humans, bots);
+            if (size < least) size = least;
+            return size > Largest ? Largest : size;
+        }
+
+        // R1023: the smallest size a side the lobby's 방 생성 card lets a party of `humans` people and `bots` bots pick.
+        public static int LeastRoom(int humans, int bots)
+        {
+            if (bots > 0) return humans + bots;
+            int sides = humans - SpectatorSeats;
+            return sides <= 0 ? 1 : (sides + 1) / 2;
+        }
+
         // What a party plays: what it picked, never fewer than it has members (a party is not split) and never fewer
         // than the rules allow. `fallback` is for a party that has not said (a moment after it is made).
         public static int For(string picked, int members, bool testRules, int fallback = Default)
