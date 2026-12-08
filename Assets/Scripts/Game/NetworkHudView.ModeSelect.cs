@@ -65,6 +65,9 @@ namespace ChessFight.Game
         GlassPlate msYardPlate;
         Button msYardHit;
         Label msYardBadge;
+        // R1022 (the user 12-08: "대기열 중 광장 들어가는 것에 대한 친절도"): while a matching goes on the card says it is the
+        // way to wait (its tag, and two lines where a mode's summary is); picked, its badge says one more click goes in.
+        Label msYardTag, msYardWait;
         bool msYardPicked;
         // R1009: 방 생성's card (a room for friends, 스크림): picked, it asks for the room's mode and size; 방 만들기 makes it.
         VisualElement msRoomCard, msRoomSetup;
@@ -232,8 +235,11 @@ namespace ChessFight.Game
             var logo = Resources.Load<Texture2D>("Menu/ModeLogo_PracticeYard");
             if (logo != null) art.style.backgroundImage = new StyleBackground(logo);
             Text(Loc.T("연습장"), "ms-name", card, true);
-            Text(Loc.T("자유 연습"), "ms-tag", card);
-            msYardBadge = Text(Loc.T("선택됨"), "ms-badge", card);
+            msYardTag = Text(Loc.T("자유 연습"), "ms-tag", card);
+            msYardWait = Text(EvenWrap(Loc.T("기다리는 동안 두 번 눌러 들어가세요. 상대를 찾으면 자동으로 경기로 이동합니다."), CardLineUnits),
+                              "ms-summary ms-yard-wait", card);
+            Show(msYardWait, false);
+            msYardBadge = Text(Loc.T("한 번 더 누르면 입장"), "ms-badge", card);
             Show(msYardBadge, false);
             return card;
         }
@@ -591,6 +597,12 @@ namespace ChessFight.Game
                 msYardHit.SetEnabled(yard);
                 msYardHit.EnableInClassList("ms-yard-armed", on);
                 Show(msYardBadge, on);
+                // R1022: while matching, the card is the way to wait - "매칭 중에도 입장" and the two lines under it.
+                bool waits = matching && yard;
+                string tag = waits ? Loc.T("매칭 중에도 입장") : Loc.T("자유 연습");
+                if (msYardTag != null && msYardTag.text != tag) msYardTag.text = tag;
+                msYardCard.EnableInClassList("ms-yard-waits", waits);
+                Show(msYardWait, waits && !on);
             }
 
             // R1009: 방 생성's card - a click while the leader may pick (not while matching); picked, its mode and size

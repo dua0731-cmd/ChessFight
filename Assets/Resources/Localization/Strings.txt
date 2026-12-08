@@ -1430,3 +1430,47 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	
 버전과 인원을 고르세요	Pick a version and a size	请选择版本和人数	
 새 스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기까지 - 팀이 시험하는 폰 러쉬	New skill cooldowns and charges, passives, promotion counts and taunts - the Pawn Rush the team is testing	新的技能冷却与充能、被动、升变次数和嘲讽——团队正在测试的兵卒冲锋	
+# --- Game/NetworkHudView.Guide.cs, NetworkHudView.ModeSelect.cs, SettingsWindow.cs, PracticeYardHud.cs, Bootstrap/PracticeYardBootstrap.cs (R1022: the lobby's guided tours, the 연습장 card while matching, the yard's matching line and arrival notice)
+건너뛰기	Skip	跳过	Пропустить
+이전	Back	上一步	Назад
+다음	Next	下一步	Далее
+Enter 다음 · Esc 건너뛰기	Enter Next · Esc Skip	Enter 下一步 · Esc 跳过	Enter — далее · Esc — пропустить
+Enter 확인	Enter OK	Enter 确认	Enter — ОК
+로비 안내 {0} / {1}	LOBBY GUIDE {0} / {1}	大厅指南 {0} / {1}	ГИД ПО ЛОББИ {0} / {1}
+게임 모드 안내 {0} / {1}	GAME MODE GUIDE {0} / {1}	游戏模式指南 {0} / {1}	ГИД ПО РЕЖИМАМ {0} / {1}
+매칭 중 안내	WHILE MATCHMAKING	匹配中提示	ПОКА ИДЁТ ПОИСК
+시작하기	Let's go	开始吧	Начнём
+알겠어요	Got it	知道了	Понятно
+로비에 오신 것을 환영합니다	Welcome to the lobby	欢迎来到大厅	Добро пожаловать в лобби
+여기서 파티를 꾸리고 경기를 찾습니다. 화면의 버튼을 하나씩 알려 드릴게요.	This is where you form a party and find matches. Let's go through the buttons one by one.	你可以在这里组建小队并寻找对局。下面逐一介绍画面上的按钮。	Здесь вы собираете группу и ищете матчи. Давайте пройдёмся по кнопкам.
+게임 모드 선택 화면을 엽니다. 모드와 인원을 골라 매칭을 시작하거나, 연습장 · 방 생성으로 갈 수 있습니다. 파티원일 때는 파티장이 고릅니다.	Opens the game mode screen. Pick a mode and team size to start matchmaking, or go to the Practice Yard or New room. In a party, the leader picks.	打开游戏模式选择画面。选择模式和人数即可开始匹配，也可以前往练习场或创建房间。在小队中时由队长选择。	Открывает выбор режима. Выберите режим и размер команды, чтобы начать поиск, или идите на тренировочный двор либо создайте комнату. В группе выбирает лидер.
+체스판 위의 기물이 지금 파티입니다. 빈자리의 '+ 친구 초대'로 Steam 친구를 부르고, 다른 사람의 이름표를 누르면 그 사람의 음성을 끌 수 있습니다.	The pieces on the board are your party. Use '+ Invite friends' on an empty spot to bring in a Steam friend, and click someone's nameplate to mute their voice.	棋盘上的棋子就是你现在的小队。在空位点击"+ 邀请好友"可以邀请 Steam 好友，点击他人的名牌可以将其语音静音。	Фигуры на доске — ваша группа. «+ Позвать друзей» на пустом месте зовёт друга из Steam, а нажатие на табличку игрока отключает его голос.
+플레이 · 기물 도감 · 전적 · 순위	Play · Codex · History · Rank	游戏 · 棋子图鉴 · 战绩 · 排名	Играть · Справочник · История · Рейтинг
+기물 도감에서 기물마다 스킬을 보고, 전적에서 지난 경기를, 순위에서 Steam 순위표를 봅니다. 플레이를 누르면 이 화면으로 돌아옵니다.	See each piece's skills in the Codex, your past matches in History and the Steam leaderboards in Rank. Play brings you back here.	在棋子图鉴中查看每个棋子的技能，在战绩中查看过往对局，在排名中查看 Steam 排行榜。点击"游戏"即可回到此画面。	В «Справочнике» — навыки каждой фигуры, в «Истории» — прошлые матчи, в «Рейтинге» — таблицы Steam. «Играть» возвращает сюда.
+파티 코드를 복사해 친구에게 보내거나, 친구의 코드로 참가하거나, AI 봇을 넣고 뺍니다. 파티 나가기도 여기 있습니다.	Copy your party code to send to friends, join with a friend's code, or add and remove AI bots. Leave party is here too.	复制小队代码发给好友、用好友的代码加入，或添加和移除 AI 机器人。离开小队也在这里。	Скопируйте код группы для друзей, войдите по коду друга или добавьте и уберите ИИ-ботов. Здесь же выход из группы.
+Steam 친구 목록입니다. 파티에 초대하거나 1:1 대화를 보낼 수 있습니다. F 키로도 엽니다.	Your Steam friends list. Invite them to your party or send a direct message. F opens it too.	Steam 好友列表。可以邀请好友加入小队或发送私聊。也可以按 F 键打开。	Список друзей Steam. Приглашайте в группу или пишите лично. Открывается и клавишей F.
+Steam 연결 상태를 봅니다. 연결에 문제가 있을 때 확인하세요.	Shows your Steam connection. Check it when something seems wrong with the connection.	查看 Steam 连接状态。连接出现问题时请在这里确认。	Состояние подключения к Steam. Загляните сюда, если со связью что-то не так.
+누르면 게임에서 쓰는 이름을 바꿀 수 있습니다.	Click to change the name you use in the game.	点击即可更改游戏中使用的名字。	Нажмите, чтобы сменить игровое имя.
+설정과 채팅	Settings and chat	设置与聊天	Настройки и чат
+Esc 키로 설정 창을 열어 화면 · 소리 · 조작 키를 바꿉니다. {0} 키로 채팅을 엽니다. 튜토리얼과 이 안내는 설정 → 조작에서 다시 볼 수 있습니다.	Esc opens Settings for video, audio and controls. {0} opens the chat. You can see the tutorial and this guide again under Settings → Controls.	按 Esc 键打开设置，可更改画面、声音和按键。按 {0} 键打开聊天。教程和本指南可在 设置 → 操作 中再次查看。	Esc открывает настройки экрана, звука и управления. {0} открывает чат. Обучение и этот гид можно снова посмотреть в «Настройки → Управление».
+모드 고르기	Pick a mode	选择模式	Выбор режима
+폰 러쉬나 소드 파이트 카드를 누릅니다. 고른 카드에서 버전과 인원을 정합니다. 한 번 더 누르면 고르기를 취소합니다.	Click the Pawn Rush or Sword Fight card, then choose its version and team size on it. Click it again to unpick it.	点击"兵卒冲锋"或"剑斗"卡片，在选中的卡片上选择版本和人数。再次点击即可取消选择。	Нажмите карточку «Пешечный рывок» или «Бой на мечах» и выберите на ней версию и размер команды. Повторное нажатие снимает выбор.
+두 번 누르면 파티와 함께 연습장에 들어갑니다. 매칭 중에도 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Click it twice to enter the Practice Yard with your party. You can also go in while matchmaking and play while you wait. When a match is found you're taken to it automatically.	点击两次即可与小队一起进入练习场。匹配中也可以进去边玩边等，找到对手后会自动进入对局。	Нажмите дважды, чтобы войти на тренировочный двор с группой. Можно зайти и во время поиска, чтобы скоротать ожидание: когда матч найдётся, вас перенесёт туда автоматически.
+친구끼리 편을 나눠 하는 방(스크림)입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주세요.	A room for friends to split into two sides (scrim). Pick a mode and size, press Create Room, then give your friends the room number.	好友之间分队对战的房间（训练赛）。选择模式和人数后点击"开设房间"，再把房间号告诉好友。	Комната для друзей, где можно разбиться на две команды (скрим). Выберите режим и размер, нажмите «Создать комнату» и сообщите друзьям её номер.
+① 모드 › ② 인원을 고르면 버튼이 켜집니다. 누르면 같은 모드를 고른 상대를 찾습니다.	Pick ① a mode › ② a size and the button lights up. Press it to look for opponents in the same mode.	依次选择 ① 模式 › ② 人数后按钮就会亮起。点击即可寻找选择了相同模式的对手。	Выберите ① режим › ② размер, и кнопка загорится. Нажмите её, чтобы искать соперников в том же режиме.
+친구가 알려 준 방 번호나 파티 코드로 바로 들어갑니다.	Join straight away with a room number or party code a friend gave you.	使用好友告诉你的房间号或小队代码直接加入。	Сразу войти по номеру комнаты или коду группы от друга.
+ESC 이전으로	ESC Back	ESC 返回	ESC Назад
+로비로 돌아갑니다. 매칭 중에 돌아가도 매칭은 계속되고, 로비의 매칭 카드를 누르면 이 화면으로 돌아옵니다.	Back to the lobby. Matchmaking carries on if you go back while it runs, and clicking the matchmaking card in the lobby brings you back here.	返回大厅。匹配中返回也会继续匹配，点击大厅里的匹配卡片即可回到此画面。	Возврат в лобби. Если идёт поиск, он продолжится, а нажатие на карточку поиска в лобби вернёт вас сюда.
+기다리는 동안 연습장으로	Wait in the Practice Yard	等待时去练习场	Подождите на тренировочном дворе
+매칭은 그대로 계속됩니다. 연습장 카드를 두 번 누르면 파티와 함께 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click the Practice Yard card twice to go in with your party and play while you wait. When a match is found you're taken to it automatically.	匹配会继续进行。点击两次练习场卡片即可与小队一起进去边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите карточку тренировочного двора дважды, чтобы войти с группой и скоротать ожидание: когда матч найдётся, вас перенесёт туда автоматически.
+로비 안내 다시 보기	See the lobby guide again	重新查看大厅指南	Снова показать гид по лобби
+다시 보기	Show	再次查看	Показать
+로비와 게임 모드 선택 화면의 버튼 안내를 처음부터 다시 봅니다.	Shows the guide to the lobby's and the game mode screen's buttons again from the start.	从头再次查看大厅和游戏模式选择画面的按钮说明。	Снова показывает с начала гид по кнопкам лобби и экрана выбора режима.
+지금은 볼 수 없습니다. 로비에서 매칭 중이 아닐 때 다시 시도해 주세요.	Not available right now. Try again in the lobby when you're not matchmaking.	现在无法查看。请在大厅中未匹配时再试。	Сейчас недоступно. Попробуйте снова в лобби, когда не идёт поиск.
+기다리는 동안 두 번 눌러 들어가세요. 상대를 찾으면 자동으로 경기로 이동합니다.	Click twice to go in while you wait. You'll be taken to the match automatically when it's found.	等待期间点击两次即可进入。找到对手后会自动进入对局。	Нажмите дважды, чтобы войти, пока ждёте. Когда матч найдётся, вас перенесёт туда автоматически.
+한 번 더 누르면 입장	Click again to enter	再点一次进入	Нажмите ещё раз
+매칭 중에도 입장	OPEN WHILE MATCHMAKING	匹配中也可进入	МОЖНО ВО ВРЕМЯ ПОИСКА
+곧 경기로 이동합니다	Heading to the match…	即将进入对局	Скоро переход в матч
+상대를 찾으면 자동으로 경기로 이동합니다 · Esc 메뉴에서 매칭 취소	You'll be taken to the match automatically when it's found · Cancel matchmaking from the Esc menu	找到对手后会自动进入对局 · 可在 Esc 菜单中取消匹配	Когда матч найдётся, вас перенесёт туда автоматически · Отменить поиск можно в меню Esc
+파티장을 따라 연습장에 왔습니다 · 매칭은 계속됩니다	You followed your party leader to the Practice Yard · Matchmaking keeps going	你跟随队长来到了练习场 · 匹配仍在继续	Вы пришли за лидером группы на тренировочный двор · Поиск продолжается
+매칭은 계속됩니다 · 연습장에서 놀며 기다리세요	Matchmaking keeps going · Have fun in the Practice Yard while you wait	匹配仍在继续 · 在练习场边玩边等吧	Поиск продолжается · Развлекайтесь на тренировочном дворе, пока ждёте

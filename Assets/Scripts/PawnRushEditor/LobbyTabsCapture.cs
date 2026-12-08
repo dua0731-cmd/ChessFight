@@ -294,6 +294,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     hud = host.AddComponent<NetworkHudView>();
                     hud.Build(Resources.Load<VisualTreeAsset>("NetworkHud"), Resources.Load<ThemeStyleSheet>("NetworkTheme"), null, new Vector2Int(Width, Height));
+                    hud.GuidesOff = true;   // R1022: no guided tour over the pictures
                 }
                 finally { RuntimePanels.CaptureTarget = null; }
                 var document = host.GetComponent<UIDocument>();

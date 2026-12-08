@@ -135,6 +135,10 @@ namespace ChessFight.Game
         /// party); false when it cannot just now. Null: the line is not shown.</summary>
         public static Func<bool> TutorialReplay;
 
+        /// <summary>R1022: the lobby's guided tours again (NetworkHudView.Guide.cs - the lobby, the mode screen, the wait
+        /// tip); set by the lobby's HUD while it is up, false while it cannot just now. Null: the line is not shown.</summary>
+        public static Func<bool> LobbyGuideReplay;
+
         /// <summary>R1013: the play-log page (게임플레이 → 플레이 로그, Docs/Network/PLAY_LOGS.md) - set by the game's runtime
         /// while NetworkRuntime.TestRules is on; null: no page (a release build). Sending: who takes this PC's logs now;
         /// Taking: what this PC took during this run (while it collects); Folder: where they go.</summary>
@@ -431,6 +435,14 @@ namespace ChessFight.Game
                                 Refused = "지금은 시작할 수 없습니다. 로비에서 혼자이고 매칭 중이 아닐 때 다시 시도해 주세요.",
                                 Run = () => TutorialReplay != null && TutorialReplay(),
                             }, () => TutorialReplay != null),
+                            // R1022: the lobby's guided tours (the user 12-08: "튜토리얼 연장 (로비 화면에서 버튼들 설명 등)").
+                            ShownWhen(new Act
+                            {
+                                Label = "로비 안내 다시 보기", Button = "다시 보기",
+                                Desc = "로비와 게임 모드 선택 화면의 버튼 안내를 처음부터 다시 봅니다.",
+                                Refused = "지금은 볼 수 없습니다. 로비에서 매칭 중이 아닐 때 다시 시도해 주세요.",
+                                Run = () => LobbyGuideReplay != null && LobbyGuideReplay(),
+                            }, () => LobbyGuideReplay != null),
                         } },
                     } },
                 } },

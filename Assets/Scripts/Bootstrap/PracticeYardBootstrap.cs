@@ -32,6 +32,8 @@ namespace ChessFight.Game
         Func<bool> gate;
         float refreshAt;
         bool leaving, stoodDown;
+        // R1022: the arrival notice said (once, as the way in clears).
+        bool greeted;
 
         void Awake()
         {
@@ -99,7 +101,24 @@ namespace ChessFight.Game
             var mode = session.MatchMode ?? session.PartyMode;
             // R907 (user 11-28: "랜덤 매칭을 지워주고"): the card names the mode alone. R1007: the lobby's matching card at
             // the top, the mode (폰 러쉬 · 소드 파이트) in its pill, the gold tick once the match is found; no buttons (R909).
-            hud.ShowMatch(busy, mode != null ? Loc.T(mode.Name) : "", title, Clock(now), session.Started);
+            // R1022 (the user 12-08, the 12-07 playtest: "대기열 중 광장 들어가는 것에 대한 친절도"): a line under the card says
+            // the match takes this player along by itself and where to call it off; once found, that it is on its way.
+            string hint = session.Started ? Loc.T("곧 경기로 이동합니다")
+                        : Loc.T("상대를 찾으면 자동으로 경기로 이동합니다 · Esc 메뉴에서 매칭 취소");
+            hud.ShowMatch(busy, mode != null ? Loc.T(mode.Name) : "", title, Clock(now), session.Started, hint);
+            Greet(hud, busy);
+        }
+
+        // R1022: as the way in clears, one notice on what this visit is - the matching goes on (and a member that its
+        // leader brought it), or nothing for a visit without a matching.
+        void Greet(PracticeYardHud hud, bool busy)
+        {
+            if (greeted || SceneTransition.Busy || session.Started) return;
+            greeted = true;
+            if (!busy) return;
+            bool brought = session.Party != 0 && !session.IsLeader;
+            hud.Notice(brought ? Loc.T("파티장을 따라 연습장에 왔습니다 · 매칭은 계속됩니다")
+                               : Loc.T("매칭은 계속됩니다 · 연습장에서 놀며 기다리세요"), 6f);
         }
 
         // R908: each way out says which it was in the log (the user saw the yard left by itself).

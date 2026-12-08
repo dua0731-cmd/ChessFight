@@ -286,10 +286,11 @@ namespace ChessFight.Game
             BuildTabs();
             Dress();
             SetTab(LobbyTab.Play, true);
+            BuildGuide();   // R1022: the lobby's guided tours (NetworkHudView.Guide.cs), over everything else
             WireSounds();   // R738 (NetworkHudView.Sound.cs)
             // The chat (ChatBox, on the runtime) stays shut while the room-number
             // box or the mode screen is open.
-            ChatBox.Blocker = chatBlocker = () => IsTyping || Visible(codeModal) || ModeSelectOpen;
+            ChatBox.Blocker = chatBlocker = () => IsTyping || Visible(codeModal) || ModeSelectOpen || GuideOpen;
             // Start from a known state instead of trusting the stylesheet defaults,
             // so "is this panel open" is answerable before the first layout pass.
             foreach (var hidden in new[] { friendsPanel, detailsPanel, codeModal, modeSelect, toast, offline, busy, matchPanel, roomTools, testBots })
@@ -473,6 +474,7 @@ namespace ChessFight.Game
             // does not start a game. So are the name screen's (R85: Enter there
             // changes the name) and nothing here moves under a transition.
             bool covered = NameScreen.Showing || SceneTransition.Busy;
+            StepGuide(covered);   // R1022
             if (!ChatBox.KeysHeld && !covered) Shortcuts();
             FallbackClick(covered);
         }
@@ -488,6 +490,8 @@ namespace ChessFight.Game
                 if (LegacyKeys.Down(KeyCode.Escape)) { Close(codeModal); root.Focus(); }
                 return;
             }
+            // R1022: a guided tour up takes every key (NetworkHudView.Guide.cs).
+            if (guideTour != GuideTour.None) { GuideKeys(); return; }
             // Esc closes the settings window, else the topmost lobby window, else
             // opens the settings window (R64). It never calls off matching: the
             // entrance screen's "매칭 취소" is click only.
@@ -1400,6 +1404,7 @@ namespace ChessFight.Game
         void OnDestroy()
         {
             if (ChatBox.Blocker == chatBlocker) ChatBox.Blocker = null;
+            if (SettingsWindow.LobbyGuideReplay != null && SettingsWindow.LobbyGuideReplay.Target == (object)this) SettingsWindow.LobbyGuideReplay = null;
             ReleaseModeSelect();   // R1009: the blurred lobby's texture
             MatchRecords.Changed -= OnRecordsChanged;
             Rankings.Changed -= OnRankingsChanged;

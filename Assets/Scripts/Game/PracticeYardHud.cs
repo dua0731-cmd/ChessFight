@@ -47,7 +47,7 @@ namespace ChessFight.Game
         bool askOn;
         float askShown;
         int askCount;
-        Label title, clock, modePill, toastText, holdLabel, statusKicker, statusWords;
+        Label title, clock, modePill, toastText, holdLabel, statusKicker, statusWords, matchHint;
         VisualElement spinner, doneMark;
         bool matchShown, matchFound;
         float spin;
@@ -153,6 +153,13 @@ namespace ChessFight.Game
             Round(modePill, 9 * Lobby);
             modePill.style.unityTextAlign = TextAnchor.MiddleCenter;
             matchCard.style.display = DisplayStyle.None;
+            // R1022 (the user 12-08: "대기열 중 광장 들어가는 것에 대한 친절도"): under the card, one quiet line saying what
+            // happens to the waiting here - the match takes this player along by itself, Esc calls it off.
+            matchHint = Text(top, "", 15, Dim, false);
+            matchHint.style.marginTop = 8;
+            matchHint.style.unityTextAlign = TextAnchor.MiddleCenter;
+            matchHint.style.textShadow = new TextShadow { offset = new Vector2(0f, 1f), blurRadius = 4f, color = new Color(0f, 0f, 0f, .85f) };
+            matchHint.style.display = DisplayStyle.None;
 
             // Bottom middle, from the top down: the hold bar, the notice, the status card.
             var bottom = Layer(root);
@@ -248,12 +255,16 @@ namespace ChessFight.Game
 
         /// <summary>The matching card (the bootstrap, every refresh): hidden when shown is false. `modeText` is the mode's
         /// name in the pill (폰 러쉬, 소드 파이트; empty: no pill), `titleText` the line ("상대를 찾는 중"), `clockText` the
-        /// time under it; `found` puts the gold tick in the turning ring's place.</summary>
-        public void ShowMatch(bool shown, string modeText, string titleText, string clockText, bool found = false)
+        /// time under it; `found` puts the gold tick in the turning ring's place; `hintText` the line under the card (R1022).</summary>
+        public void ShowMatch(bool shown, string modeText, string titleText, string clockText, bool found = false, string hintText = null)
         {
             if (!built) return;
             matchShown = shown;
             matchCard.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            // R1022: the line under the card (none: hidden).
+            bool hinted = shown && !string.IsNullOrEmpty(hintText);
+            matchHint.style.display = hinted ? DisplayStyle.Flex : DisplayStyle.None;
+            if (hinted && matchHint.text != hintText) matchHint.text = hintText;
             if (!shown) return;
             title.text = titleText ?? "";
             clock.text = clockText ?? "";
