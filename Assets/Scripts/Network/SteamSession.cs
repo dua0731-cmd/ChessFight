@@ -314,7 +314,10 @@ namespace ChessFight.Network
         //      (rules bits 8-10 = 5). A v70 PC would draw another ending from the same seed.
         // v73 (R1021, 2026-12-07, main merges JY-ending-throne-hall): v72 with hallE1 - the last slot may draw hall E
         //      and "엔딩 맵" has it as its sixth choice. A v72 PC would draw another ending from the same seed.
-        public const string Protocol = "chessfight.dua0731.network.v73";
+        // v74 (R1025, 2026-12-08, user 12-07 2v2 test "정원 코스에서 배 교차로가 확실히 나올 수 있게"): the royal water
+        //      garden's neighbouring boat lanes run opposite ways (RoyalWaterGarden.RollBoatLanes). A v73 PC would roll
+        //      other boats from the same seed.
+        public const string Protocol = "chessfight.dua0731.network.v74";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

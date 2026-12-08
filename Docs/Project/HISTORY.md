@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-08 R1025 · 12-07 테스트 피드백 1 · 3 · 5 · 12: 쉬운 길을 걸어서 닿게(대연회장 무대 · 고미다락 · 등불지기 길, 마차뜰 고미다락 북쪽 경사로, `ReliefWay` 매단 길 · 사슬), 5초 예고(`SectionRelief.WarnSeconds`), 정원 이웃 배 반대 방향(프로토콜 v74), 단 위 낙사 상자는 위에서 떨어진 것만 · 나이트 표시는 낙사 자리 피함, 왈츠 카운트다운(`BanquetWaltzCoach`). 사용자 확인 전.
 - 2026-12-08 R1024 · 12-07 테스트 피드백 4 · 10 · 11(채팅): 친구 탭 · `/w` `/r` `/?` 명령어(Core `ChatCommands` · Bootstrap `ChatRouter`), 욕설 가리기 우회 막기(Core `ChatFilter`), 보낸 뒤 새 입력 칸(`FreshTextField`). Core 264 · 모의 세션 165 PASS, 사용자 확인 전.
 - 2026-12-08 R1023 · 12-07 테스트 피드백 8 · 9: 성수병 웅덩이 5초 · 쿨 10초 · 1개(`PawnRushSkillTiming.HolyWaterSeconds` · `water4Seconds` · 개선판 `WaterSeconds`), 방 생성 인원에서 관전석 빼기(`MatchFormat.RoomFit` · `LeastRoom`, 방을 만들 때 큰 파티 나눠 앉힘), Core 261 · 모의 세션 165 PASS, 사용자 확인 전
 - 2026-12-08 R1022 · 대기열 중 연습장 안내 · 로비 안내(튜토리얼 연장): `NetworkHudView.Guide.cs` 로비 9단계 · 모드 화면 6단계 · 매칭 중 연습장 한 장(처음 한 번, 설정 → 조작 → 튜토리얼 '로비 안내 다시 보기'), 매칭 중 연습장 카드 문구, 연습장 매칭 카드 밑 안내 줄 · 들어갈 때 알림, 번역 43줄. Game · Bootstrap 컴파일 · 모의 세션 164 · Core 261 PASS(고정 바이트 시험은 main과 같은 이유로 건너뜀), 사용자 확인 전.

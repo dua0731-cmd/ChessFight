@@ -616,8 +616,21 @@ namespace ChessFight.RagdollLab
             float top = jyJumpFrom.y + s.jyMarkAbove + 0.5f, bottom = jyJumpFrom.y - s.jyMarkBelow;
             if (!SolidRay(new Vector3(aim.x, top, aim.z), Vector3.down, top - bottom, out var hit)) return false;
             if (hit.normal.y < s.jyFloorNormal || hit.point.y > jyJumpFrom.y + s.jyMarkAbove) return false;
+            if (JyDeadly(hit.point)) return false;
             spot = hit.point;
             return true;
+        }
+
+        // R1025 (the 12-07 test: "대연회장에서 나이트 점프 스킬이 샹들리에 쪽 낙사지점과 겹쳐짐"): no mark where the dive ends a
+        // run - a floor inside a fall's kill box (KillVolume), or with one over it where the knight would stand.
+        static readonly Collider[] jyDeadlyHits = new Collider[16];
+
+        static bool JyDeadly(Vector3 floor)
+        {
+            int n = Physics.OverlapCapsuleNonAlloc(floor + Vector3.up * .15f, floor + Vector3.up * 2f, .3f, jyDeadlyHits, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+                if (jyDeadlyHits[i] != null && jyDeadlyHits[i].isTrigger && jyDeadlyHits[i].GetComponent<ChessFight.Gameplay.KillVolume>() != null) return true;
+            return false;
         }
 
         void JyBeginDive(PawnRushSkillParams s)

@@ -48,6 +48,8 @@ namespace ChessFight.PawnRush
     {
         public const string Garden = "Early_1-1_RoyalWaterGarden", Yard = "Early_1-2_RoyalCarriageYard", Hall = "Mid_2-1_GrandStairHall",
                             BanquetHall = "Mid_2-4_GrandBanquetHall";
+        // R1025: the carriage yard's loft's north edge in the section frame (SortingYardRules.LoftZ1 140.6 in the yard's own).
+        const float YardLoftNorth = 116.6f;
         const float Lift = .03f, Thick = .3f, RailHigh = 1f, RailThick = .16f, Overlap = .35f;
 
         // Which sides of a span are railed, seen walking along its line: the left, the right, both.
@@ -64,7 +66,18 @@ namespace ChessFight.PawnRush
             public int Sides;
             public bool Capped;
 
+            // R1025: hung from the ceiling on chains (no trestles to what is under it): a way over moving things - the
+            // banquet hall's dancers, its fountain - or over another way. See ReliefWay.Look's Timber.
+            public bool Hung;
+
             public bool Rails => Sides != NoRails;
+
+            public Stretch Hanging()
+            {
+                var copy = this;
+                copy.Hung = true;
+                return copy;
+            }
 
             public Stretch(string name, float width, bool rails, params Vector3[] line)
             {
@@ -72,6 +85,7 @@ namespace ChessFight.PawnRush
                 Width = width;
                 Sides = rails ? BothRails : NoRails;
                 Capped = false;
+                Hung = false;
                 Line = line;
             }
 
@@ -81,6 +95,7 @@ namespace ChessFight.PawnRush
                 Width = width;
                 Sides = sides;
                 Capped = capped;
+                Hung = false;
                 Line = line;
             }
         }
@@ -106,7 +121,14 @@ namespace ChessFight.PawnRush
                         new Stretch("Mill planks E", 3.2f, false, V(4.6f, 0f, 63.6f), V(4.6f, 0f, 68.4f)),
                         // Up onto the loft (2.4 m), across it, and on over the loading bay and the pond to the
                         // cliff's landing (8 m).
-                        new Stretch("Warehouse ramp", 3.2f, true, V(0f, 0f, 101.4f), V(0f, 2.4f, 113.5f), V(0f, 2.4f, 116.5f), V(0f, 8f, 141.9f)),
+                        // R1025 (the 12-07 test: "코스 중간에 있던 유저는 이용 못하는 구간이 있음"; R957's plan §1-4): it was
+                        // one railed line, so nobody on the loft's deck nor on the floor north of it (CP3's apron) could
+                        // get onto it. Now it is open where it lies on the loft, and a ramp comes up onto the loft from the
+                        // floor north of it, west of the middle.
+                        new Stretch("Warehouse ramp", 3.2f, true, V(0f, 0f, 101.4f), V(0f, 2.4f, 113.5f)),
+                        new Stretch("Loft crossing", 3.2f, false, V(0f, 2.4f, 113.5f), V(0f, 2.4f, 116.5f)),
+                        new Stretch("Cliff ramp", 3.2f, true, V(0f, 2.4f, 116.5f), V(0f, 8f, 141.9f)),
+                        new Stretch("Loft north ramp", 3f, true, V(-7f, 0f, YardLoftNorth + 2.4f * 4.3315f), V(-7f, 2.4f, YardLoftNorth)),
                     };
                 case Hall:
                     return new[]
@@ -147,7 +169,7 @@ namespace ChessFight.PawnRush
                 group.transform.SetParent(root.transform, false);
                 for (int i = 0; i + 1 < stretch.Line.Length; i++)
                     Span(group.transform, "Span " + (i + 1), stretch.Line[i] + Vector3.up * Lift, stretch.Line[i + 1] + Vector3.up * Lift, stretch.Width,
-                         stretch.Sides, stretch.Capped && i + 2 == stretch.Line.Length, look);
+                         stretch.Sides, stretch.Capped && i + 2 == stretch.Line.Length, look, stretch.Hung);
             }
             return plan.Length;
         }
@@ -172,7 +194,7 @@ namespace ChessFight.PawnRush
 
         // One straight piece from a to b (its top's middle line), a little longer either end so that pieces meeting
         // at a bend leave no wedge open.
-        static GameObject Span(Transform parent, string name, Vector3 a, Vector3 b, float width, int sides, bool capped, Look look)
+        static GameObject Span(Transform parent, string name, Vector3 a, Vector3 b, float width, int sides, bool capped, Look look, bool hung = false)
         {
             Vector3 along = b - a;
             float length = along.magnitude;
@@ -185,7 +207,7 @@ namespace ChessFight.PawnRush
             bool sloped = Mathf.Abs(b.y - a.y) > .01f;
             float full = length + Overlap * 2f;
             // What is drawn first: its piers and legs look for the floor under them, and must not find this deck.
-            Dress(piece.transform, look, width, full, sides, !sloped);
+            Dress(piece.transform, look, width, full, sides, !sloped, hung);
             Solid(piece.transform, "Deck", new Vector3(0f, -Thick * .5f, 0f), new Vector3(width, Thick, full), true, sloped);
             float side = width * .5f - RailThick * .5f;
             if ((sides & LeftRail) != 0) Solid(piece.transform, "Rail L", new Vector3(-side, RailHigh * .5f, 0f), new Vector3(RailThick, RailHigh, full), false, false);

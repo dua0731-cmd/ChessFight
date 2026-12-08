@@ -26,9 +26,22 @@ namespace ChessFight.PawnRush
     // all hold, the fallen ones are wound up, and their swings die down - the stair comes up under the last pair).
     // The waiters, the waltz, the curtain and the fountain go on as they were: nothing of the easy way meets them.
     //
-    // Whoever is past the gallery when the relief comes - on the stage, the buffet, the loft, a candle beam - has no
-    // gangway of its own: the checkpoints from the gallery's to the last candle beam's are moved to the foot of the
-    // king's stair, so a fall or a respawn from any of them comes back there (the plan's rule 5).
+    // Whoever is past the gallery when the relief comes - on the stage, the buffet, the loft, a candle beam - had no
+    // gangway of its own (R960): only a fall brought one back, to the foot of the king's stair, where the checkpoints from
+    // the gallery's to the last candle beam's are moved. R1025 (the 12-07 2 vs 2 test: "쉬운길 코스 열릴 때 전 구간에서
+    // 사용 가능하게끔(현재 코스 중간에 있던 유저는 이용 못하는 구간이 있음.. like 대연회장)"; the user chose to lay more ways
+    // to walk, not to move anyone): from every floor past the gallery a way is walked to the balcony -
+    //
+    //   buffet -> stage        a level gangway along the west wall, over the orchestra pit (7.4 m)
+    //   stage -> loft          the stage stair: up the stage behind the curtain (which stops open), a landing over
+    //                          the pit's north end, and back south along the west wall over the stage, the pit, the
+    //                          buffet and the fountain to the loft's west end (7.4 -> 20 m)
+    //   loft -> balcony        the lamplighters' walk between the two lines of chandeliers (which hang still): over
+    //                          the loft's rail, across the candle beams, onto the great chandelier, round its column,
+    //                          on over the last beam and the king's stair and down onto the balcony (20 -> 16 m)
+    //
+    // Everything over the pit, the dance floor or another way hangs from the ceiling on chains (Stretch.Hung). The
+    // checkpoints stay moved to the king's stair: a fall still comes back there.
     //
     // Nothing is sent: every PC does this when it gives the relief, as the rest of it.
     public static partial class GrandBanquetHallBuilder
@@ -58,6 +71,25 @@ namespace ChessFight.PawnRush
         // Where the checkpoints past the gallery send a pawn back to: the gallery east of the stair's foot, facing it.
         public static Vector3 EasyRespawn => new Vector3(EasyStairFootX + 2f, DaisY, EasyStairZ);
 
+        // R1025: the ways back from past the gallery (see the top). x of their lines; the stage stair's foot on the stage,
+        // its landing's line, and the lamplighters' walk's peak over the loft's middle rail (that rail's top is LoftY + 1.1;
+        // the walk is 13 degrees up to it from LoftStileZ).
+        public const float WestWalkX = -27.2f, StageStairX = -27.2f, StageStairBackX = -29.95f, StageStairFootZ = 39f, StageLandingZ = 51f,
+                           EasyWestWide = 2.6f, StageStairBackWide = 2.5f, LampWalkWide = 2.4f, LoftStileZ = .9f, LoftStileTopZ = 6.2f;
+        public const string EasyBuffetName = "Buffet gangway", EasyStageStairName = "Stage stair", EasyStageLandingName = "Stage stair landing",
+                            EasyStageBackName = "Stage stair back", EasyLoftStileName = "Loft stile", EasyLampWalkName = "Lamplighters' walk",
+                            EasyLampWalkNorthName = "Lamplighters' walk north";
+        // The stage stair's turn: 13 degrees up from its foot to the landing (along +z), and back (along -z) up to the loft.
+        public static float StageLandingY => StageY + (StageLandingZ - 1.3f - StageStairFootZ) / EasyRun;
+        public static float StageBackTopZ => StageLandingZ - 1.3f - (LoftY - StageLandingY) * EasyRun;
+        public static float LoftStileTopY => LoftY + (LoftStileTopZ - LoftStileZ) / EasyRun;
+        // Over the king's stair the walk stays this high (its deck's underside 2.2 m over the stair's top), from
+        // LampHighZ0 to LampHighZ1, and then comes down 13 degrees onto the balcony.
+        public const float LampHigh = BalconyY + 2.3f;
+        public static float LampHighZ0 => EasyStairZ - EasyStairWide * .5f - 1.5f;
+        public static float LampHighZ1 => BalconyZ0 + .3f;
+        public static float LampDownZ => LampHighZ1 + (LampHigh - BalconyY) * EasyRun;
+
         // The easy way's stretches (ReliefWay.Plan): lines on the floors they join, section frame.
         public static ReliefWay.Stretch[] EasyWay() => new[]
         {
@@ -70,6 +102,28 @@ namespace ChessFight.PawnRush
             // Railed on its south side only (the balcony's front is its north side) and shut at its west end.
             new ReliefWay.Stretch(EasyLandingName, EasyStairWide, ReliefWay.LeftRail, true,
                 V(EasyStairTopX, BalconyY, EasyStairZ), V(EasyStairTopX - EasyLandingLong, BalconyY, EasyStairZ)),
+            // R1025: buffet -> stage, level over the pit along the west wall (the basses stand at x -23.95).
+            new ReliefWay.Stretch(EasyBuffetName, EasyWestWide, true, V(WestWalkX, BuffetY, BuffetZ1 - .4f), V(WestWalkX, StageY, StageZ0 + .4f)),
+            // Stage -> loft: up the stage behind the curtain, a landing over the pit's north end (railed on its north side,
+            // shut at its east end; the west end against the hall's wall), back south up to the loft's west end.
+            new ReliefWay.Stretch(EasyStageStairName, EasyWestWide, true, V(StageStairX, StageY, StageStairFootZ), V(StageStairX, StageLandingY, StageLandingZ - 1.3f)),
+            new ReliefWay.Stretch(EasyStageLandingName, EasyWestWide, ReliefWay.LeftRail, true,
+                V(HallX0 + .05f, StageLandingY, StageLandingZ), V(StageStairX + EasyWestWide * .5f - .35f, StageLandingY, StageLandingZ)).Hanging(),
+            new ReliefWay.Stretch(EasyStageBackName, StageStairBackWide, true,
+                V(StageStairBackX, StageLandingY, StageLandingZ - 1.3f), V(StageStairBackX, LoftY, StageBackTopZ)).Hanging(),
+            // Loft -> balcony: the stile up from the loft's floor (open at its low end, where it is stepped onto), then the
+            // walk over the loft's middle rail and on between the lines of chandeliers to the great chandelier ...
+            new ReliefWay.Stretch(EasyLoftStileName, LampWalkWide, false, V(0f, LoftY, LoftStileZ), V(0f, LoftY + (3.5f - LoftStileZ) / EasyRun, 3.5f)),
+            new ReliefWay.Stretch(EasyLampWalkName, LampWalkWide, true,
+                V(0f, LoftY + (3.5f - LoftStileZ) / EasyRun, 3.5f), V(0f, LoftStileTopY, LoftStileTopZ),
+                V(0f, BeamY(0), BeamZ(0) - BeamW * .5f), V(0f, BeamY(0), BeamZ(0) + BeamW * .5f),
+                V(0f, BeamY(1), BeamZ(1) - BeamW * .5f), V(0f, BeamY(1), BeamZ(1) + BeamW * .5f),
+                V(0f, GreatY, GreatZ - GreatR)).Hanging(),
+            // ... and from its north rim (round its column on its dish) over the last beam, up over the king's stair and
+            // down onto the balcony.
+            new ReliefWay.Stretch(EasyLampWalkNorthName, LampWalkWide, true,
+                V(0f, GreatY, GreatZ + GreatR), V(0f, BeamY(3), BeamZ(3) - BeamW * .5f), V(0f, BeamY(3), BeamZ(3) + BeamW * .5f),
+                V(0f, LampHigh, LampHighZ0), V(0f, LampHigh, LampHighZ1), V(0f, BalconyY, LampDownZ)).Hanging(),
         };
 
         // The line a pawn walks from the doorway to the exit once the relief is given and the east lift stands at the
@@ -94,6 +148,12 @@ namespace ChessFight.PawnRush
             foreach (var trick in section.GetComponentsInChildren<TableclothTrick>(true))
             {
                 trick.Relieve();
+                stopped++;
+            }
+            // R1025: the stage curtain opens and stays open (the stage stair's foot is behind it).
+            foreach (var pleat in section.GetComponentsInChildren<CurtainPleat>(true))
+            {
+                pleat.Relieve();
                 stopped++;
             }
             // Both lifts go up and stay; the east one's platter is the table gangway's last step.

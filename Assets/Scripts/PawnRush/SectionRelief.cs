@@ -37,6 +37,10 @@ namespace ChessFight.PawnRush
     // more is sent; a thing switched off is its object made inactive.
     public static class SectionRelief
     {
+        // R1025 (the 12-07 test: "나올 때 예고 후 나오기"): how long every screen is told before the easy way opens
+        // (MiniGameSection.Rules, SectionReliefNotice.Warn) - time to step off where a deck will lie.
+        public const float WarnSeconds = 5f;
+
         static readonly HashSet<PawnRushSection> done = new HashSet<PawnRushSection>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -130,18 +134,35 @@ namespace ChessFight.PawnRush
     {
         const float Seconds = 6f;
         static SectionReliefNotice current;
-        string line = "";
+        string line = "", warnName = "";
         float until = -1f;
+        double warnAt = -1;
 
-        public static void Show(string sectionName)
+        static SectionReliefNotice Current()
         {
             if (current == null)
             {
                 var go = new GameObject("Section relief notice");
                 current = go.AddComponent<SectionReliefNotice>();
             }
-            current.line = Loc.F("{0} · 쉬운 길이 열리고 장애물이 꺼졌습니다", Loc.T(sectionName));
-            current.until = Time.unscaledTime + Seconds;
+            return current;
+        }
+
+        public static void Show(string sectionName)
+        {
+            var c = Current();
+            c.warnAt = -1;
+            c.line = Loc.F("{0} · 쉬운 길이 열리고 장애물이 꺼졌습니다", Loc.T(sectionName));
+            c.until = Time.unscaledTime + Seconds;
+        }
+
+        // R1025: before it opens - "N초 뒤 쉬운 길이 열립니다" counting down to `at` on the obstacle clock (Show takes over).
+        public static void Warn(string sectionName, double at)
+        {
+            var c = Current();
+            c.warnName = sectionName;
+            c.warnAt = at;
+            c.until = Time.unscaledTime + (float)System.Math.Max(0.0, at - ObstacleClock.Now) + 1f;
         }
 
         // R1010 (the Pawn Rush HUD canvas "A안 3차"): the lobby's glass box, as wide as its words, under the standings
@@ -151,6 +172,12 @@ namespace ChessFight.PawnRush
             if (Event.current.type != EventType.Repaint || Time.unscaledTime > until || LoadingScreenView.Showing) return;
             float s = HudGlass.Scale;
             float left = until - Time.unscaledTime, alpha = Mathf.Clamp01(left / .6f) * Mathf.Clamp01((Seconds - left) / .3f);
+            if (warnAt >= 0)
+            {
+                int seconds = Mathf.Max(1, Mathf.CeilToInt((float)(warnAt - ObstacleClock.Now)));
+                line = Loc.F("{0} · {1}초 뒤 쉬운 길이 열립니다", Loc.T(warnName), seconds);
+                alpha = 1f;
+            }
             float size = 16f * s, need = HudGlass.Width(line, HudGlass.Body, size, true) + 48f * s;
             float width = Mathf.Min(need, Screen.width - 16f), h = 36f * s;
             if (need > width) size *= width / need;

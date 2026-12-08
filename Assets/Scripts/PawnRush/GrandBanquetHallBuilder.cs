@@ -467,6 +467,8 @@ namespace ChessFight.PawnRush
                 YardKit.Box(c, "BH joined arms", V(0f, StageY - .5f, 0f), V(2f * p - 2.2f, .4f, .4f), Figure, YardKit.Solid.None);
                 c.gameObject.AddComponent<WaltzCouple>().Configure(i);
             }
+            // R1025: the countdown line for this PC's pawn at the boarding opening and on a queen (BanquetWaltzCoach).
+            Root(b, "BH waltz coach", Vector3.zero).gameObject.AddComponent<BanquetWaltzCoach>();
         }
 
         // ------------------------------------------------------------------ 5. the stage, the curtain, the orchestra pit

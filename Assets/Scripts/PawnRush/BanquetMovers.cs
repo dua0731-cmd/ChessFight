@@ -252,8 +252,26 @@ namespace ChessFight.PawnRush
         public float ShutSeconds => shut;
         public float CycleAt(double time)
         {
-            double u = (time - delay) % Period;
+            double u = (Math.Min(time, hold) - delay) % Period;
             return (float)(u < 0.0 ? u + Period : u);
+        }
+
+        // R1025 (the section's relief, GrandBanquetHallBuilder.Relieve - its easy way goes up the stage behind the curtain):
+        // the curtain goes on to open and stays open - its clock stops at the start of its open hold (now, if it is
+        // open), like a cloche lift's. Each PC stops its own when it gives the relief.
+        double hold = double.PositiveInfinity;
+
+        public bool Relieved => !double.IsPositiveInfinity(hold);
+
+        public void Relieve()
+        {
+            if (Relieved) return;
+            double now = ObstacleClock.Now + phase;
+            float u = CycleAt(now), openFrom = shut + opening, openTo = openFrom + open;
+            if (u >= openFrom && u < openTo) { hold = now; return; }
+            double wait = openFrom - u;
+            if (wait < 0.0) wait += Period;
+            hold = now + wait;
         }
 
         public void Configure(float travelMetres, float shutSeconds, float openingSeconds, float openSeconds, float closingSeconds,
@@ -270,7 +288,7 @@ namespace ChessFight.PawnRush
         // 0 shut .. 1 open.
         public float Open(double time)
         {
-            double period = Period, u = (time - delay) % period;
+            double period = Period, u = (Math.Min(time, hold) - delay) % period;
             if (u < 0.0) u += period;
             float t = (float)u;
             if (t < shut) return 0f;

@@ -515,7 +515,7 @@ public static class NetworkCoreTests
                     Check(GrandStairHallRules.WingOpen(0, 6, seed) && GrandStairHallRules.WingOpen(1, 6, seed), "six a side: both");
                 }
                 Check(seen.Count == 2, "west and east both come up"); });
-            Test("Royal water garden boats: lanes from the seed, both ways, 24 m apart, sunk while they wrap, a wrap a cut (R531)", () => {
+            Test("Royal water garden boats: lanes from the seed, neighbours opposite ways (R1025), 24 m apart, sunk while they wrap, a wrap a cut (R531)", () => {
                 var speeds = new HashSet<double>(RoyalWaterGardenRules.Speeds);
                 var dirs = new int[2];
                 for (int seed = 1; seed <= 500; seed++)
@@ -532,6 +532,30 @@ public static class NetworkCoreTests
                         dirs[l.Dir > 0 ? 0 : 1]++;
                     }
                     Check(east && west, "both ways, seed " + seed);
+                    // R1025: neighbouring lanes run opposite ways, so a boat of the next lane comes alongside within 6 s,
+                    // wherever the boats were rolled (the 12-07 test: same way, same speed - they never met).
+                    for (int i = 0; i + 1 < lanes.Length; i++)
+                    {
+                        Check(lanes[i].Dir == -lanes[i + 1].Dir, "neighbours opposite ways, seed " + seed);
+                        Check(RoyalWaterGardenRules.NeighbourWait(lanes[i], lanes[i + 1]) <= 6.0 + 1e-9, "next boat level within 6 s");
+                        if (seed > 40) continue;
+                        // From any moment, boat 0 of this lane has a boat of the next lane 2 m or more alongside within 6 s.
+                        for (double t0 = 0; t0 < 30; t0 += .37)
+                        {
+                            bool met = false;
+                            for (double t = t0; t <= t0 + 6.0 && !met; t += .02)
+                            {
+                                double x = RoyalWaterGardenRules.BoatX(lanes[i], 0, t);
+                                for (int k = 0; k < RoyalWaterGardenRules.BoatsPerLane; k++)
+                                {
+                                    double d = Math.Abs(RoyalWaterGardenRules.BoatX(lanes[i + 1], k, t) - x);
+                                    d = Math.Min(d, RoyalWaterGardenRules.Loop - d);
+                                    met |= d <= RoyalWaterGardenRules.BoatLength - 2.0;
+                                }
+                            }
+                            Check(met, "alongside within 6 s, seed " + seed + " lanes " + i + "/" + (i + 1) + " from " + t0);
+                        }
+                    }
                     var again = RoyalWaterGardenRules.RollBoatLanes(seed);
                     for (int i = 0; i < lanes.Length; i++)
                         Check(again[i].Dir == lanes[i].Dir && again[i].Speed == lanes[i].Speed && again[i].Offset == lanes[i].Offset, "same seed, same lanes");

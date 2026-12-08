@@ -27,6 +27,9 @@ namespace ChessFight.PawnRush
         double firstClearAt = -1;
         int firstTeam = -1;
         bool relieved;
+        // R1025: when this PC gives the section before this room its relief - SectionRelief.WarnSeconds after it saw it
+        // earned, the notice counting down meanwhile (below 0: not yet earned).
+        double reliefAt = -1;
         // For this PC's team: seconds until its gate opens by itself (option 4), below 0 for no such wait.
         float gateOpensIn = -1f;
         // R704, option 3: the pads before the two gates, and for this PC's team how many of its players stand on its
@@ -49,6 +52,7 @@ namespace ChessFight.PawnRush
                 firstClearAt = -1;
                 firstTeam = -1;
                 relieved = false;
+                reliefAt = -1;
                 gateOpensIn = -1f;
                 return;
             }
@@ -74,8 +78,18 @@ namespace ChessFight.PawnRush
 
             if (!relieved && rules.Relief != PawnRushRules.ReliefOff && (rules.Relief == PawnRushRules.ReliefFirst || (doneA && doneB)))
             {
-                relieved = true;
-                SectionRelief.Apply(SectionBefore());
+                // R1025 (the 12-07 test: "나올 때 예고 후 나오기"): said on every screen first, then given.
+                var before = SectionBefore();
+                if (reliefAt < 0)
+                {
+                    reliefAt = ObstacleClock.Now + SectionRelief.WarnSeconds;
+                    SectionReliefNotice.Warn(before != null ? before.DisplayName : "", reliefAt);
+                }
+                if (ObstacleClock.Now >= reliefAt)
+                {
+                    relieved = true;
+                    SectionRelief.Apply(before);
+                }
             }
         }
 

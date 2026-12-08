@@ -99,7 +99,7 @@ namespace ChessFight.PawnRush
 
         // Dresses one span (its frame: x across, y off the deck, z along, the origin the middle of its top's line).
         // `full` is the span's length with the overlaps at its ends; `sides` which of its sides are railed.
-        static void Dress(Transform span, Look look, float width, float full, int sides, bool level)
+        static void Dress(Transform span, Look look, float width, float full, int sides, bool level, bool hung = false)
         {
             var art = new GameObject("Look").transform;
             art.SetParent(span, false);
@@ -108,7 +108,7 @@ namespace ChessFight.PawnRush
             switch (look.Style)
             {
                 case Style.Stone: Stone(art, look, width, full, sides, level, up); break;
-                case Style.Timber: Timber(art, look, width, full, sides, up); break;
+                case Style.Timber: Timber(art, look, width, full, sides, up, hung); break;
                 case Style.Marble: Marble(art, look, width, full, sides, up); break;
                 default:
                     Piece(art, "Deck", new Vector3(0f, -Thick * .5f, 0f), new Vector3(width, Thick, full), look.Deck, 2f);
@@ -174,7 +174,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the yard: a timber gangway
 
-        static void Timber(Transform art, Look look, float width, float full, int sides, Quaternion up)
+        static void Timber(Transform art, Look look, float width, float full, int sides, Quaternion up, bool hung)
         {
             const float Plank = .32f, Gap = .02f, PostEvery = 2f, LegEvery = 3.2f;
             int planks = Mathf.Max(1, Mathf.RoundToInt(full / (Plank + Gap)));
@@ -212,25 +212,66 @@ namespace ChessFight.PawnRush
             }
             if (sides == NoRails) return;
             // Trestles: a pair of legs to whatever is under them, a beam across their heads, another half way down
-            // a tall pair.
+            // a tall pair. R1025: a leg only to something within LegReach (it drew a leg LegReach long into the air
+            // over nothing); a span with no leg - hung (Stretch.Hung), or with nothing under it - hangs from the ceiling
+            // on a chain from each rail, as the banquet hall's candle beams do.
             int bents = Mathf.Max(2, Mathf.RoundToInt(full / LegEvery) + 1);
             for (int i = 0; i < bents; i++)
             {
                 float z = Mathf.Lerp(-full * .5f + .4f, full * .5f - .4f, (float)i / (bents - 1));
                 var bent = Holder(art, "Trestle", new Vector3(0f, -.33f, z), up);
                 float tallest = 0f;
+                bool under = false;
                 for (int s = -1; s <= 1; s += 2)
                 {
+                    if (hung) break;
                     float x = s * (width * .5f - .32f);
-                    float deep = Depth(bent.TransformPoint(new Vector3(x, 0f, 0f)), 14f);
+                    float deep = Depth(bent.TransformPoint(new Vector3(x, 0f, 0f)), LegReach);
+                    if (deep >= LegReach) continue;
+                    under = true;
                     if (deep < .35f) continue;
                     tallest = Mathf.Max(tallest, deep);
                     Piece(bent, "Leg", new Vector3(x, -deep * .5f, 0f), new Vector3(.2f, deep, .2f), look.Trim, 1.6f);
                 }
-                if (tallest < .35f) continue;
+                if (tallest < .35f)
+                {
+                    if (hung || !under) Chains(bent, look, width, sides);
+                    continue;
+                }
                 Piece(bent, "Head beam", new Vector3(0f, -.09f, 0f), new Vector3(width + .1f, .18f, .2f), look.Trim, 1.6f);
                 if (tallest > 2.6f) Piece(bent, "Tie beam", new Vector3(0f, -tallest * .5f, 0f), new Vector3(width - .3f, .14f, .14f), look.Trim, 1.6f);
             }
+        }
+
+        const float LegReach = 14f, ChainReach = 30f;
+
+        // R1025: a chain from the top of each rail (the bent's frame: upright, its origin 0.33 m under the deck's top) up to
+        // whatever is over it within ChainReach - the hall's ceiling; none where nothing is.
+        static void Chains(Transform bent, Look look, float width, int sides)
+        {
+            for (int s = -1; s <= 1; s += 2)
+            {
+                if (!Railed(sides, s)) continue;
+                float x = s * (width * .5f - .09f), from = 1.5f;   // over the rails (a neighbour's too)
+                float high = Height(bent.TransformPoint(new Vector3(x, from, 0f)), ChainReach);
+                if (high >= ChainReach) continue;
+                float bottom = 1.38f, top = from + high;
+                Piece(bent, "Chain", new Vector3(x, (bottom + top) * .5f, 0f), new Vector3(.07f, top - bottom, .07f), look.Gold, 1f);
+            }
+        }
+
+        // How far up from a point the first solid thing is (as Depth, up), `most` for nothing.
+        static float Height(Vector3 from, float most)
+        {
+            float best = most;
+            foreach (var hit in Physics.RaycastAll(from, Vector3.up, most, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var body = hit.collider.attachedRigidbody;
+                if (body != null && !body.isKinematic) continue;
+                if (hit.collider.GetComponentInParent<ICharacterDriver>() != null) continue;
+                if (hit.distance < best) best = hit.distance;
+            }
+            return best;
         }
 
         // ------------------------------------------------------------------ the hall: a marble gallery

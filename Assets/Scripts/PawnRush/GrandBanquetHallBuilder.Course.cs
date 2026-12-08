@@ -73,7 +73,9 @@ namespace ChessFight.PawnRush
             // R817: a fall from the second line of ropes over the dais would land on its gallery (7.4 m: no fall by the 8 m
             // rule) and undo the waltz. A thin box 2.6 - 3.2 m over the gallery under the ropes: over a walker's head
             // (a jump reaches about 2.3 m), under a hanging pawn's feet at the bottom of its swing (about 4 m).
-            b.Trigger<KillVolume>("BH kill volume (falls onto the dais)", V(-BalconyX, DaisY + 2.6f, DaisZ - .5f), V(BalconyX, DaisY + 3.2f, BalconyZ0 - .05f));
+            // R1025: only falls from a floor above it - a knight's jump & stomp from the gallery rose 3 m into it and died.
+            b.Trigger<KillVolume>("BH kill volume (falls onto the dais)", V(-BalconyX, DaisY + 2.6f, DaisZ - .5f), V(BalconyX, DaisY + 3.2f, BalconyZ0 - .05f))
+             .CatchOnlyFallsFromAbove();
             b.Trigger<KillVolume>("BH kill volume (far below)", V(-60f, -14f, -20f), V(60f, -12f, HallZ1 + 30f));
         }
 
