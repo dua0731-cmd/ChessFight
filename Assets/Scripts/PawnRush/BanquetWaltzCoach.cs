@@ -9,7 +9,7 @@ namespace ChessFight.PawnRush
     // R1025 (user 12-07 2v2 test: "대연회장 왈츠가 너무 불친절함"): a line of help for this PC's own pawn at the waltz.
     // At the boarding opening in the dais balustrade it counts down to the next queen standing still there and says
     // "now" while the green lamps are lit; on a queen's shoulders it counts down to the moment *that* queen stands still
-    // in front of the stage (the ride is up to one lap, ~48 s) and says "now" while the stage lamps are lit.
+    // in front of the stage (8.4 s from the dais; a lap, 48 s, if that stop is missed) and says "now" while the stage lamps are lit.
     // Read-only: it looks at the same clock as the couples (BanquetWaltz) and draws nothing in the world.
     public sealed class BanquetWaltzCoach : MonoBehaviour
     {
