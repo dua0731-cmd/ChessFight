@@ -14,7 +14,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (2026-12-01 ~)
 
-> **R1044 · 2026-12-09 · 팀 QA 목록 13 ~ 24 (코드 · USS · 번역 · 문서, 브랜치 `claude/project-thread-hg2kun` + PR — 팀 QA 목록(성한님이 하다 멈춘 일을 이어서, 8시 회의 빌드용), 사용자 Unity · Steam 확인 전, 프로토콜 v79 → **v80**):**
+> **R1045 · 2026-12-09 · 팀 QA 목록 13 ~ 24 (코드 · USS · 번역 · 문서, 브랜치 `claude/project-thread-hg2kun` + PR — 팀 QA 목록(성한님이 하다 멈춘 일을 이어서, 8시 회의 빌드용), 사용자 Unity · Steam 확인 전, 프로토콜 v79 → **v80**):**
 > - **13 도감:** 오른쪽 패널의 능력치 · 폰 러쉬 · 소드 파이트 부분을 잘리는 칸(`cx-scroll`)에 넣고 마우스 휠로 내림(`NetworkHudView.Tabs.cs` `CodexScrollTo`, 오른쪽 얇은 금색 막대, 기물을 바꾸면 맨 위로), '내 기록' 단추는 패널 바닥에 그대로. 태그(질주 가능 · 면역)는 높이 22 px · 가운데 정렬 · 줄바꿈 없음.
 > - **14 로고:** `Menu/LobbyLogo.png`(304 × 213)가 '2의 거듭제곱으로 늘이기'(nPOTScale 1)로 256 × 256이 돼 찌그러졌음 → .meta `nPOTScale: 0`.
 > - **15 파티 · 친구 창:** `.flat-card.a-panel` · `.fc-window` 바탕 0.84 반투명 → 불투명.
@@ -26,7 +26,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **22 BGM:** 로비 음악이 매칭 중 · 방 안에서도 계속(`LobbyBootstrap` `hold = () => false`); 입장 화면 자기 음악이 나오거나 경기 씬으로 가면 꺼짐(그대로).
 > - **23 개발자 박스:** 온라인 경기 오른쪽 위 `SectionPlaytest` 상자(팀 · 구간 · 판 구성 · 치트 키)는 편집기에서만.
 > - **24 스태미나 바:** 스킬 시스템 경기(SkillTree)가 R1010 새 막대 대신 옛 원형 링을 보였음 → 경기는 늘 `MatchStaminaBar`, 링은 오프라인 시험에만.
-> - **검사:** 런타임 어셈블리 Roslyn 컴파일 PASS(이 컨테이너는 Unity 6 API 몇 개(FilterFunction · backgroundSize · RenderRequest · RenderingLayerMask · parseEscapeSequences)를 사본에서 지우고 돌림 — 모두 이전부터 있던 것, 편집기 도구는 이전 오류만), 모의 세션 171 PASS, Core는 고정 바이트 시험 R297 [3]에서 멈춤(main에서 이미 실패). 경계 검사 · ObstacleClock 검사의 FAIL도 main에서 이미 남. **아무도 화면으로 보지 않음** → [VALIDATION R1044](Docs/Network/VALIDATION.md). 다음 빈 번호 **R1045**.
+> - **검사:** 런타임 어셈블리 Roslyn 컴파일 PASS(이 컨테이너는 Unity 6 API 몇 개(FilterFunction · backgroundSize · RenderRequest · RenderingLayerMask · parseEscapeSequences)를 사본에서 지우고 돌림 — 모두 이전부터 있던 것, 편집기 도구는 이전 오류만), 모의 세션 171 PASS, Core는 고정 바이트 시험 R297 [3]에서 멈춤(main에서 이미 실패). 경계 검사 · ObstacleClock 검사의 FAIL도 main에서 이미 남. **아무도 화면으로 보지 않음** → [VALIDATION R1045](Docs/Network/VALIDATION.md). 다음 빈 번호 **R1046**.
+> **R1044 · 2026-12-09 · 소드 파이트 궁극기 동안 경기 음악이 자연스럽게 빠졌다가 돌아옴 (코드 · 문서, 커밋 안 함(사용자 지시 11-04), 사용자 Unity · Steam 확인 전, 프로토콜 v79 그대로):** 사용자 "소드 파이트 궁극기 쓸 때 자연스럽게 꺼지게 해주고 자연스럽게 다시 나오게 해줘" — '꺼지는 것'을 **경기 음악**으로 읽음(폰 러쉬는 궁극기 때 `MusicDuck`으로 음악을 낮추는데 `SwordFightMusic`은 그걸 안 봐서 소드 파이트 궁극기 내내 음악이 그대로였다). **고침(`Game/SwordFightMusic.cs` 한 파일):** 이 화면에 궁극기 쇼가 하나라도 돌면(누구의 것이든 — `PawnRushSkillFx.UltScreen`이 `MusicDuck.Level`을 1 밑으로 둠) 음악이 0.9초에 걸쳐 저역 필터(입장 → 경기 넘김의 그 필터, 22 kHz → 500 Hz)로 닫히며 사라지고, 쇼가 끝나면 2.4초에 걸쳐 필터가 열리며 돌아옴(크기 곡선 = 진행도², 데시벨로 고른 페이드에 가까움). 반복 음악은 밑에서 계속 돌아 박자 그대로 돌아옴. 실시간(슬로 모션 무관), 로컬 소리라 프로토콜 그대로, 폰 러쉬 · 스킬 시험장(경기 음악 없음)은 그대로. 숫자는 `UltOut` · `UltBack`. **검사:** `Test-NetworkCompile.ps1` 전 어셈블리 PASS. 귀로 들은 사람 없음 → 사용자가 Unity에서 궁극기를 써 보고 빠지는 · 돌아오는 빠르기를 판단. 문서: [PAWN_RUSH_AUDIO §19](Docs/PawnRush/PAWN_RUSH_AUDIO.md). 다음 빈 번호 **R1046**.
 
 > **R1043 · 2026-12-09 · 연습장 · 튜토리얼의 폰 스킬을 경기의 최신 스킬로 (코드 · 번역 · 문서, main 커밋 · 푸시 — 사용자 12-09 "대기열 중 광장(연습장), 튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전 스킬이야. 최신 버전으로 업데이트 해줘", 사용자 Unity · Steam 확인 전, 프로토콜 v78 → **v79**):**
 > - **원인:** 튜토리얼 · 연습장은 `CourseSkills.PawnRush`만 올리고 `SkillTree`는 안 올려, `PawnRushCourseSkills`가 옛 스킬 묶음(`PawnRushLoadout.Preset(0)` — 폰은 옛 스텝 하나)과 옛 키 카드를 썼다(R965 때 "손대지 않음"으로 남긴 것). 경기는 `GameDefault`(1차 확정 — 폰 F 첫 두걸음 · E 대각선 공격, 성수병 R1023 숫자도 이 한 곳).
