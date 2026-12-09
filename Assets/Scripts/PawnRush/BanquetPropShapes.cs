@@ -17,6 +17,8 @@ namespace ChessFight.PawnRush
     //   Podium(w, h)        a walnut riser with a gilt edge (the timpanist stands on it)
     //   Screen(length, height, facing)  walnut panelling with gilt frames and a marble cap: the dais's screens and the
     //                       china cabinet that closes the gallery's east end
+    //   Balustrade(length, height)  R1045: gilt turned balusters on a walnut plinth under a marble rail, walnut newels at
+    //                       its ends: the rostrum's rails (the stage's front, where a queen sets a pawn down)
     public static class BanquetPropShapes
     {
         // The parts (submeshes) the props use.
@@ -271,6 +273,37 @@ namespace ChessFight.PawnRush
                 b.Box(PanelTrim, V(.045f, h, .03f), M(V(x1, cy, face + .015f)));
             }
             return b.Build("BH screen");
+        });
+
+        // ------------------------------------------------------------------ balustrade
+
+        // R1045: a balustrade `length` along +x (its middle at x 0), `height` up from y 0, 0.24 m thick at its rail: a walnut
+        // plinth, gilt turned balusters about 0.3 m apart under a gilt string, a marble rail, a walnut newel at each end with
+        // a gilt cap. Pictures only: the rail's collider is the builder's plain box.
+        public static Mesh Balustrade(float length, float height) => Shared("balustrade " + length.ToString("0.00") + " " + height.ToString("0.00"), () =>
+        {
+            var b = new Builder();
+            const float plinth = .14f, rail = .1f, newel = .26f;
+            float span = Mathf.Max(.1f, length - newel * 2f), under = height - rail - .06f;
+            b.Box(PanelWood, V(length, plinth, .2f), M(V(0f, plinth * .5f, 0f)));
+            b.Box(PanelCap, V(length + .04f, rail, .24f), M(V(0f, height - rail * .5f, 0f)));
+            b.Box(PanelTrim, V(span, .05f, .14f), M(V(0f, under + .025f, 0f)));
+            // the balusters, turned: a square-ish cap, a neck, a vase, a foot (the profile top to bottom, radius then height)
+            float h = under - plinth;
+            int n = Mathf.Max(1, Mathf.RoundToInt(span / .3f));
+            float pitch = span / n;
+            var turned = P(0f, h, .05f, h, .05f, h - .05f, .03f, h - .08f, .035f, h * .72f, .07f, h * .38f, .045f, h * .16f,
+                           .06f, h * .1f, .06f, 0f, 0f, 0f);
+            for (int i = 0; i < n; i++)
+                b.Lathe(PanelTrim, turned, M(V(-span * .5f + pitch * (i + .5f), plinth, 0f)), 10);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                float x = s * (length * .5f - newel * .5f);
+                b.Box(PanelWood, V(newel, height + .06f, newel), M(V(x, (height + .06f) * .5f, 0f)));
+                b.Box(PanelTrim, V(newel + .05f, .06f, newel + .05f), M(V(x, height + .09f, 0f)));
+                b.Lathe(PanelTrim, P(0f, .16f, .05f, .14f, .07f, .07f, .04f, 0f, 0f, 0f), M(V(x, height + .12f, 0f)), 10);
+            }
+            return b.Build("BH balustrade");
         });
     }
 }

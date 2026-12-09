@@ -1682,7 +1682,7 @@ namespace ChessFight.RagdollLab.Net
             if (startBarSet || StartBar.Current == null || session.StartAt <= 0) return;
             startBarSet = true;
             // QA 16 · 17 (2026-12-09): the fly-over of the course from the throne to the start comes first, then the 3, 2, 1
-            // (both drawn by PawnRushIntroFly; the entrance screen no longer counts). Protocol v80: a v79 PC sinks it sooner.
+            // (both drawn by PawnRushIntroFly; the entrance screen no longer counts). Protocol v81: an older PC sinks it sooner.
             StartBar.Current.ReleaseAtClock(session.StartAt + PawnRushIntroFly.FlySeconds + StartBar.Current.Countdown);
             PawnRushIntroFly.Ensure();
         }

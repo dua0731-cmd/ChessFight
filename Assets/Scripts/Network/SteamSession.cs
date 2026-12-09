@@ -339,10 +339,14 @@ namespace ChessFight.Network
         //      최신 버전으로 업데이트 해줘"): the practice yard plays the match's skills (the 1st confirmed loadout) and sends
         //      them as a match does - the skills packet with the snapshots, the input's skill moment ack (YardWire.InputBytes
         //      35). A v78 PC in the same yard would play the old skills and drop the new input.
-        // v80 (QA 16 · 17, 2026-12-09, the team's QA list: "폰러시 출발 전에 왕좌부터 시작 지점까지 카메라 무빙으로 전체 코스를 한 번
+        // v80 (R1045, 2026-12-09, user 12-09 on the banquet hall's stage: "커튼은 이제 의미 없으니 없애주고, 바이올린은 위에
+        //      있고 팀파니는 왜 아래 있는지 모르겠어. 그리고 왈츠에서 내릴 때도 떨어지는게 아니라 단상 높이를 높여서
+        //      걸어나가는걸로 해줘"): the curtain is gone, a rostrum level with the queens' shoulders stands on the stage's front,
+        //      the timpani are on the stage, the orchestra's floor ends a run. A v79 PC would build another hall.
+        // v81 (QA 16 · 17, 2026-12-09, the team's QA list: "폰러시 출발 전에 왕좌부터 시작 지점까지 카메라 무빙으로 전체 코스를 한 번
         //      보여준 후 3,2,1 출발"): a Pawn Rush round's start bar sinks PawnRushIntroFly.FlySeconds (7 s) later, after the
-        //      course fly-over. A v79 PC would set off 7 s before everyone else.
-        public const string Protocol = "chessfight.dua0731.network.v80";
+        //      course fly-over. A v80 PC would set off 7 s before everyone else.
+        public const string Protocol = "chessfight.dua0731.network.v81";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

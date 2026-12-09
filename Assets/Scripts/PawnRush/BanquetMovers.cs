@@ -185,9 +185,10 @@ namespace ChessFight.PawnRush
         public static readonly float Length = Couples * Stop, Lap = Couples * Stop / Speed;
         static readonly float BoardS = TrackE - Radius - BoardX;
         // R1027: where a pawn gets off - the first time couple 0's queen stands still on the west straight, in front of
-        // the stage's north end (the stage's alighting lamps), 5.0 s after the dais. The next stop, 6.7 s on, is in front
-        // of its south end by the orchestra pit: getting off there is as good (it is as far on, walked).
-        public const int AlightStop = 0, StageStops = 2;
+        // the stage's north end (the stage's alighting lamps), 5.0 s after the dais. R1045: onto the rostrum there, level
+        // with her shoulders. Her next stop, 6.7 s on, is beside the big kettledrum (its head 1 m over her shoulders): no
+        // way off there any more (R1027 let a pawn down onto the stage's south end).
+        public const int AlightStop = 0, StageStops = 1;
         public static readonly float AlightAt = (.75f + AlightStop) * Stop / Speed;
         public static Vector2 AlightQueen => Queen(0, AlightAt);
 
@@ -257,90 +258,6 @@ namespace ChessFight.PawnRush
             var turn = Quaternion.Euler(0f, -bearing * Mathf.Rad2Deg, 0f);
             position = frame != null ? frame.TransformPoint(local) : local;
             rotation = frame != null ? frame.rotation * turn : turn;
-        }
-    }
-
-    // 5. A pleat of the stage curtain: it hangs in its place in the shut curtain and is drawn along the rail when the
-    //    curtain opens (eased), held open, and drawn back. The south half's leading pleat goes 23.5 m, over the orchestra
-    //    pit to above the dessert buffet: whoever hung on it high enough to clear the double basses was carried there.
-    //    R1027 (the user 12-09: "커튼을 타고 왼쪽으로 넘어가는 부분이 있어. 사실상 오른쪽 커튼은 의미가 없는데 햇갈리게만 하고,
-    //    또 왼쪽 커튼 또한 길이라는 느낌이 안 나"): beat 5 is the timpani now; the curtain is drawn open for good
-    //    (openForGood) - the stage's dressing, no longer a way - and its pleats are not climbed.
-    public sealed class CurtainPleat : Obstacle
-    {
-        [SerializeField] float travel, shut = 6f, opening = 5f, open = 2f, closing = 2f, delay;
-        [SerializeField] bool openForGood;
-
-        public float Travel => travel;
-        public float Period => shut + opening + open + closing;
-        // R844 (the hall's sounds): how long it stays shut at the start of each cycle, and seconds into the cycle at `time`.
-        public float ShutSeconds => shut;
-        public float CycleAt(double time)
-        {
-            double u = (Math.Min(time, Hold) - delay) % Period;
-            return (float)(u < 0.0 ? u + Period : u);
-        }
-
-        // R1025 (the section's relief, GrandBanquetHallBuilder.Relieve - its easy way goes up the stage behind the curtain):
-        // the curtain goes on to open and stays open - its clock stops at the start of its open hold (now, if it is
-        // open), like a cloche lift's. Each PC stops its own when it gives the relief.
-        double hold = double.PositiveInfinity;
-
-        // R1027: open for good - the clock stopped in the middle of the open hold long before the round began.
-        double Hold => openForGood ? delay + shut + opening + .5 * open - 1000.0 * Period : hold;
-
-        public bool OpenForGood => openForGood;
-        public bool Relieved => openForGood || !double.IsPositiveInfinity(hold);
-
-        // Call on an INACTIVE object, before Awake evaluates the first pose.
-        public void DrawOpenForGood() => openForGood = true;
-
-        public void Relieve()
-        {
-            if (Relieved) return;
-            double now = ObstacleClock.Now + phase;
-            float u = CycleAt(now), openFrom = shut + opening, openTo = openFrom + open;
-            if (u >= openFrom && u < openTo) { hold = now; return; }
-            double wait = openFrom - u;
-            if (wait < 0.0) wait += Period;
-            hold = now + wait;
-        }
-
-        public void Configure(float travelMetres, float shutSeconds, float openingSeconds, float openSeconds, float closingSeconds,
-                              float delaySeconds)
-        {
-            travel = travelMetres;
-            shut = shutSeconds;
-            opening = openingSeconds;
-            open = openSeconds;
-            closing = closingSeconds;
-            delay = delaySeconds;
-        }
-
-        // 0 shut .. 1 open.
-        public float Open(double time)
-        {
-            double period = Period, u = (Math.Min(time, Hold) - delay) % period;
-            if (u < 0.0) u += period;
-            float t = (float)u;
-            if (t < shut) return 0f;
-            t -= shut;
-            if (t < opening) return Smooth(t / opening);
-            t -= opening;
-            if (t < open) return 1f;
-            return 1f - Smooth((t - open) / closing);
-        }
-
-        protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
-        {
-            rotation = StartRotation;
-            position = StartPosition + StartRotation * new Vector3(0f, 0f, travel * Open(time));
-        }
-
-        static float Smooth(float x)
-        {
-            x = Mathf.Clamp01(x);
-            return x * x * (3f - 2f * x);
         }
     }
 }

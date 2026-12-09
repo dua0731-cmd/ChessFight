@@ -117,7 +117,7 @@
 사용자 12-07 피드백 3("코스 중간에 있던 유저는 이용 못하는 구간이 있음.. like 대연회장 · 나올 때 예고 후 나오기"), 사용자 선택 "걸어서 닿는 길을 더 놓기".
 
 - **예고:** 구제가 정해지면 `SectionRelief.WarnSeconds`(5초) 동안 "구간 · N초 뒤 쉬운 길이 열립니다", 그 뒤 연다(ObstacleClock 기준, 모든 PC 같은 순간).
-- **대연회장(`GrandBanquetHallBuilder.Relief.cs`):** `Buffet gangway`(디저트 뷔페 ↔ 무대, 높이 7.4; R1027부터 서쪽 벽에 붙어 x −30.75 — 팀파니 북 · 연주자와 그 궤적 밖, 뷔페 모델의 북쪽 케이크 스탠드는 길 끝에서 남쪽으로 옮김) · `Stage stair`/층계참/`Stage stair back`(무대에서 고미다락 높이 20까지 지그재그) · `Loft stile`(고미다락 가운데 난간 넘기) · `Lamplighters' walk`(고미다락 → 샹들리에 줄 사이 들보 끝 → 큰 샹들리에 남쪽 테) · `Lamplighters' walk north`(큰 샹들리에 북쪽 테 → 왕의 계단 위 18.3 → 발코니 16). 막은 구제 때 열린 채 멈춤(`CurtainPleat.Relieve`; R1027부터 막은 늘 열려 있다).
+- **대연회장(`GrandBanquetHallBuilder.Relief.cs`):** `Buffet gangway`(디저트 뷔페 ↔ 무대, 높이 7.4; R1027부터 서쪽 벽에 붙어 x −30.75 — 팀파니 북 · 연주자와 그 궤적 밖, 뷔페 모델의 북쪽 케이크 스탠드는 길 끝에서 남쪽으로 옮김) · `Stage stair`/층계참/`Stage stair back`(무대에서 고미다락 높이 20까지 지그재그; R1045부터 층계참은 단상 높이 10.4 m — 무대 바닥(발 z 36.06, x −27.2)에서 층계참(서쪽 벽 ~ 무대 앞, z 49.05 ~ 51.65, 단상 북쪽 끝과 이어짐)으로, 뒤 계단(x −29.95)이 거기서 고미다락으로(위 끝 z 7.47); 바이올린 넷은 이 길 밖으로 옮겼고, 구제 때 무대 바닥 낙사 상자 `OrchestraFloorKill`은 꺼진다) · `Loft stile`(고미다락 가운데 난간 넘기) · `Lamplighters' walk`(고미다락 → 샹들리에 줄 사이 들보 끝 → 큰 샹들리에 남쪽 테) · `Lamplighters' walk north`(큰 샹들리에 북쪽 테 → 왕의 계단 위 18.3 → 발코니 16). 막은 R1045에 없앴다(그 전에는 구제 때 열린 채 멈춤 — `CurtainPleat.Relieve`; R1027부터 늘 열려 있었다).
 - **매단 길:** `ReliefWay.Stretch.Hung` — 받침 다리를 세우지 않고 난간 위에서 천장까지 금 사슬(`ReliefWay.Look.Chains`). 받침 다리는 아래 14 m 안에 바닥이 있을 때만.
 - **마차뜰:** 창고 경사로 · 고미다락 건넘(난간 없음, 옆에서 올라탈 수 있게) · 절벽 경사로로 나누고, 고미다락 북쪽에서 내려오는 `Loft north ramp`(폭 3).
 - **정원:** 북 드럼 위는 그대로 — 떨어지면 쉬운 길 위 체크포인트로 되살아난다.
