@@ -14,6 +14,20 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (2026-12-01 ~)
 
+> **R1044 · 2026-12-09 · 팀 QA 목록 13 ~ 24 (코드 · USS · 번역 · 문서, 브랜치 `claude/project-thread-hg2kun` + PR — 팀 QA 목록(성한님이 하다 멈춘 일을 이어서, 8시 회의 빌드용), 사용자 Unity · Steam 확인 전, 프로토콜 v79 → **v80**):**
+> - **13 도감:** 오른쪽 패널의 능력치 · 폰 러쉬 · 소드 파이트 부분을 잘리는 칸(`cx-scroll`)에 넣고 마우스 휠로 내림(`NetworkHudView.Tabs.cs` `CodexScrollTo`, 오른쪽 얇은 금색 막대, 기물을 바꾸면 맨 위로), '내 기록' 단추는 패널 바닥에 그대로. 태그(질주 가능 · 면역)는 높이 22 px · 가운데 정렬 · 줄바꿈 없음.
+> - **14 로고:** `Menu/LobbyLogo.png`(304 × 213)가 '2의 거듭제곱으로 늘이기'(nPOTScale 1)로 256 × 256이 돼 찌그러졌음 → .meta `nPOTScale: 0`.
+> - **15 파티 · 친구 창:** `.flat-card.a-panel` · `.fc-window` 바탕 0.84 반투명 → 불투명.
+> - **16 · 17 폰 러쉬 시작:** 입장 화면의 3 · 2 · 1(숫자 · 소리)을 뺌(시간표는 그대로 — `revealCountMoved`). 경기에서 공통 시작(StartAt) 뒤 **7초 동안 카메라가 왕좌(CrownFinish)에서 구간마다 시작 막대까지 날아온 뒤** 플레이어 카메라로 섞이고, 막대가 내려가기 전 3초 동안 큰 3 · 2 · 1, 내려갈 때 "출발!"(`PawnRush/PawnRushIntroFly.cs`, 온라인 라운드만). 시작 막대는 `StartAt + 7 + Countdown`에 내려감 → **v80**(v79 PC는 7초 먼저 출발). 경기 시간 제한이 StartAt부터 세면 7초 줄어듦(확인 안 함).
+> - **18 광장 체스:** 연습장 체스 말 모델을 같은 폭에 1.4배 높이로(`YardChess.PieceStretch`) — 눈으로 본 사람 없음, 숫자는 짐작.
+> - **19 방 설정:** 오른쪽 아래 작은 규칙 패널 → "방 설정" 단추 + 화면 가운데 창(어두운 그늘 위, "닫기" · 그늘 누르면 닫힘). 누구나 열고, 방장만 바꿈(`LoadingScreenView.Room.cs` `ShowRules`). 번역 "방 설정" 한 줄.
+> - **20 로비 체스판:** 왕국 홀에서 무대 · 틀 · 판을 자리 배율의 0.8배로(`LobbyStage.HallBoardShrink`, `BoardScale`) — 판 앞 가장자리까지 화면 안에 들어옴, 기물 · 자리 · 고리 크기는 그대로. 사용자 PC Unity에서 AI가 화면으로 봄(사용자 확인 전).
+> - **21 광장 스태미나:** 연습장이 경기와 같은 아래 가운데 막대(`StaminaBarGui`)를 그림(`PracticeYardCourse.OnGUI`).
+> - **22 BGM:** 로비 음악이 매칭 중 · 방 안에서도 계속(`LobbyBootstrap` `hold = () => false`); 입장 화면 자기 음악이 나오거나 경기 씬으로 가면 꺼짐(그대로).
+> - **23 개발자 박스:** 온라인 경기 오른쪽 위 `SectionPlaytest` 상자(팀 · 구간 · 판 구성 · 치트 키)는 편집기에서만.
+> - **24 스태미나 바:** 스킬 시스템 경기(SkillTree)가 R1010 새 막대 대신 옛 원형 링을 보였음 → 경기는 늘 `MatchStaminaBar`, 링은 오프라인 시험에만.
+> - **검사:** 런타임 어셈블리 Roslyn 컴파일 PASS(이 컨테이너는 Unity 6 API 몇 개(FilterFunction · backgroundSize · RenderRequest · RenderingLayerMask · parseEscapeSequences)를 사본에서 지우고 돌림 — 모두 이전부터 있던 것, 편집기 도구는 이전 오류만), 모의 세션 171 PASS, Core는 고정 바이트 시험 R297 [3]에서 멈춤(main에서 이미 실패). 경계 검사 · ObstacleClock 검사의 FAIL도 main에서 이미 남. **아무도 화면으로 보지 않음** → [VALIDATION R1044](Docs/Network/VALIDATION.md). 다음 빈 번호 **R1045**.
+
 > **R1043 · 2026-12-09 · 연습장 · 튜토리얼의 폰 스킬을 경기의 최신 스킬로 (코드 · 번역 · 문서, main 커밋 · 푸시 — 사용자 12-09 "대기열 중 광장(연습장), 튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전 스킬이야. 최신 버전으로 업데이트 해줘", 사용자 Unity · Steam 확인 전, 프로토콜 v78 → **v79**):**
 > - **원인:** 튜토리얼 · 연습장은 `CourseSkills.PawnRush`만 올리고 `SkillTree`는 안 올려, `PawnRushCourseSkills`가 옛 스킬 묶음(`PawnRushLoadout.Preset(0)` — 폰은 옛 스텝 하나)과 옛 키 카드를 썼다(R965 때 "손대지 않음"으로 남긴 것). 경기는 `GameDefault`(1차 확정 — 폰 F 첫 두걸음 · E 대각선 공격, 성수병 R1023 숫자도 이 한 곳).
 > - **고침:** 새 깃발 `CourseSkills.MatchKit`(튜토리얼 · 연습장이 `PawnRush`와 함께 올림) → `PawnRushCourseSkills`가 `GameDefault`를 그대로(재미 시험의 옛 스텝 아님) · 손맛 · 낭떠러지 지킴이 · 경기 스킬 칸(`Kit`)으로; 스킬트리 · 치트 · Q/R 키 · 재미 시험 숫자 · 놀림은 그대로 꺼짐. 같은 정의 한 곳을 쓰므로 앞으로 경기 기본 구성을 바꾸면 둘도 같이 바뀐다. 코스 01 · 편집기 봇 시험은 옛 묶음 그대로.

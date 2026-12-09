@@ -459,6 +459,8 @@ namespace ChessFight.RagdollLab
         // ------------------------------------------------------------------ the pieces
 
         static readonly string[] PieceModels = { "RlChessPawn", "RlChessKnight", "RlChessBishop", "RlChessRook", "RlChessQueen", "RlChessKing" };
+        // QA 18: the yard's pieces this many times as tall as the giant course's shape (same width).
+        const float PieceStretch = 1.4f;
         const float SquareTop = 0.03f;   // YardChessSquare's top over the floor: the pieces stand on it
 
         // R893 (user 11-28: "연습장 씬 기물 거인 체스 코스에 있는 기물로 해서 바꿔주고"): the giant chess course's
@@ -478,6 +480,9 @@ namespace ChessFight.RagdollLab
             var model = YardModels.Make(YardModels.Pieces + PieceModels[kind - 1], root, at + Vector3.up * SquareTop,
                                         isWhite ? -180f : 0f, L.ChessSquare / 10f,
                                         (r, key) => key == "ivory" ? (r == "Cross" && !isWhite ? brass : body) : null);
+            // QA 18 (2026-12-09: "광장에서 즐길 수 있는 체스 게임의 말들의 비율이 이상함. 납작한 느낌임"): the giant course's
+            // squat pieces stood up - PieceStretch times taller at the same width.
+            if (model != null) model.localScale = Vector3.Scale(model.localScale, new Vector3(1f, PieceStretch, 1f));
             if (model == null) PlainPiece(root, kind, isWhite);
             return root;
         }

@@ -65,7 +65,10 @@ namespace ChessFight.Game
             gameObject.AddComponent<LobbyFriendChat>().Attach(runtime, hud, () => Matching);
             // R651/R654: the lobby's music (LobbyMusic), on from the title screen; quiet while this PC is matching or
             // in a match room, and on from the start again when the lobby comes back after a match.
-            hold = () => Matching;
+            // QA 22 (2026-12-09: "매칭을 시작하면 BGM이 꺼짐. 로비에 있을 땐 계속 나와야 함"): no longer quiet while matching
+            // or in a match room - only an entrance screen's own music (LoadingScreenView.MusicPlaying, LobbyMusic.Update)
+            // or leaving the lobby for a match ends it.
+            hold = () => false;
             LobbyMusic.Hold = hold;
             LobbyMusic.Begin();
 

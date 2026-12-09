@@ -9,7 +9,7 @@
    only the last of them carries the time. */
 .fc-screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .fc-window { display: none; position: absolute; top: 94px; right: 24px; width: 340px; padding: 0;   /* bottom: FriendChatWindow.BottomGap (R999) */
-             border-width: 0; border-radius: 8px; background-color: rgba(14, 12, 10, 0.84); }   /* edge: GlassPlate.Edge (R999) */   /* the mode plate's fill (R999) */
+             border-width: 0; border-radius: 8px; background-color: rgb(20, 16, 13); }   /* QA 15: solid (was 0.84) */   /* edge: GlassPlate.Edge (R999) */   /* the mode plate's fill (R999) */
 .fc-window.fc-beside { right: 436px; }   /* left of the 400-wide friends card (R999) */
 .fc-head { align-items: center; padding: 12px 10px 12px 14px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
 .fc-head > .avatar { width: 34px; height: 34px; }

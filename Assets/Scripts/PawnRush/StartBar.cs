@@ -34,6 +34,9 @@ namespace ChessFight.PawnRush
 
         // Online: drop at this obstacle-clock time (the match's shared start plus the countdown).
         public void ReleaseAtClock(double clockTime) => releaseClock = clockTime;
+        // QA 17: whether the bar sinks by the obstacle clock (an online round) and when (PawnRushIntroFly reads both).
+        public bool Clocked => !double.IsNaN(releaseClock);
+        public double ReleaseClock => releaseClock;
 
         // 12-05, the tease loop (PawnRushTease.StartCountdownSeconds, 5 s): a longer wait behind the bar to emote in, or the
         // scene's own number (3 s in the scenes) when that is longer; with the fun test's switch off or outside a Pawn Rush
