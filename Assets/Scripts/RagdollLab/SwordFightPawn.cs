@@ -351,6 +351,8 @@ namespace ChessFight.RagdollLab
             if (!Finite(cut) || !Finite(rotational) || speed < 2.7f || energy < StrongCutEnergy || strokeTravel < MinimumStroke || intentSpeed < 150f)
             { SoftContacts++; return; }
             if (hits.TryGetValue(victim, out var last) && (Time.time - last.Time < RepeatDelay || travel - last.Travel < 35f)) return;
+            // R1049 (D10): a piece a skill has seized is its holder's alone.
+            if (PriorityOn && victim.Skills != null && victim.Skills.Seized) return;
             hits[victim] = new HitRecord { Time = Time.time, Travel = travel };
             // A king in its guard (the skill test scene) takes the cut and answers it.
             if (victim.Skills != null && victim.Skills.Parry(this, point)) { HitFlash = StrikeFlash; return; }
@@ -360,7 +362,10 @@ namespace ChessFight.RagdollLab
             float strength = Mathf.Lerp(2.8f, 4.5f, Mathf.InverseLerp(StrongCutEnergy, 2.5f, energy));
             // FixedUpdate, not a physics callback. Downed follow-ups remain legal. JY-sword-rework: through the door (Classic:
             // this same TakeHit).
-            Down(target, (direction.normalized * strength + Vector3.up * .7f) * SameFall(target), .65f, 0, true, SwordHurtKind.Sword, Skills);
+            var landing = Down(target, (direction.normalized * strength + Vector3.up * .7f) * SameFall(target), .65f, 0, true, SwordHurtKind.Sword, Skills);
+            // R1049 (D1, D5): nothing on a piece driving its ultimate; one whose skill holds is hurt, not stopped.
+            if (landing == SwordLanding.Bounced) return;
+            if (landing == SwordLanding.Held) { victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++; return; }
             victim.StopCombat(); victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
             RaiseStruck(this, victim);
         }

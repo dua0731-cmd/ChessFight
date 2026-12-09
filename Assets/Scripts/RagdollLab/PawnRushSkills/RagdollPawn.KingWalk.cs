@@ -316,7 +316,12 @@ namespace ChessFight.RagdollLab
         /// the higher end. Where it cannot go down (a guard, the water, the king's call) the carried throw as before.</summary>
         void KwHurl(RagdollPawn e, Vector3 floor, float seconds, float knock, float top, Vector3 away)
         {
-            if (e == null || e.NetworkPuppet || e.State != PawnState.Active || e.Floating) return;
+            if (e == null || e.NetworkPuppet || e.Floating) return;
+            if (UltSpared(e)) return;   // R1049 (ultSparesUlts, Sword Fight only): not one driving its own ultimate
+            // R1049 (ultHitsDowned, Sword Fight only): one already knocked down is thrown too (UltDownOk) - from where it lies,
+            // to the same spot in the same time, its lying starting again at knock s.
+            if (e.State != PawnState.Active && !UltDownOk(e)) return;
+            bool lying = e.State == PawnState.Ragdoll && !e.Diving;
             if (e.SkillRunning) e.ClearSkills();
             e.Knockdown(PawnRushSkillBook.Name(activeSkill), knock);
             if (e.State != PawnState.Ragdoll)
@@ -324,6 +329,7 @@ namespace ChessFight.RagdollLab
                 e.UltThrow(floor, seconds, 4f, knock, this);
                 return;
             }
+            if (lying) e.UltLieAgain(knock);   // (R1049: Knockdown did so already unless knock is 0)
             if (e.IsEnemyOf(this)) e.GaugeKnocked(this);
             Vector3 from = e.bodies[0].position;
             var h = new KwFlight { p = e, from = from, to = floor + Vector3.up * 0.35f, time = Mathf.Max(0.3f, seconds) };

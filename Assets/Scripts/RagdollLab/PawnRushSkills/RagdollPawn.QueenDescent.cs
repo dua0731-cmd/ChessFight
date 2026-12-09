@@ -296,6 +296,8 @@ namespace ChessFight.RagdollLab
             int n = 0;
             foreach (var e in All)
             {
+                // (R1049, Sword Fight only - DriveFoe: the dive and the sacrifice leave one driving its own ultimate alone, and
+                // take one that is knocked down too.)
                 if (!DriveFoe(e)) continue;
                 Vector3 d = Flat(e.FeetPoint - c);
                 if (d.magnitude > radius || Mathf.Abs(e.FeetPoint.y - c.y) > 4f) continue;
@@ -305,6 +307,7 @@ namespace ChessFight.RagdollLab
                 // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
                 var floor = DriveFloor(e.FeetPoint + away * s.qdThrow, 5f, 15f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.qdThrow : e.FeetPoint);
                 Fx(SkillFxKind.UltStrike, e, e.bodies[0].position, away, driveHit.Count, qdSac ? 1f : 0f);
+                // (R1049, ultHitsDowned: one that was down already is thrown there as a body, not carried upright - UltThrow.)
                 e.UltThrow(floor, 0.75f, 7f, s.qdKnock, this);
                 e.LastSkillHit = qdSac ? $"여왕 강림: 퀸 희생에 {s.qdThrow:0} m" : $"여왕 강림: 내리꽂기에 {s.qdThrow:0} m";
             }

@@ -78,7 +78,8 @@ namespace ChessFight.RagdollLab
                     // R1028 ② 다듬기 8 (사용자 "응, 고쳐줘", 12-08): the rule (PROTOTYPE_SPEC §부활: 1.25 s protection, sword and
                     // skills ignored) for the ultimates too - no piece under its respawn protection is a target of any (UltFoe,
                     // DriveFoe: RagdollPawn.SkillUntargetable). The host's pick, from the match state.
-                    RagdollPawn.SkillUntouchable = RushShielded;
+                    // R1049 (D10 "붙잡힌 기물의 주인은 하나다"): nor one a skill has seized - RushUntouchable.
+                    RagdollPawn.SkillUntouchable = RushUntouchable;
                 }
                 else
                 {
@@ -117,6 +118,12 @@ namespace ChessFight.RagdollLab
                 if (f != null && f.Pawn == p) return f.Alive && f.Protection > 0f;
             return false;
         }
+
+        /// <summary>R1049 (Sword Fight's skill priority, D10): what no ultimate takes - a piece under its respawn protection
+        /// (RushShielded: every PC) or, where the fight is judged, one that is seized: the queen's edge cut has gone
+        /// through it, or another bishop's chains hold it (SwordFightSkills.SeizedPawn). The night's picture of the
+        /// protected (rushFx.ShieldedOverride) stays the protection's alone.</summary>
+        bool RushUntouchable(RagdollPawn p) => RushShielded(p) || SwordFightSkills.SeizedPawn(p);
 
         /// <summary>Someone holds an item, or one is being played (every PC: a client's from the text).</summary>
         bool RushNeeded()
@@ -178,6 +185,10 @@ namespace ChessFight.RagdollLab
             var p = new PawnRushSkillParams
             {
                 testCooldown = 0f, realGauge = false, ultGauge = 0.5f, getUpGuard = 0f, feel = false, ultOffEdge = true,
+                // R1049 (Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md §4-2 · D2 · D4 · U4; Sword Fight's alone, as ultOffEdge -
+                // the match and the skill bed both build their numbers here): an ultimate does nothing to a piece driving its
+                // own, takes one that is knocked down too, and a hard bump with a body does not floor a piece driving one.
+                ultSparesUlts = true, ultHitsDowned = true, ultNoBump = true,
                 famSquare = c,
                 // 나이트메어: leaps of 3.5-6.5 squares, a stomp of about a square.
                 nmSeconds = 8f, nmRange0 = 3.5f * c, nmRange1 = 5f * c, nmRange2 = 6.5f * c, nmSnap = c, nmSky = 4f,

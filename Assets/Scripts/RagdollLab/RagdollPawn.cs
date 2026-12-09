@@ -3409,7 +3409,8 @@ namespace ChessFight.RagdollLab
             {
                 // Slide tackle. A diver is already on the floor, so it is never knocked down by the
                 // pawn it hits; the pawn it hits goes over from far less than an ordinary bump.
-                if (impact >= p.diveTackleImpact && other.State != PawnState.Ragdoll && !other.NetworkPuppet)
+                // (R1049, ultNoBump - Sword Fight only: not a piece driving its ultimate, UltBumpProof.)
+                if (impact >= p.diveTackleImpact && other.State != PawnState.Ragdoll && !other.NetworkPuppet && !other.UltBumpProof)
                 {
                     other.Knockdown("다이빙 태클", p.diveTackleHold);
                     other.AddVelocity((diveDirection * p.diveTacklePush + Vector3.up * (p.diveTacklePush * 0.4f)) * other.PushScale);
@@ -3435,7 +3436,11 @@ namespace ChessFight.RagdollLab
             // R1038 ② (Sword Fight): a piece under the knight's 나이트메어 - the knight coming down on it, standing on its flat
             // head - is pressed into the floor, not floored by it; it is thrown off when its squash ends (RagdollPawn.Nightmare.cs).
             if (NmPressed && (other == null || other.NmPressed)) return;
-            if (impact >= p.knockdownImpulseThreshold)
+            // R1049 (ultNoBump, Sword Fight only: its RushParams alone set it; skill priority U4): a piece driving its ultimate
+            // is not floored by a hard bump with another piece's body (UltBumpProof, RagdollPawn.PawnRushSkills.cs) - it is
+            // jostled as by a lighter one (below), and the other piece's side of the bump is its own, as it was. A floor or a
+            // wall it hits (other == null) floors it as ever: a fall is a fall.
+            if (impact >= p.knockdownImpulseThreshold && !(other != null && UltBumpProof))
             {
                 Knockdown(other != null ? "캐릭터 충돌" : "충격·낙하");
                 return;

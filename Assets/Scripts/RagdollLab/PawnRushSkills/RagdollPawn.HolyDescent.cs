@@ -95,11 +95,14 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>An enemy the chains take: one a skill may touch (not shielded, not in the water, on this machine's
-        /// physics), on the board (over it, not falling past it) or, with no board, within hdReach m of the middle.</summary>
+        /// physics), on the board (over it, not falling past it) or, with no board, within hdReach m of the middle.
+        /// R1049 (ultSparesUlts, Sword Fight only): not one driving an ultimate of its own as the chains go out (UltSpared) -
+        /// they go out once a cast (HdBindAll), so it is not bound later by this one either.</summary>
         bool HdFoe(PawnRushSkillParams s, RagdollPawn e)
         {
             if (e == null || e == this || !IsEnemyOf(e) || e.NetworkPuppet || e.SkillUntargetable || e.Floating) return false;
             if (!e.gameObject.activeInHierarchy) return false;
+            if (UltSpared(e)) return false;   // R1049
             Vector3 hips = e.bodies[0].position;
             if (QdZoned(s))
             {

@@ -347,7 +347,12 @@ namespace ChessFight.Network
         //      돌아오는거"): a room a player made opens again after its match (SteamSession.Again.cs) - room data "round",
         //      member data "back", the match's own keys emptied and the waiting room's host record numbered on. A v80 PC
         //      would leave the room on its result and take the next match's start for the finished one's.
-        public const string Protocol = "chessfight.dua0731.network.v81";
+        // v82 (R1049, 2026-12-09, the user's Sword Fight skill priority - "전부 권장안으로" on D1-D11 of
+        //      Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md): the host judges the sword, F, E and the ultimates by the
+        //      ladder (a piece driving its ultimate is not struck or stopped, ultimates pass each other and take the
+        //      downed, a skill's active part holds against a lower tier, a seized piece is its holder's alone). Nothing new
+        //      on the wire - but a v81 host would judge the old way, so the two do not meet.
+        public const string Protocol = "chessfight.dua0731.network.v82";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

@@ -125,7 +125,15 @@ namespace ChessFight.RagdollLab
                 }
                 Vector3 away = to.sqrMagnitude > 1e-4f ? to.normalized : pawnDir;
                 // R995: weight-free. JY-sword-rework: through the knockdown door (Classic: exactly the TakeHit it was).
-                SwordFightPawn.Down(other.Pawn, (away * S.pawnPush + Vector3.up * S.pawnPushUp) * SwordFightPawn.SameFall(other.Pawn), S.knockdownSeconds, 0f, true, SwordHurtKind.Skill, this);
+                // R1049 (the priority rules; the pawn is no piece of the match, so this is the skill test scene's): not one
+                // driving its ultimate nor one another skill has seized (D1, D10), and a skill of a higher tier holds (D5).
+                if (!Reaches(other)) continue;
+                var landing = SwordFightPawn.Down(other.Pawn, (away * S.pawnPush + Vector3.up * S.pawnPushUp) * SwordFightPawn.SameFall(other.Pawn), S.knockdownSeconds, 0f, true, SwordHurtKind.Skill, this);
+                if (landing != SwordLanding.Landed)
+                {
+                    if (landing == SwordLanding.Held) other.Fighter.HeldFlash(Fighter);
+                    continue;
+                }
                 other.Fighter.StopCombat();
                 if (other.Stage != SfStage.None) { other.Clear(); other.StartCooldown(); }
                 Raise(SfFxKind.PawnHit, other.Pawn, at, away, S.pawnPush);

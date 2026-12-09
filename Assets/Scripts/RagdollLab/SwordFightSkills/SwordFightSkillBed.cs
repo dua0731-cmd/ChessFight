@@ -213,6 +213,10 @@ namespace ChessFight.RagdollLab
             return false;
         }
 
+        /// <summary>R1049 (D10, as SwordFightMatch.RushUntouchable): what no ultimate takes - the protected, and a piece a
+        /// skill has seized.</summary>
+        bool BedUntouchable(RagdollPawn p) => BedShielded(p) || SwordFightSkills.SeizedPawn(p);
+
         const string OnlineHelpers = "온라인 시험에는 더미가 없어서 F7·F8·F9 도우미가 꺼져 있어요 — 같은 방 사람끼리 맞고 살려 보세요";
 
         // ---------------------------------------------------------------- things done a moment from now
@@ -730,7 +734,8 @@ namespace ChessFight.RagdollLab
                 // Every piece's ultimate as big as Pawn Rush's even match makes it (as the match).
                 RagdollPawn.TeamComeback = on ? _ => 1f : (System.Func<int, float>)null;
                 // R1028 ② 다듬기 8 이어서: no ultimate takes a piece under its respawn protection (UltFoe, DriveFoe), as the match.
-                RagdollPawn.SkillUntouchable = on ? BedShielded : (System.Func<RagdollPawn, bool>)null;
+                // R1049 (D10): nor one a skill has seized (the queen's edge cut, another bishop's chains), as the match.
+                RagdollPawn.SkillUntouchable = on ? BedUntouchable : (System.Func<RagdollPawn, bool>)null;
                 if (on) RagdollPawn.ResetTeamGauges();
             }
             if (on)

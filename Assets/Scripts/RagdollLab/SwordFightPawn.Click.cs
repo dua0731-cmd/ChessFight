@@ -422,8 +422,16 @@ namespace ChessFight.RagdollLab
                 var victim = target.GetComponent<SwordFightPawn>();
                 // A piece under its respawn protection takes no cut (its shell stops the blade first: HitShells).
                 // 2026-12-06 (RushUlt): nor one driving its Pawn Rush ultimate (the blade passes through; SwordFightSkills.UltRush.cs).
-                if (victim == null || !victim.Alive || victim.Protection > 0 || (victim.Skills != null && victim.Skills.RushDriving)
-                    || !hitThisSwing.Add(victim)) continue;
+                if (victim == null || !victim.Alive || victim.Protection > 0) continue;
+                if (victim.Skills != null && victim.Skills.RushDriving)
+                {
+                    // R1049 (D1): the blade rings off it, as off a protection shell (once a cut; no hit, no hurt).
+                    if (PriorityOn && hitThisSwing.Add(victim)) BlockedOn(victim, c.ClosestPoint(Hand.position), end - start);
+                    continue;
+                }
+                // R1049 (D10): a piece a skill has seized is its holder's alone - the blade passes.
+                if (PriorityOn && victim.Skills != null && victim.Skills.Seized) continue;
+                if (!hitThisSwing.Add(victim)) continue;
                 // A king in its guard (the skill test scene) takes the cut and answers it.
                 if (victim.Skills != null && victim.Skills.Parry(this, c.ClosestPoint(Hand.position))) { HitFlash = StrikeFlash; CancelClickSwing(); return; }
                 Vector3 away = target.Hips.position - Pawn.Hips.position; away.y = 0;
@@ -432,7 +440,15 @@ namespace ChessFight.RagdollLab
                 // charged cut's own push and knockdown, and the upper body's extra thrown as far as the push (Sway).
                 float down = .65f;
                 if (SwordReworkNow.On) ReworkCut(victim, ref push, ref topple, ref down);
-                Down(target, push * SameFall(target), down, 0, true, CutKind, Skills);
+                var landing = Down(target, push * SameFall(target), down, 0, true, CutKind, Skills);
+                if (landing == SwordLanding.Held)
+                {
+                    // R1049 (D5): the active part of its skill holds against a sword - hurt (Down), not thrown, not
+                    // stopped. The hit flashes and the blade catches a moment, as on a shell; no credit for a throw.
+                    victim.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
+                    biteLeft = Mathf.Max(biteLeft, BlockBiteTime);
+                    continue;
+                }
                 // The upper body goes on a little faster the way the blade went than the hips, so it falls that way.
                 if (!target.NetworkPuppet)
                     for (int b = (int)BodyId.Chest; b <= (int)BodyId.HandR; b++) target.bodies[b].linearVelocity += topple * target.PushScale * SameFall(target);

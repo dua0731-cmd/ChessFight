@@ -47,9 +47,60 @@ namespace ChessFight.RagdollLab
         bool ultFlying, ultPerfect, ultPressed, ultFinal;
         int ultPerfects;
 
-        /// <summary>An enemy an ultimate may aim at or hit: standing (not down, not shielded).</summary>
+        /// <summary>An enemy an ultimate may aim at or hit: standing (not down, not shielded). R1049 (ultSparesUlts, Sword
+        /// Fight only): and not one driving an ultimate of its own (UltSpared).</summary>
         bool UltFoe(RagdollPawn e) =>
-            e != null && e != this && IsEnemyOf(e) && e.State == PawnState.Active && !e.SkillUntargetable && !e.Floating;
+            e != null && e != this && IsEnemyOf(e) && e.State == PawnState.Active && !e.SkillUntargetable && !e.Floating && !UltSpared(e);
+
+        /// <summary>R1049: this piece's driven ultimate is under way - from its key (BeginDrive: at once, before the cast's
+        /// moment is told) through its drive and the moment after its judgement (UpdateDriveRecovery's 0.6 s; a queen's
+        /// sacrifice: until she is taken), to the step it ends or is cut (EndPlanSkill). Any PC: the phase and the skill
+        /// come with the host's skill state. Sword Fight's own word for it is SwordFightSkills.RushDriving, which begins at
+        /// its Q - up to 0.3 s before the pawn takes the key.</summary>
+        public bool DriveUltRunning => planPhase != PlanPhase.None && PawnRushSkillIds.Driven(activeSkillOrPressed);
+
+        /// <summary>R1049 (ultSparesUlts, Sword Fight only: its RushParams alone set it; skill priority D2 "궁극기끼리 서로 안
+        /// 통함"): <paramref name="e"/> is driving an ultimate of its own, so this piece's is nothing to it - no aim, no
+        /// shove, no chain, no throw, and no record of it (driveHit, UltStrike), so this ultimate may still take it once its
+        /// own is over. Every target test of an ultimate asks here: UltFoe (and DriveFoe with it), HdFoe, the throws
+        /// themselves (UltThrow, RrPinFall, KwHurl, NmFling). The switch is read off the caster (every piece of a Sword Fight
+        /// match carries the same numbers).</summary>
+        bool UltSpared(RagdollPawn e) =>
+            e != null && e != this && PawnRushSkills != null && PawnRushSkills.ultSparesUlts && e.DriveUltRunning;
+
+        /// <summary>R1049 (ultHitsDowned, Sword Fight only; skill priority D4 "누운 적: 모든 궁극기가 맞힌다"): an enemy that is
+        /// knocked down (lying, or getting up; not in a dive of its own) and that an ultimate's blow takes all the same -
+        /// the king's wave, the rook's roll, the queen's dive and sacrifice, the knight's stomp (DriveFoe; the aims stay on
+        /// the standing, UltFoe). Not one out of play (Sword Fight keeps a fallen piece as a hidden puppet until it is
+        /// back), under its respawn protection, in the water, driving its own ultimate, or held or flown by another skill
+        /// now (a bishop's chains - HolyChained - or a throw that still carries it: that skill's alone); and, where there
+        /// is a board (qdZone), only one on it, as the bishop's chains take them (HdFoe) - one already falling past its
+        /// edge is the fall's.</summary>
+        bool UltDownOk(RagdollPawn e)
+        {
+            var s = PawnRushSkills;
+            if (s == null || !s.ultHitsDowned || e == null || e == this || !IsEnemyOf(e) || e.State == PawnState.Active || e.Diving) return false;
+            if (e.NetworkPuppet || !e.gameObject.activeInHierarchy || e.SkillUntargetable || e.Floating) return false;
+            if (e.OuterFlying || e.HolyChained || e.chainCarry || e.castleCarry || e.kingCarry || UltSpared(e)) return false;
+            if (!QdZoned(s)) return true;
+            Vector3 hips = e.bodies[0].position;
+            Rect z = s.qdZone;
+            const float m = 0.6f;   // (HdFoe's: over the board or this near its edge, and not under it)
+            return hips.x > z.xMin - m && hips.x < z.xMax + m && hips.z > z.yMin - m && hips.z < z.yMax + m && hips.y > s.qdZoneY - 1f;
+        }
+
+        /// <summary>R1049 (ultHitsDowned): an ultimate's throw of one that was lying already starts its lying again from
+        /// here, as a knockdown does for one on its feet - <paramref name="knock"/> s of it; with none (the knight's stomp) a
+        /// fall's plain time from here, unless it still owes more than that (Knockdown itself leaves an older count alone
+        /// when it is given no time: the piece could get up in the air).</summary>
+        void UltLieAgain(float knock)
+        {
+            if (State != PawnState.Ragdoll || Diving) return;
+            if (knock <= 0f && KnockdownLeft >= GetUpDelay(P)) return;
+            knockdownHold = Mathf.Max(0f, knock);
+            knockdownLying = 0f;
+            stateTimer = 0f;
+        }
 
         /// <summary>The key: it goes at once (no warning: the flight is the play).</summary>
         void BeginKnightUlt(PawnRushSkillParams s, int id, string detail, float seconds)
@@ -281,7 +332,18 @@ namespace ChessFight.RagdollLab
         /// (the team ultimates' landing, RagdollPawn.TeamUlts.cs). Its own skill stops.</summary>
         void UltThrow(Vector3 floor, float seconds, float above, float knock, RagdollPawn by)
         {
-            if (State != PawnState.Active || Floating) return;
+            if (Floating) return;
+            // R1049 (ultSparesUlts, Sword Fight only): one driving its own ultimate is not thrown by another's - an enemy's or
+            // a teammate's (the rook's lift) - and its own is not stopped.
+            if (by != null && by.UltSpared(this)) return;
+            if (State != PawnState.Active)
+            {
+                // R1049 (ultHitsDowned, Sword Fight only): one already knocked down cannot be carried upright along the arc
+                // (the carry is a standing piece's: UpdatePlanCarry drops any other) - it is thrown as the body it is, to the
+                // same spot and lying knock s again from there (RrPinFall: the rook's pins, the queen's dive on the downed).
+                if (by != null && by.UltDownOk(this)) RrPinFall(floor, Flat(floor - bodies[0].position), knock, by);
+                return;
+            }
             if (SkillRunning && by != this) ClearSkills();
             Vector3 to = floor + Vector3.up * (standHeight + 0.05f);
             float top = Mathf.Max(bodies[0].position.y, to.y) + Mathf.Max(1f, above);

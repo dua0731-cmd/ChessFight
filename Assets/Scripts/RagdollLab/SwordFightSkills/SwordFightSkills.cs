@@ -145,13 +145,19 @@ namespace ChessFight.RagdollLab
             fighter.Skills = this;
         }
 
-        void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        void OnEnable()
+        {
+            if (!All.Contains(this)) All.Add(this);
+            HookRush(true);   // R1049: an ultimate's blow breaks a skill (SwordFightSkills.Priority.cs)
+        }
+
         void OnDisable()
         {
             // JY-sword-rework (review #2): a piece that goes mid-ultimate (its player left) lets go of what it holds - the
             // rook's walls, the knight's flight - without a moment: its listeners may be going too. Never in Classic.
             if (UltStage != SfUlt.None) StopUlt(false);
             All.Remove(this);
+            if (All.Count == 0) HookRush(false);   // R1049: the last piece gone - no listener, no kept blows
             PassThrough(false);
             Clearance(null, false);
             if (Pawn != null) Pawn.SkillTurn = Pawn.SkillLean = Pawn.SkillStance = 0f;
@@ -253,8 +259,11 @@ namespace ChessFight.RagdollLab
         public bool Block(SwordFightSkills attacker, RagdollPawn attackerPawn, Vector3 at, SfBlock kind)
         {
             if (!Guarding) return false;
-            // R149, the prototype match (spec §7.3): the guard takes only a sword's cut; skills land as they are.
-            if (GuardTakesSwordOnly && kind != SfBlock.Sword) return false;
+            // R149, the prototype match (spec §7.3): the guard takes only a sword's cut; skills land as they are. R1049 (D7):
+            // so everywhere the priority rules run (the skill test scene too) - a cut and a charged cut, nothing else. The
+            // skills no longer ask it at all (Hit), so the bishop's X, his slide and the king's landing, which came here as
+            // "a sword" by BlockOf's default, land on him too.
+            if ((GuardTakesSwordOnly || SwordFightPawn.PriorityOn) && kind != SfBlock.Sword) return false;
             KingCountered = true;
             Blocked = kind;
             counterDone = spinRaised = false;
@@ -328,7 +337,7 @@ namespace ChessFight.RagdollLab
             Clearance(null, false);
             cooldownLeft = CooldownTotal = 0f;
             edgeCooldownLeft = EdgeCooldownTotal = 0f;
-            slowLeft = pinLeft = 0f;
+            slowLeft = pinLeft = seizedLeft = 0f;
             FallTime = -1f;
             ClearUlt();
         }
@@ -345,6 +354,9 @@ namespace ChessFight.RagdollLab
         void StepSkills()
         {
             if (Fighter == null || S == null) return;
+            // R1049 (D9): the blows the skills judged in the step before land together, before any piece makes this one
+            // (SwordFightSkills.Priority.cs; nothing is ever kept in Classic or on a client).
+            LandBlows();
             // Online a client's copy only draws what the host sends (R121, SwordFightSkills.Net.cs).
             if (NetPuppet) return;
             float dt = Time.fixedDeltaTime;
@@ -353,8 +365,10 @@ namespace ChessFight.RagdollLab
             float coolDt = dt * coolRate;
             slowLeft -= dt;
             pinLeft -= dt;
+            seizedLeft -= dt;
             if (!Fighter.Alive || !Fighter.Authority)
             {
+                seizedLeft = 0f;
                 if (Stage != SfStage.None) Clear();
                 if (EdgeStage != SfEdge.None) ClearEdge();
                 if (UltStage != SfUlt.None) StopUlt(true);
@@ -376,6 +390,11 @@ namespace ChessFight.RagdollLab
             bool press = pressEdge, confirm = confirmEdge, cancel = cancelEdge, edge = edgeKey, ult = ultKey;
             pressEdge = confirmEdge = cancelEdge = edgeKey = false;
             ultKey = false;
+            // R1049 (D10): a seized piece (the queen's edge cut has gone through it, the bishop's ultimate chains it)
+            // starts no skill and no ultimate until it is thrown.
+            if (Seized) press = confirm = edge = ult = false;
+            // (The chains floor it themselves: whatever skill carried it - a slide, a somersault - ends as they take it.)
+            if (SwordFightPawn.PriorityOn && Pawn.HolyChained) Break("사슬에 묶임");
             TrackFall(dt);
             // A leap, a dash or an edge flight lands its piece standing (RagdollPawn.SkillLanding, 10-11).
             if ((Stage != SfStage.None && Stage != SfStage.Aim) || EdgeStage != SfEdge.None || UltLandingSafe) Pawn.KeepSkillLandingSafe();
@@ -396,8 +415,9 @@ namespace ChessFight.RagdollLab
             // while it runs the F skill waits. Never anything in Classic (no key, no stage).
             if (StepUlt(ult, dt)) return;
             // Knocked down mid-skill: it ends here (the knight's leap goes on: it is already thrown - once it has left the
-            // board; knocked out of its gather it is a windup like any other).
-            if (Stage != SfStage.None && Pawn.State != PawnState.Active && !(Piece == PieceKind.Knight && Stage == SfStage.Active && KnightClock >= 0f))
+            // board; knocked out of its gather it is a windup like any other). R1049 (D6): nor what has left the hands - the
+            // rook's wave runs to its end and the bishop's swords make their X though he is floored (Released).
+            if (Stage != SfStage.None && Pawn.State != PawnState.Active && !(Piece == PieceKind.Knight && Stage == SfStage.Active && KnightClock >= 0f) && !Released)
             {
                 bool started = Stage != SfStage.Aim;
                 Raise(SfFxKind.Interrupted, null, Pawn.Hips.position, Vector3.zero, 0f);
@@ -445,6 +465,7 @@ namespace ChessFight.RagdollLab
             StageTime = 0f;
             Detail = "";
             hitSet.Clear();
+            glanced.Clear();
             WaveFront = 0f;
             WaveBlocked = false;
             KingCountered = false;
@@ -598,6 +619,7 @@ namespace ChessFight.RagdollLab
             Dir = AimDir;
             Point = AimPoint;
             Uses++;
+            glanced.Clear();   // R1049: the bounce off an ultimate shows once a skill
             Raise(SfFxKind.Cast, null, Origin, Dir, 0f);
             switch (Piece)
             {
@@ -636,6 +658,7 @@ namespace ChessFight.RagdollLab
         void BeginKing()
         {
             Uses++;
+            glanced.Clear();   // R1049, as Go
             Dir = Flat(Pawn.Facing).normalized;
             Raise(SfFxKind.Cast, null, Floor(Pawn.Hips.position), Dir, 0f);
             SetStage(SfStage.Windup, "받아내기");
@@ -715,6 +738,8 @@ namespace ChessFight.RagdollLab
                 if (d.magnitude > S.kingCounterRadius) continue;
                 // 10-25: the cut goes out in front of him (toward whoever he blocked), not all round.
                 if (d.sqrMagnitude > 0.09f && Vector3.Angle(Dir, d) > S.kingCounterArc * 0.5f) continue;
+                // R1049: his cut runs along the floor (D8: a piece high over it is passed under); who it reaches (D1, D10).
+                if (Over(other, Pawn.Hips.position.y - Pawn.standHeight) || !Reaches(other)) continue;
                 Vector3 dir = d.sqrMagnitude > 1e-4f ? d.normalized : Dir;
                 Hit(other, dir, S.kingCounterPush, "왕의 반격", SfFxKind.KingCounterHit, n++);
             }
@@ -758,7 +783,7 @@ namespace ChessFight.RagdollLab
                     {
                         if (hitSet.Contains(p) || along > DashProgress + S.queenHitAhead) continue;
                         var other = p.GetComponent<SwordFightSkills>();
-                        if (other == null) continue;
+                        if (other == null || !Reaches(other)) continue;   // R1049 (D1, D10)
                         // Thrown on along her line and out to the side it stood on: she cuts through, they part.
                         float side = Vector3.Dot(Flat(p.Hips.position - Origin), perp) >= 0f ? 1f : -1f;
                         Vector3 dir = (Dir + perp * (side * S.queenSideShare)).normalized;
@@ -853,7 +878,7 @@ namespace ChessFight.RagdollLab
                     foreach (var (p, along) in InLine(Origin, Dir, from, WaveFront, S.rookWidth * 0.5f + 0.25f))
                     {
                         var other = p.GetComponent<SwordFightSkills>();
-                        if (other == null || hitSet.Contains(p)) continue;
+                        if (other == null || hitSet.Contains(p) || !Reaches(other)) continue;   // R1049 (D1, D10)
                         // A tower comes up under it: thrown up as well as back (the queen's cut only slides them).
                         // R132: a king's guard does not stop it (BlockOf).
                         Hit(other, Dir, along <= S.rookNear ? S.rookPushNear : S.rookPushFar, "열린 파일 포격", SfFxKind.RookHit, hitSet.Count, S.rookLift, S.rookLiftCarry);
@@ -861,7 +886,7 @@ namespace ChessFight.RagdollLab
                     if (WaveFront >= Reach - 1e-3f)
                     {
                         if (WaveBlocked) Raise(SfFxKind.RookBlocked, null, Origin + Dir * Reach, Dir, 0f);
-                        SetStage(SfStage.Recovery, "후딜");
+                        EndReleased("후딜");   // R1049 (D6): floored meanwhile, it is over - nothing to recover from
                     }
                     break;
                 }
@@ -906,8 +931,10 @@ namespace ChessFight.RagdollLab
         /// <summary>The whole throw (s): out, the X, back to the hands.</summary>
         public float BishopThrowTime => BishopOutTime + (S != null ? S.bishopCrossTime + S.bishopBackTime : 1f);
         /// <summary>His swords are out of his hands (thrown, on their way back).</summary>
+        // R1049 (D6): floored too under the priority rules - thrown, they make their X and come back though he is down
+        // (his F stage runs on: Released; before, a floored bishop's stage ended and so did they).
         public bool BishopSwordsOut => BodyMotion && Piece == PieceKind.Bishop && EdgeStage == SfEdge.None && Stage == SfStage.Active
-                                       && Pawn != null && Pawn.State == PawnState.Active && StageTime < BishopThrowTime;
+                                       && Pawn != null && (Pawn.State == PawnState.Active || SwordFightPawn.PriorityOn) && StageTime < BishopThrowTime;
 
         void StepBishop()
         {
@@ -926,7 +953,7 @@ namespace ChessFight.RagdollLab
                         bishopStruck = true;
                         BishopCross();
                     }
-                    if (t >= BishopThrowTime) SetStage(SfStage.Recovery, "후딜");
+                    if (t >= BishopThrowTime) EndReleased("후딜");   // R1049 (D6), as the rook's wave
                     break;
                 }
                 case SfStage.Recovery:
@@ -975,6 +1002,7 @@ namespace ChessFight.RagdollLab
                 if (!IsEnemy(other)) continue;
                 Vector3 d = Flat(other.Pawn.Hips.position) - c;
                 if (d.magnitude > S.bishopCrossRadius || Mathf.Abs(other.Pawn.Hips.position.y - (Point.y + Pawn.standHeight)) > 1.4f) continue;
+                if (!Reaches(other)) continue;   // R1049 (D1, D10)
                 Hit(other, f, S.bishopPush, "X자 베기", SfFxKind.BishopHit, n++);
             }
             Raise(SfFxKind.BishopCross, bishopTarget, Point + Vector3.up * S.bishopCrossHeight, f, S.bishopCrossRadius, n);
@@ -1255,6 +1283,7 @@ namespace ChessFight.RagdollLab
                 if (!IsEnemy(other)) continue;
                 Vector3 d = Flat(other.Pawn.Hips.position - land);
                 if (d.magnitude > S.knightStomp || Mathf.Abs(other.Pawn.Hips.position.y - Pawn.Hips.position.y) > 1.2f) continue;
+                if (!Reaches(other)) continue;   // R1049 (D1, D10)
                 Hit(other, d.sqrMagnitude > 1e-4f ? d.normalized : Dir, S.knightStompPush * S.knightForce, "포크 강하 · 내리찍기", SfFxKind.KnightHit, n++, S.knightLift, 1f, S.knightKnockdown);
                 stamped++;
             }
@@ -1267,6 +1296,7 @@ namespace ChessFight.RagdollLab
                 {
                     if (!KnightSquareOn[i] || Flat(o - KnightSquares[i]).magnitude > S.knightSquare + 0.15f) continue;
                     if (Mathf.Abs(other.Pawn.Hips.position.y - Pawn.standHeight - KnightSquares[i].y) > 1.4f) continue;
+                    if (!Reaches(other)) break;   // R1049 (D1, D10): on a square, but not struck
                     Vector3 d = o - Flat(land);
                     Hit(other, d.sqrMagnitude > 1e-4f ? d.normalized : Dir, S.knightPush * S.knightForce, "포크 강하 · 포크", SfFxKind.KnightHit, n++, S.knightLift, 1f, S.knightKnockdown);
                     forked++;
@@ -1286,6 +1316,14 @@ namespace ChessFight.RagdollLab
         /// him, the attacker may be thrown off; the king counters).</summary>
         bool Hit(SwordFightSkills other, Vector3 dir, float metres, string cause, SfFxKind kind, int order, float lift = -1f, float carry = 1f, float down = -1f)
         {
+            // R1049: under the priority rules a skill's blow is kept and lands with the others of this physics step (D9),
+            // where the ladder decides what it does (D1, D5, D10); the king's guard is not asked (D7). Its callers have
+            // looked at who it reaches (Reaches) - SwordFightSkills.Priority.cs.
+            if (SwordFightPawn.PriorityOn)
+            {
+                Strike(other, dir, metres, cause, kind, order, lift, carry, down);
+                return true;
+            }
             var target = other.Pawn;
             hitSet.Add(target);
             var block = BlockOf(kind);
@@ -1344,6 +1382,9 @@ namespace ChessFight.RagdollLab
                 float along = Vector3.Dot(d, dir);
                 if (along <= from || along > to) continue;
                 if ((d - dir * along).magnitude > half) continue;
+                // R1049 (D8): the queen's thrust and the rook's wave run along the floor - a piece high over it (the
+                // knight in its dive) is passed under. (The line starts on the floor: Origin.)
+                if (Over(other, origin.y)) continue;
                 list.Add((other.Pawn, along));
             }
             list.Sort((a, b) => a.Item2.CompareTo(b.Item2));

@@ -7,6 +7,12 @@ namespace ChessFight.RagdollLab
     /// <summary>JY-sword-rework: what kind of hit a knockdown was, for the hurt meter's gain (SwordTune.Hurt*).</summary>
     public enum SwordHurtKind : byte { Sword, Charge1, Charge2, Skill, Edge, Ult, Board }
 
+    /// <summary>R1049 (the skill priority rules, Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md): what a blow through the
+    /// door did. Landed: floored and thrown, as before. Held: its target is in the active part of a skill of a higher
+    /// tier (E over F over the sword) - not floored, not thrown, hurt all the same. Bounced: its target drives its
+    /// ultimate - nothing at all.</summary>
+    public enum SwordLanding : byte { Landed, Held, Bounced }
+
     // JY-sword-rework (2026-12-05, Core/SwordVariants.cs): the new versions' side of the sword fighter - the hurt meter, the
     // one door every Sword Fight knockdown goes through, and the charged cut (Expansion v0.1 "차지 공격": hold the click
     // through a cut, let go for the piece's own strong cut). It all runs where the fight is simulated (the host, offline);
@@ -32,19 +38,65 @@ namespace ChessFight.RagdollLab
         /// moves): <paramref name="push"/> as RagdollPawn.TakeHit takes it (SameFall already applied). In Classic it is
         /// exactly <c>target.TakeHit(push, seconds, stamina, drop)</c>. In the new versions it reads and fills the target's
         /// hurt meter (Sway, SlowRise, DownDelay) and the ultimate gauges of both pieces (UltGauge).
-        /// <paramref name="by"/> may be null (the board, the floor).
+        /// <paramref name="by"/> may be null (the board, the floor). R1049: it answers what the blow did (the priority
+        /// rules: <see cref="SwordLanding"/>).
         /// </summary>
-        public static void Down(RagdollPawn target, Vector3 push, float seconds, float stamina, bool drop, SwordHurtKind kind, SwordFightSkills by)
+        public static SwordLanding Down(RagdollPawn target, Vector3 push, float seconds, float stamina, bool drop, SwordHurtKind kind, SwordFightSkills by)
         {
-            if (target == null) return;
+            if (target == null) return SwordLanding.Bounced;
             // Classic, outside a match, a machine that only sees the fight: main's call and nothing else.
-            if (!SwordReworkNow.On || target.NetworkPuppet) { target.TakeHit(push, seconds, stamina, drop); return; }
+            if (!SwordReworkNow.On || target.NetworkPuppet) { target.TakeHit(push, seconds, stamina, drop); return SwordLanding.Landed; }
             var fighter = target.GetComponent<SwordFightPawn>();
-            if (fighter == null || fighter.Pawn == null) { target.TakeHit(push, seconds, stamina, drop); return; }
+            if (fighter == null || fighter.Pawn == null) { target.TakeHit(push, seconds, stamina, drop); return SwordLanding.Landed; }
             // 2026-12-06 (RushUlt): a piece driving its Pawn Rush ultimate is not knocked down (a fall still counts).
-            if (fighter.Skills != null && fighter.Skills.RushDriving) return;
+            if (fighter.Skills != null && fighter.Skills.RushDriving) return SwordLanding.Bounced;
+            // R1049 (D5): the active part of its own skill holds against a blow of a lower tier - hurt, not floored.
+            if (fighter.Skills != null && TierOf(kind) < fighter.Skills.HoldTier)
+            {
+                fighter.ReworkHeld(kind, by);
+                return SwordLanding.Held;
+            }
             fighter.ReworkHit(push, seconds, stamina, drop, kind, by);
+            return SwordLanding.Landed;
         }
+
+        /// <summary>R1049: the priority rules run (every new version; Classic strikes as it did).</summary>
+        public static bool PriorityOn => SwordReworkNow.On;
+
+        /// <summary>R1049: a blow's tier on the ladder - the sword 0 (a cut, a charged cut), an F skill 1, an edge skill 2.
+        /// An ultimate is above them, and the floor (a collapse, an erased square, the board's own pieces) is outside the
+        /// ladder: nothing holds against either.</summary>
+        static int TierOf(SwordHurtKind kind)
+        {
+            switch (kind)
+            {
+                case SwordHurtKind.Sword: case SwordHurtKind.Charge1: case SwordHurtKind.Charge2: return 0;
+                case SwordHurtKind.Skill: return 1;
+                case SwordHurtKind.Edge: return 2;
+                default: return 3;
+            }
+        }
+
+        /// <summary>R1049 (D5): a blow this piece's running skill held against. It is not floored and not thrown; its
+        /// hurt meter and both ultimate gauges gain as for a blow that landed.</summary>
+        void ReworkHeld(SwordHurtKind kind, SwordFightSkills by)
+        {
+            var s = SwordReworkNow.Settings;
+            var tune = SwordReworkNow.Tune;
+            if (s.Has(SwordFeature.Hurt))
+            {
+                Hurt = SwordRework.Hurt(Hurt, Gain(tune, kind));
+                sinceHurt = 0f;
+            }
+            if (s.Has(SwordFeature.UltGauge))
+            {
+                if (by != null && by.Pawn != null && by.Pawn.Team != Pawn.Team) by.AddUlt(tune.UltPerHit);
+                if (Skills != null) Skills.AddUlt(tune.UltPerHurt);
+            }
+        }
+
+        /// <summary>R1049 (D5): the flash of a hit on a piece that held against it (every screen, as a cut's).</summary>
+        internal void HeldFlash(SwordFightPawn by) => FlashHit(CutFlash, by);
 
         void ReworkHit(Vector3 push, float seconds, float stamina, bool drop, SwordHurtKind kind, SwordFightSkills by)
         {
@@ -394,9 +446,11 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        // 2026-12-06 (RushUlt): one driving its ultimate is not hit. R1049 (D1): under the priority rules it is still met -
+        // the charged cut rings off it (ChargedHit).
         bool Foe(SwordFightPawn f) =>
             f != null && f != this && f.Pawn != null && f.Alive && f.Protection <= 0f && f.Pawn.Team != Pawn.Team
-            && !(f.Skills != null && f.Skills.RushDriving);   // 2026-12-06 (RushUlt): one driving its ultimate is not hit
+            && (PriorityOn || !(f.Skills != null && f.Skills.RushDriving));
 
         /// <summary>Foes on a strip of floor ahead (within <paramref name="half"/> of the line, up to <paramref name="reach"/>),
         /// thrown along it.</summary>
@@ -467,10 +521,20 @@ namespace ChessFight.RagdollLab
         bool ChargedHit(SwordFightPawn f, Vector3 at, Vector3 dir, float pushK, float downK, float lift, int level)
         {
             var target = f.Pawn;
+            if (PriorityOn && f.Skills != null)
+            {
+                // R1049 (D1): on a piece driving its ultimate it rings off, as off a protection shell (D10: one a skill
+                // has seized is its holder's). The cut goes on.
+                if (f.Skills.RushDriving) { Skills?.RaiseBlocked(target, at, FlatWay(dir)); return true; }
+                if (f.Skills.Seized) return true;
+            }
             if (f.Skills != null && f.Skills.Parry(this, at)) { HitFlash = StrikeFlash; return false; }
             dir = FlatWay(dir);
             Vector3 push = (dir * (CutSpeed * pushK) + Vector3.up * lift) * SameFall(target);
-            Down(target, push, CutDown * downK, 0f, true, level >= 2 ? SwordHurtKind.Charge2 : SwordHurtKind.Charge1, Skills);
+            var landing = Down(target, push, CutDown * downK, 0f, true, level >= 2 ? SwordHurtKind.Charge2 : SwordHurtKind.Charge1, Skills);
+            // R1049 (D5): the active part of its skill holds against a sword, a charged one too - hurt, not thrown, not
+            // stopped (no credit for a throw that did not happen: no ChargedHit moment).
+            if (landing == SwordLanding.Held) { f.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++; return true; }
             f.StopCombat(); f.FlashHit(CutFlash, this); HitFlash = StrikeFlash; HitsLanded++;
             Skills?.RaiseRework(SfFxKind.ChargedHit, target, at, dir, pushK, level);
             return true;

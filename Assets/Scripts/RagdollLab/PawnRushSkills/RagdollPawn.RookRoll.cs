@@ -44,15 +44,23 @@ namespace ChessFight.RagdollLab
         /// </summary>
         void RrPinFall(Vector3 floor, Vector3 away, float knock, RagdollPawn by)
         {
-            if (State != PawnState.Active || Floating || NetworkPuppet) return;
+            if (Floating || NetworkPuppet) return;
+            if (by != null && by.UltSpared(this)) return;   // R1049 (ultSparesUlts, Sword Fight only): not one driving its own ultimate
+            // R1049 (ultHitsDowned, Sword Fight only): one already knocked down is thrown too (UltDownOk: the rook rolling
+            // into it, and UltThrow's throw of one that cannot be carried - the queen's dive) - the same throw from where it
+            // lies, its lying starting again at knock s.
+            if (State != PawnState.Active && !(by != null && by.UltDownOk(this))) return;
+            bool lying = State == PawnState.Ragdoll && !Diving;
             if (SkillRunning && by != this) ClearSkills();
             if (OuterFlying) EndFlight();
             Knockdown(by != null ? PawnRushSkillBook.Name(by.activeSkill) : "궁극기", knock);
             if (State != PawnState.Ragdoll)
             {
-                UltThrow(floor, 0.9f, 6f, knock, by);
+                // (R1049: the carry is for one still on its feet - UltThrow hands any other back here.)
+                if (State == PawnState.Active) UltThrow(floor, 0.9f, 6f, knock, by);
                 return;
             }
+            if (lying) UltLieAgain(knock);   // (R1049: Knockdown did so already unless knock is 0)
             LetGo(0.3f);
             ReleaseHolders(0.5f);
             heldTimer = struggleTimer = escapeProgress = 0f;
@@ -247,7 +255,10 @@ namespace ChessFight.RagdollLab
             float half = s.rrLength * 0.5f, r = s.rrRadius;
             foreach (var e in All)
             {
-                if (e == null || e == this || e.State != PawnState.Active) continue;
+                if (e == null || e == this) continue;
+                // R1049 (ultHitsDowned, Sword Fight only): an enemy that is knocked down is rolled into too (UltDownOk; DriveFoe
+                // below takes it). A teammate is lifted standing only, as before.
+                if (e.State != PawnState.Active && !UltDownOk(e)) continue;
                 Vector3 p = e.bodies[0].position, local = p - rrCenter;
                 float along = Vector3.Dot(local, planDir), across = Vector3.Dot(local, right), up = local.y;
                 if (Mathf.Abs(across) > half + 0.45f) continue;
@@ -275,7 +286,8 @@ namespace ChessFight.RagdollLab
                         Log($"룩앤롤: 스트라이크! ({rrStrikeRun})");
                     }
                 }
-                else if (IsAllyOf(e) && !rrLifted.Contains(e) && up > r * 0.4f && up < r + 2.5f && Mathf.Abs(along) <= r + 0.6f)
+                // (R1049, ultSparesUlts - Sword Fight only: not a teammate driving its own ultimate; the lift would stop it.)
+                else if (IsAllyOf(e) && !rrLifted.Contains(e) && !UltSpared(e) && up > r * 0.4f && up < r + 2.5f && Mathf.Abs(along) <= r + 0.6f)
                 {
                     rrLifted.Add(e);
                     var to = DriveFloor(e.FeetPoint + planDir * s.rrLift, 5f, 15f) ?? e.FeetPoint + planDir * s.rrLift;

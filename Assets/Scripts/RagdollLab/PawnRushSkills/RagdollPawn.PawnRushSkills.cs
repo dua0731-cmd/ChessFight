@@ -349,6 +349,14 @@ namespace ChessFight.RagdollLab
         // air and standing on it (NmCarried), then a moment after it comes down (skillGrace, NmLandGrace); RagdollPawn.Nightmare.cs.
         bool SkillShielded => dashing || skillGrace > 0f || qdFlying || NmCarried;
 
+        /// <summary>R1049 (ultNoBump, Sword Fight only: its RushParams alone set it; skill priority §3-1 U4 "궁극기 중에는
+        /// 부딪혀서 넘어지지 않는다"): this piece is driving its ultimate (DriveUltRunning: from its key to the end of the moment
+        /// after its judgement), so a hard bump with another piece's body does not floor it (OnPartCollision) - the walking
+        /// king, the rolling rook and the hovering bishop, and the queen and the knight outside the flights SkillShielded
+        /// covers. Its own side only: what the bump does to the other piece is as it was, and so is a fall - a floor or a
+        /// wall it hits, no floor under it.</summary>
+        bool UltBumpProof => PawnRushSkills != null && PawnRushSkills.ultNoBump && DriveUltRunning;
+
 
         public static string SkillName(PieceKind kind) => kind switch
         {

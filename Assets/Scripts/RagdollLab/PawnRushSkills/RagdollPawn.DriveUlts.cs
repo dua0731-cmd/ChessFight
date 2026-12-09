@@ -109,8 +109,9 @@ namespace ChessFight.RagdollLab
         float DriveLeft => driveSeconds - planTime;
 
         /// <summary>An enemy this ultimate may still hit: standing, not shielded, not hit by it already (a piece loses at most
-        /// about 3 s of control to one ultimate).</summary>
-        bool DriveFoe(RagdollPawn e) => UltFoe(e) && !driveHit.Contains(e);
+        /// about 3 s of control to one ultimate). R1049 (Sword Fight only, RagdollPawn.KnightUlts.cs): not one driving its own
+        /// ultimate (ultSparesUlts: in UltFoe), and one that is knocked down too (ultHitsDowned: UltDownOk).</summary>
+        bool DriveFoe(RagdollPawn e) => (UltFoe(e) || UltDownOk(e)) && !driveHit.Contains(e);
 
         /// <summary>R1028 (사용자 12-08, after a king's wave would not take a piece it had thrown out once and that had come
         /// back, its respawn shield gone: "다시 태어나면 또 맞음"): Sword Fight calls this as this piece comes back from a fall

@@ -1,4 +1,6 @@
 # 변경 이력
+- 2026-12-09 R1049 · 소드 파이트 스킬 · 궁극기 우선순위 구현(사용자 "네, 구현 시작" · 프로토콜 v82 · 사용자 Unity · Steam 확인 전): 칼 · F · E — 새 `SwordFightSkills.Priority.cs`(버팀 `HoldTier` · 손을 떠난 것 `Released` · 붙잡힘 `Seized` · 튕김 `Glance` · 같은 순간 `Strike`/`LandBlows` · 궁극기가 스킬을 끊음 `OnRushStrike` · 높이 `Over`), `SwordFightPawn.Down`이 `SwordLanding`을 돌려줌, 킹의 받아내기는 칼만; 궁극기 — 소드 파이트만 켜는 `ultSparesUlts` · `ultHitsDowned` · `ultNoBump`(`UltSpared` · `UltDownOk` · `UltBumpProof`, 새 `RagdollPawn.HolyChained.cs`), 붙잡힌 기물은 궁극기 대상에서도 뺌(`RushUntouchable` · `BedUntouchable`). 덜 된 것: 칼끼리 같은 물리 걸음 · 튕김 전용 소리. 컴파일 · Core 265 · 모의 세션 175 PASS — `Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md` §8
+- 2026-12-09 R1049 · 소드 파이트 스킬 · 궁극기 우선순위 기획 · 확정 v0.1(문서만 · 사용자가 D1 ~ D11 모두 권장안으로 확정 · 구현 전): 코드 조사 + 등급(보호 > 궁극기 > E > F > 칼 · 바닥은 등급 밖) + 기물별 스킬 대 스킬 장면표 + 정할 것 D1 ~ D11 — `Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md`
 - 2026-12-09 R1048 · 커스텀 매치(방 생성 방) 뒤 같은 인원으로 방 화면에 돌아오기: 결과 뒤 방을 나가지 않고 같은 방 번호 · 자리로 돌아옴, 물리 담당이 돌아오면 방이 다시 대기실(`round`), 모두 돌아와야 다음 경기 시작(`back`), 프로토콜 v81. 모의 세션 175 PASS, 사용자 확인 전.
 - 2026-12-09 R1047 · 광장(연습장)에서도 매칭 시작: 연습장 Esc 메뉴에 매칭 시작 칸(파티장 · 혼자, 모드 칩 · 폰 러쉬 인원 칩 · 매칭 시작, 못 할 때 까닭), 매칭 없이 들어온 사람은 매칭 취소 뒤에도 남음, 들어올 때 안내 한 줄. 모의 세션 172 PASS, 사용자 확인 전.
 - 2026-12-09 R1046 · 쉬운 길 v3 기획안(문서 · 그림만): 세 방향(A 곁길 · B 하인 샛길 · C 장치가 길로)과 A안의 네 구간 대강 배치, 사용자 선택 대기.

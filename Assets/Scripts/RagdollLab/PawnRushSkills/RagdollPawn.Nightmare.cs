@@ -241,7 +241,8 @@ namespace ChessFight.RagdollLab
                 if (nmOffset.magnitude > s.nmSteerMax) nmOffset = nmOffset.normalized * s.nmSteerMax;
             }
             var target = planTarget;
-            if (target != null && (target.State != PawnState.Active || target.Floating || nmOffset.magnitude > s.nmStomp)) planTarget = target = null;
+            // (R1049, ultSparesUlts - Sword Fight only: one that began an ultimate of its own since the leap is let go too, UltSpared.)
+            if (target != null && (target.State != PawnState.Active || target.Floating || nmOffset.magnitude > s.nmStomp || UltSpared(target))) planTarget = target = null;
             if (target != null && left > s.nmLock) nmBase = Vector3.MoveTowards(nmBase, NmLeadPoint(s, target), s.nmHome * dt);
             Vector3 spot = nmBase + nmOffset;
             planPoint = DriveFloor(spot, 6f, 12f) ?? spot;
@@ -300,6 +301,8 @@ namespace ChessFight.RagdollLab
             nmScratch.Clear();
             foreach (var e in All)
             {
+                // (R1049, Sword Fight only - DriveFoe: one driving its own ultimate is not stomped and nothing is kept of it, here
+                // before NmStomp records anything; one lying under the landing is stomped too.)
                 if (!DriveFoe(e)) continue;
                 Vector3 feet = e.FeetPoint;
                 // (R1038 ② 다듬기 2, Sword Fight: the one fastened on nmCatch farther, as its circle let it.)
@@ -374,6 +377,11 @@ namespace ChessFight.RagdollLab
         bool NmFling(Vector3 way, float metres, RagdollPawn by)
         {
             if (NetworkPuppet || Floating || SkillUntargetable || OuterFlying || castleCarry || chainCarry || kingCarry) return false;
+            // R1049 (ultSparesUlts, Sword Fight only): nor one driving its own ultimate - left to it, its skill not stopped.
+            if (by != null && by.UltSpared(this)) return false;
+            // R1049 (ultHitsDowned, Sword Fight only): one stomped where it lay (NmLand's DriveFoe: UltDownOk) is thrown the
+            // same way from there, and lies again from here.
+            bool downed = State != PawnState.Active && by != null && by.UltDownOk(this);
             way = FlatDir(way);
             Vector3 feet = FeetPoint, end = feet + way * metres;
             Vector3 floor = DriveFloor(end, 4f, 3f) ?? new Vector3(end.x, feet.y, end.z);   // (no floor there: on over the edge)
@@ -384,6 +392,7 @@ namespace ChessFight.RagdollLab
                 if (State == PawnState.Active) Kick(way, metres, 0.5f, false);
                 return true;
             }
+            if (downed) UltLieAgain(0f);   // (R1049: a fall's plain time from the stomp, as one stomped on its feet gets)
             nmPressedUntil = 0f;   // (down now: what it hits from here is a fall's)
             LetGo(0.3f);
             ReleaseHolders(0.5f);

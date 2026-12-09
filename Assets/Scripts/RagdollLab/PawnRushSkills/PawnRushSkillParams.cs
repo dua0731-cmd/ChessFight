@@ -964,6 +964,27 @@ namespace ChessFight.RagdollLab
         /// Rush): a throw with no floor at its end leaves its piece where it stood, as always.</summary>
         [Tooltip("소드 파이트 전용: 던질 곳에 바닥이 없어도 그곳으로 던짐 (판 밖으로 떨어뜨리기). 폰 러시는 끔")]
         public bool ultOffEdge;
+        /// <summary>R1049 (Sword Fight only: its RushParams alone set it; Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md §4-2,
+        /// D2 "궁극기끼리 서로 안 통함"): a piece driving its own ultimate - from its key to the end of the 0.6 s after its
+        /// judgement (RagdollPawn.DriveUltRunning) - is no target of another's: not aimed at, shoved, bound, thrown or
+        /// counted (RagdollPawn.UltSpared). Nothing is recorded for it, so an ultimate still running may take it once its
+        /// own is over. Off (Pawn Rush): hit and cut, as always.</summary>
+        [Tooltip("소드 파이트 전용: 궁극기를 쓰는 중인 기물은 다른 궁극기에 맞지 않음 (궁극기끼리 안 통함). 폰 러시는 끔")]
+        public bool ultSparesUlts;
+        /// <summary>R1049 (Sword Fight only; the same document §4-2, D4 "누운 적: 모든 궁극기가 맞힌다"): the king's wave, the
+        /// rook's roll, the queen's dive and sacrifice and the knight's stomp take a piece that is knocked down too - one
+        /// on the board that no other skill holds or flies, as the bishop's chains always did (RagdollPawn.UltDownOk) -
+        /// thrown as far as a standing one, as a body from where it lies, and down as long from there. Off (Pawn Rush):
+        /// standing pieces only, as always.</summary>
+        [Tooltip("소드 파이트 전용: 킹 충격파 · 룩 구르기 · 퀸 내리꽂기/희생 · 나이트 밟기가 넘어져 있는 적도 맞힘. 폰 러시는 끔")]
+        public bool ultHitsDowned;
+        /// <summary>R1049 (Sword Fight only; the same document §3-1 U4, §4-2): a piece driving its ultimate is not floored by
+        /// a hard bump with another piece's body - the walking king, the rolling rook and the hovering bishop too, and the
+        /// queen and the knight outside their flights, each for its whole drive (RagdollPawn.UltBumpProof; it is still
+        /// jostled, and the other piece's side of the bump is as it was). A fall - no floor under it, a floor or a wall it
+        /// hits - is untouched. Off (Pawn Rush): as always.</summary>
+        [Tooltip("소드 파이트 전용: 궁극기를 쓰는 중에는 몸끼리 세게 부딪혀도 넘어지지 않음 (바닥이 없어 떨어지는 것은 그대로). 폰 러시는 끔")]
+        public bool ultNoBump;
         [Tooltip("그리스 선물: 끌어오는 수 ×1 · ×2; 빛이 한 사람에게 가는 시간 (초); 끌려와 해롱 (초); 끌려오는 시간 (초); 비숍이 잡히기까지 (초)")]
         public float giftCount1 = 1f, giftCount2 = 3f, giftPer = 0.4f, giftDaze = 2f, giftFlight = 1.2f, giftTaken = 1.2f;
         [Tooltip("7번째 줄: 상대 1등 앞 거리 (m); 높이 · 두께 · 길 폭 (m); 서 있는 시간 ×1 · ×2 (초); 벽 앞의 적을 뒤로 미는 빠르기 (m/s)")]
