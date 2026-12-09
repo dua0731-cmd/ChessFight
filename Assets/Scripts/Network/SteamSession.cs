@@ -333,7 +333,9 @@ namespace ChessFight.Network
         // v77 (R1041, 2026-12-09, user 12-09 "마지막 왕좌 구간도 최신 버전으로 ... 빌드로 보니까 그레이 박스만"): the room
         //      rule "엔딩 맵"'s first choice (every random match) pins hall E, the ending with art, instead of drawing among
         //      A-E (four gray boxes); the draw is choice 6. A v76 PC would end in another hall.
-        public const string Protocol = "chessfight.dua0731.network.v77";
+        // v78 (R1042, 2026-12-09, user 12-09 "왕좌는 가장 마지막에 만든 맵 하나로 통일할거야"): hall E is the ending slot's
+        //      only prefab (A-D its drafts) and "엔딩 맵" has no other choice. A v77 host could still pin A-D.
+        public const string Protocol = "chessfight.dua0731.network.v78";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

@@ -14,6 +14,11 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (2026-12-01 ~)
 
+> **R1042 · 2026-12-09 · 왕좌 엔딩은 E 왕좌 계단 하나로 통일 (코드 · 에셋 · 시험 · 문서, main 커밋 · 푸시 — 사용자 12-09 "왕좌는 가장 마지막에 만든 맵 하나로 통일할거야", 사용자 Unity · Steam 확인 전, 프로토콜 v77 → **v78**):**
+> - 엔딩 칸(`PawnRushSections.asset` 6번 슬롯)의 프리팹은 **`Final_AudienceHall_E_ThroneStair` 하나**, A · B · C · D는 그 칸의 `drafts`로(파일은 남음, 판에는 안 나옴, `CoursePrefabTest`만 봄). 입장 화면 이름표(`PawnRushCourse.txt`)에서도 A ~ D 줄을 뺌.
+> - 방 규칙 '엔딩 맵'은 선택지가 "E 왕좌 계단" 하나(`PawnRushRules.MapLast` 0)라 **방 화면에서 숨김**(`LoadingScreenView.Room` — 선택지가 하나인 설정은 안 그림). 비트 8-10은 그대로 두고 어떤 값이든 0으로 읽음. R1041의 "기본 (E)" · "무작위 (A~E)" 선택지와 번역 줄은 지움. 구간 시험 F11은 이제 바꿀 것이 없음.
+> - **검사:** Core 265 · 모의 세션 171 PASS(고정 바이트 시험 R297 [3]은 main에서 이미 실패). 화면 · 플레이는 아무도 안 봄 → [VALIDATION R1042](Docs/Network/VALIDATION.md).
+
 > **R1041 · 2026-12-09 · 엔딩 기본값 = E 왕좌 계단 (회색 상자 A~D는 방 규칙에서만) (코드 · 시험 · 번역 · 문서, main 커밋 · 푸시 — 사용자 12-09 "메인 브런치에 마지막 왕좌 구간도 최신 버전으로 병합해줘. 이전에 빌드로 보니까 그레이 박스만 적용되어있었어", 사용자 Unity · Steam 확인 전, 프로토콜 v76 → **v77**):**
 > - **원인:** JY의 왕좌 홀 아트(`JY-ending-throne-hall`, 12-06)는 이미 R1021에서 main에 다 들어와 있었다(브랜치에 main보다 앞선 커밋 없음, 다른 브랜치에 더 새 왕좌 작업 없음, `Resources/PawnRushThroneHall`의 FBX 10개는 GitHub LFS에 있음). 그런데 엔딩 칸이 **A ~ E 다섯 중 무작위**였고 A ~ D는 회색 상자라, 랜덤 매칭 · 기본 방은 대부분 회색 상자 엔딩이 나왔다.
 > - **고침:** 방 규칙 '엔딩 맵'의 첫 선택(번호 0 — 랜덤 매칭 · 아무 말 없는 방 · 오프라인)이 **"기본 (E 왕좌 계단)"** = 엔딩 칸의 마지막 프리팹(`PawnRushSections.PinEnding`, `PawnRushRules.MapDefault`). 예전 추첨은 새 일곱째 선택 **"무작위 (A~E)"**(`MapDrawn` = 6, `MapLast` 6, 비트 8-10에 들어감). A ~ E 직접 고르기 · 구간 시험 F11은 그대로(F11은 기본 → A … E → 무작위). 같은 시드에서 v76 PC는 다른 엔딩을 지으므로 **v77**. `PawnRushSections.asset`의 엔딩 칸 순서(E가 마지막)를 바꾸면 기본도 바뀐다.
@@ -404,7 +409,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 - **R719 GPU Resident Drawer(11-19): 켜지 않음**(설정 변경 없음). 다시 검토하려면 RTX 데스크톱에서 `Tools/GrdProbe/Run-GrdProbe.ps1 -Mode ab`(장면 전체는 `-Mode sweep`)로 재고 [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md) §9에 적는다. GPU 가림 컬링은 큰 메시 누락([PITFALLS 55](Docs/Environment/PITFALLS.md))이 풀리기 전에는 켜지 않는다. AI 사본 `C:\유니티\ChessFight_TestCopy`(약 17.7 GB)는 승규 허락으로 다시 만들었고 승규 결정으로 그대로 둔다(11-19).
 
-- 다음 새 요청은 **R1042**부터 기록한다(쓰기 직전에 §0 맨 위 번호를 다시 본다 — 다른 세션이 먼저 가져갈 수 있음). 번호별 요약은 §0과 기록 보관([R810 ~ R965](Docs/Archive/HANDOFF_LOG_R810_R965.md) · [R497 ~ R809 §1 · §3](Docs/Archive/HANDOFF_LOG_R497_R809.md))에서 본다. 같은 번호를 다른 세션이 먼저 쓰는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다.
+- 다음 새 요청은 **R1043**부터 기록한다(쓰기 직전에 §0 맨 위 번호를 다시 본다 — 다른 세션이 먼저 가져갈 수 있음). 번호별 요약은 §0과 기록 보관([R810 ~ R965](Docs/Archive/HANDOFF_LOG_R810_R965.md) · [R497 ~ R809 §1 · §3](Docs/Archive/HANDOFF_LOG_R497_R809.md))에서 본다. 같은 번호를 다른 세션이 먼저 쓰는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다.
 
 다른 채팅의 진행 상태와 과거 제한은 원본 아카이브의 날짜·브랜치를 확인해 해석한다.
 현재 사용자 작업 위치(main/기존 경로)와 최신 사용자 지시가 우선한다.

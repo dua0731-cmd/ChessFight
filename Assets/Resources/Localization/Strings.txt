@@ -581,8 +581,6 @@ B 대성당	B Cathedral	B 大教堂	B Собор
 C 원형 돔	C Rotunda	C 圆顶大厅	C Ротонда
 D 거인의 왕좌	D Giant's throne	D 巨人王座	D Трон великана
 E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
-기본 (E 왕좌 계단)	Default (E Throne stair)	默认（E 王座阶梯）	По умолчанию (E Тронная лестница)
-무작위 (A~E)	Random (A–E)	随机（A~E）	Случайно (A–E)
 방장이 정해요	The host decides	由房主决定	Решает хост
 눌러서 바꾸기 · 흐린 칸은 준비 중	Click to change · dim ones coming soon	点击更改 · 灰色项即将推出	Нажмите, чтобы сменить · тусклые — скоро
 눌러서 바꾸기	Click to change	点击更改	Нажмите, чтобы сменить

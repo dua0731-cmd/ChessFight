@@ -133,7 +133,7 @@ namespace ChessFight.PawnRush
             // R962: F10 switched the ending to the throne contest and back; the contest is retired (PawnRushRules), the
             // round always ends on the crown platform.
             // JY-audience-hall: which audience hall the round ends in, offline (the room's "엔딩 맵" online): drawn from
-            // the seed, A, B, C or D. The same round is built again with it. (R1041: default E, A-E, then drawn.)
+            // the seed, A, B, C or D. The same round is built again with it. (R1042: hall E is the only one, so F11 changes nothing.)
             if (LegacyKeys.Down(KeyCode.F11))
             {
                 var rules = ChessFight.Network.PawnRushRules.Current;

@@ -135,6 +135,8 @@ namespace ChessFight.Game
             // (12-05 fun test: PanelSettings adds the promotion rows while the fun test is on; off, the three as before.)
             for (int setting = 0; setting < Network.PawnRushRules.PanelSettings; setting++)
             {
+                // R1042: a setting with one choice (the ending map: hall E only) is not shown.
+                if (Network.PawnRushRules.ChoiceNames(setting).Length < 2) { ruleButtons.Add(new Button[0]); continue; }
                 // R750: the settings' and choices' names are Core data, translated here where they are shown.
                 rulesBox.Add(Text(Loc.T(Network.PawnRushRules.SettingName(setting)), "load-rules-label"));
                 var row = Box("load-rules-row");

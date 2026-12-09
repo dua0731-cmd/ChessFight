@@ -3192,7 +3192,7 @@ public static class NetworkCoreTests
                 holder=PawnRushFinish.None; time=0f;
                 Check(PawnRushFinish.StepHold(ref holder,ref time,1,0.1f,1.5f)==PawnRushFinish.None&&PawnRushFinish.StepHold(ref holder,ref time,1,1.4f,1.5f)==PawnRushFinish.None&&PawnRushFinish.StepHold(ref holder,ref time,PawnRushFinish.None,0.1f,1.5f)==PawnRushFinish.None&&time==0f
                       &&PawnRushFinish.StepHold(ref holder,ref time,1,0.1f,1.5f)==PawnRushFinish.None&&PawnRushFinish.StepHold(ref holder,ref time,0,2f,1.5f)==PawnRushFinish.None&&holder==0,"stepping off, or the other team taking it, starts the count again");
-                Check(PawnRushRules.Decode(new PawnRushRules{Skills=PawnRushRules.SkillsChessMoves}.Encode()).Skills==1&&PawnRushRules.Decode(32).Skills==1&&PawnRushRules.Decode(64).Skills==PawnRushRules.SkillsTree&&PawnRushRules.Decode(96).Skills==0&&new PawnRushRules{Skills=PawnRushRules.SkillsTree}.Encode()==64&&new PawnRushRules{Skills=2,EndingMap=3}.Encode()==64+3*256,"the skill plan and the skill tree (JY-skill-lab)");
+                Check(PawnRushRules.Decode(new PawnRushRules{Skills=PawnRushRules.SkillsChessMoves}.Encode()).Skills==1&&PawnRushRules.Decode(32).Skills==1&&PawnRushRules.Decode(64).Skills==PawnRushRules.SkillsTree&&PawnRushRules.Decode(96).Skills==0&&new PawnRushRules{Skills=PawnRushRules.SkillsTree}.Encode()==64&&new PawnRushRules{Skills=2,EndingMap=3}.Encode()==64,"the skill plan and the skill tree (JY-skill-lab)");
                 Check(PawnRushRules.GateDelay==20,"the gate's delay"); });
             Test("R962: a match's size - what a party may pick, never fewer than its members; a room seats its size a side and is ready when both sides are full", () => {
                 Check(MatchFormat.Sizes(false).SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Sizes(true).SequenceEqual(new[]{1,2,3,4,5,6})&&MatchFormat.Default==3,"the sizes offered");
@@ -3251,16 +3251,14 @@ public static class NetworkCoreTests
                 for (int map=0; map<=PawnRushRules.MapLast; map++) {
                     var r=new PawnRushRules{Relief=1,After=2,EndingMap=map}; var back=PawnRushRules.Decode(r.Encode());
                     Check(back.EndingMap==map&&back.Relief==1&&back.After==2,"map changed on the way: "+map); }
-                Check(PawnRushRules.Decode(7*256).EndingMap==0&&PawnRushRules.Decode(6*256).EndingMap==PawnRushRules.MapDrawn&&PawnRushRules.Decode(5*256).EndingMap==5,"a map number past the last is the default (hall E is 5, the draw 6)");
+                Check(PawnRushRules.Decode(7*256).EndingMap==0&&PawnRushRules.Decode(5*256).EndingMap==0&&PawnRushRules.MapLast==0&&PawnRushRules.Choices[PawnRushRules.MapSetting].Length==1,"R1042: hall E is the only ending, any map number reads as it");
                 Check(PawnRushRules.Decode(32+64+128).EndingMap==0,"the skill lab's bits 5-7 are not the map");
                 var withMap=new PawnRushRules().With(PawnRushRules.MapSetting,2);
-                Check(withMap.EndingMap==2&&withMap.Of(PawnRushRules.MapSetting)==2&&withMap.Relief==0&&withMap.After==0,"With and Of for the map");
-                Check(PawnRushRules.Decode(2048).EndingMap==0&&PawnRushRules.Decode(2048+3*256).EndingMap==3,"bit 11 (unused, once the retired throne contest's summons) is not the map");
+                Check(withMap.EndingMap==0&&withMap.Of(PawnRushRules.MapSetting)==0&&withMap.Relief==0&&withMap.After==0,"With and Of for the map (one choice)");
+                Check(PawnRushRules.Decode(2048).EndingMap==0&&PawnRushRules.Decode(2048+3*256).EndingMap==0&&PawnRushRules.Decode(2048+1).Relief==1,"bit 11 (unused, once the retired throne contest's summons) is not the map");
                 var options=new[] { new[] { 0, 1 }, new[] { 2 }, new[] { 3, 4, 5, 6 } };
                 for (int seed=-20; seed<60; seed++) {
                     var drawn=PawnRushSections.Choose(seed,options);
-                    var kept=(int[])drawn.Clone(); PawnRushSections.PinEnding(kept,options,PawnRushRules.MapDrawn);
-                    Check(kept[2]==drawn[2],"the drawn map leaves the draw: seed "+seed);
                     var dflt=(int[])drawn.Clone(); PawnRushSections.PinEnding(dflt,options,PawnRushRules.MapDefault);
                     Check(dflt[2]==6&&dflt[0]==drawn[0]&&dflt[1]==drawn[1],"R1041: map 0 pins the slot's last option (hall E): seed "+seed);
                     for (int map=1; map<=4; map++) {
