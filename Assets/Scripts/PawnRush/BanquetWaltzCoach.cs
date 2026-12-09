@@ -11,9 +11,10 @@ namespace ChessFight.PawnRush
     // "now" while the green lamps are lit; on a queen's shoulders it counts down to the moment *that* queen stands still
     // in front of the stage and says "now" while the stage lamps are lit.
     // R1027 (the user 12-09: "왈츠는 여왕 옷깃이나 어깨를 잡는 걸로 해줘"): the queens' shoulders are level with the gallery
-    // and a pawn holds on by a queen's gold collar; she stands still in front of the stage twice a lap - its north end
-    // 5.0 s from the dais, its south end by the timpani 6.7 s later - and the count is to the nearer of the two. Riding
-    // is looked at first: a queen standing at the boarding opening is inside the opening's area.
+    // and a pawn holds on by a queen's gold collar. R1045: it gets off where she stands still in front of the stage's
+    // north end (5.0 s from the dais), walking across onto the rostrum, which is level with her shoulders (her next stop,
+    // by the big kettledrum, is no way off any more): the count is to that stop. Riding is looked at first: a queen
+    // standing at the boarding opening is inside the opening's area.
     // Read-only: it looks at the same clock as the couples (BanquetWaltz) and draws nothing in the world.
     public sealed class BanquetWaltzCoach : MonoBehaviour
     {
@@ -47,14 +48,14 @@ namespace ChessFight.PawnRush
                 if (couple >= 0)
                 {
                     // Couple i is i stops ahead of couple 0, so it stands in front of the stage i periods before couple 0
-                    // does; the stage's two stops are a period apart.
+                    // does (StageStops: the rostrum's one stop).
                     float wait = float.MaxValue;
                     for (int k = 0; k < BanquetWaltz.StageStops && wait >= 0f; k++)
                     {
                         float w = Wait(clock, BanquetWaltz.AlightAt + (k - couple) * period, BanquetWaltz.Lap);
                         wait = w < 0f ? -1f : Mathf.Min(wait, w);
                     }
-                    Say(wait, "지금! 옷깃을 놓고 무대로 뛰어내리기", "무대 앞에 멈출 때까지 {0}초 · 옷깃을 잡고 기다리기");
+                    Say(wait, "지금! 옷깃을 놓고 단상으로 걸어 내리기", "단상 앞에 멈출 때까지 {0}초 · 옷깃을 잡고 기다리기");
                     return;
                 }
             }

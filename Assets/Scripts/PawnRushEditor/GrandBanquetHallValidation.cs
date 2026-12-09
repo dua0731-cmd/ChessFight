@@ -18,11 +18,12 @@ namespace ChessFight.PawnRush.Editor
     //         checks (SectionValidator), what is there, which faces can be held (a ray at each face the design calls a wall
     //         to climb or one that must not be), and the waltz's arithmetic (where couple 0's queen stands still, how close
     //         two couples come).
-    //   Play: the hall alone in Play Mode for 14 s: every waiter, cloche, couple, pleat and rope read each frame (how far
+    //   Play: the hall alone in Play Mode for 14 s: every waiter, cloche, couple and rope read each frame (how far
     //         they go), the cloche lifts' hoist lines and the chocolate's ripples (R828) followed, the tablecloth's pulls
     //         counted, errors logged, and pictures.
     // Nobody runs the course here: whether a pawn can ride a tray, hold a queen's collar or ride the timpani's throws is
-    // for a person (R1027: the curtain is no longer a way; the timpani's arcs and the queens' collars are checked here).
+    // for a person (R1027: the curtain is no longer a way; the timpani's arcs and the queens' collars are checked here;
+    // R1045: the curtain is gone, the timpani are on the stage, and the rostrum a queen sets pawns down on is checked).
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.GrandBanquetHallValidation.RunBatch
     //         [-banquetNoCapture] -logFile <file>              (Tools/Run-GrandBanquetHall.ps1 does it on a copy of the project)
     // Results: Logs/GrandBanquetHallValidation/hall.txt and *.png.
@@ -173,7 +174,7 @@ namespace ChessFight.PawnRush.Editor
         static void Inventory(string id)
         {
             int waiters = content.GetComponentsInChildren<BanquetWaiter>(true).Length, cloches = content.GetComponentsInChildren<ClocheLift>(true).Length,
-                couples = content.GetComponentsInChildren<WaltzCouple>(true).Length, pleats = content.GetComponentsInChildren<CurtainPleat>(true).Length,
+                couples = content.GetComponentsInChildren<WaltzCouple>(true).Length, rostrum = content.Find("BH rostrum") != null ? 1 : 0,
                 ropes = content.GetComponentsInChildren<RopeLine>(true).Length, tricks = content.GetComponentsInChildren<TableclothTrick>(true).Length,
                 flows = content.GetComponentsInChildren<ChocolateFlow>(true).Length, lamps = content.GetComponentsInChildren<ClockLamp>(true).Length,
                 ripples = content.GetComponentsInChildren<ChocolateRipples>(true).Length, hoists = content.GetComponentsInChildren<HoistLine>(true).Length,
@@ -190,15 +191,16 @@ namespace ChessFight.PawnRush.Editor
             // R828: the loft's ladder is the only one (the fountain's are gone); the cloche lifts hang from a frame of three posts
             // on four cables and two chains. R905: a candle beam under each of the ropes' three handovers, each a checkpoint
             // (eleven with the eight there were), and the loose chandeliers' part. R1027: seven bigger couples, the timpani's
-            // two drums (a LaunchPad on each head), a sixth kill volume (the buffet's east side).
-            Check(id + " what is there", waiters == 4 && cloches == 4 && couples == BanquetWaltz.Couples && pleats == 20 && ropes == 10 && great == 1 && tricks == 1 && flows == 3 &&
-                  ripples == 3 && ladders == 1 && posts == 3 && hoists == 6 && lamps == 4 && cps == B.CheckpointCount && kills == 6 && gaps == 6 &&
+            // two drums (a LaunchPad on each head), a sixth kill volume (the buffet's east side). R1045: the curtain's twenty
+            // pleats gone, the rostrum on the stage's front, a seventh kill volume (the orchestra's floor).
+            Check(id + " what is there", waiters == 4 && cloches == 4 && couples == BanquetWaltz.Couples && rostrum == 1 && ropes == 10 && great == 1 && tricks == 1 && flows == 3 &&
+                  ripples == 3 && ladders == 1 && posts == 3 && hoists == 6 && lamps == 4 && cps == B.CheckpointCount && kills == 7 && gaps == 6 &&
                   beams == B.BeamAfter.Length && loose == 1 && pads == 2,
                   "waiters " + waiters + " (4), cloche lifts' parts " + cloches + " (2 platters + 2 cloches), their frame's posts " + posts + " (3) and hoist lines " + hoists +
-                  " (4 cables + 2 chains), couples " + couples + " (" + BanquetWaltz.Couples + "), pleats " + pleats + " (20), kettledrums " + pads + " (2), chandeliers " + ropes + " (10) and the great one " + great +
+                  " (4 cables + 2 chains), couples " + couples + " (" + BanquetWaltz.Couples + "), the rostrum " + rostrum + " (1), kettledrums " + pads + " (2), chandeliers " + ropes + " (10) and the great one " + great +
                   " (1), candle beams " + beams + " (" + B.BeamAfter.Length + "), loose chandeliers' part " + loose + " (1), tablecloth tricks " + tricks +
                   " (1), chocolate tiers " + flows + " (3) with ripples " + ripples + " (3), ladders " + ladders +
-                  " (the loft's only), lamps " + lamps + " (4), checkpoints " + cps + " (" + B.CheckpointCount + "), kill volumes " + kills + " (6), meant gaps " + gaps +
+                  " (the loft's only), lamps " + lamps + " (4), checkpoints " + cps + " (" + B.CheckpointCount + "), kill volumes " + kills + " (7), meant gaps " + gaps +
                   " (6); colliders " + content.GetComponentsInChildren<Collider>(true).Length);
         }
 
@@ -277,11 +279,13 @@ namespace ChessFight.PawnRush.Editor
             Face("the queen's gown (couple 0, from the dais's edge)", true, new Vector3(-4.25f, 6f, 55.9f), s1);
             Face("the king (couple 0)", false, new Vector3(-4.25f, 4f, BanquetWaltz.Queen(0, 0.0).y - 2f * BanquetWaltz.Pair - BanquetWaltz.ShoulderR - .6f), n1);
             Face("the stage's front", false, new Vector3(-18.5f, 4f, 36f), w1);
-            // R1027: the curtain stands open for good and is not climbed (its north half at the stage's north end).
-            Face("the curtain (open for good, its north half)", false, new Vector3(-22.5f, 9f, B.StageZ1 - .5f), w1);
-            Face("the north kettledrum's side", false, new Vector3(B.TimpaniX + 3f, 2f, B.DrumNZ - 1f), w1);
-            Face("the south kettledrum's side (from the pit's east)", false, new Vector3(B.TimpaniX + 3.5f, 3f, B.DrumSZ + 1.2f), w1);
-            Face("a double bass", false, new Vector3(-21.5f, 4f, 19f), w1);
+            // R1045: the rostrum on the stage's front (a queen's shoulders high) and its rails are not climbed; the
+            // kettledrums stand on the stage at its south end.
+            Face("the rostrum's front (from over the dance floor)", false, new Vector3(-18.5f, 9f, B.StageZ1 - 4f), w1);
+            Face("the rostrum's balustrade (from the rostrum)", false, new Vector3(B.RostrumX0 + 1.2f, B.RostrumY + .5f, B.StageZ1 - 4f), w1);
+            Face("the rostrum's end rail (from the rostrum)", false, new Vector3(B.StageX1 - .4f, B.RostrumY + .5f, B.RostrumZ0 + 2f), s1);
+            Face("the north kettledrum's side (from over the dance floor)", false, new Vector3(B.DrumNX + 3.5f, B.StageY + 1.5f, B.DrumNZ), w1);
+            Face("the south kettledrum's side (from over the dance floor)", false, new Vector3(B.DrumSX + 3.5f, B.StageY + 1.5f, B.DrumSZ), w1);
             Face("the buffet's east side", false, new Vector3(-21.5f, 4f, 10f), w1);
             Face("the buffet's north side (from the pit)", false, new Vector3(-28f, 4f, 19.5f), s1);
             // R828: the chocolate is the way up again, every tier from its north (no ladders on the fountain).
@@ -353,6 +357,47 @@ namespace ChessFight.PawnRush.Editor
                   F(closest) + " m");
             Collars();
             Timpani();
+            Rostrum();
+        }
+
+        // R1045 (the user 12-09: "왈츠에서 내릴 때도 떨어지는게 아니라 단상 높이를 높여서 걸어나가는걸로 해줘"): the rostrum on
+        // the stage's front is a floor level with the queens' shoulders (E5: a standing queen's shoulder 0.8 m off its east
+        // face), from just past the small kettledrum's rim to the stage's north end; that drum's head is level with it; its
+        // balustrade is over a walker's jump and the opening onto the drum west of its end rail is wide; the orchestra's
+        // floor under it ends a run (a kill volume no higher than the stage's floor + 0.6).
+        static void Rostrum()
+        {
+            Bounds Local(Transform t)
+            {
+                var c = t != null ? t.GetComponent<Collider>() : null;
+                if (c == null) return new Bounds(Vector3.zero, Vector3.zero);
+                Vector3 a = frame.InverseTransformPoint(c.bounds.min), b = frame.InverseTransformPoint(c.bounds.max);
+                var box = new Bounds(a, Vector3.zero);
+                box.Encapsulate(b);
+                return box;
+            }
+            Transform deck = content.Find("BH rostrum"), rail = content.Find("BH rostrum rail"), end = content.Find("BH rostrum end rail"),
+                      kill = content.Find(B.OrchestraFloorKill);
+            LaunchPad drum = null;
+            foreach (var pad in content.GetComponentsInChildren<LaunchPad>(true))
+                if (pad.name == "BH timpano N head") drum = pad;
+            if (deck == null || rail == null || end == null || kill == null || drum == null)
+            {
+                Check("E12 the rostrum: level with the queens' shoulders, onto the small kettledrum", false,
+                      "missing:" + (deck == null ? " the rostrum" : "") + (rail == null ? " its balustrade" : "") + (end == null ? " its end rail" : "") +
+                      (kill == null ? " the orchestra floor's kill volume" : "") + (drum == null ? " the small drum's head" : ""));
+                return;
+            }
+            Bounds d = Local(deck), r = Local(rail), e = Local(end), k = Local(kill);
+            float head = frame.InverseTransformPoint(drum.Surface).y, rim = B.DrumNZ + B.DrumNR + B.DrumRim;
+            float southGap = d.min.z - rim, opening = e.min.x - r.max.x, railOver = r.max.y - d.max.y;
+            bool level = Mathf.Abs(d.max.y - BanquetWaltz.Shoulder) < .02f && Mathf.Abs(d.max.x - B.StageX1) < .02f && Mathf.Abs(head - d.max.y) < .05f;
+            bool joined = southGap > -.01f && southGap < .1f && Mathf.Abs(d.max.z - B.StageZ1) < .02f && opening > 1.6f && railOver > 1f;
+            bool floor = k.max.y <= B.StageY + .65f && k.min.x <= B.HallX0 + .01f && k.max.x >= B.StageX1 - .01f && kill.GetComponent<KillVolume>() != null;
+            Check("E12 the rostrum: level with the queens' shoulders, onto the small kettledrum", level && joined && floor,
+                  "top " + F(d.max.y) + " m (shoulders " + F(BanquetWaltz.Shoulder) + "), east face at x " + F(d.max.x) + " (stage front " + F(B.StageX1) + "), z " + F(d.min.z) + ".." + F(d.max.z) +
+                  "; the small drum's head " + F(head) + " m, its rim " + F(southGap) + " m off the rostrum's south end; the opening onto it " + F(opening) +
+                  " m, the balustrade " + F(railOver) + " m over the deck; the orchestra floor's kill volume " + F(k.min.y) + ".." + F(k.max.y) + " m, x " + F(k.min.x) + ".." + F(k.max.x));
         }
 
         // R1027: every queen holds a gold collar on her shoulders - a grab-only ring (GrabOnlySurface: held, not climbed)
@@ -393,7 +438,7 @@ namespace ChessFight.PawnRush.Editor
             float g = -Physics.gravity.y;
             Vector3 Local(Vector3 world) => frame.InverseTransformPoint(world);
             Vector3 nLand = Local(north.Landing), sLand = Local(south.Landing), sHead = Local(south.Surface);
-            bool aims = (nLand - sHead).magnitude < .05f && (sLand - new Vector3(B.TimpaniX, B.BuffetY, B.TimpaniLandZ)).magnitude < .05f &&
+            bool aims = (nLand - sHead).magnitude < .05f && (sLand - new Vector3(B.TimpaniLandX, B.BuffetY, B.TimpaniLandZ)).magnitude < .05f &&
                         north.SameThrow && !south.SameThrow && Mathf.Approximately(north.Period, B.TimpaniPeriod) && Mathf.Approximately(south.Period, B.TimpaniPeriod);
             float flight = LaunchPad.ArcSeconds(B.DrumSY - B.DrumNY, B.DrumNClearance, g);
             bool before = flight < B.TimpaniLag - .2f;
@@ -545,7 +590,7 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // Each frame: every waiter's place along the lane (and its wraps), every cloche's height, every couple's middle
-        // (its distance off the track's middle), the leading pleats' places, and every rope's end.
+        // (its distance off the track's middle), and every rope's end.
         static void Watch()
         {
             // R845: each frame counts for the clock time since the last (frames are not even: a frame the shows move
@@ -563,8 +608,6 @@ namespace ChessFight.PawnRush.Editor
             }
             foreach (var c in content.GetComponentsInChildren<ClocheLift>())
                 Note(c.name, frame.InverseTransformPoint(c.transform.position).y);
-            foreach (var p in content.GetComponentsInChildren<CurtainPleat>())
-                if (p.name.EndsWith("S1") || p.name.EndsWith("N1")) Note(p.name, frame.InverseTransformPoint(p.transform.position).z);
             foreach (var c in content.GetComponentsInChildren<WaltzCouple>())
             {
                 var p = frame.InverseTransformPoint(c.transform.position);
@@ -608,19 +651,12 @@ namespace ChessFight.PawnRush.Editor
             // R845: the cloche lifts' show - the pulleys' turn, the steam, the jolt.
             var liftShow = content.GetComponent<BanquetLiftShow>();
             if (liftShow != null && samples > 2f) { Note("lift turned", liftShow.Turned); Note("lift steam", liftShow.Steam); Note("lift jolt", liftShow.Jolted); }
-            // R845: the stage's show - how far its pictures overlap when the curtain stands shut or open, how narrow a
-            // pleat is drawn, how far a hem lags, the leak and the stage lights.
+            // R845: the stage's show (R1045: without the curtain) - the stage lights and the players.
             var stage = content.GetComponent<BanquetStageShow>();
             if (stage != null && samples > 2f)
             {
-                if (stage.Opened <= 0f || stage.Opened >= 1f) { Note("stage overlap still", stage.TopOverlap); Note("stage hem overlap still", stage.HemOverlap); }
-                Note("stage narrowest", stage.Narrowest);
-                Note("stage hem lag", stage.HemLag);
-                Note("stage leak", stage.Leak);
                 Note("stage lit", stage.Lit);
-                Note("stage tassels", stage.Swung);
                 Note("stage players", stage.Playing);
-                if (stage.Opened <= 0f) Note("stage lit shut", stage.Lit);
             }
             var timpani = content.GetComponentInChildren<BanquetTimpaniShow>();
             if (timpani != null && timpani.Raised != null && timpani.Raised.Length == 2 && samples > 2f)
@@ -679,7 +715,7 @@ namespace ChessFight.PawnRush.Editor
 
         // The shows (BanquetStageShow ...) at chosen moments: the obstacle clock is held there (ObstacleClock.Use) for a
         // few frames, so every mover and every picture stands where that moment puts it, then the picture. `at` is the
-        // clock (300 s: a whole number of the curtain's 15 s and the trick's 10 s).
+        // clock (300 s: a whole number of the trick's 10 s; it was the curtain's 15 s too, until R1045).
         readonly struct Held
         {
             public readonly double at;
@@ -705,22 +741,25 @@ namespace ChessFight.PawnRush.Editor
         {
             held.Clear();
             const double T = 300.0;
-            // R1027: the curtain stands open for good: the stage wide and where the queens set pawns down at its north end.
-            held.Add(new Held(T + 3.0, "stage_01_open_wide", new Vector3(6f, 15f, 31f), new Vector3(-24.5f, 12f, 31.5f), 74f));
+            // R1045: no curtain - the stage wide (the rostrum on its front, the timpani at its south end, the violinists), and
+            // where a queen sets pawns down: level onto the rostrum at its north end, seen from over the dance floor and from
+            // on the rostrum.
+            held.Add(new Held(T + 3.0, "stage_01_wide", new Vector3(6f, 17f, 31f), new Vector3(-24.5f, 10f, 37f), 74f));
             var alight = BanquetWaltz.AlightQueen;
-            held.Add(new Held(T + BanquetWaltz.AlightAt, "stage_02_alighting", new Vector3(-6f, 14.5f, alight.y - 6f), new Vector3(alight.x - 2f, B.StageY + 1.5f, alight.y), 62f));
+            held.Add(new Held(T + BanquetWaltz.AlightAt, "stage_02_alighting", new Vector3(-6f, 14.5f, alight.y - 6f), new Vector3(alight.x - 2f, B.RostrumY + .5f, alight.y), 62f));
+            held.Add(new Held(T + BanquetWaltz.AlightAt, "stage_03_alighting_from_the_rostrum", new Vector3(B.StageX1 - 1.3f, B.RostrumY + 2.2f, alight.y - 7f),
+                              new Vector3(alight.x, B.RostrumY + 1f, alight.y), 64f));
             // R1027: the timpani (3.2 s; the north drum struck at every 3.2 s of the clock - 300.8 - and the south 1.6 s later):
-            // the north mallet up, the north stroke, the south stroke, and the timpanist close.
-            var drums = new Vector3(B.TimpaniX, 5f, (B.DrumNZ + B.DrumSZ) * .5f);
-            held.Add(new Held(T + .7, "timpani_01_north_raised", new Vector3(-19.5f, 12.5f, 34f), drums, 62f));
-            held.Add(new Held(T + .86, "timpani_02_north_stroke", new Vector3(-19.5f, 12.5f, 34f), drums, 62f));
-            held.Add(new Held(T + 2.46, "timpani_03_south_stroke", new Vector3(-18f, 9f, 18f), drums, 62f));
-            held.Add(new Held(T + 1.9, "timpani_04_timpanist", new Vector3(-19f, 7.5f, 26.5f), new Vector3(B.TimpanistX - 1f, B.PodiumH + 3.2f, B.TimpanistZ), 56f));
-            held.Add(new Held(T + 1.2, "timpani_05_from_the_stage", new Vector3(B.TimpaniX + 1.6f, B.StageY + 2.2f, B.StageZ0 + 2.6f), drums, 66f));
-            // The orchestra (playing while the curtain is open: 11 .. 13 s) at two moments of a bar, close.
-            held.Add(new Held(T + 11.2, "stage_10_players_a", new Vector3(-17f, 11.5f, 39f), new Vector3(-28.5f, 9.8f, 39f), 58f));
-            held.Add(new Held(T + 12.0, "stage_11_players_b", new Vector3(-17f, 11.5f, 39f), new Vector3(-28.5f, 9.8f, 39f), 58f));
-            held.Add(new Held(T + 12.0, "stage_12_bassists", new Vector3(-12f, 6.5f, 24f), new Vector3(-21.4f, 3f, 23f), 62f));
+            // the north mallet up, the north stroke, the south stroke, and the timpanist close. R1045: on the stage.
+            var drums = new Vector3((B.DrumNX + B.DrumSX) * .5f, B.RostrumY, (B.DrumNZ + B.DrumSZ) * .5f);
+            held.Add(new Held(T + .7, "timpani_01_north_raised", new Vector3(-15.5f, 15.5f, 38f), drums, 62f));
+            held.Add(new Held(T + .86, "timpani_02_north_stroke", new Vector3(-15.5f, 15.5f, 38f), drums, 62f));
+            held.Add(new Held(T + 2.46, "timpani_03_south_stroke", new Vector3(-15f, 13f, 22f), drums, 62f));
+            held.Add(new Held(T + 1.9, "timpani_04_timpanist", new Vector3(-17f, 12.5f, 31f), new Vector3(B.TimpanistX - 1f, B.StageY + B.PodiumH + 3.2f, B.TimpanistZ), 56f));
+            held.Add(new Held(T + 1.2, "timpani_05_from_the_rostrum", new Vector3((B.RostrumX0 + B.RostrumGateX) * .5f, B.RostrumY + 2.2f, B.RostrumZ0 + 4f), drums, 66f));
+            // The orchestra (always playing since R1027) at two moments of a bar, close.
+            held.Add(new Held(T + 11.2, "stage_10_players_a", new Vector3(-17f, 14.5f, 44f), new Vector3(-27f, 10.5f, 40f), 58f));
+            held.Add(new Held(T + 12.0, "stage_11_players_b", new Vector3(-17f, 14.5f, 44f), new Vector3(-27f, 10.5f, 40f), 58f));
             // The waltz: a bar's first beat (the gowns kick out) and its rise (beat 2 .. 3), from the floor and close.
             // (300 s is half a bar in: a bar's first beat at 300.8)
             held.Add(new Held(T + 0.8, "waltz_01_beat_one", new Vector3(12f, 10f, 17f), new Vector3(-4f, 5.5f, 30f), 62f));
@@ -837,9 +876,7 @@ namespace ChessFight.PawnRush.Editor
                 Log("      " + h.name + ": mallets raised N " + F(drumShow.Raised[0]) + ", S " + F(drumShow.Raised[1]));
             var stage = content.GetComponent<BanquetStageShow>();
             if (stage != null && h.name.StartsWith("stage", StringComparison.Ordinal))
-                Log("      " + h.name + " at " + F(h.at % 15.0) + " s of the curtain: open " + F(stage.Opened) + ", hem lag " + F(stage.HemLag) +
-                    " m, overlap rail " + F(stage.TopOverlap) + " / hem " + F(stage.HemOverlap) + " m, narrowest " + F(stage.Narrowest) +
-                    ", leak " + F(stage.Leak) + ", stage lights " + F(stage.Lit));
+                Log("      " + h.name + ": stage lights " + F(stage.Lit) + ", players " + stage.Musicians + " leaning up to " + F(stage.Playing) + " deg");
             Capture(h.name, h.eye, h.target, Vector3.up, h.fov, false, 1536, 1024, true);
             heldNext++;
             heldFrame = -1;
@@ -1311,12 +1348,13 @@ namespace ChessFight.PawnRush.Editor
             Check("P3 cloche lifts: platters from the table to the dais, cloches shut on them below and open over them above", cloches == 4 && clochesOk == 4,
                   clochesOk + " of " + cloches + worst);
             Check("P4 chandeliers' ends swing 4.18 m each way (5.14 m for the second line)", ropes == 10 && ropesOk == 10, ropesOk + " of " + ropes + worst);
-            var south = ranges.TryGetValue("BH pleat S1", out var s) ? s : Vector2.zero;
-            var north = ranges.TryGetValue("BH pleat N1", out var n) ? n : Vector2.zero;
-            // R1027: the curtain stands open for good (beat 5 is the timpani): its leading pleats never move off their open places.
-            Check("P5 the curtain stands open: the south half's leading pleat over the buffet, the north one at the stage's end",
-                  Near(south.x, B.CurtainOpenS, .1f) && Near(south.y, B.CurtainOpenS, .1f) && Near(north.x, B.StageZ1 + .5f, .1f) && Near(north.y, B.StageZ1 + .5f, .1f),
-                  "south " + F(south.x) + ".." + F(south.y) + ", north " + F(north.x) + ".." + F(north.y));
+            // R1045: the curtain is gone (R1027 had stood it open for good): nothing of it is built, and the orchestra's floor
+            // ends a run all through the play (only the relief puts it out).
+            var orchestraFloor = content.Find(B.OrchestraFloorKill);
+            bool noCurtain = content.Find("BH pleat S1") == null && content.Find("BH pleat N1") == null && content.Find("BH curtain rail") == null;
+            Check("P5 no stage curtain; the orchestra's floor ends a run", noCurtain && orchestraFloor != null && orchestraFloor.gameObject.activeInHierarchy,
+                  (noCurtain ? "no curtain" : "the curtain is still built") + ", the orchestra floor's kill volume " +
+                  (orchestraFloor == null ? "missing" : orchestraFloor.gameObject.activeInHierarchy ? "on" : "off"));
             var cx = ranges.TryGetValue("couple x", out var x) ? x : Vector2.zero;
             var cz = ranges.TryGetValue("couple z", out var z) ? z : Vector2.zero;
             Check("P6 the couples go round the whole floor", Near(cx.x, BanquetWaltz.TrackW, .1f) && Near(cx.y, BanquetWaltz.TrackE, .1f) &&
@@ -1378,24 +1416,23 @@ namespace ChessFight.PawnRush.Editor
                       " m; cloth meshes " + show.Sheets + ", ware " + show.WarePieces + "; candles " + show.Candles + ", burning " + F(lying.x) + ".." + F(lying.y) +
                       " while the cloth lies and " + F(away.x) + ".." + F(away.y) + " while it is away");
             }
-            // R845: the stage's show. The pleats' pictures do not lie through one another while the curtain stands shut or
-            // open, gather no narrower than the bunched spacing, their hems lag and settle; the seam leaks light before it
-            // opens; the stage lights come up open and are out shut.
+            // R845: the stage's show. R1045: the curtain is gone - the stage lit throughout and the four violinists playing
+            // (the model's two bassists hidden).
             var stage = content.GetComponent<BanquetStageShow>();
             if (stage == null) Log("NOT RUN: P13 the stage's show (no BanquetStageShow: the dressing is off)");
             else
             {
                 Vector2 R(string key) => ranges.TryGetValue(key, out var r) ? r : new Vector2(float.NaN, float.NaN);
-                Vector2 still = R("stage overlap still"), hemStill = R("stage hem overlap still"), swung = R("stage tassels"), playing = R("stage players"), narrow = R("stage narrowest"), hem = R("stage hem lag"), leak = R("stage leak"),
-                        stageLit = R("stage lit"), litShut = R("stage lit shut");
-                // R1027: the curtain stands open for good - its pictures gathered and still, no leak, the stage lit throughout,
-                // the orchestra playing.
-                Check("P13 the stage's show: the curtain's pictures stand gathered without lying through one another, the stage lit, the orchestra playing",
-                      stage.Pleats == 2 * B.Pleats && stage.Meshes >= stage.Pleats && still.y < .05f && hemStill.y < .15f && playing.y > 1f && narrow.x >= .29f &&
-                      leak.y < .01f && stageLit.x > .9f,
-                      "pleats " + stage.Pleats + " (skinned meshes " + stage.Meshes + "), tassels " + stage.TasselCount + " swinging up to " + F(swung.y) + " deg; overlap while still up to " + F(still.y) + " m at the rail, " + F(hemStill.y) + " at the hem" +
-                      " m, narrowest " + F(narrow.x) + ", hems lag up to " + F(hem.y) + " m, leak up to " + F(leak.y) + ", stage lights " + F(stageLit.x) + ".." + F(stageLit.y) +
-                      " (shut " + F(litShut.y) + "); players " + stage.Musicians + " leaning up to " + F(playing.y) + " deg; " + F(stage.Cost) + " ms a frame setting " + stage.Bones + " bones");
+                Vector2 playing = R("stage players"), stageLit = R("stage lit");
+                int bassists = 0;
+                var musicians = GrandBanquetHallDressing.ModelOn(content, "bh_musicians");
+                if (musicians != null)
+                    foreach (var t in musicians.GetComponentsInChildren<Renderer>())
+                        if (t.name.StartsWith("BH bassist", StringComparison.Ordinal)) bassists++;
+                Check("P13 the stage's show: the stage lit, the four violinists playing, no bassists",
+                      stage.Musicians == 4 && playing.y > 1f && stageLit.x > .9f && stage.StageLights == 3 && bassists == 0,
+                      "stage lights " + stage.StageLights + " at " + F(stageLit.x) + ".." + F(stageLit.y) + "; players " + stage.Musicians + " leaning up to " + F(playing.y) +
+                      " deg; bassists drawn " + bassists + "; " + F(stage.Cost) + " ms a frame");
             }
             // R845: the waltz's show - the gowns and the partners found, every collider left as it was built.
             var waltzShow = content.GetComponent<BanquetWaltzShow>();
@@ -1531,7 +1568,7 @@ namespace ChessFight.PawnRush.Editor
             Shot("hall_04_long_table", new Vector3(24f, 9.5f, 13f), new Vector3(19f, 5f, 40f), 60f, false);
             Shot("hall_05_cloches_dais", new Vector3(30f, 14f, 44f), new Vector3(17f, 8f, 56f), 55f);
             Shot("hall_06_waltz_from_dais", new Vector3(-4f, 14f, 60f), new Vector3(-6f, 3f, 36f), 66f, false);
-            Shot("hall_07_stage_timpani", new Vector3(-6f, 14f, 30f), new Vector3(-24f, 8f, 26f), 66f, false);
+            Shot("hall_07_stage_timpani", new Vector3(-6f, 17f, 30f), new Vector3(-24f, 10f, 36f), 66f, false);
             Shot("hall_08_buffet_fountain", new Vector3(-12f, 16f, 22f), new Vector3(-27f, 11f, 8f), 60f, false);
             Shot("hall_09_chandeliers", new Vector3(18f, 26f, 2f), new Vector3(0f, 19f, 36f), 62f, false);
             Shot("hall_10_balcony", new Vector3(14f, 22f, 50f), new Vector3(0f, 16f, B.BalconyZ0 + 3f), 55f, false);

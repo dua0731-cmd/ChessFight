@@ -33,6 +33,9 @@ namespace ChessFight.PawnRush
     //                      "이 소리로 넣어주고") the user's own take, BhTimpani (bake_timpani.py): the small north drum
     //                      C3, the big south one a fourth under it. A checkout without the take (its LFS file not
     //                      there) plays R1027's stand-in, the double bass's boom pitched down.
+    // R1045 (the user 12-09: "커튼은 이제 의미 없으니 없애주고"): the curtain and the double basses are gone, and their
+    //   sounds with them - the curtain's taps, rail and thud and the basses' boom when bumped (BhCurtainCue, BhCurtainDraw,
+    //   BhCurtainMeet stay in the folder, unplayed; BhBassBump is still the timpani's stand-in).
     // Clips: Resources/BanquetHallSfx (ArtSource/PawnRush/BanquetHall/Sound: ElevenLabs takes, bake.py). Every source
     // goes through SectionSoundGate (heard only in the hall, times the effects volume). Added by GrandBanquetHallBuilder
     // in play; works on the grey box (main) and on the dressed hall (seoungtest) alike.
@@ -47,11 +50,11 @@ namespace ChessFight.PawnRush
         static readonly Dictionary<string, float> Volume = new Dictionary<string, float>
         {
             { "BhDrumRoll", .425f }, { "BhMagicBuild", .606f }, { "BhClothPull", 1f }, { "BhServiceBell", .771f }, { "BhClocheShut", 1f },
-            { "BhLampChime", .856f }, { "BhCurtainCue", 1f },
+            { "BhLampChime", .856f },
             { "BhHallAmbience", .249f }, { "BhKitchenDoor", .526f }, { "BhTrayClink", 1f }, { "BhClothThrown", .657f },
             { "BhClothLay", .535f }, { "BhClocheOpen", .718f }, { "BhHoistLoop", 1f }, { "BhGownLoop", .556f },
-            { "BhCurtainDraw", .558f }, { "BhChocolateLoop", .395f }, { "BhChandelierSwing", .61f }, { "BhArrival", .388f },
-            { "BhCurtainMeet", .535f }, { "BhGreatChandelier", .317f }, { "BhGuestsToast", .416f }, { "BhBassBump", .271f },
+            { "BhChocolateLoop", .395f }, { "BhChandelierSwing", .61f }, { "BhArrival", .388f },
+            { "BhGreatChandelier", .317f }, { "BhGuestsToast", .416f }, { "BhBassBump", .271f },
             { "BhTimpani", .852f },   // R1040: bake_timpani.py, heard at -20 dB
         };
 
@@ -76,19 +79,13 @@ namespace ChessFight.PawnRush
         sealed class Lift { public ClocheLift platter; public Loop hoist; public float last; }
         sealed class Lamp { public ClockLamp lamp; public Vector3 at; public float pitch; public bool was; }
         sealed class Swing { public RopeLine rope; public float last, rate; }
-        sealed class Curtain { public CurtainPleat pleat; public Loop draw; public float last; }
         sealed class Drum { public LaunchPad pad; public Vector3 at; public string clip; public float pitch, last; }
         sealed class Loop { public AudioSource a; public float volume; }
-        sealed class Bass { public float z; public Bounds box; public bool touched; public float quietUntil; }
-        readonly List<Bass> basses = new List<Bass>();
-        static readonly Collider[] near = new Collider[16];
-        float bassLookAt;
 
         readonly List<BanquetWaiter> waiters = new List<BanquetWaiter>();
         readonly List<Lift> lifts = new List<Lift>();
         readonly List<Lamp> lamps = new List<Lamp>();
         readonly List<Swing> swings = new List<Swing>();
-        readonly List<Curtain> curtains = new List<Curtain>();
         readonly List<Drum> drums = new List<Drum>();
         readonly List<WaltzCouple> couples = new List<WaltzCouple>();
         readonly List<Loop> gowns = new List<Loop>();
@@ -157,18 +154,6 @@ namespace ChessFight.PawnRush
             foreach (var rope in GetComponentsInChildren<RopeLine>(true))
                 if (rope.name.StartsWith("BH chandelier")) swings.Add(new Swing { rope = rope, last = rope.Angle(ObstacleClock.Now) });
 
-            // The curtain's two leading pleats carry the rail's sound (they travel furthest).
-            foreach (var pleat in GetComponentsInChildren<CurtainPleat>(true))
-            {
-                if (pleat.name != "BH pleat S1" && pleat.name != "BH pleat N1") continue;
-                var spot = new GameObject("Curtain rail spot");
-                spot.transform.SetParent(pleat.transform, false);
-                spot.transform.localPosition = new Vector3(0f, B.RailY - 1f, 0f);
-                var draw = AddLoop(spot.transform, "BhCurtainDraw", 4f, 30f, 1f, started++);
-                if (draw != null) draw.a.volume = 0f;
-                curtains.Add(new Curtain { pleat = pleat, draw = draw, last = pleat.Open(ObstacleClock.Now) });
-            }
-
             // R1027: the kettledrums' heads (their LaunchPads); R1040: struck with their own take, or the stand-in without it
             bool own = Has(TimpaniClip);
             if (!own) Debug.LogWarning("[대연회장 소리] 팀파니 소리 파일이 없어 콘트라베이스 소리로 대신합니다: Resources/" + Folder + TimpaniClip);
@@ -201,16 +186,6 @@ namespace ChessFight.PawnRush
             great.transform.position = frame.TransformPoint(new Vector3(0f, B.GreatY + .6f, B.GreatZ));
             AddLoop(great.transform, "BhGreatChandelier", 3f, 18f, 1f, started++);
 
-            // the double basses (their body and neck colliders), bumped
-            foreach (var c in GetComponentsInChildren<Collider>(true))
-                if (c.name == "BH double bass" || c.name == "BH bass neck")
-                {
-                    Bass known = null;
-                    foreach (var b in basses) if (Mathf.Abs(b.z - c.bounds.center.z) < 1f) known = b;
-                    if (known == null) basses.Add(known = new Bass { z = c.bounds.center.z, box = c.bounds });
-                    else known.box.Encapsulate(c.bounds);
-                }
-
             // the fountain's chocolate underfoot (its bowl and tiers): sticky steps (PawnRushStepSfx)
             foreach (var c in GetComponentsInChildren<Collider>(true))
                 if ((c.name == "BH fountain bowl" || c.name.StartsWith("BH chocolate tier")) && c.GetComponent<ChocolateFloor>() == null)
@@ -225,7 +200,7 @@ namespace ChessFight.PawnRush
 
             ready = true;
             Debug.Log($"[대연회장 소리] 웨이터 {waiters.Count} · 식탁보 {(trick != null ? 1 : 0)} · 은 뚜껑 {lifts.Count} · 등 {lamps.Count}"
-                      + $" · 샹들리에 {swings.Count} · 막 {curtains.Count} · 팀파니 {drums.Count} · 춤추는 쌍 {couples.Count}(가까운 {gowns.Count}쌍에 소리)");
+                      + $" · 샹들리에 {swings.Count} · 팀파니 {drums.Count} · 춤추는 쌍 {couples.Count}(가까운 {gowns.Count}쌍에 소리)");
         }
 
         void OnDestroy()
@@ -342,14 +317,11 @@ namespace ChessFight.PawnRush
                 Tablecloth(before, now);
                 Lamps(now);
                 Chandeliers(now);
-                Curtains(before, now);
             }
             Lifts(before, now, live, (float)step);
-            CurtainRail(now, live, (float)step);
             if (double.IsNaN(before) || step > 0) before = now;   // a clock that stands still keeps its last time
             Gowns();
             Arrival();
-            Basses();
             Timpani();
         }
 
@@ -368,27 +340,6 @@ namespace ChessFight.PawnRush
                 float s = d.pad.SecondsToFire;
                 if (s > d.last + .5f * d.pad.Period) Play(d.clip, d.at, 5f, 45f, d.pitch, spread: TimpanoSpread);
                 d.last = s;
-            }
-        }
-
-        // R845 이어서: a pawn (any character body) touching a double bass booms its low strings, once per touch and at most
-        // once a second; looked for ten times a second.
-        void Basses()
-        {
-            if (basses.Count == 0 || Time.time < bassLookAt) return;
-            bassLookAt = Time.time + .1f;
-            foreach (var b in basses)
-            {
-                int n = Physics.OverlapBoxNonAlloc(b.box.center, b.box.extents + Vector3.one * .15f, near, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
-                bool now = false;
-                for (int i = 0; i < n && !now; i++)
-                    if (near[i] != null && near[i].GetComponentInParent<ILaunchable>() != null) now = true;
-                if (now && !b.touched && Time.time >= b.quietUntil)
-                {
-                    Play("BhBassBump", b.box.center + Vector3.up * 1.5f, 3f, 20f);
-                    b.quietUntil = Time.time + 1f;
-                }
-                b.touched = now;
             }
         }
 
@@ -476,35 +427,6 @@ namespace ChessFight.PawnRush
                     Play("BhChandelierSwing", s.rope.Point(s.rope.Length, now), 3f, 16f, s.rope.Length > 7f ? .85f : 1f);
                 if (rate != 0f) s.rate = rate;
                 s.last = angle;
-            }
-        }
-
-        // The conductor's taps a second before the curtain opens (heard where its halves meet).
-        void Curtains(double from, double to)
-        {
-            if (curtains.Count == 0) return;
-            var c = curtains[0].pleat;
-            if (c == null || !c.isActiveAndEnabled) return;
-            if (Crossed(c.CycleAt(from), c.CycleAt(to), c.ShutSeconds - 1f))
-                Play("BhCurtainCue", At(B.CurtainX + 1f, B.StageY + 2f, B.CurtainZ), 5f, 40f);
-            // R845 이어서: the halves meeting again (the closing's end is the cycle's)
-            if (Crossed(c.CycleAt(from), c.CycleAt(to), .005f))
-                Play("BhCurtainMeet", At(B.CurtainX + .5f, B.StageY + 3f, B.CurtainZ), 4f, 24f);
-        }
-
-        // The rail and the velvet while a leading pleat moves, louder the faster, higher drawn back.
-        void CurtainRail(double now, bool live, float step)
-        {
-            foreach (var c in curtains)
-            {
-                if (c.pleat == null || c.draw == null) continue;
-                float open = c.pleat.Open(now);
-                float rate = live && step > 0f ? (open - c.last) / step : 0f;
-                // the fastest the eased opening runs is 1.5 / 5 s of the way a second (closing: 1.5 / 2 s)
-                float k = Mathf.Clamp01(Mathf.Abs(rate) / (rate >= 0f ? .3f : .75f) * 1.4f);
-                c.draw.a.volume = c.draw.volume * k;
-                if (Mathf.Abs(rate) > .001f) c.draw.a.pitch = rate > 0f ? 1f : 1.25f;
-                c.last = open;
             }
         }
 

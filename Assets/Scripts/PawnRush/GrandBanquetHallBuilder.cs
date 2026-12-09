@@ -14,8 +14,10 @@ namespace ChessFight.PawnRush
     //   1 the waiters' parade: ride a tray past the counter, climb its plate stack, step off onto the long table
     //   2 the magician's tablecloth trick: north along the table, on a plate when the drum roll ends
     //   3 the cloche lifts: board a platter, ride it up inside the shut cloche to the royal dais (R825, R828)
-    //   4 the waltz: jump onto a queen standing still in front of the dais, ride the dance round to the stage
-    //   5 the stage curtain: climb it over the double basses and ride it open over the pit to the dessert buffet
+    //   4 the waltz: jump onto a queen standing still in front of the dais, ride the dance round to the stage (R1045: and
+    //     walk off her shoulders onto the rostrum along the stage's front, level with them)
+    //   5 the timpani (R1027; it was the stage curtain, gone since R1045): along the rostrum onto the small kettledrum's
+    //     head, thrown onto the big one when it is struck and from it over the pit to the dessert buffet
     //   6 the chocolate fountain: climb against the flow, three tiers; leap from the top to the loft's ladder
     //   7 the chandeliers: two lines from the loft, north over the dance floor by the great chandelier (R905: of each pair
     //     one is loose and falls with its rider - the stretch where those behind catch up; candle beams to choose from)
@@ -58,17 +60,28 @@ namespace ChessFight.PawnRush
         public static readonly float[] GantryX = { TableX0 + .15f, (ClocheX[0] + ClocheX[1]) * .5f, TableX1 - .15f };
         public const float GantryY = 16.6f, CableX = 2.4f, PantryWallTop = 7.8f;
 
-        // 5. The stage and its curtain. CurtainZ was where couple 0's queen stood still on the west straight 8.36 s after
-        //    the dais (banquet_layout.py ALIGHT): the curtain's halves meet there. R1027: the queen sets a pawn down at
-        //    BanquetWaltz.AlightAt now, and the curtain stands open for good (beat 5 is the timpani, .Timpani.cs).
-        public const float CurtainZ = 40.05f, StageX1 = -20f, StageZ0 = CurtainZ - 11f, StageZ1 = CurtainZ + 9f;
-        public const float CurtainX = -24.5f, PleatW = 1.05f, PleatBottom = StageY + .3f, RailY = StageY + 10.6f, CurtainOpenS = 16f;
-        public const float CurtainShut = 6f, CurtainOpening = 5f, CurtainOpen = 2f, CurtainClosing = 2f;
-        public const int Pleats = 10;
-        public static readonly float[] BassZ = { 19f, StageZ0 - 2f };
-        // R817: a pawn hangs about 0.9 m under its hands, so with its hands at 10.9 m (3.5 m up the curtain) its feet are at
-        // 10.0: the basses' scrolls end at 9.6 so that one clears them and one a hand lower does not.
-        public const float BassX = -23.95f, BassTop = 9.6f;
+        // 5. The stage. Its north half was where the curtain's halves met (R817: couple 0's queen stood still there 8.36 s
+        //    after the dais); R1027 drew the curtain open for good and R1045 took it away (the user 12-09: "커튼은 이제 의미
+        //    없으니 없애주고"). The stage is the orchestra's floor - the four violinists, and at its south end the timpanist
+        //    and his drums (.Timpani.cs; R1045, the user: "바이올린은 위에 있고 팀파니는 왜 아래 있는지 모르겠어"). Along its
+        //    front stands the rostrum (단상), as high as a queen's shoulders (R1045, the user: "왈츠에서 내릴 때도 떨어지는게
+        //    아니라 단상 높이를 높여서 걸어나가는걸로 해줘"): the queen standing still in front of the stage's north end sets a
+        //    pawn down level, 0.8 m across as at the dais, and it walks the rostrum south onto the small drum's head. A gilt
+        //    balustrade on its orchestra side, its dance floor side open.
+        public const float StageX1 = -20f, StageZ0 = 29.05f, StageZ1 = 49.05f;
+        public const float RostrumW = 2.6f, RostrumX0 = StageX1 - RostrumW, RostrumY = DaisY, RostrumRailH = 1.1f;
+        // Its south end a hair past the small drum's rim (the drum's collider is round, the end straight: 0.03 m at the
+        // drum's middle, 0.46 m at RostrumGateX); a rail across it east of RostrumGateX, so the way onto the drum's head is
+        // the 1.8 m west of it.
+        public const float RostrumZ0 = DrumNZ + DrumNR + DrumRim + .03f, RostrumGateX = -20.8f;
+        // The four violinists (x, z) on the stage floor; each figurine is drawn about 2.9 m deep (x) and 2.4 m wide (z).
+        // R1045: moved out of the relief's ways (the stage stair now starts further south, the back stair is lower over
+        // the stage's north end): two to beside the rostrum, between it and the stage stair; one to the west wall under
+        // the back stair's high part; one to the stage's south-west corner, clear of the walk from the buffet gangway to
+        // the stage stair's foot. bh_musicians still draws them at ViolinistsDrawn (the builder's places until R1045); the
+        // dressing moves its figurines (GrandBanquetHallDressing.MoveViolinists).
+        public static readonly Vector2[] Violinists = { new Vector2(-28f, 31f), new Vector2(-30.4f, 38.6f), new Vector2(-24.2f, 41.6f), new Vector2(-24.2f, 46.4f) };
+        public static readonly Vector2[] ViolinistsDrawn = { new Vector2(-29f, 33.05f), new Vector2(-29f, 38.05f), new Vector2(-27f, 43.05f), new Vector2(-29f, 46.05f) };
 
         // 6. The dessert buffet (south-west corner, at the stage's height) and the chocolate fountain on it: three tiers with
         //    rings a metre deep (R817). R828 (the user: "사다리를 초코분수에 넣으면 어떡해"; R825 had made the chocolate too
@@ -195,7 +208,7 @@ namespace ChessFight.PawnRush
             Dais(b);
             RoyalBalcony(b);
             Waltz(b);
-            StageAndCurtain(b);
+            Stage(b);
             Buffet(b);
             Loft(b);
             Chandeliers(b);
@@ -505,58 +518,66 @@ namespace ChessFight.PawnRush
             Root(b, "BH waltz coach", Vector3.zero).gameObject.AddComponent<BanquetWaltzCoach>();
         }
 
-        // ------------------------------------------------------------------ 5. the stage, the curtain, the orchestra pit
+        // ------------------------------------------------------------------ 5. the stage, the rostrum, the orchestra
 
-        // R1027 (the user: "커튼을 타고 왼쪽으로 넘어가는 부분이 있어 ... 커튼을 타야하는 코스라는 생각이 안 들어. 꼭 커튼이
-        // 아니어도 좋고 새로운 무언가가 돼도 상관 없으니 문제를 해결해줘"): the curtain is drawn open for good and not
-        // climbed (CurtainPleat.DrawOpenForGood, its pleats marble-hard: NoClimb) - the stage's dressing, the orchestra
-        // playing on it. A queen sets a pawn down at the stage's north end; the way runs south along the stage's front to
-        // the orchestra pit, where the timpanist's kettledrums throw it on to the buffet (.Timpani.cs).
-        static void StageAndCurtain(CourseBuilder b)
+        // R1027 (the user: "커튼을 타고 왼쪽으로 넘어가는 부분이 있어 ... 꼭 커튼이 아니어도 좋고 새로운 무언가가 돼도 상관 없으니
+        // 문제를 해결해줘"): beat 5 is the timpani. R1045 (the user 12-09, of a picture of the stage: "커튼은 이제 의미 없으니
+        // 없애주고, 바이올린은 위에 있고 팀파니는 왜 아래 있는지 모르겠어. 그리고 왈츠에서 내릴 때도 떨어지는게 아니라 단상 높이를
+        // 높여서 걸어나가는걸로 해줘"): the curtain is gone, and with it the two double basses and their players that stood in
+        // the pit for it (they knocked off a pawn hanging low on the curtain, R817); the timpanist and his drums play on the
+        // stage with the violinists; and the rostrum along the stage's front is level with a queen's shoulders - off her,
+        // along it south and onto the small drum's head (.Timpani.cs). Whoever falls onto the orchestra's floor goes back to
+        // the rostrum (a kill volume over it, Course).
+        static void Stage(CourseBuilder b)
         {
             Wall(b, "BH stage", HallX0, StageX1, 0f, StageY, StageZ0, StageZ1).AddComponent<CourseFloor>();
-            Paint(b, "BH curtain rail", V(CurtainX - .15f, RailY, CurtainOpenS - 3.5f), V(CurtainX + .15f, RailY + .3f, StageZ1 + 2f), Brass);
-            Paint(b, "BH pelmet", V(CurtainX - .5f, RailY + .3f, CurtainOpenS - 3.5f), V(CurtainX + .5f, RailY + 1.9f, StageZ1 + 2f), Look.Comb);
-            // Twenty pleats in one plane. Shut, the halves met at CurtainZ; open (for good), the south half is bunched over
-            // the buffet's north end and the north half at the stage's north end.
-            foreach (int side in new[] { -1, 1 })
-                for (int k = 0; k < Pleats; k++)
-                {
-                    float shut = CurtainZ + side * (.55f + PleatW * k);
-                    float open = side > 0 ? StageZ1 + .5f - .3f * k : CurtainOpenS - .3f * k;
-                    var p = Root(b, "BH pleat " + (side < 0 ? "S" : "N") + (k + 1), V(CurtainX, 0f, shut));
-                    YardKit.Box(p, "BH curtain", V(0f, (PleatBottom + RailY) * .5f, 0f), V(.24f, RailY - PleatBottom, PleatW), Look.NoClimb, YardKit.Solid.NoClimb);
-                    var pleat = p.gameObject.AddComponent<CurtainPleat>();
-                    pleat.Configure(open - shut, CurtainShut, CurtainOpening, CurtainOpen, CurtainClosing, 0f);
-                    pleat.DrawOpenForGood();
-                }
+            Rostrum(b);
             // R817: the place where a queen sets a pawn down, lit as she is about to stand still in front of it. R1027: at
             // the stage's north end, where couple 0's queen first stands still on the west straight (the north lamp a
-            // little nearer: the stage ends 1.5 m past her).
+            // little nearer: the stage ends 1.5 m past her). R1045: on the rostrum's edge, level with her shoulders.
             float alight = BanquetWaltz.AlightQueen.y;
             foreach (float s in new[] { -1f, 1f })
             {
                 float z = s < 0f ? alight - 1.45f : Mathf.Min(alight + 1.45f, StageZ1 - .45f);
-                var post = Root(b, "BH alighting lamp " + (s < 0f ? "S" : "N"), V(StageX1 - .2f, StageY, z));
+                var post = Root(b, "BH alighting lamp " + (s < 0f ? "S" : "N"), V(StageX1 - .2f, RostrumY, z));
                 YardKit.Box(post, "BH alighting post", V(0f, .9f, 0f), V(.3f, 1.8f, .3f), Brass, YardKit.Solid.NoClimb);
                 YardKit.Ball(post, "BH alighting lamp globe", V(0f, 2.1f, 0f), .6f, LampOff, YardKit.Solid.None);
                 post.Find("BH alighting lamp globe").gameObject.AddComponent<ClockLamp>()
                     .Configure(BanquetWaltz.Stop / BanquetWaltz.Speed, BanquetWaltz.AlightAt, -1.2f, .4f, LampOn, LampOff);
             }
-            // The orchestra behind the curtain (pictures).
-            foreach (var at in new[] { V(-29f, StageY, StageZ0 + 4f), V(-29f, StageY, StageZ0 + 9f), V(-27f, StageY, StageZ0 + 14f), V(-29f, StageY, StageZ1 - 3f) })
+            // The violinists on the stage behind the rostrum (pictures; bh_musicians draws them).
+            foreach (var v in Violinists)
             {
+                var at = V(v.x, StageY, v.y);
                 YardKit.Cylinder(b.parent, "BH musician", at + V(0f, 1.8f, 0f), Vector3.up, 1.6f, 3.6f, Figure, YardKit.Solid.None);
                 YardKit.Ball(b.parent, "BH musician head", at + V(0f, 4.1f, 0f), 1f, Figure, YardKit.Solid.None);
             }
-            // The double basses in the pit, against the curtain's line (they knocked off a pawn hanging lower than 10.6 m).
-            foreach (float z in BassZ)
-            {
-                Wall(b, "BH double bass", BassX - .35f, BassX + .35f, 0f, 7f, z - .8f, z + .8f);
-                Wall(b, "BH bass neck", BassX - .15f, BassX + .15f, 7f, BassTop, z - .15f, z + .15f);
-                YardKit.Cylinder(b.parent, "BH bassist", V(-21.4f, 2.2f, z), Vector3.up, 1.6f, 4.4f, Figure, YardKit.Solid.None);
-            }
             Timpani(b);
+        }
+
+        // The rostrum: a walnut riser on the stage's front from the small drum's rim to the stage's north end, its top a
+        // floor at a queen's shoulders. Its collider a plain box (not climbed); drawn as walnut panelling on its four faces
+        // (BanquetPropShapes.Screen, as the dais's screens) round a walnut deck. A gilt balustrade along its west edge (over
+        // a jump: a pawn pushed that way stays up) and a short one across its south end east of the way onto the drum. Its
+        // east edge is the stage's front: a standing queen's shoulder 0.8 m off it, her gown clear of it (the drawn skirt is
+        // widest - 2.28 m round her axis - 7.3 m up, under the rostrum's foot; above it narrower).
+        static void Rostrum(CourseBuilder b)
+        {
+            float z0 = RostrumZ0, z1 = StageZ1, mid = (z0 + z1) * .5f, x = (RostrumX0 + StageX1) * .5f, h = RostrumY - StageY;
+            var box = Wall(b, "BH rostrum", RostrumX0, StageX1, StageY, RostrumY, z0, z1);
+            box.AddComponent<CourseFloor>();
+            box.GetComponent<MeshRenderer>().enabled = false;
+            Paint(b, "BH rostrum deck", V(RostrumX0 + .25f, RostrumY - .1f, z0 + .25f), V(StageX1 - .25f, RostrumY - .005f, z1 - .25f), Walnut);
+            Panelled(b, "BH rostrum E look", V(StageX1 - .15f, StageY, mid), 90f, z1 - z0, h, .3f, false);
+            Panelled(b, "BH rostrum W look", V(RostrumX0 + .15f, StageY, mid), 270f, z1 - z0, h, .3f, false);
+            // the ends between the sides, 1 cm lower (their caps' ends lie under the sides' caps, not in their plane)
+            Panelled(b, "BH rostrum S look", V(x, StageY, z0 + .15f), 180f, RostrumW - .6f, h - .01f, .3f, false);
+            Panelled(b, "BH rostrum N look", V(x, StageY, z1 - .15f), 0f, RostrumW - .6f, h - .01f, .3f, false);
+            // the balustrades: walls a pawn neither climbs nor jumps (RostrumRailH), drawn as gilt balusters under a marble rail
+            Wall(b, "BH rostrum rail", RostrumX0, RostrumX0 + .2f, RostrumY, RostrumY + RostrumRailH, z0, z1).GetComponent<MeshRenderer>().enabled = false;
+            Wall(b, "BH rostrum end rail", RostrumGateX, StageX1, RostrumY, RostrumY + RostrumRailH, z0, z0 + .2f).GetComponent<MeshRenderer>().enabled = false;
+            Railed(b, "BH rostrum rail look", V(RostrumX0 + .1f, RostrumY, mid), true, z1 - z0, RostrumRailH);
+            Railed(b, "BH rostrum end rail look", V((RostrumGateX + StageX1) * .5f, RostrumY, z0 + .1f), false, StageX1 - RostrumGateX, RostrumRailH);
         }
 
         // ------------------------------------------------------------------ 6. the dessert buffet and the chocolate fountain
@@ -763,11 +784,12 @@ namespace ChessFight.PawnRush
             Lay(0f, P(0f, 1.2f), P(0f, 3f), P(15f, 3f), P(15f, 8f));
             Lay(TrayY, P(CounterX0 + .3f, 8f), P(CounterX1 - .6f, 8f));
             Lay(DaisY, P((ClocheX[0] + ClocheX[1]) * .5f, DaisZ + 1.3f), P(BanquetWaltz.BoardX, DaisZ + 1.3f), P(BanquetWaltz.BoardX, DaisZ + .9f));
-            // R1027: from where the queen sets a pawn down, south along the stage's front and west along its south edge to
-            // above the north kettledrum; on the buffet from where the south one throws to, to the fountain's bowl.
-            float alight = BanquetWaltz.AlightQueen.y;
-            Lay(StageY, P(StageX1 - 1.3f, alight), P(StageX1 - 1.3f, StageZ0 + 1.3f), P(TimpaniX, StageZ0 + 1.3f), P(TimpaniX, StageZ0 + .8f));
-            Lay(BuffetY, P(TimpaniX, TimpaniLandZ + .6f), P(Fountain.x, Fountain.y + BowlR + .9f));
+            // R1027: from where the queen sets a pawn down to the north kettledrum; on the buffet from where the south one
+            // throws to, to the fountain's bowl. R1045: along the rostrum (level with her shoulders) to its end at the small
+            // drum's head, west of its end rail.
+            float alight = BanquetWaltz.AlightQueen.y, lane = (RostrumX0 + RostrumGateX) * .5f;
+            Lay(RostrumY, P(StageX1 - 1.3f, alight), P(StageX1 - 1.3f, RostrumZ0 + 3f), P(lane, RostrumZ0 + 1.6f), P(lane, RostrumZ0 + .85f));
+            Lay(BuffetY, P(TimpaniLandX, TimpaniLandZ + .6f), P(Fountain.x, Fountain.y + BowlR + .9f));
             Lay(LoftY, P(Fountain.x, ScreenZ - 1.2f), P(LinesX[0], ScreenZ - 1.2f), P(LinesX[0], ScreenZ - .9f));
             Lay(GreatY, P(0f, GreatZ - GreatR + 1.2f), P(0f, GreatZ + GreatR - 1.2f));
             Lay(BalconyY, P(0f, BalconyZ0 + 1.6f), P(0f, HallZ1 - .3f));
@@ -812,6 +834,17 @@ namespace ChessFight.PawnRush
             look.localPosition = at;
             look.localRotation = Quaternion.Euler(0f, yaw, 0f);
             look.gameObject.AddComponent<MeshFilter>().sharedMesh = BanquetPropShapes.Screen(length, height, thick, glass);
+            look.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { Brass, Walnut, Cloth, Crystal };
+        }
+
+        // R1045: a gilt balustrade (BanquetPropShapes.Balustrade), its foot's middle at `at`, running along z or along x.
+        static void Railed(CourseBuilder b, string name, Vector3 at, bool alongZ, float length, float height)
+        {
+            var look = new GameObject(name).transform;
+            look.SetParent(b.parent, false);
+            look.localPosition = at;
+            look.localRotation = alongZ ? Quaternion.Euler(0f, -90f, 0f) : Quaternion.identity;
+            look.gameObject.AddComponent<MeshFilter>().sharedMesh = BanquetPropShapes.Balustrade(length, height);
             look.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { Brass, Walnut, Cloth, Crystal };
         }
 

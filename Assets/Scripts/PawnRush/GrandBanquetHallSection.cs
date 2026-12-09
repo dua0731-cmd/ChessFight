@@ -5,8 +5,9 @@ namespace ChessFight.PawnRush
     // The root of the grand banquet hall (대연회장, R815 design v0.4, R816 grey box;
     // Assets/Prefabs/PawnRushSections/Mid_2-4_GrandBanquetHall.prefab): a draft for the middle obstacle slot (slot 3's drafts,
     // after the royal clock tower), grey-box. A royal banquet-and-ball hall in which the devices are what the place does -
-    // the waiters' parade, the magician's tablecloth trick, the silver cloches, the waltz, the stage curtain, the chocolate
-    // fountain, the chandeliers and the champagne tower - on one way that crosses the hall three times at three heights.
+    // the waiters' parade, the magician's tablecloth trick, the silver cloches, the waltz, the stage curtain (the timpani
+    // since R1027; the curtain gone since R1045), the chocolate fountain, the chandeliers and the champagne tower - on one
+    // way that crosses the hall three times at three heights.
     // The prefab holds only this root and its PawnRushSection; Awake builds Content from code (GrandBanquetHallBuilder), as
     // the clock tower does. Every device's phase is a constant on the shared obstacle clock, so the section's seed is not
     // used. Design: Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md.

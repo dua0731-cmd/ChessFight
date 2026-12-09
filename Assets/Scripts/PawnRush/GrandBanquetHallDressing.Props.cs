@@ -4,7 +4,8 @@ namespace ChessFight.PawnRush
 {
     // R1027: the props GrandBanquetHallBuilder makes in code (BanquetPropShapes - no FBX: their shapes come from the
     // builder's numbers) drawn in the library's materials by their parts once the hall is dressed: the queens' gold
-    // collars, the timpani and the timpanist, the dais's walnut screens and the china cabinet at the gallery's east end.
+    // collars, the timpani and the timpanist, the dais's walnut screens and the china cabinet at the gallery's east end,
+    // and (R1045) the rostrum on the stage's front: its walnut deck, panelled faces and gilt balustrades.
     // And bh_buffet's north cake stand set down at the buffet's south-west corner: the relief's buffet gangway comes
     // onto the buffet where it stood, and the buffet's checkpoint spots are by it.
     public sealed partial class GrandBanquetHallDressing
@@ -40,7 +41,12 @@ namespace ChessFight.PawnRush
             Dress("BH timpanist", "BH_Gold", "BH_Ebony", "BH_Ivory", "BH_Walnut");
             Dress("BH timpanist podium", "BH_Gold", "BH_Ebony", "BH_Ivory", "BH_Walnut");
             // panelling: gilt frames, walnut, a marble cap (and the cabinet's plates), glass
-            foreach (string name in new[] { "BH dais screen W look", "BH dais screen E look", "BH china cabinet look" })
+            foreach (string name in new[] { "BH dais screen W look", "BH dais screen E look", "BH china cabinet look",
+                                            "BH rostrum E look", "BH rostrum W look", "BH rostrum S look", "BH rostrum N look" })
+                Dress(name, "BH_Gold", "BH_Walnut", "BH_Marble", "BH_Crystal");
+            // R1045: the rostrum's deck (one part) and its balustrades (gilt balusters, walnut plinth and newels, a marble rail)
+            Dress("BH rostrum deck", "BH_Walnut");
+            foreach (string name in new[] { "BH rostrum rail look", "BH rostrum end rail look" })
                 Dress(name, "BH_Gold", "BH_Walnut", "BH_Marble", "BH_Crystal");
             if (n > 0) Debug.Log("[대연회장 입히기] 코드로 만든 소품 " + n + "개에 재질");
         };

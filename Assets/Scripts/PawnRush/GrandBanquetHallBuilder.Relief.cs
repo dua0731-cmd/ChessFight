@@ -36,7 +36,12 @@ namespace ChessFight.PawnRush
     //                          wall, west of the timpani and their throws (it ran over the drums' line)
     //   stage -> loft          the stage stair: up the stage behind the curtain (open for good since R1027), a landing over
     //                          the pit's north end, and back south along the west wall over the stage, the pit, the
-    //                          buffet and the fountain to the loft's west end (7.4 -> 20 m)
+    //                          buffet and the fountain to the loft's west end (7.4 -> 20 m). R1045 (the curtain gone, a
+    //                          rostrum at a queen's shoulders along the stage's front): the landing at the rostrum's
+    //                          height (10.4 m) just north of the stage, from the west wall to the stage's front - the
+    //                          rostrum's north end steps onto it - so the stair up from the stage floor starts further
+    //                          south (3 m in 13 m); the orchestra floor's kill volume is put out with the relief (a
+    //                          pawn on the stage walks up the stair instead of being sent back to the rostrum)
     //   loft -> balcony        the lamplighters' walk between the two lines of chandeliers (which hang still): over
     //                          the loft's rail, across the candle beams, onto the great chandelier, round its column,
     //                          on over the last beam and the king's stair and down onto the balcony (20 -> 16 m)
@@ -72,17 +77,20 @@ namespace ChessFight.PawnRush
         // Where the checkpoints past the gallery send a pawn back to: the gallery east of the stair's foot, facing it.
         public static Vector3 EasyRespawn => new Vector3(EasyStairFootX + 2f, DaisY, EasyStairZ);
 
-        // R1025: the ways back from past the gallery (see the top). x of their lines; the stage stair's foot on the stage,
-        // its landing's line, and the lamplighters' walk's peak over the loft's middle rail (that rail's top is LoftY + 1.1;
-        // the walk is 13 degrees up to it from LoftStileZ).
-        public const float WestWalkX = -30.75f, StageStairX = -27.2f, StageStairBackX = -29.95f, StageStairFootZ = 39f, StageLandingZ = 51f,
+        // R1025: the ways back from past the gallery (see the top). x of their lines, and the lamplighters' walk's peak over
+        // the loft's middle rail (that rail's top is LoftY + 1.1; the walk is 13 degrees up to it from LoftStileZ).
+        // R1045: the stage stair's landing at the rostrum's height (a queen's shoulders), its south edge the stage's north
+        // end, from the hall's west wall to the stage's front; the back stair ends on the loft's face where R1025's did.
+        public const float WestWalkX = -30.75f, StageStairX = -27.2f, StageStairBackX = -29.95f,
                            EasyWestWide = 2.6f, StageStairBackWide = 2.5f, LampWalkWide = 2.4f, LoftStileZ = .9f, LoftStileTopZ = 6.2f;
+        public const float StageLandingY = RostrumY, StageLandingZ = StageZ1 + EasyWestWide * .5f, StageLoftZ = 5.82f;
         public const string EasyBuffetName = "Buffet gangway", EasyStageStairName = "Stage stair", EasyStageLandingName = "Stage stair landing",
                             EasyStageBackName = "Stage stair back", EasyLoftStileName = "Loft stile", EasyLampWalkName = "Lamplighters' walk",
                             EasyLampWalkNorthName = "Lamplighters' walk north";
-        // The stage stair's turn: 13 degrees up from its foot to the landing (along +z), and back (along -z) up to the loft.
-        public static float StageLandingY => StageY + (StageLandingZ - 1.3f - StageStairFootZ) / EasyRun;
-        public static float StageBackTopZ => StageLandingZ - 1.3f - (LoftY - StageLandingY) * EasyRun;
+        // The stage stair's turn: 13 degrees up from its foot to the landing (along +z), and back (along -z) up to the loft
+        // (and on, level, onto the loft's face).
+        public static float StageStairFootZ => StageZ1 - (StageLandingY - StageY) * EasyRun;
+        public static float StageBackTopZ => StageZ1 - (LoftY - StageLandingY) * EasyRun;
         public static float LoftStileTopY => LoftY + (LoftStileTopZ - LoftStileZ) / EasyRun;
         // Over the king's stair the walk stays this high (its deck's underside 2.2 m over the stair's top), from
         // LampHighZ0 to LampHighZ1, and then comes down 13 degrees onto the balcony.
@@ -103,16 +111,17 @@ namespace ChessFight.PawnRush
             // Railed on its south side only (the balcony's front is its north side) and shut at its west end.
             new ReliefWay.Stretch(EasyLandingName, EasyStairWide, ReliefWay.LeftRail, true,
                 V(EasyStairTopX, BalconyY, EasyStairZ), V(EasyStairTopX - EasyLandingLong, BalconyY, EasyStairZ)),
-            // R1025: buffet -> stage, level over the pit along the west wall. R1027: 2.05 m off the wall (the timpani stand
-            // at x TimpaniX, the south drum's rim 0.2 m from its east edge; bh_buffet's north cake stand moved off its end).
+            // R1025: buffet -> stage, level over the pit along the west wall. R1027: 2.05 m off the wall (the timpani stood
+            // in the pit east of it then; bh_buffet's north cake stand moved off its end). R1045: the drums are on the stage.
             new ReliefWay.Stretch(EasyBuffetName, EasyWestWide, true, V(WestWalkX, BuffetY, BuffetZ1 - .4f), V(WestWalkX, StageY, StageZ0 + .4f)),
-            // Stage -> loft: up the stage behind the curtain, a landing over the pit's north end (railed on its north side,
-            // shut at its east end; the west end against the hall's wall), back south up to the loft's west end.
-            new ReliefWay.Stretch(EasyStageStairName, EasyWestWide, true, V(StageStairX, StageY, StageStairFootZ), V(StageStairX, StageLandingY, StageLandingZ - 1.3f)),
+            // Stage -> loft: up the stage floor, a landing at the rostrum's height north of the stage (railed on its north
+            // side, shut at its east end at the stage's front, the west end against the hall's wall; the stairs and the
+            // rostrum's north end come onto its south side), back south up to the loft's west end.
+            new ReliefWay.Stretch(EasyStageStairName, EasyWestWide, true, V(StageStairX, StageY, StageStairFootZ), V(StageStairX, StageLandingY, StageZ1)),
             new ReliefWay.Stretch(EasyStageLandingName, EasyWestWide, ReliefWay.LeftRail, true,
-                V(HallX0 + .05f, StageLandingY, StageLandingZ), V(StageStairX + EasyWestWide * .5f - .35f, StageLandingY, StageLandingZ)).Hanging(),
+                V(HallX0 + .05f, StageLandingY, StageLandingZ), V(StageX1 - .05f, StageLandingY, StageLandingZ)).Hanging(),
             new ReliefWay.Stretch(EasyStageBackName, StageStairBackWide, true,
-                V(StageStairBackX, StageLandingY, StageLandingZ - 1.3f), V(StageStairBackX, LoftY, StageBackTopZ)).Hanging(),
+                V(StageStairBackX, StageLandingY, StageZ1), V(StageStairBackX, LoftY, StageBackTopZ), V(StageStairBackX, LoftY, StageLoftZ)).Hanging(),
             // Loft -> balcony: the stile up from the loft's floor (open at its low end, where it is stepped onto), then the
             // walk over the loft's middle rail and on between the lines of chandeliers to the great chandelier ...
             new ReliefWay.Stretch(EasyLoftStileName, LampWalkWide, false, V(0f, LoftY, LoftStileZ), V(0f, LoftY + (3.5f - LoftStileZ) / EasyRun, 3.5f)),
@@ -152,13 +161,14 @@ namespace ChessFight.PawnRush
                 trick.Relieve();
                 stopped++;
             }
-            // R1025: the stage curtain opens and stays open (the stage stair's foot is behind it). R1027: it stands open
-            // for good anyway (no longer a way); kept for a hall built before.
-            foreach (var pleat in section.GetComponentsInChildren<CurtainPleat>(true))
-            {
-                pleat.Relieve();
-                stopped++;
-            }
+            // R1045: the orchestra's floor sends nobody back to the rostrum any more: the stage stair goes up from it.
+            // (R1025 opened the curtain here; R1045 took the curtain away.)
+            foreach (var kill in section.GetComponentsInChildren<KillVolume>(true))
+                if (kill.name == OrchestraFloorKill && kill.gameObject.activeSelf)
+                {
+                    kill.gameObject.SetActive(false);
+                    stopped++;
+                }
             // Both lifts go up and stay; the east one's platter is the table gangway's last step.
             ClocheLift east = null;
             foreach (var lift in section.GetComponentsInChildren<ClocheLift>(true))
