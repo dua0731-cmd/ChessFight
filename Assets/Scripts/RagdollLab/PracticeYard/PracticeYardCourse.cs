@@ -105,6 +105,7 @@ namespace ChessFight.RagdollLab
             physicsHeld = true;
             // The Pawn Rush movement, piece skills and key card, as in a match (PawnRushCourseSkills attaches itself).
             CourseSkills.PawnRush = true;
+            CourseSkills.MatchKit = true;   // R1043: the match's skills (the 1st confirmed loadout), not the old ones
             skillsHeld = true;
             OrbitCamera.FlyKey = OrbitCamera.DefaultFlyKey;   // F4 (F1 flies the pawn, DevCheats)
             PracticeYard.StandDown += StandDown;
@@ -518,6 +519,7 @@ namespace ChessFight.RagdollLab
             {
                 skillsHeld = false;
                 CourseSkills.PawnRush = false;
+                CourseSkills.MatchKit = false;
             }
             if (widen != null && OrbitCamera.Widen == widen) { OrbitCamera.Widen = null; OrbitCamera.WidenEase = WidenEaseElse; }
             GiveCameraFloorBack();
@@ -540,7 +542,7 @@ namespace ChessFight.RagdollLab
                 Physics.defaultSolverIterations = savedIterations;
                 Physics.defaultSolverVelocityIterations = savedVelocityIterations;
             }
-            if (skillsHeld && ours) { skillsHeld = false; CourseSkills.PawnRush = false; }
+            if (skillsHeld && ours) { skillsHeld = false; CourseSkills.PawnRush = false; CourseSkills.MatchKit = false; }
             if (widen != null && OrbitCamera.Widen == widen) { OrbitCamera.Widen = null; OrbitCamera.WidenEase = WidenEaseElse; }
             GiveCameraFloorBack();
             foreach (var m in made) if (m != null) Destroy(m);

@@ -419,8 +419,8 @@ namespace ChessFight.RagdollLab.Editor
             });
             Add("pawn skill", 1.0f, () =>
             {
-                Check("L8 the pawn's step (8-1) waits for its key", Course.LessonLabel == "8-1", Course.LessonLabel);
-                Log("NOTE  L8 the pawn's step and second step need the skill key: passed by hand (SkipLessonForTest twice)");
+                Check("L8 the pawn's 첫 두걸음 (8-1) waits for its key", Course.LessonLabel == "8-1", Course.LessonLabel);
+                Log("NOTE  L8 the pawn's 첫 두걸음 (8-1, F) and 대각선 공격 into a bot (8-2, E) need the skill keys (R1043): passed by hand (SkipLessonForTest twice)");
                 Course.SkipLessonForTest();
                 Course.SkipLessonForTest();
             });

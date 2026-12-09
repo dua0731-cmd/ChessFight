@@ -13,6 +13,9 @@ namespace ChessFight.RagdollLab
         public bool grab, sprint, shoveHeld, use;
         public bool chess;               // at the chess board in a game (R897: the eagles do not take it)
         public byte jumps, shoves, skills, abilities, homes;   // press counts (wrapping)
+        /// <summary>R1043: the newest skill moment this PC has all of up to (SkillEventInbox.Acked; 0 none yet) - the PC
+        /// that simulates the yard sends each player the moments after it (YardNet's skills packet).</summary>
+        public ushort eventAck;
     }
 
     /// <summary>A word of the yard's two-player chess game (R896, YardChess.Duel.cs says what each kind means).</summary>
@@ -44,7 +47,8 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// The practice yard's own packets (R895): a player's keys to the PC that simulates the yard, the eagles back, a
     /// line for one player's screen, and (R967) an emote asked for and started. The pawns travel as the matches' snapshots do (RagdollNetProtocol.Snapshot), the
-    /// practice bots in a second one under the room's number turned by <see cref="BotSalt"/>. Every packet starts with
+    /// practice bots in a second one under the room's number turned by <see cref="BotSalt"/>, and (R1043) the pieces'
+    /// skills as a match's do (RagdollNetProtocol.Skills: the busy pieces' states and the skill moments). Every packet starts with
     /// <see cref="Magic"/>, a type and the room's number; one for another room, or cut short, is refused.
     /// </summary>
     public static class YardWire
@@ -53,7 +57,7 @@ namespace ChessFight.RagdollLab
         public const byte TypeInput = 1, TypeState = 2, TypeTell = 3, TypeChess = 4, TypeEmote = 5;
         public const ulong BotSalt = 0x00000000B0750000UL;
         public const int MaxEagles = 8, MaxBytes = 1024;
-        public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 2 + 2 + 1 + 5;   // 33
+        public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 2 + 2 + 1 + 5 + 2;   // 35 (R1043: + the skill moments' ack)
         const int Header = 4 + 1 + 8;
 
         static readonly PacketStreams streams = new PacketStreams(MaxBytes);
@@ -97,6 +101,7 @@ namespace ChessFight.RagdollLab
             w.Write(Q(i.camPitch, 100f));
             w.Write((byte)((i.grab ? 1 : 0) | (i.sprint ? 2 : 0) | (i.shoveHeld ? 4 : 0) | (i.use ? 8 : 0) | (i.chess ? 16 : 0)));
             w.Write(i.jumps); w.Write(i.shoves); w.Write(i.skills); w.Write(i.abilities); w.Write(i.homes);
+            w.Write(i.eventAck);
             return streams.Finish();
         }
 
@@ -116,6 +121,7 @@ namespace ChessFight.RagdollLab
             i.grab = (flags & 1) != 0; i.sprint = (flags & 2) != 0; i.shoveHeld = (flags & 4) != 0; i.use = (flags & 8) != 0;
             i.chess = (flags & 16) != 0;
             i.jumps = r.ReadByte(); i.shoves = r.ReadByte(); i.skills = r.ReadByte(); i.abilities = r.ReadByte(); i.homes = r.ReadByte();
+            i.eventAck = r.ReadUInt16();
             return true;
         }
 

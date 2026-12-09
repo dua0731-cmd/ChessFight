@@ -40,7 +40,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("The practice bots' skin: the black set (the lab's P2), so they are not mistaken for the player.")]
         [SerializeField] Material botSkin;
 
-        enum Goal { Reach, Hurdles, UnderBar, AirDive, Sprint, StandOnTop, Tackle, Hold, Escape, Step, StepTwice, Goal }
+        enum Goal { Reach, Hurdles, UnderBar, AirDive, Sprint, StandOnTop, Tackle, Hold, Escape, Step, DiagHit, Goal }
 
         sealed class Lesson
         {
@@ -94,6 +94,7 @@ namespace ChessFight.RagdollLab
             Current = this;
             // The Pawn Rush movement, piece skills and key card, as in a match (PawnRushCourseSkills attaches itself).
             CourseSkills.PawnRush = true;
+            CourseSkills.MatchKit = true;   // R1043: the match's skills (the 1st confirmed loadout), not the old ones
             // No grappling hook in Pawn Rush (SectionPlaytest): one hook zone far below the map.
             var noHook = new GameObject("No hook here");
             noHook.transform.SetParent(transform, false);
@@ -115,18 +116,34 @@ namespace ChessFight.RagdollLab
         {
             KillVolume.Entered += OnFell;
             WaterZone.Entered += OnSplash;
+            RagdollPawn.SkillFx += OnSkillFx;
         }
 
         void OnDisable()
         {
             KillVolume.Entered -= OnFell;
             WaterZone.Entered -= OnSplash;
+            RagdollPawn.SkillFx -= OnSkillFx;
+        }
+
+        // R1043: lesson 8 by the skills' own moments (RagdollPawn.SetFourJY.cs) - 첫 두걸음 begun (JyStep, count 0) and the
+        // 대각선 공격's headbutt landed on a bot (JyStep, count 2, its target). A diagonal press with nobody there (count 1,
+        // the cells shown) does not count.
+        bool stepped, diagHit;
+
+        void OnSkillFx(SkillFxEvent e)
+        {
+            var me = Pawn;
+            if (me == null || e.by != me || e.kind != SkillFxKind.JyStep) return;
+            if (e.count == 0) stepped = true;
+            else if (e.count == 2 && e.target != null) diagHit = true;
         }
 
         void OnDestroy()
         {
             if (Current == this) Current = null;
             CourseSkills.PawnRush = false;
+            CourseSkills.MatchKit = false;
             foreach (var look in markLooks) Destroy(look);
         }
 
@@ -175,17 +192,16 @@ namespace ChessFight.RagdollLab
             Add(7, "탈출", Goal.Escape, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
                 () => Loc.F("잡히면 {0} 연타로 탈출하세요", Key(GameKey.Shove)),
                 () => Loc.T("연타하면서 반대 방향으로 이동하면 더 빨리 풀립니다"), -1, "7-3");
-            // 8 (user 11-25 "폰 f 스킬 … 넣어줘"): the pawn's step, then the second step into a practice bot (the bots
-            // are the other side, so the second step has a target when one stands in front within reach).
-            Add(8, "폰 스킬", Goal.Step, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
-                () => Loc.F("{0} 로 스텝을 사용하세요", Key(GameKey.Use)),
-                () => Loc.T("이동 중인 방향으로 짧게 돌진합니다"), -1, "8-1");
-            Add(8, "연속 스텝", Goal.StepTwice, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
-                // 12-05 fun test (PawnRushFunHud.TutorialText, text only): the old step's timing, as the match plays it then.
-                () => PawnRushFunHud.TutorialOn ? Loc.F("연습 상대 앞에서 {0} 로 스텝한 뒤, 0.8초 안에 {0} 를 한 번 더 눌러 공격하세요", Key(GameKey.Use))
-                    : Loc.F("연습 상대 앞에서 {0} {0} 를 연속으로 눌러 공격하세요", Key(GameKey.Use)),
-                () => PawnRushFunHud.TutorialOn ? Loc.T("두 번째 스텝은 앞 3 m 안에 상대나 넘어진 팀원이 있을 때만 나갑니다")
-                    : Loc.T("두 번째 스텝은 정면 가까이에 상대가 있을 때만 나갑니다"), -1, "8-2");
+            // 8: the pawn's skills as a match plays them (R1043, the user 12-09: "튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전
+            // 스킬이야. 최신 버전으로 업데이트 해줘" - CourseSkills.MatchKit, the game's loadout): F 첫 두걸음, then E 대각선 공격 into a
+            // practice bot (the bots are the other side, so the headbutt has a target when one stands on a front diagonal).
+            // (Until R1043: the old step on F and its second press into a bot - user 11-25 "폰 f 스킬 … 넣어줘".)
+            Add(8, "첫 두걸음", Goal.Step, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
+                () => Loc.F("{0} 로 첫 두걸음을 사용하세요", Key(GameKey.Use)),
+                () => Loc.T("보는 방향으로 두 걸음 내닫습니다. 정면으로 부딪힌 상대는 살짝 밀립니다"), -1, "8-1");
+            Add(8, "대각선 공격", Goal.DiagHit, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
+                () => Loc.F("연습 상대를 앞 대각선에 두고 {0} 로 대각선 공격하세요", Key(GameKey.Skill)),
+                () => Loc.T("정면이 아니라 비스듬히 앞(2.5 m 안)에 상대가 있을 때만 나갑니다"), -1, "8-2");
             Add(10, "외나무다리", Goal.Goal, TutorialLayout.BeamStart, TutorialLayout.BeamStartYaw, TutorialLayout.GoalMark,
                 () => Loc.T("다리를 건너 금빛 문에 도착하세요"),
                 () => Loc.T("떨어지면 다리 앞에서 다시 시작합니다"));
@@ -499,7 +515,7 @@ namespace ChessFight.RagdollLab
             CueBegan();
             lessonStart = Time.time;
             sprintFor = onTopFor = holdFor = heldFor = 0f;
-            underBar = sprinted = airDived = false;
+            underBar = sprinted = airDived = stepped = diagHit = false;
             Array.Clear(hurdles, 0, hurdles.Length);
             hasLast = false;
             var lesson = lessons[index];
@@ -577,10 +593,10 @@ namespace ChessFight.RagdollLab
                     if (airDived && lesson.zone.Contains(hips)) Done();
                     break;
                 case Goal.Step:
-                    if (pawn.PawnStepNumber >= 1) Done();
+                    if (stepped) Done();
                     break;
-                case Goal.StepTwice:
-                    if (pawn.PawnStepNumber >= 2) Done();
+                case Goal.DiagHit:
+                    if (diagHit) Done();
                     break;
                 case Goal.Sprint:
                     sprintFor = pawn.Sprinting && pawn.Grounded ? sprintFor + Time.deltaTime : 0f;

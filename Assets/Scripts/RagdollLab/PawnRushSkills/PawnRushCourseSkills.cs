@@ -29,9 +29,15 @@ namespace ChessFight.RagdollLab
         /// skills, two slots, no support, no ultimate), and in a room a player made its manager's last one is played over it
         /// (the match link, ReplaySaved); the developers' skill tree (F2) opens for that manager alone (offline: for the
         /// one playing), whose changes - every piece's slots, the options, the cheats - everyone plays. A random match has
-        /// no manager for it: the game's loadout as it is. Off (the tutorial, the practice yard): the skills as they were -
-        /// the loadout 0, no skill tree, no hand feel, no edge guard. (Named for the skill test mode it came from, 11-26.)</summary>
+        /// no manager for it: the game's loadout as it is. Off: the tutorial and the practice yard play the match's skills
+        /// without the tree (<see cref="Kit"/>, R1043); anything else the skills as they were - the loadout 0, no skill tree,
+        /// no hand feel, no edge guard. (Named for the skill test mode it came from, 11-26.)</summary>
         public static bool SkillTest => CourseSkills.SkillTree;
+
+        /// <summary>The course plays the skill system's skills and its skill bar: a Pawn Rush round (<see cref="SkillTest"/>),
+        /// or the tutorial and the practice yard with the game's loadout and no skill tree (CourseSkills.MatchKit, R1043 -
+        /// the user 12-09: "대기열 중 광장(연습장), 튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전 스킬이야. 최신 버전으로 업데이트 해줘").</summary>
+        public static bool Kit => CourseSkills.SkillTree || CourseSkills.MatchKit;
 
         /// <summary>The skills' numbers here: the design (v0.1 previz, D2) cooldowns, not the test bed's 2 s.</summary>
         public readonly PawnRushSkillParams skills = new PawnRushSkillParams { testCooldown = 0f };
@@ -44,8 +50,9 @@ namespace ChessFight.RagdollLab
         PawnRushSkillSfx sfx;
         PlaytestSpawner spawner;
         PawnRushSkillWindow window;
-        // The loadout the course starts from: the skills as they were, the one this PC kept (offline), the game's (a match).
-        const int PlainLoadout = 0, KeptLoadout = 1, MatchLoadout = 2;
+        // The loadout the course starts from: the skills as they were, the one this PC kept (offline), the game's (a match),
+        // the game's without the skill tree (R1043: the tutorial, the practice yard).
+        const int PlainLoadout = 0, KeptLoadout = 1, MatchLoadout = 2, KitLoadout = 3;
         int loadoutPreset = -1;
         System.Action<int, int> loadoutAsk;
 
@@ -259,8 +266,8 @@ namespace ChessFight.RagdollLab
             window.Changed = OnLoadoutChanged;
             window.Send = loadoutAsk;
             // The promotion cards name the skills in the piece's slots (the plain round: their own names, as on main).
-            PawnRushPromotion.NameNow = piece => SkillTest ? CardName(piece) : null;
-            PawnRushPromotion.LineNow = piece => SkillTest ? CardLine(piece) : null;
+            PawnRushPromotion.NameNow = piece => Kit ? CardName(piece) : null;
+            PawnRushPromotion.LineNow = piece => Kit ? CardLine(piece) : null;
             spawner = FindFirstObjectByType<PlaytestSpawner>(FindObjectsInactive.Include);
             // 2026-11-27: the skill test's stamina is a ring beside this player's piece, as in the skill lab (StaminaHud;
             // the match's bar at the bottom gives its place to the skill bar there).
@@ -335,8 +342,9 @@ namespace ChessFight.RagdollLab
             // made none), in a match from the game's (the host's reaches the others over the match link and replaces theirs;
             // a room's manager plays its own over it, ReplaySaved), with the skill lab's hand feel and edge guard; a course
             // without it (the tutorial, the practice yard) plays the skills as they were. (Looked at every frame: the match
-            // link hooks in a moment after the course is up.)
-            int start = !SkillTest ? PlainLoadout : LoadoutManager != null ? MatchLoadout : KeptLoadout;
+            // link hooks in a moment after the course is up.) R1043: the tutorial and the practice yard play the game's loadout
+            // as a random match does (GameDefault, not the fun test's), with the hand feel and the edge guard, no skill tree.
+            int start = SkillTest ? (LoadoutManager != null ? MatchLoadout : KeptLoadout) : CourseSkills.MatchKit ? KitLoadout : PlainLoadout;
             PawnRushFunNumbers.Follow(skills, SkillTest);   // (12-05 fun test: the trial numbers while the switch is on, PawnRushFunNumbers.cs)
             if (start != loadoutPreset)
             {
@@ -345,19 +353,19 @@ namespace ChessFight.RagdollLab
                 else if (start == MatchLoadout) skills.loadout.CopyFrom(PawnRushFunHud.GameLoadout());   // (12-05 fun test: GameDefault, the pawn's F the old step while it plays)
                 else
                 {
-                    skills.loadout.CopyFrom(PawnRushLoadout.Preset(0));
+                    skills.loadout.CopyFrom(start == KitLoadout ? PawnRushLoadout.GameDefault() : PawnRushLoadout.Preset(0));
                     if (window != null && window.Open) window.Toggle();
                 }
                 skills.loadout.hostOnly = start != PlainLoadout;
                 skills.feel = skills.basicEdgeSafe = start != PlainLoadout;
                 OnLoadoutChanged();
-                if (start != PlainLoadout && loadoutAsk == null) PawnRushFunNumbers.Announce(start == MatchLoadout ? "match, host" : "offline");   // (12-05 fun test: the one [FunTest] line)
+                if ((start == MatchLoadout || start == KeptLoadout) && loadoutAsk == null) PawnRushFunNumbers.Announce(start == MatchLoadout ? "match, host" : "offline");   // (12-05 fun test: the one [FunTest] line)
             }
             // 2026-11-27: the skill test's keys (Q the ultimate's, R the third slot's) and F2 (the skill tree's, not the
             // library's fly camera).
             ChessFight.Game.LegacyMoveInputSource.SkillTestKeys = SkillTest;
             ChessFight.Gameplay.RoyalLibraryFlyCam.KeyTaken = SkillTest;
-            PawnRushSkillBar.Tick(SkillTest && !ChessFight.Game.LoadingScreenView.Showing);
+            PawnRushSkillBar.Tick(Kit && !ChessFight.Game.LoadingScreenView.Showing);
             foreach (var pawn in RagdollPawn.All)
             {
                 if (pawn == null) continue;
@@ -398,9 +406,10 @@ namespace ChessFight.RagdollLab
             if (ChessFight.Game.SettingsWindow.IsOpen) return;     // OnGUI draws over the settings window's canvas (user 11-23)
             var me = Viewer;
             if (me == null || me.PawnRushSkills == null || me.Piece == PieceKind.King) return;
-            if (SkillTest)
+            if (Kit)
             {
-                // 2026-11-27: the skill bar at the bottom centre, F7 its sheet (PawnRushSkillBar).
+                // 2026-11-27: the skill bar at the bottom centre, F7 its sheet (PawnRushSkillBar). R1043: the tutorial's and
+                // the practice yard's too (the match's skills there).
                 PawnRushSkillBar.Draw(me, CourseKey, skills);
                 return;
             }

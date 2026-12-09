@@ -12,7 +12,8 @@ namespace ChessFight.RagdollLab
     /// while <see cref="PawnRushFunTest.On"/> and its own knob are on, and only in a Pawn Rush round with the skill system
     /// (<see cref="PawnRushCourseSkills.SkillTest"/>: the round and its offline section and map tests - not the tutorial,
     /// not the practice yard, not the skill lab). With the switch off every line here is skipped and the game plays as
-    /// origin/main.
+    /// origin/main. (R1043: the tutorial's lesson 8 teaches the match's own skills now, F 첫 두걸음 and E 대각선 공격; its
+    /// TutorialText knob - 8-2 with the old step's timing - is gone with the old step's lesson.)
     ///
     ///   OldStep        the pawn's F in the game's loadout is the old double-press 첫 두 걸음 (1) instead of 171; the K tab
     ///                  keeps 171 to pick, and a PC's kept loadout has a key of its own while it plays (<see cref="KeptKey"/>)
@@ -24,7 +25,6 @@ namespace ChessFight.RagdollLab
     ///   QuestionMark   a targeted skill pressed with nobody to go for: "?" over the head for QuestionSeconds (each PC, from the
     ///                  SkillFail moment the host sends)
     ///   KeyHints       under the F and E slots of the skill bar, what the key does in a few words
-    ///   TutorialText   the tutorial's lesson 8-2 says the old step's timing (text only)
     ///   BellySlide     the bishop's passive 배미끄럼: a dive that lands glides BellyMeters further, an enemy it slides into
     ///                  wobbles (휘청), and it stops BellyEdgeGap short of an edge (RagdollPawn.FunHud.cs, host)
     ///   SolidBody      the rook's passive 단단한 몸: an enemy who runs into a running rook bounces off harder with a "쿵" and a
@@ -54,8 +54,6 @@ namespace ChessFight.RagdollLab
         public static bool QuestionMark = true;
         /// <summary>What F and E do, under their slots.</summary>
         public static bool KeyHints = true;
-        /// <summary>Lesson 8-2 of the tutorial with the old step's timing.</summary>
-        public static bool TutorialText = true;
         /// <summary>The bishop's 배미끄럼.</summary>
         public static bool BellySlide = true;
         /// <summary>The rook's 단단한 몸.</summary>
@@ -117,7 +115,6 @@ namespace ChessFight.RagdollLab
         public static bool IncomingOn => Round && IncomingArrow;
         public static bool QuestionOn => Round && QuestionMark;
         public static bool KeyHintsOn => Round && KeyHints;
-        public static bool TutorialOn => PawnRushFunTest.On && TutorialText;
         public static bool BellyOn => Round && BellySlide;
         public static bool SolidOn => Round && SolidBody;
 
@@ -280,7 +277,6 @@ namespace ChessFight.RagdollLab
             if (IncomingArrow) on.Add(IncomingCarpetRoll ? "arrow+roll" : "arrow");
             if (QuestionMark) on.Add("question");
             if (KeyHints) on.Add("keyHints");
-            if (TutorialText) on.Add("tutorial8-2");
             if (BellySlide) on.Add("bellySlide");
             if (SolidBody) on.Add("solidBody");
             return "funHud: " + (on.Count > 0 ? string.Join(", ", on) : "every knob off");

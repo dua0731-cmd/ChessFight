@@ -335,7 +335,11 @@ namespace ChessFight.Network
         //      A-E (four gray boxes); the draw is choice 6. A v76 PC would end in another hall.
         // v78 (R1042, 2026-12-09, user 12-09 "왕좌는 가장 마지막에 만든 맵 하나로 통일할거야"): hall E is the ending slot's
         //      only prefab (A-D its drafts) and "엔딩 맵" has no other choice. A v77 host could still pin A-D.
-        public const string Protocol = "chessfight.dua0731.network.v78";
+        // v79 (R1043, 2026-12-09, user 12-09 "대기열 중 광장(연습장), 튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전 스킬이야.
+        //      최신 버전으로 업데이트 해줘"): the practice yard plays the match's skills (the 1st confirmed loadout) and sends
+        //      them as a match does - the skills packet with the snapshots, the input's skill moment ack (YardWire.InputBytes
+        //      35). A v78 PC in the same yard would play the old skills and drop the new input.
+        public const string Protocol = "chessfight.dua0731.network.v79";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

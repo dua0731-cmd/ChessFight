@@ -135,7 +135,6 @@ namespace ChessFight.RagdollLab
             PawnRushFunTest.Part("카펫 화살표", () => PawnRushFunHud.IncomingCarpetRoll);
             PawnRushFunTest.Part("물음표", () => PawnRushFunHud.QuestionMark);
             PawnRushFunTest.Part("키 안내", () => PawnRushFunHud.KeyHints);
-            PawnRushFunTest.Part("튜토리얼 글", () => PawnRushFunHud.TutorialText);
             PawnRushFunTest.Part("비숍 배 미끄럼", () => PawnRushFunHud.BellySlide);
             PawnRushFunTest.Part("룩 단단한 몸", () => PawnRushFunHud.SolidBody);
             PawnRushFunTest.Part("놀림 고리", () => ChessFight.Game.PawnRushTease.Knob);

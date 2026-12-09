@@ -4,6 +4,8 @@
 
 **상태(11-25, R841): main에 있음 — 수업 · 독수리 오프닝 · 소리 · 인트로 연결(이름 화면 뒤, 아래 "인트로 연결" 절). 튜토리얼 안은 사용자가 Unity에서 봄, 인트로 → 튜토리얼 → 로비 흐름과 플레이어 빌드는 확인 전.** 처음에는 회색 상자 1차(수업 1 ~ 7 · 10, 7은 연습 상대 봇 셋)를 seoungtest에 만들었다 — 아래 "회색 상자 1차" 절. 처음 번호는 R829였으나 같은 시각 다른 세션이 R828 ~ R833을 써서 R834로 옮겼다. 시간 · 거리는 손계산이다. 배치도: [R834_TutorialLayout.svg](Mockups/R834_TutorialLayout.svg).
 
+**R1043(12-09, 사용자 "튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전 스킬이야. 최신 버전으로 업데이트 해줘"):** 튜토리얼의 폰은 경기의 기본 구성(`PawnRushLoadout.GameDefault`)으로 논다 — F 첫 두걸음 · E 대각선 공격, 오른쪽 아래 경기 스킬 칸(`CourseSkills.MatchKit`, 스킬트리 없음). 수업 8은 **8-1 "첫 두걸음"**(F를 한 번 — 스킬 순간 `JyStep` 0) · **8-2 "대각선 공격"**(연습 상대를 앞 대각선 2.5 m 안에 두고 E로 맞힘 — `JyStep` 2, 대상 있음)으로 바뀌었다(전: 옛 스텝 F · 두 번째 스텝 F F). 코드 `TutorialCourse.BuildLessons` · `OnSkillFx`. 아래 §3 표의 8단계 설명은 옛 기획이다.
+
 ## 회색 상자 1차 (11-25, seoungtest)
 
 **여는 법:** Unity → `ChessFight → Development → Tutorial → Open Tutorial Scene`(처음 한 번은 씬을 지음) → Play. 다시 짓기는 같은 메뉴의 `Rebuild Tutorial Scene`. 자동 점검은 `Validate (Edit + Play)` 또는 `Tools/Run-Tutorial.ps1`(사본에서).

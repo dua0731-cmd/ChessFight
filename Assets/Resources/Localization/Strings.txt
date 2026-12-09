@@ -753,8 +753,8 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 벽 타기	Wall Climb	攀墙	Лазание по стене
 밀치기	Tackle	冲撞	Толчок
 탈출	Escape	挣脱	Освобождение
-폰 스킬	Pawn Skill	兵的技能	Навык пешки
-연속 스텝	Double Step	连续冲步	Двойной шаг
+첫 두걸음	First Two Steps	首步双进	Первые два шага
+대각선 공격	Diagonal Attack	斜线攻击	Диагональная атака
 외나무다리	Narrow Bridge	独木桥	Узкий мост
 {0} {1} {2} {3} 로 이동해 빛기둥에 도착하세요	Move with {0} {1} {2} {3} and reach the pillar of light	用 {0} {1} {2} {3} 移动，到达光柱	Двигайтесь клавишами {0} {1} {2} {3} и дойдите до столба света
 화면을 클릭하면 마우스로 시점을 조작할 수 있습니다	Click the screen to look around with the mouse	点击画面后可用鼠标控制视角	Щёлкните по экрану, чтобы управлять камерой мышью
@@ -777,13 +777,10 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 {0} 로 추격하세요. 잡은 상태에서 {1} 로 던질 수 있습니다	Chase them with {0}. While holding one, throw it with {1}	用 {0} 追上去。抓住后可用 {1} 投掷	Догоняйте клавишей {0}. Схватив, можно бросить клавишей {1}
 잡히면 {0} 연타로 탈출하세요	When grabbed, mash {0} to break free	被抓住时连按 {0} 挣脱	Если вас схватили, быстро нажимайте {0}, чтобы вырваться
 연타하면서 반대 방향으로 이동하면 더 빨리 풀립니다	Moving away while mashing frees you faster	连按的同时向反方向移动能更快挣脱	Двигайтесь в противоположную сторону — вырветесь быстрее
-{0} 로 스텝을 사용하세요	Use your step with {0}	用 {0} 使出冲步	Используйте шаг клавишей {0}
-이동 중인 방향으로 짧게 돌진합니다	A short dash in the direction you are moving	朝移动方向短距离冲出	Короткий рывок в сторону движения
-연습 상대 앞에서 {0} {0} 를 연속으로 눌러 공격하세요	In front of a sparring partner, press {0} {0} in a row to attack	在陪练面前连按 {0} {0} 进行攻击	Перед спарринг-партнёром нажмите {0} {0} подряд, чтобы атаковать
-두 번째 스텝은 정면 가까이에 상대가 있을 때만 나갑니다	The second step only goes off with an opponent close in front	只有正前方近处有对手时才会使出第二步	Второй шаг срабатывает, только если противник близко перед вами
-# (12-05 fun test, PawnRushFunHud.TutorialText: 8-2 as the match plays the old step)
-연습 상대 앞에서 {0} 로 스텝한 뒤, 0.8초 안에 {0} 를 한 번 더 눌러 공격하세요	In front of a sparring partner, step with {0}, then press {0} again within 0.8 s to attack	在陪练面前用 {0} 冲步，然后在 0.8 秒内再按一次 {0} 进行攻击	Перед спарринг-партнёром сделайте шаг клавишей {0}, затем в течение 0,8 с нажмите {0} ещё раз, чтобы атаковать
-두 번째 스텝은 앞 3 m 안에 상대나 넘어진 팀원이 있을 때만 나갑니다	The second step only goes off with an opponent or a fallen teammate within 3 m in front	只有前方 3 米内有对手或倒地的队友时才会使出第二步	Второй шаг срабатывает, только если в 3 м перед вами противник или упавший союзник
+{0} 로 첫 두걸음을 사용하세요	Use First Two Steps with {0}	用 {0} 使出首步双进	Используйте «Первые два шага» клавишей {0}
+보는 방향으로 두 걸음 내닫습니다. 정면으로 부딪힌 상대는 살짝 밀립니다	You dash two steps the way you face. An opponent you run straight into is pushed back a little	朝面向的方向冲出两步。正面撞到的对手会被轻轻推开	Два быстрых шага туда, куда вы смотрите. Противник, в которого вы врезались лоб в лоб, слегка отлетает
+연습 상대를 앞 대각선에 두고 {0} 로 대각선 공격하세요	With a sparring partner diagonally in front of you, use Diagonal Attack with {0}	让陪练位于你的斜前方，用 {0} 使出斜线攻击	Когда спарринг-партнёр стоит по диагонали впереди, проведите диагональную атаку клавишей {0}
+정면이 아니라 비스듬히 앞(2.5 m 안)에 상대가 있을 때만 나갑니다	It only goes off with an opponent diagonally in front (within 2.5 m), not straight ahead	只有对手在斜前方（2.5 米内）而不是正前方时才会使出	Срабатывает, только если противник впереди по диагонали (в пределах 2,5 м), а не прямо перед вами
 다리를 건너 금빛 문에 도착하세요	Cross the bridge and reach the golden gate	走过独木桥，到达金色之门	Перейдите мост и дойдите до золотых ворот
 떨어지면 다리 앞에서 다시 시작합니다	If you fall, you restart in front of the bridge	掉下去会从桥前重新开始	Упав, вы начнёте заново перед мостом
 # (R842, Game/SettingsWindow.cs: the tutorial again from the settings window)
