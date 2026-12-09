@@ -546,9 +546,19 @@ namespace ChessFight.Network
         /// stops waiting under <see cref="LossyOffShare"/>. One line for both, and a share averaged over a second, put
         /// a 10% link right on it: the extra snapshot went on and off more than once a second (R111 loopback).</summary>
         public const double LossyShare = 0.08, LossyOffShare = 0.05;
-        /// <summary>The loss share is averaged over about 128 snapshots (4 s): a lossy link stays lossy for a while.</summary>
+        /// <summary>The loss share is averaged over about 128 snapshots at 30 a second (4 s): a lossy link stays lossy for a
+        /// while. R1054: over the same 4 s at 60 a second (<see cref="Share"/>).</summary>
         public const double LossAverage = 128;
-        double lastLocal = -1, jitter, loss, interval = DefaultIntervalMs;
+        /// <summary>How fast the measured jitter wears off: 1/32 of the way a snapshot at 30 a second (about 1 s).</summary>
+        public const double JitterFade = 1.0 / 32;
+        /// <summary>R1054: <see cref="LongerRun"/> gaps in a row of at least <see cref="LongerGap"/> times the interval - the
+        /// host went from 60 to 30 (FastSnapshotGuard, or a player joined) - set the interval to theirs at once instead of a
+        /// sixteenth a snapshot, so the floor is two of the new intervals before the buffer runs dry. A hitch is one gap; a
+        /// lost snapshot shares its gap.</summary>
+        public const double LongerGap = 1.5;
+        public const int LongerRun = 3;
+        double lastLocal = -1, jitter, loss, interval = DefaultIntervalMs, longerMs;
+        int longerRun;
         bool lossy;
         uint lastHost;
         public double Milliseconds { get; private set; }
@@ -590,18 +600,28 @@ namespace ChessFight.Network
         /// <paramref name="lostBefore"/> lost ones (a gap in the snapshot numbers).</summary>
         public void Arrived(double localMs, uint hostMs, int lostBefore = 0)
         {
+            // R1054: the slow averages go by time, not by snapshots: at 60 a second a bad patch used to wear off, and the loss
+            // share forget, twice as fast as at 30 (Sword Fight's 4 v 4 went to 60).
+            double fade = Share(JitterFade, interval), lossWeight = Share(1.0 / LossAverage, interval);
             if (lastLocal >= 0)
             {
                 int hostGap = unchecked((int)(hostMs - lastHost));
                 double d = Math.Abs((localMs - lastLocal) - hostGap);
                 // Up fast (a bad patch shows at once), down slowly (so it does not flicker back).
-                jitter += (d - jitter) * (d > jitter ? 0.25 : 1.0 / 32);
+                jitter += (d - jitter) * (d > jitter ? 0.25 : fade);
                 // R306: the host's interval, a lost snapshot's gap shared with it.
                 double gap = hostGap / (double)(Math.Max(0, lostBefore) + 1);
-                if (gap > 0 && gap <= LongestGapMs) interval += (gap - interval) / 16;
+                if (gap > 0 && gap <= LongestGapMs)
+                {
+                    longerRun = gap >= interval * LongerGap ? longerRun + 1 : 0;
+                    longerMs = longerRun > 0 ? longerMs + gap : 0;
+                    if (longerRun >= LongerRun) { interval = longerMs / longerRun; longerRun = 0; longerMs = 0; }
+                    else interval += (gap - interval) / 16;
+                }
+                else { longerRun = 0; longerMs = 0; }
             }
-            for (int i = 0; i < Math.Min(Math.Max(0, lostBefore), 10); i++) loss += (1 - loss) / LossAverage;
-            loss -= loss / LossAverage;
+            for (int i = 0; i < Math.Min(Math.Max(0, lostBefore), 10); i++) loss += (1 - loss) * lossWeight;
+            loss -= loss * lossWeight;
             if (loss > LossyShare) lossy = true;
             else if (loss < LossyOffShare) lossy = false;
             lastLocal = localMs;
@@ -612,6 +632,15 @@ namespace ChessFight.Network
             Milliseconds = Math.Max(floor, Math.Min(MaxMs, ms));
         }
 
+        /// <summary>R1054: an average's step for one snapshot <paramref name="intervalMs"/> apart, from its step at 30 a
+        /// second (<paramref name="at30"/>): the same share of the way in the same time at any rate (exactly
+        /// <paramref name="at30"/> at 30 a second).</summary>
+        public static double Share(double at30, double intervalMs)
+        {
+            double snapshots = Math.Max(0.1, Math.Min(LongestGapMs, intervalMs)) / DefaultIntervalMs;
+            return snapshots == 1d ? at30 : 1d - Math.Pow(1d - at30, snapshots);
+        }
+
         public void Reset()
         {
             lastLocal = -1;
@@ -619,6 +648,8 @@ namespace ChessFight.Network
             loss = 0;
             lossy = false;
             interval = DefaultIntervalMs;
+            longerRun = 0;
+            longerMs = 0;
             Milliseconds = MinMs;
         }
     }

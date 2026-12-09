@@ -70,6 +70,23 @@ namespace ChessFight.PawnRush
 
         public int Winner { get; private set; } = PawnRushFinish.None;
         public float Clock => Time.time - raceStart;
+
+        // R1052 (the 12-09 build test: the result's times counted the scene's first seconds - the 3, 2, 1 and, since QA
+        // 16 · 17 put the 7 s course fly-over before it, the fly-over too; user 12-09 "오케이" to taking them out): the
+        // race clock stands at 0 until the start bar sinks and runs from its drop, on every PC (a client's still follows
+        // the host's through ApplyRemote). A PC whose scene starts after the drop (back in a match) counts from the drop
+        // by the bar's shared clock. No bar (a test without one): from the scene's start, as before.
+        bool raceBegun;
+
+        void HoldClockUntilStart()
+        {
+            if (raceBegun) return;
+            var bar = StartBar.Current;
+            if (bar == null) return;
+            if (bar.Remaining != 0f) { raceStart = Time.time; return; }   // counting down, or nothing has started it
+            raceBegun = true;
+            raceStart = Time.time - (bar.Clocked ? Mathf.Max(0f, (float)(ObstacleClock.Now - bar.ReleaseClock)) : 0f);
+        }
         public float WinClock { get; private set; }
         public IReadOnlyList<Runner> Runners => runners;
         public bool Found => found;
@@ -185,6 +202,7 @@ namespace ChessFight.PawnRush
         public void Restart()
         {
             raceStart = Time.time;
+            raceBegun = false;   // R1052: the bar counts down again (StartBar.Rearm); the clock waits for its drop
             Winner = PawnRushFinish.None;
             decidedAt = -1f;
             shown = false;
@@ -198,6 +216,7 @@ namespace ChessFight.PawnRush
 
         void FixedUpdate()
         {
+            HoldClockUntilStart();
             if (!found) return;
             int whiteOn = 0, blackOn = 0, whitePlayers = 0, blackPlayers = 0;
             foreach (var r in runners)
@@ -274,6 +293,7 @@ namespace ChessFight.PawnRush
 
         void Update()
         {
+            HoldClockUntilStart();
             if (Winner == PawnRushFinish.None || shown || Time.time - decidedAt < Banner) return;
             shown = true;
             var self = Self;

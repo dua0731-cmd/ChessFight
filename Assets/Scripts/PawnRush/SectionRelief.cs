@@ -116,6 +116,7 @@ namespace ChessFight.PawnRush
 
             string what = $"{section.DisplayName}: 쉬운 길 {ways}곳 · 꺼진 장애물 {off}개";
             Debug.Log("[PawnRush] 낙오자 구제 - " + what);
+            SectionPlaytest.Mark("낙오자 구제");   // R1052: for a stop's "[끊김]" line
             if (off + ways > 0) SectionReliefNotice.Show(section.DisplayName);
             return what;
         }

@@ -121,11 +121,33 @@ namespace ChessFight.Game
 
         // R703: the round's flow rules, bottom right (the chat stands bottom left): a row a setting, a button a choice,
         // the room's choice lit. Only the manager's clicks count; a choice not built yet cannot be picked.
+        // QA 19 (2026-12-09: "방 설정의 경우 별도 UI로 따로 만들어서 방 설정 버튼을 누를 시 설정 창이 방장 화면 중앙에서 확인할 수
+        // 있도록 해야 함"): the rules are a window of their own in the middle of the screen over a dark shade, opened by
+        // "방 설정" bottom right (where the panel stood) and closed by "닫기", a click on the shade, or the room
+        // ending. Everyone may open it; only the manager's clicks change anything (as before).
+        VisualElement rulesShade;
+        Button rulesOpen;
+        bool rulesShown;
+
+        void ShowRules(bool on)
+        {
+            rulesShown = on;
+            rulesShade?.EnableInClassList("load-rules-shown", on);
+        }
+
         void BuildRules()
         {
+            rulesShade = new VisualElement { pickingMode = PickingMode.Position };
+            rulesShade.AddToClassList("load-rules-shade");
+            rulesShade.RegisterCallback<PointerDownEvent>(e => { if (e.target == rulesShade) ShowRules(false); });
+            rulesOpen = Small(Loc.T("방 설정"), "load-rules-open");
+            rulesOpen.clicked += () => ShowRules(!rulesShown);
+            screen.Add(rulesOpen);
+
             rulesBox = Box("load-rules");
+            rulesBox.pickingMode = PickingMode.Position;
             var head = Box("load-rules-head");
-            head.Add(Text(Loc.T("게임 규칙"), "load-rules-title"));
+            head.Add(Text(Loc.T("방 설정"), "load-rules-title"));
             var gap = new VisualElement { pickingMode = PickingMode.Ignore };
             gap.AddToClassList("grow");
             head.Add(gap);
@@ -161,7 +183,12 @@ namespace ChessFight.Game
                 ruleButtons.Add(buttons);
                 rulesBox.Add(row);
             }
-            screen.Add(rulesBox);
+            var close = Small(Loc.T("닫기"), "load-rules-close");
+            close.style.display = DisplayStyle.Flex;
+            close.clicked += () => ShowRules(false);
+            rulesBox.Add(close);
+            rulesShade.Add(rulesBox);
+            screen.Add(rulesShade);
         }
 
         void SyncRules()
@@ -275,7 +302,8 @@ namespace ChessFight.Game
                 botMore[team]?.SetEnabled(State.CanAddTeamBot[team]);
                 botLess[team]?.SetEnabled(State.CanRemoveTeamBot[team]);
             }
-            if (!room) return;
+            Shown(rulesOpen, room);
+            if (!room) { if (rulesShown) ShowRules(false); return; }
 
             SyncRules();
             if (roomCode.text != State.RoomCode) roomCode.text = State.RoomCode;

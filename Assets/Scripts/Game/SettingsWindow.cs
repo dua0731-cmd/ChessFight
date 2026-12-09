@@ -549,7 +549,7 @@ namespace ChessFight.Game
                         Text = () => hooks.Sending != null ? hooks.Sending() : "",
                     },
                     Switch(PlayLogSwitch, "다른 플레이어 로그 받기", false,
-                           "같은 파티 · 경기 · 연습장에 있는 다른 플레이어의 플레이 로그(Player.log와 폰 러쉬 구간 기록)를 이 PC로 받습니다. 받은 로그는 플레이어별 폴더에 저장됩니다."),
+                           "같은 파티 · 경기 · 연습장에 있는 다른 플레이어의 플레이 로그(Player.log와 폰 러쉬 구간 기록)를 이 PC로 받습니다. 받은 로그는 플레이어별 폴더에 저장됩니다. 켠 사람마다 같은 로그를 따로 받으니, 함께 플레이하는 사람 중 한두 명만 켜면 충분합니다."),
                     ShownWhen(new Info
                     {
                         Label = "받은 로그", Indent = true, Desc = "이번 실행에서 로그를 보낸 플레이어 수와 받은 양입니다.",

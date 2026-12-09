@@ -84,6 +84,10 @@ namespace ChessFight.RagdollLab
         protected virtual void NetTick() { }
         /// <summary>How long the host has been silent (a Steam session hands the host role on after a while).</summary>
         protected virtual void NetHostSilence(float seconds) { }
+        /// <summary>R1052: on the host, how long a seated player it has heard since its stream began has been silent (a
+        /// Steam session hands the match to nobody it stopped hearing - a PC that left or died while Steam still lists it).
+        /// Players not heard yet (a scene still loading) are not reported.</summary>
+        protected virtual void NetPeerSilence(ulong id, float seconds) { }
         /// <summary>R295: the match's shared start has passed. Until then, or until the host's first packet in this scene,
         /// a client does not count the host's silence (<see cref="HostSilence"/>). A carrier without a shared start (the lab
         /// rooms, the loopback test) counts it from the match's start, as before.</summary>
@@ -216,6 +220,11 @@ namespace ChessFight.RagdollLab
         // R521: the same routes as numbers, and the players the host's last snapshot went to (the metrics box's card).
         RouteSummary routes = RouteSummary.None;
         int snapshotReceivers;
+        // R1054: the safety under 60 snapshots a second (Sword Fight's 4 v 4): Steam's numbers for each player, read on the
+        // host every FastSnapshotGuard.CheckSeconds.
+        readonly FastSnapshotGuard fastGuard = new FastSnapshotGuard();
+        readonly List<LinkLoad> linkLoads = new List<LinkLoad>();
+        double guardReadAt;
         // A client: how long the host has been silent (R295: from its first packet or the shared start).
         readonly HostSilence hostSilence = new HostSilence();
         float savedMaxFrameStep = -1f;
@@ -360,6 +369,13 @@ namespace ChessFight.RagdollLab
         {
             route = RouteSummary.None;
             return NetKind;
+        }
+        /// <summary>R1054: Steam's numbers on the connection to <paramref name="id"/> for FastSnapshotGuard (false where there
+        /// are none: the local test, a player not connected).</summary>
+        protected virtual bool ReadLinkLoad(ulong id, out LinkLoad load)
+        {
+            load = default;
+            return false;
         }
         /// <summary>The online panel (F3); the test screen opens it while no match is on.</summary>
         public bool PanelShown { get => hudOpen; set => hudOpen = value; }
@@ -523,9 +539,18 @@ namespace ChessFight.RagdollLab
                     if (NetIsHost) HostFrame();
                     else ClientFrame();
                 }
+                if (NetIsHost) ReportPeerSilence();
             }
             PumpSend();
             UpdateStats();
+        }
+
+        /// <summary>R1052: the host's word to the carrier on each seated player it has heard (NetPeerSilence).</summary>
+        void ReportPeerSilence()
+        {
+            float now = Time.realtimeSinceStartup;
+            foreach (var pair in inputs)
+                if (pair.Key != NetSelf && NetRoster.ContainsKey(pair.Key)) NetPeerSilence(pair.Key, now - pair.Value.received);
         }
 
         protected virtual void FixedUpdate()
@@ -683,11 +708,37 @@ namespace ChessFight.RagdollLab
                 if (!BotIdentity.IsBot(id)) receivers++;
             }
             snapshotReceivers = receivers;
-            // R306 [5]: the next snapshot's interval, by the players it goes to and the pawns in it.
-            snapshotInterval = Before.Always30 ? SnapshotRate.Normal : SnapshotRate.Interval(receivers, outgoing.Count);
+            // R306 [5]: the next snapshot's interval, by the players it goes to and the pawns in it. R1054: Sword Fight's
+            // budget lets its 4 v 4 go at 60, and FastSnapshotGuard puts it back to 30 while the host's line falls behind.
+            double wanted = Before.Always30 ? SnapshotRate.Normal
+                : SnapshotRate.Interval(receivers, outgoing.Count, sword != null ? SnapshotRate.SwordBudgetBytes : SnapshotRate.FastBudgetBytes);
+            GuardFastRate(wanted < SnapshotRate.Normal);
+            snapshotInterval = fastGuard.Slow ? SnapshotRate.Normal : wanted;
             SendSkills(stamp);
             SendMatchState();
             if (sword != null) SendSwordState(stamp);
+        }
+
+        /// <summary>R1054: the host's reading of its players' connections for FastSnapshotGuard, every CheckSeconds; a change
+        /// of rate goes to Player.log.</summary>
+        void GuardFastRate(bool fastWanted)
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now < guardReadAt) return;
+            guardReadAt = now + FastSnapshotGuard.CheckSeconds;
+            linkLoads.Clear();
+            foreach (ulong id in NetRoster.Keys)
+            {
+                if (id == NetSelf || BotIdentity.IsBot(id) || !ReadLinkLoad(id, out var load)) continue;
+                load.Id = id;
+                linkLoads.Add(load);
+            }
+            int change = fastGuard.Check(now, linkLoads, fastWanted);
+            if (change < 0)
+                Debug.Log($"[ChessFight] 스냅샷 초당 60 → 30 (물리 담당 보내기 밀림, 이 판 {fastGuard.Trips}번째): {fastGuard.Reason} — "
+                          + (fastGuard.Stays ? "이 판은 끝까지 30" : $"밀림이 {fastGuard.Hold:0}초 없으면 다시 60"));
+            else if (change > 0 && fastWanted)
+                Debug.Log("[ChessFight] 스냅샷 초당 30 → 60: 물리 담당 보내기 밀림이 풀림");
         }
 
         /// <summary>A player asked for a piece (the panel, Z/X): the host switches the pawn (and starts its skill over).</summary>
@@ -1685,6 +1736,9 @@ namespace ChessFight.RagdollLab
             snapshotInterval = SnapshotRate.Normal;
             inputGate.Reset();
             lastSent = default;
+            // R1054: a new match or a new host - a new line.
+            fastGuard.Reset();
+            guardReadAt = 0d;
         }
 
         void UpdateStats()

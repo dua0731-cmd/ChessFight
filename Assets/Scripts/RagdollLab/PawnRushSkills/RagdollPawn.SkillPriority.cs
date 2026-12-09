@@ -193,7 +193,7 @@ namespace ChessFight.RagdollLab
         {
             if (struckVel4 == null) return;
             for (int i = 0; i < bodies.Length && i < struckVel4.Length; i++)
-                if (bodies[i] != null) bodies[i].linearVelocity = struckVel4[i];
+                if (bodies[i] != null && !bodies[i].isKinematic) bodies[i].linearVelocity = struckVel4[i];   // R1052: a kinematic body takes no speed
         }
 
         // ---------------------------------------------------------------- throws (D9)

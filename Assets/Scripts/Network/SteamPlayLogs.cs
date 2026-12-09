@@ -31,11 +31,16 @@ namespace ChessFight.Network
         /// their Steam IDs.</summary>
         public static string Folder => Path.Combine(Application.persistentDataPath, "PlayLogs");
 
+        /// <summary>R1054: this build's id on the marker line (PlayLogFiles.FindBuild) - Unity's buildGUID, as every build's
+        /// Application.version is 0.1.0; the protocol where a player has none.</summary>
+        public static string BuildId => !string.IsNullOrEmpty(Application.buildGUID) ? Application.buildGUID
+            : SteamSession.Protocol.Substring(SteamSession.Protocol.LastIndexOf('.') + 1);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Mark()
         {
             Session = PlayLogFiles.NewSession(DateTime.Now, new System.Random());
-            Debug.Log(PlayLogFiles.Marker + Session + " · " + Application.version);
+            Debug.Log(PlayLogFiles.Marker + Session + " · " + Application.version + " · " + BuildId);
         }
 
         readonly SteamSession session;
@@ -198,7 +203,7 @@ namespace ChessFight.Network
         }
 
         // The run before's log (Unity keeps it as Player-prev.log), named by the session marker it carries: a log the
-        // collector got half of while that run played goes on in the same file.
+        // collector got half of while that run played goes on in the same file. R1054: only one this build wrote.
         static PlayLogSource Previous()
         {
             try
@@ -217,7 +222,13 @@ namespace ChessFight.Network
                         if (n <= 0) break;
                         total += n;
                     }
-                string found = PlayLogFiles.FindSession(Encoding.UTF8.GetString(head, 0, total));
+                string text = Encoding.UTF8.GetString(head, 0, total);
+                if (!PlayLogFiles.SameBuild(text, BuildId))
+                {
+                    Debug.Log("[ChessFight] 플레이 로그: 이전 실행 로그(Player-prev.log)는 다른 빌드의 것이라 보내지 않음");
+                    return null;
+                }
+                string found = PlayLogFiles.FindSession(text);
                 return new PlayLogSource(found != null ? PlayLogFiles.LogKey(found) : PlayLogFiles.UnmarkedKey(info.LastWriteTime), path);
             }
             catch (Exception) { return null; }

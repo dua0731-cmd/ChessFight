@@ -45,6 +45,12 @@ namespace ChessFight.Game
         /// 진행할수록 해 위치가 변하는 기믹은 없어"). SunColor, SunIntensity, ShadowStrength and TurnSun are not read.
         /// </summary>
         public bool KeepSun;
+        /// <summary>
+        /// R1052: with KeepSun, the scene's sun's strength times this for this place's share (1: as it is). A walled hall
+        /// with no roof that its lid shuts to the sun (GameCourses.Look.SunInside) puts it out: a shadow is drawn only up to
+        /// the shadow distance, and past it the hall's floor stood in full sun.
+        /// </summary>
+        public float SunScale = 1f;
         /// <summary>The ambient light as a sky / horizon / ground gradient.</summary>
         public Color Sky = Color.gray, Equator = Color.gray, Ground = Color.gray;
         /// <summary>

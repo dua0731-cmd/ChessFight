@@ -1196,7 +1196,7 @@ namespace ChessFight.RagdollLab
             float speed = travel.magnitude;
             if (speed <= limit) return;
             Vector3 excess = travel * ((speed - limit) / speed) * Mathf.Clamp01(dt * 25f);
-            foreach (var rb in bodies) rb.linearVelocity -= excess;
+            foreach (var rb in bodies) if (!rb.isKinematic) rb.linearVelocity -= excess;   // R1052: a kinematic body takes no speed (12-09 build test: 22 - 55 warnings after a promotion)
         }
 
         void Locomotion(RagdollParams p, float dt)
@@ -1219,7 +1219,7 @@ namespace ChessFight.RagdollLab
             {
                 // The pad worked the throw out as a clean arc; the bodies' own air damping took 0.3 m off a
                 // 3 m throw. Give it back while the pawn is on the arc.
-                foreach (var rb in bodies) rb.linearVelocity *= 1f + rb.linearDamping * dt;
+                foreach (var rb in bodies) if (!rb.isKinematic) rb.linearVelocity *= 1f + rb.linearDamping * dt;   // R1052
             }
             if (Climbing || hookPhase == HookPhase.Pulling || rope != null)
             {
@@ -1519,7 +1519,7 @@ namespace ChessFight.RagdollLab
                 // Pawn Rush (R513): exactly that for every part, so no limb still on its way down kicks the floor
                 // as the body leaves it.
                 v.y = exact ? up + carryRise : Mathf.Max(v.y, up + (fromGround ? carryRise : 0f));
-                bodies[i].linearVelocity = v;
+                if (!bodies[i].isKinematic) bodies[i].linearVelocity = v;   // R1052
             }
             if (exact)
             {
@@ -1588,7 +1588,7 @@ namespace ChessFight.RagdollLab
             if (lost > RiseTolerance)
             {
                 float give = Mathf.Min(lost, riseBudget);
-                foreach (var rb in bodies) rb.linearVelocity += Vector3.up * give;
+                foreach (var rb in bodies) if (!rb.isKinematic) rb.linearVelocity += Vector3.up * give;   // R1052
                 riseBudget -= give;
                 vy += give;
                 RiseTopUps++;
@@ -1604,7 +1604,7 @@ namespace ChessFight.RagdollLab
                     riseBudget = 0f;
                     return;
                 }
-                foreach (var rb in bodies) rb.linearVelocity -= Vector3.up * extra;
+                foreach (var rb in bodies) if (!rb.isKinematic) rb.linearVelocity -= Vector3.up * extra;   // R1052
                 vy -= extra;
                 RiseTopUps++;
             }
@@ -1778,7 +1778,7 @@ namespace ChessFight.RagdollLab
                 if (away > p.launchClamp)
                 {
                     Vector3 cut = n * (away - p.launchClamp);
-                    foreach (var rb in bodies) rb.linearVelocity -= cut;
+                    foreach (var rb in bodies) if (!rb.isKinematic) rb.linearVelocity -= cut;   // R1052
                     cutting = true;
                     if (!launchCut && away > p.launchClamp + 0.5f) HopsCaught++;
                 }

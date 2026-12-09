@@ -57,6 +57,10 @@ namespace ChessFight.RagdollLab
             flight = false;
             foreach (var rb in bodies)
             {
+                // R1052 (the 12-09 build test: 11 "Setting angular velocity of a kinematic body" on the Sword Fight host): a
+                // piece rung out in mid-flight is a puppet (kinematic) before its skills end the flight; such a body takes no
+                // speed anyway, so it is left out rather than warned about.
+                if (rb.isKinematic) continue;
                 if (velocity.HasValue) rb.linearVelocity = velocity.Value;
                 rb.angularVelocity -= spinApplied;
             }
@@ -108,6 +112,7 @@ namespace ChessFight.RagdollLab
                 Vector3 c = hips.position;
                 foreach (var rb in bodies)
                 {
+                    if (rb.isKinematic) continue;   // R1052: as in EndFlight
                     rb.angularVelocity += change;
                     rb.linearVelocity += Vector3.Cross(change, rb.position - c);
                 }

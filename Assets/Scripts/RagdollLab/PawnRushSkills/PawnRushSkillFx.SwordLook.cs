@@ -921,5 +921,44 @@ namespace ChessFight.RagdollLab
                 });
             }
         }
+
+        // ---------------------------------------------------------------- R1052: warmed up behind the loading screen
+
+        /// <summary>R1052 (the 12-09 Steam test: the first ultimates of a Sword Fight match stalled every PC 0.12-0.31 s): what
+        /// a cast would make the first time - the frame, the sky and the dome, the stage's and the board's glows, the bishop's
+        /// descent, the knight's horseshoe, the king's and the queen's holograms, the aurora (its renderer left off), the
+        /// pillars, the key light's shaft and its cookie - made now into their own fields (the shows find them made; OnDestroy
+        /// gives them back as before) and handed to <paramref name="draw"/>, each with a mesh, for SwordFightPrewarm to draw
+        /// once under the match's loading screen. Only the builders that make things: no show, light, volume, sound or HUD
+        /// starts. Returns the key light's cookie, for the warm-up's own spot light.</summary>
+        internal Texture2D PrewarmSwordUlts(System.Action<Material, Mesh> draw)
+        {
+            BuildUltParts();
+            StgBuild();
+            BrdBuild();
+            HdBuild();
+            NmLookBuild();
+            SwordShaftBuild();
+            SwordAuroraBuild();
+            SwordPillarBuild();
+            KwHoloMat(false, false);
+            QdHoloMat(false, 0);
+            var cookie = SwordShaftCookie();
+            if (draw == null) return cookie;
+            foreach (var m in materials)
+            {
+                if (m == null) continue;
+                if (meshQuad != null) draw(m, meshQuad);
+                if (meshCube != null) draw(m, meshCube);
+            }
+            if (swordShaftMesh != null)
+            {
+                if (swordShaftMat != null) draw(swordShaftMat, swordShaftMesh);
+                if (swordShaftCoreMat != null) draw(swordShaftCoreMat, swordShaftMesh);
+            }
+            if (auroraMat != null && auroraMesh != null) draw(auroraMat, auroraMesh);
+            if (swordPillarMat != null && swordPillarBeam != null) draw(swordPillarMat, swordPillarBeam);
+            return cookie;
+        }
     }
 }

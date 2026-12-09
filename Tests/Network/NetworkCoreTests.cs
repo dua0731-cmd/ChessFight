@@ -4676,6 +4676,112 @@ public static class NetworkCoreTests
                 for(int i=0;i<1200;i++) { t2+=(uint)(i%3==0?16:17); if(i%8==7) { lost++; continue; } bad.Arrived(1000+t2,t2,lost); lost=0; }
                 Check(bad.Lossy&&Math.Abs(bad.Milliseconds-54)<1,"12% lost at 60: "+bad.Milliseconds);
                 bad.Reset(); Check(bad.Milliseconds==70&&Math.Abs(bad.IntervalMs-1000.0/30)<1e-9,"reset"); });
+            Test("Snapshot rate (R1054): Sword Fight's budget sends its 4 v 4 at 60, 5 v 5 and up at 30; the default budget stays", () => {
+                Check(7L*SnapshotRate.SnapshotBytes(8)*60==237720&&237720<=SnapshotRate.SwordBudgetBytes,"4 v 4: 232 KB/s of 256");
+                for(int players=2;players<=8;players++) Check(SnapshotRate.Interval(players-1,players,SnapshotRate.SwordBudgetBytes)==SnapshotRate.Fast,players+" fighters: 60");
+                for(int players=9;players<=12;players++) Check(SnapshotRate.Interval(players-1,players,SnapshotRate.SwordBudgetBytes)==SnapshotRate.Normal,players+" fighters: 30");
+                Check(SnapshotRate.Interval(7,8)==SnapshotRate.Normal&&SnapshotRate.Interval(7,8,SnapshotRate.FastBudgetBytes)==SnapshotRate.Normal,"the default budget as before: 8 players at 30"); });
+            Test("Fast snapshot guard (R1054): the host's line falling behind puts 60 back to 30 until 15 s after the last bad reading; one player's own link does not", () => {
+                // n players; the first 'bad' of them with this ping, delivered share and 'queued' bytes waiting.
+                Func<int,int,int,float,int,List<LinkLoad>> links=(n,bad,ping,delivered,queued)=>{
+                    var l=new List<LinkLoad>();
+                    for(int i=0;i<n;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=i<bad?ping:40,QueuedBytes=i<bad?queued:0,QueueMs=i<bad&&queued>0?200:3,Delivered=i<bad?delivered:0.99f});
+                    return l; };
+                var g=new FastSnapshotGuard(); double t=0;
+                var calm=links(7,0,40,1f,0); var queue=links(7,4,40,0.99f,20000);
+                for(int i=0;i<20;i++) Check(g.Check(t+=0.5,calm,true)==0,"calm");
+                Check(!g.Slow&&g.Trips==0,"calm: 60");
+                Check(g.Check(t+=0.5,queue,true)==0&&g.Check(t+=0.5,calm,true)==0&&!g.Slow,"one bad reading alone");
+                Check(g.Check(t+=0.5,queue,true)==0&&g.Check(t+=0.5,queue,true)==-1&&g.Slow&&g.Trips==1&&g.Hold==15&&g.Reason.Contains("대기열"),"a queue backs up twice in a row: 30 - "+g.Reason);
+                Check(g.Check(t+=0.5,queue,true)==0,"still bad");
+                for(int i=0;i<29;i++) Check(g.Check(t+=0.5,calm,true)==0&&g.Slow,"held "+i);
+                Check(g.Check(t+=0.5,calm,true)==1&&!g.Slow,"back to 60 15 s after the last bad reading");
+                g.Check(t+=0.5,queue,true);
+                Check(g.Check(t+=0.5,queue,true)==-1&&g.Hold==30,"again within a minute: held 30 s");
+                for(int i=0;i<59;i++) Check(g.Check(t+=0.5,calm,true)==0,"held "+i);
+                Check(g.Check(t+=0.5,calm,true)==1,"back at 30 s");
+                g.Check(t+=0.5,queue,true);
+                Check(g.Check(t+=0.5,queue,true)==-1&&g.Stays,"a third trip: 30 to the end of the match");
+                for(int i=0;i<600;i++) Check(g.Check(t+=0.5,calm,true)==0,"stays");
+                Check(g.Slow,"stays at 30");
+                g.Reset(); Check(!g.Slow&&g.Trips==0&&g.Hold==15&&g.Reason=="","reset");
+                var solo=new FastSnapshotGuard(); t=0;
+                for(int i=0;i<6;i++) Check(solo.Check(t+=0.5,links(7,1,40,0.99f,20000),true)==0,"one player's queue is that connection's");
+                // Half the players or more, or it is their own links.
+                var h=new FastSnapshotGuard(); t=0;
+                for(int i=0;i<4;i++) h.Check(t+=0.5,calm,true);
+                var three=links(7,3,140,1f,0); var four=links(7,4,140,1f,0);
+                for(int i=0;i<6;i++) Check(h.Check(t+=0.5,three,true)==0,"three of seven pings up 100 ms: their own links");
+                Check(h.Check(t+=0.5,four,true)==0&&h.Check(t+=0.5,four,true)==-1&&h.Reason.Contains("핑"),"four of seven: the host's line - "+h.Reason);
+                var s=new FastSnapshotGuard(); t=0;
+                for(int i=0;i<12;i++) s.Check(t+=0.5,calm,true);
+                var starved=links(7,4,40,0.8f,0);
+                Check(s.Check(t+=0.5,starved,true)==0&&s.Check(t+=0.5,starved,true)==-1&&s.Reason.Contains("받은 비율"),"four of seven get under 90% of the packets: "+s.Reason);
+                // Each player's Steam reports its share every 20 - 30 s: one from before the match or before a switch is old news.
+                var stale=new FastSnapshotGuard(); t=0;
+                for(int i=0;i<12;i++) Check(stale.Check(t+=0.5,starved,true)==0,"shares from before the match: no trip");
+                var newer=links(7,4,40,0.85f,0); var mixed=links(7,4,40,0.8f,0);
+                Check(stale.Check(t+=0.5,newer,true)==0&&stale.Check(t+=0.5,newer,true)==-1,"new reports under 90% from four of seven: 30");
+                for(int i=0;i<29;i++) Check(stale.Check(t+=0.5,i<4?newer:mixed,true)==0,"held "+i);
+                Check(stale.Check(t+=0.5,mixed,true)==1,"reports from before the switch, or made within 5 s of it, do not keep the hold going: 60 again at 15 s");
+                var early=new FastSnapshotGuard(); t=0;
+                early.Check(t+=0.5,calm,true);
+                for(int i=0;i<10;i++) Check(early.Check(t+=0.5,i<5?starved:newer,true)==0,"reports in a match's first 5 s still cover the time before it");
+                var lower=links(7,4,40,0.75f,0);
+                Check(early.Check(t+=0.5,lower,true)==0&&early.Check(t+=0.5,lower,true)==-1,"a report after them counts: "+early.Reason);
+                var one=new FastSnapshotGuard(); t=0;
+                one.Check(t+=0.5,links(1,0,40,1f,0),true);
+                Check(one.Check(t+=0.5,links(1,1,200,1f,0),true)==0&&one.Check(t+=0.5,links(1,1,200,1f,0),true)==-1,"one player alone: its rise counts");
+                var two=new FastSnapshotGuard(); t=0;
+                two.Check(t+=0.5,links(2,0,40,1f,0),true);
+                for(int i=0;i<4;i++) Check(two.Check(t+=0.5,links(2,1,200,1f,0),true)==0,"one of two: not enough");
+                var thirty=new FastSnapshotGuard(); t=0;
+                var flood=links(9,9,40,0.99f,30000);
+                for(int i=0;i<10;i++) Check(thirty.Check(t+=0.5,flood,false)==0&&!thirty.Slow,"at 30 for the budget: nothing to put back");
+                Check(thirty.Check(t+=0.5,flood,true)==-1,"a line bad all along stops 60 the moment it would start");
+                var unknown=new FastSnapshotGuard();
+                var none=new List<LinkLoad>{new LinkLoad{Id=1,PingMs=-1,QueueMs=-1,Delivered=-1f}};
+                for(int i=0;i<10;i++) Check(unknown.Check(i*0.5,none,true)==0,"numbers not known are not bad");
+                var zero=new FastSnapshotGuard();
+                for(int i=0;i<4;i++) Check(zero.Check(i*0.5,new List<LinkLoad>{new LinkLoad{Id=1,PingMs=0,Delivered=0f}},true)==0,"Steam's zeros before it has measured");
+                var later=new List<LinkLoad>{new LinkLoad{Id=1,PingMs=120,Delivered=1f}};
+                Check(zero.Check(2,later,true)==0&&zero.Check(2.5,later,true)==0&&!zero.Slow,"a zero ping is not learned as the best");
+                Check(unknown.Check(6,new List<LinkLoad>(),true)==0&&unknown.Check(6.5,null,true)==0&&!unknown.Slow,"nobody to send to"); });
+            Test("Playback delay (R1054): back from 60 to 30, three longer gaps take the new interval at once - one late send or lost snapshots do not", () => {
+                var d=new PlaybackDelay(); uint h=0; double local=1000;
+                Action<int> send=gap=>{ h+=(uint)gap; local+=gap; d.Arrived(local,h); };
+                for(int i=0;i<300;i++) send(i%3==0?16:17);
+                Check(Math.Abs(d.IntervalMs-16.67)<0.3&&d.Milliseconds<40,"at 60: "+d.IntervalMs+" / "+d.Milliseconds);
+                send(50); send(16);
+                Check(d.IntervalMs<20,"one late send is not a new rate: "+d.IntervalMs);
+                send(34); send(33);
+                Check(d.IntervalMs<25,"two longer gaps: not yet - "+d.IntervalMs);
+                send(33);
+                Check(Math.Abs(d.IntervalMs-100.0/3)<0.1&&d.Milliseconds==70,"the third: 30 a second's interval and floor at once - "+d.IntervalMs+" / "+d.Milliseconds);
+                var e=new PlaybackDelay(); uint h2=0; int lost=0;
+                for(int i=0;i<300;i++) { h2+=(uint)(i%3==0?16:17); if(i>200&&i%2==1) { lost++; continue; } e.Arrived(1000+h2,h2,lost); lost=0; }
+                Check(e.IntervalMs<18,"every other snapshot lost at 60: still its interval - "+e.IntervalMs); });
+            Test("Playback delay (R1054): its slow averages go by time - a bad patch wears off and losses are forgotten as fast at 60 a second as at 30", () => {
+                Check(PlaybackDelay.Share(PlaybackDelay.JitterFade,PlaybackDelay.DefaultIntervalMs)==PlaybackDelay.JitterFade
+                      &&PlaybackDelay.Share(1.0/PlaybackDelay.LossAverage,PlaybackDelay.DefaultIntervalMs)==1.0/PlaybackDelay.LossAverage,"exactly as before at 30 a second");
+                Check(Math.Abs(PlaybackDelay.Share(0.25,1000.0/60)-(1-Math.Sqrt(0.75)))<1e-12,"half a snapshot's share at 60");
+                // The same late snapshot (40 ms), then one clean second.
+                Func<double,double> jitterAfter=interval=>{
+                    var d=new PlaybackDelay(); int n=0;
+                    Action<double> arrive=late=>{ double h=n*interval; d.Arrived(1000+h+late,(uint)Math.Round(h)); n++; };
+                    for(int i=0;i<(int)(4000/interval);i++) arrive(0);
+                    arrive(40);
+                    for(int i=0;i<(int)Math.Round(1000/interval);i++) arrive(0);
+                    return d.JitterMs; };
+                double j30=jitterAfter(1000.0/30), j60=jitterAfter(1000.0/60);
+                Check(j30>5&&Math.Abs(j60-j30)<0.15*j30,"the same jitter one second on: "+j30.ToString("0.00")+" at 30, "+j60.ToString("0.00")+" at 60");
+                // One in ten lost for eight seconds, then two clean seconds.
+                Func<double,double> lossAfter=interval=>{
+                    var d=new PlaybackDelay(); int lost=0, total=(int)(10000/interval), lossy=(int)(8000/interval);
+                    for(int i=0;i<total;i++){ double h=i*interval; if(i<lossy&&i%10==9){ lost++; continue; } d.Arrived(1000+h,(uint)Math.Round(h),lost); lost=0; }
+                    return d.LossShare; };
+                double l30=lossAfter(1000.0/30), l60=lossAfter(1000.0/60);
+                Check(l30>0.04&&Math.Abs(l60-l30)<0.1*l30,"the same loss share two seconds on: "+l30.ToString("0.000")+" at 30, "+l60.ToString("0.000")+" at 60"); });
             Test("Press timer (R306 [0]): answered by the first echo of the press's input or a later one, seen when the drawing reaches that snapshot", () => {
                 var p=new PressTimer();
                 p.Pressed(1000); p.Pressed(1005);   // the second is not timed: one at a time
@@ -6576,6 +6682,49 @@ public static class NetworkCoreTests
                       RankText.Progress(friend.Have, friend.Need) == "12/20판", "a friend 12 of Sword Fight's 20 along");
                 var swordOnly = read.Waiting(RankBoard.SwordFight);
                 Check(swordOnly.Have == 12 && swordOnly.Need == 20 && swordOnly.Piece == PieceKind.Queen && read.Count(RankBoard.PawnRush).Ranked, "12 of Sword Fight's 20; on Pawn Rush's board"); });
+            // R1052 (the 12-09 build test: everyone in a room a player made got "탈주"; user "커스텀 판은 탈주로 기록하지 말고
+            // 실제 랜덤 매칭이 아니니 따로 분류를 해").
+            Test("R1052 a room a player made's matches: never 나감, counted apart from random matchmaking, each round of the room its own, older books read", () => {
+                string pr = GameModes.KingRush.Key, sf = GameModes.SwordFight.Key;
+                var book = new RecordBook();
+                var mm = new MatchRecord { Match = 70, Mode = pr, Result = RecordResult.Win, Piece = PieceKind.Rook, Place = 1, FinishSeconds = 300, Ranked = true, When = 1000 };
+                Check(book.Add(mm), "a random matchmaking match");
+                // A held 나감 of a room a player made is refused, however it comes; so is its "나감" as an end.
+                var held = RecordBuild.Left(pr, PieceKind.Pawn, 5, 5); held.Match = 80; held.Custom = true; held.When = 1100;
+                Check(!book.Hold(held) && !book.Add(held) && book.Recent.Count == 1 && book.CustomAll.Games == 0 && book.All.Left == 0, "no 나감 for a room a player made");
+                // Its end is written, apart.
+                var end = new MatchRecord { Match = 80, Mode = pr, Result = RecordResult.Loss, Piece = PieceKind.Knight, Ours = 5, Theirs = 5, Custom = true, When = 1200 };
+                Check(book.Add(end) && book.Recent.Count == 2 && book.CustomMode(pr).Games == 1 && book.CustomMode(pr).Losses == 1 && book.CustomAll.Games == 1,
+                      "its end counted among the rooms players made");
+                Check(book.All.Games == 1 && book.All.Wins == 1 && book.Mode(pr).Games == 1 && book.Mode(pr).Losses == 0 && RecordText.Rate(book.All.Wins, book.All.Games) == "100%",
+                      "and not in random matchmaking's totals or win rate");
+                Check(book.PieceGames[(int)PieceKind.Knight] == 0 && book.PieceGames[(int)PieceKind.Rook] == 1, "nor in the 도감's pieces");
+                var progress = RankProgress.From(book);
+                Check(progress.Games == 1 && progress.Rush.Games == 1 && progress.Rush.Wins == 1 && RankUpload.Favourite(book, pr) == PieceKind.Rook,
+                      "nor in Steam's backup or the boards' favourite piece");
+                // The same room opened again (R1048, the same lobby id): its next match is a match of its own.
+                var next = new MatchRecord { Match = 80, Mode = pr, Result = RecordResult.Win, Piece = PieceKind.Pawn, Custom = true, Round = 1, When = 1300 };
+                Check(book.Add(next) && book.CustomMode(pr).Games == 2 && book.CustomMode(pr).Wins == 1 && book.Recent.Count == 3, "the room's next round is another match");
+                Check(!book.Add(new MatchRecord { Match = 80, Mode = pr, Result = RecordResult.Win, Custom = true, Round = 1, When = 1400 }) && book.CustomMode(pr).Games == 2,
+                      "and the same round is not written twice");
+                var sword = new MatchRecord { Match = 81, Mode = sf, Result = RecordResult.Draw, Piece = PieceKind.Queen, Knockouts = 2, Custom = true, Round = 3, When = 1500 };
+                Check(book.Add(sword) && book.CustomMode(sf).Draws == 1 && book.CustomMode(sf).Knockouts == 2 && book.CustomAll.Games == 3 && book.Mode(sf).Games == 0,
+                      "Sword Fight's apart as well");
+                // Through the text and back.
+                string text = book.Encode();
+                var back = RecordBook.Decode(text);
+                Check(back.Recent.Count == 4 && back.Recent.Count(r => r.Custom) == 3 && back.Recent.First(r => r.Match == 81).Round == 3 &&
+                      back.CustomMode(pr).Games == 2 && back.CustomMode(sf).Draws == 1 && back.All.Games == 1 && back.PieceGames[(int)PieceKind.Knight] == 0,
+                      "the text keeps both and their rounds");
+                Check(back.Encode() == text, "and writes the same text again");
+                // A book an older build wrote (no C lines, records of 19 fields): every match is random matchmaking's, round 0.
+                var older = RecordBook.Decode(string.Join("\n", CutColumns(text, 18, 19).Split('\n').Where(l => !l.StartsWith("C|"))));
+                Check(older.Recent.Count == 4 && older.Recent.All(r => !r.Custom && r.Round == 0) && older.CustomAll.Games == 0 && older.All.Games == 1,
+                      "an older book: nothing custom, its totals its own");
+                // A 나감 of a room a player made in a text (none is written) does not read; one of random matchmaking does.
+                string forged = text + "R|90|" + pr + "|2|0|1|1|1600|0|-1|-1|0|0|0|0|0|0||0|1|0\n";
+                Check(RecordBook.Decode(forged).Recent.Count == 4, "a custom 나감 in a text is skipped");
+                Check(RecordBook.Decode(text + "R|91|" + pr + "|2|0|1|1|1600|0|-1|-1|0|0|0|0|0|0||0|0|0\n").Recent.Count == 5, "a random matchmaking 나감 reads"); });
             // R737: party codes and room numbers - the lobby ID's lower 10 digits, read back however it is typed.
             Test("lobby code: the short number", () => {
                 const ulong real = 109775245186061991UL;   // a lobby from the logs: upper half 0x01860000, lower 4268906151
@@ -6900,6 +7049,61 @@ public static class NetworkCoreTests
                     // 5. A file that is gone is no longer offered.
                     sender.Update(new List<PlayLogSource> { new PlayLogSource("gone.csv", System.IO.Path.Combine(dir, "gone.csv")) });
                     Check(sender.Next(now + 99f, PlayLogPace.Mode.Idle, 0) == null && sender.CaughtUp, "nothing to send");
+                }
+                finally
+                {
+                    sender?.Dispose();
+                    store?.Dispose();
+                    try { System.IO.Directory.Delete(dir, true); } catch (Exception) { }
+                } });
+            Test("R1054 play logs: the run before's log only from this build, and in a match a file with over 1 MB to go waits for the lobby", () => {
+                string session = "20261210-101500-ab12", build = "9f3c2a1b0d4e5f60718293a4b5c6d7e8";
+                string head = "Initialize engine version: 6000.3.11f1\n" + PlayLogFiles.Marker + session + " · 0.1.0 · " + build + "\n(Filename: x)\n";
+                Check(PlayLogFiles.FindBuild(head) == build && PlayLogFiles.FindSession(head) == session, "the build after the version");
+                string old = PlayLogFiles.Marker + session + " · 0.1.0\n(Filename: x)\n";
+                Check(PlayLogFiles.FindBuild(old) == null && PlayLogFiles.FindBuild(null) == null && PlayLogFiles.FindBuild("") == null && PlayLogFiles.FindSession(old) == session,
+                      "a log from before R1054 names no build");
+                Check(PlayLogFiles.SameBuild(head, build) && !PlayLogFiles.SameBuild(head, "0123") && !PlayLogFiles.SameBuild(old, "0.1.0") && !PlayLogFiles.SameBuild(head, "")
+                      && !PlayLogFiles.SameBuild(head, null) && PlayLogFiles.SameBuild(PlayLogFiles.Marker + session + " · 0.1.0 · v84\n", "v84"), "the same build only");
+                Check(PlayLogPace.WaitsForLobby(PlayLogPace.Mode.Busy, PlayLogPace.BusyBacklog + 1) && !PlayLogPace.WaitsForLobby(PlayLogPace.Mode.Busy, PlayLogPace.BusyBacklog)
+                      && !PlayLogPace.WaitsForLobby(PlayLogPace.Mode.Idle, 1L << 30), "over 1 MB to go waits in a match, never in the lobby");
+                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cf_r1054_" + Guid.NewGuid().ToString("N"));
+                System.IO.Directory.CreateDirectory(dir);
+                PlayLogSender sender = null;
+                PlayLogStore store = null;
+                try
+                {
+                    string big = System.IO.Path.Combine(dir, "Player-prev.log"), small = System.IO.Path.Combine(dir, "sections_20261210_101500.csv");
+                    var bigBytes = new byte[(int)PlayLogPace.BusyBacklog + 300 * 1024];
+                    new Random(7).NextBytes(bigBytes);
+                    System.IO.File.WriteAllBytes(big, bigBytes);
+                    System.IO.File.WriteAllText(small, new string('x', 40 * 1024));
+                    string bigKey = PlayLogFiles.LogKey(session), smallKey = "sections_20261210_101500.csv";
+                    const ulong id = 76561198000000003UL;
+                    string root = System.IO.Path.Combine(dir, "PlayLogs");
+                    string folder = System.IO.Path.Combine(root, PlayLogFiles.Folder("성한", id));
+                    Func<string, long> got = key => {
+                        string path = System.IO.Path.Combine(folder, key);
+                        if (!System.IO.File.Exists(path)) return 0;
+                        using (var f = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete)) return f.Length;
+                    };
+                    store = new PlayLogStore(root);
+                    sender = new PlayLogSender("성한");
+                    sender.Update(new List<PlayLogSource> { new PlayLogSource(bigKey, big), new PlayLogSource(smallKey, small) });
+                    float now = 0f;
+                    Func<PlayLogPace.Mode, bool> step = mode => {
+                        byte[] sent = sender.Next(now, mode, 0);
+                        if (sent == null || !PlayLogWire.TryRead(sent, sent.Length, out var m)) return false;
+                        byte[] answer = m.Type == PlayLogWire.TypeOffer ? store.Offer(id, m.Name, m.Key, m.Size)
+                                      : store.Data(id, "성한", m.Key, m.Offset, m.Raw, m.Raw.Length, now);
+                        if (answer == null || !PlayLogWire.TryRead(answer, answer.Length, out var back)) return false;
+                        sender.OnWant(back.Key, back.Offset);
+                        return true;
+                    };
+                    for (int i = 0; i < 300; i++) { now += .3f; step(PlayLogPace.Mode.Busy); }
+                    Check(got(smallKey) == 40 * 1024 && got(bigKey) == 0, $"in a match: the small file across ({got(smallKey)}), the big one waits ({got(bigKey)})");
+                    for (int i = 0; i < 300 && !sender.CaughtUp; i++) { now += .01f; step(PlayLogPace.Mode.Idle); }
+                    Check(sender.CaughtUp && got(bigKey) == bigBytes.Length, "in the lobby the big one goes too: " + got(bigKey));
                 }
                 finally
                 {

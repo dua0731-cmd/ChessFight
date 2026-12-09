@@ -109,6 +109,7 @@ namespace ChessFight.RagdollLab
                 var g = plan[i];
                 if (dropped[i] || clock < g.DropAt) continue;
                 dropped[i] = true;
+                if (g.Cells.Length > 0) SwordFightFeelLog.Mark("판 칸 떨어짐");   // R1052: for a stop's line in Player.log
                 foreach (int c in g.Cells)
                 {
                     erased[c] = true;

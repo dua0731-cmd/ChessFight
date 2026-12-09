@@ -422,8 +422,10 @@ namespace ChessFight.RagdollLab.Net
             if (Spectating || !Started() || !runners.TryGetValue(session.Self, out var me)) return;
             // R745: with whether it is a ranked match (the room's word, the same on every PC), and the "나감" held from now.
             // R1017: 폰 러쉬 개선판's matches are recorded as 폰 러쉬's and never ranked (as Sword Fight's versions).
+            // R1052: a room a player made's match is counted apart and never left as "탈주"; its round tells it from the
+            // room's next match.
             MatchRecords.Arm(session.Match, GameModes.KingRush.Key,
-                             session.RankedMatch && !GameModes.PawnRushFunMode(session.MatchMode?.Key));
+                             session.RankedMatch && !GameModes.PawnRushFunMode(session.MatchMode?.Key), session.PrivateRoom, session.RoomRound);
             int ours = 0, theirs = 0;
             foreach (var r in runners.Values) { if (r.Team == me.Team) ours++; else theirs++; }
             MatchRecords.Note(me.Pawn != null ? me.Pawn.Piece : PieceKind.Pawn, ours, theirs);
@@ -748,7 +750,10 @@ namespace ChessFight.RagdollLab.Net
             ArmStartBar();
             ArmMatchStart();
             // R514: shown from the shared start on (before it the loading screen is up), until the race is decided.
-            if (staminaBar != null) staminaBar.enabled = Started() && !ended && !Spectating && !PawnRushCourseSkills.SkillTest;
+            // QA 24 (2026-12-09: "스테미너 바 업데이트된게 반영되지 않았음"): R1010's bar in every match - the skill system's
+            // match (SkillTree) showed the skill lab's old ring beside the piece instead (the skill bar left the bottom
+            // middle for the bottom right in R1010, so the bar has its place again).
+            if (staminaBar != null) staminaBar.enabled = Started() && !ended && !Spectating;
             // R697: a spectator's camera.
             if (Spectating) Watch();
             // The match sheet's piece icons (VoiceHud, R131): who has been promoted, as this PC draws them.
@@ -778,6 +783,11 @@ namespace ChessFight.RagdollLab.Net
                 SendLoadout(now);
                 ReplayManager();
                 session.ReportHostSilence(0f);
+                // R1052: and how long each seated player this host has heard has been silent (the waiting room's stream
+                // says the same there, SteamMotion): the session hands the match to nobody it stopped hearing - a PC that
+                // left or died while Steam still lists it. Players not heard yet (a scene still loading) are left out.
+                foreach (var r in runners.Values)
+                    if (!r.Bot && r.Id != session.Self && r.InputAt >= 0f) session.ReportPeerSilence(r.Id, now - r.InputAt);
             }
             else
             {
@@ -1680,7 +1690,11 @@ namespace ChessFight.RagdollLab.Net
         {
             if (startBarSet || StartBar.Current == null || session.StartAt <= 0) return;
             startBarSet = true;
-            StartBar.Current.ReleaseAtClock(session.StartAt + StartBar.Current.Countdown);
+            // QA 16 · 17 (2026-12-09): the fly-over of the course from the throne to the start comes first, then the 3, 2, 1
+            // (both drawn by PawnRushIntroFly; the entrance screen no longer counts). Protocol v83 (R1051; the 12.9-test
+            // build's v80): a v82 PC sinks it sooner.
+            StartBar.Current.ReleaseAtClock(session.StartAt + PawnRushIntroFly.FlySeconds + StartBar.Current.Countdown);
+            PawnRushIntroFly.Ensure();
         }
 
         // R508: the round's sections count from the lobby's go once it is known (before the race: the mini-games are

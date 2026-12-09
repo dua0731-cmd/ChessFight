@@ -29,6 +29,11 @@ namespace ChessFight.RagdollLab
             return chargeKit;
         }
 
+        /// <summary>R1052: the charge's kit, made now as the first charge of the match would make it, for SwordFightPrewarm to
+        /// draw once under the loading screen - only when this match charges and a fighter stands (the kit goes with the
+        /// last one, ChargeFxGone: one made before them could outlive its scene); null otherwise.</summary>
+        internal static Kit PrewarmChargeKit() => everyone.Count > 0 && SwordReworkNow.Has(SwordFeature.Charge) ? ChargeKit() : null;
+
         static Vector3 EyeNow()
         {
             var cam = Camera.main;

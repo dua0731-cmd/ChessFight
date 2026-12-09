@@ -94,6 +94,8 @@ namespace ChessFight.PawnRush
             noHook.AddComponent<BoxCollider>().isTrigger = true;
             noHook.AddComponent<HookStartZone>();
             runStart = Time.time;
+            moments.Clear();        // R1052: this round's moments only
+            momentsSeen.Clear();
             if (writeCsv) OpenCsv();
             GameMenu.UseIfNone(gameObject, () => UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Lobby), false);
         }
@@ -217,6 +219,7 @@ namespace ChessFight.PawnRush
         void Restarted()
         {
             runStart = Time.time;
+            barDownSeen = false;   // R1052: the bar counts down again
             currentBeat = lastBeat = null;
             falls = hits = 0;
             fallingUntil = -10f;
@@ -266,8 +269,44 @@ namespace ChessFight.PawnRush
         readonly List<string> frameOrder = new List<string>();
         int hitchLines, settle = SettleFrames;
 
+        // R1052 (the 12-09 build test: a "[끊김]" line said where and when, not what came just before it - Sword Fight's
+        // lines do): the second before a stop - a garbage collection ending, the start bar sinking, a place entered, and
+        // what other parts mark (SectionRelief's catch-up relief, StationPromotion's promotion), each marked '첫' the first
+        // time in the round (a stop at a first time is a first-time cost: a shader, a sound, an effect being made).
+        static readonly List<(float at, string what)> moments = new List<(float at, string what)>();
+        static readonly HashSet<string> momentsSeen = new HashSet<string>();
+        int lastGc = -1;
+        string lastPlace;
+        bool barDownSeen;
+
+        public static void Mark(string what, bool once = true)
+        {
+            moments.Add((Time.unscaledTime, once && momentsSeen.Add(what) ? "첫 " + what : what));
+            if (moments.Count > 32) moments.RemoveAt(0);
+        }
+
+        void NoteMoments()
+        {
+            int gc = GC.CollectionCount(0);
+            if (lastGc >= 0 && gc != lastGc) Mark("GC", once: false);
+            lastGc = gc;
+            var bar = StartBar.Current;
+            if (!barDownSeen && bar != null && bar.Remaining == 0f) { barDownSeen = true; Mark("출발"); }
+            string place = currentSection != null ? currentSection.DisplayName : null;
+            if (place != null && place != lastPlace) { lastPlace = place; Mark(place + " 들어감", once: false); }
+        }
+
+        static string MomentsBefore(float stopSeconds)
+        {
+            float from = Time.unscaledTime - stopSeconds - 1f;
+            var before = new List<string>();
+            foreach (var (at, what) in moments) if (at >= from) before.Add(what);
+            return before.Count > 0 ? string.Join(" · ", before) : "없음";
+        }
+
         void CountFrame()
         {
+            NoteMoments();
             if (LoadingScreenView.Showing) { settle = SettleFrames; return; }
             if (settle > 0) { settle--; return; }
             float dt = Time.unscaledDeltaTime;
@@ -287,7 +326,8 @@ namespace ChessFight.PawnRush
             string where = currentBeat ?? lastBeat ?? "구간 밖";
             Log(where, "hitch " + Mathf.RoundToInt(dt * 1000f));
             if (hitchLines < MaxHitchLines)
-                Debug.Log(string.Format(CultureInfo.InvariantCulture, "[끊김] {0:0.00}초 멈춤 | {1} | 판 {2:0.0}초", dt, where, Time.time - runStart));
+                Debug.Log(string.Format(CultureInfo.InvariantCulture, "[끊김] {0:0.00}초 멈춤 | {1} | 판 {2:0.0}초 | 바로 앞 1초: {3}",
+                    dt, where, Time.time - runStart, MomentsBefore(dt)));
             else if (hitchLines == MaxHitchLines)
                 Debug.Log("[끊김] 이 판은 " + MaxHitchLines + "번을 넘어 더 적지 않습니다(CSV에는 계속 적음).");
             hitchLines++;
@@ -354,6 +394,9 @@ namespace ChessFight.PawnRush
         void OnGUI()
         {
             if (Driver == null || round == null) return;
+            // QA 23 (2026-12-09: "폰러시 우측 상단에 개발자 전용 툴팁이 떠 있음. 빌드에선 없어야 함"): a match's box (team, section,
+            // the round's slots, the cheat keys) is the editor's alone; a player build, development or not, shows nothing.
+            if (Online && !Application.isEditor) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true };
             var slots = new List<string>();
             var set = round.Set;

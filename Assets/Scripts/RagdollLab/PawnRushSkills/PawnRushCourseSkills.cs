@@ -274,9 +274,16 @@ namespace ChessFight.RagdollLab
             // 2026-11-27: the match's camera in close over the shoulder while this player aims the holy sword.
             ChessFight.Game.OrbitCamera.AimShare = AimShare;
             staminaRing = gameObject.AddComponent<StaminaHud>();
-            staminaRing.Single = () => SkillTest ? Viewer : null;
+            // QA 24 (2026-12-09: "스테미너 바 업데이트된게 반영되지 않았음"): a match (Local set by the match link) shows R1010's
+            // bar (MatchStaminaBar) instead; the ring stays for the offline skill tests.
+            staminaRing.Single = () => SkillTest && Local == null ? Viewer : null;
             staminaRing.SingleCam = () => Camera.main;
             gameObject.AddComponent<PawnRushFunHudView>().Setup(fx, () => Viewer, skills);   // 12-05 fun test: the incoming arrow, "?", "쿵!" (PawnRushFunHudView.cs)
+            // R1052 (the 12-09 build test: every PC froze 0.13-0.32 s together early in each round): behind a round's loading
+            // screen, what the skills make and draw the first time is made and drawn once (PawnRushPrewarm.cs). Not in the
+            // offline tests (no loading screen) or the practice yard (its match kit is not SkillTest).
+            if (ChessFight.Game.LoadingScreenView.Showing && SkillTest && GetComponent<PawnRushPrewarm>() == null)
+                gameObject.AddComponent<PawnRushPrewarm>();
         }
 
         StaminaHud staminaRing;

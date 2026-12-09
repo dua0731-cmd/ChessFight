@@ -54,6 +54,8 @@ namespace ChessFight.RagdollLab.Net
             route = SteamRoute.Summary(session);
             return SteamRoute.Line(session, route);
         }
+        // R1054: the host's safety under 60 snapshots a second (FastSnapshotGuard) reads Steam's numbers per player.
+        protected override bool ReadLinkLoad(ulong id, out LinkLoad load) => SteamRoute.Load(id, out load);
         protected override double NetServerSeconds() => SteamUtils.GetServerRealTime();
 
         protected override void Awake()

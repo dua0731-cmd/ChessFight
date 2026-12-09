@@ -90,6 +90,9 @@ namespace Steamworks
         public static HashSet<ulong> Denied=new HashSet<ulong>();
         public static Dictionary<(ulong,string),string> Presence=new Dictionary<(ulong,string),string>();
         public static void Raise<T>(ulong user,T value) {if(Handlers.TryGetValue((user,typeof(T)),out var h))h(value);}
+        // R1052: every room-data value as it reaches the servers (the room, the key, the value): a test watches the room's
+        // record through it, not only between steps.
+        public static Action<Lobby,string,string> Wrote;
         public static Dictionary<ulong,List<ulong>> SearchResults=new Dictionary<ulong,List<ulong>>();
         public static Dictionary<string,string> Filters=new Dictionary<string,string>();
         public static int RequiredSlots;
@@ -120,7 +123,7 @@ namespace Steamworks
         public static HashSet<int> Superseded=new HashSet<int>();
         public static int SupersededSearches;
         static ulong nextLobby=1000; static int nextCall;
-        public static void Reset() {Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;}
+        public static void Reset() {Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
         // A game that dies without leaving: Steam drops the user from every lobby
         // and hands an owned lobby to the next member, and nothing of it runs again.
         public static void Crash(ulong user)
@@ -139,7 +142,7 @@ namespace Steamworks
             // Room data that has reached the servers by now, in the order written: kept only from the room's owner.
             while(l.Writes.Count>0&&UnityEngine.Time.realtimeSinceStartup>=l.Writes[0].at)
             // R1011: a write of no value is a delete (DeleteLobbyData).
-            {var w=l.Writes[0];l.Writes.RemoveAt(0);if(w.by==l.Owner){if(w.value==null)l.Data.Remove(w.key);else l.Data[w.key]=w.value;}}
+            {var w=l.Writes[0];l.Writes.RemoveAt(0);if(w.by==l.Owner){if(w.value==null)l.Data.Remove(w.key);else{l.Data[w.key]=w.value;Wrote?.Invoke(l,w.key,w.value);}}}
             return l;
         }
         public static SteamAPICall_t Create(ELobbyType type,int limit)
@@ -219,7 +222,7 @@ namespace Steamworks
         public static bool SetLobbyData(CSteamID id,string key,string value)
         {
             var l=FakeSteam.Get(id);if(l==null||l.Owner!=FakeSteam.User)return false;
-            if(FakeSteam.DataDelay<=0){l.Data[key]=value;return true;}
+            if(FakeSteam.DataDelay<=0){l.Data[key]=value;FakeSteam.Wrote?.Invoke(l,key,value);return true;}
             // "This will only send the data if it has changed."
             if((l.Data.ContainsKey(key)||l.Writes.Exists(w=>w.by==FakeSteam.User&&w.key==key))&&GetLobbyData(id,key)==value)return true;
             l.Writes.Add((FakeSteam.User,key,value,UnityEngine.Time.realtimeSinceStartup+FakeSteam.DataDelay));return true;

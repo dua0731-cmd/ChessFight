@@ -181,7 +181,7 @@ namespace ChessFight.Game
                     {
                         // JY-gfx: the scene's own sun for this share, exactly (one time of day everywhere).
                         colour += sunColor0 * w;
-                        intensity += sunIntensity0 * w;
+                        intensity += sunIntensity0 * z.SunScale * w;   // R1052: a hall shut to the sun puts it out (ZoneLight.SunScale)
                         shadow += shadowStrength0 * w;
                         keepWay += w;
                         continue;

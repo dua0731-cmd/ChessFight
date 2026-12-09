@@ -640,3 +640,27 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** `error CS2012: Cannot open '…\Temp\NetworkTests\NetworkCoreTests.exe' for writing … Win32 IO returned 1224` 뒤 `Core test compilation failed.`. 스크립트의 마지막 줄만 보면 컴파일이 깨진 것처럼 보인다.
 - **까닭:** 시험 스크립트는 늘 같은 자리(`Temp/NetworkTests/`)에 실행 파일을 만들고 돌린다. 다른 세션이 그 파일을 돌리는 동안에는 덮어쓸 수 없다.
 - **이렇게 한다:** 오류 줄에 `CS2012` · `1224`가 있으면 잠깐 뒤에 다시 돌린다. 급하면 같은 소스 목록을 다른 출력 폴더로 컴파일해 돌린다 — 다만 Core 시험은 실행 파일 위치로 저장소를 찾으므로(`Assets/Resources/Localization/Strings.txt not found`) 세션 시험만 그렇게 하고, Core 시험은 정식 스크립트가 풀릴 때 돌린다. 부하 모의도 같다: `Build-MatchLoadSim.ps1 -Output <다른 경로>`.
+
+## 135. 그림자 전용 '뚜껑'은 그림자 거리 안에서만 해를 가린다 — 그림자 거리보다 넓은 지붕 없는 홀은 먼 쪽 바닥에 해가 든다 (R1052, 12-10, 대연회장)
+
+- **증상:** 사용자(12-09 빌드 시험 뒤) "특히 대연회장 같은 경우는 그 맵 안에서도 조명이 확 바뀌니까 어색했어". 64 × 72 m 대연회장에서 가까운 바닥은 실내 그늘, 카메라에서 40 m 넘는 바닥은 햇빛 — 그 경계가 카메라를 따라 움직인다(코드 · 모양으로 짚은 원인).
+- **까닭:** JY 그래픽은 지붕 없는 홀을 실내로 보이게 하려고 그림자만 드리우는 판(`GfxMapLights.Lid`)을 위에 얹는다. 해(주 조명)의 그림자는 URP 그림자 거리(`PC_RPAsset` 40 m, 12-05 되돌림 — [GRAPHICS_ROLLBACK](GRAPHICS_ROLLBACK.md))까지만 그려지고, 그 너머 픽셀은 그림자 없이 해를 그대로 받는다. 창 칸이 막혀 있어도 마찬가지(대연회장은 22칸 모두 막힘).
+- **이렇게 한다:** 그림자 거리보다 넓은 지붕 없는 방을 뚜껑으로 실내처럼 만들 때는 해 자체를 줄인다 — 그 구간의 맵 조명(`GfxMapLights.Maps`)에 `Look.SunInside = 0`(카메라가 그 안에 있는 동안 해 세기 0, `ZoneLight.SunScale`, 섞는 거리 · 0.7초로 들고 남). 그림자 거리를 늘리면 모든 씬의 그림자 해상도와 비용이 바뀐다.
+
+## 136. '미리 읽기(Preload Audio Data)'를 끈 소리는 처음 울리는 순간 주 스레드에서 읽고 푼다 — 같은 소리를 듣는 모든 PC가 같은 순간 멈춘다 (R1052, 12-10)
+
+- **증상:** 12-09 빌드 시험 — 폰 러쉬 세 판 모두, 모든 PC가 출발 1 ~ 10초 뒤 함께 0.13 ~ 0.32초 멈춤(원인은 추정 — 처음 쓰는 효과와 함께).
+- **까닭:** `preloadAudioData: 0` · `loadInBackground: 0` · Decompress On Load인 소리는 `AudioClip` 물체가 있어도 데이터는 첫 `Play` 때 주 스레드에서 읽고 전부 푼다. 스킬 · 장치 소리는 모든 PC가 거의 같은 순간 처음 들으니 함께 멈춘다. 12-10 기준 폰 러쉬 스킬 25 · 정원 59 · 서재 26 · 홀 22 · 미니 게임 36 · 공용 스킬 3 · 감정 표현 179 · 소드 파이트 스킬 52 · 궁극기 64가 이렇다(마차뜰 · 대연회장 · 금고실 · 천문대 · 발소리는 미리 읽기 켬).
+- **이렇게 한다:** 판의 소리는 불러오기 화면 뒤에서 `LoadAudioData()`로 읽어 둔다 — 폰 러쉬 `RoundPrewarm`(판이 들고 있는 소리 전부, 프레임마다 0.03초씩, 60초 넘는 것 · 스트리밍 빼고 풀린 크기 160 MB까지), 소드 파이트 `SwordFightPrewarm`(스킬 · 궁극기 소리 폴더를 통째로 불러 데이터를 읽고 경기 장면이 끝날 때까지 붙잡음). 처음 울릴 때야 `Resources.Load`하는 소리(감정 표현 등)는 미리 읽기로도 못 잡으니, 새 소리 폴더는 '미리 읽기'를 켜거나 판이 시작할 때 물체를 불러 두게 한다.
+
+## 137. `Application.version`으로는 빌드를 못 가린다 — 이 프로젝트는 모든 빌드가 0.1.0이다 (R1054, 12-10)
+
+- **증상:** [빌드 시험 12-09 §13-2](../Network/BUILD_TEST_2026-12-09.md)에 '플레이 로그 표시 줄의 `Application.version`으로 지난 실행 로그의 빌드를 가릴 수 있다'고 적었는데, 그 값은 빌드가 달라도 같다.
+- **까닭:** `Application.version`은 Player Settings의 Version(`ProjectSettings.asset` `bundleVersion: 0.1.0`) 그대로이고 빌드를 뽑을 때 저절로 바뀌지 않는다. 이 프로젝트는 그 값을 올린 적이 없다.
+- **이렇게 한다:** 빌드를 가릴 땐 빌드마다 새로 생기는 `Application.buildGUID`를 쓴다 — 편집기에서는 빈 값일 수 있어 그땐 프로토콜 문자열 끝(`SteamSession.Protocol`의 'v84')으로(`SteamPlayLogs.BuildId`). 사람이 읽는 버전이 필요해지면(출시 빌드 표시 등) Player Settings의 Version을 빌드마다 올린다.
+
+## 138. Steam 연결 수치로 '물리 담당 업로드가 찼는지'는 핑으로만 바로 보인다 — 대기열은 고정 256 KB/초 기준, 받은 비율은 20 ~ 30초 늦은 보고 (R1054, 12-10)
+
+- **증상:** 60장 안정장치(`FastSnapshotGuard`)를 처음엔 '한 사람이라도 Steam 대기열이 차면' · '절반 이상이 받은 비율 90 % 밑이면'으로 짰다. 따로 띄운 검토에서 둘 다 물리 담당 집 회선을 제때 못 본다는 것이 나왔다 — 판 전의 낮은 받은 비율이 판 시작 1초 만에 30장으로 내리고 같은 값이 기다림을 계속 늘릴 수 있었다.
+- **까닭:** ① Steam 네트워킹(GameNetworkingSockets)은 연결마다 보내는 속도를 `SendRateMin` = `SendRateMax` 기본 256 KB/초로 고정한다(소스 `DEFINE_CONNECTON_DEFAULT_CONFIGVAL( int32, SendRateMin, 256*1024, … )`, 설명에 회선 추정은 '언젠가'). 이 프로젝트는 그 값을 정하지 않는다. `m_cbPendingUnreliable` · `m_usecQueueTime`은 이 고정 속도에 견준 것이라, 4 대 4 한 사람 약 50 KB/초로는 집 회선이 차도 거의 안 오르고 넘친 것은 공유기에서 기다리거나 버려진다. ② `m_flConnectionQualityRemote`는 상대 Steam이 보낸 마지막 보고의 `1 − 잃은 몫 − 순서 바뀐 몫`이다 — 보고는 약 20초(늦어도 30초)마다 오고(`k_usecLinkStatsInstantaneousReportInterval` 20 s · `…MaxInterval` 30 s) 그 보고는 지난 약 5초(`k_usecSteamDatagramLinkStatsDefaultInterval`) 것이다. 보고가 오기 전엔 −1. 순서가 바뀐 패킷도 못 받은 몫에 들어가고 패킷 수가 적은 보고도 그대로 온다. ③ `m_nPing`은 오가는 패킷으로 늘 잰다 — 업로드가 차서 공유기에 쌓이면 바로 오른다.
+- **이렇게 한다:** 물리 담당 회선이 붐비는지는 절반 이상의 핑 오름을 주된 신호로 본다. 받은 비율은 판의 첫 읽기 · 전환 뒤 5.5초가 지나 **바뀐** 값(새 보고)만, 대기열은 보조로만(절반 이상) 쓴다. 음수 · 0은 Steam이 아직 모르는 값이라 나쁨으로 세지 않는다. 보내기 속도를 직접 정하게 되면(`k_ESteamNetworkingConfig_SendRateMin/Max`) 대기열이 회선을 보게 되니 이 칸과 안정장치를 다시 본다.

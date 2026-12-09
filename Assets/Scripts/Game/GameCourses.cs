@@ -49,6 +49,16 @@ namespace ChessFight.Game
             /// and tint (white: untouched).</summary>
             public float Temperature, Tint, ShadowsLift, BloomScatter = -1f;
             public Color ShadowsTone = Color.white, HighlightsTone = Color.white, BloomTint = Color.white;
+            /// <summary>
+            /// R1052 (the user after the 12-09 build test: "특히 대연회장 같은 경우는 그 맵 안에서도 조명이 확 바뀌니까 어색했어"):
+            /// the share of the sun's light that gets into the section while the camera is in it (1: the scene's sun as it
+            /// is). A walled hall with no roof is shut to the sun by its rig's lid (GfxMapRig), but a shadow is drawn only up
+            /// to the shadow distance (40 m since the 12-05 rollback, Docs/Environment/GRAPHICS_ROLLBACK.md): in the grand
+            /// banquet hall (64 x 72 m, walls 34 m high, no window open) everything past 40 m from the camera stood in full
+            /// sun and the near part in the lid's shade, and the line moved with the camera. 0 puts the sun out in there -
+            /// what the lid already did within the shadow distance - faded in and out with the look.
+            /// </summary>
+            public float SunInside = 1f;
 
             public Look Copy(string name)
             {
@@ -65,8 +75,10 @@ namespace ChessFight.Game
         /// <summary>The day halls' exposure and saturation over their looks' (JY's rollback: the outdoors' grade went up by
         /// .45 and 12, and a hall must not read as a dim room next to it).</summary>
         public static float ExposureLift = .3f, SaturationLift = 6f;
-        /// <summary>Metres out of a section's box over which its look fades (then eased over about a second).</summary>
-        public static float Blend = 12f;
+        /// <summary>Metres out of a section's box over which its look fades (then eased over about a second). R1052: 12 -> 24,
+        /// the distance R734's places fade over (the library, the observatory, the vault; the user, 11-21: "나머지 모든
+        /// 조합들 에서도 자연스럽게", and after the 12-09 build test: "폰 러쉬 조명 후처리가 자연스럽게 이어지지 않았어").</summary>
+        public static float Blend = 24f;
         const int Priority = 25;
 
         sealed class Place
@@ -213,6 +225,7 @@ namespace ChessFight.Game
                 // The scene's sun, sky and haze as they are (one time of day); less of the sky's light inside.
                 z.KeepSun = true;
                 z.TurnSun = false;
+                z.SunScale = Mathf.Clamp01(look.SunInside);
                 z.AmbientScale = Mathf.Max(0f, look.Indoor);
                 z.AmbientNeutral = look.Bounce;
                 z.AmbientTint = look.BounceTint;

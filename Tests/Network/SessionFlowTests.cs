@@ -530,7 +530,9 @@ public static class SessionFlowTests
             Test("Successors missing one after another: the next in line takes over, also for a PC that never heard of the one before",()=>{
                 Room(new[]{900,800,700,600});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];As(a,a.StartGame);Step(20);
                 Check(RoomData(a,"successors")==$"{b.Self},{c.Self},{d.Self}","setup: "+RoomData(a,"successors"));
-                FakeSteam.Crash(a.Self);FakeSteam.Crash(b.Self);clients.Remove(a);clients.Remove(b);Step(10);
+                // R1052: B keeps its place in line for PassOverAfter after a PC's Steam last listed it (one PC's list may
+                // lag), so C steps in once that has run out.
+                FakeSteam.Crash(a.Self);FakeSteam.Crash(b.Self);clients.Remove(a);clients.Remove(b);Step(14);
                 Check(c.IsHost&&d.Host==c.Self&&c.Epoch==2&&d.Epoch==2&&clients.All(x=>x.Started),"the second successor did not take over");
                 Check(Owner(c)==c.Self&&RoomData(c,"epoch")=="2","record");
                 Room(new[]{900,800,700,600});a=clients[0];b=clients[1];c=clients[2];d=clients[3];As(a,a.StartGame);Step(20);
@@ -2404,6 +2406,125 @@ public static class SessionFlowTests
                 Check(RoomData(clients[0],"phase")=="waiting"&&RoomData(clients[0],"round")=="1"&&clients.All(x=>x.Match==room&&!x.Started&&x.Roster.Count==2&&x.Error=="")&&
                       clients.Count(x=>x.IsHost)==1&&clients.Any(x=>x.CanStartGame),
                       "the room did not open again under the next PC: phase "+RoomData(clients[0],"phase")+" "+string.Join(" ",clients.Select(x=>x.Match+"/"+x.Roster.Count+"/"+x.IsHost+"/"+x.Error)));});
+            // ---- R1052 (the 12-09 test with 11 PCs): a player left, its host left 8 s later and handed the running match to
+            // that player - still in the host's Steam list - and three PCs took the match over within a second. A host's link
+            // reports how long it has not heard each player (ReportPeerSilence); a PC's Steam list may lag (FakeSteam.Unseen).
+            Func<int> hosts=()=>clients.Count(x=>x.IsHost);
+            Test("R1052: a host never hands a running match to a player its link stopped hearing, nor names it to come after it; a host on record that never answers is replaced",()=>{
+                Room(new[]{900,800,700,600});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];ulong room=a.Match;
+                As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(a.IsHost&&clients.All(x=>x.Started)&&RoomData(a,"successors")==$"{b.Self},{c.Self},{d.Self}","setup: "+RoomData(a,"successors"));
+                bool toGhost=false;FakeSteam.Wrote=(l,key,value)=>{if(key=="host"&&value==b.Self.ToString())toGhost=true;};
+                // B closes its game. The host's Steam still lists it (C's and D's do not), and the host's link no longer hears it.
+                As(b,b.Cancel);clients.Remove(b);var steam=FakeSteam.Lobbies[room];steam.Members.Add(b.Self);
+                FakeSteam.Unseen.Add((c.Self,b.Self));FakeSteam.Unseen.Add((d.Self,b.Self));
+                float silent=0;
+                for(int t=0;t<27;t++)
+                {
+                    silent+=.3f;float s=silent;
+                    As(a,()=>{a.ReportPeerSilence(b.Self,s);a.ReportPeerSilence(c.Self,0);a.ReportPeerSilence(d.Self,0);});Step(1);
+                    if(s>=SteamSession.PeerLostAfter+2.4f)Check(!HostElection.Decode(RoomData(a,"successors")).Contains(b.Self),"the host still names the player it does not hear to come after it: "+RoomData(a,"successors"));
+                }
+                Check(a.IsHost&&a.Started&&a.Roster.ContainsKey(b.Self),"setup: the player Steam still lists lost its seat (it may still be loading)");
+                // The host leaves 8 s after it: the match goes to the next PC it hears, and everyone follows that one.
+                As(a,a.Cancel);clients.Remove(a);
+                for(int t=0;t<20;t++){Step(1);Check(hosts()<=1,"two hosts at once");}
+                Check(!toGhost&&c.IsHost&&d.Host==c.Self&&c.Epoch==d.Epoch&&Owner(c)==c.Self&&RoomData(c,"host")==c.Self.ToString()&&clients.All(x=>x.Started&&x.Error==""),
+                      "the match went to the player who had left: record "+RoomData(c,"host")+", C hosts "+c.IsHost+", D follows "+d.Host);
+                // Again with nothing from the host's link (B froze a moment before, still in every list): the match goes to B,
+                // which never answers. The others replace it as a host that went silent, and the room is never B's.
+                Room(new[]{900,800,700,600});a=clients[0];b=clients[1];c=clients[2];d=clients[3];room=a.Match;
+                As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(a.IsHost&&RoomData(a,"successors").StartsWith(b.Self+","),"setup: "+RoomData(a,"successors"));
+                PowerOff(b);steam=FakeSteam.Lobbies[room];steam.Members.Remove(b.Self);steam.Members.Add(b.Self);
+                As(a,a.Cancel);clients.Remove(a);
+                // Each PC's link hears the host it follows only if that PC runs.
+                Action hear=()=>{foreach(var x in clients){var y=x;As(y,()=>y.ReportHostSilence(clients.Any(h=>h.Self==y.Host&&h.IsHost)?0:5));}};
+                bool handed=false;
+                for(int t=0;t<25;t++)
+                {
+                    hear();Step(1);handed|=c.Host==b.Self;
+                    Check(hosts()<=1&&Owner(c)!=b.Self,"two hosts at once, or the room went to the PC that never answered");
+                }
+                Check(handed,"setup: the match was not handed to the frozen player");
+                Check(c.IsHost&&d.Host==c.Self&&c.Epoch==d.Epoch&&Owner(c)==c.Self&&RoomData(c,"host")==c.Self.ToString()&&clients.All(x=>x.Started&&x.Error==""),
+                      "the host on record that never answered was not replaced: C hosts "+c.IsHost+", D follows "+d.Host+", record "+RoomData(c,"host"));
+                Check(c.Note.Contains("연결이 끊겨"),"the line does not say the host's connection was lost: "+c.Note);});
+            Test("R1052: a running match's host crashes while one PC's Steam list lags: that PC waits its turn and never takes the match beside the next in line",()=>{
+                Room(new[]{900,800,700,600,500});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];var e=clients[4];
+                As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(a.IsHost&&RoomData(a,"successors")==$"{b.Self},{c.Self},{d.Self},{e.Self}","setup: "+RoomData(a,"successors"));
+                // C's Steam does not list B for a moment (PITFALLS §51) just as the host's game dies.
+                FakeSteam.Unseen.Add((c.Self,b.Self));FakeSteam.Crash(a.Self);clients.Remove(a);
+                for(int t=0;t<6;t++){Step(1);Check(!c.IsHost&&hosts()<=1,"the PC whose list lagged took the match: hosts "+hosts());}
+                Check(b.IsHost&&d.Host==b.Self&&e.Host==b.Self,"setup: the next in line did not step in: "+d.Host+" "+e.Host);
+                FakeSteam.Unseen.Clear();
+                for(int t=0;t<30;t++){Step(1);Check(!c.IsHost&&hosts()<=1,"the PC whose list lagged took the match: hosts "+hosts());}
+                Check(b.IsHost&&clients.All(x=>x.Host==b.Self&&x.Epoch==b.Epoch&&x.Started&&x.Error=="")&&Owner(b)==b.Self&&RoomData(b,"host")==b.Self.ToString(),
+                      "not everyone follows the next in line: "+string.Join(" ",clients.Select(x=>x.Self+">"+x.Host+"@"+x.Epoch)));});
+            Test("R1052: leavers one after another - a player the host's link lost, the host, the next host, one gone before it took the role, a crash - never make two hosts, and the record names nobody outside the room",()=>{
+                Room(new[]{900,800,700,600,500,400,300});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];var e=clients[4];var f=clients[5];var g=clients[6];ulong room=a.Match;
+                As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(a.IsHost&&clients.All(x=>x.Started),"setup: a running match of seven");
+                var steam=FakeSteam.Lobbies[room];string bad="";
+                FakeSteam.Wrote=(l,key,value)=>{if(l.Id==room&&key=="host"&&(value==b.Self.ToString()||!l.Members.Any(m=>m.ToString()==value)))bad+=value+" ";};
+                // B closes its game; only the host's Steam still lists it, and the host's link no longer hears it.
+                As(b,b.Cancel);clients.Remove(b);steam.Members.Add(b.Self);
+                foreach(var x in clients)if(x!=a)FakeSteam.Unseen.Add((x.Self,b.Self));
+                float silent=0;
+                Action tick=()=>{silent+=.3f;float s=silent;if(a.Match!=0&&a.IsHost)As(a,()=>a.ReportPeerSilence(b.Self,s));Step(1);
+                                  Check(hosts()<=1,"two hosts at once: "+string.Join(" ",clients.Where(x=>x.IsHost).Select(x=>x.Self)));};
+                for(int t=0;t<15;t++)tick();
+                // The host leaves.
+                As(a,a.Cancel);clients.Remove(a);
+                for(int t=0;t<5;t++)tick();
+                Check(c.IsHost&&clients.All(x=>x.Host==c.Self),"setup: C did not take the match: "+string.Join(" ",clients.Select(x=>x.Host)));
+                // C leaves and hands the match to D, which leaves before it has looked at the room again.
+                As(c,c.Cancel);As(d,d.Cancel);clients.Remove(c);clients.Remove(d);
+                Check(RoomData(e,"host")==d.Self.ToString(),"setup: the match was not handed to D: "+RoomData(e,"host"));
+                for(int t=0;t<25;t++)tick();
+                Check(e.IsHost&&clients.All(x=>x.Host==e.Self&&x.Epoch==e.Epoch),"E did not take over from the PC that left before it took the role: "+string.Join(" ",clients.Select(x=>x.Self+">"+x.Host)));
+                // E's game dies: F, next in line, steps in, and G follows.
+                FakeSteam.Crash(e.Self);clients.Remove(e);
+                for(int t=0;t<15;t++)tick();
+                Check(f.IsHost&&g.Host==f.Self&&f.Epoch==g.Epoch&&Owner(f)==f.Self&&RoomData(f,"host")==f.Self.ToString()&&clients.All(x=>x.Started&&x.Error==""),
+                      "F did not take the match over: "+g.Host+" / record "+RoomData(f,"host"));
+                Check(bad=="","the room's record named the player gone or a PC outside the room: "+bad);});
+            Test("R1052: a spectator whose game crashed watches the running match again after a restart; a stranger with the room's number still stays out; a decided match takes nobody back",()=>{
+                Room(new[]{500,400,300});var maker=clients[0];var c=clients[2];ulong room=maker.Match;
+                string kept="";c.SaveRejoin=v=>kept=v;
+                As(c,()=>c.TakeSeat(2));Step(20);
+                Check(maker.SeatOf(c.Self)==2&&maker.CanStartGame,"setup: a spectator in its seat");
+                As(maker,maker.StartGame);Step(40);
+                var host=clients.First(x=>x.IsHost);
+                Check(clients.All(x=>x.Started&&x.IsSpectator(c.Self)&&!x.Roster.ContainsKey(c.Self))&&RoomData(host,"watchers")==c.Self.ToString()&&kept==room.ToString(),
+                      "setup: the match did not start with its spectator: watchers "+RoomData(host,"watchers")+" kept "+kept);
+                // The spectator's game dies: it is struck off the room's list, and the door stays open for it.
+                FakeSteam.Crash(c.Self);clients.Remove(c);Step(10);
+                Check(!host.IsSpectator(c.Self)&&host.Spectators.Count==0&&FakeSteam.Lobbies[room].Joinable&&RoomData(host,"watchers")==c.Self.ToString(),"the door is shut on the spectator that crashed");
+                // Not for a stranger with the room's number.
+                FakeSteam.User=50;var stranger=new SteamSession();stranger.DefaultMatchSize=TeamReservations.TeamSize;stranger.Initialize();clients.Add(stranger);Step(5);
+                As(stranger,()=>stranger.JoinPrivateMatch(room));Step(40);
+                Check(stranger.Match==0&&!stranger.Started&&!stranger.CanRejoin&&!host.IsSpectator(stranger.Self)&&host.Roster.Count==2,"a stranger got into the running match: "+stranger.Error);
+                As(stranger,stranger.Dispose);clients.Remove(stranger);
+                // The game started again finds its match (kept by the game between runs) and watches it again.
+                FakeSteam.User=c.Self;var again=new SteamSession();again.DefaultMatchSize=TeamReservations.TeamSize;again.LoadRejoin=()=>kept;again.SaveRejoin=v=>kept=v;
+                again.Initialize();clients.Add(again);Step(20);
+                Check(again.CanRejoin&&again.RejoinMatch==room&&again.RejoinMode!=null,"the spectator's game started again is not offered its match: "+again.Error);
+                As(again,again.Rejoin);Step(40);
+                Check(again.Match==room&&again.Started&&again.Error==""&&!again.CanRejoin&&clients.All(x=>x.IsSpectator(c.Self)&&!x.Roster.ContainsKey(c.Self)&&x.Roster.Count==2),
+                      "the spectator did not come back to watch: "+again.Error+" / "+again.Status);
+                Step(3);Check(!FakeSteam.Lobbies[room].Joinable&&RoomData(host,"spec")==c.Self.ToString(),"the door is still open with the spectator back: spec "+RoomData(host,"spec"));
+                Check(Ask(host,c.Self,"w9",c.Self)=="w9|ok"&&RoomData(host,"spec")==c.Self.ToString(),"the same request again was not simply answered: spec "+RoomData(host,"spec"));
+                // Leaving by choice is no crash: it has stopped watching, and nothing holds it out of its next match.
+                As(again,again.LeaveByChoice);Step(5);
+                Check(again.Match==0&&!again.CanRejoin&&kept==""&&again.Error=="","a spectator that chose to leave is held to the match: kept "+kept+" "+again.Error);
+                // Once the match is decided, a spectator whose game dies is not offered it again.
+                foreach(var x in clients)As(x,x.SawResult);
+                As(host,host.EndMatch);Step(5);
+                FakeSteam.Crash(c.Self);clients.Remove(again);Step(5);
+                FakeSteam.User=c.Self;var late=new SteamSession();late.DefaultMatchSize=TeamReservations.TeamSize;late.LoadRejoin=()=>room.ToString();late.Initialize();clients.Add(late);Step(20);
+                Check(!late.CanRejoin&&late.RejoinMatch==0,"a decided match is offered to its spectator");});
             Console.WriteLine($"{passed} simulated session tests passed (not Steam integration tests).");return 0;
         }
         catch(Exception e){Console.Error.WriteLine(e);return 1;}

@@ -263,7 +263,7 @@ namespace ChessFight.RagdollLab
                 v.y = Mathf.Max(v.y, up);   // set, never add (Jump's rule)
                 float along = Vector3.Dot(Flat(v), dir);
                 if (along < q.stepForward) v += dir * (q.stepForward - along);
-                rb.linearVelocity = v;
+                if (!rb.isKinematic) rb.linearVelocity = v;   // R1052: a kinematic body takes no speed
             }
             anchorVel = carryVel + dir * Mathf.Max(q.stepForward, Vector3.Dot(anchorVel - carryVel, dir));
             // The launch guard and the standing spring leave the hop alone until it comes down.

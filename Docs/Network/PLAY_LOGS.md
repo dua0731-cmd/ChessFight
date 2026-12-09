@@ -14,7 +14,7 @@
 ### 받는 사람(수집 PC) — 한 명이면 된다
 
 1. 설정 창 → **게임플레이** 탭 → 맨 끝 **플레이 로그** 쪽(시험 빌드에만 있다).
-2. **다른 플레이어 로그 받기**를 켠다. 설정에 저장되므로 다음 실행에도 켜져 있다(설정 id `cflogs`).
+2. **다른 플레이어 로그 받기**를 켠다. 설정에 저장되므로 다음 실행에도 켜져 있다(설정 id `cflogs`). 켠 PC마다 같은 로그를 따로 받으니(12-09엔 다섯이 켜 같은 파일이 다섯 번 갔다) **한두 명만** 켠다 — 설정의 설명 글에도 있다(R1054).
 3. 시험하는 사람들과 같은 **파티**, 같은 **경기 방**(매칭 · 방 생성, 대기실 포함) 또는 같은 **연습장**에 있으면 저절로 받는다. 파티를 맺어 두면 경기 · 연습장이 달라도 받는다.
 4. 같은 쪽의 **받은 로그**: 이번 실행에서 로그를 보낸 플레이어 수와 받은 양("3명 · 12.4 MB").
 5. **받은 로그 폴더 → 열기**: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\ChessFighter\PlayLogs\`가 열린다. 플레이어마다 폴더가 있고, 수집 PC 자기 로그도 자기 이름 폴더에 복사된다(5초마다).
@@ -24,8 +24,8 @@
 
 - 시험 빌드(지금은 모든 빌드, §6)는 Steam에 붙으면 같은 방의 수집 PC에게 자기 로그를 보낸다.
 - 가는지 보려면 같은 쪽 맨 위 **내 로그를 받는 사람**: "승규 · 보내는 중 · 1.2 MB" / "승규 · 모두 보냄 · 4.8 MB" / "받는 사람 없음". Player.log에는 `[ChessFight] 플레이 로그: <이름> (<ID>)에게 보내기 시작 · 파일 n개`와 `… 보내기 멈춤 · … · 이번 실행에서 보낸 양 …`.
-- 끝나고 게임을 바로 꺼도 된다. 다 못 간 것은 **다음에 켜서 수집 PC와 같은 파티 · 방 · 연습장에 들어가면** 이어서 간다(지난 실행 로그 = Player-prev.log). 단 그 사이에 게임을 두 번 켜면 그 앞 실행의 로그는 Unity가 덮어쓴다(Unity는 Player.log와 Player-prev.log 둘만 남긴다).
-- 보내는 것은 이 PC의 플레이 로그뿐이다: 이번 실행 Player.log · 지난 실행 Player-prev.log · 최근 3일의 폰 러쉬 구간 CSV.
+- 끝나고 게임을 바로 꺼도 된다. 다 못 간 것은 **다음에 켜서 수집 PC와 같은 파티 · 방 · 연습장에 들어가면** 이어서 간다(지난 실행 로그 = Player-prev.log — R1054부터 **같은 빌드**일 때만 간다). 단 그 사이에 게임을 두 번 켜면 그 앞 실행의 로그는 Unity가 덮어쓴다(Unity는 Player.log와 Player-prev.log 둘만 남긴다).
+- 보내는 것은 이 PC의 플레이 로그뿐이다: 이번 실행 Player.log · 지난 실행 Player-prev.log(같은 빌드일 때만, R1054) · 최근 3일의 폰 러쉬 구간 CSV.
 
 ### 시험 전에
 
@@ -39,7 +39,7 @@
 
 | 파일 | 무엇 |
 |---|---|
-| `<세션>_Player.log` | 한 실행의 Player.log. `<세션>` = 그 실행이 시작한 시각 + 16진 네 자리(`20261207-213015-ab12`), 로그 앞쪽의 `[ChessFight] 플레이 로그 세션 20261207-213015-ab12 · <버전>` 줄과 같다. 실행 중의 Player.log와 다음 실행 때의 Player-prev.log가 같은 이름이라 **한 파일로 이어진다**. |
+| `<세션>_Player.log` | 한 실행의 Player.log. `<세션>` = 그 실행이 시작한 시각 + 16진 네 자리(`20261207-213015-ab12`), 로그 앞쪽의 `[ChessFight] 플레이 로그 세션 20261207-213015-ab12 · <버전> · <빌드>` 줄과 같다(<빌드>는 R1054부터 — Unity `Application.buildGUID`, 없으면 프로토콜 끝 'v84'. <버전> `Application.version`은 모든 빌드가 0.1.0이라 빌드를 못 가린다). 실행 중의 Player.log와 다음 실행 때의 Player-prev.log가 같은 이름이라 **한 파일로 이어진다**. |
 | `prev-<시각>_Player.log` | R1013 전 빌드가 남긴 Player-prev.log(세션 줄이 없음) — 마지막으로 쓴 시각으로 이름. |
 | `sections_<날짜_시각>.csv` | 폰 러쉬 구간 기록(`SectionPlaytest`, 보내는 PC의 `LocalLow\…\ChessFighter\PawnRush\`), 마지막으로 쓴 지 3일 안의 것. |
 
@@ -59,12 +59,12 @@
 | 때 | 보내는 법 |
 |---|---|
 | 로딩 화면(매칭 뒤 로딩 ~ 출발 전) | 아무것도 안 보냄 — 세션을 맺는 때(R683) |
-| 경기 방(대기실 · 경기) 또는 연습장에 있을 때 | 16 KB 조각, 앞 조각과 0.25초 넘게 띄우고, 그 사람에게 가는 Steam 대기열이 1 KB 아래일 때만(게임의 이동 · 음성이 먼저). 한 판의 로그는 보통 초당 1 KB도 안 늘어 따라간다 |
+| 경기 방(대기실 · 경기) 또는 연습장에 있을 때 | 16 KB 조각, 앞 조각과 0.25초 넘게 띄우고, 그 사람에게 가는 Steam 대기열이 1 KB 아래일 때만(게임의 이동 · 음성이 먼저). 한 판의 로그는 보통 초당 1 KB도 안 늘어 따라간다. 남은 양이 1 MB 넘는 파일(대개 큰 지난 실행 로그)은 건너뛰고 로비로 미룬다(R1054, `PlayLogPace.WaitsForLobby`) |
 | 그 밖(로비, 파티만) | 256 KB 조각, 답이 오는 대로 |
 
-- **보내는 쪽**(Core `PlayLogSender`): 게임이 쓰고 있는 Player.log를 공유 읽기로 열어 조각을 읽는다. 순서는 이번 실행 로그 → 지난 실행 로그 → CSV(오래된 것부터).
+- **보내는 쪽**(Core `PlayLogSender`): 게임이 쓰고 있는 Player.log를 공유 읽기로 열어 조각을 읽는다. 순서는 이번 실행 로그 → 지난 실행 로그 → CSV(오래된 것부터). 경기 중엔 1 MB 넘게 남은 파일을 건너뛰어 그 뒤의 작은 파일이 먼저 간다(R1054).
 - **수집 쪽**(Core `PlayLogStore`): 받은 조각은 그 파일 끝(가진 길이)에 맞을 때만 붙인다 — 다른 자리면 가진 길이를 다시 알려 준다. 쓰는 파일은 열어 두고 30초 쓰지 않으면 닫는다. 자기 로그는 5초마다 늘어난 만큼 복사한다('받은 로그' 양에는 안 셈).
-- **세션 줄:** 모든 실행이 첫 장면 전(`BeforeSceneLoad`)에 `[ChessFight] 플레이 로그 세션 …` 줄을 쓴다(`SteamPlayLogs.Mark`). 지난 실행 로그는 이 줄을 앞 1 MB에서 찾아 이름을 붙인다.
+- **세션 줄:** 모든 실행이 첫 장면 전(`BeforeSceneLoad`)에 `[ChessFight] 플레이 로그 세션 …` 줄을 쓴다(`SteamPlayLogs.Mark`). 지난 실행 로그는 이 줄을 앞 1 MB에서 찾아 이름을 붙인다. R1054부터 줄 끝에 빌드(`SteamPlayLogs.BuildId`)를 더하고, 지난 실행 로그는 그 빌드가 지금과 같을 때만 보낸다(`PlayLogFiles.SameBuild` — 줄이 없거나 다르면 보내지 않고 Player.log에 '다른 빌드의 것이라 보내지 않음').
 
 ## 5. 한도와 안전
 
@@ -84,15 +84,16 @@
 - 수집 PC와 한 번도 같은 파티 · 경기 방 · 연습장에 있지 않은 사람의 로그는 오지 않는다 — 그럴 땐 예전처럼 손으로.
 - 두 실행 전의 로그는 없다(Unity가 Player.log · Player-prev.log 둘만 남김, §2).
 - 한 PC에서 게임을 둘 켜면 둘이 같은 Player.log를 써서 섞일 수 있다.
-- 받는 빠르기는 Steam 릴레이를 따른다. 경기 중에는 일부러 느리게 보내므로, 큰 로그는 로비에 돌아온 뒤에 따라잡는다.
+- 받는 빠르기는 Steam 릴레이를 따른다. 경기 중에는 일부러 느리게 보내고 1 MB 넘게 남은 파일은 로비로 미루므로(R1054), 큰 로그는 로비에 돌아온 뒤에 따라잡는다.
+- 빌드가 바뀌면 지난 실행 로그는 오지 않는다(R1054) — 다른 빌드의 로그가 필요하면 손으로 받는다.
 
 ## 8. 코드 · 시험
 
 | 곳 | 무엇 |
 |---|---|
-| Core `Assets/Scripts/Core/PlayLogShare.cs` | `PlayLogWire`(통신문) · `PlayLogFiles`(세션 · 파일 이름 · 폴더 이름 · 보낼 파일 고르기) · `PlayLogPace`(속도) · `PlayLogLimits` · `PlayLogSender`(보내는 쪽) · `PlayLogStore`(수집 쪽 파일) — Steam · Unity 없음 |
-| Network `Assets/Scripts/Network/SteamPlayLogs.cs` | 세션 줄, 멤버 데이터 `cflog`, 채널 37 받기 · 보내기, 세션 요청, 자기 로그 복사, 설정 쪽 글줄, 폴더 열기 |
+| Core `Assets/Scripts/Core/PlayLogShare.cs` | `PlayLogWire`(통신문) · `PlayLogFiles`(세션 · 빌드(R1054 `FindBuild` · `SameBuild`) · 파일 이름 · 폴더 이름 · 보낼 파일 고르기) · `PlayLogPace`(속도, R1054 `WaitsForLobby`) · `PlayLogLimits` · `PlayLogSender`(보내는 쪽) · `PlayLogStore`(수집 쪽 파일) — Steam · Unity 없음 |
+| Network `Assets/Scripts/Network/SteamPlayLogs.cs` | 세션 줄(R1054 빌드 `BuildId` — 지난 로그는 같은 빌드만), 멤버 데이터 `cflog`, 채널 37 받기 · 보내기, 세션 요청, 자기 로그 복사, 설정 쪽 글줄, 폴더 열기 |
 | Bootstrap `NetworkRuntime.UpdatePlayLogs` | Steam이 붙으면 만들고, 매 프레임 받기 켬 · 끔과 속도 모드를 넘긴다. 예외가 나면 30초 쉬고 다시 |
 | Game `SettingsWindow.PlayLogPage` | `SettingsWindow.PlayLogs` 훅이 있을 때(시험 규칙)만 게임플레이 탭 끝에 붙는 쪽. 0.5초마다 새로 그리는 읽기 전용 `Info` 줄(`.s2-info`, `NetworkHud.uss`) |
 | `Assets/Resources/Localization/Strings.txt` | 쪽의 글 18줄(ko · en · zh-Hans · ru) |
-| `Tests/Network/NetworkCoreTests.cs` | Core 시험 4개 "R1013 play logs: …" — 통신문 · 세션과 이름 · 조각 전송과 이어 받기(경기 속도 · 잃은 조각 · 새 수집 PC) · 수집 쪽 한도와 경로 · 자기 로그 복사 |
+| `Tests/Network/NetworkCoreTests.cs` | Core 시험 4개 "R1013 play logs: …" — 통신문 · 세션과 이름 · 조각 전송과 이어 받기(경기 속도 · 잃은 조각 · 새 수집 PC) · 수집 쪽 한도와 경로 · 자기 로그 복사, 그리고 "R1054 play logs: …" 하나 — 같은 빌드의 지난 로그만 · 경기 중 1 MB 넘게 남은 파일은 로비로 |

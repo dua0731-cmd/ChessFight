@@ -191,7 +191,8 @@ namespace ChessFight.Network
     {
         /// <summary>Each run writes this line with its session near the top of its Player.log (Network/SteamPlayLogs, before
         /// the first scene). It names that log wherever it is found later: Player.log while the game runs, Player-prev.log
-        /// after the next start - so a log the collector got half of goes on in the same file.</summary>
+        /// after the next start - so a log the collector got half of goes on in the same file. After the session come
+        /// Application.version and, since R1054, the build's own id (<see cref="FindBuild"/>).</summary>
         public const string Marker = "[ChessFight] 플레이 로그 세션 ";
         /// <summary>How far into a log the marker is looked for (the engine's own start-up lines come first).</summary>
         public const int MarkerScan = 1 << 20;
@@ -200,6 +201,8 @@ namespace ChessFight.Network
         public const string CsvPattern = "sections_*.csv";
 
         static readonly Regex SessionIn = new Regex(Regex.Escape(Marker) + @"(\d{8}-\d{6}-[0-9a-f]{4})", RegexOptions.CultureInvariant);
+        static readonly Regex BuildIn = new Regex(Regex.Escape(Marker) + @"\d{8}-\d{6}-[0-9a-f]{4} · [^\r\n]*? · ([0-9A-Za-z._\-]{1,64})",
+                                                  RegexOptions.CultureInvariant);
         static readonly Regex KeyShape = new Regex(@"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,95}$", RegexOptions.CultureInvariant);
 
         /// <summary>A new run's session: its local start time and four random hex digits.</summary>
@@ -214,6 +217,21 @@ namespace ChessFight.Network
             var m = SessionIn.Match(head);
             return m.Success ? m.Groups[1].Value : null;
         }
+
+        /// <summary>R1054: the build named in the beginning of a log - the marker line's third part, after the session and
+        /// Application.version (every build says 0.1.0, so the build's own id follows it) - or null (a build before R1054).</summary>
+        public static string FindBuild(string head)
+        {
+            if (string.IsNullOrEmpty(head)) return null;
+            var m = BuildIn.Match(head);
+            return m.Success ? m.Groups[1].Value : null;
+        }
+
+        /// <summary>R1054 (BUILD_TEST 12-09 §13-2): the run before's log is offered only when <paramref name="build"/> wrote
+        /// it too - a crash or a restart during the same test. On 12-09 the Player-prev.logs came from the 11-15, 11-24 and
+        /// 12-01 builds, and one of them (263 MB of a warning fixed since) was most of what every collector got.</summary>
+        public static bool SameBuild(string head, string build) =>
+            !string.IsNullOrEmpty(build) && string.Equals(FindBuild(head), build, StringComparison.Ordinal);
 
         public static string LogKey(string session) => session + "_Player.log";
 
@@ -285,6 +303,10 @@ namespace ChessFight.Network
         public const float BusyGap = .25f;
         /// <summary>In a match, the next piece only while less than this waits in Steam's queue to that player.</summary>
         public const int BusyQueue = 1024;
+        /// <summary>R1054 (BUILD_TEST 12-09 §13-2): in a match a file with more than this still to go waits for the lobby -
+        /// its pieces ran through whole matches on the same Steam connection, the match's physics host's included. A log
+        /// grows well under 1 KB a second, so this run's log and the section CSVs keep going.</summary>
+        public const long BusyBacklog = 1L << 20;
         /// <summary>No answer for this long: ask again where the collector stands.</summary>
         public const float AnswerWait = 15f;
 
@@ -292,6 +314,9 @@ namespace ChessFight.Network
 
         public static bool MaySend(Mode mode, float sinceLast, int queued) =>
             mode == Mode.Idle || (mode == Mode.Busy && sinceLast >= BusyGap && queued < BusyQueue);
+
+        /// <summary>R1054: a file with <paramref name="left"/> bytes still to go waits for the lobby.</summary>
+        public static bool WaitsForLobby(Mode mode, long left) => mode != Mode.Idle && left > BusyBacklog;
     }
 
     /// <summary>R1013: what a collector keeps. The 12-01 log was 263 MB of one warning repeated (R983 fixed it): a file
@@ -387,6 +412,8 @@ namespace ChessFight.Network
                 }
                 long end = Math.Min(f.Size, PlayLogLimits.MaxFile);
                 if (f.Acked >= end) continue;
+                // R1054: a big file's rest goes in the lobby; the files after it go on.
+                if (PlayLogPace.WaitsForLobby(mode, end - f.Acked)) continue;
                 if (!PlayLogPace.MaySend(mode, now - lastPiece, queued)) return null;
                 int want = (int)Math.Min(PlayLogPace.Piece(mode), end - f.Acked);
                 int got = Read(f.Source.Path, f.Acked, want);

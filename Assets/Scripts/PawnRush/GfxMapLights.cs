@@ -159,6 +159,17 @@ namespace ChessFight.PawnRush
 
         public static readonly List<Map> Maps = new List<Map>
         {
+            // R1052 (the user after the 12-09 build test: "특히 대연회장 같은 경우는 그 맵 안에서도 조명이 확 바뀌니까
+            // 어색했어"): the grand banquet hall keeps course 2's plain bright interior (Course2Default, its numbers copied
+            // at start) with the sun out while the camera is in it (GameCourses.Look.SunInside). Its walls' window bays are
+            // closed and it has no skylight, so within the shadow distance the lid already kept every bit of sun out.
+            new Map
+            {
+                Key = "GrandBanquetHall",
+                Concept = "course 2's plain bright interior, shut to the sun (a hall wider than the shadow distance)",
+                Look = SunOut(Course2Default.Look.Copy("Grand banquet hall")),
+                Rig = new Rig(),
+            },
             // ---- course 2: the castle's entrance, light but grand
             new Map
             {
@@ -267,6 +278,12 @@ namespace ChessFight.PawnRush
         };
 
         /// <summary>The map a section is, by its name (its course's default when none is named).</summary>
+        static GameCourses.Look SunOut(GameCourses.Look look)
+        {
+            look.SunInside = 0f;
+            return look;
+        }
+
         public static Map For(string sectionName, int course)
         {
             foreach (var m in Maps) if (sectionName.Contains(m.Key)) return m;

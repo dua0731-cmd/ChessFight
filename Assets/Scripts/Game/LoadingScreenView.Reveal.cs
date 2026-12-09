@@ -73,6 +73,9 @@ namespace ChessFight.Game
         // ("카운트 다운 빼고"), 1.5 s later with the slower picking (were 8.7 / 9.7 / 10.7).
         // R688: 1.8 s earlier with the last square (were 10.2 / 11.2 / 12.2), still 1.4 s after it.
         static readonly float[] CountAt = { 8.4f, 9.4f, 10.4f };
+        // QA 16: false - the count is the match's now (PawnRushIntroFly); true would bring the entrance screen's back.
+        // R1051: a static switch rather than a const, so the parts it turns off do not each warn as unreachable (CS0162).
+        static readonly bool revealCountMoved = false;
         const float CountIn = .25f;
         // Everything has been shown (the 1 has stood CountGo): the match scene may switch on (MatchLoader waits for it).
         // R596 tried switching it on under the reveal at 5.4 s, but in the editor switching on plus the warm-up froze
@@ -432,6 +435,11 @@ namespace ChessFight.Game
         // 3, 2, 1 in the middle; returns the shake each number gives the screen as it lands.
         Vector2 SyncCount(float t)
         {
+            // QA 16 (2026-12-09: "폰러시 시작하고 입장 시 로딩 중일 때 카운트다운 1에서 로딩 중이라 이상함"): the 3, 2, 1 moved
+            // into the match, after the course fly-over (PawnRush/PawnRushIntroFly.cs); the screen keeps its timing (the
+            // pictures still dim at the count's time, the match scene still switches on after it) but draws no number.
+            revealCount.style.opacity = 0f;
+            if (!revealCountMoved) return Vector2.zero;
             int k = -1;
             for (int q = 0; q < CountAt.Length; q++) if (t >= CountAt[q]) k = q;
             float from = CountAt[0] - CountIn;

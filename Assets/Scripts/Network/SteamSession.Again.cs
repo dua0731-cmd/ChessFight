@@ -156,6 +156,7 @@ namespace ChessFight.Network
             Diagnose($"방 생성 방을 다시 엶({round}번째): 물리 담당 {Who(Self)}");
         }
         // What a started match wrote to the room (StartNow, PublishSeats, the shared start, the end and the beat).
-        static readonly string[] MatchRoomKeys = { "ended", "seats", "starters", "begun", "go", "beat", "successors", "free0", "free1" };
+        // R1052: and the spectators it started with ("watchers").
+        static readonly string[] MatchRoomKeys = { "ended", "seats", "starters", "watchers", "begun", "go", "beat", "successors", "free0", "free1" };
     }
 }

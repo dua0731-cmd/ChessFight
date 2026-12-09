@@ -261,7 +261,7 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 bv = rb.linearVelocity;
                 float outward = bv.x * dir.x + bv.z * dir.z;
-                if (outward > 0f) rb.linearVelocity = bv - dir * outward;
+                if (outward > 0f && !rb.isKinematic) rb.linearVelocity = bv - dir * outward;   // R1052: a kinematic body takes no speed
             }
             if (launched)
             {

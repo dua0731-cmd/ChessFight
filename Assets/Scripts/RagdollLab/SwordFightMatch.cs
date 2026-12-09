@@ -87,6 +87,9 @@ namespace ChessFight.RagdollLab
             if (GetComponent<SwordFightSkillSfx>() == null) gameObject.AddComponent<SwordFightSkillSfx>();
             // R813: the click cut's feel, one block in Player.log when the match ends (what this PC saw).
             if (GetComponent<SwordFightFeelLog>() == null) gameObject.AddComponent<SwordFightFeelLog>();
+            // R1052: behind a match's loading screen, what a skill, a charge or an ultimate makes and draws the first time is
+            // made and drawn once, so no PC freezes at a first use in the fight (SwordFightPrewarm.cs).
+            if (LoadingScreenView.Showing && GetComponent<SwordFightPrewarm>() == null) gameObject.AddComponent<SwordFightPrewarm>();
             floor = GetComponent<SwordFightEdgeFloor>();
             if (floor == null) floor = gameObject.AddComponent<SwordFightEdgeFloor>();
             SwordFightSkills.GuardTakesSwordOnly = true;

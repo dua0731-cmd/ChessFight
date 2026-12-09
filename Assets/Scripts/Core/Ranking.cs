@@ -235,8 +235,8 @@ namespace ChessFight.Network
             var counts = new int[ChessPieces.Count];
             bool any = false;
             if (mode != null)
-                foreach (var r in book.Recent)
-                    if (r.Mode == mode && ChessPieces.IsValid((int)r.Piece)) { counts[(int)r.Piece]++; any = true; }
+                foreach (var r in book.Recent)   // R1052: random matchmaking's matches only, as the counts the boards read
+                    if (r.Mode == mode && !r.Custom && ChessPieces.IsValid((int)r.Piece)) { counts[(int)r.Piece]++; any = true; }
             if (!any) Array.Copy(book.PieceGames, counts, Math.Min(counts.Length, book.PieceGames.Length));
             int best = 0;
             for (int i = 1; i < counts.Length; i++) if (counts[i] > counts[best]) best = i;

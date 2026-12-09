@@ -32,6 +32,10 @@ namespace ChessFight.PawnRush
         const float GiveUpSeconds = 30f;     // the whole tour at most
         const int MaxViews = 140;
         const int MaxSwitchedOffPerSection = 400;
+        const float SoundSliceSeconds = .03f;     // R1052: sound data read each frame, at most about this long
+        const float SoundGiveUpSeconds = 15f;     // R1052: reading sounds at most
+        const float LongestSoundSeconds = 60f;    // R1052: a sound longer than this is left to be read when it plays
+        const long MaxSoundBytes = 160L << 20;    // R1052: decoded sound data read ahead at most (bytes)
 
         struct View
         {
@@ -51,7 +55,9 @@ namespace ChessFight.PawnRush
         readonly HashSet<long> drawnPairs = new HashSet<long>();
         readonly Dictionary<string, float> longest = new Dictionary<string, float>();
         readonly List<string> order = new List<string>();
-        int switchedOff;
+        int switchedOff, soundsRead, soundsLeft;
+        float soundSeconds;
+        long soundBytes;
 
         // From PawnRushRound.Build: a round built behind a match's loading screen gets toured (again, if it was rebuilt).
         public static void Begin(PawnRushRound round)
@@ -132,6 +138,21 @@ namespace ChessFight.PawnRush
             float until = Time.realtimeSinceStartup + SettleSeconds;
             while (Time.realtimeSinceStartup < until && LoadingScreenView.Showing) yield return null;
             GiveBack();
+            // R1052: the round's sounds' data, a slice each frame (SoundsToRead).
+            var sounds = SoundsToRead();
+            float soundsBegan = Time.realtimeSinceStartup;
+            for (int next = 0; next < sounds.Count && LoadingScreenView.Showing && Time.realtimeSinceStartup - soundsBegan < SoundGiveUpSeconds;)
+            {
+                float slice = Time.realtimeSinceStartup;
+                while (next < sounds.Count && Time.realtimeSinceStartup - slice < SoundSliceSeconds)
+                {
+                    var clip = sounds[next++];
+                    if (clip != null && clip.loadState == AudioDataLoadState.Unloaded && clip.LoadAudioData()) soundsRead++;
+                }
+                LoadWarmup.Hold(this, .95f + .05f * next / sounds.Count);
+                yield return null;
+            }
+            soundSeconds = Time.realtimeSinceStartup - soundsBegan;
             Report(shown, views.Count, Time.realtimeSinceStartup - began);
             LoadWarmup.Release(this);
             tour = null;
@@ -254,11 +275,45 @@ namespace ChessFight.PawnRush
             orbitWas = false;
         }
 
+        // R1052 (the 12-09 build test, Docs/Network/BUILD_TEST_2026-12-09.md §5-3: in every round every PC froze 0.13 - 0.32 s
+        // together 1 - 10 s after the start bar sank; the user: "폰 러쉬 마차뜰 시작 할 때 프레임 드랍"): a sound imported without
+        // "Preload Audio Data" and not loaded in the background (the Pawn Rush skills' 25, the garden's 59, the library's, the
+        // halls', the mini-games'; Sword Fight's first-use stalls had the same kind) is read and decoded on the main thread the
+        // moment it first plays - in a round, the first skill or the first device the pawns meet, heard on every PC at about
+        // the same time. Every sound the round has loaded by now (its sections' sounds, and the skills', which
+        // PawnRushSkillSfx loads all at once) has its data read here, behind the loading screen. Streamed ones (the music)
+        // stream as before; nothing is played. A slice of them is read each frame (SoundSliceSeconds), so the loading
+        // screen does not stop while they are.
+        List<AudioClip> SoundsToRead()
+        {
+            var list = new List<AudioClip>();
+            long bytes = 0;
+            soundsRead = soundsLeft = 0;
+            foreach (var clip in Resources.FindObjectsOfTypeAll<AudioClip>())
+            {
+                if (clip == null || clip.loadType == AudioClipLoadType.Streaming || clip.loadState != AudioDataLoadState.Unloaded) continue;
+                // Decompressed on load, a sound lies whole in memory once read (16-bit): one as long as music, or past the
+                // budget (sounds still held from another mode), is left to be read when it first plays, as before.
+                long size = clip.loadType == AudioClipLoadType.DecompressOnLoad ? (long)clip.samples * clip.channels * 2 : 0;
+                if (clip.length > LongestSoundSeconds || bytes + size > MaxSoundBytes)
+                {
+                    soundsLeft++;
+                    continue;
+                }
+                bytes += size;
+                list.Add(clip);
+            }
+            soundBytes = bytes;
+            return list;
+        }
+
         void Report(int shown, int planned, float seconds)
         {
             var text = new StringBuilder();
             text.AppendFormat(CultureInfo.InvariantCulture, "[ChessFight] 코스 미리 그리기: 구간 {0} · 시점 {1}/{2} · 꺼진 물체 그림 {3} · {4:0.0}초",
                 order.Count, shown, planned, switchedOff, seconds);
+            text.AppendFormat(CultureInfo.InvariantCulture, " · 소리 미리 읽기 {0}개 {1:0.0}MB {2:0.00}초", soundsRead, soundBytes / 1048576f, soundSeconds);   // R1052
+            if (soundsLeft > 0) text.AppendFormat(CultureInfo.InvariantCulture, " (남긴 소리 {0}개)", soundsLeft);
             if (order.Count > 0)
             {
                 text.Append(" | 구간마다 가장 긴 프레임:");
