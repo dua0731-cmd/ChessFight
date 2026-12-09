@@ -49,9 +49,74 @@ namespace ChessFight.Game
             // R910: the yard's own menu - 게임으로 돌아가기, 설정, 로비로 가기, 매칭 취소 (while there is one to call off).
             // R918 (user 11-29: "파티와 나가기를 누르면 파티랑 방장이랑 같이 나가고 안누르면 나만 나가게", "파티원은 못키고 파티장만
             // 킬 수 있게"): the leader of a party of two or more has 파티와 나가기 beside 로비로 가기.
-            GameMenu.UseYard(gameObject, LeaveMenu, CancelMenu,
+            var menu = GameMenu.UseYard(gameObject, LeaveMenu, CancelMenu,
                              () => session != null && session.Online && session.Busy && !session.Started && !session.WaitingForParty && !leaving,
                              () => session != null && session.Online && session.IsLeader && session.PartyMembers.Length > 1);
+            // R1047 (the user 12-09: "광장(연습장)에서도 게임 매칭 잡을 수 있게"): the menu starts a random matching too.
+            menu?.UseYardStart(new GameMenu.YardStart
+            {
+                Shown = CanStartHere,
+                Mode = () => session.PartyMode.Key,
+                Size = () => session.PartySize,
+                Sizes = () => MatchFormat.Fixed(session.PartyMode.Key) > 0 ? null : MatchFormat.Picks(session.PartyMode.Key, session.AllowPublicBots),
+                Least = () => session.PartyMembers.Length + session.PartyBots,
+                Blocked = StartBlocked,
+                PickMode = PickMode,
+                PickSize = size => session.SetSize(size),
+                Start = StartMatching,
+            });
+        }
+
+        // R1047: a random matching may be started from the yard by a player leading its party (a player alone leads a party
+        // of one) with nothing under way: no matching, no match room, no match to go back into, not on the way out. A
+        // party's member does not get the block - its leader starts the party's matching, wherever the leader is.
+        bool CanStartHere() =>
+            session != null && session.Online && session.IsLeader && !session.Busy && !session.Started
+            && !session.JoiningLive && !leaving && !PracticeYard.Moving;
+
+        // R1047: why 매칭 시작 is off just now, as the lobby's mode screen says it (LobbyBootstrap.BuildModel's PlayNote and
+        // BotsNote, SteamSession.FindMatch's refusals); "" when it may start.
+        string StartBlocked()
+        {
+            string stop = session.PenaltyNotice;
+            if (!string.IsNullOrEmpty(stop)) return stop;
+            if (session.CanRejoin) return Loc.T("진행 중인 경기가 끝나기 전에는 새 경기를 시작할 수 없어요");
+            if (session.PartyStillPlaying) return Loc.T(SteamSession.PartyPlayingMessage);
+            if (session.BotsBlockPublicMatch) return Loc.T("봇 포함 시 비공개 방 전용");
+            var mode = session.PartyMode;
+            if (!mode.Playable) return Loc.T("준비 중");
+            if (session.TooBigForMode) return Loc.F(MatchFormat.FixedSizeMessage, MatchFormat.Fixed(mode.Key));
+            // Pawn Rush offers three or six a side (R1009): a size the party has from elsewhere is picked again here.
+            if (MatchFormat.Fixed(mode.Key) == 0 && Array.IndexOf(MatchFormat.Picks(mode.Key, session.AllowPublicBots), session.PartySize) < 0)
+                return Loc.T("인원을 고르세요");
+            return "";
+        }
+
+        // R1047: a mode chip - 폰 러쉬's keeps the version the party already plays (R1017, as the lobby's card does).
+        void PickMode(string key)
+        {
+            if (GameModes.Versions(key) != null && GameModes.CardKey(session.PartyMode.Key) == key) return;
+            session.SetMode(key);
+        }
+
+        // R1047: 매칭 시작 in the yard's menu - the party's random matching, as the lobby's (LobbyBootstrap: hud.Play). The
+        // visit goes on while it runs (SteamSession.YardAllowed): a match found loads from here; called off, the player stays.
+        void StartMatching()
+        {
+            if (!CanStartHere()) return;
+            var mode = session.PartyMode;
+            // R1011: a mode played at one size queues at it (the lobby's PressMatchButton).
+            int fixedSize = MatchFormat.Fixed(mode.Key);
+            if (fixedSize > 0 && session.PartySize != fixedSize) session.SetSize(fixedSize);
+            session.FindMatch();
+            if (!string.IsNullOrEmpty(session.Error))
+            {
+                Debug.Log("[ChessFight] 매칭 연습장: 연습장에서 매칭을 시작하지 못했습니다 - " + session.Error);
+                PracticeYardHud.Current?.Notice(Loc.Again(session.Error), 5f);
+                return;
+            }
+            Debug.Log($"[ChessFight] 매칭 연습장: 연습장에서 매칭을 시작합니다 ({mode.Key} · {session.PartySize} 대 {session.PartySize}).");
+            PracticeYard.MatchingSince = Time.unscaledTime;
         }
 
         void Update()
@@ -115,7 +180,8 @@ namespace ChessFight.Game
         {
             if (greeted || SceneTransition.Busy || session.Started) return;
             greeted = true;
-            if (!busy) return;
+            // R1047: a visit without a matching - its leader (or a player alone) hears where the matching starts.
+            if (!busy) { if (CanStartHere()) hud.Notice(Loc.T("Esc 메뉴에서 매칭을 시작할 수 있습니다"), 6f); return; }
             bool brought = session.Party != 0 && !session.IsLeader;
             hud.Notice(brought ? Loc.T("파티장을 따라 연습장에 왔습니다 · 매칭은 계속됩니다")
                                : Loc.T("매칭은 계속됩니다 · 연습장에서 놀며 기다리세요"), 6f);
@@ -130,6 +196,15 @@ namespace ChessFight.Game
         void CancelMenu()
         {
             if (session == null || session.Started) return;
+            // R1047: a visit (it came in without a matching, R1009, and may have started one here) stays in the yard - only
+            // the matching stops. One that came in matching goes back to the lobby as before.
+            if (session.YardVisit)
+            {
+                Debug.Log("[ChessFight] 매칭 연습장: Esc 메뉴의 매칭 취소로 매칭만 멈추고 연습장에 남습니다.");
+                session.Cancel();
+                PracticeYardHud.Current?.Notice(Loc.T("매칭을 취소했습니다 · Esc 메뉴에서 다시 시작할 수 있습니다"), 5f);
+                return;
+            }
             Debug.Log("[ChessFight] 매칭 연습장: Esc 메뉴의 매칭 취소로 매칭을 멈추고 로비로 갑니다.");
             // R918: out of the yard's room at once (not once the matching has looked over for a while).
             session.LeaveYard(false);

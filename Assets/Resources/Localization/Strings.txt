@@ -1474,6 +1474,9 @@ ESC 이전으로	ESC Back	ESC 返回	ESC Назад
 상대를 찾으면 자동으로 경기로 이동합니다 · Esc 메뉴에서 매칭 취소	You'll be taken to the match automatically when it's found · Cancel matchmaking from the Esc menu	找到对手后会自动进入对局 · 可在 Esc 菜单中取消匹配	Когда матч найдётся, вас перенесёт туда автоматически · Отменить поиск можно в меню Esc
 파티장을 따라 연습장에 왔습니다 · 매칭은 계속됩니다	You followed your party leader to the Practice Yard · Matchmaking keeps going	你跟随队长来到了练习场 · 匹配仍在继续	Вы пришли за лидером группы на тренировочный двор · Поиск продолжается
 매칭은 계속됩니다 · 연습장에서 놀며 기다리세요	Matchmaking keeps going · Have fun in the Practice Yard while you wait	匹配仍在继续 · 在练习场边玩边等吧	Поиск продолжается · Развлекайтесь на тренировочном дворе, пока ждёте
+# --- R1047: the practice yard's Esc menu starts a random matching (GameMenu.DrawYardStart, PracticeYardBootstrap)
+Esc 메뉴에서 매칭을 시작할 수 있습니다	You can start matchmaking from the Esc menu	可在 Esc 菜单中开始匹配	Поиск матча можно начать в меню Esc
+매칭을 취소했습니다 · Esc 메뉴에서 다시 시작할 수 있습니다	Matchmaking cancelled · You can start again from the Esc menu	已取消匹配 · 可在 Esc 菜单中重新开始	Поиск отменён · Начать снова можно в меню Esc
 # --- Bootstrap/ChatRouter.cs, Core/ChatCommands.cs, Game/ChatBox.cs (R1024: chat commands and the 친구 channel)
 {0}님에게 말하기	Say to {0}	对{0}说	Сообщение для {0}
 /w 친구이름 할 말 · /? 명령어	/w FriendName message · /? commands	/w 好友名 内容 · /? 命令	/w ИмяДруга текст · /? команды

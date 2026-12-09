@@ -109,6 +109,32 @@ namespace ChessFight.Game
             return menu;
         }
 
+        // R1047 (the user 12-09: "광장(연습장)에서도 게임 매칭 잡을 수 있게"): the yard's menu also starts a random matching
+        // for a player that leads its party (or is alone) and has nothing under way - a visit that came in without one
+        // (R1009). The lobby's mode screen in short: the modes, Pawn Rush's sizes (Sword Fight's comes with it, never shown),
+        // 매칭 시작; the party's own picks shown picked. What the yard's bootstrap gives it (PracticeYardBootstrap).
+        public sealed class YardStart
+        {
+            // The block shows: this player may start a matching from here now.
+            public Func<bool> Shown;
+            // The party's mode key and size, and the sizes its mode offers (none for a mode played at one size).
+            public Func<string> Mode;
+            public Func<int> Size;
+            public Func<int[]> Sizes;
+            // The fewest a side the party fits in (its members and bots): a smaller size is drawn dim.
+            public Func<int> Least;
+            // Why it cannot start just now; "" when it can.
+            public Func<string> Blocked;
+            public Action<string> PickMode;
+            public Action<int> PickSize;
+            public Action Start;
+        }
+
+        YardStart yardStart;
+
+        /// <summary>R1047: the yard's menu starts a matching too (see YardStart). Null takes the block off.</summary>
+        public void UseYardStart(YardStart start) => yardStart = start;
+
         bool yard, withParty = true;
         Action<bool> yardLeave;
         Action yardCancel;
@@ -381,7 +407,12 @@ namespace ChessFight.Game
             var old = GUI.color;
             bool matching = Ask(yardMatching, false);
             bool lead = Ask(yardLead, false);
-            float w = 460f, h = (matching ? 364f : 308f) + (lead ? 40f : 0f);
+            bool starting = !matching && yardStart != null && Ask(yardStart.Shown, false);
+            string startMode = starting ? Ask(yardStart.Mode) : "";
+            int[] startSizes = starting ? AskSizes(yardStart.Sizes) : null;
+            string startBlocked = starting ? Ask(yardStart.Blocked) : "";
+            float w = 460f, h = (matching ? 364f : 308f) + (lead ? 40f : 0f)
+                              + (starting ? StartHeight(startSizes, startBlocked) : 0f);
             var panel = new Rect((sw - w) * .5f, (sh - h) * .5f, w, h);
             Box(panel, Dark, new Color(Gold.r, Gold.g, Gold.b, .4f), 16f);
             float x = panel.x + 30, iw = w - 60;
@@ -395,6 +426,18 @@ namespace ChessFight.Game
             GUI.DrawTexture(new Rect(x, y, iw, 1), white);
             GUI.color = old;
             y += 14;
+            if (starting)
+            {
+                if (DrawYardStart(ref y, x, iw, startMode, startSizes, startBlocked))
+                {
+                    GUI.matrix = keep;
+                    return true;
+                }
+                GUI.color = new Color(1f, 1f, 1f, .07f);
+                GUI.DrawTexture(new Rect(x, y, iw, 1), white);
+                GUI.color = old;
+                y += 14;
+            }
             plain.fontSize = 16;
             if (Flat(new Rect(x, y, iw, 48), Loc.T("로비로 가기"), Color.clear, new Color(Gold.r, Gold.g, Gold.b, .45f), Cream))
             {
@@ -430,6 +473,98 @@ namespace ChessFight.Game
             }
             plain.fontSize = 18;
             return false;
+        }
+
+        // R1047: the yard's 매칭 시작 block - mode chips, Pawn Rush's size chips, then the gold 매칭 시작 (dim, with why
+        // under it, while it cannot start). Its height, the line under it included: StartHeight.
+        const float StartChip = 44f, StartSize = 40f, StartButton = 52f, StartGap = 8f, StartNote = 46f, StartRule = 28f;
+
+        static float StartHeight(int[] sizes, string blocked) =>
+            StartChip + StartGap + (sizes != null && sizes.Length > 0 ? StartSize + StartGap : 0f) + StartButton
+            + (string.IsNullOrEmpty(blocked) ? 0f : StartNote) + StartRule;
+
+        static int[] AskSizes(Func<int[]> sizes)
+        {
+            try { return sizes?.Invoke(); }
+            catch (Exception e) { Debug.LogException(e); return null; }
+        }
+
+        // True once the matching has been started (the menu shuts).
+        bool DrawYardStart(ref float y, float x, float iw, string mode, int[] sizes, string blocked)
+        {
+            var dark = new Color(.1f, .07f, .04f);
+            plain.fontSize = 16;
+            // The modes, side by side: the party's (its Pawn Rush version on Pawn Rush's chip) lit.
+            var modes = new System.Collections.Generic.List<GameModeInfo>();
+            foreach (var m in GameModes.All) if (m.Playable) modes.Add(m);
+            float cw = (iw - StartGap * (modes.Count - 1)) / Mathf.Max(1, modes.Count);
+            for (int i = 0; i < modes.Count; i++)
+            {
+                var m = modes[i];
+                bool on = GameModes.CardKey(mode) == m.Key;
+                var r = new Rect(x + i * (cw + StartGap), y, cw, StartChip);
+                bool hit = on ? Flat(r, Loc.T(m.Name), new Color(Gold.r, Gold.g, Gold.b, .9f), Color.clear, dark, null, TextAnchor.MiddleCenter)
+                              : Flat(r, Loc.T(m.Name), Plate, PlateEdge, Cream, null, TextAnchor.MiddleCenter);
+                if (hit && !on) Call(yardStart.PickMode, m.Key);
+            }
+            y += StartChip + StartGap;
+            // Pawn Rush's sizes (3 대 3 · 6 대 6); a mode played at one size has none.
+            if (sizes != null && sizes.Length > 0)
+            {
+                int size = 0, least = 0;
+                try { size = yardStart.Size?.Invoke() ?? 0; least = yardStart.Least?.Invoke() ?? 0; }
+                catch (Exception e) { Debug.LogException(e); }
+                float sw = (iw - StartGap * (sizes.Length - 1)) / sizes.Length;
+                for (int i = 0; i < sizes.Length; i++)
+                {
+                    int n = sizes[i];
+                    var r = new Rect(x + i * (sw + StartGap), y, sw, StartSize);
+                    string words = Loc.F("{0} 대 {1}", n, n);
+                    if (n < least)
+                    {
+                        Box(r, Color.clear, new Color(Muted.r, Muted.g, Muted.b, .25f), 10f);
+                        Say(r, words, plain, new Color(Muted.r, Muted.g, Muted.b, .6f), TextAnchor.MiddleCenter);
+                        continue;
+                    }
+                    bool on = n == size;
+                    bool hit = on ? Flat(r, words, new Color(Gold.r, Gold.g, Gold.b, .22f), Gold, Bright, null, TextAnchor.MiddleCenter)
+                                  : Flat(r, words, Plate, PlateEdge, Cream, null, TextAnchor.MiddleCenter);
+                    if (hit && !on) Call(yardStart.PickSize, n);
+                }
+                y += StartSize + StartGap;
+            }
+            plain.fontSize = 18;
+            // 매칭 시작: gold while it can start; dim, not a button, with why under it while it cannot.
+            var go = new Rect(x, y, iw, StartButton);
+            bool started = false;
+            if (string.IsNullOrEmpty(blocked))
+            {
+                if (Flat(go, Loc.T("매칭 시작"), Gold, Color.clear, dark, null, TextAnchor.MiddleCenter))
+                {
+                    var start = yardStart.Start;
+                    SetOpen(false);
+                    try { start?.Invoke(); }
+                    catch (Exception e) { Debug.LogException(e); }
+                    started = true;
+                }
+                y += StartButton;
+            }
+            else
+            {
+                Box(go, Color.clear, new Color(Muted.r, Muted.g, Muted.b, .25f), 10f);
+                Say(go, Loc.T("매칭 시작"), plain, new Color(Muted.r, Muted.g, Muted.b, .6f), TextAnchor.MiddleCenter);
+                y += StartButton;
+                Say(new Rect(x, y + 4f, iw, 40f), blocked, sub, RedText, TextAnchor.MiddleLeft);   // two lines at most
+                y += StartNote;
+            }
+            y += 14f;
+            return started;
+        }
+
+        static void Call<T>(Action<T> action, T value)
+        {
+            try { action?.Invoke(value); }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         // R918: a round check and its words, as the user drew it - a ring, green at its heart when on. True when clicked.

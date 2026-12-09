@@ -2073,6 +2073,23 @@ public static class SessionFlowTests
                 Check(clients.All(x=>x.Yard==room)&&PartyCall(l)==YardRoom.Call(room,2),"the leader did not get back to its party's yard: "+State(clients));
                 Out(l,true);for(int t=0;t<30&&clients.Any(x=>x.Yard!=0);t++)YStep(1);
                 Check(clients.All(x=>x.Yard==0&&!x.YardWanted&&!x.YardVisit)&&PartyCall(l)=="","파티와 나가기 did not take the whole party out: "+State(clients)+" "+PartyCall(l));});
+            // ---- R1047 (the user 12-09: "광장(연습장)에서도 게임 매칭 잡을 수 있게"): the yard's Esc menu starts a random matching
+            // for a visitor leading its party (PracticeYardBootstrap.StartMatching = SetMode + FindMatch, as the lobby's).
+            Test("R1047: a visitor starts a random matching from the yard and stays while it runs; called off there it stays; matched, it goes to the match from the yard",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                Check(Go(a),"the visitor could not go");YStep(8);ulong room=a.Yard;
+                Check(room!=0&&a.YardVisit&&!a.Busy,"setup: a visit without a matching: "+State(clients));
+                Queue(a,GameModes.KingRush);YStep(20);
+                Check(a.Busy&&a.Match!=0&&a.Error==""&&a.Yard==room&&a.YardWanted&&a.YardVisit,"the matching started in the yard took the visitor out: "+State(clients)+" "+a.Error);
+                YStep(40);
+                Check(a.Busy&&a.Yard==room&&a.YardWanted,"the visit ended while the matching ran: "+State(clients));
+                As(a,a.Cancel);YStep(20);
+                Check(!a.Busy&&a.Match==0&&a.Yard==room&&a.YardWanted&&a.YardVisit,"the matching called off took the visitor out: "+State(clients));
+                Queue(a,GameModes.KingRush);YStep(20);Queue(b,GameModes.KingRush);YStep(20);
+                Check(a.Match!=0&&b.Match==a.Match&&a.Yard==room&&b.Yard==0,"setup: the yard's player and the lobby's in one room: "+State(clients));
+                var manager=clients.First(x=>x.IsManager&&x.Match==a.Match);
+                As(manager,manager.StartGame);YStep(10);
+                Check(a.Started&&b.Started&&a.Yard==0&&!a.YardWanted&&!a.YardVisit,"the match did not take the yard's player to it: "+State(clients));});
             // ---- R1009 (the user 12-05: "나머지 커밍 순에 방생성을 넣어줘서 여기는 스크림 방 같은 형식으로 … 친구끼리 6대6을 할
             // 수도 있고 4대4 이런식으로 다양하게"): the mode screen's 방 생성 card makes a room of the size picked on it, three
             // to six a side - the room says it, a PC that joins by its number reads it, a side takes no more; a room made
