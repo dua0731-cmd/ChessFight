@@ -106,6 +106,7 @@ namespace ChessFight.RagdollLab.Net
             if (why == LeftByChoice) session.LeaveByChoice(); else session.Cancel(why);
         }
         protected override void NetMatchOver() => session.EndMatch();
+        protected override bool NetBackToRoom => session != null && session.PrivateRoom;
         protected override void NetSawResult() => session.SawResult();
         // R624: the pieces picked on the entrance screen, with the leftovers drawn (SwordPickDraft.Final).
         protected override Dictionary<ulong, PieceKind> NetSwordPicks() =>

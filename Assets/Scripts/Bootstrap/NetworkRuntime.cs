@@ -478,7 +478,8 @@ namespace ChessFight.Game
                     Session.Abort(mode.Name + " 경기 씬을 불러오지 못했습니다.");
                 }
             }
-            else if (inMatchScene && Session.Match == 0)
+            // R1048: or back to the room's screen after the match, still in the room a player made (SteamSession.Again.cs).
+            else if (inMatchScene && (Session.Match == 0 || Session.BackInRoom))
             {
                 inMatchScene = false;
                 matchScene = "";

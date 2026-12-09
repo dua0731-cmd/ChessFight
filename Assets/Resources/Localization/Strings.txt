@@ -629,6 +629,18 @@ E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
 2명 이상이면 시작할 수 있어요 (봇 포함)	Can start with 2 or more (bots count)	2 人及以上即可开始（含机器人）	Можно начать от 2 игроков (боты считаются)
 지금 시작할 수 있어요	Ready to start	现在可以开始	Можно начинать
 모두 입장하면 시작할 수 있어요	Can start once everyone's in	所有人进入后即可开始	Можно начать, когда все войдут
+# --- R1048: a room a player made opens again after its match (SteamSession.Again.cs, MatchLoader.FillRoom)
+방으로 돌아왔습니다.	Back in the room.	已返回房间。	Вы вернулись в комнату.
+다른 플레이어가 결과를 보는 중이에요. 곧 방이 다시 열려요.	Other players are still viewing the results. The room will reopen shortly.	其他玩家仍在查看结果，房间即将重新开放。	Другие игроки ещё смотрят итоги. Комната скоро снова откроется.
+결과 보는 중	Viewing results	查看结果中	Смотрит итоги
+{0} · 결과 보는 중	{0} · Viewing results	{0} · 查看结果中	{0} · смотрит итоги
+방을 다시 여는 중이에요 · 다른 플레이어가 결과를 보는 중	Reopening the room · Others are viewing results	正在重新开放房间 · 其他玩家正在查看结果	Комната открывается снова · другие смотрят итоги
+결과를 보는 {0}명이 돌아오면 시작할 수 있어요	Can start once the {0} viewing results return	查看结果的 {0} 名玩家返回后即可开始	Можно начать, когда вернутся смотрящие итоги ({0})
+방으로	To room	返回房间	В комнату
+{0}초 뒤 자동으로 방으로	Back to the room in {0} s	{0} 秒后自动返回房间	В комнату через {0} с
+방으로 가는 중	Going to the room	正在返回房间	Переход в комнату
+곧 방으로 돌아갑니다	Returning to the room shortly	即将返回房间	Скоро возвращение в комнату
+방으로 돌아가기	Back to room	返回房间	Вернуться в комнату
 경기장을 불러오는 중	Loading the arena	正在加载赛场	Загрузка арены
 이번 판 코스 공개 중	Revealing this match's course	正在公布本场赛道	Показываем трассу этого матча
 코스를 불러오는 중	Loading the course	正在加载赛道	Загрузка трассы

@@ -13,6 +13,7 @@ $coreDirectories = @((Join-Path $projectRoot 'Assets/Scripts/Core'), (Join-Path 
 $sources = @(Get-ChildItem -LiteralPath $coreDirectories -Recurse -Filter '*.cs' | ForEach-Object FullName)
 $sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.cs'
 $sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Yard.cs'
+$sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Again.cs'
 $sources += Join-Path $PSScriptRoot 'FakeSteamLoad.cs'
 $sources += Join-Path $PSScriptRoot 'LoadSim.cs'
 & $mono $compiler '-nologo' '-langversion:latest' '-optimize+' '-r:System.Web.Extensions.dll' "-out:$output" @sources

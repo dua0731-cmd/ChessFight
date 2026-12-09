@@ -641,7 +641,7 @@ namespace ChessFight.RagdollLab
                 GUI.DrawTexture(new Rect(0f, barTop, w * left, Mathf.Max(2f, 3f * rs)), Texture2D.whiteTexture);
                 GUI.color = oc;
                 if (left <= 0f && !resultLeft) { resultLeft = true; game.Exit(); return; }
-                T(560f, 656f, 440f, 64f, Loc.T("곧 로비로 돌아갑니다"), bodyStyle, 13f, SwordFightShapes.Hex("#e3d2ba"), TextAnchor.MiddleRight);
+                T(560f, 656f, 440f, 64f, (game != null && game.BackToRoom ? Loc.T("곧 방으로 돌아갑니다") : Loc.T("곧 로비로 돌아갑니다")), bodyStyle, 13f, SwordFightShapes.Hex("#e3d2ba"), TextAnchor.MiddleRight);
             }
 
             // 결과판 숨기기 H
@@ -655,7 +655,7 @@ namespace ChessFight.RagdollLab
             if (live && GUI.Button(S(22f, 666f, hw, 44f), GUIContent.none, GUIStyle.none)) resultHidden = !resultHidden;
 
             // back to the lobby
-            string go = Loc.T("로비로 돌아가기");
+            string go = game != null && game.BackToRoom ? Loc.T("방으로 돌아가기") : Loc.T("로비로 돌아가기");
             displayStyle.fontSize = Fs(19f);
             float gw = displayStyle.CalcSize(new GUIContent(go)).x / rs + 48f;
             float gx = 1258f - gw;

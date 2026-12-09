@@ -1033,6 +1033,8 @@ namespace ChessFight.RagdollLab.Net
             session.SawResult();
             // The result scene goes back to the lobby by leaving the match (the runtime loads the lobby then).
             var s = session;
+            // R1048: from a room a player made, back to its screen (the session keeps the room).
+            PawnRushResultFlow.ToRoom = session.PrivateRoom;
             PawnRushResultFlow.Leave = () =>
             {
                 if (s != null && s.Match != 0) s.Cancel();

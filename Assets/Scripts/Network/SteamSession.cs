@@ -343,7 +343,11 @@ namespace ChessFight.Network
         //      있고 팀파니는 왜 아래 있는지 모르겠어. 그리고 왈츠에서 내릴 때도 떨어지는게 아니라 단상 높이를 높여서
         //      걸어나가는걸로 해줘"): the curtain is gone, a rostrum level with the queens' shoulders stands on the stage's front,
         //      the timpani are on the stage, the orchestra's floor ends a run. A v79 PC would build another hall.
-        public const string Protocol = "chessfight.dua0731.network.v80";
+        // v81 (R1048, 2026-12-09, user 12-09 "커스텀 매치 끝나고 게임 재시작 시 그 인원 그대로 다시 커스텀 맵 화면으로
+        //      돌아오는거"): a room a player made opens again after its match (SteamSession.Again.cs) - room data "round",
+        //      member data "back", the match's own keys emptied and the waiting room's host record numbered on. A v80 PC
+        //      would leave the room on its result and take the next match's start for the finished one's.
+        public const string Protocol = "chessfight.dua0731.network.v81";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -406,7 +410,8 @@ namespace ChessFight.Network
         public const string RoomHeldMessage = "방을 새 물리 담당 PC로 옮기는 중이에요 · 시작과 새 입장은 잠시 기다려요";
         // R644: the waiting room's host number (every change of its host raises it), for tests and the log.
         public int WaitingEpoch => wepoch;
-        bool HostCanStart => RunsRoom && reservations.Groups.All(g => g.Committed) && SeatingJoiners == 0 && !HoldingUnlistedSeat &&
+        // R1048: and nobody in a room opened again still on the last match's result (EveryoneBack).
+        bool HostCanStart => RunsRoom && reservations.Groups.All(g => g.Committed) && SeatingJoiners == 0 && !HoldingUnlistedSeat && EveryoneBack &&
             (privateRoom ? Roster.Count >= 2 && (spectators.Count == 0 || SpectatingAllowed) : reservations.Ready || CanStartEarly);
         // What every PC can see of a waiting room: the seats reserved a team (free0 / free1) and who has arrived (the
         // roster lists only those). Ready when everyone reserved is in and the sizes allow a start.
@@ -417,7 +422,7 @@ namespace ChessFight.Network
                 if (Match == 0 || Started || Data(Match, "phase") != "waiting" || !Roster.ContainsKey(Self)) return false;
                 int used0 = TeamCount(0), used1 = TeamCount(1);
                 int in0 = Roster.Values.Count(p => p.Team == 0), in1 = Roster.Count - in0;
-                if (in0 != used0 || in1 != used1 || SeatingJoiners > 0) return false;
+                if (in0 != used0 || in1 != used1 || SeatingJoiners > 0 || !EveryoneBack) return false;
                 return privateRoom ? Roster.Count >= 2 && (Spectators.Count == 0 || SpectatingAllowed)
                      : used0 + used1 == 2 * RoomSize || (EarlyStartMode && used0 >= MinTeamToStart && used0 == used1);
             }
@@ -1227,7 +1232,9 @@ namespace ChessFight.Network
         public void ReportFrame(float frameMs) => frames.Add(frameMs, Time.realtimeSinceStartup);
         // Every frame on a client, from the movement layer: seconds since the
         // host's last snapshot. A host silent this long is replaced.
-        public void ReportHostSilence(float seconds) => hostSilence = seconds;
+        // R1048: not while this PC waits on its room's screen or its result for the room to open again: nobody is sending
+        // it a stream then, and its silence is nothing to replace a host for.
+        public void ReportHostSilence(float seconds) => hostSilence = HeldOut || AwayInResult ? 0 : seconds;
         // R644: every frame on a waiting room's host, from the lobby's stream: seconds since a seated player's last
         // input, for players it has heard at least once. One silent for PeerLostAfter gives up its seat.
         public void ReportPeerSilence(ulong id, float seconds)
@@ -1473,7 +1480,7 @@ namespace ChessFight.Network
             // R809 (the 11-23 build test: Steam was still signing in at start, the party came back by itself 35 s later
             // while the screen said to restart): Tick makes the party again once Steam is back (R695) and that clears
             // this line, so it says so instead of asking for a restart.
-            Cancel($"Steam 연결이 {LogoffGrace:0}초 넘게 끊겨 나감"); Error = Loc.T("Steam 연결이 끊겼습니다. 다시 연결되면 저절로 이어집니다(Steam 로그인을 확인하세요).");
+            Quit($"Steam 연결이 {LogoffGrace:0}초 넘게 끊겨 나감"); Error = Loc.T("Steam 연결이 끊겼습니다. 다시 연결되면 저절로 이어집니다(Steam 로그인을 확인하세요).");
         }
 
         public void CreateParty()
@@ -2069,6 +2076,8 @@ namespace ChessFight.Network
 
         void PollMatch(float now)
         {
+            // R1048: a room opened again after its match moves every PC on to its next round first.
+            FollowRound();
             string phase = Data(Match, "phase");
             // Before the start the host is the best PC in the waiting room (R159,
             // ElectWaiting): the role and the reservations move to it through the
@@ -2106,6 +2115,8 @@ namespace ChessFight.Network
             FollowManager(present);
             PublishFitness(now);
             if (live && !FollowHost(present, now)) return;
+            // R1048: back on the room's screen before the room is open again - it waits there, and the room's host opens it.
+            if (HeldOut) { WaitToReopen(); return; }
             // Players seated before this poll: only they hear about newcomers, not a
             // client that is just seeing the start (the last arrivals come with it).
             bool wasStarted = Started;
@@ -2481,7 +2492,8 @@ namespace ChessFight.Network
         {
             if (now < nextWaitElect || now - lastHandoff < WaitingHandoffCooldown || startWanted) return;
             nextWaitElect = now + 1;
-            var candidates = Candidates(present).Where(c => c.Id == Self || (Seated(c.Id, present) && !(c.Id == unanswered && now - unansweredAt < UnansweredFor))).ToList();
+            // R1048: nor to a PC still on the last match's result (it is not running the room's stream yet).
+            var candidates = Candidates(present).Where(c => c.Id == Self || (Seated(c.Id, present) && InRoomNow(c.Id) && !(c.Id == unanswered && now - unansweredAt < UnansweredFor))).ToList();
             ulong next = HostElection.StartHost(Self, candidates, WaitingMoveMargin);
             bool move = next != Self && !HostElection.Unknown(Pick(candidates, next));
             // R294: what the election compared, whenever that changes (a player in or out, a new
@@ -2577,7 +2589,8 @@ namespace ChessFight.Network
             PublishWaitingQuiet(seated && !gone && hostSilence >= WaitingQuietAfter ? wepoch : 0);
             if (seated)
             {
-                bool silent = !gone && hostSilence >= WaitingSilence && now - hostSince >= WaitingSilence;
+                // R1048: a PC still on the last match's result steps in for a host that has gone, not for one it cannot hear.
+                bool silent = !gone && hostSilence >= WaitingSilence && now - hostSince >= WaitingSilence && InRoomNow(Self);
                 if (gone || silent)
                 {
                     // This PC's place in line. The first steps in at once. Each one after it waits its turn - PassOverAfter
@@ -3543,7 +3556,16 @@ namespace ChessFight.Network
         public void Cancel() => Cancel(Started ? "경기에서 나감" : Match != 0 ? "대기실에서 나감(취소)" : "매칭 취소");
 
         // The same, with why for Player.log (R525): a ConnectionStatus or a Status line was all a build kept of it.
+        // R1048: from a finished match in a room a player made, back to the room's screen (SteamSession.Again.cs) - the
+        // result's 로비로, its countdown, the end card, the menu after the result. The session's own ways out (Quit: Steam
+        // gone, the party left, the game closing) leave the room as before.
         public void Cancel(string why)
+        {
+            if (!Online) return;
+            if (GoesBackToRoom) { BackToRoom(why); return; }
+            Quit(why);
+        }
+        void Quit(string why)
         {
             if (!Online) return;
             Diagnose(why);
@@ -3584,7 +3606,7 @@ namespace ChessFight.Network
         public void LeaveParty()
         {
             if (!Online) return;
-            Cancel("파티를 나감"); LeavePartyInternal(); CreateParty();
+            Quit("파티를 나감"); LeavePartyInternal(); CreateParty();
         }
         void LeavePartyInternal()
         { if (Party != 0) SteamMatchmaking.LeaveLobby(Id(Party)); Party = 0; partyOwner = 0; PartyBots = 0; }
@@ -3644,6 +3666,7 @@ namespace ChessFight.Network
             }
             Match = Host = 0; Started = admitted = seenRoster = false; invalidHostSince = -1; Roster.Clear(); reservations.Clear();
             rejoining = false;
+            playedIn = roundRoom = backRoom = 0; wentBack = false;
             loadPercent = 0; publishedLoad = -1; readySince = -1;
             ResetHostState();
             SessionChanged?.Invoke();
@@ -3724,7 +3747,7 @@ namespace ChessFight.Network
         {
             if (disposed) return;
             // R533: closing the game in the middle of a match is a desertion like the menu's 나가기.
-            if (Online) { NoteDesertion(); Cancel("게임 종료"); LeaveYardForGood(); LeavePartyInternal(); SteamFriends.ClearRichPresence(); }
+            if (Online) { NoteDesertion(); Quit("게임 종료"); LeaveYardForGood(); LeavePartyInternal(); SteamFriends.ClearRichPresence(); }
             disposed = true;
             foreach (var c in callbacks) c.Dispose(); foreach (var c in calls) c.Dispose();
             callbacks.Clear(); calls.Clear();

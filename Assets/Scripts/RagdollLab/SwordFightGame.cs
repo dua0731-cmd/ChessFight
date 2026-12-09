@@ -23,6 +23,9 @@ namespace ChessFight.RagdollLab
         public bool Automated { get; set; }
         public ulong LocalId { get; set; } = 1;
         public Action LeaveMatch;
+        // R1048: leaving after the result goes back to the room a player made (its screen), not to the lobby - the end card
+        // says so. Set by the online link.
+        public bool BackToRoom { get; set; }
         public readonly Dictionary<ulong, SwordFightPawn> Fighters = new Dictionary<ulong, SwordFightPawn>();
         public SwordFightRules Rules { get; private set; }
         public LabCamera CameraRig { get; private set; }

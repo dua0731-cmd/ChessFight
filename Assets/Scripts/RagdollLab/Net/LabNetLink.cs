@@ -96,6 +96,8 @@ namespace ChessFight.RagdollLab
         // R640: leaving once the match has its result (the Sword Fight end card's "로비로 돌아가기", or the menu then):
         // nobody's desertion, so the carrier leaves as Pawn Rush's result does (SteamSession.Cancel).
         public const string LeftAfterResult = "결과 뒤 로비로";
+        // R1048: the carrier's room is one a player made: after the result the player goes back to its screen.
+        protected virtual bool NetBackToRoom => false;
         /// <summary>The panel's part for when no match is on (making and joining a room).</summary>
         protected abstract void DrawLobby();
         /// <summary>What carries the packets, for the panel.</summary>
