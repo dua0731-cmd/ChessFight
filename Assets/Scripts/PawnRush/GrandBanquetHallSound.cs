@@ -29,8 +29,10 @@ namespace ChessFight.PawnRush
     //   double basses      a low string boom when any pawn bumps one (each PC from what it sees: nothing sent)
     //   chocolate          sticky footsteps on the fountain's bowl and tiers (ChocolateFloor, PawnRushStepSfx)
     // R1027: the curtain stands open for good (no taps, no rail, no thud: its clock stands still), and the timpani -
-    //   kettledrums        a boom as the timpanist strikes each (its LaunchPad fires on the clock), the small north one
-    //                      higher; for now the double bass's boom pitched (a timpani take is still to be made)
+    //   kettledrums        a boom as the timpanist strikes each (its LaunchPad fires on the clock); R1040 (user 12-09
+    //                      "이 소리로 넣어주고") the user's own take, BhTimpani (bake_timpani.py): the small north drum
+    //                      C3, the big south one a fourth under it. A checkout without the take (its LFS file not
+    //                      there) plays R1027's stand-in, the double bass's boom pitched down.
     // Clips: Resources/BanquetHallSfx (ArtSource/PawnRush/BanquetHall/Sound: ElevenLabs takes, bake.py). Every source
     // goes through SectionSoundGate (heard only in the hall, times the effects volume). Added by GrandBanquetHallBuilder
     // in play; works on the grey box (main) and on the dressed hall (seoungtest) alike.
@@ -50,6 +52,7 @@ namespace ChessFight.PawnRush
             { "BhClothLay", .535f }, { "BhClocheOpen", .718f }, { "BhHoistLoop", 1f }, { "BhGownLoop", .556f },
             { "BhCurtainDraw", .558f }, { "BhChocolateLoop", .395f }, { "BhChandelierSwing", .61f }, { "BhArrival", .388f },
             { "BhCurtainMeet", .535f }, { "BhGreatChandelier", .317f }, { "BhGuestsToast", .416f }, { "BhBassBump", .271f },
+            { "BhTimpani", .852f },   // R1040: bake_timpani.py, heard at -20 dB
         };
 
         // A clock step longer than this (the first frame, a hitch, joining late) plays nothing.
@@ -74,7 +77,7 @@ namespace ChessFight.PawnRush
         sealed class Lamp { public ClockLamp lamp; public Vector3 at; public float pitch; public bool was; }
         sealed class Swing { public RopeLine rope; public float last, rate; }
         sealed class Curtain { public CurtainPleat pleat; public Loop draw; public float last; }
-        sealed class Drum { public LaunchPad pad; public Vector3 at; public float pitch, last; }
+        sealed class Drum { public LaunchPad pad; public Vector3 at; public string clip; public float pitch, last; }
         sealed class Loop { public AudioSource a; public float volume; }
         sealed class Bass { public float z; public Bounds box; public bool touched; public float quietUntil; }
         readonly List<Bass> basses = new List<Bass>();
@@ -166,11 +169,17 @@ namespace ChessFight.PawnRush
                 curtains.Add(new Curtain { pleat = pleat, draw = draw, last = pleat.Open(ObstacleClock.Now) });
             }
 
-            // R1027: the kettledrums' heads (their LaunchPads)
+            // R1027: the kettledrums' heads (their LaunchPads); R1040: struck with their own take, or the stand-in without it
+            bool own = Has(TimpaniClip);
+            if (!own) Debug.LogWarning("[대연회장 소리] 팀파니 소리 파일이 없어 콘트라베이스 소리로 대신합니다: Resources/" + Folder + TimpaniClip);
             foreach (var pad in GetComponentsInChildren<LaunchPad>(true))
                 if (pad.name.StartsWith("BH timpano", System.StringComparison.Ordinal))
+                {
+                    bool north = pad.name.Contains(" N ");
                     drums.Add(new Drum { pad = pad, at = pad.transform.position + Vector3.up * .4f, last = pad.SecondsToFire,
-                                         pitch = pad.name.Contains(" N ") ? TimpanoN : TimpanoS });
+                                         clip = own ? TimpaniClip : "BhBassBump",
+                                         pitch = own ? (north ? TimpanoN : TimpanoS) : (north ? StandInN : StandInS) });
+                }
 
             GetComponentsInChildren(true, couples);
             for (int i = 0; i < GownLoops && i < couples.Count; i++)
@@ -233,6 +242,13 @@ namespace ChessFight.PawnRush
             return clip;
         }
 
+        // R1040: whether a clip is there, without Clip's warning (the caller has a stand-in; cached as Clip caches).
+        static bool Has(string name)
+        {
+            if (!clips.TryGetValue(name, out var clip)) clips[name] = clip = Resources.Load<AudioClip>(Folder + name);
+            return clip != null;
+        }
+
         static float VolumeOf(string name) => Volume.TryGetValue(name, out var v) ? v : .5f;
 
         static AudioSource Source(GameObject on, float near, float far)
@@ -266,7 +282,8 @@ namespace ChessFight.PawnRush
         }
 
         // A one-off at a world spot (3D, `near` .. `far` metres), or flat for this PC alone (twoD).
-        void Play(string name, Vector3 at, float near, float far, float pitch = 1f, bool twoD = false)
+        // (R1040: `spread`, the random pitch either way - a tuned drum takes less)
+        void Play(string name, Vector3 at, float near, float far, float pitch = 1f, bool twoD = false, float spread = .03f)
         {
             var clip = Clip(name);
             if (clip == null) return;
@@ -276,7 +293,7 @@ namespace ChessFight.PawnRush
             a.spatialBlend = twoD ? 0f : 1f;
             a.minDistance = near;
             a.maxDistance = far;
-            a.pitch = pitch * Random.Range(.97f, 1.03f);
+            a.pitch = pitch * Random.Range(1f - spread, 1f + spread);
             a.volume = 1f;
             a.PlayOneShot(clip, VolumeOf(name));
         }
@@ -337,7 +354,11 @@ namespace ChessFight.PawnRush
         }
 
         // R1027: a stroke on a kettledrum: its spring's count to the next throw jumps back up to the period.
-        const float TimpanoN = .72f, TimpanoS = .58f;
+        // R1040: the user's take has its principal tone at 128 Hz (C3 36 cents flat; bake_timpani.py prints it): tuned
+        // to C3 on the small north drum and a fourth under it, G2, on the big south one - two notes of the round music's
+        // F major - and spread 1 % only (a tuned drum; the others' 3 % is half a semitone). The stand-in's pitches are R1027's.
+        const string TimpaniClip = "BhTimpani";
+        const float TimpanoN = 1.021f, TimpanoS = .765f, TimpanoSpread = .01f, StandInN = .72f, StandInS = .58f;
 
         void Timpani()
         {
@@ -345,7 +366,7 @@ namespace ChessFight.PawnRush
             {
                 if (d.pad == null || !d.pad.isActiveAndEnabled) continue;
                 float s = d.pad.SecondsToFire;
-                if (s > d.last + .5f * d.pad.Period) Play("BhBassBump", d.at, 5f, 45f, d.pitch);
+                if (s > d.last + .5f * d.pad.Period) Play(d.clip, d.at, 5f, 45f, d.pitch, spread: TimpanoSpread);
                 d.last = s;
             }
         }
