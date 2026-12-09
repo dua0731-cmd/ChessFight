@@ -748,7 +748,10 @@ namespace ChessFight.RagdollLab.Net
             ArmStartBar();
             ArmMatchStart();
             // R514: shown from the shared start on (before it the loading screen is up), until the race is decided.
-            if (staminaBar != null) staminaBar.enabled = Started() && !ended && !Spectating && !PawnRushCourseSkills.SkillTest;
+            // QA 24 (2026-12-09: "스테미너 바 업데이트된게 반영되지 않았음"): R1010's bar in every match - the skill system's
+            // match (SkillTree) showed the skill lab's old ring beside the piece instead (the skill bar left the bottom
+            // middle for the bottom right in R1010, so the bar has its place again).
+            if (staminaBar != null) staminaBar.enabled = Started() && !ended && !Spectating;
             // R697: a spectator's camera.
             if (Spectating) Watch();
             // The match sheet's piece icons (VoiceHud, R131): who has been promoted, as this PC draws them.
@@ -1678,7 +1681,10 @@ namespace ChessFight.RagdollLab.Net
         {
             if (startBarSet || StartBar.Current == null || session.StartAt <= 0) return;
             startBarSet = true;
-            StartBar.Current.ReleaseAtClock(session.StartAt + StartBar.Current.Countdown);
+            // QA 16 · 17 (2026-12-09): the fly-over of the course from the throne to the start comes first, then the 3, 2, 1
+            // (both drawn by PawnRushIntroFly; the entrance screen no longer counts). Protocol v80: a v79 PC sinks it sooner.
+            StartBar.Current.ReleaseAtClock(session.StartAt + PawnRushIntroFly.FlySeconds + StartBar.Current.Countdown);
+            PawnRushIntroFly.Ensure();
         }
 
         // R508: the round's sections count from the lobby's go once it is known (before the race: the mini-games are

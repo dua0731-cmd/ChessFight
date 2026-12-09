@@ -274,7 +274,9 @@ namespace ChessFight.RagdollLab
             // 2026-11-27: the match's camera in close over the shoulder while this player aims the holy sword.
             ChessFight.Game.OrbitCamera.AimShare = AimShare;
             staminaRing = gameObject.AddComponent<StaminaHud>();
-            staminaRing.Single = () => SkillTest ? Viewer : null;
+            // QA 24 (2026-12-09: "스테미너 바 업데이트된게 반영되지 않았음"): a match (Local set by the match link) shows R1010's
+            // bar (MatchStaminaBar) instead; the ring stays for the offline skill tests.
+            staminaRing.Single = () => SkillTest && Local == null ? Viewer : null;
             staminaRing.SingleCam = () => Camera.main;
             gameObject.AddComponent<PawnRushFunHudView>().Setup(fx, () => Viewer, skills);   // 12-05 fun test: the incoming arrow, "?", "쿵!" (PawnRushFunHudView.cs)
         }

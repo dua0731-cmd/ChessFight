@@ -354,6 +354,9 @@ namespace ChessFight.PawnRush
         void OnGUI()
         {
             if (Driver == null || round == null) return;
+            // QA 23 (2026-12-09: "폰러시 우측 상단에 개발자 전용 툴팁이 떠 있음. 빌드에선 없어야 함"): a match's box (team, section,
+            // the round's slots, the cheat keys) is the editor's alone; a player build, development or not, shows nothing.
+            if (Online && !Application.isEditor) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true };
             var slots = new List<string>();
             var set = round.Set;

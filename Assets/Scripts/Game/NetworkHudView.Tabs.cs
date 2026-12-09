@@ -43,6 +43,30 @@ namespace ChessFight.Game
         Button codexWhite, codexBlack;
         Label cxEn, cxName, cxWhere, cxPrNone, cxSfF, cxSfE, cxSfFLine, cxSfELine, cxSfNone, cxRecord;
         VisualElement cxPrRows, cxSfSkillF, cxSfSkillE, cxImmune;
+        // QA 13: the codex panel's scrolled view, its content and the bar's thumb; how far it is scrolled (px)
+        VisualElement cxView, cxBody, cxThumb;
+        float cxScroll;
+
+        void CodexScrollTo(float to)
+        {
+            if (cxView == null || cxBody == null) return;
+            float viewH = cxView.resolvedStyle.height, bodyH = cxBody.resolvedStyle.height;
+            if (float.IsNaN(viewH) || float.IsNaN(bodyH)) return;
+            float max = Mathf.Max(0f, bodyH - viewH);
+            cxScroll = Mathf.Clamp(to, 0f, max);
+            cxBody.style.top = -cxScroll;
+            bool scrolls = max > .5f;
+            if (cxThumb?.parent != null)
+            {
+                cxThumb.parent.style.display = scrolls ? DisplayStyle.Flex : DisplayStyle.None;
+                if (scrolls)
+                {
+                    float share = Mathf.Clamp01(viewH / bodyH);
+                    cxThumb.style.height = Length.Percent(share * 100f);
+                    cxThumb.style.top = Length.Percent((1f - share) * (cxScroll / max) * 100f);
+                }
+            }
+        }
         readonly List<(VisualElement fill, Label value)> cxBars = new List<(VisualElement, Label)>();
         bool spinning;
         float spinX;
@@ -244,7 +268,19 @@ namespace ChessFight.Game
             cxName = Text("", "cx-name", panel, true);
             cxWhere = Text("", "cx-where", panel);
 
-            var stats = Element("cx-section", panel);
+            // QA 13 (2026-12-09: "기물 도감의 설명 텍스트들이 길면 하단이 잘림. 스크롤 도입 필요"): the stats and both modes' skills
+            // sit in a clipped view the mouse wheel scrolls, above the record button that stays
+            // at the panel's foot. Plain VisualElements, as the settings window's own scroller (no ScrollView: the HUD has
+            // no theme, HANDOFF §4 rule 6).
+            cxView = Element("cx-scroll", panel, PickingMode.Position);
+            var body = cxBody = Element("cx-scroll-body", cxView);
+            var bar = Element("cx-scroll-bar", cxView);
+            cxThumb = Element("cx-scroll-thumb", bar);
+            cxView.RegisterCallback<WheelEvent>(e => { CodexScrollTo(cxScroll + Mathf.Sign(e.delta.y) * 48f); e.StopPropagation(); });
+            cxView.RegisterCallback<GeometryChangedEvent>(_ => CodexScrollTo(cxScroll));
+            cxBody.RegisterCallback<GeometryChangedEvent>(_ => CodexScrollTo(cxScroll));
+
+            var stats = Element("cx-section", body);
             Text(Loc.T("능력치"), "a-label", stats);
             foreach (var label in new[] { Loc.T("무게"), Loc.T("이동"), Loc.T("오르기") })
             {
@@ -259,9 +295,9 @@ namespace ChessFight.Game
             Text(Loc.T("질주 가능"), "cx-tag", tags);
             cxImmune = Text(Loc.T("눌림 · 비틀거림 면역"), "cx-tag cx-tag-gold", tags);
 
-            Element("cx-rule", panel);
+            Element("cx-rule", body);
 
-            var pr = Element("cx-section", panel);
+            var pr = Element("cx-section", body);
             var prHead = Element("cx-mode-head", pr);
             Element("cx-dot cx-dot-pr", prHead);
             Text(Loc.T("폰 러쉬"), "a-label cx-mode-label", prHead);
@@ -269,7 +305,7 @@ namespace ChessFight.Game
             cxPrRows = Element("cx-rows", pr);
             cxPrNone = Text(Loc.T("이 모드에는 등장하지 않습니다"), "cx-none", pr);
 
-            var sf = Element("cx-section", panel);
+            var sf = Element("cx-section", body);
             var sfHead = Element("cx-mode-head", sf);
             Element("cx-dot cx-dot-sf", sfHead);
             Text(Loc.T("소드 파이트"), "a-label cx-mode-label", sfHead);
@@ -283,7 +319,7 @@ namespace ChessFight.Game
             cxSfELine = Text("", "cx-skill-line", sf);
             cxSfNone = Text(Loc.T("선택할 수 없는 기물입니다"), "cx-none", sf);
 
-            Element("cx-grow", panel);
+            // (the view grows to fill the panel above the record button; QA 13)
             var record = Pressable("", "cx-record", panel, () => SetTab(LobbyTab.Record));
             cxRecord = Text("", "cx-record-text", record);
             // R802 (user: "줄이 넘어가서 보기 안좋아 그냥 내 기록, 자세히 보기만 해"): short words that fit one line
@@ -335,6 +371,8 @@ namespace ChessFight.Game
         void RefreshCodex()
         {
             if (codexPage == null) return;
+            cxScroll = 0f;   // QA 13: a new piece starts at its top
+            if (cxBody != null) cxBody.style.top = 0f;
             for (int i = 0; i < codexItems.Count; i++)
             {
                 codexItems[i].button.EnableInClassList("cx-item-on", i == codexAt);

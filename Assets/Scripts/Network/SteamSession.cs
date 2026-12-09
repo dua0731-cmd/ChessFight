@@ -339,7 +339,10 @@ namespace ChessFight.Network
         //      최신 버전으로 업데이트 해줘"): the practice yard plays the match's skills (the 1st confirmed loadout) and sends
         //      them as a match does - the skills packet with the snapshots, the input's skill moment ack (YardWire.InputBytes
         //      35). A v78 PC in the same yard would play the old skills and drop the new input.
-        public const string Protocol = "chessfight.dua0731.network.v79";
+        // v80 (QA 16 · 17, 2026-12-09, the team's QA list: "폰러시 출발 전에 왕좌부터 시작 지점까지 카메라 무빙으로 전체 코스를 한 번
+        //      보여준 후 3,2,1 출발"): a Pawn Rush round's start bar sinks PawnRushIntroFly.FlySeconds (7 s) later, after the
+        //      course fly-over. A v79 PC would set off 7 s before everyone else.
+        public const string Protocol = "chessfight.dua0731.network.v80";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
