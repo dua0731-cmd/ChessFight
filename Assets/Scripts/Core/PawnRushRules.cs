@@ -39,7 +39,10 @@ namespace ChessFight.Network
         public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2;
         public const int AfterStraight = 0, AfterGather = 1, AfterDelay = 2;
         // JY-ending-throne-hall (2026-12-06): hall E, the throne stair of JY's concept art, is the fifth (MapLast 5).
-        public const int MapDrawn = 0, MapLast = 5;
+        // R1041 (the user 2026-12-09: "마지막 왕좌 구간도 최신 버전으로 ... 빌드로 보니까 그레이 박스만 적용되어있었어"): a round
+        // drew its ending among A-E, four of them gray boxes, so a build mostly showed a gray box. Choice 0 is now the
+        // default hall - the ending slot's last prefab, hall E, the one with art - and the old draw is choice 6.
+        public const int MapDefault = 0, MapDrawn = 6, MapLast = 6;
         public const int SkillsNow = 0, SkillsChessMoves = 1, SkillsTree = 2;
         // JY-skill-lab (2026-11-21, the skill system's X-판17, a must with the team's comeback ultimates): the crown
         // platform's majority wins at once (as before), or only after holding it PawnRushFinish.HoldSeconds.
@@ -82,7 +85,7 @@ namespace ChessFight.Network
         {
             new[] { "한 팀이 깨면", "끔", "두 팀이 깨면" },
             new[] { "바로 통과", "모여서 발판", "상대 문 20초 뒤" },
-            new[] { "무작위", "A 지금 초안", "B 대성당", "C 원형 돔", "D 거인의 왕좌", "E 왕좌 계단" },
+            new[] { "기본 (E 왕좌 계단)", "A 지금 초안", "B 대성당", "C 원형 돔", "D 거인의 왕좌", "E 왕좌 계단", "무작위 (A~E)" },
         };
         // The panel's number of the ending map's setting (SectionPlaytest names the map by it).
         public const int MapSetting = 2;

@@ -3251,7 +3251,7 @@ public static class NetworkCoreTests
                 for (int map=0; map<=PawnRushRules.MapLast; map++) {
                     var r=new PawnRushRules{Relief=1,After=2,EndingMap=map}; var back=PawnRushRules.Decode(r.Encode());
                     Check(back.EndingMap==map&&back.Relief==1&&back.After==2,"map changed on the way: "+map); }
-                Check(PawnRushRules.Decode(7*256).EndingMap==0&&PawnRushRules.Decode(6*256).EndingMap==0&&PawnRushRules.Decode(5*256).EndingMap==5,"a map number past the last is drawn (hall E is 5)");
+                Check(PawnRushRules.Decode(7*256).EndingMap==0&&PawnRushRules.Decode(6*256).EndingMap==PawnRushRules.MapDrawn&&PawnRushRules.Decode(5*256).EndingMap==5,"a map number past the last is the default (hall E is 5, the draw 6)");
                 Check(PawnRushRules.Decode(32+64+128).EndingMap==0,"the skill lab's bits 5-7 are not the map");
                 var withMap=new PawnRushRules().With(PawnRushRules.MapSetting,2);
                 Check(withMap.EndingMap==2&&withMap.Of(PawnRushRules.MapSetting)==2&&withMap.Relief==0&&withMap.After==0,"With and Of for the map");
@@ -3259,12 +3259,15 @@ public static class NetworkCoreTests
                 var options=new[] { new[] { 0, 1 }, new[] { 2 }, new[] { 3, 4, 5, 6 } };
                 for (int seed=-20; seed<60; seed++) {
                     var drawn=PawnRushSections.Choose(seed,options);
-                    var kept=(int[])drawn.Clone(); PawnRushSections.PinEnding(kept,options,0);
-                    Check(kept[2]==drawn[2],"map 0 leaves the draw: seed "+seed);
+                    var kept=(int[])drawn.Clone(); PawnRushSections.PinEnding(kept,options,PawnRushRules.MapDrawn);
+                    Check(kept[2]==drawn[2],"the drawn map leaves the draw: seed "+seed);
+                    var dflt=(int[])drawn.Clone(); PawnRushSections.PinEnding(dflt,options,PawnRushRules.MapDefault);
+                    Check(dflt[2]==6&&dflt[0]==drawn[0]&&dflt[1]==drawn[1],"R1041: map 0 pins the slot's last option (hall E): seed "+seed);
                     for (int map=1; map<=4; map++) {
                         var pin=(int[])drawn.Clone(); PawnRushSections.PinEnding(pin,options,map);
                         Check(pin[2]==options[2][map-1]&&pin[0]==drawn[0]&&pin[1]==drawn[1],"map "+map+" pins only the last slot: seed "+seed); }
                     var past=(int[])drawn.Clone(); PawnRushSections.PinEnding(past,options,5);
+                    if (seed==0) { var none=(int[])drawn.Clone(); PawnRushSections.PinEnding(none,new[] { options[0], options[1], new int[0] },0); Check(none[2]==drawn[2],"an empty ending slot is left alone"); }
                     Check(past[2]==drawn[2],"a map past the slot's options leaves the draw"); }
                 var hallRows=new List<PawnRushCourseTable.Row> { new PawnRushCourseTable.Row(0,"S1","garden"), new PawnRushCourseTable.Row(0,"S2","yard"),
                     new PawnRushCourseTable.Row(5,"HA","hall A"), new PawnRushCourseTable.Row(5,"HB","hall B"),

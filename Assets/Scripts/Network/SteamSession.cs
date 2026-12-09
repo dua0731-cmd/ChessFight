@@ -330,7 +330,10 @@ namespace ChessFight.Network
         //      ends are screened off. A v74 PC would build another hall: other couples on the clock, other floors.
         // v76 (R1039 commit, 2026-12-09, main takes both v75s): the banquet hall's v75 (R1027 banquet) with this side's
         //      Sword Fight lock (R1025 sword) and skill priority (R1034) in one build. A v75 PC of either kind lacks the other.
-        public const string Protocol = "chessfight.dua0731.network.v76";
+        // v77 (R1041, 2026-12-09, user 12-09 "마지막 왕좌 구간도 최신 버전으로 ... 빌드로 보니까 그레이 박스만"): the room
+        //      rule "엔딩 맵"'s first choice (every random match) pins hall E, the ending with art, instead of drawing among
+        //      A-E (four gray boxes); the draw is choice 6. A v76 PC would end in another hall.
+        public const string Protocol = "chessfight.dua0731.network.v77";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
