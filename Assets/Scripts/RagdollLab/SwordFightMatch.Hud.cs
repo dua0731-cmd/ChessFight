@@ -198,6 +198,12 @@ namespace ChessFight.RagdollLab
                 }
             }
             if (view.Phase != SwordPhase.Result) endStamped = false;
+            StepStamps();
+        }
+
+        /// <summary>The queued stamps whose time has come (the bed's HUD too, SwordFightMatch.BedHud.cs).</summary>
+        void StepStamps()
+        {
             for (int i = stampQueue.Count - 1; i >= 0; i--)
             {
                 if (Time.time < stampQueue[i].at) continue;
@@ -315,6 +321,7 @@ namespace ChessFight.RagdollLab
 
         void OnGUI()
         {
+            if (bedHud) { BedGui(); return; }   // R1039: the skill test bed's HUD (SwordFightMatch.BedHud.cs)
             if (game == null) return;
             // R645 (11-14, 사용자 "상대를 찾았습니다에서 먼저 플레이어 이름이 보여"): nothing of the match's HUD - the name
             // tags (drawn here, not by MatchNameplate's own guard) and the score panel - over the entrance screen's clash.
@@ -341,6 +348,7 @@ namespace ChessFight.RagdollLab
             DrawHitMarks(ui);   // R808
             DrawScoreGlass(w, s, myTeam);
             DrawRosters(w, s, myTeam);
+            DrawUltPlates(w, s);   // R1039: the ultimates' plates under the clock (SwordFightMatch.ReworkHud.cs)
             DrawFeed(w, s);
             DrawDock(w, h, s, me);
             DrawBoardBanner();   // JY-sword-rework: the board's next move (SwordFightMatch.Moves.cs; nothing in Classic)
@@ -448,17 +456,8 @@ namespace ChessFight.RagdollLab
             var rr = new Rect(r.xMax - pad - ring, y, ring, ring);
             Panel(rr, ringTex, 30);
             Text(rr, Mathf.CeilToInt(left).ToString(), displayStyle, Mathf.RoundToInt(26 * ui), ParchBright);
-            // JY-sword-rework (round5 intent-2): the version this pick plays, in the new versions only (Classic's pick screen
-            // is main's), with F6's key where F6 changes it (a development build, offline or a lab room's host:
-            // SwordFightMatch.Dev.cs); a lab room's client shows the host's once its text has come (SwordRework.Adopt). On
-            // the rule line's row, right-aligned short of the ring, so nothing else moves.
-            if (settings.Rework)
-            {
-                string version = Loc.T(SwordRework.Name(settings.Variant));
-                Text(new Rect(x, y + 40f * ui, iw - ring - 12f * ui, 20f * ui),
-                    Debug.isDebugBuild && Authority ? Loc.F("판: {0} · F6 바꾸기", version) : Loc.F("판: {0}", version),
-                    bodyStyle, Mathf.RoundToInt(13 * ui), Amber, TextAnchor.MiddleRight);
-            }
+            // R1025 (LOCKED, HANDOFF §4 rule 16): no "판: …" line any more - there is one Sword Fight (the user's fixed
+            // version) and F6 no longer changes it.
             float frac = settings.PickSeconds > 0 ? Mathf.Clamp01(left / (float)settings.PickSeconds) : 0f;
             var rail = new Rect(x, y + 70f * ui, iw, 4f * ui);
             Panel(rail, railTex, 2);

@@ -32,6 +32,7 @@ namespace ChessFight.RagdollLab
             public Vector3 way, from;
             public float t, hold, most, speed, down, lost, moved;
             public bool started;
+            public Cc4 cc;   // (R1034: its hindrance once caught - 콰당!, or the one 콰당! left on it)
         }
 
         readonly List<FunRoll4> funRolls4 = new List<FunRoll4>();
@@ -79,8 +80,7 @@ namespace ChessFight.RagdollLab
                     planTime += dt;
                     if (planTime < Mathf.Max(0.05f, PawnRushQueenRookFun.CarpetPrep)) return;
                     Vector3 from = FeetPoint, dir = FlatDir(planDir);
-                    carpet4 = new Carpet4 { from = from, dir = dir, left = s.carpetLength / Mathf.Max(1f, s.carpetSpeed) + s.carpetSeconds };
-                    Fx(SkillFxKind.S4Carpet, null, from, dir, 0, s.carpetSpeed, new Vector3(s.carpetLength, s.carpetWide, s.carpetSeconds));
+                    RollCarpet4(s, from, dir);   // (R1034: up to the first wall, RagdollPawn.SetFourC.cs)
                     EndPlanSkill();
                     SkillDetail = "행차";
                     StartCooldown(SetFourCooldown(PawnRushSkillIds.Procession, s));
@@ -112,17 +112,16 @@ namespace ChessFight.RagdollLab
             if (cap > 0f) lie = Mathf.Min(lie, cap - Mathf.Max(0f, PawnRushQueenRookFun.GetUpGuess) - hold - roll - most / PawnRushQueenRookFun.SprintRef);
             lie = Mathf.Max(0.5f, lie);
             float down = hold + roll + lie;
-            o.GiveCc(Cc4.Flop, down, this, null, PawnRushSkillIds.Procession);
             // 12-05 review: a catch the piece turned away (out of reach of skills, in the water, 멈춤) is not one - origin's
-            // path then (its speed and the look are not touched here). A fresh one is whole (left = total); an older 콰당!
-            // still running is not this catch.
-            if (o.CurrentCc != Cc4.Flop || o.CcLeft < o.CcTotal - 1e-4f) return false;
+            // path then (its speed and the look are not touched here). R1034: GiveCc says so itself now (a piece down
+            // already, flat or just up is turned away too), and 콰당! leaves a hindrance it had on (skill priority §4-4).
+            if (!o.GiveCc(Cc4.Flop, down, this, null, PawnRushSkillIds.Procession)) return false;
             // Caught where it is: its run's speed goes (origin/main threw it on along the carpet), a little hop as it is wrapped.
             o.AddVelocity(-Flat(o.bodies[0].linearVelocity) + Vector3.up * 1.2f);
             Fx(SkillFxKind.S4Carpet, o, o.bodies[0].position, carpet4.dir, 1, hold + roll + 0.1f);
             funRolls4.Add(new FunRoll4
             {
-                who = o, way = way, hold = hold, most = most, speed = speed, down = down,
+                who = o, way = way, hold = hold, most = most, speed = speed, down = down, cc = o.CurrentCc,
                 lost = down + Mathf.Max(0f, PawnRushQueenRookFun.GetUpGuess) + most / PawnRushQueenRookFun.SprintRef,
             });
             SkillDetail = $"행차 → {o.DisplayName} 김밥 (되감기 {most:0.#} m)";
@@ -152,7 +151,7 @@ namespace ChessFight.RagdollLab
                 var r = funRolls4[i];
                 var o = r.who;
                 // Up already, in the water, gone, or no longer this carpet's 콰당!: nothing more to roll.
-                if (o == null || o.bodies == null || o.bodies[0] == null || o.Floating || o.State != PawnState.Ragdoll || o.CurrentCc != Cc4.Flop)
+                if (o == null || o.bodies == null || o.bodies[0] == null || o.Floating || o.State != PawnState.Ragdoll || o.CurrentCc != r.cc)
                 {
                     funRolls4.RemoveAt(i);
                     continue;

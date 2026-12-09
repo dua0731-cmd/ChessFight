@@ -212,7 +212,7 @@ namespace ChessFight.RagdollLab
                 case PlanPhase.None:
                 {
                     if (!press || !CanStartSkill()) break;
-                    var aimed = AimedFoe4(s.neighRange, 120f);
+                    var aimed = AimedFoe4(s.neighRange, 120f, chestSight: true);   // R1034: only one it can see
                     if (aimed == null)
                     {
                         SkipNoTarget4("히힝!");
@@ -247,6 +247,15 @@ namespace ChessFight.RagdollLab
                     if (planTime < s.neighTime) break;
                     // 히힝!: it jumps out of its skin.
                     HaltDash();
+                    // R1034 (skill priority §4-2): got round to it - near enough, nothing solid between, still a target (not
+                    // guarded by a respawn meanwhile) - or the neigh is a miss.
+                    if (Flat(them - bodies[0].position).magnitude > NeighReach4 || !UltFoe(t) || !InSight4(t))
+                    {
+                        SkillDetail = $"히힝! {t.DisplayName}에게 못 닿음 (헛침)";
+                        planPhase = PlanPhase.Recovery;
+                        planTime = 0f;
+                        break;
+                    }
                     facing = FlatDir(them - bodies[0].position);
                     t.Launch(Flat(t.bodies[0].linearVelocity) * 0.3f + Vector3.up * Mathf.Sqrt(2f * Gravity4 * Mathf.Max(0.1f, s.neighJump)));
                     t.GiveCc(Cc4.Dizzy, s.neighDizzy, this);
@@ -674,6 +683,7 @@ namespace ChessFight.RagdollLab
                         if (!UltFoe(o)) continue;
                         Vector3 off = Flat(o.bodies[0].position - me);
                         if (off.magnitude > s.sac4Range || Mathf.Abs(o.bodies[0].position.y - me.y) > 2.5f) continue;
+                        if (!InSight4(o)) continue;   // R1034 (skill priority §4-2): the blast does not go through a wall
                         n++;
                         Hit4(o, off.sqrMagnitude > 0.01f ? off : FlatDir(facing), 3, Cc4.None, 0f, "퀸 희생!!", n);
                     }

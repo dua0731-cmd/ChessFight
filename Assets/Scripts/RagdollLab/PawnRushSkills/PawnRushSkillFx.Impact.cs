@@ -788,6 +788,7 @@ namespace ChessFight.RagdollLab
                 Shake(0.18f, 0.3f);
             }
             else if (me != null && !Teams.AreEnemies(me.Team, u.by.Team)) UltPlay(sfxGrade[0], 0.5f);
+            SwordStampSound(u);   // R1028: Sword Fight's own (SwordLook.cs)
         }
 
         void UltBurstOpen(UltShow u)
@@ -1104,7 +1105,7 @@ namespace ChessFight.RagdollLab
                 DrawLines(GuiPoint(impactNow.anchor, impactNow.anchorGui, w, h), impactNow.linesClear * h, impactNow.linesColor, impactNow.linesAlpha * soft, linesRot);
             else if (!impactShowing && tailLines > 0.01f)
                 DrawLines(GuiPoint(tailAnchor, null, w, h), tailClear * h, tailLinesColor, tailLines * soft, linesRot);
-            if (impactShowing && impactNow.badge)
+            if (impactShowing && impactNow.badge)   // (R1039 이어서: back in Sword Fight too, in its gold - DrawBadge)
                 DrawBadge(GuiPoint(impactNow.anchor, impactNow.anchorGui, w, h), impactNow.badgeSize * h, impactNow.badgeColor, impactNow.badgeGlyph, false, soft);
             GUI.color = keep;
             GUI.matrix = keepMatrix;
@@ -1150,12 +1151,16 @@ namespace ChessFight.RagdollLab
             float half = size * 0.5f;
             GUI.color = new Color(0f, 0f, 0f, 0.45f * alpha);
             if (texSoft != null) GUI.DrawTexture(new Rect(c.x - half * 1.3f, c.y - half * 1.3f + size * 0.05f, size * 1.3f, size * 1.3f), texSoft, ScaleMode.StretchToFill, true);
+            // R1039 이어서: Sword Fight's !! and hollow rings in its HUD's gold, the !! inked dark on it (SwordLook.cs).
+            bool gold = SwordBadgeGold(glyph, hollow);
+            if (gold && !hollow) disc = SwordCallGold;
             Color glyphColor;
             if (hollow)
             {
-                GUI.color = new Color(Teal.r, Teal.g, Teal.b, alpha);
+                var ring = gold ? SwordCallGold : Teal;
+                GUI.color = new Color(ring.r, ring.g, ring.b, alpha);
                 GUI.DrawTexture(new Rect(c.x - half, c.y - half, size, size), texRingBadge, ScaleMode.StretchToFill, true);
-                glyphColor = Teal;
+                glyphColor = ring;
             }
             else
             {
@@ -1166,6 +1171,7 @@ namespace ChessFight.RagdollLab
                 GUI.DrawTexture(new Rect(c.x - half, c.y - half, size, size), texDisc, ScaleMode.StretchToFill, true);
                 bool light = disc.r * 0.3f + disc.g * 0.59f + disc.b * 0.11f > 0.8f;
                 glyphColor = light ? new Color(0.03f, 0.05f, 0.07f) : Color.white;
+                if (gold) glyphColor = SwordBadgeInk;
             }
             var st = glyph == "★" ? badgeSymbolStyle : badgeStyle;
             st.fontSize = Mathf.Clamp(Mathf.RoundToInt(size * (glyph.Length > 1 ? 0.52f : 0.62f)), 8, 400);

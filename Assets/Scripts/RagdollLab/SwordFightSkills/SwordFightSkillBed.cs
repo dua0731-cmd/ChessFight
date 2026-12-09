@@ -21,6 +21,16 @@ namespace ChessFight.RagdollLab
     /// R121: online like the other two skill tests (F3: a Steam test room, or the loopback test; LabNetLink.Sword.cs), with
     /// the network numbers at the top right (<see cref="SkillNetTest"/>). Online the players are put on two sides at
     /// random by the host and there are no dummies, so F7–F9 and Shift+F7/F8 are off; a client's keys go to the host.
+    /// R1026 (2026-12-08, the user: "스킬테스트 씬에 소드파이트 아레나 씬에도 궁극기나 베기 이런것들 넣어줘"): the bed plays
+    /// the user's locked Sword Fight rules (SwordVariant.Final, HANDOFF §4 rule 16) through its own settings
+    /// (<see cref="SwordReworkNow"/>, as a match would set them): Q the ultimate with its gauge, the held click's charged
+    /// cut (the scene starts on the click cut, SwordFightGame.Awake), the hurt meter. G fills this player's gauge, H
+    /// empties every piece's hurt. Online a client's own gauge and hurt are not shown (no match text carries them here).
+    /// R1027: the ultimate is the piece's Pawn Rush one, and with no match here the bed hands the pawns Pawn Rush's
+    /// numbers and draws its pictures itself (<see cref="StepRush"/>, as SwordFightMatch.Rush.cs).
+    /// R1028 ② 다듬기 8 이어서 (사용자 "이거 확인이 안되니까 스킬 아레나 에서도 상대 기물이 낙하하면 보호막 생성되게 해"): a piece that fell and came back
+    /// shows its respawn protection's bubble here as in a match (<see cref="SwordFightBubbles"/>), brightening under an
+    /// ultimate's night, and no ultimate takes it while it lasts (as the match's, RagdollPawn.SkillUntouchable).
     /// </summary>
     [DefaultExecutionOrder(-80)]   // after the match's step (-90), before the skills (-75) and the sword (-60)
     public class SwordFightSkillBed : MonoBehaviour
@@ -31,6 +41,9 @@ namespace ChessFight.RagdollLab
 
         [Header("키 (임시, 다른 스킬 시험 씬과 같음: F 조준 → F 발동 · 좌·우클릭 취소)")]
         public KeyCode skillKey = KeyCode.F;
+
+        [Tooltip("경기 HUD로 보기 (R1039 이어서): 궁극기 도장 · 시계판 밑 궁극기 판 · 오른쪽 아래 스킬 칸과 조작 줄을 경기와 똑같이. 끄면 예전 시험 카드와 폰 러쉬 궁극기 화면")]
+        public bool matchHud = true;
 
         public static readonly PieceKind[] Pieces = { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.Pawn };
         /// <summary>The platform's half width (SwordFightBuilder: 14 m × 14 m).</summary>
@@ -50,6 +63,10 @@ namespace ChessFight.RagdollLab
         GUIStyle text, small, header, button, selected, box;
         Texture2D panel, bar;
         bool showPanel = true;
+        // R1026: the locked rules this bed plays (SwordReworkNow points at them while it lives), and the panel's "keep the
+        // ultimate's gauge full" switch.
+        SwordMatchSettings rules;
+        bool ultAlwaysFull;
 
         public static void Report(string line)
         {
@@ -63,6 +80,7 @@ namespace ChessFight.RagdollLab
             Game = GetComponent<SwordFightGame>();
             if (Game == null) Game = FindFirstObjectByType<SwordFightGame>();
             SwordFightSkills.Log += OnLog;
+            SwordFightSkills.Fx += OnShellFx;   // R1028: a cut stopped on a bubble flares it (as the match's)
             FxLayer = GetComponent<SwordFightSkillFx>();
             if (FxLayer == null) FxLayer = gameObject.AddComponent<SwordFightSkillFx>();
             Sfx = GetComponent<SwordFightSkillSfx>();
@@ -71,6 +89,13 @@ namespace ChessFight.RagdollLab
             if (Floor == null) Floor = gameObject.AddComponent<SwordFightEdgeFloor>();
             // The skill network test screen (R121, as in the other two skill tests): the key line and the numbers.
             if (GetComponent<SkillNetTest>() == null) gameObject.AddComponent<SkillNetTest>();
+            // R1026: the user's locked Sword Fight (SwordVariant.Final) - the pieces, the skills and the board read it from
+            // SwordReworkNow as they do in a match. The bed has no match clock: always in play, its clock the scene's.
+            rules = new SwordMatchSettings();
+            SwordRework.Apply(rules, SwordVariant.Final);
+            SwordReworkNow.Settings = rules;
+            SwordReworkNow.ClockOf = () => Time.timeSinceLevelLoad;
+            SwordReworkNow.LiveOf = () => true;
         }
 
         /// <summary>This PC's keys go to its fighter: no menu, no chat, the window in front with the mouse taken, and
@@ -78,13 +103,24 @@ namespace ChessFight.RagdollLab
         public bool KeysFree => Game != null && !Game.MenuOpen && !Game.Finished && !ChatBox.KeysHeld && !LabNetLink.KeysTaken
                                 && Application.isFocused && Cursor.lockState == CursorLockMode.Locked;
 
-        void OnDestroy() => SwordFightSkills.Log -= OnLog;
+        void OnDestroy()
+        {
+            SwordFightSkills.Log -= OnLog;
+            SwordFightSkills.Fx -= OnShellFx;
+            bubbleFx.Clear();
+            // Statics outlive the scene; a new scene's match may already have set its own (its Awake can come first).
+            DropRush();
+            if (SwordReworkNow.Settings == rules) SwordReworkNow.Clear();
+        }
         static void OnLog(SwordFightSkills s, string line) => Report(line);
 
         void Start()
         {
             Floor.Find();
-            Report("소드 파이트 스킬 시험 준비 완료 — 1~5로 기물, F 조준 → F 발동 · 좌·우클릭 취소 · E 가장자리 스킬");
+            // R1039 이어서 (사용자 12-09: "스킬 아레나 테스트 씬에도 알 수 있게 인게임 UI를 적용 시켜줘"): the match's HUD, only its
+            // ultimate and skill parts (SwordFightMatch.BedHud.cs), in place of the key cards and Pawn Rush's ultimate screen.
+            if (Game != null) matchHudView = SwordFightMatch.ForBed(gameObject, Game);
+            Report("소드 파이트 스킬 시험 준비 완료 — 1~5로 기물, F 조준 → F 발동 · 좌·우클릭 취소 · E 가장자리 스킬 · Q 궁극기 · 좌클릭 꾹 모아 베기");
         }
 
         // ---------------------------------------------------------------- every frame
@@ -98,6 +134,7 @@ namespace ChessFight.RagdollLab
                 var s = f.gameObject.AddComponent<SwordFightSkills>();
                 s.Init(f, skills, edge);
             }
+            StepRush();   // R1027: the Pawn Rush ultimates' numbers and pictures (no match here to give them)
             var me = Local;
             if (me == null || me.Skills == null) return;
             if (Game.CameraRig != null) me.Skills.SetAimCamera(Game.CameraRig.Cam);
@@ -114,8 +151,14 @@ namespace ChessFight.RagdollLab
                 if (free && GameSettings.Pressed(GameKey.Grab)) me.Skills.CancelAim();
                 if (free && GameSettings.Pressed(GameKey.Skill)) me.Skills.PressEdge();
                 me.Skills.HoldEdge(free && GameSettings.Held(GameKey.Skill));
+                // R1026: Q, the ultimate (as the match reads it, SwordFightMatch; a client's goes to the host).
+                if (free && Input.GetKeyDown(KeyCode.Q)) me.Skills.PressUlt();
+                if (ultAlwaysFull && !me.Skills.UltActive) me.Skills.AddUlt(100f);
             }
             if (ChatBox.KeysHeld || LabNetLink.KeysTaken) return;
+            // R1026: G fills this player's ultimate gauge, H empties every piece's hurt (the host's numbers: not a client).
+            if (Input.GetKeyDown(KeyCode.G)) FillUlt(me);
+            if (Input.GetKeyDown(KeyCode.H)) ClearHurt();
             for (int i = 0; i < Pieces.Length; i++)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i)) SetPiece(me, Pieces[i]);
             if (Input.GetKeyDown(KeyCode.Z)) StepPiece(me, -1);
@@ -129,6 +172,45 @@ namespace ChessFight.RagdollLab
                 else Home();
             }
             if (Input.GetKeyDown(KeyCode.F10)) showPanel = !showPanel;
+        }
+
+        // ---------------------------------------------------------------- the respawn protection's bubble (R1028)
+
+        // R1028 ② 다듬기 8 이어서 (사용자 "이거 확인이 안되니까 스킬 아레나 에서도 상대 기물이 낙하하면 보호막 생성되게 해"):
+        // the match's bubble (SwordFightBubbles) on every piece under its respawn protection (1.25 s after it comes back,
+        // until it attacks: SwordFightPawn.Respawn), lit up with an ultimate's night. Every PC (a client's protection comes
+        // from the host's state).
+        readonly SwordFightBubbles bubbleFx = new SwordFightBubbles();
+        readonly Dictionary<SwordFightPawn, float> shellStruck = new Dictionary<SwordFightPawn, float>();
+        const float ShellRingTime = .25f;
+
+        void LateUpdate()
+        {
+            if (Game == null) return;
+            float night = rushFx != null ? rushFx.UltNight : 0f;
+            foreach (var f in Game.Fighters.Values)
+            {
+                if (f == null || f.Pawn == null) continue;
+                bool on = f.Alive && f.Protection > 0f;
+                float rang = on && shellStruck.TryGetValue(f, out float struck) ? 1f - Mathf.Clamp01((Time.time - struck) / ShellRingTime) : 0f;
+                bubbleFx.Step(f, on, rang, night);
+            }
+            bubbleFx.DropGone();
+        }
+
+        void OnShellFx(SfFxEvent e)
+        {
+            if (e.kind != SfFxKind.SwordBlocked || e.target == null) return;
+            var shielded = e.target.GetComponent<SwordFightPawn>();
+            if (shielded != null) shellStruck[shielded] = Time.time;
+        }
+
+        /// <summary>A piece under its respawn protection now (its bubble on), as SwordFightMatch.RushShielded.</summary>
+        bool BedShielded(RagdollPawn p)
+        {
+            if (Game == null || p == null) return false;
+            foreach (var f in Game.Fighters.Values) if (f != null && f.Pawn == p) return f.Alive && f.Protection > 0f;
+            return false;
         }
 
         const string OnlineHelpers = "온라인 시험에는 더미가 없어서 F7·F8·F9 도우미가 꺼져 있어요 — 같은 방 사람끼리 맞고 살려 보세요";
@@ -588,6 +670,132 @@ namespace ChessFight.RagdollLab
             Report("더미를 처음 자리로");
         }
 
+        // ---------------------------------------------------------------- the locked rules' helpers (R1026)
+
+        /// <summary>G: this player's ultimate gauge full now (the host's number: a client's own is the host's to fill).</summary>
+        void FillUlt(SwordFightPawn me)
+        {
+            if (LabNetLink.SwordClient) { Report("궁극기 게이지는 방장 PC에서만 채울 수 있어요"); return; }
+            if (me == null || me.Skills == null) return;
+            if (!me.Skills.HasUlt) { Report("폰은 궁극기가 없어요"); return; }
+            if (me.Skills.UltActive) { Report("궁극기를 쓰는 중이에요"); return; }
+            me.Skills.AddUlt(100f);
+            Report($"궁극기 게이지 100% — Q: {UltLabel(me.Pawn.Piece)}");
+        }
+
+        // R1027: the ultimate is the piece's Pawn Rush one (SwordFeature.RushUlt, SwordFightSkills.UltRush.cs). In a match
+        // SwordFightMatch.Rush.cs hands the pawns Pawn Rush's numbers and draws its pictures; the bed has no match, so it
+        // does the same here (no fall credit: the bed keeps no score).
+        PawnRushSkillParams rushParams;
+        float rushCell, rushKeepUntil = -1f;
+        bool rushHooked;
+        PawnRushSkillFx rushFx;
+        PawnRushSkillSfx rushSfx;
+        const float RushKeep = 3f;
+
+        /// <summary>The board's square here: the floor's width over the board's eight squares (14 m platform: 1.75 m; the
+        /// arena's 16 m board: 2 m).</summary>
+        float BedCell() => Floor != null && Floor.Found && Floor.Area.width > 1f ? Floor.Area.width / SwordBoard.Size : 2f * Half / SwordBoard.Size;
+
+        /// <summary>Every frame (Update), as SwordFightMatch.StepRush: while anyone's ultimate is ready or running (and 3 s
+        /// after), every pawn carries Pawn Rush's numbers sized to the floor and this PC draws Pawn Rush's pictures.</summary>
+        void StepRush()
+        {
+            bool on = SwordReworkNow.Has(SwordFeature.RushUlt) && SwordReworkNow.Has(SwordFeature.Ultimate);
+            float cell = BedCell();
+            if (on && (rushParams == null || !Mathf.Approximately(rushCell, cell)))
+            {
+                rushParams = SwordFightMatch.RushParams(cell);
+                rushCell = cell;
+            }
+            // R1030 ② 다듬기 2: the queen's flight zone is this floor (as the match's).
+            if (on && rushParams != null && Floor != null && Floor.Found)
+            {
+                rushParams.qdZone = Floor.Area;
+                rushParams.qdZoneY = Floor.Top;
+            }
+            if (on && RushNeeded()) rushKeepUntil = Time.time + RushKeep;
+            bool want = on && Time.time < rushKeepUntil;
+            foreach (var f in Game.Fighters.Values)
+            {
+                if (f == null || f.Pawn == null) continue;
+                var p = want ? rushParams : null;
+                if (f.Pawn.PawnRushSkills == p) continue;
+                if (p == null && f.Pawn.SkillRunning) f.Pawn.ResetSkill();
+                f.Pawn.PawnRushSkills = p;
+            }
+            if (on != rushHooked)
+            {
+                rushHooked = on;
+                // Every piece's ultimate as big as Pawn Rush's even match makes it (as the match).
+                RagdollPawn.TeamComeback = on ? _ => 1f : (System.Func<int, float>)null;
+                // R1028 ② 다듬기 8 이어서: no ultimate takes a piece under its respawn protection (UltFoe, DriveFoe), as the match.
+                RagdollPawn.SkillUntouchable = on ? BedShielded : (System.Func<RagdollPawn, bool>)null;
+                if (on) RagdollPawn.ResetTeamGauges();
+            }
+            if (on)
+            {
+                if (rushFx == null)
+                {
+                    rushFx = gameObject.AddComponent<PawnRushSkillFx>();
+                    rushSfx = gameObject.AddComponent<PawnRushSkillSfx>();
+                }
+                rushFx.ParamsOverride = rushParams;
+                rushFx.ViewerOverride = () => Local != null ? Local.Pawn : null;
+                rushFx.OnlineOverride = true;
+                rushFx.SwordLook = true;   // R1028: as the match's (PawnRushSkillFx.SwordLook.cs)
+                rushFx.SwordHud = MatchHudOn;   // R1039 이어서: the match's HUD draws the ultimate, not Pawn Rush's screen
+                rushFx.ShieldedOverride = BedShielded;   // R1028 ② 다듬기 8: the protected kept plain under the night
+                rushFx.effects = want;
+                var a = Floor != null && Floor.Found ? Floor.Area : new Rect(-Half, -Half, 2f * Half, 2f * Half);
+                PawnRushSkillFx.GridShift = new Vector2(a.xMin + cell * 0.5f, a.yMin + cell * 0.5f);
+                rushFx.SwordSkyCentre = new Vector3(a.center.x, Floor != null && Floor.Found ? Floor.Top : 0f, a.center.y);   // R1028: the aurora round this floor
+            }
+            else DropRush();
+            if (matchHudView != null)
+            {
+                matchHudView.enabled = matchHud;
+                matchHudView.BedRush(rushFx);
+            }
+        }
+
+        bool RushNeeded()
+        {
+            foreach (var f in Game.Fighters.Values)
+            {
+                if (f == null || f.Skills == null) continue;
+                if (f.Skills.UltActive || (f.Skills.HasUlt && f.Skills.UltGauge >= SwordFightSkills.UltFull)) return true;
+                if (f.Pawn != null && f.Pawn.PawnRushSkills != null && f.Pawn.SkillRunning) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Off, or the bed going: no pawn keeps the numbers, no hook or picture stays.</summary>
+        void DropRush()
+        {
+            if (Game != null)
+                foreach (var f in Game.Fighters.Values)
+                    if (f != null && f.Pawn != null && f.Pawn.PawnRushSkills != null)
+                    {
+                        if (f.Pawn.SkillRunning) f.Pawn.ResetSkill();
+                        f.Pawn.PawnRushSkills = null;
+                    }
+            if (rushHooked) { RagdollPawn.TeamComeback = null; RagdollPawn.SkillUntouchable = null; rushHooked = false; }
+            if (rushFx != null) Destroy(rushFx);
+            if (rushSfx != null) Destroy(rushSfx);
+            rushFx = null;
+            rushSfx = null;
+            PawnRushSkillFx.GridShift = Vector2.zero;
+        }
+
+        /// <summary>H: every piece's hurt meter empty (the host's numbers).</summary>
+        void ClearHurt()
+        {
+            if (LabNetLink.SwordClient) { Report("피해는 방장 PC에서만 비울 수 있어요"); return; }
+            foreach (var f in Game.Fighters.Values) if (f != null) f.AdoptHurt(0f);
+            Report("모든 기물의 쌓인 피해를 0으로");
+        }
+
         // ---------------------------------------------------------------- the panel
 
         static string HowTo(PieceKind kind) => kind switch
@@ -645,12 +853,15 @@ namespace ChessFight.RagdollLab
             var me = Local;
             if (me == null || me.Skills == null) return;
             Styles();
-            EdgeBadge(me.Skills);
+            if (!MatchHudOn) EdgeBadge(me.Skills);   // R1039 이어서: the match HUD's dock has F, E and Q
+
             if (!showPanel) return;
             var s = me.Skills;
-            GUILayout.BeginArea(new Rect(8f, 80f, 370f, Mathf.Min(Screen.height - 160f, 720f)), box);
-            GUILayout.Label("소드 파이트 스킬 시험 (R91 · R102 · R103)", header);
-            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미", small);
+            GUILayout.BeginArea(new Rect(8f, 80f, 370f, Mathf.Min(Screen.height - 160f, 900f)), box);
+            // R1026: the locked rules' sections made the panel longer than a small window: it scrolls (Esc frees the mouse).
+            panelScroll = GUILayout.BeginScrollView(panelScroll);
+            GUILayout.Label("소드 파이트 스킬 시험 (R91 · R102 · R103 · R1026 확정판 규칙)", header);
+            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n확정판: <b>Q</b> 궁극기 · <b>좌클릭 꾹</b> 모아 베기 · G 게이지 채우기 · H 피해 비우기 · F6 칼 조작 바꾸기", small);
             GUILayout.BeginHorizontal();
             foreach (var kind in Pieces)
                 if (GUILayout.Button(ChessPieces.Name(kind), me.Pawn.Piece == kind ? selected : button, GUILayout.Height(24f))) SetPiece(me, kind);
@@ -700,11 +911,73 @@ namespace ChessFight.RagdollLab
                 if (GUILayout.Button("도우미 (Shift+F8)", button)) EdgeHelp();
                 GUILayout.EndHorizontal();
             }
+            ReworkPanel(me, s, online);
             if (Cursor.lockState == CursorLockMode.Locked) GUILayout.Label("버튼은 Esc로 마우스를 푼 뒤에 눌러요", small);
             GUILayout.Space(4f);
             GUILayout.Label("<b>최근 결과</b>", text);
             for (int i = log.Count - 1; i >= 0; i--) GUILayout.Label(log[i], small);
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        Vector2 panelScroll;
+        SwordFightMatch matchHudView;
+        bool MatchHudOn => matchHud && matchHudView != null;
+        static readonly Color Gold = new Color(1f, 0.82f, 0.3f), Sky = new Color(0.3f, 0.85f, 1f), Ember = new Color(1f, 0.45f, 0.3f);
+
+        /// <summary>R1026: the locked rules' part of the panel - the ultimate (Q), the charged cut, the hurt meter.</summary>
+        void ReworkPanel(SwordFightPawn me, SwordFightSkills s, bool online)
+        {
+            var t = SwordReworkNow.Tune;
+            bool client = LabNetLink.SwordClient;
+
+            GUILayout.Space(6f);
+            GUILayout.Label($"<b>궁극기 (Q) — {UltLabel(me.Pawn.Piece)}</b>", text);
+            if (!s.HasUlt) GUILayout.Label("폰은 궁극기가 없어요", small);
+            else
+            {
+                string state = s.UltActive ? "<b>쓰는 중</b>" + (s.UltStage != SfUlt.None ? $"  {s.UltTime:0.00}초" : "")
+                    : s.UltReady ? "<color=#FFE07A><b>Q 사용 가능</b></color>" : $"게이지 {s.UltGauge:0}%";
+                GUILayout.Label("상태: " + state, text);
+                Bar(s.UltGauge / 100f, s.UltReady || s.UltActive ? Gold : Sky, client ? "게이지 (방장 PC에서만 보여요)" : $"게이지 {s.UltGauge:0}%");
+                // R1027: the Pawn Rush ultimate's own keys while it runs (its pawn takes the clicks and the jump).
+                if (SwordReworkNow.Has(SwordFeature.RushUlt)) GUILayout.Label("폰 러쉬 궁극기 — 쓰는 동안 칼은 넣고 이 키로: " + SwordFightSkills.RushUltHow(me.Pawn.Piece), small);
+                // R1039 이어서: the match's HUD (its ultimate plates, stamp and skills dock) or the bed's old cards.
+                if (GUILayout.Button(matchHud ? "경기 HUD로 보기 켜짐" : "경기 HUD로 보기 꺼짐", matchHud ? selected : button)) matchHud = !matchHud;
+                GUILayout.Label($"차는 양: 1초마다 {t.UltPerSecond:0.##}% · 적을 넘어뜨리면 {t.UltPerHit:0.#}% · 내가 넘어지면 {t.UltPerHurt:0.#}% · 다 차면 Q", small);
+                if (!client)
+                {
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("게이지 채우기 (G)", button)) FillUlt(me);
+                    if (GUILayout.Button(ultAlwaysFull ? "항상 가득 켜짐" : "항상 가득 꺼짐", ultAlwaysFull ? selected : button)) ultAlwaysFull = !ultAlwaysFull;
+                    GUILayout.EndHorizontal();
+                }
+            }
+
+            GUILayout.Space(6f);
+            GUILayout.Label("<b>모아 베기 (좌클릭 꾹)</b>", text);
+            if (Game != null && !Game.ClassicControls) GUILayout.Label("지금은 드래그 칼이에요 — F6으로 클릭 베기로 바꾸면 쓸 수 있어요", small);
+            else
+            {
+                GUILayout.Label($"좌클릭을 누른 채로 {t.Charge1:0.##}초 = 1단 · {t.Charge2:0.##}초 = 2단 → 떼면 기물마다 다른 강한 베기\n모으는 동안 걸음 {t.ChargeMove * 100f:0}% · {t.ChargeHold:0.#}초 넘게 쥐면 저절로 나감 · 맞으면 풀림", small);
+                string charge = me.Charging ? $"<color=#FFB060><b>모으는 중 — {me.ChargeLevel}단</b></color>" : "대기";
+                GUILayout.Label("상태: " + charge, text);
+            }
+
+            GUILayout.Space(6f);
+            GUILayout.Label("<b>쌓이는 피해</b>", text);
+            GUILayout.Label($"넘어질 때마다 쌓임: 칼 {t.HurtSword:0} · 모아 1단 {t.HurtCharge1:0} · 2단 {t.HurtCharge2:0} · 스킬 {t.HurtSkill:0} · 가장자리 {t.HurtEdge:0} · 궁극기 {t.HurtUlt:0}\n많이 쌓일수록 넘어진 뒤 늦게 일어남 ({t.DownMin:0.##}~{t.DownMax:0.##}배) · 떨어지면 0", small);
+            Bar(me.Hurt / 100f, Ember, client ? "나 (방장 PC에서만 보여요)" : $"나 {me.Hurt:0}");
+            var foe = NearestTo(me, me.Pawn.Team, false);
+            if (foe != null) Bar(foe.Hurt / 100f, Ember, $"{foe.Pawn.DisplayName} {foe.Hurt:0}");
+            if (!client && GUILayout.Button("모두 피해 0 (H)", button)) ClearHurt();
+        }
+
+        /// <summary>The ultimate's name for the panel and the Q card (R1027: the piece's Pawn Rush one, as the match's Q slot says it).</summary>
+        static string UltLabel(PieceKind piece)
+        {
+            string name = SwordReworkNow.Has(SwordFeature.RushUlt) ? SwordFightSkills.RushUltName(piece) : SwordFightSkills.UltName(piece);
+            return string.IsNullOrEmpty(name) ? "궁극기" : name;
         }
 
         /// <summary>The skill key cards at the bottom right of the view (<see cref="SkillKeyCard"/>, the same cards as the
@@ -722,6 +995,16 @@ namespace ChessFight.RagdollLab
             SkillKeyCard.Draw(SkillKeyCard.Slot(0), skillKey.ToString(), SwordFightSkills.Name(s.Piece),
                 SkillKeyCard.Line(fRunning ? StageName(s) : null, s.Cooldown, fHow), pal, fReady || fRunning, false,
                 s.CooldownTotal > 0f ? s.Cooldown / s.CooldownTotal : 0f, board);
+            // R1026: Q, the locked rules' ultimate, above E - gold-lit and blinking when ready, its gauge draining the key
+            // from the top while it fills.
+            if (s.HasUlt)
+            {
+                bool uRun = s.UltActive, uReady = s.UltReady;
+                string uLine = uRun ? (s.RushUltOn ? SwordFightSkills.RushUltHow(s.Piece) : "<b>쓰는 중</b>") : uReady ? "<color=#FFE07A><b>지금 쓸 수 있어요!</b></color>"
+                    : LabNetLink.SwordClient ? "게이지는 방장 PC에서" : $"게이지 {s.UltGauge:0}%";
+                SkillKeyCard.Draw(SkillKeyCard.Slot(2), "Q", UltLabel(s.Piece), uLine, pal, uRun || uReady, uReady,
+                    uRun ? 0f : 1f - Mathf.Clamp01(s.UltGauge / 100f), board);
+            }
             if (s.EdgeParams == null) return;
             bool ready = s.EdgeReady, running = s.EdgeStage != SfEdge.None;
             string line = SkillKeyCard.Line(running ? s.EdgeDetail : null, s.EdgeCooldown,

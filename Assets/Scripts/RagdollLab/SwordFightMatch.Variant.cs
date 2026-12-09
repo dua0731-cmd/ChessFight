@@ -10,15 +10,14 @@ namespace ChessFight.RagdollLab
     /// ApplyRemote), and SwordReworkNow points at them on every PC (Awake) for the pieces, the skills and the board.
     /// <list type="bullet">
     /// <item>A lobby match: LabNetLink.SwordEnter gives the room's version (<see cref="SetVariant"/>) before its round.</item>
-    /// <item>Offline and in a lab room: the version last chosen with F6 during the pick (SwordFightMatch.Dev.cs), kept in
-    /// PlayerPrefs (a development build's; a release build plays Classic there, and so does a batch run). The pick screen
-    /// names it in the new versions (SwordFightMatch.Hud.cs DrawPick).</item>
+    /// <item>Offline and in a lab room: R1025 the user's fixed version (<see cref="LocalVariant"/>; F6's version cycling is
+    /// gone).</item>
     /// </list>
     /// Classic: nothing here acts - the fields only the new versions send are never written, the text stays main's.
     /// </summary>
     public sealed partial class SwordFightMatch
     {
-        /// <summary>The PlayerPrefs key of the offline choice (F6).</summary>
+        /// <summary>The PlayerPrefs key F6's offline choice used to be kept under (R1025: no longer read or written).</summary>
         public const string VariantPref = "sf_rework_variant";
         // The room gave this match its version (SetVariant): a lobby match never keeps the offline choice (ReworkRestart).
         bool variantFromRoom;
@@ -33,16 +32,12 @@ namespace ChessFight.RagdollLab
 
         public SwordVariant Variant => settings.Variant;
 
-        /// <summary>This PC's own offline choice: F6's last one (PlayerPrefs), read in a development build only - only there
-        /// can F6 set it, so a release build plays Classic offline whatever an old test left behind (review #7). Never in
-        /// batch mode either (round5 classic-1): the editor's batch runs (Tools/Run-SwordHitFeel.ps1's hit-feel check, the
-        /// arena stills) play a test copy that shares this editor's PlayerPrefs, and they check Classic, as on main. A batch
-        /// run that wants a version sets it itself (SetVariant, then SwordFightGame.ResetRound).</summary>
-        static SwordVariant LocalVariant()
-        {
-            int saved = Debug.isDebugBuild && !Application.isBatchMode ? PlayerPrefs.GetInt(VariantPref, 0) : 0;
-            return saved == (int)SwordVariant.Retouch || saved == (int)SwordVariant.Expansion ? (SwordVariant)saved : SwordVariant.Classic;
-        }
+        /// <summary>This PC's own offline version. R1025 (2026-12-08, the user - LOCKED, HANDOFF §4 rule 16: "프로젝트에 있는
+        /// 스킬 테스트 소드파이트는 내가 정한 것으로 바꾼다"): the match scene alone, the skill test scene (a copy of it) and a
+        /// lab room play the user's fixed Sword Fight (SwordVariant.Final). F6 no longer changes it and F6's old PlayerPrefs
+        /// choice (<see cref="VariantPref"/>) is not read. Batch runs too; the hit-feel check pins Classic itself
+        /// (SwordHitFeelProbe, SetVariant then SwordFightGame.ResetRound).</summary>
+        static SwordVariant LocalVariant() => SwordVariant.Final;
 
         /// <summary>JY-sword-rework: back to this PC's own offline choice (<see cref="LocalVariant"/>, else Classic) - LabNetLink's
         /// SwordExit on leaving a lab room, where a client played the host's version (Adopt). Like SetVariant it acts from the
@@ -78,7 +73,8 @@ namespace ChessFight.RagdollLab
         void ReworkRestart()
         {
             bool client = game != null && game.Networked && !game.Authority;
-            if ((PicksBefore || client) && !variantFromRoom && settings.Rework) SwordRework.Apply(settings, SwordVariant.Classic);
+            // R1025 (LOCKED): the user's fixed version, never Classic, when the room has said nothing (yet).
+            if ((PicksBefore || client) && !variantFromRoom && settings.Variant != SwordVariant.Final) SwordRework.Apply(settings, SwordVariant.Final);
             // Every PC plans the board from its own Tune, which is never sent: a room's host plays the version's own board
             // numbers, not what an offline F5 slider left (review #5; a client's tune is fresh from Apply or Adopt).
             if (game != null && game.Networked && game.Authority && settings.Rework && settings.Tune != null)

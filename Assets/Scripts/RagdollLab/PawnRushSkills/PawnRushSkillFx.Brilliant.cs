@@ -87,6 +87,7 @@ namespace ChessFight.RagdollLab
             {
                 go = new GameObject(name);
                 go.transform.SetParent(parent, false);
+                SwordSelfSided(go.transform);   // R1036: paints its own side (Corners), never handed to the tint
                 mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave };
                 mesh.MarkDynamic();
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -138,6 +139,9 @@ namespace ChessFight.RagdollLab
                 verts.Add(b);
                 verts.Add(c);
                 verts.Add(d);
+                // R1036 (Sword Fight): the other side's ultimate's squares red on this screen (SwordLook.cs; the colours are in
+                // the vertices here, out of the tint's reach). Pawn Rush: as given.
+                rgb = SwordNow(rgb);
                 var col = new Color(rgb.r, rgb.g, rgb.b, Mathf.Clamp01(alpha));
                 cols.Add(col);
                 cols.Add(col);
@@ -262,6 +266,11 @@ namespace ChessFight.RagdollLab
         /// skipped), or NaN.</summary>
         float BrdCastDown(Vector3 from, float depth)
         {
+            // R1038 ② 다듬기 3 (사용자 12-09, a lit square floating on a rook statue: "아직 위에 뜨잖아"): over a square no
+            // ultimate comes down on (Sword Fight's rook statues, qdKeepOff) the floor is the board's own, not the statue's
+            // top - its square is painted on the board round the statue's foot.
+            if (RagdollPawn.QdKeptOff(Params, from))
+                return Params.qdZoneY <= from.y && Params.qdZoneY >= from.y - depth ? Params.qdZoneY : float.NaN;
             int n = Physics.RaycastNonAlloc(from, Vector3.down, brdHits, depth, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue, y = float.NaN;
             for (int i = 0; i < n; i++)
@@ -602,6 +611,7 @@ namespace ChessFight.RagdollLab
         void BoardUnfold(UltShow u)
         {
             if (u == null || u.by == null) return;
+            SwordBoardUnfold(u);   // R1028: its ElevenLabs sound in Sword Fight (SwordLook.cs)
             BrdBuild();
             var s = BrdOf(u);
             var frames = BrdMesh("Ult unfold", matFrame);
@@ -628,6 +638,7 @@ namespace ChessFight.RagdollLab
                         if (ticks >= 6) continue;
                         float level = (me != null && me == p ? 0.6f : 0.45f) * (me != null && me == caster ? 1f : UltHeard(p.Hips.position));
                         UltClip(UltClipId.Tick, level, 1f + 0.1f * ticks);
+                        SwordBoardMark(level, 1f + 0.1f * ticks);   // R1028: Sword Fight's mark (the tick is off there)
                         ticks++;
                     }
                 }

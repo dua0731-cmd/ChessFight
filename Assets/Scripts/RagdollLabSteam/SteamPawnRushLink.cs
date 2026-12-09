@@ -972,6 +972,7 @@ namespace ChessFight.RagdollLab.Net
             if (!fell && (r.RespawnTime < 0f || Time.time < r.RespawnTime)) return;
             r.RespawnTime = -1f;
             r.Driver.Teleport(r.RespawnAt, r.RespawnRotation);   // marks the next snapshot as a jump cut
+            r.Pawn.RespawnGuard();   // R1034: every hindrance gone and 2 s clear of the skills, blinking on the enemies' screens
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();
             if (drop != null) drop.Forget();
             if ((r.Id == session.Self || (Spectating && r.Id == watchId)) && orbit != null) orbit.Cut();

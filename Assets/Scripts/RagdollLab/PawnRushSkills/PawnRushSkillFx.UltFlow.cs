@@ -44,11 +44,16 @@ namespace ChessFight.RagdollLab
             bool caster = me != null && me == u.by, enemy = me != null && !caster && Teams.AreEnemies(me.Team, u.by.Team);
             UltKeySpot(u);
             UltRim(u);
-            UltTrail(u);
-            UltCage(u);
+            // R1028 (Sword Fight): the neon trail, cage and giant teal piece are not drawn there (the real aura instead,
+            // PawnRushSkillFx.SwordLook.cs); the key light and the rim are, in warm light.
+            if (!SwordLook)
+            {
+                UltTrail(u);
+                UltCage(u);
+            }
             FromSquare(u);
             BoardUnfold(u);
-            if (caster) UltGiantAvatar(u, u.by.Piece == PieceKind.Queen ? 12f : 9f);
+            if (caster && !SwordLook) UltGiantAvatar(u, u.by.Piece == PieceKind.Queen ? 12f : 9f);
             UltHudCast(u);
             float heard = UltHeard(u.castAt);
             if (caster)
@@ -80,11 +85,26 @@ namespace ChessFight.RagdollLab
             if (t == null) return;
             Vector3 at = t.Hips.position;
             float floor = BrdGroundBelow(at, 6f);
-            SquareMark(u, Cell(at), Blood, 0.9f, 0.30f, Blood, 2.4f, null, 0.6f, null, float.IsNaN(floor) ? at.y - t.standHeight : floor);
-            CaptureRing(t, 0.6f);
-            SkyBeam(at, Blood);
-            UltHitLight(HeadOf(t) + Vector3.up * 1.5f);
-            SparkBurst(ChestOf(t), 20, Blood, Vector3.up, 70f, 3f, 9f, 0.5f, 0.045f);
+            // R1029 (Sword Fight, the rook's roll; 사용자 "상대를 맞추면 빨간 원기둥이 표시가 된다거나 … ai 스러워"): none of the
+            // red marks - no red square, ring, light from the sky or sparks; the column's own hit instead (RrSwordImpact,
+            // PawnRushSkillFx.RookRoll.cs).
+            // R1033: the bishop's 성검 소환 neither - the sword's own blow on the four held (HdStrikeFx, PawnRushSkillFx.HolyDescent.cs).
+            // R1030 ② 다듬기 4: nor the queen's 여왕 강림 (사용자 "내려 찍을 때 빨간 기둥 ai 가 티나는 거 같아") - her own heavy
+            // hit instead (QdHitReal, PawnRushSkillFx.QueenDescent.cs).
+            // R1038: nor the knight's 나이트메어 (사용자 "빨간 빛기둥 ai 스러우니 다른 멋있는 걸로 바꿔주고") - its E4 star, light
+            // and hoof sparks on the head instead (NmSwordStomp, PawnRushSkillFx.NightmareLook.cs).
+            bool rook = RrSword(u) || HdSword(u) || QdSword(u) || NmSword(u);
+            if (!rook)
+            {
+                SquareMark(u, Cell(at), Blood, 0.9f, 0.30f, Blood, 2.4f, null, 0.6f, null, float.IsNaN(floor) ? at.y - t.standHeight : floor);
+                CaptureRing(t, 0.6f);
+            }
+            // R1028 (Sword Fight, the king's wave; 사용자 "빨간 원기둥 빼주고 다른 이펙트 효과를 만들어줘 실사 느낌이"): no red
+            // light from the sky and no red sparks there - his real blow instead (KwSwordImpact, PawnRushSkillFx.KingWalk.cs).
+            bool real = KwSword(u) || rook;
+            if (!real) SkyBeam(at, Blood);
+            if (!rook) UltHitLight(HeadOf(t) + Vector3.up * 1.5f);   // (R1029: its red light too)
+            if (!real) SparkBurst(ChestOf(t), 20, Blood, Vector3.up, 70f, 3f, 9f, 0.5f, 0.045f);
             UltEvalAdd(u, 1.3f);
             float lvl = UltAudience(u, at);
             UltClip(UltClipId.Capture, 0.85f * lvl);
@@ -94,6 +114,7 @@ namespace ChessFight.RagdollLab
                 CheckGlow(t);
                 UltClip(UltClipId.Check, 0.8f * lvl);
             }
+            SwordCaptureSound(u.struck, t.Piece == PieceKind.King, lvl);   // R1028: Sword Fight's own (SwordLook.cs)
         }
 
         // ---------------------------------------------------------------- REVIEW: the judgement (UltHit)
@@ -128,7 +149,7 @@ namespace ChessFight.RagdollLab
                     BoardStamp(at, 6, 0.05f, 2.4f, Teal, 3f, 1.15f, true);   // the board's ignition, 13×13
                     PatternPillars(u, at, piece, 14f, 1f);
                     UltShatter(at, 11f, true);
-                    UltJudgeBeams(u);
+                    if (!KwSword(u) && !HdSword(u) && !QdSword(u) && !NmSword(u)) UltJudgeBeams(u);   // (R1028: not the red pillars on the king's in Sword Fight; R1033 nor the bishop's; R1030 ② 다듬기 4 nor the queen's; R1038 nor the knight's)
                     if (cam != null && Vector3.Distance(cam.transform.position, at) >= 12f) LensStreak(at + Vector3.up * 1.5f);
                     UltPlay(sfxGrade[0], 0.9f * lvl);
                     UltClip(UltClipId.Shimmer, 0.5f * lvl);
@@ -152,6 +173,7 @@ namespace ChessFight.RagdollLab
                     UltClip(UltClipId.Wah, 0.4f * lvl);
                     break;
             }
+            SwordJudgeSound(g, lvl);   // R1028: Sword Fight's own (the ones above are made in code: off there)
             if (good)
             {
                 float d = cam != null ? Vector3.Distance(cam.transform.position, at) : 20f;

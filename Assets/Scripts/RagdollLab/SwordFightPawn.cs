@@ -546,6 +546,7 @@ namespace ChessFight.RagdollLab
             Pawn.Teleport(floor + Vector3.up * (Pawn.standHeight + .02f), facing);
             Pawn.SetNetworkPuppet(!authority);
             Alive = true; Protection = 1.25f; aim = requestedAim = facing;
+            Pawn.DriveHitAgainAfterFall();   // R1028 (사용자 "다시 태어나면 또 맞음"): an ultimate that hit it may hit it again
             hits.Clear(); travel = 0; HitFlash = 0; waitForRelease = false;
             cutWaiting = false; strikeMs = double.NegativeInfinity;   // R808: nothing from before the fall plays now
             ClearRework();   // JY-sword-rework: a fresh piece - the hurt meter empty, no charge (all zero in Classic)
@@ -616,6 +617,7 @@ namespace ChessFight.RagdollLab
             RemoteFlash(flash, frameMs, drawnMs);
             remoteOffset = offset; remoteRotation = rotation;
             if (changed) foreach (var r in Pawn.GetComponentsInChildren<Renderer>(true)) r.enabled = alive;
+            if (changed && alive) Pawn.DriveHitAgainAfterFall();   // R1028: back from a fall on this screen too (Respawn)
         }
 
         // R808, a machine that only sees this fighter: when its own last strike was (the host's clock, ms), and a cut on it

@@ -137,6 +137,7 @@ namespace ChessFight.RagdollLab
         void OnDestroy()
         {
             RagdollPawn.SkillFx -= OnSkillFx;
+            RespawnBlinkClear();   // R1034: no body left switched off
             if (stopping) Time.timeScale = stopResume;
             DestroyDesignA();
             DestroyUlt();
@@ -147,6 +148,7 @@ namespace ChessFight.RagdollLab
             foreach (var s in ghosts.Values) s.Destroy();
             if (root != null) Destroy(root.gameObject);
             DestroyParts();
+            DestroySwordLook();
         }
 
         // ---------------------------------------------------------------- the skills' moments
@@ -156,9 +158,25 @@ namespace ChessFight.RagdollLab
 
         void OnSkillFx(SkillFxEvent e)
         {
+            // R1034: a respawn's guard blinks on the enemies' screens whether the effects are on or not (a rule, not a show).
+            if (e.kind == SkillFxKind.RespawnGuard) { RespawnBlinkBegin(e); return; }
             if (!effects) return;
             stopBy = e.by;
             stopTarget = e.target;
+            // R1036 (Sword Fight): everything this moment makes is its caster's - red on the other side's screens
+            // (PawnRushSkillFx.SwordLook.cs). Pawn Rush: the moment as it is.
+            if (SwordLook && e.by != null)
+            {
+                var own = SwordOwn(e.by);
+                try { SkillFxMoment(e); }
+                finally { SwordOwnEnd(own); }
+                return;
+            }
+            SkillFxMoment(e);
+        }
+
+        void SkillFxMoment(SkillFxEvent e)
+        {
             switch (e.kind)
             {
                 // 10-25: the queen drawn for real (PawnRushSkillFx.Real.cs).
@@ -177,7 +195,9 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.KnightLeap: KnightTakeOff(e); break;
                 case SkillFxKind.RookSlam: RookSlam(e); break;
                 case SkillFxKind.PawnStep: PawnStepStamp(e); break;
-                case SkillFxKind.PawnHit: PrRunHit(e); PawnHit(e); break;   // (the pawn's run writes its shoves as captures first)
+                case SkillFxKind.PawnHit:
+                    if (KwSwordShove(e)) break;   // R1028: the king's walk shoving one aside, in Sword Fight's look
+                    PrRunHit(e); PawnHit(e); break;   // (the pawn's run writes its shoves as captures first)
                 case SkillFxKind.PawnHelp: PawnHelp(e); break;
                 // R146: the king's call (PawnRushSkillFx.KingCall.cs).
                 case SkillFxKind.KingCall: KingCallFx(e); break;
@@ -1293,13 +1313,18 @@ namespace ChessFight.RagdollLab
 
             ShineToon();
             WatchPieces();
+            RespawnBlinkStep();   // R1034: a respawn's guard blinking on the enemies' screens (PawnRushSkillFx.RespawnBlink.cs)
 
             sparks.Step(showDt);
             motes.Step(showDt);
             smoke.Step(showDt);
 
             for (int i = anims.Count - 1; i >= 0; i--)
-                if (!anims[i].Step(DtOf(anims[i].tick), cam)) { anims[i].Destroy(); anims.RemoveAt(i); }
+            {
+                // R1036 (Sword Fight): what an ultimate's effect makes while it steps is its caster's too (SwordLook.cs).
+                bool alive = anims[i].owner != null ? SwordOwnedStep(anims[i], cam) : anims[i].Step(DtOf(anims[i].tick), cam);
+                if (!alive) { anims[i].Destroy(); anims.RemoveAt(i); }
+            }
 
             var gone = new List<Object>();
             foreach (var kv in tileSets)
@@ -1317,6 +1342,8 @@ namespace ChessFight.RagdollLab
             air?.Step(dt);
             arc?.Step(dt, cam);
             UltStep(dt, cam);   // the ultimates' cast: its marks, the grade, the caster's camera (PawnRushSkillFx.Ult.cs)
+
+            SwordLookStep();   // R1028: the other side's Sword Fight prefabs red on this screen (PawnRushSkillFx.SwordLook.cs)
 
             if (shakeLeft > 0f && cam != null)
             {
@@ -1456,6 +1483,9 @@ namespace ChessFight.RagdollLab
             protected float age;
             /// <summary>The clock that steps it (11-22; the game's by default).</summary>
             public UltTick tick;
+            /// <summary>R1036 (Sword Fight only): the piece whose ultimate made it (PawnRushSkillFx.SwordLook.cs, SwordOwn);
+            /// null in Pawn Rush and for what is nobody's.</summary>
+            public RagdollPawn owner;
             /// <summary>False once it is over.</summary>
             public abstract bool Step(float dt, Camera cam);
             public abstract void Destroy();

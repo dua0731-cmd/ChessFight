@@ -825,6 +825,7 @@ namespace ChessFight.RagdollLab
                     case PawnRushSkillIds.RookRoll:
                     case PawnRushSkillIds.QueenDescent:
                     case PawnRushSkillIds.KingWalk:
+                    case PawnRushSkillIds.HolyDescent:
                         use = running ? "궁극기 중 (화면 가운데 아래 안내)" : $"{key} 궁극기 (×{RagdollPawn.Comeback(me.Team):0.#})";
                         break;
                     case PawnRushSkillIds.QueenDrop:

@@ -41,24 +41,15 @@ namespace ChessFight.Network
             // which room the goal is in is never known here. Was "장애물 구간과 미니게임을 지나 작전 회의실의 골에 …".
             "밀치고 붙잡으며 장애물을 넘어, 결승점에 팀 과반이 먼저 서면 승리", "PR", "PawnRush_Round");
 
+        // R1025 (2026-12-08, the user - LOCKED, HANDOFF §4 rule 16): "swordfight" plays the user's fixed Sword Fight
+        // (SwordVariant.Final, SwordVariants.cs): four minutes, more falls wins, Classic's ghost passes from 2:00, Expansion's
+        // hits and charged cut, F and E from the start, Retouch's light ultimate. Ranked as before.
+        // The versions JY-sword-rework added beside it (R1017: "swordfight_retouch" 다듬은 판, "swordfight_expansion" 확장판,
+        // picked on this card) are gone from the lobby: "현재 로비에 있는 소드파이트 기본 다듬은 판 확장판은 지운다". Their keys
+        // are unknown now (Resolve: the default mode), and the card asks for nothing (its size comes with it).
         public static readonly GameModeInfo SwordFight = new GameModeInfo(
             "swordfight", "소드 파이트", "대난투",   // 10-27 (승규 님): was "3 VS 3 · 떨어뜨리고 빼앗기"
-            "상대를 판 밖으로 떨어뜨리면 1점, 먼저 10점", "SF", "SwordFight");   // R640: the steal sentence gone
-
-        // JY-sword-rework (2026-12-05, JY: "기존 게임모드는 그대로 두고 ... 둘다 동시에 만들어서 게임에 넣고 직접 해보며
-        // 피드백"): Sword Fight's two new versions (SwordVariants.cs). Each has its own key, so matchmaking pairs only
-        // parties that picked the same version and the room says which one it plays - but neither has a card of its own:
-        // the lobby's mode screen has four places (R1009), so they are picked on 소드 파이트's card once it is picked, as
-        // 폰 러쉬's size is. They are not in All (the cards); Find, Resolve and Sword know them. A version's matches are
-        // never ranked (SteamMatchLabLink) and are recorded as Sword Fight's.
-        public static readonly GameModeInfo SwordRetouch = new GameModeInfo(
-            "swordfight_retouch", "소드 파이트 · 다듬은 판", "대난투",
-            "3분 동안 더 많이 떨어뜨린 팀이 승리. 맞을수록 멀리 날아가고, 판이 체스를 둬요", "SF", "SwordFight");
-        public static readonly GameModeInfo SwordExpansion = new GameModeInfo(
-            "swordfight_expansion", "소드 파이트 · 확장판", "대난투",
-            "4분 동안 더 많이 떨어뜨린 팀이 승리. 모아 베기와 궁극기, 시간이 갈수록 열리는 스킬", "SF", "SwordFight");
-        // Sword Fight's versions by SwordVariant's number: Classic, Retouch, Expansion.
-        public static readonly GameModeInfo[] SwordVersions = { SwordFight, SwordRetouch, SwordExpansion };
+            "상대를 판 밖으로 떨어뜨리면 1점, 4분 동안 더 많이 떨어뜨린 팀이 승리", "SF", "SwordFight");   // R640: the steal sentence gone
 
         // R1017 (2026-12-07, the user: "따로 빼줘"; JY 12-06: "기존 게임모드는 그대로 놔두고 게임모드 목록에서 이 3개를
         // 추가하는거야"): Pawn Rush's first fun test (PawnRushFunTest, branch JY-pawnrush-fun-test) as a version of 폰 러쉬
@@ -89,50 +80,23 @@ namespace ChessFight.Network
             return -1;
         }
 
-        // R1017: a card's versions (폰 러쉬's or Sword Fight's), null for a card without; a key's place among its card's
-        // versions (-1 for none); and a version's short words on the card's buttons.
-        public static GameModeInfo[] Versions(string key) =>
-            PawnRush(key) ? PawnRushVersions : Sword(key) ? SwordVersions : null;
+        // R1017: a card's versions (폰 러쉬's; R1025: Sword Fight has none any more), null for a card without; a key's place
+        // among its card's versions (-1 for none); and a version's short words on the card's buttons.
+        public static GameModeInfo[] Versions(string key) => PawnRush(key) ? PawnRushVersions : null;
 
-        public static int VersionOf(string key)
-        {
-            int v = PawnRushVersion(key);
-            return v >= 0 ? v : SwordVersion(key);
-        }
+        public static int VersionOf(string key) => PawnRushVersion(key);
 
-        public static string VersionName(string key)
-        {
-            if (PawnRush(key)) return PawnRushFunMode(key) ? "개선판" : "기본";
-            return Sword(key) ? SwordRework.Name(SwordVariantOf(key)) : "";
-        }
+        public static string VersionName(string key) =>
+            PawnRush(key) ? (PawnRushFunMode(key) ? "개선판" : "기본") : "";
 
-        // JY-sword-rework: a mode whose match is Sword Fight, in any version.
-        public static bool Sword(string key) => SwordVersion(key) >= 0;
+        // A mode whose match is Sword Fight (R1025: only "swordfight").
+        public static bool Sword(string key) => string.Equals(key, SwordFight.Key, StringComparison.Ordinal);
 
-        // Which version of Sword Fight a key is (SwordVariant's number), -1 for another mode.
-        public static int SwordVersion(string key)
-        {
-            for (int i = 0; i < SwordVersions.Length; i++)
-                if (string.Equals(SwordVersions[i].Key, key, StringComparison.Ordinal)) return i;
-            return -1;
-        }
+        // R1025 (LOCKED, HANDOFF §4 rule 16): the version a mode's match plays - Sword Fight's is the user's fixed one.
+        public static SwordVariant SwordVariantOf(string key) => Sword(key) ? SwordVariant.Final : SwordVariant.Classic;
 
-        public static SwordVariant SwordVariantOf(string key)
-        {
-            int v = SwordVersion(key);
-            return v == 1 ? SwordVariant.Retouch : v == 2 ? SwordVariant.Expansion : SwordVariant.Classic;
-        }
-
-        // The key of a version of Sword Fight (Classic's for a number out of range).
-        public static string SwordKey(SwordVariant variant)
-        {
-            int v = (int)variant;
-            return SwordVersions[v >= 0 && v < SwordVersions.Length ? v : 0].Key;
-        }
-
-        // The key of the card a mode is picked on: a version of Sword Fight is picked on 소드 파이트's, R1017 a version of
-        // 폰 러쉬 on 폰 러쉬's.
-        public static string CardKey(string key) => Sword(key) ? SwordFight.Key : PawnRush(key) ? KingRush.Key : key;
+        // The key of the card a mode is picked on: R1017 a version of 폰 러쉬 on 폰 러쉬's.
+        public static string CardKey(string key) => PawnRush(key) ? KingRush.Key : key;
 
         // What a fresh party queues for.
         public static GameModeInfo Default => KingRush;
@@ -141,9 +105,7 @@ namespace ChessFight.Network
         public static GameModeInfo Find(string key)
         {
             foreach (var mode in All) if (string.Equals(mode.Key, key, StringComparison.Ordinal)) return mode;
-            int version = SwordVersion(key);
-            if (version >= 0) return SwordVersions[version];
-            version = PawnRushVersion(key);
+            int version = PawnRushVersion(key);
             return version >= 0 ? PawnRushVersions[version] : null;
         }
 

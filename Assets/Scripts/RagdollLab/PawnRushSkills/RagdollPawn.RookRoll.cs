@@ -32,6 +32,62 @@ namespace ChessFight.RagdollLab
         Vector3 rrCenter;
         readonly HashSet<RagdollPawn> rrLifted = new HashSet<RagdollPawn>();
 
+        /// <summary>
+        /// R1029 (사용자 12-08, Sword Fight: "상대 날아가는 게 너무 ai 스러워"): a piece the rolling column runs into is swept off
+        /// its feet as a body instead of being carried upright along a drawn arc (UltThrow) and only then laid down. It goes
+        /// limp at once (floored <paramref name="knock"/> s, counted from when it lies on the floor, as the carried one's was
+        /// from its landing) and every part is given one throw, its own share of one turn: the middle flies a low arc (0.6 m
+        /// + 5 % of the way over where it was) under the world's gravity to 85 % of the way to <paramref name="floor"/> (the
+        /// carried flight's spot; it slides and rolls on a little once down), while the whole body turns legs-first the way it
+        /// is thrown (4.5-6.5 rad/s, the column takes its legs), with a little twist and roll of its own, so no two go the
+        /// same. Where it cannot be floored (a close guard, its king's call) it is carried as before.
+        /// </summary>
+        void RrPinFall(Vector3 floor, Vector3 away, float knock, RagdollPawn by)
+        {
+            if (State != PawnState.Active || Floating || NetworkPuppet) return;
+            if (SkillRunning && by != this) ClearSkills();
+            if (OuterFlying) EndFlight();
+            Knockdown(by != null ? PawnRushSkillBook.Name(by.activeSkill) : "궁극기", knock);
+            if (State != PawnState.Ragdoll)
+            {
+                UltThrow(floor, 0.9f, 6f, knock, by);
+                return;
+            }
+            LetGo(0.3f);
+            ReleaseHolders(0.5f);
+            heldTimer = struggleTimer = escapeProgress = 0f;
+            holder = null;
+            heldCollider = null;
+            float g = Mathf.Max(1f, -Physics.gravity.y);
+            Vector3 from = bodies[0].position, flat = Flat(floor - from);
+            float dist = flat.magnitude * 0.85f;
+            Vector3 way = dist > 0.05f ? flat.normalized : FlatDir(away);
+            float rise = 0.6f + 0.05f * dist;
+            float vy = Mathf.Sqrt(2f * g * rise);
+            float drop = Mathf.Max(0f, from.y + rise - (floor.y + 0.25f));
+            float time = vy / g + Mathf.Sqrt(2f * drop / g);
+            Vector3 v = way * (dist / Mathf.Max(0.25f, time)) + Vector3.up * vy;
+            Vector3 spin = Vector3.Cross(way, Vector3.up) * Random.Range(4.5f, 6.5f) + Vector3.up * Random.Range(-3f, 3f) + way * Random.Range(-1.5f, 1.5f);
+            // One body turning: each part's speed is the middle's plus the turn's at that part (no part pulls on another).
+            Vector3 middle = Vector3.zero;
+            float mass = 0f;
+            foreach (var rb in bodies)
+            {
+                middle += rb.worldCenterOfMass * rb.mass;
+                mass += rb.mass;
+            }
+            middle = mass > 0f ? middle / mass : from;
+            foreach (var rb in bodies)
+            {
+                rb.linearVelocity = v + Vector3.Cross(spin, rb.worldCenterOfMass - middle);
+                rb.angularVelocity = spin;
+            }
+            freeFlight = Mathf.Max(freeFlight, vy / g + 0.2f);
+            airTimer = Mathf.Max(airTimer, 0.2f);
+            Grounded = false;
+            if (by != null && IsEnemyOf(by)) GaugeKnocked(by);
+        }
+
         void UpdateRookRoll(PawnRushSkillParams s, bool press, float dt)
         {
             switch (planPhase)
@@ -204,7 +260,10 @@ namespace ChessFight.RagdollLab
                     // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
                     var to = DriveFloor(e.FeetPoint + away * s.rrThrow, 5f, 15f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.rrThrow : e.FeetPoint);
                     Fx(SkillFxKind.UltStrike, e, p, away, driveHit.Count, rrSpeed);
-                    e.UltThrow(to, 0.9f, 6f, s.rrKnock, this);
+                    // R1029 (Sword Fight only: ultOffEdge is set by its RushParams alone): knocked off its feet as a body,
+                    // not carried upright on an arc.
+                    if (s.ultOffEdge) e.RrPinFall(to, away, s.rrKnock, this);
+                    else e.UltThrow(to, 0.9f, 6f, s.rrKnock, this);
                     e.LastSkillHit = $"룩앤롤: 볼링 핀처럼 {s.rrThrow:0} m";
                     FeelHit(e, p, planDir, FeelHard, driveHit.Count, true);
                     if (Time.time - rrStrikeAt > s.rrStrikeWindow) rrStrikeRun = 0;

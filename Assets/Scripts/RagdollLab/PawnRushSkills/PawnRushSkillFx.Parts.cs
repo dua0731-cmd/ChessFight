@@ -329,6 +329,9 @@ namespace ChessFight.RagdollLab
             public readonly ParticleSystem ps;
             readonly ParticleSystemRenderer renderer;
             ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+            /// <summary>R1036 (Sword Fight only): while on, what is emitted is the other side's ultimate - its tint in red,
+            /// brightness kept (PawnRushSkillFx.SwordLook.cs, SwordOwn). The smoke's never is: dust is dust.</summary>
+            public bool foeRed;
 
             public Emitter(Transform parent, string name, Material material, bool stretch, float gravity, float drag, bool collide, float noise, float[] fade, float[] size)
             {
@@ -407,7 +410,7 @@ namespace ChessFight.RagdollLab
                 emit.velocity = velocity;
                 emit.startSize = size;
                 emit.startLifetime = life;
-                emit.startColor = tint;
+                emit.startColor = foeRed ? (Color32)SkillTeamTint.Red(tint) : tint;
                 emit.rotation = Random.Range(0f, 360f);
                 emit.angularVelocity = spin;
                 ps.Emit(emit, 1);

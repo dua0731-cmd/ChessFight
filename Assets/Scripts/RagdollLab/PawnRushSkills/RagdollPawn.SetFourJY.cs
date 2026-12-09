@@ -198,6 +198,7 @@ namespace ChessFight.RagdollLab
                 float angle = Vector3.SignedAngle(face, f, Vector3.up);
                 float a = Mathf.Abs(angle);
                 if (a < s.jyDiagInner || a > s.jyDiagOuter) continue;
+                if (!InSight4(o)) continue;   // R1034 (skill priority §4-2): one behind a wall is no target (its cell stays dark)
                 if (angle < 0f && dist < bestL)
                 {
                     bestL = dist;
@@ -219,15 +220,17 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 d = Flat(t.bodies[0].position - bodies[0].position);
                 if (d.sqrMagnitude > 0.01f) skillDir = d.normalized;
-                if (d.magnitude < 1.3f || JyTouches(t, Physics.OverlapSphereNonAlloc(Chest + skillDir * 0.35f, s.pawnHitRadius + 0.15f, skillOverlap, ~0, QueryTriggerInteraction.Ignore))
-                    || (dashLeft <= dt && d.magnitude < 1.9f))
+                if ((d.magnitude < 1.3f || JyTouches(t, Physics.OverlapSphereNonAlloc(Chest + skillDir * 0.35f, s.pawnHitRadius + 0.15f, skillOverlap, ~0, QueryTriggerInteraction.Ignore))
+                    || (dashLeft <= dt && d.magnitude < 1.9f)) && InSight4(t))   // R1034 (§4-2): not through a thin wall
                 {
                     // The headbutt: it flies a little and falls (physics, no hindrance).
                     Vector3 contact = Vector3.Lerp(bodies[(int)BodyId.Head].position, t.bodies[(int)BodyId.Head].position, 0.5f);
                     if (!FunDiagHit(t))   // (12-05 fun test: up 1.5 m, 2 m to its side, spinning - RagdollPawn.FunNumbers.cs)
                     {
                         SkillHit(t, Throw4(skillDir, 1), true, "대각선 공격");
-                        t.Launch(Throw4(skillDir, 1) * 0.6f);   // (STAGING_REVIEW 3.1: only the light 2 m - the lunge's bump added more)
+                        // (STAGING_REVIEW 3.1: only the light 2 m - the lunge's bump added more.) R1034: only after a real hit
+                        // (B3), and as far as a push for a hindered one (D9: 쪼꼬미 twice).
+                        if (skillHitFloored) t.Launch(t.CcThrow4(Throw4(skillDir, 1) * 0.6f));
                     }
                     Fx(SkillFxKind.JyStep, t, contact, skillDir, 2);
                     FeelHit(t, contact, skillDir, FeelHard);
@@ -290,7 +293,7 @@ namespace ChessFight.RagdollLab
                     planTime += dt;
                     planDir = AimFlat();
                     JyRopeAimLanding(s);
-                    if (State != PawnState.Active || Climbing || Floating)
+                    if (State != PawnState.Active || Climbing || Floating || HoldBreaks4)   // (R1034 §4-6: flat or bound drops it too)
                     {
                         JyRopeAway(false);
                         break;
@@ -330,9 +333,8 @@ namespace ChessFight.RagdollLab
         /// <summary>Put back (the key again, or knocked over while holding it): no cooldown, nothing thrown.</summary>
         void JyRopeAway(bool tell)
         {
-            Fx(SkillFxKind.JyRope, null, Chest, FlatDir(facing), 1);
             jyRopeSwinging = false;
-            EndPlanSkill();
+            EndPlanSkill();   // (it puts the rope away on every screen: JyCutShort4, R1034)
             SkillDetail = tell ? "밧줄을 넣었어요" : "밧줄을 놓쳤어요";
         }
 
@@ -398,14 +400,14 @@ namespace ChessFight.RagdollLab
             float len = step.magnitude;
             // An enemy within the catch of the knot's way is caught (2026-11-27: a wide catch, the pieces' alone); the floor and
             // the walls meet the knot itself (but the floor not for the first moment out of the hand).
-            if (len > 1e-4f && JyRopeCatchSweep(jyKnotPos, step / len, len, s.jyRopeCatch, out var caught, out var caughtAt))
+            if (len > 1e-4f && JyRopeCatchSweep(jyKnotPos, step / len, len, s.jyRopeCatch, out var caught, out var caughtAt, true))
             {
                 JyRopeCatch(s, caught, caughtAt);
                 return;
             }
             if (len > 1e-4f && S3Sweep(jyKnotPos, step / len, len, s.jyRopeKnot, jyRopeFlight < 0.12f ? 1f : 0f, out var at, out var piece))
             {
-                if (piece != null && UltFoe(piece)) JyRopeCatch(s, piece, at);
+                if (piece != null && UltFoe(piece) && piece.RopeCatchable4) JyRopeCatch(s, piece, at);   // (R1034 §4-3: one rope)
                 else JyRopeMiss(at);
                 return;
             }
@@ -415,8 +417,9 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>The nearest enemy whose body comes within <paramref name="r"/> of the knot's way this step (the walls and
-        /// the floor do not count here).</summary>
-        bool JyRopeCatchSweep(Vector3 p, Vector3 dir, float len, float r, out RagdollPawn caught, out Vector3 at)
+        /// the floor do not count here). R1034 (skill priority): not one with something solid between it and the knot's way
+        /// (§4-2); a <paramref name="rope"/>'s not one frozen, lifted or on a rope already (§4-3).</summary>
+        bool JyRopeCatchSweep(Vector3 p, Vector3 dir, float len, float r, out RagdollPawn caught, out Vector3 at, bool rope = false)
         {
             caught = null;
             at = p;
@@ -424,11 +427,13 @@ namespace ChessFight.RagdollLab
             foreach (var o in All)
             {
                 if (o == null || !UltFoe(o) || o.SkillUntargetable || o.State != PawnState.Active) continue;
+                if (rope && !o.RopeCatchable4) continue;
                 Vector3 c = o.Chest;
                 float t = Mathf.Clamp(Vector3.Dot(c - p, dir), 0f, len);
                 Vector3 near = p + dir * t;
                 float d = (c - near).magnitude;
                 if (d > r || t >= best) continue;
+                if (!InSight4(near, o)) continue;
                 best = t;
                 caught = o;
                 at = near;
@@ -465,16 +470,19 @@ namespace ChessFight.RagdollLab
         void JyRopePullStep(PawnRushSkillParams s, float dt)
         {
             var e = planTarget;
-            if (e == null || e.SkillUntargetable || e.Floating || e.CurrentCc == Cc4.Frozen)
+            // R1034 (skill priority §4-3): a guard, the water, a strongman's lift or a flight from a hit takes it off the rope;
+            // frozen (above) or bound (below) it stays on the rope and is not dragged meanwhile.
+            if (e == null || e.SkillUntargetable || e.Floating || e.LiftedBy4 != null || e.HitFlying4)
             {
                 JyRopeMiss(e != null ? e.Chest : Chest);
                 return;
             }
+            bool frozen = e.CurrentCc == Cc4.Frozen;
             Vector3 me = bodies[0].position, there = e.bodies[0].position, flat = Flat(there - me);
             float dist = flat.magnitude;
             Vector3 toMe = dist > 0.01f ? -flat / dist : -FlatDir(facing);
             planPoint = e.Chest;
-            if (dist <= s.jyRopeChop)
+            if (dist <= s.jyRopeChop && !frozen)
             {
                 // The chop, by itself: the neck, flat out.
                 Vector3 neck = e.bodies[(int)BodyId.Head].position;
@@ -488,17 +496,22 @@ namespace ChessFight.RagdollLab
                 SkillDetail = $"뒷목 탁! → {e.DisplayName}";
                 return;
             }
-            if (e.State == PawnState.Active)
+            if (e.State == PawnState.Active && !frozen && !e.Bound4)
             {
                 Vector3 own = Flat(e.bodies[0].linearVelocity);
                 float inward = Vector3.Dot(own, toMe);
                 if (inward < s.jyRopePull) e.AddVelocity(toMe * (s.jyRopePull - inward));
                 e.Face(-toMe);   // (dragged in back first: its neck to the pawn)
             }
-            // The recoil keeps the pawn going toward it: its own run and jyRopeLunge more.
-            Vector3 mine = Flat(bodies[0].linearVelocity) - carryVel;
-            float onward = Vector3.Dot(mine, -toMe), want = Mathf.Max(TopSpeed * 0.5f, 0f) + s.jyRopeLunge;
-            if (onward < want) AddVelocity(-toMe * (want - onward));
+            // The recoil keeps the pawn going toward it: its own run and jyRopeLunge more. R1034 (§4-3, "이미 걸려 있던 밧줄은
+            // 남되 당기지 않는다"): not while it is frozen - the rope pulls neither end. (Seen in the skill test scene, 12-09:
+            // pulled on, the pawn ran into the piece nothing moves for the rest of the second and was flung 8 m off it.)
+            if (!frozen)
+            {
+                Vector3 mine = Flat(bodies[0].linearVelocity) - carryVel;
+                float onward = Vector3.Dot(mine, -toMe), want = Mathf.Max(TopSpeed * 0.5f, 0f) + s.jyRopeLunge;
+                if (onward < want) AddVelocity(-toMe * (want - onward));
+            }
             if (planTime >= s.jyRopeTime) JyRopeMiss(there);
         }
 
@@ -615,6 +628,15 @@ namespace ChessFight.RagdollLab
             if (flat.magnitude > s.jyMarkRange) aim = jyJumpFrom + flat.normalized * s.jyMarkRange + Vector3.up * (aim.y - jyJumpFrom.y);
             float top = jyJumpFrom.y + s.jyMarkAbove + 0.5f, bottom = jyJumpFrom.y - s.jyMarkBelow;
             if (!SolidRay(new Vector3(aim.x, top, aim.z), Vector3.down, top - bottom, out var hit)) return false;
+            // R1034 (skill priority §4-7, "편자 표시 · 웅덩이도 벽 위에 안 생긴다"): never on a rook wall's top - brought
+            // back toward the knight a quarter metre at a time, to the floor before the wall's face.
+            Vector3 back = FlatDir(jyJumpFrom - aim, Vector3.zero);
+            for (int i = 0; OnWall4(hit.point); i++)
+            {
+                aim += back * 0.25f;
+                if (i >= 60 || Flat(aim - jyJumpFrom).magnitude < 0.3f) return false;
+                if (!SolidRay(new Vector3(aim.x, top, aim.z), Vector3.down, top - bottom, out hit)) return false;
+            }
             if (hit.normal.y < s.jyFloorNormal || hit.point.y > jyJumpFrom.y + s.jyMarkAbove) return false;
             if (JyDeadly(hit.point)) return false;
             spot = hit.point;

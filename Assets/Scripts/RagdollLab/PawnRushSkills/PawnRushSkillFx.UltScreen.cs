@@ -63,7 +63,7 @@ namespace ChessFight.RagdollLab
             u.title = u.Fork ? "패밀리 포크" : u.Tour ? "나이트 투어" : u.Driven ? DriveTitle(u.skill) : PawnRushSkillBook.Name(u.skill);
             u.nota = u.Fork ? "Nf7+!!" : u.Tour ? "Nf5-d6-e8!!" : u.Driven ? DriveNota(u.skill) : "!!";
             UltAudioBuild();
-            if (ultLoop != null && sfxCrackle != null)
+            if (!SwordLook && ultLoop != null && sfxCrackle != null)   // R1028: not in Sword Fight (made in code)
             {
                 ultLoop.Stop();
                 ultLoop.clip = sfxCrackle;
@@ -154,7 +154,7 @@ namespace ChessFight.RagdollLab
             musicLevel = Mathf.MoveTowards(musicLevel, duck, realDt / 0.08f);
             ChessFight.Game.MusicDuck.Level = musicLevel;
             if (ultLoop != null && ultLoop.isPlaying) ultLoop.volume = 0.35f * ChessFight.Game.GameSettings.Effects * kv;
-            UltPipStep(face);
+            UltPipStep(SwordHud ? null : face);   // R1039: no banner, so no face camera in Sword Fight
 #if CF_URP
             UltGradeBuild();
             if (gradeVolume == null) return;
@@ -171,6 +171,11 @@ namespace ChessFight.RagdollLab
             // The grey world: a little darker (the darkness is the lights', so the neon is not pushed into the bloom) and
             // harder, a cool tint, the colour drained - past half, the neon curve keeps teal and red only. No washes: the
             // hard moments are the impact frames' (PawnRushSkillFx.Impact.cs).
+            if (SwordLook)
+            {
+                SwordNight(kv, caster);   // R1028: a real night, no neon curve (PawnRushSkillFx.SwordLook.cs)
+                return;
+            }
             neonVolume.weight = kv > 0.5f ? 1f : 0f;
             ultAdjust.postExposure.value = baseExposure - 0.10f * kv;
             ultAdjust.contrast.value = Mathf.Clamp(baseContrast + 18f * kv, -100f, 100f);
@@ -308,16 +313,21 @@ namespace ChessFight.RagdollLab
                     RenderSettings.fogMode = FogMode.ExponentialSquared;
                 }
             }
-            foreach (var (light, intensity, sun) in dimLights) if (light != null) light.intensity = intensity * (1f - (sun ? 0.62f : 0.70f) * kv);
-            float keep = 1f - 0.55f * kv;
+            // R1028 (Sword Fight): deeper - the sun to 22 %, the rest to 25 %, ambient to 35 %, the fog a cold blue-black - so
+            // the caster's warm light is what the eye goes to.
+            bool sword = SwordLook;
+            foreach (var (light, intensity, sun) in dimLights)
+                if (light != null) light.intensity = intensity * (1f - (sword ? (sun ? 0.78f : 0.75f) : (sun ? 0.62f : 0.70f)) * kv);
+            float keep = 1f - (sword ? 0.65f : 0.55f) * kv;
             RenderSettings.ambientIntensity = dimAmbient * keep;
             RenderSettings.reflectionIntensity = dimReflection * keep;
             RenderSettings.ambientLight = dimAmbientLight * keep;
             RenderSettings.ambientSkyColor = dimSky * keep;
             RenderSettings.ambientEquatorColor = dimEquator * keep;
             RenderSettings.ambientGroundColor = dimGround * keep;
-            RenderSettings.fogColor = Color.Lerp(dimFog, new Color(0.07f, 0.075f, 0.085f), 0.6f * kv);
-            if (dimFogAdded) RenderSettings.fogDensity = 0.006f * kv;
+            RenderSettings.fogColor = sword ? Color.Lerp(dimFog, new Color(0.025f, 0.03f, 0.045f), 0.75f * kv)
+                : Color.Lerp(dimFog, new Color(0.07f, 0.075f, 0.085f), 0.6f * kv);
+            if (dimFogAdded) RenderSettings.fogDensity = (sword ? 0.012f : 0.006f) * kv;
             RenderSettings.ambientProbe = dimProbe * keep;
         }
 
@@ -335,12 +345,20 @@ namespace ChessFight.RagdollLab
             float motion = ChessFight.Game.GameSettings.ShakeScale, fov = 0f, back = 0f, up = 0f, roll = 0f;
             UltSlowCamera(u, ref fov, ref back, ref up, ref roll);
             // The nightmare's leaps: a little further back and higher while it flies (eased in and out), to see where it lands.
-            bool wide = u.Playing && (u.skill == PawnRushSkillIds.Nightmare && (u.by.PlanNote & RagdollPawn.NmFlying) != 0 || u.skill == PawnRushSkillIds.RookRoll || u.skill == PawnRushSkillIds.QueenDescent);
+            bool wide = u.Playing && (u.skill == PawnRushSkillIds.Nightmare && (u.by.PlanNote & RagdollPawn.NmFlying) != 0 || u.skill == PawnRushSkillIds.RookRoll || u.skill == PawnRushSkillIds.QueenDescent
+                || u.skill == PawnRushSkillIds.HolyDescent);
             u.camK = Mathf.MoveTowards(u.camK, wide ? 1f : 0f, realDt / 0.35f);
             float wk = Smooth01(u.camK);
             back += 2.2f * wk;
             up += 1f * wk;
             fov += 5f * wk;
+            // R1033: the bishop's holy sword is tall - further back and higher still, to take in the gate and the sword.
+            if (u.skill == PawnRushSkillIds.HolyDescent)
+            {
+                back += 2.6f * wk;
+                up += 2.2f * wk;
+                fov += 4f * wk;
+            }
             if (u.Fork && u.Playing)
             {
                 float air = Smooth01((Clock - u.t0) / 0.4f);
@@ -371,6 +389,15 @@ namespace ChessFight.RagdollLab
                 back += (giant - 1f) * 1.2f;
                 up += (giant - 1f) * 0.55f;
                 fov += Mathf.Min(8f, (giant - 1f) * 2f);
+            }
+            // R1033 ② 다듬기: the bishop's holy sword is a giant (5.5 squares) - while it comes, back and up past the limits to
+            // take it in, as a giant's pull-back.
+            if (u.skill == PawnRushSkillIds.HolyDescent)
+            {
+                float hk = HdCamK(u);
+                back += 3.5f * hk;
+                up += 2.5f * hk;
+                fov += 6f * hk;
             }
             var t = cam.transform;
             Vector3 pos = t.position;
@@ -501,6 +528,24 @@ namespace ChessFight.RagdollLab
             if (!effects || Event.current.type != EventType.Repaint) return;
             SupportGuiFrame();   // the support slot's words, with or without an ultimate (PawnRushSkillFx.Support.cs)
             if (ults.Count == 0) return;
+            // R1039: Sword Fight's match draws the ultimates in its own glass (SwordHud, PawnRushSkillFx.SwordLook.cs) -
+            // none of the banner, the hints, the eval bar or the move card here; the impact frames' speed lines stay (they are
+            // the picture), and since R1039 이어서 the English call and the !! / grade badges in the HUD's gold (SwordLook.cs).
+            if (SwordHud)
+            {
+                // R1039 이어서: the caster's call, in English (PawnRushSkillFx.SwordLook.cs)
+                float sui = Screen.height / 720f;
+                var sMatrix = GUI.matrix;
+                var sColor = GUI.color;
+                GUI.matrix = Matrix4x4.Scale(new Vector3(sui, sui, 1f));
+                SwordCallGui(Screen.width / sui);
+                GUI.matrix = Matrix4x4.identity;
+                SwordBadgesGui(Screen.width / sui);   // R1039 이어서: the !! and the grades (in pixels, as DrawBadge's)
+                GUI.matrix = sMatrix;
+                GUI.color = sColor;
+                UltImpactGui();
+                return;
+            }
             UltStyles();
             float ui = Screen.height / 720f, vw = Screen.width / ui;
             var keepMatrix = GUI.matrix;
@@ -526,7 +571,7 @@ namespace ChessFight.RagdollLab
             if (p.HasSkill(PawnRushSkillIds.FamilyFork) || p.HasSkill(PawnRushSkillIds.KnightTour)) return true;
             for (int id = PawnRushSkillIds.PromotionRun; id <= PawnRushSkillIds.KingWalk; id++)
                 if (PawnRushSkillIds.Driven(id) && p.HasSkill(id)) return true;
-            return false;
+            return p.HasSkill(PawnRushSkillIds.HolyDescent);   // (R1033)
         }
 
         /// <summary>A driven ultimate's line for the other team's banner.</summary>
@@ -538,6 +583,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.RookRoll => "곧은 길에서 비켜요!",
             PawnRushSkillIds.QueenDescent => "그림자를 보면 흩어져요!",
             PawnRushSkillIds.KingWalk => "행렬을 끊어요!",
+            PawnRushSkillIds.HolyDescent => "성검이 내려와요!",
             _ => "조심해요!",
         };
 
@@ -759,6 +805,7 @@ namespace ChessFight.RagdollLab
         void UltPlay(AudioClip clip, float level, float delay = 0f, float pitch = 1f)
         {
             if (clip == null || ultAudio == null) return;
+            if (SwordLook && !SwordKeepsSound(clip)) return;   // R1028: no code-made sound in Sword Fight (SwordLook.cs)
             pitch *= UltSfxPitch;
             float v = Mathf.Clamp01(level * ChessFight.Game.GameSettings.Effects);
             UltSoundPlayed?.Invoke(clip, v, pitch, delay);

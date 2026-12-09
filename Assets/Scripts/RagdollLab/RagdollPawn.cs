@@ -3400,8 +3400,11 @@ namespace ChessFight.RagdollLab
             // A Pawn Rush skill moving a pawn into others decides what that contact does (a push or a
             // knockdown by its own rules); a wall ends a dash without flooring the dasher.
             if (other != null && (SkillShielded || other.SkillShielded)) return;
+            if (other != null && (NmStomped(other) || other.NmStomped(this))) return;   // R1038: the knight and a piece its 나이트메어 stomped
             if (other == null && dashing && Mathf.Abs(normal.y) < 0.6f) return;
             if (other == null && SkillLandingSafe && normal.y > 0.6f) return;   // landing from a skill (10-11)
+            if (other == null && qdFlying) return;   // R1030 ② 다듬기 5: the queen's 여왕 강림 flight is placed, not thrown (a wall, a ledge)
+            if (other == null && NmCarried) return;   // R1038: so are the knight's 나이트메어 leap and its stand on a head
             if (Diving && other != null)
             {
                 // Slide tackle. A diver is already on the floor, so it is never knocked down by the
@@ -3429,6 +3432,9 @@ namespace ChessFight.RagdollLab
             // a ledge left the pawn loose for half a second as it stood up there. Only a pawn can hit a
             // climber (and a hazard, above).
             if (Climbing && other == null) return;
+            // R1038 ② (Sword Fight): a piece under the knight's 나이트메어 - the knight coming down on it, standing on its flat
+            // head - is pressed into the floor, not floored by it; it is thrown off when its squash ends (RagdollPawn.Nightmare.cs).
+            if (NmPressed && (other == null || other.NmPressed)) return;
             if (impact >= p.knockdownImpulseThreshold)
             {
                 Knockdown(other != null ? "캐릭터 충돌" : "충격·낙하");

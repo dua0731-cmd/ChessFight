@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>궁극기 공통 소리 시안</title>
+<meta name="claude:search" content="A listening page for sound effect takes of a game's ultimate ability: a dark night stage with a warm light shaft over a chess king silhouette darkens in four steps while the picked takes play together on the game's timeline. Five sounds (blast, night drop, aura loop, pressure pulse, night lifting) with four takes each, every take playable at the same loudness. Sound design review, SFX shortlist, audio pick sheet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* VOICE: ominous, hushed, a game's ultimate falling over the arena.
+   IDEA: the match's own night - the arena under the ultimate, with the sounds laid on the game's timeline.
+   PICTURE: the stage (a chess king in a warm shaft on a checkered floor) that darkens in four drops as the takes play.
+   COLOUR and TYPE: night ink #07090f, cold steel #9fb0c8, ember #ff8a2a and gold shaft #ffd58a; Black Han Sans + Noto Sans KR.
+   LAYOUT: sticky stage and the one big play button on top, then one card per sound with its four takes. */
+:root{color-scheme:dark;--bg:#07090f;--card:#0f131d;--line:#222a3a;--ink:#e8edf6;--soft:#9fb0c8;--gold:#ffd58a;--ember:#ff8a2a;
+  --display:"Black Han Sans","Noto Sans KR",sans-serif;--body:"Noto Sans KR","Malgun Gothic",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:20px max(4vw,14px) 56px;display:flex;flex-direction:column;gap:20px}
+h1{font:400 clamp(28px,4.4vw,40px)/1.05 var(--display);margin:0;color:var(--gold);text-wrap:balance}
+h2{font:400 22px/1.1 var(--display);margin:0;color:var(--ink)}
+p{margin:0;max-width:68ch;color:var(--soft)}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:8px;display:flex;flex-direction:column;gap:10px}
+.stage{position:relative;height:clamp(200px,34vw,300px);border:1px solid var(--line);overflow:hidden;
+  background:radial-gradient(70% 90% at 50% 20%,#2c3446,#121722 70%)}
+.stage svg,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.night{position:absolute;inset:0;background:radial-gradient(55% 70% at 50% 55%,rgba(4,6,14,.55),rgba(2,3,8,.98));opacity:0;pointer-events:none}
+.ring{position:absolute;left:50%;top:82%;width:40px;height:12px;margin:-6px 0 0 -20px;border:2px solid rgba(220,200,170,.6);border-radius:50%;opacity:0}
+.ring.go{animation:ring .9s ease-out}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(9);opacity:0}}
+.clock{position:absolute;left:12px;bottom:8px;font-size:13px;color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:700 15px var(--body);color:var(--ink);background:#1a2130;border:1px solid #33405a;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.big{background:var(--ember);border-color:var(--ember);color:#1a0d02;font-size:17px;padding:0 22px}
+.mix{color:var(--soft);font-size:14px}.mix b{color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tag{font:400 22px var(--display);color:var(--ember)}.en{color:var(--soft);font-size:13px}
+.takes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.take{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;text-align:left}
+.take small{font-weight:400;font-size:13px;color:var(--soft)}
+.take[aria-pressed=true]{border-color:var(--gold);background:#2a2516;color:var(--gold)}
+.take.on{box-shadow:inset 0 -3px 0 var(--ember)}
+.foot{font-size:13px;color:var(--soft)}
+.rnd{font-size:13px;font-weight:700;color:var(--gold);margin-top:2px}
+@media(max-width:600px){.takes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.ring.go{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>궁극기 공통 소리 — 밤 · 오라 시안</h1>
+  <p>모든 기물의 궁극기에 똑같이 깔리는 다섯 소리입니다. 소리마다 위 줄이 '팡' 터지게 다시 뽑은 2차, 아래 줄이 처음 뽑은 1차입니다. 시안 칸을 누르면 그 소리를 듣고, 그 시안이 조립에 들어갑니다. 큰 버튼은 고른 시안들을 게임과 같은 시간표로 한꺼번에 틀어 줍니다 (모든 시안은 같은 최대 크기로 맞춰 재생).</p>
+  <div class="top">
+    <div class="stage" id="stage">
+      <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <pattern id="chk" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#3a3f4c"/><rect width="40" height="40" fill="#6b6f7a"/><rect x="40" y="40" width="40" height="40" fill="#6b6f7a"/></pattern>
+          <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58a" stop-opacity=".0"/><stop offset=".35" stop-color="#ffd58a" stop-opacity=".35"/><stop offset="1" stop-color="#ffb35a" stop-opacity=".55"/></linearGradient>
+          <radialGradient id="pool"><stop offset="0" stop-color="#ffcf80" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient>
+        </defs>
+        <g transform="translate(400 210) scale(1 .32) rotate(45)"><rect x="-520" y="-520" width="1040" height="1040" fill="url(#chk)" opacity=".55"/></g>
+        <g id="lit" opacity="0">
+          <polygon points="370,0 430,0 500,250 300,250" fill="url(#shaft)"/>
+          <ellipse cx="400" cy="250" rx="120" ry="26" fill="url(#pool)"/>
+        </g>
+        <ellipse cx="400" cy="252" rx="46" ry="9" fill="#000" opacity=".5"/>
+        <g id="king" fill="#1b1f29" stroke="#ffcf80" stroke-width="0">
+          <path d="M392 120h16v10h10v12h-10v8h-16v-8h-10v-12h10z"/>
+          <path d="M380 156h40l-6 40 14 36h-56l14-36z"/>
+          <rect x="370" y="232" width="60" height="16" rx="3"/>
+        </g>
+      </svg>
+      <canvas id="motes"></canvas>
+      <div class="night" id="night"></div>
+      <div class="ring" id="ring"></div>
+      <div class="clock" id="clock">대기 중</div>
+    </div>
+    <div class="bar">
+      <button class="big" id="all">궁극기 한 번 듣기</button>
+      <button class="big" id="king">킹 워크 한 번 듣기</button>
+      <button id="stop">멈춤</button>
+      <span class="mix" id="mix"></span>
+    </div>
+  </div>
+  <div id="cards" style="display:flex;flex-direction:column;gap:14px"></div>
+  <p class="foot">조립 시간표: 0초 시전 폭발 + 칸이 퍼지며 칠해짐(적 칸 찍힘 0.20 · 0.27 · 0.41 · 0.48초) + 밤 1칸 · 0.27 · 0.54 · 0.9초 밤 2~4칸 (칸마다 음이 올라감, 통째로 시안은 0초에 한 번) · 0.3초부터 오라 바탕이 깔리고 1.1초마다 압력파 · 6초에 궁극기가 끝나 오라가 0.8초에 걸쳐 사라지고 밤이 걷히는 소리 + 바닥 칸들이 떠오름 + 판정 !! · 8.25초에 칸들이 제자리로. 0.7초 !! 도장, 2.0 · 2.6 · 3.2초 적 잡기(마지막은 킹이라 체크까지). 실제 궁극기 길이는 기물마다 다릅니다. 킹 워크 한 번 듣기: 0초 홀로그램 거인 · 0.8 · 2.0 · 2.6초 같은 편이 끌려와 0.6초 뒤 합류(음 올라감) · 1.9초부터 0.5초마다 행진 · 3.4초 과반 · 4.4초 한 명 떨어짐 · 5.0초 적을 밀침 · 6.0초 충격파 모으기 → 6.4초 발사 → 적 둘이 맞아 날아감. 일레븐랩스 흐름 "R1028 소드 파이트 궁극기 공통 소리 시안 (밤·오라)".</p>
+</div>
+<script>
+{
+const DATA=/*DATA*/[];
+const KEY='ultsfx-common-pick4';
+const pick={};for(const c of DATA)pick[c.key]=c.takes[0].id;
+const PICKED={P:"P_2",Q:"Q_2",WG:"WG_2"};for(const k in PICKED)if(DATA.some(c=>c.key===k&&c.takes.some(t=>t.id===PICKED[k])))pick[k]=PICKED[k];   // (in the game since ⑧)
+const SHORT={};for(const c of DATA)for(const t of c.takes)SHORT[t.id]=t.short;const label=id=>SHORT[id]||id;
+try{Object.assign(pick,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+for(const c of DATA)if(!c.takes.some(t=>t.id===pick[c.key]))pick[c.key]=c.takes[0].id;   // (a saved pick from a row taken off the page)
+const LEVEL={D:1,P:.7,Q:.55,A:.8,B:.42,C:.5,E:.7,U:.6,V:.6,H:.8,I:.75,J:.7,L:.6,K:.6,M:.7,N:.75};
+const CAP_AT=[2.0,2.6,3.2];
+const MARK_AT=[.20,.27,.41,.48];
+const DROP_AT=[0,.27,.54,.9],DROP_TO=[.25,.45,.65,1],DROP_RATE=[1,1.12,1.26,1.41],SHOW=6,SETTLE=2.25;
+let ac=null,master=null;const buf={};let live=[],timers=[],t0=-1,raf=0,running=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function render(){
+  $('cards').innerHTML=DATA.map(c=>`<section class="card"><div class="head"><span class="tag">${esc(c.key)}</span><h2>${esc(c.ko)}</h2><span class="en">${esc(c.name)}</span></div>
+  <p>${esc(c.note)}</p>${[...new Set(c.takes.map(t=>t.row))].map(r=>{const ts=c.takes.filter(t=>t.row===r);return ts.length?`<div class="rnd">${esc(r)}</div><div class="takes">${ts.map(t=>`<button class="take" data-k="${esc(c.key)}" data-id="${esc(t.id)}" aria-pressed="${pick[c.key]===t.id}">시안 ${t.n}<small id="m_${esc(t.id)}">&nbsp;</small></button>`).join('')}</div>`:''}).join('')}</section>`).join('');
+  mix();
+}
+function mix(){$('mix').innerHTML='지금 조립: '+DATA.filter(c=>c.key!=='O').map(c=>`<b>${esc(c.key)} ${esc(label(pick[c.key]))}</b>`).join(' · ')}
+async function ensure(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}if(ac.state==='suspended')await ac.resume()}
+async function load(k,id){
+  if(buf[id])return buf[id];
+  const t=DATA.find(c=>c.key===k).takes.find(t=>t.id===id);
+  const bin=Uint8Array.from(atob(t.src.split(',')[1]),ch=>ch.charCodeAt(0));
+  const ab=await ac.decodeAudioData(bin.buffer);let pk=0;
+  for(let ch=0;ch<ab.numberOfChannels;ch++){const d=ab.getChannelData(ch);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}}
+  buf[id]={ab,norm:.708/Math.max(pk,1e-4)};
+  const m=$('m_'+id);if(m)m.textContent=ab.duration.toFixed(2)+'초 · 원래 '+(20*Math.log10(Math.max(pk,1e-6))).toFixed(1)+' dB';
+  return buf[id];
+}
+function voice(b,at,level,rate=1,loop=false,fadeIn=0){
+  const s=ac.createBufferSource();s.buffer=b.ab;s.playbackRate.value=rate;s.loop=loop;
+  const g=ac.createGain(),v=b.norm*level;
+  if(fadeIn>0){g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+fadeIn)}else g.gain.setValueAtTime(v,at);
+  s.connect(g).connect(master);s.start(at);live.push(s);return{s,g,v};
+}
+function stopAll(){
+  for(const s of live){try{s.stop()}catch(e){}}live=[];for(const t of timers)clearTimeout(t);timers=[];
+  t0=-1;running=null;cancelAnimationFrame(raf);paint(0,false);$('clock').textContent='대기 중';
+  document.querySelectorAll('.take.on').forEach(b=>b.classList.remove('on'));
+}
+const sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+function nightAt(t){let k=0;for(let i=0;i<4;i++){if(t<DROP_AT[i])break;const f=i?DROP_TO[i-1]:0;k=f+(DROP_TO[i]-f)*Math.min(1,(t-DROP_AT[i])/.04)}return k*(1-sm((t-SHOW)/1.5))}
+
+// The stage: night overlay, the warm shaft, embers off the king while the aura plays.
+const cv=$('motes'),cx=cv.getContext('2d');let motes=[],last=0;
+function paint(k,aura){
+  $('night').style.opacity=(k*.82).toFixed(3);$('lit').setAttribute('opacity',k.toFixed(3));
+  $('king').setAttribute('stroke-width',(k*2).toFixed(2));
+  const W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;
+  cx.clearRect(0,0,W,H);
+  for(const m of motes){cx.globalAlpha=Math.max(0,m.life);cx.fillStyle=m.c;cx.beginPath();cx.arc(m.x,m.y,m.r,0,7);cx.fill()}
+  cx.globalAlpha=1;
+}
+function frame(){
+  if(t0<0)return;const t=ac.currentTime-t0,now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
+  const k=nightAt(t),aura=t>.3&&t<SHOW+.8,W=cv.clientWidth,H=cv.clientHeight;
+  if(aura&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<Math.round(38*dt*3);i++)
+    motes.push({x:W/2+(Math.random()-.5)*W*.07,y:H*(.55+Math.random()*.25),vx:(Math.random()-.5)*20,vy:-(30+Math.random()*60),r:1+Math.random()*2,life:1,c:Math.random()<.35?'#fff1c8':'#ff8a2a'});
+  for(const m of motes){m.x+=m.vx*dt;m.y+=m.vy*dt;m.life-=dt*.8}motes=motes.filter(m=>m.life>0);
+  paint(k,aura);$('clock').textContent=t.toFixed(1)+'초';
+  if(t<SHOW+SETTLE+1.8)raf=requestAnimationFrame(frame);else{running=null;$('clock').textContent='끝'}
+}
+function pulseRing(){const r=$('ring');r.classList.remove('go');void r.offsetWidth;r.classList.add('go')}
+function later(at,fn){timers.push(setTimeout(fn,Math.max(0,(at-ac.currentTime)*1000)))}
+
+async function playAll(){
+  await ensure();stopAll();running='all';
+  const b={};for(const c of DATA)if(c.key!=='O'&&!/^W/.test(c.key))b[c.key]=await load(c.key,pick[c.key]);
+  const T=ac.currentTime+.08;t0=T;last=performance.now();
+  voice(b.D,T,LEVEL.D);
+  if(b.P)voice(b.P,T,LEVEL.P);
+  if(b.Q)MARK_AT.forEach((d,i)=>voice(b.Q,T+d,LEVEL.Q,1+.1*i));
+  if(/^S\d*_/.test(pick.A))voice(b.A,T,LEVEL.A);
+  else DROP_AT.forEach((d,i)=>voice(b.A,T+d,LEVEL.A*(1-.08*i),DROP_RATE[i]));
+  const aura=voice(b.B,T+.3,LEVEL.B,1,true,.6);
+  aura.g.gain.setValueAtTime(aura.v,T+SHOW);aura.g.gain.linearRampToValueAtTime(0,T+SHOW+.8);aura.s.stop(T+SHOW+.85);
+  for(let p=T+.5;p<T+SHOW;p+=1.1){voice(b.C,p,LEVEL.C);later(p,pulseRing)}
+  voice(b.E,T+SHOW,LEVEL.E);
+  if(b.N)voice(b.N,T+.7,LEVEL.N);
+  if(b.K)CAP_AT.forEach((d,i)=>voice(b.K,T+d,LEVEL.K,1+.08*i));
+  if(b.M)voice(b.M,T+CAP_AT[2]+.05,LEVEL.M);
+  if(b.H)voice(b.H,T+SHOW,LEVEL.H);
+  if(b.U)voice(b.U,T+SHOW,LEVEL.U);
+  if(b.V)voice(b.V,T+SHOW+SETTLE,LEVEL.V);
+  raf=requestAnimationFrame(frame);
+}
+// R1028 ③: one king's walk with his own sounds (KwSound) on its beats.
+const KING_JOIN=[[.8,1.4,1],[2.0,2.6,1.04],[2.6,3.2,1.08]];
+async function playKing(){
+  await ensure();stopAll();running='all';
+  const b={};for(const k of ['WA','WB','WC','WD','WE','WF','WG','WH','WI','WJ','WK','WL'])if(DATA.some(c=>c.key===k))b[k]=await load(k,pick[k]);
+  const T=ac.currentTime+.08;t0=T;last=performance.now();
+  if(b.WA)voice(b.WA,T,1);
+  for(const [p,j,r] of KING_JOIN){if(b.WB)voice(b.WB,T+p,.6);if(b.WC)voice(b.WC,T+j,.8,r)}
+  if(b.WD)for(let p=1.9;p<7.6;p+=.5)voice(b.WD,T+p,.35,.96+.08*Math.random());
+  if(b.WE)voice(b.WE,T+3.4,1);
+  if(b.WF)voice(b.WF,T+4.4,.6);
+  if(b.WK||b.WJ)voice(b.WK||b.WJ,T+5.0,.8);
+  if(b.WK)for(let p=5.2;p<5.9;p+=.2)voice(b.WK,T+p,.6,.9+.18*Math.random());   // the push going on: the blow again
+  if(b.WG)voice(b.WG,T+6.0,.8);
+  if(b.WH)voice(b.WH,T+6.4,1);
+  if(b.WI){voice(b.WI,T+6.5,.9);voice(b.WI,T+6.62,.8)}
+  raf=requestAnimationFrame(frame);
+}
+async function playOne(k,id,btn){
+  await ensure();stopAll();pick[k]=id;try{localStorage.setItem(KEY,JSON.stringify(pick))}catch(e){}
+  document.querySelectorAll(`.take[data-k="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',x===btn));
+  mix();
+  const b=await load(k,id),T=ac.currentTime+.03;btn.classList.add('on');
+  if(k==='O'){t0=T;last=performance.now();running='all';voice(b,T,.9);for(let p=T+.5;p<T+SHOW;p+=1.1)later(p,pulseRing);later(T+b.ab.duration,()=>btn.classList.remove('on'));raf=requestAnimationFrame(frame);return}
+  if(k==='WC'){[0,.6,1.2].forEach((d,i)=>voice(b,T+d,.8,1+.04*i));later(T+1.2+b.ab.duration,()=>btn.classList.remove('on'));$('clock').textContent='세 명이 차례로 합류, 음 올라가며';return}
+  if(k==='WL'){[0,.2,.4,.6,.8].forEach(d=>voice(b,T+d,.8,.92+.14*Math.random()));later(T+.8+b.ab.duration,()=>btn.classList.remove('on'));$('clock').textContent='밀고 나가며 0.2초마다 (게임에선 작게)';return}
+  if(k==='WD'){[0,.5,1,1.5].forEach(d=>voice(b,T+d,.8,.96+.08*Math.random()));later(T+1.5+b.ab.duration,()=>btn.classList.remove('on'));$('clock').textContent='행진 네 걸음 (게임에선 작게 깔림)';return}
+  if(k==='K'){[0,.35,.7,1.05].forEach((d,i)=>voice(b,T+d,.8,1+.08*i));later(T+1.05+b.ab.duration,()=>btn.classList.remove('on'));$('clock').textContent='적 네 명을 차례로 잡음, 음 올라가며';return}
+  if(k==='Q'){MARK_AT.forEach((d,i)=>voice(b,T+d,.8,1+.1*i));later(T+.48+b.ab.duration/1.3,()=>btn.classList.remove('on'));$('clock').textContent='적 칸 네 개가 고리를 따라 빨개짐';return}
+  if(k==='B'){const v=voice(b,T,.8,1,true);const end=T+b.ab.duration*2.5;v.g.gain.setValueAtTime(v.v,end-.4);v.g.gain.linearRampToValueAtTime(0,end);v.s.stop(end+.05);later(end,()=>btn.classList.remove('on'));$('clock').textContent='오라 바탕 2.5번 반복 (이음새 확인)'}
+  else if(k==='A'&&!/^S\d*_/.test(id)){DROP_AT.forEach((d,i)=>voice(b,T+d,.8*(1-.08*i),DROP_RATE[i]));later(T+.9+b.ab.duration/1.41,()=>btn.classList.remove('on'));$('clock').textContent='밤 네 칸, 음 올라가며'}
+  else{voice(b,T,.8);later(T+b.ab.duration,()=>btn.classList.remove('on'))}
+}
+render();
+$('cards').addEventListener('click',e=>{const t=e.target.closest('.take');if(t)playOne(t.dataset.k,t.dataset.id,t).catch(err=>{$('clock').textContent='재생 못 함: '+err.message})});
+$('all').addEventListener('click',()=>playAll().catch(err=>{$('clock').textContent='재생 못 함: '+err.message}));
+$('king').addEventListener('click',()=>playKing().catch(err=>{$('clock').textContent='재생 못 함: '+err.message}));
+$('stop').addEventListener('click',stopAll);
+new ResizeObserver(()=>{if(t0<0)paint(0,false)}).observe(cv);
+}
+</script>
+</body>
+</html>

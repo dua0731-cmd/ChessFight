@@ -193,8 +193,9 @@ namespace ChessFight.RagdollLab
                 if (RealMatch)
                 {
                     string key = NetModeKey();
-                    var variant = GameModes.SwordVariantOf(key);
-                    if (variant != SwordVariant.Classic || sword.Match.Variant != SwordVariant.Classic) sword.Match.SetVariant(variant);
+                    // R1025 (LOCKED, HANDOFF §4 rule 16): every lobby Sword Fight plays the user's fixed version, even
+                    // while the room's data still reads empty (never Classic for that moment).
+                    sword.Match.SetVariant(SwordVariant.Final);
                     // Review #6: the room's data can read empty for a moment: read again while the pick lasts (SwordModeLate).
                     swordModeLate = !GameModes.Sword(key);
                 }
@@ -277,7 +278,7 @@ namespace ChessFight.RagdollLab
             {
                 if (!known) return;
                 var variant = GameModes.SwordVariantOf(key);
-                if (variant != SwordVariant.Classic || match.Variant != SwordVariant.Classic) match.SetVariant(variant);
+                if (match.Variant != variant) match.SetVariant(variant);
                 if (Trace) Log($"sword match: the room's mode read late ({key}): {variant}");
             }
             else if (match != null && NetIsHost && (!known || GameModes.SwordVariantOf(key) != match.Variant))

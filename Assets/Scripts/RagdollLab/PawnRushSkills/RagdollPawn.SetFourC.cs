@@ -32,7 +32,7 @@ namespace ChessFight.RagdollLab
     public partial class RagdollPawn
     {
         sealed class Pin4 { public Vector3 pos, dir; public float flown; }
-        sealed class Carpet4 { public Vector3 from, dir; public float rolled, left; public readonly HashSet<RagdollPawn> rolledUp = new HashSet<RagdollPawn>(); }
+        sealed class Carpet4 { public Vector3 from, dir; public float rolled, left, length; public readonly HashSet<RagdollPawn> rolledUp = new HashSet<RagdollPawn>(); }
         sealed class Gambit4 { public Vector3 at; public float wait, fall; public int index; public bool dropping; }
 
         float promo4Left;
@@ -257,8 +257,10 @@ namespace ChessFight.RagdollLab
                         Vector3 d = Flat(o.bodies[0].position - planPoint);
                         float along = Vector3.Dot(d, planDir), across = Vector3.Dot(d, right);
                         if (along < 0.3f || along > s.timberTall || Mathf.Abs(across) > s.timberWide * 0.5f + 0.3f) continue;
+                        // R1034 (skill priority §4-2, B8): over a wall it goes (the tower is taller), not onto another floor.
+                        if (Mathf.Abs(o.FeetPoint.y - planPoint.y) > s.timberHigh) continue;
+                        if (!o.GiveCc(Cc4.Flop, s.timberFlop, this)) continue;   // (frozen, or just up: §4-4)
                         n++;
-                        o.GiveCc(Cc4.Flop, s.timberFlop, this);
                         Fx(SkillFxKind.S3Hit, o, o.bodies[(int)BodyId.Head].position, Vector3.down, n);
                     }
                     // USER_SKILLS 9.1 (the movement rule): it lies there timberBridge seconds as a picture only - no bridge,
@@ -295,14 +297,20 @@ namespace ChessFight.RagdollLab
                 case PlanPhase.Active:
                 {
                     planTime += dt;
+                    // R1034 (skill priority §4-6): flat or bound, the rook cannot hold the gate open - it shuts at once.
+                    bool cut = HoldBreaks4;
+                    if (cut) planTime = Mathf.Max(planTime, s.pigSeconds);
                     Vector3 me = bodies[0].position, face = FlatDir(facing), mouth = me + face * 0.7f;
                     int drawn = 0;
                     foreach (var o in All)
                     {
-                        if (!UltFoe(o)) continue;
+                        if (cut || !UltFoe(o)) continue;
                         Vector3 off = Flat(o.bodies[0].position - me);
                         float d = off.magnitude;
                         if (d > s.pigRange || (d > 0.1f && Vector3.Angle(face, off) > s.pigCone * 0.5f) || Mathf.Abs(o.bodies[0].position.y - me.y) > 2f) continue;
+                        // R1034 (skill priority): not from behind a wall (§4-2), and only one on its own feet - not frozen,
+                        // lifted, flying from a hit, bound or on a rope (§4-3).
+                        if (!o.PigDrawable4 || !InSight4(o)) continue;
                         drawn++;
                         // R965 (the team's meeting: "7번째 행의 돼지 (먹진 않고 흡수만)"): it only draws in - pulled in about as
                         // hard as one runs (running away holds it), up against the gate, never swallowed nor spat.
@@ -432,8 +440,7 @@ namespace ChessFight.RagdollLab
             if (planPhase != PlanPhase.None || !press || !CanStartSkill()) return;
             SkillUses++;
             Vector3 dir = FlatDir(AimRay()), from = FeetPoint;
-            carpet4 = new Carpet4 { from = from, dir = dir, left = s.carpetLength / Mathf.Max(1f, s.carpetSpeed) + s.carpetSeconds };
-            Fx(SkillFxKind.S4Carpet, null, from, dir, 0, s.carpetSpeed, new Vector3(s.carpetLength, s.carpetWide, s.carpetSeconds));
+            RollCarpet4(s, from, dir);
             SkillDetail = "행차";
             StartCooldown(SetFourCooldown(PawnRushSkillIds.Procession, s));
         }
@@ -634,13 +641,26 @@ namespace ChessFight.RagdollLab
             pin4 = null;
         }
 
+        /// <summary>The carpet off from <paramref name="from"/> along <paramref name="dir"/> (every PC draws it from the moment).
+        /// R1034 (skill priority §4-2): it rolls up to the first wall in its way (not its own team's) and stops there - a
+        /// steep face only: a ramp it rolls on - its picture as long.</summary>
+        void RollCarpet4(PawnRushSkillParams s, Vector3 from, Vector3 dir)
+        {
+            float length = s.carpetLength;
+            if (SolidRay(from + Vector3.up * 0.5f, dir, length, out var wall) && wall.normal.y < 0.5f)
+                length = Mathf.Max(0.5f, wall.distance - 0.3f);
+            carpet4 = new Carpet4 { from = from, dir = dir, length = length, left = length / Mathf.Max(1f, s.carpetSpeed) + s.carpetSeconds };
+            Fx(SkillFxKind.S4Carpet, null, from, dir, 0, s.carpetSpeed, new Vector3(length, s.carpetWide, s.carpetSeconds));
+        }
+
         void StepCarpet4(PawnRushSkillParams s, float dt)
         {
             carpet4.left -= dt;
-            if (carpet4.rolled < s.carpetLength)
+            float length = carpet4.length > 0f ? carpet4.length : s.carpetLength;
+            if (carpet4.rolled < length)
             {
                 float before = carpet4.rolled;
-                carpet4.rolled = Mathf.Min(s.carpetLength, before + s.carpetSpeed * dt);
+                carpet4.rolled = Mathf.Min(length, before + s.carpetSpeed * dt);
                 // The rolling front: whoever it reaches is rolled up in it and pushed on.
                 Vector3 right = Vector3.Cross(Vector3.up, carpet4.dir);
                 foreach (var o in All)
@@ -654,7 +674,8 @@ namespace ChessFight.RagdollLab
                     carpet4.rolledUp.Add(o);
                     if (FunRollUp4(s, o)) continue;   // 12-05 fun test: rolled back toward the queen instead (PawnRushQueenRookFun.CarpetRewind)
                     o.GiveCc(Cc4.Flop, s.carpetRoll, this);
-                    o.AddVelocity(carpet4.dir * (s.carpetPush * 1.4f) + Vector3.up * 1.2f);
+                    // R1034: a frozen one is not moved (§4-3); a hindered one goes as far as a push would (D9: 쪼꼬미 twice).
+                    if (o.CurrentCc != Cc4.Frozen) o.AddVelocity(o.CcThrow4(carpet4.dir * (s.carpetPush * 1.4f) + Vector3.up * 1.2f));
                     Fx(SkillFxKind.S4Carpet, o, o.bodies[0].position, carpet4.dir, 1, s.carpetRoll);
                 }
             }

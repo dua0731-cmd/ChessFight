@@ -180,7 +180,10 @@ namespace ChessFight.RagdollLab
                     break;
                 case SkillFxKind.PawnStep: Play("PawnDash", e.at, e.count >= 2 ? 3f : 0f); break;
                 // Straight shove and diagonal knock-over: the same bump, the knock-over lower and heavier.
-                case SkillFxKind.PawnHit: Play("PawnBump", e.at, e.count == 1 ? -3f : 0f, e.count == 1 ? 1.1f : 1f); break;
+                case SkillFxKind.PawnHit:
+                    if (fx == null) fx = GetComponent<PawnRushSkillFx>();
+                    if (fx != null && fx.KwSwordShoveOf(e)) break;   // R1028: Sword Fight's king walk shove - no pawn bump
+                    Play("PawnBump", e.at, e.count == 1 ? -3f : 0f, e.count == 1 ? 1.1f : 1f); break;
                 case SkillFxKind.PawnHelp: Play("PawnCrouch", e.at, 2f); break;
                 case SkillFxKind.QueenBlast: Play("QueenBlast", e.at); break;
                 // 10-25 (the queen drawn for real): each piece her shock hits, the knocked-down one lower and heavier. Silent
@@ -244,8 +247,15 @@ namespace ChessFight.RagdollLab
             switch (e.count)
             {
                 case RagdollPawn.FeelPressMoment: Play(Slot("FeelPress", "RookTick"), e.at, 3f); break;
-                case RagdollPawn.FeelHitMoment: Play(Slot("FeelHit", "QueenHit"), e.at); break;
+                case RagdollPawn.FeelHitMoment:
+                    if (fx == null) fx = GetComponent<PawnRushSkillFx>();
+                    // R1033 ③ (the bishop's blow), R1028 · R1029 · R1030 · R1038 ③ 이어서: a Sword Fight ultimate's hit has its
+                    // own sound (PawnRushSkillFx.SwordLook.cs, SwordUltFeelOf), so no Pawn Rush knock with it.
+                    if (fx != null && fx.SwordUltFeelOf(e)) break;
+                    Play(Slot("FeelHit", "QueenHit"), e.at); break;
                 case RagdollPawn.FeelMissMoment:
+                    if (fx == null) fx = GetComponent<PawnRushSkillFx>();
+                    if (fx != null && fx.SwordUltFeelOf(e)) break;   // R1038 ③ 이어서: the knight's empty landing is KnightUltMiss
                     Play(Slot("FeelMiss", "BishopRopeThrow"), e.at, 2f, 0.8f);
                     PlayLater(0.3f, Slot("FeelMissAfter", "SkillFail"), e.at);
                     break;

@@ -341,8 +341,9 @@ namespace ChessFight.RagdollLab
             if (pawn == null) return;
             var spot = spawnOf.TryGetValue(pawn, out var s) ? s : (LabLayout.SpawnP1, Vector3.forward);
             pawn.Teleport(spot.Item1 + Vector3.up * (pawn.standHeight + 0.02f), spot.Item2);
-            // R153 (Pawn Rush skill plan v0.3 §2.5): no skill takes a piece for a moment after it respawns.
-            if (pawn.PawnRushSkills != null) pawn.GuardFromSkills(pawn.PawnRushSkills.respawnGuard);
+            // R153 (Pawn Rush skill plan v0.3 §2.5): no skill takes a piece for a moment after it respawns; R1034: its
+            // hindrances go at once and the enemies' screens blink it meanwhile (RagdollPawn.RespawnGuard.cs).
+            pawn.RespawnGuard();
         }
 
         public void RespawnAll()

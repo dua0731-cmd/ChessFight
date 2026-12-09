@@ -20,6 +20,13 @@ namespace ChessFight.RagdollLab
     ///
     /// planNote: the level (0..2: 40, 60, 80 m), and NmBlocked, NmSnapped, NmFlying, NmRiding. planPoint the aimed or
     /// landing floor point, planTarget the enemy it is fastened on. Not seen in Unity yet.
+    ///
+    /// Sword Fight (R1038 ②): a stomped piece is not floored by the floor the knight coming down on it pushes it into
+    /// (NmPressed) and is thrown off as a body (NmFling) - since ② 다듬기 2 (사용자 12-09 "밟는 순간 바로 날려야 해") the moment
+    /// it is stomped: no squash, and no standing on its head. Its aim and landing stay on the board (qdZone), and the
+    /// fastening is made for pieces that run (사용자 "온라인에서는 움직이면서 궁극기를 써야하니까 맞추기가 상당히 어려울 거
+    /// 같아"): the look itself fastens too (nmAssist), a fastened landing holds on (nmHoldOn), leads its enemy's run
+    /// (nmLead) and lets it get a little farther (nmCatch). Pawn Rush as it was.
     /// </summary>
     public partial class RagdollPawn
     {
@@ -31,6 +38,35 @@ namespace ChessFight.RagdollLab
         Vector3 nmBase, nmOffset;
         static readonly List<RagdollPawn> nmScratch = new List<RagdollPawn>();
 
+        /// <summary>R1038 (사용자 "상대한테 내려 찍을 때 캔슬이 돼"): the ultimate carries the knight's body - through the air onto a
+        /// head, and standing on it - so a bump with a piece then is no hit (SkillShielded) and neither is a wall in the way
+        /// (OnPartCollision); what the landing does to the pieces under it is the stomp's own rule. A skill or a sword hit that
+        /// floors it still cuts it, as before.</summary>
+        bool NmCarried => nmFlying || nmRideLeft > 0f;
+
+        /// <summary>R1038: how long after the knight comes down (onto the floor, or off the head it stood on) a bump is still the
+        /// ultimate's - it comes down among the pieces it stomped, or falls off the one under it.</summary>
+        const float NmLandGrace = 0.8f;
+
+        /// <summary>R1038: a piece this knight's 나이트메어 stomped is the ultimate's to its end - flattened under the knight, then
+        /// thrown off from under it when the squash ends (Sword Fight: thrown at once, ② 다듬기 2): a bump between the two
+        /// floors neither of them.</summary>
+        bool NmStomped(RagdollPawn other) => other != null && planPhase != PlanPhase.None
+                                             && activeSkill == PawnRushSkillIds.Nightmare && driveHit.Contains(other);
+
+        /// <summary>R1038 ② (사용자 12-09 "나이트가 상대한테 쓰면 상대가 날라가야 하는데 그 자리에서 넘어져"; Sword Fight): until this
+        /// moment the knight's body is on this piece - coming down onto its head - so the floor it is pressed into floors it
+        /// no more than the knight does (OnPartCollision). It used to go down there before the stomp, and a piece lying then
+        /// was never thrown: now it stands until the stomp throws it (NmFling).</summary>
+        float nmPressedUntil;
+        bool NmPressed => Time.time < nmPressedUntil;
+
+        /// <summary>R1038 ②: how long before the hips come down the knight's legs are already on what is under it (s).</summary>
+        const float NmPressAhead = 0.3f;
+
+        /// <summary>R1038 ②: how high over its start the thrown piece's hips go (m, and 5 cm more a metre thrown).</summary>
+        const float NmFlingRise = 0.8f;
+
         /// <summary>The leap's reach at a level (0 the first, 1 after a stomp, 2 after two in a row).</summary>
         public static float NmRange(PawnRushSkillParams s, int level) => level <= 0 ? s.nmRange0 : level == 1 ? s.nmRange1 : s.nmRange2;
 
@@ -39,23 +75,43 @@ namespace ChessFight.RagdollLab
         /// point the camera looks at within <paramref name="reach"/>, fastened onto a standing enemy within nmSnap of it
         /// (within reach, open sky over it, not in <paramref name="skip"/>). <paramref name="blocked"/>: no sky over the
         /// point (nowhere to come down).
+        /// R1038 ② 다듬기 2 (Sword Fight; 사용자 12-09 "판 밖에도 예고가 그려지며 판 안에서만 그려지게", "온라인에서는 움직이면서
+        /// 궁극기를 써야하니까 맞추기가 상당히 어려울 거 같아"): the point kept on the board (qdZone: a look past its edge comes
+        /// to the edge, as the queen's dive does), no enemy off it fastened on, and an enemy within nmAssist° of the look
+        /// itself fastened on too - a glance at a running piece from a running knight misses its feet on the floor by more
+        /// than a square far more often than it misses the piece - whichever way it is nearer counting; <paramref name="keep"/>
+        /// (the one fastened on a moment ago) holds on a little longer, so the mark does not flicker between two. Pawn Rush
+        /// as it was.
         /// </summary>
         public static Vector3 NmAim(RagdollPawn knight, Vector3 aim, float reach, PawnRushSkillParams s, ICollection<RagdollPawn> skip,
-                                    out RagdollPawn snapped, out bool blocked)
+                                    out RagdollPawn snapped, out bool blocked, RagdollPawn keep = null)
         {
             snapped = null;
             blocked = false;
             if (knight == null || s == null) return Vector3.zero;
             Vector3 point = DriveAimPoint(knight, aim, reach, out _), me = knight.FeetPoint;
-            float best = s.nmSnap;
+            bool zoned = QdZoned(s), assist = s.nmAssist > 0f && aim.sqrMagnitude > 1e-6f;
+            if (zoned) point = QdZoneAim(s, point);
+            Vector3 eye = assist ? DriveEye(knight, aim) : Vector3.zero, look = assist ? aim.normalized : Vector3.zero;
+            // How near the aim each one is: 0 on it, 1 at the edge - its feet from the floor point over nmSnap, or (Sword Fight)
+            // the look's angle from its hips or feet over nmAssist.
+            float best = 1f;
             foreach (var e in All)
             {
                 if (!knight.UltFoe(e) || skip != null && skip.Contains(e)) continue;
                 Vector3 feet = e.FeetPoint;
-                float d = Flat(feet - point).magnitude;
-                if (d > best || Mathf.Abs(feet.y - point.y) > 4f || Flat(feet - me).magnitude > reach + s.nmSnap) continue;
+                if (Flat(feet - me).magnitude > reach + s.nmSnap) continue;
+                if (zoned && (!s.qdZone.Contains(new Vector2(feet.x, feet.z)) || feet.y < s.qdZoneY - 1f || QdKeptOff(s, feet))) continue;
+                float near = Mathf.Abs(feet.y - point.y) > 4f ? float.MaxValue : Flat(feet - point).magnitude / Mathf.Max(0.01f, s.nmSnap);
+                if (assist)
+                {
+                    float angle = Mathf.Min(Vector3.Angle(look, e.bodies[0].position - eye), Vector3.Angle(look, feet - eye));
+                    near = Mathf.Min(near, angle / s.nmAssist);
+                    if (e == keep) near *= 0.7f;
+                }
+                if (near > best) continue;
                 if (!SkyOver(feet, s.nmSky)) continue;
-                best = d;
+                best = near;
                 snapped = e;
             }
             if (snapped != null) return snapped.FeetPoint;
@@ -98,7 +154,7 @@ namespace ChessFight.RagdollLab
                         FinishDrive(s);
                         break;
                     }
-                    planPoint = NmAim(this, AimDir(), NmRange(s, nmLevel), s, driveHit, out var snapped, out bool blocked);
+                    planPoint = NmAim(this, AimDir(), NmRange(s, nmLevel), s, driveHit, out var snapped, out bool blocked, planTarget);
                     planTarget = snapped;
                     planDir = FlatDir(planPoint - FeetPoint);
                     NmNote(blocked);
@@ -177,24 +233,62 @@ namespace ChessFight.RagdollLab
             grabImmune = Mathf.Max(grabImmune, 0.25f);
             float left = ultFlightTime - ultFlightT;
             Vector3 keys = Flat(skillMoveRaw);
-            if (left > 0.12f && keys.sqrMagnitude > 0.01f)
+            // R1038 ② 다듬기 2 (Sword Fight, nmHoldOn): a fastened landing is its enemy's - the move keys a runner keeps down
+            // no longer steer it off that enemy (they steer again once it is lost).
+            if (!(s.nmHoldOn && planTarget != null) && left > 0.12f && keys.sqrMagnitude > 0.01f)
             {
                 nmOffset += (keys.sqrMagnitude > 1f ? keys.normalized : keys) * (s.nmSteer * dt);
                 if (nmOffset.magnitude > s.nmSteerMax) nmOffset = nmOffset.normalized * s.nmSteerMax;
             }
             var target = planTarget;
             if (target != null && (target.State != PawnState.Active || target.Floating || nmOffset.magnitude > s.nmStomp)) planTarget = target = null;
-            if (target != null && left > s.nmLock) nmBase = Vector3.MoveTowards(nmBase, target.FeetPoint, s.nmHome * dt);
+            if (target != null && left > s.nmLock) nmBase = Vector3.MoveTowards(nmBase, NmLeadPoint(s, target), s.nmHome * dt);
             Vector3 spot = nmBase + nmOffset;
             planPoint = DriveFloor(spot, 6f, 12f) ?? spot;
+            if (QdZoned(s)) planPoint = QdZoneAim(s, planPoint);   // R1038 ② 다듬기 2 (Sword Fight): on the board, steered or not
             // Past the lock the spot stays: an enemy that got out of its circle is no longer under the knight.
-            if (target != null && left <= s.nmLock && Flat(target.FeetPoint - planPoint).magnitude > s.nmStomp) planTarget = null;
+            if (target != null && left <= s.nmLock && NmOutOfCircle(s, target)) planTarget = null;
+            if (s.ultOffEdge && left <= NmPressAhead) NmPressBelow(s);   // R1038 ② (Sword Fight: ultOffEdge is its alone)
             ultHead = planTarget;
             ultTo = Vector3.MoveTowards(ultTo, NmLandingHips(), 40f * dt);
             if (ultFlightT >= ultFlightTime) return true;
             Vector3 at = bodies[0].position, next = UltArc((ultFlightT + dt) / ultFlightTime);
             Fly(next, (next - at) / Mathf.Max(1e-4f, dt), 0f, default, 18f);
             return false;
+        }
+
+        /// <summary>R1038 ② 다듬기 2 (Sword Fight, nmLead): where a fastened enemy will be when its landing locks in - its feet
+        /// ahead along its run by the lock's time, at most nmLead m (on the board) - so a piece that runs straight on is under
+        /// the knight when it comes down, and one that turns or stops on seeing the circle stop gets out. Pawn Rush: its feet.</summary>
+        /// <summary>R1038 ② 다듬기 3: whether <paramref name="p"/> is over a square no ultimate comes down on (Sword Fight's rook
+        /// statues, qdKeepOff); never in Pawn Rush.</summary>
+        public static bool QdKeptOff(PawnRushSkillParams s, Vector3 p)
+        {
+            if (s == null || s.qdKeepOff == null) return false;
+            foreach (var r in s.qdKeepOff)
+                if (r.Contains(new Vector2(p.x, p.z))) return true;
+            return false;
+        }
+
+        static Vector3 NmLeadPoint(PawnRushSkillParams s, RagdollPawn e)
+        {
+            Vector3 feet = e.FeetPoint;
+            if (s.nmLead <= 0f) return feet;
+            Vector3 run = Flat(e.bodies[0].linearVelocity) * Mathf.Max(0f, s.nmLock);
+            if (run.magnitude > s.nmLead) run = run.normalized * s.nmLead;
+            return QdZoned(s) ? QdZoneAim(s, feet + run) : feet + run;
+        }
+
+        /// <summary>Past the lock: the fastened enemy has got out of the landing's circle (the stomp's reach round the spot).
+        /// R1038 ② 다듬기 2 (Sword Fight): nmCatch more for it, and not one still running at the spot it was led to (nmLead)
+        /// - it is there when the knight comes down.</summary>
+        bool NmOutOfCircle(PawnRushSkillParams s, RagdollPawn e)
+        {
+            Vector3 to = Flat(planPoint - e.FeetPoint);
+            float far = to.magnitude, r = s.nmStomp + s.nmCatch;
+            if (far <= r) return false;
+            if (s.nmLead <= 0f || far > r + s.nmLead) return true;
+            return Vector3.Dot(Flat(e.bodies[0].linearVelocity), to / far) < 1f;   // (coming at it at 1 m/s or more: not out)
         }
 
         void NmLand(PawnRushSkillParams s)
@@ -208,13 +302,16 @@ namespace ChessFight.RagdollLab
             {
                 if (!DriveFoe(e)) continue;
                 Vector3 feet = e.FeetPoint;
-                if (Flat(feet - at).magnitude > s.nmStomp || Mathf.Abs(feet.y - at.y) > 3f) continue;
+                // (R1038 ② 다듬기 2, Sword Fight: the one fastened on nmCatch farther, as its circle let it.)
+                float reach = e == planTarget ? s.nmStomp + s.nmCatch : s.nmStomp;
+                if (Flat(feet - at).magnitude > reach || Mathf.Abs(feet.y - at.y) > 3f) continue;
                 nmScratch.Add(e);
             }
             if (nmScratch.Count == 0)
             {
                 EndFlight(Vector3.zero);
                 KeepSkillLandingSafe();
+                skillGrace = Mathf.Max(skillGrace, NmLandGrace);   // R1038
                 ultHead = null;
                 nmLevel = 0;
                 Fx(SkillFxKind.DriveLand, null, at, planDir, 0, 0f);
@@ -227,11 +324,14 @@ namespace ChessFight.RagdollLab
             nmLevel = Mathf.Min(2, nmLevel + 1);
             Fx(SkillFxKind.DriveLand, null, at, planDir, nmScratch.Count, nmLevel);
             FeelHit(null, at, planDir, FeelUltimate, nmScratch.Count, false);
-            if (ultHead != null && nmScratch.Contains(ultHead)) nmRideLeft = s.nmRide;   // standing on its head
+            // Standing on its head - not in Sword Fight (R1038 ② 다듬기 2): the head it came down on is thrown off at once, and
+            // the knight drops on through where it was to the floor.
+            if (!s.ultOffEdge && ultHead != null && nmScratch.Contains(ultHead)) nmRideLeft = s.nmRide;
             else
             {
-                EndFlight(Vector3.zero);
+                EndFlight(s.ultOffEdge ? Vector3.down * 2.5f : Vector3.zero);
                 KeepSkillLandingSafe();
+                skillGrace = Mathf.Max(skillGrace, NmLandGrace);   // R1038: down among the pieces it stomped
                 ultHead = null;
             }
             Log($"나이트메어: {(fork ? $"포크! {nmScratch.Count}명" : "밟음")} — 다음 도약 {NmRange(s, nmLevel):0} m");
@@ -241,16 +341,100 @@ namespace ChessFight.RagdollLab
         {
             driveHit.Add(e);
             ultTaken.Add(e);
+            Vector3 away = Flat(e.FeetPoint - at), head = e.bodies[(int)BodyId.Head].position;
+            if (s.ultOffEdge)
+            {
+                // R1038 ② 다듬기 2 (Sword Fight: ultOffEdge is its alone; 사용자 12-09 "밟는 순간 바로 날려야 해" - its rule, 1.2 s
+                // flat and then thrown, changed in the user's own words): thrown off as a body the moment it is stomped - the
+                // one under the knight on along the leap, one beside the landing out from it; the blow told first (its credit),
+                // as the rook's. One carried by another skill is left to it.
+                Fx(SkillFxKind.UltStrike, e, head, planDir, driveHit.Count, fork ? 1f : 0f);
+                FeelHit(e, head, planDir, FeelHard, driveHit.Count, true);
+                e.LastSkillHit = $"나이트메어: {(fork ? "포크! " : "")}{s.nmBounce:0.#} m 날림";
+                e.NmFling(away / Mathf.Max(0.5f, s.nmStomp) * 1.5f + planDir, s.nmBounce, this);
+                return;
+            }
             if (e.Squash(s.nmSquash, 0f)) e.GaugeKnocked(this);
-            Vector3 away = Flat(e.FeetPoint - at);
             away = away.sqrMagnitude > 0.04f ? away.normalized : FlatDir(e.facing);
             e.slideAt = Time.time + s.nmSquash;
             e.slideDir = FlatDir(away * 0.6f - RunWay(e));
             e.slideMetres = s.nmBounce;
             e.LastSkillHit = $"나이트메어: {(fork ? "포크! " : "")}납작 {s.nmSquash:0.#}초, {s.nmBounce:0} m 튕김";
-            Vector3 head = e.bodies[(int)BodyId.Head].position;
             Fx(SkillFxKind.UltStrike, e, head, planDir, driveHit.Count, fork ? 1f : 0f);
             FeelHit(e, head, planDir, FeelHard, driveHit.Count, true);
+        }
+
+        /// <summary>R1038 ② (Sword Fight): the stomp's throw - knocked off its feet as a body and thrown loose
+        /// <paramref name="metres"/> along <paramref name="way"/> (over the board's edge if that is where it goes: aimed at the
+        /// height it stood at, so it flies the whole way before it drops; a little short of the spot, as a body rolls on where
+        /// it comes down - the rook's pins, R1029), turning head over heels away (as the king's wave throws, R1028 ② 다듬기 7),
+        /// then lying as any fall does. Its own skill stops. Since ② 다듬기 2 (사용자 12-09 "밟는 순간 바로 날려야 해") the
+        /// moment it is stomped. Not a piece in the water, back from a fall (its shield), or carried or flown by another skill
+        /// (false: left to that skill); one a close guard keeps on its feet slides.</summary>
+        bool NmFling(Vector3 way, float metres, RagdollPawn by)
+        {
+            if (NetworkPuppet || Floating || SkillUntargetable || OuterFlying || castleCarry || chainCarry || kingCarry) return false;
+            way = FlatDir(way);
+            Vector3 feet = FeetPoint, end = feet + way * metres;
+            Vector3 floor = DriveFloor(end, 4f, 3f) ?? new Vector3(end.x, feet.y, end.z);   // (no floor there: on over the edge)
+            if (SkillRunning) ClearSkills();
+            Knockdown(PawnRushSkillBook.Name(PawnRushSkillIds.Nightmare));
+            if (State != PawnState.Ragdoll)
+            {
+                if (State == PawnState.Active) Kick(way, metres, 0.5f, false);
+                return true;
+            }
+            nmPressedUntil = 0f;   // (down now: what it hits from here is a fall's)
+            LetGo(0.3f);
+            ReleaseHolders(0.5f);
+            heldTimer = struggleTimer = escapeProgress = 0f;
+            holder = null;
+            heldCollider = null;
+            float g = Mathf.Max(1f, -Physics.gravity.y);
+            Vector3 from = bodies[0].position;
+            float dist = Flat(floor - from).magnitude * 0.85f;
+            float rise = NmFlingRise + 0.05f * dist;
+            float vy = Mathf.Sqrt(2f * g * rise);
+            float drop = Mathf.Max(0f, from.y + rise - (floor.y + 0.25f));
+            float time = vy / g + Mathf.Sqrt(2f * drop / g);
+            Vector3 v = way * (dist / Mathf.Max(0.25f, time)) + Vector3.up * vy;
+            Vector3 spin = Vector3.Cross(Vector3.up, way) * Random.Range(5f, 7f) + Vector3.up * Random.Range(-2.5f, 2.5f)
+                           + way * Random.Range(-1.5f, 1.5f);
+            // One body turning: each part's speed is the middle's plus the turn's at that part (no part pulls on another).
+            Vector3 middle = Vector3.zero;
+            float mass = 0f;
+            foreach (var rb in bodies)
+            {
+                if (rb == null) continue;
+                middle += rb.worldCenterOfMass * rb.mass;
+                mass += rb.mass;
+            }
+            middle = mass > 0f ? middle / mass : from;
+            foreach (var rb in bodies)
+            {
+                if (rb == null || rb.isKinematic) continue;
+                rb.linearVelocity = v + Vector3.Cross(spin, rb.worldCenterOfMass - middle);
+                rb.angularVelocity = spin;
+            }
+            freeFlight = Mathf.Max(freeFlight, vy / g + 0.2f);
+            airTimer = Mathf.Max(airTimer, 0.2f);
+            Grounded = false;
+            if (by != null && IsEnemyOf(by)) GaugeKnocked(by);
+            return true;
+        }
+
+        /// <summary>R1038 ② (Sword Fight): in the flight's last moment the pieces the landing will stomp are pressed (NmPressed) -
+        /// the knight's legs are on them before its hips are down (the one fastened on wherever it is: the knight comes down
+        /// on its head).</summary>
+        void NmPressBelow(PawnRushSkillParams s)
+        {
+            foreach (var e in All)
+            {
+                if (!DriveFoe(e)) continue;
+                Vector3 feet = e.FeetPoint;
+                if (e != planTarget && (Flat(feet - planPoint).magnitude > s.nmStomp + 0.5f || Mathf.Abs(feet.y - planPoint.y) > 3f)) continue;
+                e.nmPressedUntil = Mathf.Max(e.nmPressedUntil, Time.time + 0.2f);
+            }
         }
 
         /// <summary>Off the head it stood on, onto the floor.</summary>
@@ -260,6 +444,7 @@ namespace ChessFight.RagdollLab
             ultHead = null;
             EndFlight(Vector3.zero);
             KeepSkillLandingSafe();
+            skillGrace = Mathf.Max(skillGrace, NmLandGrace);   // R1038: falling off the head it stood on
         }
 
         void ClearNightmare()

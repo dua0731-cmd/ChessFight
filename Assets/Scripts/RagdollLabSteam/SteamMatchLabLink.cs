@@ -74,11 +74,11 @@ namespace ChessFight.RagdollLab.Net
             roster.Clear();
             if (session == null) return;
             foreach (var entry in session.Roster) roster[entry.Key] = new LabSeat { Team = entry.Value.Team, Slot = entry.Value.Slot };
-            // R736: this player's match record, armed from the shared start with this player seated. JY-sword-rework: a
-            // version's match (다듬은 판, 확장판) is recorded as Sword Fight's and never ranked.
+            // R736: this player's match record, armed from the shared start with this player seated. R1025 (LOCKED,
+            // HANDOFF §4 rule 16): the user's fixed Sword Fight is ranked as Classic was (the versions that never were are
+            // gone from the lobby).
             if (session.Started && session.Match != 0 && NetStarted && session.Roster.ContainsKey(session.Self))
-                MatchRecords.Arm(session.Match, GameModes.SwordFight.Key,
-                                 session.RankedMatch && GameModes.SwordVersion(NetModeKey()) <= 0);   // R745: ranked or not
+                MatchRecords.Arm(session.Match, GameModes.SwordFight.Key, session.RankedMatch);   // R745: ranked or not
         }
 
         // JY-sword-rework: the room's mode key (소드 파이트 or one of its versions), read once a match: the room's "mode" is

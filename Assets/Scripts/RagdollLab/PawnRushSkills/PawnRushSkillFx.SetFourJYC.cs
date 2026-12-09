@@ -461,6 +461,7 @@ namespace ChessFight.RagdollLab
                         if (o == null || o == by || o.Team == by.Team) continue;
                         Vector3 dd = o.Hips.position - by.Hips.position;
                         if (Flat(dd).magnitude > reach + 0.3f || Mathf.Abs(dd.y) > 1.3f) continue;
+                        if (by.JyLiftBarred4(o)) continue;   // R1034 (skill priority §4-2, §4-3): no cell under one its hands cannot take
                         float a = Vector3.Angle(FlatDir(by.Facing), Flat(dd));
                         if (a < bestA)
                         {

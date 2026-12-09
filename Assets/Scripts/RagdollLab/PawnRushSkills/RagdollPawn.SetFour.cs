@@ -88,7 +88,7 @@ namespace ChessFight.RagdollLab
         /// <summary>"The aimed enemy": in reach (and within <paramref name="frontDeg"/> of the camera's way, in sight of the
         /// head if <paramref name="sight"/>, its feet no more than <paramref name="above"/> over ours), the one nearest the
         /// camera's line from the head.</summary>
-        RagdollPawn AimedFoe4(float reach, float frontDeg = 360f, bool sight = false, float above = float.PositiveInfinity)
+        RagdollPawn AimedFoe4(float reach, float frontDeg = 360f, bool sight = false, float above = float.PositiveInfinity, bool chestSight = false)
         {
             Vector3 eye = bodies[(int)BodyId.Head].position, aim = AimRay(), me = bodies[0].position, way = FlatDir(aim);
             float feetY = FeetPoint.y;
@@ -107,6 +107,7 @@ namespace ChessFight.RagdollLab
                     Vector3 to = o.bodies[(int)BodyId.Head].position - eye;
                     if (SolidRay(eye, to.normalized, Mathf.Max(0f, to.magnitude - 0.3f), out _)) continue;
                 }
+                if (chestSight && !InSight4(o)) continue;   // R1034 (skill priority §4-2): chest to chest, as the hits are judged
                 float along = Vector3.Dot(rel, aim);
                 float side = (rel - aim * along).magnitude;
                 float score = side + (along < 0f ? 3f - along : 0.03f * along);   // (behind the line of sight: last)
@@ -119,14 +120,27 @@ namespace ChessFight.RagdollLab
             return best;
         }
 
-        /// <summary>Where the camera's line meets the floor, no farther than <paramref name="reach"/> from the feet (flat).</summary>
-        Vector3 AimFloor4(float reach)
+        /// <summary>Where the camera's line meets the floor, no farther than <paramref name="reach"/> from the feet (flat).
+        /// R1034 (skill priority §4-7): <paramref name="offWalls"/> (the holy water's puddle) - never on a rook wall's top
+        /// or in it: brought back toward the thrower a quarter metre at a time, to the floor before the wall's face.</summary>
+        Vector3 AimFloor4(float reach, bool offWalls = false)
         {
             Vector3 feet = FeetPoint, p = AimPoint(reach + 20f);
             Vector3 flat = Flat(p - feet);
             if (flat.magnitude > reach) p = feet + flat.normalized * reach + Vector3.up * (p.y - feet.y);
-            return SolidRay(p + Vector3.up * 2f, Vector3.down, 8f, out var hit) ? hit.point : new Vector3(p.x, feet.y, p.z);
+            Vector3 floor = FloorUnder4(p, feet.y);
+            if (!offWalls) return floor;
+            Vector3 back = FlatDir(feet - p, Vector3.zero);
+            for (int i = 0; i < 80 && OnWall4(floor) && Flat(p - feet).magnitude > 0.3f; i++)
+            {
+                p += back * 0.25f;
+                floor = FloorUnder4(p, feet.y);
+            }
+            return floor;
         }
+
+        Vector3 FloorUnder4(Vector3 p, float feetY) =>
+            SolidRay(p + Vector3.up * 2f, Vector3.down, 8f, out var hit) ? hit.point : new Vector3(p.x, feetY, p.z);
 
         void SkipNoTarget4(string what)
         {
@@ -316,7 +330,7 @@ namespace ChessFight.RagdollLab
         {
             if (planPhase != PlanPhase.None || !press || !CanStartSkill(true)) return;
             SkillUses++;
-            Vector3 from = Chest + Vector3.up * 0.4f, to = AimFloor4(s.water4Range);
+            Vector3 from = Chest + Vector3.up * 0.4f, to = AimFloor4(s.water4Range, true);   // (R1034: not on a wall's top)
             waters4.Add(new Water4 { at = to, wait = s.water4Flight, left = s.water4Seconds });
             Fx(SkillFxKind.S3WaterThrow, null, from, FlatDir(to - from), 0, s.water4Flight, to);
             SkillDetail = "성수병 (겨눈 곳에)";
@@ -490,7 +504,10 @@ namespace ChessFight.RagdollLab
                         if (!UltFoe(o)) continue;
                         Vector3 off = Flat(o.bodies[0].position - me);
                         if (off.magnitude > s.shoutRange || (off.sqrMagnitude > 0.01f && Vector3.Angle(way, off) > s.shoutCone * 0.5f)) continue;
-                        o.GiveCc(Cc4.Tiny, s.shoutTiny, this);
+                        // R1034 (skill priority §4-2, B8): a wall between (not its own team's) or another floor - or one high
+                        // in a jump - keeps the shout off.
+                        if (Mathf.Abs(o.bodies[0].position.y - me.y) > s.shoutHigh || !InSight4(o)) continue;
+                        if (!o.GiveCc(Cc4.Tiny, s.shoutTiny, this)) continue;   // (a stronger state on it: not taken, §4-4)
                         FunInsolentPop4(s, o, off);   // 12-05 fun test: 뿅 back 1 m, a teeter at an edge instead (RagdollPawn.FunQueenRook.cs)
                         n++;
                     }
@@ -665,9 +682,11 @@ namespace ChessFight.RagdollLab
                     if (!UltFoe(o) || !o.Grounded || w.wet.Contains(o)) continue;
                     if (Flat(o.FeetPoint - w.at).magnitude > s.water4Size * 0.5f || Mathf.Abs(o.FeetPoint.y - w.at.y) > 0.6f) continue;
                     // R965 (the team's meeting: "설치기 느낌으로 지침 효과"): a trap laid on the floor - each enemy that steps in
-                    // is 지침 once (the puddle stays for the next).
+                    // is 지침 once (the puddle stays for the next). R1034 (skill priority B2): the once is spent only on one it
+                    // took - a frozen piece, or one with a stronger state on it, is not counted (wet once that is over).
+                    // (12-05 fun test: slide, sit, 미끌미끌 - RagdollPawn.FunNumbers.cs)
+                    if (!FunPuddleStep(o, w.at) && !o.GiveCc(Cc4.Tired, s.water4Tired, this)) continue;
                     w.wet.Add(o);
-                    if (!FunPuddleStep(o, w.at)) o.GiveCc(Cc4.Tired, s.water4Tired, this);   // (12-05 fun test: slide, sit, 미끌미끌 - RagdollPawn.FunNumbers.cs)
                     Fx(SkillFxKind.S3Slip, o, o.FeetPoint, Flat(o.bodies[0].linearVelocity));
                 }
             }

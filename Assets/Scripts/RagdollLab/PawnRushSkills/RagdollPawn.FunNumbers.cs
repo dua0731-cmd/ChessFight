@@ -101,7 +101,8 @@ namespace ChessFight.RagdollLab
             float down = Mathf.Clamp(PawnRushFunNumbers.PinMaxLoss - spent - rerun - PawnRushFunNumbers.PinSnapOverhead, 0.3f, Mathf.Max(0.3f, PawnRushFunNumbers.PinSnapFlop));
             by.Fx(SkillFxKind.JyBeam, this, Chest, back, PawnRushFunNumbers.PinSnap, down);
             Launch(ArcTo4(FeetPoint, to, PawnRushFunNumbers.PinSnapHigh, out _));
-            GiveCc(Cc4.Flop, down, by, null, PawnRushSkillIds.PinBeam);   // (ends the pin; 콰당! is never kept out by the repeat guard)
+            EndCc();   // (R1034: the pin ends here - 콰당! no longer ends a hindrance by itself, skill priority §4-4)
+            GiveCc(Cc4.Flop, down, by, null, PawnRushSkillIds.PinBeam);   // (콰당! is never kept out by the repeat guard)
             LastSkillHit = $"핀!: 띠용 (묶인 {spent:0.#}초 뒤), 콰당 {down:0.#}초";
             FunNote($"핀! 띠용: {DisplayName} (by {by.DisplayName}) {d:0.#} m에서, 묶인 {spent:0.#}초 뒤 → 콰당 {down:0.#}초 (지금 {CurrentCc})");
             return true;

@@ -629,7 +629,7 @@ namespace ChessFight.Network
                 !Int(g[2], out duration) || !Int(g[3], out target) || !Int(g[4], out twice)) return false;
             if (g.Length >= 6 && !ulong.TryParse(g[5], NumberStyles.AllowHexSpecifier, Inv, out off)) return false;
             if (g.Length == 7 && ((features & (uint)SwordFeature.UltBox) == 0 || !Boxes(g[6], s))) return false;
-            if (variant < 1 || variant > 2 || duration < 30 || duration > 3600 || target < 0 || target > 999 || twice < 0 || twice > 600) return false;
+            if (variant < 1 || variant > 3 || duration < 30 || duration > 3600 || target < 0 || target > 999 || twice < 0 || twice > 600) return false;
             s.Variant = (SwordVariant)variant;
             s.Features = (SwordFeature)features;
             s.Duration = duration;

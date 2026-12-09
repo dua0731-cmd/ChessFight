@@ -162,6 +162,7 @@ namespace ChessFight.RagdollLab
             {
                 var go = new GameObject("Ult stage light");
                 go.transform.SetParent(root, false);
+                SwordSelfSided(go.transform);   // R1036: pooled between shows - painted by StgSetColor, never handed to the tint
                 var made = go.AddComponent<Light>();
                 made.shadows = LightShadows.None;
                 made.renderMode = LightRenderMode.ForcePixel;
@@ -504,6 +505,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A light colour within 0..1, what was over it moved into the intensity.</summary>
         static void StgSetColor(Light light, Color c, float intensity)
         {
+            c = SwordNow(c);   // R1036 (Sword Fight): the other side's ultimate's stage lights red on this screen (SwordLook.cs)
             float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
             if (m > 1f)
             {
@@ -732,6 +734,7 @@ namespace ChessFight.RagdollLab
         {
             readonly UltShow u;
             StgLamp lamp;
+            SwordShaft shaft;
             float y = float.NaN;
 
             public StgKeyAnim(PawnRushSkillFx fx, UltShow u) : base(fx) => this.u = u;
@@ -762,16 +765,20 @@ namespace ChessFight.RagdollLab
                 var light = lamp.light;
                 if (light == null) return false;
                 fx.StgCaps();
-                bool square = fx.stgCookiesOn && fx.stgTexSoftSquare != null;
-                Texture cookie = square ? fx.stgTexSoftSquare : null;
+                // R1028 (Sword Fight): warm light from the sky broken into god rays by its own cookie, wheeling slowly, a
+                // shaft of light standing in the air along it (PawnRushSkillFx.SwordLook.cs), stronger.
+                bool sword = fx.SwordLook;
+                bool square = fx.stgCookiesOn && fx.stgTexSoftSquare != null && !sword;
+                Texture cookie = square ? fx.stgTexSoftSquare : sword && fx.stgCookiesOn ? fx.SwordShaftCookie() : null;
                 if (light.cookie != cookie) light.cookie = cookie;
-                light.spotAngle = square ? 40f : 30f;
-                light.innerSpotAngle = square ? 38f : 22f;
+                light.spotAngle = square ? 40f : sword ? 34f : 30f;
+                light.innerSpotAngle = square ? 38f : sword ? 24f : 22f;
                 light.range = h + 3f;
-                light.transform.SetPositionAndRotation(new Vector3(hips.x, y, hips.z), StgDown);
-                StgSetColor(light, StgKeyColor, level * (h / 6f) * (h / 6f));
+                light.transform.SetPositionAndRotation(new Vector3(hips.x, y, hips.z), sword ? StgDown * Quaternion.Euler(0f, 0f, fx.SwordShaftSpin) : StgDown);
+                StgSetColor(light, sword ? SwordKeyLight : StgKeyColor, level * (h / 6f) * (h / 6f) * (sword ? (cookie != null ? 1.9f : 1.5f) : 1f));
                 lamp.on = light.intensity > 1e-4f;
                 light.enabled = lamp.on;
+                if (sword) fx.SwordShaftStep(ref shaft, by, new Vector3(hips.x, fx.StgFloorOf(u, s), hips.z), level / 40f, giant, dt);
                 return true;
             }
 
@@ -779,6 +786,7 @@ namespace ChessFight.RagdollLab
             {
                 fx.StgFree(lamp);
                 lamp = null;
+                fx.SwordShaftFree(ref shaft);
             }
         }
 
@@ -846,7 +854,10 @@ namespace ChessFight.RagdollLab
                 }
                 light.transform.position = head + Vector3.up * (0.8f * g) + StgFlatForward(cam) * (0.9f * g);
                 light.range = (layers ? 2.5f : 1.4f) * g;
-                StgSetColor(light, Teal, 2f * g * g * (1f + 0.1f * Mathf.Sin(fx.RealClock * 4f * Mathf.PI)) * level);
+                if (fx.SwordLook)   // R1028: a warm firelight rim, flickering as a flame does
+                    StgSetColor(light, SwordRimLight, 3f * g * g * (1f + 0.12f * Mathf.Sin(fx.RealClock * 23f) + 0.08f * Mathf.Sin(fx.RealClock * 37f + 1.3f)) * level);
+                else
+                    StgSetColor(light, Teal, 2f * g * g * (1f + 0.1f * Mathf.Sin(fx.RealClock * 4f * Mathf.PI)) * level);
                 lamp.on = light.intensity > 1e-4f;
                 light.enabled = lamp.on;
                 return true;
@@ -1292,14 +1303,15 @@ namespace ChessFight.RagdollLab
         /// L9, the queen's gaze (the spec's §4), on every screen while <paramref name="flying"/>() holds (null: while the show
         /// plays): a Teal spot from under her body straight down, 30°, range h + 8, h² (E 1.0 on the floor h below) - a teal pool
         /// where she hovers. It borrows a warning's slot: dark while two warning pools are lit. Call at her cast.
+        /// R1030: <paramref name="colour"/> in place of the teal (Sword Fight's queen, PawnRushSkillFx.QueenDescent.cs).
         /// </summary>
-        void UltGaze(UltShow u, Func<bool> flying)
+        void UltGaze(UltShow u, Func<bool> flying, Color? colour = null)
         {
             if (u == null || u.by == null) return;
             StgBuild();
             var s = StgOf(u);
             s.gaze?.Stop();
-            s.gaze = new StgGazeAnim(this, u, flying) { tick = UltTick.Real };
+            s.gaze = new StgGazeAnim(this, u, flying) { tick = UltTick.Real, colour = colour ?? Teal };
             anims.Add(s.gaze);
         }
 
@@ -1307,6 +1319,7 @@ namespace ChessFight.RagdollLab
         {
             readonly UltShow u;
             readonly Func<bool> flying;
+            public Color colour = Teal;
             StgLamp lamp;
             float k, floorY = float.NaN;
             int probed = -100;
@@ -1337,14 +1350,14 @@ namespace ChessFight.RagdollLab
                     floorY = StgFloorY(new Vector3(hips.x, y0, hips.z), 60f);
                 }
                 float h = float.IsNaN(floorY) ? 20f : Mathf.Max(1f, y0 - floorY);
-                if (lamp == null) lamp = fx.StgTake(LightType.Spot, StgRankGaze, Teal, h + 8f);
+                if (lamp == null) lamp = fx.StgTake(LightType.Spot, StgRankGaze, colour, h + 8f);
                 var light = lamp.light;
                 if (light == null) return false;
                 light.spotAngle = 30f;
                 light.innerSpotAngle = 22f;
                 light.range = h + 8f;
                 light.transform.SetPositionAndRotation(new Vector3(hips.x, y0, hips.z), StgDown);
-                StgSetColor(light, Teal, h * h * k * fx.StgTealK(u, new Vector3(hips.x, y0 - h, hips.z)));
+                StgSetColor(light, colour, h * h * k * fx.StgTealK(u, new Vector3(hips.x, y0 - h, hips.z)));
                 lamp.on = light.intensity > 1e-4f;
                 light.enabled = lamp.on;
                 return true;
@@ -1447,6 +1460,8 @@ namespace ChessFight.RagdollLab
             StgBuild();
             var cells = kind == PieceKind.Knight ? KnightSquares : kind == PieceKind.Bishop ? StgBishopCells : kind == PieceKind.Rook ? StgRookCells : StgQueenCells;
             Vector2Int home = Cell(centre);
+            // R1028 ⑮ (Sword Fight): columns of light, not rods (PawnRushSkillFx.SwordPillars.cs).
+            if (SwordLook && SwordPillars(u, centre, home, cells, height, hdr)) return;
             Color core = HdrA(TealPale, Mathf.Min(3.5f, 3.2f * hdr)), sheath = HdrA(Teal, Mathf.Min(1.4f, 1.1f * hdr));
             for (int i = 0; i < cells.Length; i++)
             {

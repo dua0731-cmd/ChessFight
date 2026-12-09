@@ -15,9 +15,8 @@ namespace ChessFight.RagdollLab
     /// <item>F10: every cooldown over.</item>
     /// <item>F11: a still dummy on the other side, each press the next piece (seen only on the host's screen online).</item>
     /// <item>F12: the hit volumes shown: the sword's cone, the ring-out line, when a falling piece "starts to fall".</item>
-    /// <item>JY-sword-rework, offline and a lab room's host only (a lobby match plays its room's version): F6 during the
-    /// pick plays the next version (기본 → 다듬은 판 → 확장판) from a new round and keeps it for the next session; F5 the
-    /// switch panel of the new versions (a toggle per SwordFeature, sliders for a few SwordTune numbers - the board's only
+    /// <item>JY-sword-rework, offline and a lab room's host only: F5 the switch panel (R1025: F6's version cycling is gone,
+    /// every match plays the user's fixed version; the panel only tries a switch for a test, never kept) (a toggle per SwordFeature, sliders for a few SwordTune numbers - the board's only
     /// offline; they act at once on the host). In a lab room F5 is the link's team draw (LabNetLink.Sword.cs), so there
     /// Shift+F6 (anywhere) opens the panel.</item>
     /// </list>
@@ -50,7 +49,7 @@ namespace ChessFight.RagdollLab
             if (Input.GetKeyDown(KeyCode.F10))
                 foreach (var f in game.Fighters.Values) f?.Skills?.ClearCooldowns();
             if (Input.GetKeyDown(KeyCode.F11) && me != null) AddDummy(1 - me.Pawn.Team);
-            ReworkDevKeys();   // JY-sword-rework: F6 the version, F5 the switch panel
+            ReworkDevKeys();   // JY-sword-rework: F5 the switch panel (R1025: F6 no longer changes the version)
         }
 
         // ---------------------------------------------------------------- JY-sword-rework: F6, F5
@@ -65,27 +64,11 @@ namespace ChessFight.RagdollLab
         {
             if (PicksBefore) { reworkPanel = false; return; }
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            if (!shift && Input.GetKeyDown(KeyCode.F6) && rules.Phase == SwordPhase.Pick) NextVariant();
-            // Classic has no panel, so F5 and Shift+F6 stay main's there (F6 above is the way into the versions; review #8).
+            // R1025 (LOCKED, HANDOFF §4 rule 16): F6 no longer changes the version - every match plays the user's fixed one.
+            // Classic (the hit-feel check) has no panel, so F5 and Shift+F6 stay main's there (review #8).
             if (!settings.Rework) { reworkPanel = false; return; }
             if ((Input.GetKeyDown(KeyCode.F5) && !LabNetLink.SwordOnline) || (shift && Input.GetKeyDown(KeyCode.F6))) reworkPanel = !reworkPanel;
         }
-
-        /// <summary>F6: the next version, from a new round (the pick again), kept as the offline choice. A lab room's clients
-        /// follow from the host's next text (SwordRework.Adopt).</summary>
-        void NextVariant()
-        {
-            var next = (SwordVariant)(((int)settings.Variant + 1) % 3);
-            SwordRework.Apply(settings, next);
-            PlayerPrefs.SetInt(VariantPref, (int)next);
-            game.ResetRound();
-            Stamp(Loc.T(SwordRework.Name(next)), VariantLine(next), 1.8f);
-        }
-
-        static string VariantLine(SwordVariant v) =>
-            v == SwordVariant.Retouch ? "F6 · 3분 · 막판 30초 2배 · 맞을수록 멀리 · Q 궁극기"
-            : v == SwordVariant.Expansion ? "F6 · 4분 · 모아 베기 · E 1:00, Q 2:00 · 3:00 각성"
-            : "F6 · 지금의 소드 파이트 (먼저 10점 · 4분)";
 
         /// <summary>The panel's switches: the version's numbers stay (only the length, the goal and the double window
         /// follow the switches, as SwordRework.Apply sets them).</summary>
@@ -126,7 +109,7 @@ namespace ChessFight.RagdollLab
             float x = r.x + pad, y = r.y + pad, iw = pw - 2f * pad;
             Text(new Rect(x, y, iw, 26f * ui), "소드 파이트 판: " + Loc.T(SwordRework.Name(settings.Variant)), displayStyle, Mathf.RoundToInt(18 * ui), Amber, TextAnchor.MiddleLeft);
             y += 26f * ui;
-            Text(new Rect(x, y, iw, 20f * ui), "고르는 동안 F6: 판 바꾸기 · F5 (방에서는 Shift+F6): 닫기", bodyStyle, Mathf.RoundToInt(11 * ui), Muted, TextAnchor.MiddleLeft);
+            Text(new Rect(x, y, iw, 20f * ui), "F5 (방에서는 Shift+F6): 닫기 · 시험용, 저장 안 됨", bodyStyle, Mathf.RoundToInt(11 * ui), Muted, TextAnchor.MiddleLeft);
             y += 20f * ui;
             for (int i = 0; i < ReworkSwitches.Length; i++)
             {

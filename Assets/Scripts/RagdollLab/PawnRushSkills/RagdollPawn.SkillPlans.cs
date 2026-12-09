@@ -143,12 +143,16 @@ namespace ChessFight.RagdollLab
             slotPress[0] = press;
             FeelSendKept(s, lo, dt);   // the hand feel: a key pressed a moment early goes now (RagdollPawn.HandFeel.cs)
 
-            if (planPhase != PlanPhase.None && (State == PawnState.Ragdoll || Floating))
+            // (R1034, skill priority §4-5: floored by a skill in this very step, it makes this one step more - its own hit of
+            // the same moment lands - and is cut in the next: StruckThisStep4.)
+            if (planPhase != PlanPhase.None && ((State == PawnState.Ragdoll && !StruckThisStep4) || Floating))
             {
                 // A new skill floored (or in the water) mid-way: it ends here; one already spent runs its cooldown.
                 Log($"{DisplayName}: {PawnRushSkillBook.Name(activeSkill)} 끊김 ({(Floating ? "물" : "넘어짐")})");
-                // (The air barrage is spent from the moment it rises: its aim is the hover.)
-                bool spent = planPhase != PlanPhase.Aim || activeSkill == PawnRushSkillIds.AirVolley;
+                // (The air barrage is spent from the moment it rises: its aim is the hover. R1034, skill priority B7: a pawn's
+                // rope only in the hand is not - it is dropped, as JyRopeAway says; its cooldown runs from the throw.)
+                bool spent = (planPhase != PlanPhase.Aim || activeSkill == PawnRushSkillIds.AirVolley)
+                             && !(activeSkill == PawnRushSkillIds.RopePassant && planPhase == PlanPhase.Windup);
                 float cooldown = NewSkillCooldown(activeSkill, s);
                 UltCut(s);   // an ultimate floored in its warning leaves half its gauge (RagdollPawn.UltGauge.cs)
                 if (PawnRushSkillIds.TeamUltimate(activeSkill)) Fx(SkillFxKind.UltEnd, null, FeetPoint, planDir, 1);   // the screens' show ends
@@ -184,6 +188,12 @@ namespace ChessFight.RagdollLab
                 cdSlot = k;
                 // The kits' second version: an ultimate's key goes on a full gauge only, one of a team's at a time.
                 if (slotPress[k] && !UltMayGo(k)) slotPress[k] = false;
+                // R1034 (skill priority §4-6): bound, a skill that carries the body does not start; one in place does.
+                if (slotPress[k] && Bound4 && MovesBody4(id))
+                {
+                    slotPress[k] = false;
+                    BoundRefuse4(id);
+                }
                 float cdBefore = slotCd[k];
                 if (PawnRushSkillIds.Old(id))
                 {
@@ -303,6 +313,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.RookRoll: UpdateRookRoll(s, press, dt); break;
                 case PawnRushSkillIds.QueenDescent: UpdateQueenDescent(s, press, dt); break;
                 case PawnRushSkillIds.KingWalk: UpdateKingWalk(s, press, dt); break;
+                case PawnRushSkillIds.HolyDescent: UpdateHolyDescent(s, press, dt); break;   // R1033 (RagdollPawn.HolyDescent.cs)
                 // The set 3판, the user's own skills (RagdollPawn.SetThree.cs).
                 case PawnRushSkillIds.Bolas: UpdateBolas(s, press, dt); break;
                 case PawnRushSkillIds.HighStomp: UpdateHighStomp(s, press, dt); break;
@@ -474,6 +485,7 @@ namespace ChessFight.RagdollLab
 
         void EndPlanSkill()
         {
+            JyCutShort4();          // (R1034, skill priority B4, B5, B7: a rook's walls, its hold, a pawn's rope in the hand)
             ClearSetThreeSkill();   // (first: the bolas lets go of the target it still has)
             var mate = planTarget;
             if (mate != null && mate.castleOfferBy == this) mate.castleOfferBy = null;

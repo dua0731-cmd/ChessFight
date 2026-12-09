@@ -155,6 +155,8 @@ namespace ChessFight.RagdollLab
             if (mesh == null) return;
             float size = FamSquare;
             int n = Mathf.CeilToInt(radius / size);
+            float settleSum = 0f;   // R1028: when the tiles start back down, on average (their sound, SwordLook.cs)
+            int settleCount = 0;
             for (int x = -n; x <= n; x++)
                 for (int z = -n; z <= n; z++)
                 {
@@ -167,6 +169,8 @@ namespace ChessFight.RagdollLab
                     float wave = far / 18f, rise = Random.Range(1.2f, 4.8f) * (1f - far / (radius * 1.6f)), spin = Random.Range(-40f, 40f);
                     var axis = Random.onUnitSphere;
                     float stay = Random.Range(1.6f, 2.4f);
+                    settleSum += wave + 0.25f + stay;
+                    settleCount++;
                     var go = new GameObject("Ult floating tile");
                     go.transform.SetParent(root, false);
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -184,7 +188,8 @@ namespace ChessFight.RagdollLab
                         if (a < 0f) { tf.localScale = Vector3.zero; return true; }
                         if (glow != null)
                         {
-                            glow.SetColor("_EmissionColor", HdrA(Teal, 2.2f * Mathf.Lerp(1.4f, 2f, 0.5f + 0.5f * Mathf.Sin(age * hz * Mathf.PI * 2f + phase)) / 1.7f));
+                            // (R1036, Sword Fight: SwordNow - the other side's tiles' edge red on this screen; a lit thing, so the tint leaves it.)
+                            glow.SetColor("_EmissionColor", HdrA(SwordNow(Teal), 2.2f * Mathf.Lerp(1.4f, 2f, 0.5f + 0.5f * Mathf.Sin(age * hz * Mathf.PI * 2f + phase)) / 1.7f));
                             mr.SetPropertyBlock(glow);
                         }
                         float lift, tilt, k = 1f;
@@ -219,6 +224,7 @@ namespace ChessFight.RagdollLab
                         },
                     });
                 }
+            if (settleCount > 0) SwordBoardShatterSound(at, settleSum / settleCount);   // R1028: Sword Fight only
         }
     }
 }

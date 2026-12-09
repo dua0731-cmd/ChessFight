@@ -151,6 +151,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.RookRoll:
                 case PawnRushSkillIds.QueenDescent:
                 case PawnRushSkillIds.KingWalk:
+                case PawnRushSkillIds.HolyDescent:   // (R1033: the bishop's in Sword Fight - nothing to press, the keys idle)
                     // The six driven ultimates (RagdollPawn.DriveUlts.cs): the clicks (and the jump) are theirs.
                     DriveKeys();
                     break;

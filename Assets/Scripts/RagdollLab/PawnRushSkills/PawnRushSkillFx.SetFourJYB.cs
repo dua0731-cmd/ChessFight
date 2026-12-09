@@ -726,6 +726,7 @@ namespace ChessFight.RagdollLab
                 {
                     if (grey != null) WantGiant(who, 1f, 60f, grey);
                     if (edge != null) WantOutline(who, edge);
+                    CcUnderShape(look);   // (R1034: small or flat under the freeze, as it was - PawnRushSkillFx.SetFour.cs)
                     float k = GiantScaleOf(who);
                     Vector3 c = DrawnHead(who) + Vector3.up * (0.75f * k);
                     Quaternion q = cam != null ? Quaternion.LookRotation(cam.transform.forward, Vector3.up) : Quaternion.identity;

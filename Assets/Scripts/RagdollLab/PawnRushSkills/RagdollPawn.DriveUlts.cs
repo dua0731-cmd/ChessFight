@@ -31,6 +31,9 @@ namespace ChessFight.RagdollLab
         float driveSeconds;
         int driveUses;
         readonly HashSet<RagdollPawn> driveHit = new HashSet<RagdollPawn>();
+        /// <summary>R1028 (Sword Fight): ones this ultimate hit that have since come back from a fall - out of driveHit, so it
+        /// may hit them again, but still counted once in the judgement (DriveHitTotal).</summary>
+        readonly HashSet<RagdollPawn> driveHitBefore = new HashSet<RagdollPawn>();
 
         /// <summary>A driven ultimate's whole time (s; the host's: any PC has it from the cast's moment).</summary>
         public float DriveSeconds => driveSeconds;
@@ -86,6 +89,7 @@ namespace ChessFight.RagdollLab
             ultF = Comeback(team);
             ultTaken.Clear();
             driveHit.Clear();
+            driveHitBefore.Clear();
             driveSeconds = Mathf.Clamp(fixedSeconds + ByComeback(ultF, seconds, seconds * 2f), 2f, 25f);
             driveUses = uses > 0 ? Mathf.Clamp(Mathf.RoundToInt(ByComeback(ultF, uses, uses * 2f)), 1, 15) : 0;
             driveClick = driveRight = driveJump = false;
@@ -108,11 +112,32 @@ namespace ChessFight.RagdollLab
         /// about 3 s of control to one ultimate).</summary>
         bool DriveFoe(RagdollPawn e) => UltFoe(e) && !driveHit.Contains(e);
 
+        /// <summary>R1028 (사용자 12-08, after a king's wave would not take a piece it had thrown out once and that had come
+        /// back, its respawn shield gone: "다시 태어나면 또 맞음"): Sword Fight calls this as this piece comes back from a fall
+        /// (SwordFightPawn.Respawn, ApplyRemote) - every ultimate under way that hit it already may hit it again. The
+        /// judgement still counts it once. (Its respawn shield still keeps every ultimate off it until it is gone: UltFoe.)</summary>
+        public void DriveHitAgainAfterFall()
+        {
+            foreach (var p in All)
+                if (p != null && p != this && p.driveHit.Remove(this)) p.driveHitBefore.Add(this);
+        }
+
+        /// <summary>The enemies this ultimate hit, each once (those hit again after a fall too).</summary>
+        int DriveHitTotal
+        {
+            get
+            {
+                int n = driveHit.Count;
+                foreach (var p in driveHitBefore) if (!driveHit.Contains(p)) n++;
+                return n;
+            }
+        }
+
         /// <summary>Its time is out: the judgement, then a moment to see it. <paramref name="bonus"/> counts with the enemies
         /// hit (the king's teammates brought).</summary>
         void FinishDrive(PawnRushSkillParams s, int bonus = 0)
         {
-            int hit = driveHit.Count + bonus, grade = DriveGrade(s, hit);
+            int hit = DriveHitTotal + bonus, grade = DriveGrade(s, hit);   // (R1028: one hit again after a fall counts once)
             Fx(SkillFxKind.UltHit, null, FeetPoint, planDir, hit, grade);
             Log($"{PawnRushSkillBook.Name(activeSkill)}: 적 {hit}명 → {GradeName(grade)}");
             planPhase = PlanPhase.Recovery;
@@ -156,6 +181,7 @@ namespace ChessFight.RagdollLab
             ClearRookRoll();
             ClearQueenDescent();
             ClearKingWalk();
+            ClearHolyDescent();   // R1033: the bishop and whoever his chains hold let go
         }
 
         // ---------------------------------------------------------------- where the camera looks

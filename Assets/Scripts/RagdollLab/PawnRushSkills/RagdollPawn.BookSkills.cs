@@ -343,6 +343,7 @@ namespace ChessFight.RagdollLab
                 float d = flat.magnitude;
                 if (d > s.kickReach + 0.3f) continue;   // (to its middle: the reach and half a body)
                 if (d > 0.05f && Vector3.Angle(back, flat) > half) continue;
+                if (!InSight4(other)) continue;   // R1034 (skill priority §4-2): not through a wall
                 n++;
                 Vector3 away = d > 0.05f ? flat / d : back;
                 // The set 4판's (11-26, ROUND1 4.2): a bang over no edge guard, and 헤롱헤롱 on top (RagdollPawn.SetFour.cs).

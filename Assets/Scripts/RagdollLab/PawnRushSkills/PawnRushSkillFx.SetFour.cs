@@ -44,7 +44,17 @@ namespace ChessFight.RagdollLab
         static readonly Kit.Palette CmShoe = new Kit.Palette("#4A3426", "#7A5A44", "#2E2018", "#120A06");
         static readonly Color BubbleInk = Kit.Hex("#1B2340");
 
-        sealed class CcLook { public RagdollPawn who, by; public Cc4 kind; public float until; }
+        sealed class CcLook
+        {
+            public RagdollPawn who, by;
+            public Cc4 kind;
+            public float until;
+            // R1034 (skill priority §4-4 rule 5): a freeze's - the hindrance it came over and that one's giver; and a look a
+            // freeze came over, held (it ends with no show: the piece is still that, under the freeze).
+            public Cc4 under;
+            public RagdollPawn underBy;
+            public bool held;
+        }
         sealed class Brick4Fx { public RagdollPawn by, on; public Vector3 at, pos; public float born, delay, fall, landed; public int state; }
         sealed class Pit4Fx { public RagdollPawn by; public Vector3 at; public float until; public int state; }
         sealed class Crown4Fx { public RagdollPawn by, on; public Vector3 from, to; public float born, flight, landed, until; public int state; }
@@ -274,17 +284,33 @@ namespace ChessFight.RagdollLab
             // PawnRushCcTuning.PauseWhileDown: told again when its piece is up (dir down), the look starts over with the time
             // left - quietly, no name popping, the giver's rope kept (RagdollPawn.CcTuning.cs).
             bool again = e.dir.y < -0.5f;
+            // R1034 (skill priority §4-4): the normal's x is the hindrance kept under this one. A 콰당! over one is the fall
+            // only - the look of what it has stays on. 멈춤 over one holds it: it ends with no show, the freeze is drawn at
+            // its size (CcUnderShape), and the host tells it again at the thaw (dir down), its giver kept.
+            var under = (Cc4)Mathf.Clamp(Mathf.RoundToInt(e.normal.x), 0, 15);
+            if (kind == Cc4.Flop && under != Cc4.None)
+            {
+                CcFlop(new CcLook { who = who, by = e.by, kind = kind, until = Clock + Mathf.Max(0.2f, e.size) }, lvl);
+                return;
+            }
             var by = e.by;
+            RagdollPawn underBy = null;
             if (ccLooks.TryGetValue(who, out var old))
             {
                 if (again && old.kind == kind) by = old.by;
+                if (again && old.kind == Cc4.Frozen && old.under == kind && old.underBy != null) by = old.underBy;   // (a thaw)
+                if (kind == Cc4.Frozen && under != Cc4.None && old.kind == under)
+                {
+                    old.held = true;
+                    underBy = old.by;
+                }
                 old.until = Mathf.Min(old.until, Clock);   // (its look ends its own way)
                 ccLooks.Remove(who);
             }
             if (kind == Cc4.None) return;
             if (again) lvl = 0f;
             float seconds = Mathf.Max(0.2f, e.size);
-            var look = new CcLook { who = who, by = by, kind = kind, until = Clock + seconds };
+            var look = new CcLook { who = who, by = by, kind = kind, until = Clock + seconds, under = under, underBy = underBy };
             ccLooks[who] = look;
             switch (kind)
             {
@@ -400,7 +426,7 @@ namespace ChessFight.RagdollLab
                     if (!popped)
                     {
                         popped = true;
-                        CmPoof(head + Vector3.up * (0.32f * k), CmGold, 4, 0.4f * k, 0.14f, 0.3f, 0.4f);
+                        if (!look.held) CmPoof(head + Vector3.up * (0.32f * k), CmGold, 4, 0.4f * k, 0.14f, 0.3f, 0.4f);   // (R1034: not as a freeze comes over it)
                     }
                     return false;
                 }
@@ -567,7 +593,7 @@ namespace ChessFight.RagdollLab
                 if (who == null) return false;
                 if (Clock > look.until)
                 {
-                    if (!ended)
+                    if (!ended && !look.held)   // (R1034: a freeze over it keeps it small - no "back to size" show)
                     {
                         ended = true;
                         CmPoof(who.Hips.position, CmBump, 6, 0.7f, 0.3f, 0.4f, 0.4f);
@@ -575,9 +601,26 @@ namespace ChessFight.RagdollLab
                     }
                     return false;
                 }
-                WantGiant(who, scale, 8f);   // (drawn smaller from its feet; PawnRushSkillFx.PromotionRun.cs)
+                // (Drawn smaller from its feet; R1034: its own factor, times any other size asked - PawnRushSkillFx.PromotionRun.cs.)
+                WantTiny(who, scale);
                 return true;
             });
+        }
+
+        /// <summary>쪼꼬미's drawn size (the params' ccTinyScale).</summary>
+        float TinyDrawScale => Params != null ? Mathf.Clamp(Params.ccTinyScale, 0.2f, 1f) : 0.5f;
+
+        /// <summary>R1034 (skill priority §4-4 rule 5: "작은 채로 얼었다가"): a frozen piece drawn at the size the hindrance
+        /// under it gives - 쪼꼬미 small, 납작이 flat - every frame of the freeze (PawnRushSkillFx.SetFourJYB.cs).</summary>
+        void CcUnderShape(CcLook look)
+        {
+            if (look == null || look.who == null) return;
+            if (look.under == Cc4.Tiny) WantTiny(look.who, TinyDrawScale);
+            else if (look.under == Cc4.Flat)
+            {
+                float high = Params != null ? Params.flatHigh : 0.25f, wide = Params != null ? Params.flatWide : 1.5f;
+                WantStretch(look.who, new Vector3(wide, high, wide));
+            }
         }
 
         void S4HopFx(SkillFxEvent e, float lvl)

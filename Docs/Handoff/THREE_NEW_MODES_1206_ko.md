@@ -10,6 +10,8 @@ JY: "메인에 병합하고 실제 게임에 넣는건 승규님이 하실꺼야
 | **소드파이트 개선판** (다듬은 판, Retouch) | `JY-sword-rework-next` `968c1f7a` | 이미 따로 된 모드예요: 모드 키 `swordfight_retouch` |
 | **소드파이트 리워크판** (확장판, Expansion) | 같은 브랜치 | 이미 따로 된 모드예요: 모드 키 `swordfight_expansion` |
 
+> **R1025 (2026-12-08) 뒤로 소드파이트 두 판은 로비에 없어요.** 사용자가 기본 · 다듬은 판 · 확장판에서 한 줄씩 골라 하나의 소드 파이트(`SwordVariant.Final`, 확정판)로 확정했고, 이 결정은 HANDOFF §4 절대 규칙 16으로 잠겨 있어요 — 사용자 본인 말 없이는 바꾸지 않아요. 자세한 것: `Docs/GameModes/SwordFight/REWORK_2026-12.md` 맨 위.
+
 - 기존 소드파이트(`swordfight`, 기본)는 그대로예요. 로비에서 소드 파이트 카드를 고르면 기본 / 다듬은 판 / 확장판이 나와요. 자세한 것: `Docs/GameModes/SwordFight/REWORK_2026-12.md` (소드 브랜치 안).
 - `JY-sword-rework` `2a7af4ec`도 같이 올렸어요. JY가 12-06 아침에 한 판 해 본 판이에요. `-next`는 그 위에 "5킬마다 박스 → 아이템 → 궁극기 한 번"(폰 러쉬 궁극기로 대신)을 더한 것이고, 빌드·시험은 통과했지만 아무도 안 해 봤어요. 넣을 것은 `-next`를 권해요.
 - `RigWork/swordfight-rework/ult-build/` (git 밖): 성검 소환 궁극기 제작은 코드 지도만 만들고 멈췄어요. 넣을 것 없어요.

@@ -188,7 +188,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A mouse with its left button lit (the canvas's 18 x 26 drawing).</summary>
-        static Texture2D MouseTex(float s)
+        static Texture2D MouseTex(float s, bool right = false)   // R1039: right - its right button gold (the queen's sacrifice)
         {
             int w = Px(18, s), h = Px(26, s);
             float k = w / 18f;
@@ -203,7 +203,8 @@ namespace ChessFight.RagdollLab
                     float body = BoxSdf(u, v, 1f, 1f, 17f, 25f, 8f);
                     Color c = Over(Color.clear, Color.Lerp(top, bottom, v / 26f), (0.5f * aa - body) / aa);
                     float inside = BoxSdf(u, v, 1.5f, 1.5f, 16.5f, 24.5f, 7.5f);
-                    if (u < 9f && v < 11f) c = Over(c, HudGold, Mathf.Min((0.5f * aa - inside) / aa, (9f - u) / aa + 0.5f, (11f - v) / aa + 0.5f));
+                    if ((right ? u > 9f : u < 9f) && v < 11f)
+                        c = Over(c, HudGold, Mathf.Min((0.5f * aa - inside) / aa, (right ? u - 9f : 9f - u) / aa + 0.5f, (11f - v) / aa + 0.5f));
                     float seam = Mathf.Min(v <= 11f ? Mathf.Abs(u - 9f) : 99f, Mathf.Abs(v - 11f));
                     if (inside < 0f) c = Over(c, line, (0.5f - seam) / aa + 0.5f);
                     float wheel = BoxSdf(u, v, 8f, 4f, 10f, 8f, 1f);
@@ -709,12 +710,24 @@ namespace ChessFight.RagdollLab
             float keysWidth = Mathf.Max(rowH + 9f * s + Measure(bodyStyle, mouseLine, text),
                 Mathf.Max(rowH, KeyWidth(useKey, s)) + 9f * s + Measure(bodyStyle, useLine, text));
             if (!pawn) keysWidth = Mathf.Max(keysWidth, Mathf.Max(rowH, KeyWidth(edgeKey, s)) + 9f * s + Measure(bodyStyle, edgeLine, text));
-            float kx = Mathf.Round(w - 24f * s - keysWidth);
-            float lastSlot = Mathf.Round(kx - 28f * s - 76f * s);   // the slot next to the controls: E, or F for the pawn
             // JY-sword-rework: the ultimate's slot (Q) goes left of E and pushes F one further left; a pawn has none.
             bool ult = !pawn && settings.Rework && settings.Has(SwordFeature.Ultimate);
+            // R1039 (canvas A안): while my own Pawn Rush ultimate runs the sword is put away - F and E dim and the controls
+            // are the ultimate's keys. The column is as wide as the wider of the two sets, so nothing moves when it starts.
+            var ultKeys = ult && settings.Has(SwordFeature.RushUlt) ? SwordFightSkills.RushUltKeys(piece) : null;
+            bool ultRun = ultKeys != null && ultKeys.Length > 0 && alive && sk != null && sk.RushUltOn;
+            if (ultKeys != null)
+                foreach (var row in ultKeys)
+                {
+                    float icon = UltKeyIconWidth(row.key, rowH, s);
+                    keysWidth = Mathf.Max(keysWidth, icon + (icon > 0f ? 9f * s : 0f) + Measure(bodyStyle, Loc.T(row.text), text));
+                }
+            float kx = Mathf.Round(w - 24f * s - keysWidth);
+            float lastSlot = Mathf.Round(kx - 28f * s - 76f * s);   // the slot next to the controls: E, or F for the pawn
+            var dockColour = GUI.color;
 
             // F
+            if (ultRun) GUI.color = new Color(dockColour.r, dockColour.g, dockColour.b, dockColour.a * 0.42f);
             float fLeft = sk != null ? sk.Cooldown : 0f, fTotal = sk != null ? sk.CooldownTotal : 0f;
             var fLook = !alive ? SlotLook.Out : fLeft > 0f ? SlotLook.Cooling : SlotLook.Ready;
             float fBar = fLeft > 0f && fTotal > 0f ? 1f - fLeft / fTotal : 1f;
@@ -736,6 +749,7 @@ namespace ChessFight.RagdollLab
                      edgeKey, eLook, eLeft, eBar,
                      eLook == SlotLook.Quiet ? new Color(HudGold.r, HudGold.g, HudGold.b, .55f) : eLook == SlotLook.Now ? HudGoldText : HudGold,
                      Loc.T(SwordFightSkills.EdgeName(piece)), s, pulse);
+                GUI.color = dockColour;
                 if (ult) DrawUltSlot(new Rect(Mathf.Round(lastSlot - 98f * s), top, Px(76, s), Px(76, s)), me, piece, team, alive, s, pulse);
             }
 
@@ -744,6 +758,19 @@ namespace ChessFight.RagdollLab
             GUI.color = new Color(1f, 1f, 1f, alive ? 1f : 0.35f);
             float ky = Mathf.Round(h - 144f * s);
             var textColour = new Color(243 / 255f, 235 / 255f, 221 / 255f, .85f);
+            if (ultRun)
+            {
+                // R1039: the ultimate's keys, its words gold (the canvas's A안)
+                foreach (var row in ultKeys)
+                {
+                    float end = DrawUltKeyIcon(row.key, kx, ky, rowH, s);
+                    Lit(new Rect(end > kx ? end + 9f * s : kx, ky, 200f * s, rowH), Loc.T(row.text), bodyStyle, text, HudGoldText, TextAnchor.MiddleLeft);
+                    ky += rowH + 6f * s;
+                }
+                GUI.color = old;
+                DrawWayBack(w, h, full, me);
+                return;
+            }
             var mouse = Baked("mouse", () => MouseTex(s));
             Image(new Rect(kx + (rowH - mouse.width) / 2f, ky + 1f * s, mouse.width, mouse.height), mouse, 0f, 0.6f);
             Image(new Rect(kx + (rowH - mouse.width) / 2f, ky, mouse.width, mouse.height), mouse);
@@ -773,6 +800,49 @@ namespace ChessFight.RagdollLab
         }
 
         float KeyWidth(string key, float s) => Mathf.Round(Mathf.Max(Px(26, s), Measure(bodyStyle, key, 12f * s) + 14f * s));
+
+        // ---------------------------------------------------------------- R1039: the ultimate's keys in the control column
+
+        string moveCaps;
+        int moveCapsVersion = -1;
+
+        /// <summary>The four move keys as bound ("WASD", or the rebound ones), made again only when the settings change.</summary>
+        string MoveCaps()
+        {
+            if (moveCaps == null || moveCapsVersion != GameSettings.Version)
+            {
+                moveCapsVersion = GameSettings.Version;
+                moveCaps = GameSettings.KeyCap(GameKey.Forward) + GameSettings.KeyCap(GameKey.Left)
+                         + GameSettings.KeyCap(GameKey.Back) + GameSettings.KeyCap(GameKey.Right);
+            }
+            return moveCaps;
+        }
+
+        float UltKeyIconWidth(SwordFightSkills.UltKey key, float rowH, float s) => key switch
+        {
+            SwordFightSkills.UltKey.LeftClick or SwordFightSkills.UltKey.RightClick => rowH,
+            SwordFightSkills.UltKey.Move => Mathf.Max(rowH, KeyWidth(MoveCaps(), s)),
+            SwordFightSkills.UltKey.Jump => Mathf.Max(rowH, KeyWidth(GameSettings.KeyCap(GameKey.Jump), s)),
+            _ => 0f,
+        };
+
+        /// <summary>A row's drawn mouse (left or right button gold) or key; returns its right edge (x itself for none).</summary>
+        float DrawUltKeyIcon(SwordFightSkills.UltKey key, float x, float y, float rowH, float s)
+        {
+            switch (key)
+            {
+                case SwordFightSkills.UltKey.LeftClick:
+                case SwordFightSkills.UltKey.RightClick:
+                    bool right = key == SwordFightSkills.UltKey.RightClick;
+                    var mouse = right ? Baked("mouse-right", () => MouseTex(s, true)) : Baked("mouse", () => MouseTex(s));
+                    Image(new Rect(x + (rowH - mouse.width) / 2f, y + 1f * s, mouse.width, mouse.height), mouse, 0f, 0.6f);
+                    Image(new Rect(x + (rowH - mouse.width) / 2f, y, mouse.width, mouse.height), mouse);
+                    return x + rowH;
+                case SwordFightSkills.UltKey.Move: return Mathf.Max(x + rowH, DrawKey(x, y, MoveCaps(), s));
+                case SwordFightSkills.UltKey.Jump: return Mathf.Max(x + rowH, DrawKey(x, y, GameSettings.KeyCap(GameKey.Jump), s));
+                default: return x;
+            }
+        }
 
         void Slot(Rect r, Texture2D icon, PieceKind piece, int team, string key, SlotLook look, float left, float bar, Color barColour,
                   string name, float s, float pulse)

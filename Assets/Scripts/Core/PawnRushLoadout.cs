@@ -106,6 +106,10 @@ namespace ChessFight.Network
         // R965 (the team's 1st confirmed skills, 2026-11-30: "폰의 대각선 박치기는 개별 스킬로 분리해야해"): the pawn's diagonal
         // hit on a key of its own; 171 is the two steps alone since (RagdollPawn.SetFourJY.cs).
         public const int DiagHit = 181;
+        // R1033 (사용자 12-08, a previz video: "비숍 궁극기는 이런식으로 할거야"): Sword Fight's bishop ultimate, 성검 소환 - a
+        // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
+        // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
+        public const int HolyDescent = 182;
 
         /// <summary>One of the set 4판's skills (136..180, and the diagonal hit split off the two steps, 181): the skill
         /// tree's own list; every other one is retired.</summary>
@@ -181,8 +185,8 @@ namespace ChessFight.Network
             }
         }
 
-        /// <summary>One of the six driven ultimates (119..124).</summary>
-        public static bool Driven(int id) => id >= PromotionRun && id <= KingWalk;
+        /// <summary>One of the six driven ultimates (119..124), or the bishop's 성검 소환 (182, R1033).</summary>
+        public static bool Driven(int id) => (id >= PromotionRun && id <= KingWalk) || id == HolyDescent;
 
         /// <summary>The skill whose code a variant runs on (itself for any other).</summary>
         public static int BaseOf(int id)

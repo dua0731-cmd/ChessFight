@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Network;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Every frame (Update, after StepFeed): the stamps the clock brings, once a round on every PC.</summary>
         void StepReworkHud()
         {
+            StepUltHud();   // R1039: the ultimates' own glass, read once a frame
             if (!settings.Rework || view.Phase == SwordPhase.Pick || view.Phase == SwordPhase.Countdown)
             {
                 doubleStamped = awakeStamped = false;
@@ -171,8 +173,8 @@ namespace ChessFight.RagdollLab
         {
             var sk = me.Skills;
             var info = view.Find(me.Id);
-            float gauge = Authority ? (sk != null ? sk.UltGauge : 0f) : info.HasValue ? info.Value.Ult : 0f;
-            bool running = Authority ? sk != null && sk.UltActive : info.HasValue && info.Value.UltOn;
+            float gauge = HudAuthority ? (sk != null ? sk.UltGauge : 0f) : info.HasValue ? info.Value.Ult : 0f;
+            bool running = HudAuthority ? sk != null && sk.UltActive : info.HasValue && info.Value.UltOn;
             float locked = UltLockLeft();
             // The same number Q itself asks for (review #9: 99.5 glowed a moment before Q worked).
             bool ready = gauge >= SwordFightSkills.UltFull && !running;
@@ -192,9 +194,170 @@ namespace ChessFight.RagdollLab
             }
             // A deep ultimate waiting for its second press (the queen's next sword, the rook's pushing wall, the knight's
             // next leap). Only where the fight is run: a client has no such state, so it draws nothing.
-            if (Authority && alive && sk != null && sk.DeepUltWantsAgain) DrawUltAgain(r, s, pulse, Loc.T("Q 다시"));
-            // 2026-12-06 (RushUlt): a Pawn Rush ultimate under way says its keys (every PC: a client's from the text).
-            else if (alive && sk != null && sk.RushUltOn) DrawUltAgain(r, s, pulse, Loc.T(SwordFightSkills.RushUltHow(piece)));
+            if (HudAuthority && alive && sk != null && sk.DeepUltWantsAgain) DrawUltAgain(r, s, pulse, Loc.T("Q 다시"));
+            // (2026-12-06 RushUlt: a Pawn Rush ultimate under way said its keys on a gold plate here; R1039 moved them into
+            // the control column, DrawDock.)
+        }
+
+        // ---------------------------------------------------------------- R1039: the ultimates' own glass
+
+        // R1039 (사용자 12-09: "소드파이트 궁극기 UI 배치랑 디자인을 소드 파이트에서 쓰는 UI로 교체 하고 싶은데 시안 보여줘"
+        // → canvas https://claude.ai/artifact/HeyztFFxHzZMWLhnYSikUX → "A안으로 해줘"): Pawn Rush's ultimate HUD is off in
+        // the match (PawnRushSkillFx.SwordHud) and the ultimates are drawn here in the match's glass -
+        //   the cast        the band stamp on every screen: the team's chip, "킹 워크!", whose;
+        //   the plate       under the clock (its seam runs into it), between the rosters' rows: the ultimate's name (another
+        //                   player's: theirs and its name), the seconds left and a draining line; gold glass for my own, a
+        //                   sky sliver for an ally's, a red rim for an enemy's (spectators: gold); two at most, mine first;
+        //   the chips       under my own plate: its progress (DriveLine's parts: 행렬 3명 · 충격파 2번 · 날린 적 1);
+        //   the warning     under an enemy's plate, while it aims at the piece played here (red, the "2배" badge's look -
+        //                   the locked rules keep danger warnings);
+        //   the keys        the control column shows the ultimate's keys while it runs, F and E dimmed (DrawDock).
+
+        readonly List<PawnRushSkillFx.SwordUlt> ultReads = new List<PawnRushSkillFx.SwordUlt>();
+        readonly List<PawnRushSkillFx.SwordUlt> ultShown = new List<PawnRushSkillFx.SwordUlt>(2);
+        readonly HashSet<object> ultStamped = new HashSet<object>();
+        readonly List<string> ultChips = new List<string>();
+        string ultChipsOf;
+
+        /// <summary>Every frame (Update): this screen's ultimates read once, and each new one's stamp.</summary>
+        void StepUltHud()
+        {
+            ultReads.Clear();
+            if (rushFx == null || !rushFx.SwordHud || !RushOn || !Live(view.Phase))
+            {
+                ultStamped.Clear();
+                return;
+            }
+            rushFx.SwordUltReadout(ultReads);
+            for (int i = 0; i < ultReads.Count; i++)
+                if (ultReads[i].playing && ultStamped.Add(ultReads[i].key)) StampUltCast(ultReads[i]);
+            if (ultStamped.Count > ultReads.Count) ultStamped.RemoveWhere(UltGone);
+        }
+
+        bool UltGone(object key)
+        {
+            for (int i = 0; i < ultReads.Count; i++) if (ultReads[i].key == key) return false;
+            return true;
+        }
+
+        /// <summary>The cast: the band stamp on the other screens, its title the ultimate's English name (R1039 이어서:
+        /// "KING WALK"; the Korean name if it has none). The caster's own screen has Pawn Rush's typed neon call in its place
+        /// (PawnRushSkillFx.SwordCallGui), so no stamp there.</summary>
+        void StampUltCast(PawnRushSkillFx.SwordUlt u)
+        {
+            var by = u.by;
+            if (by == null || by == LocalPawn()) return;
+            string name = SwordFightSkills.RushUltLabel(by.Piece);
+            if (string.IsNullOrEmpty(name)) name = "궁극기";
+            string title = !string.IsNullOrEmpty(u.call) ? u.call : Loc.F("{0}!", Loc.T(name));
+            Stamp(title, Loc.F("{0}의 궁극기", by.DisplayName), 1.2f, 0f, Loc.T(by.Team == 1 ? "흑팀" : "백팀"), by.Team);
+        }
+
+        enum UltSide { Own, Ally, Foe, Watcher }
+
+        /// <summary>The plates under the clock, the chips under my own, the warning under an enemy's that aims at me.</summary>
+        void DrawUltPlates(float w, float s)
+        {
+            if (ultReads.Count == 0 || !Live(view.Phase)) return;
+            var me = LocalPawn();
+            // Two at most: my own first, then the latest of the others.
+            ultShown.Clear();
+            for (int i = 0; i < ultReads.Count; i++) if (me != null && ultReads[i].by == me) { ultShown.Add(ultReads[i]); break; }
+            for (int i = ultReads.Count - 1; i >= 0 && ultShown.Count < 2; i--) if (ultReads[i].by != me) ultShown.Add(ultReads[i]);
+
+            int pw = Px(232, s), ph = Px(64, s);
+            float gap = 12f * s, total = ultShown.Count * pw + (ultShown.Count - 1) * gap;
+            float x = Mathf.Round(w * 0.5f - total / 2f), y = Mathf.Round(122f * s);
+            var old = GUI.color;
+            for (int i = 0; i < ultShown.Count; i++, x += pw + gap)
+            {
+                var u = ultShown[i];
+                var side = me == null ? UltSide.Watcher : u.by == me ? UltSide.Own : me.Team == u.by.Team ? UltSide.Ally : UltSide.Foe;
+                GUI.color = new Color(old.r, old.g, old.b, old.a * u.alpha);
+                var plate = new Rect(x, y, pw, ph);
+                DrawUltPlate(plate, u, side, s);
+                float under = plate.yMax + 6f * s;
+                if (side == UltSide.Own && u.playing) DrawUltChips(plate.center.x, under, u.line, s);
+                if (!string.IsNullOrEmpty(u.warning)) DrawUltWarning(plate.center.x, under, u.warning, s);
+            }
+            GUI.color = old;
+        }
+
+        void DrawUltPlate(Rect r, PawnRushSkillFx.SwordUlt u, UltSide side, float s)
+        {
+            float lean = 12f * s, line = Mathf.Max(1f, 1.5f * s);
+            int pw = (int)r.width, ph = (int)r.height;
+            Texture2D tex;
+            switch (side)
+            {
+                case UltSide.Ally:
+                    tex = Baked("ult-ally", () => Slant(pw, ph, lean, line, HudGold, (a, b) => Color.Lerp(HudOursTint, HudGlass, a / 0.62f), -1, HudOurs, s));
+                    break;
+                case UltSide.Foe:
+                    tex = Baked("ult-foe", () => Slant(pw, ph, lean, line, HudTheirs, (a, b) => Color.Lerp(HudTheirsTint, HudGlass, (1f - a) / 0.62f), 1, HudTheirs, s));
+                    break;
+                default:
+                    tex = Baked("ult-own", () => Slant(pw, ph, lean, line, HudGold,
+                        (a, b) => Color.Lerp(new Color(30 / 255f, 24 / 255f, 18 / 255f, .96f), new Color(14 / 255f, 12 / 255f, 10 / 255f, .96f), b)));
+                    break;
+            }
+            Image(r, tex);
+            string name = Loc.T(SwordFightSkills.RushUltLabel(u.by.Piece));
+            string kicker = side == UltSide.Own ? name : Loc.F("{0} · {1}", u.by.DisplayName, name);
+            Words(new Rect(r.x + 18f * s, r.y + 7f * s, r.width - 36f * s, 16f * s), kicker, bodyStyle, Mathf.RoundToInt(11f * s),
+                  side == UltSide.Foe ? HudTheirs : HudKick);
+            bool late = u.playing && u.left <= 3f;
+            Lit(new Rect(r.x, r.y + 21f * s, r.width, 32f * s), u.left.ToString("0.0"), displayStyle, 28f * s,
+                side == UltSide.Foe ? HudIvory : late ? HudLate : HudGoldText, TextAnchor.MiddleCenter, 2f);
+            var bar = new Rect(r.x + 24f * s, r.yMax - 9f * s, r.width - 48f * s, Mathf.Max(1f, 3f * s));
+            Color tone = side == UltSide.Foe ? HudTheirs : side == UltSide.Ally ? HudOurs : HudGold;
+            Fill(bar, new Color(tone.r, tone.g, tone.b, .2f));
+            float k = u.total > 0f ? Mathf.Clamp01(u.left / u.total) : 0f;
+            Fill(new Rect(bar.x, bar.y, Mathf.Round(bar.width * k), bar.height), tone);
+        }
+
+        /// <summary>My own ultimate's progress as small pills, its parts split from DriveLine (cut again only when it changes).</summary>
+        void DrawUltChips(float cx, float y, string line, float s)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            if (line != ultChipsOf)
+            {
+                ultChipsOf = line;
+                ultChips.Clear();
+                foreach (var part in line.Split('·'))
+                {
+                    string p = part.Trim();
+                    if (p.Length > 0) ultChips.Add(p);
+                }
+            }
+            float size = 11f * s, pad = 9f * s, gap = 6f * s, total = 0f;
+            for (int i = 0; i < ultChips.Count; i++) total += Measure(bodyStyle, ultChips[i], size) + 2f * pad + (i > 0 ? gap : 0f);
+            int bh = Px(20, s), ends = Mathf.CeilToInt(7f * s) + 1;
+            var pill = Baked("ult-chip", () => Rounded(ends * 2 + 4, bh, 7f * s, new Color(20 / 255f, 13 / 255f, 8 / 255f, .85f), HudLineSoft, Mathf.Max(1f, s)));
+            float x = Mathf.Round(cx - total / 2f);
+            for (int i = 0; i < ultChips.Count; i++)
+            {
+                float cw = Mathf.Round(Measure(bodyStyle, ultChips[i], size) + 2f * pad);
+                var r = new Rect(x, Mathf.Round(y), cw, bh);
+                Sliced(r, pill, ends);
+                Words(r, ultChips[i], bodyStyle, size, HudIvory);
+                x += cw + gap;
+            }
+        }
+
+        /// <summary>An enemy ultimate aiming at the piece played here: a pulsing red line (the locked rules keep it).</summary>
+        void DrawUltWarning(float cx, float y, string text, float s)
+        {
+            text = Loc.T(text);
+            float pulse = 0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
+            int bh = Px(26, s), ends = Mathf.CeilToInt(7f * s) + 1;
+            float bw = Mathf.Round(Measure(bodyStyle, text, 12f * s) + 28f * s);
+            var r = new Rect(Mathf.Round(cx - bw / 2f), Mathf.Round(y), bw, bh);
+            var old = GUI.color;
+            GUI.color = new Color(old.r, old.g, old.b, old.a * pulse);
+            Sliced(r, Baked("ult-warn", () => Rounded(ends * 2 + 4, bh, 7f * s, new Color(58 / 255f, 14 / 255f, 10 / 255f, .92f), HudLate, Mathf.Max(1f, 1.5f * s))), ends);
+            Words(r, text, bodyStyle, 12f * s, HudLate);
+            GUI.color = old;
         }
 
         /// <summary>A line on a small gold plate under the Q slot's name, pulsing with the dock's glow ("Q 다시", or the keys of
@@ -222,7 +385,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The ultimate's name under its slot: 확장판's deep ones (DeepUlt), else the light ones (다듬은 판).</summary>
         static string UltName(PieceKind piece)
         {
-            string name = SwordReworkNow.Has(SwordFeature.RushUlt) ? SwordFightSkills.RushUltName(piece)
+            string name = SwordReworkNow.Has(SwordFeature.RushUlt) ? SwordFightSkills.RushUltLabel(piece)
                 : SwordReworkNow.Has(SwordFeature.DeepUlt) ? SwordFightSkills.DeepUltName(piece) : SwordFightSkills.UltName(piece);
             return string.IsNullOrEmpty(name) ? "궁극기" : name;
         }

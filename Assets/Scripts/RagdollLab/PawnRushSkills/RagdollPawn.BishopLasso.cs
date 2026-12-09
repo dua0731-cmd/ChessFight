@@ -221,7 +221,8 @@ namespace ChessFight.RagdollLab
                     // R819: the enemy it was thrown at is caught when the tip passes within bishopRopeCatch of its body (hips
                     // to head: a jump lifts the waist off the rope's line), unless something the sweep met comes first.
                     if ((!met || other == null) && homing != null && homing.State == PawnState.Active && !homing.SkillUntargetable
-                        && !homing.NetworkPuppet && !homing.chainCarry && !homing.kingCarry && homing.lassoBy == null && IsEnemyOf(homing))
+                        && !homing.NetworkPuppet && !homing.chainCarry && !homing.kingCarry && homing.lassoBy == null && IsEnemyOf(homing)
+                        && homing.RopeCatchable4)   // R1034 (skill priority §4-3): not frozen, not lifted, no other rope on it
                     {
                         float before = met ? Vector3.Distance(lassoTip, at) : step;
                         if (SegmentToBody(lassoTip, lassoTip + lassoDir * step, homing, out var near) <= s.bishopRopeCatch
@@ -235,7 +236,7 @@ namespace ChessFight.RagdollLab
                     if (met)
                     {
                         lassoTip = at;
-                        if (other != null && IsEnemyOf(other) && other.lassoBy == null) HookLasso(s, other);
+                        if (other != null && IsEnemyOf(other) && other.lassoBy == null && other.RopeCatchable4) HookLasso(s, other);   // (R1034 §4-3)
                         else LassoRewind(other != null ? "걸 수 없는 기물에 닿음" : "벽·지형에 닿음");
                         return;
                     }
@@ -330,6 +331,12 @@ namespace ChessFight.RagdollLab
             if (on == null || on.lassoBy != this || on.SkillUntargetable || on.Floating || on.chainCarry || on.kingCarry)
             {
                 LetGoLasso(s, false, "상대를 놓침");
+                return;
+            }
+            if (HoldBreaks4)
+            {
+                // R1034 (skill priority §4-6): the bishop flat or bound cannot keep its hold - the rope goes.
+                LetGoLasso(s, false, "납작이·묶임이라 놓침");
                 return;
             }
             Vector3 hands = LassoHands, belly = on.LassoBelly;
@@ -476,8 +483,13 @@ namespace ChessFight.RagdollLab
             bool firm = false;
             if (by != null)
             {
-                want = by.LassoPullOn(this, by.PawnRushSkills ?? s);
-                firm = by.LassoAtLimit(this, by.PawnRushSkills ?? s);
+                // R1034 (skill priority §4-3): a bound piece (묶임) is not dragged - the rope stays on it, pulling nothing;
+                // a frozen one is held by its freeze.
+                if (!Bound4 && !Frozen4)
+                {
+                    want = by.LassoPullOn(this, by.PawnRushSkills ?? s);
+                    firm = by.LassoAtLimit(this, by.PawnRushSkills ?? s);
+                }
             }
             else if (lassoPhase == LassoPhase.Hold && lassoOn != null)
             {

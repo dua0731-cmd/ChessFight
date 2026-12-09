@@ -601,6 +601,17 @@ namespace ChessFight.RagdollLab
 
         void OnDestroy() => All.Remove(this);
 
+        /// <summary>R1034 (Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md §4-7, "편자 표시 · 웅덩이도 벽 위에 안 생긴다"): a point
+        /// on its top, in it, or on the floor under it, along the floor no farther than <paramref name="margin"/> beyond its
+        /// face - a wall still there (standing or not yet sunk).</summary>
+        public bool Covers(Vector3 p, float margin)
+        {
+            if (!Standing && risen <= 0.05f) return false;
+            float foot = Mathf.Min(from.y, to.y);
+            if (p.y < foot - 0.4f || p.y > foot + height * Mathf.Clamp01(risen) + 0.6f) return false;
+            return FlatDistance(p) < thick * 0.5f + margin;
+        }
+
         /// <summary>How far a point is from the wall's line, along the floor (its ends count as the line's).</summary>
         public float FlatDistance(Vector3 p)
         {

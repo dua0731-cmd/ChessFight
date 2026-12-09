@@ -90,6 +90,7 @@ namespace ChessFight.RagdollLab
                 PawnRushSkillIds.RookRoll => "Ra1–a7",
                 PawnRushSkillIds.QueenDescent => "Q×h7+",
                 PawnRushSkillIds.KingWalk => "Kg3–f4–g5–h6",
+                PawnRushSkillIds.HolyDescent => "Bc1",   // R1033 (the previz's banner: "성검 소환 · Bc1!!")
                 PawnRushSkillIds.FamilyFork => "Nf7+",
                 PawnRushSkillIds.KnightTour => "Nf5–d6–e8",
                 _ => "!!",
@@ -116,6 +117,7 @@ namespace ChessFight.RagdollLab
                 PawnRushSkillIds.RookRoll => "a1",
                 PawnRushSkillIds.QueenDescent => "d1",
                 PawnRushSkillIds.KingWalk => "e1",
+                PawnRushSkillIds.HolyDescent => "c1",
                 PawnRushSkillIds.FamilyFork => "g1",
                 PawnRushSkillIds.KnightTour => "g1",
                 _ => "e1",
@@ -153,9 +155,16 @@ namespace ChessFight.RagdollLab
         /// <summary>The sounds' clips and sources gone (this object going).</summary>
         partial void UltSoundsDestroy();
 
-        void UltClip(UltClipId id, float level, float pitch = 1f, float delay = 0f) => UltClipPlay(id, level, pitch, delay);
+        // R1028: these are all made in code, so Sword Fight plays none of them (PawnRushSkillFx.SwordLook.cs).
+        void UltClip(UltClipId id, float level, float pitch = 1f, float delay = 0f)
+        {
+            if (!SwordLook) UltClipPlay(id, level, pitch, delay);
+        }
 
-        void UltBed(UltClipId id, float level, float pitch = 1f) => UltBedPlay(id, level, pitch);
+        void UltBed(UltClipId id, float level, float pitch = 1f)
+        {
+            if (!SwordLook) UltBedPlay(id, level, pitch);
+        }
 
         /// <summary>A sound's level for this listener by its distance from <paramref name="at"/>: full to 30 m, falling to
         /// 0.45 at 120 m.</summary>

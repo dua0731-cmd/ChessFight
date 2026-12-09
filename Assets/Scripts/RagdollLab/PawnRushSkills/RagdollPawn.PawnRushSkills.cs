@@ -210,6 +210,10 @@ namespace ChessFight.RagdollLab
         // where the body is simulated; the host's stream sends it on). PawnRushClimbSfx holds the climbing taps loop in
         // between. Last, so no kind's number moves; an older PC skips it.
         CourseClimb,
+        // R1034 (skill priority D6): a respawn's guard from the skills began - by and target: the piece; at: its hips; dir:
+        // its facing; size: the seconds (RagdollPawn.RespawnGuard.cs). Every PC counts them itself and its enemies' screens
+        // blink the body meanwhile (PawnRushSkillFx.RespawnBlink.cs). Last, so no kind's number moves; an older PC skips it.
+        RespawnGuard,
     }
 
     public struct SkillFxEvent
@@ -338,7 +342,12 @@ namespace ChessFight.RagdollLab
 
         /// <summary>A skill is moving this pawn into others, or has just stopped doing so: contacts between
         /// pawns are the skill's to judge, not the collision knockdown's.</summary>
-        bool SkillShielded => dashing || skillGrace > 0f;
+        // R1030 ② 다듬기 5 (사용자 "궁극기 중 상대한테 내려 찍을 때 어떨 때 넘어지면서 궁극기가 캔슬이 돼"): the queen in her 여왕
+        // 강림 flight too - her body is carried by the flight, so a bump with a piece (diving onto it, or one thrown into her)
+        // is no hit; what her dive does to them is the dive's own rule (QdDiveStep). A skill that floors her still cuts it.
+        // R1038 (사용자 "상대한테 내려 찍을 때 캔슬이 돼"): the knight in its 나이트메어 the same - carried onto a head in the
+        // air and standing on it (NmCarried), then a moment after it comes down (skillGrace, NmLandGrace); RagdollPawn.Nightmare.cs.
+        bool SkillShielded => dashing || skillGrace > 0f || qdFlying || NmCarried;
 
 
         public static string SkillName(PieceKind kind) => kind switch
@@ -566,7 +575,11 @@ namespace ChessFight.RagdollLab
                 return;
             }
 
-            if (skillStage != SkillStage.None && (State == PawnState.Ragdoll || Floating))
+            // R1034 (skill priority §4-5, D10): floored by a skill in this very step, a piece's skill under way makes this one
+            // step more - what it was to hit this moment lands too - with the blow's speed put back after; it is cut in the
+            // next step (RagdollPawn.SkillPriority.cs).
+            bool sameMoment = StruckThisStep4 && State == PawnState.Ragdoll && !Floating && SkillRunning;
+            if (skillStage != SkillStage.None && ((State == PawnState.Ragdoll && !sameMoment) || Floating))
             {
                 // Floored (or in the water) mid-skill: it ends here, and the cooldown runs as if it had finished.
                 Log($"{DisplayName}: {SkillName(skillPiece)} 끊김 ({(Floating ? "물" : "넘어짐")})");
@@ -576,7 +589,9 @@ namespace ChessFight.RagdollLab
             }
 
             // Each slot's skill, the old ones and the new, on whatever piece the loadout put it (RagdollPawn.SkillPlans.cs).
+            if (sameMoment) KeepStruckSpeed4();
             RunSlots(s, press, confirm, cancel, dt);
+            if (sameMoment) GiveBackStruckSpeed4();
             UpdateFeelKick(dt);   // the hand feel's recoil, bounce or lurch (RagdollPawn.HandFeel.cs)
             DrawSkillMarks(s);
         }
@@ -633,10 +648,11 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>Free to start a skill: on the ground, or anywhere for one that works in the air (the rook, the knight).
-        /// A ghost (the opposite-coloured bishop, RagdollPawn.BookSkills.cs) starts none.</summary>
+        /// A ghost (the opposite-coloured bishop, RagdollPawn.BookSkills.cs) starts none; nor does a flat or frozen piece
+        /// (R1034, skill priority §4-6).</summary>
         bool CanStartSkill(bool inAir = false) =>
             State == PawnState.Active && !Climbing && rope == null && !Floating && !BeingHeld && !Squashed && !Staggered && bindLeft <= 0f
-            && !chainCarry && ghostLeft <= 0f && !Returning4
+            && !chainCarry && ghostLeft <= 0f && !Returning4 && !CcBlocksStart4
             && (hookPhase == HookPhase.None || hookPhase == HookPhase.Held) && ChargeReady(cdSlot)   // (a charge there: RagdollPawn.SkillCharges.cs)
             && (inAir || Grounded || coyote > 0f);
 
@@ -691,6 +707,7 @@ namespace ChessFight.RagdollLab
         /// (RagdollPawn.SetThree.cs, the system's safety rule); a mid or high skill's goes over.</param>
         string SkillHit(RagdollPawn target, Vector3 push, bool knockdown, string cause, bool covered = false, float hold = 0f, bool edgeSafe = false)
         {
+            skillHitFloored = false;
             if (target == null || target.NetworkPuppet) return "-";
             if (target.SkillUntargetable)
             {
@@ -719,6 +736,7 @@ namespace ChessFight.RagdollLab
             {
                 target.LastSkillHit = $"{cause}: {cover.DisplayName}이(가) 대신 막음";
                 SkillHit(cover, push, knockdown, cause, true, hold, edgeSafe);
+                skillHitFloored = false;   // (the one aimed at was not)
                 return $"{cover.DisplayName}이(가) 대신 막음";
             }
             if (edgeSafe) target.GuardEdge();
@@ -731,10 +749,19 @@ namespace ChessFight.RagdollLab
                 return "호위로 버팀 (밀림만 조금)";
             }
             string result;
+            // R1034 (D9): a hindrance's longer throw (쪼꼬미, 헤롱헤롱) goes no farther than 12 m (RagdollPawn.SkillPriority.cs).
+            Vector3 thrown = target.CapAmplified4(push * target.PushScale, push * (target.PushScale / Mathf.Max(0.01f, target.CcPushScale)));
             if (knockdown && target.State == PawnState.Ragdoll)
             {
-                target.AddVelocity(push * target.PushScale);
+                target.AddVelocity(thrown);
                 result = "이미 넘어져 있어 밀림만";
+                skillHitFloored = true;
+            }
+            else if (knockdown && target.CurrentCc == Cc4.Flat)
+            {
+                // R1034 (skill priority §4-4 rule 7): flat already - it is only pushed, never knocked down.
+                target.AddVelocity(thrown);
+                result = "납작이라 밀림만";
             }
             else if (knockdown && target.getUpGuardLeft > 0f)
             {
@@ -745,8 +772,10 @@ namespace ChessFight.RagdollLab
             else if (knockdown)
             {
                 target.Knockdown(cause, hold);
-                target.AddVelocity(push * target.PushScale);
+                target.AddVelocity(thrown);
+                target.struckStep4 = StepCount;   // (R1034, skill priority §4-5: its own hit of this very step still lands)
                 result = "넘어짐";
+                skillHitFloored = true;
                 if (IsEnemyOf(target)) target.GaugeKnocked(this);   // floored by an enemy's skill: its gauge fills (UltGauge)
             }
             else
@@ -755,7 +784,7 @@ namespace ChessFight.RagdollLab
                 result = "밀림";
             }
             // A piece in the air on a thrown arc (a knight's leap) flies on from the new speed.
-            if (target.launched) target.carryVel += Flat(push * target.PushScale);
+            if (target.launched) target.carryVel += Flat(thrown);
             PlayLogHit(target, cause, result);   // the match play log (RagdollPawn.PlayLog.cs; nothing else listens)
             target.LastSkillHit = $"{cause}: {result}";
             return result;

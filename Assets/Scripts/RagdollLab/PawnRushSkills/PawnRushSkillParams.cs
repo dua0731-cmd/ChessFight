@@ -893,6 +893,10 @@ namespace ChessFight.RagdollLab
         public float nmAir = 0.85f, nmAirPer100 = 0.6f, nmHigh = 7f, nmHighPer = 0.14f, nmSteer = 7f, nmSteerMax = 7f, nmHome = 14f, nmLock = 0.5f;
         [Tooltip("나이트메어: 밟히는 반경 (m, 둘 넘게면 포크); 납작 (초); 그 뒤 튕겨 나가는 거리 (m); 밟은 머리 위에 서 있는 가장 긴 시간 (초)")]
         public float nmStomp = 3f, nmSquash = 2f, nmBounce = 15f, nmRide = 1.2f;
+        [Tooltip("나이트메어 (R1038 ② 다듬기 2, 소드 파이트 — 0이면 폰 러쉬 그대로): 보는 방향에서 이 각도 안의 적에게도 붙음 (°); 붙은 적의 달리기를 앞질러 착지점을 잡는 가장 먼 거리 (m); 고정 뒤 붙은 적은 밟히는 반경보다 이만큼 더 나가야 빠져나감 (m)")]
+        public float nmAssist = 0f, nmLead = 0f, nmCatch = 0f;
+        [Tooltip("나이트메어 (R1038 ② 다듬기 2, 소드 파이트): 적에게 붙은 도약은 이동 키로 착지점이 안 옮겨짐 (달리며 누르고 있던 키에 놓치지 않게)")]
+        public bool nmHoldOn;
         [Tooltip("롱 다이애거널: 시간 (초); 발 수 (×1.5 넷, ×2 여섯); 모으는 시간 (초); 줄 길이 (m); 줄 반폭 (m)과 꺾일 때마다 더 (m); 위아래로 닿는 높이 (m)")]
         public float gdSeconds = 10f;
         public int gdShots = 3;
@@ -918,6 +922,23 @@ namespace ChessFight.RagdollLab
         public float qdHigh = 20f, qdSpeed = 30f, qdAccel = 60f, qdClimb = 12f, qdRiseTime = 0.8f, qdReach = 60f;
         [Tooltip("여왕 강림: 내리꽂는 시간 = 그림자 (초); 둘레 (m)와 희생의 둘레 (m); 날리는 거리 (m), 넘어짐 (초); 끝에 내려서는 시간 (초); 희생 뒤 잡히기까지 (초)")]
         public float qdDiveTime = 1f, qdRadius = 8f, qdSacRadius = 16f, qdThrow = 25f, qdKnock = 2.5f, qdDownTime = 0.8f, qdTakenShow = 0.8f;
+        /// <summary>R1030 ② (Sword Fight only, 0 = off as in Pawn Rush): her flight with weight - the brake when the keys let
+        /// go (m/s², 0: qdAccel), the lean into her way and her speeding up (°), the hover's sway up and down (m), the rise's
+        /// kick past her height before she settles (share of the rise).</summary>
+        [Tooltip("여왕 강림(소드 파이트 전용, 0 = 끔): 키를 놓았을 때 서는 감속 (m/s², 0이면 가속과 같음); 나는 쪽으로 몸을 기울이는 각 (°); 떠 있을 때 위아래로 흔들리는 폭 (m); 솟을 때 높이를 넘었다 가라앉는 몫")]
+        public float qdBrake, qdLean, qdBob, qdRiseKick;
+        /// <summary>R1030 ② 다듬기 2 (Sword Fight only; a zone of width 0 = none, as in Pawn Rush): how long she stays down on
+        /// the floor after a dive before she rises (s); where she may fly - the board (its flat rect, set every frame by the
+        /// match or the skill bed) grown by a margin to fly round it, its corners rounded; off the board she keeps the board's
+        /// height (qdZoneY), and a dive always comes down on the board.</summary>
+        [Tooltip("여왕 강림(소드 파이트 전용): 내리꽂은 뒤 바닥에 머무는 시간 (초); 날 수 있는 구역 = 판 (경기가 매 프레임 넣음) + 둘레 여유 (m), 모서리 둥글기 (m); 판 밖에서는 판 높이로 남")]
+        public float qdLandHold;
+        public Rect qdZone;
+        public float qdZoneY, qdZoneMargin, qdZoneRound;
+        /// <summary>R1038 ② 다듬기 3 (사용자 12-09: "지금 여기서도 그려져서 경로가 꼬여 다른 기물들 궁극기도 여기 위에는 하지
+        /// 않게 해"): squares no ultimate aims at or comes down on - in Sword Fight the four rook statues' (b2, g2, b7, g7),
+        /// set every frame by the match with qdZone; none in Pawn Rush.</summary>
+        [System.NonSerialized] public Rect[] qdKeepOff;
         [Tooltip("킹 워크: 시간 (초); 충격파 수 (×1.5 넷, ×2 여섯); 빠르기 배율 처음 · 과반 뒤; 그려지는 크기 처음 · 과반 뒤; 카펫 길이 (m), 반폭 (m); 행렬의 사이 (m), 카펫으로 끌려오는 빠르기 (m/s), 제자리에서 이만큼 (m) 밀리면 떨어짐; 과반이 되는 행렬 수 (킹 빼고)")]
         public float kwSeconds = 12f;
         public int kwWaves = 3;
@@ -925,6 +946,19 @@ namespace ChessFight.RagdollLab
         public int kwMajority = 3;
         [Tooltip("킹 워크: 앞길의 적을 비키게 하는 거리 (m, 크기만큼 더); 충격파의 예고 (초), 거리 (m), 반각 (°), 사이 (초), 날리는 거리 (m), 넘어짐 (초)")]
         public float kwKeep = 2f, kwWarn = 0.4f, kwWaveReach = 30f, kwWaveHalf = 35f, kwWaveGap = 1f, kwThrow = 15f, kwKnock = 2f;
+        /// <summary>R1028 ② 다듬기 7 (Sword Fight only, 0 = off as in Pawn Rush; 사용자 "충격파나 가까이 갔을 때 입히는 피해를
+        /// 입힐 때 상대 날아가는 게 ai 스러워"): whoever the wave throws flies limp, tumbling head over heels, its hips on an
+        /// arc this high (m) over the higher end, landing where and when the carried throw would; whoever he shoves aside
+        /// is jolted - the upper body thrown that way (m/s) and the drives bringing it back - besides the push itself.</summary>
+        [Tooltip("킹 워크(소드 파이트 전용, 0 = 끔): 충격파에 맞은 상대가 힘이 빠진 채 굴러 날아가는 포물선 높이 (m); 앞길에서 밀린 상대의 윗몸이 젖혀지는 세기 (m/s)")]
+        public float kwLimpTop, kwShoveJolt;
+        /// <summary>R1033 성검 소환 (the bishop's in Sword Fight, RagdollPawn.HolyDescent.cs; Pawn Rush's test scene runs it on
+        /// these, with no board): the stages' times, how he floats, how the chains hold, how the blow throws.</summary>
+        [Tooltip("성검 소환: 떠오르는 시간 (초), 높이 (m); 사슬이 묶는 시간 (초), 묶일 때 들리는 높이 (m); 가운데로 끌려오는 시간 (초), 끌려올 때 뜨는 높이 (m), 칸 위에 붙잡혀 뜬 높이 (m); 성검이 내려오는 시간 (초, 끝의 내리꽂기 포함), 내리꽂기 (초); 꽂힌 뒤 (초), 내려서는 시간 (초)")]
+        public float hdRise = 1f, hdLift = 2.4f, hdChain = 0.45f, hdCatchLift = 0.5f, hdDrag = 2.6f, hdDragArc = 0.6f, hdHoldUp = 0.15f,
+                     hdDescend = 3.2f, hdPlunge = 0.22f, hdAfter = 3f, hdDown = 0.6f;   // (R1033 ② 다듬기 5: drag 1 → 2.6, after 0.9 → 3)
+        [Tooltip("성검 소환: 날아가는 시간 (초), 포물선 높이 (m); 판 끝을 넘어 이만큼 (m, 판이 없으면 가운데에서); 넘어짐 (초); 판이 없을 때 가운데 = 앞 이만큼 (m), 묶는 거리 (m)")]
+        public float hdThrowTime = 0.8f, hdThrowTop = 2.5f, hdPast = 20f, hdKnock = 2f, hdAhead = 8f, hdReach = 30f;
         /// <summary>JY-sword-rework (2026-12-06, Sword Fight's RushUlt): the bishop's, the rook's, the queen's and the king's
         /// throws land where they are thrown even with no floor there - off the board, the fall Sword Fight scores. Off (Pawn
         /// Rush): a throw with no floor at its end leaves its piece where it stood, as always.</summary>
@@ -1120,6 +1154,8 @@ namespace ChessFight.RagdollLab
         [Header("4판 · 퀸 무엄하다! (상급)")]
         [Tooltip("숨 들이쉬기 (초), 거리 (m), 부채꼴 (°), 쪼꼬미 (초)")]
         public float shoutBreath = 0.4f, shoutRange = 8f, shoutCone = 90f, shoutTiny = 4f;
+        [Tooltip("R1034 우선순위: 퀸과 엉덩이 높이 차가 이보다 크면 (다른 층 · 높이 뛴 적) 안 걸림 (m)")]
+        public float shoutHigh = 2.5f;
 
         // ---------------------------------------------------------------- the set 4판's bundle 나 (11-26)
 
@@ -1189,6 +1225,8 @@ namespace ChessFight.RagdollLab
         [Header("4판 다 · 룩 넘어간다~! (상급)")]
         [Tooltip("자라는 시간 (초), 탑 키 (m), 쓰러지는 시간 (초), 쓰러진 줄의 폭 (m), 콰당! (초), 쓰러져 누워 있는 시간 (초, 9장: 다리가 아니다 - 그림뿐, 밑동에서 일어남)")]
         public float timberGrow = 1f, timberTall = 8f, timberFall = 0.5f, timberWide = 2f, timberFlop = 2f, timberBridge = 1f;
+        [Tooltip("R1034 우선순위: 탑 밑동과 높이 차가 이보다 크면 (다른 층) 안 맞음 (m)")]
+        public float timberHigh = 2f;
         [Header("4판 다 · 룩 돼지 (상급)")]
         [Tooltip("성문을 벌리는 시간 (초), 빨아들이는 거리 (m), 부채꼴 (°), 끄는 빠르기 (m/s), 삼키는 수, 뱉기까지 (삼키고, 초)")]
         public float pigSeconds = 2f, pigRange = 8f, pigCone = 60f, pigPull = 5f, pigHold = 2f;

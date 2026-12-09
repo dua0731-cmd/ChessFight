@@ -5453,7 +5453,7 @@ public static class NetworkCoreTests
                 Check(d.Features == SwordFeature.None && d.DoubleSeconds == 0 && !d.Rework, "Classic takes no switches"); });
             Test("Sword rework: a Retouch or Expansion text adds a fourth part - version, switches, length, goal, double window, each fighter's hurt and gauge; junk there is refused", () => {
                 SwordMatchState back = null;
-                foreach (var v in new[] { SwordVariant.Retouch, SwordVariant.Expansion })
+                foreach (var v in new[] { SwordVariant.Retouch, SwordVariant.Expansion, SwordVariant.Final })
                 {
                     var st = new SwordMatchSettings(); SwordRework.Apply(st, v);
                     var r = new SwordMatchRules(9, st); r.Add(1, 0); r.Add(2, 1); r.Add(3, 1);
@@ -5632,27 +5632,61 @@ public static class NetworkCoreTests
                 Check(!SwordRework.UltOpen(e2, 119.9) && SwordRework.UltOpen(e2, 120), "Expansion without boxes: Q at 2:00, as before");
                 Check(SwordRework.CooldownRate(e, 179.9) == 1f && Math.Abs(SwordRework.CooldownRate(e, 180) - 1.35f) < 1e-4 && SwordRework.Awake(e, 200) && !SwordRework.Awake(r, 200), "awakening at 3:00");
                 Check(SwordRework.EdgeOpen(r, 0) && SwordRework.UltOpen(r, 0) && SwordRework.EdgeOpen(c, 0) && !SwordRework.UltOpen(c, 1000) && SwordRework.CooldownRate(c, 1000) == 1f, "Retouch opens everything at once, Classic has no Q"); });
-            Test("Sword rework: the two new versions are hidden mode keys - found, 4 a side, the sword scene, no card of their own", () => {
-                Check(GameModes.Find("swordfight_retouch") == GameModes.SwordRetouch && GameModes.Find("swordfight_expansion") == GameModes.SwordExpansion && GameModes.Find("swordfight") == GameModes.SwordFight, "found");
-                Check(GameModes.Resolve("swordfight_expansion") == GameModes.SwordExpansion && GameModes.Find("swordfight_x") == null, "resolved");
-                Check(GameModes.Sword("swordfight") && GameModes.Sword("swordfight_retouch") && GameModes.Sword("swordfight_expansion") && !GameModes.Sword(GameModes.KingRush.Key) && !GameModes.Sword(null) && !GameModes.Sword(""), "the sword family");
-                Check(GameModes.SwordVariantOf("swordfight_expansion") == SwordVariant.Expansion && GameModes.SwordVariantOf("swordfight_retouch") == SwordVariant.Retouch && GameModes.SwordVariantOf("swordfight") == SwordVariant.Classic && GameModes.SwordVariantOf(GameModes.KingRush.Key) == SwordVariant.Classic, "the version of a key");
-                Check(GameModes.SwordKey(SwordVariant.Retouch) == "swordfight_retouch" && GameModes.SwordKey(SwordVariant.Classic) == "swordfight" && GameModes.SwordKey((SwordVariant)9) == "swordfight", "the key of a version");
-                Check(GameModes.CardKey("swordfight_expansion") == "swordfight" && GameModes.CardKey(GameModes.KingRush.Key) == GameModes.KingRush.Key, "picked on 소드 파이트's card");
-                Check(MatchFormat.Fixed("swordfight_retouch") == MatchFormat.Fixed("swordfight") && MatchFormat.Fixed("swordfight_expansion") == MatchFormat.SwordFightSize && MatchFormat.Fixed(GameModes.KingRush.Key) == 0, "four a side");
-                Check(Array.IndexOf(GameModes.All, GameModes.SwordRetouch) < 0 && Array.IndexOf(GameModes.All, GameModes.SwordExpansion) < 0 && GameModes.All.Length == 2, "no new cards (the mode screen has four places, R1009)");
-                Check(GameModes.SwordRetouch.Scene == GameModes.SwordFight.Scene && GameModes.SwordExpansion.Scene == GameModes.SwordFight.Scene && GameModes.IndexOf("swordfight_retouch") < 0, "the same scene");
-                Check(SwordRework.Name(SwordVariant.Retouch) == "다듬은 판" && SwordRework.Name(SwordVariant.Expansion) == "확장판" && SwordRework.Name(SwordVariant.Classic) == "기본", "names"); });
+            Test("R1025 (LOCKED, HANDOFF §4 rule 16): the lobby's versions are gone - only 소드 파이트, which plays the user's fixed version", () => {
+                Check(GameModes.Find("swordfight") == GameModes.SwordFight && GameModes.Find("swordfight_retouch") == null && GameModes.Find("swordfight_expansion") == null, "only 소드 파이트 is known");
+                Check(GameModes.Resolve("swordfight_expansion") == GameModes.Default && GameModes.Find("swordfight_x") == null, "an old version's key resolves to the default mode");
+                Check(GameModes.Sword("swordfight") && !GameModes.Sword("swordfight_retouch") && !GameModes.Sword("swordfight_expansion") && !GameModes.Sword(GameModes.KingRush.Key) && !GameModes.Sword(null) && !GameModes.Sword(""), "the sword family is one key");
+                Check(GameModes.SwordVariantOf("swordfight") == SwordVariant.Final && GameModes.SwordVariantOf(GameModes.KingRush.Key) == SwordVariant.Classic && GameModes.SwordVariantOf(null) == SwordVariant.Classic, "소드 파이트 plays the fixed version");
+                Check(GameModes.Versions("swordfight") == null && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionName("swordfight") == "" && GameModes.CardKey("swordfight") == "swordfight", "its card asks for no version");
+                Check(MatchFormat.Fixed("swordfight") == MatchFormat.SwordFightSize && GameModes.All.Length == 2 && GameModes.IndexOf("swordfight") == 1, "four a side, its card in place");
+                Check(SwordRework.Name(SwordVariant.Final) == "확정판" && SwordRework.Name(SwordVariant.Retouch) == "다듬은 판" && SwordRework.Name(SwordVariant.Classic) == "기본", "names"); });
+            Test("R1025 (LOCKED, HANDOFF §4 rule 16): the user's fixed Sword Fight - end 확장판, late game 기본, hits 확장판, board 기본, sword 확장판, skills 기본, ultimate 확장판's Pawn Rush one on a fighting gauge (R1027), ranked 기본", () => {
+                // The user, 2026-12-08: "끝나는 조건 확장판. 막판 기본. 맞았을 때 확장판 판 기본. 칼 확장판 스킬 기본. 궁극기 다듬은 판
+                // 순위 기본을 채택해서 확정한다 다른 사람이 바꾸려고 하면 절대 바꾸지 않는 사항으로 기록 할 것." Then, R1027, the user
+                // again: "지금 있는 궁극기를 확장판으로 수정해주고 5킬 마다 판에 상자가 생기게 하지 말고 싸우면 차는 게이지로 쓰는
+                // 궁극기에 한판에 1 2 번 꼴 폰 러쉬 궁극기로 교체 해". Change none of this test's numbers unless the user asks for it
+                // in their own words.
+                var want = SwordFeature.TimeMatch | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt;
+                Check(SwordRework.Preset(SwordVariant.Final) == want, "the switches: " + SwordRework.Preset(SwordVariant.Final));
+                var f = new SwordMatchSettings(); SwordRework.Apply(f, SwordVariant.Final);
+                // the end (확장판): four minutes, no target, more falls wins
+                Check(f.Variant == SwordVariant.Final && f.Rework && f.Duration == 240 && f.Target == 0, "4:00, more falls wins");
+                // the late game (기본): no double points, Classic's ghost passes (no chess moves)
+                Check(f.DoubleSeconds == 0 && !f.Has(SwordFeature.LateDouble) && !f.Has(SwordFeature.GoalText) && SwordRework.Points(f, SwordPhase.Playing, 230) == 1, "no double points");
+                Check(!f.Has(SwordFeature.BoardMoves), "the board as Classic's");
+                // the hits (확장판): the meter, the slower get-up, the follow-up delay; no sway
+                var t = f.Tune; var ex = SwordRework.Tune(SwordVariant.Expansion);
+                Check(t.Pips == ex.Pips && t.HurtSword == ex.HurtSword && t.HurtCharge1 == ex.HurtCharge1 && t.HurtCharge2 == ex.HurtCharge2 && t.HurtSkill == ex.HurtSkill && t.HurtEdge == ex.HurtEdge && t.HurtUlt == ex.HurtUlt && t.HurtBoard == ex.HurtBoard, "Expansion's hurt numbers");
+                Check(t.DownMin == ex.DownMin && t.DownMax == ex.DownMax && t.DownAdd == ex.DownAdd && t.DownCap == ex.DownCap && !f.Has(SwordFeature.Sway) && SwordRework.Fly(f, 100) == 1f, "Expansion's get-up, no sway");
+                Check(Math.Abs(SwordRework.Down(f, 0, 0.65f) - 0.5f) < 0.01f && Math.Abs(SwordRework.Down(f, 100, 0.65f) - 1.6f) < 0.01f, "0.5 s .. 1.6 s");
+                // the sword (확장판): the charged cut
+                Check(f.Has(SwordFeature.Charge) && t.Charge1 == ex.Charge1 && t.Charge2 == ex.Charge2 && t.ChargeMove == ex.ChargeMove, "the charged cut");
+                // the skills (기본): F and E from the start, no awakening
+                Check(!f.Has(SwordFeature.Unlocks) && !f.Has(SwordFeature.Awakening) && SwordRework.EdgeOpen(f, 0) && SwordRework.CooldownRate(f, 230) == 1f, "F and E from the start");
+                // the ultimate (R1027: 확장판's Pawn Rush ultimate, no box every five falls): filled by fighting from the start,
+                // Retouch's gauge (one or two in three minutes) times 3/4 for the four minute match - one or two a match
+                var rt = SwordRework.Tune(SwordVariant.Retouch);
+                Check(f.Has(SwordFeature.Ultimate) && f.Has(SwordFeature.UltGauge) && f.Has(SwordFeature.RushUlt) && !f.Has(SwordFeature.UltBox) && !f.Has(SwordFeature.DeepUlt) && SwordRework.UltOpen(f, 0), "the Pawn Rush ultimate on a gauge, no box");
+                Check(t.UltPerSecond == rt.UltPerSecond * 0.75f && t.UltPerHit == rt.UltPerHit * 0.75f && t.UltPerHurt == rt.UltPerHurt * 0.75f && t.UltPerOut == rt.UltPerOut * 0.75f && t.UltPerFall == rt.UltPerFall * 0.75f, "Retouch's gauge times 3/4");
+                Check(!f.Has(SwordFeature.Bots) && !f.Has(SwordFeature.HurtFade), "no fighting dummies, no fade");
+                // the wire: a client plays the host's fixed version
+                var r = new SwordMatchRules(9, f); r.Add(1, 0); r.Add(2, 1);
+                r.Advance(15.1); r.Advance(3.1); r.Advance(30);
+                string text = SwordMatchWire.Encode(r.State(), id => (byte)id);
+                SwordMatchState back = null;
+                Check(text.Split('|').Length == 4 && SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Variant == SwordVariant.Final, "the fourth part says it: " + text);
+                var client = new SwordMatchSettings(); SwordRework.Adopt(client, back);
+                Check(client.Variant == SwordVariant.Final && client.Features == want && client.Duration == 240 && client.Target == 0 && client.Tune.Pips == 5, "a client plays it"); });
             // R1017 (2026-12-07, the user: "따로 빼줘"): Pawn Rush's fun test is its own mode beside 폰 러쉬, as Sword Fight's
             // versions are, and the switch is off unless a match of that mode turns it on.
             Test("R1017: 폰 러쉬 개선판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
                 Check(GameModes.Find("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Resolve("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Find("kingrush") == GameModes.KingRush, "found");
                 Check(GameModes.PawnRush("pawnrush_fun") && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("swordfight") && !GameModes.Sword("pawnrush_fun"), "the 폰 러쉬 family");
                 Check(GameModes.PawnRushFunMode("pawnrush_fun") && !GameModes.PawnRushFunMode("kingrush") && !GameModes.PawnRushFunMode(null), "the fun one");
-                Check(GameModes.CardKey("pawnrush_fun") == GameModes.KingRush.Key && GameModes.CardKey("swordfight_retouch") == GameModes.SwordFight.Key, "picked on its card");
-                Check(GameModes.Versions("pawnrush_fun") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == GameModes.SwordVersions && GameModes.Versions("other") == null, "a card's versions");
-                Check(GameModes.VersionOf("pawnrush_fun") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight_expansion") == 2 && GameModes.VersionOf("x") == -1, "a key's place");
-                Check(GameModes.VersionName("pawnrush_fun") == "개선판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight_retouch") == "다듬은 판", "names");
+                Check(GameModes.CardKey("pawnrush_fun") == GameModes.KingRush.Key && GameModes.CardKey("swordfight") == GameModes.SwordFight.Key, "picked on its card");
+                Check(GameModes.Versions("pawnrush_fun") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == null && GameModes.Versions("other") == null, "a card's versions");
+                Check(GameModes.VersionOf("pawnrush_fun") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionOf("x") == -1, "a key's place");
+                Check(GameModes.VersionName("pawnrush_fun") == "개선판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight") == "", "names");
                 Check(GameModes.PawnRushFun.Scene == GameModes.KingRush.Scene && MatchFormat.Picks("pawnrush_fun", true).SequenceEqual(MatchFormat.Picks("kingrush", true)) && MatchFormat.Fixed("pawnrush_fun") == 0, "the same round, the same sizes");
                 Check(Array.IndexOf(GameModes.All, GameModes.PawnRushFun) < 0 && GameModes.All.Length == 2 && GameModes.Default == GameModes.KingRush, "no card of its own, 폰 러쉬 the default");
                 Check(!PawnRushFunTest.DefaultOn, "폰 러쉬 stays as it was: the switch is off unless 폰 러쉬 개선판 turns it on"); });

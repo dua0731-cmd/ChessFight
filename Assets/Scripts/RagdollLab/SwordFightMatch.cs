@@ -49,7 +49,7 @@ namespace ChessFight.RagdollLab
         public bool Finished => view.Phase == SwordPhase.Result;
         /// <summary>The match clock now: the host's rules, a client's view moved on since it arrived (R504: by no more
         /// than SwordMatchState.MoveOnLimit, so a silent host's clock stands still).</summary>
-        public double Clock => Authority ? rules.Clock : view.ClockAfter(Time.realtimeSinceStartup - viewAt);
+        public double Clock => bedHud ? SwordReworkNow.Clock : Authority ? rules.Clock : view.ClockAfter(Time.realtimeSinceStartup - viewAt);
         public double PhaseTime => Authority ? rules.PhaseTime : view.PhaseTimeAfter(Time.realtimeSinceStartup - viewAt);
         public float Remaining => view.Phase == SwordPhase.Pick || view.Phase == SwordPhase.Countdown ? (float)settings.Duration
             : Mathf.Max(0f, (float)(settings.Duration - Clock));
@@ -81,6 +81,7 @@ namespace ChessFight.RagdollLab
 
         void Awake()
         {
+            if (BedAwake()) return;   // R1039: the skill test bed's HUD only (SwordFightMatch.BedHud.cs)
             game = GetComponent<SwordFightGame>();
             if (GetComponent<SwordFightSkillFx>() == null) gameObject.AddComponent<SwordFightSkillFx>();
             if (GetComponent<SwordFightSkillSfx>() == null) gameObject.AddComponent<SwordFightSkillSfx>();
@@ -99,6 +100,7 @@ namespace ChessFight.RagdollLab
 
         void OnEnable()
         {
+            if (bedHud) return;
             SwordFightPawn.Struck += OnStruck;
             SwordFightPawn.Cut += OnCutMark;   // R808 (SwordFightMatch.Hud.cs)
             SwordFightSkills.Fx += OnSkillFx;
@@ -110,6 +112,7 @@ namespace ChessFight.RagdollLab
 
         void OnDisable()
         {
+            if (bedHud) return;
             SwordFightPawn.Struck -= OnStruck;
             SwordFightPawn.Cut -= OnCutMark;
             SwordFightSkills.Fx -= OnSkillFx;
@@ -121,6 +124,7 @@ namespace ChessFight.RagdollLab
 
         void OnDestroy()
         {
+            if (bedHud) { DropGlass(); return; }   // R1039: the bed's HUD holds nothing else
             SwordFightSkills.GuardTakesSwordOnly = false;
             SwordFightSkills.PawnSteps = false;
             SwordFightGame.InputLocked = false;
@@ -238,6 +242,7 @@ namespace ChessFight.RagdollLab
 
         void Update()
         {
+            if (bedHud) { BedUpdate(); return; }
             if (game == null) return;
             // Every fighter carries the piece skills (as the skill test bed gives them).
             foreach (var f in game.Fighters.Values)
@@ -309,6 +314,7 @@ namespace ChessFight.RagdollLab
 
         void FixedUpdate()
         {
+            if (bedHud) return;
             if (!Authority) return;
             float dt = Time.fixedDeltaTime;
             // R624: picked on the entrance screen: wait for the shared start, then everyone takes their piece.

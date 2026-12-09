@@ -305,8 +305,11 @@ namespace ChessFight.RagdollLab.Net
                         return;
                     case SkillFxKind.S4Cc:
                         // dir down: the same hindrance told again once its piece is up (PawnRushCcTuning.PauseWhileDown,
-                        // RagdollPawn.CcTuning.cs), not a new one - its end is still read from the pawn.
+                        // RagdollPawn.CcTuning.cs), not a new one - its end is still read from the pawn. R1034: also one
+                        // given back after a freeze; and a 콰당! that left a hindrance on (normal x: that one's kind) is
+                        // that one's watch still (the fall is read as a fall).
                         if (e.dir.y < -0.5f) return;
+                        if (e.count == (int)Cc4.Flop && e.normal.x > 0.5f) return;
                         break;
                     case SkillFxKind.Emote:
                     case SkillFxKind.SkillFail:

@@ -82,6 +82,10 @@ namespace ChessFight.RagdollLab
                 Match = gameObject.AddComponent<SwordFightMatch>();
                 ClassicControls = true;   // spec §6: the click cut only (the drag stays in the code, switched off)
             }
+            // R1026 (2026-12-08, the user: "스킬테스트 씬에 소드파이트 아레나 씬에도 궁극기나 베기 이런것들 넣어줘"): the skill
+            // test scenes start on the match's click cut too, so the locked rules' charged cut is there to try (F6 still
+            // switches to the drag sword there).
+            else if (!Automated) ClassicControls = true;
         }
         void Start()
         {

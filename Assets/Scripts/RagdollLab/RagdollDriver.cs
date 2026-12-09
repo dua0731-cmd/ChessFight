@@ -99,8 +99,23 @@ namespace ChessFight.RagdollLab
         public void AddVelocity(Vector3 change) => Pawn.AddVelocity(change);
         public void HoldStill(float seconds) => Pawn.HoldStill(seconds);
 
-        void OnEnable() => RagdollPawn.SkillFx += OnSkillFx;
-        void OnDisable() => RagdollPawn.SkillFx -= OnSkillFx;
+        void OnEnable()
+        {
+            RagdollPawn.SkillFx += OnSkillFx;
+            PlaytestSpawner.Respawned += OnRespawned;
+        }
+
+        void OnDisable()
+        {
+            RagdollPawn.SkillFx -= OnSkillFx;
+            PlaytestSpawner.Respawned -= OnRespawned;
+        }
+
+        // R1034: an offline playtest's respawn guards it from the Pawn Rush skills (RagdollPawn.RespawnGuard.cs).
+        void OnRespawned(ICharacterDriver who)
+        {
+            if (ReferenceEquals(who, this) && Pawn != null) Pawn.RespawnGuard();
+        }
 
         void OnSkillFx(SkillFxEvent e)
         {

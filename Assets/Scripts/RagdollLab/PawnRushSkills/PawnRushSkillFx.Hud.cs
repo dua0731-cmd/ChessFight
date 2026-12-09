@@ -897,6 +897,12 @@ namespace ChessFight.RagdollLab
             h.call = UltCallNota(u.skill, u.black) ?? "";
             h.claim = h.call + "!!";
             h.name = UltCallName(u.skill) ?? "";
+            // R1039 이어서: Sword Fight's call is the ultimate's English name, the Korean one under it (SwordCallGui).
+            if (SwordHud && SwordCallName(u.skill) is string english)
+            {
+                h.call = english;
+                h.name = ChessFight.Network.Loc.T(DriveTitle(u.skill));
+            }
             int n = h.call.Length;
             h.typed = new string[n + 1];
             for (int i = 0; i <= n; i++) h.typed[i] = h.call.Substring(0, i);
@@ -1011,7 +1017,7 @@ namespace ChessFight.RagdollLab
                         hudPops[i].retiring = true;
                         break;
                     }
-            var pop = new HudPop { text = new Text3D(root, font, nota, quiet ? HudMiss : HdrA(TealPale, 1.3f), 0.6f), u = u, at = p };
+            var pop = new HudPop { text = new Text3D(root, font, nota, quiet ? HudMiss : HdrA(SwordNow(TealPale), 1.3f), 0.6f), u = u, at = p };   // (R1036: SwordNow - the other side's move red on this screen in Sword Fight; a miss stays grey)
             hudPops.Add(pop);
             HudPlacePop(pop, cam);
         }

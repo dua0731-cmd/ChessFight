@@ -203,7 +203,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 팀 레이스	Team Race	团队竞速	Командная гонка
 대난투	Brawl	大乱斗	Потасовка
 밀치고 붙잡으며 장애물을 넘어, 결승점에 팀 과반이 먼저 서면 승리	Shove and grab your way past the obstacles; the first team to get most of its players onto the finish wins	推挤、抓住对手，越过重重障碍，率先让过半队员站上终点的队伍获胜	Толкайте и хватайте соперников на пути через препятствия; побеждает команда, большинство которой первым встанет на финиш
-상대를 판 밖으로 떨어뜨리면 1점, 먼저 10점	Knock rivals off the board for 1 point each; first to 10 wins	把对手打出棋盘得 1 分，先得 10 分者获胜	Сбросьте соперника с доски - 1 очко; побеждает первый, кто наберёт 10
+상대를 판 밖으로 떨어뜨리면 1점, 4분 동안 더 많이 떨어뜨린 팀이 승리	Knock rivals off the board for 1 point each; after 4 minutes the team with more knockouts wins	把对手打出棋盘得 1 分，4 分钟后打落更多对手的队伍获胜	Сбросьте соперника с доски - 1 очко; через 4 минуты побеждает команда, сбросившая больше
 # --- NetworkHudView.Tabs.cs
 팀 색으로 보기	Show team colors	以队伍颜色显示	Цвета команд
 백	White	白	Белые
@@ -467,6 +467,7 @@ Steam 검색 실패. 다시 시도합니다...	Steam search failed. Retrying...	
 파티 구성이 바뀌어 매칭을 취소했습니다.	The party changed, so matchmaking was canceled.	小队成员发生变化，匹配已取消。	Состав группы изменился, подбор отменён.
 파티원이 취소했습니다.	A party member canceled.	队友取消了匹配。	Участник группы отменил подбор.
 파티원이 경기에 들어가지 못해 매칭을 멈췄습니다.	A party member couldn't get into the match, so matchmaking stopped.	有队友未能进入比赛，匹配已停止。	Участник группы не смог попасть в матч, поиск матча остановлен.
+파티원이 들어오지 못해 다시 찾는 중...	A party member couldn't get in. Searching again...	有队友未能进入。正在重新寻找...	Участник группы не смог войти. Ищем снова...
 파티 준비 완료. 파티장을 기다리는 중.	Party ready. Waiting for the party leader.	小队已就绪。正在等待队长。	Группа готова. Ждём лидера группы.
 파티가 매칭 중입니다. 매칭이 끝나면 파티에 다시 합류합니다.	Your party is in matchmaking. You'll rejoin it when matchmaking ends.	队伍正在匹配中。匹配结束后你将重新加入队伍。	Ваша группа ищет матч. Вы вернётесь в неё, когда поиск завершится.
 파티원들이 아직 경기 중입니다. 경기가 끝나면 파티로 다시 모입니다.	Party members are still in a match. The party regroups when it ends.	队友仍在比赛中。比赛结束后将重新集结为小队。	Участники группы ещё в матче. Группа соберётся снова после его окончания.
@@ -479,7 +480,7 @@ Steam 검색 실패. 다시 시도합니다...	Steam search failed. Retrying...	
 경기 중 · {0}명이 자리를 비움 · 경기가 끝나기 전에 돌아올 수 있습니다.	In a match · {0} away · They can come back before it ends.	比赛中 · {0} 人离开 · 比赛结束前可以回来。	Идёт матч · Отошли: {0} · Они могут вернуться до конца матча.
 경기 시작! WASD 이동, Space 점프.	Match started! WASD to move, Space to jump.	比赛开始！WASD 移动，Space 跳跃。	Матч начался! WASD — движение, Space — прыжок.
 경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...	Getting ready: picking the PC that runs the physics...	比赛准备中：正在选择负责物理计算的电脑...	Подготовка: выбираем ПК для расчёта физики...
-매칭 중 · {0}/12명	Matchmaking · {0}/12	匹配中 · {0}/12	Поиск матча · {0}/12
+매칭 중 · {0}/{1}명	Matchmaking · {0}/{1}	匹配中 · {0}/{1}	Поиск матча · {0}/{1}
 방이 닫혔습니다. 파티로 돌아갑니다.	The room closed. Returning to your party.	房间已关闭。返回小队。	Комната закрыта. Возвращаемся в группу.
 매칭을 다시 찾는 중...	Searching for a new match...	正在重新寻找匹配...	Ищем новый матч...
 파티장이 매칭을 다시 찾는 중...	Your party leader is searching for a new match...	队长正在重新寻找匹配...	Лидер группы ищет новый матч...
@@ -1398,6 +1399,7 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 게임 모드 선택	Choose Game Mode	选择游戏模式	Выбор режима
 방 번호로 참가	Join with room code	用房间号加入	Войти по коду комнаты
 매칭 시작	Start Matchmaking	开始匹配	Начать поиск матча
+입장하기	Enter	进入	Войти
 이전으로	Back	返回	Назад
 모드	Mode	模式	Режим
 인원 선택 없음	No size to pick	无需选择人数	Состав не выбирается
@@ -1493,3 +1495,29 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 다음 여왕이 멈출 때까지 {0}초	Next queen stops in {0} s	下一位女王 {0} 秒后停下	Следующая королева остановится через {0} с
 지금! 옷깃을 놓고 무대로 뛰어내리기	Now! Let go of the collar and jump down onto the stage	现在！松开衣领，跳到舞台上	Сейчас! Отпусти воротник и прыгай на сцену
 무대 앞에 멈출 때까지 {0}초 · 옷깃을 잡고 기다리기	Stops at the stage in {0} s · hold on to her collar	{0} 秒后停在舞台前 · 抓住衣领等候	Остановится у сцены через {0} с · держись за воротник
+# --- R1025 Sword Fight, the user's fixed version (LoadingContent.cs tips, SwordFightMatch.ReworkHud.cs)
+모아 베기	Charged Slash	蓄力斩	Заряженный удар
+클릭을 꾹 누르고 있으면 칼에 힘을 모아요. 놓으면 더 세게 베어 멀리 날려요.	Hold the click to charge your sword. Let go for a harder slash that sends them flying.	按住左键为剑蓄力，松开即可斩出更强的一击，把对手打飞。	Удерживайте кнопку, чтобы зарядить меч. Отпустите - удар будет сильнее и отбросит дальше.
+궁극기	Ultimate	终极技能	Ультимейт
+싸울수록 궁극기 게이지가 차요. 가득 차면 Q로 써요.	Fighting fills your ultimate gauge. Use it with Q once it's full.	战斗会填充终极技能槽，充满后按 Q 释放。	Бой заполняет шкалу ультимейта. Когда она полна, нажмите Q.
+쌓이는 피해	Stacking Damage	伤害累积	Накопленный урон
+많이 맞을수록 넘어졌을 때 늦게 일어나요. 떨어지면 다시 처음부터예요.	The more hits you take, the slower you get up when knocked down. Falling off resets it.	受到的攻击越多，倒地后起身越慢。掉出棋盘后会重新计算。	Чем больше ударов вы получили, тем дольше встаёте после падения. Вылет с доски всё сбрасывает.
+{0}:{1:00} 종료	Full time ({0}:{1:00})	{0}:{1:00} 结束	Время вышло ({0}:{1:00})
+# --- R1039 Sword Fight ultimates in the match's own glass (SwordFightMatch.ReworkHud.cs, SwordFightMatch.Glass.cs, SwordFightSkills.UltRush.cs)
+나의 궁극기	My ultimate	我的终极技能	Мой ультимейт
+{0}의 궁극기	{0}'s ultimate	{0} 的终极技能	Ультимейт: {0}
+{0}!	{0}!	{0}！	{0}!
+{0} · {1}	{0} · {1}	{0} · {1}	{0} · {1}
+나이트메어	Nightmare	梦魇	Кошмар
+룩앤롤	Rook 'n' Roll	车轮滚滚	Рок-н-ладья
+여왕 강림	Queen's Descent	女王降临	Нисхождение королевы
+킹 워크	King's Walk	国王巡行	Шествие короля
+성검 소환	Holy Sword	圣剑召唤	Святой меч
+공중에서 방향	Steer in the air	空中转向	Направление в воздухе
+조작 없음	No controls	无需操作	Без управления
+굴러가기	Roll	翻滚	Катиться
+크게 튀기	Big bounce	高高弹起	Большой отскок
+내리꽂기 3번	Dive ×3	俯冲 3 次	Пике ×3
+퀸 희생	Queen sacrifice	皇后献祭	Жертва ферзя
+충격파 3번	Shockwave ×3	冲击波 3 次	Ударная волна ×3
+행진	March	行进	Марш

@@ -132,13 +132,12 @@ namespace ChessFight.RagdollLab
                 if (Time.realtimeSinceStartup > until) { Check(false, "the match scene starts with four fighters", "it did not"); Finish(); yield break; }
                 yield return null;
             }
-            // JY-sword-rework (round5 classic-1): these checks are Classic's. A version F6 left in this editor's PlayerPrefs
-            // (sf_rework_variant: the menu run reads it; a batch run never does, SwordFightMatch.LocalVariant) gives the
-            // dummies fighting brains, the board its moves and every cut another push - so the match goes back to Classic
-            // first, a new pick as F6 itself makes one (SwordFightMatch.Dev.cs NextVariant), the pref left as it is.
+            // JY-sword-rework (round5 classic-1): these checks are Classic's. R1025: every match scene now plays the user's
+            // fixed version (SwordFightMatch.LocalVariant, SwordVariant.Final) - its hurt meter and charged cut change every
+            // cut's numbers - so the match goes back to Classic first, a new pick (SetVariant, then ResetRound).
             if (game.Match.Variant != SwordVariant.Classic)
             {
-                Line("Version " + game.Match.Variant + " remembered by F6 (sf_rework_variant): pinned to Classic for this check.");
+                Line("Version " + game.Match.Variant + " (the match scene's own): pinned to Classic for this check.");
                 game.Match.SetVariant(SwordVariant.Classic);
                 game.ResetRound();
                 yield return null;

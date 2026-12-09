@@ -290,6 +290,12 @@ namespace ChessFight.RagdollLab
                 "궁극기 (팀 게이지, ×1.5 · ×2면 18 · 24초) · 12초 동안 1.5배 커져 1.8배로 행진 (아무것도 못 넘어뜨림, 앞길의 적은 옆으로)" + "\n" +
                 "뒤로 레드카펫 100 m · 카펫을 밟은 우리 팀은 킹 뒤로 빨려 와 행렬 · 행렬 넷이면 한 번 더 커지고 2.2배" + "\n" +
                 "좌클릭 = 왕관 충격파 ×3 (0.4초 예고 뒤 앞 30 m 부채꼴의 적 15 m 날아가 2초 넘어짐) · 판정은 날린 적 + 데려온 팀원"),
+            // R1033 (사용자 12-08, previz video): Sword Fight's bishop ultimate (RagdollPawn.HolyDescent.cs); its board numbers are
+            // Sword Fight's (SwordFightMatch.RushParams). Here, with no board, the middle is 8 m ahead.
+            Made(PawnRushSkillIds.HolyDescent, "성검 소환 (Bc1!!)", PieceKind.Bishop, SkillOrigin.Kits, SkillTag.Block,
+                "소드 파이트 비숍 궁극기 · Q = 바로 시작, 조작 없음 · 비숍이 천천히 떠오르고 빛의 사슬이 판 위 모든 적을 묶음 (부활 보호 중은 빼고)" + "\n" +
+                "사슬이 적을 판 가운데 네 칸 (d4 · e4 · d5 · e5)으로 끌고 와 붙잡음 · 하늘에 문이 열리고 비숍의 칼이 거대한 성검으로 내려옴" + "\n" +
+                "성검이 네 칸 사이에 꽂히면 묶인 적은 모두 대각선을 따라 판 밖으로 날아감 (장외는 비숍 팀 점수) · 약 7초 · 판정 !!~??"),
             // The set 3안-b's queen (11-22): her two skills without the 1.5x of her three.
             Made(PawnRushSkillIds.SeriesB, "연속 체크 (3안-b)", PieceKind.Queen, SkillOrigin.Kits, SkillTag.Block,
                 "3안-b세트의 수치 · 연속 체크와 같고 쿨 16초 (퀸 칸이 둘이라 1.5배를 풂)"),
@@ -587,6 +593,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.RookRoll, "쓰러져 굴러가는 돌기둥이 된다. 곧게 갈수록 빨라지고 적은 볼링 핀이 된다" },
             { PawnRushSkillIds.QueenDescent, "하늘을 날며 찍은 곳에 내리꽂는다. 마지막은 퀸을 던질 수도 있다" },
             { PawnRushSkillIds.KingWalk, "커진 킹이 레드카펫을 깔며 행진하고, 카펫을 밟은 팀원이 행렬이 된다" },
+            { PawnRushSkillIds.HolyDescent, "빛의 사슬로 적을 판 가운데로 끌어오고, 하늘에서 내려온 거대한 성검으로 판 밖에 날린다" },
             { PawnRushSkillIds.SeriesB, "연속 체크, 3안-b의 쿨 16초" },
             { PawnRushSkillIds.EightB, "여덟 줄, 3안-b의 쿨 40초" },
             { PawnRushSkillIds.GreekGift, "상대 맨 앞을 갈고리로 끌어오고 비숍은 잡힌다" },

@@ -22,6 +22,10 @@ namespace ChessFight.Gameplay
         // this stand-in does not appear on top of the networked pawns.
         public static bool NetworkDriven { get; set; }
 
+        /// <summary>R1034: a character put back after a fall, a kill zone, the water or a zone it may not enter (not a
+        /// restart or a playtest tool's move) - the Pawn Rush skills' respawn guard listens (RagdollDriver).</summary>
+        public static event System.Action<ICharacterDriver> Respawned;
+
         [Tooltip("Swap the ragdoll prefab in here once it implements ICharacterDriver.")]
         [SerializeField] GameObject characterPrefab;
         [SerializeField] Transform spawnPoint;
@@ -261,9 +265,9 @@ namespace ChessFight.Gameplay
                     rotation = startRotation;
                 }
                 MoveTo(position, rotation);
-                return;
             }
-            MoveTo(respawnPosition, respawnRotation);
+            else MoveTo(respawnPosition, respawnRotation);
+            if (driver != null) Respawned?.Invoke(driver);
         }
 
         void Restart()

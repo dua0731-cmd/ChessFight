@@ -19,12 +19,11 @@ namespace ChessFight.Game
     //     The picked card is bright, 8 px up, "선택됨"; the others dim; a second click lets a mode or 방 생성 go. Pawn
     //     Rush's picked card asks for the size where its summary was (3 대 3 / 6 대 6, the user: "제안서대로 두 칸"); Sword
     //     Fight plays four a side, picked with the mode and never shown (the user: "소드 파이트는 4대4 고정 글씨 띄우지 마");
-    //   - JY-sword-rework (2026-12-05, JY: "기존 게임모드는 그대로 두고 ... 둘다 동시에 만들어서 게임에 넣고 직접 해보며
-    //     피드백"): Sword Fight's versions have their own mode keys (GameModes.SwordVersions) but no card - the four places
-    //     stay. Sword Fight's picked card asks for the version where its summary was (기본 / 다듬은 판 / 확장판, as Pawn
-    //     Rush's asks for the size), and the version picked is the party's mode, so matching and the room carry it by
-    //     themselves ("mode"); on 방 생성's card its 소드 파이트 button, clicked again, goes on to the next version. A card is
-    //     compared with the party's mode through GameModes.CardKey;
+    //   - R1017 폰 러쉬's versions (기본 / 개선판) have their own mode keys but no card: its picked card asks for the version
+    //     as well as the size, the version picked is the party's mode, so matching and the room carry it by themselves
+    //     ("mode"); on 방 생성's card its 폰 러쉬 button, clicked again, goes on to the next version. A card is compared with
+    //     the party's mode through GameModes.CardKey. (JY-sword-rework's Sword Fight versions 기본 / 다듬은 판 / 확장판 were
+    //     picked the same way until R1025, 2026-12-08: the user fixed one Sword Fight and took the three off the lobby.);
     //   - the step chips ① 모드 › ② 인원 › ③ 매칭 시작 (방 만들기 with 방 생성 picked), then the one button under them -
     //     매칭 시작, or 방 만들기 (12-05, the user: "매칭 시작 옆에 있는 방 생성은 지워줘"), on once everything is picked -
     //     the line under it saying only why it is off (red; the user: "글 지워주고"), and "ESC 이전으로".
@@ -93,8 +92,8 @@ namespace ChessFight.Game
             public GlassPlate Plate;
             public Label Badge, Summary, Foot;
             public readonly Dictionary<int, Button> SizeButtons = new Dictionary<int, Button>();
-            // JY-sword-rework: Sword Fight's card asks for the version (SwordVariant's number) instead of a size; the
-            // key whose summary the card shows (the version matched says its own).
+            // R1017: a card with versions (폰 러쉬's; Sword Fight's until R1025) asks for the version by its place in
+            // GameModes.Versions; the key whose summary the card shows (the version matched says its own).
             public readonly Dictionary<int, Button> VersionButtons = new Dictionary<int, Button>();
             public string SummaryKey;
         }
@@ -178,9 +177,8 @@ namespace ChessFight.Game
             foreach (int n in picks) words.Add(Loc.F("{0} 대 {1}", n, n));
             card.Foot = Text(mode.Playable ? string.Join(" · ", words) : Loc.T("준비 중"), "ms-foot", card.Root);
 
-            // The picked card asks for the size where its summary was. JY-sword-rework: Sword Fight's (its size comes with
-            // it) asks for its version - 기본, 다듬은 판, 확장판 - in the room card's smaller buttons (three in 214 px).
-            // R1017: 폰 러쉬's asks for its version too (기본 / 개선판), in a row of its own over the sizes.
+            // The picked card asks for the size where its summary was. R1017: 폰 러쉬's asks for its version too (기본 /
+            // 개선판), in a row of its own over the sizes. R1025: Sword Fight's (its size comes with it) asks for nothing.
             var versionList = GameModes.Versions(mode.Key);
             bool versions = versionList != null;
             card.Sizes = Element("ms-sizes", card.Root);
@@ -311,9 +309,8 @@ namespace ChessFight.Game
         void PickRoomMode(string key)
         {
             if (!msRoomPicked || !msModel.CanChangeMode) return;
-            // JY-sword-rework: 소드 파이트's button picked again goes on to the next version (기본 > 다듬은 판 > 확장판 > 기본,
-            // its words say which: RenderModeSelect); picked first it keeps the version the party has.
-            // R1017: 폰 러쉬's button the same way (폰 러쉬 > 폰 러쉬 개선판 > 폰 러쉬).
+            // R1017: 폰 러쉬's button picked again goes on to the next version (폰 러쉬 > 폰 러쉬 개선판 > 폰 러쉬, its words
+            // say which: RenderModeSelect); picked first it keeps the version the party has.
             var versions = GameModes.Versions(key);
             if (versions != null)
             {
@@ -325,12 +322,6 @@ namespace ChessFight.Game
             if (key != msModel.ModeKey) PickMode?.Invoke(key);
             RenderModeSelect(msModel);
         }
-
-        // JY-sword-rework: the words on 방 생성's 소드 파이트 button for a version (short: two buttons share 214 px).
-        static string RoomSwordLabel(int version) =>
-            version == (int)SwordVariant.Retouch ? Loc.T("소드 다듬은 판")
-            : version == (int)SwordVariant.Expansion ? Loc.T("소드 확장판")
-            : Loc.T(GameModes.SwordFight.Name);
 
         // R1017: the words on 방 생성's 폰 러쉬 button for a version.
         static string RoomPawnRushLabel(int version) =>
@@ -452,6 +443,9 @@ namespace ChessFight.Game
         void PressMatchButton()
         {
             if (msRoomPicked) { if (RoomReady && msModel.CanCreateTest) CreateRoom?.Invoke(msRoomSize); }
+            // The user 12-09 ("연습장은 입장하기로 바꿔줘"): with the yard's card picked the button is 입장하기 and goes in,
+            // as a second click on the card does.
+            else if (msYardPicked && !MatchingNow(msModel)) { if (msModel.CanBrowseYard) BrowseYard?.Invoke(); }
             else if (ModeSelectReady && msModel.CanPlay)
             {
                 // R1011: a mode played at one size queues at it, also when the party picked it too big and has since
@@ -624,11 +618,12 @@ namespace ChessFight.Game
                 {
                     bool picked = pair.Key == GameModes.CardKey(msRoomMode);
                     pair.Value.EnableInClassList("size-btn-on", picked);
-                    // JY-sword-rework: 소드 파이트's button says the version picked (clicked again it goes on to the next).
-                    if (GameModes.Sword(pair.Key) || GameModes.PawnRush(pair.Key))
+                    // R1017: 폰 러쉬's button says the version picked (clicked again it goes on to the next). R1025: 소드
+                    // 파이트's has no versions any more (the lobby's 기본 / 다듬은 판 / 확장판 are gone).
+                    if (GameModes.PawnRush(pair.Key))
                     {
                         int version = picked ? GameModes.VersionOf(msRoomMode) : 0;
-                        string label = GameModes.Sword(pair.Key) ? RoomSwordLabel(version) : RoomPawnRushLabel(version);
+                        string label = RoomPawnRushLabel(version);
                         if (pair.Value.text != label) pair.Value.text = label;
                     }
                 }
@@ -646,7 +641,10 @@ namespace ChessFight.Game
                     hasSize, !hasSize && (mode != null || room));
             // R1009 (the user 12-05: "매치 메이킹을 매칭 시작으로 변경해줘", "매칭 시작 옆에 있는 방 생성은 지워줘"): the button's
             // words, "매칭 중" while the matching goes on.
-            SetChip(2, matching ? Loc.T("매칭 중") : room ? Loc.T("방 만들기") : Loc.T("매칭 시작"), false, sized);
+            // The user 12-09 ("연습장은 입장하기로 바꿔줘"): 입장하기 with the yard's card picked.
+            bool yardPick = msYardPicked && !matching && !room;
+            SetChip(2, matching ? Loc.T("매칭 중") : room ? Loc.T("방 만들기") : yardPick ? Loc.T("입장하기") : Loc.T("매칭 시작"), false,
+                    sized || yardPick);
 
             // R1009: while the matching goes on, the matching row in the button's place - the lobby card's spinner,
             // "상대를 찾는 중", the size and the time (its BusySub) and 매칭 취소.
@@ -659,9 +657,9 @@ namespace ChessFight.Game
                 if (msBusySub != null && msBusySub.text != sub) msBusySub.text = sub;
                 Enable(msCancel, model.CanCancel);
             }
-            string action = room ? Loc.T("방 만들기") : Loc.T("매칭 시작");
+            string action = room ? Loc.T("방 만들기") : yardPick ? Loc.T("입장하기") : Loc.T("매칭 시작");
             if (msMatchText != null && msMatchText.text != action) msMatchText.text = action;
-            Enable(msMatch, room ? RoomReady && model.CanCreateTest : ModeSelectReady && model.CanPlay);
+            Enable(msMatch, room ? RoomReady && model.CanCreateTest : yardPick ? model.CanBrowseYard : ModeSelectReady && model.CanPlay);
             // 방 번호로 참가 as the lobby's 코드로 참가 is: not while matching.
             Enable(msCode, !matching && (model.CanJoinParty || model.CanJoinMatch));
             // Why matchmaking is off once everything is picked: a deserter's stop, or bots in the party (방 생성 takes them).

@@ -30,7 +30,8 @@ namespace ChessFight.RagdollLab
             switch (piece)
             {
                 case PieceKind.Knight: return PawnRushSkillIds.Nightmare;
-                case PieceKind.Bishop: return PawnRushSkillIds.GreatDiagonal;
+                // R1033 (사용자 12-08, previz video "비숍 궁극기는 이런식으로 할거야"): 성검 소환 (RagdollPawn.HolyDescent.cs).
+                case PieceKind.Bishop: return PawnRushSkillIds.HolyDescent;
                 case PieceKind.Rook: return PawnRushSkillIds.RookRoll;
                 case PieceKind.Queen: return PawnRushSkillIds.QueenDescent;
                 case PieceKind.King: return PawnRushSkillIds.KingWalk;
@@ -45,17 +46,59 @@ namespace ChessFight.RagdollLab
             return id != 0 ? PawnRushSkillBook.Name(id) : "";
         }
 
+        static readonly string[] ultLabels = new string[8];
+
+        /// <summary>R1039: its name for Sword Fight's HUD - without Pawn Rush's notation in brackets ("성검 소환 (Bc1!!)" →
+        /// "성검 소환"), the string table's key.</summary>
+        public static string RushUltLabel(PieceKind piece)
+        {
+            int i = (int)piece;
+            if (i < 0 || i >= ultLabels.Length) return RushUltName(piece);
+            if (ultLabels[i] == null)
+            {
+                string name = RushUltName(piece);
+                int cut = name.IndexOf(" (", System.StringComparison.Ordinal);
+                ultLabels[i] = cut > 0 ? name.Substring(0, cut) : name;
+            }
+            return ultLabels[i];
+        }
+
         /// <summary>Its keys while it runs, for the HUD.</summary>
         public static string RushUltHow(PieceKind piece)
         {
             switch (piece)
             {
                 case PieceKind.Knight: return "좌클릭: 도약 · 공중에서 이동 키로 방향";
-                case PieceKind.Bishop: return "좌클릭 0.5초 모았다 떼기: 발사 (3번)";
+                case PieceKind.Bishop: return "조작 없음 · 사슬이 적을 가운데로 끌고 성검이 내려와요";
                 case PieceKind.Rook: return "이동 키: 굴러가기 · 스페이스: 크게 튀기";
                 case PieceKind.Queen: return "좌클릭: 내리꽂기 (3번) · 우클릭: 퀸 희생";
                 case PieceKind.King: return "좌클릭: 충격파 (3번) · 이동 키: 행진";
                 default: return "";
+            }
+        }
+
+        /// <summary>R1039: what a key row of the HUD's control column draws while the ultimate runs.</summary>
+        public enum UltKey { None, LeftClick, RightClick, Move, Jump }
+
+        static readonly (UltKey key, string text)[] ultKeysKnight = { (UltKey.LeftClick, "도약"), (UltKey.Move, "공중에서 방향") },
+            ultKeysBishop = { (UltKey.None, "조작 없음") },
+            ultKeysRook = { (UltKey.Move, "굴러가기"), (UltKey.Jump, "크게 튀기") },
+            ultKeysQueen = { (UltKey.LeftClick, "내리꽂기 3번"), (UltKey.RightClick, "퀸 희생") },
+            ultKeysKing = { (UltKey.LeftClick, "충격파 3번"), (UltKey.Move, "행진") },
+            ultKeysNone = new (UltKey, string)[0];
+
+        /// <summary>R1039 (the canvas's A안): the ultimate's keys as the control column's rows - a drawn mouse or key and a
+        /// short word, as RushUltHow says them (the Korean is the string table's key).</summary>
+        public static (UltKey key, string text)[] RushUltKeys(PieceKind piece)
+        {
+            switch (piece)
+            {
+                case PieceKind.Knight: return ultKeysKnight;
+                case PieceKind.Bishop: return ultKeysBishop;
+                case PieceKind.Rook: return ultKeysRook;
+                case PieceKind.Queen: return ultKeysQueen;
+                case PieceKind.King: return ultKeysKing;
+                default: return ultKeysNone;
             }
         }
 

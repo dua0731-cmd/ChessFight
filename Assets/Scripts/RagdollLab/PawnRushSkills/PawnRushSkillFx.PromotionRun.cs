@@ -568,6 +568,22 @@ namespace ChessFight.RagdollLab
             public bool stretched;
             // ...and drawn once more a little bigger behind itself in this (an outline: 멈춤's white edge).
             public Material outline;
+            // R1034 (skill priority §4-4: "힘세진 룩 … 그림 0.75배(1.5 × 0.5)", "작은 채로 얼었다가"): 쪼꼬미's size, its own
+            // factor times whatever else is asked (a strongman's 1.5, 멈춤's grey at its size); asked again every frame.
+            public float tiny = 1f, tinyWant = 1f;
+            // R1030 ② 다듬기 7 (the queen's hologram giant, high in the air): grown round this point instead of the floor
+            // under it (asked again every frame; FloorUnder only looks 3 m down, so a flier would jump as it came near).
+            public Vector3 pivot;
+            public bool pivotSet;
+        }
+
+        /// <summary>R1034: this frame <paramref name="p"/> is drawn <paramref name="k"/> times smaller from its feet (쪼꼬미),
+        /// on top of any size WantGiant asks.</summary>
+        void WantTiny(RagdollPawn p, float k)
+        {
+            if (p == null || p.skin == null) return;
+            if (!giants.TryGetValue(p, out var g)) giants[p] = g = new Giant { p = p };
+            g.tinyWant = Mathf.Clamp(k, 0.2f, 1f);
         }
 
         /// <summary>This frame <paramref name="p"/> is drawn with an outline of <paramref name="outline"/> (an inverted hull: a
@@ -615,6 +631,16 @@ namespace ChessFight.RagdollLab
             g.paint = paint;   // (11-26: the 4판's 무거움 draws it cast iron, at its own size)
         }
 
+        /// <summary>R1030 ② 다듬기 7: this frame <paramref name="p"/>'s giant grows round <paramref name="feet"/> (a flier's own
+        /// feet) instead of the floor under it.</summary>
+        void WantGiantFeet(RagdollPawn p, Vector3 feet)
+        {
+            if (p == null || p.skin == null) return;
+            if (!giants.TryGetValue(p, out var g)) giants[p] = g = new Giant { p = p };
+            g.pivot = feet;
+            g.pivotSet = true;
+        }
+
         /// <summary>A piece's drawn height (m) when it first grows (its skin standing).</summary>
         float GiantBaseHeight(RagdollPawn p)
         {
@@ -645,6 +671,9 @@ namespace ChessFight.RagdollLab
                 float step = Mathf.Max(0.5f, g.want) * g.rate * dt;
                 g.scale = Mathf.MoveTowards(g.scale, g.want, step);
                 g.want = 1f;   // (asked again by the next frame's step, or it goes back)
+                g.tiny = Mathf.MoveTowards(g.tiny, g.tinyWant, 4f * dt);   // (쪼꼬미's ease, as its old rate 8 at half size)
+                g.tinyWant = 1f;
+                float drawn = g.scale * g.tiny;
                 var paint = g.paint;
                 g.paint = null;
                 bool posed = g.posed;
@@ -653,19 +682,24 @@ namespace ChessFight.RagdollLab
                 g.stretched = false;
                 var outline = g.outline;
                 g.outline = null;
-                if (Mathf.Abs(g.scale - 1f) <= 0.01f && paint == null && !posed && !stretched && outline == null)
+                bool pivotSet = g.pivotSet;
+                g.pivotSet = false;
+                if (Mathf.Abs(g.scale - 1f) <= 0.01f && Mathf.Abs(g.tiny - 1f) <= 0.01f && paint == null && !posed && !stretched && outline == null)
                 {
                     skin.forceRenderingOff = false;
                     if (g.baked != null) Destroy(g.baked);
                     giantsGone.Add(kv.Key);
                     continue;
                 }
+                skin.forceRenderingOff = true;
+                // R1034 (D6, the respawn's blink: PawnRushSkillFx.RespawnBlink.cs turns the skin off on an enemy's screen):
+                // this drawing goes with it.
+                if (!skin.enabled) continue;
                 if (g.baked == null) g.baked = new Mesh { name = "Giant look", hideFlags = HideFlags.HideAndDontSave };
                 BakeSkin(skin, g.baked);
-                skin.forceRenderingOff = true;
-                Vector3 feet = FloorUnder(g.p);
+                Vector3 feet = pivotSet ? g.pivot : FloorUnder(g.p);
                 Matrix4x4 world = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
-                Matrix4x4 big = Matrix4x4.Translate(feet) * Matrix4x4.Scale(Vector3.one * g.scale) * Matrix4x4.Translate(-feet) * world;
+                Matrix4x4 big = Matrix4x4.Translate(feet) * Matrix4x4.Scale(Vector3.one * drawn) * Matrix4x4.Translate(-feet) * world;
                 if (stretched) big = Matrix4x4.Translate(feet) * Matrix4x4.Scale(g.stretch) * Matrix4x4.Translate(-feet) * big;
                 if (posed)
                 {
@@ -673,7 +707,7 @@ namespace ChessFight.RagdollLab
                     big = Matrix4x4.Translate(pivot) * Matrix4x4.Rotate(g.pose) * Matrix4x4.Translate(-pivot) * big;
                 }
                 var mats = skin.sharedMaterials;
-                var bounds = new Bounds(feet + Vector3.up * 3f * g.scale, Vector3.one * 8f * g.scale);
+                var bounds = new Bounds(feet + Vector3.up * 3f * drawn, Vector3.one * 8f * drawn);
                 for (int i = 0; i < g.baked.subMeshCount && mats.Length > 0; i++)
                 {
                     var m = paint != null ? paint : mats[Mathf.Min(i, mats.Length - 1)];
@@ -715,7 +749,7 @@ namespace ChessFight.RagdollLab
             giants.Clear();
         }
 
-        /// <summary>How big a piece is drawn now (1 its own size).</summary>
-        float GiantScaleOf(RagdollPawn p) => p != null && giants.TryGetValue(p, out var g) ? g.scale : 1f;
+        /// <summary>How big a piece is drawn now (1 its own size; R1034: 쪼꼬미's factor in it).</summary>
+        float GiantScaleOf(RagdollPawn p) => p != null && giants.TryGetValue(p, out var g) ? g.scale * g.tiny : 1f;
     }
 }

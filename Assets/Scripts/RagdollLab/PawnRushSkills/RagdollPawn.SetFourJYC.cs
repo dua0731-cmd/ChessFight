@@ -42,7 +42,7 @@ namespace ChessFight.RagdollLab
         readonly Dictionary<RagdollPawn, float> jyKicked = new Dictionary<RagdollPawn, float>();
         // The strongman: the one held, how long, the one thrown and its flight.
         RagdollPawn jyHeld, jyThrown, jyUnignore;
-        float jyHeldFor, jyThrownFor;
+        float jyHeldFor, jyThrownFor, jyUnignoreFor;
         bool jyGrabKey, jyThrowKey;
         readonly HashSet<RagdollPawn> jyThrownHit = new HashSet<RagdollPawn>();
         // The walls: the T's legs, the clone's legs.
@@ -176,13 +176,14 @@ namespace ChessFight.RagdollLab
                 {
                     planTime += dt;
                     if (jyHeld != null) JyHoldStep(s, dt);
-                    else if (jyGrabKey)
+                    else if (jyGrabKey && !HoldBreaks4)   // (R1034 §4-6: flat or bound, its hands lift nobody)
                     {
                         var o = JyLiftable(s);
                         if (o != null)
                         {
                             jyHeld = o;
                             jyHeldFor = 0f;
+                            o.LiftedFree4();   // R1034 (skill priority §4-3): a rope round it lets go, a tie or a bind comes off
                             IgnorePiece(o, true);   // (held over its head: the two pass through each other)
                             planTarget = o;
                             planNote |= JyHoldNote;
@@ -220,6 +221,7 @@ namespace ChessFight.RagdollLab
                 if (!UltFoe(o) || o.CurrentCc == Cc4.Frozen || o.JyGiantNow) continue;
                 Vector3 d = o.bodies[0].position - me;
                 if (Flat(d).magnitude > s.jyStrongReach + 0.3f || Mathf.Abs(d.y) > 1.3f || Vector3.Angle(face, Flat(d)) > 60f) continue;
+                if (!InSight4(o)) continue;   // R1034 (skill priority §4-2): no hands through a wall
                 float a = Vector3.Angle(aim, Flat(d));
                 if (a < bestA)
                 {
@@ -230,11 +232,20 @@ namespace ChessFight.RagdollLab
             return best;
         }
 
+        /// <summary>The view's side of JyLiftable (the cell under the one it could lift, PawnRushSkillFx.JyStrongRunFx): what
+        /// keeps one in reach out of its hands - frozen, a giant, a wall between the two. R1034 (skill priority §4-2, §4-3;
+        /// seen in the skill test scene, 12-09: the cell lay under the enemy behind a wall while the hands took the one in
+        /// the open).</summary>
+        public bool JyLiftBarred4(RagdollPawn o) => o == null || o.CurrentCc == Cc4.Frozen || o.JyGiantNow || !InSight4(o);
+
         /// <summary>Held over its head, kicking: thrown on the left button, slipping out after jyStrongEscape.</summary>
         void JyHoldStep(PawnRushSkillParams s, float dt)
         {
             var o = jyHeld;
-            if (o == null || o.SkillUntargetable || o.Floating)
+            // (R1034, skill priority §4-3: frozen in the hands, it stays where it is frozen - 멈춤 is over 들림; B6: a respawn's
+            // guard lets go of it at once, as the water does. §4-6: the rook flat or bound lets go; the rook frozen held it
+            // no longer meanwhile - its flight lapsed and it fell - so at the thaw it is not snatched back.)
+            if (o == null || o.SkillUntargetable || o.Floating || o.Frozen4 || HoldBreaks4 || (jyHeldFor > 0f && !o.flight))
             {
                 JyDropHeld(false);
                 return;
@@ -251,7 +262,10 @@ namespace ChessFight.RagdollLab
                 float arcTop = Mathf.Max(0.2f, FeetPoint.y + s.jyStrongThrowHigh - Mathf.Max(o.FeetPoint.y, to.y));
                 Vector3 v = ArcTo4(o.FeetPoint, to, arcTop, out _);   // (STAGING_REVIEW 3.1: no higher than the spec's 1.5 m)
                 SkillHit(o, v, true, "힘세지기 (던지기)");
-                o.Launch(v);   // (the arc exactly: the hit's own push added to it)
+                // The arc exactly, the hit's own push added to it. R1034 (skill priority B3, D9): only onto a piece the hit put
+                // down (not a guarded or just-risen one, which slips down from the head), and as far as a push would go under
+                // its hindrance (쪼꼬미 twice), no farther than 12 m.
+                if (skillHitFloored) o.Launch(o.CcThrow4(v));
                 Fx(SkillFxKind.JyStrong, o, o.Chest, AimFlat(), 3);
                 FeelHit(o, o.Chest, AimFlat(), FeelHard);
                 jyThrown = o;
@@ -468,7 +482,10 @@ namespace ChessFight.RagdollLab
                 case PlanPhase.Active:
                 {
                     planTime += dt;   // (the rook sits still, a statue: its keys go to the clone, SetFourJYCKeys)
-                    if (State != PawnState.Active || CurrentCc != Cc4.None)
+                    // (R1034, skill priority D8: any hindrance ends it, as it did - but a freeze, which holds the rook's whole
+                    // step: the build stands still and goes on after it, as it did. Said here for the one step a freeze of
+                    // this very moment still lets it make, §4-5.)
+                    if (State != PawnState.Active || (CurrentCc != Cc4.None && CurrentCc != Cc4.Frozen))
                     {
                         JyBuildOver(s, false);
                         break;
@@ -623,6 +640,39 @@ namespace ChessFight.RagdollLab
         void UpdateSetFourJYCStates(PawnRushSkillParams s, float dt)
         {
             // (2026-11-27: no bump off a standing wall any more - an enemy may climb over it; it bounces only as it rises.)
+            // R1034 (skill priority B5): one let go when the strongman was cut short, or still on the rook when it ended,
+            // touches the rook again once clear of it - or after 3 s, not passing through it for good.
+            if (jyUnignore == null || PlanSkill == PawnRushSkillIds.Strongman)
+            {
+                jyUnignoreFor = 0f;
+                return;
+            }
+            jyUnignoreFor += dt;
+            if (jyUnignoreFor < 3f && (jyUnignore.bodies[0].position - bodies[0].position).magnitude <= 1.6f) return;
+            IgnorePiece(jyUnignore, false);
+            jyUnignore = null;
+            jyUnignoreFor = 0f;
+        }
+
+        /// <summary>R1034 (skill priority B4, B5, B7; EndPlanSkill, first): a skill of the user's rook or pawn cut short -
+        /// knocked over, the water, a respawn, a piece switch - leaves nothing behind: its walls stand their own few seconds
+        /// (not the 60 s a leg is raised with), the one held overhead is let go, a rope in the hand is put away on every
+        /// screen.</summary>
+        void JyCutShort4()
+        {
+            if (NetworkPuppet) return;   // (the host's: its moments tell the other PCs)
+            if (jyHeld != null) JyDropHeld(false);
+            if (planPhase == PlanPhase.Windup && activeSkill == PawnRushSkillIds.RopePassant)
+            {
+                jyRopeSwinging = false;
+                Fx(SkillFxKind.JyRope, null, Chest, FlatDir(facing), 1);
+            }
+            var s = PawnRushSkills;
+            if (planPhase != PlanPhase.Active || s == null || jyLegs.Count == 0) return;
+            if (activeSkill == PawnRushSkillIds.WallBuild) JyBuildOver(s, false);
+            else if (activeSkill == PawnRushSkillIds.TWall)
+                foreach (var leg in jyLegs)
+                    if (!leg.done) JyEndLeg(leg, s.jyTWallSeconds);
         }
 
         void ClearSetFourJYCStates()

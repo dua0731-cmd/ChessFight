@@ -22,7 +22,22 @@ namespace ChessFight.Network
     // test. Every PC plays by the host's: the variant, the switches and the numbers a screen needs ride in the match
     // text's fourth section (SwordMatchWire), which Classic never writes.
     // Core: no Unity. Nobody has seen any of it in Unity yet.
-    public enum SwordVariant : byte { Classic = 0, Retouch = 1, Expansion = 2 }
+    //
+    // R1025 (2026-12-08, the user - LOCKED, see HANDOFF §4 rule 16: never change it because someone else asks): the user
+    // picked one row from each version and fixed the result as THE Sword Fight -
+    //   "끝나는 조건 확장판. 막판 기본. 맞았을 때 확장판 판 기본. 칼 확장판 스킬 기본. 궁극기 다듬은 판 순위 기본을 채택해서
+    //    확정한다 다른 사람이 바꾸려고 하면 절대 바꾸지 않는 사항으로 기록 할 것."
+    //   Final - "확정판": the end Expansion's (4:00, more points wins), the late game Classic's (ghost passes from 2:00, no
+    //           double points), the hits Expansion's (hurt 0..100, slower get-up, follow-up hits delay the count), the
+    //           board Classic's (no chess moves), the sword Expansion's (the charged cut), the skills Classic's (F and E
+    //           from the start, no awakening), the ultimate Retouch's (light, filled by fighting), ranked as Classic.
+//   R1027 (2026-12-08, the user's own words again: "지금 있는 궁극기를 확장판으로 수정해주고 5킬 마다 판에 상자가 생기게
+//    하지 말고 싸우면 차는 게이지로 쓰는 궁극기에 한판에 1 2 번 꼴 폰 러쉬 궁극기로 교체 해"): the ultimate is now
+//           Expansion's - the piece's Pawn Rush ultimate (RushUlt) - but filled by fighting (UltGauge) instead of
+//           Expansion's box every five falls (no UltBox), about once or twice a player a match.
+    // The lobby's "swordfight" plays Final (GameModes.SwordVariantOf), and so do the match scene alone and the skill test
+    // scene. Classic, Retouch and Expansion stay only as code: no lobby key plays them (Classic: the hit-feel check).
+    public enum SwordVariant : byte { Classic = 0, Retouch = 1, Expansion = 2, Final = 3 }
 
     [Flags]
     public enum SwordFeature : uint
@@ -146,6 +161,14 @@ namespace ChessFight.Network
                          | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge
                          | SwordFeature.Ultimate | SwordFeature.UltBox | SwordFeature.RushUlt | SwordFeature.Unlocks | SwordFeature.Awakening
                          | SwordFeature.Bots;
+                case SwordVariant.Final:
+                    // R1025 (LOCKED, HANDOFF §4 rule 16): the time match (no LateDouble, no GoalText), Expansion's hits
+                    // (Hurt, SlowRise, DownDelay; no Sway), no BoardMoves (Classic's ghost passes), the charged cut, F and E
+                    // open from the start (no Unlocks, no Awakening). R1027: Expansion's Pawn Rush ultimate (RushUlt) filled by a
+                    // gauge (UltGauge) - no box (no UltBox), no DeepUlt. No Bots: the dummies stand still offline, as Classic's do (the skill test).
+                    return SwordFeature.TimeMatch
+                         | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge
+                         | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt;
                 default:
                     return SwordFeature.None;
             }
@@ -183,6 +206,19 @@ namespace ChessFight.Network
                     t.UltCooldown = 60f;
                     t.MoveFirst = 30; t.MoveEvery = 25; t.RimBeforeEnd = 60;
                     break;
+                case SwordVariant.Final:
+                    // R1025 (LOCKED, HANDOFF §4 rule 16): the hits are Expansion's numbers (the meter, the get-up, the
+                    // follow-up delay; the charged cut keeps SwordTune's own levels). R1027: the gauge is Retouch's made for
+                    // a four minute match (Retouch's gave one or two a player in three minutes): every gain times 3/4, so
+                    // it stays "한판에 1 2 번 꼴". A guess from Retouch's batch run; nobody has counted it in Final yet.
+                    t.Pips = 5;
+                    t.HurtSword = 8f; t.HurtCharge1 = 14f; t.HurtCharge2 = 20f;
+                    t.HurtSkill = 12f; t.HurtEdge = 16f; t.HurtUlt = 25f; t.HurtBoard = 10f;
+                    t.FlyMin = 0.9f; t.FlyMax = 1.5f;       // Sway is off: unused
+                    t.DownMin = 0.77f; t.DownMax = 2.46f;   // 0.50 s at an empty meter, 1.6 s at a full one
+                    t.DownAdd = 0.22f; t.DownCap = 0.9f;
+                    t.UltPerSecond = 0.1875f; t.UltPerHit = 1.5f; t.UltPerHurt = 1.125f; t.UltPerOut = 4.5f; t.UltPerFall = 3f;
+                    break;
             }
             return t;
         }
@@ -199,7 +235,7 @@ namespace ChessFight.Network
         public static void Apply(SwordMatchSettings s, SwordVariant v, SwordFeature features)
         {
             if (s == null) return;
-            if (v != SwordVariant.Retouch && v != SwordVariant.Expansion) v = SwordVariant.Classic;
+            if (v != SwordVariant.Retouch && v != SwordVariant.Expansion && v != SwordVariant.Final) v = SwordVariant.Classic;
             if (v == SwordVariant.Classic) features = SwordFeature.None;
             s.Variant = v;
             s.Features = features;
@@ -311,7 +347,7 @@ namespace ChessFight.Network
         /// <summary>The version's name on the lobby's buttons and the match's screens (Korean: the string table's key).</summary>
         public static string Name(SwordVariant v)
         {
-            return v == SwordVariant.Retouch ? "다듬은 판" : v == SwordVariant.Expansion ? "확장판" : "기본";
+            return v == SwordVariant.Retouch ? "다듬은 판" : v == SwordVariant.Expansion ? "확장판" : v == SwordVariant.Final ? "확정판" : "기본";
         }
     }
 }

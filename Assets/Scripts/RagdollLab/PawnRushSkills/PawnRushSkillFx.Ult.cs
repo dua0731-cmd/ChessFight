@@ -176,9 +176,20 @@ namespace ChessFight.RagdollLab
             var u = new UltShow { by = e.by, skill = e.count, t0 = Clock, t0Real = RealClock, air = e.size > 0.1f ? e.size : 1.6f, lastSeen = Clock, castAt = e.at, castDir = e.dir };
             UltFrameSet(u);
             ults.Add(u);
-            UltTakeOff(u, e.at);
-            UltAurora(u);              // the previz's teal aurora (PawnRushSkillFx.PrevizLook.cs)
-            UltPrevizCast(u, e.at);
+            if (SwordLook)
+            {
+                // R1028 (Sword Fight): no teal square, aurora or curtain - the key is a real blast at the feet and the aura
+                // a real one (PawnRushSkillFx.SwordLook.cs).
+                SwordCastBlast(u, e.at);
+                SwordAura(u);
+                SwordUltCue(u);   // the common sound of the night and the aura
+            }
+            else
+            {
+                UltTakeOff(u, e.at);
+                UltAurora(u);              // the previz's teal aurora (PawnRushSkillFx.PrevizLook.cs)
+                UltPrevizCast(u, e.at);
+            }
             if (u.Fork) UltForkAim(u);
             if (u.Tour) UltHeadRing(u);
             if (u.Driven) UltDriveCast(u);
@@ -813,20 +824,28 @@ namespace ChessFight.RagdollLab
                 }
                 kv = Mathf.Max(kv, UltEnvelope(u) * UltDarkness(u));
                 stars = Mathf.Max(stars, UltStars(u));
-                if (!u.stamped && RealClock - u.t0Real >= 0.70f)
+                // R1036 (Sword Fight): what the show makes this frame is its caster's - red on the other side's screens
+                // (PawnRushSkillFx.SwordLook.cs). Nothing in Pawn Rush.
+                var own = SwordOwn(u.by);
+                try
                 {
-                    u.stamped = true;
-                    UltKeyStamp(u);   // the !! stamped on the move (PawnRushSkillFx.Impact.cs)
+                    if (!u.stamped && RealClock - u.t0Real >= 0.70f)
+                    {
+                        u.stamped = true;
+                        UltKeyStamp(u);   // the !! stamped on the move (PawnRushSkillFx.Impact.cs)
+                    }
+                    if (u.burstFrame == Time.frameCount && !u.burstDone) UltBurstResolve(u);   // this frame's captures, all in now
+                    UltGlitter(u, dt);
+                    if (u.Driven) UltDriveStep(u, dt, cam);
+                    UltBrilliantStep(u, cam);   // the board's window under the caster (PawnRushSkillFx.UltFlow.cs)
                 }
-                if (u.burstFrame == Time.frameCount && !u.burstDone) UltBurstResolve(u);   // this frame's captures, all in now
-                UltGlitter(u, dt);
-                if (u.Driven) UltDriveStep(u, dt, cam);
-                UltBrilliantStep(u, cam);   // the board's window under the caster (PawnRushSkillFx.UltFlow.cs)
+                finally { SwordOwnEnd(own); }
             }
             UltImpactStep();        // this frame's impact frame, if one is queued (PawnRushSkillFx.Impact.cs)...
             UltOutlines(dt);        // ...the caster's red outlines on every enemy (and an impact frame's red fill)...
             UltLightBudget(cam);    // ...the stage lights within their caps (PawnRushSkillFx.Stage.cs)...
             UltHudStep();           // ...and the HUD's clock, bar and badges (PawnRushSkillFx.Hud.cs)
+            UltNight = ults.Count == 0 ? 0f : kv;   // R1028: read by Sword Fight's protection bubble (PawnRushSkillFx.SwordLook.cs)
             if (ults.Count == 0)
             {
                 UltSky(cam, 0f, 0f);
@@ -847,7 +866,9 @@ namespace ChessFight.RagdollLab
         {
             if (u.gone) return 0f;
             float since = RealClock - u.t0Real;
-            float on = Viewer != null && Viewer == u.by ? (since >= 0.05f ? 1f : 0f) : Smooth01(since / 0.3f);
+            // R1028 (Sword Fight): the night falls in four drops on every screen (PawnRushSkillFx.SwordLook.cs).
+            float on = SwordLook ? SwordNightSteps(since)
+                : Viewer != null && Viewer == u.by ? (since >= 0.05f ? 1f : 0f) : Smooth01(since / 0.3f);
             float off = 1f;
             if (u.hitReal >= 0f)
             {

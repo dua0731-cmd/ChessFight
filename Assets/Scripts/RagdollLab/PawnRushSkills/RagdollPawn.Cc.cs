@@ -33,6 +33,9 @@ namespace ChessFight.RagdollLab
     ///
     /// The host gives them (GiveCc) and every PC hears of it (SkillFxKind.S4Cc for the look; the kind in Flags3's bits 2-5
     /// for the keys and the speed of a piece its own PC drives). Not seen in Unity by anyone yet.
+    ///
+    /// R1034 (the skill priority, Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md §4-4): still one at a time, but the stronger
+    /// wins instead of the newest (멈춤 > 납작이 > 묶임 > the rest); 멈춤 holds the one under it; 콰당! leaves it on.
     /// </summary>
     public partial class RagdollPawn
     {
@@ -55,31 +58,68 @@ namespace ChessFight.RagdollLab
 
         PawnRushSkillParams CcParams => PawnRushSkills;
 
-        /// <summary>Host: <paramref name="kind"/> on this piece for <paramref name="seconds"/>, ending whatever it had.
+        /// <summary>Host: <paramref name="kind"/> on this piece for <paramref name="seconds"/>.
         /// <paramref name="at"/>: where a stuck piece is held (its hips' spot if not given). <paramref name="skill"/> (12-05
         /// fun test review): the skill it comes from when the giver knows it and may run no skill now (a puddle, a carpet
-        /// rolling on, a pin's snap) - only read by the blame (PawnRushBlame, <see cref="CcGivenSkill"/>); 0: not said.</summary>
-        public void GiveCc(Cc4 kind, float seconds, RagdollPawn by, Vector3? at = null, int skill = 0)
+        /// rolling on, a pin's snap) - only read by the blame (PawnRushBlame, <see cref="CcGivenSkill"/>); 0: not said.
+        /// R1034 (Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md §4-4, the grades - the user 12-08: "나머지는 제안과 권장대로"):
+        /// no longer "the newest wins" but "the stronger wins" (CcGrade4): a weaker one is turned away; the same grade, another
+        /// kind, takes over; the same one again keeps the longer of the two times (not added; a flat piece keeps its presses);
+        /// 멈춤 holds the one it comes over and gives it back when it runs out (Thaw4); 콰당! is no grade (GiveFlop4).
+        /// True when it took - a skill's "once a piece" counts only that (B2).</summary>
+        public bool GiveCc(Cc4 kind, float seconds, RagdollPawn by, Vector3? at = null, int skill = 0)
         {
             CcGivenSkill = skill;
-            if (NetworkPuppet || kind == Cc4.None || seconds <= 0f) return;
-            if (SkillUntargetable || Floating) return;
-            if (ccLeft > 0f && cc == Cc4.Frozen) return;   // (멈춤: nothing else takes meanwhile)
-            if (CcGuarded(kind)) return;   // (PawnRushCcTuning: the repeat guard; none by default)
+            if (NetworkPuppet || kind == Cc4.None || seconds <= 0f) return false;
+            if (SkillUntargetable || Floating) return false;
+            if (ccLeft > 0f && cc == Cc4.Frozen) return false;   // (멈춤: nothing else takes meanwhile, nor its time again)
+            if (kind == Cc4.Flop) return GiveFlop4(seconds, by);
+            if (CcGuarded(kind)) return false;   // (PawnRushCcTuning: the repeat guard; none by default)
             seconds = PawnRushCcTuning.SecondsOf(kind, seconds);   // (×1 by default)
-            if (seconds <= 0f) return;
-            EndCc(false);
+            if (seconds <= 0f) return false;
+            // (A 콰당! still counting is no state: anything takes over it, as before.)
+            bool held = ccLeft > 0f && cc != Cc4.None && cc != Cc4.Flop;
+            if (held && CcGrade4(kind) < CcGrade4(cc)) return false;   // §4-4 rule 4: the weaker is turned away
+            // §4-5 (D10): two of one grade in the same physics step - the longer stays, whichever of the two came first.
+            bool sameStep = held && ccStep4 == StepCount;
+            if (sameStep && kind != cc && CcGrade4(kind) == CcGrade4(cc) && seconds <= ccLeft) return false;
+            if (held && kind == cc)
+            {
+                // §4-4 rule 3: the same one again - the longer time stays (the new one whole, where it caught), never the
+                // two added; a flat piece's presses towards popping back stay as they were.
+                if (seconds > ccLeft)
+                {
+                    ccLeft = ccTotal = seconds;
+                    ccAt = at ?? bodies[0].position;
+                    ResetCcClock();
+                }
+                struckStep4 = StepCount;
+                TellCc4(by, cc, ccLeft);
+                return true;
+            }
+            // (§4-5: one given in this very step is not held under a freeze of the same step - the higher grade alone
+            // stays, as it would had the freeze come first.)
+            if (kind == Cc4.Frozen && held && !sameStep)
+            {
+                // §4-4 rule 5: 멈춤 does not end what it comes over - it holds it (its time standing still) and gives it
+                // back as it was (a flat piece's top stays where it is meanwhile).
+                ccUnder = cc;
+                ccUnderLeft = ccLeft;
+                ccUnderTotal = ccTotal;
+                ccUnderPhase = ccPhase;
+                ccUnderAt = ccAt;
+                ccUnderPresses = flatPresses;
+            }
+            else EndCc(false);
             cc = kind;
             ccLeft = ccTotal = seconds;
             ccPhase = 0f;
             ccHopWait = 0f;
             ResetCcClock();
             ccAt = at ?? bodies[0].position;
+            ccStep4 = struckStep4 = StepCount;   // (§4-5, D10: the step it came in)
             switch (kind)
             {
-                case Cc4.Flop:
-                    Knockdown("콰당!", seconds);
-                    break;
                 case Cc4.Tired:
                     if (stamina > 0f) stamina = 0f;
                     Exhausted = true;
@@ -88,10 +128,96 @@ namespace ChessFight.RagdollLab
                     flatPresses = 0;
                     break;
             }
-            // Raised by its giver (the moment's "by"; the skill grades count it as the giver's hit), on this piece (its
-            // "target"); one it got by itself (a rook into a wall) is its own.
-            (by != null ? by : this).Fx(SkillFxKind.S4Cc, this, bodies[(int)BodyId.Head].position + Vector3.up * 0.3f, Vector3.up, (int)kind, seconds);
+            TellCc4(by, kind, seconds, kind == Cc4.Frozen ? ccUnder : Cc4.None);
+            return true;
+        }
+
+        /// <summary>Every PC hears of it: raised by its giver (the moment's "by"; the skill grades count it as the giver's
+        /// hit), on this piece (its "target"); one it got by itself (a rook into a wall) is its own. R1034: the normal's x
+        /// carries the hindrance kept under this one (멈춤 over one, 콰당! over one): its look is not this one's to end.</summary>
+        void TellCc4(RagdollPawn by, Cc4 kind, float seconds, Cc4 under = Cc4.None)
+        {
+            (by != null ? by : this).Fx(SkillFxKind.S4Cc, this, bodies[(int)BodyId.Head].position + Vector3.up * 0.3f, Vector3.up, (int)kind, seconds,
+                under != Cc4.None ? new Vector3((int)under, 0f, 0f) : default);
             if (by != null) by.LastSkillHitOther = $"{DisplayName}: {CcName(kind)} {seconds:0.#}초";
+        }
+
+        /// <summary>R1034 (§4-4): how strong a hindrance is - 멈춤 4, 납작이 3, 묶임 2, the rest 1 (쪼꼬미, 헤롱헤롱, 지침, 무거움,
+        /// 미끌미끌). 콰당! has none: a knockdown, as it happens.</summary>
+        static int CcGrade4(Cc4 kind)
+        {
+            switch (kind)
+            {
+                case Cc4.Frozen: return 4;
+                case Cc4.Flat: return 3;
+                case Cc4.BoundHop:
+                case Cc4.BoundRoot:
+                case Cc4.Pinned: return 2;
+                case Cc4.None:
+                case Cc4.Flop: return 0;
+                default: return 1;
+            }
+        }
+
+        // R1034 (§4-4 rule 5): the hindrance a freeze came over, as it was - its kind, time, place, a flat piece's presses.
+        Cc4 ccUnder;
+        float ccUnderLeft, ccUnderTotal, ccUnderPhase;
+        Vector3 ccUnderAt;
+        int ccUnderPresses;
+
+        /// <summary>R1034 (§4-4 rules 6, 7 and 9): 콰당! is no grade - the piece goes down for <paramref name="seconds"/> and
+        /// the hindrance it has stays on, its clock running. Not onto a piece down already (it is only pushed), a flat one
+        /// (flat already: only pushed) or one just up (a stagger, as SkillHit's getting-up guard).</summary>
+        bool GiveFlop4(float seconds, RagdollPawn by)
+        {
+            seconds = PawnRushCcTuning.SecondsOf(Cc4.Flop, seconds);   // (×1 by default)
+            if (seconds <= 0f) return false;
+            if (State == PawnState.Ragdoll && !Diving) return false;
+            bool kept = ccLeft > 0f && cc != Cc4.None && cc != Cc4.Flop;
+            if (kept && cc == Cc4.Flat) return false;
+            if (getUpGuardLeft > 0f)
+            {
+                Stagger(PawnRushSkills != null ? PawnRushSkills.guardStagger : 0.3f);
+                return false;
+            }
+            if (!kept)
+            {
+                // Down with no hindrance: 콰당! counts as before (its look, the end told).
+                EndCc(false);
+                cc = Cc4.Flop;
+                ccLeft = ccTotal = seconds;
+                ccPhase = 0f;
+                ccHopWait = 0f;
+                ResetCcClock();
+                ccAt = bodies[0].position;
+            }
+            Knockdown("콰당!", seconds);
+            struckStep4 = StepCount;   // (§4-5, D10: its own hit of this moment still lands)
+            TellCc4(by, Cc4.Flop, seconds, kept ? cc : Cc4.None);
+            return true;
+        }
+
+        /// <summary>R1034 (§4-4 rule 5): a freeze run out gives back what it came over, with the time it had left; every PC
+        /// hears that hindrance again (dir down: "told again" - its look resumes quietly, no new hit is counted).</summary>
+        void Thaw4()
+        {
+            StartCcGuard(Cc4.Frozen);   // (PawnRushCcTuning.RepeatGuard; 0 by default)
+            ReleaseFrozen4();
+            cc = ccUnder;
+            ccLeft = ccUnderLeft;
+            ccTotal = ccUnderTotal;
+            ccPhase = ccUnderPhase;
+            ccAt = ccUnderAt;
+            flatPresses = ccUnderPresses;
+            ccHopWait = 0f;
+            ccUnder = Cc4.None;
+            ResetCcClock();
+            if (cc == Cc4.Tired)
+            {
+                if (stamina > 0f) stamina = 0f;
+                Exhausted = true;
+            }
+            Fx(SkillFxKind.S4Cc, this, bodies[(int)BodyId.Head].position + Vector3.up * 0.3f, Vector3.down, (int)cc, ccLeft);
         }
 
         /// <summary>For the test bed's log: the last hindrance this piece gave.</summary>
@@ -125,6 +251,7 @@ namespace ChessFight.RagdollLab
             LeaveCcBody();
             ccLeft = 0f;
             cc = Cc4.None;
+            ccUnder = Cc4.None;   // (R1034: one a freeze held goes with it - the water, a respawn's guard)
             if (tell && was && !NetworkPuppet) Fx(SkillFxKind.S4Cc, this, bodies[(int)BodyId.Head].position, Vector3.up, 0, 0f);
         }
 
@@ -141,6 +268,12 @@ namespace ChessFight.RagdollLab
                 if (!CcClockHeld(dt)) ccLeft -= dt;   // (PawnRushCcTuning.PauseWhileDown: held while down; off by default)
                 if (ccLeft <= 0f || Floating || skillGuardLeft > 0f)
                 {
+                    // R1034 (§4-4 rule 5): a freeze run out gives back what it came over (not the water's or a respawn's end).
+                    if (cc == Cc4.Frozen && ccUnder != Cc4.None && ccLeft <= 0f && !Floating && skillGuardLeft <= 0f)
+                    {
+                        Thaw4();
+                        return;
+                    }
                     // A pin's band, run out: it springs back to where the pin went in.
                     bool snap = cc == Cc4.Pinned && ccLeft <= 0f && !Floating && State == PawnState.Active;
                     Vector3 home = ccAt;
@@ -195,6 +328,9 @@ namespace ChessFight.RagdollLab
         bool FrozenStep(float dt)
         {
             if (!(ccLeft > 0f && cc == Cc4.Frozen) || bodies == null) return false;
+            // R1034 (skill priority §4-5, D10): frozen in this very step by a piece that stepped before it, it still makes
+            // this step - what its own skill was to hit this moment lands too - and is held from the next.
+            if (StruckThisStep4) return false;
             if (!frozenHeld)
             {
                 int n = bodies.Length;
@@ -214,6 +350,7 @@ namespace ChessFight.RagdollLab
             }
             UpdateCc(dt);
             if (!(ccLeft > 0f && cc == Cc4.Frozen)) return false;
+            DropFrozenKeys4();   // R1034 (skill priority §4-6): what is pressed meanwhile does not go off at the thaw
             for (int i = 0; i < bodies.Length; i++)
             {
                 if (bodies[i] == null) continue;
@@ -228,17 +365,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A hindrance's hold on the body let go: a frozen piece goes on as it was going, a flat one's top goes.</summary>
         void LeaveCcBody()
         {
-            if (frozenHeld)
-            {
-                frozenHeld = false;
-                if (bodies != null && frozenVel != null)
-                    for (int i = 0; i < bodies.Length && i < frozenVel.Length; i++)
-                    {
-                        if (bodies[i] == null) continue;
-                        bodies[i].linearVelocity = frozenVel[i];
-                        bodies[i].angularVelocity = frozenSpin[i];
-                    }
-            }
+            ReleaseFrozen4();
             if (flatTop != null)
             {
                 foreach (var o in All)
@@ -246,6 +373,21 @@ namespace ChessFight.RagdollLab
                 Destroy(flatTop);
                 flatTop = null;
             }
+        }
+
+        /// <summary>A frozen piece let go: it goes on as it was going (R1034: on its own, for a thaw that gives back a flat
+        /// piece's state with its top).</summary>
+        void ReleaseFrozen4()
+        {
+            if (!frozenHeld) return;
+            frozenHeld = false;
+            if (bodies != null && frozenVel != null)
+                for (int i = 0; i < bodies.Length && i < frozenVel.Length; i++)
+                {
+                    if (bodies[i] == null) continue;
+                    bodies[i].linearVelocity = frozenVel[i];
+                    bodies[i].angularVelocity = frozenSpin[i];
+                }
         }
 
         /// <summary>On a pin's band: free inside its length, pulled back past it (harder the farther).</summary>
@@ -398,6 +540,7 @@ namespace ChessFight.RagdollLab
             LeaveCcBody();
             ccLeft = 0f;
             cc = Cc4.None;
+            ccUnder = Cc4.None;   // (R1034: one a freeze held)
             ccGuardLeft = 0f;   // (PawnRushCcTuning: a respawn starts clear)
             ResetCcClock();
             if (had && !NetworkPuppet && bodies != null && bodies.Length > 0 && bodies[0] != null)

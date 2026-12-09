@@ -114,6 +114,7 @@ namespace ChessFight.RagdollLab
 
         void UpdateKingWalk(PawnRushSkillParams s, bool press, float dt)
         {
+            KwHurlStep(dt);
             switch (planPhase)
             {
                 case PlanPhase.None:
@@ -174,6 +175,7 @@ namespace ChessFight.RagdollLab
                 if (d.magnitude > keep || Vector3.Dot(d, fwd) < -0.5f) continue;
                 float side = Vector3.Dot(d, right) >= 0f ? 1f : -1f;
                 p.Kick(FlatDir(right * side + fwd * 0.3f), Mathf.Max(0.5f, keep + 0.6f - d.magnitude), 0.15f, false);
+                if (s.kwShoveJolt > 0f) KwJolt(p, FlatDir(right * side + fwd * 0.3f), s.kwShoveJolt);
                 Fx(SkillFxKind.PawnHit, p, p.bodies[0].position, right * side, 0);
             }
         }
@@ -281,13 +283,118 @@ namespace ChessFight.RagdollLab
                 // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
                 var to = DriveFloor(e.FeetPoint + away * s.kwThrow, 4f, 12f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.kwThrow : e.FeetPoint);
                 Fx(SkillFxKind.UltStrike, e, e.bodies[0].position, away, driveHit.Count, 0f);
-                e.UltThrow(to, 0.7f, 4f, s.kwKnock, this);
+                if (s.kwLimpTop > 0f) KwHurl(e, to, 0.7f, s.kwKnock, s.kwLimpTop, away);   // R1028 ② 다듬기 7 (Sword Fight)
+                else e.UltThrow(to, 0.7f, 4f, s.kwKnock, this);
                 e.LastSkillHit = $"킹 워크: 왕관 충격파에 {s.kwThrow:0} m";
             }
             Fx(SkillFxKind.DriveLine, null, me, kwWaveDir, driveUses, s.kwWaveReach, me + kwWaveDir * s.kwWaveReach);
             FeelHit(null, me, kwWaveDir, FeelUltimate, Mathf.Max(1, n), false);
             Log($"킹 워크: 왕관 충격파 — 적 {n}명 (남은 {driveUses}번)");
         }
+
+        // ---------------------------------------------------------------- R1028 ② 다듬기 7: thrown and shoved as bodies are
+
+        // 사용자 12-08: "충격파나 가까이 갔을 때 입히는 피해를 입힐 때 상대 날아가는 게 ai 스러워". The carried throw (UltThrow)
+        // flew its piece upright, balanced, on a 4 m arc at six times gravity, and went limp only on landing; the shove slid it
+        // upright. In Sword Fight (kwLimpTop, kwShoveJolt) the piece goes limp at the blow and is flown there loose - its hips
+        // steered softly along a low arc to the same spot in the same 0.7 s (where it can fall off the board as before), the
+        // rest of it flailing, the whole body set tumbling head over heels away from the blow - then lands with what speed it
+        // has and lies kwKnock s as before (the count starts on the floor, as the carried throw's did on landing). A shoved
+        // piece is still pushed as far, its upper body thrown the push's way and pulled back by its own drives.
+
+        sealed class KwFlight
+        {
+            public RagdollPawn p;
+            public Vector3 from, to;
+            public float t, time, top;
+        }
+
+        readonly List<KwFlight> kwHurled = new List<KwFlight>();
+
+        /// <summary>The wave's throw in Sword Fight: <paramref name="e"/> knocked down for <paramref name="knock"/> s now and
+        /// flown limp to <paramref name="floor"/> over <paramref name="seconds"/>, its hips' arc <paramref name="top"/> m over
+        /// the higher end. Where it cannot go down (a guard, the water, the king's call) the carried throw as before.</summary>
+        void KwHurl(RagdollPawn e, Vector3 floor, float seconds, float knock, float top, Vector3 away)
+        {
+            if (e == null || e.NetworkPuppet || e.State != PawnState.Active || e.Floating) return;
+            if (e.SkillRunning) e.ClearSkills();
+            e.Knockdown(PawnRushSkillBook.Name(activeSkill), knock);
+            if (e.State != PawnState.Ragdoll)
+            {
+                e.UltThrow(floor, seconds, 4f, knock, this);
+                return;
+            }
+            if (e.IsEnemyOf(this)) e.GaugeKnocked(this);
+            Vector3 from = e.bodies[0].position;
+            var h = new KwFlight { p = e, from = from, to = floor + Vector3.up * 0.35f, time = Mathf.Max(0.3f, seconds) };
+            h.top = Mathf.Max(from.y, h.to.y) + Mathf.Max(0.2f, top);
+            // Head over heels away from the blow: the whole body set turning about its flat cross axis, most of a turn
+            // in the air (Unity caps a body's spin at its maxAngularVelocity).
+            Vector3 spin = Vector3.Cross(Vector3.up, FlatDir(away)) * (Mathf.PI * 2f * 0.85f / h.time);
+            foreach (var rb in e.bodies)
+            {
+                if (rb == null || rb.isKinematic) continue;
+                rb.angularVelocity = spin;
+                rb.linearVelocity += Vector3.Cross(spin, rb.position - from);
+            }
+            kwHurled.Add(h);
+            KwFly(h, Time.fixedDeltaTime);
+        }
+
+        /// <summary>Every step of the walk (and after it, while its plan still runs): the thrown flown on; at the end, or
+        /// once it is not lying limp any more, let go with the speed it has.</summary>
+        void KwHurlStep(float dt)
+        {
+            for (int i = kwHurled.Count - 1; i >= 0; i--)
+            {
+                var h = kwHurled[i];
+                var e = h.p;
+                h.t += dt;
+                if (e == null || e.State != PawnState.Ragdoll || e.Floating || h.t >= h.time)
+                {
+                    if (e != null) e.EndFlight();
+                    kwHurled.RemoveAt(i);
+                    continue;
+                }
+                KwFly(h, dt);
+            }
+        }
+
+        void KwFly(KwFlight h, float dt)
+        {
+            Vector3 now = KwFlightAt(h, h.t), next = KwFlightAt(h, h.t + dt);
+            // A soft pull (10/s, the carry's 18): the hips follow the arc, everything else hangs and swings from them.
+            h.p.Fly(next, (next - now) / Mathf.Max(1e-4f, dt), 0f, default, 10f);
+        }
+
+        /// <summary>Where the thrown hips are <paramref name="t"/> s into the flight: out fastest at first (a blow, the air
+        /// slowing it), up and down as a thrown thing falls.</summary>
+        static Vector3 KwFlightAt(KwFlight h, float t)
+        {
+            float u = Mathf.Clamp01(t / h.time), along = u + 0.25f * u * (1f - u);
+            Vector3 p = Vector3.Lerp(h.from, h.to, along);
+            float arc = h.top - (h.from.y + h.to.y) * 0.5f;
+            p.y = Mathf.Lerp(h.from.y, h.to.y, u) + arc * 4f * u * (1f - u);
+            return p;
+        }
+
+        /// <summary>The shove's jolt: the upper body thrown along <paramref name="dir"/> (and a little up), the chest and head
+        /// tipped away; the pose's drives bring it back. Standing pieces only.</summary>
+        static void KwJolt(RagdollPawn p, Vector3 dir, float k)
+        {
+            if (p == null || p.NetworkPuppet || p.State != PawnState.Active || k <= 0f) return;
+            Vector3 tip = Vector3.Cross(Vector3.up, dir) * (k * 1.6f);
+            foreach (var id in KwJolted)
+            {
+                var rb = p.bodies[(int)id];
+                if (rb == null || rb.isKinematic) continue;
+                float w = id == BodyId.Chest ? 0.8f : id == BodyId.Head ? 1.1f : 1.4f;
+                rb.linearVelocity += (dir + Vector3.up * 0.25f) * (k * w);
+                if (id == BodyId.Chest || id == BodyId.Head) rb.angularVelocity += tip;
+            }
+        }
+
+        static readonly BodyId[] KwJolted = { BodyId.Chest, BodyId.Head, BodyId.ArmL, BodyId.HandL, BodyId.ArmR, BodyId.HandR };
 
         /// <summary>The train set down at the end (on its feet, moving on with the king's speed).</summary>
         void KwRelease()
