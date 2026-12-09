@@ -529,6 +529,8 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 - **M3 오케스트라 칼싸움** (Music, 80초): `Playful swashbuckling orchestral skirmish music, 132 BPM, G minor, staccato strings, marching snare and timpani, horn calls answered by trumpets, harpsichord and xylophone runs for a wooden chess-piece feel, light and adventurous, even energy for a four-minute match, loop-friendly with no ending, about 80 seconds, instrumental only`
 - **E1 새 입장(매칭) 음악** (Music, 60초): `Tense matchmaking loop for a sword-fighting chess game, 120 BPM, A minor, ticking hi-hats, a deep sub-bass pulse on every beat, muted blade swishes and metallic shings as accents, low drone strings slowly building anticipation before a duel, no melodic climax and no ending, seamless loop, about 60 seconds, instrumental only`
 
+**궁극기 동안 빠짐(R1044, 12-09):** 사용자 "소드 파이트 궁극기 쓸 때 자연스럽게 꺼지게 해주고 자연스럽게 다시 나오게 해줘". 궁극기 쇼가 이 화면에 하나라도 돌면(`MusicDuck.Level` < 1 — `PawnRushSkillFx.UltScreen`이 둠) 경기 음악이 `UltOut` 0.9초에 걸쳐 저역 필터(22 kHz → 500 Hz, 넘김의 그 필터)로 닫히며 0까지, 쇼가 끝나면 `UltBack` 2.4초에 걸쳐 열리며 돌아옴. 크기 곡선은 진행도², 반복 음악은 밑에서 계속 돌아 박자 그대로 돌아옴. 귀로 들은 사람 없음.
+
 ## 20. 빠진 소리 12개 — 사용자가 만든 ElevenLabs 소리 (R1020, 2026-12-05)
 
 사용자 "아직 적용되지 않은 SFX나 BGM을 ElevenLabs를 이용해 제작해줘 … 하나 씩만 만들어서 나에게 알려주고, 추가로 더 있으면 좋을 SFX나 BGM같은 소리들이 있다면 나에게 알려줘". 이 클라우드 세션은 ElevenLabs에 닿지 못해(api.elevenlabs.io 403 · 커넥터 없음) AI가 아래 프롬프트를 주고 **사용자가 직접 만들어 올린 테이크 하나씩**을 썼다(여러 테이크에서 고르지 않음). 처음 넷은 하나씩, 나머지 여덟은 사용자 "한 번에 하자. 다음 추가하면 좋을 소리를 한 번에 다 알려줘"로 한꺼번에. 매칭 성사는 사용자 "둔탁한 소리는 UI 소리라서 안어울려"로 나무 소리 없는 차임으로 다시 썼다. **AI는 소리를 들을 수 없어 길이 · 크기 숫자로만 다듬었다** — 확인은 [VALIDATION R1020](../Network/VALIDATION.md).
