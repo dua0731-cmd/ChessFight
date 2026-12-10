@@ -70,10 +70,128 @@ namespace ChessFight.PawnRush.Editor
                 try { SettingsWindow.Open(); }
                 finally { RuntimePanels.CaptureTarget = null; }
             }),
+            // R865: the description panel (shown on hover) with each page's longest description, to see it fits.
+            ("8b_settings_desc_voice", () => SettingsDesc("소리", "음성 채팅")),
+            ("8c_settings_desc_keys", () => SettingsDesc("조작", "키 설정")),
+            ("8d_settings_desc_quality", () => SettingsDesc("화면", "그래픽 품질")),
+            ("8e_settings_desc_hud", () => SettingsDesc("게임플레이", "화면 표시")),
+            ("8f_settings_desc_access", () => SettingsDesc("접근성", "보기 편하게")),
             ("9_settings_quit", SettingsWindow.AskQuitNow),
+            // R1009 (the user 12-05: "상대를 찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"): the lobby's matching card -
+            // the search and 매칭 취소 only (R918's yard row - the leader's button, a member's line or button - is gone;
+            // the yard's Esc menu is IMGUI, which batch mode does not draw: YardMenuCapture).
+            ("10_lobby_matching", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(MatchingCard()); }),
+            // R1009: the lobby's one "게임 시작" and the mode screen it opens - nothing picked, Pawn Rush, Pawn Rush 3 a side,
+            // Sword Fight (no size shown); then a member's lobby, "파티장이 고르는 중".
+            ("12_mode_select", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(Picking(GameModes.KingRush.Key, 3, true)); hud.PreviewModeSelect(null, 0); }),
+            // R1009 (12-05): the practice yard's card after its first click - picked, the next click goes in.
+            ("12a_mode_yard", () => hud.PreviewModeSelect(null, 0, true)),
+            ("12b_mode_pawnrush", () => hud.PreviewModeSelect(GameModes.KingRush.Key, 0)),
+            ("12c_mode_pawnrush_3", () => hud.PreviewModeSelect(GameModes.KingRush.Key, 3)),
+            ("12d_mode_sword", () => { hud.Render(Picking(GameModes.SwordFight.Key, 4, true)); hud.PreviewModeSelect(GameModes.SwordFight.Key, 4); }),
+            ("12e_lobby_member", () => hud.Render(Picking(GameModes.KingRush.Key, 3, false))),
+            // R1009 (12-05): a member whose party is in the practice yard without it - the button takes it there.
+            ("12f_lobby_member_yard", () =>
+            {
+                var model = Picking(GameModes.KingRush.Key, 3, false);
+                model.CanBrowseYard = true;
+                model.BrowseYardLabel = Loc.T("연습장에서 파티 합류");
+                hud.Render(model);
+            }),
+            // R1009 (12-05, the user: "나머지 커밍 순에 방생성을 넣어줘서 … 친구끼리 6대6을 할 수도 있고 4대4"): 방 생성's card
+            // picked - its mode and size asked; then Sword Fight at four a side picked, 방 만들기 on.
+            ("12g_mode_room", () => { hud.Render(Picking(GameModes.KingRush.Key, 3, true)); hud.PreviewRoomCard(null, 0); }),
+            ("12h_mode_room_sword_4", () => { hud.Render(Picking(GameModes.SwordFight.Key, 4, true)); hud.PreviewRoomCard(GameModes.SwordFight.Key, 4); }),
+            // R1009 (12-05, the user: "매칭 시작을 눌러도 게임 모드 선택 창에 그대로 남아 있고 여기서 연습장을 가는 구조로"):
+            // Pawn Rush 3 a side matching with the screen open - the matching row, "매칭 중", every card locked but
+            // 연습장's; then 연습장 picked meanwhile.
+            ("12i_mode_matching", () =>
+            {
+                hud.Render(Picking(GameModes.KingRush.Key, 3, true));
+                hud.PreviewModeSelect(GameModes.KingRush.Key, 3);
+                hud.Render(MatchingCard());
+            }),
+            ("12j_mode_matching_yard", () => hud.PreviewModeSelect(null, 0, true)),
+            // R1009 (12-05, the user: "매칭 중에도 로비랑 매칭 창을 들어 갈 수 있게 해 … 다시 게임 선택 모드로 못가니까 갈 수
+            // 있게 해"): back in the lobby over the matching (a member's model shuts the screen first), the leader's
+            // matching card opens it again - what a click on the card, Enter or M does (OpenModeSelect, here through the
+            // preview); the matching row and "매칭 중" as before.
+            ("12k_mode_matching_reopen", () =>
+            {
+                hud.Render(Picking(GameModes.KingRush.Key, 3, false));
+                hud.Render(MatchingCard());
+                hud.PreviewModeSelect(null, 0);
+            }),
         };
-        static readonly HashSet<string> SettingsShots = new HashSet<string> { "8_settings", "9_settings_quit" };
+        // `-captureOnly 10,11`: only the pictures whose names start so (Run-LobbyTabsCapture.ps1 -Only).
+        static (string name, Action show)[] run = Shots;
+
+        // R918, R1009: the leader of a party of two random matching for Pawn Rush three a side; the yard may be gone to
+        // (the mode screen's 연습장 card).
+        static HudModel MatchingCard() => new HudModel
+        {
+            Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture", Leader = true,
+            ModeKey = GameModes.KingRush.Key, PartySize = 2, PartyCode = "123456", Bots = "0",
+            MatchSize = 3, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, RoomSeats = 6,   // R962: while matching the row is fixed
+
+            Busy = true, Matching = true, BusyTitle = Loc.T("상대를 찾는 중"), BusySub = Loc.F("{0} 대 {1}", 3, 3) + " · 00:42", CanCancel = true,
+            CanBrowseYard = true,
+        };
+        // R1009: the lobby idle, a party of two; the leader may pick (the mode screen) and go to the practice yard (its
+        // card there), a member may not.
+        static HudModel Picking(string mode, int size, bool leader) => new HudModel
+        {
+            Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture", Leader = leader,
+            ModeKey = mode, CanChangeMode = leader, PartySize = 2, PartyCode = "123456", Bots = "0",
+            MatchSize = size, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = leader, RoomSeats = size * 2,
+            CanPlay = leader, CanCreateTest = leader, CanInvite = true, CanJoinParty = true, CanJoinMatch = leader, CanLeaveParty = true, CanCopyParty = true,
+            CanBrowseYard = leader,
+        };
+        static readonly HashSet<string> SettingsShots = new HashSet<string>
+        {
+            "8_settings", "8b_settings_desc_voice", "8c_settings_desc_keys", "8d_settings_desc_quality",
+            "8e_settings_desc_hud", "8f_settings_desc_access", "9_settings_quit",
+        };
+
+        // R865: opens a page of the open settings window and shows its longest description as a hover would. The
+        // window keeps its schema private, so this reads it by reflection (capture tool only).
+        static void SettingsDesc(string tabName, string pageName)
+        {
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
+                | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            var type = typeof(SettingsWindow);
+            object window = type.GetField("current", any)?.GetValue(null);
+            if (window == null) { errors.Add("settings window not open for " + tabName); return; }
+            var tabs = type.GetField("tabs", any)?.GetValue(window) as System.Collections.IList;
+            if (tabs == null) { errors.Add("settings tabs not found"); return; }
+            static object Get(object o, string field) => o.GetType().GetField(field, any)?.GetValue(o);
+            for (int t = 0; t < tabs.Count; t++)
+            {
+                if ((string)Get(tabs[t], "Name") != tabName) continue;
+                var pages = (Array)Get(tabs[t], "Pages");
+                for (int p = 0; p < pages.Length; p++)
+                {
+                    var page = pages.GetValue(p);
+                    if ((string)Get(page, "Name") != pageName) continue;
+                    type.GetField("tabIndex", any).SetValue(null, t);
+                    type.GetField("pageIndex", any).SetValue(null, p);
+                    type.GetMethod("ShowTab", any).Invoke(window, null);
+                    string label = "", desc = "";
+                    foreach (var section in (Array)Get(page, "Sections"))
+                        foreach (var item in (Array)Get(section, "Items"))
+                        {
+                            string d = Loc.T((string)Get(item, "Desc") ?? "");
+                            if (d.Length > desc.Length) { desc = d; label = Loc.T((string)Get(item, "Label") ?? ""); }
+                        }
+                    type.GetMethod("Describe", any).Invoke(window, new object[] { label, desc, null });
+                    lines.Add($"settings {tabName}/{pageName}: longest description '{label}' ({desc.Length} chars)");
+                    return;
+                }
+            }
+            errors.Add($"settings page not found: {tabName}/{pageName}");
+        }
         static RenderTexture settings;
+        static string switchTo;
 
         static LobbyTabsCapture()
         {
@@ -82,7 +200,7 @@ namespace ChessFight.PawnRush.Editor
                 EditorApplication.delayCall += CompleteExit;
         }
 
-        [MenuItem("ChessFight/Development/Lobby Tabs Capture (Play)", false, 300)]
+        [MenuItem("ChessFight/Development/Capture/Lobby Tabs (Play)", false, 300)]
         public static void RunMenu() => RunPlayBatch();
 
         public static void RunPlayBatch()
@@ -133,7 +251,16 @@ namespace ChessFight.PawnRush.Editor
             // R749: `-captureLanguage zh-Hans` (Run-LobbyTabsCapture.ps1 -Language) shows the pictures in that language.
             // Loc.Use only, never GameLanguage.Pick: nothing goes into PlayerPrefs, which this PC's open Editor shares.
             string language = CaptureLanguage();
-            if (language.Length > 0)
+            // R865: `-captureSwitch` builds the lobby in Korean and changes to the language just before the first
+            // picture, as a player who picks it in the settings does: what is already on screen must follow (Loc.Again).
+            switchTo = Array.IndexOf(Environment.GetCommandLineArgs(), "-captureSwitch") >= 0 && language.Length > 0 ? language : null;
+            if (switchTo != null) lines.Add("built in Korean, switching to " + switchTo + " before the first picture");
+            var argv = Environment.GetCommandLineArgs();
+            int onlyAt = Array.IndexOf(argv, "-captureOnly");
+            string[] only = onlyAt >= 0 && onlyAt + 1 < argv.Length ? argv[onlyAt + 1].Split(',') : null;
+            run = only == null ? Shots : Shots.Where(s => only.Any(p => p.Length > 0 && s.name.StartsWith(p))).ToArray();
+            if (only != null) lines.Add("only the pictures starting " + string.Join(" / ", only) + ": " + run.Length);
+            else if (language.Length > 0)
             {
                 if (Loc.Use(language)) lines.Add("language " + Loc.Lang);
                 else errors.Add("the string table has no column '" + language + "'");
@@ -167,6 +294,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     hud = host.AddComponent<NetworkHudView>();
                     hud.Build(Resources.Load<VisualTreeAsset>("NetworkHud"), Resources.Load<ThemeStyleSheet>("NetworkTheme"), null, new Vector2Int(Width, Height));
+                    hud.GuidesOff = true;   // R1022: no guided tour over the pictures
                 }
                 finally { RuntimePanels.CaptureTarget = null; }
                 var document = host.GetComponent<UIDocument>();
@@ -187,7 +315,9 @@ namespace ChessFight.PawnRush.Editor
                 hud.Render(new HudModel
                 {
                     Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture",
-                    ModeKey = GameModes.KingRush.Key, CanChangeMode = true, PartySize = 2, PartyCode = "123456", Bots = "0",
+                    ModeKey = GameModes.KingRush.Key, CanChangeMode = true, Leader = true, PartySize = 2, PartyCode = "123456", Bots = "0",
+                    // R962: the size row - four a side picked, a party of two (so every size offered can be picked).
+                    MatchSize = 4, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = true, RoomSeats = 8,
                     CanPlay = true, CanCreateTest = true, CanInvite = true, CanJoinParty = true, CanLeaveParty = true, CanCopyParty = true,
                 });
             }
@@ -435,11 +565,17 @@ namespace ChessFight.PawnRush.Editor
             try
             {
                 if (EditorApplication.timeSinceStartup - beganAt > RuntimeLimit) throw new InvalidOperationException("capture took too long");
-                if (index >= Shots.Length) { Finish(errors.Count == 0 ? 0 : 1); return; }
-                if (held == 0) Shots[index].show();
+                if (index >= run.Length) { Finish(errors.Count == 0 ? 0 : 1); return; }
+                if (held == 0 && index == 0 && switchTo != null)
+                {
+                    if (Loc.Use(switchTo)) lines.Add("language " + Loc.Lang + " (switched)");
+                    else errors.Add("the string table has no column '" + switchTo + "'");
+                    switchTo = null;
+                }
+                if (held == 0) run[index].show();
                 if (++held < (index == 0 ? FirstHold : HoldFrames)) return;
                 held = 0;
-                Save(Shots[index].name);
+                Save(run[index].name);
                 index++;
             }
             catch (Exception e)

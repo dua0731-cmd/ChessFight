@@ -16,6 +16,8 @@ namespace ChessFight.PawnRush
     //                            fence, trestles of timber legs down to the floor or the pond's bed
     //   the Grand Stair Hall     a marble gallery - the dais's veined marble with a gold edge, a crimson runner,
     //                            a slender gilt railing; nothing under it, like the floating stones it lies on
+    //   the Grand Banquet Hall   (R960) the servants' walnut gangway - the yard's build in the hall's walnut, with a
+    //                            gilt post and rail, a velvet runner and trestles down to the table or the dais
     //
     // Pictures only (no colliders): a post is never run into, the rail wall behind it is. Posts and legs stand
     // upright on a sloping span. Meshes are boxes with their UVs in metres, so a textured material tiles instead
@@ -70,6 +72,18 @@ namespace ChessFight.PawnRush
                         Runner = Arena.Lit("M_ReliefCarpet", new Color(.56f, .1f, .16f), 0f, .92f),
                         Gold = Arena.TrimGold,
                     };
+                case BanquetHall:
+                    // R960: the servants' walnut gangway - the hall's own walnut for its boards, stringers and trestles,
+                    // a gilt post and rail, the velvet of its curtain as a runner down the middle.
+                    return new Look
+                    {
+                        Style = Style.Timber,
+                        Deck = Loaded("BanquetHall/Materials/BH_Walnut", Arena.Lit("M_ReliefWalnut", new Color(.36f, .22f, .13f), 0f, .6f)),
+                        Trim = Loaded("BanquetHall/Materials/BH_Walnut", Arena.Lit("M_ReliefWalnut", new Color(.36f, .22f, .13f), 0f, .6f)),
+                        Rail = Loaded("BanquetHall/Materials/BH_Gold", Arena.TrimGold),
+                        Runner = Loaded("BanquetHall/Materials/BH_Velvet", Arena.Lit("M_ReliefCarpet", new Color(.56f, .1f, .16f), 0f, .92f)),
+                        Gold = Loaded("BanquetHall/Materials/BH_Gold", Arena.TrimGold),
+                    };
                 default:
                     return new Look
                     {
@@ -80,9 +94,12 @@ namespace ChessFight.PawnRush
             }
         }
 
+        // Is the side `s` (-1 the left, 1 the right, walking along the span) railed?
+        static bool Railed(int sides, int s) => (sides & (s < 0 ? LeftRail : RightRail)) != 0;
+
         // Dresses one span (its frame: x across, y off the deck, z along, the origin the middle of its top's line).
-        // `full` is the span's length with the overlaps at its ends.
-        static void Dress(Transform span, Look look, float width, float full, bool rails, bool level)
+        // `full` is the span's length with the overlaps at its ends; `sides` which of its sides are railed.
+        static void Dress(Transform span, Look look, float width, float full, int sides, bool level, bool hung = false)
         {
             var art = new GameObject("Look").transform;
             art.SetParent(span, false);
@@ -90,21 +107,32 @@ namespace ChessFight.PawnRush
             var up = Upright(span);
             switch (look.Style)
             {
-                case Style.Stone: Stone(art, look, width, full, rails, level, up); break;
-                case Style.Timber: Timber(art, look, width, full, rails, up); break;
-                case Style.Marble: Marble(art, look, width, full, rails, up); break;
+                case Style.Stone: Stone(art, look, width, full, sides, level, up); break;
+                case Style.Timber: Timber(art, look, width, full, sides, up, hung); break;
+                case Style.Marble: Marble(art, look, width, full, sides, up); break;
                 default:
                     Piece(art, "Deck", new Vector3(0f, -Thick * .5f, 0f), new Vector3(width, Thick, full), look.Deck, 2f);
-                    if (rails)
-                        for (int s = -1; s <= 1; s += 2)
+                    for (int s = -1; s <= 1; s += 2)
+                        if (Railed(sides, s))
                             Piece(art, "Rail", new Vector3(s * (width * .5f - RailThick * .5f), RailHigh * .5f, 0f), new Vector3(RailThick, RailHigh, full), look.Rail, 2f);
                     break;
             }
         }
 
+        // R960: a rail across a way at `z` along `art`'s frame (a span's shut end, or a bar across a way): a top
+        // rail, a middle rail and a post at each end, in the look's rail.
+        static void EndRail(Transform art, Look look, float width, float z)
+        {
+            if (art == null) return;
+            Piece(art, "End top rail", new Vector3(0f, 1f, z), new Vector3(width - .1f, .1f, .12f), look.Rail, 1.6f);
+            Piece(art, "End mid rail", new Vector3(0f, .55f, z), new Vector3(width - .1f, .08f, .08f), look.Rail, 1.6f);
+            for (int s = -1; s <= 1; s += 2)
+                Piece(art, "End post", new Vector3(s * (width * .5f - .09f), .52f, z), new Vector3(.14f, 1.06f, .14f), look.Rail, 1.6f);
+        }
+
         // ------------------------------------------------------------------ the garden: a stone bridge
 
-        static void Stone(Transform art, Look look, float width, float full, bool rails, bool level, Quaternion up)
+        static void Stone(Transform art, Look look, float width, float full, int sides, bool level, Quaternion up)
         {
             const float Slab = .36f, Curb = .3f, PostEvery = 2.4f;
             Piece(art, "Tiled deck", new Vector3(0f, -Slab * .5f, 0f), new Vector3(width, Slab, full), look.Deck, 2f);
@@ -118,7 +146,7 @@ namespace ChessFight.PawnRush
                 Piece(art, "Curb", new Vector3(x, .07f, 0f), new Vector3(Curb, .14f, full), look.Trim, 2f);
                 // Its face over the water.
                 Piece(art, "Fascia", new Vector3(s * (width * .5f + .03f), -Slab * .5f, 0f), new Vector3(.08f, Slab + .1f, full), look.Trim, 2f);
-                if (!rails) continue;
+                if (!Railed(sides, s)) continue;
                 Piece(art, "Top rail", new Vector3(x, 1f, 0f), new Vector3(.24f, .12f, full), look.Rail, 2f);
                 Piece(art, "Low rail", new Vector3(x, .5f, 0f), new Vector3(.12f, .08f, full), look.Rail, 2f);
                 int posts = Mathf.Max(2, Mathf.RoundToInt(full / PostEvery) + 1);
@@ -146,7 +174,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the yard: a timber gangway
 
-        static void Timber(Transform art, Look look, float width, float full, bool rails, Quaternion up)
+        static void Timber(Transform art, Look look, float width, float full, int sides, Quaternion up, bool hung)
         {
             const float Plank = .32f, Gap = .02f, PostEvery = 2f, LegEvery = 3.2f;
             int planks = Mathf.Max(1, Mathf.RoundToInt(full / (Plank + Gap)));
@@ -157,10 +185,19 @@ namespace ChessFight.PawnRush
                 float z = -full * .5f + pitch * (i + .5f), proud = i % 3 == 1 ? .006f : 0f, shift = (i % 4 - 1.5f) * .012f;
                 Piece(art, "Plank", new Vector3(shift, -.035f + proud, z), new Vector3(width - .04f, .07f, pitch - Gap), look.Deck, 1.4f);
             }
+            // R960: a runner down the middle where the map has one (the banquet hall's velvet), edged in its gold;
+            // over the boards that stand a little proud.
+            if (look.Runner != null)
+            {
+                float runner = Mathf.Min(1.2f, width - 1.1f);
+                Piece(art, "Runner", new Vector3(0f, .016f, 0f), new Vector3(runner, .016f, full), look.Runner, 2f);
+                for (int s = -1; s <= 1; s += 2)
+                    Piece(art, "Runner edge", new Vector3(s * (runner * .5f + .03f), .018f, 0f), new Vector3(.06f, .02f, full), look.Gold, 2f);
+            }
             for (int s = -1; s <= 1; s += 2)
             {
                 Piece(art, "Stringer", new Vector3(s * (width * .5f - .32f), -.2f, 0f), new Vector3(.2f, .26f, full), look.Trim, 1.6f);
-                if (!rails) continue;
+                if (!Railed(sides, s)) continue;
                 float x = s * (width * .5f - .09f);
                 Piece(art, "Top rail", new Vector3(x, 1f, 0f), new Vector3(.12f, .1f, full), look.Rail, 1.6f);
                 Piece(art, "Mid rail", new Vector3(x, .55f, 0f), new Vector3(.08f, .08f, full), look.Rail, 1.6f);
@@ -173,32 +210,73 @@ namespace ChessFight.PawnRush
                     Piece(post, "Band", new Vector3(0f, .1f, 0f), new Vector3(.17f, .06f, .17f), look.Gold, 1f);
                 }
             }
-            if (!rails) return;
+            if (sides == NoRails) return;
             // Trestles: a pair of legs to whatever is under them, a beam across their heads, another half way down
-            // a tall pair.
+            // a tall pair. R1025: a leg only to something within LegReach (it drew a leg LegReach long into the air
+            // over nothing); a span with no leg - hung (Stretch.Hung), or with nothing under it - hangs from the ceiling
+            // on a chain from each rail, as the banquet hall's candle beams do.
             int bents = Mathf.Max(2, Mathf.RoundToInt(full / LegEvery) + 1);
             for (int i = 0; i < bents; i++)
             {
                 float z = Mathf.Lerp(-full * .5f + .4f, full * .5f - .4f, (float)i / (bents - 1));
                 var bent = Holder(art, "Trestle", new Vector3(0f, -.33f, z), up);
                 float tallest = 0f;
+                bool under = false;
                 for (int s = -1; s <= 1; s += 2)
                 {
+                    if (hung) break;
                     float x = s * (width * .5f - .32f);
-                    float deep = Depth(bent.TransformPoint(new Vector3(x, 0f, 0f)), 14f);
+                    float deep = Depth(bent.TransformPoint(new Vector3(x, 0f, 0f)), LegReach);
+                    if (deep >= LegReach) continue;
+                    under = true;
                     if (deep < .35f) continue;
                     tallest = Mathf.Max(tallest, deep);
                     Piece(bent, "Leg", new Vector3(x, -deep * .5f, 0f), new Vector3(.2f, deep, .2f), look.Trim, 1.6f);
                 }
-                if (tallest < .35f) continue;
+                if (tallest < .35f)
+                {
+                    if (hung || !under) Chains(bent, look, width, sides);
+                    continue;
+                }
                 Piece(bent, "Head beam", new Vector3(0f, -.09f, 0f), new Vector3(width + .1f, .18f, .2f), look.Trim, 1.6f);
                 if (tallest > 2.6f) Piece(bent, "Tie beam", new Vector3(0f, -tallest * .5f, 0f), new Vector3(width - .3f, .14f, .14f), look.Trim, 1.6f);
             }
         }
 
+        const float LegReach = 14f, ChainReach = 30f;
+
+        // R1025: a chain from the top of each rail (the bent's frame: upright, its origin 0.33 m under the deck's top) up to
+        // whatever is over it within ChainReach - the hall's ceiling; none where nothing is.
+        static void Chains(Transform bent, Look look, float width, int sides)
+        {
+            for (int s = -1; s <= 1; s += 2)
+            {
+                if (!Railed(sides, s)) continue;
+                float x = s * (width * .5f - .09f), from = 1.5f;   // over the rails (a neighbour's too)
+                float high = Height(bent.TransformPoint(new Vector3(x, from, 0f)), ChainReach);
+                if (high >= ChainReach) continue;
+                float bottom = 1.38f, top = from + high;
+                Piece(bent, "Chain", new Vector3(x, (bottom + top) * .5f, 0f), new Vector3(.07f, top - bottom, .07f), look.Gold, 1f);
+            }
+        }
+
+        // How far up from a point the first solid thing is (as Depth, up), `most` for nothing.
+        static float Height(Vector3 from, float most)
+        {
+            float best = most;
+            foreach (var hit in Physics.RaycastAll(from, Vector3.up, most, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var body = hit.collider.attachedRigidbody;
+                if (body != null && !body.isKinematic) continue;
+                if (hit.collider.GetComponentInParent<ICharacterDriver>() != null) continue;
+                if (hit.distance < best) best = hit.distance;
+            }
+            return best;
+        }
+
         // ------------------------------------------------------------------ the hall: a marble gallery
 
-        static void Marble(Transform art, Look look, float width, float full, bool rails, Quaternion up)
+        static void Marble(Transform art, Look look, float width, float full, int sides, Quaternion up)
         {
             const float Slab = .22f, PostEvery = 1.3f;
             Piece(art, "Marble deck", new Vector3(0f, -Slab * .5f, 0f), new Vector3(width, Slab, full), look.Deck, 3f);
@@ -208,7 +286,7 @@ namespace ChessFight.PawnRush
             {
                 Piece(art, "Runner edge", new Vector3(s * (runner * .5f + .03f), .01f, 0f), new Vector3(.06f, .02f, full), look.Gold, 2f);
                 Piece(art, "Gilt edge", new Vector3(s * (width * .5f + .02f), -Slab * .5f, 0f), new Vector3(.06f, Slab + .06f, full), look.Trim, 2f);
-                if (!rails) continue;
+                if (!Railed(sides, s)) continue;
                 float x = s * (width * .5f - .09f);
                 Piece(art, "Hand rail", new Vector3(x, .96f, 0f), new Vector3(.1f, .07f, full), look.Rail, 2f);
                 Piece(art, "Low rail", new Vector3(x, .12f, 0f), new Vector3(.05f, .05f, full), look.Rail, 2f);

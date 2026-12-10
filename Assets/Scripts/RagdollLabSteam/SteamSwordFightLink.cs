@@ -59,6 +59,7 @@ namespace ChessFight.RagdollLab.Net
             game = GetComponent<SwordFightGame>(); session = NetworkRuntime.Instance.Session;
             game.Networked = true; game.Authority = session.IsHost; game.LocalId = session.Self;
             game.LeaveMatch = () => session.Cancel();
+            game.BackToRoom = session.PrivateRoom;
             receivedAt = Time.realtimeSinceStartup;
             requests = Callback<SteamNetworkingMessagesSessionRequest_t>.Create(c =>
             {

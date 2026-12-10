@@ -8,7 +8,9 @@ namespace ChessFight.Game
     /// ` (back quote) in Play turns it off and on again: off is the scene's own sky, sun and fog (GameSky), no grade
     /// volume (GameGrade), no surface sets and plain URP Lit materials (GameSurfaces), no grass (GameGrass), the pieces
     /// flat and in Look A (GameCharacters), no light shafts (GameShafts) or place probes (GameProbes); a small
-    /// label says so. The renderer asset's longer shadows stay either way. Players never see the switch.
+    /// label says so. Players never see the switch.
+    /// JY's rollback (2026-12-02, Docs/Environment/GRAPHICS_ROLLBACK.md): the surface sets, the grass and the light shafts
+    /// are off either way (their own On), and the renderer asset's shadows and MSAA are back to before the upgrade.
     /// The upgrade is for the Pawn Rush round and its sections only (InScope): the lobby, the result halls, Sword Fight
     /// and the tool scenes keep the look they set themselves.
     /// </summary>

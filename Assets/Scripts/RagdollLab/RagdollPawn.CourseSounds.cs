@@ -40,6 +40,8 @@ namespace ChessFight.RagdollLab
         const float QuietLight = 0.2f, QuietFlop = 0.4f;
 
         float landAir, landFall, landQuiet;
+        // R1020: the climb last told (CourseClimb), so a start and an end each go out once.
+        bool climbTold;
 
         /// <summary>R657: the legs' phase, radians 0..2π (Pose: the left leg forward at π/2, the right at 3π/2), for the
         /// footsteps (PawnRushStepSfx), which sound as each leg reaches the front.</summary>
@@ -49,6 +51,12 @@ namespace ChessFight.RagdollLab
         void SenseLanding(float dt)
         {
             if (PawnRushPhysics == null || NetworkPuppet) return;
+            // R1020: the climbing taps' start and end (PawnRushClimbSfx), sent on like the other movement moments.
+            if (Climbing != climbTold)
+            {
+                climbTold = Climbing;
+                Fx(SkillFxKind.CourseClimb, null, bodies[0].position, facing, Climbing ? 1 : 0);
+            }
             landQuiet -= dt;
             bool held = Climbing || Floating || rope != null || hookPhase == HookPhase.Pulling
                         || handL.HoldingLedge || handR.HoldingLedge;

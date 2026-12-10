@@ -38,7 +38,7 @@ rcy_kit.RCY_UVS = True
 DUMP = os.path.join(HERE, "bh_blockout.json")
 OUT_REL = "Assets/Resources/BanquetHall/Models"
 LIB = os.path.join(HERE, "textures", "library")
-FBX_META_TEMPLATE = os.path.join(ROOT, "Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx.meta")
+FBX_META_TEMPLATE = os.path.join(ROOT, "ArtSource/Common/ModelImportTemplate.fbx.meta")
 FOLDER_META = "folderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
 C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # swaps Unity y / z (its own inverse)
 

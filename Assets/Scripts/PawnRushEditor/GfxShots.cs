@@ -92,7 +92,7 @@ namespace ChessFight.PawnRush.Editor
             return s;
         }
 
-        [MenuItem("ChessFight/Graphics/Pictures of the sections (Play)")]
+        [MenuItem("ChessFight/Development/Graphics/Pictures of the sections (Play)")]
         public static void Run()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -425,6 +425,19 @@ namespace ChessFight.PawnRush.Editor
                     way = way.sqrMagnitude > 1e-4f ? way.normalized : section.transform.forward;
                     list.Add(new Spot { name = $"{Short(name)}_0wide", eye = p0 - way * 10f + Vector3.up * 9f, target = PointAt(route, Mathf.Min(length, 30f)) + Vector3.up * 1f, fov = 62f });
                 }
+                // The throne hall (ending E): its concept's view from the door, the stair from the nave, down the nave,
+                // a side aisle, and back to the door from the platform (-gfxSpots door,stair,nave,side,back).
+                if (name.Contains("AudienceHall_E_ThroneStair"))
+                {
+                    var hallFrame = section.transform;
+                    void Add(string spot, Vector3 eye, Vector3 target, float fov) =>
+                        list.Add(new Spot { name = $"{Short(name)}_{spot}", eye = hallFrame.TransformPoint(eye), target = hallFrame.TransformPoint(target), fov = fov });
+                    Add("door", new Vector3(0f, 1.95f, 4.5f), new Vector3(0f, 17.07f, 104.5f), 51.4f);
+                    Add("stair", new Vector3(2f, 2.2f, 23f), new Vector3(-.3f, 6.4f, 39.52f), 58.7f);
+                    Add("nave", new Vector3(-2.2f, 2.4f, 12f), new Vector3(1.5f, 4.5f, 40f), 60f);
+                    Add("side", new Vector3(-9.3f, 1.7f, 26f), new Vector3(-8f, 2.5f, 48f), 70f);
+                    Add("back", new Vector3(1.5f, 7.6f, 43f), new Vector3(-.5f, 1f, 8f), 60f);
+                }
                 // Straight down over the hall from just under its lid, the way on upward, orthographic: where the sun's
                 // pools and the lamps' light fall. Inside the place, so its light is on; what is above is not drawn.
                 // Only when asked (-gfxSpots ...,top).
@@ -509,8 +522,9 @@ namespace ChessFight.PawnRush.Editor
                 // one number of a map's look or rig (colours and ways as r|g|b), every other as the run found it.
                 GameCourses.On = F("course", 1f) > .5f;
                 MapKeys(s);
-                // ground=0: the paving without its tufts and pebbles (GfxGround).
-                GfxGround.On = F("ground", 1f) > .5f;
+                HallKeys(s);
+                // ground=1: the paving with its tufts and pebbles (GfxGround; off in the game since 2026-12-02).
+                GfxGround.On = F("ground", GfxGround.On ? 1f : 0f) > .5f;
                 GameCharacters.Ambient = F("cama", GameCharacters.Ambient);
                 GameCharacters.Gloss = F("camg", GameCharacters.Gloss);
                 GameCharacters.Rim = F("camr", GameCharacters.Rim);
@@ -569,6 +583,48 @@ namespace ChessFight.PawnRush.Editor
                 GameGfx.Set(F("gfx", 1f) > .5f);
                 // char=0: the pieces flat and in Look A while the rest stays upgraded (after the switch, which sets them too).
                 if (F("gfx", 1f) > .5f) GameCharacters.Show(F("char", 1f) > .5f);
+            }
+
+            static Dictionary<string, object> hallBase;
+
+            // HallE.sunIntensity=4 or HallE.glow=1.2|1|.7: one field of the throne hall's light (ThroneHallLighting) for
+            // this look; every field not given goes back to how the run found it.
+            static void HallKeys(Dictionary<string, string> s)
+            {
+                var fields = typeof(ThroneHallLighting).GetFields(BindingFlags.Public | BindingFlags.Instance);
+                foreach (var light in FindObjectsByType<ThroneHallLighting>(FindObjectsSortMode.None))
+                {
+                    if (hallBase == null)
+                    {
+                        hallBase = new Dictionary<string, object>();
+                        foreach (var f in fields) hallBase[f.Name] = f.GetValue(light);
+                    }
+                    foreach (var f in fields)
+                    {
+                        object value = hallBase[f.Name];
+                        if (s.TryGetValue("HallE." + f.Name, out var text))
+                        {
+                            // a key that cannot be read is said and left out: a throw here would stop the run in Play
+                            var parts = text.Split('|');
+                            var p = new float[4];
+                            bool read = f.Name != "on" && f.Name != "probe";   // those two are read once, as the hall is built
+                            for (int i = 0; i < parts.Length && i < 4; i++)
+                                read &= float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out p[i]);
+                            if (f.FieldType == typeof(Color) || f.FieldType == typeof(Vector4)) read &= parts.Length >= 3;
+                            if (!read) Debug.LogWarning("[GfxShots] HallE." + f.Name + "=" + text + ": not taken (a number, or three or four joined by |; on and probe cannot be set here)");
+                            else if (f.FieldType == typeof(float)) value = p[0];
+                            else if (f.FieldType == typeof(int)) value = (int)p[0];
+                            else if (f.FieldType == typeof(bool)) value = p[0] > .5f;
+                            else if (f.FieldType == typeof(Color)) value = new Color(p[0], p[1], p[2], 1f);
+                            else if (f.FieldType == typeof(Vector4)) value = new Vector4(p[0], p[1], p[2], p[3]);
+                        }
+                        f.SetValue(light, value);
+                    }
+                    light.Refresh();
+                }
+                foreach (var key in s.Keys)
+                    if (key.StartsWith("HallE.") && System.Array.FindIndex(fields, f => "HallE." + f.Name == key) < 0)
+                        Debug.LogWarning("[GfxShots] " + key + ": the throne hall's light has no such field");
             }
 
             static Dictionary<string, object> mapBase;

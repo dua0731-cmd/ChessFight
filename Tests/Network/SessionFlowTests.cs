@@ -13,15 +13,16 @@ public static class SessionFlowTests
     static void Step(int ticks=8)
     {for(int t=0;t<ticks;t++){UnityEngine.Time.realtimeSinceStartup+=.3f;foreach(var c in clients.ToArray())As(c,c.Tick);}}
     static void Setup(int count,Func<int,SteamSession> make=null)
-    {FakeSteam.Reset();clients=new List<SteamSession>();for(int i=1;i<=count;i++){FakeSteam.User=(ulong)i;var c=make!=null?make(i):new SteamSession();c.QuickStartSeconds=Quick;c.Initialize();clients.Add(c);}Step();}
-    // R693: how old a public room must be before it starts by itself with even sides (SteamSession.QuickStartSeconds).
-    // Never, unless a test says so before its Setup: the tests written before it sit in public waiting rooms for minutes
-    // to watch something else (hosts handing over, managers, seats), and start through the manager. Test puts it back.
-    static double Quick=double.PositiveInfinity;
+    {FakeSteam.Reset();clients=new List<SteamSession>();for(int i=1;i<=count;i++){FakeSteam.User=(ulong)i;var c=make!=null?make(i):new SteamSession();c.DefaultMatchSize=TeamReservations.TeamSize;c.Initialize();clients.Add(c);}Step();}
+    // R962: every client's party queues for six a side unless a test picks another size (SetSize): the tests written
+    // before the sizes sit in public waiting rooms of up to twelve and start them through the manager.
     static string Presence(SteamSession c,string key)=>FakeSteam.Presence.TryGetValue((c.Self,key),out var v)?v:"";
     static void JoinParty(int follower,int leader){As(clients[follower],()=>clients[follower].JoinParty(clients[leader].Party));Step();}
+    // R918: every test - Steam runs one lobby search at a time, and the match's and the yard's searches must never cancel
+    // each other (a cancelled search never answers: FakeSteam.RequestLobbyList).
     static void Test(string name,Action test)
-    {test();passed++;Console.WriteLine("PASS "+name);foreach(var c in clients.ToArray())As(c,c.Dispose);Quick=double.PositiveInfinity;}
+    {test();Check(FakeSteam.SupersededSearches==0,"a lobby search was started while another was on its way ("+FakeSteam.SupersededSearches+")");
+     passed++;Console.WriteLine("PASS "+name);foreach(var c in clients.ToArray())As(c,c.Dispose);Lagging.Clear();Paused.Clear();}
     // Host election and migration (Docs/Network/HOST.md): a private room of solo players
     // with the given fitness, the first one its creator. `configure` runs before the room.
     static void Room(int[] fitness,Action configure=null)
@@ -115,6 +116,41 @@ public static class SessionFlowTests
         Check(a.Match!=0&&b.Match==a.Match&&a.IsManager&&a.CanStartGame,"setup: a public room of two: "+a.Error+" / "+b.Error);
         As(a,a.StartGame);Step(6);Check(a.Started&&b.Started,"setup: the match under way");
     }
+    // ---- R918: the waiting room is the practice yard, a room of its own (SteamSession.Yard.cs, YardRoom) ----
+    // The scenes as the game moves them (LobbyBootstrap, PracticeYardBootstrap): a PC its session wants in the yard has the
+    // yard's scene up by the next step (not one in `Lagging`: a slow load); one it no longer wants keeps the scene until it
+    // is out of the yard's room (the way to the lobby, or to its match, takes that long).
+    static readonly HashSet<ulong> Lagging=new HashSet<ulong>();
+    static void Scenes(){foreach(var c in clients)c.YardScene=(c.YardWanted&&!Lagging.Contains(c.Self))||(c.YardScene&&!c.YardWanted&&c.Yard!=0);}
+    static void YStep(int ticks=8){for(int t=0;t<ticks;t++){Step(1);Scenes();}}
+    // PCs that do not run for a while (a PC frozen or slow: Steam keeps them in their rooms), and back.
+    static readonly List<SteamSession> Paused=new List<SteamSession>();
+    static void Pause(params SteamSession[] cs){foreach(var c in cs)if(clients.Remove(c))Paused.Add(c);}
+    static void Resume(){clients.AddRange(Paused);Paused.Clear();}
+    // A player (a party's leader) matching for a mode.
+    static void Queue(SteamSession c,GameModeInfo mode){As(c,()=>c.SetMode(mode.Key));As(c,()=>c.FindMatch());}
+    static bool Go(SteamSession c){bool ok=false;As(c,()=>ok=c.GoToYard());return ok;}
+    static void Out(SteamSession c,bool withParty=false)=>As(c,()=>c.LeaveYard(withParty));
+    static List<ulong> InYard(SteamSession c){List<ulong> m=null;As(c,()=>m=c.YardMembers());return m;}
+    static ulong OwnerSeenBy(SteamSession c){ulong o=0;As(c,()=>o=c.YardOwner());return o;}
+    // Every one of `people` names the same PC as the yard's simulating PC (0 when they do not agree).
+    static ulong Agreed(IEnumerable<SteamSession> people){var o=people.Select(OwnerSeenBy).Distinct().ToList();return o.Count==1?o[0]:0;}
+    static string YardData(ulong room,string key)=>FakeSteam.Lobbies.TryGetValue(room,out var l)&&l.Data.TryGetValue(key,out var v)?v:"";
+    static string Member(ulong room,SteamSession c,string key)=>FakeSteam.Lobbies.TryGetValue(room,out var l)&&l.MemberData.TryGetValue((c.Self,key),out var v)?v:"";
+    static List<ulong> SteamList(ulong room)=>FakeSteam.Lobbies.TryGetValue(room,out var l)?l.Members.OrderBy(x=>x).ToList():new List<ulong>();
+    static string PartyCall(SteamSession c)=>YardData(c.Party,"yard");
+    // Who is where: id:yard room, w = the session wants it in the yard, s = its yard scene is up.
+    static string State(IEnumerable<SteamSession> cs)=>string.Join(" ",cs.Select(c=>c.Self+":"+c.Yard+(c.YardWanted?"w":"")+(c.YardScene?"s":"")));
+    // A party of `size` (clients from `first`, the first its leader) matching for `mode`, seated in a match room.
+    static List<SteamSession> MakeParty(int first,int size,GameModeInfo mode)
+    {
+        for(int i=1;i<size;i++)JoinParty(first+i,first);
+        var party=clients.Skip(first).Take(size).ToList();
+        Queue(party[0],mode);Step(25);
+        Check(party.All(c=>c.Match!=0&&c.Match==party[0].Match&&c.Roster.ContainsKey(c.Self)),"setup: the party seated in its match room");
+        return party;
+    }
+
     public static int Main()
     {
         try
@@ -233,6 +269,34 @@ public static class SessionFlowTests
                 As(c,c.FillRoomWithBots); Step(); As(c,c.StartGame); Step();
                 Check(c.Started&&c.Roster.Count==12&&c.MatchMode.Playable&&c.MatchMode.Scene=="SwordFight","sword mode start");
                 As(c,c.Cancel); Step(); Check(c.Match==0&&c.Party==party&&c.PartyMode==GameModes.SwordFight,"return party");});
+            Test("R1025: the old Sword Fight versions' keys are refused; 소드 파이트's room says only its key and starts the pick",()=>{
+                Setup(1); var c=clients[0]; ulong party=c.Party; bool changed=true;
+                As(c,()=>changed=c.SetMode("swordfight_retouch")); Step();
+                Check(!changed&&c.PartyMode.Key!="swordfight_retouch","an old version's key was taken");
+                As(c,()=>changed=c.SetMode("swordfight_expansion")); Step();
+                Check(!changed&&c.PartyMode.Key!="swordfight_expansion","an old version's key was taken");
+                As(c,()=>changed=c.SetMode("swordfight")); Step();
+                As(c,()=>c.FindMatch(true)); Step(20);
+                Check(changed&&c.Match!=0&&c.MatchMode==GameModes.SwordFight&&RoomData(c,"mode")=="swordfight","the room's mode "+RoomData(c,"mode"));
+                As(c,c.FillRoomWithBots); Step(); As(c,c.StartGame); Step();
+                Check(c.Started&&c.MatchMode.Scene=="SwordFight"&&c.SwordPicking,"start / pick: started "+c.Started+" picking "+c.SwordPicking);
+                As(c,c.Cancel); Step(); Check(c.Match==0&&c.Party==party&&c.PartyMode==GameModes.SwordFight,"return party");});
+            Test("R1017: a 폰 러쉬 개선판 room carries its key and says the fun test is on; a 폰 러쉬 room says it is off",()=>{
+                Setup(1); var c=clients[0]; ulong party=c.Party; bool changed=false;
+                As(c,()=>changed=c.SetMode("pawnrush_fun")); Step();
+                Check(changed&&c.PartyMode.Key=="pawnrush_fun","version mode refused");
+                As(c,()=>c.FindMatch(true)); Step(20);
+                Check(c.Match!=0&&c.MatchMode.Key=="pawnrush_fun"&&RoomData(c,"funTest")=="1"&&c.RoomFunTest==1,"the fun room: mode "+c.MatchMode?.Key+" funTest "+RoomData(c,"funTest"));
+                Check(c.SpectatingAllowed&&c.MatchMode.Scene=="PawnRush_Round","the same round");
+                As(c,c.Cancel); Step(); Check(c.Match==0&&c.Party==party&&c.PartyMode.Key=="pawnrush_fun","return party");
+                As(c,()=>c.SetMode("kingrush")); Step(); As(c,()=>c.FindMatch(true)); Step(20);
+                Check(c.Match!=0&&c.MatchMode==GameModes.KingRush&&RoomData(c,"funTest")=="0"&&c.RoomFunTest==0,"the plain room: funTest "+RoomData(c,"funTest"));});
+            Test("R1017: public search pairs 폰 러쉬 개선판 only with 폰 러쉬 개선판",()=>{
+                Setup(3);As(clients[0],()=>clients[0].SetMode("pawnrush_fun"));As(clients[1],()=>clients[1].SetMode("kingrush"));As(clients[2],()=>clients[2].SetMode("pawnrush_fun"));Step();
+                foreach(var c in clients)As(c,()=>c.FindMatch());Step(80);
+                Check(clients.All(c=>c.Match!=0),"someone never got a room");
+                Check(clients[0].Match==clients[2].Match&&clients[1].Match!=clients[0].Match,"versions shared a room");
+                Check(clients[0].MatchMode.Key=="pawnrush_fun"&&clients[1].MatchMode==GameModes.KingRush&&clients[0].EarlyStartMode,"room modes");});
             Test("Solo Sword Fight starts immediately with one chosen enemy dummy",()=>{
                 Setup(1);var c=clients[0];ulong party=c.Party;
                 As(c,()=>c.SetMode("swordfight"));As(c,()=>c.FindMatch(true));Step();
@@ -466,7 +530,9 @@ public static class SessionFlowTests
             Test("Successors missing one after another: the next in line takes over, also for a PC that never heard of the one before",()=>{
                 Room(new[]{900,800,700,600});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];As(a,a.StartGame);Step(20);
                 Check(RoomData(a,"successors")==$"{b.Self},{c.Self},{d.Self}","setup: "+RoomData(a,"successors"));
-                FakeSteam.Crash(a.Self);FakeSteam.Crash(b.Self);clients.Remove(a);clients.Remove(b);Step(10);
+                // R1052: B keeps its place in line for PassOverAfter after a PC's Steam last listed it (one PC's list may
+                // lag), so C steps in once that has run out.
+                FakeSteam.Crash(a.Self);FakeSteam.Crash(b.Self);clients.Remove(a);clients.Remove(b);Step(14);
                 Check(c.IsHost&&d.Host==c.Self&&c.Epoch==2&&d.Epoch==2&&clients.All(x=>x.Started),"the second successor did not take over");
                 Check(Owner(c)==c.Self&&RoomData(c,"epoch")=="2","record");
                 Room(new[]{900,800,700,600});a=clients[0];b=clients[1];c=clients[2];d=clients[3];As(a,a.StartGame);Step(20);
@@ -683,7 +749,8 @@ public static class SessionFlowTests
                 foreach(var x in clients.ToArray())As(x,x.SawResult);
                 As(c,c.EndMatch);Step(1);ulong room=c.Match;
                 Check(RoomData(b,"ended")!="1","setup: the end was written before the room was the host's");
-                As(c,c.Cancel);Step(40);
+                // R1048: out of the room (a room a player made takes a Cancel after the result back to its screen).
+                As(c,c.LeaveRoom);Step(40);
                 Check(d.IsHost&&Owner(d)==d.Self&&RoomData(d,"ended")=="1"&&RoomData(d,"open")=="0"&&!FakeSteam.Lobbies[room].Joinable,
                       "the end went away with the host that left: host "+d.Host+" owner "+Owner(d)+" ended="+RoomData(d,"ended")+" door "+FakeSteam.Lobbies[room].Joinable);
                 Check(b.MatchEnded&&d.MatchEnded&&!c.CanRejoin&&c.RejoinMatch==0,"the host that left is offered the way back into a decided match");};
@@ -1371,42 +1438,51 @@ public static class SessionFlowTests
                 Step(200);
                 Check(searcher.Match!=0&&searcher.Match!=stale&&searcher.IsHost&&searcher.Searching&&searcher.Error=="","the search kept walking into a room that never seats it: "+searcher.Match+" "+searcher.Status);});
             // R693 (the user 2026-11-17: random matching stays on the lobby screen and only counts the time, so no screen
-            // shows a room or offers its manager a start): a public room starts by itself - twelve at once (as before), and
-            // short of twelve once it is a minute old and its sides are even and large enough.
-            Test("R693: a public room short of twelve starts by itself once it is a minute old and its sides are even; nobody presses a start",()=>{
-                Quick=SteamSession.QuickStartAfter;Setup(2);var a=clients[0];var b=clients[1];
-                As(a,()=>a.FindMatch());Step(20);As(b,()=>b.FindMatch());Step(40);
-                Check(a.Match!=0&&b.Match==a.Match&&a.Roster.Count==2&&a.TeamCount(0)==1&&a.TeamCount(1)==1,"setup: one a side in one room");
-                Check(!a.Started&&!b.Started&&a.RoomAge<SteamSession.QuickStartAfter,"the room started before its minute: age "+a.RoomAge);
-                Step(200);
-                Check(a.Started&&b.Started&&a.Error==""&&b.Error=="","the room did not start by itself: age "+a.RoomAge+" "+a.Error+b.Error);});
-            Test("R693: a public room with uneven sides waits past its minute and starts the moment the sides are even",()=>{
-                Quick=SteamSession.QuickStartAfter;Setup(4);var late=clients[3];var first=clients[0];
+            // shows a room or offers its manager a start): a room matchmaking made starts by itself. R962 (the user
+            // 2026-11-30: "몇 대 몇으로 게임을 플레이할건지 ... 설정한 후에 게임 매칭"): it seats the size its players picked and
+            // starts the moment it is full - the start a minute-old room with even sides gave itself is gone.
+            Test("R962: a room matchmaking made seats the size its players picked and starts by itself the moment it is full; short of that it waits however old",()=>{
+                Setup(4);var late=clients[3];var first=clients[0];
+                foreach(var c in clients.ToArray()){var x=c;bool ok=false;As(x,()=>ok=x.SetSize(2));Check(ok&&x.PartySize==2,"a solo player could not pick two a side: "+x.PartySize);}
                 foreach(var c in clients.Take(3).ToArray()){var x=c;As(x,()=>x.FindMatch());Step(20);}
                 Step(260);
-                Check(clients.Take(3).All(c=>c.Match==first.Match&&c.Match!=0&&!c.Started)&&first.TeamCount(0)+first.TeamCount(1)==3&&first.RoomAge>=SteamSession.QuickStartAfter,
-                      "three in a room past its minute must wait: "+first.TeamCount(0)+" v "+first.TeamCount(1)+" started "+first.Started+" age "+first.RoomAge);
+                Check(clients.Take(3).All(c=>c.Match==first.Match&&c.Match!=0&&!c.Started&&c.RoomSize==2)&&first.TeamCount(0)+first.TeamCount(1)==3&&first.RoomAge>=60&&RoomData(first,"size")=="2",
+                      "three of four must wait, however old the room: "+first.TeamCount(0)+" v "+first.TeamCount(1)+" started "+first.Started+" age "+first.RoomAge+" size "+RoomData(first,"size"));
+                Check(first.SeatsFree(0)+first.SeatsFree(1)==1&&clients[1].SeatsFree(0)+clients[1].SeatsFree(1)==1,"the room does not count its seats by its size: "+first.SeatsFree(0)+"+"+first.SeatsFree(1));
                 As(late,()=>late.FindMatch());Step(60);
-                Check(clients.All(c=>c.Match==first.Match&&c.Started&&c.Error==""),"the fourth player did not start the room: "+late.Error+" "+late.Match);});
-            Test("R693: with release rules a public room starts by itself from three a side, not two",()=>{
-                Quick=SteamSession.QuickStartAfter;Setup(6,i=>new SteamSession("r",false));var first=clients[0];
-                foreach(var c in clients.Take(4).ToArray()){var x=c;As(x,()=>x.FindMatch());Step(20);}
-                Step(260);
-                Check(clients.Take(4).All(c=>c.Match==first.Match&&c.Match!=0&&!c.Started)&&first.TeamCount(0)==2&&first.TeamCount(1)==2,
-                      "two a side: "+first.TeamCount(0)+" v "+first.TeamCount(1)+" started "+first.Started);
-                foreach(var c in clients.Skip(4).ToArray()){var x=c;As(x,()=>x.FindMatch());Step(20);}
-                Step(40);
-                Check(clients.All(c=>c.Match==first.Match&&c.Started&&c.Error==""),"three a side did not start: "+string.Join(" ",clients.Select(c=>c.Error)));});
-            Test("R693: a room a player made never starts by itself",()=>{
-                Quick=SteamSession.QuickStartAfter;Room(new[]{500,500});Step(400);
-                Check(clients.All(c=>c.Match!=0&&c.PrivateRoom&&!c.Started&&c.Error==""),"a private room started by itself");});
+                Check(clients.All(c=>c.Match==first.Match&&c.Started&&c.Error==""&&c.StartTeamSize==2),"the fourth player did not start the room: "+late.Error+" "+late.Match);});
+            Test("R962: matchmaking only pairs parties that picked the same size",()=>{
+                Setup(4);var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];
+                As(a,()=>a.SetSize(1));As(b,()=>b.SetSize(1));As(c,()=>c.SetSize(2));As(d,()=>d.SetSize(2));
+                As(a,()=>a.FindMatch());Step(20);As(c,()=>c.FindMatch());Step(20);
+                Check(a.Match!=0&&c.Match!=0&&a.Match!=c.Match&&a.RoomSize==1&&c.RoomSize==2&&!a.Started&&!c.Started,"one a side and two a side met in one room: "+a.Match+" "+c.Match);
+                As(d,()=>d.FindMatch());Step(40);
+                Check(d.Match==c.Match&&!c.Started&&c.TeamCount(0)+c.TeamCount(1)==2&&a.Match!=c.Match&&!a.Started,"the two-a-side player did not find the two-a-side room: "+d.Match+" "+d.Error);
+                As(b,()=>b.FindMatch());Step(40);
+                Check(b.Match==a.Match&&a.Started&&b.Started&&a.StartTeamSize==1&&!c.Started,"one against one did not start when its two were in: "+b.Match+" "+b.Error);});
+            Test("R962: only an idle leader picks the size, never one smaller than the party; with release rules three a side is the least; a member reads the leader's pick",()=>{
+                Setup(3);var a=clients[0];var b=clients[1];var c=clients[2];
+                Check(a.PartySize==TeamReservations.TeamSize&&a.MatchSizes.SequenceEqual(new[]{1,2,3,4,5,6}),"setup: the tests queue for six a side; test rules offer one to six");
+                bool one=false;As(a,()=>one=a.SetSize(1));Check(one&&a.PartySize==1,"a solo player with test rules could not pick one a side");
+                JoinParty(1,0);
+                Check(a.PartySize==2&&b.PartySize==2,"a party of two still reads one a side: "+a.PartySize+" "+b.PartySize);
+                bool small=true,member=true,four=false;As(a,()=>small=a.SetSize(1));As(b,()=>member=b.SetSize(3));As(a,()=>four=a.SetSize(4));
+                Check(!small&&!member&&four&&a.PartySize==4&&b.PartySize==4,"the leader alone picks, never under the party: "+small+member+four+" "+b.PartySize);
+                As(a,()=>a.FindMatch());Step(20);bool busy=true;As(a,()=>busy=a.SetSize(5));
+                Check(!busy&&a.RoomSize==4&&RoomData(a,"size")=="4","the size changed during the search: "+a.RoomSize);
+                var r=new SteamSession("r",false);
+                Check(r.MatchSizes.SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Default==3&&r.DefaultMatchSize==3,"release rules offer three to six, three first");
+                Check(c.PartySize==TeamReservations.TeamSize,"another player's party changed with it");});
+            Test("R693: a room a player made never starts by itself, and seats six a side whatever its maker's party picked",()=>{
+                Room(new[]{500,500},()=>{var m=clients[0];As(m,()=>m.SetSize(1));});Step(400);
+                Check(clients.All(c=>c.Match!=0&&c.PrivateRoom&&!c.Started&&c.Error==""&&c.RoomSize==TeamReservations.TeamSize),"a private room started by itself or is not six a side");});
             Test("R693: the room's age stays with the room when its host changes",()=>{
-                Quick=SteamSession.QuickStartAfter;PublicRoom(new[]{250,560});var maker=clients[0];var best=clients[1];
+                PublicRoom(new[]{250,560});var maker=clients[0];var best=clients[1];
                 Check(clients.All(c=>c.Host==best.Self)&&!maker.Started,"setup: the room went to the better PC: host "+maker.Host);
                 string born=RoomData(maker,"born");double age=best.RoomAge;
                 Check(born!=""&&age>5&&Math.Abs(maker.RoomAge-age)<2,"the new host does not count the room's age on: "+born+" "+age);
                 Step(200);
-                Check(clients.All(c=>c.Started&&c.Error=="")&&RoomData(maker,"born")==born,"the room did not start a minute after it was made: "+maker.Error+best.Error);});
+                Check(clients.All(c=>!c.Started&&c.Error==""&&c.RoomSize==TeamReservations.TeamSize)&&RoomData(maker,"born")==born&&RoomData(maker,"size")=="6","the room changed or started by its age: "+maker.Error+best.Error);});
             // R694 (the user 2026-11-17, "방 생성"): in a room a player made, players change sides themselves, a spectator's
             // seat is a place to wait in, the manager moves players on, and the room holds sixteen.
             Test("R694: in a room a player made a player changes sides, takes a spectator's seat and comes back to a side; the room starts",()=>{
@@ -1548,6 +1624,907 @@ public static class SessionFlowTests
                 Room(new[]{500,400,300,200});var owner=clients[0];
                 As(owner,owner.StartGame);Step(6);
                 Check(clients.All(c=>c.Started&&c.PrivateRoom&&!c.RankedMatch),"a room a player made counted as a ranked match");});
+            // ---- R918: the waiting room is the practice yard, a room of its own (Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md §4-A).
+            // The user 11-29: modes and match rooms meet in one yard; a match found takes only its own players; the party
+            // goes in with its leader and out with its leader's 파티와 나가기 (the leader's alone); twelve at most.
+            Test("R918: players matching for different modes - Pawn Rush and Sword Fight - meet in one yard, each keeping its own match room and mode; the first one there simulates it on every PC",()=>{
+                Setup(3);var a=clients[0];var b=clients[1];var c=clients[2];
+                Queue(a,GameModes.KingRush);Step(20);Queue(b,GameModes.SwordFight);Step(20);Queue(c,GameModes.KingRush);Step(20);
+                Check(a.Match!=0&&c.Match==a.Match&&b.Match!=0&&b.Match!=a.Match,"setup: a Pawn Rush room of two and a Sword Fight room");
+                ulong kr=a.Match,sf=b.Match;
+                Check(clients.All(x=>x.YardOfferNow==SteamSession.YardOffer.Browse&&x.Yard==0&&!x.YardWanted),"a player alone is not offered the yard");
+                Check(Go(a),"a could not go");YStep(6);
+                Check(a.Yard!=0&&a.YardScene&&InYard(a).SequenceEqual(new[]{a.Self})&&OwnerSeenBy(a)==a.Self&&a.YardLead==1,"a is not alone in a yard it made: "+State(clients));
+                ulong room=a.Yard;var lobby=FakeSteam.Lobbies[room];
+                Check(lobby.Type==ELobbyType.k_ELobbyTypeInvisible&&lobby.Limit==YardRoom.Capacity&&YardData(room,"kind")=="yard"&&YardData(room,"yardv")==YardRoom.Version
+                      &&YardData(room,"protocol")==SteamSession.Protocol&&YardData(room,"mode")=="","the yard's room is not invisible, twelve and without a mode");
+                Check(Go(b),"b (Sword Fight) could not go");YStep(6);Check(Go(c),"c could not go");YStep(6);
+                Check(clients.All(x=>x.Yard==room&&x.YardScene&&x.YardWanted),"they did not meet in one yard: "+State(clients));
+                Check(clients.All(x=>InYard(x).SequenceEqual(clients.Select(y=>y.Self).OrderBy(y=>y))),"not every PC sees all three in the yard");
+                Check(Agreed(clients)==a.Self&&b.YardLead==0&&c.YardLead==0,"the first one there does not simulate it on every PC: "+string.Join(",",clients.Select(OwnerSeenBy)));
+                Check(YardData(room,"free")=="9","the yard's seats left: "+YardData(room,"free"));
+                Check(a.Match==kr&&c.Match==kr&&b.Match==sf&&a.MatchMode.Key==GameModes.KingRush.Key&&b.MatchMode.Key==GameModes.SwordFight.Key,"the yard changed the match rooms or their modes");
+                Check(clients.All(x=>x.Busy&&!x.Started&&x.Error==""&&x.YardOfferNow==SteamSession.YardOffer.None),"the matching was touched, or a button is left in the yard");});
+            Test("R918: two that go at the same moment make two yards, and the newer one's player moves to the older; a player still looking for its match room is in the yard meanwhile, its search and the yard's taking turns",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                Queue(a,GameModes.KingRush);Queue(b,GameModes.SwordFight);
+                Check(a.Match==0&&b.Match==0&&a.YardOfferNow==SteamSession.YardOffer.Browse,"the yard is not offered while the match room is looked for");
+                Check(Go(a)&&Go(b),"they could not go");YStep(4);
+                Check(a.Yard!=0&&b.Yard!=0&&a.Yard!=b.Yard,"setup: two yards made at the same moment: "+State(clients));
+                ulong older=Math.Min(a.Yard,b.Yard),newer=Math.Max(a.Yard,b.Yard);
+                YStep(40);
+                Check(a.Yard==older&&b.Yard==older&&!FakeSteam.Lobbies.ContainsKey(newer),"the newer yard's player did not move to the older: "+State(clients));
+                Check(Agreed(clients)!=0&&InYard(a).Count==2&&InYard(b).Count==2,"two in one yard do not agree on who simulates it");
+                Check(a.Match!=0&&b.Match!=0&&a.Match!=b.Match&&a.Error==""&&b.Error=="","the match searches did not go on meanwhile: "+a.Match+" / "+b.Match);});
+            Test("R918: a match found takes only its own players out of the yard, to their match; the others stay and one of them keeps the yard",()=>{
+                Setup(5);var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];var e=clients[4];
+                foreach(var x in new[]{a,c,d,e}){var y=x;As(y,()=>y.SetSize(2));}
+                Queue(a,GameModes.KingRush);Step(20);Queue(b,GameModes.SwordFight);Step(20);Queue(c,GameModes.KingRush);Step(20);
+                Check(c.Match==a.Match&&b.Match!=a.Match&&!a.Started&&a.RoomSize==2,"setup: a Pawn Rush room with two of its four and a Sword Fight room of one");
+                Go(a);YStep(6);Go(b);Go(c);YStep(8);
+                var three=new[]{a,b,c};ulong room=a.Yard,kr=a.Match,sf=b.Match;
+                Check(three.All(x=>x.Yard==room)&&Agreed(three)==a.Self,"setup: the three in a's yard: "+State(clients));
+                Queue(d,GameModes.KingRush);YStep(8);Queue(e,GameModes.KingRush);
+                for(int t=0;t<200&&!a.Started;t++)YStep(1);
+                Check(a.Started&&c.Started&&d.Started&&e.Started&&a.Match==kr&&c.Match==kr,"setup: the Pawn Rush match started when its four were in: "+a.Error+d.Error+e.Error);
+                for(int t=0;t<80&&(a.Yard!=0||c.Yard!=0||OwnerSeenBy(b)!=b.Self);t++)YStep(1);
+                Check(a.Yard==0&&c.Yard==0&&!a.YardWanted&&!c.YardWanted,"the match's players are still in the yard: "+State(clients));
+                Check(b.Yard==room&&b.YardWanted&&!b.Started&&b.Match==sf&&b.Busy&&InYard(b).SequenceEqual(new[]{b.Self})&&OwnerSeenBy(b)==b.Self,"the other player did not stay in the yard, alone: "+State(clients));
+                Check(SteamList(room).SequenceEqual(new[]{b.Self})&&YardData(room,"free")=="11","Steam still lists the match's players in the yard");});
+            Test("R918: a match that starts with no warning: the PC simulating the yard says it is going and stays a moment for its last word to reach the next one; the others go at once",()=>{
+                Setup(3);var a=clients[0];var b=clients[1];var c=clients[2];
+                b.LocalFitness=300;c.LocalFitness=100;
+                Queue(a,GameModes.KingRush);Step(20);Queue(b,GameModes.SwordFight);Step(20);Queue(c,GameModes.KingRush);Step(20);
+                Go(a);YStep(6);Go(b);Go(c);YStep(8);
+                ulong room=a.Yard;
+                Check(Agreed(clients)==a.Self&&!a.MatchSoon&&a.IsManager&&a.CanStartGame,"setup: a simulates the yard and may start its room now");
+                As(a,a.StartGame);YStep(2);
+                Check(a.Started&&c.Started&&!b.Started,"setup: a's match started");
+                Check(SteamList(room).Contains(a.Self)&&!SteamList(room).Contains(c.Self)&&Member(room,a,"soon")=="1"&&OwnerSeenBy(b)==b.Self&&OwnerSeenBy(a)==b.Self,
+                      "the PC simulating the yard did not stay, saying it is going, while the next one took it over: "+State(clients)+" owner "+OwnerSeenBy(b));
+                YStep(6);
+                Check(a.Yard==0&&SteamList(room).SequenceEqual(new[]{b.Self})&&OwnerSeenBy(b)==b.Self&&b.YardLead>0,"it did not go after its moment");});
+            Test("R918: the PC simulating the yard goes back to the lobby: it says so and stays a moment, the others agree on the best machine left meanwhile, the room's seats are kept by its next Steam owner",()=>{
+                Setup(3);var a=clients[0];var b=clients[1];var c=clients[2];
+                a.LocalFitness=100;b.LocalFitness=300;c.LocalFitness=900;
+                Queue(a,GameModes.KingRush);Step(20);Queue(b,GameModes.SwordFight);Step(20);Queue(c,GameModes.KingRush);Step(20);
+                Go(a);YStep(6);Go(b);Go(c);YStep(8);
+                ulong room=a.Yard;
+                Check(Agreed(clients)==a.Self&&FakeSteam.Lobbies[room].Owner==a.Self,"setup: the first one there simulates it, better PCs or not");
+                Out(a);YStep(1);
+                Check(SteamList(room).Contains(a.Self)&&Member(room,a,"soon")=="1"&&Agreed(new[]{b,c})==c.Self,"it did not say it was going, or the others did not move on to the best machine left");
+                YStep(8);
+                Check(a.Yard==0&&!a.YardWanted&&a.Busy&&!SteamList(room).Contains(a.Self)&&Agreed(new[]{b,c})==c.Self&&c.YardLead>0,"it did not go after its moment: "+State(clients));
+                Check(FakeSteam.Lobbies[room].Owner!=a.Self&&YardData(room,"free")=="10","the room's seats left were not kept by its next Steam owner: "+YardData(room,"free"));});
+            Test("R918: a party's leader goes to the yard and the whole party goes with it; a member has no button of its own while its party is not there - only the line that it goes with its leader",()=>{
+                Setup(4);var other=clients[3];
+                Queue(other,GameModes.SwordFight);Step(20);
+                var party=MakeParty(0,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Check(l.YardOfferNow==SteamSession.YardOffer.Browse&&m1.YardOfferNow==SteamSession.YardOffer.WithLeader&&m2.YardOfferNow==SteamSession.YardOffer.WithLeader,
+                      "the offers: "+l.YardOfferNow+" / "+m1.YardOfferNow+" / "+m2.YardOfferNow);
+                Check(!Go(m1)&&!m1.YardWanted,"a member went to the yard on its own");
+                Go(other);YStep(6);ulong room=other.Yard;
+                Check(Go(l),"the leader could not go");YStep(8);
+                Check(party.All(x=>x.Yard==room&&x.YardScene&&x.YardWanted),"the party did not go into the yard together: "+State(clients));
+                Check(PartyCall(l)==YardRoom.Call(room,1),"the party's call: "+PartyCall(l));
+                Check(clients.All(x=>InYard(x).Count==4)&&Agreed(clients)==other.Self,"not four in the yard with the first one there simulating it");
+                Check(party.All(x=>x.YardOfferNow==SteamSession.YardOffer.None)&&YardData(room,"free")=="8"&&Member(room,l,"hold")=="",
+                      "in the yard: a button, or seats still held: free "+YardData(room,"free")+" hold '"+Member(room,l,"hold")+"'");
+                Check(party.All(x=>x.Match==l.Match&&x.Busy&&!x.Started)&&other.Match!=l.Match,"the matching changed");});
+            Test("R918: 파티와 나가기 - the leader without it goes back alone (its party stays, still called) and its 둘러보기 takes it back to them; with it the whole party goes back, the matching going on",()=>{
+                Setup(4);var other=clients[3];Queue(other,GameModes.SwordFight);Step(20);
+                var party=MakeParty(0,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Go(other);YStep(6);ulong room=other.Yard;Go(l);YStep(8);
+                Check(party.All(x=>x.Yard==room),"setup: the party in the yard");
+                Out(l,false);YStep(6);
+                Check(l.Yard==0&&!l.YardWanted&&!l.YardScene&&l.Busy&&l.Match!=0,"the leader did not go back alone, still matching: "+State(party));
+                Check(m1.Yard==room&&m2.Yard==room&&PartyCall(l)==YardRoom.Call(room,1),"its party did not stay in the yard, called: "+State(party)+" "+PartyCall(l));
+                Check(l.YardOfferNow==SteamSession.YardOffer.Browse,"the leader is not offered the yard again");
+                YStep(20);Check(PartyCall(l)==YardRoom.Call(room,1)&&m1.Yard==room&&m2.Yard==room,"the call went while the party was still there");
+                Go(l);YStep(8);
+                Check(l.Yard==room&&PartyCall(l)==YardRoom.Call(room,2)&&InYard(other).Count==4,"the leader did not go back to its party's yard: "+State(party));
+                Out(l,true);YStep(8);
+                Check(party.All(x=>x.Yard==0&&!x.YardWanted&&!x.YardScene),"파티와 나가기 did not take the whole party out: "+State(party));
+                Check(PartyCall(l)==""&&party.All(x=>x.Busy&&!x.Started&&x.Match==l.Match&&x.Error==""),"the matching did not go on, or the call stayed");
+                Check(other.Yard==room&&InYard(other).SequenceEqual(new[]{other.Self})&&OwnerSeenBy(other)==other.Self,"the other player did not stay, alone");});
+            Test("R918: a member goes back alone (its own 파티와 나가기 is not the party's) and is not pulled back in until its leader calls again; it can go back to its party by itself",()=>{
+                Setup(3);var party=MakeParty(0,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Go(l);YStep(8);ulong room=l.Yard;
+                Check(party.All(x=>x.Yard==room),"setup: the party in the yard: "+State(party));
+                Out(m1,true);YStep(6);
+                Check(m1.Yard==0&&!m1.YardWanted&&l.Yard==room&&m2.Yard==room&&PartyCall(l)==YardRoom.Call(room,1),"a member's 파티와 나가기 took more than itself out: "+State(party));
+                Check(m1.YardOfferNow==SteamSession.YardOffer.JoinParty,"it is not offered its party's yard: "+m1.YardOfferNow);
+                YStep(20);Check(m1.Yard==0&&!m1.YardWanted,"it was pulled back in with nobody calling");
+                Check(Go(m1),"it could not go back");YStep(6);
+                Check(m1.Yard==room&&PartyCall(l)==YardRoom.Call(room,1),"it did not get back to its party's yard by itself: "+State(party));
+                Out(m1);YStep(4);Out(l);YStep(8);
+                Check(m2.Yard==room&&l.Yard==0&&m1.Yard==0&&PartyCall(l)==YardRoom.Call(room,1)&&InYard(m2).SequenceEqual(new[]{m2.Self})&&OwnerSeenBy(m2)==m2.Self,
+                      "setup: only m2 left in the party's yard, simulating it: "+State(party));
+                Go(l);YStep(8);
+                Check(party.All(x=>x.Yard==room)&&PartyCall(l)==YardRoom.Call(room,2),"the leader's new call did not take the whole party in, the member in the lobby too: "+State(party));
+                Out(m1);Out(m2);YStep(4);Out(l);YStep(20);
+                Check(party.All(x=>x.Yard==0)&&PartyCall(l)=="","the call stayed with nobody of the party in the yard: "+PartyCall(l));});
+            Test("R918: a party of three does not go into a yard with two seats left: its leader makes another yard for it",()=>{
+                Setup(13);var solos=clients.Take(10).ToList();
+                foreach(var s in solos)Queue(s,GameModes.SwordFight);Step(30);
+                Check(solos.All(s=>s.Match!=0),"setup: the ten matching");
+                foreach(var s in solos){Go(s);YStep(4);}YStep(6);
+                ulong full=solos[0].Yard;
+                Check(solos.All(s=>s.Yard==full)&&SteamList(full).Count==10&&YardData(full,"free")=="2","setup: a yard of ten: "+State(solos)+" free "+YardData(full,"free"));
+                var party=MakeParty(10,3,GameModes.KingRush);var l=party[0];
+                Go(l);YStep(10);
+                Check(party.All(x=>x.Yard!=0&&x.Yard==l.Yard)&&l.Yard!=full&&SteamList(full).Count==10,"the party did not go to a yard of its own: "+State(party));
+                Check(PartyCall(l)==YardRoom.Call(l.Yard,1)&&Agreed(party)==l.Self,"the party's own yard");});
+            Test("R918: seats are held for a party's members on their way in, and nobody else takes them meanwhile",()=>{
+                Setup(13);var solos=clients.Take(9).ToList();
+                foreach(var s in solos)Queue(s,GameModes.SwordFight);Step(30);
+                foreach(var s in solos){Go(s);YStep(4);}YStep(6);
+                ulong room=solos[0].Yard;
+                Check(solos.All(s=>s.Yard==room)&&YardData(room,"free")=="3","setup: a yard of nine: "+YardData(room,"free"));
+                var party=MakeParty(9,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];var late=clients[12];
+                Queue(late,GameModes.KingRush);Step(20);
+                Pause(m1,m2);   // the members' PCs are slow to follow
+                Go(l);YStep(4);
+                Check(l.Yard==room&&Member(room,l,"hold").StartsWith(YardRoom.Ids(new[]{m1.Self,m2.Self})+";")&&YardData(room,"free")=="0",
+                      "the leader did not hold its members' seats: hold '"+Member(room,l,"hold")+"' free "+YardData(room,"free"));
+                Go(late);YStep(8);
+                Check(late.Yard!=0&&late.Yard!=room&&SteamList(room).Count==10,"a player took a held seat: "+State(clients)+" "+SteamList(room).Count);
+                Resume();YStep(8);
+                Check(party.All(x=>x.Yard==room)&&SteamList(room).Count==12&&Member(room,l,"hold")==""&&YardData(room,"free")=="0","the members did not get their seats: "+State(party));});
+            Test("R918: a seat held for a member that does not come is let go after 25 s",()=>{
+                Setup(4);var s=clients[0];Queue(s,GameModes.SwordFight);Step(20);Go(s);YStep(6);ulong room=s.Yard;
+                var party=MakeParty(1,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Pause(m2);Go(l);YStep(8);
+                Check(l.Yard==room&&m1.Yard==room&&YardData(room,"free")=="8"&&Member(room,l,"hold").StartsWith(m2.Self+";"),
+                      "setup: one seat held for the member on its way: free "+YardData(room,"free")+" hold '"+Member(room,l,"hold")+"'");
+                YStep(90);
+                Check(YardData(room,"free")=="9"&&Member(room,l,"hold")=="","the held seat was not let go: free "+YardData(room,"free")+" hold '"+Member(room,l,"hold")+"'");
+                Resume();YStep(8);
+                Check(m2.Yard==room,"the member that came late did not get in (there was a seat)");});
+            Test("R918: a yard that filled under a party anyway (Steam lets nobody past its seats): the member left out says so, and the leader takes the whole party to a yard with seats for it",()=>{
+                Setup(12);var solos=clients.Take(9).ToList();
+                foreach(var s in solos)Queue(s,GameModes.SwordFight);Step(30);
+                foreach(var s in solos){Go(s);YStep(4);}YStep(6);
+                ulong room=solos[0].Yard;
+                var party=MakeParty(9,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Pause(m1,m2);Go(l);YStep(4);
+                Check(l.Yard==room,"setup: the leader in the yard of nine");
+                FakeSteam.Lobbies[room].Limit=11;   // the yard fills meanwhile: one seat for the two members
+                Resume();YStep(24);
+                Check(party.All(x=>x.Yard!=0&&x.Yard==l.Yard)&&l.Yard!=room,"the party did not go, all of it, to another yard: "+State(party));
+                Check(SteamList(room).Count==9&&PartyCall(l)==YardRoom.Call(l.Yard,1),"the full yard: "+SteamList(room).Count+" call "+PartyCall(l));});
+            Test("R918: the leader back from the lobby finds its party's yard full: it takes the whole party to a yard with seats for it",()=>{
+                Setup(13);var solos=clients.Take(8).ToList();var x1=clients[11];var x2=clients[12];
+                foreach(var s in solos)Queue(s,GameModes.SwordFight);Queue(x1,GameModes.SwordFight);Queue(x2,GameModes.SwordFight);Step(30);
+                foreach(var s in solos){Go(s);YStep(4);}YStep(6);
+                ulong room=solos[0].Yard;
+                var party=MakeParty(8,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Go(l);YStep(10);
+                Check(party.All(x=>x.Yard==room)&&SteamList(room).Count==11,"setup: the party in a yard of eleven: "+State(party));
+                Out(l);YStep(6);Go(x1);YStep(6);Go(x2);YStep(6);
+                Check(x1.Yard==room&&x2.Yard==room&&SteamList(room).Count==12,"setup: the yard full while the leader is in the lobby: "+SteamList(room).Count);
+                Go(l);YStep(16);
+                Check(party.All(x=>x.Yard!=0&&x.Yard==l.Yard)&&l.Yard!=room&&PartyCall(l)==YardRoom.Call(l.Yard,2),"the party did not move, all of it, to a yard with seats: "+State(party)+" "+PartyCall(l));
+                Check(SteamList(room).Count==10,"the full yard: "+SteamList(room).Count);});
+            Test("R918: yards made at the same moment come together - a player alone moves to a party's busier yard; a party alone moves, all of it, to a yard of several parties (those never move)",()=>{
+                Setup(5);var s=clients[0];var s2=clients[4];Queue(s,GameModes.SwordFight);Queue(s2,GameModes.SwordFight);Step(20);
+                var party=MakeParty(1,3,GameModes.KingRush);var l=party[0];
+                Go(s);Go(l);YStep(6);
+                Check(s.Yard!=0&&l.Yard!=0&&s.Yard<l.Yard&&party.All(x=>x.Yard==l.Yard),"setup: the party in a newer yard of its own: "+State(clients));
+                ulong older=s.Yard,newer=l.Yard;
+                YStep(40);
+                Check(s.Yard==newer&&party.All(x=>x.Yard==newer)&&!FakeSteam.Lobbies.ContainsKey(older)&&PartyCall(l)==YardRoom.Call(newer,1),
+                      "the player alone did not move to the party's busier yard (or the party moved): "+State(clients)+" "+PartyCall(l));
+                Check(InYard(s).Count==4&&Agreed(party.Concat(new[]{s}))==l.Self,"four in one yard, its first one simulating it: "+string.Join(",",clients.Select(OwnerSeenBy)));
+                // Now the other way round: the party alone in its yard, two players of two parties in another.
+                Out(l,true);Out(s);YStep(8);
+                Check(clients.All(x=>x.Yard==0),"setup: everybody out");
+                Go(s);Go(l);YStep(6);
+                ulong mixed=s.Yard,partyYard=l.Yard;
+                Check(mixed!=0&&partyYard!=0&&mixed!=partyYard&&party.All(x=>x.Yard==partyYard),"setup: two yards again: "+State(clients));
+                FakeSteam.Lobbies[partyYard].Joinable=false;Go(s2);YStep(4);FakeSteam.Lobbies[partyYard].Joinable=true;
+                Check(s2.Yard==mixed&&YardData(mixed,"groups")=="2"&&YardData(partyYard,"groups")=="1","setup: two players of two parties in one yard: "+State(clients)+" groups "+YardData(mixed,"groups"));
+                YStep(40);
+                Check(clients.All(x=>x.Yard==mixed)&&!FakeSteam.Lobbies.ContainsKey(partyYard)&&PartyCall(l)==YardRoom.Call(mixed,2),
+                      "the party alone did not move, all of it, to the yard of several parties: "+State(clients)+" "+PartyCall(l));
+                Check(InYard(s2).Count==5&&YardData(mixed,"groups")=="3"&&YardData(mixed,"free")=="7","five in one yard: groups "+YardData(mixed,"groups")+" free "+YardData(mixed,"free"));});
+            Test("R918: the PC simulating the yard dies (Steam keeps it in the room a while): once most of the others hear it no more they agree on the best machine left, which keeps the yard when Steam drops the dead one",()=>{
+                Setup(3);var a=clients[0];var b=clients[1];var c=clients[2];
+                a.LocalFitness=100;b.LocalFitness=300;c.LocalFitness=900;
+                Queue(a,GameModes.KingRush);Step(20);Queue(b,GameModes.SwordFight);Step(20);Queue(c,GameModes.KingRush);Step(20);
+                Go(a);YStep(6);Go(b);Go(c);YStep(8);ulong room=a.Yard;
+                Check(Agreed(clients)==a.Self,"setup: a simulates the yard");
+                PowerOff(a);YStep(6);
+                Check(Agreed(new[]{b,c})==a.Self&&SteamList(room).Contains(a.Self),"the yard left a PC nobody has said is silent");
+                As(b,()=>b.YardOwnerSilence(a.Self,1.5f));YStep(2);
+                Check(Agreed(new[]{b,c})==a.Self&&Member(room,b,"deaf")=="","a moment's silence counted as silence");
+                As(b,()=>b.YardOwnerSilence(a.Self,2.5f));YStep(2);
+                Check(Agreed(new[]{b,c})==a.Self&&Member(room,b,"deaf")==a.Self.ToString(),"one of the two not hearing it moved the yard, or did not say so");
+                As(c,()=>c.YardOwnerSilence(a.Self,2.5f));YStep(2);
+                Check(Agreed(new[]{b,c})==c.Self&&c.YardLead>0&&b.YardLead==0,"the two did not agree on the best machine left: "+OwnerSeenBy(b)+" / "+OwnerSeenBy(c));
+                FakeSteam.Crash(a.Self);YStep(6);
+                Check(!SteamList(room).Contains(a.Self)&&Agreed(new[]{b,c})==c.Self&&InYard(b).Count==2,"Steam dropping the dead PC moved the yard again");
+                Check(Member(room,b,"deaf")==""&&Member(room,c,"deaf")=="","a player gone is still listed as not heard");});
+            Test("R918: a PC that froze a moment and is back does not take the yard back; one player's bad line does not move it",()=>{
+                Setup(3);var a=clients[0];var b=clients[1];var c=clients[2];
+                a.LocalFitness=100;b.LocalFitness=300;c.LocalFitness=900;
+                Queue(a,GameModes.KingRush);Step(20);Queue(b,GameModes.SwordFight);Step(20);Queue(c,GameModes.KingRush);Step(20);
+                Go(a);YStep(6);Go(b);Go(c);YStep(8);ulong room=a.Yard;
+                As(b,()=>b.YardOwnerSilence(a.Self,2.5f));As(c,()=>c.YardOwnerSilence(a.Self,2.5f));YStep(2);
+                Check(Agreed(clients)==c.Self&&a.YardLead==0&&c.YardLead>0,"the PC back from its freeze kept the yard, or the others did not move it: "+string.Join(",",clients.Select(OwnerSeenBy)));
+                As(c,()=>c.YardHeard(a.Self));
+                var seen=new List<ulong>();for(int t=0;t<20;t++){YStep(1);seen.Add(Agreed(clients));}
+                Check(seen.All(o=>o==c.Self)&&Member(room,c,"deaf")=="","the yard went back to the PC that froze: "+string.Join(",",seen));
+                As(b,()=>b.YardOwnerSilence(c.Self,2.5f));YStep(4);
+                Check(Agreed(clients)==c.Self&&Member(room,b,"deaf").Contains(c.Self.ToString()),"one player's bad line moved the yard");});
+            Test("R918: two in the yard that stop hearing each other do not swing it to and fro; it stays with the one that has it",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                Queue(a,GameModes.KingRush);Queue(b,GameModes.SwordFight);Step(20);
+                Go(a);YStep(6);Go(b);YStep(8);ulong room=a.Yard;
+                Check(b.Yard==room&&Agreed(clients)==a.Self,"setup");
+                As(b,()=>b.YardOwnerSilence(a.Self,2.5f));YStep(2);
+                Check(Agreed(clients)==b.Self,"the one heard no more kept it");
+                As(a,()=>a.YardOwnerSilence(b.Self,2.5f));
+                var seen=new List<ulong>();for(int t=0;t<30;t++){YStep(1);seen.Add(Agreed(clients));}
+                Check(seen.All(o=>o==b.Self),"the yard swung: "+string.Join(",",seen));
+                As(a,()=>a.YardHeard(b.Self));As(b,()=>b.YardHeard(a.Self));YStep(6);
+                Check(Agreed(clients)==b.Self&&Member(room,a,"deaf")==""&&Member(room,b,"deaf")=="","the line back: "+Member(room,a,"deaf")+" / "+Member(room,b,"deaf"));});
+            Test("R918: the matching called off takes its players out of the yard (a party's call with it); a member that gave up only its own seat goes alone and is not called in again",()=>{
+                Setup(4);var other=clients[3];Queue(other,GameModes.SwordFight);Step(20);
+                var party=MakeParty(0,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Go(other);YStep(6);ulong room=other.Yard;Go(l);YStep(8);
+                Check(party.All(x=>x.Yard==room),"setup: the party in the yard");
+                As(m1,m1.Cancel);YStep(8);
+                Check(m1.Match==0&&m1.WaitingForParty&&m1.Yard==0&&!m1.YardWanted&&m1.YardOfferNow==SteamSession.YardOffer.None,"the member that gave up its seat is still in the yard: "+State(party));
+                Check(l.Yard==room&&m2.Yard==room&&l.Match!=0&&m2.Match==l.Match&&l.Busy,"the rest of the party left with it");
+                Out(l);YStep(4);Go(l);YStep(8);
+                Check(l.Yard==room&&m1.Yard==0&&!m1.YardWanted&&PartyCall(l)==YardRoom.Call(room,2),"a member that is not matching was called in: "+State(party));
+                As(l,l.Cancel);YStep(12);
+                Check(party.All(x=>x.Yard==0&&!x.YardWanted&&!x.Busy)&&PartyCall(l)=="","the matching called off left the party in the yard, or its call: "+State(party)+" "+PartyCall(l));
+                Check(other.Yard==room&&other.YardWanted&&InYard(other).SequenceEqual(new[]{other.Self}),"the other player was taken out too");});
+            Test("R918: the party's leader's PC dies while its party waits: the new leader carries the call on - nobody is pulled in or out - and can call and take the party out",()=>{
+                Setup(4);var other=clients[3];Queue(other,GameModes.SwordFight);Step(20);
+                var party=MakeParty(0,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Go(other);YStep(6);ulong room=other.Yard;Go(l);YStep(8);
+                Out(m1);YStep(4);
+                string call=PartyCall(l);
+                Check(call==YardRoom.Call(room,1)&&m1.Yard==0&&m2.Yard==room,"setup: m1 back in the lobby, m2 in the yard");
+                PowerOff(l);FakeSteam.Crash(l.Self);YStep(10);
+                Check(m1.IsLeader&&m1.Match!=0&&m2.Match==m1.Match&&m1.Busy&&m2.Busy,"setup: the party matching on under m1: "+m1.Error);
+                Check(PartyCall(m1)==call&&m1.Yard==0&&!m1.YardWanted&&m2.Yard==room,"the new leader's call pulled somebody in or out: "+PartyCall(m1)+" "+State(new[]{m1,m2}));
+                Check(m1.YardOfferNow==SteamSession.YardOffer.Browse,"the new leader is not offered the yard");
+                Go(m1);YStep(8);
+                Check(m1.Yard==room&&PartyCall(m1)==YardRoom.Call(room,2),"the new leader's call did not count on from the old one's: "+PartyCall(m1));
+                Out(m1,true);YStep(8);
+                Check(m1.Yard==0&&m2.Yard==0&&!m2.YardWanted&&PartyCall(m1)=="","the new leader could not take the party out: "+State(new[]{m1,m2}));});
+            Test("R918: a player whose yard scene is not up yet is in the room but not in the yard - nobody draws it, it does not simulate - and does not take the yard over once it is",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                Queue(a,GameModes.KingRush);Queue(b,GameModes.SwordFight);Step(20);
+                Lagging.Add(b.Self);Go(b);YStep(6);Go(a);YStep(8);
+                Check(b.Yard!=0&&a.Yard==b.Yard&&!b.YardScene,"setup: b first in the room, its scene still loading");
+                Check(InYard(a).SequenceEqual(new[]{a.Self})&&InYard(b).SequenceEqual(new[]{a.Self})&&Agreed(clients)==a.Self,"a player whose scene is not up counts as in the yard");
+                Lagging.Clear();YStep(4);
+                Check(InYard(a).Count==2&&Agreed(clients)==a.Self,"the slow one took the yard over once its scene was up");});
+            Test("R918: a yard of another version, of another build, or with no seat left is never joined",()=>{
+                Setup(1);var a=clients[0];Queue(a,GameModes.KingRush);Step(20);
+                ulong n=5000;
+                foreach(var (key,value) in new[]{("yardv","0"),("build","other"),("free","0")})
+                {
+                    var stale=new FakeSteam.Lobby{Id=++n,Owner=99,Limit=12,Type=ELobbyType.k_ELobbyTypeInvisible};stale.Members.Add(99);
+                    stale.Data["kind"]="yard";stale.Data["protocol"]=SteamSession.Protocol;stale.Data["build"]=a.Build;stale.Data["yardv"]=YardRoom.Version;stale.Data["free"]="11";stale.Data[key]=value;
+                    FakeSteam.Lobbies[stale.Id]=stale;
+                }
+                Go(a);YStep(8);
+                Check(a.Yard!=0&&a.Yard<5000&&InYard(a).SequenceEqual(new[]{a.Self}),"it went into a yard it should not have: "+a.Yard);});
+            Test("R918: Steam fails to make the yard's room: the player is in the yard alone meanwhile, tries again, and its matching never notices",()=>{
+                Setup(1);var a=clients[0];Queue(a,GameModes.KingRush);Step(20);ulong match=a.Match;
+                FakeSteam.CreateFails=2;Go(a);YStep(6);
+                Check(a.Yard==0&&a.YardWanted&&a.YardScene,"not alone in the yard meanwhile");
+                YStep(60);
+                Check(a.Yard!=0&&FakeSteam.CreateFails==0,"it did not try again");
+                Check(a.Match==match&&a.Busy&&a.Error=="","the matching noticed: "+a.Error);});
+            Test("R918: the matching called off while the yard's room is still being looked for or made leaves nothing behind",()=>{
+                Setup(1);var a=clients[0];
+                for(int wait=1;wait<=2;wait++)
+                {
+                    Queue(a,GameModes.KingRush);Step(20);
+                    Go(a);Step(wait);As(a,a.Cancel);YStep(10);
+                    Check(a.Yard==0&&!a.YardWanted&&!a.YardScene&&!FakeSteam.Lobbies.Values.Any(l=>l.Members.Contains(a.Self)&&l.Data.TryGetValue("kind",out var k)&&k=="yard")
+                          &&!FakeSteam.Lobbies.Values.Any(l=>l.Members.Contains(a.Self)&&!l.Data.ContainsKey("kind")),"a yard's room was left behind ("+wait+")");
+                }});
+            Test("R918: a player met in the yard - another match room, another mode - shows the name it chose",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                a.LocalName="번개 폰";b.LocalName="철벽 룩";
+                Queue(a,GameModes.KingRush);Queue(b,GameModes.SwordFight);Step(20);Go(a);YStep(6);Go(b);YStep(8);
+                Check(a.Match!=b.Match&&a.Yard==b.Yard&&a.Yard!=0,"setup: two match rooms, one yard");
+                string bn=null,an=null;As(a,()=>bn=a.Name(b.Self));As(b,()=>an=b.Name(a.Self));
+                Check(bn=="철벽 룩"&&an=="번개 폰","the names from the yard: "+bn+" / "+an);});
+            Test("R918: twelve at most in a yard - thirteen going in at odd moments, some at the same moment: one yard of twelve, the thirteenth in one of its own",()=>{
+                Setup(13);
+                foreach(var c in clients)Queue(c,c.Self%2==0?GameModes.KingRush:GameModes.SwordFight);
+                Step(30);
+                for(int i=0;i<13;i++){Go(clients[i]);YStep(i%3);}
+                YStep(120);
+                var rooms=clients.GroupBy(c=>c.Yard).ToList();
+                Check(clients.All(c=>c.Yard!=0&&c.YardWanted&&c.Busy),"somebody is not in a yard: "+State(clients));
+                Check(rooms.All(g=>SteamList(g.Key).Count<=YardRoom.Capacity&&g.Count()==SteamList(g.Key).Count),"a yard of more than twelve, or Steam lists somebody else in it");
+                Check(rooms.Count==2&&rooms.Any(g=>g.Count()==12),"not one yard of twelve and one of one: "+string.Join(" ",rooms.Select(g=>g.Key+":"+g.Count())));
+                Check(rooms.All(g=>Agreed(g)!=0&&InYard(g.First()).Count==g.Count()),"a yard whose players do not agree on who simulates it");
+                Check(rooms.All(g=>YardData(g.Key,"free")==(YardRoom.Capacity-g.Count()).ToString()),"a yard's seats left are wrong");});
+            Test("R918: three parties going at the same moment into a yard with seats for two of them: two get in, whole; the third goes, whole, to another",()=>{
+                Setup(15);var solos=clients.Take(6).ToList();
+                foreach(var s in solos)Queue(s,GameModes.SwordFight);Step(30);
+                foreach(var s in solos){Go(s);YStep(4);}YStep(6);
+                ulong room=solos[0].Yard;
+                Check(solos.All(s=>s.Yard==room)&&YardData(room,"free")=="6","setup: a yard of six");
+                var p1=MakeParty(6,3,GameModes.KingRush);var p2=MakeParty(9,3,GameModes.SwordFight);var p3=MakeParty(12,3,GameModes.KingRush);
+                var parties=new[]{p1,p2,p3};var all=p1.Concat(p2).Concat(p3).ToList();
+                Go(p1[0]);Go(p2[0]);Go(p3[0]);YStep(20);
+                Check(parties.All(p=>p.All(x=>x.Yard!=0&&x.Yard==p[0].Yard)),"a party was split: "+State(all));
+                Check(parties.Count(p=>p[0].Yard==room)==2&&SteamList(room).Count==12&&YardData(room,"free")=="0","not two of the parties in the yard of six: "+State(all));
+                Check(parties.Where(p=>p[0].Yard!=room).All(p=>SteamList(p[0].Yard).Count==3&&PartyCall(p[0])==YardRoom.Call(p[0].Yard,1)),"the third party's own yard");});
+            Test("R918: the game closed in the yard: its seat goes at once and the yard is handed on",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                Queue(a,GameModes.KingRush);Queue(b,GameModes.SwordFight);Step(20);
+                Go(a);YStep(6);Go(b);YStep(8);ulong room=a.Yard;
+                Check(b.Yard==room&&Agreed(clients)==a.Self,"setup");
+                As(a,a.Dispose);clients.Remove(a);YStep(4);
+                Check(SteamList(room).SequenceEqual(new[]{b.Self})&&InYard(b).SequenceEqual(new[]{b.Self})&&OwnerSeenBy(b)==b.Self&&b.YardLead>0,"the closed game is still in the yard: "+State(clients));});
+            Test("R918: a member going back to its party's full yard: with its leader there the whole party moves to a yard with seats; with its leader in the lobby it waits in the yard alone and gets in once a seat is free",()=>{
+                Setup(14);var solos=clients.Take(9).ToList();var x=clients[12];var y=clients[13];
+                foreach(var s in solos)Queue(s,GameModes.SwordFight);Queue(x,GameModes.SwordFight);Queue(y,GameModes.SwordFight);Step(30);
+                foreach(var s in solos){Go(s);YStep(4);}YStep(6);
+                ulong room=solos[0].Yard;
+                var party=MakeParty(9,3,GameModes.KingRush);var l=party[0];var m1=party[1];var m2=party[2];
+                Go(l);YStep(10);
+                Check(party.All(p=>p.Yard==room)&&SteamList(room).Count==12,"setup: the party in a full yard");
+                Out(m1);YStep(4);Go(x);YStep(8);
+                Check(m1.Yard==0&&x.Yard==room&&SteamList(room).Count==12,"setup: m1 out, its seat taken: "+State(clients));
+                Check(Go(m1),"m1 could not go back");YStep(24);
+                Check(party.All(p=>p.Yard!=0&&p.Yard==l.Yard)&&l.Yard!=room&&SteamList(room).Count==10,"with its leader there the party did not move, whole, to a yard with seats: "+State(party));
+                ulong second=l.Yard;
+                // The leader in the lobby: m1 back in the lobby too, the party's yard filled up again.
+                Out(l);Out(m1);YStep(8);   // the leader simulated the party's yard: it stays YardRoom.HandOverSeconds
+                Check(m2.Yard==second&&l.Yard==0&&m1.Yard==0,"setup: only m2 in the party's yard: "+State(party));
+                FakeSteam.Lobbies[second].Limit=1;   // the yard fills up meanwhile
+                Check(Go(m1),"m1 could not go back");YStep(8);
+                Check(m1.YardWanted&&m1.YardScene&&m1.Yard==0&&m2.Yard==second&&l.Yard==0,"m1 did not wait in the yard alone: "+State(party));
+                FakeSteam.Lobbies[second].Limit=12;YStep(30);
+                Check(m1.Yard==second&&m2.Yard==second&&!l.YardWanted,"m1 did not get in once a seat was free: "+State(party));});
+            Test("R918: no yard for a room a player made, nor for a player on its way back into a match it left",()=>{
+                Setup(3);var a=clients[0];var b=clients[1];var c=clients[2];
+                As(a,()=>a.FindMatch(true));Step(10);
+                Check(a.Match!=0&&a.PrivateRoom&&a.YardOfferNow==SteamSession.YardOffer.None&&!Go(a)&&!a.YardWanted,"a room a player made offers the yard");
+                As(a,a.Cancel);Step(4);
+                Duel(b,c);
+                As(b,b.Cancel);Step(20);
+                Check(b.CanRejoin&&b.YardOfferNow==SteamSession.YardOffer.None&&!Go(b),"a player that may go back into its match is offered the yard");
+                As(b,b.Rejoin);Step(2);
+                Check(b.YardOfferNow==SteamSession.YardOffer.None&&!Go(b),"a player on its way back into its match is offered the yard");});
+            Test("R918: a match found with its players split between the yard and the lobby: every one of them goes to it, and the yard keeps only the others",()=>{
+                Setup(5);var party=MakeParty(0,2,GameModes.KingRush);var l=party[0];var m=party[1];var s1=clients[2];var s2=clients[3];var other=clients[4];
+                Queue(s1,GameModes.KingRush);Step(20);Queue(s2,GameModes.KingRush);Step(20);Queue(other,GameModes.SwordFight);Step(20);
+                Check(s1.Match==l.Match&&s2.Match==l.Match&&l.TeamCount(0)==2&&l.TeamCount(1)==2,"setup: two a side in one Pawn Rush room");
+                Go(other);YStep(6);ulong room=other.Yard;Go(l);YStep(8);Go(s1);YStep(8);Out(m);YStep(4);
+                Check(l.Yard==room&&s1.Yard==room&&m.Yard==0&&s2.Yard==0&&other.Yard==room,"setup: the match's players split between the yard and the lobby: "+State(clients));
+                var manager=clients.First(x=>x.IsManager&&x.Match==l.Match);
+                As(manager,manager.StartGame);YStep(10);
+                Check(new[]{l,m,s1,s2}.All(x=>x.Started&&x.Match==l.Match&&x.Yard==0&&!x.YardWanted),"not every player of the match went to it: "+State(clients));
+                Check(PartyCall(l)==""&&other.Yard==room&&!other.Started&&InYard(other).SequenceEqual(new[]{other.Self})&&OwnerSeenBy(other)==other.Self,"the yard did not keep only the other player");});
+            // R962: "a match about to start that does not after all" was a case of the minute's start (a room of even sides
+            // a minute old, then a player gone): a room now starts only when it is full, so that test went with it.
+            Test("R918: Steam's connection lost for long: the matching ends, and once Steam is back the yard's room is left as well",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                Queue(a,GameModes.KingRush);Queue(b,GameModes.SwordFight);Step(20);
+                Go(a);YStep(6);Go(b);YStep(8);ulong room=a.Yard;
+                FakeSteam.LoggedOff.Add(b.Self);YStep(45);
+                Check(!b.Busy&&b.Error!="","setup: b's matching ended with Steam gone: "+b.Error);
+                FakeSteam.LoggedOff.Remove(b.Self);YStep(10);
+                Check(b.Yard==0&&!b.YardWanted&&!b.YardScene&&!SteamList(room).Contains(b.Self),"b is still in the yard: "+State(clients));
+                Check(a.Yard==room&&InYard(a).SequenceEqual(new[]{a.Self}),"a's yard");});
+            Test("R918: with Steam slow to pass a room's data and its owner on, players going in at odd moments still end up in one yard",()=>{
+                Setup(4,i=>{FakeSteam.DataDelay=1f;FakeSteam.OwnerDelay=1f;return new SteamSession();});
+                var modes=new[]{GameModes.KingRush,GameModes.SwordFight,GameModes.SwordFight,GameModes.KingRush};
+                for(int i=0;i<4;i++)Queue(clients[i],modes[i]);Step(30);
+                for(int i=0;i<4;i++){Go(clients[i]);YStep(1+i);}
+                YStep(90);
+                Check(clients.All(x=>x.Yard!=0&&x.Yard==clients[0].Yard),"they did not end up in one yard: "+State(clients));
+                Check(Agreed(clients)!=0&&InYard(clients[2]).Count==4&&clients.All(x=>x.Error==""&&x.Busy),"one yard of four with one simulating it: "+string.Join(",",clients.Select(OwnerSeenBy)));});
+            // ---- R1009 (the user 12-05: "매칭을 안돌린 사람이랑 매칭 돌린 사람도 같이 들어 올 수 있게"): the lobby's mode screen
+            // has a 연습장 card - a player not matching goes into the same yards as the matching ones and stays until it goes
+            // out itself; a player that went in matching still goes back once its matching ends without a match.
+            Test("R1009: a player not matching goes into the yard and meets a matching one there; the visit lasts, and the matching one alone goes back when its matching is called off",()=>{
+                Setup(2);var idle=clients[0];var busy=clients[1];
+                Check(!idle.Busy&&idle.YardOfferNow==SteamSession.YardOffer.Browse,"a player not matching is not offered the yard: "+idle.YardOfferNow);
+                Queue(busy,GameModes.KingRush);Step(20);
+                Check(Go(busy),"the matching one could not go");YStep(6);ulong room=busy.Yard;
+                Check(Go(idle),"the one not matching could not go");YStep(8);
+                Check(room!=0&&idle.Yard==room&&idle.YardScene&&idle.YardVisit&&!busy.YardVisit&&InYard(idle).Count==2&&InYard(busy).Count==2,"they did not meet in one yard: "+State(clients));
+                Check(idle.YardOfferNow==SteamSession.YardOffer.None&&!idle.Busy&&busy.Busy&&busy.Error=="","in the yard: a button left, or a matching touched");
+                YStep(40);
+                Check(idle.Yard==room&&idle.YardWanted&&!idle.Busy,"the visit ended by itself: "+State(clients));
+                As(busy,busy.Cancel);
+                for(int t=0;t<60&&(busy.Yard!=0||OwnerSeenBy(idle)!=idle.Self);t++)YStep(1);
+                Check(busy.Yard==0&&!busy.YardWanted&&!busy.Busy,"the matching called off did not take its player out: "+State(clients));
+                Check(idle.Yard==room&&idle.YardWanted&&InYard(idle).SequenceEqual(new[]{idle.Self})&&OwnerSeenBy(idle)==idle.Self,"the visitor did not stay and keep the yard: "+State(clients));
+                Check(busy.YardOfferNow==SteamSession.YardOffer.Browse,"the one back in the lobby may not visit: "+busy.YardOfferNow);
+                Out(idle);YStep(8);
+                Check(idle.Yard==0&&!idle.YardWanted&&!idle.YardVisit&&!FakeSteam.Lobbies.ContainsKey(room),"the visitor's own way out left something behind: "+State(clients));});
+            Test("R1009: a party not matching goes in with its leader; a matching started and called off from the lobby meanwhile keeps its members in; one back in the lobby has 연습장에서 파티 합류",()=>{
+                Setup(3);JoinParty(1,0);JoinParty(2,0);var l=clients[0];var m1=clients[1];var m2=clients[2];
+                Check(l.YardOfferNow==SteamSession.YardOffer.Browse&&m1.YardOfferNow==SteamSession.YardOffer.WithLeader&&m2.YardOfferNow==SteamSession.YardOffer.WithLeader,
+                      "the offers: "+l.YardOfferNow+" / "+m1.YardOfferNow+" / "+m2.YardOfferNow);
+                Check(!Go(m1)&&!m1.YardWanted,"a member went to the yard on its own");
+                Check(Go(l),"the leader could not go");YStep(8);ulong room=l.Yard;
+                Check(room!=0&&clients.All(x=>x.Yard==room&&x.YardScene&&x.YardVisit&&!x.Busy)&&PartyCall(l)==YardRoom.Call(room,1),"the party did not go in together: "+State(clients)+" "+PartyCall(l));
+                YStep(40);
+                Check(clients.All(x=>x.Yard==room&&x.YardWanted),"the visit ended by itself: "+State(clients));
+                // The leader simulates the yard (the first one there): it says it is going and stays a moment (R918).
+                Out(l);for(int t=0;t<30&&l.Yard!=0;t++)YStep(1);
+                Check(l.Yard==0&&!l.YardWanted&&m1.Yard==room&&m2.Yard==room&&PartyCall(l)==YardRoom.Call(room,1),"the leader did not go back alone, its party staying, called: "+State(clients)+" "+PartyCall(l));
+                Queue(l,GameModes.KingRush);YStep(25);
+                Check(clients.All(x=>x.Busy&&x.Match!=0&&x.Match==l.Match),"setup: the party matching from the lobby: "+l.Error);
+                Check(m1.Yard==room&&m2.Yard==room&&m1.YardWanted&&m2.YardWanted&&l.Yard==0,"the matching started took the members out, or the leader in: "+State(clients));
+                As(l,l.Cancel);YStep(20);
+                Check(clients.All(x=>!x.Busy&&x.Match==0),"setup: the matching called off");
+                Check(m1.Yard==room&&m2.Yard==room&&m1.YardWanted&&m2.YardWanted&&PartyCall(l)==YardRoom.Call(room,1),"the matching called off took the members on a visit out, or the call: "+State(clients)+" "+PartyCall(l));
+                Out(m1);for(int t=0;t<30&&m1.Yard!=0;t++)YStep(1);
+                Check(m1.Yard==0&&m1.YardOfferNow==SteamSession.YardOffer.JoinParty,"a member back in the lobby is not offered its party's yard: "+m1.YardOfferNow);
+                Check(Go(m1),"it could not go back");YStep(8);
+                Check(m1.Yard==room&&m1.YardVisit,"it did not get back to its party: "+State(clients));
+                Go(l);YStep(8);
+                Check(clients.All(x=>x.Yard==room)&&PartyCall(l)==YardRoom.Call(room,2),"the leader did not get back to its party's yard: "+State(clients));
+                Out(l,true);for(int t=0;t<30&&clients.Any(x=>x.Yard!=0);t++)YStep(1);
+                Check(clients.All(x=>x.Yard==0&&!x.YardWanted&&!x.YardVisit)&&PartyCall(l)=="","파티와 나가기 did not take the whole party out: "+State(clients)+" "+PartyCall(l));});
+            // ---- R1047 (the user 12-09: "광장(연습장)에서도 게임 매칭 잡을 수 있게"): the yard's Esc menu starts a random matching
+            // for a visitor leading its party (PracticeYardBootstrap.StartMatching = SetMode + FindMatch, as the lobby's).
+            Test("R1047: a visitor starts a random matching from the yard and stays while it runs; called off there it stays; matched, it goes to the match from the yard",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                Check(Go(a),"the visitor could not go");YStep(8);ulong room=a.Yard;
+                Check(room!=0&&a.YardVisit&&!a.Busy,"setup: a visit without a matching: "+State(clients));
+                Queue(a,GameModes.KingRush);YStep(20);
+                Check(a.Busy&&a.Match!=0&&a.Error==""&&a.Yard==room&&a.YardWanted&&a.YardVisit,"the matching started in the yard took the visitor out: "+State(clients)+" "+a.Error);
+                YStep(40);
+                Check(a.Busy&&a.Yard==room&&a.YardWanted,"the visit ended while the matching ran: "+State(clients));
+                As(a,a.Cancel);YStep(20);
+                Check(!a.Busy&&a.Match==0&&a.Yard==room&&a.YardWanted&&a.YardVisit,"the matching called off took the visitor out: "+State(clients));
+                Queue(a,GameModes.KingRush);YStep(20);Queue(b,GameModes.KingRush);YStep(20);
+                Check(a.Match!=0&&b.Match==a.Match&&a.Yard==room&&b.Yard==0,"setup: the yard's player and the lobby's in one room: "+State(clients));
+                var manager=clients.First(x=>x.IsManager&&x.Match==a.Match);
+                As(manager,manager.StartGame);YStep(10);
+                Check(a.Started&&b.Started&&a.Yard==0&&!a.YardWanted&&!a.YardVisit,"the match did not take the yard's player to it: "+State(clients));});
+            // ---- R1009 (the user 12-05: "나머지 커밍 순에 방생성을 넣어줘서 여기는 스크림 방 같은 형식으로 … 친구끼리 6대6을 할
+            // 수도 있고 4대4 이런식으로 다양하게"): the mode screen's 방 생성 card makes a room of the size picked on it, three
+            // to six a side - the room says it, a PC that joins by its number reads it, a side takes no more; a room made
+            // without a size seats six as before, and a size under the party with its bots is the party's.
+            Test("R1009: a room made at four a side seats four a side - its size, a joiner's, a side's last seat; without a size six",()=>{
+                Setup(2);var maker=clients[0];var guest=clients[1];
+                As(maker,()=>maker.FindMatch(true,4));Step();
+                Check(maker.Match!=0&&maker.PrivateRoom&&maker.RoomSize==4&&RoomData(maker,"size")=="4","the room was not made at four a side: "+maker.RoomSize+" "+RoomData(maker,"size"));
+                As(guest,()=>guest.JoinPrivateMatch(maker.Match));Step(20);
+                Check(guest.Match==maker.Match&&guest.RoomSize==4&&guest.QueueSize==4,"the joiner does not read four a side: "+guest.RoomSize);
+                int team=maker.Roster[maker.Self].Team;
+                for(int i=0;i<8&&maker.CanAddTestBot(team);i++)As(maker,()=>maker.AddTestBot(team));
+                Check(maker.TeamCount(team)==4&&!maker.CanAddTestBot(team),"a side of a four-a-side room does not stop at four: "+maker.TeamCount(team));
+                Check(maker.CanStartGame,"the room cannot start");
+                As(maker,maker.Cancel);Step(10);
+                Check(!maker.Busy&&maker.Match==0,"setup: the maker left its room");
+                As(maker,()=>maker.FindMatch(true));Step();
+                Check(maker.Match!=0&&maker.RoomSize==TeamReservations.TeamSize,"a room made without a size is not six a side: "+maker.RoomSize);});
+            Test("R1009: a room made smaller than its party seats the whole party on a side",()=>{
+                Setup(3);JoinParty(1,0);JoinParty(2,0);var leader=clients[0];As(leader,()=>leader.SetPartyBots(1));
+                As(leader,()=>leader.FindMatch(true,3));Step(20);
+                Check(leader.Match!=0&&leader.RoomSize==4,"three people and a bot made a room under four a side: "+leader.RoomSize);
+                Check(clients.All(c=>c.Match==leader.Match),"the party did not all go in: "+string.Join(",",clients.Select(c=>c.Match)));});
+            // ---- R1023 (the user's 12-07 playtest: "관전석은 N대 N에 포함 안되게"): a room's size does not count its spectators'
+            // seats - a party of people bigger than a side keeps the size picked, seated apart on both sides.
+            Test("R1023: a party of four people making a room of three a side gets three a side, seated two and two; of five, three and two",()=>{
+                Setup(4);JoinParty(1,0);JoinParty(2,0);JoinParty(3,0);var leader=clients[0];
+                As(leader,()=>leader.FindMatch(true,3));Step(30);
+                Check(leader.Match!=0&&leader.RoomSize==3&&RoomData(leader,"size")=="3","four people made a room that is not three a side: "+leader.RoomSize);
+                Check(clients.All(c=>c.Match==leader.Match),"the party did not all go in: "+string.Join(",",clients.Select(c=>c.Match)));
+                Check(leader.TeamCount(0)==2&&leader.TeamCount(1)==2&&leader.Spectators.Count==0,"not two and two: "+leader.TeamCount(0)+" "+leader.TeamCount(1)+" spec "+leader.Spectators.Count);
+                Check(clients.All(c=>c.Roster.ContainsKey(c.Self)),"someone has no seat");
+                Setup(5);for(int i=1;i<5;i++)JoinParty(i,0);leader=clients[0];
+                As(leader,()=>leader.FindMatch(true,3));Step(30);
+                Check(leader.Match!=0&&leader.RoomSize==3,"five people made a room that is not three a side: "+leader.RoomSize);
+                Check(clients.All(c=>c.Match==leader.Match)&&leader.Roster.Count+leader.Spectators.Count==5,"the five are not all placed: "+leader.Roster.Count+" + "+leader.Spectators.Count);});
+            // ---- R1011: gaps A, C, D, E and G of the 12-05 matchmaking load simulation, and Sword Fight's four a side ----
+            // Gap A: Steam moves a waiting room to the PC it was handed to; a party asks for seats in that very moment, before
+            // the new host's first poll has read the last host's books. It used to be answered from empty books, and once the
+            // books were read the party's leader sat alone ("seat:") and the seats of the two on their way were gone.
+            Test("R1011 (gap A): a waiting room's new host answers no seat request before it has read the last host's books; a party asking in that moment keeps all its seats",()=>{
+                Setup(2,i=>{FakeSteam.OwnerDelay=1;return new SteamSession();});
+                var maker=clients[0];var heir=clients[1];maker.LocalFitness=500;heir.LocalFitness=900;
+                As(maker,()=>maker.FindMatch());Step(20);
+                ulong room=maker.Match;Check(room!=0&&maker.IsHost&&!maker.PrivateRoom,"setup: the maker's public waiting room");
+                // A modified client's party of three: 77 in Steam's room, 78 and 79 on their way.
+                FakeSteam.Lobbies[room].Members.Add(77);
+                byte[] ask=System.Text.Encoding.UTF8.GetBytes("{\"kind\":\"reserve\",\"ticket\":\"t77\",\"party\":77,\"members\":[77,78,79]}");
+                As(heir,()=>heir.FindMatch());
+                int since=-1,asked=0;
+                for(int t=0;t<120&&(since<0||t-since<15);t++)
+                {
+                    // From the moment the maker has handed the room on while Steam still has it as the owner, 77 asks every step.
+                    if(since<0&&maker.Host==heir.Self&&FakeSteam.Lobbies[room].Owner==maker.Self)since=t;
+                    if(since>=0&&asked<12){FakeSteam.User=77;SteamMatchmaking.SendLobbyChatMsg(new CSteamID(room),ask,ask.Length);asked++;}
+                    Step(1);
+                }
+                Check(since>=0,"setup: the room was not handed on with Steam behind: host "+maker.Host+" owner "+FakeSteam.Lobbies[room].Owner);
+                Check(heir.IsHost&&Owner(heir)==heir.Self&&RoomData(heir,"grant_77")=="t77|ok","the party got no seats: '"+RoomData(heir,"grant_77")+"'");
+                string books=RoomData(heir,"resv");
+                Check(books.Contains("\"members\":[77,78,79]")&&!books.Contains("seat:77"),"the party's seats shrank to its leader's: "+books);});
+            // Gap C: a member following its leader is turned away by Steam for a moment (leaders without seats came in to ask).
+            Test("R1011 (gap C): a party member Steam turns away for a moment tries again and gets in; the party's matching goes on",()=>{
+                Setup(2);JoinParty(1,0);var leader=clients[0];var member=clients[1];
+                Pause(member);As(leader,()=>leader.FindMatch(true));Step(3);
+                ulong room=leader.Match;Check(room!=0,"setup: the leader's room");
+                FakeSteam.Lobbies[room].Limit=1;Resume();Step(12);
+                Check(member.Match==0&&member.Error==""&&leader.Match==room&&leader.Searching&&leader.Error=="","the party gave up while Steam was full: "+member.Error+" / "+leader.Status);
+                FakeSteam.Lobbies[room].Limit=12+SteamSession.SpectatorSeats;Step(12);
+                Check(member.Match==room&&leader.Roster.Count==2&&member.Roster.Count==2&&leader.Error==""&&member.Error=="","the member did not get in once there was room: "+member.Match+" "+member.Error);});
+            Test("R1011 (gap C): a party member Steam keeps turning away gives up after 20 s, and its leader says it could not get in - not that it cancelled",()=>{
+                Setup(2);JoinParty(1,0);var leader=clients[0];var member=clients[1];
+                Pause(member);As(leader,()=>leader.FindMatch(true));Step(3);
+                ulong room=leader.Match;Check(room!=0,"setup: the leader's room");
+                FakeSteam.Lobbies[room].Limit=1;Resume();Step(60);
+                Check(member.Match==0&&member.Error==""&&leader.Match==room,"setup: still trying at 18 s: "+member.Error);
+                Step(20);
+                Check(clients.All(c=>c.Match==0&&!c.Searching&&c.Party==leader.Party),"the party did not stop: "+leader.Match+" "+member.Match);
+                Check(leader.Status=="파티원이 경기에 들어가지 못해 매칭을 멈췄습니다.","the leader's line: "+leader.Status);});
+            // Gap E: a room a player made seats twelve and four spectators, and Steam lists all sixteen.
+            Test("R1011 (gap E): in a room a player made, the thirteenth and fourteenth people in Steam's room are heard and get spectators' seats",()=>{
+                Setup(14);var maker=clients[0];
+                As(maker,()=>maker.FindMatch(true));Step();
+                foreach(var c in clients.Skip(1)){var x=c;As(x,()=>x.JoinPrivateMatch(maker.Match));Step(6);}
+                Step(20);
+                Check(maker.Roster.Count==12&&clients.All(c=>c.Match==maker.Match&&c.Error==""),"setup: twelve seated, nobody turned out: "+maker.Roster.Count+" "+string.Join(",",clients.Where(c=>c.Error!="").Select(c=>c.Self+":"+c.Error)));
+                var late=clients.Skip(12).ToList();
+                Check(late.All(c=>c.SeatOf(c.Self)==2)&&maker.Spectators.Count==2,"those past twelve have no seats: "+string.Join(",",late.Select(c=>c.SeatOf(c.Self)))+" spectators "+maker.Spectators.Count);});
+            // Gap G: the waiting room's answers to seat requests (grant_<leader>) of those no longer in it go.
+            Test("R1011 (gap G): a waiting room forgets its answer to one who asked and left once its seats go; one still in the room keeps its answer",()=>{
+                Setup(1);var maker=clients[0];As(maker,()=>maker.FindMatch());Step(20);
+                ulong room=maker.Match;Check(room!=0&&maker.IsHost,"setup: a public waiting room");
+                var lobby=FakeSteam.Lobbies[room];lobby.Members.Add(77);lobby.Members.Add(88);
+                Check(Ask(maker,77,"t77",77)=="t77|ok"&&Ask(maker,88,"t88",88,89)=="t88|ok","setup: two answers");
+                lobby.Members.Remove(88);   // 88 asked for itself and 89 and went; the seats stand their 25 s
+                Step(20);
+                Check(RoomData(maker,"grant_77")=="t77|ok"&&RoomData(maker,"grant_88")=="t88|ok","an answer went while its seats still stood");
+                Step(90);
+                Check(RoomData(maker,"grant_77")=="t77|ok"&&RoomData(maker,"grant_88")=="","the answer of one who left stayed: '"+RoomData(maker,"grant_88")+"'");});
+            // Gap D: [3,1,1] v [1,1,1,1,1] at six a side, and a party of two.
+            Test("R1011 (gap D): a public room moves a whole party across so a party of two that fits neither side sits down; the room fills and starts",()=>{
+                Setup(12);var three=MakeParty(0,3,GameModes.KingRush);ulong room=three[0].Match;
+                foreach(var s in clients.Skip(3).Take(7)){Queue(s,GameModes.KingRush);Step(20);}
+                var host=three[0];
+                Check(clients.Take(10).All(c=>c.Match==room)&&host.TeamCount(0)==5&&host.TeamCount(1)==5,"setup: ten in the room, five a side: "+host.TeamCount(0)+" v "+host.TeamCount(1));
+                Check(RoomData(host,"fit")=="2","the room does not say it seats a party of two: "+RoomData(host,"fit"));
+                JoinParty(11,10);var pair=clients.Skip(10).ToList();Queue(pair[0],GameModes.KingRush);Step(40);
+                Check(clients.All(c=>c.Match==room&&c.Started),"the party of two did not sit down, or the room did not start: "+string.Join(",",clients.Select(c=>c.Match)));
+                int t3=host.Roster[three[0].Self].Team;
+                Check(three.All(c=>host.Roster[c.Self].Team==t3)&&host.Roster[pair[0].Self].Team==host.Roster[pair[1].Self].Team,"a party was split");
+                Check(host.TeamCount(0)==6&&host.TeamCount(1)==6,"the sides: "+host.TeamCount(0)+" v "+host.TeamCount(1));});
+            // (R1037: rooms gather into the fuller one - it was the older one - so the party alone in the older room goes to
+            // the newer room once the single player has made that one the fuller.)
+            Test("R1011 (gap D): parties in two waiting rooms gather, whole, into the fuller one, and it starts",()=>{
+                Setup(6);JoinParty(1,0);JoinParty(3,2);
+                var x=clients[0];var y=clients[2];var s1=clients[4];var s2=clients[5];
+                foreach(var c in new[]{x,y,s1,s2}){var l=c;As(l,()=>l.SetSize(3));}
+                Queue(x,GameModes.KingRush);Queue(y,GameModes.KingRush);Step(20);
+                ulong a=x.Match,b=y.Match;
+                Check(a!=0&&b!=0&&a<b&&clients[1].Match==a&&clients[3].Match==b,"setup: two rooms made at the same moment: "+a+" "+b);
+                // The older room shut to newcomers for a while: the player alone goes into the newer one, with a party in it.
+                FakeSteam.Lobbies[a].Joinable=false;Queue(s1,GameModes.KingRush);Step(8);if(FakeSteam.Lobbies.TryGetValue(a,out var older))older.Joinable=true;
+                Check(s1.Match==b&&y.Match==b&&x.Match==a,"setup: [2] in the older room, [2] v [1] in the newer: "+s1.Match+" "+y.Match+" "+x.Match);
+                Queue(s2,GameModes.KingRush);
+                for(int t=0;t<200&&!clients.All(c=>c.Started);t++)Step(1);
+                Check(clients.All(c=>c.Match==b&&c.Started),"the rooms did not gather and start: "+string.Join(",",clients.Select(c=>c.Match+(c.Started?"s":""))));
+                Check(x.Roster[x.Self].Team==x.Roster[clients[1].Self].Team&&x.Roster[y.Self].Team==x.Roster[clients[3].Self].Team,"a party was split");});
+            // The user 12-05: "소드 파이트는 4대4 고정". The mode screen picks four a side; a party (with its bots) bigger than that is
+            // told why, here as well as on screen, and may still make a room of its own.
+            Test("R1011: a party of five reads that Sword Fight's random matching takes parties of up to four, and may make a Sword Fight room of its own",()=>{
+                Setup(5);for(int i=1;i<5;i++)JoinParty(i,0);var leader=clients[0];
+                As(leader,()=>leader.SetMode(GameModes.SwordFight.Key));Step();
+                As(leader,()=>leader.FindMatch());Step();
+                Check(!leader.Busy&&leader.Match==0&&leader.TooBigForMode&&leader.Error=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","a party of five went into Sword Fight's random matching: "+leader.Error);
+                As(leader,()=>leader.FindMatch(true));Step(20);
+                Check(leader.Match!=0&&leader.PrivateRoom&&leader.Error==""&&clients.All(c=>c.Match==leader.Match),"a party of five could not make a Sword Fight room of its own: "+leader.Error);});
+            Test("R1011: four and a bot are five for Sword Fight's random matching; four alone go",()=>{
+                Setup(4);for(int i=1;i<4;i++)JoinParty(i,0);var leader=clients[0];
+                As(leader,()=>leader.SetMode(GameModes.SwordFight.Key));As(leader,()=>leader.SetPartyBots(1));Step();
+                As(leader,()=>leader.FindMatch());Step();
+                Check(!leader.Busy&&leader.TooBigForMode&&leader.Error=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","four and a bot went in: "+leader.Error);
+                As(leader,()=>leader.SetPartyBots(0));As(leader,()=>leader.FindMatch());Step(20);
+                Check(leader.Busy&&!leader.TooBigForMode&&leader.Error=="","four alone could not match: "+leader.Error);});
+            // ---- R1037: gaps K, L, M, N, J and I of the 12-09 matchmaking load simulation (SESSION §15 · §16) ----
+            // Gap K: a waiting room changes hands; within the 3 s its new host holds the seats the last host gave (R689), a
+            // seated player calls its matching off and the last seat fills. The room used to start with the leaver among
+            // its starters - a side one short.
+            Test("R1037 (gap K): a waiting room that has just changed hands does not start while it holds the seat of someone who left; it starts once it is really full",()=>{
+                Setup(6,i=>{FakeSteam.OwnerDelay=2;return new SteamSession();});
+                foreach(var c in clients){var l=c;l.LocalFitness=400;As(l,()=>l.SetSize(3));}
+                var maker=clients[0];var leaver=clients[1];var best=clients[4];var late=clients[5];maker.LocalFitness=500;best.LocalFitness=900;
+                foreach(var c in clients.Take(4)){Queue(c,GameModes.KingRush);Step(20);}
+                ulong room=maker.Match;Check(room!=0&&clients.Take(4).All(c=>c.Match==room)&&maker.IsHost&&maker.Roster.Count==4,"setup: four of six seated in the maker's room");
+                Queue(best,GameModes.KingRush);
+                for(int t=0;t<120&&!(best.Match==room&&best.IsHost);t++)Step(1);
+                for(int t=0;t<40&&Owner(best)!=best.Self;t++)Step(1);
+                Step(1);
+                Check(best.IsHost&&Owner(best)==best.Self&&best.Roster.Count==5,"setup: the room is the better PC's, five seated: "+best.Roster.Count);
+                // Inside the hold: one of the seated leaves, and the sixth player comes for the last seat.
+                As(leaver,leaver.Cancel);Queue(late,GameModes.KingRush);
+                Step(8);
+                Check(clients.All(c=>!c.Started)&&RoomData(best,"starters")=="","the room started with the leaver's seat counted: starters "+RoomData(best,"starters"));
+                Step(20);
+                Check(clients.All(c=>!c.Started)&&late.Match==room&&best.Roster.Count==5&&best.Roster.ContainsKey(late.Self)&&!best.Roster.ContainsKey(leaver.Self),
+                      "after the hold: five seated without the leaver, not started: "+best.Roster.Count+" "+string.Join(",",clients.Select(c=>c.Match+(c.Started?"s":""))));
+                Queue(leaver,GameModes.KingRush);
+                for(int t=0;t<120&&!clients.All(c=>c.Started);t++)Step(1);
+                Check(clients.All(c=>c.Match==room&&c.Started)&&best.Roster.Count==6,"the room did not start once six were really in it: "+string.Join(",",clients.Select(c=>c.Match+(c.Started?"s":""))));});
+            // Gap L: a host alone on its room's roster used to move on to an older room although a party had just come into
+            // Steam's room to ask for seats.
+            Test("R1037 (gap L): a host alone on its roster does not move on to another room while someone else is in Steam's room; once they are gone it does",()=>{
+                Setup(2);var x=clients[0];var y=clients[1];
+                Queue(x,GameModes.KingRush);Queue(y,GameModes.KingRush);Step(10);
+                ulong a=x.Match,b=y.Match;
+                Check(a!=0&&b!=0&&a<b&&x.IsHost&&y.IsHost,"setup: two rooms made at the same moment: "+a+" "+b);
+                FakeSteam.Lobbies[b].Members.Add(77);   // came in, has not asked for its seat yet
+                Step(80);
+                Check(y.Match==b&&x.Match==a&&y.Error==""&&y.Searching,"the host left a newcomer behind in its room: "+y.Match+" "+y.Error);
+                FakeSteam.Lobbies[b].Members.Remove(77);
+                for(int t=0;t<120&&y.Match!=a;t++)Step(1);
+                Step(10);
+                Check(y.Match==a&&x.Match==a&&x.Roster.Count==2&&y.Error=="","the rooms did not gather once the newcomer had gone: "+x.Match+" "+y.Match+" "+y.Error);});
+            // Gap M: a member that cannot get into the party's room. The party's matching used to stop
+            // ("파티원이 경기에 들어가지 못해 매칭을 멈췄습니다.") and the players pressed 매칭 again.
+            Test("R1037 (gap M): a party whose member could not get into its room looks for another room by itself, and the member follows",()=>{
+                Setup(2);JoinParty(1,0);var leader=clients[0];var member=clients[1];
+                Pause(member);Queue(leader,GameModes.KingRush);Step(20);
+                ulong room=leader.Match;Check(room!=0&&leader.IsHost&&!leader.PrivateRoom,"setup: the leader's public waiting room");
+                FakeSteam.Lobbies[room].Limit=1;Resume();
+                string line="";
+                for(int t=0;t<120&&leader.Match==room;t++){Step(1);if(leader.Match!=room)line=leader.Status;}
+                Check(leader.Match!=room&&leader.Searching&&leader.Error==""&&line=="파티원이 들어오지 못해 다시 찾는 중...","the leader did not search again by itself: match "+leader.Match+" searching "+leader.Searching+" '"+line+"' "+leader.Error);
+                for(int t=0;t<120&&!(leader.Match!=0&&member.Match==leader.Match&&leader.Roster.Count==2);t++)Step(1);
+                Check(leader.Match!=0&&leader.Match!=room&&member.Match==leader.Match&&leader.Roster.Count==2&&member.Roster.ContainsKey(member.Self)&&leader.Error==""&&member.Error=="",
+                      "the party did not come together in another room: "+leader.Match+" "+member.Match+" '"+leader.Error+"' '"+member.Error+"'");});
+            Test("R1037 (gap M): after "+SteamSession.AutoRetries+" searches of its own for a member that never gets in, the party's matching stops with the line; a new press starts the count again",()=>{
+                Setup(2);JoinParty(1,0);var leader=clients[0];var member=clients[1];
+                FakeSteam.Denied.Add(member.Self);int lines=UnityEngine.Debug.Lines.Count;
+                Queue(leader,GameModes.KingRush);
+                for(int t=0;t<600&&leader.Searching;t++)Step(1);
+                int again=UnityEngine.Debug.Lines.Skip(lines).Count(l=>l.Contains("방에서 나와 다시 찾음("));
+                Check(!leader.Searching&&leader.Match==0&&leader.Status=="파티원이 경기에 들어가지 못해 매칭을 멈췄습니다."&&again==SteamSession.AutoRetries,
+                      "the party's matching: searching "+leader.Searching+", searched again "+again+" times, '"+leader.Status+"'");
+                FakeSteam.Denied.Clear();Step(4);
+                As(leader,()=>leader.FindMatch());
+                for(int t=0;t<120&&!(leader.Match!=0&&member.Match==leader.Match&&leader.Roster.Count==2);t++)Step(1);
+                Check(leader.Searching&&member.Match==leader.Match&&leader.Roster.Count==2&&leader.Error=="","pressing 매칭 again did not seat the party: "+leader.Match+" "+member.Match+" '"+leader.Error+"'");});
+            // Gap N: the waiting line read "/12명" whatever the room's size.
+            Test("R1037 (gap N): the waiting line counts the room's own seats - 8 for Sword Fight's four a side, 6 for three a side, 12 for six",()=>{
+                Setup(3);var sword=clients[0];var three=clients[1];var six=clients[2];
+                As(three,()=>three.SetSize(3));As(sword,()=>sword.SetSize(4));
+                Queue(sword,GameModes.SwordFight);Queue(three,GameModes.KingRush);Queue(six,GameModes.KingRush);
+                Step(60);
+                Check(sword.Match!=0&&three.Match!=0&&six.Match!=0&&sword.Match!=three.Match&&three.Match!=six.Match,"setup: three rooms: "+sword.Match+" "+three.Match+" "+six.Match);
+                Check(sword.Status=="매칭 중 · 1/8명"&&three.Status=="매칭 중 · 1/6명"&&six.Status=="매칭 중 · 1/12명","the waiting lines: '"+sword.Status+"' '"+three.Status+"' '"+six.Status+"'");});
+            // Gaps J and I: with a few rooms to choose from a searcher goes to the fullest (it was the oldest), and rooms
+            // gather into the fuller one (it was into the older one, whatever it held).
+            Test("R1037 (gaps J, I): of two waiting rooms a searcher goes into the fuller, not the older, and the older room's player follows there",()=>{
+                Setup(4);JoinParty(2,1);var solo=clients[0];var pair=clients[1];var late=clients[3];
+                Queue(solo,GameModes.KingRush);Queue(pair,GameModes.KingRush);Step(12);
+                ulong a=solo.Match,b=pair.Match;
+                Check(a!=0&&b!=0&&a<b&&clients[2].Match==b&&pair.Roster.Count==2,"setup: one player in the older room, a party of two in the newer: "+a+" "+b);
+                Queue(late,GameModes.KingRush);Step(8);
+                Check(late.Match==b,"the searcher went into room "+late.Match+", not the fuller "+b);
+                for(int t=0;t<200&&solo.Match!=b;t++)Step(1);
+                Step(10);
+                Check(clients.All(c=>c.Match==b&&c.Error=="")&&pair.Roster.Count==4,"the rooms did not gather in the fuller one: "+string.Join(",",clients.Select(c=>c.Match)));});
+            // Gap I: {2 | 3} and {3} at three a side - eight people, a full match's worth among them, and no way together: the
+            // three alone do not fit the room of five, and nobody leaves a fuller room for an emptier one. After the room of
+            // five has stood still for a while its party of three goes sideways and fills the other room.
+            Test("R1037 (gap I): a waiting room that stands still lets a party go to another room; the leftover parties make a full match",()=>{
+                Setup(8);foreach(int i in new[]{0,2,5}){var l=clients[i];As(l,()=>l.SetSize(3));}
+                var two=MakeParty(0,2,GameModes.KingRush);ulong a=two[0].Match;
+                var first=MakeParty(2,3,GameModes.KingRush);
+                var second=MakeParty(5,3,GameModes.KingRush);ulong b=second[0].Match;
+                Check(first[0].Match==a&&b!=a&&two[0].IsHost&&second[0].IsHost,"setup: [2 | 3] in one room and [3] in another: "+a+" "+first[0].Match+" "+b);
+                Step(100);
+                Check(clients.All(c=>!c.Started)&&first.All(c=>c.Match==a)&&second.All(c=>c.Match==b),"the rooms changed before any had stood still for "+SteamSession.StaleAfter+" s: "+string.Join(",",clients.Select(c=>c.Match)));
+                for(int t=0;t<400&&!second.All(c=>c.Started);t++)Step(1);
+                Step(10);
+                Check(first.Concat(second).All(c=>c.Match==b&&c.Started)&&two.All(c=>c.Match==a&&!c.Started&&c.Error==""),
+                      "the two parties of three did not make a match: "+string.Join(",",clients.Select(c=>c.Match+(c.Started?"s":""))));
+                var host=second[0];int t1=host.Roster[first[0].Self].Team,t2=host.Roster[second[0].Self].Team;
+                Check(t1!=t2&&first.All(c=>host.Roster[c.Self].Team==t1)&&second.All(c=>host.Roster[c.Self].Team==t2),"a party was split");});
+            // ---- R1048 (the user 12-09: "커스텀 매치 끝나고 게임 재시작 시 그 인원 그대로 다시 커스텀 맵 화면으로 돌아오는거"): a room a
+            // player made opens again after its match, same number, same seats; everyone done with the result is on its screen.
+            Action<SteamSession,ulong> playOut=(maker,room)=>{
+                As(maker,maker.StartGame);Step(40);Check(clients.All(x=>x.Started&&x.Match==room),"setup: the match did not start: "+maker.Error);
+                var host=clients.First(x=>x.IsHost);
+                foreach(var x in clients.ToArray())As(x,x.SawResult);
+                As(host,host.EndMatch);Step(5);Check(RoomData(host,"ended")=="1","setup: the match is not over");};
+            Test("R1048: a room a player made opens again after its match - the same people, seats, bots and manager, and the next match starts once all are back",()=>{
+                Room(new[]{500,400,300,350});var maker=clients[0];ulong room=maker.Match;
+                As(maker,()=>maker.AddTestBot(0));Step(10);
+                Check(maker.TestBots(0)==1&&maker.Roster.Count==5,"setup: a test bot: "+maker.TestBots(0));
+                var seats=clients.ToDictionary(x=>x.Self,x=>maker.SeatOf(x.Self));
+                playOut(maker,room);
+                var host=clients.First(x=>x.IsHost);
+                // A player back before the room's host: it waits on the room's screen and stays out of the finished match.
+                var early=clients.First(x=>x!=host);
+                As(early,early.Cancel);Step(20);
+                Check(early.Match==room&&!early.Started&&early.BackInRoom&&early.RoomReopening&&early.Error==""&&RoomData(host,"phase")=="playing"&&host.Started,
+                      "the early one did not wait on the room's screen: started "+early.Started+" phase "+RoomData(host,"phase")+" "+early.Error);
+                // The host back: the room is a waiting room again, under its own number.
+                As(host,host.Cancel);Step(20);
+                Check(RoomData(host,"phase")=="waiting"&&RoomData(host,"round")=="1"&&RoomData(host,"ended")==""&&RoomData(host,"starters")==""&&RoomData(host,"go")==""&&FakeSteam.Lobbies[room].Joinable,
+                      "the room did not open again: phase "+RoomData(host,"phase")+" round "+RoomData(host,"round")+" ended "+RoomData(host,"ended"));
+                Check(clients.All(x=>x.Match==room&&!x.Started&&x.Error==""&&x.Roster.Count==5&&x.Manager==maker.Self&&x.Host==host.Self),
+                      "not everyone is in the room again: "+string.Join(" ",clients.Select(x=>x.Match+"/"+x.Roster.Count+"/"+x.Manager)));
+                Check(clients.All(x=>clients.All(y=>x.SeatOf(y.Self)==seats[y.Self]))&&maker.TestBots(0)==1,"the seats or the bot changed: "+maker.TestBots(0));
+                // The others are still on their result: the start waits for them.
+                var away=clients.Where(x=>x!=host&&x!=early).ToList();
+                Check(away.All(x=>x.AwayInResult&&!x.BackInRoom)&&clients.All(x=>x.AwayCount==away.Count)&&!maker.CanStartGame&&!clients.Any(x=>x.CanStartGame),
+                      "the room could start with players still on their result: "+string.Join(" ",clients.Select(x=>x.AwayCount)));
+                foreach(var x in away)As(x,x.Cancel);Step(20);
+                Check(clients.All(x=>x.AwayCount==0&&x.BackInRoom&&x.Match==room&&x.Error=="")&&maker.CanStartGame,"everyone is back but the room cannot start: "+maker.Error);
+                // The next match, in the same room, with the same seats.
+                As(maker,maker.StartGame);Step(40);
+                Check(clients.All(x=>x.Started&&x.Match==room&&x.Error==""&&x.Roster.Count==5)&&clients.All(x=>clients.All(y=>x.SeatOf(y.Self)==seats[y.Self])),
+                      "the next match did not start as the last: "+string.Join(" ",clients.Select(x=>x.Started+"/"+x.Error)));
+                // And the one after it: the room opens again a second time.
+                var host2=clients.First(x=>x.IsHost);
+                foreach(var x in clients)As(x,x.SawResult);
+                As(host2,host2.EndMatch);Step(5);
+                foreach(var x in clients.Where(x=>x!=host2).Concat(new[]{host2}).ToList())As(x,x.Cancel);Step(30);
+                Check(RoomData(host2,"round")=="2"&&RoomData(host2,"phase")=="waiting"&&clients.All(x=>x.Match==room&&!x.Started&&x.AwayCount==0&&x.Error=="")&&maker.CanStartGame,
+                      "the room did not open a second time: round "+RoomData(host2,"round"));});
+            Test("R1048: a player who closes the game on the result gives its seat up; a public room still sends everyone to the lobby",()=>{
+                Room(new[]{500,400,300});var maker=clients[0];ulong room=maker.Match;
+                playOut(maker,room);
+                var host=clients.First(x=>x.IsHost);var gone=clients.First(x=>x!=host&&x!=maker);
+                As(gone,gone.LeaveRoom);Step(5);
+                Check(gone.Match==0&&!gone.Started,"the leaver is still in the room");
+                foreach(var x in clients.Where(x=>x!=gone))As(x,x.Cancel);Step(30);
+                Check(clients.Where(x=>x!=gone).All(x=>x.Match==room&&!x.Started&&x.Roster.Count==2&&!x.Roster.ContainsKey(gone.Self)&&x.Error=="")&&maker.CanStartGame,
+                      "the room did not open again without the leaver: "+string.Join(" ",clients.Select(x=>x.Roster.Count)));
+                foreach(var x in clients.ToArray())As(x,x.Dispose);
+                Setup(2);var a=clients[0];var b=clients[1];Duel(a,b);ulong pub=a.Match;
+                foreach(var x in clients)As(x,x.SawResult);
+                var h=clients.First(x=>x.IsHost);As(h,h.EndMatch);Step(5);
+                foreach(var x in clients)As(x,x.Cancel);Step(10);
+                Check(clients.All(x=>x.Match==0&&!x.Started&&!x.BackInRoom),"a public room kept its players after the match: "+a.Match+" "+b.Match);});
+            Test("R1048: the room's host closes the game on the result; the next PC opens the room again",()=>{
+                Room(new[]{500,400,300});var maker=clients[0];ulong room=maker.Match;
+                playOut(maker,room);
+                var host=clients.First(x=>x.IsHost);
+                foreach(var x in clients.Where(x=>x!=host).ToList())As(x,x.Cancel);Step(5);
+                FakeSteam.Crash(host.Self);clients.Remove(host);
+                for(int t=0;t<120&&RoomData(clients[0],"phase")!="waiting";t++)Step(1);
+                Step(20);
+                Check(RoomData(clients[0],"phase")=="waiting"&&RoomData(clients[0],"round")=="1"&&clients.All(x=>x.Match==room&&!x.Started&&x.Roster.Count==2&&x.Error=="")&&
+                      clients.Count(x=>x.IsHost)==1&&clients.Any(x=>x.CanStartGame),
+                      "the room did not open again under the next PC: phase "+RoomData(clients[0],"phase")+" "+string.Join(" ",clients.Select(x=>x.Match+"/"+x.Roster.Count+"/"+x.IsHost+"/"+x.Error)));});
+            // ---- R1052 (the 12-09 test with 11 PCs): a player left, its host left 8 s later and handed the running match to
+            // that player - still in the host's Steam list - and three PCs took the match over within a second. A host's link
+            // reports how long it has not heard each player (ReportPeerSilence); a PC's Steam list may lag (FakeSteam.Unseen).
+            Func<int> hosts=()=>clients.Count(x=>x.IsHost);
+            Test("R1052: a host never hands a running match to a player its link stopped hearing, nor names it to come after it; a host on record that never answers is replaced",()=>{
+                Room(new[]{900,800,700,600});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];ulong room=a.Match;
+                As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(a.IsHost&&clients.All(x=>x.Started)&&RoomData(a,"successors")==$"{b.Self},{c.Self},{d.Self}","setup: "+RoomData(a,"successors"));
+                bool toGhost=false;FakeSteam.Wrote=(l,key,value)=>{if(key=="host"&&value==b.Self.ToString())toGhost=true;};
+                // B closes its game. The host's Steam still lists it (C's and D's do not), and the host's link no longer hears it.
+                As(b,b.Cancel);clients.Remove(b);var steam=FakeSteam.Lobbies[room];steam.Members.Add(b.Self);
+                FakeSteam.Unseen.Add((c.Self,b.Self));FakeSteam.Unseen.Add((d.Self,b.Self));
+                float silent=0;
+                for(int t=0;t<27;t++)
+                {
+                    silent+=.3f;float s=silent;
+                    As(a,()=>{a.ReportPeerSilence(b.Self,s);a.ReportPeerSilence(c.Self,0);a.ReportPeerSilence(d.Self,0);});Step(1);
+                    if(s>=SteamSession.PeerLostAfter+2.4f)Check(!HostElection.Decode(RoomData(a,"successors")).Contains(b.Self),"the host still names the player it does not hear to come after it: "+RoomData(a,"successors"));
+                }
+                Check(a.IsHost&&a.Started&&a.Roster.ContainsKey(b.Self),"setup: the player Steam still lists lost its seat (it may still be loading)");
+                // The host leaves 8 s after it: the match goes to the next PC it hears, and everyone follows that one.
+                As(a,a.Cancel);clients.Remove(a);
+                for(int t=0;t<20;t++){Step(1);Check(hosts()<=1,"two hosts at once");}
+                Check(!toGhost&&c.IsHost&&d.Host==c.Self&&c.Epoch==d.Epoch&&Owner(c)==c.Self&&RoomData(c,"host")==c.Self.ToString()&&clients.All(x=>x.Started&&x.Error==""),
+                      "the match went to the player who had left: record "+RoomData(c,"host")+", C hosts "+c.IsHost+", D follows "+d.Host);
+                // Again with nothing from the host's link (B froze a moment before, still in every list): the match goes to B,
+                // which never answers. The others replace it as a host that went silent, and the room is never B's.
+                Room(new[]{900,800,700,600});a=clients[0];b=clients[1];c=clients[2];d=clients[3];room=a.Match;
+                As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(a.IsHost&&RoomData(a,"successors").StartsWith(b.Self+","),"setup: "+RoomData(a,"successors"));
+                PowerOff(b);steam=FakeSteam.Lobbies[room];steam.Members.Remove(b.Self);steam.Members.Add(b.Self);
+                As(a,a.Cancel);clients.Remove(a);
+                // Each PC's link hears the host it follows only if that PC runs.
+                Action hear=()=>{foreach(var x in clients){var y=x;As(y,()=>y.ReportHostSilence(clients.Any(h=>h.Self==y.Host&&h.IsHost)?0:5));}};
+                bool handed=false;
+                for(int t=0;t<25;t++)
+                {
+                    hear();Step(1);handed|=c.Host==b.Self;
+                    Check(hosts()<=1&&Owner(c)!=b.Self,"two hosts at once, or the room went to the PC that never answered");
+                }
+                Check(handed,"setup: the match was not handed to the frozen player");
+                Check(c.IsHost&&d.Host==c.Self&&c.Epoch==d.Epoch&&Owner(c)==c.Self&&RoomData(c,"host")==c.Self.ToString()&&clients.All(x=>x.Started&&x.Error==""),
+                      "the host on record that never answered was not replaced: C hosts "+c.IsHost+", D follows "+d.Host+", record "+RoomData(c,"host"));
+                Check(c.Note.Contains("연결이 끊겨"),"the line does not say the host's connection was lost: "+c.Note);});
+            Test("R1052: a running match's host crashes while one PC's Steam list lags: that PC waits its turn and never takes the match beside the next in line",()=>{
+                Room(new[]{900,800,700,600,500});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];var e=clients[4];
+                As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(a.IsHost&&RoomData(a,"successors")==$"{b.Self},{c.Self},{d.Self},{e.Self}","setup: "+RoomData(a,"successors"));
+                // C's Steam does not list B for a moment (PITFALLS §51) just as the host's game dies.
+                FakeSteam.Unseen.Add((c.Self,b.Self));FakeSteam.Crash(a.Self);clients.Remove(a);
+                for(int t=0;t<6;t++){Step(1);Check(!c.IsHost&&hosts()<=1,"the PC whose list lagged took the match: hosts "+hosts());}
+                Check(b.IsHost&&d.Host==b.Self&&e.Host==b.Self,"setup: the next in line did not step in: "+d.Host+" "+e.Host);
+                FakeSteam.Unseen.Clear();
+                for(int t=0;t<30;t++){Step(1);Check(!c.IsHost&&hosts()<=1,"the PC whose list lagged took the match: hosts "+hosts());}
+                Check(b.IsHost&&clients.All(x=>x.Host==b.Self&&x.Epoch==b.Epoch&&x.Started&&x.Error=="")&&Owner(b)==b.Self&&RoomData(b,"host")==b.Self.ToString(),
+                      "not everyone follows the next in line: "+string.Join(" ",clients.Select(x=>x.Self+">"+x.Host+"@"+x.Epoch)));});
+            Test("R1052: leavers one after another - a player the host's link lost, the host, the next host, one gone before it took the role, a crash - never make two hosts, and the record names nobody outside the room",()=>{
+                Room(new[]{900,800,700,600,500,400,300});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];var e=clients[4];var f=clients[5];var g=clients[6];ulong room=a.Match;
+                As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(a.IsHost&&clients.All(x=>x.Started),"setup: a running match of seven");
+                var steam=FakeSteam.Lobbies[room];string bad="";
+                FakeSteam.Wrote=(l,key,value)=>{if(l.Id==room&&key=="host"&&(value==b.Self.ToString()||!l.Members.Any(m=>m.ToString()==value)))bad+=value+" ";};
+                // B closes its game; only the host's Steam still lists it, and the host's link no longer hears it.
+                As(b,b.Cancel);clients.Remove(b);steam.Members.Add(b.Self);
+                foreach(var x in clients)if(x!=a)FakeSteam.Unseen.Add((x.Self,b.Self));
+                float silent=0;
+                Action tick=()=>{silent+=.3f;float s=silent;if(a.Match!=0&&a.IsHost)As(a,()=>a.ReportPeerSilence(b.Self,s));Step(1);
+                                  Check(hosts()<=1,"two hosts at once: "+string.Join(" ",clients.Where(x=>x.IsHost).Select(x=>x.Self)));};
+                for(int t=0;t<15;t++)tick();
+                // The host leaves.
+                As(a,a.Cancel);clients.Remove(a);
+                for(int t=0;t<5;t++)tick();
+                Check(c.IsHost&&clients.All(x=>x.Host==c.Self),"setup: C did not take the match: "+string.Join(" ",clients.Select(x=>x.Host)));
+                // C leaves and hands the match to D, which leaves before it has looked at the room again.
+                As(c,c.Cancel);As(d,d.Cancel);clients.Remove(c);clients.Remove(d);
+                Check(RoomData(e,"host")==d.Self.ToString(),"setup: the match was not handed to D: "+RoomData(e,"host"));
+                for(int t=0;t<25;t++)tick();
+                Check(e.IsHost&&clients.All(x=>x.Host==e.Self&&x.Epoch==e.Epoch),"E did not take over from the PC that left before it took the role: "+string.Join(" ",clients.Select(x=>x.Self+">"+x.Host)));
+                // E's game dies: F, next in line, steps in, and G follows.
+                FakeSteam.Crash(e.Self);clients.Remove(e);
+                for(int t=0;t<15;t++)tick();
+                Check(f.IsHost&&g.Host==f.Self&&f.Epoch==g.Epoch&&Owner(f)==f.Self&&RoomData(f,"host")==f.Self.ToString()&&clients.All(x=>x.Started&&x.Error==""),
+                      "F did not take the match over: "+g.Host+" / record "+RoomData(f,"host"));
+                Check(bad=="","the room's record named the player gone or a PC outside the room: "+bad);});
+            Test("R1052: a spectator whose game crashed watches the running match again after a restart; a stranger with the room's number still stays out; a decided match takes nobody back",()=>{
+                Room(new[]{500,400,300});var maker=clients[0];var c=clients[2];ulong room=maker.Match;
+                string kept="";c.SaveRejoin=v=>kept=v;
+                As(c,()=>c.TakeSeat(2));Step(20);
+                Check(maker.SeatOf(c.Self)==2&&maker.CanStartGame,"setup: a spectator in its seat");
+                As(maker,maker.StartGame);Step(40);
+                var host=clients.First(x=>x.IsHost);
+                Check(clients.All(x=>x.Started&&x.IsSpectator(c.Self)&&!x.Roster.ContainsKey(c.Self))&&RoomData(host,"watchers")==c.Self.ToString()&&kept==room.ToString(),
+                      "setup: the match did not start with its spectator: watchers "+RoomData(host,"watchers")+" kept "+kept);
+                // The spectator's game dies: it is struck off the room's list, and the door stays open for it.
+                FakeSteam.Crash(c.Self);clients.Remove(c);Step(10);
+                Check(!host.IsSpectator(c.Self)&&host.Spectators.Count==0&&FakeSteam.Lobbies[room].Joinable&&RoomData(host,"watchers")==c.Self.ToString(),"the door is shut on the spectator that crashed");
+                // Not for a stranger with the room's number.
+                FakeSteam.User=50;var stranger=new SteamSession();stranger.DefaultMatchSize=TeamReservations.TeamSize;stranger.Initialize();clients.Add(stranger);Step(5);
+                As(stranger,()=>stranger.JoinPrivateMatch(room));Step(40);
+                Check(stranger.Match==0&&!stranger.Started&&!stranger.CanRejoin&&!host.IsSpectator(stranger.Self)&&host.Roster.Count==2,"a stranger got into the running match: "+stranger.Error);
+                As(stranger,stranger.Dispose);clients.Remove(stranger);
+                // The game started again finds its match (kept by the game between runs) and watches it again.
+                FakeSteam.User=c.Self;var again=new SteamSession();again.DefaultMatchSize=TeamReservations.TeamSize;again.LoadRejoin=()=>kept;again.SaveRejoin=v=>kept=v;
+                again.Initialize();clients.Add(again);Step(20);
+                Check(again.CanRejoin&&again.RejoinMatch==room&&again.RejoinMode!=null,"the spectator's game started again is not offered its match: "+again.Error);
+                As(again,again.Rejoin);Step(40);
+                Check(again.Match==room&&again.Started&&again.Error==""&&!again.CanRejoin&&clients.All(x=>x.IsSpectator(c.Self)&&!x.Roster.ContainsKey(c.Self)&&x.Roster.Count==2),
+                      "the spectator did not come back to watch: "+again.Error+" / "+again.Status);
+                Step(3);Check(!FakeSteam.Lobbies[room].Joinable&&RoomData(host,"spec")==c.Self.ToString(),"the door is still open with the spectator back: spec "+RoomData(host,"spec"));
+                Check(Ask(host,c.Self,"w9",c.Self)=="w9|ok"&&RoomData(host,"spec")==c.Self.ToString(),"the same request again was not simply answered: spec "+RoomData(host,"spec"));
+                // Leaving by choice is no crash: it has stopped watching, and nothing holds it out of its next match.
+                As(again,again.LeaveByChoice);Step(5);
+                Check(again.Match==0&&!again.CanRejoin&&kept==""&&again.Error=="","a spectator that chose to leave is held to the match: kept "+kept+" "+again.Error);
+                // Once the match is decided, a spectator whose game dies is not offered it again.
+                foreach(var x in clients)As(x,x.SawResult);
+                As(host,host.EndMatch);Step(5);
+                FakeSteam.Crash(c.Self);clients.Remove(again);Step(5);
+                FakeSteam.User=c.Self;var late=new SteamSession();late.DefaultMatchSize=TeamReservations.TeamSize;late.LoadRejoin=()=>room.ToString();late.Initialize();clients.Add(late);Step(20);
+                Check(!late.CanRejoin&&late.RejoinMatch==0,"a decided match is offered to its spectator");});
             Console.WriteLine($"{passed} simulated session tests passed (not Steam integration tests).");return 0;
         }
         catch(Exception e){Console.Error.WriteLine(e);return 1;}

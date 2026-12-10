@@ -33,6 +33,8 @@ namespace ChessFight.PawnRush
         const float HubRadius = .3f;  // a part whose middle is this close to the axis belongs to the hub
         const int MaxHullPoints = 120;   // at most 2n - 4 = 236 faces
         const float Weld = 2000f;    // vertices within 0.5 mm are one (the FBX splits them where normals or UVs part)
+        const float OnPiece = .08f;  // a rivet or spacer this close to a gold piece's outer face rides it
+        const float MaxTurn = 20f;   // a gold piece turned further than this off its log is no lathe round it: left alone
 
         [SerializeField] MeshFilter dressing;
 
@@ -62,6 +64,26 @@ namespace ChessFight.PawnRush
             public readonly List<CapsuleCollider> grayboxLogs = new List<CapsuleCollider>();
             public readonly List<Log> logs = new List<Log>();
             public Matrix4x4 seat = Matrix4x4.identity;
+        }
+
+        // A gold piece round one log (a collar, band or cap) or round both of the tall bar's pair (a band pair), and the
+        // move that puts it back on them.
+        sealed class Fixed
+        {
+            public Part part;
+            public Matrix4x4 move;
+            public Vector3 centre, axis;   // its own middle and axis, before the move
+            public Vector3[] lines;        // where its log lines run through (one for a ring, two for a band pair)
+            public float radius, half;     // its outer radius round them and half its length along them
+
+            // How far a point is from the piece's outer face (about 0 for a rivet sitting on it).
+            public float Off(Vector3 point)
+            {
+                float radial = float.MaxValue;
+                foreach (var line in lines) radial = Mathf.Min(radial, Vector3.Cross(point - line, axis).magnitude);
+                float along = Mathf.Abs(Vector3.Dot(point - centre, axis));
+                return Mathf.Abs(radial - radius) + Mathf.Max(0f, along - half);
+            }
         }
 
         // For the builder: the dressing hung on this mover (RoyalWaterGardenBuilder.Hang).
@@ -176,50 +198,38 @@ namespace ChessFight.PawnRush
                 log.axis = m.MultiplyVector(log.axis).normalized;
             }
 
-            // The handmade pass turned each group of gold pieces on its own, so a collar, band or cap can sit off its log
-            // (the tall bar's first collar 0.18 m to one side): each ring round a log is centred back on it, and the rivets
-            // and spacers on it go with it.
-            var rings = new List<KeyValuePair<Part, Vector3>>();
-            var offsets = new Dictionary<Part, Vector3>();
+            // The handmade pass turned each group of gold pieces on its own, so a collar, band or cap can sit off its log and
+            // across it. 12-04 (승규, "가장 중앙에 있는 회전 고무링 맞쳐"): the tall bar's first two collars sat 0.18 m to one
+            // side and 4 degrees across, and stayed so: a collar that far off has its far side nearer the other log of the
+            // pair, so it was taken for a piece across both. Now a piece is told by its shape - round (a ring round one log)
+            // or twice as tall as wide (a band pair across both) - and turned and moved as a whole: a ring along its log and
+            // onto its axis, a band pair along the pair and onto the line between them. The rivets and spacers on a piece go
+            // with it.
+            var pieces = new List<Fixed>();
             foreach (var part in parts)
             {
                 if (part.arm == null || part.log != null) continue;
-                var centre = Box(part.verts, moved).center;
-                var near = NearestLog(part.arm, centre);
-                var rel = centre - near.start;
-                var lateral = rel - near.axis * Vector3.Dot(rel, near.axis);
-                // A band pair and the spacer between them are one piece across both logs: it stays where it is.
-                bool oneLog = true;
-                foreach (int i in part.verts)
-                    if (NearestLog(part.arm, moved[i]) != near) { oneLog = false; break; }
-                if (!oneLog) continue;
-                float spread = 0f;
-                foreach (int i in part.verts)
-                {
-                    var r = moved[i] - near.start;
-                    r -= near.axis * Vector3.Dot(r, near.axis);
-                    spread = Mathf.Max(spread, (r - lateral).magnitude);
-                }
-                if (spread < near.radius * .9f) continue;   // not round the log
-                offsets[part] = -lateral;
-                rings.Add(new KeyValuePair<Part, Vector3>(part, centre));
+                var fix = FixPiece(part, moved);
+                if (fix != null) pieces.Add(fix);
             }
+            var fixes = new Dictionary<Part, Matrix4x4>();
+            foreach (var fix in pieces) fixes[fix.part] = fix.move;
             foreach (var part in parts)
             {
-                if (part.arm == null || part.log != null || offsets.ContainsKey(part)) continue;
+                if (part.arm == null || part.log != null || fixes.ContainsKey(part)) continue;
                 var centre = Box(part.verts, moved).center;
-                float best = .35f;
-                foreach (var ring in rings)
+                float best = OnPiece;
+                foreach (var fix in pieces)
                 {
-                    if (ring.Key.arm != part.arm) continue;
-                    float d = Vector3.Distance(ring.Value, centre);
-                    if (d < best) { best = d; offsets[part] = offsets[ring.Key]; }
+                    if (fix.part.arm != part.arm) continue;
+                    float d = fix.Off(centre);
+                    if (d < best) { best = d; fixes[part] = fix.move; }
                 }
             }
-            foreach (var pair in offsets)
+            foreach (var pair in fixes)
             {
-                foreach (int i in pair.Key.verts) moved[i] += pair.Value;
-                shifts[pair.Key] = Matrix4x4.Translate(pair.Value) * shifts[pair.Key];
+                foreach (int i in pair.Key.verts) moved[i] = pair.Value.MultiplyPoint3x4(moved[i]);
+                shifts[pair.Key] = pair.Value * shifts[pair.Key];
             }
 
             // Tuck each log's end disc under its cap.
@@ -336,6 +346,114 @@ namespace ChessFight.PawnRush
                 if (d < nearest) { nearest = d; near = log; }
             }
             return near;
+        }
+
+        // A gold piece round its arm's logs, told by its shape across them, and the rigid move that turns its own axis
+        // back along them and puts its middle on their line (null: a rivet, a spacer or anything not round a log).
+        static Fixed FixPiece(Part part, Vector3[] moved)
+        {
+            var points = Unique(part.verts, moved);
+            var centre = Vector3.zero;
+            foreach (var q in points) centre += q;
+            centre /= points.Count;   // a lathe's evenly spaced sides keep this on its axis
+            var near = NearestLog(part.arm, centre);
+            var side = Vector3.Cross(near.axis, Vector3.up).normalized;
+            var up = Vector3.Cross(side, near.axis);
+            float s0 = float.MaxValue, s1 = float.MinValue, u0 = float.MaxValue, u1 = float.MinValue, spread = 0f;
+            foreach (var q in points)
+            {
+                var r = q - centre;
+                float s = Vector3.Dot(r, side), u = Vector3.Dot(r, up);
+                s0 = Mathf.Min(s0, s);
+                s1 = Mathf.Max(s1, s);
+                u0 = Mathf.Min(u0, u);
+                u1 = Mathf.Max(u1, u);
+                spread = Mathf.Max(spread, (r - near.axis * Vector3.Dot(r, near.axis)).magnitude);
+            }
+            if (spread < near.radius * .9f) return null;   // not round a log
+            var axis = Principal(points, centre, near.axis, true);   // a lathe is thinnest along its axis
+            if (Vector3.Angle(axis, near.axis) > MaxTurn) return null;
+
+            var fix = new Fixed { part = part, centre = centre, axis = axis };
+            float wide = s1 - s0, tall = u1 - u0;
+            Quaternion turn;
+            Vector3 line, lineAxis;
+            if (Mathf.Max(wide, tall) < 1.25f * Mathf.Min(wide, tall))
+            {
+                // Round: a ring round its one log.
+                turn = Quaternion.FromToRotation(axis, near.axis);
+                line = near.start;
+                lineAxis = near.axis;
+                fix.lines = new[] { centre };
+            }
+            else
+            {
+                // Tall: a band pair round both logs of the tall bar's pair, centred between them.
+                if (part.arm.logs.Count != 2) return null;
+                var lo = part.arm.logs[0];
+                var hi = part.arm.logs[1];
+                lineAxis = (lo.axis + hi.axis).normalized;
+                line = (lo.start + hi.start) * .5f;
+                var across = hi.start - lo.start;
+                across -= lineAxis * Vector3.Dot(across, lineAxis);
+                float gap = across.magnitude;
+                if (gap < 1e-3f) return null;
+                across /= gap;
+                var widest = Principal(points, centre, across, false);
+                if (Vector3.Angle(widest, across) > MaxTurn) return null;
+                var first = Quaternion.FromToRotation(axis, lineAxis);
+                var turned = first * widest;
+                turned -= lineAxis * Vector3.Dot(turned, lineAxis);
+                turn = Quaternion.FromToRotation(turned.normalized, across) * first;
+                fix.lines = new[] { centre - widest * (gap * .5f), centre + widest * (gap * .5f) };
+            }
+            foreach (var q in points)
+            {
+                float radial = float.MaxValue;
+                foreach (var l in fix.lines) radial = Mathf.Min(radial, Vector3.Cross(q - l, axis).magnitude);
+                fix.radius = Mathf.Max(fix.radius, radial);
+                fix.half = Mathf.Max(fix.half, Mathf.Abs(Vector3.Dot(q - centre, axis)));
+            }
+            var target = line + lineAxis * Vector3.Dot(centre - line, lineAxis);
+            fix.move = Matrix4x4.TRS(target, turn, Vector3.one) * Matrix4x4.Translate(-centre);
+            return fix;
+        }
+
+        // Each place once: the FBX's doubled vertices at seams would weigh their side.
+        static List<Vector3> Unique(List<int> verts, Vector3[] p)
+        {
+            var list = new List<Vector3>();
+            var seen = new HashSet<Vector3Int>();
+            foreach (int i in verts)
+                if (seen.Add(Vector3Int.RoundToInt(p[i] * 500f))) list.Add(p[i]);
+            return list;
+        }
+
+        // The direction the points spread least (thinnest) or most along: the covariance's smallest or largest
+        // eigenvector, by power iteration from `seed` (the answer points the seed's way).
+        static Vector3 Principal(List<Vector3> points, Vector3 centre, Vector3 seed, bool thinnest)
+        {
+            float xx = 0f, xy = 0f, xz = 0f, yy = 0f, yz = 0f, zz = 0f;
+            foreach (var q in points)
+            {
+                var d = q - centre;
+                xx += d.x * d.x;
+                xy += d.x * d.y;
+                xz += d.x * d.z;
+                yy += d.y * d.y;
+                yz += d.y * d.z;
+                zz += d.z * d.z;
+            }
+            float trace = xx + yy + zz;
+            var v = seed.normalized;
+            for (int k = 0; k < 80; k++)
+            {
+                var cv = new Vector3(xx * v.x + xy * v.y + xz * v.z, xy * v.x + yy * v.y + yz * v.z, xz * v.x + yz * v.y + zz * v.z);
+                var w = thinnest ? trace * v - cv : cv;   // trace - C has the smallest eigenvalue of C as its largest
+                if (w.sqrMagnitude < 1e-20f) break;
+                v = w.normalized;
+            }
+            return Vector3.Dot(v, seed) < 0f ? -v : v;
         }
 
         static Arm ArmOf(List<Arm> arms, Log log)

@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>Online, the emote slot the person here asked for and a number that changes with every ask (like the piece
-        /// ask), so a lost input packet does not lose the emote. The keys 1..4 ask for it in the skill network test.</summary>
+        /// ask), so a lost input packet does not lose the emote. Ctrl+1 .. asks for it (R967, EmoteKeys).</summary>
         public byte NetEmoteAsk { get; private set; }
         public byte NetEmoteSeq { get; private set; }
 
@@ -106,6 +106,21 @@ namespace ChessFight.RagdollLab
         public bool SuppressInput { get; set; }
         /// <summary>F does not work bells, levers or hooks: the Pawn Rush skill test bed has the skills on F.</summary>
         public bool InteractKeyOff { get; set; }
+        /// <summary>The third ability key (PawnInput.ability3; JY-skill-lab): the Pawn Rush skill test bed sets R while
+        /// the piece played has a skill in its third slot (the queen's), and R then does not put everyone back.</summary>
+        public KeyCode Ability3Key { get; set; }
+        /// <summary>The Pawn Rush support key (G; None in every other scene): held, it goes into P1's input (supportHeld).</summary>
+        public KeyCode SupportKey { get; set; }
+
+        /// <summary>R997 (the user 12-03: "그 폰 러쉬 스킬 테스트를 조작감을 실제 인게임에 맞쳐"): P1's keyboard and mouse are read
+        /// the way the Pawn Rush match reads them (SteamPawnRushLink.ReadLocalInput, PlaytestSpawner): the settings' key
+        /// bindings and sprint mode (GameSettings), the skill on the use key's press, no rope reel on the wheel (it zooms
+        /// the camera there), and the clicks blocked while a panel has the mouse (GameSettings.PointerTaken) instead of
+        /// the first click being swallowed. The Pawn Rush skill test bed sets it, with labCamera's match camera.</summary>
+        public bool MatchControls { get; set; }
+
+        ChessFight.Game.IMoveInputSource matchKeys;
+        bool matchUseWasDown, wrotePointer;
 
         /// <summary>Another on-screen panel needs the mouse; keep the cursor free so its buttons work.</summary>
         public bool UiWantsCursor { get; set; }
@@ -115,14 +130,6 @@ namespace ChessFight.RagdollLab
         /// <summary>The test screen's panels hidden, the game alone (R146, for recording the network test: launched with
         /// -labCleanView, or the development command "panels off").</summary>
         public static bool CleanView = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-labCleanView") >= 0;
-
-        /// <summary>The emote wheel (G) is open: the cursor stays free for it and the clicks do not reach the pawn.</summary>
-        public bool EmoteWheelOpen { get; set; }
-
-        byte queuedEmote;
-
-        /// <summary>The emote wheel's pick, added to P1's next input (<see cref="PawnInput.emote"/>).</summary>
-        public void QueueEmote(int slot) => queuedEmote = (byte)slot;
 
         /// <summary>
         /// The skill network test (R112, branch skill-network-test): the skill test scenes are only for trying the skills
@@ -159,6 +166,7 @@ namespace ChessFight.RagdollLab
             Physics.gravity = savedGravity;
             Time.fixedDeltaTime = savedFixedDelta;
             Time.timeScale = 1f;
+            if (wrotePointer) ChessFight.Game.GameSettings.PointerTaken = false;
             // The lab locks the mouse for look controls; the lobby HUD needs it back.
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -333,8 +341,9 @@ namespace ChessFight.RagdollLab
             if (pawn == null) return;
             var spot = spawnOf.TryGetValue(pawn, out var s) ? s : (LabLayout.SpawnP1, Vector3.forward);
             pawn.Teleport(spot.Item1 + Vector3.up * (pawn.standHeight + 0.02f), spot.Item2);
-            // R153 (Pawn Rush skill plan v0.3 §2.5): no skill takes a piece for a moment after it respawns.
-            if (pawn.PawnRushSkills != null) pawn.GuardFromSkills(pawn.PawnRushSkills.respawnGuard);
+            // R153 (Pawn Rush skill plan v0.3 §2.5): no skill takes a piece for a moment after it respawns; R1034: its
+            // hindrances go at once and the enemies' screens blink it meanwhile (RagdollPawn.RespawnGuard.cs).
+            pawn.RespawnGuard();
         }
 
         public void RespawnAll()
@@ -390,7 +399,7 @@ namespace ChessFight.RagdollLab
 
         void HandleHotkeys()
         {
-            if (Input.GetKeyDown(KeyCode.R) && !NetworkControlled) RespawnAll();
+            if (Input.GetKeyDown(KeyCode.R) && !NetworkControlled && Ability3Key != KeyCode.R) RespawnAll();
             if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
             if (NetTestMode)
             {
@@ -413,7 +422,7 @@ namespace ChessFight.RagdollLab
                 bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
                 for (int i = 0; i < LabParamSlots.Count; i++)
                 {
-                    if (!Input.GetKeyDown(KeyCode.Alpha1 + i)) continue;
+                    if (!Input.GetKeyDown(KeyCode.Alpha1 + i) || ChessFight.Game.EmoteKeys.CtrlHeld) continue;   // Ctrl+number: an emote (R967)
                     if (shift) slots.Save(i);
                     else slots.Load(i);
                 }
@@ -422,7 +431,22 @@ namespace ChessFight.RagdollLab
                 if (Input.GetKeyDown(KeyCode.RightBracket)) slots.Vote(true);
             }
 
-            if (PanelOpen || UiWantsCursor || SkillListOpen || EmoteWheelOpen) Cursor.lockState = CursorLockMode.None;
+            // (JY-skill-lab: the developers' skill tree too - its own flag, as the skill list's: the network panel sets
+            // UiWantsCursor every frame, before this reads it.)
+            bool panelMouse = PanelOpen || UiWantsCursor || SkillListOpen || PawnRushSkillWindow.AnyOpen;
+            // R997: with the match's controls the clicks are the settings' (and the match camera locks the cursor on a
+            // click by itself): over a panel they are the panel's, as over the match's own windows.
+            if (MatchControls && panelMouse)
+            {
+                ChessFight.Game.GameSettings.PointerTaken = true;
+                wrotePointer = true;
+            }
+            else if (wrotePointer)
+            {
+                ChessFight.Game.GameSettings.PointerTaken = false;
+                wrotePointer = false;
+            }
+            if (panelMouse) Cursor.lockState = CursorLockMode.None;
             else if (Cursor.lockState != CursorLockMode.Locked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
             {
                 Cursor.lockState = CursorLockMode.Locked;
@@ -433,7 +457,7 @@ namespace ChessFight.RagdollLab
 
         static bool Touched(PawnInput input) =>
             input.move.sqrMagnitude > 0.04f || input.jump || input.shove || input.grab || input.sprint
-            || input.ability || input.ability2 || input.interact;
+            || input.ability || input.ability2 || input.ability3 || input.interact;
 
         PawnInput ReadInput(int slotIndex)
         {
@@ -446,18 +470,24 @@ namespace ChessFight.RagdollLab
             {
                 case LabDevice.KeyboardMouse:
                     if (labCamera.freeMode) break;
+                    if (MatchControls)
+                    {
+                        mv = ReadMatchKeys(ref input);
+                        break;
+                    }
                     mv.x = (Input.GetKey(KeyCode.D) ? 1f : 0f) - (Input.GetKey(KeyCode.A) ? 1f : 0f);
                     mv.y = (Input.GetKey(KeyCode.W) ? 1f : 0f) - (Input.GetKey(KeyCode.S) ? 1f : 0f);
                     input.jump = Input.GetKeyDown(KeyCode.Space);
                     input.sprint = Input.GetKey(KeyCode.LeftShift);
                     input.ability = Input.GetKeyDown(KeyCode.E);
                     input.ability2 = Input.GetKeyDown(KeyCode.Q);
+                    input.ability3 = Ability3Key != KeyCode.None && Input.GetKeyDown(Ability3Key);
                     input.interact = !InteractKeyOff && Input.GetKey(KeyCode.F);
                     input.skill = SkillKey != KeyCode.None && Input.GetKeyDown(SkillKey);
-                    // The emotes: 1..4 in the skill network test, where the lab's own number-key slots are gone.
-                    if (NetTestMode)
-                        for (int e = 0; e < ChessFight.Network.PieceEmotes.Slots; e++)
-                            if (Input.GetKeyDown(KeyCode.Alpha1 + e)) input.emote = (byte)(e + 1);
+                    input.skillHeld = SkillKey != KeyCode.None && Input.GetKey(SkillKey);
+                    input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
+                    // The emotes: Ctrl+1 .., as in the game (R967; the skill network test's bare 1..4 and its wheel are gone).
+                    input.emote = (byte)ChessFight.Game.EmoteKeys.Pressed();
                     // The clicks only count once the cursor is locked to the game (click the view once;
                     // Esc frees it again). Otherwise the click that locks it would also dive.
                     if (Cursor.lockState == CursorLockMode.Locked && !PanelOpen && !swallowMouse)
@@ -506,12 +536,39 @@ namespace ChessFight.RagdollLab
             input.move = cam.FlatRight * mv.x + cam.FlatForward * mv.y;
             input.aim = cam.AimForward;
             if (slotIndex == 0) AddDevInput(ref input);
-            if (slotIndex == 0 && queuedEmote != 0)
-            {
-                input.emote = queuedEmote;
-                queuedEmote = 0;
-            }
             return input;
+        }
+
+        /// <summary>R997: P1's keys as the Pawn Rush match reads them (SteamPawnRushLink.ReadLocalInput): the settings' bindings
+        /// through the game's own input source - move, jump, dive (click), grab, sprint (held, or toggled if the settings
+        /// say so), E the second slot, the use key (F) the first slot on its press - and the emotes. Q and R are the
+        /// match's skill-test keys there (the ultimate, the third slot), the same keys as here. Returns the move keys.</summary>
+        Vector2 ReadMatchKeys(ref PawnInput input)
+        {
+            if (matchKeys == null)
+            {
+                matchKeys = ChessFight.Game.MoveInputSources.Create();
+                matchKeys.Enable();
+            }
+            var intent = matchKeys.Read();
+            bool use = Application.isFocused && intent.Interact;
+            input.jump = intent.Jump;
+            input.shove = intent.Shove;
+            input.shoveHeld = intent.ShoveHeld;
+            input.grab = intent.Grab;
+            input.sprint = intent.Sprint;
+            input.ability = intent.Ability;
+            input.ability2 = Input.GetKeyDown(KeyCode.Q);
+            input.ability3 = Ability3Key != KeyCode.None && Input.GetKeyDown(Ability3Key);
+            // The match: interact only off the Pawn Rush course (CourseSkills.PawnRush), the skill on the use key's press.
+            input.interact = !InteractKeyOff && use;
+            input.skill = use && !matchUseWasDown;
+            matchUseWasDown = use;
+            // (The match sends no hold of it; the support slot's test here reads it - off in the game's loadout.)
+            input.skillHeld = use;
+            input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
+            input.emote = intent.Emote;
+            return intent.Move;
         }
 
         /// <summary>The loopback test link's commands (development): taken once, then cleared.</summary>

@@ -65,8 +65,26 @@ namespace ChessFight.PawnRush
         // Seconds into the trick's cycle at `time`.
         public float Phase(double time)
         {
-            double u = time % Period;
+            double u = Math.Min(time, hold) % Period;
             return (float)(u < 0.0 ? u + Period : u);
+        }
+
+        // R960 (the section's relief, SectionRelief - the hall's easy way lands on the table and goes up along it): the
+        // trick is over. Nobody is thrown again; the cloth lies, at once if it lay when the relief came, else when this
+        // last pull has been laid again - the trick's clock stops there, and with it everything that reads it (Phase;
+        // the dressed table's shows read Clock).
+        double hold = double.PositiveInfinity;
+
+        public bool Relieved => !double.IsPositiveInfinity(hold);
+        // The trick's own clock: the shared one until the relief stops it.
+        public double Clock => Math.Min(ObstacleClock.Now, hold);
+
+        public void Relieve()
+        {
+            if (Relieved) return;
+            double now = ObstacleClock.Now;
+            float u = Phase(now);
+            hold = u < RollAt ? now : now + (Period - u);
         }
 
         public bool DrumRolling(double time)
@@ -86,6 +104,7 @@ namespace ChessFight.PawnRush
 
         void FixedUpdate()
         {
+            if (Relieved) return;   // R960: the last pull, if one is still to be seen, throws nobody
             // The pull's start, counted like LaunchPad's spring: the first step only learns which cycle it is in.
             long pullIndex = (long)Math.Floor((ObstacleClock.Now - (lie + roll)) / Period);
             if (lastPull != long.MinValue && pullIndex != lastPull) Pull();

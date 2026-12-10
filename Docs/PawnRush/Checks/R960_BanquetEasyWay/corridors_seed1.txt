@@ -1,0 +1,57 @@
+R517 corridor check: section rounds built in Play Mode, the corridors' joins, floors, walls, lids and clearance, and pictures.
+Not a play test (no pawn walks through) and not online.
+Beginning Play Mode after Editor startup settled
+
+Round seed 1: 1 Early_1-2_RoyalCarriageYard | 2 Early_MG_A_ParadeCourt | 3 Mid_2-4_GrandBanquetHall | 4 Mid_MG_F_ClockworkBallroom | 5 Late_3-1_RoyalLibrary | 6 Final_AudienceHall
+seed 1 corridor 1 (Corridor 1 (Early), 1 왕실 마차뜰 -> 2 정문 의장 광장): checked
+seed 1 corridor 2 (Corridor 2 (Early), 2 정문 의장 광장 -> 3 대연회장): checked
+seed 1 corridor 3 (Corridor 3 (Mid), 3 대연회장 -> 4 대무도회장): checked
+seed 1 corridor 4 (Corridor 4 (Mid), 4 대무도회장 -> 5 왕의 서재): checked
+seed 1 corridor 5 (Corridor 5 (Late), 5 왕의 서재 -> 6 국왕 알현실): checked
+Captured Logs/CorridorValidation\s1_c1_Early_approach.png
+Captured Logs/CorridorValidation\s1_c1_Early_back.png
+Captured Logs/CorridorValidation\s1_c1_Early_joinStartIn.png
+Captured Logs/CorridorValidation\s1_c1_Early_joinStartOut.png
+Captured Logs/CorridorValidation\s1_c1_Early_joinEndIn.png
+Captured Logs/CorridorValidation\s1_c1_Early_joinEndOut.png
+Captured Logs/CorridorValidation\s1_c1_Early_inside.png
+Captured Logs/CorridorValidation\s1_c1_Early_far.png
+Captured Logs/CorridorValidation\s1_c1_Early_farback.png
+Captured Logs/CorridorValidation\s1_c2_Early_approach.png
+Captured Logs/CorridorValidation\s1_c2_Early_back.png
+Captured Logs/CorridorValidation\s1_c2_Early_joinStartIn.png
+Captured Logs/CorridorValidation\s1_c2_Early_joinStartOut.png
+Captured Logs/CorridorValidation\s1_c2_Early_joinEndIn.png
+Captured Logs/CorridorValidation\s1_c2_Early_joinEndOut.png
+Captured Logs/CorridorValidation\s1_c2_Early_inside.png
+Captured Logs/CorridorValidation\s1_c2_Early_far.png
+Captured Logs/CorridorValidation\s1_c2_Early_farback.png
+Captured Logs/CorridorValidation\s1_c3_Mid_approach.png
+Captured Logs/CorridorValidation\s1_c3_Mid_back.png
+Captured Logs/CorridorValidation\s1_c3_Mid_joinStartIn.png
+Captured Logs/CorridorValidation\s1_c3_Mid_joinStartOut.png
+Captured Logs/CorridorValidation\s1_c3_Mid_joinEndIn.png
+Captured Logs/CorridorValidation\s1_c3_Mid_joinEndOut.png
+Captured Logs/CorridorValidation\s1_c3_Mid_inside.png
+Captured Logs/CorridorValidation\s1_c3_Mid_far.png
+Captured Logs/CorridorValidation\s1_c3_Mid_farback.png
+Captured Logs/CorridorValidation\s1_c4_Mid_approach.png
+Captured Logs/CorridorValidation\s1_c4_Mid_back.png
+Captured Logs/CorridorValidation\s1_c4_Mid_joinStartIn.png
+Captured Logs/CorridorValidation\s1_c4_Mid_joinStartOut.png
+Captured Logs/CorridorValidation\s1_c4_Mid_joinEndIn.png
+Captured Logs/CorridorValidation\s1_c4_Mid_joinEndOut.png
+Captured Logs/CorridorValidation\s1_c4_Mid_inside.png
+Captured Logs/CorridorValidation\s1_c4_Mid_far.png
+Captured Logs/CorridorValidation\s1_c4_Mid_farback.png
+Captured Logs/CorridorValidation\s1_c5_Late_approach.png
+Captured Logs/CorridorValidation\s1_c5_Late_back.png
+Captured Logs/CorridorValidation\s1_c5_Late_joinStartIn.png
+Captured Logs/CorridorValidation\s1_c5_Late_joinStartOut.png
+Captured Logs/CorridorValidation\s1_c5_Late_joinEndIn.png
+Captured Logs/CorridorValidation\s1_c5_Late_joinEndOut.png
+Captured Logs/CorridorValidation\s1_c5_Late_inside.png
+Captured Logs/CorridorValidation\s1_c5_Late_far.png
+Captured Logs/CorridorValidation\s1_c5_Late_farback.png
+slot 5 drew Late_3-1_RoyalLibrary, no war-room conveyor to check
+Corridor result: PASS

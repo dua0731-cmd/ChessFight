@@ -1,3 +1,4 @@
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
 
@@ -33,8 +34,16 @@ namespace ChessFight.PawnRush
 
         // Online: drop at this obstacle-clock time (the match's shared start plus the countdown).
         public void ReleaseAtClock(double clockTime) => releaseClock = clockTime;
+        // QA 17: whether the bar sinks by the obstacle clock (an online round) and when (PawnRushIntroFly reads both).
+        public bool Clocked => !double.IsNaN(releaseClock);
+        public double ReleaseClock => releaseClock;
 
-        public float Countdown => countdown;
+        // 12-05, the tease loop (PawnRushTease.StartCountdownSeconds, 5 s): a longer wait behind the bar to emote in, or the
+        // scene's own number (3 s in the scenes) when that is longer; with the fun test's switch off or outside a Pawn Rush
+        // round, the scene's number as before. 12-05 review: it asks the switch alone, not the loop's own knob (-noTease is
+        // each PC's), and online the switch is the room's (SteamPawnRushLink sets it from the room as the match loads), so
+        // every PC works out the same number and the bar sinks at one moment.
+        public float Countdown => ChessFight.Network.PawnRushFunTest.On && CourseSkills.SkillTree ? Mathf.Max(countdown, PawnRushTease.StartCountdownSeconds) : countdown;
 
         void Awake()
         {
@@ -47,7 +56,7 @@ namespace ChessFight.PawnRush
 
         void Start()
         {
-            if (startOnLoad) releaseAt = Time.time + countdown;
+            if (startOnLoad) releaseAt = Time.time + Countdown;
         }
 
         void OnDestroy()
@@ -60,7 +69,7 @@ namespace ChessFight.PawnRush
         // Back up for a new run (the playtest's restart counts down again).
         public void Rearm()
         {
-            releaseAt = Time.time + countdown;
+            releaseAt = Time.time + Countdown;
             body.position = up;
         }
 

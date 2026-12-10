@@ -350,6 +350,44 @@ namespace ChessFight.PawnRush
             return null;
         }
 
+        // R983 (the 12-01 build test, Docs/Network/BUILD_TEST_2026-12-01.md §13: the round with the hall drew at half the
+        // frame rate on both PCs, wherever they were): the hall's shows run only while the camera is in the hall or near it
+        // - its box (GrandBanquetHallBuilder's numbers, `hall` its frame) and WatchMargin metres round it, so the corridors
+        // at its doors look in on them. From anywhere else nothing of them is seen (the hall is walled), yet a round has
+        // every section in at once and they ran every frame: the fountain alone 2.3 ms a frame in the Editor, and the
+        // tablecloth, which the 'drawn' test took for seen behind the walls, 40 - 97 ms a frame it moved. Every show is a
+        // pure function of the clock (HANDOFF rule 7), so one that comes back is drawn as it is now. A batch run (the
+        // hall's checks) sees everything. Asked by every show every frame: worked out once a frame.
+        public const float WatchMargin = 18f;
+        static int watchedFrame = -1;
+        static Transform watchedHall;
+        static bool watchedNear;
+
+        // Every show, wherever the camera is, and every tablecloth sheet (BanquetTableShow): a batch run's (the hall's
+        // checks draw by hand). The cost probe (Tools/BanquetCostProbe) sets it false to see what a player's PC does.
+        public static bool? SeeEverythingSet;
+        public static bool SeeEverything => SeeEverythingSet ?? Application.isBatchMode;
+
+        public static bool Watched(Transform hall)
+        {
+            if (hall == null || SeeEverything) return true;
+            if (Time.frameCount == watchedFrame && hall == watchedHall) return watchedNear;
+            var viewer = Viewer();
+            bool near = true;
+            if (viewer != null)
+            {
+                Vector3 p = hall.InverseTransformPoint(viewer.transform.position);
+                const float M = WatchMargin;
+                near = p.x > GrandBanquetHallBuilder.HallX0 - 1f - M && p.x < GrandBanquetHallBuilder.HallX1 + 1f + M
+                    && p.z > -1f - M && p.z < GrandBanquetHallBuilder.HallZ1 + 1f + M
+                    && p.y > -M && p.y < GrandBanquetHallBuilder.Ceiling + M;
+            }
+            watchedFrame = Time.frameCount;
+            watchedHall = hall;
+            watchedNear = near;
+            return near;
+        }
+
         // ------------------------------------------------------------------ the candle flame (R845, 11-26)
 
         // A candle's flame as the hall draws it (the user 11-26: better candle flames), in place of R843's one-colour

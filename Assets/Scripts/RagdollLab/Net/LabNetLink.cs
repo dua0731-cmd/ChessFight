@@ -84,6 +84,10 @@ namespace ChessFight.RagdollLab
         protected virtual void NetTick() { }
         /// <summary>How long the host has been silent (a Steam session hands the host role on after a while).</summary>
         protected virtual void NetHostSilence(float seconds) { }
+        /// <summary>R1052: on the host, how long a seated player it has heard since its stream began has been silent (a
+        /// Steam session hands the match to nobody it stopped hearing - a PC that left or died while Steam still lists it).
+        /// Players not heard yet (a scene still loading) are not reported.</summary>
+        protected virtual void NetPeerSilence(ulong id, float seconds) { }
         /// <summary>R295: the match's shared start has passed. Until then, or until the host's first packet in this scene,
         /// a client does not count the host's silence (<see cref="HostSilence"/>). A carrier without a shared start (the lab
         /// rooms, the loopback test) counts it from the match's start, as before.</summary>
@@ -96,6 +100,8 @@ namespace ChessFight.RagdollLab
         // R640: leaving once the match has its result (the Sword Fight end card's "로비로 돌아가기", or the menu then):
         // nobody's desertion, so the carrier leaves as Pawn Rush's result does (SteamSession.Cancel).
         public const string LeftAfterResult = "결과 뒤 로비로";
+        // R1048: the carrier's room is one a player made: after the result the player goes back to its screen.
+        protected virtual bool NetBackToRoom => false;
         /// <summary>The panel's part for when no match is on (making and joining a room).</summary>
         protected abstract void DrawLobby();
         /// <summary>What carries the packets, for the panel.</summary>
@@ -112,6 +118,9 @@ namespace ChessFight.RagdollLab
         /// <summary>R624: everyone's Sword Fight piece as picked on the entrance screen before the scene (SwordPickDraft),
         /// null when this carrier has no such pick (the lab rooms, the loopback test: the scene's own pick runs).</summary>
         protected virtual Dictionary<ulong, PieceKind> NetSwordPicks() => null;
+        /// <summary>JY-sword-rework: the room's mode key (GameModes: 소드 파이트 or one of its versions) in a real match, null
+        /// when this carrier has no room of the lobby's (the lab rooms, the loopback test: the match keeps its own version).</summary>
+        protected virtual string NetModeKey() => null;
 
         /// <summary>R149: the match has a result (SwordFightMatch, on every PC): the host tells the room it is over.
         /// R533: every PC notes that it saw the result.</summary>
@@ -142,7 +151,12 @@ namespace ChessFight.RagdollLab
             public bool synced;
             public byte jumps, shoves, abilities, abilities2, skills, pieceSeq, emoteSeq;   // counts already taken
             public int jump, shove, ability, ability2, skill;                    // presses waiting for a physics step
+            // JY-sword-rework: the third press count (a Sword Fight version's ultimate, Q), taken like abilities2.
+            public byte abilities3;
+            public int ability3;
             public bool interactLatch, interactNow;
+            // JY-skill-lab 11-22: the support key (G) and the skill key (F) held, latched like interact.
+            public bool supportLatch, supportNow, skillHeldLatch, skillHeldNow;
             public ushort eventAck;
             public bool ackSet;
             // R112, the test screen: the link as the client reports it, and what the host heard.
@@ -206,6 +220,11 @@ namespace ChessFight.RagdollLab
         // R521: the same routes as numbers, and the players the host's last snapshot went to (the metrics box's card).
         RouteSummary routes = RouteSummary.None;
         int snapshotReceivers;
+        // R1054: the safety under 60 snapshots a second (Sword Fight's 4 v 4): Steam's numbers for each player, read on the
+        // host every FastSnapshotGuard.CheckSeconds.
+        readonly FastSnapshotGuard fastGuard = new FastSnapshotGuard();
+        readonly List<LinkLoad> linkLoads = new List<LinkLoad>();
+        double guardReadAt;
         // A client: how long the host has been silent (R295: from its first packet or the shared start).
         readonly HostSilence hostSilence = new HostSilence();
         float savedMaxFrameStep = -1f;
@@ -215,6 +234,8 @@ namespace ChessFight.RagdollLab
         // A client's own presses, counted (D-S7), and the rest of its input waiting for the next send.
         RagdollLabInput pending;
         byte myJumps, myShoves, myAbilities, myAbilities2, mySkills, ownPieceSeq;
+        // JY-sword-rework: the ultimate's presses (Q), counted only while a version with one plays (Classic sends 0).
+        byte myAbilities3;
         // R146: the king's picks, sent with the next few inputs after he calls (a lost one does not matter); the host acts on
         // each call's number once.
         byte kingCallSent;
@@ -348,6 +369,13 @@ namespace ChessFight.RagdollLab
         {
             route = RouteSummary.None;
             return NetKind;
+        }
+        /// <summary>R1054: Steam's numbers on the connection to <paramref name="id"/> for FastSnapshotGuard (false where there
+        /// are none: the local test, a player not connected).</summary>
+        protected virtual bool ReadLinkLoad(ulong id, out LinkLoad load)
+        {
+            load = default;
+            return false;
         }
         /// <summary>The online panel (F3); the test screen opens it while no match is on.</summary>
         public bool PanelShown { get => hudOpen; set => hudOpen = value; }
@@ -511,9 +539,18 @@ namespace ChessFight.RagdollLab
                     if (NetIsHost) HostFrame();
                     else ClientFrame();
                 }
+                if (NetIsHost) ReportPeerSilence();
             }
             PumpSend();
             UpdateStats();
+        }
+
+        /// <summary>R1052: the host's word to the carrier on each seated player it has heard (NetPeerSilence).</summary>
+        void ReportPeerSilence()
+        {
+            float now = Time.realtimeSinceStartup;
+            foreach (var pair in inputs)
+                if (pair.Key != NetSelf && NetRoster.ContainsKey(pair.Key)) NetPeerSilence(pair.Key, now - pair.Value.received);
         }
 
         protected virtual void FixedUpdate()
@@ -551,6 +588,9 @@ namespace ChessFight.RagdollLab
                 var input = r.input.Held();
                 input.interact = r.interactLatch || r.interactNow;
                 r.interactLatch = false;
+                input.supportHeld = r.supportLatch || r.supportNow;
+                input.skillHeld = r.skillHeldLatch || r.skillHeldNow;
+                r.supportLatch = r.skillHeldLatch = false;
                 input.jump = Take(ref r.jump);
                 input.shove = Take(ref r.shove);
                 input.ability = Take(ref r.ability);
@@ -605,7 +645,7 @@ namespace ChessFight.RagdollLab
                     ApplyPieceAsk(mine, game.NetPieceAsk);
                 }
             }
-            if (Input.GetKeyDown(KeyCode.R) && !game.SuppressInput)
+            if (Input.GetKeyDown(KeyCode.R) && !game.SuppressInput && game.Ability3Key != KeyCode.R)
                 foreach (var pair in pawns)
                 {
                     var seat = NetRoster.TryGetValue(pair.Key, out var s) ? s : default;
@@ -668,11 +708,37 @@ namespace ChessFight.RagdollLab
                 if (!BotIdentity.IsBot(id)) receivers++;
             }
             snapshotReceivers = receivers;
-            // R306 [5]: the next snapshot's interval, by the players it goes to and the pawns in it.
-            snapshotInterval = Before.Always30 ? SnapshotRate.Normal : SnapshotRate.Interval(receivers, outgoing.Count);
+            // R306 [5]: the next snapshot's interval, by the players it goes to and the pawns in it. R1054: Sword Fight's
+            // budget lets its 4 v 4 go at 60, and FastSnapshotGuard puts it back to 30 while the host's line falls behind.
+            double wanted = Before.Always30 ? SnapshotRate.Normal
+                : SnapshotRate.Interval(receivers, outgoing.Count, sword != null ? SnapshotRate.SwordBudgetBytes : SnapshotRate.FastBudgetBytes);
+            GuardFastRate(wanted < SnapshotRate.Normal);
+            snapshotInterval = fastGuard.Slow ? SnapshotRate.Normal : wanted;
             SendSkills(stamp);
             SendMatchState();
             if (sword != null) SendSwordState(stamp);
+        }
+
+        /// <summary>R1054: the host's reading of its players' connections for FastSnapshotGuard, every CheckSeconds; a change
+        /// of rate goes to Player.log.</summary>
+        void GuardFastRate(bool fastWanted)
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now < guardReadAt) return;
+            guardReadAt = now + FastSnapshotGuard.CheckSeconds;
+            linkLoads.Clear();
+            foreach (ulong id in NetRoster.Keys)
+            {
+                if (id == NetSelf || BotIdentity.IsBot(id) || !ReadLinkLoad(id, out var load)) continue;
+                load.Id = id;
+                linkLoads.Add(load);
+            }
+            int change = fastGuard.Check(now, linkLoads, fastWanted);
+            if (change < 0)
+                Debug.Log($"[ChessFight] 스냅샷 초당 60 → 30 (물리 담당 보내기 밀림, 이 판 {fastGuard.Trips}번째): {fastGuard.Reason} — "
+                          + (fastGuard.Stays ? "이 판은 끝까지 30" : $"밀림이 {fastGuard.Hold:0}초 없으면 다시 60"));
+            else if (change > 0 && fastWanted)
+                Debug.Log("[ChessFight] 스냅샷 초당 30 → 60: 물리 담당 보내기 밀림이 풀림");
         }
 
         /// <summary>A player asked for a piece (the panel, Z/X): the host switches the pawn (and starts its skill over).</summary>
@@ -789,6 +855,7 @@ namespace ChessFight.RagdollLab
                 r.shoves = fresh.shoves;
                 r.abilities = fresh.abilities;
                 r.abilities2 = fresh.abilities2;
+                r.abilities3 = fresh.abilities3;   // JY-sword-rework
                 r.skills = fresh.skills;
                 r.pieceSeq = sword != null && sword.Match != null && sword.Match.Phase != SwordPhase.Pick ? fresh.pieceSeq : (byte)0;
                 r.emoteSeq = fresh.emoteSeq;   // an emote asked for before the host heard this client is not played late
@@ -797,11 +864,17 @@ namespace ChessFight.RagdollLab
             r.shove = Mathf.Min(4, r.shove + PressCount.Take(fresh.shoves, ref r.shoves));
             r.ability = Mathf.Min(4, r.ability + PressCount.Take(fresh.abilities, ref r.abilities));
             r.ability2 = Mathf.Min(4, r.ability2 + PressCount.Take(fresh.abilities2, ref r.abilities2));
+            // JY-sword-rework: the ultimate's presses (only a version with one sends any: Classic's count stays 0).
+            r.ability3 = Mathf.Min(4, r.ability3 + PressCount.Take(fresh.abilities3, ref r.abilities3));
             int skillsNow = PressCount.Take(fresh.skills, ref r.skills);
             r.skill = Mathf.Min(4, r.skill + skillsNow);
             r.skillsTaken += skillsNow;
             r.interactLatch |= fresh.interact;
             r.interactNow = fresh.interact;
+            r.supportLatch |= fresh.supportHeld;
+            r.supportNow = fresh.supportHeld;
+            r.skillHeldLatch |= fresh.skillHeld;
+            r.skillHeldNow = fresh.skillHeld;
             r.input = fresh;
             r.sequence = seq;
             r.clientTimeMs = clientTime;
@@ -849,6 +922,8 @@ namespace ChessFight.RagdollLab
             pending.Hold(local);
             // Held, but latched until sent: a tap shorter than one send interval still reaches the host.
             pending.interact |= local.interact;
+            pending.supportHeld |= local.supportHeld;
+            pending.skillHeld |= local.skillHeld;
 
             if (pawns.TryGetValue(NetSelf, out var me) && me != null)
             {
@@ -905,6 +980,7 @@ namespace ChessFight.RagdollLab
                 SendKingCall();
                 lastSent = pending;
                 pending.interact = false;
+                pending.supportHeld = pending.skillHeld = false;
             }
 
             Playback();
@@ -1660,6 +1736,9 @@ namespace ChessFight.RagdollLab
             snapshotInterval = SnapshotRate.Normal;
             inputGate.Reset();
             lastSent = default;
+            // R1054: a new match or a new host - a new line.
+            fastGuard.Reset();
+            guardReadAt = 0d;
         }
 
         void UpdateStats()

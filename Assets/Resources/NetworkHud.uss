@@ -180,60 +180,26 @@
 
 /* ---------- bottom right: the start button or the busy card, then the key hints ---------- */
 .bottom-right { position: absolute; right: 24px; bottom: 20px; width: 400px; align-items: stretch; }
-/* Superseded by the right rail; kept in the layout only for the name contract. */
-.mode-card { display: none; }
-.mode-tile { width: 60px; height: 60px; margin-right: 12px; border-radius: 10px; align-items: center; justify-content: center;
-             background-color: rgb(70, 130, 240); }
-.mode-badge { font-size: 20px; -unity-font-style: bold; color: rgb(255, 255, 255); }
-.mode-name { font-size: 20px; -unity-font-style: bold; color: rgb(255, 255, 255); }
-.mode-tagline { font-size: 11px; color: rgb(220, 200, 172); }
-.mode-change { font-size: 12px; color: rgb(220, 200, 172); }
 .keycap { padding: 3px 7px; border-radius: 4px; border-width: 1.5px; font-size: 11px; -unity-font-style: bold; }
-.busy-card { display: none; padding: 14px 16px; }
+.busy-card { display: none; padding: 14px 16px; transition-property: translate; transition-duration: 0.18s; }
 .busy-row { align-items: center; }
 .spinner { width: 26px; height: 26px; margin-right: 12px; border-radius: 13px; border-width: 4px;
            border-color: rgba(255, 220, 170, 0.15); border-top-color: rgb(226, 184, 102); }
 .busy-title { font-size: 22px; color: rgb(255, 243, 218); }
 .busy-sub { font-size: 12px; color: rgb(220, 200, 172); margin-top: 3px; }
+/* (R1009: the card's yard row - R870's button, R918's member line - went: the search and 매칭 취소 only.) */
+/* R1009 (the user 12-05: "매칭 중 로비로 나가면 다시 게임 선택 모드로 못가니까 갈 수 있게 해"): the leader's card opens the
+   mode screen again while its matching goes on - a clear button under the row fills it, and the card lifts under the
+   pointer as a mode card does (busy-opens: the view sets it only then). */
+.busy-hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; border-width: 0; border-radius: 12px;
+            background-color: rgba(0, 0, 0, 0); }
+.busy-hit:hover, .busy-hit:active, .busy-hit:disabled { background-color: rgba(0, 0, 0, 0); }
+.busy-card.busy-opens:hover { translate: 0 -3px; }
 
 .version { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 10px; -unity-text-align: middle-center;
            color: rgba(255, 255, 255, 0.35); }
 
-/* ---------- right rail: the game modes ---------- */
-.mode-rail { position: absolute; right: 24px; bottom: 130px; width: 400px; }
-/* 10-17: the cards wait below until the pointer rests on "모드 선택"; they rise one by one (delays set in code). */
-.rail-head { transition-property: opacity; transition-duration: 0.25s; }
-.mode-rail.rail-closed .rail-head { opacity: 0; }
-/* The cards themselves slide and fade from code (NetworkHudView.SetRail): up with a bounce, down into Sword Fight. */
-.rail-head { align-items: center; margin-bottom: 8px; }
-.rail-hint { font-size: 11px; -unity-font-style: bold; color: rgb(243, 235, 221); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
-.rail-title { display: none; }
-.rail-rule { display: none; }
-.rail-card { height: 74px; margin: 0 0 8px 0; padding: 0; border-radius: 0; border-width: 1px; border-color: rgba(201, 154, 69, 0.3);
-             overflow: hidden; background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: stretch-to-fill;
-             transition-property: translate, top, opacity; transition-duration: 0.3s, 0.34s, 0.22s;
-             transition-timing-function: ease-out-back, ease-out-back, ease-out; }
-.rail-card:hover { translate: -4px 0; }
-.rail-card:disabled { translate: 0 0; }
-.rail-card.rail-on { border-width: 2px; border-color: rgb(233, 196, 106); }
-.rail-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background-color: rgb(233, 196, 106); display: none; }
-.rail-on .rail-bar { display: flex; }
-.rail-art { position: absolute; right: 8px; top: 3px; width: 68px; height: 68px; -unity-background-scale-mode: scale-to-fit; }
-.rail-text { position: absolute; left: 18px; top: 9px; width: 280px; height: 58px; }
-.rail-foot { position: absolute; left: 0; bottom: 0; flex-direction: row; align-items: center; }
-.rail-name { font-size: 21px; -unity-font-style: bold-and-italic; color: rgb(243, 235, 221); }
-.rail-on .rail-name { color: rgb(243, 235, 221); }
-.rail-locked .rail-name { color: rgb(220, 208, 188); }
-.rail-summary { display: none; }
-.rail-on .rail-summary { color: rgb(243, 235, 221); }
-.rail-locked .rail-summary { color: rgb(170, 152, 126); }
-.rail-tagline { font-size: 11px; -unity-font-style: bold; letter-spacing: 1px; color: rgb(233, 196, 106); }
-.rail-on .rail-tagline { color: rgb(233, 196, 106); }
-.rail-locked .rail-tagline { color: rgb(190, 160, 104); }
-.rail-badge { margin-left: 10px; padding: 1px 7px 2px 7px; border-width: 1px; font-size: 10px; -unity-font-style: bold; letter-spacing: 1px;
-              color: rgb(185, 166, 138); border-color: rgba(185, 166, 138, 0.4); background-color: rgba(0, 0, 0, 0); }
-.rail-badge-on { color: rgb(21, 17, 14); border-color: rgb(233, 196, 106); background-color: rgb(233, 196, 106); }
-.rail-badge-ok { color: rgb(243, 235, 221); border-color: rgba(233, 196, 106, 0.6); }
+/* (R1009: the right rail of game-mode cards is gone - "게임 시작" opens the mode screen, .ms-* below.) */
 
 /* ---------- lineup nameplates, positioned over the 3D pieces from code ---------- */
 .plate { position: absolute; width: 200px; height: 64px; align-items: center; justify-content: flex-end; }
@@ -284,41 +250,107 @@
 .panel-head { align-items: center; margin-bottom: 8px; }
 .panel-head > .a-sq { margin-left: auto; }
 .panel-title { font-size: 22px; color: rgb(246, 236, 223); }
-.friends-info { font-size: 11px; color: rgb(185, 165, 140); margin-right: 8px; }
-.friends-bar { margin-bottom: 8px; align-items: center; }
+.friends-info { font-size: 12px; color: rgb(150, 136, 118); margin: 4px 0 0 10px; }
+.friends-bar { margin-bottom: 6px; align-items: center; padding-bottom: 6px;
+               border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
 .seg { min-height: 26px; margin: 0 4px 0 0; padding: 2px 12px; border-radius: 0; border-width: 0; border-bottom-width: 2px;
        border-color: rgba(0, 0, 0, 0); font-size: 13px; -unity-font-style: bold; color: rgb(185, 165, 140); background-color: rgba(0, 0, 0, 0); }
 .seg:hover { color: rgb(246, 236, 223); }
 .seg-on { color: rgb(255, 255, 255); border-color: rgb(226, 184, 102); }
 .friends-page { font-size: 12px; color: rgb(220, 200, 172); margin: 0 6px; }
-.friend-list { min-height: 300px; }
-.friend-group { flex-direction: row; justify-content: space-between; margin: 8px 2px 3px 2px; }
-.friend-group-label { font-size: 10px; -unity-font-style: bold; letter-spacing: 1px; color: rgb(185, 165, 140); }
-.friend-row { flex-direction: row; align-items: center; height: 38px; margin: 1px 0; padding: 0 4px 0 8px;
-              background-color: rgba(12, 7, 4, 0.35); border-left-width: 2px; border-color: rgba(217, 174, 98, 0.3); }
-.avatar { width: 26px; height: 26px; margin-right: 10px; border-radius: 13px; align-items: center; justify-content: center; }
-.avatar-letter { font-size: 12px; -unity-font-style: bold; color: rgb(30, 20, 12); }
-.friend-text { flex-grow: 1; flex-basis: 0; }
-.friend-name { font-size: 13px; -unity-font-style: bold; color: rgb(246, 236, 223); }
-.friend-state { font-size: 10px; color: rgb(185, 165, 140); }
-.friend-invite { width: 58px; min-height: 26px; margin: 0; padding: 0; border-radius: 0; border-width: 1px; font-size: 12px;
-                 -unity-font-style: bold; border-color: rgb(255, 201, 61); color: rgb(255, 201, 61); background-color: rgba(0, 0, 0, 0); }
-.friend-invite:hover { background-color: rgba(255, 201, 61, 0.16); }
-.friend-invite:disabled { border-color: rgb(100, 86, 70); color: rgb(130, 116, 100); }
-.friend-member { width: 58px; font-size: 11px; color: rgb(185, 165, 140); -unity-text-align: middle-center; }
-.friend-empty { font-size: 12px; color: rgb(185, 165, 140); -unity-text-align: middle-center; margin-top: 18px; }
-.friends-foot { margin-top: 10px; }
-.link { border-width: 0; padding: 2px 0; margin: 0; font-size: 12px; -unity-font-style: bold;
+/* R999 (12-04, "AI 티 안 나게"): rows like a game client's friends list - flat, a faint fill on hover, no
+   coloured stripe; a square avatar in a muted tone with the presence dot on its corner; one gold for the
+   actions (초대 filled, 대화 quiet), no second accent colour. */
+.friend-list { flex-grow: 1; flex-basis: 0; min-height: 0; overflow: hidden; }
+.friend-group { flex-direction: row; align-items: center; margin: 10px 4px 4px 4px; }
+.friend-group-label { font-size: 11px; -unity-font-style: bold; color: rgb(150, 136, 118); }
+.friend-group-count { font-size: 11px; color: rgb(110, 99, 86); margin-left: 6px; }
+.friend-row { flex-direction: row; align-items: center; height: 42px; margin: 0; padding: 0 4px 0 4px; border-radius: 3px; }
+.friend-row:hover { background-color: rgba(255, 255, 255, 0.045); }
+.avatar { width: 30px; height: 30px; margin-right: 10px; border-radius: 3px; align-items: center; justify-content: center; }
+.avatar-letter { font-size: 13px; -unity-font-style: bold; color: rgba(255, 255, 255, 0.92); }
+.avatar-dot { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 5px;
+              border-width: 2px; border-color: rgb(22, 18, 14); background-color: rgb(110, 104, 96); }
+.dot-ingame { background-color: rgb(140, 196, 92); }
+.dot-online { background-color: rgb(96, 168, 220); }
+.dot-away { background-color: rgb(214, 164, 70); }
+.friend-text { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.friend-name { font-size: 13px; -unity-font-style: bold; color: rgb(236, 228, 216); overflow: hidden; }
+.friend-state { font-size: 11px; color: rgb(140, 128, 112); overflow: hidden; }
+.friend-state-ingame { color: rgb(158, 196, 120); }
+.friend-row-off .friend-name { color: rgb(150, 140, 128); }
+.friend-row-off .avatar { opacity: 0.55; }
+.friend-invite { width: 52px; height: 26px; min-height: 26px; justify-content: center; align-items: center; margin: 0; padding: 0; border-width: 0; border-radius: 6px; font-size: 12px;
+                 -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 233, 184); background-color: rgba(0, 0, 0, 0); }
+.friend-invite:hover { color: rgb(255, 244, 222); background-color: rgba(0, 0, 0, 0); }
+.friend-invite:disabled { opacity: 0.38; }
+/* the words of a plate button (NetworkHudView.PlateButton), on a child label over the plate: bright, centred */
+.plate-btn-text { font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap;
+                  color: rgb(250, 242, 228); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.friend-invite .plate-btn-text { color: rgb(255, 228, 160); }
+.friend-invite:hover .plate-btn-text { color: rgb(255, 244, 214); }
+.friend-member { width: 52px; font-size: 11px; color: rgb(150, 136, 118); -unity-text-align: middle-center; }
+.friend-empty { font-size: 12px; color: rgb(150, 136, 118); -unity-text-align: middle-center; margin-top: 24px; }
+.friends-foot { margin-top: 8px; padding-top: 8px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
+.friends-pager { align-items: center; margin-right: 8px; }
+.friends-refresh { font-size: 12px; -unity-font-style: normal; color: rgb(150, 136, 118); }
+/* R999: the side cards in the plain look (friends, party, connection info - class flat-card): a neutral edge and no
+   gold corner rule (NetworkHudView.Dress skips it), a plain title, the ✕ and small square buttons without a box,
+   quiet grey buttons, the gold only where a thing is the card's main action. */
+/* R999 (the user: "여기 매칭 색이랑 이어지게 해주고 UI가 겹쳐 보여"): the fill and the corners of the mode plate and
+   the size row under them (both gone with R1009), and that column's width, so the card reads as the top of it;
+   the friends card ends over it (NetworkHudView.FitSideCards sets its bottom). */
+.side-card.flat-card { width: 400px; }
+/* QA 15 (2026-12-09: "파티나 친구 등 UI를 띄우면 반투명한 UI때문에 뒷 레이어와 겹쳐 보여 가독성이 떨어짐"): the side cards
+   (friends, party, connection info) are solid now (were 0.84), so the lobby's HUD under them no longer shows through. */
+.flat-card.a-panel { border-width: 0; border-radius: 8px; background-color: rgb(20, 16, 13); }   /* edge: GlassPlate.Edge */
+.flat-card .panel-title { font-size: 18px; -unity-font-style: bold; }
+.flat-card .panel-head > .a-sq, .friends-card .friends-pager > .a-sq {
+    border-width: 0; border-radius: 3px; background-color: rgba(0, 0, 0, 0); color: rgb(170, 156, 138); font-size: 14px; }
+.flat-card .panel-head > .a-sq:hover, .friends-card .friends-pager > .a-sq:hover {
+    background-color: rgba(255, 255, 255, 0.07); color: rgb(240, 232, 220); }
+.friends-card .seg { padding: 2px 10px; font-size: 12px; }
+.flat-label { font-size: 12px; color: rgb(150, 136, 118); margin: 0 0 5px 1px; }
+.flat-card .flat-btn { height: 28px; border-width: 0; border-radius: 3px; font-size: 12px;
+    color: rgb(214, 202, 186); background-color: rgba(255, 255, 255, 0.07); }
+.flat-card .flat-btn:hover { color: rgb(244, 236, 224); background-color: rgba(255, 255, 255, 0.13); }
+.flat-card .flat-btn:active { scale: 1 1; background-color: rgba(255, 255, 255, 0.17); }
+/* the party card */
+.flat-box { height: 40px; padding: 0 6px 0 12px; border-width: 1px; border-radius: 3px;
+    border-color: rgba(255, 255, 255, 0.08); background-color: rgba(0, 0, 0, 0.28); }
+.party-card .party-code { font-size: 15px; letter-spacing: 1px; color: rgb(236, 228, 216); }
+.flat-stepper { align-items: center; border-width: 1px; border-radius: 3px; border-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(0, 0, 0, 0.28); }
+.flat-stepper > .a-sq { width: 32px; height: 32px; border-width: 0; border-radius: 0; font-size: 16px;
+    color: rgb(214, 202, 186); background-color: rgba(0, 0, 0, 0); }
+.flat-stepper > .a-sq:hover { background-color: rgba(255, 255, 255, 0.08); color: rgb(244, 236, 224); }
+.flat-stepper > .a-sq:active { scale: 1 1; }
+.flat-stepper .bot-count { width: 40px; font-size: 15px; color: rgb(236, 228, 216);
+    border-left-width: 1px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.party-card .bots-note { font-size: 11px; color: rgb(204, 160, 84); margin-top: 6px; }
+.party-card .party-actions { margin-top: 18px; }
+.party-card .party-action { margin-right: 0; }
+.flat-foot { margin-top: 12px; padding-top: 10px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
+.flat-card .flat-danger { font-size: 12px; color: rgb(214, 120, 110); }
+.flat-card .flat-danger:hover { color: rgb(240, 150, 140); }
+.flat-card .flat-danger:disabled { color: rgb(110, 99, 86); }
+/* the connection info card: the status sentence, then label / value rows */
+.flat-card .status { font-size: 13px; color: rgb(220, 210, 196); padding-bottom: 10px; margin-bottom: 4px;
+    border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
+.flat-card .details { display: none; }
+.details-row { flex-direction: row; justify-content: space-between; align-items: center; min-height: 24px; }
+.details-key { font-size: 12px; color: rgb(140, 128, 112); margin-right: 12px; flex-shrink: 0; }
+.details-value { font-size: 12px; color: rgb(226, 216, 202); -unity-text-align: middle-right; white-space: normal; flex-shrink: 1; }
+.details-note { font-size: 11px; color: rgb(110, 99, 86); white-space: normal; margin-top: 8px; }.link { border-width: 0; padding: 2px 0; margin: 0; font-size: 12px; -unity-font-style: bold;
         color: rgb(220, 200, 172); background-color: rgba(0, 0, 0, 0); }
 .link:hover { color: rgb(255, 201, 61); }
 
-/* ---------- modals (join by code, mode picker) ---------- */
+/* ---------- modals (join by code; the mode picker went with R1009) ---------- */
 .modal { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0;
          align-items: center; justify-content: center; background-color: rgba(10, 5, 2, 0.88); }
 .modal-card { width: 470px; padding: 20px; }
 .modal-card.wide { width: 620px; }
 .modal-btn { flex-grow: 1; flex-basis: 0; margin: 0 4px; }
-.mode-list { margin-top: 8px; }
 
 /* ---------- settings (SettingsHud.uxml + SettingsWindow, R64; layout R77) ----------
    Full screen over the still chess background: tabs across the top, pages down
@@ -432,17 +464,6 @@
 .chat-size-0 .chat-num { font-size: 9px; }
 .chat-size-2 .chat-name, .chat-size-2 .chat-text, .chat-size-2 .chat-notice { font-size: 17px; }
 .chat-size-2 .chat-num { font-size: 13px; }
-.mode-option { height: 76px; margin: 4px 0; padding: 8px 14px 8px 8px; border-radius: 0; border-width: 1px;
-               border-color: rgba(217, 174, 98, 0.22); background-color: rgba(12, 7, 4, 0.35); }
-.mode-option:hover { background-color: rgba(255, 220, 170, 0.08); }
-.mode-option:disabled { background-color: rgba(12, 7, 4, 0.2); }
-.mode-option-on { border-color: rgb(255, 201, 61); }
-.mode-summary { font-size: 11px; color: rgb(220, 200, 172); white-space: normal; }
-.mode-state { padding: 3px 10px; font-size: 11px; -unity-font-style: bold; border-width: 1px;
-              color: rgb(185, 165, 140); border-color: rgb(185, 165, 140); }
-.mode-state-on { color: rgb(255, 201, 61); border-color: rgb(255, 201, 61); }
-.mode-locked .mode-tile { background-color: rgb(90, 76, 62); }
-.mode-locked .mode-name { color: rgb(160, 146, 128); }
 
 TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .unity-text-field__input { flex-grow: 1; padding: 4px 12px; border-radius: 0; border-width: 0; border-bottom-width: 2px;
@@ -666,7 +687,6 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-match .chat-recent-line { background-color: rgba(0, 0, 0, 0); border-left-width: 2px; padding: 3px 8px; }
 .chat-match .chat-closed { background-color: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.2); }
 .chat-match .chat-entry { background-color: rgba(0, 0, 0, 0.3); }
-.chat-match .chat-note { background-color: rgba(0, 0, 0, 0.3); color: rgb(255, 236, 200); border-color: rgb(255, 201, 61); }
 .chat-match .chat-text, .chat-match .chat-name, .chat-match .chat-num, .chat-match .chat-notice,
 .chat-match .chat-tab-text, .chat-match .chat-chip, .chat-match .chat-hint, .chat-match .chat-placeholder,
 .chat-match .chat-closed-text, .chat-match .chat-close-text { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
@@ -685,9 +705,6 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-placeholder { position: absolute; left: 5px; top: 0; bottom: 0; font-size: 14px; -unity-text-align: middle-left;
                     color: rgba(185, 165, 140, 0.85); }
 .chat-hint { flex-shrink: 0; margin-left: 6px; font-size: 10px; color: rgb(185, 165, 140); }
-.chat-note { display: none; align-self: flex-start; margin: 4px 0 0 0; padding: 4px 10px; font-size: 12px;
-             -unity-font-style: bold; color: rgb(255, 179, 188); background-color: rgba(255, 77, 98, 0.16);
-             border-left-width: 3px; border-color: rgb(255, 77, 98); }
 .chat-note-error { color: rgb(255, 179, 188); }
 
 /* ---------- 10-31 chat design B1 (사용자: "채팅은 왼쪽에서", "B1 띠 그대로 위로 펼침 좋다",
@@ -704,7 +721,8 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-match .chat-line-party { border-color: rgb(95, 211, 163); }
 .chat-match .chat-line-team { border-color: rgb(106, 168, 240); }
 .chat-match .chat-line-all { border-color: rgb(239, 228, 210); }
-.chat-match .chat-line-me { border-color: rgb(242, 182, 50); background-color: rgba(72, 52, 22, 0.86); }
+/* 11-28: my own lines keep their channel's edge and name colour (only the warmer backing marks them as mine). */
+.chat-match .chat-line-me { background-color: rgba(72, 52, 22, 0.86); }
 .chat-match .chat-line-notice { border-color: rgb(242, 182, 50); background-color: rgba(20, 13, 8, 0.5); }
 .chat-match .chat-line .chat-text, .chat-match .chat-line .chat-notice { flex-grow: 0; flex-basis: auto; }
 .chat-match .chat-name { margin-right: 10px; font-size: 15px; }
@@ -713,7 +731,9 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-match .chat-name-party { color: rgb(143, 240, 200); }
 .chat-match .chat-name-team { color: rgb(142, 197, 255); }
 .chat-match .chat-name-all { color: rgb(239, 228, 210); }
-.chat-match .chat-name-me { color: rgb(242, 182, 50); }
+.chat-match .chat-text-party { color: rgb(170, 240, 205); }
+.chat-match .chat-text-team { color: rgb(172, 208, 255); }
+.chat-match .chat-text-all { color: rgb(239, 228, 210); }
 .chat-match .chat-text, .chat-match .chat-name, .chat-match .chat-notice { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 
 /* closed: "Tab 채팅" and the unread count, no box */
@@ -745,10 +765,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-match .chat-dot-team { background-color: rgb(106, 168, 240); }
 .chat-match .chat-dot-all { background-color: rgb(239, 228, 210); }
 .chat-match .chat-close { display: none; }
-.chat-keys { display: none; }
-.chat-match .chat-keys { display: flex; font-size: 12px; color: rgb(141, 122, 98); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 .chat-match .chat-scrolled { margin: 0 10px 0 0; font-size: 11px; }
-.chat-match .chat-note { margin-top: 6px; }
 
 /* ---------- 10-27 design A (승규 님 chose "연기 유리 + 가는 금선"): smoked glass and gold hairlines ----------
    The glass and its gold edge are drawn by GlassPlate (the vector painter) on the matching card, the banner, the
@@ -766,15 +783,6 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .a-cta-sm .a-cta-text { letter-spacing: 3px; }
 .spinner { border-color: rgba(233, 198, 122, 0.16); border-top-color: rgb(255, 226, 160); }
 .a-kicker-wide { letter-spacing: 5px; }
-.rail-card { border-width: 0; border-radius: 12px; }
-.rail-card.rail-on { border-width: 0; }
-.rail-card:hover { translate: -4px -1px; }
-.rail-on .rail-bar { display: none; }
-.rail-name { -unity-font-style: bold; color: rgb(251, 239, 213); }
-.rail-tagline { color: rgb(217, 192, 138); }
-.rail-badge { border-radius: 9px; padding: 1px 8px 2px 8px; border-color: rgba(233, 198, 122, 0.5); color: rgb(255, 220, 149); }
-.rail-badge-on { color: rgb(42, 28, 12); border-color: rgb(233, 198, 122); background-color: rgb(233, 198, 122); }
-.rail-badge-ok { color: rgb(255, 220, 149); border-color: rgba(233, 198, 122, 0.5); }
 
 /* the entrance screen: glass seats with a team line, a dashed edge for an empty one, a gold VS between hairlines */
 .load-card { border-radius: 10px; opacity: 1; background-color: rgba(0, 0, 0, 0); }
@@ -852,6 +860,8 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .s2-dd-text { font-size: 14px; }
 .s2-dd-mark { font-size: 11px; color: rgb(242, 182, 50); }
 .s2-num { width: 48px; padding-left: 0; padding-right: 0; margin-left: 14px; -unity-text-align: middle-right; font-size: 14px; }
+/* R1013: a settings line that only shows something (게임플레이 → 플레이 로그). */
+.s2-info { flex-grow: 1; height: 100%; -unity-text-align: middle-right; font-size: 13px; white-space: normal; color: rgb(236, 220, 192); }
 .s2-slide { flex-direction: row-reverse; }
 .s2-track { margin-right: 0; }
 .s2-fill { background-color: rgb(242, 182, 50); }
@@ -873,13 +883,17 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .s2-reset:hover { border-color: rgba(242, 182, 50, 0.6); }
 .intro-rename { border-width: 0; border-radius: 10px; background-color: rgba(0, 0, 0, 0); }
 
-/* ---------- R529: the chosen mode on a plate over the start button (always on show), and a party invite ---------- */
-.current-mode { flex-direction: row; align-items: center; height: 44px; margin: 0 0 8px 0; padding: 0 14px;
-                background-color: rgba(14, 12, 10, 0.84); border-width: 1px; border-radius: 8px; border-color: rgba(217, 174, 98, 0.55); }
-.current-mode:hover { border-color: rgb(233, 196, 106); background-color: rgba(30, 24, 18, 0.92); }
-.current-mode-kicker { font-size: 11px; -unity-font-style: bold; letter-spacing: 2px; color: rgb(217, 174, 98); margin-right: 12px; }
-.current-mode-name { font-size: 19px; -unity-font-style: bold; color: rgb(243, 235, 221); margin-right: 10px; white-space: nowrap; flex-shrink: 0; }
-.current-mode-tag { font-size: 12px; color: rgba(243, 235, 221, 0.62); flex-shrink: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* ---------- R529: a party invite (the mode plate over the start button that was here went with R1009) ---------- */
+/* R962: a size button - how many a side random matching looks for (the size row's until R1009, a mode card's since).
+   The picked size is the gold one; a size the party cannot pick is dimmed. */
+.size-btn { flex-grow: 1; flex-basis: 0; height: 28px; margin: 0 2px; padding: 0; font-size: 14px; -unity-font-style: bold; white-space: nowrap;
+            -unity-text-align: middle-center;
+            color: rgba(243, 235, 221, 0.86); background-color: rgba(40, 32, 24, 0.9); border-width: 1px; border-radius: 6px;
+            border-color: rgba(217, 174, 98, 0.35); }
+.size-btn:hover { border-color: rgb(233, 196, 106); background-color: rgba(58, 46, 32, 0.95); }
+.size-btn.size-btn-on, .size-btn.size-btn-on:hover, .size-btn.size-btn-on:disabled
+    { color: rgb(21, 17, 14); border-color: rgb(233, 196, 106); background-color: rgb(233, 196, 106); opacity: 1; }
+.size-btn.size-btn-off, .size-btn.size-btn-off:disabled { opacity: 0.38; }
 .invite-card { display: none; width: 380px; padding: 12px 16px 12px 16px; margin-bottom: 8px;
                background-color: rgba(20, 16, 12, 0.95); border-width: 1px; border-radius: 10px; border-color: rgb(217, 174, 98); }
 .invite-text { font-size: 15px; -unity-font-style: bold; color: rgb(243, 235, 221); margin: 6px 0 10px 0; white-space: normal; }
@@ -939,11 +953,86 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .course-start { position: absolute; translate: -50% 0; font-size: 12px; -unity-font-style: bold; letter-spacing: 3px;
                 color: rgba(241, 230, 207, 0.8); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
 
-/* ---------- R693: "방 생성" beside "랜덤 매칭" ---------- */
-.start-row { align-items: stretch; }
-.start-btn { flex-grow: 1; flex-shrink: 1; }
-.create-room { width: 138px; margin-right: 8px; }
-.create-room .a-cta-text { font-size: 19px; letter-spacing: 2px; }
+/* ---------- R1009 (the 12-05 lobby proposal, Lobby_ModeSelect_UI_Proposal.pdf): one "게임 시작" and the mode screen ----------
+   The lobby's bottom right: one button 360 x 72, right 24 and bottom 22, its words 27 px (the way back into a left match
+   over it and the stop note under it take its width). It opens the mode screen (NetworkHudView.ModeSelect.cs): the
+   lobby blurred under a dark shade, the logo where the top bar's is and "방 번호로 참가" top right, the title, four cards
+   252 x 340 20 apart, the step chips, the one button 336 x 70 (매칭 시작, or 방 만들기 with 방 생성 picked; the 방 생성
+   button beside it went 12-05) or, while the matching goes on, the matching row 400 x 70 in its place, the line under
+   it, "ESC 이전으로". */
+.lobby-start { width: 360px; height: 72px; margin-bottom: 2px; align-self: flex-end; }
+.lobby-start .a-cta-text { font-size: 27px; }
+.bottom-right > .rejoin-btn, .bottom-right > .play-note { width: 360px; align-self: flex-end; }
+.ms-screen { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(16, 12, 9); }
+.ms-backdrop { -unity-background-scale-mode: stretch-to-fill; }
+.ms-shade { background-color: rgba(12, 9, 6, 0.66); }
+.ms-head { position: absolute; left: 0; right: 0; top: 22px; align-items: center; }
+.ms-kicker { -unity-text-align: middle-center; margin-bottom: 2px; }
+.ms-title { width: 560px; height: 42px; }
+.ms-rule { height: 2px; margin-top: 8px; }
+.ms-cards { position: absolute; left: 0; right: 0; top: 130px; height: 340px; justify-content: center; align-items: flex-start; }
+.ms-card { width: 252px; height: 340px; margin: 0 10px; padding: 0 19px; align-items: center; flex-shrink: 0;
+           transition-property: translate, opacity; transition-duration: 0.18s; }
+.ms-hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; border-width: 0; border-radius: 12px;
+          background-color: rgba(0, 0, 0, 0); }
+.ms-hit:hover, .ms-hit:active, .ms-hit:disabled { background-color: rgba(0, 0, 0, 0); }
+.ms-card:hover { translate: 0 -3px; }
+.ms-card.ms-card-on, .ms-card.ms-card-on:hover { translate: 0 -8px; }
+.ms-card.ms-card-dim { opacity: 0.5; }
+.ms-card.ms-card-dim:hover { opacity: 0.72; }
+.ms-locked:hover, .ms-soon-card:hover { translate: 0 0; }
+.ms-locked.ms-card-dim:hover { opacity: 0.5; }
+.ms-art { width: 168px; height: 156px; margin-top: 12px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.ms-name { margin-top: 8px; font-size: 26px; color: rgb(251, 239, 213); -unity-text-align: middle-center; white-space: nowrap;
+           text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
+.ms-tag { margin-top: 3px; font-size: 12px; -unity-font-style: bold; letter-spacing: 3px; color: rgb(233, 198, 122);
+          -unity-text-align: middle-center; white-space: nowrap; }
+.ms-summary { margin-top: 10px; font-size: 11px; color: rgba(243, 235, 221, 0.66); white-space: normal; -unity-text-align: upper-center; }
+.ms-foot { position: absolute; left: 0; right: 0; bottom: 18px; font-size: 11px; letter-spacing: 3px; color: rgba(243, 235, 221, 0.5);
+           -unity-text-align: middle-center; white-space: nowrap; }.ms-sizes { margin-top: 16px; align-self: stretch; align-items: center; }
+.ms-sizes-ask { margin-bottom: 8px; font-size: 12px; -unity-font-style: bold; color: rgb(233, 198, 122); }
+.ms-size-row { flex-direction: row; align-self: stretch; }
+.size-btn.ms-size { height: 38px; margin: 0 4px; font-size: 14px; letter-spacing: 3px; border-radius: 8px; }
+/* R1009: 방 생성's card picked - the room's mode (two) over its size (four, 3 대 3 to 6 대 6) under the tag, smaller than
+   Pawn Rush's two so both rows fit the card. */
+.ms-room-setup { margin-top: 14px; align-self: stretch; }
+.ms-room-row { flex-direction: row; align-self: stretch; margin-bottom: 8px; }
+.size-btn.ms-size.ms-room-pick { height: 32px; margin: 0 3px; font-size: 12px; letter-spacing: 1px; }
+.ms-badge { position: absolute; right: 12px; top: 11px; padding: 2px 9px 3px 9px; border-radius: 9px; font-size: 11px;
+            -unity-font-style: bold; color: rgb(42, 28, 12); background-color: rgb(233, 198, 122); }
+.ms-q-ring { width: 104px; height: 104px; margin-top: 50px; border-width: 1.5px; border-radius: 52px;
+             border-color: rgba(233, 198, 122, 0.4); align-items: center; justify-content: center; }
+.ms-q { font-size: 46px; color: rgba(233, 198, 122, 0.55); -unity-text-align: middle-center; }
+.ms-soon { margin-top: 40px; font-size: 24px; -unity-font-style: bold-and-italic; letter-spacing: 1px; white-space: nowrap;
+           color: rgba(243, 235, 221, 0.45); }
+.ms-soon-sub { margin-top: 5px; font-size: 11px; letter-spacing: 3px; color: rgba(243, 235, 221, 0.4); }
+/* the step chips: dim while still to come, a gold edge for the step that is next, gold filled once picked */
+.ms-chips { position: absolute; left: 0; right: 0; top: 500px; height: 26px; justify-content: center; align-items: center; }
+.ms-chip { flex-direction: row; align-items: center; height: 24px; padding: 0 11px 0 6px; border-width: 1px; border-radius: 12px;
+           border-color: rgba(243, 235, 221, 0.2); background-color: rgba(14, 10, 7, 0.6); }
+.ms-chip-num { width: 15px; height: 15px; margin-right: 5px; padding: 0; border-width: 1px; border-radius: 8px;
+               border-color: rgba(243, 235, 221, 0.35); font-size: 9px; -unity-font-style: bold; -unity-text-align: middle-center;
+               color: rgba(243, 235, 221, 0.5); }
+.ms-chip-text { font-size: 11px; -unity-font-style: bold; white-space: nowrap; color: rgba(243, 235, 221, 0.5); }
+.ms-chip-next { border-color: rgba(233, 198, 122, 0.85); }
+.ms-chip-next .ms-chip-num { border-color: rgb(255, 228, 168); color: rgb(255, 228, 168); }
+.ms-chip-next .ms-chip-text { color: rgb(255, 236, 196); }
+.ms-chip-done { border-color: rgb(233, 198, 122); background-color: rgb(233, 198, 122); }
+.ms-chip-done .ms-chip-num { border-color: rgb(42, 28, 12); color: rgb(42, 28, 12); }
+.ms-chip-done .ms-chip-text { color: rgb(42, 28, 12); }
+.ms-chip-sep { margin: 0 10px; font-size: 12px; color: rgba(243, 235, 221, 0.35); }
+.ms-actions { position: absolute; left: 0; right: 0; top: 549px; justify-content: center; }
+.ms-match { width: 336px; }
+/* R1009: the matching row in the button's place while the matching goes on - the lobby's busy card in a row. */
+.ms-busy { display: none; width: 400px; height: 70px; padding: 0 16px; }
+.ms-hint { position: absolute; left: 0; right: 0; top: 630px; font-size: 12px; -unity-text-align: middle-center; white-space: nowrap;
+           color: rgba(243, 235, 221, 0.72); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.ms-hint.ms-hint-warn { color: rgb(255, 190, 176); }
+.ms-back { position: absolute; left: 24px; bottom: 22px; height: 26px; margin: 0; padding: 0 4px 0 0; border-width: 0;
+           background-color: rgba(0, 0, 0, 0); align-items: center; }
+.ms-back:hover { background-color: rgba(0, 0, 0, 0); }
+.ms-back-text { font-size: 12px; -unity-font-style: bold; color: rgb(243, 235, 221); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.ms-back:hover .ms-back-text { color: rgb(255, 236, 196); }
 
 /* ---------- R694: the room a player made (LoadingScreenView.Room.cs) ----------
    The entrance screen's root gets "load-room" while it is such a room's waiting room: the two sides' lists meet in the
@@ -1048,7 +1137,6 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 /* The open panel (lines, entry and tabs) reaches up to just under the spectators' row; the key hints do not fit beside
    the tabs at this width. */
 .chat-room .chat-panel { height: 176px; }
-.chat-room .chat-keys { display: none; }
 .chat-room .chat-tab-text { white-space: nowrap; }
 .chat-room .chat-entry { height: 38px; margin-top: 6px; }
 .chat-room .chat-line, .chat-room .chat-recent-line { background-color: rgba(9, 7, 5, 0.84); }
@@ -1056,17 +1144,25 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 /* ---------- R703: the room's flow rules ----------
    The manager's panel of a room a player made (LoadingScreenView.Room.cs, BuildRules), bottom right in the strip the
    room's lists leave free (the chat stands bottom left): a row a setting, a button a choice, the room's choice gold. */
-.load-rules { position: absolute; right: 14px; bottom: 12px; width: 310px; padding: 6px 10px 8px 10px; border-radius: 10px; display: none;
-              border-width: 1px; border-color: rgba(233, 198, 122, 0.45); background-color: rgba(9, 7, 5, 0.86); }
-.load-room .load-rules { display: flex; }
-.load-rules-head { flex-direction: row; align-items: flex-end; margin-bottom: 2px; }
-.load-rules-title { font-size: 14px; -unity-font-style: bold; color: rgb(255, 233, 184); }
-.load-rules-note { font-size: 10px; color: rgba(243, 235, 221, 0.7); }
-.load-rules-label { font-size: 11px; -unity-font-style: bold; color: rgb(233, 198, 122); margin-top: 4px; margin-bottom: 3px; }
+/* QA 19 (2026-12-09: "방 설정은 별도 UI로 … 방 설정 버튼을 누를 시 설정 창이 화면 중앙에서"): the panel is a window in the
+   middle of the screen over a dark shade (.load-rules-shade, shown with .load-rules-shown), opened by "방 설정" bottom right
+   (.load-rules-open) where the panel stood, closed by "닫기" or a click on the shade. */
+.load-rules-open { position: absolute; right: 14px; bottom: 12px; width: 160px; height: 40px; font-size: 15px; }
+.load-rules-open .a-btn-text { font-size: 15px; }
+.load-rules-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center;
+                    background-color: rgba(0, 0, 0, 0.62); }
+.load-room .load-rules-shade.load-rules-shown { display: flex; }
+.load-rules { width: 560px; padding: 20px 26px 22px 26px; border-radius: 14px;
+              border-width: 1px; border-color: rgba(233, 198, 122, 0.75); background-color: rgb(16, 12, 9); }
+.load-rules-close { display: flex; align-self: center; width: 180px; height: 38px; margin-top: 18px; font-size: 14px; }
+.load-rules-head { flex-direction: row; align-items: flex-end; margin-bottom: 8px; padding-bottom: 10px; border-bottom-width: 1px; border-color: rgba(233, 198, 122, 0.35); }
+.load-rules-title { font-size: 22px; -unity-font-style: bold; color: rgb(255, 233, 184); }
+.load-rules-note { font-size: 12px; color: rgba(243, 235, 221, 0.75); }
+.load-rules-label { font-size: 13px; -unity-font-style: bold; color: rgb(233, 198, 122); margin-top: 12px; margin-bottom: 6px; }
 .load-rules-row { flex-direction: row; }
-.load-rule-btn { flex-grow: 1; flex-basis: 0; height: 22px; margin: 0 4px 0 0; padding: 0 3px; font-size: 10px; border-width: 1px; border-radius: 6px;
+.load-rule-btn { flex-grow: 1; flex-basis: 0; height: 34px; margin: 0 6px 0 0; padding: 0 4px; font-size: 13px; border-width: 1px; border-radius: 8px;
                  color: rgb(207, 198, 176); background-color: rgba(30, 22, 14, 0.9); border-color: rgba(233, 198, 122, 0.3); white-space: nowrap; }
-.load-rule-btn .a-btn-text { font-size: 10px; }
+.load-rule-btn .a-btn-text { font-size: 13px; }
 .load-rule-btn.load-rule-on, .load-rule-btn.load-rule-on:hover, .load-rule-btn.load-rule-on:disabled {
     color: rgb(34, 24, 12); background-color: rgb(233, 198, 122); border-color: rgb(255, 233, 184); opacity: 1; }
 .load-rule-btn.load-rule-on .a-btn-text { color: rgb(34, 24, 12); }
@@ -1119,8 +1215,17 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .cx-bar-track { flex-grow: 1; height: 8px; background-color: rgba(243, 235, 221, 0.18); }
 .cx-bar-fill { height: 8px; background-color: rgb(246, 184, 62); }
 .cx-bar-value { width: 44px; font-size: 13px; -unity-font-style: bold; color: rgb(250, 190, 70); -unity-text-align: middle-right; }
-.cx-tags { flex-direction: row; margin-top: 12px; }
-.cx-tag { padding: 2px 8px; margin-right: 8px; border-width: 1px; border-color: rgba(246, 184, 62, 0.8); font-size: 11px; -unity-font-style: bold; color: rgb(243, 235, 221); }
+/* QA 13 (2026-12-09: "질주 가능 텍스트의 사이즈가 안맞음"): both tags one fixed height, their words centred, never
+   squeezed or broken by the row (they wrap to a second row instead). */
+.cx-tags { flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.cx-tag { flex-shrink: 0; height: 22px; padding: 0 10px; margin: 0 8px 6px 0; border-width: 1px; border-radius: 4px; border-color: rgba(246, 184, 62, 0.8);
+          font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: rgb(243, 235, 221); }
+/* QA 13: the codex panel's scrolled part (NetworkHudView.Tabs.cs CodexScrollTo) - it fills the panel between the name and
+   the record button, clips, and the wheel moves its body; a thin gold bar on the right shows where it is when it scrolls. */
+.cx-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; margin-bottom: 12px; }
+.cx-scroll-body { position: absolute; left: 0; right: 12px; top: 0; }
+.cx-scroll-bar { position: absolute; right: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background-color: rgba(243, 235, 221, 0.12); }
+.cx-scroll-thumb { position: absolute; left: 0; right: 0; border-radius: 2px; background-color: rgba(246, 184, 62, 0.85); }
 .cx-tag-gold { color: rgb(250, 190, 70); }
 .cx-rule { height: 1px; margin-top: 18px; background-color: rgba(232, 178, 76, 0.5); }
 .cx-mode-head { flex-direction: row; align-items: center; }
@@ -1380,3 +1485,23 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rk-foot { height: 34px; padding: 0 18px; flex-direction: row; align-items: center; justify-content: space-between;
            border-top-width: 1px; border-color: rgba(232, 178, 76, 0.22); }
 .rk-foot-text { font-size: 11px; color: rgb(214, 196, 166); }
+
+/* ---------- R1022: the lobby's guided tours (NetworkHudView.Guide.cs) ----------
+   The screen dimmed in four pieces round the button talked about, a gold ring round it (its opacity breathes in code),
+   and the card on dark glass beside it: a small gold kicker ("로비 안내 2 / 9"), the title, a few lines, 건너뛰기 · 이전 ·
+   다음, and the keys under them. The catcher takes the clicks under it. */
+.lg-layer { display: none; }
+.lg-catcher { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0); }
+.lg-dim { position: absolute; background-color: rgba(8, 6, 4, 0.66); }
+.lg-ring { position: absolute; border-width: 2px; border-radius: 10px; border-color: rgb(255, 214, 128); }
+.lg-card { position: absolute; padding: 16px 18px 12px 18px; background-color: rgba(16, 12, 9, 0.92); border-radius: 12px; }
+.lg-kicker { font-size: 10px; -unity-font-style: bold; letter-spacing: 3px; color: rgb(233, 198, 122); }
+.lg-title { margin-top: 4px; font-size: 21px; color: rgb(251, 239, 213); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); white-space: normal; }
+.lg-body { margin-top: 7px; font-size: 13px; color: rgba(243, 235, 221, 0.88); white-space: normal; }
+.lg-buttons { margin-top: 14px; align-items: center; }
+.lg-buttons .a-btn { min-width: 64px; }
+.lg-back { margin-right: 6px; }
+.lg-keys { margin-top: 8px; font-size: 10px; color: rgba(243, 235, 221, 0.45); -unity-text-align: middle-right; }
+/* R1022: the mode screen's 연습장 card while a matching goes on - its tag brighter, the two lines under it in gold. */
+.ms-yard-waits .ms-tag { color: rgb(255, 222, 150); }
+.ms-summary.ms-yard-wait { margin-top: 14px; font-size: 12px; color: rgb(244, 216, 160); }

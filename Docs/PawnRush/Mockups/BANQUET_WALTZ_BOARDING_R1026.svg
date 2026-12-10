@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="700" font-family="WenQuanYi Zen Hei, sans-serif">
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker><marker id="g" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1e8449"/></marker><marker id="k" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="1360" height="700" fill="#fbf8f2"/>
+<text x="30" y="56" font-size="20" font-weight="bold">지금: 내려가며 탄다</text>
+<rect x="30.0" y="602.0" width="456.0" height="11.4" fill="#7a2a2a" stroke="none" />
+<text x="37.6" y="632.0" font-size="13" fill="#7a2a2a">무도장 바닥 = 낙사</text>
+<rect x="121.2" y="320.8" width="98.8" height="281.2" fill="#e9d2ef" stroke="#8a5a9a" />
+<circle cx="170.6" cy="298.0" r="22.8" fill="#f3e3c8" stroke="#8a5a9a"/>
+<rect x="156.5" y="256.2" width="28.1" height="19.0" fill="#d4a72c" stroke="none" />
+<text x="170.6" y="469.0" font-size="15" text-anchor="middle">여왕</text>
+<text x="170.6" y="488.0" font-size="12" text-anchor="middle">(멈춘 순간)</text>
+<rect x="258.0" y="206.8" width="228.0" height="395.2" fill="#c9a77a" stroke="#8a6a3a" />
+<line x1="258.0" y1="206.8" x2="258.0" y2="165.0" stroke="#8a6a3a" stroke-dasharray="4 3"/>
+<text x="364.4" y="412.0" font-size="15" text-anchor="middle">단(회랑)</text>
+<g fill="#f6f1e6" stroke="#333" stroke-width="1.5"><rect x="269.8" y="196.8" width="22" height="10"/><rect x="274.8" y="172.8" width="12" height="24"/><circle cx="280.8" cy="164.8" r="9"/></g>
+<path d="M269.4,146.0 Q212.4,115.6 189.6,313.2" fill="none" stroke="#c0392b" stroke-width="3" marker-end="url(#a)"/>
+<text x="311.2" y="123.2" font-size="15" fill="#c0392b">난간 틈에서 3 m 뛰어내려</text>
+<text x="311.2" y="142.2" font-size="15" fill="#c0392b">도는 드레스에 붙기(우클릭)</text>
+<text x="170.6" y="659.0" font-size="12" text-anchor="middle">z 53.7</text>
+<text x="258.0" y="659.0" font-size="12" text-anchor="middle">단 앞면 z 56</text>
+<text x="520" y="56" font-size="20" font-weight="bold">바꾼 안: 같은 높이에서 건너 탄다</text>
+<rect x="520.0" y="602.0" width="456.0" height="11.4" fill="#7a2a2a" stroke="none" />
+<text x="527.6" y="632.0" font-size="13" fill="#7a2a2a">무도장 바닥 = 낙사</text>
+<rect x="611.2" y="320.8" width="98.8" height="281.2" fill="#e9d2ef" stroke="#8a5a9a" />
+<circle cx="660.6" cy="298.0" r="22.8" fill="#f3e3c8" stroke="#8a5a9a"/>
+<rect x="646.5" y="256.2" width="28.1" height="19.0" fill="#d4a72c" stroke="none" />
+<text x="660.6" y="469.0" font-size="15" text-anchor="middle">여왕</text>
+<text x="660.6" y="488.0" font-size="12" text-anchor="middle">(멈춘 순간)</text>
+<rect x="748.0" y="317.0" width="228.0" height="285.0" fill="#c9a77a" stroke="#8a6a3a" />
+<rect x="820.2" y="206.8" width="155.8" height="110.2" fill="#c9a77a" stroke="#8a6a3a" />
+<rect x="759.4" y="306.0" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="295.0" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="283.9" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="272.9" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="261.9" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="250.9" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="239.9" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="228.8" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="217.8" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="759.4" y="206.8" width="60.8" height="11.0" fill="none" stroke="#b08a5a" stroke-dasharray="3 2"/>
+<rect x="725.2" y="317.0" width="22.8" height="9.5" fill="#d4a72c" stroke="none" />
+<rect x="748.0" y="315.5" width="72.2" height="1.5" fill="#b22a2a" stroke="none" />
+<path d="M751.8,317.0 L751.8,195.4 Q786.0,153.6 820.2,195.4" fill="none" stroke="#d4a72c" stroke-width="5"/>
+<text x="786.0" y="142.2" font-size="14" text-anchor="middle" fill="#8a6a1a">여왕 타는 곳</text>
+<text x="896.2" y="191.6" font-size="13" text-anchor="middle">회랑 10.4 m</text>
+<text x="896.2" y="263.8" font-size="13" text-anchor="middle">← 옆(동쪽)에서</text>
+<text x="896.2" y="282.8" font-size="13" text-anchor="middle">계단 10단으로 내려옴</text>
+<g fill="#f6f1e6" stroke="#333" stroke-width="1.5"><rect x="771.2" y="307.0" width="22" height="10"/><rect x="776.2" y="283.0" width="12" height="24"/><circle cx="782.2" cy="275.0" r="9"/></g>
+<path d="M763.2,267.6 Q721.4,244.8 687.2,298.0" fill="none" stroke="#1e8449" stroke-width="3" marker-end="url(#g)"/>
+<text x="531.4" y="123.2" font-size="15" fill="#1e8449">여왕 어깨와 같은 높이(7.5 m)에서</text>
+<text x="531.4" y="142.2" font-size="15" fill="#1e8449">0.4 m 틈을 건너 탄다</text>
+<rect x="611.2" y="307.5" width="4.6" height="13.3" fill="#d4a72c" stroke="none" />
+<rect x="705.4" y="307.5" width="4.6" height="13.3" fill="#d4a72c" stroke="none" />
+<text x="660.6" y="659.0" font-size="12" text-anchor="middle">z 53.7</text>
+<text x="748.0" y="659.0" font-size="12" text-anchor="middle">단 앞면 z 56</text>
+<text x="1070" y="150" font-size="20" font-weight="bold">여왕 어깨 (위에서)</text>
+<circle cx="1180" cy="300" r="91.0" fill="#e9d2ef" stroke="#8a5a9a" stroke-width="2"/>
+<circle cx="1180" cy="300" r="86.8" fill="none" stroke="#d4a72c" stroke-width="8"/>
+<circle cx="1180" cy="300" r="42.0" fill="#f3e3c8" stroke="#8a5a9a"/>
+<text x="1180" y="305" font-size="13" text-anchor="middle">머리</text>
+<g fill="#f6f1e6" stroke="#333" stroke-width="1.5"><rect x="1235.5" y="304.0" width="22" height="10"/><rect x="1240.5" y="280.0" width="12" height="24"/><circle cx="1246.5" cy="272.0" r="9"/></g>
+<path d="M1068.0,272.0 A115.5,115.5 0 0 1 1208.0,188.0" fill="none" stroke="#555" stroke-width="2.5" marker-end="url(#k)"/>
+<text x="1040" y="444" font-size="14">어깨 둘레에 낮은 금 테(35 cm)</text>
+<text x="1040" y="464" font-size="14">돌아도 밖으로 밀려 떨어지지 않음</text>
+<text x="1040" y="484" font-size="14">탈 때 · 내릴 때 테를 살짝 뛰어넘음</text>
+<text x="30" y="686" font-size="13" fill="#666">대연회장 왈츠 탑승 자리 · 옆 단면(서쪽을 보고, 오른쪽이 북쪽 단) · 숫자는 빌더 값 · 손계산, 아무도 달려 보지 않음</text>
+</svg>

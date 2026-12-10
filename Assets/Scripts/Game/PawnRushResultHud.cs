@@ -591,7 +591,7 @@ namespace ChessFight.Game
             var again = Slab(Loc.T("다시 매칭"), false, 20f, () => Requeue?.Invoke());
             again.style.marginRight = 12;
             act.Add(again);
-            act.Add(Slab(Loc.T("로비로"), true, 20f, () => Lobby?.Invoke()));
+            act.Add(Slab(PawnRushResultFlow.ToRoom && !preview ? Loc.T("방으로") : Loc.T("로비로"), true, 20f, () => Lobby?.Invoke()));
         }
 
         // The menus' slab button (ChunkyButtons): gold for the main action, walnut otherwise.
@@ -979,7 +979,9 @@ namespace ChessFight.Game
             // the countdown, from p3
             float left = Mathf.Clamp(LobbySeconds - Mathf.Max(0f, tp - times[2]), 0f, LobbySeconds);
             countFill.style.width = 1280f * left / LobbySeconds;
-            countText.text = left > 0 ? Loc.F("{0}초 뒤 자동으로 로비로", Mathf.CeilToInt(left)) : (preview ? Loc.T("미리보기라 여기서 멈춰요") : Loc.T("로비로 가는 중"));
+            bool room = PawnRushResultFlow.ToRoom && !preview;
+            countText.text = left > 0 ? (room ? Loc.F("{0}초 뒤 자동으로 방으로", Mathf.CeilToInt(left)) : Loc.F("{0}초 뒤 자동으로 로비로", Mathf.CeilToInt(left)))
+                           : preview ? Loc.T("미리보기라 여기서 멈춰요") : room ? Loc.T("방으로 가는 중") : Loc.T("로비로 가는 중");
 
             if (toast != null)
             {

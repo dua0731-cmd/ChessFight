@@ -8,7 +8,7 @@
 
 ![위에서 본 배치와 높이, 시간 예산](Mockups/R788_BanquetHall.svg)
 
-![입체 미리보기 — 단순 도형으로 쌓아 본 것](ConceptArt/R788_BanquetHall/banquet_blockout_v2.png)
+![입체 미리보기 — 단순 도형으로 쌓아 본 것](ConceptArt/R788_BanquetHall/banquet_blockout_v2.jpg)
 
 - **진행 영상(약 1분 38초):** [banquet_flow_v0.2.mp4](ConceptArt/R788_BanquetHall/banquet_flow_v0.2.mp4) — 노란 표식을 단 폰 하나를 구간마다 따라간다. 장치는 전부 이 문서의 주기대로 움직인다. 폰의 움직임은 기획 수치(달리기 초당 2.5 m, 오르기 초당 1.2 m)로 **그린 것**이다. 게임을 찍은 것이 아니다.
 - 컨셉 아트(사용자 제공): [banquet_concept.webp](ConceptArt/R787_BanquetHall/banquet_concept.webp)

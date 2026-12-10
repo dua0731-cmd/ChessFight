@@ -72,4 +72,3 @@ MonoBehaviour:
   risers: 10
   rise: 0.25
   tread: 0.75
-  standoffSeconds: 3

@@ -17,7 +17,8 @@ namespace ChessFight.PawnRush
     /// </summary>
     public static class GfxGround
     {
-        public static bool On = true;
+        /// <summary>Off since JY's rollback (2026-12-02; the code goes in its step 2).</summary>
+        public static bool On = false;
         /// <summary>Everything's density times this (1 as tuned).</summary>
         public static float Density = 1f;
 

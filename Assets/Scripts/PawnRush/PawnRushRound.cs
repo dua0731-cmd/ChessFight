@@ -99,10 +99,11 @@ namespace ChessFight.PawnRush
         {
             Current = this;
             // R494 (승규 11-06 "open sect test에도 기물 물리엔진 수정 한 거 넣어주고"): a round is a Pawn Rush course, as
-            // course 01 (PawnRushCourse) and 승규 님's test scene (SeoungTestCourse) are. While it is loaded the ragdoll
+            // course 01 (PawnRushCourse) is (승규 님's test scene, SeoungTestCourse, was one too until it left main on 2026-11-26). While it is loaded the ragdoll
             // side (PawnRushCourseSkills) gives every pawn the Pawn Rush movement - PawnRushPhysicsParams: jump, gravity,
             // low lips, ledges, dive, getting up (seoungtest) - and the piece skills, F being the skill key.
             CourseSkills.PawnRush = true;
+            CourseSkills.SkillTree = true;   // R965: the skill system, the 1st confirmed skills
             if (buildOnAwake) Build(seed != 0 ? seed : Environment.TickCount);
         }
 
@@ -136,6 +137,7 @@ namespace ChessFight.PawnRush
         {
             if (Current == this) Current = null;
             CourseSkills.PawnRush = false;
+            CourseSkills.SkillTree = false;
         }
 
         public void Build(int roundSeed) => Build(roundSeed, ObstacleClock.Now, false);
@@ -210,6 +212,8 @@ namespace ChessFight.PawnRush
             if (Application.isPlaying && GetComponent<PawnRushRoundMusic>() == null) gameObject.AddComponent<PawnRushRoundMusic>();
             // R679: what the player is shown when its own pawn falls and comes back (PawnRushFallNotice)
             if (Application.isPlaying && GetComponent<PawnRushFallNotice>() == null) gameObject.AddComponent<PawnRushFallNotice>();
+            // R1020: the go and this PC's new checkpoints (PawnRushRaceSounds)
+            if (Application.isPlaying && GetComponent<PawnRushRaceSounds>() == null) gameObject.AddComponent<PawnRushRaceSounds>();
             // R682: the standings - this PC's rank, the course's progress strip, the ranking list (PawnRushStandingsHud)
             if (Application.isPlaying && GetComponent<PawnRushStandingsHud>() == null) gameObject.AddComponent<PawnRushStandingsHud>();
             Debug.Log(log.ToString());
@@ -268,8 +272,6 @@ namespace ChessFight.PawnRush
             var finish = GetComponent<CrownFinish>();
             if (finish == null) finish = gameObject.AddComponent<CrownFinish>();
             finish.Bind(holder.transform);
-            // R707: under the flow rule "왕좌 차지전" the ending is a contest for the platform (none otherwise).
-            ThroneContest.Attach(this, finish);
         }
 
         public CrownFinish Finish => finishRace ? GetComponent<CrownFinish>() : null;

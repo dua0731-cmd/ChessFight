@@ -43,6 +43,8 @@ namespace ChessFight.RagdollLab.Net
             route = SteamRoute.Summary(session);
             return SteamRoute.Line(session, route);
         }
+        // R1054: the host's safety under 60 snapshots a second (FastSnapshotGuard) reads Steam's numbers per player.
+        protected override bool ReadLinkLoad(ulong id, out LinkLoad load) => SteamRoute.Load(id, out load);
         protected override double NetServerSeconds() => SteamUtils.GetServerRealTime();
 
         protected override void Awake()
@@ -74,12 +76,34 @@ namespace ChessFight.RagdollLab.Net
             roster.Clear();
             if (session == null) return;
             foreach (var entry in session.Roster) roster[entry.Key] = new LabSeat { Team = entry.Value.Team, Slot = entry.Value.Slot };
-            // R736: this player's match record, armed from the shared start with this player seated.
+            // R736: this player's match record, armed from the shared start with this player seated. R1025 (LOCKED,
+            // HANDOFF §4 rule 16): the user's fixed Sword Fight is ranked as Classic was (the versions that never were are
+            // gone from the lobby).
             if (session.Started && session.Match != 0 && NetStarted && session.Roster.ContainsKey(session.Self))
-                MatchRecords.Arm(session.Match, GameModes.SwordFight.Key, session.RankedMatch);   // R745: ranked or not
+                MatchRecords.Arm(session.Match, GameModes.SwordFight.Key, session.RankedMatch,   // R745: ranked or not
+                                 session.PrivateRoom, session.RoomRound);                         // R1052: a room a player made's apart
+        }
+
+        // JY-sword-rework: the room's mode key (소드 파이트 or one of its versions), read once a match: the room's "mode" is
+        // written when the room is made and never changes in it.
+        ulong modeKeyFor;
+        string modeKey;
+
+        protected override string NetModeKey()
+        {
+            if (session == null || session.Match == 0) return null;
+            if (modeKeyFor == session.Match) return modeKey;
+            string key = session.MatchMode?.Key;
+            // Kept only once the room has said a Sword Fight key (a room's data can read empty for a moment).
+            if (GameModes.Sword(key)) { modeKeyFor = session.Match; modeKey = key; }
+            return key;
         }
 
         protected override void NetHostSilence(float seconds) => session.ReportHostSilence(seconds);
+        // R1052: on the host, each seated player it has heard and since when it has not (LabNetLink): the session hands the
+        // match to nobody it stopped hearing (SteamSession.LivePeerLost) - on 12-09 a host that left handed it to a player
+        // gone 8 s before.
+        protected override void NetPeerSilence(ulong id, float seconds) => session.ReportPeerSilence(id, seconds);
         // R295: the room's shared start has passed, by Steam's server clock (whole seconds: at most one late).
         protected override bool NetStarted => session != null && session.StartAt > 0 && SteamUtils.GetServerRealTime() >= session.StartAt;
         // R533: the menu's own "경기 나가기" is the player's choice (a desertion in a public match under way); a leave
@@ -89,6 +113,7 @@ namespace ChessFight.RagdollLab.Net
             if (why == LeftByChoice) session.LeaveByChoice(); else session.Cancel(why);
         }
         protected override void NetMatchOver() => session.EndMatch();
+        protected override bool NetBackToRoom => session != null && session.PrivateRoom;
         protected override void NetSawResult() => session.SawResult();
         // R624: the pieces picked on the entrance screen, with the leftovers drawn (SwordPickDraft.Final).
         protected override Dictionary<ulong, PieceKind> NetSwordPicks() =>

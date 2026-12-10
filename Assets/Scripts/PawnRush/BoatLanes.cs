@@ -5,7 +5,7 @@ namespace ChessFight.PawnRush
 {
     // The royal water garden's boat lanes (v31 beat 6): four lanes across the reservoir, two boats each. When the
     // round is set (ISectionPart), the section's seed picks every lane's way and speed (RoyalWaterGardenRules.
-    // RollBoatLanes: at least one lane each way, 1.6 / 2.0 / 2.4 m/s) and the boats take them. The same seed gives
+    // RollBoatLanes: R1025 neighbouring lanes opposite ways, 2.0 / 2.5 / 3.0 m/s) and the boats take them. The same seed gives
     // every PC the same lanes, and each boat's place is a function of its lane and the shared clock: nothing is sent.
     public sealed class BoatLanes : MonoBehaviour, ISectionPart
     {

@@ -9,8 +9,8 @@ namespace ChessFight.Network
     // alone live here, so every PC moves them alike from the round's seed and the shared obstacle clock, and the
     // Core tests check them without Unity:
     //   boats    four lanes across the reservoir, two boats a lane 24 m apart (18 m of water between them). The
-    //            section's seed picks each lane's way (east or west, at least one lane each way) and speed (1.6,
-    //            2.0 or 2.4 m/s). A boat runs out of sight under the tunnel at either end, sinks there, comes round
+    //            section's seed picks the lanes' ways (R1025: neighbours opposite) and each lane's speed (2.0,
+    //            2.5 or 3.0 m/s). A boat runs out of sight under the tunnel at either end, sinks there, comes round
     //            under the water and rises in the other tunnel.
     //   geysers  eight jets along the canal walk and its ramp, firing one after another every 0.55 s (the far
     //            end first, a wave running at the pawns), each once every 4 s: 0.6 s of bubbling, then 1 s of jet.
@@ -38,22 +38,34 @@ namespace ChessFight.Network
         public static double Spacing => Loop / BoatsPerLane;
         public static double WaterBetween => Spacing - BoatLength;
 
-        // The lanes for a section seed: the same on every PC. At least one lane runs each way.
+        // The lanes for a section seed: the same on every PC.
+        //
+        // R1025 (the 12-07 2 vs 2 test: "정원 코스에서 배 교차로가 확실히 나올 수 있게. 현재 교차가 안되는 상황으로 뽑히면
+        // 속도가 계속 일정해서 계속 안만남"): a pawn crosses from lane to lane, south to north, so each lane's boats must
+        // come alongside the next lane's. Two neighbouring lanes rolled the same way at the same speed kept their gap for
+        // the whole round - if their boats were not alongside at the start they never were - and the same way at another
+        // speed took up to 16 s to close it, longer than a boat stays in sight. Neighbouring lanes now always run opposite
+        // ways (the south lane's way from the seed, then turn about): the next boat comes alongside at least every
+        // Spacing / (2 x the slowest speed) = 6 s (NeighbourWait), and
+        // its deck overlaps the next one's by 2 m or more for 2 s of every such pass. The speeds and offsets are rolled as before.
         public static BoatLane[] RollBoatLanes(int sectionSeed)
         {
             var rng = new SeededRandom(SeededSchedule.Hash(sectionSeed, BoatSalt));
             var lanes = new BoatLane[Lanes];
+            int first = (rng.NextUInt() & 1u) == 0u ? 1 : -1;
             for (int i = 0; i < Lanes; i++)
             {
-                lanes[i].Dir = (rng.NextUInt() & 1u) == 0u ? 1 : -1;
+                lanes[i].Dir = (i & 1) == 0 ? first : -first;
                 lanes[i].Speed = Speeds[rng.Next(Speeds.Length)];
                 lanes[i].Offset = rng.Range(0.0, Spacing);
             }
-            bool allSame = true;
-            for (int i = 1; i < Lanes; i++) allSame &= lanes[i].Dir == lanes[0].Dir;
-            if (allSame) lanes[rng.Next(Lanes)].Dir *= -1;
             return lanes;
         }
+
+        // The longest a boat of one lane waits for a boat of the next lane to come level with it again (their middles side
+        // by side): the lanes run opposite ways, so they close at the two speeds together.
+        public static double NeighbourWait(BoatLane a, BoatLane b) =>
+            a.Dir == b.Dir ? (a.Speed == b.Speed ? double.PositiveInfinity : Spacing / Math.Abs(a.Speed - b.Speed)) : Spacing / (a.Speed + b.Speed);
 
         // Where boat `boat` of a lane is along it at `time` on the shared clock: -Loop/2 .. Loop/2 (the middle of
         // the reservoir is 0). The shared clock is Unix time in a match: kept in double all the way.

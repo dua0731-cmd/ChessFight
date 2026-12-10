@@ -19,6 +19,7 @@ namespace ChessFight.PawnRush
     //   .Devices.cs   pistons, gems, bridge coins, hammers, drawer face, roof drawers, wind, scales, rolls, door, board, arch
     //   .Guards.cs    the guards: laser glow and end dot, "!" pop, lock glow, muzzle flash, tracer, wall hit, reload steam
     //   .Landing.cs   the gold landing rims replaced (R1), gold glints (L7), the gems' inner glow (L8), cue lamp lights (L9)
+    //   .Vents.cs     R990: the grey-box's red and green signals off but the round door's (Q1), the vents' smoke (Q2)
     // Clips: Resources/RoyalVaultSfx (ArtSource/PawnRush/RoyalVaultModels/Sound: ElevenLabs takes, bake.py). Every source goes
     // through SectionSoundGate (heard only in the vault, times the effects volume). Off: Enabled.
     public sealed partial class RoyalVaultShow : MonoBehaviour
@@ -38,7 +39,9 @@ namespace ChessFight.PawnRush
             { "RvDrawerPunch", 0.75f }, { "RvHitWood", 0.947f }, { "RvRoofSlide", 0.573f }, { "RvRoofSlam", 0.873f },
             { "RvWindWarn", 0.629f }, { "RvWindBlow", 0.558f }, { "RvScaleClunk", 0.951f }, { "RvScaleCreak", 0.51f },
             { "RvRollWarn", 0.687f }, { "RvRollSink", 0.86f }, { "RvCoinRoll", 0.558f }, { "RvBarRoll", 0.558f },
-            { "RvDoorTick", 1f }, { "RvDoorOpen", 1f }, { "RvDoorShut", 0.801f }, { "RvTileWarn", 0.751f }, { "RvTileOpen", 1f },
+            { "RvDoorTick", 1f }, { "RvDoorOpen", 0.875f }, { "RvDoorShut", 0.841f },
+            { "RvDoorUnlock", 1f }, { "RvDoorClose", 1f }, { "RvDoorLock", 1f },   // R1003: Sound/door_sfx.py, at the old door's loudness
+            { "RvTileWarn", 0.751f }, { "RvTileOpen", 1f },
             { "RvTileClose", 1f }, { "RvExitChime", 0.613f }, { "RvRoomTone", 0.249f }, { "RvLantern", 0.402f },
         };
 
@@ -83,13 +86,15 @@ namespace ChessFight.PawnRush
             int devices = SetupDevices();
             int guards = SetupGuards();
             int landing = SetupLanding();
+            int quiet = QuietCues();
+            int vented = SetupVents();
             RoomTone();
             YardKit.HitGiven += OnHitGiven;
             CourseHitSound.Heard += OnHeard;
             KillVolume.Entered += OnFell;
             RollingSpawner.Hit += OnRollHit;
             ready = true;
-            Debug.Log($"[금고실 연출] 장치 {devices} · 경비병 {guards} · 착지 면 · 반짝임 · 보석 · 신호등 {landing}");
+            Debug.Log($"[금고실 연출] 장치 {devices} · 경비병 {guards} · 착지 면 · 반짝임 · 보석 · 신호등 {landing} · 끈 빨강/초록 신호 {quiet} · 환풍구 {vented}");
         }
 
         void OnDestroy()
@@ -112,6 +117,7 @@ namespace ChessFight.PawnRush
             bool live = !double.IsNaN(before) && step > 0 && step < LongestStep;
             if (live) Devices(before, now);
             Loops(now, live);
+            Vents(now);
             GuardsUpdate(now, live);
             if (double.IsNaN(before) || step > 0) before = now;
             Flashes();
@@ -122,6 +128,7 @@ namespace ChessFight.PawnRush
             if (!ready) return;
             GuardsLate();
             LandingLate();
+            DoorLate();
         }
 
         Vector3 At(double x, double y, double z) => frame.TransformPoint(new Vector3((float)x, (float)y, (float)z));

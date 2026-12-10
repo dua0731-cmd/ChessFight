@@ -37,8 +37,7 @@ namespace ChessFight.RagdollLab
             if (game == null) game = FindFirstObjectByType<LabGame>();
             if (game != null) game.NetTestMode = true;
             else sword = FindFirstObjectByType<SwordFightGame>();
-            // R125: the emote wheel (G) in the Pawn Rush and Queen of the Hill test scenes.
-            if (game != null && game.GetComponent<EmoteWheel>() == null) game.gameObject.AddComponent<EmoteWheel>();
+            // (R125's emote wheel on G is gone with the old pose emotes, R967: the emotes are Ctrl+1 .. here as in the game.)
         }
 
         void OnDestroy()

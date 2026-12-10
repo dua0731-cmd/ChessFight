@@ -123,7 +123,10 @@ namespace ChessFight.PawnRush
 
         static void Fire(AudioSource a, AudioClip clip, float weight, float volume, float pitch)
         {
-            if (clip == null || weight <= .01f) return;
+            // R1052 (the 12-09 build test: 3 - 9 "Can not play a disabled audio source" a PC after the garden's catch-up
+            // relief): a sound whose thing is switched off says nothing - the relief turns the sluice gates and the boats
+            // off (SectionRelief), and their sounds' clocks (GardenWaterworksSound, GardenReservoirSound) still call them.
+            if (clip == null || weight <= .01f || a == null || !a.isActiveAndEnabled) return;
             a.volume = weight;
             a.pitch = pitch;
             a.PlayOneShot(clip, volume);

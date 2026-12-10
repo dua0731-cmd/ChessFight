@@ -93,7 +93,39 @@ namespace ChessFight.PawnRush
             b.Trigger<KillVolume>("RV kill volume (pit)", V(F(R.HallX0), F(R.KillY0), F(R.KillZ0)), V(F(R.HallX1), F(R.KillY1), F(R.KillZ1)));
             b.Trigger<KillVolume>("RV kill volume (board)", V(F(R.BoardX0), F(R.BoardKillY0), F(R.BoardZ0)), V(F(R.BoardX1), F(R.BoardKillY1), F(R.BoardZ1)));
             b.Trigger<KillVolume>("RV kill volume (far below)", V(F(R.HallX0) - 20f, F(R.CatchY0), -10f), V(F(R.HallX1) + 20f, F(R.PitBottom), F(R.ExitZ) + 10f));
+            FallFloors(b);
         }
+
+        // What a fallen pawn lands on (R.FallFloorY): without it a body goes on through the coin floor's picture for the
+        // 1.5 s until it respawns. Unseen and never climbed. Under the board the hoard stands on the shaft's floor
+        // (section y -9): its coin bed, the stack of three safes in the middle and the ring of safes round it, to the
+        // numbers of ArtSource/PawnRush/RoyalVaultModels/rv_board_hoard_model.py (x, z from the board's middle).
+        const float HoardFloor = -9f, HoardBedTall = 1.2f;
+        static readonly Vector3 HoardStack = new Vector3(.2f, -.1f, 5f);   // x, z, top over the shaft floor
+        static readonly Vector3[] HoardRing =                              // x, z, the safe's size
+        {
+            new Vector3(-3.4f, -3.2f, 2f), new Vector3(3.3f, -3.3f, 1.9f), new Vector3(3.3f, 3.3f, 2f), new Vector3(-3.3f, 3.4f, 1.8f),
+            new Vector3(0f, -3.8f, 1.6f), new Vector3(3.9f, .1f, 1.5f), new Vector3(-3.8f, -.2f, 1.6f), new Vector3(.3f, 3.9f, 1.6f),
+        };
+
+        static void FallFloors(CourseBuilder b)
+        {
+            float low = F(R.KillY0), mid = F((R.BoardZ0 + R.BoardZ1) / 2);
+            FallSolid(b, "RV fall floor (pit)", V(F(R.HallX0), low, F(R.KillZ0)), V(F(R.HallX1), F(R.FallFloorY), F(R.KillZ1)));
+            FallSolid(b, "RV fall floor (board)", V(F(R.BoardX0), low, F(R.BoardZ0)), V(F(R.BoardX1), HoardFloor + HoardBedTall, F(R.BoardZ1)));
+            FallSolid(b, "RV fall floor (safe stack)", V(HoardStack.x - 1.15f, low, mid + HoardStack.y - .95f),
+                      V(HoardStack.x + 1.15f, HoardFloor + HoardStack.z, mid + HoardStack.y + .95f));
+            for (int i = 0; i < HoardRing.Length; i++)
+            {
+                var s = HoardRing[i];
+                float half = s.z * .45f;
+                FallSolid(b, "RV fall floor (safe " + (i + 1) + ")", V(s.x - half, low, mid + s.y - half),
+                          V(s.x + half, HoardFloor + s.z * 1.1f, mid + s.y + half));
+            }
+        }
+
+        static void FallSolid(CourseBuilder b, string name, Vector3 min, Vector3 max) =>
+            b.Trigger<NoClimbSurface>(name, min, max).GetComponent<BoxCollider>().isTrigger = false;
 
         // ------------------------------------------------------------------ the progress path
 
@@ -162,7 +194,7 @@ namespace ChessFight.PawnRush
             double rollZ = (R.RampRollHoleZ + R.RampRollDrainZ) / 2;
             float rollY = F(R.RollProfile(R.RampRollProfileZ, R.RampRollProfileY, rollZ));
             SpanOn(Root(b, "RV span ramp rolls", V(F((R.RampX0 + R.RampX1) / 2), rollY, F(rollZ))), F((R.RampX1 - R.RampX0) / 2), rollY);
-            SpanOn(Built(b, Names.VaultDoor), F(R.DoorOpeningRadius), F(R.Finale));
+            SpanOn(Root(b, "RV span vault door", V(0f, F(R.Finale), F(R.DoorZ))), F(R.DoorOpeningRadius), F(R.Finale));   // R1003: the leaf's root is on its hinge
         }
 
         static void SpanOn(Transform at, float reach, float floor)
@@ -224,10 +256,11 @@ namespace ChessFight.PawnRush
             BeatSign(at, R.BeatMintLanding, V(0f, terrace + 5.4f, mouth), 1f);
             BeatSign(at, R.BeatRamp, V(0f, terrace + 4.5f, mouth), 1f);
             RoyalVaultLook.Sign(at, "금화 비탈길: 큰 금화는 옆으로 · 금괴는 옆 줄로", V(0f, terrace + 3.6f, mouth), .7f);
-            RoyalVaultLook.Sign(at, "원형 금고문: 3 · 2 · 1 다음 열림", V(0f, door + 1.5f, wall), .7f);
-            BeatSign(at, R.BeatBalcony, V(0f, door + 2.1f, wall), .9f);
-            RoyalVaultLook.Sign(at, "체스 함정판: 빨갛게 깜빡이는 칸에서 비키기", V(0f, door + 2.9f, wall), .7f);
-            BeatSign(at, R.BeatBoard, V(0f, door + 3.5f, wall), .9f);
+            // R1003: the door's top 1.2 m higher - its four signs closer together under the wall's top.
+            RoyalVaultLook.Sign(at, "원형 금고문: 3 · 2 · 1 다음 열림", V(0f, door + 1.5f, wall), .6f);
+            BeatSign(at, R.BeatBalcony, V(0f, door + 1.95f, wall), .8f);
+            RoyalVaultLook.Sign(at, "체스 함정판: 빨갛게 깜빡이는 칸에서 비키기", V(0f, door + 2.4f, wall), .6f);
+            BeatSign(at, R.BeatBoard, V(0f, door + 2.85f, wall), .8f);
             BeatSign(at, R.BeatRunout, V(0f, finale + 4.4f, F(R.RunoutZ0) + 3f), 1f);
         }
 

@@ -18,6 +18,14 @@ namespace ChessFight.Network
     //    apart in its mode's totals: the boards read only those, this tab and the 도감 every match as before;
     //  - the totals are backed up on Steam (RankProgress) and come back from there on a new PC (RecordBook.Restore).
     //
+    // R1052 (the 12-09 build test: a room a player made played Pawn Rush, its manager left after a minute to make a fresh
+    // room, everyone followed and all nine got "탈주"; user 12-09 "커스텀 판은 탈주로 기록하지 말고 실제 랜덤 매칭이
+    // 아니니 따로 분류를 해"): a match in a room a player made (방 생성 · 방 번호로 참가, MatchRecord.Custom) is
+    //  - never held or written as "나감" - leaving it, everyone leaving it, the game closing in it leave nothing;
+    //  - written only at its end, and counted apart (CustomMode, CustomAll): the totals above (All, Mode), the 도감's
+    //    pieces, the 순위 boards and Steam's backup (RankProgress) stay random matchmaking's alone;
+    //  - told from the room's next match by its round (MatchRecord.Round, R1048: the room opens again with the same id).
+    //
     // Pure data and rules, no Unity: the Game side (MatchRecords in ChessFight.Game) arms a match, writes these and
     // keeps the encoded book in PlayerPrefs.
     public enum RecordResult : byte
@@ -69,7 +77,17 @@ namespace ChessFight.Network
         // a side or more), settled when it started. False for every record from before R745.
         public bool Ranked;
 
+        // R1052: the match was played in a room a player made, not one random matchmaking made (counted apart, never a
+        // "나감"); and which match of its room it was (room data "round": the room opens again with the same id, R1048).
+        // False and 0 for every record from before R1052.
+        public bool Custom;
+        public int Round;
+
         public bool CountsAsLoss => Result == RecordResult.Loss || Result == RecordResult.Left;
+
+        // The same match of the same room (a "나감" may give way to its end).
+        public bool SameMatch(MatchRecord other) =>
+            other != null && other.Match == Match && other.Mode == Mode && other.Round == Round;
     }
 
     // One mode's totals over every match ever written (the recent list keeps only the last RecordBook.Kept).
@@ -119,29 +137,36 @@ namespace ChessFight.Network
         // Newest first.
         public readonly List<MatchRecord> Recent = new List<MatchRecord>();
         readonly Dictionary<string, ModeTotals> modes = new Dictionary<string, ModeTotals>();
-        // Matches and wins by piece, both modes together (the 도감's "이 기물로 n판 m승").
+        // R1052: the matches of rooms players made, mode by mode - apart from everything else here.
+        readonly Dictionary<string, ModeTotals> customModes = new Dictionary<string, ModeTotals>();
+        // Matches and wins by piece, both modes together (the 도감's "이 기물로 n판 m승"; random matchmaking's only, R1052).
         public readonly int[] PieceGames = new int[ChessPieces.Count], PieceWins = new int[ChessPieces.Count];
 
-        // A mode's totals (empty when it has none).
+        // A mode's totals (empty when it has none): random matchmaking's matches (R1052).
         public ModeTotals Mode(string key) => key != null && modes.TryGetValue(key, out var t) ? t : new ModeTotals();
 
-        // Every mode together.
-        public ModeTotals All
+        // Every mode together (random matchmaking's, R1052).
+        public ModeTotals All => Sum(modes);
+
+        // R1052: the same of the matches in rooms players made.
+        public ModeTotals CustomMode(string key) => key != null && customModes.TryGetValue(key, out var t) ? t : new ModeTotals();
+        public ModeTotals CustomAll => Sum(customModes);
+
+        static ModeTotals Sum(Dictionary<string, ModeTotals> totals)
         {
-            get
-            {
-                var sum = new ModeTotals();
-                foreach (var t in modes.Values) t.AddTo(sum);
-                return sum;
-            }
+            var sum = new ModeTotals();
+            foreach (var t in totals.Values) t.AddTo(sum);
+            return sum;
         }
 
         // Writes one match. A match already written is not written again, except that a "나감" gives way to the
-        // match's real end (the player came back into it). Returns whether the book changed.
+        // match's real end (the player came back into it). R1052: a match of a room a player made is never a "나감".
+        // Returns whether the book changed.
         public bool Add(MatchRecord r)
         {
             if (r == null || string.IsNullOrEmpty(r.Mode) || r.Mode.IndexOf('|') >= 0 || r.Mode.IndexOf('\n') >= 0) return false;
-            int at = r.Match != 0 ? Recent.FindIndex(x => x.Match == r.Match && x.Mode == r.Mode) : -1;
+            if (r.Custom && r.Result == RecordResult.Left) return false;
+            int at = r.Match != 0 ? Recent.FindIndex(x => x.SameMatch(r)) : -1;
             if (at >= 0)
             {
                 if (Recent[at].Result != RecordResult.Left || r.Result == RecordResult.Left) return false;
@@ -161,8 +186,8 @@ namespace ChessFight.Network
         // changed.
         public bool Hold(MatchRecord left)
         {
-            if (left == null || left.Result != RecordResult.Left || left.Match == 0) return false;
-            int at = Recent.FindIndex(x => x.Match == left.Match && x.Mode == left.Mode);
+            if (left == null || left.Result != RecordResult.Left || left.Match == 0 || left.Custom) return false;   // R1052
+            int at = Recent.FindIndex(x => x.SameMatch(left));
             if (at < 0) return Add(left);
             if (Recent[at].Result != RecordResult.Left) return false;
             Count(Recent[at], -1);
@@ -199,7 +224,8 @@ namespace ChessFight.Network
 
         void Count(MatchRecord r, int sign)
         {
-            if (!modes.TryGetValue(r.Mode, out var t)) modes[r.Mode] = t = new ModeTotals();
+            var totals = r.Custom ? customModes : modes;   // R1052: a room a player made's match apart
+            if (!totals.TryGetValue(r.Mode, out var t)) totals[r.Mode] = t = new ModeTotals();
             t.Games += sign;
             if (sign > 0 && r.When > t.Last) t.Last = r.When;
             switch (r.Result)
@@ -218,7 +244,7 @@ namespace ChessFight.Network
                 if (sign > 0 && r.When > t.RankedLast) t.RankedLast = r.When;
             }
             int p = (int)r.Piece;
-            if (ChessPieces.IsValid(p))
+            if (ChessPieces.IsValid(p) && !r.Custom)
             {
                 PieceGames[p] += sign;
                 if (r.Result == RecordResult.Win) PieceWins[p] += sign;
@@ -246,17 +272,9 @@ namespace ChessFight.Network
         {
             var b = new StringBuilder(256 + Recent.Count * 64);
             b.Append(Version).Append('\n');
-            foreach (var pair in modes.OrderBy(m => m.Key, StringComparer.Ordinal))
-            {
-                var t = pair.Value;
-                b.Append("M|").Append(pair.Key).Append('|').Append(t.Games).Append('|').Append(t.Wins).Append('|').Append(t.Losses)
-                 .Append('|').Append(t.Left).Append('|').Append(t.Draws).Append('|').Append(t.BestFinish.ToString("0.###", Inv))
-                 .Append('|').Append(t.Firsts).Append('|').Append(t.NotFinished).Append('|').Append(t.Knockouts).Append('|').Append(t.Falls)
-                 .Append('|').Append(t.BestKnockouts).Append('|').Append(t.Last.ToString("0", Inv))
-                 // R745: the ranked matches among them, after everything an older build reads.
-                 .Append('|').Append(t.RankedGames).Append('|').Append(t.RankedWins).Append('|').Append(t.RankedDraws)
-                 .Append('|').Append(t.RankedLast.ToString("0", Inv)).Append('\n');
-            }
+            foreach (var pair in modes.OrderBy(m => m.Key, StringComparer.Ordinal)) AppendTotals(b, "M|", pair.Key, pair.Value);
+            // R1052: the rooms players made's totals, as the M lines (an older build skips a line it does not know).
+            foreach (var pair in customModes.OrderBy(m => m.Key, StringComparer.Ordinal)) AppendTotals(b, "C|", pair.Key, pair.Value);
             b.Append("P|").Append(string.Join(",", PieceGames)).Append('|').Append(string.Join(",", PieceWins)).Append('\n');
             // Oldest first, so decoding can add them in order.
             for (int i = Recent.Count - 1; i >= 0; i--)
@@ -267,9 +285,44 @@ namespace ChessFight.Network
                  .Append('|').Append(r.Place).Append('|').Append(r.FinishSeconds.ToString("0.###", Inv)).Append('|').Append(r.MetersLeft.ToString("0.#", Inv))
                  .Append('|').Append(r.CountsToWin ? 1 : 0).Append('|').Append(r.ScoreOurs).Append('|').Append(r.ScoreTheirs)
                  .Append('|').Append(r.Knockouts).Append('|').Append(r.Falls).Append('|').Append((int)r.End)
-                 .Append('|').Append(r.Detail != null ? r.Detail.Pack() : "").Append('|').Append(r.Ranked ? 1 : 0).Append('\n');
+                 .Append('|').Append(r.Detail != null ? r.Detail.Pack() : "").Append('|').Append(r.Ranked ? 1 : 0)
+                 // R1052: a room a player made's match and its round, after everything an older build reads.
+                 .Append('|').Append(r.Custom ? 1 : 0).Append('|').Append(r.Round.ToString(Inv)).Append('\n');
             }
             return b.ToString();
+        }
+
+        static void AppendTotals(StringBuilder b, string tag, string key, ModeTotals t)
+        {
+            b.Append(tag).Append(key).Append('|').Append(t.Games).Append('|').Append(t.Wins).Append('|').Append(t.Losses)
+             .Append('|').Append(t.Left).Append('|').Append(t.Draws).Append('|').Append(t.BestFinish.ToString("0.###", Inv))
+             .Append('|').Append(t.Firsts).Append('|').Append(t.NotFinished).Append('|').Append(t.Knockouts).Append('|').Append(t.Falls)
+             .Append('|').Append(t.BestKnockouts).Append('|').Append(t.Last.ToString("0", Inv))
+             // R745: the ranked matches among them, after everything an older build reads.
+             .Append('|').Append(t.RankedGames).Append('|').Append(t.RankedWins).Append('|').Append(t.RankedDraws)
+             .Append('|').Append(t.RankedLast.ToString("0", Inv)).Append('\n');
+        }
+
+        // A totals line (M, or R1052's C) read back; null when it does not read.
+        static ModeTotals ReadTotals(string[] f)
+        {
+            if (f.Length < 13 || string.IsNullOrEmpty(f[1])) return null;
+            var t = new ModeTotals();
+            if (!Int(f[2], out t.Games) || !Int(f[3], out t.Wins) || !Int(f[4], out t.Losses) || !Int(f[5], out t.Left) ||
+                !Int(f[6], out t.Draws) || !Num(f[7], out t.BestFinish) || !Int(f[8], out t.Firsts) || !Int(f[9], out t.NotFinished) ||
+                !Int(f[10], out t.Knockouts) || !Int(f[11], out t.Falls) || !Int(f[12], out t.BestKnockouts)) return null;
+            // R743: the newest match's time; a line from before it has none.
+            if (f.Length >= 14 && Num(f[13], out double last) && last > 0) t.Last = last;
+            // R745: the ranked matches among them; a line from before it has none, and numbers that do not
+            // hold together (more than the matches, more wins and draws than there are) count as none.
+            if (f.Length >= 18 && Int(f[14], out int ranked) && Int(f[15], out int rankedWins) && Int(f[16], out int rankedDraws) &&
+                Num(f[17], out double rankedLast) && ranked >= 0 && ranked <= t.Games && rankedWins >= 0 && rankedDraws >= 0 &&
+                rankedWins + rankedDraws <= ranked)
+            {
+                t.RankedGames = ranked; t.RankedWins = rankedWins; t.RankedDraws = rankedDraws;
+                t.RankedLast = Math.Max(0, rankedLast);
+            }
+            return t;
         }
 
         // A book from its text; an empty book for nothing, another version or text that is not one. A line that does not
@@ -288,23 +341,10 @@ namespace ChessFight.Network
                 switch (f[0])
                 {
                     case "M":
-                        if (f.Length < 13 || string.IsNullOrEmpty(f[1])) break;
-                        var t = new ModeTotals();
-                        if (!Int(f[2], out t.Games) || !Int(f[3], out t.Wins) || !Int(f[4], out t.Losses) || !Int(f[5], out t.Left) ||
-                            !Int(f[6], out t.Draws) || !Num(f[7], out t.BestFinish) || !Int(f[8], out t.Firsts) || !Int(f[9], out t.NotFinished) ||
-                            !Int(f[10], out t.Knockouts) || !Int(f[11], out t.Falls) || !Int(f[12], out t.BestKnockouts)) break;
-                        // R743: the newest match's time; a line from before it has none.
-                        if (f.Length >= 14 && Num(f[13], out double last) && last > 0) t.Last = last;
-                        // R745: the ranked matches among them; a line from before it has none, and numbers that do not
-                        // hold together (more than the matches, more wins and draws than there are) count as none.
-                        if (f.Length >= 18 && Int(f[14], out int ranked) && Int(f[15], out int rankedWins) && Int(f[16], out int rankedDraws) &&
-                            Num(f[17], out double rankedLast) && ranked >= 0 && ranked <= t.Games && rankedWins >= 0 && rankedDraws >= 0 &&
-                            rankedWins + rankedDraws <= ranked)
-                        {
-                            t.RankedGames = ranked; t.RankedWins = rankedWins; t.RankedDraws = rankedDraws;
-                            t.RankedLast = Math.Max(0, rankedLast);
-                        }
-                        book.modes[f[1]] = t;
+                    case "C":   // R1052: the rooms players made's totals
+                        var t = ReadTotals(f);
+                        if (t == null) break;
+                        (f[0] == "C" ? book.customModes : book.modes)[f[1]] = t;
                         break;
                     case "P":
                         if (f.Length < 3) break;
@@ -328,6 +368,14 @@ namespace ChessFight.Network
                         r.End = (SwordEnd)end;
                         if (f.Length >= 18) r.Detail = MatchDetail.Unpack(f[17]);   // R742; records before it have none
                         if (f.Length >= 19) r.Ranked = f[18] == "1";                // R745; records before it are not ranked
+                        // R1052: a room a player made's match and its round; records before it are random matchmaking's,
+                        // round 0. A "나감" there is none of this book's (none is ever written) and does not read.
+                        if (f.Length >= 21)
+                        {
+                            r.Custom = f[19] == "1";
+                            if (!Int(f[20], out r.Round) || r.Round < 0) r.Round = 0;
+                            if (r.Custom && r.Result == RecordResult.Left) break;
+                        }
                         records.Add(r);
                         break;
                 }

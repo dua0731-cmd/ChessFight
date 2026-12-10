@@ -134,7 +134,15 @@ namespace ChessFight.PawnRush
             }
         }
 
-        void Glint(Vector3 at, float size, float life, Color colour) => Emit(glints, at, Vector3.zero, size, life, colour);
+        // R990 (2) (the user 12-02, a picture of a glint on the gold trim: "그냥 빛 효과 다 지우고"): no star glints anywhere
+        // (the still gold's L7, the gems' facets L8, the arch, the scales' pans, a gem hit, the guards' "!" and wall hits) and
+        // no sparkles or warm pools on the landing tops (Landing.cs R1). True brings them all back.
+        static readonly bool Sparkles = false;
+
+        void Glint(Vector3 at, float size, float life, Color colour)
+        {
+            if (Sparkles) Emit(glints, at, Vector3.zero, size, life, colour);
+        }
 
         // A point light at `at` flaring to `intensity` and gone in `length` seconds (one of four, the oldest reused).
         void Flash(Vector3 at, Color colour, float intensity, float range, float length)
@@ -165,8 +173,8 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // A four-point star (the glints).
-        static Texture2D Star()
+        // A four-point star (the glints; RoyalVaultGoldFloor's twinkles too).
+        internal static Texture2D Star()
         {
             const int S = 64;
             var t = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Vault star" };

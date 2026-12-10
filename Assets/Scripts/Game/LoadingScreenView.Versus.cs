@@ -267,7 +267,9 @@ namespace ChessFight.Game
             if (me)
             {
                 s.FrameBox = RBox(versusBox, x - 8f, PanelTop - 8f, w + 16f, PanelTall + 16f);
-                s.Frame = new RSlant(PanelLean + 2f, Brass);
+                // leaning as far over its 16 px more height as the panel does over its own, so the brass shows one width
+                // down the slanted sides (PanelLean + 2 made them thinner than the top and bottom, and uneven)
+                s.Frame = new RSlant(PanelLean * (PanelTall + 16f) / PanelTall, Brass);
                 Fill(s.Frame);
                 s.Frame.Edge(3f, new Color(1f, .97f, .86f, .7f));
                 s.FrameBox.Add(s.Frame);

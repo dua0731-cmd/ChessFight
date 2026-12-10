@@ -1,0 +1,85 @@
+/* R862: the friend 1:1 chat (Game/FriendChatWindow.cs, FriendChatHud.uxml) and the friend lines it adds to the
+   lobby's friends card and the match chat (ChatBox). Not named after the UXML: Resources.Load<StyleSheet> of a name
+   a UXML shares returns the UXML's inline style sub-asset instead (VoiceHud). */
+
+/* ---------- the window ----------
+   R999 (12-04, "AI 티 안 나게"): a plain messenger panel - a neutral edge instead of the gold one, the friend's
+   head over a hairline, solid bubbles (no coloured side stripes, no second accent colour), one boxed input with
+   the send button inside it that lights gold while typing. Lines in a row from one side sit close together and
+   only the last of them carries the time. */
+.fc-screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.fc-window { display: none; position: absolute; top: 94px; right: 24px; width: 340px; padding: 0;   /* bottom: FriendChatWindow.BottomGap (R999) */
+             border-width: 0; border-radius: 8px; background-color: rgb(20, 16, 13); }   /* QA 15: solid (was 0.84) */   /* edge: GlassPlate.Edge (R999) */   /* the mode plate's fill (R999) */
+.fc-window.fc-beside { right: 436px; }   /* left of the 400-wide friends card (R999) */
+.fc-head { align-items: center; padding: 12px 10px 12px 14px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
+.fc-head > .avatar { width: 34px; height: 34px; }
+.fc-who { flex-basis: 0; min-width: 0; }
+.fc-name { font-size: 15px; -unity-font-style: bold; color: rgb(236, 228, 216); overflow: hidden; }
+.fc-state { font-size: 11px; color: rgb(140, 128, 112); overflow: hidden; }
+.fc-state-ingame { color: rgb(158, 196, 120); }
+.fc-close { margin-left: 8px; border-width: 0; border-radius: 3px; background-color: rgba(0, 0, 0, 0); color: rgb(170, 156, 138); font-size: 14px; }
+.fc-close:hover { background-color: rgba(255, 255, 255, 0.07); color: rgb(240, 232, 220); }
+.fc-lines { flex-grow: 1; justify-content: flex-end; overflow: hidden; padding: 8px 12px; }
+.fc-empty { font-size: 12px; color: rgb(120, 110, 98); -unity-text-align: middle-center; white-space: normal; margin-bottom: 150px; }
+
+/* one line: theirs on the left in a dark bubble, mine on the right in a warm one */
+.fc-line { flex-direction: column; align-items: flex-start; margin-top: 10px; flex-shrink: 0; }
+.fc-line-run { margin-top: 2px; }
+.fc-line-me { align-items: flex-end; }
+.fc-bubble { max-width: 80%; padding: 6px 10px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.07); }
+.fc-line-me .fc-bubble { background-color: rgba(176, 132, 62, 0.42); }
+.fc-text { font-size: 13px; color: rgb(236, 228, 216); white-space: normal; }
+.fc-time { font-size: 10px; color: rgb(110, 99, 86); margin: 3px 3px 0 3px; }
+.fc-size-0 .fc-text { font-size: 12px; }
+.fc-size-2 .fc-text { font-size: 16px; }
+
+/* the input: one box, the send button inside it */
+.fc-entry { flex-shrink: 0; height: 38px; margin: 0 12px; padding: 0 4px 0 8px; align-items: center; border-width: 1px; border-radius: 6px;
+            border-color: rgba(233, 198, 122, 0.28); background-color: rgba(0, 0, 0, 0.32); }
+.fc-entry.fc-entry-on { border-color: rgba(233, 198, 122, 0.85); }
+.fc-input { flex-grow: 1; height: 100%; justify-content: center; }
+.fc-field { margin: 0; height: 30px; }
+.fc-field .unity-text-field__input { padding: 2px 4px; border-width: 0; border-radius: 0; font-size: 13px;
+                                     background-color: rgba(0, 0, 0, 0); color: rgb(240, 232, 220); }
+.fc-placeholder { position: absolute; left: 5px; top: 0; bottom: 0; font-size: 13px; -unity-text-align: middle-left;
+                  color: rgb(110, 99, 86); }
+/* R999 (the user: "1:1도 같은 방향으로"): 보내기 wears the start buttons' plate (NetworkHudView.PlateButton), its words
+   bright gold on a child label, as 초대 in the friends card. */
+.fc-send { width: 58px; height: 28px; margin: 0 0 0 6px; padding: 0; justify-content: center; align-items: center;
+           border-width: 0; border-radius: 6px; background-color: rgba(0, 0, 0, 0); }
+.fc-send:hover, .fc-send:active { background-color: rgba(0, 0, 0, 0); }
+.fc-send .plate-btn-text { color: rgb(255, 228, 160); }
+.fc-send:hover .plate-btn-text { color: rgb(255, 244, 214); }
+.fc-foot { height: 22px; margin: 0 14px 4px 14px; align-items: center; }
+.fc-hint { font-size: 10px; color: rgb(120, 110, 98); }
+.fc-hint-error { color: rgb(240, 150, 140); -unity-font-style: bold; }
+
+/* ---------- the friends card: the 대화 button and its unread badge ---------- */
+/* R999 (the user: "대화랑 초대를 가운데 정렬로 맞춰주고 테두리를 방 생성 모드 선택이랑 같은 테두리로"): both row buttons
+   wear the start buttons' plate (GlassPlate.Button: dark glass, the dark-light-dark gold edge, lighter on hover),
+   put on in NetworkHudView.FriendRow and AddTalkButton; the words in the middle. */
+.fc-talk { width: 48px; height: 26px; min-height: 26px; justify-content: center; align-items: center; margin: 0 6px 0 0; padding: 0; border-width: 0; border-radius: 6px;
+           font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(232, 220, 200); background-color: rgba(0, 0, 0, 0); }
+.fc-talk:hover { color: rgb(255, 244, 222); background-color: rgba(0, 0, 0, 0); }
+.fc-talk-on { color: rgb(255, 233, 184); }
+.fc-talk .plate-btn-text { color: rgb(250, 242, 228); }
+.fc-talk:hover .plate-btn-text, .fc-talk-on .plate-btn-text { color: rgb(255, 250, 240); }
+.fc-badge { position: absolute; right: -5px; top: -6px; min-width: 14px; padding: 0 4px; border-radius: 7px; font-size: 9px; -unity-font-style: bold;
+            -unity-text-align: middle-center; color: rgb(255, 255, 255); background-color: rgb(222, 72, 72); }
+
+/* ---------- the match chat (ChatBox): a friend's line as it arrives ---------- */
+.chat-line-friend { border-color: rgb(120, 196, 255); }
+.chat-name-friend { color: rgb(160, 214, 255); }
+.chat-friend-tag { flex-shrink: 0; margin-right: 6px; padding: 0 4px; font-size: 10px; -unity-font-style: bold;
+                   color: rgb(20, 30, 44); background-color: rgb(160, 214, 255); }
+
+/* R1024 (chat unified with the friend chat): the 친구 channel in the chat box - its tab after 전체, its chip and input strip,
+   a line sent to a friend ("→ 이름"). Sky blue, as the friend's lines; .chat-match rules so they win over the cream defaults. */
+.chat-dot-friend { background-color: rgb(120, 196, 255); }
+.chat-chip-friend { color: rgb(160, 214, 255); }
+.chat-match .chat-dot-friend { background-color: rgb(120, 196, 255); }
+.chat-match .chat-line-friend { border-color: rgb(120, 196, 255); }
+.chat-match .chat-entry.chat-line-friend { border-color: rgb(120, 196, 255); }
+.chat-match .chat-chip-friend { color: rgb(160, 214, 255); background-color: rgba(120, 196, 255, 0.2); }
+.chat-match .chat-name-friend { color: rgb(160, 214, 255); }
+.chat-match .chat-text-friend { color: rgb(190, 226, 255); }

@@ -482,6 +482,161 @@ namespace ChessFight.PawnRush
 
         // "GC | cream stone" (as the FBX names it) -> Resources/PawnRushGardenConcept/Materials/GC_cream_stone.
         // R769: also GardenBirds' (its FBX is drawn with the same GC_ materials).
+        // 12-04: the island fountain's bell and streams share GC_fall_lower (PR_GardenFallLower) with the weirs, but not
+        // the weirs' nappe (_Brink / _NAPPE, which leaves out water at g 0 - the bell's top - and draws a weir's sheet):
+        // in Play they take PR_GardenFallFountain, the old PR_GardenFallLower values, so they look as they always did.
+        // In Play, not at the bake, so the baked prefab needs no rebake (run after AttachLods, whose far views carry the
+        // same names).
+        public static void FountainFall(Transform content)
+        {
+            var pivot = content != null ? content.Find("Concept dressing") : null;
+            var own = pivot != null ? Resources.Load<Material>("PR_GardenFallFountain") : null;
+            if (own == null) return;
+            foreach (var renderer in pivot.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.name.StartsWith("Fall fountain")) continue;
+                var slots = renderer.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                    if (slots[i] != null && slots[i].name.StartsWith("PR_GardenFallLower")) slots[i] = own;
+                renderer.sharedMaterials = slots;
+            }
+        }
+
+        // 12-04 (user's fourth picture, "it looks apart"): the flat run of each weir's and the spillway's fall over the
+        // crest, drawn by the fall shader, never matched the pool beside it (another shader, no swell, no reflections).
+        // In Play its triangles (the drawdown, vertex colour g 0) are copied into a strip in the pool's own material, so
+        // the pool runs on to the brink; the fall shader leaves the drawdown out there (_Brink) and draws the nappe from
+        // the brink down. Not baked: it runs on the baked dressing as the garden wakes (RoyalWaterGarden.Awake).
+        public static void CrestWater(Transform content)
+        {
+            var pivot = content != null ? content.Find("Concept dressing") : null;
+            if (pivot == null) return;
+            var pools = new List<Renderer>();
+            foreach (var r in pivot.GetComponentsInChildren<Renderer>(true))
+                if (r.name.StartsWith("Water ") && r is MeshRenderer) pools.Add(r);
+            foreach (var filter in pivot.GetComponentsInChildren<MeshFilter>(true))
+            {
+                string n = filter.name;
+                if (!(n.StartsWith("Fall weir") || n.StartsWith("Fall spillway")) || n.EndsWith("crest water")) continue;
+                var mesh = filter.sharedMesh;
+                if (mesh == null || !mesh.isReadable) continue;
+                var colors = mesh.colors;
+                var local = mesh.vertices;
+                if (colors.Length != local.Length) continue;
+                var t = filter.transform;
+                var tris = mesh.triangles;
+                var keep = new List<int>();
+                float lipTop = float.MinValue;
+                Vector3 centre = Vector3.zero;
+                for (int k = 0; k < tris.Length; k += 3)
+                {
+                    int a = tris[k], b = tris[k + 1], c = tris[k + 2];
+                    if (colors[a].g > .004f || colors[b].g > .004f || colors[c].g > .004f) continue;
+                    Vector3 wa = t.TransformPoint(local[a]), wb = t.TransformPoint(local[b]), wc = t.TransformPoint(local[c]);
+                    if (Mathf.Abs(Vector3.Cross(wb - wa, wc - wa).normalized.y) < .9f) continue;
+                    keep.Add(a); keep.Add(b); keep.Add(c);
+                    lipTop = Mathf.Max(lipTop, wa.y, wb.y, wc.y);
+                    centre += wa;
+                }
+                if (keep.Count == 0) continue;
+                centre /= keep.Count / 3;
+                // The pool it belongs to: the water sheet over the run whose surface is nearest above it.
+                Renderer pool = null;
+                foreach (var p in pools)
+                {
+                    var bb = p.bounds;
+                    if (centre.x < bb.min.x - 2f || centre.x > bb.max.x + 2f || centre.z < bb.min.z - 2f || centre.z > bb.max.z + 2f) continue;
+                    if (bb.max.y < lipTop - .05f || bb.max.y > lipTop + .3f) continue;
+                    if (pool == null || Mathf.Abs(bb.max.y - lipTop) < Mathf.Abs(pool.bounds.max.y - lipTop)) pool = p;
+                }
+                float surface = pool != null ? pool.bounds.max.y : lipTop + .01f;
+                var source = pool != null ? pool.sharedMaterial : Resources.Load<Material>("PR_GardenWater");
+                if (source == null) continue;
+                // Fifth picture ("split into edges and boxes"): flattened to the pool's height and swelling with it, the
+                // strip's brink edge rode the swell (up to about 10 cm up and down, 20 cm to and fro) over the still nappe.
+                // Now it keeps the drawdown's own shape - lifted only where it joins the pool, which water_tiers.py
+                // starts 1 cm under it, so at the brink it meets the nappe edge to edge - and its swell dies out towards
+                // the brink (UV1.x for _CREST_STRIP, 1 at the pool and 0 at the brink: the water is pinned there).
+                var material = CrestMaterial(source);
+                var map = new Dictionary<int, int>();
+                var world = new List<Vector3>();
+                var strip = new List<int>();
+                float brink = float.MaxValue;
+                foreach (int v in keep)
+                {
+                    if (!map.TryGetValue(v, out int i))
+                    {
+                        map[v] = i = world.Count;
+                        world.Add(t.TransformPoint(local[v]));
+                        brink = Mathf.Min(brink, world[i].y);
+                    }
+                    strip.Add(i);
+                }
+                float drop = Mathf.Max(lipTop - brink, 1e-4f);
+                var swell = new List<Vector2>();
+                Vector3 upstream = Vector3.zero, atBrink = Vector3.zero;
+                int ups = 0, brinks = 0;
+                foreach (var w in world)
+                {
+                    float along = Mathf.Clamp01((lipTop - w.y) / drop);   // 0 where it joins the pool, 1 at the brink
+                    swell.Add(new Vector2(1f - Mathf.SmoothStep(0f, 1f, along), 0f));
+                    if (along < .02f) { upstream += w; ups++; }
+                    if (along > .98f) { atBrink += w; brinks++; }
+                }
+                // Its pool edge reaches 20 cm in under the pool's own edge, in the pool's plane, so no crack opens
+                // between the two as they swell (their vertices lie apart along the join).
+                var back = Vector3.zero;
+                if (ups > 0 && brinks > 0)
+                {
+                    back = upstream / ups - atBrink / brinks;
+                    back.y = 0f;
+                    back = back.sqrMagnitude > 1e-6f ? back.normalized * .2f : Vector3.zero;
+                }
+                var verts = new List<Vector3>(world.Count);
+                for (int k = 0; k < world.Count; k++)
+                {
+                    var w = world[k];
+                    float along = Mathf.Clamp01((lipTop - w.y) / drop);
+                    w.y += (surface - lipTop) * (1f - along);
+                    if (along < .02f) w += back;
+                    verts.Add(t.InverseTransformPoint(w));
+                }
+                var crest = new Mesh { name = n + " crest water" };
+                crest.SetVertices(verts);
+                crest.SetUVs(1, swell);
+                crest.SetTriangles(strip, 0);
+                crest.RecalculateNormals();
+                // Face up whatever the copied winding was (the pool shader swells only what faces up).
+                var normals = crest.normals;
+                if (normals.Length > 0 && t.TransformDirection(normals[0]).y < 0)
+                {
+                    for (int k = 0; k < strip.Count; k += 3) (strip[k + 1], strip[k + 2]) = (strip[k + 2], strip[k + 1]);
+                    crest.SetTriangles(strip, 0);
+                    crest.RecalculateNormals();
+                }
+                crest.RecalculateBounds();
+                var go = new GameObject(n + " crest water");
+                go.transform.SetParent(t, false);
+                go.AddComponent<MeshFilter>().sharedMesh = crest;
+                var view = go.AddComponent<MeshRenderer>();
+                view.sharedMaterial = material;
+                view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        // The crest strips' material: a copy of their pool's, the same in every value, with the swell pinned at the brink
+        // (_CREST_STRIP). One copy per pool material, for as long as the game runs.
+        static readonly Dictionary<Material, Material> CrestMaterials = new Dictionary<Material, Material>();
+
+        static Material CrestMaterial(Material pool)
+        {
+            if (CrestMaterials.TryGetValue(pool, out var copy) && copy != null) return copy;
+            copy = new Material(pool) { name = pool.name + " (crest strip)" };
+            copy.EnableKeyword("_CREST_STRIP");
+            CrestMaterials[pool] = copy;
+            return copy;
+        }
+
         internal static Material ConceptMaterial(Material imported, Dictionary<string, Material> cache)
         {
             // R420: Unity imports "GC | cream stone" as "GC _ cream stone" (the | becomes _), so every run of characters

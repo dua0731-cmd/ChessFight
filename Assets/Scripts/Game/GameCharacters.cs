@@ -25,11 +25,11 @@ namespace ChessFight.Game
         /// <summary>The look: how much of the sky light fills the shade, the highlight, the sun's rim behind the piece,
         /// the reflections at the edges.</summary>
         public static float Ambient = .75f, Gloss = .3f, Rim = .9f, Reflection = .3f;
-        /// <summary>The body's colour as the Tripo-textured pieces had it (JY 11-24: "색감은 ... 위쪽처럼"): the cream taken
-        /// part of the way to grey (Desaturate) and toward a warm grey beige (Tint). Eyes, glints, blush, hands and feet
-        /// keep their own.</summary>
-        public static float Desaturate = .5f;
-        public static Color Tint = new Color(.9f, .83f, .75f);
+        /// <summary>The body's colour: how far to grey (Desaturate) and toward what (Tint; white: its own). Eyes, glints,
+        /// blush, hands and feet keep their own. 11-24 the Tripo-textured pieces' grey beige (.5, .9 .83 .75); JY 2026-12-02
+        /// (the rollback): the bright cream the pieces were painted, with the smooth shading and the gloss kept.</summary>
+        public static float Desaturate = 0f;
+        public static Color Tint = Color.white;
 
         const string ShaderName = "ChessFight/Character";
         static readonly int LookId = Shader.PropertyToID("_GfxCharacterLook"), OnId = Shader.PropertyToID("_GfxCharacter"),

@@ -1,0 +1,788 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="4185" viewBox="0 0 1300 4185"><defs><marker id="ah-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9150"/></marker><marker id="ah-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e07b16"/></marker><marker id="ah-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b8860b"/></marker><marker id="ah-grey" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a7065"/></marker><marker id="ah-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b2622"/></marker></defs><rect width="1300" height="4185" fill="#f7f2e8"/><text x="28.0" y="46.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="28" fill="#2b2622" text-anchor="start" font-weight="bold">대계단 현관홀 — 쉬운 길을 비트마다 (R1050 기획안)</text>
+<text x="28.0" y="78.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="15.5" fill="#2b2622" text-anchor="start" font-weight="normal">테마: 의전관이 손님을 맞는다. 지팡이를 &#x27;쿵&#x27; 하면 홀이 길을 연다 — 레드카펫이 굴러 내려오고, 램프지기가 샹들리에를</text>
+<text x="28.0" y="100.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="15.5" fill="#2b2622" text-anchor="start" font-weight="normal">올리고, 떠 있는 돌이 모이고, 시종이 병풍을 세우고, 기사가 의장대로 선다. 장치는 같은 박자로 돌고, 손님 길에만 닿지 않는다.</text>
+<text x="28.0" y="124.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" fill="#7a7065" text-anchor="start" font-weight="normal">점프 · 다이빙 · 박자 맞추기 없이 걷고 서 있기만 (점프대는 밟으면 저절로) · 코스를 돌던 사람은 그 자리에서 바로 · 체크포인트는 보통 판과 같음</text>
+<rect x="28.0" y="140.0" width="85.1" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="70.6" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">① 레드카펫</text>
+<path d="M116.1,154.0 L127.1,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="131.1" y="140.0" width="58.1" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="160.2" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">② 차양</text>
+<path d="M192.2,154.0 L203.2,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="207.2" y="140.0" width="140.7" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="277.6" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">③ 머리 위 샹들리에</text>
+<path d="M351.0,154.0 L362.0,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="366.0" y="140.0" width="92.7" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="412.3" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">④ 모인 돌길</text>
+<path d="M461.7,154.0 L472.7,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="476.7" y="140.0" width="117.0" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="535.2" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">⑤ 퐁 · 퐁 · 퐁</text>
+<path d="M596.6,154.0 L607.6,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="611.6" y="140.0" width="79.2" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="651.2" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">⑥ 금 병풍</text>
+<path d="M693.8,154.0 L704.8,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="708.8" y="140.0" width="113.7" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="765.7" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">⑦ 앉은 체스 말</text>
+<path d="M825.6,154.0 L836.6,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="840.6" y="140.0" width="92.7" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="886.9" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">⑧ 금빛 유리</text>
+<path d="M936.2,154.0 L947.2,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="951.2" y="140.0" width="71.6" height="28.0" rx="6" fill="#e6f2e6" stroke="#2f9150" stroke-width="1.2" opacity="1"/>
+<text x="987.1" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">⑨ 의장대</text>
+<path d="M1025.9,154.0 L1036.9,154.0" fill="none" stroke="#2f9150" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<rect x="1040.9" y="140.0" width="43.0" height="28.0" rx="6" fill="#efe6d2" stroke="#7a7065" stroke-width="1.2" opacity="1"/>
+<text x="1062.4" y="159.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="middle" font-weight="bold">출구</text>
+<text x="28.0" y="194.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">걷기만으로 약 1분 45초</tspan><tspan fill="#7a7065" font-weight="normal">  (보통 판 설계 예산 2분 37초 · 지금 쉬운 길도 같은 303 m를 걷는다)</tspan></text>
+<path d="M28.0,215.0 L54.0,215.0" fill="none" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="61.0" y="220.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="start" font-weight="normal">지금 어려운 것</text>
+<path d="M183.1,215.0 L209.1,215.0" fill="none" stroke="#2f9150" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="216.1" y="220.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="start" font-weight="normal">쉬운 판에서 가는 길</text>
+<path d="M372.8,215.0 L398.8,215.0" fill="none" stroke="#e07b16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="405.8" y="220.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="start" font-weight="normal">코스 중이던 사람이 넘어가는 길</text>
+<path d="M637.5,215.0 L663.5,215.0" fill="none" stroke="#b8860b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="670.5" y="220.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13.5" fill="#2b2622" text-anchor="start" font-weight="normal">쉬운 판에서 새로 나오는 것 · 돕는 사람</text>
+<rect x="20.0" y="232.0" width="1260.0" height="426.5" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="263.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">① 굴러떨어지는 대계단</text>
+<text x="276.3" y="263.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">석상 · 카펫 두루마리 (위에서 본 그림)</text>
+<rect x="36.0" y="276.0" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip19"><rect x="36" y="276" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip19)">
+<rect x="71.7" y="316.0" width="121.3" height="196.0" rx="0" fill="#efe6d2" stroke="none" stroke-width="1" opacity="1"/>
+<text x="92.2" y="503.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">포이어</text>
+<rect x="193.0" y="330.0" width="18.7" height="168.0" rx="0" fill="#bdb3a2" stroke="none" stroke-width="1" opacity="1"/>
+<text x="202.3" y="509.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">배수구</text>
+<rect x="211.7" y="339.3" width="354.7" height="149.3" rx="0" fill="#ece6da" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M221.0,488.7 L221.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M230.3,488.7 L230.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M239.7,488.7 L239.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M249.0,488.7 L249.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M258.3,488.7 L258.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M267.7,488.7 L267.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M277.0,488.7 L277.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M286.3,488.7 L286.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M295.7,488.7 L295.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M305.0,488.7 L305.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M314.3,488.7 L314.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M323.7,488.7 L323.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M333.0,488.7 L333.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M342.3,488.7 L342.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M351.7,488.7 L351.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M426.3,488.7 L426.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M435.7,488.7 L435.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M445.0,488.7 L445.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M454.3,488.7 L454.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M463.7,488.7 L463.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M473.0,488.7 L473.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M482.3,488.7 L482.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M491.7,488.7 L491.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M501.0,488.7 L501.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M510.3,488.7 L510.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M519.7,488.7 L519.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M529.0,488.7 L529.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M538.3,488.7 L538.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M547.7,488.7 L547.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M557.0,488.7 L557.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="389.0" y="503.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">중간 계단참</text>
+<path d="M211.7,451.3 L566.3,451.3" fill="none" stroke="#b9ad98" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="4 3"/>
+<path d="M211.7,414.0 L566.3,414.0" fill="none" stroke="#b9ad98" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="4 3"/>
+<path d="M211.7,376.7 L566.3,376.7" fill="none" stroke="#b9ad98" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="4 3"/>
+<ellipse cx="561.7" cy="470.0" rx="4.7" ry="14.9" fill="#4a4038" stroke="none" stroke-width="1" opacity="1"/>
+<ellipse cx="561.7" cy="432.7" rx="4.7" ry="14.9" fill="#4a4038" stroke="none" stroke-width="1" opacity="1"/>
+<ellipse cx="561.7" cy="395.3" rx="4.7" ry="14.9" fill="#4a4038" stroke="none" stroke-width="1" opacity="1"/>
+<ellipse cx="561.7" cy="358.0" rx="4.7" ry="14.9" fill="#4a4038" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="566.3" y="316.0" width="42.0" height="196.0" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<text x="587.8" y="328.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">계단참</text>
+<text x="370.3" y="326.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#7a7065" text-anchor="middle" font-weight="normal">← 아래 (y 0)          대계단 폭 16 m          위 (y 8) →</text>
+<rect x="348.9" y="462.5" width="24.3" height="14.9" rx="3" fill="#9c9488" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M340.5,470.0 L312.5,470.0" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<rect x="479.5" y="387.9" width="24.3" height="14.9" rx="3" fill="#9c9488" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M471.1,395.3 L443.1,395.3" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<rect x="419.8" y="430.3" width="31.7" height="4.7" rx="0" fill="#8c2f2f" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M415.1,432.7 L387.1,432.7" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<rect x="270.5" y="355.7" width="31.7" height="4.7" rx="0" fill="#8c2f2f" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M265.8,358.0 L237.8,358.0" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<circle cx="333.0" cy="425.2" r="5.1" fill="#ffffff" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<circle cx="463.7" cy="371.1" r="5.1" fill="#ffffff" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<path d="M458.1,371.1 L458.1,386.9" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="2 2"/>
+<text x="131.4" y="353.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">1.6 ~ 2.6초마다</text>
+<text x="131.4" y="372.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">네 레인 중 하나에서</text>
+<text x="131.4" y="392.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">석상 · 카펫이</text>
+<text x="131.4" y="412.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">굴러 내려옴</text>
+<text x="131.4" y="431.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal"></text>
+<text x="131.4" y="451.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">석상에 맞으면</text>
+<text x="131.4" y="470.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">아래로 10 m 넘어짐</text>
+</g>
+<rect x="44.0" y="283.0" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="298.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="276.0" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip20"><rect x="660" y="276" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip20)">
+<rect x="695.7" y="316.0" width="121.3" height="196.0" rx="0" fill="#efe6d2" stroke="none" stroke-width="1" opacity="1"/>
+<text x="716.2" y="503.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">포이어</text>
+<rect x="817.0" y="330.0" width="18.7" height="168.0" rx="0" fill="#bdb3a2" stroke="none" stroke-width="1" opacity="1"/>
+<text x="826.3" y="509.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">배수구</text>
+<rect x="835.7" y="339.3" width="354.7" height="149.3" rx="0" fill="#ece6da" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M845.0,488.7 L845.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M854.3,488.7 L854.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M863.7,488.7 L863.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M873.0,488.7 L873.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M882.3,488.7 L882.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M891.7,488.7 L891.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M901.0,488.7 L901.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M910.3,488.7 L910.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M919.7,488.7 L919.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M929.0,488.7 L929.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M938.3,488.7 L938.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M947.7,488.7 L947.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M957.0,488.7 L957.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M966.3,488.7 L966.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M975.7,488.7 L975.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1050.3,488.7 L1050.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1059.7,488.7 L1059.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1069.0,488.7 L1069.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1078.3,488.7 L1078.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1087.7,488.7 L1087.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1097.0,488.7 L1097.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1106.3,488.7 L1106.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1115.7,488.7 L1115.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1125.0,488.7 L1125.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1134.3,488.7 L1134.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1143.7,488.7 L1143.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1153.0,488.7 L1153.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1162.3,488.7 L1162.3,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1171.7,488.7 L1171.7,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M1181.0,488.7 L1181.0,339.3" fill="none" stroke="#d3cab8" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="1013.0" y="503.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">중간 계단참</text>
+<path d="M835.7,451.3 L1190.3,451.3" fill="none" stroke="#b9ad98" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="4 3"/>
+<path d="M835.7,414.0 L1190.3,414.0" fill="none" stroke="#b9ad98" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="4 3"/>
+<path d="M835.7,376.7 L1190.3,376.7" fill="none" stroke="#b9ad98" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="4 3"/>
+<ellipse cx="1185.7" cy="470.0" rx="4.7" ry="14.9" fill="#4a4038" stroke="none" stroke-width="1" opacity="1"/>
+<ellipse cx="1185.7" cy="432.7" rx="4.7" ry="14.9" fill="#4a4038" stroke="none" stroke-width="1" opacity="1"/>
+<ellipse cx="1185.7" cy="395.3" rx="4.7" ry="14.9" fill="#4a4038" stroke="none" stroke-width="1" opacity="1"/>
+<ellipse cx="1185.7" cy="358.0" rx="4.7" ry="14.9" fill="#4a4038" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="1190.3" y="316.0" width="42.0" height="196.0" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<text x="1211.8" y="328.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">계단참</text>
+<text x="994.3" y="326.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#7a7065" text-anchor="middle" font-weight="normal">← 아래 (y 0)          대계단 폭 16 m          위 (y 8) →</text>
+<rect x="835.7" y="376.7" width="364.0" height="74.7" rx="0" fill="#b3263a" stroke="none" stroke-width="1" opacity="0.9"/>
+<path d="M835.7,448.5 L1199.7,448.5" fill="none" stroke="#b8860b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M835.7,379.5 L1199.7,379.5" fill="none" stroke="#b8860b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="845.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M845.0,454.1 Q859.0,457.4 873.0,454.1" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="873.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M873.0,454.1 Q887.0,457.4 901.0,454.1" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="901.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="929.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M929.0,454.1 Q943.0,457.4 957.0,454.1" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="957.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M957.0,454.1 Q971.0,457.4 985.0,454.1" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="985.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1013.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M1013.0,454.1 Q1027.0,457.4 1041.0,454.1" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1041.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M1041.0,454.1 Q1055.0,457.4 1069.0,454.1" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1069.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1097.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M1097.0,454.1 Q1111.0,457.4 1125.0,454.1" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1125.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M1125.0,454.1 Q1139.0,457.4 1153.0,454.1" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1153.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1181.0" cy="454.1" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="845.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M845.0,373.9 Q859.0,370.6 873.0,373.9" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="873.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M873.0,373.9 Q887.0,370.6 901.0,373.9" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="901.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="929.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M929.0,373.9 Q943.0,370.6 957.0,373.9" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="957.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M957.0,373.9 Q971.0,370.6 985.0,373.9" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="985.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1013.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M1013.0,373.9 Q1027.0,370.6 1041.0,373.9" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1041.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M1041.0,373.9 Q1055.0,370.6 1069.0,373.9" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1069.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1097.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M1097.0,373.9 Q1111.0,370.6 1125.0,373.9" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1125.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M1125.0,373.9 Q1139.0,370.6 1153.0,373.9" fill="none" stroke="#8e1b2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1153.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1181.0" cy="373.9" r="3.0" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<rect x="972.9" y="462.5" width="24.3" height="14.9" rx="3" fill="#9c9488" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="1103.5" y="350.5" width="24.3" height="14.9" rx="3" fill="#9c9488" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M964.5,470.0 L936.5,470.0" fill="none" stroke="#7a7065" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-grey)"/>
+<path d="M1095.1,358.0 L1067.1,358.0" fill="none" stroke="#7a7065" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-grey)"/>
+<circle cx="929.0" cy="414.0" r="5.1" fill="#dff0e2" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<path d="M938.3,414.0 L1162.3,414.0" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-dark)"/>
+<circle cx="1211.8" cy="456.0" r="6.5" fill="#3d2f52" stroke="#b8860b" stroke-width="1.6" opacity="1"/>
+<path d="M1216.5,461.6 L1220.2,447.6" fill="none" stroke="#b8860b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="1211.8" y="443.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#b8860b" text-anchor="middle" font-weight="bold">의전관</text>
+<circle cx="1036.3" cy="356.1" r="5.1" fill="#fde4c8" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<path d="M1036.3,362.7 L1052.2,399.1" fill="none" stroke="#e07b16" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-orange)"/>
+<text x="755.4" y="353.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">가운데 두 레인에</text>
+<text x="755.4" y="372.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">레드카펫 + 벨벳 줄</text>
+<text x="755.4" y="392.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">굴림은 바깥</text>
+<text x="755.4" y="412.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">레인에서만</text>
+<text x="755.4" y="438.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#e07b16" text-anchor="middle" font-weight="normal">줄 기둥 사이 틈</text>
+<text x="755.4" y="457.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#e07b16" text-anchor="middle" font-weight="normal">(9 m마다)으로</text>
+<text x="755.4" y="477.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#e07b16" text-anchor="middle" font-weight="normal">카펫에 들어섬</text>
+</g>
+<rect x="668.0" y="283.0" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="298.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="558.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">의전관이 손님 길에 레드카펫을 굴려 깐다</tspan></text>
+<text x="38.0" y="578.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">의전관 — 굴러 내려오던 카펫 두루마리 하나가 가운데 두 레인에</tspan></text>
+<text x="38.0" y="599.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">펼쳐지고 양옆에 벨벳 줄 기둥이 섬. 석상 · 카펫은 계속 굴러오되</tspan></text>
+<text x="38.0" y="619.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">바깥 두 레인에서만 (지금의 굴림 규칙 그대로, 레인만 둘)</tspan></text>
+<text x="38.0" y="640.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">카펫을 따라 대계단을 걸어 오름 (52 m, 약 21초)</tspan></text>
+<text x="662.0" y="558.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">바깥 레인 → 줄 기둥 사이 틈으로 카펫에 들어섬 ·</tspan></text>
+<text x="662.0" y="578.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">막 맞아 넘어진 사람 → 일어나 카펫으로</tspan></text>
+<text x="662.0" y="599.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 꼭대기에서 커다란 두루마리가 굴러 내려오며 펼쳐짐</tspan></text>
+<text x="662.0" y="619.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">없애는 것  </tspan><tspan fill="#2b2622" font-weight="normal">없음 (지금 쉬운 길은 굴림을 끄기만 함)</tspan></text>
+<rect x="20.0" y="672.5" width="1260.0" height="426.5" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="703.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">② 중앙 계단참 샹들리에 비</text>
+<text x="320.8" y="703.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">위에서 본 그림</text>
+<rect x="36.0" y="716.5" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip21"><rect x="36" y="716.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip21)">
+<rect x="260.0" y="932.5" width="128.0" height="20.0" rx="0" fill="#ece6da" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<text x="324.0" y="946.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">대계단</text>
+<rect x="212.0" y="820.5" width="224.0" height="112.0" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="356.0" y="776.5" width="92.0" height="64.0" rx="0" fill="#d7ccb6" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="402.4" y="788.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#2b2622" text-anchor="middle" font-weight="normal">나선 발치 →</text>
+<rect x="308.0" y="828.5" width="32.0" height="32.0" rx="0" fill="#8b8378" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="324.0" y="847.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9" fill="#ffffff" text-anchor="middle" font-weight="normal">왕 석상</text>
+<circle cx="260.0" cy="892.5" r="36.0" fill="none" stroke="#c0392b" stroke-width="1.0" opacity="1" stroke-dasharray="3 2"/>
+<circle cx="260.0" cy="892.5" r="20.0" fill="#5a4a3c" stroke="none" stroke-width="1" opacity="0.45"/>
+<circle cx="376.0" cy="900.5" r="36.0" fill="none" stroke="#c0392b" stroke-width="1.0" opacity="1" stroke-dasharray="3 2"/>
+<circle cx="376.0" cy="900.5" r="20.0" fill="#5a4a3c" stroke="none" stroke-width="1" opacity="0.45"/>
+<circle cx="276.0" cy="840.5" r="36.0" fill="none" stroke="#c0392b" stroke-width="1.0" opacity="1" stroke-dasharray="3 2"/>
+<circle cx="276.0" cy="840.5" r="20.0" fill="#5a4a3c" stroke="none" stroke-width="1" opacity="0.45"/>
+<circle cx="396.0" cy="860.5" r="36.0" fill="none" stroke="#c0392b" stroke-width="1.0" opacity="1" stroke-dasharray="3 2"/>
+<circle cx="396.0" cy="860.5" r="20.0" fill="#5a4a3c" stroke="none" stroke-width="1" opacity="0.45"/>
+<circle cx="344.0" cy="908.5" r="4.4" fill="#ffffff" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<circle cx="384.0" cy="874.9" r="4.4" fill="#f6d5d0" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<path d="M388.0,870.1 L408.8,848.5" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<text x="164.0" y="792.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">0.7 ~ 1.4초마다</text>
+<text x="164.0" y="806.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">아무 데나 그림자</text>
+<text x="164.0" y="819.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">→ 샹들리에가 떨어져</text>
+<text x="164.0" y="833.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">넘어뜨림</text>
+<text x="164.0" y="884.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11" fill="#7a7065" text-anchor="middle" font-weight="normal">석상 뒤만 안전</text>
+</g>
+<rect x="44.0" y="723.5" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="739.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="716.5" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip22"><rect x="660" y="716.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip22)">
+<rect x="884.0" y="932.5" width="128.0" height="20.0" rx="0" fill="#ece6da" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<text x="948.0" y="946.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">대계단</text>
+<rect x="836.0" y="820.5" width="224.0" height="112.0" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="980.0" y="776.5" width="92.0" height="64.0" rx="0" fill="#d7ccb6" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="1026.4" y="788.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#2b2622" text-anchor="middle" font-weight="normal">나선 발치 →</text>
+<rect x="932.0" y="828.5" width="32.0" height="32.0" rx="0" fill="#8b8378" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="948.0" y="847.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9" fill="#ffffff" text-anchor="middle" font-weight="normal">왕 석상</text>
+<path d="M948.0,940.5 L948.0,908.5" fill="none" stroke="#b3263a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+<path d="M948.0,908.5 L1012.0,848.5" fill="none" stroke="#b3263a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+<path d="M1012.0,848.5 L1026.4,816.5" fill="none" stroke="#b3263a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+<circle cx="932.8" cy="940.5" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="963.2" cy="940.5" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="932.8" cy="908.5" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="963.2" cy="908.5" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="937.6" cy="897.4" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="958.4" cy="919.6" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="958.9" cy="877.4" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="979.7" cy="899.6" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="980.3" cy="857.4" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1001.1" cy="879.6" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1001.6" cy="837.4" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1022.4" cy="859.6" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="998.1" cy="842.3" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1025.9" cy="854.7" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1012.5" cy="810.3" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="1040.3" cy="822.7" r="2.4" fill="#b8860b" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="884.0" cy="892.5" r="36.0" fill="none" stroke="#7a7065" stroke-width="1.0" opacity="1" stroke-dasharray="3 2"/>
+<circle cx="884.0" cy="892.5" r="20.0" fill="#5a4a3c" stroke="none" stroke-width="1" opacity="0.25"/>
+<circle cx="896.0" cy="838.1" r="36.0" fill="none" stroke="#7a7065" stroke-width="1.0" opacity="1" stroke-dasharray="3 2"/>
+<circle cx="896.0" cy="838.1" r="20.0" fill="#5a4a3c" stroke="none" stroke-width="1" opacity="0.25"/>
+<circle cx="1042.4" cy="905.3" r="36.0" fill="none" stroke="#7a7065" stroke-width="1.0" opacity="1" stroke-dasharray="3 2"/>
+<circle cx="1042.4" cy="905.3" r="20.0" fill="#5a4a3c" stroke="none" stroke-width="1" opacity="0.25"/>
+<circle cx="948.0" cy="922.9" r="4.4" fill="#dff0e2" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<path d="M954.4,898.9 L1005.6,852.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-dark)"/>
+<circle cx="872.0" cy="868.5" r="4.4" fill="#fde4c8" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<path d="M877.6,870.1 L935.2,895.7" fill="none" stroke="#e07b16" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-orange)"/>
+<circle cx="920.8" cy="925.3" r="4.5" fill="#3d2f52" stroke="#b8860b" stroke-width="1.6" opacity="1"/>
+<path d="M924.0,929.1 L926.6,919.5" fill="none" stroke="#b8860b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="788.0" y="792.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">카펫 위에 차양(금 기둥</text>
+<text x="788.0" y="806.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">+ 진홍 천) — 샹들리에는</text>
+<text x="788.0" y="819.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">차양 밖에만 떨어짐</text>
+<text x="788.0" y="884.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11" fill="#e07b16" text-anchor="middle" font-weight="normal">아무 데서나 차양으로</text>
+</g>
+<rect x="668.0" y="723.5" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="739.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="998.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">카펫 위에 차양을 쳐서 손님을 모신다</tspan></text>
+<text x="38.0" y="1019.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">의전관과 시종 — 대계단 꼭대기에서 나선 발치까지 카펫이 이어지고,</tspan></text>
+<text x="38.0" y="1039.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">그 위에 금 기둥과 진홍 천 차양. 샹들리에는 그대로 쏟아지지만</tspan></text>
+<text x="38.0" y="1060.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">차양 밖에만 (왕 석상 받침을 비키는 지금 규칙에 차양을 더함)</tspan></text>
+<text x="38.0" y="1080.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">차양 아래 카펫을 따라 걸어 나선 발치로 (약 18 m)</tspan></text>
+<text x="662.0" y="998.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">계단참 어디서든 가장 가까운 차양 옆구리로 들어섬 ·</tspan></text>
+<text x="662.0" y="1019.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">막 넘어진 사람 → 일어나 차양으로</tspan></text>
+<text x="662.0" y="1039.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 금 기둥이 솟고 천이 펼쳐짐, 그 아래 그림자는 사라짐</tspan></text>
+<rect x="20.0" y="1113.0" width="1260.0" height="406.0" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="1144.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">③ 휘어 오르는 계단</text>
+<text x="246.0" y="1144.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">샹들리에 망치 2 (길을 가로로 자른 그림)</text>
+<rect x="36.0" y="1157.0" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip23"><rect x="36" y="1157.0" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip23)">
+<rect x="409.2" y="1336.5" width="51.9" height="56.5" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="461.1" y="1197.0" width="23.1" height="196.0" rx="0" fill="#c8bca8" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="472.6" y="1295.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">벽</text>
+<rect x="355.0" y="1214.3" width="9.2" height="178.7" rx="0" fill="#b0a593" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<rect x="355.0" y="1212.0" width="106.1" height="5.8" rx="0" fill="#2b2622" stroke="none" stroke-width="1" opacity="1"/>
+<text x="405.7" y="1203.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">검은 들보</text>
+<text x="242.0" y="1379.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 14 m 아래 홀 바닥</text>
+<text x="242.0" y="1363.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">(떨어지면 CP1)</text>
+<text x="435.1" y="1369.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">휘어 오르는 계단</text>
+<text x="435.1" y="1382.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">폭 4.5 m</text>
+<path d="M372.6,1290.2 L379.2,1295.2 L386.1,1299.6 L393.4,1303.4 L401.1,1306.6 L408.9,1309.1 L417.0,1310.9 L425.1,1311.9 L433.4,1312.3 L441.6,1311.9 L449.8,1310.9 L457.9,1309.1 L465.7,1306.6 L473.3,1303.4 L480.7,1299.6 L487.6,1295.2 L494.2,1290.2" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="3 2"/>
+<path d="M433.4,1217.8 L383.3,1297.9" fill="none" stroke="#7a7065" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="383.3" cy="1297.9" r="8.6" fill="#b8860b" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M433.4,1217.8 L433.4,1312.3" fill="none" stroke="#7a7065" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+<circle cx="433.4" cy="1312.3" r="8.6" fill="#b8860b" stroke="#2b2622" stroke-width="0.8" opacity="0.4"/>
+<polygon points="436.9,1336.5 448.3,1336.5 445.6,1329.8 439.6,1329.8" fill="#ffffff" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="442.6" cy="1326.6" r="3.6" fill="#ffffff" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<path d="M433.4,1328.4 Q408.0,1314.6 382.7,1365.3" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<text x="242.0" y="1257.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">샹들리에 망치 둘이 길을</text>
+<text x="242.0" y="1274.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">가로질러 휙 (2.7초마다)</text>
+<text x="242.0" y="1296.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">안쪽 난간 없음 → 떨어짐</text>
+</g>
+<rect x="44.0" y="1164.0" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="1179.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="1157.0" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip24"><rect x="660" y="1157.0" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip24)">
+<rect x="1033.2" y="1336.5" width="51.9" height="56.5" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="1085.1" y="1197.0" width="23.1" height="196.0" rx="0" fill="#c8bca8" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="1096.6" y="1295.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">벽</text>
+<rect x="979.0" y="1214.3" width="9.2" height="178.7" rx="0" fill="#b0a593" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<rect x="979.0" y="1212.0" width="106.1" height="5.8" rx="0" fill="#2b2622" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1029.7" y="1203.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">검은 들보</text>
+<text x="866.0" y="1379.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 14 m 아래 홀 바닥</text>
+<text x="866.0" y="1363.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">(떨어지면 CP1)</text>
+<text x="1059.1" y="1369.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">휘어 오르는 계단</text>
+<text x="1059.1" y="1382.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">폭 4.5 m</text>
+<path d="M1015.1,1268.1 L1019.7,1271.6 L1024.5,1274.7 L1029.6,1277.3 L1034.9,1279.5 L1040.4,1281.2 L1046.0,1282.5 L1051.7,1283.2 L1057.4,1283.5 L1063.1,1283.2 L1068.8,1282.5 L1074.4,1281.2 L1079.9,1279.5 L1085.2,1277.3 L1090.2,1274.7 L1095.1,1271.6 L1099.6,1268.1" fill="none" stroke="#b8860b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="3 2"/>
+<path d="M1057.4,1217.8 L1022.6,1273.5" fill="none" stroke="#7a7065" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="1022.6" cy="1273.5" r="8.6" fill="#b8860b" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M1057.4,1217.8 L1057.4,1283.5" fill="none" stroke="#7a7065" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+<circle cx="1057.4" cy="1283.5" r="8.6" fill="#b8860b" stroke="#2b2622" stroke-width="0.8" opacity="0.4"/>
+<path d="M1062.0,1286.9 L1062.0,1300.8" fill="none" stroke="#b8860b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-gold)"/>
+<rect x="1092.1" y="1256.1" width="6.6" height="21.6" rx="0" fill="#c9b8a6" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<circle cx="1095.4" cy="1253.4" r="2.8" fill="#c9b8a6" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="1124.3" y="1245.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#b8860b" text-anchor="middle" font-weight="bold">램프지기</text>
+<polygon points="1047.1,1336.5 1058.5,1336.5 1055.8,1329.8 1049.8,1329.8" fill="#dff0e2" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="1052.8" cy="1326.6" r="3.6" fill="#dff0e2" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<polygon points="1070.1,1336.5 1081.5,1336.5 1078.8,1329.8 1072.8,1329.8" fill="#fde4c8" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="1075.8" cy="1326.6" r="3.6" fill="#fde4c8" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<text x="866.0" y="1257.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">램프지기가 줄을 2.5 m</text>
+<text x="866.0" y="1274.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">감아 올림 — 머리 위로</text>
+<text x="866.0" y="1291.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">흔들리기만 함</text>
+<text x="1057.4" y="1319.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11" fill="#2f9150" text-anchor="middle" font-weight="normal">걷기만</text>
+</g>
+<rect x="668.0" y="1164.0" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="1179.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="1439.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">램프지기가 샹들리에를 머리 위로 감아 올린다</tspan></text>
+<text x="38.0" y="1459.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">램프지기 — 벽의 도르래로 줄을 2.5 m 감음. 망치는 같은 박자로</tspan></text>
+<text x="38.0" y="1480.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">흔들리지만 공이 폰 머리 위 1 m 넘게 지나감</tspan></text>
+<text x="38.0" y="1500.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">카펫이 깔린 곡선 계단을 걸어 오름 (약 37 m)</tspan></text>
+<text x="662.0" y="1439.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">계단 위 → 그대로 걸음 · 막 떨어진 사람 → CP1에서</tspan></text>
+<text x="662.0" y="1459.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">대계단 · 차양을 지나 다시 (쉬운 판)</tspan></text>
+<text x="662.0" y="1480.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 공이 한 번 흔들릴 때마다 조금씩 올라감</tspan></text>
+<rect x="20.0" y="1533.0" width="1260.0" height="426.5" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="1564.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">④ 떠 있는 돌</text>
+<text x="183.0" y="1564.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">돌 8개 (길을 펴서 옆에서 본 그림)</text>
+<rect x="36.0" y="1577.0" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip25"><rect x="36" y="1577.0" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip25)">
+<rect x="48.0" y="1773.0" width="63.4" height="40.0" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="79.7" y="1799.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">CP2</text>
+<rect x="581.9" y="1747.9" width="50.1" height="65.1" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="607.0" y="1799.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">북쪽 계단참</text>
+<text x="340.0" y="1808.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 홀 바닥까지 14 m</text>
+<polygon points="114.7,1773.0 158.1,1773.0 158.1,1780.5 114.7,1780.5" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="174.0,1769.4 217.4,1769.4 217.4,1776.9 174.0,1776.9" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M195.7,1760.2 L195.7,1751.9" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M195.7,1785.2 L195.7,1793.6" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<polygon points="233.2,1765.8 276.6,1765.8 276.6,1773.3 233.2,1773.3" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="292.4,1762.2 335.8,1762.2 335.8,1769.7 292.4,1769.7" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M314.1,1753.1 L314.1,1744.7" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M314.1,1778.1 L314.1,1786.4" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<polygon points="351.7,1758.7 395.1,1758.7 395.1,1766.2 351.7,1766.2" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="410.9,1755.1 454.3,1755.1 454.3,1762.6 410.9,1762.6" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M432.6,1745.9 L432.6,1737.6" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M432.6,1770.9 L432.6,1779.3" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<polygon points="470.1,1751.5 513.5,1751.5 513.5,1759.0 470.1,1759.0" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="529.4,1747.9 572.8,1747.9 572.8,1755.4 529.4,1755.4" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M551.1,1738.7 L551.1,1730.4" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M551.1,1763.8 L551.1,1772.1" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M151.5,1772.1 Q167.7,1753.5 184.0,1768.5" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M210.7,1768.5 Q227.0,1750.0 243.2,1765.0" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M269.9,1765.0 Q286.2,1746.4 302.5,1761.4" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<polygon points="308.4,1762.2 319.8,1762.2 317.1,1755.5 311.1,1755.5" fill="#ffffff" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="314.1" cy="1752.3" r="3.6" fill="#ffffff" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<text x="340.0" y="1716.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">돌 8개 (지름 2.6 m) 사이 틈 0.8 ~ 1.1 m를 점프 — 하나 걸러 0.45 m 출렁임</text>
+</g>
+<rect x="44.0" y="1584.0" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="1599.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="1577.0" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip26"><rect x="660" y="1577.0" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip26)">
+<rect x="672.0" y="1773.0" width="63.4" height="40.0" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="703.7" y="1799.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">CP2</text>
+<rect x="1205.9" y="1747.9" width="50.1" height="65.1" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="1231.0" y="1799.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">북쪽 계단참</text>
+<text x="964.0" y="1808.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 홀 바닥까지 14 m</text>
+<polygon points="738.7,1773.0 782.1,1773.0 782.1,1780.5 738.7,1780.5" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="779.6,1771.2 800.5,1771.2 800.5,1778.7 779.6,1778.7" fill="#e2c98f" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="798.0,1769.4 841.4,1769.4 841.4,1776.9 798.0,1776.9" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="838.9,1767.6 859.7,1767.6 859.7,1775.1 838.9,1775.1" fill="#e2c98f" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="857.2,1765.8 900.6,1765.8 900.6,1773.3 857.2,1773.3" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="898.1,1764.0 918.9,1764.0 918.9,1771.5 898.1,1771.5" fill="#e2c98f" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="916.4,1762.2 959.8,1762.2 959.8,1769.7 916.4,1769.7" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="957.3,1760.4 978.2,1760.4 978.2,1767.9 957.3,1767.9" fill="#e2c98f" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="975.7,1758.7 1019.1,1758.7 1019.1,1766.2 975.7,1766.2" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="1016.6,1756.9 1037.4,1756.9 1037.4,1764.4 1016.6,1764.4" fill="#e2c98f" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="1034.9,1755.1 1078.3,1755.1 1078.3,1762.6 1034.9,1762.6" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="1075.8,1753.3 1096.7,1753.3 1096.7,1760.8 1075.8,1760.8" fill="#e2c98f" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="1094.1,1751.5 1137.5,1751.5 1137.5,1759.0 1094.1,1759.0" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="1135.0,1749.7 1155.9,1749.7 1155.9,1757.2 1135.0,1757.2" fill="#e2c98f" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="1153.4,1747.9 1196.8,1747.9 1196.8,1755.4 1153.4,1755.4" fill="#c9c0b1" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M745.4,1762.9 L1199.3,1737.1" fill="none" stroke="#2f9150" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<circle cx="698.7" cy="1773.0" r="8.2" fill="#3d2f52" stroke="#b8860b" stroke-width="1.6" opacity="1"/>
+<path d="M704.5,1780.0 L709.2,1762.4" fill="none" stroke="#b8860b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="702.0" y="1739.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#b8860b" text-anchor="middle" font-weight="bold">쿵 쿵 쿵</text>
+<polygon points="991.7,1758.3 1003.1,1758.3 1000.4,1751.6 994.4,1751.6" fill="#fde4c8" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="997.4" cy="1748.4" r="3.6" fill="#fde4c8" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<text x="964.0" y="1716.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">출렁임이 멈추고 틈마다 작은 돌이 떠올라 끼워짐 — 한 칸 0.1 m씩 오르는 돌길</text>
+<text x="1032.4" y="1789.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#e07b16" text-anchor="middle" font-weight="normal">돌 위에 있던 사람은 그대로 실려 자리 잡음</text>
+</g>
+<rect x="668.0" y="1584.0" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="1599.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="1859.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">의전관의 지팡이에 떠 있는 돌들이 모여 돌길이 된다</tspan></text>
+<text x="38.0" y="1879.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">의전관 — 지팡이로 바닥을 세 번 &#x27;쿵&#x27;. 출렁이던 돌이 멈추고, 아래에서</tspan></text>
+<text x="38.0" y="1900.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">작은 돌 7개가 떠올라 틈마다 끼워짐: 한 칸 0.1 m씩 오르는 돌길</tspan></text>
+<text x="38.0" y="1920.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">(난간 없음, 폭 2.6 m — 지금 나선 계단과 같음)</tspan></text>
+<text x="38.0" y="1941.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">돌길을 걸어 북쪽 계단참으로 (약 25 m)</tspan></text>
+<text x="662.0" y="1859.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">돌 위 → 돌째로 천천히 제자리에 실려 감 ·</tspan></text>
+<text x="662.0" y="1879.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">뛰던 중 → 모인 돌 위에 내려앉음 · 떨어진 사람 → CP2에서</tspan></text>
+<text x="662.0" y="1900.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 출렁임이 잦아들고 작은 돌이 아래에서 떠오름</tspan></text>
+<text x="662.0" y="1920.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">없애는 것  </tspan><tspan fill="#2b2622" font-weight="normal">지금 쉬운 길의 대리석 덱 (돌 위에 얹은 다리)</tspan></text>
+<rect x="20.0" y="1973.5" width="1260.0" height="406.0" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="2004.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">⑤ 점프대와 다이빙 틈</text>
+<text x="267.0" y="2004.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">북쪽 계단참 → CP4 (길을 펴서 옆에서 본 그림)</text>
+<rect x="36.0" y="2017.5" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip27"><rect x="36" y="2017.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip27)">
+<rect x="48.0" y="2221.8" width="108.5" height="31.7" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="101.4" y="2243.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">북쪽 계단참 CP3</text>
+<rect x="311.6" y="2180.1" width="50.1" height="73.4" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="336.7" y="2241.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">착지대 1</text>
+<rect x="416.8" y="2180.1" width="50.1" height="73.4" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="441.8" y="2241.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">착지대 2</text>
+<rect x="523.5" y="2180.1" width="50.1" height="73.4" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="548.6" y="2241.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">CP4</text>
+<rect x="573.6" y="2180.1" width="58.4" height="73.4" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<text x="603.6" y="2203.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">바람 길 →</text>
+<rect x="114.7" y="2218.8" width="30.0" height="3.0" rx="0" fill="#9aa5b1" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<path d="M129.8,2216.8 Q231.5,2145.0 333.3,2178.4" fill="none" stroke="#7a7065" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="4 3" marker-end="url(#ah-grey)"/>
+<text x="229.9" y="2120.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11" fill="#7a7065" text-anchor="middle" font-weight="normal">점프대 → 착지대 1 (11.8 m, 저절로)</text>
+<path d="M355.0,2176.7 Q389.2,2160.1 423.4,2178.4" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M460.1,2176.7 Q495.2,2160.1 530.2,2178.4" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<text x="445.1" y="2195.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#c0392b" text-anchor="middle" font-weight="normal">3.0 ~ 3.8 m</text>
+<text x="445.1" y="2136.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="bold">질주 점프 + 다이빙</text>
+<path d="M390.1,2186.8 L390.1,2243.5" fill="none" stroke="#c0392b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="3 2" marker-end="url(#ah-red)"/>
+<text x="370.0" y="2248.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#c0392b" text-anchor="middle" font-weight="normal">모자라면 CP3</text>
+</g>
+<rect x="44.0" y="2024.5" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="2040.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="2017.5" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip28"><rect x="660" y="2017.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip28)">
+<rect x="672.0" y="2221.8" width="108.5" height="31.7" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="725.4" y="2243.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">북쪽 계단참 CP3</text>
+<rect x="935.6" y="2180.1" width="50.1" height="73.4" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="960.7" y="2241.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">착지대 1</text>
+<rect x="1040.8" y="2180.1" width="50.1" height="73.4" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="1065.8" y="2241.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">착지대 2</text>
+<rect x="1147.5" y="2180.1" width="50.1" height="73.4" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="1172.6" y="2241.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">CP4</text>
+<rect x="1197.6" y="2180.1" width="58.4" height="73.4" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<text x="1227.6" y="2203.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">바람 길 →</text>
+<rect x="738.7" y="2218.8" width="30.0" height="3.0" rx="0" fill="#b8860b" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="945.6" y="2177.1" width="30.0" height="3.0" rx="0" fill="#b8860b" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="1050.8" y="2177.1" width="30.0" height="3.0" rx="0" fill="#b8860b" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<path d="M753.8,2216.8 Q857.2,2142.5 960.7,2175.9" fill="none" stroke="#2f9150" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<path d="M960.7,2175.1 Q1013.2,2155.1 1065.8,2175.9" fill="none" stroke="#2f9150" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<path d="M1065.8,2175.1 Q1119.2,2155.1 1172.6,2178.4" fill="none" stroke="#2f9150" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<text x="972.3" y="2120.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">착지대마다 금 점프대가 솟음 — 퐁 · 퐁 · 퐁, 다음 착지대 한가운데로</text>
+<polygon points="704.7,2221.8 716.1,2221.8 713.4,2215.0 707.4,2215.0" fill="#dff0e2" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="710.4" cy="2211.9" r="3.6" fill="#dff0e2" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<path d="M720.4,2213.5 L740.4,2213.5" fill="none" stroke="#2f9150" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<polygon points="1021.7,2180.1 1033.1,2180.1 1030.4,2173.3 1024.4,2173.3" fill="#fde4c8" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="1027.4" cy="2170.2" r="3.6" fill="#fde4c8" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<path d="M1035.7,2171.7 L1054.1,2171.7" fill="none" stroke="#e07b16" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-orange)"/>
+<text x="974.0" y="2203.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#e07b16" text-anchor="middle" font-weight="normal">착지대에 서 있던 사람 → 점프대로 한 걸음</text>
+</g>
+<rect x="668.0" y="2024.5" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="2040.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="2299.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">착지대마다 점프대가 솟아 다음 착지대 한가운데로 던져 준다</tspan></text>
+<text x="38.0" y="2320.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">의전관 — 지금 있는 02 점프대와 같은 금 점프대가 착지대 1 · 2의</tspan></text>
+<text x="38.0" y="2340.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">가운데에 솟음. 밟으면 저절로 &#x27;퐁&#x27; (다이빙 · 질주 없이)</tspan></text>
+<text x="38.0" y="2361.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">점프대에 올라서기만 — 퐁 · 퐁 · 퐁, 세 번이면 CP4</tspan></text>
+<text x="662.0" y="2299.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">착지대에 서 있던 사람 → 가운데 점프대로 한 걸음 ·</tspan></text>
+<text x="662.0" y="2320.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">날던 중 → 그대로 착지 · 떨어진 사람 → CP3에서</tspan></text>
+<text x="662.0" y="2340.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 착지대 가운데 판이 금빛으로 빛나며 솟음</tspan></text>
+<text x="662.0" y="2361.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">없애는 것  </tspan><tspan fill="#2b2622" font-weight="normal">지금 쉬운 길의 경사로와 다이빙 틈 덱 두 장</tspan></text>
+<rect x="20.0" y="2393.5" width="1260.0" height="406.0" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="2424.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">⑥ 바람 길</text>
+<text x="150.3" y="2424.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">바람 구멍 2 (길을 가로로 자른 그림)</text>
+<rect x="36.0" y="2437.5" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip29"><rect x="36" y="2437.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip29)">
+<rect x="299.7" y="2613.1" width="60.4" height="12.1" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="329.9" y="2639.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#2b2622" text-anchor="middle" font-weight="normal">바람 길 폭 3 m</text>
+<rect x="277.6" y="2580.9" width="16.1" height="92.6" rx="0" fill="#b0a593" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<rect x="271.5" y="2560.7" width="28.2" height="20.1" rx="0" fill="#7f8a96" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="285.6" y="2550.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#2b2622" text-anchor="middle" font-weight="normal">바람 구멍</text>
+<text x="229.2" y="2665.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 홀 바닥</text>
+<text x="402.4" y="2665.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 홀 바닥</text>
+<path d="M303.8,2601.0 L414.5,2601.0" fill="none" stroke="#5d8fb3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-dark)"/>
+<path d="M303.8,2586.9 L422.6,2586.9" fill="none" stroke="#5d8fb3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-dark)"/>
+<path d="M303.8,2572.8 L430.6,2572.8" fill="none" stroke="#5d8fb3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-dark)"/>
+<polygon points="376.6,2613.1 388.0,2613.1 385.3,2606.3 379.3,2606.3" fill="#f6d5d0" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="382.3" cy="2603.2" r="3.6" fill="#f6d5d0" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<path d="M386.3,2605.0 Q414.5,2592.9 442.7,2693.6" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<text x="523.3" y="2540.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">안쪽 기둥에서 바깥으로</text>
+<text x="523.3" y="2556.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">3.5 m/s로 불어</text>
+<text x="523.3" y="2572.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">난간 없이 밀려 떨어짐</text>
+</g>
+<rect x="44.0" y="2444.5" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="2460.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="2437.5" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip30"><rect x="660" y="2437.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip30)">
+<rect x="923.7" y="2613.1" width="60.4" height="12.1" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="953.9" y="2639.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#2b2622" text-anchor="middle" font-weight="normal">바람 길 폭 3 m</text>
+<rect x="901.6" y="2580.9" width="16.1" height="92.6" rx="0" fill="#b0a593" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<rect x="895.5" y="2560.7" width="28.2" height="20.1" rx="0" fill="#7f8a96" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="909.6" y="2550.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#2b2622" text-anchor="middle" font-weight="normal">바람 구멍</text>
+<text x="853.2" y="2665.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 홀 바닥</text>
+<text x="1026.4" y="2665.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 홀 바닥</text>
+<path d="M925.7,2601.0 L932.8,2601.0" fill="none" stroke="#5d8fb3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M925.7,2586.9 L932.8,2586.9" fill="none" stroke="#5d8fb3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M925.7,2572.8 L932.8,2572.8" fill="none" stroke="#5d8fb3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<rect x="933.8" y="2556.7" width="6.0" height="56.4" rx="0" fill="#b8860b" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M939.8,2607.0 L945.9,2602.0" fill="none" stroke="#8e1b2c" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M939.8,2594.6 L945.9,2589.5" fill="none" stroke="#8e1b2c" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M939.8,2582.1 L945.9,2577.0" fill="none" stroke="#8e1b2c" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M939.8,2569.6 L945.9,2564.6" fill="none" stroke="#8e1b2c" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="800.9" y="2572.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11" fill="#b8860b" text-anchor="middle" font-weight="bold">금 병풍 →</text>
+<rect x="949.3" y="2583.2" width="9.2" height="29.8" rx="0" fill="#c9b8a6" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<circle cx="953.9" cy="2579.4" r="3.8" fill="#c9b8a6" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="968.4,2613.1 979.8,2613.1 977.1,2606.3 971.1,2606.3" fill="#dff0e2" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="974.1" cy="2603.2" r="3.6" fill="#dff0e2" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<path d="M982.1,2603.0 L1002.3,2603.0" fill="none" stroke="#2f9150" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="1147.3" y="2540.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">시종이 바람 구멍 앞에</text>
+<text x="1147.3" y="2556.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">금 병풍을 세움 — 바람은</text>
+<text x="1147.3" y="2572.8" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">그대로 불고 병풍이 받음</text>
+<text x="1147.3" y="2601.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11" fill="#2f9150" text-anchor="middle" font-weight="normal">길을 따라 걷기만</text>
+</g>
+<rect x="668.0" y="2444.5" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="2460.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="2719.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">시종이 바람 구멍 앞에 금 병풍을 세워 손님을 가려 준다</tspan></text>
+<text x="38.0" y="2740.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">시종 둘 — 바람 구멍마다 금 병풍(진홍 수) 하나. 바람은 그대로</tspan></text>
+<text x="38.0" y="2760.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">불고 병풍 천이 펄럭임. 길 폭 3 m 중 0.3 m를 병풍이 차지</tspan></text>
+<text x="38.0" y="2781.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">바람 길을 걸어 지나감 (약 17 m)</tspan></text>
+<text x="662.0" y="2719.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">바람 길 위 → 그대로 걸음 (병풍이 바로 생김) ·</tspan></text>
+<text x="662.0" y="2740.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">떨어진 사람 → CP4에서</tspan></text>
+<text x="662.0" y="2760.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 시종이 접힌 병풍을 들고 와 펼침</tspan></text>
+<rect x="20.0" y="2813.5" width="1260.0" height="406.0" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="2844.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">⑦ 떨어지는 체스 말</text>
+<text x="246.0" y="2844.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">마지막 계단 (길을 가로로 자른 그림)</text>
+<rect x="36.0" y="2857.5" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip31"><rect x="36" y="2857.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip31)">
+<rect x="67.3" y="3025.3" width="170.4" height="136.3" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="152.5" y="3090.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">왕실 단 (지름 16 m)</text>
+<rect x="241.1" y="3033.8" width="59.7" height="8.5" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="271.0" y="3056.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">마지막 계단 3.5 m</text>
+<text x="365.6" y="3086.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 홀 바닥</text>
+<polygon points="250.5,3033.8 291.4,3033.8 282.9,3021.9 278.6,2989.5 263.3,2989.5 259.0,3021.9" fill="#2f2a26" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<circle cx="271.0" cy="2981.0" r="9.4" fill="#2f2a26" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<circle cx="271.0" cy="3032.1" r="85.2" fill="none" stroke="#c0392b" stroke-width="1.2" opacity="1" stroke-dasharray="4 3"/>
+<path d="M271.0,2899.2 L271.0,2964.0" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<polygon points="286.6,3033.8 298.0,3033.8 295.3,3027.1 289.3,3027.1" fill="#f6d5d0" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="292.3" cy="3023.9" r="3.6" fill="#f6d5d0" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<path d="M295.7,3025.3 Q326.4,3011.7 357.0,3083.3" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<text x="493.4" y="2929.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">체스 말 둘이 번갈아</text>
+<text x="493.4" y="2946.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">계단에 쿵 — 반지름 5 m</text>
+<text x="493.4" y="2964.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">충격에 밖으로 튕김</text>
+</g>
+<rect x="44.0" y="2864.5" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="2880.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="2857.5" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip32"><rect x="660" y="2857.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip32)">
+<rect x="691.3" y="3025.3" width="170.4" height="136.3" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="776.5" y="3090.1" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#2b2622" text-anchor="middle" font-weight="normal">왕실 단 (지름 16 m)</text>
+<rect x="865.1" y="3033.8" width="59.7" height="8.5" rx="0" fill="#d9cfbd" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="895.0" y="3056.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">마지막 계단 3.5 m</text>
+<text x="989.6" y="3086.7" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#7a7065" text-anchor="middle" font-weight="normal">↓ 홀 바닥</text>
+<polygon points="890.7,3033.8 931.6,3033.8 923.1,3021.9 918.8,2989.5 903.5,2989.5 899.2,3021.9" fill="#2f2a26" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<circle cx="911.2" cy="2981.0" r="9.4" fill="#2f2a26" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M911.2,2897.5 L911.2,2969.1" fill="none" stroke="#7a7065" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="2 1"/>
+<text x="933.3" y="2933.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#7a7065" text-anchor="start" font-weight="normal">쇠사슬</text>
+<polygon points="871.4,3033.8 882.8,3033.8 880.1,3027.1 874.1,3027.1" fill="#dff0e2" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="877.1" cy="3023.9" r="3.6" fill="#dff0e2" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<path d="M866.9,3023.6 L866.9,2998.1" fill="none" stroke="#2f9150" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<text x="1117.4" y="2929.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">말이 쇠사슬에 매달려 천천히</text>
+<text x="1117.4" y="2946.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">내려와 계단 바깥쪽 절반에</text>
+<text x="1117.4" y="2964.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">사뿐히 앉음 (충격 없음)</text>
+<text x="776.5" y="2984.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11" fill="#2f9150" text-anchor="middle" font-weight="normal">안쪽 절반으로 비켜 걸음 →</text>
+</g>
+<rect x="668.0" y="2864.5" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="2880.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="3139.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">체스 말을 쇠사슬로 천천히 내려 계단 바깥쪽에 앉힌다</tspan></text>
+<text x="38.0" y="3160.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">램프지기 — 말 둘이 같은 박자로 오르내리되 쇠사슬에 매달려</tspan></text>
+<text x="38.0" y="3180.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">천천히, 계단 바깥쪽 절반에 사뿐히 앉음 (충격파 없음)</tspan></text>
+<text x="38.0" y="3201.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">말이 앉아 있으면 안쪽 절반으로 비켜 걸음 (폭 1.7 m 남음)</tspan></text>
+<text x="662.0" y="3139.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">계단 위 → 그대로 걸음 · 떨어진 사람 → CP5에서</tspan></text>
+<text x="662.0" y="3160.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 천장에서 쇠사슬이 내려와 말에 걸림</tspan></text>
+<rect x="20.0" y="3233.5" width="1260.0" height="406.0" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="3264.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">⑧ 유리 징검다리</text>
+<text x="213.3" y="3264.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">왕실 단 → 발코니 (위에서 본 그림)</text>
+<rect x="36.0" y="3277.5" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip33"><rect x="36" y="3277.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip33)">
+<rect x="62.0" y="3317.5" width="90.5" height="196.0" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="107.2" y="3498.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">왕실 단 CP6</text>
+<rect x="552.0" y="3317.5" width="66.0" height="196.0" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="585.9" y="3498.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">발코니</text>
+<text x="352.2" y="3332.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#7a7065" text-anchor="middle" font-weight="normal">아래는 낙사 (CP6으로)</text>
+<rect x="167.6" y="3426.8" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="167.6" y="3370.3" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M171.3,3400.4 L197.7,3374.0" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M171.3,3374.0 L197.7,3400.4" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<rect x="221.3" y="3426.8" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M225.0,3430.6 L251.4,3457.0" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M225.0,3457.0 L251.4,3430.6" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<rect x="221.3" y="3370.3" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="275.0" y="3426.8" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M278.8,3430.6 L305.1,3457.0" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M278.8,3457.0 L305.1,3430.6" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<rect x="275.0" y="3370.3" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="328.7" y="3426.8" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="328.7" y="3370.3" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="382.4" y="3426.8" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="382.4" y="3370.3" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="436.1" y="3426.8" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="436.1" y="3370.3" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="489.8" y="3426.8" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<rect x="489.8" y="3370.3" width="33.9" height="33.9" rx="0" fill="#cfe6f2" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<path d="M192.1,3443.8 Q211.4,3375.9 230.7,3387.2" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M245.8,3387.2 Q265.1,3375.9 284.4,3387.2" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M299.5,3387.2 Q318.8,3375.9 338.1,3443.8" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<polygon points="340.0,3443.8 351.4,3443.8 348.7,3437.0 342.7,3437.0" fill="#ffffff" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="345.7" cy="3433.9" r="3.6" fill="#ffffff" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<text x="352.2" y="3539.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">7줄 × 2장, 줄마다 한 장은 밟으면 깨짐 · 줄 사이 1.05 m 점프</text>
+</g>
+<rect x="44.0" y="3284.5" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="3300.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="3277.5" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip34"><rect x="660" y="3277.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip34)">
+<rect x="686.0" y="3317.5" width="90.5" height="196.0" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="731.2" y="3498.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">왕실 단 CP6</text>
+<rect x="1176.0" y="3317.5" width="66.0" height="196.0" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="1209.9" y="3498.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">발코니</text>
+<text x="976.2" y="3332.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10" fill="#7a7065" text-anchor="middle" font-weight="normal">아래는 낙사 (CP6으로)</text>
+<rect x="776.5" y="3364.6" width="399.5" height="101.8" rx="0" fill="#f3dc8e" stroke="#2b2622" stroke-width="0.6" opacity="0.55"/>
+<rect x="782.1" y="3416.4" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="782.1" y="3364.6" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="835.8" y="3416.4" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="835.8" y="3364.6" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="889.6" y="3416.4" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="889.6" y="3364.6" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="943.3" y="3416.4" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="943.3" y="3364.6" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="997.0" y="3416.4" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="997.0" y="3364.6" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="1050.7" y="3416.4" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="1050.7" y="3364.6" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="1104.4" y="3416.4" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<rect x="1104.4" y="3364.6" width="52.8" height="49.9" rx="0" fill="#f0cf6a" stroke="#2b2622" stroke-width="0.7" opacity="1"/>
+<path d="M787.8,3415.5 L1168.5,3415.5" fill="none" stroke="#2f9150" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<polygon points="910.2,3443.8 921.6,3443.8 918.9,3437.0 912.9,3437.0" fill="#fde4c8" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<circle cx="915.9" cy="3433.9" r="3.6" fill="#fde4c8" stroke="#2b2622" stroke-width="1.2" opacity="1"/>
+<text x="915.9" y="3490.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="10.5" fill="#e07b16" text-anchor="middle" font-weight="normal">유리 위에 있던 사람 → 그대로</text>
+<circle cx="727.5" cy="3370.3" r="9.2" fill="#3d2f52" stroke="#b8860b" stroke-width="1.6" opacity="1"/>
+<path d="M734.1,3378.2 L739.4,3358.4" fill="none" stroke="#b8860b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="976.2" y="3539.9" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">가짜까지 전부 금빛으로 굳고 앞뒤 · 옆으로 펼쳐져 틈이 닫힘</text>
+</g>
+<rect x="668.0" y="3284.5" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="3300.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="3559.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">가짜 유리까지 금빛으로 굳고 펼쳐져 한 장의 유리 길이 된다</tspan></text>
+<text x="38.0" y="3580.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">의전관 — 지팡이 &#x27;쿵&#x27;에 열네 장이 모두 금빛(지금 쉬운 판과 같음)으로</tspan></text>
+<text x="38.0" y="3600.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">바뀌고, 앞뒤로 1.05 m · 옆으로 1.2 m 펼쳐져 틈이 닫힘</tspan></text>
+<text x="38.0" y="3621.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">금빛 유리 위를 걸어 발코니로 (약 21 m)</tspan></text>
+<text x="662.0" y="3559.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">유리 위 → 그 자리에서 펼쳐진 유리에 그대로 ·</tspan></text>
+<text x="662.0" y="3580.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">떨어진 사람 → CP6에서</tspan></text>
+<text x="662.0" y="3600.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 깨진 칸이 다시 생기고 금빛이 번져 감</tspan></text>
+<text x="662.0" y="3621.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">없애는 것  </tspan><tspan fill="#2b2622" font-weight="normal">지금 쉬운 길의 가운데 대리석 덱</tspan></text>
+<rect x="20.0" y="3653.5" width="1260.0" height="406.0" rx="10" fill="#fffdf8" stroke="#d9cdb6" stroke-width="1.2" opacity="1"/>
+<text x="38.0" y="3684.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" fill="#2b2622" text-anchor="start" font-weight="bold">⑨ 왕실 발코니</text>
+<text x="192.3" y="3684.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.5" fill="#7a7065" text-anchor="start" font-weight="normal">기사 둘 · 시계 문 (위에서 본 그림)</text>
+<rect x="36.0" y="3697.5" width="608.0" height="252.0" rx="6" fill="#f6efe3" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip35"><rect x="36" y="3697.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip35)">
+<rect x="51.2" y="3753.0" width="41.3" height="165.1" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.6" opacity="0.6"/>
+<text x="71.8" y="3928.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">유리</text>
+<rect x="92.4" y="3753.0" width="75.3" height="165.1" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="129.6" y="3928.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">발코니 CP7</text>
+<rect x="167.7" y="3856.1" width="5.2" height="61.9" rx="0" fill="#8b8378" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="167.7" y="3753.0" width="5.2" height="61.9" rx="0" fill="#8b8378" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="172.9" y="3814.9" width="115.5" height="41.3" rx="0" fill="#e9e2d4" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<text x="247.2" y="3806.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">→ 테라스 · 출구</text>
+<circle cx="116.1" cy="3897.4" r="10.3" fill="#3a3f47" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="118.2,3902.6 129.6,3897.4 118.2,3892.2" fill="#3a3f47" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M116.1,3885.0 L116.1,3778.8" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<circle cx="147.1" cy="3773.6" r="10.3" fill="#3a3f47" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="149.2,3778.8 160.5,3773.6 149.2,3768.4" fill="#3a3f47" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M147.1,3786.0 L147.1,3892.2" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-red)"/>
+<path d="M170.3,3856.1 L170.3,3835.5" fill="none" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M170.3,3835.5 L187.3,3819.0" fill="none" stroke="#7a7065" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="458.6" y="3794.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">시계 문 두 짝이 번갈아 닫힘</text>
+<text x="458.6" y="3866.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">기사 둘이 발코니를</text>
+<text x="458.6" y="3885.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#c0392b" text-anchor="middle" font-weight="normal">가로질러 돌진</text>
+<circle cx="131.6" cy="3825.2" r="5.7" fill="#ffffff" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+</g>
+<rect x="44.0" y="3704.5" width="39.0" height="21.5" rx="4" fill="#c0392b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="51.0" y="3720.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">지금</text>
+<rect x="660.0" y="3697.5" width="608.0" height="252.0" rx="6" fill="#eef6ec" stroke="#e2d7c3" stroke-width="1" opacity="1"/>
+<clipPath id="clip36"><rect x="660" y="3697.5" width="608" height="252" rx="6"/></clipPath><g clip-path="url(#clip36)">
+<rect x="675.2" y="3753.0" width="41.3" height="165.1" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.6" opacity="0.6"/>
+<text x="695.8" y="3928.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#7a7065" text-anchor="middle" font-weight="normal">유리</text>
+<rect x="716.4" y="3753.0" width="75.3" height="165.1" rx="0" fill="#e4dccb" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<text x="753.6" y="3928.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">발코니 CP7</text>
+<rect x="791.7" y="3856.1" width="5.2" height="61.9" rx="0" fill="#8b8378" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="791.7" y="3753.0" width="5.2" height="61.9" rx="0" fill="#8b8378" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="796.9" y="3814.9" width="115.5" height="41.3" rx="0" fill="#e9e2d4" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<text x="871.2" y="3806.6" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="9.5" fill="#2b2622" text-anchor="middle" font-weight="normal">→ 테라스 · 출구</text>
+<circle cx="753.6" cy="3903.6" r="10.3" fill="#59616c" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="755.6,3908.7 767.0,3903.6 755.6,3898.4" fill="#59616c" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<circle cx="753.6" cy="3767.4" r="10.3" fill="#59616c" stroke="#2b2622" stroke-width="0.8" opacity="1"/>
+<polygon points="755.6,3772.6 767.0,3767.4 755.6,3762.3" fill="#59616c" stroke="#2b2622" stroke-width="0.6" opacity="1"/>
+<path d="M753.6,3891.2 L753.6,3779.8" fill="none" stroke="#b8860b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" stroke-dasharray="3 2"/>
+<text x="1082.6" y="3866.4" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">기사 둘이 양옆에 서서</text>
+<text x="1082.6" y="3885.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">칼로 아치를 만듦</text>
+<path d="M794.3,3856.1 L815.5,3868.5" fill="none" stroke="#b8860b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M794.3,3814.9 L815.5,3802.5" fill="none" stroke="#b8860b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="1082.6" y="3794.2" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#b8860b" text-anchor="middle" font-weight="bold">시계가 종을 치며 두 문이 활짝</text>
+<path d="M722.6,3835.5 L907.3,3835.5" fill="none" stroke="#2f9150" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="1" marker-end="url(#ah-green)"/>
+<circle cx="718.5" cy="3860.3" r="5.7" fill="#dff0e2" stroke="#2b2622" stroke-width="1.1" opacity="1"/>
+<text x="1082.6" y="3829.3" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="11.5" fill="#2f9150" text-anchor="middle" font-weight="normal">가운데로 걸어 출구까지</text>
+</g>
+<rect x="668.0" y="3704.5" width="58.5" height="21.5" rx="4" fill="#2f9150" stroke="none" stroke-width="1" opacity="1"/>
+<text x="675.0" y="3720.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffff" text-anchor="start" font-weight="bold">쉬운 판</text>
+<text x="38.0" y="3979.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">쉬운 판  </tspan><tspan fill="#2b2622" font-weight="normal">기사들이 의장대로 서고 시계가 문을 활짝 연다</tspan></text>
+<text x="38.0" y="4000.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#b8860b" font-weight="bold">누가  </tspan><tspan fill="#2b2622" font-weight="normal">기사 둘 — 돌진을 멈추고 양옆에 서서 칼을 들어 아치를 만듦.</tspan></text>
+<text x="38.0" y="4020.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">시계 문 — 종을 치며 두 짝이 다 열리고 그대로 열려 있음</tspan></text>
+<text x="38.0" y="4041.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2f9150" font-weight="bold">하는 것  </tspan><tspan fill="#2b2622" font-weight="normal">발코니 가운데로 걸어 테라스 · 출구까지</tspan></text>
+<text x="662.0" y="3979.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#e07b16" font-weight="bold">코스 중이던 사람  </tspan><tspan fill="#2b2622" font-weight="normal">발코니 위 → 그대로 문으로 · 막 부딪혀 넘어진 사람 →</tspan></text>
+<text x="662.0" y="4000.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#2b2622" font-weight="normal">일어나 걸음</tspan></text>
+<text x="662.0" y="4020.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">열릴 때  </tspan><tspan fill="#2b2622" font-weight="normal">경고 5초 동안 나팔이 울리고 기사들이 양옆으로 물러남</tspan></text>
+<text x="662.0" y="4041.0" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14.2" text-anchor="start"><tspan fill="#7a7065" font-weight="bold">없애는 것  </tspan><tspan fill="#2b2622" font-weight="normal">없음 (지금 쉬운 길은 기사와 문을 없애기만 함)</tspan></text>
+<text x="28.0" y="4095.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" fill="#2b2622" text-anchor="start" font-weight="normal">없애는 것: 지금 쉬운 길의 대리석 덱 · 경사로 전부 (뜬 돌 위 덱, 점프대 경사로, 다이빙 틈 덱 두 장, 유리 가운데 덱). 체크포인트는 그대로.</text>
+<text x="28.0" y="4117.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" fill="#2b2622" text-anchor="start" font-weight="normal">레드카펫은 대계단부터 출구까지 길 전체에 깔린다 (바닥 그림만 — 길 안내).</text>
+<text x="28.0" y="4143.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" fill="#7a7065" text-anchor="start" font-weight="normal">움직임은 지금처럼 공유 시계로만 정함 — 손님이 있든 없든 같은 박자 (온라인에서 따로 보낼 것 없음). 유리의 깨짐 상태만 지금처럼 방장 판정.</text>
+<text x="28.0" y="4165.5" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" fill="#7a7065" text-anchor="start" font-weight="normal">그림은 개념도이고 숫자는 손계산이다. 아직 아무도 달려 보지 않았다.</text></svg>

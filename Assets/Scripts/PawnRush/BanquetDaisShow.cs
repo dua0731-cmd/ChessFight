@@ -111,6 +111,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
+            if (!BanquetShowKit.Watched(frame)) return;   // R983: seen only from in or near the hall
             var viewer = BanquetShowKit.Viewer();
             flames?.Update(1f, viewer != null ? viewer.transform : null);
             for (int i = 0; i < tableLights.Length; i++)

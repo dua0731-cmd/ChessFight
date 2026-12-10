@@ -3,8 +3,9 @@
          (2026-10-03); look of lobby design A (R83, 2026-10-08): the name screen's
          thin gold lines on dark glass, line icons and the ivory start button.
          Top bar, the party on the wooden chessboard, the matchmaking banner hung
-         top centre, tools and the party panel bottom left, the game-mode list down
-         the right and the start button under it. "a-" classes are design A
+         top centre, tools and the party panel bottom left, the start button bottom
+         right (R1009: one "게임 시작" that opens the mode screen; the game-mode list
+         down the right is gone). "a-" classes are design A
          (NetworkHud.uss); panels, shades, rules, icons, the silver title and the
          start button's face are painted by NetworkHudView.Dress. "disp" text uses
          the display font.
@@ -46,6 +47,50 @@
             <ui:Button name="profile-open" class="a-btn a-top a-profile">
                 <ui:VisualElement name="profile-crown" class="a-crown" picking-mode="Ignore" />
                 <ui:Label name="profile" text="—" class="a-btn-text" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
+
+        <!-- R1009 (the 12-05 lobby proposal, Lobby_ModeSelect_UI_Proposal.pdf): the mode screen "게임 시작" opens. The
+             lobby's stage behind it blurred and darkened, the logo alone where the top bar's is, "방 번호로 참가" top
+             right, the title, four cards (filled in code: the modes, the practice yard, 방 생성), the step chips, the one
+             button (매칭 시작, or 방 만들기 with 방 생성 picked; 12-05 the user: "매칭 시작 옆에 있는 방 생성은 지워줘") and,
+             while the matching it started goes on, the matching row in its place, the line saying why the button is
+             off, and Esc back to the lobby (NetworkHudView.ModeSelect.cs). Before the top
+             centre, so a notice or an invite still shows over it; the bottom right gives way while it is open. -->
+        <ui:VisualElement name="mode-select" class="ms-screen">
+            <ui:VisualElement name="ms-backdrop" class="layer ms-backdrop" picking-mode="Ignore" />
+            <ui:VisualElement class="layer ms-shade" picking-mode="Ignore" />
+            <ui:VisualElement class="topbar" picking-mode="Ignore">
+                <ui:VisualElement class="a-logo" picking-mode="Ignore" />
+                <ui:VisualElement class="grow" picking-mode="Ignore" />
+                <ui:Button name="ms-code" text="방 번호로 참가" class="a-btn a-sm ms-code" />
+            </ui:VisualElement>
+            <ui:VisualElement class="ms-head" picking-mode="Ignore">
+                <ui:Label text="GAME MODE" class="a-kicker a-kicker-wide ms-kicker" picking-mode="Ignore" />
+                <ui:VisualElement name="ms-title" class="ms-title" picking-mode="Ignore" />
+                <ui:VisualElement name="ms-rule" class="ms-rule" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="ms-cards" class="row ms-cards" picking-mode="Ignore" />
+            <ui:VisualElement name="ms-chips" class="row ms-chips" picking-mode="Ignore" />
+            <ui:VisualElement class="row ms-actions" picking-mode="Ignore">
+                <ui:Button name="ms-match" class="a-cta ms-match">
+                    <ui:Label text="매칭 시작" class="disp a-cta-text" picking-mode="Ignore" />
+                </ui:Button>
+                <!-- R1009 (the user 12-05: "매칭 시작을 눌러도 게임 모드 선택 창에 그대로 남아 있고"): the lobby card's row in
+                     the button's place while the random matching goes on - the search, its size and time, 매칭 취소. -->
+                <ui:VisualElement name="ms-busy" class="row ms-busy a-panel">
+                    <ui:VisualElement name="ms-spinner" class="spinner" picking-mode="Ignore" />
+                    <ui:VisualElement class="grow" picking-mode="Ignore">
+                        <ui:Label name="ms-busy-title" text="상대를 찾는 중" class="disp busy-title" picking-mode="Ignore" />
+                        <ui:Label name="ms-busy-sub" class="busy-sub" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Button name="ms-cancel" text="매칭 취소" class="a-btn a-sm a-danger busy-cancel" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="ms-hint" class="ms-hint" picking-mode="Ignore" />
+            <ui:Button name="ms-back" class="row ms-back">
+                <ui:Label text="ESC" class="a-cap" picking-mode="Ignore" />
+                <ui:Label text="이전으로" class="ms-back-text" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
 
@@ -99,34 +144,20 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Bottom right: the start button, or the busy card (10-27: no arrow, no key hints). The
-             mode card is hidden now that the right rail lists every mode; it stays
-             because the view binds it by name. -->
-        <ui:VisualElement class="bottom-right" picking-mode="Ignore">
-            <ui:Button name="mode-open" class="mode-card row">
-                <ui:VisualElement name="mode-tile" class="mode-tile" picking-mode="Ignore">
-                    <ui:Label name="mode-badge" text="KR" class="mode-badge" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:VisualElement class="grow" picking-mode="Ignore">
-                    <ui:Label text="MODE" class="kicker" picking-mode="Ignore" />
-                    <ui:Label name="mode-name" text="킹 러시" class="mode-name" picking-mode="Ignore" />
-                    <ui:Label name="mode-tagline" class="mode-tagline" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:Label name="mode-change" text="변경 &gt;" class="mode-change" picking-mode="Ignore" />
+        <!-- Bottom right: the start button, or the busy card (10-27: no arrow, no key hints).
+             R1009 (the 12-05 lobby proposal): one "게임 시작" button, 360 x 72, where the mode plate, the size row,
+             방 생성 and 모드 선택 were; it opens the mode screen (mode-select). A party member sees it off,
+             "파티장이 고르는 중". The view puts the stop note under it and the way back into a left match over it. -->
+        <ui:VisualElement name="bottom-right" class="bottom-right" picking-mode="Ignore">
+            <ui:Button name="play" class="a-cta lobby-start">
+                <ui:Label text="게임 시작" class="disp a-cta-text" picking-mode="Ignore" />
             </ui:Button>
-            <!-- R693: the two ways into a match side by side - a room of one's own (was "비공개 방" in the party
-                 card) and random matching (was "게임 시작"). The view puts the mode plate, the stop note and the
-                 way back into a left match round this row. -->
-            <ui:VisualElement name="start-row" class="row start-row" picking-mode="Ignore">
-                <ui:Button name="create-test" class="a-cta create-room">
-                    <ui:Label text="방 생성" class="a-cta-text" picking-mode="Ignore" />
-                </ui:Button>
-                <ui:Button name="play" class="a-cta start-btn">
-                    <ui:Label text="랜덤 매칭" class="a-cta-text" picking-mode="Ignore" />
-                </ui:Button>
-            </ui:VisualElement>
             <ui:VisualElement name="busy" class="busy-card a-panel">
-                <ui:VisualElement class="row busy-row">
+                <!-- R1009 (the user 12-05: "매칭 중에도 로비랑 매칭 창을 들어 갈 수 있게 해 지금은 매칭 중 로비로 나가면 다시
+                     게임 선택 모드로 못가니까 갈 수 있게 해"): the whole card under its row - for the leader while its
+                     matching goes on, a click anywhere on it but 매칭 취소 opens the mode screen again (Enter and M too). -->
+                <ui:Button name="busy-open" class="busy-hit" />
+                <ui:VisualElement class="row busy-row" picking-mode="Ignore">
                     <ui:VisualElement name="spinner" class="spinner" picking-mode="Ignore" />
                     <ui:VisualElement class="grow" picking-mode="Ignore">
                         <ui:Label name="busy-title" text="매칭 중" class="disp busy-title" picking-mode="Ignore" />
@@ -134,6 +165,8 @@
                     </ui:VisualElement>
                     <ui:Button name="cancel" text="매칭 취소" class="a-btn a-sm a-danger busy-cancel" />
                 </ui:VisualElement>
+                <!-- R1009 (the user 12-05: "상대를 찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"): no yard row under
+                     it any more (R870's button, R918's member line) - the yard is the mode screen's card. -->
                 <ui:Button name="start" class="a-cta a-cta-sm busy-start">
                     <ui:Label text="경기 시작" class="a-cta-text" picking-mode="Ignore" />
                 </ui:Button>
@@ -141,66 +174,58 @@
         </ui:VisualElement>
         <ui:Label name="version" class="version" picking-mode="Ignore" />
 
-        <!-- Right rail: every game mode as a card with its piece. A click picks it
-             (the idle party leader only); the cards are filled in code. -->
-        <ui:VisualElement name="mode-rail" class="mode-rail" picking-mode="Ignore">
-            <ui:VisualElement class="row rail-head" picking-mode="Ignore">
-                <ui:Label text="GAME MODE" class="a-kicker a-kicker-wide" picking-mode="Ignore" />
-                <ui:VisualElement class="grow" picking-mode="Ignore" />
-                <ui:Label name="mode-rail-hint" class="rail-hint" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <!-- "게임 모드" in the name screen's silver, and its gold and silver rule. -->
-            <ui:VisualElement name="rail-title" class="rail-title" picking-mode="Ignore" />
-            <ui:VisualElement name="rail-rule" class="rail-rule" picking-mode="Ignore" />
-            <ui:VisualElement name="mode-rail-list" picking-mode="Ignore" />
-        </ui:VisualElement>
-
-        <!-- The party (10-17, was the bar along the bottom): count, code, AI bots and the ways in and out. -->
-        <ui:VisualElement name="party-card" class="side-card party-card a-panel">
+        <!-- The party (10-17, was the bar along the bottom): count, code, AI bots and the ways in and out.
+             R999 (12-04, "AI 티 안 나게", same as the friends card): the title alone with the count beside it (no
+             "PARTY" kicker, no gold corner rule), the code in a plain box, the bots as one stepper, quiet buttons,
+             leaving the party as a red text button under a hairline. -->
+        <ui:VisualElement name="party-card" class="side-card party-card flat-card a-panel">
             <ui:VisualElement class="row panel-head">
-                <ui:VisualElement class="grow">
-                    <ui:Label text="PARTY" class="a-kicker" />
-                    <ui:Label name="party-count" text="1 / 6" class="disp panel-title" />
-                </ui:VisualElement>
+                <ui:Label text="파티" class="panel-title" />
+                <ui:Label name="party-count" text="1/6" class="friends-info" />
                 <ui:Button name="party-close" text="✕" class="a-btn a-sq" />
             </ui:VisualElement>
-            <ui:Label text="파티 코드" class="a-label" />
-            <ui:VisualElement class="row party-line">
+            <ui:Label text="파티 코드" class="flat-label" />
+            <ui:VisualElement class="row party-line flat-box">
                 <ui:Label name="party-code" text="—" class="party-code" />
                 <ui:VisualElement class="grow" />
-                <ui:Button name="copy-party" text="복사" class="a-btn a-sm party-copy" />
+                <ui:Button name="copy-party" text="복사" class="a-btn a-sm flat-btn party-copy" />
             </ui:VisualElement>
-            <ui:Label name="party-bots-title" text="AI 봇" class="a-label party-gap" />
+            <ui:Label name="party-bots-title" text="AI 봇" class="flat-label party-gap" />
             <ui:VisualElement class="row party-line">
-                <ui:Button name="bots-less" text="−" class="a-btn a-sq" />
-                <ui:Label name="bots" text="0" class="bot-count" />
-                <ui:Button name="bots-more" text="+" class="a-btn a-sq" />
+                <ui:VisualElement class="row flat-stepper">
+                    <ui:Button name="bots-less" text="−" class="a-btn a-sq" />
+                    <ui:Label name="bots" text="0" class="bot-count" />
+                    <ui:Button name="bots-more" text="+" class="a-btn a-sq" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="bots-note" class="bots-note" />
             <ui:VisualElement class="row party-actions">
-                <ui:Button name="code-open" text="코드로 참가" class="a-btn a-sm party-action" />
+                <ui:Button name="code-open" text="코드로 참가" class="a-btn a-sm flat-btn party-action" />
             </ui:VisualElement>
-            <ui:Button name="leave-party" text="파티 나가기" class="a-btn a-sm a-danger party-leave" />
+            <ui:VisualElement class="row flat-foot">
+                <ui:Button name="leave-party" text="파티 나가기" class="link flat-danger" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Developer details, toggled from the top bar. -->
-        <ui:VisualElement name="details-card" class="side-card details-card a-panel">
+        <!-- Developer details, toggled from the top bar. R999: the status line, a hairline, then the details as
+             label / value rows (NetworkHudView.DrawDetails splits the "details" text; that label stays hidden). -->
+        <ui:VisualElement name="details-card" class="side-card details-card flat-card a-panel">
             <ui:VisualElement class="row panel-head">
-                <ui:Label text="연결 정보" class="disp panel-title" />
+                <ui:Label text="연결 정보" class="panel-title" />
                 <ui:Button name="details-close" text="✕" class="a-btn a-sq" />
             </ui:VisualElement>
             <ui:Label name="status" class="status" />
             <ui:Label name="details" class="details" />
+            <ui:VisualElement name="details-rows" class="details-rows" />
         </ui:VisualElement>
 
         <!-- Friend picker. Paged, not searched: a panel driven by the fallback
              click router receives no keystrokes, so nothing here needs typing. -->
-        <ui:VisualElement name="friends" class="side-card friends-card a-panel">
+        <!-- R999 (12-04, "AI 티 안 나게"): a plain client-style list - the title alone (no English kicker, no gold
+             corner rule), the pager only when there is a second page, flat rows with a presence dot on the avatar. -->
+        <ui:VisualElement name="friends" class="side-card friends-card flat-card a-panel">
             <ui:VisualElement class="row panel-head">
-                <ui:VisualElement class="grow">
-                    <ui:Label text="FRIENDS" class="a-kicker" />
-                    <ui:Label text="친구 초대" class="disp panel-title" />
-                </ui:VisualElement>
+                <ui:Label text="친구" class="panel-title" />
                 <ui:Label name="friends-info" class="friends-info" />
                 <ui:Button name="friends-close" text="✕" class="a-btn a-sq" />
             </ui:VisualElement>
@@ -208,16 +233,16 @@
                 <ui:Button name="friends-online" text="온라인" class="seg" />
                 <ui:Button name="friends-all" text="전체" class="seg" />
                 <ui:VisualElement class="grow" />
-                <ui:Button name="friends-prev" text="&lt;" class="a-btn a-sq" />
-                <ui:Label name="friends-page" text="1 / 1" class="friends-page" />
-                <ui:Button name="friends-next" text="&gt;" class="a-btn a-sq" />
-                <ui:Button name="friends-refresh" text="새로고침" class="a-btn a-sm a-gap" />
+                <ui:VisualElement name="friends-pager" class="row friends-pager">
+                    <ui:Button name="friends-prev" text="&lt;" class="a-btn a-sq" />
+                    <ui:Label name="friends-page" text="1 / 1" class="friends-page" />
+                    <ui:Button name="friends-next" text="&gt;" class="a-btn a-sq" />
+                </ui:VisualElement>
+                <ui:Button name="friends-refresh" text="새로고침" class="link friends-refresh" />
             </ui:VisualElement>
             <ui:VisualElement name="friends-list" class="friend-list" />
             <ui:VisualElement class="row friends-foot">
                 <ui:Button name="friends-overlay" text="Steam 오버레이로 초대" class="link" />
-                <ui:VisualElement class="grow" />
-                <ui:Label text="코드로도 참가 가능" class="friends-info" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -235,21 +260,6 @@
                     <ui:Button name="join-party" text="파티 참가" class="a-btn modal-btn" />
                     <ui:Button name="join-test" text="비공개 방 참가" class="a-btn a-ivory modal-btn" />
                 </ui:VisualElement>
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-        <!-- Mode picker. Only the party leader can choose; planned modes are locked. -->
-        <ui:VisualElement name="mode-modal" class="modal">
-            <ui:VisualElement class="modal-card wide a-panel">
-                <ui:VisualElement class="row panel-head">
-                    <ui:VisualElement class="grow">
-                        <ui:Label text="MODE" class="a-kicker" />
-                        <ui:Label text="게임 모드" class="disp panel-title" />
-                    </ui:VisualElement>
-                    <ui:Button name="mode-close" text="✕" class="a-btn a-sq" />
-                </ui:VisualElement>
-                <ui:Label name="mode-hint" class="details" />
-                <ui:VisualElement name="mode-list" class="mode-list" />
             </ui:VisualElement>
         </ui:VisualElement>
 

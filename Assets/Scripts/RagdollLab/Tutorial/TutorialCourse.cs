@@ -28,7 +28,8 @@ namespace ChessFight.RagdollLab
         /// <summary>GameSettings flag: the tutorial was finished or skipped at this PC (the intro reads it, grey box 3).</summary>
         public const string DoneKey = SceneNames.TutorialDone;
         /// <summary>The lesson number from which leaving (skipping) is allowed: after lesson 7 (user 11-24).</summary>
-        public const int SkipAfterLesson = 7;
+        // Was: skipping opened after lesson 7 (user 11-24). Now a first run is played to the end (user 11-27).
+        const string FirstRunLocked = "첫 튜토리얼은 끝까지 마쳐야 로비로 갈 수 있어요";
         const float HintAfter = 20f;
         const float PraiseFor = 1.3f;
         const float GoalWait = 3f;
@@ -39,7 +40,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("The practice bots' skin: the black set (the lab's P2), so they are not mistaken for the player.")]
         [SerializeField] Material botSkin;
 
-        enum Goal { Reach, Hurdles, UnderBar, AirDive, Sprint, StandOnTop, Tackle, Hold, Escape, Step, StepTwice, Goal }
+        enum Goal { Reach, Hurdles, UnderBar, AirDive, Sprint, StandOnTop, Tackle, Hold, Escape, Step, DiagHit, Goal }
 
         sealed class Lesson
         {
@@ -58,7 +59,7 @@ namespace ChessFight.RagdollLab
 
         readonly List<Lesson> lessons = new List<Lesson>();
         int current = -1, lastDone;
-        float lessonStart, sprintFor, onTopFor, praiseUntil = -1f, fellUntil = -1f, noSkipUntil = -1f, goalAt = -1f;
+        float lessonStart, sprintFor, onTopFor, praiseUntil = -1f, fellUntil = -1f, noSkipUntil = -1f, goalAt = -1f, overBarUntil = -1f;
         float holdFor, heldFor, lastDive = -99f;
         bool underBar, sprinted, skipOpen;
         bool airDived, wasDiving;
@@ -93,6 +94,7 @@ namespace ChessFight.RagdollLab
             Current = this;
             // The Pawn Rush movement, piece skills and key card, as in a match (PawnRushCourseSkills attaches itself).
             CourseSkills.PawnRush = true;
+            CourseSkills.MatchKit = true;   // R1043: the match's skills (the 1st confirmed loadout), not the old ones
             // No grappling hook in Pawn Rush (SectionPlaytest): one hook zone far below the map.
             var noHook = new GameObject("No hook here");
             noHook.transform.SetParent(transform, false);
@@ -101,20 +103,47 @@ namespace ChessFight.RagdollLab
             noHook.AddComponent<HookStartZone>();
             BuildLessons();
             BuildKillFloor();
+            BuildMoat();
             BuildMarker();
-            GameMenu.Use(gameObject, Leave, false);
+            // Its own Esc menu, not the match's (user 11-27): paused, the lesson on show. A first-time player cannot
+            // leave before the end (user 11-27 "처음 다운 받은 플레이어는 튜토리얼 나가기 못하게 막아"): skipping stays locked.
+            GameMenu.UseTutorial(gameObject, Leave, () => skipOpen, () => Finished, MenuLine, () => Loc.T(FirstRunLocked));
             // R842: played again from the settings window (done before): leaving is open from the start.
             if (GameSettings.Bool(DoneKey, false)) skipOpen = true;
         }
 
-        void OnEnable() => KillVolume.Entered += OnFell;
+        void OnEnable()
+        {
+            KillVolume.Entered += OnFell;
+            WaterZone.Entered += OnSplash;
+            RagdollPawn.SkillFx += OnSkillFx;
+        }
 
-        void OnDisable() => KillVolume.Entered -= OnFell;
+        void OnDisable()
+        {
+            KillVolume.Entered -= OnFell;
+            WaterZone.Entered -= OnSplash;
+            RagdollPawn.SkillFx -= OnSkillFx;
+        }
+
+        // R1043: lesson 8 by the skills' own moments (RagdollPawn.SetFourJY.cs) - 첫 두걸음 begun (JyStep, count 0) and the
+        // 대각선 공격's headbutt landed on a bot (JyStep, count 2, its target). A diagonal press with nobody there (count 1,
+        // the cells shown) does not count.
+        bool stepped, diagHit;
+
+        void OnSkillFx(SkillFxEvent e)
+        {
+            var me = Pawn;
+            if (me == null || e.by != me || e.kind != SkillFxKind.JyStep) return;
+            if (e.count == 0) stepped = true;
+            else if (e.count == 2 && e.target != null) diagHit = true;
+        }
 
         void OnDestroy()
         {
             if (Current == this) Current = null;
             CourseSkills.PawnRush = false;
+            CourseSkills.MatchKit = false;
             foreach (var look in markLooks) Destroy(look);
         }
 
@@ -137,7 +166,7 @@ namespace ChessFight.RagdollLab
                 () => Loc.F("장애물 바로 앞에서 {0} 를 누르세요", Key(GameKey.Jump)));
             Add(3, "다이빙", Goal.UnderBar, TutorialLayout.DiveStart, 180f, TutorialLayout.DiveMark,
                 () => Loc.F("달리는 중 {0} 로 봉 아래를 통과하세요", Key(GameKey.Shove)),
-                () => Loc.T("서서는 지나갈 수 없습니다"), -1, "3-1");
+                () => Loc.T("걸어서 지나가거나 위로 넘으면 인정되지 않습니다"), -1, "3-1");
             // 3-2 (user 11-25 "점프 다이빙도 넣어줘"): a dive begun in the air, back west along the open floor.
             Add(3, "점프 다이빙", Goal.AirDive, TutorialLayout.DiveMark, 270f, TutorialLayout.AirDiveMark,
                 () => Loc.F("{0} 점프 중 {1} 로 몸을 날려 빛기둥에 도착하세요", Key(GameKey.Jump), Key(GameKey.Shove)),
@@ -163,14 +192,16 @@ namespace ChessFight.RagdollLab
             Add(7, "탈출", Goal.Escape, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
                 () => Loc.F("잡히면 {0} 연타로 탈출하세요", Key(GameKey.Shove)),
                 () => Loc.T("연타하면서 반대 방향으로 이동하면 더 빨리 풀립니다"), -1, "7-3");
-            // 8 (user 11-25 "폰 f 스킬 … 넣어줘"): the pawn's step, then the second step into a practice bot (the bots
-            // are the other side, so the second step has a target when one stands in front within reach).
-            Add(8, "폰 스킬", Goal.Step, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
-                () => Loc.F("{0} 로 스텝을 사용하세요", Key(GameKey.Use)),
-                () => Loc.T("이동 중인 방향으로 짧게 돌진합니다"), -1, "8-1");
-            Add(8, "연속 스텝", Goal.StepTwice, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
-                () => Loc.F("연습 상대 앞에서 {0} {0} 를 연속으로 눌러 공격하세요", Key(GameKey.Use)),
-                () => Loc.T("두 번째 스텝은 정면 가까이에 상대가 있을 때만 나갑니다"), -1, "8-2");
+            // 8: the pawn's skills as a match plays them (R1043, the user 12-09: "튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전
+            // 스킬이야. 최신 버전으로 업데이트 해줘" - CourseSkills.MatchKit, the game's loadout): F 첫 두걸음, then E 대각선 공격 into a
+            // practice bot (the bots are the other side, so the headbutt has a target when one stands on a front diagonal).
+            // (Until R1043: the old step on F and its second press into a bot - user 11-25 "폰 f 스킬 … 넣어줘".)
+            Add(8, "첫 두걸음", Goal.Step, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
+                () => Loc.F("{0} 로 첫 두걸음을 사용하세요", Key(GameKey.Use)),
+                () => Loc.T("보는 방향으로 두 걸음 내닫습니다. 정면으로 부딪힌 상대는 살짝 밀립니다"), -1, "8-1");
+            Add(8, "대각선 공격", Goal.DiagHit, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
+                () => Loc.F("연습 상대를 앞 대각선에 두고 {0} 로 대각선 공격하세요", Key(GameKey.Skill)),
+                () => Loc.T("정면이 아니라 비스듬히 앞(2.5 m 안)에 상대가 있을 때만 나갑니다"), -1, "8-2");
             Add(10, "외나무다리", Goal.Goal, TutorialLayout.BeamStart, TutorialLayout.BeamStartYaw, TutorialLayout.GoalMark,
                 () => Loc.T("다리를 건너 금빛 문에 도착하세요"),
                 () => Loc.T("떨어지면 다리 앞에서 다시 시작합니다"));
@@ -212,6 +243,19 @@ namespace ChessFight.RagdollLab
             kill.transform.position = TutorialLayout.KillCenter;
             kill.AddComponent<BoxCollider>().size = TutorialLayout.KillSize;
             kill.AddComponent<KillVolume>();
+        }
+
+        // R857 (user 11-26: "물에 떨어지면 충돌 판정 없이 떨어지니까 수정해"): the moat's water holds what falls into it - the
+        // pawn splashes in, floats and thrashes, and is put back after a moment (PlaytestSpawner). The picture is
+        // TutorialMoatWater's, at the same height; the kill box lies under it for anything that gets past.
+        void BuildMoat()
+        {
+            var moat = new GameObject("Moat (WaterZone)");
+            moat.transform.SetParent(transform, false);
+            moat.transform.position = TutorialLayout.MoatCenter;
+            moat.AddComponent<BoxCollider>().size = TutorialLayout.MoatSize;
+            JsonUtility.FromJsonOverwrite("{\"respawnDelay\":" + TutorialLayout.MoatRespawnDelay.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}",
+                                          moat.AddComponent<WaterZone>());
         }
 
         // Where to go, seen from across the map: a waypoint as in a game's tutorial (11-25 "이 막대도 튜토리얼처럼 효과",
@@ -435,7 +479,10 @@ namespace ChessFight.RagdollLab
         void Start()
         {
             gameObject.AddComponent<TutorialAmbience>();   // the breeze and the birds, from the first frame
+            gameObject.AddComponent<TutorialMusic>();      // the opening's flight, then the lessons' theme
+            gameObject.AddComponent<TutorialSunset>();     // R855: the intro's sunset light (sun, ambient, haze)
             MarkBridge();   // wooden footsteps on the plank bridge (TutorialCourse.Sound)
+            MarkRails();    // the hurdles and the bar are jumped over, not stood off (no launching off them)
             // The practice bots walk their lines from the start (seen from lesson 1 on, met in lesson 7).
             if (spawner != null && spawner.CharacterPrefab != null)
             {
@@ -446,13 +493,29 @@ namespace ChessFight.RagdollLab
             Begin(0);
         }
 
+        // The low things to jump over (Gameplay.LowRail): the hurdles, the limbo bar and its posts. Found where the layout
+        // has them, by their colliders standing 0.3 to 1 m high (the floor's top is at 0).
+        void MarkRails()
+        {
+            void Mark(Vector3 middle, Vector3 half)
+            {
+                foreach (var c in Physics.OverlapBox(middle, half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    if (c.attachedRigidbody == null && c.bounds.max.y > 0.3f && c.bounds.max.y < 1f && c.GetComponent<LowRail>() == null)
+                        c.gameObject.AddComponent<LowRail>();
+            }
+            foreach (float x in TutorialLayout.HurdleX)
+                Mark(new Vector3(x, TutorialLayout.HurdleHeight * 0.5f, TutorialLayout.HurdleZ),
+                     new Vector3(0.1f, 0.1f, TutorialLayout.HurdleLength * 0.45f));
+            Mark(LabLayout.LimboCenter + Vector3.up * 0.65f, new Vector3(2.2f, 0.05f, 0.2f));
+        }
+
         void Begin(int index)
         {
             current = index;
             CueBegan();
             lessonStart = Time.time;
             sprintFor = onTopFor = holdFor = heldFor = 0f;
-            underBar = sprinted = airDived = false;
+            underBar = sprinted = airDived = stepped = diagHit = false;
             Array.Clear(hurdles, 0, hurdles.Length);
             hasLast = false;
             var lesson = lessons[index];
@@ -477,7 +540,6 @@ namespace ChessFight.RagdollLab
             var finished = lessons[current];
             lastDone = finished.number;
             doneTitle = finished.title;
-            if (finished.goal == Goal.Escape) skipOpen = true;  // lesson 7 is done: skipping opens (user 11-24)
             praiseUntil = Time.time + PraiseFor;
             CueDone();
             if (current + 1 < lessons.Count) Begin(current + 1);
@@ -518,17 +580,23 @@ namespace ChessFight.RagdollLab
                     break;
                 case Goal.UnderBar:
                     var bar = LabLayout.LimboCenter;
-                    if (hasLast && lastHips.z > bar.z && hips.z <= bar.z && Mathf.Abs(hips.x - bar.x) < TutorialLayout.LimboHalfSpan) underBar = true;
+                    // R856 (user 11-26 "넘어가도 클리어가 된다"): only a dive that takes the hips under the bar counts -
+                    // not a jump over it, nor walking under it (the body squeezes through). Either way says so.
+                    if (hasLast && lastHips.z > bar.z && hips.z <= bar.z && Mathf.Abs(hips.x - bar.x) < TutorialLayout.LimboHalfSpan)
+                    {
+                        if (hips.y < LabLayout.LimboClearance && Time.time - lastDive < TutorialLayout.UnderBarDiveWindow) underBar = true;
+                        else { overBarUntil = Time.time + 3f; CueRefused(); }
+                    }
                     if (underBar && lesson.zone.Contains(hips)) Done();
                     break;
                 case Goal.AirDive:
                     if (airDived && lesson.zone.Contains(hips)) Done();
                     break;
                 case Goal.Step:
-                    if (pawn.PawnStepNumber >= 1) Done();
+                    if (stepped) Done();
                     break;
-                case Goal.StepTwice:
-                    if (pawn.PawnStepNumber >= 2) Done();
+                case Goal.DiagHit:
+                    if (diagHit) Done();
                     break;
                 case Goal.Sprint:
                     sprintFor = pawn.Sprinting && pawn.Grounded ? sprintFor + Time.deltaTime : 0f;
@@ -578,15 +646,29 @@ namespace ChessFight.RagdollLab
             hasLast = true;
         }
 
-        void OnFell(ICharacterDriver who, KillVolume volume)
+        void OnFell(ICharacterDriver who, KillVolume volume) => Fell(who, volume.RespawnDelay);
+
+        void OnSplash(ICharacterDriver who, WaterZone water) => Fell(who, water.RespawnDelay);
+
+        // The notice and the sounds of a fall: the pawn comes back to the lesson's start after the delay.
+        void Fell(ICharacterDriver who, float delay)
         {
             if (spawner == null || who != spawner.Driver) return;
-            fellUntil = Time.time + volume.RespawnDelay + 1.2f;
-            CueFell(volume.RespawnDelay);
+            fellUntil = Time.time + delay + 1.2f;
+            CueFell(delay);
             hasLast = false;
         }
 
-        // The Esc menu's leave: skipping opens after lesson 7.
+        // The Esc menu's line under its title: the lesson the player is on ("3-1단계 · 허들 넘기").
+        string MenuLine()
+        {
+            if (Finished) return Loc.T("모든 단계를 마쳤어요");
+            if (current < 0 || current >= lessons.Count) return "";
+            var lesson = lessons[current];
+            return Loc.F("{0}단계 · {1}", lesson.label, Loc.T(lesson.title));
+        }
+
+        // The Esc menu's leave: open only when the tutorial was done before (a replay) or is finished now.
         void Leave()
         {
             if (!skipOpen && !Finished)
@@ -820,8 +902,6 @@ namespace ChessFight.RagdollLab
                 Text(new Rect(x + tag + 10f * s, y, helpW, helpH), help, body, 17f, Cream, helpH > 26f * s ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft);
             }
             fade = 1f;
-            if (lesson.number == 8 && lastDone == 7)
-                Toast(card.y - 54f * s, Loc.T("Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다"), Cream);
 
             // A lesson done: "좋아요!" pops in with the lesson's name, then fades.
             if (Time.time < praiseUntil)
@@ -830,7 +910,8 @@ namespace ChessFight.RagdollLab
                 Banner(h * .28f, Loc.T("성공!"), Loc.F("{0} 완료", Loc.T(doneTitle)), left / .3f, 1f + .25f * (1f - Mathf.Clamp01(gone / .15f)));
             }
             if (Time.time < fellUntil) Toast(h * .44f, Loc.T("체크포인트에서 다시 시작합니다"), Color.white);
-            if (Time.time < noSkipUntil) Toast(h * .44f + 54f * s, Loc.F("{0}단계를 완료하면 건너뛸 수 있습니다", SkipAfterLesson), Gold);
+            if (Time.time < noSkipUntil) Toast(h * .44f + 54f * s, Loc.T(FirstRunLocked), Gold);
+            if (Time.time < overBarUntil && lessons[current].goal == Goal.UnderBar) Toast(h * .44f, Loc.T("다이빙으로 봉 아래를 통과해야 합니다"), Gold);
 
             // The stamina bar (the spawner draws it only with its help box, which is off here).
             if (spawner != null && spawner.Driver is IStaminaReadout readout) StaminaBarGui.Draw(readout.Stamina01, small);

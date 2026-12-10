@@ -36,6 +36,11 @@ namespace ChessFight.PawnRush
         public static void HoldEar(Vector3 at) => heldEar = at;
         public static void ReleaseEar() => heldEar = null;
 
+        /// <summary>R1020: where the listener is (the held ear while the camera tours), or `fallback` without one. A flat
+        /// sound meant for every player wherever they are (the race's go, the winner) plays from here, so its gated voice
+        /// is in the listener's own section and heard in full.</summary>
+        public static Vector3 EarOr(Vector3 fallback) => EarAt(out var at) ? at : fallback;
+
         static bool EarAt(out Vector3 at)
         {
             if (heldEar.HasValue)

@@ -15,11 +15,18 @@ namespace ChessFight.Game
     /// The course's URP Lit materials (60-96% of a section's) wear the sets through ChessFight/Gfx Lit: in Play every
     /// renderer's URP Lit material is swapped for a twin on Gfx Lit, its set picked from the material's name (Pick).
     /// The material assets are never touched; the twins live only in memory.
+    /// Off since JY's rollback (2026-12-02, On): nothing is loaded, made or swapped.
     /// </summary>
     public static class GameSurfaces
     {
         /// <summary>The slices, in the order CFLit.hlsl's CF_SET_* name them.</summary>
         public static readonly string[] Sets = { "limestone", "sand", "wood", "iron", "brass", "paint", "canvas", "leaf", "slate" };
+
+        /// <summary>The whole of it. JY 2026-12-02: the grain, joints and patches of real materials took the light, funny,
+        /// cute look away, and frames with it (15.6 ms of 105 on a weak chip in the editor, about 3.6 in a build). Step 1 of
+        /// the rollback: off. Step 2, once JY has seen the game without it: this class, Gfx Lit and Resources/Gfx/Sets and
+        /// Height go.</summary>
+        public static bool On = false;
 
         /// <summary>How strongly the sets show, everywhere (1 as made).</summary>
         public static float Strength = 1f;
@@ -38,6 +45,13 @@ namespace ChessFight.Game
             // Arrays from an earlier Play (HideAndDontSave outlives it in the editor) go first.
             foreach (var old in Resources.FindObjectsOfTypeAll<Texture2DArray>())
                 if (old != null && old.name.StartsWith("Gfx surface sets (")) Object.DestroyImmediate(old);
+            if (!On)
+            {
+                masks = normals = null;
+                Shader.SetGlobalVector(OnId, Vector4.zero);
+                Shader.SetGlobalFloat(FoliageId, 0f);
+                return;
+            }
             masks = Build("mask");
             normals = Build("normal");
             if (!Ready)
@@ -73,6 +87,7 @@ namespace ChessFight.Game
         /// <summary>The sets on or off everywhere (GameGfx turns them off to compare): no surface, plain URP Lit.</summary>
         public static void Enable(bool on)
         {
+            if (!On) return;
             enabled = on;
             Apply();
             Dress(on && LitOn);
@@ -187,7 +202,7 @@ namespace ChessFight.Game
             if (gfxLit == null) gfxLit = Shader.Find("ChessFight/Gfx Lit");
             if (gfxLit == null && !Application.isEditor)
             {
-                if (!warned) Debug.LogWarning("[GameSurfaces] ChessFight/Gfx Lit is not in this build: URP Lit materials keep their plain look (the menu ChessFight/Graphics/URP Lit materials -> Gfx Lit puts it in a build)");
+                if (!warned) Debug.LogWarning("[GameSurfaces] ChessFight/Gfx Lit is not in this build: URP Lit materials keep their plain look (the menu ChessFight/Development/Graphics/URP Lit materials -> Gfx Lit puts it in a build)");
                 warned = true;
                 return 0;
             }

@@ -914,5 +914,142 @@ namespace ChessFight.RagdollLab
             Shake(king, null, 0.12f, 9);
             Punch(king, null, 4f, 14);
         }
+
+        // ---------------------------------------------------------------- R1052: warmed up behind the loading screen
+
+        /// <summary>
+        /// R1052 (the 12-09 Steam test, 8 PCs: the first skills of a match froze every PC - a cast 0.11-0.16 s, the rook's
+        /// slam 0.10-0.14 s, the king's stab and vault 0.57-0.82 s): what this layer makes the first time an effect wants it -
+        /// the ink kit's and the real skills' materials and meshes, the breach, the air, the stone towers' models, the thrown
+        /// sword - made now and handed to <paramref name="draw"/>, each with a mesh of the kind it is drawn on, for
+        /// SwordFightPrewarm to draw once under the match's loading screen. What OnDestroy gives back is made into its own
+        /// field, as the effect would make it (the effects find it made and use it as before); what an effect makes anew
+        /// each time, keeps to itself or never gives back (the screen slash's bands and motes, the body flash, the air's and
+        /// the dust's material, the king's slash, the bishop's slide square, an afterimage's baked body) is stood in for by
+        /// a copy made the same way, put in <paramref name="made"/> for the caller to destroy. Nothing is shown, played,
+        /// timed or started here.
+        /// </summary>
+        internal void PrewarmParts(System.Action<Material, Mesh> draw, List<Object> made)
+        {
+            if (kit == null || draw == null || made == null) return;
+            void Pair(Material m, Mesh mesh)
+            {
+                if (m != null && mesh != null) draw(m, mesh);
+            }
+            Material Copy(Shader shader)
+            {
+                if (shader == null) return null;
+                var m = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, name = "Sword Fight warm-up" };
+                made.Add(m);
+                return m;
+            }
+            Shader Named(string name, string resource)
+            {
+                var s = Shader.Find(name);
+                return s != null ? s : Resources.Load<Shader>(resource);
+            }
+            var quad = kit.meshQuad;
+            var particles = Shader.Find(LitMaterials.ParticlesUnlitName);
+
+            // Design A's ink kit (the charge's kit is one of the same make, SwordFightPawn.ChargeFx.cs).
+            foreach (var m in new[] { kit.matTile, kit.matInk, kit.matLine, kit.matBand, kit.matToon })
+                foreach (var mesh in new[] { kit.meshQuad, kit.meshPuff, kit.meshBall, kit.meshTorus })
+                    Pair(m, mesh);
+            Pair(GhostMaterial(), quad);
+            Pair(EnergyMaterial(), quad);
+            Pair(ShieldMaterial(), ShieldMesh());
+            Pair(IconMaterial(), quad);
+            if (BreachReady()) Pair(matBreach, quad);
+            Pair(ChipMaterial(), kit.meshBall);
+            Pair(HempMaterial(), kit.meshBall);
+
+            // The real skills: the sparks and the glint, the clash's flash, the blade's trail and blur, the cut mark, the
+            // afterimage, the stake and the bishop's thrown sword (made into their fields as BladeBlur, the knight's cut,
+            // RealGhost and NewStake make them).
+            Pair(SparkMaterial(), SparkMesh());
+            Pair(FlashMaterial(), quad);
+            Pair(TrailMaterial(), quad);
+            if (blurMat == null && particles != null)
+            {
+                blurMat = new Material(particles) { hideFlags = HideFlags.HideAndDontSave, name = "Blade blur" };
+                LitMaterials.MakeTransparent(blurMat);
+                blurMat.SetColor(LitMaterials.BaseColorId, Color.white);
+            }
+            Pair(blurMat, quad);
+            if (cutMat == null && particles != null)
+            {
+                cutMat = new Material(particles) { hideFlags = HideFlags.HideAndDontSave, name = "Cut mark" };
+                LitMaterials.MakeTransparent(cutMat);
+                cutMat.SetFloat("_Cull", 0f);
+            }
+            Pair(cutMat, quad);
+            if (ghostRealMat == null)
+            {
+                ghostRealMat = LitMaterials.NewLit(Color.white, 0.25f);
+                ghostRealMat.hideFlags = HideFlags.HideAndDontSave;
+                ghostRealMat.name = "Real afterimage";
+                LitMaterials.MakeTransparent(ghostRealMat);
+            }
+            Pair(ghostRealMat, quad);
+            Pair(StakeMaterial(), StakeMesh());
+            var sword = Resources.Load<GameObject>("SwordFightSwords/" + PieceKind.Bishop);
+            var swordFilter = sword != null ? sword.GetComponentInChildren<MeshFilter>() : null;
+            if (swordFilter != null && swordFilter.sharedMesh != null)
+            {
+                if (thrownMat == null)
+                {
+                    thrownMat = LitMaterials.NewLit(new Color(.8f, .8f, .8f), .45f);
+                    thrownMat.hideFlags = HideFlags.HideAndDontSave;
+                    thrownMat.name = "Thrown sword";
+                }
+                Pair(thrownMat, swordFilter.sharedMesh);
+            }
+
+            // The rook's stone towers (SwordFightSkillFx.Statues.cs): each model in both its paints.
+            foreach (var kind in StatueKinds)
+                if (StatueModelOf(kind, out var model))
+                {
+                    Pair(model.white, model.mesh);
+                    Pair(model.black, model.mesh);
+                }
+
+            // The air as the king's first stab makes it (its own material stood in for, on the same ball), the dust's.
+            _ = Air;
+            var probe = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            var ball = probe.GetComponent<MeshFilter>().sharedMesh;
+            DestroyImmediate(probe);   // at once, as SkillAir does: its collider and its white ball must not stay for the frame
+            Pair(Copy(Named("ChessFight/Skill Air", "PawnRushSkillFx/SkillAir")), ball);
+            Pair(Copy(Named("ChessFight/Skill Dust", "PawnRushSkillFx/SkillDust")), quad);
+
+            // Made anew each time: the screen slash's bands and the view's tint (Sprites/Default), its motes, the king's
+            // slash and the bishop's slide square (added, both sides), the body flash (the kit's plain colour) and an
+            // afterimage on a piece's baked body.
+            var band = Copy(Shader.Find("Sprites/Default"));
+            if (band != null) band.mainTexture = SoftEdge();
+            Pair(band, quad);
+            if (particles != null)
+            {
+                var mote = Copy(particles);
+                LitMaterials.MakeTransparent(mote, true);
+                mote.SetTexture("_BaseMap", SoftDot());
+                Pair(mote, quad);
+                var both = Copy(particles);
+                LitMaterials.MakeTransparent(both, true);
+                both.SetFloat("_Cull", 0f);
+                Pair(both, quad);
+            }
+            Pair(Copy(LitMaterials.Unlit), kit.meshBall);
+            foreach (var pawn in RagdollPawn.All)
+            {
+                var skin = DrawnSkin(pawn);
+                if (skin == null) continue;
+                var body = new Mesh { name = "Sword Fight warm-up afterimage", hideFlags = HideFlags.HideAndDontSave };
+                made.Add(body);
+                skin.BakeMesh(body, true);
+                Pair(ghostRealMat, body);
+                Pair(GhostMaterial(), body);
+                break;
+            }
+        }
     }
 }

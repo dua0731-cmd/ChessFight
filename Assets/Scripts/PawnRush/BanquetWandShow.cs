@@ -47,10 +47,13 @@ namespace ChessFight.PawnRush
         public float Brightness { get; private set; }
         public int Sparks { get; private set; }
 
+        Transform hall;   // R983: the hall's frame (BanquetShowKit.Watched)
+
         public void Configure(GrandBanquetHallDressing dressing, TableclothTrick tableclothTrick)
         {
             trick = tableclothTrick;
             var frame = dressing.transform;
+            hall = frame;
             run = new BanquetClothRun(GrandBanquetHallBuilder.ClothZ1 - GrandBanquetHallBuilder.TableZ0, trick);
             model = GrandBanquetHallDressing.ModelOn(frame, "bh_magician");
             block = new MaterialPropertyBlock();
@@ -207,8 +210,8 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
-            if (holder == null || trick == null || !run.Set) return;
-            float u = run.Phase(ObstacleClock.Now);
+            if (holder == null || trick == null || !run.Set || !BanquetShowKit.Watched(hall)) return;   // R983: seen only from in or near the hall
+            float u = run.Phase(trick.Clock);
             var cam = BanquetShowKit.Viewer();
             var eye = cam != null ? cam.transform : null;
             float H = height;

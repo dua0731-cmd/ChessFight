@@ -5,18 +5,21 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // The waltz's show on the dressed hall (대연회장 연출 R845). The ten couples keep their course, their turn and their
-    // colliders (WaltzCouple; the queen's gown top at 7.4 is where a pawn stands): only pictures move, and little.
+    // The waltz's show on the dressed hall (대연회장 연출 R845). The couples keep their course, their turn and their
+    // colliders (WaltzCouple; the queen's gown top - 7.4 m up, BanquetWaltz.Shoulder 10.4 since R1027 - is where a pawn
+    // stands): only pictures move, and little. R1027: the figurines hang BanquetWaltz.Grow times their own size, and
+    // what this measures on them is measured that much bigger.
     //   - The queen does not rise nor lean (her shoulders are the floor): her gown's lower half flares out with the
     //     turn, a little more on each bar's first beat, and its hem trails the spin.
     //   - Her partner rises and falls with the waltz's three beats (up through 2 and 3, down on 1) and leans a degree in
     //     toward the couple's middle.
-    // A bar is 1.6 s - three to a queen's 4.8 s stop - on the shared obstacle clock (HANDOFF rule 7): nothing is sent.
+    // A bar is a third of the time between a queen's stops (1.6 s of 4.8 s; R1027: 2.24 s of 6.7 s, a slower waltz for
+    // the bigger couples), on the shared obstacle clock (HANDOFF rule 7): nothing is sent.
     [DefaultExecutionOrder(205)]
     public sealed class BanquetWaltzShow : MonoBehaviour
     {
-        public const float Bar = 1.6f;
-        const float Flare = .055f, FlareBeat = .035f, Trail = 7f, Rise = .035f, Lean = 1.2f;
+        public static readonly float Bar = BanquetWaltz.Stop / BanquetWaltz.Speed / 3f;
+        const float Flare = .055f, FlareBeat = .035f, Trail = 7f, Rise = .035f * BanquetWaltz.Grow, Lean = 1.2f;
 
         sealed class Couple
         {
@@ -41,8 +44,11 @@ namespace ChessFight.PawnRush
         public float Flared { get; private set; }
         public float Risen { get; private set; }
 
+        Transform hall;   // R983: the hall's frame (BanquetShowKit.Watched)
+
         public void Configure(GrandBanquetHallDressing dressing)
         {
+            hall = dressing.transform;
             for (int i = 0; i < BanquetWaltz.Couples; i++)
                 foreach (var root in dressing.FindAll("BH couple " + (i + 1)))
                 {
@@ -63,7 +69,7 @@ namespace ChessFight.PawnRush
         }
 
         // The gown's bones: Rows of them on the queen's axis from the hem up to the waist (the lower 55 % of the way to
-        // the shoulder plate at 7.4), on the couple's root; everything over the waist follows the waist's row, which
+        // the shoulder plate, BanquetWaltz.Shoulder), on the couple's root; everything over the waist follows the waist's row, which
         // never moves. Every LOD of the queen and her underskirt is skinned to them.
         const int Rows = 5;
 
@@ -77,11 +83,11 @@ namespace ChessFight.PawnRush
                 foreach (var v in filter.sharedMesh.vertices)
                 {
                     var p = toRoot.MultiplyPoint3x4(v);
-                    if (new Vector2(p.x - c.queenAxis.x, p.z).magnitude < 2.2f) low = Mathf.Min(low, p.y);
+                    if (new Vector2(p.x - c.queenAxis.x, p.z).magnitude < 2.2f * BanquetWaltz.Grow) low = Mathf.Min(low, p.y);
                 }
                 if (low == float.MaxValue) return;
                 c.low = low;
-                c.waist = low + .55f * (GrandBanquetHallBuilder.StageY - low);
+                c.waist = low + .55f * (BanquetWaltz.Shoulder - low);
                 c.rows = new Transform[Rows];
                 c.share = new float[Rows];
                 for (int r = 0; r < Rows; r++)
@@ -118,7 +124,7 @@ namespace ChessFight.PawnRush
             }
             var middle = root.InverseTransformPoint(bounds.center);
             c.partnerFoot = new Vector3(-BanquetWaltz.Pair, root.InverseTransformPoint(bounds.min).y, 0f);
-            if (Mathf.Abs(middle.x + BanquetWaltz.Pair) > 1.2f) c.partnerFoot.x = middle.x;
+            if (Mathf.Abs(middle.x + BanquetWaltz.Pair) > 1.2f * BanquetWaltz.Grow) c.partnerFoot.x = middle.x;
             Partners++;
         }
 
@@ -130,6 +136,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
+            if (!BanquetShowKit.Watched(hall)) return;   // R983: seen only from in or near the hall
             double now = ObstacleClock.Now;
             float bar = (float)(now % (Bar * 1000.0)) / Bar, phase = bar - Mathf.Floor(bar);
             // up through beats 2 and 3, down on 1; the gown kicks out on 1

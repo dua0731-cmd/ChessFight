@@ -1,3 +1,4 @@
+using System;
 using Steamworks;
 
 namespace ChessFight.Network
@@ -22,6 +23,25 @@ namespace ChessFight.Network
             if (state != ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected) return false;
             relayed = (info.m_nFlags & Constants.k_nSteamNetworkConnectionInfoFlags_Relayed) != 0;
             pingMs = status.m_nPing;
+            return true;
+        }
+
+        /// <summary>R1054: Steam's numbers on the session with that player for the host's FastSnapshotGuard - ping, the
+        /// unreliable bytes waiting, how long a message queued now would wait, and the share of this PC's packets that player
+        /// got (its Steam's report). False while there is no connected session.</summary>
+        public static bool Load(ulong id, out LinkLoad load)
+        {
+            load = new LinkLoad { Id = id, PingMs = -1, QueuedBytes = 0, QueueMs = -1, Delivered = -1f };
+            if (id == 0) return false;
+            var remote = new SteamNetworkingIdentity();
+            remote.SetSteamID64(id);
+            var state = SteamNetworkingMessages.GetSessionConnectionInfo(ref remote, out SteamNetConnectionInfo_t _, out SteamNetConnectionRealTimeStatus_t status);
+            if (state != ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected) return false;
+            long queueUs = (long)status.m_usecQueueTime;
+            load.PingMs = status.m_nPing;
+            load.QueuedBytes = Math.Max(0, status.m_cbPendingUnreliable);
+            load.QueueMs = queueUs >= 0 ? (int)Math.Min(int.MaxValue, queueUs / 1000) : -1;
+            load.Delivered = status.m_flConnectionQualityRemote;
             return true;
         }
 

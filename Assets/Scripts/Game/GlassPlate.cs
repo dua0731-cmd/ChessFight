@@ -15,7 +15,11 @@ namespace ChessFight.Game
         public static readonly Color Gold = new Color(233 / 255f, 198 / 255f, 122 / 255f);
 
         public float Radius = 12f;
-        bool bright, empty, hover, down, hidden;
+        // R1007: how thick its lines are against the lobby's (1280 x 720 panels). A panel laid out at 1920 x 1080 (the
+        // practice yard's screen) sets 1.5, so the gold edge and the glass's top light come out as thin on the screen as
+        // the lobby's.
+        public float Line = 1f;
+        bool bright, empty, hover, down, hidden, edgeOnly;
         readonly bool button;
         readonly VisualElement owner;
 
@@ -39,6 +43,11 @@ namespace ChessFight.Game
             element.RegisterCallback<PointerCaptureOutEvent>(_ => { plate.down = false; element.MarkDirtyRepaint(); });
             return plate;
         }
+
+        // R999 (the user: "전체 테두리도 방생성 모드선택과 같은 테두리로"): only a button's gold edge (dark-light-dark across),
+        // no glass and no hover, round a panel whose fill is its own (the lobby's plain-look side cards, the friend
+        // 1:1 chat).
+        public static GlassPlate Edge(VisualElement element, float radius = 8f) => new GlassPlate(element, true) { Radius = radius, edgeOnly = true };
 
         // Off: nothing is drawn (the settings window's tabs: only the chosen one has a plate).
         public void Show(bool on)
@@ -70,13 +79,13 @@ namespace ChessFight.Game
             float r = Mathf.Min(Radius, h / 2f, w / 2f);
             var top = new Vector2(0, 0);
             var bottom = new Vector2(0, h);
-            if (!empty)
+            if (!empty && !edgeOnly)
             {
                 // a faint gold glow round the picked plate
                 if (bright)
                 {
                     Path(p, -1.5f, w, h, r + 1.5f);
-                    p.lineWidth = 1.5f;
+                    p.lineWidth = 1.5f * Line;
                     p.strokeFillGradient = Flat(new Color(Gold.r, Gold.g, Gold.b, .12f));
                     p.Stroke();
                 }
@@ -88,9 +97,9 @@ namespace ChessFight.Game
                 p.Fill();
                 // a thin light along the top inside, the glass catching the light
                 p.BeginPath();
-                p.MoveTo(new Vector2(r, 1.5f));
-                p.LineTo(new Vector2(w - r, 1.5f));
-                p.lineWidth = .6f;
+                p.MoveTo(new Vector2(r, 1.5f * Line));
+                p.LineTo(new Vector2(w - r, 1.5f * Line));
+                p.lineWidth = .6f * Line;
                 p.strokeFillGradient = Flat(new Color(1f, .95f, .85f, .14f));
                 p.Stroke();
             }
@@ -114,7 +123,7 @@ namespace ChessFight.Game
                 p.Stroke();
                 return;
             }
-            Path(p, .5f, w, h, r - .5f);
+            Path(p, .5f * Line, w, h, r - .5f * Line);
             if (button)
             {
                 // dark-light-dark across, as polished gold catches a light
@@ -122,13 +131,13 @@ namespace ChessFight.Game
                 g.SetKeys(new[] { new GradientColorKey(Hex(0x7A5A2C), 0f), new GradientColorKey(Hex(0xFFE6A6), .42f), new GradientColorKey(Hex(0x9B7334), .7f), new GradientColorKey(Hex(0xFFE6A6), 1f) },
                           new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
                 p.strokeFillGradient = FillGradient.MakeLinearGradient(g, new Vector2(0, 0), new Vector2(w, 0), AddressMode.Clamp);
-                p.lineWidth = .8f;
+                p.lineWidth = .8f * Line;
                 p.Stroke();
                 return;
             }
             float edge = bright ? .95f : .32f;
             p.strokeFillGradient = Linear(new Color(1f, .9f, .7f, Mathf.Min(1f, edge * 1.5f)), new Color(Gold.r, Gold.g, Gold.b, edge * .8f), top, bottom);
-            p.lineWidth = bright ? 1f : .7f;
+            p.lineWidth = (bright ? 1f : .7f) * Line;
             p.Stroke();
         }
 

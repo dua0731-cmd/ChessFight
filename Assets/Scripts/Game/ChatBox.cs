@@ -47,25 +47,29 @@ namespace ChessFight.Game
         // An Enter pressed while the Korean IME still holds a syllable commits it
         // first, so the send waits for the composition to empty, this long at most.
         const int ImeWaitFrames = 30;
-        static readonly ChatChannel[] Channels = { ChatChannel.Party, ChatChannel.Team, ChatChannel.All };
+        // R1024: 친구 after the three (a Steam friend, FriendChatBook.Partner; the runtime says when it can be used).
+        static readonly ChatChannel[] Channels = { ChatChannel.Party, ChatChannel.Team, ChatChannel.All, ChatChannel.Friend };
 
         static ChatBox current;
         // True while the chat is open, and for a frame after it closes: the Esc or
         // Enter that closed it must not also leave a match or start a game.
-        public static bool KeysHeld => current != null && current.HoldsKeys;
+        // R862: also while the lobby's friend 1:1 window has the keyboard (FriendChatWindow).
+        public static bool KeysHeld => (current != null && current.HoldsKeys) || FriendChatWindow.KeysHeld;
         // A scene with a text field of its own (the lobby's room-number box) says
         // when the chat must stay shut.
         public static Func<bool> Blocker;
 
         // Where the chat is drawn; the runtime sets it every frame.
         public Layout Where { get; set; }
+        // R1024: the name of the friend a line on the 친구 channel goes to ("" for none yet), for the input line.
+        public Func<string> FriendTarget { get; set; }
         public bool IsOpen => open;
 
         PanelSettings ownedPanel;
         VisualElement box, panel, recent, closedHint, lines;
         TextField field;
         VisualElement entry;
-        Label chip, placeholder, hint, note, scrolled, closedUnread, closedKey;
+        Label chip, placeholder, hint, scrolled, closedUnread, closedKey;
         readonly Dictionary<ChatChannel, Button> tabs = new Dictionary<ChatChannel, Button>();
         readonly Dictionary<ChatChannel, Label> unread = new Dictionary<ChatChannel, Label>();
         readonly List<KeyValuePair<ChatEntry, VisualElement>> recentRows = new List<KeyValuePair<ChatEntry, VisualElement>>();
@@ -95,6 +99,9 @@ namespace ChessFight.Game
             if (ownedPanel != null) ownedPanel.sortingOrder = SortingOrder;
             // The chat covers the screen but must not take the clicks meant for the
             // scene's HUD under it: only its own panel does.
+            // R862: a friend's Steam message as it arrives (ChatChannel.Friend), styled in FriendChat.uss.
+            var friendStyle = Resources.Load<StyleSheet>("FriendChat");
+            if (friendStyle != null) root.styleSheets.Add(friendStyle);
             root.pickingMode = PickingMode.Ignore;
             box = root.Q<VisualElement>("chat");
             panel = root.Q<VisualElement>("chat-panel");
@@ -102,12 +109,10 @@ namespace ChessFight.Game
             closedHint = root.Q<VisualElement>("chat-closed");
             lines = root.Q<VisualElement>("chat-lines");
             field = root.Q<TextField>("chat-field");
-            ImeGuard.Watch(field);   // R530: the IME on only while typing here (Korean), off in play
             entry = root.Q<VisualElement>("chat-entry");
             chip = root.Q<Label>("chat-channel");
             placeholder = root.Q<Label>("chat-placeholder");
             hint = root.Q<Label>("chat-hint");
-            note = root.Q<Label>("chat-note");
             scrolled = root.Q<Label>("chat-scrolled");
             closedUnread = root.Q<Label>("chat-closed-unread");
             closedKey = root.Q<Label>("chat-closed-key");
@@ -128,31 +133,83 @@ namespace ChessFight.Game
             if (close != null) { close.focusable = false; close.clicked += () => Close(true); }
 
             field.maxLength = ChatText.MaxLength;
+            Wire(field);
+            lines.RegisterCallback<WheelEvent>(e => { Scroll(e.delta.y < 0 ? 2 : -2); e.StopPropagation(); });
+            Show(box, false);
+        }
+
+        // The text field's own setup, for the first one and for each fresh one (R1024, FreshTextField).
+        void Wire(TextField f)
+        {
+            field = f;
+            ImeGuard.Watch(f);   // R530: the IME on only while typing here (Korean), off in play
             // Opening the chat again continues a kept line instead of selecting it,
             // so the next key does not wipe it.
-            field.selectAllOnFocus = false;
-            field.selectAllOnMouseUp = false;
+            f.selectAllOnFocus = false;
+            f.selectAllOnMouseUp = false;
             // Enter, Tab and Esc belong to the chat. Left to the field, Enter gives
             // up the focus and Tab moves it away. Esc closes here as well as in
             // Update, whichever sees the key first.
-            field.RegisterCallback<KeyDownEvent>(e =>
+            f.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode == KeyCode.Escape) { Swallow(e); Close(true); return; }
                 bool enter = e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.character == '\n' || e.character == '\r';
                 if (!enter && e.keyCode != KeyCode.Tab && e.character != '\t') return;
                 Swallow(e);
             }, TrickleDown.TrickleDown);
-            field.RegisterCallback<NavigationMoveEvent>(Swallow, TrickleDown.TrickleDown);
-            field.RegisterCallback<NavigationSubmitEvent>(Swallow, TrickleDown.TrickleDown);
-            field.RegisterCallback<NavigationCancelEvent>(e => { Swallow(e); Close(true); }, TrickleDown.TrickleDown);
-            lines.RegisterCallback<WheelEvent>(e => { Scroll(e.delta.y < 0 ? 2 : -2); e.StopPropagation(); });
-            Show(box, false);
+            f.RegisterCallback<NavigationMoveEvent>(Swallow, TrickleDown.TrickleDown);
+            f.RegisterCallback<NavigationSubmitEvent>(Swallow, TrickleDown.TrickleDown);
+            f.RegisterCallback<NavigationCancelEvent>(e => { Swallow(e); Close(true); }, TrickleDown.TrickleDown);
+        }
+
+        // R1024: after a line is sent or dropped, the next one is typed in a new field (FreshTextField); null while none waits.
+        string renewWith;
+
+        void RenewField()
+        {
+            if (renewWith == null || field == null) return;
+            string keep = renewWith;
+            renewWith = null;
+            if (Typing && field.focusController?.focusedElement is Focusable focused) focused.Blur();
+            FreshTextField.Replace(field, keep, Wire);
         }
 
         public void Connect(ChatLog chatLog, Func<ChatChannel, bool> usable, Func<ChatChannel, string, string> sender)
         {
             log = chatLog; canUse = usable; send = sender;
             panelVersion = recentVersion = -1;
+            heardVersion = -1; heardPrimed = false;
+        }
+
+        // R1020 (user 12-05, "채팅 · 1:1 메시지 받음"): a soft ping (MenuSound.Message) when someone else's line arrives while
+        // the chat is shown but shut - not for this PC's own lines, notices, a line while it is open (it is in view) or
+        // where the chat is not shown (the lobby has none: a friend's line there is LobbyFriendChat's). Lines already in
+        // the log when it is connected are only noted. At most one ping a PingGap.
+        const float PingGap = .6f;
+        int heardVersion = -1;
+        bool heardPrimed;
+        double heardUpTo = double.NegativeInfinity;
+        float pingedAt = -10f;
+
+        void HearNew()
+        {
+            if (log == null || log.Version == heardVersion) return;
+            heardVersion = log.Version;
+            bool someone = false;
+            double newest = heardUpTo;
+            foreach (var e in log.Entries)
+            {
+                if (e.Time <= heardUpTo) continue;
+                if (e.Time > newest) newest = e.Time;
+                if (!e.Mine && !e.Notice) someone = true;
+            }
+            heardUpTo = newest;
+            bool primed = heardPrimed;
+            heardPrimed = true;
+            if (!primed || !someone || open || Where == Layout.Hidden || Where == Layout.Lobby || !GameSettings.ChatOn
+                || NameScreen.Showing || Time.unscaledTime - pingedAt < PingGap) return;
+            pingedAt = Time.unscaledTime;
+            MenuSound.Play(MenuSound.Kind.Message);
         }
 
         bool Typing
@@ -167,6 +224,8 @@ namespace ChessFight.Game
         void Update()
         {
             if (box == null) return;
+            if (!open) RenewField();
+            HearNew();
             if (Where != lastWhere)
             {
                 lastWhere = Where; picked = false; scroll = 0;
@@ -223,6 +282,8 @@ namespace ChessFight.Game
                     : Where == Layout.Match
                     ? (Usable(ChatChannel.Team) ? ChatChannel.Team : Usable(ChatChannel.All) ? ChatChannel.All : ChatChannel.Party)
                     : (Usable(channel) ? channel : ChatChannel.Party);
+            // R1024: with no room channel (the practice yard alone) the 친구 channel may still be there.
+            if (!Usable(channel)) channel = ChatText.Next(channel, Usable);
             if (!Usable(channel)) return;
             open = true; scroll = 0;
             KeepCaretInside();
@@ -234,7 +295,9 @@ namespace ChessFight.Game
 
         void Close(bool drop)
         {
-            if (drop && field != null) field.value = "";
+            // R1024: the field is not cleared here but replaced on the next Update (FreshTextField) - a dropped line with an
+            // empty one, a kept line (the chat shut by a covering window) with the same words.
+            if (field != null) renewWith = drop ? "" : field.value ?? "";
             submitFrame = -1;
             if (open) releasedFrame = Time.frameCount;
             open = false;
@@ -248,10 +311,9 @@ namespace ChessFight.Game
             if (ChatText.Clean(text) == "") { Close(true); return; }
             string refused = send?.Invoke(channel, text) ?? Loc.T("채팅에 연결되지 않았어요.");
             if (refused != "") { ShowNote(refused); return; }
-            field.value = "";
             scroll = 0;
-            // A sent line closes the chat everywhere, so the keys go back at once.
-            Close(false);
+            // A sent line closes the chat everywhere, so the keys go back at once (the field is renewed, empty: R1024).
+            Close(true);
         }
 
         void Pick(ChatChannel c)
@@ -318,7 +380,8 @@ namespace ChessFight.Game
             int waiting = 0;
             foreach (var c in Channels)
             {
-                if (open && c == channel) log.MarkRead(c);
+                // R1024: a friend's lines show on every tab, so the open panel has read them whichever tab is chosen.
+                if (open && (c == channel || c == ChatChannel.Friend)) log.MarkRead(c);
                 int count = Usable(c) && Hears(c) ? log.Unread(c) : 0;
                 waiting += count;
                 if (tabs.TryGetValue(c, out var tab))
@@ -339,21 +402,20 @@ namespace ChessFight.Game
             if (entry != null) foreach (var c in Channels) entry.EnableInClassList("chat-line-" + Key(c), c == channel);
             if (placeholder != null)
             {
-                placeholder.text = Loc.F("{0}에 말하기", Loc.T(ChatText.Label(channel)));
+                string target = channel == ChatChannel.Friend ? FriendTarget?.Invoke() ?? "" : "";
+                // R1024: the 친구 channel names the friend ("캐슬링님에게 말하기"), or how to reach one when nobody is talked to yet.
+                placeholder.text = channel != ChatChannel.Friend ? Loc.F("{0}에 말하기", Loc.T(ChatText.Label(channel)))
+                    : target != "" ? Loc.F("{0}님에게 말하기", target) : Loc.T("/w 친구이름 할 말 · /? 명령어");
                 Show(placeholder, string.IsNullOrEmpty(field.value));
             }
             bool error = noteError && now < noteUntil;
             if (!error) noteError = false;
             if (hint != null)
             {
-                // The keys are in the channel row under it (chat-keys); here the letters used.
+                // The letters used. R1007 (user 12-05: "채팅 안내문 지워줘"): no key line ("Tab 채널 · Enter 보내기 · Esc
+                // 닫기") and no "입력 중 · 이동 멈춤" note under the panel any more.
                 hint.text = error ? noteText : $"{(field.value ?? "").Length}/{ChatText.MaxLength}";
                 hint.EnableInClassList("chat-note-error", error);
-            }
-            if (note != null)
-            {
-                note.text = open && Where == Layout.Match ? Loc.T("입력 중 · 이동 멈춤") : "";
-                Show(note, note.text != "");
             }
             if (scrolled != null) Show(scrolled, open && scroll > 0);
 
@@ -371,7 +433,8 @@ namespace ChessFight.Game
         void DrawPanel()
         {
             lines.Clear();
-            var all = log.In(channel).Where(Shown).ToList();
+            // R862: a friend's lines show whichever channel is chosen; R1024: the 친구 channel shows those alone.
+            var all = log.Entries.Where(e => (e.Channel == channel || e.Channel == ChatChannel.Friend) && Shown(e)).ToList();
             int end = Mathf.Max(0, all.Count - scroll), start = Mathf.Max(0, end - PanelLines);
             for (int i = start; i < end; i++) lines.Add(Row(all[i]));
         }
@@ -385,7 +448,7 @@ namespace ChessFight.Game
             for (int i = Mathf.Max(0, all.Count - RecentLines); i < all.Count; i++)
             {
                 var e = all[i];
-                if (!Usable(e.Channel) || !Shown(e)) continue;
+                if (!(Usable(e.Channel) || e.Channel == ChatChannel.Friend) || !Shown(e)) continue;
                 var row = Row(e);
                 row.AddToClassList("chat-recent-line");
                 if (drawnBacking > 0f) row.style.backgroundColor = Backing(drawnBacking);
@@ -413,13 +476,21 @@ namespace ChessFight.Game
             row.AddToClassList("chat-line-" + Key(e.Channel));
             if (e.Notice) { row.AddToClassList("chat-line-notice"); row.Add(Text(e.Text, "chat-notice")); return row; }
             if (e.Mine) row.AddToClassList("chat-line-me");
+            // R862: "친구" before a friend's name (a Steam friend message, not a line of this room).
+            if (e.Channel == ChatChannel.Friend) row.Add(Text(Loc.T("친구"), "chat-friend-tag"));
             // The Steam name the line came from (R792: another player's as "플레이어 N" while streamer mode hides names - a
             // line kept from before it was turned on too; the view redraws on any settings change).
-            var name = Text(e.Mine || e.Sender == 0 ? e.Name : StreamerMode.Name(e.Sender, e.Name, false), "chat-name");
+            // R1024: a line this player sent to a friend reads "→ 친구 이름".
+            var name = e.Channel == ChatChannel.Friend && e.Mine && e.To != 0
+                ? Text("→ " + StreamerMode.Name(e.To, e.ToName, false), "chat-name")
+                : Text(e.Mine || e.Sender == 0 ? e.Name : StreamerMode.Name(e.Sender, e.Name, false), "chat-name");
             name.AddToClassList("chat-name-" + Key(e.Channel));
             if (e.Mine) name.AddToClassList("chat-name-me");
             row.Add(name);
-            row.Add(Text(GameSettings.Filter(e.Text), "chat-text"));
+            // 11-28: the words tinted by channel too, so party / team / everyone lines (mine included) read apart.
+            var words = Text(GameSettings.Filter(e.Text), "chat-text");
+            words.AddToClassList("chat-text-" + Key(e.Channel));
+            row.Add(words);
             return row;
         }
 
@@ -438,11 +509,11 @@ namespace ChessFight.Game
             badge.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        static string Key(ChatChannel c) => c == ChatChannel.Party ? "party" : c == ChatChannel.Team ? "team" : "all";
+        static string Key(ChatChannel c) => c == ChatChannel.Party ? "party" : c == ChatChannel.Team ? "team" : c == ChatChannel.Friend ? "friend" : "all";
 
         // R674, settings → 채팅 받기: the channels whose lines from others are shown (my own lines and notices always are).
         static bool Hears(ChatChannel c) =>
-            GameSettings.ChatFrom == 0 || c == ChatChannel.Party || (GameSettings.ChatFrom == 1 && c == ChatChannel.Team);
+            GameSettings.ChatFrom == 0 || c == ChatChannel.Party || c == ChatChannel.Friend || (GameSettings.ChatFrom == 1 && c == ChatChannel.Team);
 
         static bool Shown(ChatEntry e) => e.Mine || e.Notice || Hears(e.Channel);
 

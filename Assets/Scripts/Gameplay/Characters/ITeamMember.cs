@@ -32,6 +32,8 @@ namespace ChessFight.Gameplay
         float GripEscape01 { get; }
         bool HeldAt(out Vector3 grip);
         bool HoldingPiece(out Vector3 grip);
+        // R1010: the point over the piece's drawn top (where its name tag sits), for the grab cue over the head.
+        bool OverHead(out Vector3 point);
     }
 
     public static class Teams

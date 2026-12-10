@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="1340" viewBox="0 0 1180 1340">
+<rect x="0" y="0" width="1180" height="1340" rx="0" fill="#faf7f0" stroke="none" stroke-width="1" />
+<rect x="10" y="20" width="1160" height="316" rx="10" fill="#fffdf8" stroke="#d8d0c0" stroke-width="1.5" />
+<text x="30" y="52" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" font-weight="bold" fill="#2a2620" text-anchor="start">지금</text>
+<text x="30" y="76" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="start">장애물을 끄고, 그 위에 판자 · 대리석 다리를 곧게 덧놓는다 (정원 · 마차뜰 · 대계단, R783 · R784)</text>
+<rect x="70" y="150" width="760" height="70" rx="6" fill="#d8cfbf" stroke="#9c8f78" stroke-width="1.5" />
+<text x="62" y="192" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="end">입구</text>
+<text x="838" y="192" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="start">출구</text>
+<rect x="180" y="150" width="210" height="70" rx="4" fill="#c9c4bb" stroke="#999" stroke-width="1.5" />
+<path d="M198,178 l14,14 M212,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<path d="M238,178 l14,14 M252,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<path d="M278,178 l14,14 M292,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<path d="M318,178 l14,14 M332,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<path d="M358,178 l14,14 M372,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<text x="285.0" y="144" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">장애물 비트 1</text>
+<rect x="540" y="150" width="210" height="70" rx="4" fill="#c9c4bb" stroke="#999" stroke-width="1.5" />
+<path d="M558,178 l14,14 M572,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<path d="M598,178 l14,14 M612,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<path d="M638,178 l14,14 M652,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<path d="M678,178 l14,14 M692,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<path d="M718,178 l14,14 M732,178 l-14,14" stroke="#8d877c" stroke-width="3"/>
+<text x="645.0" y="144" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">장애물 비트 2</text>
+<text x="465" y="144" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">달리는 길</text>
+<text x="125" y="144" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">달리는 길</text>
+<rect x="168" y="174" width="234" height="22" rx="2" fill="#c79a5b" stroke="#8a6630" stroke-width="1.5" />
+<line x1="168" y1="174" x2="402" y2="174" stroke="#6b4c20" stroke-width="2" stroke-dasharray="3 5"/>
+<line x1="168" y1="196" x2="402" y2="196" stroke="#6b4c20" stroke-width="2" stroke-dasharray="3 5"/>
+<text x="285.0" y="242" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#8a6630" text-anchor="middle">꺼진 장애물 위에 덧놓은 다리</text>
+<rect x="528" y="174" width="234" height="22" rx="2" fill="#c79a5b" stroke="#8a6630" stroke-width="1.5" />
+<line x1="528" y1="174" x2="762" y2="174" stroke="#6b4c20" stroke-width="2" stroke-dasharray="3 5"/>
+<line x1="528" y1="196" x2="762" y2="196" stroke="#6b4c20" stroke-width="2" stroke-dasharray="3 5"/>
+<text x="645.0" y="242" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#8a6630" text-anchor="middle">꺼진 장애물 위에 덧놓은 다리</text>
+<circle cx="100" cy="185" r="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+<circle cx="490" cy="185" r="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+<text x="880" y="120" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="bold" fill="#2d6b3f" text-anchor="start">좋은 점</text>
+<text x="880" y="142" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">걷기 검사는 통과</text>
+<text x="880" y="212" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="bold" fill="#b23a32" text-anchor="start">걸리는 점</text>
+<text x="880" y="234" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">죽은 맵 위에 다리만 떠 있음</text>
+<text x="880" y="254" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">허공을 가로지르는 경사로</text>
+<text x="880" y="274" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">달리는 재미 없이 '걷는 길'</text>
+<rect x="10" y="350" width="1160" height="316" rx="10" fill="#fffdf8" stroke="#d8d0c0" stroke-width="1.5" />
+<rect x="10" y="350" width="1160" height="316" rx="10" fill="none" stroke="#3f9a5a" stroke-width="4" />
+<text x="30" y="382" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" font-weight="bold" fill="#2a2620" text-anchor="start">A. 곁길이 열린다 (권장)</text>
+<text x="30" y="406" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="start">장애물은 계속 돈다. 비트마다 그 장소에 원래 있던 사람들의 길이 옆에 붙어 있다가 열린다</text>
+<rect x="70" y="480" width="760" height="70" rx="6" fill="#d8cfbf" stroke="#9c8f78" stroke-width="1.5" />
+<text x="62" y="522" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="end">입구</text>
+<text x="838" y="522" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="start">출구</text>
+<rect x="180" y="480" width="210" height="70" rx="4" fill="#e9a6a0" stroke="#b23a32" stroke-width="1.5" />
+<circle cx="205" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M205,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="245" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M245,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="285" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M285,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="325" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M325,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="365" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M365,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<text x="285.0" y="474" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#b23a32" text-anchor="middle">장애물 비트 1</text>
+<rect x="540" y="480" width="210" height="70" rx="4" fill="#e9a6a0" stroke="#b23a32" stroke-width="1.5" />
+<circle cx="565" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M565,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="605" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M605,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="645" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M645,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="685" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M685,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="725" cy="515" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M725,506 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<text x="645.0" y="474" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#b23a32" text-anchor="middle">장애물 비트 2</text>
+<text x="465" y="474" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">달리는 길</text>
+<text x="125" y="474" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">달리는 길</text>
+<path d="M150,550 C160,590 190,602 230,602 L340,602 C380,602 410,590 420,550" stroke="#bfe3c6" stroke-width="26" fill="none" stroke-linecap="round"/>
+<path d="M150,550 C160,590 190,602 230,602 L340,602 C380,602 410,590 420,550" stroke="#3f9a5a" stroke-width="3" fill="none" stroke-dasharray="10 6"/>
+<line x1="150" y1="542" x2="159" y2="536" stroke="#2d6b3f" stroke-width="3"/><line x1="150" y1="570" x2="159" y2="576" stroke="#2d6b3f" stroke-width="3"/><line x1="414" y1="542" x2="423" y2="536" stroke="#2d6b3f" stroke-width="3"/><line x1="414" y1="570" x2="423" y2="576" stroke="#2d6b3f" stroke-width="3"/>
+<text x="285.0" y="632" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2d6b3f" text-anchor="middle">비트 옆의 곁길 (원래 있던 계단 · 회랑 · 둑)</text>
+<path d="M510,550 C520,590 550,602 590,602 L700,602 C740,602 770,590 780,550" stroke="#bfe3c6" stroke-width="26" fill="none" stroke-linecap="round"/>
+<path d="M510,550 C520,590 550,602 590,602 L700,602 C740,602 770,590 780,550" stroke="#3f9a5a" stroke-width="3" fill="none" stroke-dasharray="10 6"/>
+<line x1="510" y1="542" x2="519" y2="536" stroke="#2d6b3f" stroke-width="3"/><line x1="510" y1="570" x2="519" y2="576" stroke="#2d6b3f" stroke-width="3"/><line x1="774" y1="542" x2="783" y2="536" stroke="#2d6b3f" stroke-width="3"/><line x1="774" y1="570" x2="783" y2="576" stroke="#2d6b3f" stroke-width="3"/>
+<text x="645.0" y="632" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2d6b3f" text-anchor="middle">비트 옆의 곁길 (원래 있던 계단 · 회랑 · 둑)</text>
+<circle cx="100" cy="515" r="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+<circle cx="230" cy="602" r="6" fill="#ffe08a" stroke="#333" stroke-width="1.5"/>
+<circle cx="470" cy="515" r="6" fill="#ffe08a" stroke="#333" stroke-width="1.5"/>
+<circle cx="630" cy="515" r="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+<text x="465" y="542" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12" font-weight="normal" fill="#6d6457" text-anchor="middle">곁길에서 나와 같이 달림</text>
+<text x="880" y="450" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="bold" fill="#2d6b3f" text-anchor="start">좋은 점</text>
+<text x="880" y="472" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">맵이 살아 있는 채 · 같이 달림</text>
+<text x="880" y="492" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">어디서든 가까운 곁길 입구</text>
+<text x="880" y="512" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">처음부터 보여서 어색하지 않음</text>
+<text x="880" y="542" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="bold" fill="#b23a32" text-anchor="start">걸리는 점</text>
+<text x="880" y="564" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">비트마다 자리 · 모델이 필요</text>
+<text x="880" y="584" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">(정원 8 · 마차뜰 5 · 대계단 6 · 연회장)</text>
+<rect x="10" y="680" width="1160" height="316" rx="10" fill="#fffdf8" stroke="#d8d0c0" stroke-width="1.5" />
+<text x="30" y="712" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" font-weight="bold" fill="#2a2620" text-anchor="start">B. 하인의 샛길 하나</text>
+<text x="30" y="736" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="start">본 코스와 따로, 구간 전체를 잇는 통로 하나 (벽 속 · 성벽 위). 체크포인트마다 문</text>
+<rect x="70" y="835" width="760" height="70" rx="6" fill="#d8cfbf" stroke="#9c8f78" stroke-width="1.5" />
+<text x="62" y="877" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="end">입구</text>
+<text x="838" y="877" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="start">출구</text>
+<rect x="180" y="835" width="210" height="70" rx="4" fill="#e9a6a0" stroke="#b23a32" stroke-width="1.5" />
+<circle cx="205" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M205,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="245" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M245,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="285" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M285,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="325" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M325,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="365" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M365,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<text x="285.0" y="829" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#b23a32" text-anchor="middle">장애물 비트 1</text>
+<rect x="540" y="835" width="210" height="70" rx="4" fill="#e9a6a0" stroke="#b23a32" stroke-width="1.5" />
+<circle cx="565" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M565,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="605" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M605,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="645" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M645,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="685" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M685,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="725" cy="870" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M725,861 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<text x="645.0" y="829" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#b23a32" text-anchor="middle">장애물 비트 2</text>
+<text x="465" y="829" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">달리는 길</text>
+<text x="125" y="829" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">달리는 길</text>
+<rect x="60" y="767" width="780" height="32" rx="4" fill="#8a8172" stroke="none" stroke-width="0" />
+<rect x="80" y="774" width="740" height="18" rx="3" fill="#bfe3c6" stroke="#3f9a5a" stroke-width="2" />
+<text x="450" y="788" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2d6b3f" text-anchor="middle">벽 속 하인 통로 / 성벽 위 산책로 (구간 전체를 한 줄로)</text>
+<line x1="90" y1="792" x2="90" y2="835" stroke="#3f9a5a" stroke-width="3" stroke-dasharray="4 4"/>
+<rect x="83" y="831" width="14" height="8" rx="0" fill="#2d6b3f" stroke="none" stroke-width="1" />
+<line x1="510" y1="792" x2="510" y2="835" stroke="#3f9a5a" stroke-width="3" stroke-dasharray="4 4"/>
+<rect x="503" y="831" width="14" height="8" rx="0" fill="#2d6b3f" stroke="none" stroke-width="1" />
+<line x1="805" y1="792" x2="805" y2="835" stroke="#3f9a5a" stroke-width="3" stroke-dasharray="4 4"/>
+<rect x="798" y="831" width="14" height="8" rx="0" fill="#2d6b3f" stroke="none" stroke-width="1" />
+<text x="465" y="935" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="12" font-weight="normal" fill="#6d6457" text-anchor="middle">체크포인트마다 통로로 드는 문</text>
+<circle cx="190" cy="783" r="6" fill="#ffe08a" stroke="#333" stroke-width="1.5"/>
+<circle cx="100" cy="870" r="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+<circle cx="630" cy="870" r="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+<text x="880" y="780" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="bold" fill="#2d6b3f" text-anchor="start">좋은 점</text>
+<text x="880" y="802" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">만들 길이 한 줄</text>
+<text x="880" y="822" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">길이 · 시간 맞추기 쉬움</text>
+<text x="880" y="872" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="bold" fill="#b23a32" text-anchor="start">걸리는 점</text>
+<text x="880" y="894" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">혼자 복도를 걷는 느낌</text>
+<text x="880" y="914" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">원형 홀(대계단)엔 자리가 없음</text>
+<text x="880" y="934" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">본 코스의 볼거리와 멀어짐</text>
+<rect x="10" y="1010" width="1160" height="316" rx="10" fill="#fffdf8" stroke="#d8d0c0" stroke-width="1.5" />
+<text x="30" y="1042" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="21" font-weight="bold" fill="#2a2620" text-anchor="start">C. 장치가 길이 된다</text>
+<text x="30" y="1066" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="start">새 구조물 없이, 장치가 쉬운 자세로 맞물려 멈춤 (발판이 한 높이로, 보트가 부교로)</text>
+<rect x="70" y="1140" width="760" height="70" rx="6" fill="#d8cfbf" stroke="#9c8f78" stroke-width="1.5" />
+<text x="62" y="1182" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="end">입구</text>
+<text x="838" y="1182" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="normal" fill="#6d6457" text-anchor="start">출구</text>
+<rect x="180" y="1140" width="210" height="70" rx="4" fill="#e9a6a0" stroke="#b23a32" stroke-width="1.5" />
+<circle cx="205" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M205,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="245" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M245,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="285" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M285,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="325" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M325,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="365" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M365,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<text x="285.0" y="1134" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#b23a32" text-anchor="middle">장애물 비트 1</text>
+<rect x="540" y="1140" width="210" height="70" rx="4" fill="#e9a6a0" stroke="#b23a32" stroke-width="1.5" />
+<circle cx="565" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M565,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="605" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M605,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="645" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M645,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="685" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M685,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<circle cx="725" cy="1175" r="9" fill="none" stroke="#b23a32" stroke-width="2.5"/>
+<path d="M725,1166 a9,9 0 0,1 9,9" stroke="#b23a32" stroke-width="4" fill="none"/>
+<text x="645.0" y="1134" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#b23a32" text-anchor="middle">장애물 비트 2</text>
+<text x="465" y="1134" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">달리는 길</text>
+<text x="125" y="1134" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#6d6457" text-anchor="middle">달리는 길</text>
+<rect x="180" y="1140" width="210" height="70" rx="4" fill="#bfe3c6" stroke="#3f9a5a" stroke-width="2" />
+<rect x="187" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<rect x="227" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<rect x="267" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<rect x="307" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<rect x="347" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<text x="285.0" y="1232" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2d6b3f" text-anchor="middle">장치가 맞물려 멈춘 길 (발판 · 보트 · 물레방아)</text>
+<rect x="540" y="1140" width="210" height="70" rx="4" fill="#bfe3c6" stroke="#3f9a5a" stroke-width="2" />
+<rect x="547" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<rect x="587" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<rect x="627" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<rect x="667" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<rect x="707" y="1162" width="36" height="26" rx="5" fill="#ffffff" stroke="#3f9a5a" stroke-width="2" />
+<text x="645.0" y="1232" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2d6b3f" text-anchor="middle">장치가 맞물려 멈춘 길 (발판 · 보트 · 물레방아)</text>
+<circle cx="100" cy="1175" r="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+<circle cx="230" cy="1175" r="6" fill="#ffe08a" stroke="#333" stroke-width="1.5"/>
+<circle cx="630" cy="1175" r="6" fill="#ffe08a" stroke="#333" stroke-width="1.5"/>
+<text x="880" y="1110" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="bold" fill="#2d6b3f" text-anchor="start">좋은 점</text>
+<text x="880" y="1132" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">본 코스 그대로 달림</text>
+<text x="880" y="1152" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">R703 때 말씀하신 예와 같음</text>
+<text x="880" y="1202" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="14" font-weight="bold" fill="#b23a32" text-anchor="start">걸리는 점</text>
+<text x="880" y="1224" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">결국 장애물이 멈추는 것</text>
+<text x="880" y="1244" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">8 m 절벽 · 2.4 m 다락은 못 넘음</text>
+<text x="880" y="1264" font-family="WenQuanYi Zen Hei, Malgun Gothic, sans-serif" font-size="13" font-weight="normal" fill="#2a2620" text-anchor="start">→ A 안에서 쓸 수 있는 곳만 섞기</text>
+</svg>

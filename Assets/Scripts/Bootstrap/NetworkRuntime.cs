@@ -31,6 +31,15 @@ namespace ChessFight.Game
         public SteamMotion Motion { get; private set; }
         // Voice chat (Docs/Architecture/UI.md "음성 채팅", R131): Steam's microphone and the speakers.
         public SteamVoice Voice { get; private set; }
+        // R862: one-to-one chat with a Steam friend (Docs/Architecture/UI.md "친구 1:1 대화"), as Steam friend messages;
+        // the lobby's friends card opens it (LobbyBootstrap, FriendChatWindow), a match's chat box shows what arrives.
+        public SteamFriendChat FriendChat { get; private set; }
+        bool friendChatFailed;
+        // R1013 (Docs/Network/PLAY_LOGS.md): the play-log share, test builds only (TestRules): this PC's logs go to every
+        // player in its party, match or practice yard who turned on 게임플레이 → 플레이 로그 → "다른 플레이어 로그 받기";
+        // with that on, this PC takes theirs. Null until Steam is up, and in a release build.
+        public SteamPlayLogs PlayLogs { get; private set; }
+        float playLogsResume;
         public IMoveInputSource Controls { get; private set; }
 
         // The active scene says whether local input may move the pawn: false while
@@ -41,7 +50,7 @@ namespace ChessFight.Game
         // A scene that reads its own input (a match it simulates itself) checks this.
         public bool InputBlocked => loading || loader == null || loader.Blocking || ChatBox.KeysHeld || GameMenu.IsOpen;
 
-        bool inMatchScene, loading, customSimulation, escapeLeaves;
+        bool inMatchScene, loading, customSimulation, escapeLeaves, waitingStreamHere;
         // The scene the running match loaded, from its game mode.
         string matchScene = "";
         readonly SharedClock clock = new SharedClock();
@@ -137,6 +146,15 @@ namespace ChessFight.Game
             HostFitnessProbe.Start();
             // The settings window's top bar shows who is playing (R77).
             SettingsWindow.Identity = () => Session.Online ? Session.Name(Session.Self) : null;
+            // R1013: the play-log page, in test builds only.
+            if (TestRules)
+                SettingsWindow.PlayLogs = new SettingsWindow.PlayLogHooks
+                {
+                    Sending = () => PlayLogs != null ? PlayLogs.SendingLine() : Loc.T("Steam 연결 시 사용 가능"),
+                    Taking = () => PlayLogs != null ? PlayLogs.TakingLine() : "",
+                    OpenFolder = SteamPlayLogs.OpenFolder,
+                    Folder = SteamPlayLogs.Folder,
+                };
             // R842: the settings window's "튜토리얼 다시 하기" - from the lobby, alone and not matching.
             SettingsWindow.TutorialReplay = () =>
             {
@@ -158,7 +176,10 @@ namespace ChessFight.Game
                 chatHost.transform.SetParent(transform, false);
                 chat = chatHost.AddComponent<ChatBox>();
                 chat.Build();
-                chat.Connect(Session.Chat, Session.CanChat, Session.Say);
+                // R1024: through the router - the 친구 channel and the "/w" · "/r" commands go as Steam friend messages.
+                var router = new ChatRouter(this);
+                chat.Connect(Session.Chat, router.CanUse, router.Say);
+                chat.FriendTarget = router.Target;
             }
             catch (Exception e) { Debug.LogException(e); }
             // The voice chat (R131), built the same way: speakers and its HUD on objects of their own,
@@ -205,6 +226,9 @@ namespace ChessFight.Game
         void Attach(Scene scene)
         {
             customSimulation = escapeLeaves = false;
+            // R895: the practice yard is a scene with a simulation of its own (its scene is a copy of the tutorial's, flag
+            // and all) but it is entered from a waiting room - whose stream (SteamMotion, channel 31) must go on there.
+            waitingStreamHere = scene.name == SceneNames.PracticeYard;
             foreach (var root in scene.GetRootGameObjects())
             {
                 var config = root.GetComponentInChildren<GameSceneConfig>(true);
@@ -218,6 +242,8 @@ namespace ChessFight.Game
                 case SceneNames.Lobby: Host(scene).AddComponent<LobbyBootstrap>(); break;
                 // R841: the first-run tutorial gives way to an invite or a friend joining (TutorialGuard).
                 case SceneNames.Tutorial: Host(scene).AddComponent<TutorialGuard>(); break;
+                // R870: the matchmaking practice yard - the matching on its card, back to the lobby when it ends (PracticeYardBootstrap).
+                case SceneNames.PracticeYard: Host(scene).AddComponent<PracticeYardBootstrap>(); break;
             }
             // A mode scene opened as the match scene shows the networked pawns
             // instead of its offline playtest.
@@ -270,6 +296,11 @@ namespace ChessFight.Game
             // A successful Steam retry needs the movement layer built after the fact.
             if (Motion == null && Session.Online) Motion = new SteamMotion(Session);
             if (Voice == null && Session.Online) StartVoice();
+            if (FriendChat == null && Session.Online && !friendChatFailed)
+            {
+                try { FriendChat = new SteamFriendChat(Session); }
+                catch (Exception e) { friendChatFailed = true; Debug.LogException(e); }
+            }
             try { UpdateVoice(); }
             catch (Exception e) { Debug.LogException(e); }
             // A leaderboard that fails must not take the session down with it.
@@ -279,6 +310,7 @@ namespace ChessFight.Game
                 leaderboards?.Tick();
             }
             catch (Exception e) { Debug.LogException(e); }
+            UpdatePlayLogs();
 
             // Read every frame so an edge-triggered jump is never buffered across
             // the frames where movement is suppressed.
@@ -291,6 +323,12 @@ namespace ChessFight.Game
             if (Motion != null) Motion.Loading = loading || loader.Blocking;
             if (!customSimulation)
                 Motion?.Update(Mathf.Clamp(intent.Move.x, -1f, 1f), Mathf.Clamp(intent.Move.y, -1f, 1f), intent.Jump);
+            // R895: in the practice yard the waiting room's stream goes on, standing still (the pawn played there is the
+            // yard's own). Without it a seated player that went to look round stopped being heard: the room's host took
+            // its seat away after SteamSession.PeerLostAfter (3 s), and a host that went there stopped sending and the room
+            // was handed on. Found by reading the code before the yard's own sync; never seen in a run.
+            else if (waitingStreamHere)
+                Motion?.Update(0f, 0f, false);
             // R148: a scene that runs its own match without a menu (Pawn Rush course 01) no longer leaves on Esc:
             // Esc opens the in-game menu (GameMenu, installed in Attach), whose "게임 나가기" asks first.
 
@@ -319,6 +357,7 @@ namespace ChessFight.Game
                     : loading || loader.Covering ? ChatBox.Layout.Hidden
                     : inMatchScene ? ChatBox.Layout.Match
                     : SceneManager.GetActiveScene().name == SceneNames.Lobby ? ChatBox.Layout.Lobby
+                    : SceneManager.GetActiveScene().name == SceneNames.PracticeYard ? ChatBox.Layout.Match   // R870: the yard plays like a match scene
                     : ChatBox.Layout.Hidden;
             // The voice HUD the same way: talkers and the sheet in a match; the lobby shows voice on
             // its nameplates. Sword Fight keeps its team badge in the corner, so the list starts below it.
@@ -328,6 +367,7 @@ namespace ChessFight.Game
                 voiceHud.Where = loading || loader.Covering ? VoiceHud.Layout.Hidden
                     : inMatchScene ? VoiceHud.Layout.Match
                     : active == SceneNames.Lobby ? VoiceHud.Layout.Lobby
+                    : active == SceneNames.PracticeYard ? VoiceHud.Layout.Match   // R870: talkers top left, the sheet on its key
                     : VoiceHud.Layout.Hidden;
                 voiceHud.TalkersTop = active == SceneNames.SwordFight ? 78f : 18f;
             }
@@ -409,12 +449,17 @@ namespace ChessFight.Game
         {
             if (loading) return;
             string active = SceneManager.GetActiveScene().name;
-            if (!inMatchScene && Session.Started && active == SceneNames.Lobby)
+            // R870: a way into or out of the practice yard is still running - the match loads once it has finished, from
+            // wherever it ended (two scene loads must not overlap). From the yard as from the lobby.
+            if (PracticeYard.Moving) return;
+            if (!inMatchScene && Session.Started && (active == SceneNames.Lobby || active == SceneNames.PracticeYard))
             {
                 var mode = Session.MatchMode ?? GameModes.Default;
                 // The lobby never offers a mode without a scene, but a room joined
                 // by its number is the host's choice, so check before loading.
                 if (!mode.Playable) { Session.Abort(mode.Name + " 모드는 아직 준비 중입니다."); return; }
+                // R1020: the match found - from the lobby or the practice yard, once, as its loading starts
+                MenuSound.Play(MenuSound.Kind.MatchFound);
                 inMatchScene = true;
                 matchScene = mode.Scene;
                 PlaytestSpawner.NetworkDriven = true;
@@ -433,7 +478,8 @@ namespace ChessFight.Game
                     Session.Abort(mode.Name + " 경기 씬을 불러오지 못했습니다.");
                 }
             }
-            else if (inMatchScene && Session.Match == 0)
+            // R1048: or back to the room's screen after the match, still in the room a player made (SteamSession.Again.cs).
+            else if (inMatchScene && (Session.Match == 0 || Session.BackInRoom))
             {
                 inMatchScene = false;
                 matchScene = "";
@@ -456,6 +502,29 @@ namespace ChessFight.Game
             string.Join("\n", session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot)
                 .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(p.Id == session.Host ? " · 물리 담당" : "")}"));
 
+        // R1013: the play-log share, every frame while Steam is up in a test build. Pieces wait behind a loading screen
+        // (sessions are set up then, R683) and go small in a match room or the practice yard, where the game's own streams
+        // share the connection (Core PlayLogPace). An error stops it for 30 seconds: a share that failed every frame would
+        // fill the very log it sends.
+        void UpdatePlayLogs()
+        {
+            if (!TestRules || Session == null || !Session.Online || Time.realtimeSinceStartup < playLogsResume) return;
+            try
+            {
+                if (PlayLogs == null) PlayLogs = new SteamPlayLogs(Session, !Application.isEditor);
+                PlayLogs.Collecting = GameSettings.Bool(SettingsWindow.PlayLogSwitch, false);
+                PlayLogs.Mode = loading || loader == null || loader.Blocking ? PlayLogPace.Mode.Paused
+                              : Session.Match != 0 || Session.Yard != 0 ? PlayLogPace.Mode.Busy
+                              : PlayLogPace.Mode.Idle;
+                PlayLogs.Tick();
+            }
+            catch (Exception e)
+            {
+                playLogsResume = Time.realtimeSinceStartup + 30f;
+                Debug.LogException(e);
+            }
+        }
+
         void OnDestroy()
         {
             if (Instance != this) return;
@@ -475,6 +544,13 @@ namespace ChessFight.Game
             // The leaderboards' Steam calls go while Steam is still up.
             leaderboards?.Dispose();
             leaderboards = null;
+            // R862: stops listening for friend messages while Steam is still up.
+            FriendChat?.Dispose();
+            FriendChat = null;
+            // R1013: the play logs' streams and Steam callback, while Steam is still up.
+            PlayLogs?.Dispose();
+            PlayLogs = null;
+            SettingsWindow.PlayLogs = null;
             // Motion must go before the session: it unregisters from SessionChanged.
             Motion?.Dispose();
             Session?.Dispose();

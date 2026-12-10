@@ -235,8 +235,8 @@ namespace ChessFight.Network
             var counts = new int[ChessPieces.Count];
             bool any = false;
             if (mode != null)
-                foreach (var r in book.Recent)
-                    if (r.Mode == mode && ChessPieces.IsValid((int)r.Piece)) { counts[(int)r.Piece]++; any = true; }
+                foreach (var r in book.Recent)   // R1052: random matchmaking's matches only, as the counts the boards read
+                    if (r.Mode == mode && !r.Custom && ChessPieces.IsValid((int)r.Piece)) { counts[(int)r.Piece]++; any = true; }
             if (!any) Array.Copy(book.PieceGames, counts, Math.Min(counts.Length, book.PieceGames.Length));
             int best = 0;
             for (int i = 1; i < counts.Length; i++) if (counts[i] > counts[best]) best = i;
@@ -417,6 +417,6 @@ namespace ChessFight.Network
             rank <= 0 || total <= 0 ? "" : Loc.F("상위 {0}%", Math.Max(1, Math.Min(100, (int)Math.Ceiling(100.0 * rank / total))));
 
         // What a player short of a board still needs: "순위 판 14판 더 하면 순위에 올라가요".
-        public static string Need(RankCount count) => Loc.F("순위 판 {0}판 더 하면 순위에 올라가요", Math.Max(1, count.ToGo));
+        public static string Need(RankCount count) => Loc.F("순위 판 {0}판을 더 하면 순위에 오릅니다", Math.Max(1, count.ToGo));
     }
 }

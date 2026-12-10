@@ -14,10 +14,13 @@ namespace ChessFight.PawnRush
     //   1 the waiters' parade: ride a tray past the counter, climb its plate stack, step off onto the long table
     //   2 the magician's tablecloth trick: north along the table, on a plate when the drum roll ends
     //   3 the cloche lifts: board a platter, ride it up inside the shut cloche to the royal dais (R825, R828)
-    //   4 the waltz: jump onto a queen standing still in front of the dais, ride the dance round to the stage
-    //   5 the stage curtain: climb it over the double basses and ride it open over the pit to the dessert buffet
+    //   4 the waltz: jump onto a queen standing still in front of the dais, ride the dance round to the stage (R1045: and
+    //     walk off her shoulders onto the rostrum along the stage's front, level with them)
+    //   5 the timpani (R1027; it was the stage curtain, gone since R1045): along the rostrum onto the small kettledrum's
+    //     head, thrown onto the big one when it is struck and from it over the pit to the dessert buffet
     //   6 the chocolate fountain: climb against the flow, three tiers; leap from the top to the loft's ladder
-    //   7 the chandeliers: two lines from the loft, north over the dance floor by the great chandelier
+    //   7 the chandeliers: two lines from the loft, north over the dance floor by the great chandelier (R905: of each pair
+    //     one is loose and falls with its rider - the stretch where those behind catch up; candle beams to choose from)
     //   8 the king's balcony, where the last ropes end (the exit; R825: the champagne tower is gone)
     //
     // Section frame: x east, y up, z north (the way in), metres; entry (0, 0, 0) in the middle of the south doorway, exit
@@ -57,16 +60,28 @@ namespace ChessFight.PawnRush
         public static readonly float[] GantryX = { TableX0 + .15f, (ClocheX[0] + ClocheX[1]) * .5f, TableX1 - .15f };
         public const float GantryY = 16.6f, CableX = 2.4f, PantryWallTop = 7.8f;
 
-        // 5. The stage and its curtain. CurtainZ is where couple 0's queen stands still on the west straight 8.36 s after
-        //    the dais (banquet_layout.py ALIGHT): the curtain's halves meet there.
-        public const float CurtainZ = 40.05f, AlightAt = 8.36f, StageX1 = -20f, StageZ0 = CurtainZ - 11f, StageZ1 = CurtainZ + 9f;
-        public const float CurtainX = -24.5f, PleatW = 1.05f, PleatBottom = StageY + .3f, RailY = StageY + 10.6f, CurtainOpenS = 16f;
-        public const float CurtainShut = 6f, CurtainOpening = 5f, CurtainOpen = 2f, CurtainClosing = 2f;
-        public const int Pleats = 10;
-        public static readonly float[] BassZ = { 19f, StageZ0 - 2f };
-        // R817: a pawn hangs about 0.9 m under its hands, so with its hands at 10.9 m (3.5 m up the curtain) its feet are at
-        // 10.0: the basses' scrolls end at 9.6 so that one clears them and one a hand lower does not.
-        public const float BassX = -23.95f, BassTop = 9.6f;
+        // 5. The stage. Its north half was where the curtain's halves met (R817: couple 0's queen stood still there 8.36 s
+        //    after the dais); R1027 drew the curtain open for good and R1045 took it away (the user 12-09: "커튼은 이제 의미
+        //    없으니 없애주고"). The stage is the orchestra's floor - the four violinists, and at its south end the timpanist
+        //    and his drums (.Timpani.cs; R1045, the user: "바이올린은 위에 있고 팀파니는 왜 아래 있는지 모르겠어"). Along its
+        //    front stands the rostrum (단상), as high as a queen's shoulders (R1045, the user: "왈츠에서 내릴 때도 떨어지는게
+        //    아니라 단상 높이를 높여서 걸어나가는걸로 해줘"): the queen standing still in front of the stage's north end sets a
+        //    pawn down level, 0.8 m across as at the dais, and it walks the rostrum south onto the small drum's head. A gilt
+        //    balustrade on its orchestra side, its dance floor side open.
+        public const float StageX1 = -20f, StageZ0 = 29.05f, StageZ1 = 49.05f;
+        public const float RostrumW = 2.6f, RostrumX0 = StageX1 - RostrumW, RostrumY = DaisY, RostrumRailH = 1.1f;
+        // Its south end a hair past the small drum's rim (the drum's collider is round, the end straight: 0.03 m at the
+        // drum's middle, 0.46 m at RostrumGateX); a rail across it east of RostrumGateX, so the way onto the drum's head is
+        // the 1.8 m west of it.
+        public const float RostrumZ0 = DrumNZ + DrumNR + DrumRim + .03f, RostrumGateX = -20.8f;
+        // The four violinists (x, z) on the stage floor; each figurine is drawn about 2.9 m deep (x) and 2.4 m wide (z).
+        // R1045: moved out of the relief's ways (the stage stair now starts further south, the back stair is lower over
+        // the stage's north end): two to beside the rostrum, between it and the stage stair; one to the west wall under
+        // the back stair's high part; one to the stage's south-west corner, clear of the walk from the buffet gangway to
+        // the stage stair's foot. bh_musicians still draws them at ViolinistsDrawn (the builder's places until R1045); the
+        // dressing moves its figurines (GrandBanquetHallDressing.MoveViolinists).
+        public static readonly Vector2[] Violinists = { new Vector2(-28f, 31f), new Vector2(-30.4f, 38.6f), new Vector2(-24.2f, 41.6f), new Vector2(-24.2f, 46.4f) };
+        public static readonly Vector2[] ViolinistsDrawn = { new Vector2(-29f, 33.05f), new Vector2(-29f, 38.05f), new Vector2(-27f, 43.05f), new Vector2(-29f, 46.05f) };
 
         // 6. The dessert buffet (south-west corner, at the stage's height) and the chocolate fountain on it: three tiers with
         //    rings a metre deep (R817). R828 (the user: "사다리를 초코분수에 넣으면 어떡해"; R825 had made the chocolate too
@@ -108,6 +123,9 @@ namespace ChessFight.PawnRush
         public static readonly float BalconyZ0 = LandZ - .8f;
         public const float BalconyY = 16f, BalconyX = 6f;
         public static readonly float TablesZ0 = BalconyZ0 + .9f;
+        // R1027: the china cabinet that fills the gallery's east nook, from here to the gallery's east wall (x 26); the
+        // king's stair's foot (EasyStairFootX) and the relief's respawn (EasyRespawn) are west of it.
+        public const float CabinetX = 24.5f;
 
         // Pivots along the hall from the loft's edge: the first line from 0.35 m off the loft, the second from 0.3 m off the
         // great chandelier's north rim.
@@ -130,6 +148,30 @@ namespace ChessFight.PawnRush
 
         // A rope's pivot height: its end at the end of its swing is RopeLow.
         public static float PivotY(int k) => RopeLow[k] + RopeL[k] * Mathf.Cos(RopeSwing * Mathf.Deg2Rad);
+
+        // R905 (the user: "대계단의 '오징어 게임 다리'처럼 ... 시행착오를 거치게 되면서 뒷 사람들과 자연스럽게 거리가 좁혀지는
+        // 요소가 있어야 해 ... 샹들리에 쪽이 ... 뒷사람과 거리가 좁혀지는 구간으로서 작용됐으면 좋겠어"): the chandeliers are
+        // the hall's guessing stretch. Of the two chandeliers of a rank (the west line's and the east line's) one hangs fast
+        // and the other's winch is not latched (LooseChandeliers: from the section's seed, alike to look at); a loose one
+        // runs out with whoever rides it through the middle of its swing and hangs there, dark, for the rest of the round -
+        // whoever comes after sees which not to take. To choose a line, and to stand and watch the one in front choose, a
+        // candle beam hangs across both lines wherever a rope handed over to the next (a board with candles at its ends,
+        // a checkpoint): the loft, a beam, a beam, the great chandelier, a beam, the balcony - a choice before every rank.
+        // The ropes are where they were (their models and rods with them); a rider may still pass from rope to rope
+        // over a beam.
+        public static readonly int[] BeamAfter = { 0, 1, 3 };     // a beam where rope k hands over to rope k + 1
+        public const float BeamX = 4.6f, BeamW = 2.4f, BeamThick = .3f, BeamHoop = .55f;
+        // A beam's top: the next rope's end comes BeamHoop over it, as the ropes' ends do off the loft and the great
+        // chandelier (the rope before ends 0.5 m higher: a rider's feet pass 0.36 m over the board).
+        public static float BeamY(int k) => RopeLow[k + 1] - BeamHoop;
+        // Its middle along the hall: the middle of the handover (rope k's north end, rope k + 1's south end).
+        public static float BeamZ(int k) => ScreenZ + (RopeAlong[k] + RopeEnd(k) + RopeAlong[k + 1] - RopeEnd(k + 1)) * .5f;
+        // How far each rank's loose chandelier runs out. The last pair hangs over the dais's gallery (its hoop 5.6 m over
+        // the walk at the middle of its swing): 2.2 m takes its rider into the thin kill box over the gallery and leaves
+        // the chandelier 3.4 m over the walkers' floor; the others drop 5 m over the dance floor (the dancers' crowns
+        // were 9.7 m up, the lowest fallen hoop 11.5). R1027: the dancers grew (crowns 13.4 m up, the figurines' 12.7):
+        // the fourth pair, the lowest and over the north straight, drops 3.2 m (its hoop 15.2 m up).
+        public static readonly float[] ChandelierSink = { 5f, 5f, 5f, 3.2f, 2.2f };
 
         // Grey-box colours over the clock tower's (orange climb, slate no, violet moves, green rest, red cue): people and
         // things that are only pictures, the cloth, chocolate, and the floors that end a run.
@@ -166,10 +208,11 @@ namespace ChessFight.PawnRush
             Dais(b);
             RoyalBalcony(b);
             Waltz(b);
-            StageAndCurtain(b);
+            Stage(b);
             Buffet(b);
             Loft(b);
             Chandeliers(b);
+            CandleBeams(b);
             GreatChandelier(b);
             TheWay(b);
             Course(b);
@@ -388,6 +431,21 @@ namespace ChessFight.PawnRush
             Wall(b, "BH gallery end W", board - opening - 1.7f, board - opening - 1.4f, DaisY, DaisY + 2.6f, DaisZ + .3f, tables);
             Wall(b, "BH gallery end E", 26f, 26.3f, DaisY, DaisY + 2.6f, DaisZ + .3f, tables + .3f);
             Wall(b, "BH gallery end NE", 24f, 26f, DaisY, DaisY + 2.6f, tables, tables + .3f);
+            // R1027 (the user's screenshots of the dais beyond the gallery's west wall and of the nook at its east end:
+            // "의미없는 공간이 있고 이 부분은 유저에게 이 곳으로 갈 수 있나? 하는 혼동을 주게 돼. 확실하게 전체적인 디자인에도
+            // 손색없이 막아줘."): the dais west of the gallery's west wall and east of its east wall is screened off from the
+            // hall - walnut panelling as high as the gallery's end walls behind the balustrade (their collider takes in the
+            // balustrade's top as well: nobody walks along it to get round) - and the nook between the east lift's opening
+            // and the gallery's east wall is filled by a china cabinet as high. Pictures BanquetPropShapes.Screen; the
+            // colliders are plain and unseen.
+            float screenTop = DaisY + 2.6f, westEnd = board - opening - 1.4f;
+            Wall(b, "BH dais screen W", HallX0, westEnd, DaisY, screenTop, DaisZ, DaisZ + .6f).GetComponent<MeshRenderer>().enabled = false;
+            Panelled(b, "BH dais screen W look", V((HallX0 + westEnd) * .5f, DaisY, DaisZ + .45f), 180f, westEnd - HallX0, 2.6f, .3f, false);
+            Wall(b, "BH dais screen E", 26f, HallX1, DaisY, screenTop, DaisZ, DaisZ + .6f).GetComponent<MeshRenderer>().enabled = false;
+            Panelled(b, "BH dais screen E look", V((26.3f + HallX1) * .5f, DaisY, DaisZ + .45f), 180f, HallX1 - 26.3f, 2.6f, .3f, false);
+            Wall(b, "BH china cabinet", CabinetX, 26f, DaisY, screenTop, DaisZ + .3f, tables).GetComponent<MeshRenderer>().enabled = false;
+            Panelled(b, "BH china cabinet look", V((CabinetX + 26f) * .5f, DaisY, (DaisZ + .3f + tables) * .5f), 270f, tables - DaisZ - .3f, 2.6f,
+                     26f - CabinetX, true);
             foreach (float s in new[] { -1f, 1f })
             {
                 var post = Root(b, "BH boarding lamp " + (s < 0f ? "W" : "E"), V(board + s * (opening + .15f), DaisY, DaisZ + .15f));
@@ -422,68 +480,104 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ 4. the waltz
 
         // The dance floor ends a run (KillVolume in Course): nobody walks it, the couples carry. Each couple: the queen's gown
-        // (climbed; its top, the shoulders, stood on round her head) and the king (not climbed), joined by their arms.
+        // (climbed; its top, the shoulders, stood on round her collar) and the king (not climbed), joined by their arms.
+        // R1027 (the user: "왈츠는 여왕 옷깃이나 어깨를 잡는 걸로 해줘"; BanquetWaltz): Grow times the old couple, the shoulders
+        // level with the gallery, and round the queen's neck a gold standing collar - a grab-only ring a pawn holds on by
+        // (not climbed, no ledge to vault): a grip on it carries the pawn with the couple (its kinematic body), so the
+        // turn no longer has to be ridden standing. Its picture (BanquetPropShapes.QueenCollar) shows over the dressed
+        // figurine too.
         static void Waltz(CourseBuilder b)
         {
             Paint(b, "BH dance floor", V(HallX0, 0f, ScreenZ + .2f), V(11.6f, .02f, DaisZ), FallFloor);
+            float g = BanquetWaltz.Grow, top = BanquetWaltz.Shoulder;
             for (int i = 0; i < BanquetWaltz.Couples; i++)
             {
                 BanquetWaltz.Pose(i, 0.0, out var middle, out float bearing);
                 var c = Root(b, "BH couple " + (i + 1), V(middle.x, 0f, middle.y));
                 c.localRotation = Quaternion.Euler(0f, -bearing * Mathf.Rad2Deg, 0f);
                 float p = BanquetWaltz.Pair;
-                YardKit.Cylinder(c, "BH queen gown", V(p, StageY * .5f, 0f), Vector3.up, 2.6f, StageY, Look.Mover, YardKit.Solid.Solid)
+                YardKit.Cylinder(c, "BH queen gown", V(p, top * .5f, 0f), Vector3.up, 2f * BanquetWaltz.ShoulderR, top, Look.Mover, YardKit.Solid.Solid)
                        .AddComponent<CourseFloor>();
-                YardKit.Ball(c, "BH queen head", V(p, StageY + .6f, 0f), 1.2f, Look.NoClimb, YardKit.Solid.NoClimb);
-                YardKit.Cylinder(c, "BH queen crown", V(p, StageY + 1.45f, 0f), Vector3.up, .75f, .5f, Brass, YardKit.Solid.None);
-                YardKit.Cylinder(c, "BH king", V(-p, StageY * .5f, 0f), Vector3.up, 2.6f, StageY, Look.NoClimb, YardKit.Solid.NoClimb);
-                YardKit.Ball(c, "BH king head", V(-p, StageY + .6f, 0f), 1.2f, Look.NoClimb, YardKit.Solid.NoClimb);
-                YardKit.Cylinder(c, "BH king crown", V(-p, StageY + 1.65f, 0f), Vector3.up, .75f, .9f, Brass, YardKit.Solid.None);
-                YardKit.Box(c, "BH joined arms", V(0f, StageY - .5f, 0f), V(2f * p - 2.2f, .4f, .4f), Figure, YardKit.Solid.None);
+                var collar = YardKit.Cylinder(c, "BH queen collar", V(p, top + BanquetPropShapes.CollarH * .5f, 0f), Vector3.up,
+                                              2f * BanquetPropShapes.CollarR, BanquetPropShapes.CollarH, null, YardKit.Solid.GrabOnly);
+                collar.GetComponent<MeshRenderer>().enabled = false;
+                var look = new GameObject("BH queen collar look").transform;
+                look.SetParent(c, false);
+                look.localPosition = V(p, top, 0f);
+                look.gameObject.AddComponent<MeshFilter>().sharedMesh = BanquetPropShapes.QueenCollar();
+                look.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { Brass, Cloth, Crystal, Crystal };
+                YardKit.Ball(c, "BH queen head", V(p, top + .6f * g, 0f), 1.2f * g, Look.NoClimb, YardKit.Solid.NoClimb);
+                YardKit.Cylinder(c, "BH queen crown", V(p, top + 1.45f * g, 0f), Vector3.up, .75f * g, .5f * g, Brass, YardKit.Solid.None);
+                YardKit.Cylinder(c, "BH king", V(-p, top * .5f, 0f), Vector3.up, 2f * BanquetWaltz.ShoulderR, top, Look.NoClimb, YardKit.Solid.NoClimb);
+                YardKit.Ball(c, "BH king head", V(-p, top + .6f * g, 0f), 1.2f * g, Look.NoClimb, YardKit.Solid.NoClimb);
+                YardKit.Cylinder(c, "BH king crown", V(-p, top + 1.65f * g, 0f), Vector3.up, .75f * g, .9f * g, Brass, YardKit.Solid.None);
+                YardKit.Box(c, "BH joined arms", V(0f, top - .5f * g, 0f), V(2f * p - 2.2f * g, .4f * g, .4f * g), Figure, YardKit.Solid.None);
                 c.gameObject.AddComponent<WaltzCouple>().Configure(i);
             }
+            // R1025: the countdown line for this PC's pawn at the boarding opening and on a queen (BanquetWaltzCoach).
+            Root(b, "BH waltz coach", Vector3.zero).gameObject.AddComponent<BanquetWaltzCoach>();
         }
 
-        // ------------------------------------------------------------------ 5. the stage, the curtain, the orchestra pit
+        // ------------------------------------------------------------------ 5. the stage, the rostrum, the orchestra
 
-        static void StageAndCurtain(CourseBuilder b)
+        // R1027 (the user: "커튼을 타고 왼쪽으로 넘어가는 부분이 있어 ... 꼭 커튼이 아니어도 좋고 새로운 무언가가 돼도 상관 없으니
+        // 문제를 해결해줘"): beat 5 is the timpani. R1045 (the user 12-09, of a picture of the stage: "커튼은 이제 의미 없으니
+        // 없애주고, 바이올린은 위에 있고 팀파니는 왜 아래 있는지 모르겠어. 그리고 왈츠에서 내릴 때도 떨어지는게 아니라 단상 높이를
+        // 높여서 걸어나가는걸로 해줘"): the curtain is gone, and with it the two double basses and their players that stood in
+        // the pit for it (they knocked off a pawn hanging low on the curtain, R817); the timpanist and his drums play on the
+        // stage with the violinists; and the rostrum along the stage's front is level with a queen's shoulders - off her,
+        // along it south and onto the small drum's head (.Timpani.cs). Whoever falls onto the orchestra's floor goes back to
+        // the rostrum (a kill volume over it, Course).
+        static void Stage(CourseBuilder b)
         {
             Wall(b, "BH stage", HallX0, StageX1, 0f, StageY, StageZ0, StageZ1).AddComponent<CourseFloor>();
-            Paint(b, "BH curtain rail", V(CurtainX - .15f, RailY, CurtainOpenS - 3.5f), V(CurtainX + .15f, RailY + .3f, StageZ1 + 2f), Brass);
-            Paint(b, "BH pelmet", V(CurtainX - .5f, RailY + .3f, CurtainOpenS - 3.5f), V(CurtainX + .5f, RailY + 1.9f, StageZ1 + 2f), Look.Comb);
-            // Twenty pleats in one plane, each a moving wall to climb. Shut, the halves meet at CurtainZ; open, the south half
-            // is bunched over the buffet's north end and the north half at the stage's north end.
-            foreach (int side in new[] { -1, 1 })
-                for (int k = 0; k < Pleats; k++)
-                {
-                    float shut = CurtainZ + side * (.55f + PleatW * k);
-                    float open = side > 0 ? StageZ1 + .5f - .3f * k : CurtainOpenS - .3f * k;
-                    var p = Root(b, "BH pleat " + (side < 0 ? "S" : "N") + (k + 1), V(CurtainX, 0f, shut));
-                    YardKit.Box(p, "BH curtain", V(0f, (PleatBottom + RailY) * .5f, 0f), V(.24f, RailY - PleatBottom, PleatW), Look.Mover);
-                    p.gameObject.AddComponent<CurtainPleat>().Configure(open - shut, CurtainShut, CurtainOpening, CurtainOpen, CurtainClosing, 0f);
-                }
-            // R817: the place where a queen sets a pawn down, lit as she is about to stand still in front of it.
+            Rostrum(b);
+            // R817: the place where a queen sets a pawn down, lit as she is about to stand still in front of it. R1027: at
+            // the stage's north end, where couple 0's queen first stands still on the west straight (the north lamp a
+            // little nearer: the stage ends 1.5 m past her). R1045: on the rostrum's edge, level with her shoulders.
+            float alight = BanquetWaltz.AlightQueen.y;
             foreach (float s in new[] { -1f, 1f })
             {
-                var post = Root(b, "BH alighting lamp " + (s < 0f ? "S" : "N"), V(StageX1 - .2f, StageY, CurtainZ + s * 1.7f));
+                float z = s < 0f ? alight - 1.45f : Mathf.Min(alight + 1.45f, StageZ1 - .45f);
+                var post = Root(b, "BH alighting lamp " + (s < 0f ? "S" : "N"), V(StageX1 - .2f, RostrumY, z));
                 YardKit.Box(post, "BH alighting post", V(0f, .9f, 0f), V(.3f, 1.8f, .3f), Brass, YardKit.Solid.NoClimb);
                 YardKit.Ball(post, "BH alighting lamp globe", V(0f, 2.1f, 0f), .6f, LampOff, YardKit.Solid.None);
                 post.Find("BH alighting lamp globe").gameObject.AddComponent<ClockLamp>()
-                    .Configure(BanquetWaltz.Stop / BanquetWaltz.Speed, AlightAt, -1.2f, .4f, LampOn, LampOff);
+                    .Configure(BanquetWaltz.Stop / BanquetWaltz.Speed, BanquetWaltz.AlightAt, -1.2f, .4f, LampOn, LampOff);
             }
-            // The orchestra behind the curtain (pictures).
-            foreach (var at in new[] { V(-29f, StageY, StageZ0 + 4f), V(-29f, StageY, StageZ0 + 9f), V(-27f, StageY, StageZ0 + 14f), V(-29f, StageY, StageZ1 - 3f) })
+            // The violinists on the stage behind the rostrum (pictures; bh_musicians draws them).
+            foreach (var v in Violinists)
             {
+                var at = V(v.x, StageY, v.y);
                 YardKit.Cylinder(b.parent, "BH musician", at + V(0f, 1.8f, 0f), Vector3.up, 1.6f, 3.6f, Figure, YardKit.Solid.None);
                 YardKit.Ball(b.parent, "BH musician head", at + V(0f, 4.1f, 0f), 1f, Figure, YardKit.Solid.None);
             }
-            // The double basses in the pit, against the curtain's line: a pawn hanging lower than 10.6 m is knocked off.
-            foreach (float z in BassZ)
-            {
-                Wall(b, "BH double bass", BassX - .35f, BassX + .35f, 0f, 7f, z - .8f, z + .8f);
-                Wall(b, "BH bass neck", BassX - .15f, BassX + .15f, 7f, BassTop, z - .15f, z + .15f);
-                YardKit.Cylinder(b.parent, "BH bassist", V(-21.4f, 2.2f, z), Vector3.up, 1.6f, 4.4f, Figure, YardKit.Solid.None);
-            }
+            Timpani(b);
+        }
+
+        // The rostrum: a walnut riser on the stage's front from the small drum's rim to the stage's north end, its top a
+        // floor at a queen's shoulders. Its collider a plain box (not climbed); drawn as walnut panelling on its four faces
+        // (BanquetPropShapes.Screen, as the dais's screens) round a walnut deck. A gilt balustrade along its west edge (over
+        // a jump: a pawn pushed that way stays up) and a short one across its south end east of the way onto the drum. Its
+        // east edge is the stage's front: a standing queen's shoulder 0.8 m off it, her gown clear of it (the drawn skirt is
+        // widest - 2.28 m round her axis - 7.3 m up, under the rostrum's foot; above it narrower).
+        static void Rostrum(CourseBuilder b)
+        {
+            float z0 = RostrumZ0, z1 = StageZ1, mid = (z0 + z1) * .5f, x = (RostrumX0 + StageX1) * .5f, h = RostrumY - StageY;
+            var box = Wall(b, "BH rostrum", RostrumX0, StageX1, StageY, RostrumY, z0, z1);
+            box.AddComponent<CourseFloor>();
+            box.GetComponent<MeshRenderer>().enabled = false;
+            Paint(b, "BH rostrum deck", V(RostrumX0 + .25f, RostrumY - .1f, z0 + .25f), V(StageX1 - .25f, RostrumY - .005f, z1 - .25f), Walnut);
+            Panelled(b, "BH rostrum E look", V(StageX1 - .15f, StageY, mid), 90f, z1 - z0, h, .3f, false);
+            Panelled(b, "BH rostrum W look", V(RostrumX0 + .15f, StageY, mid), 270f, z1 - z0, h, .3f, false);
+            // the ends between the sides, 1 cm lower (their caps' ends lie under the sides' caps, not in their plane)
+            Panelled(b, "BH rostrum S look", V(x, StageY, z0 + .15f), 180f, RostrumW - .6f, h - .01f, .3f, false);
+            Panelled(b, "BH rostrum N look", V(x, StageY, z1 - .15f), 0f, RostrumW - .6f, h - .01f, .3f, false);
+            // the balustrades: walls a pawn neither climbs nor jumps (RostrumRailH), drawn as gilt balusters under a marble rail
+            Wall(b, "BH rostrum rail", RostrumX0, RostrumX0 + .2f, RostrumY, RostrumY + RostrumRailH, z0, z1).GetComponent<MeshRenderer>().enabled = false;
+            Wall(b, "BH rostrum end rail", RostrumGateX, StageX1, RostrumY, RostrumY + RostrumRailH, z0, z0 + .2f).GetComponent<MeshRenderer>().enabled = false;
+            Railed(b, "BH rostrum rail look", V(RostrumX0 + .1f, RostrumY, mid), true, z1 - z0, RostrumRailH);
+            Railed(b, "BH rostrum end rail look", V((RostrumGateX + StageX1) * .5f, RostrumY, z0 + .1f), false, StageX1 - RostrumGateX, RostrumRailH);
         }
 
         // ------------------------------------------------------------------ 6. the dessert buffet and the chocolate fountain
@@ -570,20 +664,70 @@ namespace ChessFight.PawnRush
         // nothing itself.
         static void Chandeliers(CourseBuilder b)
         {
+            int ranks = RopeAlong.Length;
+            var ropes = new RopeLine[LinesX.Length][];
+            var phases = new float[LinesX.Length][];
+            var chains = new Transform[LinesX.Length * ranks];
             for (int lane = 0; lane < LinesX.Length; lane++)
-                for (int k = 0; k < RopeAlong.Length; k++)
+            {
+                ropes[lane] = new RopeLine[ranks];
+                phases[lane] = new float[ranks];
+                for (int k = 0; k < ranks; k++)
                 {
                     float x = LinesX[lane], z = ScreenZ + RopeAlong[k], y = PivotY(k);
                     var pivot = Root(b, "BH chandelier " + (lane == 0 ? "W" : "E") + (k + 1), V(x, y, z));
                     var rope = pivot.gameObject.AddComponent<RopeLine>();
-                    rope.Configure(RopeL[k], RopeSwing, RopePeriod, ((k + lane) % 2) * RopePeriod * .5f, 0f, null);
+                    phases[lane][k] = ((k + lane) % 2) * RopePeriod * .5f;
+                    rope.Configure(RopeL[k], RopeSwing, RopePeriod, phases[lane][k], 0f, null);
+                    ropes[lane][k] = rope;
                     var look = b.Group("BH chandelier look", pivot);
                     Picture(look, "BH chandelier", BanquetChandelierShape.Hanging(RopeL[k]));
                     look.gameObject.AddComponent<ChandelierLook>().Configure(rope);
                     YardKit.Cylinder(b.parent, "BH chandelier rod", V(x, (y + Ceiling) * .5f, z), Vector3.up, .09f, Ceiling - y, Brass, YardKit.Solid.None);
                     YardKit.Ball(b.parent, "BH chandelier swivel", V(x, y + .02f, z), .24f, Brass, YardKit.Solid.None);
                     YardKit.Cylinder(b.parent, "BH ceiling rose", V(x, Ceiling - .12f, z), Vector3.up, 1.1f, .24f, Brass, YardKit.Solid.None);
+                    // R905: the chain a loose chandelier's winch pays out, from the swivel down to where it hangs then
+                    // (LooseChandeliers stretches it; nothing of it shows while the chandelier hangs at its pivot).
+                    var chain = YardKit.Cylinder(b.parent, "BH chandelier paid-out chain", V(x, y - 1f, z), Vector3.up, 1f, 2f, Brass, YardKit.Solid.None);
+                    chain.SetActive(false);
+                    chains[lane * ranks + k] = chain.transform;
                 }
+            }
+            b.Group("BH loose chandeliers").gameObject.AddComponent<LooseChandeliers>()
+             .Configure(ropes[0], ropes[1], RopeL, phases[0], phases[1], RopeSwing, RopePeriod, ChandelierSink, chains, .09f);
+        }
+
+        // R905: the candle beams, where a rope hands over to the next: a board across both lines of ropes hung by four
+        // chains from the ceiling, its top a floor (green: a place to stand) and a checkpoint, three candles and crystal
+        // drops at each end beyond the lines (pictures). From it either chandelier of the next rank is taken - or a rider
+        // passes from rope to rope 0.36 m over it. No rail: the ropes come in over its south edge and leave over its north.
+        static void CandleBeams(CourseBuilder b)
+        {
+            foreach (int k in BeamAfter)
+            {
+                float y = BeamY(k), end = BeamX - .13f;   // the caps stand 1 cm proud of the board's ends (no faces in one plane)
+                var beam = Root(b, "BH candle beam " + (k + 1), V(0f, y, BeamZ(k)));
+                YardKit.Box(beam, "BH candle beam board", V(0f, -BeamThick * .5f, 0f), V(2f * BeamX, BeamThick, BeamW), Look.Rest, YardKit.Solid.Solid)
+                       .AddComponent<CourseFloor>();
+                // A gilt band along each long edge (a picture, 1 cm proud of the board all round).
+                foreach (float c in new[] { -1f, 1f })
+                    YardKit.Box(beam, "BH candle beam cap", V(0f, -BeamThick * .5f, c * (BeamW * .5f + .005f)), V(2f * BeamX - .3f, BeamThick + .02f, .03f),
+                                Brass, YardKit.Solid.None);
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    YardKit.Box(beam, "BH candle beam cap", V(s * end, .1f, 0f), V(.28f, .2f, BeamW + .2f), Brass, YardKit.Solid.None);
+                    foreach (float c in new[] { -.8f, 0f, .8f })
+                    {
+                        YardKit.Cylinder(beam, "BH candle beam candle", V(s * end, .5f, c), Vector3.up, .14f, .6f, Cloth, YardKit.Solid.None);
+                        YardKit.Ball(beam, "BH candle beam flame", V(s * end, .88f, c), .13f, Candle, YardKit.Solid.None);
+                    }
+                    for (float d = -.9f; d < .95f; d += .6f)
+                        YardKit.Ball(beam, "BH candle beam drop", V(s * end, -BeamThick - .14f, d), .17f, Crystal, YardKit.Solid.None);
+                    foreach (float c in new[] { -1f, 1f })
+                        YardKit.Cylinder(beam, "BH candle beam chain", V(s * (BeamX - .35f), (Ceiling - y) * .5f, c * (BeamW * .5f - .12f)), Vector3.up, .07f,
+                                         Ceiling - y, Brass, YardKit.Solid.None);
+                }
+            }
         }
 
         // The great chandelier in the middle of the hall, between the two lines of ropes: a still gilded corona 8.4 m
@@ -640,8 +784,12 @@ namespace ChessFight.PawnRush
             Lay(0f, P(0f, 1.2f), P(0f, 3f), P(15f, 3f), P(15f, 8f));
             Lay(TrayY, P(CounterX0 + .3f, 8f), P(CounterX1 - .6f, 8f));
             Lay(DaisY, P((ClocheX[0] + ClocheX[1]) * .5f, DaisZ + 1.3f), P(BanquetWaltz.BoardX, DaisZ + 1.3f), P(BanquetWaltz.BoardX, DaisZ + .9f));
-            Lay(StageY, P(StageX1 - .9f, CurtainZ), P(CurtainX + 1.2f, CurtainZ - .5f));
-            Lay(BuffetY, P(CurtainX + .3f, CurtainOpenS - .3f), P(Fountain.x, BuffetZ1 - 1.4f), P(Fountain.x, Fountain.y + BowlR + .9f));
+            // R1027: from where the queen sets a pawn down to the north kettledrum; on the buffet from where the south one
+            // throws to, to the fountain's bowl. R1045: along the rostrum (level with her shoulders) to its end at the small
+            // drum's head, west of its end rail.
+            float alight = BanquetWaltz.AlightQueen.y, lane = (RostrumX0 + RostrumGateX) * .5f;
+            Lay(RostrumY, P(StageX1 - 1.3f, alight), P(StageX1 - 1.3f, RostrumZ0 + 3f), P(lane, RostrumZ0 + 1.6f), P(lane, RostrumZ0 + .85f));
+            Lay(BuffetY, P(TimpaniLandX, TimpaniLandZ + .6f), P(Fountain.x, Fountain.y + BowlR + .9f));
             Lay(LoftY, P(Fountain.x, ScreenZ - 1.2f), P(LinesX[0], ScreenZ - 1.2f), P(LinesX[0], ScreenZ - .9f));
             Lay(GreatY, P(0f, GreatZ - GreatR + 1.2f), P(0f, GreatZ + GreatR - 1.2f));
             Lay(BalconyY, P(0f, BalconyZ0 + 1.6f), P(0f, HallZ1 - .3f));
@@ -677,6 +825,28 @@ namespace ChessFight.PawnRush
         // A picture: no collider.
         static GameObject Paint(CourseBuilder b, string name, Vector3 min, Vector3 max, Material material) =>
             b.Box(name, min, max, material, false, false);
+
+        // R1027: walnut panelling (BanquetPropShapes.Screen), its foot's middle at `at`, its face turned by `yaw` from +z.
+        static void Panelled(CourseBuilder b, string name, Vector3 at, float yaw, float length, float height, float thick, bool glass)
+        {
+            var look = new GameObject(name).transform;
+            look.SetParent(b.parent, false);
+            look.localPosition = at;
+            look.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            look.gameObject.AddComponent<MeshFilter>().sharedMesh = BanquetPropShapes.Screen(length, height, thick, glass);
+            look.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { Brass, Walnut, Cloth, Crystal };
+        }
+
+        // R1045: a gilt balustrade (BanquetPropShapes.Balustrade), its foot's middle at `at`, running along z or along x.
+        static void Railed(CourseBuilder b, string name, Vector3 at, bool alongZ, float length, float height)
+        {
+            var look = new GameObject(name).transform;
+            look.SetParent(b.parent, false);
+            look.localPosition = at;
+            look.localRotation = alongZ ? Quaternion.Euler(0f, -90f, 0f) : Quaternion.identity;
+            look.gameObject.AddComponent<MeshFilter>().sharedMesh = BanquetPropShapes.Balustrade(length, height);
+            look.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { Brass, Walnut, Cloth, Crystal };
+        }
 
         static Transform Root(CourseBuilder b, string name, Vector3 at)
         {

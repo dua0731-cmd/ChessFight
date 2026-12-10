@@ -329,6 +329,9 @@ namespace ChessFight.RagdollLab
             public readonly ParticleSystem ps;
             readonly ParticleSystemRenderer renderer;
             ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+            /// <summary>R1036 (Sword Fight only): while on, what is emitted is the other side's ultimate - its tint in red,
+            /// brightness kept (PawnRushSkillFx.SwordLook.cs, SwordOwn). The smoke's never is: dust is dust.</summary>
+            public bool foeRed;
 
             public Emitter(Transform parent, string name, Material material, bool stretch, float gravity, float drag, bool collide, float noise, float[] fade, float[] size)
             {
@@ -407,7 +410,7 @@ namespace ChessFight.RagdollLab
                 emit.velocity = velocity;
                 emit.startSize = size;
                 emit.startLifetime = life;
-                emit.startColor = tint;
+                emit.startColor = foeRed ? (Color32)SkillTeamTint.Red(tint) : tint;
                 emit.rotation = Random.Range(0f, 360f);
                 emit.angularVelocity = spin;
                 ps.Emit(emit, 1);
@@ -478,7 +481,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A point light that flares up and dies away: it really lights the floor and the pieces.</summary>
         class LightFlash : Anim
         {
-            readonly Light light;
+            public readonly Light light;
             readonly float peak, rise, life;
             readonly Func<Vector3> follow;
 
@@ -515,7 +518,10 @@ namespace ChessFight.RagdollLab
 
         void Flare(Vector3 at, Color color, float peak, float range, float life, Func<Vector3> follow = null)
         {
-            anims.Add(new LightFlash(root, at, color, peak, range, life, 0.03f, follow));
+            UltFlareClamp(at, ref peak, ref range, ref life);   // the stage's flare budget (PawnRushSkillFx.Stage.cs)
+            var flash = new LightFlash(root, at, color, peak, range, life, 0.03f, follow);
+            anims.Add(flash);
+            UltFlareTrack(flash.light);
         }
 
         /// <summary>A ribbon of light behind a body part while <see cref="Active"/> holds; it fades after.</summary>

@@ -41,8 +41,32 @@ namespace ChessFight.Game
         // ---------- codex widgets ----------
         readonly List<(Button button, VisualElement icon, Label sub)> codexItems = new List<(Button, VisualElement, Label)>();
         Button codexWhite, codexBlack;
-        Label cxEn, cxName, cxWhere, cxPrName, cxPrLine, cxPrNone, cxSfF, cxSfE, cxSfNone, cxRecord;
-        VisualElement cxPrSkill, cxSfSkillF, cxSfSkillE, cxImmune;
+        Label cxEn, cxName, cxWhere, cxPrNone, cxSfF, cxSfE, cxSfFLine, cxSfELine, cxSfNone, cxRecord;
+        VisualElement cxPrRows, cxSfSkillF, cxSfSkillE, cxImmune;
+        // QA 13: the codex panel's scrolled view, its content and the bar's thumb; how far it is scrolled (px)
+        VisualElement cxView, cxBody, cxThumb;
+        float cxScroll;
+
+        void CodexScrollTo(float to)
+        {
+            if (cxView == null || cxBody == null) return;
+            float viewH = cxView.resolvedStyle.height, bodyH = cxBody.resolvedStyle.height;
+            if (float.IsNaN(viewH) || float.IsNaN(bodyH)) return;
+            float max = Mathf.Max(0f, bodyH - viewH);
+            cxScroll = Mathf.Clamp(to, 0f, max);
+            cxBody.style.top = -cxScroll;
+            bool scrolls = max > .5f;
+            if (cxThumb?.parent != null)
+            {
+                cxThumb.parent.style.display = scrolls ? DisplayStyle.Flex : DisplayStyle.None;
+                if (scrolls)
+                {
+                    float share = Mathf.Clamp01(viewH / bodyH);
+                    cxThumb.style.height = Length.Percent(share * 100f);
+                    cxThumb.style.top = Length.Percent((1f - share) * (cxScroll / max) * 100f);
+                }
+            }
+        }
         readonly List<(VisualElement fill, Label value)> cxBars = new List<(VisualElement, Label)>();
         bool spinning;
         float spinX;
@@ -52,9 +76,9 @@ namespace ChessFight.Game
         readonly Label[] rcModeSum = new Label[2];
         readonly VisualElement[] rcModeFill = new VisualElement[2];
         readonly Label[,] rcStat = new Label[2, 3];
-        readonly Button[] rcFilters = new Button[3];
+        readonly Button[] rcFilters = new Button[4];
         Button rcPrev, rcNext;
-        int recordFilter, recordPageAt;   // filter: 0 every mode, 1 Pawn Rush, 2 Sword Fight
+        int recordFilter, recordPageAt;   // filter: 0 every mode, 1 Pawn Rush, 2 Sword Fight, 3 rooms players made (R1052)
         sealed class RecordRow
         {
             public VisualElement Root, Dot, Icon;
@@ -74,7 +98,7 @@ namespace ChessFight.Game
             Tabbed(LobbyTab.Record, "tab-record");
             Tabbed(LobbyTab.Rank, "tab-rank");
             // What only the play tab shows.
-            foreach (var name in new[] { "lineup", "mode-rail" }) root.Q(name)?.AddToClassList("play-only");
+            root.Q("lineup")?.AddToClassList("play-only");   // (R1009: the mode rail that was here is gone)
             root.Q(className: "bottom-right")?.AddToClassList("play-only");
 
             // The pages go under the top bar and every window (they come after in the tree), over the lineup's layer.
@@ -129,7 +153,7 @@ namespace ChessFight.Game
             }
             if (away)
             {
-                SetRail(false);
+                CloseModeSelect(false);   // R1009
                 CloseVoiceMenu();
                 Close(partyPanel);
                 Close(friendsPanel);
@@ -215,7 +239,7 @@ namespace ChessFight.Game
 
             // The stage: the board shows through; a drag across it turns the piece.
             var stage = Element("cx-stage", codexPage, PickingMode.Position);
-            Text(Loc.T("끌어서 돌려 보기"), "cx-hint", stage);
+            Text(Loc.T("드래그해서 돌려 보기"), "cx-hint", stage);
             stage.RegisterCallback<PointerDownEvent>(e =>
             {
                 spinning = true;
@@ -244,7 +268,19 @@ namespace ChessFight.Game
             cxName = Text("", "cx-name", panel, true);
             cxWhere = Text("", "cx-where", panel);
 
-            var stats = Element("cx-section", panel);
+            // QA 13 (2026-12-09: "기물 도감의 설명 텍스트들이 길면 하단이 잘림. 스크롤 도입 필요"): the stats and both modes' skills
+            // sit in a clipped view the mouse wheel scrolls, above the record button that stays
+            // at the panel's foot. Plain VisualElements, as the settings window's own scroller (no ScrollView: the HUD has
+            // no theme, HANDOFF §4 rule 6).
+            cxView = Element("cx-scroll", panel, PickingMode.Position);
+            var body = cxBody = Element("cx-scroll-body", cxView);
+            var bar = Element("cx-scroll-bar", cxView);
+            cxThumb = Element("cx-scroll-thumb", bar);
+            cxView.RegisterCallback<WheelEvent>(e => { CodexScrollTo(cxScroll + Mathf.Sign(e.delta.y) * 48f); e.StopPropagation(); });
+            cxView.RegisterCallback<GeometryChangedEvent>(_ => CodexScrollTo(cxScroll));
+            cxBody.RegisterCallback<GeometryChangedEvent>(_ => CodexScrollTo(cxScroll));
+
+            var stats = Element("cx-section", body);
             Text(Loc.T("능력치"), "a-label", stats);
             foreach (var label in new[] { Loc.T("무게"), Loc.T("이동"), Loc.T("오르기") })
             {
@@ -259,31 +295,31 @@ namespace ChessFight.Game
             Text(Loc.T("질주 가능"), "cx-tag", tags);
             cxImmune = Text(Loc.T("눌림 · 비틀거림 면역"), "cx-tag cx-tag-gold", tags);
 
-            Element("cx-rule", panel);
+            Element("cx-rule", body);
 
-            var pr = Element("cx-section", panel);
+            var pr = Element("cx-section", body);
             var prHead = Element("cx-mode-head", pr);
             Element("cx-dot cx-dot-pr", prHead);
             Text(Loc.T("폰 러쉬"), "a-label cx-mode-label", prHead);
-            cxPrSkill = Element("cx-skill", pr);
-            Text("F", "cx-key", cxPrSkill);
-            cxPrName = Text("", "cx-skill-name", cxPrSkill);
-            cxPrLine = Text("", "cx-skill-line", pr);
-            cxPrNone = Text(Loc.T("이 모드에는 나오지 않아요"), "cx-none", pr);
+            // R997: the rows are the game's default loadout's skills (refreshed with the piece; see RefreshCodex).
+            cxPrRows = Element("cx-rows", pr);
+            cxPrNone = Text(Loc.T("이 모드에는 등장하지 않습니다"), "cx-none", pr);
 
-            var sf = Element("cx-section", panel);
+            var sf = Element("cx-section", body);
             var sfHead = Element("cx-mode-head", sf);
             Element("cx-dot cx-dot-sf", sfHead);
             Text(Loc.T("소드 파이트"), "a-label cx-mode-label", sfHead);
             cxSfSkillF = Element("cx-skill", sf);
             Text("F", "cx-key", cxSfSkillF);
             cxSfF = Text("", "cx-skill-name", cxSfSkillF);
+            cxSfFLine = Text("", "cx-skill-line", sf);
             cxSfSkillE = Element("cx-skill", sf);
             Text("E", "cx-key", cxSfSkillE);
             cxSfE = Text("", "cx-skill-name", cxSfSkillE);
-            cxSfNone = Text(Loc.T("고를 수 없는 기물이에요"), "cx-none", sf);
+            cxSfELine = Text("", "cx-skill-line", sf);
+            cxSfNone = Text(Loc.T("선택할 수 없는 기물입니다"), "cx-none", sf);
 
-            Element("cx-grow", panel);
+            // (the view grows to fill the panel above the record button; QA 13)
             var record = Pressable("", "cx-record", panel, () => SetTab(LobbyTab.Record));
             cxRecord = Text("", "cx-record-text", record);
             // R802 (user: "줄이 넘어가서 보기 안좋아 그냥 내 기록, 자세히 보기만 해"): short words that fit one line
@@ -295,10 +331,10 @@ namespace ChessFight.Game
         {
             bool rush = kind == PieceKind.Pawn || PawnRushPromotion.Pieces.Contains(kind);
             bool sword = SwordMatchRules.Pickable.Contains(kind);
-            if (kind == PieceKind.Pawn) return (Loc.T("폰 러쉬 시작 기물"), Loc.T("폰 러쉬에서 모두가 폰으로 출발 · 소드 파이트에서는 못 고름"));
-            if (rush && sword) return (Loc.T("두 모드"), Loc.T("폰 러쉬 승격 발판 · 소드 파이트 고르기"));
-            if (sword) return (Loc.T("소드 파이트 전용"), Loc.T("소드 파이트 고르기 · 폰 러쉬에는 나오지 않음"));
-            return (Loc.T("폰 러쉬 전용"), Loc.T("폰 러쉬 승격 발판 · 소드 파이트에서는 못 고름"));
+            if (kind == PieceKind.Pawn) return (Loc.T("폰 러쉬 시작 기물"), Loc.T("폰 러쉬에서 모두 폰으로 시작 · 소드 파이트 선택 불가"));
+            if (rush && sword) return (Loc.T("두 모드"), Loc.T("폰 러쉬 승격 가능 · 소드 파이트 선택 가능"));
+            if (sword) return (Loc.T("소드 파이트 전용"), Loc.T("소드 파이트 선택 가능 · 폰 러쉬 등장 안 함"));
+            return (Loc.T("폰 러쉬 전용"), Loc.T("폰 러쉬 승격 가능 · 소드 파이트 선택 불가"));
         }
 
         // The codex's piece and team, as a click on the list and the 백 / 흑 buttons would choose them.
@@ -308,10 +344,10 @@ namespace ChessFight.Game
             PickCodex(Array.IndexOf(CodexOrder, kind));
         }
 
-        // The record list's filter (0 every mode, 1 Pawn Rush, 2 Sword Fight), as its buttons choose it.
+        // The record list's filter (0 every mode, 1 Pawn Rush, 2 Sword Fight, 3 rooms players made), as its buttons choose it.
         public void SelectRecordFilter(int filter)
         {
-            recordFilter = Mathf.Clamp(filter, 0, 2);
+            recordFilter = Mathf.Clamp(filter, 0, 3);
             recordPageAt = 0;
             CloseRecordDetail();
             RefreshRecord();
@@ -335,6 +371,8 @@ namespace ChessFight.Game
         void RefreshCodex()
         {
             if (codexPage == null) return;
+            cxScroll = 0f;   // QA 13: a new piece starts at its top
+            if (cxBody != null) cxBody.style.top = 0f;
             for (int i = 0; i < codexItems.Count; i++)
             {
                 codexItems[i].button.EnableInClassList("cx-item-on", i == codexAt);
@@ -354,18 +392,34 @@ namespace ChessFight.Game
             Show(cxImmune, stats.StatusImmune);
 
             bool rush = kind == PieceKind.Pawn || PawnRushPromotion.Pieces.Contains(kind);
-            Show(cxPrSkill, rush);
-            Show(cxPrLine, rush);
+            Show(cxPrRows, rush);
             Show(cxPrNone, !rush);
-            cxPrName.text = rush ? Loc.T(PawnRushPromotion.SkillName(kind)) : "";
-            cxPrLine.text = rush ? Loc.T(PawnRushPromotion.SkillLine(kind)) : "";
+            cxPrRows.Clear();
+            if (rush)
+            {
+                // R997: the game's default loadout (PawnRushPromotion.DefaultRows); without it, the older names.
+                var rows = PawnRushPromotion.DefaultRows?.Invoke(kind);
+                if (rows == null || rows.Length == 0)
+                    rows = new[] { ("F", PawnRushPromotion.SkillName(kind), PawnRushPromotion.SkillLine(kind)) };
+                foreach (var (key, name, line) in rows)
+                {
+                    var row = Element("cx-skill", cxPrRows);
+                    Text(key, "cx-key", row);
+                    Text(Loc.T(name), "cx-skill-name", row);
+                    Text(Loc.T(line), "cx-skill-line", cxPrRows);
+                }
+            }
 
             bool sword = SwordMatchRules.Pickable.Contains(kind);
             Show(cxSfSkillF, sword);
+            Show(cxSfFLine, sword);
             Show(cxSfSkillE, sword);
+            Show(cxSfELine, sword);
             Show(cxSfNone, !sword);
             cxSfF.text = sword ? Loc.T(SwordSkillNames.Skill(kind)) : "";
+            cxSfFLine.text = sword ? Loc.T(SwordSkillNames.SkillLine(kind)) : "";
             cxSfE.text = sword ? Loc.T(SwordSkillNames.Edge(kind)) : "";
+            cxSfELine.text = sword ? Loc.T(SwordSkillNames.EdgeLine(kind)) : "";
 
             var book = MatchRecords.Book;
             int games = book.PieceGames[(int)kind], wins = book.PieceWins[(int)kind];
@@ -414,12 +468,14 @@ namespace ChessFight.Game
                 }
             }
             // R745: the totals are backed up on Steam (the progress board); the list of recent matches is this PC's own.
-            Text(Loc.T("온라인 경기만 셈 · 판수는 Steam에 보관, 최근 경기 목록은 이 PC에만"), "rc-note", left);
+            Text(Loc.T("온라인 경기만 기록됩니다 · 통계는 Steam에, 최근 경기 목록은 이 PC에 저장됩니다"), "rc-note", left);
+            // R1052: the totals above are random matchmaking's; a room a player made's matches have their own filter.
+            Text(Loc.T("방 생성 판은 승률에 넣지 않고 따로 모읍니다"), "rc-note", left);
 
             var list = Element("lt-card rc-list", recordPage, PickingMode.Position);
             var head2 = Element("rc-list-head", list);
             var filters = Element("row", head2);
-            for (int f = 0; f < 3; f++)
+            for (int f = 0; f < rcFilters.Length; f++)
             {
                 int index = f;
                 rcFilters[f] = Pressable("", "rc-filter", filters, () => { recordFilter = index; recordPageAt = 0; RefreshRecord(); });
@@ -460,8 +516,8 @@ namespace ChessFight.Game
                 });
                 rcRows.Add(row);
             }
-            rcEmpty = Text(Loc.T("아직 기록이 없어요"), "rc-empty", rows);
-            rcEmptySub = Text(Loc.T("온라인 경기를 끝까지 하면 여기에 쌓여요"), "rc-empty-sub", rows);
+            rcEmpty = Text(Loc.T("아직 기록이 없습니다"), "rc-empty", rows);
+            rcEmptySub = Text(Loc.T("온라인 경기를 완료하면 여기에 기록됩니다"), "rc-empty-sub", rows);
             Text(Loc.F("최근 {0}판까지 보관", RecordBook.Kept), "rc-foot", list);
             BuildRecordDetail(list);
         }
@@ -493,16 +549,17 @@ namespace ChessFight.Game
                 }
             }
 
-            string[] names = { Loc.T("전체"), Loc.T(GameModes.KingRush.Name), Loc.T(GameModes.SwordFight.Name) };
-            for (int f = 0; f < 3; f++)
+            // R1052: the first three are random matchmaking's matches; the fourth the rooms players made's, every mode.
+            string[] names = { Loc.T("전체"), Loc.T(GameModes.KingRush.Name), Loc.T(GameModes.SwordFight.Name), Loc.T("방 생성 판") };
+            for (int f = 0; f < rcFilters.Length; f++)
             {
-                int games = f == 0 ? all.Games : book.Mode(FilterModes[f]).Games;
+                int games = f == 3 ? book.CustomAll.Games : f == 0 ? all.Games : book.Mode(FilterModes[f]).Games;
                 rcFilters[f].text = names[f] + " " + games;
                 rcFilters[f].EnableInClassList("rc-filter-on", f == recordFilter);
             }
 
-            string mode = FilterModes[Mathf.Clamp(recordFilter, 0, 2)];
-            var shown = mode == null ? book.Recent : book.Recent.Where(r => r.Mode == mode).ToList();
+            var shown = recordFilter == 3 ? book.Recent.Where(r => r.Custom).ToList()
+                : book.Recent.Where(r => !r.Custom && (FilterModes[Mathf.Clamp(recordFilter, 0, 2)] is string mode ? r.Mode == mode : true)).ToList();
             int pages = Mathf.Max(1, (shown.Count + RowsPerPage - 1) / RowsPerPage);
             recordPageAt = Mathf.Clamp(recordPageAt, 0, pages - 1);
             rcPage.text = (recordPageAt + 1) + " / " + pages;

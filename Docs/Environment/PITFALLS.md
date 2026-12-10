@@ -252,6 +252,7 @@ R50 실행 로그에서 수동 설정했던 무게중심이 검날 중앙 `z=0.5
 - **까닭:** 두 면이 같은 평면(또는 몇 mm 차이)에 겹치면 깊이 버퍼가 어느 쪽을 그릴지 매 프레임 바뀐다(z-fighting). 금 띠 바닥 = 돌 가로보 바닥, 벽 홈 면 = 기둥 면, 수로 바닥 윗면 = 블록아웃 물 그림 − 5 mm였다.
 - **막는 법:** 겹치는 장식은 최소 1–3 cm 떼어 놓는다(덧대는 쪽이 밖으로). 덮지 않고 남겨 두는 블록아웃 그림(물 · 화살표 · 유리 폭포) 바로 옆 · 밑에는 장식 면을 두지 않는다. 블록 뒤 줄눈 심은 블록보다 안쪽 · 짧게. 내보내기 전 `blender -b --python check_coplanar.py -- <Sample.blend> "*"`로 검사(R438). R474부터 검사기는 모든 방향의 면(비스듬한 벽 · 지붕)을 보고, 상자 겹침이 아니라 삼각형의 실제 공통 면적(1 cm² 넘으면)으로 판정하며 종류별 예시를 3개씩 보여 준다. 다른 부품이 같은 높이에서 만나는 수평 면(성벽 길 띠 ↔ 탑 띠, 두 벽이 함께 덮는 모서리의 갓돌)도 잘 걸린다 — 한쪽을 1~2 cm 키우거나 한쪽을 다른 쪽 뒤에서 시작한다.
 - **R498 미니게임:** 코드로 만든 게임 부품도 같다. 바닥 판 가장자리에 묻은 벽(해자·물 벽), 판 밑에 깔린 금 테두리, 연석 바깥 면 = 도로 옆면이 깜빡였다. 충돌체는 그대로 두고 그림만 `MissionGames.Proud`(1 cm) 떼어 놓는다(`MissionGames.LinedWall`, `PaintBoard.ClipRims`).
+- **R904 꾸민 모델(대연회장 · 왕의 서재):** Play에서 회색 상자 위에 거는 Blender 모델은 서로(단 ↔ 벽, 체스판 덱 ↔ 타자기 탁자, 왈츠 받침 ↔ 춤 바닥) · 자기 안에서(금 테두리 ↔ 나무 판, 러너 ↔ 식탁보, Blender 링크 복제 천장 격자판) 같은 평면에 겹쳤다. 눈으로 찾지 말고 `Tools/Run-CoplanarScan.ps1`(사본 Play, 그려지는 삼각형 전부 비교)로 찾는다. 한 FBX 안은 가져오기 `CoplanarLiftImporter`가, 나머지는 `-Bake`가 면 단위로 들어 올린다(`coplanar_nudges.txt`). 물체를 통째로 미는 방식은 이웃이 많은 부품(단 · 벽 칸 · 기둥)이 서로 쫓아가 4 cm까지 밀려 실패했다. 모델을 다시 내보내면 면 번호가 바뀌니 `-Bake`를 다시 돌린다. Unity의 서브메시는 꼭짓점을 같이 쓰므로 한 재질의 면만 들려면 꼭짓점을 복사해야 하고, 링크 복제 메시는 한 번만 고친다.
 
 ## 40. FBX 정점 색은 Blender로 다시 불러오면 값이 달라 보임 (R440)
 
@@ -568,3 +569,98 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 도는 금화 셋이 슬롯을 함께 쓰게 바꿀 때(R929b) 슬롯 어긋남을 0으로 두면 슬롯 끝이 시계의 정수 ms(6.3초의 배수) 위에 놓인다. Core 시험은 시계를 1 ms씩 밟으며 `BridgeCoinCut(i, t - dt, t)`가 '앞 걸음과 이번 걸음의 슬롯 번호가 다를 때'와 같은지 보는데(`BridgeCoinCut exactly where the slot changes`), 끝에 놓인 tick에서는 `t - dt`와 앞 걸음의 `origin + (k - 1) dt`가 부동소수 반올림으로 끝의 서로 다른 쪽에 떨어져 둘이 다른 슬롯을 말해 실패했다. 시계 0 근처와 Unix 크기(1.76e9초) 시계에서 반올림이 다르다.
 - **원인:** 슬롯 번호와 슬롯 안의 시각을 `Wrap(t + phase, slot)`의 나머지로 내므로 끝에서는 나머지가 0이나 slot 가까이로 나온다. 해시가 슬롯 번호로 돌기 · 멈춤 · 쪽을 고르니, 그 tick 하나의 자세가 다른 슬롯의 것이 된다.
 - **규칙:** 시계에서 해시로 슬롯을 고르는 장치는 슬롯의 어긋남을 어느 정수 ms에서도 떨어진 값으로 둔다(금화 `BridgeSlotPhase` 0.3705초 — 7초 슬롯의 끝이 늘 ms 사이에 온다). 슬롯 번호와 슬롯 안의 시각은 한 번의 `Wrap`에서 함께 낸다(`BridgeU`, 함정판 `BoardPatternAt`과 같이) — 따로 내면 끝에서 서로 다른 슬롯을 말한다. 검사기는 슬롯 끝 바로 앞 · 위 · 뒤를 따로 읽는다(P1 `CoinEdge`). 이런 장치는 주기로 되풀이되지 않으므로 시계 시험은 '슬롯 안의 시각과 슬롯 번호가 같으면 같은 자세'를 본다.
+
+## 123. 봇 · 검사 배치가 Unity가 끝난 뒤에도 안 끝난다 — 배치 Unity가 남긴 라이선스 도우미를 PowerShell이 기다린다 (R958, 11-30, 금고실 봇)
+- **증상:** `Tools/Run-RoyalVault.ps1 -What Bots`(사본)가 Unity 로그는 끝났는데(`MemoryLeaks` 줄까지) 돌아오지 않는다. 사본의 `Unity.exe`는 없고, 연결 스크립트는 다음 단계로 넘어가지 않는다(씨앗 23 단계가 8분 일을 27분 붙잡음).
+- **원인:** Windows PowerShell 5.1의 `Start-Process -Wait`는 그 프로세스의 자식까지 다 끝나기를 기다린다. 배치 Unity가 띄운 `Unity.Licensing.Client.exe`(부모가 끝난 배치 Unity)가 남아 있었다. 앞의 단계들(금화 · 씨앗 7)에서는 안 남았다 — 늘 그런 것은 아니다.
+- **규칙:** 배치가 멈추면 `Get-CimInstance Win32_Process`로 부모 PID가 **끝난 배치 Unity**인 `Unity.Licensing.Client.exe`만 찾아 멈춘다(그 뒤 스크립트가 결과를 모으고 끝난다). 사용자가 본 프로젝트에 연 Unity와 그 자식, Unity Hub의 라이선스 도우미는 건드리지 않는다. 고치려면 `Start-Process -PassThru` 뒤 `$p.WaitForExit()`(그 프로세스만 기다림)로 바꿀 수 있다 — 아직 안 바꿈.
+
+## 124. `partial` 클래스의 다른 파일에 있는 `static readonly` 값을 `static readonly` 필드로 받으면 0이 들어올 수 있다 (R960, 11-30, 대연회장 쉬운 길)
+
+- **증상:** 대연회장 쉬운 길의 왕의 계단과 옮긴 체크포인트가 z 59.25가 아니라 z −1.33에 놓였다. 컴파일도 되고 오류도 없었다 — 사본 Unity의 걷기 검사(P24 · P25)와 사진에서 드러났다.
+- **까닭:** `GrandBanquetHallBuilder.Relief.cs`의 `static readonly float EasyStairZ = BalconyZ0 - …`가, 같은 `partial` 클래스의 다른 파일(`GrandBanquetHallBuilder.cs`)에 있는 `static readonly float BalconyZ0 = LandZ - .8f`보다 먼저 계산됐다. 한 파일 안에서는 정적 필드가 적힌 순서대로 정해지지만, **파일과 파일 사이의 순서는 정해져 있지 않다.** 아직 정해지지 않은 `static readonly`는 0이다. `const`는 컴파일할 때 값이 박혀 괜찮다.
+- **규칙:** `partial` 클래스의 다른 파일에서 `const`가 아닌 정적 값을 읽어 만드는 값은 필드가 아니라 **속성**(`public static float X => …;`)으로 쓴다. 좌표를 코드로 정하는 빌더에서는 자리를 숫자로 다시 읽는 검사(여기서는 `GrandBanquetHallValidation` P24 · P25)와 사진이 이런 것을 잡는다.
+
+## 125. "게임이 안 읽는 파일"도 아트 스크립트는 읽는다 — 지우거나 형식을 바꾸기 전에 세 가지를 본다 (R961, 11-30, 용량 정리)
+
+- **증상(잡은 것):** 용량 정리에서 셋이 지워지거나 바뀔 뻔했다. ① 코드 · 씬 · 프리팹 어디서도 읽지 않는 옛 정원 모델 `Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx` — 그런데 모델 내보내기 스크립트 14개(`bh_kit.py` · `ro_kit.py` · `rl_kit.py` …)가 그 `.meta`를 새 FBX의 설정 틀로 읽고 있었다. ② `Docs/**/ConceptArt`의 PNG — 문서용 그림으로 보고 JPEG로 바꿨더니 스크립트 46개의 경로가 함께 바뀌었다. 색 견본 · 텍스처 · 초상화의 **입력**이었다(`bh_textures.py`, `ro_textures.py`, `rl_textures.py`, `r5xx_material_swatches.py`). ③ "Assets와 똑같은 복사본"과 "옛 버전"으로 분류된 파일 150개를 남길 `.blend`가 링크하고 있었다(`BoatsSample_v1.blend`, `Materials/Textures/*.png`).
+- **까닭:** Unity의 참조 검색(`AssetDatabase.GetDependencies`, GUID 검색)과 C# 문자열 검색은 `ArtSource`의 Python이 경로로 여는 파일을 모른다. 스크립트는 폴더를 변수로 잡고 이름을 조립해 읽으므로(`os.path.join(SHEETS, name)`) 파일 이름 검색에도 안 잡힌다. `.blend`의 링크는 이진 파일 안에 있다.
+- **규칙:** 아트 · 문서 파일을 지우거나 형식을 바꾸기 전에 ① 남길 `.blend`를 Blender로 열어 `bpy.utils.blend_paths(absolute=True, packed=False, local=False)`로 읽는 파일을 뽑고 ② `ArtSource`와 `Tools`의 스크립트가 그 **폴더 이름**을 적는지 찾고(파일 이름이 아니라) ③ `Assets/` 안의 파일도 저장소의 스크립트가 경로로 읽는지 찾는다. 하나라도 걸리면 남기거나, 틀처럼 내용만 쓰는 것은 도구 쪽으로 옮기고 경로를 고친다(`ArtSource/Common/ModelImportTemplate.fbx.meta`). 기준과 결과는 [R961 용량 정리 기록](../Architecture/PROJECT_CLEANUP_R961.md).
+
+## 126. 오래 갈라져 있던 브랜치를 합치면 main이 지운 코드가 충돌 조각을 타고 되살아난다 — 지운 이름으로 검색한다 (R965, 11-30, `JY-skill-test-1127` 병합)
+
+- **증상(잡은 것):** R853에서 갈라진 스킬 브랜치를 R964의 main에 합쳤다. 충돌 다섯을 푼 뒤 테스트 파일에 main이 R963에 지운 왕좌 차지전 시험(`PawnRushThrone`)이 그대로 들어와 있었다 — 그 시험은 브랜치 쪽 충돌 조각(브랜치가 새로 넣은 시험 묶음 사이) 안에 있어서, 조각을 통째로 받으면 함께 들어온다. `CrownFinish`의 브랜치 조각도 차지전(`Contest`)을 불렀다.
+- **까닭:** git은 "main이 지웠다"를 줄 단위로만 안다. 브랜치 쪽 조각이 지워진 줄과 새 줄을 함께 갖고 있으면, 조각을 받는 순간 지워진 줄이 돌아온다. 컴파일이 잡아 주지 못하는 경우도 있다(문자열 · 주석 · 테스트 이름만 남는 경우).
+- **이렇게 한다:** 병합 전에 main이 그 사이 지운 이름을 모은다(`git log --diff-filter=D --name-only <갈라진 곳>..origin/main`, 그 커밋들의 제목). 충돌을 푼 뒤 그 이름들로 `Assets/` · `Tests/`를 검색해 0건인지 본다(이번: `ThroneContest|PawnRushThrone|IThroneStage|ChessSummons|\.Contest\b`). 그다음 컴파일과 테스트. 같은 병합에서 하나 더: 브랜치가 쓰던 `PlayerPrefs` 키(`ChessFight.PawnRushLoadout`)에 예전 구성이 남아 있어, 새 기본값을 쓰려면 키를 바꿨다(`.R965`) — 저장 형식의 뜻이 바뀌면(해금 치트 비트 → 해금 타이밍) 키도 바꾼다.
+
+## 127. 스킬이 공중의 몸을 당기는 힘이 중력보다 크면 그 몸은 떨어지지 않는다 — 떨어지는 쪽은 당기지 않는다 (R966, 12-01, 비숍 교차 밧줄)
+
+- **증상:** 비숍 밧줄에 걸린 상대가 낭떠러지로 떨어지면 낙사하지 않고 밧줄에 매달려 남았다(사용자: "줄이 안끊기고 귀속되는 버그"). 끊어짐(제 길이 + 3 m)에도 닿지 않았다.
+- **까닭:** 공중의 몸에 주는 밧줄의 당김이 한 걸음에 초당 25 m/s까지 속도를 더했다(`ApplyLassoDrag`). 중력(9.8)보다 커서, 당김 쪽에 위 성분이 있는 한(상대가 비숍보다 아래) 몸이 늘어남 1 m 안쪽에서 버티는 평형이 생긴다 — 줄은 팽팽하지도 끊어지지도 않는다.
+- **이렇게 한다:** 기물을 끌거나 붙잡는 스킬은 "상대가 공중이고 시전자보다 아래"일 때 상대를 당기지 말고(떨어지게 두고), 줄이 다 늘어나면 그 힘을 시전자 쪽에 준다(`TowLasso`). 되살아남(`Teleport`)에서는 상대 · 시전자 쪽의 줄을 모두 푼다(`DropLassoTies`). 확인은 사본 Unity의 `PawnRushSkillProbe` "bishop-r965" 4번(7 m 단에서 떨어뜨려 적 골반이 바닥 근처까지 내려가는지, 비숍이 끌려가는지).
+- **같은 작업에서 하나 더:** 비숍이 끌려가는 한계를 밧줄의 '제 길이'(`lassoRest`)로 잡았더니 한계가 오지 않았다 — 그 길이는 상대가 멀어지면 `bishopRopeHaul`만큼 뒤에서 따라 늘어난다(감아 들일 때 덜컥거리지 않게 한 옛 규칙). 한계는 걸린 순간의 길이 · 휠로 고른 길이(`lassoCatch` · `lassoRestWant`)로 잡는다. 시험(봇 · 탐침)으로 "끌려간 거리"를 직접 재지 않았으면 몰랐다.
+
+## 128. 빌드가 몇 시간 걸린다 — 라이트맵 모드를 '전부 유지'로 두면 Lit 계열 셰이더의 변형이 약 8배가 된다 (R981, 12-01, 11.30 빌드)
+
+- **증상:** 11.30 빌드가 3시간 19분 돌다가 취소됐다(`Library/LastBuild.buildreport` — 취소된 빌드도 남는다: `Packaging assets - resources.assets` 11,769초, 결과물 없음). 11.23 빌드는 약 4분이었다. 사본에서 다시 빌드해 보니 `Universal Render Pipeline/Lit`의 ForwardLit 조각 셰이더 한 패스만 변형 34,048개, CPU 24스레드(i7-14650HX)를 다 써도 초당 약 1.5개 — 이 패스 하나에 4시간 가까이.
+- **까닭:** 11-24 JY-gfx(`cb082068`, 실행 중에 놓는 구간에 구운 간접광)가 Project Settings › Graphics › Lightmap Modes를 Automatic에서 Custom으로 바꾸며 여섯 모드를 모두 켰다(`m_LightmapStripping: 1`, `m_LightmapKeep*: 1`). Custom은 맞다 — 자동은 빌드에 든 장면의 라이트맵만 보고 남기는데 구간은 실행 중에 놓여 장면에는 라이트맵이 없으니, 자동이면 구운 빛이 빌드에서 안 그려진다. 그러나 굽는 방식(`GfxBake`)은 간접광만 · 방향 없음 · 실시간 GI 끔이라 쓰는 모드는 Plain 하나뿐이다. 나머지 다섯(방향 · 실시간 GI 둘 · 섀도마스크 · 서브트랙티브)이 키워드 다섯(`LIGHTMAP_ON` · `DIRLIGHTMAP_COMBINED` · `DYNAMICLIGHTMAP_ON` · `SHADOWS_SHADOWMASK` · `LIGHTMAP_SHADOW_MIXING`)의 조합을 모두 남겨, URP Lit와 그 복사본(GfxLit · RcyTintLit)마다 변형이 불었다. 셰이더 · 설정이 바뀐 뒤의 첫 빌드(셰이더 캐시 `Library/ShaderCache`에 없는 변형)가 이것을 모두 컴파일한다.
+- **이렇게 한다:** Custom에 Plain만 켠다(R981). 굽는 설정을 바꾸면(방향 · 섀도마스크 · 실시간 GI) 맞는 모드를 함께 켠다 — `GfxBake.cs`에 주석. 빌드가 오래 걸리면 `Library/LastBuild.buildreport`의 단계별 시간(Unity의 `BuildReport.GetLatestReport()`)과 빌드 로그의 `Compiling shader "…"` 아래 `After scriptable stripping: N` · `[Ns] a / b variants ready`로 어느 셰이더 · 패스가 많은지 본다. 첫 빌드가 길어도 끝까지 두면 다음 빌드는 캐시로 몇 분이다(취소해도 컴파일된 것은 캐시에 남는다). 같은 PC에서 다른 Unity가 셰이더를 컴파일하면 CPU를 나눠 쓴다. IL2CPP는 Mono보다 C++ 컴파일만큼 더 걸린다(11.30은 IL2CPP, 11.23은 Mono).
+
+## 129. kinematic 몸에 속도를 넣으면 Unity가 몸마다 경고 한 줄 — 매 프레임 그러면 Player.log가 몇 분에 수백 MB (R982 · R983, 12-01, 연습장 · 룩 벽)
+
+- **증상:** 12-01 빌드 시험에서 참가자 PC의 Player.log 263 MB 중 433만 줄이 `Setting linear velocity of a kinematic body is not supported.` · `Setting angular velocity …` 두 줄이었다(연습장 4분 35초, 초당 약 1만 5,800줄). 물리 담당 PC에도 경기 중 '선 속도'만 341줄(11조각 × 31걸음)씩 네 번. 11-15 빌드(R683)의 770줄과 같은 경고다.
+- **까닭:** kinematic `Rigidbody`는 속도를 받지 않는다 — Unity는 넣은 값을 버리고 몸마다 경고를 쓴다. 꼭두각시(`SetNetworkPuppet`) · 벽 오르기(`ApplyClimbPose`) · 매달리기(`PlaceHanging`)는 폰의 11조각을 모두 kinematic으로 둔다. ① 연습장은 독수리를 탄 폰을 그 화면에서도 등에 앉히는데(`YardEagle.Seat` → `EagleRig.Ride` → `RagdollPawn.Teleport`, Update · LateUpdate · FixedUpdate마다), 연습장을 돌리지 않는 PC에서는 그 폰이 꼭두각시라 `Teleport`가 넣는 속도 0이 한 번에 22줄이 됐다. ② 룩 스킬 벽(`PawnRushKitWall`)이 벽 앞의 상대를 물리 걸음마다 `AddVelocity`로 밀었고, 벽을 타고 오르는 폰은 kinematic이었다.
+- **이렇게 한다:** 폰 몸에 속도를 넣는 공용 길(`Teleport` · `SnapPose` · `AddVelocity`)은 `rb.isKinematic`이면 건너뛴다(R683의 `SetNetworkPuppet`, R983). 움직임은 같다(어차피 버려지는 값). 새 코드가 다른 기물의 몸에 속도를 줄 때는 이 공용 길을 쓰거나 같은 검사를 한다. 연습장 자동 점검(`Tools/Run-PracticeYard.ps1`)의 P10이 Play 동안 이 경고를 센다. 빌드 시험 로그를 받으면 `grep -c "kinematic body"`부터 본다.
+
+## 130. 대기실의 물리 담당이 파티원이면, 파티가 통째로 떠날 때 그 PC는 자기만 장부에서 빼고 방을 넘겼다 — 떠난 파티가 다음 담당의 장부에 남는다 (R1011, 12-05, 매칭 부하 모의)
+
+- **증상:** R1011에서 여러 파티가 든 공개 대기방도 파티째 더 오래된 방으로 옮겨 가게 하자, 매칭 부하 모의(6,000명 몰림, Steam 지연 흉내)에서 "한 사람이 두 방의 명단에 3초 넘게" 0 → 27번, "공개 방이 덜 찬 채 시작" 2 → 8번, "시작 때 자리 주인이 다른 방에 있음" 3 → 11번이 생겼다. 지연 없는 Steam 흉내(`ideal`)에서는 0이었다.
+- **까닭:** ① 파티원(파티장 아님)이 물리 담당인 파티가 방을 떠날 때(파티장이 다른 방으로 옮김 · 다시 찾음 · 매칭 취소 — 파티원은 파티 route를 보고 따라 나감), 그 PC는 파티원 한 명이 혼자 나갈 때의 길(R644 "그 사람만 자리를 내놓는다")로 나가 **자기 자리만** 빼고 같이 떠나는 파티원의 자리는 장부에 남긴 채, 아직 Steam 목록에 보이는 앉은 사람(같이 떠나는 자기 파티원일 수도)에게 방을 넘겼다. ② 방 주인이 나가면 Steam은 주인을 바로 옮기고 나가는 PC가 마지막에 쓴 방 데이터는 버릴 수 있다(빈틈 B) — 다음 담당은 더 낡은 장부를 이어받아 넘겨받은 자리를 3초 지킨다(R689 `AdoptedSeatHold`).
+- **이렇게 한다:** 파티와 함께 나가는 길(파티장의 이동 · 다시 찾기 · 취소와 그것을 따라 나가는 파티원)은 `LeaveMatchInternal(withParty: true)` — 물리 담당이면 파티 전원의 자리를 장부에서 빼고 **남는 사람**에게 넘기며, 남는 사람이 없으면 방을 닫는다. 물리 담당이나 Steam 방 주인이 든 파티는 다른 파티가 앉아 있는 방에서 옮겨 가지 않는다(`MayMoveParty` — 다른 파티가 먼저 옮겨 가고, 혼자 남으면 그때). 매칭 쪽을 바꾸면 Steam 지연을 넣은 부하 모의로 위반 표를 본다: 지연 없는 모의 세션 시험만으로는 이런 일이 안 보인다(모의기 위치는 [SESSION §14](../Network/SESSION.md)).
+
+## 131. 한국어 입력 직후 코드로 입력 칸을 비우면 다음 글자들이 서로를 덮어써 한 글자만 남는다 — 칸을 새것으로 바꿔 끼운다 (R1024, 12-08, 12-07 내부 테스트)
+
+- 증상(사용자): "채팅친 후에 한 글자 밖에 안쳐지는 버그". 채팅은 Enter로 보낸 뒤 `field.value = ""`로 칸을 비우고 닫았다. 한국어 입력기가 Enter에 마지막 글자를 넣은 바로 뒤라, UI Toolkit의 입력 칸에 조합 상태가 남아 다음에 친 글자들이 '아직 조합 중인 글자'를 덮어쓴 것으로 본다(Unity 이슈 UUM-102003 "not cleared when entering Korean characters" · UUM-122283 — 6000.3에서 일부 고쳐졌지만 이 길은 남음). 영상은 못 보고 짚은 원인이라 사용자 확인이 필요하다.
+- 피하기: 텍스트 칸을 코드로 비우지 말고 `Game/FreshTextField.Replace`로 **같은 자리에 새 칸**을 넣는다(이름 · 클래스 · 길이 그대로, `ImeGuard.Watch`, 콜백은 주인이 다시 등록). 칸 자신의 이벤트 처리 중이 아니라 `Update`에서 바꾼다. 경기 채팅 `ChatBox`, 로비 1:1 창 `FriendChatWindow`가 이렇게 한다. 이름 칸 등 한 번 쓰고 닫는 칸은 아직 그대로.
+
+## 132. Unity 에디터 하나를 여러 AI 세션 · 사용자가 같이 쓴다 — Play로 확인하는 동안 다른 세션이 스크립트를 고치면 시험 도우미의 기억이 사라지고, 에디터를 가져가기도 한다 (R1034, 12-09, 폰 러쉬 스킬 우선순위 확인)
+
+- **증상:** MCP `execute_code`로 스킬 시험 씬을 Play해 장면들을 차례로 돌리던 중, 마지막 장면 뒤에 시험 도우미(예약 목록 · 기록을 `AppDomain` 데이터에 둔 것)가 "설치 안 됨" · "기록 없음"을 돌려줬다. 조금 뒤에는 에디터가 다른 씬(소드 파이트 아레나 시험)을 Play하고 있었다.
+- **까닭:** 같은 PC의 다른 세션이 그사이 스크립트를 고쳤다. 편집기 설정이 "Recompile And Continue Playing"이라 Play 중에 도메인이 다시 올라오고(표 53), static · `AppDomain` 데이터 · 걸어 둔 콜백이 모두 사라진다. `Time.time`은 이어져서 겉으로는 계속 도는 것처럼 보인다. 그 뒤 다른 쪽이 그 Play를 끄고 자기 씬으로 바꿨다.
+- **이렇게 한다:** ① 시작 전에 `EditorApplication.isPlaying`과 열린 씬을 보고, 남이 켠 Play면 기다린다(끄거나 컴파일을 시키지 않는다). ② 장면 하나가 끝날 때마다 숫자 기록과 사진을 바로 꺼내 파일로 둔다(`Logs/…`) — 도우미의 기억에 모아 두었다가 끝에 꺼내지 않는다. ③ 명령마다 도우미가 살아 있는지 먼저 묻고, 죽었으면 다시 설치해 그 장면만 다시 돌린다. ④ 끝나면 내가 켠 Play만 끄고 전에 열려 있던 씬으로 돌린다 — 이미 다른 쪽이 에디터를 가져갔으면 건드리지 않고 그 사실을 보고한다.
+
+## 133. 대기실에서 파티가 다른 방으로 '옮기려고 나가는' 순간과 그 방이 '차서 시작하는' 순간이 겹친다 — 옮기는 규칙을 느슨하게 두면 나간 사람을 넣고 시작한다 (R1037, 12-09, 매칭 부하 모의)
+
+- **증상:** 가정한 Steam 지연을 넣은 부하 모의(`Tools/MatchLoadSim`)에서 '시작 명단에 있는데 경기에 안 들어옴' · '파티원 일부만 경기에 들어감' · '두 방 명단에 함께 있음'. 지연 없는 모의 세션 시험(`SessionFlowTests`)으로는 한 번도 안 보인다.
+- **까닭(셋이 겹친다):** ① 방을 나간 것이 방 담당 PC에 보이기까지 잠깐 걸린다(모의 0.3초). 그 사이 마지막 자리가 차면 나간 사람을 넣고 시작한다. ② R1011의 합치기는 '더 오래된 방 · 그 방 사람이 내 방에서 우리를 뺀 것 이상'이면 옮겨서, 11명이 앉은 방의 4인 파티가 7명 있는 더 오래된 방으로 떠났다 — 가장 자주 찰 방에서 가장 자주 사람이 나갔다. 후보 순서를 섞어 매칭이 빨라지자 이 겹침이 몇 배로 늘었다. ③ 대기실을 넘겨받은 PC는 앞 담당이 앉힌 사람을 3초 지키는데(R689), 담당이 몇 초마다 바뀌는 방(더 좋은 PC가 계속 들어옴)에서는 새 담당마다 3초를 처음부터 세어 나간 사람이 명단에 계속 남았다.
+- **이렇게 한다:** 대기실에서 스스로 방을 떠나는 길(합치기 · 옆으로 옮기기)을 새로 넣거나 고칠 때 — ① 더 찬 방을 떠나 덜 찬 방으로 가는 규칙을 만들지 않는다(`Gathers`: 사람 수 → 오래된 순의 한 줄 순서). ② 방이 가만히 있을 때만 떠난다(`GatherQuiet` 5초 동안 인원 그대로, `RoomSettled`: Steam 방에 자리를 기다리는 사람이 없고 방이 넘어가는 중이 아님 — 넘어가는 동안은 방 기록이 멈춰 인원이 그대로로 보인다). ③ 검색이 돌아온 뒤에 한 번 더 본다(`roomChangedAt > asked`). ④ 시작 쪽에서도 막는다(`HoldingUnlistedSeat`). ⑤ 바꾼 뒤에는 `Tools/MatchLoadSim`로 [SESSION §16-2](../Network/SESSION.md)의 판(특히 초당 20 · 40명과 `trace=1`)을 돌려 위반 수를 본다. 취소 · 포기가 그 0.3초에 겹치는 것은 남는다(막을 수 없음).
+
+## 134. 같은 PC의 다른 AI 세션이 `Tools/Test-NetworkCore.ps1`을 돌리는 중이면 "Core test compilation failed"가 난다 — 코드 오류가 아니라 실행 파일이 잠긴 것 (R1037, 12-09)
+
+- **증상:** `error CS2012: Cannot open '…\Temp\NetworkTests\NetworkCoreTests.exe' for writing … Win32 IO returned 1224` 뒤 `Core test compilation failed.`. 스크립트의 마지막 줄만 보면 컴파일이 깨진 것처럼 보인다.
+- **까닭:** 시험 스크립트는 늘 같은 자리(`Temp/NetworkTests/`)에 실행 파일을 만들고 돌린다. 다른 세션이 그 파일을 돌리는 동안에는 덮어쓸 수 없다.
+- **이렇게 한다:** 오류 줄에 `CS2012` · `1224`가 있으면 잠깐 뒤에 다시 돌린다. 급하면 같은 소스 목록을 다른 출력 폴더로 컴파일해 돌린다 — 다만 Core 시험은 실행 파일 위치로 저장소를 찾으므로(`Assets/Resources/Localization/Strings.txt not found`) 세션 시험만 그렇게 하고, Core 시험은 정식 스크립트가 풀릴 때 돌린다. 부하 모의도 같다: `Build-MatchLoadSim.ps1 -Output <다른 경로>`.
+
+## 135. 그림자 전용 '뚜껑'은 그림자 거리 안에서만 해를 가린다 — 그림자 거리보다 넓은 지붕 없는 홀은 먼 쪽 바닥에 해가 든다 (R1052, 12-10, 대연회장)
+
+- **증상:** 사용자(12-09 빌드 시험 뒤) "특히 대연회장 같은 경우는 그 맵 안에서도 조명이 확 바뀌니까 어색했어". 64 × 72 m 대연회장에서 가까운 바닥은 실내 그늘, 카메라에서 40 m 넘는 바닥은 햇빛 — 그 경계가 카메라를 따라 움직인다(코드 · 모양으로 짚은 원인).
+- **까닭:** JY 그래픽은 지붕 없는 홀을 실내로 보이게 하려고 그림자만 드리우는 판(`GfxMapLights.Lid`)을 위에 얹는다. 해(주 조명)의 그림자는 URP 그림자 거리(`PC_RPAsset` 40 m, 12-05 되돌림 — [GRAPHICS_ROLLBACK](GRAPHICS_ROLLBACK.md))까지만 그려지고, 그 너머 픽셀은 그림자 없이 해를 그대로 받는다. 창 칸이 막혀 있어도 마찬가지(대연회장은 22칸 모두 막힘).
+- **이렇게 한다:** 그림자 거리보다 넓은 지붕 없는 방을 뚜껑으로 실내처럼 만들 때는 해 자체를 줄인다 — 그 구간의 맵 조명(`GfxMapLights.Maps`)에 `Look.SunInside = 0`(카메라가 그 안에 있는 동안 해 세기 0, `ZoneLight.SunScale`, 섞는 거리 · 0.7초로 들고 남). 그림자 거리를 늘리면 모든 씬의 그림자 해상도와 비용이 바뀐다.
+
+## 136. '미리 읽기(Preload Audio Data)'를 끈 소리는 처음 울리는 순간 주 스레드에서 읽고 푼다 — 같은 소리를 듣는 모든 PC가 같은 순간 멈춘다 (R1052, 12-10)
+
+- **증상:** 12-09 빌드 시험 — 폰 러쉬 세 판 모두, 모든 PC가 출발 1 ~ 10초 뒤 함께 0.13 ~ 0.32초 멈춤(원인은 추정 — 처음 쓰는 효과와 함께).
+- **까닭:** `preloadAudioData: 0` · `loadInBackground: 0` · Decompress On Load인 소리는 `AudioClip` 물체가 있어도 데이터는 첫 `Play` 때 주 스레드에서 읽고 전부 푼다. 스킬 · 장치 소리는 모든 PC가 거의 같은 순간 처음 들으니 함께 멈춘다. 12-10 기준 폰 러쉬 스킬 25 · 정원 59 · 서재 26 · 홀 22 · 미니 게임 36 · 공용 스킬 3 · 감정 표현 179 · 소드 파이트 스킬 52 · 궁극기 64가 이렇다(마차뜰 · 대연회장 · 금고실 · 천문대 · 발소리는 미리 읽기 켬).
+- **이렇게 한다:** 판의 소리는 불러오기 화면 뒤에서 `LoadAudioData()`로 읽어 둔다 — 폰 러쉬 `RoundPrewarm`(판이 들고 있는 소리 전부, 프레임마다 0.03초씩, 60초 넘는 것 · 스트리밍 빼고 풀린 크기 160 MB까지), 소드 파이트 `SwordFightPrewarm`(스킬 · 궁극기 소리 폴더를 통째로 불러 데이터를 읽고 경기 장면이 끝날 때까지 붙잡음). 처음 울릴 때야 `Resources.Load`하는 소리(감정 표현 등)는 미리 읽기로도 못 잡으니, 새 소리 폴더는 '미리 읽기'를 켜거나 판이 시작할 때 물체를 불러 두게 한다.
+
+## 137. `Application.version`으로는 빌드를 못 가린다 — 이 프로젝트는 모든 빌드가 0.1.0이다 (R1054, 12-10)
+
+- **증상:** [빌드 시험 12-09 §13-2](../Network/BUILD_TEST_2026-12-09.md)에 '플레이 로그 표시 줄의 `Application.version`으로 지난 실행 로그의 빌드를 가릴 수 있다'고 적었는데, 그 값은 빌드가 달라도 같다.
+- **까닭:** `Application.version`은 Player Settings의 Version(`ProjectSettings.asset` `bundleVersion: 0.1.0`) 그대로이고 빌드를 뽑을 때 저절로 바뀌지 않는다. 이 프로젝트는 그 값을 올린 적이 없다.
+- **이렇게 한다:** 빌드를 가릴 땐 빌드마다 새로 생기는 `Application.buildGUID`를 쓴다 — 편집기에서는 빈 값일 수 있어 그땐 프로토콜 문자열 끝(`SteamSession.Protocol`의 'v84')으로(`SteamPlayLogs.BuildId`). 사람이 읽는 버전이 필요해지면(출시 빌드 표시 등) Player Settings의 Version을 빌드마다 올린다.
+
+## 138. Steam 연결 수치로 '물리 담당 업로드가 찼는지'는 핑으로만 바로 보인다 — 대기열은 고정 256 KB/초 기준, 받은 비율은 20 ~ 30초 늦은 보고 (R1054, 12-10)
+
+- **증상:** 60장 안정장치(`FastSnapshotGuard`)를 처음엔 '한 사람이라도 Steam 대기열이 차면' · '절반 이상이 받은 비율 90 % 밑이면'으로 짰다. 따로 띄운 검토에서 둘 다 물리 담당 집 회선을 제때 못 본다는 것이 나왔다 — 판 전의 낮은 받은 비율이 판 시작 1초 만에 30장으로 내리고 같은 값이 기다림을 계속 늘릴 수 있었다.
+- **까닭:** ① Steam 네트워킹(GameNetworkingSockets)은 연결마다 보내는 속도를 `SendRateMin` = `SendRateMax` 기본 256 KB/초로 고정한다(소스 `DEFINE_CONNECTON_DEFAULT_CONFIGVAL( int32, SendRateMin, 256*1024, … )`, 설명에 회선 추정은 '언젠가'). 이 프로젝트는 그 값을 정하지 않는다. `m_cbPendingUnreliable` · `m_usecQueueTime`은 이 고정 속도에 견준 것이라, 4 대 4 한 사람 약 50 KB/초로는 집 회선이 차도 거의 안 오르고 넘친 것은 공유기에서 기다리거나 버려진다. ② `m_flConnectionQualityRemote`는 상대 Steam이 보낸 마지막 보고의 `1 − 잃은 몫 − 순서 바뀐 몫`이다 — 보고는 약 20초(늦어도 30초)마다 오고(`k_usecLinkStatsInstantaneousReportInterval` 20 s · `…MaxInterval` 30 s) 그 보고는 지난 약 5초(`k_usecSteamDatagramLinkStatsDefaultInterval`) 것이다. 보고가 오기 전엔 −1. 순서가 바뀐 패킷도 못 받은 몫에 들어가고 패킷 수가 적은 보고도 그대로 온다. ③ `m_nPing`은 오가는 패킷으로 늘 잰다 — 업로드가 차서 공유기에 쌓이면 바로 오른다.
+- **이렇게 한다:** 물리 담당 회선이 붐비는지는 절반 이상의 핑 오름을 주된 신호로 본다. 받은 비율은 판의 첫 읽기 · 전환 뒤 5.5초가 지나 **바뀐** 값(새 보고)만, 대기열은 보조로만(절반 이상) 쓴다. 음수 · 0은 Steam이 아직 모르는 값이라 나쁨으로 세지 않는다. 보내기 속도를 직접 정하게 되면(`k_ESteamNetworkingConfig_SendRateMin/Max`) 대기열이 회선을 보게 되니 이 칸과 안정장치를 다시 본다.

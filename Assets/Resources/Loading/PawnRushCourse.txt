@@ -7,6 +7,7 @@
 1	Early_MG_D_PortcullisCourt	정문 쇠살문 누각
 1	Early_MG_A_ParadeCourt	정문 의장 광장
 2	Mid_2-1_GrandStairHall	대계단 현관홀
+2	Mid_2-4_GrandBanquetHall	대연회장
 3	Mid_MG_B_RepairWing	보수 중인 동관
 3	Mid_MG_E_RoyalLibrary	왕궁 서고
 3	Mid_MG_F_ClockworkBallroom	대무도회장
@@ -15,9 +16,7 @@
 3	Late_MG_H_KingsChessHall	국왕 체스 홀
 3	Late_MG_I_KingsBedchamber	국왕 침실
 4	Final_WarRoom	국왕 작전실
-4	Late_3-1_RoyalLibrary	왕의 서재 · 거인 체스
+4	Late_3-1_RoyalLibrary	왕의 서재
 4	Late_3-2_RoyalObservatory	왕실 천문대 (회색 상자)
-5	Final_AudienceHall	국왕 알현실
-5	Final_AudienceHall_B_Cathedral	국왕 알현실 B · 대성당
-5	Final_AudienceHall_C_Rotunda	국왕 알현실 C · 원형 돔
-5	Final_AudienceHall_D_GiantThrone	국왕 알현실 D · 거인의 왕좌
+4	Late_3-3_RoyalVault	왕실 금고실
+5	Final_AudienceHall_E_ThroneStair	국왕 알현실 E · 왕좌 계단

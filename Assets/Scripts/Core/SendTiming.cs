@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ChessFight.Network
 {
@@ -132,19 +133,188 @@ namespace ChessFight.Network
     /// R541: a pawn grew from 65 to 67 bytes (WirePoint), and six players still fit; a 68-byte pawn would not.
     /// A client's snapshot wait halves (17 to 8 ms) and its playback floor with it (70 to 37 ms, PlaybackDelay). Clients
     /// read the rate from the snapshots' host times: nothing on the wire changes.
+    /// R1054 (BUILD_TEST 12-09 §13-1): Sword Fight spends <see cref="SwordBudgetBytes"/>, so its 4 v 4 - the only public
+    /// size since R1011 - goes at 60 too (7 clients x 566 B x 60 = 232 KB/s; with the sword state about 320 to 370 KB/s),
+    /// 5 v 5 and up at 30. The host is picked by CPU, not by its upload: FastSnapshotGuard puts it back to 30 while its
+    /// line falls behind.
     /// </summary>
     public static class SnapshotRate
     {
         public const double Fast = 1.0 / 60, Normal = 1.0 / 30;
         public const int FastBudgetBytes = 128 * 1024;
+        /// <summary>R1054: Sword Fight's budget (snapshots alone, at 60 a second).</summary>
+        public const int SwordBudgetBytes = 256 * 1024;
 
         /// <summary>The interval for snapshots of <paramref name="pawns"/> pawns (bots too) to <paramref name="receivers"/>
         /// clients.</summary>
-        public static double Interval(int receivers, int pawns) =>
-            (long)Math.Max(0, receivers) * SnapshotBytes(pawns) * 60 <= FastBudgetBytes ? Fast : Normal;
+        public static double Interval(int receivers, int pawns) => Interval(receivers, pawns, FastBudgetBytes);
+
+        /// <summary>R1054: the same against <paramref name="budgetBytes"/> a second (<see cref="SwordBudgetBytes"/> for
+        /// Sword Fight).</summary>
+        public static double Interval(int receivers, int pawns, int budgetBytes) =>
+            (long)Math.Max(0, receivers) * SnapshotBytes(pawns) * 60 <= budgetBytes ? Fast : Normal;
 
         /// <summary>A ragdoll snapshot of <paramref name="pawns"/> pawns with every hook put away (RagdollWire).</summary>
         public static int SnapshotBytes(int pawns) => RagdollWire.HeaderBytes + Math.Max(0, pawns) * RagdollWire.PoseBytes;
+    }
+
+    /// <summary>R1054: one player's connection as the host's Steam reports it (Network SteamRoute.Load), for
+    /// <see cref="FastSnapshotGuard"/>. A number not known is negative; a ping or a share of 0 is taken as not known
+    /// either (what Steam may say before it has measured).</summary>
+    public struct LinkLoad
+    {
+        public ulong Id;
+        /// <summary>Steam's ping to that player (ms).</summary>
+        public int PingMs;
+        /// <summary>Unreliable bytes (the snapshots, the sword state) waiting in Steam's queue to that player. Steam paces
+        /// each connection at a fixed 256 KB/s by default (no bandwidth estimate; this project sets no send rate), so the
+        /// host's own uplink filling up does not show here.</summary>
+        public int QueuedBytes;
+        /// <summary>How long a message queued now would wait before it goes on the wire (Steam's estimate, ms): the queued
+        /// data over that fixed rate.</summary>
+        public int QueueMs;
+        /// <summary>The share of this PC's packets that player got, as that player's Steam reports it (0..1). Its Steam
+        /// sends one report every 20 to 30 s, of its last 5 s, and counts packets out of order as not delivered.</summary>
+        public float Delivered;
+    }
+
+    /// <summary>
+    /// R1054 (BUILD_TEST 12-09 §13-1): the safety under 60 snapshots a second where the host's upload pays for it - Sword
+    /// Fight's 4 v 4 (<see cref="SnapshotRate.SwordBudgetBytes"/>). The host is picked by CPU and frames (HostFitness), not
+    /// by its upload, so a host on a thin line would make everyone see lag and stutter. Every <see cref="CheckSeconds"/> the
+    /// host reads Steam's numbers for each player; <see cref="BadInRow"/> bad readings in a row put the snapshots back to
+    /// 30 a second, until <see cref="Hold"/> seconds after the last bad reading. A reading is bad when at least half the
+    /// players (both of two, the one of one) show one of these - one player's own bad link is not the host's line:
+    /// <list type="bullet">
+    /// <item>a ping <see cref="PingRiseMs"/> over its lowest in the match - a full uplink queues in the router, and Steam
+    /// measures the ping all the time (the main sign);</item>
+    /// <item>under <see cref="DeliveredLow"/> of the host's packets in a new report - each player's Steam reports every 20
+    /// to 30 s, of its last 5 s, so only a share that changed <see cref="ReportSpanSeconds"/> or more after the guard's
+    /// first reading or the last switch speaks of this rate: one read before neither trips at a match's start nor keeps
+    /// a hold going;</item>
+    /// <item>Steam's queue to them backed up - a backstop: Steam paces each connection at a fixed 256 KB/s by default, far
+    /// over a 4 v 4's ~50 KB/s a player, so the host's uplink filling up does not show there.</item>
+    /// </list>
+    /// A trip within <see cref="RetrySeconds"/> of going back to 60 doubles the hold (up to <see cref="MaxHoldSeconds"/>),
+    /// and <see cref="TripsToStay"/> trips keep the match at 30 to its end. Clients need nothing: they read the rate from
+    /// the snapshots' host times (PlaybackDelay, which takes a slower rate at once - its LongerRun).
+    /// </summary>
+    public sealed class FastSnapshotGuard
+    {
+        public const double CheckSeconds = 0.5;
+        public const int QueuedBytesHigh = 8 * 1024, QueueMsHigh = 150;
+        public const int PingRiseMs = 80;
+        public const float DeliveredLow = 0.9f;
+        /// <summary>A player's Steam reports the share of its last 5 s: one seen sooner than this after the guard's first
+        /// reading or a switch still covers the time before.</summary>
+        public const double ReportSpanSeconds = 5.5;
+        public const int BadInRow = 2;
+        public const double FirstHoldSeconds = 15, MaxHoldSeconds = 120, RetrySeconds = 60;
+        public const int TripsToStay = 3;
+
+        /// <summary>What the guard keeps of one player: the lowest ping of the match, and Steam's last delivered share with
+        /// whether it is a new report of this rate.</summary>
+        sealed class Seen
+        {
+            public int BestPing = int.MaxValue;
+            public float Delivered;
+            public bool Fresh;
+        }
+
+        readonly Dictionary<ulong, Seen> seen = new Dictionary<ulong, Seen>();
+        int badInRow;
+        double holdUntil = double.NegativeInfinity, backAt = double.NegativeInfinity, since = double.NegativeInfinity;
+
+        /// <summary>Snapshots go at 30 a second for the host's line now.</summary>
+        public bool Slow { get; private set; }
+        /// <summary>Times this match went back to 30.</summary>
+        public int Trips { get; private set; }
+        /// <summary>The hold after the last trip (seconds).</summary>
+        public double Hold { get; private set; } = FirstHoldSeconds;
+        /// <summary>At 30 to the end of the match (<see cref="TripsToStay"/> trips).</summary>
+        public bool Stays => Trips >= TripsToStay;
+        /// <summary>What the last bad reading saw ("" before any).</summary>
+        public string Reason { get; private set; } = "";
+
+        /// <summary>One reading at <paramref name="now"/> (seconds) of the players the snapshots go to: -1 when it puts the
+        /// snapshots back to 30 a second, +1 when they may go at 60 again, else 0. <paramref name="fastWanted"/>: the budget
+        /// alone would send 60 a second now; a reading while it would not still learns the pings and the shares and keeps
+        /// a hold going.</summary>
+        public int Check(double now, IReadOnlyList<LinkLoad> links, bool fastWanted)
+        {
+            if (double.IsNegativeInfinity(since)) since = now;
+            string why = Bad(now, links);
+            badInRow = why != null ? badInRow + 1 : 0;
+            if (why != null) Reason = why;
+            if (Slow)
+            {
+                if (why != null) holdUntil = Math.Max(holdUntil, now + Hold);
+                if (Stays || now < holdUntil) return 0;
+                Slow = false;
+                backAt = now;
+                Switched(now);
+                return 1;
+            }
+            if (!fastWanted || badInRow < BadInRow) return 0;
+            Trips++;
+            Hold = now - backAt <= RetrySeconds ? Math.Min(MaxHoldSeconds, Hold * 2) : FirstHoldSeconds;
+            holdUntil = now + Hold;
+            badInRow = 0;
+            Slow = true;
+            Switched(now);
+            return -1;
+        }
+
+        /// <summary>What makes a reading bad (for the log), null when it is not.</summary>
+        string Bad(double now, IReadOnlyList<LinkLoad> links)
+        {
+            if (links == null || links.Count == 0) return null;
+            int risen = 0, starved = 0, queued = 0, queueBytes = 0, queueMs = 0;
+            foreach (var link in links)
+            {
+                // The share Steam had when the guard first saw the player is old news; a changed one is a new report, of
+                // this rate once it came ReportSpanSeconds after the first reading or the last switch.
+                if (!seen.TryGetValue(link.Id, out var s)) seen[link.Id] = s = new Seen { Delivered = link.Delivered };
+                else if (link.Delivered != s.Delivered) { s.Delivered = link.Delivered; s.Fresh = now - since >= ReportSpanSeconds; }
+                if (link.PingMs > 0)
+                {
+                    if (link.PingMs < s.BestPing) s.BestPing = link.PingMs;
+                    if (link.PingMs - s.BestPing >= PingRiseMs) risen++;
+                }
+                if (s.Fresh && s.Delivered > 0f && s.Delivered < DeliveredLow) starved++;
+                if (link.QueuedBytes > QueuedBytesHigh || link.QueueMs > QueueMsHigh)
+                {
+                    queued++;
+                    queueBytes = Math.Max(queueBytes, link.QueuedBytes);
+                    queueMs = Math.Max(queueMs, link.QueueMs);
+                }
+            }
+            int n = links.Count, need = n <= 2 ? n : (n + 1) / 2;
+            if (risen >= need) return "핑이 그 판의 가장 낮은 값보다 " + PingRiseMs + " ms 넘게 오름 " + risen + "/" + n + "명";
+            if (starved >= need) return "새 보고의 받은 비율 " + (int)Math.Round(DeliveredLow * 100) + "% 밑 " + starved + "/" + n + "명";
+            if (queued >= need) return "Steam 보내기 대기열 " + (queueBytes + 1023) / 1024 + " KB · " + queueMs + " ms " + queued + "/" + n + "명";
+            return null;
+        }
+
+        /// <summary>A switch either way: the shares reported before it, and for <see cref="ReportSpanSeconds"/> after, say
+        /// nothing of the new rate.</summary>
+        void Switched(double now)
+        {
+            since = now;
+            foreach (var s in seen.Values) s.Fresh = false;
+        }
+
+        /// <summary>A new match or a new host: everything learned goes.</summary>
+        public void Reset()
+        {
+            seen.Clear();
+            badInRow = 0;
+            holdUntil = backAt = since = double.NegativeInfinity;
+            Slow = false;
+            Trips = 0;
+            Hold = FirstHoldSeconds;
+            Reason = "";
+        }
     }
 
     /// <summary>R306 [0]: the last few of a latency (ms) for the metrics box, and their average.</summary>

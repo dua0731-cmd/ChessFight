@@ -42,6 +42,15 @@ namespace ChessFight.Network
         public byte Target, Other;         // pieces it points at (roster places, SkillWire.None)
         public float A, B;                 // timers of the mode, s, 0..25.5
         public byte C, D;                  // small values of the mode, 0..255
+        // JY-skill-lab (the skill loadout window): the skill under way (PawnRushSkillIds, 0 none), and the cooldowns
+        // of the piece's second and third slots (Cooldown is the first's), s, 0..25.5.
+        public byte Skill;
+        public float Cooldown2, Cooldown3;
+        // JY-skill-lab, the kits' second version: the fourth slot's cooldown (Q, s, 0..25.5), what its skills leave on a
+        // piece (Flags3: light, heavy), and the piece's ultimate gauge (0..1, a byte).
+        public float Cooldown4;
+        public byte Flags3;
+        public float Gauge;
     }
 
     /// <summary>A skill's moment (a hit, a blast, a landing) for the effects on every screen
@@ -122,7 +131,7 @@ namespace ChessFight.Network
         // Points (R541): WirePoint, 8 bytes - x and z over +-8388 m, y over +-320 m. They were 16 bits over +-320 m (+-80 m
         // until R125), short of the Pawn Rush section round's z 580 m, as the ragdoll snapshot (PITFALLS 38).
         const int Point = WirePoint.Bytes;
-        public const int StateBytes = 1 + 1 + 1 + 1 + 2 + 1 + 1 + 3 + Point + Point + 1 + 1 + 1 + 1 + 1 + 1;   // 33
+        public const int StateBytes = 1 + 1 + 1 + 1 + 2 + 1 + 1 + 3 + Point + Point + 1 + 1 + 1 + 1 + 1 + 1 + 3 + 3;   // 39 (JY-skill-lab: + the skill, two more cooldowns; + a fourth, Flags3, the gauge)
         public const int WireBytes = 2 + 1 + Point + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1;   // 20
         public const int BarricadeBytes = 1 + 1 + 1;
         public const int EventBytes = 2 + 2 + 1 + 1 + 1 + 1 + Point + 3 + Point + 1 + 2 + 2;   // 32
@@ -202,6 +211,12 @@ namespace ChessFight.Network
                 w.Write(Tenth(s.B));
                 w.Write(s.C);
                 w.Write(s.D);
+                w.Write(s.Skill);
+                w.Write(Tenth(s.Cooldown2));
+                w.Write(Tenth(s.Cooldown3));
+                w.Write(Tenth(s.Cooldown4));
+                w.Write(s.Flags3);
+                w.Write(Unit(s.Gauge));
             }
             for (int i = 0; i < wires; i++)
             {
@@ -276,6 +291,12 @@ namespace ChessFight.Network
                 s.B = r.ReadByte() / 10f;
                 s.C = r.ReadByte();
                 s.D = r.ReadByte();
+                s.Skill = r.ReadByte();
+                s.Cooldown2 = r.ReadByte() / 10f;
+                s.Cooldown3 = r.ReadByte() / 10f;
+                s.Cooldown4 = r.ReadByte() / 10f;
+                s.Flags3 = r.ReadByte();
+                s.Gauge = r.ReadByte() / 255f;
                 if (s.Pawn == None || s.Stage > 4) return false;
                 p.States.Add(s);
             }
@@ -525,9 +546,19 @@ namespace ChessFight.Network
         /// stops waiting under <see cref="LossyOffShare"/>. One line for both, and a share averaged over a second, put
         /// a 10% link right on it: the extra snapshot went on and off more than once a second (R111 loopback).</summary>
         public const double LossyShare = 0.08, LossyOffShare = 0.05;
-        /// <summary>The loss share is averaged over about 128 snapshots (4 s): a lossy link stays lossy for a while.</summary>
+        /// <summary>The loss share is averaged over about 128 snapshots at 30 a second (4 s): a lossy link stays lossy for a
+        /// while. R1054: over the same 4 s at 60 a second (<see cref="Share"/>).</summary>
         public const double LossAverage = 128;
-        double lastLocal = -1, jitter, loss, interval = DefaultIntervalMs;
+        /// <summary>How fast the measured jitter wears off: 1/32 of the way a snapshot at 30 a second (about 1 s).</summary>
+        public const double JitterFade = 1.0 / 32;
+        /// <summary>R1054: <see cref="LongerRun"/> gaps in a row of at least <see cref="LongerGap"/> times the interval - the
+        /// host went from 60 to 30 (FastSnapshotGuard, or a player joined) - set the interval to theirs at once instead of a
+        /// sixteenth a snapshot, so the floor is two of the new intervals before the buffer runs dry. A hitch is one gap; a
+        /// lost snapshot shares its gap.</summary>
+        public const double LongerGap = 1.5;
+        public const int LongerRun = 3;
+        double lastLocal = -1, jitter, loss, interval = DefaultIntervalMs, longerMs;
+        int longerRun;
         bool lossy;
         uint lastHost;
         public double Milliseconds { get; private set; }
@@ -569,18 +600,28 @@ namespace ChessFight.Network
         /// <paramref name="lostBefore"/> lost ones (a gap in the snapshot numbers).</summary>
         public void Arrived(double localMs, uint hostMs, int lostBefore = 0)
         {
+            // R1054: the slow averages go by time, not by snapshots: at 60 a second a bad patch used to wear off, and the loss
+            // share forget, twice as fast as at 30 (Sword Fight's 4 v 4 went to 60).
+            double fade = Share(JitterFade, interval), lossWeight = Share(1.0 / LossAverage, interval);
             if (lastLocal >= 0)
             {
                 int hostGap = unchecked((int)(hostMs - lastHost));
                 double d = Math.Abs((localMs - lastLocal) - hostGap);
                 // Up fast (a bad patch shows at once), down slowly (so it does not flicker back).
-                jitter += (d - jitter) * (d > jitter ? 0.25 : 1.0 / 32);
+                jitter += (d - jitter) * (d > jitter ? 0.25 : fade);
                 // R306: the host's interval, a lost snapshot's gap shared with it.
                 double gap = hostGap / (double)(Math.Max(0, lostBefore) + 1);
-                if (gap > 0 && gap <= LongestGapMs) interval += (gap - interval) / 16;
+                if (gap > 0 && gap <= LongestGapMs)
+                {
+                    longerRun = gap >= interval * LongerGap ? longerRun + 1 : 0;
+                    longerMs = longerRun > 0 ? longerMs + gap : 0;
+                    if (longerRun >= LongerRun) { interval = longerMs / longerRun; longerRun = 0; longerMs = 0; }
+                    else interval += (gap - interval) / 16;
+                }
+                else { longerRun = 0; longerMs = 0; }
             }
-            for (int i = 0; i < Math.Min(Math.Max(0, lostBefore), 10); i++) loss += (1 - loss) / LossAverage;
-            loss -= loss / LossAverage;
+            for (int i = 0; i < Math.Min(Math.Max(0, lostBefore), 10); i++) loss += (1 - loss) * lossWeight;
+            loss -= loss * lossWeight;
             if (loss > LossyShare) lossy = true;
             else if (loss < LossyOffShare) lossy = false;
             lastLocal = localMs;
@@ -591,6 +632,15 @@ namespace ChessFight.Network
             Milliseconds = Math.Max(floor, Math.Min(MaxMs, ms));
         }
 
+        /// <summary>R1054: an average's step for one snapshot <paramref name="intervalMs"/> apart, from its step at 30 a
+        /// second (<paramref name="at30"/>): the same share of the way in the same time at any rate (exactly
+        /// <paramref name="at30"/> at 30 a second).</summary>
+        public static double Share(double at30, double intervalMs)
+        {
+            double snapshots = Math.Max(0.1, Math.Min(LongestGapMs, intervalMs)) / DefaultIntervalMs;
+            return snapshots == 1d ? at30 : 1d - Math.Pow(1d - at30, snapshots);
+        }
+
         public void Reset()
         {
             lastLocal = -1;
@@ -598,6 +648,8 @@ namespace ChessFight.Network
             loss = 0;
             lossy = false;
             interval = DefaultIntervalMs;
+            longerRun = 0;
+            longerMs = 0;
             Milliseconds = MinMs;
         }
     }

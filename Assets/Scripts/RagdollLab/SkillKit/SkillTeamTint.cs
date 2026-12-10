@@ -54,6 +54,14 @@ namespace ChessFight.RagdollLab
 
         public int Count => claims.Count;
 
+        /// <summary>R1036 (Sword Fight's ultimates): an effect there may set its block every frame to a colour that is red
+        /// already (painted for the other side where it is made, or a danger red), which reads the same as "nobody set it
+        /// again". On: a block colour that this read from the block last time is then kept as it is, instead of the
+        /// material's colour being read in its place (which flickered every other frame). Off (the F and E skills): as
+        /// before.</summary>
+        public bool KeepRewrittenBlocks;
+        readonly HashSet<(int, int)> fromBlock = new HashSet<(int, int)>();
+
         public void Add(RagdollPawn owner, Transform root)
         {
             if (owner == null || root == null || !claimed.Add(root)) return;
@@ -65,6 +73,7 @@ namespace ChessFight.RagdollLab
             claims.Clear();
             claimed.Clear();
             written.Clear();
+            fromBlock.Clear();
         }
 
         /// <summary>Turns red what belongs to a piece <paramref name="foe"/> says is on the other side. Call it after the
@@ -76,6 +85,7 @@ namespace ChessFight.RagdollLab
             {
                 frameWritten = 0;
                 written.Clear();
+                fromBlock.Clear();
             }
             for (int i = claims.Count - 1; i >= 0; i--)
             {
@@ -131,7 +141,12 @@ namespace ChessFight.RagdollLab
                     if (block.HasColor(p) || block.HasVector(p))
                     {
                         from = block.GetColor(p);
-                        if (written.TryGetValue((id, p), out var last) && last == from && mat.HasColor(p)) from = mat.GetColor(p);
+                        if (written.TryGetValue((id, p), out var last) && last == from && mat.HasColor(p))
+                        {
+                            if (KeepRewrittenBlocks && fromBlock.Contains((id, p))) continue;   // R1036: red already, set again or left
+                            from = mat.GetColor(p);
+                        }
+                        else if (KeepRewrittenBlocks) fromBlock.Add((id, p));
                     }
                     else if (mat.HasColor(p)) from = mat.GetColor(p);
                     else continue;

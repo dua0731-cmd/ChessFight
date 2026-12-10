@@ -23,6 +23,9 @@ namespace ChessFight.RagdollLab
         public bool Automated { get; set; }
         public ulong LocalId { get; set; } = 1;
         public Action LeaveMatch;
+        // R1048: leaving after the result goes back to the room a player made (its screen), not to the lobby - the end card
+        // says so. Set by the online link.
+        public bool BackToRoom { get; set; }
         public readonly Dictionary<ulong, SwordFightPawn> Fighters = new Dictionary<ulong, SwordFightPawn>();
         public SwordFightRules Rules { get; private set; }
         public LabCamera CameraRig { get; private set; }
@@ -56,6 +59,10 @@ namespace ChessFight.RagdollLab
         bool savedCursor;
         bool waitForAttackRelease;
         bool menuOnline;
+        // JY-sword-rework (lanes-spec-r2 "bot"): the dummies' brains (SwordReworkBot.cs), made only once a new version's Bots
+        // switch has them fight offline (StepBots); null in Classic and online. botsOn: they fought last step.
+        Dictionary<ulong, SwordReworkBot> bots;
+        bool botsOn;
 
         void Awake()
         {
@@ -78,6 +85,10 @@ namespace ChessFight.RagdollLab
                 Match = gameObject.AddComponent<SwordFightMatch>();
                 ClassicControls = true;   // spec §6: the click cut only (the drag stays in the code, switched off)
             }
+            // R1026 (2026-12-08, the user: "스킬테스트 씬에 소드파이트 아레나 씬에도 궁극기나 베기 이런것들 넣어줘"): the skill
+            // test scenes start on the match's click cut too, so the locked rules' charged cut is there to try (F6 still
+            // switches to the drag sword there).
+            else if (!Automated) ClassicControls = true;
         }
         void Start()
         {
@@ -161,6 +172,7 @@ namespace ChessFight.RagdollLab
         {
             if (!Fighters.TryGetValue(id, out var f)) return;
             Destroy(f.gameObject); Fighters.Remove(id); Rules.Remove(id); Match?.Left(id);
+            bots?.Remove(id);   // JY-sword-rework: its brain goes with it (never made in Classic)
         }
 
         void Update()
@@ -206,8 +218,32 @@ namespace ChessFight.RagdollLab
         }
         void FixedUpdate()
         {
-            if (!Authority || Automated || Match != null) return;   // the prototype match steps its own round
+            if (!Authority || Automated) return;
+            // The prototype match steps its own round. JY-sword-rework: played alone in a new version its dummies fight
+            // (StepBots: nothing in Classic or online).
+            if (Match != null) { StepBots(Time.fixedDeltaTime); return; }
             StepRound(Time.fixedDeltaTime);
+        }
+
+        /// <summary>JY-sword-rework (lanes-spec-r2 "bot"): the match scene played alone (not <see cref="Networked"/>) in a new
+        /// version with its Bots switch: each dummy's brain (<see cref="SwordReworkBot"/>) steps here, before the skills
+        /// (-75) and the swords (-60), through the door a remote player's input takes on the host (SetInput and the skills'
+        /// keys, as LabNetLink.SwordFixedUpdate). The switch going off (the F5 panel, F6 back to Classic) hands every dummy a
+        /// still input once (standing as in Classic), and the brains rest. In Classic and online this returns at its second
+        /// line.</summary>
+        void StepBots(float dt)
+        {
+            bool on = !Networked && SwordReworkNow.Has(SwordFeature.Bots);
+            if (!on && !botsOn) return;
+            botsOn = on;
+            if (bots == null) bots = new Dictionary<ulong, SwordReworkBot>();
+            foreach (var f in Fighters.Values)
+            {
+                if (f == null || !f.Bot || f.Scripted) continue;
+                if (!bots.TryGetValue(f.Id, out var brain) || brain.Me != f) bots[f.Id] = brain = new SwordReworkBot(f);
+                if (on) brain.Step(this, dt);
+                else brain.Rest();
+            }
         }
         public void StepRound(float dt)
         {

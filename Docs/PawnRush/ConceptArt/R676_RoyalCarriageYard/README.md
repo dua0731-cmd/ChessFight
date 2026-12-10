@@ -16,7 +16,7 @@
 | 2 | `Docs/PawnRush/ConceptArt/R502_DrawbridgeSheets/02_architecture_modules.webp` | 렌더 스타일 · 7번 시트 형식 |
 | 3 | `Docs/PawnRush/ConceptArt/R502_DrawbridgeSheets/03_props_materials.webp` | 렌더 스타일 · 8번 시트 형식 |
 | 4 | `Docs/PawnRush/ConceptArt/R506_CeremonialCourt/A_01_overview.png` | 같은 1단계 광장: 제목 형식 · 하늘 · 먼 궁전 정면 |
-| 5 | `Docs/PawnRush/ConceptArt/R505_PortcullisCourt/D_01_overview.png` | 같은 1단계: 성벽 · 룩 모양 탑 · 슬레이트 지붕 |
+| 5 | `Docs/PawnRush/ConceptArt/R505_PortcullisCourt/D_01_overview.jpg` | 같은 1단계: 성벽 · 룩 모양 탑 · 슬레이트 지붕 |
 | 6 | `ArtSource/Loading/CourseReveal/MiniGames/Early_MG_C_MoatDrawbridge.png` | 게임 화면: 돌 모양 · 물색 |
 | 7 | `RCY_ref_pawns_in_game.png` (이 폴더) | 플레이어 폰의 게임 속 모습(흑 · 백) |
 | 8 | `RCY_ref_pawn_front.png` (이 폴더) | 폰 비율 · 얼굴 · 팔 |

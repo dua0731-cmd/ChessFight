@@ -249,7 +249,7 @@ namespace ChessFight.Game
                 gateSince = -1;
                 var mode = session.MatchMode ?? session.PartyMode;
                 // Built once per search: if it fails, the busy card under it still cancels.
-                view = Show(LoadingContent.For(mode, TeamReservations.TeamSize));
+                view = Show(LoadingContent.For(mode, session.QueueSize));
                 phase = Phase.Matching;
                 matchingSince = Time.unscaledTime;
             }
@@ -268,7 +268,7 @@ namespace ChessFight.Game
             // then the course reveal (LoadingScreenView.Reveal.cs) covers it.
             state.CourseKnown = false;
             state.Reveal = -1f;
-            state.Expected = TeamReservations.TeamSize * 2;
+            state.Expected = session.QueueSize * 2;
             state.CanCancel = session.Busy && !session.WaitingForParty;
             // Development builds let public rooms take bots (M6); the leader sees
             // the button from the start, usable once it manages the room it made (R533: the manager, not the host).
@@ -284,7 +284,7 @@ namespace ChessFight.Game
             state.StartNote = !session.EarlyStartMode || session.Started || session.Match == 0 || session.JoiningLive ? ""
                 // R644: the room's owner is a PC that has gone silent; nothing starts until Steam takes it out of the room.
                 : session.RoomHeld ? Loc.T(SteamSession.RoomHeldMessage)
-                : state.CanStart ? Loc.F("{0} 대 {1} · 지금 시작할 수 있어요 (12명이 차면 자동으로 시작)", white, black)
+                : state.CanStart ? Loc.F("{0} 대 {1} · 지금 시작할 수 있어요 ({2}명이 차면 자동으로 시작)", white, black, session.RoomSize * 2)
                 : !session.IsManager && ready ? Loc.F("{0} 대 {1} · 방장이 시작할 수 있어요", white, black)
                 // R525: the start waits (up to SteamSession.JoinGrace) for players already in the room to get their seats.
                 : session.SeatingJoiners > 0 ? Loc.F("{0} 대 {1} · 방에 들어온 {2}명이 자리를 받는 중이에요", white, black, session.SeatingJoiners)
@@ -332,7 +332,7 @@ namespace ChessFight.Game
             state.RoomCode = StreamerMode.Code(Spaced(session.Match));   // R792: dots in streamer mode
             state.Rules = session.RoomRules;
             state.CanSetRules = session.CanSetRules;
-            state.Expected = TeamReservations.TeamSize * 2;
+            state.Expected = session.QueueSize * 2;
             state.CanCancel = true;
             state.ShowAddBot = false;
             state.ShowStart = session.IsManager;
@@ -346,6 +346,9 @@ namespace ChessFight.Game
             }
             string seats = Loc.F("{0} 대 {1}", white, black) + (watching > 0 ? " · " + Loc.F("관전 {0}", watching) : "");
             state.RoomNote = session.RoomHeld ? Loc.T(SteamSession.RoomHeldMessage)
+                // R1048: back from a match - the room opens again once its host is back, and starts once everyone is.
+                : session.RoomReopening ? seats + " · " + Loc.T("방을 다시 여는 중이에요 · 다른 플레이어가 결과를 보는 중")
+                : session.AwayCount > 0 ? seats + " · " + Loc.F("결과를 보는 {0}명이 돌아오면 시작할 수 있어요", session.AwayCount)
                 // R697: Pawn Rush's spectators go into the match and watch; another mode's room waits for the seats to empty.
                 : watching > 0 && !session.SpectatingAllowed ? seats + " · " + Loc.T("이 모드는 관전석이 비어야 시작할 수 있어요")
                 : white + black < 2 ? seats + " · " + Loc.T("2명 이상이면 시작할 수 있어요 (봇 포함)")
@@ -358,7 +361,7 @@ namespace ChessFight.Game
             {
                 if (id == session.Self) state.SpecMe = state.SpecKeys.Count;
                 state.SpecKeys.Add(id);
-                state.SpecNames.Add(session.Name(id));
+                state.SpecNames.Add(session.InRoomNow(id) ? session.Name(id) : Loc.F("{0} · 결과 보는 중", session.Name(id)));
                 state.SpecCanMove.Add(session.CanMovePlayer(id));
                 state.SpecCanKick.Add(session.CanKick(id));
             }
@@ -373,6 +376,8 @@ namespace ChessFight.Game
             state.Teams.Add(team);
             state.Joined.Add(true);
             state.Ready.Add(ready);
+            // R1048: still on the last match's result (a room a player made, open again after it).
+            state.Away.Add(session.Match != 0 && !session.Started && !session.InRoomNow(id));
             state.Names.Add(session.Name(id));
             state.Bots.Add(BotIdentity.IsBot(id));
             state.Faces.Add(session.Avatar(id));

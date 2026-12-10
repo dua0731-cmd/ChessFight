@@ -18,8 +18,9 @@ preloaded, no import normalise so the levels here hold); an existing .meta is ke
 
 Needs only numpy: run with Blender's Python from the repository root:
   "C:/Program Files/Blender Foundation/Blender 5.1/5.1/python/bin/python.exe" -I ArtSource/PawnRush/Sfx/bake_minigame.py
+Add clip names after it to bake only those (R1020), e.g. `... bake_minigame.py sfx_pad_launch`.
 """
-import hashlib, os, wave
+import hashlib, os, sys, wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,6 +91,22 @@ ONE_SHOTS = {
     # droplet splash it stands in for better ("세탁장 전에 있던 점프 했을 때 물방울 소리가 더 나아"), so PadSplash plays
     'sfx_laundry_gate': dict(start=0, end=2.9, fade=.8, vol=1., heard=-21),
     'sfx_splash': dict(hit_from=0, end=1.05, fade=.25, vol=1., heard=-20),
+    # R1020 (user 12-05, a new take of their own: "A springy wooden launch pad in a palace laundry shooting a small wooden
+    # toy figure up into the air on a jet of soapy water: a quick taut spring boing, a short gushing water spurt with
+    # fizzy soap bubbles, and a light upward whoosh ..."): the pad's jet gets its own sound again, so PadSplash stops
+    # standing in (MgKnightPads, .8). Its body is gone by 0.45 s after the hit at 0.07
+    'sfx_pad_launch': dict(hit_from=0, end=.65, fade=.2, vol=.8, heard=-21),
+    # R1020 (user 12-05, "전부 적용시켜줘": their own takes of the prompts in PAWN_RUSH_AUDIO.md section 20) - the race's own
+    # moments, every one 2D (PawnRushRaceSounds, CrownFinish.Sound). A new checkpoint of this PC's pawn (.7;
+    # two glockenspiel notes, the second louder); the race going (1, every PC, as the loading screen goes and the pawns
+    # are let go; the take swells from 0.1 s to its horn at about 0.7 s - no separate thunk - so it is cut from 0.35,
+    # where it is within 6 dB of its loudest, and the horn comes 0.3 s after the start);
+    # this PC's pawn first on the crown platform (.8; one ding that is mostly gone by 0.1 s); the winner decided (1,
+    # every PC; bells and a brass flourish, its hall tail gone by 1.9 s), a little over the mini-game's completion
+    'sfx_checkpoint': dict(hit_from=0, end=.61, fade=.12, vol=.7, heard=-21),
+    'sfx_start_go': dict(start=.35, end=1.0, fade=.15, vol=1., heard=-19),
+    'sfx_crown_step': dict(hit_from=0, end=.8, fade=.3, vol=.8, heard=-20),
+    'sfx_race_won': dict(hit_from=0, end=2.0, fade=.4, vol=1., heard=-18),
     # R778 (user 11-22, "낙하 · 복귀 시작"; flow "공용 낙하 · 복귀 소리" DRKko7Y2IUGNbouzEKmz, takes in raw/MiniGame/takes_R778/):
     # every course section's own-pawn fall and return (PawnRushFallNotice, 2D, the stand-ins SkillFail / sfx_mg_quarter
     # until now). The fall's prompt drops section 9's closing thud, since the same sound plays for a fall into water.
@@ -112,6 +129,9 @@ LOOPS = {
     # cannot play). 6 s ElevenLabs loop-mode takes, kept whole (too short for loop()'s 1.5 s of context either side)
     'sfx_cart_roll': dict(whole=True, vol=.6, heard=-30),
     'sfx_beam_hum': dict(whole=True, vol=.35, heard=-33),
+    # R1020: a pawn climbing a wall (PawnRushClimbSfx, .5 x how fast it goes, 3D-like by distance): the user's 3 s
+    # loop-mode take, light wooden taps on stone every 0.16 s, kept whole; at the steps' level, a little under
+    'sfx_climb_loop': dict(whole=True, vol=.5, heard=-30),
 }
 CEILING = 10 ** (-1 / 20)
 MOST_LIMIT = 8.   # dB the peak limiter may take off a clip
@@ -296,6 +316,13 @@ def meta(name):
 def gain_for(c): return c['heard'] - 20 * np.log10(c['vol'] * EFFECTS)
 
 
+# R1020: names on the command line bake only those (the others' takes need not be on this PC, e.g. not pulled from LFS)
+ONLY = set(sys.argv[1:])
+if ONLY:
+    unknown = ONLY - set(ONE_SHOTS) - set(LOOPS)
+    if unknown: sys.exit(f'unknown: {sorted(unknown)}')
+    ONE_SHOTS = {k: v for k, v in ONE_SHOTS.items() if k in ONLY}
+    LOOPS = {k: v for k, v in LOOPS.items() if k in ONLY}
 os.makedirs(OUT, exist_ok=True)
 print('name\tfrom\tcut_s\tlength_s\tfile_dB\theard_400ms/100ms_dB\tlimiter_dB\tpeak_dB\tmeta')
 for name, c in ONE_SHOTS.items():

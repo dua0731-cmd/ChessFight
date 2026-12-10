@@ -40,6 +40,8 @@ namespace ChessFight.RagdollLab
         {
             cooldownLeft = 0f;
             edgeCooldownLeft = 0f;
+            // JY-sword-rework: and the ultimate ready (its gauge full or its cooldown over; nothing in Classic).
+            if (SwordReworkNow.Has(SwordFeature.Ultimate)) FillUlt();
         }
 
         void StepPawn(bool press, float dt)
@@ -111,8 +113,10 @@ namespace ChessFight.RagdollLab
                 if (angle < S.pawnHeadOn)
                 {
                     // Head-on: both bounce, the pawn staggers (a 0-second knockdown is a stagger) and its steps are over.
+                    // JY-sword-rework: these two stay plain TakeHits - a bounce knocks nobody down, so it is no hit for
+                    // the hurt meter or the gauges (the knockdown door below is).
                     Pawn.StopDash(0f);
-                    other.Pawn.TakeHit(pawnDir * S.pawnBounce, 0f, 0f, false);
+                    other.Pawn.TakeHit(pawnDir * S.pawnBounce * SwordFightPawn.SameFall(other.Pawn), 0f, 0f, false);   // R995: weight-free
                     Pawn.TakeHit(-pawnDir * S.pawnBounce, 0f, 0f, false);
                     Raise(SfFxKind.PawnBounce, other.Pawn, at, pawnDir, S.pawnBounce);
                     Say($"{Pawn.DisplayName} ↔ {other.Pawn.DisplayName}: 정면으로 부딪혀 튕김");
@@ -120,7 +124,16 @@ namespace ChessFight.RagdollLab
                     return;
                 }
                 Vector3 away = to.sqrMagnitude > 1e-4f ? to.normalized : pawnDir;
-                other.Pawn.TakeHit(away * S.pawnPush + Vector3.up * S.pawnPushUp, S.knockdownSeconds, 0f, true);
+                // R995: weight-free. JY-sword-rework: through the knockdown door (Classic: exactly the TakeHit it was).
+                // R1049 (the priority rules; the pawn is no piece of the match, so this is the skill test scene's): not one
+                // driving its ultimate nor one another skill has seized (D1, D10), and a skill of a higher tier holds (D5).
+                if (!Reaches(other)) continue;
+                var landing = SwordFightPawn.Down(other.Pawn, (away * S.pawnPush + Vector3.up * S.pawnPushUp) * SwordFightPawn.SameFall(other.Pawn), S.knockdownSeconds, 0f, true, SwordHurtKind.Skill, this);
+                if (landing != SwordLanding.Landed)
+                {
+                    if (landing == SwordLanding.Held) other.Fighter.HeldFlash(Fighter);
+                    continue;
+                }
                 other.Fighter.StopCombat();
                 if (other.Stage != SfStage.None) { other.Clear(); other.StartCooldown(); }
                 Raise(SfFxKind.PawnHit, other.Pawn, at, away, S.pawnPush);

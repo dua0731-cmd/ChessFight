@@ -59,8 +59,9 @@ namespace ChessFight.PawnRush
             }
             if (pad == null) { GiveCursorBack(); return; }
             TakeCursor();
-            for (int i = 0; i < PawnRushPromotion.Pieces.Length; i++)
-                if (LegacyKeys.Down(KeyCode.Alpha1 + i) || LegacyKeys.Down(KeyCode.Keypad1 + i)) Pick(PawnRushPromotion.Pieces[i]);
+            for (int i = 0; i < PawnRushPromotion.Pieces.Length && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
+                if ((LegacyKeys.Down(KeyCode.Alpha1 + i) || LegacyKeys.Down(KeyCode.Keypad1 + i))
+                    && PawnRushPromoTeam.Offered(pad, PawnRushPromotion.Pieces[i])) Pick(PawnRushPromotion.Pieces[i]);   // (12-05 fun test: a held piece's card is shut)
         }
 
         void Pick(PieceKind piece)
@@ -140,14 +141,33 @@ namespace ChessFight.PawnRush
             float left = Mathf.Max(0f, PawnRushPromotion.ChooseSeconds - (Time.time - openedAt));
             GUI.Label(new Rect(0, y - 70, Screen.width, 40), "<b>" + Loc.T("승격! 원하는 기물을 고르세요") + "</b>", title);
             GUI.Label(new Rect(0, y - 36, Screen.width, 28), Loc.F("1~4 키 또는 클릭 · {0}초 뒤 무작위", Mathf.CeilToInt(left)), line);
+            // 12-05 fun test (PawnRushPromoFun): the pieces the team holds are shut until it holds all four.
+            bool someShut = false;
+            for (int i = 0; i < n; i++) someShut |= !PawnRushPromoTeam.Offered(pad, PawnRushPromotion.Pieces[i]);
+            if (someShut) GUI.Label(new Rect(0, y + h + 14, Screen.width, 24), Loc.T("팀에 이미 있는 기물은 네 기물이 다 모일 때까지 못 골라요"), line);
 
             var mouse = Event.current.mousePosition;
             for (int i = 0; i < n; i++)
             {
                 var piece = PawnRushPromotion.Pieces[i];
                 var r = new Rect(x0 + i * (w + gap), y, w, h);
-                bool hover = r.Contains(mouse);
+                bool offered = PawnRushPromoTeam.Offered(pad, piece);   // (12-05 fun test: no duplicates)
+                bool hover = offered && r.Contains(mouse);
                 if (hover) r.y -= 8f;
+                if (!offered)
+                {
+                    // A piece the team holds: the card greyed, no key and no click.
+                    GUI.color = new Color(.35f, .35f, .38f, t * .6f);
+                    GUI.DrawTexture(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), white);
+                    GUI.color = new Color(.08f, .08f, .1f, .9f * t);
+                    GUI.DrawTexture(r, white);
+                    GUI.color = new Color(1f, 1f, 1f, .4f * t);
+                    GUI.Label(new Rect(r.x, r.y + 40, r.width, 80), $"<size=64>{Symbol(piece)}</size>", title);
+                    GUI.Label(new Rect(r.x, r.y + 126, r.width, 40), "<b>" + Loc.T(ChessPieces.Name(piece)) + "</b>", name);
+                    GUI.color = new Color(1f, 1f, 1f, .85f * t);
+                    GUI.Label(new Rect(r.x + 12, r.y + 180, r.width - 24, 60), Loc.T("팀에 이미 있어요"), skill);
+                    continue;
+                }
                 // The card: a dark face, a gold rim (brighter under the mouse).
                 GUI.color = new Color(.85f, .66f, .2f, t * (hover ? 1f : .75f));
                 GUI.DrawTexture(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), white);

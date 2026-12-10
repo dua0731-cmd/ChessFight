@@ -1,3 +1,4 @@
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -26,6 +27,9 @@ namespace ChessFight.PawnRush
         double firstClearAt = -1;
         int firstTeam = -1;
         bool relieved;
+        // R1025: when this PC gives the section before this room its relief - SectionRelief.WarnSeconds after it saw it
+        // earned, the notice counting down meanwhile (below 0: not yet earned).
+        double reliefAt = -1;
         // For this PC's team: seconds until its gate opens by itself (option 4), below 0 for no such wait.
         float gateOpensIn = -1f;
         // R704, option 3: the pads before the two gates, and for this PC's team how many of its players stand on its
@@ -48,6 +52,7 @@ namespace ChessFight.PawnRush
                 firstClearAt = -1;
                 firstTeam = -1;
                 relieved = false;
+                reliefAt = -1;
                 gateOpensIn = -1f;
                 return;
             }
@@ -73,8 +78,18 @@ namespace ChessFight.PawnRush
 
             if (!relieved && rules.Relief != PawnRushRules.ReliefOff && (rules.Relief == PawnRushRules.ReliefFirst || (doneA && doneB)))
             {
-                relieved = true;
-                SectionRelief.Apply(SectionBefore());
+                // R1025 (the 12-07 test: "나올 때 예고 후 나오기"): said on every screen first, then given.
+                var before = SectionBefore();
+                if (reliefAt < 0)
+                {
+                    reliefAt = ObstacleClock.Now + SectionRelief.WarnSeconds;
+                    SectionReliefNotice.Warn(before != null ? before.DisplayName : "", reliefAt);
+                }
+                if (ObstacleClock.Now >= reliefAt)
+                {
+                    relieved = true;
+                    SectionRelief.Apply(before);
+                }
             }
         }
 
@@ -126,7 +141,9 @@ namespace ChessFight.PawnRush
 
         // Guidance's OnGUI draws it over the lane hint. The gather line goes to the whole team wherever its players
         // are (the ones behind are who the gate waits for); the countdown only to the ones in the room.
-        void RulesLine(float scale, bool inRoom)
+        // R1010 (the HUD canvas "A안 3차"): a glass box as wide as its words, a gold edge on its left, the words in gold,
+        // over the way line (s: HudGlass.Scale, the canvas's 720).
+        void RulesLine(float s, bool inRoom)
         {
             string words = null;
             if (gatherOn >= 0)
@@ -135,15 +152,16 @@ namespace ChessFight.PawnRush
             else if (inRoom && gateOpensIn >= 0f)
                 words = Loc.F("상대 팀이 먼저 통과했습니다 · {0}초 뒤 우리 문도 열립니다", Mathf.CeilToInt(gateOpensIn));
             if (words == null) return;
-            float width = Mathf.Min(620f * scale, Screen.width - 8f);
-            var rect = new Rect((Screen.width - width) * .5f, Screen.height - 176f * scale, width, 38f * scale);
-            GUI.color = new Color(.13f, .07f, .05f, .9f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, .78f, .35f, 1f);
-            GUI.DrawTexture(new Rect(rect.x, rect.y, 4f * scale, rect.height), Texture2D.whiteTexture);
+            float size = 15f * s, need = HudGlass.Width(words, HudGlass.Body, size, true) + 44f * s;
+            float width = Mathf.Min(need, Screen.width - 8f), h = 34f * s;
+            if (need > width) size *= width / need;
+            var box = new Rect((Screen.width - width) * .5f, Screen.height - 148f * s, width, h);
             GUI.color = Color.white;
-            directionStyle.fontSize = Mathf.RoundToInt(17f * scale);
-            GUI.Label(rect, words, directionStyle);
+            HudGlass.Shadow(box, s, 6f, 2f, .35f);
+            HudGlass.Box(box, s);
+            float line = Mathf.Max(1f, s);
+            HudGlass.Round(new Rect(box.x + line, box.y + line, 4f * s, h - 2f * line), HudGlass.Gold, 0f);
+            HudGlass.Text(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), words, HudGlass.Body, size, HudGlass.GoldText, TextAnchor.MiddleCenter, true);
         }
     }
 }

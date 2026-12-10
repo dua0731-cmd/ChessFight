@@ -74,9 +74,30 @@ namespace ChessFight.PawnRush
         // (ShutAtTable, ShutAtTop: the platter starts up / down), lifts off at the dais (UpEnds) and at the table (DownEnds).
         public float CycleAt(double time)
         {
-            double u = (time - delay) % Period;
+            double u = (Math.Min(time, hold) - delay) % Period;
             return (float)(u < 0.0 ? u + Period : u);
         }
+
+        // R960 (the section's relief, SectionRelief - the hall's easy way goes up along the table to the east lift): the
+        // lift goes on to the dais, lifts its cloche off and stays there - its clock stops at that moment of its cycle,
+        // so its heights, its sounds and the dressed hall's show (all read through Heights and CycleAt) stop with it.
+        // Each PC stops its own when it gives the relief; a platter and its cloche, relieved in the same step, stop
+        // at the same moment.
+        double hold = double.PositiveInfinity;
+
+        public bool Relieved => !double.IsPositiveInfinity(hold);
+        // Standing at the dais with its cloche lifted off, for good.
+        public bool Parked => ObstacleClock.Now + phase >= hold;
+
+        public void Relieve()
+        {
+            if (Relieved) return;
+            double now = ObstacleClock.Now + phase;
+            double wait = board + 2f * shut + up - CycleAt(now);   // the cloche lifted off at the dais
+            if (wait < 0.0) wait += Period;
+            hold = now + wait;
+        }
+
         public float BoardEnds => board;
         public float ShutAtTable => board + shut;
         public float UpEnds => board + shut + up;
@@ -96,7 +117,7 @@ namespace ChessFight.PawnRush
         // The platter's height over the table, and the cloche's over the platter (0 shut, `open` lifted off), at `time`.
         public void Heights(double time, out float platter, out float cloche)
         {
-            double period = Period, u = (time - delay) % period;
+            double period = Period, u = (Math.Min(time, hold) - delay) % period;
             if (u < 0.0) u += period;
             float t = (float)u;
             platter = 0f;
@@ -134,20 +155,42 @@ namespace ChessFight.PawnRush
         static float Ease(float x) => .5f * (1f - Mathf.Cos(Mathf.PI * Mathf.Clamp01(x)));
     }
 
-    // 4. The waltz. Ten couples go round the dance floor anticlockwise along a rounded rectangle (the line of dance) and
+    // 4. The waltz. The couples go round the dance floor anticlockwise along a rounded rectangle (the line of dance) and
     //    each couple turns clockwise about its middle at the rate that makes the queen stand still whenever she is on the
-    //    outside: v = SPIN * PAIR. She stops every 2 pi PAIR along the way, so every 4.8 s some queen stands still at the
-    //    same places - in front of the dais (where a pawn jumps onto her) and in front of the stage (where it steps off).
+    //    outside: v = SPIN * PAIR. She stops every 2 pi PAIR along the way, so every Stop / Speed seconds some queen stands
+    //    still at the same places - in front of the dais (where a pawn steps across onto her) and in front of the stage
+    //    (where it gets off).
+    //    R1027 (the user 12-09: "왈츠는 여왕 옷깃이나 어깨를 잡는 걸로 해줘. 그리고 계단보단 왈츠를 추는 여왕들의 사이즈를
+    //    키우던, 원래 있던 복도의 높이를 낮추던 해서 높이를 맞춰줘" - a pawn went down 3 m from the gallery to board and
+    //    stood on a spinning queen, and the stair of R1026's proposal was turned down): every couple is the old one made
+    //    Grow times bigger, all ways alike (the figurines keep their shapes), so a queen's shoulders are as high as the
+    //    dais's gallery: a pawn steps 0.75 m across onto them and takes hold of her gold collar (GrabOnly), which carries
+    //    it round. Bigger couples fill the floor with fewer of them: seven, not ten. The track is as far out as the floor
+    //    lets it be - the drawn skirt (its widest, flared on the beat: 2.28 m round her axis, 7.3 m up) 0.1 m from the
+    //    dais's drawn face and 0.05 m from the stage's, a shoulder 0.75 m from the dais's edge, the hem clear of the
+    //    screens and the pedestal 0.1 m from the long table's chairs - and its corners take what is left
+    //    (ArtSource/PawnRush/BanquetHall/banquet_waltz_r1027.py).
     public static class BanquetWaltz
     {
-        public const int Couples = 10;
-        public const float Pair = 1.9f, Speed = 2.5f;
-        public const float TrackW = -16.2f, TrackE = 7.5f, TrackS = 10.2f, TrackN = 51.8f, BoardX = -4.25f;
+        public const int Couples = 7;
+        // How much bigger than the figurines' own size (their shoulders at 7.4 m): to the dais's height.
+        public const float Grow = GrandBanquetHallBuilder.DaisY / GrandBanquetHallBuilder.StageY;
+        // The queen's shoulders (the floor a pawn rides on, round her collar) and their radius; the drawn hem's widest.
+        public const float Shoulder = GrandBanquetHallBuilder.DaisY, ShoulderR = 1.3f * Grow, HemR = 1.61f * Grow * 1.09f;
+        public const float Pair = 1.9f * Grow, Speed = 2.5f;
+        public const float TrackW = -14.7f, TrackE = 6.83f, TrackS = 11.34f, TrackN = 50.75f, BoardX = -4.25f;
         public static readonly float Stop = 2f * Mathf.PI * Pair, Spin = Speed / Pair;
-        // The corner radius that makes the way round exactly ten stops long, so the whole dance repeats every lap.
+        // The corner radius that makes the way round exactly Couples stops long, so the whole dance repeats every lap.
         public static readonly float Radius = (2f * (TrackE - TrackW) + 2f * (TrackN - TrackS) - Couples * Stop) / (8f - 2f * Mathf.PI);
         public static readonly float Length = Couples * Stop, Lap = Couples * Stop / Speed;
         static readonly float BoardS = TrackE - Radius - BoardX;
+        // R1027: where a pawn gets off - the first time couple 0's queen stands still on the west straight, in front of
+        // the stage's north end (the stage's alighting lamps), 5.0 s after the dais. R1045: onto the rostrum there, level
+        // with her shoulders. Her next stop, 6.7 s on, is beside the big kettledrum (its head 1 m over her shoulders): no
+        // way off there any more (R1027 let a pawn down onto the stage's south end).
+        public const int AlightStop = 0, StageStops = 1;
+        public static readonly float AlightAt = (.75f + AlightStop) * Stop / Speed;
+        public static Vector2 AlightQueen => Queen(0, AlightAt);
 
         // (x, z) of the way round the floor `s` metres on from the north straight's east end, anticlockwise from above.
         public static Vector2 Track(double s)
@@ -215,61 +258,6 @@ namespace ChessFight.PawnRush
             var turn = Quaternion.Euler(0f, -bearing * Mathf.Rad2Deg, 0f);
             position = frame != null ? frame.TransformPoint(local) : local;
             rotation = frame != null ? frame.rotation * turn : turn;
-        }
-    }
-
-    // 5. A pleat of the stage curtain: it hangs in its place in the shut curtain and is drawn along the rail when the
-    //    curtain opens (eased), held open, and drawn back. The south half's leading pleat goes 23.5 m, over the orchestra
-    //    pit to above the dessert buffet: whoever hangs on it high enough to clear the double basses is carried there.
-    public sealed class CurtainPleat : Obstacle
-    {
-        [SerializeField] float travel, shut = 6f, opening = 5f, open = 2f, closing = 2f, delay;
-
-        public float Travel => travel;
-        public float Period => shut + opening + open + closing;
-        // R844 (the hall's sounds): how long it stays shut at the start of each cycle, and seconds into the cycle at `time`.
-        public float ShutSeconds => shut;
-        public float CycleAt(double time)
-        {
-            double u = (time - delay) % Period;
-            return (float)(u < 0.0 ? u + Period : u);
-        }
-
-        public void Configure(float travelMetres, float shutSeconds, float openingSeconds, float openSeconds, float closingSeconds,
-                              float delaySeconds)
-        {
-            travel = travelMetres;
-            shut = shutSeconds;
-            opening = openingSeconds;
-            open = openSeconds;
-            closing = closingSeconds;
-            delay = delaySeconds;
-        }
-
-        // 0 shut .. 1 open.
-        public float Open(double time)
-        {
-            double period = Period, u = (time - delay) % period;
-            if (u < 0.0) u += period;
-            float t = (float)u;
-            if (t < shut) return 0f;
-            t -= shut;
-            if (t < opening) return Smooth(t / opening);
-            t -= opening;
-            if (t < open) return 1f;
-            return 1f - Smooth((t - open) / closing);
-        }
-
-        protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
-        {
-            rotation = StartRotation;
-            position = StartPosition + StartRotation * new Vector3(0f, 0f, travel * Open(time));
-        }
-
-        static float Smooth(float x)
-        {
-            x = Mathf.Clamp01(x);
-            return x * x * (3f - 2f * x);
         }
     }
 }

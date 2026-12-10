@@ -1,9 +1,12 @@
 namespace ChessFight.PawnRush
 {
     // B4 the dance floor and the waltz (seoungtest R837; ArtSource/PawnRush/BanquetHall/bh_b4_waltz_model.py): the chessboard
-    // floor (BH_T1's chessboard swatch) over the builder's dance floor, and on each of the ten couples' roots the user's
-    // figurines (BH_A10 queen and partner) at their own proportions on music-box pedestals - the queen's shoulder plate flat on the gown's top (7.4,
-    // r 1.3), the partner's arm out to her plate. The roots turn and travel (WaltzCouple); colliders stay the builder's.
+    // floor (BH_T1's chessboard swatch) over the builder's dance floor, and on each couple's root the user's figurines
+    // (BH_A10 queen and partner) at their own proportions on music-box pedestals - the queen's shoulder plate flat on the
+    // gown's top (7.4, r 1.3), the partner's arm out to her plate. The roots turn and travel (WaltzCouple); colliders stay
+    // the builder's. R1027: the figurines hang BanquetWaltz.Grow times their size (the plate at 10.4, level with the
+    // dais's gallery, r 1.83; seven couples, not ten) and the builder's gold collar stands on the plate
+    // (BanquetPropShapes.QueenCollar, painted in .Props.cs).
     public sealed partial class GrandBanquetHallDressing
     {
         static readonly Hang[] WaltzHangs = CoupleHangs();
@@ -22,7 +25,7 @@ namespace ChessFight.PawnRush
                 string root = "BH couple " + (i + 1);
                 list[i + 1] = new Hang
                 {
-                    zone = "B4", model = "bh_couple", on = root, under = root,
+                    zone = "B4", model = "bh_couple", on = root, under = root, scale = BanquetWaltz.Grow,
                     covers = new[] { "BH queen gown", "BH queen head", "BH queen crown", "BH king", "BH king head", "BH king crown", "BH joined arms" },
                 };
             }

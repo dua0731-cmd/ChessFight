@@ -25,8 +25,22 @@ namespace ChessFight.PawnRush
         Renderer[] lamps;
         TextMesh text;
         Renderer textRenderer;
-        bool applied, lastShown;
+        bool applied, lastShown, muted;
         RoyalVaultRules.Cue lastCue;
+
+        // R990: darkened for good by the dressed vault's show (the user 12-02: "기존 블록아웃에 있던 빨강 초록 다 꺼(금고실
+        // 쪽 제외)"): the rule is still read every frame - State and Shown say what it would show - but nothing is drawn.
+        public bool Muted
+        {
+            get => muted;
+            set
+            {
+                if (muted == value) return;
+                muted = value;
+                applied = false;
+                Apply(ObstacleClock.Now);
+            }
+        }
 
         // The state the cue last showed (Off until it first shows one).
         public RoyalVaultRules.Cue State => lastCue;
@@ -73,11 +87,12 @@ namespace ChessFight.PawnRush
             // Only when it changes: a material set every frame would be work for nothing.
             if (applied && cue == lastCue && visible == lastShown) return;
             var material = cue == RoyalVaultRules.Cue.Go ? RoyalVaultLook.CueGreen : RoyalVaultLook.CueRed;
+            bool drawn = visible && !muted;
             foreach (var lamp in lamps)
             {
                 if (lamp == null) continue;
-                if (visible && lamp.sharedMaterial != material) lamp.sharedMaterial = material;
-                if (lamp.enabled != visible) lamp.enabled = visible;
+                if (drawn && lamp.sharedMaterial != material) lamp.sharedMaterial = material;
+                if (lamp.enabled != drawn) lamp.enabled = drawn;
             }
             applied = true;
             lastCue = cue;
@@ -115,7 +130,7 @@ namespace ChessFight.PawnRush
                        : RoyalVaultLook.RedColor;
             if (text.color != colour) text.color = colour;
             bool visible = cue != RoyalVaultRules.Cue.Warn || blink;
-            if (textRenderer != null && textRenderer.enabled != visible) textRenderer.enabled = visible;
+            if (textRenderer != null && textRenderer.enabled != (visible && !muted)) textRenderer.enabled = visible && !muted;
             applied = true;
             lastCue = cue;
             lastShown = visible && now.Length > 0;
