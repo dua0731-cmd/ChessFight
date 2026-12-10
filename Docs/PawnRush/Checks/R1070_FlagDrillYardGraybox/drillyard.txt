@@ -1,0 +1,89 @@
+R1070 flag drill yard checks (2026-12-10 20:19). Edit mode, not a play test: no pawn runs it.
+
+== The section checks (SectionValidator)
+      구간 깃발 연무뜰 (Early_1-3_FlagDrillYard)
+      장애물 덮음 검사 0곳
+      백팀 길 322.7 m, 가장 넓은 틈 0.00 m
+      체크포인트 6개, 부활 자리 36곳
+      오를 수 없는 면 154개
+      입구 (0.0, 0.0, 0.0) → 출구 (0.0, 12.0, 136.0)
+PASS  E1 section checks: 0 errors
+PASS  E1 entry and exit: (0, 0, 0) -> (0, 12, 136)
+
+== What is there
+PASS  E2 drill blocks (three lanes, those that come on the parade): 25 (expected 25)
+PASS  E2 drill instructor: 1 (expected 1)
+PASS  E2 halyards: 1 (expected 1)
+PASS  E2 recruits on the nets: 1 (expected 1)
+PASS  E2 stepping guards (two a row): 12 (expected 12)
+PASS  E2 colour parties: 1 (expected 1)
+PASS  E2 canting crossbars: 4 (expected 4)
+PASS  E2 sabre arches: 1 (expected 1)
+PASS  E2 checkpoints: 6 (expected 6)
+PASS  E2 progress path: 1 (expected 1)
+PASS  E3 the devices' parts: 18 halyards, 6 arch rows
+PASS  E4 heights (design v0.1: nets 4.2 + 4.2, gallery 9 -> 10, bridge 10.5 over the safety net 3.5 m down, stand 12): nets 4.2 / 8.4, gallery 9 -> 10, bridge 10.5, net 7, stand 12
+
+== Faces: held or not (a ray at each, every device where the clock has it)
+PASS  H1 net 1 (column 1) from the tower yard: FDY net 1 at (-14.95, 2, 96), normal y 0 - held
+PASS  H2 net 2 (column 2) from the lower landing: FDY net 2 at (-18.95, 6, 99), normal y 0 - held
+PASS  H3 a crossbar's ladder from the south safety net: FDY bridge ladder S at (-16, 8.5, 47.95), normal y 0 - held
+PASS  N1 a mast from the forest's aisle: FDY mast at (-5.65, 3, 60), normal y 0 - not held
+PASS  N2 a flag locker rail from the forest: FDY flag locker rail at (-11.85, 1, 65), normal y 0 - not held
+PASS  N3 the west gallery's wall over the crew lane: FDY west gallery at (-18, 5, 70), normal y 0 - not held
+PASS  N4 the net tower's planks beside net 1: FDY net tower lower landing at (-15, 2, 94.5), normal y 0 - not held
+PASS  N5 a drill block (lane 1, 2.1 m east of its start) from the gate: FDY drill block body at (2, 1, 10.2), normal y 0 - not held
+PASS  N6 the colour guards' line (row 1, west end): FDY colour guard line at (-25.2, 10.05, 89.3), normal y 0 - not held
+PASS  N7 the gallery's parapet from the walk: FDY west gallery parapet E at (-18.2, 10.35, 70), normal y 0 - not held
+PASS  N10 the stand guards' line (row 1, west): FDY stand guard line W at (-4, 13, 109.5), normal y 0 - not held
+PASS  N11 the officers' seats' balustrade from the aisle: FDY officers' seats E at (5, 13, 112), normal y 0 - not held
+PASS  N12 an arch's crossed back sabres (row 1, west) from inside: FDY arch back gate 1.1 at (-2, 12.8, 110.45), normal y 0 - not held
+PASS  N13 a taut halyard (row 1, west aisle): FDY halyard fence 1.1 at (-9, 0.5, 39.96), normal y 0 - not held
+PASS  N14 a slack halyard: nothing across the aisle: clear for 3 m
+PASS  N8 a crossbar's edge from the south safety net: FDY crossbar deck S at (-12, 10.3, 48), normal y 0 - not held
+PASS  N9 the bridge's fixed deck beside its ladder: FDY bridge fixed deck at (-17.2, 10.2, 48), normal y 0 - not held
+
+== Top-outs (where the climb over each face's top lands)
+PASS  T1 net 1 onto the lower landing: lands on FDY net tower lower landing at y 4.2 (face FDY net 1)
+PASS  T2 net 2 onto the upper landing: lands on FDY net tower upper landing at y 8.4 (face FDY net 2)
+PASS  T3 a crossbar's ladder onto the fixed deck: lands on FDY bridge fixed deck at y 10.5 (face FDY bridge ladder S)
+PASS  T4 a crossbar's ladder (north side) onto the fixed deck: lands on FDY bridge fixed deck at y 10.5 (face FDY bridge ladder N)
+
+== Floors that come and go or tilt (a ray down)
+PASS  F1 crossbar 1 level: FDY crossbar deck N at y 10.5 (expected 10.5)
+PASS  F2 crossbar 1 canted north: 1.5 m north of its mast: FDY crossbar deck N at y 10.18 (expected 10.18)
+PASS  F3 crossbar 1 canted north: 1.5 m south of its mast: FDY crossbar deck S at y 10.82 (expected 10.82)
+PASS  F4 the safety net: FDY safety net S at y 7 (expected 7)
+PASS  F5 the west gallery's walk half way: FDY west gallery walk at y 9.5 (expected 9.5)
+PASS  F6 the ramp up from the upper landing: FDY ramp up to the west gallery at y 8.7 (expected 8.7)
+PASS  F7 the band's gallery's ramp to the stand: FDY east gallery ramp up to the stand at y 11.5 (expected 11.5)
+PASS  F8 a taut halyard 0.5 m from its block (jumped here): FDY halyard fence 1.1 at y 0.46 (expected 0.46)
+PASS  F9 a taut halyard 0.5 m from the hands (not jumped here): FDY halyard fence 1.1 at y 0.94 (expected 0.94)
+
+== The colour guards' gaps (a ray along the walk)
+PASS  G1 row 1 closed at 1 s: stops at row 1: FDY colour guard body at (-22.5, 10.07, 89.3) (expected 89.3)
+PASS  G2 row 1 open at 3 s: through it, stops at row 2: FDY colour guard body at (-22.5, 10.07, 83.3) (expected 83.3)
+
+== Moves (the clock's functions at their marked times)
+PASS  M1 drill lane 1: at 0 m at 0 s, 20.16 m at the leg's end, red flag 0.5 s before it, turning 0.3 s after, back west a second into the next leg: 0 / 20.16 / flag 1 / 2 / 18.06
+PASS  M2 halyard row 1: west aisle heave at 0.3 s, taut half way at 1.7 s, slack at 3 s while the middle heaves: 1 / 2 (0.5) / 0 / 1
+PASS  M3 net 1's first column: gripping at 0.4 s, 1 m up at 1.8 s; the second column's squad gripping at 3.4 s: 1 / 2 (1 m) / 1
+PASS  M4 the colours pass every guard row while its gap is wide open, and it is shut 1.5 s before: open at the colours' front / back: 1/1 1/1 1/1 1/1 1/1 1/1
+PASS  M5 crossbar 1: the call at 0.5 s, canting at 1 s, canted north 12 degrees at 2.5 s, coming back at 4.5 s, level at 6 s, south next time: 1 / 2 / 1 12 / 4 / 0 / -1 -12
+PASS  M6 the honour arches over 400 seeds: each lane about half: 203, 199, 189, 218, 184, 215 of 400 on the west lane
+      seed 1's honour arches (row 1 .. 6): EWEEEW (SeededRandom; the plan's example came from Python's random)
+
+== Pictures (each at a clock time: where the shared clock puts every device)
+      picture fdy_01_overview.png (clock 3.6 s)
+      picture fdy_02_parade_red_flag.png (clock 9 s)
+      picture fdy_03_parade_about_turn_from_above.png (clock 9.9 s)
+      picture fdy_04_mast_forest_halyards.png (clock 1.7 s)
+      picture fdy_05_halyard_heave_close.png (clock 0.3 s)
+      picture fdy_06_net_tower_squads.png (clock 2 s)
+      picture fdy_07_colour_march_on_the_walk.png (clock 3 s)
+      picture fdy_08_gallery_from_the_forest.png (clock 3 s)
+      picture fdy_09_crossbars_canting.png (clock 3.6 s)
+      picture fdy_10_bridge_from_above.png (clock 3.6 s)
+      picture fdy_11_sabre_arches.png (clock 10 s)
+      picture fdy_12_stand_and_exit_from_above.png (clock 10 s)
+ALL PASS

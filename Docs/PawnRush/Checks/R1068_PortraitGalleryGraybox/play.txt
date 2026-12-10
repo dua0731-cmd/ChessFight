@@ -1,0 +1,21 @@
+R1068 portrait gallery in Play (2026-12-10 18:08), offline, no pawn.
+
+== After 13.6 s in Play (clock 13.6 s, 24346 frames)
+PASS  P1 every mover woken kinematic (9 frames, 3 racks): 12 movers, 0 not kinematic
+PASS  P2 lane 1's first frame where the clock puts it: x 5.696 (clock 5.72)
+PASS  P3 gate 1 where the clock puts it: east edge x -15.1 (clock -15.1)
+PASS  P4 the beam's boards on time: 0 mismatches over 24346 frames
+PASS  P5 the louvers' floors on time: 0 mismatches over 24346 frames
+
+== The stand-ins
+PASS  P10 one pusher on a wing turns the door a quarter in 2 s; the servant (weight 3) turns it back: 1 .. 6.8 s: 44.999 deg/s, 8.2 .. 9.8 s: -44.996 deg/s
+PASS  P11 eye 1 catches whoever moves in its lit beam (about 1.05 s), sets it down at the stair's foot for 2 s: 1 set down: clock 1.08 s at (12.5, 0.0, 47.5); 1 hits: clock 1.08 s push (0.0, 0.0, 0.0) down 2 s let go
+PASS  P12 eye 2 leaves whoever stands still in its beam: 0 set down; 0 hits
+PASS  P13 gate 1 pushes whoever is in its closing gap back south, once (about 5 s), no knockdown: 1 hits: clock 5.06 s push (0.0, 0.5, -3.0)
+PASS  P14 the climbing rack going in (8 .. 10 s) scrapes off whoever hangs on it at the bay wall: 1 hits: clock 8.02 s push (1.0, 0.0, -1.0) let go
+PASS  P15 the crew lifting board 11 (8.1 s) tips whoever stands on it off the beam: 1 hits: clock 8.12 s push (-0.7, 2.0, 2.4) down 1 s let go
+PASS  P16 the seesaw weighs the one on its east end and follows its target: load -4.5, angle 8.538 (target 8.538)
+PASS  P17 partition 1's door opens for whoever goes through it (for good): door west, opened True, torn False
+PASS  P18 partition 2's chute tears for whoever goes through it, its box lets go of its floor: chute west, torn True, opened False, falls 1
+PASS  P8 errors logged in Play: 0
+ALL PASS

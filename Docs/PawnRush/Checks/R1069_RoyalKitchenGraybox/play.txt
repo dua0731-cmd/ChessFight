@@ -1,0 +1,24 @@
+R1069 royal kitchen in Play (2026-12-10 17:55), offline, no pawn.
+
+== After 12 s in Play (clock 12 s, 15416 frames)
+PASS  P1 every mover woken kinematic (4 brushes, the pump, 4 knives, 2 boards, 3 pans): 14 movers, 0 not kinematic
+PASS  P2 the pump handle where the clock puts it: pitch -40.08 (clock -41.957)
+PASS  P3 board 1 where the clock puts it: (23.50, 4.40, 63.00) (clock (23.50, 4.40, 63.00))
+PASS  P4 the plate handfuls on time: 0 mismatches over 15416 frames
+PASS  P5 the drums' inside runs as the clock has it (1.5 m/s east, stopped, west): 0 mismatches over 77080 samples
+
+== The stand-ins
+PASS  P10 the wet plates push whoever is in row 1's first gap back south, once each time they come down (3 s, 9 s): 2 hits: clock 3.02 s push (0.0, 1.0, -4.0) let go, clock 9.02 s push (0.0, 1.0, -4.0) let go
+PASS  P11 brush 2 knocks down whoever is in drum 2 before it, once a stroke (0 s, 9.6 s): 2 hits: clock 0.5 s push (0.0, 1.0, -3.5) down 1 s let go, clock 10.1 s push (0.0, 1.0, -3.5) down 1 s let go
+PASS  P12 drum 1's south mouth is out of the brushes' reach: 0 hits
+PASS  P13 the pump's ring carries whoever hangs on it and throws him north at the top, once a stroke (2, 6.4, 10.8 s): held 15416 frames; 3 hits: clock 2.02 s push (0.0, 2.5, 4.5) let go, clock 6.42 s push (0.0, 2.5, 4.5) let go, clock 10.82 s push (0.0, 2.5, 4.5) let go
+PASS  P14 knife 1's second stroke knocks down whoever is under it, west, once a cycle: 4 hits: clock 0.5 s push (-3.0, 1.5, 0.0) down 1.2 s let go, clock 4.1 s push (-3.0, 1.5, 0.0) down 1.2 s let go, clock 7.7 s push (-3.0, 1.5, 0.0) down 1.2 s let go, clock 11.3 s push (-3.0, 1.5, 0.0) down 1.2 s let go
+PASS  P15 between knives 1 and 2 nothing reaches: 0 hits
+PASS  P16 board 1 tips its rider into the pot (about 8 s), once: 1 hits: clock 8.02 s push (4.0, 2.0, 0.0) down 1 s let go
+PASS  P17 pan 1 tosses whoever is in it up and outwards, once a toss (0.5, 5.3, 10.1 s): 3 hits: clock 0.52 s push (1.6, 8.3, 0.0) down 1.2 s let go, clock 5.32 s push (1.6, 8.3, 0.0) down 1.2 s let go, clock 10.12 s push (1.6, 8.3, 0.0) down 1.2 s let go
+PASS  P18 the strip between pans 1 and 2 is out of the tosses: 0 hits
+PASS  P19 rack 1's loose roast swings 0.25 s after someone stands on its middle, and its collider goes: swung 0.28 s after, collider off 0.28 s after; 10 swings in all
+PASS  P20 rack 2's good roast is crossed and does not swing: crossed True
+PASS  P21 rack 3's good roast's middle does not swing: swung False
+PASS  P8 errors logged in Play: 0
+ALL PASS

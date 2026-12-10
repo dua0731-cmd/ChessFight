@@ -1,0 +1,24 @@
+R1070 flag drill yard in Play (2026-12-10 20:19), offline, no pawn.
+
+== After 16.4 s in Play (clock 16.4 s, 14225 frames)
+PASS  P1 every mover woken kinematic (drill blocks, stepping guards, crossbars): 41 movers (expected 41), 0 not kinematic
+PASS  P2 a drill block where the clock puts it: x -52.819 (clock -52.861)
+PASS  P3 crossbar 1 tilted as the clock has it: 0 degrees off (clock 0)
+PASS  P4 the halyards' fences on time: 0 mismatches over 14225 frames
+PASS  P5 the arches' gates as their rows stand: 0 mismatches over 14225 frames
+
+== The stand-ins
+PASS  P10 the drill blocks knock down whoever is in their lane, pushing the way they march (east on the first leg): 3 hits: clock 0.46 s push (3.5, 1.0, 0.0) down 1.2 s let go, clock 6.18 s push (3.5, 1.0, 0.0) down 1.2 s let go, clock 11.22 s push (-3.5, 1.0, 0.0) down 1.2 s let go
+PASS  P11 the strip between two lanes is clear: 0 hits
+PASS  P12 a halyard trips whoever stands on its line as it snaps taut (0.6 s, 11.2 s), once a haul: 2 hits: clock 0.62 s push (0.0, 1.5, 0.0) down 1.2 s let go, clock 11.22 s push (0.0, 1.5, 0.0) down 1.2 s let go
+PASS  P13 a metre beside the halyard is clear: 0 hits
+PASS  P14 the squad climbing net 1's first column shakes off whoever is within 1 m of it (1.8 s), once a squad: 2 hits: clock 1.82 s push (1.2, -0.5, 0.0) let go, clock 10.82 s push (1.2, -0.5, 0.0) let go
+PASS  P15 the guards closing row 1's gap push whoever is in it back north (5.83 s, 13.83 s), no knockdown: 2 hits: clock 5.84 s push (0.0, 1.0, 4.0) let go, clock 13.84 s push (0.0, 1.0, 4.0) let go
+PASS  P16 crossbar 1 throws whoever is on its north half off north as it cants north (0.8 s), and not as it cants south: 1 hits: clock 0.82 s push (0.0, 1.5, 5.0) down 0.8 s let go
+PASS  P17 and whoever is on its south half off south as it cants south (8.8 s): 1 hits: clock 8.82 s push (0.0, 1.5, -5.0) down 0.8 s let go
+PASS  P18 row 1's honour arch presents for whoever is wholly in it, then pushes a loiterer on north every 2 s: presented True, 7 hits: clock 2.34 s push (0.0, 1.0, 3.5) let go, clock 4.36 s push (0.0, 1.0, 3.5) let go, clock 6.38 s push (0.0, 1.0, 3.5) let go, clock 8.4 s push (0.0, 1.0, 3.5) let go, clock 10.4 s push (0.0, 1.0, 3.5) let go, clock 12.42 s push (0.0, 1.0, 3.5) let go, clock 14.42 s push (0.0, 1.0, 3.5) let go
+PASS  P19 row 2's inspection holds whoever is wholly in it 3.5 s, then pushes them back south (and on while they stay): shown True, held 1, 25 hits: clock 3.82 s push (0.0, 1.0, -3.5) let go, clock 4.62 s push (0.0, 1.0, -3.5) let go, clock 5.14 s push (0.0, 1.0, -3.5) let go, clock 5.64 s push (0.0, 1.0, -3.5) let go, clock 6.14 s push (0.0, 1.0, -3.5) let go, clock 6.66 s push (0.0, 1.0, -3.5) let go, clock 7.16 s push (0.0, 1.0, -3.5) let go, clock 7.66 s push (0.0, 1.0, -3.5) let go, clock 8.18 s push (0.0, 1.0, -3.5) let go, clock 8.7 s push (0.0, 1.0, -3.5) let go, clock 9.2 s push (0.0, 1.0, -3.5) let go, clock 9.7 s push (0.0, 1.0, -3.5) let go, clock 10.22 s push (0.0, 1.0, -3.5) let go, clock 10.72 s push (0.0, 1.0, -3.5) let go, clock 11.22 s push (0.0, 1.0, -3.5) let go, clock 11.74 s push (0.0, 1.0, -3.5) let go, clock 12.24 s push (0.0, 1.0, -3.5) let go, clock 12.74 s push (0.0, 1.0, -3.5) let go, clock 13.26 s push (0.0, 1.0, -3.5) let go, clock 13.76 s push (0.0, 1.0, -3.5) let go, clock 14.28 s push (0.0, 1.0, -3.5) let go, clock 14.78 s push (0.0, 1.0, -3.5) let go, clock 15.28 s push (0.0, 1.0, -3.5) let go, clock 15.8 s push (0.0, 1.0, -3.5) let go, clock 16.32 s push (0.0, 1.0, -3.5) let go
+PASS  P20 the untouched rows still closed (honour's back crossed, neither shown): row 3 False/False, row 6 False
+      guard row 1 west at (-22.65, 9.11, 89.00) (open 0); the arches' stand-ins placed at clock 0.02, the inspection's first push 3.82
+PASS  P8 errors logged in Play: 0
+ALL PASS

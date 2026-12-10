@@ -18,6 +18,9 @@ namespace ChessFight.Gameplay
         [SerializeField] float respawnDelay = 1.5f;
         public float RespawnDelay => respawnDelay;
 
+        // R1069: a box built from code with its own delay (the royal kitchen's smoke over the hearth: 3 s).
+        public void SetRespawnDelay(float seconds) => respawnDelay = Mathf.Max(0f, seconds);
+
         // R1025 (the 12-07 2 vs 2 test: "대연회장에서 나이트 점프 스킬이 샹들리에 쪽 낙사지점과 겹쳐짐"; the user 12-08: at the
         // waltz's boarding gap, under the chandeliers): a thin box hung over a floor to catch falls from far above it (the
         // banquet hall's, 2.6 - 3.2 m over the dais's gallery, for falls off the chandeliers) also caught whoever only

@@ -1,0 +1,15 @@
+2-5 Royal Kitchen device proposal (R1063) - rough numbers, nobody has run it
+recommended set, stretch by stretch (m incl. added, run s, device s, added m):
+  회랑           42.5 m  17.0 s +  0.0 s  (+0 m)  
+  ① 접시 선반      18.9 m   7.6 s +  5.0 s  (+0 m)  가 접시 꽂이
+  ② 세척장        45.1 m  18.0 s +  6.5 s  (+16 m)  다 눕힌 솥 굴
+  펌프            9.2 m   3.7 s +  2.0 s  (+0 m)  라 펌프 손잡이
+  ③ 작업대        62.3 m  24.9 s +  7.0 s  (+14 m)  마 송송 써는 칼
+  도마            7.6 m   3.0 s +  4.5 s  (+0 m)  바 도마째 솥으로
+  ④ 화구         29.7 m  11.9 s +  6.0 s  (+0 m)  사 팬 뒤집기
+  ⑤ 맨틀         38.0 m  15.2 s +  6.0 s  (+0 m)  따라붙는 구간 A
+  ⑥ 배식대        26.1 m  10.4 s +  1.5 s  (+0 m)  냄비 계단
+way 279 m (structure A 249 m + 30 m added), ordinary runner 150 s, twelve players 168 s (x1.12)
+lead 10 s
+A loose roasts: rows 5, cost 7.0 s, alone 17.5 s (12 %), clean 3.1 %, gap 0.78 s, caught 81 %
+B wobbly pot towers: rows 6, cost 6.0 s, alone 18.0 s (12 %), clean 1.6 %, gap 0.53 s, caught 89 %

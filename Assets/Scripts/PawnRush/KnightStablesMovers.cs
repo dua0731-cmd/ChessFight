@@ -1,0 +1,948 @@
+using System;
+using System.Collections.Generic;
+using ChessFight.Gameplay;
+using ChessFight.Network;
+using ChessFight.ProtectKing;
+using UnityEngine;
+using T = ChessFight.PawnRush.KnightStablesTimes;
+
+namespace ChessFight.PawnRush
+{
+    // The knight stables' clocked devices (나이트 마구간, R1060 design v0.1, R1064 grey box): the stretching knights in the
+    // stall aisle, the hay bale stair, the loft's hay hatches, the training knights' L-leap over the ditch, the forge
+    // chimneys' sparks and the tack wall. Every one but the training knights is a pure function of the shared obstacle clock
+    // (KnightStablesTimes, the C# twin of ArtSource/PawnRush/KnightStables/knight_stables_layout.py); the training knights
+    // set off when someone gets on (the user, 12-10), their rides sent in NetBytes. The bucking knights on the gatehouse
+    // bridge are state too: KnightStablesBucking.cs. The movers reuse the rooks' rampart walk's base
+    // (RampartMover: built at a reference pose, `Local` gives the offset at a time, `Preview` poses it in Edit mode).
+
+    // The design's time functions, in the section frame (x east, y up, z north, metres, seconds).
+    public static class KnightStablesTimes
+    {
+        public static double Mod(double a, double n) { double r = a % n; return r < 0.0 ? r + n : r; }
+        public static float Ease(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
+
+        // ① The stretching knights: six stalls along the aisle west of the door, alternately north (+1) and south (-1). Each
+        //    snorts (the warning), stretches its neck 2.8 m across the 4 m aisle at 0.35 - 1.35 m (body-high), holds it, pulls it back.
+        public static readonly float[] NeckX = { -6f, -11f, -16f, -21f, -26f, -31f };
+        public static readonly int[] NeckSide = { 1, -1, 1, -1, 1, -1 };
+        public static readonly float[] NeckAt = { 0f, 2f, .7f, 2.7f, 1.4f, 3.4f };
+        // The user (12-10, with a sketch): the neck comes out low, at a pawn's body not its head, and wider - through a
+        // notch in its half-door. 0.35 - 1.35 m up, 1.2 m wide (was 1.0 - 2.1 m, 0.7 m: a bar to dive under).
+        public const float NeckReach = 2.8f, NeckLow = .35f, NeckHigh = 1.35f, NeckWide = 1.2f;
+        public const float Snort = .5f, NeckOut = .4f, NeckHold = 1.4f, NeckBack = .6f, NeckCycle = 4f;
+
+        // How far neck i is out across the aisle, 0 .. 1 (of NeckReach); -1 while it snorts (the warning, still in).
+        public static float Neck(int i, double t)
+        {
+            float u = (float)Mod(t - NeckAt[i], NeckCycle);
+            if (u < Snort) return -1f;
+            u -= Snort;
+            if (u < NeckOut) return Ease(u / NeckOut);
+            u -= NeckOut;
+            if (u < NeckHold) return 1f;
+            u -= NeckHold;
+            if (u < NeckBack) return 1f - Ease(u / NeckBack);
+            return 0f;
+        }
+
+        // The neck coming out (the only time it knocks down; held out it is a bar to dive under).
+        public static bool NeckStriking(int i, double t)
+        {
+            float u = (float)Mod(t - NeckAt[i], NeckCycle);
+            return u >= Snort && u < Snort + NeckOut;
+        }
+
+        public static long NeckStretch(int i, double t) => (long)Math.Floor((t - NeckAt[i]) / NeckCycle);
+
+        // ①→② The hay bale stair: two piles of bale columns (0.55 m high, 0.9 m deep). Each 15 s the hands take the three
+        //    lowest columns away one by one (6, 7.5, 9 s) and throw them back, the highest first (10.5, 11.7, 12.9 s): the
+        //    bale is held up over its spot for 0.8 s (the warning) and falls in 0.6 s (whoever stands there is knocked down).
+        public const float BaleH = .55f, BaleD = .9f, HayCycle = 15f, HayLift = .8f, HayFall = .6f;
+        public const int HayLoose = 3;
+        public static readonly float[] HayTake = { 6f, 7.5f, 9f };       // column 0, 1, 2 (0 the lowest) taken
+        public static readonly float[] HayThrow = { 10.5f, 11.7f, 12.9f };  // column 2, 1, 0 thrown back
+        public static readonly float[] HayAt = { 0f, 7.5f };               // the lower pile, the upper pile
+
+        // Column c of pile p: 0 there, 1 taken away, 2 its bale held up over the spot (the warning), 3 falling (`fall` 0 .. 1).
+        public static int HayColumn(int p, int c, double t, out float fall)
+        {
+            fall = 0f;
+            if (c < 0 || c >= HayLoose) return 0;
+            float u = (float)Mod(t - HayAt[p], HayCycle), take = HayTake[c], back = HayThrow[HayLoose - 1 - c];
+            if (u < take || u >= back + HayLift + HayFall) return 0;
+            if (u < back) return 1;
+            if (u < back + HayLift) return 2;
+            fall = (u - back - HayLift) / HayFall;
+            return 3;
+        }
+
+        // How many of the lowest columns are gone (always the lowest: knight_stables_layout.py hay_missing).
+        public static int HayMissing(int p, double t)
+        {
+            int n = 0;
+            for (int c = 0; c < HayLoose; c++)
+                if (HayColumn(p, c, t, out _) != 0) n++;
+            return n;
+        }
+
+        public static long HayRound(int p, double t) => (long)Math.Floor((t - HayAt[p]) / HayCycle);
+
+        // ② The hay hatches: four across the loft walkway. The lid creaks (the warning), opens for 3 s - the broom sweeps the
+        //    1.5 m in front of it towards it twice (0.6 and 1.8 s in, 0.5 s each) - and shuts for 2.4 s.
+        public static readonly float[] HatchZ = { 36f, 43f, 50f, 57f };
+        public static readonly float[] HatchAt = { 0f, 1.5f, 3f, 4.5f };
+        public static readonly float[] Sweeps = { .6f, 1.8f };
+        public const float HatchL = 1.3f, Creak = .6f, LidOpen = 3f, LidShut = 2.4f, Stroke = .5f, SweepL = 1.5f;
+        public const float HatchCycle = Creak + LidOpen + LidShut;
+
+        // 0 shut, 1 creaking (about to open), 2 open, 3 open and the broom sweeping (`stroke` 0 .. 1 through it, else -1).
+        public static int Hatch(int i, double t, out float stroke)
+        {
+            stroke = -1f;
+            float u = (float)Mod(t - HatchAt[i], HatchCycle);
+            if (u < Creak) return 1;
+            u -= Creak;
+            if (u >= LidOpen) return 0;
+            foreach (float s in Sweeps)
+                if (u >= s && u < s + Stroke) { stroke = (u - s) / Stroke; return 3; }
+            return 2;
+        }
+
+        // Which stroke it is (two a cycle): a sweep pushes each character once.
+        public static long HatchStroke(int i, double t)
+        {
+            double k = Math.Floor((t - HatchAt[i]) / HatchCycle);
+            float u = (float)Mod(t - HatchAt[i], HatchCycle) - Creak;
+            return (long)k * 2 + (u >= Sweeps[1] ? 1 : 0);
+        }
+
+        // ③ The training knights: three on their north pads. A knight stands still until someone gets on its top (the user,
+        //    12-10: "처음에 플레이어가 올라 타야 움직이게 3 기물을 세팅해 그래야 플레이어들이 아 이 말은 여기로 가겠구나 라는
+        //    생각을 못하게") - KnMount seconds there and it goes: the red flag goes up (the warning), it leaps a chess knight's
+        //    L - two squares south, one east - over the ditch onto its south pad, stands, flags again and leaps back, then
+        //    rests KnRest before it can be ridden again. R1064: the leap 3 s and 2.5 m high (v0.1: 1.4 s and 4 m - 13.4 m in
+        //    1.4 s shook a standing rider at about 41 m/s^2): the rook crane's knight's profile, at most about 0.75 g on the
+        //    riders.
+        public static readonly Vector2[] PadNorth = { new Vector2(-6f, 56.5f), new Vector2(0f, 56.5f), new Vector2(6f, 56.5f) };
+        public static readonly Vector2[] PadSouth = { new Vector2(0f, 44.5f), new Vector2(6f, 44.5f), new Vector2(12f, 44.5f) };
+        public const float KnFlag = .8f, KnLeap = 3f, KnStandS = 3f, KnHop = 2.5f, StompR = 1.9f, StompShadow = .8f;
+        public const float KnMount = .4f, KnRest = 1f;
+        public const float KnRide = KnFlag + KnLeap + KnStandS + KnFlag + KnLeap;   // 10.6 s from setting off to home
+        static readonly float[] KnSpans = { KnFlag, KnLeap, KnStandS, KnFlag, KnLeap };
+
+        // The stray (the user, 12-10: "3개 중 1개는 무작위로 이상한 곳으로 가게 해 하지만 절대 다음 체크포인트 구간은 절대
+        //    안되고 이상한 곳에 도착을 하면 흔들어서 플레이어가 잡아도 떨어질 수 있게"): one of the three - which one from the
+        //    round's seed, so knight 1 in one round, 2 or 3 in another ("매 판마다 … 어떤 판은 첫 번 째 말이 어떤 판은 2번 째
+        //    말이 어떤판은 3번 쨰 말이"), and drawn again among all three each time the stray comes home ("1 판에서도 …
+        //    이상한 곳으로 갔다 다시 되돌아 오면 그 첫번 째 말은 이상한 말이 아니야 2번 째 말이거나 3번 째 말이 될 수도 있어
+        //    … 그 판에서도 무작위가 될 수 있게"; itself again a third of the time, so the one just home is no safe bet; a knight
+        //    drawn while it is out on an ordinary ride strays from its next ride) - leaps not to its south pad but to a stray spot in the north yard outside the ring (the
+        //    user's picture, 12-10: "나이트 무작위는 여기 사진 부분 활용 해"), a different one of the ten every ride, spread
+        //    over the whole yard ("너무 한곳으로만 가 다양하게 무작위로"): back the way the riders came, never over the ditch
+        //    toward the next checkpoint. There it shakes through its whole stand: it rocks, and three times it bucks whoever
+        //    is on its top off - the hit lets go of every hold. Then it leaps home. Its stray spot gets the landing shadow too.
+        public static readonly Vector2[] Stray =
+        {
+            new Vector2(-25f, 60f), new Vector2(-19f, 76f), new Vector2(-26f, 88f), new Vector2(-12f, 85f), new Vector2(-4f, 77f),
+            new Vector2(6f, 81f), new Vector2(14f, 76f), new Vector2(15f, 89f), new Vector2(22f, 70f), new Vector2(24f, 84f),
+        };
+        public const float ShakeHz = 2.5f, ShakeTilt = 12f, ShakeHop = .2f;
+        public static readonly float[] ShakeKicks = { .5f, 1.3f, 2.1f };
+
+        // The knight that strays in the round of `seed` after `draw` strays have come home (0 .. 2).
+        public static int WildKnight(int seed, int draw = 0) =>
+            (int)(SeededSchedule.Hash(unchecked((uint)seed), 0x5A17u ^ unchecked((uint)draw * 0x9E3779B1u)) % 3u);
+
+        // Where the round's `ride`-th stray ride (1, 2, ...) goes: any stray spot but the last one (`last`, -1 none).
+        public static int WildSpot(int seed, int ride, int last)
+        {
+            int n = Stray.Length, s = (int)(SeededSchedule.Hash(unchecked((uint)seed) ^ 0x9E37u, unchecked((uint)ride)) % (uint)(last >= 0 ? n - 1 : n));
+            return last >= 0 && s >= last ? s + 1 : s;
+        }
+
+        // A straying knight's rock on its stray spot, `u` seconds into its stand: the tilt about x and z (degrees) and its
+        // hop.
+        public static void Shake(float u, out float tiltX, out float tiltZ, out float hop)
+        {
+            float w = Mathf.Clamp01(u / .3f) * Mathf.Clamp01((KnStandS - u) / .3f), a = 2f * Mathf.PI * ShakeHz * u;
+            tiltZ = ShakeTilt * w * Mathf.Sin(a);
+            tiltX = .6f * ShakeTilt * w * Mathf.Sin(1.7f * a + 1f);
+            hop = ShakeHop * w * Mathf.Abs(Mathf.Sin(2f * a));
+        }
+
+        // Knight k `u` seconds after it set off (outside 0 .. KnRide: waiting on its north pad). Phase 0 on the north pad, 1
+        // the flag up there, 2 leaping south, 3 on the south pad, 4 the flag up there, 5 leaping north; `at` its base (x, y
+        // over the pad, z); `left` seconds to the end of the phase. A straying knight (`stray` 0 .. Stray.Length - 1) goes to
+        // that stray spot in place of its south pad.
+        public static int Ride(int k, double u, int stray, out Vector3 at, out float left)
+        {
+            Vector2 n = PadNorth[k], s = stray >= 0 ? Stray[stray] : PadSouth[k];
+            at = new Vector3(n.x, 0f, n.y);
+            left = 0f;
+            if (!(u >= 0.0 && u < KnRide)) return 0;
+            float r = (float)u;
+            for (int i = 0; i < KnSpans.Length; i++)
+            {
+                float span = KnSpans[i];
+                if (r >= span && i < KnSpans.Length - 1) { r -= span; continue; }
+                int p = i + 1;
+                left = Mathf.Max(0f, span - r);
+                if (p == 2 || p == 5)
+                {
+                    float w = .5f * (1f - Mathf.Cos(Mathf.PI * Mathf.Clamp01(r / span)));
+                    Vector2 a = p == 2 ? n : s, b = p == 2 ? s : n, q = Vector2.Lerp(a, b, w);
+                    at = new Vector3(q.x, KnHop * Mathf.Sin(Mathf.PI * w), q.y);
+                    return p;
+                }
+                Vector2 pad = p < 3 ? n : s;
+                at = new Vector3(pad.x, 0f, pad.y);
+                return p;
+            }
+            return 0;
+        }
+
+        // ④ The forge chimneys: the vent glows (the bellows wheeze, the warning) 0.6 s, then 0.7 s of sparks sweep the 3 m of
+        //    catwalk in front of it west, down the roof into the gutter. Bellows A works chimneys 1 and 3, B chimney 2.
+        public static readonly float[] ChimneyZ = { 52f, 61f, 70f };
+        public static readonly float[] ChimCycle = { 3.2f, 4f, 3.2f }, ChimAt = { 0f, 1f, 1.6f };
+        public const float Glow = .6f, Gust = .7f, GustL = 3f;
+
+        // 0 quiet, 1 glowing (the warning), 2 sparks.
+        public static int Chimney(int i, double t)
+        {
+            float u = (float)Mod(t - ChimAt[i], ChimCycle[i]);
+            return u < Glow ? 1 : u < Glow + Gust ? 2 : 0;
+        }
+
+        public static long ChimneyGust(int i, double t) => (long)Math.Floor((t - ChimAt[i]) / ChimCycle[i]);
+
+        // ⑤ The tack wall: three columns of five hooks on the wing-end tower's south face. The groom's pole hooks one harness
+        //    (the jingle, 0.7 s), lifts it away for 4 s; the next every 1.75 s in a fixed order.
+        public const int TackCols = 3, TackRows = 5;
+        public const float TackHook = .7f, TackGone = 4f, TackStep = 1.75f;
+        public const float TackCycle = TackStep * TackCols * TackRows;
+        static readonly int[] TackOrder = { 1, 4, 0, 2, 2, 0, 1, 1, 0, 4, 2, 3, 1, 2, 0, 0, 2, 4, 1, 0, 0, 3, 2, 1, 1, 3, 0, 1, 2, 2 };   // (col, row) pairs
+
+        // The hook's turn in the order (0 .. 14).
+        public static int TackTurn(int col, int row)
+        {
+            for (int n = 0; n < TackOrder.Length / 2; n++)
+                if (TackOrder[2 * n] == col && TackOrder[2 * n + 1] == row) return n;
+            return 0;
+        }
+
+        // 0 hung, 1 the pole hooks it (the warning), 2 lifted away.
+        public static int Tack(int col, int row, double t)
+        {
+            float u = (float)Mod(t - TackTurn(col, row) * TackStep, TackCycle);
+            return u < TackHook ? 1 : u < TackHook + TackGone ? 2 : 0;
+        }
+
+        public static long TackLift(int col, int row, double t) => (long)Math.Floor((t - TackTurn(col, row) * TackStep) / TackCycle);
+
+        // ⑥ The bucking knights on the gatehouse bridge (KnightStablesBucking.cs): five rows, two lanes.
+        public static readonly float[] RowsX = { 33f, 27.8f, 22.6f, 17.4f, 12.2f };   // 5.2 m apart: a big horse and its block (R1064, 12-10)
+        public static readonly float[] LanesZ = { 95.8f, 98.2f };   // 2.0 m lanes, the wire between them 0.4 m (R1064, 12-10)
+        public const float KickSettle = .25f, KickBuck = 1f, KickThrow = 8.2f, KickRearAgain = 3f, KickClear = 3.2f;
+    }
+
+    // What the pictures of a device look like at a clock time (the warnings, the flags, the shadows): LateUpdate in Play, the
+    // edit-mode pictures of KnightStablesValidation.
+    public interface IStablesPicture
+    {
+        void PosePicture(double time);
+    }
+
+    // ① A stretching knight's neck and head: slides out across the aisle from its half-door (this object, built pulled in)
+    //    and back through a notch in the half-door. Coming out it knocks down whoever is in its way (once a stretch); held
+    //    out it is a body-high block (0.35 - 1.35 m, 1.2 m wide), to pass on the far side or wait out. Its head is red while
+    //    it snorts.
+    public sealed class StallNeck : RampartMover, IStablesPicture
+    {
+        [SerializeField] int index;
+        [SerializeField] Collider neck;
+        [SerializeField] Renderer[] head = new Renderer[0];
+        [SerializeField] Material rest, snort;
+        [SerializeField] float push = 3.5f, lift = 1f, knockdown = 1.2f;
+
+        readonly Collider[] near = new Collider[32];
+        readonly HashSet<ImportedObstacleActor> struck = new HashSet<ImportedObstacleActor>();
+        long struckStretch = long.MinValue;
+
+        public int Index => index;
+
+        public void Configure(int i, Collider neckCollider, Renderer[] headPictures, Material restMaterial, Material snortMaterial)
+        {
+            index = i;
+            neck = neckCollider;
+            head = headPictures;
+            rest = restMaterial;
+            snort = snortMaterial;
+        }
+
+        public float Out(double time) => Mathf.Max(0f, T.Neck(index, time));
+
+        protected override void Local(double time, out Vector3 offset, out Quaternion turn)
+        {
+            offset = new Vector3(0f, 0f, -T.NeckSide[index] * T.NeckReach * Out(time));
+            turn = Quaternion.identity;
+        }
+
+        protected override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (!ObstacleClock.Authority || neck == null) return;
+            double now = ObstacleClock.Now + phase;
+            if (!T.NeckStriking(index, now)) return;
+            long k = T.NeckStretch(index, now);
+            if (k != struckStretch) { struck.Clear(); struckStretch = k; }
+            var box = neck.bounds;
+            int n = Physics.OverlapBoxNonAlloc(box.center, box.extents + Vector3.one * .1f, near, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            Vector3 hit = StartRotation * new Vector3(0f, lift, -T.NeckSide[index] * push);
+            for (int i = 0; i < n; i++)
+            {
+                var actor = ImportedObstacleActor.Find(near[i]);
+                if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
+                actor.AddObstacleHit(hit, knockdown);
+            }
+        }
+
+        void LateUpdate() => PosePicture(ObstacleClock.Now + phase);
+
+        public void PosePicture(double time)
+        {
+            var m = T.Neck(index, time) < 0f ? snort : rest;
+            foreach (var r in head)
+                if (r != null && m != null) r.sharedMaterial = m;
+        }
+    }
+
+    // ①→② The hay bale stair's three loose columns in each pile: solid while they are there, gone while the hands have
+    //    them; a bale thrown back is held up over its spot (red, the warning) and falls onto it - whoever stands or climbs
+    //    there is knocked down (once a throw), and the column is back. This object sits at the section's origin.
+    public sealed class HayPiles : MonoBehaviour, IRampartPreview, IStablesPicture
+    {
+        [SerializeField] Collider[] columns = new Collider[0];          // [pile * HayLoose + c]
+        [SerializeField] Renderer[] columnPictures = new Renderer[0];
+        [SerializeField] Transform[] bales = new Transform[0];           // the bale thrown back onto each spot (a picture)
+        [SerializeField] Vector3[] centres = new Vector3[0], sizes = new Vector3[0];   // each column, section frame
+        [SerializeField] Material hay, held;
+        [SerializeField] float hold = 2.4f, push = 2f, knockdown = 1.2f;
+
+        readonly Collider[] near = new Collider[32];
+        readonly HashSet<ImportedObstacleActor> struck = new HashSet<ImportedObstacleActor>();
+        long[] struckRound = new long[0];
+
+        public int Piles => columns.Length / T.HayLoose;
+
+        public void Configure(Collider[] columnColliders, Renderer[] pictures, Transform[] thrownBales, Vector3[] columnCentres, Vector3[] columnSizes,
+                              Material hayMaterial, Material heldMaterial)
+        {
+            columns = columnColliders;
+            columnPictures = pictures;
+            bales = thrownBales;
+            centres = columnCentres;
+            sizes = columnSizes;
+            hay = hayMaterial;
+            held = heldMaterial;
+        }
+
+        public int State(int pile, int column, double time) => T.HayColumn(pile, column, time, out _);
+
+        void FixedUpdate()
+        {
+            double now = ObstacleClock.Now;
+            if (struckRound.Length != columns.Length)
+            {
+                struckRound = new long[columns.Length];
+                for (int k = 0; k < struckRound.Length; k++) struckRound[k] = long.MinValue;
+            }
+            for (int k = 0; k < columns.Length; k++)
+            {
+                int p = k / T.HayLoose, c = k % T.HayLoose, s = T.HayColumn(p, c, now, out float fall);
+                if (columns[k] != null) columns[k].enabled = s == 0;
+                if (!ObstacleClock.Authority || s != 3 || fall < .4f) continue;
+                long round = T.HayRound(p, now);
+                if (round == struckRound[k]) continue;
+                struckRound[k] = round;
+                Strike(k);
+            }
+        }
+
+        // The bale lands: everyone in the column's footprint, from its foot to 2.2 m over its top.
+        void Strike(int k)
+        {
+            struck.Clear();
+            Vector3 size = sizes[k], centre = centres[k] + Vector3.up * 1.1f;
+            size.y += 2.2f;
+            int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(centre), size * .5f, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            Vector3 hit = transform.TransformDirection(new Vector3(0f, 1f, -push));
+            for (int i = 0; i < n; i++)
+            {
+                var actor = ImportedObstacleActor.Find(near[i]);
+                if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
+                actor.AddObstacleHit(hit, knockdown);
+            }
+        }
+
+        void LateUpdate() => PosePicture(ObstacleClock.Now);
+
+        public void Preview(double time)
+        {
+            for (int k = 0; k < columns.Length; k++)
+                if (columns[k] != null) columns[k].enabled = T.HayColumn(k / T.HayLoose, k % T.HayLoose, time, out _) == 0;
+            PosePicture(time);
+        }
+
+        public void PosePicture(double time)
+        {
+            for (int k = 0; k < columns.Length; k++)
+            {
+                int s = T.HayColumn(k / T.HayLoose, k % T.HayLoose, time, out float fall);
+                if (k < columnPictures.Length && columnPictures[k] != null) columnPictures[k].enabled = s == 0;
+                if (k >= bales.Length || bales[k] == null) continue;
+                var bale = bales[k];
+                bool shown = s == 2 || s == 3;
+                if (bale.gameObject.activeSelf != shown) bale.gameObject.SetActive(shown);
+                if (!shown) continue;
+                // Held up over the column's place, then down onto it (the column's top row of bales, accelerating).
+                float top = centres[k].y + sizes[k].y * .5f, y = s == 2 ? top + hold : Mathf.Lerp(top + hold, top - T.BaleH * .5f, fall * fall);
+                bale.localPosition = new Vector3(centres[k].x, y, centres[k].z);
+                var r = bale.GetComponent<Renderer>();
+                if (r != null) r.sharedMaterial = s == 2 ? held : hay;
+            }
+        }
+    }
+
+    // ② The loft's hay hatches: each lid is the walkway's floor while it is shut (or creaks - its rim red), and hangs down into
+    //    the stall below while it is open; the hand's broom then sweeps the 1.5 m in front of it towards it twice (a stagger
+    //    towards the hole, once a stroke). This object sits at the section's origin.
+    public sealed class HayHatches : MonoBehaviour, IRampartPreview, IStablesPicture
+    {
+        [SerializeField] Collider[] lids = new Collider[0];
+        [SerializeField] Transform[] lidPictures = new Transform[0];      // hinged at the hatch's south edge (local +z across it)
+        [SerializeField] GameObject[] rims = new GameObject[0];
+        [SerializeField] Transform[] brooms = new Transform[0];           // the broom's head, swept along z
+        [SerializeField] float walkX0 = -37f, walkX1 = -33f, floorY = 6.6f, push = 3.5f, lift = .8f;
+
+        readonly Collider[] near = new Collider[32];
+        readonly HashSet<ImportedObstacleActor> swept = new HashSet<ImportedObstacleActor>();
+        long[] sweptStroke = new long[0];
+
+        public int Count => lids.Length;
+
+        public void Configure(Collider[] lidColliders, Transform[] lidHinges, GameObject[] creakRims, Transform[] broomHeads, float x0, float x1, float floor)
+        {
+            lids = lidColliders;
+            lidPictures = lidHinges;
+            rims = creakRims;
+            brooms = broomHeads;
+            walkX0 = x0;
+            walkX1 = x1;
+            floorY = floor;
+        }
+
+        public int State(int i, double time) => T.Hatch(i, time, out _);
+
+        void FixedUpdate()
+        {
+            double now = ObstacleClock.Now;
+            if (sweptStroke.Length != lids.Length)
+            {
+                sweptStroke = new long[lids.Length];
+                for (int i = 0; i < sweptStroke.Length; i++) sweptStroke[i] = long.MinValue;
+            }
+            for (int i = 0; i < lids.Length; i++)
+            {
+                int s = T.Hatch(i, now, out _);
+                if (lids[i] != null) lids[i].enabled = s <= 1;
+                if (!ObstacleClock.Authority || s != 3) continue;
+                long stroke = T.HatchStroke(i, now);
+                if (stroke == sweptStroke[i]) continue;
+                sweptStroke[i] = stroke;
+                Sweep(i);
+            }
+        }
+
+        // The 1.5 m in front of the hatch (south of it, the way's side): a stagger north, over the hole.
+        void Sweep(int i)
+        {
+            swept.Clear();
+            float z1 = T.HatchZ[i] - T.HatchL * .5f, z0 = z1 - T.SweepL;
+            Vector3 centre = new Vector3((walkX0 + walkX1) * .5f, floorY + 1f, (z0 + z1) * .5f), half = new Vector3((walkX1 - walkX0) * .5f, 1f, (z1 - z0) * .5f);
+            int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(centre), half, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            Vector3 hit = transform.TransformDirection(new Vector3(0f, lift, push));
+            for (int k = 0; k < n; k++)
+            {
+                var actor = ImportedObstacleActor.Find(near[k]);
+                if (actor == null || !actor.CanReceiveObstacle || !swept.Add(actor)) continue;
+                actor.AddObstacleHit(hit, 0f);
+            }
+        }
+
+        void LateUpdate() => PosePicture(ObstacleClock.Now);
+
+        public void Preview(double time)
+        {
+            for (int i = 0; i < lids.Length; i++)
+                if (lids[i] != null) lids[i].enabled = T.Hatch(i, time, out _) <= 1;
+            PosePicture(time);
+        }
+
+        public void PosePicture(double time)
+        {
+            for (int i = 0; i < lids.Length; i++)
+            {
+                int s = T.Hatch(i, time, out float stroke);
+                if (i < lidPictures.Length && lidPictures[i] != null)
+                {
+                    float jitter = s == 1 ? Mathf.Sin((float)time * 70f + i) * 4f : 0f;
+                    lidPictures[i].localRotation = Quaternion.Euler(s >= 2 ? 88f : jitter, 0f, 0f);
+                }
+                if (i < rims.Length && rims[i] != null && rims[i].activeSelf != (s == 1)) rims[i].SetActive(s == 1);
+                if (i < brooms.Length && brooms[i] != null)
+                {
+                    float z1 = T.HatchZ[i] - T.HatchL * .5f, z0 = z1 - T.SweepL - .3f, k = stroke < 0f ? 0f : T.Ease(stroke);
+                    var p = brooms[i].localPosition;
+                    brooms[i].localPosition = new Vector3(p.x, p.y, Mathf.Lerp(z0, z1 - .2f, k));
+                }
+            }
+        }
+    }
+
+    // ③ A training knight: waits on its north pad until someone has stood on its top for KnMount seconds, then leaps the L
+    //    over the ditch to its south pad and back (KnightStablesTimes.Ride); whoever stands on its top round its neck is
+    //    carried (one kinematic body). As it lands, whoever stands on the pad - not on the knight - is stomped (knocked down
+    //    outwards); its shadow on the pad shows for the last 0.8 s of the leap. Its flags go up (red) for the 0.8 s before
+    //    it leaps from that pad. One of the three - from the round's seed, drawn again each time a stray comes home - is the
+    //    stray: it lands on a stray spot in the north yard and shakes its riders off. Who stands where, and so when a knight sets off and where
+    //    the stray goes, is judged only by the PC that simulates the characters (ObstacleClock.Authority); each knight's
+    //    ride goes to the others in NetBytes (tenths of a second since it set off, and its spot) for the pictures.
+    public sealed class TrainingKnight : RampartMover, IStablesPicture, ISectionPart, ISectionNetPart
+    {
+        [SerializeField] int index;
+        [SerializeField] GameObject shadowNorth, shadowSouth;
+        [SerializeField] Transform flagNorth, flagSouth;
+        [SerializeField] Renderer[] flagCloths = new Renderer[0];
+        [SerializeField] Material flagDown, flagUp;
+        [SerializeField] GameObject[] strayShadows = new GameObject[0];   // [spot]: its shadow on each stray spot
+        [SerializeField] float stompPush = 4f, stompLift = 2f, knockdown = 1.2f, flagLow = 1.2f, flagHigh = 3.2f;
+        [SerializeField] float shakePush = 4.5f, shakeLift = 3f, shakeDown = 1f;
+
+        readonly Collider[] near = new Collider[48];
+        readonly HashSet<ImportedObstacleActor> stomped = new HashSet<ImportedObstacleActor>();
+        int lastPhase = -1, seed, spot = -1, lastSpot = -1;
+        TrainingKnight[] mates;
+        bool strays;
+        float lastShake = -1f;
+        double rideAt = double.NegativeInfinity, mountedSince = -1.0;   // Play: Time.timeAsDouble; edit mode: the picture's clock
+
+        public int Index => index;
+        public int Stomps { get; private set; }
+        public int Shakes { get; private set; }
+        public int Rides { get; private set; }
+        public int Seed => seed;
+        public int Spot => spot;   // the stray spot of its ride (-1: its south pad)
+        public int StrayRides { get; private set; }     // its rides to a stray spot this round
+        public int StrayReturns { get; private set; }   // ... and back home
+        public double StrayAt { get; private set; } = double.NegativeInfinity;
+
+        // The three, this one among them.
+        TrainingKnight[] Mates()
+        {
+            if (mates == null || mates.Length == 0) mates = transform.parent != null ? transform.parent.GetComponentsInChildren<TrainingKnight>(true) : new[] { this };
+            return mates;
+        }
+
+        // Strays come home this round, over the three: each draws the stray knight again.
+        public int Draws
+        {
+            get { int n = 0; foreach (var m in Mates()) n += m.StrayReturns; return n; }
+        }
+
+        public int WildIndex => T.WildKnight(seed, Draws);
+        public bool Wild => strays && WildIndex == index;
+        public double RideAt => rideAt;
+
+        // The section's seed picks the knight that strays this round, and its spots (the same on every PC); a new round
+        // starts every knight on its north pad.
+        public void OnSection(PawnRushSection section) => UseSeed(section.Seed);
+
+        public void UseSeed(int s)
+        {
+            seed = s;
+            strays = true;
+            rideAt = double.NegativeInfinity;
+            mountedSince = -1.0;
+            spot = lastSpot = -1;
+            Rides = StrayRides = StrayReturns = 0;
+            StrayAt = double.NegativeInfinity;
+        }
+
+        public void Configure(int i, GameObject shadowN, GameObject shadowS, GameObject[] shadowsStray, Transform flagN, Transform flagS, Renderer[] cloths, Material down, Material up)
+        {
+            index = i;
+            strayShadows = shadowsStray;
+            shadowNorth = shadowN;
+            shadowSouth = shadowS;
+            flagNorth = flagN;
+            flagSouth = flagS;
+            flagCloths = cloths;
+            flagDown = down;
+            flagUp = up;
+        }
+
+        // Edit mode only (the validation's pictures): as if it had set off at `start` on the picture's clock, to `straySpot`.
+        public void PretendRide(double start, int straySpot)
+        {
+            if (Application.isPlaying) return;
+            rideAt = start;
+            spot = straySpot;
+        }
+
+        // Seconds into its ride: in Play by the game's time (the rides are the characters' doing, not the clock's), in edit
+        // mode by the picture's clock.
+        double U(double time) => (Application.isPlaying ? Time.timeAsDouble : time) - rideAt;
+
+        public int Phase(double time) => T.Ride(index, U(time), spot, out _, out _);
+
+        public Vector3 Base(double time)
+        {
+            T.Ride(index, U(time), spot, out Vector3 at, out _);
+            return at;
+        }
+
+        protected override void Local(double time, out Vector3 offset, out Quaternion turn)
+        {
+            int p = T.Ride(index, U(time), spot, out Vector3 at, out float left);
+            var home = T.PadNorth[index];
+            offset = new Vector3(at.x - home.x, at.y, at.z - home.y);
+            turn = Quaternion.identity;
+            if (spot < 0 || p != 3) return;
+            T.Shake(T.KnStandS - left, out float tiltX, out float tiltZ, out float hop);
+            offset.y += hop;
+            turn = Quaternion.Euler(tiltX, 0f, tiltZ);
+        }
+
+        // A point of the section frame, in the world (the knight was built on its north pad, unturned).
+        Vector3 World(float x, float y, float z)
+        {
+            var home = T.PadNorth[index];
+            return StartPosition + StartRotation * new Vector3(x - home.x, y, z - home.y);
+        }
+
+        protected override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            double now = Time.timeAsDouble;
+            int p = T.Ride(index, now - rideAt, spot, out _, out float left);
+            bool landed = lastPhase >= 0 && p != lastPhase && (p == 0 || p == 3);
+            bool home = lastPhase == 5 && p == 0;
+            lastPhase = p;
+            if (!ObstacleClock.Authority) return;
+            if (home && spot >= 0) StrayReturns++;   // a stray home: the stray knight is drawn again
+            if (spot >= 0 && p == 3) ShakeOff(T.KnStandS - left);
+            else lastShake = -1f;
+            if (p == 0) Mount(now);
+            if (!landed) return;
+            Vector2 pad = p == 3 ? (spot >= 0 ? T.Stray[spot] : T.PadSouth[index]) : T.PadNorth[index];
+            Vector3 foot = World(pad.x, 0f, pad.y), up = StartRotation * Vector3.up;
+            stomped.Clear();
+            int n = Physics.OverlapSphereNonAlloc(foot + up * .9f, T.StompR, near, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var actor = ImportedObstacleActor.Find(near[i]);
+                if (actor == null || !actor.CanReceiveObstacle || !stomped.Add(actor)) continue;
+                Vector3 d = actor.Position - foot;
+                if (Vector3.Dot(d, up) > .6f) continue;   // a rider, on the knight's top
+                Vector3 away = Vector3.ProjectOnPlane(d, up);
+                away = away.sqrMagnitude > 1e-4f ? away.normalized : StartRotation * Vector3.back;
+                actor.AddObstacleHit(away * stompPush + up * stompLift, knockdown);
+                Stomps++;
+            }
+        }
+
+        // Waiting on its north pad: once someone has stood on its top for KnMount seconds (and it has rested KnRest since
+        // it came home) it sets off - the stray to a stray spot other than its last.
+        void Mount(double now)
+        {
+            if (now < rideAt + T.KnRide + T.KnRest || Riders() == 0) { mountedSince = -1.0; return; }
+            if (mountedSince < 0.0) { mountedSince = now; return; }
+            if (now - mountedSince < T.KnMount) return;
+            mountedSince = -1.0;
+            Rides++;
+            spot = -1;
+            if (Wild)
+            {
+                // The ring's last stray spot (whichever knight went), and its count of stray rides.
+                int last = -1, n = 0;
+                double latest = double.NegativeInfinity;
+                foreach (var m in Mates())
+                {
+                    n += m.StrayRides;
+                    if (m.StrayAt > latest) { latest = m.StrayAt; last = m.lastSpot; }
+                }
+                spot = T.WildSpot(seed, n + 1, last);
+                lastSpot = spot;
+                StrayRides++;
+                StrayAt = now;
+            }
+            rideAt = now;
+        }
+
+        // Characters standing on its top (their feet - ImportedObstacleActor.Position - at its top, within it) - not those on
+        // its step or beside it.
+        int Riders()
+        {
+            Vector3 up = transform.up, axis = transform.position;
+            int n = Physics.OverlapSphereNonAlloc(axis + up * (KnightStablesBuilder.KnTop + .9f), KnightStablesBuilder.KnTopD * .5f + .6f, near, ~0, QueryTriggerInteraction.Ignore), count = 0;
+            stomped.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                var actor = ImportedObstacleActor.Find(near[i]);
+                if (actor == null || !actor.CanReceiveObstacle || !stomped.Add(actor)) continue;
+                Vector3 d = actor.Position - axis;
+                if (Vector3.Dot(d, up) < KnightStablesBuilder.KnTop - .2f || Vector3.ProjectOnPlane(d, up).magnitude > KnightStablesBuilder.KnTopD * .5f + .1f) continue;
+                count++;
+            }
+            return count;
+        }
+
+        // The straying knight's bucks: at each of ShakeKicks, whoever is on its top is thrown off outwards and knocked
+        // down - the hit lets go of every hold (a grab on its neck too).
+        void ShakeOff(float u)
+        {
+            float before = lastShake;
+            lastShake = u;
+            bool kick = false;
+            foreach (float k in T.ShakeKicks) kick |= before >= 0f && before < k && u >= k;
+            if (!kick) return;
+            Vector3 up = transform.up, axis = transform.position;
+            stomped.Clear();
+            int n = Physics.OverlapSphereNonAlloc(axis + up * (KnightStablesBuilder.KnTop + .9f), KnightStablesBuilder.KnTopD * .5f + .6f, near, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var actor = ImportedObstacleActor.Find(near[i]);
+                if (actor == null || !actor.CanReceiveObstacle || !stomped.Add(actor)) continue;
+                Vector3 d = actor.Position - axis;
+                if (Vector3.Dot(d, up) < KnightStablesBuilder.KnStep) continue;   // on the ground by it, not on it
+                Vector3 away = Vector3.ProjectOnPlane(d, up);
+                away = away.sqrMagnitude > 1e-4f ? away.normalized : transform.right;
+                actor.AddObstacleHit(away * shakePush + up * shakeLift, shakeDown);
+                Shakes++;
+            }
+        }
+
+        // ------------------------------------------------------------------ online
+
+        public int NetBytes => 2;
+
+        public void WriteNet(ref NetBlock block)
+        {
+            double u = Time.timeAsDouble - rideAt;
+            block.U8(u >= 0.0 && u < T.KnRide ? Mathf.Clamp((int)(u * 10.0), 0, 254) : 255);
+            block.U8(spot + 1);
+        }
+
+        // Not the host: the host's ride, for the pictures (and the body's pose: the riders are the host's).
+        public void ReadNet(ref NetBlock block)
+        {
+            int tenths = block.ReadU8(), s = block.ReadU8() - 1;
+            double now = Time.timeAsDouble;
+            if (tenths == 255)
+            {
+                double u = now - rideAt;
+                if (u >= 0.0 && u < T.KnRide - .5) rideAt = double.NegativeInfinity;   // the host's ride is over
+                return;
+            }
+            double at = now - tenths / 10.0;
+            if (s != spot || Math.Abs(rideAt - at) > .3) { rideAt = at; spot = s; }
+        }
+
+        // ------------------------------------------------------------------ pictures
+
+        void LateUpdate() => PosePicture(0.0);
+
+        public void PosePicture(double time)
+        {
+            int p = T.Ride(index, U(time), spot, out _, out float left);
+            bool toSouth = p == 2 && left < T.StompShadow && spot < 0, toNorth = p == 5 && left < T.StompShadow;
+            if (shadowSouth != null && shadowSouth.activeSelf != toSouth) shadowSouth.SetActive(toSouth);
+            if (shadowNorth != null && shadowNorth.activeSelf != toNorth) shadowNorth.SetActive(toNorth);
+            for (int i = 0; i < strayShadows.Length; i++)
+            {
+                bool on = p == 2 && left < T.StompShadow && spot == i;
+                if (strayShadows[i] != null && strayShadows[i].activeSelf != on) strayShadows[i].SetActive(on);
+            }
+            Raise(flagNorth, p == 1);
+            Raise(flagSouth, p == 4 && spot < 0);
+            for (int i = 0; i < flagCloths.Length; i++)
+            {
+                bool up = i == 0 ? p == 1 : p == 4 && spot < 0;
+                var m = up ? flagUp : flagDown;
+                if (flagCloths[i] != null && m != null) flagCloths[i].sharedMaterial = m;
+            }
+        }
+
+        void Raise(Transform flag, bool up)
+        {
+            if (flag == null) return;
+            var at = flag.localPosition;
+            flag.localPosition = new Vector3(at.x, up ? flagHigh : flagLow, at.z);
+        }
+    }
+
+    // ④ The forge chimneys: each vent glows red (the warning), then its sparks sweep the 3 m of catwalk in front of it west
+    //    (a knockdown push, once a gust) - down the roof into the gutter, where the sweep's ladder at that chimney goes back
+    //    up. This object sits at the section's origin.
+    public sealed class ForgeChimneys : MonoBehaviour, IRampartPreview, IStablesPicture
+    {
+        [SerializeField] Renderer[] vents = new Renderer[0];
+        [SerializeField] GameObject[] sparks = new GameObject[0];
+        [SerializeField] Material ventRest, ventGlow;
+        [SerializeField] float walkX0 = 34f, walkX1 = 36f, floorY = 7f, push = 6f, lift = 1.5f, knockdown = 1.2f;
+
+        readonly Collider[] near = new Collider[32];
+        readonly HashSet<ImportedObstacleActor> swept = new HashSet<ImportedObstacleActor>();
+        long[] sweptGust = new long[0];
+
+        public int Count => vents.Length;
+        public int Gusts { get; private set; }
+
+        public void Configure(Renderer[] ventPictures, GameObject[] sparkSheets, Material rest, Material glow, float x0, float x1, float floor)
+        {
+            vents = ventPictures;
+            sparks = sparkSheets;
+            ventRest = rest;
+            ventGlow = glow;
+            walkX0 = x0;
+            walkX1 = x1;
+            floorY = floor;
+        }
+
+        public int State(int i, double time) => T.Chimney(i, time);
+
+        void FixedUpdate()
+        {
+            if (!ObstacleClock.Authority) return;
+            double now = ObstacleClock.Now;
+            if (sweptGust.Length != vents.Length)
+            {
+                sweptGust = new long[vents.Length];
+                for (int i = 0; i < sweptGust.Length; i++) sweptGust[i] = long.MinValue;
+            }
+            for (int i = 0; i < vents.Length; i++)
+            {
+                if (T.Chimney(i, now) != 2) continue;
+                long gust = T.ChimneyGust(i, now);
+                if (gust != sweptGust[i]) { sweptGust[i] = gust; swept.Clear(); Gusts++; }
+                // Through the whole gust: whoever steps into it is swept too (each once a gust).
+                float z = T.ChimneyZ[i];
+                Vector3 centre = new Vector3((walkX0 + walkX1) * .5f, floorY + 1f, z), half = new Vector3((walkX1 - walkX0) * .5f + .1f, 1f, T.GustL * .5f);
+                int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(centre), half, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+                Vector3 hit = transform.TransformDirection(new Vector3(-push, lift, 0f));
+                for (int k = 0; k < n; k++)
+                {
+                    var actor = ImportedObstacleActor.Find(near[k]);
+                    if (actor == null || !actor.CanReceiveObstacle || !swept.Add(actor)) continue;
+                    actor.AddObstacleHit(hit, knockdown);
+                }
+            }
+        }
+
+        void LateUpdate() => PosePicture(ObstacleClock.Now);
+
+        public void Preview(double time) => PosePicture(time);
+
+        public void PosePicture(double time)
+        {
+            for (int i = 0; i < vents.Length; i++)
+            {
+                int s = T.Chimney(i, time);
+                var m = s >= 1 ? ventGlow : ventRest;
+                if (vents[i] != null && m != null) vents[i].sharedMaterial = m;
+                if (i < sparks.Length && sparks[i] != null && sparks[i].activeSelf != (s == 2)) sparks[i].SetActive(s == 2);
+            }
+        }
+    }
+
+    // ⑤ The tack wall: fifteen harness straps on the tower's south face, the only holds on it (the plaster cannot be
+    //    climbed). A strap the pole hooks jingles (red, the warning); lifted away it cannot be held for 4 s, and whoever held
+    //    it is let go (RampartShake: drop, once a lift). This object sits at the section's origin.
+    public sealed class TackWall : MonoBehaviour, IRampartPreview, IStablesPicture
+    {
+        [SerializeField] Collider[] straps = new Collider[0];   // [col * TackRows + row]
+        [SerializeField] Renderer[] pictures = new Renderer[0];
+        [SerializeField] Material hung, hooked;
+        [SerializeField] Transform pole;                         // the groom's pole tip, over the hook he works
+        [SerializeField] Vector3[] hooks = new Vector3[0];       // each hook, section frame
+        [SerializeField] float push = 1.5f;
+
+        readonly HashSet<ICharacterDriver> shaken = new HashSet<ICharacterDriver>();
+        long[] lifted = new long[0];
+        bool primed;
+
+        public int Count => straps.Length;
+        public int Drops { get; private set; }
+
+        public void Configure(Collider[] strapColliders, Renderer[] strapPictures, Material hungMaterial, Material hookedMaterial, Transform poleTip, Vector3[] hookPoints)
+        {
+            straps = strapColliders;
+            pictures = strapPictures;
+            hung = hungMaterial;
+            hooked = hookedMaterial;
+            pole = poleTip;
+            hooks = hookPoints;
+        }
+
+        public int State(int k, double time) => T.Tack(k / T.TackRows, k % T.TackRows, time);
+
+        void FixedUpdate()
+        {
+            double now = ObstacleClock.Now;
+            if (lifted.Length != straps.Length) { lifted = new long[straps.Length]; primed = false; }
+            for (int k = 0; k < straps.Length; k++)
+            {
+                int c = k / T.TackRows, r = k % T.TackRows, s = T.Tack(c, r, now);
+                if (straps[k] != null) straps[k].enabled = s != 2;
+                long lift = T.TackLift(c, r, now);
+                // A strap already away when the clock starts lets nobody go; any other is let go at its next lift.
+                if (!primed) { lifted[k] = s == 2 ? lift : lift - 1; continue; }
+                if (s != 2 || lift == lifted[k]) continue;
+                lifted[k] = lift;
+                if (!ObstacleClock.Authority || straps[k] == null) continue;
+                shaken.Clear();
+                // Whoever has a hand or a part in the strap's place: on the face, 0.45 m out.
+                Vector3 centre = straps[k].bounds.center + transform.TransformDirection(Vector3.back) * .45f;
+                Drops += RampartShake.Off(centre, new Vector3(.7f, .6f, .55f), transform.rotation,
+                                          transform.TransformDirection(new Vector3(0f, -.5f, -push)), 0f, shaken);
+            }
+            primed = true;
+        }
+
+        void LateUpdate() => PosePicture(ObstacleClock.Now);
+
+        public void Preview(double time)
+        {
+            for (int k = 0; k < straps.Length; k++)
+                if (straps[k] != null) straps[k].enabled = State(k, time) != 2;
+            PosePicture(time);
+        }
+
+        public void PosePicture(double time)
+        {
+            int working = -1;
+            for (int k = 0; k < straps.Length; k++)
+            {
+                int s = State(k, time);
+                if (s == 1) working = k;
+                if (k >= pictures.Length || pictures[k] == null) continue;
+                pictures[k].enabled = s != 2;
+                var m = s == 1 ? hooked : hung;
+                if (m != null) pictures[k].sharedMaterial = m;
+            }
+            if (pole != null && working >= 0 && working < hooks.Length) pole.localPosition = hooks[working] + new Vector3(0f, .1f, -.35f);
+        }
+    }
+}

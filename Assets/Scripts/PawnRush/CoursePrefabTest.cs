@@ -52,6 +52,7 @@ namespace ChessFight.PawnRush
         {
             CourseSkills.PawnRush = false;
             CourseSkills.SkillTree = false;
+            if (pointerMine) GameSettings.PointerTaken = false;
             if (current != null) Destroy(current);
             if (spawner != null && MiniGameBase.LocalDriver == spawner.Driver) MiniGameBase.LocalDriver = null;
         }
@@ -131,6 +132,10 @@ namespace ChessFight.PawnRush
             }
             for (int i = 0; i < 10 && i < entries.Count && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                 if (LegacyKeys.Down(i == 9 ? KeyCode.Alpha0 : (KeyCode)((int)KeyCode.Alpha1 + i))) Select(i);
+            // R1064: more courses than number keys (the 1-4 stables' draft made eleven): Page Down / Page Up step through
+            // every one of them, the eleventh on included.
+            if (entries.Count > 0 && LegacyKeys.Down(KeyCode.PageDown)) Select((selected + 1) % entries.Count);
+            if (entries.Count > 0 && LegacyKeys.Down(KeyCode.PageUp)) Select((selected + entries.Count - 1) % entries.Count);
             if (LegacyKeys.Down(KeyCode.F8)) Select(selected);
             // R960: the course's relief as a round gives it once the mini-game after it is cleared (SectionRelief) - here
             // by a key, so its easy way can be walked without a room and its rules. F8 builds the course anew, without it.
@@ -146,31 +151,73 @@ namespace ChessFight.PawnRush
 
         static readonly string[] CourseNames = { "", "코스 1 (초반)", "코스 2 (중반)", "코스 3 (후반)" };
 
-        void OnGUI()
+        Rect panelRect;
+        bool pointerMine;   // this panel raised GameSettings.PointerTaken (so the camera does not re-lock the mouse on a click)
+        GUIStyle buttonStyle;
+
+        // The list of every course as buttons (Esc frees the mouse, then a click picks one - the number keys stop at ten).
+        // Pass(false) only measures, Pass(true) draws; both lay out the same way.
+        float Pass(bool draw, float x0, float y0, float w)
         {
-            if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true, wordWrap = true };
-            GUILayout.BeginArea(new Rect(12f, 12f, Mathf.Min(Screen.width - 24f, 560f), 212f), GUI.skin.box);
+            float pad = 8f, y = y0 + pad, x = x0 + pad, right = x0 + w - pad, h = 24f;
             string now = section != null ? section.DisplayName : "준비 중";
-            int course = entries.Count > 0 ? entries[Mathf.Clamp(selected, 0, entries.Count - 1)].course : 0;
-            GUILayout.Label($"<b>코스 프리팹 시험</b> · {(course < CourseNames.Length ? CourseNames[course] : "코스 " + course)} · {now} · 씨앗 {seed}", style);
-            var rows = new System.Text.StringBuilder();
+            int cur = entries.Count > 0 ? entries[Mathf.Clamp(selected, 0, entries.Count - 1)].course : 0;
+            if (draw) GUI.Label(new Rect(x, y, w - 2f * pad, 22f), $"<b>코스 프리팹 시험</b> · {(cur < CourseNames.Length ? CourseNames[cur] : "코스 " + cur)} · {now} · 씨앗 {seed}", style);
+            y += 24f;
             int last = 0;
-            for (int i = 0; i < entries.Count && i < 10; i++)
+            for (int i = 0; i < entries.Count; i++)
             {
                 var e = entries[i];
                 if (e.course != last)
                 {
-                    if (last != 0) rows.Append('\n');
-                    rows.Append("<b>").Append(e.course < CourseNames.Length ? CourseNames[e.course] : "코스 " + e.course).Append("</b> ");
+                    if (last != 0) y += h + 4f;
+                    if (draw) GUI.Label(new Rect(x0 + pad, y, 120f, 22f), "<b>" + (e.course < CourseNames.Length ? CourseNames[e.course] : "코스 " + e.course) + "</b>", style);
+                    y += 22f;
+                    x = x0 + pad;
                     last = e.course;
                 }
                 var root = e.prefab.GetComponent<PawnRushSection>();
-                rows.Append(' ').Append(i == 9 ? 0 : i + 1).Append(' ').Append(root != null ? root.DisplayName : e.prefab.name).Append(" ·");
+                string label = (i + 1) + " " + (root != null ? root.DisplayName : e.prefab.name);
+                float bw = buttonStyle.CalcSize(new GUIContent(label)).x + 12f;
+                if (x + bw > right && x > x0 + pad) { x = x0 + pad; y += h + 4f; }
+                if (draw)
+                {
+                    bool was = GUI.enabled;
+                    var old = GUI.backgroundColor;
+                    if (i == selected) GUI.backgroundColor = new Color(1f, 0.85f, 0.35f);
+                    if (GUI.Button(new Rect(x, y, bw, h), label, buttonStyle)) Select(i);
+                    GUI.backgroundColor = old;
+                    GUI.enabled = was;
+                }
+                x += bw + 4f;
             }
-            GUILayout.Label(rows.ToString().TrimEnd('·', ' ').Replace(" ·\n", "\n"), style);
-            GUILayout.Label("F8 다시 시작(새 씨앗) · F5 팀 전환 · F6 쉬운 길 열기(낙오자 구제)" + (SectionRelief.Given(section) ? " — <b>열림</b>" : "") +
-                            "\nR 체크포인트 · Backspace 처음 · F1 캐릭터 비행(개발) · F4 자유 카메라", style);
-            GUILayout.EndArea();
+            y += h + 8f;
+            if (draw)
+                GUI.Label(new Rect(x0 + pad, y, w - 2f * pad, 60f),
+                    "<b>Esc</b> 누르면 마우스가 풀려서 위 버튼으로 코스를 고를 수 있어요 (10번 넘는 코스도)" +
+                    "\nF8 다시 시작(새 씨앗) · F5 팀 전환 · F6 쉬운 길 열기(낙오자 구제)" + (SectionRelief.Given(section) ? " — <b>열림</b>" : "") +
+                    "\nPgUp / PgDn 앞뒤 코스 · R 체크포인트 · Backspace 처음 · F1 캐릭터 비행(개발) · F4 자유 카메라", style);
+            return y + 60f + pad - y0;
+        }
+
+        void OnGUI()
+        {
+            if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true, wordWrap = true };
+            if (buttonStyle == null) buttonStyle = new GUIStyle(GUI.skin.button) { font = RuntimePanels.KoreanFont, fontSize = 13, wordWrap = false };
+            float w = Mathf.Min(Screen.width - 24f, 640f);
+            float height = Pass(false, 12f, 12f, w);
+            panelRect = new Rect(12f, 12f, w, height);
+            GUI.Box(panelRect, GUIContent.none);
+            Pass(true, 12f, 12f, w);
+        }
+
+        // While the mouse is free and over the panel, its clicks are the panel's, not the camera's (which would lock the mouse again).
+        void LateUpdate()
+        {
+            var m = Input.mousePosition;
+            bool over = Cursor.lockState != CursorLockMode.Locked && panelRect.Contains(new Vector2(m.x, Screen.height - m.y));
+            if (over && !GameMenu.IsOpen) { GameSettings.PointerTaken = true; pointerMine = true; }
+            else if (pointerMine) { GameSettings.PointerTaken = false; pointerMine = false; }
         }
     }
 }

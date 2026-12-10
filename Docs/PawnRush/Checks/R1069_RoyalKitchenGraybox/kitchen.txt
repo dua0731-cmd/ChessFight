@@ -1,0 +1,96 @@
+R1069 royal kitchen checks (2026-12-10 17:55). Edit mode, not a play test: no pawn runs it.
+
+== The section checks (SectionValidator)
+      구간 왕궁 주방 (Mid_2-5_RoyalKitchen)
+      장애물 덮음 검사 0곳
+      백팀 길 280.5 m, 가장 넓은 틈 0.85 m
+      뜻한 틈 1곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+      체크포인트 10개, 부활 자리 60곳
+      오를 수 없는 면 351개
+      입구 (0.0, 0.0, 0.0) → 출구 (-30.0, 6.2, 112.0)
+PASS  E1 section checks: 0 errors
+PASS  E1 entry and exit: (0, 0, 0) -> (-30, 6.2, 112)
+PASS  E1 the kitchen's floor 10 m under the entry: kitchen at (0, -10, 0)
+
+== What is there
+PASS  E2 plate racks: 1 (expected 1)
+PASS  E2 pot drums: 5 (expected 5)
+PASS  E2 brushes (one a gap): 4 (expected 4)
+PASS  E2 pump handle: 1 (expected 1)
+PASS  E2 choppers' knives: 4 (expected 4)
+PASS  E2 carried boards: 2 (expected 2)
+PASS  E2 pans: 3 (expected 3)
+PASS  E2 loose roasts: 1 (expected 1)
+PASS  E2 checkpoints: 10 (expected 10)
+PASS  E2 progress path: 1 (expected 1)
+PASS  E3 the devices' parts: 6 handfuls, 5 spit racks
+PASS  E4 the floors that end a run (deep, pit, 2 pots, burners, 2 cooks' floor, smoke): the smoke 3 s, the pit 1.5 s: 8 - smoke 3 s, pit 1.5 s
+PASS  E5 the pump's ring is held with the grab button only (GrabOnlySurface): 1 grab-only colliders on the handle
+PASS  E6 the dresser's drops under the 4.1 m that knocks a pawn down: 3.3 m, 3.3 m, 3.4 m
+
+== Faces: held or not (a ray at each, every device where the clock has it)
+PASS  H1 the riser pipe from the lane: RK riser pipe (held) at (-33.3, 2, 60.6), normal y 0 - held
+PASS  N1 the worktable's front from the lane: RK worktable (its front not held) at (-30, 2.6, 61), normal y 0 - not held
+PASS  N2 the scullery's tiled screen: RK tiled screen at (-28, 2, 22), normal y 0 - not held
+PASS  N3 the stone sink: RK stone sinks (wet, not held) at (-34, 2, 22), normal y 0 - not held
+PASS  N4 the dresser's tier 1 from tier 2: RK dresser tier 1 at (-31, 7.7, 12), normal y 0 - not held
+PASS  N5 a drum's inside: RK pot drum 1 shell 16 at (-28.92, 1.5, 26.5), normal y 0.5 - not held
+PASS  N6 the spice shelf from the board lane: RK spice shelf at (-10, 5.5, 61.8), normal y 0 - not held
+PASS  N7 the leek bowls from the board lane: RK leek bowls' rims at (-13, 5.2, 64.4), normal y 0 - not held
+PASS  N8 the range's front from the ash pit: RK range (its front hot, not held) at (34, -2.5, 70), normal y 0 - not held
+PASS  N9 the burners' guard from the front strip: RK burners' guard at (38, 7.9, 62), normal y 0 - not held
+PASS  N10 a stock pot from over the hob: RK stock pot 1 7 at (40.2, 9.9, 60), normal y 0 - not held
+PASS  N11 the chimney breast from a mantel piece: RK chimney breast (sooty, not held) at (23, 12.8, 104), normal y 0 - not held
+PASS  N12 a roast's side: RK roast at (25.5, 11.6, 100.15), normal y 0.45 - not held
+PASS  N13 the pot stair's second step from the mantel's west end: RK pot stair step 2 at (-13.25, 12.6, 102), normal y 0 - not held
+PASS  N14 the worktable's south rail by the boards: RK worktable south rail (by the boards) at (24, 5, 61.3), normal y 0 - not held
+
+== Top-outs (where the climb over the face's top lands)
+PASS  T1 the riser pipe onto the worktable: lands on RK riser pipe (held) at y 4.4 (face RK riser pipe (held))
+
+== Floors (a ray down; some come and go)
+PASS  F1 row 1's gap 1 open: tier 1 under it: RK dresser tier 1 at y 10
+PASS  F2 row 1's gap 2 shut: the plates: RK rack 1 handful 2 at y 11.35
+PASS  F3 a drum's inside bottom: RK pot drum 1 shell 12 at y 0.4
+PASS  F4 the board lane on the worktable: RK worktable (its front not held) at y 4.4
+PASS  F5 board 1 on the table: RK board at y 4.7
+PASS  F6 the front strip: RK range (its front hot, not held) at y 7.4
+PASS  F7 a pan's bottom: RK pan bottom at y 7.5
+PASS  F8 the ash pit: RK ash pit floor at y -4
+PASS  F9 a roast's back: RK roast at y 12.1
+PASS  F10 a mantel piece: RK mantel piece 1 at y 11.8
+PASS  F11 the pot stair's top step: RK pot stair step 8 at y 16.2
+PASS  F12 the serving gallery: RK serving gallery at y 16.2
+PASS  F13 the servants' gallery: RK servants' gallery at y 10
+
+== Moves (the clock's functions at their marked times)
+PASS  M1 row 1's gap 1: open at 1 s, the wet plates held at 2.7 s, coming down at 3.1 s, shut at 3.5 s: 1 / 2 / 3 / 0
+PASS  M2 the drums: east at 1 s, the crank warning at 6 s, stopped at 6.6 s, west at 8 s: 1 / True / 0 / -1
+PASS  M3 brush 2 (first in the order): 2 m in at 0.6 s, parked away at 3 s: state 2 depth 2 / state 0 aside 6
+PASS  M4 the pump: the ring 2.1 m over the lane when low, short of the worktable's front at the top: low (-31, 2.1, 57.22), top (-31, 6.8, 60.2)
+PASS  M5 the pump's pull on a rider's hands (R1069: up in 2 s): sideways at most 0.8 g, up 0.44 g, down 0.88 g
+PASS  M6 the pump's throw lands on the board lane (a rider's feet 1.7 m under the ring): lands at z 63.4 after 0.71 s
+PASS  M7 knife 1: a stroke at 0.05 s, up at 0.3 s, the pause at 2.5 s; the strokes march west: x -20 then -20.6
+PASS  M8 board 1: on the table at 1 s, over the strip at 6.5 s (1.3 m up), tipping at 8.5 s: 0 / 3 at (36.17, 8.7, 63) / 5 tilt 22.5
+PASS  M9 the board's pull on its riders while carried (R1069: 1 m in 1 s, carried in 3.2 s; riders lift off at 1 g down): sideways at most 0.74 g, down 0.78 g, up 0.78 g
+PASS  M10 the boards clear the strip's rail and guard all round: the lowest a board goes over them: 0.3 m clear
+PASS  M11 the pans: pan 1 warns at 0.2 s and tosses at 0.8 s, still at 2 s; pan 3 next (1.8 s): 1 / 2 / 0 / 1
+PASS  M12 the loose roasts over 400 seeds: each rack about half front: 188, 209, 192, 214, 202 of 400 front
+      seed 1's loose roasts (east to west): back, back, front, back, back
+
+== Pictures (each at a clock time: where the shared clock puts every device)
+      picture rk_01_overview.png (clock 6.5 s)
+      picture rk_02_gallery_to_the_dresser.png (clock 1 s)
+      picture rk_03_plate_racks_wet_plates.png (clock 2.7 s)
+      picture rk_04_drum_tunnel.png (clock 0.6 s)
+      picture rk_05_drums_crank_warning.png (clock 6.1 s)
+      picture rk_06_pump_low.png (clock 4.1 s)
+      picture rk_07_pump_top.png (clock 2.2 s)
+      picture rk_08_worktable_choppers.png (clock 0.5 s)
+      picture rk_09_board_over_the_pit.png (clock 6.5 s)
+      picture rk_10_range_pans.png (clock 0.3 s)
+      picture rk_11_mantel_roasts.png (clock 10 s)
+      picture rk_12_mantel_from_above.png (clock 10 s)
+      picture rk_13_pot_stair_serving.png (clock 10 s)
+      picture rk_14_room_from_the_serving_gallery.png (clock 6.5 s)
+ALL PASS
