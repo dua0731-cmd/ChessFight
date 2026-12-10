@@ -5,8 +5,12 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // Act 2 of the royal wardrobe, the robe well (R968, design v0.2 7 beat 4): the hat-box island (CP4), the west landing
-    // (CP5) with its tongue and the key bridge, and the two robe rails that carry pawns up out of the well.
+    // The north part of the royal wardrobe (R968; R1055: the user's revision of 12-10 - the slide and the dress meet, then the
+    // rotating robe rails, then the gate): the merge floor (CP4), course 4 the robe rails with the hat-box island (CP5) under
+    // their hand-over, the west landing (CP6) and the gate.
+    //
+    // The merge floor runs on under both rails - no pit: whoever falls off a robe lands on it and tries again from rail 1.
+    // The island and the west landing stand on it, their sides never climbed: the robes are the only way up.
     //
     // A rail is a round bar that climbs as it turns (RoyalWardrobeRules.Hem); its eight hangers ride it, each a
     // WardrobeMover, and so does the robe under each hanger - a second mover, put away while its hanger is empty this
@@ -19,13 +23,13 @@ namespace ChessFight.PawnRush
     // There is no kick off a wall either (a jump on a wall is a lunge up it), so the hand-over between the rails is one of:
     // a hop from shelf to shelf where the rails meet (0.7 m between the two robes' faces, both going south); a jump off
     // the shelf with the grab held, onto the other robe's face; or letting go over the island and catching a robe from its
-    // floor.
+    // top.
     //
     // The brushes and the covers are WardrobeBrush boxes: whoever has a part inside lets go. The low brush stands at rail
     // 1's north point and takes the lowest Brush1Band of every robe; the travelling brush at rail 2's south point is a tall
     // head on a mover (Brush2Bottom) - down, it leaves only the shelf free, up, the foot of the robe; a cover on each rail's
     // way home takes robe and shelf. Their rollers, plates and columns are pictures - a pawn on a robe is kinematic and
-    // passes through solids anyway.
+    // passes through solids anyway. Each rail's hub stands on the floor (a solid: walkers go round it).
     public static partial class RoyalWardrobeBuilder
     {
         public static partial class Names
@@ -39,18 +43,22 @@ namespace ChessFight.PawnRush
             public const string RobeLining = "RW robe lining", Shelf = "RW hanger shelf";
             public static string Brush(int rail) => "RW brush " + rail;
             public static string Cover(int rail) => "RW robe cover " + rail;
+            public static string RailHub(int rail) => "RW robe rail " + rail + " hub";
         }
 
         const float RailBar = .18f, HubWide = 1.1f, ColumnWide = .3f, RollerThick = .5f, RollerGap = .12f, CoverPlate = .12f, LiningThick = .04f;
         const int RailSegments = 36;
+        // Where an empty hanger's robe waits: far under the hall, under the catch volume.
+        static readonly Vector3 Stowed = new Vector3(0f, -60f, 0f);
 
         static void Well(CourseBuilder b, WardrobeRound round)
         {
-            float ground = F(R.Ground);
-            Slab(b, Names.Island, F(R.MidX0), F(R.MidX1), F(R.MidZ0), F(R.MidZ1), F(R.MidY));
-            Slab(b, Names.WestLanding, F(R.WestX0), F(R.WestX1), F(R.WestZ0), F(R.WestZ1), ground);
-            Slab(b, Names.WestLanding + " tongue", F(R.WestX1), F(R.WestTongueX1), F(R.WestTongueZ0), F(R.WestZ1), ground);
-            Slab(b, "RW key bridge", F(R.KeyBridgeX0), F(R.KeyBridgeX1), F(R.WestZ1), F(R.KeyBridgeZ1), ground);
+            float ground = F(R.Ground), foot = ground - SlabDeep;
+            // The merge floor: the whole north part, under the rails.
+            Slab(b, Names.MergeFloor, F(R.HallWestX), F(R.NorthX1), F(R.NorthZ0), F(R.HallZ1), ground);
+            FloorNC(b, Names.Island, F(R.MidX0), F(R.MidX1), foot, F(R.MidY), F(R.MidZ0), F(R.MidZ1));
+            FloorNC(b, Names.WestLanding, F(R.WestX0), F(R.WestX1), foot, F(R.WestY), F(R.WestZ0), F(R.WestZ1));
+            FloorNC(b, Names.WestTongue, F(R.WestX1), F(R.WestTongueX1), foot, F(R.WestY), F(R.WestTongueZ0), F(R.WestTongueZ1));
             for (int rail = 1; rail <= 2; rail++)
             {
                 RailFrame(b, rail);
@@ -58,6 +66,18 @@ namespace ChessFight.PawnRush
                 Brush(b, rail);
                 Cover(b, rail);
             }
+            Gate(b);
+        }
+
+        // The gate in the north wall at the west landing's north end (the wall is the Shell's): a lamp over it, and the
+        // way on.
+        static void Gate(CourseBuilder b)
+        {
+            float gx = F(R.GateX), sill = F(R.ExitY), z = F(R.GateZ) - F(R.WallThick), tall = F(R.GateTall), half = F(R.GateWide) * .5f;
+            var gate = Root(b, Names.Gate, V(gx, sill, z));
+            Part(gate, "RW gate frame W", V(-half - .15f, tall * .5f, -.15f), V(.3f, tall, .3f), Solid.None);
+            Part(gate, "RW gate frame E", V(half + .15f, tall * .5f, -.15f), V(.3f, tall, .3f), Solid.None);
+            Lamp(gate, "Cue gate", V(0f, tall - .6f, -.4f), .6f, t => R.Cue.Go);
         }
 
         // ------------------------------------------------------------------ the rails and what rides them
@@ -66,7 +86,7 @@ namespace ChessFight.PawnRush
         static Vector3 RailBarAt(int rail, double degrees) =>
             V(F(R.RailPointX(rail, degrees)), F(R.Hem(rail, degrees) + R.RobeTall + R.RailRise), F(R.RailPointZ(degrees)));
 
-        // The bar, its hub standing in the well and four spokes: pictures.
+        // The bar and four spokes (pictures), and its hub standing on the floor.
         static void RailFrame(CourseBuilder b, int rail)
         {
             string name = "RW robe rail " + rail;
@@ -79,8 +99,8 @@ namespace ChessFight.PawnRush
                 YardKit.Box(frame, name + " bar", (p0 + p1) * .5f, V(RailBar, RailBar, d.magnitude + RailBar * .5f), Grey, Solid.None,
                             Quaternion.LookRotation(d.normalized, Vector3.up));
             }
-            float cx = F(R.RailX(rail)), cz = F(R.RailZ), foot = F(R.WellFloor);
-            YardKit.Cylinder(frame, name + " hub", V(cx, (foot + top + 1f) * .5f, cz), Vector3.up, HubWide, top + 1f - foot, Grey, Solid.None);
+            float cx = F(R.RailX(rail)), cz = F(R.RailZ), foot = F(R.Ground);
+            YardKit.Cylinder(b.parent, Names.RailHub(rail), V(cx, (foot + top + 1f) * .5f, cz), Vector3.up, HubWide, top + 1f - foot, Grey, Solid.NoClimb);
             for (int s = 0; s < 4; s++)
             {
                 Vector3 rim = RailBarAt(rail, 45.0 + 90.0 * s), hub = V(cx, rim.y, cz), d = rim - hub;
@@ -142,11 +162,11 @@ namespace ChessFight.PawnRush
             root.gameObject.AddComponent<WardrobeBrush>().Configure(rail, cover, Vector3.forward);
         }
 
-        // Two columns standing in the well, a little along the rail from `root`: one `outer` out from the robes' line, one
+        // Two columns standing on the floor, a little along the rail from `root`: one `outer` out from the robes' line, one
         // `inner` in from it.
         static void Columns(CourseBuilder b, Transform root, string name, float along, float outer, float inner, float top)
         {
-            float foot = F(R.WellFloor);
+            float foot = F(R.Ground);
             var frame = Root(b, name, V(root.localPosition.x, 0f, root.localPosition.z), root.localEulerAngles.y);
             YardKit.Cylinder(frame, name + " post", V(along, (foot + top) * .5f, outer), Vector3.up, ColumnWide, top - foot, Grey, Solid.None);
             YardKit.Cylinder(frame, name + " post", V(along, (foot + top) * .5f, -inner), Vector3.up, ColumnWide, top - foot, Grey, Solid.None);

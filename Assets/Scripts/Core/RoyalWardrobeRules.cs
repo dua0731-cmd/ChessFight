@@ -4,29 +4,28 @@ namespace ChessFight.Network
 {
     // The Royal Wardrobe (왕실 옷방): the grey box of level design draft v0.2 (R966,
     // Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md) for the late obstacle slot (slot 5's drafts, after the vault),
-    // built R967-R969 and laid out anew by the user's revision (R1027, read right in R1028): the shears first, and right
-    // after them the pearl necklace way - two strings of pearls under swinging pendulums, bouncing cushions between them -
-    // three quarters as long as the three silk spans that lay there, all on one straight line as far as the ironing board.
-    // The unrolling silk way is out of the map for now: its rules, builder and checks are in the commits R967 (13a38632)
-    // to R1027 (b0b8c1bc).
+    // built R967-R969, laid out anew in R1027-R1028 and restructured by the user's plan of 12-10 (R1055, design §27):
+    //   high road   the doorway -> ① into the wardrobe (three storeys of wardrobes, the first course) -> ② the pearl necklace
+    //               way (two widened ways of fixed pearls that shake when someone lands; the tailor's shears float between
+    //               them and, held open, carry pawns across to the other way) -> the clasp platform -> the slide -> the merge
+    //               -> ④ the turning robe rails -> the gate.
+    //   low road    a fall from the pearls (or the shears) lands on ③ the ironing floor: a giant dress spread on the floor,
+    //               crumpled in ridges, that four roaming irons press flat for a while; its west end opens onto the merge.
+    // Gone since R1055: the cutting table, the cushions, the shears' boss and post, the music box, the north landing and its
+    // stair, the mirror dais and the King's Door, and the robe well's pit (its rules, builders and checks are in the
+    // commits up to R1028, 455a1775).
     // The layout the builder places by, the timing of every machine and the queries the cues, validators and bots ask,
     // worked out from numbers alone so every PC moves the wardrobe alike from the shared obstacle clock and the Core tests
-    // check it without Unity. Since the grey box exists this file is the truth: the draft's script
-    // (ArtSource/PawnRush/RoyalWardrobe/wardrobe_layout.py) and its picture show the layout before R1027.
-    //   frame   the section frame: x across (east +), y up, +z the way on, metres. The hall stands about x = 0 (the terraces
-    //           and the King's Door), the entry is in its east half: (EntryX, 0, 0) in the middle of the 12 m threshold. Exit
-    //           (ExitX, ExitY, ExitZ) in the King's Door, exit yaw 0.
-    //   flow    one way, shaped like an S. Straight north along x = EntryX: the doorway; the tailor's shears, whose handles
-    //           and blades are the way (beat 1); the cutting table; two pearl necklaces under swinging pendulums, three
-    //           bouncing cushions between them (beat 2); the ironing board (beat 3). Then a silk slide turning west and down
-    //           into the robe well; two meshing robe rails that carry hanging pawns west and back up (beat 4); the Queen's
-    //           round music box (beat 5); the north landing and its stair; five wardrobe terraces, one true wardrobe of two
-    //           on each (beat 6, the catch-up beat); the mirror dais and the King's Door.
-    //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. What a round's seed changes (the empty
-    //           hangers, the song, the true wardrobes) comes from an integer hash of the seed and the part's own number -
-    //           still a function of the clock and the seed alone. Two things are not (StateDrivenMover): the wardrobes'
-    //           doors (the authority judges who climbed which) and a cushion's bounce (it throws whoever lands on it).
+    // check it without Unity. This file is the truth.
+    //   frame   the section frame: x across (east +), y up, +z the way on, metres. The entry is (EntryX, 0, 0) in the middle
+    //           of the 12 m threshold; the exit (ExitX, ExitY, ExitZ) in the gate, exit yaw 0. The hall is x -HallHalf ..
+    //           HallHalf as far as NorthZ0, and reaches west to HallWestX north of it (the robe rails and the west landing).
+    //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. What a round's seed changes (the true
+    //           wardrobes, the empty hangers) comes from an integer hash of the seed and the part's own number. Two things
+    //           are not functions of the clock (StateDrivenMover): the wardrobes' doors (the authority judges who climbs
+    //           which) and the pearls' shaking (the authority sees who lands where, PearlLanding).
     //   sides   -1 west, +1 east (SideWest, SideEast), as the vault's.
+    // The pearl way's shaking is RoyalWardrobeRules.Pearls.cs; the way, the checkpoints and the beats are .Route.cs.
     public static partial class RoyalWardrobeRules
     {
         public enum Cue { Off, Go, Warn, Stop }
@@ -35,63 +34,259 @@ namespace ChessFight.Network
 
         // ------------------------------------------------------------------ frame, the hall, the pawn
 
-        public const double Ground = 0, LowY = -SlideDrop, MidY = HemMid - IslandUnderHem, ExitX = 0, ExitY = TerraceY0 + TerraceRise * Storeys, ExitZ = 159,
-                            EntryX = 23, StartX = EntryX, StartZ = 3;
+        public const double Ground = 0, EntryX = 0, StartX = EntryX, StartZ = 3;
         public const double RunSpeed = 2.5, SprintSpeed = 3.6, ClimbSpeed = 1.2, BodyHalf = 0.3;
         // The pawn (RagdollPawn, read from the code on 2026-12-01): its hips stand PawnHips over its soles, the top of its head
         // PawnTall, and a jump lifts it JumpRise. A robe's hem passes IslandUnderHem over the hat-box island: over a standing
         // pawn's head, and low enough that a jump puts its chest on the robe.
         public const double PawnHips = 0.256, PawnTall = 1.02, PawnChest = PawnHips + 0.2, JumpRise = 0.87, IslandUnderHem = 1.1;
         // The longest leap a pawn makes on the level: a sprint jump and a dive as early as a dive counts as one (DiveEarliest
-        // after take-off: RagdollPawn's coyote time still counts the first 0.12 s as the floor), measured at its chest.
+        // after take-off: RagdollPawn's coyote time still counts the first 0.12 s as the floor), measured at its chest. And
+        // the plain sprint jump, at the hips.
         public const double DiveEarliest = 0.12;
         public static double LongestLeap => RoyalVaultRules.JumpDiveReach(0, SprintSpeed, DiveEarliest) + RoyalVaultRules.DiveChest;
-        // The hall: wardrobe towers TowerDeep deep inside both long walls, from the well's floor to ShellTop; the south wall
-        // beside the 12 m entry (about EntryX) under a lintel (the Late corridor's lid), the north wall beside the King's Door.
-        public const double HallX0 = -38, HallX1 = 38, HallZ1 = 160, TowerDeep = 3, WallThick = 0.6, ShellTop = 40, WellFloor = -20,
-                            EntryHalf = 6, EntryLintelY = 7.5, SouthWallZ1 = 0.6;
-        // A fall is ended by the 8 m rule (FallDistanceRespawn) from the ground tier and by this volume from the lower ones.
-        public const double KillY0 = -19, KillY1 = -15, CatchY0 = -60;
+        public static double SprintLeap => RoyalVaultRules.JumpReach(0, SprintSpeed);
+        // FallDistanceRespawn's maxDrop: a pawn whose hips fall this far under the last floor it stood on is sent back to its
+        // checkpoint. Every fall the way means (the pearls and the shears onto the dress) is shorter, so it lands.
+        public const double FallRespawn = 8;
+        // The hall: the south part (the doorway, the terraces, the dress under the pearl ways) HallHalf either side of the
+        // middle line as far as NorthZ0; north of it the hall reaches west to HallWestX (the robe rails, the west landing) and
+        // ends at HallZ1, the north wall with the gate. The south wall stands beside the 12 m entry under its lintel.
+        public const double HallHalf = 15, NorthZ0 = 56, HallWestX = -52, NorthX1 = 4, HallZ1 = 74, WallThick = 0.6, ShellTop = 30, EntryHalf = 6,
+                            EntryLintelY = 7.5;
+        // Nothing here falls far: the floors of the dress and of the merge lie under every way. A volume far below catches
+        // whatever gets through them.
+        public const double CatchY0 = -40, CatchY1 = -30;
         public const double RailTall = 1.2, RailThick = 0.3, SlabDeep = 1.0;
 
         // ------------------------------------------------------------------ the doorway
 
-        // Both about EntryX. The balcony's north edge is the "start" the shears' handles rest against.
-        public const double DoorwayHalf = 6, DoorwayZ1 = 5, BalconyHalf = 9, BalconyZ1 = 11;
+        public const double DoorwayHalf = 6, DoorwayZ1 = TerraceZ0;
 
-        // ------------------------------------------------------------------ beat 1, the tailor's shears
+        // ------------------------------------------------------------------ ① into the wardrobe (the first course)
 
-        // A pair of shears lies north along the way, its screw at (PivotX, PivotZ), and it is the way: the two finger rings
-        // rest against the balcony, the two blades' points against the cutting table. Shut, a pawn steps from the balcony onto
-        // a ring, runs up the shank, over the screw's boss and along a blade onto the table. Open (ShearOpen degrees an arm),
-        // the rings have swung away from the balcony and the points away from the table, both farther than the longest leap.
-        //   an arm   the blade on one side of the screw (north of it) and the shank and finger ring on the other side (south
-        //            of it), as a real pair's. The numbers below are the arm whose blade lies east, shut, in the screw's own
-        //            frame (x east, z north); the other arm is its mirror in x. Both turn about the screw, the east blade
-        //            east and the west blade west, and never cross each other.
+        // Storeys terraces TerraceRise high and TerraceDeep deep across the whole hall, the lowest gallery level with the doorway
+        // from TerraceZ0. Gallery k + 1 is the roof of storey k's wardrobes (WardrobeCount[k] of them, WardrobeWide, their
+        // middles at WardrobeX[k]): each is open to the gallery in front and WardrobeIn deep, a ladder LadderWide wide on its
+        // back wall, and over the ladder a roof door LadderWide by HatchDeep in the gallery above (RoofThick thick), so
+        // whoever climbs the ladder comes up onto the back of that gallery. TrueCount[k] of a storey's wardrobes are true (the
+        // round's seed chooses which, for the whole round). Whoever is JudgeAt up a ladder:
+        //   true    its roof door swings up (LidSeconds) and stays up while anyone is in the wardrobe or climbing out, and
+        //           HoldOpen after; then it swings shut - back as it was.
+        //   false   its hat boxes come down: whoever is in it lets go and is thrown out of the doorway at SpillPush, down for
+        //           SpillDown; the pile fills the wardrobe to its doorway, stays PileHold and goes back (PileReturn) - and
+        //           the wardrobe is as it was, still false.
+        // The top gallery (GalleryY(Storeys)) is where the pearl ways start: the view over the whole room.
+        public const double TerraceHalf = HallHalf, TerraceZ0 = 5, TerraceDeep = 3, TerraceRise = 2.4, TerraceY0 = Ground,
+                            WardrobeWide = 4.4, WardrobeIn = 2.1, HatchDeep = 1.0, RoofThick = 0.2, LadderWide = 2.4, LadderThick = 0.12,
+                            JudgeAt = 2.0, SpillPush = 3.0, SpillDown = 1.2;
+        public const int Storeys = 3;
+        public static readonly int[] WardrobeCount = { 4, 3, 2 }, TrueCount = { 2, 1, 1 };
+        public static readonly double[][] WardrobeX = { new[] { -10.5, -3.5, 3.5, 10.5 }, new[] { -7.0, 0.0, 7.0 }, new[] { -3.5, 3.5 } };
+        // A true roof door swings LidOpen degrees in LidSeconds (and shut again as fast). A false wardrobe's pile comes forward
+        // WardrobeIn in PileSeconds from PileDelay after (at SpillPush, the thrown pawns' own speed), stays PileHold and goes
+        // back in PileReturn: SpillCycle after the spill the wardrobe can be judged again.
+        public const double LidSeconds = 0.3, LidOpen = 100, HoldOpen = 1.5, PileDelay = 0.15, PileSeconds = WardrobeIn / SpillPush, PileHold = 2.0,
+                            PileReturn = 1.0, SpillCycle = PileDelay + PileSeconds + PileHold + PileReturn;
+        // A wardrobe's state, as the host sends it in one byte: its phase in the two high bits and the tenths of a second
+        // since that phase began in the six low ones (DoorTenthsCap: and longer). A false wardrobe is only ever at rest or
+        // spilled (DoorOpen).
+        public const int DoorRest = 0, DoorOpen = 1, DoorClosing = 2, DoorTenthsCap = 63;
+        // A rolling garment rack runs the front strip (RackStrip deep) of each gallery under a storey, from RackPocket short of
+        // one end to the other end and back. It strikes along its way at RackHit and lifts RackLift.
+        public const double RackCycle = 12.0, RackSpeed = 5.0, RackStrip = 1.0, RackPocket = 3.0, RackLong = 1.6, RackTall = 1.3, RackHit = 4.5,
+                            RackLift = 1.2;
+        const int SaltDoors = 701;
+
+        public static double GalleryY(int k) => TerraceY0 + TerraceRise * k;
+        public static double GalleryZ0(int k) => TerraceZ0 + TerraceDeep * k;
+        public static double GalleryZ1(int k) => TerraceZ0 + TerraceDeep * (k + 1);
+        // Where storey k's wardrobes open (their fronts' z).
+        public static double StoreyFrontZ(int storey) => GalleryZ1(storey);
+        // The top gallery, where the pearl ways start.
+        public const double TopY = TerraceY0 + TerraceRise * Storeys, TopZ0 = TerraceZ0 + TerraceDeep * Storeys, TopZ1 = TopZ0 + TerraceDeep;
+
+        // The wardrobes counted through the storeys, the lowest first, west to east: index <-> (storey, slot).
+        public static int WardrobeTotal
+        {
+            get
+            {
+                int n = 0;
+                foreach (int c in WardrobeCount) n += c;
+                return n;
+            }
+        }
+
+        public static int WardrobeIndex(int storey, int slot)
+        {
+            int n = 0;
+            for (int k = 0; k < storey; k++) n += WardrobeCount[k];
+            return n + slot;
+        }
+
+        public static int WardrobeStorey(int index)
+        {
+            for (int k = 0; k < Storeys; k++)
+            {
+                if (index < WardrobeCount[k]) return k;
+                index -= WardrobeCount[k];
+            }
+            return -1;
+        }
+
+        public static int WardrobeSlot(int index) => index - WardrobeIndex(WardrobeStorey(index), 0);
+
+        // A wardrobe's two sides (x, west then east).
+        public static double WardrobeX0(int storey, int slot) => WardrobeX[storey][slot] - WardrobeWide / 2;
+        public static double WardrobeX1(int storey, int slot) => WardrobeX[storey][slot] + WardrobeWide / 2;
+
+        // Whether wardrobe `slot` of a storey is true this round: the seed ranks the storey's wardrobes and the first
+        // TrueCount of them are.
+        public static bool TrueWardrobe(int storey, int slot, int seed)
+        {
+            uint own = Mix(seed, SaltDoors, storey * 16 + slot);
+            int rank = 0;
+            for (int other = 0; other < WardrobeCount[storey]; other++)
+            {
+                if (other == slot) continue;
+                uint theirs = Mix(seed, SaltDoors, storey * 16 + other);
+                if (theirs < own || (theirs == own && other < slot)) rank++;
+            }
+            return rank < TrueCount[storey];
+        }
+
+        // How far a true wardrobe's roof door stands open (0..1) `since` seconds into a phase; and the time into the open
+        // phase that gives a share (a door that opens again while it swings shut goes on from where it is).
+        public static double LidShare(int phase, double since)
+        {
+            if (phase == DoorOpen) return Math.Max(0.0, Math.Min(1.0, since / LidSeconds));
+            if (phase == DoorClosing) return Math.Max(0.0, Math.Min(1.0, 1 - since / LidSeconds));
+            return 0;
+        }
+
+        public static double LidReopenSince(double share) => Math.Max(0.0, Math.Min(1.0, share)) * LidSeconds;
+
+        // How far a false wardrobe's pile has come forward (0..1, 1: to the doorway) `since` seconds after its spill.
+        public static double PileShare(double since)
+        {
+            if (since < PileDelay) return 0;
+            double s = since - PileDelay;
+            if (s < PileSeconds) return s / PileSeconds;
+            s -= PileSeconds;
+            if (s < PileHold) return 1;
+            s -= PileHold;
+            return s < PileReturn ? 1 - s / PileReturn : 0;
+        }
+
+        public static int DoorCode(int phase, double since) =>
+            phase <= DoorRest ? 0 : ((phase & 3) << 6) | (int)Math.Min(DoorTenthsCap, Math.Max(0.0, Math.Floor(since * 10)));
+        public static int DoorPhase(int code) => (code >> 6) & 3;
+        public static double DoorSince(int code) => (code & DoorTenthsCap) / 10.0;
+
+        // Where a gallery's rack is: on the even galleries it leaves the west end a pocket, on the odd ones the east end.
+        public static double RackX(int gallery, double t)
+        {
+            double from = -(TerraceHalf - RackPocket), run = TerraceHalf - 1 - from, leg = run / RackSpeed, dwell = RackCycle / 2 - leg;
+            double tau = Wrap(t + 2.3 * gallery, RackCycle);
+            double u = tau < leg ? tau / leg : tau < leg + dwell ? 1 : tau < 2 * leg + dwell ? 1 - (tau - leg - dwell) / leg : 0;
+            return (gallery % 2 == 0 ? 1 : -1) * (from + run * u);
+        }
+
+        // ------------------------------------------------------------------ ② the pearl necklace way
+
+        // Two ways of pearls run north from the top gallery's edge (NeckZ0) to the clasp platform (NeckZ1), one either side of
+        // the middle line, level with the gallery (WayY). A way is two strings side by side - the inner one InnerX from the
+        // middle line, the outer one StrandGap farther out - so it is about three pearls wide and a pawn in front can be
+        // passed. The pearls are fixed on their strings: PearlDiameter across with their tops cut flat PearlFlat across,
+        // PearlPitch apart along a string, in runs (PearlRuns) with RunGap of nothing between one run's last flat and the
+        // next run's first - the same on both strings and both ways, so the gaps are rows to jump. A pearl that someone lands
+        // on shakes, and the shake runs along the strings (Pearls.cs).
+        public const double WayY = TopY, NeckZ0 = TopZ1, NeckZ1 = 50.1, PearlLip = 0.05, InnerX = 9.6, StrandGap = 1.3, PearlDiameter = 1.6,
+                            PearlFlat = 1.0, PearlPitch = 1.05, RunGap = 1.2;
+        public static readonly int[] PearlRuns = { 5, 7, 4, 3, 5, 2 };
+        public static readonly double[] PearlZs = PearlMiddles();
+        public static int PearlsPerStrand => PearlZs.Length;
+
+        static double[] PearlMiddles()
+        {
+            int n = 0;
+            foreach (int r in PearlRuns) n += r;
+            var z = new double[n];
+            double edge = NeckZ0 + PearlLip;
+            int i = 0;
+            foreach (int r in PearlRuns)
+            {
+                for (int k = 0; k < r; k++) z[i++] = edge + PearlFlat / 2 + k * PearlPitch;
+                edge += (r - 1) * PearlPitch + PearlFlat + RunGap;
+            }
+            return z;
+        }
+
+        // 0 the west way, 1 the east one; strand 0 the inner string, 1 the outer one.
+        public static int WaySide(int way) => way == 0 ? SideWest : SideEast;
+        public static double StrandX(int way, int strand) => WaySide(way) * (InnerX + strand * StrandGap);
+        // The pearl ways' inner edge (the inner flats' edge, from the middle line) and their outer reach (the outer pearls'
+        // sides), the way's middle; and how far over a pearl's middle its flat lies.
+        public const double WayEdge = InnerX - PearlFlat / 2, WayOuter = InnerX + StrandGap + PearlDiameter / 2, WayMiddle = InnerX + StrandGap / 2;
+        public static double PearlFlatRise => Math.Sqrt(PearlDiameter * PearlDiameter - PearlFlat * PearlFlat) / 2;
+        // The run a pearl is in, and whether a gap lies right before it.
+        public static int PearlRun(int pearl)
+        {
+            for (int r = 0; r < PearlRuns.Length; r++)
+            {
+                if (pearl < PearlRuns[r]) return r;
+                pearl -= PearlRuns[r];
+            }
+            return -1;
+        }
+
+        public static bool PearlAfterGap(int pearl) => pearl > 0 && PearlZs[pearl] - PearlZs[pearl - 1] > PearlPitch + 1e-6;
+
+        // The pearl a point is over, or -1: within the flat's reach of a pearl's middle along the way and across it.
+        public static int PearlNear(double z, double reach)
+        {
+            for (int j = 0; j < PearlZs.Length; j++)
+                if (Math.Abs(z - PearlZs[j]) <= reach) return j;
+            return -1;
+        }
+
+        // ------------------------------------------------------------------ the tailor's shears
+
+        // A pair of shears floats between the two pearl ways, along the way, its screw at (PivotX, PivotZ): nothing holds
+        // it up (the user, 12-10: "그냥 가위가 공중에 떠있는 상태로 만들어줘"). Shut, it lies along the middle line farther from
+        // either way than the longest leap: nobody gets on or off. It opens ShearOpen degrees an arm - just far enough that
+        // its finger ring comes a jump from one way and its blade's point a jump from the other - and is held open while a
+        // pawn runs an arm from ring to point, onto the other way: the way round whoever blocks a pearl way. Whoever is still
+        // on it when it shuts rides it shut and gets off at the next opening.
+        //   an arm   the blade on one side of the screw (north of it), a cross piece through the screw, and the shank and
+        //            finger ring on the other side (south of it), as a real pair's. The numbers below are the arm whose blade
+        //            lies east, shut, in the screw's own frame (x east, z north); the other arm is its mirror in x. The east
+        //            blade's arm lies on top (ShearTop), the other ShearStack under it, so the two cross at the screw as a
+        //            pair's blades do. Opening, the east blade turns east and its ring west: held open, that arm runs from a
+        //            ring by the west way (south) to a point by the east way (north), and the other arm the other way round -
+        //            both crossings go on along the way.
         //   blade    from ArmFrom to BladeLength north of the screw, its inner edge BladeSeam / 2 from the seam, its outer
         //            edge BladeRoot from the seam at ArmFrom and BladeTip at the point.
+        //   cross    from the blade's root corners to the shank's: the piece the screw passes through.
         //   shank    from ArmFrom south of the screw, ShankWide wide there, widening to ShankFlare at ShankTo on its outer
         //            edge and running to ShankPoint on its inner one: it reaches into the ring and stops short of the hole.
         //   ring     an oval ring about (-RingAside, -RingAlong), RingHalfWide by RingHalfLong outside and HoleHalfWide by
         //            HoleHalfLong inside (the finger hole is a hole: no floor), built of RingSegments parts. The two rings
         //            lie HandleSlit apart when shut.
-        //   boss     a fixed round plate BossRadius about the screw, BossProud over the arms: the one place of the shears
-        //            that never moves, and what joins an arm's shank to its blade for a pawn.
-        // ShearGap: what lies between the shut shears and the floors at both ends. HandleReach: how far south of the screw
-        // the rings end (RingAlong + RingHalfLong).
-        public const double PivotX = EntryX, PivotZ = 22, ShearGap = 0.15, HandleReach = 10.85, BossRadius = 3.8, BossProud = 0.02,
+        public const double PivotX = 0, PivotZ = 33.5, ShearTop = WayY, ShearStack = 0.03,
                             ArmFrom = 3.2, BladeLength = 12.4, BladeRoot = 1.95, BladeTip = 1.3, BladeThick = 0.5, BladeSeam = 0.06;
         public const double HandleSlit = 0.1, ShankWide = 1.5, ShankFlare = 2.7, ShankTo = 6.3, ShankPoint = 7.6,
                             RingAside = 1.75, RingAlong = 8.15, RingHalfWide = 1.7, RingHalfLong = 2.7, HoleHalfWide = 0.6, HoleHalfLong = 1.3;
         public const int RingSegments = 16;
         public static readonly double[] BladeOutlineX = { BladeSeam / 2, BladeRoot, BladeTip, BladeSeam / 2 },
                                         BladeOutlineZ = { ArmFrom, ArmFrom, BladeLength, BladeLength },
+                                        CrossOutlineX = { BladeSeam / 2, BladeRoot, -HandleSlit / 2, -HandleSlit / 2 - ShankWide },
+                                        CrossOutlineZ = { ArmFrom, ArmFrom, -ArmFrom, -ArmFrom },
                                         ShankOutlineX = { -HandleSlit / 2, -HandleSlit / 2 - ShankWide, -HandleSlit / 2 - ShankFlare, -HandleSlit / 2 },
                                         ShankOutlineZ = { -ArmFrom, -ArmFrom, -ShankTo, -ShankPoint };
-        // A cycle: shut, opening (eased), held open, closing (eased; the snip). Shut long enough to run from the balcony to
-        // the boss, and from the boss to the table: nobody crosses the whole pair in one shut time, the boss is the wait.
-        public const double ShearOpen = 60, ShearShut = 3.6, ShearOpening = 3.0, ShearHeld = 1.0, ShearClosing = 2.4,
+        // A cycle: shut, opening (eased), held open, closing (eased; the snip). Held long enough to sprint an arm from ring
+        // to point with a jump at each end.
+        public const double ShearOpen = 30, ShearShut = 3.0, ShearOpening = 2.5, ShearHeld = 7.0, ShearClosing = 2.5,
                             ShearCycle = ShearShut + ShearOpening + ShearHeld + ShearClosing, ShearCue = 1.0;
 
         // Degrees each arm stands open.
@@ -106,16 +301,20 @@ namespace ChessFight.Network
             return ShearOpen * (1 - Smooth((tau - ShearHeld) / ShearClosing));
         }
 
-        // Whether the shears are shut enough to walk from floor to floor (under half a degree).
-        public static bool ShearShutAt(double t) => ShearAngle(t) < 0.5;
-
-        // The four lamps at both ends: Go while the shears lie shut, Warn in the last ShearCue of that, Stop while they are open
-        // or move.
-        public static Cue ShearCueAt(double t)
+        // Whether the shears are held open.
+        public static bool ShearHeldAt(double t)
         {
             double tau = Wrap(t, ShearCycle);
-            if (tau < ShearShut - ShearCue) return Cue.Go;
-            return tau < ShearShut ? Cue.Warn : Cue.Stop;
+            return tau >= ShearShut + ShearOpening && tau < ShearShut + ShearOpening + ShearHeld;
+        }
+
+        // The lamps by both ways' crossings: Go while the shears are held open, Warn in the last ShearCue of that, Stop while
+        // they are shut or move.
+        public static Cue ShearCueAt(double t)
+        {
+            double tau = Wrap(t, ShearCycle), held = ShearShut + ShearOpening;
+            if (tau < held || tau >= held + ShearHeld) return Cue.Stop;
+            return tau < held + ShearHeld - ShearCue ? Cue.Go : Cue.Warn;
         }
 
         // Where a point of an arm is when the shears stand `angle` degrees open: (x, z) as the arm whose blade lies east has
@@ -138,182 +337,144 @@ namespace ChessFight.Network
         public static double RingZ(double degrees, bool outer) =>
             -RingAlong + (outer ? RingHalfLong : HoleHalfLong) * Math.Sin(degrees * Math.PI / 180.0);
 
-        // How much pit lies along the way between the blades' points and the table, and between the balcony and the rings,
-        // when the shears stand `angle` degrees open: ShearGap when shut.
-        public static double ShearTipGap(double angle)
+        // How far from the middle line an arm reaches at `angle`: on its ring's side (the outer line of the ring) and on its
+        // blade's side (the blade's outline), and the pit that leaves to the pearl ways' inner edge. Shut, more than the
+        // longest leap; held open, a jump.
+        public static double RingReach(double angle)
+        {
+            double a = angle * Math.PI / 180.0, wide = RingHalfWide * Math.Cos(a), along = RingHalfLong * Math.Sin(a);
+            return RingAside * Math.Cos(a) + RingAlong * Math.Sin(a) + Math.Sqrt(wide * wide + along * along);
+        }
+
+        public static double TipReach(double angle)
+        {
+            double best = double.MinValue;
+            for (int i = 0; i < BladeOutlineX.Length; i++) best = Math.Max(best, ArmX(SideEast, BladeOutlineX[i], BladeOutlineZ[i], angle) - PivotX);
+            return best;
+        }
+
+        public static double RingGap(double angle) => WayEdge - RingReach(angle);
+        public static double TipGap(double angle) => WayEdge - TipReach(angle);
+        public static double ShearGap(double angle) => Math.Min(RingGap(angle), TipGap(angle));
+
+        // Where round its ring's outer line (degrees, as RingX has them) an arm's ring reaches farthest from the middle line
+        // when the shears stand `angle` open.
+        public static double RingFarDegrees(double angle)
         {
             double a = angle * Math.PI / 180.0;
-            return BladeLength + ShearGap - (BladeLength * Math.Cos(a) - BladeSeam / 2 * Math.Sin(a));
+            return 180 + Math.Atan2(RingHalfLong * Math.Sin(a), RingHalfWide * Math.Cos(a)) * 180.0 / Math.PI;
         }
 
-        public static double ShearHandleGap(double angle)
-        {
-            double a = angle * Math.PI / 180.0, wide = RingHalfWide * Math.Sin(a), along = RingHalfLong * Math.Cos(a);
-            return HandleReach + ShearGap + RingAside * Math.Sin(a) - RingAlong * Math.Cos(a) - Math.Sqrt(wide * wide + along * along);
-        }
+        // Where along the way the ring's farthest point and the blade's point stand when the shears are held open: the two
+        // crossings on each way, a ring (of the arm whose blade lies across) and a point.
+        public static double RingCrossZ => ArmZ(RingX(RingFarDegrees(ShearOpen), true), RingZ(RingFarDegrees(ShearOpen), true), ShearOpen);
+        public static double TipCrossZ => ArmZ(BladeTip, BladeLength, ShearOpen);
 
-        // ------------------------------------------------------------------ the cutting table
+        // ------------------------------------------------------------------ the pendulums
 
-        // The far side of the shears, and where the pearl necklaces start: a plain table TableHalf either side of the way,
-        // TableZ0 = PivotZ + BladeLength + ShearGap.
-        public const double TableX = EntryX, TableHalf = 5.5, TableX0 = TableX - TableHalf, TableX1 = TableX + TableHalf, TableZ0 = 34.55, TableZ1 = 44.4;
-
-        // ------------------------------------------------------------------ beat 2, the pearl necklaces
-
-        // Two strings of pearls straight north from the cutting table's edge to the ironing board's south rest: NeckOffset
-        // either side of the line (NeckFromX, NeckFromZ) -> (NeckToX, NeckToZ), bowed NeckBow apart in the middle and sagging
-        // NeckSag (NeckRise from end to end: nothing, both floors are the ground tier). The line is 23.6 m long: three
-        // quarters of the three silk spans (10.6 + 9.8 + 11.1 m) the first layout had - the user's revision. Pearls
-        // PearlDiameter across with tops cut flat PearlFlat across, PearlPitch apart in a cluster. Between the strings, on
-        // the line itself, stand the cushions; over each string swing the pendulums.
-        public const double NeckFromX = TableX, NeckFromZ = TableZ1, NeckToX = NeckFromX, NeckToZ = BoardZ0, NeckOffset = 4.2, NeckBow = 0.8, NeckRise = 0,
-                            NeckSag = 0.5, PearlDiameter = 1.6, PearlFlat = 1.0, PearlPitch = 1.05, NeckSway = 0.7;
-        // West: clusters of three flowing toward the pawn. East: clusters of two flowing the pawn's way.
-        public static readonly int[] ClusterPearls = { 3, 2 };
-        public static readonly double[] ClusterGap = { 1.3, 2.2 }, NeckFlow = { -1.0, 1.6 }, NeckSwayPeriod = { 5.6, 6.4 };
-
-        public static double NeckLength
-        {
-            get
-            {
-                double dx = NeckToX - NeckFromX, dz = NeckToZ - NeckFromZ;
-                return Math.Sqrt(dx * dx + dz * dz);
-            }
-        }
-
-        // The line's yaw (degrees from +z toward +x), and the point `along` it and `aside` to its east (its right).
-        public static double NeckYaw => Math.Atan2(NeckToX - NeckFromX, NeckToZ - NeckFromZ) * 180.0 / Math.PI;
-        public static double NeckPointX(double along, double aside) =>
-            NeckFromX + (NeckToX - NeckFromX) * along / NeckLength + (NeckToZ - NeckFromZ) / NeckLength * aside;
-        public static double NeckPointZ(double along, double aside) =>
-            NeckFromZ + (NeckToZ - NeckFromZ) * along / NeckLength - (NeckToX - NeckFromX) / NeckLength * aside;
-
-        // 0 the west string, 1 the east one.
-        public static double ClusterFoot(int neck) => (ClusterPearls[neck] - 1) * PearlPitch + PearlFlat;
-        public static double ClusterPitch(int neck) => ClusterFoot(neck) + ClusterGap[neck];
-        // Where the first cluster's near end is at `t`, metres along the string (others follow every ClusterPitch).
-        public static double ClusterOffset(int neck, double t) => Wrap(NeckFlow[neck] * t, ClusterPitch(neck));
-        public static double NeckHeight(double u) => NeckRise * u - 4 * NeckSag * u * (1 - u);
-
-        // The pearls ride an endless loop of ClusterCount clusters; a pearl is on its string while its middle is between
-        // NeckOn and NeckOff metres along it (PearlEdge clear of the table's edge at one end and of the board's rest at the
-        // other: the maids thread them on and take them off there). The rest of the loop it is put away.
-        public const int ClusterCount = 6;
-        public const double PearlEdge = 0.9;
-        public static readonly double[] NeckOn = { PearlEdge, PearlEdge },
-                                        NeckOff = { NeckToZ - NeckFromZ - PearlEdge, NeckToZ - NeckFromZ - PearlEdge };
-
-        public static double NeckLoop(int neck) => ClusterCount * ClusterPitch(neck);
-        // The middle of pearl `pearl` of cluster `cluster` at `t`, metres along the loop (0 .. NeckLoop).
-        public static double PearlAlong(int neck, int cluster, int pearl, double t) =>
-            Wrap(NeckFlow[neck] * t + cluster * ClusterPitch(neck) + PearlFlat / 2 + pearl * PearlPitch, NeckLoop(neck));
-        public static bool PearlOn(int neck, double along) => along >= NeckOn[neck] && along <= NeckOff[neck];
-        // How far a string's mean line hangs to the east of the middle line at `along` (the west one is negative): its side
-        // of the line, bowed apart in the middle.
-        public static double NeckMean(int neck, double along) =>
-            (neck == 0 ? -1 : 1) * (NeckOffset + NeckBow * Math.Sin(Math.PI * Math.Max(0.0, Math.Min(1.0, along / NeckLength))));
-        // The same with the string's sway at `t`.
-        public static double NeckAside(int neck, double along, double t)
-        {
-            double bow = Math.Sin(Math.PI * Math.Max(0.0, Math.Min(1.0, along / NeckLength)));
-            return NeckMean(neck, along) + NeckSway * bow * Math.Sin(2 * Math.PI * (t / NeckSwayPeriod[neck] % 1.0));
-        }
-        // Where the flat top of a pearl `along` its string is at `t`.
-        public static double PearlX(int neck, double along, double t) => NeckPointX(along, NeckAside(neck, along, t));
-        public static double PearlZ(int neck, double along, double t) => NeckPointZ(along, NeckAside(neck, along, t));
-        public static double PearlTop(double along) => NeckHeight(along / NeckLength);
-        // The flat lies this far over a pearl's middle.
-        public static double PearlFlatRise => Math.Sqrt(PearlDiameter * PearlDiameter - PearlFlat * PearlFlat) / 2;
-
-        // The cushions: CushionCount square cushions CushionSide across on the middle line between the strings, their tops
-        // CushionLift over the floors. The first lies CushionFirstGap of pit past the cutting table (more than a running
-        // jump: a sprint jump gets on), the others one CushionHop after another, and the board's rest is a hop past the last
-        // one (the throw comes down CushionLandIn onto it): the row spans the pit. A cushion throws whoever lands on it,
-        // CushionUp up, and across by how the pawn steers as it lands:
-        //   not at all        straight up - it bounces on the spot, and may wait there for the pendulums to open.
-        //   toward the next   within CushionAim degrees of the way to the next stop (the next cushion; past the last one,
-        //                     the board's rest): onto the middle of that stop, wherever on the cushion it landed.
-        //   another way       that way, at CushionCarry.
-        // A thrown pawn flies a set arc under LaunchGravity (RagdollPawn.Launch: no steering in the air): CushionAir long
-        // from one cushion to the next (CushionAirTo: onto a top that much higher), CushionHop far - at CushionOnSpeed.
-        // No function of the clock (a StateDrivenMover: whoever lands is thrown, and not again for CushionRethrow).
-        public const int CushionCount = 3;
-        public const double CushionSide = 2.6, CushionThick = 0.6, CushionLift = 0.25, CushionFirstGap = 1.8, CushionLandIn = 1.1, CushionCarry = 4.2,
-                            CushionUp = 6.5, LaunchGravity = RoyalVaultRules.Gravity, CushionRethrow = 0.5, CushionAim = 40;
-
-        // How long a throw flies before it comes down on a top `rise` over the cushion's own (under it: negative).
-        public static double CushionAirTo(double rise) => (CushionUp + Math.Sqrt(CushionUp * CushionUp - 2 * LaunchGravity * rise)) / LaunchGravity;
-        public static double CushionAir => CushionAirTo(0);
-        // How far apart the stops of the row lie, and how fast a throw from one cushion on to the next goes across.
-        public static double CushionHop => (NeckLength + CushionLandIn - CushionFirstGap - CushionSide / 2) / CushionCount;
-        public static double CushionOnSpeed => CushionHop / CushionAir;
-        // The stop after cushion i: its middle, metres along the middle line (the next cushion's; past the last one a hop
-        // on, on the board's rest), and its top.
-        public static double CushionNextAlong(int i) => CushionAlong(i) + CushionHop;
-        public static double CushionNextTop(int i) => i + 1 < CushionCount ? CushionTop(i + 1) : Ground;
-        // How high a thrown pawn's soles get over the cushion that threw it.
-        public static double CushionApex => CushionUp * CushionUp / (2 * LaunchGravity);
-        // A cushion's middle, metres along the middle line (which starts at the table's edge), and where that is; its top.
-        public static double CushionAlong(int i) => CushionFirstGap + CushionSide / 2 + i * CushionHop;
-        public static double CushionX(int i) => NeckPointX(CushionAlong(i), 0);
-        public static double CushionZ(int i) => NeckPointZ(CushionAlong(i), 0);
-        public static double CushionTop(int i) => Ground + CushionLift;
-
-        // The pendulums: PendulumCount over each string, one over the middle of every hop of the cushions' row (cushion to
-        // cushion, and the last cushion to the board's rest), so they swing across the string and, at the inner end of their
-        // swing, through the cushions' way. A bob PendulumDisc across and PendulumThick thick hangs PendulumChain under a
-        // pivot that stands over the string's mean line; it swings PendulumSwing either side (as a pendulum does: the angle
-        // a sine of the clock), and at the bottom of its swing its rim passes PendulumClear over the pearls' tops. The two
-        // of a pair (west and east string) swing as mirrors, so both come in over the middle line at once and shut the
-        // cushions' way like a gate; they pass each other there, the west one PendulumPlane before the middle of the hop
-        // and the east one PendulumPlane past it. A hit throws along the bob's way at PendulumHit and up at PendulumLift.
+        // PendulumCount over each pearl way, a pair to a beam hung from the roof, the two of a pair mirrors. A bob
+        // PendulumDisc across and PendulumThick thick hangs PendulumChain under a pivot PendulumAside from the middle line (a
+        // little outward of the way's middle); it swings PendulumSwing either side, inward over the way and out past its
+        // outer edge, never as far in as the open shears. At the bottom of its swing its rim passes PendulumClear over the
+        // pearls. A hit throws along the bob's way at PendulumHit and up at PendulumLift.
         public const int PendulumCount = 3;
-        public const double PendulumChain = 14, PendulumSwing = 4.2, PendulumDisc = 2.6, PendulumThick = 0.6, PendulumClear = 0.3,
-                            PendulumPlane = 0.4, PendulumHit = 4.5, PendulumLift = 1.5;
-        // Seconds a swing there and back, and where in it a pendulum is at clock 0 (turns).
-        public static readonly double[] PendulumPeriod = { 4.2, 4.8, 4.5 }, PendulumPhase = { 0, 0.35, 0.7 };
+        public const double PendulumChain = 14, PendulumSwing = 2.4, PendulumDisc = 2.6, PendulumThick = 0.6, PendulumClear = 0.3,
+                            PendulumAside = 10.75, PendulumHit = 4.5, PendulumLift = 1.5;
+        // Where along the way each pair hangs (clear of the shears' crossings), seconds a swing there and back, and where in
+        // it a pendulum is at clock 0 (turns).
+        public static readonly double[] PendulumZ = { 20.2, 33.0, 39.4 }, PendulumPeriod = { 4.2, 4.8, 4.5 }, PendulumPhase = { 0, 0.35, 0.7 };
 
         public static double PendulumAmplitude => Math.Asin(PendulumSwing / PendulumChain) * 180.0 / Math.PI;
-        // Where pendulum i of a string hangs, metres along the middle line (0 the west string, 1 the east one).
-        public static double PendulumAlong(int neck, int i) => CushionAlong(i) + CushionHop / 2 + (neck == 0 ? -1 : 1) * PendulumPlane;
-        // Degrees from straight down; positive is toward the middle line, on both strings.
+        // Degrees from straight down; positive is inward (toward the middle line), on both ways.
         public static double PendulumAngle(int i, double t) =>
             PendulumAmplitude * Math.Sin(2 * Math.PI * (t / PendulumPeriod[i] % 1.0 + PendulumPhase[i]));
-        // The pivot: over the string's mean line, high enough that the bob's rim clears the pearls.
-        public static double PendulumPivotAside(int neck, int i) => NeckMean(neck, PendulumAlong(neck, i));
-        public static double PendulumPivotX(int neck, int i) => NeckPointX(PendulumAlong(neck, i), PendulumPivotAside(neck, i));
-        public static double PendulumPivotZ(int neck, int i) => NeckPointZ(PendulumAlong(neck, i), PendulumPivotAside(neck, i));
-        public static double PendulumPivotY(int neck, int i) => PearlTop(PendulumAlong(neck, i)) + PendulumClear + PendulumDisc / 2 + PendulumChain;
-        // The bob's middle at `t`: how far east of the middle line, and how high.
-        public static double PendulumBobAside(int neck, int i, double t) =>
-            PendulumPivotAside(neck, i) + (neck == 0 ? 1 : -1) * PendulumChain * Math.Sin(PendulumAngle(i, t) * Math.PI / 180.0);
-        public static double PendulumBobY(int neck, int i, double t) =>
-            PendulumPivotY(neck, i) - PendulumChain * Math.Cos(PendulumAngle(i, t) * Math.PI / 180.0);
+        public static double PendulumPivotX(int way, int i) => WaySide(way) * PendulumAside;
+        public static double PendulumPivotY(int i) => WayY + PendulumClear + PendulumDisc / 2 + PendulumChain;
+        public static double PendulumPivotZ(int i) => PendulumZ[i];
+        // The bob's middle at `t`.
+        public static double PendulumBobX(int way, int i, double t) =>
+            WaySide(way) * (PendulumAside - PendulumChain * Math.Sin(PendulumAngle(i, t) * Math.PI / 180.0));
+        public static double PendulumBobY(int i, double t) => PendulumPivotY(i) - PendulumChain * Math.Cos(PendulumAngle(i, t) * Math.PI / 180.0);
 
-        // ------------------------------------------------------------------ beat 3, the ironing board
+        // ------------------------------------------------------------------ the clasp platform and the slide
 
-        // The south rest (ShoulderHalf either side of the way: both pearl strings and the cushions' row end on it) and the
-        // board, both on the ground tier, no rails.
-        public const double BoardZ0 = 68, BoardZ1 = 86, BoardHalf = 4.5, ShoulderHalf = 7, ShoulderZ1 = 70.5;
-        // Two irons: a sole IronWide by IronLong, IronTall high. Each slides between IronZ0 and IronZ1 (its middle) in
-        // IronSlide[i] (eased), dwells IronDwell[i] at either end, IronLag[i] late, and sways across the board about IronX[i].
-        public const double IronWide = 2.6, IronLong = 4.0, IronTall = 2.2, IronZ0 = 73.5, IronZ1 = 79.5, IronSway = 0.9;
-        public static readonly double[] IronSlide = { 1.3, 1.1 }, IronDwell = { 0.9, 1.4 }, IronLag = { 0, 1.7 }, IronX = { 20.8, 25.2 },
-                                        IronSwayPeriod = { 6.6, 7.8 }, IronSwayPhase = { 0, 1.9 };
-        // A hit throws along the iron's way and up. A stopped iron puffs a ring of steam SteamDelay after it stops, for
-        // SteamLong: bodies within SteamRadius of its middle are pushed away at SteamPush. Its lid whistles IronCue before it
-        // leaves.
+        // Both pearl ways end on the clasp platform; the slide leaves from the middle of its north edge (as far from either
+        // way's end) and turns west and down to the merge: an arc about (SlideCX, SlideCZ), SlideRadius to its middle line,
+        // SlideWide wide, from plan angle 0 (the platform's edge, heading north) to 90 degrees (heading west onto the merge
+        // floor), dropping SlideDrop evenly, banked SlideBank degrees inward with a lip SlideLip high on its outer edge.
+        // Steeper than a pawn walks: it slides, and it is the fastest way down. Three button bumpers stand on it. The bank
+        // eases in over the first SlideBankIn degrees of the turn and out over the last SlideBankOut; the slide is built of
+        // SlideSegments parts. Its foot lies north of the dress's way off, so nobody slides onto whoever comes off the dress.
+        public const double ClaspZ0 = NeckZ1, ClaspZ1 = 54.1, ClaspHalf = 12.5, ClaspY = WayY;
+        public const double SlideCX = -10, SlideCZ = ClaspZ1, SlideRadius = 10, SlideWide = 5, SlideDrop = WayY - Ground, SlideBank = 8, SlideLip = 0.6;
+        public const double SlideBankIn = 15, SlideBankOut = 22.5;
+        public const int SlideSegments = 24;
+        public static readonly double[] ButtonRadius = { 8.9, 11.0, 8.9 }, ButtonAngle = { 26, 50, 73 };
+        public const double ButtonDiameter = 1.5, ButtonTall = 0.9;
+        // The slide's foot: where its middle line meets the merge floor.
+        public const double SlideFootX = SlideCX, SlideFootZ = SlideCZ + SlideRadius;
+
+        public static double SlideLength => Math.PI / 2 * SlideRadius;
+        public static double SlideSlope => Math.Atan2(SlideDrop, SlideLength) * 180.0 / Math.PI;
+        // A point of the slide's middle line at plan angle `degrees` (0..90).
+        public static double SlideX(double degrees, double radius) => SlideCX + radius * Math.Cos(degrees * Math.PI / 180.0);
+        public static double SlideZ(double degrees, double radius) => SlideCZ + radius * Math.Sin(degrees * Math.PI / 180.0);
+        public static double SlideY(double degrees) => ClaspY - SlideDrop * degrees / 90.0;
+
+        // The bank at plan angle `degrees`: none where the slide leaves the platform, eased in over SlideBankIn degrees, all
+        // of SlideBank through the turn and eased out over the last SlideBankOut, so both ends meet level floors edge to edge.
+        public static double SlideBankAt(double degrees) =>
+            SlideBank * Math.Max(0.0, Math.Min(1.0, Math.Min(degrees / SlideBankIn, (90.0 - degrees) / SlideBankOut)));
+
+        // The height of the slide at plan angle `degrees`, `radius` from its centre: the middle line's height, and the bank
+        // lifts whatever lies outside it and lowers what lies inside.
+        public static double SlideTop(double degrees, double radius) =>
+            SlideY(degrees) + (radius - SlideRadius) * Math.Tan(SlideBankAt(degrees) * Math.PI / 180.0);
+
+        // ------------------------------------------------------------------ ③ the ironing floor: the dress and the irons
+
+        // A giant dress spread on the floor under the pearl ways, from the terraces' north face to the merge; its north end is
+        // walled (DressWallTall) but for the west part (DressExitX0..DressExitX1), the one way off it onto the merge floor -
+        // the slide comes down onto that floor north of it, from the side, so the sliders never land on whoever comes off the
+        // dress.
+        public const double DressX0 = -HallHalf, DressX1 = HallHalf, DressZ0 = NeckZ0, DressZ1 = NorthZ0, DressExitX0 = -HallHalf, DressExitX1 = -7,
+                            DressWallTall = 3;
+        // Its wrinkles: RidgeRows ridges across it, RidgePitch apart from RidgeZ0, each cut in RidgeCols cells RidgeCell long
+        // (RidgeTall high - a hop - and RidgeThick through). An iron passing over a cell presses it flat (RidgeDown), it stays
+        // flat RidgeHold after the iron has left it, and it crumples up again in RidgeUp: behind an iron lies a flat lane for
+        // a while, the fast way and the risky one. A cell flat sinks RidgeSink, just under the dress. Which cells an iron
+        // covers when is worked out once from the irons' paths (RidgeLead round each iron's sole, sampled every RidgeSample
+        // of IronPeriod, the one period every iron's path repeats in).
+        public const int RidgeRows = 12, RidgeCols = 15;
+        public const double RidgeZ0 = 19.5, RidgePitch = 3, RidgeCell = 2, RidgeTall = 0.45, RidgeThick = 0.8, RidgeSink = RidgeTall + 0.02;
+        public const double RidgeDown = 0.2, RidgeHold = 5, RidgeUp = 2, RidgeLead = 1.0, RidgeSample = 0.05;
+
+        public static double RidgeX(int col) => DressX0 + RidgeCell * (col + 0.5);
+        public static double RidgeZ(int row) => RidgeZ0 + RidgePitch * row;
+
+        // Four irons, a sole IronWide by IronLong (long along the way it faces), IronTall high, each pushed on its own path,
+        // all repeating in IronPeriod:
+        //   0  the shuttle    east and west across the south of the dress at IronShuttleZ, between -IronShuttleX and
+        //                     IronShuttleX: IronSlide[0] a leg (eased), IronDwell[0] at either end; it faces east always.
+        //   1  the figure 8   about (0, IronEightZ): x IronEightX either side, z IronEightDeep, once round in IronPeriod.
+        //   2  the big oval   about (IronOvalX, IronOvalZ), IronOvalWide by IronOvalDeep, slowly, once round in IronPeriod.
+        //   3  the guard      north and south at IronGuardX in front of the dress's way off, between IronGuardZ0 and
+        //                     IronGuardZ1: IronSlide[3] a leg, IronDwell[3] at either end; it faces north always.
+        // The figure 8 and the oval face the way they go. A hit throws along the iron's way at IronHitAlong and up at
+        // IronHitUp, and knocks down. The two shuttles puff a ring of steam SteamDelay after they stop, for SteamLong: bodies
+        // within SteamRadius of the iron's middle are pushed away at SteamPush. Their lids whistle IronCue before they leave.
+        public const double IronWide = 2.6, IronLong = 4.0, IronTall = 2.2, IronPeriod = 24;
+        public const int IronCount = 4;
+        public const double IronShuttleZ = 23, IronShuttleX = 10.5, IronEightZ = 32, IronEightX = 7.5, IronEightDeep = 3, IronOvalX = 2, IronOvalZ = 43.5,
+                            IronOvalWide = 9, IronOvalDeep = 3.5, IronGuardX = -11, IronGuardZ0 = 47.5, IronGuardZ1 = 53.5;
+        public static readonly double[] IronSlide = { 10.0, 0, 0, 2.5 }, IronDwell = { 2.0, 0, 0, 1.5 }, IronLag = { 0, 0, 0, 0.7 };
         public const double IronHitAlong = 3.5, IronHitUp = 1.5, SteamRadius = 2.6, SteamPush = 3.0, SteamDelay = 0.35, SteamLong = 0.3,
                             IronCue = 0.5;
-        // Two hanger bars across the board: one to dive under (its underside BarDiveClear over the board), one to hop over
-        // (its top BarHopTop over the board).
-        // The dive bar's underside is lower than a pawn's head and its top higher than a jump: only a dive, flat on the
-        // belly, gets under it.
-        public const double BarDiveZ = 82.6, BarDiveClear = 0.6, BarDiveTall = 0.6, BarHopZ = 84.4, BarHopTop = 0.5, BarThick = 0.25;
 
-        public static double IronCycle(int i) => 2 * (IronSlide[i] + IronDwell[i]);
+        static bool Shuttles(int i) => i == 0 || i == 3;
+        public static double IronCycle(int i) => Shuttles(i) ? 2 * (IronSlide[i] + IronDwell[i]) : IronPeriod;
 
-        // An iron's place in its cycle: the time since it last left an end, and whether it is going back south.
+        // A shuttle's place in its cycle: the time since it last left an end, and whether it is going back.
         static double IronTau(int i, double t, out bool back)
         {
             double half = IronSlide[i] + IronDwell[i], tau = Wrap(t - IronLag[i], 2 * half);
@@ -321,19 +482,54 @@ namespace ChessFight.Network
             return back ? tau - half : tau;
         }
 
-        public static double IronZAt(int i, double t)
+        // How far along its leg a shuttle is (0 one end, 1 the other).
+        static double ShuttleShare(int i, double t)
         {
             double tau = IronTau(i, t, out bool back), u = Smooth(Math.Min(1, tau / IronSlide[i]));
-            return IronZ0 + (IronZ1 - IronZ0) * (back ? 1 - u : u);
+            return back ? 1 - u : u;
         }
 
-        public static double IronXAt(int i, double t) =>
-            IronX[i] + IronSway * Math.Sin(2 * Math.PI * (t / IronSwayPeriod[i] % 1.0) + IronSwayPhase[i]);
+        static double Turns(double t) => 2 * Math.PI * Wrap(t, IronPeriod) / IronPeriod;
 
-        public static bool IronMoving(int i, double t) => IronTau(i, t, out _) < IronSlide[i];
+        public static double IronXAt(int i, double t)
+        {
+            switch (i)
+            {
+                case 0: return -IronShuttleX + 2 * IronShuttleX * ShuttleShare(0, t);
+                case 1: return IronEightX * Math.Sin(Turns(t));
+                case 2: return IronOvalX + IronOvalWide * Math.Cos(Turns(t));
+                default: return IronGuardX;
+            }
+        }
 
-        // Whether it is going north (+z) when it moves.
-        public static bool IronNorth(int i, double t)
+        public static double IronZAt(int i, double t)
+        {
+            switch (i)
+            {
+                case 0: return IronShuttleZ;
+                case 1: return IronEightZ + IronEightDeep * Math.Sin(2 * Turns(t));
+                case 2: return IronOvalZ - IronOvalDeep * Math.Sin(Turns(t));
+                default: return IronGuardZ0 + (IronGuardZ1 - IronGuardZ0) * ShuttleShare(3, t);
+            }
+        }
+
+        // The way an iron faces (degrees from +z toward +x): the shuttles always the same way, the others along their paths.
+        public static double IronYaw(int i, double t)
+        {
+            double w = 2 * Math.PI / IronPeriod, a = Turns(t);
+            switch (i)
+            {
+                case 0: return 90;
+                case 1: return Math.Atan2(IronEightX * w * Math.Cos(a), 2 * IronEightDeep * w * Math.Cos(2 * a)) * 180.0 / Math.PI;
+                case 2: return Math.Atan2(-IronOvalWide * w * Math.Sin(a), -IronOvalDeep * w * Math.Cos(a)) * 180.0 / Math.PI;
+                default: return 0;
+            }
+        }
+
+        public static bool IronMoving(int i, double t) => !Shuttles(i) || IronTau(i, t, out _) < IronSlide[i];
+
+        // Whether a shuttle is going its way out (east, north) when it moves.
+        public static bool IronOut(int i, double t)
         {
             IronTau(i, t, out bool back);
             return !back;
@@ -341,66 +537,159 @@ namespace ChessFight.Network
 
         public static bool IronSteaming(int i, double t)
         {
+            if (!Shuttles(i)) return false;
             double since = IronTau(i, t, out _) - IronSlide[i];
             return since >= SteamDelay && since < SteamDelay + SteamLong;
         }
 
+        // The lamp on an iron's lid: red while it moves, blinking IronCue before a shuttle leaves an end.
         public static Cue IronCueAt(int i, double t)
         {
+            if (!Shuttles(i)) return Cue.Stop;
             double tau = IronTau(i, t, out _), stop = IronSlide[i] + IronDwell[i];
             if (tau < IronSlide[i]) return Cue.Stop;
             return tau >= stop - IronCue ? Cue.Warn : Cue.Off;
         }
 
-        // ------------------------------------------------------------------ the silk slide and the lower landing
+        // Whether iron i's sole, grown by `grow` all round, overlaps the box x0..x1 by z0..z1 at `t` (separating axes).
+        public static bool IronOver(int i, double t, double grow, double x0, double x1, double z0, double z1)
+        {
+            double cx = IronXAt(i, t), cz = IronZAt(i, t), yaw = IronYaw(i, t) * Math.PI / 180.0;
+            double hw = IronWide / 2 + grow, hl = IronLong / 2 + grow;
+            // The sole's own axes: across (x) and along (z) in its frame, in the section frame.
+            double ax = Math.Cos(yaw), az = -Math.Sin(yaw), lx = Math.Sin(yaw), lz = Math.Cos(yaw);
+            double bx = (x0 + x1) / 2, bz = (z0 + z1) / 2, bw = (x1 - x0) / 2, bd = (z1 - z0) / 2;
+            double dx = bx - cx, dz = bz - cz;
+            // The box's axes.
+            if (Math.Abs(dx) > bw + Math.Abs(ax) * hw + Math.Abs(lx) * hl) return false;
+            if (Math.Abs(dz) > bd + Math.Abs(az) * hw + Math.Abs(lz) * hl) return false;
+            // The sole's axes.
+            if (Math.Abs(dx * ax + dz * az) > hw + bw * Math.Abs(ax) + bd * Math.Abs(az)) return false;
+            if (Math.Abs(dx * lx + dz * lz) > hl + bw * Math.Abs(lx) + bd * Math.Abs(lz)) return false;
+            return true;
+        }
 
-        // The pressed silk runs off the board's end and turns west as it falls: an arc about (SlideCX, SlideCZ), SlideRadius
-        // to its middle line, SlideWide wide, from plan angle 0 (the board's end, heading north) to 90 degrees (heading west),
-        // dropping SlideDrop evenly, banked SlideBank degrees inward with a lip SlideLip high on its outer edge. Steeper than
-        // a pawn walks (19.5 degrees): it slides. Three button bumpers stand on it. The bank eases in over the first
-        // SlideBankIn degrees of the turn and out over the last SlideBankOut; the silk is built of SlideSegments parts.
-        public const double SlideCX = 13, SlideCZ = BoardZ1, SlideRadius = 10, SlideWide = 5, SlideDrop = 6.4, SlideBank = 8, SlideLip = 0.6;
-        public const double SlideBankIn = 15, SlideBankOut = 22.5;
-        public const int SlideSegments = 24;
-        public static readonly double[] ButtonRadius = { 8.9, 11.0, 8.9 }, ButtonAngle = { 26, 50, 73 };
-        public const double ButtonDiameter = 1.5, ButtonTall = 0.9;
-        public const double LowX0 = 4, LowX1 = 13, LowZ0 = 92, LowZ1 = 100;
+        // Every cell's spans of being covered by an iron within one IronPeriod (seconds from a whole number of periods; a
+        // span that runs over a period's end starts before 0), worked out once.
+        static double[][] ridgeFrom, ridgeTo;
 
-        public static double SlideLength => Math.PI / 2 * SlideRadius;
-        public static double SlideSlope => Math.Atan2(SlideDrop, SlideLength) * 180.0 / Math.PI;
-        // A point of the slide's middle line at plan angle `degrees` (0..90).
-        public static double SlideX(double degrees, double radius) => SlideCX + radius * Math.Cos(degrees * Math.PI / 180.0);
-        public static double SlideZ(double degrees, double radius) => SlideCZ + radius * Math.Sin(degrees * Math.PI / 180.0);
-        public static double SlideY(double degrees) => -SlideDrop * degrees / 90.0;
+        static void RidgeSpans()
+        {
+            if (ridgeFrom != null) return;
+            int steps = (int)Math.Round(IronPeriod / RidgeSample), cells = RidgeRows * RidgeCols;
+            var from = new double[cells][];
+            var to = new double[cells][];
+            var covered = new bool[steps];
+            var a = new System.Collections.Generic.List<double>();
+            var b = new System.Collections.Generic.List<double>();
+            for (int cell = 0; cell < cells; cell++)
+            {
+                int row = cell / RidgeCols, col = cell % RidgeCols;
+                double x0 = RidgeX(col) - RidgeCell / 2, x1 = x0 + RidgeCell, z0 = RidgeZ(row) - RidgeThick / 2, z1 = z0 + RidgeThick;
+                bool any = false;
+                for (int s = 0; s < steps; s++)
+                {
+                    double t = s * RidgeSample;
+                    bool on = false;
+                    for (int i = 0; i < IronCount && !on; i++) on = IronOver(i, t, RidgeLead, x0, x1, z0, z1);
+                    covered[s] = on;
+                    any |= on;
+                }
+                a.Clear();
+                b.Clear();
+                if (any)
+                {
+                    bool all = true;
+                    foreach (bool c in covered) all &= c;
+                    if (all)
+                    {
+                        a.Add(-IronPeriod);
+                        b.Add(2 * IronPeriod);
+                    }
+                    else
+                    {
+                        // Start the walk at a step that is not covered, so no span is cut in two.
+                        int first = 0;
+                        while (covered[first]) first++;
+                        for (int k = 1; k <= steps; k++)
+                        {
+                            int s = (first + k) % steps, prev = (first + k - 1) % steps;
+                            if (covered[s] && !covered[prev])
+                            {
+                                int end = s;
+                                while (covered[(end + 1) % steps]) end = (end + 1) % steps;
+                                double start = s * RidgeSample, stop = (end + 1) * RidgeSample;
+                                if (stop <= start) stop += IronPeriod;
+                                a.Add(start);
+                                b.Add(stop);
+                            }
+                        }
+                    }
+                }
+                from[cell] = a.ToArray();
+                to[cell] = b.ToArray();
+            }
+            ridgeTo = to;
+            ridgeFrom = from;
+        }
 
-        // The bank at plan angle `degrees`: none where the slide leaves the board, eased in over SlideBankIn degrees, all
-        // of SlideBank through the turn and eased out over the last SlideBankOut, so both ends meet level floors edge to edge.
-        public static double SlideBankAt(double degrees) =>
-            SlideBank * Math.Max(0.0, Math.Min(1.0, Math.Min(degrees / SlideBankIn, (90.0 - degrees) / SlideBankOut)));
+        // How many times within one IronPeriod an iron passes over a cell (validators and tests).
+        public static int RidgePasses(int row, int col)
+        {
+            RidgeSpans();
+            return ridgeFrom[row * RidgeCols + col].Length;
+        }
 
-        // The height of the silk at plan angle `degrees`, `radius` from the slide's centre: the middle line's height, and
-        // the bank lifts whatever lies outside it (the right of the way) and lowers what lies inside.
-        public static double SlideTop(double degrees, double radius) =>
-            SlideY(degrees) + (radius - SlideRadius) * Math.Tan(SlideBankAt(degrees) * Math.PI / 180.0);
+        // How flat a cell is (0 crumpled .. 1 pressed flat) at `t`: of every pass of an iron, the most - pressing down from the
+        // pass's start, flat until RidgeHold after its end, crumpling up over RidgeUp.
+        public static double RidgeFlat(int row, int col, double t)
+        {
+            RidgeSpans();
+            int cell = row * RidgeCols + col;
+            double[] from = ridgeFrom[cell], to = ridgeTo[cell];
+            if (from.Length == 0) return 0;
+            double tau = Wrap(t, IronPeriod), best = 0;
+            for (int k = 0; k < from.Length && best < 1; k++)
+                for (int n = -1; n <= 1; n++)
+                {
+                    double start = from[k] + n * IronPeriod, end = to[k] + n * IronPeriod, f;
+                    if (tau < start) continue;
+                    if (tau < start + RidgeDown) f = (tau - start) / RidgeDown;
+                    else if (tau <= end + RidgeHold) f = 1;
+                    else if (tau < end + RidgeHold + RidgeUp) f = 1 - (tau - end - RidgeHold) / RidgeUp;
+                    else f = 0;
+                    if (f > best) best = f;
+                }
+            return Math.Min(1.0, best);
+        }
 
-        // ------------------------------------------------------------------ beat 4, the robe rails
+        // The top of a cell at `t`.
+        public static double RidgeTop(int row, int col, double t) => Ground + RidgeTall - RidgeSink * RidgeFlat(row, col, t);
 
-        // Two round rails RailRadius about (Rail1X, RailZ) and (Rail2X, RailZ), RailGap apart where they meet. RobeCount robes
-        // a rail, RobeWide by RobeTall, one turn in RailTurn. Rail 1's robes go east -> north -> west (plan angle rising from
-        // 0), rail 2's east -> south -> west (falling from 0): where the rails meet both go south, side by side.
-        public const double RailRadius = 6, Rail1X = -0.5, Rail2X = -13.5, RailZ = 96, RailTurn = 13.0, RobeWide = 1.6, RobeTall = 3.2,
-                            RobeThick = 0.3;
+        // ------------------------------------------------------------------ the merge and ④ the robe rails
+
+        // The slide's foot and the dress's way off both come out on the merge floor, which runs on under the two round rails
+        // RailRadius about (Rail1X, RailZ) and (Rail2X, RailZ) - no pit: whoever falls off a robe lands on the floor and tries
+        // again. RobeCount robes a rail, RobeWide by RobeTall, one turn in RailTurn. Rail 1's robes go east -> north -> west
+        // (plan angle rising from 0), rail 2's east -> south -> west (falling from 0): where the rails meet both go south,
+        // side by side. A robe's hem: HemLow over the merge floor, HemMid at the hand-over, HemHigh over the west landing,
+        // which stands WestY (half a metre under HemHigh) high: the robes are the only way up. Rail 1's east point lies
+        // SlideRunOut west of the slide's foot.
+        public const double SlideRunOut = 7.5, RailRadius = 6, Rail1X = SlideFootX - SlideRunOut - RailRadius, Rail2X = Rail1X - 13, RailZ = SlideFootZ,
+                            RailTurn = 13.0, RobeWide = 1.6, RobeTall = 3.2, RobeThick = 0.3;
         public const int RobeCount = 8;
-        // A robe's hem: HemLow over the lower landing, HemMid at the hand-over, HemHigh over the west landing.
-        public const double HemLow = LowY + 0.5, HemMid = -2.7, HemHigh = 0.5;
+        public const double HemLow = Ground + 0.5, HemMid = 3.7, HemHigh = 6.9;
+        // The merge floor the checkpoint after the slide and the dress covers: from rail 1's east point to past the slide's
+        // foot, across the whole north part.
+        public const double MergeX0 = Rail1X + RailRadius + 0.5, MergeX1 = -4, MergeZ0 = NorthZ0, MergeZ1 = HallZ1;
         // The low brush (rail 1's north point) sweeps the lowest Brush1Band of a robe. The travelling brush (rail 2's south
         // point) is a head Brush2Band tall that dwells Brush2Dwell at the hem and Brush2Travel up and moves between in the rest of
         // Brush2Cycle. A covered way on each rail's home half scrapes riders off.
         public const double Brush1Band = 1.7, Brush2Band = 2.75, Brush2Travel = 1.7, Brush2Cycle = 6.0, Brush2Dwell = 2.0, BrushWide = 2.6;
         // A robe is climbed on its outer face only (its inner face is lined), and its top carries on ShelfIn toward the
-        // rail's middle as the hanger's shelf: whoever climbs over the top stands there and rides (a wall with nothing to
-        // stand on at its top drops whoever climbs past it). So the travelling brush is a tall head: down, it leaves only the
-        // shelf free; Brush2Travel up, it leaves the lowest Brush2Travel of the robe free and sweeps the shelf.
+        // rail's middle as the hanger's shelf: whoever climbs over the top stands there and rides. So the travelling brush is
+        // a tall head: down, it leaves only the shelf free; Brush2Travel up, it leaves the lowest Brush2Travel of the robe
+        // free and sweeps the shelf.
         public const double ShelfIn = 0.7, ShelfThick = 0.1, ShelfSweep = PawnTall + 0.3;
         public const double Scraper1Angle = 265, Scraper2Angle = 90;
         // Where the brushes stand (plan angles of their rails) and the box they are judged in: BrushWide along the rail,
@@ -409,10 +698,12 @@ namespace ChessFight.Network
         public const double Brush1Angle = 90, Brush2Angle = -90, BrushReach = 1.1, BrushPush = 1.5, ScraperLong = 1.6;
         // The rail's bar runs RailRise over the robes' tops: over the head of a pawn that stands on a shelf.
         public const double RailRise = 1.55;
-        // The hat-box island under the hand-over, and the west landing (its east part runs under rail 2's west point).
-        public const double MidX0 = -10, MidX1 = -4, MidZ0 = 91.5, MidZ1 = 97.5;
-        public const double WestX0 = -29, WestX1 = -20.5, WestZ0 = 91.5, WestZ1 = 101, WestTongueX1 = -17.5, WestTongueZ0 = 94.8;
-        public const double KeyBridgeX0 = -24, KeyBridgeX1 = -21, KeyBridgeZ1 = 103.4;
+        // The hat-box island under the hand-over (a jump under the hems there), and the west landing (its tongue runs under
+        // rail 2's west point) that reaches north to the gate.
+        public const double MidX0 = Rail1X - RailRadius - 3.5, MidX1 = Rail1X - RailRadius + 2.5, MidZ0 = RailZ - 4.5, MidZ1 = RailZ + 1.5,
+                            MidY = HemMid - IslandUnderHem;
+        public const double WestX0 = HallWestX, WestX1 = Rail2X - RailRadius - 1, WestZ0 = RailZ - 4.5, WestZ1 = HallZ1, WestTongueX1 = WestX1 + 3,
+                            WestTongueZ0 = RailZ - 1.2, WestTongueZ1 = RailZ + 5, WestY = HemHigh - 0.5;
         const int SaltHangers = 301;
 
         public static double RailX(int rail) => rail == 1 ? Rail1X : Rail2X;
@@ -467,181 +758,12 @@ namespace ChessFight.Network
             return top * (1 - Smooth((tau - 2 * Brush2Dwell - move) / move));
         }
 
-        // ------------------------------------------------------------------ beat 5, the Queen's music box
+        // ------------------------------------------------------------------ the gate
 
-        // A round box MusicRadius about (MusicX, MusicZ). The pin drum stands in its middle; eleven teeth lie on its west
-        // half like a fan, their roots at ToothRoot in the rim, their tips at ToothTip by the drum, ToothPitch degrees apart
-        // with ToothGap between; fixed sills at the south and north gates. The east half is the spring barrel (no way).
-        public const double MusicX = -22.5, MusicZ = 115, MusicRadius = 12, ToothRoot = 10, ToothTip = 3, DrumRadius = 2, DrumTall = 3,
-                            ToothPitch = 15, ToothGap = 0.25, ToothThick = 0.3, WalkRadius = 6.5, MusicPit = 4, RimTall = 2, BarrelTall = 2.5;
-        public const int TeethCount = 11, SongCount = 4;
-        // The drum turns once in DrumTurn, against the pawns. A pin plucks the tooth it passes: the tip springs PluckRise in
-        // PluckUp and rings for PluckRing; whoever stands on the tooth is thrown up, PluckSpeed at the tip and nothing at the
-        // root. The song is one of four sets of gaps between four pins (degrees).
-        public const double DrumTurn = 12.0, PluckUp = 0.12, PluckRing = 0.6, PluckRise = 0.5, PluckSpeed = 6.0, NoteCue = 0.5;
-        // A pawn whose soles are PluckClear or more over a tooth when it is plucked is not thrown: it jumped the wave.
-        public const double PluckClear = 0.3;
-        public static readonly int[][] Songs =
-        {
-            new[] { 60, 90, 75, 135 }, new[] { 45, 120, 60, 135 }, new[] { 75, 75, 120, 90 }, new[] { 50, 100, 70, 140 },
-        };
-        // Three dancers on the rim's rail at DancerRadius, one turn in DancerTurn, against the pawns; a skirt DancerSkirt wide
-        // pushes inward at SkirtPush.
-        public const int DancerCount = 3;
-        public const double DancerRadius = 8.6, DancerSkirt = 1.5, DancerTurn = 30.0, SkirtPush = 3.0;
-        const int SaltSong = 401;
-
-        public static int Song(int seed) => (int)(Mix(seed, SaltSong, 0) % SongCount);
-        // Tooth k's middle line, plan degrees (the south sill is at -90, the north one at -270).
-        public static double ToothAngle(int k) => -105.0 - ToothPitch * k;
-        public static double ToothWidth(double radius) => radius * ToothPitch * Math.PI / 180.0 - ToothGap;
-
-        // Pin p's plan angle: the drum turns the way the angle rises (the pawns go the way it falls).
-        public static double DrumPinAngle(int song, int pin, double t)
-        {
-            double a = 0;
-            for (int i = 0; i < pin; i++) a += Songs[song][i];
-            return Wrap(a + 360.0 * (t / DrumTurn % 1.0), 360);
-        }
-
-        // Seconds since tooth k was last plucked.
-        public static double SincePluck(int song, int k, double t)
-        {
-            double tooth = Wrap(ToothAngle(k), 360), best = DrumTurn;
-            for (int p = 0; p < Songs[song].Length; p++)
-            {
-                double behind = Wrap(DrumPinAngle(song, p, t) - tooth, 360);
-                best = Math.Min(best, behind / 360.0 * DrumTurn);
-            }
-            return best;
-        }
-
-        // How far the tip of tooth k stands up, 0..1: up in PluckUp, then ringing down.
-        public static double ToothLift(int song, int k, double t)
-        {
-            double since = SincePluck(song, k, t);
-            if (since < PluckUp) return since / PluckUp;
-            if (since < PluckUp + PluckRing)
-            {
-                double u = (since - PluckUp) / PluckRing;
-                return (1 - u) * Math.Cos(u * Math.PI * 5) * 0.5 + (1 - u) * 0.5;
-            }
-            return 0;
-        }
-
-        public static double DancerAngle(int dancer, double t) => Wrap(360.0 * (dancer / (double)DancerCount + t / DancerTurn % 1.0), 360);
-
-        // Seconds until tooth k is plucked next.
-        public static double UntilPluck(int song, int k, double t)
-        {
-            double tooth = Wrap(ToothAngle(k), 360), best = DrumTurn;
-            for (int p = 0; p < Songs[song].Length; p++)
-            {
-                double ahead = Wrap(tooth - DrumPinAngle(song, p, t), 360);
-                best = Math.Min(best, ahead / 360.0 * DrumTurn);
-            }
-            return best;
-        }
-
-        // The note light at a tooth's tip: red while the tooth rings, blinking NoteCue before its pluck.
-        public static Cue ToothCueAt(int song, int k, double t)
-        {
-            if (SincePluck(song, k, t) < PluckUp + PluckRing) return Cue.Stop;
-            return UntilPluck(song, k, t) < NoteCue ? Cue.Warn : Cue.Off;
-        }
-
-        // How fast a pluck throws whoever stands `radius` from the box's middle: PluckSpeed at the tips, nothing at the roots.
-        public static double PluckSpeedAt(double radius) =>
-            PluckSpeed * Math.Max(0.0, Math.Min(1.0, (ToothRoot - radius) / (ToothRoot - ToothTip)));
-        // How far a tooth pitches up about its root when its tip stands PluckRise up (degrees).
-        public static double ToothPitchUp => Math.Asin(PluckRise / (ToothRoot - ToothTip)) * 180.0 / Math.PI;
-        // The spring barrel in the east half, clear of the dancers' ring.
-        public const double BarrelX = MusicX + 4.6, BarrelRadius = 2.4;
-
-        // ------------------------------------------------------------------ the north landing and the terraces' stair
-
-        // The landing the music box's north gate opens onto, and the stair from it up to the lowest gallery: StairSteps
-        // steps StairLong long, side by side from west to east along the landing's north edge and as deep as a gallery,
-        // each StairRise higher than the one before and the last one StairRise under the gallery. They end at the gallery's
-        // west end, in the pocket its rack leaves.
-        public const double NorthX0 = -24.5, NorthX1 = -6.5, NorthZ0 = 127, NorthZ1 = 132;
-        public const int StairSteps = 2;
-        public const double StairRise = 0.5, StairLong = 3, StairZ0 = TerraceZ0, StairZ1 = TerraceZ0 + TerraceDeep;
-
-        public static double StairX0(int step) => -TerraceHalf - StairLong * (StairSteps - step);
-        public static double StairX1(int step) => StairX0(step) + StairLong;
-        public static double StairTop(int step) => Ground + StairRise * (step + 1);
-
-        // ------------------------------------------------------------------ beat 6, the wardrobe terraces and the King's Door
-
-        // Storeys terraces TerraceRise high and TerraceDeep deep, x -TerraceHalf..TerraceHalf, the lowest gallery at TerraceY0
-        // from TerraceZ0. Gallery k + 1 is the roof of storey k's two wardrobes (WardrobeWide, their middles at +-DoorX):
-        // each is open to the gallery in front and WardrobeIn deep, a ladder LadderWide wide on its back wall, and over the
-        // ladder a roof door LadderWide by HatchDeep in the gallery above (RoofThick thick), so whoever climbs the ladder
-        // comes up onto the back of that gallery. One of the two on a storey is true (by the seed): a pawn JudgeAt up its
-        // ladder opens its roof door, and the door stays open. The other is false: its hat boxes come down - whoever is in
-        // it lets go and is thrown out of the doorway at SpillPush, down for SpillDown - and fill it for the rest of the round.
-        public const double TerraceHalf = 9, TerraceZ0 = 132, TerraceDeep = 3, TerraceRise = 2.4, TerraceY0 = 1.5, DoorX = 3.5,
-                            WardrobeWide = 4.4, WardrobeIn = 2.1, HatchDeep = 1.0, RoofThick = 0.2, LadderWide = 2.4, LadderThick = 0.12,
-                            JudgeAt = 2.0, SpillPush = 3.0, SpillDown = 1.2;
-        public const int Storeys = 5;
-        // A judged wardrobe: its roof door swings up LidOpen degrees in LidSeconds (true), or its pile comes forward
-        // WardrobeIn in PileSeconds from PileDelay after (false: at SpillPush, the thrown pawns' own speed).
-        public const double LidSeconds = 0.3, LidOpen = 100, PileDelay = 0.15, PileSeconds = WardrobeIn / SpillPush;
-        // The host sends a wardrobe's state in four bits: 0 untouched, else 1 + the tenths of a second since it was judged,
-        // DoorSettled once nothing moves any more.
-        public const int DoorSettled = 15;
-        // A rolling garment rack runs each gallery's front strip (RackStrip deep), from RackPocket short of one end to the
-        // other end and back: the pocket is where pawns come onto the lowest gallery from the stair. It strikes along its
-        // way at RackHit and lifts RackLift.
-        public const double RackCycle = 9.0, RackSpeed = 5.0, RackStrip = 1.0, RackPocket = 3.0, RackLong = 1.6, RackTall = 1.3, RackHit = 4.5,
-                            RackLift = 1.2;
-        // The mirror dais on the top tier and the King's Door in the north wall.
-        public const double DaisZ1 = 158, DaisHalf = 7, DoorWide = 9, DoorTall = 12;
-        const int SaltDoors = 701;
-
-        public static double GalleryY(int k) => TerraceY0 + TerraceRise * k;
-        public static double GalleryZ0(int k) => TerraceZ0 + TerraceDeep * k;
-        public static double GalleryZ1(int k) => TerraceZ0 + TerraceDeep * (k + 1);
-        // Whether storey k's true wardrobe is the west one.
-        public static bool TrueWest(int storey, int seed) => Mix(seed, SaltDoors, storey) % 2 == 0;
-
-        // Where a gallery's rack is: on the even galleries it leaves the west end a pocket, on the odd ones the east end.
-        public static double RackX(int gallery, double t)
-        {
-            double from = -(TerraceHalf - RackPocket), run = TerraceHalf - 1 - from, leg = run / RackSpeed, dwell = RackCycle / 2 - leg;
-            double tau = Wrap(t + 2.3 * gallery, RackCycle);
-            double u = tau < leg ? tau / leg : tau < leg + dwell ? 1 : tau < 2 * leg + dwell ? 1 - (tau - leg - dwell) / leg : 0;
-            return (gallery % 2 == 0 ? 1 : -1) * (from + run * u);
-        }
-
-        // Where storey k's wardrobes open (their fronts' z) and a wardrobe's two sides (x, the nearer to the middle first).
-        public static double StoreyFrontZ(int storey) => GalleryZ1(storey);
-        public static double WardrobeX0(int side) => side * (DoorX - WardrobeWide / 2);
-        public static double WardrobeX1(int side) => side * (DoorX + WardrobeWide / 2);
-
-        public static int DoorCode(double secondsSince) => secondsSince < 0 ? 0 : (int)Math.Min(DoorSettled, 1 + Math.Floor(secondsSince * 10));
-        // Seconds since a wardrobe was judged as its code says (-1: untouched).
-        public static double DoorSince(int code) => code <= 0 ? -1 : (code - 1) / 10.0;
-        // How far a judged wardrobe's roof door has swung open, and how far its pile has come forward (0..1).
-        public static double LidShare(double since) => since < 0 ? 0 : Smooth(since / LidSeconds);
-        public static double PileShare(double since) => since < PileDelay ? 0 : Math.Min(1.0, (since - PileDelay) / PileSeconds);
-
-        // ------------------------------------------------------------------ the beats (HUD and CSV), first match wins
-
-        public const int BeatDoorway = 0, BeatShears = 1, BeatTable = 2, BeatPearls = 3, BeatBoard = 4, BeatSlide = 5, BeatRails = 6,
-                         BeatWest = 7, BeatMusic = 8, BeatNorth = 9, BeatTerraces = 10, BeatDoor = 11;
-        public static readonly string[] BeatLabel =
-        {
-            "문간", "① 재단 가위", "재단대", "② 진주 목걸이 길", "③ 다림판", "비단 미끄럼", "④ 예복 걸이", "서쪽 승강장", "⑤ 오르골",
-            "북쪽 승강장", "⑥ 옷장 속으로", "왕의 문",
-        };
-        public static readonly double[] BeatX0 = { 13.5, 9, 17, 12, 12, 3.5, -21, -29.5, -35, -25, -15.5, -9.5 },
-                                        BeatX1 = { 32.5, 37, 29, 34, 34, 27, 3.5, -17, -10, -6, 9.5, 9.5 },
-                                        BeatY0 = { -3, -3, -3, -3, -3, -9, -9, -3, -6, -3, -3, 12 },
-                                        BeatY1 = { 6, 6, 6, 8, 6, 3, 6, 6, 8, 6, 12.9, 30 },
-                                        BeatZ0 = { -1, 11, 34.55, 44.4, 68, 86, 88, 91, 103, 127, 132, 147 },
-                                        BeatZ1 = { 11, 34.55, 44.4, 68, 86, 100.5, 103, 103, 127, 132, 150, 160 };
+        // At the west landing's north end, the gate in the hall's north wall: GateWide wide and GateTall high, a lamp over it.
+        // The exit stands in the gate, on the wall's outer face.
+        public const double GateX = (WestX0 + WestX1) / 2, GateZ = HallZ1, GateWide = 6, GateTall = 8;
+        public const double ExitX = GateX, ExitY = WestY, ExitZ = GateZ;
 
         // ------------------------------------------------------------------ maths
 

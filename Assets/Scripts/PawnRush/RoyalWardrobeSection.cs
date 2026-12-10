@@ -13,9 +13,9 @@ namespace ChessFight.PawnRush
     {
         public const string Id = "Late_3-4_RoyalWardrobe", DisplayName = "왕실 옷방", ContentName = "Content";
 
-        // Entry: the middle of the 12 m threshold, on the floor - in the hall's east half since R1027 (RoyalWardrobeRules.EntryX:
-        // the way runs straight north from it). Exit: in the King's Door on the top tier (ExitX/Y/Z). The prefab's stored
-        // `entry` and `exit` must equal these.
+        // Entry: the middle of the 12 m threshold, on the floor (RoyalWardrobeRules.EntryX: the way runs straight north from
+        // it). Exit: in the gate at the far end of the robe rails, on the west landing (ExitX/Y/Z; R1055 - the King's Door is
+        // gone). The prefab's stored `entry` and `exit` must equal these.
         public static readonly Vector3 Entry = new Vector3((float)RoyalWardrobeRules.EntryX, 0f, 0f),
             Exit = new Vector3((float)RoyalWardrobeRules.ExitX, (float)RoyalWardrobeRules.ExitY, (float)RoyalWardrobeRules.ExitZ);
 

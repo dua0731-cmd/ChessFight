@@ -1,39 +1,102 @@
+using System.Collections.Generic;
+
 namespace ChessFight.Network
 {
-    // The Royal Wardrobe's one way and its checkpoints (R967, laid out anew in R1027 and R1028). The route runs over real
-    // floors so the HUD's progress line and the section checks agree: on floors it runs on the floor, over the pearl
-    // necklaces along the cushions between the two strings, on the robe rails where a hanging pawn's middle is (the
-    // hem + 1.2), up the stair into the lowest gallery's pocket and up the wardrobe terraces along their middle line,
-    // which is the same for every seed.
+    // The Royal Wardrobe's one way, its checkpoints and its beats (R967; laid out anew in R1027, R1028 and R1055). The route
+    // runs over real floors so the HUD's progress line and the section checks agree: up the wardrobe terraces along their
+    // middle line, over their steps' edges (a pawn climbs a ladder inside a wardrobe, which the seed chooses - the line is the
+    // same for every seed), along the top gallery to the west pearl way and on its inner string's tops to the clasp
+    // platform, to the slide's mouth and down its middle line, over the merge floor to rail 1, on the robes where a hanging
+    // pawn's middle is (the hem + RouteOnRobe) round rail 1 and rail 2, and over the west landing to the gate. The fall
+    // onto the dress is a way off the route (its own beat and checkpoint).
     public static partial class RoyalWardrobeRules
     {
-        // 68 points, 67 legs, 247.6 m. The leg from point i to point i + 1 belongs to the beat RouteLeg[i]. Over the shears
-        // the route runs as a pawn does when they lie shut: onto the west ring's south bow (a hand's width off its middle,
-        // which is the line where two of the ring's parts meet - a ray straight down that line has no one part under
-        // it), round the finger hole, up the shank, over the screw's boss and along the east blade (off the seam between
-        // the two blades); over the pearl necklaces it runs from cushion to cushion, a point on each one's middle and the
-        // last on the board's rest where the last throw comes down. The section checks look for a floor straight under
-        // the route's points.
-        public static readonly double[] RouteX = { 23, 21.3, 21.3, 22.4, 22.4, 23, 23, 23.6, 23.6, 23, 23, 23, 23, 23, 23, 23, 22.96, 22.06, 20.07, 17.23, 13.87, 13, 6.3, 5.5, 5.47, 5.37, 4.7, 3.03, 0.75, -1.75, -4.03, -5.7, -6.37, -6.5, -7.5, -8.02, -9.49, -11.65, -13.5, -15.94, -17.96, -18.98, -19.5, -20.8, -22.5, -22.5, -22.5, -24.72, -26.68, -28.13, -28.9, -28.9, -28.13, -26.68, -24.72, -22.5, -22.5, -15.5, -13.5, -13.5, -10.5, -7.5, 0, 0, 0, 0, 0, 0 };
-        public static readonly double[] RouteY = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.25, 0.25, 0.25, 0, 0, -0.36, -1.78, -3.2, -4.62, -6.04, -6.4, -6.4, -4.7, -4.7, -4.66, -4.32, -3.87, -3.42, -2.97, -2.52, -2.06, -1.73, -1.5, -1.5, -1.07, -0.65, -0.22, 0.1, 0.53, 0.95, 1.27, 1.7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 1, 1.5, 1.5, 6.3, 11.1, 13.5, 13.5, 13.5 };
-        public static readonly double[] RouteZ = { 0, 10.7, 11.7, 12.7, 17.5, 19, 25, 26.6, 34.2, 35, 43.9, 47.5, 54.7, 61.9, 69.1, 86, 86.87, 90.23, 93.07, 95.06, 95.96, 96, 96, 96, 96.63, 97.25, 99, 100.85, 101.87, 101.87, 100.85, 99, 97.25, 96, 96, 93.56, 91.54, 90.29, 90, 90.52, 91.99, 93.56, 96, 96.6, 99, 103, 108.5, 108.89, 110.02, 111.75, 113.87, 116.13, 118.25, 119.98, 121.11, 121.5, 127, 129.5, 131.6, 133.5, 133.5, 133.5, 133.5, 139.5, 145.5, 148.5, 152.5, 159 };
-        public static readonly int[] RouteLeg = { BeatDoorway, BeatShears, BeatShears, BeatShears, BeatShears, BeatShears, BeatShears, BeatShears, BeatShears, BeatTable, BeatPearls, BeatPearls, BeatPearls, BeatPearls, BeatBoard, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatSlide, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatRails, BeatWest, BeatWest, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatMusic, BeatNorth, BeatNorth, BeatTerraces, BeatTerraces, BeatTerraces, BeatTerraces, BeatTerraces, BeatTerraces, BeatTerraces, BeatDoor, BeatDoor };
+        public const double RouteOnRobe = 1.2, RouteRailStep = 30;
+        public static readonly double[] RouteX = RoutePoints(0), RouteY = RoutePoints(1), RouteZ = RoutePoints(2);
+        public static readonly int[] RouteLeg = RouteBeats();
 
-        // CP0..CP9 (the round makes them 400..409 in slot 4): the ground point, the way a respawn faces (degrees from +z
-        // toward +x), the width its six spots spread over, and the floor its trigger covers (x0..x1, z0..z1).
-        //   0 the doorway   1 the cutting table (past the shears)   2 the board's south rest (past the pearl necklaces)
-        //   3 the lower landing   4 the hat-box island   5 the west landing   6 the north landing   7 the lowest gallery
-        //   8 the fourth gallery (it stands on the back of its gallery: the middle of a gallery's depth is where the roof
-        //   doors open)   9 the mirror dais (past the catch-up beat: nobody chooses again)
-        public static readonly double[] CheckpointX = { EntryX, TableX, TableX, 9.5, -7, -24.5, -15.5, 0, 0, 0 };
-        public static readonly double[] CheckpointY = { 0, 0, 0, LowY, MidY, 0, 0, TerraceY0, TerraceY0 + TerraceRise * 3, ExitY };
-        public static readonly double[] CheckpointZ = { 3, 39.5, 69.2, 96, 94.5, 96.5, 129.5, TerraceZ0 + 1.5, TerraceZ0 + 11.55, TerraceZ0 + 19.5 };
-        public static readonly double[] CheckpointYaw = { 0, 0, 0, 270, 270, 0, 0, 0, 0, 0 };
-        public static readonly double[] CheckpointWidth = { 10, 8, 10, 6, 5, 7, 12, 12, 12, 10 };
-        public static readonly double[] CheckpointFloorX0 = { EntryX - BalconyHalf, TableX0, TableX - ShoulderHalf, LowX0, MidX0, WestX0, NorthX0, -TerraceHalf, -TerraceHalf, -DaisHalf };
-        public static readonly double[] CheckpointFloorX1 = { EntryX + BalconyHalf, TableX1, TableX + ShoulderHalf, LowX1, MidX1, WestX1, NorthX1, TerraceHalf, TerraceHalf, DaisHalf };
-        public static readonly double[] CheckpointFloorZ0 = { 0, TableZ0, BoardZ0, LowZ0, MidZ0, WestZ0, NorthZ0, TerraceZ0, TerraceZ0 + TerraceDeep * 3, TerraceZ0 + TerraceDeep * (Storeys + 1) };
-        public static readonly double[] CheckpointFloorZ1 = { BalconyZ1, TableZ1, ShoulderZ1, LowZ1, MidZ1, WestZ1, NorthZ1, TerraceZ0 + TerraceDeep, TerraceZ0 + TerraceDeep * 4, DaisZ1 };
+        // The points in order, and the beat of the leg each one starts (the last one starts none).
+        static List<double[]> Route(out List<int> beats)
+        {
+            var p = new List<double[]>();
+            var b = new List<int>();
+            beats = b;
+            void Add(double x, double y, double z, int beat)
+            {
+                p.Add(new[] { x, y, z });
+                b.Add(beat);
+            }
+            double first = NeckZ0 + PearlLip + PearlFlat / 2, last = NeckZ1 - PearlLip - PearlFlat / 2, wx = StrandX(0, 0);
+            Add(EntryX, Ground, 0, BeatDoorway);
+            Add(StartX, Ground, StartZ, BeatDoorway);
+            // Over the terraces' steps: the line clears each step's edge.
+            Add(0, Ground, TerraceZ0 - 1, BeatTerraces);
+            Add(0, TopY, TopZ0 - 1.5, BeatTerraces);
+            Add(0, TopY, TopZ1 - 0.5, BeatTerraces);
+            Add(wx, TopY, TopZ1 - 0.5, BeatPearls);
+            Add(wx, WayY, first, BeatPearls);
+            Add(wx, WayY, last, BeatClasp);
+            Add(wx, ClaspY, ClaspZ0 + 1, BeatClasp);
+            Add(SlideCX + SlideRadius, ClaspY, ClaspZ1 - 0.5, BeatClasp);
+            for (int deg = 0; deg <= 90; deg += 15)
+                Add(SlideX(deg, SlideRadius), SlideTop(deg, SlideRadius), SlideZ(deg, SlideRadius), deg < 90 ? BeatSlide : BeatMerge);
+            for (double deg = 0; deg <= 180 + 1e-9; deg += RouteRailStep) Add(RailPointX(1, deg), Hem(1, deg) + RouteOnRobe, RailPointZ(deg), BeatRails);
+            for (double deg = 0; deg >= -180 - 1e-9; deg -= RouteRailStep)
+                Add(RailPointX(2, deg), Hem(2, deg) + RouteOnRobe, RailPointZ(deg), deg > -180 ? BeatRails : BeatWest);
+            Add(WestX1 - 1, WestY, RailZ, BeatWest);
+            Add(GateX, WestY, HallZ1 - 4, BeatGate);
+            Add(GateX, WestY, HallZ1, BeatGate);
+            return p;
+        }
+
+        static double[] RoutePoints(int axis)
+        {
+            var points = Route(out _);
+            var a = new double[points.Count];
+            for (int i = 0; i < a.Length; i++) a[i] = points[i][axis];
+            return a;
+        }
+
+        static int[] RouteBeats()
+        {
+            Route(out var beats);
+            beats.RemoveAt(beats.Count - 1);
+            return beats.ToArray();
+        }
+
+        // CP0..CP6 (the round makes them 400..406 in slot 4): the ground point, the way a respawn faces (degrees from +z toward
+        // +x), the width its six spots spread over, and the floor its trigger covers (x0..x1, z0..z1).
+        //   0 the doorway   1 the top gallery (its spots between the two roof doors there)   2 the clasp platform
+        //   3 the dress (a fall from the pearls; its spots between two ridges, in the dress's west half by its way off and
+        //     west of where the figure-eight iron ever reaches)
+        //   4 the merge floor (its spots north of the slide's run-out, facing rail 1)   5 the hat-box island
+        //   6 the west landing (past the robes: nobody climbs them again)
+        public static readonly double[] CheckpointX = { EntryX, 0, 0, -12.5, MergeX0 + 3, (MidX0 + MidX1) / 2, GateX };
+        public static readonly double[] CheckpointY = { Ground, TopY, ClaspY, Ground, Ground, MidY, WestY };
+        public static readonly double[] CheckpointZ = { StartZ, TopZ0 + 1.6, ClaspZ0 + 2, RidgeZ0 + RidgePitch * 5.5, RailZ + 5.9, (MidZ0 + MidZ1) / 2, RailZ };
+        public static readonly double[] CheckpointYaw = { 0, 0, 0, 0, 270, 270, 0 };
+        public static readonly double[] CheckpointWidth = { 10, 4, 10, 4, 4, 5, 7 };
+        public static readonly double[] CheckpointFloorX0 = { -DoorwayHalf, -TerraceHalf, -ClaspHalf, DressX0, MergeX0, MidX0, WestX0 };
+        public static readonly double[] CheckpointFloorX1 = { DoorwayHalf, TerraceHalf, ClaspHalf, DressX1, MergeX1, MidX1, WestX1 };
+        public static readonly double[] CheckpointFloorZ0 = { 0, TopZ0, ClaspZ0, DressZ0, MergeZ0, MidZ0, WestZ0 };
+        public static readonly double[] CheckpointFloorZ1 = { DoorwayZ1, TopZ1, ClaspZ1, DressZ1, MergeZ1, MidZ1, WestZ1 };
+
+        // ------------------------------------------------------------------ the beats (HUD and CSV), first match wins
+
+        // The west landing and the gate come before the robes, whose box runs on under the landing (the floor a robe drops
+        // a pawn onto).
+        public const int BeatDoorway = 0, BeatTerraces = 1, BeatPearls = 2, BeatClasp = 3, BeatDress = 4, BeatMerge = 5, BeatSlide = 6,
+                         BeatWest = 7, BeatGate = 8, BeatRails = 9;
+        public static readonly string[] BeatLabel =
+        {
+            "문간", "① 옷장 속으로", "② 진주 목걸이 길", "걸쇠 단", "③ 다림판", "합류", "미끄럼틀", "서쪽 승강장", "성문", "④ 예복 걸이",
+        };
+        public static readonly double[] BeatX0 = { -HallHalf, -HallHalf, -HallHalf, -HallHalf, -HallHalf, MergeX0, -HallHalf, HallWestX, HallWestX, HallWestX },
+                                        BeatX1 = { HallHalf, HallHalf, HallHalf, HallHalf, HallHalf, SlideFootX, NorthX1, WestX1, WestX1, MergeX0 },
+                                        BeatY0 = { -1, -1, 5, 5, -1, -1, -1, 5, 5, -1 },
+                                        BeatY1 = { 6, TopY + 2.5, ShellTop, ShellTop, 5, 3, ClaspY + 2, ShellTop, ShellTop, ShellTop },
+                                        BeatZ0 = { -1, TerraceZ0, NeckZ0, ClaspZ0, DressZ0, NorthZ0, ClaspZ1, NorthZ0, WestTongueZ1, NorthZ0 },
+                                        BeatZ1 = { TerraceZ0, NeckZ0, ClaspZ0, ClaspZ1, DressZ1, HallZ1, HallZ1, WestTongueZ1, HallZ1 + 1, HallZ1 };
 
         public static double RouteLength
         {

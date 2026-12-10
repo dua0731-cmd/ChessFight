@@ -1,0 +1,20 @@
+R1055 royal wardrobe, Edit checks (2026-12-10 19:07): both prefabs' stored values; the wardrobe built by RoyalWardrobeBuilder in a scratch scene at (0, 0, 20000) without waking (every part in its rest pose), E1-E8 and the section checks (SectionValidator).
+Not a play test and not online.
+PASS E1 both prefabs are root-only with the Rules' entry (0.00, 0.00, 0.00) and exit (-47.75, 6.40, 74.00); the set drafts the wardrobe in slot 4
+PASS E2 9 wardrobes (4, 3, 2 a storey: ladder, roof door, pile) and 3 racks; 104 pearls on 4 strings and 6 pendulums; 2 shear arms (a blade, a cross piece, a shank, a ring of 16 parts each); 180 ridge cells (123 pressed by an iron) and 4 irons (2 steaming); 16 hangers and robes, 4 brushes and covers; 13 hit shells, 20 cue lamps, 7 checkpoints and every named floor are there
+PASS E3 514 solids are named 'RW ...' and carry NoClimbSurface; the 25 'Climb ...' robes and ladders can be climbed
+PASS E4 none of the 171 movers is nested in another, and none carries more than one hit shell
+SectionValidator: 구간 왕실 옷방 (Late_3-4_RoyalWardrobe)
+SectionValidator: 장애물 덮음 검사 0곳
+SectionValidator: 백팀 길 150.9 m, 가장 넓은 틈 0.65 m
+SectionValidator: 뜻한 틈 1곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+SectionValidator: 체크포인트 7개, 부활 자리 42곳
+SectionValidator: 오를 수 없는 면 514개
+SectionValidator: 입구 (0.0, 0.0, 20000.0) → 출구 (-47.8, 6.4, 20074.0)
+SectionValidator: 0 finding(s)
+PASS E5 the section checks find nothing wrong
+PASS E6 the slide's 24 parts are one surface: 2700 rays, no slot, the largest step 0.014 m, within 0.082 m of the Rules' silk, its head level with the platform and its foot with the merge floor
+PASS E7 the shears float: nothing fixed stands under their screw or hangs over it; laid shut they stand 5.65 m from the ways (over the longest leap, 5.03 m), held open 30 degrees 1.51 m from the west way and 1.51 m from the east one (a jump, under 2.48 m) and touch no pearl
+PASS E8 104 pearls stand on their strings with their tops at 7.2; along each string the way jumps 5, 5, 5, 5 times, 1.2 m each; the 6 pendulums hang from the Rules' pivots, their bobs' rims 0.3 m over the pearls; the dress's 180 cells stand 0.45 m up, and its one way off is open and the rest of its north end walled
+
+Royal wardrobe Edit result: PASS

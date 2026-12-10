@@ -4,64 +4,42 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // The tailors' long bench down the east wall of the royal wardrobe (R967; R1027: the shears first - design v0.2 7):
-    // the servants' door and its balcony (CP0), whose open north edge the shears' rings rest against - beat 1 - the
-    // tailor's shears, which are the way from the balcony to the cutting table: two arms (WardrobeMovers turning about the
-    // screw by ShearAngle), each a blade north of the screw and a shank and a finger ring south of it, and the fixed boss
-    // over the screw between them - the cutting table (CP1) - (beat 2, the pearl necklaces from the table to the board, is
-    // the Pearls partial) - beat 3 - the ironing board with its south rest (CP2), two irons (WardrobeMovers by IronXAt /
-    // IronZAt, each with a shell and a WardrobeSteam) and two hanger bars, one to dive under and one to hop over - and the
-    // silk slide: the pressed silk running off the board's end, turning west and down to the lower landing (CP3), too steep
-    // to walk and slippery, with three button bumpers and a lip on its outer edge.
+    // The tailor's shears, the clasp platform and the slide (R967; R1055: the user's revision of 12-10).
+    //   the shears     float in the air between the two pearl ways, held by nothing (the user: "그냥 가위가 공중에 떠있는
+    //                  상태로 만들어줘. 다른 거에 매달려고 하지 마"): two arms, WardrobeMovers turning about the screw by
+    //                  ShearAngle, each a blade north of the screw, the cross piece through it, a shank and a finger ring south
+    //                  of it. Open, a blade's tip and a ring each stand a jump from the ways (RoyalWardrobeRules.ShearGap) and
+    //                  never touch a pearl; shut, they lie out of reach. Whoever rides an arm across is carried to the other
+    //                  way. Lamps on the hall's side walls show when they stand open.
+    //   the clasp      the platform both pearl ways end on (CP2), on a beam across the hall from wall to wall; railed but
+    //                  where the ways come in and where the slide leaves.
+    //   the slide      the pressed silk from the middle of the platform's north edge, turning west and down to the merge
+    //                  floor: too steep to walk and slippery, with three button bumpers and a lip on its outer edge, on two
+    //                  posts.
     public static partial class RoyalWardrobeBuilder
     {
-        // ------------------------------------------------------------------ the doorway
+        // ------------------------------------------------------------------ the floating shears
 
-        static void Doorway(CourseBuilder b)
-        {
-            float ground = F(R.Ground), ex = F(R.EntryX), door = F(R.DoorwayHalf), z1 = F(R.DoorwayZ1), half = F(R.BalconyHalf), front = F(R.BalconyZ1);
-            float rail = F(R.RailThick), south = F(R.SouthWallZ1);
-            Slab(b, Names.Doorway, ex - door, ex + door, 0f, z1, ground);
-            Slab(b, Names.Balcony, ex - half, ex + half, z1, front, ground);
-            Rail(b, "RW rail doorway W", ex - door - rail, ex - door, south, z1 - rail, ground);
-            Rail(b, "RW rail doorway E", ex + door, ex + door + rail, south, z1 - rail, ground);
-            Rail(b, "RW rail balcony S-W", ex - half - rail, ex - door, z1 - rail, z1, ground);
-            Rail(b, "RW rail balcony S-E", ex + door, ex + half + rail, z1 - rail, z1, ground);
-            Rail(b, "RW rail balcony W", ex - half - rail, ex - half, z1, front, ground);
-            Rail(b, "RW rail balcony E", ex + half, ex + half + rail, z1, front, ground);
-            // The front is open where the shears' two rings rest against it, railed beside them.
-            float mouth = ShearsMouth;
-            Rail(b, "RW rail balcony N-W", ex - half - rail, ex - mouth, front, front + rail, ground);
-            Rail(b, "RW rail balcony N-E", ex + mouth, ex + half + rail, front, front + rail, ground);
-        }
-
-        // Half the open mouth of the balcony's north edge: the two shut rings and a pawn's width beside them.
-        static float ShearsMouth => F(R.RingAside + R.RingHalfWide) + .9f;
-
-        // ------------------------------------------------------------------ the shears and the cutting table
-
-        // The shank's top lies ShankUnder under the ring's, which it reaches into, and the boss reaches BossUnder under the
-        // arms: no two tops lie in one plane.
-        const float ShankUnder = .01f, BossUnder = .1f, ScrewPost = 1.6f;
+        // The shank's top lies ShankUnder under the ring's, which it reaches into: no two tops lie in one plane.
+        const float ShankUnder = .01f, WallLampOut = .45f, WallLampUp = 2.4f;
 
         static void Shears(CourseBuilder b)
         {
-            float ground = F(R.Ground), thick = F(R.BladeThick), px = F(R.PivotX), pz = F(R.PivotZ), proud = F(R.BossProud), pit = F(R.WellFloor);
-            // The boss over the screw: the one part of the shears that never moves, and where a pawn waits for them to shut.
-            // Its post goes down to the well's floor (a picture: what the pair stands on).
-            Round(b, Names.Boss, px, pz, F(R.BossRadius), ground + proud, thick + proud + BossUnder);
-            b.Cylinder("RW shears screw post", V(px, pit, pz), ScrewPost, ground - thick - BossUnder - pit, Grey, false);
+            float thick = F(R.BladeThick), px = F(R.PivotX), pz = F(R.PivotZ);
             foreach (int side in new[] { R.SideWest, R.SideEast })
             {
                 int sd = side;   // copied: the lambda keeps its own
-                // An arm, named by the side its blade lies on: the Rules' outlines are the east arm's, the west arm's
-                // are their mirror in x, and it turns the other way.
-                var arm = Root(b, Names.Blade(sd), V(px, ground, pz));
+                // An arm, named by the side its blade lies on: the Rules' outlines are the east arm's, the west arm's are
+                // their mirror in x, and it turns the other way. The west arm lies ShearStack under the east one, so where
+                // they cross no two tops lie in one plane.
+                float top = F(R.ShearTop) - (sd == R.SideWest ? F(R.ShearStack) : 0f);
+                var arm = Root(b, Names.Blade(sd), V(px, top, pz));
                 arm.gameObject.AddComponent<WardrobeMover>().Configure(null, t => Quaternion.AngleAxis(sd * F(R.ShearAngle(t)), Vector3.up));
                 Walkable(Prism(arm, Names.BladeBody, ArmOutline(R.BladeOutlineX, R.BladeOutlineZ, sd), -thick, 0f, Grey, Solid.NoClimb));
+                Walkable(Prism(arm, Names.CrossBody, ArmOutline(R.CrossOutlineX, R.CrossOutlineZ, sd), -thick, 0f, Grey, Solid.NoClimb));
                 Walkable(Prism(arm, Names.ShankBody, ArmOutline(R.ShankOutlineX, R.ShankOutlineZ, sd), -thick, -ShankUnder, Grey, Solid.NoClimb));
-                // The finger ring: RingSegments parts between its outer line and its hole, each sharing its two ends with
-                // its neighbours - no slot between them, and the hole is a hole.
+                // The finger ring: RingSegments parts between its outer line and its hole, each sharing its two ends with its
+                // neighbours - no slot between them, and the hole is a hole.
                 for (int k = 0; k < R.RingSegments; k++)
                 {
                     double d0 = 360.0 * k / R.RingSegments, d1 = 360.0 * (k + 1) / R.RingSegments;
@@ -69,17 +47,17 @@ namespace ChessFight.PawnRush
                     Walkable(Prism(arm, Names.RingBody, part, -thick, 0f, Grey, Solid.NoClimb));
                 }
             }
-            // The lamps, seen from both floors: two on the balcony beside its open mouth, two on the table's near edge.
-            // A tailor stands by each of the balcony's (the two who work the pair).
-            float front = F(R.BalconyZ1) - .5f, beside = ShearsMouth + .35f, far = F(R.TableZ0) + .4f;
-            foreach (var at in new[] { V(px - beside, ground, front), V(px + beside, ground, front), V(px - 3.2f, ground, far), V(px + 3.2f, ground, far) })
-            {
-                var post = Root(b, "RW shears lamp post", at);
-                Part(post, "RW shears lamp post", V(0f, .8f, 0f), V(.16f, 1.6f, .16f), Solid.None);
-                Lamp(post, "Cue shears", V(0f, 1.85f, 0f), .45f, t => R.ShearCueAt(t));
-            }
-            Figure(b.parent, "RW tailor W", V(px - beside - 1.1f, ground, front - .2f));
-            Figure(b.parent, "RW tailor E", V(px + beside + 1.1f, ground, front - .2f));
+            // The screw's head (a picture on the east arm's top).
+            YardKit.Cylinder(b.parent, "RW shears screw", V(px, F(R.ShearTop) + .06f, pz), Vector3.up, .7f, .12f, Grey, Solid.None);
+            // The lamps, on both side walls over the ways: where the rings cross, at the screw and where the tips cross.
+            float wall = F(R.HallHalf), y = F(R.WayY) + WallLampUp;
+            foreach (float z in new[] { F(R.RingCrossZ), pz, F(R.TipCrossZ) })
+                foreach (float x in new[] { -wall + WallLampOut, wall - WallLampOut })
+                {
+                    var post = Root(b, "RW shears lamp bracket", V(x, y, z));
+                    Part(post, "RW shears lamp bracket", V(x < 0f ? -WallLampOut * .5f : WallLampOut * .5f, 0f, 0f), V(WallLampOut, .12f, .12f), Solid.None);
+                    Lamp(post, "Cue shears", Vector3.zero, .5f, t => R.ShearCueAt(t));
+                }
         }
 
         // The (x, z) corners the Rules give for the arm whose blade lies east, as the arm on `side` has them.
@@ -92,69 +70,32 @@ namespace ChessFight.PawnRush
 
         static Vector2 RingCorner(double degrees, bool outer, int side) => new Vector2(side * F(R.RingX(degrees, outer)), F(R.RingZ(degrees, outer)));
 
-        static void Table(CourseBuilder b) => Slab(b, Names.Table, F(R.TableX0), F(R.TableX1), F(R.TableZ0), F(R.TableZ1), F(R.Ground));
+        // ------------------------------------------------------------------ the clasp platform
 
-        // ------------------------------------------------------------------ the ironing board
+        const float BeamUnder = .7f, BeamHalfDeep = .8f, ClaspRailIn = .3f;
 
-        static void Board(CourseBuilder b)
+        static void Clasp(CourseBuilder b)
         {
-            float ground = F(R.Ground), tx = F(R.TableX);
-            Slab(b, Names.BoardRest, tx - F(R.ShoulderHalf), tx + F(R.ShoulderHalf), F(R.BoardZ0), F(R.ShoulderZ1), ground);
-            Slab(b, Names.Board, tx - F(R.BoardHalf), tx + F(R.BoardHalf), F(R.ShoulderZ1), F(R.BoardZ1), ground);
+            float half = F(R.ClaspHalf), z0 = F(R.ClaspZ0), z1 = F(R.ClaspZ1), y = F(R.ClaspY), rail = F(R.RailThick), wall = F(R.HallHalf);
+            Slab(b, Names.Clasp, -half, half, z0, z1, y);
+            // What it lies on: a beam across the hall from wall to wall (a picture under it).
+            float mid = (z0 + z1) * .5f;
+            Picture(b, "RW clasp beam", V(-wall, y - SlabDeep - BeamUnder, mid - BeamHalfDeep), V(wall, y - SlabDeep, mid + BeamHalfDeep));
+            // Railed at both ends; along its north edge but for the slide's mouth (its inner edge to the lip's outer one);
+            // along its south edge between the two ways, so the shears' tips are no way onto it.
+            float mouth0 = F(R.SlideX(0, R.SlideRadius - R.SlideWide / 2)), mouth1 = F(R.SlideX(0, R.SlideRadius + R.SlideWide / 2)) + LipThick;
+            float inner = F(R.WayEdge) - ClaspRailIn;
+            Rail(b, "RW rail clasp W", -half - rail, -half, z0, z1 + rail, y);
+            Rail(b, "RW rail clasp E", half, half + rail, z0, z1 + rail, y);
+            Rail(b, "RW rail clasp N-W", -half, mouth0, z1, z1 + rail, y);
+            Rail(b, "RW rail clasp N-E", mouth1, half, z1, z1 + rail, y);
+            Rail(b, "RW rail clasp S", -inner, inner, z0, z0 + rail, y);
         }
 
-        // Clear of the board, so a sole never lies in the board's plane.
-        const float IronLift = .03f;
+        // ------------------------------------------------------------------ the silk slide
 
-        static void Irons(CourseBuilder b)
-        {
-            float ground = F(R.Ground), wide = F(R.IronWide), longZ = F(R.IronLong), tall = F(R.IronTall);
-            for (int i = 0; i < R.IronX.Length; i++)
-            {
-                int n = i;   // copied: the lambdas keep their own
-                var iron = Root(b, Names.Iron(n), V(F(R.IronX[n]), ground, F(R.IronZ0)));
-                iron.gameObject.AddComponent<WardrobeMover>().Configure(t => V(F(R.IronXAt(n, t) - R.IronX[n]), 0f, F(R.IronZAt(n, t) - R.IronZ0)));
-                SeeThrough(Part(iron, Names.IronBody, V(0f, tall * .5f + IronLift, 0f), V(wide, tall, longZ), Solid.NoClimb));
-                Part(iron, "RW iron handle", V(0f, tall + .5f, 0f), V(.3f, .25f, longZ * .6f), Solid.None);
-                Part(iron, "RW iron handle post", V(0f, tall + .22f, longZ * .25f), V(.25f, .45f, .25f), Solid.None);
-                Part(iron, "RW iron handle post", V(0f, tall + .22f, -longZ * .25f), V(.25f, .45f, .25f), Solid.None);
-                Figure(iron, "RW ironing maid", V(0f, 0f, -longZ * .5f - .7f));
-                // A sliding iron throws along its way and up.
-                var impact = YardKit.Shell(iron, Names.Hit(Names.Iron(n)), V(0f, tall * .5f, 0f), V(wide + .2f, tall, longZ + .5f), F(R.IronHitAlong));
-                impact.knockdownSpeed = 3f;
-                impact.minSpeed = 1f;
-                impact.knockdownSeconds = .9f;
-                impact.speedScale = .5f;
-                impact.maxPush = F(R.IronHitAlong);
-                impact.lift = F(R.IronHitUp);
-                impact.alongShare = 1f;
-                impact.replaceSpeed = true;
-                impact.cooldown = .6f;
-                // The steam: a ring shown while it puffs, and the push (WardrobeSteam) from the iron's middle.
-                var ring = new GameObject("Cue steam ring " + (n + 1));
-                ring.transform.SetParent(iron, false);
-                YardKit.Ring(ring.transform, "Cue steam", V(0f, .5f, 0f), Vector3.up, F(R.SteamRadius) - .15f, .3f, .6f, 28, RoyalVaultLook.CueRed, Solid.None);
-                var steam = new GameObject("RW iron steam " + (n + 1));
-                steam.transform.SetParent(iron, false);
-                steam.transform.localPosition = V(0f, tall * .5f, 0f);
-                steam.AddComponent<WardrobeSteam>().Configure(n, ring);
-                Lamp(iron, "Cue iron lid " + (n + 1), V(0f, tall + .85f, 0f), .45f, t => R.IronCueAt(n, t));
-            }
-        }
-
-        static void Bars(CourseBuilder b)
-        {
-            float ground = F(R.Ground), tx = F(R.TableX), half = F(R.BoardHalf), thick = F(R.BarThick) * .5f, post = .25f;
-            float dive = F(R.BarDiveZ), under = ground + F(R.BarDiveClear), over = under + F(R.BarDiveTall), hop = F(R.BarHopZ);
-            Block(b, "RW hanger bar (dive under)", tx - half - post, tx + half + post, under, over, dive - thick, dive + thick);
-            Block(b, "RW hanger bar post W", tx - half - post, tx - half, ground - SlabDeep, under, dive - thick, dive + thick);
-            Block(b, "RW hanger bar post E", tx + half, tx + half + post, ground - SlabDeep, under, dive - thick, dive + thick);
-            Block(b, "RW hanger bar (hop over)", tx - half, tx + half, ground, ground + F(R.BarHopTop), hop - thick, hop + thick);
-        }
-
-        // ------------------------------------------------------------------ the silk slide and the lower landing
-
-        const float SlideThick = .4f, LipThick = .3f;
+        const float SlideThick = .4f, LipThick = .3f, SlidePost = .6f;
+        static readonly double[] SlidePostAngle = { 30, 60 };
 
         static void Slide(CourseBuilder b)
         {
@@ -168,9 +109,9 @@ namespace ChessFight.PawnRush
                 frictionCombine = PhysicsMaterialCombine.Minimum,
                 bounciness = 0f
             };
-            // Each part is a wedge whose four top corners lie on the silk itself (the Rules' SlideTop: the fall, and the
-            // bank that eases in and out), so it shares its whole edge with the next part, with the board's end and with the
-            // landing: no step to catch a sliding pawn and no slot between parts. (Boxes cannot: on a banked turn their
+            // Each part is a wedge whose four top corners lie on the silk itself (the Rules' SlideTop: the fall, and the bank
+            // that eases in and out), so it shares its whole edge with the next part, with the platform's edge and with the
+            // merge floor: no step to catch a sliding pawn and no slot between parts. (Boxes cannot: on a banked turn their
             // inner ends overlap into saw teeth and their outer ends gape.)
             for (int k = 0; k < count; k++)
             {
@@ -192,19 +133,18 @@ namespace ChessFight.PawnRush
                 at.y += tall * .5f - .15f;
                 YardKit.Cylinder(b.parent, "RW button bumper " + (i + 1), at, Vector3.up, F(R.ButtonDiameter), tall, Grey, Solid.NoClimb);
             }
-
-            // The lower landing, railed on its south and north sides and beside the slide's mouth; its west side is open
-            // (the robes pass over it).
-            float low = F(R.LowY), x0 = F(R.LowX0), x1 = F(R.LowX1), z0 = F(R.LowZ0), z1 = F(R.LowZ1), rail = F(R.RailThick);
-            float mouth0 = F(R.SlideCZ + R.SlideRadius - R.SlideWide / 2) - .2f, mouth1 = F(R.SlideCZ + R.SlideRadius + R.SlideWide / 2) + .5f;
-            Slab(b, Names.LowLanding, x0, x1, z0, z1, low);
-            Rail(b, "RW rail lower landing S", x0 + 2.6f, x1 + rail, z0 - rail, z0, low);
-            Rail(b, "RW rail lower landing N", x0 + 2.6f, x1 + rail, z1, z1 + rail, low);
-            Rail(b, "RW rail lower landing E-S", x1, x1 + rail, z0, mouth0, low);
-            if (mouth1 < z1) Rail(b, "RW rail lower landing E-N", x1, x1 + rail, mouth1, z1, low);
+            // What it stands on: two posts from the merge floor to its middle line.
+            float ground = F(R.Ground);
+            foreach (double a in SlidePostAngle)
+            {
+                Vector3 at = SlidePoint(a, R.SlideRadius);
+                float top = at.y - SlideThick;
+                YardKit.Cylinder(b.parent, "RW silk slide post", V(at.x, (ground + top) * .5f, at.z), Vector3.up, SlidePost, top - ground, Grey, Solid.NoClimb);
+            }
         }
 
-        // A point of the silk at plan angle `degrees` (0 the board's end, 90 the landing) and `radius` from the slide's centre.
+        // A point of the silk at plan angle `degrees` (0 the platform's edge, 90 the merge floor) and `radius` from the slide's
+        // centre.
         static Vector3 SlidePoint(double degrees, double radius) => SlidePoint(degrees, radius, radius);
 
         // The same in plan, at the height the silk has `heightRadius` from the centre (the lip's outer corners stand as high

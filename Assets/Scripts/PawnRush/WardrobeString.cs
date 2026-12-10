@@ -1,47 +1,46 @@
-using ChessFight.Gameplay;
-using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // The string of one of the royal wardrobe's pearl necklaces (R968, beat 6): a picture only - a line through the middles
-    // of where its pearls ride, swaying as they do (RoyalWardrobeRules.PearlX / PearlZ / PearlTop at the obstacle clock, the
-    // same on every PC). Nobody stands on a bare string: it has no collider. The line is drawn in this object's parent's
-    // frame (the section's), so it sits at the section's origin.
+    // The string of one of the royal wardrobe's pearl strings (R968; R1055: the pearls are fixed): a picture only - a line
+    // from the top gallery's face through the middles of its pearls to the clasp platform's face, following them as a shake
+    // dips them (WardrobePearls moves the pearls; this only reads where they are). Nobody stands on a string: it has no
+    // collider. The line is drawn in its own frame, which sits at the section's origin.
     [RequireComponent(typeof(LineRenderer))]
     public sealed class WardrobeString : MonoBehaviour
     {
-        const int Points = 25;
-
-        [Tooltip("0 the west string, 1 the east one")]
-        [SerializeField] int neck;
+        [Tooltip("The string's pearls, south to north (their roots: each ball's middle)")]
+        [SerializeField] Transform[] beads = new Transform[0];
+        [Tooltip("Where the string leaves the gallery and where it meets the platform, in this object's frame")]
+        [SerializeField] Vector3 from, to;
 
         LineRenderer line;
-        readonly Vector3[] points = new Vector3[Points];
+        Vector3[] points;
 
-        public void Configure(int neck) => this.neck = neck;
+        public void Configure(Transform[] beads, Vector3 from, Vector3 to)
+        {
+            this.beads = beads;
+            this.from = from;
+            this.to = to;
+        }
 
         void Awake()
         {
             line = GetComponent<LineRenderer>();
             line.useWorldSpace = false;
-            line.positionCount = Points;
+            points = new Vector3[beads.Length + 2];
+            line.positionCount = points.Length;
             Draw();
         }
 
-        void Update() => Draw();
+        void LateUpdate() => Draw();
 
         void Draw()
         {
             if (line == null) return;
-            double now = ObstacleClock.Now, length = RoyalWardrobeRules.NeckLength;
-            float drop = (float)RoyalWardrobeRules.PearlFlatRise;
-            for (int i = 0; i < Points; i++)
-            {
-                double along = length * i / (Points - 1);
-                points[i] = new Vector3((float)RoyalWardrobeRules.PearlX(neck, along, now), (float)RoyalWardrobeRules.PearlTop(along) - drop,
-                                        (float)RoyalWardrobeRules.PearlZ(neck, along, now));
-            }
+            points[0] = from;
+            for (int i = 0; i < beads.Length; i++) points[i + 1] = beads[i] != null ? transform.InverseTransformPoint(beads[i].position) : points[i];
+            points[points.Length - 1] = to;
             line.SetPositions(points);
         }
     }

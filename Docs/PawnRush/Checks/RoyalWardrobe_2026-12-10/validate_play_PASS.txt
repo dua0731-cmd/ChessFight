@@ -1,0 +1,57 @@
+R1055 royal wardrobe, Play checks (2026-12-10 19:09): the wardrobe alone in Play Mode at (100.00, 30.00, 200.00), seed 7, the clock frozen at chosen times: P1 every body kinematic, P3-P8 the movers' poses against RoyalWardrobeRules (P3 with the gap the shears leave to the ways, measured on the built arms), P10 three wardrobes judged by hand and back as they were, P11 every hit and the pearls' shake and stumble tried on a stand-in body, P9 no error logged, and pictures.
+Not a play test with people and not online.
+Beginning Play Mode after Editor startup settled
+Placed at (100.00, 30.00, 200.00), slot 4, seed 7, the round's start 30 s before T0
+PASS P1 all 293 bodies are kinematic; the round's seed 7 reached the wardrobe
+PASS P3 laid shut, the built shears stand 5.65 m from the ways: out of reach
+PASS P3-P8 276 movers and pearls stand where the Rules say at clock T0 + 1.80 s (the shears laid shut): shears open 0.0 degrees (5.65 m from the nearer way), irons at (-10.0, 23.0) .. (-11.0, 53.2), 67 wrinkle cells pressed flat; 4 robes put away, the travelling brush 1.70 m up
+Captured Logs/RoyalWardrobeValidation\01_top_whole_hall.png (clock T0 + 1.80 s)
+Captured Logs/RoyalWardrobeValidation\02_terraces_from_the_doorway.png (clock T0 + 1.80 s)
+Captured Logs/RoyalWardrobeValidation\03_doorway_at_pawn_height.png (clock T0 + 1.80 s)
+Captured Logs/RoyalWardrobeValidation\04_pearl_ways_from_the_top_gallery.png (clock T0 + 1.80 s)
+Captured Logs/RoyalWardrobeValidation\05_shears_shut_from_above.png (clock T0 + 1.80 s)
+PASS P3 held open 30 degrees, the built shears stand 1.51 m from the west way and 1.51 m from the east one: a jump either way
+PASS P3-P8 276 movers and pearls stand where the Rules say at clock T0 + 7.30 s (the shears held open): shears open 30.0 degrees (1.51 m from the nearer way), irons at (-7.1, 23.0) .. (-11.0, 52.5), 57 wrinkle cells pressed flat; 4 robes put away, the travelling brush 0.98 m up
+Captured Logs/RoyalWardrobeValidation\06_shears_open_from_above.png (clock T0 + 7.30 s)
+Captured Logs/RoyalWardrobeValidation\07_shears_open_from_the_west_way.png (clock T0 + 7.30 s)
+Captured Logs/RoyalWardrobeValidation\08_shears_open_from_the_east_way.png (clock T0 + 7.30 s)
+PASS P3 held open 30 degrees, the built shears stand 1.51 m from the west way and 1.51 m from the east one: a jump either way
+PASS P3-P8 276 movers and pearls stand where the Rules say at clock T0 + 8.00 s (the first pendulums swung toward the middle): shears open 30.0 degrees (1.51 m from the nearer way), irons at (-5.3, 23.0) .. (-11.0, 53.5), 59 wrinkle cells pressed flat; 4 robes put away, the travelling brush 1.70 m up
+Captured Logs/RoyalWardrobeValidation\09_west_way_from_the_top_gallery.png (clock T0 + 8.00 s)
+Captured Logs/RoyalWardrobeValidation\10_pendulums_from_the_middle.png (clock T0 + 8.00 s)
+Captured Logs/RoyalWardrobeValidation\11_pearl_ways_from_the_clasp.png (clock T0 + 8.00 s)
+PASS P3 held open 30 degrees, the built shears stand 1.51 m from the west way and 1.51 m from the east one: a jump either way
+PASS P3-P8 276 movers and pearls stand where the Rules say at clock T0 + 11.10 s (the irons on the dress): shears open 30.0 degrees (1.51 m from the nearer way), irons at (4.1, 23.0) .. (-11.0, 49.1), 67 wrinkle cells pressed flat; 4 robes put away, the travelling brush 0.00 m up
+Captured Logs/RoyalWardrobeValidation\12_dress_from_above.png (clock T0 + 11.10 s)
+Captured Logs/RoyalWardrobeValidation\13_dress_at_pawn_height.png (clock T0 + 11.10 s)
+Captured Logs/RoyalWardrobeValidation\14_dress_way_off_and_its_iron.png (clock T0 + 11.10 s)
+PASS P3 held open 30 degrees, the built shears stand 1.51 m from the west way and 1.51 m from the east one: a jump either way
+PASS P3-P8 276 movers and pearls stand where the Rules say at clock T0 + 12.40 s (the slide, the merge floor and the robe rails): shears open 30.0 degrees (1.51 m from the nearer way), irons at (7.6, 23.0) .. (-11.0, 47.5), 65 wrinkle cells pressed flat; 4 robes put away, the travelling brush 0.00 m up
+Captured Logs/RoyalWardrobeValidation\15_slide_from_the_clasp.png (clock T0 + 12.40 s)
+Captured Logs/RoyalWardrobeValidation\16_merge_from_the_dress_way_off.png (clock T0 + 12.40 s)
+Captured Logs/RoyalWardrobeValidation\17_robe_rails_from_above.png (clock T0 + 12.40 s)
+Captured Logs/RoyalWardrobeValidation\18_hand_over_from_the_island.png (clock T0 + 12.40 s)
+Captured Logs/RoyalWardrobeValidation\19_west_landing_and_the_gate.png (clock T0 + 12.40 s)
+PASS P10 before anyone climbs every wardrobe is at rest and the true ones are the Rules' for seed 7
+PASS P10 judged by hand: wardrobe 1-1 (true) opened its roof door 100 degrees under a green lamp, 1-3 (false) filled with its hat boxes under a red one, 2-2 (true) opened; nothing else moved or lit; state 4E-00-4E-00-00-4E-00-00-00
+Captured Logs/RoyalWardrobeValidation\20_terraces_judged.png (clock T0 + 12.40 s)
+Captured Logs/RoyalWardrobeValidation\21_true_wardrobe_from_its_doorway.png (clock T0 + 12.40 s)
+Captured Logs/RoyalWardrobeValidation\22_false_wardrobe_spilled.png (clock T0 + 12.40 s)
+Captured Logs/RoyalWardrobeValidation\23_terraces_from_above.png (clock T0 + 12.40 s)
+PASS P10 4.5 s after judging every wardrobe is back as it was (roof doors shut, the pile behind its wall, state all 0); climbed again, the false one spills again and the true one opens again
+P11 ok: a pendulum's bob at the bottom of its swing on a pawn on the west way - first push (4.50, 1.50, 0.00) m/s, down 0.80 s, lets go
+P11 ok: a pawn landing on a pearl from a metre up - no hit
+P11 ok: a pawn on the next pearl when someone lands - first push (1.00, 0.00, 0.00) m/s, staggered 1 time(s) for 0.50 s
+P11 ok: a pawn three pearls along when someone lands - no hit
+P11 ok: the shuttle iron going east - first push (3.50, 1.50, 0.00) m/s, down 0.90 s, lets go
+P11 ok: the low brush on a pawn hanging at the hem - first push (0.00, 0.00, 1.50) m/s, lets go
+P11 ok: rail 2's cover on a pawn standing on a shelf - first push (0.00, 0.00, 1.50) m/s, lets go
+P11 ok: the travelling brush, up, on a pawn standing on a shelf - first push (0.00, 0.00, -1.50) m/s, lets go
+P11 ok: the travelling brush, down, leaves a pawn on a shelf alone - no hit
+P11 ok: the lowest gallery's rack on a pawn in its strip - first push (4.50, 1.20, 0.00) m/s, down 0.60 s, lets go
+P11 ok: a pawn up the top storey's false wardrobe's ladder - first push (0.00, 0.00, -3.00) m/s, down 1.20 s, lets go
+P11 ok: a pawn up the top storey's true wardrobe's ladder - no hit
+PASS P11 all 12 trials found the stand-in body as the Rules say (the list above)
+PASS P9 no error was logged in Play
+
+Royal wardrobe Play result: PASS
