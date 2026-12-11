@@ -334,9 +334,9 @@ BAR_P, BAR_COST = 0.07, 0.6 + 0.6 + NET_DROP / CLIMB_UP + TOP_OUT + 0.5   # off,
 # 2 s is ushered on with the flat of a sabre. Which arch is which is the section's seed: the same for the round on
 # every PC.
 ARCH_ROWS_Z = [110.0, 113.0, 116.0, 119.0, 122.0, 125.0]
-ARCH_X = [-2.0, 2.0]
+ARCH_X = [-3.0, 3.0]                               # R1081: wider aisle, as the concept sheet FD_C3 v2
 ARCH_W, ROW_D = 2.0, 1.0
-AISLE = (-5.0, 5.0)
+AISLE = (-7.0, 7.0)
 STRIP = 2.0                                        # the standing strip before each row (the choosing place)
 SETTLE, HELD, LET_OUT, LOITER = 0.25, 3.5, 0.8, 2.0
 ARCH_SWITCH = (ARCH_X[1] - ARCH_X[0]) / RUN

@@ -149,6 +149,7 @@ namespace ChessFight.PawnRush
                 YardKit.Box(root, "KS training knight head", V(0f, KnTop + 2.05f, -.45f), V(.6f, .7f, 1.3f), KnightWood, YardKit.Solid.NoClimb);
                 Picture(root, "KS training knight mane", V(0f, KnTop + 1.4f, .32f), V(.14f, 1.6f, .25f), Mane);
                 Picture(root, "KS training knight ears", V(0f, KnTop + 2.55f, -.1f), V(.45f, .35f, .12f), KnightWood);
+                ChessKnight(root);
                 root.gameObject.AddComponent<TrainingKnight>().Configure(k, shadowN, shadowS, strayShadows, flagN, flagS, new[] { clothN, clothS }, Cloth, Look.Comb);
             }
         }
@@ -229,37 +230,51 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ⑥ the bucking knights on the bridge
 
-        // A bucking row's thin stall wall (0.2 m, 2.6 m, not held) from z0 to z1 at the lane's outer side: straight, no
-        // notch (the user, 12-10: "사이드 벽을 일자로").
-        static void StallWall(CourseBuilder b, float x, float z0, float z1) =>
-            Block(b, "KS bucking row stall wall", x + KnBackX0, x + KnBlockX, TowerY, TowerY + BoardH, z0, z1);
-
-        // A barbed-wire fence (the user, 12-10: "가운데 벽은 철조망으로"): an unseen 2.6 m wall, not held, and its
-        // pictures - posts, five strands, barbs on the top three. Along x (from a to b at z) or across (along z at x).
-        static void WireFence(CourseBuilder b, Vector3 from, Vector3 to)
+        // The middle of a bucking row, as in the concept sheet (the user, 12-10: "가운데도 시트 처럼 쇠 창살로"): an unseen
+        // wall the width of the gap between the rumps (KnWire), not held, and its pictures - a wooden post-board at each
+        // side and iron bars between them with spear tips, along x from x0 to x1 at z.
+        static void IronBars(CourseBuilder b, float x0, float x1, float z)
         {
-            float deck = TowerY, top = deck + BoardH;
-            Vector3 d = to - from, n = d.normalized;
-            float length = d.magnitude;
-            bool alongX = Mathf.Abs(n.x) > .5f;
-            Vector3 size = alongX ? V(length, BoardH, .06f) : V(.06f, BoardH, length), mid = (from + to) * .5f;
-            var wall = YardKit.Box(b.parent, "KS bucking row barbed wire", V(mid.x, deck + BoardH * .5f, mid.z), size, Shadow, YardKit.Solid.NoClimb);
+            float deck = TowerY + KnFloorH, length = x1 - x0, mid = (x0 + x1) * .5f, h = BoardH;
+            var wall = YardKit.Box(b.parent, "KS bucking row iron bars", V(mid, deck + (h + .4f) * .5f, z), V(length, h + .4f, KnWire), Shadow, YardKit.Solid.NoClimb);
             wall.GetComponent<Renderer>().enabled = false;
-            int posts = Mathf.Max(2, Mathf.CeilToInt(length / 1.5f) + 1);
-            for (int k = 0; k < posts; k++)
+            foreach (float side in new[] { -1f, 1f })
+                Picture(b.parent, "KS bucking row middle post", V(mid, deck + h * .5f, z + side * (KnWire * .5f - .07f)), V(length, h, .14f), Wood);
+            for (float t = .15f; t < length; t += .3f)
             {
-                Vector3 at = from + d * (k / (posts - 1f));
-                Picture(b.parent, "KS barbed wire post", V(at.x, deck + BoardH * .5f, at.z), V(.12f, BoardH, .12f), KnightWood);
+                Picture(b.parent, "KS iron bar", V(x0 + t, deck + (h + .4f) * .5f, z), V(.05f, h + .4f, .05f), Iron);
+                Picture(b.parent, "KS iron bar tip", V(x0 + t, deck + h + .45f, z), V(.1f, .1f, .1f), Iron, Quaternion.Euler(45f, 0f, 45f));
             }
-            for (int w = 0; w < 5; w++)
+            foreach (float y in new[] { .9f, h - .2f })
+                Picture(b.parent, "KS iron bar rail", V(mid, deck + y, z), V(length, .08f, .08f), Iron);
+        }
+
+        // The middle fence the bridge's length, as in the concept sheet (the user, 12-10: "가운데 창살도 시트처럼 해주고"): from
+        // the stalls' east stone step to their west one, on a stone curb; in a row the iron bars (IronBars, closed - nobody
+        // slips between the rumps); between the rows and at both ends spear-tipped iron posts (not held) about KnPostGap
+        // apart, a wooden post at each end - so between two rows anyone crosses to the other lane: the calm knight is drawn
+        // row by row (KnightStablesTimes).
+        static void MiddleFence(CourseBuilder b)
+        {
+            float z = (T.LanesZ[0] + T.LanesZ[1]) * .5f, floor = TowerY + KnFloorH, h = BoardH + .4f;
+            float east = KnStrawX1 + KnStoneD - .15f, west = KnStrawX0 - KnStoneD + .15f;
+            Picture(b.parent, "KS middle fence curb", V((KnStrawX0 + KnStrawX1) * .5f, floor + .015f, z), V(KnStrawX1 - KnStrawX0, .03f, KnWire + .3f), Look.Floor);
+            foreach (float x in new[] { east, west })
             {
-                float y = deck + .45f + w * .5f;
-                Picture(b.parent, "KS barbed wire strand", V(mid.x, y, mid.z), alongX ? V(length, .025f, .025f) : V(.025f, .025f, length), Shadow);
-                if (w < 2) continue;
-                for (float t = .25f; t < length - .1f; t += .35f)
+                YardKit.Box(b.parent, "KS middle fence end post", V(x, (TowerY + floor + h) * .5f, z), V(.3f, floor + h - TowerY, .3f), Wood, YardKit.Solid.NoClimb);
+                Picture(b.parent, "KS middle fence end post cap", V(x, floor + h + .1f, z), V(.4f, .2f, .4f), Iron);
+            }
+            int rows = T.RowsX.Length;
+            for (int k = 0; k <= rows; k++)
+            {
+                float a = k == rows ? west : T.RowsX[k] + KnBlockX, c = k == 0 ? east : T.RowsX[k - 1] + KnBackX0;
+                int n = Mathf.Max(1, Mathf.RoundToInt((c - a) / KnPostGap));
+                for (int i = 1; i < n; i++)
                 {
-                    Vector3 at = from + n * t;
-                    Picture(b.parent, "KS barbed wire barb", V(at.x, y, at.z), V(.09f, .09f, .09f), Shadow, Quaternion.Euler(45f, 45f, 0f));
+                    float x = a + (c - a) * i / n;
+                    YardKit.Box(b.parent, "KS middle fence post", V(x, (TowerY + floor + h) * .5f, z), V(.14f, floor + h - TowerY, .14f), Iron, YardKit.Solid.NoClimb);
+                    Picture(b.parent, "KS middle fence post tip", V(x, floor + h + .08f, z), V(.16f, .16f, .16f), Iron, Quaternion.Euler(45f, 0f, 45f));
+                    Picture(b.parent, "KS middle fence post collar", V(x, floor + .9f, z), V(.22f, .08f, .22f), Iron);
                 }
             }
         }
@@ -271,52 +286,59 @@ namespace ChessFight.PawnRush
             var figures = new Transform[rows * 2];
             var heads = new Transform[rows * 2];
             var ears = new Renderer[rows * 2];
-            float deck = TowerY, length = KnBackX1 - KnBackX0, tread = (KnBlockX - KnBackX1) / KnBlockSteps;
+            float deck = TowerY, floor = TowerY + KnFloorH, length = KnLength;
+            // The stalls' straw under all five rows, a stone step up at its east end and down at its west end, and the
+            // planks lining the walls (pictures).
+            var straw = YardKit.Span(b.parent, "KS bucking stalls straw", V(KnStrawX0, deck, BridgeZ0 + .2f), V(KnStrawX1, floor, BridgeZ1 - .2f), Straw, YardKit.Solid.NoClimb);
+            straw.AddComponent<CourseFloor>();
+            foreach (float sx0 in new[] { KnStrawX1, KnStrawX0 - KnStoneD })
+            {
+                var stone = YardKit.Span(b.parent, "KS bucking stalls stone step", V(sx0, deck, BridgeZ0 + .2f), V(sx0 + KnStoneD, deck + KnStoneH, BridgeZ1 - .2f), Look.Floor, YardKit.Solid.NoClimb);
+                stone.AddComponent<CourseFloor>();
+            }
+            foreach (float z in new[] { BridgeZ0 + .2f + KnLining * .5f, BridgeZ1 - .2f - KnLining * .5f })
+            {
+                Picture(b.parent, "KS bucking stalls wall planks", V((KnStrawX0 + KnStrawX1) * .5f, floor + .8f, z), V(KnStrawX1 - KnStrawX0, 1.6f, KnLining), Wood);
+                for (float bx = KnStrawX0 + .6f; bx < KnStrawX1; bx += 2.1f)
+                    Picture(b.parent, "KS bucking stalls plank bracket", V(bx, floor + .8f, z), V(.12f, 1.7f, KnLining + .04f), Iron);
+            }
             for (int r = 0; r < rows; r++)
             {
                 float x = T.RowsX[r], x0 = x + KnBackX0, x1 = x + KnBlockX;
-                // Each lane 1.2 m about its horse - the way is over a horse (the user, 12-10): thin stall walls at the
-                // outer sides, a barbed-wire fence at each inner side (the user: thin walls, room for the horses, wire in
-                // the middle). The room behind them is closed at both ends: nobody gets in.
-                float s1 = T.LanesZ[0] - KnLaneHalfZ, m0 = T.LanesZ[0] + KnLaneHalfZ, m1 = T.LanesZ[1] - KnLaneHalfZ, n0 = T.LanesZ[1] + KnLaneHalfZ;
-                StallWall(b, x, s1 - .2f, s1);
-                StallWall(b, x, n0, n0 + .2f);
-                WireFence(b, V(x0, 0f, m0 + .03f), V(x1, 0f, m0 + .03f));
-                WireFence(b, V(x0, 0f, m1 - .03f), V(x1, 0f, m1 - .03f));
-                foreach (float ex in new[] { x0 + .1f, x1 - .1f })
-                {
-                    Block(b, "KS bucking row end wall", ex - .1f, ex + .1f, deck, deck + BoardH, BridgeZ0, s1 - .2f);
-                    Block(b, "KS bucking row end wall", ex - .1f, ex + .1f, deck, deck + BoardH, n0 + .2f, BridgeZ1);
-                    WireFence(b, V(ex, 0f, m0 + .06f), V(ex, 0f, m1 - .06f));
-                }
+                // The iron bars between the two rumps, the length of the row.
+                IronBars(b, x0, x1, (T.LanesZ[0] + T.LanesZ[1]) * .5f);
                 for (int l = 0; l < 2; l++)
                 {
-                    float mid = T.LanesZ[l], z0 = mid - KnLaneHalfZ, z1 = mid + KnLaneHalfZ;
-                    // The mounting block before the horse's chest (the riders come from the east): steps of a quarter of
-                    // its back's height each, the highest against its chest.
-                    for (int k = 0; k < KnBlockSteps; k++)
-                    {
-                        var stepUp = YardKit.Span(b.parent, "KS bucking knight mounting block " + (k + 1), V(x + KnBlockX - (k + 1) * tread, deck, z0),
-                                                  V(x + KnBlockX - k * tread, deck + KnBackH * (k + 1) / (KnBlockSteps + 1f), z1), Look.Floor, YardKit.Solid.NoClimb);
-                        stepUp.AddComponent<CourseFloor>();
-                    }
-                    // The horse: pivot at its front feet (east, on the deck), kinematic - bucking, the body itself lifts
-                    // its rump. Its collider is the whole body down to the deck (nobody slips under its belly), unseen; the
-                    // barrel, legs, neck and head are pictures.
+                    float mid = T.LanesZ[l], z0 = mid - KnBackHalfZ, z1 = mid + KnBackHalfZ, side = l == 0 ? -1f : 1f;
+                    float chest = mid + side * KnBackHalfZ, wall = chest + side * KnNook;
+                    // The stall divider at its west flank from its chest to the wall: the straw before its chest, under its
+                    // head, is a dead end.
+                    Block(b, "KS bucking stall divider", x0 - .1f, x0, floor, floor + KnDividerH, Mathf.Min(chest, wall), Mathf.Max(chest, wall));
+                    // The small wooden block of two steps on the straw before its saddle (the riders come from the east),
+                    // its top at the knight's belly.
+                    var low = YardKit.Span(b.parent, "KS bucking knight mounting block 1", V(x + KnWoodMidX, floor, mid - KnWoodHalfZ), V(x + KnWoodX, floor + KnWoodH, mid + KnWoodHalfZ), Wood, YardKit.Solid.NoClimb);
+                    low.AddComponent<CourseFloor>();
+                    var high = YardKit.Span(b.parent, "KS bucking knight mounting block 2", V(x + KnBackX1, floor, mid - KnWoodHalfZ), V(x + KnWoodMidX, floor + KnWoodTop, mid + KnWoodHalfZ), Wood, YardKit.Solid.NoClimb);
+                    high.AddComponent<CourseFloor>();
+                    // The horse on the straw: pivot at its front feet (its chest), turned so its own x runs from rump to
+                    // head across the bridge (BuckingKnights.Turn), kinematic - bucking, the body itself lifts its rump. Its
+                    // collider is the whole body down to the straw (nobody slips under its belly), unseen; the barrel, legs,
+                    // neck and head are pictures.
                     var fig = new GameObject("KS bucking knight " + (r + 1) + (l == 0 ? " S" : " N")).transform;
                     fig.SetParent(g, false);
-                    fig.localPosition = V(x + KnBackX1, deck, mid);
+                    fig.localPosition = V(x, floor, chest);
+                    fig.localRotation = BuckingKnights.Turn(l, 0f);
                     var rb = fig.gameObject.AddComponent<Rigidbody>();
                     rb.isKinematic = true;
                     rb.useGravity = false;
-                    var body = YardKit.Span(fig, "KS bucking knight body", V(-length, 0f, -KnBackHalfZ), V(0f, KnBackH, KnBackHalfZ), KnightWood, YardKit.Solid.NoClimb);
+                    var body = YardKit.Span(fig, "KS bucking knight body", V(-length, 0f, -KnHalfW), V(0f, KnBackH, KnHalfW), KnightWood, YardKit.Solid.NoClimb);
                     body.AddComponent<CourseFloor>();
                     body.GetComponent<Renderer>().enabled = false;
-                    Picture(fig, "KS bucking knight barrel", V(-length * .5f, (KnBellyY + KnBackH) * .5f, 0f), V(length, KnBackH - KnBellyY, 2f * KnBackHalfZ), KnightWood);
-                    Picture(fig, "KS bucking knight rump", V(-length + .3f, KnBackH - .05f, 0f), V(.6f, .24f, 2f * KnBackHalfZ - .1f), KnightWood);
+                    Picture(fig, "KS bucking knight barrel", V(-length * .5f, (KnBellyY + KnBackH) * .5f, 0f), V(length, KnBackH - KnBellyY, 2f * KnHalfW), KnightWood);
+                    Picture(fig, "KS bucking knight rump", V(-length + .3f, KnBackH - .05f, 0f), V(.6f, .24f, 2f * KnHalfW - .1f), KnightWood);
                     for (int leg = 0; leg < 4; leg++)
                     {
-                        float lx = leg < 2 ? -.3f : -length + .35f, lz = (leg % 2 == 0 ? -1f : 1f) * (KnBackHalfZ - .18f);
+                        float lx = leg < 2 ? -.3f : -length + .35f, lz = (leg % 2 == 0 ? -1f : 1f) * (KnHalfW - .18f);
                         Picture(fig, "KS bucking knight leg", V(lx, KnBellyY * .5f, lz), V(.32f, KnBellyY, .32f), KnightWood);
                         Picture(fig, "KS bucking knight hoof", V(lx, .07f, lz), V(.36f, .16f, .36f), Shadow);
                     }
@@ -324,37 +346,37 @@ namespace ChessFight.PawnRush
                     // The saddle in the middle of its back: the cloth, the seat, a pommel before and a cantle behind
                     // (pictures - nothing to trip on), and the stirrups hanging at its sides.
                     float sx = -length * .5f;
-                    Picture(fig, "KS bucking knight saddle cloth", V(sx, KnBackH + .01f, 0f), V(1.4f, .03f, 2f * KnBackHalfZ + .1f), Look.Comb);
-                    Picture(fig, "KS bucking knight saddle cloth S", V(sx, KnBackH - .25f, -KnBackHalfZ - .03f), V(1.3f, .52f, .04f), Look.Comb);
-                    Picture(fig, "KS bucking knight saddle cloth N", V(sx, KnBackH - .25f, KnBackHalfZ + .03f), V(1.3f, .52f, .04f), Look.Comb);
-                    Picture(fig, "KS bucking knight saddle seat", V(sx, KnBackH + .04f, 0f), V(1.1f, .05f, 1f), Gold);
-                    Picture(fig, "KS bucking knight saddle pommel", V(sx + .55f, KnBackH + .12f, 0f), V(.16f, .22f, .8f), Gold);
-                    Picture(fig, "KS bucking knight saddle cantle", V(sx - .55f, KnBackH + .17f, 0f), V(.16f, .3f, .9f), Gold);
-                    for (int side = -1; side <= 1; side += 2)
+                    Picture(fig, "KS bucking knight saddle cloth", V(sx, KnBackH + .01f, 0f), V(1.4f, .03f, 2f * KnHalfW + .1f), Look.Comb);
+                    Picture(fig, "KS bucking knight saddle cloth S", V(sx, KnBackH - .25f, -KnHalfW - .03f), V(1.3f, .52f, .04f), Look.Comb);
+                    Picture(fig, "KS bucking knight saddle cloth N", V(sx, KnBackH - .25f, KnHalfW + .03f), V(1.3f, .52f, .04f), Look.Comb);
+                    Picture(fig, "KS bucking knight saddle seat", V(sx, KnBackH + .04f, 0f), V(1.1f, .05f, 2f * KnHalfW - .15f), Gold);
+                    Picture(fig, "KS bucking knight saddle pommel", V(sx + .55f, KnBackH + .12f, 0f), V(.16f, .22f, 2f * KnHalfW - .3f), Gold);
+                    Picture(fig, "KS bucking knight saddle cantle", V(sx - .55f, KnBackH + .17f, 0f), V(.16f, .3f, 2f * KnHalfW - .2f), Gold);
+                    for (int sd = -1; sd <= 1; sd += 2)
                     {
-                        Picture(fig, "KS bucking knight stirrup leather", V(sx + .1f, KnBackH - .42f, side * (KnBackHalfZ + .06f)), V(.06f, .7f, .02f), Shadow);
-                        Picture(fig, "KS bucking knight stirrup", V(sx + .1f, KnBackH - .82f, side * (KnBackHalfZ + .06f)), V(.18f, .12f, .07f), Gold);
+                        Picture(fig, "KS bucking knight stirrup leather", V(sx + .1f, KnBackH - .42f, sd * (KnHalfW + .06f)), V(.06f, .7f, .02f), Shadow);
+                        Picture(fig, "KS bucking knight stirrup", V(sx + .1f, KnBackH - .82f, sd * (KnHalfW + .06f)), V(.18f, .12f, .07f), Gold);
                     }
-                    // Neck and head rise from the middle of its chest and look ahead (east) over the mounting block, the
-                    // head's underside about 3.6 m up - over a pawn on the block's top step - and well clear of the stall walls
-                    // (the user, 12-10: "벽이랑 말 얼굴이 닿지 않게"); a crossed calm horse bows them.
+                    // Neck and head rise from its chest and look out over the straw before it (the sheet's knights hold their
+                    // heads high), clear of the wall's planks; a crossed calm horse bows them.
                     var head = new GameObject("KS bucking knight head pivot").transform;
                     head.SetParent(fig, false);
-                    head.localPosition = V(-.2f, KnBackH - .1f, 0f);
-                    Picture(head, "KS bucking knight neck", V(.22f, 1.05f, 0f), V(.65f, 2.15f, .55f), KnightWood, Quaternion.Euler(0f, 0f, -12f));
-                    Picture(head, "KS bucking knight mane", V(-.12f, 1.1f, 0f), V(.16f, 2f, .14f), Mane, Quaternion.Euler(0f, 0f, -12f));
-                    Picture(head, "KS bucking knight head", V(.8f, 2.15f, 0f), V(1.1f, .48f, .46f), KnightWood, Quaternion.Euler(0f, 0f, -20f));
-                    Picture(head, "KS bucking knight muzzle", V(1.3f, 1.95f, 0f), V(.24f, .3f, .4f), Shadow, Quaternion.Euler(0f, 0f, -20f));
-                    var ear = Picture(head, "KS bucking knight ears", V(.42f, 2.5f, 0f), V(.14f, .32f, .4f), Mane);
+                    head.localPosition = V(-.35f, KnBackH - .1f, 0f);
+                    Picture(head, "KS bucking knight neck", V(.15f, .75f, 0f), V(.6f, 1.5f, .5f), KnightWood, Quaternion.Euler(0f, 0f, -15f));
+                    Picture(head, "KS bucking knight mane", V(-.12f, .8f, 0f), V(.14f, 1.45f, .12f), Mane, Quaternion.Euler(0f, 0f, -15f));
+                    Picture(head, "KS bucking knight head", V(.5f, 1.55f, 0f), V(.9f, .45f, .42f), KnightWood, Quaternion.Euler(0f, 0f, -25f));
+                    Picture(head, "KS bucking knight muzzle", V(.9f, 1.36f, 0f), V(.22f, .28f, .36f), Shadow, Quaternion.Euler(0f, 0f, -25f));
+                    var ear = Picture(head, "KS bucking knight ears", V(.12f, 1.85f, 0f), V(.13f, .3f, .36f), Mane);
                     figures[r * 2 + l] = fig;
                     heads[r * 2 + l] = head;
                     ears[r * 2 + l] = ear.GetComponent<Renderer>();
                 }
             }
-            g.gameObject.AddComponent<BuckingKnights>().Configure(figures, heads, ears, Mane, Look.Comb, deck, KnBackH, KnBackX0, KnBackX1, KnBackHalfZ);
+            MiddleFence(b);
+            g.gameObject.AddComponent<BuckingKnights>().Configure(figures, heads, ears, Mane, Look.Comb, deck, KnFloorH, KnBackH, KnBackX0, KnBackX1, KnBlockX, KnStrawX1, BridgeX1 - 1.4f);
             // The bridge's horse masters at the gatehouse end (pictures).
-            Person(b.parent, "KS horse master", V(9.2f, deck, 94.6f), Figure);
-            Person(b.parent, "KS horse master", V(9.2f, deck, 99.4f), Figure);
+            Person(b.parent, "KS horse master", V(6.9f, deck, GatePostZ0 + .5f), Figure);
+            Person(b.parent, "KS horse master", V(6.9f, deck, GatePostZ1 - .5f), Figure);
         }
     }
 }

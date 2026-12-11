@@ -147,9 +147,9 @@ namespace ChessFight.PawnRush.Editor
             Face("N5 a drill block (lane 1, 2.1 m east of its start) from the gate", V(2f, 1f, 7f), Vector3.forward, false);
             Face("N6 the colour guards' line (row 1, west end)", V(-25.2f, B.GalY(92f) + 1f, 92f), Vector3.back, false);
             Face("N7 the gallery's parapet from the walk", V(-20f, B.GalY(70f) + .8f, 70f), Vector3.right, false);
-            Face("N10 the stand guards' line (row 1, west)", V(-4f, 13f, 107.6f), Vector3.forward, false);
+            Face("N10 the stand guards' line (row 1, west)", V(-5.5f, 13f, 107.6f), Vector3.forward, false);
             Face("N11 the officers' seats' balustrade from the aisle", V(0f, 13f, 112f), Vector3.right, false);
-            Face("N12 an arch's crossed back sabres (row 1, west) from inside", V(-2f, 12.8f, 109f), Vector3.forward, false);
+            Face("N12 an arch's crossed back sabres (row 1, west) from inside", V(-3f, 12.8f, 109f), Vector3.forward, false);
             Face("N13 a taut halyard (row 1, west aisle)", V(-9f, .5f, 38f), Vector3.forward, false);
             Pose(5.0);   // that halyard slack again
             Clear("N14 a slack halyard: nothing across the aisle", V(-9f, .5f, 38f), Vector3.forward, 3f);

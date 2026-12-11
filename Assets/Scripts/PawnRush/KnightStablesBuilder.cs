@@ -39,6 +39,11 @@ namespace ChessFight.PawnRush
         public const float CourtX = 12f, CourtZ0 = -2f;
         public const float BarX0 = -40f, BarX1 = 40f, BarZ0 = 4f, BarZ1 = 18f, BarEave = 7f;
         public const float AisleZ0 = 9f, AisleZ1 = 13f, DoorX = 3f, AisleEndX = 3.5f, HalfDoor = 1f;
+        // The stall rows' lean-to roofs, as in the concept sheet's stable (the user, 12-10: "사진 구간 마구간 같이 지붕을 /
+        // 형식으로 다듬어"): each from its outer wall (StallRoofBack high) down over its half-doors to StallRoofEave, StallRoofOver
+        // out over the aisle, on a timber frame - posts at the partitions, an eave beam, braces and rafters; the aisle between
+        // the two eaves open to the sky.
+        public const float StallRoofBack = 6f, StallRoofEave = 3.2f, StallRoofOver = .3f, StallRoofT = .25f;
 
         // ------------------------------------------------------------------ the west wing (①→②, ②)
         public const float WestX0 = -40f, WestX1 = -30f, EastX0 = 30f, EastX1 = 40f, WingZ0 = 18f, WingZ1 = 82f, WingTop = 10f;
@@ -50,6 +55,15 @@ namespace ChessFight.PawnRush
         public const float WalkX0 = -37f, WalkX1 = -33f, StackZ0 = 31f, LoftZ1 = 67.5f, DoorZ0 = 66f, DoorZ1 = 69f, LoftFloor = .3f;
         public const float StallHay = 2.4f, LadderHole = .8f, PitHalf = 1.6f, PitX0 = -38f, PitX1 = -32f, LadderX = -36.2f;
         public const float RampTopX = -30.5f, RampFootX = -11.5f;
+        // The wing as the concept sheet's hay barn (the user, 12-10: "여기도 시트 처럼 손질 해"): a slate gable over it, its
+        // eaves WingEave high on the walls' line, the ridge WingRidge over its middle, WingOver past the walls (not held: the
+        // camera stays under it); a timber frame - wall plates on posts over the walls, a truss at each of WingTrussZ (tie
+        // beam, king post, struts, rafters), posts on the hay stacks' faces under them - the stacks' faces drawn as courses of
+        // bales, and the yard face as the sheet's open front: posts, the gallery beam at the loft's floor, braces, the bales
+        // behind (pictures). The trusses stand clear of the hands, their brooms' handles, the hatches and the ladder holes
+        // (between hole i and the next hand: z 37.5 - 39.6, 44.5 - 46.6, 51.5 - 53.6, from 58.5).
+        public const float WingEave = 12f, WingRidge = 14.6f, WingOver = .6f, WingRoofT = .3f;
+        public static readonly float[] WingTrussZ = { WingZ0 + .15f, 22f, 29.5f, 38.5f, 45.5f, 52.5f, 59.5f, 65.2f, 72f, 79f, WingZ1 - .15f };
 
         // ------------------------------------------------------------------ the yard and the ring (③)
         public const float RingX = 0f, RingZ = 50f, RingR = 20f, FenceH = 1.6f, GateN = 110f, GateSE = -45f;
@@ -70,17 +84,35 @@ namespace ChessFight.PawnRush
         public const float RowH = (TowerY - RoofY) / T.TackRows;   // 0.9
 
         // ------------------------------------------------------------------ the bridge and the gatehouse (⑥)
-        public const float BridgeX0 = 8f, BridgeX1 = 38f, BridgeZ0 = 94f, BridgeZ1 = 100f, BoardH = 2.6f, KnHalfX = 1.3f, KnTopHalfX = .85f;
-        // ⑥ (the user, 12-10: "말 위에 타서 말이 엉덩이를 들고 일어나게", "말 안장이랑 말 사이즈 처럼", then "실제 모델링 할
-        // 때는 말 사이즈를 더 키우고 ... 경로 사이즈를 더 키워야 해"): a big horse for a 1.75 m pawn, room for the model -
-        // its back (the saddle) 2.0 m up, 3.0 m from rump (x + KnBackX0, west) to chest (x + KnBackX1, east), 1.6 m wide
-        // (then "가운데 조망 폭을 줄여주고 말 사이즈를 키워": the wire in the middle 0.4 m, the horses wider); a three-step
-        // mounting block (0.5, 1.0, 1.5 m, 0.35 m treads) before its chest to x + KnBlockX. Thin stall walls and the wire
-        // close each lane to 2.0 m about its horse, so there is no floor beside it. Bucking, it lifts its rump about its
-        // front feet.
-        public const float KnBackX0 = -1.7f, KnBackX1 = 1.3f, KnBlockX = 2.35f, KnBackH = 2f, KnBellyY = 1f, KnBackHalfZ = .8f, KnLaneHalfZ = 1f;
-        public const int KnBlockSteps = 3;
+        public const float BridgeX0 = 8f, BridgeX1 = 38f, BridgeZ0 = 94f, BridgeZ1 = 104f, BoardH = 2.6f, KnHalfX = 1.3f, KnTopHalfX = .85f;
+        // ⑥ (the user, 12-10: "말 위에 타서 말이 엉덩이를 들고 일어나게", "말 안장이랑 말 사이즈 처럼", "가운데 조망 폭을
+        // 줄여주고 말 사이즈를 키워", then after the concept art "컨셉 시트에 말 방향 각도를 맞춰주고 공간을 더 확보 해",
+        // "시트처럼 계단을 타고 말을 탈 때 작은 계단을 둬서", "가운데도 시트 처럼 쇠 창살로 바꿔주고 이 구간 폭을 약간만
+        // 넓히고", and "시트는 지푸라기 위에 말이 있는데 지금은 지푸라기 뒤에 말이 있잖아 다시 시트 보고 말 사이즈랑 그 주변
+        // 여유 공간 체크 한다음 시트 처럼 똑같이 하라고"). Measured on the sheet: the stalls' straw floor is raised two stone
+        // steps over the deck and the knights stand on it; a knight is about 1.3 times as long as its back is high, and with
+        // its head it fills about 80 % of its stall's width; its rump almost at the iron bars in the middle; before its chest
+        // about a third of the stall is open straw under its head; the small wooden block of two steps stands on the straw
+        // before its saddle, its top at the knight's belly; tall stone walls at both sides. So: the straw (KnFloorH over the
+        // deck, from KnStrawX0 to KnStrawX1, a stone step at each end) under all five rows; a knight 2.6 m long (KnLength),
+        // 1.0 m wide, its belly 1.0 m and its back (the saddle) 1.9 m over the straw; along the bridge its back runs from
+        // x + KnBackX0 (west) to x + KnBackX1 (east), across it LanesZ ± KnBackHalfZ; the block (0.5, 1.0 m) at its east flank
+        // to x + KnBlockX; KnRumpGap from its rump to the bars; KnNook of straw before its chest to the wall's plank lining,
+        // closed at its west side by a stall divider (KnDividerH, not held) so the nook is a dead end; the parapets KnWallH
+        // high along the stalls. So the only way past a row is over a back. Bucking, it lifts its rump about its front feet.
+        public const float KnBackX0 = -.5f, KnBackX1 = .5f, KnBlockX = 1.2f, KnBackH = 1.9f, KnBellyY = 1f, KnBackHalfZ = 1.3f;
+        public const float KnLength = 2.6f, KnHalfW = .5f, KnWire = .6f, KnRumpGap = .25f, KnNook = 1.5f, KnLining = .15f, KnDividerH = 2.6f;
+        public const float KnFloorH = .8f, KnStoneH = .4f, KnStoneD = .9f, KnStrawX0 = 8.9f, KnStrawX1 = 30.35f, KnWallH = 4f;
+        public const float KnWoodX = 1.2f, KnWoodMidX = .85f, KnWoodHalfZ = .72f, KnWoodH = .5f, KnWoodTop = 1f;
         public const float GateX0 = -8f, GateX1 = 8f, GateZ0 = 90f, GateZ1 = 106f, ExitHalf = 2f;
+        // As in the concept sheet (the user, 12-10: "여기 구조를 시트처럼 더 크고 두껍게 해주고 시트랑 계속 보고 레벨 디자인 건축 다듬어"): the bridge's walls BridgeWallT thick,
+        // merlons on them; the gatehouse's walls GateWallT thick and GateWallH high (over a jump); two round towers GateTowerR
+        // round at (GateTowerX, GateTowerZS / GateTowerZN), GateTowerTop over its top, under slate cones, flanking the bridge's
+        // end with a timber gate frame GateFrameH high between them, its posts' inner faces at GatePostZ0 / GatePostZ1; the
+        // exit under a thick stone arch beside the north one. No towers in the west half (the user, 12-10: "빼서 마당
+        // 넓혀주고"): the court is open from the gate frame to the west wall.
+        public const float BridgeWallT = 1f, GateWallT = .8f, GateWallH = 1.6f, GateTowerR = 3f, GateTowerX = 5.5f, GateTowerZS = 93f, GateTowerZN = 104f;
+        public const float GateTowerTop = 7.5f, GateFrameH = 4.6f, GatePostZ0 = 96.2f, GatePostZ1 = 100.8f, KnPostGap = 1.15f;
 
         // ------------------------------------------------------------------ materials (pictures; the faces use Look's)
         static Material Wood => Arena.Lit("M_StablesWood", Arena.Hex("#9B6B3E"), 0f, .8f);
@@ -96,6 +128,7 @@ namespace ChessFight.PawnRush
         static Material Gold => Arena.Lit("M_StablesGold", Arena.Hex("#C9972E"), .1f, .45f);
         static Material Arrow => Arena.Lit("M_StablesArrow", Arena.Hex("#FFD45A"), .7f, .5f);
         static Material Iron => YardKit.Iron;
+        static Material Roof => Arena.Lit("M_StablesTowerRoof", Arena.Hex("#4A5573"), 0f, .7f);
 
         public static void Build(KnightStablesSection stables)
         {
@@ -117,6 +150,7 @@ namespace ChessFight.PawnRush
             Tower(b);
             Bridge(b);
             Gatehouse(b);
+            WingBarn(b);
             Necks(b);
             HayStair(b);
             Hatches(b);
@@ -124,6 +158,7 @@ namespace ChessFight.PawnRush
             Chimneys(b);
             Tack(b);
             BuckingRows(b);
+            SheetDressing(b);
             TheWay(b);
             Course(b);
 
@@ -257,6 +292,8 @@ namespace ChessFight.PawnRush
                 Block(b, "KS stall partition S", x - .1f, x + .1f, 0f, 2.6f, BarZ0 + Wall, AisleZ0 - .2f);
             foreach (float x in new[] { -28.5f, -23.5f, -18.5f, -13.5f, -8.5f, -3.5f })
                 Block(b, "KS stall partition N", x - .1f, x + .1f, 0f, 2.6f, AisleZ1 + .2f, BarZ1 - Wall);
+            StallRoof(b, -1, InX0, AisleEndX, new[] { -DoorX, DoorX, -8.5f, -13.5f, -18.5f, -23.5f, -28.5f, -33.5f, InX0 + .15f, AisleEndX - .15f });
+            StallRoof(b, 1, InX1, AisleEndX, new[] { -3.5f, -8.5f, -13.5f, -18.5f, -23.5f, -28.5f, InX1 + .15f, AisleEndX - .15f });
             // Calm knights in the stalls with no stretching knight (pictures, their heads inside).
             foreach (float x in new[] { -36.5f, -26f, -16f, -6f })
                 StallKnight(b.parent, "KS calm knight S", V(x, 0f, 6.9f), 1f, true);
@@ -267,6 +304,28 @@ namespace ChessFight.PawnRush
             {
                 float far = T.NeckSide[i] > 0 ? AisleZ0 - .1f : AisleZ1 + .1f;
                 Picture(b.parent, "KS hay rack", V(T.NeckX[i], 1.25f, far), V(1f, .5f, .35f), Straw);
+            }
+        }
+
+        // A stall row's lean-to roof (`side` -1 the south row, +1 the north row) from x0 to x1: the slope from the outer wall
+        // down to the eave over the aisle (not held), and its timber frame at `posts` (pictures).
+        static void StallRoof(CourseBuilder b, int side, float x0, float x1, float[] posts)
+        {
+            float back = side < 0 ? BarZ0 + Wall : BarZ1 - Wall, door = side < 0 ? AisleZ0 : AisleZ1, eave = door - side * StallRoofOver;
+            float rise = (StallRoofBack - StallRoofEave) / Mathf.Abs(eave - back);
+            float RoofAt(float z) => StallRoofEave + rise * Mathf.Abs(eave - z);
+            string row = side < 0 ? " S" : " N";
+            b.Slope("KS stall roof" + row, x0, x1, back, eave, StallRoofBack, StallRoofEave, StallRoofT, 0f, Roof, true);
+            float beamZ = door + side * .05f, beamTop = RoofAt(beamZ) - StallRoofT * 1.15f;
+            Picture(b.parent, "KS stall roof eave beam" + row, V((x0 + x1) * .5f, beamTop - .15f, beamZ), V(x1 - x0, .3f, .3f), Wood);
+            foreach (float x in posts)
+            {
+                Picture(b.parent, "KS stall roof post" + row, V(x, (beamTop - .3f) * .5f, beamZ), V(.25f, beamTop - .3f, .25f), Wood);
+                foreach (float s in new[] { -1f, 1f })
+                    if (x + s * .5f > x0 && x + s * .5f < x1)
+                        Picture(b.parent, "KS stall roof brace" + row, V(x + s * .32f, beamTop - .62f, beamZ), V(.12f, .75f, .12f), Wood, Quaternion.Euler(0f, 0f, -s * 45f));
+                Vector3 hi = V(x, StallRoofBack - StallRoofT * 1.15f - .1f, back), lo = V(x, RoofAt(eave) - StallRoofT * 1.15f - .1f, eave);
+                YardKit.Slab(b.parent, "KS stall roof rafter" + row, hi, lo, .18f, .2f, Wood, YardKit.Solid.None);
             }
         }
 
@@ -325,6 +384,71 @@ namespace ChessFight.PawnRush
             {
                 Picture(b.parent, "KS loft bale", V(WalkX0 - .2f, LoftY + .3f, zz), V(.5f, .55f, 1.1f), Straw);
                 Picture(b.parent, "KS loft bale", V(WalkX1 + .2f, LoftY + .3f, zz + 1.2f), V(.5f, .55f, 1.1f), Straw);
+            }
+        }
+
+        // The wing's barn roof and timber frame (WingEave, WingTrussZ).
+        static void WingBarn(CourseBuilder b)
+        {
+            float mid = (WestX0 + WestX1) * .5f, half = (WestX1 - WestX0) * .5f, k = (WingRidge - WingEave) / half;
+            float RoofAt(float x) => WingRidge - k * Mathf.Abs(x - mid);
+            float z0 = WingZ0 - WingOver, z1 = WingZ1 + WingOver, length = WingZ1 - WingZ0, zm = (WingZ0 + WingZ1) * .5f;
+            float plate = RoofAt(WestX0 + Wall * .5f) - WingRoofT * 1.15f - .15f;   // the wall plates' and tie beams' middle
+            Picture(b.parent, "KS west wing ridge beam", V(mid, WingRidge - WingRoofT * 1.1f - .18f, zm), V(.3f, .3f, length), Wood);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                float edge = mid + s * (half + WingOver), wx = mid + s * (half - Wall * .5f);
+                b.SlopeX("KS west wing roof" + (s < 0f ? " W" : " E"), z0, z1, edge, mid, RoofAt(edge), WingRidge, WingRoofT, 0f, Roof, true);
+                Picture(b.parent, "KS west wing wall plate", V(wx, plate, zm), V(.32f, .3f, length), Wood);
+                foreach (float z in WingTrussZ)
+                {
+                    Picture(b.parent, "KS west wing wall post", V(wx, (WingTop + plate - .15f) * .5f, z), V(.3f, plate - .15f - WingTop, .3f), Wood);
+                    YardKit.Slab(b.parent, "KS west wing rafter", V(wx, plate + .15f, z), V(mid, WingRidge - WingRoofT * 1.1f - .3f, z), .2f, .22f, Wood, YardKit.Solid.None);
+                    YardKit.Slab(b.parent, "KS west wing strut", V(mid + s * .12f, plate + .2f, z), V(mid + s * 2.4f, RoofAt(mid + s * 2.4f) - WingRoofT * 1.1f - .25f, z), .16f, .16f, Wood, YardKit.Solid.None);
+                }
+            }
+            foreach (float z in WingTrussZ)
+            {
+                Picture(b.parent, "KS west wing tie beam", V(mid, plate, z), V(2f * half, .3f, .26f), Wood);
+                Picture(b.parent, "KS west wing king post", V(mid, (plate + WingRidge - WingRoofT * 1.1f - .3f) * .5f, z), V(.26f, WingRidge - WingRoofT * 1.1f - .3f - plate, .26f), Wood);
+                // Posts on the hay stacks' faces up to the tie beam, where the stacks are.
+                if (z > StackZ0 && z < WingZ1 - Wall)
+                    Picture(b.parent, "KS loft post", V(WalkX0 - .05f, (LoftY + plate) * .5f, z), V(.28f, plate - LoftY, .28f), Wood);
+                if (z > StackZ0 && z < WingZ1 - Wall && (z < DoorZ0 || z > DoorZ1))
+                    Picture(b.parent, "KS loft post", V(WalkX1 + .05f, (LoftY + plate) * .5f, z), V(.28f, plate - LoftY, .28f), Wood);
+                // The yard front: a post from the ground to the wall's top, braces up to the gallery beam.
+                if (z < DoorZ0 || z > DoorZ1)
+                {
+                    Picture(b.parent, "KS west wing front post", V(WestX1 + .12f, WingTop * .5f, z), V(.32f, WingTop, .32f), Wood);
+                    foreach (float sz in new[] { -1f, 1f })
+                        if (z + sz * .9f > WingZ0 && z + sz * .9f < WingZ1)
+                            Picture(b.parent, "KS west wing front brace", V(WestX1 + .12f, LoftY - .75f, z + sz * .45f), V(.16f, 1.2f, .16f), Wood, Quaternion.Euler(sz * 40f, 0f, 0f));
+                }
+            }
+            // The gallery beam along the yard front at the loft's floor, either side of the hay door.
+            Picture(b.parent, "KS west wing gallery beam", V(WestX1 + .14f, LoftY - .2f, (WingZ0 + DoorZ0) * .5f), V(.36f, .4f, DoorZ0 - WingZ0), Wood);
+            Picture(b.parent, "KS west wing gallery beam", V(WestX1 + .14f, LoftY - .2f, (DoorZ1 + WingZ1) * .5f), V(.36f, .4f, WingZ1 - DoorZ1), Wood);
+            // Courses of bales: the stacks' faces either side of the walkway, the north stack's face, and the hay seen through
+            // the yard front over the gallery beam.
+            BaleCourses(b.parent, WalkX0, -1f, StackZ0, WingZ1 - Wall, LoftY, StackCutY);
+            BaleCourses(b.parent, WalkX1, 1f, StackZ0, DoorZ0, LoftY, WingTop);
+            BaleCourses(b.parent, WalkX1, 1f, DoorZ1, WingZ1 - Wall, LoftY, WingTop);
+            BaleCourses(b.parent, WestX1, -1f, WingZ0, DoorZ0, LoftY, WingTop);
+            BaleCourses(b.parent, WestX1, -1f, DoorZ1, WingZ1, LoftY, WingTop);
+            for (float y = LoftY; y + T.BaleH <= WingTop + .01f; y += T.BaleH)
+                Picture(b.parent, "KS loft bale course", V((WalkX0 + WalkX1) * .5f, y + T.BaleH * .5f, DoorZ1 + .15f - (((int)((y - LoftY) / T.BaleH + .5f)) % 2 == 0 ? .04f : .1f)), V(WalkX1 - WalkX0, T.BaleH - .06f, .3f), Straw);
+        }
+
+        // Courses of bales on a hay face at x (the stack on the `into` side), from z0 to z1 and y0 to y1: a straw course each
+        // bale high, every other one standing a little further out, a seam of shadow between them (pictures).
+        static void BaleCourses(Transform parent, float x, float into, float z0, float z1, float y0, float y1)
+        {
+            int n = 0;
+            for (float y = y0; y + T.BaleH <= y1 + .01f; y += T.BaleH, n++)
+            {
+                float out1 = n % 2 == 0 ? .04f : .1f;
+                Picture(parent, "KS bale course", V(x - into * (out1 - .15f), y + T.BaleH * .5f, (z0 + z1) * .5f), V(.3f, T.BaleH - .06f, z1 - z0), Straw);
+                Picture(parent, "KS bale seam", V(x - into * (out1 - .17f), y + T.BaleH - .03f, (z0 + z1) * .5f), V(.3f, .06f, z1 - z0), Shadow);
             }
         }
 
@@ -488,11 +612,41 @@ namespace ChessFight.PawnRush
         static void Bridge(CourseBuilder b)
         {
             Deck(b, "KS gatehouse bridge", BridgeX0, BridgeX1, BridgeZ0, BridgeZ1, TowerY, .5f);
-            Block(b, "KS bridge parapet S", BridgeX0, TowerX0, TowerY, TowerY + Parapet, BridgeZ0, BridgeZ0 + .2f);
-            Block(b, "KS bridge parapet N", BridgeX0, BridgeX1, TowerY, TowerY + Parapet, BridgeZ1 - .2f, BridgeZ1);
+            // Thick, tall stone walls along the stalls, merlons on them and banners on both faces, as in the concept sheet;
+            // their inner faces where the stalls end, BridgeWallT thick outward.
+            float zs = BridgeZ0 + .2f, zn = BridgeZ1 - .2f, top = TowerY + KnWallH;
+            Block(b, "KS bridge parapet S", BridgeX0, TowerX0, TowerY - .5f, top, zs - BridgeWallT, zs);
+            Block(b, "KS bridge parapet N", BridgeX0, BridgeX1, TowerY - .5f, top, zn, zn + BridgeWallT);
+            Merlons(b.parent, "KS bridge merlon", BridgeX0 + 1.5f, TowerX0 - .5f, zs - BridgeWallT * .5f, top, BridgeWallT, true);
+            Merlons(b.parent, "KS bridge merlon", BridgeX0 + 1.5f, BridgeX1 - .5f, zn + BridgeWallT * .5f, top, BridgeWallT, true);
+            for (int r = 0; r < T.RowsX.Length; r++)
+            {
+                float x = T.RowsX[r] - 1.75f;
+                Banner(b.parent, V(x, TowerY + 3f, zs + KnLining + .03f), Vector3.forward, 1f, 1.6f);
+                Banner(b.parent, V(x, TowerY + 3f, zn - KnLining - .03f), Vector3.back, 1f, 1.6f);
+                Banner(b.parent, V(x, TowerY + 2.6f, zs - BridgeWallT - .03f), Vector3.back, 1.1f, 1.8f);
+                Banner(b.parent, V(x, TowerY + 2.6f, zn + BridgeWallT + .03f), Vector3.forward, 1.1f, 1.8f);
+            }
             Block(b, "KS bridge parapet E", BridgeX1 - .2f, BridgeX1, TowerY, TowerY + Parapet, BridgeZ0, BridgeZ1);
             foreach (float x in new[] { 12f, 20f, 28f })
                 Block(b, "KS bridge pier", x - .6f, x + .6f, 0f, TowerY - .5f, BridgeZ0 + 1f, BridgeZ1 - 1f);
+        }
+
+        // Merlons on a wall's top from a to b, along x (`alongX`) or z, at `across`, `thick` deep (pictures).
+        static void Merlons(Transform parent, string name, float a, float b, float across, float top, float thick, bool alongX)
+        {
+            for (float t = a; t <= b + .01f; t += 2f)
+                Picture(parent, name, alongX ? V(t, top + .35f, across) : V(across, top + .35f, t), alongX ? V(1f, .7f, thick) : V(thick, .7f, 1f), Look.NoClimb);
+        }
+
+        // A banner on a wall's face, facing `normal`: cream cloth with a pointed foot, a gold crown, its gold pole (pictures).
+        static void Banner(Transform parent, Vector3 centre, Vector3 normal, float width, float height)
+        {
+            var turn = Quaternion.LookRotation(normal);
+            Picture(parent, "KS banner", centre, V(width, height, .04f), Cloth, turn);
+            Picture(parent, "KS banner foot", centre - Vector3.up * height * .5f, V(width * .7f, width * .7f, .04f), Cloth, turn * Quaternion.Euler(0f, 0f, 45f));
+            Picture(parent, "KS banner crown", centre + normal * .03f + Vector3.up * height * .1f, V(width * .45f, height * .2f, .03f), Gold, turn);
+            Picture(parent, "KS banner pole", centre + Vector3.up * (height * .5f + .05f), V(width + .3f, .08f, .08f), Gold, turn);
         }
 
         // ------------------------------------------------------------------ the gatehouse and the exit
@@ -500,21 +654,70 @@ namespace ChessFight.PawnRush
         static void Gatehouse(CourseBuilder b)
         {
             Mass(b, "KS gatehouse", GateX0, GateX1, 0f, TowerY, GateZ0, GateZ1);
-            Block(b, "KS gatehouse parapet W", GateX0, GateX0 + .2f, TowerY, TowerY + Parapet, GateZ0, GateZ1);
-            Block(b, "KS gatehouse parapet S", GateX0, GateX1, TowerY, TowerY + Parapet, GateZ0, GateZ0 + .2f);
-            Block(b, "KS gatehouse parapet E", GateX1 - .2f, GateX1, TowerY, TowerY + Parapet, GateZ0, BridgeZ0);
-            Block(b, "KS gatehouse parapet E", GateX1 - .2f, GateX1, TowerY, TowerY + Parapet, BridgeZ1, GateZ1);
-            Block(b, "KS gatehouse parapet N", GateX0, -ExitHalf, TowerY, TowerY + Parapet, GateZ1 - .2f, GateZ1);
-            Block(b, "KS gatehouse parapet N", ExitHalf, GateX1, TowerY, TowerY + Parapet, GateZ1 - .2f, GateZ1);
-            foreach (float x in new[] { GateX0, GateX1 })
-                foreach (float z in new[] { GateZ0, GateZ1 })
-                    YardKit.Cylinder(b.parent, "KS gatehouse turret", V(x, 7f, z), Vector3.up, 3f, 14f, Look.NoClimb, YardKit.Solid.NoClimb);
-            // The north arch the knights ride out under (its posts not held), the shut gates on the south face (pictures).
+            // Thick walls round its top, higher than a jump, merlons on them.
+            float t = GateWallT, top = TowerY + GateWallH;
+            Block(b, "KS gatehouse parapet W", GateX0, GateX0 + t, TowerY, top, GateZ0, GateZ1);
+            Block(b, "KS gatehouse parapet S", GateX0, GateX1, TowerY, top, GateZ0, GateZ0 + t);
+            Block(b, "KS gatehouse parapet E", GateX1 - t, GateX1, TowerY, top, GateZ0, BridgeZ0);
+            Block(b, "KS gatehouse parapet E", GateX1 - t, GateX1, TowerY, top, BridgeZ1, GateZ1);
+            Block(b, "KS gatehouse parapet N", GateX0, -ExitHalf, TowerY, top, GateZ1 - t, GateZ1);
+            Block(b, "KS gatehouse parapet N", ExitHalf, GateX1, TowerY, top, GateZ1 - t, GateZ1);
+            Merlons(b.parent, "KS gatehouse merlon", GateX0 + 1f, GateX1 - 1f, GateZ0 + t * .5f, top, t, true);
+            Merlons(b.parent, "KS gatehouse merlon", GateZ0 + 1f, GateZ1 - 1f, GateX0 + t * .5f, top, t, false);
+            // Two big round towers, crenellated, under slate cones with gold pennants, flanking the bridge's end (the sheet).
+            foreach (float z in new[] { GateTowerZS, GateTowerZN })
+                GateTower(b, GateTowerX, z);
+            // The timber gate frame between the east towers where the bridge comes in (the sheet's gate): two posts (not
+            // held), a lintel, a beam over it on studs, knee braces and two lanterns (pictures).
+            float gx = GateTowerX, mid = (GatePostZ0 + GatePostZ1) * .5f, span = GatePostZ1 - GatePostZ0;
+            foreach (float z in new[] { GatePostZ0 - .225f, GatePostZ1 + .225f })
+            {
+                YardKit.Box(b.parent, "KS gate frame post", V(gx, TowerY + GateFrameH * .5f, z), V(.5f, GateFrameH, .45f), Wood, YardKit.Solid.NoClimb);
+                Picture(b.parent, "KS gate frame lantern bracket", V(gx + .5f, TowerY + 3.5f, z), V(.55f, .06f, .06f), Iron);
+                Picture(b.parent, "KS gate frame lantern", V(gx + .72f, TowerY + 3.2f, z), V(.3f, .45f, .3f), Gold);
+                Picture(b.parent, "KS gate frame lantern cap", V(gx + .72f, TowerY + 3.47f, z), V(.36f, .1f, .36f), Shadow);
+            }
+            Picture(b.parent, "KS gate frame lintel", V(gx, TowerY + GateFrameH + .25f, mid), V(.6f, .5f, span + 1.4f), Wood);
+            Picture(b.parent, "KS gate frame top beam", V(gx, TowerY + GateFrameH + 1.05f, mid), V(.5f, .35f, span + 2.2f), Wood);
+            for (int k = 0; k < 4; k++)
+                Picture(b.parent, "KS gate frame stud", V(gx, TowerY + GateFrameH + .68f, GatePostZ0 + span * (k + .5f) / 4f), V(.3f, .4f, .2f), Wood);
+            Picture(b.parent, "KS gate frame brace", V(gx, TowerY + GateFrameH - .45f, GatePostZ0 + .32f), V(.22f, 1f, .22f), Wood, Quaternion.Euler(45f, 0f, 0f));
+            Picture(b.parent, "KS gate frame brace", V(gx, TowerY + GateFrameH - .45f, GatePostZ1 - .32f), V(.22f, 1f, .22f), Wood, Quaternion.Euler(-45f, 0f, 0f));
+            // The exit under a thick stone arch beside the north tower (its posts not held), merlons on it, a timber beam
+            // and braces inside it, lanterns at its posts (pictures); the shut gates on the south face, a banner on the north.
             foreach (float s in new[] { -1f, 1f })
-                Block(b, "KS exit arch post", s * ExitHalf + (s < 0f ? -.4f : 0f), s * ExitHalf + (s < 0f ? 0f : .4f), TowerY, TowerY + 4f, GateZ1 - .4f, GateZ1);
-            Picture(b.parent, "KS exit arch", V(0f, TowerY + 4.3f, GateZ1 - .2f), V(2f * ExitHalf + .8f, .6f, .4f), Look.NoClimb);
+            {
+                Block(b, "KS exit arch post", s < 0f ? -ExitHalf - .9f : ExitHalf, s < 0f ? -ExitHalf : ExitHalf + .9f, TowerY, TowerY + 4.8f, GateZ1 - 1.4f, GateZ1);
+                Picture(b.parent, "KS exit arch brace", V(s * (ExitHalf - .35f), TowerY + 4.15f, GateZ1 - .9f), V(.2f, .9f, .2f), Wood, Quaternion.Euler(0f, 0f, s * 45f));
+                Picture(b.parent, "KS exit lantern bracket", V(s * (ExitHalf + .45f), TowerY + 3.3f, GateZ1 - 1.65f), V(.06f, .06f, .5f), Iron);
+                Picture(b.parent, "KS exit lantern", V(s * (ExitHalf + .45f), TowerY + 3f, GateZ1 - 1.85f), V(.3f, .45f, .3f), Gold);
+            }
+            Picture(b.parent, "KS exit arch", V(0f, TowerY + 5.35f, GateZ1 - .7f), V(2f * ExitHalf + 1.8f, 1.1f, 1.4f), Look.NoClimb);
+            Merlons(b.parent, "KS exit arch merlon", -2f, 2f, GateZ1 - .7f, TowerY + 5.9f, 1.4f, true);
+            Picture(b.parent, "KS exit arch beam", V(0f, TowerY + 4.6f, GateZ1 - .9f), V(2f * ExitHalf, .4f, .45f), Wood);
             Picture(b.parent, "KS gatehouse gates", V(0f, 3f, GateZ0 - .03f), V(6f, 6f, .06f), Wood);
-            Picture(b.parent, "KS gatehouse banner", V(-4.5f, TowerY - 3f, GateZ1 + .03f), V(1.6f, 4f, .04f), Look.Comb);
+            Banner(b.parent, V(-4.5f, TowerY - 3f, GateZ1 + .03f), Vector3.forward, 1.6f, 4f);
+        }
+
+        // A gatehouse tower at (x, z): a stone drum from the ground GateTowerTop over the gatehouse's top (not held), a rim
+        // with merlons, a slate cone and a gold pennant on it, arrow slits and a banner (pictures).
+        static void GateTower(CourseBuilder b, float x, float z)
+        {
+            float r = GateTowerR, top = TowerY + GateTowerTop, outX = Mathf.Sign(x), outZ = z > (GateZ0 + GateZ1) * .5f ? 1f : -1f;
+            YardKit.Cylinder(b.parent, "KS gatehouse tower", V(x, top * .5f, z), Vector3.up, 2f * r, top, Look.NoClimb, YardKit.Solid.NoClimb);
+            YardKit.Cylinder(b.parent, "KS gatehouse tower rim", V(x, top + .1f, z), Vector3.up, 2f * r + .6f, 1f, Look.NoClimb, YardKit.Solid.None);
+            for (int k = 0; k < 10; k++)
+            {
+                float a = k * 36f * Mathf.Deg2Rad;
+                Picture(b.parent, "KS gatehouse tower merlon", V(x + Mathf.Cos(a) * (r + .05f), top + 1.05f, z + Mathf.Sin(a) * (r + .05f)), V(.9f, .9f, .5f),
+                        Look.NoClimb, Quaternion.Euler(0f, -k * 36f - 90f, 0f));
+            }
+            YardKit.Cone(b.parent, "KS gatehouse tower roof", V(x, top + .6f, z), 2f * r + .4f, 5.5f, Roof);
+            Picture(b.parent, "KS gatehouse tower flagpole", V(x, top + 6.9f, z), V(.1f, 2.4f, .1f), Gold);
+            Picture(b.parent, "KS gatehouse tower pennant", V(x + .55f, top + 7.6f, z), V(1f, .5f, .04f), Gold);
+            foreach (float y in new[] { TowerY + 2.5f, TowerY + 5.5f })
+                Picture(b.parent, "KS gatehouse tower slit", V(x, y, z + outZ * (r + .01f)), V(.3f, 1.1f, .05f), Shadow);
+            Banner(b.parent, V(x + outX * (r + .03f), TowerY + 5.2f, z), V(outX, 0f, 0f), 1.3f, 2.2f);
         }
     }
 }

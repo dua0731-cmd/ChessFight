@@ -17,11 +17,26 @@ namespace ChessFight.PawnRush
             int n = 3 * 2;
             var colliders = new Collider[n];
             var pictures = new Transform[n];
-            var plates = new Renderer[n * 5];
+            var plates = new Renderer[n * T.HandfulPlates];
             for (int r = 0; r < 3; r++)
             {
                 float top = TierY[r], z1 = T.RackZ[r], z0 = z1 - T.Plate, zm = (z0 + z1) * .5f;
                 Picture(g, "RK rack base " + (r + 1), V((LaneX0 + LaneX1) * .5f, top + .08f, zm), V(LaneX1 - LaneX0, .16f, T.Plate + .1f), Wood);
+                // R1076: the shelf between the two rows (left open over the gap places: the washer takes both rows) and the rack's
+                // top rail; pictures, the rack's colliders hold.
+                float[] solid = { LaneX0, T.GapX[0] - T.GapW * .5f, T.GapX[0] + T.GapW * .5f, T.GapX[1] - T.GapW * .5f, T.GapX[1] + T.GapW * .5f, LaneX1 };
+                for (int s = 0; s < solid.Length; s += 2)
+                    Picture(g, "RK rack shelf " + (r + 1), V((solid[s] + solid[s + 1]) * .5f, top + T.Plate + T.RackShelf * .5f, zm), V(solid[s + 1] - solid[s], T.RackShelf, T.Plate + .1f), Wood);
+                Picture(g, "RK rack top rail " + (r + 1), V((LaneX0 + LaneX1) * .5f, top + T.RackH + .06f, zm), V(LaneX1 - LaneX0, .12f, .12f), Wood);
+                // R1077: over rows 2 and 3, the dresser's front board up to the rack above's top - the tier a cubby, its gap the only
+                // way through. (A lower rack's top was under the tier above, so a dive from the gallery flew over every row below.)
+                if (r > 0)
+                {
+                    var board = Block(b, "RK dresser cubby front " + (r + 1), LaneX0, LaneX1, top + T.RackH, TierY[r - 1] + T.RackH, z0, z1);
+                    board.GetComponent<Renderer>().sharedMaterial = Wood;
+                    for (float x = LaneX0 + .75f; x < LaneX1; x += 1.5f)
+                        YardKit.Cylinder(g, "RK hanging cup", V(x, top + T.RackH + .6f, z0 - .25f), Vector3.up, .45f, .5f, PlateWhite, YardKit.Solid.None);
+                }
                 float[] edges =
                 {
                     LaneX0, T.GapX[0] - T.GapW * .5f, T.GapX[0] + T.GapW * .5f, T.GapX[1] - T.GapW * .5f, T.GapX[1] + T.GapW * .5f, LaneX1
@@ -29,25 +44,26 @@ namespace ChessFight.PawnRush
                 // The plates that stay: a slate collider each span (unseen), the plates themselves as pictures.
                 for (int s = 0; s < edges.Length; s += 2)
                 {
-                    var span = YardKit.Span(g, "RK rack " + (r + 1) + " plates", V(edges[s], top, z0), V(edges[s + 1], top + T.Plate, z1), Look.NoClimb, YardKit.Solid.NoClimb);
+                    var span = YardKit.Span(g, "RK rack " + (r + 1) + " plates", V(edges[s], top, z0), V(edges[s + 1], top + T.RackH, z1), Look.NoClimb, YardKit.Solid.NoClimb);
                     span.GetComponent<Renderer>().enabled = false;
-                    for (float x = edges[s] + T.Slot * .5f; x < edges[s + 1]; x += T.Slot)
-                        YardKit.Cylinder(g, "RK plate", V(x, top + T.Plate * .5f, zm), Vector3.right, T.Plate, .06f, PlateWhite, YardKit.Solid.None);
+                    for (int row = 0; row < T.RackRows; row++)
+                        for (float x = edges[s] + T.Slot * .5f; x < edges[s + 1]; x += T.Slot)
+                            YardKit.Cylinder(g, "RK plate", V(x, top + T.Plate * .5f + row * (T.Plate + T.RackShelf), zm), Vector3.right, T.Plate, .06f, PlateWhite, YardKit.Solid.None);
                 }
                 // The two handfuls the plate washer takes in turn.
                 for (int gap = 0; gap < 2; gap++)
                 {
                     int k = r * 2 + gap;
                     float gx = T.GapX[gap];
-                    var handful = YardKit.Span(g, "RK rack " + (r + 1) + " handful " + (gap + 1), V(gx - T.GapW * .5f, top, z0), V(gx + T.GapW * .5f, top + T.Plate, z1),
+                    var handful = YardKit.Span(g, "RK rack " + (r + 1) + " handful " + (gap + 1), V(gx - T.GapW * .5f, top, z0), V(gx + T.GapW * .5f, top + T.RackH, z1),
                                                Look.NoClimb, YardKit.Solid.NoClimb);
                     handful.GetComponent<Renderer>().enabled = false;
                     colliders[k] = handful.GetComponent<Collider>();
                     var pic = new GameObject("RK rack " + (r + 1) + " handful " + (gap + 1) + " plates").transform;
                     pic.SetParent(g, false);
                     pic.localPosition = V(gx, top, zm);
-                    for (int p = 0; p < 5; p++)
-                        plates[k * 5 + p] = YardKit.Cylinder(pic, "RK plate", V(-2f * T.Slot + p * T.Slot, T.Plate * .5f, 0f), Vector3.right, T.Plate, .06f,
+                    for (int p = 0; p < T.HandfulPlates; p++)
+                        plates[k * T.HandfulPlates + p] = YardKit.Cylinder(pic, "RK plate", V(-2f * T.Slot + p % 5 * T.Slot, T.Plate * .5f + p / 5 * (T.Plate + T.RackShelf), 0f), Vector3.right, T.Plate, .06f,
                                                              PlateWhite, YardKit.Solid.None).GetComponent<Renderer>();
                     pictures[k] = pic;
                 }

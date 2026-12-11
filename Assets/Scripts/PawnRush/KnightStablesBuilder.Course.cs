@@ -33,7 +33,7 @@ namespace ChessFight.PawnRush
             Cp(2, V(-10f, 0f, 70f), 90f, 6f, Vector3.zero, V(8f, 3f, 3f));                   // the yard by the ring's north gate
             Cp(3, V(33f, RoofY, 45.5f), 0f, 6f, Vector3.zero, V(9f, 3f, 3f));                // the roof's landing at the forge stair's top
             Cp(4, V(35f, TowerY, 90f), 0f, 6f, V(0f, 0f, -2.5f), V(10f, 3f, 11f));            // the wing-end tower's top
-            Cp(5, V(9.5f, TowerY, 97f), 270f, 5f, Vector3.zero, V(6f, 3f, 3f));              // the bridge's end at the gatehouse
+            Cp(5, V(6f, TowerY, 98.5f), 270f, 5f, Vector3.zero, V(6f, 3f, 3f));             // the bridge's end at the gatehouse
         }
 
         // ------------------------------------------------------------------ the progress path
@@ -75,8 +75,8 @@ namespace ChessFight.PawnRush
             P(BeatTack, 35f, TowerY, TowerZ0 + .6f);
             P(BeatTack, 35f, TowerY, 88f);
             P(BeatBuck, 35f, TowerY, 97f);
-            P(BeatBuck, BridgeX0, TowerY, 97f);
-            P(BeatExit, 0f, TowerY, 98f);
+            P(BeatBuck, BridgeX0, TowerY, 98.5f);
+            P(BeatExit, 0f, TowerY, 98.5f);
             P(BeatExit, 0f, TowerY, ExitZ);
 
             var go = new GameObject("ProgressPath");
@@ -126,7 +126,7 @@ namespace ChessFight.PawnRush
             Look.Sign(at, "5. 마구 벽: 마구만 잡힌다 · 장대가 건 마구(빨강)는 곧 걷힌다", V(35f, TowerY + 2f, TowerZ0 - .3f), .9f);
             Look.Sign(at, "6. 날뛰는 출정 나이트: 줄마다 한 마리만 얌전하다 · 등에 올라타면 날뛰는 쪽은 엉덩이를 들어 뒤로 던진다 · 앞사람이 건넌 쪽을 볼 것",
                       V(33.5f, TowerY + 3.4f, 97f), .9f, -90f);
-            Look.Sign(at, "출정 문루 → 출구", V(0f, TowerY + 5.2f, GateZ1 - 4f), 1.3f);
+            Look.Sign(at, "출정 문루 → 출구", V(0f, TowerY + 7.2f, GateZ1 - .7f), 1.3f);
         }
 
         // Gold arrows along the way at its turns (the rampart's ">").
@@ -153,8 +153,8 @@ namespace ChessFight.PawnRush
             Lay(0f, Q(RampFootX + 1f, LoftZ1), Q(gateN.x, gateN.z), Q(-6f, 60.5f));
             Lay(0f, Q(0f, 41.5f), Q(gateSE.x, gateSE.z), Q(28f, StairZ0 - 2f));
             Lay(RoofY, Q(28.5f, LandZ0 + 1f), Q(35f, LandZ1 - .5f), Q(35f, 50f));
-            Lay(TowerY, Q(35f, 84f), Q(35f, 96f), Q(32.5f, 97f));
-            Lay(TowerY, Q(BridgeX0 + .5f, 97f), Q(0f, 98f), Q(0f, ExitZ - 1f));
+            Lay(TowerY, Q(35f, 84f), Q(35f, 96f), Q(34f, 97f));
+            Lay(TowerY, Q(7f, 98.5f), Q(0f, 98.5f), Q(0f, ExitZ - 1f));
         }
 
         // An arrow ">" pointing along `turn`: two gold bars.

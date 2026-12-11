@@ -245,12 +245,13 @@ namespace ChessFight.PawnRush
             {
                 float z = T.ArchRowsZ[r], z0 = z - T.RowD * .5f, z1 = z + T.RowD * .5f;
                 // The guards between and beside the arches (not pushed, not held, 2.3 m with their bearskins).
-                float edge = T.ArchX[0] - T.ArchW * .5f, mid = T.ArchX[0] + T.ArchW * .5f;   // -3, -1
+                float edge = T.ArchX[0] - T.ArchW * .5f, mid = T.ArchX[0] + T.ArchW * .5f;   // -4, -2
                 Body(g, "FDY stand guard line W", V((-AisleX + edge) * .5f, deck + GuardH * .5f, z), V(edge + AisleX, GuardH, T.RowD));
                 Body(g, "FDY stand guard line", V(0f, deck + GuardH * .5f, z), V(-2f * mid, GuardH, T.RowD));
                 Body(g, "FDY stand guard line E", V((AisleX - edge) * .5f, deck + GuardH * .5f, z), V(edge + AisleX, GuardH, T.RowD));
-                Guard(g, "FDY stand guard", V(-4.35f, deck, z));
-                Guard(g, "FDY stand guard", V(4.35f, deck, z));
+                Guard(g, "FDY stand guard", V((-AisleX + edge) * .5f, deck, z));
+                Guard(g, "FDY stand guard", V((AisleX - edge) * .5f, deck, z));
+                Guard(g, "FDY stand guard", V(0f, deck, z));
                 for (int l = 0; l < 2; l++)
                 {
                     int k = r * 2 + l;

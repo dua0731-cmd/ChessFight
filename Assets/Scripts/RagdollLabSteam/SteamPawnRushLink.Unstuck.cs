@@ -46,7 +46,8 @@ namespace ChessFight.RagdollLab.Net
                     bool pushing = r.Id == session.Self ? Flat(local.move) : r.Input.move.sqrMagnitude > .04f;
                     var hips = r.Pawn.Hips.position;
                     bool barred = !live || r.Pawn.BeingHeld || r.Pawn.OuterFlying || r.Pawn.CheatFlying || r.RespawnTime >= 0f
-                                  || r.UnstuckTime >= 0f || !r.Pawn.IsFinite();
+                                  || r.UnstuckTime >= 0f || !r.Pawn.IsFinite()
+                                  || DeviceHold.Holds(hips);   // R1073: wedged on a device on purpose (the kitchen's knives)
                     // A mini-game's room: asked only once a count has begun (TryProgress walks the sections).
                     if (!barred && r.Stuck.Pushed >= 1f && InMiniGame(hips, r.Team)) barred = true;
                     r.Stuck.Step(dt, hips.x, hips.y, hips.z, pushing, barred);
@@ -89,7 +90,7 @@ namespace ChessFight.RagdollLab.Net
             if (authority) stuck = self.Stuck.Stuck;
             else
             {
-                bool barred = self.Pawn.BeingHeld || unstuckAskedAt >= 0f;
+                bool barred = self.Pawn.BeingHeld || unstuckAskedAt >= 0f || DeviceHold.Holds(hips);   // R1073
                 if (!barred && ownStuck.Pushed >= 1f && InMiniGame(hips, self.Team)) barred = true;
                 ownStuck.Step(dt, hips.x, hips.y, hips.z, Flat(local.move), barred);
                 stuck = ownStuck.Stuck;

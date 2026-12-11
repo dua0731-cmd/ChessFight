@@ -1,0 +1,30 @@
+R1082 royal clock tower in Play (2026-12-11 03:58), offline, no pawn.
+
+== After 14 s in Play (clock 14 s, 28291 frames)
+PASS  P1 the pendulum woken kinematic: 1 movers, 0 not kinematic
+PASS  P2 the pendulum where the clock puts it: 0 frames off over 28291
+PASS  P3 the drums' top runs as the clock has it (1.8 m/s east, still, 0.9 m/s west on a tick): 0 mismatches over 84873 samples
+PASS  P4 the louvres' face held and not held on time: 0 mismatches over 28291 frames
+PASS  P5 the minute hand where the clock puts it: 150 degrees (clock 150)
+
+== The stand-ins
+PASS  P10 the lens knocks whoever is on the east causeway under it the way it goes, once a sweep: 6 hits: clock 0.16 s push (4.5, 1.5, 0.0) down 0.6 s let go, clock 1.58 s push (-4.5, 1.5, 0.0) down 0.6 s let go, clock 5.16 s push (4.5, 1.5, 0.0) down 0.6 s let go, clock 6.58 s push (-4.5, 1.5, 0.0) down 0.6 s let go, clock 10.16 s push (4.5, 1.5, 0.0) down 0.6 s let go, clock 11.58 s push (-4.5, 1.5, 0.0) down 0.6 s let go
+PASS  P11 and on the west causeway: 5 hits: clock 2.66 s push (-4.5, 1.5, 0.0) down 0.6 s let go, clock 4.08 s push (4.5, 1.5, 0.0) down 0.6 s let go, clock 7.66 s push (-4.5, 1.5, 0.0) down 0.6 s let go, clock 9.08 s push (4.5, 1.5, 0.0) down 0.6 s let go, clock 12.66 s push (-4.5, 1.5, 0.0) down 0.6 s let go
+PASS  P12 6 m along the causeway the lens does not reach: 0 hits
+PASS  P13 the oiler coming down ladder 1 steps on whoever is on it: a 'let go' hit east, once a pass (0 - 2.2 s, 10.1 - 12.3 s): 2 hits: clock 0.2 s push (2.5, 0.0, 0.0) let go, clock 10.3 s push (2.5, 0.0, 0.0) let go
+PASS  P14 whoever stands at the ladder's foot is left alone: 0 hits
+PASS  P15 the oiler going up ladder 2 shoulders off whoever is on it, once a pass (3.7 - 6.6 s): 2 hits: clock 3.72 s push (2.5, 0.0, 0.0) let go, clock 13.82 s push (2.5, 0.0, 0.0) let go
+PASS  P16 the ring shakes whoever stands on the west beam off across it, once a strike (5.4 s, 12.9 s): 2 hits: clock 5.42 s push (3.0, 1.0, 0.0) down 0.8 s let go, clock 12.92 s push (3.0, 1.0, 0.0) down 0.8 s let go
+PASS  P17 whoever hangs from the beam's side holds on through the ring: 0 hits
+PASS  P18 on the tie beam the shake is north or south (across it): 2 hits: clock 5.42 s push (0.0, 1.0, 3.0) down 0.8 s let go, clock 12.92 s push (0.0, 1.0, 3.0) down 0.8 s let go
+PASS  P19 the louvres let go of whoever is on them as they shut, once a round (5 s, 13 s): 2 hits: clock 5.02 s push (0.0, 0.0, 1.2) let go, clock 13.02 s push (0.0, 0.0, 1.2) let go
+PASS  P20 whoever waits on the bracket is left alone: 0 hits
+PASS  P21 the minute hand sweeps XII's ledge on its tick (0.2 - 2.5 s): knocked out north, once: 1 hits: clock 0.22 s push (0.0, 2.0, 3.5) down 1 s let go
+PASS  P22 and III's on tick 3 (7.7 - 10 s): 1 hits: clock 7.72 s push (0.0, 2.0, 3.5) down 1 s let go
+PASS  P23 and V's on tick 5 (12.7 - 15 s): 1 hits: clock 12.72 s push (0.0, 2.0, 3.5) down 1 s let go
+PASS  P24 the porch is out of the hand's reach: 0 hits
+PASS  P25 row 1's loose lever strikes 0.25 s after someone is past its middle, and its collider goes: struck 0.28 s after, collider off 0.28 s after; 1 strikes in all
+PASS  P26 row 3's loose lever does not strike for someone on its root (1 m along): struck False
+PASS  P27 row 2's good lever is crossed and does not strike: crossed True
+PASS  P8 errors logged in Play: 0
+ALL PASS

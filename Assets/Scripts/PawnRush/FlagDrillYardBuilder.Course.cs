@@ -34,7 +34,7 @@ namespace ChessFight.PawnRush
             Cp(2, V(-23f, NetY2, 98f), 180f, 4f, Vector3.zero, V(6f, 3f, 2.5f));            // the upper landing, before the ramp
             Cp(3, V(-22f, GalY(53.5f), 53.5f), 180f, 6f, Vector3.zero, V(7.4f, 3f, 3f));   // the gallery's south end, past the guards
             Cp(4, V(22f, EastY, 97f), 0f, 5f, Vector3.zero, V(7.4f, 3f, 3f));              // the band's gallery, short of the stand
-            Cp(5, V(0f, StandY, 127f), 0f, 6f, Vector3.zero, V(9.6f, 3f, 2f));             // behind the last arch row
+            Cp(5, V(0f, StandY, 127f), 0f, 6f, Vector3.zero, V(2f * AisleX - .4f, 3f, 2f));             // behind the last arch row
         }
 
         // ------------------------------------------------------------------ the progress path

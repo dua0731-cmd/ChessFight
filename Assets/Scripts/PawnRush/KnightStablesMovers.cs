@@ -242,9 +242,12 @@ namespace ChessFight.PawnRush
         public static long TackLift(int col, int row, double t) => (long)Math.Floor((t - TackTurn(col, row) * TackStep) / TackCycle);
 
         // ⑥ The bucking knights on the gatehouse bridge (KnightStablesBucking.cs): five rows, two lanes.
-        public static readonly float[] RowsX = { 33f, 27.8f, 22.6f, 17.4f, 12.2f };   // 5.2 m apart: a big horse and its block (R1064, 12-10)
-        public static readonly float[] LanesZ = { 95.8f, 98.2f };   // 2.0 m lanes, the wire between them 0.4 m (R1064, 12-10)
-        public const float KickSettle = .25f, KickBuck = 1f, KickThrow = 8.2f, KickRearAgain = 3f, KickClear = 3.2f;
+        // The stalls on the bridge, as in the concept sheet (the user, 12-10: "시트는 지푸라기 위에 말이 있는데 ... 다시 시트
+        // 보고 말 사이즈랑 그 주변 여유 공간 체크 한다음 시트 처럼 똑같이 하라고"): every knight stands on the stalls'
+        // straw, across the bridge, 4.2 m apart; LanesZ is the middle of its back.
+        public static readonly float[] RowsX = { 27.7f, 23.5f, 19.3f, 15.1f, 10.9f };
+        public static readonly float[] LanesZ = { 97.15f, 100.85f };
+        public const float KickSettle = .25f, KickBuck = 1f, KickRearAgain = 3f, KickClear = 3.2f;
     }
 
     // What the pictures of a device look like at a clock time (the warnings, the flags, the shadows): LateUpdate in Play, the

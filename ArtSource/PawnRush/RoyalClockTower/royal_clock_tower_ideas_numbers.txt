@@ -1,0 +1,17 @@
+2-2 Royal Clock Tower redesign, device proposal (R1075) - rough numbers, nobody has run it
+tick 2.5 s (6.4 m pendulum)
+recommended set, stretch by stretch (m, run s, device s):
+  시계 마당      19.0 m   7.6 s +  0.0 s  
+  ① 추 우물     58.9 m  23.5 s +  5.0 s  가 진자 구덩이
+  계단         23.3 m   9.3 s +  1.0 s  
+  ② 기계실      48.1 m  19.2 s +  6.0 s  다 감는 드럼
+  오르기        17.1 m   6.8 s +  1.5 s  벽 3.5 m
+  ③ 종루       48.1 m  19.2 s +  6.0 s  바 큰 종 울림
+  오르기        14.8 m   5.9 s +  1.5 s  벽 3.5 m
+  ④ 꼭대기      27.3 m  10.9 s +  6.0 s  따라붙는 구간 A
+  ⑤ 문자판      21.5 m   8.6 s +  5.0 s  자 쫓아오는 바늘
+  ⑥ 다리       17.8 m   7.1 s +  0.0 s  
+way 296 m (structure A), ordinary runner 150 s, twelve players 168 s (x1.12)
+lead 10 s
+A noon chime hammers: rows 5, cost 7.0 s, alone 17.5 s (12 %), clean 3.1 %, gap 0.78 s, caught 81 %
+B dial cleaners' planks: rows 5, cost 6.0 s, alone 15.0 s (10 %), clean 3.1 %, gap 0.94 s, caught 81 %

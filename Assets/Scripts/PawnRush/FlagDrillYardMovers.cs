@@ -187,7 +187,7 @@ namespace ChessFight.PawnRush
 
         // ⑥ The officers' sabre arches on the reviewing stand (FlagDrillYardArches.cs): six rows, two arches a row.
         public static readonly float[] ArchRowsZ = { 110f, 113f, 116f, 119f, 122f, 125f };
-        public static readonly float[] ArchX = { -2f, 2f };
+        public static readonly float[] ArchX = { -3f, 3f };   // R1081: set apart in the wider aisle (FD_C3 v2)
         public const float ArchW = 2f, RowD = 1f, Settle = .25f, Held = 3.5f, LetOut = .8f, Loiter = 2f, Raise = .4f;
     }
 

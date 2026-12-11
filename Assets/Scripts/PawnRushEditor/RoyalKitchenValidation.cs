@@ -152,8 +152,20 @@ namespace ChessFight.PawnRush.Editor
             Log("");
             Log("== Floors (a ray down; some come and go)");
             Pose(1.0);   // row 1: gap 1 open, gap 2 shut
-            Under("F1 row 1's gap 1 open: tier 1 under it", V(T.GapX[0], 12f, T.RackZ[0] - .6f), B.TierY[0]);
-            Under("F2 row 1's gap 2 shut: the plates", V(T.GapX[1], 12f, T.RackZ[0] - .6f), B.TierY[0] + T.Plate);
+            Under("F1 row 1's gap 1 open: tier 1 under it", V(T.GapX[0], 15f, T.RackZ[0] - .6f), B.TierY[0]);
+            Under("F2 row 1's gap 2 shut: the plates", V(T.GapX[1], 15f, T.RackZ[0] - .6f), B.TierY[0] + T.RackH);
+            // R1076: the racks over a pawn's jump and dive (1.75 m tall, jumps 0.87 m): through the gaps only.
+            Under("F2b row 2's plates that stay, two rows high", V(B.LaneX0 + .5f, 12f, T.RackZ[1] - .6f), B.TierY[1] + T.RackH);
+            Check("F2c a rack stands over a pawn's jump (1.75 m + 0.87 m)", T.RackH > 1.75f + .87f + .1f, F(T.RackH) + " m");
+            // R1077: a dive out of a gap's top, falling gently forward, stops at the next row (its rack or the cubby front over it).
+            for (int row = 0; row < 2; row++)
+            {
+                Vector3 from = frame.TransformPoint(V(T.GapX[0], B.TierY[row] + T.RackH - .15f, T.RackZ[row])), dir = frame.TransformDirection(new Vector3(0f, -.25f, 1f).normalized);
+                bool hit = Physics.Raycast(from, dir, out var stop, 30f, ~0, QueryTriggerInteraction.Ignore);
+                float z = hit ? frame.InverseTransformPoint(stop.point).z : float.NaN;
+                Check("F2d a dive out of row " + (row + 1) + "'s gap stops at row " + (row + 2), hit && z <= T.RackZ[row + 1] + .05f,
+                      hit ? stop.collider.name + " at z " + F(z) : "nothing");
+            }
             Under("F3 a drum's inside bottom", V(T.DrumX, 2f, 26.5f), T.DrumFloor);
             Under("F4 the board lane on the worktable", V(-13f, 6f, 63f), B.TableY);
             Under("F5 board 1 on the table", V(T.BoardX, 6f, T.BoardZ[0]), B.TableY + T.BoardThick);
@@ -427,8 +439,11 @@ namespace ChessFight.PawnRush.Editor
         static double began, placedAt, roastAt;
         static int steps, handfulMismatch, beltMismatch, gripped;
         static double firstSwing = -1, meatOff = -1;
-        static StandIn gap, brushed, mouth, pumpRider, chopped, betweenKnives, boardRider, inPan, betweenPans, onLoose, onGoodEnd, onGoodMiddle;
+        static StandIn gap, rolledOver, brushed, mouth, pumpRider, chopped, wedged, betweenKnives, boardRider, inPan, betweenPans, onLoose, onGoodEnd, onGoodMiddle;
         static int looseGap = 0, goodGap = 1, middleGap = 2;
+        // R1073: knife 2's wedged stand-in - frames on the knife, of them frames DeviceHold owned it, its height before and highest.
+        static int wedgedFrames, heldFrames;
+        static float wedgedFrom, wedgedTop, offMin = 99f, offMax = -99f;
 
         sealed class StandIn : MonoBehaviour, ICharacterDriver, IHitReceiver, ILaunchable
         {
@@ -499,8 +514,9 @@ namespace ChessFight.PawnRush.Editor
                 errors.Clear(); failures.Clear();
                 placed = null; kitchen = null;
                 steps = handfulMismatch = beltMismatch = gripped = 0;
+                wedgedFrames = heldFrames = 0; wedgedFrom = 0f; wedgedTop = float.MinValue; offMin = 99f; offMax = -99f;
                 firstSwing = meatOff = -1;
-                gap = brushed = mouth = pumpRider = chopped = betweenKnives = boardRider = inPan = betweenPans = onLoose = onGoodEnd = onGoodMiddle = null;
+                gap = rolledOver = brushed = mouth = pumpRider = chopped = wedged = betweenKnives = boardRider = inPan = betweenPans = onLoose = onGoodEnd = onGoodMiddle = null;
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -530,6 +546,8 @@ namespace ChessFight.PawnRush.Editor
                     var at = kitchen;
                     // Row 1's first gap (comes down at 3 s and 9 s of each 6 s): standing in it on tier 1.
                     gap = Place("in row 1's first gap", at, V(T.GapX[0], B.TierY[0] + .8f, T.RackZ[0] - T.Plate * .5f));
+                    // R1079: on tier 2 right under row 1's first gap, in the dry handful's roll.
+                    rolledOver = Place("on tier 2 under row 1's first gap", at, V(T.GapX[0], B.TierY[1] + .8f, T.RackZ[0] + 1.2f));
                     // In drum 2, 2 m south of gap 2: brush 2 scrubs in at 0 s and 9.6 s.
                     brushed = Place("in drum 2 before brush 2", at, V(T.DrumX, T.DrumFloor + .6f, T.GapZ(1) - 2f), 1.2f);
                     // At drum 1's south mouth: brush 1 reaches 4.3 m south of gap 1, short of it.
@@ -542,8 +560,16 @@ namespace ChessFight.PawnRush.Editor
                     body.mass = 60f;
                     var joint = pumpRider.gameObject.AddComponent<FixedJoint>();
                     joint.connectedBody = pump.Body;
-                    // Under knife 1's second stroke (x -20.6), and between knives 1 and 2.
-                    chopped = Place("under knife 1's second stroke", at, V(T.ChopX0[0] - T.ChopStep, B.TableY + .8f, B.LaneZ));
+                    // R1073: grazed by knife 1's second stroke (x -20.6; 0.3 m east of the blade, off the 0.25 m that wedges), and
+                    // right under knife 2's second stroke (x -8.6, a body on a joint can be wedged: a pawn's hips), and between
+                    // knives 1 and 2.
+                    chopped = Place("grazed by knife 1's second stroke", at, V(T.ChopX0[0] - T.ChopStep + .3f, B.TableY + .8f, B.LaneZ));
+                    // 1 m tall (a pawn low on the board), under the blade's 1.1 m as it moves on between strokes.
+                    wedged = Place("right under knife 2's second stroke", at, V(T.ChopX0[1] - T.ChopStep, B.TableY + .5f, B.LaneZ), 1f);
+                    var wedgedBody = wedged.gameObject.AddComponent<Rigidbody>();
+                    wedgedBody.mass = 60f;
+                    wedgedBody.constraints = RigidbodyConstraints.FreezeRotation;
+                    wedgedFrom = wedged.transform.position.y;
                     betweenKnives = Place("between knives 1 and 2", at, V(-14f, B.TableY + .8f, B.LaneZ));
                     // On board 1 (tipped into its pot at 8 s).
                     var board = placed.GetComponentsInChildren<CarryBoard>()[0];
@@ -601,6 +627,16 @@ namespace ChessFight.PawnRush.Editor
             }
             var pump = placed.GetComponentInChildren<PumpHandle>();
             if (pump.Riders > 0) gripped++;
+            var knife2 = Knife(1);
+            if (knife2.Holding)
+            {
+                wedgedFrames++;
+                wedgedTop = Mathf.Max(wedgedTop, wedged.transform.position.y);
+                // Physics positions (the knife's transform is interpolated, the stand-in's is not).
+                float off = wedged.GetComponent<Rigidbody>().position.y - knife2.GetComponent<Rigidbody>().position.y;
+                offMin = Mathf.Min(offMin, off); offMax = Mathf.Max(offMax, off);
+                if (DeviceHold.Holds(wedged.transform.position)) heldFrames++;
+            }
             var roasts = placed.GetComponentInChildren<LooseRoasts>();
             int bad = roasts.LooseLane(looseGap);
             if (firstSwing < 0 && roasts.Swung(looseGap, bad)) firstSwing = Time.timeAsDouble - roastAt;
@@ -634,6 +670,16 @@ namespace ChessFight.PawnRush.Editor
             Log("== The stand-ins");
             Check("P10 the wet plates push whoever is in row 1's first gap back south, once each time they come down (3 s, 9 s)",
                   gap.Hits.Count >= 1 && gap.Hits.Count <= 2 && gap.Hits.TrueForAll(h => h.down == 0f && h.push.z < 0f) && Distinct(gap, t => T.RackHalf(0, t)), Hits(gap));
+            var racks = placed.GetComponentInChildren<PlateRacks>();
+            Check("P24 row 1's dry handful falls and rolls over whoever is on tier 2 under its gap (R1079): knocked down north, once a trip, 0.3 - 0.9 s after it opens",
+                  rolledOver.Hits.Count >= 2 && rolledOver.Hits.TrueForAll(h => h.down > 0f && h.push.z > 0f && T.Mod(h.at, T.RackCycle) > .3 && T.Mod(h.at, T.RackCycle) < .95)
+                  && Distinct(rolledOver, t => T.RackHalf(0, t)), Hits(rolledOver) + "; " + racks.Rolls + " roll hits in all");
+            bool chain = true;
+            for (double t = 0; t < 12; t += .05)
+                for (int row = 1; row < 3; row++)
+                    for (int g = 0; g < 2; g++)
+                        if ((T.RackGap(row, g, t + T.ChainStep) == 1) != (T.RackGap(row - 1, g, t) == 1)) chain = false;
+            Check("P25 each row below opens its place 1.5 s after the row above (the chain)", chain, chain ? "every 0.05 s over 12 s" : "out of step");
             Check("P11 brush 2 knocks down whoever is in drum 2 before it, once a stroke (0 s, 9.6 s)",
                   brushed.Hits.Count >= 1 && brushed.Hits.TrueForAll(h => h.down > 0f && h.push.z < 0f) && Distinct(brushed, t => T.BrushStroke(1, t)), Hits(brushed));
             Check("P12 drum 1's south mouth is out of the brushes' reach", mouth.Hits.Count == 0, Hits(mouth));
@@ -641,9 +687,18 @@ namespace ChessFight.PawnRush.Editor
                   gripped > 0 && pumpRider.Hits.Count >= 2 && pumpRider.Hits.TrueForAll(h => h.drop && h.push.z > 3f && h.push.y > 1f) &&
                   Distinct(pumpRider, t => T.PumpStroke(t)) && pumpRider.Hits.TrueForAll(h => T.PumpAtTop(h.at)),
                   "held " + gripped + " frames; " + Hits(pumpRider));
-            Check("P14 knife 1's second stroke knocks down whoever is under it, west, once a cycle",
-                  chopped.Hits.Count >= 3 && chopped.Hits.TrueForAll(h => h.down > 0f && h.push.x < 0f) && Distinct(chopped, t => Math.Floor((t - T.ChopAt[0]) / T.ChopCycle)),
-                  Hits(chopped));
+            Check("P14 knife 1 grazes whoever is 0.3 m off its blade: knocked down west, once a stroke, never wedged",
+                  chopped.Hits.Count >= 3 && chopped.Hits.TrueForAll(h => h.down > 0f && h.push.x < 0f && h.push.y > 1f) && Distinct(chopped, t => T.KnifeStroke(0, t))
+                  && Knife(0).Wedged == 0, Hits(chopped) + "; knife 1 wedged " + Knife(0).Wedged);
+            var k2 = Knife(1);
+            Check("P22 knife 2 wedges whoever is right under its edge (R1073): limp on the knife, carried up, shaken off west at the pause's top",
+                  k2.Wedged >= 2 && k2.ShakenOff >= 1 && wedgedTop - wedgedFrom > 1.5f && wedged.Hits.Exists(h => h.push.sqrMagnitude < .01f && h.down > 1.2f)
+                  && wedged.Hits.Exists(h => h.push.x < -2f && Mathf.Abs(h.push.y) < .01f) && wedged.Hits[0].push.sqrMagnitude < .01f
+                  && offMax - offMin < .8f,   // the joint gives a little on the 18 m/s strokes
+                  "wedged " + k2.Wedged + ", shaken off " + k2.ShakenOff + ", rose " + F(wedgedTop - wedgedFrom) + " m over " + wedgedFrames + " frames, held "
+                  + F(offMin) + " .. " + F(offMax) + " m over the knife's root (stays on it); " + Hits(wedged));
+            Check("P23 a wedged pawn is not stuck for the R key (DeviceHold) all the time it is on the knife",
+                  wedgedFrames > 0 && heldFrames == wedgedFrames, heldFrames + " of " + wedgedFrames + " frames");
             Check("P15 between knives 1 and 2 nothing reaches", betweenKnives.Hits.Count == 0, Hits(betweenKnives));
             Check("P16 board 1 tips its rider into the pot (about 8 s), once", boardRider.Hits.Count == 1 && boardRider.Hits[0].down > 0f && boardRider.Hits[0].push.x > 0f &&
                   Math.Abs(boardRider.Hits[0].at - 8.0) < .4, Hits(boardRider));
@@ -660,6 +715,12 @@ namespace ChessFight.PawnRush.Editor
             Check("P21 rack 3's good roast's middle does not swing", !roasts.Swung(middleGap, 0) && !roasts.Swung(middleGap, 1), "swung " + roasts.Swung(middleGap, 1 - roasts.LooseLane(middleGap)));
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());
+        }
+
+        static ChopperKnife Knife(int index)
+        {
+            foreach (var k in placed.GetComponentsInChildren<ChopperKnife>()) if (k.Index == index) return k;
+            return null;
         }
 
         static bool Distinct(StandIn s, Func<double, double> which)

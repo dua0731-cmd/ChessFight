@@ -129,12 +129,24 @@ namespace ChessFight.PawnRush.Editor
             Face("N3 the loft's hay stack beside the walkway", V(-35f, 7.5f, 40f), Vector3.left, false);
             Face("N4 the east wing's west roof beside a ladder (60 degrees)", V(31.5f, 5f, T.ChimneyZ[0] + 2f), Vector3.right, false);
             Face("N5 the ditch's north side from the ditch", V(0f, -1.5f, 51f), Vector3.forward, false);
-            Face("N6 a bucking row's barbed wire (the user, 12-10)", V(T.RowsX[1] + 1f, 12.8f, 97f), Vector3.right, false);
-            Face("N7 a bucking knight's rump (its body fills the lane: the way is over its back)", V(T.RowsX[2] + B.KnBackX0 - .6f, 11.8f, 95.9f), Vector3.right, false);
+            Face("N6 a bucking row's iron bars between the rumps (the user, 12-10)", V(T.RowsX[1] + 1.1f, 13.6f, 98.3f), Vector3.forward, false);
+            Face("N7 a bucking knight's west flank (it stands across the bridge: the way is over its back)", V(T.RowsX[2] + B.KnBackX0 - .6f, 13.2f, 97.6f), Vector3.right, false);
+            Face("N16 a bucking stall's divider beside a knight's head (the straw before its chest is a dead end)", V(T.RowsX[2] + B.KnBackX1 + .3f, 13.2f, 95.1f), Vector3.left, false);
+            Face("N17 the tall stone wall along the stalls (the concept sheet)", V(T.RowsX[2] + 2.5f, 14.6f, 95f), Vector3.back, false);
+            // N18 - N20: the middle fence the bridge's length (the concept sheet), its posts apart between two rows.
+            float gapA = T.RowsX[1] + B.KnBlockX, gapB = T.RowsX[0] + B.KnBackX0, post = (gapA + gapB) * .5f;
+            Face("N18 the middle fence's iron post between two rows (the concept sheet: iron the bridge's length)", V(post, 13f, 98f), Vector3.forward, false);
+            Face("N19 the middle fence's east end post at the stalls' stone step", V(B.KnStrawX1 + B.KnStoneD - .15f, 12.5f, 98f), Vector3.forward, false);
+            {
+                Vector3 from = frame.TransformPoint(V((gapA + post) * .5f, B.TowerY + B.KnFloorH + 1f, T.LanesZ[0] + .3f));
+                bool blocked = Physics.SphereCast(from, .4f, frame.TransformDirection(Vector3.forward), out var fence, T.LanesZ[1] - T.LanesZ[0] - .6f, ~0, QueryTriggerInteraction.Ignore);
+                Check("N20 between two rows one crosses the middle to the other lane (the calm knight is drawn row by row)", !blocked,
+                      blocked ? "blocked by " + fence.collider.name : "clear between the posts, " + F(post - gapA - .07f) + " m");
+            }
             Face("N8 a stretching knight's neck (pulled in, body-high in its half-door's notch) from the aisle", V(-6f, .9f, 11f), Vector3.forward, false);
             Face("N9 the gatehouse's wall from the yard", V(0f, 4f, 87f), Vector3.forward, false);
             Face("N10 the east wing's yard wall", V(25f, 2f, 60f), Vector3.right, false);
-            Face("N11 the south bar's north wall from the aisle", V(-20f, 3f, 11f), Vector3.forward, false);
+            Face("N11 the south bar's north wall from the aisle", V(-20f, 2.2f, 11f), Vector3.forward, false);
             Face("N12 a stall's half-door from the aisle", V(-20f, .5f, 11f), Vector3.forward, false);
             Pose(1.0);
             Face("N13 a training knight's neck", V(-6f, 2f, 54f), Vector3.forward, false);
@@ -176,10 +188,69 @@ namespace ChessFight.PawnRush.Editor
             Pose(3.5);
             Under("F4 the hay stair's second column there", V(-35f, 3f, B.Pile1Z + 1.35f), 2f * T.BaleH);
             Under("F5 the ditch's floor", V(0f, 2f, 50f), B.DitchY);
-            Under("F6 a bucking knight's back (horse-high, the user 12-10)", V(T.RowsX[1] - .2f, 14.5f, 95.6f), B.TowerY + B.KnBackH);
-            Under("F7 a bucking knight's mounting block, top step", V(T.RowsX[1] + B.KnBackX1 + .2f, 14.5f, 95.5f), B.TowerY + B.KnBackH * B.KnBlockSteps / (B.KnBlockSteps + 1f));
-            Check("F8 no floor beside a bucking knight: the stall partitions leave " + F(B.KnLaneHalfZ - B.KnBackHalfZ) + " m at each side",
-                  B.KnLaneHalfZ - B.KnBackHalfZ <= .2f, "lane " + F(2f * B.KnLaneHalfZ) + " m, horse " + F(2f * B.KnBackHalfZ) + " m");
+            float floor = B.TowerY + B.KnFloorH;
+            Under("F6 a bucking knight's back, standing on the stalls' straw (the concept sheet)", V(T.RowsX[1] - .2f, 15f, 97.6f), floor + B.KnBackH);
+            Under("F7 a bucking knight's small wooden block on the straw, top step", V(T.RowsX[1] + B.KnBackX1 + .15f, 15f, T.LanesZ[0]), floor + B.KnWoodTop);
+            Under("F10 the stalls' straw before a knight's block", V(T.RowsX[1] + B.KnBlockX + .8f, 15f, 95.6f), floor);
+            Under("F11 the straw under a knight's head, before its chest", V(T.RowsX[1], 15f, T.LanesZ[0] - B.KnBackHalfZ - .3f), floor);
+            Under("F12 the stalls' stone step at the east end", V(B.KnStrawX1 + B.KnStoneD * .5f, 15f, 97.6f), B.TowerY + B.KnStoneH);
+            Check("F13 the way up a knight as in the sheet: stone step, straw, the block's two steps (its top at the belly), the back - each a step or a hop",
+                  Mathf.Abs(B.KnWoodTop - B.KnBellyY) < .01f && B.KnStoneH <= .5f && B.KnFloorH - B.KnStoneH <= .5f && B.KnWoodH <= .5f && B.KnWoodTop - B.KnWoodH <= .5f && B.KnBackH - B.KnWoodTop <= .95f,
+                  "deck 0, stone " + F(B.KnStoneH) + ", straw " + F(B.KnFloorH) + ", block " + F(B.KnFloorH + B.KnWoodH) + " / " + F(B.KnFloorH + B.KnWoodTop) + ", back " + F(B.KnFloorH + B.KnBackH) + " m");
+            // F8: a row closes the bridge - wall, planks, the straw before a chest (closed by its divider), the knight (chest to
+            // rump), a gap no pawn fits, the bars, the gap, the other knight, its nook, planks, wall.
+            float rumpS = T.LanesZ[0] + B.KnBackHalfZ, rumpN = T.LanesZ[1] - B.KnBackHalfZ, bars = (T.LanesZ[0] + T.LanesZ[1]) * .5f;
+            float nookS = T.LanesZ[0] - B.KnBackHalfZ - B.KnNook, nookN = T.LanesZ[1] + B.KnBackHalfZ + B.KnNook;
+            Check("F8 a bucking row closes the bridge: the way is over a back",
+                  Mathf.Abs(nookS - (B.BridgeZ0 + .2f + B.KnLining)) < .01f && Mathf.Abs(nookN - (B.BridgeZ1 - .2f - B.KnLining)) < .01f
+                  && Mathf.Abs(bars - B.KnWire * .5f - rumpS - B.KnRumpGap) < .01f && Mathf.Abs(rumpN - bars - B.KnWire * .5f - B.KnRumpGap) < .01f
+                  && Mathf.Abs(2f * B.KnBackHalfZ - B.KnLength) < .01f && Mathf.Abs(B.KnBackX1 - B.KnBackX0 - 2f * B.KnHalfW) < .01f && B.KnDividerH > B.KnWoodTop + 1.3f,
+                  "bridge " + F(B.BridgeZ1 - B.BridgeZ0) + " m: nooks to " + F(nookS) + " / " + F(nookN) + ", rumps " + F(rumpS) + " / " + F(rumpN) + " (bars " + F(B.KnWire) + " m, gaps " + F(B.KnRumpGap) + " m)");
+            float stall = B.KnNook + B.KnLength + B.KnRumpGap;
+            Check("F9 a knight's size and the room about it as measured on the concept sheet",
+                  Mathf.Abs(B.KnLength / B.KnBackH - 1.3f) < .15f && Mathf.Abs(B.KnNook / stall - .33f) < .05f && B.KnRumpGap / stall < .1f && B.KnWallH > B.KnFloorH + B.KnBackH + 1f,
+                  "length / back " + F(B.KnLength / B.KnBackH) + " (sheet ~1.3), straw before its chest " + F(B.KnNook / stall * 100f) + " % of the stall (sheet ~33 %), rump gap " + F(B.KnRumpGap / stall * 100f) + " %, walls " + F(B.KnWallH) + " m");
+            {
+                Vector3 o = frame.TransformPoint(V(B.GateTowerX, B.TowerY + 1f, 98.5f));
+                bool hs = Physics.Raycast(o, frame.TransformDirection(Vector3.back), out var s0, 8f, ~0, QueryTriggerInteraction.Ignore);
+                bool hn = Physics.Raycast(o, frame.TransformDirection(Vector3.forward), out var s1, 8f, ~0, QueryTriggerInteraction.Ignore);
+                float width = hs && hn ? s0.distance + s1.distance : 0f;
+                Check("F15 the timber gate frame between the twin towers at the bridge's end (the concept sheet): both lanes' riders through it",
+                      width >= 4f, hs && hn ? s0.collider.name + " to " + s1.collider.name + ": " + F(width) + " m" : "no frame");
+            }
+            Under("F16 the gatehouse's thick walls, higher than a jump (the user 12-10: \"더 크고 두껍게\")", V(B.GateX0 + .4f, 16f, 98f), B.TowerY + B.GateWallH);
+            Under("F17 a stall row's lean-to roof (/, the concept sheet's stable, the user 12-10)", V(-20f, 9f, 6f),
+                  B.StallRoofEave + (B.StallRoofBack - B.StallRoofEave) * (B.AisleZ0 + B.StallRoofOver - 6f) / (B.AisleZ0 + B.StallRoofOver - B.BarZ0 - B.Wall));
+            Under("F18 the stall aisle open to the sky between the two roofs' eaves", V(-20f, 9f, 11f), 0f);
+            Under("F19 the gatehouse's court open where its west towers stood (the user 12-10: \"빼서 마당 넓혀주고\")", V(-B.GateTowerX, 16f, B.GateTowerZS), B.TowerY);
+            Under("F20 the west wing's barn roof over the loft (the concept sheet's hay barn, the user 12-10)", V(-38f, 20f, 40f),
+                  B.WingRidge - (B.WingRidge - B.WingEave) / ((B.WestX1 - B.WestX0) * .5f) * 3f);
+            {
+                // F21: the trusses stand clear of the brooms' handles, the hatches and the ladder holes.
+                bool trussesClear = true; string near = "";
+                foreach (float z in B.WingTrussZ)
+                    for (int i = 0; i < T.HatchZ.Length; i++)
+                    {
+                        float handZ = T.HatchZ[i] - T.HatchL * .5f - T.SweepL - 1.2f, holeZ1 = T.HatchZ[i] + T.HatchL * .5f + B.LadderHole;
+                        if (z > handZ - .4f && z < holeZ1 + .2f) { trussesClear = false; near += " " + F(z) + " (hatch " + (i + 1) + ")"; }
+                    }
+                Check("F21 the loft's trusses stand clear of the hands' brooms, the hatches and the ladder holes", trussesClear, trussesClear ? B.WingTrussZ.Length + " trusses clear" : "in the way:" + near);
+            }
+            {
+                // F22: what the level-exact sheet adds is pictures only: no collider, so the way stays the grey box's.
+                int parts = 0, solid = 0;
+                var dress = content.Find("KS sheet dressing");
+                foreach (var t in content.GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith("KS sheet") || (dress != null && t.IsChildOf(dress)))
+                    {
+                        parts++;
+                        if (t.GetComponent<Collider>() != null) solid++;
+                    }
+                Check("F22 the level-exact concept sheet's additions are pictures (the user 12-11: \"시트를 기준으로 추가 할 부분은 추가\")",
+                      parts > 100 && solid == 0, parts + " parts, " + solid + " with a collider");
+            }
+            Check("F14 nobody steps off the tower's top onto the stalls past row 1: the tall wall ends at the tower, its top meets the bridge before row 1",
+                  B.TowerX0 + .3f > T.RowsX[0] + B.KnBlockX, "row 1's block to " + F(T.RowsX[0] + B.KnBlockX) + ", the tower's top from " + F(B.TowerX0 + .3f));
 
             Log("");
             Log("== Moves (the clock's functions at their marked times)");
@@ -308,7 +379,7 @@ namespace ChessFight.PawnRush.Editor
                 var land = bucking.Landing(2, l);
                 Check("M9 a thrown rider's landing (row 3, lane " + (l + 1) + "): on the deck, between the row behind's mounting block and the next row's rump",
                       land.x - (T.RowsX[1] + B.KnBlockX) > .45f && T.RowsX[0] + B.KnBackX0 - land.x > .45f && land.x < B.BridgeX1 - .5f && Physics.Raycast(frame.TransformPoint(land + Vector3.up * 2f), Vector3.down, out var deck, 3f)
-                      && Mathf.Abs(frame.InverseTransformPoint(deck.point).y - B.TowerY) < .05f, Vs(land));
+                      && Mathf.Abs(frame.InverseTransformPoint(deck.point).y - (B.TowerY + B.KnFloorH)) < .05f, Vs(land));
             }
 
             // M10: an upset knight half a buck after its throw lifts its rump - its body, the floor of its back with it.
@@ -316,8 +387,8 @@ namespace ChessFight.PawnRush.Editor
             bucking.PosePicture(20.0);
             var lifted = bucking.transform.GetChild(0 * 2 + (1 - bucking.CalmLane(0))).Find("KS bucking knight body").GetComponent<Collider>();
             Physics.SyncTransforms();
-            float rumpTop = frame.InverseTransformPoint(lifted.bounds.max).y, rumpWant = B.TowerY + B.KnBackH + .8f;
-            Check("M10 a bucking knight lifts its rump (half a buck after a throw)", rumpTop > rumpWant, "its body's top " + F(rumpTop) + " m (standing " + F(B.TowerY + B.KnBackH) + ")");
+            float rumpTop = frame.InverseTransformPoint(lifted.bounds.max).y, rumpWant = B.TowerY + B.KnFloorH + B.KnBackH + .8f;
+            Check("M10 a bucking knight lifts its rump (half a buck after a throw)", rumpTop > rumpWant, "its body's top " + F(rumpTop) + " m (standing " + F(B.TowerY + B.KnFloorH + B.KnBackH) + ")");
             bucking.PretendForPicture(0, false, false, 0f, 20.0);
             bucking.PosePicture(20.0);
 
@@ -455,12 +526,18 @@ namespace ChessFight.PawnRush.Editor
             // crossed; row 2's calm one crossed.
             bucking.PretendForPicture(0, true, true, .45f, 10.0);
             bucking.PretendForPicture(1, false, true, 0f, 10.0);
-            Shot("ks_09_bridge_rows", 10.0, V(40.5f, 16.5f, 97f), V(14f, 12.5f, 97f), 60f);
-            Shot("ks_10_bridge_from_above", 10.0, V(23f, 32f, 84f), V(22f, 11.5f, 97f), 55f);
-            Shot("ks_13_bucking_knight_rump_up", 10.0, V(37f, 16f, 104f), V(32f, 12.5f, 96f), 55f);
-            Shot("ks_15_horse_heads_along_the_row", 10.0, V(36.5f, 15.6f, 94.6f), V(14f, 13f, 95.6f), 60f);
-            Shot("ks_14_horse_and_saddle_from_the_strip", 10.0, V(31.4f, 15.4f, 96.4f), V(26.6f, 13f, 95.5f), 65f);
+            Shot("ks_09_bridge_rows", 10.0, V(37.5f, 17f, 99f), V(12f, 12.5f, 99f), 60f);
+            Shot("ks_10_bridge_from_above", 10.0, V(19f, 34f, 82f), V(19f, 11.5f, 99f), 55f);
+            Shot("ks_13_bucking_knight_rump_up", 10.0, V(33.5f, 17.5f, 106f), V(27.7f, 13f, 97f), 55f);
+            Shot("ks_15_horse_heads_along_the_row", 10.0, V(35f, 16.2f, 93.2f), V(10f, 14f, 95.2f), 60f);
+            Shot("ks_14_horse_and_saddle_from_the_strip", 10.0, V(33f, 15.4f, 99f), V(27.7f, 13.2f, 97f), 60f);
             Shot("ks_11_gatehouse_exit", 10.0, V(12f, 16f, 92f), V(0f, 12f, 106f), 60f);
+            Shot("ks_19_gatehouse_court_to_the_exit", 10.0, V(-1f, 15.8f, 90.6f), V(1.5f, 13f, 104f), 60f);
+            Shot("ks_23_loft_barn_from_the_yard", 2.6, V(-16f, 12.5f, 22f), V(-34f, 8f, 46f), 65f);
+            Shot("ks_24_loft_under_the_roof", 2.6, V(-35f, 10.6f, 30.2f), V(-35f, 7.2f, 48f), 68f);
+            Shot("ks_21_stall_aisle_roofs", 1.0, V(3.2f, 6.2f, 11f), V(-22f, 1.2f, 11f), 65f);
+            Shot("ks_22_gatehouse_court_from_the_gate", 10.0, V(9f, 16.5f, 98.5f), V(-6f, 11.5f, 100f), 65f);
+            Shot("ks_20_bridge_to_the_twin_towers", 10.0, V(34f, 17.8f, 99f), V(4f, 15.5f, 99f), 55f);
             Shot("ks_12_yard_from_the_gatehouse", 6.5, V(0f, 18f, 104f), V(0f, 0f, 40f), 70f);
             Object.DestroyImmediate(camera.gameObject);
             Object.DestroyImmediate(sun.gameObject);
@@ -658,7 +735,7 @@ namespace ChessFight.PawnRush.Editor
                     int buckLane = 1 - bucking.CalmLane(buckRow), calmLane = bucking.CalmLane(calmRow);
                     BuckingKnights.WalkZ(buckLane, out float b0, out float b1);
                     BuckingKnights.WalkZ(calmLane, out float c0, out float c1);
-                    float top = B.TowerY + B.KnBackH + .82f;
+                    float top = B.TowerY + B.KnFloorH + B.KnBackH + .82f;
                     bucker = Place("on row 1's bucking knight", placed.transform, V(T.RowsX[buckRow], top, (b0 + b1) * .5f), 1.6f);
                     calmRider = Place("on row 2's calm knight", placed.transform, V(T.RowsX[calmRow], top, (c0 + c1) * .5f), 1.6f);
                     buckerAt = ObstacleClock.Now;

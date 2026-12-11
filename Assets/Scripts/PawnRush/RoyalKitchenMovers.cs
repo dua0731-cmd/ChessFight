@@ -26,11 +26,44 @@ namespace ChessFight.PawnRush
         // ① The plate racks: the front edge of each of the dresser's three tiers, plates (1.35 m) standing 0.3 m apart. The
         //    plate washer takes a handful (1.5 m) out of one of the row's two gap places at a time: open 2.4 s, the wet plates
         //    held dripping over it 0.6 s (the warning), then they come down into it (0.25 s - whoever stands there is pushed
-        //    back onto the tier) while the other place opens. The rows 2 s apart.
+        //    back onto the tier) while the other place opens.
+        //    R1079, the chain: only the top row's handful is pulled by the washer; it falls off the tier's edge (ChainFall),
+        //    rolls north across the tier below (ChainRoll, knocking down whoever it meets) and leans on that row's rack until it
+        //    knocks that handful out (ChainStep after its own place opened) - so the rows below open in the same place one after
+        //    another, ChainStep apart, and the last handful rolls off onto the scullery floor into the first drum's mouth.
+        //    Whoever drops in right behind the rolling plates walks up to each next gap as it opens.
+        public const float ChainStep = 1.5f, ChainFall = .55f, ChainRoll = .35f;
         public static readonly float[] RackZ = { 12f, 16f, 20f };
         public static readonly float[] GapX = { -32.5f, -29.5f };
-        public static readonly float[] RackAt = { 0f, 2f, 4f };
+        public static readonly float[] RackAt = { 0f, ChainStep, 2f * ChainStep };
         public const float Plate = 1.35f, Slot = .3f, GapW = 1.5f, RackCycle = 6f, RackOpen = 2.4f, RackWarn = .6f, RackDrop = .25f;
+        // R1076: the racks stand two rows of plates high (a shelf between them), 2.8 m - over a pawn's jump and dive (one row,
+        // 1.35 m, was jumped and dived over, down the dresser without the gaps). A handful is both rows' five plates.
+        public const int RackRows = 2, HandfulPlates = 5 * RackRows;
+        public const float RackShelf = .1f, RackH = Plate * RackRows + RackShelf;
+
+        // R1079: where an open place's dry handful is, from its place's foot (`row`'s rack, the pivot of its picture), `u` s after
+        // the place opened; false once it is gone (into the next rack, or the drum). `rolling`: falling or rolling (it hits).
+        public static bool HandfulTrip(int row, float u, out Vector3 offset, out bool rolling)
+        {
+            offset = Vector3.zero;
+            rolling = false;
+            bool last = row == RackZ.Length - 1;
+            float zm = RackZ[row] - Plate * .5f, top = B.TierY[row], below = B.TierY[row + 1], radius = Plate * .5f;
+            float edge = RackZ[row] + radius + .05f, end = last ? RackZ[row] + 4f : RackZ[row + 1] - Plate - radius - .05f;
+            if (u < 0f || u >= (last ? ChainFall + ChainRoll * 2f : ChainStep)) return false;
+            float y, z;
+            if (u < ChainFall) { float f = u / ChainFall; y = top + (below - top) * f * f; z = zm + (edge - zm) * f; }
+            else
+            {
+                float f = Mathf.Clamp01((u - ChainFall) / (last ? ChainRoll * 2f : ChainRoll));
+                y = below;
+                z = edge + (end - edge) * f;
+            }
+            rolling = u > .3f && u < ChainFall + (last ? ChainRoll * 2f : ChainRoll);
+            offset = new Vector3(0f, y - top, z - zm);
+            return true;
+        }
 
         // Gap place `gap` of row `row`: 0 shut, 1 open (the dry plates taken), 2 the wet plates held over it, 3 coming down.
         public static int RackGap(int row, int gap, double t)
@@ -153,6 +186,9 @@ namespace ChessFight.PawnRush
         public const int ChopN = 4;
         public const float ChopStep = .6f, ChopEvery = .45f, ChopPause = 1.8f, ChopBusy = ChopN * ChopEvery, ChopCycle = ChopBusy + ChopPause;
         public const float ChopBlade = 2.4f, ChopEdge = .35f, ChopDown = .15f, ChopFall = .06f, ChopUpH = 1.1f, ChopHighH = 2.6f, BladeH = 1.2f;
+        // R1073: a stroke that lands within ChopPin of a pawn's middle wedges it on the knife (carried to the pause's top,
+        // then shaken off west); further out, within ChopEdge, it only grazes it (knocked down, as before).
+        public const float ChopPin = .25f;
 
         // Knife i: 0 the pause, 1 a stroke coming down / down, 2 up between strokes; `x` the blade's, `h` its edge over the board.
         public static int Knife(int i, double t, out float x, out float h)
@@ -283,10 +319,14 @@ namespace ChessFight.PawnRush
         readonly Collider[] near = new Collider[32];
         readonly HashSet<ImportedObstacleActor> pushed = new HashSet<ImportedObstacleActor>();
         long[] pushedHalf = new long[0];
+        // R1079: who each rolling handful has knocked down this trip.
+        long[] rolledHalf = new long[0];
+        HashSet<ImportedObstacleActor>[] rolled = new HashSet<ImportedObstacleActor>[0];
         Vector3[] home = new Vector3[0];
 
         public int Count => handfuls.Length;
         public int Pushes { get; private set; }
+        public int Rolls { get; private set; }
 
         public void Configure(Collider[] handfulColliders, Transform[] handfulPictures, Renderer[] plateRenderers, Material dryPlates, Material wetPlates)
         {
@@ -311,11 +351,40 @@ namespace ChessFight.PawnRush
             {
                 int s = State(k, now);
                 if (handfuls[k] != null) handfuls[k].enabled = s == 0;
+                if (ObstacleClock.Authority && s == 1) Roll(k, now);
                 if (!ObstacleClock.Authority || s != 3) continue;
                 long half = T.RackHalf(k / 2, now);
                 if (half == pushedHalf[k]) continue;
                 pushedHalf[k] = half;
                 Push(k);
+            }
+        }
+
+        // R1079: the falling or rolling dry handful knocks down whoever it meets (once a trip), on along its way (north).
+        void Roll(int k, double now)
+        {
+            int row = k / 2;
+            float u = (float)T.Mod(now - T.RackAt[row], T.RackCycle * .5);
+            if (!T.HandfulTrip(row, u, out var offset, out bool rolling) || !rolling) return;
+            if (rolledHalf.Length != handfuls.Length)
+            {
+                rolledHalf = new long[handfuls.Length];
+                rolled = new HashSet<ImportedObstacleActor>[handfuls.Length];
+                for (int i = 0; i < rolled.Length; i++) { rolled[i] = new HashSet<ImportedObstacleActor>(); rolledHalf[i] = long.MinValue; }
+            }
+            long half = T.RackHalf(row, now);
+            if (half != rolledHalf[k]) { rolledHalf[k] = half; rolled[k].Clear(); }
+            Vector3 foot = new Vector3(T.GapX[k % 2], B.TierY[row], T.RackZ[row] - T.Plate * .5f) + offset;
+            if (foot.z < T.RackZ[row] + .3f) return;   // still in its own place
+            Vector3 centre = foot + new Vector3(0f, T.Plate * .5f, 0f), size = new Vector3(T.GapW * .5f, T.Plate * .5f, T.Plate * .5f);
+            int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(centre), size, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            Vector3 hit = transform.TransformDirection(new Vector3(0f, 2f, 2.5f));
+            for (int i = 0; i < n; i++)
+            {
+                var actor = ImportedObstacleActor.Find(near[i]);
+                if (actor == null || !actor.CanReceiveObstacle || !rolled[k].Add(actor)) continue;
+                actor.AddObstacleHit(hit, .9f);
+                Rolls++;
             }
         }
 
@@ -358,17 +427,29 @@ namespace ChessFight.PawnRush
                 if (pictures[k] == null) continue;
                 int s = State(k, time);
                 Vector3 at = home[k];
-                if (s == 1) at += new Vector3(4f, 3.5f, 0f);                     // in the washer's hand, away over the screen
-                else if (s == 2) at += new Vector3(0f, 1.6f + .05f * Mathf.Sin((float)time * 30f + k), 0f);
+                // R1077: rows 2 and 3 have the cubby front over them - their wet plates are held out in front of the gap instead.
+                Vector3 held = k < 2 ? new Vector3(0f, 1.6f + T.Plate, 0f) : new Vector3(0f, .3f, -T.Plate - .4f);
+                bool seen = true;
+                if (s == 1)   // R1079: off the tier, rolling to the next rack (or the drum), then gone
+                {
+                    float u = (float)T.Mod(time - T.RackAt[k / 2], T.RackCycle * .5);
+                    seen = T.HandfulTrip(k / 2, u, out var trip, out _);
+                    at += trip;
+                }
+                else if (s == 2) at += held + new Vector3(0f, .05f * Mathf.Sin((float)time * 30f + k), 0f);
                 else if (s == 3)
                 {
                     float u = (float)T.Mod(time - T.RackAt[k / 2], T.RackCycle * .5);
-                    at += new Vector3(0f, 1.6f * (1f - T.Ease(u / T.RackDrop)), 0f);
+                    at += held * (1f - T.Ease(u / T.RackDrop));
                 }
                 pictures[k].localPosition = at;
                 var m = s == 2 || s == 3 ? wet : dry;
-                for (int p = k * 5; p < k * 5 + 5 && p < plates.Length; p++)
-                    if (plates[p] != null && m != null) plates[p].sharedMaterial = m;
+                for (int p = k * T.HandfulPlates; p < (k + 1) * T.HandfulPlates && p < plates.Length; p++)
+                {
+                    if (plates[p] == null) continue;
+                    if (m != null) plates[p].sharedMaterial = m;
+                    plates[p].enabled = seen;
+                }
             }
         }
     }
@@ -546,19 +627,43 @@ namespace ChessFight.PawnRush
     // ③ A chopper's knife: the blade slices down the board lane on the clock (RoyalKitchenTimes.Knife) - each stroke knocks
     //    down whoever is under it (once a stroke) - and between strokes hangs 1.1 m over the board (a bar to dive under).
     //    This object is the blade's foot at its first stroke, on the board.
-    public sealed class ChopperKnife : RampartMover, IKitchenPicture
+    // R1073 (user 12-10): "송송 써는 칼을 폰이 스치면 지금 상태 유지 만약 칼이랑 플레이어가 칼 날에 걸리면 칼에 끼고 칼이 송송
+    // 거리면 같이 올라가는 끼는 현상을 해". A stroke that grazes a pawn (within ChopEdge of the blade, but not on its middle)
+    // knocks it down west as before. One that lands on its middle (within T.ChopPin) wedges it on the knife: its hips are
+    // jointed to the knife, it goes limp and goes up and down with the strokes that are left, up to the top of the pause
+    // (2.6 m), and is shaken off west there and knocked down. The knife and the wedged pawn do not collide meanwhile (they
+    // overlap), and again 0.6 s after. Only on the PC that simulates the characters (ObstacleClock.Authority), as every hit.
+    // A pawn on the knife is not "stuck" for the R key (IDeviceHold).
+    public sealed class ChopperKnife : RampartMover, IKitchenPicture, IDeviceHold
     {
         [SerializeField] int index;
         [SerializeField] Renderer[] arm = new Renderer[0];
         [SerializeField] Material rest, warn;
         [SerializeField] float push = 3f, lift = 1.5f, knockdown = 1.2f;
 
+        sealed class Pin
+        {
+            public ICharacterDriver driver;
+            public IHitReceiver hits;
+            public Rigidbody body;
+            public FixedJoint joint;
+            public Vector3 local;
+            public Collider[] parts;
+        }
+
         readonly Collider[] near = new Collider[32];
         readonly HashSet<ImportedObstacleActor> struck = new HashSet<ImportedObstacleActor>();
+        readonly List<Pin> pins = new List<Pin>();
+        readonly List<(Collider[] parts, float until)> apart = new List<(Collider[], float)>();
+        Collider[] own = new Collider[0];
+        Rigidbody knifeBody;
         long struckStroke = long.MinValue;
 
         public int Index => index;
         public int Hits { get; private set; }
+        public int Wedged { get; private set; }     // pawns caught on the blade, all told
+        public int ShakenOff { get; private set; }  // of them, shaken off at the pause's top
+        public bool Holding => pins.Count > 0;
 
         public void Configure(int i, Renderer[] armPictures, Material restMaterial, Material warnMaterial)
         {
@@ -570,6 +675,23 @@ namespace ChessFight.PawnRush
 
         public Vector2 Blade(double time) { T.Knife(index, time, out float x, out float h); return new Vector2(x, h); }
 
+        protected override void Awake()
+        {
+            base.Awake();
+            knifeBody = GetComponent<Rigidbody>();
+            own = GetComponentsInChildren<Collider>(true);
+        }
+
+        void OnEnable() => DeviceHold.Add(this);
+
+        void OnDisable()
+        {
+            DeviceHold.Remove(this);
+            for (int i = pins.Count - 1; i >= 0; i--) Drop(pins[i], false);
+            foreach (var (parts, _) in apart) Pass(parts, false);
+            apart.Clear();
+        }
+
         protected override void Local(double time, out Vector3 offset, out Quaternion turn)
         {
             T.Knife(index, time, out float x, out float h);
@@ -580,9 +702,13 @@ namespace ChessFight.PawnRush
         protected override void FixedUpdate()
         {
             base.FixedUpdate();
+            for (int i = apart.Count - 1; i >= 0; i--)
+                if (Time.time >= apart[i].until) { Pass(apart[i].parts, false); apart.RemoveAt(i); }
             if (!ObstacleClock.Authority) return;
             double now = ObstacleClock.Now + phase;
-            if (T.Knife(index, now, out float x, out float h) != 1 || h > .35f) return;
+            int state = T.Knife(index, now, out float x, out float h);
+            Carry(state, h);
+            if (state != 1 || h > .35f) return;
             long k = T.KnifeStroke(index, now);
             if (k != struckStroke) { struck.Clear(); struckStroke = k; }
             Vector3 local = new Vector3(x - T.ChopX0[index], .9f, 0f);
@@ -592,10 +718,93 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < n; i++)
             {
                 var actor = ImportedObstacleActor.Find(near[i]);
-                if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
+                if (actor == null || !actor.CanReceiveObstacle) continue;
+                var driver = near[i].GetComponentInParent<ICharacterDriver>();
+                if (driver != null && PinOf(driver) != null) continue;
+                if (!struck.Add(actor)) continue;
+                if (driver != null && OnTheEdge(driver, x) && Wedge(driver, now)) continue;
                 actor.AddObstacleHit(hit, knockdown);
                 Hits++;
             }
+        }
+
+        // The pawn's middle (its hips) under the edge: within ChopPin across the blade and along its length.
+        bool OnTheEdge(ICharacterDriver driver, float x)
+        {
+            var hips = driver.FollowTarget;
+            if (hips == null) return false;
+            var l = Quaternion.Inverse(StartRotation) * (hips.position - StartPosition);
+            return Mathf.Abs(l.x - (x - T.ChopX0[index])) <= T.ChopPin && Mathf.Abs(l.z) <= T.ChopBlade * .5f;
+        }
+
+        bool Wedge(ICharacterDriver driver, double now)
+        {
+            var owner = driver as Component;
+            var body = driver.FollowTarget != null ? driver.FollowTarget.GetComponent<Rigidbody>() : null;
+            var hits = owner != null ? owner.GetComponentInParent<IHitReceiver>() : null;
+            if (owner == null || body == null || body.isKinematic || hits == null || knifeBody == null) return false;
+            var pin = new Pin { driver = driver, hits = hits, body = body, parts = owner.GetComponentsInChildren<Collider>() };
+            Pass(pin.parts, true);
+            pin.joint = body.gameObject.AddComponent<FixedJoint>();
+            pin.joint.connectedBody = knifeBody;
+            pin.joint.enableCollision = false;
+            pin.local = transform.InverseTransformPoint(body.position);
+            pins.Add(pin);
+            // Limp for the ride (the strokes left and the climb to the pause's top), then the knockdown after.
+            float u = (float)T.Mod(now - T.ChopAt[index], T.ChopCycle);
+            float ride = Mathf.Max(0f, T.ChopBusy + .3f * T.ChopPause - u);
+            hits.ApplyHit(Vector3.zero, ride + knockdown, 0f, true);
+            Wedged++;
+            return true;
+        }
+
+        // The wedged ride: let go at the pause's top (shaken off west), or at once if the pawn went elsewhere (a respawn).
+        void Carry(int state, float h)
+        {
+            for (int i = pins.Count - 1; i >= 0; i--)
+            {
+                var pin = pins[i];
+                var hipsOwner = pin.driver as Component;
+                if (pin.body == null || pin.joint == null || hipsOwner == null || !hipsOwner.gameObject.activeInHierarchy
+                    || (pin.body.position - transform.TransformPoint(pin.local)).sqrMagnitude > 4f) { Drop(pin, false); continue; }
+                if (state == 0 && h >= T.ChopHighH - .05f) { Drop(pin, true); ShakenOff++; }
+            }
+        }
+
+        void Drop(Pin pin, bool shake)
+        {
+            pins.Remove(pin);
+            if (pin.joint != null) Destroy(pin.joint);
+            if (pin.parts != null) apart.Add((pin.parts, Time.time + .6f));
+            if (shake && pin.hits != null) pin.hits.ApplyHit(StartRotation * new Vector3(-push, 0f, 0f), knockdown, 0f, true);
+        }
+
+        Pin PinOf(ICharacterDriver driver)
+        {
+            foreach (var pin in pins)
+                if (pin.driver == driver) return pin;
+            return null;
+        }
+
+        void Pass(Collider[] parts, bool through)
+        {
+            if (parts == null) return;
+            foreach (var a in parts)
+                if (a != null)
+                    foreach (var b in own)
+                        if (b != null) Physics.IgnoreCollision(a, b, through);
+        }
+
+        // IDeviceHold: hips by the blade as the shared clock has it now (every PC alike), or one this PC has wedged.
+        public bool Holds(Vector3 hips)
+        {
+            foreach (var pin in pins)
+                if (pin.body != null && (pin.body.position - hips).sqrMagnitude < 1f) return true;
+            if (!isActiveAndEnabled) return false;
+            T.Knife(index, ObstacleClock.Now + phase, out float x, out float h);
+            var l = Quaternion.Inverse(StartRotation) * (hips - StartPosition);
+            return Mathf.Abs(l.x - (x - T.ChopX0[index])) <= .8f && Mathf.Abs(l.z) <= T.ChopBlade * .5f + .5f
+                   && l.y > -.5f && l.y < h + T.BladeH + 1.5f;
         }
 
         void LateUpdate() => PosePicture(ObstacleClock.Now + phase);

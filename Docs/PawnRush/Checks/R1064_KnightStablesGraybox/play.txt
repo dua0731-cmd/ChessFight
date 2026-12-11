@@ -1,12 +1,12 @@
-R1064 knight stables in Play (2026-12-10 21:24), offline, no pawn.
+R1064 knight stables in Play (2026-12-11 00:04), offline, no pawn.
 
-== After 13.6 s in Play (clock 13.6 s, 23894 frames)
+== After 13.6 s in Play (clock 13.6 s, 17110 frames)
 PASS  P1 every mover woken kinematic (6 necks, 3 training knights): 9 movers, 0 not kinematic
 PASS  P2 training knight 1 where its ride puts it: (-5.74, 0.17, 57.02) (ride (-5.71, 0.19, 57.10))
 PASS  P3 neck 1 where the clock puts it: z 10.2 (clock 10.2)
-PASS  P4 the hay columns on time: 0 mismatches over 23894 frames
-PASS  P5 the hatch lids on time: 0 mismatches over 23894 frames
-PASS  P6 the straps on time: 0 mismatches over 23894 frames
+PASS  P4 the hay columns on time: 0 mismatches over 17110 frames
+PASS  P5 the hatch lids on time: 0 mismatches over 17110 frames
+PASS  P6 the straps on time: 0 mismatches over 17110 frames
 
 == The stand-ins
 PASS  P10 neck 1 knocks down whoever is in front of it, once a stretch: 4 hits: clock 0.72 s push (0.0, 1.0, -3.5) down 1.2 s let go, clock 4.72 s push (0.0, 1.0, -3.5) down 1.2 s let go, clock 8.72 s push (0.0, 1.0, -3.5) down 1.2 s let go, clock 12.72 s push (0.0, 1.0, -3.5) down 1.2 s let go
@@ -18,7 +18,7 @@ PASS  P15 whoever stands on the pad training knight 1 lands on is stomped outwar
 PASS  P21 the training knights go only when got on: knights 1 and 3 set off once ridden 0.4 s (again only after the ride and 1 s rest), knight 2 (no rider) waits on its north pad: rides 2 / 0 / 2, knight 1 set off 0.44 s after its rider got on, again 12.04 s after that; knight 2 at 0, 56.5
 PASS  P16 chimney 1's sparks sweep the catwalk west, once a gust: 5 hits: clock 0.62 s push (-6.0, 1.5, 0.0) down 1.2 s let go, clock 3.82 s push (-6.0, 1.5, 0.0) down 1.2 s let go, clock 7.02 s push (-6.0, 1.5, 0.0) down 1.2 s let go, clock 10.22 s push (-6.0, 1.5, 0.0) down 1.2 s let go, clock 13.42 s push (-6.0, 1.5, 0.0) down 1.2 s let go
 PASS  P17 whoever hangs on strap (2,2) is let go when the groom lifts it (5.95 s), and only then: 1 hits: clock 5.96 s push (0.0, -0.5, -1.5) let go
-PASS  P18 row 1's bucking knight throws its rider back onto the strip behind, and is upset: 48 throws, the first 0.28 s after getting on, landing (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8) (36.6, 11.5, 95.8)
+PASS  P18 row 1's bucking knight throws its rider back onto the strip behind, and is upset: 48 throws, the first 0.28 s after getting on, landing (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2) (36.6, 11.5, 97.2)
 PASS  P20 the straying knight (seed 5) lands on its stray spot 4 in the north yard and shakes its rider off, holds let go: at -12, 85; 3 bucks on the rider (landing 4.26 s): 3 hits: clock 4.78 s push (-5.0, 1.9, 0.6) down 1 s let go, clock 5.58 s push (-5.0, 1.9, -0.6) down 1 s let go, clock 6.38 s push (-5.0, 2.0, 0.3) down 1 s let go; home again, the stray drawn again 1 time(s): now knight 1
 PASS  P19 row 2's calm knight carries its rider and is crossed: 0 throws, crossed True, upset False
 PASS  P8 errors logged in Play: 0

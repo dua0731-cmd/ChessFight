@@ -1,4 +1,4 @@
-R1070 flag drill yard checks (2026-12-10 20:19). Edit mode, not a play test: no pawn runs it.
+R1070 flag drill yard checks (2026-12-11 00:05). Edit mode, not a play test: no pawn runs it.
 
 == The section checks (SectionValidator)
       구간 깃발 연무뜰 (Early_1-3_FlagDrillYard)
@@ -35,9 +35,9 @@ PASS  N4 the net tower's planks beside net 1: FDY net tower lower landing at (-1
 PASS  N5 a drill block (lane 1, 2.1 m east of its start) from the gate: FDY drill block body at (2, 1, 10.2), normal y 0 - not held
 PASS  N6 the colour guards' line (row 1, west end): FDY colour guard line at (-25.2, 10.05, 89.3), normal y 0 - not held
 PASS  N7 the gallery's parapet from the walk: FDY west gallery parapet E at (-18.2, 10.35, 70), normal y 0 - not held
-PASS  N10 the stand guards' line (row 1, west): FDY stand guard line W at (-4, 13, 109.5), normal y 0 - not held
-PASS  N11 the officers' seats' balustrade from the aisle: FDY officers' seats E at (5, 13, 112), normal y 0 - not held
-PASS  N12 an arch's crossed back sabres (row 1, west) from inside: FDY arch back gate 1.1 at (-2, 12.8, 110.45), normal y 0 - not held
+PASS  N10 the stand guards' line (row 1, west): FDY stand guard line W at (-5.5, 13, 109.5), normal y 0 - not held
+PASS  N11 the officers' seats' balustrade from the aisle: FDY officers' seats E at (7, 13, 112), normal y 0 - not held
+PASS  N12 an arch's crossed back sabres (row 1, west) from inside: FDY arch back gate 1.1 at (-3, 12.8, 110.45), normal y 0 - not held
 PASS  N13 a taut halyard (row 1, west aisle): FDY halyard fence 1.1 at (-9, 0.5, 39.96), normal y 0 - not held
 PASS  N14 a slack halyard: nothing across the aisle: clear for 3 m
 PASS  N8 a crossbar's edge from the south safety net: FDY crossbar deck S at (-12, 10.3, 48), normal y 0 - not held

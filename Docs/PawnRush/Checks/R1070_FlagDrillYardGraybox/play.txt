@@ -1,11 +1,11 @@
-R1070 flag drill yard in Play (2026-12-10 20:19), offline, no pawn.
+R1070 flag drill yard in Play (2026-12-11 00:06), offline, no pawn.
 
-== After 16.4 s in Play (clock 16.4 s, 14225 frames)
+== After 16.401 s in Play (clock 16.401 s, 12899 frames)
 PASS  P1 every mover woken kinematic (drill blocks, stepping guards, crossbars): 41 movers (expected 41), 0 not kinematic
-PASS  P2 a drill block where the clock puts it: x -52.819 (clock -52.861)
+PASS  P2 a drill block where the clock puts it: x -52.82 (clock -52.862)
 PASS  P3 crossbar 1 tilted as the clock has it: 0 degrees off (clock 0)
-PASS  P4 the halyards' fences on time: 0 mismatches over 14225 frames
-PASS  P5 the arches' gates as their rows stand: 0 mismatches over 14225 frames
+PASS  P4 the halyards' fences on time: 0 mismatches over 12899 frames
+PASS  P5 the arches' gates as their rows stand: 0 mismatches over 12899 frames
 
 == The stand-ins
 PASS  P10 the drill blocks knock down whoever is in their lane, pushing the way they march (east on the first leg): 3 hits: clock 0.46 s push (3.5, 1.0, 0.0) down 1.2 s let go, clock 6.18 s push (3.5, 1.0, 0.0) down 1.2 s let go, clock 11.22 s push (-3.5, 1.0, 0.0) down 1.2 s let go

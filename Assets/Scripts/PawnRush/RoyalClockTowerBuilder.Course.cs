@@ -1,134 +1,140 @@
+using System.Collections.Generic;
 using ChessFight.Gameplay;
 using UnityEngine;
 using Look = ChessFight.PawnRush.RoyalClockTowerLook;
+using T = ChessFight.PawnRush.RoyalClockTowerTimes;
 
 namespace ChessFight.PawnRush
 {
-    // What makes the royal clock tower a section of the round: ten checkpoints, the kill volumes under the three pits and
-    // round the tower, the progress path, the meant gaps (the piers, the ropes, the drum), the beats and the signs.
+    // What makes the royal clock tower a section of the round (R1082): eighteen checkpoints (the design's, each right
+    // before what fails often), the floors that end a run - the sand under the pendulum (2 s), the net under the noon
+    // chime hammers (3.5 s: a wrong lever's cost), the clockmakers' floor (1.5 s: R1082, a dive off a drum reaches it and
+    // nothing leads on from it) and a deep one under it all - the progress path, the beats, the signs and the arrows. A
+    // fall of more than 8 m (down the weight shaft, off the bell frame, off the dial) is the character's own
+    // FallDistanceRespawn.
     public static partial class RoyalClockTowerBuilder
     {
         static void Course(CourseBuilder b)
         {
             Checkpoints(b);
-            KillVolumes(b);
+            b.Trigger<KillVolume>("CT kill volume (deep)", V(-60f, -32f, -20f), V(60f, -30f, 100f));
+            b.Trigger<KillVolume>("CT sand under the pendulum (2 s)", V(X0, SandY - .1f, PitZ0), V(X1, SandY + .9f, PitZ1)).SetRespawnDelay(T.SandDelay);
+            b.Trigger<KillVolume>("CT net under the hammers (3.5 s)", V(-WellHalf, NetY, WalkZ1), V(WellHalf, NetY + .8f, NorthWalkZ0)).SetRespawnDelay(T.NetDelay);
+            // The clockmakers' floor (out of the way, nothing leads on from it): a clockmaker shows whoever lands there out.
+            b.Trigger<KillVolume>("CT the clockmakers' floor (1.5 s)", V(ShaftX1 + .3f, MachineY, Z0), V(X1, MachineY + .8f, Z1)).SetRespawnDelay(T.Respawn);
             ProgressRoute(b);
-            MeantGaps(b);
             Signs(b);
         }
 
-        // ------------------------------------------------------------------ checkpoints and kill volumes
+        // ------------------------------------------------------------------ checkpoints
 
-        // One on every floor the way stands on; each trigger covers its whole floor (R733), the respawn spots stay in a row.
-        // The round makes them 200 .. 209. CP6 (the west floor) is passed over by whoever takes the drum's high road; CP7
-        // comes next either way.
-        static void Checkpoints(CourseBuilder b)
+        // A checkpoint at `at` facing `yaw`, its six respawn spots across `width`, its trigger the box x0 .. x1, z0 .. z1
+        // (the section's frame) 3 m up from its floor. Yaws in steps of 90 degrees.
+        static void Cp(CourseBuilder b, int n, Vector3 at, float yaw, float width, float x0, float x1, float z0, float z1)
         {
-            b.Checkpoint(0, V(0f, 0f, 3f), 0f, 20f);
-            CourseBuilder.CoverFloor(b.Checkpoint(1, V(0f, YardY, 13f), 0f, 22f), -22f, 22f, 10f, 20.5f);
-            CourseBuilder.CoverFloor(b.Checkpoint(2, V(-1f, GalleryY, 29f), 90f, 9f), -6f, 2f, 24f, 33.7f);
-            CourseBuilder.CoverFloor(b.Checkpoint(3, V(12f, FloorY, 30f), 0f, 16f), 2f, 22f, 24f, PierZ0 - .5f);
-            CourseBuilder.CoverFloor(b.Checkpoint(4, V(12f, IslandY, 41.8f), 0f, 12f), 5f, 19f, IslandZ0 + .4f, IslandZ1);
-            CourseBuilder.CoverFloor(b.Checkpoint(5, V(13f, FloorY, 55f), 0f, 16f), 2f, 22f, 52f, 58f);
-            CourseBuilder.CoverFloor(b.Checkpoint(6, V(-13f, FloorY, 66f), 0f, 12f), -22f, -6f, 58.3f, 75f);
-            CourseBuilder.CoverFloor(b.Checkpoint(7, V(-4f, CourtY, 82f), 0f, 20f), -22f, 22f, 76.5f, 89.5f);
-            CourseBuilder.CoverFloor(b.Checkpoint(8, V(0f, BellY, 96f), 0f, 12f), -8f, 8f, 90f, 100f);
-            CourseBuilder.CoverFloor(b.Checkpoint(9, V(0f, ExitY, 116f), 0f, 12f), -8f, 8f, 112f, ExitZ);
+            var cp = b.Checkpoint(n, at, yaw, width);
+            var back = Quaternion.Inverse(Quaternion.Euler(0f, yaw, 0f));
+            Vector3 centre = back * (V((x0 + x1) * .5f, at.y + 1.5f, (z0 + z1) * .5f) - (at + Vector3.up * 1.5f));
+            CourseBuilder.CheckpointBox(cp, centre, YardKit.Abs(back * V(x1 - x0, 3f, z1 - z0)));
         }
 
-        // The pits (the machine pit north of the movement, the piers' gap, the ropes' pit, the drum's): one box under the
-        // floors' level from the movement to the clock court. Outside the tower north of the court there is only sky: a box
-        // under the court's level. And one far below everything.
-        static void KillVolumes(CourseBuilder b)
+        static void Checkpoints(CourseBuilder b)
         {
-            b.Trigger<KillVolume>("CT kill volume (pits)", V(-22f, -6f, 34f), V(22f, .5f, 76f));
-            b.Trigger<KillVolume>("CT kill volume (outside the tower)", V(-40f, -6f, 90.4f), V(40f, 9f, ExitZ + 20f));
-            b.Trigger<KillVolume>("CT kill volume (far below)", V(-40f, Deep - 4f, -10f), V(40f, Deep - 1f, ExitZ + 20f));
+            float zs = FrameZ0 + BeamW;
+            Cp(b, 0, V(0f, 0f, 1f), 0f, 10f, -YardHalf, YardHalf, Wall, 3f);                                           // the clock yard
+            Cp(b, 1, V(CausewayX, 0f, 22f), 0f, 5f, WeightWallHalf, X1, Z0, PitZ0);                                    // the east causeway's head
+            Cp(b, 2, V(-CausewayX, 0f, 50.5f), 180f, 4f, X0, 0f, PitZ1, P1Z0);                                         // the west causeway's head
+            Cp(b, 3, V(-5f, DeckY, 19.1f), 0f, 3f, P0X0, P0X1, Z0, P0Z1);                                              // the drums' south platform
+            for (int i = 0; i + 1 < T.Drums; i++)                                                                      // the bearing blocks
+            {
+                float z0 = T.BearingStart(i);
+                Cp(b, 4 + i, V(T.DrumX, DeckY, z0 + T.Bearing * .5f), 0f, 1.2f, T.DrumX - BearingHalf, T.DrumX + BearingHalf, z0, z0 + T.Bearing);
+            }
+            Cp(b, 6, V(-6.5f, DeckY, 52.7f), 270f, 2.4f, P1X0, P1X1, P1Z0, Z1);                                        // the drums' north platform
+            Cp(b, 7, V(-15.3f, BeamY, 38.3f), 180f, 1.2f, X0, FrameX0 + BeamW, LoftHeadZ0, FrameZ1);                   // the loft stair's head
+            Cp(b, 8, V(-14f, BeamY, 22f), 90f, 1.2f, FrameX0, FrameX0 + BeamW, FrameZ0, zs);                           // the frame's south-west corner
+            Cp(b, 9, V(-3f, BeamY, 22f), 90f, 1.2f, FrameX1 - BeamW, FrameX1, FrameZ0, zs);                            // the frame's south-east corner
+            Cp(b, 10, V(6f, BeamY, 19.6f), 180f, 2.6f, BracketX0, BracketX1, LouvreZ1, BracketZ1);                     // the louvres' bracket
+            Cp(b, 11, V(0f, TopY, 21.5f), 0f, 10f, X0, X1, TopGapZ1, WalkZ1);                                          // the top's south walk
+            for (int k = 0; k + 1 < T.Rows; k++)                                                                       // the beams between the rows
+            {
+                float z0 = T.RowStart(k) + T.LeverL;
+                Cp(b, 12 + k, V(0f, TopY, z0 + T.RowBeam * .5f), 0f, 4f, -WellHalf, WellHalf, z0, z0 + T.RowBeam);
+            }
+            Cp(b, 16, V(0f, TopY, 52.7f), 0f, 10f, X0, X1, NorthWalkZ0, Z1);                                           // the top's north walk (over XII)
+            Vector2 iii = T.Numeral(3);
+            Cp(b, 17, V(iii.x, iii.y, (DialZ0 + LedgeZ1) * .5f), 180f, 1.6f, iii.x - LedgeHalf, iii.x + LedgeHalf, DialZ0, LedgeZ1);   // III's ledge
         }
 
         // ------------------------------------------------------------------ the progress path
 
-        // One route for both teams: the third weight, the drop's ledge, the east side of the first pier, the middle rope, the
-        // drum's low road, the hammer wall at x -12, the dial's east pilasters and the east side face. Each point with the
-        // beat of the leg that starts there.
+        // One route (royal_clock_tower_layout.py WAY, with R1082's three stair flights, the loft stair's 15 m and the sill).
         static void ProgressRoute(CourseBuilder b)
         {
-            var route = new System.Collections.Generic.List<Vector3>();
-            var legs = new System.Collections.Generic.List<string>();
+            var route = new List<Vector3>();
+            var legs = new List<string>();
             void P(string beat, float x, float y, float z)
             {
                 route.Add(V(x, y, z));
                 legs.Add(beat);
             }
-
-            P(BeatEntry, 0f, 0f, 0f);
-            P(BeatWall, 0f, 0f, 9.9f);
-            P(BeatWeights, 0f, YardY, 10.1f);
-            // The third lane: onto the low weight (down), ride, onto the high weight (down), ride, off onto the gallery.
-            P(BeatWeights, WeightX[2], YardY, LowZ0 - .1f);
-            P(BeatWeights, WeightX[2], LowDown, LowZ0);
-            P(BeatWeights, WeightX[2], LowDown, (LowZ0 + LowZ1) * .5f);
-            P(BeatWeights, WeightX[2], LowDown + WeightLift, (LowZ0 + LowZ1) * .5f);
-            P(BeatWeights, WeightX[2], LowDown + WeightLift, LowZ1 + .1f);
-            P(BeatWeights, WeightX[2], HighDown, HighZ0);
-            P(BeatWeights, WeightX[2], HighDown, (HighZ0 + HighZ1) * .5f);
-            P(BeatWeights, WeightX[2], HighDown + WeightLift, (HighZ0 + HighZ1) * .5f);
-            P(BeatWeights, WeightX[2], GalleryY, 24.3f);
-            P(BeatDrop, WeightX[2], GalleryY, 29f);
-            P(BeatDrop, 2f, GalleryY, 31.5f);
-            P(BeatDrop, 3.4f, 8.5f, 31.5f);
-            P(BeatPiers, 5.4f, FloorY, 31.5f);
-            P(BeatPiers, 9.6f, FloorY, PierZ0 - .1f);
-            P(BeatPiers, 9.6f, FloorY + .6f, PierZ0 - .05f);
-            P(BeatPiers, 10.45f, FloorY + .6f, PierZ0 - .05f);
-            P(BeatPiers, 10.65f, IslandY + .4f, PierZ1 - .2f);
-            P(BeatRopes, 10.9f, IslandY, IslandZ0 + .6f);
-            P(BeatRopes, 12f, IslandY, IslandZ1 - .1f);
-            float pivotY = IslandY + 1.1f + RopeLength * Mathf.Cos(RopeSwing * Mathf.Deg2Rad);
-            for (int i = 1; i <= 9; i++)
+            float z1 = (Z0 + Flight1Z1) * .5f, z2 = (Flight2Z0 + Flight2Z1) * .5f, z3 = (Z0 + P0Z1) * .5f, lx = (X0 + LoftStairX1) * .5f;
+            float bz = FrameZ0 + BeamW * .5f, bx = FrameX0 + BeamW * .5f, lz = (DialZ0 + LedgeZ1) * .5f;
+            P(BeatYard, 0f, 0f, 0f);
+            P(BeatYard, 0f, 0f, 8f);
+            P(BeatYard, 4f, 0f, 17f);
+            P(BeatPit, 4f, 0f, 19f);
+            P(BeatPit, CausewayX, 0f, 22f);
+            P(BeatPit, CausewayX, 0f, PitZ0);
+            P(BeatPit, CausewayX, 0f, PitZ1);
+            P(BeatPit, CausewayX, 0f, 50f);
+            P(BeatPit, -CausewayX, 0f, 50f);
+            P(BeatPit, -CausewayX, 0f, PitZ1);
+            P(BeatPit, -CausewayX, 0f, PitZ0);
+            P(BeatStair, -5f, 0f, 23f);
+            P(BeatStair, -15f, 0f, 22f);
+            P(BeatStair, -15f, 0f, z1);
+            P(BeatStair, FlightFootX, 0f, z1);
+            P(BeatStair, LandingAX0, LandingAY, z1);
+            P(BeatStair, -1.6f, LandingAY, 19.5f);
+            P(BeatStair, -1.6f, LandingAY, z2);
+            P(BeatStair, LandingAX0, LandingAY, z2);
+            P(BeatStair, FlightFootX, MachineY, z2);
+            P(BeatStair, -15f, MachineY, 20.6f);
+            P(BeatStair, -15f, MachineY, z3);
+            P(BeatStair, FlightFootX, MachineY, z3);
+            P(BeatStair, P0X0, DeckY, z3);
+            P(BeatDrums, T.DrumX, DeckY, 19.6f);
+            P(BeatDrums, T.DrumX, DeckY, T.DrumZ0);
+            P(BeatDrums, T.DrumX, DeckY, T.DrumStart(T.Drums - 1) + T.DrumL);
+            P(BeatLadders, T.DrumX, DeckY, 52.7f);
+            P(BeatLadders, -9.6f, DeckY, 52.7f);
+            P(BeatLadders, -9.6f, LoftY, 52.7f);
+            P(BeatLadders, -10.6f, LoftY, 52.7f);
+            P(BeatLadders, lx, LoftY, LoftStairFootZ - .3f);
+            P(BeatLadders, lx, BeamY, LoftStairHeadZ);
+            P(BeatBell, lx, BeamY, 38.3f);
+            P(BeatBell, bx, BeamY, 38.3f);
+            P(BeatBell, bx, BeamY, bz);
+            P(BeatBell, FrameX1 - BeamW * .5f, BeamY, bz);
+            P(BeatLouvres, 6f, BeamY, bz);
+            P(BeatLouvres, 6f, BeamY, 18.7f);
+            P(BeatLouvres, 6f, TopY, 18.7f);
+            P(BeatLouvres, 6f, TopY, 17.4f);
+            P(BeatHammers, 6f, TopY, 19.6f);
+            P(BeatHammers, 0f, TopY, 21.5f);
+            P(BeatHammers, 0f, TopY, WalkZ1);
+            P(BeatHammers, 0f, TopY, NorthWalkZ0);
+            P(BeatDial, 0f, TopY, 53f);
+            for (int k = 0; k < T.Ledges; k++)
             {
-                float a = (-RopeSwing + 2f * RopeSwing * i / 10f) * Mathf.Deg2Rad;
-                P(BeatRopes, 12f, pivotY - RopeLength * Mathf.Cos(a) - 1.1f, RopePivotZ + RopeLength * Mathf.Sin(a));
+                Vector2 n = T.Numeral(k);
+                P(BeatDial, n.x, n.y, lz);
             }
-            P(BeatDrum, 12f, FloorY, 52.3f);
-            P(BeatDrum, 12f, FloorY, 57f);
-            P(BeatDrum, 10.5f, FloorY, 65.3f);
-            // Hanging on the drum: over the first comb, under the second, off at the west tongue (bearing, hips' height).
-            float[] bearing = { 350f, 390f, 430f, 460f, 495f, 520f, 540f }, hips = { 5.5f, 7.4f, 8.9f, 8.3f, 6.7f, 5.9f, 5.5f };
-            for (int k = 0; k < bearing.Length - 1; k++)
-                for (int i = 0; i < 5; i++)
-                {
-                    float u = i / 5f;
-                    var at = OnDrum(Mathf.Lerp(bearing[k], bearing[k + 1], u), DrumRadius + .3f, Mathf.Lerp(hips[k], hips[k + 1], u) - .5f);
-                    P(BeatDrum, at.x, at.y, at.z);
-                }
-            P(BeatHammer, -3.4f, FloorY, DrumZ);
-            P(BeatHammer, -7f, FloorY, DrumZ);
-            P(BeatHammer, -12f, FloorY, 75f);
-            // The ratchet wall: ride a block of each row, climbing across to the next one.
-            P(BeatHammer, -12f, RatchetLow[0], 75.5f);
-            P(BeatHammer, -12f, RatchetLow[0] + RatchetRise[0], 75.5f);
-            P(BeatHammer, -10f, RatchetLow[1], 75.5f);
-            P(BeatHammer, -10f, RatchetLow[1] + RatchetRise[1], 75.5f);
-            P(BeatHammer, -12f, RatchetLow[2], 75.5f);
-            P(BeatHammer, -12f, CourtY, 75.9f);
-            P(BeatDial, -12f, CourtY, 76.6f);
-            // Onto the plinth, take the minute hand at six and ride it up the west side to noon.
-            P(BeatDial, 0f, CourtY, 85.8f);
-            P(BeatDial, 0f, PlinthTop, 86.6f);
-            for (int i = 1; i <= 6; i++)
-            {
-                float a = (180f + 30f * i) * Mathf.Deg2Rad, r = MinuteLength - .8f;
-                P(BeatDial, DialX + r * Mathf.Sin(a), DialY + r * Mathf.Cos(a) - .5f, 87.1f);
-            }
-            P(BeatDial, 0f, NoonLedgeTop, 88.6f);
-            P(BeatDial, 0f, NoonLedgeTop, 89.3f);
-            P(BeatDial, 0f, BellY, 89.6f);
-            P(BeatRoof, 0f, BellY, 90.4f);
-            P(BeatRoof, 0f, BellY, 96f);
-            P(BeatRoof, 0f, BellY, 100f);
-            P(BeatRoof, 0f, ExitY, 112f);
-            P(BeatRoof, 0f, ExitY, ExitZ);
+            P(BeatBridge, (PorchX0 + PorchX1) * .5f, BridgeY, 57.2f);
+            P(BeatBridge, (PorchX0 + PorchX1) * .5f, BridgeY, 59.5f);
+            P(BeatBridge, 0f, BridgeY, 62f);
+            P(BeatBridge, 0f, ExitY, ExitZ);
 
             var go = new GameObject("ProgressPath");
             go.transform.SetParent(b.parent, false);
@@ -136,55 +142,95 @@ namespace ChessFight.PawnRush
             go.AddComponent<ProgressPath>().Configure(points, (Vector3[])points.Clone(), legs.ToArray());
         }
 
-        // The three places with no floor under the way on purpose (IntendedGap): hanging on a pier over the pit, on a rope,
-        // on the drum. Everywhere else the way is over a floor or straight up a wall.
-        static void MeantGaps(CourseBuilder b)
+        // ------------------------------------------------------------------ beats
+
+        const string BeatYard = "0 시계 마당", BeatPit = "1 진자 구덩이", BeatStair = "1→2 계단", BeatDrums = "2 감는 드럼", BeatLadders = "2→3 기름칠 사다리",
+                     BeatBell = "3 큰 종 울림", BeatLouvres = "3→4 덧살 창", BeatHammers = "4 정오 종 망치", BeatDial = "5 쫓아오는 바늘", BeatBridge = "6 윗궁 다리";
+
+        // Areas for the HUD, the CSV and the loading camera, in the section's frame; the first that holds a pawn wins (the
+        // narrow ones first).
+        public static SectionBeat[] Beats()
         {
-            Gap(b, "CT meant gap (corner piers)", V(12f, 6.5f, (PierZ0 + IslandZ0) * .5f + .3f), V(14f, 9f, IslandZ0 - PierZ0 + 1.4f), "기둥의 옆면에 매달려 건넘");
-            Gap(b, "CT meant gap (bell ropes)", V(12f, 7f, 48f), V(16f, 12f, 8.8f), "종 줄 그네");
-            Gap(b, "CT meant gap (drum)", V(DrumX, 7f, DrumZ + .5f), V(17f, 12f, 19.5f), "원통에 매달려 실려 감");
+            SectionBeat Beat(string name, float x0, float y0, float z0, float x1, float y1, float z1) => new SectionBeat(name, V(x0, y0, z0), V(x1, y1, z1));
+            return new[]
+            {
+                Beat(BeatLouvres, 3f, 17f, 16.4f, 9f, 21.9f, 21.6f),
+                Beat(BeatLadders, X0, 9.5f, StoreZ0, -3f, 19f, Z1),
+                Beat(BeatBell, X0, 17f, 21f, 7.5f, 21f, 41f),
+                Beat(BeatDrums, X0, 9f, Z0, ShaftX1, 13f, P1Z0),
+                Beat(BeatStair, X0, -.5f, Z0, -WeightWallHalf, 10f, Flight2Z1),
+                Beat(BeatDial, -9f, 7.5f, DialZ0, 2f, 21.5f, LedgeZ1),
+                Beat(BeatBridge, -5f, 7f, LedgeZ1, 5f, 13f, ExitZ + 1f),
+                Beat(BeatHammers, X0, 21.5f, 16.4f, X1, 26f, Z1 + Wall),
+                Beat(BeatPit, X0, -2f, Z0, X1, 6f, Z1),
+                Beat(BeatYard, -YardHalf, -1f, -1f, YardHalf, 5f, Z0),
+            };
         }
 
-        static void Gap(CourseBuilder b, string name, Vector3 center, Vector3 size, string why) =>
-            Root(b, name, center).gameObject.AddComponent<IntendedGap>().Configure(size, why);
+        // ------------------------------------------------------------------ signs and arrows
 
-        // ------------------------------------------------------------------ beats and signs
-
-        const string BeatEntry = "0 입구 마당", BeatWall = "1 배우는 벽", BeatWeights = "2 짝 추", BeatDrop = "3 낙하 벽",
-                     BeatPiers = "4 모서리 기둥", BeatRopes = "5 종 줄", BeatDrum = "6 편종 원통", BeatHammer = "7 망치 벽",
-                     BeatDial = "8 대시계판", BeatRoof = "9 구리 지붕";
-
-        // Areas for the HUD, the CSV and the loading camera, in the section frame; the first that holds a pawn wins. Each
-        // reaches from the pit to well over its walls, so a pawn on a wall or in the air over a pit is still in its beat.
-        public static SectionBeat[] Beats() => new[]
-        {
-            new SectionBeat(BeatEntry, V(-13f, -9f, -.5f), V(13f, 8f, 8f)),
-            new SectionBeat(BeatWall, V(-23f, -9f, 8f), V(23f, 12f, 12f)),
-            new SectionBeat(BeatDrop, V(-4f, 4f, 24f), V(23f, 20f, 34f)),
-            new SectionBeat(BeatWeights, V(-23f, -9f, 12f), V(23f, 22f, 34f)),
-            new SectionBeat(BeatPiers, V(1f, -9f, 34f), V(23f, 18f, IslandZ0 + .4f)),
-            new SectionBeat(BeatRopes, V(1f, -9f, IslandZ0 + .4f), V(23f, 24f, 52f)),
-            new SectionBeat(BeatHammer, V(-23f, -9f, 58f), V(-6f, 22f, 76.3f)),
-            new SectionBeat(BeatDrum, V(-6f, -9f, 52f), V(23f, 20f, 76.3f)),
-            new SectionBeat(BeatDial, V(-23f, 9f, 76.3f), V(23f, 27.5f, 100f)),
-            new SectionBeat(BeatRoof, V(-13f, 18f, 90f), V(13f, 36f, ExitZ + .5f)),
-        };
-
-        // "N. 장소: 할 일" signs in ink, read coming from -z, over head height or outside the walked width, no collider.
+        // "N. 장소: 할 일" signs over head height, no collider; each turned to whoever comes to it (yaw 0: read coming from
+        // -z, 90: coming from -x, -90: coming from +x, 180: coming from +z).
         static void Signs(CourseBuilder b)
         {
             var at = b.parent;
-            Look.Sign(at, "왕실 시계탑", V(0f, 6.2f, 9.6f), 2.2f);
-            Look.Sign(at, "1. 배우는 벽: 우클릭을 누른 채 W — 벽을 탄다 · 멈춰 매달리면 숨이 안 닳는다", V(0f, 4.6f, 9.6f), 1f);
-            Look.Sign(at, "2. 짝 추: 내려온 추에 올라타 → 올라가면 옆 추(내려와 있음)로 옮겨 타기 → 회랑", V(-9f, 9.8f, 17.4f), 1f);
-            Look.Sign(at, "절벽: 한 번에 8.5 m", V(-9f, 13.2f, 23.6f), .7f);
-            Look.Sign(at, "3. 낙하 벽: 턱을 밟고 내려서기 · 뛰어내리기 · 다이빙", V(-2f, 14.8f, 29f), 1f, 90f);
-            Look.Sign(at, "4. 모서리 기둥: 넘을 수 없다 · 주황 띠를 잡고 모서리를 돌아(ㄱ자) 섬 위로", V(12f, 9.8f, 36.6f), .9f);
-            Look.Sign(at, "5. 종 줄: 줄이 이쪽 끝에 올 때 우클릭으로 잡고 저쪽 끝에서 놓는다", V(12f, 10.6f, 43.6f), .9f);
-            Look.Sign(at, "6. 편종 원통: 붙거나 초록 판자에 서면 원통이 실어 간다 · 높은 판자로 빗살 1을 넘고, 빗살 2 전에 낮은 판자로", V(13f, 8.6f, 58.4f), .9f);
-            Look.Sign(at, "7. 톱니 블록 벽: 나온 블록에 서면 한 줄 올려 준다 · 위 줄 블록으로 옮겨 타기", V(-14f, 8.2f, 60f), 1f);
-            Look.Sign(at, "8. 대시계판: 받침대에서 분침을 잡고 12시까지 · 정오 턱으로", V(0f, 18.6f, 77f), 1.1f);
-            Look.Sign(at, "9. 구리 지붕: 좌클릭 다이빙으로 미끄러진다", V(0f, 30.6f, 99f), 1f);
+            Look.Sign(at, "왕실 시계탑", V((DoorX0 + DoorX1) * .5f, DoorH + 1.6f, Z0 - Wall - .1f), 2.2f);
+            Look.Sign(at, "1. 진자 구덩이: 진자가 반대쪽으로 넘어간 '똑'에 둑길을 건넌다 · 맞으면 모래로", V(CausewayX + 3.5f, 3.4f, PitZ0 + .5f), .8f);
+            Look.Sign(at, "서쪽 둑길로 돌아온다 · 이번에는 '딱'에", V(-CausewayX - 3f, 3.4f, PitZ1 - .5f), .8f, 180f);
+            Look.Sign(at, "계단으로 기계실까지", V(-10f, 3.6f, Flight2Z1 + 1.2f), .9f, 180f);
+            Look.Sign(at, "2. 감는 드럼: 시계공이 감는 동안 윗면이 동쪽으로 흐른다 · 거슬러 달리거나 쉴 때 건넌다", V(-9.6f, DeckY + 3.4f, T.DrumZ0 + .5f), .75f);
+            Look.Sign(at, "기름칠 사다리: 견습생이 있는 사다리는 피할 것", V(StoreX1 + .3f, LoftY + 1.6f, 52.7f), .7f, -90f);
+            Look.Sign(at, "3. 큰 종 울림: 망치가 두 칸 오르면 다음 '똑'에 댕 — 서 있으면 떨어진다 · 들보 옆에 매달려 버틸 것",
+                      V(X0 + .3f, BeamY + 3.2f, 30f), .75f, 180f);
+            Look.Sign(at, "덧살 창: 열렸을 때 오른다 · 빨개지면 곧 닫힌다", V(LouvreX0 - 3.4f, BeamY + 2.3f, Z0 + .1f), .6f, 180f);
+            Look.Sign(at, "4. 정오 종 망치: 줄마다 하나는 걸쇠가 얕다 · 한가운데를 지나면 내려친다 · 엎어진 망치와 금빛 걸쇠를 볼 것",
+                      V(0f, TopY + 3.6f, WalkZ1 + .4f), .8f);
+            Look.Sign(at, "5. 쫓아오는 바늘: 바늘이 놓인 턱에 서지 말 것 · 바늘 뒤는 안전", V(0f, TopY + 3f, Z1 + .2f), .8f);
+            Look.Sign(at, "윗궁 다리 → 출구", V((BridgeX0 + BridgeX1) * .5f, BridgeY + 4.3f, GateZ1 - .4f), 1f);
+        }
+
+        // Gold arrows along the way at its turns (the rampart's ">").
+        static void TheWay(CourseBuilder b)
+        {
+            var at = b.Group("CT the way");
+            void Lay(float y, params Vector2[] points)
+            {
+                for (int i = 1; i < points.Length; i++)
+                {
+                    Vector3 from = V(points[i - 1].x, y, points[i - 1].y), to = V(points[i].x, y, points[i].y), d = to - from;
+                    float length = d.magnitude;
+                    if (length < .05f) continue;
+                    var turn = Quaternion.LookRotation(d / length, Vector3.up);
+                    for (float s = 1.5f; s < length - .5f; s += 4f)
+                        Chevron(at, from + d / length * s + V(0f, .03f, 0f), turn);
+                }
+            }
+            Vector2 Q(float x, float z) => new Vector2(x, z);
+            float bz = FrameZ0 + BeamW * .5f, bx = FrameX0 + BeamW * .5f;
+            Lay(0f, Q(0f, 1.5f), Q(0f, 8f), Q(4f, 17f), Q(4f, 19.5f), Q(CausewayX, 22f), Q(CausewayX, PitZ0 + 3f));
+            Lay(0f, Q(CausewayX, PitZ1), Q(CausewayX, 50.5f), Q(-CausewayX, 50.5f), Q(-CausewayX, PitZ1 - 3f));
+            Lay(0f, Q(-CausewayX, PitZ0), Q(-5f, 23f), Q(-15f, 23f), Q(-15f, 19f), Q(-11.5f, 19f));
+            Lay(LandingAY, Q(-2.7f, 19f), Q(-.9f, 19.3f), Q(-.9f, 21.2f), Q(-2.7f, 21.2f));
+            Lay(MachineY, Q(-14.1f, 21.2f), Q(-15.6f, 20.8f), Q(-15.6f, 19.1f), Q(-14.1f, 19.1f));
+            Lay(DeckY, Q(P0X0, 19.1f), Q(T.DrumX, 18.6f), Q(T.DrumX, P0Z1));
+            Lay(DeckY, Q(T.DrumX, P1Z0), Q(T.DrumX, 52.7f), Q(StoreX1 + .3f, 52.7f));
+            Lay(LoftY, Q(StoreX1 - .4f, 52.7f), Q(-13f, 53.3f), Q(-14.7f, 53.6f));
+            Lay(BeamY, Q(-15.3f, 38.9f), Q(-15.3f, 38.1f), Q(bx, 38.1f), Q(bx, 35f));
+            Lay(BeamY, Q(bx, 25.5f), Q(bx, bz), Q(-10f, bz));
+            Lay(BeamY, Q(4f, bz), Q(6f, bz), Q(6f, 18.6f));
+            Lay(TopY, Q(6f, 19.2f), Q(6f, 20.8f), Q(0f, 21.5f), Q(0f, WalkZ1));
+            Lay(TopY, Q(0f, NorthWalkZ0), Q(0f, Z1 + Wall));
+            Lay(BridgeY, Q(-3.4f, LedgeZ1), Q(-3.4f, 59f), Q(-.2f, 62f), Q(-.2f, ExitZ - 1f));
+        }
+
+        // An arrow ">" pointing along `turn`: two gold bars.
+        static void Chevron(Transform parent, Vector3 at, Quaternion turn)
+        {
+            foreach (float s in new[] { -1f, 1f })
+            {
+                var arm = turn * Quaternion.Euler(0f, s * 40f, 0f);
+                YardKit.Box(parent, "CT arrow", at - arm * V(0f, 0f, .45f), V(.2f, .02f, 1f), Arrow, YardKit.Solid.None, arm);
+            }
         }
     }
 }

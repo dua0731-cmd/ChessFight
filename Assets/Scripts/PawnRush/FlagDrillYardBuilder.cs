@@ -66,7 +66,7 @@ namespace ChessFight.PawnRush
         public const float EastX0 = 18f, EastX1 = 26f, EastZ0 = 46f, EastWalkZ0 = 54f, EastRampZ0 = 100f, EastRampZ1 = 106.5f, EastLandZ1 = 110f;
 
         // ------------------------------------------------------------------ the reviewing stand (⑥) and the terrace
-        public const float StandX = 18f, StandZ0 = 106f, ForeZ1 = 109f, StandZ1 = 128f, AisleX = 5f, Balustrade = 2.4f;
+        public const float StandX = 18f, StandZ0 = 106f, ForeZ1 = 109f, StandZ1 = 128f, AisleX = 7f, Balustrade = 2.4f;   // R1081: aisle 10 -> 14 m (concept sheet FD_C3 v2)
         public const float TerraceX = 12f, ExitHalf = 6f, GuardH = 2.3f;
         public static readonly Vector2 KingsPole = new Vector2(-10f, 132f);
         public const float KingsPoleR = 1.2f, KingsPoleH = 24f;

@@ -1,4 +1,4 @@
-R1069 royal kitchen checks (2026-12-10 17:55). Edit mode, not a play test: no pawn runs it.
+R1069 royal kitchen checks (2026-12-10 23:04). Edit mode, not a play test: no pawn runs it.
 
 == The section checks (SectionValidator)
       구간 왕궁 주방 (Mid_2-5_RoyalKitchen)
@@ -6,7 +6,7 @@ R1069 royal kitchen checks (2026-12-10 17:55). Edit mode, not a play test: no pa
       백팀 길 280.5 m, 가장 넓은 틈 0.85 m
       뜻한 틈 1곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
       체크포인트 10개, 부활 자리 60곳
-      오를 수 없는 면 351개
+      오를 수 없는 면 353개
       입구 (0.0, 0.0, 0.0) → 출구 (-30.0, 6.2, 112.0)
 PASS  E1 section checks: 0 errors
 PASS  E1 entry and exit: (0, 0, 0) -> (-30, 6.2, 112)
@@ -50,7 +50,11 @@ PASS  T1 the riser pipe onto the worktable: lands on RK riser pipe (held) at y 4
 
 == Floors (a ray down; some come and go)
 PASS  F1 row 1's gap 1 open: tier 1 under it: RK dresser tier 1 at y 10
-PASS  F2 row 1's gap 2 shut: the plates: RK rack 1 handful 2 at y 11.35
+PASS  F2 row 1's gap 2 shut: the plates: RK rack 1 handful 2 at y 12.8
+PASS  F2b row 2's plates that stay, two rows high: RK rack 2 plates at y 9.5
+PASS  F2c a rack stands over a pawn's jump (1.75 m + 0.87 m): 2.8 m
+PASS  F2d a dive out of row 1's gap stops at row 2: RK dresser cubby front 2 at z 14.65
+PASS  F2d a dive out of row 2's gap stops at row 3: RK dresser cubby front 3 at z 18.65
 PASS  F3 a drum's inside bottom: RK pot drum 1 shell 12 at y 0.4
 PASS  F4 the board lane on the worktable: RK worktable (its front not held) at y 4.4
 PASS  F5 board 1 on the table: RK board at y 4.7
