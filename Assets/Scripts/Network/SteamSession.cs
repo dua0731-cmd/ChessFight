@@ -361,7 +361,11 @@ namespace ChessFight.Network
         //      took it over at once): a running match's line of succession is the waiting room's - member data "past" names
         //      everyone a claim passes over (HostElection.FollowLine), not one player - and the room keeps the spectators it
         //      started with ("watchers") so they may come back to watch. A v83 PC would not count a claim that passes two.
-        public const string Protocol = "chessfight.dua0731.network.v84";
+        // v85 (R1056, 2026-12-12, the user's pick of R1055 "이대로 짓기" - the easy way only where a beat stays hard once its
+        //      obstacle stops): the royal water garden's relief rows the boats into a pontoon (RoyalWaterGarden.MoorPath)
+        //      with gold planks, settles the drums at their own heights and raises lotus leaves between them, instead of
+        //      the boats going and two decks. A v84 PC would show the old decks where this one has boats and leaves.
+        public const string Protocol = "chessfight.dua0731.network.v85";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

@@ -94,6 +94,90 @@ namespace ChessFight.Network
             return DiveDepth * t * t * (3 - 2 * t);
         }
 
+        // ------------------------------------------------------------------ the pontoon (the easy way, R1056)
+
+        // R1056 (the user's pick of R1055, 12-12: build the easy way only where a beat stays hard once its obstacle
+        // stops - "배 다리처럼 장애물이 멈춘다고 해서 쉽게 건너지 못하는 곳들을 위주로 기획하면 돼"): when the section's easy
+        // way opens the boats no longer go. The boatmen row each lane's two boats together into a pontoon across the
+        // reservoir: one boat of every lane comes to the pontoon's line (x PontoonX), the other lies alongside it
+        // PontoonBeside on along the lane's way (its stern 0.1 m off the first's bow), and planks are laid over the
+        // 1.2 m of water between the lanes once both boats either side are in (GardenRelief).
+        //   which boat   the one behind in the lane's way comes to the line, the one ahead to its side: neither passes the
+        //                other, and the layout of every lane ({line, line + way x PontoonBeside}) is the same whichever of
+        //                its boats comes to which place - two PCs that saw the way open a snapshot apart can only differ in
+        //                that when a boat is right at the tunnels' wrap, and then only in which boat rows where for a while
+        //   the rowing  from where it is and as fast as it was going, easing to a stop at its place (a cubic in time:
+        //                the lane's speed at the start, none at the end, never faster than MoorTopSpeed), then still. A pure
+        //                function of the clock time the way opened, so every PC rows them alike. Nothing wraps any more:
+        //                a boat under a tunnel rises as it comes out (BoatDrop along its way).
+        public const double PontoonX = 0, PontoonBeside = 6.1, MoorTopSpeed = 4.0, MoorMinSeconds = 2.5, MoorLongest = 10.0;
+
+        public struct Moor
+        {
+            public double From;      // the clock time the way opened
+            public double X0, V0;    // where the boat was along its lane then and how fast it went (m/s, + east)
+            public double To;        // where it lies moored
+            public double Seconds;   // how long it rows there
+        }
+
+        // Where boat `boat` of the lane lies moored when the way opens at `from`.
+        public static double MoorTo(BoatLane lane, int boat, double from)
+        {
+            double x = BoatX(lane, boat, from), other = BoatX(lane, 1 - boat, from);
+            bool behind = lane.Dir > 0 ? x < other : x > other;
+            return behind ? PontoonX : PontoonX + lane.Dir * PontoonBeside;
+        }
+
+        public static Moor MoorPath(BoatLane lane, int boat, double from)
+        {
+            var m = new Moor { From = from, X0 = BoatX(lane, boat, from), V0 = lane.Dir * lane.Speed, To = MoorTo(lane, boat, from) };
+            m.Seconds = MoorSeconds(m.X0, m.V0, m.To);
+            return m;
+        }
+
+        // The shortest time (a quarter second at a time, at least MoorMinSeconds) the cubic takes without going faster
+        // than MoorTopSpeed.
+        public static double MoorSeconds(double x0, double v0, double to)
+        {
+            for (double t = MoorMinSeconds; t < MoorLongest * 2; t += .25)
+                if (CubicTop(x0, v0, to, t) <= MoorTopSpeed) return t;
+            return MoorLongest * 2;
+        }
+
+        // The cubic's speed is a quadratic in s = (time - from) / seconds: v0 + (6a - 4 v0) s + (3 v0 - 6a) s^2 with
+        // a = (to - x0) / seconds, so its fastest is at s = 0 or where that turns.
+        static double CubicTop(double x0, double v0, double to, double seconds)
+        {
+            double a = (to - x0) / seconds, b = 6 * a - 4 * v0, c = 3 * v0 - 6 * a;
+            double top = Math.Abs(v0);
+            if (Math.Abs(c) > 1e-12)
+            {
+                double s = -b / (2 * c);
+                if (s > 0 && s < 1) top = Math.Max(top, Math.Abs(v0 + b * s + c * s * s));
+            }
+            return top;
+        }
+
+        // Where a moored boat is along its lane at `time` (before the way opened: where its lane had it, unwrapped).
+        public static double MoorX(Moor m, double time)
+        {
+            if (time <= m.From) return m.X0 + m.V0 * (time - m.From);
+            if (time >= m.From + m.Seconds) return m.To;
+            double s = (time - m.From) / m.Seconds;
+            return m.X0 + (m.To - m.X0) * s * s * (3 - 2 * s) + m.Seconds * m.V0 * s * (1 - s) * (1 - s);
+        }
+
+        // How fast it rows along its lane at `time` (m/s, + east).
+        public static double MoorSpeed(Moor m, double time)
+        {
+            if (time <= m.From) return m.V0;
+            if (time >= m.From + m.Seconds) return 0;
+            return CubicSpeed(m.X0, m.V0, m.To, m.Seconds, (time - m.From) / m.Seconds);
+        }
+
+        static double CubicSpeed(double x0, double v0, double to, double seconds, double s) =>
+            (to - x0) * 6 * s * (1 - s) / seconds + v0 * (1 - s) * (1 - 3 * s);
+
         // ------------------------------------------------------------------ geysers
 
         public const int Geysers = 8;

@@ -33,6 +33,12 @@ namespace ChessFight.PawnRush
     // lifts at the dais, the cloth on the table, the chandeliers hanging still
     // (Docs/PawnRush/PAWN_RUSH_RELIEF_WAYS_V2_PROPOSAL.md, rule 1).
     //
+    // R1056 (the user's pick of R1055, 12-12: an easy way only where a beat stays hard once its obstacle stops - "배
+    // 다리처럼 장애물이 멈춘다고 해서 쉽게 건너지 못하는 곳들을 위주로 기획하면 돼"): the royal water garden's two such beats
+    // get their own easy way instead of a deck over them (GardenRelief): its drums settle and lotus leaves rise between
+    // them, its boats row together into a pontoon that gold planks join. Its other beats are walked once their obstacle
+    // has gone, as before.
+    //
     // Every PC does this for itself when it sees the mini-game cleared (the cleared flags are the host's), so nothing
     // more is sent; a thing switched off is its object made inactive.
     public static class SectionRelief
@@ -92,8 +98,9 @@ namespace ChessFight.PawnRush
                 {
                     if (motion.gameObject.activeSelf) { motion.gameObject.SetActive(false); off++; }
                 }
-                // The garden's floating drums and the hall's floating stones come to rest: a deck lies over them.
-                else if (motion.GetComponent<GardenDrumDip>() != null || motion.name.StartsWith("Floating stone"))
+                // The hall's floating stones come to rest: a deck lies over them. (R1056: the garden's drums settle at
+                // their own heights for the lotus path instead - GardenRelief.)
+                else if (motion.name.StartsWith("Floating stone"))
                 {
                     if (ReliefWay.Still(motion)) off++;
                 }
@@ -106,10 +113,9 @@ namespace ChessFight.PawnRush
             foreach (var stones in section.GetComponentsInChildren<GuessBridge>(true)) { stones.Relieve(); ways++; }
             // R905: the grand banquet hall's chandeliers all hold (the fallen ones are wound back up).
             foreach (var loose in section.GetComponentsInChildren<LooseChandeliers>(true)) { loose.Relieve(); ways++; }
-            // The reservoir's boats go; its bridge is one of ReliefWay's decks.
-            foreach (var lanes in section.GetComponentsInChildren<BoatLanes>(true))
-                if (lanes.gameObject.activeSelf) { lanes.gameObject.SetActive(false); off++; }
             ways += ReliefWay.Open(section);
+            // R1056: the garden's lotus stepping path and pontoon (the reservoir's boats no longer go).
+            if (section.Id == ReliefWay.Garden) ways += GardenRelief.Open(section);
             // R960: the grand banquet hall's own part (GrandBanquetHallBuilder.Relief.cs) - the tablecloth trick ends,
             // the cloche lifts go up to the dais and stay, the checkpoints past the gallery go to the king's stair.
             if (section.Id == ReliefWay.BanquetHall) off += GrandBanquetHallBuilder.Relieve(section);

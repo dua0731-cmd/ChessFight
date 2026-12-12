@@ -36,7 +36,30 @@ namespace ChessFight.PawnRush
             offset = lane.Offset;
         }
 
-        public float X => (float)RoyalWaterGardenRules.BoatX(Lane, boat, ObstacleClock.Now + phase);
+        public float X => (float)Along(ObstacleClock.Now + phase);
+
+        // R1056: the easy way's pontoon (RoyalWaterGardenRules.MoorPath) - from the moment the way opened the boat rows to
+        // its place at the pontoon and lies there; `moored` from then on, on every PC from its own moment (a snapshot apart).
+        RoyalWaterGardenRules.Moor moor;
+        bool moored;
+
+        public bool Moored => moored;
+        // Whether it lies on the pontoon's line (the planks' boat) or alongside the one that does.
+        public bool OnLine => moored && moor.To == RoyalWaterGardenRules.PontoonX;
+        // The obstacle-clock time it lies still at its place (moored only).
+        public double InPlaceAt => moor.From + moor.Seconds - phase;
+
+        // The easy way opens: row to the pontoon from where it is now (BoatLanes.Moor). Once.
+        public void Moor()
+        {
+            if (moored) return;
+            moor = RoyalWaterGardenRules.MoorPath(Lane, boat, ObstacleClock.Now + phase);
+            moored = true;
+        }
+
+        // Along its lane at an Evaluate time: its lane's loop, or once moored the way to its place (no wrap).
+        double Along(double time) =>
+            moored && time >= moor.From ? RoyalWaterGardenRules.MoorX(moor, time) : RoyalWaterGardenRules.BoatX(Lane, boat, time);
 
         // R729: where the boat is along its lane now as if it were afloat - with no dive under the tunnels. Its own
         // transform sinks up to DiveDepth (9.8 m) at either end of the lane, so a height read off it there is far below
@@ -56,17 +79,23 @@ namespace ChessFight.PawnRush
         // last frame. Online a client's obstacle clock holds and catches up between the host's snapshots, so the drawn
         // boat's step from frame to frame swung between none and double; the water's wake (its wavelength goes with the
         // speed squared) flickered with it.
-        public Vector3 LaneVelocity => StartRotation * new Vector3((float)(dir * speed), 0f, 0f);
+        // R1056: once moored, how fast it rows to its place (none once there).
+        public Vector3 LaneVelocity => StartRotation * new Vector3(moored ? (float)RoyalWaterGardenRules.MoorSpeed(moor, ObstacleClock.Now + phase) : (float)(dir * speed), 0f, 0f);
 
         RoyalWaterGardenRules.BoatLane Lane => new RoyalWaterGardenRules.BoatLane { Dir = dir, Speed = speed, Offset = offset };
 
         // R531: the wrap under the water is a cut (RoyalWaterGardenRules.BoatWraps): put there, not swept 48 m in one step.
         // The times are Evaluate's (the phase is in them).
-        protected override bool JumpsBetween(double from, double to) => RoyalWaterGardenRules.BoatWraps(Lane, boat, from, to);
+        // R1056: a moored boat no longer wraps (only before the moment it was moored can it have).
+        protected override bool JumpsBetween(double from, double to)
+        {
+            if (moored && to >= moor.From) return from < moor.From && RoyalWaterGardenRules.BoatWraps(Lane, boat, from, moor.From);
+            return RoyalWaterGardenRules.BoatWraps(Lane, boat, from, to);
+        }
 
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
         {
-            double x = RoyalWaterGardenRules.BoatX(Lane, boat, time);
+            double x = Along(time);
             float drop = (float)RoyalWaterGardenRules.BoatDrop(x);
             rotation = StartRotation;
             position = StartPosition + StartRotation * new Vector3((float)x - authoredX, -drop, 0f);

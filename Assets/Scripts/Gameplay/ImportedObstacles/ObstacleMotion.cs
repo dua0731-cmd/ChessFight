@@ -30,8 +30,14 @@ namespace ChessFight.ProtectKing
             if(kind==MotionKind.Rotate)return new Pose(origin,rotation*Quaternion.AngleAxis((float)((time*degreesPerSecond+phase*360)%360),unit));
             float wave=(float)Math.Sin((time/Math.Max(.5f,period)+phase)%1 * Math.PI*2);
             float fraction=kind==MotionKind.Gate?Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.35f,.35f,wave)):wave;
+            if(restFrom>=0 && time>restFrom)fraction=Mathf.Lerp(fraction,restAt,Mathf.SmoothStep(0,1,(float)((time-restFrom)/Math.Max(.01f,restSeconds))));
             return new Pose(origin+unit*(distance*fraction),rotation);
         }
+        // R1056 (Pawn Rush's easy way): from the clock time `from` it eases out of its back and forth and stops at
+        // `to` (a fraction of its travel: -1 one end, 0 the middle, 1 the other) over `seconds` - a garden drum settling
+        // on the water at its own height. Evaluate still, so who stands on it rides it down and every PC sees the same.
+        double restFrom=-1; float restAt,restSeconds;
+        public void RestAt(double from,float to,float seconds){restFrom=from;restAt=Mathf.Clamp(to,-1,1);restSeconds=seconds;}
         void FixedUpdate(){var pose=Evaluate(ObstacleClock.Now);body.MovePosition(pose.position);body.MoveRotation(pose.rotation);}
         public Vector3 PointVelocity(Vector3 point)=>surface!=null?surface.PointVelocity(point):Vector3.zero;
     }

@@ -335,8 +335,8 @@ namespace ChessFight.PawnRush
             return best;
         }
 
-        // A drawn box (no collider), `size` metres, its UVs `tile` metres a repeat.
-        static void Piece(Transform parent, string name, Vector3 at, Vector3 size, Material material, float tile, Quaternion? turn = null)
+        // A drawn box (no collider), `size` metres, its UVs `tile` metres a repeat. R1056: the garden's pontoon planks too (GardenPontoonPlank).
+        internal static void Piece(Transform parent, string name, Vector3 at, Vector3 size, Material material, float tile, Quaternion? turn = null)
         {
             if (material == null) return;
             var go = new GameObject(name);

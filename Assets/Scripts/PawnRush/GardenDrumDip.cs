@@ -45,6 +45,11 @@ namespace ChessFight.PawnRush
         // R767: a piece came down on it, falling at this many m/s (1.5 .. 9) - GardenFloatSound's hollow 통.
         public event System.Action<float> Landed;
 
+        // R1056: the easy way's calm water (GardenRelief) - it rights itself and tips no more, so the lotus leaves that
+        // rest on its rim stay on it. A landing still sounds.
+        bool calm;
+        public void Calm() => calm = true;
+
         void Start()
         {
             var drum = transform.Find("Drum");
@@ -90,7 +95,7 @@ namespace ChessFight.PawnRush
             var mean = Vector2.zero;
             foreach (var r in riders)
             {
-                tiltTarget += r.offset * TiltPerPiece + r.walk * Lean;
+                if (!calm) tiltTarget += r.offset * TiltPerPiece + r.walk * Lean;
                 mean += r.offset;
             }
             // R635: the pivot is the pieces' feet (their mean), followed every frame; when someone steps on or off, the
@@ -157,6 +162,7 @@ namespace ChessFight.PawnRush
             if (tilt.sqrMagnitude < .25f) pivot = offset;                // a level drum tips about where it was hit
             fall = Mathf.Clamp(fall, 1.5f, 9f);
             Landed?.Invoke(fall);
+            if (calm) return;
             tiltSpeed += Vector2.ClampMagnitude(offset + walk * .5f, 1f) * (TiltKick * fall);
         }
     }

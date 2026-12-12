@@ -17,7 +17,8 @@ namespace ChessFight.PawnRush
     //
     //   the Royal Water Garden   the eight floating drums: stilled at their middle height and a causeway over them
     //                            from the west landing to the east one; the reservoir: a bridge from the boarding
-    //                            quay to the gate yard (the boats go).
+    //                            quay to the gate yard (the boats go). R1056: neither any more - GardenRelief raises a
+    //                            lotus stepping path between the drums and rows the boats into a pontoon.
     //   the Royal Carriage Yard  the giant waterwheel: gone, and the two walkways it cut are planked over; the
     //                            warehouse: the conveyor, the two storage rows, the timber cranes and the loft's
     //                            hoists gone, and one ramp from the crane yard up onto the loft, over the loading
@@ -107,13 +108,9 @@ namespace ChessFight.PawnRush
             switch (sectionId)
             {
                 case Garden:
-                    return new[]
-                    {
-                        // The drums' tops stand at 2.35 + 0.25 a drum when stilled (2.35 .. 4.10); the causeway clears
-                        // each by a hand's breadth along the line between their two rows.
-                        new Stretch("Drum causeway", 3f, true, V(-27.6f, 1.8f, 4.5f), V(-24.2f, 2.45f, 4.5f), V(23.4f, 4.45f, 4.5f), V(26.8f, 3.8f, 4.5f)),
-                        new Stretch("Reservoir bridge", 4f, true, V(0f, 3.8f, 32.4f), V(0f, 3.8f, 49.2f)),
-                    };
+                    // R1056: no deck any more - the drum causeway and the reservoir bridge gave way to the garden's own
+                    // lotus stepping path and pontoon (GardenRelief).
+                    return new Stretch[0];
                 case Yard:
                     return new[]
                     {

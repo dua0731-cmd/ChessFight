@@ -597,6 +597,43 @@ public static class NetworkCoreTests
                 var one = RoyalWaterGardenRules.RollBoatLanes(1); var two = RoyalWaterGardenRules.RollBoatLanes(2);
                 for (int i = 0; i < one.Length; i++) differs |= one[i].Dir != two[i].Dir || one[i].Speed != two[i].Speed;
                 Check(differs, "another seed, other lanes"); });
+            Test("Royal water garden pontoon (R1056): each lane's boats row to the line and alongside it, never passing or touching, smoothly, within 10 s", () => {
+                double longest = 0;
+                int cases = 0, zeroToLine = 0;
+                foreach (double start in new[] { 0.0, 1.7e9 })
+                    for (int seed = 1; seed <= 60; seed++)
+                        foreach (var l in RoyalWaterGardenRules.RollBoatLanes(seed))
+                            for (double from = start; from < start + 30; from += .37)
+                            {
+                                var m = new[] { RoyalWaterGardenRules.MoorPath(l, 0, from), RoyalWaterGardenRules.MoorPath(l, 1, from) };
+                                cases++;
+                                // one boat of the lane to the line, the other alongside it along the lane's way
+                                bool line0 = m[0].To == RoyalWaterGardenRules.PontoonX, line1 = m[1].To == RoyalWaterGardenRules.PontoonX;
+                                Check(line0 != line1, "one boat to the line, seed " + seed);
+                                Check((line0 ? m[1].To : m[0].To) == RoyalWaterGardenRules.PontoonX + l.Dir * RoyalWaterGardenRules.PontoonBeside, "the other alongside, the lane's way on");
+                                if (line0) zeroToLine++;
+                                for (int k = 0; k < 2; k++)
+                                {
+                                    Check(Math.Abs(m[k].X0 - RoyalWaterGardenRules.BoatX(l, k, from)) < 1e-9, "from where it was");
+                                    Check(Math.Abs(RoyalWaterGardenRules.MoorSpeed(m[k], from + 1e-6) - l.Dir * l.Speed) < 1e-3, "as fast as it went");
+                                    Check(m[k].Seconds <= RoyalWaterGardenRules.MoorLongest, "moored within 10 s: " + m[k].Seconds);
+                                    Check(RoyalWaterGardenRules.MoorX(m[k], from + m[k].Seconds) == m[k].To && RoyalWaterGardenRules.MoorX(m[k], from + 99) == m[k].To, "then still at its place");
+                                    longest = Math.Max(longest, m[k].Seconds);
+                                }
+                                double last0 = m[0].X0, last1 = m[1].X0;
+                                for (double t = from; t <= from + Math.Max(m[0].Seconds, m[1].Seconds) + .02; t += .02)
+                                {
+                                    double x0 = RoyalWaterGardenRules.MoorX(m[0], t), x1 = RoyalWaterGardenRules.MoorX(m[1], t);
+                                    Check(Math.Abs(x0 - x1) >= RoyalWaterGardenRules.BoatLength + .05, "a lane's boats never touch: " + x0 + " / " + x1);
+                                    Check(Math.Abs(RoyalWaterGardenRules.MoorSpeed(m[0], t)) <= RoyalWaterGardenRules.MoorTopSpeed + 1e-6
+                                          && Math.Abs(RoyalWaterGardenRules.MoorSpeed(m[1], t)) <= RoyalWaterGardenRules.MoorTopSpeed + 1e-6, "no faster than 4 m/s");
+                                    Check(Math.Abs(x0 - last0) <= RoyalWaterGardenRules.MoorTopSpeed * .02 + 1e-6
+                                          && Math.Abs(x1 - last1) <= RoyalWaterGardenRules.MoorTopSpeed * .02 + 1e-6, "no jump");
+                                    last0 = x0; last1 = x1;
+                                }
+                            }
+                Check(longest > 6 && longest <= RoyalWaterGardenRules.MoorLongest, "the longest row: " + longest);
+                Check(zeroToLine > cases * .3 && zeroToLine < cases * .7, "boat 0 and boat 1 both come to the line: " + zeroToLine + " of " + cases); });
             Test("Royal water garden geysers: one after another, 0.6 s bubbling then 1 s jet every 4 s (R680)", () => {
                 double into;
                 for (int k = 0; k < RoyalWaterGardenRules.Geysers; k++)
