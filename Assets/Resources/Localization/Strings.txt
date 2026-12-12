@@ -1154,6 +1154,8 @@ J 나이트의 길	J Knight's Path	J 骑士之路	J Путь коня
 1. 짐마차 마당: 돌진하는 마차와 말 피하기	1. Wagon Yard: dodge the charging carts	1. 马车院：躲开冲撞的马车和马	1. Двор повозок: уклоняйтесь от мчащихся телег
 2. 거대 물레방아: 바퀴살 사이 구멍으로 점프 + 다이빙	2. Giant Waterwheel: jump + dive through the gaps	2. 巨型水车：从辐条间的空隙跳跃 + 飞扑	2. Водяное колесо: прыжок + нырок в просветы
 물레방아에 점프해서 매달리기 (우클릭을 누른 채로)	Jump and hang on (hold right click)	跳上水车并抓住（按住右键）	Прыгните и повисните (удерживайте ПКМ)
+2. 거대 물레방아: 멈춘 바퀴 옆 디딤판으로 건너기	2. Giant Waterwheel: cross on the step boards beside the stopped wheel	2. 巨型水车：从停住的水车旁的踏板走过去	2. Водяное колесо: пройдите по мосткам у остановленного колеса
+물레방아 두레박: 멈추면 걸어 들어가 타기	Waterwheel buckets: walk in when one stops	水车吊斗：停下时走进去乘坐	Ковши колеса: заходите, когда ковш остановится
 4. 최종 성문: 우클릭을 누른 채로 밀기	4. Final Gate: hold right click and push	4. 最终城门：按住右键推开	4. Последние ворота: удерживайте ПКМ и толкайте
 3. 왕실 하역 창고: 컨베이어는 짐 사이로 · 짐더미 줄은 초록 빈칸으로	3. Loading Depot: conveyors between cargo · green gaps in the rows	3. 王室卸货仓库：从货物之间穿过传送带 · 货堆行走绿色空位	3. Склад: конвейеры — между грузами · ряды — по зелёным
 들보 크레인은 넘거나 뒤따라 · 승강대는 초록 불에 · 궤짝엔 점프	Beam cranes: jump or follow · lifts on green · jump the crates	横梁吊车跳过或跟在后面 · 升降台绿灯时乘坐 · 遇到木箱就跳	Краны: прыжок или следом · лифт на зелёный · ящик — прыжок

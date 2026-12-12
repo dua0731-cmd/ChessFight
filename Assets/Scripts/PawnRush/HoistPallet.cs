@@ -96,7 +96,7 @@ namespace ChessFight.PawnRush
         {
             rotation = StartRotation;
             if (hoist == null) { position = StartPosition; return; }
-            var h = hoist.Schedule(index);
+            var h = hoist.Schedule(index, time);
             position = StartPosition + StartRotation * new Vector3(0f, (float)(SortingYardRules.Top(h, time) - h.Low), 0f);
         }
     }

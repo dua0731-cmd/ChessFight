@@ -28,6 +28,7 @@ namespace ChessFight.PawnRush
         {
             public Renderer r;
             public AudioSource a;
+            public YardWaterfall w;   // R1057: quiet once no water falls there (the giant wheel stopped, its flume turned aside)
         }
 
         readonly List<Wheel> wheels = new List<Wheel>();
@@ -61,7 +62,7 @@ namespace ChessFight.PawnRush
                     var go = new GameObject("Fall (sound): " + f.name);
                     go.transform.SetParent(transform, false);
                     go.transform.position = f.transform.position;
-                    falls.Add(new Fall { r = r, a = Loop(go, pour, 5f, 40f) });
+                    falls.Add(new Fall { r = r, a = Loop(go, pour, 5f, 40f), w = f });
                 }
                 if (falls.Count == 0)
                     foreach (var w in wheels)
@@ -133,7 +134,7 @@ namespace ChessFight.PawnRush
                         f.a.transform.position = new Vector3(b.center.x, b.min.y + .5f, b.center.z);
                     }
             }
-            foreach (var f in falls) Keep(f.a, WaterVolume);
+            foreach (var f in falls) Keep(f.a, f.w != null && !f.w.Pouring ? 0f : WaterVolume);
             if (flows.Count > 0)
             {
                 if (ear == null || !ear.isActiveAndEnabled) ear = FindAnyObjectByType<AudioListener>();

@@ -365,7 +365,12 @@ namespace ChessFight.Network
         //      obstacle stops): the royal water garden's relief rows the boats into a pontoon (RoyalWaterGarden.MoorPath)
         //      with gold planks, settles the drums at their own heights and raises lotus leaves between them, instead of
         //      the boats going and two decks. A v84 PC would show the old decks where this one has boats and leaves.
-        public const string Protocol = "chessfight.dua0731.network.v85";
+        // v86 (R1057, 2026-12-12, the same pick, the carriage yard): its relief stops the giant waterwheel with its spokes
+        //      clear and lets step boards down over the gap, slows the loft's hoists to 4 s at each end and makes the
+        //      lifting waterwheel a noria with four buckets (YardRelief, CarriageYardEasyRules), instead of taking them
+        //      away and laying a plank and two ramps. A v85 PC would show the old ramps where this one has wheels and
+        //      buckets carrying pawns.
+        public const string Protocol = "chessfight.dua0731.network.v86";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

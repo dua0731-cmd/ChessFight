@@ -39,6 +39,11 @@ namespace ChessFight.PawnRush
     // them, its boats row together into a pontoon that gold planks join. Its other beats are walked once their obstacle
     // has gone, as before.
     //
+    // R1057 (the same pick, the carriage yard): its three such beats keep their machines and get them to carry instead
+    // of a plank and two ramps over them (YardRelief): the giant waterwheel stops with its spokes clear and step boards
+    // come down over its gap, the loft's hoists sit 4 s at each end, the lifting waterwheel turns a quarter turn at a
+    // time as a noria with four buckets walked into and out of. Its other beats are walked once their obstacle has gone.
+    //
     // Every PC does this for itself when it sees the mini-game cleared (the cleared flags are the host's), so nothing
     // more is sent; a thing switched off is its object made inactive.
     public static class SectionRelief
@@ -82,13 +87,11 @@ namespace ChessFight.PawnRush
             }
             off += Off<CarriageFleet>(section);
             off += Off<SlamChest>(section);
-            // R783: what a walk through the section still met.
-            off += Off<HorizontalWaterwheel>(section);
-            off += Off<VerticalWaterwheel>(section);
+            // R783: what a walk through the section still met. (R1057: not the yard's two waterwheels and its loft hoists
+            // any more - they carry, YardRelief.)
             off += Off<CargoConveyor>(section);
             off += Off<StackRow>(section);
             off += Off<SlewCrane>(section);
-            off += Off<PalletHoist>(section);
             foreach (var context in section.GetComponentsInChildren<ObstacleContext>(true))
                 if (context.name.Contains("Jump pad") && context.gameObject.activeSelf) { context.gameObject.SetActive(false); off++; }
             foreach (var motion in section.GetComponentsInChildren<ObstacleMotion>(true))
@@ -116,6 +119,9 @@ namespace ChessFight.PawnRush
             ways += ReliefWay.Open(section);
             // R1056: the garden's lotus stepping path and pontoon (the reservoir's boats no longer go).
             if (section.Id == ReliefWay.Garden) ways += GardenRelief.Open(section);
+            // R1057: the carriage yard's stopped wheel and step boards, slow hoists and noria (the planks and the ramps no
+            // longer go there). Wherever those machines are.
+            ways += YardRelief.Open(section);
             // R960: the grand banquet hall's own part (GrandBanquetHallBuilder.Relief.cs) - the tablecloth trick ends,
             // the cloche lifts go up to the dais and stay, the checkpoints past the gallery go to the king's stair.
             if (section.Id == ReliefWay.BanquetHall) off += GrandBanquetHallBuilder.Relieve(section);

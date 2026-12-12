@@ -53,6 +53,9 @@ namespace ChessFight.PawnRush
         AudioSource clack;
         double clackedSwap = double.NaN;
         bool built;
+        // R1057 (the easy way): from easedFrom on each pallet keeps its eased schedule.
+        double easedFrom = double.PositiveInfinity;
+        SortingYardRules.Hoist[] eased = new SortingYardRules.Hoist[0];
 
         public Vector3 PlateSize => plateSize;
         public float Push => push;
@@ -62,10 +65,29 @@ namespace ChessFight.PawnRush
         public float DeckY => transform.position.y + high;
 
         // Pallet 0 is the inner one (toward the yard's middle), 1 the outer; the outer runs half a period after the inner.
-        public SortingYardRules.Hoist Schedule(int k) => new SortingYardRules.Hoist
+        // At obstacle-clock `time`: the easy way's once it is given (Ease).
+        public SortingYardRules.Hoist Schedule(int k, double time) =>
+            time >= easedFrom && k >= 0 && k < eased.Length ? eased[k] : Normal(k);
+
+        public SortingYardRules.Hoist Schedule(int k) => Schedule(k, ObstacleClock.Now);
+
+        SortingYardRules.Hoist Normal(int k) => new SortingYardRules.Hoist
         {
             Down = down, Move = move, Low = low, High = high, Phase = k == 0 ? 0.0 : down + move,
         };
+
+        // R1057 (the user's pick of R1055, 12-12: the easy way of beat 6, "판이 바닥 · 위에서 4초씩 머묾"): from the
+        // obstacle-clock moment `clock` on, both pallets sit `seconds` at each end instead of `down`, carrying on from where
+        // they are with no jump and still half a period apart (SortingYardRules.Eased). Once.
+        public void Ease(double clock, double seconds)
+        {
+            if (eased.Length > 0) return;
+            eased = new SortingYardRules.Hoist[2];
+            for (int k = 0; k < 2; k++) eased[k] = SortingYardRules.Eased(Normal(k), clock, seconds);
+            easedFrom = clock;
+        }
+
+        public bool Eased => eased.Length > 0;
 
         // Which way from a pallet's middle its outer side lies (where its sacks are): away from the post.
         public float OuterSide(int k) => k == 0 ? -outward : outward;
@@ -92,10 +114,10 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ for the test bots
 
-        public float Top(int k, double time) => (float)SortingYardRules.Top(Schedule(k), time);
-        public float BoardingFor(int k, float ahead) => (float)SortingYardRules.BoardingFor(Schedule(k), ObstacleClock.Now + ahead);
-        public float NextBoarding(int k, float ahead) => (float)SortingYardRules.NextBoarding(Schedule(k), ObstacleClock.Now + ahead);
-        public float ComesDownIn(int k, float ahead) => (float)SortingYardRules.ComesDownIn(Schedule(k), ObstacleClock.Now + ahead);
+        public float Top(int k, double time) => (float)SortingYardRules.Top(Schedule(k, time), time);
+        public float BoardingFor(int k, float ahead) => (float)SortingYardRules.BoardingFor(Schedule(k, ObstacleClock.Now + ahead), ObstacleClock.Now + ahead);
+        public float NextBoarding(int k, float ahead) => (float)SortingYardRules.NextBoarding(Schedule(k, ObstacleClock.Now + ahead), ObstacleClock.Now + ahead);
+        public float ComesDownIn(int k, float ahead) => (float)SortingYardRules.ComesDownIn(Schedule(k, ObstacleClock.Now + ahead), ObstacleClock.Now + ahead);
 
         // A pallet's well in the world: its footprint from the floor to the deck.
         public Bounds Well(int k)
@@ -174,7 +196,7 @@ namespace ChessFight.PawnRush
             double now = ObstacleClock.Now;
             for (int k = 0; k < pallets.Length; k++)
             {
-                var h = Schedule(k);
+                var h = Schedule(k, now);
                 // The ropes, from the pulley to the plate's corners where the plate is drawn.
                 float x = PlateX(k), plateTop = pallets[k] != null ? transform.InverseTransformPoint(pallets[k].transform.position).y : (float)SortingYardRules.Top(h, now);
                 for (int r = 0; r < 4; r++)
@@ -198,9 +220,9 @@ namespace ChessFight.PawnRush
                 wellMaterials[k].color = coming ? Color.Lerp(Stripe, WellShadow, YardWarn.Deepen(1f - downIn / WellWarn)) : Stripe;
             }
             // A ratchet clack as each swap starts (once per swap).
-            var first = Schedule(0);
+            var first = Schedule(0, now);
             double half = first.Down + first.Move, t = now;
-            double swap = Math.Floor(t / half) * half + first.Down;   // the next or last moment the pair starts moving
+            double swap = SortingYardRules.SwapAt(first, t);   // the next or last moment the pair starts moving
             if (t >= swap && t < swap + .2 && swap != clackedSwap)
             {
                 clackedSwap = swap;

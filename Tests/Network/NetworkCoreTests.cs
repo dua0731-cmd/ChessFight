@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ChessFight.Network;
 using R = ChessFight.Network.RoyalVaultRules;
+using CY = ChessFight.Network.CarriageYardEasyRules;
 
 public static class NetworkCoreTests
 {
@@ -317,6 +318,89 @@ public static class NetworkCoreTests
     {
         R.ScaleStep(ref state[0], ref state[1], R.ScaleRollTarget(east, west, t), dt);
         R.ScaleStep(ref state[2], ref state[3], R.ScalePitchTarget(north, south, t), dt);
+    }
+    // R1057 (the carriage yard's easy way): a box's outline (p, q corners, in order).
+    static double[][] YardBox(double p0, double p1, double q0, double q1) =>
+        new[] { new[] { p0, q0 }, new[] { p1, q0 }, new[] { p1, q1 }, new[] { p0, q1 } };
+
+    // A part of a wheel standing out from its axle at `degrees` from the top: `r0`..`r1` out, `t0`..`t1` the way it turns
+    // (positive leading), its outline in (p, q) = (up, along the way the top moves).
+    static double[][] YardArm(double degrees, double r0, double r1, double t0, double t1)
+    {
+        double a = degrees * Math.PI / 180.0, up = Math.Cos(a), uq = Math.Sin(a), tp = -uq, tq = up;
+        return new[] {
+            new[] { up * r0 + tp * t0, uq * r0 + tq * t0 }, new[] { up * r1 + tp * t0, uq * r1 + tq * t0 },
+            new[] { up * r1 + tp * t1, uq * r1 + tq * t1 }, new[] { up * r0 + tp * t1, uq * r0 + tq * t1 } };
+    }
+
+    // The widest gap between two convex outlines along their sides' normals: never more than the distance between them,
+    // negative when they overlap.
+    static double YardGap(double[][] a, double[][] b)
+    {
+        double best = double.NegativeInfinity;
+        for (int side = 0; side < 2; side++)
+        {
+            var poly = side == 0 ? a : b;
+            for (int i = 0; i < poly.Length; i++)
+            {
+                double[] p = poly[i], q = poly[(i + 1) % poly.Length];
+                double np = q[1] - p[1], nq = p[0] - q[0], len = Math.Sqrt(np * np + nq * nq);
+                if (len < 1e-12) continue;
+                np /= len; nq /= len;
+                double aMin = double.PositiveInfinity, aMax = double.NegativeInfinity, bMin = double.PositiveInfinity, bMax = double.NegativeInfinity;
+                foreach (var v in a) { double d = v[0] * np + v[1] * nq; aMin = Math.Min(aMin, d); aMax = Math.Max(aMax, d); }
+                foreach (var v in b) { double d = v[0] * np + v[1] * nq; bMin = Math.Min(bMin, d); bMax = Math.Max(bMax, d); }
+                best = Math.Max(best, Math.Max(bMin - aMax, aMin - bMax));
+            }
+        }
+        return best;
+    }
+
+    // The lifting wheel's paddles and gold handles as the model draws them (ArtSource sorting_machines_model.py lift_wheel,
+    // over the code's colliders), in the site's frame with the wheel turned `angle`: three planks 4.15 .. 5.4 m out with
+    // their battens behind, the handle's grips and brackets in front. Only those within 80 degrees of (y, z).
+    static List<double[][]> NoriaPaddles(double angle, double y, double z)
+    {
+        var parts = new List<double[][]>();
+        double at = Math.Atan2(z, y) * 180.0 / Math.PI;
+        for (int i = 0; i < 8; i++)
+        {
+            double off = ((angle + i * 45.0 - at) % 360.0 + 540.0) % 360.0 - 180.0;
+            if (Math.Abs(off) > 80.0) continue;
+            parts.Add(YardArm(angle + i * 45.0, 4.15, 5.4, -.235, .2));
+            parts.Add(YardArm(angle + i * 45.0, 4.55, 4.75, .18, .43));
+        }
+        return parts;
+    }
+
+    // Bucket `k` at `time` in the site's frame (y, z): its floor, its near gate, its sides (full height, then lower
+    // round the pins), its front gate with the sides on it; with `rider`, the room over its floor a pawn stands in.
+    static List<double[][]> NoriaBucketParts(CY.Noria n, int k, double time, bool rider)
+    {
+        CY.Pivot(n, k, time, out double py, out double pz);
+        double floor = py - CY.Hang, bottom = floor - CY.Floor, near = pz - CY.Near, far = pz + CY.Far;
+        double g = CY.NearGate(n, k, time) * CY.Wall, f = CY.FrontGate(n, k, time) * CY.Wall;
+        var parts = new List<double[][]>();
+        if (rider)
+        {
+            parts.Add(YardBox(floor, floor + 1.85, near + CY.Board, far - CY.Board));
+            return parts;
+        }
+        parts.Add(YardBox(bottom, floor, near + CY.Board, far - CY.Board));
+        parts.Add(YardBox(bottom - g, floor + CY.Wall - g, near, near + CY.Board));
+        parts.Add(YardBox(bottom, floor + CY.Wall, near, pz + CY.NotchFrom));
+        parts.Add(YardBox(bottom, floor + CY.NotchHigh, pz + CY.NotchFrom, pz + CY.SideTo));
+        parts.Add(YardBox(bottom - f, floor + CY.Wall - f, pz + CY.SideTo, far));
+        return parts;
+    }
+
+    // Whether bucket `k` carries riders at `time`: standing at the basin's edge, on its way up, at the landing.
+    static bool NoriaRiding(CY.Noria n, int k, double time)
+    {
+        long s = CY.StopAt(n, time, out _, out double left);
+        if (s < 0 || !CY.HungBy(n, k, CY.StopStart(n, s))) return false;
+        int station = CY.Station(n, k, s);
+        return left >= 0.0 ? station <= 2 : station <= 1;
     }
     public static int Main()
     {
@@ -1160,6 +1244,225 @@ public static class NetworkCoreTests
                 Check(Math.Abs(SortingYardRules.ComesDownIn(a, 0.0) - (2.0 * a.Down + a.Move)) < 1e-9 && SortingYardRules.ComesDownIn(a, 2.0 * a.Down + a.Move + .1) == 0.0, "comes down in");
                 // The pairs' plates fit their wells beside the post, 0.03 m off it.
                 Check(SortingYardRules.HoistInner[1] < 3.3 && SortingYardRules.HoistOuter[0] > 3.7 && SortingYardRules.HoistInner[0] >= .87, "plates beside the post"); });
+            // R1057 (the user's pick of R1055, 12-12 "이대로 짓기"): the Royal Carriage Yard's easy way where its obstacle
+            // stopping is not enough (CarriageYardEasyRules; Docs/PawnRush/PAWN_RUSH_RELIEF_WAYS.md).
+            Test("Royal Carriage Yard easy way (R1057): the giant waterwheel runs down evenly to a stop 20 to 80 degrees on, its spokes 30 degrees either side of straight down and clear of the step boards, whichever way it turns", () => {
+                double shortest = 1e9, longest = 0;
+                foreach (double start in new[] { 0.0, 1.7e9 })
+                    foreach (double speed in new[] { -15.0, 15.0, -28.0, 9.5 })
+                        for (double from = start; from < start + 30; from += .37)
+                        {
+                            var b = CY.GiantBrake(from, speed);
+                            double dir = Math.Sign(speed), travel = (b.Stop - b.Angle0) * dir, tol = start > 0 ? 2e-4 : 1e-9;
+                            Check(travel >= CY.GiantLeast - 1e-6 && travel < CY.GiantLeast + CY.GiantStep + 1e-6, "20 to 80 degrees of slowing: " + travel);
+                            double m = ((b.Stop - CY.GiantStopAt) % CY.GiantStep + CY.GiantStep) % CY.GiantStep;
+                            Check(m < 1e-4 || m > CY.GiantStep - 1e-4, "it stops at 30 + k 60 degrees: " + b.Stop);
+                            Check(Math.Abs(b.Seconds - 2.0 * travel / Math.Abs(speed)) < 1e-6, "slowing evenly");
+                            Check(Math.Abs(CY.Angle(b, from) - speed * from) < tol && Math.Abs(CY.Angle(b, from - 3.0) - speed * (from - 3.0)) < tol, "as it turned till then");
+                            Check(Math.Abs(CY.Rate(b, from) - speed) < 1e-9 && Math.Abs(CY.Rate(b, from + b.Seconds * .5) - speed * .5) < tol * 50, "from its speed, half of it half way");
+                            double last = CY.Angle(b, from);
+                            for (double u = .01; u <= b.Seconds + .5; u += .01)
+                            {
+                                double a = CY.Angle(b, from + u), step = (a - last) * dir;
+                                Check(step >= -tol && step <= Math.Abs(speed) * .01 + tol, "slowing on, never back nor faster: " + step);
+                                last = a;
+                            }
+                            Check(Math.Abs(CY.Angle(b, CY.Stopped(b)) - b.Stop) < tol && CY.Angle(b, CY.Stopped(b) + 99.0) == b.Stop
+                                  && CY.Rate(b, CY.Stopped(b) + .01) == 0.0, "then still");
+                            if (speed == -15.0) { shortest = Math.Min(shortest, b.Seconds); longest = Math.Max(longest, b.Seconds); }
+                            // Stopped, the six spokes (1.0 .. 8.5 m out, 0.45 wide) clear of where the step boards swing down and lie
+                            // (x 3.45 .. 6.2 either side, from the deck to 4.3 m over it). The wheel turns about +z and a spoke at
+                            // `degrees` from the top points (-sin, cos) in (x, y): in YardArm's (p, q) that is (y, -x).
+                            double deck = -CY.GiantDeckBelow;
+                            for (int i = 0; i < 6; i++)
+                            {
+                                var spoke = YardArm(b.Stop + i * 60.0, CY.GiantSpokeFrom, CY.GiantSpokeTo, -CY.GiantSpokeHalf, CY.GiantSpokeHalf);
+                                double east = YardGap(spoke, YardBox(deck, deck + 4.3, -CY.GiantWalkOuter, -CY.GiantBoardInner));
+                                double west = YardGap(spoke, YardBox(deck, deck + 4.3, CY.GiantBoardInner, CY.GiantWalkOuter));
+                                Check(east >= .1 && west >= .1, "a stopped spoke 0.1 m and more off the step boards: " + east + " / " + west);
+                            }
+                        }
+                Check(shortest > 2.6 && longest < 10.7, "2.7 .. 10.7 s at the yard's 15 degrees a second: " + shortest + " .. " + longest);
+                // The boards' outer corners inside the round frame (8.4 m), with room.
+                Check(Math.Sqrt(CY.GiantWalkOuter * CY.GiantWalkOuter + CY.GiantDeckBelow * CY.GiantDeckBelow) < CY.GiantFrameInside - .2, "inside the frame");
+                Check(CY.GiantBoardInner > CY.GiantWalkInner && CY.GiantBoardInner < CY.GiantWalkOuter - 2.5, "the boards on the walkways, 2.5 m and more wide"); });
+            Test("Royal Carriage Yard easy way (R1057): the lifting waterwheel as a noria - it runs down to a stop and turns a quarter at a time; every stop brings a bucket to the basin's edge (its floor 3 cm over the quay, its near gate let down) and one to the landing (0.15 m under it, its front gate let down); the buckets come up out of the water and hang level clear of the paddles, the quay, the landing, the cliff and the bed, their riders clear of the paddles", () => {
+                Check(CY.HalfWidth + .05 <= 1.22, "between the model's rims (their inside faces 1.22 m out)");
+                Check(Math.Abs(CY.Exit - (CY.Boarding - 180.0)) < 1e-12 && CY.Boarding > 180.0 && CY.Boarding < 270.0, "boarding low on the near side, the exit high on the far side");
+                Check(CY.Near > .3 && CY.Far > .3 && CY.Near + CY.Far - 2 * CY.Board > 1.2, "1.2 m and more of floor between the gates: " + (CY.Near + CY.Far - 2 * CY.Board));
+                double worstPaddle = 9, worstRider = 9, worstSite = 9, fastest = 0;
+                string wherePaddle = "", whereRider = "", whereSite = "";
+                string[] siteNames = { "quay", "landing", "trim", "cliff", "bed" };
+                var site = new List<double[][]> {
+                    YardBox(CY.QuayY - 30, CY.QuayY, CY.QuayZ - 30, CY.QuayZ),
+                    YardBox(CY.LandingBottom, CY.LandingTop, CY.LandingZ, CY.CliffZ),
+                    YardBox(CY.TrimBottom, CY.TrimTop, CY.TrimZ, CY.TrimZ + .1),
+                    YardBox(CY.BedY - 5, CY.LandingBottom, CY.CliffZ, CY.CliffZ + 30),
+                    YardBox(CY.BedY - 30, CY.BedY, -30, 30) };
+                foreach (double start in new[] { 0.0, 1.7e9 })
+                    for (double from = start; from < start + 13; from += 2.3)
+                    {
+                        var n = CY.NoriaFrom(from, 28.0);
+                        double travel = n.Brake.Stop - n.Brake.Angle0, first = CY.FirstStop(n), cycle = CY.Round(n), tol = start > 0 ? 2e-4 : 1e-9;
+                        Check(travel >= CY.NoriaLeast - 1e-6 && travel < CY.NoriaLeast + CY.NoriaStep + 1e-6, "40 .. 130 degrees to the first stop: " + travel);
+                        Check(first - from > 2.8 && first - from < 9.3, "2.9 .. 9.3 s to the first stop: " + (first - from));
+                        double m = ((CY.BarLocalOf(0) + n.Brake.Stop - CY.Boarding) % 90.0 + 90.0) % 90.0;
+                        Check(m < 1e-4 || m > 90.0 - 1e-4, "bucket 0's bar at a station: " + m);
+                        Check(Math.Abs(n.Moves / cycle - Math.Round(n.Moves / cycle)) < 1e-9 && n.Moves - first >= n.Dwell - 1e-9 && n.Moves - first < n.Dwell + cycle,
+                              "the first stop Dwell s and more, to a whole round of the clock: " + (n.Moves - first));
+                        for (long s = 0; s < 12; s++)
+                        {
+                            var seen = new bool[4];
+                            for (int k = 0; k < CY.Buckets; k++) seen[CY.Station(n, k, s)] = true;
+                            Check(seen.All(x => x), "a bucket at every station");
+                            double at = CY.StopStart(n, s) + 1.0;
+                            Check(CY.StopAt(n, at, out double into, out double left) == s && Math.Abs(into - 1.0) < 1e-6 && Math.Abs(left - (CY.StopEnd(n, s) - at)) < 1e-6, "the stops in turn");
+                            if (s > 0) Check(Math.Abs(CY.StopEnd(n, s) - CY.StopStart(n, s) - n.Dwell) < 1e-6 && Math.Abs(CY.StopStart(n, s) - CY.StopEnd(n, s - 1) - n.Move) < 1e-6, "Dwell s at each stop, Move s between");
+                            for (int k = 0; k < CY.Buckets; k++)
+                            {
+                                CY.Pivot(n, k, at, out double py, out double pz);
+                                int station = CY.Station(n, k, s);
+                                bool hung = CY.HungBy(n, k, CY.StopStart(n, s));
+                                if (station == 0)
+                                {
+                                    Check(hung, "a bucket to board at every stop, the first one too (from " + (from - start) + ", stop " + s + ")");
+                                    Check(Math.Abs(py - CY.Hang - (CY.QuayY + CY.BoardRise)) < 1e-6 && Math.Abs(pz - CY.Near - (CY.QuayZ + CY.QuayGap)) < 1e-6, "its floor 3 cm over the quay, 0.12 m off it");
+                                    Check(CY.NearGate(n, k, at) == 1.0 && CY.BoardingFor(n, k, at) > 2.0, "its near gate let down, 2.8 s to board");
+                                }
+                                else Check(CY.NearGate(n, k, at) == 0.0 && CY.BoardingFor(n, k, at) == 0.0, "the near gate shut away from the basin's edge");
+                                if (station == 2 && hung)
+                                {
+                                    Check(Math.Abs(py - CY.Hang - (CY.LandingTop - CY.StepUp)) < 1e-6 && Math.Abs(pz + CY.Far - (CY.LandingZ - CY.LandingGap)) < 1e-6, "at the landing: a step up, a step across");
+                                    double leave = CY.StopEnd(n, s);
+                                    Check(CY.FrontGate(n, k, at) == 1.0 && !CY.PushOut(n, k, at) && CY.PushOut(n, k, leave - .1) && CY.PushOut(n, k, leave + 1.0)
+                                          && !CY.PushOut(n, k, leave + 1.5), "its front gate let down, whoever stays put off at the end");
+                                }
+                                if (station <= 1) Check(CY.FrontGate(n, k, at) == 0.0, "the front gate shut on the way up");
+                            }
+                        }
+                        for (int k = 0; k < CY.Buckets; k++) Check(CY.HungBy(n, k, n.Moves + 5 * cycle), "every bucket hung within a turn");
+                        // Another PC that gave the easy way a snapshot later: once both move, the same sight - the wheel a whole
+                        // number of quarter turns apart (eight paddles), its buckets where the other's are, their gates alike.
+                        foreach (double late in new[] { .04, .13, .3, .9 })
+                        {
+                            var o = CY.NoriaFrom(from + late, 28.0);
+                            for (double t = Math.Max(n.Moves, o.Moves) + 6 * cycle; t < Math.Max(n.Moves, o.Moves) + 9 * cycle; t += .05)
+                            {
+                                double apart = ((CY.Angle(n, t) - CY.Angle(o, t)) % 90.0 + 90.0) % 90.0;
+                                Check(apart < tol || apart > 90.0 - tol, "a quarter turn apart or more: " + apart);
+                                for (int k = 0; k < CY.Buckets; k++)
+                                {
+                                    CY.Pivot(n, k, t, out double ay, out double az);
+                                    bool twin = false;
+                                    for (int j = 0; j < CY.Buckets && !twin; j++)
+                                    {
+                                        CY.Pivot(o, j, t, out double by, out double bz);
+                                        twin = Math.Abs(ay - by) < 1e-3 && Math.Abs(az - bz) < 1e-3 && Math.Abs(CY.NearGate(n, k, t) - CY.NearGate(o, j, t)) < 1e-6
+                                               && Math.Abs(CY.FrontGate(n, k, t) - CY.FrontGate(o, j, t)) < 1e-6 && CY.PushOut(n, k, t) == CY.PushOut(o, j, t);
+                                    }
+                                    Check(twin, "the other PC's bucket where this one's is, " + late + " s later");
+                                }
+                            }
+                        }
+                        // Six stops after the first, every 0.01 s.
+                        double end = n.Moves + 6 * cycle, lastAngle = CY.Angle(n, from - .5);
+                        var lastY = new double[4]; var lastZ = new double[4]; var lastNear = new double[4]; var lastFront = new double[4];
+                        for (int k = 0; k < CY.Buckets; k++)
+                        {
+                            CY.Pivot(n, k, from - .5, out lastY[k], out lastZ[k]);
+                            lastNear[k] = CY.NearGate(n, k, from - .5); lastFront[k] = CY.FrontGate(n, k, from - .5);
+                        }
+                        for (double u = -.49; from + u < end; u += .01)
+                        {
+                            double t = from + u, angle = CY.Angle(n, t), turn = angle - lastAngle;
+                            Check(turn >= -1e-4 && turn <= 38.6 * .01 + 2e-4, "on, never back, never past 38.6 degrees a second: " + turn);
+                            fastest = Math.Max(fastest, turn / .01);
+                            lastAngle = angle;
+                            for (int k = 0; k < CY.Buckets; k++)
+                            {
+                                CY.Pivot(n, k, t, out double py, out double pz);
+                                double moved = Math.Sqrt((py - lastY[k]) * (py - lastY[k]) + (pz - lastZ[k]) * (pz - lastZ[k]));
+                                double ng = CY.NearGate(n, k, t), fg = CY.FrontGate(n, k, t);
+                                Check(moved <= .08 && Math.Abs(ng - lastNear[k]) <= .03 && Math.Abs(fg - lastFront[k]) <= .03, "no jump: " + moved);
+                                lastY[k] = py; lastZ[k] = pz; lastNear[k] = ng; lastFront[k] = fg;
+                                if (CY.Picked(n, k, t) <= 0.0)
+                                {
+                                    // waiting on the bottom, out of sight under the water
+                                    Check(py - CY.Hang + CY.Wall < CY.WaterY - .2 && py - CY.Hang - CY.Floor > CY.BedY, "waiting under the water, over the bed");
+                                    continue;
+                                }
+                                var paddles = NoriaPaddles(angle, py, pz);
+                                foreach (var part in NoriaBucketParts(n, k, t, false))
+                                {
+                                    foreach (var paddle in paddles)
+                                    {
+                                        double d = YardGap(part, paddle);
+                                        if (d < worstPaddle) { worstPaddle = d; wherePaddle = "bucket " + k + " at " + (t - from).ToString("0.00") + " s, bar " + (CY.BarAngle(n, k, t) % 360).ToString("0.0"); }
+                                    }
+                                    for (int w = 0; w < site.Count; w++)
+                                    {
+                                        double d = YardGap(part, site[w]);
+                                        if (d < worstSite) { worstSite = d; whereSite = siteNames[w] + ", bucket " + k + " bar " + (CY.BarAngle(n, k, t) % 360).ToString("0.0"); }
+                                    }
+                                }
+                                if (NoriaRiding(n, k, t))
+                                    foreach (var paddle in paddles)
+                                    {
+                                        double d = YardGap(NoriaBucketParts(n, k, t, true)[0], paddle);
+                                        if (d < worstRider) { worstRider = d; whereRider = "bucket " + k + " bar " + (CY.BarAngle(n, k, t) % 360).ToString("0.0"); }
+                                    }
+                            }
+                        }
+                    }
+                Console.WriteLine("  noria: paddles " + worstPaddle.ToString("0.000") + " m (" + wherePaddle + "), riders " + worstRider.ToString("0.000") + " m (" + whereRider
+                                  + "), the site " + worstSite.ToString("0.000") + " m (" + whereSite + "), fastest " + fastest.ToString("0.0") + " deg/s");
+                Check(worstPaddle >= .05, "the buckets 5 cm and more off the paddles: " + worstPaddle + " " + wherePaddle);
+                Check(worstRider >= .05, "the riders 5 cm and more off the paddles: " + worstRider + " " + whereRider);
+                Check(worstSite >= .02, "the buckets clear of the quay, the landing, its trim, the cliff and the bed: " + worstSite + " " + whereSite); });
+            Test("Royal Carriage Yard easy way (R1057): the loft hoists sit 4 s at each end from the moment it opens, carrying on from where they were with no jump, the partners still half a period apart; the clack's moment as before", () => {
+                var a = SortingYardRules.YardHoist(false);
+                var b = SortingYardRules.YardHoist(true);
+                double half0 = a.Down + a.Move;
+                foreach (double start in new[] { 0.0, 1762000003.25 })
+                {
+                    for (double t = start; t < start + 20; t += .07)
+                        Check(Math.Abs(SortingYardRules.SwapAt(a, t) - (Math.Floor(t / half0) * half0 + a.Down)) < 1e-9, "the clack as before with no phase");
+                    double tol = start > 0 ? 2e-5 : 1e-9;   // a double's step at Unix time, times the plates' speed
+                    for (double from = start; from < start + 8; from += .13)
+                    {
+                        var ea = SortingYardRules.Eased(a, from, 4.0);
+                        var eb = SortingYardRules.Eased(b, from, 4.0);
+                        double p = SortingYardRules.Period(ea);
+                        Check(ea.Down == 4.0 && eb.Down == 4.0 && ea.Move == a.Move && Math.Abs(p - 11.0) < 1e-9, "4 s at each end, as quick between: an 11 s round");
+                        Check(Math.Abs(SortingYardRules.Top(ea, from) - SortingYardRules.Top(a, from)) < tol && Math.Abs(SortingYardRules.Top(eb, from) - SortingYardRules.Top(b, from)) < tol, "where it was");
+                        double lastA = SortingYardRules.Top(a, from - .002), lastB = SortingYardRules.Top(b, from - .002);
+                        double downSince = double.NaN, upSince = double.NaN;
+                        bool wasDown = SortingYardRules.IsDown(ea, from), wasUp = SortingYardRules.IsUp(ea, from);
+                        int runs = 0;
+                        for (int i = 0; i * .002 < 3 * p; i++)
+                        {
+                            double t = from + i * .002, ta = SortingYardRules.Top(ea, t), tb = SortingYardRules.Top(eb, t);
+                            Check(Math.Abs(ta - lastA) <= 2.3 * .002 + tol && Math.Abs(tb - lastB) <= 2.3 * .002 + tol, "no jump, from before it too");
+                            Check(Math.Abs(tb - SortingYardRules.Top(ea, t + p * .5)) < tol, "partners half a period apart");
+                            lastA = ta; lastB = tb;
+                            bool down = SortingYardRules.IsDown(ea, t), up = SortingYardRules.IsUp(ea, t);
+                            if (down && !wasDown) downSince = t;
+                            if (!down && wasDown && !double.IsNaN(downSince)) { Check(Math.Abs(t - downSince - 4.0) < .005, "4 s down: " + (t - downSince)); runs++; }
+                            if (up && !wasUp) upSince = t;
+                            if (!up && wasUp && !double.IsNaN(upSince)) { Check(Math.Abs(t - upSince - 4.0) < .005, "4 s up: " + (t - upSince)); runs++; }
+                            wasDown = down; wasUp = up;
+                            if (i % 250 == 0)
+                            {
+                                double swap = SortingYardRules.SwapAt(ea, t);
+                                Check(swap > t - p * .5 - 1e-6 && swap <= t + p * .5 + 1e-6, "the swap of the half period it is in");
+                                Check(!SortingYardRules.IsDown(ea, swap + .01) && !SortingYardRules.IsUp(ea, swap + .01)
+                                      && (SortingYardRules.IsDown(ea, swap - .01) || SortingYardRules.IsUp(ea, swap - .01)), "the pair starts moving then");
+                            }
+                        }
+                        Check(runs >= 4, "whole stays at both ends seen: " + runs);
+                    }
+                }
+                Check(SortingYardRules.Top(a, 0.0) == a.Low, "the old schedule kept for the rest"); });
             Test("Royal vault layout (R929): one way, no forks - P0..P26 from the entry up the vault's middle to the exit (0, 9.6, 207.4), about 217 m and never back along z, every leg named by its own beat and the beats in order; the flat legs never more than 1.5 m off a floor but the scales' spine; the climb and the drop the only steep legs and purely vertical; tiers 0 / 4 / 9.6 / 7.6 / 9.6 (R929: the roof the climb face's top) in a hall x -13..13 and the ramp a walking slope; the thirteen beats A..M with spec v6's keys and labels tile the way in order; CP0..CP7 on their floors and in their beats, their numbers rising along the way, CP1's box inside the rest pair; every route point, floor and the whole climb face inside a beat; the floors end to end from the forecourt to the exit and the kill volumes under them", () => {
                 double[] x = R.RouteX, y = R.RouteY, z = R.RouteZ;
                 int n = z.Length;

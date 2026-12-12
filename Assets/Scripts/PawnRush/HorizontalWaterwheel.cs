@@ -1,5 +1,6 @@
 using ChessFight.Game;
 using ChessFight.Gameplay;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -48,11 +49,38 @@ namespace ChessFight.PawnRush
         [SerializeField] float deckBelowAxle = 5.27f;
 
         bool built;
+        // R1057 (the easy way): running down to a stop from the moment it was given (its own time: the clock plus phase).
+        bool braking;
+        CarriageYardEasyRules.Brake brake;
 
         // Height a character takes going through, jumping (m).
         public const float BodyHeight = 1.9f;
 
         public float WheelDepth => wheelDepth;
+        public float PassageOffset => passageOffset;
+        public float PassageWidth => passageWidth;
+        public float DeckBelowAxle => deckBelowAxle;
+        // Degrees a second about its local +z (Evaluate's sign).
+        public float Signed => clockwise ? -Mathf.Abs(rotationSpeed) : Mathf.Abs(rotationSpeed);
+
+        // R1057 (the user's pick of R1055, 12-12: the easy way of beat 2): the miller turns the flume's water aside and the
+        // wheel runs down evenly to a stop at the next angle 20 degrees and more on where its six spokes stand 30 degrees
+        // either side of straight down - clear of both walkways' line, the step boards let down over the gap beside them
+        // (CarriageYardEasyRules.GiantBrake; YardRelief). From the obstacle-clock moment `clock`, once; returns the clock
+        // time it stands still. A spoke that stands still hits nobody (YardImpact's minSpeed). Every PC from its own
+        // moment: where two stop a step apart, six spokes 60 degrees apart look the same.
+        public double Stop(double clock)
+        {
+            if (!braking)
+            {
+                brake = CarriageYardEasyRules.GiantBrake(clock + phase, Signed);
+                braking = true;
+            }
+            return StillAt;
+        }
+
+        public bool Braking => braking;
+        public double StillAt => braking ? CarriageYardEasyRules.Stopped(brake) - phase : double.PositiveInfinity;
         public float PassEverySeconds => 360f / Mathf.Max(1, spokeCount) / Mathf.Max(.01f, Mathf.Abs(rotationSpeed));
 
         // How long each walkway's way through (passageWidth wide, BodyHeight high) is clear of spokes each time a hole
@@ -160,8 +188,8 @@ namespace ChessFight.PawnRush
         {
             position = StartPosition;
             // Seen walking towards it (looking along +z), a positive turn about +z is anticlockwise.
-            float signed = clockwise ? -Mathf.Abs(rotationSpeed) : Mathf.Abs(rotationSpeed);
-            rotation = StartRotation * Quaternion.AngleAxis(WrapDegrees(signed * time), Vector3.forward);
+            double angle = braking ? CarriageYardEasyRules.Angle(brake, time) : Signed * time;
+            rotation = StartRotation * Quaternion.AngleAxis(WrapDegrees(angle), Vector3.forward);
         }
 
         void OnDrawGizmos()

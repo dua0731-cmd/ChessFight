@@ -22,6 +22,9 @@ namespace ChessFight.PawnRush
         // by ~0.1 s after the top of the jump, which lands the body 0.15-0.45 m past the far edge. Whoever waits at the
         // edge stands 1.1 m off the spokes' hit shell.
         public const float DefaultGap = 3.4f;
+        // R1057: for the easy way's step boards over that break (YardRelief): the break as built, the canal's surface.
+        public float CrossingGap => Mathf.Clamp(crossing.gapLength, 2.2f, 3.6f);
+        public const float CanalSurface = CanalWater;
         // The canal's parapets beside the landings and the entry landing's side railings, over the body of a pawn
         // knocked while it jumps (hips up to ~1.6 m), so the yard never drops anyone into the canal: from the yard and the
         // landing's first metres, before CP1, that was back to the start. The north ones, off every knock's way, 1.5 m.

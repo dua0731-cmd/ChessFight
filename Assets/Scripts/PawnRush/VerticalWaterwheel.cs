@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChessFight.Gameplay;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -43,9 +44,38 @@ namespace ChessFight.PawnRush
         Rigidbody body;
         bool built;
         readonly Dictionary<ICharacterDriver, float> letGo = new Dictionary<ICharacterDriver, float>();
+        // R1057 (the easy way): a noria from the moment it was given (its own time: the clock plus phase).
+        bool noriaOn;
+        CarriageYardEasyRules.Noria noria;
 
         public int Riders { get; private set; }
         public int Released { get; private set; }
+
+        // Degrees a second about its local +x (Evaluate's sign), and what its buckets need of it.
+        public float Signed => reverse ? -Mathf.Abs(rotationSpeed) : Mathf.Abs(rotationSpeed);
+        public bool Reverse => reverse;
+        public float Phase => phase;
+        public Vector3 Axle => StartPosition;
+        public Quaternion Upright => StartRotation;
+        public float WheelWidth => wheelWidth;
+        public bool IsNoria => noriaOn;
+        public CarriageYardEasyRules.Noria NoriaSchedule => noria;
+
+        // R1057 (the user's pick of R1055, 12-12: the easy way of beat 8): the wheel becomes a noria - it runs down to a stop
+        // and from then on turns a quarter turn at a time and stands, four buckets hanging level from its rim between its
+        // paddles carry whoever walks in at the basin's edge up to the landing (CarriageYardEasyRules; NoriaBucket, built
+        // by YardRelief). From the obstacle-clock moment `clock`, once. Its handles still carry whoever holds one (and
+        // let go past the top as before). It must turn the way it was built (near side rising): returns false otherwise.
+        public bool Noria(double clock)
+        {
+            if (reverse) return false;
+            if (!noriaOn)
+            {
+                noria = CarriageYardEasyRules.NoriaFrom(clock + phase, Signed);
+                noriaOn = true;
+            }
+            return true;
+        }
 
         public void Configure(float rotationSpeed, float wheelRadius, int bladeCount, float releaseAngle, float releaseForward, float releaseUp,
                               bool reverse = false)
@@ -99,8 +129,8 @@ namespace ChessFight.PawnRush
         {
             position = StartPosition;
             // Positive about +x lifts the -z side and carries the top towards +z.
-            float signed = reverse ? -Mathf.Abs(rotationSpeed) : Mathf.Abs(rotationSpeed);
-            rotation = StartRotation * Quaternion.AngleAxis(WrapDegrees(signed * time), Vector3.right);
+            double angle = noriaOn ? CarriageYardEasyRules.Angle(noria, time) : Signed * time;
+            rotation = StartRotation * Quaternion.AngleAxis(WrapDegrees(angle), Vector3.right);
         }
 
         protected override void FixedUpdate()

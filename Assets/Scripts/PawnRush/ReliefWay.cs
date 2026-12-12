@@ -23,7 +23,9 @@ namespace ChessFight.PawnRush
     //                            warehouse: the conveyor, the two storage rows, the timber cranes and the loft's
     //                            hoists gone, and one ramp from the crane yard up onto the loft, over the loading
     //                            bay and the mill pond where the lifting waterwheel stood, to the cliff's landing
-    //                            (0 -> 8 m, 11 to 12 degrees); the final gate stands open.
+    //                            (0 -> 8 m, 11 to 12 degrees); the final gate stands open. R1057: no deck any more -
+    //                            YardRelief stops the giant wheel and lets step boards down over its gap, slows the
+    //                            loft's hoists and makes the lifting wheel a noria with buckets.
     //   the Grand Stair Hall     the floating stones: stilled and decked over; the jump pad: gone, a ramp from the
     //                            north landing up to the first dive landing; the two dive gaps: decked; the glass
     //                            stones: a deck down their middle; the clock gate's doors: gone.
@@ -49,8 +51,6 @@ namespace ChessFight.PawnRush
     {
         public const string Garden = "Early_1-1_RoyalWaterGarden", Yard = "Early_1-2_RoyalCarriageYard", Hall = "Mid_2-1_GrandStairHall",
                             BanquetHall = "Mid_2-4_GrandBanquetHall";
-        // R1025: the carriage yard's loft's north edge in the section frame (SortingYardRules.LoftZ1 140.6 in the yard's own).
-        const float YardLoftNorth = 116.6f;
         const float Lift = .03f, Thick = .3f, RailHigh = 1f, RailThick = .16f, Overlap = .35f;
 
         // Which sides of a span are railed, seen walking along its line: the left, the right, both.
@@ -112,21 +112,10 @@ namespace ChessFight.PawnRush
                     // lotus stepping path and pontoon (GardenRelief).
                     return new Stretch[0];
                 case Yard:
-                    return new[]
-                    {
-                        new Stretch("Mill planks W", 3.2f, false, V(-4.6f, 0f, 63.6f), V(-4.6f, 0f, 68.4f)),
-                        new Stretch("Mill planks E", 3.2f, false, V(4.6f, 0f, 63.6f), V(4.6f, 0f, 68.4f)),
-                        // Up onto the loft (2.4 m), across it, and on over the loading bay and the pond to the
-                        // cliff's landing (8 m).
-                        // R1025 (the 12-07 test: "코스 중간에 있던 유저는 이용 못하는 구간이 있음"; R957's plan §1-4): it was
-                        // one railed line, so nobody on the loft's deck nor on the floor north of it (CP3's apron) could
-                        // get onto it. Now it is open where it lies on the loft, and a ramp comes up onto the loft from the
-                        // floor north of it, west of the middle.
-                        new Stretch("Warehouse ramp", 3.2f, true, V(0f, 0f, 101.4f), V(0f, 2.4f, 113.5f)),
-                        new Stretch("Loft crossing", 3.2f, false, V(0f, 2.4f, 113.5f), V(0f, 2.4f, 116.5f)),
-                        new Stretch("Cliff ramp", 3.2f, true, V(0f, 2.4f, 116.5f), V(0f, 8f, 141.9f)),
-                        new Stretch("Loft north ramp", 3f, true, V(-7f, 0f, YardLoftNorth + 2.4f * 4.3315f), V(-7f, 2.4f, YardLoftNorth)),
-                    };
+                    // R1057: no deck any more - the planks over the giant wheel's gap, the warehouse ramp, the loft crossing,
+                    // the cliff ramp and the loft's north ramp gave way to the yard's own machines (YardRelief): the wheel
+                    // stops and step boards come down, the hoists sit 4 s at each end, the lifting wheel is a noria.
+                    return new Stretch[0];
                 case Hall:
                     return new[]
                     {
