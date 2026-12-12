@@ -4,6 +4,7 @@ using System.Linq;
 using ChessFight.Network;
 using R = ChessFight.Network.RoyalVaultRules;
 using CY = ChessFight.Network.CarriageYardEasyRules;
+using SH = ChessFight.Network.StairHallEasyRules;
 
 public static class NetworkCoreTests
 {
@@ -354,6 +355,67 @@ public static class NetworkCoreTests
             }
         }
         return best;
+    }
+
+    // R1058 (the grand stair hall's easy way): GrandStairHallBuilder.Walkway's slabs - from phiA to phiB rising yA -> yB,
+    // halfIn inside the way's middle line and halfOut outside it (out to the hall wall, r 31, when halfOut is NaN), chords
+    // no more than 5 degrees long running 0.15 m past either end - each {middle x, z, level direction x, z, half its level
+    // length, half its width, its top at its near end, at its far end}.
+    static List<double[]> HallSlabs(double phiA, double phiB, double yA, double yB, double halfIn, double halfOut)
+    {
+        var slabs = new List<double[]>();
+        int n = Math.Max(1, (int)Math.Ceiling((phiB - phiA) / 5.0 - 1e-9));
+        for (int i = 0; i < n; i++)
+        {
+            double u0 = i / (double)n, u1 = (i + 1.0) / n;
+            double p0 = phiA + (phiB - phiA) * u0, p1 = phiA + (phiB - phiA) * u1, pm = (p0 + p1) * .5;
+            double inner = SH.SpiralRadius(pm) - halfIn, outer = double.IsNaN(halfOut) ? 31.0 : SH.SpiralRadius(pm) + halfOut;
+            double mid = (inner + outer) * .5, y0 = yA + (yB - yA) * u0, y1 = yA + (yB - yA) * u1;
+            double a0 = p0 * Math.PI / 180.0, a1 = p1 * Math.PI / 180.0;
+            double ax = SH.HubX + mid * Math.Cos(a0), az = SH.HubZ + mid * Math.Sin(a0);
+            double cx = SH.HubX + mid * Math.Cos(a1), cz = SH.HubZ + mid * Math.Sin(a1);
+            double lx = cx - ax, lz = cz - az, ly = y1 - y0, l3 = Math.Sqrt(lx * lx + ly * ly + lz * lz), h = Math.Sqrt(lx * lx + lz * lz);
+            slabs.Add(new[] { (ax + cx) * .5, (az + cz) * .5, lx / h, lz / h, h * .5 + .15 * h / l3, (outer - inner) * .5,
+                              y0 - .15 * ly / l3, y1 + .15 * ly / l3 });
+        }
+        return slabs;
+    }
+
+    // On a slab, seen from above, `margin` inside its sides.
+    static bool HallOnSlab(double[] slab, double x, double z, double margin)
+    {
+        double dx = x - slab[0], dz = z - slab[1];
+        return Math.Abs(dx * slab[2] + dz * slab[3]) <= slab[4] - margin && Math.Abs(dx * slab[3] - dz * slab[2]) <= slab[5] - margin;
+    }
+
+    static bool HallOnSlabs(List<double[]> slabs, double x, double z, double margin)
+    {
+        foreach (var slab in slabs) if (HallOnSlab(slab, x, z, margin)) return true;
+        return false;
+    }
+
+    // The top edge across a slab's far end or its near end (HallRelief.SlabEnd reads it off the slab's cube so).
+    static SH.Edge HallSlabEdge(double[] slab, bool far)
+    {
+        double s = far ? 1.0 : -1.0, ex = slab[0] + slab[2] * slab[4] * s, ez = slab[1] + slab[3] * slab[4] * s;
+        double rx = slab[3], rz = -slab[2], w = slab[5];
+        return SH.Ordered(ex - rx * w, ez - rz * w, ex + rx * w, ez + rz * w, far ? slab[7] : slab[6]);
+    }
+
+    // On a floating stone's square at rest (as the art turns it).
+    static bool HallOnSquare(SH.Square s, double x, double z)
+    {
+        double a = s.Yaw * Math.PI / 180.0, dx = x - s.X, dz = z - s.Z;
+        return Math.Abs(dx * Math.Cos(a) - dz * Math.Sin(a)) <= s.Half && Math.Abs(dx * Math.Sin(a) + dz * Math.Cos(a)) <= s.Half;
+    }
+
+    // Where a spot is round the hub, in degrees, taken near `near` (the spiral goes round more than once).
+    static double HallAngle(double x, double z, double near)
+    {
+        double phi = Math.Atan2(z - SH.HubZ, x - SH.HubX) * 180.0 / Math.PI;
+        while (phi < near - 180.0) phi += 360.0;
+        while (phi > near + 180.0) phi -= 360.0;
+        return phi;
     }
 
     // The lifting wheel's paddles and gold handles as the model draws them (ArtSource sorting_machines_model.py lift_wheel,
@@ -1463,6 +1525,169 @@ public static class NetworkCoreTests
                     }
                 }
                 Check(SortingYardRules.Top(a, 0.0) == a.Low, "the old schedule kept for the rest"); });
+            // R1058 (the user's pick of R1055, 12-12 "이대로 짓기"): the Grand Stair Hall's easy way where its obstacle stopping is
+            // not enough (StairHallEasyRules; Docs/PawnRush/PAWN_RUSH_RELIEF_WAYS.md) - on the hall as GrandStairHallBuilder lays it.
+            Test("Grand Stair Hall easy way (R1058): a small stone comes up into each of the nine gaps from the curving stair's top over the eight floating stones (at rest, turned out from the hub as the art turns them) to the north landing - convex, each end on the facing edge a little past it, its top halfway, so no step is over 0.1 m; 2 m along the way's middle nothing is left open from the stair to the landing (the floating stones, turned out from the hub as the spiral narrows, hold 2.2 m of it themselves); the stones are up as the floating ones finish settling", () => {
+                var squares = new SH.Square[8];
+                for (int i = 0; i < 8; i++)
+                {
+                    double phi = 372.0 + (i + .5) * 68.0 / 8.0;
+                    SH.OnSpiral(phi, 0.0, out double x, out double z);
+                    squares[i] = new SH.Square { X = x, Z = z, Yaw = Math.Atan2(x - SH.HubX, z - SH.HubZ) * 180.0 / Math.PI, Half = 1.3, Top = 10.0 + 1.5 * (i + .5) / 8.0 };
+                }
+                var stair = HallSlabs(297.0, 372.0, 8.0, 10.0, 2.25, double.NaN);
+                var landing = HallSlabs(440.0, 482.0, 11.5, 11.5, 2.5, 2.5);
+                Check(stair.Count == 15 && landing.Count == 9, "the builder's slabs: " + stair.Count + ", " + landing.Count);
+                var stairEnd = HallSlabEdge(stair[stair.Count - 1], true);
+                var landingStart = HallSlabEdge(landing[0], false);
+                var path = SH.StonePath(squares, stairEnd, landingStart, SH.StoneTuck);
+                Check(path.Count == 9, "nine small stones: " + path.Count);
+                var tops = new List<double> { stairEnd.Top };
+                foreach (var s in squares) tops.Add(s.Top);
+                tops.Add(landingStart.Top);
+                string steps = "";
+                for (int k = 0; k < path.Count; k++)
+                {
+                    var q = path[k];
+                    Check(q.Convex, "stone " + (k + 1) + " convex");
+                    double below = tops[k], above = tops[k + 1];
+                    Check(q.Top > below && q.Top < above, "stone " + (k + 1) + " between its neighbours' heights");
+                    Check(q.Top - below <= .1 && above - q.Top <= .1, "stone " + (k + 1) + ": steps of 0.1 m at most, " + (q.Top - below).ToString("F3") + " / " + (above - q.Top).ToString("F3"));
+                    q.Corner(0, out double x0, out double z0); q.Corner(1, out double x1, out double z1);
+                    q.Corner(2, out double x2, out double z2); q.Corner(3, out double x3, out double z3);
+                    double inner = Math.Sqrt((x3 - x0) * (x3 - x0) + (z3 - z0) * (z3 - z0)), outer = Math.Sqrt((x2 - x1) * (x2 - x1) + (z2 - z1) * (z2 - z1));
+                    double acrossA = Math.Sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)), acrossB = Math.Sqrt((x2 - x3) * (x2 - x3) + (z2 - z3) * (z2 - z3));
+                    Check(inner > .1 && outer > .1 && inner < 1.5 && outer < 1.5, "stone " + (k + 1) + " spans a real gap: " + inner.ToString("F2") + " / " + outer.ToString("F2"));
+                    Check(acrossA > 2.5 && acrossA < 2.7 && acrossB > 2.5 && acrossB < 2.7, "stone " + (k + 1) + " as wide as a floating stone: " + acrossA.ToString("F2") + " / " + acrossB.ToString("F2"));
+                    steps += (k > 0 ? ", " : "") + q.Top.ToString("F2");
+                }
+                Console.WriteLine("  the small stones' tops: " + steps);
+                // Every point within 1 m of the way's middle, from the stair's last slab to the landing's first, stands on something.
+                int holes = 0, points = 0;
+                string firstHole = "";
+                for (double phi = 368.0; phi <= 443.0; phi += .05)
+                    for (double off = -1.0; off <= 1.0001; off += .1)
+                    {
+                        SH.OnSpiral(phi, off, out double x, out double z);
+                        points++;
+                        bool on = HallOnSlabs(stair, x, z, 0.0) || HallOnSlabs(landing, x, z, 0.0);
+                        if (!on) foreach (var s in squares) if (HallOnSquare(s, x, z)) { on = true; break; }
+                        if (!on) foreach (var q in path) if (q.Holds(x, z)) { on = true; break; }
+                        if (on) continue;
+                        if (holes++ == 0) firstHole = phi.ToString("F2") + " deg, " + off.ToString("F1") + " m";
+                    }
+                Check(holes == 0, holes + " of " + points + " points open, the first at " + firstHole);
+                Check(SH.StoneRiseAt + SH.StoneRiseSeconds <= SH.StoneRestSeconds + 1e-6 && SH.StoneRiseAt > 0f, "up as the floating stones finish settling");
+            });
+            Test("Grand Stair Hall easy way (R1058): the jump pad, sunk 3 cm proud of the north landing, throws onto a gold pad in the middle of dive landing 1, that one onto one in the middle of landing 2, that one into the middle of landing 3 at CP4 - from anywhere on a deck the throw comes down on the next one's middle in under 1.7 s, over the gaps never under 0.5 m above the landings and 1 m over the far edge; the 2.6 m gold pads lie on their landings' slabs, turned along the way; they are up before anyone the jump pad throws can land", () => {
+                const double g = 9.81;
+                var dive1 = HallSlabs(500.0, 522.0, 14.0, 14.0, 1.5, 1.5);
+                var dive2 = HallSlabs(533.1, 548.0, 14.0, 14.0, 1.5, 1.5);
+                var dive3 = HallSlabs(560.3, 575.0, 14.0, 14.0, 1.5, 1.5);
+                var north = HallSlabs(440.0, 482.0, 11.5, 11.5, 2.5, 2.5);
+                // The pads: where (phi), how high their deck, their side, their landing, how fast up they throw, where to.
+                double[] phis = { SH.FirstPad, SH.PadA, SH.PadB };
+                double[] decks = { SH.NorthLandingTop + SH.PadLift, SH.LandingTop + SH.PadLift, SH.LandingTop + SH.PadLift };
+                double[] sides = { SH.PadSide, SH.GoldPadSide, SH.GoldPadSide };
+                double[] ups = { SH.FirstUp, SH.PadUp, SH.PadUp };
+                var floors = new[] { north, dive1, dive2 };
+                double[] targetPhi = { SH.PadA, SH.PadB, SH.LastSpot }, targetY = { SH.LandingTop + SH.PadLift, SH.LandingTop + SH.PadLift, SH.LandingTop };
+                // The gaps it flies over (phi from, to) and the floor it has to clear at their far edge.
+                double[][] gaps = { new[] { 482.0, 500.0 }, new[] { 522.0, 533.1 }, new[] { 548.0, 560.3 } };
+                double chain = 0.0;
+                for (int p = 0; p < 3; p++)
+                {
+                    SH.OnSpiral(phis[p], 0.0, out double px, out double pz);
+                    double yaw = SH.HeadingYaw(phis[p]) * Math.PI / 180.0, fx = Math.Sin(yaw), fz = Math.Cos(yaw), rx = Math.Cos(yaw), rz = -Math.Sin(yaw);
+                    double half = sides[p] * .5;
+                    // Its deck on its landing's slabs (the 02 pad as built, on the 5 m north landing; the gold ones 2 cm in at least).
+                    for (double u = -half; u <= half + 1e-9; u += half / 10.0)
+                        for (double v = -half; v <= half + 1e-9; v += half / 10.0)
+                            Check(HallOnSlabs(floors[p], px + fx * u + rx * v, pz + fz * u + rz * v, p == 0 ? 0.0 : .02),
+                                  "pad " + p + "'s deck on its landing at " + u.ToString("F2") + ", " + v.ToString("F2"));
+                    SH.OnSpiral(targetPhi[p], 0.0, out double tx, out double tz);
+                    double ty = targetY[p], longest = 0.0;
+                    for (double u = -half; u <= half + 1e-9; u += half / 3.0)
+                        for (double v = -half; v <= half + 1e-9; v += half / 3.0)
+                        {
+                            double sx = px + fx * u + rx * v, sz = pz + fz * u + rz * v, sy = decks[p];
+                            double t = SH.Throw(sx, sy, sz, tx, ty, tz, ups[p], g, out double vx, out double vy, out double vz);
+                            longest = Math.Max(longest, t);
+                            Check(t > .5 && t < 1.7, "pad " + p + ": a flight of " + t.ToString("F2") + " s");
+                            Check(Math.Abs(sx + vx * t - tx) < 1e-6 && Math.Abs(sz + vz * t - tz) < 1e-6 && Math.Abs(sy + vy * t - .5 * g * t * t - ty) < 1e-6,
+                                  "pad " + p + ": comes down on the next one's middle");
+                            for (int k = 1; k < 200; k++)
+                            {
+                                double tt = t * k / 200.0, x = sx + vx * tt, y = sy + vy * tt - .5 * g * tt * tt, z = sz + vz * tt;
+                                double at = HallAngle(x, z, phis[p]);
+                                var gap = gaps[p];
+                                if (at <= gap[0] || at >= gap[1]) continue;
+                                double floor = p == 0 ? SH.NorthLandingTop : SH.LandingTop;
+                                Check(y >= floor + .5, "pad " + p + ": 0.5 m over the gap at " + at.ToString("F1") + " deg: " + (y - floor).ToString("F2"));
+                                if (at >= gap[1] - 1.0)
+                                    Check(y >= SH.LandingTop + 1.0, "pad " + p + ": 1 m over the far edge at " + at.ToString("F1") + " deg: " + (y - SH.LandingTop).ToString("F2"));
+                            }
+                        }
+                    chain += longest;
+                }
+                // The middle of landing 3: CP4's floor, 2 m in from either end.
+                SH.OnSpiral(SH.LastSpot, 0.0, out double lx, out double lz);
+                Check(HallOnSlabs(dive3, lx, lz, .5) && SH.LastSpot - 560.3 > 6.0 && 575.0 - SH.LastSpot > 6.0, "the last throw comes down in the middle of landing 3, 2 m from either end");
+                Check(chain < 5.0, "from the jump pad to landing 3 in " + chain.ToString("F2") + " s");
+                // Anyone the jump pad throws as the way opens (its deck still 0.41 m proud) comes down on a gold pad that is up.
+                SH.OnSpiral(SH.FirstPad, 0.0, out double ox, out double oz);
+                SH.OnSpiral(SH.PadA, 0.0, out double ax2, out double az2);
+                double soonest = SH.Throw(ox, SH.NorthLandingTop + SH.PadDeck, oz, ax2, SH.LandingTop + SH.PadLift, az2, SH.FirstUp, g, out _, out _, out _);
+                Check(SH.PadRiseAt + SH.PadRiseSeconds < soonest, "the gold pads up in " + (SH.PadRiseAt + SH.PadRiseSeconds) + " s, the first landing at " + soonest.ToString("F2") + " s");
+            });
+            Test("Grand Stair Hall easy way (R1058): every glass square holds and spreads its gold over the gaps round it - to the middle, half way to the next row, back to the dais's edge and on to the balcony - so the fourteen and their 42 spreads are one floor 4.8 m wide from the dais to the balcony with no hole and nothing twice; each spread grows out of its square's edge and is whole in 1.3 s", () => {
+                var west = new SH.Pane[7];
+                var east = new SH.Pane[7];
+                for (int i = 0; i < 7; i++)
+                {
+                    double z0 = 92.0 + 8.0 + 1.05 + i * (1.8 + 1.05);
+                    west[i] = new SH.Pane { X0 = -2.4, X1 = -.6, Z0 = z0, Z1 = z0 + 1.8 };
+                    east[i] = new SH.Pane { X0 = .6, X1 = 2.4, Z0 = z0, Z1 = z0 + 1.8 };
+                }
+                var strips = SH.Spread(west, east, SH.HubX, SH.HubZ, 8.0, 121.0);
+                Check(strips.Count == 42, "three spreads a square: " + strips.Count);
+                foreach (var strip in strips)
+                {
+                    strip.MinMax(out double x0, out double x1, out double z0, out double z1);
+                    Check(x0 >= -2.4 - 1e-9 && x1 <= 2.4 + 1e-9 && z1 <= 121.0 + 1e-9 && z0 >= 99.5, "spread " + strip.Row + strip.Kind + " inside the glass's floor");
+                    double dir = Math.Sqrt(strip.DirX * strip.DirX + strip.DirZ * strip.DirZ);
+                    Check(Math.Abs(dir - 1.0) < 1e-9 && (strip.DirX == 0.0 || strip.DirZ == 0.0), "it grows along x or z");
+                    var pane = strip.Side < 0 ? west[strip.Row] : east[strip.Row];
+                    bool onEdge = strip.DirX != 0.0 ? Math.Abs(strip.AnchorX - (strip.Side < 0 ? pane.X1 : pane.X0)) < 1e-9
+                                                    : Math.Abs(strip.AnchorZ - (strip.DirZ < 0 ? pane.Z0 : pane.Z1)) < 1e-9;
+                    Check(onEdge, "spread " + strip.Row + strip.Kind + " grows out of its square's edge");
+                    for (int c = 0; c < strip.Corners; c++)
+                        Check((strip.Outline[2 * c] - strip.AnchorX) * strip.DirX + (strip.Outline[2 * c + 1] - strip.AnchorZ) * strip.DirZ >= -1e-9,
+                              "spread " + strip.Row + strip.Kind + " lies the way it grows");
+                }
+                int holes = 0, twice = 0, points = 0;
+                string firstHole = "", firstTwice = "";
+                for (double x = -2.39 + .0013; x < 2.39; x += .05)
+                {
+                    double from = SH.DaisEdge(x, SH.HubX, SH.HubZ, 8.0) + .01;
+                    for (double z = from + .0007; z < 120.99; z += .05)
+                    {
+                        int on = 0;
+                        for (int i = 0; i < 7; i++)
+                        {
+                            if (x > west[i].X0 && x < west[i].X1 && z > west[i].Z0 && z < west[i].Z1) on++;
+                            if (x > east[i].X0 && x < east[i].X1 && z > east[i].Z0 && z < east[i].Z1) on++;
+                        }
+                        foreach (var strip in strips) if (strip.Holds(x, z)) on++;
+                        points++;
+                        if (on == 0 && holes++ == 0) firstHole = x.ToString("F2") + ", " + z.ToString("F2");
+                        if (on > 1 && twice++ == 0) firstTwice = x.ToString("F2") + ", " + z.ToString("F2");
+                    }
+                }
+                Check(holes == 0, holes + " of " + points + " points open, the first at " + firstHole);
+                Check(twice == 0, twice + " of " + points + " points under two pieces, the first at " + firstTwice);
+                Check(SH.GlassSpreadAt + SH.GlassSpreadSeconds <= 1.3 + 1e-6, "whole in 1.3 s");
+            });
             Test("Royal vault layout (R929): one way, no forks - P0..P26 from the entry up the vault's middle to the exit (0, 9.6, 207.4), about 217 m and never back along z, every leg named by its own beat and the beats in order; the flat legs never more than 1.5 m off a floor but the scales' spine; the climb and the drop the only steep legs and purely vertical; tiers 0 / 4 / 9.6 / 7.6 / 9.6 (R929: the roof the climb face's top) in a hall x -13..13 and the ramp a walking slope; the thirteen beats A..M with spec v6's keys and labels tile the way in order; CP0..CP7 on their floors and in their beats, their numbers rising along the way, CP1's box inside the rest pair; every route point, floor and the whole climb face inside a beat; the floors end to end from the forecourt to the exit and the kill volumes under them", () => {
                 double[] x = R.RouteX, y = R.RouteY, z = R.RouteZ;
                 int n = z.Length;

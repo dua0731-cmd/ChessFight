@@ -38,6 +38,8 @@ namespace ChessFight.ProtectKing
         // on the water at its own height. Evaluate still, so who stands on it rides it down and every PC sees the same.
         double restFrom=-1; float restAt,restSeconds;
         public void RestAt(double from,float to,float seconds){restFrom=from;restAt=Mathf.Clamp(to,-1,1);restSeconds=seconds;}
+        // R1058: where it was put (the middle of its travel), for what is fitted round it at rest (the hall's stone path).
+        public Vector3 Origin=>origin;
         void FixedUpdate(){var pose=Evaluate(ObstacleClock.Now);body.MovePosition(pose.position);body.MoveRotation(pose.rotation);}
         public Vector3 PointVelocity(Vector3 point)=>surface!=null?surface.PointVelocity(point):Vector3.zero;
     }

@@ -44,6 +44,12 @@ namespace ChessFight.PawnRush
     // come down over its gap, the loft's hoists sit 4 s at each end, the lifting waterwheel turns a quarter turn at a
     // time as a noria with four buckets walked into and out of. Its other beats are walked once their obstacle has gone.
     //
+    // R1058 (the same pick, the grand stair hall): its three such beats get a way of the hall's own instead of the decks
+    // and the ramp over them (HallRelief): small marble stones come up into the gaps of the floating stones, the jump
+    // pad sinks level with the north landing and throws onto gold pads that come up on the dive landings, pad to pad to
+    // CP4, and the glass stones spread their gold over the gaps round them into one floor. Its other beats are walked
+    // once their obstacle has gone.
+    //
     // Every PC does this for itself when it sees the mini-game cleared (the cleared flags are the host's), so nothing
     // more is sent; a thing switched off is its object made inactive.
     public static class SectionRelief
@@ -92,22 +98,23 @@ namespace ChessFight.PawnRush
             off += Off<CargoConveyor>(section);
             off += Off<StackRow>(section);
             off += Off<SlewCrane>(section);
+            // (R1058: not the grand stair hall's - it throws onto the gold pads, HallRelief.)
+            bool hall = section.Id == ReliefWay.Hall;
             foreach (var context in section.GetComponentsInChildren<ObstacleContext>(true))
-                if (context.name.Contains("Jump pad") && context.gameObject.activeSelf) { context.gameObject.SetActive(false); off++; }
+                if (context.name.Contains("Jump pad") && !(hall && context.name == HallRelief.JumpPadName) && context.gameObject.activeSelf)
+                {
+                    context.gameObject.SetActive(false);
+                    off++;
+                }
+            // The clock gate's two doors (they took turns to shut). (R1058: the hall's floating stones no longer come to rest
+            // here for a deck over them - HallRelief settles them for its stone path; R1056: the garden's drums settle at
+            // their own heights for the lotus path - GardenRelief.)
             foreach (var motion in section.GetComponentsInChildren<ObstacleMotion>(true))
-            {
-                // The clock gate's two doors (they took turns to shut).
-                if (motion.name == "Left gate" || motion.name == "Right gate")
+                if ((motion.name == "Left gate" || motion.name == "Right gate") && motion.gameObject.activeSelf)
                 {
-                    if (motion.gameObject.activeSelf) { motion.gameObject.SetActive(false); off++; }
+                    motion.gameObject.SetActive(false);
+                    off++;
                 }
-                // The hall's floating stones come to rest: a deck lies over them. (R1056: the garden's drums settle at
-                // their own heights for the lotus path instead - GardenRelief.)
-                else if (motion.name.StartsWith("Floating stone"))
-                {
-                    if (ReliefWay.Still(motion)) off++;
-                }
-            }
             // A gate that had to be pushed open (the yard's last) swings open by itself.
             foreach (var gate in section.GetComponentsInChildren<PushGate>(true))
                 if (!gate.IsOpen && gate.GetComponent<ReliefOpen>() == null) { gate.gameObject.AddComponent<ReliefOpen>(); off++; }
@@ -122,6 +129,9 @@ namespace ChessFight.PawnRush
             // R1057: the carriage yard's stopped wheel and step boards, slow hoists and noria (the planks and the ramps no
             // longer go there). Wherever those machines are.
             ways += YardRelief.Open(section);
+            // R1058: the grand stair hall's stone path, gold jump pads and gold glass floor (after the glass stones' gold,
+            // above; the decks and the ramp no longer go there).
+            if (section.Id == ReliefWay.Hall) ways += HallRelief.Open(section);
             // R960: the grand banquet hall's own part (GrandBanquetHallBuilder.Relief.cs) - the tablecloth trick ends,
             // the cloche lifts go up to the dais and stay, the checkpoints past the gallery go to the king's stair.
             if (section.Id == ReliefWay.BanquetHall) off += GrandBanquetHallBuilder.Relieve(section);

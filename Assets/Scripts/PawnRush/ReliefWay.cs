@@ -28,7 +28,10 @@ namespace ChessFight.PawnRush
     //                            loft's hoists and makes the lifting wheel a noria with buckets.
     //   the Grand Stair Hall     the floating stones: stilled and decked over; the jump pad: gone, a ramp from the
     //                            north landing up to the first dive landing; the two dive gaps: decked; the glass
-    //                            stones: a deck down their middle; the clock gate's doors: gone.
+    //                            stones: a deck down their middle; the clock gate's doors: gone. R1058: no deck any
+    //                            more - HallRelief raises small stones into the floating stones' gaps, sinks the jump
+    //                            pad and raises gold pads on the dive landings that throw pad to pad, and spreads the
+    //                            glass stones' gold over their gaps.
     //
     // The late obstacle slot (the war room, the Royal Library, the Royal Observatory) has no mini-game after it, so
     // no relief is ever given there and none is planned.
@@ -101,8 +104,6 @@ namespace ChessFight.PawnRush
             }
         }
 
-        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
-
         public static Stretch[] Plan(string sectionId)
         {
             switch (sectionId)
@@ -117,20 +118,10 @@ namespace ChessFight.PawnRush
                     // stops and step boards come down, the hoists sit 4 s at each end, the lifting wheel is a noria.
                     return new Stretch[0];
                 case Hall:
-                    return new[]
-                    {
-                        // Along the eight floating stones, from the curving stair's top to the north landing.
-                        new Stretch("Floating stones deck", 2.6f, true,
-                            V(24.97f, 9.96f, 96.69f), V(24.85f, 10f, 97.28f), V(24.2f, 10.09f, 99.06f), V(22.55f, 10.28f, 102.4f), V(20.45f, 10.47f, 105.41f),
-                            V(17.96f, 10.66f, 108.03f), V(15.15f, 10.84f, 110.22f), V(12.1f, 11.03f, 111.93f), V(8.87f, 11.22f, 113.15f), V(5.55f, 11.41f, 113.86f),
-                            V(1.93f, 11.5f, 114.06f), V(1.34f, 11.5f, 113.97f)),
-                        // From the north landing over where the jump pad stood, up to the first dive landing.
-                        new Stretch("Jump pad ramp", 2.6f, true, V(-5.2f, 11.5f, 112.47f), V(-14.3f, 14f, 104.45f), V(-15.05f, 14f, 103.79f)),
-                        new Stretch("Dive gap 1", 2.6f, true, V(-17.56f, 14f, 98.55f), V(-17.79f, 14f, 97.78f), V(-18.08f, 14f, 94.19f), V(-17.96f, 14f, 93.4f)),
-                        new Stretch("Dive gap 2", 2.6f, true, V(-17.49f, 14f, 90.35f), V(-17.37f, 14f, 89.56f), V(-15.94f, 14f, 86.1f), V(-15.46f, 14f, 85.46f)),
-                        // Down the middle of the glass stones, from the dais to the balcony.
-                        new Stretch("Glass stones deck", 2.4f, true, V(0f, 16f, 99.2f), V(0f, 16f, 121.2f)),
-                    };
+                    // R1058: no deck any more - the deck over the floating stones, the ramp from the north landing, the decks
+                    // over the two dive gaps and the one down the glass stones gave way to the hall's own (HallRelief): a
+                    // stone path, the jump pad and two gold pads throwing pad to pad, the glass spread into one floor.
+                    return new Stretch[0];
                 case BanquetHall:
                     return GrandBanquetHallBuilder.EasyWay();
                 default:
@@ -217,15 +208,6 @@ namespace ChessFight.PawnRush
             if (floor) box.AddComponent<CourseFloor>().sloped = sloped;
             box.AddComponent<NoClimbSurface>();
         }
-
-        // A thing that goes back and forth (ObstacleMotion) comes to rest at its middle over Seconds - a floating
-        // drum, a floating stone - so that a deck can lie over it and nobody on it is thrown.
-        public static bool Still(ObstacleMotion motion)
-        {
-            if (motion == null || motion.GetComponent<ReliefStill>() != null) return false;
-            motion.gameObject.AddComponent<ReliefStill>().Begin(motion);
-            return true;
-        }
     }
 
     // A push gate swings open by itself over Seconds (set open in one step its leaves would sweep whoever stands by).
@@ -240,27 +222,6 @@ namespace ChessFight.PawnRush
         {
             if (gate == null || gate.IsOpen) { enabled = false; return; }
             gate.SetProgress(gate.Progress + Time.deltaTime / Seconds);
-        }
-    }
-
-    public sealed class ReliefStill : MonoBehaviour
-    {
-        const float Seconds = .8f;
-        ObstacleMotion motion;
-        float from, since;
-
-        public void Begin(ObstacleMotion of)
-        {
-            motion = of;
-            from = of.distance;
-        }
-
-        void Update()
-        {
-            if (motion == null) { enabled = false; return; }
-            since += Time.deltaTime;
-            motion.distance = Mathf.Lerp(from, 0f, Mathf.Clamp01(since / Seconds));
-            if (since >= Seconds) enabled = false;
         }
     }
 }

@@ -370,7 +370,12 @@ namespace ChessFight.Network
         //      lifting waterwheel a noria with four buckets (YardRelief, CarriageYardEasyRules), instead of taking them
         //      away and laying a plank and two ramps. A v85 PC would show the old ramps where this one has wheels and
         //      buckets carrying pawns.
-        public const string Protocol = "chessfight.dua0731.network.v86";
+        // v87 (R1058, 2026-12-12, the same pick, the grand stair hall): its relief raises small stones into the floating
+        //      stones' gaps, sinks the jump pad and raises two gold pads that throw pad to pad to CP4, and spreads the glass
+        //      stones' gold over their gaps (HallRelief, StairHallEasyRules), instead of decks over the stones, the dive
+        //      gaps and the glass and a ramp where the jump pad was. A v86 PC would show the old decks and ramp where this
+        //      one throws pawns from pad to pad.
+        public const string Protocol = "chessfight.dua0731.network.v87";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

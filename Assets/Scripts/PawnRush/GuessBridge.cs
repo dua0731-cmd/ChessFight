@@ -40,6 +40,10 @@ namespace ChessFight.PawnRush
 
         public int Rows => Mathf.Min(left.Length, right.Length);
         public bool LeftHolds(int row) => leftHolds != null && row < leftHolds.Length && leftHolds[row];
+        // R1058: for the hall's easy way, which spreads each square's gold over the gaps round it (HallGlassSpread).
+        public GameObject LeftAt(int row) => row >= 0 && row < left.Length ? left[row] : null;
+        public GameObject RightAt(int row) => row >= 0 && row < right.Length ? right[row] : null;
+        public Material ReliefGlass => goldGlass;
 
         // For the builder: on an inactive object, before Awake.
         public void Configure(GameObject[] leftSquares, GameObject[] rightSquares)
