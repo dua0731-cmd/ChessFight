@@ -1,0 +1,6 @@
+{
+ "made": "blender",
+ "script": "Z3_A07_balustrade_post_make.py",
+ "fit": "axes",
+ "note": "built 0.45 x 0.45 x 1.55; the cap's top at 1.195 meets the rail's 1.2. R03 places one at every bay joint, corner and end, kept behind the walk face."
+}

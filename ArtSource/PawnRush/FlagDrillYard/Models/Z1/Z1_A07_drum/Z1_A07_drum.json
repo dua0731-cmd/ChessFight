@@ -1,0 +1,7 @@
+{
+ "made_by": "3d",
+ "source": "3d_out/flagyard/Z1_A07_drum/Z1_A07_drum_trellis (TRELLIS.2, 12-12 11:04)",
+ "fit": "height",
+ "turn": 90.0,
+ "note": "the model's heads face its own +-x; turned 90 so a head faces north, toward zone 3's drummer behind it (DRUMMER_Z 39.4 > DRUM_Z 38). 1.20 m tall on its stand. TRELLIS added a small peg on one head (not in the picture)."
+}

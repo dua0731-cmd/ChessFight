@@ -1,0 +1,155 @@
+{
+ "label": "Z2_A09_recruit_climbing_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z2_A09_recruit_climbing\\raw\\Z2_A09_recruit_climbing_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z2_A09_recruit_climbing\\raw\\Z2_A09_recruit_climbing_cutout.png",
+ "seconds": 63,
+ "options": {
+  "height": 1.7,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 7999,
+  "size": [
+   1.025,
+   0.824,
+   1.7
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.35,
+   "p95_mm": 0.96,
+   "max_mm": 2.6
+  },
+  "pieces": 1,
+  "base_cut": 0.0,
+  "metal_share": 0.01
+ },
+ "analysis": {
+  "triangles": 1399710,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.684,
+   "sharpness": 0.0087,
+   "lean_deg": 3.3
+  },
+  "side": {
+   "share": 0.091,
+   "lean_deg": 0.1
+  },
+  "gap_deg": 3.2,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.12,
+   "mirror": 0.5,
+   "mirror_usual": 0.15,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.0035,
+  "stands": false,
+  "size": [
+   0.6019,
+   0.4839,
+   0.9998
+  ],
+  "view": [
+   -160,
+   11
+  ],
+  "fit": {
+   "outline": 0.843,
+   "colour": 0.693
+  },
+  "colours": [
+   [
+    0.686,
+    [
+     35.9,
+     14.9,
+     33.3
+    ],
+    [
+     72.7,
+     9.5,
+     33.1
+    ]
+   ],
+   [
+    0.213,
+    [
+     3.0,
+     3.2,
+     3.5
+    ],
+    [
+     25.4,
+     7.1,
+     10.6
+    ]
+   ],
+   [
+    0.058,
+    [
+     57.4,
+     29.7,
+     37.2
+    ],
+    [
+     79.7,
+     13.4,
+     36.7
+    ]
+   ],
+   [
+    0.039,
+    [
+     70.3,
+     6.2,
+     10.3
+    ],
+    [
+     75.3,
+     8.4,
+     31.1
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z2_A09_recruit_climbing\\Z2_A09_recruit_climbing_trellis\\Z2_A09_recruit_climbing_trellis_preview.jpg",
+  "textures/Z2_A09_recruit_climbing_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z2_A09_recruit_climbing\\Z2_A09_recruit_climbing_trellis\\textures/Z2_A09_recruit_climbing_trellis_BaseColor.png",
+  "textures/Z2_A09_recruit_climbing_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z2_A09_recruit_climbing\\Z2_A09_recruit_climbing_trellis\\textures/Z2_A09_recruit_climbing_trellis_Normal.png",
+  "textures/Z2_A09_recruit_climbing_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z2_A09_recruit_climbing\\Z2_A09_recruit_climbing_trellis\\textures/Z2_A09_recruit_climbing_trellis_MetallicSmoothness.png",
+  "Z2_A09_recruit_climbing_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z2_A09_recruit_climbing\\Z2_A09_recruit_climbing_trellis\\Z2_A09_recruit_climbing_trellis.fbx",
+  "Z2_A09_recruit_climbing_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z2_A09_recruit_climbing\\Z2_A09_recruit_climbing_trellis\\Z2_A09_recruit_climbing_trellis.glb"
+ }
+}

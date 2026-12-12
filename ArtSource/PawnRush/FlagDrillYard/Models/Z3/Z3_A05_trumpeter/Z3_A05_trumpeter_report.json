@@ -1,0 +1,155 @@
+{
+ "label": "Z3_A05_trumpeter_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A05_trumpeter\\raw\\Z3_A05_trumpeter_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A05_trumpeter\\raw\\Z3_A05_trumpeter_cutout.png",
+ "seconds": 63,
+ "options": {
+  "height": 1.9,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 8000,
+  "size": [
+   0.67,
+   1.07,
+   1.9
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.35,
+   "p95_mm": 0.95,
+   "max_mm": 2.6
+  },
+  "pieces": 3,
+  "base_cut": 0.014,
+  "metal_share": 0.505
+ },
+ "analysis": {
+  "triangles": 1399704,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.681,
+   "sharpness": 0.0107,
+   "lean_deg": 4.9
+  },
+  "side": {
+   "share": 0.257,
+   "lean_deg": 0.3
+  },
+  "gap_deg": 4.6,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.05,
+   "mirror": 0.63,
+   "mirror_usual": 0.19,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.014,
+  "stands": true,
+  "size": [
+   0.3478,
+   0.5553,
+   0.9996
+  ],
+  "view": [
+   -33,
+   12
+  ],
+  "fit": {
+   "outline": 0.896,
+   "colour": 0.542
+  },
+  "colours": [
+   [
+    0.179,
+    [
+     72.6,
+     22.2,
+     30.3
+    ],
+    [
+     76.3,
+     12.9,
+     22.3
+    ]
+   ],
+   [
+    0.345,
+    [
+     32.2,
+     55.5,
+     44.0
+    ],
+    [
+     44.0,
+     63.4,
+     43.7
+    ]
+   ],
+   [
+    0.349,
+    [
+     58.4,
+     21.2,
+     59.3
+    ],
+    [
+     68.7,
+     15.3,
+     59.9
+    ]
+   ],
+   [
+    0.118,
+    [
+     73.4,
+     2.0,
+     5.3
+    ],
+    [
+     76.3,
+     7.2,
+     6.1
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A05_trumpeter\\Z3_A05_trumpeter_trellis\\Z3_A05_trumpeter_trellis_preview.jpg",
+  "textures/Z3_A05_trumpeter_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A05_trumpeter\\Z3_A05_trumpeter_trellis\\textures/Z3_A05_trumpeter_trellis_BaseColor.png",
+  "textures/Z3_A05_trumpeter_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A05_trumpeter\\Z3_A05_trumpeter_trellis\\textures/Z3_A05_trumpeter_trellis_Normal.png",
+  "textures/Z3_A05_trumpeter_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A05_trumpeter\\Z3_A05_trumpeter_trellis\\textures/Z3_A05_trumpeter_trellis_MetallicSmoothness.png",
+  "Z3_A05_trumpeter_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A05_trumpeter\\Z3_A05_trumpeter_trellis\\Z3_A05_trumpeter_trellis.fbx",
+  "Z3_A05_trumpeter_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A05_trumpeter\\Z3_A05_trumpeter_trellis\\Z3_A05_trumpeter_trellis.glb"
+ }
+}

@@ -1,0 +1,247 @@
+{
+ "asset": "Z3_A02_sabre_officer",
+ "height_m": 1.901,
+ "clip_set": "officer",
+ "fps": 30,
+ "clips": [
+  {
+   "name": "hold_W",
+   "seconds": 4.0,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "honour_raise_W",
+   "seconds": 0.4,
+   "frames": 13,
+   "loop": false
+  },
+  {
+   "name": "honour_hold_W",
+   "seconds": 4.0,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "inspect_cross_W",
+   "seconds": 0.25,
+   "frames": 9,
+   "loop": false
+  },
+  {
+   "name": "inspect_hold_W",
+   "seconds": 3.5,
+   "frames": 106,
+   "loop": true
+  },
+  {
+   "name": "let_out_W",
+   "seconds": 0.8,
+   "frames": 25,
+   "loop": false
+  },
+  {
+   "name": "hold_E",
+   "seconds": 4.0,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "honour_raise_E",
+   "seconds": 0.4,
+   "frames": 13,
+   "loop": false
+  },
+  {
+   "name": "honour_hold_E",
+   "seconds": 4.0,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "inspect_cross_E",
+   "seconds": 0.25,
+   "frames": 9,
+   "loop": false
+  },
+  {
+   "name": "inspect_hold_E",
+   "seconds": 3.5,
+   "frames": 106,
+   "loop": true
+  },
+  {
+   "name": "let_out_E",
+   "seconds": 0.8,
+   "frames": 25,
+   "loop": false
+  }
+ ],
+ "bones": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "shoulder.L",
+  "upper_arm.L",
+  "forearm.L",
+  "hand.L",
+  "thigh.L",
+  "shin.L",
+  "foot.L",
+  "prop",
+  "shoulder.R",
+  "upper_arm.R",
+  "forearm.R",
+  "hand.R",
+  "thigh.R",
+  "shin.R",
+  "foot.R"
+ ],
+ "joints_m": {
+  "root": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "root_tip": [
+   0.0,
+   0.19,
+   -0.0
+  ],
+  "pelvis": [
+   0.0,
+   0.0,
+   0.589
+  ],
+  "waist": [
+   0.0,
+   0.0,
+   0.798
+  ],
+  "chest": [
+   0.0,
+   0.0,
+   0.969
+  ],
+  "neck": [
+   0.0,
+   0.0,
+   1.14
+  ],
+  "head": [
+   0.0,
+   0.0,
+   1.197
+  ],
+  "head_top": [
+   0.0,
+   0.0,
+   1.9
+  ],
+  "clavicle.L": [
+   0.076,
+   0.0,
+   1.102
+  ],
+  "shoulder.L": [
+   0.266,
+   0.0,
+   1.121
+  ],
+  "elbow.L": [
+   0.323,
+   0.019,
+   0.931
+  ],
+  "wrist.L": [
+   0.285,
+   -0.209,
+   0.874
+  ],
+  "hand_tip.L": [
+   0.247,
+   -0.323,
+   0.874
+  ],
+  "hip.L": [
+   0.133,
+   0.0,
+   0.57
+  ],
+  "knee.L": [
+   0.133,
+   0.0,
+   0.304
+  ],
+  "ankle.L": [
+   0.133,
+   0.0,
+   0.095
+  ],
+  "toe.L": [
+   0.133,
+   -0.19,
+   0.038
+  ],
+  "prop": [
+   0.0,
+   -0.285,
+   0.76
+  ],
+  "prop_tip": [
+   0.0,
+   -0.285,
+   0.912
+  ],
+  "clavicle.R": [
+   -0.076,
+   0.0,
+   1.102
+  ],
+  "shoulder.R": [
+   -0.266,
+   0.0,
+   1.121
+  ],
+  "elbow.R": [
+   -0.323,
+   0.019,
+   0.931
+  ],
+  "wrist.R": [
+   -0.285,
+   -0.209,
+   0.874
+  ],
+  "hand_tip.R": [
+   -0.247,
+   -0.323,
+   0.874
+  ],
+  "hip.R": [
+   -0.133,
+   0.0,
+   0.57
+  ],
+  "knee.R": [
+   -0.133,
+   0.0,
+   0.304
+  ],
+  "ankle.R": [
+   -0.133,
+   0.0,
+   0.095
+  ],
+  "toe.R": [
+   -0.133,
+   -0.19,
+   0.038
+  ]
+ },
+ "made_by": "ArtSource/PawnRush/FlagDrillYard/Rig/fdy_rig.py",
+ "unity": "not yet seen in Unity"
+}

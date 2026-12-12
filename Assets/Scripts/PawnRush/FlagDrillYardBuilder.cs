@@ -119,6 +119,7 @@ namespace ChessFight.PawnRush
             yard.GetComponent<PawnRushSection>().Describe(FlagDrillYardSection.Id, FlagDrillYardSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, FlagDrillYardSection.Entry, FlagDrillYardSection.Exit, 0f, Beats());
             content.SetActive(true);   // the movers wake here with their pose on the clock
+            if (Application.isPlaying) content.AddComponent<FlagDrillYardDressing>();   // 12-12: the models over the grey box
         }
 
         // The west gallery's walk: 9 m at its north end (z 94), 10 m from z 50 on south.

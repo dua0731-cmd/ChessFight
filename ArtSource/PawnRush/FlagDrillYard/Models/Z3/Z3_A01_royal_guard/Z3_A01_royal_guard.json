@@ -1,0 +1,10 @@
+{
+ "made": "trellis",
+ "source": "3d_out/flagyard/Z3_A01_royal_guard/Z3_A01_royal_guard_trellis (12-12 10:04)",
+ "fit": "height",
+ "turn": 0,
+ "note": "front already at -Y; 0.89 m wide with the arms, wider than the 0.6 m judgment box",
+ "rig": {
+  "clips": "guard"
+ }
+}

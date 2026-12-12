@@ -1,0 +1,82 @@
+{
+ "made": "trellis",
+ "source": "3d_out/flagyard/Z3_A05_trumpeter/Z3_A05_trumpeter_trellis (12-12 11:59)",
+ "fit": "height",
+ "turn": 0,
+ "note": "front already at -Y; 3 pieces (joined on load); the trumpet reaches 1.07 m deep in front",
+ "rig": {
+  "clips": "trumpeter",
+  "joints": {
+   "pelvis": [
+    0,
+    0,
+    0.27
+   ],
+   "waist": [
+    0,
+    0,
+    0.38
+   ],
+   "chest": [
+    0,
+    0,
+    0.47
+   ],
+   "neck": [
+    0,
+    0,
+    0.55
+   ],
+   "head": [
+    0,
+    0,
+    0.57
+   ],
+   "clavicle": [
+    0.04,
+    0,
+    0.53
+   ],
+   "shoulder": [
+    0.13,
+    0,
+    0.54
+   ],
+   "elbow": [
+    0.16,
+    -0.04,
+    0.47
+   ],
+   "wrist": [
+    0.06,
+    -0.12,
+    0.55
+   ],
+   "hand_tip": [
+    0.03,
+    -0.16,
+    0.57
+   ],
+   "hip": [
+    0.07,
+    0,
+    0.26
+   ],
+   "knee": [
+    0.07,
+    0,
+    0.14
+   ],
+   "ankle": [
+    0.07,
+    0,
+    0.045
+   ],
+   "toe": [
+    0.07,
+    -0.1,
+    0.02
+   ]
+  }
+ }
+}

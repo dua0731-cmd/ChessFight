@@ -1,0 +1,22 @@
+{
+  "asset": "Z1_A09_mast_finial",
+  "made_by": "Models/Z1/_build/build_z1.py (Blender, no AI 3D; user 12-12)",
+  "triangles": 1308,
+  "size_xyz_m": [
+    0.85,
+    0.85,
+    1.4
+  ],
+  "target_size_m": [
+    0.8,
+    0.8,
+    1.4
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/fdy_z1_mast.png",
+    "textures/fdy_z1_gold.png",
+    "textures/fdy_z1_iron.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

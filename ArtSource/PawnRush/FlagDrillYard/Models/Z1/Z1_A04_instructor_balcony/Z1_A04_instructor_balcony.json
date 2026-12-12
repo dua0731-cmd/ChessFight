@@ -1,0 +1,7 @@
+{
+ "made_by": "blender",
+ "source": "Models/Z1/_build/build_z1.py",
+ "fit": "height",
+ "turn": 0.0,
+ "note": "built to the NOTES.md section 3 size; the rules scale it to the stand-in height (about 1.0)"
+}

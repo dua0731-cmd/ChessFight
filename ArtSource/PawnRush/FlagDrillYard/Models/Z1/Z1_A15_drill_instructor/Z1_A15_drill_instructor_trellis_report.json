@@ -1,0 +1,181 @@
+{
+ "label": "Z1_A15_drill_instructor_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A15_drill_instructor\\raw\\Z1_A15_drill_instructor_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A15_drill_instructor\\raw\\Z1_A15_drill_instructor_cutout.png",
+ "seconds": 71,
+ "options": {
+  "height": 2.4,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 7999,
+  "size": [
+   1.396,
+   0.593,
+   2.401
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.64,
+   "p95_mm": 1.76,
+   "max_mm": 8.0
+  },
+  "pieces": 1,
+  "base_cut": 0.002,
+  "metal_share": 0.0
+ },
+ "analysis": {
+  "triangles": 1399662,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.679,
+   "sharpness": 0.0094,
+   "lean_deg": 1.4
+  },
+  "side": {
+   "share": 0.379,
+   "lean_deg": 0.3
+  },
+  "gap_deg": 1.4,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.05,
+   "mirror": 0.23,
+   "mirror_usual": 0.15,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.0005,
+  "stands": true,
+  "size": [
+   0.5809,
+   0.2456,
+   0.9999
+  ],
+  "view": [
+   3,
+   5
+  ],
+  "fit": {
+   "outline": 0.825,
+   "colour": 0.686
+  },
+  "colours": [
+   [
+    0.214,
+    [
+     8.4,
+     11.0,
+     -28.9
+    ],
+    [
+     24.6,
+     6.6,
+     -21.0
+    ]
+   ],
+   [
+    0.135,
+    [
+     88.1,
+     -0.1,
+     11.1
+    ],
+    [
+     82.1,
+     4.1,
+     11.1
+    ]
+   ],
+   [
+    0.179,
+    [
+     76.5,
+     8.7,
+     70.0
+    ],
+    [
+     70.8,
+     8.6,
+     50.7
+    ]
+   ],
+   [
+    0.252,
+    [
+     4.0,
+     -0.0,
+     -7.0
+    ],
+    [
+     25.6,
+     2.2,
+     0.6
+    ]
+   ],
+   [
+    0.135,
+    [
+     55.7,
+     24.0,
+     40.4
+    ],
+    [
+     57.8,
+     19.9,
+     40.1
+    ]
+   ],
+   [
+    0.085,
+    [
+     39.2,
+     59.4,
+     47.3
+    ],
+    [
+     47.5,
+     49.4,
+     31.7
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A15_drill_instructor\\Z1_A15_drill_instructor_trellis\\Z1_A15_drill_instructor_trellis_preview.jpg",
+  "textures/Z1_A15_drill_instructor_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A15_drill_instructor\\Z1_A15_drill_instructor_trellis\\textures/Z1_A15_drill_instructor_trellis_BaseColor.png",
+  "textures/Z1_A15_drill_instructor_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A15_drill_instructor\\Z1_A15_drill_instructor_trellis\\textures/Z1_A15_drill_instructor_trellis_Normal.png",
+  "textures/Z1_A15_drill_instructor_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A15_drill_instructor\\Z1_A15_drill_instructor_trellis\\textures/Z1_A15_drill_instructor_trellis_MetallicSmoothness.png",
+  "Z1_A15_drill_instructor_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A15_drill_instructor\\Z1_A15_drill_instructor_trellis\\Z1_A15_drill_instructor_trellis.fbx",
+  "Z1_A15_drill_instructor_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A15_drill_instructor\\Z1_A15_drill_instructor_trellis\\Z1_A15_drill_instructor_trellis.glb"
+ }
+}

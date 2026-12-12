@@ -1,0 +1,112 @@
+{
+ "Z3_A06_balustrade_bay": {
+  "w": 2.0,
+  "d": 0.32,
+  "h": 1.2,
+  "fit": "axes",
+  "lift": 0.0
+ },
+ "Z3_A07_balustrade_post": {
+  "w": 0.45,
+  "d": 0.45,
+  "h": 1.546,
+  "fit": "axes",
+  "lift": 0.0
+ },
+ "Z3_A08_exit_gateway": {
+  "w": 13.28,
+  "d": 0.91,
+  "h": 5.11,
+  "fit": "none",
+  "lift": 0.0
+ },
+ "Z3_A09_kings_pole_foot": {
+  "w": 2.38,
+  "d": 2.38,
+  "h": 2.79,
+  "fit": "none",
+  "lift": 0.0
+ },
+ "Z3_A10_kings_pole_finial": {
+  "w": 0.896,
+  "d": 0.9636,
+  "h": 1.5198,
+  "fit": "none",
+  "lift": 0.6
+ },
+ "Z3_A01_royal_guard": {
+  "w": 0.8859,
+  "d": 0.6796,
+  "h": 2.3007,
+  "fit": "height",
+  "lift": 0.0
+ },
+ "Z3_A02_sabre_officer": {
+  "w": 0.7883,
+  "d": 0.7607,
+  "h": 1.9005,
+  "fit": "height",
+  "lift": 0.0
+ },
+ "Z3_A03_seated_officer": {
+  "w": 0.7312,
+  "d": 0.8621,
+  "h": 1.4499,
+  "fit": "height",
+  "lift": 0.0
+ },
+ "Z3_A04_band_drummer": {
+  "w": 0.8024,
+  "d": 0.9283,
+  "h": 1.9003,
+  "fit": "height",
+  "lift": 0.0
+ },
+ "Z3_A05_trumpeter": {
+  "w": 0.6704,
+  "d": 1.0701,
+  "h": 1.9002,
+  "fit": "height",
+  "lift": 0.0
+ },
+ "Z3_A01_royal_guard_rigged": {
+  "w": 0.8859,
+  "d": 0.6796,
+  "h": 2.3007,
+  "mid_x": 0.0002,
+  "mid_y": 0.0,
+  "foot_z": -0.0002
+ },
+ "Z3_A02_sabre_officer_rigged": {
+  "w": 0.7883,
+  "d": 0.7607,
+  "h": 1.9005,
+  "mid_x": 0.0,
+  "mid_y": 0.0001,
+  "foot_z": -0.0004
+ },
+ "Z3_A03_seated_officer_rigged": {
+  "w": 0.7312,
+  "d": 0.8621,
+  "h": 1.4499,
+  "mid_x": 0.0004,
+  "mid_y": -0.0001,
+  "foot_z": -0.0002
+ },
+ "Z3_A04_band_drummer_rigged": {
+  "w": 0.8024,
+  "d": 0.9283,
+  "h": 1.9003,
+  "mid_x": -0.0,
+  "mid_y": -0.0005,
+  "foot_z": -0.0001
+ },
+ "Z3_A05_trumpeter_rigged": {
+  "w": 0.6704,
+  "d": 1.0701,
+  "h": 1.9002,
+  "mid_x": -0.0001,
+  "mid_y": -0.0001,
+  "foot_z": -0.0001
+ }
+}

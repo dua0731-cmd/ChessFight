@@ -1,0 +1,9076 @@
+{
+ "frame": "game: x east, y up, z north; yaw as Unity (+x toward -z), a stand-in's front is its -z side",
+ "seed": 1301,
+ "standins": [
+  {
+   "asset": "Z1_A02_arcade_pillar",
+   "name": "Z1_A02_arcade_pillar.W9",
+   "pos": [
+    -36.0,
+    0.0,
+    9.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.6,
+    4.5,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z1_A02_arcade_pillar",
+   "name": "Z1_A02_arcade_pillar.W15",
+   "pos": [
+    -36.0,
+    0.0,
+    15.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.6,
+    4.5,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z1_A02_arcade_pillar",
+   "name": "Z1_A02_arcade_pillar.W21",
+   "pos": [
+    -36.0,
+    0.0,
+    21.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.6,
+    4.5,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z1_A02_arcade_pillar",
+   "name": "Z1_A02_arcade_pillar.W27",
+   "pos": [
+    -36.0,
+    0.0,
+    27.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.6,
+    4.5,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z1_A03_arcade_doorway",
+   "name": "Z1_A03_arcade_doorway.W12",
+   "pos": [
+    -40.1,
+    0.0,
+    12.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    6.0,
+    4.0,
+    0.6
+   ],
+   "judged": false,
+   "note": "opening 4.4 x 2.8 (the C# picture)"
+  },
+  {
+   "asset": "Z1_A03_arcade_doorway",
+   "name": "Z1_A03_arcade_doorway.W18",
+   "pos": [
+    -40.1,
+    0.0,
+    18.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    6.0,
+    4.0,
+    0.6
+   ],
+   "judged": false,
+   "note": "opening 4.4 x 2.8 (the C# picture)"
+  },
+  {
+   "asset": "Z1_A03_arcade_doorway",
+   "name": "Z1_A03_arcade_doorway.W24",
+   "pos": [
+    -40.1,
+    0.0,
+    24.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    6.0,
+    4.0,
+    0.6
+   ],
+   "judged": false,
+   "note": "opening 4.4 x 2.8 (the C# picture)"
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.001",
+   "pos": [
+    -36.25,
+    8.0,
+    7.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.002",
+   "pos": [
+    -36.25,
+    8.0,
+    9.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.003",
+   "pos": [
+    -36.25,
+    8.0,
+    11.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.004",
+   "pos": [
+    -36.25,
+    8.0,
+    13.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.005",
+   "pos": [
+    -36.25,
+    8.0,
+    15.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.006",
+   "pos": [
+    -36.25,
+    8.0,
+    17.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.007",
+   "pos": [
+    -36.25,
+    8.0,
+    19.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.008",
+   "pos": [
+    -36.25,
+    8.0,
+    21.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.009",
+   "pos": [
+    -36.25,
+    8.0,
+    23.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.010",
+   "pos": [
+    -36.25,
+    8.0,
+    25.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.011",
+   "pos": [
+    -36.25,
+    8.0,
+    27.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.012",
+   "pos": [
+    -36.25,
+    8.0,
+    29.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A02_arcade_pillar",
+   "name": "Z1_A02_arcade_pillar.E9",
+   "pos": [
+    36.0,
+    0.0,
+    9.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.6,
+    4.5,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z1_A02_arcade_pillar",
+   "name": "Z1_A02_arcade_pillar.E15",
+   "pos": [
+    36.0,
+    0.0,
+    15.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.6,
+    4.5,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z1_A02_arcade_pillar",
+   "name": "Z1_A02_arcade_pillar.E21",
+   "pos": [
+    36.0,
+    0.0,
+    21.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.6,
+    4.5,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z1_A02_arcade_pillar",
+   "name": "Z1_A02_arcade_pillar.E27",
+   "pos": [
+    36.0,
+    0.0,
+    27.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.6,
+    4.5,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z1_A03_arcade_doorway",
+   "name": "Z1_A03_arcade_doorway.E12",
+   "pos": [
+    40.1,
+    0.0,
+    12.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    6.0,
+    4.0,
+    0.6
+   ],
+   "judged": false,
+   "note": "opening 4.4 x 2.8 (the C# picture)"
+  },
+  {
+   "asset": "Z1_A03_arcade_doorway",
+   "name": "Z1_A03_arcade_doorway.E18",
+   "pos": [
+    40.1,
+    0.0,
+    18.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    6.0,
+    4.0,
+    0.6
+   ],
+   "judged": false,
+   "note": "opening 4.4 x 2.8 (the C# picture)"
+  },
+  {
+   "asset": "Z1_A03_arcade_doorway",
+   "name": "Z1_A03_arcade_doorway.E24",
+   "pos": [
+    40.1,
+    0.0,
+    24.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    6.0,
+    4.0,
+    0.6
+   ],
+   "judged": false,
+   "note": "opening 4.4 x 2.8 (the C# picture)"
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.013",
+   "pos": [
+    36.25,
+    8.0,
+    7.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.014",
+   "pos": [
+    36.25,
+    8.0,
+    9.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.015",
+   "pos": [
+    36.25,
+    8.0,
+    11.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.016",
+   "pos": [
+    36.25,
+    8.0,
+    13.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.017",
+   "pos": [
+    36.25,
+    8.0,
+    15.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.018",
+   "pos": [
+    36.25,
+    8.0,
+    17.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.019",
+   "pos": [
+    36.25,
+    8.0,
+    19.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.020",
+   "pos": [
+    36.25,
+    8.0,
+    21.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.021",
+   "pos": [
+    36.25,
+    8.0,
+    23.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.022",
+   "pos": [
+    36.25,
+    8.0,
+    25.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.023",
+   "pos": [
+    36.25,
+    8.0,
+    27.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.024",
+   "pos": [
+    36.25,
+    8.0,
+    29.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.025",
+   "pos": [
+    -39.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.026",
+   "pos": [
+    -37.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.027",
+   "pos": [
+    -35.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.028",
+   "pos": [
+    -33.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.029",
+   "pos": [
+    -31.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.030",
+   "pos": [
+    -29.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.031",
+   "pos": [
+    -27.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.032",
+   "pos": [
+    -25.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.033",
+   "pos": [
+    -23.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.034",
+   "pos": [
+    -21.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.035",
+   "pos": [
+    -19.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.036",
+   "pos": [
+    -17.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.037",
+   "pos": [
+    -15.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.038",
+   "pos": [
+    -13.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.039",
+   "pos": [
+    -11.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.040",
+   "pos": [
+    -9.5,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.041",
+   "pos": [
+    7.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.042",
+   "pos": [
+    9.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.043",
+   "pos": [
+    11.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.044",
+   "pos": [
+    13.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.045",
+   "pos": [
+    15.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.046",
+   "pos": [
+    17.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.047",
+   "pos": [
+    19.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.048",
+   "pos": [
+    21.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.049",
+   "pos": [
+    23.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.050",
+   "pos": [
+    25.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.051",
+   "pos": [
+    27.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.052",
+   "pos": [
+    29.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.053",
+   "pos": [
+    31.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.054",
+   "pos": [
+    33.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.055",
+   "pos": [
+    35.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.056",
+   "pos": [
+    37.6,
+    8.0,
+    0.25
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.057",
+   "pos": [
+    -39.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.058",
+   "pos": [
+    -37.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.059",
+   "pos": [
+    -35.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.060",
+   "pos": [
+    -33.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.061",
+   "pos": [
+    -31.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.062",
+   "pos": [
+    -29.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.063",
+   "pos": [
+    -27.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.064",
+   "pos": [
+    -25.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.065",
+   "pos": [
+    -23.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.066",
+   "pos": [
+    -21.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.067",
+   "pos": [
+    -19.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.068",
+   "pos": [
+    -17.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.069",
+   "pos": [
+    -15.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.070",
+   "pos": [
+    -13.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.071",
+   "pos": [
+    -11.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.072",
+   "pos": [
+    -9.5,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.073",
+   "pos": [
+    7.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.074",
+   "pos": [
+    9.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.075",
+   "pos": [
+    11.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.076",
+   "pos": [
+    13.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.077",
+   "pos": [
+    15.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.078",
+   "pos": [
+    17.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.079",
+   "pos": [
+    19.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.080",
+   "pos": [
+    21.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.081",
+   "pos": [
+    23.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.082",
+   "pos": [
+    25.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.083",
+   "pos": [
+    27.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.084",
+   "pos": [
+    29.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.085",
+   "pos": [
+    31.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.086",
+   "pos": [
+    33.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.087",
+   "pos": [
+    35.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_merlon_sheet",
+   "name": "Z1_merlon_sheet.088",
+   "pos": [
+    37.6,
+    8.0,
+    5.75
+   ],
+   "yaw": 180.0,
+   "size": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A01_barracks_gate",
+   "name": "Z1_A01_barracks_gate.gate",
+   "pos": [
+    0.0,
+    0.0,
+    5.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    14.2,
+    8.0,
+    1.2
+   ],
+   "judged": false,
+   "note": "opening 12 x 6 (the C# lintel 6.0 .. 7.2, posts x +-6.3)"
+  },
+  {
+   "asset": "Z1_A04_instructor_balcony",
+   "name": "Z1_A04_instructor_balcony.brackets",
+   "pos": [
+    -35.6,
+    3.3,
+    18.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.6,
+    1.2,
+    1.8
+   ],
+   "judged": false,
+   "note": "slab top at BalconyY 4.5; only the slab and its brackets (cut_above), the rail is Z3_A06"
+  },
+  {
+   "asset": "Z3_A06_balustrade_bay",
+   "name": "Z3_A06_balustrade_bay.balcony",
+   "pos": [
+    -34.75,
+    4.5,
+    18.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.0,
+    0.2
+   ],
+   "judged": false,
+   "note": "the C# rail: 0.1 x 1.0 x 2.6 at x -34.75; posts at its ends"
+  },
+  {
+   "asset": "Z3_A07_balustrade_post",
+   "name": "Z3_A07_balustrade_post.balcony-1.2",
+   "pos": [
+    -34.75,
+    4.5,
+    16.8
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.2,
+    1.15,
+    0.2
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A07_balustrade_post",
+   "name": "Z3_A07_balustrade_post.balcony+1.2",
+   "pos": [
+    -34.75,
+    4.5,
+    19.2
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.2,
+    1.15,
+    0.2
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A15_drill_instructor",
+   "name": "Z1_A15_drill_instructor.balcony",
+   "pos": [
+    -35.2,
+    4.5,
+    18.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    1.2,
+    2.4,
+    0.6
+   ],
+   "judged": false,
+   "note": "flags are Unity code (DrillInstructor)"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.00",
+   "pos": [
+    -37.2,
+    0.0,
+    10.8
+   ],
+   "yaw": -87.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.01",
+   "pos": [
+    -37.2,
+    0.0,
+    12.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.02",
+   "pos": [
+    -37.2,
+    0.0,
+    13.2
+   ],
+   "yaw": -91.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.10",
+   "pos": [
+    -36.0,
+    0.0,
+    10.8
+   ],
+   "yaw": -93.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.11",
+   "pos": [
+    -36.0,
+    0.0,
+    12.0
+   ],
+   "yaw": -87.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.12",
+   "pos": [
+    -36.0,
+    0.0,
+    13.2
+   ],
+   "yaw": -91.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.20",
+   "pos": [
+    -34.8,
+    0.0,
+    10.8
+   ],
+   "yaw": -90.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.21",
+   "pos": [
+    -34.8,
+    0.0,
+    12.0
+   ],
+   "yaw": -90.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-3.22",
+   "pos": [
+    -34.8,
+    0.0,
+    13.2
+   ],
+   "yaw": -86.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.00",
+   "pos": [
+    -25.2,
+    0.0,
+    10.8
+   ],
+   "yaw": -87.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.01",
+   "pos": [
+    -25.2,
+    0.0,
+    12.0
+   ],
+   "yaw": -89.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.02",
+   "pos": [
+    -25.2,
+    0.0,
+    13.2
+   ],
+   "yaw": -92.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.10",
+   "pos": [
+    -24.0,
+    0.0,
+    10.8
+   ],
+   "yaw": -91.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.11",
+   "pos": [
+    -24.0,
+    0.0,
+    12.0
+   ],
+   "yaw": -90.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.12",
+   "pos": [
+    -24.0,
+    0.0,
+    13.2
+   ],
+   "yaw": -89.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.20",
+   "pos": [
+    -22.8,
+    0.0,
+    10.8
+   ],
+   "yaw": -93.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.21",
+   "pos": [
+    -22.8,
+    0.0,
+    12.0
+   ],
+   "yaw": -89.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-2.22",
+   "pos": [
+    -22.8,
+    0.0,
+    13.2
+   ],
+   "yaw": -91.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.00",
+   "pos": [
+    -13.2,
+    0.0,
+    10.8
+   ],
+   "yaw": -86.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.01",
+   "pos": [
+    -13.2,
+    0.0,
+    12.0
+   ],
+   "yaw": -91.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.02",
+   "pos": [
+    -13.2,
+    0.0,
+    13.2
+   ],
+   "yaw": -92.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.10",
+   "pos": [
+    -12.0,
+    0.0,
+    10.8
+   ],
+   "yaw": -92.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.11",
+   "pos": [
+    -12.0,
+    0.0,
+    12.0
+   ],
+   "yaw": -92.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.12",
+   "pos": [
+    -12.0,
+    0.0,
+    13.2
+   ],
+   "yaw": -90.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.20",
+   "pos": [
+    -10.8,
+    0.0,
+    10.8
+   ],
+   "yaw": -93.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.21",
+   "pos": [
+    -10.8,
+    0.0,
+    12.0
+   ],
+   "yaw": -88.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k-1.22",
+   "pos": [
+    -10.8,
+    0.0,
+    13.2
+   ],
+   "yaw": -86.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.00",
+   "pos": [
+    -1.2,
+    0.0,
+    10.8
+   ],
+   "yaw": -93.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.01",
+   "pos": [
+    -1.2,
+    0.0,
+    12.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.02",
+   "pos": [
+    -1.2,
+    0.0,
+    13.2
+   ],
+   "yaw": -86.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.10",
+   "pos": [
+    0.0,
+    0.0,
+    10.8
+   ],
+   "yaw": -89.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.11",
+   "pos": [
+    0.0,
+    0.0,
+    12.0
+   ],
+   "yaw": -87.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.12",
+   "pos": [
+    0.0,
+    0.0,
+    13.2
+   ],
+   "yaw": -90.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.20",
+   "pos": [
+    1.2,
+    0.0,
+    10.8
+   ],
+   "yaw": -86.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.21",
+   "pos": [
+    1.2,
+    0.0,
+    12.0
+   ],
+   "yaw": -91.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+0.22",
+   "pos": [
+    1.2,
+    0.0,
+    13.2
+   ],
+   "yaw": -91.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.00",
+   "pos": [
+    10.8,
+    0.0,
+    10.8
+   ],
+   "yaw": -91.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.01",
+   "pos": [
+    10.8,
+    0.0,
+    12.0
+   ],
+   "yaw": -87.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.02",
+   "pos": [
+    10.8,
+    0.0,
+    13.2
+   ],
+   "yaw": -93.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.10",
+   "pos": [
+    12.0,
+    0.0,
+    10.8
+   ],
+   "yaw": -87.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.11",
+   "pos": [
+    12.0,
+    0.0,
+    12.0
+   ],
+   "yaw": -90.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.12",
+   "pos": [
+    12.0,
+    0.0,
+    13.2
+   ],
+   "yaw": -90.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.20",
+   "pos": [
+    13.2,
+    0.0,
+    10.8
+   ],
+   "yaw": -87.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.21",
+   "pos": [
+    13.2,
+    0.0,
+    12.0
+   ],
+   "yaw": -91.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+1.22",
+   "pos": [
+    13.2,
+    0.0,
+    13.2
+   ],
+   "yaw": -89.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.00",
+   "pos": [
+    22.8,
+    0.0,
+    10.8
+   ],
+   "yaw": -91.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.01",
+   "pos": [
+    22.8,
+    0.0,
+    12.0
+   ],
+   "yaw": -91.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.02",
+   "pos": [
+    22.8,
+    0.0,
+    13.2
+   ],
+   "yaw": -93.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.10",
+   "pos": [
+    24.0,
+    0.0,
+    10.8
+   ],
+   "yaw": -93.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.11",
+   "pos": [
+    24.0,
+    0.0,
+    12.0
+   ],
+   "yaw": -93.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.12",
+   "pos": [
+    24.0,
+    0.0,
+    13.2
+   ],
+   "yaw": -93.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.20",
+   "pos": [
+    25.2,
+    0.0,
+    10.8
+   ],
+   "yaw": -89.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.21",
+   "pos": [
+    25.2,
+    0.0,
+    12.0
+   ],
+   "yaw": -92.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+2.22",
+   "pos": [
+    25.2,
+    0.0,
+    13.2
+   ],
+   "yaw": -87.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.00",
+   "pos": [
+    34.8,
+    0.0,
+    10.8
+   ],
+   "yaw": -87.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.01",
+   "pos": [
+    34.8,
+    0.0,
+    12.0
+   ],
+   "yaw": -90.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.02",
+   "pos": [
+    34.8,
+    0.0,
+    13.2
+   ],
+   "yaw": -93.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.10",
+   "pos": [
+    36.0,
+    0.0,
+    10.8
+   ],
+   "yaw": -86.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.11",
+   "pos": [
+    36.0,
+    0.0,
+    12.0
+   ],
+   "yaw": -90.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.12",
+   "pos": [
+    36.0,
+    0.0,
+    13.2
+   ],
+   "yaw": -93.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.20",
+   "pos": [
+    37.2,
+    0.0,
+    10.8
+   ],
+   "yaw": -90.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.21",
+   "pos": [
+    37.2,
+    0.0,
+    12.0
+   ],
+   "yaw": -93.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l1k+3.22",
+   "pos": [
+    37.2,
+    0.0,
+    13.2
+   ],
+   "yaw": -87.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.00",
+   "pos": [
+    -33.2,
+    0.0,
+    16.8
+   ],
+   "yaw": 93.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.01",
+   "pos": [
+    -33.2,
+    0.0,
+    18.0
+   ],
+   "yaw": 87.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.02",
+   "pos": [
+    -33.2,
+    0.0,
+    19.2
+   ],
+   "yaw": 91.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.10",
+   "pos": [
+    -32.0,
+    0.0,
+    16.8
+   ],
+   "yaw": 87.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.11",
+   "pos": [
+    -32.0,
+    0.0,
+    18.0
+   ],
+   "yaw": 90.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.12",
+   "pos": [
+    -32.0,
+    0.0,
+    19.2
+   ],
+   "yaw": 93.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.20",
+   "pos": [
+    -30.8,
+    0.0,
+    16.8
+   ],
+   "yaw": 87.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.21",
+   "pos": [
+    -30.8,
+    0.0,
+    18.0
+   ],
+   "yaw": 93.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-3.22",
+   "pos": [
+    -30.8,
+    0.0,
+    19.2
+   ],
+   "yaw": 92.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.00",
+   "pos": [
+    -21.2,
+    0.0,
+    16.8
+   ],
+   "yaw": 87.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.01",
+   "pos": [
+    -21.2,
+    0.0,
+    18.0
+   ],
+   "yaw": 86.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.02",
+   "pos": [
+    -21.2,
+    0.0,
+    19.2
+   ],
+   "yaw": 88.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.10",
+   "pos": [
+    -20.0,
+    0.0,
+    16.8
+   ],
+   "yaw": 91.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.11",
+   "pos": [
+    -20.0,
+    0.0,
+    18.0
+   ],
+   "yaw": 86.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.12",
+   "pos": [
+    -20.0,
+    0.0,
+    19.2
+   ],
+   "yaw": 90.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.20",
+   "pos": [
+    -18.8,
+    0.0,
+    16.8
+   ],
+   "yaw": 91.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.21",
+   "pos": [
+    -18.8,
+    0.0,
+    18.0
+   ],
+   "yaw": 91.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-2.22",
+   "pos": [
+    -18.8,
+    0.0,
+    19.2
+   ],
+   "yaw": 88.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.00",
+   "pos": [
+    -9.2,
+    0.0,
+    16.8
+   ],
+   "yaw": 93.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.01",
+   "pos": [
+    -9.2,
+    0.0,
+    18.0
+   ],
+   "yaw": 87.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.02",
+   "pos": [
+    -9.2,
+    0.0,
+    19.2
+   ],
+   "yaw": 87.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.10",
+   "pos": [
+    -8.0,
+    0.0,
+    16.8
+   ],
+   "yaw": 88.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.11",
+   "pos": [
+    -8.0,
+    0.0,
+    18.0
+   ],
+   "yaw": 88.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.12",
+   "pos": [
+    -8.0,
+    0.0,
+    19.2
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.20",
+   "pos": [
+    -6.8,
+    0.0,
+    16.8
+   ],
+   "yaw": 89.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.21",
+   "pos": [
+    -6.8,
+    0.0,
+    18.0
+   ],
+   "yaw": 90.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k-1.22",
+   "pos": [
+    -6.8,
+    0.0,
+    19.2
+   ],
+   "yaw": 93.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.00",
+   "pos": [
+    2.8,
+    0.0,
+    16.8
+   ],
+   "yaw": 90.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.01",
+   "pos": [
+    2.8,
+    0.0,
+    18.0
+   ],
+   "yaw": 86.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.02",
+   "pos": [
+    2.8,
+    0.0,
+    19.2
+   ],
+   "yaw": 89.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.10",
+   "pos": [
+    4.0,
+    0.0,
+    16.8
+   ],
+   "yaw": 86.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.11",
+   "pos": [
+    4.0,
+    0.0,
+    18.0
+   ],
+   "yaw": 92.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.12",
+   "pos": [
+    4.0,
+    0.0,
+    19.2
+   ],
+   "yaw": 91.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.20",
+   "pos": [
+    5.2,
+    0.0,
+    16.8
+   ],
+   "yaw": 90.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.21",
+   "pos": [
+    5.2,
+    0.0,
+    18.0
+   ],
+   "yaw": 87.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+0.22",
+   "pos": [
+    5.2,
+    0.0,
+    19.2
+   ],
+   "yaw": 88.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.00",
+   "pos": [
+    14.8,
+    0.0,
+    16.8
+   ],
+   "yaw": 87.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.01",
+   "pos": [
+    14.8,
+    0.0,
+    18.0
+   ],
+   "yaw": 88.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.02",
+   "pos": [
+    14.8,
+    0.0,
+    19.2
+   ],
+   "yaw": 90.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.10",
+   "pos": [
+    16.0,
+    0.0,
+    16.8
+   ],
+   "yaw": 86.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.11",
+   "pos": [
+    16.0,
+    0.0,
+    18.0
+   ],
+   "yaw": 87.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.12",
+   "pos": [
+    16.0,
+    0.0,
+    19.2
+   ],
+   "yaw": 86.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.20",
+   "pos": [
+    17.2,
+    0.0,
+    16.8
+   ],
+   "yaw": 86.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.21",
+   "pos": [
+    17.2,
+    0.0,
+    18.0
+   ],
+   "yaw": 89.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+1.22",
+   "pos": [
+    17.2,
+    0.0,
+    19.2
+   ],
+   "yaw": 93.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.00",
+   "pos": [
+    26.8,
+    0.0,
+    16.8
+   ],
+   "yaw": 90.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.01",
+   "pos": [
+    26.8,
+    0.0,
+    18.0
+   ],
+   "yaw": 87.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.02",
+   "pos": [
+    26.8,
+    0.0,
+    19.2
+   ],
+   "yaw": 86.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.10",
+   "pos": [
+    28.0,
+    0.0,
+    16.8
+   ],
+   "yaw": 86.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.11",
+   "pos": [
+    28.0,
+    0.0,
+    18.0
+   ],
+   "yaw": 93.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.12",
+   "pos": [
+    28.0,
+    0.0,
+    19.2
+   ],
+   "yaw": 89.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.20",
+   "pos": [
+    29.2,
+    0.0,
+    16.8
+   ],
+   "yaw": 91.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.21",
+   "pos": [
+    29.2,
+    0.0,
+    18.0
+   ],
+   "yaw": 87.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+2.22",
+   "pos": [
+    29.2,
+    0.0,
+    19.2
+   ],
+   "yaw": 89.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.00",
+   "pos": [
+    38.8,
+    0.0,
+    16.8
+   ],
+   "yaw": 87.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.01",
+   "pos": [
+    38.8,
+    0.0,
+    18.0
+   ],
+   "yaw": 87.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.02",
+   "pos": [
+    38.8,
+    0.0,
+    19.2
+   ],
+   "yaw": 87.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.10",
+   "pos": [
+    40.0,
+    0.0,
+    16.8
+   ],
+   "yaw": 89.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.11",
+   "pos": [
+    40.0,
+    0.0,
+    18.0
+   ],
+   "yaw": 94.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.12",
+   "pos": [
+    40.0,
+    0.0,
+    19.2
+   ],
+   "yaw": 87.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.20",
+   "pos": [
+    41.2,
+    0.0,
+    16.8
+   ],
+   "yaw": 87.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.21",
+   "pos": [
+    41.2,
+    0.0,
+    18.0
+   ],
+   "yaw": 89.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l2k+3.22",
+   "pos": [
+    41.2,
+    0.0,
+    19.2
+   ],
+   "yaw": 93.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.00",
+   "pos": [
+    -41.2,
+    0.0,
+    22.8
+   ],
+   "yaw": -92.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.01",
+   "pos": [
+    -41.2,
+    0.0,
+    24.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.02",
+   "pos": [
+    -41.2,
+    0.0,
+    25.2
+   ],
+   "yaw": -86.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.10",
+   "pos": [
+    -40.0,
+    0.0,
+    22.8
+   ],
+   "yaw": -87.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.11",
+   "pos": [
+    -40.0,
+    0.0,
+    24.0
+   ],
+   "yaw": -91.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.12",
+   "pos": [
+    -40.0,
+    0.0,
+    25.2
+   ],
+   "yaw": -86.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.20",
+   "pos": [
+    -38.8,
+    0.0,
+    22.8
+   ],
+   "yaw": -90.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.21",
+   "pos": [
+    -38.8,
+    0.0,
+    24.0
+   ],
+   "yaw": -88.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-4.22",
+   "pos": [
+    -38.8,
+    0.0,
+    25.2
+   ],
+   "yaw": -91.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.00",
+   "pos": [
+    -29.2,
+    0.0,
+    22.8
+   ],
+   "yaw": -87.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.01",
+   "pos": [
+    -29.2,
+    0.0,
+    24.0
+   ],
+   "yaw": -86.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.02",
+   "pos": [
+    -29.2,
+    0.0,
+    25.2
+   ],
+   "yaw": -86.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.10",
+   "pos": [
+    -28.0,
+    0.0,
+    22.8
+   ],
+   "yaw": -87.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.11",
+   "pos": [
+    -28.0,
+    0.0,
+    24.0
+   ],
+   "yaw": -87.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.12",
+   "pos": [
+    -28.0,
+    0.0,
+    25.2
+   ],
+   "yaw": -87.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.20",
+   "pos": [
+    -26.8,
+    0.0,
+    22.8
+   ],
+   "yaw": -86.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.21",
+   "pos": [
+    -26.8,
+    0.0,
+    24.0
+   ],
+   "yaw": -90.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-3.22",
+   "pos": [
+    -26.8,
+    0.0,
+    25.2
+   ],
+   "yaw": -89.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.00",
+   "pos": [
+    -17.2,
+    0.0,
+    22.8
+   ],
+   "yaw": -90.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.01",
+   "pos": [
+    -17.2,
+    0.0,
+    24.0
+   ],
+   "yaw": -93.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.02",
+   "pos": [
+    -17.2,
+    0.0,
+    25.2
+   ],
+   "yaw": -86.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.10",
+   "pos": [
+    -16.0,
+    0.0,
+    22.8
+   ],
+   "yaw": -88.9,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.11",
+   "pos": [
+    -16.0,
+    0.0,
+    24.0
+   ],
+   "yaw": -88.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.12",
+   "pos": [
+    -16.0,
+    0.0,
+    25.2
+   ],
+   "yaw": -86.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.20",
+   "pos": [
+    -14.8,
+    0.0,
+    22.8
+   ],
+   "yaw": -91.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.21",
+   "pos": [
+    -14.8,
+    0.0,
+    24.0
+   ],
+   "yaw": -92.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-2.22",
+   "pos": [
+    -14.8,
+    0.0,
+    25.2
+   ],
+   "yaw": -91.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.00",
+   "pos": [
+    -5.2,
+    0.0,
+    22.8
+   ],
+   "yaw": -93.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.01",
+   "pos": [
+    -5.2,
+    0.0,
+    24.0
+   ],
+   "yaw": -93.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.02",
+   "pos": [
+    -5.2,
+    0.0,
+    25.2
+   ],
+   "yaw": -92.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.10",
+   "pos": [
+    -4.0,
+    0.0,
+    22.8
+   ],
+   "yaw": -92.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.11",
+   "pos": [
+    -4.0,
+    0.0,
+    24.0
+   ],
+   "yaw": -92.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.12",
+   "pos": [
+    -4.0,
+    0.0,
+    25.2
+   ],
+   "yaw": -89.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.20",
+   "pos": [
+    -2.8,
+    0.0,
+    22.8
+   ],
+   "yaw": -87.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.21",
+   "pos": [
+    -2.8,
+    0.0,
+    24.0
+   ],
+   "yaw": -92.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k-1.22",
+   "pos": [
+    -2.8,
+    0.0,
+    25.2
+   ],
+   "yaw": -86.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.00",
+   "pos": [
+    6.8,
+    0.0,
+    22.8
+   ],
+   "yaw": -88.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.01",
+   "pos": [
+    6.8,
+    0.0,
+    24.0
+   ],
+   "yaw": -91.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.02",
+   "pos": [
+    6.8,
+    0.0,
+    25.2
+   ],
+   "yaw": -90.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.10",
+   "pos": [
+    8.0,
+    0.0,
+    22.8
+   ],
+   "yaw": -93.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.11",
+   "pos": [
+    8.0,
+    0.0,
+    24.0
+   ],
+   "yaw": -87.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.12",
+   "pos": [
+    8.0,
+    0.0,
+    25.2
+   ],
+   "yaw": -89.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.20",
+   "pos": [
+    9.2,
+    0.0,
+    22.8
+   ],
+   "yaw": -87.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.21",
+   "pos": [
+    9.2,
+    0.0,
+    24.0
+   ],
+   "yaw": -90.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+0.22",
+   "pos": [
+    9.2,
+    0.0,
+    25.2
+   ],
+   "yaw": -86.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.00",
+   "pos": [
+    18.8,
+    0.0,
+    22.8
+   ],
+   "yaw": -93.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.01",
+   "pos": [
+    18.8,
+    0.0,
+    24.0
+   ],
+   "yaw": -87.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.02",
+   "pos": [
+    18.8,
+    0.0,
+    25.2
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.10",
+   "pos": [
+    20.0,
+    0.0,
+    22.8
+   ],
+   "yaw": -90.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.11",
+   "pos": [
+    20.0,
+    0.0,
+    24.0
+   ],
+   "yaw": -91.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.12",
+   "pos": [
+    20.0,
+    0.0,
+    25.2
+   ],
+   "yaw": -91.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.20",
+   "pos": [
+    21.2,
+    0.0,
+    22.8
+   ],
+   "yaw": -86.4,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.21",
+   "pos": [
+    21.2,
+    0.0,
+    24.0
+   ],
+   "yaw": -92.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+1.22",
+   "pos": [
+    21.2,
+    0.0,
+    25.2
+   ],
+   "yaw": -93.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.00",
+   "pos": [
+    30.8,
+    0.0,
+    22.8
+   ],
+   "yaw": -89.5,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.01",
+   "pos": [
+    30.8,
+    0.0,
+    24.0
+   ],
+   "yaw": -91.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.02",
+   "pos": [
+    30.8,
+    0.0,
+    25.2
+   ],
+   "yaw": -90.1,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.10",
+   "pos": [
+    32.0,
+    0.0,
+    22.8
+   ],
+   "yaw": -90.3,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.11",
+   "pos": [
+    32.0,
+    0.0,
+    24.0
+   ],
+   "yaw": -89.8,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.12",
+   "pos": [
+    32.0,
+    0.0,
+    25.2
+   ],
+   "yaw": -91.6,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.20",
+   "pos": [
+    33.2,
+    0.0,
+    22.8
+   ],
+   "yaw": -89.7,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.21",
+   "pos": [
+    33.2,
+    0.0,
+    24.0
+   ],
+   "yaw": -89.2,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A13_recruit",
+   "name": "Z1_A13_recruit.l3k+2.22",
+   "pos": [
+    33.2,
+    0.0,
+    25.2
+   ],
+   "yaw": -93.0,
+   "size": [
+    0.6,
+    1.7,
+    0.45
+   ],
+   "judged": false,
+   "note": "block body 3.6 x 1.8 x 3.6 is the judgment"
+  },
+  {
+   "asset": "Z1_A05_archery_butt",
+   "name": "Z1_A05_archery_butt.x-36",
+   "pos": [
+    -36.0,
+    2.5,
+    42.5
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.8,
+    2.2,
+    1.0
+   ],
+   "judged": false,
+   "note": "face centre 1.0 over the platform"
+  },
+  {
+   "asset": "Z1_A05_archery_butt",
+   "name": "Z1_A05_archery_butt.x-31",
+   "pos": [
+    -31.0,
+    2.5,
+    42.5
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.8,
+    2.2,
+    1.0
+   ],
+   "judged": false,
+   "note": "face centre 1.0 over the platform"
+  },
+  {
+   "asset": "Z1_A05_archery_butt",
+   "name": "Z1_A05_archery_butt.x-26",
+   "pos": [
+    -26.0,
+    2.5,
+    42.5
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.8,
+    2.2,
+    1.0
+   ],
+   "judged": false,
+   "note": "face centre 1.0 over the platform"
+  },
+  {
+   "asset": "Z1_A06_weapon_rack",
+   "name": "Z1_A06_weapon_rack.rack",
+   "pos": [
+    -22.0,
+    2.5,
+    33.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    5.0,
+    1.6,
+    0.6
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A07_drum",
+   "name": "Z1_A07_drum.x24",
+   "pos": [
+    24.0,
+    2.5,
+    38.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.1,
+    1.2,
+    1.1
+   ],
+   "judged": false,
+   "note": "the C# drum: upright 1.1 x 0.8"
+  },
+  {
+   "asset": "Z3_A04_band_drummer",
+   "name": "Z3_A04_band_drummer.x24",
+   "pos": [
+    24.0,
+    2.5,
+    39.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "judged": false,
+   "note": "zone 3 band drummer (DECISIONS.md)"
+  },
+  {
+   "asset": "Z1_A07_drum",
+   "name": "Z1_A07_drum.x28",
+   "pos": [
+    28.0,
+    2.5,
+    38.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.1,
+    1.2,
+    1.1
+   ],
+   "judged": false,
+   "note": "the C# drum: upright 1.1 x 0.8"
+  },
+  {
+   "asset": "Z3_A04_band_drummer",
+   "name": "Z3_A04_band_drummer.x28",
+   "pos": [
+    28.0,
+    2.5,
+    39.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "judged": false,
+   "note": "zone 3 band drummer (DECISIONS.md)"
+  },
+  {
+   "asset": "Z1_A07_drum",
+   "name": "Z1_A07_drum.x32",
+   "pos": [
+    32.0,
+    2.5,
+    38.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.1,
+    1.2,
+    1.1
+   ],
+   "judged": false,
+   "note": "the C# drum: upright 1.1 x 0.8"
+  },
+  {
+   "asset": "Z3_A04_band_drummer",
+   "name": "Z3_A04_band_drummer.x32",
+   "pos": [
+    32.0,
+    2.5,
+    39.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "judged": false,
+   "note": "zone 3 band drummer (DECISIONS.md)"
+  },
+  {
+   "asset": "Z1_A07_drum",
+   "name": "Z1_A07_drum.x36",
+   "pos": [
+    36.0,
+    2.5,
+    38.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.1,
+    1.2,
+    1.1
+   ],
+   "judged": false,
+   "note": "the C# drum: upright 1.1 x 0.8"
+  },
+  {
+   "asset": "Z3_A04_band_drummer",
+   "name": "Z3_A04_band_drummer.x36",
+   "pos": [
+    36.0,
+    2.5,
+    39.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "judged": false,
+   "note": "zone 3 band drummer (DECISIONS.md)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-12z40",
+   "pos": [
+    -12.0,
+    0.0,
+    40.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-12z40",
+   "pos": [
+    -12.0,
+    15.1,
+    40.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-6z40",
+   "pos": [
+    -6.0,
+    0.0,
+    40.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-6z40",
+   "pos": [
+    -6.0,
+    15.1,
+    40.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x6z40",
+   "pos": [
+    6.0,
+    0.0,
+    40.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x6z40",
+   "pos": [
+    6.0,
+    15.1,
+    40.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x12z40",
+   "pos": [
+    12.0,
+    0.0,
+    40.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x12z40",
+   "pos": [
+    12.0,
+    15.1,
+    40.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-12z50",
+   "pos": [
+    -12.0,
+    0.0,
+    50.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-12z50",
+   "pos": [
+    -12.0,
+    15.1,
+    50.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-6z50",
+   "pos": [
+    -6.0,
+    0.0,
+    50.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-6z50",
+   "pos": [
+    -6.0,
+    15.1,
+    50.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x6z50",
+   "pos": [
+    6.0,
+    0.0,
+    50.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x6z50",
+   "pos": [
+    6.0,
+    15.1,
+    50.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x12z50",
+   "pos": [
+    12.0,
+    0.0,
+    50.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x12z50",
+   "pos": [
+    12.0,
+    15.1,
+    50.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-12z60",
+   "pos": [
+    -12.0,
+    0.0,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-12z60",
+   "pos": [
+    -12.0,
+    15.1,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-6z60",
+   "pos": [
+    -6.0,
+    0.0,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-6z60",
+   "pos": [
+    -6.0,
+    15.1,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x6z60",
+   "pos": [
+    6.0,
+    0.0,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x6z60",
+   "pos": [
+    6.0,
+    15.1,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x12z60",
+   "pos": [
+    12.0,
+    0.0,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x12z60",
+   "pos": [
+    12.0,
+    15.1,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-12z70",
+   "pos": [
+    -12.0,
+    0.0,
+    70.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-12z70",
+   "pos": [
+    -12.0,
+    15.1,
+    70.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-6z70",
+   "pos": [
+    -6.0,
+    0.0,
+    70.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-6z70",
+   "pos": [
+    -6.0,
+    15.1,
+    70.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x6z70",
+   "pos": [
+    6.0,
+    0.0,
+    70.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x6z70",
+   "pos": [
+    6.0,
+    15.1,
+    70.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x12z70",
+   "pos": [
+    12.0,
+    0.0,
+    70.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x12z70",
+   "pos": [
+    12.0,
+    15.1,
+    70.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-12z80",
+   "pos": [
+    -12.0,
+    0.0,
+    80.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-12z80",
+   "pos": [
+    -12.0,
+    15.1,
+    80.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-6z80",
+   "pos": [
+    -6.0,
+    0.0,
+    80.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-6z80",
+   "pos": [
+    -6.0,
+    15.1,
+    80.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x6z80",
+   "pos": [
+    6.0,
+    0.0,
+    80.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x6z80",
+   "pos": [
+    6.0,
+    15.1,
+    80.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x12z80",
+   "pos": [
+    12.0,
+    0.0,
+    80.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x12z80",
+   "pos": [
+    12.0,
+    15.1,
+    80.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-12z90",
+   "pos": [
+    -12.0,
+    0.0,
+    90.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-12z90",
+   "pos": [
+    -12.0,
+    15.1,
+    90.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x-6z90",
+   "pos": [
+    -6.0,
+    0.0,
+    90.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x-6z90",
+   "pos": [
+    -6.0,
+    15.1,
+    90.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x6z90",
+   "pos": [
+    6.0,
+    0.0,
+    90.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x6z90",
+   "pos": [
+    6.0,
+    15.1,
+    90.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A08_mast_foot",
+   "name": "Z1_A08_mast_foot.x12z90",
+   "pos": [
+    12.0,
+    0.0,
+    90.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.4,
+    2.1,
+    1.4
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z1_A09_mast_finial",
+   "name": "Z1_A09_mast_finial.x12z90",
+   "pos": [
+    12.0,
+    15.1,
+    90.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "judged": false,
+   "note": "ball top at 16.5 (C# finial 16.25, d 0.5)"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W01",
+   "pos": [
+    -12.0,
+    0.0,
+    36.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W02",
+   "pos": [
+    -12.0,
+    0.0,
+    41.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W03",
+   "pos": [
+    -12.0,
+    0.0,
+    46.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W04",
+   "pos": [
+    -12.0,
+    0.0,
+    51.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W05",
+   "pos": [
+    -12.0,
+    0.0,
+    56.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W06",
+   "pos": [
+    -12.0,
+    0.0,
+    61.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W07",
+   "pos": [
+    -12.0,
+    0.0,
+    66.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W08",
+   "pos": [
+    -12.0,
+    0.0,
+    71.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W09",
+   "pos": [
+    -12.0,
+    0.0,
+    76.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W10",
+   "pos": [
+    -12.0,
+    0.0,
+    81.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W11",
+   "pos": [
+    -12.0,
+    0.0,
+    86.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.W12",
+   "pos": [
+    -12.0,
+    0.0,
+    91.5
+   ],
+   "yaw": -90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E01",
+   "pos": [
+    12.0,
+    0.0,
+    36.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E02",
+   "pos": [
+    12.0,
+    0.0,
+    41.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E03",
+   "pos": [
+    12.0,
+    0.0,
+    46.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E04",
+   "pos": [
+    12.0,
+    0.0,
+    51.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E05",
+   "pos": [
+    12.0,
+    0.0,
+    56.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E06",
+   "pos": [
+    12.0,
+    0.0,
+    61.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E07",
+   "pos": [
+    12.0,
+    0.0,
+    66.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E08",
+   "pos": [
+    12.0,
+    0.0,
+    71.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E09",
+   "pos": [
+    12.0,
+    0.0,
+    76.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E10",
+   "pos": [
+    12.0,
+    0.0,
+    81.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E11",
+   "pos": [
+    12.0,
+    0.0,
+    86.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A12_locker_fence_bay",
+   "name": "Z1_A12_locker_fence_bay.E12",
+   "pos": [
+    12.0,
+    0.0,
+    91.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    5.0,
+    2.2,
+    0.6
+   ],
+   "judged": true,
+   "note": "the 0.3 m rail collider stays; the bay is its look"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W37",
+   "pos": [
+    -12.9,
+    0.0,
+    37.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W42",
+   "pos": [
+    -12.9,
+    0.0,
+    42.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W47",
+   "pos": [
+    -12.9,
+    0.0,
+    47.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W52",
+   "pos": [
+    -12.9,
+    0.0,
+    52.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W57",
+   "pos": [
+    -12.9,
+    0.0,
+    57.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W62",
+   "pos": [
+    -12.9,
+    0.0,
+    62.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W67",
+   "pos": [
+    -12.9,
+    0.0,
+    67.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W72",
+   "pos": [
+    -12.9,
+    0.0,
+    72.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W77",
+   "pos": [
+    -12.9,
+    0.0,
+    77.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W82",
+   "pos": [
+    -12.9,
+    0.0,
+    82.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.W87",
+   "pos": [
+    -12.9,
+    0.0,
+    87.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E37",
+   "pos": [
+    12.9,
+    0.0,
+    37.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E42",
+   "pos": [
+    12.9,
+    0.0,
+    42.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E47",
+   "pos": [
+    12.9,
+    0.0,
+    47.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E52",
+   "pos": [
+    12.9,
+    0.0,
+    52.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E57",
+   "pos": [
+    12.9,
+    0.0,
+    57.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E62",
+   "pos": [
+    12.9,
+    0.0,
+    62.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E67",
+   "pos": [
+    12.9,
+    0.0,
+    67.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E72",
+   "pos": [
+    12.9,
+    0.0,
+    72.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E77",
+   "pos": [
+    12.9,
+    0.0,
+    77.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E82",
+   "pos": [
+    12.9,
+    0.0,
+    82.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A11_flag_chest",
+   "name": "Z1_A11_flag_chest.E87",
+   "pos": [
+    12.9,
+    0.0,
+    87.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.2,
+    1.2,
+    1.4
+   ],
+   "judged": false,
+   "note": "front toward the rail"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r1a1",
+   "pos": [
+    -11.5,
+    0.225,
+    40.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r1a1.1",
+   "pos": [
+    -7.15,
+    0.0,
+    39.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r1a1.2",
+   "pos": [
+    -7.95,
+    0.0,
+    39.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r1a2",
+   "pos": [
+    5.5,
+    0.225,
+    40.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r1a2.1",
+   "pos": [
+    -4.85,
+    0.0,
+    39.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r1a2.2",
+   "pos": [
+    -4.05,
+    0.0,
+    39.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r1a3",
+   "pos": [
+    6.5,
+    0.225,
+    40.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r1a3.1",
+   "pos": [
+    10.85,
+    0.0,
+    39.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r1a3.2",
+   "pos": [
+    10.05,
+    0.0,
+    39.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r2a1",
+   "pos": [
+    -6.5,
+    0.225,
+    50.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r2a1.1",
+   "pos": [
+    -10.85,
+    0.0,
+    49.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r2a1.2",
+   "pos": [
+    -10.05,
+    0.0,
+    49.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r2a2",
+   "pos": [
+    -5.5,
+    0.225,
+    50.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r2a2.1",
+   "pos": [
+    4.85,
+    0.0,
+    49.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r2a2.2",
+   "pos": [
+    4.05,
+    0.0,
+    49.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r2a3",
+   "pos": [
+    11.5,
+    0.225,
+    50.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r2a3.1",
+   "pos": [
+    7.15,
+    0.0,
+    49.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r2a3.2",
+   "pos": [
+    7.95,
+    0.0,
+    49.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r3a1",
+   "pos": [
+    -11.5,
+    0.225,
+    60.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r3a1.1",
+   "pos": [
+    -7.15,
+    0.0,
+    59.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r3a1.2",
+   "pos": [
+    -7.95,
+    0.0,
+    59.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r3a2",
+   "pos": [
+    5.5,
+    0.225,
+    60.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r3a2.1",
+   "pos": [
+    -4.85,
+    0.0,
+    59.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r3a2.2",
+   "pos": [
+    -4.05,
+    0.0,
+    59.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r3a3",
+   "pos": [
+    6.5,
+    0.225,
+    60.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r3a3.1",
+   "pos": [
+    10.85,
+    0.0,
+    59.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r3a3.2",
+   "pos": [
+    10.05,
+    0.0,
+    59.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r4a1",
+   "pos": [
+    -6.5,
+    0.225,
+    70.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r4a1.1",
+   "pos": [
+    -10.85,
+    0.0,
+    69.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r4a1.2",
+   "pos": [
+    -10.05,
+    0.0,
+    69.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r4a2",
+   "pos": [
+    -5.5,
+    0.225,
+    70.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r4a2.1",
+   "pos": [
+    4.85,
+    0.0,
+    69.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r4a2.2",
+   "pos": [
+    4.05,
+    0.0,
+    69.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r4a3",
+   "pos": [
+    11.5,
+    0.225,
+    70.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r4a3.1",
+   "pos": [
+    7.15,
+    0.0,
+    69.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r4a3.2",
+   "pos": [
+    7.95,
+    0.0,
+    69.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r5a1",
+   "pos": [
+    -11.5,
+    0.225,
+    80.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r5a1.1",
+   "pos": [
+    -7.15,
+    0.0,
+    79.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r5a1.2",
+   "pos": [
+    -7.95,
+    0.0,
+    79.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r5a2",
+   "pos": [
+    5.5,
+    0.225,
+    80.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r5a2.1",
+   "pos": [
+    -4.85,
+    0.0,
+    79.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r5a2.2",
+   "pos": [
+    -4.05,
+    0.0,
+    79.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r5a3",
+   "pos": [
+    6.5,
+    0.225,
+    80.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r5a3.1",
+   "pos": [
+    10.85,
+    0.0,
+    79.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r5a3.2",
+   "pos": [
+    10.05,
+    0.0,
+    79.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r6a1",
+   "pos": [
+    -6.5,
+    0.225,
+    90.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r6a1.1",
+   "pos": [
+    -10.85,
+    0.0,
+    89.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r6a1.2",
+   "pos": [
+    -10.05,
+    0.0,
+    89.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r6a2",
+   "pos": [
+    -5.5,
+    0.225,
+    90.0
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r6a2.1",
+   "pos": [
+    4.85,
+    0.0,
+    89.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r6a2.2",
+   "pos": [
+    4.05,
+    0.0,
+    89.55
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A10_halyard_block",
+   "name": "Z1_A10_halyard_block.r6a3",
+   "pos": [
+    11.5,
+    0.225,
+    90.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "judged": false,
+   "note": "plate against the mast"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r6a3.1",
+   "pos": [
+    7.15,
+    0.0,
+    89.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  },
+  {
+   "asset": "Z1_A14_hoister",
+   "name": "Z1_A14_hoister.r6a3.2",
+   "pos": [
+    7.95,
+    0.0,
+    89.55
+   ],
+   "yaw": -90.0,
+   "size": [
+    0.7,
+    2.3,
+    0.5
+   ],
+   "judged": false,
+   "note": "hauling toward the block; the haul is Unity code"
+  }
+ ],
+ "unity": [
+  {
+   "what": "gate_banner",
+   "name": "UNITY_gate_banner.001",
+   "pos": [
+    -3.6,
+    4.0,
+    6.03
+   ],
+   "size": [
+    1.4,
+    3.0
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "gate_banner",
+   "name": "UNITY_gate_banner.002",
+   "pos": [
+    3.6,
+    4.0,
+    6.03
+   ],
+   "size": [
+    1.4,
+    3.0
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "instructor_flag",
+   "name": "UNITY_instructor_flag.003",
+   "pos": [
+    -34.9,
+    5.1,
+    17.55
+   ],
+   "size": [
+    0.7,
+    0.5
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "instructor_flag",
+   "name": "UNITY_instructor_flag.004",
+   "pos": [
+    -34.9,
+    5.1,
+    18.45
+   ],
+   "size": [
+    0.7,
+    0.5
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.005",
+   "pos": [
+    -34.8,
+    2.4,
+    10.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.006",
+   "pos": [
+    -22.8,
+    2.4,
+    10.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.007",
+   "pos": [
+    -10.8,
+    2.4,
+    10.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.008",
+   "pos": [
+    1.2,
+    2.4,
+    10.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.009",
+   "pos": [
+    13.2,
+    2.4,
+    10.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.010",
+   "pos": [
+    25.2,
+    2.4,
+    10.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.011",
+   "pos": [
+    37.2,
+    2.4,
+    10.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.012",
+   "pos": [
+    -33.2,
+    2.4,
+    19.45
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.013",
+   "pos": [
+    -21.2,
+    2.4,
+    19.45
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.014",
+   "pos": [
+    -9.2,
+    2.4,
+    19.45
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.015",
+   "pos": [
+    2.8,
+    2.4,
+    19.45
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.016",
+   "pos": [
+    14.8,
+    2.4,
+    19.45
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.017",
+   "pos": [
+    26.8,
+    2.4,
+    19.45
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.018",
+   "pos": [
+    38.8,
+    2.4,
+    19.45
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.019",
+   "pos": [
+    -38.8,
+    2.4,
+    22.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.020",
+   "pos": [
+    -26.8,
+    2.4,
+    22.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.021",
+   "pos": [
+    -14.8,
+    2.4,
+    22.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.022",
+   "pos": [
+    -2.8,
+    2.4,
+    22.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.023",
+   "pos": [
+    9.2,
+    2.4,
+    22.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.024",
+   "pos": [
+    21.2,
+    2.4,
+    22.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.025",
+   "pos": [
+    33.2,
+    2.4,
+    22.55
+   ],
+   "size": [
+    0.6,
+    0.35
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.026",
+   "pos": [
+    -9.0,
+    0.7,
+    40.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.027",
+   "pos": [
+    -11.65,
+    1.6,
+    40.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.028",
+   "pos": [
+    -6.35,
+    1.6,
+    40.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.029",
+   "pos": [
+    0.0,
+    0.7,
+    40.0
+   ],
+   "size": [
+    11.3,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.030",
+   "pos": [
+    5.65,
+    1.6,
+    40.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.031",
+   "pos": [
+    -5.65,
+    1.6,
+    40.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.032",
+   "pos": [
+    9.0,
+    0.7,
+    40.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.033",
+   "pos": [
+    6.35,
+    1.6,
+    40.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.034",
+   "pos": [
+    11.65,
+    1.6,
+    40.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.035",
+   "pos": [
+    -9.0,
+    0.7,
+    50.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.036",
+   "pos": [
+    -6.35,
+    1.6,
+    50.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.037",
+   "pos": [
+    -11.65,
+    1.6,
+    50.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.038",
+   "pos": [
+    0.0,
+    0.7,
+    50.0
+   ],
+   "size": [
+    11.3,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.039",
+   "pos": [
+    -5.65,
+    1.6,
+    50.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.040",
+   "pos": [
+    5.65,
+    1.6,
+    50.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.041",
+   "pos": [
+    9.0,
+    0.7,
+    50.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.042",
+   "pos": [
+    11.65,
+    1.6,
+    50.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.043",
+   "pos": [
+    6.35,
+    1.6,
+    50.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.044",
+   "pos": [
+    -9.0,
+    0.7,
+    60.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.045",
+   "pos": [
+    -11.65,
+    1.6,
+    60.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.046",
+   "pos": [
+    -6.35,
+    1.6,
+    60.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.047",
+   "pos": [
+    0.0,
+    0.7,
+    60.0
+   ],
+   "size": [
+    11.3,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.048",
+   "pos": [
+    5.65,
+    1.6,
+    60.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.049",
+   "pos": [
+    -5.65,
+    1.6,
+    60.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.050",
+   "pos": [
+    9.0,
+    0.7,
+    60.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.051",
+   "pos": [
+    6.35,
+    1.6,
+    60.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.052",
+   "pos": [
+    11.65,
+    1.6,
+    60.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.053",
+   "pos": [
+    -9.0,
+    0.7,
+    70.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.054",
+   "pos": [
+    -6.35,
+    1.6,
+    70.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.055",
+   "pos": [
+    -11.65,
+    1.6,
+    70.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.056",
+   "pos": [
+    0.0,
+    0.7,
+    70.0
+   ],
+   "size": [
+    11.3,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.057",
+   "pos": [
+    -5.65,
+    1.6,
+    70.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.058",
+   "pos": [
+    5.65,
+    1.6,
+    70.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.059",
+   "pos": [
+    9.0,
+    0.7,
+    70.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.060",
+   "pos": [
+    11.65,
+    1.6,
+    70.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.061",
+   "pos": [
+    6.35,
+    1.6,
+    70.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.062",
+   "pos": [
+    -9.0,
+    0.7,
+    80.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.063",
+   "pos": [
+    -11.65,
+    1.6,
+    80.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.064",
+   "pos": [
+    -6.35,
+    1.6,
+    80.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.065",
+   "pos": [
+    0.0,
+    0.7,
+    80.0
+   ],
+   "size": [
+    11.3,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.066",
+   "pos": [
+    5.65,
+    1.6,
+    80.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.067",
+   "pos": [
+    -5.65,
+    1.6,
+    80.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.068",
+   "pos": [
+    9.0,
+    0.7,
+    80.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.069",
+   "pos": [
+    6.35,
+    1.6,
+    80.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.070",
+   "pos": [
+    11.65,
+    1.6,
+    80.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.071",
+   "pos": [
+    -9.0,
+    0.7,
+    90.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.072",
+   "pos": [
+    -6.35,
+    1.6,
+    90.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.073",
+   "pos": [
+    -11.65,
+    1.6,
+    90.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.074",
+   "pos": [
+    0.0,
+    0.7,
+    90.0
+   ],
+   "size": [
+    11.3,
+    0.06
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.075",
+   "pos": [
+    -5.65,
+    1.6,
+    90.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_colours",
+   "name": "UNITY_flag_colours.076",
+   "pos": [
+    5.65,
+    1.6,
+    90.0
+   ],
+   "size": [
+    2.4,
+    1.6
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "halyard",
+   "name": "UNITY_halyard.077",
+   "pos": [
+    9.0,
+    0.7,
+    90.0
+   ],
+   "size": [
+    5.300000000000001,
+    0.06
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.078",
+   "pos": [
+    11.65,
+    1.6,
+    90.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "what": "flag_side",
+   "name": "UNITY_flag_side.079",
+   "pos": [
+    6.35,
+    1.6,
+    90.0
+   ],
+   "size": [
+    1.6,
+    1.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}

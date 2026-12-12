@@ -1,0 +1,181 @@
+{
+ "label": "Z1_A14_hoister_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A14_hoister\\raw\\Z1_A14_hoister_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A14_hoister\\raw\\Z1_A14_hoister_cutout.png",
+ "seconds": 68,
+ "options": {
+  "height": 2.3,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 7999,
+  "size": [
+   0.791,
+   0.646,
+   2.301
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.35,
+   "p95_mm": 0.9,
+   "max_mm": 4.4
+  },
+  "pieces": 1,
+  "base_cut": 0.002,
+  "metal_share": 0.029
+ },
+ "analysis": {
+  "triangles": 1399784,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.693,
+   "sharpness": 0.0121,
+   "lean_deg": 0.2
+  },
+  "side": {
+   "share": 0.439,
+   "lean_deg": 0.3
+  },
+  "gap_deg": 0.2,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.03,
+   "mirror": 0.92,
+   "mirror_usual": 0.27,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.002,
+  "stands": true,
+  "size": [
+   0.3429,
+   0.2796,
+   0.9995
+  ],
+  "view": [
+   -17,
+   9
+  ],
+  "fit": {
+   "outline": 0.885,
+   "colour": 0.721
+  },
+  "colours": [
+   [
+    0.25,
+    [
+     10.7,
+     8.8,
+     -25.5
+    ],
+    [
+     20.4,
+     9.2,
+     -26.8
+    ]
+   ],
+   [
+    0.565,
+    [
+     6.8,
+     -0.3,
+     -4.4
+    ],
+    [
+     17.4,
+     2.1,
+     -0.3
+    ]
+   ],
+   [
+    0.027,
+    [
+     79.2,
+     2.8,
+     50.0
+    ],
+    [
+     27.9,
+     9.5,
+     -13.4
+    ]
+   ],
+   [
+    0.098,
+    [
+     72.7,
+     20.6,
+     35.4
+    ],
+    [
+     75.9,
+     11.4,
+     33.4
+    ]
+   ],
+   [
+    0.037,
+    [
+     78.1,
+     -0.1,
+     9.0
+    ],
+    [
+     84.8,
+     2.5,
+     12.8
+    ]
+   ],
+   [
+    0.022,
+    [
+     92.3,
+     -1.9,
+     8.4
+    ],
+    [
+     79.8,
+     3.0,
+     13.8
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A14_hoister\\Z1_A14_hoister_trellis\\Z1_A14_hoister_trellis_preview.jpg",
+  "textures/Z1_A14_hoister_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A14_hoister\\Z1_A14_hoister_trellis\\textures/Z1_A14_hoister_trellis_BaseColor.png",
+  "textures/Z1_A14_hoister_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A14_hoister\\Z1_A14_hoister_trellis\\textures/Z1_A14_hoister_trellis_Normal.png",
+  "textures/Z1_A14_hoister_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A14_hoister\\Z1_A14_hoister_trellis\\textures/Z1_A14_hoister_trellis_MetallicSmoothness.png",
+  "Z1_A14_hoister_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A14_hoister\\Z1_A14_hoister_trellis\\Z1_A14_hoister_trellis.fbx",
+  "Z1_A14_hoister_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A14_hoister\\Z1_A14_hoister_trellis\\Z1_A14_hoister_trellis.glb"
+ }
+}

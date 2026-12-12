@@ -1,0 +1,533 @@
+Reading prompt from stdin...
+OpenAI Codex v0.177.0
+--------
+workdir: C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+model: gpt-6-luna
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a26392-25e2-71c3-8ee1-27bd965fb331
+--------
+user
+You are making reference pictures for a 3D modeler: each picture will be turned into ONE 3D model by an image-to-3D tool. Use your image generation tool; do NOT write code. Generate exactly SIXTEEN images, each a square picture at whatever square size the built-in image tool returns (1024 px or larger is right; do NOT use any CLI or API fallback and do not ask about the size), and save each generated PNG into the current working directory under the exact name given below (Z1_A01_barracks_gate.png ... Z1_A16_drummer.png). Never resize, crop or convert a result.
+
+This prompt is complete: read no other file in the repository and change nothing else. Call the image tool at most twice per image (regenerate once only if a rule below is broken, and keep the better one). Make them in the order listed. After saving, reply with the sixteen paths and one short line each.
+
+## Attach to EVERY image, in this order
+
+- Image 1: ref1_style_sheet.jpg - the team's approved concept-art sheet. It sets the style.
+- Image 2: ref2_FDX_Z1_3_parade_from_above.png - the approved concept panel of this place: the parade ground of the guards' flag drill yard.
+- Image 3: ref3_FDX_Z1_4_forest_aisle.png - the approved concept panel of this place: the flagpole forest.
+- Image 4 (from the second picture on): Z1_A01_barracks_gate.png, the first finished picture of this set, so every picture of the set looks made by the same artist on the same day.
+
+Images 1 to 3 are scenes: take only their look (materials, colours, bevels, light, the people's outfits) from them, never their layout.
+
+## Every picture must be (the 3D tool fails otherwise)
+
+- ONE object only, the whole of it, centred, nothing cut off, an empty margin of about a tenth of the picture on every side.
+- Plain pure white background. No ground, no floor, no cast shadow, no contact shadow, no other objects, no scenery.
+- Three-quarter view: the front and one side both visible, seen from slightly above (about 15 degrees).
+- Soft, even, neutral studio light; no hard shadows across the object, no coloured light, no rim glow.
+- Big clean shapes with clear joints between parts; smooth faces without pores, pits, scratches, cracks or noise. Wood grain, stone texture, straw and fur only as soft painted colour variation and a few broad shallow grooves, never as fine relief.
+- No text, letters, numbers, logos, emblems, banners, flags, cloth hanging loose, ropes thinner than a finger, glass, water, fire, smoke, pawns or chess pieces.
+- People (pictures 13 to 16): one person alone, standing upright, the whole figure from head to feet, arms slightly away from the body so the arms, legs and body are clearly separated; chunky toy-like proportions (head about a fifth of the height), a simple friendly face with painted dot eyes and no fine facial detail; clothes as big smooth shapes with few folds; no weapon, flag or rope in the hands unless the item says so.
+
+STYLE (word for word the same for all sixteen): stylized PBR game prop in the bright, cute style of images 1 to 3 - chunky proportions, softly rounded bevelled edges, simple clear colours: pale cream stone blocks of slightly different brightness, warm honey-brown timber, a few dark iron fittings with round rivets, dark bronze-brown planed poles with gilt brass, golden straw, red guards' coats and tall black bearskin caps; clean and new, not dirty, not worn.
+
+## The sixteen objects (sizes are the real game sizes, width x height x depth)
+
+1. Z1_A01_barracks_gate.png - the barracks gate as one piece: a stretch of thick wall of large pale cream stone blocks with soft bevels, 14.2 m wide x 8.0 m high x 1.2 m deep, with a wide rectangular passage 12.0 m wide x 6.0 m high through it (empty, see-through to the white background); over the passage a massive lintel of big cream stone voussoir blocks with a raised keystone in the middle; the jambs of larger cream stone blocks; a row of chunky crenellation merlons along the top. No door leaves, no banner, no sign. Flat top between the merlons, flat back, flat cut sides.
+
+2. Z1_A02_arcade_pillar.png - one square stone arcade pillar, 0.6 m x 4.5 m high x 0.6 m: a shaft of large pale cream stone blocks with soft bevels, a simple wider square base block and a wider square capital block at the top; the top of the capital and the bottom of the base are cut flat.
+
+3. Z1_A03_arcade_doorway.png - one barracks doorway as a piece of wall: a short stretch of cream stone block wall 6.0 m wide x 4.0 m high x 0.6 m deep with a round-arched doorway 4.4 m wide x 2.8 m high in it, framed by bigger cream stone voussoirs and a keystone; inside the doorway plain dark shadow (a flat dark wall 0.3 m behind, no door leaves). Flat back, flat cut sides and top.
+
+4. Z1_A04_instructor_balcony.png - a small stone balcony hung on a wall: a cream stone slab 1.8 m out x 0.3 m thick x 2.6 m long resting on two big carved stone corbels underneath, a chunky cream stone balustrade 1.0 m high along its open front and two short ends; flat back (it sits against a wall). About 2.6 m wide x 1.8 m high x 1.8 m deep.
+
+5. Z1_A05_archery_butt.png - one round archery butt on its stand: a thick round straw target 1.8 m across and 0.3 m thick, its front face painted cream with red rings and a red centre, bound round its edge by a dark golden band, leaning back slightly on a sturdy honey-brown timber A-frame easel stand with two legs at the front and one prop behind. About 1.8 m wide x 2.2 m high x 1.0 m deep.
+
+6. Z1_A06_weapon_rack.png - one long timber weapon rack, 5.0 m long x 1.6 m high x 0.6 m deep: two honey-brown timber end frames with a chunky top rail and bottom rail with round notches, holding eight chunky wooden practice pikes standing upright side by side (each as thick as a wrist, blunt rounded tips with a dark iron cap), dark iron brackets with round rivets on the joints.
+
+7. Z1_A07_drum.png - one big military parade drum on its short stand: a drum 1.1 m across and 0.8 m high, the shell red with a broad gold rim band at top and bottom, cream drumheads, chunky zig-zag cords painted as broad shallow gold-cream stripes on the shell (no thin strings); standing on a low honey-brown timber stand with three short legs. About 1.1 m wide x 1.2 m high x 1.1 m deep.
+
+8. Z1_A08_mast_foot.png - the foot of one tall flagpole: the bottom 1.6 m of a smooth dark bronze-brown planed round pole 0.7 m thick, cut flat at the top, standing in a chunky square cream stone footing block 1.4 m x 0.5 m high x 1.4 m with bevelled edges, a broad dark iron collar ring with round rivets round the pole just above the stone, and a small dark iron cleat on the pole's side. About 1.4 m wide x 2.1 m high x 1.4 m deep.
+
+9. Z1_A09_mast_finial.png - the top of one tall flagpole: the top 0.8 m of a smooth dark bronze-brown round pole 0.7 m thick, cut flat at the bottom, with a broad gilt brass collar ring, and on top a polished gilt brass ball 0.5 m across, with a small dark iron pulley wheel fixed at the side just under the ball. About 0.8 m wide x 1.4 m high x 0.8 m deep.
+
+10. Z1_A10_halyard_block.png - one halyard pulley block for the foot of a flagpole: a chunky dark iron pulley block 0.3 m wide x 0.35 m high x 0.3 m, a thick honey-brown wooden sheave wheel visible in its open side, a heavy iron hook-plate at its back with round rivets (it bolts to the pole), no rope.
+
+11. Z1_A11_flag_chest.png - one wooden flag chest: a long chest 2.2 m long x 1.2 m high x 1.4 m deep of thick honey-brown planks with a slightly domed closed lid, broad dark iron bands and corner plates with round rivets, two chunky iron side handles, a small round gold plaque on its front (plain, no emblem).
+
+12. Z1_A12_locker_fence_bay.png - one 5.0 m bay of the flag-locker fence along the forest: a chunky square cream stone post 0.6 m x 2.2 m high x 0.6 m at the left end with a softly rounded cap, and three thick honey-brown timber rails (0.25 m thick) running 4.4 m to the right from it at 0.5 m, 1.2 m and 2.0 m height, their right ends cut flat and square (the next bay's post goes there); dark iron brackets where the rails meet the post. About 5.0 m wide x 2.2 m high x 0.6 m deep. Flat bottom.
+
+13. Z1_A13_recruit.png - one recruit marching: a young soldier in a plain tan drill uniform (tan tunic with a broad tan belt, tan trousers, dark brown boots), a small round tan forage cap, a small boxy brown pack on his back with two straps, arms at his sides, standing upright mid-step. 1.7 m tall.
+
+14. Z1_A14_hoister.png - one flag hoister of the guards: a guardsman in a dark navy-blue coat with gold buttons and a white belt, dark trousers, black boots, a tall black bearskin cap, standing with both hands held together in front of the chest at shoulder height as if gripping a rope (hands empty, no rope). 2.3 m tall to the top of the bearskin.
+
+15. Z1_A15_drill_instructor.png - the drill instructor: an officer in a dark navy-blue officer's coat with gold epaulettes, gold buttons and a red sash, white gloves, black boots, a black bicorne hat with a gold cockade; his right arm raised straight up holding a short thick wooden flag staff 0.8 m long (staff only, no cloth), his left arm out to the side holding another short staff (no cloth). 1.75 m tall, about 2.4 m to the top of the raised staff.
+
+16. Z1_A16_drummer.png - one drummer of the band: a guardsman in a bright red coat with gold buttons and a white cross-belt, dark navy trousers, black boots, a tall black bearskin cap, holding two chunky wooden drumsticks raised at chest height (no drum). 2.3 m tall to the top of the bearskin.
+
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+2026-12-11T05:27:34.702290Z  WARN codex_mcp_startup: MCP server unavailable server_name="unityMCP" reason="startup still pending; omitted from this turn"
+codex
+이미지 생성 스킬의 저장 절차만 확인한 뒤, 요청하신 순서와 파일명으로 16장을 생성하겠습니다. 저장 외에는 저장소 파일을 열거나 수정하지 않겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content -LiteralPath 'C:\\Users\\kerri\\.codex\\skills\\.system\\imagegen\\SKILL.md' -Raw" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 483ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural ??candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup ??product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup ??app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram ??diagrams/infographics with structured layout and text.
+- scientific-educational ??classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing ??campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual ??slide, chart, workflow, and data-heavy business visuals.
+- logo-brand ??logo/mark exploration, vector-friendly.
+- illustration-story ??comics, children?셲 book art, narrative scenes.
+- stylized-concept ??style-driven concept art, 3D/stylized renders.
+- historical-scene ??period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization ??translate/replace in-image text, preserve layout.
+- identity-preserve ??try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit ??remove/replace a specific element (including interior swaps).
+- lighting-weather ??time-of-day/season/atmosphere changes only.
+- background-extraction ??transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer ??apply reference style while changing subject/scene.
+- compositing ??multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render ??drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$refNames = @('"'ref1_style_sheet.jpg','ref2_FDX_Z1_3_parade_from_above.png','ref3_FDX_Z1_4_forest_aisle.png'); foreach ("'$refName in $refNames) { $refPath = Join-Path (Get-Location) $refName; if (Test-Path -LiteralPath $refPath) { (Resolve-Path -LiteralPath $refPath).Path } else { "MISSING: $refPath" } }' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 566ms:
+C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest\ref1_style_sheet.jpg
+C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest\ref2_FDX_Z1_3_parade_from_above.png
+C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest\ref3_FDX_Z1_4_forest_aisle.png
+
+codex
+참조 이미지 세 장은 지정된 폴더에서 확인했습니다. 첫 번째 생성물을 만든 뒤, 나머지 이미지에는 그 결과도 스타일 참조로 함께 넣겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-5dca34a4-ab07-4220-bc43-fcb329bb7e6a.png' -Destination (Join-Path (Get-Location) 'Z1_A01_barracks_gate.png')" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 520ms:
+codex
+첫 결과에는 부속 등불과 경비병이 들어가고 캔버스도 정사각형이 아니어서 규칙을 어겼습니다. 허용된 재생성을 한 번 사용해 정사각형 단일 게이트만 나오도록 다시 만들겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-6132e8f3-fb4d-471a-8b24-0090f9157beb.png' -Destination (Join-Path (Get-Location) 'Z1_A01_barracks_gate.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 468ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-2df3aa95-8bea-46a1-a4b3-83ab290ee37f.png' -Destination (Join-Path (Get-Location) 'Z1_A02_arcade_pillar.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 538ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-b5042e31-70ea-404e-9f0a-f1ab24c22072.png' -Destination (Join-Path (Get-Location) 'Z1_A03_arcade_doorway.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 450ms:
+codex
+A02는 단일 기둥으로 잘 나왔습니다. A03에는 요청에 없는 성벽 이빨 장식이 생겨 한 번 다시 생성한 뒤 계속하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-e3ea72d8-c2d6-4ed7-8dea-f2c7d2786a27.png' -Destination (Join-Path (Get-Location) 'Z1_A03_arcade_doorway.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 467ms:
+codex
+A03를 평평한 윗면의 아치형 문틀 벽으로 교체했습니다. 현재 A01–A03은 정사각형 이미지이며, 이제 발코니와 과녁을 이어서 만들고 있습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-8063f249-4fb4-4438-abc0-7b1c9cffa76e.png' -Destination (Join-Path (Get-Location) 'Z1_A04_instructor_balcony.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 421ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-76ac3052-e969-4cae-99a9-c6b5e5c7c21c.png' -Destination (Join-Path (Get-Location) 'Z1_A05_archery_butt.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 431ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-49c39df3-a8de-4436-be86-6f2756ea7eca.png' -Destination (Join-Path (Get-Location) 'Z1_A06_weapon_rack.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 460ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-2c30eb93-f478-4e61-a79f-db725b9b2fa2.png' -Destination (Join-Path (Get-Location) 'Z1_A07_drum.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 450ms:
+codex
+A04–A07을 저장했습니다. A06에는 연습용 파이크 8개가 들어갔고, A07은 넓은 페인트 지그재그 무늬의 드럼으로 만들었습니다. 다음은 깃대 부품 세 가지입니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-72c43dd8-3998-4a4a-b467-ff78348ecc12.png' -Destination (Join-Path (Get-Location) 'Z1_A08_mast_foot.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 541ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-117671db-c0f2-4839-b854-684a9574c902.png' -Destination (Join-Path (Get-Location) 'Z1_A09_mast_finial.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 455ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-0faa7657-305c-45dd-897c-dd70e05e0727.png' -Destination (Join-Path (Get-Location) 'Z1_A10_halyard_block.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 438ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-3c6c62fe-c158-4dbc-8152-c96b8ecaca38.png' -Destination (Join-Path (Get-Location) 'Z1_A11_flag_chest.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 651ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-10a1e76e-a416-4528-a3b0-2e044c3eb2a0.png' -Destination (Join-Path (Get-Location) 'Z1_A12_locker_fence_bay.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 435ms:
+codex
+A08–A12도 저장했습니다. 깃대 부품, 상자와 3단 난간 베이가 지정된 형태로 나왔습니다. 이제 인물 네 명을 한 명씩 분리된 전신 모델 참조로 생성합니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-b51ea51c-09d1-45b1-b1d1-bcece67df3b2.png' -Destination (Join-Path (Get-Location) 'Z1_A13_recruit.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 434ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-003d439d-f0b3-47f5-be87-c4f799364e62.png' -Destination (Join-Path (Get-Location) 'Z1_A14_hoister.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 753ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-17d6cb72-d35d-4b27-bb5e-04b1eb89e681.png' -Destination (Join-Path (Get-Location) 'Z1_A15_drill_instructor.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 823ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a26392-25e2-71c3-8ee1-27bd965fb331\\exec-b40e2dd0-9b25-4b44-b4c7-613f9c416a2a.png' -Destination (Join-Path (Get-Location) 'Z1_A16_drummer.png') -Force" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 454ms:
+codex
+A13–A16까지 전부 생성해 저장했습니다. 마지막으로 지정한 16개 이름이 현재 폴더에 모두 있는지만 확인하고, 경로와 짧은 설명을 정리하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$names = @('"'Z1_A01_barracks_gate.png','Z1_A02_arcade_pillar.png','Z1_A03_arcade_doorway.png','Z1_A04_instructor_balcony.png','Z1_A05_archery_butt.png','Z1_A06_weapon_rack.png','Z1_A07_drum.png','Z1_A08_mast_foot.png','Z1_A09_mast_finial.png','Z1_A10_halyard_block.png','Z1_A11_flag_chest.png','Z1_A12_locker_fence_bay.png','Z1_A13_recruit.png','Z1_A14_hoister.png','Z1_A15_drill_instructor.png','Z1_A16_drummer.png'); foreach ("'$name in $names) { $path = Join-Path (Get-Location) $name; if (Test-Path -LiteralPath $path) { $item = Get-Item -LiteralPath $path; "$name`t$($item.Length) bytes" } else { "MISSING`t$name" } }' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\FlagDrillYardAssets\Z1_parade_forest
+ succeeded in 653ms:
+Z1_A01_barracks_gate.png	1236647 bytes
+Z1_A02_arcade_pillar.png	1099876 bytes
+Z1_A03_arcade_doorway.png	1406135 bytes
+Z1_A04_instructor_balcony.png	1321817 bytes
+Z1_A05_archery_butt.png	1372085 bytes
+Z1_A06_weapon_rack.png	1328737 bytes
+Z1_A07_drum.png	1430013 bytes
+Z1_A08_mast_foot.png	1268447 bytes
+Z1_A09_mast_finial.png	1163595 bytes
+Z1_A10_halyard_block.png	1321160 bytes
+Z1_A11_flag_chest.png	1517246 bytes
+Z1_A12_locker_fence_bay.png	1255548 bytes
+Z1_A13_recruit.png	1188895 bytes
+Z1_A14_hoister.png	1274544 bytes
+Z1_A15_drill_instructor.png	1243967 bytes
+Z1_A16_drummer.png	1300016 bytes
+
+codex
+요청한 이름으로 PNG 16개를 저장했습니다.
+
+1. [Z1_A01_barracks_gate.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A01_barracks_gate.png) — 병영 석문
+2. [Z1_A02_arcade_pillar.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A02_arcade_pillar.png) — 아케이드 기둥
+3. [Z1_A03_arcade_doorway.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A03_arcade_doorway.png) — 아치형 출입구 벽
+4. [Z1_A04_instructor_balcony.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A04_instructor_balcony.png) — 교관 발코니
+5. [Z1_A05_archery_butt.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A05_archery_butt.png) — 양궁 과녁과 받침대
+6. [Z1_A06_weapon_rack.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A06_weapon_rack.png) — 연습용 파이크 8개가 꽂힌 거치대
+7. [Z1_A07_drum.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A07_drum.png) — 행진용 북과 받침대
+8. [Z1_A08_mast_foot.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A08_mast_foot.png) — 깃대 하단과 석재 받침
+9. [Z1_A09_mast_finial.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A09_mast_finial.png) — 깃대 상단 장식과 도르래
+10. [Z1_A10_halyard_block.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A10_halyard_block.png) — 깃대용 도르래 블록
+11. [Z1_A11_flag_chest.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A11_flag_chest.png) — 목재 깃발 상자
+12. [Z1_A12_locker_fence_bay.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A12_locker_fence_bay.png) — 3단 난간 울타리 구간
+13. [Z1_A13_recruit.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A13_recruit.png) — 행군 중인 신병
+14. [Z1_A14_hoister.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A14_hoister.png) — 깃발 올리는 근위병
+15. [Z1_A15_drill_instructor.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A15_drill_instructor.png) — 지휘봉 두 개를 든 교관
+16. [Z1_A16_drummer.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A16_drummer.png) — 북채를 든 근위대 드러머
+tokens used
+96,710
+요청한 이름으로 PNG 16개를 저장했습니다.
+
+1. [Z1_A01_barracks_gate.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A01_barracks_gate.png) — 병영 석문
+2. [Z1_A02_arcade_pillar.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A02_arcade_pillar.png) — 아케이드 기둥
+3. [Z1_A03_arcade_doorway.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A03_arcade_doorway.png) — 아치형 출입구 벽
+4. [Z1_A04_instructor_balcony.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A04_instructor_balcony.png) — 교관 발코니
+5. [Z1_A05_archery_butt.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A05_archery_butt.png) — 양궁 과녁과 받침대
+6. [Z1_A06_weapon_rack.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A06_weapon_rack.png) — 연습용 파이크 8개가 꽂힌 거치대
+7. [Z1_A07_drum.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A07_drum.png) — 행진용 북과 받침대
+8. [Z1_A08_mast_foot.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A08_mast_foot.png) — 깃대 하단과 석재 받침
+9. [Z1_A09_mast_finial.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A09_mast_finial.png) — 깃대 상단 장식과 도르래
+10. [Z1_A10_halyard_block.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A10_halyard_block.png) — 깃대용 도르래 블록
+11. [Z1_A11_flag_chest.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A11_flag_chest.png) — 목재 깃발 상자
+12. [Z1_A12_locker_fence_bay.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A12_locker_fence_bay.png) — 3단 난간 울타리 구간
+13. [Z1_A13_recruit.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A13_recruit.png) — 행군 중인 신병
+14. [Z1_A14_hoister.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A14_hoister.png) — 깃발 올리는 근위병
+15. [Z1_A15_drill_instructor.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A15_drill_instructor.png) — 지휘봉 두 개를 든 교관
+16. [Z1_A16_drummer.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z1_parade_forest/Z1_A16_drummer.png) — 북채를 든 근위대 드러머

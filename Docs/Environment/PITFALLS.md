@@ -664,3 +664,9 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 60장 안정장치(`FastSnapshotGuard`)를 처음엔 '한 사람이라도 Steam 대기열이 차면' · '절반 이상이 받은 비율 90 % 밑이면'으로 짰다. 따로 띄운 검토에서 둘 다 물리 담당 집 회선을 제때 못 본다는 것이 나왔다 — 판 전의 낮은 받은 비율이 판 시작 1초 만에 30장으로 내리고 같은 값이 기다림을 계속 늘릴 수 있었다.
 - **까닭:** ① Steam 네트워킹(GameNetworkingSockets)은 연결마다 보내는 속도를 `SendRateMin` = `SendRateMax` 기본 256 KB/초로 고정한다(소스 `DEFINE_CONNECTON_DEFAULT_CONFIGVAL( int32, SendRateMin, 256*1024, … )`, 설명에 회선 추정은 '언젠가'). 이 프로젝트는 그 값을 정하지 않는다. `m_cbPendingUnreliable` · `m_usecQueueTime`은 이 고정 속도에 견준 것이라, 4 대 4 한 사람 약 50 KB/초로는 집 회선이 차도 거의 안 오르고 넘친 것은 공유기에서 기다리거나 버려진다. ② `m_flConnectionQualityRemote`는 상대 Steam이 보낸 마지막 보고의 `1 − 잃은 몫 − 순서 바뀐 몫`이다 — 보고는 약 20초(늦어도 30초)마다 오고(`k_usecLinkStatsInstantaneousReportInterval` 20 s · `…MaxInterval` 30 s) 그 보고는 지난 약 5초(`k_usecSteamDatagramLinkStatsDefaultInterval`) 것이다. 보고가 오기 전엔 −1. 순서가 바뀐 패킷도 못 받은 몫에 들어가고 패킷 수가 적은 보고도 그대로 온다. ③ `m_nPing`은 오가는 패킷으로 늘 잰다 — 업로드가 차서 공유기에 쌓이면 바로 오른다.
 - **이렇게 한다:** 물리 담당 회선이 붐비는지는 절반 이상의 핑 오름을 주된 신호로 본다. 받은 비율은 판의 첫 읽기 · 전환 뒤 5.5초가 지나 **바뀐** 값(새 보고)만, 대기열은 보조로만(절반 이상) 쓴다. 음수 · 0은 Steam이 아직 모르는 값이라 나쁨으로 세지 않는다. 보내기 속도를 직접 정하게 되면(`k_ESteamNetworkingConfig_SendRateMin/Max`) 대기열이 회선을 보게 되니 이 칸과 안정장치를 다시 본다.
+
+## 139. 장치가 자기 아래 렌더러를 켜고 끄면 '덮기(렌더러 끔)'는 다음 프레임에 풀린다 — 메시를 비워야 한다 (R1088, 12-12, 깃발 연무뜰)
+
+- **증상:** 모델 입히기(`FlagDrillYardDressing`)로 훈련병 회색 원통을 덮었는데(렌더러 끔), Play에서 모델 몸통 자리에 원통이 그대로 보여 훈련병이 '원통 + 모자 · 배낭'처럼 됨(사용자 화면).
+- **까닭:** 훈련 블록(`DrillBlock.PosePicture`)이 연병장 끝 밖에서 블록을 숨기려고 매 `LateUpdate`마다 자기 아래 모든 `Renderer.enabled`를 다시 정함 — 꺼 둔 회색 상자도 다시 켜짐.
+- **이렇게 한다:** 렌더러를 직접 켜고 끄는 장치(그림을 보였다 숨기는 무버) 아래의 회색 상자는 `covers`가 아니라 `blank`(MeshFilter의 메시를 비움)로 덮는다. 새 구간에 모델을 입힐 때 무버 코드에서 `.enabled =`를 먼저 찾아본다.

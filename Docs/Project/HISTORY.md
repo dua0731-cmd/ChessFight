@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-12 R1088 · 1-3 깃발 연무뜰: 로컬 3D(TRELLIS) 13개 + Blender, 사람 10명 리깅, `FlagDrillYardDressing`으로 Play에서 회색 상자 위에 모델 입힘, 시트 돌벽 `FDY_Wall`, `Run-FlagDrillYard.ps1 -Dressed`(사진 · 남은 상자 점검). seoungtest, 커밋 안 함, 고친 뒤 사용자 확인 전.
 - 2026-12-11 R1082 · 2-2 왕실 시계탑 회색 상자를 설계 v0.2('탑을 넘어간다')로 다시 지음(seoungtest, 커밋 안 함, 사용자 Unity 확인 전, 프로토콜 그대로): `Mid_2-2_RoyalClockTower` — 진자 구덩이 → 세 꺾음 계단 → 감는 드럼 → 기름칠 사다리 → 종틀 들보('댕'에 매달려 버팀) → 덧살 창 → 정오 종 망치(씨앗 · 3바이트) → 문자판 분침 → 윗궁 다리, 출구 (0, 8, 74). 새 `RoyalClockTowerMovers.cs` · `RoyalClockTowerHammers.cs` · `RoyalClockTowerBuilder.Devices.cs`, 점검 다시 씀. 사본 Unity 편집 89 · Play 24 통과, 손계산 약 158초.
 - 2026-12-11 R1081 · 1-3 깃발 연무뜰 ⑥ 사열대 통로 14 m · 칼 아치 ±3 m(컨셉 시트 FD_C3 v2 기준), 사본 Unity 편집 · Play 통과.
 - 2026-12-10 R1079 · 2-5 왕궁 주방: 접시 연쇄 — 맨 위 줄 접시가 떨어져 굴러가 아래 줄을 차례로 쳐내 같은 자리 틈이 1.5초씩 이어 열림, 굴러가는 접시는 넘어뜨림. 사본 Unity 편집 62 · Play 22개 통과.

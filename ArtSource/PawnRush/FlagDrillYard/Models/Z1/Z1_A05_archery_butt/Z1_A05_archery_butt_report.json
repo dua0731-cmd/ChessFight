@@ -1,0 +1,23 @@
+{
+  "asset": "Z1_A05_archery_butt",
+  "made_by": "Models/Z1/_build/build_z1.py (Blender, no AI 3D; user 12-12)",
+  "triangles": 1148,
+  "size_xyz_m": [
+    1.8,
+    0.875,
+    2.215
+  ],
+  "target_size_m": [
+    1.8,
+    1.0,
+    2.2
+  ],
+  "min_z": -0.0148,
+  "textures": [
+    "textures/fdy_z1_gold.png",
+    "textures/fdy_z1_target.png",
+    "textures/fdy_z1_iron.png",
+    "textures/fdy_z1_wood.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

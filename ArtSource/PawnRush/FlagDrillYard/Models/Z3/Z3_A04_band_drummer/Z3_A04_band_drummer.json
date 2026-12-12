@@ -1,0 +1,100 @@
+{
+ "made": "trellis",
+ "source": "3d_out/flagyard/Z3_A04_band_drummer/Z3_A04_band_drummer_trellis (12-12 10:46)",
+ "fit": "height",
+ "turn": 0,
+ "note": "front already at -Y; the drum sticks out 0.93 m deep in front; also used by Z1 (drum stand drummers)",
+ "rig": {
+  "clips": "drummer",
+  "joints": {
+   "pelvis": [
+    0,
+    0,
+    0.31
+   ],
+   "waist": [
+    0,
+    0,
+    0.42
+   ],
+   "chest": [
+    0,
+    0,
+    0.51
+   ],
+   "neck": [
+    0,
+    0,
+    0.6
+   ],
+   "head": [
+    0,
+    0,
+    0.62
+   ],
+   "clavicle": [
+    0.04,
+    0,
+    0.58
+   ],
+   "shoulder": [
+    0.15,
+    0,
+    0.59
+   ],
+   "elbow": [
+    0.18,
+    0.0,
+    0.5
+   ],
+   "wrist": [
+    0.13,
+    -0.1,
+    0.45
+   ],
+   "hand_tip": [
+    0.1,
+    -0.15,
+    0.43
+   ],
+   "hip": [
+    0.07,
+    0,
+    0.3
+   ],
+   "knee": [
+    0.07,
+    0,
+    0.16
+   ],
+   "ankle": [
+    0.07,
+    0,
+    0.05
+   ],
+   "toe": [
+    0.07,
+    -0.1,
+    0.02
+   ]
+  },
+  "regions": [
+   {
+    "box": [
+     -0.3,
+     0.3,
+     -0.6,
+     -0.09,
+     0.1,
+     0.435
+    ],
+    "bone": "hips"
+   }
+  ],
+  "radius": {
+   "hand": 0.06,
+   "forearm": 0.055,
+   "upper_arm": 0.05
+  }
+ }
+}

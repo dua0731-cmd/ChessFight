@@ -1,0 +1,187 @@
+{
+ "asset": "Z1_A13_recruit",
+ "height_m": 1.701,
+ "clip_set": "recruit",
+ "fps": 30,
+ "clips": [
+  {
+   "name": "march",
+   "seconds": 0.8,
+   "frames": 25,
+   "loop": true
+  },
+  {
+   "name": "about_turn",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": false
+  }
+ ],
+ "bones": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "shoulder.L",
+  "upper_arm.L",
+  "forearm.L",
+  "hand.L",
+  "thigh.L",
+  "shin.L",
+  "foot.L",
+  "prop",
+  "shoulder.R",
+  "upper_arm.R",
+  "forearm.R",
+  "hand.R",
+  "thigh.R",
+  "shin.R",
+  "foot.R"
+ ],
+ "joints_m": {
+  "root": [
+   -0.001,
+   0.0,
+   -0.001
+  ],
+  "root_tip": [
+   -0.001,
+   0.17,
+   -0.001
+  ],
+  "pelvis": [
+   -0.001,
+   0.034,
+   0.527
+  ],
+  "waist": [
+   -0.001,
+   0.034,
+   0.646
+  ],
+  "chest": [
+   -0.001,
+   0.034,
+   0.782
+  ],
+  "neck": [
+   -0.001,
+   0.034,
+   0.952
+  ],
+  "head": [
+   -0.001,
+   0.034,
+   0.986
+  ],
+  "head_top": [
+   -0.001,
+   0.0,
+   1.701
+  ],
+  "clavicle.L": [
+   0.067,
+   0.034,
+   0.901
+  ],
+  "shoulder.L": [
+   0.255,
+   0.017,
+   0.901
+  ],
+  "elbow.L": [
+   0.306,
+   -0.085,
+   0.748
+  ],
+  "wrist.L": [
+   0.306,
+   -0.17,
+   0.629
+  ],
+  "hand_tip.L": [
+   0.306,
+   -0.204,
+   0.544
+  ],
+  "hip.L": [
+   0.118,
+   0.051,
+   0.493
+  ],
+  "knee.L": [
+   0.118,
+   0.204,
+   0.254
+  ],
+  "ankle.L": [
+   0.101,
+   0.34,
+   0.101
+  ],
+  "toe.L": [
+   0.101,
+   0.238,
+   0.016
+  ],
+  "prop": [
+   -0.001,
+   -0.255,
+   0.68
+  ],
+  "prop_tip": [
+   -0.001,
+   -0.255,
+   0.816
+  ],
+  "shoulder.R": [
+   -0.256,
+   0.017,
+   0.901
+  ],
+  "elbow.R": [
+   -0.324,
+   0.085,
+   0.748
+  ],
+  "wrist.R": [
+   -0.324,
+   0.153,
+   0.629
+  ],
+  "hand_tip.R": [
+   -0.324,
+   0.17,
+   0.561
+  ],
+  "hip.R": [
+   -0.12,
+   0.0,
+   0.493
+  ],
+  "knee.R": [
+   -0.12,
+   -0.119,
+   0.271
+  ],
+  "ankle.R": [
+   -0.12,
+   -0.272,
+   0.101
+  ],
+  "toe.R": [
+   -0.12,
+   -0.459,
+   0.101
+  ],
+  "clavicle.R": [
+   -0.069,
+   0.034,
+   0.901
+  ]
+ },
+ "made_by": "ArtSource/PawnRush/FlagDrillYard/Rig/fdy_rig.py",
+ "unity": "not yet seen in Unity"
+}

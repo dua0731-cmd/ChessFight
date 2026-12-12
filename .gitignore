@@ -122,3 +122,22 @@ __pycache__/
 /Assets/_Recovery.meta
 /Assets/_PiecePreview/
 /Assets/_PiecePreview.meta
+
+# Local 3D kit raw output (60-90 MB a model); copy only finished FBX and textures into the project (R1072 kit)
+3d_out/
+
+# R1088 (12-12): flag drill yard art source - only what the game needs and what rebuilds it is in git (user: "LFS 파일 실제
+# 게임에서 안쓰는 건 정리 ... 최대한 gb를 안쓰게"). The game's copies are Assets/Resources/FlagDrillYard/Models; these stay
+# on the PC that made them: local 3D kit output (glb, trellis fbx and 2048 textures), Blender exports (the make_*.py
+# scripts rebuild them), rejected 3D candidates, rendered previews and the concept art PNGs (their JPG sheets and notes stay).
+ArtSource/PawnRush/FlagDrillYard/Models/**/*.glb
+ArtSource/PawnRush/FlagDrillYard/Models/**/*.fbx
+ArtSource/PawnRush/FlagDrillYard/Models/**/*.png
+!ArtSource/PawnRush/FlagDrillYard/Models/Z1/_build/textures/*.png
+ArtSource/PawnRush/FlagDrillYard/Models/*/_candidates/
+ArtSource/PawnRush/FlagDrillYard/Models/**/raw/
+ArtSource/PawnRush/FlagDrillYard/Rules/**/*.png
+!ArtSource/PawnRush/FlagDrillYard/Rules/Z2/textures/*.png
+ArtSource/PawnRush/FlagDrillYard/**/__pycache__/
+Docs/PawnRush/ConceptArt/FlagDrillYardExact/**/*.png
+Docs/PawnRush/ConceptArt/FlagDrillYardAssets/**/*.png

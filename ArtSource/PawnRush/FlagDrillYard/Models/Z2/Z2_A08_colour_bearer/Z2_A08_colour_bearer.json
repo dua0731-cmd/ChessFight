@@ -1,0 +1,114 @@
+{
+ "made": "trellis",
+ "source": "3d_out/flagyard/Z2_A08_colour_bearer/Z2_A08_colour_bearer_trellis (12-12 10:14)",
+ "fit": "height",
+ "turn": 0,
+ "note": "front already at -Y; 3.8 m with the pole. The pole is held at the front centre (C# hangs the colour at own x +0.3) and comes out bronze, not the picture's gold",
+ "rig": {
+  "clips": "bearer",
+  "joints": {
+   "pelvis": [
+    0,
+    0,
+    0.155
+   ],
+   "waist": [
+    0,
+    0,
+    0.215
+   ],
+   "chest": [
+    0,
+    0,
+    0.29
+   ],
+   "neck": [
+    0,
+    0,
+    0.405
+   ],
+   "head": [
+    0,
+    0,
+    0.42
+   ],
+   "head_top": [
+    0,
+    0,
+    0.62
+   ],
+   "clavicle": [
+    0.02,
+    0,
+    0.385
+   ],
+   "shoulder": [
+    0.075,
+    0,
+    0.39
+   ],
+   "elbow": [
+    0.09,
+    -0.02,
+    0.32
+   ],
+   "wrist": [
+    0.03,
+    -0.09,
+    0.32
+   ],
+   "hand_tip": [
+    0.01,
+    -0.11,
+    0.31
+   ],
+   "hip": [
+    0.055,
+    0,
+    0.15
+   ],
+   "knee": [
+    0.058,
+    0,
+    0.09
+   ],
+   "ankle": [
+    0.06,
+    0.0,
+    0.03
+   ],
+   "toe": [
+    0.06,
+    -0.08,
+    0.01
+   ]
+  },
+  "radius": {
+   "hips": 0.0671,
+   "spine": 0.0671,
+   "chest": 0.0732,
+   "neck": 0.0366,
+   "head": 0.0854,
+   "shoulder": 0.0305,
+   "upper_arm": 0.0274,
+   "forearm": 0.0305,
+   "hand": 0.0366,
+   "thigh": 0.0305,
+   "shin": 0.0274,
+   "foot": 0.0305
+  },
+  "regions": [
+   {
+    "box": [
+     -0.035,
+     0.04,
+     -0.14,
+     -0.08,
+     0.0,
+     1.0
+    ],
+    "bone": "chest"
+   }
+  ]
+ }
+}

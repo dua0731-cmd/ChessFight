@@ -1,0 +1,111 @@
+{
+ "made": "trellis",
+ "source": "3d_out/flagyard/Z3_A02_sabre_officer/Z3_A02_sabre_officer_trellis (12-12 10:27)",
+ "fit": "height",
+ "turn": 0,
+ "note": "front already at -Y; fists at about 1.05 m while the C# sabre pivot (HandY) is 1.3 m",
+ "rig": {
+  "clips": "officer",
+  "joints": {
+   "pelvis": [
+    0,
+    0,
+    0.31
+   ],
+   "waist": [
+    0,
+    0,
+    0.42
+   ],
+   "chest": [
+    0,
+    0,
+    0.51
+   ],
+   "neck": [
+    0,
+    0,
+    0.6
+   ],
+   "head": [
+    0,
+    0,
+    0.63
+   ],
+   "clavicle": [
+    0.04,
+    0,
+    0.58
+   ],
+   "shoulder": [
+    0.14,
+    0,
+    0.59
+   ],
+   "elbow": [
+    0.17,
+    0.01,
+    0.49
+   ],
+   "wrist": [
+    0.15,
+    -0.11,
+    0.46
+   ],
+   "hand_tip": [
+    0.13,
+    -0.17,
+    0.46
+   ],
+   "hip": [
+    0.07,
+    0,
+    0.3
+   ],
+   "knee": [
+    0.07,
+    0,
+    0.16
+   ],
+   "ankle": [
+    0.07,
+    0,
+    0.05
+   ],
+   "toe": [
+    0.07,
+    -0.1,
+    0.02
+   ]
+  },
+  "radius": {
+   "hand": 0.065,
+   "forearm": 0.055,
+   "upper_arm": 0.05
+  },
+  "regions": [
+   {
+    "box": [
+     -0.2,
+     0.2,
+     -0.25,
+     0.25,
+     0.3,
+     0.425
+    ],
+    "bone": "spine"
+   },
+   {
+    "box": [
+     -0.12,
+     0.12,
+     -0.105,
+     0.25,
+     0.425,
+     0.5
+    ],
+    "bone": "chest"
+   }
+  ]
+ }
+}

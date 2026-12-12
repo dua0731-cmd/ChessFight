@@ -1,0 +1,87 @@
+{
+ "made_by": "3d",
+ "source": "3d_out/flagyard/Z1_A14_hoister/Z1_A14_hoister_trellis (TRELLIS.2, 12-12 10:19)",
+ "fit": "height",
+ "turn": 0.0,
+ "note": "front = the picture's front; 2.30 m to the bearskin top, the rules scale it to the stand-in height. Zone 2 borrows this model from this path.",
+ "rig": {
+  "clips": "hoister",
+  "joints": {
+   "pelvis": [
+    0,
+    0,
+    0.3
+   ],
+   "waist": [
+    0,
+    0,
+    0.38
+   ],
+   "chest": [
+    0,
+    0,
+    0.47
+   ],
+   "neck": [
+    0,
+    0,
+    0.61
+   ],
+   "head": [
+    0,
+    0,
+    0.63
+   ],
+   "clavicle": [
+    0.04,
+    0,
+    0.59
+   ],
+   "shoulder": [
+    0.13,
+    0,
+    0.59
+   ],
+   "elbow": [
+    0.16,
+    -0.03,
+    0.5
+   ],
+   "wrist": [
+    0.07,
+    -0.1,
+    0.54
+   ],
+   "hand_tip": [
+    0.03,
+    -0.13,
+    0.55
+   ],
+   "hip": [
+    0.06,
+    0,
+    0.29
+   ],
+   "knee": [
+    0.06,
+    0,
+    0.15
+   ],
+   "ankle": [
+    0.06,
+    0,
+    0.045
+   ],
+   "toe": [
+    0.06,
+    -0.08,
+    0.01
+   ]
+  },
+  "radius": {
+   "hand": 0.06,
+   "forearm": 0.05,
+   "upper_arm": 0.045
+  }
+ }
+}

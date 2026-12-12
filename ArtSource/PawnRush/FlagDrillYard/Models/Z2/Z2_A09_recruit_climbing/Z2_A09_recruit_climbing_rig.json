@@ -1,0 +1,187 @@
+{
+ "asset": "Z2_A09_recruit_climbing",
+ "height_m": 1.7,
+ "clip_set": "climber",
+ "fps": 30,
+ "clips": [
+  {
+   "name": "climb",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  },
+  {
+   "name": "grip",
+   "seconds": 0.8,
+   "frames": 25,
+   "loop": true
+  }
+ ],
+ "bones": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "shoulder.L",
+  "upper_arm.L",
+  "forearm.L",
+  "hand.L",
+  "thigh.L",
+  "shin.L",
+  "foot.L",
+  "prop",
+  "shoulder.R",
+  "upper_arm.R",
+  "forearm.R",
+  "hand.R",
+  "thigh.R",
+  "shin.R",
+  "foot.R"
+ ],
+ "joints_m": {
+  "root": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "root_tip": [
+   0.0,
+   0.17,
+   0.0
+  ],
+  "pelvis": [
+   0.0,
+   0.0,
+   0.51
+  ],
+  "waist": [
+   0.0,
+   0.0,
+   0.68
+  ],
+  "chest": [
+   0.0,
+   0.0,
+   0.85
+  ],
+  "neck": [
+   0.0,
+   0.0,
+   1.088
+  ],
+  "head": [
+   0.0,
+   0.0,
+   1.139
+  ],
+  "head_top": [
+   0.0,
+   0.0,
+   1.7
+  ],
+  "clavicle.L": [
+   0.068,
+   0.0,
+   1.02
+  ],
+  "shoulder.L": [
+   0.187,
+   0.0,
+   1.054
+  ],
+  "elbow.L": [
+   0.34,
+   0.0,
+   0.935
+  ],
+  "wrist.L": [
+   0.408,
+   0.0,
+   1.173
+  ],
+  "hand_tip.L": [
+   0.425,
+   0.0,
+   1.36
+  ],
+  "hip.L": [
+   0.102,
+   0.0,
+   0.51
+  ],
+  "knee.L": [
+   0.102,
+   0.17,
+   0.289
+  ],
+  "ankle.L": [
+   0.102,
+   0.17,
+   0.085
+  ],
+  "toe.L": [
+   0.102,
+   0.0,
+   0.017
+  ],
+  "prop": [
+   0.0,
+   -0.255,
+   0.68
+  ],
+  "prop_tip": [
+   0.0,
+   -0.255,
+   0.816
+  ],
+  "hip.R": [
+   -0.119,
+   0.0,
+   0.51
+  ],
+  "knee.R": [
+   -0.17,
+   -0.34,
+   0.476
+  ],
+  "ankle.R": [
+   -0.17,
+   -0.289,
+   0.306
+  ],
+  "toe.R": [
+   -0.17,
+   -0.408,
+   0.272
+  ],
+  "clavicle.R": [
+   -0.068,
+   0.0,
+   1.02
+  ],
+  "shoulder.R": [
+   -0.187,
+   0.0,
+   1.054
+  ],
+  "elbow.R": [
+   -0.34,
+   0.0,
+   0.935
+  ],
+  "wrist.R": [
+   -0.408,
+   0.0,
+   1.173
+  ],
+  "hand_tip.R": [
+   -0.425,
+   0.0,
+   1.36
+  ]
+ },
+ "made_by": "ArtSource/PawnRush/FlagDrillYard/Rig/fdy_rig.py",
+ "unity": "not yet seen in Unity"
+}

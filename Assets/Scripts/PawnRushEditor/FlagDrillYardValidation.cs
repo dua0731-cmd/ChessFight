@@ -52,6 +52,18 @@ namespace ChessFight.PawnRush.Editor
         [MenuItem("ChessFight/Pawn Rush/Validate/Flag Drill Yard (Edit)", false, 213)]
         public static void RunMenu() => RunBatch();
 
+        // 12-12: the same checks with the models laid over the grey box (FlagDrillYardDressing, normally Play only), the
+        // pictures named dressed_*.png. The models stand still in Edit mode: each person in one pose of its clip.
+        [MenuItem("ChessFight/Pawn Rush/Validate/Flag Drill Yard (Edit, dressed)", false, 215)]
+        public static void RunDressedBatch()
+        {
+            dressed = true;
+            try { RunBatch(); }
+            finally { dressed = false; }
+        }
+
+        static bool dressed;
+
         public static void RunBatch()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -95,6 +107,11 @@ namespace ChessFight.PawnRush.Editor
             B.Build(yard);
             frame = go.transform;
             var content = frame.Find(FlagDrillYardSection.ContentName);
+            if (dressed)
+            {
+                Log("Dressed: the models laid over the grey box (FlagDrillYardDressing), as in Play.");
+                content.gameObject.AddComponent<FlagDrillYardDressing>().DressNow();
+            }
             Physics.SyncTransforms();
 
             Log("");
@@ -234,8 +251,87 @@ namespace ChessFight.PawnRush.Editor
             Log("      seed 1's honour arches (row 1 .. 6): " + answer + " (SeededRandom; the plan's example came from Python's random)");
 
             Pictures(arches);
+            if (dressed) Leftovers(content);
             Object.DestroyImmediate(go);
         }
+
+        // 12-12, the user: "모델링으로 교체 된 부분 게임 코드가 만든 상자 아직 남아 있는지 점검" - every grey-box piece still
+        // drawn (renderer on, mesh kept, not part of a model) that lies mostly inside a placed model's bounds: a box the model
+        // was meant to replace and that still shows through it (or fights its faces). Floors walked on (CourseFloor) and the
+        // sheet-wall boxes are left out: they are meant to stay. Bounds are world boxes (a turned piece is judged by its
+        // enclosing box), so a hit is a place to look at, listed by model and piece with how much of the piece is inside.
+        static void Leftovers(Transform content)
+        {
+            Log("");
+            Log("== Leftover grey boxes under the models (dressed)");
+            var models = new List<(string name, Bounds b)>();
+            var inModel = new HashSet<Renderer>();
+            foreach (var t in content.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.EndsWith(" (model)", StringComparison.Ordinal)) continue;
+                bool any = false;
+                var b = new Bounds();
+                foreach (var r in t.GetComponentsInChildren<Renderer>(true))
+                {
+                    inModel.Add(r);
+                    if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+                }
+                if (any) models.Add((t.name.Replace(" (model)", ""), b));
+            }
+            var found = new SortedDictionary<string, (int n, float worst, string where)>(StringComparer.Ordinal);
+            int pieces = 0;
+            foreach (var r in content.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (inModel.Contains(r) || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!r.TryGetComponent<MeshFilter>(out var f) || f.sharedMesh == null) continue;
+                if (r.GetComponent<CourseFloor>() != null) continue;
+                if (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("FDY_Wall", StringComparison.Ordinal)) continue;
+                pieces++;
+                var pb = r.bounds;
+                Vector3 ps = Vector3.Max(pb.size, Vector3.one * .05f);
+                float pv = ps.x * ps.y * ps.z;
+                foreach (var (name, mb) in models)
+                {
+                    if (!mb.Intersects(pb)) continue;
+                    Vector3 lo = Vector3.Max(mb.min, pb.center - ps * .5f), hi = Vector3.Min(mb.max, pb.center + ps * .5f);
+                    Vector3 d = Vector3.Max(hi - lo, Vector3.zero);
+                    float inside = d.x * d.y * d.z / pv;
+                    string face = inside < .6f ? SharedFace(mb, pb) : null;
+                    if (inside < .6f && face == null) continue;
+                    string key = name + "  <-  " + Strip(r.name) + (face != null ? "  [face " + face + " within " + F(Near) + " m: z-fighting]" : "");
+                    found.TryGetValue(key, out var e);
+                    found[key] = (e.n + 1, Mathf.Max(e.worst, inside), e.where ?? Vs(frame.InverseTransformPoint(pb.center)));
+                    break;
+                }
+            }
+            foreach (var kv in found)
+                Log("      " + kv.Key + ": " + kv.Value.n + " piece(s), up to " + Mathf.RoundToInt(kv.Value.worst * 100f) + "% inside, e.g. at " + kv.Value.where);
+            Log("      " + models.Count + " models, " + pieces + " grey-box pieces still drawn looked at");
+            Check("D1 no grey box left inside a model", found.Count == 0, found.Count + " model / piece pairs (listed above)");
+        }
+
+        const float Near = .08f;
+
+        // The side ("+x", "-y", ...) where the piece's face lies within Near of the model's face on the same side while
+        // the two overlap over at least half the piece's face: the store block under the store house's walls (12-12).
+        static string SharedFace(Bounds m, Bounds p)
+        {
+            for (int a = 0; a < 3; a++)
+            {
+                int u = (a + 1) % 3, v = (a + 2) % 3;
+                float ou = Mathf.Min(m.max[u], p.max[u]) - Mathf.Max(m.min[u], p.min[u]);
+                float ov = Mathf.Min(m.max[v], p.max[v]) - Mathf.Max(m.min[v], p.min[v]);
+                float pu = Mathf.Max(p.size[u], .05f), pv = Mathf.Max(p.size[v], .05f);
+                if (ou <= 0f || ov <= 0f || ou * ov < .5f * pu * pv) continue;
+                string axis = a == 0 ? "x" : a == 1 ? "y" : "z";
+                if (Mathf.Abs(m.max[a] - p.max[a]) < Near && p.size[a] > .05f) return "+" + axis;
+                if (Mathf.Abs(m.min[a] - p.min[a]) < Near && p.size[a] > .05f) return "-" + axis;
+            }
+            return null;
+        }
+
+        // "FDY recruit 12 body" -> "FDY recruit # body": numbers out, so the same piece of many copies groups together.
+        static string Strip(string name) => System.Text.RegularExpressions.Regex.Replace(name, @"\d+", "#");
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
@@ -370,6 +466,7 @@ namespace ChessFight.PawnRush.Editor
                 picture = new Texture2D(width, height, TextureFormat.RGB24, false);
                 picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
                 picture.Apply();
+                if (dressed) name = "dressed_" + name;
                 File.WriteAllBytes(Path.Combine(Folder, name + ".png"), picture.EncodeToPNG());
                 Log("      picture " + name + ".png (clock " + F(time) + " s)");
             }

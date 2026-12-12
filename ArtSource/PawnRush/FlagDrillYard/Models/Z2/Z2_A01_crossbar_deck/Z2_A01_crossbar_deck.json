@@ -1,0 +1,8 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A01_crossbar_deck.py",
+ "source": "Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z2_tower_gallery_bridge/Z2_A01_crossbar_deck.png",
+ "fit": "none",
+ "turn": 0.0,
+ "note": "made at its real size: 4 x 0.4 x 4 deck, origin at the deck bottom on the mast line (stands at y 10.1, top 10.5); iron band 5 cm proud, bearers 0.2 under the collider"
+}

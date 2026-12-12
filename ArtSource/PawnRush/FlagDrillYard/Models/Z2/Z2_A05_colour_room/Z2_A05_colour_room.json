@@ -1,0 +1,9 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A05_colour_room.py",
+ "source": "Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z2_tower_gallery_bridge/Z2_A05_colour_room.png",
+ "fit": "axes",
+ "turn": 0.0,
+ "note": "3.28 x 3.2 x 4.36 made; fitted to the collider 3.3 x 3.2 x 4.3; door south (-z). Rebuilt 12-12 in zone 1's sheet wall (textures/fdy_z1_wall*, metre UVs); the 3D candidate (broken texture) stays in _candidates for reference",
+ "textures": "sheet wall from Models/Z1/_build (wall 8.351 x 2.0 m, wallbase per wall_tiles.json)"
+}

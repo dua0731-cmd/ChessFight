@@ -1,0 +1,190 @@
+{
+ "made_by": "3d",
+ "source": "3d_out/flagyard/Z1_A13_recruit/Z1_A13_recruit_trellis (TRELLIS.2, 12-12 10:10)",
+ "fit": "height",
+ "turn": 0.0,
+ "note": "front = the picture's front (the kit's 'game model: front' view); 1.70 m tall, the rules scale it to the stand-in height. Colour score 0.63: the uniform is a little browner than the picture.",
+ "rig": {
+  "clips": "recruit",
+  "joints": {
+   "pelvis": [
+    0,
+    0.02,
+    0.31
+   ],
+   "waist": [
+    0,
+    0.02,
+    0.38
+   ],
+   "chest": [
+    0,
+    0.02,
+    0.46
+   ],
+   "neck": [
+    0,
+    0.02,
+    0.56
+   ],
+   "head": [
+    0,
+    0.02,
+    0.58
+   ],
+   "clavicle": [
+    0.04,
+    0.02,
+    0.53
+   ],
+   "shoulder.L": [
+    0.15,
+    0.01,
+    0.53
+   ],
+   "elbow.L": [
+    0.18,
+    -0.05,
+    0.44
+   ],
+   "wrist.L": [
+    0.18,
+    -0.1,
+    0.37
+   ],
+   "hand_tip.L": [
+    0.18,
+    -0.12,
+    0.32
+   ],
+   "shoulder.R": [
+    -0.15,
+    0.01,
+    0.53
+   ],
+   "elbow.R": [
+    -0.19,
+    0.05,
+    0.44
+   ],
+   "wrist.R": [
+    -0.19,
+    0.09,
+    0.37
+   ],
+   "hand_tip.R": [
+    -0.19,
+    0.1,
+    0.33
+   ],
+   "hip.L": [
+    0.07,
+    0.03,
+    0.29
+   ],
+   "knee.L": [
+    0.07,
+    0.12,
+    0.15
+   ],
+   "ankle.L": [
+    0.06,
+    0.2,
+    0.06
+   ],
+   "toe.L": [
+    0.06,
+    0.14,
+    0.01
+   ],
+   "hip.R": [
+    -0.07,
+    0.0,
+    0.29
+   ],
+   "knee.R": [
+    -0.07,
+    -0.07,
+    0.16
+   ],
+   "ankle.R": [
+    -0.07,
+    -0.16,
+    0.06
+   ],
+   "toe.R": [
+    -0.07,
+    -0.27,
+    0.06
+   ]
+  },
+  "radius": {
+   "hand": 0.055,
+   "forearm": 0.05,
+   "upper_arm": 0.05,
+   "thigh": 0.08,
+   "shin": 0.055,
+   "foot": 0.06,
+   "hips": 0.05,
+   "head": 0.1,
+   "chest": 0.13
+  },
+  "regions": [
+   {
+    "box": [
+     -0.3,
+     0.3,
+     -0.3,
+     0.3,
+     0.58,
+     1.01
+    ],
+    "bone": "head"
+   },
+   {
+    "box": [
+     -0.13,
+     0.13,
+     -0.3,
+     0.3,
+     0.44,
+     0.58
+    ],
+    "bone": "chest"
+   },
+   {
+    "box": [
+     -0.2,
+     0.2,
+     0.1,
+     0.3,
+     0.36,
+     0.44
+    ],
+    "bone": "chest"
+   },
+   {
+    "box": [
+     0.005,
+     0.2,
+     -0.3,
+     0.3,
+     0.19,
+     0.275
+    ],
+    "bone": "thigh.L"
+   },
+   {
+    "box": [
+     -0.2,
+     -0.005,
+     -0.3,
+     0.3,
+     0.19,
+     0.275
+    ],
+    "bone": "thigh.R"
+   }
+  ]
+ }
+}

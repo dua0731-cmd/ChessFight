@@ -1,7 +1,8 @@
 ﻿param(
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [switch]$Play
+    [switch]$Play,
+    [switch]$Dressed
 )
 # R1070: the flag drill yard's (깃발 연무뜰) grey-box checks on a copy of this project, so the Editor can keep the original
 # open (Tools/Run-KnightStables.ps1's way). Brings the copy up to date with this folder (never the copy's own Library), then
@@ -37,7 +38,8 @@ foreach ($f in 'ilpp.pid', 'EditorInstance.json', 'ArtifactDB-lock', 'SourceAsse
 $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'flagdrillyard_unity.log'
-$method = if ($Play) { 'ChessFight.PawnRush.Editor.FlagDrillYardPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.FlagDrillYardValidation.RunBatch' }
+# -Dressed (12-12): the Edit checks with the models laid over the grey box (FlagDrillYardDressing), pictures dressed_*.png.
+$method = if ($Play) { 'ChessFight.PawnRush.Editor.FlagDrillYardPlayCheck.RunPlayBatch' } elseif ($Dressed) { 'ChessFight.PawnRush.Editor.FlagDrillYardValidation.RunDressedBatch' } else { 'ChessFight.PawnRush.Editor.FlagDrillYardValidation.RunBatch' }
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
