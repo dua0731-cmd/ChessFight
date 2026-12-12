@@ -1,8 +1,11 @@
 ﻿param(
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [switch]$Play
+    [switch]$Play,
+    [switch]$Dump
 )
+# R1083: with -Dump it runs PortraitGalleryBlockoutDump.RunBatch instead and copies the copy's
+# ArtSource/PawnRush/PortraitGalleryModels/pg_blockout.json back here (for pg_blockout.py, the modelling bench).
 # R1068: the royal portrait gallery's (왕실 초상화 회랑) grey-box checks on a copy of this project, so the Editor can keep
 # the original open (the knight stables' way). Brings the copy up to date with this folder (never the copy's own Library),
 # then runs PortraitGalleryValidation.RunBatch there in batch mode with a graphics device: Edit mode only - the section
@@ -38,6 +41,23 @@ foreach ($f in 'ilpp.pid', 'EditorInstance.json', 'ArtifactDB-lock', 'SourceAsse
 $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'portraitgallery_unity.log'
+if ($Dump) {
+    $method = 'ChessFight.PawnRush.Editor.PortraitGalleryBlockoutDump.RunBatch'
+    $json = 'ArtSource/PawnRush/PortraitGalleryModels/pg_blockout.json'
+    $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
+    Write-Host "Running $method in Unity (batch mode)..."
+    $started = Get-Date
+    $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
+    $made = Join-Path $Copy $json
+    if ((Test-Path -LiteralPath $made) -and (Get-Item -LiteralPath $made).LastWriteTime -ge $started) {
+        Copy-Item -LiteralPath $made -Destination (Join-Path $root $json) -Force
+        Write-Host "Wrote $json ($([math]::Round((Get-Item -LiteralPath $made).Length / 1MB, 1)) MB)"
+    } else {
+        Write-Host "No dump from this run; the end of Unity's log:"
+        if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
+    }
+    exit $unity.ExitCode
+}
 $method = if ($Play) { 'ChessFight.PawnRush.Editor.PortraitGalleryPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.PortraitGalleryValidation.RunBatch' }
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
 Write-Host "Running $method in Unity (batch mode)..."

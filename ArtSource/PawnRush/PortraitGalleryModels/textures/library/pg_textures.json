@@ -1,0 +1,129 @@
+{
+ "PG_Fabric": {
+  "tile": 0.6,
+  "metallic": 0.0,
+  "smoothness": 0.13915002346038818,
+  "size": 1024,
+  "mean": "#7C0F19",
+  "target": "#8E1622",
+  "source": "PG_T1 swatch 1"
+ },
+ "PG_Stone": {
+  "tile": 1.2,
+  "metallic": 0.0,
+  "smoothness": 0.30000004172325134,
+  "size": 1024,
+  "mean": "#E2CEAC",
+  "target": "#E4D2B0",
+  "source": "PG_T1 swatch 2"
+ },
+ "PG_Walnut": {
+  "tile": 1.6,
+  "metallic": 0.0,
+  "smoothness": 0.5499999523162842,
+  "size": 1024,
+  "mean": "#60361E",
+  "target": "#6A3C1E",
+  "source": "PG_T1 swatch 3"
+ },
+ "PG_Wood": {
+  "tile": 1.0,
+  "metallic": 0.0,
+  "smoothness": 0.35081908106803894,
+  "size": 1024,
+  "mean": "#BE7633",
+  "target": "#C27A36",
+  "source": "PG_T1 swatch 4"
+ },
+ "PG_Gold": {
+  "tile": 0.8,
+  "metallic": 1.0,
+  "smoothness": 0.8399999141693115,
+  "size": 1024,
+  "mean": "#DFA434",
+  "target": "#F2BA3C",
+  "source": "PG_T1 swatch 5"
+ },
+ "PG_Iron": {
+  "tile": 0.8,
+  "metallic": 0.8,
+  "smoothness": 0.3499993085861206,
+  "size": 1024,
+  "mean": "#3D3834",
+  "target": "#3A3633",
+  "source": "PG_T1 swatch 6"
+ },
+ "PG_Mesh": {
+  "tile": 0.4,
+  "metallic": 0.8,
+  "smoothness": 0.44999998807907104,
+  "size": 1024,
+  "mean": "#2B231D",
+  "target": "#4A4744",
+  "source": "drawn grid, PG_T1 swatch 7's wire colour",
+  "alpha": "cutout"
+ },
+ "PG_Plaster": {
+  "tile": 2.0,
+  "metallic": 0.0,
+  "smoothness": 0.12000012397766113,
+  "size": 1024,
+  "mean": "#EADCC7",
+  "target": "#EADFCB",
+  "source": "PG_T1 swatch 8"
+ },
+ "PG_Floor": {
+  "tile": 1.7,
+  "metallic": 0.0,
+  "smoothness": 0.8002208471298218,
+  "size": 1024,
+  "mean": "#BEAE97",
+  "target": "#D8CDB8",
+  "source": "BH-style drawn checker from PG_T1 swatch 9's colours and veins"
+ },
+ "PG_Carpet": {
+  "tile": 1.0,
+  "metallic": 0.0,
+  "smoothness": 0.09998591244220734,
+  "size": 1024,
+  "mean": "#7C181E",
+  "target": "#8A1E26",
+  "source": "PG_T1 swatch 10"
+ },
+ "PG_Ivory": {
+  "tile": 1.0,
+  "metallic": 0.0,
+  "smoothness": 0.6000000238418579,
+  "size": 1024,
+  "mean": "#EEDFC4",
+  "target": "#EFE3C8",
+  "source": "PG_T1 swatch 11"
+ },
+ "PG_Ebony": {
+  "tile": 1.0,
+  "metallic": 0.0,
+  "smoothness": 0.6800000071525574,
+  "size": 1024,
+  "mean": "#1D1A18",
+  "target": "#1E1A18",
+  "source": "PG_T1 swatch 12"
+ },
+ "PG_CrateWood": {
+  "tile": 1.2,
+  "metallic": 0.0,
+  "smoothness": 0.49517470598220825,
+  "size": 1024,
+  "mean": "#DC832F",
+  "target": "#D97E2A",
+  "source": "drawn (pg_crate_textures.py), PG_A04 crate colours"
+ },
+ "PG_CrateIron": {
+  "tile": 0.8,
+  "metallic": 0.6,
+  "smoothness": 0.460144966840744,
+  "size": 1024,
+  "mean": "#664E47",
+  "target": "#644B45",
+  "source": "drawn (pg_crate_textures.py), PG_A04 crate colours"
+ }
+}

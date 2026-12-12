@@ -153,3 +153,8 @@ ArtSource/PawnRush/KnightStables/Rules/**/*.png
 ArtSource/PawnRush/KnightStables/Rules/**/*.blend
 ArtSource/PawnRush/KnightStables/**/__pycache__/
 Docs/PawnRush/ConceptArt/KnightStablesAssets/**/*.png
+
+# Royal portrait gallery (R1094): the per-version renders and compare pictures stay local (the part scripts redraw them
+# with "-- stills"); the sheet cells they compare with (stills/*/ref/) are kept.
+ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
+!ArtSource/PawnRush/PortraitGalleryModels/stills/**/ref/*.png
