@@ -49,7 +49,7 @@ MonoBehaviour:
   displayName: "\uC655\uC2E4 \uC637\uBC29"
   kind: 0
   entry: {x: 0, y: 0, z: 0}
-  exit: {x: -47.75, y: 6.4, z: 74}
+  exit: {x: 0, y: 16.8, z: 128.5}
   exitYaw: 0
   beats: []
   slot: 0

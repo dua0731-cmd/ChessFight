@@ -1,0 +1,559 @@
+using System;
+using ChessFight.Game;
+using ChessFight.Gameplay;
+using UnityEngine;
+using R = ChessFight.Network.RoyalWardrobeRules;
+using Solid = ChessFight.PawnRush.YardKit.Solid;
+
+namespace ChessFight.PawnRush
+{
+    // The royal wardrobe's course 2, the two lanes of jewelry chests (R1057, the user's plan of 12-11; the sizes and the
+    // timing are RoyalWardrobeRules.Chests.cs). From the fork a board leads onto either lane's first chest; each lane is
+    // three open chests on stone pedestals, long side along the way, their barrel lids thrown open toward the hall's walls:
+    //   west   Rings (zigzag through four gates, a ring that turns over in each), ScepterChest (and the scepter it lies in,
+    //          the way to the third chest), CrownChest
+    //   east   Tiaras, Earrings, Trunk
+    //
+    // A chest (Carcass) is its pedestal, its two long walls and its lid; its floor, with whatever it has to leave open, and
+    // its end walls belong to the chest's own function. Everything solid is NoClimb. What stands between the follow camera
+    // and its pawn - a gate's fence, an end wall, the trunk's walls - is looked through (CameraSeeThrough).
+    public static partial class RoyalWardrobeBuilder
+    {
+        public static partial class Names
+        {
+            public const string Scepter = "RW scepter", ScepterShaft = "RW scepter shaft", ScepterOrb = "RW scepter orb", Crown = "RW crown",
+                                CrownBand = "RW crown band", EarringPole = "RW earring pole", EarringBall = "RW earring ball", TiaraBody = "RW tiara body",
+                                Trunk = "RW trunk", TrunkShell = "RW trunk shell", TrunkLid = "RW trunk lid", TrunkDoorS = "RW trunk door S",
+                                TrunkDoorN = "RW trunk door N", TrunkRoom = "RW trunk room";
+
+            public static string Lane(int lane) => lane == R.LaneWest ? "W" : "E";
+            public static string Chest(int lane, int chest) => "RW chest " + Lane(lane) + (chest + 1);
+            // The board from the chest before onto `chest` (0: from the gallery onto the first).
+            public static string Board(int lane, int chest) => "RW lane board " + Lane(lane) + (chest + 1);
+            // A ring's WardrobeMover root; the fence beside its opening (the solid one cannot see).
+            public static string Ring(int i) => "RW ring " + (i + 1);
+            public static string RingWall(int i) => "RW ring wall " + (i + 1);
+            public static string Tiara(int i) => "RW tiara " + (i + 1);
+            public static string Earring(int i) => "RW earring " + (i + 1);
+            public static string EarringChain(int i) => "RW earring chain " + (i + 1);
+            public static string Divider(int i) => "RW trunk divider " + (i + 1);
+        }
+
+        const float EndThick = .4f, PedestalIn = .3f, BoardThick = .3f, LidApex = 2.4f, LidLean = 105f, SlotCatch = 1.3f, OrbPit = .95f,
+                    WingOut = .8f, FenceBase = .45f, DividerTall = 1.3f, CrownLead = 1.2f;
+        const int LidPlanks = 9;
+
+        static void Chests(CourseBuilder b, WardrobeRound round)
+        {
+            float y = F(R.ChestY), inside = F(R.ChestIn), plank = F(R.LaneBoard) * .5f;
+            for (int lane = 0; lane < R.Lanes; lane++)
+            {
+                float mid = F(R.LaneMid(lane));
+                // From the gallery onto the first chest, as wide as the chest is inside.
+                FloorNC(b, Names.Board(lane, 0), mid - inside, mid + inside, y - SlabDeep, y, F(R.TopZ1), F(R.ForkZ1));
+                for (int chest = 0; chest < R.ChestsPerLane; chest++)
+                {
+                    Carcass(b, lane, chest);
+                    // From the chest before, but where the scepter is the way.
+                    if (chest == 0 || (lane == R.LaneWest && chest == 2)) continue;
+                    float z0 = F(R.ChestZ1[lane][chest - 1]), z1 = F(R.ChestZ0[lane][chest]);
+                    FloorNC(b, Names.Board(lane, chest), mid - plank, mid + plank, y - BoardThick, y, z0, z1);
+                    // A string of pearls along either edge (pictures, under the board's top).
+                    for (float z = z0 + .2f; z < z1; z += .4f)
+                        foreach (int s in Sides)
+                            YardKit.Ball(b.parent, "RW board pearl", V(mid + s * (plank + .12f), y - .16f, z), .32f, Grey, Solid.None);
+                }
+            }
+            Rings(b, round);
+            ScepterChest(b);
+            CrownChest(b);
+            Tiaras(b);
+            Earrings(b);
+            Trunk(b, round);
+        }
+
+        static readonly int[] Sides = { R.SideWest, R.SideEast };
+
+        // ------------------------------------------------------------------ a chest
+
+        static bool IsTrunk(int lane, int chest) => lane == R.LaneEast && chest == 2;
+
+        // How far its walls rise over its floor.
+        static float RimOf(int lane, int chest) => F(IsTrunk(lane, chest) ? R.TrunkTall : lane == R.LaneEast && chest == 1 ? R.RimLow : R.ChestRim);
+
+        // What every chest has: the stone it stands on, its two long walls with their straps and lock, and its lid thrown
+        // open toward the hall's wall (pictures). The big trunk's walls over its floor, its lock and its lid move: its own.
+        static void Carcass(CourseBuilder b, int lane, int chest)
+        {
+            string name = Names.Chest(lane, chest);
+            int side = R.LaneSide(lane);
+            bool trunk = IsTrunk(lane, chest);
+            float mid = F(R.LaneMid(lane)), half = F(R.ChestHalf), inside = F(R.ChestIn), y = F(R.ChestY), foot = F(R.ChestFoot), ground = F(R.Ground),
+                  z0 = F(R.ChestZ0[lane][chest]), z1 = F(R.ChestZ1[lane][chest]), zc = (z0 + z1) * .5f, top = trunk ? y : y + RimOf(lane, chest);
+            Block(b, name + " pedestal", mid - half + PedestalIn, mid + half - PedestalIn, ground, foot, z0 + PedestalIn, z1 - PedestalIn);
+            Picture(b, name + " pedestal base", V(mid - half - .1f, ground, z0 - .1f), V(mid + half + .1f, ground + .6f, z1 + .1f));
+            Picture(b, name + " pedestal cap", V(mid - half + .1f, foot - .4f, z0 + .1f), V(mid + half - .1f, foot, z1 - .1f));
+            Block(b, name + " side W", mid - half, mid - inside, foot, top, z0, z1);
+            Block(b, name + " side E", mid + inside, mid + half, foot, top, z0, z1);
+            int straps = Mathf.Max(2, Mathf.RoundToInt((z1 - z0) / 3.5f));
+            for (int i = 0; i < straps; i++)
+            {
+                float z = z0 + (z1 - z0) * (i + .5f) / straps;
+                Picture(b, name + " strap", V(mid - half - .06f, foot, z - .2f), V(mid - half, top, z + .2f));
+                Picture(b, name + " strap", V(mid + half, foot, z - .2f), V(mid + half + .06f, top, z + .2f));
+            }
+            if (trunk) return;
+            float lockX = mid - side * half;
+            Part(b.parent, name + " lock", V(lockX - side * .07f, top - .45f, zc), V(.14f, 1f, .9f), Solid.None);
+            var lid = Root(b, name + " lid", V(mid + side * half, top, zc));
+            lid.localRotation = Quaternion.Euler(0f, 0f, -side * LidLean);
+            Lid(lid, side, z1 - z0);
+        }
+
+        // A barrel lid (pictures) in its hinge's frame: shut, it lies from the hinge (the origin, along z) to the other long
+        // wall, its planks over a half-round LidApex high, its ends closed.
+        static void Lid(Transform root, int side, float length)
+        {
+            float half = F(R.ChestHalf);
+            var arch = new Vector2[LidPlanks + 1];
+            for (int i = 0; i <= LidPlanks; i++)
+            {
+                float a = Mathf.PI * i / LidPlanks;
+                arch[i] = new Vector2(-side * half * (1f - Mathf.Cos(a)), LidApex * Mathf.Sin(a));
+            }
+            for (int i = 0; i < LidPlanks; i++)
+            {
+                Vector2 p = arch[i], d = arch[i + 1] - p, m = p + d * .5f;
+                var turn = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                YardKit.Box(root, "RW lid plank", V(m.x, m.y, 0f), V(d.magnitude + .06f, .18f, length), Grey, Solid.None, turn);
+                foreach (int s in Sides)
+                    YardKit.Box(root, "RW lid strap", V(m.x, m.y, s * length * .3f), V(d.magnitude + .1f, .3f, .5f), Grey, Solid.None, turn);
+            }
+            foreach (int s in Sides) Cloth(root, "RW lid end", arch, s * (length * .5f - .1f) - .1f, s * (length * .5f - .1f) + .1f);
+        }
+
+        // An end wall of a chest, open `open` either side of its middle, from its floor up to its rim.
+        static void EndWall(CourseBuilder b, int lane, int chest, bool north, float open)
+        {
+            string name = Names.Chest(lane, chest) + (north ? " end N" : " end S");
+            float mid = F(R.LaneMid(lane)), inside = F(R.ChestIn), y = F(R.ChestY), rim = y + RimOf(lane, chest);
+            float z0 = north ? F(R.ChestZ1[lane][chest]) - EndThick : F(R.ChestZ0[lane][chest]);
+            LookThrough(Block(b, name + " W", mid - inside, mid - open, y, rim, z0, z0 + EndThick));
+            LookThrough(Block(b, name + " E", mid + open, mid + inside, y, rim, z0, z0 + EndThick));
+        }
+
+        // A chest's floor, from its foot up, over a stretch of it: the whole width inside, or from `from` to `to` of its middle.
+        static void ChestFloor(CourseBuilder b, int lane, int chest, string what, float z0, float z1, float from = float.NaN, float to = float.NaN)
+        {
+            float mid = F(R.LaneMid(lane)), inside = F(R.ChestIn);
+            FloorNC(b, Names.Chest(lane, chest) + " floor" + what, float.IsNaN(from) ? mid - inside : mid + from, float.IsNaN(to) ? mid + inside : mid + to,
+                    F(R.ChestFoot), F(R.ChestY), z0, z1);
+        }
+
+        // ------------------------------------------------------------------ west 1: the ring chest
+
+        // Four gates across the chest, each a fence from one side with its opening at the other: pearl strings from a low
+        // cushion up to a bar, so one sees past them (the solid in them is not seen). In the opening a ring turns over on its
+        // pins; under it the floor is open.
+        static void Rings(CourseBuilder b, WardrobeRound round)
+        {
+            Func<int> seed = () => round.Seed;
+            var frame = b.parent;
+            const int lane = R.LaneWest;
+            float mid = F(R.LaneMid(lane)), y = F(R.ChestY), foot = F(R.ChestFoot), inside = F(R.ChestIn), slot = F(R.RingSlot), thick = F(R.RingWallThick),
+                  tall = F(R.RingWallTall), door = F(R.RingDoor), from = F(R.ChestZ0[lane][0]);
+            for (int i = 0; i < R.RingCount; i++)
+            {
+                int n = i, side = R.RingSide(i);   // copied: the lambdas keep their own
+                float x = F(R.RingX(n)), z = F(R.RingZ[n]), edge = x - side * door, far = mid - side * inside, near = mid + side * inside;
+                ChestFloor(b, lane, 0, " " + n, from, z - slot);
+                ChestFloor(b, lane, 0, " by slot " + (n + 1), z - slot, z + slot, Mathf.Min(edge, far) - mid, Mathf.Max(edge, far) - mid);
+                b.Trigger<KillVolume>("RW kill volume (ring slot " + (n + 1) + ")", V(Mathf.Min(edge, near), foot, z - slot),
+                                      V(Mathf.Max(edge, near), y - SlotCatch, z + slot));
+                from = z + slot;
+
+                // The fence, and the wings that shut the rims either side.
+                float f0 = Mathf.Min(edge, far), f1 = Mathf.Max(edge, far);
+                string wall = Names.RingWall(n);
+                Unseen(Block(b, wall, f0, f1, y, y + tall, z - thick * .5f, z + thick * .5f));
+                Picture(b, wall + " cushion", V(f0, y, z - thick * .5f), V(f1, y + FenceBase, z + thick * .5f));
+                Picture(b, wall + " bar", V(f0, y + tall - .14f, z - .07f), V(f1, y + tall, z + .07f));
+                for (float u = f0 + .3f; u < f1 - .1f; u += .5f)
+                    for (float h = FenceBase + .2f; h < tall - .2f; h += .3f)
+                        YardKit.Ball(frame, "RW ring wall pearl", V(u, y + h, z), .2f, Grey, Solid.None);
+                LookThrough(Block(b, wall + " post", Mathf.Min(edge, edge - side * .25f), Mathf.Max(edge, edge - side * .25f), y, y + tall, z - .2f, z + .2f));
+                foreach (int s in Sides)
+                {
+                    float w = mid + s * inside;
+                    LookThrough(Block(b, wall + " wing " + Names.Side(s), Mathf.Min(w, w + s * WingOut), Mathf.Max(w, w + s * WingOut), y, y + tall, z - .2f, z + .2f));
+                }
+                Lamp(frame, "Cue ring post " + (n + 1), V(edge - side * .12f, y + tall + .25f, z), .36f, t => R.RingCue(n, t, seed()));
+
+                // The ring, on its pins; its gem shows how fast it turns and where its top is.
+                var ring = Root(b, Names.Ring(n), V(x, y + F(R.RingRise), z));
+                var mover = ring.gameObject.AddComponent<WardrobeMover>();
+                mover.Configure(null, t => Quaternion.Euler(F(R.RingFace(n, t, seed())), 0f, 0f));
+                mover.FollowSeed(seed);
+                float outer = F(R.RingOuter), inner = F(R.RingInner), deep = F(R.RingDeep), middle = (outer + inner) * .5f;
+                YardKit.Ring(ring, "RW ring band", Vector3.zero, Vector3.forward, middle, outer - inner, deep, 28, Grey, Solid.None);
+                foreach (int s in Sides)
+                    YardKit.Cylinder(ring, "RW ring pin", V(s * (outer + .05f), 0f, 0f), Vector3.right, .16f, .24f, Grey, Solid.None);
+                Part(ring, "RW ring setting", V(0f, outer + .03f, 0f), V(.34f, .16f, .34f), Solid.None);
+                Lamp(ring, "Cue ring " + (n + 1), V(0f, outer + .16f, 0f), .34f, t => R.RingCue(n, t, seed()));
+                // What it catches: a little inside its band's picture, so a near miss is a miss.
+                TouchRing(ring, "RW ring touch", Vector3.zero, Vector3.forward, middle, outer - inner - .06f, deep - .08f, 14);
+                ring.gameObject.AddComponent<WardrobeTouch>().Configure(
+                    hips => frame.TransformDirection(frame.InverseTransformPoint(hips).z >= z ? Vector3.forward : Vector3.back),
+                    t => F(R.RingPush[R.RingPace(n, t, seed())]), t => F(R.RingDown[R.RingPace(n, t, seed())]));
+            }
+            ChestFloor(b, lane, 0, " " + R.RingCount, from, F(R.ChestZ1[lane][0]));
+            EndWall(b, lane, 0, true, F(R.LaneBoard) * .5f);
+        }
+
+        // Trigger boxes round `axis` (a hoop's shape), for WardrobeTouch on the root.
+        static void TouchRing(Transform root, string name, Vector3 center, Vector3 axis, float radius, float band, float depth, int segments)
+        {
+            var group = new GameObject(name).transform;
+            group.SetParent(root, false);
+            group.localPosition = center;
+            group.localRotation = Quaternion.FromToRotation(Vector3.forward, axis);
+            float step = 360f / segments, chord = 2f * radius * Mathf.Tan(step * .5f * Mathf.Deg2Rad);
+            for (int i = 0; i < segments; i++)
+            {
+                var turn = Quaternion.AngleAxis(i * step, Vector3.forward);
+                var part = Zone(group, name + " " + i, turn * (Vector3.up * radius), V(chord, band, depth));
+                part.transform.localRotation = turn;
+            }
+        }
+
+        // ------------------------------------------------------------------ west 2: the scepter
+
+        // The second chest is where the scepter lies; the scepter is the way to the third, over the drop.
+        static void ScepterChest(CourseBuilder b)
+        {
+            const int lane = R.LaneWest;
+            string chest = Names.Chest(lane, 1), next = Names.Chest(lane, 2);
+            float mid = F(R.LaneMid(lane)), y = F(R.ChestY), foot = F(R.ChestFoot), inside = F(R.ChestIn), radius = F(R.ScepterRadius), notch = F(R.ScepterNotch);
+            float z0 = F(R.ChestZ0[lane][1]), z1 = F(R.ChestZ1[lane][1]), end = F(R.ScepterFloorZ1);
+            // The chest's floor, notched round the shaft's end.
+            ChestFloor(b, lane, 1, "", z0, end);
+            ChestFloor(b, lane, 1, " W", end, z1, -inside, -notch);
+            ChestFloor(b, lane, 1, " E", end, z1, notch, inside);
+            Block(b, chest + " notch", mid - notch, mid + notch, foot, F(R.ScepterY) - radius - .1f, end, z1);
+            EndWall(b, lane, 1, false, F(R.LaneBoard) * .5f);
+            EndWall(b, lane, 1, true, notch);
+            // The third chest's south end, notched round the orb: the floor beside it, and its corners filled in.
+            float t0 = F(R.ChestZ0[lane][2]), orb = F(R.OrbZ), t1 = F(R.OrbFloorZ0), reach = t1 - orb;
+            ChestFloor(b, lane, 2, " W", t0, t1, -inside, -OrbPit);
+            ChestFloor(b, lane, 2, " E", t0, t1, OrbPit, inside);
+            Block(b, next + " notch", mid - OrbPit, mid + OrbPit, foot, F(R.ScepterY - R.OrbRadius) - .1f, t0, t1);
+            foreach (int s in Sides)
+            {
+                Corner(b, next, mid, orb, s, OrbPit, .45f, reach, .45f);
+                Corner(b, next, mid, orb, s, OrbPit, -.45f, -reach, .62f);
+            }
+            EndWall(b, lane, 2, false, OrbPit);
+
+            float s0 = F(R.ScepterZ0), s1 = F(R.ScepterZ1), zc = (s0 + s1) * .5f, length = s1 - s0;
+            var scepter = Root(b, Names.Scepter, V(mid, F(R.ScepterY), zc));
+            scepter.gameObject.AddComponent<WardrobeMover>().Configure(null, t => Quaternion.Euler(0f, 0f, F(R.ScepterRoll(t))));
+            Walkable(YardKit.Cylinder(scepter, Names.ScepterShaft, Vector3.zero, Vector3.forward, radius * 2f, length, Grey, Solid.NoClimb));
+            Walkable(YardKit.Ball(scepter, Names.ScepterOrb, V(0f, 0f, orb - zc), F(R.OrbRadius) * 2f, Grey, Solid.NoClimb));
+            // Ribs along it, rings round it and gems on it: they show which way it rolls.
+            for (int k = 0; k < 6; k++)
+            {
+                var turn = Quaternion.Euler(0f, 0f, 60f * k);
+                YardKit.Box(scepter, "RW scepter rib", turn * V(0f, radius - .01f, 0f), V(.12f, .07f, length), Grey, Solid.None, turn);
+                for (int g = 0; g < 4; g++)
+                    YardKit.Ball(scepter, "RW scepter gem", turn * V(0f, radius, -length * .5f + length * (g + (k % 2 == 0 ? .35f : .85f)) / 4f), .2f, Grey, Solid.None);
+            }
+            for (int g = 0; g <= 3; g++)
+                YardKit.Ring(scepter, "RW scepter ring", V(0f, 0f, -length * .5f + .6f + (length - 1.2f) * g / 3f), Vector3.forward, radius, .08f, .3f, 20, Grey, Solid.None);
+            YardKit.Ring(scepter, "RW scepter orb ring", V(0f, 0f, orb - zc), Vector3.forward, F(R.OrbRadius) - .01f, .08f, .3f, 24, Grey, Solid.None);
+            // The gems that blink before it turns back: at both its ends.
+            foreach (int s in Sides)
+            {
+                Lamp(b.parent, "Cue scepter S" + Names.Side(s), V(mid + s * 1.3f, y + F(R.ChestRim) + .25f, z1 - EndThick * .5f), .4f, t => R.ScepterCueAt(t));
+                Lamp(b.parent, "Cue scepter N" + Names.Side(s), V(mid + s * 1.5f, y + F(R.ChestRim) + .25f, t0 + EndThick * .5f), .4f, t => R.ScepterCueAt(t));
+            }
+        }
+
+        // A corner of the pit round the scepter's orb, filled in level with the floor: from the pit's side at `z0` of the orb's
+        // middle to its end at `z1`, as far in as `x1` there.
+        static void Corner(CourseBuilder b, string chest, float mid, float orb, int side, float x0, float z0, float z1, float x1)
+        {
+            var outline = new[] { new Vector2(mid + side * x0, orb + z0), new Vector2(mid + side * x0, orb + z1), new Vector2(mid + side * x1, orb + z1) };
+            Walkable(Prism(b.parent, chest + " floor corner", outline, F(R.ChestY) - SlabDeep, F(R.ChestY), Grey, Solid.NoClimb));
+        }
+
+        // ------------------------------------------------------------------ west 3: the crown
+
+        static void CrownChest(CourseBuilder b)
+        {
+            const int lane = R.LaneWest;
+            var frame = b.parent;
+            float mid = F(R.LaneMid(lane)), y = F(R.ChestY), z = F(R.CrownZ), outer = F(R.CrownOuter), band = F(R.CrownBand), tall = F(R.CrownTall), middle = outer - band * .5f;
+            ChestFloor(b, lane, 2, "", F(R.OrbFloorZ0), F(R.ChestZ1[lane][2]));
+            EndWall(b, lane, 2, true, F(R.LaneBoard) * .5f);
+
+            var crown = Root(b, Names.Crown, V(mid, y, z));
+            var mover = crown.gameObject.AddComponent<WardrobeMover>();
+            mover.Configure(t => V(0f, F(R.CrownHeight(t)), 0f));
+            mover.SeeThroughAlways();
+            YardKit.Ring(crown, Names.CrownBand, V(0f, tall * .5f, 0f), Vector3.up, middle, band, tall, 24, Grey, Solid.NoClimb);
+            var solids = crown.GetComponentsInChildren<Collider>(true);
+            foreach (var part in solids) SeeThrough(part.gameObject);
+            // Pictures: its rims, its points with a pearl on each, its gems, and the chain it hangs on.
+            YardKit.Ring(crown, "RW crown rim", V(0f, .16f, 0f), Vector3.up, middle, band + .14f, .32f, 24, Grey, Solid.None);
+            YardKit.Ring(crown, "RW crown rim", V(0f, tall - .12f, 0f), Vector3.up, middle, band + .1f, .24f, 24, Grey, Solid.None);
+            for (int k = 0; k < 8; k++)
+            {
+                var out8 = Quaternion.Euler(0f, 45f * k, 0f) * Vector3.forward;
+                YardKit.Cone(crown, "RW crown point", out8 * middle + Vector3.up * tall, .8f, 1.2f, Grey);
+                YardKit.Ball(crown, "RW crown pearl", out8 * middle + Vector3.up * (tall + 1.25f), .34f, Grey, Solid.None);
+                YardKit.Ball(crown, "RW crown gem", Quaternion.Euler(0f, 22.5f, 0f) * out8 * (outer + .02f) + Vector3.up * (tall * .52f), .5f, Grey, Solid.None);
+                if (k % 2 == 0)
+                    YardKit.Slab(crown, "RW crown stay", out8 * middle + Vector3.up * tall, Vector3.up * (tall + 3f), .08f, .08f, Grey, Solid.None);
+            }
+            YardKit.Cylinder(crown, "RW crown chain", Vector3.up * (tall + 3f + 11f), Vector3.up, .16f, 22f, Grey, Solid.None);
+            // Under its rim as it comes down: in or out, the nearer way.
+            TouchRing(crown, "RW crown touch", V(0f, .1f - CrownLead * .5f, 0f), Vector3.up, middle, band + .2f, CrownLead + .2f, 20);
+            crown.gameObject.AddComponent<WardrobeTouch>().Configure(hips =>
+            {
+                var at = frame.InverseTransformPoint(hips);
+                var off = V(at.x - mid, 0f, at.z - z);
+                return frame.TransformDirection(off.magnitude < middle ? -off : off);
+            }, t => F(R.CrownPush), null, t => R.CrownBites(t), solids);
+            foreach (int s in Sides)
+                Lamp(frame, "Cue crown " + Names.Side(s), V(mid + s * 2.5f, y + F(R.ChestRim) + .3f, F(R.ChestZ0[lane][2]) + EndThick * .5f), .5f, t => R.CrownCueAt(t));
+        }
+
+        // ------------------------------------------------------------------ east 1: the tiaras
+
+        static void Tiaras(CourseBuilder b)
+        {
+            const int lane = R.LaneEast;
+            var frame = b.parent;
+            float mid = F(R.LaneMid(lane)), y = F(R.ChestY), half = F(R.TiaraWide) * .5f, end = F(R.TiaraEnd), shoulder = F(R.TiaraShoulder), thick = F(R.TiaraThick),
+                  low = F(R.TiaraLow), tall = F(R.TiaraMid), high = F(R.TiaraHigh), core = half - end - shoulder;
+            ChestFloor(b, lane, 0, "", F(R.ChestZ0[lane][0]), F(R.ChestZ1[lane][0]));
+            EndWall(b, lane, 0, true, F(R.LaneBoard) * .5f);
+            for (int i = 0; i < R.TiaraCount; i++)
+            {
+                int n = i;   // copied: the lambdas keep their own
+                float z = F(R.TiaraZ[n]);
+                var tiara = Root(b, Names.Tiara(n), V(mid, y, z));
+                tiara.gameObject.AddComponent<WardrobeMover>().Configure(t => V(F(R.TiaraX(n, t)), 0f, 0f));
+                SeeThrough(Part(tiara, Names.TiaraBody, V(0f, high * .5f, 0f), V(core * 2f, high, thick), Solid.NoClimb));
+                foreach (int s in Sides)
+                {
+                    SeeThrough(Part(tiara, Names.TiaraBody + " shoulder", V(s * (core + shoulder * .5f), tall * .5f, 0f), V(shoulder, tall, thick), Solid.NoClimb));
+                    SeeThrough(Part(tiara, Names.TiaraBody + " end", V(s * (half - end * .5f), low * .5f, 0f), V(end, low, thick), Solid.NoClimb));
+                    // Pearls along its low ends and points on its shoulders (pictures).
+                    for (int k = 0; k < 3; k++)
+                        YardKit.Ball(tiara, "RW tiara pearl", V(s * (half - .15f - .3f * k), low, 0f), .18f, Grey, Solid.None);
+                    YardKit.Cone(tiara, "RW tiara point", V(s * (core + shoulder * .5f), tall, 0f), .4f, .5f, Grey);
+                    YardKit.Ball(tiara, "RW tiara pearl", V(s * (core + shoulder * .5f), tall + .55f, 0f), .22f, Grey, Solid.None);
+                    YardKit.Cone(tiara, "RW tiara point", V(s * core * .6f, high, 0f), .45f, .5f, Grey);
+                    YardKit.Ball(tiara, "RW tiara pearl", V(s * core * .6f, high + .55f, 0f), .2f, Grey, Solid.None);
+                }
+                YardKit.Cone(tiara, "RW tiara point", V(0f, high, 0f), .6f, .9f, Grey);
+                YardKit.Ball(tiara, "RW tiara pearl", V(0f, high + .98f, 0f), .3f, Grey, Solid.None);
+                YardKit.Ball(tiara, "RW tiara gem", V(0f, high * .6f, 0f), .7f, Grey, Solid.None);
+                // Its two tips: whoever one comes at is driven out of its way, before it or behind it, and let through it.
+                foreach (int s in Sides)
+                    Zone(tiara, "RW tiara tip", V(s * (half + .1f), low * .5f, 0f), V(.2f, low, thick + .3f));
+                var solids = Array.FindAll(tiara.GetComponentsInChildren<Collider>(true), c => !c.isTrigger);
+                tiara.gameObject.AddComponent<WardrobeTouch>().Configure(hips =>
+                {
+                    var at = frame.InverseTransformPoint(hips);
+                    double t = ObstacleClock.Now;
+                    float over = at.x - mid - F(R.TiaraX(n, t)), speed = F((R.TiaraX(n, t + .02) - R.TiaraX(n, t - .02)) / .04);
+                    if (over * speed <= 0f) return Vector3.zero;   // that tip is going away from them
+                    return frame.TransformDirection(at.z >= z ? Vector3.forward : Vector3.back);
+                }, t => F(R.TiaraPush), null, null, solids);
+            }
+        }
+
+        // ------------------------------------------------------------------ east 2: the earrings
+
+        static void Earrings(CourseBuilder b)
+        {
+            const int lane = R.LaneEast;
+            const float hubWide = .8f, hubHigh = .3f, hangs = .95f;
+            float mid = F(R.LaneMid(lane)), y = F(R.ChestY), z = F(R.EarringZ), pole = F(R.PoleRadius) * 2f, tall = F(R.PoleTall), rise = F(R.EarringRise),
+                  ball = F(R.EarringBall) * 2f;
+            ChestFloor(b, lane, 1, "", F(R.ChestZ0[lane][1]), F(R.ChestZ1[lane][1]));
+            EndWall(b, lane, 1, false, F(R.LaneBoard) * .5f);
+            EndWall(b, lane, 1, true, F(R.LaneBoard) * .5f);
+            YardKit.Cylinder(b.parent, Names.EarringPole, V(mid, y + tall * .5f, z), Vector3.up, pole, tall, Grey, Solid.NoClimb).AddComponent<CameraSeeThrough>();
+            YardKit.Ball(b.parent, "RW earring pole knob", V(mid, y + tall + .3f, z), .8f, Grey, Solid.None);
+            Lamp(b.parent, "Cue earrings", V(mid, y + tall + .95f, z), .6f, t => R.EarringCueAt(t));
+            // What turns at the top: four arms.
+            var hub = Root(b, "RW earring arms", V(mid, y + tall - hubHigh, z));
+            hub.gameObject.AddComponent<WardrobeMover>().Configure(null, t => Quaternion.Euler(0f, F(R.EarringAngle(0, t)), 0f));
+            YardKit.Cylinder(hub, "RW earring hub", Vector3.zero, Vector3.up, 1.1f, .3f, Grey, Solid.None);
+            for (int i = 0; i < R.EarringCount; i++)
+                YardKit.Box(hub, "RW earring arm", Quaternion.Euler(0f, 360f * i / R.EarringCount, 0f) * V(0f, 0f, hubWide * .5f), V(.16f, .16f, hubWide), Grey, Solid.None,
+                            Quaternion.Euler(0f, 360f * i / R.EarringCount, 0f));
+            for (int i = 0; i < R.EarringCount; i++)
+            {
+                int n = i;   // copied: the lambdas keep their own
+                // The drop: a round jewel under a cap.
+                var drop = Root(b, Names.Earring(n), V(mid, y + rise, z));
+                drop.gameObject.AddComponent<WardrobeMover>().Configure(t => Out(n, t) * F(R.EarringReach(t)), t => Quaternion.Euler(0f, F(R.EarringAngle(n, t)), 0f));
+                var jewel = YardKit.Ball(drop, Names.EarringBall, Vector3.zero, ball, Grey, Solid.NoClimb);
+                SeeThrough(jewel);
+                // A box in the jewel's heart that nothing touches: YardImpact lets whoever it knocks down through its `solid`
+                // box and what is named beside it - the jewel -, so the jewel does not bat them on along its swing (12-13: it
+                // did, and nobody went over the rim).
+                var core = Unseen(Part(drop, Names.EarringBall + " core", Vector3.zero, V(.2f, .2f, .2f), Solid.NoClimb));
+                YardKit.Cone(drop, "RW earring cap", V(0f, ball * .36f, 0f), ball * .75f, hangs - ball * .36f, Grey);
+                var shell = new GameObject(Names.Hit(Names.Earring(n)));
+                shell.transform.SetParent(drop, false);
+                var round = shell.AddComponent<SphereCollider>();
+                round.isTrigger = true;
+                round.radius = ball * .5f + .12f;
+                var hit = shell.AddComponent<YardImpact>();
+                hit.body = YardImpact.Body.Ball;
+                hit.knockbackForce = 1.2f;
+                hit.speedScale = .6f;
+                hit.maxPush = 5f;
+                // Out from the pole (the drop's own +z) more than along its swing: a fast one throws over the low rim.
+                hit.lane = drop;
+                hit.alongShare = F(R.EarringOut);
+                hit.lift = F(R.EarringLift);
+                hit.minSpeed = .3f;
+                hit.knockdownSpeed = 3f;
+                hit.knockdownSeconds = .7f;
+                hit.cooldown = .9f;
+                hit.staggerCooldown = .6f;
+                hit.replaceSpeed = true;
+                hit.solid = core.GetComponent<BoxCollider>();
+                hit.alsoSolid = new[] { jewel.GetComponent<Collider>() };
+                // Its chain, from the arm's end to its cap, as long as that is now.
+                var chain = Root(b, Names.EarringChain(n), V(mid, y, z));
+                float top = tall - hubHigh, low = rise + hangs;
+                chain.gameObject.AddComponent<WardrobeMover>().Configure(
+                    t => Out(n, t) * ((hubWide + F(R.EarringReach(t))) * .5f) + Vector3.up * ((top + low) * .5f),
+                    t => Quaternion.LookRotation(Out(n, t) * (F(R.EarringReach(t)) - hubWide) + Vector3.up * (low - top), Vector3.up),
+                    null, t => V(1f, 1f, V(0f, low - top, F(R.EarringReach(t)) - hubWide).magnitude));
+                Part(chain, "RW earring chain link", Vector3.zero, V(.09f, .09f, 1f), Solid.None);
+            }
+        }
+
+        // The way a drop is out from the pole.
+        static Vector3 Out(int drop, double t)
+        {
+            float a = F(R.EarringAngle(drop, t)) * Mathf.Deg2Rad;
+            return V(Mathf.Sin(a), 0f, Mathf.Cos(a));
+        }
+
+        // ------------------------------------------------------------------ east 3: the big trunk
+
+        // What holds people is still - its walls, its dividers and, while it is shut, its doors, none of them seen -, so nobody
+        // is crushed as it shakes; what is seen of it shakes (pictures): the walls, the dividers, and the lid with a board for
+        // either doorway. The lid has no solid: the view stays outside, on a trunk that rattles.
+        static void Trunk(CourseBuilder b, WardrobeRound round)
+        {
+            Func<int> seed = () => round.Seed;
+            const int lane = R.LaneEast;
+            int side = R.LaneSide(lane);
+            float mid = F(R.LaneMid(lane)), half = F(R.ChestHalf), inside = F(R.ChestIn), y = F(R.ChestY), tall = F(R.TrunkTall), top = y + tall, door = F(R.TrunkDoor),
+                  wall = F(R.TrunkWall), z0 = F(R.TrunkZ0), z1 = F(R.TrunkZ1), zc = (z0 + z1) * .5f, length = z1 - z0, gap = F(R.DividerGap), thick = F(R.DividerThick);
+            ChestFloor(b, lane, 2, "", z0, z1);
+
+            string name = Names.Chest(lane, 2);
+            Unseen(Block(b, name + " wall W", mid - half, mid - inside, y, top, z0, z1));
+            Unseen(Block(b, name + " wall E", mid + inside, mid + half, y, top, z0, z1));
+            foreach (int s in Sides)
+            {
+                float a = Mathf.Min(mid + s * door, mid + s * inside), c = Mathf.Max(mid + s * door, mid + s * inside);
+                Unseen(Block(b, name + " end S " + Names.Side(s), a, c, y, top, z0, z0 + wall));
+                Unseen(Block(b, name + " end N " + Names.Side(s), a, c, y, top, z1 - wall, z1));
+            }
+
+            // What is seen of it, shaking.
+            var shell = Root(b, Names.TrunkShell, V(mid, y, zc));
+            var mover = shell.gameObject.AddComponent<WardrobeMover>();
+            mover.Configure(t => TrunkShake(t, seed()));
+            mover.FollowSeed(seed);
+            foreach (int s in Sides)
+            {
+                float outer = s * (half + inside) * .5f;
+                Part(shell, "RW trunk wall", V(outer, tall * .5f, 0f), V(half - inside, tall, length), Solid.None);
+                for (int e = -1; e <= 1; e += 2)
+                    Part(shell, "RW trunk end", V(s * (door + inside) * .5f, tall * .5f, e * (length - wall) * .5f), V(inside - door, tall, wall), Solid.None);
+                for (int k = 0; k < 4; k++)
+                    Part(shell, "RW trunk strap", V(s * (half + .04f), tall * .5f, length * ((k + .5f) / 4f - .5f)), V(.08f, tall, .5f), Solid.None);
+            }
+            Part(shell, "RW trunk lock", V(-side * (half + .1f), tall - .6f, 0f), V(.2f, 1.2f, 1.4f), Solid.None);
+            for (int d = 0; d < R.DividerZ.Length; d++)
+            {
+                // From the side away from its gap to the gap.
+                float from = mid - R.DividerSide(d) * inside, to = mid + R.DividerSide(d) * (inside - gap), zd = F(R.DividerZ[d]);
+                float a = Mathf.Min(from, to), c = Mathf.Max(from, to);
+                Unseen(Block(b, Names.Divider(d), a, c, y, y + DividerTall, zd - thick * .5f, zd + thick * .5f));
+                Part(shell, "RW trunk divider board", V((a + c) * .5f - mid, DividerTall * .5f, zd - zc), V(c - a, DividerTall, thick), Solid.None);
+                YardKit.Cylinder(shell, "RW trunk divider roll", V((a + c) * .5f - mid, DividerTall, zd - zc), Vector3.right, thick, c - a, Grey, Solid.None);
+            }
+
+            // The lid, hinged on the trunk's outer wall, with a board for either doorway.
+            var lid = Root(b, Names.TrunkLid, V(mid + side * half, top, zc));
+            var lidMover = lid.gameObject.AddComponent<WardrobeMover>();
+            lidMover.Configure(t => TrunkShake(t, seed()), t => Quaternion.Euler(0f, 0f, -side * LidLean * (1f - F(R.TrunkLid(t)))));
+            lidMover.FollowSeed(seed);
+            Lid(lid, side, length);
+            for (int e = -1; e <= 1; e += 2)
+                Part(lid, "RW trunk door board", V(-side * half, -tall * .5f, e * (length - wall) * .5f), V(door * 2f - .06f, tall, wall - .1f), Solid.None);
+
+            // The doors, there only while it is shut; and what shuts them, shoves and moves people.
+            var doors = new[]
+            {
+                Door(b, Names.TrunkDoorS, mid - door, mid + door, y, top, z0, z0 + wall),
+                Door(b, Names.TrunkDoorN, mid - door, mid + door, y, top, z1 - wall, z1),
+            };
+            var root = Root(b, Names.Trunk, Vector3.zero);
+            var room = Zone(root, Names.TrunkRoom, V(mid, y + tall * .5f + .2f, zc), V(inside * 2f, tall + .8f, length));
+            root.gameObject.AddComponent<WardrobeTrunk>().Configure(room, doors, seed);
+            foreach (int s in Sides)
+                for (int e = -1; e <= 1; e += 2)
+                    Lamp(shell, "Cue trunk " + (e < 0 ? "S" : "N") + Names.Side(s), V(s * (door + .35f), tall + .2f, e * (length - wall) * .5f), .5f, t => R.TrunkCueAt(t));
+        }
+
+        static Vector3 TrunkShake(double t, int seed) => V(F(R.TrunkShakeX(t, seed)), 0f, F(R.TrunkShakeZ(t, seed)));
+
+        // A solid nobody sees, switched off until it is needed.
+        static BoxCollider Door(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1)
+        {
+            var door = Unseen(Block(b, name, x0, x1, y0, y1, z0, z1)).GetComponent<BoxCollider>();
+            door.enabled = false;
+            return door;
+        }
+
+        // ------------------------------------------------------------------ solids one sees past
+
+        // A still solid the follow camera looks through.
+        static GameObject LookThrough(GameObject part)
+        {
+            part.AddComponent<CameraSeeThrough>();
+            return part;
+        }
+
+        // A solid nobody sees, and the camera neither.
+        static GameObject Unseen(GameObject part)
+        {
+            var renderer = part.GetComponent<MeshRenderer>();
+            if (renderer != null) renderer.enabled = false;
+            return LookThrough(part);
+        }
+
+        // A flat piece (a picture): `outline` its corners seen from the front (x across, y up) and convex, from z0 to z1.
+        static GameObject Cloth(Transform parent, string name, Vector2[] outline, float z0, float z1)
+        {
+            var go = Prism(parent, name, outline, -z1, -z0, Grey, Solid.None);
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            return go;
+        }
+    }
+}

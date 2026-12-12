@@ -19,17 +19,16 @@ namespace ChessFight.PawnRush.Editor
     //   Edit  both prefabs' stored values and the section set's draft entry; the wardrobe built by RoyalWardrobeBuilder in a
     //         scratch scene without waking (every part in its rest pose); what is there (E2), that every solid is unclimbable
     //         (E3), that no mover is nested and none carries two shells (E4), the section checks (SectionValidator, E5),
-    //         that the silk slide is one surface from the clasp platform down to the merge floor (E6), that the shears float
-    //         and stand a jump from the ways when open, out of reach when shut and clear of every pearl (E7), and the pearl
-    //         ways, their pendulums, the dress's wrinkles and its way off (E8).
+    //         that nothing joins the two lanes of chests, their floors are whole and a ring's gate lets nobody past but
+    //         through its ring (E6), the way onto the scepter and the big trunk's gaps (E7), and that the robes' way round
+    //         is clear (E8).
     //   Play  the wardrobe alone in Play Mode, the shared clock frozen at chosen times: every body is kinematic and every
     //         mover stands where RoyalWardrobeRules says for that time and seed (P1, P3-P8), three wardrobes are judged by
-    //         hand and go back as they were (P10), the hits, the pearls' shake and stumble are tried on a stand-in body
-    //         (P11), no error is logged (P9), and pictures are taken.
-    // R1055 (the user's revision of 12-10): the wardrobes first (four, three, two a storey, and each goes back as it was),
-    // the pearl ways next with the floating shears between them, a fall lands on the dress the irons press, the slide and the
-    // dress meet on the merge floor, then the rotating robe rails and the gate. The cushions, the music box, the cutting
-    // table, the ironing board, the robe well, the stair and the King's Door are gone, and their checks with them.
+    //         hand and go back as they were (P10), what every machine does to people is tried on a stand-in body (P11), no
+    //         error is logged (P9), and pictures are taken.
+    // R1057 (the user's plan of 12-11): after the wardrobes two lanes of three jewelry chests, then the robe rails three
+    // times over. The pearl ways, the shears, the dress and its irons, the slide and the merge floor are gone, and their
+    // checks with them (they are in the commits up to R1055).
     // Every timing and layout number comes from RoyalWardrobeRules or from the built geometry; the tolerances are the
     // checks' own. Not a play test with people and not online.
     [InitializeOnLoad]
@@ -56,8 +55,6 @@ namespace ChessFight.PawnRush.Editor
         // shut), and when it looks again (every one of them back at rest).
         const float DoorsWait = 1.4f;
         static float ResetWait => F(R.SpillCycle) + .6f;
-        // The pearls the shake trials stand on (way 0, the inner string): clear of the pendulums and of the open shears.
-        const int ShakePearl = 8;
 
         static readonly List<string> failures = new List<string>(), errors = new List<string>(), expected = new List<string>();
         static readonly Queue<Action> pictures = new Queue<Action>();
@@ -81,7 +78,7 @@ namespace ChessFight.PawnRush.Editor
         static void Header(string mode, string what)
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "R1055 royal wardrobe, " + mode + " checks (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "R1057 royal wardrobe, " + mode + " checks (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "): " + what + "\n");
         }
 
@@ -180,14 +177,13 @@ namespace ChessFight.PawnRush.Editor
                 E3NoClimb();
                 E4Movers();
                 E5Sections();
-                E6Slide();
-                // The shears and the pearls are bodies: their rays and overlaps are asked with the section at the scene's
-                // origin. 20 km out a ray finds the parts of a Rigidbody centimetres from where they are (measured R1027:
-                // an arm's parts 7 cm north, its fixed neighbours exactly - PITFALLS #132).
+                // Rays and overlaps are asked with the section at the scene's origin. 20 km out a ray finds the parts of a
+                // Rigidbody centimetres from where they are (measured R1027 - PITFALLS #132).
                 AtOrigin(() =>
                 {
-                    E7Shears();
-                    E8Pearls();
+                    E6Lanes();
+                    E7ScepterAndTrunk();
+                    E8Robes();
                 });
                 Check(errors.Count == 0, "E0 " + errors.Count + " error(s) logged while building and checking, the first: " + (errors.Count > 0 ? errors[0].Split('\n')[0] : ""));
             }
@@ -248,50 +244,37 @@ namespace ChessFight.PawnRush.Editor
         static int Count<T>(string prefix = null) where T : Component =>
             content.GetComponentsInChildren<T>(true).Count(c => prefix == null || c.name.StartsWith(prefix, StringComparison.Ordinal));
 
-        // The ridge cells some iron passes over (each a mover), and the irons that shuttle (each with its steam).
-        static int PressedCells()
-        {
-            int n = 0;
-            for (int r = 0; r < R.RidgeRows; r++)
-                for (int c = 0; c < R.RidgeCols; c++)
-                    if (R.RidgePasses(r, c) > 0) n++;
-            return n;
-        }
-
-        static int Shuttles() => Enumerable.Range(0, R.IronCount).Count(i => R.IronSlide[i] > 0);
-
         // What is there.
         static void E2Inventory()
         {
             int before = failures.Count;
-            int irons = R.IronCount, pendulums = 2 * R.PendulumCount, pearls = 4 * R.PearlsPerStrand, robes = 2 * R.RobeCount, racks = R.Storeys,
-                wardrobes = R.WardrobeTotal, cells = R.RidgeRows * R.RidgeCols, pressed = PressedCells(), shuttles = Shuttles();
-            Check(Count<WardrobeMover>("RW shear blade ") == 2, "E2 " + Count<WardrobeMover>("RW shear blade ") + " shear arms, 2 wanted");
-            // An arm of the shears: a blade, the cross piece, a shank and the parts of its finger ring.
-            Check(Count<Collider>(N.BladeBody) == 2 && Count<Collider>(N.CrossBody) == 2 && Count<Collider>(N.ShankBody) == 2 && Count<Collider>(N.RingBody) == 2 * R.RingSegments,
-                  "E2 the shears' arms have " + Count<Collider>(N.BladeBody) + " blades, " + Count<Collider>(N.CrossBody) + " cross pieces, " + Count<Collider>(N.ShankBody) +
-                  " shanks and " + Count<Collider>(N.RingBody) + " ring parts (2, 2, 2 and " + 2 * R.RingSegments + " wanted)");
-            // The pearl ways: four strings of pearls, each pearl a body WardrobePearls moves, and the strings drawn.
-            var shaker = content.GetComponentInChildren<WardrobePearls>(true);
-            Check(Count<Rigidbody>("RW pearl ") == pearls && Count<Collider>(N.PearlBody) == pearls, "E2 " + Count<Rigidbody>("RW pearl ") + " pearl bodies and " +
-                  Count<Collider>(N.PearlBody) + " pearls to stand on, " + pearls + " wanted");
-            Check(Count<WardrobePearls>() == 1 && shaker != null && shaker.Count == pearls && shaker.NetBytes == R.ShakeNetBytes,
-                  "E2 " + Count<WardrobePearls>() + " WardrobePearls (1 wanted), of " + (shaker != null ? shaker.Count : 0) + " pearls and " + (shaker != null ? shaker.NetBytes : 0) +
-                  " bytes (" + pearls + " and " + R.ShakeNetBytes + " wanted)");
-            Check(Count<WardrobeString>() == 4, "E2 " + Count<WardrobeString>() + " pearl strings, 4 wanted");
-            Check(Count<WardrobeMover>("RW pendulum ") == pendulums, "E2 " + Count<WardrobeMover>("RW pendulum ") + " pendulums, " + pendulums + " wanted");
-            // The dress: its wrinkles' cells (those an iron passes over move) and the irons.
-            Check(Count<Collider>(N.RidgeBody) == cells && Count<WardrobeMover>("RW ridge ") == pressed, "E2 " + Count<Collider>(N.RidgeBody) + " ridge cells (" + cells + " wanted), " +
-                  Count<WardrobeMover>("RW ridge ") + " of them moving (" + pressed + " wanted: the cells an iron passes over)");
-            Check(Count<WardrobeMover>("RW iron ") == irons, "E2 " + Count<WardrobeMover>("RW iron ") + " irons, " + irons + " wanted");
-            Check(Count<WardrobeSteam>() == shuttles, "E2 " + Count<WardrobeSteam>() + " steam rings, " + shuttles + " wanted (one a shuttle)");
+            int robes = R.RailCount * R.RobeCount, racks = R.Storeys, wardrobes = R.WardrobeTotal;
+            void Movers(string prefix, int want, string what) =>
+                Check(Count<WardrobeMover>(prefix) == want, "E2 " + Count<WardrobeMover>(prefix) + " " + what + ", " + want + " wanted");
+            // The two lanes of chests.
+            for (int lane = 0; lane < R.Lanes; lane++)
+                for (int chest = 0; chest < R.ChestsPerLane; chest++)
+                    Check(content.GetComponentsInChildren<Transform>(true).Any(c => c.name == N.Chest(lane, chest) + " pedestal"), "E2 no " + N.Chest(lane, chest));
+            for (int i = 0; i < R.RingCount; i++)
+                Check(content.Find(N.Ring(i)) != null && content.Find(N.Ring(i)).GetComponent<WardrobeMover>() != null && content.Find(N.Ring(i)).GetComponent<WardrobeTouch>() != null,
+                      "E2 " + N.Ring(i) + " is not a mover that drives people off");
+            Check(content.Find(N.Scepter) != null && content.Find(N.Crown) != null, "E2 no scepter or no crown");
+            Movers("RW tiara ", R.TiaraCount, "tiaras");
+            Movers("RW earring chain ", R.EarringCount, "earring chains");
+            for (int i = 0; i < R.EarringCount; i++)
+                Check(content.Find(N.Earring(i)) != null && content.Find(N.Earring(i)).GetComponentInChildren<YardImpact>(true) != null, "E2 no " + N.Earring(i) + " with its shell");
+            Check(Count<WardrobeTouch>() == R.RingCount + 1 + R.TiaraCount, "E2 " + Count<WardrobeTouch>() + " parts that drive people off, " + (R.RingCount + 1 + R.TiaraCount) + " wanted");
+            var trunk = content.GetComponentInChildren<WardrobeTrunk>(true);
+            Check(Count<WardrobeTrunk>() == 1 && trunk != null && content.Find(N.TrunkLid) != null && content.Find(N.TrunkShell) != null, "E2 " + Count<WardrobeTrunk>() + " big trunks, 1 wanted, with its lid and shell");
+            foreach (string door in new[] { N.TrunkDoorS, N.TrunkDoorN })
+                Check(content.Find(door) != null && !content.Find(door).GetComponent<BoxCollider>().enabled, "E2 the trunk's door '" + door + "' is missing or shut to begin with");
             // The robe rails.
-            Check(Count<WardrobeMover>("RW hanger ") == robes, "E2 " + Count<WardrobeMover>("RW hanger ") + " hangers, " + robes + " wanted");
-            Check(Count<WardrobeMover>("RW robe ") == robes, "E2 " + Count<WardrobeMover>("RW robe ") + " robes, " + robes + " wanted");
+            Movers("RW hanger ", robes, "hangers");
+            Movers("RW robe ", robes, "robes");
             Check(Count<Collider>("Climb robe ") == robes, "E2 " + Count<Collider>("Climb robe ") + " robes to climb, " + robes + " wanted");
-            Check(Count<WardrobeBrush>() == 4, "E2 " + Count<WardrobeBrush>() + " brushes and covers, 4 wanted (a brush and a cover a rail)");
+            Check(content.GetComponentsInChildren<Transform>(true).Count(t => t.name == N.RobeLook) == robes, "E2 not every robe looks like one");
             // The terraces: a rack a gallery under a storey, and the wardrobes - a ladder, a roof door and a pile each.
-            Check(Count<WardrobeMover>("RW garment rack ") == racks, "E2 " + Count<WardrobeMover>("RW garment rack ") + " racks, " + racks + " wanted");
+            Movers("RW garment rack ", racks, "racks");
             Check(Count<Collider>("Climb ladder ") == wardrobes, "E2 " + Count<Collider>("Climb ladder ") + " ladders to climb, " + wardrobes + " wanted");
             Check(Count<Rigidbody>("RW roof door ") == wardrobes && Count<Rigidbody>("RW hat-box pile ") == wardrobes, "E2 " + Count<Rigidbody>("RW roof door ") + " roof doors and " +
                   Count<Rigidbody>("RW hat-box pile ") + " piles, " + wardrobes + " of each wanted");
@@ -299,25 +282,33 @@ namespace ChessFight.PawnRush.Editor
             Check(Count<WardrobeDoors>() == 1 && doorPart != null && doorPart.Count == wardrobes && doorPart.NetBytes == wardrobes,
                   "E2 " + Count<WardrobeDoors>() + " WardrobeDoors (1 wanted), of " + (doorPart != null ? doorPart.Count : 0) + " wardrobes and " + (doorPart != null ? doorPart.NetBytes : 0) +
                   " bytes (" + wardrobes + " of each wanted)");
-            int movers = 2 + pendulums + irons + pressed + robes * 2 + 1 + racks;
+            // Rings, the scepter, the crown, tiaras, the earrings' arms, drops and chains, the trunk's shell and lid, hangers and robes, racks.
+            int movers = R.RingCount + 2 + R.TiaraCount + 1 + 2 * R.EarringCount + 2 + 2 * robes + racks;
             Check(Count<WardrobeMover>() == movers, "E2 " + Count<WardrobeMover>() + " movers in all, " + movers + " wanted");
-            int shells = irons + pendulums + racks;
-            Check(Count<YardImpact>() == shells, "E2 " + Count<YardImpact>() + " hit shells, " + shells + " wanted (an iron, a pendulum, a rack each)");
-            int lamps = 6 + irons + wardrobes + 1;
-            Check(Count<VaultCue>() == lamps, "E2 " + Count<VaultCue>() + " cue lamps, " + lamps + " wanted (the shears' six on the walls, the irons, the wardrobes, the gate)");
+            int shells = R.EarringCount + racks;
+            Check(Count<YardImpact>() == shells, "E2 " + Count<YardImpact>() + " hit shells, " + shells + " wanted (an earring, a rack each)");
+            int lamps = wardrobes + 2 * R.RingCount + 4 + 2 + 1 + 4 + 1;
+            Check(Count<VaultCue>() == lamps, "E2 " + Count<VaultCue>() + " cue lamps, " + lamps + " wanted (the wardrobes, two a ring, the scepter's four, the crown's two, the earrings', the trunk's four, the gate)");
             Check(Count<CourseCheckpoint>() == R.CheckpointX.Length, "E2 " + Count<CourseCheckpoint>() + " checkpoints, " + R.CheckpointX.Length + " wanted");
-            Check(Count<KillVolume>() == 1 && Count<ProgressPath>() == 1 && Count<WardrobeRound>() == 1, "E2 kill volumes " + Count<KillVolume>() + " (1), progress paths " +
+            int volumes = 2 + R.RailCount + R.RingCount;
+            Check(Count<KillVolume>() == volumes && Count<ProgressPath>() == 1 && Count<WardrobeRound>() == 1, "E2 kill volumes " + Count<KillVolume>() + " (" + volumes + "), progress paths " +
                   Count<ProgressPath>() + " (1), rounds " + Count<WardrobeRound>() + " (1)");
-            foreach (string name in new[] { N.Doorway, N.Gallery(0), N.Gallery(1), N.Gallery(2), N.Gallery(R.Storeys), N.Clasp, N.Dress, N.MergeFloor, N.Island, N.WestLanding,
-                                            N.WestTongue, N.Gate, N.Doors, N.PearlWays, "Start" })
-                Check(content.Find(name) != null, "E2 '" + name + "' was not built");
+            var names = new List<string> { N.Doorway, N.Gallery(0), N.Gallery(1), N.Gallery(2), N.Fork, N.HallFloor, N.Gate, N.Doors, N.Trunk, "Start" };
+            for (int lane = 0; lane < R.Lanes; lane++) names.Add(N.Board(lane, 0));
+            for (int floor = 0; floor <= R.RailCount; floor++)
+            {
+                names.Add(N.Rest(floor));
+                if (floor > 0) names.Add(N.Tongue(floor, true));
+                if (floor < R.RailCount) names.Add(N.Tongue(floor, false));
+            }
+            foreach (string name in names) Check(content.Find(name) != null, "E2 '" + name + "' was not built");
             var path = content.GetComponentInChildren<ProgressPath>(true);
             Check(path != null && path.Count == R.RouteX.Length, "E2 the progress path has " + (path != null ? path.Count : 0) + " points, the Rules " + R.RouteX.Length);
             if (failures.Count == before)
-                Pass("E2 " + wardrobes + " wardrobes (" + string.Join(", ", R.WardrobeCount) + " a storey: ladder, roof door, pile) and " + racks + " racks; " + pearls +
-                     " pearls on 4 strings and " + pendulums + " pendulums; 2 shear arms (a blade, a cross piece, a shank, a ring of " + R.RingSegments + " parts each); " + cells +
-                     " ridge cells (" + pressed + " pressed by an iron) and " + irons + " irons (" + shuttles + " steaming); " + robes + " hangers and robes, 4 brushes and covers; " +
-                     Count<YardImpact>() + " hit shells, " + Count<VaultCue>() + " cue lamps, " + R.CheckpointX.Length + " checkpoints and every named floor are there");
+                Pass("E2 " + wardrobes + " wardrobes (" + string.Join(", ", R.WardrobeCount) + " a storey: ladder, roof door, pile) and " + racks + " racks; two lanes of " + R.ChestsPerLane +
+                     " chests: " + R.RingCount + " rings, the scepter, the crown; " + R.TiaraCount + " tiaras, " + R.EarringCount + " earrings, the big trunk; " + R.RailCount + " rails of " +
+                     R.RobeCount + " hangers and robes; " + Count<YardImpact>() + " hit shells, " + Count<VaultCue>() + " cue lamps, " + volumes + " kill volumes, " + R.CheckpointX.Length +
+                     " checkpoints and every named floor are there");
         }
 
         // Every solid is "RW ..." and unclimbable, but the robes and the wardrobes' ladders: "Climb ..." solids that nothing
@@ -374,251 +365,158 @@ namespace ChessFight.PawnRush.Editor
             if (found.Count == 0) Pass("E5 the section checks find nothing wrong");
         }
 
-        // The silk slide is one surface. Rays straight down along three of its lines, a tenth of a degree apart: every one
-        // finds a slide part (no slot between parts), the heights never jump from one ray to the next (no step: the fall
-        // alone is under a centimetre there), they stay within SlideNear of the Rules' silk (a part's top is that surface
-        // folded once), and the two ends meet the clasp platform and the merge floor.
-        const float SlideStep = .03f, SlideNear = .1f, SlideEnd = .02f;
+        // ------------------------------------------------------------------ E6-E8: the lanes, the scepter and the trunk, the robes
 
-        static void E6Slide()
+        // Whether something solid is at a point of the section's frame.
+        static bool SolidAt(float x, float y, float z) => Physics.CheckSphere(W(new Vector3(x, y, z)), .02f, ~0, QueryTriggerInteraction.Ignore);
+
+        // The two lanes: nothing joins them and no leap gets from one to the other; every floor of theirs is level with the
+        // fork but where it is open on purpose; and each gate of the ring chest lets nobody past but through its ring, over
+        // its open slot.
+        static void E6Lanes()
         {
-            int before = failures.Count, parts = 0, rays = 0, misses = 0, steps = 0, far = 0;
-            float worstStep = 0f, worstFar = 0f;
+            int before = failures.Count;
+            float y = F(R.ChestY), west = float.NegativeInfinity, east = float.PositiveInfinity;
             foreach (var c in content.GetComponentsInChildren<Collider>(true))
-                if (c.name == N.SlidePart) parts++;
-            Check(parts == R.SlideSegments, "E6 " + parts + " slide parts, " + R.SlideSegments + " wanted");
-            double half = R.SlideWide / 2 - .15;
-            foreach (double radius in new[] { R.SlideRadius - half, R.SlideRadius, R.SlideRadius + half })
             {
-                float last = float.NaN;
-                for (double a = .05; a < 90; a += .1)
-                {
-                    float top = SlideHit(a, radius);
-                    rays++;
-                    if (float.IsNaN(top)) { misses++; last = float.NaN; continue; }
-                    float off = Mathf.Abs(top - F(R.SlideTop(a, radius)));
-                    worstFar = Mathf.Max(worstFar, off);
-                    if (off > SlideNear) far++;
-                    if (!float.IsNaN(last))
-                    {
-                        float step = Mathf.Abs(top - last);
-                        worstStep = Mathf.Max(worstStep, step);
-                        if (step > SlideStep) steps++;
-                    }
-                    last = top;
-                }
-                float head = SlideHit(.05, radius), foot = SlideHit(89.95, radius);
-                Check(Mathf.Abs(head - F(R.ClaspY)) < SlideEnd, "E6 the slide's head stands " + head.ToString("0.000", CultureInfo.InvariantCulture) + " at radius " + radius + ", the platform " + R.ClaspY);
-                Check(Mathf.Abs(foot - F(R.Ground)) < SlideEnd, "E6 the slide's foot stands " + foot.ToString("0.000", CultureInfo.InvariantCulture) + " at radius " + radius + ", the merge floor " + R.Ground);
+                if (c.isTrigger) continue;
+                Vector3 lo = L(c.bounds.min), hi = L(c.bounds.max);
+                if (hi.y < y - 1f || hi.z < F(R.ForkZ1) + .2f || lo.z > F(R.LandZ0) - .1f) continue;
+                if (hi.x < 0f) west = Mathf.Max(west, hi.x);
+                else if (lo.x > 0f) east = Mathf.Min(east, lo.x);
+                else Check(false, "E6 '" + c.name + "' lies across the middle, between the lanes");
             }
-            Check(misses == 0, "E6 " + misses + " of " + rays + " rays down the slide find no part (a slot)");
-            Check(steps == 0, "E6 " + steps + " step(s) over " + SlideStep + " m between rays a tenth of a degree apart, the worst " + worstStep.ToString("0.000", CultureInfo.InvariantCulture) + " m");
-            Check(far == 0, "E6 " + far + " ray(s) find the silk over " + SlideNear + " m from the Rules', the worst " + worstFar.ToString("0.000", CultureInfo.InvariantCulture) + " m");
+            float drop = east - west;
+            Check(drop > F(R.LongestLeap), "E6 the drop between the lanes is " + D(drop) + " m, the longest leap " + D(F(R.LongestLeap)));
+
+            int rays = 0, bad = 0;
+            string first = "";
+            for (int lane = 0; lane < R.Lanes; lane++)
+            {
+                float mid = F(R.LaneMid(lane));
+                for (float z = F(R.TopZ1) - .5f; z < F(R.LandZ0) + .5f; z += .1f)
+                {
+                    int chest = -1;
+                    for (int c = 0; c < R.ChestsPerLane; c++)
+                        if (z > R.ChestZ0[lane][c] && z < R.ChestZ1[lane][c]) chest = c;
+                    // Over the drop on the scepter, and where its ends lie: E7.
+                    if (lane == R.LaneWest && z > R.ScepterFloorZ1 - .1 && z < R.OrbFloorZ0 + .1) continue;
+                    foreach (float across in chest >= 0 ? new[] { -2.9f, -1.8f, 0f, 1.8f, 2.9f } : new[] { -1.3f, 0f, 1.3f })
+                    {
+                        float x = mid + across, found = Down(new Vector3(x, y + .2f, z));
+                        bool slot = false;
+                        if (lane == R.LaneWest && chest == 0)
+                            for (int i = 0; i < R.RingCount; i++)
+                                if (Math.Abs(z - R.RingZ[i]) < R.RingSlot && Math.Abs(x - R.RingX(i)) < R.RingDoor) slot = true;
+                        rays++;
+                        if (slot ? found < y - 2f : Mathf.Abs(found - y) < .011f) continue;
+                        bad++;
+                        if (first.Length == 0) first = "at " + Fmt(new Vector3(x, y, z)) + " the floor is " + D(found) + (slot ? " (an open slot wanted)" : "");
+                    }
+                }
+            }
+            Check(bad == 0, "E6 " + bad + " of " + rays + " rays down on the lanes find another floor than the Rules', the first: " + first);
+
+            // The gates: across the chest and over its rims, up to the fence's top, only the opening is open.
+            int points = 0, open = 0;
+            float lm = F(R.LaneMid(R.LaneWest));
+            for (int i = 0; i < R.RingCount; i++)
+                for (float x = lm - 3.8f; x <= lm + 3.8f; x += .1f)
+                    foreach (float h in new[] { .3f, .9f, 1.4f, 1.9f, 2.3f })
+                    {
+                        bool rim = Mathf.Abs(x - lm) > F(R.ChestIn), door = Mathf.Abs(x - F(R.RingX(i))) < F(R.RingDoor) + .05f;
+                        if (door || (rim && Mathf.Abs(x - lm) > F(R.ChestHalf) && h < F(R.ChestRim))) continue;
+                        points++;
+                        if (SolidAt(x, y + h, F(R.RingZ[i]))) continue;
+                        open++;
+                        if (open == 1) first = "gate " + (i + 1) + " at " + Fmt(new Vector3(x, y + h, F(R.RingZ[i])));
+                    }
+            Check(open == 0, "E6 " + open + " of " + points + " points of the gates' fences are open, the first: " + first);
             if (failures.Count == before)
-                Pass("E6 the slide's " + parts + " parts are one surface: " + rays + " rays, no slot, the largest step " + worstStep.ToString("0.000", CultureInfo.InvariantCulture) +
-                     " m, within " + worstFar.ToString("0.000", CultureInfo.InvariantCulture) + " m of the Rules' silk, its head level with the platform and its foot with the merge floor");
+                Pass("E6 nothing joins the two lanes: the drop between them is " + D(drop) + " m (the longest leap " + D(F(R.LongestLeap)) + "); " + rays +
+                     " rays find their floors level with the fork and the rings' slots open; the " + R.RingCount + " gates are shut but for their openings (" + points + " points)");
         }
 
-        // The height (section frame) a ray straight down finds the slide at plan angle `degrees`, `radius` from its centre;
-        // NaN if it finds no slide part. The bumpers standing on it are looked through.
-        static float SlideHit(double degrees, double radius)
+        // The scepter's way: a step up onto it and the orb at its other end, no hole between that a pawn could drop into; and
+        // the big trunk's dividers, each open on its own side, DividerGap wide, and its two doorways open.
+        static void E7ScepterAndTrunk()
         {
-            var from = W(new Vector3(F(R.SlideX(degrees, radius)), F(R.ClaspY) + 3f, F(R.SlideZ(degrees, radius))));
-            float found = float.NaN;
-            foreach (var hit in Physics.RaycastAll(from, Vector3.down, 14f, ~0, QueryTriggerInteraction.Ignore))
+            int before = failures.Count;
+            float mid = F(R.LaneMid(R.LaneWest)), y = F(R.ChestY), hole = 0f, worst = 0f, high = 0f, low = 99f;
+            for (float z = F(R.ScepterFloorZ1) - 1f; z < F(R.OrbFloorZ0) + 1f; z += .02f)
             {
-                if (hit.collider.name != N.SlidePart) continue;
-                float y = L(hit.point).y;
-                if (float.IsNaN(found) || y > found) found = y;
+                float found = Down(new Vector3(mid, y + 1.5f, z));
+                bool gone = float.IsNaN(found) || found < y - .3f;
+                hole = gone ? hole + .02f : 0f;
+                worst = Mathf.Max(worst, hole);
+                if (gone) continue;
+                high = Mathf.Max(high, found - y);
+                if (z > R.ScepterZ0 + .1 && z < R.OrbZ - R.OrbRadius) low = Mathf.Min(low, found - y);
             }
-            return found;
-        }
+            Check(worst < .3f, "E7 the way onto the scepter and off it has a hole " + D(worst) + " m long");
+            Check(Mathf.Abs(low - F(R.ScepterLip)) < .03f, "E7 the scepter's top is " + D(low) + " m over the floors, " + R.ScepterLip + " wanted");
+            Check(high < .55f, "E7 the orb stands " + D(high) + " m over the floors: more than a hop");
 
-        // ------------------------------------------------------------------ E7, E8: the shears, the pearls, the dress
-
-        // How much more gap a finger ring built of flat parts may leave than the Rules' oval, how far apart the rays along a
-        // string are and how near the pearls' tops they must find the way.
-        const float RingFlat = .06f, WalkStep = .05f, WalkLevel = .04f;
-
-        // The built shears' reach across (section frame x from the screw): the most any solid part of either arm reaches
-        // west (negative) and east.
-        static void ShearReach(out float west, out float east)
-        {
-            west = 0f;
-            east = 0f;
-            foreach (int side in new[] { R.SideWest, R.SideEast })
+            float tm = F(R.LaneMid(R.LaneEast)), inside = F(R.ChestIn);
+            for (int d = 0; d < R.DividerZ.Length; d++)
             {
-                var arm = content.Find(N.Blade(side));
-                if (arm == null) continue;
-                foreach (var filter in arm.GetComponentsInChildren<MeshFilter>(true))
+                int clear = 0, all = 0;
+                float from = 99f, to = -99f;
+                for (float x = tm - inside + .02f; x < tm + inside; x += .02f)
                 {
-                    if (filter.sharedMesh == null || filter.GetComponent<Collider>() == null) continue;
-                    foreach (var corner in filter.sharedMesh.vertices)
-                    {
-                        float x = L(filter.transform.TransformPoint(corner)).x - F(R.PivotX);
-                        west = Mathf.Min(west, x);
-                        east = Mathf.Max(east, x);
-                    }
+                    all++;
+                    if (SolidAt(x, y + .4f, F(R.DividerZ[d])) || SolidAt(x, y + 1.1f, F(R.DividerZ[d]))) continue;
+                    clear++;
+                    from = Mathf.Min(from, x);
+                    to = Mathf.Max(to, x);
                 }
+                float middle = (from + to) * .5f;
+                Check(Mathf.Abs(clear * .02f - F(R.DividerGap)) < .08f && Mathf.Abs(middle - F(R.DividerGapX(d))) < .06f, "E7 divider " + (d + 1) + " is open " + D(clear * .02f) + " m at x " + D(middle) +
+                      ", the Rules say " + R.DividerGap + " at " + D(F(R.DividerGapX(d))));
             }
-        }
-
-        // The shears float (the user, 12-10: held by nothing): no fixed solid stands in a column round the screw from over
-        // the dress up to them, or hangs over them up to the roof. Their arms turn about the screw, the west one ShearStack
-        // under the east one. Measured on the built arms: laid shut they stand out of reach of both ways (over the longest
-        // leap); held open each way's nearest part, a ring on one side and a blade's tip on the other, stands a jump from it
-        // (over nothing, under a sprinting jump) - and no part of them touches a pearl.
-        static void E7Shears()
-        {
-            int before = failures.Count, held = 0, touching = 0;
-            string what = "", touched = "";
-            var screw = new Vector3(F(R.PivotX), F(R.ShearTop), F(R.PivotZ));
-            foreach (var span in new[] { new Vector2(F(R.Ground) + .5f, F(R.ShearTop - R.BladeThick) - .05f), new Vector2(F(R.ShearTop) + .2f, F(R.ShellTop) - .2f) })
-            {
-                var centre = W(new Vector3(screw.x, (span.x + span.y) * .5f, screw.z));
-                foreach (var c in Physics.OverlapBox(centre, new Vector3(1.5f, (span.y - span.x) * .5f, 1.5f), frame.rotation, ~0, QueryTriggerInteraction.Ignore))
-                {
-                    if (c.attachedRigidbody != null || !c.transform.IsChildOf(content)) continue;
-                    held++;
-                    if (what.Length == 0) what = c.name;
-                }
-            }
-            Check(held == 0, "E7 " + held + " fixed solid(s) stand under the shears' screw or hang over it, the first: '" + what + "'");
-            var arms = new[] { content.Find(N.Blade(R.SideWest)), content.Find(N.Blade(R.SideEast)) };
-            if (arms[0] == null || arms[1] == null) { Check(false, "E7 an arm of the shears was not built"); return; }
-            for (int i = 0; i < 2; i++)
-            {
-                var want = screw - (i == 0 ? Vector3.up * F(R.ShearStack) : Vector3.zero);
-                Check((L(arms[i].position) - want).magnitude < .005f, "E7 " + arms[i].name + " turns about " + Fmt(L(arms[i].position)) + ", the Rules say " + Fmt(want));
-            }
-            var rest = arms.Select(a => a.localRotation).ToArray();
-            float shutWest, shutEast, openWest, openEast;
-            try
-            {
-                ShearReach(out shutWest, out shutEast);
-                for (int i = 0; i < 2; i++) arms[i].localRotation = rest[i] * Quaternion.AngleAxis((i == 0 ? R.SideWest : R.SideEast) * F(R.ShearOpen), Vector3.up);
-                Physics.SyncTransforms();
-                ShearReach(out openWest, out openEast);
-                var pearls = content.GetComponentsInChildren<Collider>(true).Where(c => c.name == N.PearlBody).ToList();
-                foreach (var arm in arms)
-                    foreach (var part in arm.GetComponentsInChildren<Collider>(true))
-                    {
-                        if (part.isTrigger) continue;
-                        foreach (var pearl in pearls)
-                        {
-                            if (!part.bounds.Intersects(pearl.bounds)) continue;
-                            if (!Physics.ComputePenetration(part, part.transform.position, part.transform.rotation, pearl, pearl.transform.position, pearl.transform.rotation, out _, out _))
-                                continue;
-                            touching++;
-                            if (touched.Length == 0) touched = part.name + " and " + pearl.transform.parent.name;
-                        }
-                    }
-            }
-            finally
-            {
-                for (int i = 0; i < 2; i++) arms[i].localRotation = rest[i];
-                Physics.SyncTransforms();
-            }
-            float edge = F(R.WayEdge), shutGap = Mathf.Min(edge - shutEast, edge + shutWest), openGap = Mathf.Min(edge - openEast, edge + openWest);
-            float shutWant = F(R.ShearGap(0)), openWant = F(R.ShearGap(R.ShearOpen)), leap = F(R.LongestLeap), sprint = F(R.SprintLeap);
-            Check(shutGap > shutWant - .01f && shutGap < shutWant + RingFlat, "E7 laid shut the shears stand " + D(shutGap) + " m from the nearer way, the Rules say " + D(shutWant));
-            Check(openGap > openWant - .01f && openGap < openWant + RingFlat, "E7 held open the shears stand " + D(openGap) + " m from the nearer way, the Rules say " + D(openWant));
-            Check(shutGap > leap, "E7 laid shut the shears stand " + D(shutGap) + " m from a way: the longest leap (" + D(leap) + " m) reaches them");
-            Check(openGap > 0f && openGap < sprint, "E7 held open the shears stand " + D(Mathf.Min(edge - openEast, edge + openWest)) + " m from a way: a jump wants more than 0 and under " + D(sprint) + " m");
-            Check(Mathf.Abs((edge - openEast) - (edge + openWest)) < RingFlat, "E7 held open the shears stand " + D(edge - openEast) + " m from the east way and " + D(edge + openWest) +
-                  " m from the west one: not alike");
-            Check(touching == 0, "E7 held open " + touching + " part(s) of the shears overlap a pearl, the first: " + touched);
+            foreach (float z in new[] { F(R.TrunkZ0) + .2f, F(R.TrunkZ1) - .2f })
+                Check(!SolidAt(tm, y + .4f, z) && !SolidAt(tm - 1.3f, y + .4f, z) && !SolidAt(tm + 1.3f, y + .4f, z) && SolidAt(tm + 2.2f, y + 1.9f, z) && SolidAt(tm - 2.2f, y + 1.9f, z),
+                      "E7 the trunk's doorway at z " + D(z) + " is not as the Rules say");
             if (failures.Count == before)
-                Pass("E7 the shears float: nothing fixed stands under their screw or hangs over it; laid shut they stand " + D(shutGap) + " m from the ways (over the longest leap, " +
-                     D(leap) + " m), held open " + R.ShearOpen + " degrees " + D(edge + openWest) + " m from the west way and " + D(edge - openEast) + " m from the east one (a jump, under " +
-                     D(sprint) + " m) and touch no pearl");
+                Pass("E7 the scepter lies " + D(low) + " m over the floors at its ends, its orb no more than " + D(high) + " m, no hole over " + D(worst) +
+                     " m at its ends; the trunk's " + R.DividerZ.Length + " dividers are open " + R.DividerGap + " m by turns on either side");
         }
 
-        // The pearl ways, the pendulums over them, the dress under them.
-        static void E8Pearls()
+        // The robes' way round each rail: nothing stands in it or in that of whoever rides a shelf, and the hems pass HemOver
+        // over the lower tongue's floor and the upper one's.
+        static void E8Robes()
         {
-            int before = failures.Count, placed = 0;
-            float rise = F(R.PearlFlatRise), way = F(R.WayY);
-            // Every pearl on its string, its root the ball's middle, its flat top at WayY.
-            for (int w = 0; w < 2; w++)
-                for (int s = 0; s < 2; s++)
-                    for (int p = 0; p < R.PearlsPerStrand; p++)
-                    {
-                        var root = content.Find(N.Pearl(w, s, p));
-                        if (root == null) { Check(false, "E8 no " + N.Pearl(w, s, p)); continue; }
-                        var want = new Vector3(F(R.StrandX(w, s)), way - rise, F(R.PearlZs[p]));
-                        Check((L(root.position) - want).magnitude < .005f, "E8 " + root.name + " stands at " + Fmt(L(root.position)) + ", the Rules say " + Fmt(want));
-                        placed++;
-                    }
-            // Along each string from the top gallery to the clasp platform, rays straight down every WalkStep (from under the
-            // pendulums' bobs): the way is the pearls' tops at WayY with a hair between two pearls of a run, and a jump of
-            // RunGap between runs - PearlRuns.Length - 1 of them.
-            string walks = "";
-            for (int w = 0; w < 2; w++)
-                for (int s = 0; s < 2; s++)
-                {
-                    float x = F(R.StrandX(w, s)), run = 0f, hair = 0f, worstJump = 0f;
-                    int jumps = 0;
-                    for (float z = F(R.NeckZ0) - .5f; z <= F(R.NeckZ1) + .5f; z += WalkStep)
-                    {
-                        float top = Down(new Vector3(x, way + .25f, z));
-                        if (!(Mathf.Abs(top - way) <= WalkLevel)) { run += WalkStep; continue; }
-                        if (run > .5f)
-                        {
-                            jumps++;
-                            worstJump = Mathf.Max(worstJump, Mathf.Abs(run - F(R.RunGap)));
-                        }
-                        else hair = Mathf.Max(hair, run);
-                        run = 0f;
-                    }
-                    Check(jumps == R.PearlRuns.Length - 1 && worstJump <= 2f * WalkStep, "E8 along string " + w + "-" + s + " the way has " + jumps + " jumps (" + (R.PearlRuns.Length - 1) +
-                          " wanted), the worst " + D(worstJump) + " m off the Rules' " + R.RunGap);
-                    Check(hair <= F(R.PearlPitch - R.PearlFlat) + 2f * WalkStep, "E8 along string " + w + "-" + s + " a gap of " + D(hair) + " m between two pearls of a run");
-                    walks += (walks.Length > 0 ? ", " : "") + jumps;
-                }
-            // The pendulums: each hangs from its pivot, its bob straight under it, its rim PendulumClear over the pearls' tops.
-            for (int w = 0; w < 2; w++)
-                for (int i = 0; i < R.PendulumCount; i++)
-                {
-                    var root = content.Find(N.Pendulum(w, i));
-                    var bob = root != null ? root.Find(N.BobBody) : null;
-                    if (bob == null) { Check(false, "E8 no " + N.Pendulum(w, i) + " with its " + N.BobBody); continue; }
-                    var pivot = new Vector3(F(R.PendulumPivotX(w, i)), F(R.PendulumPivotY(i)), F(R.PendulumPivotZ(i)));
-                    Check((L(root.position) - pivot).magnitude < .01f, "E8 " + root.name + " hangs from " + Fmt(L(root.position)) + ", the Rules say " + Fmt(pivot));
-                    Vector3 hangs = L(bob.position), size = bob.GetComponent<Collider>() != null ? bob.GetComponent<Collider>().bounds.size : Vector3.zero;
-                    float over = hangs.y - F(R.PendulumDisc / 2) - way;
-                    Check(Mathf.Abs(over - F(R.PendulumClear)) < .01f && Mathf.Abs(hangs.x - pivot.x) < .01f && Mathf.Abs(hangs.z - pivot.z) < .01f,
-                          "E8 " + root.name + "'s bob hangs at " + Fmt(hangs) + ", its rim " + D(over) + " m over the pearls' tops (" + R.PendulumClear + " wanted, straight under the pivot)");
-                    Check(Mathf.Abs(size.x - F(R.PendulumDisc)) < .1f && Mathf.Abs(size.y - F(R.PendulumDisc)) < .1f && Mathf.Abs(size.z - F(R.PendulumThick)) < .02f,
-                          "E8 " + root.name + "'s bob is " + Fmt(size) + " (" + R.PendulumDisc + " across and " + R.PendulumThick + " thick wanted)");
-                }
-            // The dress: every wrinkle's cell stands RidgeTall over it, and between the rows lies the dress itself.
-            int ridges = 0, flat = 0;
-            for (int r = 0; r < R.RidgeRows; r++)
-                for (int c = 0; c < R.RidgeCols; c++)
-                {
-                    if (Mathf.Abs(Down(new Vector3(F(R.RidgeX(c)), F(R.Ground) + 1.2f, F(R.RidgeZ(r)))) - F(R.Ground + R.RidgeTall)) < .01f) ridges++;
-                    if (Mathf.Abs(Down(new Vector3(F(R.RidgeX(c)), F(R.Ground) + 1.2f, F(R.RidgeZ(r) + R.RidgePitch / 2))) - F(R.Ground)) < .01f) flat++;
-                }
-            int cells = R.RidgeRows * R.RidgeCols;
-            Check(ridges == cells && flat == cells, "E8 " + ridges + " of " + cells + " rays find a wrinkle's top " + R.RidgeTall + " m up, and " + flat + " of " + cells +
-                  " find the dress between the rows");
-            // Its north end: a ray north at a pawn's chest from 2 m inside the dress gets out through its way off, and
-            // everywhere east of it stops at a wall (the dress's own, or the hall's east of it) within those 2 m.
-            int through = 0, stopped = 0, outs = 0, walls = 0;
-            float chest = F(R.Ground + R.PawnChest), from = F(R.DressZ1) - 2f;
-            for (float x = F(R.DressExitX0) + .5f; x <= F(R.DressX1) - .5f; x += .5f)
+            int before = failures.Count, looked = 0;
+            var found = new Collider[64];
+            float tall = F(R.RobeTall), thick = F(R.RobeThick), shelf = F(R.ShelfIn), rider = F(R.PawnTall) + .1f;
+            for (int rail = 0; rail < R.RailCount; rail++)
             {
-                float go = Into(new Vector3(x, chest, from));
-                if (x < F(R.DressExitX1) - .3f) { outs++; if (go > 3f) through++; }
-                else if (x > F(R.DressExitX1) + .3f) { walls++; if (go < 2.05f) stopped++; }
+                for (int deg = 0; deg < 360; deg += 3)
+                {
+                    var turn = Quaternion.Euler(0f, F(R.RailYaw(rail, deg)), 0f);
+                    var foot = new Vector3(F(R.RailPointX(rail, deg)), F(R.Hem(rail, deg)), F(R.RailPointZ(rail, deg)));
+                    var half = new Vector3(F(R.RobeWide) * .5f, (tall + rider) * .5f, (thick + shelf) * .5f);
+                    var at = foot + turn * new Vector3(0f, (tall + rider) * .5f, -shelf * .5f);
+                    int n = Physics.OverlapBoxNonAlloc(W(at), half, found, frame.rotation * turn, ~0, QueryTriggerInteraction.Ignore);
+                    looked++;
+                    for (int i = 0; i < n; i++)
+                    {
+                        string name = found[i].name;
+                        if (name.StartsWith("Climb robe ", StringComparison.Ordinal) || name == N.RobeLining || name == N.Shelf) continue;
+                        Check(false, "E8 '" + name + "' stands in the way of rail " + (rail + 1) + "'s robes " + deg + " degrees round");
+                        deg = 360;
+                        break;
+                    }
+                }
+                foreach (bool up in new[] { false, true })
+                {
+                    double deg = up ? 180 : 0;
+                    float floor = Down(new Vector3(F(R.RailPointX(rail, deg)), F(R.Hem(rail, deg)) + .4f, F(R.RailPointZ(rail, deg)))), over = F(R.Hem(rail, deg)) - floor;
+                    Check(Mathf.Abs(over - F(R.HemOver)) < .02f, "E8 rail " + (rail + 1) + "'s hems pass " + D(over) + " m over the " + (up ? "upper" : "lower") + " tongue, " + R.HemOver + " wanted");
+                }
             }
-            Check(through == outs && stopped == walls, "E8 the dress's north end: " + through + " of " + outs + " rays get out through its way off, " + stopped + " of " + walls +
-                  " stop at its wall");
             if (failures.Count == before)
-                Pass("E8 " + placed + " pearls stand on their strings with their tops at " + R.WayY + "; along each string the way jumps " + walks + " times, " + R.RunGap +
-                     " m each; the " + 2 * R.PendulumCount + " pendulums hang from the Rules' pivots, their bobs' rims " + R.PendulumClear + " m over the pearls; the dress's " + cells +
-                     " cells stand " + R.RidgeTall + " m up, and its one way off is open and the rest of its north end walled");
+                Pass("E8 the robes' way round the " + R.RailCount + " rails is clear, and that of whoever rides them (" + looked + " places); the hems pass " + R.HemOver + " m over every tongue");
         }
 
         // The height (section frame) a ray straight down from `from` (section frame) stops at.
@@ -637,8 +535,8 @@ namespace ChessFight.PawnRush.Editor
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Header("Play", "the wardrobe alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ", the clock frozen at chosen times: P1 every body kinematic, " +
-                   "P3-P8 the movers' poses against RoyalWardrobeRules (P3 with the gap the shears leave to the ways, measured on the built arms), P10 three wardrobes judged by hand " +
-                   "and back as they were, P11 every hit and the pearls' shake and stumble tried on a stand-in body, P9 no error logged, and pictures.\nNot a play test with people and not online.");
+                   "P3-P8 the movers' poses against RoyalWardrobeRules, P10 three wardrobes judged by hand and back as they were, P11 what every machine does to people tried on " +
+                   "a stand-in body, P9 no error logged, and pictures.\nNot a play test with people and not online.");
             AssetDatabase.ImportAsset(SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetBool(ActiveKey, true);
@@ -806,15 +704,15 @@ namespace ChessFight.PawnRush.Editor
             // For the pictures only: the roof is taken off, and the tall walls cast no shadow over the hall.
             foreach (var renderer in content.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (renderer.name.StartsWith("RW roof", StringComparison.Ordinal)) renderer.enabled = false;
+                if (renderer.name == "RW roof") renderer.enabled = false;
                 else if (renderer.name.StartsWith("RW wall", StringComparison.Ordinal) || renderer.name.Contains("lintel"))
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
             Log("Placed at " + Fmt(PlayEntry) + ", slot " + Slot + ", seed " + PlaySeed + ", the round's start " + StartLead + " s before T0");
         }
 
-        // P1: every body of the wardrobe is kinematic (the movers', the pearls', the roof doors' and the piles'), and the
-        // round's seed has reached the wardrobe.
+        // P1: every body of the wardrobe is kinematic (the movers', the roof doors' and the piles'), and the round's seed has
+        // reached the wardrobe.
         static void Kinematic()
         {
             int bodies = 0, loose = 0;
@@ -831,49 +729,67 @@ namespace ChessFight.PawnRush.Editor
 
         static void Plan()
         {
-            // The shears laid shut, then held open; the first pendulums swung their furthest toward the middle; the irons a
-            // little later (cells pressed behind them); the north part a moment after.
-            double shut = Or(Next(T0, .05, R.ShearCycle, t => R.ShearAngle(t) <= 0 && R.ShearAngle(t + .5) <= 0), T0 + .2);
-            double open = Or(Next(shut, .05, R.ShearCycle, t => R.ShearAngle(t) >= R.ShearOpen && R.ShearAngle(t + .4) >= R.ShearOpen), shut + 6);
-            double swung = Or(Next(open + .1, .02, 2 * R.PendulumPeriod[0], t => R.PendulumAngle(0, t) > .95 * R.PendulumAmplitude), open + 2);
-            double pressed = swung + 3.1, north = pressed + 1.3;
-            float top = F(R.TopY), way = F(R.WayY), pz = F(R.PivotZ), z0 = F(R.NeckZ0), mid = F(R.WayMiddle);
+            // The crown up and the earrings creeping; then the crown down, the earrings swung out and the trunk shut; then
+            // the rings lying over and the trunk's lid coming up.
+            double up = Or(Next(T0, .05, 60, t => R.CrownHeight(t) >= R.CrownLift && R.EarringShare(t) <= 0 && R.TrunkLid(t) <= 0 && R.RingLean(0, t, PlaySeed) < 25), T0 + .2);
+            double shut = Or(Next(up, .05, 120, t => R.CrownHeight(t) <= 0 && R.EarringShare(t) >= 1 && R.TrunkShutAt(t) && R.TrunkShutAt(t + .3)), up + 8);
+            double lean = Or(Next(shut, .02, 60, t => R.RingLean(0, t, PlaySeed) > 60 && R.TrunkLid(t) > .3 && R.TrunkLid(t) < .7), shut + 3);
+            float y = F(R.ChestY), w = F(R.LaneMid(R.LaneWest)), e = F(R.LaneMid(R.LaneEast));
             shots = new[]
             {
-                new Shot { At = shut, What = "the shears laid shut", Pictures = () =>
+                new Shot { At = up, What = "the crown up, the earrings close in, the trunk open", Pictures = () =>
                 {
-                    Top("01_top_whole_hall");
-                    Picture("02_terraces_from_the_doorway", new Vector3(0f, 5.5f, 1.2f), new Vector3(0f, 4.6f, 14f), 72f);
-                    Picture("03_doorway_at_pawn_height", new Vector3(0f, 1.6f, 1.5f), new Vector3(0f, 2.2f, 9f), 66f);
-                    Picture("04_pearl_ways_from_the_top_gallery", new Vector3(0f, top + 2.4f, F(R.TopZ0) + .4f), new Vector3(0f, way - 1.5f, pz + 4f), 78f);
-                    Picture("05_shears_shut_from_above", new Vector3(0f, 24f, pz - 9f), new Vector3(0f, way, pz + 1f), 60f);
+                    Top("01_top_south", 32f, 36f);
+                    Top("02_top_north", 96f, 36f);
+                    Picture("03_terraces_from_the_doorway", new Vector3(0f, 5.5f, 1.2f), new Vector3(0f, 4.6f, 14f), 72f);
+                    Picture("04_the_fork_both_lanes", new Vector3(0f, y + 12f, 6f), new Vector3(0f, y - 3f, 34f), 70f);
+                    Picture("05_the_fork_at_the_camera", new Vector3(0f, y + 2.4f, 12f), new Vector3(0f, y + .6f, 24f), 75f);
+                    Picture("06_ring_chest", new Vector3(w, y + 2.6f, 15.6f), new Vector3(w, y + .8f, 24f), 66f);
+                    Picture("07_ring_chest_from_above", new Vector3(w + 9f, y + 12f, 15f), new Vector3(w, y, 27f), 55f);
+                    Picture("08_first_ring", new Vector3(F(R.RingX(0)), y + 1.7f, F(R.RingZ[0]) - 4.2f), new Vector3(F(R.RingX(0)), y + 1.1f, F(R.RingZ[0])), 60f);
+                    Picture("09_scepter", new Vector3(w, y + 2.6f, 36.2f), new Vector3(w, y + .2f, 46f), 66f);
+                    Picture("10_crown_up", new Vector3(w, y + 2.6f, 48.5f), new Vector3(w, y + 1f, 56f), 70f);
+                    Picture("11_tiara_chest", new Vector3(e, y + 2.6f, 15.6f), new Vector3(e, y + .8f, 24f), 66f);
+                    Picture("12_tiara_chest_from_above", new Vector3(e - 9f, y + 12f, 15f), new Vector3(e, y, 26f), 55f);
+                    Picture("13_earrings_close_in", new Vector3(e, y + 3f, 32f), new Vector3(e, y + .8f, 40.5f), 66f);
+                    Picture("14_trunk_open", new Vector3(e, y + 4.2f, 43.5f), new Vector3(e, y + .4f, 54f), 66f);
+                    Picture("15_trunk_open_from_above", new Vector3(e - 10f, y + 13f, 44f), new Vector3(e, y, 54f), 55f);
+                    Picture("16_lanes_from_the_side", new Vector3(0f, y + 8f, 61f), new Vector3(0f, y - 2f, 34f), 80f);
+                    Picture("17_landing_and_rail_1", new Vector3(0f, y + 3f, 58f), new Vector3(0f, y + 3.4f, 72f), 72f);
+                    Picture("18_rails_from_above", new Vector3(13.5f, 29f, 58f), new Vector3(-2f, 11f, 92f), 62f);
                 } },
-                new Shot { At = open, What = "the shears held open", Pictures = () =>
+                new Shot { At = shut, What = "the crown down, the earrings swung out, the trunk shut", Pictures = () =>
                 {
-                    Picture("06_shears_open_from_above", new Vector3(0f, 24f, pz - 9f), new Vector3(0f, way, pz + 1f), 60f);
-                    Picture("07_shears_open_from_the_west_way", new Vector3(F(R.StrandX(0, 0)), way + 1.6f, F(R.RingCrossZ) - 3.5f), new Vector3(0f, way - .5f, F(R.RingCrossZ) + 2f), 72f);
-                    Picture("08_shears_open_from_the_east_way", new Vector3(F(R.StrandX(1, 0)), way + 1.6f, F(R.TipCrossZ) - 4f), new Vector3(0f, way - .5f, F(R.TipCrossZ)), 72f);
+                    Picture("20_crown_down", new Vector3(w, y + 2.6f, 48.5f), new Vector3(w, y + 1f, 56f), 70f);
+                    Picture("21_earrings_swung_out", new Vector3(e, y + 3f, 32f), new Vector3(e, y + .8f, 40.5f), 66f);
+                    // Off the lane's middle and past the earring tree: its pole stood before the lens.
+                    Picture("22_trunk_shut", new Vector3(e - 2.4f, y + 4.6f, 44.2f), new Vector3(e, y + 1f, 54f), 66f);
+                    for (int rail = 0; rail < R.RailCount; rail++)
+                    {
+                        float ry = F(R.RestY(rail)), rz = F(R.RestZ1(rail));
+                        Picture("23_rail_" + (rail + 1) + "_at_the_camera", new Vector3(0f, ry + 2.4f, rz - 4.5f), new Vector3(0f, ry + 2.2f, rz + 3f), 66f);
+                    }
+                    Picture("24_gate", new Vector3(0f, F(R.ExitY) + 2.6f, F(R.RestZ0(R.RailCount)) - 1f), new Vector3(0f, F(R.ExitY) + 3f, F(R.HallZ1)), 70f);
                 } },
-                new Shot { At = swung, What = "the first pendulums swung toward the middle", Pictures = () =>
+                new Shot { At = lean, What = "the first ring lying over, the trunk's lid on its way", Pictures = () =>
                 {
-                    Picture("09_west_way_from_the_top_gallery", new Vector3(-mid, way + 1.8f, z0 - 1.2f), new Vector3(-mid, way + .5f, z0 + 14f), 70f);
-                    Picture("10_pendulums_from_the_middle", new Vector3(0f, way + 4f, z0 + .5f), new Vector3(-F(R.PendulumAside), way + 3f, F(R.PendulumZ[0]) + 3f), 70f);
-                    Picture("11_pearl_ways_from_the_clasp", new Vector3(0f, way + 2.4f, F(R.ClaspZ1) - .4f), new Vector3(0f, way - 1f, pz), 78f);
-                } },
-                new Shot { At = pressed, What = "the irons on the dress", Pictures = () =>
-                {
-                    Picture("12_dress_from_above", new Vector3(0f, 24f, 10f), new Vector3(0f, 0f, 36f), 75f);
-                    Picture("13_dress_at_pawn_height", new Vector3(-9.6f, 1.5f, 18f), new Vector3(-9.6f, .5f, 36f), 70f);
-                    Picture("14_dress_way_off_and_its_iron", new Vector3(-4f, 3.8f, 43f), new Vector3(-11f, .5f, 55f), 66f);
-                } },
-                new Shot { At = north, What = "the slide, the merge floor and the robe rails", Pictures = () =>
-                {
-                    Picture("15_slide_from_the_clasp", new Vector3(-1.5f, way + 1.9f, F(R.ClaspZ0) + 1f), new Vector3(-8f, 1.5f, F(R.SlideFootZ)), 72f);
-                    Picture("16_merge_from_the_dress_way_off", new Vector3(-11f, 1.6f, 55f), new Vector3(-18f, 1.6f, 64f), 72f);
-                    // From high in the north part itself (its south wall stands at z 56: an eye south of it saw that wall), over both rails.
-                    Picture("17_robe_rails_from_above", new Vector3(-30f, 27f, 58f), new Vector3(-30f, 0f, 65.5f), 62f);
-                    Picture("18_hand_over_from_the_island", new Vector3(F(R.MidX1) - .5f, F(R.MidY) + 1.5f, F(R.MidZ0) + .6f), new Vector3(-34f, F(R.MidY) + 2.5f, F(R.RailZ) + 1f), 72f);
-                    Picture("19_west_landing_and_the_gate", new Vector3(-38f, F(R.WestY) + 3.5f, 57.5f), new Vector3(F(R.GateX), F(R.WestY) + 2f, F(R.GateZ)), 66f);
+                    Picture("25_first_ring_lying_over", new Vector3(F(R.RingX(0)), y + 1.7f, F(R.RingZ[0]) - 4.2f), new Vector3(F(R.RingX(0)), y + 1.1f, F(R.RingZ[0])), 60f);
+                    Picture("26_trunk_lid_moving", new Vector3(e - 10f, y + 8f, 43f), new Vector3(e, y + 1f, 54f), 60f);
+                    // Each rail's robe nearest its south point, from the front.
+                    for (int rail = 0; rail < R.RailCount; rail++)
+                    {
+                        double best = 999, a = 0;
+                        for (int k = 0; k < R.RobeCount; k++)
+                        {
+                            double deg = R.RobeAngle(rail, k, lean), off = Math.Abs(R.Wrap(deg + 180, 360) - 180);
+                            if (R.RobeEmpty(rail, k, PlaySeed) || off >= best) continue;
+                            best = off;
+                            a = deg;
+                        }
+                        var foot = new Vector3(F(R.RailPointX(rail, a)), F(R.Hem(rail, a)), F(R.RailPointZ(rail, a)));
+                        var front = Quaternion.Euler(0f, F(R.RailYaw(rail, a)), 0f) * Vector3.forward;
+                        Picture("27_robe_of_rail_" + (rail + 1), foot + front * 4.6f + Vector3.up * 2f, foot + Vector3.up * 1.8f, 50f);
+                    }
                 } },
             };
         }
@@ -901,116 +817,58 @@ namespace ChessFight.PawnRush.Editor
         {
             int before = failures.Count, read = 0;
             Physics.SyncTransforms();
-            // P3: the shears' two arms about the screw, and the gap they leave to each way, measured on the built arms.
-            double angle = R.ShearAngle(t);
-            foreach (int side in new[] { R.SideWest, R.SideEast })
+            void At(string id, string name, Vector3 want, Quaternion? turn = null)
             {
-                var blade = content.Find(N.Blade(side));
-                if (blade == null) { Check(false, "P3 no " + N.Blade(side)); continue; }
-                float yaw = Mathf.DeltaAngle(0f, (Quaternion.Inverse(frame.rotation) * blade.rotation).eulerAngles.y), want = side * F(angle);
-                Check(Mathf.Abs(Mathf.DeltaAngle(yaw, want)) < .05f, "P3 " + blade.name + " stands open " + yaw.ToString("0.00", CultureInfo.InvariantCulture) + " degrees, the Rules say " +
-                      want.ToString("0.00", CultureInfo.InvariantCulture) + " (" + Clock(t) + ")");
-                Near("P3 " + blade.name + "'s screw", L(blade.position), new Vector3(F(R.PivotX), F(R.ShearTop) - (side == R.SideWest ? F(R.ShearStack) : 0f), F(R.PivotZ)), t);
-                read++;
-            }
-            ShearReach(out float west, out float east);
-            float edge = F(R.WayEdge), gap = Mathf.Min(edge - east, edge + west), gapWant = F(R.ShearGap(angle));
-            Check(gap > gapWant - .02f && gap < gapWant + RingFlat, "P3 the shears stand " + D(gap) + " m from the nearer way, the Rules say " + D(gapWant) + " (" + Clock(t) + ")");
-            if (angle >= R.ShearOpen - 1e-6)
-            {
-                Check(gap > 0f && gap < F(R.SprintLeap), "P3 held open, the shears stand " + D(gap) + " m from a way: not a jump (under " + D(F(R.SprintLeap)) + " m)");
-                if (gap > 0f && gap < F(R.SprintLeap)) Pass("P3 held open " + R.ShearOpen + " degrees, the built shears stand " + D(edge + west) + " m from the west way and " + D(edge - east) + " m from the east one: a jump either way");
-            }
-            else if (angle <= 0)
-            {
-                Check(gap > F(R.LongestLeap), "P3 laid shut, the shears stand " + D(gap) + " m from a way: within the longest leap (" + D(F(R.LongestLeap)) + " m)");
-                if (gap > F(R.LongestLeap)) Pass("P3 laid shut, the built shears stand " + D(gap) + " m from the ways: out of reach");
-            }
-            // P4: the pendulums - each root at its pivot, turned so that its bob hangs where the Rules say.
-            for (int w = 0; w < 2; w++)
-                for (int i = 0; i < R.PendulumCount; i++)
+                var part = content.Find(name);
+                if (part == null) { Check(false, id + " no " + name); return; }
+                Near(id + " " + name, L(part.position), want, t);
+                if (turn.HasValue)
                 {
-                    var root = content.Find(N.Pendulum(w, i));
-                    var bob = root != null ? root.Find(N.BobBody) : null;
-                    if (bob == null) { Check(false, "P4 no " + N.Pendulum(w, i) + " with its " + N.BobBody); continue; }
-                    Near("P4 " + root.name + "'s pivot", L(root.position), new Vector3(F(R.PendulumPivotX(w, i)), F(R.PendulumPivotY(i)), F(R.PendulumPivotZ(i))), t);
-                    Near("P4 " + root.name + "'s bob", L(bob.position), new Vector3(F(R.PendulumBobX(w, i, t)), F(R.PendulumBobY(i, t)), F(R.PendulumPivotZ(i))), t);
-                    read++;
+                    float off = Quaternion.Angle(Quaternion.Inverse(frame.rotation) * part.rotation, turn.Value);
+                    Check(off < .3f, id + " " + name + " is turned " + off.ToString("0.0", CultureInfo.InvariantCulture) + " degrees off the Rules (" + Clock(t) + ")");
                 }
-            // P5: the irons - where, which way they face, and the shuttles' steam.
-            for (int i = 0; i < R.IronCount; i++)
-            {
-                var iron = content.Find(N.Iron(i));
-                if (iron == null) { Check(false, "P5 no " + N.Iron(i)); continue; }
-                Near("P5 " + iron.name, L(iron.position), new Vector3(F(R.IronXAt(i, t)), F(R.Ground), F(R.IronZAt(i, t))), t);
-                float yaw = (Quaternion.Inverse(frame.rotation) * iron.rotation).eulerAngles.y;
-                Check(Mathf.Abs(Mathf.DeltaAngle(yaw, F(R.IronYaw(i, t)))) < .2f, "P5 " + iron.name + " faces " + yaw.ToString("0.0", CultureInfo.InvariantCulture) + " degrees, the Rules say " +
-                      R.IronYaw(i, t).ToString("0.0", CultureInfo.InvariantCulture) + " (" + Clock(t) + ")");
-                var steam = iron.GetComponentInChildren<WardrobeSteam>(true);
-                if (R.IronSlide[i] > 0) Check(steam != null && steam.Steaming == R.IronSteaming(i, t), "P5 " + iron.name + "'s steam does not follow the Rules (" + Clock(t) + ")");
                 read++;
             }
-            int away = 0;
-            // P6: the hangers and their robes on the two rails (a robe whose hanger is empty this round is put away), and
-            // the brushes' heads.
-            for (int rail = 1; rail <= 2; rail++)
+            float y = F(R.ChestY), w = F(R.LaneMid(R.LaneWest)), e = F(R.LaneMid(R.LaneEast));
+            // P3: the rings, the scepter, the crown.
+            for (int i = 0; i < R.RingCount; i++)
+                At("P3", N.Ring(i), new Vector3(F(R.RingX(i)), y + F(R.RingRise), F(R.RingZ[i])), Quaternion.Euler(F(R.RingFace(i, t, PlaySeed)), 0f, 0f));
+            At("P3", N.Scepter, new Vector3(w, F(R.ScepterY), F(R.ScepterZ0 + R.ScepterZ1) * .5f), Quaternion.Euler(0f, 0f, F(R.ScepterRoll(t))));
+            At("P3", N.Crown, new Vector3(w, y + F(R.CrownHeight(t)), F(R.CrownZ)));
+            // P4: the tiaras, the earrings.
+            for (int i = 0; i < R.TiaraCount; i++) At("P4", N.Tiara(i), new Vector3(e + F(R.TiaraX(i, t)), y, F(R.TiaraZ[i])));
+            for (int i = 0; i < R.EarringCount; i++)
             {
-                var middle = new Vector3(F(R.RailX(rail)), 0f, F(R.RailZ));
+                double a = R.EarringAngle(i, t) * Math.PI / 180, reach = R.EarringReach(t);
+                At("P4", N.Earring(i), new Vector3(e + F(reach * Math.Sin(a)), y + F(R.EarringRise), F(R.EarringZ + reach * Math.Cos(a))));
+            }
+            // P5: the big trunk - its lid, its rattle, its doors.
+            var lid = content.Find(N.TrunkLid);
+            var shake = new Vector3(F(R.TrunkShakeX(t, PlaySeed)), 0f, F(R.TrunkShakeZ(t, PlaySeed)));
+            At("P5", N.TrunkShell, new Vector3(e, y, F(R.TrunkZ0 + R.TrunkZ1) * .5f) + shake);
+            float leans = Mathf.Abs(Mathf.DeltaAngle(0f, (Quaternion.Inverse(frame.rotation) * lid.rotation).eulerAngles.z)), shutShare = F(R.TrunkLid(t));
+            Check(shutShare >= 1f ? leans < .3f : shutShare <= 0f ? leans > 95f : leans > .3f, "P5 the trunk's lid leans " + leans.ToString("0", CultureInfo.InvariantCulture) + " degrees, shut " + D(shutShare) + " by the Rules (" + Clock(t) + ")");
+            foreach (string door in new[] { N.TrunkDoorS, N.TrunkDoorN })
+                Check(content.Find(door).GetComponent<BoxCollider>().enabled == R.TrunkShutAt(t), "P5 '" + door + "' is " + (R.TrunkShutAt(t) ? "open though the trunk is shut" : "shut though the trunk is open") + " (" + Clock(t) + ")");
+            // P6: the hangers and their robes on the three rails (a robe whose hanger is empty this round is put away).
+            int away = 0;
+            for (int rail = 0; rail < R.RailCount; rail++)
                 for (int k = 0; k < R.RobeCount; k++)
                 {
-                    Transform hanger = content.Find(N.Hanger(rail, k)), robe = content.Find(N.Robe(rail, k));
-                    if (hanger == null || robe == null) { Check(false, "P6 no " + N.Hanger(rail, k) + " or no " + N.Robe(rail, k)); continue; }
-                    double a = R.RobeAngle(rail, k, t), rad = a * Math.PI / 180.0;
-                    var hung = middle + new Vector3(F(R.RailRadius * Math.Cos(rad)), F(R.Hem(rail, a)), F(R.RailRadius * Math.Sin(rad)));
+                    double a = R.RobeAngle(rail, k, t);
+                    var hung = new Vector3(F(R.RailPointX(rail, a)), F(R.Hem(rail, a)), F(R.RailPointZ(rail, a)));
+                    var turn = Quaternion.Euler(0f, F(R.RailYaw(rail, a)), 0f);
                     bool empty = R.RobeEmpty(rail, k, PlaySeed);
                     if (empty) away++;
-                    Near("P6 " + hanger.name, L(hanger.position), hung, t);
-                    Near("P6 " + robe.name + (empty ? " (put away)" : ""), L(robe.position), empty ? middle + Vector3.down * StowedDrop : hung, t);
-                    var outward = Quaternion.Inverse(frame.rotation) * robe.forward;
-                    Check(Vector3.Angle(outward, new Vector3(F(Math.Cos(rad)), 0f, F(Math.Sin(rad)))) < .5f, "P6 " + robe.name + " does not hang flat along its rail (" + Clock(t) + ")");
-                    read += 2;
+                    At("P6", N.Hanger(rail, k), hung, turn);
+                    At("P6", N.Robe(rail, k), empty ? new Vector3(0f, -StowedDrop, F(R.RailZ(rail))) : hung, turn);
                 }
-                var brush = content.Find(N.Brush(rail));
-                if (brush == null) { Check(false, "P6 no " + N.Brush(rail)); continue; }
-                double at = R.BrushAngle(rail);
-                Near("P6 " + brush.name, L(brush.position), new Vector3(F(R.RailPointX(rail, at)), F(R.Hem(rail, at) + R.BrushBottom(rail, t)), F(R.RailPointZ(at))), t);
-                read++;
-            }
-            // P7: the dress's wrinkles - each moving cell as high as the irons have left it.
-            int flat = 0;
-            for (int r = 0; r < R.RidgeRows; r++)
-                for (int c = 0; c < R.RidgeCols; c++)
-                {
-                    if (R.RidgePasses(r, c) == 0) continue;
-                    var cell = content.Find(N.Ridge(r, c));
-                    if (cell == null) { Check(false, "P7 no " + N.Ridge(r, c)); continue; }
-                    if (R.RidgeFlat(r, c, t) > .99) flat++;
-                    Near("P7 " + cell.name, L(cell.position), new Vector3(F(R.RidgeX(c)), F(R.RidgeTop(r, c, t) - R.RidgeTall), F(R.RidgeZ(r))), t);
-                    read++;
-                }
-            // P8: the pearls at rest on their strings (nobody has landed), and the racks on their galleries' front strips.
-            for (int w = 0; w < 2; w++)
-                for (int s = 0; s < 2; s++)
-                    for (int p = 0; p < R.PearlsPerStrand; p++)
-                    {
-                        var pearl = content.Find(N.Pearl(w, s, p));
-                        if (pearl == null) { Check(false, "P8 no " + N.Pearl(w, s, p)); continue; }
-                        Near("P8 " + pearl.name, L(pearl.position), new Vector3(F(R.StrandX(w, s)), F(R.WayY - R.PearlFlatRise), F(R.PearlZs[p])), t);
-                        read++;
-                    }
-            for (int g = 0; g < R.Storeys; g++)
-            {
-                var rack = content.Find(N.Rack(g));
-                if (rack == null) { Check(false, "P8 no " + N.Rack(g)); continue; }
-                Near("P8 " + rack.name, L(rack.position), new Vector3(F(R.RackX(g, t)), F(R.GalleryY(g)), F(R.GalleryZ0(g) + R.RackStrip / 2)), t);
-                read++;
-            }
+            // P8: the racks on their galleries' front strips.
+            for (int g = 0; g < R.Storeys; g++) At("P8", N.Rack(g), new Vector3(F(R.RackX(g, t)), F(R.GalleryY(g)), F(R.GalleryZ0(g) + R.RackStrip / 2)));
             if (failures.Count == before)
-                Pass("P3-P8 " + read + " movers and pearls stand where the Rules say at " + Clock(t) + " (" + what + "): shears open " + angle.ToString("0.0", CultureInfo.InvariantCulture) +
-                     " degrees (" + D(gap) + " m from the nearer way), irons at (" + R.IronXAt(0, t).ToString("0.0", CultureInfo.InvariantCulture) + ", " +
-                     R.IronZAt(0, t).ToString("0.0", CultureInfo.InvariantCulture) + ") .. (" + R.IronXAt(3, t).ToString("0.0", CultureInfo.InvariantCulture) + ", " +
-                     R.IronZAt(3, t).ToString("0.0", CultureInfo.InvariantCulture) + "), " + flat + " wrinkle cells pressed flat; " + away + " robes put away, the travelling brush " +
-                     R.Brush2Bottom(t).ToString("0.00", CultureInfo.InvariantCulture) + " m up");
+                Pass("P3-P8 " + read + " movers stand where the Rules say at " + Clock(t) + " (" + what + "): ring 1 leans " + R.RingLean(0, t, PlaySeed).ToString("0", CultureInfo.InvariantCulture) +
+                     " degrees, the scepter has rolled " + R.ScepterRoll(t).ToString("0", CultureInfo.InvariantCulture) + ", the crown hangs " + D(F(R.CrownHeight(t))) + " m up, the trunk is " +
+                     (R.TrunkShutAt(t) ? "shut" : "not shut") + "; " + away + " robes put away");
         }
 
         // ------------------------------------------------------------------ P10, the wardrobes
@@ -1107,10 +965,10 @@ namespace ChessFight.PawnRush.Editor
             if (failures.Count == before)
                 Pass("P10 judged by hand: wardrobe " + Name(trueLow) + " (true) opened its roof door " + swung.ToString("0", CultureInfo.InvariantCulture) + " degrees under a green lamp, " +
                      Name(falseLow) + " (false) filled with its hat boxes under a red one, " + Name(trueNext) + " (true) opened; nothing else moved or lit; state " + BitConverter.ToString(bytes));
-            Picture("20_terraces_judged", new Vector3(0f, 5.5f, 1.2f), new Vector3(0f, 3f, 12f), 72f);
-            Picture("21_true_wardrobe_from_its_doorway", new Vector3(tx - 1.2f, y0 + 1.1f, front - 1.6f), new Vector3(tx, y0 + 1.6f, front + 2f), 70f);
-            Picture("22_false_wardrobe_spilled", new Vector3(fx + 1.2f, y0 + 1.1f, front - 1.8f), new Vector3(fx, y0 + 1f, front + 1f), 70f);
-            Picture("23_terraces_from_above", new Vector3(14f, 22f, 2f), new Vector3(0f, 4f, 13f), 60f);
+            Picture("30_terraces_judged", new Vector3(0f, 5.5f, 1.2f), new Vector3(0f, 3f, 12f), 72f);
+            Picture("31_true_wardrobe_from_its_doorway", new Vector3(tx - 1.2f, y0 + 1.1f, front - 1.6f), new Vector3(tx, y0 + 1.6f, front + 2f), 70f);
+            Picture("32_false_wardrobe_spilled", new Vector3(fx + 1.2f, y0 + 1.1f, front - 1.8f), new Vector3(fx, y0 + 1f, front + 1f), 70f);
+            Picture("33_terraces_from_above", new Vector3(14f, 22f, 2f), new Vector3(0f, 4f, 13f), 60f);
         }
 
         // ResetWait after judging: every judged wardrobe is back as it was - roof doors shut, the pile behind its wall, all at
@@ -1144,10 +1002,10 @@ namespace ChessFight.PawnRush.Editor
         // A stand-in character for the trials: one upright capsule, its middle where a pawn's hips are, that the wardrobe's
         // hits find as a character (an ICharacterDriver with an IHitReceiver) and that takes them as a pawn does - a push is
         // a change of speed, a drop lets go of the wall. Holding: kinematic, as RagdollPawn.ApplyClimbPose makes a climber
-        // (which is why a WardrobeBrush or the WardrobeDoors, not a YardImpact, reaches it). It can be staggered
-        // (IStatusReceiver: a shaking pearl's stumble) and reports its hips' speed (IMiniGamePawn: how WardrobePearls sees a
-        // landing; nothing else of that interface means anything on a capsule). The vault's checks' Probe, kept small. Not a
-        // ragdoll: it never steps, stands up or grips - what a hit FEELS like only a person can tell.
+        // (which is why the WardrobeDoors, not a YardImpact, reaches it). It can be held off by a part that keeps touching it
+        // (IMiniGamePawn.AddVelocity: WardrobeTouch; nothing else of that interface means anything on a capsule) and put
+        // somewhere else (Teleport: the big trunk). The vault's checks' Probe, kept small. Not a ragdoll: it never steps,
+        // stands up or grips - what a hit FEELS like only a person can tell.
         sealed class Probe : MonoBehaviour, ICharacterDriver, IHitReceiver, IMiniGamePawn, IStatusReceiver
         {
             public Rigidbody Body;
@@ -1156,6 +1014,8 @@ namespace ChessFight.PawnRush.Editor
             public Vector3 FirstPush;
             public float FirstDown = -1f, FirstAt = -1f, StaggerSeconds = -1f;
             public bool FirstDrop;
+            public int Teleports;
+            public Vector3 TeleportedTo;
 
             public bool Down => false;
             public bool Diving => false;
@@ -1180,7 +1040,16 @@ namespace ChessFight.PawnRush.Editor
 
             public void SetCommand(in CharacterCommand command) { }
 
-            public void Teleport(Vector3 position, Quaternion rotation) => transform.SetPositionAndRotation(position, rotation);
+            // `position` is the ground point, as a pawn's is.
+            public void Teleport(Vector3 position, Quaternion rotation)
+            {
+                Teleports++;
+                TeleportedTo = position;
+                Vector3 hips = position + Vector3.up * (float)R.PawnHips;
+                transform.SetPositionAndRotation(hips, rotation);
+                Body.position = hips;
+                if (!Body.isKinematic) Body.linearVelocity = Vector3.zero;
+            }
 
             public bool Squash(float seconds, float immunity) => false;
 
@@ -1290,151 +1159,138 @@ namespace ChessFight.PawnRush.Editor
             trials.Clear();
             double basis = T0 + 20;
             int seed = PlaySeed;
-            var shaker = content.GetComponentInChildren<WardrobePearls>(true);
+            float y = F(R.ChestY), w = F(R.LaneMid(R.LaneWest)), e = F(R.LaneMid(R.LaneEast));
 
-            // 1 A pendulum's bob at the bottom of its swing, going inward, strikes whoever stands under its pivot: toward the
-            // middle line, with a lift, and down. The stand-in hovers at the pearls' tops there, so the strike is judged and
-            // not the fall after it.
+            // 1-6 A ring, at each of its speeds, catches with its band whoever stands before it (and behind it): driven off to
+            // the side they are on at that speed's push and down as long as that speed lays them. The moment is one when
+            // the band is just about to pass the place.
+            string[] speeds = { "slow", "even", "fast" };
+            for (int p = 0; p < R.RingRates; p++)
+                foreach (int way in new[] { -1, 1 })
+                {
+                    int pace = p, side = way, ring = 0;
+                    bool onward = R.RingWay(ring, seed) > 0;
+                    double at = Next(basis, .01, 40 * R.RingCycle, t =>
+                    {
+                        if (R.RingPace(ring, t, seed) != pace || R.RingPace(ring, t + 1.3, seed) != pace) return false;
+                        double a = R.Wrap(R.RingFace(ring, t, seed), 180);
+                        return side < 0 ? (onward ? a > 2 && a < 14 : a > 74 && a < 88) : onward ? a > 92 && a < 104 : a > 166 && a < 178;
+                    });
+                    trials.Add(new Trial
+                    {
+                        Name = "ring 1, " + speeds[pace] + ", on a pawn standing " + (side < 0 ? "before it" : "behind it"), From = at, Seconds = 2f,
+                        Begin = () => Stand(new Vector3(F(R.RingX(ring)), y + .01f, F(R.RingZ[ring]) + side * .78f), false),
+                        Judge = probe =>
+                        {
+                            if (!HitBy(N.Ring(ring), out var hit)) return "the ring did not touch it (hits " + probe.Hits + ")";
+                            float off = InFrame(hit.Push).z * side;
+                            if (Mathf.Abs(off - F(R.RingPush[pace])) > .1f) return "driven off at " + D(off) + " m/s, " + R.RingPush[pace] + " wanted";
+                            return Mathf.Abs(hit.Down - F(R.RingDown[pace])) > .05f ? "down " + D(hit.Down) + " s, " + R.RingDown[pace] + " wanted" : null;
+                        },
+                    });
+                }
+
+            // 7, 8 The crown comes down on whoever is under its rim: out to whoever is on its outer half, in to its inner half.
+            foreach (int inward in new[] { -1, 1 })
             {
-                const int first = 0;
-                double low = Next(basis, .002, R.PendulumPeriod[first] + .1, t => R.PendulumAngle(first, t) >= 0 && R.PendulumAngle(first, t - .002) < 0);
-                var at = new Vector3(F(R.PendulumPivotX(0, first)), F(R.WayY) + .06f, F(R.PendulumPivotZ(first)));
+                int toward = inward;
+                float rim = F(R.CrownZ - R.CrownOuter + R.CrownBand / 2);
                 trials.Add(new Trial
                 {
-                    Name = "a pendulum's bob at the bottom of its swing on a pawn on the west way", From = low - .45, Seconds = 1.2f,
-                    Begin = () =>
+                    Name = "the crown on a pawn under its rim's " + (toward < 0 ? "outer" : "inner") + " half",
+                    From = Next(basis, .01, 2 * R.CrownCycle, t => R.CrownHeight(t) >= R.CrownLift && !R.CrownBites(t) && R.CrownBites(t + .3)), Seconds = 1.2f,
+                    Begin = () => Stand(new Vector3(w, y + .01f, rim + toward * .12f), false),
+                    Judge = probe =>
                     {
-                        var p = Stand(at, false);
-                        p.Body.useGravity = false;
-                        return p;
-                    },
-                    Judge = p =>
-                    {
-                        if (!HitBy("RW pendulum ", out var hit)) return "the bob did not hit (hits " + p.Hits + ")";
-                        float pushed = InFrame(hit.Push).x;   // toward the middle line: east of the west way
-                        if (Mathf.Abs(pushed - F(R.PendulumHit)) > .3f) return "pushed " + D(pushed) + " m/s toward the middle line, " + R.PendulumHit + " wanted";
-                        if (Mathf.Abs(InFrame(p.FirstPush).y - F(R.PendulumLift)) > .3f) return "lifted " + D(InFrame(p.FirstPush).y) + " m/s, " + R.PendulumLift + " wanted";
-                        return hit.Down < .5f ? "knocked down " + D(hit.Down) + " s (about 0.8 wanted)" : null;
+                        if (!HitBy(N.Crown, out var hit)) return "the crown did not touch it (hits " + probe.Hits + ")";
+                        float off = InFrame(hit.Push).z * toward;
+                        return Mathf.Abs(off - F(R.CrownPush)) > .1f ? "driven " + (toward < 0 ? "out" : "in") + " at " + D(off) + " m/s, " + R.CrownPush + " wanted" : null;
                     },
                 });
             }
-            // 2 - 4 The pearls (the west way's inner string). A pawn that lands on a pearl shakes it and keeps its feet; one
-            // standing on the next pearl when someone lands stumbles once, nudged the way its pearl leans; one three pearls
-            // along is left alone. Each begins ten seconds of clock after the last, so no shake of one is alive in the next.
-            if (shaker == null) Check(false, "P11 no WardrobePearls");
-            else
+
+            // 9, 10 A tiara's tip coming at whoever stands in the gap beside it drives them out of its way; one going away does not.
+            foreach (bool coming in new[] { true, false })
             {
-                Func<int, Vector3> top = k => new Vector3(F(R.StrandX(0, 0)), F(R.WayY) + .01f, F(R.PearlZs[k]));
-                var landed = content.Find(N.Pearl(0, 0, ShakePearl));
-                Vector3 rest = landed != null ? landed.localPosition : Vector3.zero;
-                Quaternion restTurn = landed != null ? landed.localRotation : Quaternion.identity;
-                int shakesBefore = 0;
-                float moved = 0f;
+                bool closing = coming;
+                const int tiara = 0;
+                double at = Next(basis, .01, 3 * R.TiaraPeriod[tiara], t => Math.Abs(R.TiaraX(tiara, t) - (closing ? .1 : .8)) < .02 && R.TiaraX(tiara, t + .05) > R.TiaraX(tiara, t) == closing);
                 trials.Add(new Trial
                 {
-                    Name = "a pawn landing on a pearl from a metre up", From = basis + 10, Seconds = 1.2f, WholeTime = true,
-                    Begin = () =>
+                    Name = "a tiara's tip " + (closing ? "coming at a pawn in the gap beside it" : "going away from a pawn beside it"), From = at, Seconds = 1f, WholeTime = !closing,
+                    Begin = () => Stand(new Vector3(e + F(R.TiaraWide / 2 + (closing ? .6 : .98)), y + .01f, F(R.TiaraZ[tiara]) - .08f), false),
+                    Judge = probe =>
                     {
-                        moved = 0f;
-                        shakesBefore = shaker.Shakes;
-                        return Stand(top(ShakePearl) + Vector3.up, false);
-                    },
-                    Done = () =>
-                    {
-                        if (landed != null) moved = Mathf.Max(moved, (landed.localPosition - rest).magnitude, Quaternion.Angle(landed.localRotation, restTurn) * .01f);
-                        return false;
-                    },
-                    Judge = p =>
-                    {
-                        if (shaker.Shakes - shakesBefore != 1) return "set off " + (shaker.Shakes - shakesBefore) + " shake(s), 1 wanted";
-                        int code = R.ShakeCode(0, 0, ShakePearl);
-                        if (!Enumerable.Range(0, R.ShakeEvents).Any(e => shaker.Code(e) == code)) return "the shake is not on the pearl it landed on";
-                        if (moved < .01f) return "its pearl did not move (" + D(moved) + ")";
-                        return p.Staggers > 0 ? "stumbled on its own landing" : null;
-                    },
-                });
-                trials.Add(new Trial
-                {
-                    Name = "a pawn on the next pearl when someone lands", From = basis + 20, Seconds = 1f, WholeTime = true,
-                    Begin = () =>
-                    {
-                        var p = Stand(top(ShakePearl + 1), false);
-                        shaker.Shake(0, 0, ShakePearl);
-                        return p;
-                    },
-                    Judge = p =>
-                    {
-                        if (p.Staggers != 1) return "stumbled " + p.Staggers + " time(s), once wanted";
-                        if (Mathf.Abs(p.StaggerSeconds - F(R.StumbleSeconds)) > .01f) return "stumbled " + D(p.StaggerSeconds) + " s, " + R.StumbleSeconds + " wanted";
-                        float want = R.WaySide(0) * R.StumbleOutward(ShakePearl, ShakePearl + 1) * F(R.StumbleNudge);
-                        Vector3 push = InFrame(p.FirstPush);
-                        if (p.Hits == 0 || Mathf.Abs(push.x - want) > .05f || Mathf.Abs(push.y) > .01f || Mathf.Abs(push.z) > .01f)
-                            return "was nudged " + Fmt(push) + " m/s, " + want + " across wanted";
-                        return p.FirstDown != 0f || p.FirstDrop ? "was knocked down or let go" : null;
-                    },
-                });
-                trials.Add(new Trial
-                {
-                    Name = "a pawn three pearls along when someone lands", From = basis + 30, Seconds = 1f, WholeTime = true,
-                    Begin = () =>
-                    {
-                        var p = Stand(top(ShakePearl + 3), false);
-                        shaker.Shake(0, 0, ShakePearl);
-                        return p;
-                    },
-                    Judge = p => p.Staggers > 0 || p.Hits > 0 ? "stumbled " + p.Staggers + " time(s), was hit " + p.Hits + " time(s)" : null,
-                });
-            }
-            // 5 The shuttle on the dress throws whoever stands in its way along its way, and up.
-            {
-                const float x = -3f;
-                double slide = Next(basis, .01, 2 * R.IronCycle(0), t => R.IronOut(0, t) && R.IronMoving(0, t) && R.IronXAt(0, t) > x && R.IronXAt(0, t - .01) <= x);
-                trials.Add(new Trial
-                {
-                    Name = "the shuttle iron going east", From = slide - .5, Seconds = 1.6f,
-                    Begin = () => Stand(new Vector3(F(R.IronXAt(0, slide + .15) + R.IronLong / 2) + .9f, F(R.Ground) + .01f, F(R.IronShuttleZ) + .3f), false),
-                    Judge = p =>
-                    {
-                        if (!HitBy("RW iron ", out var hit)) return "the iron did not hit (hits " + p.Hits + ")";
-                        Vector3 push = InFrame(p.FirstPush);
-                        if (InFrame(hit.Push).x < 2.5f) return "pushed " + D(InFrame(hit.Push).x) + " m/s east (" + R.IronHitAlong + " wanted)";
-                        if (hit.Down < .5f) return "not knocked down (" + D(hit.Down) + " s)";
-                        return Mathf.Abs(push.y - F(R.IronHitUp)) > .3f ? "lifted " + D(push.y) + " m/s, " + R.IronHitUp + " wanted" : null;
+                        bool touched = HitBy(N.Tiara(tiara), out var hit);
+                        if (!closing) return touched ? "driven off by a tip that was going away" : null;
+                        if (!touched) return "the tip did not touch it (hits " + probe.Hits + ")";
+                        float off = -InFrame(hit.Push).z;
+                        return Mathf.Abs(off - F(R.TiaraPush)) > .1f ? "driven back at " + D(off) + " m/s, " + R.TiaraPush + " wanted" : null;
                     },
                 });
             }
-            // 6 - 9 The brushes and a cover: whoever hangs in their box lets go (a kinematic body, as a climber is).
+
+            // 11, 12 An earring: creeping, it staggers; swung out and fast, it knocks down - and throws out from the pole.
+            foreach (bool rushing in new[] { false, true })
             {
-                double a1 = R.BrushAngle(1), a2 = R.BrushAngle(2), cover = R.ScraperAngle(2);
-                Func<Probe, string> dropped = p =>
-                {
-                    if (p.Hits == 0) return "was not brushed off";
-                    if (!p.FirstDrop || p.Holding) return "was hit, but did not let go";
-                    float flat = new Vector2(p.FirstPush.x, p.FirstPush.z).magnitude;
-                    return Mathf.Abs(flat - F(R.BrushPush)) > .1f ? "nudged " + D(flat) + " m/s, " + R.BrushPush + " wanted" : null;
-                };
+                bool fast = rushing;
+                double at = Next(basis, .02, 3 * R.EarringCycle, t => fast ? R.EarringShare(t) >= 1 && R.EarringShare(t + 1.5) >= 1 : R.EarringShare(t) <= 0 && R.EarringShare(t + 2.4) <= 0);
                 trials.Add(new Trial
                 {
-                    Name = "the low brush on a pawn hanging at the hem", From = basis, Seconds = .6f,
-                    Begin = () => Stand(new Vector3(F(R.RailPointX(1, a1)), F(R.Hem(1, a1)) + .6f, F(R.RailPointZ(a1)) + .3f), true), Judge = dropped,
-                });
-                trials.Add(new Trial
-                {
-                    Name = "rail 2's cover on a pawn standing on a shelf", From = basis, Seconds = .6f,
-                    Begin = () => Stand(new Vector3(F(R.RailPointX(2, cover)), F(R.Hem(2, cover) + R.RobeTall) + .02f, F(R.RailPointZ(cover)) - .5f), true), Judge = dropped,
-                });
-                // The shelf at rail 2's south point lies inward of the rail's line: north of it.
-                var shelf = new Vector3(F(R.RailPointX(2, a2)), F(R.Hem(2, a2) + R.RobeTall) + .02f, F(R.RailPointZ(a2)) + .5f);
-                double up = Next(basis, .05, 2 * R.Brush2Cycle, t => R.Brush2Bottom(t) >= R.Brush2Travel - 1e-6 && R.Brush2Bottom(t + 1.2) >= R.Brush2Travel - 1e-6);
-                double down = Next(basis, .05, 2 * R.Brush2Cycle, t => R.Brush2Bottom(t) <= 1e-6 && R.Brush2Bottom(t + 1.2) <= 1e-6);
-                trials.Add(new Trial { Name = "the travelling brush, up, on a pawn standing on a shelf", From = up, Seconds = .6f, Begin = () => Stand(shelf, true), Judge = dropped });
-                trials.Add(new Trial
-                {
-                    Name = "the travelling brush, down, leaves a pawn on a shelf alone", From = down, Seconds = .8f, WholeTime = true, Begin = () => Stand(shelf, true),
-                    Judge = p => p.Hits > 0 ? "was brushed off the shelf with the head down" : null,
+                    Name = "an earring, " + (fast ? "swung out and fast" : "creeping") + ", on a pawn in its way", From = at, Seconds = 2.2f,
+                    Begin = () =>
+                    {
+                        double a = (R.EarringAngle(0, at) + (fast ? 70 : 45)) * Math.PI / 180, reach = R.EarringReach(at) + .1;
+                        return Stand(new Vector3(e + F(reach * Math.Sin(a)), y + .01f, F(R.EarringZ + reach * Math.Cos(a))), false);
+                    },
+                    Judge = probe =>
+                    {
+                        if (!HitBy("RW earring ", out var hit)) return "no earring hit it (hits " + probe.Hits + ")";
+                        if (hit.Down > 0f != fast) return (hit.Down > 0f ? "knocked down" : "only staggered") + " by a" + (fast ? " fast" : " creeping") + " one";
+                        if (hit.Push.magnitude < (fast ? 3f : 1f)) return "pushed only " + D(hit.Push.magnitude) + " m/s";
+                        // Out from the pole, wherever the drop caught it.
+                        Vector3 push = InFrame(hit.Push), off = L(probe.transform.position) - new Vector3(e, y, F(R.EarringZ));
+                        push.y = off.y = 0f;
+                        float outward = Vector3.Dot(push.normalized, off.normalized);
+                        return outward < .6f ? "thrown " + D(outward) + " of the way out from the pole, " + R.EarringOut + " or so wanted" : null;
+                    },
                 });
             }
-            // 10 A rack sweeps the front strip of its gallery.
+
+            // 13, 14 The big trunk: whoever is in it when it slams is shoved about while it is shut and somewhere else in it
+            // when it opens; whoever stands in its doorway is moved out of it, and the doorway shuts.
+            var trunk = content.GetComponentInChildren<WardrobeTrunk>(true);
+            double slam = Next(basis, .01, 2 * R.TrunkCycle, t => R.TrunkLid(t) <= 0 && R.TrunkLid(t + .4) > 0);
+            var stood = new Vector3(e, y + .01f, F(R.TrunkSpotZ(6)));
+            trials.Add(new Trial
+            {
+                Name = "a pawn in the big trunk through a slam", From = slam, Seconds = F(.4 + R.TrunkSlam + R.TrunkShut) + .8f, WholeTime = true,
+                Begin = () => Stand(stood, false),
+                Judge = probe =>
+                {
+                    if (probe.Hits == 0) return "nothing shoved it while the trunk was shut";
+                    if (probe.Teleports != 1) return "was put somewhere else " + probe.Teleports + " time(s), once wanted";
+                    var now = L(probe.TeleportedTo);
+                    double nearest = 99;
+                    for (int s = 0; s < R.TrunkSpots; s++)
+                        nearest = Math.Min(nearest, (new Vector3(F(R.TrunkSpotX(s)), y, F(R.TrunkSpotZ(s))) - now).magnitude);
+                    return nearest > .05 ? "was put at " + Fmt(now) + ", none of the trunk's places" : null;
+                },
+            });
+            trials.Add(new Trial
+            {
+                Name = "a pawn in the big trunk's doorway as it slams", From = slam, Seconds = F(.4 + R.TrunkSlam) + 1f, WholeTime = true,
+                Begin = () => Stand(new Vector3(e, y + .01f, F(R.TrunkZ0) + .15f), false),
+                Judge = probe =>
+                {
+                    if (!content.Find(N.TrunkDoorS).GetComponent<BoxCollider>().enabled) return "the doorway did not shut";
+                    float z = L(probe.transform.position).z;
+                    return z > F(R.TrunkZ0) && z < F(R.TrunkZ0 + R.TrunkWall) ? "still stands in the doorway, at z " + D(z) : null;
+                },
+            });
+            if (trunk == null) Check(false, "P11 no big trunk");
+
+            // 15 A rack sweeps the front strip of its gallery.
             {
                 double east = Next(basis, .01, 2 * R.RackCycle, t => R.RackX(0, t) > 0 && R.RackX(0, t - .01) <= 0 && R.RackX(0, t + .1) > R.RackX(0, t));
                 trials.Add(new Trial
@@ -1450,7 +1306,7 @@ namespace ChessFight.PawnRush.Editor
                     },
                 });
             }
-            // 11, 12 The top storey's two wardrobes, with a body JudgeAt up each ladder: the false one throws it out, the true
+            // 16, 17 The top storey's two wardrobes, with a body JudgeAt up each ladder: the false one throws it out, the true
             // one opens and leaves it alone.
             {
                 int storey = R.Storeys - 1, right = -1, wrong = -1;
@@ -1548,13 +1404,12 @@ namespace ChessFight.PawnRush.Editor
             pictures.Enqueue(() => CaptureView(name, eye, target, Vector3.up, fieldOfView, false, 1536, 1024));
         }
 
-        // The whole hall from straight above, north up.
-        static void Top(string name)
+        // A stretch of the hall from straight above, north up: `half` metres either way from z.
+        static void Top(string name, float z, float half)
         {
             if (NoCapture) return;
-            var middle = new Vector3(F(R.HallWestX + R.HallHalf) * .5f, 0f, F(R.HallZ1) * .5f);
-            float half = Mathf.Max(F(R.HallHalf - R.HallWestX), F(R.HallZ1)) * .5f + 3f;
-            pictures.Enqueue(() => CaptureView(name, middle + Vector3.up * 120f, middle, Vector3.forward, half, true, 1536, 1536));
+            var middle = new Vector3(0f, 0f, z);
+            pictures.Enqueue(() => CaptureView(name, middle + Vector3.up * 120f, middle, Vector3.forward, half, true, 1024, 1536));
         }
 
         static void CaptureView(string name, Vector3 eye, Vector3 target, Vector3 up, float fieldOfView, bool flat, int width, int height)

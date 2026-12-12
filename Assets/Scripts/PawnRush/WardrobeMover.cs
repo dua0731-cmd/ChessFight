@@ -7,17 +7,18 @@ using UnityEngine;
 namespace ChessFight.PawnRush
 {
     // The royal wardrobe's mover (R967): a part whose pose is a Core function of the obstacle clock and the round's seed and
-    // nothing else (HANDOFF absolute rule 7) - a silk tile, a bolt, a shear blade, a pin, an iron, a robe. It stands
+    // nothing else (HANDOFF absolute rule 7) - a ring, the scepter, the crown, a tiara, an earring, a robe. It stands
     // `offset(time)` from where it was placed (in the frame it was placed in), turned `turn(time)` on top of how it was
-    // placed, and may be scaled by `scale(time)` (a bolt grows as it winds the silk back). The functions come from
+    // placed, and may be scaled by `scale(time)` (an earring's chain grows as it swings out). The functions come from
     // RoyalWardrobeRules; the builder only names them. `time` is ObstacleClock.Now + phase, and the phase stays 0: the Rules'
     // functions take the absolute clock.
     //
-    // A cut - a tile that is there or is not, a round's seed that changes what the Rules answer - is not a motion: the step
+    // A cut - a part that is there or is not, a round's seed that changes what the Rules answer - is not a motion: the step
     // then puts the body there without sweeping it through what lies between, and nobody standing on it is told it moved
     // (Obstacle.JumpsBetween). `cuts` says so for two clock times; FollowSeed makes a change of seed one.
     //
-    // Its CameraSeeThrough parts (any child that has one) are on while it moves and off while it stands still, as VaultMover's.
+    // Its CameraSeeThrough parts (any child that has one) are on while it moves and off while it stands still, as VaultMover's;
+    // SeeThroughAlways keeps them on (R1057: the giant crown, which stands round whoever it has trapped).
     // Configure it on an INACTIVE object, before Awake evaluates the first pose. Lambdas handed to it must not capture a loop
     // variable: copy the index into a local inside the loop first.
     public sealed class WardrobeMover : Obstacle
@@ -29,7 +30,7 @@ namespace ChessFight.PawnRush
         Func<double, double, bool> cuts;
         Func<int> seed;
         int lastSeed;
-        bool seedKnown;
+        bool seedKnown, seeAlways;
         readonly List<CameraSeeThrough> sees = new List<CameraSeeThrough>();
 
         // Whether it moved this physics step.
@@ -46,6 +47,8 @@ namespace ChessFight.PawnRush
 
         // The round's seed, read each step: when it changes, the pose it leads to is taken as a cut.
         public void FollowSeed(Func<int> seed) => this.seed = seed;
+
+        public void SeeThroughAlways() => seeAlways = true;
 
         // Where it stands at a clock time, in the frame it was placed in (what Evaluate is given), for validators and bots.
         public Vector3 OffsetAt(double time) => offset != null ? offset(time) : Vector3.zero;
@@ -105,7 +108,8 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < sees.Count; i++)
             {
                 var see = sees[i];
-                if (see != null && see.enabled != moving) see.enabled = moving;
+                bool through = moving || seeAlways;
+                if (see != null && see.enabled != through) see.enabled = through;
             }
         }
     }

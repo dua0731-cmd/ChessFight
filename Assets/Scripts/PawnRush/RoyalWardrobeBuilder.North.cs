@@ -5,8 +5,8 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 namespace ChessFight.PawnRush
 {
     // The royal wardrobe's south end (R969; R1055: course 1, the first thing past the doorway - the user, 12-10: "'옷장
-    // 속으로' 코스를 왕실 옷방 맵의 첫 번째 코스로"): the doorway (CP0), and the wardrobe terraces up to the top gallery (CP1)
-    // where the pearl ways start.
+    // 속으로' 코스를 왕실 옷방 맵의 첫 번째 코스로"): the doorway (CP0), and the wardrobe terraces up to the top gallery, the
+    // fork (CP1), where the two lanes of chests start.
     //
     // The terraces are three storeys of wardrobes (RoyalWardrobeRules.WardrobeCount: four, three, two), each storey's roof the
     // next gallery. A storey is a block the height of its gallery in front (its top is the wardrobes' floor), the piers
@@ -18,7 +18,7 @@ namespace ChessFight.PawnRush
     // both, and puts both back. A lamp over each doorway shows what it does now.
     //
     // A rolling garment rack runs the front strip of each gallery under a storey (a WardrobeMover with a hit shell). The top
-    // gallery is railed along its north edge but where the two pearl ways start.
+    // gallery is railed along its north edge but where the boards onto the two lanes' first chests start.
     public static partial class RoyalWardrobeBuilder
     {
         public static partial class Names
@@ -193,11 +193,10 @@ namespace ChessFight.PawnRush
             impact.cooldown = .6f;
         }
 
-        // The top gallery's north edge looks down on the dress: railed but where the two pearl ways start.
+        // The top gallery's north edge: railed but where the two lanes of chests start.
         static void TopRails(CourseBuilder b)
         {
-            float half = F(R.TerraceHalf), top = F(R.TopY), z1 = F(R.TopZ1), rail = F(R.RailThick), inner = F(R.InnerX - R.PearlDiameter / 2),
-                  outer = F(R.WayOuter);
+            float half = F(R.TerraceHalf), top = F(R.TopY), z1 = F(R.TopZ1), rail = F(R.RailThick), inner = F(R.LaneX - R.ChestIn), outer = F(R.LaneX + R.ChestIn);
             Rail(b, "RW rail top gallery W", -half, -outer, z1 - rail, z1, top);
             Rail(b, "RW rail top gallery", -inner, inner, z1 - rail, z1, top);
             Rail(b, "RW rail top gallery E", outer, half, z1 - rail, z1, top);

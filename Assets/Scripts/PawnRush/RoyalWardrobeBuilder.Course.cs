@@ -4,12 +4,14 @@ using R = ChessFight.Network.RoyalWardrobeRules;
 
 namespace ChessFight.PawnRush
 {
-    // What makes the royal wardrobe a section of the round rather than a set of floors (R967; R1055: seven checkpoints): the
-    // checkpoints, the kill volume under the hall, the progress path for the HUD and the validator, the gaps the way crosses
-    // on purpose, the beats and the signs. Every place and size is RoyalWardrobeRules'. It runs after every floor and machine
-    // is built.
+    // What makes the royal wardrobe a section of the round rather than a set of floors (R967; R1057: six checkpoints): the
+    // checkpoints, the kill volumes, the progress path for the HUD and the validator, the gaps the way crosses on purpose,
+    // the beats and the signs. Every place and size is RoyalWardrobeRules'. It runs after every floor and machine is built.
     public static partial class RoyalWardrobeBuilder
     {
+        // How far under a rail's lower floor its pit sends whoever fell back.
+        const float PitCatch = 3.2f;
+
         static void Course(CourseBuilder b)
         {
             Checkpoints(b);
@@ -21,7 +23,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ checkpoints and kill volumes
 
-        // CP0..CP6 at RoyalWardrobeRules.Checkpoint's ground points, their respawn spots there, facing CheckpointYaw, all
+        // CP0..CP5 at RoyalWardrobeRules.Checkpoint's ground points, their respawn spots there, facing CheckpointYaw, all
         // shared. Each trigger covers the whole of the floor the Rules give it (CourseBuilder.CoverFloor: the yaws are
         // multiples of 90).
         static void Checkpoints(CourseBuilder b)
@@ -33,13 +35,16 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // Nothing here falls far: the dress lies under the pearl ways and the shears, the merge floor under the slide and the
-        // robes. A fall from the pearls knocks down on landing (RoyalVaultRules' landing impact) and goes on along the dress;
-        // the 8 m rule ends anything longer. One volume far below catches whatever gets through a floor.
+        // Over the hall's floor, under the chests and the platforms; higher up in each rail's pit, so nobody falls two storeys
+        // off the last one; and one far below for whatever gets through a floor. (The ring chest's slots have their own.)
         static void KillVolumes(CourseBuilder b)
         {
-            float x0 = F(R.HallWestX) - 20f, x1 = F(R.HallHalf) + 20f, z1 = F(R.HallZ1) + 20f;
-            b.Trigger<KillVolume>("RW kill volume (far below)", V(x0, F(R.CatchY0), -20f), V(x1, F(R.CatchY1), z1));
+            float half = F(R.HallHalf), z1 = F(R.HallZ1) - F(R.WallThick), low = F(R.CatchY0);
+            b.Trigger<KillVolume>("RW kill volume (hall floor)", V(-half, low, F(R.TopZ1) + .2f), V(half, F(R.CatchY1), z1));
+            for (int rail = 0; rail < R.RailCount; rail++)
+                b.Trigger<KillVolume>("RW kill volume (rail " + (rail + 1) + ")", V(-half, low, F(R.RestZ1(rail)) + .1f),
+                                      V(half, F(R.RestY(rail)) - PitCatch, F(R.RestZ0(rail + 1)) - .1f));
+            b.Trigger<KillVolume>("RW kill volume (far below)", V(-half - 20f, -30f, -20f), V(half + 20f, -20f, F(R.HallZ1) + 20f));
         }
 
         // ------------------------------------------------------------------ the progress path
@@ -57,14 +62,21 @@ namespace ChessFight.PawnRush
             go.AddComponent<ProgressPath>().Configure(route, (Vector3[])route.Clone(), legs);
         }
 
-        // Where the way has no floor on purpose (IntendedGap: SectionValidator's 1.5 m rule does not apply there): over the
-        // robe rails, where pawns hang on the robes.
+        // Where the route has no floor on purpose (IntendedGap: SectionValidator's 1.5 m rule does not apply there): down the
+        // middle between the two lanes, which nobody walks, and over the robe rails, where pawns hang on the robes.
         static void MeantGaps(CourseBuilder b)
         {
-            float x0 = F(R.Rail2X - R.RailRadius) - 1f, x1 = F(R.Rail1X + R.RailRadius) + 1f, z = F(R.RailZ), reach = F(R.RailRadius) + 1.5f;
-            float y0 = F(R.Ground) - 1f, y1 = F(R.HemHigh + R.RobeTall) + 1f;
-            Root(b, "RW meant gap (the robe rails)", V((x0 + x1) * .5f, (y0 + y1) * .5f, z)).gameObject.AddComponent<IntendedGap>()
-                .Configure(V(x1 - x0, y1 - y0, reach * 2f), "도는 옷걸이의 옷자락에 매달려 서쪽 승강장까지 오름 — 떨어지면 아래 합류 바닥");
+            float z0 = F(R.TopZ1) - .6f, z1 = F(R.LandZ0) + .1f, y = F(R.ChestY);
+            Root(b, "RW meant gap (between the lanes)", V(0f, y, (z0 + z1) * .5f)).gameObject.AddComponent<IntendedGap>()
+                .Configure(V(2f, 4f, z1 - z0), "진행 경로는 두 길의 한가운데를 잰다 — 실제로는 왼쪽이나 오른쪽 상자 길로 간다");
+            for (int rail = 0; rail < R.RailCount; rail++)
+            {
+                z0 = F(R.RestZ1(rail)) - .1f;
+                z1 = F(R.RestZ0(rail + 1)) + .1f;
+                float y0 = F(R.RestY(rail)) - 1f, y1 = F(R.RestY(rail + 1) + R.RobeTall) + 2f, wide = F(R.RailRadius) * 2f + 3f;
+                Root(b, "RW meant gap (rail " + (rail + 1) + ")", V(0f, (y0 + y1) * .5f, (z0 + z1) * .5f)).gameObject.AddComponent<IntendedGap>()
+                    .Configure(V(wide, y1 - y0, z1 - z0), "도는 옷걸이의 예복에 매달려 다음 발판까지 오름 — 떨어지면 앞 발판에서 다시");
+            }
         }
 
         // ------------------------------------------------------------------ beats and signs
@@ -79,21 +91,27 @@ namespace ChessFight.PawnRush
         }
 
         // The signs, in ink, yaw 0 (read coming from -z), in open air over head height, with no collider: the wardrobe's name
-        // inside the entry, and a short hint where a course starts.
+        // inside the entry, a short hint where a course starts, and at the fork what either lane is.
         static void Signs(CourseBuilder b)
         {
             var at = b.parent;
-            float ground = F(R.Ground), front = F(R.TerraceZ0) - .4f, top = F(R.TopY), merge = F(R.MergeX0) + 3f;
+            float ground = F(R.Ground), front = F(R.TerraceZ0) - .4f, top = F(R.TopY), fork = F(R.ForkZ1);
             RoyalVaultLook.Sign(at, RoyalWardrobeSection.DisplayName, V(F(R.EntryX), ground + 6.3f, 2.2f), 2.2f);
             RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatTerraces], V(0f, ground + 4.6f, front), 1f);
             RoyalVaultLook.Sign(at, "옷장 안 사다리를 오른다 · 진짜 옷장은 지붕 문이 열리고, 가짜 옷장은 모자 상자가 쏟아진다", V(0f, ground + 3.8f, front), .7f);
-            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatPearls], V(0f, top + 3.6f, F(R.NeckZ0) + .6f), 1f);
-            RoyalVaultLook.Sign(at, "진주에 내려앉으면 그 진주와 앞뒤 진주가 흔들린다 · 흔들리는 진주 위에서는 휘청 · 벌어진 가위를 타고 건너편 길로",
-                                V(0f, top + 2.8f, F(R.NeckZ0) + .6f), .7f);
-            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatDress], V(0f, ground + 4.4f, F(R.RidgeZ(1))), 1f);
-            RoyalVaultLook.Sign(at, "다리미가 지나간 주름은 한동안 펴진다 · 나가는 길은 북서쪽, 다리미가 지킨다", V(0f, ground + 3.6f, F(R.RidgeZ(1))), .7f);
-            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatRails], V(merge, ground + 4.6f, F(R.NorthZ0) + 1.5f), 1f);
-            RoyalVaultLook.Sign(at, "지나가는 옷을 뛰어 잡고 올라 탄다 · 섬 위에서 옆 레일의 옷으로 · 떨어지면 첫 레일부터 다시", V(merge, ground + 3.8f, F(R.NorthZ0) + 1.5f), .7f);
+            for (int lane = 0; lane < R.Lanes; lane++)
+            {
+                float x = F(R.LaneMid(lane));
+                RoyalVaultLook.Sign(at, R.LaneLabel[lane], V(x, top + 4.6f, fork), 1.2f);
+                RoyalVaultLook.Sign(at, R.LaneHint[lane], V(x, top + 3.8f, fork), .7f);
+            }
+            for (int rail = 0; rail < R.RailCount; rail++)
+            {
+                float y = F(R.RestY(rail)), z = F(R.RestZ1(rail)) - .6f;
+                // Small and short: from the floor's edge the sign is a few steps off, and a long line ran out of sight either side.
+                RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatRail0 + 2 * rail], V(0f, y + 4.3f, z), .7f);
+                if (rail == 0) RoyalVaultLook.Sign(at, "지나가는 예복을 잡고 건너편 발판까지 · 떨어지면 이 발판에서 다시", V(0f, y + 3.75f, z), .45f);
+            }
         }
     }
 }
