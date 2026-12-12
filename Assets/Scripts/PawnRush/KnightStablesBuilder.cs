@@ -164,6 +164,8 @@ namespace ChessFight.PawnRush
 
             stables.GetComponent<PawnRushSection>().Describe(KnightStablesSection.Id, KnightStablesSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, KnightStablesSection.Entry, KnightStablesSection.Exit, 0f, Beats());
+            // 12-12: the zones' models over the grey box, laid while every device is still at its reference pose (Play only)
+            if (Application.isPlaying) content.AddComponent<KnightStablesDressing>().DressNow();
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 
@@ -182,6 +184,23 @@ namespace ChessFight.PawnRush
         static GameObject Block(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1) =>
             YardKit.Span(b.parent, name, V(x0, y0, z0), V(x1, y1, z1), Look.NoClimb, YardKit.Solid.NoClimb);
 
+        // R1087: the stone walls wear the concept's cream ashlar (R01 of the zone notes), a picture laid in world space
+        // (Resources/PR_CreamAshlar, shader ChessFight/WorldTiled). Still a face that cannot be held: same collider, same
+        // NoClimb; only the slate colour gives way to the stone. Missing (a build without it): slate as before.
+        static Material ashlar;
+        static Material Ashlar
+        {
+            get
+            {
+                if (ashlar == null) ashlar = Resources.Load<Material>("PR_CreamAshlar");
+                return ashlar != null ? ashlar : Look.NoClimb;
+            }
+        }
+
+        // A stone wall that cannot be held, x0..x1, y0..y1, z0..z1 (Block in the ashlar).
+        static GameObject Stone(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1) =>
+            YardKit.Span(b.parent, name, V(x0, y0, z0), V(x1, y1, z1), Ashlar, YardKit.Solid.NoClimb);
+
         // A floor walked on whose edges cannot be held (a fall is a fall): grey, `thick` deep under `top`.
         static GameObject Deck(CourseBuilder b, string name, float x0, float x1, float z0, float z1, float top, float thick, Material material = null)
         {
@@ -191,9 +210,10 @@ namespace ChessFight.PawnRush
         }
 
         // A building's mass whose top is walked on: slate sides, a grey top.
+        // (R1087: its sides in the ashlar - every mass here is a stone building: the east wing, the tower, the gatehouse.)
         static GameObject Mass(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1)
         {
-            var go = Block(b, name, x0, x1, y0, y1, z0, z1);
+            var go = Stone(b, name, x0, x1, y0, y1, z0, z1);
             go.AddComponent<CourseFloor>();
             YardKit.Span(b.parent, name + " top", V(x0, y1 - .01f, z0), V(x1, y1 + .005f, z1), Look.Floor, YardKit.Solid.None);
             return go;
@@ -260,8 +280,8 @@ namespace ChessFight.PawnRush
         static void Forecourt(CourseBuilder b)
         {
             Ground(b, "KS forecourt", -CourtX, CourtX, CourtZ0, BarZ0 + Wall, 0f);
-            Block(b, "KS forecourt wall W", -CourtX - Wall, -CourtX, 0f, 4f, CourtZ0, BarZ0);
-            Block(b, "KS forecourt wall E", CourtX, CourtX + Wall, 0f, 4f, CourtZ0, BarZ0);
+            Stone(b, "KS forecourt wall W", -CourtX - Wall, -CourtX, 0f, 4f, CourtZ0, BarZ0);
+            Stone(b, "KS forecourt wall E", CourtX, CourtX + Wall, 0f, 4f, CourtZ0, BarZ0);
             // A water trough and a mounting block by the walls (props).
             Picture(b.parent, "KS forecourt trough", V(-9f, .45f, 1f), V(1f, .9f, 3f), Wood);
             Picture(b.parent, "KS forecourt mounting block", V(9f, .4f, 2f), V(1.2f, .8f, 1.2f), Look.NoClimb);
@@ -272,18 +292,18 @@ namespace ChessFight.PawnRush
         static void SouthBar(CourseBuilder b)
         {
             Ground(b, "KS stall aisle floor", BarX0 + Wall, BarX1 - Wall, BarZ0 + Wall, BarZ1 - Wall, 0f);
-            Block(b, "KS south bar wall S W", BarX0, -DoorX, 0f, BarEave, BarZ0, BarZ0 + Wall);
-            Block(b, "KS south bar wall S E", DoorX, BarX1, 0f, BarEave, BarZ0, BarZ0 + Wall);
-            Block(b, "KS south bar door lintel", -DoorX, DoorX, 4.5f, BarEave, BarZ0, BarZ0 + Wall);
-            Block(b, "KS south bar wall W", BarX0, BarX0 + Wall, 0f, BarEave, BarZ0, BarZ1);
-            Block(b, "KS south bar wall E", BarX1 - Wall, BarX1, 0f, BarEave, BarZ0, BarZ1);
-            Block(b, "KS south bar wall N", WestX1, BarX1, 0f, BarEave, BarZ1 - Wall, BarZ1);
+            Stone(b, "KS south bar wall S W", BarX0, -DoorX, 0f, BarEave, BarZ0, BarZ0 + Wall);
+            Stone(b, "KS south bar wall S E", DoorX, BarX1, 0f, BarEave, BarZ0, BarZ0 + Wall);
+            Stone(b, "KS south bar door lintel", -DoorX, DoorX, 4.5f, BarEave, BarZ0, BarZ0 + Wall);
+            Stone(b, "KS south bar wall W", BarX0, BarX0 + Wall, 0f, BarEave, BarZ0, BarZ1);
+            Stone(b, "KS south bar wall E", BarX1 - Wall, BarX1, 0f, BarEave, BarZ0, BarZ1);
+            Stone(b, "KS south bar wall N", WestX1, BarX1, 0f, BarEave, BarZ1 - Wall, BarZ1);
             // The aisle ends at the door: the feed room's wall (the way turns west at once).
             Block(b, "KS feed room and the east stalls", AisleEndX, BarX1 - Wall, 0f, BarEave, BarZ0 + Wall, BarZ1 - Wall);
             // The door's passage through the south stalls, and the wall between the hay stair and the north stalls.
             Block(b, "KS door passage wall W", -DoorX - .2f, -DoorX, 0f, 3f, BarZ0 + Wall, AisleZ0);
             Block(b, "KS door passage wall E", DoorX, DoorX + .2f, 0f, 3f, BarZ0 + Wall, AisleZ0);
-            Block(b, "KS hay stair wall E", InX1, WestX1, 0f, WingTop, AisleZ1, WingZ0);
+            Stone(b, "KS hay stair wall E", InX1, WestX1, 0f, WingTop, AisleZ1, WingZ0);
             // Half-doors (1 m: not jumped, not held) and the stalls behind them, partitions every 5 m.
             // Each stretching knight's half-door has a notch its low neck comes out through (the user's sketch, 12-10).
             HalfDoors(b, "KS half-doors S", -1, InX0, -DoorX - .2f, AisleZ0 - .2f, AisleZ0);
@@ -333,13 +353,13 @@ namespace ChessFight.PawnRush
 
         static void WestWing(CourseBuilder b)
         {
-            Block(b, "KS west wing wall W", WestX0, WestX0 + Wall, 0f, WingTop, WingZ0, WingZ1);
-            Block(b, "KS west wing wall E", InX1, WestX1, 0f, WingTop, WingZ0, DoorZ0);
-            Block(b, "KS west wing wall E", InX1, WestX1, 0f, WingTop, DoorZ1, WingZ1);
-            Block(b, "KS west wing wall E under the hay door", InX1, WestX1, 0f, LoftY - LoftFloor, DoorZ0, DoorZ1);
-            Block(b, "KS west wing wall E over the hay door", InX1, WestX1, LoftY + 3.2f, WingTop, DoorZ0, DoorZ1);
-            Block(b, "KS west wing wall N", WestX0, WestX1, 0f, WingTop, WingZ1 - Wall, WingZ1);
-            Block(b, "KS west wing wall W (the stair)", WestX0, WestX0 + Wall, BarEave, WingTop, AisleZ1, WingZ0);
+            Stone(b, "KS west wing wall W", WestX0, WestX0 + Wall, 0f, WingTop, WingZ0, WingZ1);
+            Stone(b, "KS west wing wall E", InX1, WestX1, 0f, WingTop, WingZ0, DoorZ0);
+            Stone(b, "KS west wing wall E", InX1, WestX1, 0f, WingTop, DoorZ1, WingZ1);
+            Stone(b, "KS west wing wall E under the hay door", InX1, WestX1, 0f, LoftY - LoftFloor, DoorZ0, DoorZ1);
+            Stone(b, "KS west wing wall E over the hay door", InX1, WestX1, LoftY + 3.2f, WingTop, DoorZ0, DoorZ1);
+            Stone(b, "KS west wing wall N", WestX0, WestX1, 0f, WingTop, WingZ1 - Wall, WingZ1);
+            Stone(b, "KS west wing wall W (the stair)", WestX0, WestX0 + Wall, BarEave, WingTop, AisleZ1, WingZ0);
 
             // The hay stair: the lower pile's two fixed columns, the landing (its top green: a place to stand), the upper pile's
             // four fixed columns. The three lowest columns of each pile are HayPiles' (KnightStablesBuilder.Devices).
@@ -512,9 +532,9 @@ namespace ChessFight.PawnRush
                 Picture(b.parent, "KS ditch plank S", V(x, DitchY + 1.25f, DitchZ0 + .07f), V(.12f, 2.5f, .04f), Wood);
             }
             // The yard's far walls (where only a fall from the bridge lands).
-            Block(b, "KS yard wall W", WestX0 - Wall, WestX0, 0f, 5f, WingZ1, YardZ1);
-            Block(b, "KS yard wall E", EastX1, EastX1 + Wall, 0f, 5f, TowerZ1, YardZ1);
-            Block(b, "KS yard wall N", WestX0 - Wall, EastX1 + Wall, 0f, 5f, YardZ1, YardZ1 + Wall);
+            Stone(b, "KS yard wall W", WestX0 - Wall, WestX0, 0f, 5f, WingZ1, YardZ1);
+            Stone(b, "KS yard wall E", EastX1, EastX1 + Wall, 0f, 5f, TowerZ1, YardZ1);
+            Stone(b, "KS yard wall N", WestX0 - Wall, EastX1 + Wall, 0f, 5f, YardZ1, YardZ1 + Wall);
             // A wash place and hay by the yard's walls (props, off the way).
             Picture(b.parent, "KS yard trough", V(-24f, .45f, 30f), V(3f, .9f, 1f), Wood);
             Picture(b.parent, "KS yard hay", V(22f, .6f, 76f), V(2.4f, 1.2f, 1.2f), Straw);
@@ -597,11 +617,11 @@ namespace ChessFight.PawnRush
         static void Tower(CourseBuilder b)
         {
             Mass(b, "KS wing-end tower", TowerX0, TowerX1, 0f, TowerY, TowerZ0, TowerZ1);
-            Block(b, "KS tower parapet W", TowerX0, TowerX0 + .3f, TowerY, TowerY + Parapet, TowerZ0, TowerZ1);
-            Block(b, "KS tower parapet E", TowerX1 - .3f, TowerX1, TowerY, TowerY + Parapet, TowerZ0, TowerZ1);
-            Block(b, "KS tower parapet S", TowerX0, TackX0, TowerY, TowerY + Parapet, TowerZ0, TowerZ0 + .3f);
-            Block(b, "KS tower parapet S", TackX1, TowerX1, TowerY, TowerY + Parapet, TowerZ0, TowerZ0 + .3f);
-            Block(b, "KS tower parapet N", BridgeX1, TowerX1, TowerY, TowerY + Parapet, TowerZ1 - .3f, TowerZ1);
+            Stone(b, "KS tower parapet W", TowerX0, TowerX0 + .3f, TowerY, TowerY + Parapet, TowerZ0, TowerZ1);
+            Stone(b, "KS tower parapet E", TowerX1 - .3f, TowerX1, TowerY, TowerY + Parapet, TowerZ0, TowerZ1);
+            Stone(b, "KS tower parapet S", TowerX0, TackX0, TowerY, TowerY + Parapet, TowerZ0, TowerZ0 + .3f);
+            Stone(b, "KS tower parapet S", TackX1, TowerX1, TowerY, TowerY + Parapet, TowerZ0, TowerZ0 + .3f);
+            Stone(b, "KS tower parapet N", BridgeX1, TowerX1, TowerY, TowerY + Parapet, TowerZ1 - .3f, TowerZ1);
             // The harness rack where the groom hangs what he lifts (a picture).
             Picture(b.parent, "KS harness rack", V(38.6f, TowerY + 1f, 88f), V(.3f, 2f, 3f), Wood);
             for (int k = 0; k < 4; k++) Picture(b.parent, "KS harness on the rack", V(38.4f, TowerY + 1.2f, 86.9f + .75f * k), V(.1f, .9f, .35f), Look.Climb);
@@ -615,8 +635,8 @@ namespace ChessFight.PawnRush
             // Thick, tall stone walls along the stalls, merlons on them and banners on both faces, as in the concept sheet;
             // their inner faces where the stalls end, BridgeWallT thick outward.
             float zs = BridgeZ0 + .2f, zn = BridgeZ1 - .2f, top = TowerY + KnWallH;
-            Block(b, "KS bridge parapet S", BridgeX0, TowerX0, TowerY - .5f, top, zs - BridgeWallT, zs);
-            Block(b, "KS bridge parapet N", BridgeX0, BridgeX1, TowerY - .5f, top, zn, zn + BridgeWallT);
+            Stone(b, "KS bridge parapet S", BridgeX0, TowerX0, TowerY - .5f, top, zs - BridgeWallT, zs);
+            Stone(b, "KS bridge parapet N", BridgeX0, BridgeX1, TowerY - .5f, top, zn, zn + BridgeWallT);
             Merlons(b.parent, "KS bridge merlon", BridgeX0 + 1.5f, TowerX0 - .5f, zs - BridgeWallT * .5f, top, BridgeWallT, true);
             Merlons(b.parent, "KS bridge merlon", BridgeX0 + 1.5f, BridgeX1 - .5f, zn + BridgeWallT * .5f, top, BridgeWallT, true);
             for (int r = 0; r < T.RowsX.Length; r++)
@@ -627,9 +647,9 @@ namespace ChessFight.PawnRush
                 Banner(b.parent, V(x, TowerY + 2.6f, zs - BridgeWallT - .03f), Vector3.back, 1.1f, 1.8f);
                 Banner(b.parent, V(x, TowerY + 2.6f, zn + BridgeWallT + .03f), Vector3.forward, 1.1f, 1.8f);
             }
-            Block(b, "KS bridge parapet E", BridgeX1 - .2f, BridgeX1, TowerY, TowerY + Parapet, BridgeZ0, BridgeZ1);
+            Stone(b, "KS bridge parapet E", BridgeX1 - .2f, BridgeX1, TowerY, TowerY + Parapet, BridgeZ0, BridgeZ1);
             foreach (float x in new[] { 12f, 20f, 28f })
-                Block(b, "KS bridge pier", x - .6f, x + .6f, 0f, TowerY - .5f, BridgeZ0 + 1f, BridgeZ1 - 1f);
+                Stone(b, "KS bridge pier", x - .6f, x + .6f, 0f, TowerY - .5f, BridgeZ0 + 1f, BridgeZ1 - 1f);
         }
 
         // Merlons on a wall's top from a to b, along x (`alongX`) or z, at `across`, `thick` deep (pictures).
@@ -656,12 +676,12 @@ namespace ChessFight.PawnRush
             Mass(b, "KS gatehouse", GateX0, GateX1, 0f, TowerY, GateZ0, GateZ1);
             // Thick walls round its top, higher than a jump, merlons on them.
             float t = GateWallT, top = TowerY + GateWallH;
-            Block(b, "KS gatehouse parapet W", GateX0, GateX0 + t, TowerY, top, GateZ0, GateZ1);
-            Block(b, "KS gatehouse parapet S", GateX0, GateX1, TowerY, top, GateZ0, GateZ0 + t);
-            Block(b, "KS gatehouse parapet E", GateX1 - t, GateX1, TowerY, top, GateZ0, BridgeZ0);
-            Block(b, "KS gatehouse parapet E", GateX1 - t, GateX1, TowerY, top, BridgeZ1, GateZ1);
-            Block(b, "KS gatehouse parapet N", GateX0, -ExitHalf, TowerY, top, GateZ1 - t, GateZ1);
-            Block(b, "KS gatehouse parapet N", ExitHalf, GateX1, TowerY, top, GateZ1 - t, GateZ1);
+            Stone(b, "KS gatehouse parapet W", GateX0, GateX0 + t, TowerY, top, GateZ0, GateZ1);
+            Stone(b, "KS gatehouse parapet S", GateX0, GateX1, TowerY, top, GateZ0, GateZ0 + t);
+            Stone(b, "KS gatehouse parapet E", GateX1 - t, GateX1, TowerY, top, GateZ0, BridgeZ0);
+            Stone(b, "KS gatehouse parapet E", GateX1 - t, GateX1, TowerY, top, BridgeZ1, GateZ1);
+            Stone(b, "KS gatehouse parapet N", GateX0, -ExitHalf, TowerY, top, GateZ1 - t, GateZ1);
+            Stone(b, "KS gatehouse parapet N", ExitHalf, GateX1, TowerY, top, GateZ1 - t, GateZ1);
             Merlons(b.parent, "KS gatehouse merlon", GateX0 + 1f, GateX1 - 1f, GateZ0 + t * .5f, top, t, true);
             Merlons(b.parent, "KS gatehouse merlon", GateZ0 + 1f, GateZ1 - 1f, GateX0 + t * .5f, top, t, false);
             // Two big round towers, crenellated, under slate cones with gold pennants, flanking the bridge's end (the sheet).
@@ -687,7 +707,7 @@ namespace ChessFight.PawnRush
             // and braces inside it, lanterns at its posts (pictures); the shut gates on the south face, a banner on the north.
             foreach (float s in new[] { -1f, 1f })
             {
-                Block(b, "KS exit arch post", s < 0f ? -ExitHalf - .9f : ExitHalf, s < 0f ? -ExitHalf : ExitHalf + .9f, TowerY, TowerY + 4.8f, GateZ1 - 1.4f, GateZ1);
+                Stone(b, "KS exit arch post", s < 0f ? -ExitHalf - .9f : ExitHalf, s < 0f ? -ExitHalf : ExitHalf + .9f, TowerY, TowerY + 4.8f, GateZ1 - 1.4f, GateZ1);
                 Picture(b.parent, "KS exit arch brace", V(s * (ExitHalf - .35f), TowerY + 4.15f, GateZ1 - .9f), V(.2f, .9f, .2f), Wood, Quaternion.Euler(0f, 0f, s * 45f));
                 Picture(b.parent, "KS exit lantern bracket", V(s * (ExitHalf + .45f), TowerY + 3.3f, GateZ1 - 1.65f), V(.06f, .06f, .5f), Iron);
                 Picture(b.parent, "KS exit lantern", V(s * (ExitHalf + .45f), TowerY + 3f, GateZ1 - 1.85f), V(.3f, .45f, .3f), Gold);
@@ -704,8 +724,8 @@ namespace ChessFight.PawnRush
         static void GateTower(CourseBuilder b, float x, float z)
         {
             float r = GateTowerR, top = TowerY + GateTowerTop, outX = Mathf.Sign(x), outZ = z > (GateZ0 + GateZ1) * .5f ? 1f : -1f;
-            YardKit.Cylinder(b.parent, "KS gatehouse tower", V(x, top * .5f, z), Vector3.up, 2f * r, top, Look.NoClimb, YardKit.Solid.NoClimb);
-            YardKit.Cylinder(b.parent, "KS gatehouse tower rim", V(x, top + .1f, z), Vector3.up, 2f * r + .6f, 1f, Look.NoClimb, YardKit.Solid.None);
+            YardKit.Cylinder(b.parent, "KS gatehouse tower", V(x, top * .5f, z), Vector3.up, 2f * r, top, Ashlar, YardKit.Solid.NoClimb);
+            YardKit.Cylinder(b.parent, "KS gatehouse tower rim", V(x, top + .1f, z), Vector3.up, 2f * r + .6f, 1f, Ashlar, YardKit.Solid.None);
             for (int k = 0; k < 10; k++)
             {
                 float a = k * 36f * Mathf.Deg2Rad;

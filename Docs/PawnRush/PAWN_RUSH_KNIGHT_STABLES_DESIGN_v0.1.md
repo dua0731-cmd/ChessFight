@@ -360,3 +360,14 @@
 - **다음 단계(사용자 계획 12-09):** 레벨 디자인 → 모델링 · 연출 · 이펙트 · 사운드. 모델링은 `Docs/절차적맵/CLAUDE_인수인계.md`의 순서를 따른다: 정밀 컨셉(그림체 기준 `Docs/절차적맵/03_그림/02`의 "04 마굿간") → 게임 화면과 비교 → 애셋(말 · 마방 문 · 건초 · 들보 · 마구 벽 등)과 규칙(울타리 · 철조망 · 반복 기둥 · 바닥 등) 나누기 → 애셋 시트 → 3D.
 - **3D 만들기:** `Tools/local-3d-kit/local-3d-kit_2026-12-03.zip`을 NVIDIA 그래픽(16GB 권장) PC에서 풀고 Claude Code로 그 폴더를 열어 "설치해 줘"(17.3GB, 설치 전에 사용자 확인). 원래 PC(Intel 내장 그래픽)에서는 못 돌린다. 키트가 못하는 것(얼굴 · 가는 줄 · 길고 평평한 벽)은 Tripo나 규칙으로.
 - 저장소 밖 규칙은 그 PC의 Claude 메모리에 없으니 이 파일과 HANDOFF를 먼저 읽는다: 커밋 · 푸시는 사용자가 말할 때만, 사용자 화면은 한국어, 불 · 흔들리는 천은 Unity 코드로(그림 · 모델에 넣지 않음), 소리는 ElevenLabs 녹음(코드 합성 안 함).
+
+- **R1083 (2026-12-11) — 이 PC(RTX 2070 SUPER 8GB, `C:\Users\kerri\...`)에서 됨:** 키트를 `C:\local3d`에 설치했다. 그래픽 메모리 8GB라 `--res 1024`가 이 PC의 기본(1536은 공유 메모리로 넘쳐 느림). 시험 그림 한 장(두 모델) 31분. 만드는 동안 Unity · 크롬 등은 닫는다. 점검 `Tools/Run-KnightStables.ps1`은 이 PC에서 옵션 없이 돈다(편집 80 · Play 19 통과).
+
+## 3D 모델 입히기 (R1086 – R1090, 2026-12-12)
+
+- **흐름:** 컨셉 · 애셋 그림(`Docs/PawnRush/ConceptArt/KnightStablesAssets/`) → 로컬 3D 키트 · 손으로 만든 모델(`ArtSource/PawnRush/KnightStables/Models/<구역>/<애셋>/`, 각 폴더 `CHOSEN.txt` · `_report.json` · 미리보기 JPG) → 구역 규칙 스크립트(`Rules/Z1|Z2|Z3/`, 놓을 자리 · 크기 맞춤 · 돌림) → `Rules/ks_unity_export.py`(Blender, `-- --zone Z1|Z2|Z3`)가 `Assets/Resources/KnightStables/`의 FBX · 텍스처와 자리 목록 `ks_dressing.json`을 씀 → Play에서 `KnightStablesDressing`이 회색 상자 위에 놓음.
+- **게임 동작은 그대로:** 모델은 보이기만 한다. 위치 · 콜라이더 · 장치 시각은 회색 상자(빌더)가 정한다. 모델이 회색 상자 조각을 대신하면 그 조각의 메시만 비운다(경고 · 표시 · 바닥, 반쯤만 덮인 구조물은 남김). 장치가 경고 색을 켜면 회색 상자가 다시 보인다.
+- **돌 벽:** `PR_CreamAshlar`(월드 좌표 4.8 × 2.4 m 타일), 텍스처는 Codex 견본(`WallStone/WS_2_wall_swatch.png`)을 `Rules/wall_from_swatch.py`가 블록으로 잘라 다시 쌓은 것.
+- **점검:** `Tools/Run-KnightStables.ps1`(편집), `-Dressed`(모델 입힌 채 편집 + 그림 `dressed_ks_*.png` + 덮은 조각 목록), `-Play`(장치 Play 검사).
+- **git에 있는 것:** 게임이 쓰는 `Assets/Resources/KnightStables`와 다시 만드는 스크립트 · 노트 · JPG 시트 · JSON. **만든 PC에만 있는 것**(`.gitignore` R1090): 키트 출력 glb · fbx · png, 미리보기 PNG, `.blend`, 컨셉 PNG. 다른 PC에서 모델을 고치려면 이 PC의 `ArtSource/PawnRush/KnightStables/Models`를 옮겨 오거나 키트로 다시 만든다.
+- **아직:** 깃발 · 천 · 불 · 빛(Unity 코드로), 모델 없는 것(마구간 칸막이 벽 · 지붕 · 원형장 울타리 · 해치 판), 건초 벽 틈의 남색.

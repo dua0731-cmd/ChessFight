@@ -1,0 +1,2232 @@
+{
+ "frame": "game: x east, y up, z north; yaw as Unity (+x toward -z)",
+ "seed": 1103,
+ "standins": [
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.001",
+   "pos": [
+    30.5,
+    12.7,
+    82.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.3
+   ],
+   "judged": false,
+   "note": "depth 0.30"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.002",
+   "pos": [
+    32.5,
+    12.7,
+    82.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.3
+   ],
+   "judged": false,
+   "note": "depth 0.30"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.003",
+   "pos": [
+    37.5,
+    12.7,
+    82.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.3
+   ],
+   "judged": false,
+   "note": "depth 0.30"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.004",
+   "pos": [
+    39.5,
+    12.7,
+    82.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.3
+   ],
+   "judged": false,
+   "note": "depth 0.30"
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c1r1",
+   "pos": [
+    33.6667,
+    7.02,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c1r2",
+   "pos": [
+    33.6667,
+    7.92,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c1r3",
+   "pos": [
+    33.6667,
+    8.82,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c1r4",
+   "pos": [
+    33.6667,
+    9.72,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c1r5",
+   "pos": [
+    33.6667,
+    10.62,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c2r1",
+   "pos": [
+    35.0,
+    7.02,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c2r2",
+   "pos": [
+    35.0,
+    7.92,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c2r3",
+   "pos": [
+    35.0,
+    8.82,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c2r4",
+   "pos": [
+    35.0,
+    9.72,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c2r5",
+   "pos": [
+    35.0,
+    10.62,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c3r1",
+   "pos": [
+    36.3333,
+    7.02,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c3r2",
+   "pos": [
+    36.3333,
+    7.92,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c3r3",
+   "pos": [
+    36.3333,
+    8.82,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c3r4",
+   "pos": [
+    36.3333,
+    9.72,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A03_harness_strap",
+   "name": "Z3_A03_harness_strap.c3r5",
+   "pos": [
+    36.3333,
+    10.62,
+    81.925
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.2,
+    0.86,
+    0.15
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A04_tack_rack_beam",
+   "name": "Z3_A04_tack_rack_beam.001",
+   "pos": [
+    35.0,
+    12.7,
+    82.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    4.8,
+    1.01,
+    0.25
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A05_harness_stand",
+   "name": "Z3_A05_harness_stand.001",
+   "pos": [
+    38.6,
+    11.5,
+    88.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    3.0,
+    2.0,
+    0.3
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.005",
+   "pos": [
+    9.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.006",
+   "pos": [
+    11.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.007",
+   "pos": [
+    13.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.008",
+   "pos": [
+    15.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.009",
+   "pos": [
+    17.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.010",
+   "pos": [
+    19.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.011",
+   "pos": [
+    21.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.012",
+   "pos": [
+    23.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.013",
+   "pos": [
+    25.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.014",
+   "pos": [
+    27.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.015",
+   "pos": [
+    29.5,
+    15.5,
+    93.7
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.016",
+   "pos": [
+    9.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.017",
+   "pos": [
+    11.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.018",
+   "pos": [
+    13.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.019",
+   "pos": [
+    15.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.020",
+   "pos": [
+    17.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.021",
+   "pos": [
+    19.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.022",
+   "pos": [
+    21.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.023",
+   "pos": [
+    23.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.024",
+   "pos": [
+    25.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.025",
+   "pos": [
+    27.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.026",
+   "pos": [
+    29.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.027",
+   "pos": [
+    31.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.028",
+   "pos": [
+    33.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.029",
+   "pos": [
+    35.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.030",
+   "pos": [
+    37.5,
+    15.5,
+    104.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    1.0
+   ],
+   "judged": false,
+   "note": "depth 1.00"
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r1S",
+   "pos": [
+    28.55,
+    12.3,
+    97.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r1S",
+   "pos": [
+    27.7,
+    12.3,
+    95.85
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r1S",
+   "pos": [
+    27.9506,
+    12.3,
+    95.0873
+   ],
+   "yaw": 168.6,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r1N",
+   "pos": [
+    28.55,
+    12.3,
+    100.85
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r1N",
+   "pos": [
+    27.7,
+    12.3,
+    102.15
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r1N",
+   "pos": [
+    28.2304,
+    12.3,
+    102.9693
+   ],
+   "yaw": 70.1,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r2S",
+   "pos": [
+    24.35,
+    12.3,
+    97.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r2S",
+   "pos": [
+    23.5,
+    12.3,
+    95.85
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r2S",
+   "pos": [
+    23.9497,
+    12.3,
+    94.9214
+   ],
+   "yaw": 141.0,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r2N",
+   "pos": [
+    24.35,
+    12.3,
+    100.85
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r2N",
+   "pos": [
+    23.5,
+    12.3,
+    102.15
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r2N",
+   "pos": [
+    23.9531,
+    12.3,
+    102.8551
+   ],
+   "yaw": 124.6,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r3S",
+   "pos": [
+    20.15,
+    12.3,
+    97.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r3S",
+   "pos": [
+    19.3,
+    12.3,
+    95.85
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r3S",
+   "pos": [
+    19.4252,
+    12.3,
+    95.1378
+   ],
+   "yaw": 244.0,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r3N",
+   "pos": [
+    20.15,
+    12.3,
+    100.85
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r3N",
+   "pos": [
+    19.3,
+    12.3,
+    102.15
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r3N",
+   "pos": [
+    19.8007,
+    12.3,
+    102.8691
+   ],
+   "yaw": 115.4,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r4S",
+   "pos": [
+    15.95,
+    12.3,
+    97.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r4S",
+   "pos": [
+    15.1,
+    12.3,
+    95.85
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r4S",
+   "pos": [
+    15.6065,
+    12.3,
+    95.2694
+   ],
+   "yaw": 330.9,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r4N",
+   "pos": [
+    15.95,
+    12.3,
+    100.85
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r4N",
+   "pos": [
+    15.1,
+    12.3,
+    102.15
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r4N",
+   "pos": [
+    15.5042,
+    12.3,
+    102.9782
+   ],
+   "yaw": 126.9,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r5S",
+   "pos": [
+    11.75,
+    12.3,
+    97.15
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r5S",
+   "pos": [
+    10.9,
+    12.3,
+    95.85
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r5S",
+   "pos": [
+    11.1655,
+    12.3,
+    94.8966
+   ],
+   "yaw": 210.2,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A02_mounting_block",
+   "name": "Z3_A02_mounting_block.r5N",
+   "pos": [
+    11.75,
+    12.3,
+    100.85
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.7,
+    1.0,
+    1.44
+   ],
+   "judged": true,
+   "note": "high step west, low step east (the riders come from the east)"
+  },
+  {
+   "asset": "Z3_A01_saddled_horse",
+   "name": "Z3_A01_saddled_horse.r5N",
+   "pos": [
+    10.9,
+    12.3,
+    102.15
+   ],
+   "yaw": -90.0,
+   "size": [
+    2.6,
+    1.9,
+    1.0
+   ],
+   "judged": true,
+   "note": "pivot = front feet; neck pivot (-0.35, 1.8); rump lifts 30 deg; ears own material"
+  },
+  {
+   "asset": "Z3_A07_straw_pile",
+   "name": "Z3_A07_straw_pile.r5N",
+   "pos": [
+    11.4017,
+    12.3,
+    102.7463
+   ],
+   "yaw": 130.6,
+   "size": [
+    1.2,
+    0.4,
+    1.0
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.031",
+   "pos": [
+    -7.0,
+    13.1,
+    90.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.032",
+   "pos": [
+    -5.0,
+    13.1,
+    90.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.033",
+   "pos": [
+    -3.0,
+    13.1,
+    90.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.034",
+   "pos": [
+    -1.0,
+    13.1,
+    90.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.035",
+   "pos": [
+    1.0,
+    13.1,
+    90.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.036",
+   "pos": [
+    3.0,
+    13.1,
+    90.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.037",
+   "pos": [
+    5.0,
+    13.1,
+    90.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.038",
+   "pos": [
+    7.0,
+    13.1,
+    90.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.039",
+   "pos": [
+    -7.6,
+    13.1,
+    91.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.040",
+   "pos": [
+    -7.6,
+    13.1,
+    93.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.041",
+   "pos": [
+    -7.6,
+    13.1,
+    95.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.042",
+   "pos": [
+    -7.6,
+    13.1,
+    97.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.043",
+   "pos": [
+    -7.6,
+    13.1,
+    99.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.044",
+   "pos": [
+    -7.6,
+    13.1,
+    101.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.045",
+   "pos": [
+    -7.6,
+    13.1,
+    103.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A06_merlon",
+   "name": "Z3_A06_merlon.046",
+   "pos": [
+    -7.6,
+    13.1,
+    105.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.0,
+    0.7,
+    0.8
+   ],
+   "judged": false,
+   "note": "depth 0.80"
+  },
+  {
+   "asset": "Z3_A08_gate_tower_top",
+   "name": "Z3_A08_gate_tower_top.S",
+   "pos": [
+    5.5,
+    18.0,
+    93.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    6.6,
+    9.1,
+    6.6
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A08_gate_tower_top",
+   "name": "Z3_A08_gate_tower_top.N",
+   "pos": [
+    5.5,
+    18.0,
+    104.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    6.6,
+    9.1,
+    6.6
+   ],
+   "judged": false
+  },
+  {
+   "asset": "Z3_A09_timber_gate_frame",
+   "name": "Z3_A09_timber_gate_frame.001",
+   "pos": [
+    5.5,
+    11.5,
+    98.5
+   ],
+   "yaw": 90.0,
+   "size": [
+    6.8,
+    5.825,
+    0.6
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A10_wall_lantern",
+   "name": "Z3_A10_wall_lantern.001",
+   "pos": [
+    6.1,
+    14.45,
+    95.975
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    0.6,
+    0.35
+   ],
+   "judged": false,
+   "note": "arm toward +x (east), wall plate at -x"
+  },
+  {
+   "asset": "Z3_A10_wall_lantern",
+   "name": "Z3_A10_wall_lantern.002",
+   "pos": [
+    6.1,
+    14.45,
+    101.025
+   ],
+   "yaw": 0.0,
+   "size": [
+    0.8,
+    0.6,
+    0.35
+   ],
+   "judged": false,
+   "note": "arm toward +x (east), wall plate at -x"
+  },
+  {
+   "asset": "Z3_A11_exit_arch",
+   "name": "Z3_A11_exit_arch.001",
+   "pos": [
+    0.0,
+    11.5,
+    105.3
+   ],
+   "yaw": 0.0,
+   "size": [
+    5.8,
+    6.6,
+    1.4
+   ],
+   "judged": true
+  },
+  {
+   "asset": "Z3_A10_wall_lantern",
+   "name": "Z3_A10_wall_lantern.003",
+   "pos": [
+    -2.45,
+    14.25,
+    104.25
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.8,
+    0.6,
+    0.35
+   ],
+   "judged": false,
+   "note": "arm toward -z (south)"
+  },
+  {
+   "asset": "Z3_A10_wall_lantern",
+   "name": "Z3_A10_wall_lantern.004",
+   "pos": [
+    2.45,
+    14.25,
+    104.25
+   ],
+   "yaw": 90.0,
+   "size": [
+    0.8,
+    0.6,
+    0.35
+   ],
+   "judged": false,
+   "note": "arm toward -z (south)"
+  },
+  {
+   "asset": "Z3_A12_gatehouse_gate",
+   "name": "Z3_A12_gatehouse_gate.001",
+   "pos": [
+    0.0,
+    0.0,
+    89.8
+   ],
+   "yaw": 0.0,
+   "size": [
+    6.0,
+    6.0,
+    0.4
+   ],
+   "judged": false
+  }
+ ],
+ "unity": [
+  {
+   "what": "banner",
+   "name": "UNITY_banner.001",
+   "pos": [
+    25.95,
+    14.5,
+    94.38
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.002",
+   "pos": [
+    25.95,
+    14.5,
+    103.62
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.003",
+   "pos": [
+    25.95,
+    14.1,
+    93.17
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.004",
+   "pos": [
+    25.95,
+    14.1,
+    104.83
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.005",
+   "pos": [
+    21.75,
+    14.5,
+    94.38
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.006",
+   "pos": [
+    21.75,
+    14.5,
+    103.62
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.007",
+   "pos": [
+    21.75,
+    14.1,
+    93.17
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.008",
+   "pos": [
+    21.75,
+    14.1,
+    104.83
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.009",
+   "pos": [
+    17.55,
+    14.5,
+    94.38
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.010",
+   "pos": [
+    17.55,
+    14.5,
+    103.62
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.011",
+   "pos": [
+    17.55,
+    14.1,
+    93.17
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.012",
+   "pos": [
+    17.55,
+    14.1,
+    104.83
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.013",
+   "pos": [
+    13.35,
+    14.5,
+    94.38
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.014",
+   "pos": [
+    13.35,
+    14.5,
+    103.62
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.015",
+   "pos": [
+    13.35,
+    14.1,
+    93.17
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.016",
+   "pos": [
+    13.35,
+    14.1,
+    104.83
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.017",
+   "pos": [
+    9.15,
+    14.5,
+    94.38
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.018",
+   "pos": [
+    9.15,
+    14.5,
+    103.62
+   ],
+   "size": [
+    1.0,
+    1.6
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.019",
+   "pos": [
+    9.15,
+    14.1,
+    93.17
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.020",
+   "pos": [
+    9.15,
+    14.1,
+    104.83
+   ],
+   "size": [
+    1.1,
+    1.8
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.021",
+   "pos": [
+    6.05,
+    26.6,
+    93.0
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.022",
+   "pos": [
+    8.53,
+    16.7,
+    93.0
+   ],
+   "size": [
+    1.3,
+    2.2
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "pennant",
+   "name": "UNITY_pennant.023",
+   "pos": [
+    6.05,
+    26.6,
+    104.0
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.024",
+   "pos": [
+    8.53,
+    16.7,
+    104.0
+   ],
+   "size": [
+    1.3,
+    2.2
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "what": "lantern_light",
+   "name": "UNITY_lantern_light.025",
+   "pos": [
+    6.22,
+    14.7,
+    95.975
+   ],
+   "size": [
+    0.3,
+    0.45
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "what": "lantern_light",
+   "name": "UNITY_lantern_light.026",
+   "pos": [
+    6.22,
+    14.7,
+    101.025
+   ],
+   "size": [
+    0.3,
+    0.45
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "what": "lantern_light",
+   "name": "UNITY_lantern_light.027",
+   "pos": [
+    -2.45,
+    14.5,
+    104.15
+   ],
+   "size": [
+    0.3,
+    0.45
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "what": "lantern_light",
+   "name": "UNITY_lantern_light.028",
+   "pos": [
+    2.45,
+    14.5,
+    104.15
+   ],
+   "size": [
+    0.3,
+    0.45
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "what": "banner",
+   "name": "UNITY_banner.029",
+   "pos": [
+    -4.5,
+    8.5,
+    106.03
+   ],
+   "size": [
+    1.6,
+    4.0
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  }
+ ]
+}

@@ -141,3 +141,15 @@ ArtSource/PawnRush/FlagDrillYard/Rules/**/*.png
 ArtSource/PawnRush/FlagDrillYard/**/__pycache__/
 Docs/PawnRush/ConceptArt/FlagDrillYardExact/**/*.png
 Docs/PawnRush/ConceptArt/FlagDrillYardAssets/**/*.png
+
+# R1090 (12-12): knight stables art source - the same rule as the flag yard above (user: "인게임에 필요한 LFS 아트 소스만
+# 남기고 정리"). The game's copies are Assets/Resources/KnightStables; these stay on the PC that made them: local 3D kit
+# output (glb, fbx, textures), the hand-built models' textures (Rules/Z1/simple/make_textures.py rebuilds them), rule
+# previews and .blend scenes, the wall test renders and the concept / Codex PNGs (their JPG sheets and notes stay).
+ArtSource/PawnRush/KnightStables/Models/**/*.glb
+ArtSource/PawnRush/KnightStables/Models/**/*.fbx
+ArtSource/PawnRush/KnightStables/Models/**/*.png
+ArtSource/PawnRush/KnightStables/Rules/**/*.png
+ArtSource/PawnRush/KnightStables/Rules/**/*.blend
+ArtSource/PawnRush/KnightStables/**/__pycache__/
+Docs/PawnRush/ConceptArt/KnightStablesAssets/**/*.png

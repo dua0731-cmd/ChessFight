@@ -1,0 +1,129 @@
+{
+ "label": "Z2_A01_training_chess_knight_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A01_training_chess_knight\\raw\\Z2_A01_training_chess_knight_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A01_training_chess_knight\\raw\\Z2_A01_training_chess_knight_cutout.png",
+ "seconds": 67,
+ "options": {
+  "height": 2.73,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 8000,
+  "size": [
+   1.532,
+   1.88,
+   2.73
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.38,
+   "p95_mm": 1.07,
+   "max_mm": 4.8
+  },
+  "pieces": 1,
+  "base_cut": 0.002,
+  "metal_share": 0.072
+ },
+ "analysis": {
+  "triangles": 1397970,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.701,
+   "sharpness": 0.0094,
+   "lean_deg": 1.6
+  },
+  "side": {
+   "share": 0.808,
+   "lean_deg": 0.0
+  },
+  "gap_deg": 1.6,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.1,
+   "mirror": 0.86,
+   "mirror_usual": 0.33,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.0005,
+  "stands": true,
+  "size": [
+   0.5601,
+   0.6865,
+   0.9998
+  ],
+  "view": [
+   57,
+   1
+  ],
+  "fit": {
+   "outline": 0.963,
+   "colour": 0.581
+  },
+  "colours": [
+   [
+    0.885,
+    [
+     45.1,
+     24.7,
+     46.0
+    ],
+    [
+     56.8,
+     29.2,
+     51.1
+    ]
+   ],
+   [
+    0.115,
+    [
+     34.7,
+     0.2,
+     0.3
+    ],
+    [
+     31.5,
+     3.5,
+     4.0
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A01_training_chess_knight\\Z2_A01_training_chess_knight_trellis\\Z2_A01_training_chess_knight_trellis_preview.jpg",
+  "textures/Z2_A01_training_chess_knight_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A01_training_chess_knight\\Z2_A01_training_chess_knight_trellis\\textures/Z2_A01_training_chess_knight_trellis_BaseColor.png",
+  "textures/Z2_A01_training_chess_knight_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A01_training_chess_knight\\Z2_A01_training_chess_knight_trellis\\textures/Z2_A01_training_chess_knight_trellis_Normal.png",
+  "textures/Z2_A01_training_chess_knight_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A01_training_chess_knight\\Z2_A01_training_chess_knight_trellis\\textures/Z2_A01_training_chess_knight_trellis_MetallicSmoothness.png",
+  "Z2_A01_training_chess_knight_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A01_training_chess_knight\\Z2_A01_training_chess_knight_trellis\\Z2_A01_training_chess_knight_trellis.fbx",
+  "Z2_A01_training_chess_knight_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A01_training_chess_knight\\Z2_A01_training_chess_knight_trellis\\Z2_A01_training_chess_knight_trellis.glb"
+ }
+}

@@ -1,0 +1,168 @@
+{
+ "label": "Z1_A04_calm_horse_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A04_calm_horse\\raw\\Z1_A04_calm_horse_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A04_calm_horse\\raw\\Z1_A04_calm_horse_cutout.png",
+ "seconds": 68,
+ "options": {
+  "height": 2.6,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 7999,
+  "size": [
+   0.938,
+   2.625,
+   2.602
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.88,
+   "p95_mm": 2.23,
+   "max_mm": 7.8
+  },
+  "pieces": 1,
+  "base_cut": 0.0025,
+  "metal_share": 0.0
+ },
+ "analysis": {
+  "triangles": 1398582,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.652,
+   "sharpness": 0.0053,
+   "lean_deg": 2.9
+  },
+  "side": {
+   "share": 0.599,
+   "lean_deg": 0.2
+  },
+  "gap_deg": 3.1,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.06,
+   "mirror": 0.47,
+   "mirror_usual": 0.07,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.0025,
+  "stands": true,
+  "size": [
+   0.3565,
+   0.9996,
+   0.9929
+  ],
+  "view": [
+   53,
+   -1
+  ],
+  "fit": {
+   "outline": 0.851,
+   "colour": 0.639
+  },
+  "colours": [
+   [
+    0.728,
+    [
+     35.3,
+     25.2,
+     40.1
+    ],
+    [
+     51.1,
+     32.5,
+     49.1
+    ]
+   ],
+   [
+    0.055,
+    [
+     15.8,
+     5.1,
+     7.2
+    ],
+    [
+     31.1,
+     8.0,
+     9.1
+    ]
+   ],
+   [
+    0.018,
+    [
+     43.6,
+     25.7,
+     43.7
+    ],
+    [
+     55.0,
+     31.6,
+     49.1
+    ]
+   ],
+   [
+    0.163,
+    [
+     21.5,
+     17.9,
+     26.5
+    ],
+    [
+     29.5,
+     19.0,
+     24.9
+    ]
+   ],
+   [
+    0.036,
+    [
+     67.7,
+     4.6,
+     23.8
+    ],
+    [
+     77.7,
+     9.1,
+     25.5
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A04_calm_horse\\Z1_A04_calm_horse_trellis\\Z1_A04_calm_horse_trellis_preview.jpg",
+  "textures/Z1_A04_calm_horse_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A04_calm_horse\\Z1_A04_calm_horse_trellis\\textures/Z1_A04_calm_horse_trellis_BaseColor.png",
+  "textures/Z1_A04_calm_horse_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A04_calm_horse\\Z1_A04_calm_horse_trellis\\textures/Z1_A04_calm_horse_trellis_Normal.png",
+  "textures/Z1_A04_calm_horse_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A04_calm_horse\\Z1_A04_calm_horse_trellis\\textures/Z1_A04_calm_horse_trellis_MetallicSmoothness.png",
+  "Z1_A04_calm_horse_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A04_calm_horse\\Z1_A04_calm_horse_trellis\\Z1_A04_calm_horse_trellis.fbx",
+  "Z1_A04_calm_horse_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A04_calm_horse\\Z1_A04_calm_horse_trellis\\Z1_A04_calm_horse_trellis.glb"
+ }
+}

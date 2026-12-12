@@ -51,6 +51,18 @@ namespace ChessFight.PawnRush.Editor
         [MenuItem("ChessFight/Pawn Rush/Validate/Knight Stables (Edit)", false, 211)]
         public static void RunMenu() => RunBatch();
 
+        // 12-12: the same checks with the models laid over the grey box (KnightStablesDressing, normally Play only), the
+        // pictures named dressed_*.png - to see which code boxes the models replace (the user: "모델링으로 교체 된 건 코드로
+        // 된 박스 제거 해").
+        [MenuItem("ChessFight/Pawn Rush/Validate/Knight Stables (Edit, dressed)", false, 212)]
+        public static void RunDressedBatch()
+        {
+            dressed = true;
+            RunBatch();
+        }
+
+        static bool dressed;
+
         public static void RunBatch()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -77,6 +89,25 @@ namespace ChessFight.PawnRush.Editor
             B.Build(stables);
             frame = go.transform;
             var content = frame.Find(KnightStablesSection.ContentName);
+            if (dressed)
+            {
+                Log("Dressed: the models laid over the grey box (KnightStablesDressing), as in Play.");
+                KnightStablesDressing.Near = new List<string>();
+                KnightStablesDressing.Gone = new List<string>();
+                content.gameObject.AddComponent<KnightStablesDressing>().DressNow();
+                var near = new Dictionary<string, int>();
+                foreach (var n in KnightStablesDressing.Near)
+                {
+                    var key = n.Substring(0, n.LastIndexOf(' '));
+                    near[key] = near.TryGetValue(key, out var c) ? c + 1 : 1;
+                }
+                foreach (var kv in near) Log("      partly under a model, kept: " + kv.Key + " x" + kv.Value);
+                KnightStablesDressing.Near = null;
+                var gone = new SortedDictionary<string, int>();
+                foreach (var n in KnightStablesDressing.Gone) gone[n] = gone.TryGetValue(n, out var c) ? c + 1 : 1;
+                foreach (var kv in gone) Log("      covered by a model: " + kv.Key + " x" + kv.Value);
+                KnightStablesDressing.Gone = null;
+            }
             Physics.SyncTransforms();
 
             Log("");
@@ -422,6 +453,7 @@ namespace ChessFight.PawnRush.Editor
         {
             foreach (var p in frame.GetComponentsInChildren<IRampartPreview>(true)) p.Preview(time);
             foreach (var p in frame.GetComponentsInChildren<IStablesPicture>(true)) p.PosePicture(time);
+            foreach (var d in frame.GetComponentsInChildren<KnightStablesDressing>(true)) d.Follow();
             Physics.SyncTransforms();
         }
 
@@ -565,6 +597,7 @@ namespace ChessFight.PawnRush.Editor
                 picture = new Texture2D(width, height, TextureFormat.RGB24, false);
                 picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
                 picture.Apply();
+                if (dressed) name = "dressed_" + name;
                 File.WriteAllBytes(Path.Combine(Folder, name + ".png"), picture.EncodeToPNG());
                 Log("      picture " + name + ".png (clock " + F(time) + " s)");
             }

@@ -1,0 +1,1774 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.0
+--------
+workdir: C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+model: gpt-6-luna
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a26325-42f3-7dc1-931a-1c93c6541210
+--------
+user
+You are making reference pictures for a 3D modeler: each picture will be turned into ONE 3D model by an image-to-3D tool. Use your image generation tool; do NOT write code. Generate exactly FIVE images, each 1024x1024 square, and save each generated PNG into the current working directory under the exact name given below (Z2_A01_training_chess_knight.png ... Z2_A05_forge_doorway.png). Never resize, crop or convert a result.
+
+This prompt is complete: read no other file than the reference images named below and change nothing else. Call the image tool at most twice per image (regenerate once only if a rule below is broken, and keep the better one). After saving, reply with the five file paths and one short line each.
+
+## Reference images
+
+Attach to every image, in this order:
+- Image 1: ref1_style_sheet.jpg - the team's approved concept-art sheet. Its look is the target look.
+- Image 2: ref2_KSX_3_training_ring.png - the knight stables' training ring, painted in that look (the three wooden chess knights on stepped stone plinths, the fences, the sand).
+- Image 3: ref3_KSX_4_forge_roof.png - the forge wing's roof, its stone chimneys with dark caps and pots, painted in that look.
+- Image 4: for Z2_A01 only, ref4_chess_knights_greybox.png - the blockout of the three training knights (brown) on their plinths (violet): use it only for the knight's pose and proportions. From the second image on, attach instead Z2_A01_training_chess_knight.png (the first result) as the set reference: same style, same light, same white background.
+
+## Rules for EVERY image (the 3D tool needs them)
+
+- ONE object only, the whole of it, centred, with a clear white margin on every side (about a tenth of the picture). Nothing cut off.
+- Plain pure white background. No ground, no floor, no cast shadow, no contact shadow, no other objects, no scenery.
+- Three-quarter view: the front and one side visible, seen from slightly above (about 15 degrees).
+- Soft even studio light, no hard shadows across the object, no coloured light, no glow, no fire, no smoke, no sparks.
+- No text, no letters, no numbers, no labels, no arrows, no logos, no frames or borders.
+- No people, no chess pawns, no faces, no eyes, no cloth, no flags, no banners, no ropes, no hair strands.
+- Big clean shapes with clear joints between parts. Smooth faces: no pores, no pits, no scratches, no fine engraved lines, no tiny details.
+- STYLE, word for word the same in every image: bright cute stylized game prop in the exact look of images 1 to 3, clean stylized PBR, chunky proportions, softly rounded bevelled edges, simple clear colours - pale cream stone blocks with soft bevels and slightly different brightness block to block, thick honey-brown timber, a few dark charcoal iron brackets with round rivets, slate-blue slate.
+
+## The five objects
+
+1. Z2_A01_training_chess_knight.png - a giant wooden chess knight, the training statue of image 2, WITHOUT its stone plinth: the classic chess-knight piece shape made chunky and cute, carved from warm honey-brown wood with a soft satin finish. At the bottom a round turned wooden foot ring 1.0 m across with one broad dark iron band round it; above it a thick chest curving up and forward into an arched neck; the horse head turned forward with a blunt rounded muzzle well in front of the neck; two short rounded ears on top; a short forelock between the ears; a thick carved mane down the back of the neck as five or six big rounded ridges. The head is smooth carved wood: no eyes, no nostrils, no mouth line. About 2.75 m tall, 0.7 m wide, 1.9 m long from the back of the mane to the tip of the muzzle. The bottom of the foot ring is flat. Seen from the front-left three-quarter, so the muzzle points toward the lower left of the picture.
+
+2. Z2_A02_forge_chimney.png - one square forge chimney stack as in image 3, the part that stands above a roof: a stack of big pale cream stone blocks, 1.4 m wide and 1.4 m deep and 3.2 m tall, four or five courses of large blocks with soft bevels; on top a flat dark charcoal stone cap slab 1.7 m square and 0.25 m thick, overhanging on every side; on the cap one short round dark iron chimney pot 0.5 m across and 0.6 m tall with a thick rolled lip. On the face turned to the viewer on the left, 1.3 m below the cap, a square vent 0.8 m wide and 0.8 m tall: a thick dark iron frame with four round rivets around a flat dull soot-black square (no glow, no hole). The bottom of the stack is cut flat and square. About 4.0 m tall in all.
+
+3. Z2_A03_anvil_on_stump.png - a chunky cartoon blacksmith's anvil of dark charcoal iron with a soft satin sheen, its rounded horn pointing to the left, sitting on a short thick round honey-brown tree-stump block with two broad dark iron bands round it. 0.9 m tall in all, 1.1 m long and 0.6 m wide. No tools, no hammer, no hot metal.
+
+4. Z2_A04_trainer_stand.png - a sturdy square wooden trainer's stand, a solid box 1.6 m wide, 1.6 m deep and 1.2 m tall: four thick square honey-brown corner posts, thick horizontal planks on all four sides (no gaps you can see through), a flat plank top with a slightly overhanging rounded rim, dark iron corner brackets with round rivets at the top and bottom of every corner. No steps, no railing, nothing on top. A plain chunky box shape.
+
+5. Z2_A05_forge_doorway.png - the forge's yard door as one piece: a short straight stretch of wall of large pale cream stone blocks with soft bevels, 4.0 m wide, 3.6 m tall and 0.6 m thick, with in its middle a round-topped arched doorway 2.4 m wide and 2.8 m tall framed by big cream stone voussoir blocks and a slightly darker keystone. Two thick honey-brown plank door leaves with big dark iron strap hinges stand half open, swung outward toward the viewer. Behind them the doorway is filled flat with dull soot-black (no fire, no glow, no interior, not see-through). Seen turned about 30 degrees so the wall's thickness and the open leaves read. Flat back, flat cut sides, flat top.
+
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+2026-12-11T03:28:38.100502Z  WARN codex_mcp_startup: MCP server unavailable server_name="unityMCP" reason="startup still pending; omitted from this turn"
+codex
+이미지 생성 도구로 다섯 장을 만들고, 지정된 PNG 파일명으로 현재 폴더에 저장하겠습니다. 먼저 제공된 참고 이미지 파일을 확인하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'Get-ChildItem -Name' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 472ms:
+codex_log.txt
+PROMPT.md
+ref1_style_sheet.jpg
+ref2_KSX_3_training_ring.png
+ref3_KSX_4_forge_roof.png
+ref4_chess_knights_greybox.png
+
+codex
+참고 이미지 네 장을 지정된 순서로 붙여 첫 번째 조각상을 생성하겠습니다. 생성된 PNG를 그대로 저장한 뒤, 그 이미지를 다음 네 장의 스타일·조명 기준으로 사용하겠습니다.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+첫 결과는 형태가 잘 잡혔지만 상하 여백이 요청보다 좁습니다. 허용된 한 번의 재생성으로 여백을 넓히고 목재 표면 무늬를 더 단순하게 조정한 결과를 비교하겠습니다.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+굴뚝은 구성 요소가 정확하지만 돌 면이 거칠게 표현됐습니다. 한 번 더 생성해 면을 단순하게 만들고 더 넓은 흰 여백을 확보한 결과와 비교하겠습니다.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+첫 세 장을 저장했습니다. 네 번째는 빈 공간이 보이지 않는 막힌 목재 스탠드로, 상판 위나 주변에 아무것도 없는 단일 소품으로 생성하겠습니다.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+스탠드 결과는 막힌 면과 코너 철물이 잘 보입니다. 마지막은 검은 불투명 패널과 바깥쪽으로 열린 두 문짝이 함께 읽히는 단일 벽체 소품으로 생성하겠습니다.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+문간의 배치와 검은 막힘은 잘 나왔지만 돌 표면에 잔무늬가 보입니다. 허용된 재생성으로 돌 면을 더 매끈하게 만들고 벽 두께가 드러나도록 한 결과를 비교하겠습니다.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+다섯 번째도 저장했고, 잔무늬가 덜한 문간 결과를 선택했습니다. 마지막으로 지정한 다섯 파일만 존재하는지와 각 PNG의 실제 픽셀 크기를 확인하겠습니다.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+생성 도구가 각 PNG를 **1254×1254**로 반환했습니다. 리사이즈 금지 지침에 따라 원본 크기 그대로 저장했습니다.
+
+- [Z2_A01_training_chess_knight.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A01_training_chess_knight.png) — 목재 훈련용 체스 나이트.
+- [Z2_A02_forge_chimney.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A02_forge_chimney.png) — 철제 통풍구가 있는 석조 굴뚝.
+- [Z2_A03_anvil_on_stump.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A03_anvil_on_stump.png) — 나무 받침대 위의 모루.
+- [Z2_A04_trainer_stand.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A04_trainer_stand.png) — 철물 장식이 있는 목재 스탠드.
+- [Z2_A05_forge_doorway.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A05_forge_doorway.png) — 열린 문짝이 달린 석조 아치형 문간.
+tokens used
+88,038
+생성 도구가 각 PNG를 **1254×1254**로 반환했습니다. 리사이즈 금지 지침에 따라 원본 크기 그대로 저장했습니다.
+
+- [Z2_A01_training_chess_knight.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A01_training_chess_knight.png) — 목재 훈련용 체스 나이트.
+- [Z2_A02_forge_chimney.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A02_forge_chimney.png) — 철제 통풍구가 있는 석조 굴뚝.
+- [Z2_A03_anvil_on_stump.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A03_anvil_on_stump.png) — 나무 받침대 위의 모루.
+- [Z2_A04_trainer_stand.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A04_trainer_stand.png) — 철물 장식이 있는 목재 스탠드.
+- [Z2_A05_forge_doorway.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A05_forge_doorway.png) — 열린 문짝이 달린 석조 아치형 문간.
+of the neck; two short rounded ears on top; a short forelock between the ears; a thick carved mane down the back of the neck as five or six big rounded ridges. The head is smooth carved wood: no eyes, no nostrils, no mouth line. About 2.75 m tall, 0.7 m wide, 1.9 m long from the back of the mane to the tip of the muzzle. The bottom of the foot ring is flat. Seen from the front-left three-quarter, so the muzzle points toward the lower left of the picture.
+
+2. Z2_A02_forge_chimney.png - one square forge chimney stack as in image 3, the part that stands above a roof: a stack of big pale cream stone blocks, 1.4 m wide and 1.4 m deep and 3.2 m tall, four or five courses of large blocks with soft bevels; on top a flat dark charcoal stone cap slab 1.7 m square and 0.25 m thick, overhanging on every side; on the cap one short round dark iron chimney pot 0.5 m across and 0.6 m tall with a thick rolled lip. On the face turned to the viewer on the left, 1.3 m below the cap, a square vent 0.8 m wide and 0.8 m tall: a thick dark iron frame with four round rivets around a flat dull soot-black square (no glow, no hole). The bottom of the stack is cut flat and square. About 4.0 m tall in all.
+
+3. Z2_A03_anvil_on_stump.png - a chunky cartoon blacksmith's anvil of dark charcoal iron with a soft satin sheen, its rounded horn pointing to the left, sitting on a short thick round honey-brown tree-stump block with two broad dark iron bands round it. 0.9 m tall in all, 1.1 m long and 0.6 m wide. No tools, no hammer, no hot metal.
+
+4. Z2_A04_trainer_stand.png - a sturdy square wooden trainer's stand, a solid box 1.6 m wide, 1.6 m deep and 1.2 m tall: four thick square honey-brown corner posts, thick horizontal planks on all four sides (no gaps you can see through), a flat plank top with a slightly overhanging rounded rim, dark iron corner brackets with round rivets at the top and bottom of every corner. No steps, no railing, nothing on top. A plain chunky box shape.
+
+5. Z2_A05_forge_doorway.png - the forge's yard door as one piece: a short straight stretch of wall of large pale cream stone blocks with soft bevels, 4.0 m wide, 3.6 m tall and 0.6 m thick, with in its middle a round-topped arched doorway 2.4 m wide and 2.8 m tall framed by big cream stone voussoir blocks and a slightly darker keystone. Two thick honey-brown plank door leaves with big dark iron strap hinges stand half open, swung outward toward the viewer. Behind them the doorway is filled flat with dull soot-black (no fire, no glow, no interior, not see-through). Seen turned about 30 degrees so the wall's thickness and the open leaves read. Flat back, flat cut sides, flat top.
+</stdin>
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+2026-12-11T03:30:40.754161Z  WARN codex_mcp_startup: MCP server unavailable server_name="unityMCP" reason="startup still pending; omitted from this turn"
+codex
+I’m applying the imagegen skill for this image task. I’ll use the existing A01 image as the fourth reference and generate only A02–A05.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content -LiteralPath 'C:\\Users\\kerri\\.codex\\skills\\.system\\imagegen\\SKILL.md' -Raw; Get-ChildItem -Force | Select-Object Name,Length,Mode" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 765ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AOpenAI Codex v0.177.0
+--------
+workdir: C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+model: gpt-6-luna
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a26327-a8d9-7093-a3d5-671b20d6f87d
+--------
+user
+Do this whole task now, in this one turn, and do not end your turn until the file exists. Make ONLY image 2 of the prompt below (Z2_A02_forge_chimney.png), nothing else: Z2_A01_training_chess_knight.png already exists in this folder (do not remake it), attach it as image 4. Generate the image with the built-in image_gen tool, then copy the generated PNG from $CODEX_HOME/generated_images/... into this folder as Z2_A02_forge_chimney.png, and check that Z2_A02_forge_chimney.png exists.
+
+<stdin>
+You are making reference pictures for a 3D modeler: each picture will be turned into ONE 3D model by an image-to-3D tool. Use your image generation tool; do NOT write code. Generate exactly FIVE images, each 1024x1024 square, and save each generated PNG into the current working directory under the exact name given below (Z2_A01_training_chess_knight.png ... Z2_A05_forge_doorway.png). Never resize, crop or convert a result.
+
+This prompt is complete: read no other file than the reference images named below and change nothing else. Call the image tool at most twice per image (regenerate once only if a rule below is broken, and keep the better one). After saving, reply with the five file paths and one short line each.
+
+## Reference images
+
+Attach to every image, in this order:
+- Image 1: ref1_style_sheet.jpg - the team's approved concept-art sheet. Its look is the target look.
+- Image 2: ref2_KSX_3_training_ring.png - the knight stables' training ring, painted in that look (the three wooden chess knights on stepped stone plinths, the fences, the sand).
+- Image 3: ref3_KSX_4_forge_roof.png - the forge wing's roof, its stone chimneys with dark caps and pots, painted in that look.
+- Image 4: for Z2_A01 only, ref4_chess_knights_greybox.png - the blockout of the three training knights (brown) on their plinths (violet): use it only for the knight's pose and proportions. From the second image on, attach instead Z2_A01_training_chess_knight.png (the first result) as the set reference: same style, same light, same white background.
+
+## Rules for EVERY image (the 3D tool needs them)
+
+- ONE object only, the whole of it, centred, with a clear white margin on every side (about a tenth of the picture). Nothing cut off.
+- Plain pure white background. No ground, no floor, no cast shadow, no contact shadow, no other objects, no scenery.
+- Three-quarter view: the front and one side visible, seen from slightly above (about 15 degrees).
+- Soft even studio light, no hard shadows across the object, no coloured light, no glow, no fire, no smoke, no sparks.
+- No text, no letters, no numbers, no labels, no arrows, no logos, no frames or borders.
+- No people, no chess pawns, no faces, no eyes, no cloth, no flags, no banners, no ropes, no hair strands.
+- Big clean shapes with clear joints between parts. Smooth faces: no pores, no pits, no scratches, no fine engraved lines, no tiny details.
+- STYLE, word for word the same in every image: bright cute stylized game prop in the exact look of images 1 to 3, clean stylized PBR, chunky proportions, softly rounded bevelled edges, simple clear colours - pale cream stone blocks with soft bevels and slightly different brightness block to block, thick honey-brown timber, a few dark charcoal iron brackets with round rivets, slate-blue slate.
+
+## The five objects
+
+1. Z2_A01_training_chess_knight.png - a giant wooden chess knight, the training statue of image 2, WITHOUT its stone plinth: the classic chess-knight piece shape made chunky and cute, carved from warm honey-brown wood with a soft satin finish. At the bottom a round turned wooden foot ring 1.0 m across with one broad dark iron band round it; above it a thick chest curving up and forward into an arched neck; the horse head turned forward with a blunt rounded muzzle well in front of the neck; two short rounded ears on top; a short forelock between the ears; a thick carved mane down the back of the neck as five or six big rounded ridges. The head is smooth carved wood: no eyes, no nostrils, no mouth line. About 2.75 m tall, 0.7 m wide, 1.9 m long from the back of the mane to the tip of the muzzle. The bottom of the foot ring is flat. Seen from the front-left three-quarter, so the muzzle points toward the lower left of the picture.
+
+2. Z2_A02_forge_chimney.png - one square forge chimney stack as in image 3, the part that stands above a roof: a stack of big pale cream stone blocks, 1.4 m wide and 1.4 m deep and 3.2 m tall, four or five courses of large blocks with soft bevels; on top a flat dark charcoal stone cap slab 1.7 m square and 0.25 m thick, overhanging on every side; on the cap one short round dark iron chimney pot 0.5 m across and 0.6 m tall with a thick rolled lip. On the face turned to the viewer on the left, 1.3 m below the cap, a square vent 0.8 m wide and 0.8 m tall: a thick dark iron frame with four round rivets around a flat dull soot-black square (no glow, no hole). The bottom of the stack is cut flat and square. About 4.0 m tall in all.
+
+3. Z2_A03_anvil_on_stump.png - a chunky cartoon blacksmith's anvil of dark charcoal iron with a soft satin sheen, its rounded horn pointing to the left, sitting on a short thick round honey-brown tree-stump block with two broad dark iron bands round it. 0.9 m tall in all, 1.1 m long and 0.6 m wide. No tools, no hammer, no hot metal.
+
+4. Z2_A04_trainer_stand.png - a sturdy square wooden trainer's stand, a solid box 1.6 m wide, 1.6 m deep and 1.2 m tall: four thick square honey-brown corner posts, thick horizontal planks on all four sides (no gaps you can see through), a flat plank top with a slightly overhanging rounded rim, dark iron corner brackets with round rivets at the top and bottom of every corner. No steps, no railing, nothing on top. A plain chunky box shape.
+
+5. Z2_A05_forge_doorway.png - the forge's yard door as one piece: a short straight stretch of wall of large pale cream stone blocks with soft bevels, 4.0 m wide, 3.6 m tall and 0.6 m thick, with in its middle a round-topped arched doorway 2.4 m wide and 2.8 m tall framed by big cream stone voussoir blocks and a slightly darker keystone. Two thick honey-brown plank door leaves with big dark iron strap hinges stand half open, swung outward toward the viewer. Behind them the doorway is filled flat with dull soot-black (no fire, no glow, no interior, not see-through). Seen turned about 30 degrees so the wall's thickness and the open leaves read. Flat back, flat cut sides, flat top.
+</stdin>
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+2026-12-11T03:31:14.702008Z  WARN codex_mcp_startup: MCP server unavailable server_name="unityMCP" reason="startup still pending; omitted from this turn"
+codex
+이미지 생성 스킬 안내를 확인한 뒤, 지정된 참고 이미지와 기존 A01만 사용해 A02를 생성하고 파일 존재를 확인하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content 'C:\\Users\\kerri\\.codex\\skills\\imagegen\\SKILL.md' -Raw; Get-ChildItem -LiteralPath . -File | Where-Object { "'$_.Name -in @('"'ref1_style_sheet.jpg','ref2_KSX_3_training_ring.png','ref3_KSX_4_forge_roof.png','Z2_A01_training_chess_knight.png') } | Select-Object Name,FullName,Length" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 677ms:
+Get-Content : 'C:\Users\kerri\.codex\skills\imagegen\SKILL.md' 경로는 존재하지 않으므로 찾을 수 없습니다.
+위치 줄:2 문자:1
++ Get-Content 'C:\Users\kerri\.codex\skills\imagegen\SKILL.md' -Raw; Ge ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\kerri\...agegen\SKILL.md:String) [Get-Content], ItemNotFoundEx 
+   ception
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.GetContentCommand
+ 
+
+Name                             FullName                                                                              
+----                             --------                                                                              
+ref1_style_sheet.jpg             C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+ref2_KSX_3_training_ring.png     C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+ref3_KSX_4_forge_roof.png        C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+Z2_A01_training_chess_knight.png C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+
+
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content 'C:\\Users\\kerri\\.codex\\skills\\.system\\imagegen\\SKILL.md' -Raw; Get-ChildItem -LiteralPath . -File | Where-Object { "'$_.Name -in @('"'ref1_style_sheet.jpg','ref2_KSX_3_training_ring.png','ref3_KSX_4_forge_roof.png','Z2_A01_training_chess_knight.png') } | ForEach-Object { "'$_.FullName }' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 592ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will matecodex
+A01 is present and provides the requested warm carved timber, charcoal band, and white studio backdrop. I’m generating one square image for each remaining object, using the four references in the specified order.
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural ??candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup ??product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup ??app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram ??diagrams/infographics with structured layout and text.
+- scientific-educational ??classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing ??campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual ??slide, chart, workflow, and data-heavy business visuals.
+- logo-brand ??logo/mark exploration, vector-friendly.
+- illustration-story ??comics, children?셲 book art, narrative scenes.
+- stylized-concept ??style-driven concept art, 3D/stylized renders.
+- historical-scene ??period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization ??translate/replace in-image text, preserve layout.
+- identity-preserve ??try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit ??remove/replace a specific element (including interior swaps).
+- lighting-weather ??time-of-day/season/atmosphere changes only.
+- background-extraction ??transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer ??apply reference style while changing subject/scene.
+- compositing ??multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render ??drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge\ref1_style_sheet.jpg
+C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge\ref2_KSX_3_training_ring.png
+C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge\ref3_KSX_4_forge_roof.png
+C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge\Z2_A01_training_chess_knight.png
+
+
+
+===== run 3, image 3 (Z2_A03_anvil_on_stump.png), approval_policy=never =====
+Reading additional input from stdin...
+OpenAI Codex v0.177.0
+--------
+workdir: C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+model: gpt-6-luna
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a26329-4790-73e2-80bf-6f3af17b1966
+--------
+user
+Do this whole task now, in this one turn, and do not end your turn until the file exists. Make ONLY image 3 of the prompt below (Z2_A03_anvil_on_stump.png), nothing else: Z2_A01_training_chess_knight.png already exists in this folder (do not remake it), attach it as image 4. Generate the image with the built-in image_gen tool, then copy the generated PNG from $CODEX_HOME/generated_images/... into this folder as Z2_A03_anvil_on_stump.png, and check that Z2_A03_anvil_on_stump.png exists.
+
+<stdin>
+You are making reference pictures for a 3D modeler: each picture will be turned into ONE 3D model by an image-to-3D tool. Use your image generation tool; do NOT write code. Generate exactly FIVE images, each 1024x1024 square, and save each generated PNG into the current working directory under the exact name given below (Z2_A01_training_chess_knight.png ... Z2_A05_forge_doorway.png). Never resize, crop or convert a result.
+
+This prompt is complete: read no other file than the reference images named below and change nothing else. Call the image tool at most twice per image (regenerate once only if a rule below is broken, and keep the better one). After saving, reply with the five file paths and one short line each.
+
+## Reference images
+
+Attach to every image, in this order:
+- Image 1: ref1_style_sheet.jpg - the team's approved concept-art sheet. Its look is the target look.
+- Image 2: ref2_KSX_3_training_ring.png - the knight stables' training ring, painted in that look (the three wooden chess knights on stepped stone plinths, the fences, the sand).
+- Image 3: ref3_KSX_4_forge_roof.png - the forge wing's roof, its stone chimneys with dark caps and pots, painted in that look.
+- Image 4: for Z2_A01 only, ref4_chess_knights_greybox.png - the blockout of the three training knights (brown) on their plinths (violet): use it only for the knight's pose and proportions. From the second image on, attach instead Z2_A01_training_chess_knight.png (the first result) as the set reference: same style, same light, same white background.
+
+## Rules for EVERY image (the 3D tool needs them)
+
+- ONE object only, the whole of it, centred, with a clear white margin on every side (about a tenth of the picture). Nothing cut off.
+- Plain pure white background. No ground, no floor, no cast shadow, no contact shadow, no other objects, no scenery.
+- Three-quarter view: the front and one side visible, seen from slightly above (about 15 degrees).
+- Soft even studio light, no hard shadows across the object, no coloured light, no glow, no fire, no smoke, no sparks.
+- No text, no letters, no numbers, no labels, no arrows, no logos, no frames or borders.
+- No people, no chess pawns, no faces, no eyes, no cloth, no flags, no banners, no ropes, no hair strands.
+- Big clean shapes with clear joints between parts. Smooth faces: no pores, no pits, no scratches, no fine engraved lines, no tiny details.
+- STYLE, word for word the same in every image: bright cute stylized game prop in the exact look of images 1 to 3, clean stylized PBR, chunky proportions, softly rounded bevelled edges, simple clear colours - pale cream stone blocks with soft bevels and slightly different brightness block to block, thick honey-brown timber, a few dark charcoal iron brackets with round rivets, slate-blue slate.
+
+## The five objects
+
+1. Z2_A01_training_chess_knight.png - a giant wooden chess knight, the training statue of image 2, WITHOUT its stone plinth: the classic chess-knight piece shape made chunky and cute, carved from warm honey-brown wood with a soft satin finish. At the bottom a round turned wooden foot ring 1.0 m across with one broad dark iron band round it; above it a thick chest curving up and forward into an arched neck; the horse head turned forward with a blunt rounded muzzle well in front of the neck; two short rounded ears on top; a short forelock between the ears; a thick carved mane down the back of the neck as five or six big rounded ridges. The head is smooth carved wood: no eyes, no nostrils, no mouth line. About 2.75 m tall, 0.7 m wide, 1.9 m long from the back of the mane to the tip of the muzzle. The bottom of the foot ring is flat. Seen from the front-left three-quarter, so the muzzle points toward the lower left of the picture.
+
+2. Z2_A02_forge_chimney.png - one square forge chimney stack as in image 3, the part that stands above a roof: a stack of big pale cream stone blocks, 1.4 m wide and 1.4 m deep and 3.2 m tall, four or five courses of large blocks with soft bevels; on top a flat dark charcoal stone cap slab 1.7 m square and 0.25 m thick, overhanging on every side; on the cap one short round dark iron chimney pot 0.5 m across and 0.6 m tall with a thick rolled lip. On the face turned to the viewer on the left, 1.3 m below the cap, a square vent 0.8 m wide and 0.8 m tall: a thick dark iron frame with four round rivets around a flat dull soot-black square (no glow, no hole). The bottom of the stack is cut flat and square. About 4.0 m tall in all.
+
+3. Z2_A03_anvil_on_stump.png - a chunky cartoon blacksmith's anvil of dark charcoal iron with a soft satin sheen, its rounded horn pointing to the left, sitting on a short thick round honey-brown tree-stump block with two broad dark iron bands round it. 0.9 m tall in all, 1.1 m long and 0.6 m wide. No tools, no hammer, no hot metal.
+
+4. Z2_A04_trainer_stand.png - a sturdy square wooden trainer's stand, a solid box 1.6 m wide, 1.6 m deep and 1.2 m tall: four thick square honey-brown corner posts, thick horizontal planks on all four sides (no gaps you can see through), a flat plank top with a slightly overhanging rounded rim, dark iron corner brackets with round rivets at the top and bottom of every corner. No steps, no railing, nothing on top. A plain chunky box shape.
+
+5. Z2_A05_forge_doorway.png - the forge's yard door as one piece: a short straight stretch of wall of large pale cream stone blocks with soft bevels, 4.0 m wide, 3.6 m tall and 0.6 m thick, with in its middle a round-topped arched doorway 2.4 m wide and 2.8 m tall framed by big cream stone voussoir blocks and a slightly darker keystone. Two thick honey-brown plank door leaves with big dark iron strap hinges stand half open, swung outward toward the viewer. Behind them the doorway is filled flat with dull soot-black (no fire, no glow, no interior, not see-through). Seen turned about 30 degrees so the wall's thickness and the open leaves read. Flat back, flat cut sides, flat top.
+</stdin>
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+2026-12-11T03:33:00.930286Z  WARN codex_mcp_startup: MCP server unavailable server_name="unityMCP" reason="startup still pending; omitted from this turn"
+codex
+ვქმნი მხოლოდ `Z2_A03_anvil_on_stump.png`-ს. ახლა ვამოწმებ მითითებულ რეფერენსებსა და გამოსახულების გენერაციის წესებს; სხვა პროექტულ ფაილებს არ შევეხები.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'Get-ChildItem -LiteralPath . -File | Select-Object -ExpandProperty Name' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content -LiteralPath 'C:\\Users\\kerri\\.codex\\skills\\.system\\imagegen\\SKILL.md' -Raw" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 498ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural ??candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup ??product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup ??app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram ??diagrams/infographics with structured layout and text.
+- scientific-educational ??classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing ??campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual ??slide, chart, workflow, and data-heavy business visuals.
+- logo-brand ??logo/mark exploration, vector-friendly.
+- illustration-story ??comics, children?셲 book art, narrative scenes.
+- stylized-concept ??style-driven concept art, 3D/stylized renders.
+- historical-scene ??period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization ??translate/replace in-image text, preserve layout.
+- identity-preserve ??try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit ??remove/replace a specific element (including interior swaps).
+- lighting-weather ??time-of-day/season/atmosphere changes only.
+- background-extraction ??transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer ??apply reference style while changing subject/scene.
+- compositing ??multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render ??drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+
+ succeeded in 613ms:
+codex_log.txt
+NOTES.md
+PROMPT.md
+ref1_style_sheet.jpg
+ref2_KSX_3_training_ring.png
+ref3_KSX_4_forge_roof.png
+ref4_chess_knights_greybox.png
+Z2_A01_training_chess_knight.png
+Z2_A02_forge_chimney.png
+
+codex
+მითითებული ოთხივე სურათი ამ საქაღალდეშია, მათ შორის არსებული `Z2_A01_training_chess_knight.png`. მას Image 4-ად მივაწვდი, ხოლო გენერაციას მხოლოდ კოჭზე და ხის ძირზე მოვარგებ.
+codex
+პირველი შედეგი მოიცავს ერთ სრულ კოჭსა და ორხაზიან რგოლтой ხის ძირს. ვაკოპირებ მას მითითებული სახელით და ვამოწმებ ფაილის არსებობასა და ზომას.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$source = '"'C:\\Users\\kerri\\.codex\\generated_images\\01a26329-4790-73e2-80bf-6f3af17b1966\\exec-bc607316-da47-434b-a9b1-87256e5f9624.png'; "'$target = Join-Path (Get-Location) '"'Z2_A03_anvil_on_stump.png'; Copy-Item -LiteralPath "'$source -Destination $target; $bytes = [System.IO.File]::ReadAllBytes($target); $width = [System.BitConverter]::ToUInt32([byte[]]@($bytes[19],$bytes[18],$bytes[17],$bytes[16]),0); $height = [System.BitConverter]::ToUInt32([byte[]]@($bytes[23],$bytes[22],$bytes[21],$bytes[20]),0); Get-Item -LiteralPath $target | Select-Object FullName,Length,Exists; "PNG dimensions: ${width}x${height}"' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 1308ms:
+
+FullName                                                                                                               
+--------                                                                                                               
+C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge\Z2_A03_anvil_o...
+PNG dimensions: 1254x1254
+
+
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$source = '"'C:\\Users\\kerri\\.codex\\generated_images\\01a26329-4790-73e2-80bf-6f3af17b1966\\exec-2f47635d-f7f5-4838-ba83-bbe865d4709d.png'; "'$target = Join-Path (Get-Location) '"'Z2_A03_anvil_on_stump.png'; Copy-Item -LiteralPath "'$source -Destination $target -Force; if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { throw '"'Target PNG does not exist after copy.' }; "'$bytes = [System.IO.File]::ReadAllBytes($target); $width = [System.BitConverter]::ToUInt32([byte[]]@($bytes[19],$bytes[18],$bytes[17],$bytes[16]),0); $height = [System.BitConverter]::ToUInt32([byte[]]@($bytes[23],$bytes[22],$bytes[21],$bytes[20]),0); $item = Get-Item -LiteralPath $target; "Exists: $($item.Exists)`nPath: $($item.FullName)`nBytes: $($item.Length)`nPNG dimensions: ${width}x${height}"' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 458ms:
+Exists: True
+Path: C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge\Z2_A03_anvil_on_stump.png
+Bytes: 1385559
+PNG dimensions: 1254x1254
+
+codex
+요청한 이미지 하나만 생성해 저장했으며, 파일이 해당 경로에 있는 것을 확인했습니다: [Z2_A03_anvil_on_stump.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A03_anvil_on_stump.png)
+
+이미지 생성 도구가 1024×1024 요청에도 1254×1254 PNG를 반환했습니다. 크기 변경 금지 조건에 따라 원본 크기로 저장했습니다.
+tokens used
+31,640
+요청한 이미지 하나만 생성해 저장했으며, 파일이 해당 경로에 있는 것을 확인했습니다: [Z2_A03_anvil_on_stump.png](C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z2_ring_forge/Z2_A03_anvil_on_stump.png)
+
+이미지 생성 도구가 1024×1024 요청에도 1254×1254 PNG를 반환했습니다. 크기 변경 금지 조건에 따라 원본 크기로 저장했습니다.
+
+
+===== run 3, image 4 (Z2_A04_trainer_stand.png), approval_policy=never =====
+Reading additional input from stdin...
+OpenAI Codex v0.177.0
+--------
+workdir: C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+model: gpt-6-luna
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a2632c-ceb2-7c22-823e-eb4c216335b0
+--------
+user
+Do this whole task now, in this one turn, and do not end your turn until the file exists. Make ONLY image 4 of the prompt below (Z2_A04_trainer_stand.png), nothing else: Z2_A01_training_chess_knight.png already exists in this folder (do not remake it), attach it as image 4. Generate the image with the built-in image_gen tool, then copy the generated PNG from $CODEX_HOME/generated_images/... into this folder as Z2_A04_trainer_stand.png, and check that Z2_A04_trainer_stand.png exists.
+
+<stdin>
+You are making reference pictures for a 3D modeler: each picture will be turned into ONE 3D model by an image-to-3D tool. Use your image generation tool; do NOT write code. Generate exactly FIVE images, each 1024x1024 square, and save each generated PNG into the current working directory under the exact name given below (Z2_A01_training_chess_knight.png ... Z2_A05_forge_doorway.png). Never resize, crop or convert a result.
+
+This prompt is complete: read no other file than the reference images named below and change nothing else. Call the image tool at most twice per image (regenerate once only if a rule below is broken, and keep the better one). After saving, reply with the five file paths and one short line each.
+
+## Reference images
+
+Attach to every image, in this order:
+- Image 1: ref1_style_sheet.jpg - the team's approved concept-art sheet. Its look is the target look.
+- Image 2: ref2_KSX_3_training_ring.png - the knight stables' training ring, painted in that look (the three wooden chess knights on stepped stone plinths, the fences, the sand).
+- Image 3: ref3_KSX_4_forge_roof.png - the forge wing's roof, its stone chimneys with dark caps and pots, painted in that look.
+- Image 4: for Z2_A01 only, ref4_chess_knights_greybox.png - the blockout of the three training knights (brown) on their plinths (violet): use it only for the knight's pose and proportions. From the second image on, attach instead Z2_A01_training_chess_knight.png (the first result) as the set reference: same style, same light, same white background.
+
+## Rules for EVERY image (the 3D tool needs them)
+
+- ONE object only, the whole of it, centred, with a clear white margin on every side (about a tenth of the picture). Nothing cut off.
+- Plain pure white background. No ground, no floor, no cast shadow, no contact shadow, no other objects, no scenery.
+- Three-quarter view: the front and one side visible, seen from slightly above (about 15 degrees).
+- Soft even studio light, no hard shadows across the object, no coloured light, no glow, no fire, no smoke, no sparks.
+- No text, no letters, no numbers, no labels, no arrows, no logos, no frames or borders.
+- No people, no chess pawns, no faces, no eyes, no cloth, no flags, no banners, no ropes, no hair strands.
+- Big clean shapes with clear joints between parts. Smooth faces: no pores, no pits, no scratches, no fine engraved lines, no tiny details.
+- STYLE, word for word the same in every image: bright cute stylized game prop in the exact look of images 1 to 3, clean stylized PBR, chunky proportions, softly rounded bevelled edges, simple clear colours - pale cream stone blocks with soft bevels and slightly different brightness block to block, thick honey-brown timber, a few dark charcoal iron brackets with round rivets, slate-blue slate.
+
+## The five objects
+
+1. Z2_A01_training_chess_knight.png - a giant wooden chess knight, the training statue of image 2, WITHOUT its stone plinth: the classic chess-knight piece shape made chunky and cute, carved from warm honey-brown wood with a soft satin finish. At the bottom a round turned wooden foot ring 1.0 m across with one broad dark iron band round it; above it a thick chest curving up and forward into an arched neck; the horse head turned forward with a blunt rounded muzzle well in front of the neck; two short rounded ears on top; a short forelock between the ears; a thick carved mane down the back of the neck as five or six big rounded ridges. The head is smooth carved wood: no eyes, no nostrils, no mouth line. About 2.75 m tall, 0.7 m wide, 1.9 m long from the back of the mane to the tip of the muzzle. The bottom of the foot ring is flat. Seen from the front-left three-quarter, so the muzzle points toward the lower left of the picture.
+
+2. Z2_A02_forge_chimney.png - one square forge chimney stack as in image 3, the part that stands above a roof: a stack of big pale cream stone blocks, 1.4 m wide and 1.4 m deep and 3.2 m tall, four or five courses of large blocks with soft bevels; on top a flat dark charcoal stone cap slab 1.7 m square and 0.25 m thick, overhanging on every side; on the cap one short round dark iron chimney pot 0.5 m across and 0.6 m tall with a thick rolled lip. On the face turned to the viewer on the left, 1.3 m below the cap, a square vent 0.8 m wide and 0.8 m tall: a thick dark iron frame with four round rivets around a flat dull soot-black square (no glow, no hole). The bottom of the stack is cut flat and square. About 4.0 m tall in all.
+
+3. Z2_A03_anvil_on_stump.png - a chunky cartoon blacksmith's anvil of dark charcoal iron with a soft satin sheen, its rounded horn pointing to the left, sitting on a short thick round honey-brown tree-stump block with two broad dark iron bands round it. 0.9 m tall in all, 1.1 m long and 0.6 m wide. No tools, no hammer, no hot metal.
+
+4. Z2_A04_trainer_stand.png - a sturdy square wooden trainer's stand, a solid box 1.6 m wide, 1.6 m deep and 1.2 m tall: four thick square honey-brown corner posts, thick horizontal planks on all four sides (no gaps you can see through), a flat plank top with a slightly overhanging rounded rim, dark iron corner brackets with round rivets at the top and bottom of every corner. No steps, no railing, nothing on top. A plain chunky box shape.
+
+5. Z2_A05_forge_doorway.png - the forge's yard door as one piece: a short straight stretch of wall of large pale cream stone blocks with soft bevels, 4.0 m wide, 3.6 m tall and 0.6 m thick, with in its middle a round-topped arched doorway 2.4 m wide and 2.8 m tall framed by big cream stone voussoir blocks and a slightly darker keystone. Two thick honey-brown plank door leaves with big dark iron strap hinges stand half open, swung outward toward the viewer. Behind them the doorway is filled flat with dull soot-black (no fire, no glow, no interior, not see-through). Seen turned about 30 degrees so the wall's thickness and the open leaves read. Flat back, flat cut sides, flat top.
+</stdin>
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+2026-12-11T03:36:52.028894Z  WARN codex_mcp_startup: MCP server unavailable server_name="unityMCP" reason="startup still pending; omitted from this turn"
+codex
+요청하신 `Z2_A04_trainer_stand.png`만 만들겠습니다. 이미지 생성 전에 적용되는 imagegen 작업 지침을 읽고, 폴더의 기존 A01 파일을 참조 이미지로 확인하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw 'C:\\Users\\kerri\\.codex\\skills\\.system\\imagegen\\SKILL.md'; Get-ChildItem -Force | Select-Object Name,Length,FullName" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 1031ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural ??candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup ??product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup ??app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram ??diagrams/infographics with structured layout and text.
+- scientific-educational ??classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing ??campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual ??slide, chart, workflow, and data-heavy business visuals.
+- logo-brand ??logo/mark exploration, vector-friendly.
+- illustration-story ??comics, children?셲 book art, narrative scenes.
+- stylized-concept ??style-driven concept art, 3D/stylized renders.
+- historical-scene ??period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization ??translate/replace in-image text, preserve layout.
+- identity-preserve ??try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit ??remove/replace a specific element (including interior swaps).
+- lighting-weather ??time-of-day/season/atmosphere changes only.
+- background-extraction ??transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer ??apply reference style while changing subject/scene.
+- compositing ??multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render ??drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+
+Name                              Length FullName                                                                      
+----                              ------ --------                                                                      
+codex_log.txt                      86324 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+NOTES.md                           10429 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+PROMPT.md                           5967 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+ref1_style_sheet.jpg              432497 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+ref2_KSX_3_training_ring.png     4417488 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+ref3_KSX_4_forge_roof.png        2508035 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+ref4_chess_knights_greybox.png    367545 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+Z2_A01_training_chess_knight.png 1390466 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+Z2_A02_forge_chimney.png         1292450 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+Z2_A03_anvil_on_stump.png        1385559 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+Z2_A04_trainer_stand.png         1523805 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+Z2_A05_forge_doorway.png         1575555 C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightS...
+
+
+
+
+
+===== run 3, image 5 (Z2_A05_forge_doorway.png), approval_policy=never =====
+Reading additional input from stdin...
+OpenAI Codex v0.177.0
+--------
+workdir: C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+model: gpt-6-luna
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a2632d-bee8-7da2-9d05-5a2b0bd2c55e
+--------
+user
+Do this whole task now, in this one turn, and do not end your turn until the file exists. Make ONLY image 5 of the prompt below (Z2_A05_forge_doorway.png), nothing else: Z2_A01_training_chess_knight.png already exists in this folder (do not remake it), attach it as image 4. Generate the image with the built-in image_gen tool, then copy the generated PNG from $CODEX_HOME/generated_images/... into this folder as Z2_A05_forge_doorway.png, and check that Z2_A05_forge_doorway.png exists.
+
+<stdin>
+You are making reference pictures for a 3D modeler: each picture will be turned into ONE 3D model by an image-to-3D tool. Use your image generation tool; do NOT write code. Generate exactly FIVE images, each 1024x1024 square, and save each generated PNG into the current working directory under the exact name given below (Z2_A01_training_chess_knight.png ... Z2_A05_forge_doorway.png). Never resize, crop or convert a result.
+
+This prompt is complete: read no other file than the reference images named below and change nothing else. Call the image tool at most twice per image (regenerate once only if a rule below is broken, and keep the better one). After saving, reply with the five file paths and one short line each.
+
+## Reference images
+
+Attach to every image, in this order:
+- Image 1: ref1_style_sheet.jpg - the team's approved concept-art sheet. Its look is the target look.
+- Image 2: ref2_KSX_3_training_ring.png - the knight stables' training ring, painted in that look (the three wooden chess knights on stepped stone plinths, the fences, the sand).
+- Image 3: ref3_KSX_4_forge_roof.png - the forge wing's roof, its stone chimneys with dark caps and pots, painted in that look.
+- Image 4: for Z2_A01 only, ref4_chess_knights_greybox.png - the blockout of the three training knights (brown) on their plinths (violet): use it only for the knight's pose and proportions. From the second image on, attach instead Z2_A01_training_chess_knight.png (the first result) as the set reference: same style, same light, same white background.
+
+## Rules for EVERY image (the 3D tool needs them)
+
+- ONE object only, the whole of it, centred, with a clear white margin on every side (about a tenth of the picture). Nothing cut off.
+- Plain pure white background. No ground, no floor, no cast shadow, no contact shadow, no other objects, no scenery.
+- Three-quarter view: the front and one side visible, seen from slightly above (about 15 degrees).
+- Soft even studio light, no hard shadows across the object, no coloured light, no glow, no fire, no smoke, no sparks.
+- No text, no letters, no numbers, no labels, no arrows, no logos, no frames or borders.
+- No people, no chess pawns, no faces, no eyes, no cloth, no flags, no banners, no ropes, no hair strands.
+- Big clean shapes with clear joints between parts. Smooth faces: no pores, no pits, no scratches, no fine engraved lines, no tiny details.
+- STYLE, word for word the same in every image: bright cute stylized game prop in the exact look of images 1 to 3, clean stylized PBR, chunky proportions, softly rounded bevelled edges, simple clear colours - pale cream stone blocks with soft bevels and slightly different brightness block to block, thick honey-brown timber, a few dark charcoal iron brackets with round rivets, slate-blue slate.
+
+## The five objects
+
+1. Z2_A01_training_chess_knight.png - a giant wooden chess knight, the training statue of image 2, WITHOUT its stone plinth: the classic chess-knight piece shape made chunky and cute, carved from warm honey-brown wood with a soft satin finish. At the bottom a round turned wooden foot ring 1.0 m across with one broad dark iron band round it; above it a thick chest curving up and forward into an arched neck; the horse head turned forward with a blunt rounded muzzle well in front of the neck; two short rounded ears on top; a short forelock between the ears; a thick carved mane down the back of the neck as five or six big rounded ridges. The head is smooth carved wood: no eyes, no nostrils, no mouth line. About 2.75 m tall, 0.7 m wide, 1.9 m long from the back of the mane to the tip of the muzzle. The bottom of the foot ring is flat. Seen from the front-left three-quarter, so the muzzle points toward the lower left of the picture.
+
+2. Z2_A02_forge_chimney.png - one square forge chimney stack as in image 3, the part that stands above a roof: a stack of big pale cream stone blocks, 1.4 m wide and 1.4 m deep and 3.2 m tall, four or five courses of large blocks with soft bevels; on top a flat dark charcoal stone cap slab 1.7 m square and 0.25 m thick, overhanging on every side; on the cap one short round dark iron chimney pot 0.5 m across and 0.6 m tall with a thick rolled lip. On the face turned to the viewer on the left, 1.3 m below the cap, a square vent 0.8 m wide and 0.8 m tall: a thick dark iron frame with four round rivets around a flat dull soot-black square (no glow, no hole). The bottom of the stack is cut flat and square. About 4.0 m tall in all.
+
+3. Z2_A03_anvil_on_stump.png - a chunky cartoon blacksmith's anvil of dark charcoal iron with a soft satin sheen, its rounded horn pointing to the left, sitting on a short thick round honey-brown tree-stump block with two broad dark iron bands round it. 0.9 m tall in all, 1.1 m long and 0.6 m wide. No tools, no hammer, no hot metal.
+
+4. Z2_A04_trainer_stand.png - a sturdy square wooden trainer's stand, a solid box 1.6 m wide, 1.6 m deep and 1.2 m tall: four thick square honey-brown corner posts, thick horizontal planks on all four sides (no gaps you can see through), a flat plank top with a slightly overhanging rounded rim, dark iron corner brackets with round rivets at the top and bottom of every corner. No steps, no railing, nothing on top. A plain chunky box shape.
+
+5. Z2_A05_forge_doorway.png - the forge's yard door as one piece: a short straight stretch of wall of large pale cream stone blocks with soft bevels, 4.0 m wide, 3.6 m tall and 0.6 m thick, with in its middle a round-topped arched doorway 2.4 m wide and 2.8 m tall framed by big cream stone voussoir blocks and a slightly darker keystone. Two thick honey-brown plank door leaves with big dark iron strap hinges stand half open, swung outward toward the viewer. Behind them the doorway is filled flat with dull soot-black (no fire, no glow, no interior, not see-through). Seen turned about 30 degrees so the wall's thickness and the open leaves read. Flat back, flat cut sides, flat top.
+</stdin>
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+2026-12-11T03:37:53.673228Z  WARN codex_mcp_startup: MCP server unavailable server_name="unityMCP" reason="startup still pending; omitted from this turn"
+codex
+I’m using the imagegen skill to create only `Z2_A05_forge_doorway.png`; I’ll check the named reference images, generate it with the provided image tool, then confirm the file exists.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content -Raw 'C:\\Users\\kerri\\.codex\\skills\\imagegen\\SKILL.md'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ exited 1 in 496ms:
+Get-Content : 'C:\Users\kerri\.codex\skills\imagegen\SKILL.md' 경로는 존재하지 않으므로 찾을 수 없습니다.
+위치 줄:2 문자:1
++ Get-Content -Raw 'C:\Users\kerri\.codex\skills\imagegen\SKILL.md'
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\kerri\...agegen\SKILL.md:String) [Get-Content], ItemNotFoundEx 
+   ception
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.GetContentCommand
+ 
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'Get-ChildItem -LiteralPath . -File | Where-Object { $_.Name -in @('"'ref1_style_sheet.jpg','ref2_KSX_3_training_ring.png','ref3_KSX_4_forge_roof.png','Z2_A01_training_chess_knight.png','Z2_A05_forge_doorway.png') } | Select-Object Name,FullName,Length" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content -Raw 'C:\\Users\\kerri\\.codex\\skills\\.system\\imagegen\\SKILL.md'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z2_ring_forge
+ succeeded in 433ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural ??candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup ??product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup ??app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram ??diagrams/infographics with structured layout and text.
+- scientific-educational ??classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing ??campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual ??slide, chart, workflow, and data-heavy business visuals.
+- logo-brand ??logo/mark exploration, vector-friendly.
+- illustration-story ??comics, children?셲 book art, narrative scenes.
+- stylized-concept ??style-driven concept art, 3D/stylized renders.
+- historical-scene ??period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization ??translate/replace in-image text, preserve layout.
+- identity-preserve ??try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit ??remove/replace a specific element (including interior swaps).
+- lighting-weather ??time-of-day/season/atmosphere changes only.
+- background-extraction ??transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer ??apply reference style while changing subject/scene.
+- compositing ??multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render ??drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+
+ succeeded in 608ms:
+
+Name                             FullName                                                                              
+----                             --------                                                                              
+ref1_style_sheet.jpg             C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+ref2_KSX_3_training_ring.png     C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+ref3_KSX_4_forge_roof.png        C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+Z2_A01_training_chess_knight.png C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+Z2_A05_forge_doorway.png         C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAs...
+
+
+

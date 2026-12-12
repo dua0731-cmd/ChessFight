@@ -1,0 +1,21 @@
+{
+  "asset": "Z1_A11_stall_ladder",
+  "made_by": "Rules/Z1/simple/build_simple.py (hand-built, no AI 3D)",
+  "triangles": 748,
+  "size_xyz_m": [
+    0.82,
+    0.26,
+    4.2
+  ],
+  "target_size_m": [
+    0.8,
+    0.25,
+    4.2
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/z1_simple_wood.png",
+    "textures/z1_simple_iron.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

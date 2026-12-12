@@ -1,0 +1,524 @@
+Reading prompt from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.0
+--------
+workdir: C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+model: gpt-6-luna
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a2632b-2d5a-7560-be2d-749fbd010a00
+--------
+user
+You are making reference pictures for a 3D modeler: each picture will be turned into ONE 3D model by an image-to-3D tool. Use your image generation tool; do NOT write code. Generate exactly FIFTEEN images, each a square picture at whatever square size the built-in image tool returns (1024 px or larger is right; do NOT use any CLI or API fallback and do not ask about the size), and save each generated PNG into the current working directory under the exact name given below (Z1_A01_hay_bale.png ... Z1_A15_aisle_gateway.png). Never resize, crop or convert a result.
+
+This prompt is complete: read no other file in the repository and change nothing else. Call the image tool at most twice per image (regenerate once only if a rule below is broken, and keep the better one). Make them in the order listed. After saving, reply with the fifteen paths and one short line each.
+
+## Attach to EVERY image, in this order
+
+- Image 1: ref1_style_sheet.jpg - the team's approved concept-art sheet (panel "04" is the stables). It sets the style.
+- Image 2: ref2_KSX_1_stall_aisle.png - the approved concept panel of this place: the stall aisle.
+- Image 3: ref3_KSX_2_loft_barn.png - the approved concept panel of this place: the hay barn and its loft ramp.
+- Image 4 (from the second picture on): Z1_A01_hay_bale.png, the first finished picture of this set, so every picture of the set looks made by the same artist on the same day.
+
+Images 1 to 3 are scenes: take only their look (materials, colours, bevels, light) from them, never their layout. NOTE: the horses in this place are REAL horses (a real horse's body, legs, neck and head), NOT chess-knight heads on plinths as image 2 shows.
+
+## Every picture must be (the 3D tool fails otherwise)
+
+- ONE object only, the whole of it, centred, nothing cut off, an empty margin of about a tenth of the picture on every side.
+- Plain pure white background. No ground, no floor, no cast shadow, no contact shadow, no other objects, no scenery.
+- Three-quarter view: the front and one side both visible, seen from slightly above (about 15 degrees).
+- Soft, even, neutral studio light; no hard shadows across the object, no coloured light, no rim glow.
+- Big clean shapes with clear joints between parts; smooth faces without pores, pits, scratches, cracks or noise. Wood grain, stone texture and straw only as soft painted colour variation and a few broad shallow grooves, never as fine relief.
+- No text, letters, numbers, logos, emblems, banners, flags, cloth, ropes thinner than a finger, glass, water, fire, smoke, people, pawns or chess pieces.
+
+STYLE (word for word the same for all fifteen): stylized PBR game prop in the bright, cute style of images 1 to 3 - chunky proportions, softly rounded bevelled edges, simple clear colours: pale cream stone blocks of slightly different brightness, warm honey-brown timber, a few dark iron fittings with round rivets, golden straw, red-painted stable doors; clean and new, not dirty, not worn.
+
+## The fifteen objects (sizes are the real game sizes, width x height x depth)
+
+1. Z1_A01_hay_bale.png - one rectangular hay bale, 1.5 m long x 0.55 m high x 0.9 m deep: golden straw, slightly rounded corners and edges, two broad flat binding bands (as wide as a hand, dark golden-brown) around its short way. Straw shown as soft broad grooves along its length, not as single hairs. No loose straws sticking out.
+
+2. Z1_A02_hay_rack.png - a wall-mounted wooden hay rack (manger) for a stall, 1.4 m wide x 1.0 m high x 0.4 m deep: a chunky honey-brown timber trough-basket with thick vertical slats and two dark iron brackets, flat back (it hangs on a wall), filled with a rounded heap of golden hay that rises a little above its rim.
+
+3. Z1_A03_stall_half_door.png - one red stable half-door panel with its own frame, 1.5 m wide x 1.0 m high x 0.2 m deep: thick vertical red-painted planks with softly rounded edges, a honey-brown timber frame and a diagonal brace, two big dark iron strap hinges on the left, a dark iron ring handle on the right. Flat back. Seen standing upright.
+
+4. Z1_A04_calm_horse.png - one friendly stylized REAL horse standing calmly on all four legs, side-on three-quarter view, head up looking forward. 2.6 m to the tips of its ears, about 2.6 m long nose to tail. Warm chestnut-brown coat, dark brown mane and tail as a few big smooth chunky locks (not hair strands), cream muzzle blaze, dark hooves. Simple painted eyes, no fine facial detail. No saddle, no bridle, no harness, no straps. Legs straight and clearly separated, tail close to the body.
+
+5. Z1_A05_stretching_neck.png - the head and long neck of the same horse as Z1_A04, alone, stretched straight forward and LOW like a horse reaching for hay across an aisle: a long, very thick, almost horizontal neck 2.8 m long, 1.2 m wide and 1.0 m high, the head at its front end tilted a little down, ears up, mouth closed, the top of the ears about 1.75 m above the neck's underside. The back end of the neck is cut clean and flat (a flat oval face, coat colour). Mane as a row of big smooth chunky locks along the top. Same chestnut coat, cream blaze, painted eyes as Z1_A04.
+
+6. Z1_A06_water_trough.png - a horse water trough, 3.0 m long x 0.9 m high x 1.0 m wide: a long box of thick honey-brown planks with two dark iron bands around it and rounded corner posts, standing on two low timber feet. EMPTY inside: the inside is plain dark wood, no water.
+
+7. Z1_A07_mounting_block.png - a stone mounting block for getting onto a horse, 1.2 m x 0.8 m high x 1.2 m: two big chunky steps made of large pale cream stone blocks with soft bevels, each block a slightly different brightness.
+
+8. Z1_A08_barrel.png - one wooden barrel standing upright, 0.8 m across x 1.0 m high: honey-brown staves, two broad dark iron hoops, a closed round lid of planks.
+
+9. Z1_A09_crate.png - one wooden crate, a 0.9 m cube: thick honey-brown planks, a frame of broader planks on every edge, dark iron corner plates with round rivets.
+
+10. Z1_A10_hay_heap.png - a big loose heap of hay to land in, 6.0 m long x 2.4 m high x 3.2 m deep: a soft rounded mound of golden hay made of large smooth clumps, flattish on top, with a flat bottom. No single straws, no stick-outs, no bales.
+
+11. Z1_A11_stall_ladder.png - one straight wooden ladder standing upright, 0.8 m wide x 4.2 m high: two thick square honey-brown side rails, eleven thick round rungs, a dark iron band at each end of each rail. Chunky, not thin.
+
+12. Z1_A12_loft_hay_door.png - the hay door of a barn loft as one piece: a chunky honey-brown timber door frame around an opening 3.0 m wide x 3.2 m high (the opening empty, see-through to the white background), a heavy lintel beam with a small timber hoist beam sticking out above it, and its two plank door leaves swung fully OPEN and lying flat back against the wall at the left and right of the frame, each leaf 1.5 m wide with dark iron strap hinges. The whole piece is about 6.4 m wide x 4.0 m high x 0.6 m deep. Flat back.
+
+13. Z1_A13_knee_brace.png - one timber-frame joint: the top 1.2 m of a square honey-brown post (0.3 m thick) meeting a horizontal beam (1.6 m long, 0.3 m thick) that runs across its top, with two short diagonal knee braces from the post up to the beam at 45 degrees, left and right, and dark iron plates with round rivets on the joints. About 1.6 m wide x 1.2 m high x 0.3 m deep. The post's bottom end and the beam's two ends are cut flat and square.
+
+14. Z1_A14_merlon.png - one merlon (a crenellation block on a castle wall top), 1.0 m wide x 0.7 m high x 0.5 m deep: two or three large pale cream stone blocks with soft bevels, slightly different brightness, a softly rounded top, a flat bottom and flat sides.
+
+15. Z1_A15_aisle_gateway.png - the stable's entrance gateway as one piece: a rectangular opening 6.0 m wide x 4.5 m high (empty, see-through to the white background) in a short stretch of thick wall of large pale cream stone blocks with soft bevels, the whole piece 7.6 m wide x 6.2 m high x 0.9 m deep; a massive honey-brown timber lintel beam over the opening resting on big cream stone corbels, dark iron straps and round rivets on the lintel, the jambs of larger cream stone blocks, a row of crenellation merlons along the top. No door leaves, no banner, no sign. Flat top of the wall between the merlons, flat back, flat cut sides.
+
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\kerri\.codex\config.toml): `features.rmcp_client` is ignored.
+2026-12-11T03:35:05.280829Z  WARN codex_mcp_startup: MCP server unavailable server_name="unityMCP" reason="startup still pending; omitted from this turn"
+codex
+이미지 생성 스킬 지침을 확인한 뒤, 요청하신 순서와 파일명으로 진행하겠습니다. 말씀하신 대로 저장·생성 외에는 저장소 파일을 열거나 수정하지 않겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content -Raw 'C:\\Users\\kerri\\.codex\\skills\\.system\\imagegen\\SKILL.md'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 433ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural ??candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup ??product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup ??app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram ??diagrams/infographics with structured layout and text.
+- scientific-educational ??classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing ??campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual ??slide, chart, workflow, and data-heavy business visuals.
+- logo-brand ??logo/mark exploration, vector-friendly.
+- illustration-story ??comics, children?셲 book art, narrative scenes.
+- stylized-concept ??style-driven concept art, 3D/stylized renders.
+- historical-scene ??period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization ??translate/replace in-image text, preserve layout.
+- identity-preserve ??try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit ??remove/replace a specific element (including interior swaps).
+- lighting-weather ??time-of-day/season/atmosphere changes only.
+- background-extraction ??transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer ??apply reference style while changing subject/scene.
+- compositing ??multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render ??drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$names = '"'ref1_style_sheet.jpg','ref2_KSX_1_stall_aisle.png','ref3_KSX_2_loft_barn.png'; "'$names | ForEach-Object { '"'{0} {1}' -f "'$_,(Test-Path -LiteralPath (Join-Path (Get-Location) $_)) }' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 463ms:
+ref1_style_sheet.jpg True
+ref2_KSX_1_stall_aisle.png True
+ref3_KSX_2_loft_barn.png True
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-4af5a3b8-6600-41ab-8e8e-28453dceb32c.png' -Destination 'Z1_A01_hay_bale.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 459ms:
+codex
+첫 번째 이미지는 생성되어 요청한 파일명으로 저장했습니다. 이제 랙부터 순서대로 만들고, 첫 이미지를 공통 스타일 참조로 함께 넣겠습니다.
+codex
+랙의 첫 결과에서 건초가 가는 낱가닥으로 표현되어 표면 규칙에 맞지 않아, 이번 이미지에 허용된 재생성 1회를 사용해 큰 덩어리 형태로 다시 만들겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-b6ed6478-8895-4de6-85cd-9b83caf3a9d7.png' -Destination 'Z1_A02_hay_rack.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 432ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-7aebaf7f-b96a-4c84-8c24-51af12954a4d.png' -Destination 'Z1_A03_stall_half_door.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 434ms:
+codex
+문·랙까지 3개 이미지가 준비됐습니다. 다음은 네 발로 서 있는 실제 말 형태의 소품이며, 이후에도 같은 흰 배경과 단일 오브젝트 구성을 유지합니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-8077fdfc-94f5-4836-956f-c6686d3bf8d5.png' -Destination 'Z1_A04_calm_horse.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 415ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-304ae1aa-6f19-4333-be1a-a54232afbb96.png' -Destination 'Z1_A05_stretching_neck.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 415ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-00465417-b79e-4984-8eb6-d82545e12885.png' -Destination 'Z1_A06_water_trough.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 630ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-2efc5183-16bc-4d4d-8480-08cb922df0ee.png' -Destination 'Z1_A07_mounting_block.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 414ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-22998f92-20f3-4506-8ba1-e243a78d8751.png' -Destination 'Z1_A08_barrel.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 428ms:
+codex
+중간까지 8개 파일을 만들었습니다. 남은 7개도 요청한 이름으로 저장하면서 크레이트, 건초 더미, 사다리와 구조물 순서로 진행하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-73df5a08-f7b3-40da-8831-e912c523a15e.png' -Destination 'Z1_A09_crate.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 434ms:
+codex
+건초 더미는 형태가 깔끔하지만 좌우 여백이 너무 좁아 한 번 더 생성해 중심에 더 작게 배치하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-cbc60868-15c4-4b63-83db-5a76a980f4c7.png' -Destination 'Z1_A10_hay_heap.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 428ms:
+codex
+사다리의 11개 가로대는 맞지만 위아래 여백이 부족해 재생성 1회로 전체 크기를 줄여 배치하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-5e44caf5-0b9d-4e66-9802-5ba7dd4bd1af.png' -Destination 'Z1_A11_stall_ladder.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 466ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-4f88f569-33d1-46fa-9624-f188706ee5d0.png' -Destination 'Z1_A12_loft_hay_door.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 443ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-b2363a35-de53-4d47-85cc-0889109e16e4.png' -Destination 'Z1_A13_knee_brace.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 455ms:
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-46cedbe8-523e-4263-b19b-0db5f6733fc7.png' -Destination 'Z1_A14_merlon.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 445ms:
+codex
+14개 이미지가 저장됐습니다. 마지막은 문짝 없는 마구간 입구 게이트로, 아치형이 아니라 직사각형의 빈 통로와 상단 흉벽 장식을 포함해 생성합니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Copy-Item -LiteralPath 'C:\\Users\\kerri\\.codex\\generated_images\\01a2632b-2d5a-7560-be2d-749fbd010a00\\exec-170c3590-b150-415a-ab30-f65c5412c11e.png' -Destination 'Z1_A15_aisle_gateway.png'" in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 416ms:
+codex
+15번째 이미지까지 생성했습니다. 마무리로 요청한 15개 파일명만 대상으로 저장 여부를 확인하겠습니다.
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$names = @('"'Z1_A01_hay_bale.png','Z1_A02_hay_rack.png','Z1_A03_stall_half_door.png','Z1_A04_calm_horse.png','Z1_A05_stretching_neck.png','Z1_A06_water_trough.png','Z1_A07_mounting_block.png','Z1_A08_barrel.png','Z1_A09_crate.png','Z1_A10_hay_heap.png','Z1_A11_stall_ladder.png','Z1_A12_loft_hay_door.png','Z1_A13_knee_brace.png','Z1_A14_merlon.png','Z1_A15_aisle_gateway.png'); foreach ("'$name in $names) { $item = Get-Item -LiteralPath $name -ErrorAction SilentlyContinue; if ($null -eq $item) { '"'MISSING {0}' -f "'$name } else { '"'OK {0} {1}' -f "'$item.Name,$item.Length } }' in C:\Users\kerri\Documents\GitHub\ChessFight\Docs\PawnRush\ConceptArt\KnightStablesAssets\Z1_gate_stalls_loft
+ succeeded in 512ms:
+OK Z1_A01_hay_bale.png 1255628
+OK Z1_A02_hay_rack.png 1334257
+OK Z1_A03_stall_half_door.png 1513729
+OK Z1_A04_calm_horse.png 1319694
+OK Z1_A05_stretching_neck.png 1258093
+OK Z1_A06_water_trough.png 1276906
+OK Z1_A07_mounting_block.png 1353039
+OK Z1_A08_barrel.png 1379406
+OK Z1_A09_crate.png 1616059
+OK Z1_A10_hay_heap.png 1119958
+OK Z1_A11_stall_ladder.png 1082544
+OK Z1_A12_loft_hay_door.png 1341701
+OK Z1_A13_knee_brace.png 1206943
+OK Z1_A14_merlon.png 1309361
+OK Z1_A15_aisle_gateway.png 1478383
+
+codex
+요청한 PNG 15개를 생성해 현재 작업 폴더에 저장했습니다.
+
+- [Z1_A01_hay_bale.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A01_hay_bale.png>) — 건초 묶음
+- [Z1_A02_hay_rack.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A02_hay_rack.png>) — 건초 걸이
+- [Z1_A03_stall_half_door.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A03_stall_half_door.png>) — 마구간 반문
+- [Z1_A04_calm_horse.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A04_calm_horse.png>) — 차분히 선 말
+- [Z1_A05_stretching_neck.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A05_stretching_neck.png>) — 앞으로 뻗은 말의 목
+- [Z1_A06_water_trough.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A06_water_trough.png>) — 빈 물통
+- [Z1_A07_mounting_block.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A07_mounting_block.png>) — 돌 디딤대
+- [Z1_A08_barrel.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A08_barrel.png>) — 나무통
+- [Z1_A09_crate.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A09_crate.png>) — 나무 상자
+- [Z1_A10_hay_heap.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A10_hay_heap.png>) — 건초 더미
+- [Z1_A11_stall_ladder.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A11_stall_ladder.png>) — 나무 사다리
+- [Z1_A12_loft_hay_door.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A12_loft_hay_door.png>) — 열린 다락 건초문
+- [Z1_A13_knee_brace.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A13_knee_brace.png>) — 목재 무릎 보강재
+- [Z1_A14_merlon.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A14_merlon.png>) — 성벽 흉벽 블록
+- [Z1_A15_aisle_gateway.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A15_aisle_gateway.png>) — 마구간 입구 게이트
+tokens used
+135,187
+요청한 PNG 15개를 생성해 현재 작업 폴더에 저장했습니다.
+
+- [Z1_A01_hay_bale.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A01_hay_bale.png>) — 건초 묶음
+- [Z1_A02_hay_rack.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A02_hay_rack.png>) — 건초 걸이
+- [Z1_A03_stall_half_door.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A03_stall_half_door.png>) — 마구간 반문
+- [Z1_A04_calm_horse.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A04_calm_horse.png>) — 차분히 선 말
+- [Z1_A05_stretching_neck.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A05_stretching_neck.png>) — 앞으로 뻗은 말의 목
+- [Z1_A06_water_trough.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A06_water_trough.png>) — 빈 물통
+- [Z1_A07_mounting_block.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A07_mounting_block.png>) — 돌 디딤대
+- [Z1_A08_barrel.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A08_barrel.png>) — 나무통
+- [Z1_A09_crate.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A09_crate.png>) — 나무 상자
+- [Z1_A10_hay_heap.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A10_hay_heap.png>) — 건초 더미
+- [Z1_A11_stall_ladder.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A11_stall_ladder.png>) — 나무 사다리
+- [Z1_A12_loft_hay_door.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A12_loft_hay_door.png>) — 열린 다락 건초문
+- [Z1_A13_knee_brace.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A13_knee_brace.png>) — 목재 무릎 보강재
+- [Z1_A14_merlon.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A14_merlon.png>) — 성벽 흉벽 블록
+- [Z1_A15_aisle_gateway.png](<C:/Users/kerri/Documents/GitHub/ChessFight/Docs/PawnRush/ConceptArt/KnightStablesAssets/Z1_gate_stalls_loft/Z1_A15_aisle_gateway.png>) — 마구간 입구 게이트

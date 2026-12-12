@@ -1,0 +1,129 @@
+{
+ "label": "Z2_A02_forge_chimney_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A02_forge_chimney\\raw\\Z2_A02_forge_chimney_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A02_forge_chimney\\raw\\Z2_A02_forge_chimney_cutout.png",
+ "seconds": 64,
+ "options": {
+  "height": 4.45,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 7999,
+  "size": [
+   2.166,
+   2.165,
+   4.45
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.36,
+   "p95_mm": 1.17,
+   "max_mm": 9.3
+  },
+  "pieces": 1,
+  "base_cut": 0.0055,
+  "metal_share": 0.242
+ },
+ "analysis": {
+  "triangles": 1397554,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.899,
+   "sharpness": 0.0272,
+   "lean_deg": 0.0
+  },
+  "side": {
+   "share": 0.583,
+   "lean_deg": 0.0
+  },
+  "gap_deg": 0.0,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "faces",
+   "square_strength": 0.82,
+   "mirror": 0.91,
+   "mirror_usual": 0.31,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": -0.02,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.0055,
+  "stands": true,
+  "size": [
+   0.4841,
+   0.484,
+   0.9999
+  ],
+  "view": [
+   27,
+   18
+  ],
+  "fit": {
+   "outline": 0.924,
+   "colour": 0.898
+  },
+  "colours": [
+   [
+    0.338,
+    [
+     28.9,
+     5.1,
+     4.3
+    ],
+    [
+     31.4,
+     3.2,
+     -1.3
+    ]
+   ],
+   [
+    0.662,
+    [
+     67.3,
+     4.4,
+     23.0
+    ],
+    [
+     80.2,
+     7.2,
+     20.0
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A02_forge_chimney\\Z2_A02_forge_chimney_trellis\\Z2_A02_forge_chimney_trellis_preview.jpg",
+  "textures/Z2_A02_forge_chimney_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A02_forge_chimney\\Z2_A02_forge_chimney_trellis\\textures/Z2_A02_forge_chimney_trellis_BaseColor.png",
+  "textures/Z2_A02_forge_chimney_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A02_forge_chimney\\Z2_A02_forge_chimney_trellis\\textures/Z2_A02_forge_chimney_trellis_Normal.png",
+  "textures/Z2_A02_forge_chimney_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A02_forge_chimney\\Z2_A02_forge_chimney_trellis\\textures/Z2_A02_forge_chimney_trellis_MetallicSmoothness.png",
+  "Z2_A02_forge_chimney_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A02_forge_chimney\\Z2_A02_forge_chimney_trellis\\Z2_A02_forge_chimney_trellis.fbx",
+  "Z2_A02_forge_chimney_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z2_A02_forge_chimney\\Z2_A02_forge_chimney_trellis\\Z2_A02_forge_chimney_trellis.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "source": "3d_out/stables/Z2_A01_training_chess_knight/Z2_A01_training_chess_knight_trellis (TRELLIS.2, 8000 tris, 2048 textures)",
+ "why": "front (muzzle) right as made, cleaner mane at the back than Pixal3D (whose front came out sideways)",
+ "foot_max_r": 0.575,
+ "foot_top": 0.5,
+ "blend_to": 0.8,
+ "note": "the model's foot ring is r 0.78; the plinth's riding ring needs the art inside r 0.575 (KnNeckD + .45) / 2, so z2_rules.py pulls the foot in below 0.5 m and eases back by 0.8 m. The FBX itself is untouched."
+}

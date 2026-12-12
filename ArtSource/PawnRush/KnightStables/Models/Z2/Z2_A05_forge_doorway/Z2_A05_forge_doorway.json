@@ -1,0 +1,16 @@
+{
+ "source": "3d_out/stables/Z2_A05_forge_doorway/Z2_A05_forge_doorway_trellis (TRELLIS.2, 8000 tris, 2048 textures)",
+ "why": "cleaner arch, keystone and even stones on both faces; Pixal3D's back is rougher, otherwise alike",
+ "scale_across": 1.24,
+ "note": "made 4.29 wide x 3.6 high with an opening 1.93 wide, arch top about 2.9; the forge door is 2.4 x 2.8 (KSB), so z2_rules.py stretches it across to an opening 2.4 wide (whole piece 5.3 wide). Its wall slab is 1.38 deep, from the front face back into the forge body (hidden). Doors open out about 1.25 m; as made, the leaf on the anvil's side (model -x) stood in the anvil's collider (x 28.3 - 28.9, z 63.45 - 64.55), so z2_rules.py swings it 57.5 deg further open about its hinge, nearly flat to the wall: its tip ends at about x 29.4, 0.5 m clear of the anvil (12-12). The FBX itself is untouched.",
+ "swing": {
+  "hinge": [
+   -0.95,
+   -0.15
+  ],
+  "x_max": -0.85,
+  "y_from": -0.15,
+  "y_full": -0.25,
+  "deg": -57.5
+ }
+}

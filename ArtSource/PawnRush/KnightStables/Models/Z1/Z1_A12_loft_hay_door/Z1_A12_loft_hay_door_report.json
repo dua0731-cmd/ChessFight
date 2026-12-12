@@ -1,0 +1,181 @@
+{
+ "label": "Z1_A12_loft_hay_door_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A12_loft_hay_door\\raw\\Z1_A12_loft_hay_door_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A12_loft_hay_door\\raw\\Z1_A12_loft_hay_door_cutout.png",
+ "seconds": 66,
+ "options": {
+  "height": 4.0,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 8000,
+  "size": [
+   5.848,
+   2.4,
+   4.001
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.49,
+   "p95_mm": 1.96,
+   "max_mm": 10.3
+  },
+  "pieces": 1,
+  "base_cut": 0.008,
+  "metal_share": 0.167
+ },
+ "analysis": {
+  "triangles": 1399810,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.902,
+   "sharpness": 0.0194,
+   "lean_deg": 0.3
+  },
+  "side": {
+   "share": 0.309,
+   "lean_deg": 0.1
+  },
+  "gap_deg": 0.3,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "faces",
+   "square_strength": 0.77,
+   "mirror": 0.93,
+   "mirror_usual": 0.05,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.09,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.008,
+  "stands": true,
+  "size": [
+   1.0,
+   0.4104,
+   0.6895
+  ],
+  "view": [
+   -24,
+   5
+  ],
+  "fit": {
+   "outline": 0.887,
+   "colour": 0.378
+  },
+  "colours": [
+   [
+    0.482,
+    [
+     42.8,
+     32.1,
+     44.0
+    ],
+    [
+     60.8,
+     29.7,
+     55.8
+    ]
+   ],
+   [
+    0.133,
+    [
+     44.5,
+     0.7,
+     -3.0
+    ],
+    [
+     37.1,
+     4.9,
+     1.0
+    ]
+   ],
+   [
+    0.253,
+    [
+     27.2,
+     49.1,
+     34.9
+    ],
+    [
+     47.8,
+     51.4,
+     40.5
+    ]
+   ],
+   [
+    0.066,
+    [
+     59.6,
+     -0.1,
+     -3.5
+    ],
+    [
+     46.8,
+     15.4,
+     17.2
+    ]
+   ],
+   [
+    0.042,
+    [
+     27.9,
+     28.2,
+     31.2
+    ],
+    [
+     44.0,
+     27.4,
+     40.4
+    ]
+   ],
+   [
+    0.025,
+    [
+     54.9,
+     12.9,
+     27.3
+    ],
+    [
+     71.6,
+     13.3,
+     26.3
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A12_loft_hay_door\\Z1_A12_loft_hay_door_trellis\\Z1_A12_loft_hay_door_trellis_preview.jpg",
+  "textures/Z1_A12_loft_hay_door_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A12_loft_hay_door\\Z1_A12_loft_hay_door_trellis\\textures/Z1_A12_loft_hay_door_trellis_BaseColor.png",
+  "textures/Z1_A12_loft_hay_door_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A12_loft_hay_door\\Z1_A12_loft_hay_door_trellis\\textures/Z1_A12_loft_hay_door_trellis_Normal.png",
+  "textures/Z1_A12_loft_hay_door_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A12_loft_hay_door\\Z1_A12_loft_hay_door_trellis\\textures/Z1_A12_loft_hay_door_trellis_MetallicSmoothness.png",
+  "Z1_A12_loft_hay_door_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A12_loft_hay_door\\Z1_A12_loft_hay_door_trellis\\Z1_A12_loft_hay_door_trellis.fbx",
+  "Z1_A12_loft_hay_door_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A12_loft_hay_door\\Z1_A12_loft_hay_door_trellis\\Z1_A12_loft_hay_door_trellis.glb"
+ }
+}
