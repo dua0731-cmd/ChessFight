@@ -372,3 +372,12 @@
 - 배치도: `Docs/PawnRush/Mockups/R1066_PortraitGallery.svg` — `portrait_gallery_layout.py`가 그린다(위에서 본 배치 · 옆에서 본 높이 · 시간 예산).
 - 장치 아이디어 · 따라붙는 구간 그림: `Mockups/R1062_PortraitGallery_Ideas.svg` · `Mockups/R1062_PortraitGallery_CatchUp.svg`(R1062).
 - 컨셉 그림 · 입체 미리보기 · 진행 영상 · 구간별 2D 설명은 아직 없다(회색 상자 뒤).
+
+## 컨셉 · 애셋 나누기 준비 (R1091, 12-12)
+
+회색 상자 다음 단계(JY 순서 ① 분위기 컨셉 → ② 정밀 컨셉 → ③ 비교 → ④ 애셋 · 규칙 나누기 → ⑤ 애셋 그림)를 클라우드 세션에서 준비했다. 그림 도구가 없어 **그림은 아직 없고**, 요청문 · 나누기 표 · 돌리는 스크립트만 있다.
+
+- 나누기 표: [`ConceptArt/PortraitGalleryAssets/README.md`](ConceptArt/PortraitGalleryAssets/README.md)(구역 셋 · 셸 · 규칙 R01 ~ R15 · 셸 애셋 S01 ~ S12), 구역마다 `Z1_workshop_door_stair` · `Z2_scaffold_store_beam` · `Z3_upper_louvers_rooms`의 `NOTES.md`(상수에서 읽은 크기 · 나누기 표 · 애셋 목록) · `PROMPT.md`(애셋 그림), 초상화 캔버스 `Canvases/PROMPT.md`(체스 왕족 초상화 15장 — 캔버스는 3D가 아니라 그림).
+- 컨셉: [`ConceptArt/PortraitGalleryConcept/`](ConceptArt/PortraitGalleryConcept/NOTES.md)(분위기 `PG_M1`, 회색 상자 위 `PG_C1` ~ `C3`), 정밀 컨셉 `ConceptArt/PortraitGalleryExact/Z1 ~ Z3/`(`PGX_02` ~ `16`, 회색 상자 사진 `pg_02` ~ `16`과 같은 카메라).
+- 사용자 PC에서: `Tools/Run-PortraitGalleryArt.ps1 -Step photos | mood | concept | exact | assets` — 한 단계씩 돌리고 고른 뒤 다음 단계.
+- 정한 것: 회랑 쪽 벽은 진홍 다마스크 + 꿀색 징두리 2.3 m + 크림 돌 기둥 + 금 코니스, 벽 속은 밝은 크림 회반죽(위 '분위기'의 '벽 속은 어둡고'를 JY의 '어둡게 만들지 않음'에 맞춤). 금 액자는 크기가 열 가지가 넘어 AI 조각 셋(모서리 · 몰딩 · 위 장식)을 규칙이 잇는다. 사람(일꾼 · 하인 · 복원가 · 창고지기 · 회랑지기)은 AI 3D + 리깅. 셸 표면 · 꾸밈 규칙은 같은 날 다른 세션(B, R1092), 3D 모델은 다른 두 세션(C · D)이 이 번호를 따라 나눠 맡는다.
