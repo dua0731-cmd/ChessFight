@@ -375,7 +375,13 @@ namespace ChessFight.Network
         //      stones' gold over their gaps (HallRelief, StairHallEasyRules), instead of decks over the stones, the dive
         //      gaps and the glass and a ramp where the jump pad was. A v86 PC would show the old decks and ramp where this
         //      one throws pawns from pad to pad.
-        public const string Protocol = "chessfight.dua0731.network.v87";
+        // v88 (R1059, 2026-12-13, the same pick, the grand banquet hall): its relief walks the waiters from stand to stand
+        //      with their trays lifted at the table, holds the cloche lifts open 6 s, stops the waltzing queens at the
+        //      dais and the rostrum with gold gates over the gap, aims the small timpani at the big drum's middle, lays
+        //      a wafer spiral up the chocolate fountain to the loft and holds the chandeliers 2.5 s at each end of their
+        //      swing (BanquetEasyRules), instead of gangways, the king's stair and the stage stair. A v87 PC would show
+        //      the old gangways and stairs where this one has the course's own things made easy.
+        public const string Protocol = "chessfight.dua0731.network.v88";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

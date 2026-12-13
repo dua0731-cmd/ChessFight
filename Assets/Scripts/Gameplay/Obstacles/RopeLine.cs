@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.Gameplay
@@ -15,6 +16,10 @@ namespace ChessFight.Gameplay
     // toward local forward, so every PC sees it in the same place without a packet.
     // 0 degrees is a still rope or chain to climb. The line itself has no collider:
     // it never pushes anyone; characters find it through All.
+    //
+    // R1059 (the grand banquet hall's easy way): from a moment on the shared clock (HoldEnds) it may stop a while at
+    // each end of its swing and swing between them as before (BanquetEasyRules.HeldSwing) - still a pure function of
+    // the clock. Configure leaves that as it is.
     public sealed class RopeLine : MonoBehaviour
     {
         [Tooltip("From the top (this object) to the bottom end, metres.")]
@@ -61,11 +66,44 @@ namespace ChessFight.Gameplay
 
         double Cycle(double time) => 2.0 * Math.PI * (time + phase) / period;
 
-        // Radians off straight down at `time`, positive toward local forward.
-        public float Angle(double time) => Swings ? swingDegrees * Mathf.Deg2Rad * (float)Math.Sin(Cycle(time)) : 0f;
+        // R1059: from `holdFrom` on, held `hold` seconds at each end, on a held cycle `heldPhase` seconds in.
+        double holdFrom = double.PositiveInfinity;
+        float hold, heldPhase;
 
-        float AngleRate(double time) =>
-            Swings ? swingDegrees * Mathf.Deg2Rad * (float)(2.0 * Math.PI / period * Math.Cos(Cycle(time))) : 0f;
+        public bool Held => !double.IsPositiveInfinity(holdFrom);
+        public double HeldFrom => holdFrom;
+        public float Hold => hold;
+
+        // From `from` on (a moment when this swing is at an end, and the held one holds there: BanquetEasyRules.HoldFrom)
+        // it stops `holdSeconds` at each end; `heldPhaseSeconds` is the held cycle's phase (BanquetEasyRules.HeldPhase).
+        public void HoldEnds(double from, float holdSeconds, float heldPhaseSeconds)
+        {
+            holdFrom = from;
+            hold = Mathf.Max(0f, holdSeconds);
+            heldPhase = heldPhaseSeconds;
+        }
+
+        // Back to the plain swing (a new round).
+        public void Unhold() => holdFrom = double.PositiveInfinity;
+
+        // -1 .. 1 of the swing at `time`, and how fast that changes a second.
+        double Unit(double time, out double rate)
+        {
+            if (time >= holdFrom) return BanquetEasyRules.HeldSwing(time, period, heldPhase, out rate, hold);
+            double a = Cycle(time);
+            rate = 2.0 * Math.PI / period * Math.Cos(a);
+            return Math.Sin(a);
+        }
+
+        // Radians off straight down at `time`, positive toward local forward.
+        public float Angle(double time) => Swings ? swingDegrees * Mathf.Deg2Rad * (float)Unit(time, out _) : 0f;
+
+        float AngleRate(double time)
+        {
+            if (!Swings) return 0f;
+            Unit(time, out double rate);
+            return swingDegrees * Mathf.Deg2Rad * (float)rate;
+        }
 
         // Down the line, a unit vector.
         public Vector3 Direction(double time)
@@ -92,10 +130,18 @@ namespace ChessFight.Gameplay
             return Vector3.Distance(point, Top + down * s);
         }
 
-        // Seconds until it is next at its far end (swung furthest toward local forward), or at the near end.
+        // Seconds until it is next at its far end (swung furthest toward local forward), or at the near end. Held, until
+        // it next gets there (0 while it holds there).
         public float SecondsToEnd(bool far, double time)
         {
             if (!Swings) return 0f;
+            if (time >= holdFrom)
+            {
+                double cycle = period + 2.0 * hold, at = far ? .5 * period : period + hold;
+                double u = (time + heldPhase - at) % cycle;
+                if (u < 0.0) u += cycle;
+                return u < hold ? 0f : (float)(cycle - u);
+            }
             double quarter = period * (far ? 0.25 : 0.75);
             double t = (time + phase - quarter) / period;
             return (float)((Math.Ceiling(t) - t) * period);

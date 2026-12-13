@@ -50,6 +50,13 @@ namespace ChessFight.PawnRush
     // CP4, and the glass stones spread their gold over the gaps round them into one floor. Its other beats are walked
     // once their obstacle has gone.
     //
+    // R1059 (the same pick, the grand banquet hall): its six such beats keep their carriers and get them to carry gently
+    // instead of R960's gangways, the king's stair, the stage stair and the lamplighters' walk (GrandBanquetHallBuilder.
+    // Relief.cs): the waiters walk and stand, one with his tray lifted to the long table; the cloche lifts stand open 6 s;
+    // the waltz stands at the dais and the rostrum while the queen there lets a gold gate down; the small kettledrum aims
+    // at the big one's middle; wafers and spun sugar wind up the chocolate fountain to the loft; the chandeliers stop
+    // 2.5 s at each end of their swings (LooseChandeliers). Its tablecloth trick just ends.
+    //
     // Every PC does this for itself when it sees the mini-game cleared (the cleared flags are the host's), so nothing
     // more is sent; a thing switched off is its object made inactive.
     public static class SectionRelief
@@ -121,7 +128,8 @@ namespace ChessFight.PawnRush
 
             // An easy way opens.
             foreach (var stones in section.GetComponentsInChildren<GuessBridge>(true)) { stones.Relieve(); ways++; }
-            // R905: the grand banquet hall's chandeliers all hold (the fallen ones are wound back up).
+            // R905: the grand banquet hall's chandeliers all hold (the fallen ones are wound back up). R1059: and stop 2.5 s
+            // at each end of their swings.
             foreach (var loose in section.GetComponentsInChildren<LooseChandeliers>(true)) { loose.Relieve(); ways++; }
             ways += ReliefWay.Open(section);
             // R1056: the garden's lotus stepping path and pontoon (the reservoir's boats no longer go).
@@ -132,9 +140,14 @@ namespace ChessFight.PawnRush
             // R1058: the grand stair hall's stone path, gold jump pads and gold glass floor (after the glass stones' gold,
             // above; the decks and the ramp no longer go there).
             if (section.Id == ReliefWay.Hall) ways += HallRelief.Open(section);
-            // R960: the grand banquet hall's own part (GrandBanquetHallBuilder.Relief.cs) - the tablecloth trick ends,
-            // the cloche lifts go up to the dais and stay, the checkpoints past the gallery go to the king's stair.
-            if (section.Id == ReliefWay.BanquetHall) off += GrandBanquetHallBuilder.Relieve(section);
+            // R1059: the grand banquet hall's own easy way (GrandBanquetHallBuilder.Relief.cs) - its waiters, lifts, waltz,
+            // small kettledrum and the fountain's wafers; its tablecloth trick ends. (R960's gangways and parked lifts, and
+            // the checkpoints it moved to the king's stair, are gone.)
+            if (section.Id == ReliefWay.BanquetHall)
+            {
+                ways += GrandBanquetHallBuilder.Relieve(section, out int ended);
+                off += ended;
+            }
 
             string what = $"{section.DisplayName}: 쉬운 길 {ways}곳 · 꺼진 장애물 {off}개";
             Debug.Log("[PawnRush] 낙오자 구제 - " + what);

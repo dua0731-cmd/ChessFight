@@ -3,6 +3,7 @@ using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
+using BE = ChessFight.Network.BanquetEasyRules;
 
 namespace ChessFight.PawnRush
 {
@@ -15,15 +16,27 @@ namespace ChessFight.PawnRush
     // north end (5.0 s from the dais), walking across onto the rostrum, which is level with her shoulders (her next stop,
     // by the big kettledrum, is no way off any more): the count is to that stop. Riding is looked at first: a queen
     // standing at the boarding opening is inside the opening's area.
+    // R1059 (the relief, BanquetEasyRules): once the waltz stands at its stops it counts to the moment a gate is down at
+    // the boarding place, and on a queen to the moment *her* gate is down at the rostrum; nothing to hold any more.
     // Read-only: it looks at the same clock as the couples (BanquetWaltz) and draws nothing in the world.
     public sealed class BanquetWaltzCoach : MonoBehaviour
     {
         // The lamps' window around a stop (ClockLamp's from/to in GrandBanquetHallBuilder).
         const float Before = 1.2f, After = .4f;
+        const float DaisY = GrandBanquetHallBuilder.DaisY, DaisZ = GrandBanquetHallBuilder.DaisZ, Shoulder = BanquetWaltz.Shoulder;
         string line;
         bool now;
+        WaltzCouple[] couples;
 
         static float Period => BanquetWaltz.Stop / BanquetWaltz.Speed;
+
+        // On a queen's shoulders or hanging from her collar, off the gallery and the stage.
+        static bool Riding(Vector3 p) =>
+            p.y > Shoulder - 1.6f && p.y < Shoulder + 3.5f && p.z < DaisZ - .2f && p.x > GrandBanquetHallBuilder.StageX1 + .3f;
+
+        // At the boarding opening in the dais's balustrade.
+        static bool Boarding(Vector3 p) =>
+            Mathf.Abs(p.x - BanquetWaltz.BoardX) < 5f && p.z > DaisZ - 1.5f && p.z < DaisZ + 5f && p.y > DaisY - .6f && p.y < DaisY + 3f;
 
         void LateUpdate()
         {
@@ -33,10 +46,16 @@ namespace ChessFight.PawnRush
             var p = transform.InverseTransformPoint(target.position);
             double clock = ObstacleClock.Now;
             float period = Period;
-            const float daisY = GrandBanquetHallBuilder.DaisY, daisZ = GrandBanquetHallBuilder.DaisZ, shoulder = BanquetWaltz.Shoulder;
+
+            if (couples == null && transform.parent != null) couples = transform.parent.GetComponentsInChildren<WaltzCouple>(true);
+            if (couples != null && couples.Length > 0 && couples[0] != null && couples[0].Eased && clock >= couples[0].EasedFrom)
+            {
+                Eased(p, clock, couples[0].EasedFrom);
+                return;
+            }
 
             // Riding: on the shoulders of the nearest queen or hanging from her collar, off the gallery and the stage.
-            if (p.y > shoulder - 1.6f && p.y < shoulder + 3.5f && p.z < daisZ - .2f && p.x > GrandBanquetHallBuilder.StageX1 + .3f)
+            if (Riding(p))
             {
                 int couple = -1;
                 float best = BanquetWaltz.ShoulderR + .4f;
@@ -61,8 +80,52 @@ namespace ChessFight.PawnRush
             }
 
             // At the boarding opening: some queen stands still there at every whole period (couple 0 at clock 0).
-            if (Mathf.Abs(p.x - BanquetWaltz.BoardX) < 5f && p.z > daisZ - 1.5f && p.z < daisZ + 5f && p.y > daisY - .6f && p.y < daisY + 3f)
+            if (Boarding(p))
                 Say(Wait(clock, 0.0, period), "지금! 여왕 어깨로 건너가 금 옷깃 잡기 (우클릭)", "다음 여왕이 멈출 때까지 {0}초");
+        }
+
+        // R1059: the waltz eased from `from`. On a queen: to the moment her gate is down at the rostrum; at the boarding
+        // opening: to the moment the next one's is down there.
+        void Eased(Vector3 p, double clock, double from)
+        {
+            if (Riding(p))
+            {
+                WaltzCouple mine = null;
+                float best = BanquetWaltz.ShoulderR + .4f;
+                foreach (var c in couples)
+                {
+                    if (c == null) continue;
+                    float d = Vector2.Distance(c.Queen(clock), new Vector2(p.x, p.z));
+                    if (d < best)
+                    {
+                        best = d;
+                        mine = c;
+                    }
+                }
+                if (mine != null)
+                {
+                    double at = Down(clock, from, 1), cycle = 2.0 * BanquetWaltz.Period;
+                    for (int k = 0; k < BanquetWaltz.Couples && BanquetWaltz.CoupleAt(mine.Dance(at), 1) != mine.Couple; k++) at += cycle;
+                    Say(at <= clock ? -1f : (float)(at - clock), "지금! 금 발판을 건너 단상으로 내리기", "단상 앞에 멈출 때까지 {0}초 · 난간 안에서 기다리기");
+                    return;
+                }
+            }
+            if (Boarding(p))
+            {
+                double at = Down(clock, from, 0);
+                Say(at <= clock ? -1f : (float)(at - clock), "지금! 금 발판을 건너 여왕 어깨로", "다음 여왕이 멈출 때까지 {0}초");
+            }
+        }
+
+        // When the gate at `stop` is next fully down - the start of the stand under way, if one is.
+        static double Down(double clock, double from, int stop)
+        {
+            double period = BanquetWaltz.Period, alight = BanquetWaltz.AlightAt;
+            double wait = BE.WaltzWait(clock, from, period, alight, stop);
+            if (wait > 0.0) return clock + wait;
+            double before = clock - BE.WaltzHold(period) - .001;
+            if (before < from) before = from;
+            return before + BE.WaltzWait(before, from, period, alight, stop);
         }
 
         // Seconds until the next stop at `at` (mod `every`), or a negative number while the lamps are lit.

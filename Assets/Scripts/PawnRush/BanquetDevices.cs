@@ -293,12 +293,22 @@ namespace ChessFight.PawnRush
     // A lamp lit by the clock (R817): in a window of every `period` seconds, `from` .. `to` seconds round `at`. The
     // boarding place on the dais lights it when a queen is about to stand still in front of it, the stage's alighting
     // place when one is about to stop there. Only looks.
+    // R1059 (the hall's easy way): once the waltz eases to its stands it is lit when they say (Follow), still on the clock.
     public sealed class ClockLamp : MonoBehaviour
     {
         [SerializeField] float period = 4.775f, at, from = -1f, to = .5f;
         [SerializeField] Material lit, unlit;
 
         Renderer[] lamps = new Renderer[0];
+        Func<double, bool> follow;
+        double followFrom = double.PositiveInfinity;
+
+        // From `from` on (the clock's time) lit when `litAt` says so, instead of in the window.
+        public void Follow(double from, Func<double, bool> litAt)
+        {
+            followFrom = from;
+            follow = litAt;
+        }
 
         public void Configure(float periodSeconds, float atSeconds, float fromSeconds, float toSeconds, Material litMaterial, Material unlitMaterial)
         {
@@ -312,6 +322,7 @@ namespace ChessFight.PawnRush
 
         public bool Lit(double time)
         {
+            if (follow != null && time >= followFrom) return follow(time);
             double u = (time - at) % period;
             if (u < 0.0) u += period;
             if (u > period * .5) u -= period;   // -period/2 .. period/2 round the moment

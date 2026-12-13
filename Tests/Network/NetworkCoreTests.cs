@@ -5,6 +5,7 @@ using ChessFight.Network;
 using R = ChessFight.Network.RoyalVaultRules;
 using CY = ChessFight.Network.CarriageYardEasyRules;
 using SH = ChessFight.Network.StairHallEasyRules;
+using BE = ChessFight.Network.BanquetEasyRules;
 
 public static class NetworkCoreTests
 {
@@ -1687,6 +1688,291 @@ public static class NetworkCoreTests
                 Check(holes == 0, holes + " of " + points + " points open, the first at " + firstHole);
                 Check(twice == 0, twice + " of " + points + " points under two pieces, the first at " + firstTwice);
                 Check(SH.GlassSpreadAt + SH.GlassSpreadSeconds <= 1.3 + 1e-6, "whole in 1.3 s");
+            });
+            // R1059 (the user's pick of R1055, 12-12 "이대로 짓기"): the grand banquet hall's easy way where its obstacle stopping
+            // is not enough (BanquetEasyRules; Docs/PawnRush/PAWN_RUSH_RELIEF_WAYS.md) - each carrier keeps going and carries gently,
+            // switching on every PC at a seam of the shared clock.
+            Test("Grand Banquet Hall easy way (R1059): the waiters walk a gap and stand - every PC switches at a seam where each is a gap short of a stand at the parade's pace (no jump, no jolt: 2.2 m/s on), then they stand 2.8 s of every 6.6 s at 0.25 / 7.5 (the counter) / 14.75 / 22 (the table) m along the lane, never over 3.1 m/s or 3 m/s2; at the counter a tray stands at least every 3.8 s; the one at the table lifts its tray 2 m to the table's height for the whole stand, gently, and has it down before the pantry's door; two PCs a seam apart see the same parade once the later one's first walk is done", () => {
+                double gap = BE.WaiterGap, lane = BE.WaiterLane, cycle = BE.WaiterCycle;
+                Check(Math.Abs(cycle - 2.0 * 7.25 / 2.2) < 1e-9 && BE.WaiterWalk < cycle - 2.5, "6.6 s, standing 2.8 s of it");
+                var reliefs = new[] { 3.1, 47.77, 1800.004, 1.7e9 + 12.345, 1.7e9 + 401.9, 1765432109.876 };
+                foreach (double relief in reliefs)
+                {
+                    double from = BE.WaiterFrom(relief);
+                    Check(from >= relief && from - relief < cycle + 1e-6, "a seam within a cycle of the relief at " + relief + ": " + from);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        double offset = k * gap, lift;
+                        // at the seam: a gap short of a stand, going 2.2 m/s on either side
+                        double at = BE.WaiterWalked(from, from, offset, out lift);
+                        Check(Math.Abs(BE.WaiterWalked(from - 1e-3, from, offset, out lift) - (at - 2.2e-3)) < 1e-5 &&
+                              Math.Abs(BE.WaiterWalked(from + 1e-3, from, offset, out lift) - (at + 2.2e-3)) < 1e-5, "waiter " + k + " goes on at 2.2 m/s at the seam");
+                        double along = at % lane;
+                        Check(Math.Abs((along - BE.WaiterStand) % gap) < 1e-4 || Math.Abs((along - BE.WaiterStand) % gap - gap) < 1e-4, "waiter " + k + " a gap short of a stand: " + along);
+                        // sample three cycles: speeds, accelerations, stands, the tray
+                        double dt = .005, last = at, lastV = 2.2, fastest = 0.0, hardest = 0.0, liftLast = 0.0, liftV = 0.0, liftHardest = 0.0;
+                        int stands = 0;
+                        for (double t = from + dt; t < from + 3.0 * cycle; t += dt)
+                        {
+                            double w = BE.WaiterWalked(t, from, offset, out lift), v = (w - last) / dt, a = (v - lastV) / dt;
+                            fastest = Math.Max(fastest, v);
+                            if (t > from + 2.0 * dt) hardest = Math.Max(hardest, Math.Abs(a));
+                            double lv = (lift - liftLast) / dt;
+                            if (t > from + 2.0 * dt) liftHardest = Math.Max(liftHardest, Math.Abs((lv - liftV) / dt));
+                            Check(v >= -1e-6, "never walks back");
+                            double u = (t - from) % cycle;
+                            if (u > BE.WaiterWalk + .01 && u < cycle - .01)
+                            {
+                                Check(Math.Abs(v) < 1e-6, "stands still out the cycle");
+                                double place = w % lane;
+                                bool known = false;
+                                foreach (double s in new[] { .25, 7.5, 14.75, 22.0 }) known |= Math.Abs(place - s) < 1e-4;
+                                Check(known, "stands at a stand: " + place);
+                                if (Math.Abs(place - BE.TableStand) < 1e-4) Check(Math.Abs(lift - BE.TrayLift) < 1e-9, "the tray up at the table for the whole stand");
+                                else Check(lift == 0.0, "the tray down elsewhere");
+                                if (u < BE.WaiterWalk + .02) stands++;
+                            }
+                            // up only beside the table, down before the pantry's door (its rim 1.5 m on from the tray's middle, z 0.5 + along)
+                            double p = w % lane;
+                            if (lift > 1e-6) Check(.5 + p + 1.5 < 26.0 && .5 + p > 18.0, "a lifted tray only beside the table and clear of the pantry's door: along " + p);
+                            last = w; lastV = v; liftLast = lift; liftV = lv;
+                        }
+                        Check(fastest < 3.1 && hardest < 3.0, "gentle: " + fastest + " m/s, " + hardest + " m/s2");
+                        Check(liftHardest < 6.5, "the tray lifts well under gravity: " + liftHardest + " m/s2");
+                        Check(stands >= 2, "stood each cycle");
+                    }
+                    // at the counter (7.5) some tray stands at least every 3.8 s (the walk)
+                    double gapAt = 0.0, longest = 0.0;
+                    for (double t = from + cycle; t < from + 4.0 * cycle; t += .01)
+                    {
+                        bool there = false;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            double w = BE.WaiterWalked(t, from, k * gap, out _);
+                            double w2 = BE.WaiterWalked(t + .001, from, k * gap, out _);
+                            there |= Math.Abs(w % lane - BE.CounterStand) < 1e-4 && Math.Abs(w2 - w) < 1e-9;
+                        }
+                        gapAt = there ? 0.0 : gapAt + .01;
+                        longest = Math.Max(longest, gapAt);
+                    }
+                    Check(longest <= BE.WaiterWalk + .05, "the counter waits at most " + longest + " s");
+                }
+                // Two PCs either side of a seam: after both have switched, the same four places.
+                double seam = BE.WaiterFrom(1.7e9 + 50.0), r1 = seam - .1, r2 = seam + .1;
+                double f1 = BE.WaiterFrom(r1), f2 = BE.WaiterFrom(r2);
+                Check(f2 - f1 > cycle - 1e-6, "they switch a seam apart");
+                // (till the later one's first walk ends its waiters ease in from the parade's pace while the other's walk from a stand)
+                for (double t = f2 + BE.WaiterWalk + .01; t < f2 + 3.0 * cycle; t += .37)
+                {
+                    var a = new List<double>();
+                    var b = new List<double>();
+                    for (int k = 0; k < 4; k++)
+                    {
+                        a.Add(BE.WaiterWalked(t, f1, k * gap, out _) % lane);
+                        b.Add(BE.WaiterWalked(t, f2, k * gap, out _) % lane);
+                    }
+                    a.Sort();
+                    b.Sort();
+                    for (int k = 0; k < 4; k++) Check(Math.Abs(a[k] - b[k]) < 1e-4 || Math.Abs(Math.Abs(a[k] - b[k]) - lane) < 1e-4, "the same parade at " + t);
+                }
+            });
+            Test("Grand Banquet Hall easy way (R1059): the cloche lifts stand open 6 s at the table and 6 s at the dais (18.8 s a cycle, the two half a cycle apart); each switches where both cycles stand open at the same level - never mid-ride, within 40 s of the relief, on the shared clock too; the plain cycle is ClocheLift's as before", () => {
+                const double rise = 10.4 - 4.52, open = 2.0;
+                Check(Math.Abs(BE.LiftPeriod(BE.LiftBoard, BE.LiftTop) - 12.4) < 1e-9 && Math.Abs(BE.LiftPeriod(BE.EasyLiftBoard, BE.EasyLiftTop) - 18.8) < 1e-9, "12.4 s, 18.8 s");
+                double p, c;
+                BE.LiftHeights(1.0, 3.0, 2.6, rise, open, out p, out c);
+                Check(p == 0.0 && c == open, "boarding: down and open");
+                BE.LiftHeights(3.6 + 1.1, 3.0, 2.6, rise, open, out p, out c);
+                Check(Math.Abs(p - rise * .5) < 1e-9 && c == 0.0, "halfway up, shut");
+                BE.LiftHeights(7.0, 3.0, 2.6, rise, open, out p, out c);
+                Check(p == rise && c == open, "at the dais, open");
+                BE.LiftHeights(12.4 - .3, 3.0, 2.6, rise, open, out p, out c);
+                Check(p == 0.0 && Math.Abs(c - open * .5) < 1e-9, "lifting off at the table");
+                double worst = 0.0;
+                foreach (double basis in new[] { 0.0, 1.7e9 + .123 })
+                    for (int side = 0; side < 2; side++)
+                    {
+                        double delay = side * 6.2, easyDelay = side * 9.4;
+                        for (double relief = basis + 3.0; relief < basis + 3.0 + 12.4 * 18.8 / 2.0; relief += .37)
+                        {
+                            double from = BE.LiftFrom(relief, delay, easyDelay);
+                            worst = Math.Max(worst, from - relief);
+                            Check(from >= relief - 1e-9 && from - relief < 40.0, "a seam within 40 s of " + relief + ": " + (from - relief));
+                            double p1, c1, p2, c2, p3, c3, p4, c4;
+                            BE.LiftHeights(from - delay, 3.0, 2.6, rise, open, out p1, out c1);
+                            BE.LiftHeights(from - easyDelay, 6.0, 6.0, rise, open, out p2, out c2);
+                            BE.LiftHeights(from - delay - .01, 3.0, 2.6, rise, open, out p3, out c3);
+                            BE.LiftHeights(from - easyDelay + .01, 6.0, 6.0, rise, open, out p4, out c4);
+                            Check(Math.Abs(p1 - p2) < 1e-6 && Math.Abs(c1 - open) < 1e-6 && Math.Abs(c2 - open) < 1e-6 && (Math.Abs(p1) < 1e-6 || Math.Abs(p1 - rise) < 1e-6), "both stand open at one level at the seam");
+                            // (a window may begin at the seam: the cloche coming to rest there, at no speed)
+                            Check((relief > from - .01 || (Math.Abs(p3 - p1) < 5e-3 && Math.Abs(c3 - c1) < 5e-3)) && Math.Abs(p4 - p2) < 5e-3 && Math.Abs(c4 - c2) < 5e-3, "standing either side of it");
+                        }
+                    }
+                Console.WriteLine("      the longest wait for a lift's seam " + worst.ToString("0.0") + " s");
+            });
+            Test("Grand Banquet Hall easy way (R1059): the waltz stands at its stops - on the shared clock (1.7e9 s) as at 0, every PC switches where the dance is at full pace 0.4 s of dance before a queen reaches the boarding place; then a dance period takes two of the clock: the floor eases 0.8 s to a stand, stands 2.6 s at the boarding stop and again at the rostrum's (Lap-true: the couples' own stops), eases away; the couple that boards is the one that alights; the gates are down the whole stand and up away from the stops; two PCs a seam apart see the same floor", () => {
+                float pair = 1.9f * (10.4f / 7.4f), stop = 2f * (float)Math.PI * pair, lapF = 7 * stop / 2.5f;
+                double lap = lapF, P = lap / 7.0, A = (float)(.75f * stop / 2.5f), E = BE.WaltzEase, H = BE.WaltzHold(P);
+                Check(Math.Abs(P - 6.711) < .01 && H > 2.5 && H < 2.6, "a stop every 6.7 s; it stands " + H + " s");
+                foreach (double relief in new[] { 2.0, 333.3, 1.7e9 + 7.7, 1765432109.876, 1799999999.5 })
+                {
+                    double from = BE.WaltzFrom(relief, P);
+                    Check(from >= relief && from - relief < 2.0 * P + 1e-6, "a seam within two periods");
+                    Check(Math.Abs(BE.WaltzDance(from, from, P, A) - from) < 1e-6, "the clock's own dance at the seam");
+                    double r0 = (BE.WaltzDance(from + .02, from, P, A) - BE.WaltzDance(from + .01, from, P, A)) / .01;
+                    Check(Math.Abs(r0 - 1.0) < 3e-3, "at full pace there: " + r0);
+                    // a queen reaches the boarding place WaltzEase / 2 of dance on: the lap's own stop
+                    double reach = (from + .5 * E) % lap;
+                    double nearStop = Math.Abs(reach / P - Math.Round(reach / P)) * P;
+                    Check(nearStop < 1e-4, "the seam is Lap-true: " + nearStop);
+                    for (int n = 0; n < 9; n++)
+                    {
+                        double c0 = from + n * 2.0 * P;
+                        Check(Math.Abs(BE.WaltzDance(c0 + 2.0 * P, from, P, A) - BE.WaltzDance(c0, from, P, A) - P) < 1e-6, "a period of dance every two of the clock");
+                        double dais = BE.WaltzDance(c0 + E + .5 * H, from, P, A), rostrum = BE.WaltzDance(c0 + E + H + E + (A - E) + E + .5 * H, from, P, A);
+                        double d1 = dais % lap, d2 = (rostrum - A) % lap;
+                        Check(Math.Abs(d1 / P - Math.Round(d1 / P)) * P < 1e-4 && Math.Abs(d2 / P - Math.Round(d2 / P)) * P < 1e-4, "it stands on the couples' stops (" + d1 + ", " + d2 + ")");
+                        Check(Math.Abs(BE.WaltzDance(c0 + E + .01, from, P, A) - BE.WaltzDance(c0 + E + H - .01, from, P, A)) < 1e-9, "standing the whole hold");
+                        Check(BE.WaltzCoupleAt(dais, P, 0.0, 7) == BE.WaltzCoupleAt(rostrum, P, A, 7), "the couple that boards alights");
+                        int s;
+                        Check(BE.WaltzGate(c0 + E + .01, from, P, A, out s) == 1.0 && s == 0 && BE.WaltzGate(c0 + E + H - .01, from, P, A, out s) == 1.0, "the gate down at the boarding stop");
+                        Check(BE.WaltzGate(c0 + E + H + E + (A - E) + E + 1.0, from, P, A, out s) == 1.0 && s == 1, "and at the rostrum");
+                        Check(BE.WaltzGate(c0 + E + H + E, from, P, A, out s) == 0.0 && BE.WaltzGate(c0 + .1, from, P, A, out s) == 0.0, "up while it dances");
+                        Check(BE.WaltzWait(c0 + E + 1.0, from, P, A, 0) == 0.0 && Math.Abs(BE.WaltzWait(c0 + .1, from, P, A, 0) - (E - .1)) < 1e-6, "the boarding wait");
+                    }
+                    // never faster than the dance, never back
+                    double last = BE.WaltzDance(from, from, P, A), most = 0.0;
+                    for (double t = from + .002; t < from + 4.0 * P; t += .002)
+                    {
+                        double d = BE.WaltzDance(t, from, P, A), rate = (d - last) / .002;
+                        Check(rate > -1e-6 && rate < 1.0 + 1e-3, "a rate of " + rate);
+                        most = Math.Max(most, rate);
+                        last = d;
+                    }
+                }
+                // two PCs a seam apart: the same floor (each couple's dance a whole number of stops off the other's)
+                double seam = BE.WaltzFrom(1.7e9 + 100.0, P), f1 = BE.WaltzFrom(seam - .05, P), f2 = BE.WaltzFrom(seam + .05, P);
+                Check(f2 - f1 > 2.0 * P - 1e-6, "a seam apart");
+                for (double t = f2 + .1; t < f2 + 4.0 * P; t += .29)
+                {
+                    double d = BE.WaltzDance(t, f1, P, A) - BE.WaltzDance(t, f2, P, A);
+                    Check(Math.Abs(d / P - Math.Round(d / P)) * P < 1e-5, "the same floor at " + t);
+                }
+            });
+            Test("Grand Banquet Hall easy way (R1059): every chandelier stops 2.5 s at each end of its swing (a 10 s cycle, swinging as before between) - each switches at an end of its plain swing inside the held swing's like stop, no jolt, within 10 s, every rope at the same moment; a rope and the next rank's (or the other line's) stand at their facing ends over the candle beam at the same time", () => {
+                const double period = 5.0;
+                foreach (double relief in new[] { 1.0, 17.3, 1.7e9 + 3.21, 1765432109.876 })
+                {
+                    double first = double.NaN;
+                    foreach (double phase in new[] { 0.0, 2.5 })
+                    {
+                        double held = BE.HeldPhase(phase, period), from = BE.HoldFrom(relief, period, phase, held), rate;
+                        Check(Math.Abs(held - phase * 2.0) < 1e-9, "half a held cycle apart");
+                        Check(from >= relief - 1e-9 && from - relief <= 10.0, "within 10 s");
+                        double plain = Math.Sin(2.0 * Math.PI * (from + phase) / period);
+                        double h = BE.HeldSwing(from, period, held, out rate);
+                        Check(Math.Abs(Math.Abs(plain) - 1.0) < 1e-6 && Math.Abs(h - plain) < 1e-6 && Math.Abs(rate) < 1e-3, "at an end in both");
+                        double h2 = BE.HeldSwing(from + .05, period, held, out rate);
+                        Check(h2 == h && rate == 0.0, "and held there on");
+                        if (double.IsNaN(first)) first = from; else Check(Math.Abs(from - first) < 1e-6, "every rope at the same moment");
+                    }
+                }
+                double most = 0.0;
+                for (double t = 0.0; t < 20.0; t += .01)
+                {
+                    double ra, rb, a = BE.HeldSwing(t, period, 0.0, out ra), b = BE.HeldSwing(t, period, 5.0, out rb);
+                    most = Math.Max(most, Math.Abs(ra));
+                    if (a == 1.0) Check(b == -1.0, "the next rope at its near end while this one is at its far end (" + t + ")");
+                    if (a == -1.0) Check(b == 1.0, "and the other way");
+                }
+                Check(Math.Abs(most - 2.0 * Math.PI / period) < 1e-3, "swinging as fast as before");
+            });
+            Test("Grand Banquet Hall easy way (R1059): the fountain's wafer way - a ramp up the bowl's north side, three wafer spirals round the tiers (each on the top of the one under it, 4 cm off its wall) and a sugar spiral to the loft's height, a level landing onto the loft: never steeper than 13 degrees, no step over 6 cm a quarter metre, every point of the walk on a piece, 2.2 m over every piece's top, clear of the loft's face and the ladder till it lands, about 63 m", () => {
+                var way = BE.FountainWay();
+                double total = 0.0;
+                foreach (var p in way)
+                {
+                    Check(p.Slope <= 13.0 + 1e-6, "piece " + p.Index + " (leg " + p.Leg + ") " + p.Slope.ToString("0.0") + " degrees");
+                    total += p.Run;
+                    if (p.Leg >= 0 && p.Leg < 4 && p.Inner > 0.0)
+                    {
+                        // its inner edge, the chord's nearest to the axis
+                        double mx = .5 * (p.X0 + p.X1) - BE.FountainX, mz = .5 * (p.Z0 + p.Z1) - BE.FountainZ, r = Math.Sqrt(mx * mx + mz * mz);
+                        Check(r - .5 * p.Wide >= p.Inner + .02, "piece " + p.Index + " clear of its tier: " + (r - .5 * p.Wide - p.Inner));
+                    }
+                }
+                Check(way[0].Y0 == BE.BuffetY && way[way.Count - 1].Y1 == BE.LoftY && way[way.Count - 1].Z1 <= BE.LoftFaceZ0, "from the buffet's floor to the loft's");
+                // top of the pieces at (x, z): the highest under y + 0.3 and the lowest over it
+                bool OnPiece(BE.Piece p, double x, double z, out double top)
+                {
+                    double ax = p.X1 - p.X0, az = p.Z1 - p.Z0, run2 = ax * ax + az * az;
+                    double t = ((x - p.X0) * ax + (z - p.Z0) * az) / run2;
+                    double across = Math.Abs((x - p.X0) * az - (z - p.Z0) * ax) / Math.Sqrt(run2);
+                    top = p.Y0 + (p.Y1 - p.Y0) * Math.Max(0.0, Math.Min(1.0, t));
+                    return t >= -1e-6 && t <= 1.0 + 1e-6 && across <= .5 * p.Wide + 1e-6;
+                }
+                // the tiers' tops and the bowl's (stood on where the walk steps across)
+                double Ground(double x, double z, double y)
+                {
+                    double best = double.NaN, r = Math.Sqrt((x - BE.FountainX) * (x - BE.FountainX) + (z - BE.FountainZ) * (z - BE.FountainZ));
+                    if (r <= BE.BowlR && Math.Abs(BE.BowlTop - y) < .3) best = BE.BowlTop;
+                    // (the 4 cm between a wafer and the tier it runs round is stepped over)
+                    for (int k = 0; k < 3; k++) if (r <= BE.TierR[k] + .05 && Math.Abs(BE.TierTop[k] - y) < .3) best = BE.TierTop[k];
+                    if (z <= BE.LoftFaceZ1 && Math.Abs(BE.LoftY - y) < .3) best = BE.LoftY;
+                    if (Math.Abs(BE.BuffetY - y) < .3) best = double.IsNaN(best) ? BE.BuffetY : best;
+                    foreach (var p in way)
+                        if (OnPiece(p, x, z, out double top) && Math.Abs(top - y) < .3 && (double.IsNaN(best) || Math.Abs(top - y) < Math.Abs(best - y))) best = top;
+                    return best;
+                }
+                var walk = BE.FountainWalk();
+                double walked = 0.0;
+                for (int i = 1; i < walk.Count; i++)
+                    walked += Math.Sqrt(Math.Pow(walk[i][0] - walk[i - 1][0], 2) + Math.Pow(walk[i][1] - walk[i - 1][1], 2) + Math.Pow(walk[i][2] - walk[i - 1][2], 2));
+                Check(walked > 58.0 && walked < 70.0, "about 63 m: " + walked);
+                Console.WriteLine("      the wafer way walked " + walked.ToString("0.0") + " m, " + way.Count + " pieces");
+                double lastY = double.NaN, highest = 0.0;
+                int off = 0;
+                string firstOff = "";
+                foreach (var w in walk)
+                {
+                    double g = Ground(w[0], w[2], w[1]);
+                    if (double.IsNaN(g) || Math.Abs(g - w[1]) > .05)
+                    {
+                        if (off++ == 0) firstOff = ", the first (" + w[0].ToString("0.00") + ", " + w[1].ToString("0.00") + ", " + w[2].ToString("0.00") + ") over " + g.ToString("0.00");
+                        continue;
+                    }
+                    if (!double.IsNaN(lastY)) highest = Math.Max(highest, g - lastY);
+                    lastY = g;
+                }
+                Check(off == 0, off + " of " + walk.Count + " walked points over nothing" + firstOff);
+                Check(highest <= .06, "the highest step " + highest);
+                // headroom: over each piece's top, nothing of another piece lower than 2.2 m (but the pieces beside it on its leg)
+                int tight = 0;
+                string first = "";
+                foreach (var p in way)
+                    for (int i = 0; i <= 4; i++)
+                        for (int j = -1; j <= 1; j++)
+                        {
+                            double t = i / 4.0, ax = p.X1 - p.X0, az = p.Z1 - p.Z0, run = Math.Sqrt(ax * ax + az * az);
+                            double x = p.X0 + ax * t + j * .45 * p.Wide * az / run, z = p.Z0 + az * t - j * .45 * p.Wide * ax / run, y = p.Y0 + (p.Y1 - p.Y0) * t;
+                            foreach (var q in way)
+                            {
+                                if (q.Index == p.Index || !OnPiece(q, x, z, out double top)) continue;
+                                double under = top - BE.PieceThick - y;
+                                if (under > .3 && under < 2.2) { tight++; if (first == "") first = p.Index + " under " + q.Index + ": " + under.ToString("0.00"); }
+                            }
+                        }
+                Check(tight == 0, tight + " points with less than 2.2 m over them, the first " + first);
+                // the loft's face and its ladder: nothing of the way in them below the loft's floor (the landing lies on the face)
+                foreach (var p in way)
+                    for (int i = 0; i <= 8; i++)
+                        for (int j = -1; j <= 1; j++)
+                        {
+                            double t = i / 8.0, ax = p.X1 - p.X0, az = p.Z1 - p.Z0, run = Math.Sqrt(ax * ax + az * az);
+                            double x = p.X0 + ax * t + j * .5 * p.Wide * az / run, z = p.Z0 + az * t - j * .5 * p.Wide * ax / run, y = p.Y0 + (p.Y1 - p.Y0) * t;
+                            Check(!(z < BE.LoftFaceZ1 && y > BE.LoftFaceY0 - .05 && y < BE.LoftY - .02), "piece " + p.Index + " into the loft's face at " + x.ToString("0.00") + ", " + z.ToString("0.00") + " (" + y.ToString("0.00") + ")");
+                            Check(!(x > BE.LadderX0 && x < BE.LadderX1 && z > BE.LoftFaceZ1 && z < BE.LadderZ1 && y > BE.LadderY0 - 2.2 && y < BE.LoftY + .02), "piece " + p.Index + " at the ladder");
+                        }
             });
             Test("Royal vault layout (R929): one way, no forks - P0..P26 from the entry up the vault's middle to the exit (0, 9.6, 207.4), about 217 m and never back along z, every leg named by its own beat and the beats in order; the flat legs never more than 1.5 m off a floor but the scales' spine; the climb and the drop the only steep legs and purely vertical; tiers 0 / 4 / 9.6 / 7.6 / 9.6 (R929: the roof the climb face's top) in a hall x -13..13 and the ramp a walking slope; the thirteen beats A..M with spec v6's keys and labels tile the way in order; CP0..CP7 on their floors and in their beats, their numbers rising along the way, CP1's box inside the rest pair; every route point, floor and the whole climb face inside a beat; the floors end to end from the forecourt to the exit and the kill volumes under them", () => {
                 double[] x = R.RouteX, y = R.RouteY, z = R.RouteZ;

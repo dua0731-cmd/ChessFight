@@ -380,7 +380,8 @@ namespace ChessFight.PawnRush
                 var p = l.platter;
                 if (p == null || !p.isActiveAndEnabled) continue;
                 p.Heights(to, out float platter, out _);
-                if (live)
+                // (R1059: not across the moment it switches to the relief's cycle - its seconds into the cycle jump there)
+                if (live && !p.Switched(from, to))
                 {
                     float a = p.CycleAt(from), b = p.CycleAt(to);
                     var at = p.transform.position + Vector3.up * 1.2f;
@@ -417,15 +418,18 @@ namespace ChessFight.PawnRush
 
         // A tinkle at each end of a rope's swing, where it turns back (its angle stops growing). Neighbours swing half a
         // period apart and meet at those ends, so the tinkle is when to change ropes. The long ropes ring lower.
+        // R1059: a rope held at its ends (the relief) rings as it comes to stand there, not as it sets off again.
         void Chandeliers(double now)
         {
             foreach (var s in swings)
             {
                 if (s.rope == null || !s.rope.isActiveAndEnabled) continue;
                 float angle = s.rope.Angle(now), rate = angle - s.last;
-                if (s.rate != 0f && Mathf.Sign(rate) != Mathf.Sign(s.rate) && Mathf.Abs(rate) > 0f)
+                bool turned = s.rate != 0f && rate != 0f && Mathf.Sign(rate) != Mathf.Sign(s.rate);
+                bool stood = s.rope.Held && s.rate != 0f && rate == 0f && Mathf.Abs(angle) > 1e-3f;
+                if (turned || stood)
                     Play("BhChandelierSwing", s.rope.Point(s.rope.Length, now), 3f, 16f, s.rope.Length > 7f ? .85f : 1f);
-                if (rate != 0f) s.rate = rate;
+                if (rate != 0f || stood) s.rate = rate;
                 s.last = angle;
             }
         }

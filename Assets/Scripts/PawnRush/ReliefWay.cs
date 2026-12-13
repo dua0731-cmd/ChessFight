@@ -49,7 +49,8 @@ namespace ChessFight.PawnRush
     // counter onto the long table, one up along the table to the east cloche lift (parked at the dais, its cloche
     // lifted off: the platter is the gangway's last step), and the king's stair from the dais's gallery up to the
     // front of the king's balcony (GrandBanquetHallBuilder.Relief.cs has the lines and what the hall's devices do).
-    // For it a stretch may be railed on one side only and shut at its far end.
+    // For it a stretch may be railed on one side only and shut at its far end. (R1059: the hall has no deck any more -
+    // its own carriers carry gently, GrandBanquetHallBuilder.Relief.cs.)
     public static partial class ReliefWay
     {
         public const string Garden = "Early_1-1_RoyalWaterGarden", Yard = "Early_1-2_RoyalCarriageYard", Hall = "Mid_2-1_GrandStairHall",
@@ -123,7 +124,12 @@ namespace ChessFight.PawnRush
                     // stone path, the jump pad and two gold pads throwing pad to pad, the glass spread into one floor.
                     return new Stretch[0];
                 case BanquetHall:
-                    return GrandBanquetHallBuilder.EasyWay();
+                    // R1059: no deck any more - the counter's and the table's gangways, the king's stair and its landing,
+                    // the buffet's gangway, the stage stair, the loft stile and the lamplighters' walk gave way to the hall's
+                    // own (GrandBanquetHallBuilder.Relief.cs): the waiters stand and lift their trays, the lifts stand open
+                    // longer, the waltz stands at its stops with gates down, wafers and sugar wind up the fountain to the loft,
+                    // the chandeliers stop at the ends of their swings.
+                    return new Stretch[0];
                 default:
                     return new Stretch[0];
             }

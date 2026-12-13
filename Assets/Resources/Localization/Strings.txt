@@ -1510,6 +1510,9 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 다음 여왕이 멈출 때까지 {0}초	Next queen stops in {0} s	下一位女王 {0} 秒后停下	Следующая королева остановится через {0} с
 지금! 옷깃을 놓고 단상으로 걸어 내리기	Now! Let go of the collar and walk off onto the rostrum	现在！松开衣领，走上平台	Сейчас! Отпусти воротник и сойди на помост
 단상 앞에 멈출 때까지 {0}초 · 옷깃을 잡고 기다리기	Stops at the rostrum in {0} s · hold on to her collar	{0} 秒后停在平台前 · 抓住衣领等候	Остановится у помоста через {0} с · держись за воротник
+지금! 금 발판을 건너 여왕 어깨로	Now! Cross the gold step onto the queen's shoulders	现在！走过金色踏板，到女王肩上	Сейчас! По золотому мостику - на плечи королевы
+지금! 금 발판을 건너 단상으로 내리기	Now! Cross the gold step down onto the rostrum	现在！走过金色踏板，下到平台上	Сейчас! По золотому мостику - на помост
+단상 앞에 멈출 때까지 {0}초 · 난간 안에서 기다리기	Stops at the rostrum in {0} s · wait inside the rail	{0} 秒后停在平台前 · 在栏杆内等候	Остановится у помоста через {0} с · жди за перилами
 # --- R1025 Sword Fight, the user's fixed version (LoadingContent.cs tips, SwordFightMatch.ReworkHud.cs)
 모아 베기	Charged Slash	蓄力斩	Заряженный удар
 클릭을 꾹 누르고 있으면 칼에 힘을 모아요. 놓으면 더 세게 베어 멀리 날려요.	Hold the click to charge your sword. Let go for a harder slash that sends them flying.	按住左键为剑蓄力，松开即可斩出更强的一击，把对手打飞。	Удерживайте кнопку, чтобы зарядить меч. Отпустите - удар будет сильнее и отбросит дальше.

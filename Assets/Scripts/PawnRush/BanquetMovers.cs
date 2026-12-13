@@ -1,5 +1,6 @@
 using System;
 using ChessFight.Gameplay;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -9,16 +10,28 @@ namespace ChessFight.PawnRush
     // on one or hangs on it is carried through IMovingSurface (Obstacle). The numbers are in GrandBanquetHallBuilder and
     // Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md; ArtSource/PawnRush/BanquetHall/banquet_layout.py has the same
     // time functions.
+    //
+    // R1059 (the section's relief, the user's pick of R1055 - an easy way where a beat stays hard once its obstacle
+    // stops): the waiters, the cloche lifts and the waltz do not stop but carry gently (Ease, from the shared clock:
+    // BanquetEasyRules has the numbers and the moment each PC switches over, and is tested without Unity).
 
     // 1. A waiter of the parade: walks up the waiters' lane at a steady pace, out of the kitchen and in at the pantry door,
     //    and is back at the kitchen door the moment he is through it (a cut, not a walk back: JumpsBetween). His tray and
     //    the plate stack on it are the things to ride and climb.
+    //    R1059: eased (the relief), he walks a gap and stands, a gap every 6.6 s, on every PC at the same moments - one of
+    //    them stands with his tray level with the counter's edge, one beside the long table with his tray lifted to its
+    //    height (his whole root rises, the tray and the stack and whoever stands on them with it; BanquetWaiterBody keeps
+    //    his body on the floor).
     public sealed class BanquetWaiter : Obstacle
     {
         [SerializeField] float lane = 49f, speed = 2.2f, offset;
+        double easeFrom = double.PositiveInfinity;
 
         public float Lane => lane;
         public float Speed => speed;
+        public bool Eased => !double.IsPositiveInfinity(easeFrom);
+        // The moment this PC's parade switched (or will switch) to walking and standing.
+        public double EasedFrom => easeFrom;
 
         // Call on an INACTIVE object placed where it is at clock 0 - `offset` metres along the lane from its start - before
         // Awake evaluates the first pose.
@@ -29,19 +42,49 @@ namespace ChessFight.PawnRush
             offset = offsetMetres;
         }
 
+        // R1059: the relief. From the parade's first seam after `relief` (every waiter a gap short of a stand, at full pace)
+        // he walks and stands.
+        public void Ease(double relief)
+        {
+            if (Eased) return;
+            easeFrom = BanquetEasyRules.WaiterFrom(relief, speed, lane / 4.0, BanquetEasyRules.WaiterStand);
+        }
+
+        // Metres he has walked at `time` (not wrapped: `offset` at clock 0) and how high his tray is lifted.
+        public double Walked(double time, out double lift)
+        {
+            if (time < easeFrom)
+            {
+                lift = 0.0;
+                return speed * time + offset;
+            }
+            return BanquetEasyRules.WaiterWalked(time, easeFrom, offset, out lift, speed, lane / 4.0, lane);
+        }
+
         // Metres from the lane's start at `time`.
         public double Along(double time)
         {
-            double d = (speed * time + offset) % lane;
+            double d = Walked(time, out _) % lane;
             return d < 0.0 ? d + lane : d;
         }
 
-        long Lap(double time) => (long)Math.Floor((speed * time + offset) / lane);
+        // How high his tray is lifted at `time` (R1059), and as drawn this frame (his root over where it was built).
+        public float Lift(double time)
+        {
+            Walked(time, out double lift);
+            return (float)lift;
+        }
+
+        public float Raised => Vector3.Dot(transform.position - StartPosition, StartRotation * Vector3.up);
+
+        long Lap(double time) => (long)Math.Floor(Walked(time, out _) / lane);
 
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
         {
+            double along = Walked(time, out double lift) % lane;
+            if (along < 0.0) along += lane;
             rotation = StartRotation;
-            position = StartPosition + StartRotation * new Vector3(0f, 0f, (float)(Along(time) - offset));
+            position = StartPosition + StartRotation * new Vector3(0f, (float)lift, (float)(along - offset));
         }
 
         protected override bool JumpsBetween(double from, double to) => Lap(from) != Lap(to);
@@ -55,55 +98,57 @@ namespace ChessFight.PawnRush
     //    The first grey box's cloche lifted with pawns on its rim, and the stop threw them up (the user: "슈퍼점프") and over
     //    the course; inside the shut cloche nobody can be thrown, and nothing is stood on but the platter. Two parts on one
     //    clock: the platter (the floor that rises) and the cloche (the platter's height plus its own lift).
+    //    R1059: eased (the relief), it stands open 6 s at the table and 6 s at the dais instead of 3 and 2.6, on every PC
+    //    alike once each has switched - where both cycles stand open at the same level, never mid-ride (R960 stopped it at
+    //    the dais for good). Its heights are BanquetEasyRules.LiftHeights' (the plain cycle's too, in double: on the
+    //    shared clock a float period drifts).
     public sealed class ClocheLift : Obstacle
     {
         public enum Part { Platter, Cloche }
 
         [SerializeField] Part part;
         [SerializeField] float rise = 5.9f, open = 2f, delay;
-        [SerializeField] float board = 3f, shut = .6f, up = 2.2f, top = 2.6f;
+        [SerializeField] float board = 3f, top = 2.6f;
+        [SerializeField] float easyDelay;
+        double easeFrom = double.PositiveInfinity;
+
+        const float Shut = (float)BanquetEasyRules.LiftShut, Up = (float)BanquetEasyRules.LiftUp;
 
         public Part Which => part;
         public float Rise => rise;
         public float Open => open;
-        // board -> shut -> up -> open -> top (out) -> shut -> down -> open, back to board.
-        public float Period => board + 3f * shut + 2f * up + top + shut;
+        public bool Eased => !double.IsPositiveInfinity(easeFrom);
+        // The moment this PC's lift switched (or will switch) to the easy cycle.
+        public double EasedFrom => easeFrom;
+
+        bool EasyAt(double time) => time >= easeFrom;
+        double BoardAt(double time) => EasyAt(time) ? BanquetEasyRules.EasyLiftBoard : board;
+        double TopAt(double time) => EasyAt(time) ? BanquetEasyRules.EasyLiftTop : top;
+        double PeriodAt(double time) => BanquetEasyRules.LiftPeriod(BoardAt(time), TopAt(time));
+        double Now => ObstacleClock.Now + phase;
+
+        // board -> shut -> up -> open -> top (out) -> shut -> down -> open, back to board: the cycle running now.
+        public float Period => (float)PeriodAt(Now);
 
         // R844 (the hall's sounds, GrandBanquetHallSound): seconds into this lift's cycle at `time`, and its moments -
         // the cloche starts down over the platter at the table (BoardEnds) and at the dais (TopEnds), touches it
         // (ShutAtTable, ShutAtTop: the platter starts up / down), lifts off at the dais (UpEnds) and at the table (DownEnds).
+        // R1059: in the cycle that runs at that time (the moments: the one that runs now).
         public float CycleAt(double time)
         {
-            double u = (Math.Min(time, hold) - delay) % Period;
-            return (float)(u < 0.0 ? u + Period : u);
+            double period = PeriodAt(time), u = (time - (EasyAt(time) ? easyDelay : delay)) % period;
+            return (float)(u < 0.0 ? u + period : u);
         }
 
-        // R960 (the section's relief, SectionRelief - the hall's easy way goes up along the table to the east lift): the
-        // lift goes on to the dais, lifts its cloche off and stays there - its clock stops at that moment of its cycle,
-        // so its heights, its sounds and the dressed hall's show (all read through Heights and CycleAt) stop with it.
-        // Each PC stops its own when it gives the relief; a platter and its cloche, relieved in the same step, stop
-        // at the same moment.
-        double hold = double.PositiveInfinity;
+        // R1059: true if this PC's lift switched cycles between the two times (a sound would read the change as a turn).
+        public bool Switched(double from, double to) => from < easeFrom && to >= easeFrom;
 
-        public bool Relieved => !double.IsPositiveInfinity(hold);
-        // Standing at the dais with its cloche lifted off, for good.
-        public bool Parked => ObstacleClock.Now + phase >= hold;
-
-        public void Relieve()
-        {
-            if (Relieved) return;
-            double now = ObstacleClock.Now + phase;
-            double wait = board + 2f * shut + up - CycleAt(now);   // the cloche lifted off at the dais
-            if (wait < 0.0) wait += Period;
-            hold = now + wait;
-        }
-
-        public float BoardEnds => board;
-        public float ShutAtTable => board + shut;
-        public float UpEnds => board + shut + up;
-        public float TopEnds => board + 2f * shut + up + top;
-        public float ShutAtTop => TopEnds + shut;
-        public float DownEnds => ShutAtTop + up;
+        public float BoardEnds => (float)BoardAt(Now);
+        public float ShutAtTable => BoardEnds + Shut;
+        public float UpEnds => ShutAtTable + Up;
+        public float TopEnds => UpEnds + Shut + (float)TopAt(Now);
+        public float ShutAtTop => TopEnds + Shut;
+        public float DownEnds => ShutAtTop + Up;
 
         // Call on an INACTIVE object placed where it is with the platter down and the cloche open over it.
         public void Configure(Part which, float riseMetres, float openMetres, float delaySeconds)
@@ -114,33 +159,26 @@ namespace ChessFight.PawnRush
             delay = delaySeconds;
         }
 
+        // R1059: the relief. `easyDelaySeconds` sets the easy cycle on the clock (the two lifts half of it apart); a
+        // platter and its cloche, given the same, switch at the same moment.
+        public void Ease(double relief, float easyDelaySeconds)
+        {
+            if (Eased) return;
+            easyDelay = easyDelaySeconds;
+            easeFrom = BanquetEasyRules.LiftFrom(relief, delay, easyDelay, board, top);
+        }
+
         // The platter's height over the table, and the cloche's over the platter (0 shut, `open` lifted off), at `time`.
+        // A cosine ease: 5.9 m in 2.2 s starts and stops at 6 m/s2, under gravity, so nobody inside leaves the floor.
         public void Heights(double time, out float platter, out float cloche)
         {
-            double period = Period, u = (Math.Min(time, hold) - delay) % period;
+            bool easy = EasyAt(time);
+            double b = BoardAt(time), t = TopAt(time), period = BanquetEasyRules.LiftPeriod(b, t);
+            double u = (time - (easy ? easyDelay : delay)) % period;
             if (u < 0.0) u += period;
-            float t = (float)u;
-            platter = 0f;
-            cloche = open;
-            if (t < board) return;                                                           // open at the table
-            t -= board;
-            if (t < shut) { cloche = open * (1f - Ease(t / shut)); return; }                 // shuts
-            t -= shut;
-            cloche = 0f;
-            // A cosine ease: 5.9 m in 2.2 s starts and stops at 6 m/s2, under gravity, so nobody inside leaves the floor.
-            if (t < up) { platter = rise * Ease(t / up); return; }                           // rises
-            t -= up;
-            platter = rise;
-            if (t < shut) { cloche = open * Ease(t / shut); return; }                        // lifts off at the dais
-            t -= shut;
-            if (t < top) { cloche = open; return; }                                          // out onto the dais
-            t -= top;
-            if (t < shut) { cloche = open * (1f - Ease(t / shut)); return; }                 // shuts
-            t -= shut;
-            if (t < up) { platter = rise * (1f - Ease(t / up)); return; }                    // goes down
-            t -= up;
-            platter = 0f;
-            cloche = open * Ease(Mathf.Min(1f, t / shut));                                   // lifts off at the table
+            BanquetEasyRules.LiftHeights(u, b, t, rise, open, out double p, out double c);
+            platter = (float)p;
+            cloche = (float)c;
         }
 
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
@@ -151,8 +189,6 @@ namespace ChessFight.PawnRush
             float y = part == Part.Platter ? platter : platter + cloche - open;
             position = StartPosition + StartRotation * new Vector3(0f, y, 0f);
         }
-
-        static float Ease(float x) => .5f * (1f - Mathf.Cos(Mathf.PI * Mathf.Clamp01(x)));
     }
 
     // 4. The waltz. The couples go round the dance floor anticlockwise along a rounded rectangle (the line of dance) and
@@ -238,21 +274,53 @@ namespace ChessFight.PawnRush
             Pose(couple, time, out var middle, out float bearing);
             return middle + Pair * new Vector2(Mathf.Cos(bearing), Mathf.Sin(bearing));
         }
+
+        // R1059 (the relief, BanquetEasyRules): a dance period - a queen standing at the boarding place to the next - in
+        // double from the very Lap the poses are reduced by (on the shared clock anything else drifts off the stops).
+        public static double Period => (double)Lap / Couples;
+
+        // The dance's time (what Pose takes) at clock `time`, the waltz eased to its stands from `from`: the clock before.
+        public static double Dance(double time, double from) =>
+            time < from ? time : BanquetEasyRules.WaltzDance(time, from, Period, AlightAt);
+
+        // Which couple's queen stands at the boarding place (stop 0) or the rostrum's (1) at dance time `dance`.
+        public static int CoupleAt(double dance, int stop) =>
+            BanquetEasyRules.WaltzCoupleAt(dance, Period, stop == 0 ? 0.0 : AlightAt, Couples);
     }
 
+    // R1059: eased (the relief), the whole floor eases to a stand whenever a queen stands at the dais's boarding place or
+    //    at the rostrum, and stands 2.6 s while she lets her gold gate down over the gap (BanquetQueenGate) - from a seam
+    //    of the shared clock, so every PC's couples dance the same once each has switched.
     public sealed class WaltzCouple : Obstacle
     {
         [SerializeField] int couple;
+        double easeFrom = double.PositiveInfinity;
 
         public int Couple => couple;
+        public bool Eased => !double.IsPositiveInfinity(easeFrom);
+        // The moment this PC's waltz switched (or will switch) to standing at the stops.
+        public double EasedFrom => easeFrom;
 
         // Call on an INACTIVE object, a child of the section's content, before Awake.
         public void Configure(int index) => couple = index;
 
+        // R1059: the relief - every couple given the same moment works out the same seam.
+        public void Ease(double relief)
+        {
+            if (Eased) return;
+            easeFrom = BanquetEasyRules.WaltzFrom(relief, BanquetWaltz.Period);
+        }
+
+        // The dance's time at clock `time` (BanquetWaltz.Pose's).
+        public double Dance(double time) => BanquetWaltz.Dance(time, easeFrom);
+
+        // Where this couple's queen is (x, z) at clock `time`.
+        public Vector2 Queen(double time) => BanquetWaltz.Queen(couple, Dance(time));
+
         // The queen stands at local +x, the king at -x: a turn of -bearing about y puts local +x on the bearing.
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
         {
-            BanquetWaltz.Pose(couple, time, out var middle, out float bearing);
+            BanquetWaltz.Pose(couple, Dance(time), out var middle, out float bearing);
             var frame = transform.parent;
             var local = new Vector3(middle.x, 0f, middle.y);
             var turn = Quaternion.Euler(0f, -bearing * Mathf.Rad2Deg, 0f);

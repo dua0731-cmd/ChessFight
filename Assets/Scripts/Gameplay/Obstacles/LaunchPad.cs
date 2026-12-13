@@ -98,6 +98,10 @@ namespace ChessFight.Gameplay
             lastCycle = long.MinValue;
         }
 
+        // R1059 (the grand banquet hall's easy way: the small kettledrum throws everyone onto the big one's middle): from
+        // now on every throw aims at the landing spot, wherever on the pad it is thrown from.
+        public void AimEach() => sameThrow = false;
+
         // Where a body standing over `ground` (a point on the pad's surface) is thrown to.
         public Vector3 LandingFor(Vector3 ground)
         {

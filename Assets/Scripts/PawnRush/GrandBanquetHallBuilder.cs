@@ -123,8 +123,8 @@ namespace ChessFight.PawnRush
         public static readonly float BalconyZ0 = LandZ - .8f;
         public const float BalconyY = 16f, BalconyX = 6f;
         public static readonly float TablesZ0 = BalconyZ0 + .9f;
-        // R1027: the china cabinet that fills the gallery's east nook, from here to the gallery's east wall (x 26); the
-        // king's stair's foot (EasyStairFootX) and the relief's respawn (EasyRespawn) are west of it.
+        // R1027: the china cabinet that fills the gallery's east nook, from here to the gallery's east wall (x 26). (R960's
+        // king's stair stood west of it; R1059 took the stair away.)
         public const float CabinetX = 24.5f;
 
         // Pivots along the hall from the loft's edge: the first line from 0.35 m off the loft, the second from 0.3 m off the
