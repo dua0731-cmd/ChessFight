@@ -583,20 +583,10 @@ def r08_hay():
     box('hay stack E', C.WalkX1, C.InX1, f, C.WingTop, C.StackZ0, C.DoorZ0, 'S_hay', c)
     box('hay stack E', C.WalkX1, C.InX1, f, C.WingTop, C.DoorZ1, C.WingZ1 - C.Wall, 'S_hay', c)
     box('hay stack N', C.WalkX0, C.WalkX1, f, C.WingTop, C.DoorZ1, C.WingZ1 - C.Wall, 'S_hay', c)
-    bale_face(C.WalkX0, -1, C.StackZ0, C.WingZ1 - C.Wall, C.LoftY, C.StackCutY, c)
-    bale_face(C.WalkX1, 1, C.StackZ0, C.DoorZ0, C.LoftY, C.WingTop, c)
-    bale_face(C.WalkX1, 1, C.DoorZ1, C.WingZ1 - C.Wall, C.LoftY, C.WingTop, c)
-    bale_face(C.WestX1, -1, C.WingZ0, C.DoorZ0, C.LoftY, C.WingTop, c)
-    bale_face(C.WestX1, -1, C.DoorZ1, C.WingZ1, C.LoftY, C.WingTop, c)
-    # The north stack's face across the walkway's end.
-    n = max(1, round((C.WalkX1 - C.WalkX0) / D.BALE_L))
-    Lx = (C.WalkX1 - C.WalkX0) / n
-    y, k = C.LoftY, 0
-    while y + T.BaleH <= C.WingTop + .01:
-        out = .04 if k % 2 == 0 else .1
-        for i in range(n):
-            place('A01', C.WalkX0 + (i + .5) * Lx, y, C.DoorZ1 - out + T.BaleD * .5, (0, -1), scale=(Lx / D.BALE_L, 1, 1), cname=c)
-        y, k = y + T.BaleH, k + 1
+    # The loft's faces (the walkway's, the north stack's across its end, the yard front) had A01 courses here (flat
+    # bales laid on the faces). R1095 (12-13, the user's picture: "더미랑 벽이랑 겹쳐져서 이상해 보여") took them out of
+    # ks_Z1.json: B06 lays 3D bales there now, bay by bay between the posts, and B12 the yard front's plank parapet.
+    # bale_face stays for the record; nothing calls it.
     # The heaps under the hatches (A10, the landing judgment 6 x 2.4 x 3.2).
     for h in T.HatchZ:
         place('A10', (C.PitX0 + C.PitX1) * .5, 0, h, (0, -1), cname=c)

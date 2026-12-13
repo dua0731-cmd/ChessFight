@@ -2,7 +2,8 @@
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$Play,
-    [switch]$Dressed
+    [switch]$Dressed,
+    [switch]$NoLod
 )
 # R1064: the knight stables' (나이트 마구간) grey-box checks on a copy of this project, so the Editor can keep the original
 # open (the rooks' rampart walk's way). Brings the copy up to date with this folder (never the copy's own Library), then
@@ -41,6 +42,8 @@ $unityLog = Join-Path $logs 'knightstables_unity.log'
 # -Dressed (12-12): the Edit checks and pictures with the models laid over the grey box (dressed_*.png).
 $method = if ($Play) { 'ChessFight.PawnRush.Editor.KnightStablesPlayCheck.RunPlayBatch' } elseif ($Dressed) { 'ChessFight.PawnRush.Editor.KnightStablesValidation.RunDressedBatch' } else { 'ChessFight.PawnRush.Editor.KnightStablesValidation.RunBatch' }
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
+# -NoLod (R1072, 12-13): every model drawn whole, no far views (KnightStablesDressing.Lod.cs), to compare pictures.
+if ($NoLod) { $arguments += '-ksNoLod' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru

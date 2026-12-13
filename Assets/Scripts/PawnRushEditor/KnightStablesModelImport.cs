@@ -13,7 +13,12 @@ namespace ChessFight.PawnRush.Editor
 
         static bool Ours(string path) => path.Replace('\\', '/').StartsWith(Folder, System.StringComparison.Ordinal);
 
-        public override uint GetVersion() => 2;   // 2: meshes readable
+        // R1072 Z3 (12-13): a rigged person (<name>_rigged.fbx, the flag yard's rig via Rules/Z3/people/z3_r1072_rig.py)
+        // comes in as a Legacy animation, every clip looping, as FlagDrillYardModelImport does; KnightStablesDressing plays
+        // its "idle".
+        static bool Rigged(string path) => path.EndsWith("_rigged.fbx", System.StringComparison.OrdinalIgnoreCase);
+
+        public override uint GetVersion() => 3;   // 2: meshes readable; 3: rigged people animated
 
         void OnPreprocessModel()
         {
@@ -22,9 +27,22 @@ namespace ChessFight.PawnRush.Editor
             m.addCollider = false;
             m.importCameras = false;
             m.importLights = false;
-            m.animationType = ModelImporterAnimationType.None;
-            m.importAnimation = false;
+            bool rigged = Rigged(assetPath);
+            m.animationType = rigged ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
+            m.importAnimation = rigged;
             m.isReadable = true;   // KnightStablesDressing reads the meshes to see which grey-box pieces they cover (12-12)
+        }
+
+        void OnPreprocessAnimation()
+        {
+            if (!Ours(assetPath) || !Rigged(assetPath) || !(assetImporter is ModelImporter m)) return;
+            var clips = m.defaultClipAnimations;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                clips[i].loopTime = true;
+                clips[i].wrapMode = WrapMode.Loop;
+            }
+            m.clipAnimations = clips;
         }
 
         void OnPreprocessTexture()

@@ -258,7 +258,7 @@ namespace ChessFight.PawnRush
         {
             float z = (T.LanesZ[0] + T.LanesZ[1]) * .5f, floor = TowerY + KnFloorH, h = BoardH + .4f;
             float east = KnStrawX1 + KnStoneD - .15f, west = KnStrawX0 - KnStoneD + .15f;
-            Picture(b.parent, "KS middle fence curb", V((KnStrawX0 + KnStrawX1) * .5f, floor + .015f, z), V(KnStrawX1 - KnStrawX0, .03f, KnWire + .3f), Look.Floor);
+            Picture(b.parent, "KS middle fence curb", V((KnStrawX0 + KnStrawX1) * .5f, floor + .015f, z), V(KnStrawX1 - KnStrawX0, .03f, KnWire + .3f), FloorPic("Z3StepSlab"));
             foreach (float x in new[] { east, west })
             {
                 YardKit.Box(b.parent, "KS middle fence end post", V(x, (TowerY + floor + h) * .5f, z), V(.3f, floor + h - TowerY, .3f), Wood, YardKit.Solid.NoClimb);
@@ -293,7 +293,7 @@ namespace ChessFight.PawnRush
             straw.AddComponent<CourseFloor>();
             foreach (float sx0 in new[] { KnStrawX1, KnStrawX0 - KnStoneD })
             {
-                var stone = YardKit.Span(b.parent, "KS bucking stalls stone step", V(sx0, deck, BridgeZ0 + .2f), V(sx0 + KnStoneD, deck + KnStoneH, BridgeZ1 - .2f), Look.Floor, YardKit.Solid.NoClimb);
+                var stone = YardKit.Span(b.parent, "KS bucking stalls stone step", V(sx0, deck, BridgeZ0 + .2f), V(sx0 + KnStoneD, deck + KnStoneH, BridgeZ1 - .2f), FloorPic("Z3StepSlab"), YardKit.Solid.NoClimb);
                 stone.AddComponent<CourseFloor>();
             }
             foreach (float z in new[] { BridgeZ0 + .2f + KnLining * .5f, BridgeZ1 - .2f - KnLining * .5f })

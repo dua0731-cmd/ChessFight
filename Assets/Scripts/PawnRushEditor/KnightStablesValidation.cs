@@ -522,6 +522,9 @@ namespace ChessFight.PawnRush.Editor
             Shot("ks_01_overview", 6.5, V(72f, 78f, -48f), V(0f, 3f, 55f), 50f);
             Shot("ks_02_stall_aisle", 1.0, V(2f, 2.2f, 11f), V(-20f, 1.2f, 11f), 70f);
             Shot("ks_03_hay_stair", 11.0, V(-31.5f, 4.8f, 8.5f), V(-35f, 2f, 19f), 70f);
+            // R1072 Z1 (12-13): the hay bale stair whole (the lower pile before its columns are taken), from above its treads:
+            // the way decals on the steps.
+            Shot("ks_25_hay_stair_whole", 3.0, V(-32.5f, 7.6f, 10.5f), V(-35f, 2.2f, 20f), 65f);
             Shot("ks_04_loft_hatches", 2.6, V(-35f, 9.2f, 30.5f), V(-35f, 6f, 45f), 65f);
             Shot("ks_17_broom_hands_over_the_cut_stack", 2.0, V(-33.2f, 9.8f, 32f), V(-38.5f, 9.6f, 48f), 60f);
             // The training knights as if knight 1 had been got on at 4 s and knight 2 at 1 s (knight 3 waits).

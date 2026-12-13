@@ -123,7 +123,7 @@ namespace ChessFight.PawnRush
         static Material PadStone => Arena.Lit("M_StablesPad", Arena.Hex("#CFC6B4"), 0f, .8f);
         static Material Shadow => Arena.Lit("M_StablesShadow", Arena.Hex("#2A2622"), 0f, .9f);
         static Material Cloth => Arena.Lit("M_StablesCloth", Arena.Hex("#F2EDE0"), 0f, .85f);
-        static Material Line => Arena.Lit("M_StablesSandLine", Arena.Hex("#A8916A"), 0f, .95f);
+        static Material Line => Arena.Lit("M_StablesSandLine", Arena.Hex("#D6A470"), 0f, .95f);   // R1072 (12-13, the user: "흐리게 해"): a shade under the ring's sand, not a dark line
         static Material Soot => Arena.Lit("M_StablesSoot", Arena.Hex("#3A3330"), 0f, .7f);
         static Material Gold => Arena.Lit("M_StablesGold", Arena.Hex("#C9972E"), .1f, .45f);
         static Material Arrow => Arena.Lit("M_StablesArrow", Arena.Hex("#FFD45A"), .7f, .5f);
@@ -197,6 +197,18 @@ namespace ChessFight.PawnRush
             }
         }
 
+        // R1095 Z1 (12-13, the user "바닥 적용해"): zone 1's walked floors wear the concept's floors, pictures laid in world
+        // space like the ashlar (Resources/PR_KS_Floor_<name>: AisleSand, LoftPlanks, YardPaving; shader ChessFight/WorldTiled).
+        // Only the look: same boxes, same colliders, same CourseFloor; the dressing keeps them uncovered like the grey floor.
+        // Missing (a build without them): the grey floor as before.
+        static readonly System.Collections.Generic.Dictionary<string, Material> floorPics = new System.Collections.Generic.Dictionary<string, Material>();
+        static Material FloorPic(string name)
+        {
+            if (!floorPics.TryGetValue(name, out var m) || m == null)
+                floorPics[name] = m = Resources.Load<Material>("PR_KS_Floor_" + name);
+            return m != null ? m : Look.Floor;
+        }
+
         // A stone wall that cannot be held, x0..x1, y0..y1, z0..z1 (Block in the ashlar).
         static GameObject Stone(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1) =>
             YardKit.Span(b.parent, name, V(x0, y0, z0), V(x1, y1, z1), Ashlar, YardKit.Solid.NoClimb);
@@ -211,18 +223,19 @@ namespace ChessFight.PawnRush
 
         // A building's mass whose top is walked on: slate sides, a grey top.
         // (R1087: its sides in the ashlar - every mass here is a stone building: the east wing, the tower, the gatehouse.)
-        static GameObject Mass(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1)
+        // R1095 Z3: `top`, the top's picture (FloorPic) where the zone has one; grey without.
+        static GameObject Mass(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1, Material top = null)
         {
             var go = Stone(b, name, x0, x1, y0, y1, z0, z1);
             go.AddComponent<CourseFloor>();
-            YardKit.Span(b.parent, name + " top", V(x0, y1 - .01f, z0), V(x1, y1 + .005f, z1), Look.Floor, YardKit.Solid.None);
+            YardKit.Span(b.parent, name + " top", V(x0, y1 - .01f, z0), V(x1, y1 + .005f, z1), top != null ? top : Look.Floor, YardKit.Solid.None);
             return go;
         }
 
         // A plain ground floor (grey, its 1 m edge only under ground or against a wall).
-        static GameObject Ground(CourseBuilder b, string name, float x0, float x1, float z0, float z1, float top)
+        static GameObject Ground(CourseBuilder b, string name, float x0, float x1, float z0, float z1, float top, Material material = null)
         {
-            var go = YardKit.Span(b.parent, name, V(x0, top - 1f, z0), V(x1, top, z1), Look.Floor, YardKit.Solid.Solid);
+            var go = YardKit.Span(b.parent, name, V(x0, top - 1f, z0), V(x1, top, z1), material != null ? material : Look.Floor, YardKit.Solid.Solid);
             go.AddComponent<CourseFloor>();
             return go;
         }
@@ -279,7 +292,7 @@ namespace ChessFight.PawnRush
 
         static void Forecourt(CourseBuilder b)
         {
-            Ground(b, "KS forecourt", -CourtX, CourtX, CourtZ0, BarZ0 + Wall, 0f);
+            Ground(b, "KS forecourt", -CourtX, CourtX, CourtZ0, BarZ0 + Wall, 0f, FloorPic("YardPaving"));
             Stone(b, "KS forecourt wall W", -CourtX - Wall, -CourtX, 0f, 4f, CourtZ0, BarZ0);
             Stone(b, "KS forecourt wall E", CourtX, CourtX + Wall, 0f, 4f, CourtZ0, BarZ0);
             // A water trough and a mounting block by the walls (props).
@@ -291,7 +304,7 @@ namespace ChessFight.PawnRush
 
         static void SouthBar(CourseBuilder b)
         {
-            Ground(b, "KS stall aisle floor", BarX0 + Wall, BarX1 - Wall, BarZ0 + Wall, BarZ1 - Wall, 0f);
+            Ground(b, "KS stall aisle floor", BarX0 + Wall, BarX1 - Wall, BarZ0 + Wall, BarZ1 - Wall, 0f, FloorPic("AisleStraw"));   // R1072 Z1: straw, the user "극 사실적인 건초"
             Stone(b, "KS south bar wall S W", BarX0, -DoorX, 0f, BarEave, BarZ0, BarZ0 + Wall);
             Stone(b, "KS south bar wall S E", DoorX, BarX1, 0f, BarEave, BarZ0, BarZ0 + Wall);
             Stone(b, "KS south bar door lintel", -DoorX, DoorX, 4.5f, BarEave, BarZ0, BarZ0 + Wall);
@@ -371,7 +384,7 @@ namespace ChessFight.PawnRush
 
             // The loft: its first strip over the stair's top, the hay stacked either side of the walkway (not held, to the
             // rafters), the walkway's floor between the hatches and their ladder holes, the passage to the hay door.
-            Deck(b, "KS loft landing", InX0, InX1, LoftZ0, StackZ0, LoftY, LoftFloor);
+            Deck(b, "KS loft landing", InX0, InX1, LoftZ0, StackZ0, LoftY, LoftFloor, FloorPic("LoftPlanks"));
             // Its walkway-side top edge cut back at 45 degrees ("/", the user 12-10: "줄이 벽에 통과 되니까 벽을 /식으로
             // 깎아서 벽과 줄이 통과가 안되게 해"): the hands' broom handles run from the walkway up over it to the hands on
             // its top, clear of it - from WalkX0 at StackCutY to StackCutX at the top.
@@ -391,14 +404,14 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < T.HatchZ.Length; i++)
             {
                 float h0 = T.HatchZ[i] - T.HatchL * .5f, h1 = T.HatchZ[i] + T.HatchL * .5f, hole1 = h1 + LadderHole;
-                Deck(b, "KS loft walkway", WalkX0, WalkX1, z, h0, LoftY, LoftFloor);
-                Deck(b, "KS loft walkway by a ladder hole", LadderX, WalkX1, h1, hole1, LoftY, LoftFloor);
+                Deck(b, "KS loft walkway", WalkX0, WalkX1, z, h0, LoftY, LoftFloor, FloorPic("LoftPlanks"));
+                Deck(b, "KS loft walkway by a ladder hole", LadderX, WalkX1, h1, hole1, LoftY, LoftFloor, FloorPic("LoftPlanks"));
                 Block(b, "KS ladder hole rail", WalkX0, LadderX, LoftY, LoftY + 1f, hole1, hole1 + .1f);
                 StallPit(b, i);
                 z = hole1;
             }
-            Deck(b, "KS loft walkway", WalkX0, WalkX1, z, DoorZ1, LoftY, LoftFloor);
-            Deck(b, "KS loft passage to the hay door", WalkX1, InX1, DoorZ0, DoorZ1, LoftY, LoftFloor);
+            Deck(b, "KS loft walkway", WalkX0, WalkX1, z, DoorZ1, LoftY, LoftFloor, FloorPic("LoftPlanks"));
+            Deck(b, "KS loft passage to the hay door", WalkX1, InX1, DoorZ0, DoorZ1, LoftY, LoftFloor, FloorPic("LoftPlanks"));
             // Hay bales stacked along the stacks' faces (the look of a loft; pictures on the slate).
             for (float zz = StackZ0 + .6f; zz < DoorZ0 - .5f; zz += 2.4f)
             {
@@ -616,7 +629,7 @@ namespace ChessFight.PawnRush
 
         static void Tower(CourseBuilder b)
         {
-            Mass(b, "KS wing-end tower", TowerX0, TowerX1, 0f, TowerY, TowerZ0, TowerZ1);
+            Mass(b, "KS wing-end tower", TowerX0, TowerX1, 0f, TowerY, TowerZ0, TowerZ1, FloorPic("Z3TowerWalk"));
             Stone(b, "KS tower parapet W", TowerX0, TowerX0 + .3f, TowerY, TowerY + Parapet, TowerZ0, TowerZ1);
             Stone(b, "KS tower parapet E", TowerX1 - .3f, TowerX1, TowerY, TowerY + Parapet, TowerZ0, TowerZ1);
             Stone(b, "KS tower parapet S", TowerX0, TackX0, TowerY, TowerY + Parapet, TowerZ0, TowerZ0 + .3f);
@@ -631,7 +644,7 @@ namespace ChessFight.PawnRush
 
         static void Bridge(CourseBuilder b)
         {
-            Deck(b, "KS gatehouse bridge", BridgeX0, BridgeX1, BridgeZ0, BridgeZ1, TowerY, .5f);
+            Deck(b, "KS gatehouse bridge", BridgeX0, BridgeX1, BridgeZ0, BridgeZ1, TowerY, .5f, FloorPic("Z3TowerWalk"));
             // Thick, tall stone walls along the stalls, merlons on them and banners on both faces, as in the concept sheet;
             // their inner faces where the stalls end, BridgeWallT thick outward.
             float zs = BridgeZ0 + .2f, zn = BridgeZ1 - .2f, top = TowerY + KnWallH;
@@ -673,7 +686,7 @@ namespace ChessFight.PawnRush
 
         static void Gatehouse(CourseBuilder b)
         {
-            Mass(b, "KS gatehouse", GateX0, GateX1, 0f, TowerY, GateZ0, GateZ1);
+            Mass(b, "KS gatehouse", GateX0, GateX1, 0f, TowerY, GateZ0, GateZ1, FloorPic("Z3GateFlags"));
             // Thick walls round its top, higher than a jump, merlons on them.
             float t = GateWallT, top = TowerY + GateWallH;
             Stone(b, "KS gatehouse parapet W", GateX0, GateX0 + t, TowerY, top, GateZ0, GateZ1);

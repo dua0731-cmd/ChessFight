@@ -24,7 +24,7 @@ namespace ChessFight.PawnRush
     //  - Bales inside a still stack (another bale on each side and on top) are left out: nothing can see them.
     // Materials: a model folder holding the local 3D kit's set (<...>_BaseColor, _Normal, _MetallicSmoothness) is drawn with
     // one URP Lit material made from it; otherwise the FBX keeps what Unity imported (the Blender-built props' textures).
-    public sealed class KnightStablesDressing : MonoBehaviour
+    public sealed partial class KnightStablesDressing : MonoBehaviour
     {
         public const string Folder = "KnightStables/", Placements = Folder + "ks_dressing", ModelFolder = Folder + "Models/";
         const string Bale = "Z1/Z1_A01_hay_bale";
@@ -106,6 +106,13 @@ namespace ChessFight.PawnRush
                     KeepTogether(first);
                 }
             if (CoverGreyBox) Cover(hosts, parts);
+            FloorPictures(hosts);
+            KnightStablesPeople.Make(transform);   // zone 1's hands as rigged people (R1072 Z1, KnightStablesPeople.cs)
+            KnightStablesCloth.Make(transform);    // zone 1's banner cloths (R1072 Z1, KnightStablesCloth.cs)
+            KnightStablesPeopleZ3.Make(transform); // zone 3's horse masters, rigged (R1072 Z3, KnightStablesPeopleZ3.cs)
+            KnightStablesClothZ3.Make(transform);  // zone 3's banner and pennant cloths (R1072 Z3, KnightStablesClothZ3.cs)
+            AttachLods(placed);                    // far views of the models with a LOD1 (R1072 Z1, KnightStablesDressing.Lod.cs)
+            KnightStablesWayDecals.Make(transform); // the way as flowing gold decal chevrons (R1072 Z1, KnightStablesWayDecals.cs)
             foreach (var h in hosts)
                 if (h.covered || h.moving) watched.Add(h);
             Debug.Log("[나이트 마구간 입히기] 모델 " + Models + "개 · 안 보이는 건초 " + culled + "개 뺌 · 덮은 회색 상자 " + Covered + "개"
@@ -134,30 +141,61 @@ namespace ChessFight.PawnRush
             foreach (var col in go.GetComponentsInChildren<Collider>(true))   // the builder keeps the colliders
                 if (Application.isPlaying) Destroy(col); else DestroyImmediate(col);
             var mat = Library(p.m);
-            if (mat != null)
+            var own = Pictures(p.m);
+            if (mat != null || own != null)
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true))
                 {
                     var mats = r.sharedMaterials;
-                    for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                    for (int i = 0; i < mats.Length; i++) mats[i] = Slot(own, mats[i]) ?? mat ?? mats[i];
                     r.sharedMaterials = mats;
                 }
+            Still(go);
             Models++;
             return root;
+        }
+
+        // R1072 (12-13): a rigged model (the trainer: the flag yard's drill instructor) stands still here - each skinned
+        // mesh baked in its pose to a plain mesh beside it, so it rides and covers as every other model does.
+        static void Still(GameObject go)
+        {
+            foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.sharedMesh == null) continue;
+                var mesh = new Mesh { name = smr.sharedMesh.name + " (still)" };
+                smr.BakeMesh(mesh, false);
+                var t = new GameObject(smr.name + " (still)").transform;
+                t.SetParent(smr.transform.parent, false);
+                t.localPosition = smr.transform.localPosition;
+                t.localRotation = smr.transform.localRotation;
+                t.localScale = smr.transform.localScale;
+                t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                t.gameObject.AddComponent<MeshRenderer>().sharedMaterials = smr.sharedMaterials;
+                smr.enabled = false;
+            }
         }
 
         GameObject Load(string key)
         {
             if (prefabs.TryGetValue(key, out var go)) return go;
+            if (key.StartsWith("@", StringComparison.Ordinal))   // another place's model, its folder's first model
+            {
+                var found = Resources.LoadAll<GameObject>(Dir(key));
+                return prefabs[key] = found.Length > 0 ? found[0] : null;
+            }
             string asset = key.Substring(key.LastIndexOf('/') + 1);
             return prefabs[key] = Resources.Load<GameObject>(ModelFolder + key + "/" + asset);
         }
+
+        // R1072 (12-13): a key starting with @ names a Resources folder of another place (the stables' trainer is the flag
+        // yard's drill instructor, @FlagDrillYard/Models/Z1/Z1_A15_drill_instructor); any other key a folder in ModelFolder.
+        static string Dir(string key) => key.StartsWith("@", StringComparison.Ordinal) ? key.Substring(1) : ModelFolder + key;
 
         // The kit's texture set in the model's folder, as one URP Lit material (cached per model).
         Material Library(string key)
         {
             if (materials.TryGetValue(key, out var m)) return m;
             Texture2D albedo = null, normal = null, ms = null, other = null;
-            foreach (var t in Resources.LoadAll<Texture2D>(ModelFolder + key))
+            foreach (var t in Resources.LoadAll<Texture2D>(Dir(key)))
             {
                 if (t.name.EndsWith("_BaseColor", StringComparison.Ordinal)) albedo = t;
                 else if (t.name.EndsWith("_Normal", StringComparison.Ordinal)) normal = t;
@@ -178,13 +216,134 @@ namespace ChessFight.PawnRush
             return materials[key] = m;
         }
 
+        // R1095 (12-13): a hand-built model with several pictures and no kit set (wood and iron, slate and boards: z1_simple_wood,
+        // z1_r1095_slate, ...) has one material per picture, each slot taking the picture its material is named for - not
+        // the one picture Library picks for every slot. Null: a kit set or a single picture (Library's material as before).
+        readonly Dictionary<string, Dictionary<string, Material>> pictures = new Dictionary<string, Dictionary<string, Material>>();
+
+        Dictionary<string, Material> Pictures(string key)
+        {
+            if (pictures.TryGetValue(key, out var d)) return d;
+            var all = Resources.LoadAll<Texture2D>(Dir(key));
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (all.Length < 2 || shader == null) return pictures[key] = null;
+            foreach (var t in all)
+                if (t.name.EndsWith("_BaseColor", StringComparison.Ordinal)) return pictures[key] = null;
+            d = new Dictionary<string, Material>();
+            foreach (var t in all)
+            {
+                // R1072 (12-13): <picture>_Normal beside a picture is its normal map, not a material of its own.
+                if (t.name.EndsWith("_Normal", StringComparison.Ordinal)) continue;
+                bool iron = t.name.Contains("iron");
+                var m = new Material(shader) { name = "KS_" + t.name, enableInstancing = true };
+                m.SetTexture("_BaseMap", t);
+                m.SetColor("_BaseColor", Color.white);
+                m.SetFloat("_Metallic", iron ? .6f : 0f);
+                m.SetFloat("_Smoothness", iron ? .45f : t.name.Contains("slate") ? .4f : t.name.Contains("sand") ? .08f
+                                          : t.name.Contains("wet") ? .62f : .25f);
+                foreach (var n in all)
+                    if (n.name == t.name + "_Normal") { m.SetTexture("_BumpMap", n); m.EnableKeyword("_NORMALMAP"); }
+                if (t.name.Contains("water")) m = Water(m);
+                d[t.name] = m;
+            }
+            return pictures[key] = d;
+        }
+
+        // The picture whose name the slot's imported material carries (the longest that fits: z1_simple_wood_in before
+        // z1_simple_wood).
+        static Material Slot(Dictionary<string, Material> own, Material slot)
+        {
+            if (own == null || slot == null) return null;
+            Material best = null;
+            int length = 0;
+            foreach (var kv in own)
+                if (kv.Key.Length > length && slot.name.StartsWith(kv.Key, StringComparison.Ordinal)) { best = kv.Value; length = kv.Key.Length; }
+            return best;
+        }
+
+        // ------------------------------------------------------------------ floor pictures
+
+        // R1095 (12-13, the user: "바닥 재질 코덱스에 요청해서 받아와" · "받으면 알아서 적용 해"): a grey floor piece named here
+        // draws its zone's Codex floor picture (Resources/KnightStables/Floors/<zone>/) instead of its flat colour. Only the
+        // look changes: collider, size, the warnings and lines over it stay. Name: the piece's name, exact, or ending in a
+        // space for every piece starting with it. Tile: metres one picture covers, laid in the world's x / z so strips and
+        // neighbours run on without a seam; 0: the whole picture once over the piece's top (a pad).
+        static readonly (string name, string picture, float tile, float smooth)[] Floors =
+        {
+            ("KS ditch floor", "Z2/Z2_F3_ditch_bed", 4f, .35f),
+            ("KS yard south", "Z2/Z2_F4_yard_paving", 4f, .15f),
+            ("KS yard north", "Z2/Z2_F4_yard_paving", 4f, .15f),
+            ("KS yard north end", "Z2/Z2_F4_yard_paving", 4f, .15f),   // the court before the wing-end tower (12-13, the user: "남은 블록아웃 바닥도 재질 입혀")
+        };
+
+        const string FloorFolder = Folder + "Floors/";
+
+        void FloorPictures(List<Host> hosts)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) return;
+            var made = new Dictionary<(string, Material), Material>();
+            foreach (var h in hosts)
+            {
+                if (h.covered || h.moving || h.filter == null || h.filter.sharedMesh == null) continue;
+                string n = h.renderer.name;
+                foreach (var f in Floors)
+                {
+                    if (!(f.name.EndsWith(" ", StringComparison.Ordinal) ? n.StartsWith(f.name, StringComparison.Ordinal) : n == f.name)) continue;
+                    var tex = Resources.Load<Texture2D>(FloorFolder + f.picture);
+                    if (tex == null) break;
+                    if (!made.TryGetValue((f.picture, h.material), out var m))
+                    {
+                        // Named after the piece's own material, so every check reading the name (kept floors) reads it the same.
+                        m = new Material(shader) { name = (h.material != null ? h.material.name : "M_StablesFloor") + " " + tex.name, enableInstancing = true };
+                        m.SetTexture("_BaseMap", tex);
+                        m.SetColor("_BaseColor", Color.white);
+                        m.SetFloat("_Smoothness", f.smooth);
+                        made[(f.picture, h.material)] = m;
+                    }
+                    h.filter.sharedMesh = FloorMesh(h.filter, f.tile);
+                    h.mesh = h.filter.sharedMesh;
+                    h.renderer.sharedMaterial = m;
+                    h.material = m;
+                    break;
+                }
+            }
+        }
+
+        // The piece's mesh with its UVs from where each corner lies: the world's x / z over the tile, or the piece's own
+        // top 0..1 (tile 0).
+        static Mesh FloorMesh(MeshFilter f, float tile)
+        {
+            var src = f.sharedMesh;
+            var mesh = Instantiate(src);
+            mesh.name = src.name + " floor";
+            var v = src.vertices;
+            var uv = new Vector2[v.Length];
+            var b = src.bounds;
+            var t = f.transform;
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (tile > 0f)
+                {
+                    var w = t.TransformPoint(v[i]);
+                    uv[i] = new Vector2(w.x / tile, w.z / tile);
+                }
+                else
+                    uv[i] = new Vector2((v[i].x - b.min.x) / Mathf.Max(b.size.x, 1e-6f), (v[i].z - b.min.z) / Mathf.Max(b.size.z, 1e-6f));
+            }
+            mesh.uv = uv;
+            return mesh;
+        }
+
         // ------------------------------------------------------------------ the grey box under the models
 
         // Pieces that are never covered: the warnings and marks the course is read by, and the floors one walks on.
         static readonly string[] Keep =
         {
             "M_ClockComb", "M_ClockRest", "M_ClockDown", "M_ClockDial", "M_ClockFloor", "M_StablesShadow", "M_StablesArrow",
-            "M_StablesSandLine", "M_StablesRingSand",
+            "M_StablesSandLine",   // R1072 (12-13): the ring's sand strips go under Z2_R14_ring_floor, one surface without seams
+            // The floors walked on in the concept's pictures (12-13, R1095 Z1 · Z3: KnightStablesBuilder.FloorPic, PR_KS_Floor_*).
+            "PR_KS_Floor",
         };
 
         static bool Kept(Material m)
@@ -194,6 +353,21 @@ namespace ChessFight.PawnRush
                 if (m.name.StartsWith(k, StringComparison.Ordinal)) return true;
             return false;
         }
+
+        // The banners (cloth, foot, crown, pole) are never covered: cloth is the Unity code's, no model takes its place
+        // (12-13, R1095 Z3: the bridge's plank lining model reached the inner banners' lower edge and took them).
+        static bool Banner(Host h) => h.renderer.name.StartsWith("KS banner", StringComparison.Ordinal);
+
+        // The people (hands, groom, horse masters, trainer: M_StablesFigure) are never covered either: no model of them yet
+        // (12-13, R1095 Z1: the barn timber and the hands' brooms reached the hands on the hay piles and the west stack).
+        // (R1072, 12-13: the trainer has his model now - the flag yard's drill instructor - so his two pieces go under it.)
+        static bool Person(Host h) => h.material != null && h.material.name.StartsWith("M_StablesFigure", StringComparison.Ordinal)
+                                      && h.renderer.name != "KS trainer body" && h.renderer.name != "KS trainer head";
+
+        // The loft's bale seams are shadow-coloured strips between the code's flat bale courses, not a warning: where a
+        // model of real bales covers the face they go with the courses (12-13, R1095 Z1: they showed as black lines
+        // between the 3D bales).
+        static bool Seam(Host h) => h.renderer.name.StartsWith("KS bale seam", StringComparison.Ordinal);
 
         List<Host> GreyBox()
         {
@@ -326,7 +500,7 @@ namespace ChessFight.PawnRush
             var surface = new Surface(parts);
             foreach (var h in hosts)
             {
-                if (Kept(h.material)) continue;
+                if (Kept(h.material) && !Seam(h) || Banner(h) || Person(h)) continue;
                 var m = h.renderer.transform.localToWorldMatrix;
                 var b = h.mesh.bounds;
                 int inside = 0, missed = 0;
@@ -508,7 +682,64 @@ namespace ChessFight.PawnRush
         // For the validation: every piece covered. Null: not kept.
         public static List<string> Gone;
 
-        void LateUpdate() => Follow();
+        void LateUpdate()
+        {
+            Follow();
+            // R1072: the ditch's water drifts slowly (its ripples' normal map and colour move together; the moat
+            // water's own waves drift by themselves).
+            if (water != null && water.HasProperty("_BaseMap"))
+                water.SetTextureOffset("_BaseMap", new Vector2(Time.time * .02f, Time.time * .007f));
+        }
+
+        // R1072 (12-13, the user: "물 체워"): the ditch's water a little see-through and glossy, its ripples moving
+        // (LateUpdate). Its model is only a look: the ditch's floor and judgment stay the builder's.
+        Material water;
+
+        // R1072 2nd (12-13, the user: "물 좀더 높이고 사실적으로 다듬어"): the ditch takes the moat's water shader
+        // (PR_MoatWater: colour by the water's thickness, refraction, foam where it is thin against the boards and
+        // anything standing in it, Fresnel sky, a sun glint, two drifting wave normals), tinted to a murky, peaty
+        // stable ditch. Its material is in Resources, so the shader ships in every build. Missing: the plain see-through
+        // Lit water below.
+        const string MoatWater = "PawnRushMiniGames/Early/R502/PR_Early_MoatWater";
+
+        Material Water(Material m)
+        {
+            var moat = Resources.Load<Material>(MoatWater);
+            if (moat != null && moat.shader != null && moat.shader.isSupported)
+            {
+                var w = new Material(moat) { name = "KS_ditch_water" };
+                w.SetColor("_ShallowColor", new Color(.62f, .64f, .46f, 1f));   // what the bed keeps through a little water
+                w.SetColor("_DeepColor", new Color(.21f, .24f, .14f, 1f));      // peaty brown-green
+                w.SetFloat("_Clarity", .6f);                                   // murky: deep colour within a metre
+                w.SetColor("_SkyColor", new Color(.72f, .80f, .85f, 1f));
+                w.SetFloat("_Reflection", .52f);
+                w.SetFloat("_FresnelPower", 5f);
+                w.SetFloat("_WaveTile", 1.6f);
+                w.SetFloat("_WaveStrength", .45f);
+                w.SetFloat("_WaveSpeed", .05f);                               // still water, a slow drift
+                w.SetFloat("_CausticStrength", .25f);
+                w.SetFloat("_CausticSurface", .04f);
+                w.SetColor("_FoamColor", new Color(.82f, .80f, .68f, 1f));      // dirty scum, not sea foam
+                w.SetFloat("_FoamWidth", .22f);
+                w.SetFloat("_FoamBreakup", .7f);
+                w.SetFloat("_Refraction", .012f);
+                w.SetFloat("_Glint", 4f);
+                water = w;
+                return w;
+            }
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            m.SetColor("_BaseColor", new Color(1f, 1f, 1f, .82f));
+            m.SetFloat("_Smoothness", .88f);
+            water = m;
+            return m;
+        }
 
         // The models on the devices where the devices are now (LateUpdate in Play; the validation's pictures in Edit mode).
         public void Follow()
