@@ -32,7 +32,7 @@ namespace ChessFight.PawnRush
 
         // G4: the three racks ride their roots (HangingRack slides them); the store in the section's frame. Kept grey on
         // purpose (as G2 keeps its passage's): the store's two wall blocks - their slots and doorways are the holes, their
-        // gallery face the G8 shell's; the wall models' plaster stands 2 cm in front - and the hall-side doorstep ledges.
+        // gallery face the G8 shell's; the wall models' plaster stands 2 cm in front.
         static readonly Hang[] AirG4 =
         {
             new Hang { zone = "G4", model = "pg_g4_rack_gate1", on = "PG hanging rack (gate 1)", under = "PG hanging rack (gate 1)",
@@ -50,6 +50,10 @@ namespace ChessFight.PawnRush
                                         "PG rack bay wall N", "PG rack bay ceiling",
                                         // the builder's thin top strips are siblings of their blocks, not children
                                         "PG bridge doorstep W top", "PG store step foot top", "PG store landing (14 m) top" } },
+            // the two hall-side doorstep ledges (pg_g4_ledges.py, A09 cell 5's boards, C4's iron corner plates): the 0.7 m in
+            // the hall; their colliders stay
+            new Hang { zone = "G4", model = "pg_g4_ledges",
+                       covers = new[] { "PG bridge doorstep W ledge", "PG beam doorstep W ledge" } },
         };
 
         // Paint that is not the library's one colour (the G3 buckets, the palette's dabs, the brush's bristles): the
@@ -86,6 +90,15 @@ namespace ChessFight.PawnRush
                            covers = new[] { "PG east upper*", "PG upper ladder*", "PG upper window", "PG beam doorstep E ledge",
                                             "PG skylight doorstep E", "PG skylight doorstep E top" } },
                 new Hang { zone = "G5", model = "pg_g5_spare_boards", covers = new[] { "PG spare boards (west)", "PG spare boards (east)" } },
+                // G8 ceiling (pg_g8_ceiling.py, as PG_C0, the user 12-13): the honey wood and glass vault over the whole hall,
+                // springing at 25.2 m; the flat grey ceiling and its panes are pictures only (no colliders)
+                new Hang { zone = "G8", model = "pg_g8_vault", covers = new[] { "PG ceiling", "PG skylight pane" } },
+                // the frieze on all four walls between pg-shell's cornice (top 24.0) and the vault's curb (25.1), A02d's
+                // swags and gold strip; nothing grey under it
+                new Hang { zone = "G8", model = "pg_g8_frieze" },
+                // A02c's tie beams across the hall under every third rib (24.55 .. 25.0 m), short posts and knee braces on
+                // the frieze, grey steel straps (PG_Steel); pictures only, nothing grey under them
+                new Hang { zone = "G8", model = "pg_g8_beams" },
             };
             // each slot's board: the grey board's mesh is taken away (BeamBoards switches its renderer and paints it red as
             // the warning); BoardModels below shows and paints the model the same way
@@ -121,14 +134,23 @@ namespace ChessFight.PawnRush
         };
     }
 
-    // The dressed beam boards follow the clock as the grey ones do (BeamBoards): hidden while their board is lifted, all
-    // painted the grip's red while a crew grips it (the warning), their own materials otherwise. A picture only.
+    // The dressed beam boards follow the clock as the grey ones do (BeamBoards): hidden while their board is lifted, their
+    // own materials otherwise. While a crew grips one (the warning, T.BoardWarn 0.6 s - when and how long unchanged) it
+    // takes the gallery's warning look (PortraitGalleryWarnLook, PLAN 2 '예고 그래픽', the user 12-13 with a picture of
+    // the board painted flat pink): its grain warmed red-orange, its edges glowing, a pulse quickening to the lift; and
+    // where whoever stands on it falls - the hall floor under the beam on the side away from the crews - a soft glowing
+    // patch for the same 0.6 s. With the warning look switched off, the old flat paint. A picture only.
     public sealed class PortraitGalleryBoardModels : MonoBehaviour
     {
+        const float RampIn = .08f;                     // s: the look comes on over this much of the 0.6 s
+        const float FallOut = 2.5f, FallDown = 1.5f;   // m: the patch's centre off the beam (away from the crews), the ray's start under it
+
         Renderer[][] boards = new Renderer[0][];
         Material[][][] own = new Material[0][][];
         Material warning;
         int[] shown = new int[0];
+        PortraitGalleryWarnLook.WarnFloor[] falls = new PortraitGalleryWarnLook.WarnFloor[0];
+        bool[] fallTried = new bool[0];
 
         public void Set(Renderer[][] models, Material grip)
         {
@@ -136,6 +158,8 @@ namespace ChessFight.PawnRush
             warning = grip;
             own = new Material[models.Length][][];
             shown = new int[models.Length];
+            falls = new PortraitGalleryWarnLook.WarnFloor[models.Length];
+            fallTried = new bool[models.Length];
             for (int j = 0; j < models.Length; j++)
             {
                 own[j] = new Material[models[j].Length][];
@@ -144,12 +168,44 @@ namespace ChessFight.PawnRush
             }
         }
 
+        // How far into its grip slot j is (0 .. BoardWarn), or -1 if no crew grips it now.
+        static float Gripped(int j, double now)
+        {
+            for (int c = 0; c < T.Crews; c++)
+            {
+                T.Crew(c, now, out int s, out float r);
+                if (T.Source(s) == j && r < T.BoardWarn) return r;
+            }
+            return -1f;
+        }
+
         void LateUpdate()
         {
             double now = ObstacleClock.Now;
+            bool look = PortraitGalleryWarnLook.Enabled;
             for (int j = 0; j < boards.Length; j++)
             {
                 int s = T.Board(j, now);
+                if (look)
+                {
+                    float r = s == 1 ? Gripped(j, now) : -1f;
+                    float k = r >= 0f ? Mathf.Clamp01(r / RampIn) : 0f, urgency = r >= 0f ? r / T.BoardWarn : 0f;
+                    if (s != shown[j])
+                    {
+                        shown[j] = s;
+                        for (int i = 0; i < boards[j].Length; i++)
+                        {
+                            var b = boards[j][i];
+                            if (b == null) continue;
+                            if (s == 2) PortraitGalleryWarnLook.Set(new[] { b }, 0f, 0f);   // its own materials back before hiding
+                            b.enabled = s != 2;
+                        }
+                    }
+                    if (s != 2) PortraitGalleryWarnLook.Set(boards[j], k, urgency);
+                    var f = Fall(j, k > 0f);
+                    if (f != null) PortraitGalleryWarnLook.Set(f, k, urgency);
+                    continue;
+                }
                 if (s == shown[j]) continue;
                 shown[j] = s;
                 for (int i = 0; i < boards[j].Length; i++)
@@ -166,6 +222,19 @@ namespace ChessFight.PawnRush
                     else r.sharedMaterials = own[j][i];
                 }
             }
+        }
+
+        // The patch where slot j's runner lands (made the first time it is wanted: the floor is found by a ray down).
+        PortraitGalleryWarnLook.WarnFloor Fall(int j, bool wanted)
+        {
+            if (falls[j] != null || !wanted || fallTried[j]) return falls[j];
+            fallTried[j] = true;
+            float l = T.BridgeL / T.Slots;
+            Vector3 from = transform.TransformPoint(new Vector3(-FallOut, -FallDown, BeamBoards.SlotZ(j)));
+            if (!Physics.Raycast(from, Vector3.down, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore)) return null;
+            falls[j] = PortraitGalleryWarnLook.Floor(transform, hit.point + Vector3.up * .02f, new Vector2(3.2f, l + .6f),
+                                                     transform.forward, false, "PG beam board " + (j + 1) + " fall (warning)");
+            return falls[j];
         }
     }
 }

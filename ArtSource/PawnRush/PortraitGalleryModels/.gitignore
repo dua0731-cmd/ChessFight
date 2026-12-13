@@ -1,0 +1,10 @@
+# R1096 (2026-12-13, user: "왕실 초상화 회랑 인게임에 관련 없는 LFS 지워서 용량 확보"): pictures, Blender files and
+# source meshes here are not in the game - they stay on the PC that made them, out of git LFS. The game's own files
+# are under Assets/ (Resources/PortraitGallery, Art/PortraitGallery).
+*.blend
+*.blend1
+*.glb
+*.png
+*.jpg
+*.jpeg
+*.webp

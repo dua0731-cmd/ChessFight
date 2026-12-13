@@ -23,7 +23,8 @@ namespace ChessFight.PawnRush
         static readonly HashSet<int> looked = new HashSet<int>();
         // seoungtest V10 (12-01): the royal vault keeps its own light too (RoyalVaultLighting) - tell JY before main.
         // JY-ending-throne-hall (12-06): so does the throne hall, ending E (ThroneHallLighting over its baked light).
-        static readonly string[] OwnLight = { "3-1_RoyalLibrary", "3-2_RoyalObservatory", "3-3_RoyalVault", "AudienceHall_E_ThroneStair" };
+        // seoungtest G9 (pg-floor 12-13, the user: "그렇게 해"): the royal portrait gallery too (PortraitGalleryLighting) - tell JY before main.
+        static readonly string[] OwnLight = { "3-1_RoyalLibrary", "3-2_RoyalObservatory", "3-3_RoyalVault", "AudienceHall_E_ThroneStair", "2-6_PortraitGallery" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()

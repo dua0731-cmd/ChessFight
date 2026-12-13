@@ -44,13 +44,18 @@ namespace ChessFight.PawnRush
         static readonly Dictionary<string, string> Slots = new Dictionary<string, string>
         {
             { "fabric", "PG_Fabric" }, { "stone", "PG_Stone" }, { "walnut", "PG_Walnut" }, { "wood", "PG_Wood" },
-            { "gold", "PG_Gold" }, { "iron", "PG_Iron" }, { "mesh", "PG_Mesh" }, { "plaster", "PG_Plaster" },
-            { "floor", "PG_Floor" }, { "glass", "PG_Glass" }, { "canvas", "PG_Canvas" }, { "brass", "PG_Brass" },
+            { "gold", "PG_Gold" }, { "iron", "PG_Iron" }, { "steel", "PG_Steel" }, { "mesh", "PG_Mesh" }, { "plaster", "PG_Plaster" },
+            { "floor", "PG_Floor" }, { "floor_border", "PG_FloorBorder" }, { "glass", "PG_Glass" }, { "canvas", "PG_Canvas" }, { "brass", "PG_Brass" },
             { "ivory", "PG_Ivory" }, { "ebony", "PG_Ebony" }, { "cloth", "PG_Cloth" }, { "paint", "PG_Paint" }, { "shavings", "PG_Shavings" }, { "sandstone", "PG_Sandstone" },
             { "carpet", "PG_Carpet" }, { "people", "PG_People" }, { "people_dark", "PG_PeopleDark" }, { "people_rook", "PG_PeopleRook" }, { "crate_wood", "PG_CrateWood" }, { "crate_iron", "PG_CrateIron" }, { "wall", "PG_Wall" }, { "wall_cloth", "PG_WallCloth" },
         };
 
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+
+        // G9 (pg-floor 12-13): the grey pieces a model covered (switched off, not blanked), in the order they were found.
+        // PortraitGalleryLighting lets them cast the shadows in the models' stead (a box costs a few triangles; the models
+        // millions).
+        public readonly List<Renderer> Covered = new List<Renderer>();
 
         static IEnumerable<Hang> AllHangs()
         {
@@ -80,8 +85,8 @@ namespace ChessFight.PawnRush
                 else Find(transform, hang.under, scope);
                 foreach (var s in scope)
                 {
-                    foreach (var pattern in hang.covers) covered += Cover(s, pattern, false);
-                    foreach (var pattern in hang.blank) covered += Cover(s, pattern, true);
+                    foreach (var pattern in hang.covers) covered += Cover(s, pattern, false, Covered);
+                    foreach (var pattern in hang.blank) covered += Cover(s, pattern, true, null);
                 }
             }
             Debug.Log("[초상화 회랑 입히기] 모델 " + models + "개 · 덮은 회색 상자 " + covered + "개"
@@ -167,29 +172,29 @@ namespace ChessFight.PawnRush
 
         // A matching piece stops drawing with everything under it (a group name covers the group); hung models
         // ("<model> (model)") are never touched. blank: the mesh is taken away instead (the renderer stays on).
-        static int Cover(Transform t, string pattern, bool blank)
+        static int Cover(Transform t, string pattern, bool blank, List<Renderer> into)
         {
             if (IsModel(t)) return 0;
             bool prefix = pattern.EndsWith("*", StringComparison.Ordinal);
             string p = prefix ? pattern.Substring(0, pattern.Length - 1) : pattern;
-            if (prefix ? t.name.StartsWith(p, StringComparison.Ordinal) : t.name == p) return HideAll(t, blank);
+            if (prefix ? t.name.StartsWith(p, StringComparison.Ordinal) : t.name == p) return HideAll(t, blank, into);
             int n = 0;
-            for (int i = 0; i < t.childCount; i++) n += Cover(t.GetChild(i), pattern, blank);
+            for (int i = 0; i < t.childCount; i++) n += Cover(t.GetChild(i), pattern, blank, into);
             return n;
         }
 
         static bool IsModel(Transform t) => t.name.EndsWith(" (model)", StringComparison.Ordinal);
 
-        static int HideAll(Transform t, bool blank)
+        static int HideAll(Transform t, bool blank, List<Renderer> into)
         {
             if (IsModel(t)) return 0;
             int n = 0;
             if (t.TryGetComponent<MeshRenderer>(out var mr))
             {
                 if (blank && t.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) { mf.sharedMesh = null; n++; }
-                else if (!blank && mr.enabled) { mr.enabled = false; n++; }
+                else if (!blank && mr.enabled) { mr.enabled = false; n++; into?.Add(mr); }
             }
-            for (int i = 0; i < t.childCount; i++) n += HideAll(t.GetChild(i), blank);
+            for (int i = 0; i < t.childCount; i++) n += HideAll(t.GetChild(i), blank, into);
             return n;
         }
     }
