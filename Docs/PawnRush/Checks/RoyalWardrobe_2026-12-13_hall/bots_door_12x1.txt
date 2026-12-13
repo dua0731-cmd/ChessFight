@@ -1,0 +1,55 @@
+Royal Wardrobe bot test (R1060): twelve ragdoll pawns cross the wardrobe from the doorway to the gate in Play Mode.
+Bot proxies: not people, not online, not verification.
+1 run(s), 12 bots, seed 7, lanes both, from CP0
+checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6
+Run 1 started (clock 3.0)
+Run 1: 12 of 12 through, 4E105.5 5E109.4 3W119.1 12E122.1 11E129.3 9W131.1 2W133.4 8W140.9 6E150.6 1W165.6 10E177.6 7W231.6
+
+RESULTS: 1 run(s) x 12 bots, seed 7, lanes both
+  all              through 12/12, median 132.2 s (105.5-231.6), falls 1.8, hits 5.4, downs 4.8, robe rides 0.0, wrong wardrobes 1.1, stuck 2, flung 0
+  west lane        through 6/6, median 137.2 s (119.1-231.6), falls 2.0, hits 8.8, downs 8.0, robe rides 0.0, wrong wardrobes 1.0, stuck 1, flung 0
+  east lane        through 6/6, median 125.7 s (105.5-177.6), falls 1.5, hits 2.0, downs 1.5, robe rides 0.0, wrong wardrobes 1.2, stuck 1, flung 0
+  Run              through 4/4, median 171.6 s (105.5-231.6), falls 3.3, hits 11.5, downs 10.0, robe rides 0.0, wrong wardrobes 1.5, stuck 1, flung 0
+  Sprint           through 4/4, median 131.4 s (109.4-140.9), falls 1.5, hits 3.3, downs 3.0, robe rides 0.0, wrong wardrobes 0.8, stuck 1, flung 0
+  Careful          through 4/4, median 126.6 s (119.1-150.6), falls 0.5, hits 1.5, downs 1.3, robe rides 0.0, wrong wardrobes 1.0, stuck 0, flung 0
+Beats (those who were there: median seconds in it, falls and waits in all):
+  문간: 12 there, median 1.4 s (0.7-3.1), by temper 1.4 / 1.1 / 1.4, falls 0
+  ① 옷장 속으로: 12 there, median 16.2 s (13.6-24.1), by temper 17.6 / 16.1 / 17.3, falls 0
+  갈림길: 12 there, median 7.8 s (4.7-14.4), by temper 10.0 / 7.3 / 8.2, falls 0
+  왼쪽 ① 반지 상자: 8 there, median 26.9 s (1.7-65.1), by temper 60.5 / 24.1 / 26.9, falls 4
+  왼쪽 ② 왕홀 상자: 6 there, median 6.1 s (4.5-10.4), by temper 8.1 / 6.7 / 6.1, falls 2
+  왼쪽 ③ 왕관 상자: 6 there, median 5.7 s (3.4-7.4), by temper 6.0 / 5.5 / 5.1, falls 0
+  오른쪽 ① 티아라 상자: 6 there, median 12.4 s (6.6-39.4), by temper 26.2 / 7.6 / 16.9, falls 0
+  오른쪽 ② 귀걸이 상자: 6 there, median 8.5 s (5.8-19.0), by temper 12.4 / 7.3 / 10.3, falls 3
+  오른쪽 ③ 큰 상자: 6 there, median 10.8 s (5.8-15.4), by temper 11.7 / 13.2 / 7.9, falls 0
+  승강장: 12 there, median 5.8 s (3.0-10.7), by temper 4.1 / 6.1 / 9.0, falls 1
+  ③ 재단 가위: 12 there, median 18.8 s (16.3-35.5), by temper 18.1 / 16.4 / 19.4, falls 3
+  재단대: 12 there, median 1.9 s (1.5-2.4), by temper 1.8 / 2.0 / 2.1, falls 0
+  ④ 예복 걸이 1: 12 there, median 8.8 s (7.2-21.6), by temper 9.3 / 8.3 / 9.3, falls 0
+  발판 1: 12 there, median 2.5 s (2.4-5.1), by temper 2.4 / 2.6 / 2.6, falls 0
+  ④ 예복 걸이 2: 12 there, median 9.5 s (6.8-17.2), by temper 10.1 / 9.5 / 9.5, falls 3
+  발판 2: 12 there, median 2.4 s (1.8-13.7), by temper 2.5 / 1.9 / 2.5, falls 0
+  ④ 예복 걸이 3: 12 there, median 8.3 s (6.8-22.3), by temper 8.9 / 10.2 / 7.7, falls 5
+  성문: 12 there, median 2.1 s (1.5-2.2), by temper 2.1 / 1.5 / 2.1, falls 0
+Waits (mean seconds of those who waited there): crown 2.6 (1), crown (trapped) 3.2 (2), earrings 2.6 (5), ring 4.3 (5), robe 1 0.7 (12), robe 2 1.4 (12), robe 3 2.1 (12), shears (at the points) 2.1 (9), shears (for the points) 4.0 (8), shears (on the loop) 1.7 (8), shears (to board) 3.5 (8), shears (to leave) 2.5 (8), trunk 1.8 (3)
+Falls: 21
+  5 x ④ 예복 걸이 3 | by itself | Run
+  2 x 오른쪽 ② 귀걸이 상자 | after a hit by earring | Run
+  2 x 왼쪽 ① 반지 상자 | after a hit by ring | Run
+  2 x ③ 재단 가위 | by itself | Sprint
+  1 x 왼쪽 ① 반지 상자 | by itself | Run
+  1 x 왼쪽 ① 반지 상자 | by itself | Sprint
+  1 x 오른쪽 ② 귀걸이 상자 | after a hit by earring | Careful
+  1 x 왼쪽 ② 왕홀 상자 | by itself | Sprint
+  1 x 왼쪽 ② 왕홀 상자 | by itself | Run
+  1 x ④ 예복 걸이 2 | by itself | Sprint
+  1 x 승강장 | by itself | Sprint
+  1 x ④ 예복 걸이 2 | by itself | Careful
+  1 x ③ 재단 가위 | by itself | Run
+  1 x ④ 예복 걸이 2 | by itself | Run
+Hits: ring (down) 42, wardrobe doors (down) 11, earring (down) 4, tiara 3, crown 3, ring 2
+The big trunk: 21 slams, 21 shoves, 5 put somewhere else; the wardrobes opened 6 times, spilled 6
+Anomalies: 2
+  run 1 bot 11 Sprint at 11.5 s: stuck 6 s at (-3.2 2.7 10.7), step Doors 0, ① 옷장 속으로, hit by wardrobe doors
+  run 1 bot 1 Run at 90.2 s: stuck 6 s at (-5.9 7.5 30.1), step Ring 3, 왼쪽 ① 반지 상자, hit by ring
+Bot test result: DONE (bot proxies)

@@ -3374,6 +3374,36 @@ public static class NetworkCoreTests
                 Check(W.RailRise > W.PawnTall + 0.4 && W.ShelfIn + W.RobeThick > 0.63 + 0.3, "a pawn stands on a hanger's shelf under the rail's bar");
                 Check(2 * Math.PI * W.RailRadius / W.RobeCount > W.RobeWide + 2, "a gap between two robes");
             });
+            Test("Royal wardrobe hall (R1061; the user, 12-13: the hall's walls, ceiling and floor dressed as a royal dressing room - pictures only, the course as it was): the walls' bays run from just clear of the top gallery to the north corner; beside the terraces and beside the chests' lids the dressing keeps back; the balcony is level with the gate and out of every leap's reach; the chandeliers hang over the last rail's hub", () => {
+                Check(W.BayCount == 16 && Math.Abs(W.BayZ(0) - W.BayZ0) < 1e-9 && Math.Abs(W.BayZ(W.BayCount) - (W.HallZ1 - W.WallThick - W.PierHalf)) < 1e-9, "the bays run from the first pier to the north corner's");
+                Check(W.BayDeep > 8 && W.BayDeep < 10, "a bay is " + W.BayDeep + " m");
+                Check(W.BayZ0 - W.PierHalf - 0.15 > W.TopZ1 && W.BayZ0 < W.ForkZ1, "the first pier stands clear of the top gallery, before the first chests");
+                Check(Math.Abs(W.BayZ(-2) - W.WallThick - W.PierHalf) < 1e-9 && W.BayZ(-1) > W.BayZ(-2) + 6 && Math.Abs(W.BayZ(-1) - W.BayZ0 + W.BayDeep) < 1e-9, "two more bays beside the terraces");
+                // Beside the terraces: flat (the racks run to within a hand of the walls), up to over the head of a pawn that jumps on the top gallery.
+                Check(W.DressFlat < W.HallHalf - (W.TerraceHalf - 1 + W.RackLong / 2) && W.DressUnderBalcony(-2) == W.DressFlat && W.DressUnderBalcony(-1) == W.DressFlat, "beside the terraces the dressing is flat: " + W.DressFlat + " m");
+                Check(W.DressFlatTop > W.TopY + W.PawnTall + W.JumpRise && W.DressFlatTop < 14, "flat up to " + W.DressFlatTop + " m");
+                // Beside the chests: every pier and bay whose line lies before the landing; the next pier stands past the lids.
+                int beside = 0;
+                for (int bay = 0; bay <= W.BayCount; bay++)
+                {
+                    if (W.BesideLids(bay))
+                    {
+                        beside++;
+                        Check(W.DressUnderBalcony(bay) == W.DressBesideLids, "bay " + bay + " is beside the chests");
+                    }
+                    else Check(W.BayZ(bay) - W.PierHalf - 0.15 >= W.LandZ0 && W.DressUnderBalcony(bay) == W.DressOut, "pier " + bay + " stands past the chests");
+                }
+                Check(beside == 5 && W.DressBesideLids <= 0.4 && W.DressBesideLids < W.DressOut && W.DressOut < W.BalconyDeep, beside + " bays beside the chests, " + W.DressBesideLids + " m out; elsewhere " + W.DressOut);
+                // The balcony: level with the gate, and nothing a pawn stands on is within a leap of it.
+                Check(W.BalconyY == W.ExitY && W.BalconyDeep >= 1 && W.BalconyDeep <= 1.5 && Math.Abs(W.BalconyEdge - W.HallHalf + W.BalconyDeep) < 1e-9, "the balcony is level with the gate, " + W.BalconyDeep + " m out");
+                Check(W.BalconyReach(W.RestHalf, W.ExitY) < W.BalconyEdge - 0.5, "from the last platform's edge (were it not railed) a leap gets to " + W.BalconyReach(W.RestHalf, W.ExitY) + " m, the balcony begins at " + W.BalconyEdge);
+                Check(W.BalconyReach(W.TopRobeX, W.TopRobeY) < W.BalconyEdge, "from the top of a robe of the last rail a leap gets to " + W.BalconyReach(W.TopRobeX, W.TopRobeY) + " m, the balcony begins at " + W.BalconyEdge);
+                Check(W.BalconyReach(W.TopRobeX, W.RestY(W.RailCount - 1) + W.HemOver + W.RobeTall) < W.BalconyEdge - 1, "nor from a robe of the rail before");
+                Check(W.BalconyReach(W.LandHalf, W.ChestY) == W.LandHalf && W.BalconyReach(W.RestHalf, W.RestY(W.RailCount - 1)) == W.RestHalf, "from the floors below nobody gets up to it");
+                // The chandeliers.
+                Check(W.ChandelierFoot > W.RailHubTop + 1 && W.ChandelierFoot > W.ExitY + W.GateTall - 0.5 && W.ChandelierDrop >= 4, "the chandeliers end at " + W.ChandelierFoot + " m, the last rail's hub at " + W.RailHubTop);
+            });
+
             Test("Royal wardrobe route, checkpoints and beats (R1057): from the entry over the terraces and the fork, down the middle between the two lanes - a player's place along it is right whichever they chose -, over the landing and straight over each rail from platform to platform into the gate, through the beats in order; the six checkpoints stand on their own floors, and a fall from a chest goes back to the fork", () => {
                 int last = W.RouteX.Length - 1;
                 Check(W.RouteX[0] == W.EntryX && W.RouteY[0] == W.Ground && W.RouteZ[0] == 0 && W.RouteX[last] == W.ExitX && Math.Abs(W.RouteY[last] - W.ExitY) < 1e-9 && W.RouteZ[last] == W.ExitZ, "the route runs from the entry to the exit");

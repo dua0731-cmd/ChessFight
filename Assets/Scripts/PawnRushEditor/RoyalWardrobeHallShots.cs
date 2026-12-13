@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using N = ChessFight.PawnRush.RoyalWardrobeBuilder.Names;
+using Object = UnityEngine.Object;
+
+namespace ChessFight.PawnRush.Editor
+{
+    // R1061: pictures of the royal wardrobe's hall as a room (RoyalWardrobeBuilder.Hall.cs), for the test copy in batch mode:
+    //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RoyalWardrobeHallShots.RunBatch
+    // (no -quit, no -nographics; Tools/Run-WardrobeCopy.ps1 -Method 'RoyalWardrobeHallShots.RunBatch' -Results
+    // 'RoyalWardrobeHall' -Report 'hall.txt'). Edit mode: the section built in an empty scene (every mover in its rest pose),
+    // the validation's sun and sky, the roof on as in a round; then the views below - from where pawns stand, the same room
+    // with the course switched off, the walls straight on, and the plan with the ceiling off. With the pictures it notes
+    // how much the dressing is (parts, meshes, triangles). Pictures and notes: Logs/RoyalWardrobeHall. Not a check: the
+    // checks are RoyalWardrobeValidation's (E10).
+    public static class RoyalWardrobeHallShots
+    {
+        const string Folder = "Logs/RoyalWardrobeHall";
+        static readonly StringBuilder notes = new StringBuilder();
+        static Camera cam;
+        static Transform frame, content;
+
+        struct View
+        {
+            public string Name;
+            public Vector3 Eye, Target, Up;
+            public float Field;
+            public bool Flat, Bare, Open;
+            public int Width, Height;
+        }
+
+        // From a place, looking at a place. `bare`: the course switched off, the room alone.
+        static View Look(string name, Vector3 eye, Vector3 target, float field, bool bare = false) =>
+            new View { Name = name, Eye = eye, Target = target, Up = Vector3.up, Field = field, Bare = bare, Width = 1536, Height = 1024 };
+
+        // A wall straight on (no perspective), the room alone: `half` metres up and down from the eye.
+        static View Straight(string name, Vector3 eye, Vector3 target, float half) =>
+            new View { Name = name, Eye = eye, Target = target, Up = Vector3.up, Field = half, Flat = true, Bare = true, Width = 1536, Height = 1024 };
+
+        // From straight above, north up, the roof and the ceiling off: `half` metres either way from z.
+        static View Plan(string name, float z, float half, bool bare) =>
+            new View { Name = name, Eye = new Vector3(0f, 120f, z), Target = new Vector3(0f, 0f, z), Up = Vector3.forward, Field = half, Flat = true, Bare = bare, Open = true, Width = 1024, Height = 1536 };
+
+        static readonly View[] Views =
+        {
+            Look("01_from_the_doorway", new Vector3(0f, 1.5f, 1.2f), new Vector3(0f, 10f, 45f), 78f),
+            Look("02_from_the_fork", new Vector3(0f, 9.4f, 14.5f), new Vector3(0f, 10f, 70f), 78f),
+            Look("03_east_lane_to_the_west_wall", new Vector3(7.5f, 9f, 30f), new Vector3(-15f, 12f, 44f), 72f),
+            Look("04_west_lane_along_the_wall", new Vector3(-7.5f, 9f, 20f), new Vector3(-13f, 12f, 60f), 72f),
+            Look("05_on_the_shears", new Vector3(0f, 9.2f, 70f), new Vector3(0f, 12f, 120f), 78f),
+            Look("06_gallery_and_upper_order", new Vector3(2f, 21f, 96f), new Vector3(-15f, 21f, 105f), 62f),
+            Look("07_from_rail_2", new Vector3(0f, 15.5f, 128f), new Vector3(0f, 21f, 163f), 75f),
+            Look("08_gate", new Vector3(0f, 18.6f, 150f), new Vector3(0f, 22f, 163f), 78f),
+            Look("09_ceiling", new Vector3(0f, 10f, 70f), new Vector3(0f, 30f, 95f), 85f),
+            Look("10_back_to_the_doorway", new Vector3(0f, 12f, 45f), new Vector3(0f, 14f, 0f), 78f),
+            Look("11_floor_under_the_shears", new Vector3(0f, 9.5f, 64f), new Vector3(0f, 0f, 82f), 78f),
+            Look("12_wardrobe_bay_close", new Vector3(-5f, 9f, 74f), new Vector3(-15f, 9f, 76.4f), 62f),
+            Look("13_alcove_close", new Vector3(-6.5f, 20.4f, 74.5f), new Vector3(-15f, 20.6f, 76.4f), 58f),
+            Look("14_window_close", new Vector3(-6.5f, 20.4f, 65.5f), new Vector3(-15f, 20.6f, 67.4f), 58f),
+            Look("15_chandeliers", new Vector3(6f, 21f, 52f), new Vector3(0f, 27f, 70f), 70f),
+            Look("16_terraces_west_wall", new Vector3(-6f, 1.5f, 3f), new Vector3(-15f, 6f, 9f), 78f),
+            Look("20_room_alone_from_the_doorway", new Vector3(0f, 1.5f, 1.2f), new Vector3(0f, 12f, 60f), 78f, true),
+            Look("21_room_alone_long_view", new Vector3(0f, 12f, 20f), new Vector3(0f, 14f, 163f), 70f, true),
+            Look("22_room_alone_north_end", new Vector3(0f, 14f, 120f), new Vector3(0f, 18f, 163f), 72f, true),
+            Straight("23_west_wall_straight_on", new Vector3(8f, 15.2f, 72f), new Vector3(-15f, 15.2f, 72f), 15.6f),
+            Straight("24_west_wall_by_the_terraces", new Vector3(8f, 15.2f, 23f), new Vector3(-15f, 15.2f, 23f), 15.6f),
+            Straight("25_north_wall_straight_on", new Vector3(0f, 15.2f, 130f), new Vector3(0f, 15.2f, 163f), 15.6f),
+            Straight("26_south_wall_straight_on", new Vector3(0f, 15.2f, 30f), new Vector3(0f, 15.2f, 0f), 15.6f),
+            Plan("27_plan_south", 41f, 42f, false),
+            Plan("28_plan_north", 122f, 42f, false),
+        };
+
+        [MenuItem("ChessFight/Pawn Rush/Validate/Royal Wardrobe hall pictures", false, 211)]
+        public static void RunBatch()
+        {
+            int code = 1;
+            notes.Clear();
+            Directory.CreateDirectory(Folder);
+            try
+            {
+                Run();
+                code = 0;
+            }
+            catch (Exception e) { Note("FAIL: " + e); }
+            File.WriteAllText(Path.Combine(Folder, "hall.txt"), notes.ToString());
+            if (Application.isBatchMode) EditorApplication.Exit(code);
+        }
+
+        static void Note(string line)
+        {
+            notes.AppendLine(line);
+            Debug.Log("[RoyalWardrobeHall] " + line);
+        }
+
+        static void Run()
+        {
+            Note("R1061 royal wardrobe, pictures of the hall (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), Edit mode, every mover in its rest pose. Not a check.");
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RoyalWardrobeValidation.SectionPrefab);
+            if (prefab == null) throw new InvalidOperationException("no section prefab at " + RoyalWardrobeValidation.SectionPrefab);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            var wardrobe = go.GetComponent<RoyalWardrobeSection>();
+            if (wardrobe == null) throw new InvalidOperationException("the prefab has no RoyalWardrobeSection");
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            RoyalWardrobeBuilder.Build(wardrobe);
+            Note("built in " + watch.ElapsedMilliseconds + " ms (the first time: the hall's meshes are made)");
+            frame = go.transform;
+            content = frame.Find(RoyalWardrobeSection.ContentName);
+            if (content == null) throw new InvalidOperationException("the wardrobe did not build its " + RoyalWardrobeSection.ContentName);
+            Count();
+
+            RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
+            RenderSettings.ambientMode = AmbientMode.Skybox;
+            RenderSettings.ambientIntensity = 1.15f;
+            DynamicGI.UpdateEnvironment();
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.2f;
+            sun.color = Color.white;
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(55f, -25f, 0f);
+            RenderSettings.sun = sun;
+
+            // Two pawn-sized figures to tell the size by: at the doorway and on the last platform.
+            foreach (var at in new[] { new Vector3(2.2f, 0f, 4f), new Vector3(2.2f, 16.8f, 160f) })
+            {
+                var figure = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                figure.name = "Pawn-sized figure (pictures only)";
+                Object.DestroyImmediate(figure.GetComponent<Collider>());
+                figure.transform.position = frame.TransformPoint(at + Vector3.up * .51f);
+                figure.transform.localScale = new Vector3(.5f, .51f, .5f);
+            }
+
+            cam = new GameObject("Capture camera").AddComponent<Camera>();
+            cam.enabled = false;
+            cam.nearClipPlane = .1f;
+            cam.farClipPlane = 600f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            string only = Argument("-hallShot");
+            foreach (var view in Views)
+                if (only == null || view.Name.StartsWith(only, StringComparison.Ordinal)) Capture(view);
+            Object.DestroyImmediate(cam.gameObject);
+        }
+
+        static string Argument(string name)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, name);
+            return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+        }
+
+        // How much the dressing is.
+        static void Count()
+        {
+            var hall = content.Find(N.Hall);
+            if (hall == null) throw new InvalidOperationException("no '" + N.Hall + "' under the content");
+            var meshes = new HashSet<Mesh>();
+            int parts = 0, colliders = hall.GetComponentsInChildren<Collider>(true).Length;
+            long triangles = 0, points = 0, own = 0;
+            foreach (var filter in hall.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (mesh == null) continue;
+                parts++;
+                long t = 0;
+                for (int s = 0; s < mesh.subMeshCount; s++) t += mesh.GetIndexCount(s) / 3;
+                triangles += t;
+                points += mesh.vertexCount;
+                if (meshes.Add(mesh)) own += t;
+            }
+            int others = 0;
+            foreach (var renderer in content.GetComponentsInChildren<MeshRenderer>(true))
+                if (!renderer.transform.IsChildOf(hall)) others++;
+            Note("the hall's dressing: " + parts + " parts of " + meshes.Count + " meshes, " + triangles + " triangles and " + points + " points drawn (" + own +
+                 " triangles in the meshes themselves), " + colliders + " colliders; the course beside it has " + others + " renderers");
+        }
+
+        // The course switched off (or on again): everything under the content but the hall's dressing and the shell.
+        static void Bare(bool on)
+        {
+            foreach (Transform child in content)
+            {
+                string name = child.name;
+                bool room = name == N.Hall || name == N.HallFloor || name == "RW roof" || name.StartsWith("RW wall", StringComparison.Ordinal) || name.Contains("lintel");
+                if (!room) child.gameObject.SetActive(!on);
+            }
+        }
+
+        // The roof and the ceiling's dressing off (or on again).
+        static void Open(bool on)
+        {
+            var roof = content.Find("RW roof");
+            if (roof != null) roof.gameObject.SetActive(!on);
+            var ceiling = content.Find(N.Hall + "/" + N.HallCeiling);
+            if (ceiling != null) ceiling.gameObject.SetActive(!on);
+        }
+
+        static void Capture(View view)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { Note("NOT RUN: picture " + view.Name + " (no graphics device)"); return; }
+            Bare(view.Bare);
+            Open(view.Open);
+            cam.transform.position = frame.TransformPoint(view.Eye);
+            cam.transform.rotation = Quaternion.LookRotation(frame.TransformPoint(view.Target) - frame.TransformPoint(view.Eye), frame.TransformDirection(view.Up));
+            cam.orthographic = view.Flat;
+            if (view.Flat) cam.orthographicSize = view.Field;
+            else cam.fieldOfView = view.Field;
+            cam.aspect = (float)view.Width / view.Height;
+            var texture = new RenderTexture(view.Width, view.Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var before = RenderTexture.active;
+            Texture2D picture = null;
+            try
+            {
+                texture.Create();
+                var request = new RenderPipeline.StandardRequest { destination = texture };
+                if (GraphicsSettings.currentRenderPipeline != null)
+                {
+                    if (!RenderPipeline.SupportsRenderRequest(cam, request)) { Note("NOT RUN: picture " + view.Name + " (render request unsupported)"); return; }
+                    RenderPipeline.SubmitRenderRequest(cam, request);
+                }
+                else
+                {
+                    cam.targetTexture = texture;
+                    cam.Render();
+                    cam.targetTexture = null;
+                }
+                RenderTexture.active = texture;
+                picture = new Texture2D(view.Width, view.Height, TextureFormat.RGB24, false);
+                picture.ReadPixels(new Rect(0f, 0f, view.Width, view.Height), 0, 0);
+                picture.Apply();
+                File.WriteAllBytes(Path.Combine(Folder, view.Name + ".png"), picture.EncodeToPNG());
+                Note("picture " + view.Name + ".png");
+            }
+            finally
+            {
+                Bare(false);
+                Open(false);
+                RenderTexture.active = before;
+                if (picture != null) Object.DestroyImmediate(picture);
+                texture.Release();
+                Object.DestroyImmediate(texture);
+            }
+        }
+    }
+}

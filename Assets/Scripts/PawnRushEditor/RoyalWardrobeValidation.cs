@@ -20,12 +20,14 @@ namespace ChessFight.PawnRush.Editor
     //         scratch scene without waking (every part in its rest pose); what is there (E2), that every solid is unclimbable
     //         (E3), that no mover is nested and none carries two shells (E4), the section checks (SectionValidator, E5),
     //         that nothing joins the two lanes of chests, their floors are whole and a ring's gate lets nobody past but
-    //         through its ring (E6), the way onto the scepter and the big trunk's gaps (E7), and that the robes' way round
-    //         is clear (E8).
+    //         through its ring (E6), the way onto the scepter and the big trunk's gaps (E7), that the robes' way round
+    //         is clear (E8), the shears' places (E9), and that the hall's dressing is pictures only, keeps clear of the
+    //         course and cannot be reached (E10, R1061).
     //   Play  the wardrobe alone in Play Mode, the shared clock frozen at chosen times: every body is kinematic and every
     //         mover stands where RoyalWardrobeRules says for that time and seed (P1, P3-P8), three wardrobes are judged by
-    //         hand and go back as they were (P10), what every machine does to people is tried on a stand-in body (P11), no
-    //         error is logged (P9), and pictures are taken.
+    //         hand and go back as they were (P10), what every machine does to people is tried on a stand-in body (P11), the
+    //         big trunk's lid thrown open keeps clear of the walls' dressing (P12, R1061), no error is logged (P9), and
+    //         pictures are taken.
     // R1057 (the user's plan of 12-11): after the wardrobes two lanes of three jewelry chests, then the robe rails three
     // times over. The pearl ways, the shears, the dress and its irons, the slide and the merge floor are gone, and their
     // checks with them (they are in the commits up to R1055).
@@ -78,7 +80,7 @@ namespace ChessFight.PawnRush.Editor
         static void Header(string mode, string what)
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "R1060 royal wardrobe, " + mode + " checks (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "R1061 royal wardrobe, " + mode + " checks (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "): " + what + "\n");
         }
 
@@ -155,7 +157,7 @@ namespace ChessFight.PawnRush.Editor
         {
             failures.Clear(); errors.Clear(); expected.Clear();
             Header("Edit", "both prefabs' stored values; the wardrobe built by RoyalWardrobeBuilder in a scratch scene at (0, 0, 20000) without " +
-                   "waking (every part in its rest pose), E1-E9 and the section checks (SectionValidator).\nNot a play test and not online.");
+                   "waking (every part in its rest pose), E1-E10 and the section checks (SectionValidator).\nNot a play test and not online.");
             E1Prefabs();
             var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, batch ? NewSceneMode.Single : NewSceneMode.Additive);
             Application.logMessageReceived += OnLog;
@@ -185,6 +187,7 @@ namespace ChessFight.PawnRush.Editor
                     E7ScepterAndTrunk();
                     E8Robes();
                     E9Shears();
+                    E10Hall();
                 });
                 Check(errors.Count == 0, "E0 " + errors.Count + " error(s) logged while building and checking, the first: " + (errors.Count > 0 ? errors[0].Split('\n')[0] : ""));
             }
@@ -576,6 +579,285 @@ namespace ChessFight.PawnRush.Editor
         static float Into(Vector3 from) =>
             Physics.Raycast(W(from), frame.TransformDirection(Vector3.forward), out var hit, 30f, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : float.PositiveInfinity;
 
+        // ------------------------------------------------------------------ E10: the hall as a room
+
+        // The course's own parts that stand on a wall or against it by design: the shell, the doorway and the terraces (they
+        // fill the hall from wall to wall), the last platform with its rails and the gate's frame (on the north wall). The
+        // hall's dressing is not measured against them. Nor against the signs (text drawn over everything).
+        static bool OnTheWalls(string name)
+        {
+            if (name.StartsWith("RW wall", StringComparison.Ordinal) || name.Contains("lintel") || name == "RW roof" || name == N.HallFloor || name == N.Doorway) return true;
+            if (name.StartsWith("RW gallery ", StringComparison.Ordinal) || name.StartsWith("RW storey ", StringComparison.Ordinal) || name.StartsWith("RW rail top gallery", StringComparison.Ordinal)) return true;
+            if (name.StartsWith("RW wardrobe ", StringComparison.Ordinal) && (name.EndsWith(" back", StringComparison.Ordinal) || name.EndsWith(" pile housing", StringComparison.Ordinal))) return true;
+            if (name.StartsWith(N.Rest(R.RailCount), StringComparison.Ordinal) || name.StartsWith("RW gate frame", StringComparison.Ordinal)) return true;
+            return name.StartsWith("Label ", StringComparison.Ordinal);
+        }
+
+        // The course: every renderer outside the hall's dressing but what stands on the walls by design.
+        static List<MeshRenderer> CourseBeside(Transform hall)
+        {
+            var course = new List<MeshRenderer>();
+            foreach (var renderer in content.GetComponentsInChildren<MeshRenderer>(true))
+                if (!renderer.transform.IsChildOf(hall) && !OnTheWalls(renderer.name)) course.Add(renderer);
+            return course;
+        }
+
+        const float WallCell = .25f, WallReach = 6f, WallRoomWanted = .03f;
+
+        // Seen along a wall ("W", "E", "S", "N"): how much room there is between the wall's dressing and the course where
+        // the course comes nearest - a map of both, WallCell a cell, each cell holding how far the dressing stands out from
+        // the wall's face there and how near the course comes to it. By their own triangles, each cut into the map's rows
+        // (a part's box is too loose - a lid's end, a half round thrown open, has corners its box has and it has not - and so
+        // is a whole triangle of a leaning plank or a console: it is nearer the wall at one height than at another).
+        // float.MaxValue: nothing of the course within WallReach of the wall where it is dressed.
+        static float WallRoom(Transform hall, List<MeshRenderer> course, string side, out string what, out float farthest)
+        {
+            what = "nothing of the course within " + D(WallReach) + " m";
+            farthest = 0f;
+            var wall = hall.Find(N.HallWall(side));
+            if (wall == null || wall.childCount == 0)
+            {
+                Check(false, "E10 '" + N.HallWall(side) + "' is missing or empty");
+                return float.MaxValue;
+            }
+            float half = F(R.HallHalf), south = F(R.WallThick), north = F(R.HallZ1 - R.WallThick), top = F(R.ShellTop);
+            bool along = side == "W" || side == "E";
+            // A point's place on this wall: along it, up it, and out from its face.
+            Func<Vector3, Vector3> onWall = p => side == "W" ? new Vector3(p.z, p.y, p.x + half) : side == "E" ? new Vector3(p.z, p.y, half - p.x)
+                : side == "S" ? new Vector3(p.x + half, p.y, p.z - south) : new Vector3(p.x + half, p.y, north - p.z);
+            int across = Mathf.CeilToInt((along ? F(R.HallZ1) : half * 2f) / WallCell), up = Mathf.CeilToInt(top / WallCell);
+            var dress = new float[across, up];
+            var near = new float[across, up];
+            var who = new int[across, up];
+            for (int i = 0; i < across; i++)
+                for (int j = 0; j < up; j++) near[i, j] = float.MaxValue;
+            var points = new Dictionary<Mesh, Vector3[]>();
+            var corners = new Dictionary<Mesh, int[]>();
+            Vector3[] whole = new Vector3[8], over = new Vector3[8], cut = new Vector3[8];
+            // Every triangle of a part, placed on the wall and cut into the map's rows: `put` gets the cells a piece lies
+            // over and its nearest and farthest point from the wall's face.
+            void Each(MeshFilter filter, Action<int, int, int, int, float, float> put)
+            {
+                var mesh = filter.sharedMesh;
+                if (mesh == null) return;
+                if (!points.TryGetValue(mesh, out var own))
+                {
+                    points[mesh] = own = mesh.vertices;
+                    var all = new List<int>();
+                    for (int s = 0; s < mesh.subMeshCount; s++) all.AddRange(mesh.GetTriangles(s));
+                    corners[mesh] = all.ToArray();
+                }
+                var placed = new Vector3[own.Length];
+                for (int k = 0; k < own.Length; k++) placed[k] = onWall(L(filter.transform.TransformPoint(own[k])));
+                int[] tris = corners[mesh];
+                for (int k = 0; k + 2 < tris.Length; k += 3)
+                {
+                    Vector3 a = placed[tris[k]], b = placed[tris[k + 1]], c = placed[tris[k + 2]];
+                    float y0 = Mathf.Min(a.y, Mathf.Min(b.y, c.y)), y1 = Mathf.Max(a.y, Mathf.Max(b.y, c.y));
+                    if (y1 < 0f || y0 > top) continue;
+                    int j0 = Mathf.Clamp(Mathf.FloorToInt(y0 / WallCell), 0, up - 1), j1 = Mathf.Clamp(Mathf.FloorToInt(y1 / WallCell), 0, up - 1);
+                    for (int j = j0; j <= j1; j++)
+                    {
+                        // The part of the triangle in this row.
+                        whole[0] = a; whole[1] = b; whole[2] = c;
+                        int n = CutAt(whole, 3, j * WallCell, true, over);
+                        n = CutAt(over, n, (j + 1) * WallCell, false, cut);
+                        if (n == 0) continue;
+                        float u0 = float.MaxValue, u1 = float.MinValue, d0 = float.MaxValue, d1 = float.MinValue;
+                        for (int v = 0; v < n; v++)
+                        {
+                            u0 = Mathf.Min(u0, cut[v].x); u1 = Mathf.Max(u1, cut[v].x);
+                            d0 = Mathf.Min(d0, cut[v].z); d1 = Mathf.Max(d1, cut[v].z);
+                        }
+                        put(Mathf.Clamp(Mathf.FloorToInt(u0 / WallCell), 0, across - 1), Mathf.Clamp(Mathf.FloorToInt(u1 / WallCell), 0, across - 1), j, j, d0, d1);
+                    }
+                }
+            }
+            float most = 0f;
+            foreach (var filter in wall.GetComponentsInChildren<MeshFilter>(true))
+                Each(filter, (i0, i1, j0, j1, nearest, outMost) =>
+                {
+                    most = Mathf.Max(most, outMost);
+                    for (int i = i0; i <= i1; i++)
+                        for (int j = j0; j <= j1; j++)
+                            if (outMost > dress[i, j]) dress[i, j] = outMost;
+                });
+            farthest = most;
+            for (int n = 0; n < course.Count; n++)
+            {
+                var bounds = course[n].bounds;
+                Vector3 lo = L(bounds.min), hi = L(bounds.max);
+                if (Mathf.Min(onWall(lo).z, onWall(hi).z) > WallReach || hi.y < 0f || lo.y > top) continue;
+                var filter = course[n].GetComponent<MeshFilter>();
+                if (filter == null) continue;
+                int number = n;
+                Each(filter, (i0, i1, j0, j1, nearest, outMost) =>
+                {
+                    if (nearest > WallReach) return;
+                    for (int i = i0; i <= i1; i++)
+                        for (int j = j0; j <= j1; j++)
+                            if (nearest < near[i, j])
+                            {
+                                near[i, j] = nearest;
+                                who[i, j] = number;
+                            }
+                });
+            }
+            float least = float.MaxValue;
+            for (int i = 0; i < across; i++)
+                for (int j = 0; j < up; j++)
+                {
+                    if (dress[i, j] <= 0f || near[i, j] == float.MaxValue) continue;
+                    float gap = near[i, j] - dress[i, j];
+                    if (gap >= least) continue;
+                    least = gap;
+                    what = "'" + course[who[i, j]].name + "' comes to " + D(near[i, j]) + " m of the wall " + D((i + .5f) * WallCell) + " m along it and " + D((j + .5f) * WallCell) +
+                           " m up, where the dressing stands out " + D(dress[i, j]);
+                }
+            return least;
+        }
+
+        // A flat outline (its `count` corners in order) cut at height y, the part above it kept or the part below: its
+        // corners into `into`, their number back.
+        static int CutAt(Vector3[] outline, int count, float y, bool above, Vector3[] into)
+        {
+            int kept = 0;
+            for (int k = 0; k < count; k++)
+            {
+                Vector3 p = outline[k], q = outline[(k + 1) % count];
+                bool pIn = above ? p.y >= y : p.y <= y, qIn = above ? q.y >= y : q.y <= y;
+                if (pIn) into[kept++] = p;
+                if (pIn != qIn) into[kept++] = Vector3.Lerp(p, q, (y - p.y) / (q.y - p.y));
+            }
+            return kept;
+        }
+
+        // The hall's dressing (R1061): pictures only, under "RW hall"; seen along each wall, nothing of the course comes as
+        // near the wall as the wall's dressing stands out from it (the chests' lids are the nearest); what hangs overhead
+        // and what lies on the floor touches nothing of the course, and what lies where pawns fall is no higher than the
+        // volume that catches them; and the balcony is out of a leap's reach of every floor.
+        static void E10Hall()
+        {
+            int before = failures.Count;
+            var hall = content.Find(N.Hall);
+            if (hall == null) { Check(false, "E10 no '" + N.Hall + "' under the content"); return; }
+            int colliders = hall.GetComponentsInChildren<Collider>(true).Length, bodies = hall.GetComponentsInChildren<Rigidbody>(true).Length,
+                scripts = hall.GetComponentsInChildren<MonoBehaviour>(true).Length;
+            Check(colliders == 0 && bodies == 0 && scripts == 0, "E10 the hall's dressing has " + colliders + " colliders, " + bodies + " bodies and " + scripts + " scripts: it is to be pictures only");
+            var parts = hall.GetComponentsInChildren<MeshRenderer>(true);
+            int unnamed = parts.Count(r => !r.name.StartsWith(N.Hall + " ", StringComparison.Ordinal));
+            Check(parts.Length > 100 && unnamed == 0, "E10 " + parts.Length + " parts of the hall's dressing, " + unnamed + " of them not named '" + N.Hall + " ...'");
+            long triangles = 0;
+            var meshes = new HashSet<Mesh>();
+            foreach (var part in parts)
+            {
+                var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                meshes.Add(mesh);
+                for (int s = 0; s < mesh.subMeshCount; s++) triangles += mesh.GetIndexCount(s) / 3;
+            }
+            var course = CourseBeside(hall);
+
+            // Along each wall.
+            float tightest = float.MaxValue;
+            string tightestWhat = "";
+            foreach (string side in new[] { "W", "E", "S", "N" })
+            {
+                float least = WallRoom(hall, course, side, out string what, out float farthest);
+                Check(least >= WallRoomWanted, "E10 wall " + side + ": " + what + " - " + D(least) + " m between them, " + D(WallRoomWanted) + " wanted");
+                Log("E10 wall " + side + ": the dressing stands out " + D(farthest) + " m at most; nearest the course: " + what + (least < float.MaxValue ? " (" + D(least) + " m between them)" : ""));
+                if (least >= tightest) continue;
+                tightest = least;
+                tightestWhat = "wall " + side + ", " + what;
+            }
+
+            // Overhead and on the floor: each part's own box against the course's.
+            int overhead = 0, lying = 0, touching = 0, tooTall = 0;
+            string first = "";
+            float lowest = float.MaxValue, fallHalf = F(R.RestHalf) + 1.5f, catchTop = F(R.CatchY1);
+            foreach (string group in new[] { N.HallCeiling, N.HallThings })
+            {
+                var root = hall.Find(group);
+                if (root == null || root.childCount == 0) { Check(false, "E10 '" + group + "' is missing or empty"); continue; }
+                foreach (var part in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var bounds = part.bounds;
+                    Vector3 lo = L(bounds.min), hi = L(bounds.max);
+                    if (group == N.HallCeiling)
+                    {
+                        overhead++;
+                        lowest = Mathf.Min(lowest, lo.y);
+                    }
+                    else
+                    {
+                        lying++;
+                        // Where pawns fall: between the lanes, under the shears, under the rails.
+                        float fromMiddle = lo.x <= 0f && hi.x >= 0f ? 0f : Mathf.Min(Mathf.Abs(lo.x), Mathf.Abs(hi.x));
+                        if (fromMiddle < fallHalf && hi.y > catchTop + .05f)
+                        {
+                            tooTall++;
+                            if (first.Length == 0) first = "'" + part.name + "' at " + Fmt((lo + hi) * .5f) + " stands " + D(hi.y) + " m high where pawns fall (the catch volume's top " + D(catchTop) + ")";
+                        }
+                        if (hi.y < .1f) continue;   // a runner: flat on the floor, under whatever stands there
+                    }
+                    bounds.Expand(.1f);
+                    foreach (var other in course)
+                    {
+                        if (other.name == "RW crown chain" || !other.bounds.Intersects(bounds)) continue;   // the crown hangs from the ceiling
+                        touching++;
+                        if (first.Length == 0) first = "'" + part.name + "' at " + Fmt((lo + hi) * .5f) + " touches '" + other.name + "'";
+                    }
+                }
+            }
+            Check(touching == 0 && tooTall == 0, "E10 " + touching + " parts overhead or on the floor touch the course and " + tooTall + " stand too high where pawns fall, the first: " + first);
+            Check(lowest >= F(R.ChandelierFoot) - .01f && F(R.ChandelierFoot) > F(R.RailHubTop) + 1f, "E10 what hangs overhead comes down to " + D(lowest) + " m, the Rules say " + D(F(R.ChandelierFoot)) + " (the last rail's hub: " + D(F(R.RailHubTop)) + ")");
+
+            // The balcony: from every floor a pawn can stand on, a leap falls short of it.
+            float nearestReach = 0f, edge = F(R.BalconyEdge);
+            string nearestFloor = "";
+            foreach (var floor in content.GetComponentsInChildren<CourseFloor>(true))
+            {
+                var collider = floor.GetComponent<Collider>();
+                if (collider == null || collider.isTrigger || floor.GetComponentInParent<Obstacle>(true) != null) continue;
+                Vector3 lo = L(collider.bounds.min), hi = L(collider.bounds.max);
+                if (hi.y + F(R.JumpRise) < F(R.BalconyY)) continue;   // nobody gets up to the balcony's level from here
+                float got = F(R.BalconyReach(Mathf.Max(Mathf.Abs(lo.x), Mathf.Abs(hi.x)), hi.y));
+                if (got <= nearestReach) continue;
+                nearestReach = got;
+                nearestFloor = floor.name;
+            }
+            float robe = F(R.BalconyReach(R.TopRobeX, R.TopRobeY));
+            Check(nearestFloor.Length > 0 && nearestReach < edge - .5f && robe < edge, "E10 the balcony begins " + D(edge) + " m from the middle; a leap from '" + nearestFloor + "' gets to " + D(nearestReach) + " and one from the top of a robe of the last rail to " + D(robe));
+
+            if (failures.Count == before)
+                Pass("E10 the hall's dressing is " + parts.Length + " pictures of " + meshes.Count + " meshes (" + triangles + " triangles drawn) and nothing else; along the walls the course comes no nearer than " +
+                     D(tightest) + " m to it (" + tightestWhat + "); the " + overhead + " parts overhead (down to " + D(lowest) + " m) and the " + lying +
+                     " on the floor touch nothing of the course, and none stands over the catch volume where pawns fall; the balcony (" + D(edge) + " m from the middle) is out of reach: a leap from '" +
+                     nearestFloor + "' gets to " + D(nearestReach) + " m, one from the top of a robe of the last rail to " + D(robe));
+        }
+
+        // P12 (Play): the same along the two long walls with every mover where the clock puts it - the big trunk's lid thrown
+        // open is the one that comes near (E10 sees it shut).
+        static void HallClear(double at)
+        {
+            var hall = content.Find(N.Hall);
+            if (hall == null) { Check(false, "P12 no '" + N.Hall + "' under the content"); return; }
+            Physics.SyncTransforms();
+            var course = CourseBeside(hall);
+            int before = failures.Count;
+            float tightest = float.MaxValue;
+            string tightestWhat = "";
+            foreach (string side in new[] { "W", "E" })
+            {
+                float least = WallRoom(hall, course, side, out string what, out float _);
+                Check(least >= WallRoomWanted, "P12 wall " + side + ": " + what + " - " + D(least) + " m between them, " + D(WallRoomWanted) + " wanted (" + Clock(at) + ")");
+                if (least >= tightest) continue;
+                tightest = least;
+                tightestWhat = "wall " + side + ", " + what;
+            }
+            if (failures.Count == before)
+                Pass("P12 with the big trunk's lid thrown open (" + D(F(1 - R.TrunkLid(at))) + " of its way, " + Clock(at) + ") the course comes no nearer than " + D(tightest) + " m to the long walls' dressing (" + tightestWhat + ")");
+        }
+
         // ------------------------------------------------------------------ Play
 
         [MenuItem("ChessFight/Pawn Rush/Validate/Royal Wardrobe (Play)", false, 210)]
@@ -586,7 +868,7 @@ namespace ChessFight.PawnRush.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Header("Play", "the wardrobe alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ", the clock frozen at chosen times: P1 every body kinematic, " +
                    "P3-P8 the movers' poses against RoyalWardrobeRules, P10 three wardrobes judged by hand and back as they were, P11 what every machine does to people tried on " +
-                   "a stand-in body, P9 no error logged, and pictures.\nNot a play test with people and not online.");
+                   "a stand-in body, P12 the big trunk's lid thrown open clear of the walls' dressing, P9 no error logged, and pictures.\nNot a play test with people and not online.");
             AssetDatabase.ImportAsset(SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetBool(ActiveKey, true);
@@ -681,6 +963,7 @@ namespace ChessFight.PawnRush.Editor
                         {
                             if (!Held()) return;
                             Poses(shots[shot].At, shots[shot].What);
+                            if (shot == 0) HallClear(shots[shot].At);   // the trunk's lid stands open at the first
                             shots[shot].Pictures?.Invoke();
                             // Its pictures are taken over the next frames (the queue, above), the clock still held at this
                             // shot's time: only then does the clock go on to the next one.
@@ -751,13 +1034,15 @@ namespace ChessFight.PawnRush.Editor
             frame = section.transform;
             content = frame.Find(RoyalWardrobeSection.ContentName);
             if (content == null) throw new InvalidOperationException("the wardrobe did not build its " + RoyalWardrobeSection.ContentName);
-            // For the pictures only: the roof is taken off, and the tall walls cast no shadow over the hall.
+            // For the pictures only: the roof is taken off and the hall's ceiling with it (HallPicture puts both back for
+            // its own), and the tall walls and their dressing cast no shadow over the hall.
             foreach (var renderer in content.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (renderer.name == "RW roof") renderer.enabled = false;
-                else if (renderer.name.StartsWith("RW wall", StringComparison.Ordinal) || renderer.name.Contains("lintel"))
+                else if (renderer.name.StartsWith("RW wall", StringComparison.Ordinal) || renderer.name.Contains("lintel") || renderer.name.StartsWith(N.Hall + " ", StringComparison.Ordinal))
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
+            Roofed(false);
             Log("Placed at " + Fmt(PlayEntry) + ", slot " + Slot + ", seed " + PlaySeed + ", the round's start " + StartLead + " s before T0");
         }
 
@@ -811,6 +1096,15 @@ namespace ChessFight.PawnRush.Editor
                     Picture("16_lanes_from_the_side", new Vector3(0f, y + 8f, 61f), new Vector3(0f, y - 2f, 34f), 80f);
                     Picture("17_landing_and_rail_1", new Vector3(0f, y + 3f, 58f), new Vector3(0f, y + 3.4f, 72f), 72f);
                     Picture("18_rails_from_above", new Vector3(13.5f, 29f, 58f), new Vector3(-2f, 11f, 92f), 62f);
+                    // The hall as a room (R1061), under its roof.
+                    HallPicture("50_hall_from_the_doorway", new Vector3(0f, 1.5f, 1.2f), new Vector3(0f, 10f, 45f), 78f);
+                    HallPicture("51_hall_from_the_fork", new Vector3(0f, y + 2.2f, 14.5f), new Vector3(0f, y + 2.8f, 70f), 78f);
+                    HallPicture("52_hall_wall_from_the_east_lane", new Vector3(e, y + 1.8f, 30f), new Vector3(-F(R.HallHalf), y + 4.8f, 44f), 72f);
+                    HallPicture("53_hall_from_the_shears", new Vector3(0f, y + 2f, 70f), new Vector3(0f, y + 4.8f, 120f), 78f);
+                    HallPicture("54_hall_floor_under_the_shears", new Vector3(0f, y + 2.3f, 64f), new Vector3(0f, 0f, 82f), 78f);
+                    HallPicture("55_hall_balcony_and_alcove", new Vector3(-6.5f, 20.4f, 74.5f), new Vector3(-F(R.HallHalf), 20.6f, 76.4f), 58f);
+                    HallPicture("56_hall_north_end", new Vector3(0f, F(R.RestY(2)) + 1.9f, F(R.RailZ(1))), new Vector3(0f, F(R.ExitY) + 4.2f, F(R.HallZ1)), 75f);
+                    HallPicture("57_hall_gate", new Vector3(0f, F(R.ExitY) + 1.8f, F(R.RestZ0(R.RailCount)) + .5f), new Vector3(0f, F(R.ExitY) + 5.2f, F(R.HallZ1)), 78f);
                 } },
                 new Shot { At = shut, What = "the crown down, the earrings swung out, the trunk shut", Pictures = () =>
                 {
@@ -1508,6 +1802,28 @@ namespace ChessFight.PawnRush.Editor
         {
             if (NoCapture) return;
             pictures.Enqueue(() => CaptureView(name, eye, target, Vector3.up, fieldOfView, false, 1536, 1024));
+        }
+
+        // The hall's roof and what hangs under it (the ceiling's dressing): on, or off as for the other pictures.
+        static void Roofed(bool on)
+        {
+            if (content == null) return;
+            var roof = content.Find("RW roof");
+            if (roof != null) roof.GetComponent<MeshRenderer>().enabled = on;
+            var ceiling = content.Find(N.Hall + "/" + N.HallCeiling);
+            if (ceiling != null) ceiling.gameObject.SetActive(on);
+        }
+
+        // A picture of the hall as a room: under its roof and its ceiling.
+        static void HallPicture(string name, Vector3 eye, Vector3 target, float fieldOfView)
+        {
+            if (NoCapture) return;
+            pictures.Enqueue(() =>
+            {
+                Roofed(true);
+                try { CaptureView(name, eye, target, Vector3.up, fieldOfView, false, 1536, 1024); }
+                finally { Roofed(false); }
+            });
         }
 
         // A stretch of the hall from straight above, north up: `half` metres either way from z.

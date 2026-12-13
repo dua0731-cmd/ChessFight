@@ -24,6 +24,7 @@ namespace ChessFight.PawnRush
     //   Late_3-4_RoyalWardrobe (RoyalWardrobeSection, PawnRushSection)
     //     Content (WardrobeRound: the round's seed)   built inactive and switched on at the end (Build)
     //       RW ...                 every solid and picture; every solid is NoClimb but the parts named "Climb ..."
+    //       RW hall                the hall's dressing (walls, ceiling, floor things): pictures only, no collider under it
     //       RW wardrobe doors      WardrobeDoors: every wardrobe's roof door and hat-box pile (kinematic bodies)
     //       RW garment rack 0 .. 2 WardrobeMover roots with their shells
     //       RW ring 1 .. 4         WardrobeMover roots turning over, each with a WardrobeTouch (no solids)
@@ -38,7 +39,8 @@ namespace ChessFight.PawnRush
     //       Label ...              the signs
     //       CP0 .. CP5, RW kill volume ..., ProgressPath, RW meant gap ..., Start
     //
-    // The partials: this file (Build, the names, the shell, the vocabulary), North (the doorway and course 1, the wardrobe
+    // The partials: this file (Build, the names, the shell, the vocabulary), Hall and HallKit (the hall as a room: what is
+    // drawn on its walls, ceiling and floor - pictures only, R1061), North (the doorway and course 1, the wardrobe
     // terraces), Chests (course 2, the two lanes), Shears (the landing and course 3, the two pairs of shears), Robes (the
     // cutting table, course 4, the rest platforms and the gate) and Course
     // (checkpoints, kill volumes, the progress path, the beats, the signs).
@@ -62,6 +64,7 @@ namespace ChessFight.PawnRush
             var b = new CourseBuilder(RoyalVaultLook.Kit, content.transform);
 
             Shell(b);
+            Hall(b);
             North(b);
             Chests(b, round);
             Landing(b);
@@ -92,8 +95,9 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ the shell
 
         // The hall: HallHalf either side of the middle line from the 12 m entry, under its lintel, to the north wall with the
-        // gate in it; its floor, far under the ways from the terraces on (heaps of clothes on it); a shadowless roof. Where the
-        // map test drops the pawn: "Start".
+        // gate in it; its floor, far under the ways from the terraces on; a shadowless roof. What makes a room of it - the
+        // walls' wardrobes and balcony, the ceiling, the things on the floor - is Hall (Hall.cs), pictures all. Where the map
+        // test drops the pawn: "Start".
         static void Shell(CourseBuilder b)
         {
             float half = F(R.HallHalf), wall = F(R.WallThick), top = F(R.ShellTop), ground = F(R.Ground), foot = ground - SlabDeep, entry = F(R.EntryHalf);
@@ -107,13 +111,6 @@ namespace ChessFight.PawnRush
             Block(b, "RW wall N-E", gx + gate, half, foot, top, z1 - wall, z1);
             Block(b, "RW gate lintel", gx - gate, gx + gate, gateTop, top, z1 - wall, z1);
             Slab(b, Names.HallFloor, -half, half, south, z1, ground).GetComponent<MeshRenderer>().sharedMaterial = Deep;
-            // Heaps of clothes (pictures), the same every time.
-            for (int i = 0; i < 18; i++)
-            {
-                float z = south + 5f + (z1 - south - 10f) * (i + .5f) / 18f, x = half * .8f * Mathf.Sin(i * 2.4f), wide = 3f + 1.4f * Mathf.Sin(i * 1.7f);
-                var heap = YardKit.Ball(b.parent, "RW heap of clothes", V(x, ground, z), 1f, Deep, Solid.None);
-                heap.transform.localScale = V(wide, .9f + .4f * Mathf.Sin(i * 3.1f), wide * .8f);
-            }
             Shadowless(Picture(b, "RW roof", V(-half - wall, top, 0f), V(half + wall, top + .5f, z1)));
 
             var start = new GameObject("Start").transform;

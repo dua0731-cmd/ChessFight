@@ -1,0 +1,85 @@
+R1061 royal wardrobe, Play checks (2026-12-13 22:17): the wardrobe alone in Play Mode at (100.00, 30.00, 200.00), seed 7, the clock frozen at chosen times: P1 every body kinematic, P3-P8 the movers' poses against RoyalWardrobeRules, P10 three wardrobes judged by hand and back as they were, P11 what every machine does to people tried on a stand-in body, P12 the big trunk's lid thrown open clear of the walls' dressing, P9 no error logged, and pictures.
+Not a play test with people and not online.
+Beginning Play Mode after Editor startup settled
+Placed at (100.00, 30.00, 200.00), slot 4, seed 7, the round's start 30 s before T0
+PASS P1 all 94 bodies are kinematic; the round's seed 7 reached the wardrobe
+PASS P3-P8 70 movers stand where the Rules say at clock T0 + 20.80 s (the crown up, the earrings close in, the trunk open): ring 1 leans 4 degrees, the scepter has rolled 31, the crown hangs 2.20 m up, the trunk is not shut, the shears stand 54 and 0 degrees open, their points 6.24 m apart; 5 robes put away
+PASS P12 with the big trunk's lid thrown open (1.00 of its way, clock T0 + 20.80 s) the course comes no nearer than 0.12 m to the long walls' dressing (wall E, 'RW lid strap' comes to 0.50 m of the wall 36.88 m along it and 10.88 m up, where the dressing stands out 0.38)
+Captured Logs/RoyalWardrobeValidation\01_top_south.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\02_top_north.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\03_terraces_from_the_doorway.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\04_the_fork_both_lanes.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\05_the_fork_at_the_camera.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\06_ring_chest.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\07_ring_chest_from_above.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\08_first_ring.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\09_scepter.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\10_crown_up.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\11_tiara_chest.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\12_tiara_chest_from_above.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\13_earrings_close_in.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\14_trunk_open.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\15_trunk_open_from_above.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\16_lanes_from_the_side.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\17_landing_and_rail_1.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\18_rails_from_above.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\50_hall_from_the_doorway.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\51_hall_from_the_fork.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\52_hall_wall_from_the_east_lane.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\53_hall_from_the_shears.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\54_hall_floor_under_the_shears.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\55_hall_balcony_and_alcove.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\56_hall_north_end.png (clock T0 + 20.80 s)
+Captured Logs/RoyalWardrobeValidation\57_hall_gate.png (clock T0 + 20.80 s)
+PASS P3-P8 70 movers stand where the Rules say at clock T0 + 24.80 s (the crown down, the earrings swung out, the trunk shut): ring 1 leans 64 degrees, the scepter has rolled -14, the crown hangs 0.00 m up, the trunk is shut, the shears stand 0 and 42 degrees open, their points 4.72 m apart; 5 robes put away
+Captured Logs/RoyalWardrobeValidation\20_crown_down.png (clock T0 + 24.80 s)
+Captured Logs/RoyalWardrobeValidation\21_earrings_swung_out.png (clock T0 + 24.80 s)
+Captured Logs/RoyalWardrobeValidation\22_trunk_shut.png (clock T0 + 24.80 s)
+Captured Logs/RoyalWardrobeValidation\23_rail_1_at_the_camera.png (clock T0 + 24.80 s)
+Captured Logs/RoyalWardrobeValidation\23_rail_2_at_the_camera.png (clock T0 + 24.80 s)
+Captured Logs/RoyalWardrobeValidation\23_rail_3_at_the_camera.png (clock T0 + 24.80 s)
+Captured Logs/RoyalWardrobeValidation\24_gate.png (clock T0 + 24.80 s)
+PASS P3-P8 70 movers stand where the Rules say at clock T0 + 27.28 s (the first ring lying over, the trunk's lid on its way): ring 1 leans 82 degrees, the scepter has rolled 36, the crown hangs 1.20 m up, the trunk is not shut, the shears stand 8 and 75 degrees open, their points 8.14 m apart; 5 robes put away
+Captured Logs/RoyalWardrobeValidation\25_first_ring_lying_over.png (clock T0 + 27.28 s)
+Captured Logs/RoyalWardrobeValidation\26_trunk_lid_moving.png (clock T0 + 27.28 s)
+Captured Logs/RoyalWardrobeValidation\27_robe_of_rail_1.png (clock T0 + 27.28 s)
+Captured Logs/RoyalWardrobeValidation\27_robe_of_rail_2.png (clock T0 + 27.28 s)
+Captured Logs/RoyalWardrobeValidation\27_robe_of_rail_3.png (clock T0 + 27.28 s)
+PASS P3-P8 70 movers stand where the Rules say at clock T0 + 30.16 s (the first pair of shears wide open): ring 1 leans 47 degrees, the scepter has rolled 40, the crown hangs 2.20 m up, the trunk is not shut, the shears stand 75 and 11 degrees open, their points 7.96 m apart; 5 robes put away
+Captured Logs/RoyalWardrobeValidation\40_shears_first_wide_open_from_above.png (clock T0 + 30.16 s)
+Captured Logs/RoyalWardrobeValidation\41_shears_first_wide_open_from_the_landing.png (clock T0 + 30.16 s)
+PASS P3-P8 70 movers stand where the Rules say at clock T0 + 33.92 s (the first pair nearly shut, the second just opening: the points meet): ring 1 leans 33 degrees, the scepter has rolled -45, the crown hangs 0.17 m up, the trunk is not shut, the shears stand 10 and 0 degrees open, their points 0.56 m apart; 5 robes put away
+Captured Logs/RoyalWardrobeValidation\42_shears_points_meet_from_above.png (clock T0 + 33.92 s)
+Captured Logs/RoyalWardrobeValidation\43_shears_points_meet_from_the_first_boss.png (clock T0 + 33.92 s)
+Captured Logs/RoyalWardrobeValidation\44_shears_top.png (clock T0 + 33.92 s)
+PASS P3-P8 70 movers stand where the Rules say at clock T0 + 40.98 s (the second pair half shut: its loops a jump from the cutting table): ring 1 leans 56 degrees, the scepter has rolled -47, the crown hangs 0.30 m up, the trunk is not shut, the shears stand 66 and 33 degrees open, their points 6.72 m apart; 5 robes put away
+Captured Logs/RoyalWardrobeValidation\45_shears_second_half_shut_from_its_boss.png (clock T0 + 40.98 s)
+Captured Logs/RoyalWardrobeValidation\46_shears_second_half_shut_from_above.png (clock T0 + 40.98 s)
+PASS P10 before anyone climbs every wardrobe is at rest and the true ones are the Rules' for seed 7
+PASS P10 judged by hand: wardrobe 1-1 (true) opened its roof door 100 degrees under a green lamp, 1-3 (false) filled with its hat boxes under a red one, 2-2 (true) opened; nothing else moved or lit; state 4E-00-4E-00-00-4E-00-00-00
+Captured Logs/RoyalWardrobeValidation\30_terraces_judged.png (clock T0 + 40.98 s)
+Captured Logs/RoyalWardrobeValidation\31_true_wardrobe_from_its_doorway.png (clock T0 + 40.98 s)
+Captured Logs/RoyalWardrobeValidation\32_false_wardrobe_spilled.png (clock T0 + 40.98 s)
+Captured Logs/RoyalWardrobeValidation\33_terraces_from_above.png (clock T0 + 40.98 s)
+PASS P10 4.5 s after judging every wardrobe is back as it was (roof doors shut, the pile behind its wall, state all 0); climbed again, the false one spills again and the true one opens again
+P11 ok: ring 1, slow, on a pawn standing before it - first push (0.00, 0.50, -3.00) m/s, down 0.80 s, lets go
+P11 ok: ring 1, slow, on a pawn standing behind it - first push (0.00, 0.50, 3.00) m/s, down 0.80 s, lets go
+P11 ok: ring 1, even, on a pawn standing before it - first push (0.00, 0.50, -4.00) m/s, down 1.10 s, lets go
+P11 ok: ring 1, even, on a pawn standing behind it - first push (0.00, 0.50, 4.00) m/s, down 1.10 s, lets go
+P11 ok: ring 1, fast, on a pawn standing before it - first push (0.00, 0.50, -5.00) m/s, down 1.40 s, lets go
+P11 ok: ring 1, fast, on a pawn standing behind it - first push (0.00, 0.50, 5.00) m/s, down 1.40 s, lets go
+P11 ok: the crown on a pawn under its rim's outer half - first push (0.00, 0.50, -2.50) m/s, lets go
+P11 ok: the crown on a pawn under its rim's inner half - first push (0.00, 0.50, 2.50) m/s, lets go
+P11 ok: a tiara's tip coming at a pawn in the gap beside it - first push (0.00, 0.50, -2.60) m/s, lets go
+P11 ok: a tiara's tip going away from a pawn beside it - no hit
+P11 ok: an earring, creeping, on a pawn in its way - first push (-1.19, 3.20, 1.22) m/s, lets go
+P11 ok: an earring, swung out and fast, on a pawn in its way - first push (2.02, 3.20, -3.88) m/s, down 0.70 s, lets go
+P11 ok: a pawn in the big trunk through a slam - first push (1.28, 0.80, -0.25) m/s
+P11 ok: a pawn in the big trunk's doorway as it slams - first push (0.00, 0.00, -2.20) m/s, lets go
+P11 ok: the lowest gallery's rack on a pawn in its strip - first push (4.50, 1.20, 0.00) m/s, down 0.60 s, lets go
+P11 ok: a pawn up the top storey's false wardrobe's ladder - first push (0.00, 0.00, -3.00) m/s, down 1.20 s, lets go
+P11 ok: a pawn up the top storey's true wardrobe's ladder - no hit
+PASS P11 all 17 trials found the stand-in body as the Rules say (the list above)
+PASS P9 no error was logged in Play
+
+Royal wardrobe Play result: PASS
