@@ -3,18 +3,23 @@
  "height_m": 1.7,
  "clip_set": "climber",
  "fps": 30,
+ "weights": "v1",
+ "rip_cuts": 0,
+ "vertices": 3998,
  "clips": [
   {
    "name": "climb",
-   "seconds": 1.0,
-   "frames": 31,
-   "loop": true
+   "seconds": 1.2,
+   "frames": 37,
+   "loop": true,
+   "ik_out_of_reach_m": 0.0
   },
   {
    "name": "grip",
    "seconds": 0.8,
    "frames": 25,
-   "loop": true
+   "loop": false,
+   "ik_out_of_reach_m": 0.0
   }
  ],
  "bones": [
@@ -181,6 +186,46 @@
    0.0,
    1.36
   ]
+ },
+ "feet_m": {
+  ".L": {
+   "heel": [
+    0.102,
+    0.271,
+    0.002
+   ],
+   "toe": [
+    0.102,
+    -0.052,
+    0.002
+   ],
+   "ankle": [
+    0.102,
+    0.17,
+    0.085
+   ],
+   "s0": 0.069,
+   "len": 0.323
+  },
+  ".R": {
+   "heel": [
+    -0.17,
+    -0.181,
+    0.266
+   ],
+   "toe": [
+    -0.17,
+    -0.394,
+    0.27
+   ],
+   "ankle": [
+    -0.17,
+    -0.289,
+    0.306
+   ],
+   "s0": 0.957,
+   "len": 0.213
+  }
  },
  "made_by": "ArtSource/PawnRush/FlagDrillYard/Rig/fdy_rig.py",
  "unity": "not yet seen in Unity"

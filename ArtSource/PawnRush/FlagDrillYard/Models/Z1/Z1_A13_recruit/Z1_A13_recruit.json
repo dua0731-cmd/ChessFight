@@ -6,185 +6,177 @@
  "note": "front = the picture's front (the kit's 'game model: front' view); 1.70 m tall, the rules scale it to the stand-in height. Colour score 0.63: the uniform is a little browner than the picture.",
  "rig": {
   "clips": "recruit",
+  "note": "R1080 12-13: joints refitted on a 0.025 H grid of the model (front + side): the old ones sat 15 % low (neck 0.56 for a chin at 0.75), so the arms turned about a point inside the chest",
   "joints": {
    "pelvis": [
     0,
-    0.02,
-    0.31
+    0,
+    0.43
    ],
    "waist": [
     0,
-    0.02,
-    0.38
+    0,
+    0.52
    ],
    "chest": [
     0,
-    0.02,
-    0.46
+    0,
+    0.6
    ],
    "neck": [
     0,
-    0.02,
-    0.56
+    0,
+    0.72
    ],
    "head": [
     0,
-    0.02,
-    0.58
+    0,
+    0.75
    ],
    "clavicle": [
-    0.04,
-    0.02,
-    0.53
+    0.035,
+    0,
+    0.69
    ],
    "shoulder.L": [
-    0.15,
-    0.01,
-    0.53
+    0.11,
+    -0.02,
+    0.68
    ],
    "elbow.L": [
-    0.18,
-    -0.05,
-    0.44
+    0.145,
+    -0.06,
+    0.555
    ],
    "wrist.L": [
-    0.18,
-    -0.1,
-    0.37
+    0.157,
+    -0.095,
+    0.45
    ],
    "hand_tip.L": [
-    0.18,
-    -0.12,
-    0.32
+    0.158,
+    -0.1,
+    0.36
    ],
    "shoulder.R": [
-    -0.15,
-    0.01,
-    0.53
+    -0.11,
+    0.0,
+    0.68
    ],
    "elbow.R": [
-    -0.19,
-    0.05,
-    0.44
+    -0.15,
+    0.04,
+    0.555
    ],
    "wrist.R": [
-    -0.19,
-    0.09,
-    0.37
+    -0.165,
+    0.07,
+    0.45
    ],
    "hand_tip.R": [
-    -0.19,
-    0.1,
-    0.33
+    -0.165,
+    0.08,
+    0.36
    ],
    "hip.L": [
-    0.07,
-    0.03,
-    0.29
+    0.05,
+    0.01,
+    0.42
    ],
    "knee.L": [
-    0.07,
-    0.12,
-    0.15
+    0.05,
+    0.125,
+    0.275
    ],
    "ankle.L": [
-    0.06,
-    0.2,
-    0.06
+    0.05,
+    0.224,
+    0.113
    ],
    "toe.L": [
-    0.06,
-    0.14,
-    0.01
+    0.05,
+    0.147,
+    0.026
    ],
    "hip.R": [
-    -0.07,
+    -0.05,
     0.0,
-    0.29
+    0.42
    ],
    "knee.R": [
-    -0.07,
-    -0.07,
-    0.16
+    -0.05,
+    -0.085,
+    0.255
    ],
    "ankle.R": [
-    -0.07,
-    -0.16,
-    0.06
+    -0.05,
+    -0.142,
+    0.087
    ],
    "toe.R": [
-    -0.07,
-    -0.27,
-    0.06
+    -0.05,
+    -0.267,
+    0.113
    ]
   },
   "radius": {
-   "hand": 0.055,
-   "forearm": 0.05,
-   "upper_arm": 0.05,
-   "thigh": 0.08,
-   "shin": 0.055,
-   "foot": 0.06,
-   "hips": 0.05,
-   "head": 0.1,
-   "chest": 0.13
+   "hips": 0.09,
+   "spine": 0.11,
+   "chest": 0.12,
+   "neck": 0.06,
+   "head": 0.13,
+   "shoulder": 0.045,
+   "upper_arm": 0.047,
+   "forearm": 0.045,
+   "hand": 0.045,
+   "thigh": 0.055,
+   "shin": 0.06,
+   "foot": 0.055
   },
   "regions": [
    {
     "box": [
+     -0.2,
+     0.2,
      -0.3,
      0.3,
-     -0.3,
-     0.3,
-     0.58,
+     0.745,
      1.01
     ],
     "bone": "head"
    },
    {
     "box": [
-     -0.13,
-     0.13,
+     -0.11,
+     0.11,
      -0.3,
      0.3,
-     0.44,
-     0.58
+     0.41,
+     0.53
     ],
-    "bone": "chest"
+    "bone": "hips"
    },
    {
     "box": [
-     -0.2,
-     0.2,
+     -0.1,
      0.1,
+     0.06,
      0.3,
-     0.36,
-     0.44
+     0.48,
+     0.74
     ],
     "bone": "chest"
-   },
-   {
-    "box": [
-     0.005,
-     0.2,
-     -0.3,
-     0.3,
-     0.19,
-     0.275
-    ],
-    "bone": "thigh.L"
-   },
-   {
-    "box": [
-     -0.2,
-     -0.005,
-     -0.3,
-     0.3,
-     0.19,
-     0.275
-    ],
-    "bone": "thigh.R"
    }
+  ],
+  "rip": false,
+  "islands": true,
+  "sleeves": {
+   "scale": 0.85
+  },
+  "note_sleeves": "R1080 12-13 (modelling pass): the kit grew the arms into the body (sleeve = tunic flank, fist = trouser), so any swing dragged a sheet of tunic. Models/Z1/z1_sleeves.py cut them free: new tube sleeves (scale 0.85 of the old sleeve's outer thickness), fists cut off whole, holes closed; the kit mesh is <asset>_fused.fbx. islands: sleeve and fist keep to their arm's bones; hips box narrowed to x 0.11 so it no longer takes the fist's inner side",
+  "lod": [
+   0.3,
+   0.1
   ]
  }
 }

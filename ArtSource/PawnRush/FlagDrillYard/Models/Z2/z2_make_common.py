@@ -230,8 +230,8 @@ class Parts:
         n = f.normal
         for lp in f.loops:
             c = lp.vert.co
-            if abs(n.z) >= max(abs(n.x), abs(n.y)):
-                lp[self.uv].uv = (c.x / tw, c.y / tw)
+            if abs(n.z) >= max(abs(n.x), abs(n.y)):   # tops: the tile's own height along y (R1080 12-13: was / tw,
+                lp[self.uv].uv = (c.x / tw, c.y / th)   # stretching the stone 4x on the A06 roof - HANDOFF §3)
             elif abs(n.x) > abs(n.y):
                 lp[self.uv].uv = ((c.y if n.x > 0 else -c.y) / tw, c.z / th)
             else:

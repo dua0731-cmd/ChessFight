@@ -64,6 +64,7 @@ ASSETS = {
     'A13': ('Z1', 'Z1_A13_recruit'), 'A14': ('Z1', 'Z1_A14_hoister'), 'A15': ('Z1', 'Z1_A15_drill_instructor'),
     'Z3A04': ('Z3', 'Z3_A04_band_drummer'), 'Z3A06': ('Z3', 'Z3_A06_balustrade_bay'), 'Z3A07': ('Z3', 'Z3_A07_balustrade_post'),
     'MERLON': ('Z1', 'Z1_merlon_sheet'),      # 12-12: the sheet's plinth block (build_z1.py), was the knight stables' merlon
+    'SHF': ('Z1', 'Z1_mast_shaft'),           # R1080 12-13: the mast's shaft between A08 and A09 (build_z1.py)
 }
 FDY_MODELS = os.path.normpath(os.path.join(HERE, '..', '..', 'Models'))
 # fit overrides for other zones' models placed here: the balcony rail spans the C#'s 2.6 m edge, zone 3's bay is 2.0 m
@@ -393,6 +394,8 @@ def forest():
             judgment('mast_' + tag, x - L.MAST_R, x + L.MAST_R, 0.0, L.MAST_H, z - L.MAST_R, z + L.MAST_R)
             standin('A08', (x, 0.0, z), (1.4, 2.1, 1.4), 0.0, tag=tag)
             standin('A09', (x, L.MAST_H + 0.5 - 1.4, z), (0.8, 1.4, 0.8), 0.0, tag=tag, note='ball top at 16.5 (C# finial 16.25, d 0.5)')
+            # R1080 12-13: the shaft between them (A08's stub top 2.1 .. A09's foot 15.1), so the C# cylinder can go
+            standin('SHF', (x, 2.1, z), (0.77, L.MAST_H + 0.5 - 1.4 - 2.1, 0.77), 0.0, tag=tag, note='0.7 across like the collider')
     # R07 the flag lockers' rail: A12 bays over the 2.2 m collider, an end post, the crew lanes' end walls; A11 lockers
     for s in (-1.0, 1.0):
         x = s * L.LOCKER_X

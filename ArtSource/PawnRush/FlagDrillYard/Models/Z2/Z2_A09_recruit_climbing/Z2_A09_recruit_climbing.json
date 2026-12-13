@@ -105,6 +105,8 @@
    "thigh": 0.06,
    "shin": 0.055,
    "foot": 0.06
-  }
+  },
+  "weights": "v1",
+  "note_weights": "12-13 (R1080, Z2): rig this model with --weights v1. Core v2 weights (also with \"facing\": false or a hips box) put a dark ragged band across the back below the belt while it climbs (this mesh is baked with a knee up); v1 is clean. fdy_rig reads --weights from the command line only, so run: blender -b --factory-startup --python Rig/fdy_rig.py -- Models/Z2/Z2_A09_recruit_climbing --weights v1"
  }
 }

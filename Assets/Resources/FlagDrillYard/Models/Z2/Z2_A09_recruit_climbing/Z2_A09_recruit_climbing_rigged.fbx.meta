@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: e3578bb5f326f2242bf21a100131f246
+guid: 02bf9ff06f50870428e671d3f9610597
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -35,7 +35,7 @@ ModelImporter:
       takeName: rig|climb
       internalID: 6128912179867327037
       firstFrame: 0
-      lastFrame: 30
+      lastFrame: 36
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

@@ -142,8 +142,10 @@ namespace ChessFight.PawnRush
             if (string.IsNullOrEmpty(file)) file = string.IsNullOrEmpty(clip) ? model : model + "_rigged";
             var fbx = Load(zone, model, file);
             if (fbx == null) { missing++; return null; }
-            // Blender writes -Z forward, Y up: a half turn about y lands the model's front on the host's +z (the banquet
-            // hall's and the observatory's pivot). A scaled host is undone so the model keeps metres.
+            // Blender writes -Z forward, Y up: a half turn about y lands a still kit model's front on the host's +z (the
+            // banquet hall's and the observatory's pivot). A rigged person (Rig/fdy_rig.py's <name>_rigged) comes in
+            // facing its own +Z instead (measured, R1080 12-13), so yaw 0 puts its front on the host's -z: give it 180 more
+            // to face +z. A scaled host is undone so the model keeps metres.
             var pivot = new GameObject(fbx.name + " (model)").transform;
             pivot.SetParent(parent, false);
             pivot.localPosition = localPos;

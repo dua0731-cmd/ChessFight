@@ -133,14 +133,28 @@ __pycache__/
 ArtSource/PawnRush/FlagDrillYard/Models/**/*.glb
 ArtSource/PawnRush/FlagDrillYard/Models/**/*.fbx
 ArtSource/PawnRush/FlagDrillYard/Models/**/*.png
-!ArtSource/PawnRush/FlagDrillYard/Models/Z1/_build/textures/*.png
 ArtSource/PawnRush/FlagDrillYard/Models/*/_candidates/
 ArtSource/PawnRush/FlagDrillYard/Models/**/raw/
 ArtSource/PawnRush/FlagDrillYard/Rules/**/*.png
-!ArtSource/PawnRush/FlagDrillYard/Rules/Z2/textures/*.png
 ArtSource/PawnRush/FlagDrillYard/**/__pycache__/
 Docs/PawnRush/ConceptArt/FlagDrillYardExact/**/*.png
 Docs/PawnRush/ConceptArt/FlagDrillYardAssets/**/*.png
+# R1080 (12-13): every flag drill yard file the build does not read stays out of LFS (user: "빌드에 필요 없는 LFS는
+# 지워주고"): the two texture exceptions above are gone, and the art source / concept / check pictures (jpg, png, webp,
+# blend) stay on the PC that made them. Scripts, json and notes stay in git. Game files: Assets/Resources/FlagDrillYard.
+ArtSource/PawnRush/FlagDrillYard/**/*.jpg
+ArtSource/PawnRush/FlagDrillYard/**/*.jpeg
+ArtSource/PawnRush/FlagDrillYard/**/*.png
+ArtSource/PawnRush/FlagDrillYard/**/*.webp
+ArtSource/PawnRush/FlagDrillYard/**/*.blend
+ArtSource/PawnRush/FlagDrillYard/**/*.blend1
+ArtSource/PawnRush/FlagDrillYard/**/*.glb
+ArtSource/PawnRush/FlagDrillYard/**/*.fbx
+Docs/PawnRush/ConceptArt/FlagDrillYard*/**/*.jpg
+Docs/PawnRush/ConceptArt/FlagDrillYard*/**/*.jpeg
+Docs/PawnRush/ConceptArt/FlagDrillYard*/**/*.png
+Docs/PawnRush/ConceptArt/FlagDrillYard*/**/*.webp
+Docs/PawnRush/Checks/FDY_*/
 
 # R1090 (12-12): knight stables art source - the same rule as the flag yard above (user: "인게임에 필요한 LFS 아트 소스만
 # 남기고 정리"). The game's copies are Assets/Resources/KnightStables; these stay on the PC that made them: local 3D kit

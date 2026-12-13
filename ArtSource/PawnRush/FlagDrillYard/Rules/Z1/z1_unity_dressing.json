@@ -10054,6 +10054,534 @@
     0.0,
     -0.0
    ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-12z40",
+   "pos": [
+    -12.0,
+    2.1,
+    40.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-6z40",
+   "pos": [
+    -6.0,
+    2.1,
+    40.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x6z40",
+   "pos": [
+    6.0,
+    2.1,
+    40.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x12z40",
+   "pos": [
+    12.0,
+    2.1,
+    40.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-12z50",
+   "pos": [
+    -12.0,
+    2.1,
+    50.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-6z50",
+   "pos": [
+    -6.0,
+    2.1,
+    50.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x6z50",
+   "pos": [
+    6.0,
+    2.1,
+    50.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x12z50",
+   "pos": [
+    12.0,
+    2.1,
+    50.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-12z60",
+   "pos": [
+    -12.0,
+    2.1,
+    60.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-6z60",
+   "pos": [
+    -6.0,
+    2.1,
+    60.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x6z60",
+   "pos": [
+    6.0,
+    2.1,
+    60.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x12z60",
+   "pos": [
+    12.0,
+    2.1,
+    60.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-12z70",
+   "pos": [
+    -12.0,
+    2.1,
+    70.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-6z70",
+   "pos": [
+    -6.0,
+    2.1,
+    70.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x6z70",
+   "pos": [
+    6.0,
+    2.1,
+    70.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x12z70",
+   "pos": [
+    12.0,
+    2.1,
+    70.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-12z80",
+   "pos": [
+    -12.0,
+    2.1,
+    80.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-6z80",
+   "pos": [
+    -6.0,
+    2.1,
+    80.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x6z80",
+   "pos": [
+    6.0,
+    2.1,
+    80.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x12z80",
+   "pos": [
+    12.0,
+    2.1,
+    80.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-12z90",
+   "pos": [
+    -12.0,
+    2.1,
+    90.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x-6z90",
+   "pos": [
+    -6.0,
+    2.1,
+    90.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x6z90",
+   "pos": [
+    6.0,
+    2.1,
+    90.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "key": "SHF",
+   "zone": "Z1",
+   "model": "Z1_mast_shaft",
+   "place": "Z1_mast_shaft.x12z90",
+   "pos": [
+    12.0,
+    2.1,
+    90.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
   }
  ]
 }

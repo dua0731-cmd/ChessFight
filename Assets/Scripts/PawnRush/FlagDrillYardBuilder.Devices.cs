@@ -75,6 +75,12 @@ namespace ChessFight.PawnRush
             var ropes = new Renderer[n];
             var flags = new Transform[n * 2];
             var cloths = new Renderer[n * 2];
+            // R1060 12-13: a row whose masts stand in the crossbar bridge (row 2, z 50: the crossbars' own masts; the bridge
+            // spans the whole forest's width) stops its flags with their tops 1.2 m under the deck line, under the canting
+            // bars' undersides at 12 degrees (about 9.65 m 1.1 m off the mast's line) and the fixed decks' beams (10.0 m);
+            // the other rows climb to 14.5 m as before, clear of the safety nets (z 44 - 48, 52 - 56).
+            var tops = new float[n];
+            const float UnderDeck = 1.2f;
             for (int r = 0; r < MastZ.Length; r++)
                 for (int a = 0; a < 3; a++)
                 {
@@ -103,6 +109,7 @@ namespace ChessFight.PawnRush
                     Person(b.parent, "FDY hoister" + name, V(x1 - dir * .8f, 0f, z - .45f), Coat);
                     Person(b.parent, "FDY hoister" + name, V(x1 - dir * 1.6f, 0f, z - .45f), Coat);
                     // The flags on the aisle's two masts, flying into the aisle (the middle aisle's are the big colours).
+                    if (z > BridgeZ0 - 1.5f && z < BridgeZ1 + 1.5f) tops[k] = BridgeY - UnderDeck - (a == 1 ? 1.6f : 1f) * .5f;
                     for (int e = 0; e < 2; e++)
                     {
                         float mx = e == 0 ? lowX : highX, into = e == 0 ? dir : -dir;
@@ -114,7 +121,7 @@ namespace ChessFight.PawnRush
                         flags[k * 2 + e] = pivot;
                     }
                 }
-            g.gameObject.AddComponent<Halyards>().Configure(fences, lines, halves, taut, slack, ropes, flags, cloths, Rope, Look.Comb, Cloth, Look.Comb);
+            g.gameObject.AddComponent<Halyards>().Configure(fences, lines, halves, taut, slack, ropes, flags, cloths, Rope, Look.Comb, Cloth, Look.Comb, tops);
         }
 
         // ------------------------------------------------------------------ ③ the recruits on the nets

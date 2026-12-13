@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 743078a85aa7c7343989fd08beaab2bc
+guid: 6340b4be38f7a91428f8a258f54edd6e
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -35,7 +35,7 @@ ModelImporter:
       takeName: rig|trumpet_idle
       internalID: -531972655483235803
       firstFrame: 0
-      lastFrame: 120
+      lastFrame: 360
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -64,7 +64,7 @@ ModelImporter:
       takeName: rig|trumpet_play
       internalID: -4929201549483928024
       firstFrame: 0
-      lastFrame: 72
+      lastFrame: 240
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

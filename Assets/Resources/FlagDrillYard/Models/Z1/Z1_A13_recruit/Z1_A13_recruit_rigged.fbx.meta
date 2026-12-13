@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: a6a42c274029a724a8e37f2be7f489ce
+guid: 9bee9eba519ef1d419d70b1fc216f526
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -64,7 +64,7 @@ ModelImporter:
       takeName: rig|march
       internalID: 913583093980388055
       firstFrame: 0
-      lastFrame: 24
+      lastFrame: 18
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -90,7 +90,10 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     isReadable: 0
   meshes:
-    lODScreenPercentages: []
+    lODScreenPercentages:
+    - 0.25
+    - 0.125
+    - 0.01
     globalScale: 1
     meshCompression: 0
     addColliders: 0

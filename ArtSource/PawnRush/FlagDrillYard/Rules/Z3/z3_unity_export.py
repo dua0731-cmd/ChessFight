@@ -7,7 +7,11 @@ the model the previews showed. A rigged person (<name>_rigged.fbx from Rig/fdy_r
 and middle are measured and written to unity_sizes.json with every model's size, the numbers the C# fits with.
 The kit's texture set (textures/*.png) is copied beside the FBX, where FlagDrillYardDressing makes its material.
 
-    blender -b --factory-startup --python z3_unity_export.py
+    blender -b --factory-startup --python z3_unity_export.py [-- --people | -- NAME ...]
+
+--people (R1080 12-13) copies only the rigged people (after Rig/fdy_rig.py re-rigged them). A model whose source is not on
+this PC (the kit and Blender FBX stay on the PC that made them, .gitignore) keeps its Unity copy and its line in
+unity_sizes.json as they were.
 
 CPU only; nothing here changes the game's rules.
 """
@@ -24,7 +28,7 @@ import z3_rules as R   # noqa: E402
 OUT = os.path.join(R.REPO, 'Assets', 'Resources', 'FlagDrillYard', 'Models', 'Z3')
 STILL = ['Z3_A06_balustrade_bay', 'Z3_A07_balustrade_post', 'Z3_A08_exit_gateway', 'Z3_A09_kings_pole_foot',
          'Z3_A10_kings_pole_finial', 'Z3_A01_royal_guard', 'Z3_A02_sabre_officer', 'Z3_A03_seated_officer',
-         'Z3_A04_band_drummer', 'Z3_A05_trumpeter']
+         'Z3_A04_band_drummer', 'Z3_A05_trumpeter', 'Z3_R08_kings_pole_shaft']
 RIGGED = ['Z3_A01_royal_guard', 'Z3_A02_sabre_officer', 'Z3_A03_seated_officer', 'Z3_A04_band_drummer', 'Z3_A05_trumpeter']
 
 
@@ -80,11 +84,21 @@ def measure_rigged(name, sizes):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    people_only = '--people' in args
+    only = [a for a in args if not a.startswith('--')]     # names given: those stills only, the people left as they are
     sizes = {}
-    for name in STILL:
-        export_still(name, sizes)
-    for name in RIGGED:
-        measure_rigged(name, sizes)
+    keep = os.path.join(HERE, 'unity_sizes.json')
+    if os.path.isfile(keep):
+        with open(keep, encoding='utf-8') as f:
+            sizes = json.load(f)
+    if not people_only:
+        for name in STILL:
+            if not only or name in only:
+                export_still(name, sizes)
+    if not only:
+        for name in RIGGED:
+            measure_rigged(name, sizes)
     with open(os.path.join(HERE, 'unity_sizes.json'), 'w', encoding='utf-8') as f:
         json.dump(sizes, f, indent=1)
     for k, v in sizes.items():

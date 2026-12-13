@@ -35,7 +35,7 @@ ModelImporter:
       takeName: rig|drum_march
       internalID: 1851550999345081461
       firstFrame: 0
-      lastFrame: 30
+      lastFrame: 120
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -64,7 +64,7 @@ ModelImporter:
       takeName: rig|drum_rest
       internalID: 1071586102445841295
       firstFrame: 0
-      lastFrame: 120
+      lastFrame: 360
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

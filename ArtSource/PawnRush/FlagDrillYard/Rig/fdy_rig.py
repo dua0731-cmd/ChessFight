@@ -1,17 +1,25 @@
 """fdy_rig.py - rig a one-piece 3D toy figure (a TRELLIS kit FBX) and give it named action clips (CPU only).
 
     blender -b --factory-startup --python fdy_rig.py -- <model folder> [--clips <set>] [--frames 6] [--res 256]
-            [--samples 8] [--debug 1] [--no-preview 1]
+            [--samples 8] [--debug 1] [--stress 0] [--strip 1] [--no-preview 1] [--weights v2]
 
 <model folder> is Models/<zone>/<asset>/ holding <asset>.fbx (the kit's: real size, foot at z 0, front at Blender -Y,
-up +Z). Writes in that folder:
-    <asset>_rigged.fbx      the mesh skinned to a 21-bone armature + one take per clip (Unity: Rig = Generic; the takes
-                            come in as 'rig|rig|<clip>' - rename if wanted; tick Loop Time on the looping ones).
-                            Kit FBX axes; textures stay the kit's (textures/ beside it).
+up +Z). Not on every PC (gitignored): Models/Z2/z2_source_from_rigged.py gets it back from the game's rigged copy.
+Writes in that folder:
+    <asset>_rigged.fbx      the mesh skinned to a 21-bone armature + one take per clip (Unity: Legacy, see
+                            Editor/FlagDrillYardModelImport; takes come in as 'rig|<clip>'). Kit FBX axes. In Unity the
+                            figure faces its own +Z: FlagDrillYardDressing.Place's half turn then puts its front on the
+                            host's -z (yaw 0) - a Hang that wants the host's +z gives yaw 180.
     <asset>_motion.jpg      each clip as a row of frames (the motion preview), in the clips' order; then
                             python fdy_motion_sheet.py <model folder> writes its labelled copy <asset>_motion_sheet.jpg
-    <asset>_rig_debug.jpg   (--debug 1) straight front and side at rest, every vertex coloured by the bone that moves it
-    <asset>_rig.json        what was made: height, joints (m), clips (name, seconds, frames, loop), bones
+    <asset>_strip.jpg       (--strip 1, clips with 'travel' or 'turn') the clip in the world: one row a frame, the camera
+                            still, the figure carried as C# carries it over a striped ground - a planted foot stays on its
+                            stripe
+    <asset>_rig_debug.jpg   (--debug 1) straight front and side at rest, every vertex coloured by the bone that moves it,
+                            the joints as dots
+    <asset>_stress.jpg      (--stress 1) the skin in hard poses (arms up / out / forward, elbows and knees bent, a squat,
+                            a twist) - where weights stretch
+    <asset>_rig.json        what was made: height, joints (m), clips (name, seconds, frames, loop, foot slip), bones
 
 The skeleton (L = the figure's own left = +X; the figure looks at -Y):
     root - hips - spine - chest - neck - head
@@ -20,29 +28,69 @@ The skeleton (L = the figure's own left = +X; the figure looks at -Y):
     root - prop (takes only what a model's regions give it)
 
 Joints default to toy-soldier proportions (a big head, short limbs) as fractions of the model's height H, measured off
-the flag yard's royal guard. Each vertex is weighted by its distance from each bone in that bone's own thickness (a
-capsule fit), so an arm hanging against the body keeps only the arm; boxes can force a part (a drum, a chair, a
-trumpet) onto one bone.
+the flag yard's royal guard.
+
+Weights (R1080 12-13, "v2"; --weights v1 is the old one): each vertex first goes to the bone it lies in (its distance
+from each bone in that bone's own thickness, a capsule fit; boxes can force a part onto one bone), stray specks join
+their surroundings, then across each real joint (parent and child) the skin blends over a band as wide as the child's
+thickness (the plane halfway between the two bones), and a few passes over the mesh smooth the borders between joined
+bones only. Parts that touch without a joint between them - a fist on the chest, an arm along the side, the legs - stay
+hard; with "rip": true (the rig key) the mesh is cut there and each side's hole closed, so a hand leaves the chest
+without dragging skin (the old capsule blend smeared such seams: the user's "팔이 늘어나면서 이상해지고", 12-13).
 
 Per model, the "rig" key of <asset>.json (all optional; positions as fractions of H: x its left, y back, z up; a sided
 joint named without .L/.R is the left one, mirrored):
     "clips": "guard"                                the clip set (CLIP_SETS) - or --clips
     "joints": {"hip": [0.07, 0, 0.24], "wrist.R": [-0.1, -0.12, 0.4], ...}
     "radius": {"upper_arm": 0.045, ...}             bone thickness, fraction of H
-    "regions": [{"box": [x0, x1, y0, y1, z0, z1], "bone": "chest"}, ...]   first match wins
+    "regions": [{"box": [x0, x1, y0, y1, z0, z1], "bone": "chest"}, ...]   first match wins; "rigid": true
+                                                    keeps the part on that bone alone (no blend: a pole in a fist)
     "frozen": ["thigh", "shin", "foot"]             bones that take no vertices (they go to the parent)
     "centre": [x, y]                                the body's middle when a prop makes the box lopsided
+    "blend": 0.8                                    joint blend band, in the child bone's thickness
+    "smooth": 3                                     smoothing passes over the mesh
+    "rip": true                                     cut the mesh where parts touch without a joint
+    "rip_pairs": [["thigh", "thigh"], ...]          (with "rip") cut only between these bones (base names, either
+                                                    side) - every other cut leaves a seam (R1080 12-13, Z3)
+    "joined": [["upper_arm", "chest"], ...]         bones with no joint that still share skin: never cut, and the
+                                                    smoothing blends across them (a fused arm's side on the jacket)
+    "lod": [0.3, 0.1]                               also export lighter copies (<asset>_LOD1, _LOD2 ...: the
+                                                    weighted mesh collapsed to these shares of its triangles, same
+                                                    bones and clips); Unity makes an LODGroup of _LOD0.. children
+                                                    (FlagDrillYardModelImport sets the switch sizes)
+    "islands": true                                 an arm that is a part of its own (Models/Z1/z1_sleeves.py cuts a
+                                                    fused arm free and gives it a new sleeve) keeps to its own bones,
+                                                    and no other part takes that arm's bones (a flank by the sleeve)
 
-A clip is keyframed poses: rotations in degrees about the figure's axes (x its left, y back, z up), each applied at the
-bone as its parent stood at rest - "upper_arm.L": [-90, 0, 0] lifts the left arm straight forward - and "root_loc"
-(m). 30 frames a second. A pose leaves every bone it does not name at rest.
+A clip is {'seconds', 'loop', 'keys': [(t, pose), ...]} (keyed: Blender eases between keys) or {'seconds', 'loop',
+'sample': f(t) -> pose} (worked out at every frame, linear between: the realistic clips). Optional 'travel' (m/s the
+object carries the figure forward, -Y) and 'turn' (f(t) -> degrees the object has turned it, + to its right, as Unity's
+yaw) say how C# moves it, for the foot-slip measure and the strip. A pose:
+    "<bone>": [x, y, z]     rotation in degrees about the figure's axes (x its left, y back, z up), applied at the bone as
+                            its parent stood at rest - "upper_arm.L": [-90, 0, 0] lifts the left arm straight forward
+    "root_loc": [x, y, z]   the root's offset (m)
+    "aim": {"arm.L": {"upper": [x, y, z], "lower": [x, y, z], "ref": "chest"}, "leg.R": {...}}
+                            a limb's two bones pointed along these directions as seen in the ref bone (default: chest for
+                            arms, hips for legs), the elbow / knee turning on its own hinge (no twist)
+    "ik": {"leg.L": {"at": [x, y, z], "yaw": 0, "pitch": 0, "pole": [x, y, z]}, "arm.R": {"at": [...], "pole": [...]}}
+                            the ankle / wrist put at "at" (m, the figure's frame, ground z 0) by two-bone IK, the knee or
+                            elbow bending toward "pole"; a foot is laid "pitch" degrees toe-up from flat (its sole on the
+                            ground at 0) and turned "yaw" degrees to the figure's left
+    "look": [pitch, yaw]    the head's own direction in the figure's frame (degrees: + down, + to its left)
+    "hold": {"hand.L": [x, y, z]}
+                            a bone's whole turn from rest in the figure's frame, whatever its parents do (a pole kept
+                            upright in a fist while the arm swings: [0, 0, 0])
+Clip sets get the rig's measures when they take an argument (RigInfo: H, J joints in m, feet: heel / toe / ankle / sole).
+30 frames a second. A pose leaves every bone it does not name at rest.
 """
 import bpy
+import inspect
 import json
 import math
 import os
 import sys
-from mathutils import Quaternion, Vector
+from collections import Counter, deque
+from mathutils import Matrix, Quaternion, Vector
 
 FPS = 30
 
@@ -66,6 +114,13 @@ BONES = [
 ]
 BONES += [tuple(s.replace('.L', '.R') if isinstance(s, str) else s for s in b) for b in BONES if b[0].endswith('.L')]
 PARENT = {b[0]: b[1] for b in BONES}
+HEAD = {b[0]: b[2] for b in BONES}
+TAIL = {b[0]: b[3] for b in BONES}
+CHILDREN = {b[0]: [c[0] for c in BONES if c[1] == b[0]] for b in BONES}
+LIMBS = {}
+for _s in ('.L', '.R'):
+    LIMBS['leg' + _s] = ('thigh' + _s, 'shin' + _s, 'foot' + _s, 'hips')
+    LIMBS['arm' + _s] = ('upper_arm' + _s, 'forearm' + _s, 'hand' + _s, 'chest')
 
 JOINTS = {
     'root': (0, 0, 0), 'root_tip': (0, 0.10, 0),
@@ -78,217 +133,16 @@ JOINTS = {
 }
 RADIUS = {'root': 0.0, 'hips': 0.11, 'spine': 0.11, 'chest': 0.12, 'neck': 0.06, 'head': 0.14, 'shoulder': 0.05,
           'upper_arm': 0.045, 'forearm': 0.042, 'hand': 0.04, 'thigh': 0.05, 'shin': 0.045, 'foot': 0.05, 'prop': 0.0}
-SHARP = 14.0         # how fast a bone's pull falls off past the nearest bone's (in thicknesses)
+SHARP = 14.0         # v1: how fast a bone's pull falls off past the nearest bone's (in thicknesses)
 
 # ---------------------------------------------------------------- the clips
-
-
-def _loop(seconds, poses):
-    """A looping clip through the poses spread evenly, back to the first at the end."""
-    n = len(poses)
-    return {'seconds': seconds, 'loop': True, 'keys': [(seconds * i / n, p) for i, p in enumerate(poses)] + [(seconds, poses[0])]}
-
-
-def _once(keys):
-    return {'seconds': keys[-1][0], 'loop': False, 'keys': keys}
-
-
-def _with(pose, **more):
-    p = dict(pose)
-    p.update({k.replace('_L', '.L').replace('_R', '.R'): v for k, v in more.items()})
-    return p
-
-
-BREATHE = {'chest': [-2, 0, 0], 'head': [1, 0, 0]}
-
-
-def guard_clips():
-    """The royal guard (Z3 rows at the arches, Z2 row guards). Z2's middle guards step aside 1.3 m and back 0.8 m in
-    0.4 s and step back in 0.4 s (FlagDrillYardTimes.GuardStep, RowGuard.Local): the object moves; these clips are the
-    step itself, in place. 'present' is the hand salute held while the colours pass."""
-    def step(lead, other, lean):
-        return _once([(0.0, {}),
-                      (0.13, {'thigh' + lead: [-30, 0, 0], 'shin' + lead: [45, 0, 0], 'hips': [0, lean * 4, 0], 'chest': [0, -lean * 3, 0]}),
-                      (0.27, {'thigh' + other: [-30, 0, 0], 'shin' + other: [45, 0, 0], 'hips': [0, -lean * 3, 0], 'chest': [0, lean * 2, 0]}),
-                      (0.4, {})])
-    salute = {'upper_arm.R': [-80, 0, 50], 'forearm.R': [-95, 0, 0], 'chest': [-2, 0, 0]}
-    return {
-        'attention_idle': _loop(4.0, [{}, BREATHE]),
-        'step_aside_left': step('.L', '.R', 1),       # toward its own left (Z2: the east guard, side +1)
-        'step_aside_right': step('.R', '.L', -1),     # toward its own right (the west guard, side -1)
-        'present_up': _once([(0.0, {}), (0.4, salute)]),
-        'present_hold': _loop(3.0, [salute, _with(salute, chest=[-3, 0, 0], head=[1, 0, 0])]),
-        'present_down': _once([(0.0, salute), (0.4, {})]),
-    }
-
-
-def officer_clips():
-    """The sabre officers of the Z3 arches (FlagDrillYardArches.PosePicture, FlagDrillYardTimes): each holds two sabres,
-    one a hand - the front (south, the way in) and the back. The C# blades pivot at the hand (1.3 m) and swing 0 (level,
-    crossed) .. 80 degrees (raised); the arm follows them. Raise 0.4 s (an honour arch's back pair); the inspection's
-    front pair comes down when it shuts (Settle 0.25 s), holds 3.5 s (Held) and goes back up over 0.8 s (LetOut). A west
-    officer (looking east) has the front sabre in its right hand, an east one in its left: _W and _E."""
-    # the model is built with both fists forward at the chest: that rest is the level (crossed) hold; raised lifts the
-    # fist to the head's height in front (the blade then stands up from it)
-    level = lambda a: {'upper_arm' + a: [-8, 0, 0]}
-    raised = lambda a: {'upper_arm' + a: [-42, 0, 0], 'forearm' + a: [-30, 0, 0], 'hand' + a: [-15, 0, 0]}
-    clips = {}
-    for side, front, back in (('W', '.R', '.L'), ('E', '.L', '.R')):
-        stand = dict(raised(front), **level(back))          # as built: front pair raised, back pair crossed
-        honour = dict(raised(front), **raised(back))
-        inspect = dict(level(front), **level(back))
-        clips.update({
-            'hold_' + side: _loop(4.0, [stand, _with(stand, chest=[-2, 0, 0])]),
-            'honour_raise_' + side: _once([(0.0, stand), (0.4, honour)]),
-            'honour_hold_' + side: _loop(4.0, [honour, _with(honour, chest=[-2, 0, 0])]),
-            'inspect_cross_' + side: _once([(0.0, stand), (0.25, inspect)]),
-            'inspect_hold_' + side: _loop(3.5, [inspect, _with(inspect, chest=[-2, 0, 0])]),
-            'let_out_' + side: _once([(0.0, inspect), (0.8, stand)]),
-        })
-    return clips
-
-
-def seated_clips():
-    """The seated officers (Z3 stand seats): no device of theirs in C#; a calm watch - looking along the aisle both ways,
-    a tap of the hand on the knee - and a nod (for whoever passes)."""
-    look = lambda yaw, pitch=0: {'head': [pitch, 0, yaw], 'neck': [0, 0, yaw * 0.3]}
-    tap = {'hand.R': [-25, 0, 0], 'forearm.R': [-10, 0, 0]}
-    return {
-        'seated_idle': _loop(6.0, [{}, look(20), dict(look(20), **tap), look(0, 4), look(-20), _with(look(-20, -3), chest=[-2, 0, 0])]),
-        'seated_nod': _once([(0.0, {}), (0.3, look(0, 14)), (0.6, {})]),
-    }
-
-
-def drummer_clips():
-    """The band's drummers (Z3 gallery, Z1 drum stand): no C# beat - a march stroke, left and right in turn; the clip is
-    one second with two strokes, so its speed sets the tempo (1 = 120 strokes a minute)."""
-    # the model is built with the sticks over the drum: that rest is the stroke's middle; a stroke lifts the forearm
-    # and cocks the wrist, then drops the stick tip onto the head
-    up = lambda a: {'forearm' + a: [-14, 0, 0], 'hand' + a: [-22, 0, 0]}
-    hit = lambda a: {'forearm' + a: [6, 0, 0], 'hand' + a: [10, 0, 0]}
-    a = dict(up('.L'), **hit('.R'))
-    a['chest'] = [0, 0, 2]
-    b = dict(hit('.L'), **up('.R'))
-    b['chest'] = [0, 0, -2]
-    still = {}
-    return {
-        'drum_march': _loop(1.0, [a, b]),
-        'drum_rest': _loop(4.0, [still, _with(still, chest=[-2, 0, 0])]),
-    }
-
-
-def trumpeter_clips():
-    """The trumpeters at the exit: no C# call of theirs - a fanfare sway (2.4 s) and a quiet stand."""
-    # the trumpet is weighted to the head and the hands to the arms: only the chest turns, so they stay together
-    play = {'chest': [-8, 0, 0]}
-    breath = {'chest': [3, 0, 0]}
-    return {
-        'trumpet_play': _loop(2.4, [play, _with(play, chest=[-8, 0, 4]), breath, _with(play, chest=[-7, 0, -4])]),
-        'trumpet_idle': _loop(4.0, [{}, {'chest': [-2, 0, 0]}]),
-    }
-
-
-def bearer_clips():
-    """Z2's colour bearer (the colour party, ColourParties): every 8 s a party leaves the colour room and marches south
-    at 1.8 m/s (FlagDrillYardTimes.ColourPace); the object moves, the clip is the march in place - one second, two
-    steps (0.9 m a step at that pace). The pole is pinned to the chest with the hands, so only the legs and a little
-    hip roll move: the colours stay upright."""
-    step = lambda a, b, roll: {'thigh' + a: [-28, 0, 0], 'shin' + a: [30, 0, 0], 'thigh' + b: [14, 0, 0],
-                               'hips': [0, roll, 0], 'chest': [0, -roll, 0]}
-    passing = lambda a: {'thigh' + a: [-12, 0, 0], 'shin' + a: [28, 0, 0]}
-    return {
-        'colour_march': _loop(1.0, [step('.L', '.R', 2), passing('.R'), step('.R', '.L', -2), passing('.L')]),
-        'colour_halt': _loop(4.0, [{}, {'chest': [-1.5, 0, 0]}]),
-    }
-
-
-def climber_clips():
-    """Z2's net recruits (RecruitNets, FlagDrillYardTimes.Squad): at each whistle a squad grips the foot of a column
-    (0.8 s, the warning), then climbs the 4.2 m net at 1.0 m/s; the object moves up, the clip is the climb in place -
-    one second, a pull with each hand (0.5 m each). The model is built mid-climb (arms up by the head, its right knee
-    up): 'climb' swaps the legs and the reaching hand about that; 'grip' is the crouch at the foot."""
-    reach_l = {'upper_arm.L': [0, -22, 0], 'forearm.L': [0, -10, 0], 'upper_arm.R': [0, -18, 0], 'forearm.R': [0, 12, 0]}
-    reach_r = {'upper_arm.R': [0, 22, 0], 'forearm.R': [0, 10, 0], 'upper_arm.L': [0, 18, 0], 'forearm.L': [0, -12, 0]}
-    legs_swapped = {'thigh.R': [40, 0, 0], 'shin.R': [-25, 0, 0], 'thigh.L': [-45, 0, 0], 'shin.L': [55, 0, 0]}
-    a = dict(reach_l, **legs_swapped)
-    a['hips'] = [0, 0, 4]
-    b = dict(reach_r)
-    b['hips'] = [0, 0, -4]
-    crouch = {'hips': [6, 0, 0], 'chest': [-6, 0, 0], 'thigh.L': [-10, 0, 0], 'shin.L': [14, 0, 0]}
-    return {
-        'climb': _loop(1.0, [b, a]),
-        'grip': _loop(0.8, [{}, crouch]),
-    }
-
-
-def recruit_clips():
-    """Z1 recruits (A13) in the drill blocks (FlagDrillYardTimes ①): the block moves at March 2.1 m/s for Leg 9.6 s, then
-    turns about on the spot in AboutTurn 0.6 s. The object moves and turns; these clips are the body, in place. The
-    model is built mid-stride - right foot forward, left arm forward - so that rest is the stride; 'march' is 0.8 s (two
-    steps of 0.84 m), so a leg is exactly 12 loops and the about turn always starts from the rest stride."""
-    # absolute thighs at rest: right about -30 (forward), left about +35 (back); poses are added to that rest. The
-    # passing poses lift the swinging knee to about 70 degrees: the parade's high step
-    swing_l = {'thigh.L': [-105, 0, 0], 'shin.L': [95, 0, 0], 'thigh.R': [30, 0, 0],
-               'upper_arm.L': [30, 0, 0], 'upper_arm.R': [-30, 0, 0]}
-    other = {'thigh.L': [-65, 0, 0], 'thigh.R': [65, 0, 0], 'shin.R': [10, 0, 0],
-             'upper_arm.L': [65, 0, 0], 'upper_arm.R': [-65, 0, 0], 'forearm.R': [-15, 0, 0], 'chest': [0, 0, -3]}
-    swing_r = {'thigh.R': [-40, 0, 0], 'shin.R': [95, 0, 0], 'thigh.L': [-35, 0, 0],
-               'upper_arm.L': [30, 0, 0], 'upper_arm.R': [-30, 0, 0]}
-    rest = {'chest': [0, 0, 3], 'forearm.L': [-10, 0, 0]}
-    together = {'thigh.L': [-35, 0, 0], 'thigh.R': [30, 0, 0], 'upper_arm.L': [30, 0, 0], 'upper_arm.R': [-30, 0, 0]}
-    return {
-        'march': _loop(0.8, [rest, swing_l, other, swing_r]),
-        'about_turn': _once([(0.0, rest),
-                             (0.15, _with(together, thigh_R=[-10, 0, 0], shin_R=[50, 0, 0])),
-                             (0.3, together),
-                             (0.45, _with(together, thigh_L=[-75, 0, 0], shin_L=[50, 0, 0])),
-                             (0.6, rest)]),
-    }
-
-
-def hoister_clips():
-    """Z1 hoisters (A14; Z2 borrows them) on the halyards (FlagDrillYardTimes ②): per aisle the crew's heave (Heave 0.6 s,
-    the warning) then the haul (2.2 or 4.4 s, the rope taut), else slack. The model holds the rope in both fists at the
-    chest: that rest is the grip. 'haul' is hand over hand, 1.1 s a pull pair, so 2.2 s = 2 and 4.4 s = 4."""
-    set_ = {'hips': [-10, 0, 0], 'chest': [-8, 0, 0], 'thigh.L': [-24, 0, 0], 'thigh.R': [-24, 0, 0],
-            'shin.L': [34, 0, 0], 'shin.R': [34, 0, 0], 'head': [8, 0, 0]}
-    reach = lambda a: {'upper_arm' + a: [-45, 0, 0], 'forearm' + a: [-15, 0, 0]}
-    pull = lambda a: {'upper_arm' + a: [25, 0, 0], 'forearm' + a: [25, 0, 0]}
-    a = dict(set_, **reach('.L'), **pull('.R'))
-    a['chest'] = [-12, 0, 8]
-    b = dict(set_, **reach('.R'), **pull('.L'))
-    b['chest'] = [-12, 0, -8]
-    return {
-        'slack_idle': _loop(4.0, [{}, BREATHE]),
-        'heave': _once([(0.0, {}), (0.35, _with(set_, chest=[-9, 0, 0])), (0.6, set_)]),
-        'haul': _loop(1.1, [set_, a, set_, b]),
-        'release': _once([(0.0, set_), (0.5, {})]),
-    }
-
-
-def instructor_clips():
-    """The Z1 drill instructor (A15; Z2 borrows him) on the balcony (FlagDrillYardTimes.Instructor, DrillInstructor):
-    0 the white flag up while the blocks march (0 .. 8.6 s), 1 the red one up for the warning (8.6 .. 9.6 s), 2 the about
-    turn (9.6 .. 10.2 s). The model holds a pole high in its right hand and one out low in its left: the right is the
-    'white', the left goes up for the 'red'. The C# flags are separate objects (DrillInstructor raises them); these are
-    the man. 'drill_cycle' is the whole 10.2 s round, in step with the clock (t mod 10.2)."""
-    beat = {'upper_arm.R': [-10, 0, 0], 'forearm.R': [-6, 0, 0], 'chest': [-2, 0, 0]}
-    # raising the left arm about the figure's y tips its pole inward: the forearm and fist turn back so it stays upright
-    warn = {'upper_arm.L': [0, -70, 0], 'forearm.L': [0, 35, 0], 'hand.L': [0, 35, 0], 'chest': [0, 0, 4], 'head': [-4, 0, 0]}
-    sweep = {'upper_arm.L': [-25, -40, 0], 'forearm.L': [0, 20, 0], 'hand.L': [0, 20, 0], 'upper_arm.R': [-25, -25, 0],
-             'chest': [8, 0, 0], 'head': [6, 0, 0]}
-    cycle = []
-    for i in range(10):                                   # 10 beats over the 8.6 s march
-        t = 8.6 * i / 10
-        cycle += [(t, {}), (t + 0.43, beat)]
-    cycle += [(8.6, {}), (8.9, warn), (9.35, _with(warn, chest=[0, 0, -4])), (9.6, warn), (9.9, sweep), (10.2, {})]
-    return {
-        'signal_march': _loop(0.86, [{}, beat]),
-        'signal_warn': _once([(0.0, {}), (0.3, warn), (0.65, _with(warn, chest=[0, 0, -4])), (1.0, warn)]),
-        'signal_about': _once([(0.0, warn), (0.3, sweep), (0.6, {})]),
-        'drill_cycle': {'seconds': 10.2, 'loop': True, 'keys': cycle},
-    }
-
+# One module per zone (R1080, 12-13), so each zone's session edits only its own: fdy_clips_z1.py (recruit, hoister,
+# instructor), fdy_clips_z2.py (bearer, climber), fdy_clips_z3.py (guard, officer, seated, drummer, trumpeter).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fdy_clip_util import foot_turn  # noqa: E402
+from fdy_clips_z1 import instructor_clips, hoister_clips, recruit_clips  # noqa: E402
+from fdy_clips_z2 import bearer_clips, climber_clips  # noqa: E402
+from fdy_clips_z3 import drummer_clips, guard_clips, officer_clips, seated_clips, trumpeter_clips  # noqa: E402
 
 CLIP_SETS = {'guard': guard_clips, 'officer': officer_clips, 'seated': seated_clips, 'drummer': drummer_clips,
              'trumpeter': trumpeter_clips, 'bearer': bearer_clips, 'climber': climber_clips,
@@ -300,7 +154,7 @@ CLIP_SETS = {'guard': guard_clips, 'officer': officer_clips, 'seated': seated_cl
 def args():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     o = {'folder': a[0] if a else '', 'clips': '', 'frames': '6', 'res': '256', 'samples': '8', 'debug': '1',
-         'no-preview': '0'}
+         'stress': '0', 'strip': '1', 'no-preview': '0', 'weights': 'v2'}
     for i in range(1, len(a) - 1, 2):
         o[a[i].lstrip('-')] = a[i + 1]
     return o
@@ -369,79 +223,676 @@ def seg_dist(p, a, b):
     return (p - (a + ab * t)).length
 
 
-def weigh(mesh_ob, rig, J, H, cfg, centre):
-    radius = dict(RADIUS)
-    radius.update(cfg.get('radius', {}))
-    frozen = set(cfg.get('frozen', []))
-    is_frozen = lambda n: n in frozen or n.split('.')[0] in frozen
-    def keeper(n):                          # a frozen bone's vertices go to its nearest moving parent (root at last)
-        while n and is_frozen(n):
+class Weigher:
+    """What the weights need: each bone's segment and thickness, which bones are frozen (their skin goes to the parent)."""
+
+    def __init__(self, J, H, cfg, centre):
+        self.J, self.H, self.cfg, self.centre = J, H, cfg, centre
+        self.radius = dict(RADIUS)
+        self.radius.update(cfg.get('radius', {}))
+        self.frozen = set(cfg.get('frozen', []))
+        self.segs = [(name, J[a] + centre, J[b] + centre, self.r(name)) for name, _, a, b, _ in BONES if self.r(name) > 0]
+        self.regions = cfg.get('regions', [])
+
+    def r(self, bone):
+        rk = next(b[4] for b in BONES if b[0] == bone)
+        return self.radius.get(rk, 0.0) * self.H
+
+    def is_frozen(self, n):
+        return n in self.frozen or n.split('.')[0] in self.frozen
+
+    def keeper(self, n):                    # a frozen bone's vertices go to its nearest moving parent (root at last)
+        while n and self.is_frozen(n):
             n = PARENT[n]
         return n or 'root'
-    segs = [(name, J[a] + centre, J[b] + centre, radius.get(rk, 0.0) * H) for name, _, a, b, rk in BONES
-            if radius.get(rk, 0.0) > 0]
+
+    def region(self, p):
+        q = (p - self.centre) / self.H
+        return next((r for r in self.regions
+                     if r['box'][0] <= q.x <= r['box'][1] and r['box'][2] <= q.y <= r['box'][3]
+                     and r['box'][4] <= q.z <= r['box'][5]), None)
+
+    def forced(self, p):
+        r = self.region(p)
+        return r['bone'] if r else None
+
+    def rigid(self, p):
+        """A region marked "rigid": its vertices move with their bone alone (a pole in a fist: no blend bends it)."""
+        r = self.region(p)
+        return bool(r and r.get('rigid'))
+
+    def nearest(self, p, normal=None, allow=None):
+        """The bone whose capsule holds p best - of those the surface faces away from (an arm hanging against the side:
+        the sleeve's inner face looks at the body, the body's flank looks at the sleeve, so each keeps its own).
+        allow: only these bones (a set of names)."""
+        ranked = sorted((seg_dist(p, a, b) / r, n, a, b) for n, a, b, r in self.segs if allow is None or n in allow)
+        if normal is None:
+            return ranked[0][1]
+        best = ranked[0][0]
+        for sc, n, a, b in ranked:
+            if sc > best * 2.2 + 0.5:
+                break
+            ab = b - a
+            t = 0.0 if ab.length_squared < 1e-12 else max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+            radial = p - (a + ab * t)
+            if radial.length < 1e-6 or radial.normalized().dot(normal) > -0.15:
+                return n
+        return ranked[0][1]
+
+    def head(self, bone):
+        return self.J[HEAD[bone]] + self.centre
+
+    def dir(self, bone):
+        d = self.J[TAIL[bone]] - self.J[HEAD[bone]]
+        return d.normalized() if d.length > 1e-6 else Vector((0, 0, 1))
+
+    def moving_parent(self, b):
+        p = PARENT.get(b)
+        while p and (self.is_frozen(p) or self.r(p) <= 0):
+            p = PARENT.get(p)
+        return p
+
+    def linked(self, a, b):
+        if a == b or self.moving_parent(a) == b or self.moving_parent(b) == a:
+            return True
+        return self.paired(a, b, 'joined')
+
+    def paired(self, a, b, key):
+        """Whether bones a and b make one of the rig key's pairs (base names, either side: ["thigh", "thigh"] is the
+        two legs, ["thigh", "shin"] a thigh on either shin)."""
+        pair = {a.split('.')[0], b.split('.')[0]}
+        return any(pair == {p, q} for p, q in self.cfg.get(key, []))
+
+    def path_joints(self, a, b):
+        """The joints on the tree path between two bones (heads of every bone on it but the topmost)."""
+        up_a, x = [], a
+        while x:
+            up_a.append(x)
+            x = PARENT.get(x)
+        up_b, x = [], b
+        while x not in up_a:
+            up_b.append(x)
+            x = PARENT.get(x)
+        top = x
+        path = up_a[:up_a.index(top)] + up_b
+        return path, [self.head(n) for n in path]
+
+
+def weigh_v1(mesh_ob, rig, J, H, cfg, centre):
+    """The 12-12 weights: each vertex shared by its three nearest capsules (kept for comparison: --weights v1)."""
+    w = Weigher(J, H, cfg, centre)
     groups = {b[0]: mesh_ob.vertex_groups.new(name=b[0]) for b in BONES}
-    regions = cfg.get('regions', [])
     for v in mesh_ob.data.vertices:
         p = v.co
-        q = (p - centre) / H
-        forced = next((r['bone'] for r in regions
-                       if r['box'][0] <= q.x <= r['box'][1] and r['box'][2] <= q.y <= r['box'][3] and r['box'][4] <= q.z <= r['box'][5]), None)
-        if forced:
-            groups[keeper(forced)].add([v.index], 1.0, 'REPLACE')
+        f = w.forced(p)
+        if f:
+            groups[w.keeper(f)].add([v.index], 1.0, 'REPLACE')
             continue
-        scores = sorted((seg_dist(p, a, b) / r, n) for n, a, b, r in segs)
+        scores = sorted((seg_dist(p, a, b) / r, n) for n, a, b, r in w.segs)
         best = scores[0][0]
         pulls = {}
         for sc, n in scores[:3]:
-            k = keeper(n)
+            k = w.keeper(n)
             pulls[k] = pulls.get(k, 0.0) + math.exp(-SHARP * (sc - best))
         tot = sum(pulls.values())
-        for n, w in pulls.items():
-            if w / tot > 0.02:
-                groups[n].add([v.index], w / tot, 'REPLACE')
+        for n, x in pulls.items():
+            if x / tot > 0.02:
+                groups[n].add([v.index], x / tot, 'REPLACE')
+    attach(mesh_ob, rig)
+    return {}
+
+
+def attach(mesh_ob, rig):
     mod = mesh_ob.modifiers.new('rig', 'ARMATURE')
     mod.object = rig
     mesh_ob.parent = rig
 
 
-def pose_quat(rest_q, euler_deg):
-    """A rotation about the figure's axes, applied at the bone as its parent stood at rest, as the pose bone's own
-    (local) rotation."""
-    rx, ry, rz = (math.radians(a) for a in euler_deg)
-    world = Quaternion((0, 0, 1), rz) @ Quaternion((0, 1, 0), ry) @ Quaternion((1, 0, 0), rx)
-    return rest_q.inverted() @ world @ rest_q
+def neighbours(me):
+    nb = [[] for _ in me.vertices]
+    for e in me.edges:
+        a, b = e.vertices
+        nb[a].append(b)
+        nb[b].append(a)
+    return nb
 
 
-def make_actions(rig, clips):
+def labels_for(me, w):
+    """Each vertex's bone (forced box, else the nearest capsule), then specks smaller than a quarter of their bone's main
+    patch join the bone around them."""
+    lab, forced = [], []
+    for v in me.vertices:
+        f = w.forced(v.co)
+        forced.append(bool(f))
+        lab.append(w.keeper(f) if f else w.keeper(w.nearest(v.co, v.normal if w.cfg.get('facing', True) else None)))
+    nb = neighbours(me)
+    for _ in range(4):
+        seen = [False] * len(lab)
+        comps = {}
+        for i in range(len(lab)):
+            if seen[i]:
+                continue
+            comp, dq = [], deque([i])
+            seen[i] = True
+            while dq:
+                k = dq.popleft()
+                comp.append(k)
+                for m in nb[k]:
+                    if not seen[m] and lab[m] == lab[i]:
+                        seen[m] = True
+                        dq.append(m)
+            comps.setdefault(lab[i], []).append(comp)
+        changed = 0
+        for name, cs in comps.items():
+            big = max(len(c) for c in cs)
+            for c in cs:
+                if len(c) == big or len(c) >= 0.25 * big or all(forced[k] for k in c):
+                    continue
+                inside = set(c)
+                around = Counter(lab[m] for k in c for m in nb[k] if m not in inside)
+                if around:
+                    new = around.most_common(1)[0][0]
+                    for k in c:
+                        lab[k] = new
+                    changed += 1
+        if not changed:
+            break
+    if w.cfg.get('islands'):
+        lab = island_labels(me, lab, w, nb, forced)
+    return lab
+
+
+ARM_PARTS = ('shoulder', 'upper_arm', 'forearm', 'hand')
+
+
+def island_labels(me, lab, w, nb, forced):
+    """"islands": each loose part whose most vertices lie in an arm (a sleeve, a fist) keeps to that arm's bones; every
+    other part gives up that arm's upper_arm / forearm / hand (the flank under a sleeve stays on the body). A part with
+    vertices a region box forces goes by those (a fist at the hip lies nearer the hips' capsule than its own)."""
+    seen = [False] * len(lab)
+    parts = []
+    for i in range(len(lab)):
+        if seen[i]:
+            continue
+        comp, dq = [], deque([i])
+        seen[i] = True
+        while dq:
+            k = dq.popleft()
+            comp.append(k)
+            for m in nb[k]:
+                if not seen[m]:
+                    seen[m] = True
+                    dq.append(m)
+        parts.append(comp)
+    vs = me.vertices
+    facing = w.cfg.get('facing', True)
+    limb, freed = [], set()
+    for comp in parts:
+        pinned = [lab[k] for k in comp if forced[k]]
+        if len(pinned) * 2 < len(comp):     # a box catching a corner of a part does not decide it
+            pinned = []
+        top = Counter(pinned or [lab[k] for k in comp]).most_common(1)[0][0]
+        if not pinned and len(comp) < 0.1 * len(lab):     # a small loose part sitting in a hand (a fist cut off at
+            mid = sum((vs[k].co for k in comp), Vector()) / len(comp)   # the hip: the hip's capsule is the nearer)
+            fit = sorted((seg_dist(mid, a, b) / r, n) for n, a, b, r in w.segs if n.split('.')[0] == 'hand')
+            if fit and fit[0][0] < 1.2:
+                top = fit[0][1]
+        if top.split('.')[0] in ('upper_arm', 'forearm', 'hand') and top[-2:] in ('.L', '.R'):
+            limb.append((comp, {b + top[-2:] for b in ARM_PARTS}))
+            freed |= {b + top[-2:] for b in ARM_PARTS[1:]}
+    rest = {n for n, *_ in w.segs} - freed
+    mine = set()
+    for comp, chain in limb:
+        mine |= set(comp)
+        for k in comp:
+            if lab[k] not in chain:
+                lab[k] = w.keeper(w.nearest(vs[k].co, vs[k].normal if facing else None, chain))
+    for k in range(len(lab)):
+        if k not in mine and lab[k] in freed:
+            lab[k] = w.keeper(w.nearest(vs[k].co, vs[k].normal if facing else None, rest))
+    return lab
+
+
+def rip(mesh_ob, lab, w):
+    """Cut the mesh along borders between bones with no joint between them (beyond a thickness from any joint on the
+    path between them), and close each side's hole. Returns the new labels (per vertex) and the count of cuts."""
+    import bmesh
+    me = mesh_ob.data
+    names = sorted(set(lab))
+    index = {n: i for i, n in enumerate(names)}
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    layer = bm.verts.layers.int.new('fdy_bone')
+    bm.verts.ensure_lookup_table()
+    for v in bm.verts:
+        v[layer] = index[lab[v.index]]
+    flab = {}
+    for f in bm.faces:
+        flab[f] = names[Counter(v[layer] for v in f.verts).most_common(1)[0][0]]
+    cut = []
+    for e in bm.edges:
+        if len(e.link_faces) != 2:
+            continue
+        a, b = flab[e.link_faces[0]], flab[e.link_faces[1]]
+        if a == b or w.linked(a, b) or 'prop' in (a, b) or 'root' in (a, b):
+            continue
+        if w.cfg.get('rip_pairs') and not w.paired(a, b, 'rip_pairs'):
+            continue
+        path, joints = w.path_joints(a, b)
+        mid = (e.verts[0].co + e.verts[1].co) / 2
+        reach = 1.6 * max(w.r(a), w.r(b))
+        if len(path) <= 2 and min((mid - j).length for j in joints) < reach:
+            continue                        # an armpit or a crotch: real skin
+        cut.append(e)
+    if not cut:
+        bm.free()
+        return lab, 0
+    # the cut verts take their side's label from the faces they keep
+    res = bmesh.ops.split_edges(bm, edges=cut)
+    for v in bm.verts:
+        fs = v.link_faces
+        if fs:
+            v[layer] = index[Counter(flab.get(f, names[v[layer]]) for f in fs).most_common(1)[0][0]]
+    split = set(res['edges']) | set(cut)
+    rim = [e for e in bm.edges if e.is_boundary and e in split]
+    # close every loop that stays on one side (a slit with both sides on it is left open: filling would weld them again)
+    filled = []
+    seen = set()
+    for e in rim:
+        if e in seen:
+            continue
+        loop, dq = [], deque([e])
+        seen.add(e)
+        while dq:
+            x = dq.popleft()
+            loop.append(x)
+            for v in x.verts:
+                for y in v.link_edges:
+                    if y not in seen and y.is_boundary and y in split:
+                        seen.add(y)
+                        dq.append(y)
+        sides = {v[layer] for x in loop for v in x.verts}
+        if len(sides) == 1 or all(w.linked(names[s], names[t]) for s in sides for t in sides):
+            got = bmesh.ops.holes_fill(bm, edges=loop, sides=0)
+            filled += got['faces']
+    if filled:
+        tri = bmesh.ops.triangulate(bm, faces=filled)
+        filled = tri['faces']
+        uv = bm.loops.layers.uv.active
+        fset = set(filled)
+        if uv is not None:
+            for f in filled:
+                for lp in f.loops:
+                    own = [o[uv].uv for o in lp.vert.link_loops if o.face not in fset]
+                    if own:
+                        lp[uv].uv = sum(own, Vector((0, 0))) / len(own)
+        bmesh.ops.recalc_face_normals(bm, faces=filled)
+    bm.verts.ensure_lookup_table()
+    new = [names[v[layer]] for v in bm.verts]
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return new, len(cut)
+
+
+def smoothstep(x):
+    x = min(max(x, 0.0), 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def weigh_v2(mesh_ob, rig, J, H, cfg, centre):
+    w = Weigher(J, H, cfg, centre)
+    me = mesh_ob.data
+    lab = labels_for(me, w)
+    cuts = 0
+    if cfg.get('rip'):
+        lab, cuts = rip(mesh_ob, lab, w)
+    blend = cfg.get('blend', 0.8)
+    moving = [b[0] for b in BONES if w.r(b[0]) > 0 and not w.is_frozen(b[0])]
+    kids = {b: [c for c in moving if w.moving_parent(c) == b] for b in moving}
+
+    def plane(child, parent):
+        d = w.dir(child) + w.dir(parent)
+        n = d.normalized() if d.length > 0.5 else w.dir(child)
+        return w.head(child), n, max(blend * w.r(child), 0.012 * H)
+
+    weights = []
+    hard = [w.rigid(v.co) for v in me.vertices]
+    for v in me.vertices:
+        p, b = v.co, lab[v.index]
+        wt = {b: 1.0}
+        if hard[v.index]:
+            weights.append(wt)
+            continue
+        par = w.moving_parent(b) if b in moving else None
+        if par and par in moving:
+            j, n, width = plane(b, par)
+            t = smoothstep(((p - j).dot(n) + width) / (2 * width))
+            wt = {b: t, par: 1.0 - t}
+        for c in kids.get(b, []):
+            j, n, width = plane(c, b)
+            if (p - j).length > 2.5 * (w.r(c) + width):
+                continue
+            t = smoothstep(((p - j).dot(n) + width) / (2 * width))
+            if t > 0:
+                wt = {k: x * (1.0 - t) for k, x in wt.items()}
+                wt[c] = wt.get(c, 0.0) + t
+        weights.append(wt)
+    nb = neighbours(me)
+    for _ in range(int(cfg.get('smooth', 3))):
+        nxt = []
+        for i, wt in enumerate(weights):
+            ok = [weights[m] for m in nb[i] if w.linked(lab[m], lab[i]) or lab[m] == lab[i]]
+            if not ok or hard[i]:
+                nxt.append(wt)
+                continue
+            acc = {k: 0.5 * x for k, x in wt.items()}
+            for o in ok:
+                for k, x in o.items():
+                    acc[k] = acc.get(k, 0.0) + 0.5 * x / len(ok)
+            nxt.append(acc)
+        weights = nxt
+    groups = {b[0]: mesh_ob.vertex_groups.new(name=b[0]) for b in BONES}
+    for i, wt in enumerate(weights):
+        top = sorted(((x, k) for k, x in wt.items() if x > 0.01), reverse=True)[:4]
+        tot = sum(x for x, _ in top) or 1.0
+        for x, k in top:
+            groups[k].add([i], x / tot, 'REPLACE')
+    attach(mesh_ob, rig)
+    return {'cuts': cuts, 'labels': lab}
+
+
+# ---------------------------------------------------------------- the rig's measures for the clips
+
+class RigInfo:
+    """Handed to clip sets that take an argument: H (m), J (joints, m, the figure's frame: x left, y back, z up, ground
+    z 0, centred), feet['.L' / '.R'] = {'heel', 'toe', 'ankle': Vector at rest, 's0': the rest sole's pitch (deg, toe
+    up), 'len': heel to toe (m)} and length(bone)."""
+
+    def __init__(self, H, J, feet):
+        self.H, self.J, self.feet = H, J, feet
+
+    def length(self, bone):
+        return (self.J[TAIL[bone]] - self.J[HEAD[bone]]).length
+
+
+def measure_feet(mesh_ob, lab, J, centre, w):
+    """Heel and toe ground points of each foot (from the vertices the foot moves), and the rest sole's pitch."""
+    feet = {}
+    for s in ('.L', '.R'):
+        ankle = J['ankle' + s]
+        # the whole shoe: everything of this leg below the ankle (the heel behind it often goes with the shin)
+        leg = {w.keeper(b + s) for b in ('foot', 'shin')}
+        pts = [v.co - centre for v in mesh_ob.data.vertices
+               if lab and lab[v.index] in leg and (v.co - centre).z < ankle.z + 0.01]
+        fwd = J['toe' + s] - ankle
+        fwd = Vector((fwd.x, fwd.y, 0.0))
+        fwd = fwd.normalized() if fwd.length > 1e-6 else Vector((0, -1, 0))
+        if len(pts) < 8:
+            toe = J['toe' + s]
+            heel = ankle - fwd * 0.3 * (toe - ankle).length
+            heel.z = toe.z = 0.0
+        else:
+            along = [(p - ankle).dot(fwd) for p in pts]
+            lo, hi = min(along), max(along)
+            span = hi - lo
+            back = [p for p, a in zip(pts, along) if a < lo + 0.3 * span]
+            front = [p for p, a in zip(pts, along) if a > hi - 0.3 * span]
+            band = lambda ps: [p for p in ps if abs(p.x - ankle.x) < 0.05] or ps
+            heel = min(band(back), key=lambda p: p.z).copy()
+            toe = min(band(front), key=lambda p: p.z).copy()
+            heel.x = toe.x = ankle.x
+        run = (toe - heel)
+        flat = Vector((run.x, run.y, 0)).length
+        s0 = math.degrees(math.atan2(toe.z - heel.z, flat))     # toe up = +
+        feet[s] = {'heel': heel, 'toe': toe, 'ankle': ankle.copy(), 's0': s0, 'len': run.length}
+    return feet
+
+
+# ---------------------------------------------------------------- poses
+
+def euler_q(e):
+    rx, ry, rz = (math.radians(a) for a in e)
+    return Quaternion((0, 0, 1), rz) @ Quaternion((0, 1, 0), ry) @ Quaternion((1, 0, 0), rx)
+
+
+def ortho(n, u):
+    n = n - u * n.dot(u)
+    return n.normalized() if n.length > 1e-6 else None
+
+
+def frame_rot(u0, n0, u1, n1):
+    """The rotation taking the orthonormal pair (u0, n0) onto (u1, n1)."""
+    b0 = Matrix((u0, n0, u0.cross(n0))).transposed()
+    b1 = Matrix((u1, n1, u1.cross(n1))).transposed()
+    return (b1 @ b0.transposed()).to_quaternion()
+
+
+def limb_rest(info, limb):
+    """A limb's rest: upper and lower bone directions and the hinge normal (the bend plane's)."""
+    up, lo, end, _ = LIMBS[limb]
+    J = info.J
+    s, m, e = J[HEAD[up]], J[HEAD[lo]], J[HEAD[end]]
+    u0, v0 = (m - s).normalized(), (e - m).normalized()
+    ax = (e - s).normalized()
+    p0 = ortho(m - s, ax)
+    if p0 is None or (m - s - ax * (m - s).dot(ax)).length < 0.02 * (m - s).length:
+        side = 1.0 if limb.endswith('.L') else -1.0
+        p0 = ortho(Vector((0, -1, 0)) if limb.startswith('leg') else Vector((side * 0.2, 1, 0)), ax)
+    n0 = ax.cross(p0).normalized()
+    return u0, v0, n0
+
+
+def limb_target(info, limb, s, u, v):
+    """Deltas (upper, lower) turning the limb from rest onto directions u, v (the hinge kept)."""
+    u0, v0, n0 = limb_rest(info, limb)
+    a, b = info.length(LIMBS[limb][0]), info.length(LIMBS[limb][1])
+    ax = (u * a + v * b)
+    ax = ax.normalized() if ax.length > 1e-6 else u
+    p = ortho(u, ax)
+    if p is None:                            # straight: keep the rest hinge turned with the limb
+        p = ortho(u0.rotation_difference(u) @ (n0.cross(u0)), ax) or ortho(Vector((0, -1, 0)), ax)
+    n = ax.cross(p).normalized()
+    du = frame_rot(u0, ortho(n0, u0), u, ortho(n, u))
+    dv = frame_rot(v0, ortho(n0, v0), v, ortho(n, v))
+    return du, dv
+
+
+def two_bone(info, limb, start, target, pole):
+    """Directions (upper, lower) reaching `target` from `start` bending toward `pole`; how far out of reach (m)."""
+    a, b = info.length(LIMBS[limb][0]), info.length(LIMBS[limb][1])
+    d = target - start
+    L = d.length
+    miss = max(0.0, L - (a + b) * 0.9995)
+    L = min(max(L, abs(a - b) + 1e-4), (a + b) * 0.9995)
+    e = d.normalized() if d.length > 1e-9 else Vector((0, 0, -1))
+    pp = ortho(Vector(pole), e) or ortho(Vector((0, -1, 0)), e) or ortho(Vector((1, 0, 0)), e)
+    cos_a = max(-1.0, min(1.0, (a * a + L * L - b * b) / (2 * a * L)))
+    al = math.acos(cos_a)
+    knee = start + (e * math.cos(al) + pp * math.sin(al)) * a
+    end = start + e * L
+    return (knee - start).normalized(), (end - knee).normalized(), miss
+
+
+def solve(pose, info):
+    """The pose's deltas: D[b] the rotation applied at b as its parent stood at rest (what the keys hold), full[b] the
+    bone's whole turn from rest in the figure's frame, head[b] where its head is, miss (m an IK target was out of reach)."""
+    root_loc = Vector(pose.get('root_loc', (0, 0, 0)))
+    D, full, head = {}, {}, {}
+    solved = {}
+    miss = 0.0
+    ik, aim = pose.get('ik', {}), pose.get('aim', {})
+    for name, parent, a, _, _ in BONES:
+        pf = full[parent] if parent else Quaternion()
+        head[name] = (info.J[a] + root_loc) if parent is None else head[parent] + pf @ (info.J[a] - info.J[HEAD[parent]])
+        for limb, (up, lo, end, ref) in LIMBS.items():
+            if name != up or (limb not in ik and limb not in aim):
+                continue
+            if limb in ik:
+                k = ik[limb]
+                leg = limb.startswith('leg')
+                side = 1.0 if limb.endswith('.L') else -1.0
+                yaw = k.get('yaw', 0.0)
+                default_pole = Quaternion((0, 0, 1), math.radians(yaw)) @ Vector((0, -1, 0.1)) if leg \
+                    else Vector((side * 0.35, 0.6, -0.4))
+                u, v, m = two_bone(info, limb, head[name], Vector(k['at']), k.get('pole', default_pole))
+                miss = max(miss, m)
+                du, dv = limb_target(info, limb, None, u, v)
+                solved[up], solved[lo] = du, dv
+                if leg:
+                    solved[end] = foot_turn(yaw, k.get('pitch', 0.0), info.feet[limb[-2:]]['s0'])
+                elif 'hand' in k:
+                    solved[end] = dv @ euler_q(k['hand'])
+            else:
+                k = aim[limb]
+                rq = full.get(k.get('ref', ref), Quaternion())
+                du, dv = limb_target(info, limb, None, Vector(k['upper']).normalized(), Vector(k['lower']).normalized())
+                solved[up], solved[lo] = rq @ du, rq @ dv
+                if 'hand' in k:
+                    solved[end] = rq @ dv @ euler_q(k['hand'])
+        if name in solved:
+            D[name] = pf.inverted() @ solved[name]
+        elif name in pose.get('hold', {}):
+            D[name] = pf.inverted() @ euler_q(pose['hold'][name])
+        elif name == 'head' and 'look' in pose:
+            pitch, yaw = pose['look']
+            D[name] = pf.inverted() @ (Quaternion((0, 0, 1), math.radians(yaw)) @ Quaternion((1, 0, 0), math.radians(-pitch)))
+        else:
+            D[name] = euler_q(pose.get(name, (0, 0, 0)))
+        full[name] = pf @ D[name]
+    return D, full, head, root_loc, miss
+
+
+def make_actions(rig, clips, info):
     rest = {pb.name: pb.bone.matrix_local.to_quaternion() for pb in rig.pose.bones}
     made = []
     rig.animation_data_create()
+    for pb in rig.pose.bones:
+        pb.rotation_mode = 'QUATERNION'
     for name, clip in clips.items():
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
         rig.animation_data.action = act
-        for t, pose in clip['keys']:
+        if 'sample' in clip:
+            n = max(1, round(clip['seconds'] * FPS))
+            keys = [(clip['seconds'] * i / n, clip['sample'](clip['seconds'] * i / n)) for i in range(n + 1)]
+        else:
+            keys = clip['keys']
+        prev = {}
+        worst = 0.0
+        for t, pose in keys:
             f = 1 + round(t * FPS)
+            D, _, _, root_loc, miss = solve(pose, info)
+            worst = max(worst, miss)
             for pb in rig.pose.bones:
-                pb.rotation_mode = 'QUATERNION'
-                pb.rotation_quaternion = pose_quat(rest[pb.name], pose.get(pb.name, [0, 0, 0]))
+                q = rest[pb.name].inverted() @ D[pb.name] @ rest[pb.name]
+                if pb.name in prev and prev[pb.name].dot(q) < 0:
+                    q.negate()
+                prev[pb.name] = q
+                pb.rotation_quaternion = q
                 pb.keyframe_insert('rotation_quaternion', frame=f)
                 if pb.name == 'root':
-                    pb.location = Vector(pose.get('root_loc', [0, 0, 0]))
+                    pb.location = root_loc
                     pb.keyframe_insert('location', frame=f)
-        made.append({'name': name, 'seconds': clip['seconds'], 'frames': 1 + round(clip['seconds'] * FPS), 'loop': clip['loop']})
+        if 'sample' in clip:
+            for fc in fcurves(act):
+                for kp in fc.keyframe_points:
+                    kp.interpolation = 'LINEAR'
+        made.append({'name': name, 'seconds': clip['seconds'], 'frames': 1 + round(clip['seconds'] * FPS),
+                     'loop': clip['loop'], 'ik_out_of_reach_m': round(worst, 4)})
     return made
+
+
+def fcurves(act):
+    """An action's f-curves (Blender 4.4+ keeps them in layers / strips / channelbags)."""
+    if hasattr(act, 'fcurves') and len(getattr(act, 'fcurves', [])):
+        return list(act.fcurves)
+    out = []
+    for layer in getattr(act, 'layers', []):
+        for strip in layer.strips:
+            for bag in getattr(strip, 'channelbags', []):
+                out += list(bag.fcurves)
+    return out
+
+
+def slip(clips, info):
+    """Per clip: how fast a foot's heel or toe moves while it is on the ground (cm/s, in the world - the object's travel
+    and turn added), the deepest it sinks (cm) and how much of the clip a foot is down."""
+    out = {}
+    for name, clip in clips.items():
+        n = max(1, round(clip['seconds'] * FPS))
+        travel = clip.get('travel', 0.0)
+        turn = clip.get('turn')
+        if 'sample' in clip:
+            poses = [clip['sample'](clip['seconds'] * i / n) for i in range(n + 1)]
+        else:
+            continue                         # keyed clips ease between keys in Blender: measured on its own if needed
+        last = {}
+        worst, sink, down, where = 0.0, 0.0, 0, ''
+        for i, pose in enumerate(poses):
+            t = clip['seconds'] * i / n
+            _, full, head, _, _ = solve(pose, info)
+            yaw = math.radians(-(turn(t) if turn else 0.0))
+            for s in ('.L', '.R'):
+                f = info.feet[s]
+                for key in ('heel', 'toe'):
+                    p = head['foot' + s] + full['foot' + s] @ (f[key] - f['ankle'])
+                    p = Quaternion((0, 0, 1), yaw) @ p + Vector((0, -travel * t, 0))
+                    sink = min(sink, p.z)
+                    k = s + key
+                    if p.z < 0.012:
+                        down += 1
+                        if k in last and (p.xy - last[k]).length * FPS > worst:
+                            worst = (p.xy - last[k]).length * FPS
+                            where = '%s %.2f s' % (k, t)
+                        last[k] = p.xy.copy()
+                    else:
+                        last.pop(k, None)
+        out[name] = {'foot_slip_cm_s': round(worst * 100, 1), 'slip_at': where, 'sink_cm': round(-sink * 100, 1),
+                     'foot_down': round(down / (4.0 * (n + 1)), 2)}
+    return out
 
 
 # ---------------------------------------------------------------- export and pictures
 
-def export(rig, mesh_ob, path):
+def make_lods(mesh_ob, rig, ratios, asset):
+    """Lighter copies of the weighted mesh for the far away (the parade's 189 recruits): each a copy collapsed to a share
+    of the triangles (Decimate before the armature, so the weights carry over), named <asset>_LOD1.. beside the full one
+    renamed <asset>_LOD0. Returns the copies (the full mesh first) and their triangle counts."""
+    def tris(ob):
+        return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    mesh_ob.name = asset + '_LOD0'
+    out, counts = [mesh_ob], [tris(mesh_ob)]
+    for i, r in enumerate(ratios, 1):
+        ob = mesh_ob.copy()
+        ob.data = mesh_ob.data.copy()
+        ob.name = '%s_LOD%d' % (asset, i)
+        bpy.context.scene.collection.objects.link(ob)
+        dec = ob.modifiers.new('lod', 'DECIMATE')
+        dec.decimate_type = 'COLLAPSE'
+        dec.ratio = r
+        dec.use_collapse_triangulate = True
+        while ob.modifiers.find('lod') > 0:
+            with bpy.context.temp_override(object=ob):
+                bpy.ops.object.modifier_move_up(modifier='lod')
+        with bpy.context.temp_override(object=ob):
+            bpy.ops.object.modifier_apply(modifier='lod')
+        ob.parent = rig
+        out.append(ob)
+        counts.append(tris(ob))
+    return out, counts
+
+
+def export(rig, mesh_ob, path, extra=()):
     bpy.ops.object.select_all(action='DESELECT')
     rig.select_set(True)
     mesh_ob.select_set(True)
+    for ob in extra:
+        ob.select_set(True)
     bpy.context.view_layer.objects.active = rig
     rig.animation_data.action = None
+    rig.location = Vector()
+    rig.rotation_euler = (0, 0, 0)
     for pb in rig.pose.bones:
         pb.rotation_quaternion = Quaternion()
         pb.location = Vector()
@@ -463,7 +914,7 @@ def setup_render(res, samples):
     sc.view_settings.view_transform = 'Standard'
     w = bpy.data.worlds.new('w')
     w.use_nodes = True
-    bg = w.node_tree.nodes['Background']
+    bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND')
     bg.inputs['Color'].default_value = (0.93, 0.93, 0.95, 1)
     bg.inputs['Strength'].default_value = 0.9
     sc.world = w
@@ -474,29 +925,35 @@ def setup_render(res, samples):
     sc.collection.objects.link(so)
 
 
-def camera(H, view):
+def camera(H, view, scale=1.08, tgt=None):
     cam = bpy.data.cameras.new('cam')
     cam.type = 'ORTHO'
-    cam.ortho_scale = H * 1.08
+    cam.ortho_scale = H * scale
     ob = bpy.data.objects.new('cam', cam)
     bpy.context.scene.collection.objects.link(ob)
-    d = {'front': Vector((0.55, -1.25, 0.25)), 'side': Vector((1.0, 0, 0.0)), 'straight': Vector((0, -1.0, 0.0))}[view]
-    tgt = Vector((0, 0, H * 0.5))
+    d = {'front': Vector((0.55, -1.25, 0.25)), 'side': Vector((1.0, 0, 0.0)), 'straight': Vector((0, -1.0, 0.0)),
+         'above': Vector((0.7, -0.9, 0.9)), 'sidehigh': Vector((1.0, 0, 0.2))}[view]
+    tgt = tgt if tgt is not None else Vector((0, 0, H * 0.5))
     ob.location = tgt + d.normalized() * H * 3
     ob.rotation_euler = (tgt - ob.location).to_track_quat('-Z', 'Y').to_euler()
     bpy.context.scene.camera = ob
+    bpy.context.view_layer.update()
     return ob
 
 
-def grid(paths, cols, out):
-    """Tile PNGs into one JPEG with numpy (Blender's own Python has no PIL)."""
+def load_px(p):
     import numpy as np
-    imgs = []
-    for p in paths:
-        im = bpy.data.images.load(p)
-        w, h = im.size
-        imgs.append(np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4))
-        bpy.data.images.remove(im)
+    im = bpy.data.images.load(p)
+    w, h = im.size
+    a = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    bpy.data.images.remove(im)
+    return a
+
+
+def grid(paths, cols, out, arrays=None):
+    """Tile PNGs (or arrays) into one JPEG with numpy (Blender's own Python has no PIL)."""
+    import numpy as np
+    imgs = arrays if arrays is not None else [load_px(p) for p in paths]
     h, w = imgs[0].shape[:2]
     rows = (len(imgs) + cols - 1) // cols
     big = np.ones((rows * h, cols * w, 4), dtype=np.float32)
@@ -518,8 +975,33 @@ def hsv(h, s, v):
     return [(v, t, p), (q, v, p), (p, v, t), (p, q, v), (t, p, v), (v, p, q)][i]
 
 
-def debug_picture(mesh_ob, H, out, tmp):
-    """Every vertex coloured by its strongest bone, straight from the front and from its left side, at rest."""
+def dots(arr, cam, pts, lines):
+    """Joints as dark dots and bones as thin lines over a rendered picture (an orthographic camera's)."""
+    from bpy_extras.object_utils import world_to_camera_view
+    h, w = arr.shape[:2]
+    sc = bpy.context.scene
+
+    def px(p):
+        c = world_to_camera_view(sc, cam, p)
+        return c.x * w, c.y * h
+
+    for a, b in lines:
+        (x0, y0), (x1, y1) = px(a), px(b)
+        n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+        for k in range(n + 1):
+            x, y = int(x0 + (x1 - x0) * k / n), int(y0 + (y1 - y0) * k / n)
+            if 0 <= x < w and 0 <= y < h:
+                arr[y, x, :3] = (0.15, 0.15, 0.15)
+    for p in pts:
+        x, y = px(p)
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                if dx * dx + dy * dy <= 9 and 0 <= int(x) + dx < w and 0 <= int(y) + dy < h:
+                    arr[int(y) + dy, int(x) + dx, :3] = (0.05, 0.05, 0.05) if dx * dx + dy * dy > 3 else (1, 1, 1)
+    return arr
+
+
+def bone_colours(mesh_ob):
     fixed = {'root': (0.1, 0.1, 0.1), 'hips': (0.2, 0.3, 0.9), 'spine': (0.1, 0.7, 0.9), 'chest': (0.9, 0.3, 0.8),
              'neck': (0.95, 0.95, 0.95), 'head': (0.95, 0.75, 0.45), 'prop': (0.5, 0.5, 0.5)}
     limb = {'shoulder': 0.0, 'upper_arm': 0.08, 'forearm': 0.16, 'hand': 0.5, 'thigh': 0.3, 'shin': 0.38, 'foot': 0.6}
@@ -534,9 +1016,13 @@ def debug_picture(mesh_ob, H, out, tmp):
     me = mesh_ob.data
     attr = me.color_attributes.new('bone', 'FLOAT_COLOR', 'POINT')
     names = {g.index: g.name for g in mesh_ob.vertex_groups}
-    for v in me.vertices:
-        best = max(v.groups, key=lambda g: g.weight, default=None)
-        c = palette[names[best.group]] if best else (0.1, 0.1, 0.1)
+    for v in me.vertices:          # the weights' mix of colours, so a blend band shows as a gradient
+        c = Vector((0, 0, 0))
+        tot = 0.0
+        for g in v.groups:
+            c += Vector(palette[names[g.group]]) * g.weight
+            tot += g.weight
+        c = c / tot if tot > 0 else Vector((0.1, 0.1, 0.1))
         attr.data[v.index].color = (*c, 1.0)
     mat = bpy.data.materials.new('bone_colours')
     mat.use_nodes = True
@@ -545,28 +1031,95 @@ def debug_picture(mesh_ob, H, out, tmp):
     a.attribute_name = 'bone'
     em = nt.nodes.new('ShaderNodeEmission')
     nt.links.new(a.outputs['Color'], em.inputs['Color'])
-    nt.links.new(em.outputs['Emission'], nt.nodes['Material Output'].inputs['Surface'])
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    nt.links.new(em.outputs['Emission'], out.inputs['Surface'])
     saved = [s.material for s in mesh_ob.material_slots]
     me.materials.clear()
     me.materials.append(mat)
-    shots = []
+
+    def undo():
+        me.materials.clear()
+        for m in saved:
+            me.materials.append(m)
+        me.color_attributes.remove(me.color_attributes['bone'])
+        bpy.data.materials.remove(mat)
+    return undo
+
+
+def debug_picture(mesh_ob, rig, H, out, tmp):
+    """Every vertex coloured by its bones (blended), straight from the front and from its left side, at rest, the
+    joints as dots."""
+    undo = bone_colours(mesh_ob)
     sc = bpy.context.scene
     res = sc.render.resolution_x
     sc.render.resolution_x = sc.render.resolution_y = res * 2
+    pts = [rig.matrix_world @ b.head_local for b in rig.data.bones if b.name not in ('root', 'prop')]
+    lines = [(rig.matrix_world @ b.head_local, rig.matrix_world @ b.tail_local) for b in rig.data.bones
+             if b.name not in ('root', 'prop')]
+    arrs = []
     for view in ('straight', 'side'):
         cam = camera(H, view)
         p = os.path.join(tmp, 'debug_%s.png' % view)
-        bpy.context.scene.render.filepath = p
+        sc.render.filepath = p
         bpy.ops.render.render(write_still=True)
-        shots.append(p)
+        arrs.append(dots(load_px(p), cam, pts, lines))
         bpy.data.objects.remove(cam)
-    grid(shots, 2, out)
+    grid(None, 2, out, arrs)
     sc.render.resolution_x = sc.render.resolution_y = res
-    me.materials.clear()
-    for m in saved:
-        me.materials.append(m)
-    me.color_attributes.remove(me.color_attributes['bone'])
-    bpy.data.materials.remove(mat)
+    undo()
+
+
+def stress_poses(info):
+    """Hard poses for the weights (absolute directions, so every model is asked the same)."""
+    def arms(ul, ll, mirror=True):
+        a = {'arm.L': {'upper': ul, 'lower': ll}}
+        if mirror:
+            a['arm.R'] = {'upper': (-ul[0], ul[1], ul[2]), 'lower': (-ll[0], ll[1], ll[2])}
+        return a
+
+    def legs(ul, ll):
+        return {'leg.L': {'upper': ul, 'lower': ll}, 'leg.R': {'upper': (-ul[0], ul[1], ul[2]), 'lower': (-ll[0], ll[1], ll[2])}}
+    down = (0.12, 0.0, -1.0)
+    return [
+        ('arms down', {'aim': dict(arms(down, down), **legs((0, 0, -1), (0, 0, -1)))}),
+        ('arms forward', {'aim': dict(arms((0.1, -1, 0), (0.1, -1, 0)), **legs((0, 0, -1), (0, 0, -1)))}),
+        ('arms up', {'aim': dict(arms((0.25, -0.15, 1), (0.2, -0.1, 1)), **legs((0, 0, -1), (0, 0, -1)))}),
+        ('arms out', {'aim': dict(arms((1, 0, -0.05), (1, 0, 0.1)), **legs((0, 0, -1), (0, 0, -1)))}),
+        ('elbows 110', {'aim': dict(arms((0.15, 0.15, -1), (0.1, -1, 0.35)), **legs((0, 0, -1), (0, 0, -1)))}),
+        ('run arms', {'aim': {'arm.L': {'upper': (0.12, -0.6, -0.8), 'lower': (0.0, -0.95, 0.3)},
+                              'arm.R': {'upper': (-0.12, 0.55, -0.83), 'lower': (-0.05, -0.2, -0.98)},
+                              'leg.L': {'upper': (0, -0.8, -0.6), 'lower': (0, 0.3, -0.95)},
+                              'leg.R': {'upper': (0, 0.35, -0.94), 'lower': (0, 0.7, -0.7)}}, 'chest': (0, 0, -10),
+                      'hips': (0, 0, 8)}),
+        ('squat', {'aim': dict(arms((0.1, -1, -0.2), (0.1, -1, 0)), **legs((0.15, -0.95, -0.3), (0, 0.35, -0.94))),
+                   'root_loc': (0, 0, -0.12 * info.H)}),
+        ('bend + twist', {'aim': dict(arms(down, down), **legs((0, 0, -1), (0, 0, -1))), 'spine': (12, 0, 12),
+                          'chest': (12, 0, 15), 'head': (-10, 0, -15)}),
+    ]
+
+
+def stress_picture(rig, H, info, out, tmp):
+    rest = {pb.name: pb.bone.matrix_local.to_quaternion() for pb in rig.pose.bones}
+    rig.animation_data.action = None
+    shots = []
+    for i, (label, pose) in enumerate(stress_poses(info)):
+        D, _, _, root_loc, _ = solve(pose, info)
+        for pb in rig.pose.bones:
+            pb.rotation_mode = 'QUATERNION'
+            pb.rotation_quaternion = rest[pb.name].inverted() @ D[pb.name] @ rest[pb.name]
+            pb.location = root_loc if pb.name == 'root' else Vector()
+        bpy.context.view_layer.update()
+        for view in ('front', 'side'):
+            cam = camera(H, view)
+            p = os.path.join(tmp, 'stress_%02d_%s.png' % (i, view))
+            bpy.context.scene.render.filepath = p
+            bpy.ops.render.render(write_still=True)
+            shots.append(p)
+            bpy.data.objects.remove(cam)
+    for pb in rig.pose.bones:
+        pb.rotation_quaternion = Quaternion()
+        pb.location = Vector()
+    grid(shots, 8, out)
 
 
 def motion_picture(rig, made, H, frames, out, tmp):
@@ -584,6 +1137,98 @@ def motion_picture(rig, made, H, frames, out, tmp):
             shots.append(p)
     grid(shots, frames, out)
     bpy.data.objects.remove(cam)
+
+
+def ground(size):
+    """A striped ground (a stripe every 10 cm across the walk) for the strip."""
+    me = bpy.data.meshes.new('ground')
+    s = size
+    me.from_pydata([(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)])
+    ob = bpy.data.objects.new('ground', me)
+    bpy.context.scene.collection.objects.link(ob)
+    mat = bpy.data.materials.new('stripes')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    mul = nt.nodes.new('ShaderNodeMath')
+    mul.operation = 'MULTIPLY'
+    mul.inputs[1].default_value = 10.0
+    fr = nt.nodes.new('ShaderNodeMath')
+    fr.operation = 'FRACT'
+    lt = nt.nodes.new('ShaderNodeMath')
+    lt.operation = 'LESS_THAN'
+    lt.inputs[1].default_value = 0.5
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.inputs['A'].default_value = (0.82, 0.78, 0.68, 1)
+    mix.inputs['B'].default_value = (0.55, 0.5, 0.42, 1)
+    nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    nt.links.new(sep.outputs['Y'], mul.inputs[0])
+    nt.links.new(mul.outputs[0], fr.inputs[0])
+    nt.links.new(fr.outputs[0], lt.inputs[0])
+    nt.links.new(lt.outputs[0], mix.inputs['Factor'])
+    nt.links.new(mix.outputs['Result'], bsdf.inputs['Base Color'])
+    me.materials.append(mat)
+    return ob
+
+
+def strip_picture(rig, clips, made, H, frames, out, tmp, res):
+    """Clips C# carries (travel) or turns (turn): each frame a row, the camera still, the figure moved and turned as
+    the object would be, over 10 cm stripes. A foot on the ground must keep its stripe."""
+    todo = [c for c in made if 'travel' in clips[c['name']] or 'turn' in clips[c['name']]]
+    if not todo:
+        return
+    sc = bpy.context.scene
+    g = ground(40.0)
+    arrs = []
+    old = (sc.render.resolution_x, sc.render.resolution_y)
+    for clip in todo:
+        c = clips[clip['name']]
+        travel = c.get('travel', 0.0)
+        turn = c.get('turn')
+        dist = travel * c['seconds']
+        side = turn is None
+        span = max(H * 1.15, dist + H * 0.9)
+        sc.render.resolution_x = int(res * 2.6)
+        sc.render.resolution_y = int(res * 2.6 * min(1.0, H * 1.2 / span)) if side else int(res * 1.3)
+        tgt = Vector((0, -dist / 2, H * 0.52))
+        cam = camera(span / 1.0, 'sidehigh' if side else 'above', 1.0, tgt)
+        if not side:
+            cam.data.ortho_scale = H * 1.4
+        rig.animation_data.action = bpy.data.actions[clip['name']]
+        n = clip['frames']
+        for k in range(frames):
+            t = c['seconds'] * k / frames if clip['loop'] else c['seconds'] * k / max(frames - 1, 1)
+            sc.frame_set(1 + round(t * FPS))
+            rig.location = Vector((0, -travel * t, 0))
+            rig.rotation_euler = (0, 0, math.radians(-(turn(t) if turn else 0.0)))
+            bpy.context.view_layer.update()
+            p = os.path.join(tmp, 'strip_%s_%02d.png' % (clip['name'], k))
+            sc.render.filepath = p
+            bpy.ops.render.render(write_still=True)
+            arrs.append(load_px(p))
+        bpy.data.objects.remove(cam)
+        rig.location = Vector()
+        rig.rotation_euler = (0, 0, 0)
+    import numpy as np
+    wmax = max(a.shape[1] for a in arrs)
+    rows = []
+    for a in arrs:                          # pad to one width, a thin line between frames
+        pad = np.ones((a.shape[0] + 2, wmax, 4), dtype=np.float32)
+        pad[2:, :a.shape[1]] = a
+        pad[:2, :, :3] = 0.6
+        rows.append(pad)
+    big = np.concatenate(rows[::-1], axis=0)
+    im = bpy.data.images.new('strip', wmax, big.shape[0], alpha=False)
+    im.pixels = big.ravel()
+    im.filepath_raw = out
+    im.file_format = 'JPEG'
+    im.save()
+    bpy.data.images.remove(im)
+    bpy.data.objects.remove(g)
+    sc.render.resolution_x, sc.render.resolution_y = old
 
 
 def main():
@@ -606,6 +1251,9 @@ def main():
         src = os.path.join(folder, sorted(f for f in os.listdir(folder)
                                           if f.lower().endswith('.fbx') and not f.endswith('_rigged.fbx'))[0])
     mesh_ob = import_model(src)
+    # 12-13: the FBX import resets the scene to the file's 24 fps; set 30 again or Unity reads every clip 1.25x long
+    bpy.context.scene.render.fps = FPS
+    bpy.context.scene.render.fps_base = 1.0
     vs = [v.co for v in mesh_ob.data.vertices]
     H = max(v.z for v in vs) - min(v.z for v in vs)
     centre = Vector(((max(v.x for v in vs) + min(v.x for v in vs)) / 2, (max(v.y for v in vs) + min(v.y for v in vs)) / 2,
@@ -614,8 +1262,21 @@ def main():
         centre = Vector((cfg['centre'][0] * H, cfg['centre'][1] * H, centre.z))
     J = joints_for(H, cfg)
     rig = build_armature(J, centre)
-    weigh(mesh_ob, rig, J, H, cfg, centre)
-    made = make_actions(rig, CLIP_SETS[clip_set]())
+    got = (weigh_v1 if o['weights'] == 'v1' else weigh_v2)(mesh_ob, rig, J, H, cfg, centre)
+    lab = got.get('labels')
+    if lab is None:                          # v1: each vertex's strongest group
+        names = {g.index: g.name for g in mesh_ob.vertex_groups}
+        lab = [names[max(v.groups, key=lambda g: g.weight).group] if v.groups else 'root' for v in mesh_ob.data.vertices]
+    info = RigInfo(H, J, measure_feet(mesh_ob, lab, J, centre, Weigher(J, H, cfg, centre)))
+    fn = CLIP_SETS[clip_set]
+    clips = fn(info) if len(inspect.signature(fn).parameters) else fn()
+    made = make_actions(rig, clips, info)
+    slips = slip(clips, info)
+    for m in made:
+        m.update(slips.get(m['name'], {}))
+        for k in ('travel',):
+            if k in clips[m['name']]:
+                m[k] = clips[m['name']][k]
     tmp = os.path.join(bpy.app.tempdir or folder, 'fdy_rig_' + asset)
     os.makedirs(tmp, exist_ok=True)
     setup_render(int(o['res']), int(o['samples']))
@@ -624,16 +1285,29 @@ def main():
         pb.rotation_quaternion = Quaternion()
     bpy.context.view_layer.update()
     if o['debug'] == '1':
-        debug_picture(mesh_ob, H, os.path.join(folder, asset + '_rig_debug.jpg'), tmp)
+        debug_picture(mesh_ob, rig, H, os.path.join(folder, asset + '_rig_debug.jpg'), tmp)
+    if o['stress'] == '1':
+        stress_picture(rig, H, info, os.path.join(folder, asset + '_stress.jpg'), tmp)
     if o['no-preview'] != '1':
         motion_picture(rig, made, H, int(o['frames']), os.path.join(folder, asset + '_motion.jpg'), tmp)
-    export(rig, mesh_ob, os.path.join(folder, asset + '_rigged.fbx'))
-    report = {'asset': asset, 'height_m': round(H, 3), 'clip_set': clip_set, 'fps': FPS, 'clips': made,
+        if o['strip'] == '1':
+            strip_picture(rig, clips, made, H, 8, os.path.join(folder, asset + '_strip.jpg'), tmp, int(o['res']))
+    lods, lod_tris = [], []
+    if cfg.get('lod'):
+        lods, lod_tris = make_lods(mesh_ob, rig, cfg['lod'], asset)
+    export(rig, mesh_ob, os.path.join(folder, asset + '_rigged.fbx'), lods[1:])
+    feet = {s: {k: ([round(c, 3) for c in v] if isinstance(v, Vector) else round(v, 3)) for k, v in f.items()}
+            for s, f in info.feet.items()}
+    report = {'asset': asset, 'height_m': round(H, 3), 'clip_set': clip_set, 'fps': FPS, 'weights': o['weights'],
+              'rip_cuts': got.get('cuts', 0), 'vertices': len(mesh_ob.data.vertices), 'clips': made,
+              'lod_triangles': lod_tris,
               'bones': [b[0] for b in BONES], 'joints_m': {k: [round(c, 3) for c in v + centre] for k, v in J.items()},
-              'made_by': 'ArtSource/PawnRush/FlagDrillYard/Rig/fdy_rig.py', 'unity': 'not yet seen in Unity'}
+              'feet_m': feet, 'made_by': 'ArtSource/PawnRush/FlagDrillYard/Rig/fdy_rig.py', 'unity': 'not yet seen in Unity'}
     with open(os.path.join(folder, asset + '_rig.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=1)
-    print('fdy_rig:', asset, 'H %.2f' % H, 'clips:', ', '.join(c['name'] for c in made))
+    print('fdy_rig:', asset, 'H %.2f' % H, 'cuts', got.get('cuts', 0), 'LOD triangles', lod_tris, 'clips:',
+          ', '.join('%s%s' % (c['name'], (' slip %.1f cm/s' % c['foot_slip_cm_s']) if 'foot_slip_cm_s' in c else '')
+                    for c in made))
 
 
 if __name__ == '__main__':

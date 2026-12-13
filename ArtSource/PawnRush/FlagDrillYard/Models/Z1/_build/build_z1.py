@@ -38,11 +38,12 @@ NAMES = {
     'A04': 'Z1_A04_instructor_balcony', 'A05': 'Z1_A05_archery_butt', 'A06': 'Z1_A06_weapon_rack',
     'A08': 'Z1_A08_mast_foot', 'A09': 'Z1_A09_mast_finial', 'A10': 'Z1_A10_halyard_block', 'A12': 'Z1_A12_locker_fence_bay',
     'MER': 'Z1_merlon_sheet',      # not an A-numbered asset: the walls' merlon in the sheet's plinth block (R02)
+    'SHF': 'Z1_mast_shaft',        # not A-numbered: the mast's shaft between A08 and A09 (R04; R1080 12-13)
 }
 SIZE = {  # width X, depth Y, height Z (NOTES.md section 3; A04 = the brackets and slab only, its rail is Z3_A06)
     'A01': (14.2, 1.2, 8.0), 'A02': (.6, .6, 4.5), 'A03': (6.0, .6, 4.0), 'A04': (2.6, 1.8, 1.2), 'A05': (1.8, 1.0, 2.2),
     'A06': (5.0, .6, 1.6), 'A08': (1.4, 1.4, 2.1), 'A09': (.8, .8, 1.4), 'A10': (.3, .3, .35), 'A12': (5.0, .6, 2.2),
-    'MER': (1.0, .5, .7),
+    'MER': (1.0, .5, .7), 'SHF': (.77, .77, 13.0),
 }
 TILE = {'stone': 2.0}          # metres per texture tile (default 1)
 # The stone pieces wear the sheet's own wall (user 12-12: "다른 벽들도 시트처럼 맞춰"): wall_from_sheet.py cuts the
@@ -421,13 +422,23 @@ def merlon(p):
     p.box((w, d, h), (0, 0, h / 2), 'wallbase', bevel=.05)
 
 
+def mast_shaft(p):
+    """R04 (R1080 12-13, the user: "구조적 모델링 할 거"): the mast's shaft from the top of A08's stub (2.1 in place) to the
+    foot of A09 (15.1), the C#'s 0.7 across exactly (the collider stays the builder's 16 m cylinder), in A08's copper-brown
+    mast with an iron collar over each joint and two slim iron bands up the pole, as FD_C1 / FD_C2's dark poles."""
+    w, d, h = SIZE['SHF']
+    p.cyl(.35, h, (0, 0, h / 2), 'mast', segs=24)
+    for z0, hh, r in ((0.0, .16, .385), (h - .16, .16, .385), (h / 3, .08, .368), (2 * h / 3, .08, .368)):
+        p.cyl(r, hh, (0, 0, z0 + hh / 2), 'iron', segs=24)
+
+
 BUILD = {
     'A01': (gate, ['wall', 'wallbase']), 'A02': (pillar, ['wall', 'wallbase']), 'A03': (doorway, ['wall', 'wallbase', 'shadow']),
     'A04': (balcony, ['wallbase']),
     'A05': (butt, ['gold', 'target', 'iron', 'wood']), 'A06': (rack, ['wood', 'iron']),
     'A08': (mast_foot, ['wallbase', 'mast', 'iron']), 'A09': (mast_finial, ['mast', 'gold', 'iron']),
     'A10': (halyard_block, ['iron', 'wood', 'gold']), 'A12': (fence_bay, ['wall', 'wallbase', 'wood', 'iron']),
-    'MER': (merlon, ['wallbase']),
+    'MER': (merlon, ['wallbase']), 'SHF': (mast_shaft, ['mast', 'iron']),
 }
 
 

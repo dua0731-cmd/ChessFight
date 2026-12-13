@@ -5,6 +5,139 @@
  "turn": 0,
  "note": "front already at -Y; 0.89 m wide with the arms, wider than the 0.6 m judgment box",
  "rig": {
-  "clips": "guard"
+  "clips": "guard",
+  "joints": {
+   "clavicle": [
+    0.04,
+    0,
+    0.52
+   ],
+   "shoulder": [
+    0.15,
+    0,
+    0.525
+   ],
+   "elbow": [
+    0.16,
+    0,
+    0.43
+   ],
+   "wrist": [
+    0.16,
+    0,
+    0.345
+   ],
+   "hand_tip": [
+    0.16,
+    -0.005,
+    0.275
+   ]
+  },
+  "note_r1080_1213": "joints measured off the mesh (arms hang at x 0.16, shoulder 0.525, wrist 0.345) for the Z3 salute",
+  "regions": [
+   {
+    "box": [
+     0.0,
+     0.11,
+     -0.15,
+     0.15,
+     0.13,
+     0.265
+    ],
+    "bone": "thigh.L"
+   },
+   {
+    "box": [
+     0.0,
+     0.11,
+     -0.15,
+     0.15,
+     0.055,
+     0.13
+    ],
+    "bone": "shin.L"
+   },
+   {
+    "box": [
+     -0.11,
+     0.0,
+     -0.15,
+     0.15,
+     0.13,
+     0.265
+    ],
+    "bone": "thigh.R"
+   },
+   {
+    "box": [
+     -0.11,
+     0.0,
+     -0.15,
+     0.15,
+     0.055,
+     0.13
+    ],
+    "bone": "shin.R"
+   }
+  ],
+  "rip": true,
+  "note_r1080_1213b": "core v2: the trousers are one block (the legs touch), so each leg is boxed on its own side of x 0 (thigh / shin, the knee blend kept); rip cuts the arms off the jacket sides so the salute lifts the sleeve clean (small closed seams under the arms instead of the old skin fan)",
+  "rip_pairs": [
+   [
+    "thigh",
+    "thigh"
+   ],
+   [
+    "shin",
+    "shin"
+   ],
+   [
+    "thigh",
+    "shin"
+   ],
+   [
+    "foot",
+    "foot"
+   ],
+   [
+    "shin",
+    "foot"
+   ],
+   [
+    "hand",
+    "hips"
+   ],
+   [
+    "hand",
+    "thigh"
+   ],
+   [
+    "hand",
+    "spine"
+   ]
+  ],
+  "joined": [
+   [
+    "upper_arm",
+    "chest"
+   ],
+   [
+    "upper_arm",
+    "spine"
+   ],
+   [
+    "forearm",
+    "chest"
+   ],
+   [
+    "forearm",
+    "spine"
+   ],
+   [
+    "forearm",
+    "hips"
+   ]
+  ],
+  "smooth": 6
  }
 }

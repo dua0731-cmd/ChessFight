@@ -214,6 +214,10 @@ namespace ChessFight.PawnRush
         public int Lane => lane;
         public int Knocks { get; private set; }
 
+        // The block's own clock (the shared one plus its phase): its recruits' step and turn follow it (R1080,
+        // FlagDrillYardPeople.DrillStep).
+        public double Clock(double now) => now + phase;
+
         public void Configure(int laneIndex, float x)
         {
             lane = laneIndex;
@@ -313,6 +317,10 @@ namespace ChessFight.PawnRush
         [SerializeField] Renderer[] flagCloths = new Renderer[0];
         [SerializeField] Material rope, heave, cloth, warning;
         [SerializeField] float flagLow = 1.6f, flagHigh = 14.5f, knockdown = 1.2f;
+        // R1060 12-13: where a halyard's flags stop ([row * 3 + aisle]; 0 or missing = flagHigh). Row 2's masts carry the
+        // crossbar bridge, so its flags stop under the deck instead of climbing through it (the picture only: the
+        // rope's judgement, timing and warning are the same).
+        [SerializeField] float[] flagTops = new float[0];
 
         readonly Collider[] near = new Collider[32];
         readonly HashSet<ImportedObstacleActor> tripped = new HashSet<ImportedObstacleActor>();
@@ -323,8 +331,10 @@ namespace ChessFight.PawnRush
 
         public void Configure(Collider[] fenceColliders, Vector3[] lineMiddles, float[] lineHalfLengths, GameObject[] tautPictures,
                               GameObject[] slackPictures, Renderer[] ropePictures, Transform[] flagPoles, Renderer[] clothPictures,
-                              Material ropeMaterial, Material heaveMaterial, Material clothMaterial, Material warningMaterial)
+                              Material ropeMaterial, Material heaveMaterial, Material clothMaterial, Material warningMaterial,
+                              float[] flagTopHeights = null)
         {
+            flagTops = flagTopHeights ?? new float[0];
             fences = fenceColliders;
             lines = lineMiddles;
             halfLengths = lineHalfLengths;
@@ -404,7 +414,8 @@ namespace ChessFight.PawnRush
                     if (flags[f].gameObject.activeSelf != up) flags[f].gameObject.SetActive(up);
                     if (!up) continue;
                     var at = flags[f].localPosition;
-                    flags[f].localPosition = new Vector3(at.x, Mathf.Lerp(flagLow, flagHigh, s == 2 ? haul : 0f), at.z);
+                    float top = k < flagTops.Length && flagTops[k] > 0f ? flagTops[k] : flagHigh;
+                    flags[f].localPosition = new Vector3(at.x, Mathf.Lerp(flagLow, top, s == 2 ? haul : 0f), at.z);
                     var c = s == 1 ? warning : cloth;
                     if (f < flagCloths.Length && flagCloths[f] != null && c != null) flagCloths[f].sharedMaterial = c;
                 }

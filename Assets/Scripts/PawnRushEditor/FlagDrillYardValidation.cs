@@ -252,7 +252,27 @@ namespace ChessFight.PawnRush.Editor
 
             Pictures(arches);
             if (dressed) Leftovers(content);
+            Signs(content);
             Object.DestroyImmediate(go);
+        }
+
+        // R1080 12-13 (Z1): every word in the yard (TextMesh), where it stands, which way it reads (the side it faces:
+        // TextMesh reads from its -z) and its shader. FlagDrillYardText makes them one-sided in Play (the dressing): from
+        // behind nothing shows, never mirrored words, and no word through stone.
+        static void Signs(Transform content)
+        {
+            Log("");
+            Log("== Words in the yard (TextMesh)");
+            int n = 0;
+            foreach (var t in content.GetComponentsInChildren<TextMesh>(true))
+            {
+                var r = t.GetComponent<MeshRenderer>();
+                Vector3 p = content.InverseTransformPoint(t.transform.position), read = content.InverseTransformDirection(-t.transform.forward);
+                Log("      " + t.text.Replace("\n", " ") + "  at (" + F(p.x) + ", " + F(p.y) + ", " + F(p.z) + "), read from (" + F(read.x) + ", " + F(read.z) + "), "
+                    + (r != null && r.sharedMaterial != null ? r.sharedMaterial.shader.name : "no material"));
+                n++;
+            }
+            Log("      " + n + " words");
         }
 
         // 12-12, the user: "모델링으로 교체 된 부분 게임 코드가 만든 상자 아직 남아 있는지 점검" - every grey-box piece still
@@ -307,6 +327,7 @@ namespace ChessFight.PawnRush.Editor
             foreach (var kv in found)
                 Log("      " + kv.Key + ": " + kv.Value.n + " piece(s), up to " + Mathf.RoundToInt(kv.Value.worst * 100f) + "% inside, e.g. at " + kv.Value.where);
             Log("      " + models.Count + " models, " + pieces + " grey-box pieces still drawn looked at");
+            GreyCensus(content, inModel);
             Check("D1 no grey box left inside a model", found.Count == 0, found.Count + " model / piece pairs (listed above)");
         }
 
@@ -331,7 +352,36 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // "FDY recruit 12 body" -> "FDY recruit # body": numbers out, so the same piece of many copies groups together.
-        static string Strip(string name) => System.Text.RegularExpressions.Regex.Replace(name, @"\d+", "#");
+        // R1080 12-13 (user: "구조적 모델링 할 거"): every grey-box piece the dressing still leaves drawn, by name (digits as
+        // #), with its count, its extent in the yard's frame and its material - what is left to model. Floors walked on and
+        // the sheet-wall boxes are listed too, marked, since they are meant to stay. Written beside the report as
+        // dressed_greybox_left.txt.
+        static void GreyCensus(Transform content, HashSet<Renderer> inModel)
+        {
+            var rows = new SortedDictionary<string, (int n, Vector3 lo, Vector3 hi, string mat)>(StringComparer.Ordinal);
+            foreach (var r in content.GetComponentsInChildren<Renderer>(true))
+            {
+                if (inModel.Contains(r) || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (r is MeshRenderer && (!r.TryGetComponent<MeshFilter>(out var f) || f.sharedMesh == null)) continue;
+                string tag = r.GetComponent<CourseFloor>() != null ? " [floor]"
+                    : r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("FDY_Wall", StringComparison.Ordinal) ? " [sheet wall]" : "";
+                string key = Strip(r.name) + tag;
+                var b = r.bounds;
+                Vector3 a = frame.InverseTransformPoint(b.min), c = frame.InverseTransformPoint(b.max);
+                Vector3 lo = Vector3.Min(a, c), hi = Vector3.Max(a, c);
+                if (rows.TryGetValue(key, out var e)) { lo = Vector3.Min(lo, e.lo); hi = Vector3.Max(hi, e.hi); }
+                rows[key] = (e.n + 1, lo, hi, e.mat ?? (r.sharedMaterial != null ? r.sharedMaterial.name : "-"));
+            }
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("Grey-box pieces still drawn with the models on (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "): name | count | x range | y range | z range | material");
+            foreach (var kv in rows)
+                sb.AppendLine(kv.Key + " | " + kv.Value.n + " | " + F(kv.Value.lo.x) + " .. " + F(kv.Value.hi.x) + " | " + F(kv.Value.lo.y) + " .. " +
+                              F(kv.Value.hi.y) + " | " + F(kv.Value.lo.z) + " .. " + F(kv.Value.hi.z) + " | " + kv.Value.mat);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(Folder, "dressed_greybox_left.txt"), sb.ToString());
+            Log("      " + rows.Count + " kinds of grey-box piece still drawn: " + Folder + "/dressed_greybox_left.txt");
+        }
+
+        static string Strip(string name) =>System.Text.RegularExpressions.Regex.Replace(name, @"\d+", "#");
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
@@ -430,10 +480,38 @@ namespace ChessFight.PawnRush.Editor
             Shot("fdy_04_mast_forest_halyards", 1.7, V(-3f, 2.2f, 35f), V(-3f, 1.2f, 62f), 70f);
             Shot("fdy_05_halyard_heave_close", .3, V(-9f, 1.7f, 36.2f), V(-9f, .5f, 40f), 60f);
             Shot("fdy_06_net_tower_squads", 2.0, V(-3.5f, 5.5f, 99f), V(-18f, 4f, 99f), 65f);
+            // R1080 12-13 (Z2): the follow camera (OrbitCamera: 5 m behind, 0.6 m over the pawn, fov 60) of someone near net 2's
+            // top (20 degrees down) and walking from its top to the ramp (30 degrees down), under the gantry's beam.
+            Shot("fdy_06b_net2_top_follow_camera", 2.0, V(-14.0f, 9.7f, 99f), V(-18.7f, 8.0f, 99f), 60f);
+            Shot("fdy_06c_net2_to_ramp_follow_camera", 2.0, V(-18.18f, 11.5f, 100.19f), V(-21.3f, 9.0f, 97.2f), 60f);
+            // The west gallery's north end over the lower landing, and its west face from the upper landing's corner.
+            Shot("fdy_06d_gallery_north_end", 2.0, V(-15.6f, 6.2f, 100.5f), V(-18.6f, 6.4f, 94f), 60f);
+            Shot("fdy_07b_gallery_west_face", 3.0, V(-29.5f, 12.5f, 97f), V(-25.5f, 4f, 74f), 60f);
             Shot("fdy_07_colour_march_on_the_walk", 3.0, V(-22f, 13.6f, 97.5f), V(-22f, 9.5f, 80f), 60f);
             Shot("fdy_08_gallery_from_the_forest", 3.0, V(-6f, 15f, 78f), V(-22f, 9f, 74f), 65f);
             Shot("fdy_09_crossbars_canting", 3.6, V(-23f, 13.5f, 49f), V(4f, 10f, 50f), 60f);
             Shot("fdy_10_bridge_from_above", 3.6, V(0f, 30f, 30f), V(0f, 9f, 50f), 55f);
+            // R1080 12-13 (Z1, the flag cloth: FlagDrillYardFlags; before the stand's pictures so D1 still looks at 10.0 s): the king's standard at two moments 0.35 s apart, row 1's
+            // first aisle's flags two thirds up their masts mid-haul, the gate's banners and the near blocks' pennants.
+            Shot("fdy_13_flags_kings_standard_a", 10.0, V(2f, 30f, 118f), V(-6.8f, 33f, 132f), 40f);
+            Shot("fdy_13_flags_kings_standard_b", 10.35, V(2f, 30f, 118f), V(-6.8f, 33f, 132f), 40f);
+            Shot("fdy_14_flags_hoisted", 2.0, V(-3f, 6f, 30f), V(-9f, 9.5f, 40f), 40f);
+            Shot("fdy_15_flags_gate_banners_pennants", 3.6, V(6f, 3.5f, 13f), V(0f, 3.5f, 6f), 60f);
+            // R1060/R1080 12-13 (Z1): row 2's east aisle's flags (z 50, on the crossbars' masts) at the end of their haul, from
+            // the south under the bridge: they stop under its deck.
+            Shot("fdy_16_flags_under_the_bridge", 4.25, V(9f, 7.6f, 42.5f), V(9f, 9.6f, 50f), 60f);
+            // R1080 12-13 (Z1, the signs: FlagDrillYardText): the barracks gate's signs from the south, where they are read,
+            // and from behind on the parade ground, where they must not read mirrored or show through the stone.
+            Shot("fdy_17_gate_signs_from_the_south", 3.6, V(0f, 2.2f, -9f), V(0f, 5.5f, 6f), 60f);
+            Shot("fdy_17b_gate_signs_from_behind", 3.6, V(2f, 3f, 17f), V(0f, 5.5f, 4f), 60f);
+            Shot("fdy_17c_exit_sign_from_behind", 10.0, V(0f, 15.5f, 136f), V(0f, 14.5f, 126f), 60f);
+            // Every word from where it is read: 7 m in front of it, 1.5 m lower (nothing in front of it may hide it).
+            int w = 0;
+            foreach (var t in frame.GetComponentsInChildren<TextMesh>(true))
+            {
+                Vector3 p = frame.InverseTransformPoint(t.transform.position), read = frame.InverseTransformDirection(-t.transform.forward);
+                Shot("fdy_18_word_" + (++w), 3.6, p + read * 7f + Vector3.down * 1.5f, p, 50f);
+            }
             // The stand as if its first rows had been tried: row 1's inspection holding someone (1 s ago), its honour arch
             // presented; row 2's inspection let out and closed with its cord, its honour arch presented.
             arches.PretendForPicture(0, true, true, 1f, 10.0);

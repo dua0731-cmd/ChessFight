@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 742e4db68603bd646b76c25ad3454323
+guid: 2af1574df4cb0a544a01ae42e7a59f83
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -35,7 +35,7 @@ ModelImporter:
       takeName: rig|seated_idle
       internalID: -399532619651932246
       firstFrame: 0
-      lastFrame: 180
+      lastFrame: 360
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -64,7 +64,7 @@ ModelImporter:
       takeName: rig|seated_nod
       internalID: 3672653577318713186
       firstFrame: 0
-      lastFrame: 18
+      lastFrame: 21
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

@@ -35,27 +35,27 @@
    "clavicle": [
     0.04,
     0,
-    0.58
+    0.61
    ],
    "shoulder": [
-    0.14,
+    0.165,
     0,
-    0.59
+    0.615
    ],
    "elbow": [
-    0.17,
-    0.01,
-    0.49
+    0.2,
+    0.02,
+    0.48
    ],
    "wrist": [
     0.15,
-    -0.11,
-    0.46
+    -0.09,
+    0.5
    ],
    "hand_tip": [
-    0.13,
-    -0.17,
-    0.46
+    0.12,
+    -0.19,
+    0.51
    ],
    "hip": [
     0.07,
@@ -106,6 +106,7 @@
     ],
     "bone": "chest"
    }
-  ]
+  ],
+  "note_r1080_1213": "arm joints measured off the mesh (shoulder 0.615, fists at 0.51 in front); the C# sabre is pinned to hand.L/R"
  }
 }

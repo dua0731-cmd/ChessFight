@@ -112,7 +112,10 @@ namespace ChessFight.PawnRush
         static void Signs(CourseBuilder b)
         {
             var at = b.parent;
-            Look.Sign(at, "깃발 연무뜰", V(0f, 7.8f, GateZ1 - 1.3f), 2.6f);
+            // R1080 12-13: 0.3 m south of the arch's face (was GateZ1 - 1.3): the barracks gate's model (Z1_A01, face at
+            // z 4.78) has a moulding along the lintel's top, and words that now hide behind stone (FlagDrillYardText) lost
+            // their lower half behind it.
+            Look.Sign(at, "깃발 연무뜰", V(0f, 7.8f, GateZ1 - 1.6f), 2.6f);
             Look.Sign(at, "1. 행진하는 대열: 붉은 깃발이 오르면 대열이 뒤로 돈다 · 띠를 따라 틈 쪽으로 비켜 건널 것",
                       V(0f, 4.6f, GateZ1 + 1f), .9f);
             Look.Sign(at, "2. 게양 줄: '영차!'에 줄이 팽팽해진다 · 도르래 쪽 낮은 3분의 1에서 뛰어넘을 것",

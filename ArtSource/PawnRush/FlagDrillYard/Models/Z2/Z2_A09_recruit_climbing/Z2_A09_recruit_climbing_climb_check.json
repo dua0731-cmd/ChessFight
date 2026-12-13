@@ -1,0 +1,36 @@
+{
+ "asset": "Z2_A09_recruit_climbing",
+ "clip": "climb",
+ "travel_m_s": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "frames": 36,
+ "parts": {
+  "hand.L": {
+   "contact_frames": 22,
+   "max_slip_m_s": 0.445,
+   "mean_slip_m_s": 0.024,
+   "lowest_z": -0.426
+  },
+  "hand.R": {
+   "contact_frames": 22,
+   "max_slip_m_s": 0.445,
+   "mean_slip_m_s": 0.025,
+   "lowest_z": -0.427
+  },
+  "foot.L": {
+   "contact_frames": 1,
+   "max_slip_m_s": null,
+   "mean_slip_m_s": null,
+   "lowest_z": -0.014
+  },
+  "foot.R": {
+   "contact_frames": 4,
+   "max_slip_m_s": null,
+   "mean_slip_m_s": null,
+   "lowest_z": 0.48
+  }
+ }
+}

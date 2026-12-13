@@ -43,6 +43,9 @@ namespace ChessFight.PawnRush
         public int LetOuts { get; private set; }
         public int Ushers { get; private set; }
 
+        // The blade pivots, for the dressing that pins each to the officer's hand that holds it (R1080, 12-13).
+        public IReadOnlyList<Transform> Blades => blades;
+
         public int HonourLane(int row) { Ready(); return honour[row]; }
         public bool HonourShown(int row) { Ready(); return honourShown[row]; }
         public bool TrapShown(int row) { Ready(); return trapShown[row]; }
