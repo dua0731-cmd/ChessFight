@@ -108,6 +108,7 @@ namespace ChessFight.PawnRush
 
             kitchen.GetComponent<PawnRushSection>().Describe(RoyalKitchenSection.Id, RoyalKitchenSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalKitchenSection.Entry, RoyalKitchenSection.Exit, 0f, Beats());
+            if (Application.isPlaying) content.AddComponent<RoyalKitchenDressing>();   // R1097 (12-14): the Blender models over the graybox
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 

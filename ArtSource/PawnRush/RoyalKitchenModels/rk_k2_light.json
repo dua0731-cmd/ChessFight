@@ -1,0 +1,91 @@
+{
+  "rk_k2_worktable.blend": {
+    "RK worktable body": {
+      "small": [
+        0.15,
+        0.04
+      ]
+    },
+    "RK spice shelf": {
+      "small": [
+        0.15,
+        0.04
+      ]
+    },
+    "RK worktable rails": {
+      "ratio": 0.8
+    }
+  },
+  "rk_k2_range.blend": {
+    "RK ash trench": {
+      "small": [
+        0.15,
+        0.04
+      ]
+    },
+    "RK range hob, strip and rails": {
+      "ratio": 0.65,
+      "small": [
+        0.15,
+        0.15
+      ]
+    },
+    "RK range body": {
+      "small": [
+        0.15,
+        0.04
+      ]
+    },
+    "RK stock pot*": {
+      "ratio": 0.9
+    },
+    "RK pan*": {
+      "ratio": 0.8,
+      "small": [
+        0.15,
+        0.04
+      ]
+    }
+  },
+  "rk_k2_props.blend": {
+    "RK dried herbs*": {
+      "ratio": 0.9
+    },
+    "RK flour sack*": {
+      "ratio": 0.9,
+      "small": [
+        0.15,
+        0.04
+      ]
+    },
+    "RK barrel*": {
+      "ratio": 0.8,
+      "small": [
+        0.15,
+        0.04
+      ]
+    },
+    "RK wooden bucket*": {
+      "ratio": 0.9,
+      "small": [
+        0.15,
+        0.04
+      ]
+    }
+  },
+  "rk_k2_east_wall.blend": {
+    "col:RK K2 east wall": {
+      "ratio": 0.9,
+      "small": [
+        0.15,
+        0.04
+      ]
+    }
+  },
+  "rk_k2_floor.blend": {},
+  "rk_k2_firewood.blend": {
+    "RK firewood stack": {
+      "ratio": 0.9
+    }
+  }
+}

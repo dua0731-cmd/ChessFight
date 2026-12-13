@@ -1,0 +1,6 @@
+# R1097 (2026-12-14, user: "게임에 필요 없는 LFS는 정리 후 커밋 푸쉬 해"): the concept pictures are not in the game - they
+# stay on the PC that made them, out of git LFS; the prompts and notes (md, txt) stay.
+*.png
+*.jpg
+*.jpeg
+*.webp

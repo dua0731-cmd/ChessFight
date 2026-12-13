@@ -1,0 +1,110 @@
+{
+ "RK_Brick": {
+  "tile": 2.0,
+  "metallic": 0.0,
+  "smoothness": 0.1806718409061432,
+  "size": 1024,
+  "mean": "#794B35",
+  "target": "#7C3F2A",
+  "source": "drawn bond, RK_T1 swatch 1's units and joints"
+ },
+ "RK_Stone": {
+  "tile": 2.4,
+  "metallic": 0.0,
+  "smoothness": 0.21982571482658386,
+  "size": 1024,
+  "mean": "#897762",
+  "target": "#A99A80",
+  "source": "drawn rows, RK_T1 swatch 2's units and joints"
+ },
+ "RK_Flagstone": {
+  "tile": 3.0,
+  "metallic": 0.0,
+  "smoothness": 0.29974979162216187,
+  "size": 1024,
+  "mean": "#6A635A",
+  "target": "#6E6A64",
+  "source": "drawn rows, RK_T1 swatch 3's units and joints"
+ },
+ "RK_Soot": {
+  "tile": 2.4,
+  "metallic": 0.0,
+  "smoothness": 0.11995259672403336,
+  "size": 1024,
+  "mean": "#39322A",
+  "target": "#352D27",
+  "source": "drawn rows, RK_T1 swatch 4's units and joints"
+ },
+ "RK_Oak": {
+  "tile": 1.6,
+  "metallic": 0.0,
+  "smoothness": 0.3998870849609375,
+  "size": 1024,
+  "mean": "#583620",
+  "target": "#5E3A22",
+  "source": "RK_T1 swatch 5"
+ },
+ "RK_Iron": {
+  "tile": 0.8,
+  "metallic": 0.8,
+  "smoothness": 0.34999993443489075,
+  "size": 1024,
+  "mean": "#35312E",
+  "target": "#35302C",
+  "source": "RK_T1 swatch 6"
+ },
+ "RK_Copper": {
+  "tile": 0.8,
+  "metallic": 1.0,
+  "smoothness": 0.6998047828674316,
+  "size": 1024,
+  "mean": "#A85934",
+  "target": "#B8633A",
+  "source": "RK_T1 swatch 7"
+ },
+ "RK_Brass": {
+  "tile": 0.8,
+  "metallic": 1.0,
+  "smoothness": 0.800000011920929,
+  "size": 1024,
+  "mean": "#B98B39",
+  "target": "#C9993E",
+  "source": "RK_T1 swatch 8"
+ },
+ "RK_Plaster": {
+  "tile": 2.0,
+  "metallic": 0.0,
+  "smoothness": 0.12003453075885773,
+  "size": 1024,
+  "mean": "#D5C3A6",
+  "target": "#DCCBAE",
+  "source": "RK_T1 swatch 9"
+ },
+ "RK_WetStone": {
+  "tile": 2.0,
+  "metallic": 0.0,
+  "smoothness": 0.7982208728790283,
+  "size": 1024,
+  "mean": "#3F3930",
+  "target": "#38352F",
+  "source": "drawn rows, RK_T1 swatch 10's units and joints"
+ },
+ "RK_Glaze": {
+  "tile": 1.0,
+  "metallic": 0.0,
+  "smoothness": 0.8500000238418579,
+  "size": 1024,
+  "mean": "#E4E0D5",
+  "target": "#EFEAE0",
+  "source": "RK_T1 swatch 11"
+ },
+ "RK_Ivory": {
+  "tile": 1.0,
+  "metallic": 0.0,
+  "smoothness": 0.6000000238418579,
+  "size": 1024,
+  "mean": "#E9D6B1",
+  "target": "#EADBB8",
+  "source": "RK_T1 swatch 12"
+ }
+}

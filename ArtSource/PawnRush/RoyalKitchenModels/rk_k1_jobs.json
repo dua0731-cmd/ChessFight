@@ -1,0 +1,13 @@
+[
+  ["tune", "rk_k1_all.blend", "RK pot drum*", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "col:K1 walls", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "col:K1 gallery", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "col:K1 dresser", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "RK tiled screen bay*", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "RK stone sink basin*", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "RK drum cradle", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "RK scrubbing brush*", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "RK crank stand*", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "RK sink's end*", "fix=0.15:0.5", ".9", ".8", ".65", ".5"],
+  ["tune", "rk_k1_all.blend", "col:K1 pump", "fix=0.15:0.5", ".9", ".8", ".65", ".5"]
+]

@@ -1,0 +1,47 @@
+
+R1097 royal kitchen pictures in Play (2026-12-14 02:42), offline, nobody in it. Pick: k1
+dressing on: 617 grey pieces covered, 182 LOD groups, 32 cull groups - 15 pictures
+      picture rk_01_overview.png (k1 k2 k3, clock 6.5 s)
+      picture rk_02_gallery_to_the_dresser.png (k1, clock 1 s)
+      picture rk_03_plate_racks_wet_plates.png (k1, clock 2.7 s)
+      picture rk_04_drum_tunnel.png (k1, clock 0.6 s)
+      picture rk_05_drums_crank_warning.png (k1, clock 6.1 s)
+      picture rk_06_pump_low.png (k1, clock 4.1 s)
+      picture rk_07_pump_top.png (k1, clock 2.2 s)
+      picture rk_14_room_from_the_serving_gallery.png (k1 k2 k3, clock 6.5 s)
+      picture rk_k1_door_gallery.png (k1, clock 1 s)
+      picture rk_k1_dresser_below.png (k1, clock 2.7 s)
+      picture rk_k1_drum_mouth.png (k1, clock 6.1 s)
+      picture rk_k1_brush_gap.png (k1, clock 0.6 s)
+      picture rk_k1_sinks_screen.png (k1, clock 3 s)
+      picture rk_k1_pump_close.png (k1, clock 2.2 s)
+      picture rk_k1_west_wall.png (k1, clock 3 s)
+15 pictures in Logs/RoyalKitchenShots
+
+R1097 royal kitchen pictures in Play (2026-12-14 02:43), offline, nobody in it. Pick: k3
+dressing on: 617 grey pieces covered, 182 LOD groups, 32 cull groups - 5 pictures
+      picture rk_01_overview.png (k1 k2 k3, clock 6.5 s)
+      picture rk_11_mantel_roasts.png (k3, clock 10 s)
+      picture rk_12_mantel_from_above.png (k3, clock 10 s)
+      picture rk_13_pot_stair_serving.png (k3, clock 10 s)
+      picture rk_14_room_from_the_serving_gallery.png (k1 k2 k3, clock 6.5 s)
+5 pictures in Logs/RoyalKitchenShots
+
+R1097 royal kitchen pictures in Play (2026-12-14 02:44), offline, nobody in it. Pick: k1, grey box (-rkGrey)
+grey box (dressing off) - 15 pictures
+      picture rk_01_overview_grey.png (k1 k2 k3, clock 6.5 s)
+      picture rk_02_gallery_to_the_dresser_grey.png (k1, clock 1 s)
+      picture rk_03_plate_racks_wet_plates_grey.png (k1, clock 2.7 s)
+      picture rk_04_drum_tunnel_grey.png (k1, clock 0.6 s)
+      picture rk_05_drums_crank_warning_grey.png (k1, clock 6.1 s)
+      picture rk_06_pump_low_grey.png (k1, clock 4.1 s)
+      picture rk_07_pump_top_grey.png (k1, clock 2.2 s)
+      picture rk_14_room_from_the_serving_gallery_grey.png (k1 k2 k3, clock 6.5 s)
+      picture rk_k1_door_gallery_grey.png (k1, clock 1 s)
+      picture rk_k1_dresser_below_grey.png (k1, clock 2.7 s)
+      picture rk_k1_drum_mouth_grey.png (k1, clock 6.1 s)
+      picture rk_k1_brush_gap_grey.png (k1, clock 0.6 s)
+      picture rk_k1_sinks_screen_grey.png (k1, clock 3 s)
+      picture rk_k1_pump_close_grey.png (k1, clock 2.2 s)
+      picture rk_k1_west_wall_grey.png (k1, clock 3 s)
+15 pictures in Logs/RoyalKitchenShots

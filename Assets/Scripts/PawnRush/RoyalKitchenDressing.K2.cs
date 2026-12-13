@@ -1,0 +1,78 @@
+using UnityEngine;
+
+namespace ChessFight.PawnRush
+{
+    // K2 (rk-mid: the worktable, the carried boards, the range with its ash trench, pots and pans, the firewood stair, the
+    // flagstone floor, the east wall and the middle cooks' props; R1097, 2026-12-14, the user: "오키 유니티에 넣어").
+    // The FBX come from ArtSource/PawnRush/RoyalKitchenModels/rk_k2_export.py (the lightened blends, rk_lighten.py lite,
+    // with their far halves in Models/K2/LOD/). The worktable, range, props, east wall, floor and firewood are in the
+    // kitchen's frame; each cleaver, carried board and pan was written in its mover's frame and rides it.
+    // Left drawn on purpose: the fire pictures (embers, burners - Unity's flames), the cooks and their arms and hands (no
+    // K2 model), the riser pipe (K1's pump).
+    public sealed partial class RoyalKitchenDressing
+    {
+        static Hang[] K2Movers()
+        {
+            var list = new System.Collections.Generic.List<Hang>();
+            for (int i = 1; i <= 4; i++)
+                list.Add(new Hang
+                {
+                    zone = "K2", model = "RK_K2_ChopperCleaver" + i, on = "RK chopper " + i + " knife",
+                    under = "RK chopper " + i + " knife", covers = new[] { "RK knife blade", "RK knife handle" },
+                    warn = new[] { "RK knife handle" },   // the chopper's arm is not covered: it flashes itself
+                });
+            for (int i = 1; i <= 2; i++)
+                list.Add(new Hang
+                {
+                    zone = "K2", model = "RK_K2_CarriedBoard" + i, on = "RK carried board " + i, under = "RK carried board " + i,
+                    covers = new[] { "RK board", "RK board's leek rings (the far half)", "RK board's knife" },
+                });
+            for (int i = 1; i <= 3; i++)
+                list.Add(new Hang
+                {
+                    zone = "K2", model = "RK_K2_Pan" + i, on = "RK pan " + i, under = "RK pan " + i,
+                    covers = new[] { "RK pan bottom", "RK pan rim", "RK pan handle" }, warn = new[] { "RK pan rim" },
+                });
+            return list.ToArray();
+        }
+
+        static readonly Hang[] K2 =
+        {
+            new Hang
+            {
+                zone = "K2", model = "RK_K2_Worktable",
+                covers = new[]
+                {
+                    "RK worktable (its front not held)", "RK worktable (its front not held) top", "RK board lane",
+                    "RK spice shelf", "RK spice jar", "RK worktable south rail (by the boards)",
+                    "RK worktable north rail (by the boards)", "RK leek bowls' rims", "RK sliced leeks", "RK leek",
+                    "RK boards' place",
+                },
+            },
+            new Hang
+            {
+                zone = "K2", model = "RK_K2_Range",
+                covers = new[]
+                {
+                    "RK ash pit floor", "RK ash pit south wall", "RK ash pit north wall", "RK ash pit west wall",
+                    "RK range (its front hot, not held)", "RK range (its front hot, not held) top", "RK front strip's plate",
+                    "RK front strip rail", "RK burners' guard", "RK front strip's south end", "RK stock pot *",
+                },
+            },
+            new Hang { zone = "K2", model = "RK_K2_Props" },
+            new Hang { zone = "K2", model = "RK_K2_EastWall", covers = new[] { "RK east wall" } },
+            new Hang
+            {
+                zone = "K2", model = "RK_K2_Floor",
+                covers = new[]
+                {
+                    "RK kitchen floor (south)", "RK kitchen floor (west)", "RK kitchen floor (by the hearth)",
+                    "RK kitchen floor (behind the range)",
+                },
+            },
+            new Hang { zone = "K2", model = "RK_K2_Firewood", covers = new[] { "RK firewood step *", "RK firewood stack's east side" } },
+        };
+
+        static readonly Hang[] K2Riders = K2Movers();
+    }
+}

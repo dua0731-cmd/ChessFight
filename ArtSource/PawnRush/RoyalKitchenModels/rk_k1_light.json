@@ -1,0 +1,12 @@
+{
+  "rk_k1_all.blend": {
+    "RK pot drum*": {"small": [0.15, 0.5], "ratio": 0.9},
+    "RK stone sink basin*": {"small": [0.15, 0.5], "ratio": 0.9},
+    "RK crank stand*": {"small": [0.15, 0.5], "ratio": 0.9},
+    "RK drum cradle": {"small": [0.15, 0.5]},
+    "RK scrubbing brush*": {"small": [0.15, 0.5]},
+    "col:K1 walls": {"ratio": 0.65},
+    "col:K1 gallery": {"small": [0.15, 0.5]},
+    "col:K1 dresser": {"small": [0.15, 0.5]}
+  }
+}

@@ -1,7 +1,11 @@
 ﻿param(
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [switch]$Play
+    [switch]$Play,
+    [switch]$Shots,
+    [string]$Pick = '',
+    [switch]$Grey,
+    [switch]$NoLod
 )
 # R1069: the royal kitchen's (왕궁 주방) grey-box checks on a copy of this project, so the Editor can keep the original open
 # (the rooks' rampart walk's way). Brings the copy up to date with this folder (never the copy's own Library), then runs
@@ -14,6 +18,11 @@
 # holds its lock: this one then stops before touching the copy.
 #   ./Tools/Run-RoyalKitchen.ps1
 #   ./Tools/Run-RoyalKitchen.ps1 -Play
+# R1097: with -Shots it runs RoyalKitchenPlayShots.RunBatch instead: pictures in Play, so the dressing (the Blender models,
+# RoyalKitchenDressing) is in them; -Pick k1,rk_04 picks by zone or name start; -Grey the same places with the dressing
+# off (names end in _grey); -NoLod every model whole. Results <copy>/Logs/RoyalKitchenShots (*.png, shots.txt).
+#   ./Tools/Run-RoyalKitchen.ps1 -Shots -Pick k1
+#   ./Tools/Run-RoyalKitchen.ps1 -Shots -Pick k1 -Grey
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path $Copy 'Temp/UnityLockfile'
@@ -38,6 +47,25 @@ foreach ($f in 'ilpp.pid', 'EditorInstance.json', 'ArtifactDB-lock', 'SourceAsse
 $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'royalkitchen_unity.log'
+if ($Shots) {
+    $method = 'ChessFight.PawnRush.Editor.RoyalKitchenPlayShots.RunBatch'
+    $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
+    if ($Pick) { $arguments += @('-rkShots', "`"$Pick`"") }
+    if ($Grey) { $arguments += '-rkGrey' }
+    if ($NoLod) { $arguments += '-rkNoLod' }
+    Write-Host "Running $method in Unity (batch mode, Play)..."
+    $started = Get-Date
+    $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
+    $report = Join-Path $logs 'RoyalKitchenShots/shots.txt'
+    if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {
+        Get-Content -LiteralPath $report -Encoding UTF8 -Tail 40
+    } else {
+        Write-Host "No report from this run at $report; the end of Unity's log:"
+        if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
+    }
+    Write-Host "Unity exit code $($unity.ExitCode); pictures in $(Join-Path $logs 'RoyalKitchenShots')"
+    exit $unity.ExitCode
+}
 $method = if ($Play) { 'ChessFight.PawnRush.Editor.RoyalKitchenPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.RoyalKitchenValidation.RunBatch' }
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
 Write-Host "Running $method in Unity (batch mode)..."

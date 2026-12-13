@@ -1,0 +1,9 @@
+rk_k1_all.blend RK pot drum*: 100200 -> 76300 {"small": [0.15, 0.5], "ratio": 0.9}
+rk_k1_all.blend RK stone sink basin*: 27190 -> 24470 {"small": [0.15, 0.5], "ratio": 0.9}
+rk_k1_all.blend RK crank stand*: 12072 -> 10718 {"small": [0.15, 0.5], "ratio": 0.9}
+rk_k1_all.blend RK drum cradle: 17756 -> 17126 {"small": [0.15, 0.5]}
+rk_k1_all.blend RK scrubbing brush*: 12832 -> 12256 {"small": [0.15, 0.5]}
+rk_k1_all.blend col:K1 walls: 134516 -> 87211 {"ratio": 0.65}
+rk_k1_all.blend col:K1 gallery: 69892 -> 66192 {"small": [0.15, 0.5]}
+rk_k1_all.blend col:K1 dresser: 58000 -> 56094 {"small": [0.15, 0.5]}
+rk_k1_all.blend: whole 489766 -> 407675; far level 81 objects, 406731 -> 203323 (LOD1 x0.50) -> rk_k1_all_lite.blend
