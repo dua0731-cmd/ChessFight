@@ -27,7 +27,7 @@ namespace ChessFight.PawnRush.Editor
     // jump at a ring they have from the ring probe (RingGoes), not from the Rules' geometry.
     //   -executeMethod ChessFight.PawnRush.Editor.RoyalWardrobeBotTest.RunPlayBatch
     //   -wardrobeBotRuns n (2)   -wardrobeBotSeed n (7)   -wardrobeBotLane both|west|east   -wardrobeBotNoCapture
-    //   -wardrobeBotFrom n (0)   they start at checkpoint n (1: the fork)   -wardrobeBotCount n (12)   1: alone
+    //   -wardrobeBotFrom n (0)   they start at checkpoint n (1: the fork, 2: the landing before the shears)   -wardrobeBotCount n (12)   1: alone
     //   -wardrobeBotTemper run|sprint|careful   all of them that temper   -wardrobeBotProbe   the blind dive at a ring every
     //   other time, at whatever moment: what gets through a ring when (ringjumps.csv), not a crossing to time
     // Results: Logs/RoyalWardrobeBots (report.txt, crossings.csv, beats.csv, hits.csv, ringjumps.csv, trace.csv of the first run, *.png).
@@ -45,7 +45,7 @@ namespace ChessFight.PawnRush.Editor
         const double Startup = .08;
 
         enum Policy { Run, Sprint, Careful }
-        enum Step { Pass, Doors, Fork, Ring, Scepter, Crown, Tiara, Earrings, Trunk, Robe }
+        enum Step { Pass, Doors, Fork, Ring, Scepter, Crown, Tiara, Earrings, Trunk, Shears, Robe }
 
         struct Node
         {
@@ -73,6 +73,7 @@ namespace ChessFight.PawnRush.Editor
             public readonly List<Vector2> Seen = new List<Vector2>();   // where it was (time, x): what a player reacts to
             public int Steer;
             public float BackUntil, DoorsAt, TapUntil, SteerUntil;
+            public int Stage, Blade;   // the shears: how far over them it is, and which of the second pair's blades it came down on
             public Vector3 DoorsWas;
             public int HighestNumber;
             public CourseCheckpoint Highest;
@@ -131,7 +132,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "Royal Wardrobe bot test (R1057): twelve ragdoll pawns cross the wardrobe from the doorway to the gate in Play Mode.\n" +
+            File.WriteAllText(Path.Combine(Folder, Report), "Royal Wardrobe bot test (R1060): twelve ragdoll pawns cross the wardrobe from the doorway to the gate in Play Mode.\n" +
                               "Bot proxies: not people, not online, not verification.\n");
             AssetDatabase.ImportAsset(RoyalWardrobeValidation.SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -366,10 +367,12 @@ namespace ChessFight.PawnRush.Editor
             if (run > 0 || NoCapture) return;
             float y = F(R.ChestY);
             if (from == 0) foreach (float at in new[] { 8f, 16f }) Later(at, "bots_" + at.ToString("00") + "s_wardrobes", new Vector3(0f, 6f, -4f), new Vector3(0f, 3.4f, 14f), 66f);
-            foreach (float at in from == 0 ? new[] { 24f, 32f, 40f, 50f, 62f } : new[] { 3f, 7f, 11f, 16f, 24f, 34f })
-            {
+            foreach (float at in from == 0 ? new[] { 24f, 32f, 40f, 50f, 62f } : from == 1 ? new[] { 3f, 7f, 11f, 16f, 24f, 34f } : new float[0])
                 Later(at, "bots_" + at.ToString("00") + "s_lanes", new Vector3(0f, y + 13f, 8f), new Vector3(0f, y - 3f, 38f), 72f);
-                Later(at + .4f, "bots_" + at.ToString("00") + "s_rails", new Vector3(12f, y + 14f, 56f), new Vector3(-1f, y + 2f, 80f), 66f);
+            foreach (float at in from == 0 ? new[] { 52f, 60f, 68f, 76f, 86f, 98f } : from == 1 ? new[] { 30f, 38f, 46f, 54f, 64f, 76f } : new[] { 4f, 9f, 14f, 19f, 26f, 34f, 44f })
+            {
+                Later(at, "bots_" + at.ToString("00") + "s_shears", new Vector3(13f, y + 19f, F(R.LandZ1) - 6f), new Vector3(0f, y, F(R.LandZ1 + R.TableZ0) * .5f), 62f);
+                Later(at + .4f, "bots_" + at.ToString("00") + "s_rails", new Vector3(12f, y + 16f, F(R.TableZ0) - 2f), new Vector3(-1f, y + 4f, F(R.RailZ(1))), 66f);
             }
         }
 
@@ -386,6 +389,7 @@ namespace ChessFight.PawnRush.Editor
             bot.Next = 0;
             bot.Going = false;
             bot.Pick = -1;
+            bot.Stage = bot.Blade = 0;
             float spread = (bot.Index % 5 - 2) * .5f, x = LaneX(bot);
             if (cp <= 0) Add(bot, Step.Doors);
             if (cp <= 1)
@@ -408,10 +412,11 @@ namespace ChessFight.PawnRush.Editor
                     Pass(bot, x + spread * .5f, R.ChestY, R.ChestZ1[1][1] - .2);
                     Add(bot, Step.Trunk);
                 }
-                Pass(bot, x * .8f, R.RestY(0), R.LandZ0 + 1.4);
+                Pass(bot, x * .8f, R.ChestY, R.LandZ0 + 1.4);
             }
+            if (cp <= R.CheckpointLanding) Add(bot, Step.Shears);
             for (int rail = 0; rail < R.RailCount; rail++)
-                if (cp <= 2 + rail)
+                if (cp <= R.CheckpointTable + rail)
                 {
                     Pass(bot, spread, R.RestY(rail), R.RestZ1(rail) - 1.2, 1f);
                     Add(bot, Step.Robe, rail);
@@ -525,6 +530,7 @@ namespace ChessFight.PawnRush.Editor
                 case Step.Tiara: return Tiara(bot, node.Which, p, now, clock, ref dir, ref jump);
                 case Step.Earrings: return Earrings(bot, p, clock, ref dir);
                 case Step.Trunk: return Trunk(bot, p, clock, ref dir);
+                case Step.Shears: return Shears(bot, p, clock, ref dir, ref jump);
                 case Step.Robe: return Robe(bot, node.Which, p, now, clock, ref dir, ref jump);
                 default:
                     if (bot.Next < bot.Route.Count - 1 && Flat(node.At - p).magnitude < node.Reach) return false;
@@ -774,7 +780,114 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // ③ A robe: from the tongue, a jump onto one as it goes by with the hands out; hanging on it round to the upper tongue; there it lets go.
+        // ③ The two pairs of shears, by stages: 0 on the landing, to its mouth, and onto a loop of the first pair when it is
+        // near enough; 1 round the loop's eye and up the shank to the boss; 2 on the boss until a run along the blade would
+        // come to its point as the two pairs' points meet; 3 along the blade and over to the second pair's; 4 down that
+        // blade to its boss; 5 there until its loops will be near the table; 6 down the shank, round the eye and off the
+        // loop onto the table. The blind go at once at every stage and jump when a jump might do; the careful want a step.
+        static bool Shears(Bot bot, Vector3 p, double clock, ref Vector3 dir, ref bool jump)
+        {
+            int east = bot.Index % 2 == 0 ? -1 : 1;
+            float y = F(R.ShearY);
+            if (p.z > R.TableZ0 + .5 && bot.Feet && Mathf.Abs(bot.Ground - y) < .3f) return false;
+            double pace = Pace(bot, Step.Shears), a0 = R.ShearAngle(0, clock), a1 = R.ShearAngle(1, clock);
+            bool careful = bot.Policy == Policy.Careful;
+            // A point of pair i's arm whose loop (or blade) lies on the bot's side, as the pair stands at `t`.
+            Vector3 OnLoop(int i, double x, double z, double t)
+            {
+                int side = -R.ShearFace[i] * east;
+                double a = R.ShearAngle(i, t);
+                return new Vector3(F(R.ArmX(i, side, x, z, a)), 0f, F(R.ArmZ(i, x, z, a)));
+            }
+            Vector3 OnBlade(int i, int toward, double x, double z, double t)
+            {
+                double a = R.ShearAngle(i, t);
+                return new Vector3(F(R.ArmX(i, R.ArmOn(i, toward), x, z, a)), 0f, F(R.ArmZ(i, x, z, a)));
+            }
+            double far = -R.LoopAlong - (R.LoopHalfLong + R.EyeHalfLong) / 2, inner = -R.LoopAside + (R.EyeHalfWide + R.LoopHalfWide) / 2, tip = R.BladeLength - .4;
+            float From(int i) => Flat(p - new Vector3(F(R.ShearX), 0f, F(R.ShearZ[i]))).magnitude;
+            // Back on the landing after a fall, or carried somewhere it did not mean to be: the stage is where it stands.
+            if (p.z < R.LandZ1 + .1) bot.Stage = bot.Blade = 0;
+            switch (bot.Stage)
+            {
+                case 0:
+                {
+                    var mouth = new Vector3(east * 1.3f, 0f, F(R.LandZ1) - .55f);
+                    if (Flat(mouth - p).magnitude > .45f && p.z < R.LandZ1 - .2) { dir = Toward(p, mouth); return true; }
+                    double gap = R.HandleGap(a0), want = bot.Blind ? 1.9 : careful ? .45 : 1.1;
+                    bool opening = R.ShearRate(0, clock) > 1;
+                    if (gap > want || (careful && opening) || R.LoopOut(a0) > R.LandMouth - .6) { Wait(bot, "shears (to board)"); return true; }
+                    dir = Toward(p, OnLoop(0, -R.LoopAside, far, clock));
+                    if (gap > .3 && bot.Feet && p.z > R.LandZ1 - .3) jump = true;
+                    if (p.z > R.LandZ1 + .5) bot.Stage = 1;
+                    return true;
+                }
+                case 1:
+                {
+                    float r = From(0);
+                    dir = Toward(p, r > 5.7f ? OnLoop(0, inner, -R.LoopAlong, clock) : r > 3.5f ? OnLoop(0, -.7, -3.1, clock) : new Vector3(0f, 0f, F(R.ShearZ[0])));
+                    if (r < 1.3f) bot.Stage = 2;
+                    return true;
+                }
+                case 2:
+                {
+                    var stand = OnBlade(0, east, .6, 1.5, clock);
+                    if (Flat(stand - p).magnitude > .4f) { dir = Toward(p, stand) * Mathf.Clamp(Flat(stand - p).magnitude * 2f, .35f, 1f); return true; }
+                    double run = Startup + (tip - 1.5) / pace, want = careful ? .6 : 1.0;
+                    if (!bot.Blind && !(R.TipDistanceAt(clock + run) <= want && R.TipDistanceAt(clock + run + .35) <= want + .4)) { Wait(bot, "shears (for the points)"); return true; }
+                    bot.Stage = 3;
+                    return true;
+                }
+                case 3:
+                {
+                    var point = OnBlade(0, east, .5, tip, clock);
+                    if (Flat(point - p).magnitude > .5f && From(0) < tip - .2f) { dir = Toward(p, point); return true; }
+                    double apart = R.TipDistance(a0, a1), reach = bot.Blind ? 1.7 : careful ? 1.0 : 1.4;
+                    if (apart > reach) { Wait(bot, "shears (at the points)"); dir = Toward(p, point) * .4f; return true; }
+                    // The first pair's blade carries it toward the middle line as it shuts, and so does its jump: it aims as
+                    // much farther out on the second pair's blade.
+                    double drift = Math.Max(0, -R.ShearRate(0, clock)) * Math.PI / 180 * tip * .3;
+                    var over = OnBlade(1, east, Math.Min(.9, .5 + drift), tip - .3, clock);
+                    dir = Toward(p, over);
+                    if (apart > .35 && bot.Feet && From(0) > R.BladeLength - .55) jump = true;
+                    if (Flat(over - p).magnitude < .7f || From(1) < R.BladeLength - .3) bot.Stage = 4;
+                    return true;
+                }
+                case 4:
+                {
+                    // Down the blade it came down on (the two are a widening gap apart): whichever side of the middle line.
+                    if (bot.Blade == 0 && bot.Feet) bot.Blade = p.x >= 0f ? 1 : -1;
+                    float r = From(1);
+                    dir = Toward(p, r > 4f ? OnBlade(1, bot.Blade != 0 ? bot.Blade : east, .6, 3.2, clock) : new Vector3(0f, 0f, F(R.ShearZ[1])));
+                    if (r < 1.3f) bot.Stage = 5;
+                    return true;
+                }
+                case 5:
+                {
+                    var stand = OnLoop(1, -.7, -1.5, clock);
+                    if (Flat(stand - p).magnitude > .4f) { dir = Toward(p, stand) * Mathf.Clamp(Flat(stand - p).magnitude * 2f, .35f, 1f); return true; }
+                    double run = Startup + (-far - 1.5 + .8) / pace, want = careful ? .5 : bot.Policy == Policy.Sprint ? 1.6 : 1.1;
+                    if (!bot.Blind && !(R.HandleGap(R.ShearAngle(1, clock + run)) <= want && R.HandleGap(R.ShearAngle(1, clock + run + .4)) <= want + .3)) { Wait(bot, "shears (to leave)"); return true; }
+                    bot.Stage = 6;
+                    return true;
+                }
+                default:
+                {
+                    float r = From(1);
+                    var end = OnLoop(1, -R.LoopAside, far, clock);
+                    if (r < 3.1f) { dir = Toward(p, OnLoop(1, -.7, -3.3, clock)); return true; }
+                    if (r < 5.2f) { dir = Toward(p, OnLoop(1, inner, -R.LoopAlong, clock)); return true; }
+                    if (Flat(end - p).magnitude > .45f && p.z < end.z - .1f) { dir = Toward(p, end); return true; }
+                    double gap = R.HandleGap(a1), reach = bot.Blind ? 1.8 : careful ? .8 : bot.Policy == Policy.Sprint ? 2.0 : 1.3;
+                    if (gap > reach) { Wait(bot, "shears (on the loop)"); dir = Toward(p, end) * .4f; return true; }
+                    dir = Toward(p, new Vector3(p.x, 0f, F(R.TableZ0) + 1.5f));
+                    if (gap > .3 && bot.Feet) jump = true;
+                    return true;
+                }
+            }
+        }
+
+        // ④ A robe: from the tongue, a jump onto one as it goes by with the hands out; hanging on it round to the upper tongue; there it lets go.
         static bool Robe(Bot bot, int rail, Vector3 p, float now, double clock, ref Vector3 dir, ref bool jump)
         {
             float low = F(R.RestY(rail)), high = F(R.RestY(rail + 1)), rz = F(R.RailZ(rail));

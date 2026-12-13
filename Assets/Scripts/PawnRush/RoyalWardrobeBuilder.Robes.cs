@@ -7,9 +7,9 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // The royal wardrobe's course 3 (R1057, the user's plan of 12-11; RoyalWardrobeRules.Robes.cs): the landing both lanes of
-    // chests come out on, then three times a round rail of turning robes and a rest platform a storey up, and the gate on the
-    // last platform.
+    // The royal wardrobe's course 4 (R1057, the user's plan of 12-11; RoyalWardrobeRules.Robes.cs): the cutting table beyond
+    // the shears (R1060 - before that the rails began at the landing), then three times a round rail of turning robes and a
+    // rest platform a storey up, and the gate on the last platform.
     //
     // A rail is a round bar that climbs as it turns (RoyalWardrobeRules.Hem); its eight hangers ride it, each a
     // WardrobeMover, and so does the robe under each hanger - a second mover, put away while its hanger is empty this
@@ -27,7 +27,7 @@ namespace ChessFight.PawnRush
         public static partial class Names
         {
             public const string Landing = "RW landing", Gate = "RW gate";
-            public static string Rest(int floor) => floor == 0 ? Landing : "RW rest platform " + floor;
+            public static string Rest(int floor) => floor == 0 ? Table : "RW rest platform " + floor;
             // The tongue of `floor` under the rail before it (up: whoever rode up steps off here) or after it.
             public static string Tongue(int floor, bool up) => Rest(floor) + " tongue " + (up ? "S" : "N");
             // A rail's hanger k (0..RobeCount - 1) and the robe under it: their WardrobeMover roots.
@@ -59,19 +59,18 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the landing and the rest platforms
 
-        // Floor 0 the landing, 1..RailCount the rest platforms: a block that stands on the hall's floor, railed but where the
-        // ways come onto it, with a tongue in under the rail on either side.
+        // Floor 0 the cutting table, 1..RailCount the rest platforms: a block that stands on the hall's floor, railed but where
+        // the ways come onto it, with a tongue in under the rail on either side. The table's south edge is open from side to
+        // side: the second pair of shears' loops come to it wherever they are near enough.
         static void Rest(CourseBuilder b, int floor)
         {
             string name = Names.Rest(floor);
-            float half = F(R.RestWide(floor)), y = F(R.RestY(floor)), z0 = F(R.RestZ0(floor)), z1 = F(R.RestZ1(floor)), rail = F(R.RailThick), tongue = F(R.TongueHalf),
-                  lane0 = F(R.LaneX - R.ChestHalf);
+            float half = F(R.RestWide(floor)), y = F(R.RestY(floor)), z0 = F(R.RestZ0(floor)), z1 = F(R.RestZ1(floor)), rail = F(R.RailThick), tongue = F(R.TongueHalf);
             bool last = floor == R.RailCount;
             FloorNC(b, name, -half, half, F(R.Ground) - SlabDeep, y, z0, z1);
             Rail(b, name + " rail W", -half, -half + rail, z0, z1, y);
             Rail(b, name + " rail E", half - rail, half, z0, z1, y);
-            if (floor == 0) Rail(b, name + " rail S", -lane0, lane0, z0, z0 + rail, y);   // between the two lanes
-            else
+            if (floor > 0)
             {
                 Rail(b, name + " rail SW", -half, -tongue, z0, z0 + rail, y);
                 Rail(b, name + " rail SE", tongue, half, z0, z0 + rail, y);

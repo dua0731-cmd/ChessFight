@@ -2938,7 +2938,7 @@ public static class NetworkCoreTests
                 VaultRepeats("BoardStroke", t => R.BoardStroke(R.BoardPatternTime(t)), board, false); });
             Test("Royal wardrobe layout (R1057, the user's plan of 12-11): one straight hall - the doorway, the wardrobes, the fork, two lanes of three jewelry chests, the landing, three robe rails each a storey up with a rest platform after it, the gate; the lanes are a drop wider than any leap apart, and nothing that was taken out is left", () => {
                 Check(W.DoorwayZ1 == W.TerraceZ0 && W.GalleryZ1(W.Storeys - 1) == W.TopZ0 && W.TopZ1 == W.TopZ0 + W.TerraceDeep && W.ForkZ1 > W.TopZ1, "the doorway, the terraces and the fork follow one another");
-                Check(W.TopY == W.GalleryY(W.Storeys) && W.ChestY == W.TopY && W.RestY(0) == W.ChestY, "the fork, the chests and the landing are level");
+                Check(W.TopY == W.GalleryY(W.Storeys) && W.ChestY == W.TopY && W.RestY(0) == W.ChestY && W.ShearY == W.ChestY, "the fork, the chests, the landing, the shears and the cutting table are level");
                 for (int lane = 0; lane < W.Lanes; lane++)
                 {
                     Check(W.ChestZ0[lane].Length == W.ChestsPerLane && W.ChestZ1[lane].Length == W.ChestsPerLane && W.ChestZ0[lane][0] == W.ForkZ1 && W.ChestZ1[lane][2] == W.LandZ0, "lane " + lane + " runs from the fork to the landing");
@@ -2966,8 +2966,9 @@ public static class NetworkCoreTests
                 Check(W.ExitX == W.GateX && Math.Abs(W.ExitY - W.RestY(W.RailCount)) < 1e-9 && W.ExitZ == W.HallZ1 && W.EntryX == 0 && W.StartX == W.EntryX && W.GateWide / 2 < W.RestHalf && W.ExitY + W.GateTall < W.ShellTop,
                       "the exit in the gate on the last platform, the entry on the middle line");
                 Check(W.RestY(W.RailCount) + W.HemOver + W.RobeTall + W.RailRise < W.ShellTop - 1, "the highest rail hangs under the roof");
-                Check(W.BeatLabel.Length == 17 && new[] { W.BeatX0.Length, W.BeatX1.Length, W.BeatY0.Length, W.BeatY1.Length, W.BeatZ0.Length, W.BeatZ1.Length }.All(l => l == 17), "seventeen beats");
-                foreach (string gone in new[] { "진주", "가위", "다림", "미끄럼", "합류", "걸쇠", "서쪽", "비단", "방석", "오르골", "거울", "왕의 문", "우물" })
+                Check(W.BeatLabel.Length == 19 && new[] { W.BeatX0.Length, W.BeatX1.Length, W.BeatY0.Length, W.BeatY1.Length, W.BeatZ0.Length, W.BeatZ1.Length }.All(l => l == 19), "nineteen beats");
+                // (R1060: the shears are back - two pairs between the landing and the cutting table.)
+                foreach (string gone in new[] { "진주", "다림", "미끄럼", "합류", "걸쇠", "서쪽", "비단", "방석", "오르골", "거울", "왕의 문", "우물" })
                     Check(!W.BeatLabel.Any(l => l.Contains(gone)), "no beat is called '" + gone + "' any more");
             });
             Test("Royal wardrobe wardrobes (R1055): four, three and two a storey across the terraces, two, one and one of them true - the round's seed chooses which, for the whole round; whoever is wholly up a ladder is judged; a true roof door swings open and shut again, a false wardrobe's hat boxes come down and go back, so every wardrobe is as it was afterwards; a wardrobe's state is one byte", () => {
@@ -3271,6 +3272,60 @@ public static class NetworkCoreTests
                 }
                 Check(W.TrunkShut > 2 && W.TrunkShut < 5 && W.TrunkShoveEvery * 2 < W.TrunkShut, "it shakes some seconds and shoves more than once");
             });
+            Test("Royal wardrobe shears (R1060; the user, 12-13: two pairs end to end, the first with its handles at the landing, the second the other way about, off the beat - the second begins to open before the first has quite shut; half shut a loop is still a jump from its floor, wide open it is not): the pairs lie from the landing to the cutting table, their points meet; a time to go from blade to blade comes once a cycle; nobody boards or leaves a pair that stands wide open", () => {
+                Check(W.ShearCount == 2 && W.ShearZ.Length == 2 && W.ShearFace.Length == 2 && W.ShearLead.Length == 2 && W.ShearFace[0] == 1 && W.ShearFace[1] == -1, "two pairs, the second the other way about");
+                Check(Math.Abs(W.HandleReach - W.LoopAlong - W.LoopHalfLong) < 1e-9 && Math.Abs(W.LoopAside - W.LoopHalfWide - W.HandleSlit / 2) < 1e-9, "the loops end HandleReach from the screw and lie a slit apart");
+                Check(W.BossRadius > W.ArmFrom && W.BossRadius < W.ArmFrom + 1 && W.BladeRoot > W.BladeTip && W.BladeTip >= 2 * W.BodyHalf + 0.3 && W.LoopHalfWide - W.EyeHalfWide >= 2 * W.BodyHalf && W.LoopHalfLong - W.EyeHalfLong >= 2 * W.BodyHalf, "a pawn has room on a blade's point and on a loop's rim");
+                Check(W.HandleReach + W.BladeLength >= 12 && W.HandleReach + W.BladeLength <= 16, "a pair is " + (W.HandleReach + W.BladeLength) + " m long (the user: smaller than the 23 m pair of R1027)");
+                // From floor to floor.
+                Check(Math.Abs(W.ArmZ(0, -W.LoopAside, -W.HandleReach, 0) - W.LandZ1 - W.ShearGap) < 1e-9, "the first pair's loops lie a gap from the landing");
+                Check(Math.Abs(W.ArmZ(1, -W.LoopAside, -W.HandleReach, 0) - W.TableZ0 + W.ShearGap) < 1e-9, "the second pair's loops lie a gap from the cutting table");
+                Check(Math.Abs(W.ArmZ(1, 0, W.BladeLength, 0) - W.ArmZ(0, 0, W.BladeLength, 0) - W.TipGap) < 1e-9 && Math.Abs(W.TipDistance(0, 0) - W.TipGap) < 1e-9, "the points meet");
+                Check(W.ArmX(0, W.ArmOn(0, 1), W.BladeTip, W.BladeLength, 30) > 3 && W.ArmX(1, W.ArmOn(1, 1), W.BladeTip, W.BladeLength, 30) > 3 && W.ArmX(0, W.ArmOn(0, -1), W.BladeTip, W.BladeLength, 30) < -3, "an east blade opens east on either pair");
+                Check(W.ShearGap < 0.3 && W.TipGap < 0.5 && Math.Abs(W.HandleGap(0) - W.ShearGap) < 1e-9, "shut, a step");
+                Check(W.LandMouth > W.LoopOut(40) && W.LandMouth < W.LandHalf - 2 && W.TableHalf > W.LoopOut(40) + W.LoopHalfWide && W.TableHalf < W.HallHalf - 2 && W.TableDeep >= 4, "the landing's mouth and the table are as wide as half-shut loops reach");
+                // Half shut a loop is still a jump from its floor; wide open nobody reaches it (the user, 12-13).
+                Check(W.HandleGap(20) < R.JumpReach(0, W.RunSpeed) - 0.5 && W.HandleGap(35) < W.SprintLeap - 0.3, "half shut: " + W.HandleGap(20) + " m at 20 degrees, " + W.HandleGap(35) + " at 35");
+                Check(W.HandleGap(W.ShearOpen) > W.LongestLeap + 0.5, "wide open the loops are " + W.HandleGap(W.ShearOpen) + " m from their floor, the longest leap " + W.LongestLeap);
+                Check(W.TipDistance(W.ShearOpen, W.ShearOpen) > W.LongestLeap + 1 && W.TipDistance(0, W.ShearOpen) > W.LongestLeap && W.TipDistance(W.ShearOpen, 0) > W.LongestLeap, "nor the other pair's points, either wide open");
+                for (double a = 0; a <= W.ShearOpen; a += 1) Check(W.HandleGap(a + 1) > W.HandleGap(a), "the farther open, the farther the loops (" + a + ")");
+                // The time: the same cycle, the second ahead by more than the shut time and less than a second more.
+                Check(Math.Abs(W.ShearCycle - W.ShearShut - W.ShearOpening - W.ShearHeld - W.ShearClosing) < 1e-9 && W.ShearLead[0] == 0 && W.ShearLead[1] > W.ShearShut && W.ShearLead[1] < W.ShearShut + 1, "the second pair begins to open " + (W.ShearLead[1] - W.ShearShut) + " s before the first is shut");
+                Check(W.ShearTipFastest < 4.5, "a blade's point goes at up to " + W.ShearTipFastest + " m/s");
+                foreach (double clock in VaultClocks)
+                {
+                    double start = Math.Floor(clock / W.ShearCycle) * W.ShearCycle, hop = 0, both = 0, board = 0, leave = 0, wide = 0;
+                    int times = 0;
+                    bool was = false;
+                    for (double t = start; t < start + W.ShearCycle; t += 0.01)
+                    {
+                        for (int i = 0; i < W.ShearCount; i++)
+                        {
+                            double a = W.ShearAngle(i, t);
+                            Check(a >= 0 && a <= W.ShearOpen + 1e-9 && Math.Abs(W.ShearAngle(i, t + 0.01) - a) < 0.5, "pair " + i + " never jumps (" + t + ")");
+                        }
+                        bool near = W.TipDistanceAt(t) <= W.HopGap;
+                        if (near) hop += 0.01;
+                        if (near && !was) times++;
+                        was = near;
+                        if (W.ShearAngle(0, t) == 0 && W.ShearAngle(1, t) == 0) both += 0.01;
+                        if (W.HandleGap(W.ShearAngle(0, t)) <= W.HopGap) board += 0.01;
+                        if (W.HandleGap(W.ShearAngle(1, t)) <= W.HopGap) leave += 0.01;
+                        if (W.ShearAngle(1, t) >= W.ShearOpen - 0.5) wide += 0.01;
+                        // The lamps tell the truth.
+                        if (W.ShearTipCue(t) == W.Cue.Go) Check(near, "green on the bosses means the points are a hop apart (" + t + ")");
+                        if (W.ShearTipCue(t) == W.Cue.Stop) Check(!near && W.TipDistanceAt(t + W.TipCueAhead * 0.5) > W.HopGap, "red means not now and not in a second (" + t + ")");
+                        if (W.ShearHandleCue(0, t) == W.Cue.Stop) Check(W.HandleGap(W.ShearAngle(0, t)) > W.ReachGap, "red by the landing means too far (" + t + ")");
+                    }
+                    Check(hop > 1.2 && hop < 2.6 && times <= 2, "the points are a hop apart " + hop + " s of a cycle of " + W.ShearCycle);
+                    Check(both == 0, "the two pairs are never shut at once (" + both + " s)");
+                    Check(board > 3 && leave > 3 && wide >= W.ShearHeld - 0.05, "a pair is a hop from its floor " + board + " s of a cycle, and stands wide open " + wide + " s");
+                }
+                // From the first boss to the first pair's points and over: the blinking lamp gives the time to get there.
+                Check((W.BladeLength - W.BossRadius) / W.SprintSpeed < W.TipCueAhead + 0.5, "from the boss to the points at a sprint: " + (W.BladeLength - W.BossRadius) / W.SprintSpeed + " s");
+                Check(W.ShearY + W.PawnHips - W.CatchY1 < W.FallRespawn, "whoever falls off the shears is caught over the hall's floor");
+                VaultRepeats("ShearAngle", t => W.ShearAngle(1, t), W.ShearCycle, false, 1e-5);
+            });
             Test("Royal wardrobe robe rails (R1057): three rails of the one turning robe, each a storey up - the second turns the other way and goes quicker with hangers empty, the third quicker still with more; a robe passes the lower tongue within a jump and the upper one over it; no hem sweeps a floor", () => {
                 Check(W.RailTurn.Length == W.RailCount && W.RailSense.Length == W.RailCount && W.RailEmpties.Length == W.RailCount, "three rails");
                 for (int rail = 1; rail < W.RailCount; rail++) Check(W.RailTurn[rail] < W.RailTurn[rail - 1] && W.RailSense[rail] == -W.RailSense[rail - 1] && W.RailEmpties[rail] > W.RailEmpties[rail - 1], "rail " + rail + " is quicker, the other way about and emptier");
@@ -3323,7 +3378,7 @@ public static class NetworkCoreTests
                 int last = W.RouteX.Length - 1;
                 Check(W.RouteX[0] == W.EntryX && W.RouteY[0] == W.Ground && W.RouteZ[0] == 0 && W.RouteX[last] == W.ExitX && Math.Abs(W.RouteY[last] - W.ExitY) < 1e-9 && W.RouteZ[last] == W.ExitZ, "the route runs from the entry to the exit");
                 Check(W.RouteLeg.Length == last, "one beat a leg");
-                Check(W.RouteLength > 130 && W.RouteLength < 150, "the route is " + W.RouteLength + " m long");
+                Check(W.RouteLength > 160 && W.RouteLength < 185, "the route is " + W.RouteLength + " m long");
                 // Whoever is anywhere in a lane is nearest the point of the route level with them.
                 for (int lane = 0; lane < W.Lanes; lane++)
                     for (double x = -W.ChestHalf; x <= W.ChestHalf; x += 0.5)
@@ -3346,7 +3401,7 @@ public static class NetworkCoreTests
                     left.Add(W.RouteLeg[i - 1]);
                     Check(!left.Contains(W.RouteLeg[i]), "the route does not come back to " + W.BeatLabel[W.RouteLeg[i]]);
                 }
-                foreach (int b in new[] { W.BeatDoorway, W.BeatTerraces, W.BeatFork, W.BeatLane, W.BeatLanding, W.BeatRail0, W.BeatRail0 + 1, W.BeatRail0 + 2, W.BeatRail0 + 3, W.BeatRail0 + 4, W.BeatGate })
+                foreach (int b in new[] { W.BeatDoorway, W.BeatTerraces, W.BeatFork, W.BeatLane, W.BeatLanding, W.BeatShears, W.BeatTable, W.BeatRail0, W.BeatRail0 + 1, W.BeatRail0 + 2, W.BeatRail0 + 3, W.BeatRail0 + 4, W.BeatGate })
                     Check(W.RouteLeg.Contains(b), "the route passes " + W.BeatLabel[b]);
                 // The beats' boxes: each chest's middle is its own beat, the rails' middles theirs, and every place along the way has one.
                 for (int lane = 0; lane < W.Lanes; lane++)
@@ -3354,11 +3409,12 @@ public static class NetworkCoreTests
                         Check(W.BeatAt(W.LaneMid(lane), W.ChestY + 0.5, (W.ChestZ0[lane][c] + W.ChestZ1[lane][c]) / 2) == W.BeatChest0 + lane * W.ChestsPerLane + c, "chest " + c + " of lane " + lane + " is its own beat");
                 for (int rail = 0; rail < W.RailCount; rail++) Check(W.BeatAt(0, W.RestY(rail) + 2, W.RailZ(rail)) == W.BeatRail0 + 2 * rail, "rail " + rail + " is its own beat");
                 for (int lane = 0; lane < W.Lanes; lane++)
-                    for (double z = 0; z <= W.HallZ1; z += 0.25) Check(W.BeatAt(W.LaneMid(lane), z < W.TerraceZ0 ? 0.5 : z < W.TopZ0 ? 5 : W.TopY + 0.5 + Math.Max(0, z - W.LandZ1) * 0.15, z) >= 0, "a beat at z " + z);
+                    for (double z = 0; z <= W.HallZ1; z += 0.25) Check(W.BeatAt(W.LaneMid(lane), z < W.TerraceZ0 ? 0.5 : z < W.TopZ0 ? 5 : W.TopY + 0.5 + Math.Max(0, z - W.TableZ1) * 0.15, z) >= 0, "a beat at z " + z);
+                Check(W.BeatAt(0, W.ShearY + 0.5, (W.LandZ1 + W.TableZ0) / 2) == W.BeatShears && W.BeatAt(3, W.ShearY + 0.5, W.ShearZ[1]) == W.BeatShears && W.BeatAt(0, W.ShearY + 0.5, (W.TableZ0 + W.TableZ1) / 2) == W.BeatTable, "the shears and the cutting table are their own beats");
                 int cps = W.CheckpointX.Length;
-                Check(cps == 6 && new[] { W.CheckpointY.Length, W.CheckpointZ.Length, W.CheckpointYaw.Length, W.CheckpointWidth.Length, W.CheckpointFloorX0.Length, W.CheckpointFloorX1.Length, W.CheckpointFloorZ0.Length,
-                                         W.CheckpointFloorZ1.Length }.All(l => l == cps), "CP0..CP5");
-                int[] beatOf = { W.BeatDoorway, W.BeatFork, W.BeatLanding, W.BeatRail0 + 1, W.BeatRail0 + 3, W.BeatGate };
+                Check(cps == 7 && new[] { W.CheckpointY.Length, W.CheckpointZ.Length, W.CheckpointYaw.Length, W.CheckpointWidth.Length, W.CheckpointFloorX0.Length, W.CheckpointFloorX1.Length, W.CheckpointFloorZ0.Length,
+                                         W.CheckpointFloorZ1.Length }.All(l => l == cps), "CP0..CP6");
+                int[] beatOf = { W.BeatDoorway, W.BeatFork, W.BeatLanding, W.BeatTable, W.BeatRail0 + 1, W.BeatRail0 + 3, W.BeatGate };
                 for (int n = 0; n < cps; n++)
                 {
                     double hx = W.CheckpointWidth[n] / 2, hz = W.BodyHalf;
@@ -3370,6 +3426,8 @@ public static class NetworkCoreTests
                 // A chest has no checkpoint of its own: whoever falls off one comes back to the fork.
                 for (int n = 0; n < cps; n++) Check(W.CheckpointFloorZ1[n] <= W.TopZ1 + 1e-9 || W.CheckpointFloorZ0[n] >= W.LandZ0 - 1e-9, "no checkpoint on the chests");
                 Check(W.CheckpointFloorZ1[W.CheckpointFork] == W.TopZ1 && W.CheckpointFloorZ0[W.CheckpointLanding] == W.LandZ0, "the fork's checkpoint before the chests, the landing's after them");
+                // Nor have the shears: whoever falls off them comes back to the landing.
+                Check(W.CheckpointFloorZ1[W.CheckpointLanding] == W.LandZ1 && W.CheckpointFloorZ0[W.CheckpointTable] == W.TableZ0, "the landing's checkpoint before the shears, the table's after them");
             });
             Test("King Rush final starts with both kings or exactly first plus twenty-five", () => {
                 var r = new KingRushFinalRules(); r.Advance(1, 0, 0, 0); Check(!r.Started, "no kings");

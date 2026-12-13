@@ -4,7 +4,7 @@ using R = ChessFight.Network.RoyalWardrobeRules;
 
 namespace ChessFight.PawnRush
 {
-    // What makes the royal wardrobe a section of the round rather than a set of floors (R967; R1057: six checkpoints): the
+    // What makes the royal wardrobe a section of the round rather than a set of floors (R967; R1060: seven checkpoints): the
     // checkpoints, the kill volumes, the progress path for the HUD and the validator, the gaps the way crosses on purpose,
     // the beats and the signs. Every place and size is RoyalWardrobeRules'. It runs after every floor and machine is built.
     public static partial class RoyalWardrobeBuilder
@@ -63,12 +63,17 @@ namespace ChessFight.PawnRush
         }
 
         // Where the route has no floor on purpose (IntendedGap: SectionValidator's 1.5 m rule does not apply there): down the
-        // middle between the two lanes, which nobody walks, and over the robe rails, where pawns hang on the robes.
+        // middle between the two lanes, which nobody walks, over the two pairs of shears, which are the floor only while
+        // they are shut, and over the robe rails, where pawns hang on the robes.
         static void MeantGaps(CourseBuilder b)
         {
             float z0 = F(R.TopZ1) - .6f, z1 = F(R.LandZ0) + .1f, y = F(R.ChestY);
             Root(b, "RW meant gap (between the lanes)", V(0f, y, (z0 + z1) * .5f)).gameObject.AddComponent<IntendedGap>()
                 .Configure(V(2f, 4f, z1 - z0), "진행 경로는 두 길의 한가운데를 잰다 — 실제로는 왼쪽이나 오른쪽 상자 길로 간다");
+            z0 = F(R.LandZ1) - .1f;
+            z1 = F(R.TableZ0) + .1f;
+            Root(b, "RW meant gap (shears)", V(0f, y, (z0 + z1) * .5f)).gameObject.AddComponent<IntendedGap>()
+                .Configure(V(F(R.TableHalf) * 2f, 4f, z1 - z0), "가위 두 자루가 길이다 — 오므려질 때 타고, 날 끝에서 다음 가위의 날로 넘어간다; 떨어지면 승강장에서 다시");
             for (int rail = 0; rail < R.RailCount; rail++)
             {
                 z0 = F(R.RestZ1(rail)) - .1f;
@@ -105,12 +110,14 @@ namespace ChessFight.PawnRush
                 RoyalVaultLook.Sign(at, R.LaneLabel[lane], V(x, top + 4.6f, fork), 1.2f);
                 RoyalVaultLook.Sign(at, R.LaneHint[lane], V(x, top + 3.8f, fork), .7f);
             }
+            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatShears], V(0f, top + 4.3f, F(R.LandZ1) - .6f), .7f);
+            RoyalVaultLook.Sign(at, "가위가 오므려질 때 고리에 올라탄다 · 날 끝에서 다음 가위의 날로 · 떨어지면 승강장에서 다시", V(0f, top + 3.75f, F(R.LandZ1) - .6f), .45f);
             for (int rail = 0; rail < R.RailCount; rail++)
             {
                 float y = F(R.RestY(rail)), z = F(R.RestZ1(rail)) - .6f;
                 // Small and short: from the floor's edge the sign is a few steps off, and a long line ran out of sight either side.
                 RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatRail0 + 2 * rail], V(0f, y + 4.3f, z), .7f);
-                if (rail == 0) RoyalVaultLook.Sign(at, "지나가는 예복을 잡고 건너편 발판까지 · 떨어지면 이 발판에서 다시", V(0f, y + 3.75f, z), .45f);
+                if (rail == 0) RoyalVaultLook.Sign(at, "지나가는 예복을 잡고 건너편 발판까지 · 떨어지면 앞 발판에서 다시", V(0f, y + 3.75f, z), .45f);
             }
         }
     }

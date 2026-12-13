@@ -1,0 +1,21 @@
+R1060 royal wardrobe, Edit checks (2026-12-13 20:52): both prefabs' stored values; the wardrobe built by RoyalWardrobeBuilder in a scratch scene at (0, 0, 20000) without waking (every part in its rest pose), E1-E9 and the section checks (SectionValidator).
+Not a play test and not online.
+PASS E1 both prefabs are root-only with the Rules' entry (0.00, 0.00, 0.00) and exit (0.00, 16.80, 163.30); the set drafts the wardrobe in slot 4
+PASS E2 9 wardrobes (4, 3, 2 a storey: ladder, roof door, pile) and 3 racks; two lanes of 3 chests: 4 rings, the scepter, the crown; 4 tiaras, 4 earrings, the big trunk; 2 pairs of shears; 3 rails of 8 hangers and robes; 7 hit shells, 35 cue lamps, 9 kill volumes, 7 checkpoints and every named floor are there
+PASS E3 385 solids are named 'RW ...' and carry NoClimbSurface; the 33 'Climb ...' robes and ladders can be climbed
+PASS E4 none of the 76 movers is nested in another, and none carries more than one hit shell
+SectionValidator: 구간 왕실 옷방 (Late_3-4_RoyalWardrobe)
+SectionValidator: 장애물 덮음 검사 0곳
+SectionValidator: 백팀 길 166.9 m, 가장 넓은 틈 0.05 m
+SectionValidator: 뜻한 틈 5곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+SectionValidator: 체크포인트 7개, 부활 자리 42곳
+SectionValidator: 오를 수 없는 면 385개
+SectionValidator: 입구 (0.0, 0.0, 20000.0) → 출구 (0.0, 16.8, 20163.3)
+SectionValidator: 0 finding(s)
+PASS E5 the section checks find nothing wrong
+PASS E6 nothing joins the two lanes: the drop between them is 7.60 m (the longest leap 5.03); 3663 rays find their floors level with the fork and the rings' slots open; the 4 gates are shut but for their openings (932 points)
+PASS E7 the scepter lies 0.25 m over the floors at its ends, its orb no more than 0.50 m, no hole over 0.10 m at its ends; the trunk's 3 dividers are open 1.25 m by turns on either side
+PASS E8 the robes' way round the 3 rails is clear, and that of whoever rides them (360 places); the hems pass 0.5 m over every tongue
+PASS E9 the two pairs of shears lie shut from the landing to the cutting table: loops 0.15 and 0.15 m from their floors, the points 0.30 m apart, the bosses over the screws; the landing's edge is open 5 m either side, the table's from side to side
+
+Royal wardrobe Edit result: PASS

@@ -78,7 +78,7 @@ namespace ChessFight.PawnRush.Editor
         static void Header(string mode, string what)
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "R1057 royal wardrobe, " + mode + " checks (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "R1060 royal wardrobe, " + mode + " checks (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "): " + what + "\n");
         }
 
@@ -155,7 +155,7 @@ namespace ChessFight.PawnRush.Editor
         {
             failures.Clear(); errors.Clear(); expected.Clear();
             Header("Edit", "both prefabs' stored values; the wardrobe built by RoyalWardrobeBuilder in a scratch scene at (0, 0, 20000) without " +
-                   "waking (every part in its rest pose), E1-E8 and the section checks (SectionValidator).\nNot a play test and not online.");
+                   "waking (every part in its rest pose), E1-E9 and the section checks (SectionValidator).\nNot a play test and not online.");
             E1Prefabs();
             var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, batch ? NewSceneMode.Single : NewSceneMode.Additive);
             Application.logMessageReceived += OnLog;
@@ -184,6 +184,7 @@ namespace ChessFight.PawnRush.Editor
                     E6Lanes();
                     E7ScepterAndTrunk();
                     E8Robes();
+                    E9Shears();
                 });
                 Check(errors.Count == 0, "E0 " + errors.Count + " error(s) logged while building and checking, the first: " + (errors.Count > 0 ? errors[0].Split('\n')[0] : ""));
             }
@@ -282,18 +283,24 @@ namespace ChessFight.PawnRush.Editor
             Check(Count<WardrobeDoors>() == 1 && doorPart != null && doorPart.Count == wardrobes && doorPart.NetBytes == wardrobes,
                   "E2 " + Count<WardrobeDoors>() + " WardrobeDoors (1 wanted), of " + (doorPart != null ? doorPart.Count : 0) + " wardrobes and " + (doorPart != null ? doorPart.NetBytes : 0) +
                   " bytes (" + wardrobes + " of each wanted)");
-            // Rings, the scepter, the crown, tiaras, the earrings' arms, drops and chains, the trunk's shell and lid, hangers and robes, racks.
-            int movers = R.RingCount + 2 + R.TiaraCount + 1 + 2 * R.EarringCount + 2 + 2 * robes + racks;
+            // The two pairs of shears: two arms each, a blade, a shank and a loop of LoopSegments parts an arm, a boss a pair.
+            Movers("RW shears ", 2 * R.ShearCount, "shears' arms");
+            Check(Count<Collider>(N.BladeBody) == 2 * R.ShearCount && Count<Collider>(N.ShankBody) == 2 * R.ShearCount && Count<Collider>(N.LoopBody) == 2 * R.ShearCount * R.LoopSegments,
+                  "E2 " + Count<Collider>(N.BladeBody) + " blades, " + Count<Collider>(N.ShankBody) + " shanks and " + Count<Collider>(N.LoopBody) + " loop parts (" + 2 * R.ShearCount + ", " +
+                  2 * R.ShearCount + " and " + 2 * R.ShearCount * R.LoopSegments + " wanted)");
+            // Rings, the scepter, the crown, tiaras, the earrings' arms, drops and chains, the trunk's shell and lid, the shears' arms, hangers and robes, racks.
+            int movers = R.RingCount + 2 + R.TiaraCount + 1 + 2 * R.EarringCount + 2 + 2 * R.ShearCount + 2 * robes + racks;
             Check(Count<WardrobeMover>() == movers, "E2 " + Count<WardrobeMover>() + " movers in all, " + movers + " wanted");
             int shells = R.EarringCount + racks;
             Check(Count<YardImpact>() == shells, "E2 " + Count<YardImpact>() + " hit shells, " + shells + " wanted (an earring, a rack each)");
-            int lamps = wardrobes + 2 * R.RingCount + 4 + 2 + 1 + 4 + 1;
-            Check(Count<VaultCue>() == lamps, "E2 " + Count<VaultCue>() + " cue lamps, " + lamps + " wanted (the wardrobes, two a ring, the scepter's four, the crown's two, the earrings', the trunk's four, the gate)");
+            int lamps = wardrobes + 2 * R.RingCount + 4 + 2 + 1 + 4 + 3 * R.ShearCount + 1;
+            Check(Count<VaultCue>() == lamps, "E2 " + Count<VaultCue>() + " cue lamps, " + lamps + " wanted (the wardrobes, two a ring, the scepter's four, the crown's two, the earrings', the trunk's four, three a pair of shears, the gate)");
             Check(Count<CourseCheckpoint>() == R.CheckpointX.Length, "E2 " + Count<CourseCheckpoint>() + " checkpoints, " + R.CheckpointX.Length + " wanted");
             int volumes = 2 + R.RailCount + R.RingCount;
             Check(Count<KillVolume>() == volumes && Count<ProgressPath>() == 1 && Count<WardrobeRound>() == 1, "E2 kill volumes " + Count<KillVolume>() + " (" + volumes + "), progress paths " +
                   Count<ProgressPath>() + " (1), rounds " + Count<WardrobeRound>() + " (1)");
-            var names = new List<string> { N.Doorway, N.Gallery(0), N.Gallery(1), N.Gallery(2), N.Fork, N.HallFloor, N.Gate, N.Doors, N.Trunk, "Start" };
+            var names = new List<string> { N.Doorway, N.Gallery(0), N.Gallery(1), N.Gallery(2), N.Fork, N.HallFloor, N.Gate, N.Doors, N.Trunk, N.Landing, "Start" };
+            for (int i = 0; i < R.ShearCount; i++) names.Add(N.Boss(i));
             for (int lane = 0; lane < R.Lanes; lane++) names.Add(N.Board(lane, 0));
             for (int floor = 0; floor <= R.RailCount; floor++)
             {
@@ -306,7 +313,7 @@ namespace ChessFight.PawnRush.Editor
             Check(path != null && path.Count == R.RouteX.Length, "E2 the progress path has " + (path != null ? path.Count : 0) + " points, the Rules " + R.RouteX.Length);
             if (failures.Count == before)
                 Pass("E2 " + wardrobes + " wardrobes (" + string.Join(", ", R.WardrobeCount) + " a storey: ladder, roof door, pile) and " + racks + " racks; two lanes of " + R.ChestsPerLane +
-                     " chests: " + R.RingCount + " rings, the scepter, the crown; " + R.TiaraCount + " tiaras, " + R.EarringCount + " earrings, the big trunk; " + R.RailCount + " rails of " +
+                     " chests: " + R.RingCount + " rings, the scepter, the crown; " + R.TiaraCount + " tiaras, " + R.EarringCount + " earrings, the big trunk; " + R.ShearCount + " pairs of shears; " + R.RailCount + " rails of " +
                      R.RobeCount + " hangers and robes; " + Count<YardImpact>() + " hit shells, " + Count<VaultCue>() + " cue lamps, " + volumes + " kill volumes, " + R.CheckpointX.Length +
                      " checkpoints and every named floor are there");
         }
@@ -517,6 +524,49 @@ namespace ChessFight.PawnRush.Editor
             }
             if (failures.Count == before)
                 Pass("E8 the robes' way round the " + R.RailCount + " rails is clear, and that of whoever rides them (" + looked + " places); the hems pass " + R.HemOver + " m over every tongue");
+        }
+
+        // The two pairs of shears as they lie shut (their rest pose): the first's loops a step from the landing, the second's
+        // from the cutting table, the points a step from each other, the bosses over the screws - by the parts' bounds (a
+        // ray at a moving body's part this far from the origin is centimetres off: PITFALLS #132).
+        static void E9Shears()
+        {
+            int before = failures.Count;
+            float lowLoop = float.MaxValue, highLoop = float.MinValue, tip0 = float.MinValue, tip1 = float.MaxValue, top = float.MinValue;
+            for (int i = 0; i < R.ShearCount; i++)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var arm = content.Find(N.ShearArm(i, side));
+                    if (arm == null) { Check(false, "E9 no " + N.ShearArm(i, side)); continue; }
+                    foreach (var c in arm.GetComponentsInChildren<Collider>(true))
+                    {
+                        Vector3 lo = L(c.bounds.min), hi = L(c.bounds.max);
+                        top = Mathf.Max(top, hi.y);
+                        if (c.name == N.LoopBody && i == 0) lowLoop = Mathf.Min(lowLoop, lo.z);
+                        if (c.name == N.LoopBody && i == 1) highLoop = Mathf.Max(highLoop, hi.z);
+                        if (c.name == N.BladeBody && i == 0) tip0 = Mathf.Max(tip0, hi.z);
+                        if (c.name == N.BladeBody && i == 1) tip1 = Mathf.Min(tip1, lo.z);
+                    }
+                }
+            Check(Mathf.Abs(lowLoop - F(R.LandZ1 + R.ShearGap)) < .03f, "E9 the first pair's loops begin " + D(lowLoop - F(R.LandZ1)) + " m from the landing, " + R.ShearGap + " wanted");
+            Check(Mathf.Abs(F(R.TableZ0 - R.ShearGap) - highLoop) < .03f, "E9 the second pair's loops end " + D(F(R.TableZ0) - highLoop) + " m from the cutting table, " + R.ShearGap + " wanted");
+            Check(Mathf.Abs(tip1 - tip0 - F(R.TipGap)) < .03f, "E9 the two pairs' points lie " + D(tip1 - tip0) + " m apart, " + R.TipGap + " wanted");
+            Check(Mathf.Abs(top - F(R.ShearY)) < .01f, "E9 the arms' tops lie at " + D(top) + ", the floors at " + R.ShearY);
+            for (int i = 0; i < R.ShearCount; i++)
+            {
+                var boss = content.Find(N.Boss(i));
+                if (boss == null) continue;
+                var c = boss.GetComponent<Collider>();
+                Vector3 mid = L(c.bounds.center), size = c.bounds.size;
+                Check(Mathf.Abs(mid.x - F(R.ShearX)) < .02f && Mathf.Abs(mid.z - F(R.ShearZ[i])) < .02f && Mathf.Abs(size.x - 2f * F(R.BossRadius)) < .05f &&
+                      Mathf.Abs(L(c.bounds.max).y - F(R.ShearY + R.BossProud)) < .01f, "E9 boss " + (i + 1) + " is not over its screw, " + R.BossRadius + " m round, a hair over the arms");
+            }
+            var mouth = content.Find(N.Landing + " rail NE");
+            Check(mouth != null && Mathf.Abs(L(mouth.GetComponent<Collider>().bounds.min).x - F(R.LandMouth)) < .02f, "E9 the landing's north edge is not open " + R.LandMouth + " m either side");
+            Check(content.Find(N.Table + " rail SW") == null && content.Find(N.Table + " rail SE") == null, "E9 the cutting table's south edge is railed");
+            if (failures.Count == before)
+                Pass("E9 the two pairs of shears lie shut from the landing to the cutting table: loops " + D(lowLoop - F(R.LandZ1)) + " and " + D(F(R.TableZ0) - highLoop) + " m from their floors, the points " +
+                     D(tip1 - tip0) + " m apart, the bosses over the screws; the landing's edge is open " + R.LandMouth + " m either side, the table's from side to side");
         }
 
         // The height (section frame) a ray straight down from `from` (section frame) stops at.
@@ -734,7 +784,11 @@ namespace ChessFight.PawnRush.Editor
             double up = Or(Next(T0, .05, 60, t => R.CrownHeight(t) >= R.CrownLift && R.EarringShare(t) <= 0 && R.TrunkLid(t) <= 0 && R.RingLean(0, t, PlaySeed) < 25), T0 + .2);
             double shut = Or(Next(up, .05, 120, t => R.CrownHeight(t) <= 0 && R.EarringShare(t) >= 1 && R.TrunkShutAt(t) && R.TrunkShutAt(t + .3)), up + 8);
             double lean = Or(Next(shut, .02, 60, t => R.RingLean(0, t, PlaySeed) > 60 && R.TrunkLid(t) > .3 && R.TrunkLid(t) < .7), shut + 3);
-            float y = F(R.ChestY), w = F(R.LaneMid(R.LaneWest)), e = F(R.LaneMid(R.LaneEast));
+            // The shears: the first pair wide open; and the moment its points meet the second's.
+            double wide = Or(Next(lean, .02, 2 * R.ShearCycle, t => R.ShearAngle(0, t) >= R.ShearOpen && R.ShearAngle(0, t + .3) >= R.ShearOpen), lean + 4);
+            double meet = Or(Next(wide, .02, 2 * R.ShearCycle, t => R.TipDistanceAt(t) < .6 && R.ShearAngle(0, t) > 2 && R.ShearAngle(1, t) < 1), wide + 4);
+            double half = Or(Next(meet, .02, 2 * R.ShearCycle, t => R.ShearAngle(1, t) > 28 && R.ShearAngle(1, t) < 34 && R.ShearRate(1, t) < 0), meet + 6);
+            float y = F(R.ChestY), w = F(R.LaneMid(R.LaneWest)), e = F(R.LaneMid(R.LaneEast)), sz = F(R.LandZ1 + R.TableZ0) * .5f;
             shots = new[]
             {
                 new Shot { At = up, What = "the crown up, the earrings close in, the trunk open", Pictures = () =>
@@ -790,6 +844,23 @@ namespace ChessFight.PawnRush.Editor
                         var front = Quaternion.Euler(0f, F(R.RailYaw(rail, a)), 0f) * Vector3.forward;
                         Picture("27_robe_of_rail_" + (rail + 1), foot + front * 4.6f + Vector3.up * 2f, foot + Vector3.up * 1.8f, 50f);
                     }
+                } },
+                new Shot { At = wide, What = "the first pair of shears wide open", Pictures = () =>
+                {
+                    Picture("40_shears_first_wide_open_from_above", new Vector3(13f, y + 19f, F(R.LandZ1) - 6f), new Vector3(0f, y, sz), 62f);
+                    Picture("41_shears_first_wide_open_from_the_landing", new Vector3(0f, y + 2.6f, F(R.LandZ0) + .8f), new Vector3(0f, y + .3f, F(R.ShearZ[0]) + 4f), 72f);
+                } },
+                new Shot { At = meet, What = "the first pair nearly shut, the second just opening: the points meet", Pictures = () =>
+                {
+                    Picture("42_shears_points_meet_from_above", new Vector3(13f, y + 19f, F(R.LandZ1) - 6f), new Vector3(0f, y, sz), 62f);
+                    // Beside the boss's lamp post, not behind it (the lamp filled the first picture).
+                    Picture("43_shears_points_meet_from_the_first_boss", new Vector3(1.7f, y + 2.4f, F(R.ShearZ[0]) - 1.2f), new Vector3(.4f, y + .2f, F(R.ShearZ[1])), 72f);
+                    Top("44_shears_top", sz, 17f);
+                } },
+                new Shot { At = half, What = "the second pair half shut: its loops a jump from the cutting table", Pictures = () =>
+                {
+                    Picture("45_shears_second_half_shut_from_its_boss", new Vector3(1.7f, y + 2.6f, F(R.ShearZ[1]) - .8f), new Vector3(.4f, y + .3f, F(R.TableZ0) + 2f), 72f);
+                    Picture("46_shears_second_half_shut_from_above", new Vector3(-13f, y + 17f, F(R.TableZ1) + 5f), new Vector3(0f, y, F(R.ShearZ[1])), 60f);
                 } },
             };
         }
@@ -863,12 +934,47 @@ namespace ChessFight.PawnRush.Editor
                     At("P6", N.Hanger(rail, k), hung, turn);
                     At("P6", N.Robe(rail, k), empty ? new Vector3(0f, -StowedDrop, F(R.RailZ(rail))) : hung, turn);
                 }
+            // P7: the two pairs of shears - each arm turned as far as the Rules say, a loop as far from its floor, the points as
+            // far apart.
+            for (int i = 0; i < R.ShearCount; i++)
+            {
+                double angle = R.ShearAngle(i, t);
+                foreach (int side in new[] { -1, 1 })
+                    At("P7", N.ShearArm(i, side), new Vector3(F(R.ShearX), F(R.ShearY), F(R.ShearZ[i])), Quaternion.Euler(0f, (R.ShearFace[i] > 0 ? 0f : 180f) + side * F(angle), 0f));
+                var floor = content.Find(i == 0 ? N.Landing : N.Table);
+                var arm = content.Find(N.ShearArm(i, 1));
+                if (floor == null || arm == null) continue;
+                var slab = floor.GetComponent<Collider>();
+                float gap = float.MaxValue;
+                for (int k = 0; k < 72; k++)
+                {
+                    var rim = arm.TransformPoint(new Vector3(F(R.LoopX(5.0 * k, true)), 0f, F(R.LoopZ(5.0 * k, true))));
+                    var near = slab.ClosestPoint(rim);
+                    gap = Mathf.Min(gap, new Vector2(near.x - rim.x, near.z - rim.z).magnitude);
+                }
+                Check(Mathf.Abs(gap - F(R.HandleGap(angle))) < .12f, "P7 pair " + (i + 1) + "'s loop is " + D(gap) + " m from its floor, " + D(F(R.HandleGap(angle))) + " by the Rules (" + Clock(t) + ")");
+            }
+            {
+                Transform first = content.Find(N.ShearArm(0, R.ArmOn(0, 1))), second = content.Find(N.ShearArm(1, R.ArmOn(1, 1)));
+                float apart = float.MaxValue;
+                if (first != null && second != null)
+                    for (int i = 0; i <= 4; i++)
+                        for (int k = 0; k <= 4; k++)
+                        {
+                            float xi = F(R.BladeSeam / 2 + (R.BladeTip - R.BladeSeam / 2) * i / 4.0), xk = F(R.BladeSeam / 2 + (R.BladeTip - R.BladeSeam / 2) * k / 4.0);
+                            var a = first.TransformPoint(new Vector3(R.ArmOn(0, 1) * xi, 0f, F(R.BladeLength)));
+                            var c = second.TransformPoint(new Vector3(R.ArmOn(1, 1) * xk, 0f, F(R.BladeLength)));
+                            apart = Mathf.Min(apart, (a - c).magnitude);
+                        }
+                Check(Mathf.Abs(apart - F(R.TipDistanceAt(t))) < .05f, "P7 the two pairs' east points are " + D(apart) + " m apart, " + D(F(R.TipDistanceAt(t))) + " by the Rules (" + Clock(t) + ")");
+            }
             // P8: the racks on their galleries' front strips.
             for (int g = 0; g < R.Storeys; g++) At("P8", N.Rack(g), new Vector3(F(R.RackX(g, t)), F(R.GalleryY(g)), F(R.GalleryZ0(g) + R.RackStrip / 2)));
             if (failures.Count == before)
                 Pass("P3-P8 " + read + " movers stand where the Rules say at " + Clock(t) + " (" + what + "): ring 1 leans " + R.RingLean(0, t, PlaySeed).ToString("0", CultureInfo.InvariantCulture) +
                      " degrees, the scepter has rolled " + R.ScepterRoll(t).ToString("0", CultureInfo.InvariantCulture) + ", the crown hangs " + D(F(R.CrownHeight(t))) + " m up, the trunk is " +
-                     (R.TrunkShutAt(t) ? "shut" : "not shut") + "; " + away + " robes put away");
+                     (R.TrunkShutAt(t) ? "shut" : "not shut") + ", the shears stand " + R.ShearAngle(0, t).ToString("0", CultureInfo.InvariantCulture) + " and " +
+                     R.ShearAngle(1, t).ToString("0", CultureInfo.InvariantCulture) + " degrees open, their points " + D(F(R.TipDistanceAt(t))) + " m apart; " + away + " robes put away");
         }
 
         // ------------------------------------------------------------------ P10, the wardrobes

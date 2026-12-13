@@ -8,9 +8,10 @@ namespace ChessFight.Network
     // straight hall north:
     //   the doorway -> ① into the wardrobe (three storeys of wardrobes) -> the fork on the top gallery -> ② two lanes of three
     //   open jewelry chests, the players' choice: the west one, "the beat lane" (rings, the scepter, the crown), the east one,
-    //   "the jostling lane" (tiaras, earrings, the big trunk) -> the landing -> ③ the robe rails three times over, each a
-    //   storey up, a rest platform after each -> the gate.
-    //   Whoever falls off a chest comes back to the fork; whoever falls off a robe, to the last rest platform.
+    //   "the jostling lane" (tiaras, earrings, the big trunk) -> the landing -> ③ the tailor's shears, two pairs end to end
+    //   (R1060, the user's plan of 12-13) -> the cutting table -> ④ the robe rails three times over, each a storey up, a
+    //   rest platform after each -> the gate.
+    //   Whoever falls off a chest comes back to the fork; off the shears, to the landing; off a robe, to the floor before it.
     // Gone since R1057: the pearl necklace way, the tailor's shears, the pendulums, the clasp platform and its slide, the
     // ironing floor and the merge floor (their rules, builders and checks are in the commits up to R1055, 4f5e802a).
     // The layout the builder places by, the timing of every machine and the queries the cues, validators and bots ask,
@@ -24,7 +25,8 @@ namespace ChessFight.Network
     //           of the seed and the part's own number. One thing is not a function of the clock (StateDrivenMover): the
     //           wardrobes' doors (the authority judges who climbs which).
     //   sides   -1 west, +1 east (SideWest, SideEast), as the vault's; lanes 0 west, 1 east.
-    // The chests are RoyalWardrobeRules.Chests.cs, the robe rails .Robes.cs; the way, the checkpoints and the beats .Route.cs.
+    // The chests are RoyalWardrobeRules.Chests.cs, the shears .Shears.cs, the robe rails .Robes.cs; the way, the checkpoints
+    // and the beats .Route.cs.
     public static partial class RoyalWardrobeRules
     {
         public enum Cue { Off, Go, Warn, Stop }

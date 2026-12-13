@@ -39,7 +39,8 @@ namespace ChessFight.PawnRush
     //       CP0 .. CP5, RW kill volume ..., ProgressPath, RW meant gap ..., Start
     //
     // The partials: this file (Build, the names, the shell, the vocabulary), North (the doorway and course 1, the wardrobe
-    // terraces), Chests (course 2, the two lanes), Robes (the landing, course 3, the rest platforms and the gate) and Course
+    // terraces), Chests (course 2, the two lanes), Shears (the landing and course 3, the two pairs of shears), Robes (the
+    // cutting table, course 4, the rest platforms and the gate) and Course
     // (checkpoints, kill volumes, the progress path, the beats, the signs).
     //
     // Grey-box: every model wears RoyalVaultLook.Greybox (the one neutral material the vault uses; the hall's floor far below
@@ -63,6 +64,8 @@ namespace ChessFight.PawnRush
             Shell(b);
             North(b);
             Chests(b, round);
+            Landing(b);
+            Shears(b);
             Rails(b, round);
             Course(b);
 

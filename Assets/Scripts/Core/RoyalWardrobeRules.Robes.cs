@@ -3,7 +3,8 @@ using System;
 namespace ChessFight.Network
 {
     // The Royal Wardrobe's landing, its robe rails and its gate (R1057, the user's plan of 12-11, design §28): both lanes of
-    // chests come out on the landing; then a round rail of turning robes, a rest platform, and the same twice more, every
+    // chests come out on the landing; over the tailor's shears (R1060, Shears.cs) lies the cutting table; from it a round
+    // rail of turning robes, a rest platform, and the same twice more, every
     // rail a storey up and different - the first slow and full, the second turning the other way with two hangers empty, the
     // third faster with three - and the gate on the last platform. A robe is the only way up; under a rail there is nothing,
     // and whoever falls comes back to the last platform.
@@ -11,20 +12,21 @@ namespace ChessFight.Network
     {
         // ------------------------------------------------------------------ the landing and the rest platforms
 
-        // Floor 0 is the landing (z LandZ0..LandZ1, LandHalf either side: both lanes end on it), floors 1..RailCount the rest
-        // platforms (RestHalf either side), each RailClimb over the one before; the last runs on to the gate. From each edge
-        // toward a rail a tongue (TongueHalf either side) reaches in under the robes, to TongueIn from the rail's middle.
+        // The landing (z LandZ0..LandZ1, LandHalf either side) is where both lanes end. The rails' floor 0 is the cutting table
+        // beyond the shears (TableZ0..TableZ1, TableHalf either side: Shears.cs), floors 1..RailCount the rest platforms
+        // (RestHalf either side), each RailClimb over the one before; the last runs on to the gate. From each edge toward a
+        // rail a tongue (TongueHalf either side) reaches in under the robes, to TongueIn from the rail's middle.
         public const double LandZ0 = 60.5, LandZ1 = 65.5, LandHalf = 11, RestHalf = 8, RestDeep = 6, RailClimb = 3.2, TongueHalf = 3, TongueIn = 5;
         public const int RailCount = 3;
         // A rail's middle lies RailReach from the edges of the floors either side of it.
         public const double RailRadius = 6, RailReach = 7.4, RailStride = 2 * RailReach + RestDeep, LastRestDeep = 6.6;
-        public const double HallZ1 = LandZ1 + RailStride * (RailCount - 1) + 2 * RailReach + LastRestDeep;
+        public const double HallZ1 = TableZ1 + RailStride * (RailCount - 1) + 2 * RailReach + LastRestDeep;
 
         public static double RestY(int floor) => ChestY + RailClimb * floor;
-        public static double RestZ0(int floor) => floor == 0 ? LandZ0 : LandZ1 + RailStride * (floor - 1) + 2 * RailReach;
-        public static double RestZ1(int floor) => floor == 0 ? LandZ1 : floor == RailCount ? HallZ1 : RestZ0(floor) + RestDeep;
-        public static double RestWide(int floor) => floor == 0 ? LandHalf : RestHalf;
-        public static double RailZ(int rail) => LandZ1 + RailReach + RailStride * rail;
+        public static double RestZ0(int floor) => floor == 0 ? TableZ0 : TableZ1 + RailStride * (floor - 1) + 2 * RailReach;
+        public static double RestZ1(int floor) => floor == 0 ? TableZ1 : floor == RailCount ? HallZ1 : RestZ0(floor) + RestDeep;
+        public static double RestWide(int floor) => floor == 0 ? TableHalf : RestHalf;
+        public static double RailZ(int rail) => TableZ1 + RailReach + RailStride * rail;
 
         // ------------------------------------------------------------------ the robe rails
 
