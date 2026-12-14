@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-14 R1060 · 새 맵 다섯 재질 읽는 법: `Docs/PawnRush/NEW_MAP_MATERIALS.md` · `.json` + `Tools/PawnRush/new_map_materials.py` · `map_materials_blender.py` (쉬운 길 · 새 조각 모델링용).
 - 2026-12-14 R1098 · 2-2 왕실 시계탑: 구역 세션 셋 정밀 모델링(1,704,858 삼각형, LOD1 반쪽) · 재질 16칸 · `RoyalClockTowerDressing`으로 Play에서 회색 상자 위에 입힘, 사용자 Unity에서 모델 · 40 fps 이상 확인, Assets 밖 LFS 4,115개를 git에서 뺌(칼 스킨 폴더 · 3D 도구 zip 그대로). seoungtest 커밋 · 푸시.
 - 2026-12-12 R1072(옛 R1090) · 1-4 나이트 마구간: 모델 32종 · 1173곳을 `ks_unity_export.py` → `Resources/KnightStables`, `KnightStablesDressing`으로 Play에서 회색 상자 위에 입힘, 모델 실제 겉면으로 덮인 회색 상자 821개 안 그림, `Run-KnightStables.ps1 -Dressed`. 사본 편집 · Play 통과, seoungtest 커밋, 사용자 확인 전.
 - 2026-12-12 R1080(옛 R1088) · 1-3 깃발 연무뜰: 로컬 3D(TRELLIS) 13개 + Blender, 사람 10명 리깅, `FlagDrillYardDressing`으로 Play에서 회색 상자 위에 모델 입힘, 시트 돌벽 `FDY_Wall`, `Run-FlagDrillYard.ps1 -Dressed`(사진 · 남은 상자 점검). seoungtest, 커밋 안 함, 고친 뒤 사용자 확인 전.

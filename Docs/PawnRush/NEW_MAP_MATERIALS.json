@@ -1,0 +1,3442 @@
+{
+ "about": "Pawn Rush new maps' materials - written by Tools/PawnRush/new_map_materials.py; how to use: Docs/PawnRush/NEW_MAP_MATERIALS.md",
+ "maps": [
+  {
+   "id": "clock_tower",
+   "name": "2-2 왕실 시계탑",
+   "r": "R1098",
+   "prefix": "CT",
+   "dressing": "RoyalClockTowerDressing",
+   "slots": "Assets/Scripts/PawnRush/RoyalClockTowerDressing.Slots.cs",
+   "textures": "Assets/Art/RoyalClockTower/Textures",
+   "models": "Assets/Resources/RoyalClockTower/Models",
+   "maker": "ArtSource/PawnRush/RoyalClockTowerModels/ct_unity_materials.py",
+   "material_files": 16,
+   "slot_table": {
+    "brass": "CT_Brass",
+    "bronze": "CT_Bronze",
+    "enamel": "CT_Enamel",
+    "glass": "CT_Glass",
+    "gold": "CT_Gold",
+    "ink": "CT_Ink",
+    "iron": "CT_Iron",
+    "ivory": "CT_Ivory",
+    "lens": "CT_Lens",
+    "net": "CT_Net",
+    "rope": "CT_Rope",
+    "sand": "CT_Sand",
+    "slate": "CT_Slate",
+    "stone": "CT_Stone",
+    "walnut": "CT_Walnut",
+    "wood": "CT_Wood"
+   },
+   "materials": [
+    {
+     "name": "CT_Brass",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Brass.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Brass",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Brass_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Brass_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "brass"
+     ]
+    },
+    {
+     "name": "CT_Bronze",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Bronze.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Bronze",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Bronze_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Bronze_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "bronze"
+     ]
+    },
+    {
+     "name": "CT_Enamel",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Enamel.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Enamel",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Enamel_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Enamel_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "enamel"
+     ]
+    },
+    {
+     "name": "CT_Glass",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Glass.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Glass",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Glass_Albedo.png",
+     "tiling": [
+      0.5,
+      0.5
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Glass_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "glass"
+     ]
+    },
+    {
+     "name": "CT_Gold",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Gold.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Gold",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Gold_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Gold_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "gold"
+     ]
+    },
+    {
+     "name": "CT_Ink",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Ink.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Ink",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.1216,
+      0.1686,
+      0.2706,
+      1.0
+     ],
+     "smoothness": 0.5,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "ink"
+     ]
+    },
+    {
+     "name": "CT_Iron",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Iron.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Iron",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.2275,
+      0.2078,
+      0.1961,
+      1.0
+     ],
+     "smoothness": 0.45,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.8,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "iron"
+     ]
+    },
+    {
+     "name": "CT_Ivory",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Ivory.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Ivory",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Ivory_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Ivory_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "ivory"
+     ]
+    },
+    {
+     "name": "CT_Lens",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Lens.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Lens",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.9098,
+      0.9412,
+      0.9569,
+      0.22
+     ],
+     "smoothness": 0.98,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "transparent",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "lens"
+     ]
+    },
+    {
+     "name": "CT_Net",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Net.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Net",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Net_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Net_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "cutout",
+     "cutoff": 0.5,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "net"
+     ]
+    },
+    {
+     "name": "CT_Rope",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Rope.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Rope",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Rope_Albedo.png",
+     "tiling": [
+      3.33333,
+      3.33333
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Rope_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "rope"
+     ]
+    },
+    {
+     "name": "CT_Sand",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Sand.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Sand",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Sand_Albedo.png",
+     "tiling": [
+      0.833333,
+      0.833333
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Sand_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "sand"
+     ]
+    },
+    {
+     "name": "CT_Slate",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Slate.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Slate",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Slate_Albedo.png",
+     "tiling": [
+      0.416667,
+      0.416667
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Slate_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "slate"
+     ]
+    },
+    {
+     "name": "CT_Stone",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Stone",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Stone_Albedo.png",
+     "tiling": [
+      0.333333,
+      0.333333
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Stone_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "stone"
+     ]
+    },
+    {
+     "name": "CT_Walnut",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Walnut.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Walnut",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Walnut_Albedo.png",
+     "tiling": [
+      0.625,
+      0.625
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Walnut_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "walnut"
+     ]
+    },
+    {
+     "name": "CT_Wood",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Wood.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Wood",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalClockTower/Textures/CT_Wood_Albedo.png",
+     "tiling": [
+      0.625,
+      0.625
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Wood_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "wood"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kitchen",
+   "name": "2-5 왕궁 주방",
+   "r": "R1097",
+   "prefix": "RK",
+   "dressing": "RoyalKitchenDressing",
+   "slots": "Assets/Scripts/PawnRush/RoyalKitchenDressing.Slots.cs",
+   "textures": "Assets/Art/RoyalKitchen",
+   "models": "Assets/Resources/RoyalKitchen/Models",
+   "maker": "ArtSource/PawnRush/RoyalKitchenModels/rk_unity_materials.py",
+   "material_files": 39,
+   "slot_table": {
+    "apron": "RK_Apron",
+    "blade": "RK_Blade",
+    "brass": "RK_Brass",
+    "brick": "RK_Brick",
+    "copper": "RK_Copper",
+    "ebony": "RK_Ebony",
+    "flagstone": "RK_Flagstone",
+    "food": "RK_Food",
+    "glaze": "RK_Glaze",
+    "gold": "RK_Gold",
+    "iron": "RK_Iron",
+    "ivory": "RK_Ivory",
+    "k2 cabbage": "RK_K2_Cabbage",
+    "k2 cabbage leaf": "RK_K2_CabbageLeaf",
+    "k2 cabbage outer": "RK_K2_CabbageOuter",
+    "k2 cane": "RK_K2_Cane",
+    "k2 crust": "RK_K2_Crust",
+    "k2 flour": "RK_K2_Flour",
+    "k2 garlic": "RK_K2_Garlic",
+    "k2 ham cut": "RK_K2_HamCut",
+    "k2 ham skin": "RK_K2_HamSkin",
+    "k2 herb leaf": "RK_K2_HerbLeaf",
+    "k2 lavender": "RK_K2_Lavender",
+    "k2 leek": "RK_K2_Leek",
+    "k2 leek cut": "RK_K2_LeekCut",
+    "k2 leek skin": "RK_K2_LeekSkin",
+    "k2 leek white": "RK_K2_LeekWhite",
+    "k2 onion": "RK_K2_Onion",
+    "k2 soup": "RK_K2_Soup",
+    "k2 wicker": "RK_K2_Wicker",
+    "leather": "RK_Leather",
+    "leek": "RK_Leek",
+    "oak": "RK_Oak",
+    "plaster": "RK_Plaster",
+    "roast": "RK_Roast",
+    "soot": "RK_Soot",
+    "stone": "RK_Stone",
+    "twine": "RK_Twine",
+    "wetstone": "RK_WetStone"
+   },
+   "materials": [
+    {
+     "name": "RK_Apron",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Apron.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Apron",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.9098,
+      0.8863,
+      0.8314,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "apron"
+     ]
+    },
+    {
+     "name": "RK_Blade",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Blade.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Blade",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.7216,
+      0.7137,
+      0.6902,
+      1.0
+     ],
+     "smoothness": 0.75,
+     "smoothness_from_base_alpha": false,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "blade"
+     ]
+    },
+    {
+     "name": "RK_Brass",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Brass.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Brass",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Brass_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Brass_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "brass"
+     ]
+    },
+    {
+     "name": "RK_Brick",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Brick.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Brick",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Brick_Albedo.png",
+     "tiling": [
+      0.5,
+      0.5
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Brick_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "brick"
+     ]
+    },
+    {
+     "name": "RK_Copper",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Copper.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Copper",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Copper_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Copper_Normal.png",
+     "normal_strength": 0.6,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "copper"
+     ]
+    },
+    {
+     "name": "RK_Ebony",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Ebony.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Ebony",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.1176,
+      0.102,
+      0.0941,
+      1.0
+     ],
+     "smoothness": 0.65,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "ebony"
+     ]
+    },
+    {
+     "name": "RK_Flagstone",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Flagstone.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Flagstone",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Flagstone_Albedo.png",
+     "tiling": [
+      0.333333,
+      0.333333
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Flagstone_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "flagstone"
+     ]
+    },
+    {
+     "name": "RK_Food",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Food.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Food",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.6039,
+      0.3529,
+      0.1725,
+      1.0
+     ],
+     "smoothness": 0.55,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "food"
+     ]
+    },
+    {
+     "name": "RK_Glaze",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Glaze.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Glaze",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Glaze_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Glaze_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "glaze"
+     ]
+    },
+    {
+     "name": "RK_Gold",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Gold.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Gold",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.851,
+      0.6627,
+      0.2275,
+      1.0
+     ],
+     "smoothness": 0.7,
+     "smoothness_from_base_alpha": false,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "gold"
+     ]
+    },
+    {
+     "name": "RK_Iron",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Iron.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Iron",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Iron_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Iron_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.8,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "iron"
+     ]
+    },
+    {
+     "name": "RK_Ivory",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Ivory.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Ivory",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Ivory_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Ivory_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "ivory"
+     ]
+    },
+    {
+     "name": "RK_K2_Cabbage",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Cabbage.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Cabbage",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Cabbage_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Cabbage_Normal.png",
+     "normal_strength": 0.7,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 cabbage"
+     ]
+    },
+    {
+     "name": "RK_K2_CabbageLeaf",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_CabbageLeaf.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_CabbageLeaf",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_CabbageLeaf_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_CabbageLeaf_Normal.png",
+     "normal_strength": 0.8,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 cabbage leaf"
+     ]
+    },
+    {
+     "name": "RK_K2_CabbageOuter",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_CabbageOuter.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_CabbageOuter",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_CabbageOuter_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_CabbageOuter_Normal.png",
+     "normal_strength": 0.8,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 cabbage outer"
+     ]
+    },
+    {
+     "name": "RK_K2_Cane",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Cane.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Cane",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Cane_Albedo.png",
+     "tiling": [
+      2.22222,
+      2.22222
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Cane_Normal.png",
+     "normal_strength": 0.6,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 cane"
+     ]
+    },
+    {
+     "name": "RK_K2_Crust",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Crust.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Crust",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Crust_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Crust_Normal.png",
+     "normal_strength": 0.8,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 crust"
+     ]
+    },
+    {
+     "name": "RK_K2_Flour",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Flour.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Flour",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Flour_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Flour_Normal.png",
+     "normal_strength": 0.4,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 flour"
+     ]
+    },
+    {
+     "name": "RK_K2_Garlic",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Garlic.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Garlic",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Garlic_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Garlic_Normal.png",
+     "normal_strength": 0.5,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 garlic"
+     ]
+    },
+    {
+     "name": "RK_K2_HamCut",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_HamCut.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_HamCut",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HamCut_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HamCut_Normal.png",
+     "normal_strength": 0.5,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 ham cut"
+     ]
+    },
+    {
+     "name": "RK_K2_HamSkin",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_HamSkin.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_HamSkin",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HamSkin_Albedo.png",
+     "tiling": [
+      0.909091,
+      0.909091
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HamSkin_Normal.png",
+     "normal_strength": 0.7,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 ham skin"
+     ]
+    },
+    {
+     "name": "RK_K2_HerbLeaf",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_HerbLeaf.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_HerbLeaf",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HerbLeaf_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HerbLeaf_Normal.png",
+     "normal_strength": 0.6,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 herb leaf"
+     ]
+    },
+    {
+     "name": "RK_K2_Lavender",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Lavender.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Lavender",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Lavender_Albedo.png",
+     "tiling": [
+      2.0,
+      2.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Lavender_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 lavender"
+     ]
+    },
+    {
+     "name": "RK_K2_Leek",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Leek.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Leek",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Leek_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Leek_Normal.png",
+     "normal_strength": 0.5,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 leek"
+     ]
+    },
+    {
+     "name": "RK_K2_LeekCut",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_LeekCut.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_LeekCut",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekCut_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekCut_Normal.png",
+     "normal_strength": 0.5,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 leek cut"
+     ]
+    },
+    {
+     "name": "RK_K2_LeekSkin",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_LeekSkin.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_LeekSkin",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekSkin_Albedo.png",
+     "tiling": [
+      1.42857,
+      1.42857
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekSkin_Normal.png",
+     "normal_strength": 0.5,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 leek skin"
+     ]
+    },
+    {
+     "name": "RK_K2_LeekWhite",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_LeekWhite.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_LeekWhite",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekWhite_Albedo.png",
+     "tiling": [
+      1.42857,
+      1.42857
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekWhite_Normal.png",
+     "normal_strength": 0.5,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 leek white"
+     ]
+    },
+    {
+     "name": "RK_K2_Onion",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Onion.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Onion",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Onion_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Onion_Normal.png",
+     "normal_strength": 0.6,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 onion"
+     ]
+    },
+    {
+     "name": "RK_K2_Soup",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Soup.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Soup",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Soup_Albedo.png",
+     "tiling": [
+      0.416667,
+      0.416667
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Soup_Normal.png",
+     "normal_strength": 0.5,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 soup"
+     ]
+    },
+    {
+     "name": "RK_K2_Wicker",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_K2_Wicker.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_K2_Wicker",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Wicker_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Wicker_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "k2 wicker"
+     ]
+    },
+    {
+     "name": "RK_Leather",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Leather.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Leather",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.3529,
+      0.2196,
+      0.1255,
+      1.0
+     ],
+     "smoothness": 0.3,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "leather"
+     ]
+    },
+    {
+     "name": "RK_Leek",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Leek.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Leek",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.498,
+      0.651,
+      0.2902,
+      1.0
+     ],
+     "smoothness": 0.4,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "leek"
+     ]
+    },
+    {
+     "name": "RK_Oak",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Oak.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Oak",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Oak_Albedo.png",
+     "tiling": [
+      0.625,
+      0.625
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Oak_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "oak"
+     ]
+    },
+    {
+     "name": "RK_Plaster",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Plaster.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Plaster",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Plaster_Albedo.png",
+     "tiling": [
+      0.5,
+      0.5
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Plaster_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "plaster"
+     ]
+    },
+    {
+     "name": "RK_Roast",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Roast.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Roast",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Roast_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Roast_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "roast"
+     ]
+    },
+    {
+     "name": "RK_Soot",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Soot.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Soot",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Soot_Albedo.png",
+     "tiling": [
+      0.416667,
+      0.416667
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Soot_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "soot"
+     ]
+    },
+    {
+     "name": "RK_Stone",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Stone.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Stone",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Stone_Albedo.png",
+     "tiling": [
+      0.416667,
+      0.416667
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Stone_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "stone"
+     ]
+    },
+    {
+     "name": "RK_Twine",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Twine.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Twine",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.8095,
+      0.7084,
+      0.5469,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "twine"
+     ]
+    },
+    {
+     "name": "RK_WetStone",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_WetStone.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_WetStone",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_WetStone_Albedo.png",
+     "tiling": [
+      0.5,
+      0.5
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_WetStone_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "wetstone"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "portrait_gallery",
+   "name": "2-2 왕실 초상화 회랑",
+   "r": "R1083",
+   "prefix": "PG",
+   "dressing": "PortraitGalleryDressing",
+   "slots": "Assets/Scripts/PawnRush/PortraitGalleryDressing.cs",
+   "textures": "Assets/Art/PortraitGallery",
+   "models": "Assets/Resources/PortraitGallery/Models",
+   "maker": "ArtSource/PawnRush/PortraitGalleryModels/pg_unity_materials.py",
+   "material_files": 28,
+   "slot_table": {
+    "fabric": "PG_Fabric",
+    "stone": "PG_Stone",
+    "walnut": "PG_Walnut",
+    "wood": "PG_Wood",
+    "gold": "PG_Gold",
+    "iron": "PG_Iron",
+    "steel": "PG_Steel",
+    "mesh": "PG_Mesh",
+    "plaster": "PG_Plaster",
+    "floor": "PG_Floor",
+    "floor_border": "PG_FloorBorder",
+    "glass": "PG_Glass",
+    "canvas": "PG_Canvas",
+    "brass": "PG_Brass",
+    "ivory": "PG_Ivory",
+    "ebony": "PG_Ebony",
+    "cloth": "PG_Cloth",
+    "paint": "PG_Paint",
+    "shavings": "PG_Shavings",
+    "sandstone": "PG_Sandstone",
+    "carpet": "PG_Carpet",
+    "people": "PG_People",
+    "people_dark": "PG_PeopleDark",
+    "people_rook": "PG_PeopleRook",
+    "crate_wood": "PG_CrateWood",
+    "crate_iron": "PG_CrateIron",
+    "wall": "PG_Wall",
+    "wall_cloth": "PG_WallCloth"
+   },
+   "materials": [
+    {
+     "name": "PG_Brass",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Brass.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Brass",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.47932,
+      0.238398,
+      0.0273209,
+      1.0
+     ],
+     "smoothness": 0.7,
+     "smoothness_from_base_alpha": false,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "brass"
+     ]
+    },
+    {
+     "name": "PG_Canvas",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Canvas.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Canvas",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Canvas_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.45,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "canvas"
+     ]
+    },
+    {
+     "name": "PG_Carpet",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Carpet.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Carpet",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Carpet_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Carpet_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "carpet"
+     ]
+    },
+    {
+     "name": "PG_Cloth",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Cloth.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Cloth",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.391572,
+      0.238398,
+      0.0975873,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "cloth"
+     ]
+    },
+    {
+     "name": "PG_CrateIron",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_CrateIron.mat",
+     "resources_key": "PortraitGallery/Materials/PG_CrateIron",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_CrateIron_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_CrateIron_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.6,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "crate_iron"
+     ]
+    },
+    {
+     "name": "PG_CrateWood",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_CrateWood.mat",
+     "resources_key": "PortraitGallery/Materials/PG_CrateWood",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_CrateWood_Albedo.png",
+     "tiling": [
+      0.833333,
+      0.833333
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_CrateWood_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "crate_wood"
+     ]
+    },
+    {
+     "name": "PG_Ebony",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Ebony.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Ebony",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Ebony_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Ebony_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "ebony"
+     ]
+    },
+    {
+     "name": "PG_Fabric",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Fabric.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Fabric",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Fabric_Albedo.png",
+     "tiling": [
+      1.66667,
+      1.66667
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Fabric_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "fabric"
+     ]
+    },
+    {
+     "name": "PG_Floor",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Floor.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Floor",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Floor_Albedo.png",
+     "tiling": [
+      0.5,
+      0.5
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Floor_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "floor"
+     ]
+    },
+    {
+     "name": "PG_FloorBorder",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_FloorBorder.mat",
+     "resources_key": "PortraitGallery/Materials/PG_FloorBorder",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_FloorBorder_Albedo.png",
+     "tiling": [
+      0.5,
+      0.5
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_FloorBorder_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "floor_border"
+     ]
+    },
+    {
+     "name": "PG_Glass",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Glass.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Glass",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.85,
+      0.9,
+      1.0,
+      0.22
+     ],
+     "smoothness": 0.95,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "transparent",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "glass"
+     ]
+    },
+    {
+     "name": "PG_Gold",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Gold.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Gold",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Gold_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Gold_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 1.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "gold"
+     ]
+    },
+    {
+     "name": "PG_Iron",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Iron.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Iron",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Iron_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Iron_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.8,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "iron"
+     ]
+    },
+    {
+     "name": "PG_Ivory",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Ivory.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Ivory",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Ivory_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Ivory_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "ivory"
+     ]
+    },
+    {
+     "name": "PG_Mesh",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Mesh.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Mesh",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Mesh_Albedo.png",
+     "tiling": [
+      2.5,
+      2.5
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Mesh_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.45,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.8,
+     "surface": "cutout",
+     "cutoff": 0.5,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "mesh"
+     ]
+    },
+    {
+     "name": "PG_Paint",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Paint.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Paint",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.445201,
+      0.0423114,
+      0.0423114,
+      1.0
+     ],
+     "smoothness": 0.7,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "paint"
+     ]
+    },
+    {
+     "name": "PG_People",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_People.mat",
+     "resources_key": "PortraitGallery/Materials/PG_People",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_People_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_People_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.35,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "people"
+     ]
+    },
+    {
+     "name": "PG_PeopleDark",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_PeopleDark.mat",
+     "resources_key": "PortraitGallery/Materials/PG_PeopleDark",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_PeopleDark_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_People_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.35,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "people_dark"
+     ]
+    },
+    {
+     "name": "PG_PeopleRook",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_PeopleRook.mat",
+     "resources_key": "PortraitGallery/Materials/PG_PeopleRook",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_PeopleRook_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_PeopleRook_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.35,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "people_rook"
+     ]
+    },
+    {
+     "name": "PG_Plaster",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Plaster.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Plaster",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Plaster_Albedo.png",
+     "tiling": [
+      0.5,
+      0.5
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Plaster_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "plaster"
+     ]
+    },
+    {
+     "name": "PG_Sandstone",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Sandstone.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Sandstone",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Sandstone_Albedo.png",
+     "tiling": [
+      0.833333,
+      0.833333
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Sandstone_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "sandstone"
+     ]
+    },
+    {
+     "name": "PG_Shavings",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Shavings.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Shavings",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.806952,
+      0.527115,
+      0.226966,
+      1.0
+     ],
+     "smoothness": 0.25,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "shavings"
+     ]
+    },
+    {
+     "name": "PG_Steel",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Steel.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Steel",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Steel_Albedo.png",
+     "tiling": [
+      1.25,
+      1.25
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Steel_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.8,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "steel"
+     ]
+    },
+    {
+     "name": "PG_Stone",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Stone.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Stone",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Stone_Albedo.png",
+     "tiling": [
+      0.833333,
+      0.833333
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Stone_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "stone"
+     ]
+    },
+    {
+     "name": "PG_Wall",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Wall.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Wall",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Wall_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Wall_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.3,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "wall"
+     ]
+    },
+    {
+     "name": "PG_WallCloth",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_WallCloth.mat",
+     "resources_key": "PortraitGallery/Materials/PG_WallCloth",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_WallCloth_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_WallCloth_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "wall_cloth"
+     ]
+    },
+    {
+     "name": "PG_Walnut",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Walnut.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Walnut",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Walnut_Albedo.png",
+     "tiling": [
+      0.625,
+      0.625
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Walnut_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "walnut"
+     ]
+    },
+    {
+     "name": "PG_Wood",
+     "path": "Assets/Resources/PortraitGallery/Materials/PG_Wood.mat",
+     "resources_key": "PortraitGallery/Materials/PG_Wood",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PortraitGallery/Textures/PG_Wood_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Wood_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "wood"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "knight_stables",
+   "name": "1-4 나이트 마구간",
+   "r": "R1072",
+   "prefix": null,
+   "dressing": "KnightStablesDressing",
+   "slots": null,
+   "textures": "Assets/Resources/KnightStables/Models",
+   "models": "Assets/Resources/KnightStables/Models",
+   "maker": null,
+   "material_files": 7,
+   "slot_table": {},
+   "materials": [
+    {
+     "name": "PR_KS_Floor_AisleSand",
+     "path": "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_AisleSand.mat",
+     "resources_key": "PR_KS_Floor_AisleSand",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/KS_AisleSand_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      2.0,
+      2.0
+     ],
+     "normal_map": "Assets/Art/PawnRushMap/Textures/KS_AisleSand_Normal.png",
+     "normal_strength": 0.6,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.05,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "PR_KS_Floor_AisleStraw",
+     "path": "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_AisleStraw.mat",
+     "resources_key": "PR_KS_Floor_AisleStraw",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/KS_AisleStraw_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      4.0,
+      4.0
+     ],
+     "normal_map": "Assets/Art/PawnRushMap/Textures/KS_AisleStraw_Normal.png",
+     "normal_strength": 0.7,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.05,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "PR_KS_Floor_LoftPlanks",
+     "path": "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_LoftPlanks.mat",
+     "resources_key": "PR_KS_Floor_LoftPlanks",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/KS_LoftPlanks_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      2.0,
+      2.0
+     ],
+     "normal_map": "Assets/Art/PawnRushMap/Textures/KS_LoftPlanks_Normal.png",
+     "normal_strength": 0.6,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.2,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "PR_KS_Floor_YardPaving",
+     "path": "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_YardPaving.mat",
+     "resources_key": "PR_KS_Floor_YardPaving",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/KS_YardPaving_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      3.0,
+      3.0
+     ],
+     "normal_map": "Assets/Art/PawnRushMap/Textures/KS_YardPaving_Normal.png",
+     "normal_strength": 0.6,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.12,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "PR_KS_Floor_Z3GateFlags",
+     "path": "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_Z3GateFlags.mat",
+     "resources_key": "PR_KS_Floor_Z3GateFlags",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3GateFlags_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      3.0,
+      3.0
+     ],
+     "normal_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3GateFlags_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "PR_KS_Floor_Z3StepSlab",
+     "path": "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_Z3StepSlab.mat",
+     "resources_key": "PR_KS_Floor_Z3StepSlab",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3StepSlab_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      2.0,
+      2.0
+     ],
+     "normal_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3StepSlab_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "PR_KS_Floor_Z3TowerWalk",
+     "path": "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_Z3TowerWalk.mat",
+     "resources_key": "PR_KS_Floor_Z3TowerWalk",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3TowerWalk_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      3.0,
+      3.0
+     ],
+     "normal_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3TowerWalk_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    }
+   ],
+   "model_texture_sets": {
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A01_hay_bale": [
+     "z1_r1095_straw.png",
+     "z1_r1095_straw_end.png",
+     "z1_r1095_twine.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A02_hay_rack": [
+     "z1_simple_hay.png",
+     "z1_simple_iron.png",
+     "z1_simple_wood.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A03_stall_half_door": [
+     "Z1_A03_stall_half_door_trellis_BaseColor.png",
+     "Z1_A03_stall_half_door_trellis_MetallicSmoothness.png",
+     "Z1_A03_stall_half_door_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A04_calm_horse": [
+     "Z1_A04_calm_horse_trellis_BaseColor.png",
+     "Z1_A04_calm_horse_trellis_MetallicSmoothness.png",
+     "Z1_A04_calm_horse_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A05_stretching_neck": [
+     "Z1_A05_stretching_neck_pixal_BaseColor.png",
+     "Z1_A05_stretching_neck_pixal_MetallicSmoothness.png",
+     "Z1_A05_stretching_neck_pixal_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A06_water_trough": [
+     "z1_simple_iron.png",
+     "z1_simple_wood.png",
+     "z1_simple_wood_in.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A07_mounting_block": [
+     "z1_simple_stone.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A08_barrel": [
+     "z1_simple_iron.png",
+     "z1_simple_wood.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A09_crate": [
+     "z1_simple_iron.png",
+     "z1_simple_wood.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A10_hay_heap": [
+     "z1_simple_hay.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A11_stall_ladder": [
+     "z1_simple_iron.png",
+     "z1_simple_wood.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A12_loft_hay_door": [
+     "Z1_A12_loft_hay_door_trellis_BaseColor.png",
+     "Z1_A12_loft_hay_door_trellis_MetallicSmoothness.png",
+     "Z1_A12_loft_hay_door_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A13_knee_brace": [
+     "z1_simple_iron.png",
+     "z1_simple_wood.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A14_merlon": [
+     "z1_simple_stone.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_A15_aisle_gateway": [
+     "Z1_A15_aisle_gateway_trellis_BaseColor.png",
+     "Z1_A15_aisle_gateway_trellis_MetallicSmoothness.png",
+     "Z1_A15_aisle_gateway_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B01_stall_roofs": [
+     "z1_r1095_boards.png",
+     "z1_r1095_slate.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B02_barn_roof": [
+     "z1_r1095_boards.png",
+     "z1_r1095_slate.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B03_stall_timber": [
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B04_barn_timber": [
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B05a_stall_partition": [
+     "z1_r1095_planks.png",
+     "z1_r1095_timber.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B05b_door_passage_wall": [
+     "z1_r1095_planks.png",
+     "z1_r1095_timber.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B05c_pit_wall_side": [
+     "z1_r1095_planks.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B05d_pit_wall_end": [
+     "z1_r1095_planks.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B06_loft_hay": [
+     "z1_r1095_planks.png",
+     "z1_r1095_straw.png",
+     "z1_r1095_straw_end.png",
+     "z1_r1095_twine.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B07_hatch_lid": [
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B08_ladder_hole_rail": [
+     "z1_r1095_timber.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B09a_ramp_rails": [
+     "z1_r1095_timber.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B09b_ramp_trestles": [
+     "z1_r1095_timber.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B10_broom": [
+     "z1_r1095_straw.png",
+     "z1_r1095_timber.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B11_feed_room": [
+     "z1_r1095_ashlar.png",
+     "z1_simple_stone.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B12_loft_parapet": [
+     "z1_r1095_parapet.png",
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B14_aisle_straw": [
+     "z1_r1095_strand.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B15_banner_cloth": [
+     "z1_r1095_banner.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B15_banner_pole": [
+     "z1_r1095_gold.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_A01_training_chess_knight": [
+     "Z2_A01_training_chess_knight_trellis_BaseColor.png",
+     "Z2_A01_training_chess_knight_trellis_MetallicSmoothness.png",
+     "Z2_A01_training_chess_knight_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_A02_forge_chimney": [
+     "Z2_A02_forge_chimney_trellis_BaseColor.png",
+     "Z2_A02_forge_chimney_trellis_MetallicSmoothness.png",
+     "Z2_A02_forge_chimney_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_A03_anvil_on_stump": [
+     "Z2_A03_anvil_on_stump_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_A04_trainer_stand": [
+     "Z2_A04_trainer_stand_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_A05_forge_doorway": [
+     "Z2_A05_forge_doorway_trellis_BaseColor.png",
+     "Z2_A05_forge_doorway_trellis_MetallicSmoothness.png",
+     "Z2_A05_forge_doorway_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R03_ring_fence_bay": [
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R03_ring_fence_end_post": [
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R05_ditch": [
+     "z1_r1095_planks.png",
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R09_forge_stair": [
+     "z1_r1095_planks.png",
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png",
+     "z1_simple_stone.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R12_forge_roof": [
+     "z1_r1095_planks.png",
+     "z1_r1095_slate.png",
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png",
+     "z1_simple_stone.png",
+     "z2_r1095_climb.png",
+     "z2_r1095_under.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R14_ring_floor": [
+     "z2_r1072_knight_pad.png",
+     "z2_r1072_knight_pad_Normal.png",
+     "z2_r1072_ring_sand.png",
+     "z2_r1072_ring_sand_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R15_ditch_water": [
+     "z2_r1072_mud.png",
+     "z2_r1072_straw.png",
+     "z2_r1072_water.png",
+     "z2_r1072_water_Normal.png",
+     "z2_r1072_wet_boards.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R16_knight_plinth": [
+     "z2_r1072_plinth_stone.png",
+     "z2_r1072_plinth_stone_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R17_trainer_flag_pole": [
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png",
+     "z2_r1072_gold.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R18_trainer_flag_cloth": [
+     "z2_r1072_trainer_flag.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R19_forge_door": [
+     "z1_r1095_planks.png",
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png",
+     "z1_simple_stone.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z2/Z2_R20_forge_anvil": [
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z1_A14_merlon": [
+     "z1_simple_stone.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A01_saddled_horse": [
+     "Z3_A01_saddled_horse_trellis_BaseColor.png",
+     "Z3_A01_saddled_horse_trellis_MetallicSmoothness.png",
+     "Z3_A01_saddled_horse_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A02_mounting_block": [
+     "Z3_A02_mounting_block_trellis_BaseColor.png",
+     "Z3_A02_mounting_block_trellis_MetallicSmoothness.png",
+     "Z3_A02_mounting_block_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A03_harness_strap": [
+     "Z3_A03_harness_strap_trellis_BaseColor.png",
+     "Z3_A03_harness_strap_trellis_MetallicSmoothness.png",
+     "Z3_A03_harness_strap_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A04_tack_rack_beam": [
+     "Z3_A04_tack_rack_beam_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A05_harness_stand": [
+     "Z3_A05_harness_stand_trellis_BaseColor.png",
+     "Z3_A05_harness_stand_trellis_MetallicSmoothness.png",
+     "Z3_A05_harness_stand_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A07_straw_pile": [
+     "z3_straw_bed.png",
+     "z3_straw_strand.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A08_gate_tower_top": [
+     "Z3_A08_gate_tower_top_trellis_BaseColor.png",
+     "Z3_A08_gate_tower_top_trellis_MetallicSmoothness.png",
+     "Z3_A08_gate_tower_top_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A09_timber_gate_frame": [
+     "Z3_A09_timber_gate_frame_trellis_BaseColor.png",
+     "Z3_A09_timber_gate_frame_trellis_MetallicSmoothness.png",
+     "Z3_A09_timber_gate_frame_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A10_wall_lantern": [
+     "Z3_A10_wall_lantern_trellis_BaseColor.png",
+     "Z3_A10_wall_lantern_trellis_MetallicSmoothness.png",
+     "Z3_A10_wall_lantern_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A11_exit_arch": [
+     "Z3_A11_exit_arch_trellis_BaseColor.png",
+     "Z3_A11_exit_arch_trellis_MetallicSmoothness.png",
+     "Z3_A11_exit_arch_trellis_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A12_gatehouse_gate": [
+     "Z3_A12_gatehouse_gate_pixal_BaseColor.png",
+     "Z3_A12_gatehouse_gate_pixal_MetallicSmoothness.png",
+     "Z3_A12_gatehouse_gate_pixal_Normal.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A13_stall_divider": [
+     "Z3_A13_stall_divider_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A14_stall_lining": [
+     "Z3_A14_stall_lining_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A15_row_bars": [
+     "Z3_A15_row_bars_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A16_fence_post": [
+     "Z3_A16_fence_post_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A17_fence_end_post": [
+     "Z3_A17_fence_end_post_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A18_groom_pole": [
+     "Z3_A18_groom_pole_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A19_stall_straw": [
+     "z3_straw_bed.png",
+     "z3_straw_strand.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A21_master_man_rigged": [
+     "Z3_A21_master_man_rigged_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_A22_master_woman_rigged": [
+     "Z3_A22_master_woman_rigged_BaseColor.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_B20_banner_gate": [
+     "z3_flag_banner.png",
+     "z3_flag_gold.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_B20_banner_lining": [
+     "z3_flag_banner.png",
+     "z3_flag_gold.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_B20_banner_tower": [
+     "z3_flag_banner.png",
+     "z3_flag_gold.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_B20_banner_wall": [
+     "z3_flag_banner.png",
+     "z3_flag_gold.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_B20_banner_yard": [
+     "z3_flag_banner.png",
+     "z3_flag_gold.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z3/Z3_B22_pennant": [
+     "z3_flag_gold.png",
+     "z3_flag_pennant.png"
+    ]
+   }
+  },
+  {
+   "id": "flag_drill_yard",
+   "name": "1-3 깃발 연무뜰",
+   "r": "R1080",
+   "prefix": null,
+   "dressing": "FlagDrillYardDressing",
+   "slots": null,
+   "textures": "Assets/Resources/FlagDrillYard/Models",
+   "models": "Assets/Resources/FlagDrillYard/Models",
+   "maker": null,
+   "material_files": 2,
+   "slot_table": {},
+   "materials": [
+    {
+     "name": "FDY_Wall",
+     "path": "Assets/Resources/FlagDrillYard/FDY_Wall.mat",
+     "resources_key": "FlagDrillYard/FDY_Wall",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/FDY_Wall_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      8.351,
+      2.0
+     ],
+     "normal_map": "Assets/Art/PawnRushMap/Textures/FDY_Wall_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "FDY_Z3_Sand",
+     "path": "Assets/Resources/FlagDrillYard/Z3/FDY_Z3_Sand.mat",
+     "resources_key": "FlagDrillYard/Z3/FDY_Z3_Sand",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Resources/FlagDrillYard/Z3/FDY_Z3_Sand_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      4.0,
+      4.0
+     ],
+     "normal_map": "Assets/Resources/FlagDrillYard/Z3/FDY_Z3_Sand_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    }
+   ],
+   "model_texture_sets": {
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A01_barracks_gate": [
+     "fdy_z1_wall.png",
+     "fdy_z1_wall_n.png",
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A02_arcade_pillar": [
+     "fdy_z1_wall.png",
+     "fdy_z1_wall_n.png",
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A03_arcade_doorway": [
+     "fdy_z1_shadow.png",
+     "fdy_z1_wall.png",
+     "fdy_z1_wall_n.png",
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A04_instructor_balcony": [
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A05_archery_butt": [
+     "fdy_z1_gold.png",
+     "fdy_z1_iron.png",
+     "fdy_z1_target.png",
+     "fdy_z1_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A06_weapon_rack": [
+     "fdy_z1_iron.png",
+     "fdy_z1_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A07_drum": [
+     "Z1_A07_drum_trellis_BaseColor.png",
+     "Z1_A07_drum_trellis_MetallicSmoothness.png",
+     "Z1_A07_drum_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A08_mast_foot": [
+     "fdy_z1_iron.png",
+     "fdy_z1_mast.png",
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A09_mast_finial": [
+     "fdy_z1_gold.png",
+     "fdy_z1_iron.png",
+     "fdy_z1_mast.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A10_halyard_block": [
+     "fdy_z1_gold.png",
+     "fdy_z1_iron.png",
+     "fdy_z1_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A11_flag_chest": [
+     "Z1_A11_flag_chest_trellis_BaseColor.png",
+     "Z1_A11_flag_chest_trellis_MetallicSmoothness.png",
+     "Z1_A11_flag_chest_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A12_locker_fence_bay": [
+     "fdy_z1_iron.png",
+     "fdy_z1_wall.png",
+     "fdy_z1_wall_n.png",
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png",
+     "fdy_z1_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A13_recruit": [
+     "Z1_A13_recruit_trellis_BaseColor.png",
+     "Z1_A13_recruit_trellis_MetallicSmoothness.png",
+     "Z1_A13_recruit_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A14_hoister": [
+     "Z1_A14_hoister_trellis_BaseColor.png",
+     "Z1_A14_hoister_trellis_MetallicSmoothness.png",
+     "Z1_A14_hoister_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A15_drill_instructor": [
+     "Z1_A15_drill_instructor_trellis_BaseColor.png",
+     "Z1_A15_drill_instructor_trellis_MetallicSmoothness.png",
+     "Z1_A15_drill_instructor_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_mast_shaft": [
+     "fdy_z1_iron.png",
+     "fdy_z1_mast.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_merlon_sheet": [
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A01_crossbar_deck": [
+     "Z2_A01_crossbar_deck_stone0.png",
+     "Z2_A01_crossbar_deck_stone1.png",
+     "Z2_A01_crossbar_deck_stone2.png",
+     "Z2_A01_crossbar_deck_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A02_bridge_ladder": [
+     "Z2_A02_bridge_ladder_stone0.png",
+     "Z2_A02_bridge_ladder_stone1.png",
+     "Z2_A02_bridge_ladder_stone2.png",
+     "Z2_A02_bridge_ladder_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A03_timber_rail": [
+     "Z2_A03_timber_rail_stone0.png",
+     "Z2_A03_timber_rail_stone1.png",
+     "Z2_A03_timber_rail_stone2.png",
+     "Z2_A03_timber_rail_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A05_colour_room": [
+     "Z2_A05_colour_room_wood.png",
+     "fdy_z1_wall.png",
+     "fdy_z1_wall_n.png",
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A06_colour_store_house": [
+     "Z2_A06_colour_store_house_wood.png",
+     "fdy_z1_wall.png",
+     "fdy_z1_wall_n.png",
+     "fdy_z1_wallbase.png",
+     "fdy_z1_wallbase_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A08_colour_bearer": [
+     "Z2_A08_colour_bearer_trellis_BaseColor.png",
+     "Z2_A08_colour_bearer_trellis_MetallicSmoothness.png",
+     "Z2_A08_colour_bearer_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A09_recruit_climbing": [
+     "Z2_A09_recruit_climbing_trellis_BaseColor.png",
+     "Z2_A09_recruit_climbing_trellis_MetallicSmoothness.png",
+     "Z2_A09_recruit_climbing_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A11_recruit_bench": [
+     "Z2_A11_recruit_bench_stone0.png",
+     "Z2_A11_recruit_bench_stone1.png",
+     "Z2_A11_recruit_bench_stone2.png",
+     "Z2_A11_recruit_bench_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A12_climbing_net": [
+     "Z2_A12_climbing_net_board.png",
+     "Z2_A12_climbing_net_hemp.png",
+     "Z2_A12_climbing_net_wood.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A13_safety_net": [
+     "Z2_A13_safety_net_hemp.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A14_bridge_deck": [
+     "Z2_A14_bridge_deck_beam.png",
+     "Z2_A14_bridge_deck_plank.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A15_landing_floor": [
+     "Z2_A15_landing_floor_beam.png",
+     "Z2_A15_landing_floor_plank.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A16_gallery_paving": [
+     "Z2_A16_gallery_paving_stone0.png",
+     "Z2_A16_gallery_paving_stone1.png",
+     "Z2_A16_gallery_paving_stone2.png",
+     "fdy_z1_wall.png",
+     "fdy_z1_wall_n.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A17_tower_frame_lower": [
+     "Z2_A17_tower_frame_lower_frame.png",
+     "Z2_A17_tower_frame_lower_plank.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A18_tower_frame_upper": [
+     "Z2_A18_tower_frame_upper_frame.png",
+     "Z2_A18_tower_frame_upper_plank.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A19_arcade_bay": [
+     "Z2_A19_arcade_bay_mortar.png",
+     "Z2_A19_arcade_bay_stone0.png",
+     "Z2_A19_arcade_bay_stone1.png",
+     "Z2_A19_arcade_bay_stone2.png",
+     "Z2_A19_arcade_bay_stone3.png",
+     "Z2_A19_arcade_bay_stone4.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A20_arcade_pier": [
+     "Z2_A20_arcade_pier_mortar.png",
+     "Z2_A20_arcade_pier_stone0.png",
+     "Z2_A20_arcade_pier_stone1.png",
+     "Z2_A20_arcade_pier_stone2.png",
+     "Z2_A20_arcade_pier_stone3.png",
+     "Z2_A20_arcade_pier_stone4.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z2/Z2_A21_gallery_north_end": [
+     "Z2_A21_gallery_north_end_mortar.png",
+     "Z2_A21_gallery_north_end_stone0.png",
+     "Z2_A21_gallery_north_end_stone1.png",
+     "Z2_A21_gallery_north_end_stone2.png",
+     "Z2_A21_gallery_north_end_stone3.png",
+     "Z2_A21_gallery_north_end_stone4.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z3/Z3_A01_royal_guard": [
+     "Z3_A01_royal_guard_trellis_BaseColor.png",
+     "Z3_A01_royal_guard_trellis_MetallicSmoothness.png",
+     "Z3_A01_royal_guard_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer": [
+     "Z3_A02_sabre_officer_trellis_BaseColor.png",
+     "Z3_A02_sabre_officer_trellis_MetallicSmoothness.png",
+     "Z3_A02_sabre_officer_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z3/Z3_A03_seated_officer": [
+     "Z3_A03_seated_officer_trellis_BaseColor.png",
+     "Z3_A03_seated_officer_trellis_MetallicSmoothness.png",
+     "Z3_A03_seated_officer_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z3/Z3_A04_band_drummer": [
+     "Z3_A04_band_drummer_trellis_BaseColor.png",
+     "Z3_A04_band_drummer_trellis_MetallicSmoothness.png",
+     "Z3_A04_band_drummer_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z3/Z3_A05_trumpeter": [
+     "Z3_A05_trumpeter_trellis_BaseColor.png",
+     "Z3_A05_trumpeter_trellis_MetallicSmoothness.png",
+     "Z3_A05_trumpeter_trellis_Normal.png"
+    ],
+    "Assets/Resources/FlagDrillYard/Models/Z3/Z3_A10_kings_pole_finial": [
+     "Z3_A10_kings_pole_finial_trellis_BaseColor.png",
+     "Z3_A10_kings_pole_finial_trellis_MetallicSmoothness.png",
+     "Z3_A10_kings_pole_finial_trellis_Normal.png"
+    ]
+   }
+  }
+ ]
+}
