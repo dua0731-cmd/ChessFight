@@ -96,19 +96,19 @@ namespace ChessFight.Network
 
         // ------------------------------------------------------------------ the beats (HUD and CSV), first match wins
 
-        // Between two chests the board (or the scepter) belongs to the chest before it. BeatLane, the whole of both lanes, is
+        // Between two chests the hat boxes (or the scepter) belong to the chest before it. BeatLane, the whole of both lanes, is
         // what the route's leg between them is called; no place in them is left to its box.
         public const int BeatDoorway = 0, BeatTerraces = 1, BeatFork = 2, BeatChest0 = 3, BeatLane = 9, BeatLanding = 10, BeatShears = 11, BeatTable = 12,
                          BeatRail0 = 13, BeatBoard = 14, BeatGate = 16;
         public static readonly string[] BeatLabel =
         {
-            "문간", "① 옷장 속으로", "갈림길", "왼쪽 ① 반지 상자", "왼쪽 ② 왕홀 상자", "왼쪽 ③ 왕관 상자", "오른쪽 ① 티아라 상자", "오른쪽 ② 귀걸이 상자",
+            "문간", "① 옷장 속으로", "갈림길", "왼쪽 ① 반지 상자", "왼쪽 ② 지팡이 상자", "왼쪽 ③ 왕관 상자", "오른쪽 ① 티아라 상자", "오른쪽 ② 귀걸이 상자",
             "오른쪽 ③ 큰 상자", "② 장신구 상자 길", "승강장", "③ 재단 가위", "재단대", "④ 예복 걸이 1", "⑤ 다림판", "⑥ 예복 걸이 2", "성문",
         };
         public static readonly double[] BeatX0, BeatX1, BeatY0, BeatY1, BeatZ0, BeatZ1;
         // What the signs at the fork call each lane.
         public static readonly string[] LaneLabel = { "왼쪽 — 박자 길", "오른쪽 — 부대끼는 길" },
-                                        LaneHint = { "반지 · 왕홀 · 왕관", "티아라 · 귀걸이 · 큰 상자" };
+                                        LaneHint = { "반지 · 지팡이 · 왕관", "티아라 · 귀걸이 · 큰 상자" };
 
         static double[] Beats(System.Func<int, double> edge)
         {

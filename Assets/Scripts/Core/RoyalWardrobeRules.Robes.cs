@@ -20,7 +20,7 @@ namespace ChessFight.Network
         // reaches in under the robes: the lower floor's to TongueLow from the rail's middle - as far as the robes' inner
         // faces, so a robe is boarded from in front - and the upper floor's to TongueHigh, so whoever rode behind a robe
         // comes down on it as well.
-        public const double LandZ0 = 60.5, LandZ1 = 65.5, LandHalf = 11, RestHalf = 8, RailClimb = 4.8, TongueHalf = 3, TongueLow = 5.4, TongueHigh = 4;
+        public const double LandZ0 = 81.0, LandZ1 = LandZ0 + 5, LandHalf = 11, RestHalf = 8, RailClimb = 4.8, TongueHalf = 3, TongueLow = 5.4, TongueHigh = 4;
         public const int RailCount = 2;
         // A rail's middle lies RailReach from the edges of the floors either side of it.
         public const double RailRadius = 6, RailReach = 7.4, LastRestDeep = 6.6;

@@ -629,6 +629,7 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 예복에 매달린 폰에게 향수의 김(트리거)이 닿아도 아무 일이 없었다. 바닥에 선 폰은 맞았다.
 - **원인:** 벽 타기(`RagdollPawn.UpdateClimb`) 동안 폰의 모든 몸은 키네마틱이다(`ApplyClimbPose`). `YardKit.Movable`은 키네마틱 골반을 "네트워크로 움직이는 꼭두각시"로 보고 거른다. 그래서 `OnTriggerStay` + `Movable`로 맞히는 장치(반지 · 왕관 · 티아라의 `WardrobeTouch` 같은 것)는 매달린 사람을 못 본다.
 - **규칙:** 매달린 사람도 맞혀야 하는 장치는 `WardrobeDoors`(옷장 사다리)와 `WardrobeSpray`처럼 **권한 쪽에서(`ObstacleClock.Authority`) 제 상자를 `Physics.OverlapBoxNonAlloc`로 보고, 닿은 콜라이더의 `GetComponentInParent<ICharacterDriver>()`** 로 사람을 찾는다(사람마다 한 번). 맞힐 때는 `ApplyHit(..., true)`로 손을 놓게 한다. 같은 장치를 Play 검사(P11)에서 **매달린 대역**으로도 한 번 시험한다.
+- **다시 (R1101, 12-15, 지팡이 상자):** 벽을 타는 사람을 쓸어야 하는 지팡이를 처음에 `WardrobeTouch`(반지와 같은 `OnTriggerStay`)로 지어 같은 함정에 빠졌다 — P11의 매달린 대역이 '맞은 것 0'. `WardrobeTouch`에 `overlap`을 더해 권한 쪽에서 제 트리거 상자를 `OverlapBoxNonAlloc`로 본다(`Configure(..., overlap: true)`). 키네마틱인 사람에게는 속도를 넣지 않는다(치기만 — 손을 놓게).
 
 ## 138. 벽을 타기 시작하는 폰은 한 걸음에 오르기 자세로 옮겨지는, 질량이 끝없는 몸이다 — 옆에 선 폰을 차고, 그 폰을 잡은 폰을 날린다; 튕김은 짐작하기 전에 무엇에 부딪혔는지부터 적는다 (R1063, 12-14, 옷방의 올라타는 곳)
 - **증상:** 재단대에서 예복 걸이 1에 올라타는 곳(아래 혀)에서 봇이 22 ~ 70 m/s로 튕겼다(재단대부터 네 판에 4 ~ 6번). 예복 자락과 혀 사이에 낀다고 짐작해 자락을 0.25 → 0.04 m로 낮췄지만 튕김은 남았다.

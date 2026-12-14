@@ -267,12 +267,19 @@ namespace ChessFight.PawnRush.Editor
             for (int i = 0; i < R.RingCount; i++)
                 Check(content.Find(N.Ring(i)) != null && content.Find(N.Ring(i)).GetComponent<WardrobeMover>() != null && content.Find(N.Ring(i)).GetComponent<WardrobeTouch>() != null,
                       "E2 " + N.Ring(i) + " is not a mover that drives people off");
-            Check(content.Find(N.Scepter) != null && content.Find(N.Crown) != null, "E2 no scepter or no crown");
+            for (int lane = 0; lane < R.Lanes; lane++)
+            {
+                Check(content.Find(N.Scepter(lane)) != null && content.Find(N.Scepter(lane)).GetComponent<WardrobeMover>() != null, "E2 no " + N.Scepter(lane));
+                for (int k = 0; k < R.PadCount; k++) Check(content.Find(N.Pad(lane, k)) != null, "E2 no " + N.Pad(lane, k));
+            }
+            Check(content.Find(N.Crown) != null, "E2 no crown");
+            Check(content.Find(N.Staff) != null && content.Find(N.Staff).GetComponent<WardrobeMover>() != null && content.Find(N.Staff).GetComponent<WardrobeTouch>() != null,
+                  "E2 " + N.Staff + " is not a mover that drives people off");
             Movers("RW tiara ", R.TiaraCount, "tiaras");
             Movers("RW earring chain ", R.EarringCount, "earring chains");
             for (int i = 0; i < R.EarringCount; i++)
                 Check(content.Find(N.Earring(i)) != null && content.Find(N.Earring(i)).GetComponentInChildren<YardImpact>(true) != null, "E2 no " + N.Earring(i) + " with its shell");
-            Check(Count<WardrobeTouch>() == R.RingCount + 1 + R.TiaraCount, "E2 " + Count<WardrobeTouch>() + " parts that drive people off, " + (R.RingCount + 1 + R.TiaraCount) + " wanted");
+            Check(Count<WardrobeTouch>() == R.RingCount + 2 + R.TiaraCount, "E2 " + Count<WardrobeTouch>() + " parts that drive people off, " + (R.RingCount + 2 + R.TiaraCount) + " wanted");
             var trunk = content.GetComponentInChildren<WardrobeTrunk>(true);
             Check(Count<WardrobeTrunk>() == 1 && trunk != null && content.Find(N.TrunkLid) != null && content.Find(N.TrunkShell) != null, "E2 " + Count<WardrobeTrunk>() + " big trunks, 1 wanted, with its lid and shell");
             foreach (string door in new[] { N.TrunkDoorS, N.TrunkDoorN })
@@ -307,21 +314,22 @@ namespace ChessFight.PawnRush.Editor
                   "E2 " + Count<Collider>(N.BladeBody) + " blades, " + Count<Collider>(N.ShankBody) + " shanks and " + Count<Collider>(N.LoopBody) + " loop parts (" + 2 * R.ShearCount + ", " +
                   2 * R.ShearCount + " and " + 2 * R.ShearCount * R.LoopSegments + " wanted)");
             // Rings, the scepter, the crown, tiaras, the earrings' arms, drops and chains, the trunk's shell and lid, the shears' arms, hangers and robes, racks.
-            int movers = R.RingCount + 2 + R.TiaraCount + 1 + 2 * R.EarringCount + 2 + 2 * R.ShearCount + 2 * robes + racks + R.IronCount + pressed;
+            int movers = R.RingCount + R.Lanes + 2 + R.TiaraCount + 1 + 2 * R.EarringCount + 2 + 2 * R.ShearCount + 2 * robes + racks + R.IronCount + pressed;
             Check(Count<WardrobeMover>() == movers, "E2 " + Count<WardrobeMover>() + " movers in all, " + movers + " wanted");
             int shells = R.EarringCount + racks + R.IronCount;
             Check(Count<YardImpact>() == shells, "E2 " + Count<YardImpact>() + " hit shells, " + shells + " wanted (an earring, a rack, an iron each)");
-            int lamps = wardrobes + 2 * R.RingCount + 4 + 2 + 1 + 4 + 3 * R.ShearCount + 1 + R.IronCount + 2 * R.RailCount;
-            Check(Count<VaultCue>() == lamps, "E2 " + Count<VaultCue>() + " cue lamps, " + lamps + " wanted (the wardrobes, two a ring, the scepter's four, the crown's two, the earrings', the trunk's four, three a pair of shears, the gate, an iron's each, a scent bottle's each)");
+            int lamps = wardrobes + 2 * R.RingCount + 4 * R.Lanes + 2 + 1 + 4 + 3 * R.ShearCount + 1 + R.IronCount + 2 * R.RailCount;
+            Check(Count<VaultCue>() == lamps, "E2 " + Count<VaultCue>() + " cue lamps, " + lamps + " wanted (the wardrobes, two a ring, each scepter's four, the crown's two, the earrings', the trunk's four, three a pair of shears, the gate, an iron's each, a scent bottle's each)");
             Check(Count<CourseCheckpoint>() == R.CheckpointX.Length, "E2 " + Count<CourseCheckpoint>() + " checkpoints, " + R.CheckpointX.Length + " wanted");
-            int volumes = 3 + R.RailCount + R.RingCount;
+            int volumes = 4 + R.RailCount + R.RingCount;
             Check(Count<KillVolume>() == volumes && Count<ProgressPath>() == 1 && Count<WardrobeRound>() == 1, "E2 kill volumes " + Count<KillVolume>() + " (" + volumes + "), progress paths " +
                   Count<ProgressPath>() + " (1), rounds " + Count<WardrobeRound>() + " (1)");
             var names = new List<string> { N.Doorway, N.Gallery(0), N.Gallery(1), N.Gallery(2), N.Fork, N.HallFloor, N.ChamberFloor, N.Gate, N.Doors, N.Trunk, N.Landing, N.IronNose, "Start" };
             for (int rail = 0; rail < R.RailCount; rail++)
                 foreach (int side in new[] { R.SideWest, R.SideEast }) names.Add(N.Perfume(rail, side));
             for (int i = 0; i < R.ShearCount; i++) names.Add(N.Boss(i));
-            for (int lane = 0; lane < R.Lanes; lane++) names.Add(N.Board(lane, 0));
+            for (int lane = 0; lane < R.Lanes; lane++) names.Add(N.Board(lane));
+            names.Add(N.StaffTray);
             for (int floor = 0; floor <= R.RailCount; floor++)
             {
                 names.Add(N.Rest(floor));
@@ -333,13 +341,13 @@ namespace ChessFight.PawnRush.Editor
             Check(path != null && path.Count == R.RouteX.Length, "E2 the progress path has " + (path != null ? path.Count : 0) + " points, the Rules " + R.RouteX.Length);
             if (failures.Count == before)
                 Pass("E2 " + wardrobes + " wardrobes (" + string.Join(", ", R.WardrobeCount) + " a storey: ladder, roof door, pile) and " + racks + " racks; two lanes of " + R.ChestsPerLane +
-                     " chests: " + R.RingCount + " rings, the scepter, the crown; " + R.TiaraCount + " tiaras, " + R.EarringCount + " earrings, the big trunk; " + R.ShearCount + " pairs of shears; " + R.RailCount + " rails of " +
+                     " chests, " + R.PadCount + " hat boxes and a scepter each: " + R.RingCount + " rings, the staff, the crown; " + R.TiaraCount + " tiaras, " + R.EarringCount + " earrings, the big trunk; " + R.ShearCount + " pairs of shears; " + R.RailCount + " rails of " +
                      R.RobeCount + " hangers and robes with " + 2 * R.RailCount + " scent bottles; the ironing board's " + R.RidgeRows * R.RidgeCols + " wrinkles (" + pressed + " pressed) and " + R.IronCount + " irons; " + Count<YardImpact>() + " hit shells, " + Count<VaultCue>() + " cue lamps, " + volumes + " kill volumes, " + R.CheckpointX.Length +
                      " checkpoints and every named floor are there");
         }
 
-        // Every solid is "RW ..." and unclimbable, but the robes and the wardrobes' ladders: "Climb ..." solids that nothing
-        // on them or above them makes unclimbable or hold-only.
+        // Every solid is "RW ..." and unclimbable, but the robes, the wardrobes' ladders and the staff chest's walls (R1101):
+        // "Climb ..." solids that nothing on them or above them makes unclimbable or hold-only.
         static void E3NoClimb()
         {
             int solids = 0, climbs = 0, bad = 0;
@@ -361,8 +369,8 @@ namespace ChessFight.PawnRush.Editor
                 bad++;
                 if (first.Length == 0) first = "'" + c.name + "' (" + (named ? "no NoClimbSurface" : "not named RW ...") + ")";
             }
-            Check(bad == 0, "E3 " + bad + " of " + solids + " solids are neither unclimbable 'RW ...' parts nor 'Climb ...' robes or ladders, the first: " + first);
-            if (bad == 0) Pass("E3 " + (solids - climbs) + " solids are named 'RW ...' and carry NoClimbSurface; the " + climbs + " 'Climb ...' robes and ladders can be climbed");
+            Check(bad == 0, "E3 " + bad + " of " + solids + " solids are neither unclimbable 'RW ...' parts nor 'Climb ...' robes, ladders or walls, the first: " + first);
+            if (bad == 0) Pass("E3 " + (solids - climbs) + " solids are named 'RW ...' and carry NoClimbSurface; the " + climbs + " 'Climb ...' robes, ladders and staff chest walls can be climbed");
         }
 
         // No Obstacle is nested in another, each mover has a kinematic-to-be body and at most one hit shell.
@@ -427,18 +435,38 @@ namespace ChessFight.PawnRush.Editor
                     for (int c = 0; c < R.ChestsPerLane; c++)
                         if (z > R.ChestZ0[lane][c] && z < R.ChestZ1[lane][c]) chest = c;
                     // Over the drop on the scepter, and where its ends lie: E7.
-                    if (lane == R.LaneWest && z > R.ScepterFloorZ1 - .1 && z < R.OrbFloorZ0 + .1) continue;
-                    foreach (float across in chest >= 0 ? new[] { -2.9f, -1.8f, 0f, 1.8f, 2.9f } : new[] { -1.3f, 0f, 1.3f })
+                    if (z > R.ScepterFloorZ1(lane) - .1 && z < R.OrbFloorZ0(lane) + .1) continue;
+                    bool hats = z > R.ChestZ1[lane][0] && z < R.ChestZ0[lane][1], staff = lane == R.LaneWest && chest == 1;
+                    foreach (float across in chest >= 0 ? new[] { -2.9f, -1.8f, 0f, 1.8f, 2.9f } : new[] { -1.3f, -.5f, 0f, .5f, 1.3f })
                     {
                         float x = mid + across, found = Down(new Vector3(x, y + .2f, z));
-                        bool slot = false;
+                        // What the floor is there: the chests' level, a hole, or the staff chest's tray lower down.
+                        float want = y;
+                        bool hole = false;
                         if (lane == R.LaneWest && chest == 0)
                             for (int i = 0; i < R.RingCount; i++)
-                                if (Math.Abs(z - R.RingZ[i]) < R.RingSlot && Math.Abs(x - R.RingX(i)) < R.RingDoor) slot = true;
+                                if (Math.Abs(z - R.RingZ[i]) < R.RingSlot && Math.Abs(x - R.RingX(i)) < R.RingDoor) hole = true;
+                        if (hats)
+                        {
+                            // Not the chests' very edges.
+                            if (z < R.ChestZ1[lane][0] + .05 || z > R.ChestZ0[lane][1] - .05) continue;
+                            // On a hat box's lid, or past it; the rim of the lid is neither.
+                            double near = 99;
+                            for (int k = 0; k < R.PadCount; k++) near = Math.Min(near, Math.Sqrt(across * across + Math.Pow(z - R.PadZ(lane, k), 2)));
+                            if (Math.Abs(near - R.PadRadius) < .08) continue;
+                            hole = near > R.PadRadius;
+                        }
+                        if (staff && z < R.TrayZ1 - .05) want = F(R.ChestY - R.TraySink);
+                        else if (staff && z < R.PitZ1 + .05)
+                        {
+                            if (z < R.TrayZ1 + .05 || z > R.PitZ1 - .05) continue;
+                            hole = true;
+                        }
                         rays++;
-                        if (slot ? found < y - 2f : Mathf.Abs(found - y) < .011f) continue;
+                        // A hole: nothing near (the staff's spindle stands in the pit, its top under the floors).
+                        if (hole ? float.IsNaN(found) || found < y - .3f : Mathf.Abs(found - want) < .011f) continue;
                         bad++;
-                        if (first.Length == 0) first = "at " + Fmt(new Vector3(x, y, z)) + " the floor is " + D(found) + (slot ? " (an open slot wanted)" : "");
+                        if (first.Length == 0) first = "at " + Fmt(new Vector3(x, y, z)) + " the floor is " + D(found) + (hole ? " (open wanted)" : " (" + D(want) + " wanted)");
                     }
                 }
             }
@@ -461,28 +489,94 @@ namespace ChessFight.PawnRush.Editor
             Check(open == 0, "E6 " + open + " of " + points + " points of the gates' fences are open, the first: " + first);
             if (failures.Count == before)
                 Pass("E6 nothing joins the two lanes: the drop between them is " + D(drop) + " m (the longest leap " + D(F(R.LongestLeap)) + "); " + rays +
-                     " rays find their floors level with the fork and the rings' slots open; the " + R.RingCount + " gates are shut but for their openings (" + points + " points)");
+                     " rays find their floors level with the fork, the hat boxes' lids round, the staff chest's tray and pit and the rings' slots open as the Rules say; the " + R.RingCount + " gates are shut but for their openings (" + points + " points)");
         }
 
-        // The scepter's way: a step up onto it and the orb at its other end, no hole between that a pawn could drop into; and
-        // the big trunk's dividers, each open on its own side, DividerGap wide, and its two doorways open.
+        // The scepters' ways: a step up onto each and the orb at its other end, no hole between that a pawn could drop into; the
+        // staff chest (R1101): its tray and its ledge, the pit between them longer than a leap up onto the ledge, its long walls
+        // climbed inside only and ridged on top, the staff's heads as the Rules say; and the big trunk's dividers, each open
+        // on its own side, DividerGap wide, and its two doorways open.
         static void E7ScepterAndTrunk()
         {
             int before = failures.Count;
-            float mid = F(R.LaneMid(R.LaneWest)), y = F(R.ChestY), hole = 0f, worst = 0f, high = 0f, low = 99f;
-            for (float z = F(R.ScepterFloorZ1) - 1f; z < F(R.OrbFloorZ0) + 1f; z += .02f)
+            float y = F(R.ChestY), hole = 0f, worst = 0f, high = 0f, low = 99f, lowMost = 0f;
+            for (int lane = 0; lane < R.Lanes; lane++)
             {
-                float found = Down(new Vector3(mid, y + 1.5f, z));
-                bool gone = float.IsNaN(found) || found < y - .3f;
-                hole = gone ? hole + .02f : 0f;
-                worst = Mathf.Max(worst, hole);
-                if (gone) continue;
-                high = Mathf.Max(high, found - y);
-                if (z > R.ScepterZ0 + .1 && z < R.OrbZ - R.OrbRadius) low = Mathf.Min(low, found - y);
+                float mid = F(R.LaneMid(lane));
+                low = 99f;
+                for (float z = F(R.ScepterFloorZ1(lane)) - 1f; z < F(R.OrbFloorZ0(lane)) + 1f; z += .02f)
+                {
+                    float found = Down(new Vector3(mid, y + 1.5f, z));
+                    bool gone = float.IsNaN(found) || found < y - .3f;
+                    hole = gone ? hole + .02f : 0f;
+                    worst = Mathf.Max(worst, hole);
+                    if (gone) continue;
+                    high = Mathf.Max(high, found - y);
+                    if (z > R.ScepterZ0(lane) + .1 && z < R.OrbZ(lane) - R.OrbRadius) low = Mathf.Min(low, found - y);
+                }
+                Check(Mathf.Abs(low - F(R.ScepterLip)) < .03f, "E7 the " + N.Scepter(lane) + "'s top is " + D(low) + " m over the floors, " + R.ScepterLip + " wanted");
+                lowMost = Mathf.Max(lowMost, low);
             }
-            Check(worst < .3f, "E7 the way onto the scepter and off it has a hole " + D(worst) + " m long");
-            Check(Mathf.Abs(low - F(R.ScepterLip)) < .03f, "E7 the scepter's top is " + D(low) + " m over the floors, " + R.ScepterLip + " wanted");
-            Check(high < .55f, "E7 the orb stands " + D(high) + " m over the floors: more than a hop");
+            Check(worst < .3f, "E7 the way onto a scepter and off it has a hole " + D(worst) + " m long");
+            Check(high < .55f, "E7 an orb stands " + D(high) + " m over the floors: more than a hop");
+
+            // The staff chest: the tray, the pit, the ledge along its middle.
+            float sm = F(R.LaneMid(R.LaneWest)), tray = y - F(R.TraySink), trayEnd = float.NaN, ledge = float.NaN;
+            for (float z = F(R.ChestZ0[R.LaneWest][1]) + .6f; z < F(R.ScepterFloorZ1(R.LaneWest)); z += .02f)
+            {
+                float found = Down(new Vector3(sm + 1f, y + 1f, z));
+                if (float.IsNaN(trayEnd) && !(Mathf.Abs(found - tray) < .011f)) trayEnd = z;
+                if (!float.IsNaN(trayEnd) && float.IsNaN(ledge) && Mathf.Abs(found - y) < .011f) ledge = z;
+            }
+            float pit = ledge - trayEnd, leap = F(R.TrayLeap);
+            Check(Mathf.Abs(trayEnd - F(R.TrayZ1)) < .05f && Mathf.Abs(ledge - F(R.PitZ1)) < .05f && pit > leap + .4f,
+                  "E7 the staff chest's tray ends at " + D(trayEnd) + " (" + D(F(R.TrayZ1)) + "), its ledge begins at " + D(ledge) + " (" + D(F(R.PitZ1)) + "): a pit of " + D(pit) + " m, the longest leap up onto the ledge " + D(leap));
+            // Its long walls, from inside and from outside, at the heights a climber is at; and their tops.
+            int faces = 0, wrong = 0;
+            string bad = "";
+            foreach (int side in new[] { R.SideWest, R.SideEast })
+                for (float z = F(R.TrayZ1) - 1.2f; z <= F(R.PitZ1) + 1.2f; z += .4f)
+                    foreach (float h in new[] { -1.4f, -.8f, 0f, .6f, 1.1f })
+                        foreach (bool outside in new[] { false, true })
+                        {
+                            float from = sm + side * (outside ? F(R.ChestHalf) + .5f : F(R.ChestIn) - .5f);
+                            var dir = frame.TransformDirection(new Vector3(outside ? -side : side, 0f, 0f));
+                            faces++;
+                            bool climbed = Physics.Raycast(W(new Vector3(from, y + h, z)), dir, out var hit, 1f, ~0, QueryTriggerInteraction.Ignore) &&
+                                           hit.collider.name.StartsWith("Climb ", StringComparison.Ordinal) && hit.collider.GetComponent<NoClimbSurface>() == null;
+                            if (climbed != !outside)
+                            {
+                                wrong++;
+                                if (bad.Length == 0) bad = (outside ? "outside" : "inside") + " the " + (side < 0 ? "west" : "east") + " wall at " + Fmt(new Vector3(from, y + h, z)) + (climbed ? " is climbed" : " is not climbed");
+                            }
+                        }
+            int ridges = 0, flat = 0;
+            foreach (int side in new[] { R.SideWest, R.SideEast })
+                for (float z = F(R.ChestZ0[R.LaneWest][1]) + .1f; z < F(R.ChestZ1[R.LaneWest][1]); z += .5f)
+                    foreach (float u in new[] { .05f, .2f, .35f })
+                    {
+                        ridges++;
+                        if (Physics.Raycast(W(new Vector3(sm + side * (F(R.ChestIn) + u), y + 3f, z)), frame.TransformDirection(Vector3.down), out var top, 3f, ~0, QueryTriggerInteraction.Ignore) &&
+                            Vector3.Dot(top.normal, frame.up) < .6f) continue;
+                        flat++;
+                    }
+            Check(wrong == 0, "E7 " + wrong + " of " + faces + " rays at the staff chest's long walls find them otherwise climbed than inside only, the first: " + bad);
+            Check(flat == 0, "E7 " + flat + " of " + ridges + " rays down on the staff chest's walls find a top one stands on");
+            // The staff's heads, as it stands at clock 0 (its north head the orb's).
+            var staff = content.Find(N.Staff);
+            int heads = 0;
+            if (staff != null)
+                foreach (var zone in staff.GetComponentsInChildren<BoxCollider>(true))
+                {
+                    if (!zone.isTrigger || !zone.name.EndsWith(" head", StringComparison.Ordinal)) continue;
+                    heads++;
+                    Vector3 lo = L(zone.bounds.min), hi = L(zone.bounds.max);
+                    float reach = Mathf.Max(Mathf.Abs(lo.z - F(R.StaffZ)), Mathf.Abs(hi.z - F(R.StaffZ))), inner = Mathf.Min(Mathf.Abs(lo.z - F(R.StaffZ)), Mathf.Abs(hi.z - F(R.StaffZ)));
+                    Check(Mathf.Abs(reach - F(R.StaffReach)) < .02f && Mathf.Abs(inner - F(R.StaffReach - R.StaffHead)) < .02f && Mathf.Abs(hi.x - lo.x - F(R.StaffWide)) < .02f &&
+                          Mathf.Abs(lo.y - F(R.ChestY - R.StaffLow)) < .02f && Mathf.Abs(hi.y - F(R.ChestY + R.StaffHigh)) < .02f,
+                          "E7 a staff head reaches " + D(inner) + " to " + D(reach) + " from its middle, " + D(lo.y) + " to " + D(hi.y) + " up: not as the Rules say");
+                }
+            Check(heads == 2, "E7 the staff has " + heads + " heads, 2 wanted");
 
             float tm = F(R.LaneMid(R.LaneEast)), inside = F(R.ChestIn);
             for (int d = 0; d < R.DividerZ.Length; d++)
@@ -505,8 +599,9 @@ namespace ChessFight.PawnRush.Editor
                 Check(!SolidAt(tm, y + .4f, z) && !SolidAt(tm - 1.3f, y + .4f, z) && !SolidAt(tm + 1.3f, y + .4f, z) && SolidAt(tm + 2.2f, y + 1.9f, z) && SolidAt(tm - 2.2f, y + 1.9f, z),
                       "E7 the trunk's doorway at z " + D(z) + " is not as the Rules say");
             if (failures.Count == before)
-                Pass("E7 the scepter lies " + D(low) + " m over the floors at its ends, its orb no more than " + D(high) + " m, no hole over " + D(worst) +
-                     " m at its ends; the trunk's " + R.DividerZ.Length + " dividers are open " + R.DividerGap + " m by turns on either side");
+                Pass("E7 both scepters lie " + D(lowMost) + " m over the floors at their ends, their orbs no more than " + D(high) + " m, no hole over " + D(worst) +
+                     " m at their ends; the staff chest's pit is " + D(pit) + " m (the longest leap up onto its ledge " + D(leap) + "), its long walls climbed inside only (" + faces +
+                     " rays) and ridged on top (" + ridges + "), the staff's two heads as the Rules say; the trunk's " + R.DividerZ.Length + " dividers are open " + R.DividerGap + " m by turns on either side");
         }
 
         // The robes' way round each rail: nothing stands in it or in that of whoever rides a shelf, and the hems pass HemOver
@@ -1392,10 +1487,12 @@ namespace ChessFight.PawnRush.Editor
                 read++;
             }
             float y = F(R.ChestY), w = F(R.LaneMid(R.LaneWest)), e = F(R.LaneMid(R.LaneEast));
-            // P3: the rings, the scepter, the crown.
+            // P3: the rings, the staff, the scepters, the crown.
             for (int i = 0; i < R.RingCount; i++)
                 At("P3", N.Ring(i), new Vector3(F(R.RingX(i)), y + F(R.RingRise), F(R.RingZ[i])), Quaternion.Euler(F(R.RingFace(i, t, PlaySeed)), 0f, 0f));
-            At("P3", N.Scepter, new Vector3(w, F(R.ScepterY), F(R.ScepterZ0 + R.ScepterZ1) * .5f), Quaternion.Euler(0f, 0f, F(R.ScepterRoll(t))));
+            for (int lane = 0; lane < R.Lanes; lane++)
+                At("P3", N.Scepter(lane), new Vector3(F(R.LaneMid(lane)), F(R.ScepterY), F(R.ScepterZ0(lane) + R.ScepterZ1(lane)) * .5f), Quaternion.Euler(0f, 0f, F(R.ScepterRoll(lane, t))));
+            At("P3", N.Staff, new Vector3(w, F(R.StaffY), F(R.StaffZ)), Quaternion.Euler(0f, F(R.StaffAngle(t)), 0f));
             At("P3", N.Crown, new Vector3(w, y + F(R.CrownHeight(t)), F(R.CrownZ)));
             // P4: the tiaras, the earrings.
             for (int i = 0; i < R.TiaraCount; i++) At("P4", N.Tiara(i), new Vector3(e + F(R.TiaraX(i, t)), y, F(R.TiaraZ[i])));
@@ -1483,7 +1580,8 @@ namespace ChessFight.PawnRush.Editor
                 }
             if (failures.Count == before)
                 Pass("P3-P8, P13 " + read + " movers stand where the Rules say at " + Clock(t) + " (" + what + "): ring 1 leans " + R.RingLean(0, t, PlaySeed).ToString("0", CultureInfo.InvariantCulture) +
-                     " degrees, the scepter has rolled " + R.ScepterRoll(t).ToString("0", CultureInfo.InvariantCulture) + ", the crown hangs " + D(F(R.CrownHeight(t))) + " m up, the trunk is " +
+                     " degrees, the staff points " + R.StaffAngle(t).ToString("0", CultureInfo.InvariantCulture) + ", the scepters have rolled " + R.ScepterRoll(R.LaneWest, t).ToString("0", CultureInfo.InvariantCulture) + " and " +
+                     R.ScepterRoll(R.LaneEast, t).ToString("0", CultureInfo.InvariantCulture) + ", the crown hangs " + D(F(R.CrownHeight(t))) + " m up, the trunk is " +
                      (R.TrunkShutAt(t) ? "shut" : "not shut") + ", the shears stand " + R.ShearAngle(0, t).ToString("0", CultureInfo.InvariantCulture) + " and " +
                      R.ShearAngle(1, t).ToString("0", CultureInfo.InvariantCulture) + " degrees open, their points " + D(F(R.TipDistanceAt(t))) + " m apart; " + away + " robes put away; " + flat + " wrinkles pressed flat");
         }
@@ -1823,6 +1921,32 @@ namespace ChessFight.PawnRush.Editor
                         float off = InFrame(hit.Push).z * toward;
                         return Mathf.Abs(off - F(R.CrownPush)) > .1f ? "driven " + (toward < 0 ? "out" : "in") + " at " + D(off) + " m/s, " + R.CrownPush + " wanted" : null;
                     },
+                });
+            }
+
+            // The queen's staff (R1101): a head coming along the west wall at whoever climbs it by the middle drops them off the
+            // wall, along its sweep; whoever hangs over the tray is never reached, a whole turn long.
+            {
+                float wall = F(R.LaneMid(R.LaneWest) - R.ChestIn + R.ClimbHug);
+                double comes = Next(basis, .01, R.StaffPeriod, t => !R.StaffSweeps(R.SideWest, R.StaffZ, t) && R.StaffSweeps(R.SideWest, R.StaffZ, t + .4));
+                trials.Add(new Trial
+                {
+                    Name = "the staff's head on a pawn climbing the west wall by its middle", From = comes, Seconds = 1.2f,
+                    Begin = () => Stand(new Vector3(wall, y - .3f, F(R.StaffZ)), true),
+                    Judge = probe =>
+                    {
+                        if (!HitBy(N.Staff, out var hit)) return "the staff did not touch it (hits " + probe.Hits + ")";
+                        if (!probe.FirstDrop) return "it was not made to let go of the wall";
+                        float along = InFrame(hit.Push).z;
+                        if (Mathf.Abs(along - F(R.StaffPush)) > .15f) return "driven along its sweep at " + D(along) + " m/s, " + R.StaffPush + " wanted";
+                        return Mathf.Abs(hit.Down - F(R.StaffDown)) > .05f ? "down " + D(hit.Down) + " s, " + R.StaffDown + " wanted" : null;
+                    },
+                });
+                trials.Add(new Trial
+                {
+                    Name = "a pawn climbing the west wall over the tray, a whole turn of the staff", From = basis, Seconds = F(R.StaffPeriod) + .5f, WholeTime = true,
+                    Begin = () => Stand(new Vector3(wall, y - .6f, F(R.TrayZ1) - .3f), true),
+                    Judge = probe => HitBy(N.Staff, out _) ? "the staff reached it" : null,
                 });
             }
 

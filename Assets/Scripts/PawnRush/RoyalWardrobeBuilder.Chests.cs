@@ -9,9 +9,11 @@ namespace ChessFight.PawnRush
 {
     // The royal wardrobe's course 2, the two lanes of jewelry chests (R1057, the user's plan of 12-11; the sizes and the
     // timing are RoyalWardrobeRules.Chests.cs). From the fork a board leads onto either lane's first chest; each lane is
-    // three open chests on stone pedestals, long side along the way, their barrel lids thrown open toward the hall's walls:
-    //   west   Rings (zigzag through four gates, a ring that turns over in each), ScepterChest (and the scepter it lies in,
-    //          the way to the third chest), CrownChest
+    // three open chests on stone pedestals, long side along the way, their barrel lids thrown open toward the hall's walls,
+    // with hat boxes to jump from the first to the second (HatBoxes) and a rolling scepter from the second to the third
+    // (Scepter) - R1101, the user's of 12-15:
+    //   west   Rings (zigzag through four gates, a ring that turns over in each), StaffChest (no floor: along its walls past
+    //          the turning staff), CrownChest
     //   east   Tiaras, Earrings, Trunk
     //
     // A chest (Carcass) is its pedestal, its two long walls and its lid; its floor, with whatever it has to leave open, and
@@ -21,15 +23,20 @@ namespace ChessFight.PawnRush
     {
         public static partial class Names
         {
-            public const string Scepter = "RW scepter", ScepterShaft = "RW scepter shaft", ScepterOrb = "RW scepter orb", Crown = "RW crown",
+            public const string ScepterShaft = "RW scepter shaft", ScepterOrb = "RW scepter orb", Crown = "RW crown",
+                                Staff = "RW staff", StaffTouch = "RW staff touch", StaffSpindle = "RW staff spindle", StaffWall = "Climb staff wall",
+                                StaffTray = "RW staff tray", StaffLedge = "RW staff ledge", StaffPit = "RW kill volume (staff pit)", WallRidge = "RW wall ridge",
                                 CrownBand = "RW crown band", EarringPole = "RW earring pole", EarringBall = "RW earring ball", TiaraBody = "RW tiara body",
                                 Trunk = "RW trunk", TrunkShell = "RW trunk shell", TrunkLid = "RW trunk lid", TrunkDoorS = "RW trunk door S",
                                 TrunkDoorN = "RW trunk door N", TrunkRoom = "RW trunk room";
 
             public static string Lane(int lane) => lane == R.LaneWest ? "W" : "E";
             public static string Chest(int lane, int chest) => "RW chest " + Lane(lane) + (chest + 1);
-            // The board from the chest before onto `chest` (0: from the gallery onto the first).
-            public static string Board(int lane, int chest) => "RW lane board " + Lane(lane) + (chest + 1);
+            // The board from the gallery onto a lane's first chest.
+            public static string Board(int lane) => "RW lane board " + Lane(lane);
+            // A lane's hat box `pad` (0 the first after its first chest), and its scepter.
+            public static string Pad(int lane, int pad) => "RW hat box " + Lane(lane) + (pad + 1);
+            public static string Scepter(int lane) => "RW scepter " + Lane(lane);
             // A ring's WardrobeMover root; the fence beside its opening (the solid one cannot see).
             public static string Ring(int i) => "RW ring " + (i + 1);
             public static string RingWall(int i) => "RW ring wall " + (i + 1);
@@ -45,27 +52,18 @@ namespace ChessFight.PawnRush
 
         static void Chests(CourseBuilder b, WardrobeRound round)
         {
-            float y = F(R.ChestY), inside = F(R.ChestIn), plank = F(R.LaneBoard) * .5f;
+            float y = F(R.ChestY), inside = F(R.ChestIn);
             for (int lane = 0; lane < R.Lanes; lane++)
             {
                 float mid = F(R.LaneMid(lane));
                 // From the gallery onto the first chest, as wide as the chest is inside.
-                FloorNC(b, Names.Board(lane, 0), mid - inside, mid + inside, y - SlabDeep, y, F(R.TopZ1), F(R.ForkZ1));
-                for (int chest = 0; chest < R.ChestsPerLane; chest++)
-                {
-                    Carcass(b, lane, chest);
-                    // From the chest before, but where the scepter is the way.
-                    if (chest == 0 || (lane == R.LaneWest && chest == 2)) continue;
-                    float z0 = F(R.ChestZ1[lane][chest - 1]), z1 = F(R.ChestZ0[lane][chest]);
-                    FloorNC(b, Names.Board(lane, chest), mid - plank, mid + plank, y - BoardThick, y, z0, z1);
-                    // A string of pearls along either edge (pictures, under the board's top).
-                    for (float z = z0 + .2f; z < z1; z += .4f)
-                        foreach (int s in Sides)
-                            YardKit.Ball(b.parent, "RW board pearl", V(mid + s * (plank + .12f), y - .16f, z), .32f, Grey, Solid.None);
-                }
+                FloorNC(b, Names.Board(lane), mid - inside, mid + inside, y - SlabDeep, y, F(R.TopZ1), F(R.ForkZ1));
+                for (int chest = 0; chest < R.ChestsPerLane; chest++) Carcass(b, lane, chest);
+                HatBoxes(b, lane);
+                Scepter(b, lane);
             }
             Rings(b, round);
-            ScepterChest(b);
+            StaffChest(b);
             CrownChest(b);
             Tiaras(b);
             Earrings(b);
@@ -77,6 +75,7 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ a chest
 
         static bool IsTrunk(int lane, int chest) => lane == R.LaneEast && chest == 2;
+        static bool IsStaffChest(int lane, int chest) => lane == R.LaneWest && chest == 1;
 
         // How far its walls rise over its floor.
         static float RimOf(int lane, int chest) => F(IsTrunk(lane, chest) ? R.TrunkTall : lane == R.LaneEast && chest == 1 ? R.RimLow : R.ChestRim);
@@ -93,8 +92,12 @@ namespace ChessFight.PawnRush
             Block(b, name + " pedestal", mid - half + PedestalIn, mid + half - PedestalIn, ground, foot, z0 + PedestalIn, z1 - PedestalIn);
             Picture(b, name + " pedestal base", V(mid - half - .1f, ground, z0 - .1f), V(mid + half + .1f, ground + .6f, z1 + .1f));
             Picture(b, name + " pedestal cap", V(mid - half + .1f, foot - .4f, z0 + .1f), V(mid + half - .1f, foot, z1 - .1f));
-            Block(b, name + " side W", mid - half, mid - inside, foot, top, z0, z1);
-            Block(b, name + " side E", mid + inside, mid + half, foot, top, z0, z1);
+            if (IsStaffChest(lane, chest)) StaffWalls(b, name, mid, foot, top, z0, z1);
+            else
+            {
+                Block(b, name + " side W", mid - half, mid - inside, foot, top, z0, z1);
+                Block(b, name + " side E", mid + inside, mid + half, foot, top, z0, z1);
+            }
             int straps = Mathf.Max(2, Mathf.RoundToInt((z1 - z0) / 3.5f));
             for (int i = 0; i < straps; i++)
             {
@@ -132,14 +135,66 @@ namespace ChessFight.PawnRush
             foreach (int s in Sides) Cloth(root, "RW lid end", arch, s * (length * .5f - .1f) - .1f, s * (length * .5f - .1f) + .1f);
         }
 
-        // An end wall of a chest, open `open` either side of its middle, from its floor up to its rim.
-        static void EndWall(CourseBuilder b, int lane, int chest, bool north, float open)
+        // An end wall of a chest, open `open` either side of its middle, from its floor (or `from`) up to its rim; on the staff
+        // chest with a ridge on top.
+        static void EndWall(CourseBuilder b, int lane, int chest, bool north, float open, float from = float.NaN)
         {
             string name = Names.Chest(lane, chest) + (north ? " end N" : " end S");
-            float mid = F(R.LaneMid(lane)), inside = F(R.ChestIn), y = F(R.ChestY), rim = y + RimOf(lane, chest);
+            float mid = F(R.LaneMid(lane)), inside = F(R.ChestIn), y = F(R.ChestY), rim = y + RimOf(lane, chest), y0 = float.IsNaN(from) ? y : from;
             float z0 = north ? F(R.ChestZ1[lane][chest]) - EndThick : F(R.ChestZ0[lane][chest]);
-            LookThrough(Block(b, name + " W", mid - inside, mid - open, y, rim, z0, z0 + EndThick));
-            LookThrough(Block(b, name + " E", mid + open, mid + inside, y, rim, z0, z0 + EndThick));
+            LookThrough(Block(b, name + " W", mid - inside, mid - open, y0, rim, z0, z0 + EndThick));
+            LookThrough(Block(b, name + " E", mid + open, mid + inside, y0, rim, z0, z0 + EndThick));
+            if (!IsStaffChest(lane, chest)) return;
+            foreach (int s in Sides)
+                Ridge(b, name + " " + Names.Side(s), Mathf.Min(mid + s * open, mid + s * inside), Mathf.Max(mid + s * open, mid + s * inside), rim, z0, z0 + EndThick);
+        }
+
+        // The staff chest's long walls (R1101): climbed on their inner faces only - a climbable skin there, between the end
+        // walls; NoClimb behind it, at its ends and on the outside -, a ridge nobody stands on along their tops.
+        static void StaffWalls(CourseBuilder b, string name, float mid, float foot, float top, float z0, float z1)
+        {
+            float half = F(R.ChestHalf), inside = F(R.ChestIn), skin = .1f;
+            foreach (int s in Sides)
+            {
+                string side = " " + Names.Side(s);
+                float face = mid + s * inside, back = face + s * skin, outer = mid + s * half;
+                Block(b, name + " side" + side, Mathf.Min(back, outer), Mathf.Max(back, outer), foot, top, z0, z1);
+                foreach (float a in new[] { z0, z1 - EndThick })
+                    Block(b, name + " side" + side + " end", Mathf.Min(face, back), Mathf.Max(face, back), foot, top, a, a + EndThick);
+                b.Box(Names.StaffWall + side, V(Mathf.Min(face, back), foot, z0 + EndThick), V(Mathf.Max(face, back), top, z1 - EndThick), Grey, false, true);
+                Ridge(b, name + side, Mathf.Min(face, outer), Mathf.Max(face, outer), top, z0, z1);
+            }
+        }
+
+        // A ridge along a wall's top, WallRidge high, steeper than anyone stands on (NoClimb): over x0..x1 and z0..z1, along
+        // the longer of the two.
+        static void Ridge(CourseBuilder b, string name, float x0, float x1, float y, float z0, float z1)
+        {
+            float peak = y + F(R.WallRidge);
+            Vector3[] c;
+            if (x1 - x0 < z1 - z0)
+            {
+                float xm = (x0 + x1) * .5f;
+                c = new[] { V(x0, y, z0), V(x1, y, z0), V(xm, peak, z0), V(x0, y, z1), V(x1, y, z1), V(xm, peak, z1) };
+            }
+            else
+            {
+                float zm = (z0 + z1) * .5f;
+                c = new[] { V(x0, y, z0), V(x0, y, z1), V(x0, peak, zm), V(x1, y, z0), V(x1, y, z1), V(x1, peak, zm) };
+            }
+            var points = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            var inside = Vector3.zero;
+            foreach (var p in c) inside += p / 6f;
+            Face(points, triangles, inside, c[0], c[1], c[2]);
+            Face(points, triangles, inside, c[3], c[4], c[5]);
+            for (int i = 0; i < 3; i++)
+            {
+                int j = (i + 1) % 3;
+                Face(points, triangles, inside, c[i], c[j], c[j + 3]);
+                Face(points, triangles, inside, c[i], c[j + 3], c[i + 3]);
+            }
+            Hull(b.parent, Names.WallRidge + " (" + name + ")", points, triangles, b.kit.wallNoClimb, Solid.NoClimb);
         }
 
         // A chest's floor, from its foot up, over a stretch of it: the whole width inside, or from `from` to `to` of its middle.
@@ -226,24 +281,121 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // ------------------------------------------------------------------ west 2: the scepter
+        // ------------------------------------------------------------------ between the first chest and the second: the hat boxes
 
-        // The second chest is where the scepter lies; the scepter is the way to the third, over the drop.
-        static void ScepterChest(CourseBuilder b)
+        // Round hat boxes on stands (R1101): the lid walked on, the box under it, a stand narrower than both down to the hall's
+        // floor - whoever misses a lid falls past it all.
+        static void HatBoxes(CourseBuilder b, int lane)
+        {
+            float mid = F(R.LaneMid(lane)), y = F(R.ChestY), r = F(R.PadRadius), ground = F(R.Ground), lid = .22f, box = .8f;
+            for (int k = 0; k < R.PadCount; k++)
+            {
+                float z = F(R.PadZ(lane, k));
+                string name = Names.Pad(lane, k);
+                Round(b, name, mid, z, r, y, lid);
+                b.Cylinder(name + " box", V(mid, y - lid - box, z), r * 2f - .16f, box, b.kit.wallNoClimb, true, true);
+                b.Cylinder(name + " stand", V(mid, ground, z), .5f, y - lid - box - ground, b.kit.wallNoClimb, true, true);
+                b.Cylinder(name + " foot", V(mid, ground, z), 1.3f, .3f, Grey, false);
+                // Pictures: the lid's rim over the box, a ribbon round the box, its bow on the box's side away from the way.
+                YardKit.Ring(b.parent, "RW hat box rim", V(mid, y - lid * .5f, z), Vector3.up, r - .02f, .06f, lid + .04f, 28, Grey, Solid.None);
+                YardKit.Ring(b.parent, "RW hat box ribbon", V(mid, y - lid - box * .5f, z), Vector3.up, r - .1f, .05f, .16f, 28, Grey, Solid.None);
+                int out1 = R.LaneSide(lane);
+                YardKit.Ball(b.parent, "RW hat box bow", V(mid + out1 * (r - .05f), y - lid - box * .5f, z), .26f, Grey, Solid.None);
+                foreach (int s in Sides)
+                    YardKit.Ball(b.parent, "RW hat box bow", V(mid + out1 * (r - .05f), y - lid - box * .5f + .12f, z + s * .2f), .22f, Grey, Solid.None);
+            }
+        }
+
+        // ------------------------------------------------------------------ west 2: the staff chest
+
+        // No floor between the tray and the ledge (R1101, the user's of 12-15): the way is along a long wall's inner face,
+        // past the queen's staff that turns over the pit on its spindle (a music box's). The staff is pictures and the triggers
+        // that drive off whoever touches it - nothing solid that could press a climber against the wall.
+        static void StaffChest(CourseBuilder b)
         {
             const int lane = R.LaneWest;
+            var frame = b.parent;
+            string name = Names.Chest(lane, 1);
+            float mid = F(R.LaneMid(lane)), y = F(R.ChestY), foot = F(R.ChestFoot), inside = F(R.ChestIn), tray = y - F(R.TraySink),
+                  z0 = F(R.ChestZ0[lane][1]), t1 = F(R.TrayZ1), p1 = F(R.PitZ1), zc = F(R.StaffZ);
+            // The tray, a step down from the last hat box, and the south end wall from it up; the ledge to the scepter.
+            FloorNC(b, Names.StaffTray, mid - inside, mid + inside, foot, tray, z0, t1);
+            EndWall(b, lane, 1, false, F(R.LaneBoard) * .5f, tray);
+            ChestFloor(b, lane, 1, " ledge", p1, F(R.ScepterFloorZ1(lane)));
+            // Whoever falls into the pit.
+            b.Trigger<KillVolume>(Names.StaffPit, V(mid - inside, foot, t1), V(mid + inside, y - F(R.PitCatch), p1));
+
+            // The spindle, up from the pedestal to the hub.
+            float hubLow = F(R.StaffY) - .3f;
+            YardKit.Cylinder(frame, Names.StaffSpindle, V(mid, (foot + hubLow) * .5f, zc), Vector3.up, .44f, hubLow - foot, Grey, Solid.NoClimb);
+            YardKit.Cylinder(frame, "RW staff spindle collar", V(mid, hubLow - .15f, zc), Vector3.up, .7f, .12f, Grey, Solid.None);
+
+            // The staff: its north head the orb and cross, its south head a crown of points; a tassel under each.
+            var staff = Root(b, Names.Staff, V(mid, F(R.StaffY), zc));
+            staff.gameObject.AddComponent<WardrobeMover>().Configure(null, t => Quaternion.Euler(0f, F(R.StaffAngle(t)), 0f));
+            float reach = F(R.StaffReach), head = F(R.StaffHead), low = F(R.StaffLow) - (y - F(R.StaffY)), high = F(R.StaffHigh) + (y - F(R.StaffY)),
+                  shaft = F(R.StaffShaft), inner = reach - head;
+            YardKit.Cylinder(staff, "RW staff hub", Vector3.zero, Vector3.up, .8f, .4f, Grey, Solid.None);
+            YardKit.Ball(staff, "RW staff hub jewel", V(0f, .3f, 0f), .36f, Grey, Solid.None);
+            YardKit.Cylinder(staff, "RW staff shaft", Vector3.zero, Vector3.forward, shaft, inner * 2f + .2f, Grey, Solid.None);
+            for (int k = -3; k <= 3; k++)
+                if (k != 0)
+                    YardKit.Ring(staff, "RW staff band", V(0f, 0f, k * inner / 3.4f), Vector3.forward, shaft * .5f + .02f, .06f, .14f, 16, Grey, Solid.None);
+            foreach (int e in Sides)
+            {
+                float at = e * (reach - head * .5f);
+                YardKit.Ring(staff, "RW staff collar", V(0f, 0f, e * (inner + .05f)), Vector3.forward, shaft * .5f + .05f, .1f, .16f, 16, Grey, Solid.None);
+                if (e > 0)
+                {
+                    // The orb, its band and the cross on it.
+                    YardKit.Ball(staff, "RW staff orb", V(0f, 0f, at), head, Grey, Solid.None);
+                    YardKit.Ring(staff, "RW staff orb band", V(0f, 0f, at), Vector3.right, head * .5f + .01f, .06f, .12f, 24, Grey, Solid.None);
+                    Part(staff, "RW staff cross", V(0f, (head * .5f + high) * .5f, at), V(.12f, high - head * .5f, .12f), Solid.None);
+                    Part(staff, "RW staff cross", V(0f, high - .2f, at), V(.12f, .12f, .44f), Solid.None);
+                }
+                else
+                {
+                    // A crown of points on a jewel.
+                    YardKit.Ball(staff, "RW staff jewel", V(0f, 0f, at), head * .8f, Grey, Solid.None);
+                    YardKit.Cylinder(staff, "RW staff crown", V(0f, head * .42f, at), Vector3.up, head * .8f, .16f, Grey, Solid.None);
+                    foreach (float u in new[] { -.26f, 0f, .26f })
+                        YardKit.Cone(staff, "RW staff point", V(u, head * .45f, at), u == 0f ? .32f : .24f, high - head * .45f - (u == 0f ? 0f : .15f), Grey);
+                }
+                // The tassel, its end a little over the tray, which the south head passes over (its box goes lower).
+                float tail = F(R.TraySink) - .06f - (y - F(R.StaffY)), cord = .08f;
+                YardKit.Cylinder(staff, "RW staff tassel cord", V(0f, -(head * .5f + cord * .5f), at), Vector3.up, .1f, cord, Grey, Solid.None);
+                YardKit.Cylinder(staff, "RW staff tassel", V(0f, (-tail - (head * .5f + cord)) * .5f, at), Vector3.up, .36f, tail - head * .5f - cord, Grey, Solid.None);
+                // What drives off: the head, from StaffLow under the floors to StaffHigh over them.
+                Zone(staff, Names.StaffTouch + " head", V(0f, (high - low) * .5f, at), V(F(R.StaffWide), high + low, head));
+            }
+            Zone(staff, Names.StaffTouch + " shaft", Vector3.zero, V(shaft + .16f, shaft + .16f, inner * 2f));
+            Zone(staff, Names.StaffTouch + " hub", Vector3.zero, V(.9f, .8f, .9f));
+            // Off the way it turns: along its sweep where whoever it touches is - climbers too, whose bodies are kinematic
+            // (WardrobeTouch's overlap; PITFALLS #137).
+            staff.gameObject.AddComponent<WardrobeTouch>().Configure(hips =>
+            {
+                var off = frame.InverseTransformPoint(hips) - V(mid, 0f, zc);
+                var sweep = V(off.z, 0f, -off.x);
+                return frame.TransformDirection(sweep.sqrMagnitude > 1e-4f ? sweep : Vector3.forward);
+            }, t => F(R.StaffPush), t => F(R.StaffDown), overlap: true);
+        }
+
+        // ------------------------------------------------------------------ west 3, east 3: the scepters
+
+        // From the second chest to the third of either lane: the second's floor notched round the shaft's end, the third's
+        // south end round the orb, and the scepter that rolls over the drop between them.
+        static void Scepter(CourseBuilder b, int lane)
+        {
             string chest = Names.Chest(lane, 1), next = Names.Chest(lane, 2);
             float mid = F(R.LaneMid(lane)), y = F(R.ChestY), foot = F(R.ChestFoot), inside = F(R.ChestIn), radius = F(R.ScepterRadius), notch = F(R.ScepterNotch);
-            float z0 = F(R.ChestZ0[lane][1]), z1 = F(R.ChestZ1[lane][1]), end = F(R.ScepterFloorZ1);
-            // The chest's floor, notched round the shaft's end.
-            ChestFloor(b, lane, 1, "", z0, end);
+            float z1 = F(R.ChestZ1[lane][1]), end = F(R.ScepterFloorZ1(lane));
             ChestFloor(b, lane, 1, " W", end, z1, -inside, -notch);
             ChestFloor(b, lane, 1, " E", end, z1, notch, inside);
             Block(b, chest + " notch", mid - notch, mid + notch, foot, F(R.ScepterY) - radius - .1f, end, z1);
-            EndWall(b, lane, 1, false, F(R.LaneBoard) * .5f);
             EndWall(b, lane, 1, true, notch);
-            // The third chest's south end, notched round the orb: the floor beside it, and its corners filled in.
-            float t0 = F(R.ChestZ0[lane][2]), orb = F(R.OrbZ), t1 = F(R.OrbFloorZ0), reach = t1 - orb;
+            // The third chest's south end, notched round the orb: the floor beside it, and its corners filled in. (The east's
+            // is the big trunk's porch, which has no walls.)
+            float t0 = F(R.ChestZ0[lane][2]), orb = F(R.OrbZ(lane)), t1 = F(R.OrbFloorZ0(lane)), reach = t1 - orb;
             ChestFloor(b, lane, 2, " W", t0, t1, -inside, -OrbPit);
             ChestFloor(b, lane, 2, " E", t0, t1, OrbPit, inside);
             Block(b, next + " notch", mid - OrbPit, mid + OrbPit, foot, F(R.ScepterY - R.OrbRadius) - .1f, t0, t1);
@@ -252,11 +404,11 @@ namespace ChessFight.PawnRush
                 Corner(b, next, mid, orb, s, OrbPit, .45f, reach, .45f);
                 Corner(b, next, mid, orb, s, OrbPit, -.45f, -reach, .62f);
             }
-            EndWall(b, lane, 2, false, OrbPit);
+            if (!IsTrunk(lane, 2)) EndWall(b, lane, 2, false, OrbPit);
 
-            float s0 = F(R.ScepterZ0), s1 = F(R.ScepterZ1), zc = (s0 + s1) * .5f, length = s1 - s0;
-            var scepter = Root(b, Names.Scepter, V(mid, F(R.ScepterY), zc));
-            scepter.gameObject.AddComponent<WardrobeMover>().Configure(null, t => Quaternion.Euler(0f, 0f, F(R.ScepterRoll(t))));
+            float s0 = F(R.ScepterZ0(lane)), s1 = F(R.ScepterZ1(lane)), zc = (s0 + s1) * .5f, length = s1 - s0;
+            var scepter = Root(b, Names.Scepter(lane), V(mid, F(R.ScepterY), zc));
+            scepter.gameObject.AddComponent<WardrobeMover>().Configure(null, t => Quaternion.Euler(0f, 0f, F(R.ScepterRoll(lane, t))));
             Walkable(YardKit.Cylinder(scepter, Names.ScepterShaft, Vector3.zero, Vector3.forward, radius * 2f, length, Grey, Solid.NoClimb));
             Walkable(YardKit.Ball(scepter, Names.ScepterOrb, V(0f, 0f, orb - zc), F(R.OrbRadius) * 2f, Grey, Solid.NoClimb));
             // Ribs along it, rings round it and gems on it: they show which way it rolls.
@@ -273,8 +425,10 @@ namespace ChessFight.PawnRush
             // The gems that blink before it turns back: at both its ends.
             foreach (int s in Sides)
             {
-                Lamp(b.parent, "Cue scepter S" + Names.Side(s), V(mid + s * 1.3f, y + F(R.ChestRim) + .25f, z1 - EndThick * .5f), .4f, t => R.ScepterCueAt(t));
-                Lamp(b.parent, "Cue scepter N" + Names.Side(s), V(mid + s * 1.5f, y + F(R.ChestRim) + .25f, t0 + EndThick * .5f), .4f, t => R.ScepterCueAt(t));
+                string where = Names.Lane(lane) + Names.Side(s);
+                Lamp(b.parent, "Cue scepter S" + where, V(mid + s * 1.3f, y + F(R.ChestRim) + .25f, z1 - EndThick * .5f), .4f, t => R.ScepterCueAt(lane, t));
+                Lamp(b.parent, "Cue scepter N" + where, V(mid + s * 1.5f, y + F(IsTrunk(lane, 2) ? R.TrunkTall : R.ChestRim) + .25f, IsTrunk(lane, 2) ? F(R.TrunkZ0) + EndThick * .5f : t0 + EndThick * .5f), .4f,
+                     t => R.ScepterCueAt(lane, t));
             }
         }
 
@@ -293,7 +447,7 @@ namespace ChessFight.PawnRush
             const int lane = R.LaneWest;
             var frame = b.parent;
             float mid = F(R.LaneMid(lane)), y = F(R.ChestY), z = F(R.CrownZ), outer = F(R.CrownOuter), band = F(R.CrownBand), tall = F(R.CrownTall), middle = outer - band * .5f;
-            ChestFloor(b, lane, 2, "", F(R.OrbFloorZ0), F(R.ChestZ1[lane][2]));
+            ChestFloor(b, lane, 2, "", F(R.OrbFloorZ0(lane)), F(R.ChestZ1[lane][2]));
             EndWall(b, lane, 2, true, F(R.LaneBoard) * .5f);
 
             var crown = Root(b, Names.Crown, V(mid, y, z));
@@ -383,9 +537,9 @@ namespace ChessFight.PawnRush
             const float hubWide = .8f, hubHigh = .3f, hangs = .95f;
             float mid = F(R.LaneMid(lane)), y = F(R.ChestY), z = F(R.EarringZ), pole = F(R.PoleRadius) * 2f, tall = F(R.PoleTall), rise = F(R.EarringRise),
                   ball = F(R.EarringBall) * 2f;
-            ChestFloor(b, lane, 1, "", F(R.ChestZ0[lane][1]), F(R.ChestZ1[lane][1]));
+            // Up to the scepter's notch (Scepter: the notch and the north end wall).
+            ChestFloor(b, lane, 1, "", F(R.ChestZ0[lane][1]), F(R.ScepterFloorZ1(lane)));
             EndWall(b, lane, 1, false, F(R.LaneBoard) * .5f);
-            EndWall(b, lane, 1, true, F(R.LaneBoard) * .5f);
             YardKit.Cylinder(b.parent, Names.EarringPole, V(mid, y + tall * .5f, z), Vector3.up, pole, tall, Grey, Solid.NoClimb).AddComponent<CameraSeeThrough>();
             YardKit.Ball(b.parent, "RW earring pole knob", V(mid, y + tall + .3f, z), .8f, Grey, Solid.None);
             Lamp(b.parent, "Cue earrings", V(mid, y + tall + .95f, z), .6f, t => R.EarringCueAt(t));
@@ -461,6 +615,8 @@ namespace ChessFight.PawnRush
             int side = R.LaneSide(lane);
             float mid = F(R.LaneMid(lane)), half = F(R.ChestHalf), inside = F(R.ChestIn), y = F(R.ChestY), tall = F(R.TrunkTall), top = y + tall, door = F(R.TrunkDoor),
                   wall = F(R.TrunkWall), z0 = F(R.TrunkZ0), z1 = F(R.TrunkZ1), zc = (z0 + z1) * .5f, length = z1 - z0, gap = F(R.DividerGap), thick = F(R.DividerThick);
+            // The porch from beside the scepter's orb to the trunk (R1101), and the trunk's floor.
+            ChestFloor(b, lane, 2, " porch", F(R.OrbFloorZ0(lane)), z0);
             ChestFloor(b, lane, 2, "", z0, z1);
 
             string name = Names.Chest(lane, 2);

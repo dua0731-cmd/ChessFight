@@ -21,6 +21,11 @@ namespace ChessFight.PawnRush
     //
     // Only on the PC that simulates the character (YardKit.Movable). Configure before Awake; lambdas handed to it must not
     // capture a loop variable.
+    //   `overlap` (R1101, the queen's staff): it also looks itself, every physics step, for whoever is in its trigger boxes -
+    //   climbers too. A climber's body is all kinematic, which YardKit.Movable takes for a network puppet (PITFALLS #137), so
+    //   without it the staff swept through whoever hung on the wall (Play P11 found it). As WardrobeDoors and WardrobeSpray
+    //   do, on the authority's PC only; a puppet ignores a hit itself (RagdollPawn.TakeHit). Who is kinematic is hit (and
+    //   lets go of the wall) but not held off: a kinematic body takes no speed.
     public sealed class WardrobeTouch : MonoBehaviour
     {
         const float Again = .5f, Keep = .7f, Lift = .5f, ClearFor = .3f, ThroughAtMost = 3f;
@@ -29,6 +34,9 @@ namespace ChessFight.PawnRush
         Func<double, float> push, down;
         Func<double, bool> bites;
         Collider[] through = new Collider[0];
+        bool overlap;
+        BoxCollider[] zones;
+        static readonly Collider[] seen = new Collider[256];
 
         readonly Dictionary<ICharacterDriver, IHitReceiver> touching = new Dictionary<ICharacterDriver, IHitReceiver>();
         readonly Dictionary<ICharacterDriver, float> last = new Dictionary<ICharacterDriver, float>();
@@ -49,8 +57,9 @@ namespace ChessFight.PawnRush
         // leaves them be). `push` (m/s) and `down` (seconds lying; null: never) at a clock time; `bites` (null: always);
         // `through`: the part's own solids that let whoever it drives off through.
         public void Configure(Func<Vector3, Vector3> away, Func<double, float> push, Func<double, float> down = null, Func<double, bool> bites = null,
-                              Collider[] through = null)
+                              Collider[] through = null, bool overlap = false)
         {
+            this.overlap = overlap;
             this.away = away;
             this.push = push;
             this.down = down;
@@ -75,6 +84,7 @@ namespace ChessFight.PawnRush
 
         void FixedUpdate()
         {
+            if (overlap) Look();
             if (touching.Count > 0)
             {
                 double t = ObstacleClock.Now;
@@ -86,6 +96,33 @@ namespace ChessFight.PawnRush
                 touching.Clear();
             }
             TakeBack();
+        }
+
+        // Whoever has a part in one of its trigger boxes, kinematic or not (`overlap`).
+        void Look()
+        {
+            if (away == null || !ObstacleClock.Authority) return;
+            if (zones == null)
+            {
+                var boxes = new List<BoxCollider>();
+                foreach (var box in GetComponentsInChildren<BoxCollider>(true))
+                    if (box.isTrigger) boxes.Add(box);
+                zones = boxes.ToArray();
+            }
+            foreach (var box in zones)
+            {
+                if (box == null || !box.enabled || !box.gameObject.activeInHierarchy) continue;
+                var t = box.transform;
+                Vector3 centre = t.TransformPoint(box.center), half = Vector3.Scale(box.size, YardKit.Abs(t.lossyScale)) * .5f;
+                int n = Physics.OverlapBoxNonAlloc(centre, half, seen, t.rotation, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var driver = seen[i].GetComponentInParent<ICharacterDriver>();
+                    if (driver == null || touching.ContainsKey(driver)) continue;
+                    var hits = seen[i].GetComponentInParent<IHitReceiver>();
+                    if (hits != null) touching[driver] = hits;
+                }
+            }
         }
 
         void Drive(ICharacterDriver driver, IHitReceiver hits, float speed, float lying)
@@ -111,7 +148,7 @@ namespace ChessFight.PawnRush
                 Hits++;
                 if (last.Count > 64) Forget(now);
             }
-            else if (have < speed * Keep && driver is IMiniGamePawn pawn) pawn.AddVelocity(off * (speed * Keep - have));
+            else if (have < speed * Keep && driver is IMiniGamePawn pawn && (body == null || !body.isKinematic)) pawn.AddVelocity(off * (speed * Keep - have));
         }
 
         static float Weight(ICharacterDriver driver)

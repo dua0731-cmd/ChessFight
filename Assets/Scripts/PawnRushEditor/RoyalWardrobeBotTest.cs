@@ -45,7 +45,7 @@ namespace ChessFight.PawnRush.Editor
         const double Startup = .08;
 
         enum Policy { Run, Sprint, Careful }
-        enum Step { Pass, Doors, Fork, Ring, Scepter, Crown, Tiara, Earrings, Trunk, Shears, Robe, Board }
+        enum Step { Pass, Doors, Fork, Ring, Pad, Staff, Scepter, Crown, Tiara, Earrings, Trunk, Shears, Robe, Board }
 
         struct Node
         {
@@ -379,6 +379,12 @@ namespace ChessFight.PawnRush.Editor
             if (from == 0) foreach (float at in new[] { 8f, 16f }) Later(at, "bots_" + at.ToString("00") + "s_wardrobes", new Vector3(0f, 6f, -4f), new Vector3(0f, 3.4f, 14f), 66f);
             foreach (float at in from == 0 ? new[] { 24f, 32f, 40f, 50f, 62f } : from == 1 ? new[] { 3f, 7f, 11f, 16f, 24f, 34f } : new float[0])
                 Later(at, "bots_" + at.ToString("00") + "s_lanes", new Vector3(0f, y + 13f, 8f), new Vector3(0f, y - 3f, 38f), 72f);
+            // The hat boxes of both lanes and the staff chest (R1101).
+            foreach (float at in from == 0 ? new[] { 34f, 42f, 50f, 60f, 72f } : from == 1 ? new[] { 9f, 14f, 20f, 27f, 35f, 45f } : new float[0])
+            {
+                Later(at, "bots_" + at.ToString("00") + "s_hats", new Vector3(0f, y + 9f, F(R.ChestZ1[0][0]) - 4f), new Vector3(0f, y - 1f, F(R.PadZ(0, 2))), 72f);
+                Later(at + .4f, "bots_" + at.ToString("00") + "s_staff", new Vector3(-1.5f, y + 9f, F(R.ChestZ0[0][1]) - 2f), new Vector3(F(R.LaneMid(R.LaneWest)), y - 1f, F(R.StaffZ)), 66f);
+            }
             foreach (float at in from == 0 ? new[] { 52f, 60f, 68f, 76f, 86f, 98f } : from == 1 ? new[] { 30f, 38f, 46f, 54f, 64f, 76f } : new[] { 4f, 9f, 14f, 19f, 26f, 34f, 44f })
             {
                 Later(at, "bots_" + at.ToString("00") + "s_shears", new Vector3(13f, y + 19f, F(R.LandZ1) - 6f), new Vector3(0f, y, F(R.LandZ1 + R.TableZ0) * .5f), 62f);
@@ -415,18 +421,19 @@ namespace ChessFight.PawnRush.Editor
                 if (bot.Lane == R.LaneWest)
                 {
                     for (int i = 0; i < R.RingCount; i++) Add(bot, Step.Ring, i);
-                    Pass(bot, x + spread * .6f, R.ChestY, R.ChestZ1[0][0] - .3);
-                    Pass(bot, x + spread * .6f, R.ChestY, R.ChestZ0[0][1] + .6);
+                    Pass(bot, x, R.ChestY, R.ChestZ1[0][0] - 1.6);
+                    for (int k = 0; k <= R.PadCount; k++) Add(bot, Step.Pad, k);
+                    Add(bot, Step.Staff);
                     Add(bot, Step.Scepter);
                     Add(bot, Step.Crown);
                 }
                 else
                 {
                     for (int i = 0; i < R.TiaraCount; i++) Add(bot, Step.Tiara, i);
-                    Pass(bot, x + spread * .6f, R.ChestY, R.ChestZ1[1][0] - .3);
-                    Pass(bot, x + spread * .6f, R.ChestY, R.ChestZ0[1][1] + .6);
+                    Pass(bot, x, R.ChestY, R.ChestZ1[1][0] - 1.6);
+                    for (int k = 0; k <= R.PadCount; k++) Add(bot, Step.Pad, k);
                     Add(bot, Step.Earrings);
-                    Pass(bot, x + spread * .5f, R.ChestY, R.ChestZ1[1][1] - .2);
+                    Add(bot, Step.Scepter);
                     Add(bot, Step.Trunk);
                 }
                 Pass(bot, x * .8f, R.ChestY, R.LandZ0 + 1.4);
@@ -504,7 +511,8 @@ namespace ChessFight.PawnRush.Editor
                 if (dive) bot.DiveAt = -1f;
                 bool sprint = Sprinting(bot, step);
                 var move = root.TransformDirection(Vector3.ClampMagnitude(Flat(dir), 1f));
-                var aim = climbing && step == Step.Robe ? root.TransformDirection(bot.AimSet ? bot.Aim : Toward(p, new Vector3(0f, 0f, F(R.RailZ(bot.Route[bot.Next].Which))))) :
+                var aim = climbing && step == Step.Staff && bot.AimSet ? root.TransformDirection(bot.Aim) :
+                          climbing && step == Step.Robe ? root.TransformDirection(bot.AimSet ? bot.Aim : Toward(p, new Vector3(0f, 0f, F(R.RailZ(bot.Route[bot.Next].Which))))) :
                           move.sqrMagnitude > 1e-4f ? move.normalized : root.forward;
                 if (climbing && step == Step.Doors) { aim = root.forward; move = root.forward; }
                 bot.Driver.SetCommand(new CharacterCommand { Move = move, Sprint = sprint, Jump = jump, Shove = dive, Grab = bot.Grab, Aim = aim });
@@ -525,7 +533,9 @@ namespace ChessFight.PawnRush.Editor
 
         static bool Sprinting(Bot bot, Step step)
         {
-            if (bot.Waiting || (bot.Mini != null && bot.Mini.Stamina01 < .12f)) return false;
+            if (bot.Waiting || (bot.Mini != null && bot.Mini.Stamina01 < .12f) || step == Step.Staff) return false;
+            // A run's jump barely makes a hat box: everyone sprints at them (R1101).
+            if (step == Step.Pad) return true;
             if (bot.Policy == Policy.Run || step == Step.Doors || step == Step.Fork) return false;
             if (bot.Policy == Policy.Sprint) return step != Step.Ring;
             return step == Step.Trunk || step == Step.Crown || step == Step.Earrings || step == Step.Board;
@@ -547,6 +557,8 @@ namespace ChessFight.PawnRush.Editor
                 case Step.Doors: return InWardrobes(bot, p, ref dir);
                 case Step.Fork: return Fork(bot, p, ref dir);
                 case Step.Ring: return Ring(bot, node.Which, p, now, clock, ref dir, ref jump);
+                case Step.Pad: return Pad(bot, node.Which, p, ref dir, ref jump);
+                case Step.Staff: return Staff(bot, p, clock, ref dir);
                 case Step.Scepter: return Scepter(bot, p, clock, ref dir);
                 case Step.Crown: return Crown(bot, p, clock, ref dir);
                 case Step.Tiara: return Tiara(bot, node.Which, p, now, clock, ref dir, ref jump);
@@ -690,9 +702,10 @@ namespace ChessFight.PawnRush.Editor
         // those who read the rolling, each as well as its temper does - against the roll as well. The blind only steer back.
         static bool Scepter(Bot bot, Vector3 p, double clock, ref Vector3 dir)
         {
-            float mid = F(R.LaneMid(R.LaneWest));
-            if (p.z > R.OrbFloorZ0 + .15) return false;
-            if (p.z < R.ScepterFloorZ1 - .5 && Mathf.Abs(p.x - mid) > .3f) { dir = Toward(p, new Vector3(mid, 0f, F(R.ScepterFloorZ1) - .4f)); return true; }
+            int lane = bot.Lane;
+            float mid = F(R.LaneMid(lane));
+            if (p.z > R.OrbFloorZ0(lane) + .15) return false;
+            if (p.z < R.ScepterFloorZ1(lane) - .5 && Mathf.Abs(p.x - mid) > .3f) { dir = Toward(p, new Vector3(mid, 0f, F(R.ScepterFloorZ1(lane)) - .4f)); return true; }
             bool careful = bot.Policy == Policy.Careful;
             const float span = .15f, settle = .35f;
             float late = careful ? .22f : .32f, tap = careful ? .16f : .24f, reads = bot.Blind ? 0f : careful ? .8f : .45f, now = Time.time;
@@ -704,7 +717,7 @@ namespace ChessFight.PawnRush.Editor
                 while (j + 1 < bot.Seen.Count && bot.Seen[j + 1].x <= now - late) j++;
                 float seen = bot.Seen[j].y, drift = j > 0 ? (bot.Seen[j].y - bot.Seen[0].y) / Mathf.Max(.02f, bot.Seen[j].x - bot.Seen[0].x) : 0f;
                 // The speed the rolling shaft carried it sideways when it last looked (its top goes west while it rolls on).
-                float carry = -F(R.ScepterRate(clock - late) * Math.PI / 180 * (R.ScepterRadius + R.PawnHips));
+                float carry = -F(R.ScepterRate(lane, clock - late) * Math.PI / 180 * (R.ScepterRadius + R.PawnHips));
                 float want = -(seen + drift * late * (careful ? 1f : .5f)) / settle - carry * reads;
                 float across = F(Pace(bot, Step.Scepter)) * .7071f, share = Mathf.Clamp01(Mathf.Abs(want) / across);
                 bot.Steer = share < .15f ? 0 : want > 0f ? 1 : -1;
@@ -712,6 +725,77 @@ namespace ChessFight.PawnRush.Editor
                 bot.TapUntil = now + tap;
             }
             dir = new Vector3(now < bot.SteerUntil ? bot.Steer : 0, 0f, 1f).normalized;
+            return true;
+        }
+
+        // Between the first chest and the second (R1101): a jump at a sprint onto hat box `k` from the floor it stands on - its
+        // chest's, or the hat box before -, a stride before the edge; `k` PadCount: the jump into the second chest (the staff
+        // chest's tray lies TraySink lower). Out of breath it runs at them (Sprinting): a run's jump makes the gap as well.
+        // (It used to wait for its breath at the first chest's end: one bot stood there four minutes, its stamina never
+        // coming back after a fall, 12-15 - not looked into.)
+        static bool Pad(Bot bot, int k, Vector3 p, ref Vector3 dir, ref bool jump)
+        {
+            int lane = bot.Lane;
+            float mid = LaneX(bot), r = F(R.PadRadius), edge = k == 0 ? F(R.ChestZ1[lane][0]) : F(R.PadZ(lane, k - 1)) + r;
+            bool chest = k == R.PadCount;
+            float z = chest ? F(R.ChestZ0[lane][1]) + 1.2f : F(R.PadZ(lane, k));
+            if (chest ? bot.Feet && p.z > F(R.ChestZ0[lane][1]) + .3f : bot.Feet && Mathf.Abs(bot.Ground - F(R.ChestY)) < .2f && Flat(p - new Vector3(mid, 0f, z)).magnitude < r - .1f)
+                return false;
+            if (p.z > z + 1.2f) return false;
+            dir = Toward(p, new Vector3(mid, 0f, z + 1f));
+            if (bot.Feet && p.z > edge - .45f && p.z < edge + .05f) jump = true;
+            return true;
+        }
+
+        // West ②, the staff chest (R1101): down onto the tray, to its spot by the wall it climbs (the even bots the west wall,
+        // where the staff's heads go its way; the odd the east wall, where they come at it); there until its breath is back,
+        // then onto the wall; up the wall as it goes on to the middle's edge; there until a climb past the middle meets no
+        // head (the blind go at once); on to over the ledge, and down onto it.
+        static bool Staff(Bot bot, Vector3 p, double clock, ref Vector3 dir)
+        {
+            const int lane = R.LaneWest;
+            float mid = F(R.LaneMid(lane)), y = F(R.ChestY), z0 = F(R.ChestZ0[lane][1]), t1 = F(R.TrayZ1), p1 = F(R.PitZ1);
+            int side = bot.Index % 2 == 0 ? R.SideWest : R.SideEast;
+            bot.Aim = new Vector3(side, 0f, 0f);
+            bot.AimSet = true;
+            if (PawnClimbing(bot))
+            {
+                bot.Grab = true;
+                // Over the ledge: let go onto it.
+                if (p.z > p1 + .45f) { bot.Grab = false; return true; }
+                bool up = p.y < y + .45f;
+                // Before the heads' reach: up and on together (a move costs the same either way); at its edge, wait for a way
+                // past that no head crosses.
+                float near = F(R.StaffZ) - 1.75f;
+                if (p.z < near && p.z > near - .25f && !bot.Blind && !ClearPast(side, p.z, clock))
+                {
+                    Wait(bot, "staff");
+                    dir = up ? bot.Aim : Vector3.zero;
+                    return true;
+                }
+                dir = up ? (Vector3.forward + bot.Aim).normalized : Vector3.forward;
+                return true;
+            }
+            if (bot.Feet && Mathf.Abs(bot.Ground - y) < .2f && p.z > p1) return false;   // on the ledge
+            if (!bot.Feet) return true;
+            // Through the end wall's opening onto the tray, then to the spot.
+            if (p.z < z0 + .7f) { dir = Toward(p, new Vector3(mid, 0f, z0 + 1.2f)); return true; }
+            var spot = new Vector3(mid + side * (F(R.ChestIn) - .45f), 0f, t1 - .5f);
+            if (Flat(spot - p).magnitude > .25f) { dir = Toward(p, spot) * Mathf.Clamp(Flat(spot - p).magnitude * 2f, .3f, 1f); return true; }
+            if (bot.Mini != null && bot.Mini.Stamina01 < .97f) { Wait(bot, "breath"); return true; }
+            bot.Grab = true;
+            dir = bot.Aim;
+            return true;
+        }
+
+        // Whether a climb along the wall on `side` from `z` past the staff's middle, at a little under a pawn's speed on a
+        // wall, meets no head of it - with a quarter of a second to spare either way.
+        static bool ClearPast(int side, float z, double clock)
+        {
+            double v = R.ClimbSide * .9, end = R.StaffZ + 1.9;
+            for (double t = 0; z + v * t < end; t += .05)
+                for (double spare = -.25; spare <= .25; spare += .25)
+                    if (R.StaffSweeps(side, z + v * t, clock + t + spare)) return false;
             return true;
         }
 
