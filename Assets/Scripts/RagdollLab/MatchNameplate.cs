@@ -59,7 +59,15 @@ namespace ChessFight.RagdollLab
             // are what it drew before R674: teammates always, the other team only near.
             int mode = target.IsSelf ? 0 : teammate ? GameSettings.TeamNames : GameSettings.EnemyNames;
             if (mode == 2) return false;
-            float fade = mode == 0 ? 1f : Mathf.InverseLerp(FarMeters, NearMeters, Vector3.Distance(camera.transform.position, target.bodies[(int)BodyId.Head].transform.position));
+            // 12-05, the tease loop (PawnRushBlame.FarName): the enemy that has just made this PC's pawn fall over or fall
+            // reads from farther off for a while (PawnRushTease.RevengeNameplateRange, RevengeNameplateSeconds).
+            float near = NearMeters, far = FarMeters;
+            if (mode == 1 && !teammate && PawnRushBlame.FarName(target))
+            {
+                far = Mathf.Max(FarMeters, PawnRushTease.RevengeNameplateRange);
+                near = far - (FarMeters - NearMeters);
+            }
+            float fade = mode == 0 ? 1f : Mathf.InverseLerp(far, near, Vector3.Distance(camera.transform.position, target.bodies[(int)BodyId.Head].transform.position));
             if (fade <= 0f) return false;
             // R668: over the drawn top of the piece (a taller piece floats it higher), as over the pawn's head before.
             if (!TryProject(camera, target.bodies[(int)BodyId.Head].transform.position, out screen, target.NameplateRise)) return false;

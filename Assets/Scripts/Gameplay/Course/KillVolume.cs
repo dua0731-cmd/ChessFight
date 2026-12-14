@@ -18,10 +18,24 @@ namespace ChessFight.Gameplay
         [SerializeField] float respawnDelay = 1.5f;
         public float RespawnDelay => respawnDelay;
 
+        // R1025 (the 12-07 2 vs 2 test: "대연회장에서 나이트 점프 스킬이 샹들리에 쪽 낙사지점과 겹쳐짐"; the user 12-08: at the
+        // waltz's boarding gap, under the chandeliers): a thin box hung over a floor to catch falls from far above it (the
+        // banquet hall's, 2.6 - 3.2 m over the dais's gallery, for falls off the chandeliers) also caught whoever only
+        // jumped up into it from that floor - the knight's jump & stomp rises about 3 m. With fallsFromAbove a character
+        // that comes up into the box (its hips still under the box's bottom as it first touches it - one falling from
+        // above touches it feet first, hips well over the bottom) is let through until it is back down on the floor,
+        // well over the box or far from it. (R1025's first try read FallDistanceRespawn's last floor, which no pawn has.)
+        [Tooltip("Let through characters that come up into it from the floor under it (a box over a floor that catches falls onto it).")]
+        [SerializeField] bool fallsFromAbove;
+
+        public void CatchOnlyFallsFromAbove() => fallsFromAbove = true;
+
         public static event Action<ICharacterDriver, KillVolume> Entered;
 
         readonly Dictionary<ICharacterDriver, int> inside = new Dictionary<ICharacterDriver, int>();
         readonly List<ICharacterDriver> gone = new List<ICharacterDriver>();
+        // fallsFromAbove: characters that came up into the box from under it (not falls)
+        readonly HashSet<ICharacterDriver> risen = new HashSet<ICharacterDriver>();
 
         // Is any part of this character in the volume now (R502: a new host looks for the falls it never heard of).
         public bool Holds(ICharacterDriver driver) => driver != null && inside.ContainsKey(driver);
@@ -35,9 +49,38 @@ namespace ChessFight.Gameplay
         {
             var driver = other.GetComponentInParent<ICharacterDriver>();
             if (driver == null) return;
+            if (fallsFromAbove && FromBelow(driver)) return;
             inside.TryGetValue(driver, out int count);
             inside[driver] = count + 1;
             if (count == 0) Entered?.Invoke(driver, this);
+        }
+
+        bool FromBelow(ICharacterDriver driver)
+        {
+            if (risen.Contains(driver)) return true;
+            if (inside.ContainsKey(driver)) return false;
+            var hips = driver.FollowTarget;
+            if (hips == null || hips.position.y >= Bounds.min.y + .1f) return false;
+            risen.Add(driver);
+            return true;
+        }
+
+        // Back down on the floor under the box (hips 1.2 m under its bottom: a standing pawn's are under 1 m), 4 m over
+        // its top or 4 m away from it (a respawn, a climb up a rope): its next touch is judged afresh.
+        void ForgetRisen()
+        {
+            if (risen.Count == 0) return;
+            gone.Clear();
+            var box = Bounds;
+            foreach (var driver in risen)
+            {
+                var hips = driver is UnityEngine.Object o && o == null ? null : driver.FollowTarget;
+                if (hips == null) { gone.Add(driver); continue; }
+                Vector3 p = hips.position;
+                bool away = p.x < box.min.x - 4f || p.x > box.max.x + 4f || p.z < box.min.z - 4f || p.z > box.max.z + 4f;
+                if (away || p.y < box.min.y - 1.2f || p.y > box.max.y + 4f) gone.Add(driver);
+            }
+            foreach (var driver in gone) risen.Remove(driver);
         }
 
         void OnTriggerExit(Collider other)
@@ -50,6 +93,7 @@ namespace ChessFight.Gameplay
 
         void FixedUpdate()
         {
+            ForgetRisen();
             if (inside.Count == 0) return;
             gone.Clear();
             foreach (var driver in inside.Keys)

@@ -109,7 +109,7 @@ Unity 연결: `../d_install.py`가 `Assets/`에 넣고 `MiniGameModels.Capstan`�
 사용자가 시트 2장으로 만든 Tripo FBX를 주며 **"각각 맞춰서 폴리곤 수 높여야 할 거 낮춰야 할 거 구분해서 해"**. 둘 다 **전체 약 5,000 삼각형**으로 낮게 내보내져 있어서, 묶인 부품들이 그 5천 개를 나눠 쓴다. 베이스 컬러·노멀만 있다.
 
 - `R505_Tripo_B_StylizedMedievalProps.fbx` = 구조 묶음(`AssetRefs/D_assets_04_structure_bundle.png`) 6종
-- `R505_Tripo_A_MedievalGameProps.fbx` = 소품(`AssetRefs/D_assets_02_props.png`) 4종 (곧은 사슬은 빠짐)
+- `R505_Tripo_A_MedievalGameProps.fbx` = 소품(`AssetRefs/D_assets_02_props.jpg`) 4종 (곧은 사슬은 빠짐)
 
 **원칙:** Blender에서 줄이는 것은 언제든 된다. 늘리는 것은 안 된다(없는 모양을 만들 수 없음). 그래서 늘려야 할 부품은 Tripo에서 면 수 제한을 높여(또는 그 부품만 따로) 다시 내보내야 한다.
 

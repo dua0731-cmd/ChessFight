@@ -65,6 +65,8 @@ namespace ChessFight.Network
         public IReadOnlyList<ulong> Recent => recent;
         // The friend who last wrote to this player (0 for nobody yet).
         public ulong LastFrom { get; private set; }
+        // R1024: the friend of the latest conversation, either way (0 for none yet) - where the chat box's 친구 channel goes.
+        public ulong Partner => recent.Count > 0 ? recent[0] : 0;
 
         // Null when there is nothing to add (no friend, an empty line).
         public FriendChatLine Add(ulong friend, bool mine, string text, double time)

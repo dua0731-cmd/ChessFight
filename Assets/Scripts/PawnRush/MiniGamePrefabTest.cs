@@ -80,7 +80,7 @@ namespace ChessFight.PawnRush
         void Update()
         {
             if (spawner != null && MiniGameBase.LocalDriver != spawner.Driver) LocalPlayer();
-            for (int i = 0; i < 10 && i < prefabs.Length; i++)
+            for (int i = 0; i < 10 && i < prefabs.Length && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                 if (LegacyKeys.Down(i == 9 ? KeyCode.Alpha0 : (KeyCode)((int)KeyCode.Alpha1 + i))) Select(i);
             if (spawner == null) return;
             if (LegacyKeys.Down(KeyCode.F5))

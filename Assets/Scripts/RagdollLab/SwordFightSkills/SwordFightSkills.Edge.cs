@@ -55,8 +55,12 @@ namespace ChessFight.RagdollLab
         public bool EdgeCondition { get; private set; }
         /// <summary>Why it cannot be used now (empty when it can).</summary>
         public string EdgeWhy { get; private set; } = "";
+        /// <summary>JY-sword-rework (review2 #15): the rook's chunk would lie over a board move's square that is out (it
+        /// comes back by itself). A client gets it once SwordFightSkills.Net.cs's WhyTexts lists it.</summary>
+        public const string EdgeOffWhy = "그 칸은 잠깐 빠져 있음";
         public bool EdgeReady => EdgeParams != null && EdgeCondition && EdgeStage == SfEdge.None && edgeCooldownLeft <= 0f
-                                 && (Stage == SfStage.None || Stage == SfStage.Aim);
+                                 && (Stage == SfStage.None || Stage == SfStage.Aim)
+                                 && !UltActive;   // JY-sword-rework: E waits while the ultimate runs (never in Classic)
         /// <summary>The edge that glows: the one this skill would use.</summary>
         public bool HasEdgeGlow { get; private set; }
         public EdgeHit EdgeGlow { get; private set; }
@@ -155,7 +159,8 @@ namespace ChessFight.RagdollLab
         {
             var X = EdgeParams;
             if (X == null) return false;
-            edgeCooldownLeft -= dt;
+            // JY-sword-rework: coolRate is the awakening's (exactly 1 in Classic, SwordFightSkills.Ult.cs).
+            edgeCooldownLeft -= dt * coolRate;
             StepClearance(dt);
             if (EdgeStage == SfEdge.None)
             {
@@ -163,6 +168,7 @@ namespace ChessFight.RagdollLab
                 if (!press) return false;
                 if (edgeCooldownLeft > 0f) { Say($"{Pawn.DisplayName}: {EdgeName(Piece)} 쿨타임 {edgeCooldownLeft:0.0}초"); return false; }
                 if (Stage != SfStage.None && Stage != SfStage.Aim) { Say($"{Pawn.DisplayName}: 다른 스킬을 쓰는 중"); return false; }
+                if (UltStage != SfUlt.None) { Say($"{Pawn.DisplayName}: 궁극기를 쓰는 중"); return false; }
                 if (!EdgeCondition) { Say($"{Pawn.DisplayName}: {EdgeName(Piece)} — {EdgeWhy}"); return false; }
                 if (Stage == SfStage.Aim) Clear();
                 BeginEdge();
@@ -251,6 +257,9 @@ namespace ChessFight.RagdollLab
             HasEdgeGlow = false;
             EdgeTarget = null;
             EdgeWhy = "";
+            // JY-sword-rework (Expansion v0.1: "E는 1:00에 열린다"): the clock opens E (every PC has the clock; the HUD's
+            // E slot shows the lock). Without the Unlocks switch (Classic) E is always open.
+            if (SwordReworkNow.Has(SwordFeature.Unlocks) && !SwordRework.EdgeOpen(SwordReworkNow.Settings, SwordReworkNow.Clock)) { EdgeWhy = EdgeLockedWhy; return; }
             var X = EdgeParams;
             var floor = SwordFightEdgeFloor.Current;
             if (floor == null || !floor.Find()) { EdgeWhy = "발판을 못 찾음"; return; }
@@ -286,6 +295,7 @@ namespace ChessFight.RagdollLab
                     rookOut = plan.outward;
                     rookAlong = plan.along;
                     Glow(plan);
+                    if (floor.OverOff(EdgeChunk)) { EdgeWhy = EdgeOffWhy; return; }   // never in Classic (no squares out)
                     if (floor.Overlaps(EdgeChunk)) { EdgeWhy = "그 자리는 이미 무너지는 중"; return; }
                     EdgeCondition = true;
                     return;
@@ -364,7 +374,7 @@ namespace ChessFight.RagdollLab
             Vector3 me = Flat(Pawn.Hips.position), aim = AimFlat();
             foreach (var other in All)
             {
-                if (!IsEnemy(other)) continue;
+                if (!IsEnemy(other) || Untargetable(other)) continue;
                 Vector3 h = other.Pawn.Hips.position;
                 if (!floor.OnFloor(h) || !floor.Nearest(h, out var e) || e.distance > X.edgeZone) continue;
                 Vector3 d = Flat(h) - me;
@@ -450,7 +460,7 @@ namespace ChessFight.RagdollLab
             float bestDistance = float.MaxValue;
             foreach (var other in All)
             {
-                if (!IsEnemy(other)) continue;
+                if (!IsEnemy(other) || Untargetable(other)) continue;
                 Vector3 h = other.Pawn.Hips.position;
                 if (!floor.OnFloor(h)) continue;
                 Vector3 d = Flat(h - Pawn.Hips.position);
@@ -469,6 +479,7 @@ namespace ChessFight.RagdollLab
             var X = EdgeParams;
             var floor = SwordFightEdgeFloor.Current;
             edgeHits = Pawn.Hits;
+            glanced.Clear();
             held = vaulted = knightAir = false;
             carried = null;
             EdgeStart = Pawn.Hips.position;
@@ -652,6 +663,9 @@ namespace ChessFight.RagdollLab
                 }
                 return;
             }
+            // R1049 (D5): on his way up he holds against the sword and the F skills (HoldTier: nothing of theirs floors him),
+            // but an edge skill's blow or an ultimate's ends it - he falls from where he is. (Nothing broke the vault before.)
+            if (vaulted && SwordFightPawn.PriorityOn && Pawn.Hits != edgeHits) { InterruptEdge("뛰어오르다 맞음"); return; }
             if (!vaulted)
             {
                 vaulted = true;
@@ -723,6 +737,7 @@ namespace ChessFight.RagdollLab
                 if (!IsEnemy(other)) continue;
                 Vector3 d = Flat(other.Pawn.Hips.position - EdgeLand);
                 if (d.magnitude > X.kingLandRadius) continue;
+                if (!Reaches(other)) continue;   // R1049 (D1, D10)
                 Hit(other, d.sqrMagnitude > 1e-4f ? d.normalized : -EdgeOut, X.kingLandPush, "왕의 귀환 착지", SfFxKind.KingLandHit, n++);
             }
             Say($"{Pawn.DisplayName}: 착지 — 반경 {X.kingLandRadius:0.#} m 안 적 {n}명 밀어냄");
@@ -792,6 +807,8 @@ namespace ChessFight.RagdollLab
             var ts = target != null ? target.GetComponent<SwordFightSkills>() : null;
             why = "";
             if (ts == null || ts.Fighter == null || !ts.Fighter.Alive) { why = "적이 사라짐"; return false; }
+            // R1049 (D1, D10): it began its ultimate, or another piece seized it, while the gold line ran.
+            if (Untargetable(ts)) { why = ts.RushDriving ? "적이 궁극기를 씀" : "적이 붙잡힘"; return false; }
             Vector3 h = target.Hips.position;
             if (!floor.OnFloor(h)) return true;   // already going over: let the cut land
             if (!floor.Nearest(h, out var e) || e.distance > X.edgeZone + 0.1f) { why = "적이 가장자리 구역 밖으로 들어옴"; return false; }
@@ -852,6 +869,9 @@ namespace ChessFight.RagdollLab
             queenCut = ts;
             queenPush = dir * (fling / 0.9f) + Vector3.up * X.queenFlingUp;
             ts.pinLeft = Mathf.Max(ts.pinLeft, X.queenDelay + 0.05f);
+            // R1049 (D10): it is hers until she throws it - what it was doing ends here (an edge skill's blow breaks any
+            // skill), no other blow lands on it and it starts nothing meanwhile (SwordFightSkills.Priority.cs).
+            if (SwordFightPawn.PriorityOn) ts.Seize(X.queenDelay + 0.05f);
             ts.Fighter.StopCombat();
             // 10-26: and held as it stood - it does not know yet.
             ts.HoldStruck(X.queenDelay + 0.05f);
@@ -876,12 +896,26 @@ namespace ChessFight.RagdollLab
         void Fling(SwordFightSkills other, Vector3 push, string cause, SfFxKind kind, float size)
         {
             var target = other.Pawn;
-            target.TakeHit(push, S.knockdownSeconds, 0f, true);
-            other.Fighter.StopCombat();
-            other.pinLeft = 0f;
-            other.struckLeft = 0f;
-            if (other.Stage != SfStage.None && other.Stage != SfStage.Aim) other.StartCooldown();
-            if (other.Stage != SfStage.None) other.Clear();
+            // R995: weight-free, like every skill push (SwordFightPawn.SameFall).
+            // JY-sword-rework: through the knockdown door (Classic: exactly this TakeHit).
+            var landing = SwordFightPawn.Down(target, push * SwordFightPawn.SameFall(target), S.knockdownSeconds, 0f, true, SwordHurtKind.Edge, this);
+            if (SwordFightPawn.PriorityOn)
+            {
+                // R1049: the hold ends with the throw (D10). A piece driving its ultimate is not thrown (D1; it could not
+                // be seized, so only one that began before the rules could be here); what has left the thrown piece's
+                // hands goes on (D6, Struck).
+                other.seizedLeft = 0f;
+                if (landing == SwordLanding.Bounced) { other.pinLeft = 0f; other.struckLeft = 0f; Glance(other); return; }
+                other.Struck();
+            }
+            else
+            {
+                other.Fighter.StopCombat();
+                other.pinLeft = 0f;
+                other.struckLeft = 0f;
+                if (other.Stage != SfStage.None && other.Stage != SfStage.Aim) other.StartCooldown();
+                if (other.Stage != SfStage.None) other.Clear();
+            }
             Raise(kind, target, Vector3.Lerp(Pawn.bodies[(int)BodyId.Chest].position, target.bodies[(int)BodyId.Chest].position, 0.7f), Flat(push).normalized, size);
             Say($"{Pawn.DisplayName} → {target.DisplayName}: {cause} (바깥 {Flat(push).magnitude:0.0} · 위 {push.y:0.0} m/s)");
         }
@@ -1033,6 +1067,7 @@ namespace ChessFight.RagdollLab
                 if (!IsEnemy(other) || slideHit.Contains(other.Pawn)) continue;
                 Vector3 d = Flat(other.Pawn.Hips.position - hips);
                 if (d.magnitude > X.bishopPushReach) continue;
+                if (!Reaches(other)) continue;   // R1049 (D1, D10)
                 slideHit.Add(other.Pawn);
                 float s = Vector3.Dot(d, side) >= 0f ? 1f : -1f;
                 Hit(other, side * s + EdgeOut * 0.35f, X.bishopPush, "대각선 미끄럼", SfFxKind.BishopSlideHit, slideHit.Count - 1);
@@ -1061,6 +1096,8 @@ namespace ChessFight.RagdollLab
                     if (ts == null || !ts.Fighter.Alive || !floor.OnFloor(target.Hips.position)
                         || Flat(target.Hips.position - Pawn.Hips.position).magnitude > reach + 0.05f)
                     { CancelEdge($"적이 {reach:0.#} m 밖으로 물러남"); return; }
+                    // R1049 (D1, D10): it began its ultimate, or was seized, while the knight crouched.
+                    if (Untargetable(ts)) { CancelEdge(ts.RushDriving ? "적이 궁극기를 씀" : "적이 붙잡힘"); return; }
                     // The mark behind it follows it until the spring.
                     EdgeLand = KnightLanding(floor, target);
                     Pawn.Face(target.Hips.position - Pawn.Hips.position);
@@ -1163,7 +1200,10 @@ namespace ChessFight.RagdollLab
             // R649: near the landing or near the knight itself (it can come down a little off the mark).
             float near = target != null
                 ? Mathf.Min(Flat(target.Hips.position - EdgeLand).magnitude, Flat(target.Hips.position - Pawn.Hips.position).magnitude) : 99f;
-            if (ts != null && IsEnemy(ts) && ts.Fighter.Alive && near <= KnightKickReach)
+            // R1049 (D1, D10): the kick rings off an enemy that began its ultimate while the knight was in the air.
+            if (ts != null && IsEnemy(ts) && ts.Fighter.Alive && near <= KnightKickReach && !Reaches(ts))
+                Say($"{Pawn.DisplayName}: 뒷발차기 — 통하지 않음");
+            else if (ts != null && IsEnemy(ts) && ts.Fighter.Alive && near <= KnightKickReach)
             {
                 // Straight out over the lip the knight sprang from (R649: it was toward the spot it sprang from, which an
                 // enemy that had moved sideways took at a slant, along the edge, and stayed on), and far enough to clear it:

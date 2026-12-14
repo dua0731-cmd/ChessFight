@@ -10,6 +10,8 @@ namespace ChessFight.PawnRush
     // body: the tray and the stack (what is ridden and climbed) and their colliders are as built, and the sway is kept
     // small (the arm stays at the tray). Every pose is a function of how far he has walked - his root's z, itself the
     // obstacle clock's (HANDOFF rule 7) - so every PC sees the same and nothing is sent.
+    // R1059 (the relief: a waiter lifts his tray to the long table's height - his whole root rises): the body is drawn
+    // that much lower, on the floor; standing, he stands still (his root's z does not change).
     [DefaultExecutionOrder(205)]
     public sealed class BanquetWaiterShow : MonoBehaviour
     {
@@ -18,6 +20,7 @@ namespace ChessFight.PawnRush
         sealed class Body
         {
             public Transform root;
+            public BanquetWaiter mover;
             public Transform[] parts;
             public Vector3[] at;
             public Quaternion[] turn;
@@ -30,8 +33,11 @@ namespace ChessFight.PawnRush
         // As last drawn: the most a body leans (degrees).
         public float Leaning { get; private set; }
 
+        Transform hall;   // R983: the hall's frame (BanquetShowKit.Watched)
+
         public void Configure(GrandBanquetHallDressing dressing)
         {
+            hall = dressing.transform;
             foreach (var mover in dressing.GetComponentsInChildren<BanquetWaiter>(true))
             {
                 var root = mover.transform;
@@ -39,7 +45,7 @@ namespace ChessFight.PawnRush
                 foreach (var part in BanquetShowKit.Parts(model))
                 {
                     if (part.Key != "BH1 waiter") continue;
-                    var b = new Body { root = root, parts = new Transform[part.Value.Count] };
+                    var b = new Body { root = root, mover = mover, parts = new Transform[part.Value.Count] };
                     b.at = new Vector3[b.parts.Length];
                     b.turn = new Quaternion[b.parts.Length];
                     var turnBack = Quaternion.Inverse(root.rotation);
@@ -63,6 +69,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
+            if (!BanquetShowKit.Watched(hall)) return;   // R983: seen only from in or near the hall
             float most = 0f;
             foreach (var b in bodies)
             {
@@ -74,7 +81,7 @@ namespace ChessFight.PawnRush
                 // the walk is +z: the sway about z, the turn about y
                 var lean = Quaternion.AngleAxis(turn, Vector3.up) * Quaternion.AngleAxis(sway, Vector3.forward);
                 most = Mathf.Max(most, Mathf.Abs(sway));
-                var foot = b.foot + new Vector3(0f, rise, 0f);
+                var foot = b.foot + new Vector3(0f, rise - (b.mover != null ? b.mover.Raised : 0f), 0f);
                 for (int i = 0; i < b.parts.Length; i++)
                 {
                     if (b.parts[i] == null) continue;

@@ -128,6 +128,9 @@ namespace ChessFight.RagdollLab
             return Mathf.FloorToInt(r) * 8 + Mathf.FloorToInt(f);
         }
 
+        // How the piece on a square stands (Piece: White faces north, Black south); a piece carried turns and is set back so.
+        Quaternion Facing(int square) => position != null && position.Sq[square] < 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+
         static string LevelName(int level) => level <= ChessEngine.Easy ? Loc.T("하") : level == ChessEngine.Medium ? Loc.T("중") : Loc.T("상");
 
         // The pieces set out and nobody playing: the board as it waits to be asked about.
@@ -170,6 +173,8 @@ namespace ChessFight.RagdollLab
         {
             foreach (var p in pieces.Values) if (p != null) Destroy(p.gameObject);
             pieces.Clear();
+            heldThere = -1;   // R968: a piece another player held up is made anew on its square
+            holder = 0;
             if (position == null) return;
             for (int i = 0; i < 64; i++)
                 if (position.Sq[i] != 0) pieces[i] = Piece(position.Sq[i], SquareCentre(i));
@@ -189,10 +194,11 @@ namespace ChessFight.RagdollLab
             if (selected >= 0 && pieces.TryGetValue(selected, out var p) && p != null)
             {
                 p.position = SquareCentre(selected);
-                p.rotation = Quaternion.identity;
+                p.rotation = Facing(selected);
                 bounces.Add(new Bounce { t = p, since = Time.time });
                 Cue(PieceKnock, .5f, 1f);   // R899: set back down where it was
             }
+            if (selected >= 0) SendHold(-1);   // R968: the others see it put back
             selected = -1;
             targets.Clear();
             FxPutBack();
@@ -236,6 +242,7 @@ namespace ChessFight.RagdollLab
                 if (square < 0) Deselect();
                 else FxCarry(carried, at, now);
             }
+            CarryHeld(now);   // R968: the other player's piece, over its pawn
             bool free = Application.isFocused && !GameMenu.IsOpen && !ChatBox.KeysHeld && !SettingsWindow.IsOpen && !NameScreen.Showing;
             bool grab = free && GameSettings.Held(GameKey.Grab);
             bool pressed = grab && !grabWas;
@@ -435,6 +442,7 @@ namespace ChessFight.RagdollLab
                 }
                 Paint();
                 FxPicked(square);
+                SendHold(square);   // R968: the others see it picked up and carried
                 hud?.Notice(targets.Count > 0 ? Loc.T("빛나는 칸으로 가서 내려놓으세요") : Loc.T("이 기물은 지금 갈 곳이 없어요"), 2f);
                 return;
             }
@@ -451,6 +459,8 @@ namespace ChessFight.RagdollLab
         // ------------------------------------------------------------------ the pieces
 
         static readonly string[] PieceModels = { "RlChessPawn", "RlChessKnight", "RlChessBishop", "RlChessRook", "RlChessQueen", "RlChessKing" };
+        // QA 18: the yard's pieces this many times as tall as the giant course's shape (same width).
+        const float PieceStretch = 1.4f;
         const float SquareTop = 0.03f;   // YardChessSquare's top over the floor: the pieces stand on it
 
         // R893 (user 11-28: "연습장 씬 기물 거인 체스 코스에 있는 기물로 해서 바꿔주고"): the giant chess course's
@@ -470,6 +480,9 @@ namespace ChessFight.RagdollLab
             var model = YardModels.Make(YardModels.Pieces + PieceModels[kind - 1], root, at + Vector3.up * SquareTop,
                                         isWhite ? -180f : 0f, L.ChessSquare / 10f,
                                         (r, key) => key == "ivory" ? (r == "Cross" && !isWhite ? brass : body) : null);
+            // QA 18 (2026-12-09: "광장에서 즐길 수 있는 체스 게임의 말들의 비율이 이상함. 납작한 느낌임"): the giant course's
+            // squat pieces stood up - PieceStretch times taller at the same width.
+            if (model != null) model.localScale = Vector3.Scale(model.localScale, new Vector3(1f, PieceStretch, 1f));
             if (model == null) PlainPiece(root, kind, isWhite);
             return root;
         }

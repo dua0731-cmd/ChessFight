@@ -22,6 +22,10 @@ namespace ChessFight.Gameplay
         // this stand-in does not appear on top of the networked pawns.
         public static bool NetworkDriven { get; set; }
 
+        /// <summary>R1034: a character put back after a fall, a kill zone, the water or a zone it may not enter (not a
+        /// restart or a playtest tool's move) - the Pawn Rush skills' respawn guard listens (RagdollDriver).</summary>
+        public static event System.Action<ICharacterDriver> Respawned;
+
         [Tooltip("Swap the ragdoll prefab in here once it implements ICharacterDriver.")]
         [SerializeField] GameObject characterPrefab;
         [SerializeField] Transform spawnPoint;
@@ -131,7 +135,10 @@ namespace ChessFight.Gameplay
         {
             if (driver == null) return;
             bool flying = orbitCamera != null && orbitCamera.FreeFly;
-            var intent = Application.isFocused && !flying && !GameMenu.IsOpen ? input.Read() : default;
+            // R1007 (3) (user 12-05: "채팅 칠 때 인게임 기물이 움직여 채팅만 칠 수 있게 해주고"): no keys while the chat is
+            // open - the letters typed are the chat's (the practice yard, the tutorial and the offline tests drive the
+            // pawn here; a Pawn Rush match and Sword Fight already stopped).
+            var intent = Application.isFocused && !flying && !GameMenu.IsOpen && !ChatBox.KeysHeld ? input.Read() : default;
             Vector3 move, aim;
             if (orbitCamera != null)
             {
@@ -151,7 +158,9 @@ namespace ChessFight.Gameplay
             {
                 Move = Vector3.ClampMagnitude(move, 1f),
                 Jump = intent.Jump, Shove = intent.Shove, ShoveHeld = intent.ShoveHeld, Grab = intent.Grab,
-                Sprint = intent.Sprint, Ability = intent.Ability, Ability2 = intent.Ability2,
+                Sprint = intent.Sprint, Ability = intent.Ability, Ability2 = intent.Ability2, Ability3 = intent.Ability3,
+                // 12-05, the tease loop: the tease key (C) rides the emote ask in a Pawn Rush round (RagdollPawn.PlayEmote).
+                Emote = intent.Emote != 0 ? intent.Emote : PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree),
                 // A scene with the Pawn Rush piece skills (course 01, R125): F is the skill key, not interact.
                 Interact = intent.Interact && !CourseSkills.PawnRush,
                 Skill = CourseSkills.PawnRush && intent.Interact && !useWasDown,
@@ -256,9 +265,9 @@ namespace ChessFight.Gameplay
                     rotation = startRotation;
                 }
                 MoveTo(position, rotation);
-                return;
             }
-            MoveTo(respawnPosition, respawnRotation);
+            else MoveTo(respawnPosition, respawnRotation);
+            if (driver != null) Respawned?.Invoke(driver);
         }
 
         void Restart()

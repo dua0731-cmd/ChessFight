@@ -156,29 +156,30 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the pieces
 
-        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+        internal static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
-        static Vector3 Dir(float degrees)
+        internal static Vector3 Dir(float degrees)
         {
             float a = degrees * Mathf.Deg2Rad;
             return new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
         }
 
         // (radius, height) pairs.
-        static Vector2[] P(params float[] xy)
+        internal static Vector2[] P(params float[] xy)
         {
             var p = new Vector2[xy.Length / 2];
             for (int i = 0; i < p.Length; i++) p[i] = new Vector2(xy[2 * i], xy[2 * i + 1]);
             return p;
         }
 
-        static Matrix4x4 M(Vector3 at) => Matrix4x4.Translate(at);
+        internal static Matrix4x4 M(Vector3 at) => Matrix4x4.Translate(at);
 
-        static Matrix4x4 M(Vector3 at, Quaternion turn) => Matrix4x4.TRS(at, turn, Vector3.one);
+        internal static Matrix4x4 M(Vector3 at, Quaternion turn) => Matrix4x4.TRS(at, turn, Vector3.one);
 
-        static Matrix4x4 M(Vector3 at, Quaternion turn, Vector3 scale) => Matrix4x4.TRS(at, turn, scale);
+        internal static Matrix4x4 M(Vector3 at, Quaternion turn, Vector3 scale) => Matrix4x4.TRS(at, turn, scale);
 
-        sealed class Builder
+        // R1027: shared with BanquetPropShapes (the queens' collars, the timpani).
+        internal sealed class Builder
         {
             readonly List<Vector3> vertices = new List<Vector3>();
             readonly List<Vector3> normals = new List<Vector3>();
@@ -283,14 +284,51 @@ namespace ChessFight.PawnRush
                     }
             }
 
+            // R1027: a box (`size`, centred on m's origin, turned and moved by m), its faces flat.
+            public void Box(int part, Vector3 size, Matrix4x4 m)
+            {
+                var nm = m.inverse.transpose;
+                Vector3 h = size * .5f;
+                for (int axis = 0; axis < 3; axis++)
+                    for (int sign = -1; sign <= 1; sign += 2)
+                    {
+                        var n = Vector3.zero;
+                        n[axis] = sign;
+                        int u = (axis + 1) % 3, w = (axis + 2) % 3;
+                        int first = vertices.Count;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            var c = Vector3.zero;
+                            c[axis] = sign * h[axis];
+                            c[u] = (k == 1 || k == 2 ? 1f : -1f) * h[u];
+                            c[w] = (k >= 2 ? 1f : -1f) * h[w];
+                            Add(m.MultiplyPoint3x4(c), nm.MultiplyVector(n));
+                        }
+                        Quad(part, first, first + 1, first + 2, first + 3, normals[first]);
+                    }
+            }
+
+            // Texture coordinates by box projection (metres / 2 along the face most nearly square to each vertex's normal):
+            // for the library's wood and stone on the R1027 props; the chandeliers' plain colours do not use them.
+            const float UvScale = .5f;
+
             public Mesh Build(string name)
             {
                 var mesh = new Mesh { name = name };
                 if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.SetVertices(vertices);
                 mesh.SetNormals(normals);
+                var uvs = new List<Vector2>(vertices.Count);
+                for (int i = 0; i < vertices.Count; i++)
+                {
+                    Vector3 p = vertices[i], n = normals[i];
+                    float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+                    uvs.Add(UvScale * (ay >= ax && ay >= az ? new Vector2(p.x, p.z) : ax >= az ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y)));
+                }
+                mesh.SetUVs(0, uvs);
                 mesh.subMeshCount = Parts;
                 for (int i = 0; i < Parts; i++) mesh.SetTriangles(triangles[i], i);
+                mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
                 return mesh;
             }

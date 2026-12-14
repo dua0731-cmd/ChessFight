@@ -28,9 +28,10 @@ namespace ChessFight.RagdollLab
         public int Promotions { get; private set; }
 
         /// <summary>How far a push moves this piece against a pawn: 1 / weight.</summary>
-        internal float PushScale => 1f / Mathf.Max(0.1f, pieceStats.Weight);
+        internal float PushScale => 1f / Mathf.Max(0.1f, pieceStats.Weight) * KitPushMul * CcPushScale * JyPushScale   // (and a strongman's 30%: RagdollPawn.SetFourJYC.cs)   // (light after a knight's stomp: RagdollPawn.KitTwo.cs)
+                                    * TeasePushScale;   // (12-05: 우쭐, while its own tease picture is up; 1 = off by default - RagdollPawn.Tease.cs)
 
-        float ClimbScale => pieceStats.Climb;
+        float ClimbScale => FunClimb(pieceStats.Climb);   // (12-05 fun test: the rook's 1.0 in a Pawn Rush round, RagdollPawn.FunNumbers.cs)
 
         /// <summary>This pawn's share of a bump with <paramref name="other"/>: the lighter one bounces further.</summary>
         float BumpShare(RagdollPawn other) => 2f * other.Weight / Mathf.Max(0.1f, Weight + other.Weight);

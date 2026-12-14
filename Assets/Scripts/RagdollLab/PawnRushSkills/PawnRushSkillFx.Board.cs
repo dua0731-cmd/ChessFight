@@ -62,6 +62,29 @@ namespace ChessFight.RagdollLab
         static readonly Kit.Palette BPearl = Pal("#EEF1F5", "#FFFFFF", "#9AA3B0", 0.8f);
         static readonly Color BNavy = Kit.Hex("#24242F"), BCreamRim = Kit.Hex("#F2D9BD");
 
+        /// <summary>
+        /// R996 (사용자 12-03 "확인 유니티에 적용 시켜", Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md): the skills' things
+        /// in their team's dress on every screen, the red rim and stripes only on a warning aimed at the person watching.
+        /// False = the colours read for the viewer as before (R126-R130).
+        /// </summary>
+        public static bool TeamLooks = true;
+
+        // The teams' dress (design §3): white ivory paint and polished silver, black ebony paint and polished gold, a gold
+        // line round the black team's things (its ink) so they read on a dark floor.
+        internal static readonly Kit.Palette TIvory = Pal("#F3E7D3", "#FFFFFF", "#C4AE90", 0.35f);
+        internal static readonly Kit.Palette TEbony = new Kit.Palette("#2F2926", "#5C5048", "#15110F", "#D9A83A", 0.35f);
+        internal static readonly Kit.TeamDress DressWhite = new Kit.TeamDress
+        {
+            paint = TIvory, metal = BSilver, band = Kit.Hex("#F3EADB"), line = Kit.Hex("#C2C9D3"), ink = BNavy, core = Color.white,
+        };
+        internal static readonly Kit.TeamDress DressBlack = new Kit.TeamDress
+        {
+            paint = TEbony, metal = BGold, band = Kit.Hex("#2F2926"), line = Kit.Hex("#E9B23C"), ink = Kit.Hex("#D9A83A"), core = Kit.Hex("#2F2926"),
+        };
+
+        /// <summary>R996: the dress of the team <paramref name="p"/> is on (null: no team, or the team looks off).</summary>
+        Kit.TeamDress? Dress(RagdollPawn p) => kit != null ? kit.DressOf(p) : null;
+
         /// <summary>These effects draw the board look (its shaders were found).</summary>
         bool board;
         Material matChessGold, matChessSilver, matRodBoard;
@@ -87,6 +110,11 @@ namespace ChessFight.RagdollLab
             kit.boardInk = BNavy;
             kit.allyRim = BCreamRim;
             kit.boardTile = BOrange;
+            if (TeamLooks)
+            {
+                kit.whiteDress = DressWhite;
+                kit.blackDress = DressBlack;
+            }
 
             // The queen's fire cools to board dust, inked in navy (it was charcoal smoke).
             matFire.SetColor("_Lit", Kit.Hex("#F2DCC0"));

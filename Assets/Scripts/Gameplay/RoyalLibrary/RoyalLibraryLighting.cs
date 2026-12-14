@@ -46,37 +46,42 @@ namespace ChessFight.Gameplay
 
         [Header("Sun")]
         [Tooltip("The sun's height over the horizon (deg): late afternoon, long shafts")]
-        [Range(5f, 60f)] public float sunHeight = 27f;
+        [Range(5f, 60f)] public float sunHeight = 34f;
         [Tooltip("Where the light goes (deg about y; -90 = towards -x, from the right-hand windows). Past -90 it also "
                  + "comes towards the runners, from the far right windows, as in concept D")]
         public float sunYaw = -112f;
-        public Color sunColor = new Color(1f, .78f, .5f);
-        [Range(0f, 4f)] public float sunIntensity = 1.7f;
-        [Range(0f, 1f)] public float shadowStrength = .78f;
+        // JY's rollback (2026-12-02): the maps' one time of day is morning, and the halls are bright (late-afternoon gold, walnut
+        // shade and brown haze until then: sun 1 .78 .5, ambient .62 .5 .38 / .5 .34 .22 / .22 .13 .08, haze .62 .45 .3).
+        public Color sunColor = new Color(1f, .95f, .87f);
+        [Range(0f, 4f)] public float sunIntensity = 1.8f;
+        [Range(0f, 1f)] public float shadowStrength = .7f;
 
         [Header("Bounce and ambient")]
-        public Color ambientSky = new Color(.62f, .5f, .38f);
-        public Color ambientEquator = new Color(.5f, .34f, .22f);
-        public Color ambientGround = new Color(.22f, .13f, .08f);
+        public Color ambientSky = new Color(.78f, .79f, .82f);
+        public Color ambientEquator = new Color(.7f, .67f, .64f);
+        public Color ambientGround = new Color(.44f, .39f, .35f);
         [Range(0f, 1f)] public float bounce = .28f;
-        public Color bounceColor = new Color(1f, .7f, .45f);
-        [Range(0f, 1f)] public float leftFill = .16f;
-        public Color leftFillColor = new Color(.95f, .82f, .7f);
+        public Color bounceColor = new Color(1f, .92f, .82f);
+        [Range(0f, 1f)] public float leftFill = .2f;
+        public Color leftFillColor = new Color(.92f, .95f, 1f);
 
         [Header("Haze")]
         public bool haze = true;
-        public Color hazeColor = new Color(.62f, .45f, .3f);
+        public Color hazeColor = new Color(.82f, .84f, .88f);
         public float hazeStart = 70f, hazeEnd = 480f;
 
         [Header("Windows and shafts")]
         public bool windowGlow = true;
-        public Color glowColor = new Color(1f, .82f, .55f);
+        public Color glowColor = new Color(1f, .97f, .9f);
         [Range(0f, 2f)] public float glowStrength = .9f;
         public bool shafts = true;
-        public Color shaftColor = new Color(1f, .78f, .48f);
-        [Range(0f, .5f)] public float shaftStrength = .085f;
+        public Color shaftColor = new Color(1f, .96f, .88f);
+        [Range(0f, .5f)] public float shaftStrength = .04f;
 
         [Header("Grade (over the game's own)")]
+        [Tooltip("The library's own colour grade over the game's. Off since JY's rollback (2026-12-02: warmer, more contrast "
+                 + "and dark edges read heavy); on = as R7 made it")]
+        public bool grading = false;
         public float exposure = .12f;
         [Range(-100f, 100f)] public float contrast = 10f, saturation = 6f, temperature = 9f;
         public Color filter = new Color(1f, .975f, .93f);
@@ -140,7 +145,7 @@ namespace ChessFight.Gameplay
                 windows += Windows(rig, ChessWindowZ, 123.28f, 20f, 40f, 6f, "Chess room");
                 windows += Windows(rig, GalleryWindowZ, 37.95f, 16.8f, 23.6f, 3.6f, "Gallery");
             }
-            grade = ZoneGrade.Add(rig.gameObject, "Royal Library grade", new ZoneGrade.Look
+            if (grading) grade = ZoneGrade.Add(rig.gameObject, "Royal Library grade", new ZoneGrade.Look
             {
                 exposure = exposure, contrast = contrast, saturation = saturation, temperature = temperature, tint = 0f,
                 filter = filter,
@@ -148,7 +153,7 @@ namespace ChessFight.Gameplay
                 bloomThreshold = bloomThreshold, bloomIntensity = bloomIntensity, bloomScatter = bloomScatter,
                 bloomTint = new Color(1f, .87f, .66f), vignette = vignette, vignetteSmoothness = .45f,
             });
-            grade.Weight = 0f;
+            if (grade != null) grade.Weight = 0f;
             if (probes)
             {
                 Probe(rig, "Chess room probe", new Vector3(0f, 6f, 50f), new Vector3(0f, 17f, 80f), new Vector3(248f, 82f, 180f));
@@ -158,7 +163,7 @@ namespace ChessFight.Gameplay
             zone = ZoneLight.Add("Royal Library");
             foreach (var (light, _) in fills) ZoneLight.Own(light);
             Look();
-            Debug.Log("[왕의 서재 조명] 해 · 하늘빛 · 안개 · 색 보정" + (probes ? " · 반사 프로브 2" : "") + ", 창 " + windows
+            Debug.Log("[왕의 서재 조명] 해 · 하늘빛 · 안개" + (grading ? " · 색 보정" : "") + (probes ? " · 반사 프로브 2" : "") + ", 창 " + windows
                       + "개(" + (windowGlow ? "빛" : "") + (shafts ? " · 빛줄기" : "") + "), 그림자 끈 벽 · 천장 " + shell + "개"
                       + (zoned ? " — 판 구간: 카메라가 서재 안에 있을 때만" : ""));
         }

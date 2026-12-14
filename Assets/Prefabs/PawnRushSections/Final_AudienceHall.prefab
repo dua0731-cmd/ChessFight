@@ -73,4 +73,3 @@ MonoBehaviour:
   rise: 0.25
   tread: 0.75
   southStairs: 1
-  standoffSeconds: 3

@@ -12,15 +12,14 @@ namespace ChessFight.RagdollLab
     /// praised, then the next: steer, flap, climb, dive, surge, hover, snatch, cry, get off. A step nobody does in
     /// StepLimit goes on by itself (nobody is held up by a lesson in a waiting room).
     ///
-    /// Who sees it: a rider who has not finished it at this PC (GameSettings "eaglecoachdone", written when the last step
-    /// is done). WHILE THE USER IS STILL CHECKING THE WORDS (11-28: "이 컴퓨터에서는 비행을 계속 타도 나타낼 수 있게 한 후
-    /// 내가 main에 커밋 푸쉬라고 말하면 그때부터 처음 비행을 하는 사람들만"): AlwaysShow is true and every ride starts the
-    /// lesson again. When the user says to commit and push the practice yard, set AlwaysShow to false in that commit.
+    /// Who sees it: a rider on its first ride at this PC (GameSettings "eaglecoachdone", written when the last step is
+    /// done or the rider gets off). R881 had AlwaysShow true while the user checked the words (11-28: "이 컴퓨터에서는
+    /// 비행을 계속 타도 나타낼 수 있게 한 후 … 처음 비행을 하는 사람들만"); R969 (user 12-01) turned it off.
     /// </summary>
     public sealed class YardFlightCoach : MonoBehaviour
     {
-        /// <summary>true: every ride shows the lesson (the user's check). false: only until it was finished once here.</summary>
-        public const bool AlwaysShow = true;
+        /// <summary>true: every ride shows the lesson (the user's check). false: only on the first ride here.</summary>
+        public const bool AlwaysShow = false;
         public const string DoneKey = "eaglecoachdone";
         const float StepLimit = 30f, PraiseFor = 0.9f, LastFor = 7f;
 
@@ -46,7 +45,10 @@ namespace ChessFight.RagdollLab
             var e = course != null ? course.Ridden : null;
             if (e != riding)
             {
-                // On an eagle (the lesson from its start) or off it (the card away; an unfinished lesson starts again).
+                // On an eagle (the lesson from its start) or off it (the card away). R969 (user 12-01: "처음 타는 사람만
+                // 비행 안내를 띄우라고 했잖아 계속 타고 있는데 계속 비행 안내가 떠"): the first ride is the lesson's one
+                // showing - got off before its end, it is still not shown again.
+                if (e == null && running) GameSettings.SetBool(DoneKey, true);
                 riding = e;
                 running = e != null && Wanted;
                 if (running) Begin(Step.Steer);

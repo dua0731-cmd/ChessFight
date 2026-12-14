@@ -16,9 +16,9 @@ namespace ChessFight.PawnRush
     //   way up      books 0.5 / 1.0 / 1.5 m (z 21.5..24.5), footstool 1.5 m (z 24.5..29, against the cushion), a sash
     //               1.5 m wide from the floor at z 15 to each armrest's south end (17.8 degrees)
     //   platform    the gold circle on the cushion (6 m, centre z 32.5): the finish
-    //   stands      white at x -12, black at x +12, rows about z 29 (IThroneStage)
+    //   board       a chessboard of 1.75 m squares laid into the floor inside the door, z 0.5..14.5 (a picture)
     [RequireComponent(typeof(PawnRushSection))]
-    public sealed class GiantThroneHallSection : MonoBehaviour, IThroneStage
+    public sealed class GiantThroneHallSection : MonoBehaviour
     {
         public const string Id = "Final_AudienceHall_D_GiantThrone";
         public const string DisplayName = "국왕 알현실 D · 거인의 왕좌";
@@ -26,17 +26,11 @@ namespace ChessFight.PawnRush
         public const float HalfWidth = 17f, Length = 44f, Height = 32f, DoorHalf = 6f, DoorHeight = 12f;
         public const float SeatHalf = 5f, SeatNear = 29f, SeatFar = 36f, SeatTop = 3f, ArmOuter = 6.5f, ArmTop = 4.5f, BackFar = 37.5f, BackTop = 14f;
         public const float StoolHalf = 4f, StoolNear = 24.5f, StoolTop = 1.5f, SashFoot = 15f, CircleZ = 32.5f;
-        public const float StandX = 12f, StandZ = 29f;
 
         [SerializeField] CourseKit kit;
         [Tooltip("왕좌 발판 지름 (m), 방석 10 x 7 m 안")] [SerializeField, Range(4f, 7f)] float circleDiameter = 6f;
-        [Tooltip("순간이동 뒤 발판이 켜지기까지 (초, 0 = 바로)")] [SerializeField, Range(0f, 5f)] float standoffSeconds = 3f;
 
         public float CircleRadius => circleDiameter * .5f;
-        public Vector3 StandRow(int team) => new Vector3(team == Teams.White ? -StandX : StandX, 0f, StandZ);
-        public float StandoffSeconds => standoffSeconds;
-        // The kings' board (ThroneSummonsShow): 1.75 m squares inside the door, z 0.5..14.5, before the way up.
-        public ThroneBoard Board => new ThroneBoard(new Vector3(-6.125f, 0f, 1.375f), Vector3.forward, Vector3.right, 1.75f);
 
         void Awake()
         {
@@ -52,7 +46,7 @@ namespace ChessFight.PawnRush
 
             b.In("Hall", () => Hall(b));
             b.In("Throne", () => Throne(b));
-            b.In("Board", () => Board.Inlay(b));
+            b.In("Board", () => HallParts.BoardInlay(b, new Vector3(-6.125f, 0f, 1.375f), 1.75f));
             b.In("Way up", () => WayUp(b));
             b.In("Lights", () => Lights(b));
             HallParts.Ends(b, root.transform, HalfWidth, Length, 12f,

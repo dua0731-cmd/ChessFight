@@ -63,7 +63,7 @@ namespace ChessFight.Game
             string length = d != null && d.Duration >= 0 ? " · " + Loc.F("경기 시간 {0}", MatchResult.Clock(d.Duration)) : "";
             // R745: and whether it counted for the 순위 boards.
             Text(RecordText.Size(r) + " · " + RecordText.When(r.When, DateTime.Now, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)) + length +
-                 (r.Ranked ? " · " + Loc.T("순위 판") : ""), "rd-meta", head);
+                 (r.Ranked ? " · " + Loc.T("순위 판") : "") + (r.Custom ? " · " + Loc.T("방 생성 판") : ""), "rd-meta", head);   // R1052
             Element("grow", head);
             Text(Loc.T("Esc 목록으로"), "rd-esc", head);
 

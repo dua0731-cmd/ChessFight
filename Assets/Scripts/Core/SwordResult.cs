@@ -63,8 +63,11 @@ namespace ChessFight.Network
             Players.Where(p => p.Team == team).OrderByDescending(p => p.Knockouts).ThenBy(p => p.Falls).ThenBy(p => p.Name, System.StringComparer.Ordinal);
 
         /// <summary>The result from the players (everyone known at the end, and anyone a line names) and the lines in the
-        /// order they were scored. <paramref name="white"/> and <paramref name="black"/> are the match's score.</summary>
-        public static SwordResult Build(IEnumerable<SwordResultPlayer> players, IList<SwordResultLine> lines, int white, int black, int winner)
+        /// order they were scored. <paramref name="white"/> and <paramref name="black"/> are the match's score.
+        /// JY-sword-rework: <paramref name="falls"/> is how many falls the match had when that is not the score (a
+        /// LateDouble match's last falls score two each); -1, Classic's, takes the score for it as before.</summary>
+        public static SwordResult Build(IEnumerable<SwordResultPlayer> players, IList<SwordResultLine> lines, int white, int black, int winner,
+                                        int falls = -1)
         {
             var r = new SwordResult { White = white, Black = black, Winner = winner };
             foreach (var p in players)
@@ -73,7 +76,7 @@ namespace ChessFight.Network
                 r.Players.Add(new SwordResultPlayer { Id = p.Id, Name = p.Name ?? "", Team = p.Team, Piece = p.Piece, Self = p.Self });
             }
             lines = lines ?? new List<SwordResultLine>();
-            r.Complete = lines.Count == white + black;
+            r.Complete = lines.Count == (falls >= 0 ? falls : white + black);
 
             var streak = new Dictionary<ulong, int>();
             var means = new Dictionary<ulong, Dictionary<(SwordCause, PieceKind), int>>();

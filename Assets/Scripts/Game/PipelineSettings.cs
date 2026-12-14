@@ -8,8 +8,8 @@ using UnityEngine.Rendering.Universal;
 namespace ChessFight.Game
 {
     /// <summary>
-    /// The graphics options that live on the render pipeline asset under URP (shadow distance and resolution, MSAA):
-    /// QualitySettings.shadows / shadowDistance / antiAliasing do nothing there. <see cref="Writable"/> is the asset
+    /// The graphics options that live on the render pipeline asset under URP (shadow distance and resolution, MSAA; the
+    /// ambient occlusion on its renderers): QualitySettings.shadows / shadowDistance / antiAliasing do nothing there. <see cref="Writable"/> is the asset
     /// in use, to change: in a build the asset itself, in the Editor a copy for the play session, so the project's
     /// own asset is not changed on disk by a settings window or a scene (the copies are handed back when Play ends).
     /// Without the URP package (the Linux compile check) every call does nothing.
@@ -36,6 +36,90 @@ namespace ChessFight.Game
             if (urp != null) urp.msaaSampleCount = samples;
 #endif
         }
+
+        // JY 2026-12-02 (the graphics rollback): the project's own quality as the game starts, before anything changes it -
+        // what the settings window shows while the player has picked nothing, and what its 기본값 복원 goes back to.
+        static float ownShadowDistance = -1f, ownLodBias = -1f;
+        static int ownShadowResolution, ownSamples = 1;
+
+        /// <summary>Takes note of the project's own quality (GameSettings, before it applies what the player picked).</summary>
+        public static void Remember()
+        {
+            ownLodBias = QualitySettings.lodBias;
+            // The Editor keeps a LOD bias set in Play: handed back when Play ends, or the next Play would take it for the project's.
+            Application.quitting -= HandBackLodBias;
+            if (Application.isEditor) Application.quitting += HandBackLodBias;
+#if CF_URP
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp == null) return;
+            ownShadowDistance = urp.shadowDistance;
+            ownShadowResolution = urp.mainLightShadowmapResolution;
+            ownSamples = urp.msaaSampleCount;
+#endif
+        }
+
+        static void HandBackLodBias() => QualitySettings.lodBias = ownLodBias;
+
+        /// <summary>The settings window's steps nearest the project's own shadows (0 off .. 3 high), samples (0 off .. 3 8x)
+        /// and LOD bias (0 low .. 2 high).</summary>
+        public static int OwnShadows => ownShadowDistance < 0f ? 2 : ownShadowDistance == 0f ? 0 : ownShadowDistance < 37.5f ? 1 : ownShadowDistance < 70f ? 2 : 3;
+        public static int OwnMsaa => ownSamples >= 8 ? 3 : ownSamples >= 4 ? 2 : ownSamples >= 2 ? 1 : 0;
+        public static int OwnDetail => ownLodBias < 0f || ownLodBias >= 1.3f ? 2 : ownLodBias >= .8f ? 1 : 0;
+
+        /// <summary>The project's own quality back (the settings' 기본값 복원).</summary>
+        public static void RestoreOwn()
+        {
+            if (ownLodBias >= 0f) QualitySettings.lodBias = ownLodBias;
+#if CF_URP
+            if (ownShadowDistance < 0f) return;
+            var urp = Writable();
+            if (urp == null) return;
+            urp.shadowDistance = ownShadowDistance;
+            urp.mainLightShadowmapResolution = ownShadowResolution;
+            urp.msaaSampleCount = ownSamples;
+#endif
+        }
+
+        /// <summary>
+        /// JY 2026-12-02 (settings → 주변 그림자): the renderers' ambient occlusion on or off. The renderer assets keep it on - a
+        /// build strips the shaders of a feature that is off in its asset, and then it could never be turned on - so the game
+        /// turns it off as it starts. In the Editor the assets get their own state back when Play ends.
+        /// </summary>
+        public static void SetAmbientOcclusion(bool on)
+        {
+#if CF_URP
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp == null) return;
+            foreach (var data in urp.rendererDataList)
+            {
+                if (data == null) continue;
+                foreach (var feature in data.rendererFeatures)
+                {
+                    if (!(feature is ScreenSpaceAmbientOcclusion) || feature.isActive == on) continue;
+                    if (Application.isEditor && !occlusion.ContainsKey(feature))
+                    {
+                        if (occlusion.Count == 0) Application.quitting += HandBackOcclusion;
+                        occlusion[feature] = feature.isActive;
+                    }
+                    feature.SetActive(on);
+                }
+            }
+#endif
+        }
+
+#if CF_URP
+        // The ambient occlusion features changed in this play session -> their state in the project (Editor only).
+        static readonly Dictionary<ScriptableRendererFeature, bool> occlusion = new Dictionary<ScriptableRendererFeature, bool>();
+
+        // Also raised when the Editor leaves Play mode.
+        static void HandBackOcclusion()
+        {
+            Application.quitting -= HandBackOcclusion;
+            foreach (var pair in occlusion)
+                if (pair.Key != null) pair.Key.SetActive(pair.Value);
+            occlusion.Clear();
+        }
+#endif
 
         /// <summary>R792 (settings → 렌더 해상도): the render scale of the asset in use (1 without URP).</summary>
         public static float RenderScale

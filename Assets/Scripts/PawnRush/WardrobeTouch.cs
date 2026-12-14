@@ -22,7 +22,7 @@ namespace ChessFight.PawnRush
     // Only on the PC that simulates the character (YardKit.Movable). Configure before Awake; lambdas handed to it must not
     // capture a loop variable.
     //   `overlap` (R1101, the queen's staff): it also looks itself, every physics step, for whoever is in its trigger boxes -
-    //   climbers too. A climber's body is all kinematic, which YardKit.Movable takes for a network puppet (PITFALLS #137), so
+    //   climbers too. A climber's body is all kinematic, which YardKit.Movable takes for a network puppet (PITFALLS #149), so
     //   without it the staff swept through whoever hung on the wall (Play P11 found it). As WardrobeDoors and WardrobeSpray
     //   do, on the authority's PC only; a puppet ignores a hit itself (RagdollPawn.TakeHit). Who is kinematic is hit (and
     //   lets go of the wall) but not held off: a kinematic body takes no speed.

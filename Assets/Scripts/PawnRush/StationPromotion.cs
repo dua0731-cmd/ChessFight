@@ -45,6 +45,9 @@ namespace ChessFight.PawnRush
             all.Clear();
         }
 
+        // Every pad now (12-05 fun test: PawnRushPromoTeam counts a team's choosers and rooms over them).
+        internal static System.Collections.Generic.IReadOnlyList<StationPromotion> All => all;
+
         void OnEnable() { if (!all.Contains(this)) all.Add(this); }
         void OnDisable()
         {
@@ -102,12 +105,16 @@ namespace ChessFight.PawnRush
         bool Give(PieceKind kind)
         {
             if (choosing == null || !PawnRushPromotion.Gives(kind)) return false;
+            // 12-05 fun test (PawnRushPromoFun): a piece the team holds is not offered until it holds all four.
+            if (!PawnRushPromoTeam.Offered(this, kind)) { PawnRushPromoTeam.NoteRefused(this, choosing, kind); return false; }
             var who = choosing;
             choosing = null;
             if (!(who is IPromotable promotable) || !PawnRushPromotion.CanPromote(promotable.Piece)) { Refresh(); return false; }
             promotable.Promote(kind);
             Refresh();
             Debug.Log($"[PawnRush] 승격: 광장 {station.Plaza} {Teams.Name(station.Team)}팀 발판 → {ChessPieces.Name(kind)} (선택)");
+            SectionPlaytest.Mark("승격");   // R1052: for a stop's "[끊김]" line
+            PawnRushPromoTeam.NotePromoted(this, who, kind);   // (12-05 fun test: the count after it, when it plays)
             Promoted?.Invoke(this, who, kind);
             return true;
         }
@@ -206,8 +213,22 @@ namespace ChessFight.PawnRush
             if (choosing != null && Time.time >= chooseUntil)
             {
                 // Nobody chose in time: a random piece, so the pad is never held for good.
-                Give(PawnRushPromotion.Pieces[UnityEngine.Random.Range(0, PawnRushPromotion.Pieces.Length)]);
+                Give(PawnRushPromoTeam.RandomPiece(this));   // (12-05 fun test: one the team may have; off, any as before)
                 return;
+            }
+            if (choosing == null && PawnRushPromoTeam.Counts(this))
+            {
+                // 12-05 fun test (PawnRushPromoFun): the pad serves the next pawn of its team while the team's share for
+                // this room lasts, and shuts once it is used up (or opens again when a promoted runner has left).
+                bool shut = !PawnRushPromoTeam.HasShare(this);
+                if (shut != used)
+                {
+                    used = shut;
+                    standing = null;
+                    standFor = 0f;
+                    PawnRushPromoTeam.NotePad(this, shut);
+                    Refresh();
+                }
             }
             if (used) return;
             ICharacterDriver found = null, first = null;
@@ -287,6 +308,7 @@ namespace ChessFight.PawnRush
                 text.GetComponent<MeshRenderer>().sharedMaterial = font.material;
             }
             if (station.PalaceStyle) DressModel(frame);
+            if (PawnRushFunTest.On) PawnRushPromoCountText.Attach(this);   // (12-05 fun test: the count left, small)
             Refresh();
         }
 

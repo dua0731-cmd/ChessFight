@@ -2,7 +2,7 @@
 You are generating asset reference images for a 3D modeler (the images will be turned into 3D models one asset at a time). Use your image generation tool. Do NOT write code. Generate exactly TWO images, then copy each generated PNG into the current working directory with these exact names:
 
 - D_assets_01_structure.png
-- D_assets_02_props.png
+- D_assets_02_props.jpg
 
 Reply with the two file paths only.
 
@@ -22,7 +22,7 @@ Attached images 2 and 3 (Portcullis Court concept sheets) show the place and mat
 4. An entrance gate post: a square cream stone pillar on a wider base, with a stepped stone cap, about three times as tall as it is wide.
 5. A wall lantern: dark iron backplate, curved iron arm, and an EMPTY open dark iron lantern cage with a matte brass top.
 
-## Image 2 - D_assets_02_props.png (5 assets, left to right)
+## Image 2 - D_assets_02_props.jpg (5 assets, left to right)
 
 1. A wall-side spare bar rack: an oak frame holding four plain oak push bars laid horizontally (plain wood ends, no gold, no metal tips).
 2. A pile of heavy dark iron chain coiled on a low wooden pallet.

@@ -1442,6 +1442,8 @@ namespace ChessFight.RagdollLab
         {
             stopBy = e.by.Pawn;
             stopTarget = e.target;
+            // JY-sword-rework: the ultimates' moments (SwordFightSkillFx.UltLight.cs; never raised in Classic).
+            if (OnUltFx(e)) return;
             if (OnEdgeFx(e)) return;
             switch (e.kind)
             {

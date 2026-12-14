@@ -1,5 +1,9 @@
 # 폰 러시 엔딩 — 30초 소환 규칙과 소환 연출 v0.1
 
+> **R962(2026-11-30) 폐기된 규칙의 문서:** 왕좌 차지전과 그 30초 소환은 사용자가 폐기했다. 방 설정과 규칙 숫자에서 빠져 게임에서 켤 수 없다. 판은 왕관 발판에서 과반수로 끝난다.
+>
+> **R963(2026-11-30) 코드 삭제:** 이 문서가 설명하는 것은 이제 게임 코드에 없다. 30초 소환 규칙(`PawnRushRules.Summon`), 두 킹의 부름 연출(`ThroneSummonsShow`), 칸 배정(`ChessSummons`), 끌려가기(`ISummonCarry` · `RagdollSummonCarry`), 판 좌표(`ThroneBoard` · `IThroneStage.Board`), 차지전(`ThroneContest`), 화면 문구와 Core 테스트를 모두 지웠다. 알현실에 서 있던 두 킹도 그 연출이 만들던 것이라 함께 없다. 바닥의 체스판 무늬만 장식으로 남겼다(`HallParts.BoardInlay`). 다시 볼 일이 있으면 R962 커밋에서 꺼낸다(`git show 343e663e:Assets/Scripts/PawnRush/ThroneSummonsShow.cs`). 프리비즈 `Tools/Previz/PawnRushEndingSummon/`은 게임 코드가 아니어서 그대로 두었다. 아래는 기획 · 구현 당시의 기록이다.
+
 2026-11-21 · **규칙은 게임에 들어감(브랜치 `JY-audience-hall`, Unity 확인 전)** · 2026-11-22 **⑤ 두 킹의 부름을 게임에 만듦(§8, Unity 그림으로만 확인)**
 
 앞 문서: [변형안 v0.2 §3 · §4](PAWN_RUSH_AUDIENCE_HALL_VARIANTS_v0.2.md) · 프리비즈: `Tools/Previz/PawnRushEndingSummon/`

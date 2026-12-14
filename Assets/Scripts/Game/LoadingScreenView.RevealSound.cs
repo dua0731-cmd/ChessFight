@@ -149,11 +149,12 @@ namespace ChessFight.Game
             for (int k = 0; k < DotAt.Length && k < PawnRushSections.SlotCount; k++)
                 if (PawnRushSections.Kind[k] != PawnRushSections.KindMiniGame)
                     Add("RevealDot", O + DotAt[k] - DotFill + .012f, LeadSharp, .4f, StagePan(DotLeft + k * DotStep + DotWide / 2f), 1f, true);
-            Add("RevealCountIn", O + CountAt[0] - CountIn, LeadCountIn, .5f);
+            // QA 16 (2026-12-09): no 3, 2, 1 on the entrance screen (the match counts after its fly-over), so none of its sounds.
+            if (revealCountMoved) Add("RevealCountIn", O + CountAt[0] - CountIn, LeadCountIn, .5f);
             // the drone's hit is its end, on the 1, so it starts its own length before (from the number's first showing)
-            var bed = RevealClip("RevealCountBed");
+            var bed = revealCountMoved ? RevealClip("RevealCountBed") : null;
             if (bed != null) Add("RevealCountBed", O + CountAt[CountAt.Length - 1], bed.length, .32f);
-            for (int q = 0; q < CountAt.Length; q++)
+            for (int q = 0; revealCountMoved && q < CountAt.Length; q++)
             {
                 bool last = q == CountAt.Length - 1;
                 Add(last ? "RevealCountLast" : "RevealCount", O + CountAt[q], LeadSharp, last ? 1f : .9f);

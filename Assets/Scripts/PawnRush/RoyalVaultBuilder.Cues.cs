@@ -76,7 +76,9 @@ namespace ChessFight.PawnRush
         // door is passable, all warning through its closing warning; dark otherwise), and R725's countdown words twice at eye
         // level either side of the opening (DoorSign: the digits in ink, "열림" green while passable, "닫힘" red blinking while it
         // is about to close, nothing otherwise), where the follow camera sees them from the balcony.
-        const float DoorLampEvery = .9f, DoorLampOver = .75f, DoorLampDiameter = .6f, DoorCountdownX = 4.8f, DoorCountdownY = 2.4f;
+        // R1003: the bigger door's lamps 1 m over the opening (over its frame ring) and its countdowns past the square frame and the
+        // hinge, 5.9 m out.
+        const float DoorLampEvery = .9f, DoorLampOver = 1f, DoorLampDiameter = .6f, DoorCountdownX = 5.9f, DoorCountdownY = 2.4f;
 
         static void DoorCues(CourseBuilder b)
         {

@@ -409,8 +409,9 @@ namespace ChessFight.PawnRush
                     var at = World(pads[launchSquare].localPosition);
                     // J's soapy jet (MiniGameLaundryFx; R688: always J's own, never the shared burst and ring)
                     Fx?.PadLaunch(at);
-                    // R688 (seoungtest, 승규 "넣어줘" to the silent pad jet): sfx_pad_launch never existed, so the garden's
-                    // jump-pad splash (PawnRushGardenSfx/PadSplash) plays for the soapy jet
+                    // R688 (seoungtest, 승규 "넣어줘" to the silent pad jet): the garden's jump-pad splash
+                    // (PawnRushGardenSfx/PadSplash) stood in for sfx_pad_launch; R1020 (12-05) gave the jet its own take
+                    // (bake_minigame.py) - the fallback stays for a build without it
                     ArenaFx.Sfx("sfx_pad_launch", at, volume: .8f, fallbackPath: "PawnRushGardenSfx/PadSplash");
                 }
             }

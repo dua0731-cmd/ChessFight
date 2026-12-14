@@ -129,6 +129,23 @@ namespace ChessFight.PawnRush
             return go;
         }
 
+        // A chessboard laid into a hall's floor, its squares `square` wide in a gold frame (pictures: the floor under them
+        // is what is walked on). `a1` is the middle of the south-west square; the board runs eight squares north (+z)
+        // and eight east (+x) from it.
+        public static void BoardInlay(CourseBuilder b, Vector3 a1, float square)
+        {
+            float s = square, t = .02f, half = 4f * s, w = .25f * Mathf.Max(1f, s * .5f);
+            for (int f = 1; f <= 8; f++)
+                for (int r = 1; r <= 8; r++)
+                    Panel(b, "Board " + "abcdefgh"[f - 1] + r, a1 + new Vector3((r - 1) * s, t * .5f, (f - 1) * s), Quaternion.identity, new Vector3(s, t, s),
+                          (f + r) % 2 == 0 ? b.kit.boardDark : b.kit.boardLight, false);
+            Vector3 m = a1 + new Vector3(3.5f * s, t * .5f, 3.5f * s);
+            Panel(b, "Board frame a", m - Vector3.forward * (half + w * .5f), Quaternion.identity, new Vector3(2f * (half + w), t, w), b.kit.rankGold, false);
+            Panel(b, "Board frame h", m + Vector3.forward * (half + w * .5f), Quaternion.identity, new Vector3(2f * (half + w), t, w), b.kit.rankGold, false);
+            Panel(b, "Board frame 1", m - Vector3.right * (half + w * .5f), Quaternion.identity, new Vector3(w, t, 2f * half), b.kit.rankGold, false);
+            Panel(b, "Board frame 8", m + Vector3.right * (half + w * .5f), Quaternion.identity, new Vector3(w, t, 2f * half), b.kit.rankGold, false);
+        }
+
         // A rectangular hall's walls (x -halfWidth..halfWidth, z 0..length), nobody climbs them; the south wall open
         // doorHalf either side of the middle up to doorHeight, where the corridor joins (12 m wide).
         public static void Walls(CourseBuilder b, float halfWidth, float length, float height, float doorHalf, float doorHeight, float thick = .6f)

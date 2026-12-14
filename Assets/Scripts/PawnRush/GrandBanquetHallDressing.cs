@@ -37,6 +37,7 @@ namespace ChessFight.PawnRush
             public string under;        // where `covers` / `blank` are looked for (null: all of Content)
             public string[] covers = Array.Empty<string>();
             public string[] blank = Array.Empty<string>();
+            public float scale = 1f;    // R1027: the model this many times its own size (about its host's origin)
         }
 
         // bh_kit.SLOTS: slot -> library material.
@@ -74,7 +75,7 @@ namespace ChessFight.PawnRush
                     hosts = hang.index < hosts.Count ? new List<Transform> { hosts[hang.index] } : new List<Transform>();
                 if (fbx != null)
                     foreach (var host in hosts)
-                        if (HangOn(host, fbx) != null) models++;
+                        if (HangOn(host, fbx, hang.scale) != null) models++;
                 var scope = new List<Transform>();
                 if (string.IsNullOrEmpty(hang.under)) scope.Add(transform);
                 else Find(transform, hang.under, scope);
@@ -120,15 +121,15 @@ namespace ChessFight.PawnRush
         // The hung model on `host` ("<fbx> (model)"), or null.
         public static Transform ModelOn(Transform host, string fbx) => host.Find(fbx + " (model)");
 
-        GameObject HangOn(Transform host, GameObject fbx)
+        GameObject HangOn(Transform host, GameObject fbx, float scale = 1f)
         {
             // bh_kit.export writes -Z forward, Y up: a half turn about y lands Blender x, y, z on Unity x, z, y (the
-            // observatory's pivot). A scaled host is undone so the model keeps metres.
+            // observatory's pivot). A scaled host is undone so the model keeps metres (times `scale`).
             var pivot = new GameObject(fbx.name + " (model)").transform;
             pivot.SetParent(host, false);
             pivot.localRotation = Quaternion.Euler(0, 180, 0);
             var s = host.lossyScale;
-            pivot.localScale = new Vector3(1 / Safe(s.x), 1 / Safe(s.y), 1 / Safe(s.z));
+            pivot.localScale = new Vector3(scale / Safe(s.x), scale / Safe(s.y), scale / Safe(s.z));
             var model = Instantiate(fbx, pivot, false);
             model.name = fbx.name;
             foreach (var c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);   // the builder keeps the colliders

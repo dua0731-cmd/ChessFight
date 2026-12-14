@@ -47,6 +47,7 @@ namespace ChessFight.RagdollLab
         bool initialized;
         RagdollPawn followed;
         float freeYaw, freePitch;
+        float reachScale = 1f;
         readonly RaycastHit[] hits = new RaycastHit[16];
 
         public Camera Cam => cam != null ? cam : cam = GetComponent<Camera>();
@@ -70,11 +71,20 @@ namespace ChessFight.RagdollLab
             return sprintPawn != null && sprintPawn.Sprinting ? 1f : 0f;
         }
 
-        public Vector3 FlatForward => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        public Vector3 FlatRight => Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+        /// <summary>R997 (the user 12-03: "그 폰 러쉬 스킬 테스트를 조작감을 실제 인게임에 맞쳐"): the Pawn Rush match's own camera
+        /// (OrbitCamera, with PawnRush_Round's numbers) on this one's object. While it is set and on, it moves the view
+        /// and this camera stands down: the keys and the aim are read against the match camera's view, and its F4 flies
+        /// it. The Pawn Rush skill test bed sets it; null everywhere else (the lab's own follow below).</summary>
+        public OrbitCamera Match { get; set; }
+
+        bool Matched => Match != null && Match.isActiveAndEnabled;
+
+        public Vector3 FlatForward => Matched ? Match.FlatForward : Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+        public Vector3 FlatRight => Matched ? Match.FlatRight : Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
 
         /// <summary>Where the player aims: straight along the view, pitch included (the hook, the charges).</summary>
-        public Vector3 AimForward => freeMode ? transform.forward : Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
+        public Vector3 AimForward => Matched ? Match.AimForward
+            : freeMode ? transform.forward : Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
 
         /// <summary>The pawn this camera is following, or null.</summary>
         public RagdollPawn Target
@@ -102,6 +112,7 @@ namespace ChessFight.RagdollLab
 
         public void SetFreeMode(bool on)
         {
+            if (Matched) return;   // the match camera flies itself on the same key (OrbitCamera.FlyKey, F4)
             if (on && !freeMode)
             {
                 Vector3 e = transform.eulerAngles;
@@ -118,6 +129,15 @@ namespace ChessFight.RagdollLab
 
         void LateUpdate()
         {
+            if (Matched)
+            {
+                // R997: the match camera moves the view. Its free flight stands for this one's (the lab reads no keys
+                // while it flies), and when it is taken off again this one cuts back in behind the pawn.
+                freeMode = Match.FreeFly;
+                yaw = Match.Yaw;
+                initialized = false;
+                return;
+            }
             float dt = GameTimeClock ? Time.deltaTime : Time.unscaledDeltaTime;
             bool mouseLook = MouseDriven && Cursor.lockState == CursorLockMode.Locked && (game == null || !game.PanelOpen);
             if (freeMode)
@@ -144,7 +164,8 @@ namespace ChessFight.RagdollLab
             // camera on it slid the pawn off the middle of the screen and back - that was the
             // "swinging around its root". CameraPoint is the body's centre of mass, at standing
             // height over the floor.
-            Vector3 want = pawn.CameraPoint + Vector3.up * lookHeight;
+            // 11-26: a piece may hand its camera to something else for a while (the rook's wall-building clone).
+            Vector3 want = (pawn.CameraFollowOverride ?? pawn.CameraPoint) + Vector3.up * lookHeight;
             if (!initialized || pawn != followed || (want - focus).sqrMagnitude > 36f)
             {
                 // First frame, a new pawn, or a respawn: cut rather than swoop across the arena.
@@ -200,7 +221,9 @@ namespace ChessFight.RagdollLab
             aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * 4f);
             float aim = aimBlend * aimBlend * (3f - 2f * aimBlend);
             Vector3 pivot = focus + rot * Vector3.right * (AimShoulder * aim) + Vector3.up * (0.2f * aim);
-            float reach = Mathf.Lerp(distance, Mathf.Min(distance, AimDistance), aim);
+            // 11-26: and stand further back for a while (a giant's 2.5 times), eased.
+            reachScale = Mathf.Lerp(reachScale, pawn.CameraReachScale, 1f - Mathf.Exp(-3f * dt));
+            float reach = Mathf.Lerp(distance, Mathf.Min(distance, AimDistance), aim) * reachScale;
             // Pull in in front of walls and ease back out. Pawns never block the view:
             // with a crowd around, the camera would otherwise dive into someone's head.
             // Nor does a moving part that only sweeps past (CameraSeeThrough, R287).
@@ -225,7 +248,7 @@ namespace ChessFight.RagdollLab
                 float kick = sprintFov * GameSettings.SprintFovScale * Mathf.Clamp01((travel.magnitude - p.moveSpeed) / span);
                 fovKick = Mathf.Lerp(fovKick, kick, 1f - Mathf.Exp(-3f * dt));
                 // Settings → 화면 → 시야 범위 (R77), relative to the default 60 so a camera tuned otherwise keeps its offset.
-                Cam.fieldOfView = baseFov + (MouseDriven ? GameSettings.Fov - 60f : 0f) + fovKick;
+                Cam.fieldOfView = baseFov + (MouseDriven ? GameSettings.Fov - 60f : 0f) + fovKick + (reachScale - 1f) * 8f;   // (wider, standing back)
             }
         }
 

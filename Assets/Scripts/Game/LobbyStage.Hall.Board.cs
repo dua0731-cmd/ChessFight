@@ -19,9 +19,15 @@ namespace ChessFight.Game
         const float HallCarpetHalf = 1.5f;      // the front steps' carpet (blockout Front Steps), the front panels clear it
         const float HallCrownWidth = .55f;      // the crown's width on the frame, metres
 
+        // QA 20 (2026-12-09: "로비 화면 캐릭터 바닥에 있는 체스판의 사이즈가 안맞음"): in the hall the stage, its frame and its
+        // board are HallBoardShrink of the spots' scale, so the whole board (its front edge too) sits in the lobby's view;
+        // the spots, the pieces and the rings keep their size (stageScale).
+        const float HallBoardShrink = .8f;
+        static float BoardScale => hallStage ? stageScale * HallBoardShrink : stageScale;
+
         void HallStage(Transform root)
         {
-            float k = stageScale, size = StageSize * k, board = BoardSize * k, frame = 10.4f * k;
+            float k = BoardScale, size = StageSize * k, board = BoardSize * k, frame = 10.4f * k;
             var gold = PieceFigure.Lit(MenuArt.Hex(HallGold), .78f, .6f);
             MenuArt.Slab(root, "Stage", new Vector3(0, stageBase / 2, 0), new Vector3(size, stageBase, size),
                          MenuArt.Wood(HallStageWood, HallStageGloss, new Vector2(3f, 1f)));

@@ -69,6 +69,7 @@ namespace ChessFight.PawnRush
         {
             // The piece skills on (F) as on the course (PawnRushCourse); this PC plays white.
             CourseSkills.PawnRush = true;
+            CourseSkills.SkillTree = true;   // R965: the skill system as in the round
             MissionStation.LocalTeam = Teams.White;
             OrbitCamera.FlyKey = OrbitCamera.DefaultFlyKey;   // F4 (R529: F1 flies the pawn, DevCheats)
             mapRoot = new GameObject("Map (test)").transform;
@@ -87,6 +88,7 @@ namespace ChessFight.PawnRush
         void OnDestroy()
         {
             CourseSkills.PawnRush = false;
+            CourseSkills.SkillTree = false;
             Time.timeScale = 1f;
         }
 
@@ -278,7 +280,7 @@ namespace ChessFight.PawnRush
             if (Input.GetKeyDown(KeyCode.F5)) Open(current, false);
             if (Input.GetKeyDown(KeyCode.F2)) Overview();
             if (Input.GetKeyDown(KeyCode.T)) DropWhereLooking();
-            for (int i = 0; i < PieceKeys.Length; i++)
+            for (int i = 0; i < PieceKeys.Length && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i) && spawner.Driver is IPromotable piece) piece.Promote(PieceKeys[i]);
         }
 

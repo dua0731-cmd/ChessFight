@@ -17,7 +17,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_REL = "Assets/Resources/PawnRushGardenConcept"
 OUT = os.path.join(ROOT, OUT_REL)
 LIT = "933532a4fcc9baf4fa0491de14d08ed7"  # URP Lit
-GARDEN_FBX_META = os.path.join(ROOT, "Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx.meta")
+GARDEN_FBX_META = os.path.join(ROOT, "ArtSource/Common/ModelImportTemplate.fbx.meta")
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "PlazaSample_v3.blend"))
 

@@ -18,7 +18,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_REL = "Assets/Resources/PawnRushGardenConcept"
 OUT = os.path.join(ROOT, OUT_REL)
 LIT = "933532a4fcc9baf4fa0491de14d08ed7"  # URP Lit
-GARDEN_FBX_META = os.path.join(ROOT, "Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx.meta")
+GARDEN_FBX_META = os.path.join(ROOT, "ArtSource/Common/ModelImportTemplate.fbx.meta")
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 BLEND, COLLECTION, NAME = ARGS[0], ARGS[1], ARGS[2]

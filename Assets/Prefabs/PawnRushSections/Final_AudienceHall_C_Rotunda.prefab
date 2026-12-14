@@ -68,4 +68,3 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   kit: {fileID: 11400000, guid: 7c1f226716ed74bb04ab9ec5de349e8c, type: 2}
-  standoffSeconds: 3

@@ -111,6 +111,8 @@ namespace ChessFight.Network
                                  (inRoom ? " · 같은 방 → 다시 연결함" : " · 방에 없는 사람(나간 뒤 정리)"));
             });
         }
+        ulong roundRoom;
+        int seenRound;
         public void Update(float x, float z, bool jump)
         {
             if (session.Match == 0) return;
@@ -128,6 +130,15 @@ namespace ChessFight.Network
             bool started = session.Started;
             if (started && !wasStarted) { listed = false; Health = LinkHealth.Ok; Silence = 0; lostNoted = false; }
             wasStarted = started;
+            // R1048: a room opened again after its match (SteamSession.Again.cs) is a new waiting room: who was heard in it
+            // before the match says nothing now. A player still on the result (Sword Fight's runs no stream) would
+            // otherwise have its seat given up for a silence that began when the match did.
+            int round = session.RoomRound;
+            if (session.Match != roundRoom || round != seenRound)
+            {
+                if (session.Match == roundRoom) { lastInput.Clear(); heardHost = lostNoted = false; }
+                roundRoom = session.Match; seenRound = round;
+            }
             UpdateHealth(now);
             // The session replaces a host that stays silent (HOST.md). R644: a waiting room's too, after
             // SteamSession.WaitingSilence - but only a host this PC has heard at least once. A link that never

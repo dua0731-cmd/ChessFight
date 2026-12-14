@@ -6,9 +6,11 @@ namespace ChessFight.PawnRush
 {
     // The round's ending section, the king's audience hall, as a graybox (JY, 2026-11-21: "내가 만들려는 엔딩 구간은
     // 엔드게임 구간 바로 다음에 나오는거야. 알현실을 모티브로 한 공간에, 일정 시간동안 서있는 팀이 이기는 왕좌 발판을 놓고
-    // 양 팀 기물들이 서로 밀치고 치고받는."). It takes the temporary floor's place in the last slot; the rules are the throne
-    // contest's (R707) as they stand. What the space is for: a pawn shoved off the throne platform has to climb back, so a
-    // shove costs the team time (Docs/PawnRush/PAWN_RUSH_AUDIENCE_HALL_DESIGN_v0.1.md, Mockups/AudienceHall_v0.1.svg).
+    // 양 팀 기물들이 서로 밀치고 치고받는."). It takes the temporary floor's place in the last slot. The round ends as
+    // every round does, on the gold circle a team's majority stands on at once (CrownFinish; the game of holding it for a
+    // time that the hall was first drawn for was retired in R962 and its code taken out in R963). What the space is for: a
+    // pawn shoved off the throne platform has to climb back (Docs/PawnRush/PAWN_RUSH_AUDIENCE_HALL_DESIGN_v0.1.md,
+    // Mockups/AudienceHall_v0.1.svg).
     //
     // Section frame: entry (0, 0, 0) in the middle of the south wall's door, +z north toward the throne.
     //   hall      24 x 22 m inside (x -12..12, z 0..22), walls 8 m, a 12 m door in the south wall (the corridor's width)
@@ -20,7 +22,7 @@ namespace ChessFight.PawnRush
     //             narrower half as the radius and its floor as the middle)
     //   throne    across the circle's north edge: something to hold on to and to climb; a velvet canopy and the crown
     //   columns   four a side at x +-10.5 (z 3, 8, 13, 18)
-    //   stands    the throne contest stands white at x -9 and black at x +9 (IThroneStage), the platform off for a while
+    //   board     a chessboard of 1 m squares laid into the floor inside the door (a picture)
     //
     //   Final_AudienceHall (AudienceHallSection, PawnRushSection)
     //     Content   Hall, Dais, Throne, CP0, the finish, the kill volume, ProgressPath
@@ -28,15 +30,13 @@ namespace ChessFight.PawnRush
     // Built from code when the prefab wakes, like the temporary ending (the prefab holds the root only). The serialized
     // numbers are the draft's starting values: change them on the prefab to try others (every PC builds that prefab).
     [RequireComponent(typeof(PawnRushSection))]
-    public sealed class AudienceHallSection : MonoBehaviour, IThroneStage
+    public sealed class AudienceHallSection : MonoBehaviour
     {
         public const string Id = "Final_AudienceHall";
         public const string DisplayName = "국왕 알현실";
         public const string ContentName = "Content";
         public const float HalfWidth = 12f, Length = 22f, WallHeight = 8f, WallThick = .5f, DoorHalf = 6f, DoorHeight = 6f;
         public const float TopHalf = 4f, TopNear = 11f, TopFar = 19f, CircleZ = 15f;
-        // Where the contest stands each team's row, across the hall from the circle's middle.
-        public const float StandX = 9f;
         public const float ColumnX = 10.5f, ColumnDiameter = 1.2f;
         // Step pictures reach this far under the floor's top.
         const float Deep = -.5f;
@@ -47,18 +47,11 @@ namespace ChessFight.PawnRush
         [Tooltip("한 단 높이 (m), 0.25까지는 걸어서 오른다")] [SerializeField, Range(.1f, .25f)] float rise = .25f;
         [Tooltip("디딤판 깊이 (m): 걷는 경사가 19.5도를 넘지 않게")] [SerializeField, Range(.5f, 1.2f)] float tread = .75f;
         [Tooltip("남쪽 큰 계단 (끄면 남쪽도 절벽)")] [SerializeField] bool southStairs = true;
-        [Tooltip("순간이동 뒤 발판이 켜지기까지 (초, 0 = 바로)")] [SerializeField, Range(0f, 5f)] float standoffSeconds = 3f;
 
         public float DaisHeight => risers * rise;
         public float CircleRadius => circleDiameter * .5f;
         // How far the flights reach out past the top's edges.
         public float Run => (risers - 1) * tread;
-
-        // IThroneStage: each team's row StandX from the circle's middle, across the hall, on the floor.
-        public Vector3 StandRow(int team) => new Vector3(team == Teams.White ? -StandX : StandX, 0f, CircleZ);
-        public float StandoffSeconds => standoffSeconds;
-        // The kings' board (ThroneSummonsShow): a small one of 1 m squares inside the door, in front of the dais.
-        public ThroneBoard Board => new ThroneBoard(new Vector3(-3.5f, 0f, 1f), Vector3.forward, Vector3.right, 1f);
 
         void Awake()
         {
@@ -76,7 +69,8 @@ namespace ChessFight.PawnRush
 
             b.In("Hall", () => Hall(b, footZ));
             b.In("Dais", () => Dais(b, top, footZ, footX));
-            b.In("Board", () => Board.Inlay(b));
+            // The floor's chessboard: 1 m squares inside the door, in front of the dais.
+            b.In("Board", () => HallParts.BoardInlay(b, new Vector3(-3.5f, 0f, 1f), 1f));
             b.In("Throne", () => Throne(b, top));
 
             var cp = b.Checkpoint(0, new Vector3(0f, 0f, 2f), 0f, 2f * DoorHalf);

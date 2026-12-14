@@ -162,5 +162,35 @@ namespace ChessFight.Network
 
         public static bool IsDown(in Hoist h, double time) => Cycle(h, time) < h.Down;
         public static bool IsUp(in Hoist h, double time) { double u = Cycle(h, time); return u >= h.Down + h.Move && u < 2.0 * h.Down + h.Move; }
+
+        // The moment the pair started moving (or next starts) in the half period `time` is in, for the ratchet's clack and
+        // the ropes' sound: `h` is the first pallet's schedule (its half periods start as it sits down or up).
+        public static double SwapAt(in Hoist h, double time)
+        {
+            double half = Math.Max(.05, h.Down + h.Move), t = time + h.Phase;
+            return Math.Floor(t / half) * half + h.Down - h.Phase;
+        }
+
+        // R1057 (the easy way, beat 6 of R1055: "판이 바닥 · 위에서 4초씩 머묾"): the same pallet sitting `down` s at each
+        // end from `from` on. At `from` it is where it was in its round - the same stretch (down, rising, up, lowering) and
+        // as far through it - so it carries on without a jump, and since its partner was half a period off it still is.
+        public static Hoist Eased(in Hoist h, double from, double down)
+        {
+            double u = Cycle(h, from), start = 0.0, eased = 0.0;
+            double[] was = { h.Down, h.Move, h.Down, h.Move }, now = { down, h.Move, down, h.Move };
+            int part = 0;
+            while (part < 3 && u >= start + was[part])
+            {
+                start += was[part];
+                eased += now[part];
+                part++;
+            }
+            double share = was[part] > 0.0 ? Math.Min(1.0, (u - start) / was[part]) : 0.0;
+            var e = h;
+            e.Down = down;
+            double p = Math.Max(.1, Period(e)), phase = eased + share * now[part] - from;
+            e.Phase = phase - Math.Floor(phase / p) * p;
+            return e;
+        }
     }
 }

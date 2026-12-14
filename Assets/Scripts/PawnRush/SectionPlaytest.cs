@@ -94,6 +94,8 @@ namespace ChessFight.PawnRush
             noHook.AddComponent<BoxCollider>().isTrigger = true;
             noHook.AddComponent<HookStartZone>();
             runStart = Time.time;
+            moments.Clear();        // R1052: this round's moments only
+            momentsSeen.Clear();
             if (writeCsv) OpenCsv();
             GameMenu.UseIfNone(gameObject, () => UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Lobby), false);
         }
@@ -130,24 +132,10 @@ namespace ChessFight.PawnRush
                 round.SetTeamSize(round.TeamSize >= 6 ? 3 : round.TeamSize + 1);
                 Log("-", "team size " + round.TeamSize);
             }
-            // JY-audience-hall (11-21): the ending's rule offline - the crown platform or the throne contest (a room's
-            // manager picks it online). The same round is built again so the contest goes on (or off) the ending.
-            if (LegacyKeys.Down(KeyCode.F10))
-            {
-                // The crown platform -> the throne contest (everyone at once) -> the throne contest with the 30 s summons.
-                var rules = ChessFight.Network.PawnRushRules.Current;
-                if (rules.Ending != ChessFight.Network.PawnRushRules.EndingThrone) { rules.Ending = ChessFight.Network.PawnRushRules.EndingThrone; rules.Summon = 0; }
-                else if (rules.Summon == 0) rules.Summon = ChessFight.Network.PawnRushRules.SummonLater;
-                else { rules.Ending = ChessFight.Network.PawnRushRules.EndingCrown; rules.Summon = 0; }
-                ChessFight.Network.PawnRushRules.Current = rules;
-                round.BuildForMatch(round.Seed, ObstacleClock.Now);
-                if (round.Finish != null) round.Finish.Restart();
-                spawner.SetTeam(Mathf.Max(0, spawner.Team));
-                Restarted();
-                Log("-", "ending " + EndingRule);
-            }
+            // R962: F10 switched the ending to the throne contest and back; the contest is retired (PawnRushRules), the
+            // round always ends on the crown platform.
             // JY-audience-hall: which audience hall the round ends in, offline (the room's "엔딩 맵" online): drawn from
-            // the seed, A, B, C or D. The same round is built again with it.
+            // the seed, A, B, C or D. The same round is built again with it. (R1042: hall E is the only one, so F11 changes nothing.)
             if (LegacyKeys.Down(KeyCode.F11))
             {
                 var rules = ChessFight.Network.PawnRushRules.Current;
@@ -225,15 +213,13 @@ namespace ChessFight.PawnRush
             Log("-", "jump " + (section.Slot + 1) + " " + section.DisplayName);
         }
 
-        static string EndingRule =>
-            ChessFight.Network.PawnRushRules.Current.Ending != ChessFight.Network.PawnRushRules.EndingThrone ? "왕관 발판"
-            : ChessFight.Network.PawnRushRules.Current.Summon == ChessFight.Network.PawnRushRules.SummonLater ? "왕좌 차지전 · 30초 소환" : "왕좌 차지전";
-
-        static string EndingMapName => ChessFight.Network.PawnRushRules.Choices[3][ChessFight.Network.PawnRushRules.Current.EndingMap];
+        static string EndingMapName =>
+            ChessFight.Network.PawnRushRules.Choices[ChessFight.Network.PawnRushRules.MapSetting][ChessFight.Network.PawnRushRules.Current.EndingMap];
 
         void Restarted()
         {
             runStart = Time.time;
+            barDownSeen = false;   // R1052: the bar counts down again
             currentBeat = lastBeat = null;
             falls = hits = 0;
             fallingUntil = -10f;
@@ -283,8 +269,44 @@ namespace ChessFight.PawnRush
         readonly List<string> frameOrder = new List<string>();
         int hitchLines, settle = SettleFrames;
 
+        // R1052 (the 12-09 build test: a "[끊김]" line said where and when, not what came just before it - Sword Fight's
+        // lines do): the second before a stop - a garbage collection ending, the start bar sinking, a place entered, and
+        // what other parts mark (SectionRelief's catch-up relief, StationPromotion's promotion), each marked '첫' the first
+        // time in the round (a stop at a first time is a first-time cost: a shader, a sound, an effect being made).
+        static readonly List<(float at, string what)> moments = new List<(float at, string what)>();
+        static readonly HashSet<string> momentsSeen = new HashSet<string>();
+        int lastGc = -1;
+        string lastPlace;
+        bool barDownSeen;
+
+        public static void Mark(string what, bool once = true)
+        {
+            moments.Add((Time.unscaledTime, once && momentsSeen.Add(what) ? "첫 " + what : what));
+            if (moments.Count > 32) moments.RemoveAt(0);
+        }
+
+        void NoteMoments()
+        {
+            int gc = GC.CollectionCount(0);
+            if (lastGc >= 0 && gc != lastGc) Mark("GC", once: false);
+            lastGc = gc;
+            var bar = StartBar.Current;
+            if (!barDownSeen && bar != null && bar.Remaining == 0f) { barDownSeen = true; Mark("출발"); }
+            string place = currentSection != null ? currentSection.DisplayName : null;
+            if (place != null && place != lastPlace) { lastPlace = place; Mark(place + " 들어감", once: false); }
+        }
+
+        static string MomentsBefore(float stopSeconds)
+        {
+            float from = Time.unscaledTime - stopSeconds - 1f;
+            var before = new List<string>();
+            foreach (var (at, what) in moments) if (at >= from) before.Add(what);
+            return before.Count > 0 ? string.Join(" · ", before) : "없음";
+        }
+
         void CountFrame()
         {
+            NoteMoments();
             if (LoadingScreenView.Showing) { settle = SettleFrames; return; }
             if (settle > 0) { settle--; return; }
             float dt = Time.unscaledDeltaTime;
@@ -304,7 +326,8 @@ namespace ChessFight.PawnRush
             string where = currentBeat ?? lastBeat ?? "구간 밖";
             Log(where, "hitch " + Mathf.RoundToInt(dt * 1000f));
             if (hitchLines < MaxHitchLines)
-                Debug.Log(string.Format(CultureInfo.InvariantCulture, "[끊김] {0:0.00}초 멈춤 | {1} | 판 {2:0.0}초", dt, where, Time.time - runStart));
+                Debug.Log(string.Format(CultureInfo.InvariantCulture, "[끊김] {0:0.00}초 멈춤 | {1} | 판 {2:0.0}초 | 바로 앞 1초: {3}",
+                    dt, where, Time.time - runStart, MomentsBefore(dt)));
             else if (hitchLines == MaxHitchLines)
                 Debug.Log("[끊김] 이 판은 " + MaxHitchLines + "번을 넘어 더 적지 않습니다(CSV에는 계속 적음).");
             hitchLines++;
@@ -371,6 +394,9 @@ namespace ChessFight.PawnRush
         void OnGUI()
         {
             if (Driver == null || round == null) return;
+            // QA 23 (2026-12-09: "폰러시 우측 상단에 개발자 전용 툴팁이 떠 있음. 빌드에선 없어야 함"): a match's box (team, section,
+            // the round's slots, the cheat keys) is the editor's alone; a player build, development or not, shows nothing.
+            if (Online && !Application.isEditor) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true };
             var slots = new List<string>();
             var set = round.Set;
@@ -392,7 +418,7 @@ namespace ChessFight.PawnRush
                   $"낙하 {falls} · 맞음 {hits}" + (Time.time - lastHitAt < 2f ? $" (<b>{lastHit}</b>)" : "") + "\n" +
                   $"판 구성: {string.Join(" | ", slots)}\n" +
                   "F 스킬 · F5 팀 바꾸기 · F8 새 판(새 씨앗) · F9 팀 인원 3~6\n" +
-                  $"F10 엔딩 규칙 (지금 {EndingRule}) · F11 엔딩 맵 (지금 {EndingMapName})\n" +
+                  $"F11 엔딩 맵 (지금 {EndingMapName})\n" +
                   "R 체크포인트 · Backspace 처음 · [ ] 이전/다음 구간" + cheat;
             // As tall as the text (the round's seven slots can take two lines).
             float height = style.CalcHeight(new GUIContent(text), 540f) + 14f;

@@ -19,7 +19,7 @@ namespace ChessFight.RagdollLab
     {
         // R153 (skill plan v0.3 §9.3): the rook's chain and the knight's fork in place of the charge and the bent leap; the
         // king is out of Pawn Rush.
-        public static readonly string[] Names = { "jump", "pawn", "pawn-angles", "pawn-help", "pawn-home", "pawn-none", "rook-chain-enemy", "rook-chain-ally", "rook-chain-cancel", "rook-chain-wall", "queen", "knight-fork", "knight-whiff", "knight-none", "knight-e", "bishop", "bishop-trip", "bishop-rope", "bishop-leash", "rook-ground", "rook-aim", "all" };
+        public static readonly string[] Names = { "jump", "pawn", "pawn-angles", "pawn-help", "pawn-home", "pawn-none", "rook-chain-enemy", "rook-chain-ally", "rook-chain-cancel", "rook-chain-wall", "queen", "knight-fork", "knight-whiff", "knight-none", "knight-e", "bishop", "bishop-trip", "bishop-rope", "bishop-r965", "bishop-leash", "rook-ground", "rook-aim", "all" };
         public static string Status { get; private set; } = "idle";
         /// <summary>The current run has set its pieces down and settled them (the film records from here).</summary>
         public static bool Staged { get; private set; }
@@ -34,9 +34,11 @@ namespace ChessFight.RagdollLab
         bool driving;
         Vector3 move, aim = Vector3.forward;
         bool sprint, jumpEdge, tapPending, clickPending, grab, abilityEdge;
+        // Perform's other keys: Q and R (the loadout's fourth and third slots) and the left button held.
+        bool ability2Edge, ability3Edge, clickHeld;
         RagdollPawn walker;
         Vector3 walkerMove;
-        bool walkerJump;
+        bool walkerJump, walkerSprint, walkerDive;
         float aimTopSpeed;
         bool aimSprinted;
 
@@ -53,6 +55,151 @@ namespace ChessFight.RagdollLab
         }
 
         public static string Report() => Status + "\n" + string.Join("\n", Results);
+
+        /// <summary>
+        /// Any skill in the loadout on a little script (2026-11-24, for PawnRushFxSheet's contact sheets): P1 as
+        /// <paramref name="piece"/> on <paramref name="ground"/> facing <paramref name="face"/>, a dummy at each of
+        /// <paramref name="enemies"/> (x to P1's right, y ahead, metres) turned to P1, and once they have settled
+        /// (<see cref="Staged"/>) the script's words in turn: "k" the slot's key (0 F, 1 E, 2 R, 3 Q), "c" a left click,
+        /// "c+" / "c-" the left button down / up, "j" a jump, "w0.4" a wait in game seconds, "m0,1" walking that way in P1's
+        /// frame and "m-" standing, "a1,0" aiming that way ("a0,1,-0.2": and that much down, to aim at the floor nearer than a
+        /// skill's reach), "s+" / "s-" sprinting, "x10" P1 given hindrance 10 (Cc4) for 8 s (to film its look), "g+" / "g-" the right button held / let go, "L4" / "Lr2" a 1.5 m ledge under P1 whose edge is that far ahead / to the right. Then <paramref name="tail"/> seconds
+        /// more and "done perform".
+        /// </summary>
+        public static string Perform(PieceKind piece, int slot, string script, Vector3 ground, Vector3 face, Vector2[] enemies, float tail)
+        {
+            var bed = FindFirstObjectByType<PawnRushSkillBed>();
+            if (bed == null) return "no PawnRushSkillBed (open PawnRush_SkillTest and press Play)";
+            var probe = bed.GetComponent<PawnRushSkillProbe>();
+            if (probe == null) probe = bed.gameObject.AddComponent<PawnRushSkillProbe>();
+            probe.StopAllCoroutines();
+            Results.Clear();
+            Staged = false;
+            probe.ClearLedges();
+            probe.StartCoroutine(probe.PerformRun(piece, slot, script ?? "", ground, face, enemies ?? new Vector2[0], tail));
+            return Status = "running perform";
+        }
+
+        readonly List<GameObject> ledges = new List<GameObject>();
+
+        void ClearLedges()
+        {
+            foreach (var l in ledges)
+                if (l != null) Destroy(l);
+            ledges.Clear();
+        }
+
+        IEnumerator PerformRun(PieceKind piece, int slot, string script, Vector3 ground, Vector3 face, Vector2[] enemies, float tail)
+        {
+            game = GetComponent<LabGame>();
+            bed = GetComponent<PawnRushSkillBed>();
+            yield return null;
+            if (P1 == null)
+            {
+                Status = "done perform (no P1)";
+                yield break;
+            }
+            face = new Vector3(face.x, 0f, face.z).normalized;
+            var right = Vector3.Cross(Vector3.up, face);
+            yield return Ready(piece, ground, face, enemies.Length);
+            Staged = false;
+            for (int i = 0; i < enemies.Length && i < game.dummies.Count; i++)
+            {
+                var at = ground + right * enemies[i].x + face * enemies[i].y;
+                var toP1 = ground - at;
+                toP1.y = 0f;
+                Place(game.dummies[i], at, toP1.sqrMagnitude > 0.01f ? toP1.normalized : -face);
+            }
+            yield return new WaitForSeconds(0.7f);
+            Staged = true;
+            foreach (string word in script.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                char c = word[0];
+                string rest = word.Substring(1);
+                if (c == 'w' && float.TryParse(rest, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float t))
+                {
+                    yield return new WaitForSeconds(t);
+                    continue;
+                }
+                switch (c)
+                {
+                    case 'k':
+                        if (slot == 0) tapPending = true;
+                        else if (slot == 1) abilityEdge = true;
+                        else if (slot == 2) ability3Edge = true;
+                        else ability2Edge = true;
+                        Say(slot == 0 ? "F" : slot == 1 ? "E" : slot == 2 ? "R" : "Q");
+                        break;
+                    case 'c':
+                        if (rest == "-") clickHeld = false;
+                        else
+                        {
+                            clickPending = true;
+                            clickHeld = rest == "+";
+                            Say("좌클릭");
+                        }
+                        break;
+                    case 'j':
+                        jumpEdge = true;
+                        break;
+                    case 'x':
+                        if (int.TryParse(rest, out int ccKind) && P1 != null) P1.GiveCc((Cc4)ccKind, 8f, null);
+                        break;
+                    case 'L':
+                    {
+                        // A ledge to stop at (USER_SKILLS 9.3): a block 1.5 m high under P1, its front edge "L4" 4 m ahead or
+                        // its right edge "Lr2" 2 m to the right, P1 put on top. Gone at the next shot.
+                        bool side = rest.StartsWith("r");
+                        if (P1 == null || !float.TryParse(side ? rest.Substring(1) : rest, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float edge)) break;
+                        const float high = 1.5f, far = 6f;
+                        Vector3 centre = ground + Vector3.up * (high * 0.5f);
+                        Vector3 size;
+                        if (side)
+                        {
+                            centre += right * ((edge - far) * 0.5f);
+                            size = new Vector3(edge + far, high, 2f * far);
+                        }
+                        else
+                        {
+                            centre += face * ((edge - far) * 0.5f);
+                            size = new Vector3(2f * far, high, edge + far);
+                        }
+                        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        box.name = "Probe ledge";
+                        box.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(face));
+                        box.transform.localScale = size;
+                        ledges.Add(box);
+                        P1.Teleport(ground + Vector3.up * (high + P1.standHeight + 0.05f), face);
+                        break;
+                    }
+                    case 'g':
+                        grab = rest != "-";
+                        if (grab) Say("우클릭");
+                        break;
+                    case 's':
+                        sprint = rest == "+";
+                        break;
+                    case 'm':
+                    case 'a':
+                        var v = Vector3.zero;
+                        var parts = rest.Split(',');
+                        float up = 0f;
+                        if (parts.Length >= 2
+                            && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x)
+                            && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float z)
+                            && (parts.Length == 2 || c == 'a' && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out up)))
+                            v = (right * x + face * z + Vector3.up * up).normalized;
+                        if (c == 'm') move = v;
+                        else if (v != Vector3.zero) aim = v;
+                        break;
+                }
+                yield return null;
+            }
+            yield return new WaitForSeconds(tail);
+            Stop();
+            Staged = false;
+            Status = "done perform";
+        }
 
         /// <summary>Stop the clock (time scale 0, frames still drawn) the first time P1 is this far into this
         /// stage, to look at a telegraph; set Time.timeScale back to 1 to go on.</summary>
@@ -87,18 +234,19 @@ namespace ChessFight.RagdollLab
             if (p1 != null)
             {
                 // The left click is the dive's button (shove): an aiming rook or bishop takes it as "go".
-                p1.SetInput(new PawnInput { move = move, aim = aim, sprint = sprint, jump = jumpEdge, shove = clickPending, grab = grab, ability = abilityEdge });
+                p1.SetInput(new PawnInput { move = move, aim = aim, sprint = sprint, jump = jumpEdge, shove = clickPending, shoveHeld = clickHeld, grab = grab,
+                                            ability = abilityEdge, ability2 = ability2Edge, ability3 = ability3Edge });
                 // The press goes in with this frame's aim and move, never ahead of them.
                 p1.SetSkillInput(tapPending);
-                jumpEdge = tapPending = clickPending = abilityEdge = false;
+                jumpEdge = tapPending = clickPending = abilityEdge = ability2Edge = ability3Edge = false;
                 if (p1.SkillAiming)
                 {
                     aimTopSpeed = Mathf.Max(aimTopSpeed, p1.HorizontalSpeed);
                     aimSprinted |= p1.Sprinting;
                 }
             }
-            if (walker != null) walker.SetInput(new PawnInput { move = walkerMove, aim = walkerMove, jump = walkerJump });
-            walkerJump = false;
+            if (walker != null) walker.SetInput(new PawnInput { move = walkerMove, aim = walkerMove, jump = walkerJump, sprint = walkerSprint, shove = walkerDive });
+            walkerJump = walkerDive = false;
         }
 
         RagdollPawn P1 => game != null && game.players.Length > 0 ? game.players[0].pawn : null;
@@ -146,6 +294,7 @@ namespace ChessFight.RagdollLab
                     "bishop" => Bishop(),
                     "bishop-trip" => BishopTrip(),
                     "bishop-rope" => BishopRope(),
+                    "bishop-r965" => BishopRopeR965(),
                     "bishop-leash" => BishopLeash(),
                     "rook-ground" => RookGroundRun(),
                     "rook-aim" => RookAimRun(),
@@ -165,7 +314,7 @@ namespace ChessFight.RagdollLab
         void Stop()
         {
             move = Vector3.zero;
-            sprint = tapPending = clickPending = false;
+            sprint = tapPending = clickPending = clickHeld = abilityEdge = ability2Edge = ability3Edge = false;
             StopWalker();
             driving = false;
         }
@@ -176,6 +325,7 @@ namespace ChessFight.RagdollLab
             if (walker != null) walker.SetInput(new PawnInput());
             walker = null;
             walkerMove = Vector3.zero;
+            walkerSprint = walkerDive = false;
         }
 
         static void Add(string line)
@@ -580,6 +730,174 @@ namespace ChessFight.RagdollLab
             Add($"  팽팽할 때 F로 놓음: 비숍-적 거리 {before:0.0} → {FlatDistance(p1.Hips.position, d.Hips.position):0.0} m (튕겨 오면 줄어듦), 밧줄 {p1.BishopLassoPhase}");
             yield return Until(() => p1.SkillStage == SkillStage.None, 1f);
             Add($"  끝: 쿨 {p1.SkillCooldown:0.0}초");
+        }
+
+        // ---------------------------------------------------------------- R965: the cross rope after the team's meeting
+
+        // The user (2026-11-30): a piece that falls, or that a pendulum throws, drags the bishop along (it lets go with F);
+        // a run or a dive does not - "폰의 첫 두걸음 스킬에서 정도만 아주 살짝 움찔"; a fall that respawns the piece takes the
+        // rope off; the rope holds 2/3 as long. Each part hooks a dummy 4.5 m ahead afresh and measures.
+        bool hooked965;
+
+        IEnumerator Hook965(Vector3 ground, float ahead = 4.5f)
+        {
+            yield return Ready(PieceKind.Bishop, ground, Vector3.forward, 1);
+            var p1 = P1;
+            // (The bed plays the game's loadout since R965 - the bishop's F is the pin beam there: the cross rope in F.)
+            var lo = bed.skills.loadout;
+            lo.system = PawnRushLoadout.Many;
+            lo.Set(PawnRushLoadout.Row(PieceKind.Bishop), 0, PawnRushSkillIds.CrossRope);
+            p1.ResetSkill();
+            var d = game.dummies[0];
+            Place(d, ground + Vector3.forward * ahead + Vector3.right * 0.3f, Vector3.back);
+            yield return new WaitForSeconds(0.5f);
+            Vector3 toward = d.Hips.position - p1.Hips.position;
+            toward.y = 0f;
+            aim = toward.normalized;
+            yield return AimThenClick(0.35f);
+            yield return Until(() => p1.BishopLassoPhase == LassoPhase.Hold || p1.SkillStage == SkillStage.None, 1.5f);
+            hooked965 = p1.BishopLassoPhase == LassoPhase.Hold && p1.BishopLassoOn == d;
+            if (!hooked965) Add($"  안 걸림 ({p1.BishopLassoPhase})");
+        }
+
+        IEnumerator BishopRopeR965()
+        {
+            var s = bed.skills;
+            Vector3 ground = new Vector3(0f, 0f, -11f);
+            var d = game.dummies.Count > 0 ? game.dummies[0] : null;
+
+            // 1 - a sprint away: held at the limit, the bishop only flinches.
+            yield return Hook965(ground);
+            d = game.dummies[0];
+            var p1 = P1;
+            if (hooked965)
+            {
+                Vector3 bishopAt = p1.Hips.position;
+                float far = 0f, worst = 0f;
+                walker = d;
+                walkerMove = aim;
+                walkerSprint = true;
+                float t = 0f;
+                while (t < 2f)
+                {
+                    far = Mathf.Max(far, FlatDistance(p1.Hips.position, d.Hips.position));
+                    worst = Mathf.Max(worst, FlatDistance(bishopAt, p1.Hips.position));
+                    t += Time.deltaTime;
+                    yield return null;
+                }
+                StopWalker();
+                Add($"R965 1 달리기 2초: 비숍이 밀린 거리 최대 {worst:0.00} m (작아야 함), 비숍-적 최대 {far:0.0} m, 밧줄 {p1.BishopLassoPhase}, 끌려감 {p1.BishopLassoTowed}");
+            }
+
+            // 2 - a dive away: the lab's dummy does not dive from its button (the first run), so it leaves at a dive's top speed
+            // (PawnRushPhysicsParams.diveMaxSpeed 8 m/s) a little up, off its feet, as a dive does.
+            yield return Hook965(ground);
+            d = game.dummies[0];
+            p1 = P1;
+            if (hooked965)
+            {
+                Vector3 bishopAt = p1.Hips.position;
+                float worst = 0f, far = 0f;
+                bool towed = false;
+                d.Launch(aim * 8f + Vector3.up * 1.5f);
+                float t = 0f;
+                while (t < 1.4f)
+                {
+                    worst = Mathf.Max(worst, FlatDistance(bishopAt, p1.Hips.position));
+                    far = Mathf.Max(far, FlatDistance(p1.Hips.position, d.Hips.position));
+                    towed |= p1.BishopLassoTowed;
+                    t += Time.deltaTime;
+                    yield return null;
+                }
+                StopWalker();
+                Add($"R965 2 다이빙 빠르기(8 m/s)로 날아 멀어짐: 비숍이 밀린 거리 최대 {worst:0.00} m (작아야 함), 비숍-적 최대 {far:0.0} m, 끌려감 {towed}, 밧줄 {p1.BishopLassoPhase}");
+            }
+
+            // 3 - a big hit (a pendulum's throw): 14 m/s away and up a little - the bishop goes along.
+            yield return Hook965(ground);
+            d = game.dummies[0];
+            p1 = P1;
+            if (hooked965)
+            {
+                Vector3 bishopAt = p1.Hips.position, dummyAt = d.Hips.position;
+                int yanks = p1.BishopLassoYanks;
+                bool towed = false, groundedSoon = false;
+                float worst = 0f, flew = 0f, topSpeed = 0f, farthest = 0f;
+                d.Launch(aim * 14f + Vector3.up * 3f);
+                float t = 0f;
+                while (t < 1.2f)
+                {
+                    worst = Mathf.Max(worst, FlatDistance(bishopAt, p1.Hips.position));
+                    flew = Mathf.Max(flew, FlatDistance(dummyAt, d.Hips.position));
+                    farthest = Mathf.Max(farthest, FlatDistance(p1.Hips.position, d.Hips.position));
+                    topSpeed = Mathf.Max(topSpeed, d.Hips.linearVelocity.magnitude);
+                    if (t > 0.03f && t < 0.15f) groundedSoon |= d.Grounded;
+                    towed |= p1.BishopLassoTowed;
+                    t += Time.deltaTime;
+                    yield return null;
+                }
+                Add($"R965 3 진자에 맞은 것처럼 14 m/s로 날아감: 비숍이 끌려간 거리 {worst:0.0} m (커야 함), 끌려감 {towed} (시작 {p1.BishopLassoYanks - yanks}번), 밧줄 {p1.BishopLassoPhase} · 적이 날아간 거리 {flew:0.0} m, 최고 속도 {topSpeed:0.0} m/s, 비숍-적 최대 {farthest:0.0} m, 날린 직후 땅에 붙음 {groundedSoon}");
+                Tap("F = 놓기");
+                yield return new WaitForSeconds(0.3f);
+                Add($"  F로 놓음: 밧줄 {p1.BishopLassoPhase}");
+            }
+
+            // 4 - a fall off a 7 m platform (deeper than the rope gives): the dummy is not held up, the bishop is pulled to the
+            // edge and off it. (Off a 3 m one, shallower than the rope, the dummy lands and the bishop is pulled to the edge.)
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = "R965 probe platform";
+            Vector3 boxAt = new Vector3(-16f, 3.5f, 6f);
+            box.transform.position = boxAt;
+            box.transform.localScale = new Vector3(6f, 7f, 6f);
+            yield return new WaitForFixedUpdate();
+            yield return Hook965(new Vector3(-16f, 7f, 4f), 3.6f);   // the dummy 0.4 m from the far edge
+            d = game.dummies[0];
+            p1 = P1;
+            if (hooked965)
+            {
+                Vector3 bishopAt = p1.Hips.position;
+                int yanks = p1.BishopLassoYanks;
+                bool towed = false;
+                float lowest = d.Hips.position.y, bishopLow = p1.Hips.position.y, worst = 0f;
+                d.Launch(aim * 6f + Vector3.up * 1f);   // shoved off the edge
+                float t = 0f;
+                while (t < 2.5f && p1.BishopLassoPhase == LassoPhase.Hold)
+                {
+                    lowest = Mathf.Min(lowest, d.Hips.position.y);
+                    bishopLow = Mathf.Min(bishopLow, p1.Hips.position.y);
+                    worst = Mathf.Max(worst, FlatDistance(bishopAt, p1.Hips.position));
+                    towed |= p1.BishopLassoTowed;
+                    t += Time.deltaTime;
+                    yield return null;
+                }
+                Add($"R965 4 7 m 단에서 떨어짐: 적 골반 가장 낮은 높이 {lowest:0.0} m (바닥 근처면 매달리지 않음), 비숍이 끌려간 거리 {worst:0.0} m · 가장 낮은 높이 {bishopLow:0.0} m (단 위 = 약 7.9), 끌려감 {towed} (시작 {p1.BishopLassoYanks - yanks}번), 밧줄 {p1.BishopLassoPhase} ({t:0.0}초)");
+            }
+            Destroy(box);
+
+            // 5 - a respawn (a teleport) of the piece on the rope: the rope comes off.
+            yield return Hook965(ground);
+            d = game.dummies[0];
+            p1 = P1;
+            if (hooked965)
+            {
+                Place(d, new Vector3(14f, 0f, 14f), Vector3.back);
+                yield return new WaitForSeconds(0.2f);
+                Add($"R965 5 걸린 적이 되살아남 (순간이동): 밧줄 {p1.BishopLassoPhase} (Hold가 아니어야 함), 적에게 걸린 밧줄 {(d.LassoedBy != null ? "남음" : "없음")}");
+            }
+
+            // 6 - left alone: how long it holds (6 s before R965, 2/3 of it now).
+            yield return Hook965(ground);
+            p1 = P1;
+            if (hooked965)
+            {
+                float t = 0f;
+                while (p1.BishopLassoPhase == LassoPhase.Hold && t < 8f)
+                {
+                    t += Time.deltaTime;
+                    yield return null;
+                }
+                Add($"R965 6 그냥 두면 {t:0.0}초 뒤 놓음 (숫자 {s.bishopRopeHold:0.#}초)");
+            }
         }
 
         /// <summary>Only the first half of "bishop": the wire, and an enemy tripping on it (for the film).</summary>

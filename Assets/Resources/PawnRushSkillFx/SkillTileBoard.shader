@@ -14,6 +14,9 @@
 // the horseshoe badge as a cast piece: its outline a raised bead of black lacquer, the horseshoe inside it polished dark
 // gold sloping down to the outline and into the keyhole, the keyhole and nail holes black, all mirroring a bright sky over
 // a sharp horizon (a glint where it crosses) with the sun's crisp highlight (_FxSun), and the sheen (_Sheen) sweeping.
+// R996 (the skills' team looks): a four-point glint shape (_Shape 5) with a hot white middle (_Core), for the twinkles in
+// the teams' metal; a chess pawn's silhouette (_Shape 6), the teams' crest; a fan from the near edge (_Shape 7, its angle
+// _Gap degrees), the warning laid under a rook's pull.
 Shader "ChessFight/Skill Tile Board"
 {
     Properties
@@ -31,7 +34,7 @@ Shader "ChessFight/Skill Tile Board"
         _Size ("Shape size (m): x across, y along", Vector) = (1.5, 1.5, 0, 0)
         _Quad ("Quad size (m), the shape plus room for its walls and shadow", Vector) = (1.5, 1.5, 0, 0)
         _Round ("Corner radius (m)", Float) = 0.06
-        _Shape ("Shape: 0 rounded box, 1 ring, 2 disc, 3 hoof print (R133), 4 horseshoe badge (R138)", Float) = 0
+        _Shape ("Shape: 0 rounded box, 1 ring, 2 disc, 3 hoof print (R133), 4 horseshoe badge (R138), 5 four-point glint, 6 pawn crest, 7 fan (R996)", Float) = 0
         _Inner ("Ring inner radius (share of the outer)", Range(0, 1)) = 0.8
         _Gap ("Ring gap (degrees, centred on local -x)", Range(0, 360)) = 0
         _Arc ("Shown part, clockwise from local +y", Range(0, 1)) = 1
@@ -169,8 +172,55 @@ Shader "ChessFight/Skill Tile Board"
                 return outer * s;
             }
 
+            // R996 (사용자 12-03: the skills' team looks, "스킬 그래픽을 더 좋게"): a four-point glint (_Shape 5), the shape
+            // of a cartoon twinkle - two crossed rhombi, their points along the axes, a narrow waist - fitted to the
+            // size's shorter half. The team's things twinkle with it in their metal (silver, gold).
+            float Rhombus(float2 p, float2 b)
+            {
+                float2 q = abs(p);
+                float h = clamp((-2.0 * (q.x * b.x - q.y * b.y) + (b.x * b.x - b.y * b.y)) / dot(b, b), -1.0, 1.0);
+                float d = length(q - 0.5 * b * float2(1.0 - h, 1.0 + h));
+                return d * sign(q.x * b.y + q.y * b.x - b.x * b.y);
+            }
+
+            float GlintStar(float2 p, float2 h)
+            {
+                float R = min(h.x, h.y);
+                float w = R * 0.27;
+                return min(Rhombus(p, float2(w, R)), Rhombus(p, float2(R, w)));
+            }
+
+            // R996: a chess pawn's silhouette (_Shape 6), its head toward +y, as tall as the size's y (its foot about 0.6
+            // of that across): the teams' crest on the procession carpet and the wall's flag, in the fill with an ink edge.
+            float PawnMark(float2 p, float2 h)
+            {
+                float s = max(h.y, 1e-4);
+                float2 m = p / s;   // -1 at its foot, about 1 at the top of its head
+                float head = length(m - float2(0, 0.58)) - 0.34;
+                float collar = RoundBox(m - float2(0, 0.17), float2(0.3, 0.075), 0.06);
+                float2 b = float2(abs(m.x), m.y);
+                float k = saturate((0.17 - b.y) / 0.84);   // 0 under the collar, 1 down at the foot
+                float body = max(b.x - lerp(0.16, 0.4, k * k), max(b.y - 0.17, -0.67 - b.y));
+                float foot = RoundBox(m - float2(0, -0.82), float2(0.58, 0.16), 0.07);
+                return min(min(head, collar), min(body, foot)) * s;
+            }
+
+            // R996: a fan (_Shape 7) from the middle of the near edge (-y) opening toward +y, its radius the size's y and
+            // its angle _Gap degrees (the size's x should be 2 r sin(angle / 2)): what a rook's pull draws in.
+            float Fan(float2 p, float2 h)
+            {
+                float r = 2 * h.y;
+                float2 q = float2(abs(p.x), p.y + h.y);
+                float halfA = radians(clamp(_Gap, 1.0, 180.0)) * 0.5;
+                float2 c = float2(sin(halfA), cos(halfA));
+                float l = length(q) - r;
+                float m = length(q - c * clamp(dot(q, c), 0.0, r));
+                return max(l, m * sign(c.y * q.x - c.x * q.y));
+            }
+
             bool IsRing() { return _Shape > 0.5 && _Shape < 1.5; }
-            bool IsBadge() { return _Shape > 3.5; }
+            bool IsBadge() { return _Shape > 3.5 && _Shape < 4.5; }
+            bool IsGlint() { return _Shape > 4.5 && _Shape < 5.5; }
 
             // The shape at q: signed distance to its outline (below 0 inside), metres out from a ring's inner edge, and
             // the part of a ring that shows (a horseshoe's gap, a clock filling).
@@ -180,6 +230,9 @@ Shader "ChessFight/Skill Tile Board"
                 innerE = 1e4;
                 float badgeHole, badgeNails;
                 if (_Shape < 0.5) d = RoundBox(q, h, min(_Round, min(h.x, h.y)));
+                else if (_Shape > 6.5) d = Fan(q, h);
+                else if (_Shape > 5.5) d = PawnMark(q, h);
+                else if (_Shape > 4.5) d = GlintStar(q, h);
                 else if (_Shape > 3.5) d = ShoeBadge(q, h, badgeHole, badgeNails);
                 else if (_Shape > 2.5) d = HoofPrint(q, h);
                 else
@@ -377,6 +430,12 @@ Shader "ChessFight/Skill Tile Board"
                     float c = Band(e, _Ink + rimW + (_Bevel.a > 0 ? _BevelWidth : 0), _CoreWidth, aa);
                     col = lerp(col, _Core.rgb, c * _Core.a);
                     a = lerp(a, 1, c * _Core.a);
+                }
+                // R996: a glint's hot white middle, fading out toward its points.
+                if (IsGlint() && _Core.a > 0)
+                {
+                    float c = 1 - smoothstep(0, min(h.x, h.y) * 0.34, length(q));
+                    col = lerp(col, _Core.rgb, c * _Core.a);
                 }
                 // R138: the badge's keyhole and nail holes in the core colour, a thin light lip round the keyhole.
                 if (IsBadge())

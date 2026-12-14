@@ -19,6 +19,8 @@ namespace ChessFight.Game
 
         // Online: leave the match (set by the match link; the lobby follows from the session).
         public static Action Leave;
+        // R1048: the match was in a room a player made, and leaving its result goes back to that room's screen.
+        public static bool ToRoom;
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -27,6 +29,7 @@ namespace ChessFight.Game
             pendingTeam = 0;
             leaving = false;
             Leave = null;
+            ToRoom = false;
         }
 
         // Load this PC's result scene for `result`, seen by a player of `team`.

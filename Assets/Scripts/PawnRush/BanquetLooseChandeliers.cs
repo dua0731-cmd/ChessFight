@@ -25,9 +25,17 @@ namespace ChessFight.PawnRush
     //    decides, and online the host sends each rank's state in the course state (ISectionNetPart: a byte a rank, 0 up,
     //    else how long ago it fell in tenths of a second). The section's relief (SectionRelief): every chandelier holds,
     //    the fallen ones are wound back up, and all of them show it (ChandelierRideLights.Safe).
+    //
+    //    R1059 (the relief's easy way, the user's pick of R1055; R960 let the swings die down for the lamplighters' walk,
+    //    gone): the chandeliers keep swinging but stop BanquetEasyRules.ChandelierHold (2.5 s) at each end of every swing
+    //    (RopeLine.HoldEnds) - from a seam of the shared clock, an end of the plain swing inside the held one's hold at
+    //    that end, so nothing jumps and every PC swings alike once each has switched. Neighbours still meet at the ends,
+    //    where a rider changes ropes: now with 2.5 s to do it. One wound back up starts swinging gently (GrowSeconds).
     public sealed class LooseChandeliers : MonoBehaviour, ISectionPart, ISectionNetPart
     {
         public const float SinkSeconds = .9f, RaiseSeconds = 2.5f;
+        // R1059: a chandelier the relief has wound back up swings more and more, its whole swing after this long.
+        public const float GrowSeconds = 3f;
 
         [Tooltip("Rank by rank from the loft: the west line's rope and the east line's.")]
         [SerializeField] RopeLine[] west = new RopeLine[0];
@@ -46,7 +54,7 @@ namespace ChessFight.PawnRush
         [SerializeField] int salt = 7;
 
         bool[] westLoose;
-        float[] fellAt, lastAngle, lastFast, raiseFrom;     // per rank
+        float[] fellAt, lastAngle, lastFast, raiseFrom, grownFrom;   // per rank
         bool[] shook, stopped, restored, proven;            // per rank
         Vector3[] home;                           // per chandelier (the west ranks, then the east): its pivot as built
         ChandelierRideLights[] lights;
@@ -97,6 +105,7 @@ namespace ChessFight.PawnRush
             lastAngle = new float[n];
             lastFast = new float[n];
             raiseFrom = new float[n];
+            grownFrom = new float[n];
             shook = new bool[n];
             stopped = new bool[n];
             restored = new bool[n];
@@ -105,7 +114,7 @@ namespace ChessFight.PawnRush
             lights = new ChandelierRideLights[2 * n];
             for (int k = 0; k < n; k++)
             {
-                fellAt[k] = float.NegativeInfinity;
+                fellAt[k] = grownFrom[k] = float.NegativeInfinity;
                 lastAngle[k] = lastFast[k] = float.NaN;
                 restored[k] = true;
                 home[k] = west[k].transform.localPosition;
@@ -121,14 +130,19 @@ namespace ChessFight.PawnRush
             relieved = receivedState = false;
             relievedAt = float.NegativeInfinity;
             Falls = 0;
-            for (int k = 0; k < Ranks; k++) HangAgain(k);
+            for (int k = 0; k < Ranks; k++)
+            {
+                if (west[k] != null) west[k].Unhold();
+                if (east[k] != null) east[k].Unhold();
+                HangAgain(k);
+            }
             ShowLights();
         }
 
         // Rank k as built: both chandeliers at their pivots, swinging.
         void HangAgain(int k)
         {
-            fellAt[k] = float.NegativeInfinity;
+            fellAt[k] = grownFrom[k] = float.NegativeInfinity;
             lastAngle[k] = lastFast[k] = float.NaN;
             raiseFrom[k] = 0f;
             shook[k] = stopped[k] = proven[k] = false;
@@ -144,8 +158,16 @@ namespace ChessFight.PawnRush
         {
             var rope = westSide ? west[k] : east[k];
             if (rope == null) return;
-            rope.Configure(lengths[k], on ? swing : 0f, period, westSide ? westPhase[k] : eastPhase[k], 0f, null);
+            rope.Configure(lengths[k], on ? swing * Grown(k, westSide) : 0f, period, westSide ? westPhase[k] : eastPhase[k], 0f, null);
             if (on && !rope.enabled) rope.enabled = true;
+        }
+
+        // How much of its swing a chandelier has: all of it, but the loose one the relief has just wound back up (R1059).
+        float Grown(int k, bool westSide)
+        {
+            if (westSide != westLoose[k] || float.IsNegativeInfinity(grownFrom[k])) return 1f;
+            float u = Mathf.Clamp01((Time.time - grownFrom[k]) / GrowSeconds);
+            return u * u * (3f - 2f * u);
         }
 
         // A chandelier `depth` under its pivot, and the chain paid out above it.
@@ -228,20 +250,33 @@ namespace ChessFight.PawnRush
             if (heard) Sound()?.ChandelierFell(Loose(k).Point(lengths[k], ObstacleClock.Now), false);
         }
 
-        // The section's relief: from now on every chandelier holds; the fallen ones are wound back up.
+        // The section's relief: from now on every chandelier holds; the fallen ones are wound back up. R1059: and every
+        // swing stops at its ends, from its own seam.
         public void Relieve()
         {
             Ready();
             relieved = true;
             relievedAt = Time.time;
+            double clock = ObstacleClock.Now;
             for (int k = 0; k < Ranks; k++)
             {
                 raiseFrom[k] = Depth(k, relievedAt);
                 restored[k] = !Fallen(k);
                 fellAt[k] = float.NegativeInfinity;
                 shook[k] = stopped[k] = false;
+                Hold(west[k], westPhase[k], clock);
+                Hold(east[k], eastPhase[k], clock);
             }
             ShowLights();
+        }
+
+        // A rope already held keeps its seam, so relieving twice (the validation's loose test, then the section's
+        // relief) never moves the hold under a rider.
+        void Hold(RopeLine rope, float phase, double clock)
+        {
+            if (rope == null || rope.Held) return;
+            double held = BanquetEasyRules.HeldPhase(phase, period);
+            rope.HoldEnds(BanquetEasyRules.HoldFrom(clock, period, phase, held), (float)BanquetEasyRules.ChandelierHold, (float)held);
         }
 
         void FixedUpdate()
@@ -332,8 +367,15 @@ namespace ChessFight.PawnRush
                 else if (!restored[k] && now - relievedAt >= RaiseSeconds)
                 {
                     restored[k] = true;
+                    grownFrom[k] = now;
                     Swing(k, westSide, true);
                     ShowLights();
+                }
+                // R1059: wound back up, it swings more and more till it has its whole swing.
+                else if (!float.IsNegativeInfinity(grownFrom[k]))
+                {
+                    if (now - grownFrom[k] >= GrowSeconds) grownFrom[k] = float.NegativeInfinity;
+                    Swing(k, westSide, true);
                 }
             }
             if (now >= lightsLookAt)

@@ -40,3 +40,11 @@ R848 (11-26, user "나머지 사운드 작업 시작"): the third tier, same flo
 | bass_bump | `BhBassBump` | default | 4 | 0.9 | 0.271 | A double bass bumped by accident: low open strings booming once with a hollow wooden knock, short |
 | magic_build | `BhMagicBuild` (replaces the drum as the trick's cue, user 11-26) | 2.2 | 4 | 2.0 | 0.606 | A magician's spell charging up over two seconds: sparkling twinkling fairy chimes and a shimmering harp glissando rising steadily in pitch and intensity, magical whoosh swelling underneath, ends abruptly at its peak with no final hit |
 | choco_step | `ChocoStep0..2` (PawnRushStepSfx) | 0.5 | 4, 3, 1 | - | x0.35 in PawnRushStepSfx | A single sticky footstep in thick melted chocolate, one soft wet squelch, very short |
+
+R1040 (12-09, user "이 소리로 넣어주고"): beat 5's timpani (R1027). The user made the take themselves in ElevenLabs Sound
+Effects (1.5 s, loop off) from this prompt and sent the one they liked (their download
+`A_single_hard_stroke_3-1796798092467.wav` = `raw/timpani_3.wav`); baked by `bake_timpani.py`, not bake.py.
+
+| kind | file | seconds asked | picked | game length (s) | volume in code | prompt |
+|---|---|---|---|---|---|---|
+| timpani | `BhTimpani` | 1.5 | the user's | 1.094 | 0.852 | A single hard stroke on a large orchestral timpani kettledrum with a felt mallet: a deep round resonant boom with a punchy attack and a short springy drumhead rebound, warm and a little playful, about 1.2 seconds of natural decay, close and dry, no reverb tail, single hit only, no drum roll, no other instruments, no voice |

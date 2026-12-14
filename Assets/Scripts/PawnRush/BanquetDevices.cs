@@ -65,8 +65,26 @@ namespace ChessFight.PawnRush
         // Seconds into the trick's cycle at `time`.
         public float Phase(double time)
         {
-            double u = time % Period;
+            double u = Math.Min(time, hold) % Period;
             return (float)(u < 0.0 ? u + Period : u);
+        }
+
+        // R960 (the section's relief, SectionRelief - the hall's easy way lands on the table and goes up along it): the
+        // trick is over. Nobody is thrown again; the cloth lies, at once if it lay when the relief came, else when this
+        // last pull has been laid again - the trick's clock stops there, and with it everything that reads it (Phase;
+        // the dressed table's shows read Clock).
+        double hold = double.PositiveInfinity;
+
+        public bool Relieved => !double.IsPositiveInfinity(hold);
+        // The trick's own clock: the shared one until the relief stops it.
+        public double Clock => Math.Min(ObstacleClock.Now, hold);
+
+        public void Relieve()
+        {
+            if (Relieved) return;
+            double now = ObstacleClock.Now;
+            float u = Phase(now);
+            hold = u < RollAt ? now : now + (Period - u);
         }
 
         public bool DrumRolling(double time)
@@ -86,6 +104,7 @@ namespace ChessFight.PawnRush
 
         void FixedUpdate()
         {
+            if (Relieved) return;   // R960: the last pull, if one is still to be seen, throws nobody
             // The pull's start, counted like LaunchPad's spring: the first step only learns which cycle it is in.
             long pullIndex = (long)Math.Floor((ObstacleClock.Now - (lie + roll)) / Period);
             if (lastPull != long.MinValue && pullIndex != lastPull) Pull();
@@ -274,12 +293,22 @@ namespace ChessFight.PawnRush
     // A lamp lit by the clock (R817): in a window of every `period` seconds, `from` .. `to` seconds round `at`. The
     // boarding place on the dais lights it when a queen is about to stand still in front of it, the stage's alighting
     // place when one is about to stop there. Only looks.
+    // R1059 (the hall's easy way): once the waltz eases to its stands it is lit when they say (Follow), still on the clock.
     public sealed class ClockLamp : MonoBehaviour
     {
         [SerializeField] float period = 4.775f, at, from = -1f, to = .5f;
         [SerializeField] Material lit, unlit;
 
         Renderer[] lamps = new Renderer[0];
+        Func<double, bool> follow;
+        double followFrom = double.PositiveInfinity;
+
+        // From `from` on (the clock's time) lit when `litAt` says so, instead of in the window.
+        public void Follow(double from, Func<double, bool> litAt)
+        {
+            followFrom = from;
+            follow = litAt;
+        }
 
         public void Configure(float periodSeconds, float atSeconds, float fromSeconds, float toSeconds, Material litMaterial, Material unlitMaterial)
         {
@@ -293,6 +322,7 @@ namespace ChessFight.PawnRush
 
         public bool Lit(double time)
         {
+            if (follow != null && time >= followFrom) return follow(time);
             double u = (time - at) % period;
             if (u < 0.0) u += period;
             if (u > period * .5) u -= period;   // -period/2 .. period/2 round the moment

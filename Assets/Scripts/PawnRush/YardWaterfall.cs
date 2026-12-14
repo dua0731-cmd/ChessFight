@@ -207,8 +207,12 @@ namespace ChessFight.PawnRush
             public float wallGap;   // how far the lip stands off the wall behind it (m): the back never reaches the wall
             public bool onWater;
             public int jets;
+            public float dryFrom = float.PositiveInfinity;   // R1057: the scene time no more water leaves the lip
 
             public float TauLand => Mathf.Sqrt(2f * Mathf.Max(.01f, lip0.y - landY) / G);
+
+            // How long ago the last water left the lip (0 while it still pours): only what left before falls on.
+            public float DryFor(float t) => Mathf.Max(0f, t - dryFrom);
 
             public override void Extend(Transform frame, ref Bounds bounds)
             {
@@ -366,6 +370,29 @@ namespace ChessFight.PawnRush
             part.line = lines.Count;
             lines.Add(new Line());   // filled once it lands
             parts.Add(part);
+        }
+
+        // R1057 (the carriage yard's easy way): the water to every sheet over a lip here is turned aside from scene time
+        // `at` on (the giant wheel's flume, YardRelief): what has left the lip falls on, then it is dry.
+        public void Dry(float at)
+        {
+            foreach (var p in parts)
+                if (p is Sheet sheet && sheet.dryFrom > at) sheet.dryFrom = at;
+        }
+
+        // Whether water falls here now: a sheet still pouring, or a wheel turning (its buckets and blades shed water).
+        public bool Pouring
+        {
+            get
+            {
+                float t = Time.time;
+                foreach (var p in parts)
+                {
+                    if (p is Sheet sheet && sheet.DryFor(t) < sheet.TauLand) return true;
+                    if (p is Wheel wheel && Mathf.Abs(wheel.omega) > .02f) return true;
+                }
+                return false;
+            }
         }
 
         // The material and the mesh once every part is in; registers with YardWater.
@@ -611,14 +638,16 @@ namespace ChessFight.PawnRush
         {
             if (Full) return;
             var g = Vector3.down * G;
-            float tauLand = s.TauLand;
+            float tauLand = s.TauLand, tau0 = s.DryFor(t);
+            // R1057: turned aside, the last of it falls on and is gone.
+            if (tau0 >= tauLand) return;
             var span = s.lip1 - s.lip0;
             float width = span.magnitude;
             var across = span / Mathf.Max(width, 1e-4f);
             int cols = Mathf.Max(2, Mathf.CeilToInt(width / detail.column)), rows = Mathf.Min(detail.along, MaxAlong);
-            Volume(s, t, tauLand, span, width, across, cols, rows);
+            Volume(s, t, tau0, tauLand, span, width, across, cols, rows);
             // Round jets breaking out of the sheet (2, 6).
-            if (detail.jets && s.jets > 0)
+            if (detail.jets && s.jets > 0 && tau0 <= 0f)
                 for (int j = 0; j < s.jets && !Full; j++)
                 {
                     float where = Mathf.Clamp01((j + .5f) / s.jets + (Hash(j, 3, 11) - .5f) * .6f / s.jets);
@@ -666,7 +695,7 @@ namespace ChessFight.PawnRush
         //    shape (finite differences), so the lumps catch the light.
         //  - Vertex a: face 0.62, back 0.5, sides 0.75 (between the shader's curtain and stream: whole, white, little
         //    seen through).
-        void Volume(Sheet s, float t, float tauLand, Vector3 span, float width, Vector3 across, int cols, int rows)
+        void Volume(Sheet s, float t, float tau0, float tauLand, Vector3 span, float width, Vector3 across, int cols, int rows)
         {
             const float H0 = .1f, Bulk = .45f, Lump = .06f;
             var g = Vector3.down * G;
@@ -675,7 +704,7 @@ namespace ChessFight.PawnRush
             if (face == null || face.Length < (rows + 1) * row) { face = new Vector3[(rows + 1) * row]; back = new Vector3[face.Length]; }
             for (int r = 0; r <= rows; r++)
             {
-                float tau = tauLand * r / rows, share = tau / Mathf.Max(tauLand, 1e-3f), left = t - tau;
+                float tau = tau0 + (tauLand - tau0) * r / rows, share = tau / Mathf.Max(tauLand, 1e-3f), left = t - tau;
                 float thick = Mathf.Min(H0 + Bulk * share, s.wallGap + s.u * tau - .04f);
                 for (int k = 0; k <= cols; k++)
                 {

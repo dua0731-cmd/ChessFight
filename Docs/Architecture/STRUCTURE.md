@@ -57,7 +57,7 @@ Tools/                  검사·제작·생성 도구
 
 프로토타입 코드의 `Core`·`Game`·`Gameplay`·`RagdollLab`·`RagdollLabEditor`·`PawnRush`·`PawnRushEditor` 폴더는 **새 어셈블리를 만들지 않는다.** 각각의 asmref가 위 원래 asmdef GUID를 가리킨다. partial 클래스·스크립트 형식·직렬화 식별자가 바뀌지 않도록 코드 파일명·namespace·메타를 유지했다.
 
-외부 검사도 같은 논리 소속을 수집한다. `Tools/Test-NetworkCore.ps1`은 현재 Core와 프로토타입 Core를 함께 읽고, `Test-NetworkCompile.ps1`·`run-tests-linux.sh`도 각 원래 어셈블리에 프로토타입 소스를 포함한다.
+외부 검사도 같은 논리 소속을 수집한다. `Tools/Test-NetworkCore.ps1`은 현재 Core와 프로토타입 Core를 함께 읽고, `Test-NetworkCompile.ps1`·`run-tests-linux.sh`도 각 원래 어셈블리에 프로토타입 소스를 포함한다. 매칭 부하 모의 `Tools/MatchLoadSim/`(R1035)도 Core 두 폴더와 `Network/SteamSession.cs` · `SteamSession.Yard.cs`를 함께 컴파일한다 — `SteamSession`에 partial 파일을 더하면 `Build-MatchLoadSim.ps1`의 목록에도 넣는다.
 
 ## 3. 공용 코드와 이름
 

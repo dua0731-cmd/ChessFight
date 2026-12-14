@@ -49,6 +49,10 @@ namespace ChessFight.Game
         VisualElement root, tabsBox, subsBox, view, content, bar, thumb, layer;
         Label descTitle, descText, descNote, resetText;
         readonly List<Action> refreshers = new List<Action>();
+        // R1013: the open page's Info lines, read again every LiveEvery seconds.
+        readonly List<Action> live = new List<Action>();
+        const float LiveEvery = .5f;
+        float nextLive;
         // Built in Build, not as a field initializer: Unity refuses Screen calls in a constructor.
         List<Tab> tabs;
         float scroll;
@@ -56,6 +60,9 @@ namespace ChessFight.Game
         GameKey? waitingKey;
         int waitingSlot, waitingFrame;
         VisualElement openMenu;
+        // An open drop-down list's keys (R1099): ↑ ↓ move its lit row, Enter takes it. Null while none is open.
+        Action<int> menuStep;
+        Action menuTake;
         // The microphone test (소리 → 음성 채팅).
         AudioClip micClip;
         string micDevice;
@@ -124,10 +131,29 @@ namespace ChessFight.Game
         // R842: a line with one button that does something (튜토리얼 다시 하기). Run says whether it could; when it
         // could not, the description panel shows Refused.
         sealed class Act : Item { public string Button, Refused; public Func<bool> Run; }
+        // R1013: a line that only shows something (the play logs' state), read again twice a second while its page is open.
+        sealed class Info : Item { public Func<string> Text; }
 
         /// <summary>R842: starts the tutorial again from the lobby (set by the game's runtime, which knows the scene and the
         /// party); false when it cannot just now. Null: the line is not shown.</summary>
         public static Func<bool> TutorialReplay;
+
+        /// <summary>R1022: the lobby's guided tours again (NetworkHudView.Guide.cs - the lobby, the mode screen, the wait
+        /// tip); set by the lobby's HUD while it is up, false while it cannot just now. Null: the line is not shown.</summary>
+        public static Func<bool> LobbyGuideReplay;
+
+        /// <summary>R1013: the play-log page (게임플레이 → 플레이 로그, Docs/Network/PLAY_LOGS.md) - set by the game's runtime
+        /// while NetworkRuntime.TestRules is on; null: no page (a release build). Sending: who takes this PC's logs now;
+        /// Taking: what this PC took during this run (while it collects); Folder: where they go.</summary>
+        public sealed class PlayLogHooks
+        {
+            public Func<string> Sending, Taking;
+            public Func<bool> OpenFolder;
+            public string Folder;
+        }
+        public static PlayLogHooks PlayLogs;
+        /// <summary>R1013: the switch "다른 플레이어 로그 받기" (kept on this PC; the runtime reads it every frame).</summary>
+        public const string PlayLogSwitch = "cflogs";
         sealed class MicTest : Item { }
 
         // The voice-activated threshold (R131): a slider whose rail also shows the live microphone level.
@@ -252,11 +278,11 @@ namespace ChessFight.Game
                 new Choice
                 {
                     Label = "해상도", Drop = true,
-                    Desc = "화면 해상도를 선택합니다. 테두리 없는 창에서는 모니터 해상도를 사용합니다.", Note = editorNote,
-                    Options = () => GameSettings.Sizes.ConvertAll(s => s.x + " × " + s.y).ToArray(),
+                    Desc = "화면 해상도를 선택합니다. 권장 해상도보다 낮추면 화면이 흐려질 수 있습니다. 창 모드에서는 창 크기가 됩니다.", Note = editorNote,
+                    Options = () => GameSettings.Sizes.ConvertAll(GameSettings.SizeName).ToArray(),
                     Get = () => Mathf.Max(0, GameSettings.Sizes.IndexOf(GameSettings.CurrentSize)),
                     Set = i => GameSettings.SetSize(GameSettings.Sizes[i]),
-                    Reset = () => GameSettings.SetSize(new Vector2Int(Screen.currentResolution.width, Screen.currentResolution.height)),
+                    Reset = GameSettings.ResetSize,
                 },
                 Number("fov", "시야 범위", 50f, 80f, 1f, 60f, v => Mathf.RoundToInt(v) + "°",
                        "경기 중 카메라의 시야 범위를 조절합니다."),
@@ -282,24 +308,32 @@ namespace ChessFight.Game
                 {
                     Label = "전체 품질", Drop = true, Options = () => GameSettings.Presets,
                     Desc = "그래픽 설정을 한 번에 조절합니다.",
-                    Get = () => GameSettings.Preset, Set = GameSettings.SetPreset, Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.PresetShown, Set = GameSettings.SetPreset, Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "그림자", Indent = true, Options = () => levels4, Desc = "그림자 품질을 설정합니다. 성능에 가장 큰 영향을 줍니다.",
-                    Get = () => GameSettings.Shadow, Set = v => GameSettings.SetGraphic("shadow", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.ShadowShown, Set = v => GameSettings.SetGraphic("shadow", v), Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "안티 에일리어싱", Indent = true, Options = () => new[] { "끔", "2x", "4x", "8x" },
                     Desc = "물체 가장자리의 계단 현상을 줄입니다.",
-                    Get = () => GameSettings.Antialias, Set = v => GameSettings.SetGraphic("aa", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.AntialiasShown, Set = v => GameSettings.SetGraphic("aa", v), Reset = GameSettings.ResetGraphics,
                 },
                 new Choice
                 {
                     Label = "배경 디테일", Indent = true, Options = () => new[] { "낮음", "중간", "높음" },
                     Desc = "멀리 있는 배경의 디테일을 설정합니다.",
-                    Get = () => GameSettings.Detail, Set = v => GameSettings.SetGraphic("detail", v), Reset = () => GameSettings.SetPreset(2),
+                    Get = () => GameSettings.DetailShown, Set = v => GameSettings.SetGraphic("detail", v), Reset = GameSettings.ResetGraphics,
+                },
+                // JY 2026-12-02: on its own, not part of the presets (GameSettings.AmbientOcclusion).
+                new Choice
+                {
+                    Label = "주변 그림자", Indent = true, Options = () => OffOn,
+                    Desc = "물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.",
+                    Get = () => GameSettings.AmbientOcclusion ? 1 : 0, Set = v => GameSettings.SetAmbientOcclusion(v == 1),
+                    Reset = GameSettings.ResetAmbientOcclusion,
                 },
                 Switch("bloom", "빛 번짐", true, "밝은 빛 주변에 빛 번짐 효과를 적용합니다.", indent: true),
                 // R792: on its own, not part of the presets (GameSettings.RenderScale).
@@ -311,16 +345,18 @@ namespace ChessFight.Game
                 },
             };
 
-            return new List<Tab>
+            var schema = new List<Tab>
             {
                 new Tab { Name = "화면", Pages = new[]
                 {
                     new Page { Name = "디스플레이", Sections = new[] { new Section { Title = "디스플레이", Note = screenNote, Items = display } } },
                     new Page { Name = "그래픽 품질", Sections = new[] { new Section { Title = "그래픽 품질", Note = "사양이 낮은 PC는 \"낮음\"을 권장합니다", Items = quality } } },
-                    new Page { Name = "정보 표시", Sections = new[] { new Section { Title = "정보 표시", Note = "경기 화면 구석에 표시됩니다", Items = new Item[]
+                    // R1100: the performance line top right (PerfLine, drawn by ScreenOverlay; the lobby's top bar shows the FPS alone).
+                    new Page { Name = "정보 표시", Sections = new[] { new Section { Title = "정보 표시", Note = "켠 항목이 경기 화면 오른쪽 위에 표시됩니다", Items = new Item[]
                     {
                         Switch("showfps", "FPS 표시", false, "화면에 초당 프레임 수를 표시합니다."),
-                        Switch("showping", "핑 표시", true, "화면에 네트워크 지연 시간을 표시합니다."),
+                        Switch("showping", "핑 표시", false, "화면에 네트워크 지연 시간을 표시합니다."),
+                        Switch("showloss", "패킷 손실 표시", false, "화면에 패킷 손실률을 표시합니다."),
                     } } } },
                 } },
                 new Tab { Name = "소리", Pages = new[]
@@ -385,6 +421,9 @@ namespace ChessFight.Game
                             // R786: held while the match says the pawn is stuck (SteamPawnRushLink.Unstuck).
                             Bind(GameKey.Unstuck, "끼었을 때 되돌아가기",
                                  "폰 러쉬에서 지형에 끼었을 때 길게 눌러 지나온 체크포인트로 돌아갑니다. (30초마다 사용 가능)"),
+                            // 12-05, the tease loop (PawnRushTease): 메롱, a short picture over the head, at any time.
+                            Bind(GameKey.Tease, "메롱",
+                                 "폰 러쉬에서 달리거나 넘어진 채로도 머리 위에 짧은 놀림을 띄웁니다. 기분은 상황에 맞게 정해집니다."),
                         } },
                         new Section { Title = "기타", Items = new Item[]
                         {
@@ -401,6 +440,14 @@ namespace ChessFight.Game
                                 Refused = "지금은 시작할 수 없습니다. 로비에서 혼자이고 매칭 중이 아닐 때 다시 시도해 주세요.",
                                 Run = () => TutorialReplay != null && TutorialReplay(),
                             }, () => TutorialReplay != null),
+                            // R1022: the lobby's guided tours (the user 12-08: "튜토리얼 연장 (로비 화면에서 버튼들 설명 등)").
+                            ShownWhen(new Act
+                            {
+                                Label = "로비 안내 다시 보기", Button = "다시 보기",
+                                Desc = "로비와 게임 모드 선택 화면의 버튼 안내를 처음부터 다시 봅니다.",
+                                Refused = "지금은 볼 수 없습니다. 로비에서 매칭 중이 아닐 때 다시 시도해 주세요.",
+                                Run = () => LobbyGuideReplay != null && LobbyGuideReplay(),
+                            }, () => LobbyGuideReplay != null),
                         } },
                     } },
                 } },
@@ -422,6 +469,9 @@ namespace ChessFight.Game
                             Pick("enemy", "상대 이름표", new[] { "항상", "가까울 때만", "끔" }, 1,
                                  "상대 머리 위에 이름표를 표시합니다.", drop: true),
                             Switch("myname", "내 이름표", false, "내 머리 위에 이름표를 표시합니다."),
+                            // 12-05, the tease loop (GameSettings.TeaseFrom): this PC's screen and sound only.
+                            Pick("teasefrom", "다른 사람의 놀림", new[] { "모두", "우리 팀만", "끔" }, 0,
+                                 "다른 플레이어의 메롱 그림과 소리를 내 화면에 보여 줄지 고릅니다.", drop: true),
                         } },
                         new Section { Title = "일반", Items = new Item[]
                         {
@@ -482,6 +532,43 @@ namespace ChessFight.Game
                     } },
                 } },
             };
+            // R1013: test builds only - the last page of 게임플레이.
+            var play = PlayLogs != null ? schema.Find(t => t.Name == "게임플레이") : null;
+            if (play != null) play.Pages = new List<Page>(play.Pages) { PlayLogPage(PlayLogs) }.ToArray();
+            return schema;
+        }
+
+        // R1013 (Docs/Network/PLAY_LOGS.md): this PC's logs go by themselves to anyone in the same party, match or practice
+        // yard who turned the switch on; with it on, this PC takes everyone's.
+        static Page PlayLogPage(PlayLogHooks hooks)
+        {
+            Func<bool> taking = () => GameSettings.Bool(PlayLogSwitch, false);
+            return new Page { Name = "플레이 로그", Sections = new[]
+            {
+                new Section { Title = "플레이 로그", Note = "시험 빌드에만 있는 항목입니다", Items = new Item[]
+                {
+                    new Info
+                    {
+                        Label = "내 로그를 받는 사람",
+                        Desc = "같은 파티 · 경기 · 연습장에서 \"다른 플레이어 로그 받기\"를 켠 플레이어에게 이 PC의 플레이 로그가 자동으로 전송됩니다.",
+                        Text = () => hooks.Sending != null ? hooks.Sending() : "",
+                    },
+                    Switch(PlayLogSwitch, "다른 플레이어 로그 받기", false,
+                           "같은 파티 · 경기 · 연습장에 있는 다른 플레이어의 플레이 로그(Player.log와 폰 러쉬 구간 기록)를 이 PC로 받습니다. 받은 로그는 플레이어별 폴더에 저장됩니다. 켠 사람마다 같은 로그를 따로 받으니, 함께 플레이하는 사람 중 한두 명만 켜면 충분합니다."),
+                    ShownWhen(new Info
+                    {
+                        Label = "받은 로그", Indent = true, Desc = "이번 실행에서 로그를 보낸 플레이어 수와 받은 양입니다.",
+                        Text = () => hooks.Taking != null ? hooks.Taking() : "",
+                    }, taking),
+                    ShownWhen(new Act
+                    {
+                        Label = "받은 로그 폴더", Button = "열기", Indent = true, Note = hooks.Folder,
+                        Desc = "플레이어별 로그가 저장된 폴더를 엽니다.",
+                        Refused = "폴더를 열 수 없습니다.",
+                        Run = () => hooks.OpenFolder != null && hooks.OpenFolder(),
+                    }, taking),
+                } },
+            } };
         }
 
         // ---------- building ----------
@@ -613,6 +700,7 @@ namespace ChessFight.Game
             if (content == null) return;
             content.Clear();
             refreshers.Clear();
+            live.Clear();
             var page = tabs[tabIndex].Pages[pageIndex];
             // R747: every name, title and description below goes through Loc.T as it is drawn, so the whole window
             // follows the string table without each line in Schema being wrapped (the Korean stays the key).
@@ -672,6 +760,7 @@ namespace ChessFight.Game
                 case Slide s: SlideLine(val, s); break;
                 case Keys k: KeysLine(val, k); break;
                 case Act a: ActLine(val, a); break;
+                case Info i: InfoLine(val, i); break;
                 case MicTest _: MicLine(val); break;
                 case Gate _: GateLine(val); break;
             }
@@ -796,8 +885,16 @@ namespace ChessFight.Game
             });
         }
 
+        // Rows of an open list (USS .s2-opt height) and how many show at once; a longer list scrolls (user 12-15:
+        // the 17 resolutions ran down the screen with no way to move them).
+        const float OptionHeight = 34f;
+        const int MenuRows = 8;
+
         // The list opens under the line (above it when it would run off the bottom),
-        // over a click catcher that closes it.
+        // over a click catcher that closes it. One row is lit (s2-opt-hot): the mouse moving over a row lights it, the
+        // wheel (anywhere while the list is open) and ↑ ↓ move the light a row, a click or Enter takes the lit row
+        // (user 12-15: "휠로 값 고르기"). A long list also scrolls by dragging or clicking its bar, and follows the
+        // light; no ScrollView (HUD has no theme, §4 rule 6).
         void OpenMenu(VisualElement anchor, Choice c)
         {
             CloseMenu();
@@ -807,21 +904,63 @@ namespace ChessFight.Game
             catcher.RegisterCallback<PointerDownEvent>(e => { CloseMenu(); e.StopPropagation(); });
             var menu = Add(layer, "s2-menu");
             menu.pickingMode = PickingMode.Position;
+            var clip = Add(menu, "s2-menu-clip");
+            var list = Add(clip, "s2-menu-list");
             var options = c.Options();
-            int chosen = c.Get();
+            int chosen = Mathf.Clamp(c.Get(), 0, Mathf.Max(0, options.Length - 1));
+            int hot = chosen;
+            var rows = new List<Button>();
+            Action<int> reveal = null;
+
+            void Light(int i)
+            {
+                if (rows.Count == 0) return;
+                hot = Mathf.Clamp(i, 0, rows.Count - 1);
+                for (int j = 0; j < rows.Count; j++) rows[j].EnableInClassList("s2-opt-hot", j == hot);
+                reveal?.Invoke(hot);
+            }
+
+            void Take()
+            {
+                int index = hot;
+                CloseMenu();
+                if (c.Get() != index) c.Set(index);
+                Changed();
+            }
+
             for (int i = 0; i < options.Length; i++)
             {
                 int index = i;
                 var option = new Button { text = Loc.T(options[i]), focusable = false };
                 option.AddToClassList("s2-opt");
                 option.EnableInClassList("s2-opt-on", i == chosen);
-                option.clicked += () => { CloseMenu(); if (c.Get() != index) c.Set(index); Changed(); };
+                // a real mouse move only: a row sliding under a still cursor as the list scrolls does not take the light
+                option.RegisterCallback<PointerMoveEvent>(e => { if (hot != index && e.deltaPosition.sqrMagnitude > 0f) Light(index); });
+                option.clicked += Take;
                 ChunkyButtons.Springy(option);
-                menu.Add(option);
+                list.Add(option);
+                rows.Add(option);
             }
+
+            int shown = Mathf.Min(options.Length, MenuRows);
+            float listHeight = shown * OptionHeight;
+            clip.style.height = listHeight;
+            if (options.Length > MenuRows) reveal = ScrollingMenu(menu, clip, list, options.Length, shown, chosen);
+            Light(hot);
+
+            void Wheel(WheelEvent e)
+            {
+                if (e.delta.y != 0f) Light(hot + (e.delta.y > 0f ? 1 : -1));
+                e.StopPropagation();
+            }
+            menu.RegisterCallback<WheelEvent>(Wheel);
+            catcher.RegisterCallback<WheelEvent>(Wheel);
+            menuStep = step => Light(hot + step);
+            menuTake = Take;
+
             var box = anchor.worldBound;
             var topLeft = layer.WorldToLocal(new Vector2(box.xMin, box.yMax));
-            float height = options.Length * 32f + 10f;
+            float height = listHeight + 10f;
             float limit = layer.layout.height - 50f;
             menu.style.left = topLeft.x;
             menu.style.width = box.width;
@@ -829,10 +968,63 @@ namespace ChessFight.Game
             openMenu = layer;
         }
 
+        // The bar right of a long list: the thumb drags, a click on the bar jumps there. It opens with the chosen row
+        // in the middle. Returns what keeps a row in view (the lit row as the wheel moves it).
+        Action<int> ScrollingMenu(VisualElement menu, VisualElement clip, VisualElement list, int count, int shown, int chosen)
+        {
+            menu.AddToClassList("s2-menu-long");
+            var bar = Add(clip, "s2-menu-bar");
+            bar.pickingMode = PickingMode.Position;
+            var thumb = Add(bar, "s2-menu-thumb");
+            thumb.pickingMode = PickingMode.Position;
+            float max = (count - shown) * OptionHeight;
+            float viewHeight = shown * OptionHeight;
+            float thumbHeight = Mathf.Max(24f, viewHeight * shown / count);
+            thumb.style.height = thumbHeight;
+            float at = 0;
+
+            void To(float y)
+            {
+                at = Mathf.Clamp(y, 0, max);
+                list.style.top = -at;
+                thumb.style.top = max > 0 ? (viewHeight - thumbHeight) * at / max : 0;
+            }
+
+            To((chosen - (shown - 1) / 2) * OptionHeight);
+
+            float grabY = 0, grabAt = 0;
+            thumb.RegisterCallback<PointerDownEvent>(e =>
+            {
+                thumb.CapturePointer(e.pointerId);
+                grabY = e.position.y; grabAt = at;
+                e.StopPropagation();
+            });
+            thumb.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (!thumb.HasPointerCapture(e.pointerId)) return;
+                To(grabAt + (e.position.y - grabY) / Mathf.Max(1f, viewHeight - thumbHeight) * max);
+            });
+            thumb.RegisterCallback<PointerUpEvent>(e => { if (thumb.HasPointerCapture(e.pointerId)) thumb.ReleasePointer(e.pointerId); });
+            bar.RegisterCallback<PointerDownEvent>(e =>
+            {
+                To((e.localPosition.y - thumbHeight / 2f) / Mathf.Max(1f, viewHeight - thumbHeight) * max);
+                e.StopPropagation();
+            });
+
+            return row =>
+            {
+                float top = row * OptionHeight;
+                if (top < at) To(top);
+                else if (top + OptionHeight > at + viewHeight) To(top + OptionHeight - viewHeight);
+            };
+        }
+
         void CloseMenu()
         {
             layer?.Clear();
             openMenu = null;
+            menuStep = null;
+            menuTake = null;
         }
 
         // ---------- 게임 나가기 (R738) ----------
@@ -953,6 +1145,13 @@ namespace ChessFight.Game
             };
             ChunkyButtons.Springy(button);
             box.Add(button);
+        }
+
+        // R1013: text only, kept fresh by Update while the page is open (`live`).
+        void InfoLine(VisualElement val, Info info)
+        {
+            var text = Add(val, "s2-info", info.Text != null ? info.Text() : "");
+            if (info.Text != null) live.Add(() => text.text = info.Text());
         }
 
         void KeysLine(VisualElement val, Keys k)
@@ -1107,6 +1306,11 @@ namespace ChessFight.Game
         void Update()
         {
             if (builtIn != Loc.Lang) { Rebuild(); return; }
+            if (live.Count > 0 && Time.unscaledTime >= nextLive)
+            {
+                nextLive = Time.unscaledTime + LiveEvery;
+                foreach (var line in live) line();
+            }
             ReadMic();
             if (waitingKey != null)
             {
@@ -1121,6 +1325,13 @@ namespace ChessFight.Game
                     Refresh();
                     return;
                 }
+                return;
+            }
+            if (menuTake != null)
+            {
+                if (LegacyKeys.Down(KeyCode.UpArrow)) menuStep?.Invoke(-1);
+                else if (LegacyKeys.Down(KeyCode.DownArrow)) menuStep?.Invoke(1);
+                else if (LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter)) menuTake();
                 return;
             }
             if (openMenu == null && LegacyKeys.Down(KeyCode.Delete)) ResetPage();

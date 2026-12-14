@@ -6,112 +6,113 @@ namespace ChessFight.Network
     // settings, each with the way the game has played so far as its first choice:
     //
     //   Relief   the obstacle section before a mini-game gets easier - an easy way opens and what strikes pawns
-    //            switches off - once one team has cleared that mini-game (the user's option 1), or once both have
-    //            (option 2).
+    //            switches off - once one team has cleared that mini-game (the user's option 1, the default since
+    //            R962), or once both have (option 2), or never.
     //   After    what a team that has cleared its mini-game meets: its gate open (as before), a pad at the gate that
     //            most of the team must stand on together (option 3), or its gate open and the other team's gate
     //            opening GateDelay seconds later whether that team has cleared or not (option 4).
-    //   Ending   the crown platform a team's majority must stand on at once (as before), or the hold-the-throne game
-    //            everyone is taken to when the war room's great gate opens (option 5).
     //   EndingMap (JY-audience-hall, 11-21: "아예 이 구간을 여러개를 만들어보고 직접 플레이하며 비교해보려고 해") which
     //            audience hall the round ends in: drawn from the seed like any slot (as before), or one of the halls A
-    //            to D (the last slot's prefabs in their order). Bits 8-10: bits 5-7 are the skill lab's (JY-skill-lab:
+    //            to E (the last slot's prefabs in their order; E since 12-06). Bits 8-10: bits 5-7 are the skill lab's (JY-skill-lab:
     //            Skills, Hold), so the two branches' rules can be put together.
-    //   Summon   (JY-audience-hall, 11-21: "1등 주자가 엔드게임 코스를 통과하면 30초정도 뒤 텔포로 모든 유저 전원이 이동",
-    //            "30초 소환 규칙 … 만들어줘") under the throne contest: everyone is stood in the hall at once (as before),
-    //            or the first runner through the endgame course starts PawnRushThrone.SummonSeconds in which anyone may
-    //            walk in and take a place, the platform off, and then the rest are summoned. Bit 11.
     //
-    // The room carries them as one number (room data "rules"); every PC builds its round from it, and a room found by
-    // random matching has none - the game as it has played so far. Core: no Unity, no Steam.
+    //   Skills   which skill plan the pieces play by (JY-skill-lab, 2026-11-19, the user: "프로토타입을 만들어보고, 다 직접
+    //            인게임에서 해보고 판단" with the manager's switches): the skills as they are (plan 1-가), or plan 1-나 of
+    //            Docs/Skills/PAWN_RUSH_2_SKILL_PLANS.md (pawn en passant, knight fork, bishop pin, rook castling, queen
+    //            check), or the loadout the host's PC last made in the developers' skill tree. Whatever the match starts
+    //            with, the skill tree changes it on the way. Prototypes: rules and physics only. (Since R965 every Pawn
+    //            Rush round plays the skill tree's loadout whatever this says: PawnRushCourseSkills.)
+    //
+    // The room carries them as one number (room data "rules"); every PC builds its round from it. A room found by
+    // random matching carries none, which reads as every setting's first choice. Core: no Unity, no Steam.
+    //
+    // R962 (the user 2026-11-30): "한 팀만 클리어해도 낙오자 구제 쉬운길 코스가 열리는게 기본 값이 되도록 해줘. 랜덤매칭에서도
+    // 적용될 수 있도록" - relief once one team has cleared is Relief's first choice now (number 0), so a room that says
+    // nothing, a random match and an offline test all play with it; off is a choice a room's manager may still pick.
+    // "왕좌 차지전은 폐기할게. 기존처럼 과반수 이상 왕좌 위에 올라가면 게임 승리야" - the round always ends on the crown
+    // platform a team's majority stands on at once (CrownFinish). The option 5 of R703, a game of holding the platform
+    // for a time, and its rule of when everyone was brought to the hall were two more settings here (bits 4 and 11);
+    // their code was taken out in R963. The two bits stay unused and are read as 0, so the layout of the others holds.
+    // (R965: the skill lab's Skills and Hold, bits 5-7, came in with the skill system.)
     public struct PawnRushRules
     {
-        public const int ReliefOff = 0, ReliefFirst = 1, ReliefBoth = 2;
+        public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2;
         public const int AfterStraight = 0, AfterGather = 1, AfterDelay = 2;
-        public const int EndingCrown = 0, EndingThrone = 1;
-        public const int MapDrawn = 0, MapLast = 4;
-        public const int SummonNow = 0, SummonLater = 1;
+        // JY-ending-throne-hall (2026-12-06): hall E, the throne stair of JY's concept art, is the fifth (MapLast 5).
+        // R1041 (the user 2026-12-09: "마지막 왕좌 구간도 최신 버전으로 ... 빌드로 보니까 그레이 박스만 적용되어있었어"): a round
+        // drew its ending among A-E, four of them gray boxes, so a build mostly showed a gray box.
+        // R1042 (the user 2026-12-09: "왕좌는 가장 마지막에 만든 맵 하나로 통일할거야"): hall E is the only ending - the slot's one
+        // prefab (A-D are the slot's drafts) and the setting's one choice, so the room's panel hides it (one choice).
+        // The bits stay; any number in them reads as 0.
+        public const int MapDefault = 0, MapLast = 0;
+        public const int SkillsNow = 0, SkillsChessMoves = 1, SkillsTree = 2;
+        // JY-skill-lab (2026-11-21, the skill system's X-판17, a must with the team's comeback ultimates): the crown
+        // platform's majority wins at once (as before), or only after holding it PawnRushFinish.HoldSeconds.
+        public const int HoldOff = 0, HoldOn = 1;
 
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;
 
-        public int Relief, After, Ending, EndingMap, Summon;
+        public int Relief, After, EndingMap;
+        // JY-skill-lab: the skill plan (bits 5-6) and the crown platform's hold (bit 7). Not on the room panel.
+        public int Skills, Hold;
+        // 12-05 fun test (PawnRushPromoFun): how many of a team promote (bits 12-13: 0 all but one, 1 two, 2 all) and
+        // whether the cards leave out pieces the team holds (bit 14: 0 yes, 1 no). On the room panel while the fun test
+        // is on (PanelSettings); a room that says nothing reads the first of each.
+        public int Promos, Dupes;
 
         // What the running round plays by: the match link sets it from the room before the round is built; offline it
         // stays as it is (a test may set it).
         public static PawnRushRules Current;
 
-        public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(Ending, 1) * 16 + Clamp(EndingMap, MapLast) * 256
-                               + Clamp(Summon, 1) * 2048;
+        public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(Skills, 2) * 32 + Clamp(Hold, 1) * 128
+                               + Clamp(EndingMap, MapLast) * 256 + Clamp(Promos, 2) * 4096 + Clamp(Dupes, 1) * 16384;
 
         public static PawnRushRules Decode(int packed)
         {
             if (packed < 0) packed = 0;
-            return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), Ending = Clamp((packed >> 4) & 1, 1),
-                                       EndingMap = Clamp((packed >> 8) & 7, MapLast), Summon = Clamp((packed >> 11) & 1, 1) };
+            return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), EndingMap = Clamp((packed >> 8) & 7, MapLast),
+                                       Skills = Clamp((packed >> 5) & 3, 2), Hold = Clamp((packed >> 7) & 1, 1),
+                                       Promos = Clamp((packed >> 12) & 3, 2), Dupes = Clamp((packed >> 14) & 1, 1) };
         }
 
         static int Clamp(int value, int max) => value < 0 ? 0 : value > max ? 0 : value;
 
-        // A choice not built yet: the room's panel shows it and does not let it be picked. (R704: the pad at the gate
-        // is built; R707: the throne contest is - every choice can be picked now.)
+        // A choice not built yet: the room's panel shows it and does not let it be picked. Every choice is built.
         public static bool Ready(int setting, int choice) => true;
 
         // The room's panel: the settings' names and their choices' short names.
-        public static readonly string[] Settings = { "낙오자 구제", "미니게임을 깬 뒤", "엔딩", "엔딩 맵", "엔딩 시작" };
+        public static readonly string[] Settings = { "낙오자 구제", "미니게임을 깬 뒤", "엔딩 맵" };
         public static readonly string[][] Choices =
         {
-            new[] { "끔", "한 팀이 깨면", "두 팀이 깨면" },
+            new[] { "한 팀이 깨면", "끔", "두 팀이 깨면" },
             new[] { "바로 통과", "모여서 발판", "상대 문 20초 뒤" },
-            new[] { "왕관 발판", "왕좌 차지전" },
-            new[] { "무작위", "A 지금 초안", "B 대성당", "C 원형 돔", "D 거인의 왕좌" },
-            new[] { "바로 모두 소환", "30초 뒤 소환" },
+            new[] { "E 왕좌 계단" },
         };
+        // The panel's number of the ending map's setting (SectionPlaytest names the map by it).
+        public const int MapSetting = 2;
 
-        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 2 ? Ending : setting == 3 ? EndingMap : Summon;
+        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 3 ? Promos : setting == 4 ? Dupes : EndingMap;
+
+        // 12-05 fun test: the panel's rows - the three above, and while the fun test is on PawnRushPromoFun's two after
+        // them (settings 3 and 4). Settings and Choices keep the three (the tests and SectionPlaytest read them).
+        public static int PanelSettings => PawnRushFunTest.On ? Settings.Length + PawnRushPromoFun.Settings.Length : Settings.Length;
+        public static string SettingName(int setting) =>
+            setting < Settings.Length ? Settings[setting] : PawnRushPromoFun.Settings[setting - Settings.Length];
+        public static string[] ChoiceNames(int setting) =>
+            setting < Choices.Length ? Choices[setting] : PawnRushPromoFun.Choices[setting - Choices.Length];
 
         public PawnRushRules With(int setting, int choice)
         {
             var r = this;
-            if (setting == 0) r.Relief = choice; else if (setting == 1) r.After = choice; else if (setting == 2) r.Ending = choice;
-            else if (setting == 3) r.EndingMap = choice; else r.Summon = choice;
+            if (setting == 0) r.Relief = choice; else if (setting == 1) r.After = choice;
+            else if (setting == 3) r.Promos = choice; else if (setting == 4) r.Dupes = choice;   // (12-05 fun test)
+            else r.EndingMap = choice;
             return Decode(r.Encode());
         }
 
         // One line for the log and the match's first banner.
         public override string ToString() =>
-            Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][Ending]
-            + " · " + Settings[3] + " " + Choices[3][EndingMap] + " · " + Settings[4] + " " + Choices[4][Summon];
-    }
-
-    // R707 (option 5, PawnRushRules.EndingThrone - the user 2026-11-17: "과반수 이상이 발판 위에 일정 시간 올라와 있어야
-    // 승리 ... 원래 총 30초인데 미니게임 클리어 팀은 5초씩 차감"): the hold-the-throne contest's sums. While most of a
-    // team's players stand on the crown platform its time runs; with both teams' majorities on it at once nobody's
-    // does; time is kept when a team steps off; the first to fill its time wins. A team's time is Seconds less
-    // PerClear for each mini-game it cleared by playing it. Core: no Unity.
-    public static class PawnRushThrone
-    {
-        public const float Seconds = 30f, PerClear = 5f, Least = 10f;
-        // PawnRushRules.SummonLater: from the first runner through the endgame course to the summons.
-        public const float SummonSeconds = 30f;
-        // Who holds the platform: 0 white, 1 black, or one of these.
-        public const int Nobody = -1, Both = 2;
-
-        public static float Target(int clears) => System.Math.Max(Least, Seconds - PerClear * System.Math.Max(0, clears));
-
-        public static int Holder(int whiteOn, int whitePlayers, int blackOn, int blackPlayers)
-        {
-            bool white = PawnRushFinish.Reached(whiteOn, whitePlayers), black = PawnRushFinish.Reached(blackOn, blackPlayers);
-            return white && black ? Both : white ? 0 : black ? 1 : Nobody;
-        }
-
-        // One step: the holder's time runs. The winner (0, 1), or Nobody.
-        public static int Step(ref float white, ref float black, int holder, float dt, float whiteTarget, float blackTarget)
-        {
-            if (dt < 0f) dt = 0f;
-            if (holder == 0) white = System.Math.Min(whiteTarget, white + dt);
-            else if (holder == 1) black = System.Math.Min(blackTarget, black + dt);
-            return holder == 0 && white >= whiteTarget ? 0 : holder == 1 && black >= blackTarget ? 1 : Nobody;
-        }
+            Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][EndingMap];
     }
 }

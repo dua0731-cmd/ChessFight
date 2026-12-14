@@ -30,7 +30,7 @@ rcy_kit.RCY_UVS = True
 import rl_blockout   # noqa: E402  (reads the prefab; builds nothing when imported)
 
 OUT_REL = "Assets/Resources/RoyalLibrary/Models"
-FBX_META_TEMPLATE = os.path.join(ROOT, "Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx.meta")
+FBX_META_TEMPLATE = os.path.join(ROOT, "ArtSource/Common/ModelImportTemplate.fbx.meta")
 FOLDER_META = "folderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
 
 # slot -> (library material in Unity, preview colour in Blender: the swatch colours, linear-ish)

@@ -9,7 +9,7 @@
 - **영상(1분 38초):** [banquet_obstacle_ideas.mp4](ConceptArt/R814_BanquetObstacleIdeas/banquet_obstacle_ideas.mp4) — 아이디어마다 11초짜리 장면 하나. 노란 표식의 폰을 따라간다.
 - 키워드를 뽑은 목록: [v0.3 검수 뒤 제안 · 아이디어 목록(R805)](PAWN_RUSH_BANQUET_HALL_V04_PROPOSAL.md)
 
-![여덟 장면 — 각 장면의 가운데 한 컷](ConceptArt/R814_BanquetObstacleIdeas/ideas_sheet.png)
+![여덟 장면 — 각 장면의 가운데 한 컷](ConceptArt/R814_BanquetObstacleIdeas/ideas_sheet.jpg)
 
 ## 한눈에
 

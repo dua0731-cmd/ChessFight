@@ -654,21 +654,21 @@ MonoBehaviour:
     queenSideShare: 0.6
     queenRecovery: 0.45
     queenPush:
-    - 3
-    - 2.1
-    - 1.5
-    rookCooldown: 7
+    - 3.72
+    - 2.6
+    - 1.86
+    rookCooldown: 5.5
     rookLength: 10
     rookWidth: 1.5
     rookWindup: 0.5
     rookWaveSpeed: 18
     rookRecovery: 0.4
     rookNear: 4
-    rookPushNear: 2.6
-    rookPushFar: 1.6
-    rookLift: 3.2
-    rookLiftCarry: 0.65
-    bishopCooldown: 8
+    rookPushNear: 3.72
+    rookPushFar: 2.5
+    rookLift: 3.8
+    rookLiftCarry: 0.59
+    bishopCooldown: 6.5
     bishopRange: 8
     bishopRadius: 1
     bishopWindup: 0.4
@@ -676,7 +676,7 @@ MonoBehaviour:
     bishopSlow: 0.6
     bishopSlowTime: 1.5
     bishopPinTime: 0.8
-    knightCooldown: 7
+    knightCooldown: 8.5
     knightRange: 6
     knightMinRange: 1.5
     knightCell: 1.25
@@ -688,8 +688,8 @@ MonoBehaviour:
     knightApexAt: 0.72
     knightSquare: 0.65
     knightStomp: 0.85
-    knightPush: 2.4
-    knightStompPush: 1.6
+    knightPush: 1.77
+    knightStompPush: 1.21
     knightRecovery: 0.35
     pawnCooldown: 5
     pawnStepSpeed: 7.5
@@ -714,9 +714,9 @@ MonoBehaviour:
     kingVault: 0.5
     kingLandIn: 1.5
     kingLandRadius: 2
-    kingLandPush: 2
+    kingLandPush: 2.79
     kingReach: 3
-    queenCooldown: 15
+    queenCooldown: 12
     queenRange: 5
     queenLine: 0.5
     queenFling: 5

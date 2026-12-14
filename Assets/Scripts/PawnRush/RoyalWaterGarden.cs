@@ -31,7 +31,13 @@ namespace ChessFight.PawnRush
             else if (buildIfEmpty) RoyalWaterGardenBuilder.Build(this);
             // R816: the big still models' far halves, on the baked dressing as it wakes (never baked into the prefab)
             content = transform.Find(ContentName);
-            if (content != null && Application.isPlaying) RoyalWaterGardenBuilder.AttachLods(content);
+            if (content != null && Application.isPlaying)
+            {
+                RoyalWaterGardenBuilder.CrestWater(content);     // 12-04: the pools run on over the weir crests (before
+                                                                 // the far views, which would be copied twice)
+                RoyalWaterGardenBuilder.AttachLods(content);
+                RoyalWaterGardenBuilder.FountainFall(content);   // 12-04: the fountain keeps its old look, not the weirs'
+            }
         }
     }
 }

@@ -1,8 +1,8 @@
 You are generating concept art for a 3D modeler. Use your image generation tool. Do NOT write code. Generate exactly THREE images, then copy each generated PNG file into the current working directory with these exact names:
 
-- D_01_overview.png
-- D_02_architecture_modules.png
-- D_03_props_materials.png
+- D_01_overview.jpg
+- D_02_architecture_modules.jpg
+- D_03_props_materials.jpg
 
 After saving, reply with the three file paths and one short line describing each image.
 
@@ -29,10 +29,10 @@ Layout (must stay readable):
 
 ## The three images
 
-1. D_01_overview.png - "Portcullis Court - Overview": a single wide 3/4 elevated view of the whole courtyard in the target style, showing the entrance, the central lane to the closed main gate, both team capstans on their slate discs with pawns pushing the bars, the overhead chains and pulleys, the blue portcullis down and the orange portcullis raised. Pawns are small for scale. Title at top, subtitle ribbon "Stage 1 - Outer Castle". 16:9 landscape.
+1. D_01_overview.jpg - "Portcullis Court - Overview": a single wide 3/4 elevated view of the whole courtyard in the target style, showing the entrance, the central lane to the closed main gate, both team capstans on their slate discs with pawns pushing the bars, the overhead chains and pulleys, the blue portcullis down and the orange portcullis raised. Pawns are small for scale. Title at top, subtitle ribbon "Stage 1 - Outer Castle". 16:9 landscape.
 
-2. D_02_architecture_modules.png - "Portcullis Court - Asset Breakdown / Architecture Modules": separate modular pieces, numbered and labeled, like reference image 2. Include: 1. gatehouse facade with the closed central main gate and slate roof, 2. team gate arch with portcullis down (closed), 3. same team gate with portcullis raised (open), 4. portcullis side guide rail module (stone jamb with iron rail slot), 5. overhead oak beam with big iron pulley, 6. cream stone wall section with crenellations and wall lantern, 7. raised capstan dais with short ramp and slate disc, 8. courtyard cream paving floor tile module, 9. entrance arch / gate posts. Landscape.
+2. D_02_architecture_modules.jpg - "Portcullis Court - Asset Breakdown / Architecture Modules": separate modular pieces, numbered and labeled, like reference image 2. Include: 1. gatehouse facade with the closed central main gate and slate roof, 2. team gate arch with portcullis down (closed), 3. same team gate with portcullis raised (open), 4. portcullis side guide rail module (stone jamb with iron rail slot), 5. overhead oak beam with big iron pulley, 6. cream stone wall section with crenellations and wall lantern, 7. raised capstan dais with short ramp and slate disc, 8. courtyard cream paving floor tile module, 9. entrance arch / gate posts. Landscape.
 
-3. D_03_props_materials.png - "Portcullis Court - Asset Breakdown / Props & Materials": like reference images 1 and 3. Include: 1. capstan (3/4 view) - iron-banded oak drum, matte brass crown cap, 4 push bars with gold tips, 2. capstan top view on its slate disc with brass rotation arrows, 3. single push bar (gold 30 cm tip), 4. portcullis grid alone (front view, spikes at the bottom), 5. pulley + chain exploded view (pulley wheel, axle bracket, chain links), 6. spare push-bar rack, 7. coiled chain pile on a wooden pallet, 8. stone bench with guard helmet, 9. stone flower pot with white flowers, 10. cream team banner and blue / orange team gate banners. Bottom row: material swatches labeled - cream stone block, courtyard paving, oak wood, dark riveted iron, chain iron, slate disc, matte brass, grey roof slate. Landscape.
+3. D_03_props_materials.jpg - "Portcullis Court - Asset Breakdown / Props & Materials": like reference images 1 and 3. Include: 1. capstan (3/4 view) - iron-banded oak drum, matte brass crown cap, 4 push bars with gold tips, 2. capstan top view on its slate disc with brass rotation arrows, 3. single push bar (gold 30 cm tip), 4. portcullis grid alone (front view, spikes at the bottom), 5. pulley + chain exploded view (pulley wheel, axle bracket, chain links), 6. spare push-bar rack, 7. coiled chain pile on a wooden pallet, 8. stone bench with guard helmet, 9. stone flower pot with white flowers, 10. cream team banner and blue / orange team gate banners. Bottom row: material swatches labeled - cream stone block, courtyard paving, oak wood, dark riveted iron, chain iron, slate disc, matte brass, grey roof slate. Landscape.
 
 No real-world brand logos. All text in English.

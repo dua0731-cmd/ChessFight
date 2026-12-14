@@ -183,7 +183,7 @@ namespace ChessFight.PawnRush.Editor
                 E4Movers();
                 E5Sections();
                 // Rays and overlaps are asked with the section at the scene's origin. 20 km out a ray finds the parts of a
-                // Rigidbody centimetres from where they are (measured R1027 - PITFALLS #132).
+                // Rigidbody centimetres from where they are (measured R1027 - PITFALLS #144).
                 AtOrigin(() =>
                 {
                     E6Lanes();
@@ -643,7 +643,7 @@ namespace ChessFight.PawnRush.Editor
 
         // The two pairs of shears as they lie shut (their rest pose): the first's loops a step from the landing, the second's
         // from the cutting table, the points a step from each other, the bosses over the screws - by the parts' bounds (a
-        // ray at a moving body's part this far from the origin is centimetres off: PITFALLS #132).
+        // ray at a moving body's part this far from the origin is centimetres off: PITFALLS #144).
         static void E9Shears()
         {
             int before = failures.Count;

@@ -2,13 +2,15 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // B5 the stage, the curtain, the dessert buffet and the chocolate fountain (bh-hall session, seoungtest R838;
+    // B5 the stage, the dessert buffet and the chocolate fountain (bh-hall session, seoungtest R838;
     // ArtSource/PawnRush/BanquetHall/bh_b5_stage_model.py, the shapes after the R836 sheets BH_A07 and BH_A08, put
-    // together by bh_b5_assembly.py, written by bh_hall_export.py): the stage's walnut front and its top, the curtain's
-    // twenty pleats (each riding its own moving root, CurtainPleat), the brass rail and the velvet pelmet over them,
-    // the two double basses, the buffet's marble top and skirts with two cake stands, the fountain's gold basins with
-    // the chocolate pouring down them. Colliders, floors, the pleats' and the chocolate's motion and the ripples
-    // (ChocolateRipples) stay the builder's.
+    // together by bh_b5_assembly.py, written by bh_hall_export.py): the stage's walnut front and its top, the buffet's
+    // marble top and skirts with two cake stands, the fountain's gold basins with the chocolate pouring down them, the
+    // orchestra's figurines. Colliders, floors, the chocolate's motion and the ripples (ChocolateRipples) stay the
+    // builder's. R1045 (the user 12-09: "커튼은 이제 의미 없으니 없애주고"): the curtain's pleats, its brass rail and
+    // velvet pelmet (bh_curtain_pleat, bh_curtain_rail) and the two double basses (bh_double_basses) no longer hang -
+    // their FBX stay in the library, unused - and bh_musicians' two bassists are hidden (NoBassists). The rostrum on
+    // the stage's front is the builder's panelling and balustrades (BanquetPropShapes), dressed in PropMaterials.
     public sealed partial class GrandBanquetHallDressing
     {
         static readonly Hang[] StageHangs = StageList();
@@ -44,14 +46,67 @@ namespace ChessFight.PawnRush
             if (n > 0) Debug.Log("[대연회장 입히기] 등 유리구 " + n + "개");
         };
 
-        // The stage's show (R845, BanquetStageShow.cs): the pleats' pictures gather and swing, the pelmet's tassels sway,
-        // light leaks from the seam and the stage lights follow the curtain; colliders and timing stay the builder's.
-        // R845 too: the chocolate fountain's show (BanquetFountainShow.cs: streams from the crown, drops, rings across the
+        // The stage's show (R845, BanquetStageShow.cs; since R1045 without the curtain): the stage lights and the
+        // violinists playing. R845 too: the chocolate fountain's show (BanquetFountainShow.cs: streams from the crown, drops, rings across the
         // pools, the chocolate's surface sliding) - pictures only, the tiers' pull and colliders as built.
         static readonly System.Action<GrandBanquetHallDressing> StageShow = d =>
         {
+            MoveViolinists(d);
             d.gameObject.AddComponent<BanquetStageShow>().Configure(d);
             d.gameObject.AddComponent<BanquetFountainShow>().Configure(d);
+        };
+
+        // R1045: bh_musicians draws the violinists where the builder's grey ones stood until R1045
+        // (GrandBanquetHallBuilder.ViolinistsDrawn), in the way of the relief's stage stairs. Each figurine (every
+        // LOD, found by where it is drawn) is moved to the builder's place for it (Violinists) - before the stage's show
+        // takes their places to play from.
+        static void MoveViolinists(GrandBanquetHallDressing d)
+        {
+            var model = ModelOn(d.transform, "bh_musicians");
+            if (model == null) return;
+            var from = GrandBanquetHallBuilder.ViolinistsDrawn;
+            var to = GrandBanquetHallBuilder.Violinists;
+            // which piece goes where, all found before any is moved (a piece under another that moves goes with it)
+            var moves = new System.Collections.Generic.List<(Transform piece, Vector3 by)>();
+            foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!r.name.StartsWith("BH violinist", System.StringComparison.Ordinal)) continue;
+                var at = d.transform.InverseTransformPoint(r.bounds.center);
+                for (int i = 0; i < from.Length && i < to.Length; i++)
+                {
+                    if (new Vector2(at.x - from[i].x, at.z - from[i].y).sqrMagnitude > 1.2f * 1.2f) continue;
+                    var by = to[i] - from[i];
+                    if (by.sqrMagnitude > 1e-6f) moves.Add((r.transform, d.transform.TransformVector(new Vector3(by.x, 0f, by.y))));
+                    break;
+                }
+            }
+            int n = 0;
+            foreach (var m in moves)
+            {
+                bool carried = false;
+                foreach (var o in moves)
+                    if (o.piece != m.piece && m.piece.IsChildOf(o.piece)) { carried = true; break; }
+                if (carried) continue;
+                m.piece.position += m.by;
+                n++;
+            }
+            if (n > 0) Debug.Log("[대연회장 입히기] 바이올린 연주자 " + n + "개(LOD) 옮김");
+        }
+
+        // R1045: the double basses went with the curtain, and their players with them - bh_musicians still holds the two
+        // bassists in the pit (every LOD); hidden here.
+        static readonly System.Action<GrandBanquetHallDressing> NoBassists = d =>
+        {
+            var model = ModelOn(d.transform, "bh_musicians");
+            if (model == null) return;
+            int n = 0;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("BH bassist", System.StringComparison.Ordinal) || !t.gameObject.activeSelf) continue;
+                t.gameObject.SetActive(false);
+                n++;
+            }
+            if (n > 0) Debug.Log("[대연회장 입히기] 콘트라베이스 연주자 " + n + "개 숨김");
         };
 
         static Hang[] StageList()
@@ -59,11 +114,9 @@ namespace ChessFight.PawnRush
             var list = new System.Collections.Generic.List<Hang>
             {
                 new Hang { zone = "Stage", model = "bh_stage", covers = new[] { "BH stage" } },
-                new Hang { zone = "Stage", model = "bh_curtain_rail", covers = new[] { "BH curtain rail", "BH pelmet" } },
-                new Hang { zone = "Stage", model = "bh_double_basses", covers = new[] { "BH double bass", "BH bass neck" } },
                 new Hang { zone = "Stage", model = "bh_buffet", covers = new[] { "BH dessert buffet", "BH strawberry" } },
-                // the orchestra and the two bassists (user 11-25: the grey cylinders left): bh-path's figurines
-                new Hang { zone = "Stage", model = "bh_musicians", covers = new[] { "BH musician", "BH musician head", "BH bassist" } },
+                // the orchestra (user 11-25: the grey cylinders left): bh-path's figurines - its bassists hidden (NoBassists)
+                new Hang { zone = "Stage", model = "bh_musicians", covers = new[] { "BH musician", "BH musician head" } },
                 new Hang
                 {
                     zone = "Stage", model = "bh_fountain",
@@ -76,12 +129,6 @@ namespace ChessFight.PawnRush
             foreach (string side in new[] { "S", "N" })
                 list.Add(new Hang { zone = "Stage", model = "bh_alighting_post", on = "BH alighting lamp " + side,
                                     under = "BH alighting lamp " + side, covers = new[] { "BH alighting post" } });
-            foreach (string side in new[] { "S", "N" })
-                for (int k = 1; k <= GrandBanquetHallBuilder.Pleats; k++)
-                {
-                    string root = "BH pleat " + side + k;
-                    list.Add(new Hang { zone = "Stage", model = "bh_curtain_pleat", on = root, under = root, covers = new[] { "BH curtain" } });
-                }
             return list.ToArray();
         }
     }

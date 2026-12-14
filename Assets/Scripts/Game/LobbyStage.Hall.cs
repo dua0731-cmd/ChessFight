@@ -109,7 +109,7 @@ namespace ChessFight.Game
         // (blockout_hall.py Front Step), along the red carpet and through the gate into the lit passage.
         Vector3[] HallPath(float lane, Vector3 home)
         {
-            float edge = StageSize * stageScale / 2f;   // the stage's front edge (-Z)
+            float edge = StageSize * BoardScale / 2f;   // the stage's front edge (-Z; QA 20: the hall's smaller stage)
             return new[]
             {
                 home,

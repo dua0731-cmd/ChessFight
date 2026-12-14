@@ -23,6 +23,8 @@ namespace ChessFight.Gameplay
         // Q the queen's and the king's second one. Edges.
         public bool Ability;
         public bool Ability2;
+        // The third skill slot's key (R, the Pawn Rush skill test's; 2026-11-27).
+        public bool Ability3;
 
         // HELD, unlike the abilities. A bell or a lever reacts to the press, but en
         // passant (unhooking an enemy's grappling hook) needs it held for 0.4 s, and
@@ -33,6 +35,10 @@ namespace ChessFight.Gameplay
         // Edge: the piece skill key (F) in a scene that plays the Pawn Rush piece skills (CourseSkills, R125).
         // There F is not the interact key, so Interact stays off.
         public bool Skill;
+
+        // Edge (R967): the emote key (Ctrl+1 .., Game.EmoteKeys) pressed this tick, 0 for none. The character plays the
+        // piece's emote in that slot if it can (standing, not busy) - RagdollPawn.Emote.cs.
+        public byte Emote;
 
         // WORLD space unit vector the player aims along: the camera's forward, pitch
         // included. The hook is thrown along it and the charges go along it. Like

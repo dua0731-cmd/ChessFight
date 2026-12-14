@@ -5,10 +5,12 @@ using System.IO;
 using ChessFight.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 using B = ChessFight.PawnRush.GrandBanquetHallBuilder;
+using BE = ChessFight.Network.BanquetEasyRules;
 
 namespace ChessFight.PawnRush.Editor
 {
@@ -17,10 +19,16 @@ namespace ChessFight.PawnRush.Editor
     //         checks (SectionValidator), what is there, which faces can be held (a ray at each face the design calls a wall
     //         to climb or one that must not be), and the waltz's arithmetic (where couple 0's queen stands still, how close
     //         two couples come).
-    //   Play: the hall alone in Play Mode for 14 s: every waiter, cloche, couple, pleat and rope read each frame (how far
+    //   Play: the hall alone in Play Mode for 14 s: every waiter, cloche, couple and rope read each frame (how far
     //         they go), the cloche lifts' hoist lines and the chocolate's ripples (R828) followed, the tablecloth's pulls
     //         counted, errors logged, and pictures.
-    // Nobody runs the course here: whether a pawn can ride a tray, catch a queen or hang on the curtain is for a person.
+    // Nobody runs the course here: whether a pawn can ride a tray, hold a queen's collar or ride the timpani's throws is
+    // for a person (R1027: the curtain is no longer a way; the timpani's arcs and the queens' collars are checked here;
+    // R1045: the curtain is gone, the timpani are on the stage, and the rostrum a queen sets pawns down on is checked).
+    // Last, the section's relief (R1059, GrandBanquetHallBuilder.Relief.cs): the hall's own easy way - the waiters standing
+    // at the table and the counter, the lifts standing open 6 s, the waltz standing at its stops with a gate down, the
+    // chandeliers holding at their ends, the wafer way up the fountain - looked at as it stands, sampled from the clock,
+    // and walked.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.GrandBanquetHallValidation.RunBatch
     //         [-banquetNoCapture] -logFile <file>              (Tools/Run-GrandBanquetHall.ps1 does it on a copy of the project)
     // Results: Logs/GrandBanquetHallValidation/hall.txt and *.png.
@@ -33,7 +41,7 @@ namespace ChessFight.PawnRush.Editor
         public const string SectionPrefab = "Assets/Prefabs/PawnRushSections/Mid_2-4_GrandBanquetHall.prefab";
         // Offline the obstacle clock is the scene's time, so the pictures come about 14 s in: the drum rolling (the cloth
         // red) and the cloches up.
-        const float WatchSeconds = 14f, RuntimeLimit = 480f;
+        const float WatchSeconds = 14f, RuntimeLimit = 560f;
 
         static readonly List<string> failures = new List<string>();
         static readonly List<string> errors = new List<string>();
@@ -171,13 +179,14 @@ namespace ChessFight.PawnRush.Editor
         static void Inventory(string id)
         {
             int waiters = content.GetComponentsInChildren<BanquetWaiter>(true).Length, cloches = content.GetComponentsInChildren<ClocheLift>(true).Length,
-                couples = content.GetComponentsInChildren<WaltzCouple>(true).Length, pleats = content.GetComponentsInChildren<CurtainPleat>(true).Length,
+                couples = content.GetComponentsInChildren<WaltzCouple>(true).Length, rostrum = content.Find("BH rostrum") != null ? 1 : 0,
                 ropes = content.GetComponentsInChildren<RopeLine>(true).Length, tricks = content.GetComponentsInChildren<TableclothTrick>(true).Length,
                 flows = content.GetComponentsInChildren<ChocolateFlow>(true).Length, lamps = content.GetComponentsInChildren<ClockLamp>(true).Length,
                 ripples = content.GetComponentsInChildren<ChocolateRipples>(true).Length, hoists = content.GetComponentsInChildren<HoistLine>(true).Length,
                 ladders = 0, posts = 0, beams = 0, loose = content.GetComponentsInChildren<LooseChandeliers>(true).Length,
                 great = content.Find("BH great chandelier") != null ? 1 : 0, cps = content.GetComponentsInChildren<CourseCheckpoint>(true).Length,
-                kills = content.GetComponentsInChildren<KillVolume>(true).Length, gaps = content.GetComponentsInChildren<IntendedGap>(true).Length;
+                kills = content.GetComponentsInChildren<KillVolume>(true).Length, gaps = content.GetComponentsInChildren<IntendedGap>(true).Length,
+                pads = content.GetComponentsInChildren<LaunchPad>(true).Length;
             foreach (Transform t in content)
             {
                 if (t.name.EndsWith(" ladder") || t.name.StartsWith("BH fountain ladder")) ladders++;
@@ -186,15 +195,17 @@ namespace ChessFight.PawnRush.Editor
             }
             // R828: the loft's ladder is the only one (the fountain's are gone); the cloche lifts hang from a frame of three posts
             // on four cables and two chains. R905: a candle beam under each of the ropes' three handovers, each a checkpoint
-            // (eleven with the eight there were), and the loose chandeliers' part.
-            Check(id + " what is there", waiters == 4 && cloches == 4 && couples == 10 && pleats == 20 && ropes == 10 && great == 1 && tricks == 1 && flows == 3 &&
-                  ripples == 3 && ladders == 1 && posts == 3 && hoists == 6 && lamps == 4 && cps == B.CheckpointCount && kills == 5 && gaps == 6 &&
-                  beams == B.BeamAfter.Length && loose == 1,
+            // (eleven with the eight there were), and the loose chandeliers' part. R1027: seven bigger couples, the timpani's
+            // two drums (a LaunchPad on each head), a sixth kill volume (the buffet's east side). R1045: the curtain's twenty
+            // pleats gone, the rostrum on the stage's front, a seventh kill volume (the orchestra's floor).
+            Check(id + " what is there", waiters == 4 && cloches == 4 && couples == BanquetWaltz.Couples && rostrum == 1 && ropes == 10 && great == 1 && tricks == 1 && flows == 3 &&
+                  ripples == 3 && ladders == 1 && posts == 3 && hoists == 6 && lamps == 4 && cps == B.CheckpointCount && kills == 7 && gaps == 6 &&
+                  beams == B.BeamAfter.Length && loose == 1 && pads == 2,
                   "waiters " + waiters + " (4), cloche lifts' parts " + cloches + " (2 platters + 2 cloches), their frame's posts " + posts + " (3) and hoist lines " + hoists +
-                  " (4 cables + 2 chains), couples " + couples + " (10), pleats " + pleats + " (20), chandeliers " + ropes + " (10) and the great one " + great +
+                  " (4 cables + 2 chains), couples " + couples + " (" + BanquetWaltz.Couples + "), the rostrum " + rostrum + " (1), kettledrums " + pads + " (2), chandeliers " + ropes + " (10) and the great one " + great +
                   " (1), candle beams " + beams + " (" + B.BeamAfter.Length + "), loose chandeliers' part " + loose + " (1), tablecloth tricks " + tricks +
                   " (1), chocolate tiers " + flows + " (3) with ripples " + ripples + " (3), ladders " + ladders +
-                  " (the loft's only), lamps " + lamps + " (4), checkpoints " + cps + " (" + B.CheckpointCount + "), kill volumes " + kills + " (5), meant gaps " + gaps +
+                  " (the loft's only), lamps " + lamps + " (4), checkpoints " + cps + " (" + B.CheckpointCount + "), kill volumes " + kills + " (7), meant gaps " + gaps +
                   " (6); colliders " + content.GetComponentsInChildren<Collider>(true).Length);
         }
 
@@ -271,10 +282,15 @@ namespace ChessFight.PawnRush.Editor
             Face("the dumbwaiter's west post (not climbed)", false, new Vector3(B.GantryX[0] + .6f, 12f, B.ClocheZ), w1);
             Face("the dais's front", false, new Vector3(0f, 5f, 54f), n1);
             Face("the queen's gown (couple 0, from the dais's edge)", true, new Vector3(-4.25f, 6f, 55.9f), s1);
-            Face("the king (couple 0)", false, new Vector3(-4.25f, 4f, 46.8f), n1);
+            Face("the king (couple 0)", false, new Vector3(-4.25f, 4f, BanquetWaltz.Queen(0, 0.0).y - 2f * BanquetWaltz.Pair - BanquetWaltz.ShoulderR - .6f), n1);
             Face("the stage's front", false, new Vector3(-18.5f, 4f, 36f), w1);
-            Face("the curtain (shut)", true, new Vector3(-22.5f, 9f, 38f), w1);
-            Face("a double bass", false, new Vector3(-21.5f, 4f, 19f), w1);
+            // R1045: the rostrum on the stage's front (a queen's shoulders high) and its rails are not climbed; the
+            // kettledrums stand on the stage at its south end.
+            Face("the rostrum's front (from over the dance floor)", false, new Vector3(-18.5f, 9f, B.StageZ1 - 4f), w1);
+            Face("the rostrum's balustrade (from the rostrum)", false, new Vector3(B.RostrumX0 + 1.2f, B.RostrumY + .5f, B.StageZ1 - 4f), w1);
+            Face("the rostrum's end rail (from the rostrum)", false, new Vector3(B.StageX1 - .4f, B.RostrumY + .5f, B.RostrumZ0 + 2f), s1);
+            Face("the north kettledrum's side (from over the dance floor)", false, new Vector3(B.DrumNX + 3.5f, B.StageY + 1.5f, B.DrumNZ), w1);
+            Face("the south kettledrum's side (from over the dance floor)", false, new Vector3(B.DrumSX + 3.5f, B.StageY + 1.5f, B.DrumSZ), w1);
             Face("the buffet's east side", false, new Vector3(-21.5f, 4f, 10f), w1);
             Face("the buffet's north side (from the pit)", false, new Vector3(-28f, 4f, 19.5f), s1);
             // R828: the chocolate is the way up again, every tier from its north (no ladders on the fountain).
@@ -287,6 +303,10 @@ namespace ChessFight.PawnRush.Editor
             Face("the balcony's front (from the dais)", false, new Vector3(0f, 12f, B.BalconyZ0 - 2f), n1);
             Face("the dais's balustrade", false, new Vector3(5f, 10.9f, 54.5f), n1);
             Face("the dais gallery's west end", false, new Vector3(-9f, 11f, 58f), e1);
+            // R1027: the dais's ends beyond the gallery screened off, the gallery's east nook filled by the china cabinet.
+            Face("the dais's west screen (from over the dance floor)", false, new Vector3(-16f, 11.6f, B.DaisZ - 1f), n1);
+            Face("the dais's east screen (from over the long table)", false, new Vector3(29f, 11.6f, B.DaisZ - 1f), n1);
+            Face("the china cabinet (from the gallery)", false, new Vector3(B.CabinetX - 1.5f, 11.4f, 58.9f), e1);
             Face("the passage's west end", false, new Vector3(-3f, 2f, 3f), w1);
             Face("the loft's east end", false, new Vector3(2f, 21f, 3f), e1);
             Check("E4 faces to climb and faces that must not be", bad == 0, n + " rays, " + bad + " wrong");
@@ -296,8 +316,9 @@ namespace ChessFight.PawnRush.Editor
             Check("E7 the balustrade's openings (the boarding place, the cloches)", boarding && cloches, "boarding " + (boarding ? "open" : "shut") + ", cloches " + (cloches ? "open" : "shut"));
         }
 
-        // Couple 0's queen must stand still in front of the dais at 0 s (1 m off its face) and in front of the stage at about
-        // 8.4 s (0.6 m off it), and no two couples may come within 3.2 m (two gowns 2.6 m wide) in a whole lap.
+        // Couple 0's queen must stand still in front of the dais at 0 s (her shoulders 0.75 m off its face) and in front of the
+        // stage's north end at BanquetWaltz.AlightAt (R1027; 0.8 m off it), her shoulders level with the gallery, and no two
+        // couples' partners may come within two gowns' width and 0.4 m in a whole lap.
         static void WaltzArithmetic()
         {
             var stops = new List<(float t, Vector2 at)>();
@@ -315,11 +336,13 @@ namespace ChessFight.PawnRush.Editor
                 prev = q;
             }
             var first = BanquetWaltz.Queen(0, 0.0);
-            bool board = Mathf.Abs(first.x - BanquetWaltz.BoardX) < .05f && Mathf.Abs(B.DaisZ - (first.y + 1.3f) - 1f) < .1f;
+            float r = BanquetWaltz.ShoulderR;
+            bool board = Mathf.Abs(first.x - BanquetWaltz.BoardX) < .05f && Mathf.Abs(B.DaisZ - (first.y + r) - .75f) < .1f && Mathf.Approximately(BanquetWaltz.Shoulder, B.DaisY);
             (float t, Vector2 at) alight = (0f, Vector2.zero);
             foreach (var s in stops)
-                if (s.at.x < BanquetWaltz.TrackW - 1f && Mathf.Abs(s.at.y - B.CurtainZ) < .5f) { alight = s; break; }
-            bool atStage = alight.t > 0f && Mathf.Abs(B.StageX1 - (alight.at.x - 1.3f) + 0f) < .65f && Mathf.Abs(alight.at.y - B.CurtainZ) < .1f;
+                if (s.at.x < BanquetWaltz.TrackW - 1f && s.at.y > B.StageZ0 + 1f && s.at.y < B.StageZ1 - 1f) { alight = s; break; }
+            bool atStage = alight.t > 0f && Mathf.Abs((alight.at.x - r) - B.StageX1 - .8f) < .1f && Mathf.Abs(alight.t - BanquetWaltz.AlightAt) < .1f &&
+                           (alight.at - BanquetWaltz.AlightQueen).magnitude < .1f;
             float closest = float.MaxValue;
             for (float t = 0f; t < BanquetWaltz.Lap; t += .05f)
                 for (int i = 0; i < BanquetWaltz.Couples; i++)
@@ -333,9 +356,133 @@ namespace ChessFight.PawnRush.Editor
                                 closest = Mathf.Min(closest, (a - c).magnitude);
                     }
             Log("      queen 0 stands still " + stops.Count + " times a lap of " + F(BanquetWaltz.Lap) + " s; the corner radius " + F(BanquetWaltz.Radius) + " m");
-            Check("E5 the waltz: queen 0 still at the dais at 0 s, at the stage later; couples apart", board && atStage && closest > 3.2f,
-                  "at 0 s " + F(first.x) + ", " + F(first.y) + " (shoulders " + F(B.DaisZ - first.y - 1.3f) + " m off the dais); at the stage at " + F(alight.t) + " s " +
-                  F(alight.at.x) + ", " + F(alight.at.y) + " (" + F(alight.at.x - 1.3f - B.StageX1) + " m off it); two partners of different couples never closer than " + F(closest) + " m");
+            Check("E5 the waltz: queen 0 still at the dais at 0 s, at the stage's north end later; couples apart", board && atStage && closest > 2f * r + .4f,
+                  "at 0 s " + F(first.x) + ", " + F(first.y) + " (shoulders " + F(B.DaisZ - first.y - r) + " m off the dais, " + F(BanquetWaltz.Shoulder) + " m up); at the stage at " +
+                  F(alight.t) + " s " + F(alight.at.x) + ", " + F(alight.at.y) + " (" + F(alight.at.x - r - B.StageX1) + " m off it); two partners of different couples never closer than " +
+                  F(closest) + " m");
+            Collars();
+            Timpani();
+            Rostrum();
+        }
+
+        // R1045 (the user 12-09: "왈츠에서 내릴 때도 떨어지는게 아니라 단상 높이를 높여서 걸어나가는걸로 해줘"): the rostrum on
+        // the stage's front is a floor level with the queens' shoulders (E5: a standing queen's shoulder 0.8 m off its east
+        // face), from just past the small kettledrum's rim to the stage's north end; that drum's head is level with it; its
+        // balustrade is over a walker's jump and the opening onto the drum west of its end rail is wide; the orchestra's
+        // floor under it ends a run (a kill volume no higher than the stage's floor + 0.6).
+        static void Rostrum()
+        {
+            Bounds Local(Transform t)
+            {
+                var c = t != null ? t.GetComponent<Collider>() : null;
+                if (c == null) return new Bounds(Vector3.zero, Vector3.zero);
+                Vector3 a = frame.InverseTransformPoint(c.bounds.min), b = frame.InverseTransformPoint(c.bounds.max);
+                var box = new Bounds(a, Vector3.zero);
+                box.Encapsulate(b);
+                return box;
+            }
+            Transform deck = content.Find("BH rostrum"), rail = content.Find("BH rostrum rail"), end = content.Find("BH rostrum end rail"),
+                      kill = content.Find(B.OrchestraFloorKill);
+            LaunchPad drum = null;
+            foreach (var pad in content.GetComponentsInChildren<LaunchPad>(true))
+                if (pad.name == "BH timpano N head") drum = pad;
+            if (deck == null || rail == null || end == null || kill == null || drum == null)
+            {
+                Check("E12 the rostrum: level with the queens' shoulders, onto the small kettledrum", false,
+                      "missing:" + (deck == null ? " the rostrum" : "") + (rail == null ? " its balustrade" : "") + (end == null ? " its end rail" : "") +
+                      (kill == null ? " the orchestra floor's kill volume" : "") + (drum == null ? " the small drum's head" : ""));
+                return;
+            }
+            Bounds d = Local(deck), r = Local(rail), e = Local(end), k = Local(kill);
+            float head = frame.InverseTransformPoint(drum.Surface).y, rim = B.DrumNZ + B.DrumNR + B.DrumRim;
+            float southGap = d.min.z - rim, opening = e.min.x - r.max.x, railOver = r.max.y - d.max.y;
+            bool level = Mathf.Abs(d.max.y - BanquetWaltz.Shoulder) < .02f && Mathf.Abs(d.max.x - B.StageX1) < .02f && Mathf.Abs(head - d.max.y) < .05f;
+            bool joined = southGap > -.01f && southGap < .1f && Mathf.Abs(d.max.z - B.StageZ1) < .02f && opening > 1.6f && railOver > 1f;
+            bool floor = k.max.y <= B.StageY + .65f && k.min.x <= B.HallX0 + .01f && k.max.x >= B.StageX1 - .01f && kill.GetComponent<KillVolume>() != null;
+            Check("E12 the rostrum: level with the queens' shoulders, onto the small kettledrum", level && joined && floor,
+                  "top " + F(d.max.y) + " m (shoulders " + F(BanquetWaltz.Shoulder) + "), east face at x " + F(d.max.x) + " (stage front " + F(B.StageX1) + "), z " + F(d.min.z) + ".." + F(d.max.z) +
+                  "; the small drum's head " + F(head) + " m, its rim " + F(southGap) + " m off the rostrum's south end; the opening onto it " + F(opening) +
+                  " m, the balustrade " + F(railOver) + " m over the deck; the orchestra floor's kill volume " + F(k.min.y) + ".." + F(k.max.y) + " m, x " + F(k.min.x) + ".." + F(k.max.x));
+        }
+
+        // R1027: every queen holds a gold collar on her shoulders - a grab-only ring (GrabOnlySurface: held, not climbed)
+        // round her axis from the gallery's height up - and her shoulders, the gown's top, are a floor there.
+        static void Collars()
+        {
+            int n = 0, ok = 0;
+            string bad = "";
+            foreach (var couple in content.GetComponentsInChildren<WaltzCouple>(true))
+            {
+                n++;
+                var collar = couple.transform.Find("BH queen collar");
+                var gown = couple.transform.Find("BH queen gown");
+                bool fine = collar != null && gown != null && collar.GetComponent<GrabOnlySurface>() != null && collar.GetComponent<Collider>() != null &&
+                            couple.transform.Find("BH queen collar look") != null;
+                if (fine)
+                {
+                    var c = collar.GetComponent<Collider>().bounds;
+                    var g = gown.GetComponent<Collider>().bounds;
+                    float bottom = frame.InverseTransformPoint(c.min).y, top = frame.InverseTransformPoint(g.max).y;
+                    fine = Mathf.Abs(bottom - B.DaisY) < .05f && Mathf.Abs(top - B.DaisY) < .05f && c.extents.y > .3f;
+                }
+                if (fine) ok++; else bad += " " + couple.name;
+            }
+            Check("E10 the queens' gold collars: held (not climbed), on shoulders level with the gallery", n == BanquetWaltz.Couples && ok == n,
+                  ok + " of " + n + " couples (" + BanquetWaltz.Couples + ")" + (bad.Length > 0 ? "; wrong:" + bad : ""));
+        }
+
+        // R1027: the timpani. The north drum throws everyone on it (as they stood) onto the south one and lands them before
+        // the south one is struck; the south one throws onto the buffet north of the fountain's bowl; both arcs clear of
+        // everything solid (rays along them, the drums' own colliders left out), both strike on the period.
+        static void Timpani()
+        {
+            LaunchPad north = null, south = null;
+            foreach (var pad in content.GetComponentsInChildren<LaunchPad>(true))
+                if (pad.name == "BH timpano N head") north = pad; else if (pad.name == "BH timpano S head") south = pad;
+            if (north == null || south == null) { Check("E11 the timpani", false, "no kettledrum heads"); return; }
+            float g = -Physics.gravity.y;
+            Vector3 Local(Vector3 world) => frame.InverseTransformPoint(world);
+            Vector3 nLand = Local(north.Landing), sLand = Local(south.Landing), sHead = Local(south.Surface);
+            bool aims = (nLand - sHead).magnitude < .05f && (sLand - new Vector3(B.TimpaniLandX, B.BuffetY, B.TimpaniLandZ)).magnitude < .05f &&
+                        north.SameThrow && !south.SameThrow && Mathf.Approximately(north.Period, B.TimpaniPeriod) && Mathf.Approximately(south.Period, B.TimpaniPeriod);
+            float flight = LaunchPad.ArcSeconds(B.DrumSY - B.DrumNY, B.DrumNClearance, g);
+            bool before = flight < B.TimpaniLag - .2f;
+            // the arcs, from the head's middle and from its four edges (a pawn's middle a head's radius less 0.4 m out)
+            string hit = "";
+            float Arc(LaunchPad pad, float radius)
+            {
+                float worst = float.MaxValue;
+                foreach (var off in new[] { Vector3.zero, Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+                {
+                    Vector3 from = pad.Surface + frame.TransformVector(off * (radius - .4f)), to = pad.LandingFor(from);
+                    Vector3 v = LaunchPad.ArcVelocity(from, to, pad.Clearance, g);
+                    float seconds = LaunchPad.ArcSeconds(to.y - from.y, pad.Clearance, g);
+                    Vector3 last = from + Vector3.up * .9f;
+                    for (int i = 1; i <= 40; i++)
+                    {
+                        float t = seconds * i / 40f;
+                        Vector3 p = from + v * t + .5f * Physics.gravity * t * t + Vector3.up * .9f;   // a pawn's middle
+                        if (Physics.Linecast(last, p, out var h, ~0, QueryTriggerInteraction.Ignore) && !h.collider.name.StartsWith("BH timpano") &&
+                            h.collider.name != "BH dessert buffet")
+                            hit += " " + pad.name + " -> " + h.collider.name + " at " + V(Local(h.point));
+                        last = p;
+                    }
+                    // how far over the landing's lip the middle of the pawn passes: the buffet's north edge, the south head's rim
+                    float lipZ = pad == north ? B.DrumSZ + B.DrumSR : B.BuffetZ1, lipY = pad == north ? B.DrumSY : B.BuffetY;
+                    for (int i = 1; i <= 200; i++)
+                    {
+                        float t = seconds * i / 200f;
+                        Vector3 p = Local(from + v * t + .5f * Physics.gravity * t * t);
+                        if (p.z <= lipZ) { worst = Mathf.Min(worst, p.y - lipY); break; }
+                    }
+                }
+                return worst;
+            }
+            float overS = Arc(north, B.DrumNR), overBuffet = Arc(south, B.DrumSR);
+            Check("E11 the timpani: the north drum throws onto the south one, it onto the buffet; the arcs clear", aims && before && hit.Length == 0 && overS > .3f && overBuffet > .3f,
+                  "north lands " + V(nLand) + " (the south head " + V(sHead) + "), south lands " + V(sLand) + "; north to south " + F(flight) + " s (the south strikes " +
+                  F(B.TimpaniLag) + " s after the north); feet over the south head's rim " + F(overS) + " m, over the buffet's lip " + F(overBuffet) + " m" +
+                  (hit.Length > 0 ? "; in the way:" + hit : ""));
         }
 
         // ------------------------------------------------------------------ Play
@@ -364,6 +511,7 @@ namespace ChessFight.PawnRush.Editor
                 failures.Clear(); errors.Clear(); pictures.Clear(); ranges.Clear(); shell.Clear(); lastZ.Clear(); lampLit.Clear();
                 stopping = judged = false; watchFrom = -1f; samples = 0f; wraps = 0; showNext = -1; showTaken = 0; heldNext = -1; watchClock = -1.0; watchStep = 0f; watchedTime = 0f;
                 looseStage = 0; looseSet = null; onLoose = onFast = null;
+                easyStage = 0; onCloth = null;
                 frame = content = null;
                 beganAt = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
@@ -406,6 +554,7 @@ namespace ChessFight.PawnRush.Editor
                 if (Only == null && ShowPictures()) return;
                 if (HeldPictures()) return;
                 if (LooseTest()) return;
+                if (EasyWayTest()) return;
                 Finish();
             }
             catch (Exception e)
@@ -446,7 +595,7 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // Each frame: every waiter's place along the lane (and its wraps), every cloche's height, every couple's middle
-        // (its distance off the track's middle), the leading pleats' places, and every rope's end.
+        // (its distance off the track's middle), and every rope's end.
         static void Watch()
         {
             // R845: each frame counts for the clock time since the last (frames are not even: a frame the shows move
@@ -464,8 +613,6 @@ namespace ChessFight.PawnRush.Editor
             }
             foreach (var c in content.GetComponentsInChildren<ClocheLift>())
                 Note(c.name, frame.InverseTransformPoint(c.transform.position).y);
-            foreach (var p in content.GetComponentsInChildren<CurtainPleat>())
-                if (p.name.EndsWith("S1") || p.name.EndsWith("N1")) Note(p.name, frame.InverseTransformPoint(p.transform.position).z);
             foreach (var c in content.GetComponentsInChildren<WaltzCouple>())
             {
                 var p = frame.InverseTransformPoint(c.transform.position);
@@ -509,19 +656,18 @@ namespace ChessFight.PawnRush.Editor
             // R845: the cloche lifts' show - the pulleys' turn, the steam, the jolt.
             var liftShow = content.GetComponent<BanquetLiftShow>();
             if (liftShow != null && samples > 2f) { Note("lift turned", liftShow.Turned); Note("lift steam", liftShow.Steam); Note("lift jolt", liftShow.Jolted); }
-            // R845: the stage's show - how far its pictures overlap when the curtain stands shut or open, how narrow a
-            // pleat is drawn, how far a hem lags, the leak and the stage lights.
+            // R845: the stage's show (R1045: without the curtain) - the stage lights and the players.
             var stage = content.GetComponent<BanquetStageShow>();
             if (stage != null && samples > 2f)
             {
-                if (stage.Opened <= 0f || stage.Opened >= 1f) { Note("stage overlap still", stage.TopOverlap); Note("stage hem overlap still", stage.HemOverlap); }
-                Note("stage narrowest", stage.Narrowest);
-                Note("stage hem lag", stage.HemLag);
-                Note("stage leak", stage.Leak);
                 Note("stage lit", stage.Lit);
-                Note("stage tassels", stage.Swung);
                 Note("stage players", stage.Playing);
-                if (stage.Opened <= 0f) Note("stage lit shut", stage.Lit);
+            }
+            var timpani = content.GetComponentInChildren<BanquetTimpaniShow>();
+            if (timpani != null && timpani.Raised != null && timpani.Raised.Length == 2 && samples > 2f)
+            {
+                Note("mallet N", timpani.Raised[0]);
+                Note("mallet S", timpani.Raised[1]);
             }
             samples++;
         }
@@ -574,7 +720,7 @@ namespace ChessFight.PawnRush.Editor
 
         // The shows (BanquetStageShow ...) at chosen moments: the obstacle clock is held there (ObstacleClock.Use) for a
         // few frames, so every mover and every picture stands where that moment puts it, then the picture. `at` is the
-        // clock (300 s: a whole number of the curtain's 15 s and the trick's 10 s).
+        // clock (300 s: a whole number of the trick's 10 s; it was the curtain's 15 s too, until R1045).
         readonly struct Held
         {
             public readonly double at;
@@ -600,23 +746,25 @@ namespace ChessFight.PawnRush.Editor
         {
             held.Clear();
             const double T = 300.0;
-            // The curtain (15 s: shut 0 .. 6, opening 6 .. 11, open 11 .. 13, closing 13 .. 15).
-            var curtain = new (float u, string name)[]
-            {
-                (3f, "shut"), (5.7f, "leak"), (6.9f, "opening_a"), (8.3f, "opening_b"), (10.2f, "opening_c"), (11.5f, "open_settling"),
-                (12.8f, "open"), (13.8f, "closing"), (15.35f, "shut_settling"),
-            };
-            for (int i = 0; i < curtain.Length; i++)
-            {
-                string n = "stage_" + (i + 1).ToString("00", CultureInfo.InvariantCulture) + "_" + curtain[i].name;
-                held.Add(new Held(T + curtain[i].u, n + "_wide", new Vector3(6f, 15f, 31f), new Vector3(-24.5f, 12f, 31.5f), 74f));
-                held.Add(new Held(T + curtain[i].u, n + "_seam", new Vector3(-13f, 13f, 40.5f), new Vector3(-24.5f, 12.5f, 40.05f), 62f));
-                held.Add(new Held(T + curtain[i].u, n + "_south", new Vector3(-14f, 13f, 22f), new Vector3(-24.5f, 12.5f, 16f), 62f));
-            }
-            // The orchestra (playing while the curtain is open: 11 .. 13 s) at two moments of a bar, close.
-            held.Add(new Held(T + 11.2, "stage_10_players_a", new Vector3(-17f, 11.5f, 39f), new Vector3(-28.5f, 9.8f, 39f), 58f));
-            held.Add(new Held(T + 12.0, "stage_11_players_b", new Vector3(-17f, 11.5f, 39f), new Vector3(-28.5f, 9.8f, 39f), 58f));
-            held.Add(new Held(T + 12.0, "stage_12_bassists", new Vector3(-12f, 6.5f, 24f), new Vector3(-21.4f, 3f, 23f), 62f));
+            // R1045: no curtain - the stage wide (the rostrum on its front, the timpani at its south end, the violinists), and
+            // where a queen sets pawns down: level onto the rostrum at its north end, seen from over the dance floor and from
+            // on the rostrum.
+            held.Add(new Held(T + 3.0, "stage_01_wide", new Vector3(6f, 17f, 31f), new Vector3(-24.5f, 10f, 37f), 74f));
+            var alight = BanquetWaltz.AlightQueen;
+            held.Add(new Held(T + BanquetWaltz.AlightAt, "stage_02_alighting", new Vector3(-6f, 14.5f, alight.y - 6f), new Vector3(alight.x - 2f, B.RostrumY + .5f, alight.y), 62f));
+            held.Add(new Held(T + BanquetWaltz.AlightAt, "stage_03_alighting_from_the_rostrum", new Vector3(B.StageX1 - 1.3f, B.RostrumY + 2.2f, alight.y - 7f),
+                              new Vector3(alight.x, B.RostrumY + 1f, alight.y), 64f));
+            // R1027: the timpani (3.2 s; the north drum struck at every 3.2 s of the clock - 300.8 - and the south 1.6 s later):
+            // the north mallet up, the north stroke, the south stroke, and the timpanist close. R1045: on the stage.
+            var drums = new Vector3((B.DrumNX + B.DrumSX) * .5f, B.RostrumY, (B.DrumNZ + B.DrumSZ) * .5f);
+            held.Add(new Held(T + .7, "timpani_01_north_raised", new Vector3(-15.5f, 15.5f, 38f), drums, 62f));
+            held.Add(new Held(T + .86, "timpani_02_north_stroke", new Vector3(-15.5f, 15.5f, 38f), drums, 62f));
+            held.Add(new Held(T + 2.46, "timpani_03_south_stroke", new Vector3(-15f, 13f, 22f), drums, 62f));
+            held.Add(new Held(T + 1.9, "timpani_04_timpanist", new Vector3(-17f, 12.5f, 31f), new Vector3(B.TimpanistX - 1f, B.StageY + B.PodiumH + 3.2f, B.TimpanistZ), 56f));
+            held.Add(new Held(T + 1.2, "timpani_05_from_the_rostrum", new Vector3((B.RostrumX0 + B.RostrumGateX) * .5f, B.RostrumY + 2.2f, B.RostrumZ0 + 4f), drums, 66f));
+            // The orchestra (always playing since R1027) at two moments of a bar, close.
+            held.Add(new Held(T + 11.2, "stage_10_players_a", new Vector3(-17f, 14.5f, 44f), new Vector3(-27f, 10.5f, 40f), 58f));
+            held.Add(new Held(T + 12.0, "stage_11_players_b", new Vector3(-17f, 14.5f, 44f), new Vector3(-27f, 10.5f, 40f), 58f));
             // The waltz: a bar's first beat (the gowns kick out) and its rise (beat 2 .. 3), from the floor and close.
             // (300 s is half a bar in: a bar's first beat at 300.8)
             held.Add(new Held(T + 0.8, "waltz_01_beat_one", new Vector3(12f, 10f, 17f), new Vector3(-4f, 5.5f, 30f), 62f));
@@ -728,11 +876,12 @@ namespace ChessFight.PawnRush.Editor
             var lifts = content.GetComponent<BanquetLiftShow>();
             if (lifts != null && h.name.StartsWith("lift", StringComparison.Ordinal))
                 Log("      " + h.name + ": steam puffs " + lifts.Steam + ", pulleys turned " + F(lifts.Turned) + " deg, jolt " + F(lifts.Jolted) + " m");
+            var drumShow = content.GetComponentInChildren<BanquetTimpaniShow>();
+            if (drumShow != null && drumShow.Raised != null && h.name.StartsWith("timpani", StringComparison.Ordinal))
+                Log("      " + h.name + ": mallets raised N " + F(drumShow.Raised[0]) + ", S " + F(drumShow.Raised[1]));
             var stage = content.GetComponent<BanquetStageShow>();
             if (stage != null && h.name.StartsWith("stage", StringComparison.Ordinal))
-                Log("      " + h.name + " at " + F(h.at % 15.0) + " s of the curtain: open " + F(stage.Opened) + ", hem lag " + F(stage.HemLag) +
-                    " m, overlap rail " + F(stage.TopOverlap) + " / hem " + F(stage.HemOverlap) + " m, narrowest " + F(stage.Narrowest) +
-                    ", leak " + F(stage.Leak) + ", stage lights " + F(stage.Lit));
+                Log("      " + h.name + ": stage lights " + F(stage.Lit) + ", players " + stage.Musicians + " leaning up to " + F(stage.Playing) + " deg");
             Capture(h.name, h.eye, h.target, Vector3.up, h.fov, false, 1536, 1024, true);
             heldNext++;
             heldFrame = -1;
@@ -859,13 +1008,588 @@ namespace ChessFight.PawnRush.Editor
                 looseStage = 4;
                 return true;
             }
-            if (now - looseAt < B.RopePeriod + .6f) return true;
+            // R1059: relieved, a swing holds 2.5 s at each end, and the one wound back up grows into its swing first
+            if (now - looseAt < LooseChandeliers.GrowSeconds + B.RopePeriod + 2f * (float)BE.ChandelierHold + .6f) return true;
             Vector3 swung = frame.InverseTransformPoint(loose.Point(loose.Length, ObstacleClock.Now)) - frame.InverseTransformPoint(loose.Top);
             Check("P22 relieved, every chandelier holds: a rider on the one that fell, for a whole swing", !looseSet.Fallen(LooseRank) && onLoose.Drops == 0 && looseSet.Falls == 1,
                   "fallen " + (looseSet.Fallen(LooseRank) ? "again" : "no more") + ", its rider told to let go " + onLoose.Drops + " time(s), its end now " +
                   F(new Vector2(swung.x, swung.z).magnitude) + " m off straight under its pivot");
             looseStage = 5;
             return false;
+        }
+
+        // ------------------------------------------------------------------ R1059: the easy way
+
+        static int easyStage, easyThrows;
+        static float easyAt, bodyOff;
+        static double easyClock;
+        static RideProbe onCloth;
+        // What the watch after the relief has seen (each the first time, walked across and pictured then): a waiter
+        // standing at the long table with his tray lifted, one at the counter, a queen's gate down at each stop, a lift
+        // standing open at the dais.
+        static bool sawTable, sawCounter, sawLift, tableOk, counterOk;
+        static readonly bool[] sawGate = new bool[2], gateOk = new bool[2];
+        static string waiterTable = "", waiterCounter = "", liftSeen = "";
+        static readonly string[] gateSeen = new string[2];
+        // The longest the watch goes on: the lifts switch within 28.2 s of the relief and stand open at the dais within a
+        // cycle (18.8 s) of that.
+        const float EasyWatchLimit = 50f;
+
+        // True while it runs (last: the hall is left with its relief given). The section's relief as a round gives it
+        // (SectionRelief.Apply), a stand-in on the cloth. Then the frames are watched until a waiter has stood at the long
+        // table and one at the counter, a queen's gate has been down at each stop, a lift has stood open at the dais, the
+        // fountain's pieces are all there and a whole trick has gone by. Then: what the relief switched; the stands,
+        // sampled from the clock (every pose is its function); the fountain's way walked; its pictures.
+        static bool EasyWayTest()
+        {
+            if (content == null || easyStage >= 3) return false;
+            float now = Time.time;
+            var trick = content.GetComponentInChildren<TableclothTrick>();
+            if (easyStage == 0)
+            {
+                Log("");
+                Log("== Play: the easy way (R1059); the section's relief given as a round gives it (SectionRelief.Apply)");
+                var go = new GameObject("R1059 stand-in on the cloth");
+                go.transform.SetParent(frame, false);
+                go.transform.localPosition = new Vector3(B.RunnerX, B.TableY + .02f, B.TableZ0 + 3f);
+                go.AddComponent<SphereCollider>().radius = .25f;
+                onCloth = go.AddComponent<RideProbe>();
+                easyThrows = trick != null ? trick.Throws : -1;
+                sawTable = sawCounter = sawLift = tableOk = counterOk = false;
+                sawGate[0] = sawGate[1] = gateOk[0] = gateOk[1] = false;
+                waiterTable = waiterCounter = liftSeen = gateSeen[0] = gateSeen[1] = "NOT seen";
+                bodyOff = 0f;
+                easyClock = ObstacleClock.Now;
+                string what = SectionRelief.Apply(frame.GetComponent<PawnRushSection>());
+                Log("      " + (string.IsNullOrEmpty(what) ? "(nothing: the relief had been given)" : what));
+                easyAt = now;
+                easyStage = 1;
+                return true;
+            }
+            if (easyStage == 1)
+            {
+                double clock = ObstacleClock.Now;
+                float since = now - easyAt;
+                EasyWatch(clock);
+                bool seen = sawTable && sawCounter && sawGate[0] && sawGate[1] && sawLift;
+                if (!(seen && FountainPlaced(out _, out _) && since >= (trick != null ? trick.Period : 0f) + 1f) && since < EasyWatchLimit) return true;
+                Log("      watched " + F(since) + " s after the relief; " + liftSeen);
+                if (onCloth != null) Object.Destroy(onCloth.gameObject);
+                EasyRelieved(trick, clock);
+                Check("P24 relieved, the waiters walk and stand: one at the long table, his tray lifted level with it; one at the counter, his tray level with its top - a walk from each tray finds a floor (at most 0.45 m between), no step up, room for a pawn; their bodies stay on the floor",
+                      tableOk && counterOk && bodyOff < .03f,
+                      "at the table: " + waiterTable + "; at the counter: " + waiterCounter + "; a body drawn off its root's lift by at most " + F(bodyOff) + " m");
+                EasyLifts();
+                EasyWaltz();
+                EasyChandeliers();
+                EasyFountain();
+                if (!NoCapture && Only == null)
+                {
+                    void Shot(string name, Vector3 eye, Vector3 target, float fov) =>
+                        pictures.Enqueue(() => Capture(name, eye, target, Vector3.up, fov, false, 1536, 1024, false));
+                    Shot("easy_6_fountain_wafer_spiral", new Vector3(-14f, 18.5f, 21f), new Vector3(-27.7f, 12.5f, 9.2f), 55f);
+                    Shot("easy_7_fountain_from_the_buffet", new Vector3(-27.7f, 9.8f, 19.5f), new Vector3(-27.7f, 11f, 9.2f), 66f);
+                    Shot("easy_8_fountain_sugar_to_the_loft", new Vector3(-18.5f, 24f, 14.5f), new Vector3(-26.5f, 18.5f, 6.5f), 58f);
+                }
+                easyStage = 2;
+                return true;
+            }
+            if (pictures.Count > 0) { pictures.Dequeue()(); return true; }
+            easyStage = 3;
+            return false;
+        }
+
+        // A frame after the relief: what stands now, looked at the first time it does - a waiter at the long table or at the
+        // counter (a walk from his tray onto it), a queen at a stop with her gate down (a walk from her shoulders across it),
+        // a lift open at the dais - and pictured.
+        static void EasyWatch(double clock)
+        {
+            bool shots = !NoCapture && Only == null;
+            foreach (var w in content.GetComponentsInChildren<BanquetWaiter>())
+            {
+                var body = w.GetComponent<BanquetWaiterBody>();
+                if (body != null) bodyOff = Mathf.Max(bodyOff, Mathf.Abs(body.Drawn - w.Raised));
+                if (!w.Eased || clock < w.EasedFrom + .1 || Math.Abs(w.Walked(clock, out _) - w.Walked(clock - .1, out _)) > 1e-6) continue;
+                double along = w.Along(clock);
+                bool table = Math.Abs(along - BE.TableStand) < .01, counter = Math.Abs(along - BE.CounterStand) < .01;
+                if (!(table && !sawTable) && !(counter && !sawCounter)) continue;
+                Physics.SyncTransforms();
+                var root = frame.InverseTransformPoint(w.transform.position);
+                float trayTop = root.y + B.TrayY, floorY = table ? B.TableY : B.TrayY;
+                var pole = w.transform.Find(BanquetWaiterBody.PoleName);
+                bool poled = pole != null && pole.gameObject.activeSelf;
+                string walk = Crossing(new Vector3(root.x - B.StackR - .4f, floorY, root.z), new Vector3((table ? B.TableX1 : B.CounterX1) - 1f, floorY, root.z), .45f, out bool ok);
+                ok &= Mathf.Abs(trayTop - floorY) < .03f && poled == table;
+                string seen = w.name + " " + F(clock - easyClock) + " s after the relief, his tray's top at " + F(trayTop) + " m (" + (table ? "the table's " : "the counter's ") +
+                              F(floorY) + "), " + (poled ? "a lift pole drawn" : "no lift pole") + "; the walk from it " + walk;
+                if (table) { sawTable = true; tableOk = ok; waiterTable = seen; }
+                else { sawCounter = true; counterOk = ok; waiterCounter = seen; }
+                Log("      " + (table ? "at the table: " : "at the counter: ") + seen);
+                if (!shots) continue;
+                if (table) Capture("easy_1_waiter_lifts_his_tray_to_the_table", new Vector3(24.5f, 8.4f, root.z - 7.5f), new Vector3(26.6f, B.TableY, root.z + .5f), Vector3.up, 55f, false, 1536, 1024, false);
+                else Capture("easy_2_waiter_stands_at_the_counter", new Vector3(21.5f, 6.2f, root.z + 6f), new Vector3(26.6f, B.TrayY, root.z - .5f), Vector3.up, 55f, false, 1536, 1024, false);
+            }
+            foreach (var g in content.GetComponentsInChildren<BanquetQueenGate>())
+            {
+                var c = g.Couple;
+                if (c == null || g.Down(clock) < .999f || g.Down(clock - .1) < .999f) continue;
+                BE.WaltzGate(clock, c.EasedFrom, BanquetWaltz.Period, BanquetWaltz.AlightAt, out int stop);
+                if (stop < 0 || sawGate[stop]) continue;
+                Physics.SyncTransforms();
+                var t = c.transform;
+                float p = BanquetWaltz.Pair, top = BanquetWaltz.Shoulder;
+                Vector3 At(float x, float y, float z) => frame.InverseTransformPoint(t.TransformPoint(new Vector3(x, y, z)));
+                // from her shoulders (clear of her collar) out across the gate to the floor beyond
+                Vector3 a = At(p + BanquetWaltz.ShoulderR - .4f, top, 0f), b = At(p + BanquetQueenGate.HingeR + BanquetQueenGate.GateLong + .6f, top, 0f);
+                a.y = b.y = top;
+                string walk = Crossing(a, b, .1f, out bool ok);
+                int others = 0;
+                foreach (var o in content.GetComponentsInChildren<BanquetQueenGate>()) if (o != g && o.Down(clock) > 0f) others++;
+                var rail = t.Find(BanquetQueenGate.RailName);
+                float sunk = rail != null ? -rail.localPosition.y : float.NaN;
+                ok &= others == 0 && sunk < .005f;
+                sawGate[stop] = true;
+                gateOk[stop] = ok;
+                gateSeen[stop] = "couple " + (c.Couple + 1) + " " + F(clock - easyClock) + " s after the relief, her rail " + (rail == null ? "MISSING" : F(sunk) + " m under its height") +
+                                 ", other gates down " + others + "; the walk from her shoulders across her gate " + walk;
+                Log("      " + (stop == 0 ? "at the dais: " : "at the rostrum: ") + gateSeen[stop]);
+                if (shots) Capture(stop == 0 ? "easy_3_queen_gate_at_the_dais" : "easy_4_queen_gate_at_the_rostrum", At(p + 6.5f, top + 3.2f, 1.8f), At(p + 1f, top + .6f, 0f), Vector3.up, 60f, false, 1536, 1024, false);
+            }
+            if (sawLift) return;
+            foreach (var lift in content.GetComponentsInChildren<ClocheLift>())
+            {
+                if (lift.Which != ClocheLift.Part.Platter || !lift.Eased || clock < lift.EasedFrom + .1) continue;
+                lift.Heights(clock, out float platter, out float cloche);
+                lift.Heights(clock - .1, out float before, out float was);
+                if (Mathf.Min(platter, before) < lift.Rise - 1e-3f || Mathf.Min(cloche, was) < lift.Open - 1e-3f) continue;
+                sawLift = true;
+                var at = frame.InverseTransformPoint(lift.transform.position);
+                liftSeen = lift.name + " stood open at the dais " + F(clock - easyClock) + " s after the relief (its platter at " + F(at.y) + " m)";
+                if (shots) Capture("easy_5_cloche_lift_open_at_the_dais", new Vector3(at.x + 3f, B.DaisY + 3.6f, B.ClocheZ - 10f), new Vector3(at.x, B.DaisY + .8f, B.ClocheZ + 1f), Vector3.up, 60f, false, 1536, 1024, false);
+                break;
+            }
+        }
+
+        // A walk from `a` to `b` (the section's frame, at the floor's height): a point every 5 cm, a floor looked for under
+        // each (within 0.3 m of the line). Says the widest stretch with no floor, the highest step up from one floor to the
+        // next, and where a pawn's body (a capsule 0.28 m round from 0.22 to 1.73 m over the floor) has no room; `ok` if
+        // the widest stretch is at most `gap`, no step up is over 0.13 m and there is room all along.
+        static string Crossing(Vector3 a, Vector3 b, float gap, out bool ok)
+        {
+            float length = (b - a).magnitude, widest = 0f, run = 0f, highest = 0f, lastY = float.NaN;
+            int n = Mathf.Max(1, Mathf.CeilToInt(length / .05f)), blocked = 0;
+            string firstBlock = "";
+            for (int i = 0; i <= n; i++)
+            {
+                Vector3 p = Vector3.Lerp(a, b, (float)i / n);
+                float y = float.NaN;
+                if (Physics.Raycast(frame.TransformPoint(p) + frame.up * .9f, -frame.up, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore))
+                    y = frame.InverseTransformPoint(hit.point).y;
+                if (float.IsNaN(y) || Mathf.Abs(y - p.y) > .3f)
+                {
+                    if (i > 0) run += length / n;
+                    widest = Mathf.Max(widest, run);
+                    continue;
+                }
+                run = 0f;
+                if (!float.IsNaN(lastY)) highest = Mathf.Max(highest, y - lastY);
+                lastY = y;
+                Vector3 feet = frame.TransformPoint(new Vector3(p.x, y, p.z));
+                if (Physics.CheckCapsule(feet + frame.up * .5f, feet + frame.up * 1.45f, .28f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    blocked++;
+                    if (firstBlock == "") firstBlock = " (the first at " + V(p) + ")";
+                }
+            }
+            ok = widest <= gap && highest <= .13f && blocked == 0;
+            return F(length) + " m: the widest stretch with no floor " + F(widest) + " m, the highest step up " + F(highest) + " m, no room for a pawn at " + blocked + " of " + (n + 1) + " points" + firstBlock;
+        }
+
+        // P23: what the relief did - the trick over (a stand-in on the cloth not thrown), every waiter, lift and couple
+        // switched or to switch within its bound, every chandelier held, the small kettledrum aiming each throw, the
+        // fountain's pieces laid; none of R960's decks.
+        static void EasyRelieved(TableclothTrick trick, double clock)
+        {
+            bool stopped = trick != null && trick.Phase(clock) == trick.Phase(clock + 3.0);
+            bool trickOver = trick != null && trick.Relieved && stopped && trick.Throws == easyThrows;
+            int waiters = 0, waitersOk = 0, bodies = 0, lifts = 0, liftsOk = 0, couples = 0, couplesOk = 0, gates = 0, ropes = 0, held = 0;
+            foreach (var w in content.GetComponentsInChildren<BanquetWaiter>())
+            {
+                waiters++;
+                if (w.Eased && w.EasedFrom >= easyClock - 1e-6 && w.EasedFrom - easyClock <= BE.WaiterCycle + 1e-3) waitersOk++;
+                if (w.GetComponent<BanquetWaiterBody>() != null) bodies++;
+            }
+            foreach (var l in content.GetComponentsInChildren<ClocheLift>())
+            {
+                lifts++;
+                if (l.Eased && l.EasedFrom >= easyClock - 1e-6 && l.EasedFrom - easyClock <= 40.0) liftsOk++;
+            }
+            foreach (var c in content.GetComponentsInChildren<WaltzCouple>())
+            {
+                couples++;
+                if (c.Eased && c.EasedFrom >= easyClock - 1e-6 && c.EasedFrom - easyClock <= 2.0 * BanquetWaltz.Period + 1e-3) couplesOk++;
+                if (c.GetComponent<BanquetQueenGate>() != null) gates++;
+            }
+            foreach (var rope in content.GetComponentsInChildren<RopeLine>())
+            {
+                if (!rope.name.StartsWith("BH chandelier")) continue;
+                ropes++;
+                if (rope.Held && rope.HeldFrom <= clock && Mathf.Abs(rope.Hold - (float)BE.ChandelierHold) < 1e-4f) held++;
+            }
+            LaunchPad small = null;
+            foreach (var pad in content.GetComponentsInChildren<LaunchPad>()) if (pad.name == B.SmallDrumHead) small = pad;
+            FountainPlaced(out int placed, out int pieces);
+            bool decks = frame.Find(ReliefWay.RootName) != null;
+            Check("P23 relieved: the tablecloth trick is over; the waiters, cloche lifts and couples switch to their easy schedules (each at its own seam); every chandelier holds at its ends; the small kettledrum aims each throw; the fountain's way is laid; no decks",
+                  trickOver && waiters == B.Waiters && waitersOk == waiters && bodies == waiters && lifts == 4 && liftsOk == lifts && couples == BanquetWaltz.Couples && couplesOk == couples &&
+                  gates == couples && ropes == B.RopeAlong.Length * B.LinesX.Length && held == ropes && small != null && !small.SameThrow && pieces == BE.FountainWay().Count && !decks,
+                  "the trick " + (trick == null ? "MISSING" : (trick.Relieved ? "relieved" : "NOT relieved") + ", its clock " + (stopped ? "stopped " : "RUNNING ") +
+                  F(trick.Phase(clock)) + " s into its " + F(trick.Period) + " s, thrown since the relief " + (trick.Throws - easyThrows) + " (a stand-in stood on the cloth)") +
+                  "; waiters eased " + waitersOk + "/" + waiters + " (with a body kept down " + bodies + "); lift parts eased " + liftsOk + "/" + lifts + "; couples eased " + couplesOk + "/" + couples +
+                  " (with a gate " + gates + "); chandeliers held " + held + "/" + ropes + "; the small kettledrum " + (small == null ? "MISSING" : small.SameThrow ? "throws all alike" : "aims each throw") +
+                  "; the fountain's pieces " + pieces + " (" + BE.FountainWay().Count + " on paper, " + placed + " placed)" + (decks ? "; R960's decks LAID" : ""));
+        }
+
+        // P25: the lifts' stands, from the clock (ClocheLift.Heights is its function): from each platter's seam, over three
+        // easy cycles, how long it stands open at the table and at the dais (whole stands only), whether anything jumps at
+        // the seam, and whether the other stands open at the dais while one does at the table.
+        static void EasyLifts()
+        {
+            double cycle = BE.LiftPeriod(BE.EasyLiftBoard, BE.EasyLiftTop);
+            const double step = .02;
+            var platters = new List<ClocheLift>();
+            var parts = content.GetComponentsInChildren<ClocheLift>();
+            foreach (var l in parts) if (l.Which == ClocheLift.Part.Platter) platters.Add(l);
+            // 0 moving, 1 open at the table, 2 open at the dais
+            int State(ClocheLift l, double t, float slack)
+            {
+                l.Heights(t, out float p, out float c);
+                if (c < l.Open - slack) return 0;
+                if (p < slack) return 1;
+                return p > l.Rise - slack ? 2 : 0;
+            }
+            bool ok = platters.Count == 2;
+            string detail = "";
+            double latest = double.NegativeInfinity;
+            foreach (var l in platters)
+            {
+                if (!l.Eased) { ok = false; detail += " " + l.name + " NOT eased;"; continue; }
+                double from = l.EasedFrom;
+                latest = Math.Max(latest, from);
+                l.Heights(from - 1e-4, out float p0, out float c0);
+                l.Heights(from + 1e-4, out float p1, out float c1);
+                float jump = Mathf.Abs(p1 - p0) + Mathf.Abs(c1 - c0);
+                int twin = 0;
+                float x = l.transform.localPosition.x;
+                foreach (var c in parts)
+                    if (c.Which == ClocheLift.Part.Cloche && Mathf.Abs(c.transform.localPosition.x - x) < .5f && c.Eased && Math.Abs(c.EasedFrom - from) < 1e-6) twin++;
+                var stands = new int[3];
+                var shortest = new[] { float.MaxValue, float.MaxValue, float.MaxValue };
+                var longest = new float[3];
+                int last = State(l, from, 1e-4f);
+                double began = double.NaN;   // the stand the seam falls in is not a whole one
+                for (int i = 1, n = (int)(3.0 * cycle / step); i <= n; i++)
+                {
+                    double t = from + i * step;
+                    int s = State(l, t, 1e-4f);
+                    if (s == last) continue;
+                    if (last != 0 && !double.IsNaN(began))
+                    {
+                        float length = (float)(t - began);
+                        stands[last]++;
+                        shortest[last] = Mathf.Min(shortest[last], length);
+                        longest[last] = Mathf.Max(longest[last], length);
+                    }
+                    began = t;
+                    last = s;
+                }
+                ok &= jump < .01f && twin == 1 && stands[1] >= 2 && stands[2] >= 2 && shortest[1] >= 5.95f && shortest[2] >= 5.95f && longest[1] <= 6.05f && longest[2] <= 6.05f;
+                detail += " " + l.name + ": switched " + F(from - easyClock) + " s after the relief" + (jump < .01f ? "" : ", JUMPING " + F(jump) + " m") + (twin == 1 ? "" : ", its cloche NOT with it") +
+                          ", open at the table " + stands[1] + " times (" + F(shortest[1]) + ".." + F(longest[1]) + " s), at the dais " + stands[2] + " times (" + F(shortest[2]) + ".." + F(longest[2]) + " s);";
+            }
+            int together = 0, clash = 0;
+            if (ok)
+                for (double t = latest; t < latest + cycle; t += .05)
+                    for (int k = 0; k < 2; k++)
+                    {
+                        if (State(platters[k], t, 1e-6f) != 1) continue;
+                        together++;
+                        if (State(platters[1 - k], t, 1e-3f) != 2) clash++;
+                    }
+            Check("P25 relieved, the cloche lifts stand open 6 s at the table and 6 s at the dais, switched with no jump; while one stands open at the table the other does at the dais",
+                  ok && together > 0 && clash == 0, detail + " one open at the table and the other not at the dais at " + clash + " of " + together + " moments");
+        }
+
+        // P26: the waltz's stops - each stop's gate walked across when it was down (EasyWatch); from the clock, over four
+        // dance periods from the seam, that only one gate is down at a time and that each stop's lamps are lit while its
+        // gate is down and dark between; no jump where the dance switched.
+        static void EasyWaltz()
+        {
+            var couples = content.GetComponentsInChildren<WaltzCouple>();
+            var gates = content.GetComponentsInChildren<BanquetQueenGate>();
+            var lamps = new[] { new List<ClockLamp>(), new List<ClockLamp>() };
+            foreach (var lamp in content.GetComponentsInChildren<ClockLamp>())
+            {
+                int s = lamp.name.StartsWith("BH boarding lamp") ? 0 : lamp.name.StartsWith("BH alighting lamp") ? 1 : -1;
+                if (s >= 0) lamps[s].Add(lamp);
+            }
+            bool eased = couples.Length == BanquetWaltz.Couples;
+            float jump = 0f;
+            foreach (var c in couples)
+            {
+                eased &= c.Eased;
+                if (c.Eased) jump = Mathf.Max(jump, (c.Queen(c.EasedFrom + 1e-4) - c.Queen(c.EasedFrom - 1e-4)).magnitude);
+            }
+            var down = new int[2];
+            var darkWhileDown = new int[2];
+            var dark = new int[2];
+            int twoDown = 0;
+            const double step = .05;
+            if (eased && gates.Length > 0)
+            {
+                double from = couples[0].EasedFrom, period = BanquetWaltz.Period;
+                for (double t = from; t < from + 4.0 * period; t += step)
+                {
+                    int downs = 0, at = -1;
+                    foreach (var g in gates)
+                        if (g.Down(t) >= .999f)
+                        {
+                            downs++;
+                            BE.WaltzGate(t, g.Couple.EasedFrom, period, BanquetWaltz.AlightAt, out at);
+                        }
+                    if (downs > 1) twoDown++;
+                    for (int s = 0; s < 2; s++)
+                    {
+                        bool lit = lamps[s].Count > 0;
+                        foreach (var lamp in lamps[s]) lit &= lamp.Lit(t);
+                        if (!lit) dark[s]++;
+                        if (downs > 0 && at == s)
+                        {
+                            down[s]++;
+                            if (!lit) darkWhileDown[s]++;
+                        }
+                    }
+                }
+            }
+            Check("P26 relieved, the waltz stands at its stops: at the dais and at the rostrum the standing queen's gate is down and her rail up; a walk from her shoulders across it finds a floor all the way, no step up over 0.13 m, room for a pawn; one gate down at a time; no jump where the dance switched; a stop's lamps lit while its gate is down, dark between",
+                  eased && gateOk[0] && gateOk[1] && jump < .01f && twoDown == 0 && down[0] > 0 && down[1] > 0 && darkWhileDown[0] == 0 && darkWhileDown[1] == 0 && dark[0] > 0 && dark[1] > 0,
+                  "at the dais: " + gateSeen[0] + "; at the rostrum: " + gateSeen[1] + "; the queens moved " + F(jump) + " m at the seam; from the clock, over four dance periods: a gate down at the dais " +
+                  F(down[0] * step) + " s (its lamps dark then " + F(darkWhileDown[0] * step) + " s, dark in all " + F(dark[0] * step) + " s), at the rostrum " + F(down[1] * step) + " s (dark then " +
+                  F(darkWhileDown[1] * step) + " s, in all " + F(dark[1] * step) + " s); two gates down at once " + F(twoDown * step) + " s");
+        }
+
+        // P27: every chandelier's held swing, from the clock (RopeLine.Angle is its function): over two held cycles from
+        // its seam, its whole stands at each end; no jolt at the seam.
+        static void EasyChandeliers()
+        {
+            const double step = .02;
+            int ropes = 0, good = 0;
+            float shortest = float.MaxValue, longest = 0f, jump = 0f;
+            string bad = "";
+            foreach (var rope in content.GetComponentsInChildren<RopeLine>())
+            {
+                if (!rope.name.StartsWith("BH chandelier")) continue;
+                ropes++;
+                if (!rope.Held) { bad += " " + rope.name + " NOT held;"; continue; }
+                double from = rope.HeldFrom, cycle = rope.Period + 2.0 * rope.Hold;
+                float j = Mathf.Abs(rope.Angle(from + 1e-4) - rope.Angle(from - 1e-4));
+                jump = Mathf.Max(jump, j);
+                int far = 0, near = 0, run = 0, runFrom = 0;
+                float lo = float.MaxValue, hi = 0f, last = rope.Angle(from);
+                for (int i = 1, n = (int)(2.0 * cycle / step); i <= n; i++)
+                {
+                    float a = rope.Angle(from + i * step);
+                    bool still = Mathf.Abs(a - last) < 1e-6f;
+                    last = a;
+                    if (still)
+                    {
+                        if (run++ == 0) runFrom = i;
+                        continue;
+                    }
+                    if (run > 0 && runFrom > 1)
+                    {
+                        float length = (run + 1) * (float)step;
+                        lo = Mathf.Min(lo, length);
+                        hi = Mathf.Max(hi, length);
+                        if (rope.Angle(from + (i - 1) * step) > 0f) far++; else near++;
+                    }
+                    run = 0;
+                }
+                shortest = Mathf.Min(shortest, lo);
+                longest = Mathf.Max(longest, hi);
+                if (far > 0 && near > 0 && lo >= 2.45f && hi <= 2.55f && j < .002f) good++;
+                else bad += " " + rope.name + " (stands far " + far + ", near " + near + ", " + F(lo) + ".." + F(hi) + " s, its seam " + F(j * Mathf.Rad2Deg) + " deg);";
+            }
+            Check("P27 relieved, every chandelier stands 2.5 s at each end of its swing, with no jolt where it switched",
+                  ropes == B.RopeAlong.Length * B.LinesX.Length && good == ropes,
+                  good + "/" + ropes + " ropes; their stands " + F(shortest) + ".." + F(longest) + " s; the most a rope turned at its seam " + F(jump * Mathf.Rad2Deg) + " deg" + bad);
+        }
+
+        // The fountain's pieces: how many there are and how many are in place (their colliders on).
+        static bool FountainPlaced(out int placed, out int total)
+        {
+            placed = total = 0;
+            var way = content.Find(B.EasyFountainName);
+            if (way == null) return false;
+            foreach (var piece in way.GetComponentsInChildren<BanquetFountainPiece>(true))
+            {
+                total++;
+                if (piece.Placed) placed++;
+            }
+            return total > 0 && placed == total;
+        }
+
+        // P28: the fountain's way walked - a point every 0.25 m along BanquetEasyRules.FountainWalk, from the buffet's
+        // floor to the loft's. Under each a floor at the line's height; no step up over 0.13 m from one point to the next;
+        // no slope over 14.5 degrees across 1.5 m (13 on paper); room for a pawn's body. P29: nothing drawn in the way,
+        // 0.35 m to either side of the walked line from 0.15 to 1.85 m over it (the way's own pieces not asked) - a corner
+        // of a drawn thing's mesh in there is in the way.
+        static void EasyFountain()
+        {
+            var way = content.Find(B.EasyFountainName);
+            FountainPlaced(out int placed, out int total);
+            int solid = 0, solids = 0;
+            if (way != null)
+                foreach (var piece in way.GetComponentsInChildren<BanquetFountainPiece>(true))
+                    foreach (var c in piece.GetComponentsInChildren<Collider>(true))
+                    {
+                        solids++;
+                        if (c.enabled) solid++;
+                    }
+            var walk = BE.FountainWalk(.25);
+            var line = new List<Vector3>();
+            foreach (var w in walk) line.Add(new Vector3((float)w[0], (float)w[1], (float)w[2]));
+            float run = 0f, highest = 0f, steepest = 0f, lastY = float.NaN;
+            int holes = 0, inRow = 0, longest = 0, blocked = 0;
+            string firstHole = "", firstBlock = "";
+            var trail = new List<Vector2>();   // (metres run on the level, floor height)
+            for (int i = 0; i < line.Count; i++)
+            {
+                var p = line[i];
+                if (i > 0) run += new Vector2(p.x - line[i - 1].x, p.z - line[i - 1].z).magnitude;
+                float y = float.NaN;
+                if (Physics.Raycast(frame.TransformPoint(p) + frame.up * .9f, -frame.up, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore))
+                    y = frame.InverseTransformPoint(hit.point).y;
+                if (float.IsNaN(y) || Mathf.Abs(y - p.y) > .3f)
+                {
+                    holes++;
+                    longest = Mathf.Max(longest, ++inRow);
+                    if (firstHole == "") firstHole = " first at " + V(p) + (float.IsNaN(y) ? " (nothing under it)" : " (the floor " + F(y) + " m)");
+                    continue;
+                }
+                inRow = 0;
+                if (!float.IsNaN(lastY)) highest = Mathf.Max(highest, y - lastY);
+                lastY = y;
+                trail.Add(new Vector2(run, y));
+                for (int k = trail.Count - 1; k >= 0; k--)
+                {
+                    if (run - trail[k].x < 1.5f - .01f) continue;
+                    if (run - trail[k].x < 1.5f + .3f) steepest = Mathf.Max(steepest, Mathf.Atan2(y - trail[k].y, run - trail[k].x) * Mathf.Rad2Deg);
+                    break;
+                }
+                Vector3 feet = frame.TransformPoint(new Vector3(p.x, y, p.z));
+                if (Physics.CheckCapsule(feet + frame.up * .5f, feet + frame.up * 1.45f, .28f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    blocked++;
+                    if (firstBlock == "") firstBlock = " first at " + V(p);
+                }
+            }
+            Check("P28 relieved, the fountain's way is all there and walked from the buffet's floor to the loft: a floor under every step, no step up, no steep slope, room for a pawn",
+                  way != null && total == BE.FountainWay().Count && placed == total && solids > 0 && solid == solids && longest <= 1 && highest <= .13f && steepest <= 14.5f && blocked == 0,
+                  (way == null ? "NO " + B.EasyFountainName : total + " pieces (" + BE.FountainWay().Count + " on paper), placed " + placed + ", colliders on " + solid + "/" + solids) + "; " +
+                  line.Count + " points along " + F(run) + " m on the level; without a floor " + holes + " (most in a row " + longest + ")" + firstHole + "; the highest step up " + F(highest) +
+                  " m; the steepest 1.5 m " + F(steepest) + " degrees; no room for a pawn at " + blocked + firstBlock);
+
+            var rooms = new List<Room>();
+            for (int i = 0; i + 4 < line.Count; i += 4)
+            {
+                Vector3 a = line[i], b = line[i + 4], along = new Vector3(b.x - a.x, 0f, b.z - a.z);
+                if (along.magnitude < .05f) continue;
+                var toWorld = frame.localToWorldMatrix * Matrix4x4.TRS((a + b) * .5f + Vector3.up * 1f, Quaternion.LookRotation(along.normalized, Vector3.up), Vector3.one);
+                rooms.Add(RoomOf("the walk " + V(a) + " -> " + V(b), toWorld, new Vector3(.35f, .85f + .5f * Mathf.Abs(b.y - a.y), along.magnitude * .5f)));
+            }
+            var found = new List<string>();
+            int asked = 0;
+            foreach (var r in content.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+                if (way != null && r.transform.IsChildOf(way)) continue;
+                if (r.name.StartsWith("BH steam puff") || r.name.EndsWith("_LOD1") || r.name.EndsWith("_LOD2")) continue;
+                var box = r.bounds;
+                if (box.size.sqrMagnitude < 1e-4f) continue;
+                var near = rooms.FindAll(room => room.world.Intersects(box));
+                if (near.Count == 0) continue;
+                asked++;
+                var corners = Corners(r);
+                foreach (var room in near)
+                {
+                    int inside = 0;
+                    Vector3 first = Vector3.zero;
+                    if (corners == null) { inside = 1; first = box.center; }   // no mesh to ask: its box is all there is
+                    else
+                        foreach (var c in corners)
+                        {
+                            var q = room.toLocal.MultiplyPoint3x4(c);
+                            if (Mathf.Abs(q.x) > room.half.x || Mathf.Abs(q.y) > room.half.y || Mathf.Abs(q.z) > room.half.z) continue;
+                            if (inside++ == 0) first = c;
+                        }
+                    if (inside == 0) continue;
+                    if (found.Count < 30)
+                        found.Add(r.name + (corners == null ? " (by its box)" : " (" + inside + " corners, one at " + V(frame.InverseTransformPoint(first)) + ")") + " in " + room.name);
+                    else if (found.Count == 30) found.Add("...");
+                    break;
+                }
+            }
+            Check("P29 nothing drawn stands in the fountain's way (0.35 m either side of the walked line, 0.15 to 1.85 m over it)",
+                  found.Count == 0, rooms.Count + " stretches of the walk; drawn things near them " + asked + ", in the way " + found.Count + (found.Count > 0 ? ": " + string.Join("; ", found) : ""));
+        }
+
+        // A drawn thing's mesh corners in the world as it stands now (a skinned one baked), or null if it has none to ask.
+        static Vector3[] Corners(Renderer r)
+        {
+            if (r is SkinnedMeshRenderer skinned)
+            {
+                var baked = new Mesh();
+                skinned.BakeMesh(baked, true);
+                var toWorld = r.transform.localToWorldMatrix;
+                var verts = baked.vertices;
+                var corners = new Vector3[verts.Length];
+                for (int i = 0; i < verts.Length; i++) corners[i] = toWorld.MultiplyPoint3x4(verts[i]);
+                Object.Destroy(baked);
+                return corners;
+            }
+            var filter = r.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) return null;
+            using (var data = Mesh.AcquireReadOnlyMeshData(filter.sharedMesh))
+            {
+                var md = data[0];
+                if (md.vertexCount == 0) return null;
+                var verts = new NativeArray<Vector3>(md.vertexCount, Allocator.Temp);
+                md.GetVertices(verts);
+                var toWorld = r.transform.localToWorldMatrix;
+                var corners = new Vector3[verts.Length];
+                for (int i = 0; i < verts.Length; i++) corners[i] = toWorld.MultiplyPoint3x4(verts[i]);
+                verts.Dispose();
+                return corners;
+            }
+        }
+
+        // A box of walking room: where it is (world to its own frame), its half sizes there, and the box round it in the
+        // world (for a first, cheap look).
+        struct Room
+        {
+            public string name;
+            public Matrix4x4 toLocal;
+            public Vector3 half;
+            public Bounds world;
+        }
+
+        static Room RoomOf(string name, Matrix4x4 toWorld, Vector3 half)
+        {
+            var world = new Bounds(toWorld.MultiplyPoint3x4(Vector3.zero), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                world.Encapsulate(toWorld.MultiplyPoint3x4(new Vector3((i & 1) == 0 ? -half.x : half.x, (i & 2) == 0 ? -half.y : half.y, (i & 4) == 0 ? -half.z : half.z)));
+            return new Room { name = name, toLocal = toWorld.inverse, half = half, world = world };
         }
 
         static void Judge()
@@ -906,11 +1630,13 @@ namespace ChessFight.PawnRush.Editor
             Check("P3 cloche lifts: platters from the table to the dais, cloches shut on them below and open over them above", cloches == 4 && clochesOk == 4,
                   clochesOk + " of " + cloches + worst);
             Check("P4 chandeliers' ends swing 4.18 m each way (5.14 m for the second line)", ropes == 10 && ropesOk == 10, ropesOk + " of " + ropes + worst);
-            var south = ranges.TryGetValue("BH pleat S1", out var s) ? s : Vector2.zero;
-            var north = ranges.TryGetValue("BH pleat N1", out var n) ? n : Vector2.zero;
-            Check("P5 the curtain opens: the south half's leading pleat goes to the buffet, the north one to the stage's end",
-                  Near(south.x, B.CurtainOpenS, .1f) && Near(south.y, B.CurtainZ - .55f, .1f) && Near(north.y, B.StageZ1 + .5f, .1f),
-                  "south " + F(south.x) + ".." + F(south.y) + ", north " + F(north.x) + ".." + F(north.y));
+            // R1045: the curtain is gone (R1027 had stood it open for good): nothing of it is built, and the orchestra's floor
+            // ends a run all through the play (only the relief puts it out).
+            var orchestraFloor = content.Find(B.OrchestraFloorKill);
+            bool noCurtain = content.Find("BH pleat S1") == null && content.Find("BH pleat N1") == null && content.Find("BH curtain rail") == null;
+            Check("P5 no stage curtain; the orchestra's floor ends a run", noCurtain && orchestraFloor != null && orchestraFloor.gameObject.activeInHierarchy,
+                  (noCurtain ? "no curtain" : "the curtain is still built") + ", the orchestra floor's kill volume " +
+                  (orchestraFloor == null ? "missing" : orchestraFloor.gameObject.activeInHierarchy ? "on" : "off"));
             var cx = ranges.TryGetValue("couple x", out var x) ? x : Vector2.zero;
             var cz = ranges.TryGetValue("couple z", out var z) ? z : Vector2.zero;
             Check("P6 the couples go round the whole floor", Near(cx.x, BanquetWaltz.TrackW, .1f) && Near(cx.y, BanquetWaltz.TrackE, .1f) &&
@@ -919,7 +1645,7 @@ namespace ChessFight.PawnRush.Editor
             var trick = content.GetComponentInChildren<TableclothTrick>();
             Check("P7 the tablecloth is pulled every 10 s", trick != null && trick.Pulls >= 1,
                   "pulls " + (trick != null ? trick.Pulls : -1) + " (nobody on the cloth: throws " + (trick != null ? trick.Throws : -1) + ")");
-            // The lamps: lit for 1.6 s of every 4.8 s (a third of the frames, roughly).
+            // The lamps: lit for 1.6 s of every stop's period (R1027: 6.7 s, a quarter of the time).
             string lit = "";
             bool lampsOk = lampLit.Count == 4;
             foreach (var kv in lampLit)
@@ -972,22 +1698,23 @@ namespace ChessFight.PawnRush.Editor
                       " m; cloth meshes " + show.Sheets + ", ware " + show.WarePieces + "; candles " + show.Candles + ", burning " + F(lying.x) + ".." + F(lying.y) +
                       " while the cloth lies and " + F(away.x) + ".." + F(away.y) + " while it is away");
             }
-            // R845: the stage's show. The pleats' pictures do not lie through one another while the curtain stands shut or
-            // open, gather no narrower than the bunched spacing, their hems lag and settle; the seam leaks light before it
-            // opens; the stage lights come up open and are out shut.
+            // R845: the stage's show. R1045: the curtain is gone - the stage lit throughout and the four violinists playing
+            // (the model's two bassists hidden).
             var stage = content.GetComponent<BanquetStageShow>();
             if (stage == null) Log("NOT RUN: P13 the stage's show (no BanquetStageShow: the dressing is off)");
             else
             {
                 Vector2 R(string key) => ranges.TryGetValue(key, out var r) ? r : new Vector2(float.NaN, float.NaN);
-                Vector2 still = R("stage overlap still"), hemStill = R("stage hem overlap still"), swung = R("stage tassels"), playing = R("stage players"), narrow = R("stage narrowest"), hem = R("stage hem lag"), leak = R("stage leak"),
-                        stageLit = R("stage lit"), litShut = R("stage lit shut");
-                Check("P13 the stage's show: the curtain's pictures gather without lying through one another, the hems swing, light leaks and the stage lights follow",
-                      stage.Pleats == 2 * B.Pleats && stage.Meshes >= stage.Pleats && still.y < .05f && hemStill.y < .15f && swung.y > 1f && playing.y > 1f && narrow.x >= .29f && hem.y > .05f && hem.y < .8f &&
-                      leak.y > .5f && stageLit.y > .9f && litShut.y < .01f,
-                      "pleats " + stage.Pleats + " (skinned meshes " + stage.Meshes + "), tassels " + stage.TasselCount + " swinging up to " + F(swung.y) + " deg; overlap while still up to " + F(still.y) + " m at the rail, " + F(hemStill.y) + " at the hem" +
-                      " m, narrowest " + F(narrow.x) + ", hems lag up to " + F(hem.y) + " m, leak up to " + F(leak.y) + ", stage lights " + F(stageLit.x) + ".." + F(stageLit.y) +
-                      " (shut " + F(litShut.y) + "); players " + stage.Musicians + " leaning up to " + F(playing.y) + " deg; " + F(stage.Cost) + " ms a frame setting " + stage.Bones + " bones");
+                Vector2 playing = R("stage players"), stageLit = R("stage lit");
+                int bassists = 0;
+                var musicians = GrandBanquetHallDressing.ModelOn(content, "bh_musicians");
+                if (musicians != null)
+                    foreach (var t in musicians.GetComponentsInChildren<Renderer>())
+                        if (t.name.StartsWith("BH bassist", StringComparison.Ordinal)) bassists++;
+                Check("P13 the stage's show: the stage lit, the four violinists playing, no bassists",
+                      stage.Musicians == 4 && playing.y > 1f && stageLit.x > .9f && stage.StageLights == 3 && bassists == 0,
+                      "stage lights " + stage.StageLights + " at " + F(stageLit.x) + ".." + F(stageLit.y) + "; players " + stage.Musicians + " leaning up to " + F(playing.y) +
+                      " deg; bassists drawn " + bassists + "; " + F(stage.Cost) + " ms a frame");
             }
             // R845: the waltz's show - the gowns and the partners found, every collider left as it was built.
             var waltzShow = content.GetComponent<BanquetWaltzShow>();
@@ -1002,6 +1729,17 @@ namespace ChessFight.PawnRush.Editor
                 Check("P16 the fountain's show: chocolate sheets over every tier and round the crown, drops down them, rings across the pools, the chocolate sliding",
                       fountainCheck.Sheets == B.TierR.Length + 1 && fountainCheck.RipplesHidden == 3 * B.Ripples && fountainCheck.Drops == 21 && fountainCheck.Rings == 12 && fountainCheck.Surfaces > 0,
                       "chocolate sheets " + fountainCheck.Sheets + " (the builder's ripple rings drawn as their swells: " + fountainCheck.RipplesHidden + " hidden), drops " + fountainCheck.Drops + ", rings " + fountainCheck.Rings + ", chocolate surfaces " + fountainCheck.Surfaces);
+            // R1027: the timpanist's show - both arms found, each mallet up and down over the period (watched from the pictures).
+            var timpaniShow = content.GetComponentInChildren<BanquetTimpaniShow>();
+            if (timpaniShow == null) Check("P17 the timpanist plays: both mallets rise over the period and come down on the stroke", false, "no BanquetTimpaniShow");
+            else
+            {
+                Vector2 R(string key) => ranges.TryGetValue(key, out var r) ? r : new Vector2(float.NaN, float.NaN);
+                Vector2 mn = R("mallet N"), ms = R("mallet S");
+                Check("P17 the timpanist plays: both mallets rise over the period and come down on the stroke",
+                      timpaniShow.Drums == 2 && mn.x < .15f && mn.y > .9f && ms.x < .15f && ms.y > .9f,
+                      "drums " + timpaniShow.Drums + ", the north mallet raised " + F(mn.x) + " .. " + F(mn.y) + ", the south " + F(ms.x) + " .. " + F(ms.y));
+            }
             ShowsChecks();
             var liftCheck = content.GetComponent<BanquetLiftShow>();
             if (liftCheck == null) Log("NOT RUN: P15 the cloche lifts' show (no BanquetLiftShow: the dressing is off)");
@@ -1112,7 +1850,7 @@ namespace ChessFight.PawnRush.Editor
             Shot("hall_04_long_table", new Vector3(24f, 9.5f, 13f), new Vector3(19f, 5f, 40f), 60f, false);
             Shot("hall_05_cloches_dais", new Vector3(30f, 14f, 44f), new Vector3(17f, 8f, 56f), 55f);
             Shot("hall_06_waltz_from_dais", new Vector3(-4f, 14f, 60f), new Vector3(-6f, 3f, 36f), 66f, false);
-            Shot("hall_07_stage_curtain", new Vector3(-6f, 14f, 30f), new Vector3(-24f, 10f, 30f), 66f, false);
+            Shot("hall_07_stage_timpani", new Vector3(-6f, 17f, 30f), new Vector3(-24f, 10f, 36f), 66f, false);
             Shot("hall_08_buffet_fountain", new Vector3(-12f, 16f, 22f), new Vector3(-27f, 11f, 8f), 60f, false);
             Shot("hall_09_chandeliers", new Vector3(18f, 26f, 2f), new Vector3(0f, 19f, 36f), 62f, false);
             Shot("hall_10_balcony", new Vector3(14f, 22f, 50f), new Vector3(0f, 16f, B.BalconyZ0 + 3f), 55f, false);
@@ -1122,6 +1860,10 @@ namespace ChessFight.PawnRush.Editor
             Shot("hall_14_chandelier_close", new Vector3(-8.5f, 21f, 13.5f), new Vector3(-2.6f, 19.8f, B.ScreenZ + B.RopeAlong[1]), 42f, false);
             Shot("hall_15_great_chandelier", new Vector3(10f, 22f, 28f), new Vector3(0f, 18.5f, B.GreatZ), 52f, false);
             Shot("hall_16_cloche_lifts", new Vector3(20f, 9f, 41.5f), new Vector3(20f, 10.5f, B.ClocheZ), 66f, false);
+            // R1027: the dais's screened ends and the china cabinet (the user's screenshots 1 and 2), a queen at the gallery
+            Shot("hall_17_dais_west_screen", new Vector3(-10f, 13.5f, 50f), new Vector3(-14f, 11.5f, 56.5f), 60f, false);
+            Shot("hall_18_china_cabinet", new Vector3(18.5f, 12.6f, 59f), new Vector3(25.2f, 11.4f, 58.9f), 58f, false);
+            Shot("hall_19_boarding_queen", new Vector3(-4.25f, 12.6f, 61f), new Vector3(-4.25f, 10.6f, 53.4f), 62f, false);
         }
 
         static void Capture(string name, Vector3 eye, Vector3 target, Vector3 up, float fieldOfView, bool flat, int width, int height, bool hideShell)

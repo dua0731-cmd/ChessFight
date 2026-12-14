@@ -9,29 +9,6 @@ using UnityEngine.Rendering.Universal;
 namespace ChessFight.Game
 {
     /// <summary>
-    /// JY-gfx (2026-11-24): light shafts, ported from the render lab (JY-look fcb0d582; JY: "저때까지의 작업이랑 그래픽
-    /// 개선한 방법들은 마음에 들었어. 다른 맵들도 저런식으로 해도 될꺼같아"). Sunlight scattered by the air, so the sun's
-    /// beams through windows, arches and lattices show as shafts and every place gets depth. URP 17 has no volumetric
-    /// light; this is ours. A volume sets how much (0 = none); GameGrade's volume carries the round's.
-    /// </summary>
-    [Serializable, VolumeComponentMenu("ChessFight/Gfx Light Shafts")]
-    public sealed class GfxLightShafts : VolumeComponent
-    {
-        [Tooltip("How bright the scattered sunlight is (0 = off).")]
-        public ClampedFloatParameter intensity = new ClampedFloatParameter(0f, 0f, 6f);
-        [Tooltip("How thick the air is: more density, stronger and shorter shafts.")]
-        public ClampedFloatParameter density = new ClampedFloatParameter(.03f, 0f, .4f);
-        [Tooltip("How much the light scatters forward, toward a camera looking at the sun (0 = evenly).")]
-        public ClampedFloatParameter anisotropy = new ClampedFloatParameter(.55f, 0f, .95f);
-        [Tooltip("The shafts' colour over the sun's.")]
-        public ColorParameter tint = new ColorParameter(Color.white);
-        [Tooltip("How far from the camera the air is marched (m).")]
-        public ClampedFloatParameter maxDistance = new ClampedFloatParameter(80f, 5f, 300f);
-
-        public bool IsActive() => intensity.value > 0f;
-    }
-
-    /// <summary>
     /// The light shafts' pass (Render Graph). At half resolution it walks each pixel's view ray through the air (32
     /// steps from a per-pixel noise offset), adds the sunlight that reaches each step (the main light's shadow map) with
     /// a forward-scattering phase, blurs the result in two passes and adds it onto the camera's colour before post
@@ -135,6 +112,10 @@ namespace ChessFight.Game
     /// </summary>
     public static class GameShafts
     {
+        /// <summary>Off since JY's rollback (2026-12-02): the shafts made every place grand instead of light and funny, and
+        /// cost 7.7 ms of 105 on a weak chip. Step 2 takes the pass, its shader and GfxLightShafts out (with its entry in
+        /// Settings/DefaultVolumeProfile.asset, or a build starts with a missing script).</summary>
+        public static bool On = false;
         public static Camera CaptureCamera;
         static GfxLightShaftsPass pass;
 
@@ -156,7 +137,7 @@ namespace ChessFight.Game
 
         static void Enqueue(ScriptableRenderContext context, Camera camera)
         {
-            if (!GameGfx.Upgrade || !GameGfx.InScope() || camera.cameraType != CameraType.Game) return;
+            if (!On || !GameGfx.Upgrade || !GameGfx.InScope() || camera.cameraType != CameraType.Game) return;
             if (camera.targetTexture != null && camera != CaptureCamera) return;
             var data = camera.GetUniversalAdditionalCameraData();
             if (data == null || data.renderType != CameraRenderType.Base || data.scriptableRenderer == null) return;

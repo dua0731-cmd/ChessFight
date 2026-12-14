@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_REL = "Assets/Resources/PawnRushCorridors"
 LIT = "933532a4fcc9baf4fa0491de14d08ed7"  # URP Lit
-FBX_META = os.path.join(ROOT, "Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx.meta")
+FBX_META = os.path.join(ROOT, "ArtSource/Common/ModelImportTemplate.fbx.meta")
 TEX_META = os.path.join(ROOT, "Assets/Art/PawnRushMap/Endgame/Textures/T_EG_BannerNavy_BaseColor.png.meta")
 MAT_FOLDERS = ["Assets/Resources/PawnRushCorridors/Materials", "Assets/Resources/PawnRushMiniGames/Materials",
                "Assets/Resources/PawnRushGardenConcept/Materials", "Assets/Resources/PawnRushCarriageYard/Materials",

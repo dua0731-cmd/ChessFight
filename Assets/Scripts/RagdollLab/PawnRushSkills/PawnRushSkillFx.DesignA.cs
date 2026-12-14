@@ -29,7 +29,11 @@ namespace ChessFight.RagdollLab
         const float Square = 1.5f;
 
         // The person at this PC: P1 offline, this PC's own pawn online (R111).
-        RagdollPawn Viewer => game != null ? game.LocalPawn : ViewerOverride != null ? ViewerOverride() : null;
+        RagdollPawn Viewer => FilmViewer != null ? FilmViewer() : game != null ? game.LocalPawn : ViewerOverride != null ? ViewerOverride() : null;
+
+        /// <summary>R996: whose screen the skill films (PawnRushFxSheet) draw for - a staged enemy, or nobody (a
+        /// spectator); null = this PC's own pawn as in play.</summary>
+        public static System.Func<RagdollPawn> FilmViewer;
         Vector3 EyePoint => ViewCamera != null ? ViewCamera.transform.position : Vector3.up * 5f;
 
         void BuildDesignA()
@@ -137,7 +141,7 @@ namespace ChessFight.RagdollLab
         /// the way it is pushed, a hit stop of so many frames and a shake (the hitter's and the hit one's view).</summary>
         void InkHit(RagdollPawn target, Vector3 at, Vector3 push, Kit.Palette p, int stopFrames, float shakeMetres, int shakeFrames, int drops = 3)
         {
-            kit.FlashBody(target, p.main);
+            kit.FlashBody(target, FlashOf(p));
             if (drops > 0) kit.Drops(at, push, p, drops);
             HitStop(stopFrames * Frame);
             Shake(shakeMetres, shakeFrames * Frame);
@@ -1076,13 +1080,20 @@ namespace ChessFight.RagdollLab
                 if (board)
                 {
                     // The board look: an orange pad on its block with an arrow forward (the opening's two squares).
-                    t.fill = Kit.A(BOrange.main, 0.96f);
-                    t.bevel = Kit.A(BOrange.deep, 0.85f);
-                    t.core = Color.clear;
-                    t.ink = Kit.A(BNavy, 1f);
-                    t.inkWidth = 0.04f;
+                    // R996 (design §4-1): in the pawn's team's dress (ivory with a silver line, ebony with a gold one),
+                    // its arrow in the team's ink; the red rim and stripes over it on the other side's screens.
+                    var dress = Dress(pawn);
+                    if (dress != null) kit.TeamPad(t, dress.Value, 0.96f);
+                    else
+                    {
+                        t.fill = Kit.A(BOrange.main, 0.96f);
+                        t.bevel = Kit.A(BOrange.deep, 0.85f);
+                        t.core = Color.clear;
+                        t.ink = Kit.A(BNavy, 1f);
+                        t.inkWidth = 0.04f;
+                    }
                     kit.BoardSide(t, pawn);
-                    t.chevron = Kit.A(BNavy, 0.8f);
+                    t.chevron = Kit.A(dress != null ? dress.Value.ink : BNavy, 0.8f);
                     t.chevronPhase = 0f;
                     t.chevronStep = 100f;
                     t.chevronSize = 0.55f;
@@ -1154,11 +1165,18 @@ namespace ChessFight.RagdollLab
             // The top catches the light: a light tint of the side's colour (its sides the colour itself).
             var colors = new Kit.Palette { main = p.main, light = Color.Lerp(p.main, Color.white, 0.45f), deep = p.deep, ink = p.ink };
             if (board) colors = BOrange;
+            // R996 (design §4-1): a help is never a warning - the team's paint on every screen, its sides the paint's deep.
+            var dress = Dress(e.by);
+            if (dress != null)
+            {
+                colors = dress.Value.paint;
+                p = dress.Value.paint;
+            }
             var tile = new Kit.Prop(kit, kit.RoundBox(new Vector3(Square, 0.12f, Square), 0.04f), colors, "Help tile") { inkWidth = 0.02f };
             if (board)
             {
                 tile.twoTone = true;
-                tile.sideColor = kit.SideOf(e.by) == Kit.Side.Enemy ? kit.enemy.deep : BNavy;
+                tile.sideColor = dress != null ? dress.Value.paint.deep : kit.SideOf(e.by) == Kit.Side.Enemy ? kit.enemy.deep : BNavy;
                 tile.Apply();
             }
             var f = kit.Run(0.55f, (fx, d) =>

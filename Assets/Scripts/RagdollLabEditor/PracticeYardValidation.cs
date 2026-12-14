@@ -47,6 +47,8 @@ namespace ChessFight.RagdollLab.Editor
         static bool shotCrouch, shotLeap, shotLanding, shotSettle;
         static float lowest = float.MaxValue, highest = float.MinValue, clearanceWorst = float.MaxValue, rimWorst;
         static bool watchFlight;
+        // R969: the flying lesson is shown on a PC's first ride only; this PC's own flag is put back at the end.
+        static bool coachFlagHad, coachFlagWas, coachFlagSet;
 
         sealed class Step
         {
@@ -80,9 +82,14 @@ namespace ChessFight.RagdollLab.Editor
             if (!ok) failures.Add(name);
         }
 
+        // R983 (the 12-01 build test: 4.3 million "Setting linear / angular velocity of a kinematic body is not supported"
+        // lines on a PC that only drew the yard while another player rode an eagle): Unity's warning, counted in Play.
+        static int kinematicWarnings;
+
         static void OnLog(string condition, string stack, LogType type)
         {
             if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+            if (condition != null && condition.StartsWith("Setting ") && condition.Contains("velocity of a kinematic body")) kinematicWarnings++;
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) errors.Add(condition + "\n" + stack);
         }
 
@@ -165,6 +172,7 @@ namespace ChessFight.RagdollLab.Editor
             if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
             {
                 failures.Clear(); errors.Clear(); steps.Clear();
+                kinematicWarnings = 0;
                 stopping = false;
                 beganAt = EditorApplication.timeSinceStartup;
                 waitUntil = beganAt + 3f;   // the pawn stands up, the eagles stand on their perches
@@ -450,6 +458,11 @@ namespace ChessFight.RagdollLab.Editor
                 if (e0 != null)
                 {
                     YardEagle.AutoBoardForTest = true;   // R882: the ring's use key, which nobody presses here
+                    // R969: as a PC that has never flown (its own flag is put back in Finish).
+                    coachFlagHad = GameSettings.Has(YardFlightCoach.DoneKey);
+                    coachFlagWas = GameSettings.Bool(YardFlightCoach.DoneKey, false);
+                    coachFlagSet = true;
+                    GameSettings.SetBool(YardFlightCoach.DoneKey, false);
                     Put(e0.RingCentre, e0.Perch.yaw + 180f);
                 }
             });
@@ -544,6 +557,17 @@ namespace ChessFight.RagdollLab.Editor
                 var e = Eagle(0);
                 Check("F17 the moat's inner wall is not flown through (R873)", e.Position.y < L.RimTopY && e.Position.z < -LabLayout.MainHalfSize - 0.3f,
                       "at " + V(e.Position) + " (the main floor's south side at z " + F(-LabLayout.MainHalfSize) + ")");
+                // R969: down in the moat east of the balance beam, flying west under it.
+                e.PlaceForTest(new Vector3(8f, -4f, -23f), 270f);
+                Look(270f, L.LevelPitch);
+                e.DriveForTest(new Vector2(0f, 1f));
+            });
+            Add("under the balance beam", 3.5f, () =>
+            {
+                var e = Eagle(0);
+                // Before R969 it stopped east of the beam at about x 1.7 (half the beam, the body, MoatWallReach).
+                Check("F18 the balance beam over the moat is flown under, no unseen wall there (R969)", e.Position.x < -LabLayout.BeamWidth * 0.5f - L.BodyRadius - 0.5f && e.Position.y < L.RimTopY,
+                      "at " + V(e.Position) + " (the beam at x 0, z " + F(LabLayout.BeamEndZ) + " .. " + F(LabLayout.BeamStartZ) + ")");
                 // R874: the motions one by one, a picture of each (the eagle over the yard, flown by the check's keys).
                 e.PlaceForTest(new Vector3(-10f, 10f, -2f), 90f);
                 Look(90f, L.LevelPitch);
@@ -809,6 +833,8 @@ namespace ChessFight.RagdollLab.Editor
                 Picture("04_platform_perch", p.Home + new Vector3(7f, 3f, -6f), p.Home, 55f);
             }, () => Eagle(1).Now == YardEagle.Mode.Perched, 30f);
             AddStepSixSteps();
+            // R967: the emote keys offline (PracticeYardValidation.Emote.cs; its online part is in AddNetSteps).
+            AddEmoteSteps();
             // R895: the online yard (PracticeYardValidation.Net.cs); its last step gives the shared settings back.
             AddNetSteps();
             Add("gave back", 0.3f, () =>
@@ -857,13 +883,14 @@ namespace ChessFight.RagdollLab.Editor
         // device - a comparison of the same Editor with 4 and with 12 pawns, not a player build's number.
         static RenderTexture screenShot;
 
-        static void TabPicture(string file, string mode, string key)
+        // R1007: the lobby's matching card at the top - `key` names the picture's case, `found` the gold tick.
+        static void TabPicture(string file, string mode, string key, string line = "상대를 찾는 중", bool found = false)
         {
             Add("screen: the matching tab, " + key, 0.1f, () =>
             {
                 var hud = PracticeYardHud.Current;
                 if (hud == null || Array.IndexOf(Environment.GetCommandLineArgs(), "-yardNoCapture") >= 0) return;
-                hud.ShowMatch(true, mode, "상대를 찾는 중", "01:23", true, key);
+                hud.ShowMatch(true, mode, line, "01:23", found);
                 screenShot = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
                 hud.DrawToForTest(screenShot);
             });
@@ -884,7 +911,7 @@ namespace ChessFight.RagdollLab.Editor
                 File.WriteAllBytes(Path.Combine(Folder, file + ".png"), tex.EncodeToPNG());
                 Object.DestroyImmediate(tex);
                 hud.DrawToForTest(null);
-                hud.ShowMatch(false, "", "", "", false);
+                hud.ShowMatch(false, "", "", "");
                 screenShot.Release();
                 Object.DestroyImmediate(screenShot);
                 screenShot = null;
@@ -905,6 +932,8 @@ namespace ChessFight.RagdollLab.Editor
             // R909: one per mode (its colours and badge).
             TabPicture("60_matching_tab", "폰 러쉬", "kingrush");
             TabPicture("61_matching_tab_sword", "소드 파이트", "swordfight");
+            TabPicture("62_matching_tab_found", "폰 러쉬", "found", "상대를 찾았습니다", true);
+            TabPicture("63_matching_tab_follow", "소드 파이트", "following", "파티장을 따라가는 중");
             Add("bots: two players in the yard", 0.4f, () =>
             {
                 // Off the wall perch's ring first (F15 let it off there): standing in a ring the check's AutoBoardForTest
@@ -1087,6 +1116,16 @@ namespace ChessFight.RagdollLab.Editor
         {
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P9 errors logged in Play", errors.Count == 0, errors.Count.ToString());
+            // N10 - N11 draw a rider on its eagle on a PC that does not simulate the yard (its pawns are kinematic puppets).
+            Check("P10 no velocity given to a kinematic body in Play (R983: the drawn rider)", kinematicWarnings == 0, kinematicWarnings + " warnings");
+            if (coachFlagSet)
+            {
+                // R969: after the rides, the lesson is not shown again on this PC (the next ride starts without it).
+                Check("C2 the flying lesson is shown on the first ride only: remembered once it was flown", !YardFlightCoach.AlwaysShow
+                      && GameSettings.Bool(YardFlightCoach.DoneKey, false), "always " + YardFlightCoach.AlwaysShow + ", done " + GameSettings.Bool(YardFlightCoach.DoneKey, false));
+                if (coachFlagHad) GameSettings.SetBool(YardFlightCoach.DoneKey, coachFlagWas);
+                coachFlagSet = false;
+            }
             int bad = failures.Count + SessionState.GetInt(EditBadKey, 0);
             Log("");
             Log("Practice yard result: " + (bad == 0 ? "PASS" : "FAIL (" + bad + ")"));

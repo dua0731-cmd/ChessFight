@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Network;
 using UnityEngine;
 
@@ -410,7 +411,8 @@ namespace ChessFight.RagdollLab
         {
             bool going = callState == RagdollPawn.KingSlotState.Going || callState == RagdollPawn.KingSlotState.Arrived;
             bool off = callState == RagdollPawn.KingSlotState.Missed || callState == RagdollPawn.KingSlotState.Cancelled;
-            float w = 440f * s, x = Screen.width - 40f * s - w, y = 36f * s;
+            // R1100: under the performance line top right while it is up (PerfLine, only for who switched it on).
+            float w = 440f * s, x = Screen.width - 40f * s - w, y = 36f * s + PerfLine.Drop;
             // Its two buttons on top: the right one is this player's F; it goes down once answered.
             float bw = 60f * s, inner = 70f * s, row = 26f * s;
             float leftH = (going ? 22f : 14f) * s, rightH = (going ? 10f : 26f) * s;

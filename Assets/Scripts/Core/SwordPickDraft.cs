@@ -177,5 +177,33 @@ namespace ChessFight.Network
                 default: return "(폰은 스킬 없음)";
             }
         }
+
+        // R997 (12-03, the user: the codex should let players know the skills): one plain line each for the lobby's 기물 도감.
+        // Says what the skill does to the enemy and the board, as the code does it (the edge skills only at the edge).
+        public static string SkillLine(PieceKind kind)
+        {
+            switch (kind)
+            {
+                case PieceKind.King: return "적의 칼 한 번을 막아 내고, 주위의 적을 밀쳐 낸다";
+                case PieceKind.Queen: return "겨눈 방향으로 길게 찔러 한 줄의 적을 밀친다. 멀수록 약하다";
+                case PieceKind.Rook: return "앞으로 충격파를 쏘아 벽이나 기물에 막힐 때까지 한 줄을 민다";
+                case PieceKind.Bishop: return "두 손을 대각선으로 뻗어 한 점의 적을 붙잡고, 발을 묶어 느리게 한다";
+                case PieceKind.Knight: return "고른 자리로 뛰어내려 그 앞 두 칸의 적을 맞혀 넘어뜨린다";
+                default: return "폰은 스킬이 없다";
+            }
+        }
+
+        public static string EdgeLine(PieceKind kind)
+        {
+            switch (kind)
+            {
+                case PieceKind.King: return "떨어질 때 칼을 벽에 박고 매달렸다가 다시 올라와 주위를 민다";
+                case PieceKind.Queen: return "가장자리 가까이의 적에게 날아가 베어 밖으로 쳐낸다";
+                case PieceKind.Rook: return "가장자리에서 그 쪽 바닥을 부숴 떨어뜨린다. 그 위의 자신도 떨어진다";
+                case PieceKind.Bishop: return "가장자리에서 E를 누르면 대각선 두 칸이 보이고, 떼면 그 칸까지 미끄러진다";
+                case PieceKind.Knight: return "벼랑 끝에 몰리면 뛰어넘어 적 뒤에 내려서서 벼랑 쪽으로 차 낸다";
+                default: return "폰은 스킬이 없다";
+            }
+        }
     }
 }

@@ -38,6 +38,8 @@ namespace ChessFight.PawnRush
         const float GiveUp = 1.2f;          // past the rule's delay: the notice ends without a seen return
         const float BackSeconds = 1.3f;     // how long the return's line stays
         static readonly Color Ivory = new Color(.96f, .92f, .82f), Brass = new Color(.85f, .7f, .35f), Ebony = new Color(.05f, .04f, .06f);
+        static readonly Color Blamed = new Color(1f, .64f, .46f);   // the tease loop's line: who made this pawn fall
+        GUIStyle blamer;
 
         readonly Dictionary<ICharacterDriver, Drop> drops = new Dictionary<ICharacterDriver, Drop>();
         readonly List<ICharacterDriver> done = new List<ICharacterDriver>();
@@ -62,6 +64,7 @@ namespace ChessFight.PawnRush
             FallDistanceRespawn.Fell -= OnFell;
             TeamZone.Intruded -= OnIntruded;
             drops.Clear();
+            MineShowing = false;
         }
 
         void OnDestroy()
@@ -88,8 +91,14 @@ namespace ChessFight.PawnRush
                 ArenaFx.Sfx("sfx_fall", at, twoD: true, volume: .8f, fallbackPath: "PawnRushSkillSfx/SkillFail");
         }
 
+        /// <summary>This PC's own pawn's fall notice is up (the tease loop's HUD, PawnRushTeaseHud, then puts the blamer's
+        /// tease in its middle).</summary>
+        public static bool MineShowing { get; private set; }
+
         void Update()
         {
+            var me = MiniGameBase.LocalDriver;
+            MineShowing = me != null && drops.ContainsKey(me);
             if (drops.Count == 0) return;
             done.Clear();
             foreach (var pair in drops)
@@ -140,6 +149,9 @@ namespace ChessFight.PawnRush
                 GUI.DrawTexture(full, Texture2D.whiteTexture);
                 float y = Screen.height * .3f;
                 Shadowed(new Rect(0, y, Screen.width, 60 * unit), FallLine(mine.Cause), title, Ivory, k);
+                // 12-05, the tease loop (PawnRushTease): the enemy the host blamed for this fall, over the title.
+                string blame = BlameLine(me, mine);
+                if (blame != null) Shadowed(new Rect(0, y - 42 * unit, Screen.width, 40 * unit), blame, blamer, Blamed, k);
                 Shadowed(new Rect(0, y + 58 * unit, Screen.width, 30 * unit), Loc.T("체크포인트로 돌아갑니다"), line, Brass, k);
                 if (mine.Delay > .3f)
                 {
@@ -164,6 +176,38 @@ namespace ChessFight.PawnRush
                     Loc.T(backCause == Cause.Zone ? "상대 진영입니다 · 체크포인트에서 다시 출발!" : "체크포인트에서 다시 출발!"), line, Ivory, fade);
             }
             GUI.color = old;
+        }
+
+        // 12-05, the tease loop (놀림 고리 1, PawnRushTease; spec 폰러쉬-스킬-재미_12-05/04_구현/요청_놀림고리.md 1절): "룩 철수에게
+        // 떨어졌어요!" when the host blamed an enemy for this fall (heard from a second before it began), else null. The words
+        // follow this notice's own cause (the garden's water is told apart here, not by the host).
+        static string BlameLine(ICharacterDriver me, Drop drop)
+        {
+            if (!(me is Component c) || c == null) return null;
+            if (!PawnRushTease.FallBlame(c.gameObject, drop.At - 1f, out var b)) return null;
+            string who = Loc.T(ChessPieces.Name(b.ByPiece)) + " " + b.ByName;
+            // 12-05 merge (종합안 2절): a fall a skill made names the skill too - "룩 철수의 핀!에 떨어졌어요!". The name comes
+            // with the blame (PawnRushTease.BlameNote.SkillName, filled where the skill book is seen); skill names are not
+            // translated anywhere in the game, so it goes in as the book has it.
+            // (12-05 review: the name's own "!" and "~" off and the name in quotes - "룩 철수의 '무엄하다'에 떨어졌어요!", not
+            // "무엄하다!에".)
+            string skill = b.SkillName != null ? b.SkillName.TrimEnd('!', '~', ' ', '?') : "";
+            if (b.How == PawnRushTease.BlameHow.Skill && b.Skill != 0 && skill.Length > 0)
+            {
+                skill = "'" + skill + "'";
+                switch (drop.Cause)
+                {
+                    case Cause.Water: return "<b>" + Loc.F("{0}의 {1}에 밀려 물에 빠졌어요!", who, skill) + "</b>";
+                    case Cause.Zone: return "<b>" + Loc.F("{0}의 {1}에 밀려났어요!", who, skill) + "</b>";
+                    default: return "<b>" + Loc.F("{0}의 {1}에 떨어졌어요!", who, skill) + "</b>";
+                }
+            }
+            switch (drop.Cause)
+            {
+                case Cause.Water: return "<b>" + Loc.F("{0}에게 밀려 물에 빠졌어요!", who) + "</b>";
+                case Cause.Zone: return "<b>" + Loc.F("{0}에게 밀려났어요!", who) + "</b>";
+                default: return "<b>" + Loc.F("{0}에게 떨어졌어요!", who) + "</b>";
+            }
         }
 
         static string FallLine(Cause cause)
@@ -193,6 +237,7 @@ namespace ChessFight.PawnRush
             title = new GUIStyle(GUI.skin.label) { font = font, fontSize = Mathf.RoundToInt(46 * unit), alignment = TextAnchor.MiddleCenter, richText = true };
             line = new GUIStyle(title) { fontSize = Mathf.RoundToInt(22 * unit) };
             title.normal.textColor = line.normal.textColor = Color.white;
+            blamer = new GUIStyle(title) { fontSize = Mathf.RoundToInt(30 * unit) };   // (the tease loop's line)
         }
 
         // Clear in the middle, full at the corners: stretched over the screen and tinted.

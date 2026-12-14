@@ -31,6 +31,10 @@ namespace ChessFight.Game
         static ulong armed;
         static string armedMode = "";
         static bool armedRanked;
+        // R1052: the armed match is in a room a player made (no "나감" is held or left: only its end is written), and
+        // which match of the room it is (the room opens again with the same id after each, R1048).
+        static bool armedCustom;
+        static int armedRound;
         static bool written;
         static PieceKind notedPiece;
         static int notedOurs, notedTheirs;
@@ -52,6 +56,8 @@ namespace ChessFight.Game
             armed = 0;
             armedMode = "";
             armedRanked = false;
+            armedCustom = false;
+            armedRound = 0;
             written = false;
             log = null;
             holdAt = 0f;
@@ -104,29 +110,37 @@ namespace ChessFight.Game
         // 순위 boards (settled at its start, the same for a player who comes back). Called every frame by the links;
         // only a new match, or the same one again after its "나감" (the player came back), arms it anew. R745: arming
         // writes the match's "나감" at once (Hold), and the calls after it keep that up to date.
-        public static void Arm(ulong match, string mode, bool ranked = false)
+        // R1052: `custom` - a room a player made (SteamSession.PrivateRoom): nothing is held, only the end is written, apart
+        // from random matchmaking's; `round` - which match of its room (SteamSession.RoomRound), so the room's next match
+        // (R1048, the same id) is a match of its own.
+        public static void Arm(ulong match, string mode, bool ranked = false, bool custom = false, int round = 0)
         {
             if (match == 0 || string.IsNullOrEmpty(mode)) return;
-            if (armed == match && armedMode == mode && !written)
+            bool same = armed == match && armedMode == mode && armedRound == round;
+            if (same && !written)
             {
-                if (Time.realtimeSinceStartup >= holdAt) Hold();
+                if (!armedCustom && Time.realtimeSinceStartup >= holdAt) Hold();
                 return;
             }
-            if (armed == match && armedMode == mode && written && !LeftLast(match, mode)) return;
+            // Armed again only after a "나감" (the player came back): not once the match's end is written. R1052: a room a
+            // player made's match left has nothing written, so a player back in it is armed again too.
+            if (same && written && HasEnd(match, mode, round)) return;
             armed = match;
             armedMode = mode;
-            armedRanked = ranked;
+            armedRanked = ranked && !custom;
+            armedCustom = custom;
+            armedRound = round;
             written = false;
             notedPiece = PieceKind.Pawn;
             notedOurs = notedTheirs = 0;
             log = new MatchDetail();
-            Hold();
+            if (!custom) Hold();
         }
 
-        static bool LeftLast(ulong match, string mode)
+        static bool HasEnd(ulong match, string mode, int round)
         {
             foreach (var r in Book.Recent)
-                if (r.Match == match && r.Mode == mode) return r.Result == RecordResult.Left;
+                if (r.Match == match && r.Mode == mode && r.Round == round) return r.Result != RecordResult.Left;
             return false;
         }
 
@@ -152,6 +166,8 @@ namespace ChessFight.Game
             var left = RecordBuild.Left(armedMode, notedPiece, notedOurs, notedTheirs, log);
             left.Match = armed;
             left.Ranked = armedRanked;
+            left.Custom = armedCustom;   // R1052 (the book refuses a "나감" of these)
+            left.Round = armedRound;
             left.When = Now;
             return left;
         }
@@ -175,13 +191,14 @@ namespace ChessFight.Game
             written = true;
             record.Match = armed;
             record.Ranked = armedRanked;
+            record.Custom = armedCustom;   // R1052
+            record.Round = armedRound;
             record.When = Now;
             try
             {
                 if (!Book.Add(record)) return;
                 Save();
-                Debug.Log($"[ChessFight] 전적 기록: {RecordText.ModeName(record.Mode)} {RecordText.Badge(record.Result)} · {RecordText.Headline(record)}" +
-                          (record.Ranked ? " · 순위 판" : ""));
+                Debug.Log(LogLine(record));
                 Changed?.Invoke();
             }
             catch (Exception e) { Debug.LogException(e); }
@@ -189,10 +206,25 @@ namespace ChessFight.Game
 
         // The armed match is going away before its end: this player left it ("나감", a loss). The held "나감" stays,
         // with the piece and the sides as they were last.
+        // Player.log's line for a record. R983 (the 12-01 build test: "전적 기록: 폰 러쉬 탈주 ·  · 순위 판"): a match left
+        // has no headline (RecordText.Headline), so no empty part between two dots.
+        static string LogLine(MatchRecord r)
+        {
+            string head = RecordText.Headline(r);
+            return $"[ChessFight] 전적 기록: {RecordText.ModeName(r.Mode)} {RecordText.Badge(r.Result)}" +
+                   (string.IsNullOrEmpty(head) ? "" : " · " + head) + (r.Ranked ? " · 순위 판" : "") + (r.Custom ? " · 방 생성 판" : "");
+        }
+
         public static void Abandon()
         {
             if (!Armed) return;
             written = true;
+            // R1052: a room a player made's match left before its end leaves nothing (no "탈주").
+            if (armedCustom)
+            {
+                Debug.Log($"[ChessFight] 전적: 방 생성 판 {RecordText.ModeName(armedMode)}을(를) 끝나기 전에 나감 - 기록하지 않음");
+                return;
+            }
             try
             {
                 var left = LeftNow();
@@ -200,8 +232,7 @@ namespace ChessFight.Game
                 if (Book.Hold(left))
                 {
                     Save();
-                    Debug.Log($"[ChessFight] 전적 기록: {RecordText.ModeName(left.Mode)} {RecordText.Badge(left.Result)} · {RecordText.Headline(left)}" +
-                              (left.Ranked ? " · 순위 판" : ""));
+                    Debug.Log(LogLine(left));
                 }
                 // The held "나감" is this player's result from here on: the Steam side may send it.
                 Changed?.Invoke();

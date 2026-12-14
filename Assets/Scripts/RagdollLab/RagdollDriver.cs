@@ -21,9 +21,9 @@ namespace ChessFight.RagdollLab
         public void SetCommand(in CharacterCommand command) => Pawn.SetInput(new PawnInput
         {
             move = command.Move, jump = command.Jump, shove = command.Shove, grab = command.Grab,
-            sprint = command.Sprint, ability = command.Ability, ability2 = command.Ability2,
+            sprint = command.Sprint, ability = command.Ability, ability2 = command.Ability2, ability3 = command.Ability3,
             interact = command.Interact, aim = command.Aim, shoveHeld = command.ShoveHeld,
-            skill = command.Skill,
+            skill = command.Skill, emote = command.Emote,
         });
 
         public Transform FollowTarget => Pawn.Hips.transform;
@@ -47,6 +47,14 @@ namespace ChessFight.RagdollLab
         public float GripEscape01 => Pawn.EscapeProgress;
         public bool HeldAt(out Vector3 grip) => Pawn.HeldGrip(out grip);
         public bool HoldingPiece(out Vector3 grip) => Pawn.HoldingPawn(out grip);
+
+        // R1010: where the grab cue floats - over the piece's drawn top, where its name tag sits (MatchNameplate).
+        public bool OverHead(out Vector3 point)
+        {
+            var head = Pawn.bodies[(int)BodyId.Head];
+            point = head != null ? head.position + Vector3.up * Pawn.NameplateRise : default;
+            return head != null;
+        }
 
         // `position` is the ground point; the hips go standHeight above it, as LabGame.Respawn does.
         // RagdollPawn.Teleport lets go of everything first (wall, hands, anyone holding it).
@@ -91,8 +99,23 @@ namespace ChessFight.RagdollLab
         public void AddVelocity(Vector3 change) => Pawn.AddVelocity(change);
         public void HoldStill(float seconds) => Pawn.HoldStill(seconds);
 
-        void OnEnable() => RagdollPawn.SkillFx += OnSkillFx;
-        void OnDisable() => RagdollPawn.SkillFx -= OnSkillFx;
+        void OnEnable()
+        {
+            RagdollPawn.SkillFx += OnSkillFx;
+            PlaytestSpawner.Respawned += OnRespawned;
+        }
+
+        void OnDisable()
+        {
+            RagdollPawn.SkillFx -= OnSkillFx;
+            PlaytestSpawner.Respawned -= OnRespawned;
+        }
+
+        // R1034: an offline playtest's respawn guards it from the Pawn Rush skills (RagdollPawn.RespawnGuard.cs).
+        void OnRespawned(ICharacterDriver who)
+        {
+            if (ReferenceEquals(who, this) && Pawn != null) Pawn.RespawnGuard();
+        }
 
         void OnSkillFx(SkillFxEvent e)
         {

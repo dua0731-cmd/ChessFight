@@ -10,7 +10,7 @@
 
 구조와 새 장애물을 입힌 컨셉 그림(R718, Blender 렌더 — 그림일 뿐 Unity에는 없다):
 
-![왕실 천문대 v0.3 컨셉 그림](ConceptArt/R718_RoyalObservatoryV3/observatory_v3_concept.png)
+![왕실 천문대 v0.3 컨셉 그림](ConceptArt/R718_RoyalObservatoryV3/observatory_v3_concept.jpg)
 
 ## 무엇이 바뀌나
 
@@ -185,7 +185,7 @@
 
 규칙은 [새 장애물 기획의 R723 절](PAWN_RUSH_ROYAL_OBSERVATORY_OBSTACLES_v0.1.md). 지은 그대로의 컨셉 그림(Blender):
 
-![왕실 천문대 — R723 배치](ConceptArt/R723_RoyalObservatoryV4/observatory_v4_concept.png)
+![왕실 천문대 — R723 배치](ConceptArt/R723_RoyalObservatoryV4/observatory_v4_concept.jpg)
 
 | 무엇 | R722 | R723 | 왜 |
 | --- | --- | --- | --- |
@@ -201,7 +201,7 @@
 
 지은 그대로의 컨셉 그림(Blender):
 
-![왕실 천문대 — R724 배치](ConceptArt/R724_RoyalObservatoryV4/observatory_v4_concept.png)
+![왕실 천문대 — R724 배치](ConceptArt/R724_RoyalObservatoryV4/observatory_v4_concept.jpg)
 
 ### R725에 더 바뀐 것 — 별자리 선은 아래로 처진 곡선(∪)
 

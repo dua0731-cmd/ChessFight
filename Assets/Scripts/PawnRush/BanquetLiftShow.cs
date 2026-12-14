@@ -174,7 +174,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
-            if (frame == null) return;
+            if (frame == null || !BanquetShowKit.Watched(frame)) return;   // R983: seen only from in or near the hall
             double now = ObstacleClock.Now;
             var viewer = BanquetShowKit.Viewer();
             var eye = viewer != null ? viewer.transform : null;

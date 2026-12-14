@@ -34,20 +34,40 @@ namespace ChessFight.Game
         // loop's -28) easing down to its own level over BoostEase seconds, too slowly to hear as a drop.
         // Then (user: "매칭에서 인게임으로 넘어갈 때 … 이질감 없게 자연스럽게"): the two songs are both 132 BPM, so with the
         // new entrance take this one starts on the entrance music's next downbeat (SwordMusicCarry.HandOverDsp), on its
-        // own downbeat (the loop is cut LoopHit ahead of its first hit), and rises over the two bars the entrance music
+        // own downbeat (LoopHit into the loop file, R1016), and rises over the two bars the entrance music
         // takes to go (HandOverSeconds, timed on the audio clock), in step. A cut on the downbeat was tried first: the user
         // heard it "갑자기 튀어나오는 느낌".
         double crossFrom = -1, crossSeconds;
         const float Boost = 1.413f, BoostEase = 30f;
-        const double LoopHit = .003;
+        // R1016 (user 12-06: "매칭 브금이랑 인게임 bgm이 겹쳐질 때 아직도 약간 부자연스러워", then picked D on the
+        // listening page): LoopHit was .003 - bake.py cuts the loop 3 ms ahead of the first transient it finds, but
+        // that transient is 30 ms ahead of the take's bar line (0.185 s + 32 bars), where its drums really are, so
+        // over the two bars of the cross every drum hit of this song came ~24 ms after the entrance song's (a flam).
+        // .027 is where the onsets of the two Resources loops, mixed as the game mixes them, line up best (onset
+        // correlation over all 12 hand-over bars .29, against -.07 at .003): ArtSource/SwordFight/Music/handover.py.
+        // Re-bake either take and measure it again there.
+        const double LoopHit = .027;
+        // R1016 (D): the entrance take is dark (spectral centroid 314 Hz), this one bright (774 Hz), so even in step its
+        // top end jumped in. Over the cross it comes in through a low-pass (Q 1, as handover.py's preview) whose
+        // cutoff opens from SweepFrom to SweepTo on a log curve, timed on the audio clock with the cross; then the
+        // filter is switched off. Only on the beat-grid hand-over (the new entrance take); the plain fade is as before.
+        const float SweepFrom = 500f, SweepTo = 22000f;
+        AudioLowPassFilter sweep;
         const float FadeIn = 1.2f, FadeOut = 1.2f;
         // A duck goes down fast, holds, then comes back slowly.
         const float DuckAttack = .06f, DuckRelease = .9f;
         const double Lead = .1;
+        // R1044 (user 12-09: "소드 파이트 궁극기 쓸 때 자연스럽게 꺼지게 해주고 자연스럽게 다시 나오게 해줘"): while an
+        // ultimate's show is on (any piece's, on this screen - PawnRushSkillFx.UltScreen holds MusicDuck.Level under 1 then,
+        // and puts it back to 1 the frame no show is left) the music goes away and comes back after. Not cut: it closes
+        // through the hand-over's low-pass (cutoff from SweepTo down to SweepFrom) as it fades over UltOut seconds, and
+        // comes back the same way, opening and rising over UltBack. The loop keeps running underneath, so it returns in
+        // time, wherever the song is. A curve of ultGain squared, close to an even fade in decibels.
+        const float UltOut = .9f, UltBack = 2.4f;
         static bool warned;
 
         AudioSource opening, loop;
-        float gain, fade, duck = 1f, duckTo = 1f, duckUntil, startedAt;
+        float gain, fade, duck = 1f, duckTo = 1f, duckUntil, startedAt, ultGain = 1f;
         bool wanted, started, missing;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -76,14 +96,22 @@ namespace ChessFight.Game
                 enabled = false;
                 return;
             }
-            if (first != null) opening = Source(first, false);
-            loop = Source(again, true);
+            // R1016: the sources live on a child of their own, so the hand-over's low-pass (it filters every source on
+            // its object) touches only this music, not other sounds on the match's object.
+            var holder = new GameObject("Sword Fight match music");
+            holder.transform.SetParent(transform, false);
+            if (first != null) opening = Source(holder, first, false);
+            loop = Source(holder, again, true);
+            sweep = holder.AddComponent<AudioLowPassFilter>();
+            sweep.lowpassResonanceQ = 1f;
+            sweep.cutoffFrequency = SweepTo;
+            sweep.enabled = false;
             gain = Gain;
         }
 
-        AudioSource Source(AudioClip clip, bool repeat)
+        static AudioSource Source(GameObject holder, AudioClip clip, bool repeat)
         {
-            var a = gameObject.AddComponent<AudioSource>();
+            var a = holder.AddComponent<AudioSource>();
             a.clip = clip;
             a.playOnAwake = false;
             a.loop = repeat;
@@ -117,6 +145,7 @@ namespace ChessFight.Game
                 fade = 0f;
                 duck = duckTo = 1f;
                 duckUntil = 0f;
+                ultGain = 1f;
                 startedAt = Time.unscaledTime;
                 double at = AudioSettings.dspTime + Lead;
                 double handOver = SwordMusicCarry.HandOverDsp;
@@ -125,6 +154,8 @@ namespace ChessFight.Game
                     at = handOver - LoopHit;
                     crossFrom = handOver;
                     crossSeconds = System.Math.Max(.05, SwordMusicCarry.HandOverSeconds);
+                    sweep.cutoffFrequency = SweepFrom;
+                    sweep.enabled = true;
                 }
                 loop.timeSamples = 0;
                 if (opening != null)
@@ -139,27 +170,49 @@ namespace ChessFight.Game
             if (wanted && crossFrom >= 0)
             {
                 fade = Mathf.Clamp01((float)((AudioSettings.dspTime - crossFrom) / crossSeconds));
-                if (fade >= 1f) crossFrom = -1;
+                sweep.cutoffFrequency = SweepFrom * Mathf.Pow(SweepTo / SweepFrom, fade);
+                if (fade >= 1f) { crossFrom = -1; Unsweep(); }
             }
             else
             {
+                if (crossFrom >= 0) Unsweep();
                 crossFrom = -1;
                 fade = Mathf.MoveTowards(fade, wanted ? 1f : 0f, Time.unscaledDeltaTime / (wanted ? FadeIn : FadeOut));
             }
             if (Time.unscaledTime >= duckUntil) duckTo = 1f;
             duck = Mathf.MoveTowards(duck, duckTo, Time.unscaledDeltaTime / (duckTo < duck ? DuckAttack : DuckRelease));
+            // R1044: an ultimate's show takes the music away and gives it back (UltOut / UltBack above).
+            bool ult = MusicDuck.Level < .999f;
+            ultGain = Mathf.MoveTowards(ultGain, ult ? 0f : 1f, Time.unscaledDeltaTime / (ult ? UltOut : UltBack));
+            if (crossFrom < 0)
+            {
+                if (ultGain < 1f)
+                {
+                    sweep.enabled = true;
+                    sweep.cutoffFrequency = SweepFrom * Mathf.Pow(SweepTo / SweepFrom, ultGain);
+                }
+                else if (sweep.enabled) Unsweep();
+            }
             // In: an equal-power curve, so the cross-fade with the entrance music's linear fade has no hole. Out: linear.
             float shape = wanted ? Mathf.Sin(fade * Mathf.PI / 2f) : fade;
             float boost = Mathf.Lerp(Boost, 1f, Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - startedAt) / BoostEase));
-            float volume = Mathf.Clamp01(GameSettings.Music * gain * boost * shape * duck);
+            float volume = Mathf.Clamp01(GameSettings.Music * gain * boost * shape * duck * ultGain * ultGain);
             if (opening != null) opening.volume = volume;
             loop.volume = volume;
             if (!wanted && fade <= 0f) Stop();
         }
 
+        void Unsweep()
+        {
+            if (sweep == null) return;
+            sweep.enabled = false;
+            sweep.cutoffFrequency = SweepTo;
+        }
+
         void Stop()
         {
             started = false;
+            Unsweep();
             if (opening != null) opening.Stop();
             if (loop != null) loop.Stop();
         }

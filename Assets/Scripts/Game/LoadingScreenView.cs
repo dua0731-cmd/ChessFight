@@ -77,12 +77,14 @@ namespace ChessFight.Game
         public int SpecMe = -1;
         public readonly List<PieceKind> Picks = new List<PieceKind>();
         public readonly List<bool> PickAuto = new List<bool>();
+        // R1048: per entry, whether that player is still on the last match's result (a room a player made, open again).
+        public readonly List<bool> Away = new List<bool>();
 
         public void Clear()
         {
             Teams.Clear(); Joined.Clear(); Ready.Clear(); Names.Clear(); Bots.Clear(); Faces.Clear();
             CanGive.Clear(); CanKick.Clear(); Scores.Clear(); Keys.Clear();
-            Picks.Clear(); PickAuto.Clear();
+            Picks.Clear(); PickAuto.Clear(); Away.Clear();
             CanMove.Clear(); SpecNames.Clear(); SpecKeys.Clear(); SpecCanMove.Clear(); SpecCanKick.Clear();
             Me = -1; Host = -1; Manager = -1; SpecMe = -1;
         }
@@ -443,7 +445,8 @@ namespace ChessFight.Game
                 if (isIn) joined[team]++;
                 if (isReady) ready[team]++;
                 float age = card.OnAt >= 0 ? now - card.OnAt : -1;
-                card.Status.text = !isIn ? Loc.T("찾는 중") : age < ArrivedSeconds ? Loc.T("입장!")
+                bool away = i < State.Away.Count && State.Away[i];
+                card.Status.text = !isIn ? Loc.T("찾는 중") : away ? Loc.T("결과 보는 중") : age < ArrivedSeconds ? Loc.T("입장!")
                                  : State.Matching ? Loc.T("대기 중") : isReady ? Loc.T("준비 완료") : Loc.T("불러오는 중");
                 // R533: under the name while matching, the player's role in the room (its manager, the PC that
                 // simulates it) in place of the team and piece; a development build adds each PC's machine score

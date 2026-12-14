@@ -8,7 +8,6 @@ namespace ChessFight.PawnRush
     public sealed partial class MiniGameSection
     {
         readonly MgCheckmate[] teamHunts = new MgCheckmate[2];
-        GUIStyle directionStyle, briefTitle, briefBody, briefSmall;
         string visibleHint;
         int hintTeam;
         // R679: the briefing card, from the moment this PC's pawn walks into the room
@@ -77,51 +76,50 @@ namespace ChessFight.PawnRush
             return !(p.z < -8f || p.z > 28.5f || Mathf.Abs(p.x) > (p.z < 0f ? 6.5f : 22.5f) || p.y < -2f || p.y > 20f);
         }
 
+        // R1010 (user 12-05 on the HUD canvas "A안 3차": "미니게임은 지금 처럼 미니 게임 흑팀 백팀 구분 할 수 있도록 가운데
+        // 정렬로", then "유니티에 넣어줘"): the card keeps what it says and is drawn in the lobby's glass, everything centred;
+        // the way line and the one-line rule are glass boxes too. Laid out on the canvas's 1280 x 720 (HudGlass.Scale).
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || LoadingScreenView.Showing) return;
-            if (directionStyle == null)
-            {
-                directionStyle = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                briefTitle = new GUIStyle(directionStyle) { richText = true };
-                briefBody = new GUIStyle(directionStyle) { fontStyle = FontStyle.Normal, wordWrap = true };
-                briefSmall = new GUIStyle(directionStyle) { richText = true };
-            }
-            float scale = Mathf.Clamp(Screen.height / 900f, .72f, 1.8f);
+            float s = HudGlass.Scale;
             var previous = GUI.color;
-            if (showBrief && !teamGateOpen) Briefing(scale);
-            if (visibleHint != null)
-            {
-                // R758 (user 11-22, English: "White team" folded into two lines in its 56 px box and the hint under it):
-                // the team's box and the bar grow to what the words need, on one line; past the screen the words get
-                // smaller. Korean fits the old 56 px box and 390 px bar, as before.
-                directionStyle.fontSize = Mathf.RoundToInt(17f * scale);
-                directionStyle.wordWrap = false;
-                string teamName = Loc.T(hintTeam == Teams.White ? "백팀" : "흑팀");
-                float tagW = Mathf.Max(56f * scale, directionStyle.CalcSize(new GUIContent(teamName)).x + 14f * scale);
-                float need = tagW + directionStyle.CalcSize(new GUIContent(visibleHint)).x + 24f * scale;
-                float most = Screen.width - 8f;
-                if (need > most)
-                {
-                    float shrink = most / need;
-                    directionStyle.fontSize = Mathf.Max(9, Mathf.FloorToInt(directionStyle.fontSize * shrink));
-                    tagW *= shrink;
-                    need = most;
-                }
-                float width = Mathf.Min(Mathf.Max(390f * scale, need), most);
-                var rect = new Rect((Screen.width - width) * .5f, Screen.height - 128f * scale, width, 36f * scale);
-                GUI.color = new Color(.07f, .09f, .13f, .9f);
-                GUI.DrawTexture(rect, Texture2D.whiteTexture);
-                GUI.color = Arena.TeamColor(hintTeam, true);
-                GUI.DrawTexture(new Rect(rect.x, rect.y, 4f * scale, rect.height), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(rect.x, rect.y, tagW, rect.height), teamName, directionStyle);
-                GUI.Label(new Rect(rect.x + tagW, rect.y, rect.width - tagW - 4f * scale, rect.height), visibleHint, directionStyle);
-            }
+            if (showBrief && !teamGateOpen) Briefing(s);
+            GUI.color = Color.white;
+            if (visibleHint != null) WayLine(s);
             // R703: the flow rules' line (the other team is through: this gate opens by itself in so many seconds).
             // R704: or the team's count on its gather pad, shown to its players anywhere on the course.
-            RulesLine(scale, showBrief);
+            RulesLine(s, showBrief);
             GUI.color = previous;
+        }
+
+        // The way line at the bottom middle, over the stamina bar: the team's world colour on its left edge, the team's
+        // name, the hint. R758 (user 11-22, English: "White team" folded into two lines): the box grows to what the words
+        // need, on one line; past the screen the words get smaller.
+        void WayLine(float s)
+        {
+            string teamName = Loc.T(hintTeam == Teams.White ? "백팀" : "흑팀");
+            var font = HudGlass.Body;
+            float size = 14f * s, edge = 4f * s;
+            float tagW = Mathf.Max(62f * s, HudGlass.Width(teamName, font, size, true) + 14f * s);
+            float textW = HudGlass.Width(visibleHint, font, size, true);
+            float need = edge + tagW + textW + 20f * s, most = Screen.width - 8f;
+            if (need > most)
+            {
+                float shrink = most / need;
+                size *= shrink;
+                tagW *= shrink;
+                textW *= shrink;
+                need = most;
+            }
+            float h = 30f * s;
+            var box = new Rect((Screen.width - need) * .5f, Screen.height - 106f * s, need, h);
+            HudGlass.Shadow(box, s, 6f, 2f, .35f);
+            HudGlass.Box(box, s, HudGlass.Glass, HudGlass.Alpha(HudGlass.Kick, .45f));
+            float line = Mathf.Max(1f, s);
+            HudGlass.Round(new Rect(box.x + line, box.y + line, edge, h - 2f * line), Arena.TeamColor(hintTeam, true), 0f);
+            HudGlass.Text(new Rect(box.x + edge, box.y, tagW, h), teamName, font, size, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
+            HudGlass.Text(new Rect(box.x + edge + tagW, box.y, textW + 4f, h), visibleHint, font, size, HudGlass.Ivory, TextAnchor.MiddleLeft, true);
         }
 
         // R679 (the user after the 6 vs 6 test: "미니게임 설명 더 확실히 (흑 백 진영 구분 및 미니게임 방법)"): until now
@@ -131,79 +129,83 @@ namespace ChessFight.PawnRush
         // this player's own marked "우리 팀". After that the rule stays as one small line under the top edge until
         // the team's gate opens.
         // R682: under the standings strip when it is on screen (it takes the top middle).
-        static float BriefTop(float scale) => Mathf.Max(64f * scale, PawnRushStandingsHud.Showing ? PawnRushStandingsHud.Bottom + 8f : 0f);
+        static float BriefTop(float s) => Mathf.Max(64f * s, PawnRushStandingsHud.Showing ? PawnRushStandingsHud.Bottom + 10f * s : 0f);
 
-        void Briefing(float scale)
+        void Briefing(float s)
         {
             if (game < 0 || game >= PawnRushMissions.Count) return;
             float since = Time.time - briefAt;
             string[] how = Loc.T(PawnRushMissions.HowTo[game]).Split(new[] { " · " }, System.StringSplitOptions.None);
             bool full = since < BriefSeconds;
             float alpha = full ? Mathf.Clamp01(since / .25f) * Mathf.Clamp01((BriefSeconds - since) / .5f) : Mathf.Clamp01((since - BriefSeconds) / .4f);
-            Color ink = new Color(.96f, .92f, .82f, alpha), brass = new Color(.85f, .7f, .35f, alpha);
+            string title = Loc.T(PawnRushMissions.Names[game]).Substring(2);
+            GUI.color = new Color(1f, 1f, 1f, alpha);
             if (!full)
             {
-                // the rule in one line, kept in sight
-                float w = Mathf.Min(760f * scale, Screen.width - 16f), h = 30f * scale;
-                var strip = new Rect((Screen.width - w) * .5f, BriefTop(scale), w, h);
-                GUI.color = new Color(.07f, .09f, .13f, .78f * alpha);
-                GUI.DrawTexture(strip, Texture2D.whiteTexture);
-                GUI.color = ink;
-                briefBody.fontSize = Mathf.RoundToInt(14f * scale);
-                briefBody.wordWrap = false;
-                // R687: with the count where the game has one (pieces taken, towers rung ...): "3 / 6"
-                string count = "";
-                if (stations != null)
-                    foreach (var station in stations)
-                        if (station != null && station.Team == hintTeam && station.Game is IProgressCount counted && counted.Total > 0)
-                            count = "  ·  " + counted.Done + " / " + counted.Total;
-                GUI.Label(strip, Loc.T(PawnRushMissions.Names[game]).Substring(2) + "  ·  " + how[0] + count, briefBody);
+                RuleStrip(s, title, how[0]);
                 return;
             }
-            float cw = Mathf.Min(640f * scale, Screen.width - 16f), ch = 196f * scale;
-            var card = new Rect((Screen.width - cw) * .5f, BriefTop(scale), cw, ch);
-            GUI.color = new Color(brass.r, brass.g, brass.b, .9f * alpha);
-            GUI.DrawTexture(new Rect(card.x - 2f, card.y - 2f, card.width + 4f, card.height + 4f), Texture2D.whiteTexture);
-            GUI.color = new Color(.07f, .09f, .13f, .95f * alpha);
-            GUI.DrawTexture(card, Texture2D.whiteTexture);
-            // the room and the game
-            GUI.color = brass;
-            briefSmall.fontSize = Mathf.RoundToInt(13f * scale);
-            GUI.Label(new Rect(card.x, card.y + 8f * scale, cw, 20f * scale), Loc.T(MiniGameSectionBuilder.Names[game]), briefSmall);
-            GUI.color = ink;
-            briefTitle.fontSize = Mathf.RoundToInt(24f * scale);
-            GUI.Label(new Rect(card.x, card.y + 28f * scale, cw, 34f * scale), Loc.T(PawnRushMissions.Names[game]).Substring(2), briefTitle);
-            // what to do
-            briefBody.fontSize = Mathf.RoundToInt(15f * scale);
-            briefBody.wordWrap = true;
-            GUI.Label(new Rect(card.x + 16f * scale, card.y + 66f * scale, cw - 32f * scale, 24f * scale), how[0], briefBody);
-            GUI.color = new Color(ink.r, ink.g, ink.b, .82f * alpha);
-            if (how.Length > 1) GUI.Label(new Rect(card.x + 16f * scale, card.y + 90f * scale, cw - 32f * scale, 24f * scale), how[1], briefBody);
-            // whose side is which: white's chip and black's, in the order they stand seen from the entrance
+            // the card: 512 wide on the canvas (narrower screens shrink it whole), under the standings strip
+            float u = Mathf.Min(s, (Screen.width - 16f) / 512f);
+            bool two = how.Length > 1;
+            var card = new Rect((Screen.width - 512f * u) * .5f, BriefTop(s), 512f * u, (two ? 178f : 156f) * u);
+            HudGlass.Shadow(card, u, 12f, 6f, .5f);
+            HudGlass.Box(card, u);
+            // the room (a gold kicker), the game, what to do
+            HudGlass.Kicker(new Rect(card.x, card.y + 10f * u, card.width, 16f * u), Loc.T(MiniGameSectionBuilder.Names[game]), 11f * u, HudGlass.Kick, 2f * u,
+                            TextAnchor.MiddleCenter);
+            HudGlass.Text(new Rect(card.x, card.y + 29f * u, card.width, 30f * u), title, HudGlass.Display(title), 26f * u, HudGlass.Ivory);
+            var body = new Rect(card.x + 16f * u, card.y + 62f * u, card.width - 32f * u, 20f * u);
+            HudGlass.Text(body, how[0], HudGlass.Body, 14f * u, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
+            if (two) HudGlass.Text(new Rect(body.x, card.y + 85f * u, body.width, 19f * u), how[1], HudGlass.Body, 13f * u, HudGlass.Alpha(HudGlass.Ivory, .8f));
+            // whose side is which: white's chip and black's, in the order they stand seen from the entrance; mine in its
+            // colour's full edge with a gold "우리 팀" tag, the other fainter with "상대 팀"
             bool shared = PawnRushMissions.Shared(game);
             int leftTeam = OnLeft(Teams.White) ? Teams.White : Teams.Black;
-            float gap = 10f * scale, chipW = (cw - 32f * scale - gap) * .5f, chipH = 54f * scale, cy = card.y + 126f * scale;
+            float gap = 10f * u, chipW = 232f * u, chipH = 48f * u, cy = card.y + (two ? 116f : 94f) * u;
+            float x0 = card.center.x - chipW - gap * .5f;
             for (int side = 0; side < 2; side++)
             {
                 int team = side == 0 ? leftTeam : 1 - leftTeam;
                 bool mine = team == hintTeam;
-                var chip = new Rect(card.x + 16f * scale + side * (chipW + gap), cy, chipW, chipH);
+                var chip = new Rect(x0 + side * (chipW + gap), cy, chipW, chipH);
                 var colour = Arena.TeamColor(team, true);
-                GUI.color = new Color(colour.r, colour.g, colour.b, (mine ? 1f : .45f) * alpha);
-                GUI.DrawTexture(chip, Texture2D.whiteTexture);
-                GUI.color = new Color(.07f, .09f, .13f, (mine ? .78f : .9f) * alpha);
-                float rim = (mine ? 3f : 1f) * scale;
-                GUI.DrawTexture(new Rect(chip.x + rim, chip.y + rim, chip.width - 2f * rim, chip.height - 2f * rim), Texture2D.whiteTexture);
-                GUI.color = new Color(ink.r, ink.g, ink.b, (mine ? 1f : .7f) * alpha);
-                briefSmall.fontSize = Mathf.RoundToInt(16f * scale);
-                string who = Loc.T(team == Teams.White ? "백팀" : "흑팀") + (mine ? "  <b>← " + Loc.T("우리 팀") + "</b>" : "  (" + Loc.T("상대 팀") + ")");
-                GUI.Label(new Rect(chip.x, chip.y + 6f * scale, chip.width, 22f * scale), who, briefSmall);
-                briefSmall.fontSize = Mathf.RoundToInt(13f * scale);
+                float dim = mine ? 1f : .85f;
+                HudGlass.Round(chip, HudGlass.Alpha(colour, mine ? .14f : .07f), 3f * u);
+                HudGlass.Round(chip, HudGlass.Alpha(colour, mine ? 1f : .6f), 3f * u, (mine ? 2f : 1f) * u);
+                string name = Loc.T(team == Teams.White ? "백팀" : "흑팀"), tag = Loc.T(mine ? "우리 팀" : "상대 팀");
+                float nameW = HudGlass.Width(name, HudGlass.Body, 14f * u, true), tagW = HudGlass.Width(tag, HudGlass.Body, 10f * u, true) + 12f * u;
+                float lx = chip.center.x - (nameW + 6f * u + tagW) * .5f, ly = chip.y + 5f * u;
+                HudGlass.Text(new Rect(lx, ly, nameW + 2f, 20f * u), name, HudGlass.Body, 14f * u, HudGlass.Alpha(HudGlass.Ivory, dim), TextAnchor.MiddleLeft, true);
+                var pill = new Rect(lx + nameW + 6f * u, ly + 2.5f * u, tagW, 15f * u);
+                HudGlass.Pill(pill, mine ? HudGlass.Gold : new Color(243 / 255f, 235 / 255f, 221 / 255f, .14f * dim));
+                HudGlass.Text(pill, tag, HudGlass.Body, 10f * u, mine ? HudGlass.Dark : HudGlass.Alpha(HudGlass.Ivory, .75f * dim), TextAnchor.MiddleCenter, true);
                 string where = shared
                     ? Loc.T(team == Teams.White ? "가운데 공용 판 · 밝은 칸" : "가운데 공용 판 · 어두운 칸")
                     : Loc.T(side == 0 ? "입구에서 왼쪽 진영" : "입구에서 오른쪽 진영") + " · " + Loc.T(team == Teams.White ? "청록색" : "주황색");
-                GUI.Label(new Rect(chip.x, chip.y + 28f * scale, chip.width, 20f * scale), where, briefSmall);
+                HudGlass.Text(new Rect(chip.x, chip.y + 27f * u, chip.width, 16f * u), where, HudGlass.Body, 11f * u,
+                              HudGlass.Alpha(HudGlass.Ivory, (mine ? .85f : .7f) * dim), TextAnchor.MiddleCenter);
             }
+        }
+
+        // After the card: the rule in one line, kept in sight - the game in gold, what to do, and the count where the game
+        // has one (R687: pieces taken, towers rung ... "3 / 6").
+        void RuleStrip(float s, string title, string what)
+        {
+            string rest = "  ·  " + what;
+            if (stations != null)
+                foreach (var station in stations)
+                    if (station != null && station.Team == hintTeam && station.Game is IProgressCount counted && counted.Total > 0)
+                        rest += "  ·  " + counted.Done + " / " + counted.Total;
+            var titleFont = HudGlass.Display(title);
+            float tw = HudGlass.Width(title, titleFont, 15f * s), rw = HudGlass.Width(rest, HudGlass.Body, 14f * s, true);
+            float w = Mathf.Min(tw + rw + 32f * s, Screen.width - 16f), h = 30f * s;
+            var box = new Rect((Screen.width - w) * .5f, BriefTop(s), w, h);
+            HudGlass.Shadow(box, s, 6f, 2f, .35f);
+            HudGlass.Box(box, s);
+            float x = box.x + 16f * s;
+            HudGlass.Text(new Rect(x, box.y, tw + 2f, h), title, titleFont, 15f * s, HudGlass.GoldText, TextAnchor.MiddleLeft);
+            HudGlass.Text(new Rect(x + tw, box.y, rw + 4f, h), rest, HudGlass.Body, 14f * s, HudGlass.Ivory, TextAnchor.MiddleLeft, true);
         }
     }
 }

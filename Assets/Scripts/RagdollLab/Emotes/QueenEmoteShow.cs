@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// A queen doing an emote (R946, this screen only - not yet sent to others). While it plays the physics pawn stands
+    /// A queen doing an emote (R946; R967: in the game on Ctrl+1 .., on every screen - GameEmotes). While it plays the physics pawn stands
     /// where it is with its drawing hidden, and the emote's model is drawn in its place in the same team material
     /// (EMOTES §3.4). Moving, jumping, being knocked or grabbed ends it at once (EMOTES §5.3); the carpet, screen and
     /// sceptre are only drawn and go with it. A one-off ends by itself; the waltz goes on until stopped.
@@ -39,10 +39,19 @@ namespace ChessFight.RagdollLab
         {
             if (pawn == null || pawn.skin == null || pawn.skin.sharedMesh == null) return false;
             if (pawn.State != PawnState.Active || !pawn.Grounded || pawn.Grabbing) return false;
+            return Play(pawn, id, GameEmotes.GroundUnder(pawn), pawn.Facing);
+        }
+
+        /// <summary>R967: starts <paramref name="id"/> standing on <paramref name="ground"/>, facing
+        /// <paramref name="facing"/> - the game's emote from its moment (GameEmotes), where the PC that raised it checked
+        /// the footing.</summary>
+        public static bool Play(RagdollPawn pawn, QueenEmoteId id, Vector3 ground, Vector3 facing)
+        {
+            if (pawn == null || pawn.skin == null || pawn.skin.sharedMesh == null) return false;
             if (pawn.Piece != ChessFight.Network.PieceKind.Queen) return false;
             var show = pawn.GetComponent<QueenEmoteShow>();
             if (show == null) show = pawn.gameObject.AddComponent<QueenEmoteShow>();
-            show.Begin(pawn, id);
+            show.Begin(pawn, id, ground, facing);
             return show.Playing;
         }
 
@@ -69,22 +78,14 @@ namespace ChessFight.RagdollLab
             return high - low;
         }
 
-        void Begin(RagdollPawn who, QueenEmoteId id)
+        void Begin(RagdollPawn who, QueenEmoteId id, Vector3 ground, Vector3 facing)
         {
             End();
             pawn = who;
             Vector3 hips = pawn.Hips.position;
-            Vector3 ground = hips - Vector3.up * pawn.standHeight;
-            float best = float.PositiveInfinity;
-            foreach (var hit in Physics.RaycastAll(hips + Vector3.up * 0.1f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (hit.collider.GetComponentInParent<RagdollPawn>() != null || hit.distance >= best) continue;
-                best = hit.distance;
-                ground = hit.point;
-            }
             float height = DrawnHeight(pawn);
             if (height < 0.2f) return;
-            player = new QueenEmotePlayer(id, pawn.skin.sharedMaterial, ground, pawn.Facing, height, pawn.Team == ChessFight.Gameplay.Teams.Black);
+            player = new QueenEmotePlayer(id, pawn.skin.sharedMaterial, ground, facing, height, pawn.Team == ChessFight.Gameplay.Teams.Black);
             if (!player.Valid)
             {
                 player.Dispose();
@@ -104,7 +105,8 @@ namespace ChessFight.RagdollLab
         void LateUpdate()
         {
             if (player == null) return;
-            if (pawn == null || pawn.State != PawnState.Active || pawn.Grabbing || Moved())
+            if (pawn == null || pawn.State != PawnState.Active || pawn.Grabbing || Moved()
+                || pawn.Piece != ChessFight.Network.PieceKind.Queen)   // R967: the piece changed mid-emote
             {
                 End();
                 return;

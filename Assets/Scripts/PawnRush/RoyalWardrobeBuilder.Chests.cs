@@ -371,7 +371,7 @@ namespace ChessFight.PawnRush
             Zone(staff, Names.StaffTouch + " shaft", Vector3.zero, V(shaft + .16f, shaft + .16f, inner * 2f));
             Zone(staff, Names.StaffTouch + " hub", Vector3.zero, V(.9f, .8f, .9f));
             // Off the way it turns: along its sweep where whoever it touches is - climbers too, whose bodies are kinematic
-            // (WardrobeTouch's overlap; PITFALLS #137).
+            // (WardrobeTouch's overlap; PITFALLS #149).
             staff.gameObject.AddComponent<WardrobeTouch>().Configure(hips =>
             {
                 var off = frame.InverseTransformPoint(hips) - V(mid, 0f, zc);

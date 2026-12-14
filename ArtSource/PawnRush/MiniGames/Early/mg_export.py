@@ -14,7 +14,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
 GARDEN = os.path.normpath(os.path.join(HERE, "..", "..", "GardenConcept"))
 KIT_REL = "Assets/Resources/PawnRushGardenConcept"
 LIT = "933532a4fcc9baf4fa0491de14d08ed7"  # URP Lit
-FBX_META = os.path.join(ROOT, "Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx.meta")
+FBX_META = os.path.join(ROOT, "ArtSource/Common/ModelImportTemplate.fbx.meta")
 TEX_META = os.path.join(ROOT, "Assets/Art/PawnRushMap/Endgame/Textures/T_EG_BannerNavy_BaseColor.png.meta")
 
 FOLDER = "folderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n"

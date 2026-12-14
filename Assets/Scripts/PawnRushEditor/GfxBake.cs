@@ -214,6 +214,11 @@ namespace ChessFight.PawnRush.Editor
             notes.AppendLine($"{name} ({(frozen != null ? "frozen" : "bare prefab")}): {still} still parts static, {moving} moving left live, {unwrapped} meshes given a second UV set, {unreadable} unreadable, {lights} lights mixed; set up in {clock.Elapsed.TotalSeconds:0} s");
 
             // Baked indirect: the sky's and the lights' bounces in lightmaps, their direct light still live.
+            // R981: a player build keeps only the shader variants of the lightmap mode these settings make - Project
+            // Settings > Graphics > Lightmap Modes is Custom with Baked Non-Directional ("Plain") alone, as no scene of the
+            // build has lightmaps to keep them by itself. Keeping all six modes (11-24) made every lit shader's variants
+            // about eight times as many and a build of the game hours long. Change the realtime GI, the mixed mode or
+            // the directionality here, and turn the matching mode on there too, or the build draws the bake without it.
             var settings = new LightingSettings { name = "GfxBake" };
             settings.bakedGI = true;
             settings.realtimeGI = false;

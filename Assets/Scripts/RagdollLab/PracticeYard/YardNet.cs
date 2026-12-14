@@ -41,6 +41,14 @@ namespace ChessFight.RagdollLab
     ///   sends one last set of packets to the new one (reliably), which puts everything where they say and carries on;
     ///   failing that it carries on from what it last drew. Whoever hung in an eagle's talons at that moment falls.
     ///   Alone (no room yet, or nobody else of the room here) nothing is sent and the yard is the offline one.
+    ///   R967, the emotes (Ctrl+1 ..): another PC asks the simulating one (YardWire.TypeEmote), whose pawn decides
+    ///   (RagdollPawn.PlayEmote) and which tells everybody the emote that started, where and facing which way.
+    ///   R1043, the skills (the match's own since then, CourseSkills.MatchKit): with every snapshot the simulating PC sends
+    ///   each other PC the match's skills packet (RagdollNetProtocol.Skills - the busy pieces' states, so a skill's pose,
+    ///   cooldown and skill bar show, and the skill moments that PC has not confirmed in its input, so its effects and
+    ///   sounds play), exactly as SteamPawnRushLink does; the moments are played when the bodies drawn reach their time.
+    ///   A piece goes by one byte: a player by its place in the room's member list, a practice bot by BotRefBase + its
+    ///   number.
     /// Not shared: a chess game against the computer, the keyboard's tunes and the clones are each PC's own (a chess game
     /// between two players is shared, R896 - YardChess.Duel.cs, over SendChess here; a clone is not solid while
     /// others are here). The keyboard sounds wherever a pawn drawn here steps on it, so everybody hears everybody.
@@ -64,6 +72,9 @@ namespace ChessFight.RagdollLab
             public bool Synced;
             public byte Jumps, Shoves, Skills, Abilities, Homes;
             public int Jump, Shove, Skill, Ability, Home;
+            // R1043: the newest skill moment this player has all of up to (its input's eventAck).
+            public ushort EventAck;
+            public bool AckSet;
         }
 
         sealed class EagleFrame
@@ -143,21 +154,43 @@ namespace ChessFight.RagdollLab
         float nextInput;
         byte myJumps, myShoves, mySkills, myAbilities, myHomes;
 
+        // R1043: the pieces' skills, as a match sends them (SteamPawnRushLink): the simulating PC's moments and what it
+        // sends; every other PC's moments heard, waiting for their time, and the states applied.
+        const double StaleEventMs = 1000;
+        /// <summary>A practice bot's skill reference: this plus its number (a player's is its place in the member list).</summary>
+        const int BotRefBase = 64;
+        readonly SkillEventLog eventLog = new SkillEventLog();
+        readonly SkillEventInbox inbox = new SkillEventInbox();
+        readonly SkillWirePacket skillOut = new SkillWirePacket(), skillIn = new SkillWirePacket();
+        readonly List<SkillWireEvent> eventBatch = new List<SkillWireEvent>(), eventQueue = new List<SkillWireEvent>();
+        readonly HashSet<RagdollPawn> seenStates = new HashSet<RagdollPawn>();
+        readonly List<RagdollPawn> everyPawn = new List<RagdollPawn>();
+        Func<RagdollPawn, byte> refOf;
+        Func<byte, RagdollPawn> pawnOfRef;
+        uint lastSkillsTime;
+        bool skillsApplied, replaying;
+        public int SkillPacketsSent { get; private set; }
+        public int SkillMomentsPlayed { get; private set; }
+
         public void Setup(PracticeYardCourse owner)
         {
             course = owner;
             deliver = Deliver;
             pawnOf = PawnOf;
             idOf = IdOf;
+            refOf = RefOf;
+            pawnOfRef = PawnOfRef;
             course.Tell = TellPlayer;
             WaterZone.Entered += OnWater;
             KillVolume.Entered += OnKill;
+            RagdollPawn.SkillFx += OnFx;
         }
 
         void OnDestroy()
         {
             WaterZone.Entered -= OnWater;
             KillVolume.Entered -= OnKill;
+            RagdollPawn.SkillFx -= OnFx;
             if (course != null && course.Tell == TellPlayer) course.Tell = null;
             foreach (var r in runners.Values) if (r.Pawn != null) Destroy(r.Pawn.gameObject);
             runners.Clear();
@@ -184,6 +217,42 @@ namespace ChessFight.RagdollLab
             if (practice != null)
                 for (int i = 0; i < practice.Count; i++) if (practice[i] == pawn) return BotIdBase + (ulong)i;
             return 0;   // a clone: nobody else has it
+        }
+
+        // R1043: a piece's one-byte reference in the skills packet - the same on every PC of the yard.
+        byte RefOf(RagdollPawn pawn)
+        {
+            ulong id = IdOf(pawn);
+            if (id == 0) return SkillWire.None;
+            if (id < BotIdBase + 64) return (byte)(BotRefBase + (int)(id - BotIdBase));
+            var members = Carrier != null ? Carrier.Members : null;
+            if (members == null) return SkillWire.None;
+            for (int i = 0; i < members.Count && i < BotRefBase; i++) if (members[i] == id) return (byte)i;
+            return SkillWire.None;
+        }
+
+        RagdollPawn PawnOfRef(byte reference)
+        {
+            if (reference == SkillWire.None) return null;
+            if (reference >= BotRefBase)
+            {
+                var practice = course != null ? course.Bots : null;
+                return practice != null && reference - BotRefBase < practice.Count ? practice[reference - BotRefBase] : null;
+            }
+            var members = Carrier != null ? Carrier.Members : null;
+            return members != null && reference < members.Count ? PawnOf(members[reference]) : null;
+        }
+
+        // Every piece of the yard that travels: this PC's, the other players', the practice bots.
+        List<RagdollPawn> EveryPawn()
+        {
+            everyPawn.Clear();
+            if (course.Pawn != null) everyPawn.Add(course.Pawn);
+            foreach (var r in runners.Values) if (r.Pawn != null) everyPawn.Add(r.Pawn);
+            var practice = course.Bots;
+            if (practice != null)
+                for (int i = 0; i < practice.Count; i++) if (practice[i] != null) everyPawn.Add(practice[i]);
+            return everyPawn;
         }
 
         static bool Has(IReadOnlyList<ulong> list, ulong id)
@@ -224,6 +293,12 @@ namespace ChessFight.RagdollLab
             bool owner = c.Owner == c.Self;
             if (owner != Authority || c.Owner != ownerId) SetAuthority(owner, c.Owner);
             SyncRoster(members);
+            // R1043: a hit stop holds only the pictures while others are here (the simulating PC's physics must not stop);
+            // a client's skill timers run on before this frame's packets set them.
+            if (PawnRushCourseSkills.Current != null) PawnRushCourseSkills.Current.Online = true;
+            if (!Authority)
+                foreach (var pawn in EveryPawn())
+                    if (pawn.NetworkPuppet) pawn.AdvanceSkillView(Time.unscaledDeltaTime);
             c.Receive(deliver);
             float now = Time.realtimeSinceStartup;
             if (Authority)
@@ -238,6 +313,7 @@ namespace ChessFight.RagdollLab
             else
             {
                 SendInput(now);
+                AskEmote();
                 Playback();
                 if (lastWord.Count > 0)
                 {
@@ -262,6 +338,7 @@ namespace ChessFight.RagdollLab
             Online = false;
             course.Online = false;
             matchId = 0;
+            if (PawnRushCourseSkills.Current != null) PawnRushCourseSkills.Current.Online = false;
             Debug.Log("[PracticeYard] 연습장 온라인 끝: 이 PC 혼자입니다.");
         }
 
@@ -353,6 +430,13 @@ namespace ChessFight.RagdollLab
             foreach (var r in runners.Values) if (r.Pawn != null) r.Pawn.SetNetworkPuppet(!mine);
             if (practice != null)
                 for (int i = 0; i < practice.Count; i++) if (practice[i] != null) practice[i].SetNetworkPuppet(!mine);
+            // R1043: the skills from where they were drawn (as a match's new host), and both skill streams start over.
+            if (mine && !was)
+                foreach (var pawn in EveryPawn()) pawn.AdoptSkillNet();
+            eventLog.Clear();
+            inbox.Clear();
+            eventQueue.Clear();
+            skillsApplied = false;
             while (players.Count > 0) { spare.Push(players[0]); players.RemoveAt(0); }
             while (bots.Count > 0) { spare.Push(bots[0]); bots.RemoveAt(0); }
             while (eagleFrames.Count > 0) { spareFrames.Push(eagleFrames[0]); eagleFrames.RemoveAt(0); }
@@ -360,7 +444,7 @@ namespace ChessFight.RagdollLab
             {
                 r.InputAt = r.RespawnAt = -1f;
                 r.Sequence = 0;
-                r.Synced = false;
+                r.Synced = r.AckSet = false;
                 r.Jump = r.Shove = r.Skill = r.Ability = r.Home = 0;
             }
             lastPlayers = lastBots = lastEagles = 0;
@@ -486,7 +570,40 @@ namespace ChessFight.RagdollLab
             int n = Mathf.Min(eagles.Count, YardWire.MaxEagles);
             for (int i = 0; i < n; i++) eaglesOut[i] = eagles[i].CaptureNet(idOf);
             Broadcast(YardWire.State(matchId, tick, stamp, eaglesOut, n), to, reliable);
-            if (to == 0) SnapshotsSent++;
+            if (to == 0)
+            {
+                SnapshotsSent++;
+                SendSkills(stamp);
+            }
+        }
+
+        // R1043: the skills packet to each other PC with every snapshot (SteamPawnRushLink.SendSkills): the pieces that are
+        // not idle and the moments that PC has not confirmed yet, as many as fit (the rest go in the next one).
+        void SendSkills(uint stamp)
+        {
+            eventLog.Expire(stamp);
+            skillOut.Clear();
+            skillOut.HostTimeMs = stamp;
+            skillOut.FirstSeq = eventLog.First;
+            foreach (var pawn in EveryPawn())
+            {
+                if (pawn.SkillNetIdle || skillOut.States.Count >= SkillWire.MaxStates) continue;
+                var state = new SkillWireState { Pawn = RefOf(pawn) };
+                if (state.Pawn == SkillWire.None) continue;
+                pawn.CaptureSkillNet(ref state, refOf);
+                skillOut.States.Add(state);
+            }
+            int budget = RagdollNetProtocol.MaxBytes - RagdollNetProtocol.HeaderBytes;
+            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, 0, 0, 255);
+            foreach (var r in runners.Values)
+            {
+                ushort acked = r.AckSet ? r.EventAck : unchecked((ushort)(eventLog.First - 1));
+                eventLog.After(acked, fit, eventBatch);
+                skillOut.Events.Clear();
+                skillOut.Events.AddRange(eventBatch);
+                Carrier.Send(r.Id, RagdollNetProtocol.Skills(matchId, skillOut), false);
+                SkillPacketsSent++;
+            }
         }
 
         void AddPose(ulong id, RagdollPawn pawn)
@@ -517,6 +634,59 @@ namespace ChessFight.RagdollLab
             Carrier.Send(seat.Id, YardWire.Tell(matchId, (byte)code), true);
         }
 
+        // ------------------------------------------------------------------ emotes (R967)
+
+        // The PC that runs the yard: an emote started here (this player's Ctrl+n through the spawner, or another player's
+        // ask, HearEmote) goes to everybody else, reliably, with where it stands and which way it faces; each plays it at
+        // once (GameEmotes), and it ends on each screen as the pawn drawn there moves.
+        void OnFx(SkillFxEvent e)
+        {
+            // R1043: every other moment of a piece here is a skill's (or a move's) - sent to the others with the snapshots,
+            // as a match sends it (SteamPawnRushLink.OnPawnRushFx). The emotes go their own way, below.
+            if (e.kind != SkillFxKind.Emote)
+            {
+                if (!Online || !Authority || replaying || Carrier == null) return;
+                byte by = RefOf(e.by);
+                if (e.by != null && by == SkillWire.None) return;   // a clone's: nobody else has it
+                eventLog.Add(new SkillWireEvent
+                {
+                    Mode = SkillWire.ModePawnRush, Kind = (byte)e.kind, By = by, Target = RefOf(e.target),
+                    X = e.at.x, Y = e.at.y, Z = e.at.z, Dx = e.dir.x, Dy = e.dir.y, Dz = e.dir.z,
+                    Ux = e.normal.x, Uy = e.normal.y, Uz = e.normal.z,
+                    Count = (byte)Mathf.Clamp(e.count, 0, 255), Size = e.size,
+                }, NowMs());
+                return;
+            }
+            if (!Online || !Authority || Carrier == null || e.by == null) return;
+            ulong id = IdOf(e.by);
+            if (id == 0) return;
+            byte[] bytes = YardWire.Emote(matchId, YardWire.EmoteShown, id, (byte)Mathf.Clamp(e.count, 0, 255), e.at, e.dir);
+            foreach (var other in runners.Keys) Carrier.Send(other, bytes, true);
+        }
+
+        // Every other PC: this player's Ctrl+n, as the course read it last frame, asked of the PC that runs the yard.
+        void AskEmote()
+        {
+            int slot = course.Local.Emote;
+            if (slot == 0 || course.Local.Ridden != null || ownerId == 0) return;
+            Carrier.Send(ownerId, YardWire.Emote(matchId, YardWire.EmoteAsk, Carrier.Self, (byte)slot, Vector3.zero, Vector3.forward), true);
+        }
+
+        void HearEmote(ulong from, byte[] bytes)
+        {
+            if (!YardWire.ReadEmote(bytes, matchId, out byte kind, out ulong who, out byte value, out var ground, out var facing)) return;
+            if (Authority)
+            {
+                // Another player's ask: its pawn here plays it if it can (RagdollPawn.PlayEmote), and OnFx tells everybody.
+                if (kind == YardWire.EmoteAsk && runners.TryGetValue(from, out var r) && r.Pawn != null && r.Seat.Ridden == null)
+                    r.Pawn.PlayEmote(value);
+                return;
+            }
+            if (kind != YardWire.EmoteShown || !EmoteSlots.Unpack(value, out var piece, out int emote)) return;
+            var pawn = PawnOf(who);
+            if (pawn != null) GameEmotes.Show(pawn, piece, emote, ground, facing);
+        }
+
         // ------------------------------------------------------------------ what arrives
 
         void Deliver(ulong from, byte[] bytes)
@@ -528,6 +698,12 @@ namespace ChessFight.RagdollLab
             if (type == YardWire.TypeChess)
             {
                 if (YardWire.ReadChess(bytes, matchId, out var note)) ChessHeard?.Invoke(from, note);
+                return;
+            }
+            // R967: an emote - asked of this PC if it runs the yard, or started by the one that does.
+            if (type == YardWire.TypeEmote)
+            {
+                if (Authority || from == ownerId) HearEmote(from, bytes);
                 return;
             }
             if (Authority)
@@ -556,6 +732,12 @@ namespace ChessFight.RagdollLab
                 return;
             }
             if (type != 0) return;
+            // R1043: the skills packet (the matches' own, not a yard packet).
+            if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeSkills)
+            {
+                ReceiveSkills(bytes);
+                return;
+            }
             var snap = spare.Count > 0 ? spare.Pop() : new RagdollSnapshot();
             if (RagdollNetProtocol.ReadSnapshot(bytes, matchId, snap))
             {
@@ -625,6 +807,7 @@ namespace ChessFight.RagdollLab
             r.Skill = Mathf.Min(4, r.Skill + PressCount.Take(fresh.skills, ref r.Skills));
             r.Ability = Mathf.Min(4, r.Ability + PressCount.Take(fresh.abilities, ref r.Abilities));
             r.Home = Mathf.Min(2, r.Home + PressCount.Take(fresh.homes, ref r.Homes));
+            SkillWire.TakeAck(fresh.eventAck, ref r.EventAck, ref r.AckSet);
             r.Input = fresh;
             r.Sequence = sequence;
             r.InputAt = Time.realtimeSinceStartup;
@@ -649,6 +832,7 @@ namespace ChessFight.RagdollLab
                 move = s.Move, camYaw = s.CamYaw, camPitch = Mathf.Asin(Mathf.Clamp(-s.Aim.y, -1f, 1f)) * Mathf.Rad2Deg,
                 grab = s.Cry, sprint = s.Sprint, shoveHeld = s.Talons, use = s.Use, chess = s.Safe,
                 jumps = myJumps, shoves = myShoves, skills = mySkills, abilities = myAbilities, homes = myHomes,
+                eventAck = inbox.Started ? inbox.Acked : (ushort)0,   // R1043
             };
             // Unreliable: a lost packet only delays a press (the counts carry it), never drops it.
             Carrier.Send(ownerId, YardWire.Input(matchId, ++inputSequence, NowMs(), i), false);
@@ -665,6 +849,7 @@ namespace ChessFight.RagdollLab
             playback = PlaybackDelay.Advance(playback, target, newest.hostTimeMs, Time.unscaledDeltaTime * 1000d, out _, out _);
             Draw(players);
             if (bots.Count > 0) Draw(bots);
+            DispatchEvents();
             if (eagleFrames.Count > 0)
             {
                 EagleFrame from = eagleFrames[0], to = from;
@@ -681,6 +866,65 @@ namespace ChessFight.RagdollLab
                     spareFrames.Push(eagleFrames[0]);
                     eagleFrames.RemoveAt(0);
                 }
+            }
+        }
+
+        // ------------------------------------------------------------------ the skills (R1043)
+
+        // The simulating PC's skills packet: the states at once, the moments queued to play with the bodies
+        // (SteamPawnRushLink.ReceiveSkills).
+        void ReceiveSkills(byte[] bytes)
+        {
+            if (!RagdollNetProtocol.ReadSkills(bytes, matchId, skillIn)) return;
+            if (!skillsApplied || unchecked((int)(skillIn.HostTimeMs - lastSkillsTime)) > 0)
+            {
+                skillsApplied = true;
+                lastSkillsTime = skillIn.HostTimeMs;
+                seenStates.Clear();
+                foreach (var state in skillIn.States)
+                {
+                    var pawn = PawnOfRef(state.Pawn);
+                    if (pawn == null || !pawn.NetworkPuppet) continue;
+                    pawn.ApplySkillNet(state, pawnOfRef);
+                    seenStates.Add(pawn);
+                }
+                foreach (var pawn in EveryPawn())
+                    if (pawn.NetworkPuppet && !seenStates.Contains(pawn)) pawn.ClearSkillNet();
+            }
+            inbox.Window(skillIn.FirstSeq);
+            foreach (var e in skillIn.Events)
+            {
+                if (!inbox.Accept(e.Seq)) continue;
+                int at = eventQueue.Count;
+                while (at > 0 && unchecked((int)(eventQueue[at - 1].TimeMs - e.TimeMs)) > 0) at--;
+                eventQueue.Insert(at, e);
+            }
+        }
+
+        // The moments whose time the bodies drawn have reached (in step with the poses).
+        void DispatchEvents()
+        {
+            if (eventQueue.Count == 0 || playback <= 0d) return;
+            int n = 0;
+            while (n < eventQueue.Count && eventQueue[n].TimeMs <= playback + 0.5d) n++;
+            eventBatch.Clear();
+            for (int i = 0; i < n; i++) eventBatch.Add(eventQueue[i]);
+            eventQueue.RemoveRange(0, n);
+            foreach (var w in eventBatch)
+            {
+                if (playback - w.TimeMs > StaleEventMs || w.Mode != SkillWire.ModePawnRush) continue;
+                replaying = true;
+                try
+                {
+                    RagdollPawn.RaiseSkillFx(new SkillFxEvent
+                    {
+                        kind = (SkillFxKind)w.Kind, by = PawnOfRef(w.By), target = PawnOfRef(w.Target), at = new Vector3(w.X, w.Y, w.Z),
+                        dir = new Vector3(w.Dx, w.Dy, w.Dz), normal = new Vector3(w.Ux, w.Uy, w.Uz), count = w.Count, size = w.Size,
+                    });
+                    SkillMomentsPlayed++;
+                }
+                catch (Exception ex) { Debug.LogException(ex); }
+                finally { replaying = false; }
             }
         }
 

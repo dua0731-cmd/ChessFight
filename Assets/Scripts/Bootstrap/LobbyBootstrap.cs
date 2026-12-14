@@ -39,6 +39,7 @@ namespace ChessFight.Game
         ulong lastParty;
         ulong[] lastMembers = Array.Empty<ulong>();
         string lastError = "", lastMode = "";
+        int lastSize;
 
         void Awake()
         {
@@ -64,7 +65,10 @@ namespace ChessFight.Game
             gameObject.AddComponent<LobbyFriendChat>().Attach(runtime, hud, () => Matching);
             // R651/R654: the lobby's music (LobbyMusic), on from the title screen; quiet while this PC is matching or
             // in a match room, and on from the start again when the lobby comes back after a match.
-            hold = () => Matching;
+            // QA 22 (2026-12-09: "매칭을 시작하면 BGM이 꺼짐. 로비에 있을 땐 계속 나와야 함"): no longer quiet while matching
+            // or in a match room - only an entrance screen's own music (LoadingScreenView.MusicPlaying, LobbyMusic.Update)
+            // or leaving the lobby for a match ends it.
+            hold = () => false;
             LobbyMusic.Hold = hold;
             LobbyMusic.Begin();
 
@@ -79,7 +83,8 @@ namespace ChessFight.Game
             hud.Play += () => session.FindMatch();
             // R538: back into the started match this player left (its own seat, its own checkpoint).
             hud.Rejoin += () => { session.Rejoin(); refreshAt = 0; };
-            hud.CreateTest += () => session.FindMatch(true);
+            // R1009: the mode screen's 방 생성 card - a room of that many a side (it was always six before).
+            hud.CreateRoom += size => session.FindMatch(true, size);
             hud.StartGame += () => session.StartGame();
             hud.Cancel += () => session.Cancel();
             // R870: "미니게임 둘러보기" on the matching card - the practice yard while the matching goes on (LobbyBootstrap.Yard).
@@ -87,10 +92,11 @@ namespace ChessFight.Game
             hud.LeaveParty += () => session.LeaveParty();
             hud.JoinParty += id => session.JoinParty(id);
             hud.JoinMatch += id => session.JoinPrivateMatch(id);
-            hud.PickMode += key =>
-            {
-                if (session.SetMode(key)) hud.ShowToast(Loc.F("게임 모드: {0}", Loc.T(GameModes.Resolve(key).Name)));
-            };
+            // R1009: a mode card and a size on the mode screen ("게임 시작"). No toast: the screen shows the pick itself
+            // (the card lit, the chips); the members still get theirs (Notices).
+            hud.PickMode += key => session.SetMode(key);
+            // R962: how many a side random matching looks for.
+            hud.PickSize += size => session.SetSize(size);
 
             // The in-game picker replaces the Steam overlay, which renders at its
             // own resolution and hides presence behind a search box.
@@ -201,8 +207,13 @@ namespace ChessFight.Game
         {
             var members = session.PartyMembers;
             string mode = session.PartyMode.Key;
+            int size = session.PartySize;
             if (primed && session.Party == lastParty && session.Party != 0)
             {
+                // R1009: never for Sword Fight, whose size comes with the mode and is not shown (the user: "소드 파이트는
+                // 4대4 고정 글씨 띄우지 마").
+                if (size != lastSize && lastSize != 0 && !session.IsLeader && MatchFormat.Fixed(mode) == 0)
+                    hud.ShowToast(Loc.F("파티장이 인원을 {0} 대 {1}(으)로 바꿨어요", size, size));
                 foreach (ulong id in members.Except(lastMembers)) hud.ShowToast(Loc.F("{0}님이 파티에 참가했어요", session.Name(id)));
                 foreach (ulong id in lastMembers.Except(members)) hud.ShowToast(Loc.F("{0}님이 파티를 나갔어요", session.Name(id)));
                 if (mode != lastMode && !session.IsLeader) hud.ShowToast(Loc.F("파티장이 모드를 {0}(으)로 바꿨어요", Loc.T(session.PartyMode.Name)));
@@ -214,6 +225,7 @@ namespace ChessFight.Game
             lastParty = session.Party;
             lastMembers = members;
             lastMode = mode;
+            lastSize = session.Party != 0 ? size : 0;
             lastError = session.Error;
         }
 
@@ -270,7 +282,7 @@ namespace ChessFight.Game
             int humans = session.PartyMembers.Length;
             int party = humans + session.PartyBots;
             int roomCount = session.Roster.Count;
-            bool sword = mode == GameModes.SwordFight;
+            bool sword = GameModes.Sword(mode.Key);   // JY-sword-rework: any version of Sword Fight
             bool dummyRoom = inRoom && session.PrivateRoom && sword && !session.Started;
 
             // R693: random matching - a public search or the public room it found. The lobby stays; its card counts the
@@ -300,11 +312,16 @@ namespace ChessFight.Game
                 FriendsOnline = friendsOnline,
 
                 ModeKey = mode.Key,
+                // R962: the size. In a room its size is the room's; a size under the party's own cannot be picked.
+                MatchSize = session.QueueSize,
+                MatchSizes = session.MatchSizes,
+                LeastMatchSize = party,
+                LeastRoomSize = MatchFormat.LeastRoom(humans, session.PartyBots),   // R1023: spectators' seats not in the size
+                CanChangeSize = idleLeader && !session.CanRejoin,
+                RoomSeats = session.QueueSize * 2,
                 CanChangeMode = idleLeader && !session.CanRejoin,
-                ModeHint = session.CanRejoin ? Loc.T("진행 중인 경기가 끝나기 전에는 모드를 바꿀 수 없습니다.")
-                         : !session.IsLeader ? Loc.T("파티장만 모드를 바꿀 수 있습니다.")
-                         : session.Busy ? Loc.T("매칭 중에는 모드를 바꿀 수 없습니다.")
-                         : Loc.T("모드마다 따로 매칭합니다. 준비 중인 모드는 아직 고를 수 없습니다."),
+                // R1009: a member's "게임 시작" reads "파티장이 고르는 중" (no party yet counts as leading one's own).
+                Leader = session.Online && (session.Party == 0 || session.IsLeader),
 
                 PartySize = session.Online ? party : 0,
                 PartyCode = StreamerMode.Code(Spaced(session.Party)),   // R792: dots in streamer mode (the copy button copies the real one)
@@ -328,7 +345,9 @@ namespace ChessFight.Game
                           : session.JoiningLive ? Loc.T("경기로 돌아가는 중")
                           : inRoom && session.PrivateRoom ? Loc.T("비공개 방")
                           : Loc.T("상대를 찾는 중"),
-                BusySub = quick ? Clock(now) : $"{Clock(now)} · {(inRoom ? roomCount : party)}/12",
+                // R962: a random match's card says the size it looks for beside the time (R1009: not Sword Fight's).
+                BusySub = quick ? (MatchFormat.Fixed(mode.Key) > 0 ? Clock(now) : Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) + " · " + Clock(now))
+                        : $"{Clock(now)} · {(inRoom ? roomCount : party)}/{session.QueueSize * 2}",
                 CanCancel = session.Busy && !waiting,
                 ShowStart = inRoom && session.PrivateRoom && session.IsManager,
                 // Mirrors StartGame's real rules, so the button is never a no-op.
@@ -372,11 +391,12 @@ namespace ChessFight.Game
                 CanJoinParty = session.Online && !session.Busy,
                 CanJoinMatch = canQueue,
                 CanCreateTest = canQueue && partyMode.Playable,
-                // R870: the practice yard while a random match is searched for (LobbyBootstrap.Yard).
+                // R1009: the random matching the yard waits on - the leader's mode screen stays open over it.
+                Matching = session.YardMatching,
+                // R870, R1009: the practice yard may be gone to (the mode screen's 연습장 card, a member's lobby button).
                 CanBrowseYard = YardOffered,
-                // R918: the leader's 미니게임 둘러보기 or a member's 파티가 있는 연습장으로; a member's line otherwise.
-                BrowseYardLabel = YardLabel,
-                YardHint = YardHint
+                // R918: a member's 연습장에서 파티 합류 (the leader's words are never shown since R1009).
+                BrowseYardLabel = YardLabel
             };
         }
 

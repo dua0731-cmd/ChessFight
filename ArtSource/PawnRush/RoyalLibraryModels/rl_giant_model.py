@@ -1002,7 +1002,7 @@ def metre_uvs(ob):
 def unity_meta(rel):
     """A ModelImporter .meta: Generic rig without an avatar (code drives the bones), no animation, file scale 1."""
     import hashlib
-    with open(os.path.join(ROOT, "Assets/Resources/PawnRushGarden/RoyalWaterGarden.fbx.meta"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "ArtSource/Common/ModelImportTemplate.fbx.meta"), encoding="utf-8") as f:
         lines = f.read().split("\n")
     lines[1] = "guid: " + hashlib.md5(("chessfight:" + rel).encode()).hexdigest()
     text = "\n".join(lines).replace("  animationType: 0", "  animationType: 2")

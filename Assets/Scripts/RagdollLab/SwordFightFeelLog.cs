@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
@@ -30,15 +31,116 @@ namespace ChessFight.RagdollLab
 
         void Awake() => game = GetComponent<SwordFightGame>();
 
-        void OnEnable() => SwordFightSkills.Fx += OnFx;
+        void OnEnable()
+        {
+            SwordFightSkills.Fx += OnFx;
+            RagdollPawn.SkillFx += OnPawnFx;
+            live = this;
+        }
 
-        void OnDisable() => SwordFightSkills.Fx -= OnFx;
+        void OnDisable()
+        {
+            SwordFightSkills.Fx -= OnFx;
+            RagdollPawn.SkillFx -= OnPawnFx;
+            if (live == this) live = null;
+        }
+
+        // R1052: the ultimates run on the piece's Pawn Rush skill code and raise RagdollPawn.SkillFx, not the sword's SfFx,
+        // so a first ultimate's stop had no note (12-09: stops of 0.12 - 0.31 s with "없음" or no first-time mark). The
+        // movement sounds' moments (a jump, a landing, a grab) come too often to say anything and are left out.
+        void OnPawnFx(SkillFxEvent e)
+        {
+            switch (e.kind)
+            {
+                case SkillFxKind.CourseDive: case SkillFxKind.CourseGrab: case SkillFxKind.CourseJump:
+                case SkillFxKind.CourseLand: case SkillFxKind.CourseHit: case SkillFxKind.SkillFeel:
+                    return;
+            }
+            Note("기물 순간 " + e.kind);
+        }
 
         void OnFx(SfFxEvent e)
         {
-            if (!measuring || e.kind != SfFxKind.SwordBlocked) return;
+            Note("스킬 순간 " + e.kind);   // R1052: from the pick on (a stop in the 3, 2, 1 has its second before too)
+            if (!measuring) return;
+            if (e.kind != SfFxKind.SwordBlocked) return;
             if (e.by != null && IsLocal(e.by.Pawn)) SwordFeelStats.MyBlocked++;
             if (e.target != null && IsLocal(e.target)) SwordFeelStats.BlockedOnMe++;
+        }
+
+        // R983 (the 11-24 and 12-01 build tests: 3 to 7 frames over 0.1 s a match, up to 0.79 s, and nothing said when):
+        // each such frame while the match is played is a line in Player.log, as Pawn Rush writes its own (SectionPlaytest,
+        // "[끊김]"): when in the match, and what this screen saw in the second before it - hits, the skills' moments - each
+        // marked '첫' the first time in the match (a stop at a first use is a first-use cost: an effect, a sound, a shader).
+        const int MaxHitchLines = 40;
+        int hitchLines, lastMyHits, lastHitsOnMe, lastCuts;
+        readonly List<(float at, string what)> recent = new List<(float at, string what)>();
+        readonly HashSet<string> seenOnce = new HashSet<string>();
+        // R1052 (the 12-09 build test: the line's "경기 N초" was the scene's clock - the loading screen, the pick and the 3, 2,
+        // 1 in it, about 18 s more than the match's - and two 0.77 s stops at its start were under the loading screen): lines
+        // are written once the loading screen is gone, with the match's own clock (the pick's and the countdown's seconds
+        // before it), and the second before also says when a garbage collection ended, the score changed or the board's
+        // squares fell. The frames' numbers in the report are of the match played (Playing, the extra time) as before.
+        const int SettleFrames = 3;   // the frames right after the loading screen goes (its reveal) are not judged
+        int settle = SettleFrames, lastGc = -1, lastWhite, lastBlack;
+        static SwordFightFeelLog live;
+
+        void Note(string what, bool once = true)
+        {
+            recent.Add((Time.unscaledTime, once && seenOnce.Add(what) ? "첫 " + what : what));
+            if (recent.Count > 32) recent.RemoveAt(0);
+        }
+
+        /// <summary>R1052: a moment of the match another part knows of (the board's squares falling), for the next stop's line.</summary>
+        public static void Mark(string what)
+        {
+            if (live != null && !live.reported) live.Note(what);
+        }
+
+        static int CutsSeen() =>
+            SwordFeelStats.CutsKnown + SwordFeelStats.CutsByStrike + SwordFeelStats.CutsByNearest + SwordFeelStats.CutsWithout;
+
+        void NoteHitches(SwordPhase phase)
+        {
+            if (SwordFeelStats.MyHits > lastMyHits) Note("내 맞힘");
+            if (SwordFeelStats.HitsOnMe > lastHitsOnMe) Note("맞음");
+            int cuts = CutsSeen();
+            if (cuts > lastCuts && SwordFeelStats.MyHits == lastMyHits && SwordFeelStats.HitsOnMe == lastHitsOnMe) Note("다른 기물끼리 타격");
+            lastMyHits = SwordFeelStats.MyHits;
+            lastHitsOnMe = SwordFeelStats.HitsOnMe;
+            lastCuts = cuts;
+            // R1052: a garbage collection that ended since the last frame (a stop with one is the heap's, not a first use's).
+            int gc = GC.CollectionCount(0);
+            if (lastGc >= 0 && gc != lastGc) Note("GC", once: false);
+            lastGc = gc;
+            int white = game.Match.White, black = game.Match.Black;
+            if (white != lastWhite || black != lastBlack) Note("득점");
+            lastWhite = white;
+            lastBlack = black;
+            if (settle > 0) { settle--; return; }
+            float dt = Time.unscaledDeltaTime, now = Time.unscaledTime;
+            if (dt <= .1f || hitchLines >= MaxHitchLines) return;
+            hitchLines++;
+            // The long frame began at now - dt: what was noted from a second before it, up to its own frame.
+            var before = new List<string>();
+            foreach (var (at, what) in recent)
+                if (at >= now - dt - 1f) before.Add(what);
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[끊김] {0:0.00}초 멈춤 | 소드 파이트 | {1} | 바로 앞 1초: {2}",
+                dt, When(phase), before.Count > 0 ? string.Join(" · ", before) : "없음"));
+            if (hitchLines == MaxHitchLines) Debug.Log("[끊김] 이 판은 " + MaxHitchLines + "번을 넘어 더 적지 않습니다.");
+        }
+
+        // R1052: where in the match a stop came - the match's clock once it is played, the pick's or the 3, 2, 1's seconds before.
+        string When(SwordPhase phase)
+        {
+            var c = CultureInfo.InvariantCulture;
+            switch (phase)
+            {
+                case SwordPhase.Pick: return string.Format(c, "기물 고르기 {0:0.0}초", game.Match.PhaseTime);
+                case SwordPhase.Countdown: return string.Format(c, "카운트다운 {0:0.0}초", game.Match.PhaseTime);
+                case SwordPhase.SuddenDeath: return string.Format(c, "연장 경기 {0:0.0}초", game.Match.Clock);
+                default: return string.Format(c, "경기 {0:0.0}초", game.Match.Clock);
+            }
         }
 
         bool IsLocal(RagdollPawn pawn) => game != null && game.Local != null && pawn == game.Local.Pawn;
@@ -46,15 +148,23 @@ namespace ChessFight.RagdollLab
         void Update()
         {
             if (game == null || game.Match == null || reported) return;
-            bool live = !SwordFightGame.InputLocked && !game.Match.Finished;
-            if (!measuring && live)
+            // R1052: the match played, by its own phase - SwordFightGame.InputLocked is false until the match's first
+            // update, so the loading screen and the pick were in what was measured - and never under the loading screen.
+            var phase = game.Match.Phase;
+            bool onScreen = !ChessFight.Game.LoadingScreenView.Showing;
+            bool played = onScreen && (phase == SwordPhase.Playing || phase == SwordPhase.SuddenDeath);
+            if (!measuring && played)
             {
                 measuring = true;
                 startedAt = sampleAt = Time.unscaledTime;
                 SwordFeelStats.Clear();
                 SwordFeelStats.Measuring = true;
             }
+            if (!onScreen || phase == SwordPhase.Result) settle = SettleFrames;
+            else NoteHitches(phase);
             if (!measuring) return;
+            if (game.Match.Finished) { Report("결과까지"); return; }
+            if (!onScreen) return;
             frames.Add(Time.unscaledDeltaTime);
             lastSeenAt = Time.unscaledTime;
             if (Time.unscaledTime >= sampleAt + 1f || peakPeople + peakBots == 0)
@@ -74,7 +184,6 @@ namespace ChessFight.RagdollLab
                     snapshots.Add(link.SnapshotsPerSecond);
                 }
             }
-            if (game.Match.Finished) Report("결과까지");
         }
 
         void OnDestroy()

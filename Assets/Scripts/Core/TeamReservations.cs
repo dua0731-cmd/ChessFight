@@ -9,6 +9,11 @@ namespace ChessFight.Network
     public sealed class TeamReservations
     {
         public const int TeamSize = 6;
+        // R962: the seats a side of this room - a room found by random matching seats what its players picked
+        // (MatchFormat, room data "size"), a room a player made seats TeamSize. Whoever holds the books sets it from
+        // the room before seating anyone.
+        public int Size { get => size; set => size = value < 1 ? 1 : value > TeamSize ? TeamSize : value; }
+        int size = TeamSize;
         // The host cannot see who is really in a party (that lobby is the party's own),
         // so a request may declare made-up members who never come and keep their seats
         // for a reservation's 25 seconds. A sender whose people never came waits this
@@ -88,12 +93,64 @@ namespace ChessFight.Network
             }
             if (members.Any(id => Find(id) != null)) return false;
             int a = Used(0), b = Used(1), team = requestedTeam >= 0 ? requestedTeam : a <= b ? 0 : 1;
-            if (requestedTeam < 0 && Used(team) + members.Length > TeamSize) team = 1 - team;
-            if (Used(team) + members.Length > TeamSize) return false;
+            if (requestedTeam < 0 && Used(team) + members.Length > Size) team = 1 - team;
+            if (Used(team) + members.Length > Size)
+            {
+                // R1011: a room that may move whole groups across makes room on one side that way.
+                List<Group> moving;
+                if (requestedTeam >= 0 || !Rebalance || !Room(members.Length, out team, out moving)) return false;
+                foreach (var g in moving) g.Team = 1 - team;
+            }
             result = new Group { Leader = leader, Party = party, Ticket = ticket,
                 Members = (ulong[])members.Clone(), Team = team, Deadline = now + 25 };
             groups.Add(result);
             return true;
+        }
+
+        // R1011 (gap D of the 12-05 matchmaking load simulation; the user: "규칙을 안바꾸는 개선을 해주고"): a room found
+        // by random matching (SteamSession sets this, never for a room a player made, whose sides are the players' own
+        // pick) may move whole groups - a party is never split (HANDOFF rule 8) - from one side to the other when a new
+        // party fits neither side as it stands but both sides together have the seats. [3+2] v [1+1+1+1+1] at six a side
+        // used to turn every party of two away; one of the five moves over and the two sit down. Before the start
+        // only: the books hold the waiting room, and a started match seats nobody new this way (R538).
+        public bool Rebalance;
+
+        // The side a party of `count` can sit on once the groups in `moving` (all on that side) go to the other one;
+        // the fewest groups move, then the fewest people. False when no such move exists.
+        bool Room(int count, out int team, out List<Group> moving)
+        {
+            team = -1; moving = null;
+            int bestGroups = int.MaxValue, bestPeople = int.MaxValue;
+            for (int side = 0; side < 2; side++)
+            {
+                var mine = groups.Where(g => g.Team == side).ToList();
+                if (mine.Count > 16) continue;   // never: a side seats at most TeamSize people
+                int least = Used(side) + count - Size, most = Size - Used(1 - side);
+                if (least <= 0 || least > most) continue;
+                for (int mask = 1; mask < 1 << mine.Count; mask++)
+                {
+                    int people = 0, picked = 0;
+                    for (int i = 0; i < mine.Count; i++)
+                        if ((mask & (1 << i)) != 0) { people += mine[i].Members.Length; picked++; }
+                    if (people < least || people > most) continue;
+                    if (picked > bestGroups || (picked == bestGroups && people >= bestPeople)) continue;
+                    bestGroups = picked; bestPeople = people; team = side;
+                    moving = mine.Where((g, i) => (mask & (1 << i)) != 0).ToList();
+                }
+            }
+            return moving != null;
+        }
+
+        // R1011: the largest party this room can still seat whole, moving groups across when it may (Rebalance) -
+        // room data "fit", what a search compares with its party's size (SteamSession.Search). 0 when full.
+        public int MostThatFits
+        {
+            get
+            {
+                for (int count = Size; count >= 1; count--)
+                    if (Used(0) + count <= Size || Used(1) + count <= Size || (Rebalance && Room(count, out _, out _))) return count;
+                return 0;
+            }
         }
 
         // Before the start: a group whose people never all came is released whole and starts its
@@ -141,7 +198,7 @@ namespace ChessFight.Network
             var g = Find(id);
             if (g == null || BotIdentity.IsBot(id) || team < 0 || team > 1 || g.Team == team) return false;
             bool alone = !g.Members.Any(m => m != id && !BotIdentity.IsBot(m));
-            if (Used(team) + (alone ? g.Members.Length : 1) > TeamSize) return false;
+            if (Used(team) + (alone ? g.Members.Length : 1) > Size) return false;
             if (alone) { g.Team = team; return true; }
             Detach(g, id);
             Unlead(id);
@@ -152,7 +209,7 @@ namespace ChessFight.Network
         // or a member of a party that fits no single side (still on its way: the usual 25 s to arrive).
         public bool Seat(ulong id, int team, double now, bool committed = true)
         {
-            if (id == 0 || BotIdentity.IsBot(id) || team < 0 || team > 1 || Find(id) != null || Used(team) >= TeamSize) return false;
+            if (id == 0 || BotIdentity.IsBot(id) || team < 0 || team > 1 || Find(id) != null || Used(team) >= Size) return false;
             Unlead(id);
             groups.Add(new Group { Leader = id, Party = id, Ticket = "seat:" + id, Members = new[] { id }, Team = team, Deadline = now + 25, Committed = committed });
             return true;
@@ -183,7 +240,9 @@ namespace ChessFight.Network
             ulong person = g.Members.FirstOrDefault(m => !BotIdentity.IsBot(m));
             g.Leader = person != 0 ? person : g.Members[0];
         }
-        public bool Ready => Count == 12 && groups.All(g => g.Committed);
+        // Every seat of both sides taken and everyone arrived: a room found by random matching starts (R962: at its
+        // own size, twelve only for six a side).
+        public bool Ready => Count == 2 * Size && groups.All(g => g.Committed);
         // R148 (Pawn Rush): the host may start before twelve once each side has at least MinTeamToStart and the
         // two sides are the same size (3v3, 4v4, 5v5), everyone arrived.
         public const int MinTeamToStart = 3;
@@ -213,7 +272,7 @@ namespace ChessFight.Network
                 if (g == null || g.Leader == 0 || g.Members == null || g.Members.Length < 1 || g.Members.Length > TeamSize ||
                     g.Team < 0 || g.Team > 1 || g.Members.Any(id => id == 0) || g.Members.Distinct().Count() != g.Members.Length ||
                     g.Members.Any(id => Find(id) != null) || groups.Any(o => o.Leader == g.Leader) ||
-                    Used(g.Team) + g.Members.Length > TeamSize) continue;
+                    Used(g.Team) + g.Members.Length > Size) continue;
                 groups.Add(new Group { Leader = g.Leader, Party = g.Party, Ticket = g.Ticket ?? "", Members = (ulong[])g.Members.Clone(),
                                        Team = g.Team, Deadline = g.Deadline, Committed = g.Committed });
             }

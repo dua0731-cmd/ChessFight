@@ -109,10 +109,10 @@ namespace ChessFight.PawnRush.Editor
     //       pistons (TowerTop of row and lane), the gems (GemAngle about z, GemX, GemY), the bridge's coins (BridgeCoinAngle
     //       about +y; R929: also either side of and at their slots' edges, where the pose before is a multiple of 45° and the
     //       one after 0, and each mover cuts exactly where BridgeCoinCut does), the scales' pans (ScalePanTop of the scales' own state, within ScaleRiseMax of level; the yoke with
-    //       them), the round door and its shove (DoorOpen, rolled as it travels), the tiles (BoardTileOpen about their
+    //       them), the vault door's leaf and its shove (R1003: DoorAngle about the hinge's axis), the tiles (BoardTileOpen about their
     //       hinges); the rolls where their RollingSchedule (the section's seed and the spawner's salt) has them
     //   P2  every moving part's one hit source with the Rules' numbers (PITFALLS #95) and none on the moving floors (the
-    //       pistons, the bridge's coins, the pans) or the round door's disc, the roll spawner set up as the Rules, every span
+    //       pistons, the bridge's coins, the pans) or the vault door's plate and plug, the roll spawner set up as the Rules, every span
     //       on its device's line as wide as its sweep; R929: every face drawer's punch its own cell's (file and row)
     //   P3  the hammers in the same phase; at the bottom each head sweeps the seam's crossing HammerAxleAbove - HammerOuter
     //       over the coins, moving -z; at HammerBodyHalfAngle its lowest corner is HammerBodyTop over them at its zone's edge
@@ -129,7 +129,7 @@ namespace ChessFight.PawnRush.Editor
     //   P9  no error logged in Play
     //   P10 SectionValidator with the parts awake, at a frozen time that keeps every span's line clear (the hammer heads off
     //       their spans' lines, every roof drawer short of the walk's middle line, no roll on the rolls' span) with the round
-    //       door shut (its span rides the disc, R725's convention), every board tile shut (the route crosses file e's tiles)
+    //       door shut (R1003: its span a still root on the doorway's middle), every board tile shut (the route crosses file e's tiles)
     //       and, R929, the climb face's bottom row in (its span probes those fronts)
     //   P11 probe climbers on each file of the climb face, R929: on its bottom, middle and top rows (ClimbTrialRows), are punched
     //       off by their own cell's drawer during its out stroke (ClimbCellPunching) with ClimbPunchPush toward -z and
@@ -139,9 +139,10 @@ namespace ChessFight.PawnRush.Editor
     //   P12 the great scales held with test riders (VaultScales.Hold): their state where ScaleStep takes it, settled on its
     //       target, the riders counted, every pan at ScalePanTop of the state and within ScaleRiseMax of level
     //   P13 the scales' live state through WriteNet / ReadNet and back, NetBytes (4) each way
-    //   P14 the round door: shut, the disc fills the opening over the floor; passable, a DoorPassWidth way DoorPassHeight over
-    //       the sill is clear; it rolls without slipping; closing, its shove leads the rim; probes in the doorway as it closes
-    //       are shoved out along -+z, never knocked down, pinned nor flung
+    //   P14 the vault door (R1003: a leaf on a hinge): shut, the leaf fills the opening over the floor; passable, a
+    //       DoorPassWidth way DoorPassHeight over the sill is clear; swinging, it turns about the hinge's axis as fast as
+    //       DoorAngle has it and its shove covers it; probes in its closing sweep are shoved along the sweep, never knocked
+    //       down, pinned nor flung, and end clear of the shut leaf
     //   P15 the roof drawers at full stroke: each face on the walk's far, open edge and never past it, its box over the walk's
     //       whole width; never past that edge at any sample
     //   P16 the board: never more tiles away than the pattern opens, every point within 2 m of a shut tile or a fixed rank at
@@ -854,8 +855,10 @@ namespace ChessFight.PawnRush.Editor
             }
             // No floor where none is meant: the climb face and its drawers (a drawer body's top too shallow to top out on), the
             // cabinets and their drawers, the wind walls, the gems' stones, the hammer heads, the scales' post, the vault block
-            // under the roof's slabs, the round door's disc; R958 the guards' ledges (up the walls, out of every way's reach).
-            var none = new List<string> { N.RoofDrawerBox, N.GemStone, N.HammerHead, N.ScalePost, N.VaultBlock, N.VaultDoorDisc };
+            // under the roof's slabs, the vault door's plate and plug (R1003); R958 the guards' ledges (up the walls, out of every
+            // way's reach).
+            var none = new List<string> { N.RoofDrawerBox, N.GemStone, N.HammerHead, N.ScalePost, N.VaultBlock, N.VaultDoorDisc, N.VaultDoorPlug,
+                                          RoyalVaultBuilder.VaultDoorFace, RoyalVaultBuilder.VaultDoorWheelGuard, RoyalVaultBuilder.VaultDoorKeeper, RoyalVaultBuilder.VaultDoorCam };
             for (int f = 0; f < R.ClimbFiles; f++)
                 for (int r = 0; r < R.ClimbRows; r++) { none.Add(N.ClimbDrawerBody(f, r)); none.Add(N.ClimbDrawerFront(f, r)); }
             for (int i = 0; i < R.DrawerZ.Length; i++) none.Add(N.Cabinet(i));
@@ -1098,18 +1101,19 @@ namespace ChessFight.PawnRush.Editor
                 }
             }
             // I, J, K: across the mint landing from each lip to the ramp's foot; up the coin chute ramp (its sides and its middle)
-            // over the balcony to the door wall; the mint landing and the balcony across.
+            // over the balcony to the door wall (R1003: short of the hinge's post and the shut leaf in front of it); the mint landing
+            // and the balcony across.
             foreach (int column in Columns)
                 list.Add(Line("the mint landing, the " + (column < 0 ? "west" : "east") + " lip to the ramp", P(R.ScalePanCentreX(column), terrace, R.MintLandingZ0 + .3),
                               P(R.ScalePanCentreX(column) / 2, terrace, R.RampZ0 - .5)));
             foreach (double x in new[] { R.RampX0 + .5, (R.RampX0 + R.RampX1) / 2, R.RampX1 - .5 })
                 list.Add(Line("the mint landing, the ramp and the balcony x " + F(x), P(x, terrace, R.MintLandingZ0 + 1), P(x, terrace, R.RampZ0), P(x, finale, R.RampZ1),
-                              P(x, finale, R.DoorWallZ0 - .3)));
+                              P(x, finale, R.DoorHingeZ - .5)));
             double mintZ = (R.MintLandingZ0 + R.MintLandingZ1) / 2, balconyZ = (R.BalconyZ0 + R.BalconyZ1) / 2;
             list.Add(Line("the mint landing across", P(R.MintLandingX0 + .5, terrace, mintZ), P(R.MintLandingX1 - .5, terrace, mintZ)));
             list.Add(Line("the balcony across", P(R.BalconyX0 + .5, finale, balconyZ), P(R.BalconyX1 - .5, finale, balconyZ)));
-            // K (v6 6): through the round door's opening on its middle and near the sill's flat ends (the disc, shut, looked
-            // past) from the balcony onto the board's rank 1, and across the sill: flat at Finale DoorSillHalf either side.
+            // K (v6 6): through the round door's opening on its middle and near the sill's flat ends (the shut leaf's plate and
+            // plug looked past) from the balcony onto the board's rank 1, and across the sill: flat at Finale DoorSillHalf either side.
             foreach (double x in new[] { -R.DoorSillHalf + .1, 0, R.DoorSillHalf - .1 })
                 list.Add(new Branch { Name = "the balcony through the round door x " + F(x), Level = finale, Points = new[] { P(x, finale, R.DoorWallZ0 - .5), P(x, finale, R.DoorWallZ1 + .5) } });
             list.Add(new Branch { Name = "the doorway's sill across", Level = finale, Step = .05f, Points = new[] { P(-R.DoorSillHalf, finale, R.DoorZ), P(R.DoorSillHalf, finale, R.DoorZ) } });
@@ -1742,7 +1746,8 @@ namespace ChessFight.PawnRush.Editor
         // and the runout's walls, the hammers' posts and the scales' post.
         static bool PitWall(string name) =>
             name.StartsWith("RV wall ") || name.StartsWith("RV mint wall ") || name == "RV door wall foot" || name.StartsWith("RV board wall ") ||
-            name.StartsWith("RV board shaft ") || name.StartsWith("RV runout wall ") || name.StartsWith("RV hammer post ") || name == N.ScalePost;
+            name.StartsWith("RV board shaft ") || name.StartsWith("RV runout wall ") || name.StartsWith("RV hammer post ") || name == N.ScalePost ||
+            name.StartsWith("RV fall floor ");
 
         // One point 1 m off a moving deck's edge (E7's judgement); the number of points judged.
         static void OffDeck(string name, Vector3 p, ref int pit, ref int beside, ref int lower)
@@ -2895,8 +2900,8 @@ namespace ChessFight.PawnRush.Editor
 
         static void E11E12Parts()
         {
-            // What spec v6 has: the piston rows, the gems, the bridge's coins, the face drawers, the roof drawers, the round door
-            // and its shove and the board's tiles move on VaultMovers; the hammers spin; the scales' four pans ride the one
+            // What spec v6 has: the piston rows, the gems, the bridge's coins, the face drawers, the roof drawers, the vault door's
+            // leaf (R1003: its shove a child of it, no mover of its own) and the board's tiles move on VaultMovers; the hammers spin; the scales' four pans ride the one
             // VaultScales and (R958) the six guards are the one VaultGuards (the two ISectionNetParts); the two wind jets blow; the
             // ramp's one roll spawner; a hit shell for every
             // moving part that hits (the gems, the hammers, the roof drawers, the door's shove, the tiles; none on the moving
@@ -2909,7 +2914,7 @@ namespace ChessFight.PawnRush.Editor
             int tiles = R.BoardFiles * (R.BoardRanks - 2), joints = R.RoofCellCount + 1;
             var counts = new (string What, int Found, int Wanted)[]
             {
-                ("movers", Count<VaultMover>(), 2 * PistonRows + R.GemCount + R.BridgeCoinCount + FaceCells + R.DrawerZ.Length + 2 + tiles),
+                ("movers", Count<VaultMover>(), 2 * PistonRows + R.GemCount + R.BridgeCoinCount + FaceCells + R.DrawerZ.Length + 1 + tiles),
                 ("spinners", Count<Spinner>(), R.HammerAxleZ.Length),
                 ("scales", Count<VaultScales>(), 1),
                 ("scale pans", Count<VaultScalePan>(), VaultScales.Pans),
@@ -3427,17 +3432,23 @@ namespace ChessFight.PawnRush.Editor
             FaceRay("the door wall's west part, from the balcony", false, "RV door wall W", P(R.BalconyX0 + 2, R.Finale + 1, R.DoorWallZ0 - 1), n1);
             FaceRay("the board's west wall", false, "RV board wall W", P(R.BoardX0 + 1, R.Finale + 1, (R.BoardZ0 + R.BoardZ1) / 2), w1);
             FaceRay("the runout's west wall", false, "RV runout wall W", P(-R.RunoutHalf + 1, R.Finale + 1, (R.RunoutZ0 + R.ArchZ0) / 2), w1);
-            // The round door: its disc shut, from the balcony; open, the doorway's sides from its middle (the polygon's sides over
+            // The vault door (R1003: a leaf on a hinge): shut, its plate from the balcony and the hinge's post from west of it;
+            // open, the plug's back from the balcony's middle and the doorway's sides from its middle (the polygon's sides over
             // the floor; R928: the floor cuts the opening, so the lowest ones are the sill's neighbours).
-            var disc = content.Find(N.VaultDoor);
-            var shut = P(0, R.Finale + R.DoorCentreAbove, R.DoorZ);
-            if (disc != null)
+            var leaf = content.Find(N.VaultDoor);
+            var hinge = P(R.DoorHingeX, R.Finale, R.DoorHingeZ);
+            if (leaf != null)
             {
-                Posed(disc, shut - disc.localPosition, Quaternion.Inverse(disc.localRotation), () =>
-                    FaceRay("the round door's disc, shut, from the balcony", false, N.VaultDoorDisc, P(0, R.Finale + R.DoorCentreAbove, R.DoorWallZ0 - 1), n1));
-                var open = Quaternion.AngleAxis(-(float)(R.DoorTravel / R.DoorRadius * 180 / Math.PI), Vector3.forward);
-                Posed(disc, shut + P(R.DoorTravel, 0, 0) - disc.localPosition, Quaternion.Inverse(disc.localRotation) * open, () =>
+                Posed(leaf, hinge - leaf.localPosition, Quaternion.Inverse(leaf.localRotation), () =>
                 {
+                    // R1003 (12-04): the leaf's face part over the plate, beside the handle wheel's guard.
+                    FaceRay("the vault door's face, shut, from the balcony", false, RoyalVaultBuilder.VaultDoorFace, P(-2.2, R.Finale + R.DoorCentreAbove, R.DoorHingeZ - 1), n1);
+                    FaceRay("the vault door's hinge post, from the balcony west of it", false, N.VaultDoorHinge + " post", P(R.DoorHingeX - 1.5, R.Finale + 2.5, R.DoorHingeZ), e1);
+                });
+                var open = Quaternion.Euler(0f, -(float)R.DoorSwingDegrees, 0f);
+                Posed(leaf, hinge - leaf.localPosition, Quaternion.Inverse(leaf.localRotation) * open, () =>
+                {
+                    FaceRay("the vault door's plug, open, from the balcony's middle", false, N.VaultDoorPlug, P(1, R.Finale + R.DoorCentreAbove + 2, R.DoorHingeZ - R.DoorHingeX), e1);   // over the cam
                     var middle = P(0, R.Finale + R.DoorCentreAbove, R.DoorZ);
                     foreach (int i in new[] { 2, 6, 9, 15 })
                     {
@@ -3564,7 +3575,7 @@ namespace ChessFight.PawnRush.Editor
             scales = null; yoke = null;
             Array.Clear(scalePans, 0, scalePans.Length); Array.Clear(panDecks, 0, panDecks.Length);
             Array.Clear(windJets, 0, windJets.Length); Array.Clear(windStreaks, 0, windStreaks.Length);
-            vaultDisc = null; vaultShove = null; vaultDiscBody = null; vaultShoveShell = null;
+            vaultDisc = null; vaultShove = null; vaultDiscBody = null; vaultPlugBody = null; vaultShoveShell = null; vaultLeafParts = new List<Collider>();
             Array.Clear(tiles, 0, tiles.Length); Array.Clear(tileBoxes, 0, tileBoxes.Length); Array.Clear(tileShells, 0, tileShells.Length);
             spawner = null; rolls.Clear(); rollEmerge = 0;
             // R958
@@ -3637,6 +3648,11 @@ namespace ChessFight.PawnRush.Editor
             // The round scenes' physics (PhysicsProfile: 120 Hz, 24 iterations), so the probe bodies move as pawns would.
             new GameObject("Physics profile (vault check)").AddComponent<PhysicsProfile>();
             Log("Physics " + (1f / Time.fixedDeltaTime).ToString("0", CultureInfo.InvariantCulture) + " Hz, " + Physics.defaultSolverIterations + " solver iterations");
+            // R990: P8 judges the gameplay cues as the builder draws them. The dressed vault's show (RoyalVaultShow: effects
+            // and sounds) hides most of them on purpose - the gold landing rims (R1) and the red and green lamps but the round
+            // door's (Q1, the user 12-02) - so the check runs without it; the models and the lighting still hang.
+            RoyalVaultShow.Enabled = false;
+            Log("The vault's show (RoyalVaultShow) off for this check: its hidden cues are checked as the builder draws them");
             if (roundSeed != 0) { PlaceRound(); return; }
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SectionPrefab);
             if (prefab == null) throw new InvalidOperationException("no section prefab at " + SectionPrefab);
@@ -3719,7 +3735,8 @@ namespace ChessFight.PawnRush.Editor
         static readonly VaultWindJet[] windJets = new VaultWindJet[R.WindPhase.Length];
         static readonly GameObject[] windStreaks = new GameObject[R.WindPhase.Length];
         static Transform vaultDisc, vaultShove;
-        static Collider vaultDiscBody;
+        static Collider vaultDiscBody, vaultPlugBody;
+        static List<Collider> vaultLeafParts = new List<Collider>();
         static YardImpact vaultShoveShell;
         static readonly Transform[,] tiles = new Transform[R.BoardFiles + 1, R.BoardRanks + 1];
         static readonly Collider[,] tileBoxes = new Collider[R.BoardFiles + 1, R.BoardRanks + 1];
@@ -3817,10 +3834,10 @@ namespace ChessFight.PawnRush.Editor
             return shells.FirstOrDefault();
         }
 
-        // A moving floor - a piston row, a bridge coin, a scale pan - and the round door's disc (its shove rides the sibling)
-        // carry no hit shell.
+        // A moving floor - a piston row, a bridge coin, a scale pan - and the vault door's plate and plug (R1003: its shove is
+        // their sibling under the leaf) carry no hit shell.
         static void NoShell(Transform root) =>
-            Expect("P2 no hit shell on the moving floors (the piston rows, the bridge's coins, the scales' pans) or the round door's disc",
+            Expect("P2 no hit shell on the moving floors (the piston rows, the bridge's coins, the scales' pans) or the vault door's plate and plug",
                    root.GetComponentsInChildren<YardImpact>(true).Length == 0, Name(root));
 
         // R929: a VaultMover's cut rule (its private `cuts`, which it keeps to itself, read back by reflection), or null.
@@ -3907,16 +3924,22 @@ namespace ChessFight.PawnRush.Editor
                     NoShell(t);
                     Named(t, N.BridgeCoin(i));
                 }
-                else if (n == N.VaultDoorShove && vaultShove == null)
-                {
-                    vaultShove = t;
-                    vaultShoveShell = OneShell(t);
-                }
                 else if (n == N.VaultDoor && vaultDisc == null)
                 {
+                    // R1003: the leaf; its shove a child of it (turning with it), the plate and the plug without a shell.
                     vaultDisc = t;
                     vaultDiscBody = Part(t, N.VaultDoorDisc);
-                    NoShell(t);
+                    vaultPlugBody = Part(t, N.VaultDoorPlug);
+                    vaultShove = t.Find(N.VaultDoorShove);
+                    if (vaultShove != null) vaultShoveShell = OneShell(vaultShove);
+                    vaultLeafParts = t.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger).ToList();
+                    foreach (var part in vaultLeafParts) NoShell(part.transform);
+                    // R1003 (12-04): no part of the leaf lets the follow camera through (it would end up inside the leaf).
+                    Expect("P2 the vault door's leaf never see-through for the camera (no CameraSeeThrough on it)",
+                           t.GetComponentsInChildren<ChessFight.Game.CameraSeeThrough>(true).Length == 0, Name(t));
+                    Expect("P2 the vault door's leaf collides where its model stands proud: the face, the wheel's guard, the cam and ten keepers",
+                           new[] { RoyalVaultBuilder.VaultDoorFace, RoyalVaultBuilder.VaultDoorWheelGuard, RoyalVaultBuilder.VaultDoorCam }.All(p => vaultLeafParts.Any(c => c.name == p)) &&
+                           vaultLeafParts.Count(c => c.name == RoyalVaultBuilder.VaultDoorKeeper) == 10, Name(t) + ": " + vaultLeafParts.Count + " colliders");
                 }
                 else if (n.StartsWith("RV board tile "))
                 {
@@ -4019,8 +4042,8 @@ namespace ChessFight.PawnRush.Editor
                     Need(scalePans[i] != null && panDecks[i] != null && scalePans[i].GetComponent<Rigidbody>() != null, N.ScalePan(column, row) + " with its deck and body");
                 }
             for (int i = 0; i < windJets.Length; i++) Need(windJets[i] != null && windStreaks[i] != null, N.WindJet(i) + " with its streaks");
-            Need(vaultDisc != null && vaultDiscBody != null, N.VaultDoor + " with its disc");
-            Need(vaultShove != null && vaultShoveShell != null, N.VaultDoorShove + " with its shell");
+            Need(vaultDisc != null && vaultDiscBody != null && vaultPlugBody != null, N.VaultDoor + " with its plate and plug");
+            Need(vaultShove != null && vaultShoveShell != null, N.VaultDoorShove + " under the leaf with its shell");
             for (int file = 1; file <= R.BoardFiles; file++)
                 for (int rank = 2; rank < R.BoardRanks; rank++)
                     Need(tiles[file, rank] != null && tileBoxes[file, rank] != null && tileShells[file, rank] != null, N.BoardTile(file, rank) + " with its box and shell");
@@ -4155,14 +4178,58 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ P2 hit shells and spans
 
-        // R927 (v5): the fastest the round door's disc slides (m/s), and the fastest a tile's free edge swings (m/s): their
-        // shells never knock down.
-        static double DoorDiscPeak()
+        // R927 (v5): the fastest the vault door's leaf moves (m/s; R1003: its furthest point, DoorSweep from the hinge's axis),
+        // and the fastest a tile's free edge swings (m/s): their shells never knock down.
+        static double DoorLeafPeak()
         {
-            double peak = 0, h = .005;
+            double peak = 0, h = .005, reach = R.DoorSwingDegrees * Math.PI / 180 * R.DoorSweep;
             for (double u = 0; u < R.DoorPeriod; u += .005)
-                peak = Math.Max(peak, Math.Abs(R.DoorOpen(T0 + u + h) - R.DoorOpen(T0 + u - h)) / (2 * h) * R.DoorTravel);
+                peak = Math.Max(peak, Math.Abs(R.DoorOpen(T0 + u + h) - R.DoorOpen(T0 + u - h)) / (2 * h) * reach);
             return peak;
+        }
+
+        // A box collider's bounds in another transform's frame (its eight corners).
+        static Bounds BoxIn(Transform space, BoxCollider box)
+        {
+            var bounds = new Bounds(space.InverseTransformPoint(box.transform.TransformPoint(box.center - box.size * .5f)), Vector3.zero);
+            for (int i = 1; i < 8; i++)
+            {
+                var corner = box.center + Vector3.Scale(box.size * .5f, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                bounds.Encapsulate(space.InverseTransformPoint(box.transform.TransformPoint(corner)));
+            }
+            return bounds;
+        }
+
+        // R1003: how far the vault door's shove falls short of covering the leaf, in the leaf's frame (metres, 0 or less:
+        // covered): past the plate's free edge, from the plate's face to the plug's back, from under the floor to a standing
+        // piece's jump over it, and up to the hinge's post but not into it.
+        static double ShoveShort(Bounds b)
+        {
+            // R1003 (12-04): from the leaf's frontmost part (its keepers) to its backmost (the cam).
+            double front = R.DoorLeafZ0, rear = R.DoorPlugZ1;
+            if (vaultDisc != null)
+                foreach (var c in vaultLeafParts)
+                {
+                    var p = PartIn(vaultDisc, c);
+                    front = Math.Min(front, p.min.z);
+                    rear = Math.Max(rear, p.max.z);
+                }
+            return Math.Max(Math.Max(Math.Max(b.min.x + R.DoorHingeX + R.DoorRadius, b.min.z - front), Math.Max(rear - b.max.z, b.min.y)),
+                            Math.Max(R.HammerBodyTop + R.JumpApex - b.max.y, Math.Abs(b.max.x + R.DoorHingeRadius)));
+        }
+
+        // A leaf part's bounds in the leaf's frame: a box's eight corners, or a mesh collider's mesh bounds' eight corners.
+        static Bounds PartIn(Transform space, Collider c)
+        {
+            if (c is BoxCollider box) return BoxIn(space, box);
+            var local = c is MeshCollider mesh && mesh.sharedMesh != null ? mesh.sharedMesh.bounds : new Bounds(c.transform.InverseTransformPoint(c.bounds.center), Vector3.zero);
+            var bounds = new Bounds(space.InverseTransformPoint(c.transform.TransformPoint(local.min)), Vector3.zero);
+            for (int i = 1; i < 8; i++)
+            {
+                var corner = local.center + Vector3.Scale(local.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                bounds.Encapsulate(space.InverseTransformPoint(c.transform.TransformPoint(corner)));
+            }
+            return bounds;
         }
 
         static double TileEdgePeak()
@@ -4253,27 +4320,27 @@ namespace ChessFight.PawnRush.Editor
             Spans();
         }
 
-        // R927 (v5 4.8, 4.9): the round door shove's and the tiles' shells.
+        // R927 (v5 4.8, 4.9): the vault door shove's and the tiles' shells.
         static void ShellsFinale(float tight)
         {
             if (vaultShoveShell != null)
             {
                 var s = vaultShoveShell;
-                double fastest = DoorDiscPeak();
-                Expect("P2 the round door's shove as the Rules have it (DoorShovePush flat and at most, DoorShoveLift up, out along -+z: alongShare 0, never a knockdown (over the " +
-                       "disc's fastest, " + F(fastest) + " m/s), whoever it shoves let through the disc for the roll: shoveThrough with the disc among its solids)",
-                       Same(s.knockbackForce, R.DoorShovePush) && Same(s.maxPush, R.DoorShovePush) && Mathf.Abs(s.speedScale) < tight && Same(s.lift, R.DoorShoveLift) &&
-                       Mathf.Abs(s.alongShare) < tight && s.lane == null && s.knockdownSpeed > fastest && s.shoveThrough && s.ghostSeconds >= R.DoorRoll - tight &&
-                       s.solid != null && s.alsoSolid != null && vaultDiscBody != null && s.alsoSolid.Contains(vaultDiscBody) && s.course == frame,
+                double fastest = DoorLeafPeak();
+                Expect("P2 the vault door's shove as the Rules have it (R1003: DoorShovePush at most, the faster the leaf the harder, DoorShoveLift up, along the leaf's sweep: " +
+                       "alongShare 1, never a knockdown (over the leaf's fastest, " + F(fastest) + " m/s), whoever it shoves let through the leaf for a swing: shoveThrough with " +
+                       "the plate and the plug among its solids; whoever is still inside it at rest pushed out of its face: liftOut DoorShovePush along -z)",
+                       s.knockbackForce > 0f && s.knockbackForce <= s.maxPush && Same(s.maxPush, R.DoorShovePush) && s.speedScale > 0f && Same(s.lift, R.DoorShoveLift) &&
+                       Mathf.Abs(s.alongShare - 1f) < tight && s.lane == null && s.knockdownSpeed > fastest && s.shoveThrough && s.ghostSeconds >= R.DoorSwing - tight &&
+                       s.solid != null && s.alsoSolid != null && vaultDiscBody != null && vaultPlugBody != null && s.alsoSolid.Contains(vaultDiscBody) &&
+                       vaultLeafParts.All(c => s.alsoSolid.Contains(c)) && s.course == frame && Same(s.liftOut, R.DoorShovePush) && s.liftOutAlong == Vector3.back,
                        Name(s.transform) + ": " + Numbers(s));
                 var box = s.GetComponent<BoxCollider>();
-                if (box != null)
+                if (box != null && vaultDisc != null)
                 {
-                    // Over the doorway's depth and BodyHalf either side of the wall, from under the floor to over a jumping piece.
-                    var cb = SectionBox(box);
-                    Measure("P2 the round door's shove over the doorway's depth BodyHalf either side, from the floor to a standing piece's jump over it (0.02 m)",
-                            Math.Max(Math.Max(cb.min.z - (R.DoorWallZ0 - R.BodyHalf), (R.DoorWallZ1 + R.BodyHalf) - cb.max.z),
-                                     Math.Max(cb.min.y - R.Finale, R.Finale + R.HammerBodyTop + R.JumpApex - cb.max.y)), .02, Name(s.transform) + " " + V(cb.min) + ".." + V(cb.max));
+                    var cb = BoxIn(vaultDisc, box);
+                    Measure("P2 the vault door's shove over the leaf in its frame: past the plate's free edge, from its face to the plug's back, from under the floor to a " +
+                            "standing piece's jump over it, up to the hinge's post (0.02 m)", ShoveShort(cb), .02, Name(s.transform) + " " + V(cb.min) + ".." + V(cb.max));
                 }
             }
             double edge = TileEdgePeak();
@@ -4297,7 +4364,7 @@ namespace ChessFight.PawnRush.Editor
                             Math.Max(Math.Max(R.BodyHalf - (sb.min.x - tb.min.x), R.BodyHalf - (tb.max.x - sb.max.x)),
                                      Math.Max(Math.Max(R.BodyHalf - (sb.min.z - tb.min.z), R.BodyHalf - (tb.max.z - sb.max.z)), tb.max.y - sb.max.y)), .01, Name(s.transform));
                 }
-            Log("P2: " + tileShellsRead + " tile shells read; the round door's disc at most " + F(DoorDiscPeak()) + " m/s, a tile's free edge " + F(edge) + " m/s");
+            Log("P2: " + tileShellsRead + " tile shells read; the vault door's leaf at most " + F(DoorLeafPeak()) + " m/s, a tile's free edge " + F(edge) + " m/s");
         }
 
         // R927 (v5 4.5): the ramp's roll spawner set up as the Rules have it (RollingSpawner's fields as its Setup wrote them, read
@@ -4364,8 +4431,8 @@ namespace ChessFight.PawnRush.Editor
         // the seams, where there is no floor), where that coin is narrower than the head; the climb face's on its bottom row's
         // drawer fronts (R929); the
         // roof drawers' and the wind jets' across their cells' middles (the walk's width); the ramp rolls' across the ramp (every
-        // lane inside it); the round door's on its disc (R725's convention: it rides the disc, so its line is the disc's; the
-        // doorway's width).
+        // lane inside it); the vault door's on a still root on the doorway's middle (R1003: the swinging leaf would carry it off
+        // its line; the doorway's width).
         static void Spans()
         {
             int good = 0;
@@ -4415,9 +4482,9 @@ namespace ChessFight.PawnRush.Editor
                     foreach (double x in R.RampRollLaneX)
                         Expect("P2 every roll lane inside its span", x - R.RollLaneWide / 2 >= line.x - half - .02 && x + R.RollLaneWide / 2 <= line.x + half + .02, Name(t) + ": lane x " + F(x));
                 }
-                else if (t == vaultDisc)
+                else if (n == "RV span vault door")
                 {
-                    line = P(at.x, 0, R.DoorZ); half = R.DoorOpeningRadius; probe = R.Finale;
+                    line = P(0, 0, R.DoorZ); half = R.DoorOpeningRadius; probe = R.Finale;
                     Collider w = NamedCollider("RV door wall W"), e = NamedCollider("RV door wall E");
                     if (w != null && e != null) width = SectionBox(e).min.x - SectionBox(w).max.x;   // the opening's width
                 }
@@ -4432,7 +4499,7 @@ namespace ChessFight.PawnRush.Editor
                 Measure("P2 every device as wide across as its span (0.05 m)", Math.Abs(width - 2 * half), .05, Name(t) + ": " + F(width) + " m against " + F(2 * half) + " m");
             }
             Check(good == SpansWanted, "P2 " + good + " spans read (" + SpansWanted + " wanted)");
-            Check(vaultDisc == null || vaultDisc.GetComponent<ObstacleSpan>() != null, "P2 the round door's span is not on its disc (R725's convention: SectionValidator skips the shut disc)");
+            Check(vaultDisc == null || vaultDisc.GetComponentInChildren<ObstacleSpan>(true) == null, "P2 the vault door's span is on its leaf (R1003: a still root on the doorway's middle; the swinging leaf would carry it off its line)");
         }
 
         // ------------------------------------------------------------------ the frozen clock
@@ -4549,22 +4616,22 @@ namespace ChessFight.PawnRush.Editor
             }
             // P13: the scales' live state through their net block, at three times.
             for (int j = 0; j < 3; j++) Add(after + 20 + j * 2.9, ScalesNet);
-            // P14: the round door shut, just passable, wide open and about to close; rolling both ways (a reading either side of
-            // each roll's middle); its shove through the closing roll.
-            double period = R.DoorPeriod, roll = R.DoorRoll, hold = R.DoorOpenHold;
-            Add(Next(2 * roll + hold + R.DoorShutHold / 2, period), DoorShut);
+            // P14: the vault door shut, just passable, wide open and about to close; swinging both ways (a reading either side of
+            // each swing's middle); its shove over the leaf through the closing swing.
+            double period = R.DoorPeriod, swing = R.DoorSwing, hold = R.DoorOpenHold;
+            Add(Next(2 * swing + hold + R.DoorShutHold / 2, period), DoorShut);
             Add(Next(R.DoorPassableStart + Nudge, period), t => DoorPasses(t, true));
             Add(Next((R.DoorPassableStart + R.DoorPassableEnd) / 2, period), t => DoorPasses(t, false));
             Add(Next(R.DoorPassableEnd - Nudge, period), t => DoorPasses(t, true));
-            var rolling = new[] { roll / 2, roll + hold + roll / 2 };
+            var swinging = new[] { swing / 2, swing + hold + swing / 2 };
             for (int r = 0; r < 2; r++)
             {
-                double mid = Next(rolling[r], period);
+                double mid = Next(swinging[r], period);
                 int a = 2 * r, b = 2 * r + 1;
                 Add(mid - Nudge, t => DiscPose(a, t));
                 Add(mid + Nudge, t => DiscPose(b, t));
             }
-            for (double u = roll + hold; u <= 2 * roll + hold + 1e-9; u += .1) Add(Next(u, period), ShoveLeads);
+            for (double u = swing + hold; u <= 2 * swing + hold + 1e-9; u += .1) Add(Next(u, period), ShoveCovers);
             // P16: the board in the middle of the open hold of the next ten patterns (the most tiles away at once).
             double open = Next(R.BoardWarn + R.BoardOpenStroke + R.BoardOpenHold / 2 - R.BoardPhase, R.BoardPeriod);
             for (int j = 0; j < 10; j++) Add(open + j * R.BoardPeriod, t => Board(t, Clock(t)));
@@ -4577,7 +4644,7 @@ namespace ChessFight.PawnRush.Editor
                 t => Picture("gems_and_pistons", P(R.TowerLaneX + 8, R.TowerTop(R.GemRow[1]) + 6, R.GemPivotZ(1) - 8), P(0, R.TowerTop(R.GemRow[1]) + 1, R.GemPivotZ(1)), 70f));
             Add(Next(R.WindIdleSeconds + R.WindWarnSeconds + R.WindBlowSeconds / 2 - R.WindPhase[0], R.WindCycle),
                 t => Picture("wind_blowing", P(R.RoofWalkX, R.Roof + 3, R.WindZ0(0) - 4), P(R.RoofWalkX, R.Roof + 1, (R.WindZ0(0) + R.WindZ1(0)) / 2), 70f));
-            Add(Next(roll + hold / 2, period), t => Picture("door_open", P(0, R.Finale + 2, R.BalconyZ0 + .5), P(0, R.Finale + R.DoorCentreAbove, R.DoorZ), 66f));
+            Add(Next(swing + hold / 2, period), t => Picture("door_open", P(0, R.Finale + 2, R.BalconyZ0 + .5), P(0, R.Finale + R.DoorCentreAbove, R.DoorZ), 66f));
             Add(open, t => Picture("board_open", P(0, R.Finale + 5, R.BoardZ0 - 1), P(0, R.Finale, (R.BoardZ0 + R.BoardZ1) / 2), 66f));
             // P10: SectionValidator at the time that keeps every span's line clearest.
             double clear = SpanClearTime(out spanMargin, out spanLimit);
@@ -4855,21 +4922,18 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
-        // R927 (v5 4.8, R725's): the round door's disc at DoorOpen along its pocket, rolled as far as it slid, its axle along z;
-        // its shove on the disc's centre, never turning.
+        // R1003 (V10'): the vault door's leaf on the hinge's axis at the floor, turned DoorAngle about y; its shove riding it
+        // (on the leaf's root, turning with it).
         static void VaultDoor(double t, string at)
         {
             if (vaultDisc == null) return;
             var c = L(vaultDisc.position);
-            Measure("P1 the round door's disc at DoorOpen along its pocket (0.02 m)", (c - P(R.DoorTravel * R.DoorOpen(t), R.Finale + R.DoorCentreAbove, R.DoorZ)).magnitude, .02, at);
+            Measure("P1 the vault door's leaf on the hinge's axis at the floor (0.02 m)", (c - P(R.DoorHingeX, R.Finale, R.DoorHingeZ)).magnitude, .02, at);
             var turn = LRot(vaultDisc.rotation);
-            float roll = Vector3.SignedAngle(Vector3.up, turn * Vector3.up, Vector3.forward);
-            float wantRoll = (float)(-R.DoorOpen(t) * R.DoorTravel / R.DoorRadius * 180 / Math.PI);
-            Measure("P1 the round door's disc rolled as far as it slid (0.5°)", Mathf.Abs(Mathf.DeltaAngle(roll, wantRoll)), .5, at, "°");
-            Measure("P1 the round door's axle along z (0.5°)", Vector3.Angle(turn * Vector3.forward, Vector3.forward), .5, at, "°");
+            Measure("P1 the vault door's leaf turned DoorAngle about y (0.5°)", Quaternion.Angle(turn, Quaternion.Euler(0f, (float)R.DoorAngle(t), 0f)), .5, at, "°");
             if (vaultShove == null) return;
-            Measure("P1 the round door's shove on the disc's centre (0.02 m)", (L(vaultShove.position) - c).magnitude, .02, at);
-            Measure("P1 the round door's shove never turns (0.5°)", Quaternion.Angle(LRot(vaultShove.rotation), Quaternion.identity), .5, at, "°");
+            Measure("P1 the vault door's shove on the leaf's root (0.02 m)", (L(vaultShove.position) - c).magnitude, .02, at);
+            Measure("P1 the vault door's shove turns with the leaf (0.5°)", Quaternion.Angle(LRot(vaultShove.rotation), turn), .5, at, "°");
         }
 
         // A tile's hinge: its square's west edge less the gap between tiles, BoardTileThick under the floor, on its rank's middle.
@@ -5226,8 +5290,9 @@ namespace ChessFight.PawnRush.Editor
                     NetStep / 2 + 1e-6, at);
         }
 
-        // R927 (v5 4.8, R725's) P14: shut, the disc fills the opening over the floor (every point inside its round over the sill
-        // and the floor, through the wall's depth; R928: the floor cuts the opening, DoorCentreAbove under its radius).
+        // R927 (v5 4.8, R725's) P14: shut, the leaf fills the opening over the floor (every point inside its round over the sill
+        // and the floor, through the wall's depth, in its plate or its plug - R1003; R928: the floor cuts the opening,
+        // DoorCentreAbove under its radius).
         static void DoorShut(double t)
         {
             if (vaultDiscBody == null) return;
@@ -5241,17 +5306,18 @@ namespace ChessFight.PawnRush.Editor
                     double angle = a * 30 * Math.PI / 180, y = c + s * Math.Sin(angle);
                     if (y < R.Finale + .05) continue;   // under the floor: the sill's, not the opening's
                     points++;
-                    if (Overlaps(P(s * Math.Cos(angle), y, R.DoorZ), P(.05, .05, depth), vaultDiscBody)) hit++;
+                    var point = P(s * Math.Cos(angle), y, R.DoorZ);
+                    if (Overlaps(point, P(.05, .05, depth), vaultDiscBody) || (vaultPlugBody != null && Overlaps(point, P(.05, .05, depth), vaultPlugBody))) hit++;
                 }
-            Check(points > 0 && hit == points, "P14 shut (" + at + "): the disc misses " + (points - hit) + " of " + points + " points in the opening");
-            Log("P14 shut (" + at + "): the disc fills " + hit + " of " + points + " points in the opening");
+            Check(points > 0 && hit == points, "P14 shut (" + at + "): the leaf misses " + (points - hit) + " of " + points + " points in the opening");
+            Log("P14 shut (" + at + "): the leaf fills " + hit + " of " + points + " points in the opening");
             Picture("door_shut", P(0, R.Finale + 2, R.BalconyZ0 + .5), P(0, R.Finale + R.DoorCentreAbove, R.DoorZ), 66f);
         }
 
         // Passable: a DoorPassWidth way through the doorway DoorPassHeight over the floor is clear. At its first and last moments
         // that is the way DoorClearWidth measures there, from the opening's west side (the Rules' round, inside the built
-        // polygon) to the rolling disc's rim (a box DoorPassWidth less 0.12 m long); wide open, a DoorPassWidth box from
-        // DoorPassHeight up a metre in the doorway's middle.
+        // polygon) to the swinging leaf (R1003: its plate or plug, DoorLeafWest; a box DoorPassWidth less 0.12 m long); wide
+        // open, a DoorPassWidth box from DoorPassHeight up a metre in the doorway's middle.
         static void DoorPasses(double t, bool tight)
         {
             string at = Clock(t);
@@ -5289,20 +5355,15 @@ namespace ChessFight.PawnRush.Editor
             discRead[slot] = true;
         }
 
-        // Closing, the shove's leading (west) face never behind the disc's rim at any height a body stands in the doorway.
-        static void ShoveLeads(double t)
+        // R1003: swinging shut, the shove turns with the leaf and covers it (in the leaf's frame, ShoveShort) at every reading.
+        static void ShoveCovers(double t)
         {
             if (vaultShoveShell == null || vaultDisc == null) return;
             var box = vaultShoveShell.GetComponent<BoxCollider>();
             if (box == null) return;
-            var c = L(vaultDisc.position);
-            float face = SectionBox(box).min.x, r = (float)R.DoorRadius;
-            foreach (double h in new[] { .1, .5, 1.0, 1.5, 2.0 })
-            {
-                float dy = c.y - (float)(R.Finale + h);
-                float rim = c.x - Mathf.Sqrt(Mathf.Max(0f, r * r - dy * dy));
-                Measure("P14 closing, the shove's leading face never behind the disc's rim at a body's height (0.01 m)", face - rim, .01, Clock(t) + " at " + F(h) + " m");
-            }
+            string at = Clock(t);
+            Measure("P14 swinging, the vault door's shove turns with the leaf (0.5°)", Quaternion.Angle(box.transform.rotation, vaultDisc.rotation), .5, at, "°");
+            Measure("P14 swinging, the vault door's shove covers the leaf (0.02 m)", ShoveShort(BoxIn(vaultDisc, box)), .02, at);
         }
 
         // The frozen time within ClearWindow that keeps every span's line clearest, with the round door shut (its span rides the
@@ -5427,20 +5488,22 @@ namespace ChessFight.PawnRush.Editor
                 Check(v < 0f, "P3 hammer " + (i + 1) + "'s head moves " + F(v) + " m/s along z at the bottom (-z wanted)");
                 Log("P3 hammer " + (i + 1) + " at the bottom moves " + F(v) + " m/s along z");
             }
-            // P14 (R725's): rolling, the disc's lowest point - followed through both readings either side of a roll's middle -
-            // stays put: it rolls without slipping, both ways.
+            // P14 (R1003): swinging, the leaf - read either side of a swing's middle - turns about the hinge's axis (its root
+            // stays put) as fast as DoorAngle has it, both ways.
             for (int r = 0; r < 2; r++)
             {
                 int a = 2 * r, b = a + 1;
                 if (!discRead[a] || !discRead[b]) continue;
                 float dt = (float)(discAt[b] - discAt[a]);
-                var mid = Quaternion.Slerp(discRot[a], discRot[b], .5f);
-                var bottom = Quaternion.Inverse(mid) * (Vector3.down * (float)R.DoorRadius);
-                Vector3 pa = discPos[a] + discRot[a] * bottom, pb = discPos[b] + discRot[b] * bottom;
-                float slip = (pb.x - pa.x) / dt, speed = (discPos[b].x - discPos[a].x) / dt;
-                string way = r == 0 ? "rolling open" : "rolling shut";
-                Measure("P14 the round door's disc rolls without slipping: its lowest point stays put (0.1 m/s)", Mathf.Abs(slip), .1, way + " at " + Clock((discAt[a] + discAt[b]) / 2), " m/s");
-                Log("P14 " + way + ": the centre moves " + F(speed) + " m/s along x, the lowest point " + F(slip) + " m/s");
+                float yawA = Vector3.SignedAngle(Vector3.forward, discRot[a] * Vector3.forward, Vector3.up);
+                float yawB = Vector3.SignedAngle(Vector3.forward, discRot[b] * Vector3.forward, Vector3.up);
+                float turned = Mathf.DeltaAngle(yawA, yawB) / dt, want = (float)((R.DoorAngle(discAt[b]) - R.DoorAngle(discAt[a])) / dt);
+                float slip = (discPos[b] - discPos[a]).magnitude / dt;
+                string way = r == 0 ? "swinging open" : "swinging shut", when = way + " at " + Clock((discAt[a] + discAt[b]) / 2);
+                Measure("P14 the vault door's leaf turns about the hinge's axis: its root stays put (0.05 m/s)", slip, .05, when, " m/s");
+                Measure("P14 the vault door's leaf turns as fast as DoorAngle has it (2°/s)", Mathf.Abs(turned - want), 2, when, "°/s");
+                Log("P14 " + way + ": the leaf turns " + F(turned) + "°/s (DoorAngle " + F(want) + "°/s), its free edge " +
+                    F(Mathf.Abs(turned) * Mathf.Deg2Rad * (float)R.DoorSweep) + " m/s");
             }
             Log("P8 cue states seen: " + string.Join(", ", cueStates.OrderBy(k => k.Key).Select(k => k.Key + " " + k.Value)));
             Log("P1 face drawers seen out in the samples: " + facesSeenOut.Count + " of " + FaceCells + " cells");
@@ -6019,30 +6082,40 @@ namespace ChessFight.PawnRush.Editor
             };
         }
 
-        // P14 (v5 4.8): probe characters standing in the doorway as the round door starts to close (DoorTrialLead before the
-        // closing roll), DoorSpotX either side of the middle and DoorSpotZ either side of the wall's middle plane, are shoved by
-        // its shove, out along -+z to the side they stand on, never knocked down, never squeezed against the disc or the
-        // doorway's walls, corners and sill, nor flung (faster flat than twice DoorShovePush, or higher than JumpApex), and end
-        // clear of the disc's way (DoorThick / 2 + BodyHalf off the middle plane).
-        const float DoorTrialLead = .4f, DoorTrialAfter = 1f, DoorSpotX = .35f, DoorSpotZ = .35f;
+        // P14 (R1003): probe characters standing in the vault door's closing sweep as the leaf starts to close (DoorTrialLead
+        // before the closing swing) - in front of the doorway (its middle and its west side, DoorSpotAhead off the wall), in the
+        // wedge against the wall west of the opening, out on the balcony where the leaf's middle passes, and beside the open
+        // leaf - are shoved by its shove along the sweep (the way the leaf comes there), never knocked down, never squeezed
+        // against the leaf, the hinge or the doorway's walls, corners and sill, nor flung (faster flat than twice
+        // DoorShovePush, or higher than JumpApex), and end clear of the shut leaf (outside its plate and plug; those it shut
+        // on pushed out of its face, liftOut).
+        // First run (12-04): the two in front of the doorway rode the push 0.35 m into the bore and the leaf shut on them.
+        const float DoorTrialLead = .4f, DoorTrialAfter = 1.5f, DoorSpotAhead = .45f;
 
         static Trial VaultDoorTrial()
         {
             var bodies = new List<Watched>();
-            List<Collider> solids = null;
+            List<Collider> solids = null, leafParts = null;
             float tall = (float)R.HammerBodyTop, last = 0f;
-            double close = Next(R.DoorRoll + R.DoorOpenHold, R.DoorPeriod);
+            double close = Next(R.DoorSwing + R.DoorOpenHold, R.DoorPeriod);
+            var hinge = P(R.DoorHingeX, 0, R.DoorHingeZ);
+            var spots = new[]
+            {
+                P(0, 0, R.DoorWallZ0 - DoorSpotAhead), P(-2, 0, R.DoorWallZ0 - DoorSpotAhead), P(-R.DoorOpeningRadius - .1, 0, R.DoorWallZ0 - DoorSpotAhead),
+                P(0, 0, R.DoorWallZ0 - 2.5), P(R.DoorHingeX - 2.15, 0, R.DoorHingeZ - 3),
+            };
             return new Trial
             {
-                Name = "the round door closing", From = close - DoorTrialLead, Seconds = DoorTrialLead + (float)R.DoorRoll + DoorTrialAfter,
+                Name = "the vault door closing", From = close - DoorTrialLead, Seconds = DoorTrialLead + (float)R.DoorSwing + DoorTrialAfter,
                 Begin = () =>
                 {
+                    leafParts = vaultLeafParts.Where(c => c != null).ToList();
                     solids = content.GetComponentsInChildren<Collider>(true)
-                                    .Where(c => !c.isTrigger && (c.name.StartsWith("RV door wall ") || c.name.StartsWith("RV doorway corner ") || c.name == N.DoorSill)).ToList();
-                    if (vaultDiscBody != null) solids.Add(vaultDiscBody);
-                    foreach (double x in new[] { -DoorSpotX, DoorSpotX })
-                        foreach (double dz in new[] { -DoorSpotZ, DoorSpotZ })
-                            bodies.Add(Watch(Capsule("P14 probe " + (bodies.Count + 1), P(x, R.Finale + tall * .5f + .01f, R.DoorZ + dz), tall, true)));
+                                    .Where(c => !c.isTrigger && (c.name.StartsWith("RV door wall ") || c.name.StartsWith("RV doorway corner ") || c.name == N.DoorSill ||
+                                                                 c.name.StartsWith(N.VaultDoorHinge))).ToList();
+                    solids.AddRange(leafParts);
+                    foreach (var spot in spots)
+                        bodies.Add(Watch(Capsule("P14 probe " + (bodies.Count + 1), P(spot.x, R.Finale + tall * .5f + .01f, spot.z), tall, true)));
                     last = Time.time;
                 },
                 Follow = () =>
@@ -6058,17 +6131,21 @@ namespace ChessFight.PawnRush.Editor
                         if (w.Body == null || w.Probe == null) continue;
                         var hits = HitsOn(w.Probe);
                         var end = L(w.Body.position);
-                        int side = w.Start.z > R.DoorZ ? 1 : -1;
                         var push = hits.Count > 0 ? Flat(LDir(hits[0].Push)) : Vector3.zero;
-                        string who = w.Body.name + " in the doorway at " + V(w.Start);
-                        Expect("P14 probes in the doorway as the round door closes are shoved by its shove out along -+z, to the side they stand on",
-                               hits.Count > 0 && hits.All(h => h.Source == vaultShoveShell) && Math.Sign(push.z) == side && Mathf.Abs(push.x) <= .2f * Mathf.Abs(push.z),
-                               who + ": " + hits.Count + " hit(s)" + (hits.Count > 0 ? " by " + string.Join(", ", hits.Select(h => Name(h.Source.transform)).Distinct()) + ", the first " + V(push) : ""));
-                        Expect("P14 the round door's shove never knocks down", hits.All(h => h.Down <= 0f), who + ": knockdowns " + string.Join(", ", hits.Select(h => F(h.Down))));
+                        var off = Flat(w.Start - hinge);
+                        var sweep = new Vector3(off.z, 0f, -off.x).normalized;   // the way the closing leaf (DoorAngle rising) moves there
+                        string who = w.Body.name + " in the closing sweep at " + V(w.Start);
+                        Expect("P14 probes in the vault door's closing sweep are shoved by its shove along the sweep",
+                               hits.Count > 0 && hits.All(h => h.Source == vaultShoveShell) && push.sqrMagnitude > 1e-4f && Vector3.Dot(push.normalized, sweep) >= .5f,
+                               who + ": " + hits.Count + " hit(s)" + (hits.Count > 0 ? " by " + string.Join(", ", hits.Select(h => Name(h.Source.transform)).Distinct()) + ", the first " + V(push) : "") +
+                               ", the sweep " + V(sweep));
+                        Expect("P14 the vault door's shove never knocks down", hits.All(h => h.Down <= 0f), who + ": knockdowns " + string.Join(", ", hits.Select(h => F(h.Down))));
                         float depth = Depth(w, solids);
-                        Expect("P14 probes in the doorway are never pinned by the closing door", w.Longest < SqueezeSeconds && (depth <= .02f || w.Squeezed < EndGrace), who + ": " + Story(w));
-                        Expect("P14 probes in the doorway are never flung by the closing door", w.Fastest <= 2 * R.DoorShovePush && w.Highest - w.StartBottom <= R.JumpApex, who + ": " + Story(w));
-                        Expect("P14 probes in the doorway end clear of the disc's way", Math.Abs(end.z - R.DoorZ) >= R.DoorThick / 2 + R.BodyHalf, who + ": ends at " + V(end));
+                        Expect("P14 probes in the closing sweep are never pinned by the vault door", w.Longest < SqueezeSeconds && (depth <= .02f || w.Squeezed < EndGrace), who + ": " + Story(w));
+                        Expect("P14 probes in the closing sweep are never flung by the vault door", w.Fastest <= 2 * R.DoorShovePush && w.Highest - w.StartBottom <= R.JumpApex, who + ": " + Story(w));
+                        var shape = w.Body.GetComponent<CapsuleCollider>();
+                        float inLeaf = shape != null ? leafParts.Select(c => Into(shape, c)).DefaultIfEmpty(0f).Max() : 0f;
+                        Expect("P14 probes in the closing sweep end clear of the shut leaf (0.02 m)", inLeaf <= .02f, who + ": " + F(inLeaf) + " m into it, ends at " + V(end));
                         Log("P14 " + who + ": " + hits.Count + " shove(s), the first " + V(push) + ", " + Story(w));
                     }
                     Remove(bodies.Select(w => w.Body));
@@ -6116,7 +6193,7 @@ namespace ChessFight.PawnRush.Editor
                     last = Time.time;
                     if (file > 0) Follow(w, dt, new[] { tileBoxes[file, rank] }.Where(c => c != null));
                 },
-                Done = () => w != null && w.Body != null && L(w.Body.position).y < R.BoardKillY0 - 1,
+                Done = () => w != null && w.Body != null && L(w.Body.position).y < R.BoardKillY1 - 2,
                 Judge = () =>
                 {
                     if (w == null || w.Body == null || w.Probe == null) return;

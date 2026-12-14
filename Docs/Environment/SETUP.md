@@ -43,6 +43,8 @@ manifest/lock은 커밋되어 있어 Pull하면 Unity가 복원한다. 복원이
 - 테스터에게 새 빌드를 줄 때마다 **Player Settings › Version을 올린다.** 로비의 `build` 값이 달라져 옛 빌드가 "게임 버전이 다릅니다" 안내를 받는다.
 - 개발 빌드는 build 값에 `-dev`가 붙어 릴리스 빌드와 만나지 않는다.
 
+- **빌드 시간(R981):** 셰이더 · 그래픽 설정이 바뀐 뒤의 첫 빌드는 셰이더 변형을 새로 컴파일해서 오래 걸린다(그 뒤로는 `Library/ShaderCache`로 몇 분). 오래 걸리면 `Library/LastBuild.buildreport`의 단계별 시간과 빌드 로그의 `After scriptable stripping` 줄을 본다 — 11.30 빌드가 3시간 넘게 걸린 까닭은 라이트맵 모드 '전부 유지'였다([PITFALLS 128](PITFALLS.md)). 첫 빌드는 취소하지 말고 끝까지 두는 편이 낫다(다음이 빨라짐). 시험용 빌드는 Mono로 충분하다(IL2CPP는 C++ 컴파일만큼 더 걸린다).
+
 ## 5. Git 설정 (한 번만)
 
 ```text

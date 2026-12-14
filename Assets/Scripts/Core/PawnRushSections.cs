@@ -38,11 +38,15 @@ namespace ChessFight.Network
         // (last[slot]) is left out while it has another too. A slot with no options gets -1.
         // JY-audience-hall: the room's "엔딩 맵" (PawnRushRules.EndingMap) - 0 leaves the last slot as drawn, 1..n puts
         // that slot's n-th option there. Both the round (PawnRushRound) and the entrance screen's course table pin alike.
+        // R1041: 0 (PawnRushRules.MapDefault) puts the slot's last option there - hall E, the hall with art (R1042: the
+        // only one now).
         public static void PinEnding(int[] picks, int[][] options, int map)
         {
-            if (picks == null || options == null || map <= 0) return;
+            if (picks == null || options == null || map < 0) return;
             int last = System.Math.Min(picks.Length, options.Length) - 1;
-            if (last < 0 || options[last] == null || map > options[last].Length) return;
+            if (last < 0 || options[last] == null || options[last].Length == 0) return;
+            if (map == PawnRushRules.MapDefault) { picks[last] = options[last][options[last].Length - 1]; return; }
+            if (map > options[last].Length) return;
             picks[last] = options[last][map - 1];
         }
 

@@ -56,9 +56,13 @@ namespace ChessFight.PawnRush
         public float Slid { get; private set; }
         public int Falling { get; private set; }
 
+        Transform hall;   // R983: the hall's frame (BanquetShowKit.Watched)
+        float[] swells = new float[0];
+
         public void Configure(GrandBanquetHallDressing dressing)
         {
             var frame = dressing.transform;
+            hall = frame;
             var f = GrandBanquetHallBuilder.Fountain;
             var library = Resources.Load<Material>("BanquetHall/Materials/BH_Chocolate");
             if (library == null) return;
@@ -212,7 +216,7 @@ namespace ChessFight.PawnRush
         {
             int rows = s.r.Length, cols = Around + 1;
             int ringCount = s.ripples != null ? s.ripples.Count : 0;
-            var swells = new float[ringCount];
+            if (swells.Length < ringCount) swells = new float[ringCount];   // R983: kept, not a new array a sheet a frame
             for (int i = 0; i < ringCount; i++)
                 swells[i] = s.ripplesFoot + s.ripples.Height - ChocolateRipples.Half - .01f - s.ripples.Below(i, t);
             for (int i = 0; i < cols; i++)
@@ -244,6 +248,9 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (chocolate == null) return;
+            // R983: the hall's most costly show every frame (BanquetCostProbe: 2.3 ms in the Editor, its sheets posed and
+            // their normals worked out again), seen only from in or near the hall.
+            if (!BanquetShowKit.Watched(hall)) return;
             double now = ObstacleClock.Now;
             float t = (float)(now % 3600.0);
             float[] tierR = GrandBanquetHallBuilder.TierR, tierTop = GrandBanquetHallBuilder.TierTop;

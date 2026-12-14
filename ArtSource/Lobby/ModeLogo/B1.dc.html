@@ -85,6 +85,64 @@ a{color:#E9C67A}a:hover{color:#FFF0C4}
       <ellipse cx="43" cy="18" rx="4.5" ry="6.5" fill="{{b.hi}}"/>
     </svg>
   </sc-if>
+  <sc-if value="{{yard}}" hint-placeholder-val="{{ false }}">
+    <svg aria-hidden="true" viewBox="0 0 200 200" style="position: absolute; left: 222px; top: 136px; width: 172px; height: 172px; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.45))">
+      <g stroke="{{t.ink}}" style="stroke-width:5">
+        <circle cx="100" cy="100" r="94" fill="{{w.fill}}"/>
+        <circle cx="100" cy="100" r="72" fill="{{b.fill}}"/>
+        <circle cx="100" cy="100" r="50" fill="{{w.fill}}"/>
+        <circle cx="100" cy="100" r="28" fill="{{b.fill}}"/>
+        <circle cx="100" cy="100" r="12" fill="{{t.bull}}"/>
+      </g>
+      <g fill="none" stroke="{{w.shade}}" style="stroke-width:7;stroke-linecap:round" opacity="0.75">
+        <path d="M156 160 A82 82 0 0 0 182 108"/><path d="M121.8 131.1 A38 38 0 0 0 138 104"/>
+      </g>
+    </svg>
+    <svg aria-hidden="true" viewBox="0 0 100 112" style="position: absolute; left: 158px; top: 212px; width: 116px; height: 130px; transform: rotate(-7deg); filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.45))">
+      <g fill="{{w.fill}}" stroke="{{w.ink}}" style="stroke-width:4.5;stroke-linejoin:round">
+        <path d="M38 52 Q38 80 25 96 L75 96 Q62 80 62 52 Z"/>
+        <rect x="29" y="44" width="42" height="11" rx="5"/>
+        <circle cx="50" cy="26" r="19"/>
+        <rect x="16" y="94" width="68" height="17" rx="6"/>
+      </g>
+      <g fill="{{w.shade}}"><path d="M55 57 Q56 80 66 93 L71 93 Q61 79 60 57 Z"/><path d="M66 17 A19 19 0 0 1 47 44 A17 17 0 0 0 66 17 Z"/><rect x="58" y="97" width="21" height="9" rx="3"/></g>
+      <ellipse cx="43" cy="18" rx="4.5" ry="6.5" fill="{{w.hi}}"/>
+    </svg>
+    <svg aria-hidden="true" viewBox="0 0 130 130" style="position: absolute; left: 300px; top: 100px; width: 130px; height: 130px; overflow: visible; filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.45))">
+      <g transform="translate(8 122) rotate(-45)" stroke="{{t.ink}}" style="stroke-width:3.5;stroke-linejoin:round">
+        <polygon points="0,0 16,-3 16,3" fill="{{t.steel}}"/>
+        <rect x="16" y="-7" width="36" height="14" rx="5" fill="{{t.bull}}"/>
+        <rect x="52" y="-3.5" width="42" height="7" rx="2" fill="{{t.grip}}"/>
+        <path d="M86 0 L112 -24 L132 -24 L114 0 Z" fill="{{w.fill}}"/>
+        <path d="M86 0 L112 24 L132 24 L114 0 Z" fill="{{b.fill}}"/>
+      </g>
+    </svg>
+  </sc-if>
+  <sc-if value="{{room}}" hint-placeholder-val="{{ false }}">
+    <svg aria-hidden="true" viewBox="0 0 296 296" style="position: absolute; left: 132px; top: 114px; width: 296px; height: 296px">
+      <path d="M148 40 V256" fill="none" stroke="{{t.hair}}" style="stroke-width:4;stroke-dasharray:12 9;stroke-linecap:round" opacity="0.8"/>
+    </svg>
+    <svg aria-hidden="true" viewBox="0 0 100 112" style="position: absolute; left: 160px; top: 194px; width: 114px; height: 128px; transform: rotate(-5deg); filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.45))">
+      <g fill="{{w.fill}}" stroke="{{w.ink}}" style="stroke-width:4.5;stroke-linejoin:round">
+        <path d="M38 52 Q38 80 25 96 L75 96 Q62 80 62 52 Z"/>
+        <rect x="29" y="44" width="42" height="11" rx="5"/>
+        <circle cx="50" cy="26" r="19"/>
+        <rect x="16" y="94" width="68" height="17" rx="6"/>
+      </g>
+      <g fill="{{w.shade}}"><path d="M55 57 Q56 80 66 93 L71 93 Q61 79 60 57 Z"/><path d="M66 17 A19 19 0 0 1 47 44 A17 17 0 0 0 66 17 Z"/><rect x="58" y="97" width="21" height="9" rx="3"/></g>
+      <ellipse cx="43" cy="18" rx="4.5" ry="6.5" fill="{{w.hi}}"/>
+    </svg>
+    <svg aria-hidden="true" viewBox="0 0 100 112" style="position: absolute; left: 286px; top: 194px; width: 114px; height: 128px; transform: rotate(5deg); filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.45))">
+      <g fill="{{b.fill}}" stroke="{{b.ink}}" style="stroke-width:4.5;stroke-linejoin:round">
+        <path d="M38 52 Q38 80 25 96 L75 96 Q62 80 62 52 Z"/>
+        <rect x="29" y="44" width="42" height="11" rx="5"/>
+        <circle cx="50" cy="26" r="19"/>
+        <rect x="16" y="94" width="68" height="17" rx="6"/>
+      </g>
+      <g fill="{{b.shade}}"><path d="M55 57 Q56 80 66 93 L71 93 Q61 79 60 57 Z"/><path d="M66 17 A19 19 0 0 1 47 44 A17 17 0 0 0 66 17 Z"/><rect x="58" y="97" width="21" height="9" rx="3"/></g>
+      <ellipse cx="43" cy="18" rx="4.5" ry="6.5" fill="{{b.hi}}"/>
+    </svg>
+  </sc-if>
 
   <div style="position: absolute; left: 0; top: 0; width: 560px; height: 560px; filter: drop-shadow(3px 0 0 {{t.ink}}) drop-shadow(-3px 0 0 {{t.ink}}) drop-shadow(0 3px 0 {{t.ink}}) drop-shadow(0 -3px 0 {{t.ink}}) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.45))">
     <div style="position: absolute; left: 52px; top: 380px; width: 96px; height: 72px; background: {{t.woodDark}}; clip-path: polygon(100% 4%, 0% 0%, 26% 50%, 0% 100%, 100% 96%)"></div>
@@ -103,7 +161,7 @@ a{color:#E9C67A}a:hover{color:#FFF0C4}
   <div style="position: absolute; left: 365px; top: 398px; width: 11px; height: 11px; box-sizing: border-box; transform: rotate(45deg); background: #2E2622; border: 2px solid {{t.ink}}"></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["pawn","rook"],"default":"pawn"},"$preview":{"width":560,"height":560}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["pawn","rook","yard","room"],"default":"pawn"},"$preview":{"width":560,"height":560}}'>
 class Component extends DCLogic {
   renderVals() {
     const TURN = 'repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,0.08) 0px 1px, rgba(0,0,0,0.06) 1px 3px)';
@@ -117,7 +175,18 @@ class Component extends DCLogic {
     const SILVER = '#5a5f66, #eef1f4, #8a9099, #ffffff, #6b7079, #d4d8de, #4c5158, #e2e5ea, #5a5f66';
     const ts = Object.assign({}, t, { metal: TURN + ', conic-gradient(from 210deg, ' + SILVER + ')', metalFlat: '#C9CED6', metalHi: '#FFFFFF', metalLo: '#7E848D', ink: '#1E1C1B', glass: 'radial-gradient(circle at 50% 28%, #57524e 0%, #272422 55%, #121110 100%)', hair: '#D4D8DE' });
     const bs = Object.assign({}, b, { ink: '#D4D8DE' });
-    return { t: rook ? ts : t, w: w, b: rook ? bs : b, rook: rook, pawn: !rook };
+    // R1009 (user 12-05: "커밍순에 연습장 넣어주고"): the practice yard in bronze on a green glass - a white pawn at a
+    // target, a dart in the gold bull
+    const yard = (this.props.mode ?? 'pawn') === 'yard';
+    const BRONZE = '#6e4424, #f0c08a, #94603a, #ffe2bf, #7c4d2a, #d69a62, #5e391d, #eab07a, #6e4424';
+    const ty = Object.assign({}, t, { metal: TURN + ', conic-gradient(from 210deg, ' + BRONZE + ')', metalFlat: '#D69A62', metalHi: '#FFE2BF', metalLo: '#8A5632', glass: 'radial-gradient(circle at 50% 28%, #46603c 0%, #22301d 55%, #10170d 100%)', hair: '#D69A62', bull: '#E9C67A' });
+    // R1009 (user 12-05: "나머지 커밍 순에 방생성을 넣어줘서 여기는 스크림 방 같은 형식으로"): 방 생성 in cobalt steel on a
+    // navy glass - a white and a black pawn face each other across a dashed line (a room's two sides)
+    const room = (this.props.mode ?? 'pawn') === 'room';
+    const COBALT = '#34425a, #c4d4ea, #56698a, #eef4fc, #3e4e68, #9fb6d4, #2c384c, #d2def0, #34425a';
+    const tr = Object.assign({}, t, { metal: TURN + ', conic-gradient(from 210deg, ' + COBALT + ')', metalFlat: '#9FB6D4', metalHi: '#EEF4FC', metalLo: '#56698A', ink: '#141A24', glass: 'radial-gradient(circle at 50% 28%, #3d4b68 0%, #1c2435 55%, #0d111a 100%)', hair: '#9FB6D4' });
+    const br = Object.assign({}, b, { ink: '#C4D4EA' });
+    return { t: rook ? ts : yard ? ty : room ? tr : t, w: w, b: rook ? bs : room ? br : b, rook: rook, pawn: !rook && !yard && !room, yard: yard, room: room };
   }
 }
 </script>

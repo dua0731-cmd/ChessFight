@@ -25,6 +25,9 @@ namespace ChessFight.RagdollLab
     ///                    moves go to it (Move) and come back in the next Board; Black shows its own move at once and
     ///                    takes White's position if that move was not accepted.
     ///   Leave            "I have left the game" (to everybody)
+    ///   Hold             "I have picked up the piece on this square" / put it back (move = -1) (to everybody; R968,
+    ///                    user 12-01: "상대방 드는 모션이 안보임") - the others float it over that player's pawn as
+    ///                    the holder sees it, until the move arrives (an older PC does not know the word and skips it)
     /// Every PC plays the same rules (ChessRules), so a move is checked wherever it arrives.
     /// </summary>
     public sealed partial class YardChess
@@ -32,7 +35,8 @@ namespace ChessFight.RagdollLab
         const float SeekEvery = 1f, SeekLasts = 3f, BoardEvery = 1f, BoardLasts = 5f, JoinWait = 4f, SeekAway = 4f, AheadFor = 2.5f;
         const int LeftGame = 100;
 
-        ulong duelWhite, duelBlack, seeker, joining, toldSeeker, declinedSeeker;
+        ulong duelWhite, duelBlack, seeker, joining, toldSeeker, declinedSeeker, holder;
+        int heldThere = -1;   // R968: the square whose piece the other player (or, watching, either) holds up
         bool seeking, remoteMove, hooked;
         int duelEnd, lastMove;
         float seekHeardAt = -100f, seekSentAt = -100f, boardHeardAt = -100f, boardSentAt = -100f, joinAskedAt = -100f, seekAwayFor, movedAt = -100f;
@@ -55,7 +59,66 @@ namespace ChessFight.RagdollLab
             duelWhite = duelBlack = joining = 0;
             duelEnd = 0;
             seeking = remoteMove = false;
+            heldThere = -1;
+            holder = 0;
         }
+
+        // ------------------------------------------------------------------ a piece held up by the other player (R968)
+
+        // This player picked up a piece (square) or put it back (-1): the others are told, to show it.
+        void SendHold(int square)
+        {
+            if (!InDuel) return;
+            Net?.SendChess(0, new ChessNote { kind = ChessNote.Hold, a = Me, ply = (ushort)position.Ply, move = square }, true);
+        }
+
+        void HearHold(ulong from, ChessNote n)
+        {
+            bool player = InDuel ? from == Opponent : Watching && (from == duelWhite || from == duelBlack);
+            if (!player || n.ply != position.Ply || slideSince >= 0f || ended != ChessPosition.End.None || duelEnd != 0) return;
+            if (n.move < 0 || n.move > 63) { DropHeld(true); return; }
+            // Only a piece of the holder's own colour, on its own turn.
+            bool white = from == duelWhite;
+            int piece = position.Sq[n.move];
+            if (piece == 0 || piece > 0 != white || position.White != white) return;
+            if (heldThere >= 0 && heldThere != n.move) DropHeld(false);
+            if (heldThere == n.move) return;
+            heldThere = n.move;
+            holder = from;
+            FxPicked(n.move);
+        }
+
+        // The held piece back on its square (with the same knock as one's own, when it is put back).
+        void DropHeld(bool knock)
+        {
+            if (heldThere < 0) return;
+            if (pieces.TryGetValue(heldThere, out var p) && p != null)
+            {
+                p.position = SquareCentre(heldThere);
+                p.rotation = Facing(heldThere);
+                if (knock)
+                {
+                    bounces.Add(new Bounce { t = p, since = Time.time });
+                    Cue(PieceKnock, .5f, 1f);
+                }
+            }
+            heldThere = -1;
+            holder = 0;
+            FxPutBack();
+        }
+
+        // Every frame: the held piece floats over its holder's pawn (it stays on its square if that pawn is not here).
+        void CarryHeld(float now)
+        {
+            if (heldThere < 0 || !pieces.TryGetValue(heldThere, out var p) || p == null) return;
+            var pawn = Net != null ? Net.PawnOfPlayer(holder) : null;
+            if (pawn == null || pawn.Hips == null) return;
+            FxCarry(p, pawn.Hips.position, now);
+        }
+
+        /// <summary>For the check: the square whose piece another player holds up (-1: none), and that piece's height.</summary>
+        public int HeldByOther => heldThere;
+        public float PieceHeight(int square) => pieces.TryGetValue(square, out var p) && p != null ? p.position.y : float.NaN;
 
         // ------------------------------------------------------------------ looking for somebody to play
 
@@ -156,6 +219,7 @@ namespace ChessFight.RagdollLab
             duelEnd = LeftGame;
             overAt = Time.time + AgainAfter;
             if (selected >= 0) Deselect();
+            DropHeld(false);
             PracticeYardHud.Current?.Notice(say, 4f);
             if (duelWhite == Me) SendBoard(true);
         }
@@ -216,6 +280,9 @@ namespace ChessFight.RagdollLab
                     break;
                 case ChessNote.Move:
                     HearMove(from, n);
+                    break;
+                case ChessNote.Hold:
+                    if (n.a == from) HearHold(from, n);
                     break;
                 case ChessNote.Leave:
                     if (n.a != from) return;
@@ -299,11 +366,16 @@ namespace ChessFight.RagdollLab
         void Slide(int move, bool remote)
         {
             if (selected >= 0) Deselect();
+            if (heldThere >= 0 && heldThere != ChessPosition.From(move)) DropHeld(false);
             sliding = move;
             remoteMove = remote;
             int from = ChessPosition.From(move);
             pieces.TryGetValue(from, out slider);
             slideFrom = SquareCentre(from);
+            // R968: the piece the other player holds up comes down from where it floats.
+            if (heldThere == from && slider != null) { slideFrom = slider.position; slider.rotation = Facing(from); }
+            heldThere = -1;
+            holder = 0;
             slideTo = SquareCentre(ChessPosition.To(move));
             slideSince = Time.time;
         }

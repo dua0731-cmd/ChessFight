@@ -138,6 +138,8 @@ namespace ChessFight.RagdollLab.Editor
             });
             // R896: the chess game for two, with the second player here (PracticeYardValidation.Duel.cs).
             AddChessSteps();
+            // R967: the emotes with the second player here, this PC simulating (PracticeYardValidation.Emote.cs).
+            AddNetEmoteSteps();
             // Its keys: forward with its camera looking back the way this yard's start faces (away from the spawn).
             Add("the online yard: the second player walks", 0f, () =>
             {
@@ -208,8 +210,7 @@ namespace ChessFight.RagdollLab.Editor
                       + ", delay " + M((float)Yard.Net.DelayMs) + " ms");
                 Check("N12 this PC's own pawn is drawn where the simulating PC has it", (Pawn.Hips.position - mineAt).magnitude < 0.6f,
                       "hips " + V(Pawn.Hips.position) + ", the packets' " + V(mineAt));
-                // This PC simulates again (the other player's PC left the role).
-                fake.Owner = Me;
+                // (R967: this PC simulates again after the emotes' remote steps, AddRemoteEmoteSteps.)
             }, () =>
             {
                 // The tape, at the pace it was recorded.
@@ -221,6 +222,8 @@ namespace ChessFight.RagdollLab.Editor
                 }
                 return tapeNext >= tape.Count - 6 && tape.Count > 60;
             }, 12f);
+            // R967: an emote told by the simulating PC, and this PC's key as an ask; the last step hands the yard back.
+            AddRemoteEmoteSteps();
             Add("the online yard: this PC simulates again", 0.6f, () =>
             {
                 var e = Eagle(1);

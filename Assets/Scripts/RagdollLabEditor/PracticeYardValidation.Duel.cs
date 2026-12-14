@@ -89,8 +89,20 @@ namespace ChessFight.RagdollLab.Editor
                 Check("D3b a player at the chess board in a game is not the eagles' to take", mine.Safe && chess.AtPlay, "safe " + mine.Safe);
                 fake.Inbox.Enqueue(new FakeCarrier.Packet { peer = Other, bytes = (byte[])YardWire.Input(fake.Match, ++fedSequence, 0,
                     new YardInput { chess = true, skills = fedSkills }).Clone() });
+                int before = fake.Sent.Count;
                 chess.Press(12);
+                int holds = ChessSent(ChessNote.Hold, before, true);
                 chess.Press(28);
+                Check("D3c picking up a piece is told to the others (R968)", holds == 1, holds + " hold words");
+                // R968: Black picks up its e-pawn first; this PC shows it held up over Black's pawn.
+                FeedChess(new ChessNote { kind = ChessNote.Hold, a = Other, ply = 1, move = 52 });
+            });
+            Add("two-player chess: the other player holds a piece", 0.6f, () =>
+            {
+                var chess = Yard.Chess;
+                float lifted = chess.PieceHeight(52) - YardChess.SquareCentre(52).y;
+                Check("D3d the piece the other player picked up is held up here too, over its pawn (R968)", chess.HeldByOther == 52 && lifted > 0.5f,
+                      "held " + chess.HeldByOther + ", " + lifted.ToString("0.00") + " m up");
                 // Black's answer, as its PC sends it.
                 blackMove = MoveOf(chess.Position, 52, 36);
                 FeedChess(new ChessNote { kind = ChessNote.Move, a = Other, ply = 2, move = blackMove });
@@ -102,6 +114,8 @@ namespace ChessFight.RagdollLab.Editor
                 Check("D4b the other player's PC says it is at its chess game: its pawn is not taken here either", theirs != null && theirs.Safe, "");
                 Check("D4 this player's move goes out, the other's comes in and is played", blackMove != 0 && p.Ply == 2 && p.White && p.Sq[28] == 1
                       && p.Sq[36] == -1 && p.Sq[52] == 0, "ply " + p.Ply + ", " + YardChess.Fen(p));
+                Check("D4c the held piece is set down by the move: nothing held up any more (R968)", Yard.Chess.HeldByOther < 0
+                      && Mathf.Abs(Yard.Chess.PieceHeight(36) - YardChess.SquareCentre(36).y) < 0.3f, "held " + Yard.Chess.HeldByOther);
                 refusedFrom = ChessSent(ChessNote.Board, chessFrom, true);
                 // Not Black's turn: refused, and Black is told where the game is.
                 FeedChess(new ChessNote { kind = ChessNote.Move, a = Other, ply = 3, move = blackMove });

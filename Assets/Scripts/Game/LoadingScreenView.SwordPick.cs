@@ -13,7 +13,7 @@ namespace ChessFight.Game
     //      (SwordPickDraft.FoundSeconds);
     //   ② "기물을 선택하십시오" - five piece cards (1~5 or a click marks one, Space / Enter / a double click confirms it,
     //      SwordPickRequested), a teammate's piece greyed out with their name, the seconds left (PickSeconds);
-    //   ③ "우리 팀이 선택한 기물" - our side's pieces, "자동 배정" on any drawn at the close (TeamSeconds);
+    //   ③ "우리 팀이 선택한 기물" - our side's pieces (R972: no "자동 배정" tag on those drawn at the close) (TeamSeconds);
     //   ④ A "갈라지는 결투" - the screen splits on a diagonal, our side's pieces from the left and theirs from the right
     //      (their picks shown for the first time), a sword that cuts the seam gold (R636) and a flash where they meet, a VS slam and a shake
     //      (ClashSeconds), then it holds while the scene finishes loading, and the match's own 3·2·1 follows.
@@ -89,37 +89,121 @@ namespace ChessFight.Game
         // a soft edge instead - a shadow while it is free, a brass glow when marked, an ivory glow once it is mine.
         // R624 11-13 (사용자 "테두리랑 vs 문구에 층 처럼 보여 자연스럽게 이어지게"): 3 layers (3 / 7 / 12 px) showed as steps;
         // now Layers thin ones, packed closer near the card, each adding the same little, so the glow fades smoothly.
+        // R974 (사용자, 고르기 카드 사진: "기물 고를 때 나오는 하얀색 테두리랑 여기 금색 테두리 그래픽이 아쉬워서 좋게
+        // 바꿔줘"): the 14 stacked parallelograms still read as rough bands. Now one element draws, behind the card:
+        //  - a halo that falls off smoothly (one mesh ring from the card's edge out to Reach, its alpha easing to clear
+        //    over a few stops - no stacked layers),
+        //  - and, when marked (brass) or mine (ivory) only, a crisp 1.6 px rim right outside the card's edge (R975: the
+        //    art-deco L corners R974 also put there were taken out again).
+        // A free card (black) keeps only the halo, as a soft shadow.
         sealed class SoftEdge
         {
-            const int Layers = 14;
-            const float Reach = 14f, Each = .045f;
-            readonly RSlant[] layers = new RSlant[Layers];
+            readonly CardFrame frame;
 
             public SoftEdge(VisualElement root, float lean)
             {
-                // the widest first, at the back
-                for (int k = Layers - 1; k >= 0; k--)
+                frame = new CardFrame(lean);
+                root.Add(frame);
+            }
+
+            public void Place(float w, float h) => RPlace(frame, 0f, 0f, w, h);
+
+            public void Set(Color color) => frame.Set(color);
+        }
+
+        sealed class CardFrame : VisualElement
+        {
+            const float Reach = 18f, ShadowReach = 16f, Rim = 1.6f;
+            // the halo's alpha at these distances out (fractions of its reach), times its strength
+            static readonly float[] HaloAt = { 0f, .15f, .4f, .7f, 1f }, HaloAlpha = { 1f, .62f, .26f, .07f, 0f };
+
+            readonly float lean;
+            Color color = Color.clear;
+
+            static readonly List<Vector2> Shape = new List<Vector2>(4), Inner = new List<Vector2>(4), Outer = new List<Vector2>(4);
+
+            public CardFrame(float lean)
+            {
+                this.lean = lean;
+                pickingMode = PickingMode.Ignore;
+                generateVisualContent += Draw;
+            }
+
+            public void Set(Color value)
+            {
+                if (value == color) return;
+                color = value;
+                MarkDirtyRepaint();
+            }
+
+            void Draw(MeshGenerationContext context)
+            {
+                float w = layout.width, h = layout.height;
+                if (float.IsNaN(w) || float.IsNaN(h) || w <= 0f || h <= 0f || color.a <= 0f) return;
+                float pixel = RSlant.PixelOf(this, w);
+                Shape.Clear();
+                Shape.Add(new Vector2(lean, 0f));
+                Shape.Add(new Vector2(w, 0f));
+                Shape.Add(new Vector2(w - lean, h));
+                Shape.Add(new Vector2(0f, h));
+
+                // a free card's shadow, or a marked / mine card's glow
+                bool lit = color.r + color.g + color.b > .3f;
+                float reach = lit ? Reach : ShadowReach, strength = lit ? .42f : .6f;
+                for (int k = 0; k + 1 < HaloAt.Length; k++)
                 {
-                    layers[k] = new RSlant(lean, Color.clear);
-                    root.Add(layers[k]);
+                    Color a = color, b = color;
+                    a.a = strength * HaloAlpha[k];
+                    b.a = strength * HaloAlpha[k + 1];
+                    Ring(context, reach * HaloAt[k], reach * HaloAt[k + 1], a, b);
+                }
+                if (!lit) return;
+
+                // the rim, with a pixel's fade on its outer side
+                Color rim = color, clear = color;
+                rim.a = .95f;
+                clear.a = 0f;
+                Ring(context, 0f, Rim, rim, rim);
+                Ring(context, Rim, Rim + pixel, rim, clear);
+                // R975 (사용자 "매칭이랑 기물고를 때 ㄴ 자는 지워주고"): R974's art-deco L corners are gone
+            }
+
+            // The band between the card's outline pushed out by `from` and by `to` (mitred at the corners), its colour
+            // running from `a` on the inside to `b` on the outside.
+            void Ring(MeshGenerationContext context, float from, float to, Color a, Color b)
+            {
+                Push(Inner, from);
+                Push(Outer, to);
+                int n = Shape.Count;
+                var mesh = context.Allocate(2 * n, n * 6);
+                Color32 ca = a, cb = b;
+                for (int k = 0; k < n; k++) mesh.SetNextVertex(new Vertex { position = new Vector3(Inner[k].x, Inner[k].y, Vertex.nearZ), tint = ca });
+                for (int k = 0; k < n; k++) mesh.SetNextVertex(new Vertex { position = new Vector3(Outer[k].x, Outer[k].y, Vertex.nearZ), tint = cb });
+                for (int k = 0; k < n; k++)
+                {
+                    ushort i0 = (ushort)k, i1 = (ushort)((k + 1) % n), o0 = (ushort)(n + k), o1 = (ushort)(n + (k + 1) % n);
+                    mesh.SetNextIndex(i0);
+                    mesh.SetNextIndex(o0);
+                    mesh.SetNextIndex(o1);
+                    mesh.SetNextIndex(i0);
+                    mesh.SetNextIndex(o1);
+                    mesh.SetNextIndex(i1);
                 }
             }
 
-            static float Spread(int k) => Reach * Mathf.Pow((k + 1f) / Layers, 1.6f);
-
-            public void Place(float w, float h)
+            // the outline with every edge moved out by `by` (clockwise with y down: an edge's outward side is its left)
+            static void Push(List<Vector2> into, float by)
             {
-                for (int k = 0; k < Layers; k++)
+                into.Clear();
+                int n = Shape.Count;
+                for (int k = 0; k < n; k++)
                 {
-                    float s = Spread(k);
-                    RPlace(layers[k], -s, -s, w + 2f * s, h + 2f * s);
+                    Vector2 prev = (Shape[k] - Shape[(k + n - 1) % n]).normalized, next = (Shape[(k + 1) % n] - Shape[k]).normalized;
+                    Vector2 a = new Vector2(prev.y, -prev.x), b = new Vector2(next.y, -next.x);
+                    float along = 1f + Vector2.Dot(a, b);
+                    var mitre = along > .25f ? (a + b) / along : (a + b).normalized * 2f;
+                    into.Add(Shape[k] + mitre * by);
                 }
-            }
-
-            public void Set(Color color)
-            {
-                var c = new Color(color.r, color.g, color.b, color.a * Each);
-                for (int k = 0; k < Layers; k++) layers[k].SetFill(c);
             }
         }
 
@@ -168,9 +252,18 @@ namespace ChessFight.Game
         VisualElement clashGroup, clashShake, clashFlash;
         SwordPoly clashLeft, clashRight;
         SwordCut clashCut;
+        SwordEmbers clashEmbers;
         VisualElement clashTitle, clashSword;
         Label clashVs, clashSub;
         readonly List<VisualElement>[] clashFigures = { new List<VisualElement>(), new List<VisualElement>() };
+        // R976: each piece's reflection and contact shadow, the arena's stills (floor, far wall) for each side, and the
+        // sides' piece counts the halves were last dressed for
+        readonly List<FigureMirror>[] clashMirrors = { new List<FigureMirror>(), new List<FigureMirror>() };
+        readonly List<SoftOval>[] clashShadows = { new List<SoftOval>(), new List<SoftOval>() };
+        readonly Texture2D[] arenaFloor = new Texture2D[2], arenaWall = new Texture2D[2];
+        int clashDressed = -1;
+        // R977: the clash's pieces as 3D models (SwordClashFigures)
+        readonly SwordClashFigures clashModels = new SwordClashFigures();
         readonly List<VisualElement> clashGhosts = new List<VisualElement>(), clashSparks = new List<VisualElement>();
 
         // R636 (11-13, 사용자 "여기 노란색 대각선으로 슬라이스 된 부분 실제 칼로 자르는 연출을 넣어줘"): a longsword
@@ -180,6 +273,11 @@ namespace ChessFight.Game
         // two halves slip along the cut (ours down, theirs up) and part a little, the gold showing between them. The tip
         // crosses the middle of the screen at ClashHit, where the flash, the shake and the clash sound already were.
         const string ClashSwordPath = "Loading/SwordPick/ClashSword";
+        // R975: the arena's board for the clash's floors (ArenaFloorUs / ArenaFloorThem)
+        const string ArenaFloorPath = "Loading/SwordPick/ArenaFloor";
+        // R976: the arena's far wall above it (ArenaWallUs: the window and its night sky, from the white side; ArenaWallThem:
+        // the dark book cases, from a corner), both cut from the same SwordArenaShot stills
+        const string ArenaWallPath = "Loading/SwordPick/ArenaWall";
         static readonly Vector2 CutTop = new Vector2(781f, 0f), CutBottom = new Vector2(499f, 720f);
         // the sword on the stage (its picture is 2048 x 256), how far above the top its tip starts, how fast it goes, and how
         // far it leans off the seam about its tip (degrees), so the cut glowing behind the tip shows beside the blade
@@ -484,6 +582,13 @@ namespace ChessFight.Game
             clashRight = new SwordPoly(ThemDeep, new Vector2(SeamX(-40f), -40f), new Vector2(StageWide + 40f, -40f), new Vector2(StageWide + 40f, 760f), new Vector2(SeamX(760f), 760f));
             RPlace(clashRight, 0f, 0f, StageWide, StageTall);
             clashShake.Add(clashRight);
+            // R973 (시안 D) a floor and team-coloured fog under each side's pieces; R975 the floor a still of the real arena;
+            // R976 placed for where the feet are (DressClash, from SyncClash once the sides are known), with a far wall
+            arenaFloor[0] = Resources.Load<Texture2D>(ArenaFloorPath + "Us");
+            arenaFloor[1] = Resources.Load<Texture2D>(ArenaFloorPath + "Them");
+            arenaWall[0] = Resources.Load<Texture2D>(ArenaWallPath + "Us");
+            arenaWall[1] = Resources.Load<Texture2D>(ArenaWallPath + "Them");
+            clashDressed = -1;
             var ours = Bold(Left(RLabel(clashLeft, Loc.T("우리 팀"), 16f, UsLight, false)));
             RPlace(ours, 60f, 150f, 300f, 24f);
             ours.style.letterSpacing = 6f;
@@ -494,12 +599,28 @@ namespace ChessFight.Game
                 for (int i = 0; i < LoadingStudio.PerTeam; i++)
                 {
                     var parent = side == 0 ? clashLeft : clashRight;
+                    // R976: behind each piece its reflection, then its contact shadow
+                    var mirror = new FigureMirror();
+                    RPlace(mirror, 0f, 0f, 0f, 0f);
+                    parent.Add(mirror);
+                    clashMirrors[side].Add(mirror);
+                    var shadow = new SoftOval(new Color(0f, 0f, 0f, .6f));
+                    RPlace(shadow, 0f, 0f, 0f, 0f);
+                    parent.Add(shadow);
+                    clashShadows[side].Add(shadow);
                     // R624 11-13 (사용자 "마지막 경기 시작 부분 밑에 이거 지워주고"): no name chips under the pieces any more
-                    clashFigures[side].Add(RBox(parent, 0f, 0f, 10f, 10f));
+                    var figure = RBox(parent, 0f, 0f, 10f, 10f);
+                    // R976: standing on its box's foot whatever its shape (a wide queen used to float in the middle)
+                    figure.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Bottom);
+                    clashFigures[side].Add(figure);
                 }
             clashCut = new SwordCut(new Vector2(SeamX(-12f), -12f), new Vector2(SeamX(732f), 732f), CutWide);
             RPlace(clashCut, 0f, 0f, StageWide, StageTall);
             clashShake.Add(clashCut);
+            // R973 (시안 A): embers off the seam, over the halves and the cut
+            clashEmbers = new SwordEmbers(new Vector2(SeamX(0f), 0f), new Vector2(SeamX(StageTall), StageTall));
+            RPlace(clashEmbers, 0f, 0f, StageWide, StageTall);
+            clashShake.Add(clashEmbers);
             clashFlash = RLayer(clashShake);
             clashFlash.style.backgroundColor = Flash;
             // the after-images first, so the sword itself is drawn over them; each sits with its tip on CutTop, turned
@@ -573,6 +694,13 @@ namespace ChessFight.Game
                 case 1: SyncPick(t - (float)SwordPickDraft.FoundSeconds, t); break;
                 case 2: SyncTeam(u); break;
                 default: SyncClash(u - TeamSeconds); break;
+            }
+            // R977: the clash's 3D pieces drawn ahead, one a frame, while the earlier screens play (ours first: our picks
+            // are known; theirs are shown for the first time at the clash, so every piece they might hold)
+            if (which < 3 && t > .5f)
+            {
+                int myTeam = MyTeam();
+                if (clashModels.Warm(SwordMatchRules.Pickable, myTeam, true)) clashModels.Warm(SwordMatchRules.Pickable, 1 - myTeam, false);
             }
             // R631: the screen's sound (LoadingScreenView.SwordPickSound.cs)
             SyncSwordSound(t);
@@ -860,10 +988,11 @@ namespace ChessFight.Game
                 x += cw + gap;
 
                 var piece = PickOf(e);
-                bool auto = e < State.PickAuto.Count && State.PickAuto[e];
                 Text(card.Owner, me ? Loc.T("나") : e < State.Names.Count ? State.Names[e] : "");
                 RPlace(card.Owner, 24f, 12f, cw - 40f, 22f);
-                card.Tag.style.display = auto ? DisplayStyle.Flex : DisplayStyle.None;
+                // R972 (사용자 "소드 파이트에서 자동배정 이라는 문구 빼주고"): the "자동 배정" tag never shows; a drawn piece
+                // looks like a chosen one
+                card.Tag.style.display = DisplayStyle.None;
                 RPlace(card.Tag, cw - 96f, 12f, 76f, 22f);
                 float fig = cw * .72f;
                 RPlace(card.Figure, (cw - fig) / 2f, 40f, fig, fig);
@@ -894,27 +1023,54 @@ namespace ChessFight.Game
             clashLeft.style.translate = new Translate(-StageWide * (1f - meet) + part.x, part.y);
             clashRight.style.translate = new Translate(StageWide * (1f - meet) - part.x, -part.y);
             int myTeam = MyTeam();
+            // R976: the floors, walls and fog follow where the feet are, which moves with how many stand on each side
+            DressClash(Mathf.Min(sideUs.Count, LoadingStudio.PerTeam), Mathf.Min(sideThem.Count, LoadingStudio.PerTeam));
             for (int side = 0; side < 2; side++)
             {
                 var list = side == 0 ? sideUs : sideThem;
                 int n = Mathf.Max(1, Mathf.Min(list.Count, LoadingStudio.PerTeam));
-                float size = Mathf.Min(300f, 640f / n * 1.15f), step = size * .62f;
                 for (int k = 0; k < clashFigures[side].Count; k++)
                 {
                     var figure = clashFigures[side][k];
+                    var mirror = clashMirrors[side][k];
+                    var shadow = clashShadows[side][k];
                     bool shown = k < list.Count;
-                    figure.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+                    var display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+                    figure.style.display = mirror.style.display = shadow.style.display = display;
                     if (!shown) continue;
-                    // our side bottom left, the first (this PC's player) biggest; theirs top right, mirrored
-                    float s = size * (1f - .12f * k);
-                    float x = side == 0 ? 30f + step * k : StageWide - 30f - s - step * k;
-                    float y = side == 0 ? StageTall - 110f - s : 70f;
-                    RPlace(figure, x, y, s, s);
-                    figure.style.opacity = 1f - .1f * k;
+                    var at = FigureBox(side, n, k);
+                    float s = at.width;
+                    RPlace(figure, at.x, at.y, s, s);
+                    float fade = 1f - .1f * k;
+                    figure.style.opacity = mirror.style.opacity = shadow.style.opacity = fade;
                     var piece = PickOf(list[k]);
+                    int team = side == 0 ? myTeam : 1 - myTeam;
                     string key = figure.userData as string ?? "";
-                    SetFigure(figure, ref key, piece, side == 0 ? myTeam : 1 - myTeam);
+                    // R977: the match's own 3D model (SwordClashFigures), else the chess icon as before
+                    var model = clashModels.Get(piece, team, side == 0);
+                    Texture shownPicture;
+                    if (model != null)
+                    {
+                        string want = "3d " + piece + team + side;
+                        if (key != want)
+                        {
+                            key = want;
+                            figure.style.backgroundImage = new StyleBackground(Background.FromRenderTexture((RenderTexture)model));
+                            figure.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+                        }
+                        shownPicture = model;
+                    }
+                    else
+                    {
+                        if (key.StartsWith("3d ")) key = "";
+                        SetFigure(figure, ref key, piece, team);
+                        shownPicture = key == "" ? null : Icon(key);
+                    }
                     figure.userData = key;
+                    // R976: its reflection on the board under its feet and a soft contact shadow at them
+                    RPlace(mirror, at.x, at.yMax, s, s * FigureMirror.Reach);
+                    mirror.Set(shownPicture, s);
+                    RPlace(shadow, at.center.x - s * .42f, at.yMax - s * .07f, s * .84f, s * .14f);
                 }
             }
 
@@ -922,6 +1078,9 @@ namespace ChessFight.Game
             // the cut, measured from its own start 12 px above the stage
             clashCut.Set(tip + 12f / down.y, 1f - Ph(cooled, 0f, .35f));
             clashCut.style.opacity = cooled < .1f ? 1f : Mathf.Lerp(1f, .55f, Ph(cooled, .1f, .5f));
+            // R973: a few embers as the halves meet, all of them once the sword has cut, and the seam's glow breathing
+            float cutDone = Ph(cooled, 0f, .4f);
+            clashEmbers.Set(c, Ph(c, ClashMeet, .5f) * Mathf.Lerp(.5f, 1f, cutDone), (.12f + .05f * Mathf.Sin(2.4f * c)) * cutDone);
             // R636: the project blends in linear light, where .1 already reads as a light flash (.55 washed the cut out)
             clashFlash.style.opacity = hit < 0f ? 0f : .1f * GameSettings.FlashScale * (1f - Ph(hit, 0f, .12f));
             bool flying = tip > SwingFrom && tip - BladeLong < CutLength + 20f;
@@ -962,6 +1121,217 @@ namespace ChessFight.Game
             Text(clashSub, c >= ClashSeconds && !string.IsNullOrEmpty(State.Step) ? State.Step + "  ·  " + State.Percent + "%" : "");
         }
 
+        // ---- the clash's stage (R976, 사용자 "좀 더 자연스럽게 보충 할 점" → "1~6 진행")
+        //  1. a floor reaching past the seam and the screen's side (no cut edge in the middle of the screen),
+        //  2. its far edge above the backmost feet, so the pieces stand on it, with a soft contact shadow at each,
+        //  3. the two floors toned to about the same strength (theirs had been far brighter),
+        //  4. the floor darkening toward its far edge (haze), so the sharp still sinks into the dark,
+        //  5. each piece reflected faintly in the board under its feet (FigureMirror),
+        //  6. the arena's far wall above the floor, dark: the window and its night sky behind ours, the book cases
+        //     behind theirs.
+
+        // Where piece k of a side n strong stands (a square box, its feet on the box's foot): ours bottom left, the first
+        // (this PC's player) biggest and nearest, each further one smaller and a little further back (higher); theirs top
+        // right, mirrored, hanging from ThemTop as before.
+        const float UsFeet = 610f, UsBack = 14f, ThemTop = 70f, FigureEdge = 30f;
+        const float FloorAspect = 1280f / 562f;
+        // R978: how far under their front feet their floor takes to sink into the dark (and its tint a little less red)
+        const float ThemFloorFade = 260f;
+        static readonly Color[] FloorTint = { new Color(.62f, .74f, .95f, 1f), new Color(.72f, .5f, .47f, .78f) };
+        static readonly Color[] WallTint = { new Color(.3f, .35f, .48f, .75f), new Color(.75f, .55f, .55f, .9f) };
+
+        // R977: the 3D pieces are slimmer than the icons were (300 at most, 1.15 of an even share, .62 of a box apart):
+        // bigger and closer, so a side still fills its half
+        static Rect FigureBox(int side, int n, int k)
+        {
+            float size = Mathf.Min(330f, 640f / Mathf.Max(1, n) * 1.3f), step = size * .55f, s = size * (1f - .12f * k);
+            float x = side == 0 ? FigureEdge + step * k : StageWide - FigureEdge - s - step * k;
+            float y = side == 0 ? UsFeet - UsBack * k - s : ThemTop;
+            return new Rect(x, y, s, s);
+        }
+
+        void DressClash(int nUs, int nThem)
+        {
+            nUs = Mathf.Max(1, nUs);
+            nThem = Mathf.Max(1, nThem);
+            int key = nUs * 16 + nThem;
+            if (key == clashDressed) return;
+            clashDressed = key;
+            DressHalf(clashLeft, 0, nUs);
+            DressHalf(clashRight, 1, nThem);
+        }
+
+        void DressHalf(SwordPoly half, int side, int n)
+        {
+            half.ClearDressing();
+            bool us = side == 0;
+            Rect front = FigureBox(side, n, 0), back = FigureBox(side, n, n - 1);
+            float frontFeet = front.yMax, backFeet = back.yMax;
+            float left = Mathf.Min(front.xMin, back.xMin), right = Mathf.Max(front.xMax, back.xMax), mid = (left + right) / 2f, wide = right - left;
+            var tone = us ? SideUs : SideThem;
+
+            // the floor: its far edge above the backmost feet; ours runs off the screen's foot, theirs goes on under
+            // their feet and sinks into the dark slowly, darker and fainter over ThemFloorFade, its sides fading in a wide
+            // oval. R978 (사용자 "흑팀 진영이 사진에서 색이 엄청 빨리 바뀌어 보여서 이질감"): it used to end in a tight
+            // pool cleared 60 px under the front feet, bright red to the dark ground in about 40 px.
+            float far = backFeet - (us ? 110f : 80f);
+            var poolCentre = new Vector2(mid, frontFeet - 60f);
+            var poolRadius = new Vector2(wide * .6f + 380f, ThemFloorFade + 120f);
+            float floorEnd = us ? StageTall + 40f : frontFeet + ThemFloorFade;
+            float reachDown = floorEnd - far;
+            // from past the seam (where it is furthest in: at the floor's far edge for ours, its lowest point for theirs)
+            // to past the screen's side, in the still's own shape, taller (and so wider, out past the screen) if it must
+            // reach further down
+            float x0 = us ? -60f : SeamX(floorEnd) - 60f, x1 = us ? SeamX(far) + 60f : StageWide + 60f;
+            float w = x1 - x0, h = w / FloorAspect;
+            if (h < reachDown)
+            {
+                h = reachDown;
+                w = h * FloorAspect;
+                if (us) x0 = x1 - w;
+            }
+
+            // the far wall first, behind it: from above the screen down to just past the floor's far edge, fading out
+            // into the floor's own fade-in
+            var wall = arenaWall[side];
+            if (wall != null)
+            {
+                float top = -40f, bottom = far + 40f;
+                float wx0 = us ? -60f : SeamX(bottom) - 60f, wx1 = us ? SeamX(top) + 60f : StageWide + 60f;
+                half.Photo(wall, new Rect(wx0, top, wx1 - wx0, bottom - top), CoverUv(wall, wx1 - wx0, bottom - top), WallTint[side],
+                           top, top + 240f, far - 40f, bottom);
+            }
+            var floor = arenaFloor[side];
+            if (floor != null)
+            {
+                half.Photo(floor, new Rect(x0, far, w, h), new Rect(0f, 0f, 1f, 1f), FloorTint[side], far, far + 90f,
+                           us ? 0f : frontFeet + 10f, us ? 0f : floorEnd, (frontFeet - far) * 1.1f);
+                if (!us)
+                {
+                    half.PhotoPool(poolCentre, poolRadius);
+                    // darker as it comes nearer, so it meets the ground's own dark red rather than a bright edge (to about
+                    // the ground's own level: darker still, its walnut squares went under the ground and made a band)
+                    half.PhotoDark(frontFeet + 20f, ThemFloorFade * .9f, .55f);
+                }
+            }
+            else
+                half.Floor(mid, far + 20f, us ? StageTall + 50f : floorEnd, Mathf.Max(80f, wide / 4f), 6,
+                           us ? new Color(UsLight.r, UsLight.g, UsLight.b, .10f) : new Color(Gold.r, Gold.g, Gold.b, .09f), !us);
+
+            // the team's fog: a wide faint one round the pieces and a low strong one at their feet
+            half.Fog(new Vector2(mid, frontFeet - front.height * .45f), new Vector2(wide * .8f + 80f, front.height * .9f), new Color(tone.r, tone.g, tone.b, .10f));
+            // (theirs lower, deeper and fainter since R978, a soft glow under the floor's long fade rather than a band)
+            if (us) half.Fog(new Vector2(mid, frontFeet + 10f), new Vector2(wide * .7f + 60f, 90f), new Color(tone.r, tone.g, tone.b, .26f));
+            else half.Fog(new Vector2(mid, frontFeet + 40f), new Vector2(wide * .8f + 160f, 190f), new Color(tone.r, tone.g, tone.b, .16f));
+        }
+
+        // the middle part of `image` (0..1, v up) with the shape of w x h, so it covers that box without stretching
+        static Rect CoverUv(Texture image, float w, float h)
+        {
+            float shape = (float)image.width / Mathf.Max(1, image.height), want = w / Mathf.Max(1f, h);
+            if (want < shape)
+            {
+                float u = want / shape;
+                return new Rect((1f - u) / 2f, 0f, u, 1f);
+            }
+            float v = shape / want;
+            return new Rect(0f, (1f - v) / 2f, 1f, v);
+        }
+
+        // R976: a piece's reflection in the polished board: its icon upside down under its feet, Alpha at the feet and
+        // clear Reach of its height below, fitted like the icon itself (contain, standing on the box's foot).
+        sealed class FigureMirror : VisualElement
+        {
+            public const float Reach = .45f;
+            const float Alpha = .16f;
+            Texture image;
+            float figure;
+
+            public FigureMirror()
+            {
+                pickingMode = PickingMode.Ignore;
+                generateVisualContent += Draw;
+            }
+
+            public void Set(Texture value, float size)
+            {
+                if (value == image && Mathf.Abs(size - figure) < .01f) return;
+                image = value;
+                figure = size;
+                MarkDirtyRepaint();
+            }
+
+            void Draw(MeshGenerationContext context)
+            {
+                if (image == null || figure <= 0f || image.height <= 0) return;
+                float shape = (float)image.width / image.height;
+                float w = shape >= 1f ? figure : figure * shape, h = shape >= 1f ? figure / shape : figure;
+                float x0 = (figure - w) / 2f, reach = h * Reach;
+                var mesh = context.Allocate(4, 6, image);
+                var r = mesh.uvRegion;
+                Color32 near = new Color(1f, 1f, 1f, Alpha), gone = new Color(1f, 1f, 1f, 0f);
+                // the texture's foot (v = 0) at the feet, its rows going up as the reflection goes down
+                float v = r.y + Reach * r.height;
+                mesh.SetNextVertex(new Vertex { position = new Vector3(x0, 0f, Vertex.nearZ), tint = near, uv = new Vector2(r.x, r.y) });
+                mesh.SetNextVertex(new Vertex { position = new Vector3(x0 + w, 0f, Vertex.nearZ), tint = near, uv = new Vector2(r.xMax, r.y) });
+                mesh.SetNextVertex(new Vertex { position = new Vector3(x0 + w, reach, Vertex.nearZ), tint = gone, uv = new Vector2(r.xMax, v) });
+                mesh.SetNextVertex(new Vertex { position = new Vector3(x0, reach, Vertex.nearZ), tint = gone, uv = new Vector2(r.x, v) });
+                mesh.SetNextIndex(0);
+                mesh.SetNextIndex(1);
+                mesh.SetNextIndex(2);
+                mesh.SetNextIndex(0);
+                mesh.SetNextIndex(2);
+                mesh.SetNextIndex(3);
+            }
+        }
+
+        // R976: a soft oval filling its box, `color` at the middle easing to clear at the rim (a contact shadow).
+        sealed class SoftOval : VisualElement
+        {
+            const int Segments = 28;
+            readonly Color color;
+
+            public SoftOval(Color color)
+            {
+                this.color = color;
+                pickingMode = PickingMode.Ignore;
+                generateVisualContent += Draw;
+            }
+
+            void Draw(MeshGenerationContext context)
+            {
+                float w = layout.width, h = layout.height;
+                if (float.IsNaN(w) || float.IsNaN(h) || w <= 0f || h <= 0f) return;
+                var centre = new Vector2(w / 2f, h / 2f);
+                Color32 full = color, half = color, clear = color;
+                half.a = (byte)(color.a * 255f * .45f);
+                clear.a = 0;
+                // the middle, a ring at half the radius, the rim
+                var mesh = context.Allocate(1 + 2 * Segments, Segments * 9);
+                mesh.SetNextVertex(new Vertex { position = new Vector3(centre.x, centre.y, Vertex.nearZ), tint = full });
+                for (int ring = 1; ring <= 2; ring++)
+                    for (int k = 0; k < Segments; k++)
+                    {
+                        float a = k * Mathf.PI * 2f / Segments, r = ring == 1 ? .5f : 1f;
+                        var p = centre + new Vector2(Mathf.Cos(a) * w / 2f * r, Mathf.Sin(a) * h / 2f * r);
+                        mesh.SetNextVertex(new Vertex { position = new Vector3(p.x, p.y, Vertex.nearZ), tint = ring == 1 ? half : clear });
+                    }
+                for (int k = 0; k < Segments; k++)
+                {
+                    ushort i0 = (ushort)(1 + k), i1 = (ushort)(1 + (k + 1) % Segments), o0 = (ushort)(1 + Segments + k), o1 = (ushort)(1 + Segments + (k + 1) % Segments);
+                    mesh.SetNextIndex(0);
+                    mesh.SetNextIndex(i0);
+                    mesh.SetNextIndex(i1);
+                    mesh.SetNextIndex(i0);
+                    mesh.SetNextIndex(o0);
+                    mesh.SetNextIndex(o1);
+                    mesh.SetNextIndex(i0);
+                    mesh.SetNextIndex(o1);
+                    mesh.SetNextIndex(i1);
+                }
+            }
+        }
+
         const string IconFolder = "Loading/ChessIcons/";
         static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();
 
@@ -990,6 +1360,7 @@ namespace ChessFight.Game
         void DisposeSword()
         {
             if (swordVignette != null) Destroy(swordVignette);
+            clashModels.Dispose();
         }
 
         // ---- the cut (R636)
@@ -1060,10 +1431,35 @@ namespace ChessFight.Game
         }
 
         // A filled convex polygon (the clash's two halves), in the element's own pixels.
+        // R973 (사용자 "A랑 D 섞어줘", 시안 D "체스판 바닥과 팀색 안개"): a half may also carry a chessboard floor seen in
+        // perspective under its pieces (Floor) and low team-coloured fog (Fog), both cut to the half's own shape, so
+        // neither crosses the seam. The half only ever moves (translate), so all of this is built once.
         sealed class SwordPoly : VisualElement
         {
             readonly Vector2[] points;
             readonly Color color;
+
+            struct FloorSpec { public float Centre, Far, Near, Tile, Fade; public int Half; public Color Color; }
+            struct FogSpec { public Vector2 Centre, Radius; public Color Color; }
+            struct PhotoSpec { public Texture Image; public Rect Area, Uv; public Color Tint; public float ClearAbove, FullBelow, FadeFrom, ClearBelow, Haze, DarkFrom, DarkSpan, DarkFloor; public Vector2 PoolCentre, PoolRadius; }
+            readonly List<FloorSpec> floors = new List<FloorSpec>();
+            readonly List<FogSpec> fogs = new List<FogSpec>();
+            readonly List<PhotoSpec> photos = new List<PhotoSpec>();
+            // the photo being drawn (FillCut's texture mode)
+            PhotoSpec photo;
+            bool photoOn;
+
+            // R975 (사용자 "바닥을 실제 소드파이트 경기장을 찍어서 합성하여"): part `uv` (0..1, v up) of a still of the real
+            // arena laid over `area` (stage pixels), tinted, clear above y = `clearAbove` and at full strength below
+            // `fullBelow`, cut to the half like the rest.
+            public void Photo(Texture image, Rect area, Rect uv, Color tint, float clearAbove, float fullBelow, float fadeFrom = 0f, float clearBelow = 0f, float haze = 0f)
+            {
+                if (image == null) return;
+                photos.Add(new PhotoSpec { Image = image, Area = area, Uv = uv, Tint = tint, ClearAbove = clearAbove, FullBelow = fullBelow, FadeFrom = fadeFrom, ClearBelow = clearBelow, Haze = haze });
+                MarkDirtyRepaint();
+            }
+
+            static readonly List<Vector2> Piece = new List<Vector2>(12), Spare = new List<Vector2>(12);
 
             public SwordPoly(Color color, params Vector2[] points)
             {
@@ -1071,6 +1467,58 @@ namespace ChessFight.Game
                 this.points = points;
                 pickingMode = PickingMode.Ignore;
                 generateVisualContent += Draw;
+            }
+
+            // A checkered floor centred on x = `centre`, its far edge at y = `far` and its near one at `near`, squares
+            // `tile` wide at the near edge (.45 of that at the far one), `half` squares either side of the middle, every
+            // other square in `color` (its alpha the strongest), fading out to the sides and toward the far edge, and
+            // also toward the near edge when `fade` (a floor that ends on the screen rather than below it).
+            public void Floor(float centre, float far, float near, float tile, int half, Color color, bool fade)
+            {
+                floors.Add(new FloorSpec { Centre = centre, Far = far, Near = near, Tile = tile, Half = half, Color = color, Fade = fade ? 1f : 0f });
+                MarkDirtyRepaint();
+            }
+
+            // A soft oval of `color` (its alpha at the middle) round `centre`, clear at `radius`.
+            const float HazeFloor = .3f;
+
+            // R976: off with the floors, stills and fog (the clash places them anew when the sides' counts change)
+            // R976: the last still fades out round an oval (`centre`, `radius`) instead of only from top to bottom.
+            public void PhotoPool(Vector2 centre, Vector2 radius)
+            {
+                if (photos.Count == 0) return;
+                var last = photos[photos.Count - 1];
+                last.PoolCentre = centre;
+                last.PoolRadius = radius;
+                photos[photos.Count - 1] = last;
+                MarkDirtyRepaint();
+            }
+
+            // R978: the last still darkens from y = `from` over `span` pixels down to `floor` of its brightness (a floor
+            // coming nearer sinks into the dark ground instead of ending bright).
+            public void PhotoDark(float from, float span, float floor)
+            {
+                if (photos.Count == 0) return;
+                var last = photos[photos.Count - 1];
+                last.DarkFrom = from;
+                last.DarkSpan = span;
+                last.DarkFloor = floor;
+                photos[photos.Count - 1] = last;
+                MarkDirtyRepaint();
+            }
+
+            public void ClearDressing()
+            {
+                photos.Clear();
+                floors.Clear();
+                fogs.Clear();
+                MarkDirtyRepaint();
+            }
+
+            public void Fog(Vector2 centre, Vector2 radius, Color color)
+            {
+                fogs.Add(new FogSpec { Centre = centre, Radius = radius, Color = color });
+                MarkDirtyRepaint();
             }
 
             void Draw(MeshGenerationContext context)
@@ -1086,6 +1534,273 @@ namespace ChessFight.Game
                     mesh.SetNextIndex(0);
                     mesh.SetNextIndex((ushort)k);
                     mesh.SetNextIndex((ushort)(k + 1));
+                }
+                foreach (var f in photos) DrawPhoto(context, f);
+                foreach (var f in floors) DrawFloor(context, f);
+                foreach (var f in fogs) DrawFog(context, f);
+            }
+
+            const int PhotoCols = 18, PhotoRows = 20;
+
+            // the still as a grid of cells (rows close enough that the fade, worked out per corner, runs smooth)
+            void DrawPhoto(MeshGenerationContext context, PhotoSpec f)
+            {
+                photo = f;
+                photoOn = true;
+                float cw = f.Area.width / PhotoCols, ch = f.Area.height / PhotoRows;
+                for (int j = 0; j < PhotoRows; j++)
+                {
+                    float y0 = f.Area.y + j * ch;
+                    if (y0 + ch <= f.ClearAbove || (f.ClearBelow > f.FadeFrom && y0 >= f.ClearBelow)
+                        || (f.PoolRadius.y > 0f && y0 >= f.PoolCentre.y + f.PoolRadius.y)) continue;
+                    for (int i = 0; i < PhotoCols; i++)
+                    {
+                        float x0 = f.Area.x + i * cw;
+                        Piece.Clear();
+                        Piece.Add(new Vector2(x0, y0));
+                        Piece.Add(new Vector2(x0 + cw, y0));
+                        Piece.Add(new Vector2(x0 + cw, y0 + ch));
+                        Piece.Add(new Vector2(x0, y0 + ch));
+                        FillCut(context, f.Tint, Vector2.zero, Vector2.zero);
+                    }
+                }
+                photoOn = false;
+            }
+
+            const int FloorRows = 7;
+
+            void DrawFloor(MeshGenerationContext context, FloorSpec f)
+            {
+                for (int r = 0; r < FloorRows; r++)
+                {
+                    // rows crowd toward the far edge, and narrow
+                    float d0 = Mathf.Pow(r / (float)FloorRows, 1.5f), d1 = Mathf.Pow((r + 1) / (float)FloorRows, 1.5f);
+                    float y0 = Mathf.Lerp(f.Far, f.Near, d0), y1 = Mathf.Lerp(f.Far, f.Near, d1);
+                    float w0 = f.Tile * Mathf.Lerp(.45f, 1f, d0), w1 = f.Tile * Mathf.Lerp(.45f, 1f, d1);
+                    float depth = (r + .5f) / FloorRows;
+                    float rowAlpha = Mathf.Lerp(.25f, 1f, depth) * (f.Fade > 0f ? Mathf.Sin(Mathf.PI * Mathf.Min(1f, depth * 1.15f)) : 1f);
+                    for (int q = -f.Half; q < f.Half; q++)
+                    {
+                        if (((r + q) & 1) != 0) continue;
+                        float side = Mathf.Abs(q + .5f) / f.Half;
+                        float a = f.Color.a * rowAlpha * (1f - side * side);
+                        if (a <= .002f) continue;
+                        Piece.Clear();
+                        Piece.Add(new Vector2(f.Centre + q * w0, y0));
+                        Piece.Add(new Vector2(f.Centre + (q + 1) * w0, y0));
+                        Piece.Add(new Vector2(f.Centre + (q + 1) * w1, y1));
+                        Piece.Add(new Vector2(f.Centre + q * w1, y1));
+                        var c = f.Color;
+                        c.a = a;
+                        FillCut(context, c, Vector2.zero, Vector2.zero);
+                    }
+                }
+            }
+
+            const int FogCells = 14;
+
+            // the oval as a grid of cells, each cut to the half and shaded per corner by its distance from the middle
+            void DrawFog(MeshGenerationContext context, FogSpec f)
+            {
+                var from = f.Centre - f.Radius;
+                var cell = f.Radius * 2f / FogCells;
+                for (int i = 0; i < FogCells; i++)
+                    for (int j = 0; j < FogCells; j++)
+                    {
+                        var a = from + new Vector2(i * cell.x, j * cell.y);
+                        Piece.Clear();
+                        Piece.Add(a);
+                        Piece.Add(a + new Vector2(cell.x, 0f));
+                        Piece.Add(a + cell);
+                        Piece.Add(a + new Vector2(0f, cell.y));
+                        FillCut(context, f.Color, f.Centre, f.Radius);
+                    }
+            }
+
+            // Piece cut to the half (Sutherland-Hodgman, both clockwise on screen) and filled in `c`; with a `radius`,
+            // each corner's alpha falls off with its distance from `centre` (clear at the oval's edge).
+            void FillCut(MeshGenerationContext context, Color c, Vector2 centre, Vector2 radius)
+            {
+                for (int e = 0; e < points.Length && Piece.Count > 0; e++)
+                {
+                    Vector2 a = points[e], b = points[(e + 1) % points.Length];
+                    Spare.Clear();
+                    for (int k = 0; k < Piece.Count; k++)
+                    {
+                        Vector2 p = Piece[k], q = Piece[(k + 1) % Piece.Count];
+                        float sp = Side(a, b, p), sq = Side(a, b, q);
+                        if (sp >= 0f) Spare.Add(p);
+                        if ((sp >= 0f) != (sq >= 0f)) Spare.Add(Vector2.Lerp(p, q, sp / (sp - sq)));
+                    }
+                    Piece.Clear();
+                    Piece.AddRange(Spare);
+                }
+                int n = Piece.Count;
+                if (n < 3) return;
+                bool soft = radius.x > 0f && radius.y > 0f;
+                if (soft)
+                {
+                    // a cell wholly outside the oval adds nothing
+                    bool any = false;
+                    foreach (var p in Piece) if (FogAt(p, centre, radius) > 0f) { any = true; break; }
+                    if (!any) return;
+                }
+                var mesh = photoOn ? context.Allocate(n, (n - 2) * 3, photo.Image) : context.Allocate(n, (n - 2) * 3);
+                var region = mesh.uvRegion;
+                for (int k = 0; k < n; k++)
+                {
+                    var p = Piece[k];
+                    var tint = c;
+                    var uv = Vector2.zero;
+                    if (soft) tint.a *= FogAt(p, centre, radius);
+                    if (photoOn)
+                    {
+                        float span = photo.FullBelow - photo.ClearAbove;
+                        tint.a *= span > 0f ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((p.y - photo.ClearAbove) / span)) : 1f;
+                        // and, for a floor that ends on the screen, clear again from FadeFrom down to ClearBelow
+                        float tail = photo.ClearBelow - photo.FadeFrom;
+                        if (tail > 0f) tint.a *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((p.y - photo.FadeFrom) / tail));
+                        // R976: darker toward the far edge over Haze pixels (HazeFloor of its brightness there)
+                        // R976: a pool of light round the pieces' feet: clear at the oval's rim, so the board ends in a
+                        // curve rather than along one of its own rows
+                        if (photo.PoolRadius.y > 0f) tint.a *= Mathf.SmoothStep(0f, 1f, Mathf.Sqrt(FogAt(p, photo.PoolCentre, photo.PoolRadius)));
+                        if (photo.DarkSpan > 0f)
+                        {
+                            float d = Mathf.Lerp(1f, photo.DarkFloor, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((p.y - photo.DarkFrom) / photo.DarkSpan)));
+                            tint.r *= d;
+                            tint.g *= d;
+                            tint.b *= d;
+                        }
+                        if (photo.Haze > 0f)
+                        {
+                            float b = Mathf.Lerp(HazeFloor, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((p.y - photo.ClearAbove) / photo.Haze)));
+                            tint.r *= b;
+                            tint.g *= b;
+                            tint.b *= b;
+                        }
+                        float u = photo.Uv.x + Mathf.Clamp01((p.x - photo.Area.x) / photo.Area.width) * photo.Uv.width;
+                        float v = photo.Uv.y + (1f - Mathf.Clamp01((p.y - photo.Area.y) / photo.Area.height)) * photo.Uv.height;
+                        uv = new Vector2(region.x + u * region.width, region.y + v * region.height);
+                    }
+                    mesh.SetNextVertex(new Vertex { position = new Vector3(p.x, p.y, Vertex.nearZ), tint = tint, uv = uv });
+                }
+                for (int k = 1; k < n - 1; k++)
+                {
+                    mesh.SetNextIndex(0);
+                    mesh.SetNextIndex((ushort)k);
+                    mesh.SetNextIndex((ushort)(k + 1));
+                }
+            }
+
+            static float FogAt(Vector2 p, Vector2 centre, Vector2 radius)
+            {
+                var d = (p - centre) / radius;
+                float k = Mathf.Clamp01(1f - d.sqrMagnitude);
+                return k * k;
+            }
+
+            static float Side(Vector2 a, Vector2 b, Vector2 p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+        }
+
+        // R973 (사용자 "A랑 D 섞어줘", 시안 A "이음선 불씨"): once the halves have met, embers rise off the seam - small gold
+        // to orange motes that drift up with a little sway, flicker and burn out, each one coming back at a fresh point
+        // of the seam when it does - and once the sword has cut, a soft gold glow breathes along the seam. Worked out from
+        // the clash's time alone (every PC the same), drawn feathered (RSlant.Feathered).
+        sealed class SwordEmbers : VisualElement
+        {
+            const int Count = 70;
+            const float GlowWide = 34f;
+            static readonly Color Hot = MenuArt.Hex(0xffd88a), Warm = MenuArt.Hex(0xff9a3c);
+            static readonly List<Vector2> Quad = new List<Vector2>(4);
+
+            readonly Vector2 top, bottom;
+            float time = -1f, amount, glow;
+
+            public SwordEmbers(Vector2 top, Vector2 bottom)
+            {
+                this.top = top;
+                this.bottom = bottom;
+                pickingMode = PickingMode.Ignore;
+                generateVisualContent += Draw;
+            }
+
+            // `amount`: how many of them are alight (0..1); `glow`: the seam glow's alpha.
+            public void Set(float now, float amountNow, float glowNow)
+            {
+                if (amountNow <= 0f && amount <= 0f && glowNow <= 0f && glow <= 0f) return;
+                time = now;
+                amount = amountNow;
+                glow = glowNow;
+                MarkDirtyRepaint();
+            }
+
+            // a steady pseudo-random number in 0..1 for (i, j)
+            static float Hash(int i, int j)
+            {
+                uint h = (uint)(i * 73856093) ^ (uint)(j * 19349663) ^ 0x9e3779b9u;
+                h ^= h >> 13;
+                h *= 0x5bd1e995u;
+                h ^= h >> 15;
+                return (h & 0xffffff) / 16777216f;
+            }
+
+            void Draw(MeshGenerationContext context)
+            {
+                float w = layout.width, h = layout.height;
+                if (float.IsNaN(w) || float.IsNaN(h) || w <= 0f || h <= 0f || time < 0f) return;
+                float pixel = RSlant.PixelOf(this, w);
+                var down = (bottom - top).normalized;
+                var across = new Vector2(down.y, -down.x);
+
+                // the seam glow: a band each side of the seam, clear at its outer edge
+                if (glow > 0f)
+                {
+                    var g = Hot;
+                    g.a = glow;
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var mesh = context.Allocate(4, 6);
+                        var clear = g;
+                        clear.a = 0f;
+                        var off = across * (GlowWide * side);
+                        mesh.SetNextVertex(new Vertex { position = new Vector3(top.x, top.y, Vertex.nearZ), tint = g });
+                        mesh.SetNextVertex(new Vertex { position = new Vector3(top.x + off.x, top.y + off.y, Vertex.nearZ), tint = clear });
+                        mesh.SetNextVertex(new Vertex { position = new Vector3(bottom.x + off.x, bottom.y + off.y, Vertex.nearZ), tint = clear });
+                        mesh.SetNextVertex(new Vertex { position = new Vector3(bottom.x, bottom.y, Vertex.nearZ), tint = g });
+                        // either winding is drawn; two triangles of the quad
+                        mesh.SetNextIndex(0);
+                        mesh.SetNextIndex(1);
+                        mesh.SetNextIndex(2);
+                        mesh.SetNextIndex(0);
+                        mesh.SetNextIndex(2);
+                        mesh.SetNextIndex(3);
+                    }
+                }
+
+                int alight = Mathf.RoundToInt(Count * Mathf.Clamp01(amount));
+                for (int i = 0; i < alight; i++)
+                {
+                    float life = 1.4f + 1.2f * Hash(i, 1);
+                    float t = time + life * Hash(i, 2);
+                    int round = Mathf.FloorToInt(t / life);
+                    float age = t / life - round;
+                    // where on the seam this round's ember starts, and how it goes
+                    var start = Vector2.Lerp(top, bottom, .04f + .92f * Hash(i, round * 3 + 7)) + across * ((Hash(i, round * 3 + 8) - .5f) * 16f);
+                    float rise = (70f + 90f * Hash(i, 3)) * life * age;
+                    float sway = Mathf.Sin(age * 6.3f * (1f + Hash(i, 4)) + i) * (6f + 10f * Hash(i, 5)) * age;
+                    var p = start + new Vector2(sway + (Hash(i, 6) - .5f) * 40f * age, -rise);
+                    float flicker = .7f + .3f * Mathf.Sin(time * (23f + 17f * Hash(i, 9)) + i * 1.7f);
+                    float a = Mathf.Clamp01(age * 8f) * (1f - age) * (1f - age) * flicker;
+                    if (a <= .01f) continue;
+                    var c = Color.Lerp(Hot, Warm, Hash(i, 10) * .7f + age * .3f);
+                    c.a = a;
+                    float s = (1.2f + 1.6f * Hash(i, 11)) * (1f - .4f * age);
+                    Quad.Clear();
+                    Quad.Add(p + new Vector2(-s, -s));
+                    Quad.Add(p + new Vector2(s, -s));
+                    Quad.Add(p + new Vector2(s, s));
+                    Quad.Add(p + new Vector2(-s, s));
+                    RSlant.Feathered(context, Quad, c, null, w, h, null, pixel);
                 }
             }
         }

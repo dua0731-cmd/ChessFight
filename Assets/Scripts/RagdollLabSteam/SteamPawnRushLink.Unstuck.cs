@@ -156,6 +156,7 @@ namespace ChessFight.RagdollLab.Net
             // A fall's respawn waiting (or one just done) wins: that is a way back too.
             if (r.RespawnTime >= 0f || r.Pawn == null || r.Driver == null) return;
             r.Driver.Teleport(r.UnstuckAt, r.UnstuckRotation);   // marks the next snapshot as a jump cut
+            r.Pawn.RespawnGuard();   // R1034: a way back is a respawn too (the guard, the blink)
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();
             if (drop != null) drop.Forget();
             if (r.Id == session.Self && orbit != null) orbit.Cut();

@@ -63,7 +63,7 @@ namespace ChessFight.Game
             var ray = view.ViewportPointToRay(new Vector3(ShowcaseViewport.x, ShowcaseViewport.y, 0f));
             if (!plane.Raycast(ray, out float distance)) return fallback;
             var local = transform.InverseTransformPoint(ray.GetPoint(distance));
-            float edge = BoardSize * stageScale * .5f - .6f * stageScale;
+            float edge = BoardSize * BoardScale * .5f - .6f * stageScale;   // QA 20: the hall's smaller board
             local.x = Mathf.Clamp(local.x, -edge, edge);
             local.z = Mathf.Clamp(local.z, -edge, edge);
             local.y = Top;

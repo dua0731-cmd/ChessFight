@@ -105,6 +105,7 @@ namespace ChessFight.RagdollLab
             physicsHeld = true;
             // The Pawn Rush movement, piece skills and key card, as in a match (PawnRushCourseSkills attaches itself).
             CourseSkills.PawnRush = true;
+            CourseSkills.MatchKit = true;   // R1043: the match's skills (the 1st confirmed loadout), not the old ones
             skillsHeld = true;
             OrbitCamera.FlyKey = OrbitCamera.DefaultFlyKey;   // F4 (F1 flies the pawn, DevCheats)
             PracticeYard.StandDown += StandDown;
@@ -325,6 +326,20 @@ namespace ChessFight.RagdollLab
             return m;
         }
 
+        GUIStyle staminaStyle;
+
+        // QA 21 (2026-12-09: "광장에선 스테미너가 안보임"): the match's stamina bar (StaminaBarGui, R1010's look) at the bottom
+        // middle for this PC's own pawn - the spawner draws it only with its help box, which is off here (as in the tutorial).
+        void OnGUI()
+        {
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
+            if (SettingsWindow.IsOpen || LoadingScreenView.Showing) return;
+            if (spawner == null || !(spawner.Driver is IStaminaReadout readout)) return;
+            if (staminaStyle == null) staminaStyle = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true };
+            var me = Pawn;
+            StaminaBarGui.Draw(readout.Stamina01, staminaStyle, me != null ? me.Piece : ChessFight.Network.PieceKind.Pawn);
+        }
+
         void Update()
         {
             ReadLocalSeat();
@@ -376,6 +391,7 @@ namespace ChessFight.RagdollLab
             s.Sprint = intent.Sprint;
             s.Use = !blocked && (intent.Interact || GameSettings.Held(GameKey.Use));
             s.Home = !blocked && LegacyKeys.Down(KeyCode.R);
+            s.Emote = intent.Emote;   // R967: Ctrl+1 .. (offline and on the PC that runs the yard the spawner plays it; YardNet asks it otherwise)
             s.Safe = chess != null && chess.AtPlay;
             if (orbit != null) { s.CamYaw = orbit.Yaw; s.Aim = orbit.AimForward; }
             if (spawner != null) { s.Start = spawner.StartPosition; s.StartRotation = spawner.StartRotation; }
@@ -517,6 +533,7 @@ namespace ChessFight.RagdollLab
             {
                 skillsHeld = false;
                 CourseSkills.PawnRush = false;
+                CourseSkills.MatchKit = false;
             }
             if (widen != null && OrbitCamera.Widen == widen) { OrbitCamera.Widen = null; OrbitCamera.WidenEase = WidenEaseElse; }
             GiveCameraFloorBack();
@@ -539,7 +556,7 @@ namespace ChessFight.RagdollLab
                 Physics.defaultSolverIterations = savedIterations;
                 Physics.defaultSolverVelocityIterations = savedVelocityIterations;
             }
-            if (skillsHeld && ours) { skillsHeld = false; CourseSkills.PawnRush = false; }
+            if (skillsHeld && ours) { skillsHeld = false; CourseSkills.PawnRush = false; CourseSkills.MatchKit = false; }
             if (widen != null && OrbitCamera.Widen == widen) { OrbitCamera.Widen = null; OrbitCamera.WidenEase = WidenEaseElse; }
             GiveCameraFloorBack();
             foreach (var m in made) if (m != null) Destroy(m);
