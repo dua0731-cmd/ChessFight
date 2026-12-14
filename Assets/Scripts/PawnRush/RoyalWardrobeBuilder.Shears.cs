@@ -4,7 +4,8 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // The royal wardrobe's course 3, the tailor's shears (R1060, the user's plan of 12-13; RoyalWardrobeRules.Shears.cs): the
+    // The royal wardrobe's course 3, the tailor's shears (R1060, the user's plan of 12-13; R1102 opens them less, with longer
+    // handles: RoyalWardrobeRules.Shears.cs): the
     // landing both lanes of chests come out on, its north edge open at a mouth; two pairs of shears end to end over the drop,
     // the first with its finger loops at the landing and its blades north, the second the other way about with its loops at
     // the cutting table (the table itself is the rails' floor 0: the Robes partial builds it).
@@ -81,7 +82,7 @@ namespace ChessFight.PawnRush
                 Lamp(screw, "Cue shears points " + (n + 1), V(0f, 1.95f, 0f), .5f, t => R.ShearTipCue(t));
             }
             // The lamps by the two floors: whether a pair's loops are near enough to step or jump onto (off) them.
-            float land = F(R.LandZ1) - .5f, mouth = F(R.LandMouth) - .4f, table = F(R.TableZ0) + .5f, wide = F(R.TableHalf) - .7f;
+            float land = F(R.LandZ1) - .5f, mouth = F(R.LandMouth) - .4f, table = F(R.TableZ0) + .5f, wide = F(R.TableMouth) - .4f;
             foreach (int s in new[] { -1, 1 })
             {
                 HandleLamp(b, 0, V(px + s * mouth, y, land));

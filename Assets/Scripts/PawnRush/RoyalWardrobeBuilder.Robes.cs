@@ -66,8 +66,9 @@ namespace ChessFight.PawnRush
 
         // Floor 0 the cutting table, floor RailCount the last platform (the ironing board between them is Irons.cs's): a
         // block that stands on the hall's floor, railed but where the ways come onto it, with a tongue in under its rail.
-        // The table's south edge is open from side to side: the second pair of shears' loops come to it wherever they are
-        // near enough.
+        // The table's south edge is open TableMouth either side of the middle line, where the second pair of shears' loops
+        // come to it, and railed beyond (R1102: open from side to side before - with the pairs opening less, a loop swung out
+        // must lie to the side of the way, not before it).
         static void Rest(CourseBuilder b, int floor)
         {
             string name = Names.Rest(floor);
@@ -76,6 +77,12 @@ namespace ChessFight.PawnRush
             FloorNC(b, name, -half, half, F(R.Ground) - SlabDeep, y, z0, z1);
             Rail(b, name + " rail W", -half, -half + rail, z0, z1, y);
             Rail(b, name + " rail E", half - rail, half, z0, z1, y);
+            if (floor == 0)
+            {
+                float mouth = F(R.TableMouth);
+                Rail(b, name + " rail SW", -half, -mouth, z0, z0 + rail, y);
+                Rail(b, name + " rail SE", mouth, half, z0, z0 + rail, y);
+            }
             if (floor > 0) Tongue(b, floor, true, half);
             if (!last) Tongue(b, floor, false, half);
         }

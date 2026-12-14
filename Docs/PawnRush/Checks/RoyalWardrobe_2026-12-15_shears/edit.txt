@@ -1,0 +1,28 @@
+R1062 royal wardrobe, Edit checks (2026-12-15 04:16): both prefabs' stored values; the wardrobe built by RoyalWardrobeBuilder in a scratch scene at (0, 0, 20000) without waking (every part in its rest pose), E1-E12 and the section checks (SectionValidator).
+Not a play test and not online.
+PASS E1 both prefabs are root-only with the Rules' entry (0.00, 0.00, 0.00) and exit (0.00, 16.80, 187.00); the set drafts the wardrobe in slot 4
+PASS E2 9 wardrobes (4, 3, 2 a storey: ladder, roof door, pile) and 3 racks; two lanes of 3 chests, 4 hat boxes and a scepter each: 4 rings, the staff, the crown; 4 tiaras, 4 earrings, the big trunk; 2 pairs of shears; 2 rails of 8 hangers and robes with 4 scent bottles; the ironing board's 54 wrinkles (54 pressed) and 3 irons; 10 hit shells, 46 cue lamps, 10 kill volumes, 7 checkpoints and every named floor are there
+PASS E3 452 solids are named 'RW ...' and carry NoClimbSurface; the 27 'Climb ...' robes, ladders and staff chest walls can be climbed
+PASS E4 none of the 119 movers is nested in another, and none carries more than one hit shell
+SectionValidator: 구간 왕실 옷방 (Late_3-4_RoyalWardrobe)
+SectionValidator: 장애물 덮음 검사 0곳
+SectionValidator: 백팀 길 191.1 m, 가장 넓은 틈 0.05 m
+SectionValidator: 뜻한 틈 4곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+SectionValidator: 체크포인트 7개, 부활 자리 42곳
+SectionValidator: 오를 수 없는 면 452개
+SectionValidator: 입구 (0.0, 0.0, 20000.0) → 출구 (0.0, 16.8, 20187.0)
+SectionValidator: 0 finding(s)
+PASS E5 the section checks find nothing wrong
+PASS E6 nothing joins the two lanes: the drop between them is 7.60 m (the longest leap 5.03); 5175 rays find their floors level with the fork, the hat boxes' lids round, the staff chest's tray and pit and the rings' slots open as the Rules say; the 4 gates are shut but for their openings (932 points)
+PASS E7 both scepters lie 0.25 m over the floors at their ends, their orbs no more than 0.50 m, no hole over 0.10 m at their ends; the staff chest's pit is 4.40 m (the longest leap up onto its ledge 0.40), its long walls climbed inside only (340 rays) and ridged on top (108), the staff's two heads as the Rules say; the trunk's 3 dividers are open 1.25 m by turns on either side
+PASS E8 the robes' way round the 2 rails is clear, and that of whoever rides them (240 places); the hems pass 0.04 m over every tongue
+PASS E9 the two pairs of shears lie shut from the landing to the cutting table: loops 0.15 and 0.15 m from their floors, the points 0.30 m apart, the bosses over the screws; the landing's and the table's edges are open 3.6 m either side, railed beyond
+E10 wall W: the dressing stands out 1.40 m at most; nearest the course: 'RW lid strap' comes to 0.49 m of the wall 56.88 m along it and 12.63 m up, where the dressing stands out 0.35 (0.13 m between them)
+E10 wall E: the dressing stands out 1.40 m at most; nearest the course: 'RW lid strap' comes to 0.48 m of the wall 54.88 m along it and 12.13 m up, where the dressing stands out 0.40 (0.08 m between them)
+E10 wall S: the dressing stands out 1.40 m at most; nearest the course: nothing of the course within 6.00 m
+E10 wall N: the dressing stands out 1.80 m at most; nearest the course: nothing of the course within 6.00 m
+PASS E10 the hall's dressing is 479 pictures of 76 meshes (564866 triangles drawn) and nothing else; along the walls the course comes no nearer than 0.08 m to it (wall E, 'RW lid strap' comes to 0.48 m of the wall 54.88 m along it and 12.13 m up, where the dressing stands out 0.40); the 155 parts overhead (down to 24.80 m) and the 36 on the floor touch nothing of the course, and none stands over the catch volume where pawns fall; nor do the 106 parts of the robe chamber's walls and its maids (but a maid's own bottle); the balcony (13.70 m from the middle) is out of reach: a leap from 'RW last platform' gets to 12.63 m, one from the top of a robe of the last rail to 13.60 (the chamber's balcony: 22.70)
+PASS E11 the ironing board lies 12.00 m up from the first rail's tongue to its nose (26.80 m by 18.00), its long sides open and its south edge railed but at the tongue; 54 wrinkles stand in 6 rows and the 3 irons rest on the dress; the gown is 3 pictures (3556 triangles), 0.02 m over the board at most (an iron's sole 0.03), its skirt hanging 2.83 m down the sides, 54 wrinkles drawn as its folds
+PASS E12 4 scent bottles stand 10.80 m either side of the rails, 11.24 and 16.04 m up, looking at them, each with its bottle, bulb, puff and lamp and a giant maid 16.00 m tall behind it; their boxes hold every place the scent reaches (4432 looked at)
+
+Royal wardrobe Edit result: PASS

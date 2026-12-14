@@ -3326,21 +3326,33 @@ public static class NetworkCoreTests
                 }
                 Check(W.TrunkShut > 2 && W.TrunkShut < 5 && W.TrunkShoveEvery * 2 < W.TrunkShut, "it shakes some seconds and shoves more than once");
             });
-            Test("Royal wardrobe shears (R1060; the user, 12-13: two pairs end to end, the first with its handles at the landing, the second the other way about, off the beat - the second begins to open before the first has quite shut; half shut a loop is still a jump from its floor, wide open it is not): the pairs lie from the landing to the cutting table, their points meet; a time to go from blade to blade comes once a cycle; nobody boards or leaves a pair that stands wide open", () => {
+            Test("Royal wardrobe shears (R1060; the user, 12-13: two pairs end to end, the first with its handles at the landing, the second the other way about, off the beat - the second begins to open before the first has quite shut; half shut a loop is still a jump from its floor, wide open it is not): the pairs lie from the landing to the cutting table, their points meet; a time to go from blade to blade comes once a cycle; nobody boards or leaves a pair that stands wide open; R1102 (the user, 12-15): a blade never comes near the other arm's handle, and no leap goes from a floor to a boss or back", () => {
                 Check(W.ShearCount == 2 && W.ShearZ.Length == 2 && W.ShearFace.Length == 2 && W.ShearLead.Length == 2 && W.ShearFace[0] == 1 && W.ShearFace[1] == -1, "two pairs, the second the other way about");
                 Check(Math.Abs(W.HandleReach - W.LoopAlong - W.LoopHalfLong) < 1e-9 && Math.Abs(W.LoopAside - W.LoopHalfWide - W.HandleSlit / 2) < 1e-9, "the loops end HandleReach from the screw and lie a slit apart");
                 Check(W.BossRadius > W.ArmFrom && W.BossRadius < W.ArmFrom + 1 && W.BladeRoot > W.BladeTip && W.BladeTip >= 2 * W.BodyHalf + 0.3 && W.LoopHalfWide - W.EyeHalfWide >= 2 * W.BodyHalf && W.LoopHalfLong - W.EyeHalfLong >= 2 * W.BodyHalf, "a pawn has room on a blade's point and on a loop's rim");
-                Check(W.HandleReach + W.BladeLength >= 12 && W.HandleReach + W.BladeLength <= 16, "a pair is " + (W.HandleReach + W.BladeLength) + " m long (the user: smaller than the 23 m pair of R1027)");
+                Check(W.HandleReach + W.BladeLength >= 12 && W.HandleReach + W.BladeLength <= 16.5, "a pair is " + (W.HandleReach + W.BladeLength) + " m long (the user: smaller than the 23 m pair of R1027; R1102 longer handles)");
                 // From floor to floor.
                 Check(Math.Abs(W.ArmZ(0, -W.LoopAside, -W.HandleReach, 0) - W.LandZ1 - W.ShearGap) < 1e-9, "the first pair's loops lie a gap from the landing");
                 Check(Math.Abs(W.ArmZ(1, -W.LoopAside, -W.HandleReach, 0) - W.TableZ0 + W.ShearGap) < 1e-9, "the second pair's loops lie a gap from the cutting table");
                 Check(Math.Abs(W.ArmZ(1, 0, W.BladeLength, 0) - W.ArmZ(0, 0, W.BladeLength, 0) - W.TipGap) < 1e-9 && Math.Abs(W.TipDistance(0, 0) - W.TipGap) < 1e-9, "the points meet");
                 Check(W.ArmX(0, W.ArmOn(0, 1), W.BladeTip, W.BladeLength, 30) > 3 && W.ArmX(1, W.ArmOn(1, 1), W.BladeTip, W.BladeLength, 30) > 3 && W.ArmX(0, W.ArmOn(0, -1), W.BladeTip, W.BladeLength, 30) < -3, "an east blade opens east on either pair");
                 Check(W.ShearGap < 0.3 && W.TipGap < 0.5 && Math.Abs(W.HandleGap(0) - W.ShearGap) < 1e-9, "shut, a step");
-                Check(W.LandMouth > W.LoopOut(40) && W.LandMouth < W.LandHalf - 2 && W.TableHalf > W.LoopOut(40) + W.LoopHalfWide && W.TableHalf < W.HallHalf - 2 && W.TableDeep >= 4, "the landing's mouth and the table are as wide as half-shut loops reach");
+                // R1102: both floors open ShearMouth either side - the shut loops with room to spare - and railed beyond.
+                Check(W.LandMouth == W.ShearMouth && W.TableMouth == W.ShearMouth && W.ShearMouth > W.LoopAside + W.LoopHalfWide + 0.5 && W.ShearMouth < W.LandHalf - 2 &&
+                      W.TableHalf > W.ShearMouth + 2 && W.TableHalf < W.HallHalf - 2 && W.TableDeep >= 4, "the floors' mouths take the shut loops and are railed beyond");
                 // Half shut a loop is still a jump from its floor; wide open nobody reaches it (the user, 12-13).
-                Check(W.HandleGap(20) < R.JumpReach(0, W.RunSpeed) - 0.5 && W.HandleGap(35) < W.SprintLeap - 0.3, "half shut: " + W.HandleGap(20) + " m at 20 degrees, " + W.HandleGap(35) + " at 35");
-                Check(W.HandleGap(W.ShearOpen) > W.LongestLeap + 0.5, "wide open the loops are " + W.HandleGap(W.ShearOpen) + " m from their floor, the longest leap " + W.LongestLeap);
+                Check(W.HandleGap(20) < R.JumpReach(0, W.RunSpeed) - 0.5 && W.HandleGap(30) < W.SprintLeap - 0.3, "half shut: " + W.HandleGap(20) + " m at 20 degrees, " + W.HandleGap(30) + " at 30");
+                Check(W.HandleGap(W.ShearOpen) > W.LongestLeap + 0.5, "wide open the handles are " + W.HandleGap(W.ShearOpen) + " m from their floor's mouth, the longest leap " + W.LongestLeap);
+                // R1102 (the user, 12-15: "점프 슬라이딩 해서도 한 번에 못 넘어가고 무조건 가위의 날과 손잡이 부분을 거쳐서"): no leap from
+                // the landing onto the first boss, nor from the second boss onto the table.
+                Check(W.BossGap > W.LongestLeap + 0.5, "a boss is " + W.BossGap + " m from its floor, the longest leap " + W.LongestLeap);
+                // R1102 ("플레이어 눈으로 보기에 손잡이랑 가위 날 부분이 겹쳐지면 안 돼"): beyond the boss a blade and the other arm's
+                // handle stay apart however far the pair opens.
+                double clearest = double.MaxValue;
+                for (double a = 0; a <= W.ShearOpen + 1e-9; a += 5) clearest = Math.Min(clearest, W.BladeToHandle(a));
+                Check(clearest >= W.BladeHandleClear && W.BladeToHandle(W.ShearOpen) >= W.BladeHandleClear, "a blade comes within " + clearest + " m of the other arm's handle (wide open " + W.BladeToHandle(W.ShearOpen) + ")");
+                Console.WriteLine("    shears: wide open the handles " + W.HandleGap(W.ShearOpen).ToString("0.00") + " m from the mouth, a boss " + W.BossGap.ToString("0.00") + " m from its floor, a blade " +
+                                  W.BladeToHandle(W.ShearOpen).ToString("0.00") + " m from the other handle; the longest leap " + W.LongestLeap.ToString("0.00"));
                 Check(W.TipDistance(W.ShearOpen, W.ShearOpen) > W.LongestLeap + 1 && W.TipDistance(0, W.ShearOpen) > W.LongestLeap && W.TipDistance(W.ShearOpen, 0) > W.LongestLeap, "nor the other pair's points, either wide open");
                 for (double a = 0; a <= W.ShearOpen; a += 1) Check(W.HandleGap(a + 1) > W.HandleGap(a), "the farther open, the farther the loops (" + a + ")");
                 // The time: the same cycle, the second ahead by more than the shut time and less than a second more.
@@ -3453,8 +3465,9 @@ public static class NetworkCoreTests
                     }
                     else Check(W.BayZ(bay) - W.PierHalf - 0.15 >= W.LandZ0 && W.DressUnderBalcony(bay) == W.DressOut, "pier " + bay + " stands past the chests");
                 }
-                // Eight since R1101 (the lanes 20.5 m longer, 18 bays; the eighth's pier 0.2 m past the crown chest's lid), five before.
-                Check(beside == 8 && W.DressBesideLids <= 0.4 && W.DressBesideLids < W.DressOut && W.DressOut < W.BalconyDeep, beside + " bays beside the chests, " + W.DressBesideLids + " m out; elsewhere " + W.DressOut);
+                // Seven since R1102 (the shears' handles longer, the bays a little deeper: the eighth's pier is 1.4 m past the crown
+                // chest's end), eight in R1101 (its pier 0.2 m past it), five before.
+                Check(beside == 7 && W.DressBesideLids <= 0.4 && W.DressBesideLids < W.DressOut && W.DressOut < W.BalconyDeep, beside + " bays beside the chests, " + W.DressBesideLids + " m out; elsewhere " + W.DressOut);
                 // The balcony: level with the gate, and nothing a pawn stands on is within a leap of it.
                 Check(W.BalconyY == W.ExitY && W.BalconyDeep >= 1 && W.BalconyDeep <= 1.5 && Math.Abs(W.BalconyEdge - W.HallHalf + W.BalconyDeep) < 1e-9, "the balcony is level with the gate, " + W.BalconyDeep + " m out");
                 Check(W.BalconyReach(W.RestHalf, W.ExitY) < W.BalconyEdge - 0.5, "from the last platform's edge (were it not railed) a leap gets to " + W.BalconyReach(W.RestHalf, W.ExitY) + " m, the balcony begins at " + W.BalconyEdge);

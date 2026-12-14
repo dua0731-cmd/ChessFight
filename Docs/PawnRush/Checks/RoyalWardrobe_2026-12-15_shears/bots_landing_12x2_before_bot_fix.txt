@@ -1,0 +1,67 @@
+Royal Wardrobe bot test (R1062): twelve ragdoll pawns cross the wardrobe from the doorway to the gate in Play Mode.
+Bot proxies: not people, not online, not verification.
+2 run(s), 12 bots, seed 7, lanes both, from CP2
+checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6
+Run 1 started (clock 3.0)
+Run 1: 12 of 12 through, 9W63.6 11E70.1 12E70.8 8W77.5 3W78.8 6E81.7 4E85.8 10E86.2 7W93.0 5E99.1 1W99.7 2W110.4
+Run 2 started (clock 119.0)
+Run 2: 12 of 12 through, 9E63.6 2E71.1 6W72.6 3E74.4 8E77.9 11W86.4 5W92.5 4W101.5 12W101.6 7E117.8 10W118.1 1E121.6
+
+RESULTS: 2 run(s) x 12 bots, seed 7, lanes both
+  all              through 24/24, median 86.0 s (63.6-121.6), falls 2.8, hits 1.9, downs 1.5, robe rides 0.1, wrong wardrobes 0.0, stuck 0, flung 21
+  west lane        through 12/12, median 92.7 s (63.6-118.1), falls 2.8, hits 2.1, downs 1.7, robe rides 0.1, wrong wardrobes 0.0, stuck 0, flung 11
+  east lane        through 12/12, median 79.8 s (63.6-121.6), falls 2.9, hits 1.7, downs 1.3, robe rides 0.2, wrong wardrobes 0.0, stuck 0, flung 10
+  Run              through 8/8, median 100.6 s (85.8-121.6), falls 5.1, hits 5.0, downs 3.9, robe rides 0.3, wrong wardrobes 0.0, stuck 0, flung 12
+  Sprint           through 8/8, median 82.1 s (70.1-110.4), falls 1.9, hits 0.6, downs 0.6, robe rides 0.1, wrong wardrobes 0.0, stuck 0, flung 0
+  Careful          through 8/8, median 73.5 s (63.6-101.6), falls 1.5, hits 0.0, downs 0.0, robe rides 0.0, wrong wardrobes 0.0, stuck 0, flung 9
+Beats (those who were there: median seconds in it, falls and waits in all):
+  승강장: 24 there, median 7.4 s (0.9-17.1), by temper 5.6 / 8.0 / 7.4, falls 20
+  ③ 재단 가위: 24 there, median 20.0 s (14.5-35.0), by temper 20.2 / 19.4 / 20.3, falls 13
+  재단대: 24 there, median 2.4 s (1.7-8.1), by temper 3.9 / 2.0 / 2.4, falls 0
+  ④ 예복 걸이 1: 24 there, median 14.4 s (9.1-29.1), by temper 18.6 / 16.1 / 11.2, falls 14
+  ⑤ 다림판: 24 there, median 16.0 s (10.3-45.6), by temper 20.5 / 14.3 / 14.0, falls 6
+  ⑥ 예복 걸이 2: 24 there, median 13.3 s (9.0-38.3), by temper 17.2 / 14.4 / 10.3, falls 15
+  성문: 24 there, median 2.1 s (1.4-2.4), by temper 2.2 / 1.5 / 2.1, falls 0
+Waits (mean seconds of those who waited there): breath 6.6 (10), iron 1 2.1 (15), iron 2 2.0 (13), iron 3 1.1 (15), robe 1 1.3 (24), robe 2 1.8 (24), shears (at the points) 1.6 (14), shears (for the points) 2.8 (17), shears (on the loop) 0.9 (14), shears (to board) 4.4 (22), shears (to leave) 1.3 (17)
+The scent: 21 times a bot went round its robe's edge to hide from a puff; hit by one 21 times
+Falls: 68
+  10 x ⑥ 예복 걸이 2 | after a hit by perfume -W | Run
+  9 x ④ 예복 걸이 1 | after a hit by perfume -E | Run
+  8 x 승강장 | by itself | Run
+  6 x 승강장 | by itself | Sprint
+  6 x 승강장 | by itself | Careful
+  6 x ⑤ 다림판 | after a hit by iron | Run
+  5 x ③ 재단 가위 | by itself | Sprint
+  5 x ③ 재단 가위 | by itself | Run
+  3 x ③ 재단 가위 | by itself | Careful
+  3 x ④ 예복 걸이 1 | by itself | Careful
+  2 x ⑥ 예복 걸이 2 | after a hit by perfume -W | Sprint
+  2 x ⑥ 예복 걸이 2 | by itself | Run
+  1 x ④ 예복 걸이 1 | by itself | Run
+  1 x ⑥ 예복 걸이 2 | by itself | Sprint
+  1 x ④ 예복 걸이 1 | by itself | Sprint
+Hits: iron (down) 15, perfume -W (down) 12, perfume -E (down) 9, iron 9
+The big trunk: 22 slams, 0 shoves, 0 put somewhere else; the wardrobes opened 0 times, spilled 0
+Anomalies: 21
+  run 2 bot 3 Careful at 31.9 s: flung: 45.5 m/s at (3.3 8.5 125.9), step Robe 0, ④ 예복 걸이 1
+  run 2 bot 3 Careful at 32.4 s: flung: 24.7 m/s at (7.8 21.6 120.8), step Robe 0, 재단대
+  run 2 bot 3 Careful at 33.0 s: flung: 17.2 m/s at (12.5 32.0 115.3), step Robe 0, ③ 재단 가위
+  run 2 bot 3 Careful at 33.5 s: flung: 9.0 m/s at (15.3 37.1 112.4), step Robe 0, ③ 재단 가위
+  run 2 bot 3 Careful at 34.0 s: flung: 2.5 m/s at (17.1 38.7 111.5), step Robe 0, ③ 재단 가위
+  run 2 bot 3 Careful at 34.5 s: flung: 8.4 m/s at (17.9 36.6 112.3), step Robe 0, ③ 재단 가위
+  run 2 bot 3 Careful at 35.0 s: flung: 15.7 m/s at (18.7 30.7 113.3), step Robe 0, ③ 재단 가위
+  run 2 bot 3 Careful at 35.5 s: flung: 23.0 m/s at (19.5 21.1 114.2), step Robe 0, ③ 재단 가위
+  run 2 bot 3 Careful at 36.0 s: flung: 30.2 m/s at (20.2 7.8 115.2), step Robe 0, ③ 재단 가위
+  run 2 bot 7 Run at 91.3 s: flung: 27.7 m/s at (0.4 12.4 165.7), step Robe 1, ⑥ 예복 걸이 2
+  run 2 bot 10 Run at 91.7 s: flung: 40.8 m/s at (8.3 22.9 156.2), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 92.2 s: flung: 24.5 m/s at (16.3 36.0 151.7), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 92.7 s: flung: 21.1 m/s at (19.7 47.3 152.8), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 93.2 s: flung: 14.1 m/s at (19.8 55.9 153.1), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 93.7 s: flung: 7.0 m/s at (19.7 61.2 153.5), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 94.2 s: flung: 0.8 m/s at (19.7 62.9 153.9), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 94.7 s: flung: 7.7 m/s at (19.7 61.0 154.2), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 95.2 s: flung: 15.2 m/s at (19.7 55.2 154.6), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 95.7 s: flung: 22.6 m/s at (19.7 45.7 155.0), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 96.2 s: flung: 29.8 m/s at (19.7 32.6 155.4), step Robe 1, ⑤ 다림판
+  run 2 bot 10 Run at 96.7 s: flung: 36.8 m/s at (19.7 15.9 155.7), step Robe 1, ⑤ 다림판
+Bot test result: DONE (bot proxies)

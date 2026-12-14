@@ -912,6 +912,8 @@ namespace ChessFight.PawnRush.Editor
                 return new Vector3(F(R.ArmX(i, R.ArmOn(i, toward), x, z, a)), 0f, F(R.ArmZ(i, x, z, a)));
             }
             double far = -R.LoopAlong - (R.LoopHalfLong + R.EyeHalfLong) / 2, inner = -R.LoopAside + (R.EyeHalfWide + R.LoopHalfWide) / 2, tip = R.BladeLength - .4;
+            // The middle of a shank, a little out from the boss (R1102: the handles longer, the boss wider).
+            double shankX = -(R.HandleSlit + R.ShankWide) / 2, shankZ = -(R.BossRadius + .9);
             float From(int i) => Flat(p - new Vector3(F(R.ShearX), 0f, F(R.ShearZ[i]))).magnitude;
             // Back on the landing after a fall, or carried somewhere it did not mean to be: the stage is where it stands.
             if (p.z < R.LandZ1 + .1) bot.Stage = bot.Blade = 0;
@@ -921,10 +923,15 @@ namespace ChessFight.PawnRush.Editor
                 {
                     var mouth = new Vector3(east * 1.3f, 0f, F(R.LandZ1) - .55f);
                     if (Flat(mouth - p).magnitude > .45f && p.z < R.LandZ1 - .2) { dir = Toward(p, mouth); return true; }
+                    var board = OnLoop(0, -R.LoopAside, far, clock);
                     double gap = R.HandleGap(a0), want = bot.Blind ? 1.9 : careful ? .45 : 1.1;
                     bool opening = R.ShearRate(0, clock) > 1;
-                    if (gap > want || (careful && opening) || R.LoopOut(a0) > R.LandMouth - .6) { Wait(bot, "shears (to board)"); return true; }
-                    dir = Toward(p, OnLoop(0, -R.LoopAside, far, clock));
+                    // R1102: HandleGap is how far the nearest handle lies from the mouth, wherever the loop has swung to. The mouth
+                    // is narrower and railed beyond, so a loop swinging away is not to be chased: those who look ask that it will
+                    // still be near when they get there.
+                    double there = R.HandleGap(R.ShearAngle(0, clock + Startup + Flat(board - p).magnitude / pace));
+                    if (gap > want || (careful && opening) || (!bot.Blind && there > want + .3)) { Wait(bot, "shears (to board)"); return true; }
+                    dir = Toward(p, board);
                     if (gap > .3 && bot.Feet && p.z > R.LandZ1 - .3) jump = true;
                     if (p.z > R.LandZ1 + .5) bot.Stage = 1;
                     return true;
@@ -932,7 +939,7 @@ namespace ChessFight.PawnRush.Editor
                 case 1:
                 {
                     float r = From(0);
-                    dir = Toward(p, r > 5.7f ? OnLoop(0, inner, -R.LoopAlong, clock) : r > 3.5f ? OnLoop(0, -.7, -3.1, clock) : new Vector3(0f, 0f, F(R.ShearZ[0])));
+                    dir = Toward(p, r > R.LoopAlong + .4 ? OnLoop(0, inner, -R.LoopAlong, clock) : r > R.BossRadius + 1.2 ? OnLoop(0, shankX, shankZ, clock) : new Vector3(0f, 0f, F(R.ShearZ[0])));
                     if (r < 1.3f) bot.Stage = 2;
                     return true;
                 }
@@ -965,7 +972,7 @@ namespace ChessFight.PawnRush.Editor
                     // Down the blade it came down on (the two are a widening gap apart): whichever side of the middle line.
                     if (bot.Blade == 0 && bot.Feet) bot.Blade = p.x >= 0f ? 1 : -1;
                     float r = From(1);
-                    dir = Toward(p, r > 4f ? OnBlade(1, bot.Blade != 0 ? bot.Blade : east, .6, 3.2, clock) : new Vector3(0f, 0f, F(R.ShearZ[1])));
+                    dir = Toward(p, r > R.BossRadius + 1.7 ? OnBlade(1, bot.Blade != 0 ? bot.Blade : east, .6, R.BossRadius + .9, clock) : new Vector3(0f, 0f, F(R.ShearZ[1])));
                     if (r < 1.3f) bot.Stage = 5;
                     return true;
                 }
@@ -982,12 +989,13 @@ namespace ChessFight.PawnRush.Editor
                 {
                     float r = From(1);
                     var end = OnLoop(1, -R.LoopAside, far, clock);
-                    if (r < 3.1f) { dir = Toward(p, OnLoop(1, -.7, -3.3, clock)); return true; }
-                    if (r < 5.2f) { dir = Toward(p, OnLoop(1, inner, -R.LoopAlong, clock)); return true; }
+                    if (r < R.BossRadius + .8) { dir = Toward(p, OnLoop(1, shankX, shankZ - .2, clock)); return true; }
+                    if (r < R.LoopAlong - .1) { dir = Toward(p, OnLoop(1, inner, -R.LoopAlong, clock)); return true; }
                     if (Flat(end - p).magnitude > .45f && p.z < end.z - .1f) { dir = Toward(p, end); return true; }
                     double gap = R.HandleGap(a1), reach = bot.Blind ? 1.8 : careful ? .8 : bot.Policy == Policy.Sprint ? 2.0 : 1.3;
                     if (gap > reach) { Wait(bot, "shears (on the loop)"); dir = Toward(p, end) * .4f; return true; }
-                    dir = Toward(p, new Vector3(p.x, 0f, F(R.TableZ0) + 1.5f));
+                    // Into the table's mouth (R1102: railed beyond it).
+                    dir = Toward(p, new Vector3(Mathf.Clamp(p.x, -F(R.TableMouth) + .7f, F(R.TableMouth) - .7f), 0f, F(R.TableZ0) + 1.5f));
                     if (gap > .3 && bot.Feet) jump = true;
                     return true;
                 }

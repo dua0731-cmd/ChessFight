@@ -678,10 +678,13 @@ namespace ChessFight.PawnRush.Editor
             }
             var mouth = content.Find(N.Landing + " rail NE");
             Check(mouth != null && Mathf.Abs(L(mouth.GetComponent<Collider>().bounds.min).x - F(R.LandMouth)) < .02f, "E9 the landing's north edge is not open " + R.LandMouth + " m either side");
-            Check(content.Find(N.Table + " rail SW") == null && content.Find(N.Table + " rail SE") == null, "E9 the cutting table's south edge is railed");
+            // R1102: the table's south edge is open as far either side as the landing's, and railed beyond.
+            Transform sw = content.Find(N.Table + " rail SW"), se = content.Find(N.Table + " rail SE");
+            Check(sw != null && se != null && Mathf.Abs(L(se.GetComponent<Collider>().bounds.min).x - F(R.TableMouth)) < .02f && Mathf.Abs(L(sw.GetComponent<Collider>().bounds.max).x + F(R.TableMouth)) < .02f &&
+                  Mathf.Abs(L(se.GetComponent<Collider>().bounds.min).z - F(R.TableZ0)) < .02f, "E9 the cutting table's south edge is not open " + R.TableMouth + " m either side and railed beyond");
             if (failures.Count == before)
                 Pass("E9 the two pairs of shears lie shut from the landing to the cutting table: loops " + D(lowLoop - F(R.LandZ1)) + " and " + D(F(R.TableZ0) - highLoop) + " m from their floors, the points " +
-                     D(tip1 - tip0) + " m apart, the bosses over the screws; the landing's edge is open " + R.LandMouth + " m either side, the table's from side to side");
+                     D(tip1 - tip0) + " m apart, the bosses over the screws; the landing's and the table's edges are open " + R.ShearMouth + " m either side, railed beyond");
         }
 
         // The height (section frame) a ray straight down from `from` (section frame) stops at.
@@ -1426,6 +1429,9 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Picture("40_shears_first_wide_open_from_above", new Vector3(13f, y + 19f, F(R.LandZ1) - 6f), new Vector3(0f, y, sz), 62f);
                     Picture("41_shears_first_wide_open_from_the_landing", new Vector3(0f, y + 2.6f, F(R.LandZ0) + .8f), new Vector3(0f, y + .3f, F(R.ShearZ[0]) + 4f), 72f);
+                    // R1102: a blade and the other arm's handle, wide open, from straight above and from a pawn's eyes on the landing's corner.
+                    Top("63_shears_first_wide_open_straight_down", F(R.ShearZ[0]), 19f);
+                    Picture("64_shears_first_wide_open_blade_and_handle", new Vector3(-3.2f, y + 1.8f, F(R.LandZ1) - .6f), new Vector3(-6f, y + .2f, F(R.ShearZ[0])), 70f);
                 } },
                 new Shot { At = meet, What = "the first pair nearly shut, the second just opening: the points meet", Pictures = () =>
                 {
@@ -1522,8 +1528,8 @@ namespace ChessFight.PawnRush.Editor
                     At("P6", N.Hanger(rail, k), hung, turn);
                     At("P6", N.Robe(rail, k), empty ? new Vector3(0f, -StowedDrop, F(R.RailZ(rail))) : hung, turn);
                 }
-            // P7: the two pairs of shears - each arm turned as far as the Rules say, a loop as far from its floor, the points as
-            // far apart.
+            // P7: the two pairs of shears - each arm turned as far as the Rules say, its handles as far from its floor's mouth
+            // (R1102: the loops and the shanks, from the open part of the floor's edge), the points as far apart.
             for (int i = 0; i < R.ShearCount; i++)
             {
                 double angle = R.ShearAngle(i, t);
@@ -1533,14 +1539,21 @@ namespace ChessFight.PawnRush.Editor
                 var arm = content.Find(N.ShearArm(i, 1));
                 if (floor == null || arm == null) continue;
                 var slab = floor.GetComponent<Collider>();
-                float gap = float.MaxValue;
-                for (int k = 0; k < 72; k++)
+                // The floor's edge toward the pair, open ShearMouth either side of the middle line.
+                float edge = i == 0 ? L(slab.bounds.max).z : L(slab.bounds.min).z, mouthHalf = F(R.ShearMouth), gap = float.MaxValue;
+                float ToMouth(Vector3 local)
                 {
-                    var rim = arm.TransformPoint(new Vector3(F(R.LoopX(5.0 * k, true)), 0f, F(R.LoopZ(5.0 * k, true))));
-                    var near = slab.ClosestPoint(rim);
-                    gap = Mathf.Min(gap, new Vector2(near.x - rim.x, near.z - rim.z).magnitude);
+                    var q = L(arm.TransformPoint(local));
+                    return new Vector2(q.x - Mathf.Clamp(q.x, -mouthHalf, mouthHalf), q.z - edge).magnitude;
                 }
-                Check(Mathf.Abs(gap - F(R.HandleGap(angle))) < .12f, "P7 pair " + (i + 1) + "'s loop is " + D(gap) + " m from its floor, " + D(F(R.HandleGap(angle))) + " by the Rules (" + Clock(t) + ")");
+                for (int k = 0; k < 72; k++) gap = Mathf.Min(gap, ToMouth(new Vector3(F(R.LoopX(5.0 * k, true)), 0f, F(R.LoopZ(5.0 * k, true)))));
+                for (int k = 0; k < R.ShankOutlineX.Length; k++)
+                {
+                    int n = (k + 1) % R.ShankOutlineX.Length;
+                    for (int m = 0; m <= 20; m++)
+                        gap = Mathf.Min(gap, ToMouth(new Vector3(F(R.ShankOutlineX[k] + (R.ShankOutlineX[n] - R.ShankOutlineX[k]) * m / 20.0), 0f, F(R.ShankOutlineZ[k] + (R.ShankOutlineZ[n] - R.ShankOutlineZ[k]) * m / 20.0))));
+                }
+                Check(Mathf.Abs(gap - F(R.HandleGap(angle))) < .12f, "P7 pair " + (i + 1) + "'s handles are " + D(gap) + " m from its floor's mouth, " + D(F(R.HandleGap(angle))) + " by the Rules (" + Clock(t) + ")");
             }
             {
                 Transform first = content.Find(N.ShearArm(0, R.ArmOn(0, 1))), second = content.Find(N.ShearArm(1, R.ArmOn(1, 1)));
