@@ -2,14 +2,15 @@ using System.Collections.Generic;
 
 namespace ChessFight.Network
 {
-    // The Royal Wardrobe's way, its checkpoints and its beats (R967; laid out anew in R1027, R1028, R1055, R1057 and R1060). The
+    // The Royal Wardrobe's way, its checkpoints and its beats (R967; laid out anew in R1027, R1028, R1055, R1057, R1060 and R1062). The
     // route is one for both teams and measures how far along a player is: up the wardrobe terraces along their middle line,
     // over their steps' edges (a pawn climbs a ladder inside a wardrobe, which the seed chooses - the line is the same for
     // every seed), across the fork, straight down the middle of the hall between the two lanes of chests - a drop, but as far
     // from the one lane as from the other, so whichever a player chose their place along it is right -, over the landing,
     // along the seam of the two pairs of shears (whoever rides an arm out over the drop is as far along as they have come
-    // north), over the cutting table, and from platform to platform straight over the robe rails: whoever rides a robe is as
-    // far along as they have come north, on whichever side of the rail they hang.
+    // north), over the cutting table, straight over the first robe rail (whoever rides a robe is as far along as they have
+    // come north, on whichever side of the rail they hang), down the middle of the ironing board, over the second rail and
+    // into the gate.
     public static partial class RoyalWardrobeRules
     {
         public static readonly double[] RouteX, RouteY, RouteZ;
@@ -22,8 +23,8 @@ namespace ChessFight.Network
             RouteY = RoutePoints(1);
             RouteZ = RoutePoints(2);
             RouteLeg = RouteBeats();
-            BeatX0 = Beats(i => i >= BeatChest0 + 3 && i < BeatChest0 + 6 ? 0 : -HallHalf);
-            BeatX1 = Beats(i => i >= BeatChest0 && i < BeatChest0 + 3 ? 0 : HallHalf);
+            BeatX0 = Beats(i => i >= BeatChest0 + 3 && i < BeatChest0 + 6 ? 0 : i >= BeatRail0 ? -WideHalf : -HallHalf);
+            BeatX1 = Beats(i => i >= BeatChest0 && i < BeatChest0 + 3 ? 0 : i >= BeatRail0 ? WideHalf : HallHalf);
             BeatY0 = Beats(i => i == BeatFork ? 5 : -1);
             BeatY1 = Beats(i => i == BeatDoorway ? 6 : i == BeatTerraces ? TopY + 2.5 : ShellTop);
             BeatZ0 = Beats(i => BeatZ(i, false));
@@ -80,28 +81,29 @@ namespace ChessFight.Network
         // +x), the width its six spots spread over, and the floor its trigger covers (x0..x1, z0..z1).
         //   0 the doorway   1 the fork on the top gallery (its spots between the two roof doors there): whoever falls off a
         //   chest comes back here   2 the landing: whoever falls off the shears comes back here   3 the cutting table
-        //   4, 5 the rest platforms   6 the last platform, before the gate
-        public const int CheckpointFork = 1, CheckpointLanding = 2, CheckpointTable = 3;
+        //   4 the ironing board's south end: whoever an iron throws off the board comes back here   5 the board's nose:
+        //   whoever falls off the second rail comes back here   6 the last platform, before the gate
+        public const int CheckpointFork = 1, CheckpointLanding = 2, CheckpointTable = 3, CheckpointBoard = 4, CheckpointNose = 5, CheckpointLast = 6;
         public static readonly double[] CheckpointX = { EntryX, 0, 0, 0, 0, 0, 0 };
-        public static readonly double[] CheckpointY = { Ground, TopY, ChestY, RestY(0), RestY(1), RestY(2), RestY(3) };
-        public static readonly double[] CheckpointZ = { StartZ, TopZ0 + 1.6, (LandZ0 + LandZ1) / 2, RestZ0(0) + 3, RestZ0(1) + 3, RestZ0(2) + 3, RestZ0(3) + 3 };
+        public static readonly double[] CheckpointY = { Ground, TopY, ChestY, RestY(0), BoardY, BoardY, RestY(RailCount) };
+        public static readonly double[] CheckpointZ = { StartZ, TopZ0 + 1.6, (LandZ0 + LandZ1) / 2, RestZ0(0) + 3, BoardZ0 + 2, NoseZ0 + 2.6, RestZ0(RailCount) + 3 };
         public static readonly double[] CheckpointYaw = { 0, 0, 0, 0, 0, 0, 0 };
-        public static readonly double[] CheckpointWidth = { 10, 5, 10, 10, 10, 10, 10 };
-        public static readonly double[] CheckpointFloorX0 = { -DoorwayHalf, -TerraceHalf, -LandHalf, -TableHalf, -RestHalf, -RestHalf, -RestHalf };
-        public static readonly double[] CheckpointFloorX1 = { DoorwayHalf, TerraceHalf, LandHalf, TableHalf, RestHalf, RestHalf, RestHalf };
-        public static readonly double[] CheckpointFloorZ0 = { 0, TopZ0, LandZ0, RestZ0(0), RestZ0(1), RestZ0(2), RestZ0(3) };
-        public static readonly double[] CheckpointFloorZ1 = { DoorwayZ1, TopZ1, LandZ1, RestZ1(0), RestZ1(1), RestZ1(2), RestZ1(3) };
+        public static readonly double[] CheckpointWidth = { 10, 5, 10, 10, 10, 6, 10 };
+        public static readonly double[] CheckpointFloorX0 = { -DoorwayHalf, -TerraceHalf, -LandHalf, -TableHalf, -BoardHalf, -NoseHalf, -RestHalf };
+        public static readonly double[] CheckpointFloorX1 = { DoorwayHalf, TerraceHalf, LandHalf, TableHalf, BoardHalf, NoseHalf, RestHalf };
+        public static readonly double[] CheckpointFloorZ0 = { 0, TopZ0, LandZ0, RestZ0(0), BoardZ0, NoseZ0 + 0.6, RestZ0(RailCount) };
+        public static readonly double[] CheckpointFloorZ1 = { DoorwayZ1, TopZ1, LandZ1, RestZ1(0), FieldZ0, BoardZ1, RestZ1(RailCount) };
 
         // ------------------------------------------------------------------ the beats (HUD and CSV), first match wins
 
         // Between two chests the board (or the scepter) belongs to the chest before it. BeatLane, the whole of both lanes, is
         // what the route's leg between them is called; no place in them is left to its box.
         public const int BeatDoorway = 0, BeatTerraces = 1, BeatFork = 2, BeatChest0 = 3, BeatLane = 9, BeatLanding = 10, BeatShears = 11, BeatTable = 12,
-                         BeatRail0 = 13, BeatGate = 18;
+                         BeatRail0 = 13, BeatBoard = 14, BeatGate = 16;
         public static readonly string[] BeatLabel =
         {
             "문간", "① 옷장 속으로", "갈림길", "왼쪽 ① 반지 상자", "왼쪽 ② 왕홀 상자", "왼쪽 ③ 왕관 상자", "오른쪽 ① 티아라 상자", "오른쪽 ② 귀걸이 상자",
-            "오른쪽 ③ 큰 상자", "② 장신구 상자 길", "승강장", "③ 재단 가위", "재단대", "④ 예복 걸이 1", "발판 1", "④ 예복 걸이 2", "발판 2", "④ 예복 걸이 3", "성문",
+            "오른쪽 ③ 큰 상자", "② 장신구 상자 길", "승강장", "③ 재단 가위", "재단대", "④ 예복 걸이 1", "⑤ 다림판", "⑥ 예복 걸이 2", "성문",
         };
         public static readonly double[] BeatX0, BeatX1, BeatY0, BeatY1, BeatZ0, BeatZ1;
         // What the signs at the fork call each lane.

@@ -35,6 +35,8 @@ namespace ChessFight.PawnRush
     //       RW trunk               WardrobeTrunk: the big trunk's doors, and the people in it; its walls and its lid that are
     //                              seen are WardrobeMovers (pictures)
     //       RW hanger k-1 .., RW robe k-1 ..   the robe rails' hangers and robes (WardrobeMovers)
+    //       RW perfume k-W / k-E   WardrobeSpray: a maid's scent bottle beside rail k - its scent (a trigger), bottle, bulb, puff
+    //       RW ridge r-c, RW iron 1 .. 3   the ironing board's wrinkles and irons (WardrobeMovers; an iron with its shell)
     //       Cue ...                every gameplay cue (VaultCue lamps in the vault's cue red and green)
     //       Label ...              the signs
     //       CP0 .. CP5, RW kill volume ..., ProgressPath, RW meant gap ..., Start
@@ -42,7 +44,8 @@ namespace ChessFight.PawnRush
     // The partials: this file (Build, the names, the shell, the vocabulary), Hall and HallKit (the hall as a room: what is
     // drawn on its walls, ceiling and floor - pictures only, R1061), North (the doorway and course 1, the wardrobe
     // terraces), Chests (course 2, the two lanes), Shears (the landing and course 3, the two pairs of shears), Robes (the
-    // cutting table, course 4, the rest platforms and the gate) and Course
+    // cutting table, the two robe rails, the last platform and the gate), Perfume (the maids' scent bottles beside the
+    // rails), Irons (the ironing board between the rails) and Course
     // (checkpoints, kill volumes, the progress path, the beats, the signs).
     //
     // Grey-box: every model wears RoyalVaultLook.Greybox (the one neutral material the vault uses; the hall's floor far below
@@ -82,7 +85,7 @@ namespace ChessFight.PawnRush
         // Every one is under Content, most of them directly; a moving part's solids are named under its root.
         public static partial class Names
         {
-            public const string Doorway = "RW doorway", HallFloor = "RW hall floor";
+            public const string Doorway = "RW doorway", HallFloor = "RW hall floor", ChamberFloor = "RW hall floor chamber";
             public static string Gallery(int k) => "RW gallery " + k;
             // The top gallery, where the two lanes part.
             public static string Fork => Gallery(R.Storeys);
@@ -94,24 +97,32 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the shell
 
-        // The hall: HallHalf either side of the middle line from the 12 m entry, under its lintel, to the north wall with the
-        // gate in it; its floor, far under the ways from the terraces on; a shadowless roof. What makes a room of it - the
-        // walls' wardrobes and balcony, the ceiling, the things on the floor - is Hall (Hall.cs), pictures all. Where the map
-        // test drops the pawn: "Start".
+        // The hall: HallHalf either side of the middle line from the 12 m entry, under its lintel; from the robe chamber's
+        // line (RoyalWardrobeRules.WideZ0, R1062) WideHalf either side, to the north wall with the gate in it; its floor, far
+        // under the ways from the terraces on; a shadowless roof. What makes a room of it - the walls' wardrobes and balcony,
+        // the ceiling, the things on the floor, the giant maids - is Hall (Hall.cs), pictures all. Where the map test drops
+        // the pawn: "Start".
         static void Shell(CourseBuilder b)
         {
-            float half = F(R.HallHalf), wall = F(R.WallThick), top = F(R.ShellTop), ground = F(R.Ground), foot = ground - SlabDeep, entry = F(R.EntryHalf);
+            float half = F(R.HallHalf), wide = F(R.WideHalf), turn = F(R.WideZ0), wall = F(R.WallThick), top = F(R.ShellTop), ground = F(R.Ground), foot = ground - SlabDeep, entry = F(R.EntryHalf);
             float south = F(R.TopZ1), z1 = F(R.HallZ1), gx = F(R.GateX), gate = F(R.GateWide) * .5f, sill = F(R.ExitY), gateTop = sill + F(R.GateTall);
             Block(b, "RW wall S-W", -half - wall, -entry, foot, top, 0f, wall);
             Block(b, "RW wall S-E", entry, half + wall, foot, top, 0f, wall);
             Block(b, "RW entrance lintel", -entry, entry, F(R.EntryLintelY), top, 0f, wall);
-            Block(b, "RW wall W", -half - wall, -half, foot, top, 0f, z1);
-            Block(b, "RW wall E", half, half + wall, foot, top, 0f, z1);
-            Block(b, "RW wall N-W", -half, gx - gate, foot, top, z1 - wall, z1);
-            Block(b, "RW wall N-E", gx + gate, half, foot, top, z1 - wall, z1);
+            Block(b, "RW wall W", -half - wall, -half, foot, top, 0f, turn);
+            Block(b, "RW wall E", half, half + wall, foot, top, 0f, turn);
+            // The robe chamber: the walls that step out to it, and its own.
+            Block(b, "RW wall W step", -wide - wall, -half, foot, top, turn - wall, turn);
+            Block(b, "RW wall E step", half, wide + wall, foot, top, turn - wall, turn);
+            Block(b, "RW wall W chamber", -wide - wall, -wide, foot, top, turn, z1);
+            Block(b, "RW wall E chamber", wide, wide + wall, foot, top, turn, z1);
+            Block(b, "RW wall N-W", -wide, gx - gate, foot, top, z1 - wall, z1);
+            Block(b, "RW wall N-E", gx + gate, wide, foot, top, z1 - wall, z1);
             Block(b, "RW gate lintel", gx - gate, gx + gate, gateTop, top, z1 - wall, z1);
-            Slab(b, Names.HallFloor, -half, half, south, z1, ground).GetComponent<MeshRenderer>().sharedMaterial = Deep;
-            Shadowless(Picture(b, "RW roof", V(-half - wall, top, 0f), V(half + wall, top + .5f, z1)));
+            Slab(b, Names.HallFloor, -half, half, south, turn, ground).GetComponent<MeshRenderer>().sharedMaterial = Deep;
+            Slab(b, Names.ChamberFloor, -wide, wide, turn, z1, ground).GetComponent<MeshRenderer>().sharedMaterial = Deep;
+            Shadowless(Picture(b, "RW roof", V(-half - wall, top, 0f), V(half + wall, top + .5f, turn)));
+            Shadowless(Picture(b, "RW roof chamber", V(-wide - wall, top, turn - wall), V(wide + wall, top + .5f, z1)));
 
             var start = new GameObject("Start").transform;
             start.SetParent(b.parent, false);

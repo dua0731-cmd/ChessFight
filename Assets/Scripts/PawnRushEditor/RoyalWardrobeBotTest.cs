@@ -45,7 +45,7 @@ namespace ChessFight.PawnRush.Editor
         const double Startup = .08;
 
         enum Policy { Run, Sprint, Careful }
-        enum Step { Pass, Doors, Fork, Ring, Scepter, Crown, Tiara, Earrings, Trunk, Shears, Robe }
+        enum Step { Pass, Doors, Fork, Ring, Scepter, Crown, Tiara, Earrings, Trunk, Shears, Robe, Board }
 
         struct Node
         {
@@ -75,6 +75,9 @@ namespace ChessFight.PawnRush.Editor
             public float BackUntil, DoorsAt, TapUntil, SteerUntil;
             public int Stage, Blade;   // the shears: how far over them it is, and which of the second pair's blades it came down on
             public Vector3 DoorsWas;
+            public Vector3 Aim;        // on a robe: the way into the face it hangs on (section frame)
+            public bool AimSet;
+            public int Hidden;         // times it went behind a robe from a puff of scent
             public int HighestNumber;
             public CourseCheckpoint Highest;
             public int Gallery, Pick = -1, Side, Robe = -1, Falls, Hits, Downs, Stuck, Flung, Rides, Spilled, Beat = -1, FootBeat = -1, FallRun;
@@ -111,7 +114,7 @@ namespace ChessFight.PawnRush.Editor
         static WardrobeDoors doors;
         static WardrobeTrunk trunk;
         static Camera captureCamera;
-        static int phase, run, runs, seed, botCount, from;
+        static int phase, run, runs, seed, botCount, from, hides;
         static string laneArg, temperArg;
         static float runBegan, startAt, lastTick, nextTrace;
         static double beganAt, playRequestedAt, editorIdleAt;
@@ -132,7 +135,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "Royal Wardrobe bot test (R1060): twelve ragdoll pawns cross the wardrobe from the doorway to the gate in Play Mode.\n" +
+            File.WriteAllText(Path.Combine(Folder, Report), "Royal Wardrobe bot test (R1062): twelve ragdoll pawns cross the wardrobe from the doorway to the gate in Play Mode.\n" +
                               "Bot proxies: not people, not online, not verification.\n");
             AssetDatabase.ImportAsset(RoyalWardrobeValidation.SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -372,7 +375,14 @@ namespace ChessFight.PawnRush.Editor
             foreach (float at in from == 0 ? new[] { 52f, 60f, 68f, 76f, 86f, 98f } : from == 1 ? new[] { 30f, 38f, 46f, 54f, 64f, 76f } : new[] { 4f, 9f, 14f, 19f, 26f, 34f, 44f })
             {
                 Later(at, "bots_" + at.ToString("00") + "s_shears", new Vector3(13f, y + 19f, F(R.LandZ1) - 6f), new Vector3(0f, y, F(R.LandZ1 + R.TableZ0) * .5f), 62f);
-                Later(at + .4f, "bots_" + at.ToString("00") + "s_rails", new Vector3(12f, y + 16f, F(R.TableZ0) - 2f), new Vector3(-1f, y + 4f, F(R.RailZ(1))), 66f);
+                Later(at + .4f, "bots_" + at.ToString("00") + "s_rail_1", new Vector3(9f, y + 14f, F(R.TableZ0) - 6f), new Vector3(0f, y + 4f, F(R.RailZ(0))), 70f);
+            }
+            // The first rail and its maids, the ironing board, the second rail.
+            foreach (float at in from == 0 ? new[] { 80f, 95f, 110f, 125f, 140f, 160f } : from == 1 ? new[] { 60f, 75f, 90f, 105f, 120f } : from == 2 ? new[] { 30f, 42f, 54f, 66f, 80f } : new[] { 5f, 10f, 16f, 22f, 30f, 40f, 52f })
+            {
+                Later(at, "bots_" + at.ToString("00") + "s_board", new Vector3(14f, F(R.BoardY) + 15f, F(R.BoardZ0) - 5f), new Vector3(0f, F(R.BoardY), F(R.BoardZ0 + R.NoseZ0) * .5f), 62f);
+                Later(at + .4f, "bots_" + at.ToString("00") + "s_rail_2", new Vector3(-9f, F(R.BoardY) + 12f, F(R.NoseZ0) - 4f), new Vector3(0f, F(R.BoardY) + 4f, F(R.RailZ(1))), 70f);
+                Later(at + .8f, "bots_" + at.ToString("00") + "s_rail_1_side", new Vector3(-13f, y + 6f, F(R.RailZ(0)) - 10f), new Vector3(3f, y + 5f, F(R.RailZ(0))), 66f);
             }
         }
 
@@ -415,12 +425,17 @@ namespace ChessFight.PawnRush.Editor
                 Pass(bot, x * .8f, R.ChestY, R.LandZ0 + 1.4);
             }
             if (cp <= R.CheckpointLanding) Add(bot, Step.Shears);
-            for (int rail = 0; rail < R.RailCount; rail++)
-                if (cp <= R.CheckpointTable + rail)
-                {
-                    Pass(bot, spread, R.RestY(rail), R.RestZ1(rail) - 1.2, 1f);
-                    Add(bot, Step.Robe, rail);
-                }
+            if (cp <= R.CheckpointTable)
+            {
+                Pass(bot, spread, R.RestY(0), R.RestZ1(0) - 1.2, 1f);
+                Add(bot, Step.Robe, 0);
+            }
+            if (cp <= R.CheckpointBoard) Add(bot, Step.Board);
+            if (cp <= R.CheckpointNose)
+            {
+                Pass(bot, spread * .6f, R.BoardY, R.BoardZ1 - 1.2, 1f);
+                Add(bot, Step.Robe, 1);
+            }
             Pass(bot, spread, R.ExitY, R.ExitZ - .4, .1f);
         }
 
@@ -442,7 +457,7 @@ namespace ChessFight.PawnRush.Editor
                 if (beat >= 0) bot.Beat = beat;
                 if (bot.Feet && bot.Beat >= 0) bot.FootBeat = bot.Beat;
                 if (bot.Beat >= 0) bot.BeatTime[bot.Beat] = (bot.BeatTime.TryGetValue(bot.Beat, out float s) ? s : 0f) + dt;
-                bot.Waiting = bot.Grab = false;
+                bot.Waiting = bot.Grab = bot.AimSet = false;
                 bot.WaitKind = null;
                 // Down in a wardrobe again (through a roof door that stood open): up its ladder as before.
                 if (bot.Feet && !float.IsNaN(bot.Ground) && bot.Ground < F(R.TopY) - 1f && p.z < F(R.TopZ1) && bot.Next < bot.Route.Count &&
@@ -465,7 +480,7 @@ namespace ChessFight.PawnRush.Editor
                     bot.Seen.Clear();
                 }
                 bool climbing = PawnClimbing(bot);
-                if (step == Step.Pass || step == Step.Doors || step == Step.Fork || step == Step.Trunk || step == Step.Tiara)
+                if (step == Step.Pass || step == Step.Doors || step == Step.Fork || step == Step.Trunk || step == Step.Tiara || step == Step.Board)
                     jump |= Unstick(bot, dir, now) && step != Step.Doors;
                 if (bot.Waiting && bot.WaitKind != null) bot.WaitBy[bot.WaitKind] = (bot.WaitBy.TryGetValue(bot.WaitKind, out float w) ? w : 0f) + dt;
                 if (jump && now - bot.LastJump < .45f) jump = false;
@@ -482,7 +497,7 @@ namespace ChessFight.PawnRush.Editor
                 if (dive) bot.DiveAt = -1f;
                 bool sprint = Sprinting(bot, step);
                 var move = root.TransformDirection(Vector3.ClampMagnitude(Flat(dir), 1f));
-                var aim = climbing && step == Step.Robe ? root.TransformDirection(Toward(p, new Vector3(0f, 0f, F(R.RailZ(bot.Route[bot.Next].Which))))) :
+                var aim = climbing && step == Step.Robe ? root.TransformDirection(bot.AimSet ? bot.Aim : Toward(p, new Vector3(0f, 0f, F(R.RailZ(bot.Route[bot.Next].Which))))) :
                           move.sqrMagnitude > 1e-4f ? move.normalized : root.forward;
                 if (climbing && step == Step.Doors) { aim = root.forward; move = root.forward; }
                 bot.Driver.SetCommand(new CharacterCommand { Move = move, Sprint = sprint, Jump = jump, Shove = dive, Grab = bot.Grab, Aim = aim });
@@ -506,7 +521,7 @@ namespace ChessFight.PawnRush.Editor
             if (bot.Waiting || (bot.Mini != null && bot.Mini.Stamina01 < .12f)) return false;
             if (bot.Policy == Policy.Run || step == Step.Doors || step == Step.Fork) return false;
             if (bot.Policy == Policy.Sprint) return step != Step.Ring;
-            return step == Step.Trunk || step == Step.Crown || step == Step.Earrings;
+            return step == Step.Trunk || step == Step.Crown || step == Step.Earrings || step == Step.Board;
         }
 
         static double Pace(Bot bot, Step step) => Sprinting(bot, step) ? R.SprintSpeed : R.RunSpeed;
@@ -532,6 +547,7 @@ namespace ChessFight.PawnRush.Editor
                 case Step.Trunk: return Trunk(bot, p, clock, ref dir);
                 case Step.Shears: return Shears(bot, p, clock, ref dir, ref jump);
                 case Step.Robe: return Robe(bot, node.Which, p, now, clock, ref dir, ref jump);
+                case Step.Board: return Board(bot, p, clock, ref dir, ref jump);
                 default:
                     if (bot.Next < bot.Route.Count - 1 && Flat(node.At - p).magnitude < node.Reach) return false;
                     dir = Toward(p, node.At);
@@ -891,14 +907,46 @@ namespace ChessFight.PawnRush.Editor
         static bool Robe(Bot bot, int rail, Vector3 p, float now, double clock, ref Vector3 dir, ref bool jump)
         {
             float low = F(R.RestY(rail)), high = F(R.RestY(rail + 1)), rz = F(R.RailZ(rail));
-            if (bot.Feet && Mathf.Abs(bot.Ground - high) < .3f && p.z > rz + F(R.TongueIn) - .4f) return false;
+            if (bot.Feet && Mathf.Abs(bot.Ground - high) < .3f && p.z > rz + F(R.TongueHigh) - .4f) return false;
             if (PawnClimbing(bot))
             {
-                if (!bot.Going) { bot.Rides++; bot.Going = true; }
-                double deg = R.Wrap(Math.Atan2(R.RailSense[rail] * p.x, rz - p.z) * 180 / Math.PI, 360);
+                if (!bot.Going) { bot.Rides++; bot.Going = true; bot.Side = 0; bot.Hidden = 0; }
+                double deg = R.RailDegrees(rail, p.x, p.z);
                 // Round the far side with a spare few degrees: whoever hangs at the robe's edge still comes down on the tongue.
                 bot.Grab = !(deg > 168 && deg < 200);
                 if (!bot.Grab) bot.ReleasedAt = now;
+                // The robe it hangs on: the nearest one. It looks into the face it is on - toward the robe's own middle.
+                double near = 999, at = deg;
+                for (int k = 0; k < R.RobeCount; k++)
+                {
+                    if (R.RobeEmpty(rail, k, seed)) continue;
+                    double a = R.RobeAngle(rail, k, clock), off = Math.Abs(R.Wrap(a - deg + 180, 360) - 180);
+                    if (off < near) { near = off; at = a; }
+                }
+                var middle = new Vector3(F(R.RailPointX(rail, at)), 0f, F(R.RailPointZ(rail, at)));
+                float yaw = F(R.RailYaw(rail, at)) * Mathf.Deg2Rad;
+                var across = new Vector3(Mathf.Cos(yaw), 0f, -Mathf.Sin(yaw));
+                float along = Vector3.Dot(Flat(p - middle), across);
+                bot.Aim = Toward(p, middle);
+                bot.AimSet = bot.Aim.sqrMagnitude > .01f;
+                // The scent (R1062): if a puff comes while its robe passes the maid, round the robe's edge and behind it - the
+                // blind hang where they took hold.
+                int maid = R.RailUpSide(rail);
+                double rate = 360 / R.RailTurn[rail], past = 90 + R.SprayHalf;
+                if (!bot.Blind && bot.Grab && bot.AimSet && deg < past + 3)
+                {
+                    double into = clock + Math.Max(0, (90 - R.SprayHalf - deg) / rate) - .5, leaves = clock + Math.Max(0, past - deg) / rate + .4;
+                    bool behind = R.BehindRobe(rail, p.x, p.y, p.z, clock, seed) && Mathf.Abs(along) < .45f;
+                    if (bot.Side == 0 && !behind && R.SpraysWithin(rail, maid, Math.Max(clock, into), leaves))
+                    {
+                        // Toward the nearer edge: on the outer face a pawn's right is the robe's left.
+                        bot.Side = along >= 0f ? -1 : 1;
+                        if (bot.Hidden++ == 0) hides++;
+                    }
+                    if (behind) bot.Side = 0;
+                    // Up a little first: taken hold of at its hem, a robe's edge is turned with the chest at the cloth's very foot.
+                    if (bot.Side != 0) dir = p.y < F(R.Hem(rail, at)) + .8f ? bot.Aim : Vector3.Cross(Vector3.up, bot.Aim) * bot.Side;
+                }
                 return true;
             }
             if (now - bot.ReleasedAt < 1.2f) { bot.Going = false; dir = p.z < R.RestZ0(rail + 1) ? Vector3.forward : Vector3.zero; return true; }
@@ -915,9 +963,11 @@ namespace ChessFight.PawnRush.Editor
             // (12-13: with all of them on the side the robes come from fewer fell - 23 times of 107 crossings, 41 before -, but
             // two stood stuck at a rail for minutes and one was flung out of the hall; spread either side, as it was, one
             // fell 35 times running at the rail that turns the other way. Neither is the rails' measure: a bot's grab is.)
-            var spot = new Vector3((bot.Index % 4 - 1.5f) * .9f, 0f, rz - F(R.RailRadius) - .62f);
+            var spot = new Vector3((bot.Index % 4 - 1.5f) * .9f, 0f, rz - F(R.RailRadius + R.RobeThick / 2) - .47f);
             if (Flat(spot - p).magnitude > .3f) { dir = Toward(p, spot) * Mathf.Clamp(Flat(spot - p).magnitude * 1.5f, .3f, 1f); return true; }
             Wait(bot, "robe " + (rail + 1));
+            // Out of breath (a sprint over the ironing board) a pawn takes hold and lets go again: it gets its breath back first.
+            if (bot.Mini != null && bot.Mini.Stamina01 < .7f) { bot.WaitKind = "breath"; return true; }
             for (int k = 0; k < R.RobeCount; k++)
             {
                 if (R.RobeEmpty(rail, k, seed)) continue;
@@ -935,6 +985,57 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
+        // ⑤ The ironing board: from its south strip to its nose in four goes - over the south shuttle's lane, through the
+        // oval's ground, over the north shuttle's lane - each begun when no iron will be on its line while it is on it (the
+        // blind just go), with a jump at every wrinkle that stands.
+        static bool Board(Bot bot, Vector3 p, double clock, ref Vector3 dir, ref bool jump)
+        {
+            float y = F(R.BoardY);
+            if (bot.Feet && p.z > F(R.NoseZ0) + 1.2f && Mathf.Abs(bot.Ground - y) < .3f) return false;
+            double lane0 = R.IronShuttleZ[0], lane2 = R.IronShuttleZ[2], half = R.IronWide / 2, oval0 = R.IronOvalZ - R.IronOvalDeep - half, oval1 = R.IronOvalZ + R.IronOvalDeep + half;
+            double[] stop = { R.RidgeZ(0) - R.RidgeThick / 2 - .45, (lane0 + half + oval0) / 2, (oval1 + R.RidgeZ(4) - R.RidgeThick / 2) / 2, lane2 + half + 1.1, R.NoseZ0 + 1.6 };
+            float x = Mathf.Clamp((bot.Index % 6 - 2.5f) * 2.2f, -6f, 6f);
+            // Where it is: the last stop it has reached.
+            int stage = 0;
+            for (int i = 0; i < stop.Length; i++)
+                if (p.z > stop[i] - .4) stage = i;
+            if (stage >= stop.Length - 1) { dir = Toward(p, new Vector3(Mathf.Clamp(p.x, -3f, 3f), 0f, F(R.NoseZ0) + 2.4f)); return true; }
+            if (!bot.Feet) { dir = bot.Going ? Vector3.forward : Vector3.zero; return true; }
+            // Off the first rail's tongue onto the board through the gap in its south rail.
+            if (p.z < F(R.BoardZ0) + .7f) { bot.Going = false; dir = Toward(p, new Vector3(Mathf.Clamp(p.x, -2f, 2f), 0f, F(R.BoardZ0) + 1.3f)); return true; }
+            float here = F(stop[stage]), there = F(stop[stage + 1]);
+            if (bot.Going && bot.Stage == stage)
+            {
+                // On its way to the next stop: straight on, hopping the wrinkles.
+                dir = Toward(p, new Vector3(x, 0f, there + .3f));
+                for (int row = 0; row < R.RidgeRows; row++)
+                {
+                    float gap = F(R.RidgeZ(row) - R.RidgeThick / 2) - p.z;
+                    int col = Mathf.Clamp(Mathf.FloorToInt((p.x + F(R.BoardHalf)) / F(R.RidgeCell)), 0, R.RidgeCols - 1);
+                    if (gap > .15f && gap < .75f && R.RidgeFlat(row, col, clock + .15) < .6) jump = true;
+                }
+                return true;
+            }
+            bot.Going = false;
+            // To its stop, on its own line.
+            var stand = new Vector3(x, 0f, here);
+            if (Flat(stand - p).magnitude > .35f) { dir = Toward(p, stand) * Mathf.Clamp(Flat(stand - p).magnitude * 1.5f, .4f, 1f); return true; }
+            // The next go: no iron on its line while it is on it, nor where it will stand.
+            double pace = Pace(bot, Step.Board), time = (there - here) / pace + .5;
+            bool clear = true;
+            if (!bot.Blind)
+                for (double tau = 0; tau <= time + .8 && clear; tau += .1)
+                {
+                    double z = here + (there - here) * Math.Min(1.0, tau / time);
+                    clear = !R.IronNear(x, z, clock + tau, .65) && !R.IronNear(x, z + .5, clock + tau, .65);
+                }
+            if (!clear) { Wait(bot, "iron " + (stage + 1)); return true; }
+            bot.Going = true;
+            bot.Stage = stage;
+            dir = Vector3.forward;
+            return true;
+        }
+
         // Pushing on (not waiting) and not getting anywhere for half a second: a jump.
         static bool Unstick(Bot bot, Vector3 dir, float now)
         {
@@ -949,7 +1050,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (now < bot.SettledAt) { bot.CheckAt = p; bot.CheckTime = now; return; }
             float speed = bot.Hips.linearVelocity.magnitude;
-            if ((speed > 22f || Mathf.Abs(p.x) > F(R.HallHalf) + .2f || p.z < -2f || p.z > F(R.HallZ1) + 1f || p.y > F(R.ShellTop) + 2f) && now - bot.CheckTime > .5f)
+            if ((speed > 22f || Mathf.Abs(p.x) > F(R.HalfAt(p.z)) + .2f || p.z < -2f || p.z > F(R.HallZ1) + 1f || p.y > F(R.ShellTop) + 2f) && now - bot.CheckTime > .5f)
             {
                 bot.Flung++;
                 Note(bot, "flung: " + N(speed) + " m/s", p, now);
@@ -1194,6 +1295,7 @@ namespace ChessFight.PawnRush.Editor
                     ", falls " + there.Sum(c => c.FallsAt.TryGetValue(beat, out int n) ? n : 0));
             }
             Log("Waits (mean seconds of those who waited there): " + string.Join(", ", crossings.SelectMany(c => c.WaitBy).GroupBy(w => w.Key).OrderBy(g => g.Key).Select(g => g.Key + " " + N(g.Average(w => w.Value)) + " (" + g.Count() + ")")));
+            Log("The scent: " + hides + " times a bot went round its robe's edge to hide from a puff; hit by one " + hitsBy.Where(h => h.Key.StartsWith("perfume", StringComparison.Ordinal)).Sum(h => h.Value) + " times");
             Log("Falls: " + falls.Count);
             foreach (var g in falls.GroupBy(f => f).OrderByDescending(g => g.Count())) Log("  " + g.Count() + " x " + g.Key);
             Log("Hits: " + string.Join(", ", hitsBy.OrderByDescending(h => h.Value).Select(h => h.Key + " " + h.Value)));

@@ -4,7 +4,7 @@ using R = ChessFight.Network.RoyalWardrobeRules;
 
 namespace ChessFight.PawnRush
 {
-    // What makes the royal wardrobe a section of the round rather than a set of floors (R967; R1060: seven checkpoints): the
+    // What makes the royal wardrobe a section of the round rather than a set of floors (R967; R1060, R1062: seven checkpoints): the
     // checkpoints, the kill volumes, the progress path for the HUD and the validator, the gaps the way crosses on purpose,
     // the beats and the signs. Every place and size is RoyalWardrobeRules'. It runs after every floor and machine is built.
     public static partial class RoyalWardrobeBuilder
@@ -36,14 +36,16 @@ namespace ChessFight.PawnRush
         }
 
         // Over the hall's floor, under the chests and the platforms; higher up in each rail's pit, so nobody falls two storeys
-        // off the last one; and one far below for whatever gets through a floor. (The ring chest's slots have their own.)
+        // off the last one, and as high under the ironing board's open sides; and one far below for whatever gets through a
+        // floor. (The ring chest's slots have their own.)
         static void KillVolumes(CourseBuilder b)
         {
-            float half = F(R.HallHalf), z1 = F(R.HallZ1) - F(R.WallThick), low = F(R.CatchY0);
+            float half = F(R.WideHalf), z1 = F(R.HallZ1) - F(R.WallThick), low = F(R.CatchY0);
             b.Trigger<KillVolume>("RW kill volume (hall floor)", V(-half, low, F(R.TopZ1) + .2f), V(half, F(R.CatchY1), z1));
             for (int rail = 0; rail < R.RailCount; rail++)
                 b.Trigger<KillVolume>("RW kill volume (rail " + (rail + 1) + ")", V(-half, low, F(R.RestZ1(rail)) + .1f),
                                       V(half, F(R.RestY(rail)) - PitCatch, F(R.RestZ0(rail + 1)) - .1f));
+            b.Trigger<KillVolume>("RW kill volume (ironing board)", V(-half, low, F(R.BoardZ0) - .1f), V(half, F(R.BoardY) - PitCatch, F(R.BoardZ1) + .1f));
             b.Trigger<KillVolume>("RW kill volume (far below)", V(-half - 20f, -30f, -20f), V(half + 20f, -20f, F(R.HallZ1) + 20f));
         }
 
@@ -80,7 +82,7 @@ namespace ChessFight.PawnRush
                 z1 = F(R.RestZ0(rail + 1)) + .1f;
                 float y0 = F(R.RestY(rail)) - 1f, y1 = F(R.RestY(rail + 1) + R.RobeTall) + 2f, wide = F(R.RailRadius) * 2f + 3f;
                 Root(b, "RW meant gap (rail " + (rail + 1) + ")", V(0f, (y0 + y1) * .5f, (z0 + z1) * .5f)).gameObject.AddComponent<IntendedGap>()
-                    .Configure(V(wide, y1 - y0, z1 - z0), "도는 옷걸이의 예복에 매달려 다음 발판까지 오름 — 떨어지면 앞 발판에서 다시");
+                    .Configure(V(wide, y1 - y0, z1 - z0), "도는 옷걸이의 예복에 매달려 다음 바닥까지 오름 — 떨어지면 앞 바닥에서 다시");
             }
         }
 
@@ -117,8 +119,11 @@ namespace ChessFight.PawnRush
                 float y = F(R.RestY(rail)), z = F(R.RestZ1(rail)) - .6f;
                 // Small and short: from the floor's edge the sign is a few steps off, and a long line ran out of sight either side.
                 RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatRail0 + 2 * rail], V(0f, y + 4.3f, z), .7f);
-                if (rail == 0) RoyalVaultLook.Sign(at, "지나가는 예복을 잡고 건너편 발판까지 · 떨어지면 앞 발판에서 다시", V(0f, y + 3.75f, z), .45f);
+                if (rail == 0) RoyalVaultLook.Sign(at, "지나가는 예복을 잡고 건너편까지 · 향수가 뿜어질 때는 예복 뒤로(A · D) · 맞으면 떨어진다", V(0f, y + 3.75f, z), .45f);
             }
+            float board = F(R.BoardY), boardZ = F(R.FieldZ0) - .4f;
+            RoyalVaultLook.Sign(at, R.BeatLabel[R.BeatBoard], V(0f, board + 4.3f, boardZ), .7f);
+            RoyalVaultLook.Sign(at, "다리미를 피해 건넌다 · 주름은 뛰어넘고, 다리미가 지나간 자리는 잠깐 평평하다 · 밀려 떨어지면 다림판 앞에서 다시", V(0f, board + 3.75f, boardZ), .45f);
         }
     }
 }

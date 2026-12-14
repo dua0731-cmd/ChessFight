@@ -2,31 +2,35 @@ using System;
 
 namespace ChessFight.Network
 {
-    // The Royal Wardrobe's landing, its robe rails and its gate (R1057, the user's plan of 12-11, design §28): both lanes of
-    // chests come out on the landing; over the tailor's shears (R1060, Shears.cs) lies the cutting table; from it a round
-    // rail of turning robes, a rest platform, and the same twice more, every
-    // rail a storey up and different - the first slow and full, the second turning the other way with two hangers empty, the
-    // third faster with three - and the gate on the last platform. A robe is the only way up; under a rail there is nothing,
-    // and whoever falls comes back to the last platform.
+    // The Royal Wardrobe's landing, its robe rails and its gate (R1057, the user's plan of 12-11, design §28; two rails with
+    // the ironing board between them from R1062, the user's plan of 12-14): both lanes of chests come out on the landing;
+    // over the tailor's shears (R1060, Shears.cs) lies the cutting table; from it a round rail of turning robes up to the
+    // ironing board (Irons.cs), and from the board's nose a second rail, turning the other way with two hangers empty, up
+    // to the last platform and the gate. A robe is the only way up; under a rail there is nothing, and whoever falls comes
+    // back to the floor before it. Beside each rail, east and west, a giant maid perfumes the robes as they go by
+    // (Perfume.cs): whoever the scent finds lets go, and behind a robe it finds nobody.
     public static partial class RoyalWardrobeRules
     {
-        // ------------------------------------------------------------------ the landing and the rest platforms
+        // ------------------------------------------------------------------ the landing and the rails' floors
 
         // The landing (z LandZ0..LandZ1, LandHalf either side) is where both lanes end. The rails' floor 0 is the cutting table
-        // beyond the shears (TableZ0..TableZ1, TableHalf either side: Shears.cs), floors 1..RailCount the rest platforms
-        // (RestHalf either side), each RailClimb over the one before; the last runs on to the gate. From each edge toward a
-        // rail a tongue (TongueHalf either side) reaches in under the robes, to TongueIn from the rail's middle.
-        public const double LandZ0 = 60.5, LandZ1 = 65.5, LandHalf = 11, RestHalf = 8, RestDeep = 6, RailClimb = 3.2, TongueHalf = 3, TongueIn = 5;
-        public const int RailCount = 3;
+        // beyond the shears (TableZ0..TableZ1, TableHalf either side: Shears.cs), floor 1 the ironing board (BoardHalf either
+        // side and BoardDeep long: Irons.cs), floor RailCount the last platform (RestHalf either side), which runs on to the
+        // gate; each lies RailClimb over the one before. From each edge toward a rail a tongue (TongueHalf either side)
+        // reaches in under the robes: the lower floor's to TongueLow from the rail's middle - as far as the robes' inner
+        // faces, so a robe is boarded from in front - and the upper floor's to TongueHigh, so whoever rode behind a robe
+        // comes down on it as well.
+        public const double LandZ0 = 60.5, LandZ1 = 65.5, LandHalf = 11, RestHalf = 8, RailClimb = 4.8, TongueHalf = 3, TongueLow = 5.4, TongueHigh = 4;
+        public const int RailCount = 2;
         // A rail's middle lies RailReach from the edges of the floors either side of it.
-        public const double RailRadius = 6, RailReach = 7.4, RailStride = 2 * RailReach + RestDeep, LastRestDeep = 6.6;
-        public const double HallZ1 = TableZ1 + RailStride * (RailCount - 1) + 2 * RailReach + LastRestDeep;
+        public const double RailRadius = 6, RailReach = 7.4, LastRestDeep = 6.6;
+        public const double HallZ1 = TableZ1 + 2 * RailReach + BoardDeep + 2 * RailReach + LastRestDeep;
 
         public static double RestY(int floor) => ChestY + RailClimb * floor;
-        public static double RestZ0(int floor) => floor == 0 ? TableZ0 : TableZ1 + RailStride * (floor - 1) + 2 * RailReach;
-        public static double RestZ1(int floor) => floor == 0 ? TableZ1 : floor == RailCount ? HallZ1 : RestZ0(floor) + RestDeep;
-        public static double RestWide(int floor) => floor == 0 ? TableHalf : RestHalf;
-        public static double RailZ(int rail) => TableZ1 + RailReach + RailStride * rail;
+        public static double RestZ0(int floor) => floor == 0 ? TableZ0 : floor == 1 ? TableZ1 + 2 * RailReach : BoardZ1 + 2 * RailReach;
+        public static double RestZ1(int floor) => floor == 0 ? TableZ1 : floor == 1 ? BoardZ1 : HallZ1;
+        public static double RestWide(int floor) => floor == 0 ? TableHalf : floor == 1 ? BoardHalf : RestHalf;
+        public static double RailZ(int rail) => RestZ1(rail) + RailReach;
 
         // ------------------------------------------------------------------ the robe rails
 
@@ -35,14 +39,19 @@ namespace ChessFight.Network
         // point the way it turns: 0 over the lower floor's tongue, 180 over the upper one's. A robe's hem hangs HemOver over
         // the lower floor as far as HemRise, climbs to HemOver over the upper floor by HemTop and stays there to HemFall; on
         // the way home it comes down again, until HemHome.
-        public static readonly double[] RailTurn = { 14, 13, 12 };
-        public static readonly int[] RailSense = { 1, -1, 1 }, RailEmpties = { 0, 2, 3 };
+        // (R1062: 16 and 14.5 s a turn, 14 and 13 before - from taking hold over the tongue to the maid's scent a pawn has the
+        // three seconds it takes to go round a robe's edge.)
+        public static readonly double[] RailTurn = { 16, 14.5 };
+        public static readonly int[] RailSense = { 1, -1 }, RailEmpties = { 0, 2 };
         public const int RobeCount = 8;
-        public const double RobeWide = 1.6, RobeTall = 3.2, RobeThick = 0.3, HemOver = 0.5, HemRise = 25, HemTop = 140, HemFall = 220, HemHome = 335;
-        // A robe is climbed on its outer face only (its inner face is lined), and its top carries on ShelfIn toward the
-        // rail's middle as the hanger's shelf: whoever climbs over the top stands there and rides. The rail's bar runs
-        // RailRise over the robes' tops: over the head of a pawn that stands on a shelf.
-        public const double ShelfIn = 0.7, ShelfThick = 0.1, RailRise = 1.55;
+        // A robe on its padded hanger is as thick as a pawn is long in the arm twice over (RobeThick): each of its four
+        // faces is climbed, and a pawn goes round its edges from one to the next (R1062: behind it the perfume finds nobody).
+        // Its top (CapThick of it a board nobody climbs, the hanger's shoulders) is stood on. The rail's bar runs RailRise
+        // over the robes' tops: over the head of a pawn that stands there.
+        // (R1062: the hem passes a hand over the floors, half a metre before - a standing pawn takes hold of the cloth before
+        // its chest, and nobody who lost hold lies under a robe a metre thick as it comes.)
+        public const double RobeWide = 1.6, RobeTall = 3.2, RobeThick = 1.0, HemOver = 0.25, HemRise = 25, HemTop = 140, HemFall = 220, HemHome = 335;
+        public const double CapThick = 0.1, RailRise = 1.55;
         const int SaltHangers = 301;
 
         // A point of a rail's line `degrees` from its south point.

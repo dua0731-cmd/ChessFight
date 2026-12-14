@@ -21,16 +21,19 @@ namespace ChessFight.PawnRush.Editor
     //         (E3), that no mover is nested and none carries two shells (E4), the section checks (SectionValidator, E5),
     //         that nothing joins the two lanes of chests, their floors are whole and a ring's gate lets nobody past but
     //         through its ring (E6), the way onto the scepter and the big trunk's gaps (E7), that the robes' way round
-    //         is clear (E8), the shears' places (E9), and that the hall's dressing is pictures only, keeps clear of the
-    //         course and cannot be reached (E10, R1061).
+    //         is clear (E8), the shears' places (E9), that the hall's dressing is pictures only, keeps clear of the
+    //         course and cannot be reached (E10, R1061), the ironing board with its wrinkles and irons (E11) and the
+    //         scent bottles either side of the rails with the giant maids behind them (E12, R1062).
     //   Play  the wardrobe alone in Play Mode, the shared clock frozen at chosen times: every body is kinematic and every
     //         mover stands where RoyalWardrobeRules says for that time and seed (P1, P3-P8), three wardrobes are judged by
     //         hand and go back as they were (P10), what every machine does to people is tried on a stand-in body (P11), the
-    //         big trunk's lid thrown open keeps clear of the walls' dressing (P12, R1061), no error is logged (P9), and
-    //         pictures are taken.
+    //         big trunk's lid thrown open keeps clear of the walls' dressing (P12, R1061), the irons, the wrinkles and
+    //         the bottles' puffs are where the clock puts them (P13, R1062), no error is logged (P9), and pictures are
+    //         taken.
     // R1057 (the user's plan of 12-11): after the wardrobes two lanes of three jewelry chests, then the robe rails three
     // times over. The pearl ways, the shears, the dress and its irons, the slide and the merge floor are gone, and their
-    // checks with them (they are in the commits up to R1055).
+    // checks with them (they are in the commits up to R1055). R1062 (the user's plan of 12-14): two rails, the ironing
+    // board between them, a scent bottle and a giant maid either side of each, and the hall wider round them.
     // Every timing and layout number comes from RoyalWardrobeRules or from the built geometry; the tolerances are the
     // checks' own. Not a play test with people and not online.
     [InitializeOnLoad]
@@ -80,7 +83,7 @@ namespace ChessFight.PawnRush.Editor
         static void Header(string mode, string what)
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "R1061 royal wardrobe, " + mode + " checks (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "R1062 royal wardrobe, " + mode + " checks (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "): " + what + "\n");
         }
 
@@ -157,7 +160,7 @@ namespace ChessFight.PawnRush.Editor
         {
             failures.Clear(); errors.Clear(); expected.Clear();
             Header("Edit", "both prefabs' stored values; the wardrobe built by RoyalWardrobeBuilder in a scratch scene at (0, 0, 20000) without " +
-                   "waking (every part in its rest pose), E1-E10 and the section checks (SectionValidator).\nNot a play test and not online.");
+                   "waking (every part in its rest pose), E1-E12 and the section checks (SectionValidator).\nNot a play test and not online.");
             E1Prefabs();
             var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, batch ? NewSceneMode.Single : NewSceneMode.Additive);
             Application.logMessageReceived += OnLog;
@@ -188,6 +191,8 @@ namespace ChessFight.PawnRush.Editor
                     E8Robes();
                     E9Shears();
                     E10Hall();
+                    E11Ironing();
+                    E12Perfume();
                 });
                 Check(errors.Count == 0, "E0 " + errors.Count + " error(s) logged while building and checking, the first: " + (errors.Count > 0 ? errors[0].Split('\n')[0] : ""));
             }
@@ -272,7 +277,17 @@ namespace ChessFight.PawnRush.Editor
             Check(Count<WardrobeTrunk>() == 1 && trunk != null && content.Find(N.TrunkLid) != null && content.Find(N.TrunkShell) != null, "E2 " + Count<WardrobeTrunk>() + " big trunks, 1 wanted, with its lid and shell");
             foreach (string door in new[] { N.TrunkDoorS, N.TrunkDoorN })
                 Check(content.Find(door) != null && !content.Find(door).GetComponent<BoxCollider>().enabled, "E2 the trunk's door '" + door + "' is missing or shut to begin with");
-            // The robe rails.
+            // The robe rails, a maid's scent bottle either side of each, and the ironing board between them.
+            int pressed = 0;
+            for (int row = 0; row < R.RidgeRows; row++)
+                for (int col = 0; col < R.RidgeCols; col++)
+                {
+                    Check(content.Find(N.Ridge(row, col)) != null, "E2 no " + N.Ridge(row, col));
+                    if (R.RidgePasses(row, col) > 0) pressed++;
+                }
+            Movers("RW ridge ", pressed, "wrinkles an iron presses");
+            Movers("RW iron ", R.IronCount, "irons");
+            Check(Count<WardrobeSpray>() == 2 * R.RailCount, "E2 " + Count<WardrobeSpray>() + " scent bottles, " + 2 * R.RailCount + " wanted");
             Movers("RW hanger ", robes, "hangers");
             Movers("RW robe ", robes, "robes");
             Check(Count<Collider>("Climb robe ") == robes, "E2 " + Count<Collider>("Climb robe ") + " robes to climb, " + robes + " wanted");
@@ -292,17 +307,19 @@ namespace ChessFight.PawnRush.Editor
                   "E2 " + Count<Collider>(N.BladeBody) + " blades, " + Count<Collider>(N.ShankBody) + " shanks and " + Count<Collider>(N.LoopBody) + " loop parts (" + 2 * R.ShearCount + ", " +
                   2 * R.ShearCount + " and " + 2 * R.ShearCount * R.LoopSegments + " wanted)");
             // Rings, the scepter, the crown, tiaras, the earrings' arms, drops and chains, the trunk's shell and lid, the shears' arms, hangers and robes, racks.
-            int movers = R.RingCount + 2 + R.TiaraCount + 1 + 2 * R.EarringCount + 2 + 2 * R.ShearCount + 2 * robes + racks;
+            int movers = R.RingCount + 2 + R.TiaraCount + 1 + 2 * R.EarringCount + 2 + 2 * R.ShearCount + 2 * robes + racks + R.IronCount + pressed;
             Check(Count<WardrobeMover>() == movers, "E2 " + Count<WardrobeMover>() + " movers in all, " + movers + " wanted");
-            int shells = R.EarringCount + racks;
-            Check(Count<YardImpact>() == shells, "E2 " + Count<YardImpact>() + " hit shells, " + shells + " wanted (an earring, a rack each)");
-            int lamps = wardrobes + 2 * R.RingCount + 4 + 2 + 1 + 4 + 3 * R.ShearCount + 1;
-            Check(Count<VaultCue>() == lamps, "E2 " + Count<VaultCue>() + " cue lamps, " + lamps + " wanted (the wardrobes, two a ring, the scepter's four, the crown's two, the earrings', the trunk's four, three a pair of shears, the gate)");
+            int shells = R.EarringCount + racks + R.IronCount;
+            Check(Count<YardImpact>() == shells, "E2 " + Count<YardImpact>() + " hit shells, " + shells + " wanted (an earring, a rack, an iron each)");
+            int lamps = wardrobes + 2 * R.RingCount + 4 + 2 + 1 + 4 + 3 * R.ShearCount + 1 + R.IronCount + 2 * R.RailCount;
+            Check(Count<VaultCue>() == lamps, "E2 " + Count<VaultCue>() + " cue lamps, " + lamps + " wanted (the wardrobes, two a ring, the scepter's four, the crown's two, the earrings', the trunk's four, three a pair of shears, the gate, an iron's each, a scent bottle's each)");
             Check(Count<CourseCheckpoint>() == R.CheckpointX.Length, "E2 " + Count<CourseCheckpoint>() + " checkpoints, " + R.CheckpointX.Length + " wanted");
-            int volumes = 2 + R.RailCount + R.RingCount;
+            int volumes = 3 + R.RailCount + R.RingCount;
             Check(Count<KillVolume>() == volumes && Count<ProgressPath>() == 1 && Count<WardrobeRound>() == 1, "E2 kill volumes " + Count<KillVolume>() + " (" + volumes + "), progress paths " +
                   Count<ProgressPath>() + " (1), rounds " + Count<WardrobeRound>() + " (1)");
-            var names = new List<string> { N.Doorway, N.Gallery(0), N.Gallery(1), N.Gallery(2), N.Fork, N.HallFloor, N.Gate, N.Doors, N.Trunk, N.Landing, "Start" };
+            var names = new List<string> { N.Doorway, N.Gallery(0), N.Gallery(1), N.Gallery(2), N.Fork, N.HallFloor, N.ChamberFloor, N.Gate, N.Doors, N.Trunk, N.Landing, N.IronNose, "Start" };
+            for (int rail = 0; rail < R.RailCount; rail++)
+                foreach (int side in new[] { R.SideWest, R.SideEast }) names.Add(N.Perfume(rail, side));
             for (int i = 0; i < R.ShearCount; i++) names.Add(N.Boss(i));
             for (int lane = 0; lane < R.Lanes; lane++) names.Add(N.Board(lane, 0));
             for (int floor = 0; floor <= R.RailCount; floor++)
@@ -317,7 +334,7 @@ namespace ChessFight.PawnRush.Editor
             if (failures.Count == before)
                 Pass("E2 " + wardrobes + " wardrobes (" + string.Join(", ", R.WardrobeCount) + " a storey: ladder, roof door, pile) and " + racks + " racks; two lanes of " + R.ChestsPerLane +
                      " chests: " + R.RingCount + " rings, the scepter, the crown; " + R.TiaraCount + " tiaras, " + R.EarringCount + " earrings, the big trunk; " + R.ShearCount + " pairs of shears; " + R.RailCount + " rails of " +
-                     R.RobeCount + " hangers and robes; " + Count<YardImpact>() + " hit shells, " + Count<VaultCue>() + " cue lamps, " + volumes + " kill volumes, " + R.CheckpointX.Length +
+                     R.RobeCount + " hangers and robes with " + 2 * R.RailCount + " scent bottles; the ironing board's " + R.RidgeRows * R.RidgeCols + " wrinkles (" + pressed + " pressed) and " + R.IronCount + " irons; " + Count<YardImpact>() + " hit shells, " + Count<VaultCue>() + " cue lamps, " + volumes + " kill volumes, " + R.CheckpointX.Length +
                      " checkpoints and every named floor are there");
         }
 
@@ -498,21 +515,21 @@ namespace ChessFight.PawnRush.Editor
         {
             int before = failures.Count, looked = 0;
             var found = new Collider[64];
-            float tall = F(R.RobeTall), thick = F(R.RobeThick), shelf = F(R.ShelfIn), rider = F(R.PawnTall) + .1f;
+            float tall = F(R.RobeTall), thick = F(R.RobeThick), rider = F(R.PawnTall) + .1f;
             for (int rail = 0; rail < R.RailCount; rail++)
             {
                 for (int deg = 0; deg < 360; deg += 3)
                 {
                     var turn = Quaternion.Euler(0f, F(R.RailYaw(rail, deg)), 0f);
                     var foot = new Vector3(F(R.RailPointX(rail, deg)), F(R.Hem(rail, deg)), F(R.RailPointZ(rail, deg)));
-                    var half = new Vector3(F(R.RobeWide) * .5f, (tall + rider) * .5f, (thick + shelf) * .5f);
-                    var at = foot + turn * new Vector3(0f, (tall + rider) * .5f, -shelf * .5f);
+                    var half = new Vector3(F(R.RobeWide) * .5f, (tall + rider) * .5f, thick * .5f);
+                    var at = foot + turn * new Vector3(0f, (tall + rider) * .5f, 0f);
                     int n = Physics.OverlapBoxNonAlloc(W(at), half, found, frame.rotation * turn, ~0, QueryTriggerInteraction.Ignore);
                     looked++;
                     for (int i = 0; i < n; i++)
                     {
                         string name = found[i].name;
-                        if (name.StartsWith("Climb robe ", StringComparison.Ordinal) || name == N.RobeLining || name == N.Shelf) continue;
+                        if (name.StartsWith("Climb robe ", StringComparison.Ordinal) || name == N.Shelf) continue;
                         Check(false, "E8 '" + name + "' stands in the way of rail " + (rail + 1) + "'s robes " + deg + " degrees round");
                         deg = 360;
                         break;
@@ -586,7 +603,7 @@ namespace ChessFight.PawnRush.Editor
         // hall's dressing is not measured against them. Nor against the signs (text drawn over everything).
         static bool OnTheWalls(string name)
         {
-            if (name.StartsWith("RW wall", StringComparison.Ordinal) || name.Contains("lintel") || name == "RW roof" || name == N.HallFloor || name == N.Doorway) return true;
+            if (name.StartsWith("RW wall", StringComparison.Ordinal) || name.Contains("lintel") || name.StartsWith("RW roof", StringComparison.Ordinal) || name.StartsWith(N.HallFloor, StringComparison.Ordinal) || name == N.Doorway) return true;
             if (name.StartsWith("RW gallery ", StringComparison.Ordinal) || name.StartsWith("RW storey ", StringComparison.Ordinal) || name.StartsWith("RW rail top gallery", StringComparison.Ordinal)) return true;
             if (name.StartsWith("RW wardrobe ", StringComparison.Ordinal) && (name.EndsWith(" back", StringComparison.Ordinal) || name.EndsWith(" pile housing", StringComparison.Ordinal))) return true;
             if (name.StartsWith(N.Rest(R.RailCount), StringComparison.Ordinal) || name.StartsWith("RW gate frame", StringComparison.Ordinal)) return true;
@@ -620,7 +637,9 @@ namespace ChessFight.PawnRush.Editor
                 Check(false, "E10 '" + N.HallWall(side) + "' is missing or empty");
                 return float.MaxValue;
             }
-            float half = F(R.HallHalf), south = F(R.WallThick), north = F(R.HallZ1 - R.WallThick), top = F(R.ShellTop);
+            // The long walls are the nave's (the robe chamber's stand far from every way: E10 looks at them part by part); the
+            // north wall is as wide as the chamber.
+            float half = F(side == "N" ? R.WideHalf : R.HallHalf), south = F(R.WallThick), north = F(R.HallZ1 - R.WallThick), top = F(R.ShellTop);
             bool along = side == "W" || side == "E";
             // A point's place on this wall: along it, up it, and out from its face.
             Func<Vector3, Vector3> onWall = p => side == "W" ? new Vector3(p.z, p.y, p.x + half) : side == "E" ? new Vector3(p.z, p.y, half - p.x)
@@ -809,6 +828,8 @@ namespace ChessFight.PawnRush.Editor
                 }
             }
             Check(touching == 0 && tooTall == 0, "E10 " + touching + " parts overhead or on the floor touch the course and " + tooTall + " stand too high where pawns fall, the first: " + first);
+            int inChamber = Apart(hall, course, out string chamberFirst, out int chamberParts);
+            Check(inChamber == 0, "E10 " + inChamber + " parts of the robe chamber's walls or of its maids touch the course, the first: " + chamberFirst);
             Check(lowest >= F(R.ChandelierFoot) - .01f && F(R.ChandelierFoot) > F(R.RailHubTop) + 1f, "E10 what hangs overhead comes down to " + D(lowest) + " m, the Rules say " + D(F(R.ChandelierFoot)) + " (the last rail's hub: " + D(F(R.RailHubTop)) + ")");
 
             // The balcony: from every floor a pawn can stand on, a leap falls short of it.
@@ -826,13 +847,137 @@ namespace ChessFight.PawnRush.Editor
                 nearestFloor = floor.name;
             }
             float robe = F(R.BalconyReach(R.TopRobeX, R.TopRobeY));
-            Check(nearestFloor.Length > 0 && nearestReach < edge - .5f && robe < edge, "E10 the balcony begins " + D(edge) + " m from the middle; a leap from '" + nearestFloor + "' gets to " + D(nearestReach) + " and one from the top of a robe of the last rail to " + D(robe));
+            Check(nearestFloor.Length > 0 && nearestReach < edge - .5f && robe < F(R.ChamberBalconyEdge) - .5f, "E10 the balcony begins " + D(edge) + " m from the middle (" + D(F(R.ChamberBalconyEdge)) + " in the robe chamber); a leap from '" + nearestFloor + "' gets to " + D(nearestReach) + " and one from the top of a robe of the last rail to " + D(robe));
 
             if (failures.Count == before)
                 Pass("E10 the hall's dressing is " + parts.Length + " pictures of " + meshes.Count + " meshes (" + triangles + " triangles drawn) and nothing else; along the walls the course comes no nearer than " +
                      D(tightest) + " m to it (" + tightestWhat + "); the " + overhead + " parts overhead (down to " + D(lowest) + " m) and the " + lying +
-                     " on the floor touch nothing of the course, and none stands over the catch volume where pawns fall; the balcony (" + D(edge) + " m from the middle) is out of reach: a leap from '" +
-                     nearestFloor + "' gets to " + D(nearestReach) + " m, one from the top of a robe of the last rail to " + D(robe));
+                     " on the floor touch nothing of the course, and none stands over the catch volume where pawns fall; nor do the " + chamberParts + " parts of the robe chamber's walls and its maids (but a maid's own bottle); the balcony (" + D(edge) + " m from the middle) is out of reach: a leap from '" +
+                     nearestFloor + "' gets to " + D(nearestReach) + " m, one from the top of a robe of the last rail to " + D(robe) + " (the chamber's balcony: " + D(F(R.ChamberBalconyEdge)) + ")");
+        }
+
+        // The robe chamber's walls and the giant maids, part by part: how many touch something of the course (each part's
+        // own box, a hand's breadth wider) - but the scent bottle a maid holds, which is in her hands.
+        static int Apart(Transform hall, List<MeshRenderer> course, out string first, out int parts)
+        {
+            first = "";
+            parts = 0;
+            int touching = 0;
+            foreach (string group in new[] { N.HallChamber, N.HallMaids })
+            {
+                var root = hall.Find(group);
+                if (root == null || root.childCount == 0) { Check(false, "E10 '" + group + "' is missing or empty"); continue; }
+                foreach (var part in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    parts++;
+                    var bounds = part.bounds;
+                    bounds.Expand(.1f);
+                    foreach (var other in course)
+                    {
+                        if (!other.bounds.Intersects(bounds)) continue;
+                        if (other.transform.parent != null && other.transform.parent.name.StartsWith("RW perfume ", StringComparison.Ordinal)) continue;
+                        touching++;
+                        if (first.Length == 0) first = "'" + part.name + "' at " + Fmt(L(bounds.center)) + " touches '" + other.name + "'";
+                    }
+                }
+            }
+            return touching;
+        }
+
+        // The ironing board (R1062): its floor from the first rail's tongue to its nose, its long sides open and its south
+        // edge railed but at the tongue; every wrinkle standing in its row; every iron on the dress, within the board.
+        static void E11Ironing()
+        {
+            int before = failures.Count;
+            float y = F(R.BoardY), half = F(R.BoardHalf), mid = F(R.BoardZ0 + R.NoseZ0) * .5f;
+            foreach (var at in new[] { new Vector2(0f, F(R.BoardZ0) + 1f), new Vector2(half - .4f, F(R.BoardZ0) + 1.6f), new Vector2(0f, F(R.NoseZ0) + 3f), new Vector2(F(R.NoseHalf) - .4f, F(R.BoardZ1) - .5f),
+                                       new Vector2(-half + .4f, F(R.NoseZ0) - .4f) })
+            {
+                float floor = Down(new Vector3(at.x, y + 4f, at.y));
+                Check(Mathf.Abs(floor - y) < .02f, "E11 the ironing board's floor at (" + D(at.x) + ", " + D(at.y) + ") lies at " + D(floor) + ", " + D(y) + " wanted");
+            }
+            foreach (int side in new[] { -1, 1 })
+            {
+                float beside = Down(new Vector3(side * (half + .5f), y + 4f, mid));
+                Check(float.IsNaN(beside) || beside < y - 3f, "E11 something lies beside the board's " + (side < 0 ? "west" : "east") + " side at " + D(beside));
+                Check(!SolidAt(side * (half - .15f), y + .6f, mid), "E11 the board's " + (side < 0 ? "west" : "east") + " side is railed");
+                Check(SolidAt(side * (half - 1f), y + .6f, F(R.BoardZ0) + .15f), "E11 the board's south edge is not railed " + (side < 0 ? "west" : "east") + " of the tongue");
+            }
+            Check(!SolidAt(0f, y + .6f, F(R.BoardZ0) + .15f) && !SolidAt(0f, y + .6f, F(R.BoardZ1) - .15f), "E11 the board is railed where a tongue meets it");
+            int ridges = 0;
+            for (int row = 0; row < R.RidgeRows; row++)
+                for (int col = 0; col < R.RidgeCols; col++)
+                {
+                    var ridge = content.Find(N.Ridge(row, col));
+                    var body = ridge != null ? ridge.GetComponentInChildren<Collider>() : null;
+                    if (body == null) continue;
+                    ridges++;
+                    Vector3 lo = L(body.bounds.min), hi = L(body.bounds.max);
+                    Check(Mathf.Abs(hi.y - F(R.BoardY + R.RidgeTall)) < .01f && Mathf.Abs((lo.x + hi.x) * .5f - F(R.RidgeX(col))) < .01f && Mathf.Abs((lo.z + hi.z) * .5f - F(R.RidgeZ(row))) < .01f &&
+                          lo.x > -half - .01f && hi.x < half + .01f && lo.z > F(R.FieldZ0) && hi.z < F(R.FieldZ1), "E11 " + N.Ridge(row, col) + " does not stand in its row on the dress");
+                }
+            Check(ridges == R.RidgeRows * R.RidgeCols, "E11 " + ridges + " wrinkles with a body, " + R.RidgeRows * R.RidgeCols + " wanted");
+            for (int i = 0; i < R.IronCount; i++)
+            {
+                var iron = content.Find(N.Iron(i));
+                var body = iron != null ? iron.Find(N.IronBody) : null;
+                if (body == null) { Check(false, "E11 no " + N.Iron(i) + " with its body"); continue; }
+                Vector3 lo = L(body.GetComponent<Collider>().bounds.min), hi = L(body.GetComponent<Collider>().bounds.max), at = L(iron.position);
+                Check(Mathf.Abs(at.x - F(R.IronXAt(i, 0))) < .01f && Mathf.Abs(at.z - F(R.IronZAt(i, 0))) < .01f && Mathf.Abs(at.y - y) < .01f, "E11 " + N.Iron(i) + " rests at " + Fmt(at) + ", the Rules say (" +
+                      D(F(R.IronXAt(i, 0))) + ", " + D(y) + ", " + D(F(R.IronZAt(i, 0))) + ")");
+                Check(lo.x > -half && hi.x < half && lo.z > F(R.FieldZ0) && hi.z < F(R.FieldZ1) && lo.y > y && Mathf.Abs(hi.y - lo.y - F(R.IronTall)) < .01f, "E11 " + N.Iron(i) + "'s body is not on the dress within the board");
+                Check(iron.GetComponentInChildren<YardImpact>(true) != null && iron.GetComponentInChildren<VaultCue>(true) != null, "E11 " + N.Iron(i) + " lacks its shell or its lamp");
+            }
+            if (failures.Count == before)
+                Pass("E11 the ironing board lies " + D(y) + " m up from the first rail's tongue to its nose (" + D(F(R.BoardDeep)) + " m by " + D(2f * half) + "), its long sides open and its south edge railed but at the tongue; " +
+                     ridges + " wrinkles stand in " + R.RidgeRows + " rows and the " + R.IronCount + " irons rest on the dress");
+        }
+
+        // The scent bottles (R1062): one either side of each rail at the Rules' place, looking at the rail; its box holds
+        // every place its scent reaches; and the giant maid behind each (a picture) stands where the Rules put her.
+        static void E12Perfume()
+        {
+            int before = failures.Count, looked = 0;
+            var hall = content.Find(N.Hall);
+            var maids = hall != null ? hall.Find(N.HallMaids) : null;
+            for (int rail = 0; rail < R.RailCount; rail++)
+                foreach (int side in new[] { R.SideWest, R.SideEast })
+                {
+                    string name = N.Perfume(rail, side);
+                    var root = content.Find(name);
+                    var spray = root != null ? root.GetComponent<WardrobeSpray>() : null;
+                    var box = root != null ? root.GetComponent<BoxCollider>() : null;
+                    if (spray == null || box == null || !box.isTrigger) { Check(false, "E12 '" + name + "' is not a scent bottle with its box"); continue; }
+                    var want = new Vector3(side * F(R.NozzleX), F(R.NozzleY(rail)), F(R.RailZ(rail)));
+                    Vector3 looks = frame.InverseTransformDirection(root.forward);
+                    Check((L(root.position) - want).magnitude < .01f && Vector3.Angle(looks, new Vector3(-side, 0f, 0f)) < .5f && spray.Rail == rail && spray.Side == side,
+                          "E12 '" + name + "' stands at " + Fmt(L(root.position)) + " looking " + Fmt(looks) + ", the Rules say " + Fmt(want) + " looking at the rail");
+                    Check(root.Find(N.PerfumeMist) != null && root.Find(N.PerfumeBulb) != null && root.Find(N.PerfumeBottle) != null && root.Find(N.PerfumeLamp(rail, side)) != null, "E12 '" + name + "' lacks its bottle, bulb, puff or lamp");
+                    // Every place the Rules say its scent reaches lies in its box.
+                    int outside = 0;
+                    double centre = R.SprayDegrees(rail, side);
+                    for (double off = -R.SprayHalf; off <= R.SprayHalf; off += 2.5)
+                        for (double from = R.RailRadius - R.SprayIn; from <= R.RailRadius + R.RobeThick; from += .35)
+                            for (double up = -R.SprayUnder; up <= R.RobeTall + R.PawnTall + R.SprayOver; up += .4)
+                            {
+                                double deg = centre + off, rad = deg * Math.PI / 180;
+                                var p = new Vector3(F(R.RailSense[rail] * from * Math.Sin(rad)), F(R.Hem(rail, deg) + up), F(R.RailZ(rail) - from * Math.Cos(rad)));
+                                if (!R.InSpray(rail, side, p.x, p.y, p.z)) continue;
+                                looked++;
+                                if ((box.ClosestPoint(W(p)) - W(p)).sqrMagnitude > 1e-6f) outside++;
+                            }
+                    Check(outside == 0, "E12 " + outside + " places '" + name + "''s scent reaches lie outside its box");
+                    bool maid = false;
+                    var stand = new Vector3(side * F(R.MaidX), F(R.MaidStool(rail)), F(R.RailZ(rail)));
+                    if (maids != null)
+                        foreach (Transform child in maids)
+                            maid |= child.name == "RW hall maid" && (L(child.position) - stand).magnitude < .01f;
+                    Check(maid, "E12 no maid stands behind '" + name + "' at " + Fmt(stand));
+                }
+            Check(R.NozzleX > R.RailRadius + R.RobeThick / 2 + 2 && R.MaidX - R.NozzleX > 4 && R.MaidX + .26 * R.MaidTall < R.WideHalf - R.BalconyDeep, "E12 the bottles and the maids do not fit between the rails and the chamber's walls");
+            if (failures.Count == before)
+                Pass("E12 " + 2 * R.RailCount + " scent bottles stand " + D(F(R.NozzleX)) + " m either side of the rails, " + D(F(R.NozzleY(0))) + " and " + D(F(R.NozzleY(R.RailCount - 1))) +
+                     " m up, looking at them, each with its bottle, bulb, puff and lamp and a giant maid " + D(F(R.MaidTall)) + " m tall behind it; their boxes hold every place the scent reaches (" + looked + " looked at)");
         }
 
         // P12 (Play): the same along the two long walls with every mover where the clock puts it - the big trunk's lid thrown
@@ -854,6 +999,8 @@ namespace ChessFight.PawnRush.Editor
                 tightest = least;
                 tightestWhat = "wall " + side + ", " + what;
             }
+            int inChamber = Apart(hall, course, out string chamberFirst, out int _);
+            Check(inChamber == 0, "P12 " + inChamber + " parts of the robe chamber's walls or of its maids touch the course, the first: " + chamberFirst + " (" + Clock(at) + ")");
             if (failures.Count == before)
                 Pass("P12 with the big trunk's lid thrown open (" + D(F(1 - R.TrunkLid(at))) + " of its way, " + Clock(at) + ") the course comes no nearer than " + D(tightest) + " m to the long walls' dressing (" + tightestWhat + ")");
         }
@@ -868,7 +1015,7 @@ namespace ChessFight.PawnRush.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Header("Play", "the wardrobe alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ", the clock frozen at chosen times: P1 every body kinematic, " +
                    "P3-P8 the movers' poses against RoyalWardrobeRules, P10 three wardrobes judged by hand and back as they were, P11 what every machine does to people tried on " +
-                   "a stand-in body, P12 the big trunk's lid thrown open clear of the walls' dressing, P9 no error logged, and pictures.\nNot a play test with people and not online.");
+                   "a stand-in body, P12 the big trunk's lid thrown open clear of the walls' dressing, P13 the irons, the wrinkles and the scent bottles' puffs by the clock, P9 no error logged, and pictures.\nNot a play test with people and not online.");
             AssetDatabase.ImportAsset(SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetBool(ActiveKey, true);
@@ -1073,6 +1220,10 @@ namespace ChessFight.PawnRush.Editor
             double wide = Or(Next(lean, .02, 2 * R.ShearCycle, t => R.ShearAngle(0, t) >= R.ShearOpen && R.ShearAngle(0, t + .3) >= R.ShearOpen), lean + 4);
             double meet = Or(Next(wide, .02, 2 * R.ShearCycle, t => R.TipDistanceAt(t) < .6 && R.ShearAngle(0, t) > 2 && R.ShearAngle(1, t) < 1), wide + 4);
             double half = Or(Next(meet, .02, 2 * R.ShearCycle, t => R.ShearAngle(1, t) > 28 && R.ShearAngle(1, t) < 34 && R.ShearRate(1, t) < 0), meet + 6);
+            // The first rail's maid on the side its robes go up puffing at a robe before her.
+            int maid = R.RailUpSide(0);
+            double puff = Or(Next(half, .02, 120, t => R.SprayShare(0, maid, t) >= 1 && R.SprayOn(0, maid, t + .3) &&
+                                  Enumerable.Range(0, R.RobeCount).Any(k => !R.RobeEmpty(0, k, PlaySeed) && Math.Abs(R.RobeAngle(0, k, t) - 90) < 4)), half + 5);
             float y = F(R.ChestY), w = F(R.LaneMid(R.LaneWest)), e = F(R.LaneMid(R.LaneEast)), sz = F(R.LandZ1 + R.TableZ0) * .5f;
             shots = new[]
             {
@@ -1103,6 +1254,13 @@ namespace ChessFight.PawnRush.Editor
                     HallPicture("53_hall_from_the_shears", new Vector3(0f, y + 2f, 70f), new Vector3(0f, y + 4.8f, 120f), 78f);
                     HallPicture("54_hall_floor_under_the_shears", new Vector3(0f, y + 2.3f, 64f), new Vector3(0f, 0f, 82f), 78f);
                     HallPicture("55_hall_balcony_and_alcove", new Vector3(-6.5f, 20.4f, 74.5f), new Vector3(-F(R.HallHalf), 20.6f, 76.4f), 58f);
+                    Picture("34_ironing_board_from_its_south_end", new Vector3(0f, F(R.BoardY) + 2.6f, F(R.BoardZ0) + .6f), new Vector3(0f, F(R.BoardY) + .4f, F(R.NoseZ0)), 74f);
+                    Picture("35_ironing_board_from_above", new Vector3(15f, F(R.BoardY) + 17f, F(R.BoardZ0) - 5f), new Vector3(0f, F(R.BoardY), F(R.BoardZ0 + R.BoardZ1) * .5f), 60f);
+                    Picture("36_rail_1_and_its_bottles", new Vector3(0f, F(R.RestY(0)) + 9f, F(R.TableZ0) - 6f), new Vector3(0f, F(R.NozzleY(0)), F(R.RailZ(0))), 78f);
+                    HallPicture("58_maids_of_rail_1_from_the_table", new Vector3(0f, F(R.RestY(0)) + 1.9f, F(R.TableZ0) + 1f), new Vector3(0f, F(R.NozzleY(0)) + 1f, F(R.RailZ(0))), 84f);
+                    HallPicture("59_east_maid_close", new Vector3(3f, F(R.NozzleY(0)) + 2f, F(R.RailZ(0)) - 9f), new Vector3(F(R.MaidX), F(R.NozzleY(0)) - 2f, F(R.RailZ(0))), 62f);
+                    HallPicture("60_chamber_from_the_board", new Vector3(0f, F(R.BoardY) + 1.9f, F(R.FieldZ0) - 1f), new Vector3(0f, F(R.BoardY) + 5f, F(R.HallZ1)), 84f);
+                    HallPicture("61_chamber_from_its_corner", new Vector3(-F(R.WideHalf) + 3f, 24f, F(R.WideZ0) + 3f), new Vector3(6f, 9f, F(R.RailZ(1))), 72f);
                     HallPicture("56_hall_north_end", new Vector3(0f, F(R.RestY(2)) + 1.9f, F(R.RailZ(1))), new Vector3(0f, F(R.ExitY) + 4.2f, F(R.HallZ1)), 75f);
                     HallPicture("57_hall_gate", new Vector3(0f, F(R.ExitY) + 1.8f, F(R.RestZ0(R.RailCount)) + .5f), new Vector3(0f, F(R.ExitY) + 5.2f, F(R.HallZ1)), 78f);
                 } },
@@ -1155,6 +1313,15 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Picture("45_shears_second_half_shut_from_its_boss", new Vector3(1.7f, y + 2.6f, F(R.ShearZ[1]) - .8f), new Vector3(.4f, y + .3f, F(R.TableZ0) + 2f), 72f);
                     Picture("46_shears_second_half_shut_from_above", new Vector3(-13f, y + 17f, F(R.TableZ1) + 5f), new Vector3(0f, y, F(R.ShearZ[1])), 60f);
+                } },
+                new Shot { At = puff, What = "a maid of the first rail puffing scent at a robe before her", Pictures = () =>
+                {
+                    float ny = F(R.NozzleY(0)), rz = F(R.RailZ(0));
+                    HallPicture("47_puff_of_scent_from_the_table", new Vector3(-maid * 3f, F(R.RestY(0)) + 2.2f, F(R.TableZ1) - .5f), new Vector3(maid * F(R.RailRadius), ny, rz), 72f);
+                    // From the rail's middle: what a pawn behind the robe sees of it.
+                    HallPicture("48_puff_of_scent_from_behind_the_robe", new Vector3(maid * 1f, ny + .8f, rz - 1.5f), new Vector3(maid * F(R.NozzleX), ny, rz), 78f);
+                    HallPicture("49_maid_and_robes_from_the_side", new Vector3(maid * 9f, ny + 3f, rz - 13f), new Vector3(maid * 9f, ny - 1f, rz), 70f);
+                    Picture("62_irons_at_work", new Vector3(-12f, F(R.BoardY) + 9f, F(R.FieldZ0) - 6f), new Vector3(0f, F(R.BoardY), F(R.IronOvalZ)), 62f);
                 } },
             };
         }
@@ -1264,11 +1431,31 @@ namespace ChessFight.PawnRush.Editor
             }
             // P8: the racks on their galleries' front strips.
             for (int g = 0; g < R.Storeys; g++) At("P8", N.Rack(g), new Vector3(F(R.RackX(g, t)), F(R.GalleryY(g)), F(R.GalleryZ0(g) + R.RackStrip / 2)));
+            // P13: the irons on their paths, and the wrinkles under them pressed as flat as the Rules say.
+            for (int i = 0; i < R.IronCount; i++)
+                At("P13", N.Iron(i), new Vector3(F(R.IronXAt(i, t)), F(R.BoardY), F(R.IronZAt(i, t))), Quaternion.Euler(0f, F(R.IronYaw(i, t)), 0f));
+            int flat = 0;
+            for (int row = 0; row < R.RidgeRows; row++)
+                for (int col = 0; col < R.RidgeCols; col++)
+                {
+                    At("P13", N.Ridge(row, col), new Vector3(F(R.RidgeX(col)), F(R.RidgeTop(row, col, t) - R.RidgeTall), F(R.RidgeZ(row))));
+                    if (R.RidgeFlat(row, col, t) >= 1) flat++;
+                }
+            // The scent bottles' puffs: shown while the Rules say one lasts.
+            for (int rail = 0; rail < R.RailCount; rail++)
+                foreach (int side in new[] { R.SideWest, R.SideEast })
+                {
+                    var bottle = content.Find(N.Perfume(rail, side));
+                    var mist = bottle != null ? bottle.Find(N.PerfumeMist) : null;
+                    if (mist == null) { Check(false, "P13 no puff under " + N.Perfume(rail, side)); continue; }
+                    bool on = R.SprayShare(rail, side, t) > 0;
+                    Check(mist.gameObject.activeSelf == on, "P13 " + N.Perfume(rail, side) + "'s puff is " + (on ? "hidden though one lasts" : "shown though none lasts") + " (" + Clock(t) + ")");
+                }
             if (failures.Count == before)
-                Pass("P3-P8 " + read + " movers stand where the Rules say at " + Clock(t) + " (" + what + "): ring 1 leans " + R.RingLean(0, t, PlaySeed).ToString("0", CultureInfo.InvariantCulture) +
+                Pass("P3-P8, P13 " + read + " movers stand where the Rules say at " + Clock(t) + " (" + what + "): ring 1 leans " + R.RingLean(0, t, PlaySeed).ToString("0", CultureInfo.InvariantCulture) +
                      " degrees, the scepter has rolled " + R.ScepterRoll(t).ToString("0", CultureInfo.InvariantCulture) + ", the crown hangs " + D(F(R.CrownHeight(t))) + " m up, the trunk is " +
                      (R.TrunkShutAt(t) ? "shut" : "not shut") + ", the shears stand " + R.ShearAngle(0, t).ToString("0", CultureInfo.InvariantCulture) + " and " +
-                     R.ShearAngle(1, t).ToString("0", CultureInfo.InvariantCulture) + " degrees open, their points " + D(F(R.TipDistanceAt(t))) + " m apart; " + away + " robes put away");
+                     R.ShearAngle(1, t).ToString("0", CultureInfo.InvariantCulture) + " degrees open, their points " + D(F(R.TipDistanceAt(t))) + " m apart; " + away + " robes put away; " + flat + " wrinkles pressed flat");
         }
 
         // ------------------------------------------------------------------ P10, the wardrobes
@@ -1704,6 +1891,70 @@ namespace ChessFight.PawnRush.Editor
                         if (InFrame(hit.Push).x < 3f) return "pushed " + D(InFrame(hit.Push).x) + " m/s east (" + R.RackHit + " wanted)";
                         return Mathf.Abs(push.y - F(R.RackLift)) > .3f ? "lifted " + D(push.y) + " m/s, " + R.RackLift + " wanted" : null;
                     },
+                });
+            }
+            // An iron on a pawn standing in its way: thrown along the iron's way and knocked down.
+            {
+                float iz = F(R.IronShuttleZ[0]), by = F(R.BoardY);
+                trials.Add(new Trial
+                {
+                    Name = "the south iron on a pawn standing in its way",
+                    From = Next(basis, .01, 2 * R.IronCycle(0), t => R.IronXAt(0, t) < -4.5 && R.IronXAt(0, t + .1) > R.IronXAt(0, t) + .1), Seconds = 3f,
+                    Begin = () => Stand(new Vector3(0f, by + .01f, iz), false),
+                    Judge = p =>
+                    {
+                        if (!HitBy(N.Iron(0), out var hit)) return "the iron did not hit (hits " + p.Hits + ")";
+                        if (InFrame(hit.Push).x < 2f) return "pushed " + D(InFrame(hit.Push).x) + " m/s east (" + R.IronHitAlong + " at the most)";
+                        return hit.Down < .5f ? "down " + D(hit.Down) + " s: an iron knocks down" : null;
+                    },
+                });
+            }
+            // A scent bottle's puff on a pawn that hangs on the outer face of a robe before it: it lets go and is blown in
+            // toward the rail's middle. And on one behind a robe: nothing.
+            {
+                int rail = 0, side = R.RailUpSide(0);
+                float ny = F(R.NozzleY(rail) - R.PawnHips), rz = F(R.RailZ(rail));
+                float front = side * F(R.RailRadius + R.RobeThick / 2 + .25), behind = side * F(R.RailRadius - R.RobeThick / 2 - .23);
+                trials.Add(new Trial
+                {
+                    Name = "a puff of scent on a pawn hanging before rail 1's robes",
+                    From = Next(basis, .01, 3 * R.SprayPeriod[rail], t => !R.SprayOn(rail, side, t) && R.SprayOn(rail, side, t + .4)), Seconds = 2f,
+                    Begin = () => Stand(new Vector3(front, ny, rz), true),
+                    Judge = p =>
+                    {
+                        if (p.Hits == 0 || !p.FirstDrop) return "it did not let go (hits " + p.Hits + ")";
+                        if (!HitBy(N.Perfume(rail, side), out var hit)) return "the bottle did not report its hit";
+                        Vector3 push = InFrame(hit.Push);
+                        if (Mathf.Abs(push.x + side * F(R.SprayPush)) > .1f || Mathf.Abs(push.z) > .1f) return "blown " + Fmt(push) + " m/s, " + R.SprayPush + " toward the rail's middle wanted";
+                        return Mathf.Abs(hit.Down - F(R.SprayDown)) > .05f ? "down " + D(hit.Down) + " s, " + R.SprayDown + " wanted" : null;
+                    },
+                });
+                // The pawn hangs behind whichever robe is in the scent while a puff lasts, where that robe is 0.3 s in: a rail's
+                // turn and its bottle's rhythm may keep every robe from the very side point through a puff (16 s and 5 s do).
+                int shelterRobe = -1;
+                double sheltered = Next(basis, .01, 40 * R.SprayPeriod[rail], t =>
+                {
+                    if (!R.SprayOn(rail, side, t) || !R.SprayOn(rail, side, t + .5)) return false;
+                    for (int k = 0; k < R.RobeCount; k++)
+                        if (!R.RobeEmpty(rail, k, seed) && Math.Abs(R.RobeAngle(rail, k, t + .3) - R.SprayDegrees(rail, side)) < R.SprayHalf - 6)
+                        {
+                            shelterRobe = k;
+                            return true;
+                        }
+                    return false;
+                });
+                Vector3 shelter = new Vector3(behind, ny, rz);
+                if (!double.IsNaN(sheltered))
+                {
+                    double a = R.RobeAngle(rail, shelterRobe, sheltered + .3), turn = a * Math.PI / 180.0, from = R.RailRadius - R.RobeThick / 2 - .23;
+                    shelter = new Vector3(F(R.RailSense[rail] * from * Math.Sin(turn)), F(R.Hem(rail, a) + R.RobeTall / 2 - R.PawnHips), F(R.RailZ(rail) - from * Math.Cos(turn)));
+                    if (!R.InSpray(rail, side, shelter.x, shelter.y + R.PawnHips, shelter.z)) sheltered = double.NaN;
+                }
+                trials.Add(new Trial
+                {
+                    Name = "a puff of scent on a pawn behind one of rail 1's robes", From = sheltered, Seconds = .45f, WholeTime = true,
+                    Begin = () => Stand(shelter, true),
+                    Judge = p => p.Hits > 0 ? "the puff found it behind the robe (hits " + p.Hits + ")" : null,
                 });
             }
             // 16, 17 The top storey's two wardrobes, with a body JudgeAt up each ladder: the false one throws it out, the true

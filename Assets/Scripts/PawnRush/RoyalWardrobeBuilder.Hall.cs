@@ -34,7 +34,7 @@ namespace ChessFight.PawnRush
         public static partial class Names
         {
             // The hall's dressing: its root, and under it a group a wall, the ceiling's and the floor's.
-            public const string Hall = "RW hall", HallCeiling = "RW hall ceiling", HallThings = "RW hall floor things";
+            public const string Hall = "RW hall", HallCeiling = "RW hall ceiling", HallThings = "RW hall floor things", HallChamber = "RW hall chamber", HallMaids = "RW hall maids";
             public static string HallWall(string side) => "RW hall wall " + side;
         }
 
@@ -52,12 +52,15 @@ namespace ChessFight.PawnRush
         {
             var hall = b.Group(Names.Hall);
             var ceiling = b.Group(Names.HallCeiling, hall);
+            var chamber = b.Group(Names.HallChamber, hall);
             SideWall(b.Group(Names.HallWall("W"), hall), ceiling, R.SideWest);
             SideWall(b.Group(Names.HallWall("E"), hall), ceiling, R.SideEast);
+            foreach (int side in Sides) ChamberWalls(chamber, ceiling, side);
             SouthWall(b.Group(Names.HallWall("S"), hall), ceiling);
             NorthWall(b.Group(Names.HallWall("N"), hall), ceiling);
             Ceiling(ceiling);
             FloorThings(b.Group(Names.HallThings, hall));
+            Maids(b.Group(Names.HallMaids, hall));
         }
 
         // One part of the dressing: a shared mesh stood at a place, turned `yaw` (a wall's parts look in from it along their
@@ -77,18 +80,19 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the walls
 
-        // A long wall: piers on the bays' lines from the south corner to the north one, and a bay between each two.
+        // A long wall of the nave: piers on the bays' lines from the south corner to the robe chamber's corner, and a bay
+        // between each two.
         static void SideWall(Transform wall, Transform ceiling, int side)
         {
-            float x = side * F(R.HallHalf), yaw = -side * 90f, south = F(R.WallThick), north = F(R.HallZ1 - R.WallThick);
-            for (int bay = -2; bay <= R.BayCount; bay++)
+            float x = side * F(R.HallHalf), yaw = -side * 90f, south = F(R.WallThick), north = F(R.WideZ0);
+            for (int bay = -2; bay <= R.WideBay; bay++)
             {
                 float z = F(R.BayZ(bay)), deep = F(R.DressUnderBalcony(bay));
                 bool flat = bay < 0;
                 Set(wall, "RW hall pier", flat ? HallParts.StripMesh() : HallParts.PierMesh(deep), V(x, 0f, z), yaw);
                 Set(wall, "RW hall pilaster", HallParts.UpperPierMesh(), V(x, 0f, z), yaw);
-                if (bay > -2 && bay < R.BayCount) Set(ceiling, "RW hall rib", HallParts.RibMesh(), V(x, 0f, z), yaw, false);
-                if (bay == R.BayCount) break;
+                if (bay > -2 && bay < R.WideBay) Set(ceiling, "RW hall rib", HallParts.RibMesh(), V(x, 0f, z), yaw, false);
+                if (bay == R.WideBay) break;
                 float z1 = F(R.BayZ(bay + 1)), mid = (z + z1) * .5f, wide = z1 - z;
                 int turn = bay + 2 + (side > 0 ? 1 : 0);
                 Set(wall, "RW hall wardrobe bay", flat ? HallParts.FlatMesh(wide - PierWide) : HallParts.InfillMesh(wide - PierWide, deep, turn % 2), V(x, 0f, mid), yaw);
@@ -96,14 +100,60 @@ namespace ChessFight.PawnRush
                 Set(wall, "RW hall upper bay", HallParts.UpperMesh(wide, turn % 2 == 0 ? Opening.Alcove : Opening.Window), V(x, 0f, mid), yaw);
                 Set(ceiling, "RW hall bull's eye", HallParts.EyeMesh(), V(x, 0f, mid), yaw, false);
             }
-            // Between the corner piers' lines and the end walls: the cornice and the entablature carry on.
-            foreach (var (a, c) in new[] { (south, F(R.BayZ(-2))), (F(R.BayZ(R.BayCount)), north) })
+            // Between the south corner pier's line and the south wall: the cornice and the entablature carry on.
+            float corner = F(R.BayZ(-2));
+            Set(wall, "RW hall balcony", HallParts.BalconyMesh(corner - south, false), V(x, 0f, (south + corner) * .5f), yaw);
+            Set(wall, "RW hall entablature", HallParts.EntablatureMesh(corner - south), V(x, 0f, (south + corner) * .5f), yaw);
+            Set(ceiling, "RW hall cove", HallParts.CoveMesh(north - south), V(x, 0f, (south + north) * .5f), yaw, false);
+        }
+
+        // The robe chamber's walls on one side (R1062): the wall that steps out from the nave's corner - one bay, looking
+        // north -, and the chamber's long wall from there to the north corner, set out on the nave's own bay lines.
+        static void ChamberWalls(Transform wall, Transform ceiling, int side)
+        {
+            float half = F(R.HallHalf), wide = F(R.WideHalf), turn = F(R.WideZ0), north = F(R.HallZ1 - R.WallThick), pier = F(R.PierHalf), deep = F(R.DressOut);
+            // The step: a pier at either end, the bay between them, and the cornice carried on to the nave's own balcony.
+            float post = half + pier, corner = wide - pier, mid = side * (post + corner) * .5f, span = corner - post;
+            foreach (float at in new[] { post, corner })
+            {
+                Set(wall, "RW hall pier", HallParts.PierMesh(deep), V(side * at, 0f, turn), 0f);
+                Set(wall, "RW hall pilaster", HallParts.UpperPierMesh(), V(side * at, 0f, turn), 0f);
+            }
+            Set(wall, "RW hall wardrobe bay", HallParts.InfillMesh(span - PierWide, deep, side > 0 ? 0 : 1), V(mid, 0f, turn), 0f);
+            Set(wall, "RW hall balcony", HallParts.BalconyMesh(span, true), V(mid, 0f, turn), 0f);
+            Set(wall, "RW hall upper bay", HallParts.UpperMesh(span, Opening.Window), V(mid, 0f, turn), 0f);
+            Set(ceiling, "RW hall bull's eye", HallParts.EyeMesh(), V(mid, 0f, turn), 0f, false);
+            float inner = half - F(R.BalconyDeep);
+            Set(wall, "RW hall balcony", HallParts.BalconyMesh(post - inner, false), V(side * (inner + post) * .5f, 0f, turn), 0f);
+            Set(wall, "RW hall entablature", HallParts.EntablatureMesh(pier), V(side * (half + pier * .5f), 0f, turn), 0f);
+            Set(ceiling, "RW hall cove", HallParts.CoveMesh(wide - half), V(side * (half + wide) * .5f, 0f, turn), 0f, false);
+
+            // The long wall.
+            float x = side * wide, yaw = -side * 90f;
+            for (int bay = R.WideBay; bay <= R.BayCount; bay++)
+            {
+                float z = ChamberZ(bay);
+                Set(wall, "RW hall pier", HallParts.PierMesh(deep), V(x, 0f, z), yaw);
+                Set(wall, "RW hall pilaster", HallParts.UpperPierMesh(), V(x, 0f, z), yaw);
+                if (bay > R.WideBay && bay < R.BayCount) Set(ceiling, "RW hall rib", HallParts.RibMesh(), V(x, 0f, z), yaw, false);
+                if (bay == R.BayCount) break;
+                float z1 = ChamberZ(bay + 1), middle = (z + z1) * .5f, across = z1 - z;
+                int kind = bay + 2 + (side > 0 ? 1 : 0);
+                Set(wall, "RW hall wardrobe bay", HallParts.InfillMesh(across - PierWide, deep, kind % 2), V(x, 0f, middle), yaw);
+                Set(wall, "RW hall balcony", HallParts.BalconyMesh(across, true), V(x, 0f, middle), yaw);
+                Set(wall, "RW hall upper bay", HallParts.UpperMesh(across, kind % 2 == 0 ? Opening.Alcove : Opening.Window), V(x, 0f, middle), yaw);
+                Set(ceiling, "RW hall bull's eye", HallParts.EyeMesh(), V(x, 0f, middle), yaw, false);
+            }
+            foreach (var (a, c) in new[] { (turn, ChamberZ(R.WideBay)), (ChamberZ(R.BayCount), north) })
             {
                 Set(wall, "RW hall balcony", HallParts.BalconyMesh(c - a, false), V(x, 0f, (a + c) * .5f), yaw);
                 Set(wall, "RW hall entablature", HallParts.EntablatureMesh(c - a), V(x, 0f, (a + c) * .5f), yaw);
             }
-            Set(ceiling, "RW hall cove", HallParts.CoveMesh(north - south), V(x, 0f, (south + north) * .5f), yaw, false);
+            Set(ceiling, "RW hall cove", HallParts.CoveMesh(north - turn), V(x, 0f, (turn + north) * .5f), yaw, false);
         }
+
+        // The chamber's long walls' piers: on the nave's bay lines, but the first one in the corner.
+        static float ChamberZ(int bay) => bay == R.WideBay ? F(R.WideZ0 + R.PierHalf) : F(R.BayZ(bay));
 
         // The south wall, the doorway in its middle: flat under the balcony (pawns come in along it).
         static void SouthWall(Transform wall, Transform ceiling)
@@ -128,25 +178,30 @@ namespace ChessFight.PawnRush
             Set(ceiling, "RW hall cove", HallParts.CoveMesh(half * 2f), V(0f, 0f, z), 0f, false);
         }
 
-        // The north wall, the gate in it over the last platform: a wardrobe bay either side of the platform, and the gate's
-        // own dressing.
+        // The north wall, the gate in it over the last platform: either side of the platform a wardrobe bay with the king's
+        // robe before a glass over it, and beyond that one more with a window, to the chamber's corner; and the gate's own
+        // dressing.
         static void NorthWall(Transform wall, Transform ceiling)
         {
-            float z = F(R.HallZ1 - R.WallThick), half = F(R.HallHalf), corner = half - F(R.PierHalf), post = F(R.RestHalf) + 1f, deep = F(R.DressOut);
+            float z = F(R.HallZ1 - R.WallThick), half = F(R.WideHalf), corner = half - F(R.PierHalf), post = F(R.RestHalf) + 1f, between = (post + corner) * .5f, deep = F(R.DressOut);
             foreach (int side in Sides)
             {
-                foreach (float at in new[] { post, corner })
+                foreach (float at in new[] { post, between, corner })
                 {
                     Set(wall, "RW hall pier", HallParts.PierMesh(deep), V(side * at, 0f, z), 180f);
                     Set(wall, "RW hall pilaster", HallParts.UpperPierMesh(), V(side * at, 0f, z), 180f);
                 }
-                float mid = side * (post + corner) * .5f, wide = corner - post;
-                Set(wall, "RW hall wardrobe bay", HallParts.InfillMesh(wide - PierWide, deep, side > 0 ? 1 : 0), V(mid, 0f, z), 180f);
-                Set(wall, "RW hall balcony", HallParts.BalconyMesh(wide, true), V(mid, 0f, z), 180f);
+                float wide = between - post;
+                for (int i = 0; i < 2; i++)
+                {
+                    float mid = side * (post + wide * (i + .5f));
+                    Set(wall, "RW hall wardrobe bay", HallParts.InfillMesh(wide - PierWide, deep, (i + (side > 0 ? 1 : 0)) % 2), V(mid, 0f, z), 180f);
+                    Set(wall, "RW hall balcony", HallParts.BalconyMesh(wide, true), V(mid, 0f, z), 180f);
+                    Set(wall, "RW hall upper bay", HallParts.UpperMesh(wide, i == 0 ? Opening.Mirror : Opening.Window), V(mid, 0f, z), 180f);
+                    Set(ceiling, "RW hall bull's eye", HallParts.EyeMesh(), V(mid, 0f, z), 180f, false);
+                }
                 // The cornice's return over the pier beside the platform.
                 Set(wall, "RW hall balcony", HallParts.BalconyMesh(1f, false), V(side * (post - .5f), 0f, z), 180f);
-                Set(wall, "RW hall upper bay", HallParts.UpperMesh(wide, Opening.Mirror), V(mid, 0f, z), 180f);
-                Set(ceiling, "RW hall bull's eye", HallParts.EyeMesh(), V(mid, 0f, z), 180f, false);
             }
             Set(wall, "RW hall portal", HallParts.PortalMesh(post, F(R.GateWide) * .5f, F(R.GateTall)), V(0f, 0f, z), 180f);
             Set(ceiling, "RW hall gate crown", HallParts.GateCrownMesh(F(R.GateWide) * .5f, F(R.GateTall)), V(0f, 0f, z), 180f, false);
@@ -154,20 +209,27 @@ namespace ChessFight.PawnRush
         }
 
         // The flat of the ceiling between the coves: a beam across at every pier line, and bay by bay the beams along the
-        // hall, the coffers, a rose and its chandelier.
+        // hall, the coffers, a rose and its chandelier - over the robe chamber as wide as the chamber, with a chandelier
+        // either side as well; where the nave opens into the chamber, an arch from wall to wall.
         static void Ceiling(Transform ceiling)
         {
-            float top = F(R.ShellTop), flat = F(R.HallHalf) - CoveOut - CoveRadius;
-            float south = F(R.WallThick) + CoveOut + CoveRadius, north = F(R.HallZ1 - R.WallThick) - CoveOut - CoveRadius;
+            float top = F(R.ShellTop), turn = F(R.WideZ0), inset = CoveOut + CoveRadius;
+            float south = F(R.WallThick) + inset, north = F(R.HallZ1 - R.WallThick) - inset;
             for (int bay = -2; bay < R.BayCount; bay++)
             {
+                bool chamber = bay >= R.WideBay;
+                float flat = F(chamber ? R.WideHalf : R.HallHalf) - inset;
                 float z0 = Mathf.Max(F(R.BayZ(bay)), south), z1 = Mathf.Min(F(R.BayZ(bay + 1)), north), mid = (z0 + z1) * .5f;
                 bool whole = bay > -2 && bay < R.BayCount - 1;
                 Set(ceiling, "RW hall ceiling bay", HallParts.CeilingMesh(z1 - z0, flat, whole), V(0f, top, mid), 0f, false);
-                if (bay > -2) Set(ceiling, "RW hall beam", HallParts.BeamMesh(flat), V(0f, top, F(R.BayZ(bay))), 0f, false);
+                if (bay > -2 && bay != R.WideBay) Set(ceiling, "RW hall beam", HallParts.BeamMesh(flat), V(0f, top, F(R.BayZ(bay))), 0f, false);
                 // No chandelier over the last rail and the last platform: from the doorway on, the gate's crown is seen under them.
                 if (whole && bay < R.BayCount - 2) Set(ceiling, "RW hall chandelier", HallParts.ChandelierMesh(F(R.ChandelierDrop)), V(0f, top, mid), 0f, false);
+                if (!chamber || !whole || (bay - R.WideBay) % 2 == 0) continue;
+                foreach (int side in Sides)
+                    Set(ceiling, "RW hall chandelier", HallParts.ChandelierMesh(F(R.ChandelierDrop)), V(side * (flat + 3.6f) * .5f, top, mid), 0f, false);
             }
+            Set(ceiling, "RW hall chamber arch", HallParts.ArchMesh(F(R.HallHalf)), V(0f, top, turn), 0f, false);
         }
 
         // What lies on the hall's floor, far under the ways - a tailor's room and a dressing room's things, as big as the
@@ -194,16 +256,37 @@ namespace ChessFight.PawnRush
                 (Thing.Thimble, 6.4f, shears1 - 3f, 0f)
             };
             foreach (var (kind, x, z, yaw) in tailor) Set(things, "RW hall floor thing", HallParts.ThingMesh(kind), V(x, 0f, z), yaw, false);
-            // Along the walls north of the landing: one a bay, by turns.
+            // Along the walls north of the landing: one a bay, by turns - in the robe chamber along its own walls, but where
+            // a maid's stool stands.
             var tall = new[] { Thing.DressForm, Thing.Screen, Thing.HatTower, Thing.Glass, Thing.Trunks };
             foreach (int side in Sides)
                 for (int bay = 0; bay < R.BayCount; bay++)
                 {
                     if (R.BesideLids(bay)) continue;
-                    float z = F(R.BayZ(bay) + R.BayDeep * .5);
-                    Set(things, "RW hall floor thing", HallParts.ThingMesh(tall[(bay + (side > 0 ? 2 : 0)) % tall.Length]), V(side * (F(R.HallHalf) - 2f), 0f, z), -side * 90f, false);
+                    float z = F(R.BayZ(bay) + R.BayDeep * .5), wall = F(bay >= R.WideBay ? R.WideHalf : R.HallHalf);
+                    bool stool = false;
+                    for (int rail = 0; rail < R.RailCount; rail++) stool |= R.MaidStool(rail) > 0 && Mathf.Abs(z - F(R.RailZ(rail))) < StoolHalf + 2.5f;
+                    if (stool) continue;
+                    Set(things, "RW hall floor thing", HallParts.ThingMesh(tall[(bay + (side > 0 ? 2 : 0)) % tall.Length]), V(side * (wall - 2f), 0f, z), -side * 90f, false);
                 }
         }
+
+        // The giant maids (R1062; the user, 12-14: "거대한 메이드 '폰'들이 향수를 뿌리면서 옷을 관리해주는 모습"): beside
+        // each robe rail, east and west, a pawn as tall as the robes hang high, in a maid's dress, apron and cap, facing the
+        // rail and holding her scent bottle up to the robes (the bottle itself is the course's: Perfume.cs) - those of the
+        // second rail on a stool, for its robes go by a storey higher.
+        static void Maids(Transform maids)
+        {
+            for (int rail = 0; rail < R.RailCount; rail++)
+                foreach (int side in Sides)
+                {
+                    float stool = F(R.MaidStool(rail)), x = side * F(R.MaidX), z = F(R.RailZ(rail)), yaw = -side * 90f;
+                    Set(maids, "RW hall maid", HallParts.MaidMesh(), V(x, stool, z), yaw);
+                    if (stool > 0f) Set(maids, "RW hall maid stool", HallParts.StoolMesh(stool), V(x, 0f, z), yaw);
+                }
+        }
+
+        const float StoolHalf = 4.6f;
 
         enum Thing { HatBoxes, Pouf, Folded, Cushion, Settee, Spool, SpoolLying, Pincushion, Buttons, Tape, Bolts, Thimble, DressForm, Screen, HatTower, Glass, Trunks }
 
@@ -232,6 +315,9 @@ namespace ChessFight.PawnRush
             public static Mesh ChandelierMesh(float drop) => HallMesh(Key("chandelier", drop), s => Chandelier(s, drop));
             public static Mesh RunnerMesh(float deep) => HallMesh(Key("runner", deep), s => Runner(s, deep));
             public static Mesh ThingMesh(Thing kind) => HallMesh(Key("floor thing", (int)kind), s => FloorThing(s, kind));
+            public static Mesh MaidMesh() => HallMesh("maid", Maid);
+            public static Mesh StoolMesh(float tall) => HallMesh(Key("maid stool", tall), s => Stool(s, tall));
+            public static Mesh ArchMesh(float half) => HallMesh(Key("chamber arch", half), s => ChamberArch(s, half));
 
             // A box between two distances from the middle, on one side of it.
             static void Span(Sculpt s, int side, float x0, float x1, float y0, float y1, float z0, float z1) => s.Box(V(side * x0, y0, z0), V(side * x1, y1, z1));
@@ -922,6 +1008,169 @@ namespace ChessFight.PawnRush
                     s.Pop();
                     s.Pop();
                 }
+            }
+
+            // ---------------------------------------------------------- the robe chamber (R1062)
+
+            // Where the nave opens into the robe chamber (y 0 the ceiling, x across): a beam from wall to wall as deep as the
+            // nave's cove, a moulding along its foot, and a keystone.
+            static void ChamberArch(Sculpt s, float half)
+            {
+                float foot = CoveFoot - F(R.ShellTop);
+                s.Box(V(-half, foot, -.5f), V(half, .05f, .5f));
+                s.Box(V(-half, foot - .3f, -.65f), V(half, foot, .65f));
+                s.Box(V(-half, foot - .5f, -.55f), V(half, foot - .3f, .55f));
+                s.Prism(new[] { P(-.7f, foot - .9f), P(.7f, foot - .9f), P(1f, foot + 1.4f), P(-1f, foot + 1.4f) }, -.8f, .8f);
+            }
+
+            // A giant maid: a pawn MaidTall tall standing on y 0 and looking along z - its bell of a body in a dark dress,
+            // a white apron tied in a bow behind, a collar, cuffs and a frilled cap, its feet under its hem - with both arms
+            // up before its face: its left hand under the scent bottle, its right on the bulb (the bottle hangs
+            // RoyalWardrobeRules.NozzleX from the hall's middle, level with NozzleY: Perfume.cs).
+            static void Maid(Sculpt s)
+            {
+                float tall = F(R.MaidTall);
+                s.Push(Vector3.zero, Quaternion.identity, Vector3.one * tall);
+                // The body's outline (radius, height) from its hem up to its neck, as a pawn's.
+                var body = new[] { P(.252f, .075f), P(.252f, .11f), P(.226f, .15f), P(.19f, .22f), P(.16f, .3f), P(.138f, .38f), P(.124f, .45f), P(.118f, .5f) };
+                float Out(float y)
+                {
+                    for (int i = 1; i < body.Length; i++)
+                        if (y <= body[i].y) return Mathf.Lerp(body[i - 1].x, body[i].x, Mathf.InverseLerp(body[i - 1].y, body[i].y, y));
+                    return body[body.Length - 1].x;
+                }
+
+                s.Dark(true);
+                foreach (int side in Sides) s.Ball(V(side * .105f, .045f, .04f), V(.082f, .046f, .108f), 12, 6);
+                // The dress, in soft folds toward its hem.
+                s.Skirt(48, 10, (u, v) =>
+                {
+                    float a = Mathf.PI * 2f * u, y = Mathf.Lerp(.075f, .5f, v), r = Out(y) * (1f + .022f * Mathf.Cos(a * 12f) * (1f - v) * (1f - v));
+                    return V(r * Mathf.Cos(a), y, r * Mathf.Sin(a));
+                });
+                s.Lathe(new[] { P(0f, .062f), P(.24f, .062f), P(.256f, .075f) }, 32);
+                s.Lathe(new[] { P(.118f, .5f), P(0f, .5f) }, 24);
+                s.Dark(false);
+                // The petticoat's frill under the hem.
+                s.Lathe(new[] { P(.2f, .05f), P(.262f, .05f), P(.268f, .066f), P(.25f, .082f) }, 32);
+
+                // The apron: down the front of the dress, a frill along its edge, its band round the waist, its bow behind.
+                const float apron = 42f * Mathf.Deg2Rad, proud = .007f;
+                s.Sheet(10, 8, (u, v) =>
+                {
+                    float a = Mathf.PI * .5f + Mathf.Lerp(-apron, apron, u), y = Mathf.Lerp(.47f, .135f, v), r = Out(y) * 1.012f + proud;
+                    return V(r * Mathf.Cos(a), y, r * Mathf.Sin(a));
+                }, Vector3.forward);
+                var edge = new List<Vector3>();
+                for (int i = 0; i <= 14; i++)
+                {
+                    float u = i / 14f, a = Mathf.PI * .5f + Mathf.Lerp(-apron, apron, u), r = Out(.13f) * 1.012f + proud + .004f;
+                    edge.Add(V(r * Mathf.Cos(a), .13f + .006f * Mathf.Cos(u * Mathf.PI * 14f), r * Mathf.Sin(a)));
+                }
+                s.Tube(edge, .012f, 6);
+                foreach (int side in Sides)
+                {
+                    var hem = new List<Vector3>();
+                    float a = Mathf.PI * .5f + side * apron;
+                    for (int i = 0; i <= 6; i++)
+                    {
+                        float y = Mathf.Lerp(.47f, .13f, i / 6f), r = Out(y) * 1.012f + proud + .004f;
+                        hem.Add(V(r * Mathf.Cos(a), y, r * Mathf.Sin(a)));
+                    }
+                    s.Tube(hem, .009f, 5);
+                }
+                s.Lathe(new[] { P(.122f, .452f), P(.134f, .456f), P(.132f, .484f), P(.12f, .49f) }, 28);
+                foreach (int side in Sides)
+                {
+                    s.Push(V(side * .062f, .472f, -.142f), Quaternion.Euler(0f, 0f, side * 14f));
+                    s.Ball(Vector3.zero, V(.058f, .04f, .022f), 10, 6);
+                    s.Pop();
+                    s.Block(V(side * .03f, .39f, -.16f), V(.04f, .14f, .012f), Quaternion.Euler(10f, 0f, side * 9f));
+                }
+                s.Ball(V(0f, .472f, -.15f), V(.024f, .024f, .022f), 8, 5);
+
+                // The collar and the head.
+                s.Lathe(new[] { P(.1f, .494f), P(.142f, .5f), P(.152f, .526f), P(.142f, .556f), P(.1f, .566f) }, 28);
+                Vector3 head = V(0f, .78f, 0f);
+                const float skull = .2f;
+                s.Ball(head, Vector3.one * skull, 28, 16);
+                s.Dark(true);
+                foreach (int side in Sides)
+                {
+                    Vector3 way = Quaternion.Euler(4f, side * 20f, 0f) * Vector3.forward;
+                    s.Push(head + way * (skull - .004f), Quaternion.LookRotation(way));
+                    s.Ball(Vector3.zero, V(.022f, .034f, .012f), 10, 6);
+                    s.Pop();
+                }
+                s.Dark(false);
+                // The cap: a band over the head from ear to ear with a frill standing on it, and a bow at its back.
+                var band = new List<Vector3>();
+                for (int i = 0; i <= 16; i++)
+                {
+                    float a = Mathf.Lerp(-78f, 78f, i / 16f) * Mathf.Deg2Rad;
+                    Vector3 on = V(Mathf.Sin(a), Mathf.Cos(a), 0f);
+                    band.Add(head + Quaternion.Euler(14f, 0f, 0f) * on * (skull + .006f));
+                    if (i == 16) break;
+                    float b = Mathf.Lerp(-78f, 78f, (i + .5f) / 16f) * Mathf.Deg2Rad;
+                    Vector3 up = Quaternion.Euler(14f, 0f, 0f) * V(Mathf.Sin(b), Mathf.Cos(b), 0f);
+                    s.Push(head + up * (skull + .028f), Quaternion.LookRotation(Quaternion.Euler(14f, 0f, 0f) * Vector3.forward, up));
+                    s.Ball(Vector3.zero, V(.021f, .03f, .012f), 8, 5);
+                    s.Pop();
+                }
+                s.Tube(band, .014f, 6);
+                foreach (int side in Sides)
+                {
+                    s.Push(head + V(side * .04f, .12f, -.168f), Quaternion.Euler(-34f, 0f, side * 18f));
+                    s.Ball(Vector3.zero, V(.04f, .028f, .016f), 8, 5);
+                    s.Pop();
+                }
+
+                // The arms: a puffed shoulder, a sleeve, a cuff and the hand. In the frame's own measure (the bottle's places
+                // are metres).
+                float back = F(R.MaidX - R.NozzleX), grip = F(R.NozzleY(0));
+                Vector3 bottleFoot = V(0f, grip - 2.95f, back - 1.6f) / tall, bulb = (V(0f, grip, back) + BulbAt) / tall;
+                Arm(s, V(-.128f, .478f, .03f), bottleFoot + V(-.012f, -.05f, 0f));
+                Arm(s, V(.128f, .478f, .03f), bulb + V(.012f, -.03f, -.05f));
+                s.Pop();
+            }
+
+            static void Arm(Sculpt s, Vector3 shoulder, Vector3 hand)
+            {
+                Vector3 way = (hand - shoulder).normalized, wrist = hand - way * .06f;
+                s.Dark(true);
+                s.Ball(shoulder, Vector3.one * .052f, 10, 6);
+                s.Tube(new[] { shoulder, Vector3.Lerp(shoulder, wrist, .5f) + V(0f, -.012f, 0f), wrist }, .04f, 10);
+                s.Dark(false);
+                s.Tube(new[] { wrist - way * .028f, wrist + way * .006f }, .047f, 10);
+                s.Ball(hand, Vector3.one * .068f, 14, 8);
+            }
+
+            // What the second rail's maids stand on, `tall` high: a footstool on four turned legs, a cushion on its top.
+            static void Stool(Sculpt s, float tall)
+            {
+                float half = StoolHalf, seat = tall - .9f;
+                s.Dark(true);
+                s.Box(V(-half, seat, -half), V(half, tall - .45f, half));
+                s.Box(V(-half + .5f, seat - .7f, -half + .5f), V(half - .5f, seat, half - .5f));
+                foreach (int x in Sides)
+                    foreach (int z in Sides)
+                    {
+                        s.Push(V(x * (half - .9f), 0f, z * (half - .9f)));
+                        s.Lathe(new[] { P(0f, 0f), P(.5f, 0f), P(.62f, .25f), P(.4f, .55f), P(.34f, seat * .35f), P(.56f, seat * .5f), P(.34f, seat * .65f), P(.42f, seat - .9f), P(.6f, seat - .7f), P(0f, seat - .7f) }, 12);
+                        s.Pop();
+                    }
+                foreach (int side in Sides)
+                {
+                    s.Box(V(-half + .9f, seat * .28f, side * (half - .9f) - .18f), V(half - .9f, seat * .28f + .36f, side * (half - .9f) + .18f));
+                    s.Box(V(side * (half - .9f) - .18f, seat * .28f, -half + .9f), V(side * (half - .9f) + .18f, seat * .28f + .36f, half - .9f));
+                }
+                // The cushion, buttoned in its middle.
+                s.Sheet(8, 8, (u, v) =>
+                {
+                    float x = Mathf.Lerp(-1f, 1f, u), z = Mathf.Lerp(-1f, 1f, v), lift = (1f - x * x * x * x) * (1f - z * z * z * z);
+                    return V(x * (half - .15f), tall - .45f + .45f * lift, z * (half - .15f));
+                }, Vector3.up);
+                s.Dark(false);
             }
 
             // ---------------------------------------------------------- the floor's things (standing on y 0, in the deep grey)
