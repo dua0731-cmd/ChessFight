@@ -835,7 +835,7 @@ Unity 에디터에서는 안 바뀌고, 빌드한 게임에서만 바뀌어요.	
 모니터	Monitor	显示器	Монитор
 게임을 표시할 모니터를 선택합니다.	Choose the monitor to display the game on.	选择显示游戏的显示器。	Выберите монитор для игры.
 해상도	Resolution	分辨率	Разрешение
-화면 해상도를 선택합니다. 테두리 없는 창에서는 모니터 해상도를 사용합니다.	Choose the screen resolution. Borderless window uses your monitor's resolution.	选择屏幕分辨率。无边框窗口使用显示器分辨率。	Выберите разрешение экрана. В окне без рамки используется разрешение монитора.
+화면 해상도를 선택합니다. 권장 해상도보다 낮추면 화면이 흐려질 수 있습니다. 창 모드에서는 창 크기가 됩니다.	Choose the screen resolution. Going below the recommended resolution can make the picture blurry. In windowed mode this is the window size.	选择屏幕分辨率。低于推荐分辨率时画面可能会变模糊。窗口模式下即为窗口大小。	Выберите разрешение экрана. Ниже рекомендуемого изображение может стать размытым. В оконном режиме это размер окна.
 시야 범위	Field of view	视野范围	Поле зрения
 경기 중 카메라의 시야 범위를 조절합니다.	Adjusts the camera's field of view in matches.	调整比赛中镜头的视野范围。	Настраивает поле зрения камеры в матчах.
 프레임 제한	Frame limit	帧率限制	Лимит кадров
@@ -861,11 +861,15 @@ Unity 에디터에서는 안 바뀌고, 빌드한 게임에서만 바뀌어요.	
 빛 번짐	Bloom	泛光	Свечение
 밝은 빛 주변에 빛 번짐 효과를 적용합니다.	Adds a glow around bright lights.	为明亮光源添加泛光效果。	Добавляет свечение вокруг ярких источников света.
 사양이 낮은 PC는 "낮음"을 권장합니다	"Low" is recommended for low-end PCs	配置较低的电脑建议使用“低”	Для слабых ПК рекомендуется «Низкое»
-경기 화면 구석에 표시됩니다	Shown in a corner of the match screen	显示在比赛画面角落	Отображается в углу экрана матча
+켠 항목이 경기 화면 오른쪽 위에 표시됩니다	Items you turn on appear at the top right of the match screen	开启的项目会显示在比赛画面右上角	Включённые пункты отображаются в правом верхнем углу экрана матча
 FPS 표시	Show FPS	显示帧率	Показывать FPS
 화면에 초당 프레임 수를 표시합니다.	Shows frames per second on screen.	在画面上显示每秒帧数。	Показывает число кадров в секунду.
 핑 표시	Show ping	显示延迟	Показывать пинг
 화면에 네트워크 지연 시간을 표시합니다.	Shows your network latency on screen.	在画面上显示网络延迟。	Показывает сетевую задержку на экране.
+패킷 손실 표시	Show packet loss	显示丢包率	Показывать потерю пакетов
+화면에 패킷 손실률을 표시합니다.	Shows your packet loss on screen.	在画面上显示丢包率。	Показывает потерю пакетов на экране.
+핑	Ping	延迟	Пинг
+패킷 손실	Packet loss	丢包	Потери пакетов
 전체 볼륨	Master volume	总音量	Общая громкость
 게임 전체 볼륨을 조절합니다.	Adjusts the overall game volume.	调整游戏总音量。	Общая громкость игры.
 배경 음악	Music	背景音乐	Музыка
@@ -984,6 +988,7 @@ Steam 필요	Needs Steam	需要 Steam	Нужен Steam
 사용자 지정	Custom	自定义	Своё
 숫자판 {0}	Numpad {0}	小键盘 {0}	Num {0}
 모니터 {0}	Monitor {0}	显示器 {0}	Монитор {0}
+{0} × {1} (권장)	{0} × {1} (Recommended)	{0} × {1}（推荐）	{0} × {1} (рекомендуется)
 # ===== Pawn Rush in the match (R751): crown pad, falls, promotion, mini-game guidance and missions, standings strip, skill card and stages, rook chain prompt, king call
 승리 인원이 바뀌었어요  ·  백 {0} → {1}  ·  흑 {2} → {3}	Players needed to win changed  ·  White {0} → {1}  ·  Black {2} → {3}	获胜所需人数已变化  ·  白方 {0} → {1}  ·  黑方 {2} → {3}	Для победы нужно другое число игроков  ·  Белые {0} → {1}  ·  Чёрные {2} → {3}
 왕관 발판  백 {0}/{1}  ·  흑 {2}/{3}	Crown pad  White {0}/{1}  ·  Black {2}/{3}	王冠踏板  白方 {0}/{1}  ·  黑方 {2}/{3}	Коронная плита  Белые {0}/{1}  ·  Чёрные {2}/{3}

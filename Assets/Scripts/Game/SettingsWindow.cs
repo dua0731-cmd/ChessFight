@@ -60,6 +60,9 @@ namespace ChessFight.Game
         GameKey? waitingKey;
         int waitingSlot, waitingFrame;
         VisualElement openMenu;
+        // An open drop-down list's keys (R1099): ↑ ↓ move its lit row, Enter takes it. Null while none is open.
+        Action<int> menuStep;
+        Action menuTake;
         // The microphone test (소리 → 음성 채팅).
         AudioClip micClip;
         string micDevice;
@@ -275,11 +278,11 @@ namespace ChessFight.Game
                 new Choice
                 {
                     Label = "해상도", Drop = true,
-                    Desc = "화면 해상도를 선택합니다. 테두리 없는 창에서는 모니터 해상도를 사용합니다.", Note = editorNote,
-                    Options = () => GameSettings.Sizes.ConvertAll(s => s.x + " × " + s.y).ToArray(),
+                    Desc = "화면 해상도를 선택합니다. 권장 해상도보다 낮추면 화면이 흐려질 수 있습니다. 창 모드에서는 창 크기가 됩니다.", Note = editorNote,
+                    Options = () => GameSettings.Sizes.ConvertAll(GameSettings.SizeName).ToArray(),
                     Get = () => Mathf.Max(0, GameSettings.Sizes.IndexOf(GameSettings.CurrentSize)),
                     Set = i => GameSettings.SetSize(GameSettings.Sizes[i]),
-                    Reset = () => GameSettings.SetSize(new Vector2Int(Screen.currentResolution.width, Screen.currentResolution.height)),
+                    Reset = GameSettings.ResetSize,
                 },
                 Number("fov", "시야 범위", 50f, 80f, 1f, 60f, v => Mathf.RoundToInt(v) + "°",
                        "경기 중 카메라의 시야 범위를 조절합니다."),
@@ -348,10 +351,12 @@ namespace ChessFight.Game
                 {
                     new Page { Name = "디스플레이", Sections = new[] { new Section { Title = "디스플레이", Note = screenNote, Items = display } } },
                     new Page { Name = "그래픽 품질", Sections = new[] { new Section { Title = "그래픽 품질", Note = "사양이 낮은 PC는 \"낮음\"을 권장합니다", Items = quality } } },
-                    new Page { Name = "정보 표시", Sections = new[] { new Section { Title = "정보 표시", Note = "경기 화면 구석에 표시됩니다", Items = new Item[]
+                    // R1100: the performance line top right (PerfLine, drawn by ScreenOverlay; the lobby's top bar shows the FPS alone).
+                    new Page { Name = "정보 표시", Sections = new[] { new Section { Title = "정보 표시", Note = "켠 항목이 경기 화면 오른쪽 위에 표시됩니다", Items = new Item[]
                     {
                         Switch("showfps", "FPS 표시", false, "화면에 초당 프레임 수를 표시합니다."),
-                        Switch("showping", "핑 표시", true, "화면에 네트워크 지연 시간을 표시합니다."),
+                        Switch("showping", "핑 표시", false, "화면에 네트워크 지연 시간을 표시합니다."),
+                        Switch("showloss", "패킷 손실 표시", false, "화면에 패킷 손실률을 표시합니다."),
                     } } } },
                 } },
                 new Tab { Name = "소리", Pages = new[]
@@ -880,8 +885,16 @@ namespace ChessFight.Game
             });
         }
 
+        // Rows of an open list (USS .s2-opt height) and how many show at once; a longer list scrolls (user 12-15:
+        // the 17 resolutions ran down the screen with no way to move them).
+        const float OptionHeight = 34f;
+        const int MenuRows = 8;
+
         // The list opens under the line (above it when it would run off the bottom),
-        // over a click catcher that closes it.
+        // over a click catcher that closes it. One row is lit (s2-opt-hot): the mouse moving over a row lights it, the
+        // wheel (anywhere while the list is open) and ↑ ↓ move the light a row, a click or Enter takes the lit row
+        // (user 12-15: "휠로 값 고르기"). A long list also scrolls by dragging or clicking its bar, and follows the
+        // light; no ScrollView (HUD has no theme, §4 rule 6).
         void OpenMenu(VisualElement anchor, Choice c)
         {
             CloseMenu();
@@ -891,21 +904,63 @@ namespace ChessFight.Game
             catcher.RegisterCallback<PointerDownEvent>(e => { CloseMenu(); e.StopPropagation(); });
             var menu = Add(layer, "s2-menu");
             menu.pickingMode = PickingMode.Position;
+            var clip = Add(menu, "s2-menu-clip");
+            var list = Add(clip, "s2-menu-list");
             var options = c.Options();
-            int chosen = c.Get();
+            int chosen = Mathf.Clamp(c.Get(), 0, Mathf.Max(0, options.Length - 1));
+            int hot = chosen;
+            var rows = new List<Button>();
+            Action<int> reveal = null;
+
+            void Light(int i)
+            {
+                if (rows.Count == 0) return;
+                hot = Mathf.Clamp(i, 0, rows.Count - 1);
+                for (int j = 0; j < rows.Count; j++) rows[j].EnableInClassList("s2-opt-hot", j == hot);
+                reveal?.Invoke(hot);
+            }
+
+            void Take()
+            {
+                int index = hot;
+                CloseMenu();
+                if (c.Get() != index) c.Set(index);
+                Changed();
+            }
+
             for (int i = 0; i < options.Length; i++)
             {
                 int index = i;
                 var option = new Button { text = Loc.T(options[i]), focusable = false };
                 option.AddToClassList("s2-opt");
                 option.EnableInClassList("s2-opt-on", i == chosen);
-                option.clicked += () => { CloseMenu(); if (c.Get() != index) c.Set(index); Changed(); };
+                // a real mouse move only: a row sliding under a still cursor as the list scrolls does not take the light
+                option.RegisterCallback<PointerMoveEvent>(e => { if (hot != index && e.deltaPosition.sqrMagnitude > 0f) Light(index); });
+                option.clicked += Take;
                 ChunkyButtons.Springy(option);
-                menu.Add(option);
+                list.Add(option);
+                rows.Add(option);
             }
+
+            int shown = Mathf.Min(options.Length, MenuRows);
+            float listHeight = shown * OptionHeight;
+            clip.style.height = listHeight;
+            if (options.Length > MenuRows) reveal = ScrollingMenu(menu, clip, list, options.Length, shown, chosen);
+            Light(hot);
+
+            void Wheel(WheelEvent e)
+            {
+                if (e.delta.y != 0f) Light(hot + (e.delta.y > 0f ? 1 : -1));
+                e.StopPropagation();
+            }
+            menu.RegisterCallback<WheelEvent>(Wheel);
+            catcher.RegisterCallback<WheelEvent>(Wheel);
+            menuStep = step => Light(hot + step);
+            menuTake = Take;
+
             var box = anchor.worldBound;
             var topLeft = layer.WorldToLocal(new Vector2(box.xMin, box.yMax));
-            float height = options.Length * 32f + 10f;
+            float height = listHeight + 10f;
             float limit = layer.layout.height - 50f;
             menu.style.left = topLeft.x;
             menu.style.width = box.width;
@@ -913,10 +968,63 @@ namespace ChessFight.Game
             openMenu = layer;
         }
 
+        // The bar right of a long list: the thumb drags, a click on the bar jumps there. It opens with the chosen row
+        // in the middle. Returns what keeps a row in view (the lit row as the wheel moves it).
+        Action<int> ScrollingMenu(VisualElement menu, VisualElement clip, VisualElement list, int count, int shown, int chosen)
+        {
+            menu.AddToClassList("s2-menu-long");
+            var bar = Add(clip, "s2-menu-bar");
+            bar.pickingMode = PickingMode.Position;
+            var thumb = Add(bar, "s2-menu-thumb");
+            thumb.pickingMode = PickingMode.Position;
+            float max = (count - shown) * OptionHeight;
+            float viewHeight = shown * OptionHeight;
+            float thumbHeight = Mathf.Max(24f, viewHeight * shown / count);
+            thumb.style.height = thumbHeight;
+            float at = 0;
+
+            void To(float y)
+            {
+                at = Mathf.Clamp(y, 0, max);
+                list.style.top = -at;
+                thumb.style.top = max > 0 ? (viewHeight - thumbHeight) * at / max : 0;
+            }
+
+            To((chosen - (shown - 1) / 2) * OptionHeight);
+
+            float grabY = 0, grabAt = 0;
+            thumb.RegisterCallback<PointerDownEvent>(e =>
+            {
+                thumb.CapturePointer(e.pointerId);
+                grabY = e.position.y; grabAt = at;
+                e.StopPropagation();
+            });
+            thumb.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (!thumb.HasPointerCapture(e.pointerId)) return;
+                To(grabAt + (e.position.y - grabY) / Mathf.Max(1f, viewHeight - thumbHeight) * max);
+            });
+            thumb.RegisterCallback<PointerUpEvent>(e => { if (thumb.HasPointerCapture(e.pointerId)) thumb.ReleasePointer(e.pointerId); });
+            bar.RegisterCallback<PointerDownEvent>(e =>
+            {
+                To((e.localPosition.y - thumbHeight / 2f) / Mathf.Max(1f, viewHeight - thumbHeight) * max);
+                e.StopPropagation();
+            });
+
+            return row =>
+            {
+                float top = row * OptionHeight;
+                if (top < at) To(top);
+                else if (top + OptionHeight > at + viewHeight) To(top + OptionHeight - viewHeight);
+            };
+        }
+
         void CloseMenu()
         {
             layer?.Clear();
             openMenu = null;
+            menuStep = null;
+            menuTake = null;
         }
 
         // ---------- 게임 나가기 (R738) ----------
@@ -1217,6 +1325,13 @@ namespace ChessFight.Game
                     Refresh();
                     return;
                 }
+                return;
+            }
+            if (menuTake != null)
+            {
+                if (LegacyKeys.Down(KeyCode.UpArrow)) menuStep?.Invoke(-1);
+                else if (LegacyKeys.Down(KeyCode.DownArrow)) menuStep?.Invoke(1);
+                else if (LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter)) menuTake();
                 return;
             }
             if (openMenu == null && LegacyKeys.Down(KeyCode.Delete)) ResetPage();

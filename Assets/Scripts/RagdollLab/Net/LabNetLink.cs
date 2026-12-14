@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -370,6 +371,9 @@ namespace ChessFight.RagdollLab
             route = RouteSummary.None;
             return NetKind;
         }
+        /// <summary>R1100: Steam's own ping to the PC running the match, for the performance line (PerfLine); -1 where there is
+        /// none (the local test, no connected session). Asked once a second, and only while 핑 표시 is on.</summary>
+        protected virtual int ReadPingMs() => -1;
         /// <summary>R1054: Steam's numbers on the connection to <paramref name="id"/> for FastSnapshotGuard (false where there
         /// are none: the local test, a player not connected).</summary>
         protected virtual bool ReadLinkLoad(ulong id, out LinkLoad load)
@@ -1762,6 +1766,10 @@ namespace ChessFight.RagdollLab
                 routeLine = "";
                 routes = RouteSummary.None;
             }
+            // R1100: the performance line (settings → 정보 표시): Steam's ping to the PC running the match and the snapshots
+            // lost - neither on that PC itself.
+            if (matchActive && RealMatch)
+                PerfLine.Report(NetIsHost, !NetIsHost && PerfLine.WantsPing ? ReadPingMs() : -1, NetIsHost ? -1d : delay.LossShare);
             UpdatePeerStats();
             // R306: the latencies in the log every five seconds (-labTrace), for before/after runs without screenshots.
             if (Trace && matchActive && ++traceSeconds % 5 == 0) TraceLatency();

@@ -6910,6 +6910,19 @@ public static class NetworkCoreTests
                 Check(NetHealth.Worse(NetGrade.None, NetGrade.Good) == NetGrade.Good && NetHealth.Worse(NetGrade.Warn, NetGrade.Good) == NetGrade.Warn
                       && NetHealth.Worse(NetGrade.Warn, NetGrade.Bad) == NetGrade.Bad, "the head shows the worst; grey counts for nothing");
                 Check(NetHealth.AtMost(double.NaN, 1, 2) == NetGrade.None && NetHealth.AtLeast(double.NaN, 2, 1) == NetGrade.None, "NaN is not measured"); });
+            Test("Performance line (R1100): what each number shows; ping and packet loss coloured by the metrics box's lines, frames never", () => {
+                Check(PerfReadout.Fps(59.6) == "60" && PerfReadout.Fps(144) == "144" && PerfReadout.Fps(0) == PerfReadout.None
+                      && PerfReadout.Fps(double.NaN) == PerfReadout.None, "frames: whole, a dash before the first count");
+                Check(PerfReadout.Ping(42) == "42" && PerfReadout.Ping(0) == "0" && PerfReadout.Ping(-1) == PerfReadout.None, "ping: Steam's ms, 0 on a LAN, a dash unknown");
+                Check(PerfReadout.PingGrade(80) == NetGrade.Good && PerfReadout.PingGrade(81) == NetGrade.Warn && PerfReadout.PingGrade(150) == NetGrade.Warn
+                      && PerfReadout.PingGrade(151) == NetGrade.Bad && PerfReadout.PingGrade(0) == NetGrade.Good
+                      && PerfReadout.PingGrade(-1) == NetGrade.None, "ping: 80 and 150 ms, a LAN's 0 green, unknown grey");
+                Check(PerfReadout.Loss(0) == "0.0" && PerfReadout.Loss(0.012) == "1.2" && PerfReadout.Loss(0.0496) == "5.0" && PerfReadout.Loss(1) == "100.0"
+                      && PerfReadout.Loss(-1) == PerfReadout.None && PerfReadout.Loss(double.NaN) == PerfReadout.None, "loss: a percentage to a tenth, a dash unknown");
+                Check(PerfReadout.LossGrade(0) == NetGrade.Good && PerfReadout.LossGrade(0.0104) == NetGrade.Good && PerfReadout.LossGrade(0.0106) == NetGrade.Warn
+                      && PerfReadout.LossGrade(0.0504) == NetGrade.Warn && PerfReadout.LossGrade(0.0506) == NetGrade.Bad,
+                      "graded as shown: 1.0 green, 1.1 orange, 5.0 orange, 5.1 red");
+                Check(PerfReadout.LossGrade(-1) == NetGrade.None && PerfReadout.LossGrade(double.NaN) == NetGrade.None, "unknown loss is grey"); });
             Test("Metrics box grades (R521): the lines agree with the snapshot rates, the jitter buffer and twelve players' upload", () => {
                 Check(NetHealth.TargetFromInterval(1000.0 / 60) == 60 && NetHealth.TargetFromInterval(1000.0 / 30) == 30
                       && NetHealth.TargetFromInterval(0) == 30 && NetHealth.TargetFromInterval(PlaybackDelay.DefaultIntervalMs) == 30, "a client reads 30 or 60 from the interval");

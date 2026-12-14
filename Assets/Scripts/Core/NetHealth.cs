@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace ChessFight.Network
 {
@@ -73,6 +74,46 @@ namespace ChessFight.Network
         public static int TargetFromInterval(double intervalMs) => intervalMs > 0 && intervalMs <= 1000.0 / 45 ? 60 : 30;
 
         public static NetGrade Worse(NetGrade a, NetGrade b) => a > b ? a : b;
+    }
+
+    /// <summary>
+    /// R1100 (settings → 정보 표시, user 12-15): the performance line's numbers as the screen shows them (Game's PerfLine
+    /// draws them top right) and the grade a ping or a packet loss is coloured by - NetHealth's lines, as in the metrics
+    /// box. The frame rate has no grade (user 12-15 "색 빼고"): a frame limit, V-Sync or a laptop's power saving keeps it
+    /// low on purpose, and the number reads by itself. "—" where there is no number: the ping and the loss of the PC
+    /// running the match (its own presses make no trip), and everywhere outside an online match.
+    /// </summary>
+    public static class PerfReadout
+    {
+        public const string None = "—";
+
+        public static string Fps(double fps) =>
+            fps > 0 && !double.IsNaN(fps) ? Math.Round(fps).ToString("0", CultureInfo.InvariantCulture) : None;
+
+        /// <summary>Steam's ping, ms (negative: unknown).</summary>
+        public static string Ping(int ms) => ms >= 0 ? ms.ToString(CultureInfo.InvariantCulture) : None;
+
+        /// <summary>Lower is better: green up to 80 ms, orange up to 150, red past it; 0 (a LAN) green.</summary>
+        public static NetGrade PingGrade(int ms) => ms >= 0 ? NetHealth.AtMost(ms, NetHealth.PingGood, NetHealth.PingWarn) : NetGrade.None;
+
+        /// <summary>The share lost (0..1; negative: unknown) as a percentage to a tenth, "1.2".</summary>
+        public static string Loss(double share)
+        {
+            int tenths = LossTenths(share);
+            if (tenths < 0) return None;
+            return (tenths / 10).ToString(CultureInfo.InvariantCulture) + "." + (tenths % 10).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Graded as shown, to a tenth of a percent, so one number never wears two colours: green up to 1.0,
+        /// orange up to 5.0, red past it.</summary>
+        public static NetGrade LossGrade(double share)
+        {
+            int tenths = LossTenths(share);
+            return tenths < 0 ? NetGrade.None : NetHealth.Loss(tenths / 1000d);
+        }
+
+        static int LossTenths(double share) =>
+            double.IsNaN(share) || share < 0 ? -1 : (int)Math.Round(Math.Min(share, 1d) * 1000d, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>

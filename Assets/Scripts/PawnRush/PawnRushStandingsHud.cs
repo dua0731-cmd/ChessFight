@@ -203,10 +203,10 @@ namespace ChessFight.PawnRush
         const float TrackX = 436f, TrackW = 428f, LaneMineY = 30f, LaneTheirsY = 44f, LaneH = 6f, Gap = 4f;
         static readonly Color Ink = new Color(14 / 255f, 12 / 255f, 10 / 255f);
 
-        float unit, stripLeft, listLeft, listTop;
+        float unit, stripLeft, stripTop, listLeft, listTop;
         int myTeam;
 
-        Rect S(float x, float y, float w, float h) => new Rect(stripLeft + x * unit, y * unit, w * unit, h * unit);          // the strip's frame
+        Rect S(float x, float y, float w, float h) => new Rect(stripLeft + x * unit, stripTop + y * unit, w * unit, h * unit);  // the strip's frame
         Rect L(float x, float y, float w, float h) => new Rect(listLeft + x * unit, listTop + y * unit, w * unit, h * unit);  // the list's
 
         Color Side(int team) => team == myTeam ? HudGlass.Ours : HudGlass.Theirs;
@@ -219,13 +219,18 @@ namespace ChessFight.PawnRush
             unit = Mathf.Clamp(Screen.height / 720f, .75f, 2.4f);
             if (688f * unit > Screen.width - 16f) unit = (Screen.width - 16f) / 688f;
             stripLeft = Screen.width * .5f - 640f * unit;       // the canvas's 1280 frame about the middle
-            Bottom = 74f * unit;
+            // R1100: the performance line top right (PerfLine, only for who switched it on): the strip stays where it is
+            // unless the screen is narrow enough (4:3, 5:4) for the line to reach its right end; then it moves down too.
+            stripTop = PerfLine.Shown && PerfLine.Left < stripLeft + 984f * unit ? PerfLine.Drop : 0f;
+            Bottom = stripTop + 74f * unit;
             myTeam = self >= 0 ? racers[self].Runner.Team : MissionStation.LocalTeam == Teams.Black ? Teams.Black : Teams.White;
             var old = GUI.color;
             Strip();
             // the list: on the right edge, and under the strip where the screen is too narrow to hold both side by side
             listLeft = Screen.width - 1280f * unit;
             listTop = listLeft + 1066f * unit < stripLeft + 992f * unit ? Bottom - 4f * unit : 0f;
+            // R1100: and under the performance line (12 → 44 in the 1280 x 720 frame).
+            listTop = Mathf.Max(listTop, PerfLine.Drop);
             List();
             GUI.color = old;
         }

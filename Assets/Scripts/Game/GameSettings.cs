@@ -91,8 +91,12 @@ namespace ChessFight.Game
         // Vertical field of view of the match camera (the ragdoll camera's own default is 60).
         public static float Fov => Float("fov", 60f);
         public static float Brightness => Float("bright", 1f);
+        // R1100: the performance line (PerfLine, drawn by ScreenOverlay), each item on its own switch. 핑 표시 is off by default
+        // now: it was on while only a placeholder scene's status line read it, and the line must stay away from anyone
+        // who did not ask for it. 패킷 손실 표시 is new.
         public static bool ShowFps => Bool("showfps", false);
-        public static bool ShowPing => Bool("showping", true);
+        public static bool ShowPing => Bool("showping", false);
+        public static bool ShowLoss => Bool("showloss", false);
 
         public static float MouseScale => Float("sens", 1f);
         public static bool InvertY => Bool("invert", false);
@@ -377,33 +381,118 @@ namespace ChessFight.Game
             Screen.SetResolution(size.x, size.y, Modes[index]);
         }
 
-        // Every width × height the monitor offers, smallest first, once each.
+        // R1099, the sizes worth offering (user 12-15: the monitor's whole mode list, 640 × 480 to 1280 × 600, was
+        // unreadable). Like games today: the monitor's own size, marked 권장, and the OtherSizes biggest standard sizes
+        // under it in the monitor's own shape (16:9, 16:10, 21:9, 32:9 ...), 1280 wide and up, biggest first - in every
+        // screen mode (user 12-15, after a version with the monitor's size alone in full screen: "권장 아닐 때도 한
+        // 3개 정도 다른 해상도 3개 정도 고를 수 있게 해줘"). 1920 × 1080: 1600 × 900 · 1366 × 768 · 1280 × 720.
+        const int OtherSizes = 3;
+        static readonly Vector2Int[] StandardSizes =
+        {
+            // 16:9
+            new Vector2Int(1280, 720), new Vector2Int(1366, 768), new Vector2Int(1600, 900), new Vector2Int(1920, 1080),
+            new Vector2Int(2560, 1440), new Vector2Int(3200, 1800), new Vector2Int(3840, 2160),
+            // 16:10
+            new Vector2Int(1280, 800), new Vector2Int(1440, 900), new Vector2Int(1680, 1050), new Vector2Int(1920, 1200),
+            new Vector2Int(2560, 1600), new Vector2Int(2880, 1800), new Vector2Int(3840, 2400),
+            // 21:9
+            new Vector2Int(2560, 1080), new Vector2Int(3440, 1440), new Vector2Int(3840, 1600), new Vector2Int(5120, 2160),
+            // 32:9
+            new Vector2Int(3840, 1080), new Vector2Int(5120, 1440),
+            // 4:3 · 5:4 (shown only on such a monitor)
+            new Vector2Int(1280, 960), new Vector2Int(1600, 1200), new Vector2Int(1280, 1024),
+        };
+
+        // The monitor's own size: the biggest mode it offers (Screen.currentResolution is the game's own mode in
+        // exclusive full screen, not the monitor's).
+        public static Vector2Int NativeSize
+        {
+            get
+            {
+                var best = new Vector2Int(Screen.currentResolution.width, Screen.currentResolution.height);
+                foreach (var r in Screen.resolutions)
+                    if ((long)r.width * r.height > (long)best.x * best.y) best = new Vector2Int(r.width, r.height);
+                return best;
+            }
+        }
+
+        static bool SameShape(Vector2Int a, Vector2Int b) =>
+            a.y > 0 && b.y > 0 && Mathf.Abs((float)a.x / a.y - (float)b.x / b.y) < 0.03f;
+
+        public static bool Windowed => ScreenModeIndex == 2;
+
+        // What the 해상도 list offers: the monitor's size and OtherSizes under it, and the size picked last if it is
+        // none of those (one kept from an older build).
         public static List<Vector2Int> Sizes
         {
             get
             {
-                var list = new List<Vector2Int>();
-                foreach (var r in Screen.resolutions)
+                var list = StandardList();
+                if (Has("width"))
                 {
-                    var size = new Vector2Int(r.width, r.height);
-                    if (!list.Contains(size)) list.Add(size);
+                    var saved = SavedSize;
+                    if (!list.Contains(saved)) list.Add(saved);
                 }
-                var now = CurrentSize;
-                if (!list.Contains(now)) list.Add(now);
-                list.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+                list.Sort((a, b) => a.x != b.x ? b.x.CompareTo(a.x) : b.y.CompareTo(a.y));
                 return list;
             }
         }
 
-        public static Vector2Int CurrentSize =>
-            Has("width") ? new Vector2Int(Int("width", Screen.width), Int("height", Screen.height))
-                         : new Vector2Int(Screen.width, Screen.height);
+        static List<Vector2Int> StandardList()
+        {
+            var native = NativeSize;
+            // 전체 화면 (exclusive) takes only a mode the monitor offers; a borderless or framed window any size.
+            var offered = new HashSet<Vector2Int>();
+            if (ScreenModeIndex == 0) foreach (var r in Screen.resolutions) offered.Add(new Vector2Int(r.width, r.height));
+            bool Fits(Vector2Int s) => s.x <= native.x && s.y <= native.y && s != native
+                                       && (offered.Count == 0 || offered.Contains(s));
+            var under = new List<Vector2Int>();
+            foreach (var s in StandardSizes)
+                if (Fits(s) && SameShape(s, native) && !under.Contains(s)) under.Add(s);
+            // A monitor of an odd shape (a laptop's 1536 × 960, say): the 16:9 sizes that fit, so there is a choice.
+            if (under.Count == 0)
+                foreach (var s in StandardSizes)
+                    if (Fits(s) && SameShape(s, new Vector2Int(16, 9)) && !under.Contains(s)) under.Add(s);
+            under.Sort((a, b) => a.x != b.x ? b.x.CompareTo(a.x) : b.y.CompareTo(a.y));
+            if (under.Count > OtherSizes) under.RemoveRange(OtherSizes, under.Count - OtherSizes);
+            under.Insert(0, native);
+            return under;
+        }
+
+        // A window never picked: the biggest standard size under the monitor's (1600 × 900 on 1920 × 1080), so the
+        // window and its title bar fit on the screen. Full screen never picked: the monitor's size.
+        static Vector2Int DefaultSize
+        {
+            get
+            {
+                if (!Windowed) return NativeSize;
+                var list = StandardList();
+                return list.Count > 1 ? list[1] : list[0];
+            }
+        }
+
+        static Vector2Int SavedSize => new Vector2Int(Int("width", Screen.width), Int("height", Screen.height));
+
+        // "1920 × 1080", the monitor's own size "1920 × 1080 (권장)".
+        public static string SizeName(Vector2Int size) =>
+            size == NativeSize ? Loc.F("{0} × {1} (권장)", size.x, size.y) : size.x + " × " + size.y;
+
+        public static Vector2Int CurrentSize => Has("width") ? SavedSize : DefaultSize;
 
         public static void SetSize(Vector2Int size)
         {
             cache["width"] = size.x;
             PlayerPrefs.SetFloat(Prefix + "width", size.x);
             SetInt("height", size.y);
+            Screen.SetResolution(size.x, size.y, Modes[ScreenModeIndex]);
+        }
+
+        // The 해상도 line's 기본값 복원: the monitor's size, or the default window.
+        public static void ResetSize()
+        {
+            Forget("width");
+            Forget("height");
+            var size = CurrentSize;
             Screen.SetResolution(size.x, size.y, Modes[ScreenModeIndex]);
         }
 
@@ -589,9 +678,8 @@ namespace ChessFight.Game
         // on, no frame limit.
         public static void ResetDisplay()
         {
-            var native = Screen.currentResolution;
             SetInt("mode", 1);
-            SetSize(new Vector2Int(native.width, native.height));
+            ResetSize();
             SetVSync(true);
             SetFrameLimit(0);
         }

@@ -449,15 +449,36 @@
 .s2-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .s2-catch { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .s2-menu { position: absolute; padding: 4px; border-width: 1px; border-color: rgba(217, 174, 98, 0.45); background-color: rgb(30, 18, 10); }
-.s2-opt { margin: 0; padding: 8px 10px; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0);
-          -unity-text-align: middle-left; font-size: 13px; -unity-font-style: bold; color: rgb(232, 216, 190); }
-.s2-opt:hover { background-color: rgba(255, 220, 170, 0.1); color: rgb(255, 243, 218); }
+/* 12-15: a list shows 8 rows at most (SettingsWindow.MenuRows); a longer one scrolls by wheel or its bar.
+   .s2-opt height must stay SettingsWindow.OptionHeight. */
+.s2-menu-clip { overflow: hidden; }
+.s2-menu-list { position: absolute; left: 0; right: 0; top: 0; }
+.s2-menu-long .s2-menu-list { right: 12px; }
+.s2-menu-bar { position: absolute; right: 0; top: 0; bottom: 0; width: 8px; background-color: rgba(0, 0, 0, 0.35); }
+.s2-menu-thumb { position: absolute; left: 0; right: 0; top: 0; height: 40px; background-color: rgba(217, 174, 98, 0.5); }
+.s2-menu-thumb:hover { background-color: rgba(255, 201, 61, 0.8); }
+.s2-opt { margin: 0; padding: 0 12px; height: 34px; flex-shrink: 0; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0);
+          -unity-text-align: middle-left; font-size: 14px; -unity-font-style: bold; color: rgb(232, 216, 190); }
+/* R1099: the lit row (mouse, wheel or arrow keys) instead of :hover, so a wheel step never leaves two rows lit. */
+.s2-opt-hot { background-color: rgba(255, 220, 170, 0.16); color: rgb(255, 243, 218);
+              border-left-width: 3px; border-color: rgb(255, 201, 61); }
 .s2-opt-on { background-color: rgb(255, 201, 61); color: rgb(28, 18, 0); }
-.s2-opt-on:hover { background-color: rgb(255, 214, 100); color: rgb(28, 18, 0); }
+.s2-opt-on.s2-opt-hot { background-color: rgb(255, 214, 100); color: rgb(28, 18, 0); border-color: rgb(255, 243, 218); }
 
-/* The frame counter (ScreenOverlay). */
-.overlay-fps { position: absolute; right: 14px; top: 10px; padding: 3px 8px; font-size: 12px; -unity-font-style: bold;
-               color: rgb(75, 224, 143); background-color: rgba(0, 0, 0, 0.5); }
+/* R1100: the performance line (ScreenOverlay, PerfLine; it was the frame counter alone, green over black) - FPS · 핑 ·
+   패킷 손실 on one line top right, each on its own switch (settings → 정보 표시). Its top and height are PerfLine.Top and
+   PerfLine.Height: the match HUDs at the top right move down to its bottom. Value colours are set in code. */
+.perf-line { position: absolute; right: 16px; top: 8px; height: 24px; padding: 0 10px; flex-direction: row; align-items: center;
+             background-color: rgba(14, 12, 10, 0.88); border-width: 1px; border-color: rgba(217, 174, 98, 0.45); }
+.perf-item { flex-direction: row; align-items: center; }
+.perf-key { font-size: 10px; color: rgba(243, 235, 221, 0.62); margin-right: 4px; white-space: nowrap; }
+.perf-val { font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); white-space: nowrap; }
+.perf-unit { font-size: 9px; color: rgba(243, 235, 221, 0.55); margin-left: 2px; margin-top: 2px; }
+.perf-sep { width: 1px; height: 12px; margin: 0 8px; background-color: rgba(217, 174, 98, 0.4); }
+/* R1100: the lobby's FPS after my name (the same switch); the line above stays off while the lobby is up. */
+.a-perf-rule { display: none; width: 1px; height: 22px; margin: 0 14px 0 18px; flex-shrink: 0; background-color: rgba(217, 174, 98, 0.45); }
+.a-perf { display: none; height: 24px; padding: 0 10px; flex-direction: row; align-items: center; flex-shrink: 0;
+          background-color: rgba(14, 12, 10, 0.86); border-width: 1px; border-color: rgba(217, 174, 98, 0.45); }
 
 /* Chat text size (settings → 채팅). */
 .chat-size-0 .chat-name, .chat-size-0 .chat-text, .chat-size-0 .chat-notice { font-size: 12px; }

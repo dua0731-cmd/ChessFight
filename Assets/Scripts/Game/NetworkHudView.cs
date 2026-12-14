@@ -101,6 +101,10 @@ namespace ChessFight.Game
         Func<bool> chatBlocker;
 
         Label status, details, profile, version, toast, offlineText;
+        // R1100: the FPS after my name (ShowPerf), refreshed every half second.
+        VisualElement perfRule, perfChip;
+        Label perfKey, perfFps;
+        float perfAt;
         Button partyOpen, friendsOpen, profileOpen, retry, play, cancel, start, codeOpen, leaveParty, copyParty;
         Button botsLess, botsMore, fillRoom, clearRoomBots, joinParty, joinMatch;
         // R1009: the matching card itself, under its row - the leader's way back to the mode screen while matching.
@@ -184,6 +188,9 @@ namespace ChessFight.Game
 
             status = root.Q<Label>("status"); details = root.Q<Label>("details");
             profile = root.Q<Label>("profile"); version = root.Q<Label>("version");
+            perfRule = root.Q<VisualElement>("perf-rule"); perfChip = root.Q<VisualElement>("perf-chip");
+            perfKey = root.Q<Label>("perf-key"); perfFps = root.Q<Label>("perf-fps");
+            ShowPerf();
             toast = root.Q<Label>("toast"); offline = root.Q<VisualElement>("offline");
             offlineText = root.Q<Label>("offline-text");
             partyCount = root.Q<Label>("party-count"); partyCode = root.Q<Label>("party-code");
@@ -460,6 +467,7 @@ namespace ChessFight.Game
             if (root == null) return;
             if (!diagnosed && Time.unscaledTime >= diagnoseAt) { diagnosed = true; LogDiagnostics(); }
             if (toastUntil > 0 && Time.unscaledTime >= toastUntil) { toastUntil = 0; Show(toast, false); }
+            if (Time.unscaledTime >= perfAt) { perfAt = Time.unscaledTime + .5f; ShowPerf(); }   // R1100
             // R1009: the mode screen's matching row has the card's spinner too.
             bool msSpins = msSpinner != null && ModeSelectOpen && Visible(msBusy);
             if ((spinner != null && Visible(busy)) || msSpins)
@@ -1402,6 +1410,21 @@ namespace ChessFight.Game
         static void Enable(VisualElement element, bool value) { if (element != null) element.SetEnabled(value); }
         static void Show(VisualElement element, bool value)
         { if (element != null) element.style.display = value ? DisplayStyle.Flex : DisplayStyle.None; }
+
+        // R1100: while the lobby is up its top bar shows the FPS (ShowPerf) and the performance line stays off.
+        void OnEnable() => PerfLine.LobbyBar = true;
+        void OnDisable() => PerfLine.LobbyBar = false;
+
+        // R1100: my FPS after my name, while settings → 정보 표시 → FPS 표시 is on (ScreenOverlay counts the frames).
+        void ShowPerf()
+        {
+            bool on = GameSettings.ShowFps;
+            Show(perfRule, on);
+            Show(perfChip, on);
+            if (!on) return;
+            if (perfKey != null) perfKey.text = "FPS";
+            if (perfFps != null) perfFps.text = PerfReadout.Fps(PerfLine.Fps);
+        }
 
         void OnDestroy()
         {

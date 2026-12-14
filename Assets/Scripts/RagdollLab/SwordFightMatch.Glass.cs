@@ -549,7 +549,8 @@ namespace ChessFight.RagdollLab
             if (feedRows.Count == 0) return;
             int rh = Px(30, s), ends = Mathf.CeilToInt(10f * s) + 4;
             float line = Mathf.Max(1f, s);
-            float y = Mathf.Round(16f * s), right = w - 16f * s;
+            // R1100: under the performance line top right while it is up (PerfLine, only for who switched it on): 16 → 48.
+            float y = Mathf.Round(16f * s + PerfLine.Drop), right = w - 16f * s;
             float nameSize = 13f * s, icon = 16f * s, mark = 22f * s, gap = 5f * s;
             for (int i = 0; i < feedRows.Count; i++)
             {

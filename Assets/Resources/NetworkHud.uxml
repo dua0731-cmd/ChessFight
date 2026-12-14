@@ -48,6 +48,13 @@
                 <ui:VisualElement name="profile-crown" class="a-crown" picking-mode="Ignore" />
                 <ui:Label name="profile" text="—" class="a-btn-text" picking-mode="Ignore" />
             </ui:Button>
+            <!-- R1100: my FPS after my name (settings → 정보 표시 → FPS 표시; NetworkHudView.ShowPerf). The performance line
+                 top right (ScreenOverlay) stays off while the lobby is up, so it no longer covers the name. -->
+            <ui:VisualElement name="perf-rule" class="a-perf-rule" picking-mode="Ignore" />
+            <ui:VisualElement name="perf-chip" class="a-perf" picking-mode="Ignore">
+                <ui:Label name="perf-key" class="perf-key" picking-mode="Ignore" />
+                <ui:Label name="perf-fps" text="—" class="perf-val" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- R1009 (the 12-05 lobby proposal, Lobby_ModeSelect_UI_Proposal.pdf): the mode screen "게임 시작" opens. The

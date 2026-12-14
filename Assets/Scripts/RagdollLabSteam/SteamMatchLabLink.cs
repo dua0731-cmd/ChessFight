@@ -45,6 +45,9 @@ namespace ChessFight.RagdollLab.Net
         }
         // R1054: the host's safety under 60 snapshots a second (FastSnapshotGuard) reads Steam's numbers per player.
         protected override bool ReadLinkLoad(ulong id, out LinkLoad load) => SteamRoute.Load(id, out load);
+        // R1100: the performance line's ping - Steam's own on the session with the PC running the match.
+        protected override int ReadPingMs() =>
+            session != null && session.Match != 0 && SteamRoute.Read(session.Host, out _, out int ms) ? ms : -1;
         protected override double NetServerSeconds() => SteamUtils.GetServerRealTime();
 
         protected override void Awake()

@@ -413,6 +413,11 @@ namespace ChessFight.RagdollLab.Net
             // R306 [0]: straight or through Steam's relays (a development build's metrics box).
             routes = Debug.isDebugBuild ? SteamRoute.Summary(session) : RouteSummary.None;
             routeLine = Debug.isDebugBuild ? SteamRoute.Line(session, routes) : "";
+            // R1100: the performance line (settings → 정보 표시): Steam's ping to the PC running the match and the snapshots
+            // lost - neither on that PC itself.
+            int ping = -1;
+            if (!authority && PerfLine.WantsPing && session.Match != 0 && SteamRoute.Read(session.Host, out _, out int ms)) ping = ms;
+            PerfLine.Report(authority, ping, authority ? -1d : delay.LossShare);
         }
 
         // R736: this player's match record. Armed once the match has started with this player seated (a spectator has
