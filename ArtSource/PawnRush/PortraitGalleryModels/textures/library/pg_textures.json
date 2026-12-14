@@ -73,13 +73,13 @@
   "source": "PG_T1 swatch 8"
  },
  "PG_Floor": {
-  "tile": 1.7,
+  "tile": 2.0,
   "metallic": 0.0,
-  "smoothness": 0.8002208471298218,
+  "smoothness": 0.8001150488853455,
   "size": 1024,
-  "mean": "#BEAE97",
+  "mean": "#DED3C2",
   "target": "#D8CDB8",
-  "source": "BH-style drawn checker from PG_T1 swatch 9's colours and veins"
+  "source": "drawn: PG_A02e's square checker, noise veins"
  },
  "PG_Carpet": {
   "tile": 1.0,
@@ -125,5 +125,32 @@
   "mean": "#664E47",
   "target": "#644B45",
   "source": "drawn (pg_crate_textures.py), PG_A04 crate colours"
+ },
+ "PG_FloorBorder": {
+  "tile": 2.0,
+  "metallic": 0.0,
+  "smoothness": 0.8001296520233154,
+  "size": 1024,
+  "mean": "#F0E5CF",
+  "target": "#E8DDC6",
+  "source": "drawn: PG_A02e's square checker, noise veins"
+ },
+ "PG_Steel": {
+  "tile": 0.8,
+  "metallic": 0.8,
+  "smoothness": 0.549948513507843,
+  "size": 1024,
+  "mean": "#6F6A65",
+  "target": "#8C8984",
+  "source": "PG_T1 swatch 6"
+ },
+ "PG_Sandstone": {
+  "tile": 1.2,
+  "metallic": 0.0,
+  "smoothness": 0.30000004172325134,
+  "size": 1024,
+  "mean": "#E2CEAC",
+  "target": "#E4D2B0",
+  "source": "PG_T1 swatch 2"
  }
 }

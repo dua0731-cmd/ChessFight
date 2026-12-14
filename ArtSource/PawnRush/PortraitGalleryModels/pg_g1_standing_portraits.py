@@ -31,6 +31,8 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pg_kit as k                 # noqa: E402
+import pg_top_lighten  # noqa: E402  (12-13: pg-top's lightening, pg_top_lighten.LIGHT, applied at k.export)
+pg_top_lighten.install(k)
 import pg_canvas                   # noqa: E402
 import pg_g1_carried_frame as cf   # noqa: E402
 

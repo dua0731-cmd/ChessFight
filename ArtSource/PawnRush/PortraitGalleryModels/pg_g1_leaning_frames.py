@@ -18,6 +18,8 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pg_kit as k                       # noqa: E402
+import pg_top_lighten  # noqa: E402  (12-13: pg-top's lightening, pg_top_lighten.LIGHT, applied at k.export)
+pg_top_lighten.install(k)
 import pg_g1_standing_portraits as sp    # noqa: E402
 
 WALL_X = 10.0                            # the hall's side walls' faces (PortraitGalleryBuilder.HallX)

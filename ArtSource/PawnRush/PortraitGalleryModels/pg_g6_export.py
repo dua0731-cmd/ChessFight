@@ -26,6 +26,8 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pg_kit as k  # noqa: E402
+import pg_top_lighten  # noqa: E402  (12-13: pg-top's lightening, pg_top_lighten.LIGHT, applied at k.export)
+pg_top_lighten.install(k)
 
 _src = open(os.path.join(HERE, "pg_g6_louvers.py"), encoding="utf-8").read().replace("\nmain()\n", "\n")
 G = {"__file__": os.path.join(HERE, "pg_g6_louvers.py"), "__name__": "pg_g6_louvers"}

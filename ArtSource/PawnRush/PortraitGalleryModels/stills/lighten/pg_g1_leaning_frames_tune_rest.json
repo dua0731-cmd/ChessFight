@@ -1,0 +1,14 @@
+{
+ "model": "pg_g1_leaning_frames",
+ "before": 45904,
+ "best": null,
+ "tries": [
+  [
+   0.9,
+   37564,
+   0.006996336640398014,
+   0.0,
+   false
+  ]
+ ]
+}

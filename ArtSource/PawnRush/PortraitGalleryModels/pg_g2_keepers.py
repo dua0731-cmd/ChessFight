@@ -161,6 +161,7 @@ def main(args):
     print("[pg_g2_keepers] objects", len(meshes), "tris", k.tris(meshes))
     bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
     if "export" in args:
+        __import__("pg_lighten").lighten(COL, 3.0)   # lightening (pg-shell 12-13): see pg_lighten.py
         k.export(COL, "pg_keepers", "g2")
     if "stills" in args:
         stills(col)

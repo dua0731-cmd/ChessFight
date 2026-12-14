@@ -285,7 +285,25 @@ def _link(name, bm, mat, coll, axis=(0, 0, 1)):
     return ob
 
 
+# Lightening (pg-air 12-13; the user "모양이 바뀌지 않는 선에서 경량화"): every G-made part of G3 / G4 / G5 / G8 rounds
+# its edges in at most BOX_SEGS_MAX steps, its round bars in sides by their size, its bolt heads in fewer facets - the
+# shape at the bevel's few centimetres did not change in the before / after stills (stills/lite/). PG_LIGHT=0 in the
+# environment builds them as before (for those stills).
+LIGHT = os.environ.get("PG_LIGHT", "1") != "0"
+BOX_SEGS_MAX = 2 if LIGHT else 99
+
+
+def cyl_sides(r, segs):
+    """A round bar's sides: as asked, but no more than its size needs (8 for a bolt, ~12 at 10 cm, 24 at 20 cm)."""
+    return segs if not LIGHT else max(8, min(segs, int(round(r * 120))))
+
+
+def dome_facets(r):
+    return (16, 8) if not LIGHT else (max(8, min(16, int(round(r * 220)))), 5)
+
+
 def box(name, size, at, bevel=0.015, segs=2, mat=None, coll=None, rot=(0, 0, 0)):
+    segs = min(segs, BOX_SEGS_MAX)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
@@ -301,6 +319,7 @@ def box(name, size, at, bevel=0.015, segs=2, mat=None, coll=None, rot=(0, 0, 0))
 
 
 def cyl(name, axis, r, length, at, segs=20, bevel=0.0, mat=None, coll=None):
+    segs = cyl_sides(r, segs)
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r, depth=length)
     if bevel > 0:
@@ -315,7 +334,8 @@ def cyl(name, axis, r, length, at, segs=20, bevel=0.0, mat=None, coll=None):
 def dome(name, at, normal, r, mat, coll, height=0.55):
     """A domed bolt head (a squashed half sphere) on a face, its flat side on the face."""
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=r)
+    u, v_ = dome_facets(r)
+    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v_ * 2, radius=r)
     for v in list(bm.verts):
         if v.co.z < -1e-6:
             v.co.z = 0.0
@@ -339,7 +359,7 @@ def strut(name, a, b, w, t, normal, mat, coll, bevel=0.012):
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
         v.co = Vector((v.co.x * L, v.co.y * w, v.co.z * t))
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=3, profile=0.5, affect='EDGES')
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=min(3, BOX_SEGS_MAX), profile=0.5, affect='EDGES')
     M = Matrix((x, y, n)).transposed().to_4x4()
     M.translation = (a + b) / 2
     bmesh.ops.transform(bm, matrix=M, verts=bm.verts)
@@ -361,7 +381,7 @@ def outline_plate(name, pts, thick, origin, u, v, mat, coll, bevel=0.02):
     bmesh.ops.translate(bm, vec=n * thick, verts=moved)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     sharp = [e for e in bm.edges if e.calc_face_angle(0) > math.radians(40)]
-    bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=3, profile=0.5, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=min(3, BOX_SEGS_MAX), profile=0.5, affect='EDGES', clamp_overlap=True)
     return _link(name, bm, mat, coll, v)
 
 
@@ -639,6 +659,10 @@ def check_fixed(ob):
 
 BUCKET_R0, BUCKET_R1, BUCKET_H = 0.135, 0.158, 0.34      # the grey box's bucket is a 0.32 x 0.36 x 0.32 box
 PAINT_RGB = {"blue": (0.02, 0.16, 0.80), "yellow": (1.0, 0.50, 0.006)}
+# the paint running over the rim: its grid (across x down) and its smoothing (pg-air 12-13, lightening: 56 x 36 with a
+# subdivision was 1.6만 triangles a bucket, 4.3만 drawn for the pair with the pail; compared from the front at
+# 1.6 m wide on the pair: 40 x 26 unsmoothed keeps every finger and bead, 36 x 24 thins the blue's left finger)
+TONGUE_COLS, TONGUE_ROWS, TONGUE_SUBSURF = 40, 26, 0
 
 
 def mat_paint():
@@ -746,7 +770,7 @@ def make_bucket(coll, colour):
     fingers = ((-.5, .05, .028), (.12, .19, .034), (.62, .085, .026)) if colour == "blue" else \
               ((-.55, .065, .028), (-.02, .16, .032), (.6, .04, .024))
     base_len = .05
-    cols, rows = 56, 36
+    cols, rows = TONGUE_COLS, TONGUE_ROWS
     over = [(rad(H - .02) - t - .002, H - .016), (r1 - t + .002, H + .004), (r1 + .004, H + .014), (r1 + .014, H + .008),
             (r1 + .014, H - .004)]
     def length_at(u):                                   # u in -1..1 across the tongue
@@ -786,12 +810,16 @@ def make_bucket(coll, colour):
             bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     tongue = _link("paint overflow", bm, paint, coll)
-    sm = tongue.modifiers.new("smooth", 'SUBSURF')
-    sm.levels = 1
-    bpy.ops.object.select_all(action='DESELECT')
-    bpy.context.view_layer.objects.active = tongue
-    tongue.select_set(True)
-    bpy.ops.object.modifier_apply(modifier=sm.name)
+    if TONGUE_SUBSURF > 0:
+        sm = tongue.modifiers.new("smooth", 'SUBSURF')
+        sm.levels = TONGUE_SUBSURF
+        bpy.ops.object.select_all(action='DESELECT')
+        bpy.context.view_layer.objects.active = tongue
+        tongue.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=sm.name)
+    else:
+        for f in tongue.data.polygons:
+            f.use_smooth = True
     paint_colour(tongue, PAINT_RGB[colour])
     P.append(tongue)
     # the rolled rim: a fat round lip
@@ -1146,7 +1174,7 @@ def make_palette(coll):
     for k in range(N):
         bm.faces.new((bot[k], bot[(k + 1) % N], topv[(k + 1) % N], topv[k]))
     bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2 and abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6],
-                    offset=.016, segments=5, profile=.5, affect='EDGES')
+                    offset=.016, segments=min(5, BOX_SEGS_MAX), profile=.5, affect='EDGES')
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     board = _link("palette board", bm, wood, coll, (1, .3, 0))
     hole = cyl("thumb hole", 'Z', .036, .2, (.11, -.10, 0), 32, 0.0, wood, coll)
@@ -1186,7 +1214,7 @@ def make_stool(coll):
         bm = bmesh.new()
         bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=.031, radius2=.037, depth=d.length)
         bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6 and e.verts[0].co.z < 0],
-                        offset=.014, segments=3, profile=.5, affect='EDGES')
+                        offset=.014, segments=min(3, BOX_SEGS_MAX), profile=.5, affect='EDGES')
         q = Vector((0, 0, 1)).rotation_difference(d.normalized())
         bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=q.to_matrix())
         bmesh.ops.translate(bm, vec=(top + foot) / 2, verts=bm.verts)

@@ -52,7 +52,7 @@ KEPT = {
     "PG_WallCloth": ((os.path.join(HERE, "wall_src", "pg_wall_cloth_basecolor.png"),
                       os.path.join(HERE, "wall_src", "pg_wall_cloth_normal.png")), 512, .15, 0.0, False),
 }
-COLOURED = ("PG_Brass", "PG_Cloth", "PG_Paint", "PG_Shavings", "PG_Sandstone")
+COLOURED = ("PG_Brass", "PG_Cloth", "PG_Paint", "PG_Shavings")   # PG_Sandstone: the stone tile since 12-13 (pg_textures)
 
 
 def mat_meta(rel):

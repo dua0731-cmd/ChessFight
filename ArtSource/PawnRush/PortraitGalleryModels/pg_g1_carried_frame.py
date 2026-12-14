@@ -21,6 +21,8 @@ from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pg_kit as k   # noqa: E402
+import pg_top_lighten  # noqa: E402  (12-13: pg-top's lightening, pg_top_lighten.LIGHT, applied at k.export)
+pg_top_lighten.install(k)
 
 # the user's second frame (12-12, "이걸 써"; the first, test_src/pg_user_tripo_1211.glb, is no longer used)
 SRC = os.path.join(HERE, "test_src", "pg_user_frame_1212.glb")

@@ -309,7 +309,9 @@ def main(args):
     if "stills" in args:
         stills(col)
     if "export" in args:
+        __import__("pg_lighten").lighten(COL, 3.0)   # lightening (pg-shell 12-13): see pg_lighten.py
         k.export(COL, "pg_door_rotor", "g2")         # built about the door's centre already: the rotor's own frame
+        __import__("pg_lighten").lighten(FLOOR_COL, 3.0)   # lightening (pg-shell 12-13): see pg_lighten.py
         k.export(FLOOR_COL, "pg_door_floor", "g2")   # likewise, the door root's frame
 
 

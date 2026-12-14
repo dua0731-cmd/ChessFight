@@ -2,8 +2,18 @@
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$Play,
-    [switch]$Dump
+    [switch]$Dump,
+    [switch]$Shots,
+    [switch]$Lit,
+    [switch]$Perf,
+    [switch]$NoLod,
+    [string]$Pick = ''
 )
+# R1083: with -Shots it runs PortraitGalleryPlayShots.RunBatch instead: pictures in Play, so the dressing (the Blender
+# models) is in them - the Edit-mode pictures show the grey box only. -Pick chooses them by zone or name start, comma
+# separated (g3,g8,pg_09; none: all). Results <copy>/Logs/PortraitGalleryShots (*.png, shots.txt). One session at a time.
+#   ./Tools/Run-PortraitGallery.ps1 -Shots -Pick g4,g5
+#   ./Tools/Run-PortraitGallery.ps1 -Shots -Lit -Pick g8     (G9: with the gallery's own light and grade)
 # R1083: with -Dump it runs PortraitGalleryBlockoutDump.RunBatch instead and copies the copy's
 # ArtSource/PawnRush/PortraitGalleryModels/pg_blockout.json back here (for pg_blockout.py, the modelling bench).
 # R1068: the royal portrait gallery's (왕실 초상화 회랑) grey-box checks on a copy of this project, so the Editor can keep
@@ -56,6 +66,26 @@ if ($Dump) {
         Write-Host "No dump from this run; the end of Unity's log:"
         if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
     }
+    exit $unity.ExitCode
+}
+if ($Shots) {
+    $method = 'ChessFight.PawnRush.Editor.PortraitGalleryPlayShots.RunBatch'
+    $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
+    if ($Pick) { $arguments += @('-pgShots', "`"$Pick`"") }
+    if ($Lit) { $arguments += '-pgLit' }   # G9: the gallery's own light (PortraitGalleryLighting), no camera lamp
+    if ($NoLod) { $arguments += '-pgNoLod' } # every model drawn whole (no far LOD halves), to compare
+    if ($Perf) { $arguments += '-pgPerf' } # G9: frame times of a few views after the pictures (PortraitGalleryPerf)
+    Write-Host "Running $method in Unity (batch mode, Play)..."
+    $started = Get-Date
+    $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
+    $report = Join-Path $logs 'PortraitGalleryShots/shots.txt'
+    if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {
+        Get-Content -LiteralPath $report -Encoding UTF8
+    } else {
+        Write-Host "No report from this run at $report; the end of Unity's log:"
+        if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
+    }
+    Write-Host "Unity exit code $($unity.ExitCode); pictures in $(Join-Path $logs 'PortraitGalleryShots')"
     exit $unity.ExitCode
 }
 $method = if ($Play) { 'ChessFight.PawnRush.Editor.PortraitGalleryPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.PortraitGalleryValidation.RunBatch' }

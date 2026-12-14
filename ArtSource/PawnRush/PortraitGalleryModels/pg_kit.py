@@ -57,12 +57,14 @@ SLOTS = {
     "PG | wood": ("PG_Wood", _lin("#C27A36"), 0.0, .6),         # honey wood: crates, scaffold, boards, louvers, ladders
     "PG | gold": ("PG_Gold", _lin("#F2BA3C"), 1.0, .34),        # polished gilt: frames, mouldings
     "PG | iron": ("PG_Iron", _lin("#3A3633"), .8, .55),
+    "PG | steel": ("PG_Steel", _lin("#8C8984"), .8, .45),       # light grey steel (pg-air 12-13: the beams' straps)
     # the workshop crates' own (pg_crate_textures.py, PG_A04's colours; the user 12-11: "재질이랑 텍스쳐 맞춰")
     "PG | crate_wood": ("PG_CrateWood", _lin("#D97E2A"), 0.0, .5),
     "PG | crate_iron": ("PG_CrateIron", _lin("#644B45"), .6, .5),         # black iron: beams, rails, brackets, rack frames
     "PG | mesh": ("PG_Mesh", _lin("#4A4744"), .8, .5),          # iron mesh (alpha cut in Unity)
     "PG | plaster": ("PG_Plaster", _lin("#EADFCB"), 0.0, .9),   # the walls' insides
-    "PG | floor": ("PG_Floor", _lin("#D8CDB8"), 0.0, .2),       # polished stone floor
+    "PG | floor": ("PG_Floor", _lin("#D8CDB8"), 0.0, .2),       # polished stone floor: A02e's cream and grey 1 m checker
+    "PG | floor_border": ("PG_FloorBorder", _lin("#E8DDC6"), 0.0, .2),   # G8 floor (12-12): its light band by the walls
     "PG | glass": ("PG_Glass", (.85, .9, 1.0, 1), 0.0, .03),    # skylight glass (never glowing)
     "PG | canvas": ("PG_Canvas", _lin("#5A4A60"), 0.0, .7),     # the portrait atlas (UVs kept)
     "PG | brass": ("PG_Brass", _lin("#B8862E"), 1.0, .3),       # bells, handles, lamp hoods
@@ -70,7 +72,7 @@ SLOTS = {
     "PG | ebony": ("PG_Ebony", _lin("#1E1A18"), 0.0, .35),      # the black pieces' bodies
     "PG | cloth": ("PG_Cloth", _lin("#A88658"), 0.0, .85),      # aprons, smocks, coats
     "PG | paint": ("PG_Paint", _lin("#B23A3A"), 0.0, .3),       # paint pots and palettes
-    "PG | sandstone": ("PG_Sandstone", _lin("#EDC992"), 0.0, .75),  # G8 (12-12, pg-top): A01b's warm smooth pilaster stone, plain
+    "PG | sandstone": ("PG_Sandstone", _lin("#E4D2B0"), 0.0, .7),   # G8 (12-12, pg-top) A01b's pilaster stone; 12-13 the user: the cream stone's tile (PG_Stone's)
     "PG | shavings": ("PG_Shavings", _lin("#E8C083"), 0.0, .75),  # G1 (12-12): the workshop's plane shavings, pale planed wood
     "PG | carpet": ("PG_Carpet", _lin("#8A1E26"), 0.0, .9),     # the foyer's carpet
     # G0 (12-11): the people are the user's Tripo figurines (pg_people_split.py), one atlas, their UVs kept

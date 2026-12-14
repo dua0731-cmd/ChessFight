@@ -10,8 +10,10 @@ Source: the Codex swatch sheet PG_T1 (Docs/PawnRush/ConceptArt/PortraitGalleryAs
 3 x 4 on white, row-major: crimson fabric, cream ashlar, walnut, honey planks / gilt scrolls, riveted iron, wire mesh,
 plaster / diamond floor, red runner, ivory, ebony), each cropped and made to tile the banquet hall's way (bh_textures:
 Moisan periodic split + edge blend, broad drift flattened, pulled toward the plan's colour). Two are drawn instead:
-  - PG_Floor: a diamond (45 degree) checker cannot survive the tiling blend, so it is rebuilt exactly periodic from the
-    swatch's own light and dark stone colours and its veins;
+  - PG_Floor: a checker cannot survive the tiling blend, so it is rebuilt exactly periodic from the swatch's own light
+    and dark stone colours and its veins - square to the walls, 1 m squares (G8 floor, 12-12: PG_A02e's polished
+    cream and grey checker; it was 45 degree diamonds, used by no model yet);
+  - PG_FloorBorder: the same light stone alone in 1 m slabs, for the band between the gilt line and the walls (A02e);
   - PG_Mesh: a square wire grid, the swatch's wire colour, alpha = wire.
 Slots with no swatch (glass, brass, cloth, paint) stay colour-only materials (pg_kit.SLOTS colours).
 """
@@ -35,13 +37,18 @@ PULL = .6
 LIBRARY = {
     "PG_Fabric": (0, "#8E1622", .6, 0.0, .8, .14, .04, .04),      # crimson woven cloth
     "PG_Stone": (1, "#E4D2B0", 1.2, 0.0, 1.0, .30, .06, .03),     # cream dressed stone, its joints taken out (blocks are modelled)
+    # the user 12-13 (via pg-air): "2번 째 사진 3번 째 사진 텍스쳐를 1번째 사진 텍스쳐로 변경해" - the foyer arch and the G8
+    # pilasters ("PG | sandstone", was a plain #E6BE85) take the cream stone's own tile; the slot's name stays (no re-export)
+    "PG_Sandstone": (1, "#E4D2B0", 1.2, 0.0, 1.0, .30, .06, .03),
     "PG_Walnut": (2, "#6A3C1E", 1.6, 0.0, .7, .55, .08, .05),     # dark walnut, flowing figure
     "PG_Wood": (3, "#C27A36", 1.0, 0.0, 1.0, .35, .06, .03),      # honey planks, a board about 0.2 m
     "PG_Gold": (4, "#F2BA3C", .8, 1.0, .05, .84, .03, .05),       # polished gilt: the swatch's leaf, its scrolls flattened away
     "PG_Iron": (5, "#3A3633", .8, .8, .6, .35, .08, .16),         # dark iron plate (the rivets cut off: the models' own)
+    "PG_Steel": (5, "#8C8984", .8, .8, .6, .55, .08, .16),        # light grey steel: the iron swatch brightened (pg-air 12-13: A02c beam straps)
     "PG_Mesh": (6, "#4A4744", .4, .8, .5, .45, .04, .0),          # wire mesh, 5 cm squares (drawn; alpha = wire)
     "PG_Plaster": (7, "#EADFCB", 2.0, 0.0, .8, .12, .05, .05),    # pale plaster
-    "PG_Floor": (8, "#D8CDB8", 1.7, 0.0, .2, .80, .04, .02),      # polished cream and grey stone, 45 degree squares (drawn)
+    "PG_Floor": (8, "#D8CDB8", 2.0, 0.0, .2, .80, .04, .02),      # polished cream and grey stone, 1 m squares (drawn)
+    "PG_FloorBorder": (8, "#E8DDC6", 2.0, 0.0, .2, .80, .04, .02),  # the border band: the light stone, 1 m slabs (drawn)
     "PG_Carpet": (9, "#8A1E26", 1.0, 0.0, .9, .10, .04, .22),     # the runner's red field (its gold borders cut off)
     "PG_Ivory": (10, "#EFE3C8", 1.0, 0.0, .3, .60, .04, .05),     # white pieces' glaze
     "PG_Ebony": (11, "#1E1A18", 1.0, 0.0, .4, .68, .05, .05),     # black pieces' glaze
@@ -65,27 +72,46 @@ def _no_joints(c):
     return (c * (1 - m) + fill * m).astype(np.float32)
 
 
-def _floor(img, box, size, target):
-    """Exactly periodic 45 degree checker: two squares a tile (diagonal = tile / 2), the swatch's two stone colours, its
-    veins (the high-pass of the whole swatch, made to tile) laid over both, a thin dark joint."""
-    c = bt.crop(img, box, .02)
-    lum = c @ LUM
-    lo, hi = np.percentile(lum, 30), np.percentile(lum, 70)
-    light = np.median(c[lum > hi], 0)
-    dark = np.median(c[lum < lo], 0)
-    veins = bt.tile_from(c, size) @ LUM
-    veins = veins - rt.blur(veins, 10.0)
-    y, x = (np.mgrid[0:size, 0:size] + .5) / size * 2          # two periods a tile
-    u, v = x + y, x - y
-    chk = (np.floor(u) + np.floor(v)) % 2
-    edge = np.minimum(np.minimum(u % 1, 1 - u % 1), np.minimum(v % 1, 1 - v % 1))   # distance to a joint (diagonal units)
-    joint = np.clip(1 - edge / .006, 0, 1)
-    body = np.where(chk[..., None] > .5, light[None, None, :], dark[None, None, :])
-    col = body * (1 + 1.0 * veins[..., None])
-    col = col * (1 - .35 * joint[..., None])
-    col = _pull(np.clip(col, 0, 1), target, .25)
-    h = veins * 2 - joint * .6
-    return col.astype(np.float32), h.astype(np.float32), "BH-style drawn checker from PG_T1 swatch 9's colours and veins"
+def _noise(size, seed, falloff=2.2, low=2):
+    """Exactly periodic fractal noise (random phases, 1/f^falloff spectrum, no frequencies under `low`), -1 .. 1."""
+    r = np.random.default_rng(seed)
+    f = np.fft.fftfreq(size) * size
+    fy, fx = np.meshgrid(f, f, indexing="ij")
+    k_ = np.hypot(fx, fy)
+    amp = np.where(k_ >= low, 1.0 / np.maximum(k_, 1) ** falloff, 0.0)
+    n = np.real(np.fft.ifft2(amp * np.exp(2j * np.pi * r.random((size, size)))))
+    return n / np.abs(n).max()
+
+
+# A02e's two stones (sampled off pg_g8_ref_A02e_floor_stone.png, the PNG's own values; the grey a shade cooler)
+FLOOR_LIGHT = np.array([.955, .905, .820], np.float32)
+FLOOR_DARK = np.array([.800, .765, .720], np.float32)
+
+
+def _floor(img, box, size, target, plain=False):
+    """Exactly periodic square checker (PG_A02e, 12-12): two 1 m squares a tile each way, its cream and grey stones, soft
+    marble veins drawn from periodic noise (each square its own: the noise is shifted per square), a thin dark joint.
+    plain: the light stone alone in the same 1 m slabs (the border band). The T1 swatch is no longer read: its diamond
+    joints showed through as veins."""
+    y, x = (np.mgrid[0:size, 0:size] + .5) / size * 2          # two squares a tile
+    u, v = x, y
+    sq = (np.floor(u) + np.floor(v) * 2).astype(int)           # which of the tile's four squares
+    chk = np.ones_like(u) if plain else (np.floor(u) + np.floor(v)) % 2
+    veins = np.zeros((size, size), np.float32)
+    for i in range(4):                                          # each square's own veins (a different noise field)
+        n1, n2 = _noise(size, 11 + i, 1.8, 2), _noise(size, 31 + i, 2.4, 3)
+        line = np.exp(-(np.abs(n1 + .35 * n2) / .035) ** 2)        # thin meandering level lines
+        fine = np.exp(-(np.abs(_noise(size, 51 + i, 1.6, 6)) / .02) ** 2) * .4
+        cloud = _noise(size, 71 + i, 2.6, 1) * .5
+        veins = np.where(sq == i, line + fine + cloud * .25, veins)
+    body = np.where(chk[..., None] > .5, FLOOR_LIGHT[None, None, :], FLOOR_DARK[None, None, :])
+    tone = np.where(chk > .5, -.06, -.09)                       # veins a little darker than the stone
+    col = body * (1 + tone[..., None] * veins[..., None])
+    edge = np.minimum(np.minimum(u % 1, 1 - u % 1), np.minimum(v % 1, 1 - v % 1))   # distance to a joint (squares)
+    joint = np.clip(1 - edge / .004, 0, 1)
+    col = col * (1 - .3 * joint[..., None])
+    h = -veins * .15 - joint * .6
+    return np.clip(col, 0, 1).astype(np.float32), h.astype(np.float32), "drawn: PG_A02e's square checker, noise veins"
 
 
 def _mesh(img, box, size):
@@ -111,8 +137,8 @@ def build_material(name, img, boxes, size=N):
     idx, target, tile, metal, strength, smooth0, smooth_var, inset = LIBRARY[name]
     source = "PG_T1 swatch %d" % (idx + 1)
     alpha = None
-    if name == "PG_Floor":
-        col, h, source = _floor(img, boxes[idx], size, target)
+    if name in ("PG_Floor", "PG_FloorBorder"):
+        col, h, source = _floor(img, boxes[idx], size, target, plain=name == "PG_FloorBorder")
     elif name == "PG_Mesh":
         col, alpha, h = _mesh(img, boxes[idx], size)
         source = "drawn grid, PG_T1 swatch 7's wire colour"
@@ -121,7 +147,7 @@ def build_material(name, img, boxes, size=N):
         if name == "PG_Carpet":                                # the field between the gold borders only
             w = c.shape[1]
             c = c[:, int(w * .12):int(w * .88)]
-        if name == "PG_Stone":                                 # take the ashlar's joints out: thin dark lines -> their surroundings
+        if name in ("PG_Stone", "PG_Sandstone"):               # take the ashlar's joints out: thin dark lines -> their surroundings
             c = _no_joints(c)
         col = bt.tile_from(c, size)
         if name == "PG_Gold":                                  # plain polished leaf: keep only a whisper of the scrolls

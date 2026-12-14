@@ -27,6 +27,8 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pg_kit as k   # noqa: E402
+import pg_top_lighten  # noqa: E402  (12-13: pg-top's lightening, pg_top_lighten.LIGHT, applied at k.export)
+pg_top_lighten.install(k)
 import pg_walls_tripo as wt   # noqa: E402
 
 SRC = os.path.join(HERE, "test_src", "pg_user_arch_1212.glb")

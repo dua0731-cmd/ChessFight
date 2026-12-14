@@ -64,6 +64,7 @@ AI 검사(사본 `C:\유니티\ChessFight_TestCopy`): `Tools/Run-KnightStables.p
 | 4 | 경고(화난 말 귀 빨강, 빨갛게 든 건초)가 여전히 보이는지 | 마구간 · 다락 | 미확인 |
 | 5 | 건초 더미 색이 노랗고 반짝이 얼룩이 없는지 | 다락 아래 | 미확인 |
 | 6 | 처음 불러오기 시간(모델 169 MB)과 Play 프레임 | 구역 전체 | 미확인 |
+
 ## R1080 · 1-3 깃발 연무뜰 사람 동작 사실화 · 구조물 · 깃발 천 · 글씨 (2026-12-13, 사용자 확인 전, 프로토콜 그대로 — seoungtest)
 
 AI 검사: `Test-NetworkCompile.ps1` PASS, 사본 Unity `Tools/Run-FlagDrillYard.ps1 -Dressed` — 예외 0, D1 남은 상자는 알려진 짝만(구역 NOTES). 전후 사진은 이 PC의 `Docs/PawnRush/Checks/FDY_*_1213*`(git 밖).

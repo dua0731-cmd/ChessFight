@@ -1,0 +1,223 @@
+{
+ "body": "servant",
+ "height_m": 1.66,
+ "fps": 30,
+ "clips": [
+  {
+   "name": "idle",
+   "seconds": 4.0,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "look",
+   "seconds": 6.0,
+   "frames": 181,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  },
+  {
+   "name": "carry_walk",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  },
+  {
+   "name": "lift",
+   "seconds": 1.36,
+   "frames": 42,
+   "loop": false
+  },
+  {
+   "name": "point",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": false
+  },
+  {
+   "name": "point_hold",
+   "seconds": 2.0,
+   "frames": 61,
+   "loop": true
+  },
+  {
+   "name": "crank",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  }
+ ],
+ "bones": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "shoulder.L",
+  "upper_arm.L",
+  "forearm.L",
+  "hand.L",
+  "thigh.L",
+  "shin.L",
+  "foot.L",
+  "prop",
+  "shoulder.R",
+  "upper_arm.R",
+  "forearm.R",
+  "hand.R",
+  "thigh.R",
+  "shin.R",
+  "foot.R"
+ ],
+ "joints_m": {
+  "root": [
+   0.035,
+   -0.002,
+   0.0
+  ],
+  "root_tip": [
+   0.035,
+   0.164,
+   0.0
+  ],
+  "pelvis": [
+   0.035,
+   -0.002,
+   0.398
+  ],
+  "waist": [
+   0.035,
+   -0.002,
+   0.598
+  ],
+  "chest": [
+   0.035,
+   -0.002,
+   0.797
+  ],
+  "neck": [
+   0.035,
+   0.031,
+   1.029
+  ],
+  "head": [
+   0.035,
+   0.031,
+   1.062
+  ],
+  "head_top": [
+   0.035,
+   -0.002,
+   1.66
+  ],
+  "clavicle.L": [
+   0.085,
+   -0.002,
+   0.963
+  ],
+  "shoulder.L": [
+   0.268,
+   -0.002,
+   0.996
+  ],
+  "elbow.L": [
+   0.384,
+   -0.002,
+   0.747
+  ],
+  "wrist.L": [
+   0.4,
+   -0.035,
+   0.515
+  ],
+  "hand_tip.L": [
+   0.4,
+   -0.052,
+   0.432
+  ],
+  "hip.L": [
+   0.135,
+   -0.002,
+   0.332
+  ],
+  "knee.L": [
+   0.135,
+   -0.018,
+   0.183
+  ],
+  "ankle.L": [
+   0.135,
+   -0.002,
+   0.075
+  ],
+  "toe.L": [
+   0.135,
+   -0.151,
+   0.025
+  ],
+  "prop": [
+   0.035,
+   -0.251,
+   0.664
+  ],
+  "prop_tip": [
+   0.035,
+   -0.251,
+   0.797
+  ],
+  "shoulder.R": [
+   -0.164,
+   -0.002,
+   0.996
+  ],
+  "elbow.R": [
+   -0.23,
+   -0.135,
+   0.83
+  ],
+  "wrist.R": [
+   -0.114,
+   -0.334,
+   0.88
+  ],
+  "hand_tip.R": [
+   -0.031,
+   -0.367,
+   0.88
+  ],
+  "clavicle.R": [
+   -0.015,
+   -0.002,
+   0.963
+  ],
+  "hip.R": [
+   -0.064,
+   -0.002,
+   0.332
+  ],
+  "knee.R": [
+   -0.064,
+   -0.018,
+   0.183
+  ],
+  "ankle.R": [
+   -0.064,
+   -0.002,
+   0.075
+  ],
+  "toe.R": [
+   -0.064,
+   -0.151,
+   0.025
+  ]
+ },
+ "fbx": "Assets/Resources/PortraitGallery/Models/People/pg_rig_servant_rigged.fbx",
+ "made_by": "ArtSource/PawnRush/PortraitGalleryModels/pg_rig.py",
+ "unity": "not yet seen in Unity"
+}

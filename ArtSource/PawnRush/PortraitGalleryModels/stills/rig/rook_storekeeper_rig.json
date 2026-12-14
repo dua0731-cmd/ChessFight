@@ -1,0 +1,265 @@
+{
+ "body": "rook_storekeeper",
+ "height_m": 1.79,
+ "fps": 30,
+ "clips": [
+  {
+   "name": "idle",
+   "seconds": 4.0,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "look",
+   "seconds": 6.0,
+   "frames": 181,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  },
+  {
+   "name": "carry_walk",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  },
+  {
+   "name": "lift",
+   "seconds": 1.36,
+   "frames": 42,
+   "loop": false
+  },
+  {
+   "name": "point",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": false
+  },
+  {
+   "name": "point_hold",
+   "seconds": 2.0,
+   "frames": 61,
+   "loop": true
+  },
+  {
+   "name": "bucket_walk",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  },
+  {
+   "name": "brush",
+   "seconds": 2.5,
+   "frames": 76,
+   "loop": true
+  },
+  {
+   "name": "pull",
+   "seconds": 2.9,
+   "frames": 88,
+   "loop": false
+  },
+  {
+   "name": "push",
+   "seconds": 2.9,
+   "frames": 88,
+   "loop": false
+  },
+  {
+   "name": "raise",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": false
+  },
+  {
+   "name": "take",
+   "seconds": 0.5,
+   "frames": 16,
+   "loop": false
+  },
+  {
+   "name": "hold_up",
+   "seconds": 0.8,
+   "frames": 25,
+   "loop": true
+  },
+  {
+   "name": "set_down",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": false
+  }
+ ],
+ "bones": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "shoulder.L",
+  "upper_arm.L",
+  "forearm.L",
+  "hand.L",
+  "thigh.L",
+  "shin.L",
+  "foot.L",
+  "prop",
+  "shoulder.R",
+  "upper_arm.R",
+  "forearm.R",
+  "hand.R",
+  "thigh.R",
+  "shin.R",
+  "foot.R"
+ ],
+ "joints_m": {
+  "root": [
+   -0.08,
+   -0.002,
+   0.0
+  ],
+  "root_tip": [
+   -0.08,
+   0.177,
+   0.0
+  ],
+  "pelvis": [
+   -0.08,
+   -0.002,
+   0.43
+  ],
+  "waist": [
+   -0.08,
+   -0.002,
+   0.644
+  ],
+  "chest": [
+   -0.08,
+   -0.002,
+   0.859
+  ],
+  "neck": [
+   -0.08,
+   -0.002,
+   1.074
+  ],
+  "head": [
+   -0.08,
+   -0.002,
+   1.128
+  ],
+  "head_top": [
+   -0.08,
+   -0.002,
+   1.79
+  ],
+  "clavicle.L": [
+   -0.026,
+   -0.002,
+   1.038
+  ],
+  "shoulder.L": [
+   0.135,
+   -0.002,
+   1.02
+  ],
+  "elbow.L": [
+   0.207,
+   -0.002,
+   0.823
+  ],
+  "wrist.L": [
+   0.189,
+   -0.073,
+   0.68
+  ],
+  "hand_tip.L": [
+   0.171,
+   -0.109,
+   0.591
+  ],
+  "hip.L": [
+   0.028,
+   -0.002,
+   0.358
+  ],
+  "knee.L": [
+   0.028,
+   -0.019,
+   0.197
+  ],
+  "ankle.L": [
+   0.028,
+   -0.002,
+   0.081
+  ],
+  "toe.L": [
+   0.028,
+   -0.163,
+   0.027
+  ],
+  "prop": [
+   -0.08,
+   -0.27,
+   0.716
+  ],
+  "prop_tip": [
+   -0.08,
+   -0.27,
+   0.859
+  ],
+  "shoulder.R": [
+   -0.295,
+   -0.002,
+   1.02
+  ],
+  "elbow.R": [
+   -0.402,
+   -0.037,
+   0.859
+  ],
+  "wrist.R": [
+   -0.474,
+   -0.073,
+   0.823
+  ],
+  "hand_tip.R": [
+   -0.51,
+   -0.091,
+   0.788
+  ],
+  "clavicle.R": [
+   -0.134,
+   -0.002,
+   1.038
+  ],
+  "hip.R": [
+   -0.187,
+   -0.002,
+   0.358
+  ],
+  "knee.R": [
+   -0.187,
+   -0.019,
+   0.197
+  ],
+  "ankle.R": [
+   -0.187,
+   -0.002,
+   0.081
+  ],
+  "toe.R": [
+   -0.187,
+   -0.163,
+   0.027
+  ]
+ },
+ "fbx": "Assets/Resources/PortraitGallery/Models/People/pg_rig_rook_storekeeper_rigged.fbx",
+ "made_by": "ArtSource/PawnRush/PortraitGalleryModels/pg_rig.py",
+ "unity": "not yet seen in Unity"
+}

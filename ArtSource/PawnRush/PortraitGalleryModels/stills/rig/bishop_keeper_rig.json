@@ -1,0 +1,217 @@
+{
+ "body": "bishop_keeper",
+ "height_m": 1.858,
+ "fps": 30,
+ "clips": [
+  {
+   "name": "idle",
+   "seconds": 4.0,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "look",
+   "seconds": 6.0,
+   "frames": 181,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  },
+  {
+   "name": "carry_walk",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": true
+  },
+  {
+   "name": "lift",
+   "seconds": 1.36,
+   "frames": 42,
+   "loop": false
+  },
+  {
+   "name": "point",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": false
+  },
+  {
+   "name": "point_hold",
+   "seconds": 2.0,
+   "frames": 61,
+   "loop": true
+  }
+ ],
+ "bones": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "shoulder.L",
+  "upper_arm.L",
+  "forearm.L",
+  "hand.L",
+  "thigh.L",
+  "shin.L",
+  "foot.L",
+  "prop",
+  "shoulder.R",
+  "upper_arm.R",
+  "forearm.R",
+  "hand.R",
+  "thigh.R",
+  "shin.R",
+  "foot.R"
+ ],
+ "joints_m": {
+  "root": [
+   -0.04,
+   -0.002,
+   0.0
+  ],
+  "root_tip": [
+   -0.04,
+   0.184,
+   0.0
+  ],
+  "pelvis": [
+   -0.04,
+   -0.002,
+   0.446
+  ],
+  "waist": [
+   -0.04,
+   -0.002,
+   0.669
+  ],
+  "chest": [
+   -0.04,
+   -0.002,
+   0.892
+  ],
+  "neck": [
+   -0.04,
+   -0.002,
+   1.115
+  ],
+  "head": [
+   -0.04,
+   -0.002,
+   1.17
+  ],
+  "head_top": [
+   -0.04,
+   -0.002,
+   1.858
+  ],
+  "clavicle.L": [
+   0.016,
+   -0.002,
+   1.077
+  ],
+  "shoulder.L": [
+   0.22,
+   -0.002,
+   1.115
+  ],
+  "elbow.L": [
+   0.35,
+   -0.002,
+   0.836
+  ],
+  "wrist.L": [
+   0.369,
+   -0.039,
+   0.576
+  ],
+  "hand_tip.L": [
+   0.369,
+   -0.058,
+   0.483
+  ],
+  "hip.L": [
+   0.072,
+   -0.002,
+   0.372
+  ],
+  "knee.L": [
+   0.072,
+   -0.02,
+   0.204
+  ],
+  "ankle.L": [
+   0.072,
+   -0.002,
+   0.084
+  ],
+  "toe.L": [
+   0.072,
+   -0.169,
+   0.028
+  ],
+  "prop": [
+   -0.04,
+   -0.281,
+   0.743
+  ],
+  "prop_tip": [
+   -0.04,
+   -0.281,
+   0.892
+  ],
+  "shoulder.R": [
+   -0.263,
+   -0.002,
+   1.115
+  ],
+  "elbow.R": [
+   -0.355,
+   -0.113,
+   0.929
+  ],
+  "wrist.R": [
+   -0.393,
+   -0.373,
+   1.059
+  ],
+  "hand_tip.R": [
+   -0.393,
+   -0.485,
+   1.115
+  ],
+  "clavicle.R": [
+   -0.095,
+   -0.002,
+   1.077
+  ],
+  "hip.R": [
+   -0.151,
+   -0.002,
+   0.372
+  ],
+  "knee.R": [
+   -0.151,
+   -0.02,
+   0.204
+  ],
+  "ankle.R": [
+   -0.151,
+   -0.002,
+   0.084
+  ],
+  "toe.R": [
+   -0.151,
+   -0.169,
+   0.028
+  ]
+ },
+ "fbx": "Assets/Resources/PortraitGallery/Models/People/pg_rig_bishop_keeper_rigged.fbx",
+ "made_by": "ArtSource/PawnRush/PortraitGalleryModels/pg_rig.py",
+ "unity": "not yet seen in Unity"
+}

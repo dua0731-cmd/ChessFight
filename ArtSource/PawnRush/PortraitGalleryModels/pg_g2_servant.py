@@ -162,6 +162,7 @@ def main(args):
         # face Unity +z (Blender +y): the Tripo people face -y
         for o in col.all_objects:
             o.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
+        __import__("pg_lighten").lighten(COL, 3.0)   # lightening (pg-shell 12-13): see pg_lighten.py
         k.export(COL, "pg_servant", "g2")
 
 

@@ -77,7 +77,7 @@ def mesh_wires(P, iron, coll, x0, x1, z0, z1, step=0.18, r=0.009):
                 d = b - a
                 if d.length > .02:
                     m = Matrix.Translation((a + b) / 2) @ Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4()
-                    bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=r, radius2=r, depth=d.length, matrix=m)
+                    bmesh.ops.create_cone(bm, cap_ends=False, segments=4 if G.LIGHT else 6, radius1=r, radius2=r, depth=d.length, matrix=m)
             c += step
     P.append(G._link("rack mesh", bm, iron, coll, (1, 0, 1)))
 
@@ -1123,7 +1123,7 @@ def knee(name, xc, t, zp, yb, sz, L, w, mat, coll, sink=.02):
         j = (i + 1) % 4
         bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=.03, segments=4, profile=.5, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=.03, segments=min(4, G.BOX_SEGS_MAX), profile=.5, affect='EDGES', clamp_overlap=True)
     return G._link(name, bm, mat, coll, (0, d.x, d.y))      # the grain along the brace
 
 

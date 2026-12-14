@@ -192,6 +192,7 @@ ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
 /ArtSource/**/*.npy
 /ArtSource/**/*.zip
 !/ArtSource/SwordFight/Skins/**
+/ArtSource/SwordFight/Skins/**/*.blend1
 /Docs/**/*.png
 /Docs/**/*.jpg
 /Docs/**/*.jpeg

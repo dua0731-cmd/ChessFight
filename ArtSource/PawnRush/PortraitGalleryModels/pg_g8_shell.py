@@ -43,6 +43,8 @@ PIL_W = 1.6                    # the shaft's width W (the capital 1.48 W, the ba
 PIL_P = 0.42                   # the shaft proud of the cloth (deep, like A01b's near-square pier; user 12-12 "입체감")
 COURSE = 0.85                  # an ashlar course
 JOINT = 0.006
+ARC_N, RIM_SEGS = 12, 4          # the capital's arcade: points round a cell's head, its rims' rounding (lightening)
+ASHLAR_SEGS = 2                # the shaft blocks' 1.2 cm rounding (lightening, 12-13: see pg_g8_export.PIL_LIGHT)
 
 
 SAND_HEX = "#E6BE85"            # A01b's warm smooth sandstone (measured #F3D09E lit, #CCAB82 in shade); not the "stone" tile
@@ -70,10 +72,10 @@ def stone(ob):
     return ob
 
 
-def block(name, x0, x1, z0, z1, proud, coll, back=0.06, bevel=0.04):
+def block(name, x0, x1, z0, z1, proud, coll, back=0.06, bevel=0.04, segs=2):
     """A stone block from x0 to x1, z0 to z1, its face `proud` of the wall (into the wall `back`)."""
     return rounded_box(name, (x1 - x0, proud + back, z1 - z0), ((x0 + x1) / 2, (back - proud) / 2, (z0 + z1) / 2),
-                       bevel, segs=2, mat=mat("stone"), coll=coll)
+                       bevel, segs=segs, mat=mat("stone"), coll=coll)
 
 
 def flared(name, w0, w1, p0, p1, z0, z1, coll, back=0.06, bevel=0.03):
@@ -191,8 +193,8 @@ def make_pilaster(coll, H, name="pg_g8_pilaster"):
     def cell(c, r, z0, z1):
         prof_ = []
         zs = z1 - r
-        for j in range(13):
-            t = math.pi * j / 12
+        for j in range(ARC_N + 1):
+            t = math.pi * j / ARC_N
             prof_.append((c + r * math.cos(t), zs + r * math.sin(t)))
         # down the sides, narrowing near the foot so the legs between widen like leaf tips; open at the foot
         zt = z0 + (zs - z0) * 0.4
@@ -212,7 +214,7 @@ def make_pilaster(coll, H, name="pg_g8_pilaster"):
         aw = span / nn
         G6["boolean_cut"](slab, [cell(-span / 2 + aw * (i + 0.5), aw / 2 - rim, bell0 - 0.1, bell1 - rim * 1.5)
                                  for i in range(nn)])
-        k.bevel(slab, width=0.028, segments=4, angle=30)     # rounded rims, like the sheet's rolled arches
+        k.bevel(slab, width=0.028, segments=RIM_SEGS, angle=30)     # rounded rims, like the sheet's rolled arches
         for m_ in list(slab.modifiers):
             bpy.context.view_layer.objects.active = slab
             bpy.ops.object.modifier_apply(modifier=m_.name)
@@ -241,8 +243,9 @@ def make_pilaster(coll, H, name="pg_g8_pilaster"):
             m = W / 6 if (c // 2) % 2 == 0 else -W / 6
             cuts = [(-hw, m), (m, hw)]
         for x0, x1 in cuts:
-            obs.append(block(name + " ashlar", x0 + JOINT / 2, x1 - JOINT / 2, a_ + JOINT / 2, b_ - JOINT / 2, P, coll,
-                             bevel=0.012))
+            ob = block(name + " ashlar", x0 + JOINT / 2, x1 - JOINT / 2, a_ + JOINT / 2, b_ - JOINT / 2, P, coll,
+                       bevel=0.012, segs=ASHLAR_SEGS)
+            obs.append(ob)
     obs.append(block(name + " core", -hw + 0.01, hw - 0.01, z0, z1, P - 0.012, coll, bevel=0.002))
     for ob in obs:
         stone(ob)
@@ -264,11 +267,12 @@ def wall_behind(coll, x0, x1, H):
 # --- the hall's walls: the confirmed sweep (cloth bays, walnut wainscot, cream cornice) round all four walls -----------
 
 HALL_X, HALL_Z0, HALL_Z1 = 10.0, 8.0, 159.6     # PortraitGalleryBuilder.HallX, HallZ0, NorthZ0
-INSET = .02     # the cloth 2 cm in front of the grey faces: G2 / G4 keep their passage and store wall blocks drawing (their
-                # inner plaster is theirs), and the niches' reveals stay the grey box's
+INSET = .10     # the cloth 10 cm in front of the grey faces: the bay's panels sit 6.8 cm behind its cloth, and G2 / G4 keep
+                # their passage and store wall blocks drawing (their inner plaster is theirs), so the panels must clear them
 # The pilasters (A01b v24) on the side walls - (side, z): +1 the east wall (x 10), -1 the west (x -10). Where the wall runs
 # solid from the floor to the ceiling and nothing of the course stands within 0.8 m; pg_g8_export hangs them.
 PILASTERS = [
+    (+1, 38.05),   # the pier south of the portrait door (pg-shell 12-13): between the frame door and the arch
     (+1, 66.5), (+1, 82.0), (+1, 90.0), (+1, 106.0), (+1, 134.0),
     (-1, 42.0), (-1, 50.5), (-1, 58.0), (-1, 74.0), (-1, 86.25), (-1, 98.0), (-1, 114.0), (-1, 130.0),
 ]
@@ -284,74 +288,254 @@ OPENINGS = [
     ("W", 78.0, 82.5, 9.5, 13.0),         # the store's bridge doorway (G4)
     ("W", 102.0, 105.5, 14.0, 17.5),      # the store's beam doorway (G4)
     ("W", 131.5, 143.0, 18.5, 22.5),      # the west landing (G6 / G7)
-    ("N", -2.5, 2.5, 18.5, 22.5),         # the exit, behind the portrait rooms
-    ("S", -6.0, 6.0, 0.0, 6.0),           # the foyer's hole (G1's arch round it)
 ]
+# a stone architrave round it? (the door is G2's arch's; the upper floor's gap gets its two sides)
+FRAMED = [True, True, True, False, True, True, True, True, True, True, True, True]
+# (The end walls are other sessions' since R1094's split, 12-12: the south pg-floor's, the north pg-top's.)
+SOUTH_PLINTH_X = 9.12   # pg-floor's foyer arch: its base's outer side over the plinth (0.7 .. 1.3 m, 0.55 out of the
+                        # south face; the plinth below, 0 .. 0.7, reaches 9.25 and swallows the wainscot's last 13 cm)
 
 
 def hall_walls(coll, name="pg_g8_walls"):
-    """pg_walls_tripo.wall_run round the hall (one closed loop, clockwise from above so the hall is on its right, a fold of
-    the panels on the south-west corner), 24 m tall, its cornice's foot at 23.2 over the pilasters' capitals; then the
-    openings cut through it. The cut faces: walnut in the wainscot, sandstone in the cornice, the cloth's red between."""
+    """pg_walls_tripo.wall_run along the two long walls (pg-shell's since R1094's split; the end walls are pg-floor's and
+    pg-top's), each from the south wall's face to the north wall's, 2 cm off both, its north ends capped, mitred round the
+    south corners (see below). 24 m tall, the cornice's foot at 23.2 over the pilasters' capitals; then the openings cut through.
+    The openings' cut edges are left to architraves()."""
     import pg_walls_tripo as W
     src = W.load_bay()
     sec = W.Section(src)
     bpy.data.objects.remove(src)
     x, z0, z1 = HALL_X - INSET, HALL_Z0 + INSET, HALL_Z1 - INSET
-    path = [(-x, z0), (-x, z1), (x, z1), (x, z0)]
-    wall = W.wall_run(sec, path, CEIL, name, origin=0, collection=coll, closed=True)
-    cut_mat = bpy.data.materials.new("g8 cut")
-    cuts = bpy.data.collections.new("g8 cutters")
-    bpy.context.scene.collection.children.link(cuts)
+    # one run: down the east wall, mitred round the south corners, up the west wall (the room on its right)
+    wall = W.wall_run(sec, [(x, z1), (x, z0), (-x, z0), (-x, z1)], CEIL, name, origin=1, collection=coll)
+    # On the south wall only the mitred returns stay (pg-floor 12-12): the cornice right across (the foyer's arch tops
+    # out at 21.9), the wainscot to the arch's plinths (x +-9.25, where they butt); the face between is pg-floor's, at
+    # the same z 8.02 - so the cloth there goes.
+    bm = bmesh.new()
+    bm.from_mesh(wall.data)
+    for s in (1, -1):
+        g = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=g, plane_co=(s * SOUTH_PLINTH_X, 0, 0), plane_no=(1, 0, 0))
+    gone = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.y > z0 + .35:
+            continue
+        cloth = WAINSCOT_H + .05 < c.z < CEIL - CORNICE_H - .03 and f.normal.y > .7      # the south face's cloth
+        dado = c.z <= WAINSCOT_H + .05 and abs(c.x) < SOUTH_PLINTH_X - .001
+        if cloth or dado:
+            gone.append(f)
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    # the wainscot's cut ends closed by a walnut end board (the user 12-13: "깨진거 자연스럽게 해")
+    walnut_i = len(wall.data.materials)
+    wall.data.materials.append(k.slot("walnut"))
+    for s in (1, -1):
+        ends = [e for e in bm.edges if e.is_boundary and e.verts[0].co.z < WAINSCOT_H + .1 and e.verts[1].co.z < WAINSCOT_H + .1
+                and all(abs(v.co.x - s * SOUTH_PLINTH_X) < 1e-4 for v in e.verts)]
+        if ends:
+            r = bmesh.ops.contextual_create(bm, geom=ends)
+            for f in r["faces"]:
+                f.material_index = walnut_i
+                if f.normal.x * s < 0:
+                    f.normal_flip()
+            print("WALLS: south wainscot end %+d closed, %d edges" % (s, len(ends)))
+    bm.to_mesh(wall.data)
+    bm.free()
+    # The openings: the sweep is cut on their edges (bisected) and the faces inside dropped. (An exact boolean ate the
+    # dado: the sweep is not watertight, its fine dado stations meet the coarse rows in T-joints.) The cut edges are
+    # covered by a plain sandstone architrave round each opening (C6's doorways), where FRAMED.
+    bm = bmesh.new()
+    bm.from_mesh(wall.data)
     for side, a0, a1, y0, y1 in OPENINGS:
-        if side in "EW":
-            s = 1 if side == "E" else -1
-            size, at = (2.5, a1 - a0, y1 - y0), (s * (HALL_X - .25), (a0 + a1) / 2, (y0 + y1) / 2)
-        else:
-            s = 1 if side == "N" else -1
-            face = HALL_Z1 if side == "N" else HALL_Z0
-            size, at = (a1 - a0, 2.5, y1 - y0), ((a0 + a1) / 2, face - s * .25, (y0 + y1) / 2)
-        bm = bmesh.new()
-        bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.scale(bm, vec=size, verts=bm.verts)
-        bmesh.ops.translate(bm, vec=at, verts=bm.verts)
-        me = bpy.data.meshes.new("cut")
-        bm.to_mesh(me)
-        me.materials.append(cut_mat)
-        ob = bpy.data.objects.new("cut", me)
-        cuts.objects.link(ob)
-    m = wall.modifiers.new("openings", "BOOLEAN")
-    m.operand_type = "COLLECTION"
-    m.collection = cuts
-    m.operation = "DIFFERENCE"
-    m.solver = "EXACT"
-    m.material_mode = "TRANSFER"
-    bpy.context.view_layer.objects.active = wall
-    bpy.ops.object.modifier_apply(modifier=m.name)
-    for ob in list(cuts.objects):
-        bpy.data.objects.remove(ob)
-    bpy.data.collections.remove(cuts)
-    # the cut faces to kit slots by height
-    mats = wall.data.materials
-    ci = next((i for i, mm in enumerate(mats) if mm == cut_mat), None)
-    if ci is not None:
-        want = {}
-        for key in ("walnut", "fabric", "sandstone"):
-            mt = sandstone() if key == "sandstone" else k.slot(key)
-            if mt.name not in [mm.name for mm in mats]:
-                mats.append(mt)
-            want[key] = [mm.name for mm in mats].index(mt.name)
-        for p in wall.data.polygons:
-            if p.material_index == ci:
-                zc = p.center.z
-                p.material_index = want["walnut" if zc < WAINSCOT_H + .03 else
-                                        "sandstone" if zc > CEIL - CORNICE_H - .03 else "fabric"]
-        mats.pop(index=ci)
-        for p in wall.data.polygons:
-            if p.material_index > ci:
-                p.material_index -= 1
-    bpy.data.materials.remove(cut_mat)
+        s = 1 if side == "E" else -1
+        near = lambda f: abs(f.calc_center_median().x - s * HALL_X) < .6 and a0 - 1 < f.calc_center_median().y < a1 + 1
+        for co, no in (((0, a0, 0), (0, 1, 0)), ((0, a1, 0), (0, 1, 0)), ((0, 0, y0), (0, 0, 1)), ((0, 0, y1), (0, 0, 1))):
+            fs = [f for f in bm.faces if near(f)]
+            es = {e for f in fs for e in f.edges}
+            vs = {v for f in fs for v in f.verts}
+            bmesh.ops.bisect_plane(bm, geom=list(vs) + list(es) + fs, plane_co=co, plane_no=no)
+        gone = [f for f in bm.faces if abs(f.calc_center_median().x - s * HALL_X) < .6
+                and a0 < f.calc_center_median().y < a1 and y0 < f.calc_center_median().z < y1]
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.to_mesh(wall.data)
+    bm.free()
+    if LIGHT_ANGLE:
+        lighten_wall(wall, LIGHT_ANGLE)
     return wall
+
+
+# The lightening (12-13, the user: "모양이 바뀌지 않는 선에서 경량화 ... 전이랑 후사진 비교해서"): the sweep's dado relief
+# is a 32 x 14 grid every 1.2 m repeat, most of it flat panel and post. Faces lying in one plane (within LIGHT_ANGLE
+# degrees) are merged and re-triangulated - never across a fold of the mirrored repeat (its u turns back there, so a face
+# over it would smear the baked maps) nor between materials. 0 = off.
+LIGHT_ANGLE = 6.0               # (1 .. 12 looked the same up close at the wainscot and the cornice; 6 keeps a margin)
+
+
+def lighten_wall(wall, angle):
+    bm = bmesh.new()
+    bm.from_mesh(wall.data)
+    uv = bm.loops.layers.uv.active
+    before = sum(len(f.verts) - 2 for f in bm.faces)
+    for e in bm.edges:
+        e.seam = False
+        for lp in e.link_loops:
+            if lp.face.material_index == 0:
+                u0, u1 = lp[uv].uv.x, lp.link_loop_next[uv].uv.x
+                if all(min(abs(u), abs(u - 1)) < 1e-4 for u in (u0, u1)):
+                    e.seam = True
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(angle), use_dissolve_boundaries=False,
+                             verts=bm.verts, edges=bm.edges, delimit={'SEAM', 'MATERIAL'})
+    bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='BEAUTY', ngon_method='BEAUTY')
+    after = len(bm.faces)
+    bm.to_mesh(wall.data)
+    bm.free()
+    print("LIGHT: the wall sweep %d -> %d tris (planar within %.1f deg)" % (before, after, angle))
+
+
+FRAME_W, FRAME_P = .30, .12     # the door frame: wide on the wall, proud of the cloth (over the wainscot's 0.055)
+
+
+def architraves(coll, name="pg_g8_architraves"):
+    """Each FRAMED opening in C6's door frame (the user 12-13 "너무 돌벽 같은 느낌이고 너무 일정해 시트 재질에 다시
+    맞춰"): a slim moulded frame in the sheet's cream stone ("PG | stone", PG_T1 swatch 2 - the tile draws its own
+    uneven blocks), a flat outer band with a rounded inner moulding standing proud of it, a short plinth at the foot, a
+    thin cap over the head; a sill slab under an opening off the floor. Full-height gaps get only their two smooth
+    sandstone strips, as proud as the cornice (it ends on them)."""
+    obs = []
+
+    def put(ob, s):
+        ob.matrix_world = Matrix.Translation((s * (HALL_X - INSET), 0.0, 0.0)) @ Matrix.Rotation(-s * math.pi / 2, 4, 'Z')
+        obs.append(ob)
+        return ob
+
+    def piece(s, b0, b1, c0, c1, proud, bevel=.02):
+        """A block from b0 to b1 along the hall (Unity z), c0 to c1 high, `proud` of the cloth."""
+        u0, u1 = sorted((-s * b0, -s * b1))
+        ob = block(name, u0, u1, c0, c1, proud, coll, back=INSET + .03, bevel=bevel)
+        ob.data.materials[0] = mat(DOOR_MAT)
+        return put(ob, s)
+
+    sand = []
+    for (side, a0, a1, y0, y1), how in zip(OPENINGS, FRAMED):
+        if not how:
+            continue
+        s = 1 if side == "E" else -1
+        if y1 >= CEIL:
+            for b0, b1 in ((a0 - .25, a0), (a1, a1 + .25)):
+                sand.append(piece(s, b0, b1, 0.0, CEIL, .24, bevel=.015))
+            continue
+        W, P = FRAME_W, FRAME_P
+        base = max(0.0, y0)
+        band, mould = W - .12, .12                                   # the outer band, the inner moulding (by the opening)
+        if y0 > 0:                                                    # the sill under a raised opening
+            piece(s, a0 - W - .05, a1 + W + .05, y0 - .14, y0, P + .04, bevel=.03)
+        for q0, q1, inner in ((a0 - W, a0, a0), (a1, a1 + W, a1)):
+            m0, m1 = (inner - mould, inner) if inner == a0 else (inner, inner + mould)
+            foot = base + (.30 if y0 <= 0 else 0.0)
+            if y0 <= 0:
+                piece(s, q0 - .02, q1 + .02, base, foot, P + .03, bevel=.025)        # the plinth
+            piece(s, q0, q1, foot, y1 + W, P - .05, bevel=.015)                       # the flat band
+            piece(s, m0, m1, foot, y1 + mould, P, bevel=.05)                          # the rounded moulding
+        piece(s, a0, a1, y1, y1 + W, P - .05, bevel=.015)                             # the head's band
+        piece(s, a0 - mould, a1 + mould, y1, y1 + mould, P, bevel=.05)                # the head's moulding
+        piece(s, a0 - W - .06, a1 + W + .06, y1 + W, y1 + W + .05, P - .02, bevel=.015)  # the cap: a fillet
+        piece(s, a0 - W - .10, a1 + W + .10, y1 + W + .05, y1 + W + .15, P + .04, bevel=.035)
+    for ob in sand:
+        stone(ob)
+    return obs
+
+
+# --- the frames' doors (NicheWall): six openings 1.8 m deep, 2.3 m tall, the carried frames run 0.6 m into them --------
+
+NICHE_D, NICHE_H = 1.8, 2.3                     # PortraitGalleryBuilder.NicheD, NicheH
+NICHE_LANES = ((15.0, 19.8), (22.8, 27.6), (30.6, 35.4))   # PortraitGalleryTimes.LaneZ0 / LaneZ1
+LINE_IN, LINE_BACK = .01, .03                   # the lining stands 1 cm into the opening, 3 cm into the grey faces
+DOOR_MAT = "plaster"            # the doors' stone: the sheet's fine cream (PG_T1 swatch 8) on modelled blocks
+LINE_COURSES = 3                # big blocks: three courses up a door's 2.3 m
+LINE_SEGS = 2                   # the rounding's segments (lightening: see LIGHT_ANGLE)
+LINE_ROUND = .045               # their soft rounded edges (C6's near pier, the user 12-13 "이런 느낌")
+
+
+def niche_linings(coll, name="pg_g8_niche", lining=DOOR_MAT):
+    """Each frame's door lined in big smooth cream blocks, thin slabs with fine joints, like C6's near stone pier (the user
+    12-13: v2's small even courses read as a brick wall; "이런 느낌" with a crop of that pier): three courses on the
+    sides and the back, slabs across the soffit, every block a different length (seeded, so the stills repeat), the
+    sheet's fine cream on them. From the frame's moulding (x +-(10 - INSET - FRAME_P)) to the back at +-11.8; the
+    floor is pg-floor's."""
+    import random
+    rnd = random.Random(1213)
+    obs = []
+    x0 = HALL_X - INSET - FRAME_P
+    x1 = HALL_X + NICHE_D
+    J = .004
+
+    def cuts(a, b, lo, hi):
+        """a .. b split into blocks lo .. hi long (the last one stretched to fit)."""
+        out, at = [a], a
+        while b - at > hi:
+            at += rnd.uniform(lo, hi)
+            out.append(at)
+        if b - at < lo * .6 and len(out) > 1:
+            out.pop()
+        out.append(b)
+        return list(zip(out, out[1:]))
+
+    h = NICHE_H / LINE_COURSES
+    for s in (1, -1):
+        for a0, a1 in NICHE_LANES:
+            parts = []
+
+            def box(xa, xb, ya, yb, za, zb, look):
+                xa, xb = sorted((xa, xb))
+                ob = rounded_box(name, (xb - xa, yb - ya, zb - za), ((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2),
+                                 LINE_ROUND, segs=LINE_SEGS, mat=mat(lining), coll=coll)
+                # lightening: the faces turned into the grey wall (the back and the back edges' rounding) are never seen
+                bm = bmesh.new()
+                bm.from_mesh(ob.data)
+                bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.dot(Vector(look)) < -.3], context="FACES")
+                bm.to_mesh(ob.data)
+                bm.free()
+                parts.append(ob)
+            for c in range(LINE_COURSES):
+                za, zb = c * h + J, (c + 1) * h - J
+                for u0, u1 in cuts(x0, x1 + LINE_BACK, .55, 1.15):          # the sides, along the depth
+                    box(s * (u0 + J), s * (u1 - J), a0 - LINE_BACK, a0 + LINE_IN, za, zb, (0, 1, 0))
+                for u0, u1 in cuts(x0, x1 + LINE_BACK, .55, 1.15):
+                    box(s * (u0 + J), s * (u1 - J), a1 - LINE_IN, a1 + LINE_BACK, za, zb, (0, -1, 0))
+                for v0, v1 in cuts(a0 + LINE_IN, a1 - LINE_IN, .9, 1.7):    # the back, across the lane
+                    box(s * (x1 - LINE_IN), s * (x1 + LINE_BACK), v0 + J, v1 - J, za, zb, (-s, 0, 0))
+            for v0, v1 in cuts(a0 + LINE_IN, a1 - LINE_IN, .8, 1.5):        # the soffit: slabs, the whole depth
+                box(s * x0, s * (x1 + LINE_BACK), v0 + J, v1 - J, NICHE_H - LINE_IN, NICHE_H + LINE_BACK, (0, 0, -1))
+            bpy.ops.object.select_all(action='DESELECT')
+            for o in parts:
+                o.select_set(True)
+            bpy.context.view_layer.objects.active = parts[0]
+            bpy.ops.object.join()
+            parts[0].name = "%s %s %g" % (name, "E" if s > 0 else "W", a0)
+            obs.append(parts[0])
+    return obs
+
+
+def look_niches(tag):
+    sc, cam = k.still_setup(1100, 900, lens=24)
+    for ob in list(sc.objects):
+        if ob.type == 'MESH' and ob.data.materials and all(
+                m is not None and m.name.startswith("PG | ") and m.name not in k.KEEP_UVS for m in ob.data.materials):
+            k.surface_uvs(ob)
+    k.preview_materials()
+    outs = []
+    for ob in sc.objects:                       # the crates stacked in the hall stand in front of the doors
+        if ob.name.startswith(("PG picture crate", "PG crate strap", "PG leaning frame")):
+            ob.hide_render = True
+    for suffix, t, yaw, pitch, d in (("_E", (10.4, 25.2, 1.4), -90, 4, 6.5), ("_E_angle", (10.4, 25.2, 1.4), -130, 6, 6),
+                                     ("_W", (-10.4, 33.0, 1.4), 90, 4, 6.5), ("_in", (11.0, 17.4, 1.1), -90, 5, 3.2),
+                                     ("_row", (9.5, 25.2, 2.0), -155, 14, 16)):
+        k.aim(cam, t, yaw, pitch, d)
+        out = os.path.join(STILLS, "pg_g8_niches_%s%s.png" % (tag, suffix))
+        sc.render.filepath = out
+        bpy.ops.render.render(write_still=True)
+        outs.append(out)
+    return outs
 
 
 def place_pilasters(coll):
@@ -432,12 +616,12 @@ def look_walls(tag):
 
     cd.type = 'PERSP'
     cd.clip_start, cd.clip_end = .1, 400
-    k.aim(cam, (0, 60, 9), 180, -4, 52)          # from the foyer's arch, down the hall
+    k.aim(cam, (0, 70, 8), 0, 10, 62)            # from over the foyer's arch, down the hall
     shoot("_hall_S")
-    k.aim(cam, (0, 100, 9), 0, -4, 55)           # from the balcony's end, back south
+    k.aim(cam, (0, 95, 8), 180, 5, 50)           # from under the balcony, back south
     shoot("_hall_N")
     sc.render.resolution_x, sc.render.resolution_y = 1100, 900
-    k.aim(cam, (-HALL_X, 66.5 - 4, 6.5), -55, -8, 13)   # a close bay: the west wall by the pilaster at z 58
+    k.aim(cam, (-HALL_X, 62.5, 4.0), 55, 4, 11)      # a close bay: the west wall between the pilasters at z 58 and 74
     out = shoot("_bay")
     G6["side_by_side"](os.path.join(REF, "pg_g8_ref_A01a_fabric_wall_bay.png"), out, out.replace(".png", "_cmp.png"))
     cd.type = 'ORTHO'
@@ -480,6 +664,12 @@ def look(tag, part, shots, ref):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    global LIGHT_ANGLE
+    for x in argv:
+        if x.startswith("light="):
+            LIGHT_ANGLE = float(x[6:])
+        if x.startswith("segs="):
+            globals()["LINE_SEGS"] = int(x[5:])
     part = argv[0] if argv else "pilaster"
     tag = argv[1] if len(argv) > 1 else "v1"
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -490,11 +680,26 @@ def main():
         t0 = time.time()
         wall = hall_walls(coll)
         print("WALLS: %d tris, %.0f s" % (k.tris([wall]), time.time() - t0))
+        for lo_, hi_, what in ((0.0, .05, "skirting foot"), (0.0, WAINSCOT_H + .05, "wainscot"),
+                               (CEIL - CORNICE_H - .02, CEIL, "cornice"), (CEIL - .02, CEIL + .01, "cornice top")):
+            vs = [v.co for v in wall.data.vertices if lo_ <= v.co.z <= hi_ and v.co.x < 0 and 20 < v.co.y < 140]
+            print("PROFILE %s: x from %.3f to %.3f (hall face x -10), z %.3f..%.3f" %
+                  (what, min(v.x for v in vs), max(v.x for v in vs), min(v.z for v in vs), max(v.z for v in vs)))
+        architraves(coll)
         place_pilasters(coll)
         blockout_context()
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "pg_g8_walls.blend"))
         if "nostills" not in argv:
             look_walls(tag)
+        return
+    if part == "niches":
+        hall_walls(coll)
+        architraves(coll)
+        ns = niche_linings(coll)
+        print("NICHES: %d objects, %d tris" % (len(ns), k.tris(ns)))
+        blockout_context()
+        if "nostills" not in argv:
+            look_niches(tag)
         return
     if part == "pilaster":
         # the sheet's sample (its squat proportions: a short one far off to the side) and the real one on a 24 m wall

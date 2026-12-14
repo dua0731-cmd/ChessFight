@@ -819,7 +819,7 @@ def knee_local(name, xc, t, up, vb, su, L, w, mat, coll, sink=.02):
         j = (i + 1) % 4
         bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=.03, segments=4, profile=.5, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=.03, segments=min(4, G.BOX_SEGS_MAX), profile=.5, affect='EDGES', clamp_overlap=True)
     return G._link(name, bm, mat, coll, (0, d.x, d.y))
 
 
