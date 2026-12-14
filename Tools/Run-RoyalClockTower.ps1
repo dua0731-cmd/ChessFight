@@ -1,7 +1,11 @@
 ﻿param(
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [switch]$Play
+    [switch]$Play,
+    [switch]$Shots,
+    [string]$Pick = '',
+    [switch]$Grey,
+    [switch]$NoLod
 )
 # R1082: the royal clock tower's (왕실 시계탑, design v0.2) grey-box checks on a copy of this project, so the Editor can keep the original open
 # (the rooks' rampart walk's way). Brings the copy up to date with this folder (never the copy's own Library), then runs
@@ -14,6 +18,12 @@
 # holds its lock: this one then stops before touching the copy.
 #   ./Tools/Run-RoyalClockTower.ps1
 #   ./Tools/Run-RoyalClockTower.ps1 -Play
+# R1098: with -Shots it runs RoyalClockTowerPlayShots.RunBatch instead: pictures in Play, so the dressing (the Blender models,
+# RoyalClockTowerDressing) is in them, each with what the frame drew; -Pick z1,ct_04 picks by zone or name start; -Grey the
+# same places with the dressing off (names end in _grey); -NoLod every model whole. Results <copy>/Logs/RoyalClockTowerShots
+# (*.png, shots.txt).
+#   ./Tools/Run-RoyalClockTower.ps1 -Shots -Pick z1
+#   ./Tools/Run-RoyalClockTower.ps1 -Shots -Grey
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path $Copy 'Temp/UnityLockfile'
@@ -38,6 +48,25 @@ foreach ($f in 'ilpp.pid', 'EditorInstance.json', 'ArtifactDB-lock', 'SourceAsse
 $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'royalclocktower_unity.log'
+if ($Shots) {
+    $method = 'ChessFight.PawnRush.Editor.RoyalClockTowerPlayShots.RunBatch'
+    $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
+    if ($Pick) { $arguments += @('-ctShots', "`"$Pick`"") }
+    if ($Grey) { $arguments += '-ctGrey' }
+    if ($NoLod) { $arguments += '-ctNoLod' }
+    Write-Host "Running $method in Unity (batch mode, Play)..."
+    $started = Get-Date
+    $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
+    $report = Join-Path $logs 'RoyalClockTowerShots/shots.txt'
+    if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {
+        Get-Content -LiteralPath $report -Encoding UTF8 -Tail 40
+    } else {
+        Write-Host "No report from this run at $report; the end of Unity's log:"
+        if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
+    }
+    Write-Host "Unity exit code $($unity.ExitCode); pictures in $(Join-Path $logs 'RoyalClockTowerShots')"
+    exit $unity.ExitCode
+}
 $method = if ($Play) { 'ChessFight.PawnRush.Editor.RoyalClockTowerPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.RoyalClockTowerValidation.RunBatch' }
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
 Write-Host "Running $method in Unity (batch mode)..."

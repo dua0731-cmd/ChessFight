@@ -172,3 +172,40 @@ Docs/PawnRush/ConceptArt/KnightStablesAssets/**/*.png
 # with "-- stills"); the sheet cells they compare with (stills/*/ref/) are kept.
 ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
 !ArtSource/PawnRush/PortraitGalleryModels/stills/**/ref/*.png
+
+# R1098 (12-14): on seoungtest nothing outside Assets/ that the game does not read stays in LFS (user: "승테스트에 게임에
+# 필요 없는 LFS 파일은 지워줘서 용량 확보", the whole branch, the sword skins folder kept as it is). Art sources, concept
+# and check pictures, Blender files, sound takes, rig work and the trailer stay on the PC that made them; scripts, json,
+# notes and SVG mockups stay in git. Game files live under Assets/. The local 3D kit zip under Tools/ is kept.
+/ArtSource/**/*.blend
+/ArtSource/**/*.blend1
+/ArtSource/**/*.png
+/ArtSource/**/*.jpg
+/ArtSource/**/*.jpeg
+/ArtSource/**/*.webp
+/ArtSource/**/*.fbx
+/ArtSource/**/*.glb
+/ArtSource/**/*.obj
+/ArtSource/**/*.mp3
+/ArtSource/**/*.wav
+/ArtSource/**/*.mp4
+/ArtSource/**/*.npy
+/ArtSource/**/*.zip
+!/ArtSource/SwordFight/Skins/**
+/Docs/**/*.png
+/Docs/**/*.jpg
+/Docs/**/*.jpeg
+/Docs/**/*.webp
+/Docs/**/*.mp3
+/Docs/**/*.wav
+/Docs/**/*.mp4
+/Docs/**/*.blend
+/Docs/**/*.fbx
+/Docs/**/*.glb
+/RigWork/**/*.blend
+/RigWork/**/*.blend1
+/RigWork/**/*.fbx
+/RigWork/**/*.glb
+/RigWork/**/*.png
+/RigWork/**/*.jpg
+/RigWork/**/*.npy

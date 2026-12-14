@@ -677,3 +677,8 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **까닭:** ① 모델(건초 벽 등)의 바깥 상자 안이면 '덮임'으로 셌다 — 상자는 모델 옆 빈 공간도 품는다. ② 말 몸통이 처음부터 렌더러가 꺼진 충돌 전용 조각을 따라가 함께 숨었다. ③ 인형을 '부모 하나'로 묶어 한 단계 아래 머리 묶음이 빠졌다. ④ 같은 설정으로 내보낸 FBX가 Unity에서 반 바퀴 돌아 들어왔다(24번 재발).
 - **이렇게 한다:** 덮임은 모델 메시의 실제 겉면(칸 단위 표본)으로 판정하고, 콜라이더가 있는 조각은 거의 다(64점 중 45점) 들어가야 지운다. 처음부터 꺼진 렌더러는 따라갈 조각에서 뺀다. 인형은 장치 바로 아래 자식 단위로 묶는다. 모델 방향은 Unity 로그(메시 bounds)로 한 번 재서 정한다. 지운 조각 목록을 검사에 남겨(`-Dressed`의 `covered by a model`) 그림과 같이 본다.
 
+## 141. Unity가 새 `.cs` 파일 하나를 컴파일 목록에 끝내 넣지 않았다 — 같은 내용을 새 이름으로 옮기면 들어간다 (R1098, 12-14, 왕실 시계탑)
+
+- **증상:** 사용자 Unity Play에서 시계탑 Z2(진자 · 드럼 · 추 · 계단 · 기계실)만 회색 상자로 남음. Console `[왕실 시계탑 입히기] 모델 44개`, 같은 파일로 사본 Unity는 65개.
+- **까닭:** 사용자 Unity의 컴파일 목록 `Library/Bee/artifacts/<dag>/ChessFight.PawnRush.rsp`에 `RoyalClockTowerDressing.Z2.cs`가 없었다(같은 폴더의 `.Z1` · `.Z3`는 있음). 파일은 Unity가 켜져 있는 동안 다른 세션이 써 넣었고 meta도 생겼지만, 목록과 DLL(`Library/ScriptAssemblies/ChessFight.PawnRush.dll`)에 들어가지 않았다. 시각만 바꾸기(변경 0으로 봄), 내용 고치기(컴파일은 돌지만 목록은 그대로), 임시 새 파일 넣기(목록은 다시 만들었지만 Z2는 여전히 빠짐), meta 지우기(같은 GUID로 다시 생김) 모두 안 됐다. 왜 그 파일만 빠졌는지는 모른다.
+- **이렇게 한다:** 입힌 모델이 사용자 Unity에서만 안 보이면 먼저 Console 숫자를 사본과 비교하고, 그 PC의 `.rsp`에 파일이 있는지 본다(`grep 파일이름 Library/Bee/artifacts/*/ChessFight.PawnRush.rsp`). 없으면 같은 내용을 **새 파일 이름**으로 옮기고 옛 파일 · meta를 지운다(`RoyalClockTowerDressing.Z2Lower.cs`는 곧바로 컴파일됨). DLL에 들어갔는지는 코드 속 문자열을 UTF-16으로 찾아 확인할 수 있다.

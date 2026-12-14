@@ -1,0 +1,6 @@
+ct_z3_all.blend Z3 dial numeral marks: 4032 -> 4008 {"small": [0.15, 0.04]}
+ct_z3_all.blend Z3 well kerbs and walks' rails: 38528 -> 34574 {"ratio": 0.9, "small": [0.15, 0.04]}
+ct_z3_all.blend Z3 row beams and hinges: 10344 -> 9424 {"small": [0.15, 0.04]}
+ct_z3_all.blend Z3 exit gate: 22410 -> 21780 {"small": [0.15, 0.04]}
+ct_z3_all.blend Z3 net frame: 3248 -> 3240 {"small": [0.15, 0.04]}
+ct_z3_all.blend: whole 448722 -> 443186; far level 50 objects, 414254 -> 207116 (LOD1 x0.50) -> ct_z3_all_lite.blend

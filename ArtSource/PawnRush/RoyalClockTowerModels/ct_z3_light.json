@@ -1,0 +1,35 @@
+{
+ "ct_z3_all.blend": {
+  "Z3 dial numeral marks": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "Z3 well kerbs and walks' rails": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "Z3 row beams and hinges": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "Z3 exit gate": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "Z3 net frame": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ }
+}

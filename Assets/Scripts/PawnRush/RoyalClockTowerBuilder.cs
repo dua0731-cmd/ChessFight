@@ -128,6 +128,7 @@ namespace ChessFight.PawnRush
 
             tower.GetComponent<PawnRushSection>().Describe(RoyalClockTowerSection.Id, RoyalClockTowerSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalClockTowerSection.Entry, RoyalClockTowerSection.Exit, 0f, Beats());
+            if (Application.isPlaying) content.AddComponent<RoyalClockTowerDressing>();   // R1098 (12-14): the Blender models over the graybox
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 

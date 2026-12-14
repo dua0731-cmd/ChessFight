@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-14 R1098 · 2-2 왕실 시계탑: 구역 세션 셋 정밀 모델링(1,704,858 삼각형, LOD1 반쪽) · 재질 16칸 · `RoyalClockTowerDressing`으로 Play에서 회색 상자 위에 입힘, 사용자 Unity에서 모델 · 40 fps 이상 확인, Assets 밖 LFS 4,115개를 git에서 뺌(칼 스킨 폴더 · 3D 도구 zip 그대로). seoungtest 커밋 · 푸시.
 - 2026-12-12 R1072(옛 R1090) · 1-4 나이트 마구간: 모델 32종 · 1173곳을 `ks_unity_export.py` → `Resources/KnightStables`, `KnightStablesDressing`으로 Play에서 회색 상자 위에 입힘, 모델 실제 겉면으로 덮인 회색 상자 821개 안 그림, `Run-KnightStables.ps1 -Dressed`. 사본 편집 · Play 통과, seoungtest 커밋, 사용자 확인 전.
 - 2026-12-12 R1080(옛 R1088) · 1-3 깃발 연무뜰: 로컬 3D(TRELLIS) 13개 + Blender, 사람 10명 리깅, `FlagDrillYardDressing`으로 Play에서 회색 상자 위에 모델 입힘, 시트 돌벽 `FDY_Wall`, `Run-FlagDrillYard.ps1 -Dressed`(사진 · 남은 상자 점검). seoungtest, 커밋 안 함, 고친 뒤 사용자 확인 전.
 - 2026-12-11 R1060(옛 R1082) · 2-2 왕실 시계탑 회색 상자를 설계 v0.2('탑을 넘어간다')로 다시 지음(seoungtest, 커밋 안 함, 사용자 Unity 확인 전, 프로토콜 그대로): `Mid_2-2_RoyalClockTower` — 진자 구덩이 → 세 꺾음 계단 → 감는 드럼 → 기름칠 사다리 → 종틀 들보('댕'에 매달려 버팀) → 덧살 창 → 정오 종 망치(씨앗 · 3바이트) → 문자판 분침 → 윗궁 다리, 출구 (0, 8, 74). 새 `RoyalClockTowerMovers.cs` · `RoyalClockTowerHammers.cs` · `RoyalClockTowerBuilder.Devices.cs`, 점검 다시 씀. 사본 Unity 편집 89 · Play 24 통과, 손계산 약 158초.
