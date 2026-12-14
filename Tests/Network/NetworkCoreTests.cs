@@ -3335,7 +3335,10 @@ public static class NetworkCoreTests
             Test("Royal wardrobe robe rails (R1057; two of them from R1062): two rails of the one turning robe, each a storey up - the second turns the other way and goes quicker with hangers empty; a robe passes the lower tongue within a jump and the upper one over it; no hem sweeps a floor; a robe is thick enough to climb on every face and to stand on", () => {
                 Check(W.RailTurn.Length == W.RailCount && W.RailSense.Length == W.RailCount && W.RailEmpties.Length == W.RailCount, "two rails");
                 for (int rail = 1; rail < W.RailCount; rail++) Check(W.RailTurn[rail] < W.RailTurn[rail - 1] && W.RailSense[rail] == -W.RailSense[rail - 1] && W.RailEmpties[rail] > W.RailEmpties[rail - 1], "rail " + rail + " is quicker, the other way about and emptier");
-                Check(W.HemOver >= 0.2 && W.HemOver < W.PawnChest - 0.15 && W.RobeTall > W.PawnTall * 2, "a robe's hem passes a floor under a standing pawn's chest: it takes hold without a jump");
+                Check(W.HemOver < W.PawnChest - 0.15 && W.RobeTall > W.PawnTall * 2, "a robe's hem passes a floor under a standing pawn's chest: it takes hold without a jump");
+                // R1062: nothing of a pawn gets in under a hem (its hips stand 0.256 m up: under 0.25 m its legs did, and the
+                // robe pushing its hips flung it), but the robe clears the floor.
+                Check(W.HemOver > 0.01 && W.HemOver < 0.06, "a robe's hem all but sweeps the floors (" + W.HemOver + " m): no pawn's legs get in under it");
                 for (int rail = 0; rail < W.RailCount; rail++)
                 {
                     double low = W.RestY(rail) + W.HemOver, high = W.RestY(rail + 1) + W.HemOver;
@@ -3347,8 +3350,9 @@ public static class NetworkCoreTests
                         // Over either tongue (a robe's half width more) the hem clears it.
                         if (Math.Abs(x) < W.TongueHalf + W.RobeWide / 2)
                         {
-                            if (z > W.RailZ(rail)) Check(h >= high - 1e-9, "rail " + rail + "'s hem clears the upper tongue at " + a);
-                            else Check(h >= low - 1e-9, "rail " + rail + "'s hem clears the lower tongue at " + a);
+                            // R1062: and passes it level - a hem coming down onto a tongue would close on whoever lies there.
+                            if (z > W.RailZ(rail)) Check(Math.Abs(h - high) < 1e-9, "rail " + rail + "'s hem passes the upper tongue level at " + a);
+                            else Check(Math.Abs(h - low) < 1e-9, "rail " + rail + "'s hem passes the lower tongue level at " + a);
                         }
                     }
                     Check(Math.Abs(W.RailPointX(rail, 0)) < 1e-9 && W.RailPointZ(rail, 0) < W.RailZ(rail) - 5.9 && W.RailPointZ(rail, 180) > W.RailZ(rail) + 5.9 && W.RailPointX(rail, 90) * W.RailSense[rail] > 5.9, "rail " + rail + " turns from the south point about to the north");

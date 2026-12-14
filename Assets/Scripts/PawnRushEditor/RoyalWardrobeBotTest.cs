@@ -78,6 +78,12 @@ namespace ChessFight.PawnRush.Editor
             public Vector3 Aim;        // on a robe: the way into the face it hangs on (section frame)
             public bool AimSet;
             public int Hidden;         // times it went behind a robe from a puff of scent
+            public Collider[] Parts;   // its own colliders and bodies, and its last two seconds (Remember) for a fling's account
+            public Rigidbody[] Bodies;
+            public readonly Queue<string> Memory = new Queue<string>();
+            public float FlungAt = -9f, RememberedAt = -9f, Impulse, AfterAt = -1f;   // AfterAt: when to write where the fling took it
+            public int AfterLines;
+            public string ImpulseBy;
             public int HighestNumber;
             public CourseCheckpoint Highest;
             public int Gallery, Pick = -1, Side, Robe = -1, Falls, Hits, Downs, Stuck, Flung, Rides, Spilled, Beat = -1, FootBeat = -1, FallRun;
@@ -105,7 +111,7 @@ namespace ChessFight.PawnRush.Editor
         static readonly List<Crossing> crossings = new List<Crossing>();
         static readonly List<string> errors = new List<string>(), anomalies = new List<string>(), falls = new List<string>();
         static readonly Dictionary<string, int> hitsBy = new Dictionary<string, int>();
-        static readonly StringBuilder trace = new StringBuilder(), hitRows = new StringBuilder(), jumpRows = new StringBuilder();
+        static readonly StringBuilder trace = new StringBuilder(), hitRows = new StringBuilder(), jumpRows = new StringBuilder(), flings = new StringBuilder();
         static readonly Queue<Action> pictures = new Queue<Action>();
         static readonly Dictionary<int, CourseCheckpoint> checkpoints = new Dictionary<int, CourseCheckpoint>();
         static readonly RaycastHit[] under = new RaycastHit[16];
@@ -184,6 +190,7 @@ namespace ChessFight.PawnRush.Editor
                 bots.Clear(); crossings.Clear(); errors.Clear(); anomalies.Clear(); falls.Clear(); hitsBy.Clear(); trace.Clear(); hitRows.Clear(); pictures.Clear(); checkpoints.Clear();
                 hitRows.Append("run,bot,policy,t,kind,down,push,x,y,z,beat\n");
                 jumpRows.Clear();
+                flings.Clear();
                 jumpRows.Append("run,bot,policy,blind,ring,t,pace,face,lean,from,dive,speed,way,lead,opens\n");
                 trace.Append("bot,policy,lane,t,x,y,z,beat,step,feet,climbing,waiting\n");
                 nextTrace = lastTick = 0f;
@@ -1050,10 +1057,14 @@ namespace ChessFight.PawnRush.Editor
         {
             if (now < bot.SettledAt) { bot.CheckAt = p; bot.CheckTime = now; return; }
             float speed = bot.Hips.linearVelocity.magnitude;
+            Remember(bot, p, now, speed);
+            if (bot.AfterAt > 0f && now >= bot.AfterAt) { After(bot); bot.AfterAt = -1f; }
             if ((speed > 22f || Mathf.Abs(p.x) > F(R.HalfAt(p.z)) + .2f || p.z < -2f || p.z > F(R.HallZ1) + 1f || p.y > F(R.ShellTop) + 2f) && now - bot.CheckTime > .5f)
             {
                 bot.Flung++;
                 Note(bot, "flung: " + N(speed) + " m/s", p, now);
+                if (now - bot.FlungAt > 2f) { Recall(bot, now); bot.AfterAt = now + .6f; bot.AfterLines = 0; }
+                bot.FlungAt = now;
                 bot.CheckTime = now;
             }
             if (bot.Waiting || PawnClimbing(bot)) { bot.CheckAt = p; bot.CheckTime = now; return; }
@@ -1064,6 +1075,91 @@ namespace ChessFight.PawnRush.Editor
             }
             bot.CheckAt = p;
             bot.CheckTime = now;
+        }
+
+        // The last second of every bot, frame by frame: where its hips were and how fast, whether it climbed or stood, and the
+        // deepest any of its bodies lay in something not of itself (a robe, a floor) - written out for whoever is flung
+        // (flings.txt), as the bots that were thrown off rail 1's tongue were (R1062).
+        static readonly Collider[] nearby = new Collider[24];
+
+        // On each of a bot's bodies: the hardest push it took from anything since the last look (a contact's impulse), and
+        // from what.
+        sealed class Ear : MonoBehaviour
+        {
+            public Bot Owner;
+            void OnCollisionEnter(Collision c) => Heard(c);
+            void OnCollisionStay(Collision c) => Heard(c);
+            void Heard(Collision c)
+            {
+                if (Owner == null || c.collider.transform.IsChildOf(Owner.Body.transform)) return;
+                float impulse = c.impulse.magnitude;
+                if (impulse <= Owner.Impulse) return;
+                Owner.Impulse = impulse;
+                Owner.ImpulseBy = name + " by " + c.collider.name + (c.rigidbody != null && c.rigidbody.isKinematic ? " (moving)" : "");
+            }
+        }
+
+        static void Remember(Bot bot, Vector3 p, float now, float speed)
+        {
+            if (bot.Parts == null)
+            {
+                bot.Parts = bot.Body.GetComponentsInChildren<Collider>();
+                bot.Bodies = bot.Body.GetComponentsInChildren<Rigidbody>();
+                foreach (var body in bot.Bodies) body.gameObject.AddComponent<Ear>().Owner = bot;
+            }
+            if (now - bot.RememberedAt < .02f) return;
+            bot.RememberedAt = now;
+            float fastest = 0f;
+            string fast = "-";
+            foreach (var body in bot.Bodies)
+                if (body != null && !body.isKinematic && body.linearVelocity.magnitude > fastest) { fastest = body.linearVelocity.magnitude; fast = body.name; }
+            string held = "";
+            for (int hand = 0; hand < 2; hand++)
+            {
+                var grip = bot.Mini?.Held(hand);
+                if (grip != null) held += (hand == 0 ? " L holds " : " R holds ") + grip.name;
+            }
+            string deepest = "-";
+            float depth = 0f;
+            foreach (var part in bot.Parts)
+            {
+                if (part == null || !part.enabled || part.isTrigger) continue;
+                var box = part.bounds;
+                int n = Physics.OverlapBoxNonAlloc(box.center, box.extents, nearby, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var other = nearby[i];
+                    if (other.transform.IsChildOf(bot.Body.transform)) continue;
+                    if (!Physics.ComputePenetration(part, part.transform.position, part.transform.rotation, other, other.transform.position, other.transform.rotation, out _, out float d) || d <= depth) continue;
+                    depth = d;
+                    deepest = part.name + " in " + other.name + (other.attachedRigidbody != null && other.attachedRigidbody.isKinematic ? " (moving)" : "");
+                }
+            }
+            bot.Memory.Enqueue(string.Join(" | ", (now - bot.Started).ToString("0.00", CultureInfo.InvariantCulture), V(p), N(speed) + " m/s", "fastest " + fast + " " + N(fastest),
+                                           (PawnClimbing(bot) ? "climbing" : bot.Feet ? "feet" : "air") + held + (bot.Hips.isKinematic ? " kinematic" : ""),
+                                           bot.Impulse > .5f ? "impulse " + N(bot.Impulse) + " " + bot.ImpulseBy : "-",
+                                           depth > .005f ? (depth * 100f).ToString("0", CultureInfo.InvariantCulture) + " cm " + deepest : "-"));
+            bot.Impulse = 0f;
+            bot.ImpulseBy = null;
+            bot.AfterLines++;
+            while (bot.Memory.Count > 100) bot.Memory.Dequeue();
+        }
+
+        // Where the fling took it, 0.6 s on: a hips speed of one frame that goes nowhere is the solver's, not a throw.
+        static void After(Bot bot)
+        {
+            if (flings.Length > 400000) return;
+            flings.Append("  ... and after:\n");
+            foreach (string line in bot.Memory.Skip(Math.Max(0, bot.Memory.Count - bot.AfterLines))) flings.Append("  ").Append(line).Append('\n');
+            flings.Append('\n');
+        }
+
+        static void Recall(Bot bot, float now)
+        {
+            if (flings.Length > 400000) return;
+            flings.Append("run " + (run + 1) + " bot " + (bot.Index + 1) + " " + bot.Policy + " flung at " + N(now - bot.Started) + " s (t | hips | its speed | the fastest body | state, grips | the hardest contact since | the deepest overlap):\n");
+            foreach (string line in bot.Memory) flings.Append("  ").Append(line).Append('\n');
+            flings.Append('\n');
         }
 
         static void Note(Bot bot, string what, Vector3 p, float now)
@@ -1315,6 +1411,7 @@ namespace ChessFight.PawnRush.Editor
             File.WriteAllText(Path.Combine(Folder, TraceFile), trace.ToString());
             File.WriteAllText(Path.Combine(Folder, HitsFile), hitRows.ToString());
             File.WriteAllText(Path.Combine(Folder, JumpsFile), jumpRows.ToString());
+            File.WriteAllText(Path.Combine(Folder, "flings.txt"), flings.Length > 0 ? flings.ToString() : "nobody was flung\n");
             Log("Bot test result: " + (errors.Count == 0 ? "DONE" : "DONE with " + errors.Count + " errors in Play") + " (bot proxies)");
             CourseSkills.PawnRush = false;
             StopPlay(errors.Count == 0 ? 0 : 1);

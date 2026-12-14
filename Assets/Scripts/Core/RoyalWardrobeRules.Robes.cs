@@ -48,9 +48,14 @@ namespace ChessFight.Network
         // faces is climbed, and a pawn goes round its edges from one to the next (R1062: behind it the perfume finds nobody).
         // Its top (CapThick of it a board nobody climbs, the hanger's shoulders) is stood on. The rail's bar runs RailRise
         // over the robes' tops: over the head of a pawn that stands there.
-        // (R1062: the hem passes a hand over the floors, half a metre before - a standing pawn takes hold of the cloth before
-        // its chest, and nobody who lost hold lies under a robe a metre thick as it comes.)
-        public const double RobeWide = 1.6, RobeTall = 3.2, RobeThick = 1.0, HemOver = 0.25, HemRise = 25, HemTop = 140, HemFall = 220, HemHome = 335;
+        // (R1062: the hem all but sweeps the floors - half a metre over them before, then 0.25 m. A pawn's hips stand 0.256 m
+        // up: under a hem a hand over the floor its legs went in under the robe while the robe pushed its hips, and the bots
+        // crowding the first rail's tongue were flung out of the hall, 25 to 70 m/s. Under 0.04 m nothing of a pawn gets in;
+        // the robe pushes it along as a wall does. And a robe is down on the lower floor's level before any of it is over the
+        // tongue and only goes up once all of it is past (HemHome and HemRise a robe's half width and more beyond the
+        // tongue's sides, as HemTop and HemFall are for the upper one), so no gap opens or closes over a tongue: 25 and 335
+        // before, which brought robes down onto the lower tongue's corner.)
+        public const double RobeWide = 1.6, RobeTall = 3.2, RobeThick = 1.0, HemOver = 0.04, HemRise = 40, HemTop = 140, HemFall = 220, HemHome = 320;
         public const double CapThick = 0.1, RailRise = 1.55;
         const int SaltHangers = 301;
 
