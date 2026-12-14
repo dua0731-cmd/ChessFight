@@ -1,0 +1,45 @@
+R1061 royal wardrobe, pictures of the hall (2026-12-14 23:55), Edit mode, every mover in its rest pose. Not a check.
+built in 440 ms (the first time: the hall's meshes are made)
+the hall's dressing: 445 parts of 76 meshes, 518140 triangles and 562629 points drawn (106918 triangles in the meshes themselves), 0 colliders; the course beside it has 1984 renderers
+picture 01_from_the_doorway.png
+picture 02_from_the_fork.png
+picture 03_east_lane_to_the_west_wall.png
+picture 04_west_lane_along_the_wall.png
+picture 05_on_the_shears.png
+picture 06_gallery_and_upper_order.png
+picture 07_from_the_board.png
+picture 30_maids_from_the_table.png
+picture 31_east_maid_close.png
+picture 32_maid_face_and_bottle.png
+picture 33_rail_1_from_above.png
+picture 34_board_from_its_south_end.png
+picture 35_board_from_above.png
+picture 36_rail_2_and_its_maids.png
+picture 37_chamber_from_its_corner.png
+picture 38_chamber_west_wall.png
+picture 39_nave_into_the_chamber.png
+picture 40_maid_from_behind.png
+picture 41_robe_of_rail_1.png
+picture 42_gown_from_straight_above.png
+picture 43_gown_from_over_the_nose.png
+picture 44_gown_hanging_down_the_east_side.png
+picture 45_gown_bodice_and_sleeves.png
+picture 08_gate.png
+picture 09_ceiling.png
+picture 10_back_to_the_doorway.png
+picture 11_floor_under_the_shears.png
+picture 12_wardrobe_bay_close.png
+picture 13_alcove_close.png
+picture 14_window_close.png
+picture 15_chandeliers.png
+picture 16_terraces_west_wall.png
+picture 20_room_alone_from_the_doorway.png
+picture 21_room_alone_long_view.png
+picture 22_room_alone_north_end.png
+picture 23_west_wall_straight_on.png
+picture 24_west_wall_by_the_terraces.png
+picture 25_north_wall_straight_on.png
+picture 26_south_wall_straight_on.png
+picture 27_plan_south.png
+picture 28_plan_north.png
+picture 29_plan_chamber.png

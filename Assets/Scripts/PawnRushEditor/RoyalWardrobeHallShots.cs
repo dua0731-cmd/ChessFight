@@ -70,6 +70,11 @@ namespace ChessFight.PawnRush.Editor
             Look("39_nave_into_the_chamber", new Vector3(0f, 9.4f, 84f), new Vector3(0f, 14f, 130f), 80f),
             Look("40_maid_from_behind", new Vector3(22f, 12f, 98f), new Vector3(15f, 9f, 107.7f), 70f),
             Look("41_robe_of_rail_1", new Vector3(3.5f, 9.6f, 97.6f), new Vector3(0f, 9.4f, 101.6f), 55f),
+            // The gown on the ironing board (R1064).
+            new View { Name = "42_gown_from_straight_above", Eye = new Vector3(0f, 23f, 128.5f), Target = new Vector3(0f, 0f, 128.5f), Up = Vector3.forward, Field = 15f, Flat = true, Open = true, Width = 1024, Height = 1536 },
+            Look("43_gown_from_over_the_nose", new Vector3(0f, 18.5f, 143f), new Vector3(0f, 12f, 127f), 72f),
+            Look("44_gown_hanging_down_the_east_side", new Vector3(15f, 13.5f, 119f), new Vector3(8.6f, 10.6f, 127f), 62f),
+            Look("45_gown_bodice_and_sleeves", new Vector3(0f, 16.5f, 130.5f), new Vector3(0f, 12f, 137.5f), 64f),
             Look("08_gate", new Vector3(0f, 18.6f, 150f), new Vector3(0f, 22f, 163f), 78f),
             Look("09_ceiling", new Vector3(0f, 10f, 70f), new Vector3(0f, 30f, 95f), 85f),
             Look("10_back_to_the_doorway", new Vector3(0f, 12f, 45f), new Vector3(0f, 14f, 0f), 78f),

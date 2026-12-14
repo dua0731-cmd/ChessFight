@@ -26,9 +26,9 @@ namespace ChessFight.PawnRush
             public static string Iron(int i) => "RW iron " + (i + 1);
         }
 
-        const float RidgeGap = .03f, SeamTall = .02f, SeamWide = .25f;
-        // Clear of the dress, so a sole never lies in its plane.
-        const float IronLift = .03f;
+        const float RidgeGap = .03f;
+        // Clear of the dress (its trimmings stand TrimTop over the board), so a sole never lies in its plane.
+        public const float IronLift = .03f;
         // An iron coming at a pawn at least this fast (m/s) hits it, and knocks it down.
         const float IronHitSpeed = .8f;
 
@@ -55,30 +55,12 @@ namespace ChessFight.PawnRush
             // Its padded cover's edge, under the floor's rim (a picture).
             Picture(b, "RW ironing board cover", V(-half - .12f, foot + .1f, z0 - .12f), V(half + .12f, y - .25f, nose));
 
-            // The dress drawn on the board (pictures): its neckline at the nose, its waist, its hem at the south end and
-            // its side seams.
-            float field0 = F(R.FieldZ0), waist = nose - 5.5f;
-            Seam(b, "RW dress neckline", -2.4f, 2.4f, nose + 1.6f);
-            Seam(b, "RW dress shoulder", -half + 2f, half - 2f, nose - .7f);
-            Seam(b, "RW dress waist", -half + 3.6f, half - 3.6f, waist);
-            Seam(b, "RW dress hem", -half + .8f, half - .8f, field0 - .8f);
-            foreach (int s in Sides)
-            {
-                Seam(b, "RW dress side seam", s * (half - 3.6f) - SeamWide * .5f, s * (half - 3.6f) + SeamWide * .5f, waist, nose - .7f);
-                YardKit.Box(b.parent, "RW dress side seam", V(s * (half - 2.2f), y + SeamTall * .5f, (field0 - .8f + waist) * .5f), V(SeamWide, SeamTall, Mathf.Sqrt(7.84f + (waist - field0 + .8f) * (waist - field0 + .8f))),
-                            Grey, Solid.None, Quaternion.Euler(0f, -s * Mathf.Atan2(2.8f, waist - field0 + .8f) * Mathf.Rad2Deg, 0f))
-                    .GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
+            // The gown laid on it to be pressed (pictures; RoyalWardrobeBuilder.Dress.cs - before R1064 five lines drawn on
+            // the board).
+            Dress(b);
             Ridges(b);
             Irons(b);
         }
-
-        // A line drawn on the dress from x0 to x1 at z (or the length of z0..z1).
-        static void Seam(CourseBuilder b, string name, float x0, float x1, float z) =>
-            Shadowless(Picture(b, name, V(x0, F(R.BoardY), z - SeamWide * .5f), V(x1, F(R.BoardY) + SeamTall, z + SeamWide * .5f)));
-
-        static void Seam(CourseBuilder b, string name, float x0, float x1, float z0, float z1) =>
-            Shadowless(Picture(b, name, V(x0, F(R.BoardY), z0), V(x1, F(R.BoardY) + SeamTall, z1)));
 
         // ------------------------------------------------------------------ the wrinkles
 
@@ -90,7 +72,9 @@ namespace ChessFight.PawnRush
                 {
                     int r = row, c = col;   // copied: the lambda keeps its own
                     var root = Root(b, Names.Ridge(r, c), V(F(R.RidgeX(c)), y, F(R.RidgeZ(r))));
-                    Walkable(Part(root, Names.RidgeBody, V(0f, tall * .5f, 0f), V(cell, tall, thick), Solid.NoClimb));
+                    // A fold of the gown's skirt (R1064: rounded over, the dress's grey); its collider the box it was.
+                    var body = Walkable(Part(root, Names.RidgeBody, V(0f, tall * .5f, 0f), V(cell, tall, thick), Solid.NoClimb));
+                    body.GetComponent<MeshFilter>().sharedMesh = RidgeFoldMesh();
                     // Pressed flat it sinks just under the dress (its top RidgeTop).
                     if (R.RidgePasses(r, c) > 0)
                         root.gameObject.AddComponent<WardrobeMover>().Configure(t => V(0f, F(R.RidgeTop(r, c, t) - R.BoardY - R.RidgeTall), 0f));

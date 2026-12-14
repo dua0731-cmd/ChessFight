@@ -904,7 +904,7 @@ namespace ChessFight.PawnRush.Editor
                 Check(SolidAt(side * (half - 1f), y + .6f, F(R.BoardZ0) + .15f), "E11 the board's south edge is not railed " + (side < 0 ? "west" : "east") + " of the tongue");
             }
             Check(!SolidAt(0f, y + .6f, F(R.BoardZ0) + .15f) && !SolidAt(0f, y + .6f, F(R.BoardZ1) - .15f), "E11 the board is railed where a tongue meets it");
-            int ridges = 0;
+            int ridges = 0, folds = 0;
             for (int row = 0; row < R.RidgeRows; row++)
                 for (int col = 0; col < R.RidgeCols; col++)
                 {
@@ -912,6 +912,7 @@ namespace ChessFight.PawnRush.Editor
                     var body = ridge != null ? ridge.GetComponentInChildren<Collider>() : null;
                     if (body == null) continue;
                     ridges++;
+                    if (body.TryGetComponent<MeshFilter>(out var look) && look.sharedMesh != null && look.sharedMesh.name == N.RidgeFold) folds++;
                     Vector3 lo = L(body.bounds.min), hi = L(body.bounds.max);
                     Check(Mathf.Abs(hi.y - F(R.BoardY + R.RidgeTall)) < .01f && Mathf.Abs((lo.x + hi.x) * .5f - F(R.RidgeX(col))) < .01f && Mathf.Abs((lo.z + hi.z) * .5f - F(R.RidgeZ(row))) < .01f &&
                           lo.x > -half - .01f && hi.x < half + .01f && lo.z > F(R.FieldZ0) && hi.z < F(R.FieldZ1), "E11 " + N.Ridge(row, col) + " does not stand in its row on the dress");
@@ -928,9 +929,38 @@ namespace ChessFight.PawnRush.Editor
                 Check(lo.x > -half && hi.x < half && lo.z > F(R.FieldZ0) && hi.z < F(R.FieldZ1) && lo.y > y && Mathf.Abs(hi.y - lo.y - F(R.IronTall)) < .01f, "E11 " + N.Iron(i) + "'s body is not on the dress within the board");
                 Check(iron.GetComponentInChildren<YardImpact>(true) != null && iron.GetComponentInChildren<VaultCue>(true) != null, "E11 " + N.Iron(i) + " lacks its shell or its lamp");
             }
+            // The gown laid on it (R1064): pictures only, nothing of it higher over the board than under an iron's sole,
+            // within the board but for its skirt hanging down the open sides; the wrinkles drawn as its folds, and a pressed
+            // wrinkle sinks under its cloth.
+            var dress = content.Find(N.Dress);
+            int pieces = 0, triangles = 0;
+            float clothTop = 0f, hangs = 0f;
+            if (dress == null || dress.childCount == 0) Check(false, "E11 no '" + N.Dress + "' on the board");
+            else
+            {
+                Check(dress.GetComponentsInChildren<Collider>(true).Length == 0 && dress.GetComponentsInChildren<Rigidbody>(true).Length == 0, "E11 the dress has colliders or bodies: it is to be pictures only");
+                foreach (var filter in dress.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (filter.sharedMesh == null) { Check(false, "E11 '" + filter.name + "' has no mesh"); continue; }
+                    pieces++;
+                    triangles += filter.sharedMesh.triangles.Length / 3;
+                    var drawn = filter.GetComponent<Renderer>().bounds;
+                    Vector3 lo = L(drawn.min), hi = L(drawn.max);
+                    clothTop = Mathf.Max(clothTop, hi.y - y);
+                    hangs = Mathf.Max(hangs, y - lo.y);
+                    Check(hi.y > y && hi.y <= y + RoyalWardrobeBuilder.IronLift - .005f, "E11 '" + filter.name + "' stands " + D(hi.y - y) + " m over the board, an iron's sole " + D(RoyalWardrobeBuilder.IronLift));
+                    Check(lo.x > -half - .3f && hi.x < half + .3f && lo.z > F(R.BoardZ0) && hi.z < F(R.BoardZ1) && lo.y > y - RoyalWardrobeBuilder.DrapeLong - .6f,
+                          "E11 '" + filter.name + "' reaches past the board: " + Fmt(lo) + " to " + Fmt(hi));
+                }
+                Check(pieces == 3, "E11 the dress is " + pieces + " meshes, 3 wanted (its cloth, its trimmings, its seams)");
+            }
+            Check(folds == R.RidgeRows * R.RidgeCols, "E11 " + folds + " wrinkles are drawn as the gown's folds, " + R.RidgeRows * R.RidgeCols + " wanted");
+            Check(F(R.BoardY + R.RidgeTall - R.RidgeSink) < y + RoyalWardrobeBuilder.ClothLow, "E11 a pressed wrinkle does not sink under the gown's cloth");
             if (failures.Count == before)
                 Pass("E11 the ironing board lies " + D(y) + " m up from the first rail's tongue to its nose (" + D(F(R.BoardDeep)) + " m by " + D(2f * half) + "), its long sides open and its south edge railed but at the tongue; " +
-                     ridges + " wrinkles stand in " + R.RidgeRows + " rows and the " + R.IronCount + " irons rest on the dress");
+                     ridges + " wrinkles stand in " + R.RidgeRows + " rows and the " + R.IronCount + " irons rest on the dress; the gown is " + pieces + " pictures (" + triangles +
+                     " triangles), " + D(clothTop) + " m over the board at most (an iron's sole " + D(RoyalWardrobeBuilder.IronLift) + "), its skirt hanging " + D(hangs) + " m down the sides, " +
+                     folds + " wrinkles drawn as its folds");
         }
 
         // The scent bottles (R1062): one either side of each rail at the Rules' place, looking at the rail; its box holds
