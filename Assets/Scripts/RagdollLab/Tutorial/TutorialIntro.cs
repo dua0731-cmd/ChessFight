@@ -8,7 +8,8 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// The tutorial's opening (R839, user 11-25: "시작 초기에 독수리가 날 때 폰이 독수리 위에 올라가서 맵 안에 우스광 스럽게 착지
-    /// 하는 연출"): the royal eagle (Assets/Art/Tutorial/Models/TU_Eagle.fbx, ArtSource/Tutorial/tu_eagle_v1.py) flies in
+    /// 하는 연출"): the royal eagle (Assets/Art/Tutorial/Models/TU_Eagle.fbx - since R1105 the carved one-piece eagle of
+    /// ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py, before it ArtSource/Tutorial/tu_eagle_v1.py) flies in
     /// over the south wall with the player's pawn standing on its back, comes down too fast, stumbles, belly-flops and
     /// skids across the yard; the pawn is thrown off over its head and tumbles to the start. The eagle lies winded,
     /// lifts and shakes its head, gets up, ruffles itself, and flaps off over the north wall. The first lesson waits
@@ -56,7 +57,8 @@ namespace ChessFight.RagdollLab
         const float RunSpeed = 10.5f, SlideSpeed = 8f, SlideDrag = 4f;   // the landing: m/s at the feet, at the trip, and the slide's decay
         static readonly Vector3 SeatLocal = new Vector3(0f, 0.5f, -0.05f);   // on the back between the wings (forward z, up y)
 
-        // The skeleton (TU_Eagle.fbx, ArtSource/Tutorial/tu_eagle_v1.py bones()): each bone's turn is given about the
+        // The skeleton (TU_Eagle.fbx; v1's bones() in ArtSource/Tutorial/tu_eagle_v1.py, the same names and rest pose in
+        // ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py stage_rig() since R1105): each bone's turn is given about the
         // model's own axes in its rest pose (wings spread, legs straight down), a child's on top of its parent's.
         enum B { Neck1, Neck2, Head, Tail, HumerusL, ForearmL, HandL, ThighL, ShankL, FootL, HumerusR, ForearmR, HandR, ThighR, ShankR, FootR, Count }
         static readonly string[] BoneNames = { "Neck1", "Neck2", "Head", "Tail", "Humerus_L", "Forearm_L", "Hand_L", "Thigh_L", "Shank_L", "Foot_L",
@@ -382,8 +384,9 @@ namespace ChessFight.RagdollLab
         //   down); the forearm at the elbow - elbow (back; a folding wing brings it forward, so negative) and elbowRaise;
         //   the hand at the wrist - handRaise, handSweep (back), handTwist.
         //   Leg: thigh, shank and foot, each forward from the one above (a standing bird: thigh forward, shank back).
-        //   Neck: neckPitch and neckYaw shared along the neck and head; curl draws the neck up and the head down into
-        //   the S a perched bird holds; headPitch (nose down), headYaw and headRoll are the head's own.
+        //   Neck: neckYaw turns it round at its root, neckPitch bends it and nods the head; curl drew v1's long neck back
+        //   and its head down into the S a perched bird holds (the R1105 model, its neck inside the hood, does not show
+        //   it - see Apply); headPitch (nose down), headYaw and headRoll are the head's own.
         struct Bird
         {
             public float raiseL, raiseR, sweep, twist, elbow, elbowRaise, handRaiseL, handRaiseR, handSweep, handTwist;
@@ -404,16 +407,18 @@ namespace ChessFight.RagdollLab
             b.Legs(l.x, l.y, l.z);
         }
 
-        // The wings from one shape to another (x 0..1): spread flat, or folded against the body.
+        // The wings from one shape to another (x 0..1): spread flat, or folded against the body. R1105: the carved
+        // eagle's one-plate wing sweeps straight back along the flank, leading edge up (EagleRig.Fold says why; v1's
+        // Z-fold was raise -22 sweep 58 elbow -112 hand -6 / 128).
         static void Fold(ref Bird b, float x)
         {
-            b.raiseL = b.raiseR = Mathf.Lerp(b.raiseL, -22f, x);
-            b.sweep = Mathf.Lerp(b.sweep, 58f, x);
-            b.elbow = Mathf.Lerp(b.elbow, -112f, x);
+            b.raiseL = b.raiseR = Mathf.Lerp(b.raiseL, -18f, x);
+            b.sweep = Mathf.Lerp(b.sweep, 90f, x);
+            b.elbow = Mathf.Lerp(b.elbow, -20f, x);
             b.elbowRaise = Mathf.Lerp(b.elbowRaise, 0f, x);
-            b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, -6f, x);
-            b.handSweep = Mathf.Lerp(b.handSweep, 128f, x);
-            b.twist = Mathf.Lerp(b.twist, 0f, x);
+            b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, -10f, x);
+            b.handSweep = Mathf.Lerp(b.handSweep, 40f, x);
+            b.twist = Mathf.Lerp(b.twist, -60f, x);
             b.handTwist = Mathf.Lerp(b.handTwist, 0f, x);
         }
 
@@ -662,11 +667,13 @@ namespace ChessFight.RagdollLab
             q *= Nod(-b.shankR); Set(B.ShankR, q);
             Set(B.FootR, q * Nod(-b.footR));
 
-            q = Yaw(b.neckYaw * 0.3f) * Nod(b.neckPitch * 0.35f - b.curl);   // > 0: nose down
+            // The neck as EagleRig.Apply has it since R1105: Neck1 (the root at the collar) only turns, Neck2 bends,
+            // the head nods and turns on it; the curl is not shown (it kinked the hood's rim under the chin).
+            q = Yaw(b.neckYaw);
             Set(B.Neck1, q);
-            q *= Yaw(b.neckYaw * 0.3f) * Nod(b.neckPitch * 0.3f - b.curl * 0.2f);
+            q *= Nod(b.neckPitch * 0.65f);   // > 0: nose down
             Set(B.Neck2, q);
-            Set(B.Head, q * Yaw(b.neckYaw * 0.4f + b.headYaw) * Nod(b.neckPitch * 0.35f + b.curl * 1.2f + b.headPitch) * Quaternion.AngleAxis(b.headRoll, fwd));
+            Set(B.Head, q * Yaw(b.headYaw) * Nod(b.neckPitch * 0.35f + b.headPitch) * Quaternion.AngleAxis(b.headRoll, fwd));
             Set(B.Tail, Nod(-b.tailPitch) * Quaternion.AngleAxis(b.tailRoll, fwd));   // tailPitch > 0: tail tip down
         }
     }

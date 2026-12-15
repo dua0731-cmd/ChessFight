@@ -62,6 +62,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: TU_EagleCarved
+    second: {fileID: 2100000, guid: ac04d2181590c876bdcb3541f4979b8a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: TU_EagleChest
     second: {fileID: 2100000, guid: fd60fe09f9cf08c4ba4a4dc982d7e968, type: 2}
   - first:

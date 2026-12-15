@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ChessFight opening logo</title>
+<!--
+  The opening logo (Docs/Architecture/UI.md §15), as a page that films it: every frame is a pure
+  function of its number (60 fps, 372 frames, 6.2 s). R84's look without its expanding rings, the
+  Korean line under the logo and the crown; a blade cuts the logo instead (2026-12-15).
+  Every beat sits on an onset of jingle.wav, the R84 video's own sound, laid back under the new
+  picture unchanged: letters land on 28 ... 129, the light runs the track 154 ... 178 and its
+  squares tick to a stop on 179 ... 192, the old crown's whoosh (208) is the blade, its ding (223)
+  the cut (three dark negative frames, 223 ... 225), its sparkle (250) the seal; the blade's own
+  beats are listed where it is drawn.
+    ?frame=N    show frame N (1-based)
+    ?play=1     play in real time; click for the sound of Assets/StreamingAssets/LogoIntro.mp4
+    ?cal=N      frame N over the old video's frame N (/ref/fNNNN.png, server.js's third folder),
+                difference below
+    ?capture=1  post frames 1 ... 372 to server.js, which saves them (&from=N to go on from N)
+  Film it:
+    1. node ArtSource/Lobby/LogoIntro/server.js   (or .claude/launch.json "logo-intro"); frames go
+       to <system temp>/ChessFightLogoFrames
+    2. open http://localhost:8123/ArtSource/Lobby/LogoIntro/logo.html?capture=1 and wait for the
+       title "captured 372 / 372" (keep the page in view: a hidden page runs slowly)
+    3. blender -b --factory-startup --python ArtSource/Lobby/LogoIntro/encode.py --
+         <system temp>/ChessFightLogoFrames Assets/StreamingAssets/LogoIntro.mp4
+       (lays SwingQueen, KingStab, QueenCut and QueenHitSparks over jingle.wav, the R84 video's
+       own sound, and encodes)
+-->
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; width: 100vw; height: auto; }
+  #info { position: fixed; left: 8px; top: 8px; color: #fff; font: 12px monospace; background: #0008; padding: 4px 6px; }
+  #play { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 600 22px sans-serif; padding: 14px 26px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="info"></div>
+<script>
+'use strict';
+const W = 1920, H = 1080, FPS = 60, FRAMES = 372;
+// A self-contained copy of the page (no server) can set window.QUERY, window.BACKDROP and window.REFS.
+const q = new URLSearchParams(window.QUERY || location.search);
+const cv = document.getElementById('c'), main = cv.getContext('2d');
+// The logo (letters and track) is drawn on its own layer, so it can shake, flash and be cut apart
+// over the still room; silCv holds it as one flat colour for the cut's negative frames.
+const layer = document.createElement('canvas'); layer.width = W; layer.height = H;
+const lg = layer.getContext('2d');
+const silCv = document.createElement('canvas'); silCv.width = W; silCv.height = H;
+const sg = silCv.getContext('2d');
+
+// ---- look, measured on the old video's last frame ------------------------------------------------
+const FONT = 'Exo2';
+const INK = '#231208';
+const STYLE = {
+  size: [292, 292],                             // font size per row (CHESS, FIGHT): cap height about 205 px
+  track: [6, 0],                                // extra letter spacing per row
+  chessX: 497, chessY: 462,                     // CHESS baseline start
+  fightX: 512, fightY: 768,                     // FIGHT baseline start
+  unlean: 0,                                    // degrees taken off the italic's lean
+  outline: 14,                                  // dark rim, both sides of the edge
+  side: '#5a2a0c', sideX: -4, sideY: 9,         // the brown block under each letter
+};
+
+// Landing frames (1-based) from the jingle's onsets. dx puts each letter's middle where the old
+// video had it (its font cut ran shorter arms on C, E, F and T); dir is the way it kicks the logo.
+// fly: [frames before landing, scale, opacity] while it flies in, and land: its scale on the
+// landing frame; fitted letter by letter against the old video (C, H, E and T come from further).
+const LETTERS = [
+  { ch: 'C', row: 0, at: 28, dx: 8, land: .85, fly: [[-4, 2.575, .12], [-3, 2.45, .56], [-2, 2.2, .92], [-1, 1.85, .92]] },
+  { ch: 'H', row: 0, at: 60, dx: 0, land: .925, fly: [[-3, 2.275, .29], [-2, 2.05, .88], [-1, 1.65, .92]] },
+  { ch: 'E', row: 0, at: 70, dx: -4, land: .85, fly: [[-3, 2.2, .19], [-2, 2.025, .9], [-1, 1.725, .9]] },
+  { ch: 'S', row: 0, at: 93, dx: -7, land: .975, fly: [[-3, 1.825, .33], [-2, 1.625, .95], [-1, 1.175, 1]] },
+  { ch: 'S', row: 0, at: 99, dx: 0, land: .975, fly: [[-3, 1.85, .31], [-2, 1.65, .93], [-1, 1.2, 1]] },
+  { ch: 'F', row: 1, at: 104, dx: 2, land: .9, fly: [[-3, 1.95, .12], [-2, 1.725, .64], [-1, 1.5, .96]] },
+  { ch: 'I', row: 1, at: 110, dx: -2, land: 1, fly: [[-3, 1.9, .15], [-2, 1.65, .97], [-1, 1.275, 1]] },
+  { ch: 'G', row: 1, at: 115, dx: -1, land: .95, fly: [[-3, 1.9, .2], [-2, 1.65, .93], [-1, 1.3, 1]] },
+  { ch: 'H', row: 1, at: 120, dx: 3, land: .95, fly: [[-3, 2.05, .16], [-2, 1.75, .93], [-1, 1.375, 1]] },
+  { ch: 'T', row: 1, at: 129, dx: -4, big: true, land: .975,
+    fly: [[-5, 2.75, .1], [-4, 2.475, .43], [-3, 2.2, .89], [-2, 1.85, .97], [-1, 1.275, 1]] },
+];
+
+// ---- helpers -----------------------------------------------------------------------------------------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeIn = t => t * t * t;
+function rand(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+// piecewise-linear value of a [[frame, value], ...] table
+function table(T, f) {
+  if (f <= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (f <= T[i][0]) {
+    const [f0, v0] = T[i - 1], [f1, v1] = T[i];
+    return v0 + (v1 - v0) * (f - f0) / (f1 - f0);
+  }
+  return T[T.length - 1][1];
+}
+{ const r = rand(1984); for (const L of LETTERS) { const a = (r() * 2 - 1) * Math.PI; L.dir = [Math.cos(a), Math.sin(a)]; } }
+
+let place = null;   // per-letter baseline start and middle, measured once the font is in
+function layout() {
+  place = [];
+  const rows = [[STYLE.chessX, STYLE.chessY], [STYLE.fightX, STYLE.fightY]];
+  const cursor = [rows[0][0], rows[1][0]];
+  for (const L of LETTERS) {
+    lg.font = `${STYLE.size[L.row]}px ${FONT}`;
+    const w = lg.measureText(L.ch).width;
+    const x = cursor[L.row] + (L.dx || 0);
+    place.push({ x, y: rows[L.row][1], w, cx: x + w / 2, cy: rows[L.row][1] - STYLE.size[L.row] * 0.36 });
+    cursor[L.row] += w + STYLE.track[L.row];
+  }
+}
+
+// ---- letters -----------------------------------------------------------------------------------------
+function face(c, row) {
+  const top = -STYLE.size[row] * 0.72, bottom = 4;
+  const gr = c.createLinearGradient(0, top, 0, bottom);
+  if (row === 0) {
+    gr.addColorStop(0, '#fffefa'); gr.addColorStop(.5, '#fdf3e2'); gr.addColorStop(1, '#f6e3c3');
+  } else {
+    gr.addColorStop(0, '#fff3b0'); gr.addColorStop(.42, '#fad874'); gr.addColorStop(.6, '#f0bc4c');
+    gr.addColorStop(.72, '#e6aa3b'); gr.addColorStop(1, '#c8862a');
+  }
+  return gr;
+}
+// one letter in its finished look, white-washed by `flash`
+function letter(c, L, p, flash) {
+  c.save();
+  c.transform(1, 0, Math.tan(STYLE.unlean * Math.PI / 180), 1, p.x, p.y);
+  c.font = `${STYLE.size[L.row]}px ${FONT}`;
+  c.lineJoin = 'round'; c.miterLimit = 2;
+  c.fillStyle = STYLE.side; c.strokeStyle = STYLE.side; c.lineWidth = STYLE.outline;
+  c.strokeText(L.ch, STYLE.sideX, STYLE.sideY);
+  c.fillText(L.ch, STYLE.sideX, STYLE.sideY);
+  c.strokeStyle = INK; c.lineWidth = STYLE.outline;
+  c.strokeText(L.ch, 0, 0);
+  c.fillStyle = face(c, L.row);
+  c.fillText(L.ch, 0, 0);
+  if (flash > 0) { c.globalAlpha *= flash; c.fillStyle = '#fffaf0'; c.fillText(L.ch, 0, 0); }
+  c.restore();
+}
+// d frames after its landing (negative: still flying in, big and see-through, onto its place);
+// on landing it dips under size, pops a little over and settles, washed white for a moment.
+// The pop and the wash were measured on the old video's C (frames 28 ... 37).
+const POP = [1, 1.01, 1.05, 1.06, 1.05, 1.03, 1.01, 1, .99, 1];
+const WASH = [.93, .53, .4, .28, .17, .1, .04];
+function letterState(L, d) {
+  if (d < L.fly[0][0]) return null;
+  if (d < 0) { const [, scale, alpha] = L.fly.find(e => e[0] === d); return { scale, alpha, flash: 0 }; }
+  return { scale: d === 0 ? L.land : d < POP.length ? POP[d] : 1, alpha: 1, flash: d < WASH.length ? WASH[d] : 0 };
+}
+function letters(c, f) {
+  const cut = table(CUT_WASH, f);
+  LETTERS.forEach((L, i) => {
+    const s = letterState(L, f - L.at);
+    if (!s) return;
+    const p = place[i];
+    c.save();
+    c.globalAlpha = s.alpha;
+    c.translate(p.cx, p.cy); c.scale(s.scale, s.scale); c.translate(-p.cx, -p.cy);
+    letter(c, L, p, Math.max(s.flash, cut));
+    c.restore();
+  });
+}
+
+// ---- the track between the words -------------------------------------------------------------------------
+// Its light, from the old video: x on the track's middle line, and how bright it is.
+const LIGHT_X = [[154, 505], [156, 520], [158, 532], [160, 626], [162, 723], [164, 880], [166, 1054],
+                 [168, 1182], [170, 1262], [172, 1315], [174, 1342], [176, 1363], [178, 1366]];
+const LIGHT_A = [[153, 0], [155, .6], [157, 1], [170, 1], [172, .85], [174, .8], [176, .6], [178, .4], [180, .2], [182, 0]];
+const ST = { x0: 538, x1: 1369, top: 476, bot: 531, lean: Math.tan(10 * Math.PI / 180), squareLean: Math.tan(8 * Math.PI / 180) };
+// The squares come in behind the light as one block running back against it, about 25 px a
+// frame, and slow to a stop by 212: how far right of their place they are, measured frame by
+// frame on the old video's top row.
+const SQUARES = [[164, 606.1], [166, 555.3], [168, 504.4], [170, 453.5], [172, 404.5], [174, 357.8], [176, 313.8],
+                 [178, 273.0], [180, 235.6], [182, 201.6], [184, 171.3], [186, 143.5], [188, 119.0], [190, 97.5],
+                 [192, 78.5], [194, 62.0], [196, 48.1], [198, 35.8], [200, 25.7], [202, 17.6], [204, 11.1],
+                 [206, 6.3], [208, 2.9], [210, .8], [212, 0]];
+const squaresShift = f => f < 164 ? 606.1 + 25.4 * (164 - f) : table(SQUARES, f);
+function strip(c, f) {
+  if (f < 155) return;
+  const front = f >= 178 ? ST.x1 + 200 : table(LIGHT_X, f);
+  const L = (ST.bot - ST.top) * ST.lean;
+  const right = Math.min(front, ST.x1);
+  if (right <= ST.x0) return;
+  c.save();
+  c.beginPath();
+  c.moveTo(ST.x0 + L, ST.top); c.lineTo(right + L, ST.top); c.lineTo(right, ST.bot); c.lineTo(ST.x0, ST.bot);
+  c.closePath(); c.clip();
+  c.fillStyle = INK; c.fillRect(0, ST.top, W, ST.bot - ST.top);
+  c.fillStyle = '#d5af66'; c.fillRect(0, 478, W, 5); c.fillRect(0, 526, W, 5);
+  c.restore();
+  if (f < 163) return;
+  // the squares: the block's first one (k = -25 on the top row) is its left end; ahead of the
+  // light they show faintly for 80 px
+  c.save();
+  c.beginPath();
+  c.moveTo(ST.x0 + L, ST.top); c.lineTo(ST.x1 + L, ST.top); c.lineTo(ST.x1, ST.bot); c.lineTo(ST.x0, ST.bot);
+  c.closePath(); c.clip();
+  const shift = squaresShift(f), t = ST.squareLean, fade = clamp((f - 162.4) / 1.6);
+  for (let r = 0; r < 2; r++) {
+    const y0 = r ? 504 : 487, y1 = r ? 521 : 504, ym = (y0 + y1) / 2;
+    for (let k = -25 + r; k < 42; k++) {
+      const xm = 566 - 19 * r + 21 * k + shift;
+      const a = fade * clamp((front + 80 - (xm + 10)) / 80);
+      if (a <= 0) continue;
+      c.globalAlpha = a;
+      c.fillStyle = (k & 1) === 0 ? '#e3c28f' : '#583821';
+      c.beginPath();
+      c.moveTo(xm - (y0 - ym) * t, y0); c.lineTo(xm + 21 - (y0 - ym) * t, y0);
+      c.lineTo(xm + 21 - (y1 - ym) * t, y1); c.lineTo(xm - (y1 - ym) * t, y1);
+      c.closePath(); c.fill();
+    }
+  }
+  c.restore();
+}
+// the running light and its streaks, over everything
+function trackLight(c, f) {
+  const a = table(LIGHT_A, f);
+  if (a <= 0 || f < 153) return;
+  const x = table(LIGHT_X, f), y = 504;
+  const speed = Math.max(0, table(LIGHT_X, f) - table(LIGHT_X, f - 1));
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  if (f < 177) {
+    const len = clamp(speed * 2.4, 10, 250);
+    for (const [dy, w] of [[-13, 2], [0, 3], [13, 2]]) {
+      const gr = c.createLinearGradient(x - len, 0, x, 0);
+      gr.addColorStop(0, 'rgba(255,250,235,0)'); gr.addColorStop(1, `rgba(255,250,235,${.8 * a})`);
+      c.fillStyle = gr; c.fillRect(x - len, y + dy - w / 2, len, w);
+    }
+  }
+  // its warm halo, wider than tall (measured ahead of the light on the old frame 166); small and
+  // cool while the light starts and dies out
+  const warm = Math.min(table([[155, 0], [158, .7], [160, 1], [172, 1], [177, .3]], f), a);
+  c.save();
+  c.translate(x, y); c.scale(1, .45);
+  const R = 110 * lerp(.55, 1, warm);
+  let r = c.createRadialGradient(0, 0, 0, 0, 0, R);
+  r.addColorStop(0, `rgba(255,248,226,${a})`); r.addColorStop(.09, `rgba(255,236,160,${.76 * warm})`);
+  r.addColorStop(.18, `rgba(255,234,150,${.7 * warm})`); r.addColorStop(.27, `rgba(255,230,140,${.53 * warm})`);
+  r.addColorStop(.55, `rgba(255,220,115,${.35 * warm})`); r.addColorStop(.73, `rgba(255,214,100,${.16 * warm})`);
+  r.addColorStop(.91, `rgba(255,210,100,${.03 * warm})`); r.addColorStop(1, 'rgba(255,210,100,0)');
+  c.fillStyle = r; c.fillRect(-R, -R, 2 * R, 2 * R);
+  const cool = c.createRadialGradient(0, 0, 0, 0, 0, 60);
+  cool.addColorStop(0, `rgba(220,230,255,${.5 * a * (1 - warm)})`); cool.addColorStop(1, 'rgba(220,230,255,0)');
+  c.fillStyle = cool; c.fillRect(-60, -60, 120, 120);
+  c.restore();
+  c.fillStyle = `rgba(255,255,248,${a})`;
+  c.beginPath(); c.ellipse(x, y, 11, 4, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+// ---- the blade (replaces the crown) ----------------------------------------------------------------------
+// A motion-graphics cut: flat shapes in the logo's own colours, every move on an eased curve. One
+// straight cut through the middle of the logo, rising to the right: through F, the top of I and G,
+// the track and both S.
+//   199 ... 206  the room darkens, the logo draws back a little
+//   207 ... 214  on the whoosh the blade zips across corner to corner: a flat swoosh in three layers
+//                (deep gold, gold, white) with the letters' ink rim, two speed lines a little behind
+//                it; the logo gives way along it, a fan of lines bursts out of the last S where it
+//                leaves, and a hairline stays on the letters
+//   214 ... 222  stillness, the hairline brightening
+//   223 ... 225  on the ding: a dark negative with white letters and a white glint across the screen;
+//                the camera punches in and tilts; fans of lines burst out of both ends of the cut,
+//                a second, shorter beat two frames on
+//   226 ... 246  the halves slide apart and drift, each with an ink rim and a white line on its cut
+//                face; the glint and the white lines run off the blade's way
+//   246 ... 252  the halves draw apart a touch and snap shut, past the seam and back, on the sparkle;
+//                the white seam is wiped off the blade's way, small fans pop at both ends of it and
+//                a sliver of light runs up it
+const CUT = { x: 960, y: 512, angle: -22, whoosh: 207, cut: 223, seal: 250 };
+const U = [Math.cos(CUT.angle * Math.PI / 180), Math.sin(CUT.angle * Math.PI / 180)];
+const N = [-U[1], U[0]];                           // points to the lower half
+const along = (s, n = 0) => [CUT.x + U[0] * s + N[0] * n, CUT.y + U[1] * s + N[1] * n];
+const turn = (a, b, ang) => [a[0] * Math.cos(ang) + b[0] * Math.sin(ang), a[1] * Math.cos(ang) + b[1] * Math.sin(ang)];
+const FROM = -1250, TO = 1250;                     // the blade's way along the cut, off screen at both ends
+const WHITE = '#fffdf6', CREAM = '#fff3dc', GOLD = '#f2bf4f', DEEP = '#c8862a';
+const expoOut = t => (t = clamp(t)) >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
+const easeInOut = t => (t = clamp(t)) < .5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2;
+// the slash as a trim path: where its head and its tail are (0: FROM, 1: TO)
+const HEAD = [[206, 0], [207, .35], [208, .7], [209, .9], [210, .98], [211, 1]];
+const TAIL = [[207, 0], [208, .02], [209, .15], [210, .4], [211, .68], [212, .88], [213, .97], [214, 1]];
+const NEGATIVE = [223, 225];                       // first and last frame drawn as a dark negative
+const negative = f => f >= NEGATIVE[0] && f <= NEGATIVE[1];
+// the room's held breath; the camera: drawn back before the blade, punched in and tilted on the cut,
+// a smaller kick on the seal; how far the logo gives way along the stroke (px)
+const DIM = [[199, 0], [206, .22], [212, .3], [222, .38], [225, .38], [227, .12], [231, 0]];
+const ZOOM = [[198, 1], [205, .985], [207, .985], [210, 1], [222, 1], [223, 1.08], [224, 1.07], [226, 1.05], [229, 1.03],
+              [233, 1.014], [238, 1.005], [242, 1], [249, 1], [250, 1.035], [252, 1.02], [256, 1.006], [260, 1]];
+const TILT = [[222, 0], [223, -1.8], [225, -1.5], [229, -.8], [235, -.25], [242, 0], [249, 0], [250, .5], [253, .15], [258, 0]];
+const GIVE = [[206, 0], [208, 7], [211, 3], [216, 0]];
+// how far the halves are apart (1 = the full slip): out fast, drifting on, a pull, then shut past the
+// seam and back; and the white wash on the letters' faces as the colour comes back
+const OPEN = [[222, 0], [223, .45], [224, .75], [225, .9], [227, 1], [230, 1.04], [244, 1.12], [246, 1.17], [247, 1.1],
+              [248, .72], [249, .3], [250, -.07], [251, .025], [252, 0]];
+const CUT_WASH = [[222, 0], [223, .85], [225, .85], [226, .45], [227, .2], [229, .05], [230, 0],
+                  [249, 0], [250, .55], [251, .32], [252, .15], [254, 0]];
+const SLIP = { upper: [60, -12], lower: [-24, 10] };  // [along the cut, across it] at full slip
+let SPAN = [-450, 450];                            // where the cut meets the logo, measured in makeDebris
+// The swoosh stands on the cut line (the blade's edge) and bows over the upper half, thickest near
+// its head; the speed lines run the front half of the same path, each a little late:
+// [across, frames late, width, colour].
+const WIDE = 84;
+const SPEED = [[-(WIDE + 26), .6, 4, CREAM], [30, .9, 3, GOLD]];
+function swooshPath(c, tail, head, body) {
+  const n = 72;
+  c.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const k = i / n, t = body * Math.pow(Math.sin(Math.PI * k * k), .75);
+    const [x, y] = along(lerp(FROM, TO, lerp(tail, head, k)), -t);
+    i ? c.lineTo(x, y) : c.moveTo(x, y);
+  }
+  c.closePath();                                   // back along the cut line
+}
+function sweep(c, f) {
+  if (f < 206 || f > 215) return;
+  c.save();
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const [n, late, w, colour] of SPEED) {
+    const h = table(HEAD, f - late), t = table(TAIL, f - late);
+    if (h - t < .003) continue;
+    const a = along(lerp(FROM, TO, lerp(t, h, .5)), n), b = along(lerp(FROM, TO, h), n);
+    c.strokeStyle = colour; c.lineWidth = w;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  }
+  // three layers: a deep gold one under it, a little wider, whose tail lags, then the gold, then white
+  const head = table(HEAD, f), tail = table(TAIL, f), lag = table(TAIL, f - .8);
+  const body = span => WIDE * Math.min(1, span / .45);
+  if (head - lag > .003) {
+    swooshPath(c, lag, head, 1.35 * body(head - lag));
+    c.lineWidth = 7; c.strokeStyle = INK; c.stroke();
+    c.fillStyle = DEEP; c.fill();
+  }
+  if (head - tail > .003) {
+    swooshPath(c, tail, head, body(head - tail));
+    c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+    c.fillStyle = GOLD; c.fill();
+    swooshPath(c, tail, head, .42 * body(head - tail));
+    c.fillStyle = WHITE; c.fill();
+    const a = along(lerp(FROM, TO, tail)), b = along(lerp(FROM, TO, head));
+    c.strokeStyle = WHITE; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  }
+  c.restore();
+}
+// a line across the logo layer only (letters and track), from s0 to s1 along the cut
+function onLogo(c, s0, s1, width, style) {
+  c.save();
+  c.globalCompositeOperation = 'source-atop';
+  const a = along(s0), b = along(s1);
+  c.strokeStyle = style; c.lineWidth = width; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  c.restore();
+}
+function bladeMarks(c, f) {
+  // the hairline the blade leaves, drawn on as it passes, brightening before the cut
+  if (f >= 207 && f < CUT.cut) {
+    const hot = clamp((f - 216) / 6);
+    onLogo(c, FROM, lerp(FROM, TO, table(HEAD, f)), lerp(2.5, 4.5, hot), `rgba(255,252,236,${lerp(.85, 1, hot)})`);
+  }
+  // the halves' cut faces while they are apart: the letters' ink rim, and on it a white line that
+  // runs off the blade's way
+  if (f > NEGATIVE[1] && f < CUT.seal) {
+    const t = f - CUT.cut, s0 = lerp(SPAN[0] - 30, SPAN[1] + 30, easeInOut((t - 9) / 10));
+    onLogo(c, FROM, TO, 10, INK);
+    if (SPAN[1] + 30 - s0 > 4) onLogo(c, s0, TO, 5, WHITE);
+  }
+  // the seal: the seam shows white and is wiped off the blade's way, and a sliver of light runs up it
+  if (f >= CUT.seal && f < CUT.seal + 14) {
+    const t = f - CUT.seal, s0 = lerp(SPAN[0] - 30, SPAN[1] + 30, easeInOut((t - 1) / 9));
+    if (SPAN[1] + 30 - s0 > 4) onLogo(c, s0, TO, 4, WHITE);
+    const m = lerp(SPAN[0] - 200, SPAN[1] + 200, easeInOut(t / 12));
+    c.save(); c.globalCompositeOperation = 'source-atop';
+    sliver(c, m - 180, m + 180, 12); c.fillStyle = WHITE; c.fill();
+    c.restore();
+  }
+}
+// a long sliver along the cut with pointed ends, from s0 to s1, at most wide across
+function sliver(c, s0, s1, wide) {
+  const n = 48, edge = (u, side) => along(lerp(s0, s1, u), side * wide / 2 * Math.pow(Math.sin(Math.PI * u), .5));
+  c.beginPath();
+  for (let i = 0; i <= n; i++) { const [x, y] = edge(i / n, -1); i ? c.lineTo(x, y) : c.moveTo(x, y); }
+  for (let i = n; i >= 0; i--) { const [x, y] = edge(i / n, 1); c.lineTo(x, y); }
+  c.closePath();
+}
+// the logo for the negative: its light parts (faces, squares, gold lines) warm white, its dark
+// parts (rims, sides, the track's ground) the colour of the dark ground, so only the letters show
+const DARK = [13, 7, 4], LIGHT = [255, 243, 222];
+function silhouette() {
+  sg.clearRect(0, 0, W, H);
+  sg.filter = 'grayscale(1) brightness(1.25) contrast(12)';
+  sg.drawImage(layer, 0, 0);
+  sg.filter = 'none';
+  const img = sg.getImageData(0, 0, W, H), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const v = d[i] / 255;
+    d[i] = lerp(DARK[0], LIGHT[0], v); d[i + 1] = lerp(DARK[1], LIGHT[1], v); d[i + 2] = lerp(DARK[2], LIGHT[2], v);
+  }
+  sg.putImageData(img, 0, 0);
+}
+// half of the plane on one side of the cut (side -1: upper, +1: lower), moved by (ox, oy)
+function halfPlane(c, side, ox, oy) {
+  const a = along(-3000), b = along(3000), far = [N[0] * side * 3000, N[1] * side * 3000];
+  c.beginPath();
+  c.moveTo(a[0] + ox, a[1] + oy); c.lineTo(b[0] + ox, b[1] + oy);
+  c.lineTo(b[0] + far[0] + ox, b[1] + far[1] + oy); c.lineTo(a[0] + far[0] + ox, a[1] + far[1] + oy);
+  c.closePath();
+}
+// the logo (src: its layer or its silhouette) onto the frame: whole, or as two halves slipped
+// along the cut (a little the other way as they snap shut)
+function placeLogo(c, f, src) {
+  const k = f >= CUT.cut && f <= CUT.seal + 2 ? table(OPEN, f) : 0;
+  if (Math.abs(k) < 1e-3) { c.drawImage(src, 0, 0); return; }
+  for (const [side, [a, n]] of [[-1, SLIP.upper], [1, SLIP.lower]]) {
+    const o = [(U[0] * a + N[0] * n) * k, (U[1] * a + N[1] * n) * k];
+    c.save();
+    halfPlane(c, side, o[0], o[1]); c.clip();
+    c.drawImage(src, o[0], o[1]);
+    c.restore();
+  }
+}
+// Fans of lines shooting out of a point and running off their far ends, heads and tails on eased
+// curves, evenly spaced, long white lines between short gold ones, the middle ones first: out of the
+// last S as the blade leaves it, out of both ends of the cut on the ding with a second, shorter beat
+// between those lines two frames later, and small ones at both ends of the seam as it shuts.
+let BURSTS = [];
+function makeDebris() {
+  lg.clearRect(0, 0, W, H);
+  letters(lg, 222); strip(lg, 222);
+  const A = lg.getImageData(0, 0, W, H).data, solid = [];
+  for (let s = -900; s <= 900; s += 3) {
+    const [x, y] = along(s).map(Math.round);
+    if (x >= 0 && y >= 0 && x < W && y < H && A[(y * W + x) * 4 + 3] > 200) solid.push(s);
+  }
+  BURSTS = [];
+  if (!solid.length) return;
+  const first = solid[0], last = solid[solid.length - 1], r = rand(23), back = [-U[0], -U[1]];
+  SPAN = [first, last];
+  const reach = s => { const h = (s - FROM) / (TO - FROM); let f = 206; while (f < 211 && table(HEAD, f) < h) f += .02; return f; };
+  const burst = (at, way, count, spread, born, len, wide, r0 = 14) => {
+    for (let i = 0; i < count; i++) {
+      const u = i / (count - 1), long = i % 2 === 0;
+      BURSTS.push({ p: along(at), d: turn(way, N, lerp(-spread, spread, u) + (r() - .5) * .05), r0: long ? r0 : r0 + 14,
+                    born: born + .8 * Math.abs(u - .5) * 2, len: long ? len[1] : len[0], w: long ? wide[1] : wide[0],
+                    colour: long ? WHITE : GOLD });
+    }
+  };
+  burst(last + 6, U, 5, .55, reach(last), [60, 120], [3, 4.5]);
+  burst(last + 6, U, 9, .9, CUT.cut, [120, 260], [4, 6.5]);
+  burst(first - 6, back, 9, .9, CUT.cut, [110, 230], [4, 6.5]);
+  burst(last + 6, U, 4, .34, CUT.cut + 2.5, [95, 95], [6, 6], 70);
+  burst(first - 6, back, 4, .34, CUT.cut + 2.5, [90, 90], [6, 6], 70);
+  burst(last + 6, U, 5, .5, CUT.seal, [40, 80], [3, 4.5]);
+  burst(first - 6, back, 5, .5, CUT.seal, [40, 80], [3, 4.5]);
+}
+function bursts(c, f, neg) {
+  c.save();
+  c.lineCap = 'round';
+  for (const b of BURSTS) {
+    const t = f - b.born;
+    if (t <= 0) continue;
+    const h = b.r0 + b.len * expoOut(t / 6), tl = b.r0 + b.len * expoOut((t - 2.5) / 7);
+    if (h - tl < 6) continue;
+    c.strokeStyle = neg ? CREAM : b.colour; c.lineWidth = b.w * (1 - .5 * clamp(t / 12));
+    c.beginPath(); c.moveTo(b.p[0] + b.d[0] * tl, b.p[1] + b.d[1] * tl); c.lineTo(b.p[0] + b.d[0] * h, b.p[1] + b.d[1] * h); c.stroke();
+  }
+  c.restore();
+}
+// the glint across the screen on the cut: a long sliver with pointed ends, full on the negative,
+// then running off the blade's way
+const GLINT = 940;
+function airLine(c, f, neg) {
+  const d = f - CUT.cut;
+  if (d < 0 || d > 14) return;
+  const s0 = lerp(-GLINT, GLINT, neg ? 0 : easeInOut((d - 3) / 10));
+  if (GLINT - s0 < 8) return;
+  sliver(c, s0, GLINT, neg ? 8 : lerp(7, 4, clamp((d - 3) / 6)));
+  c.fillStyle = neg ? CREAM : WHITE; c.fill();
+}
+
+// ---- the room ------------------------------------------------------------------------------------------------
+// The old video's own first frame (backdrop.png: the brown room and its two lights, nothing else),
+// so the ground matches it exactly; every hit lifts the lamp behind the logo for a moment, and the
+// room darkens while the blade comes (DIM).
+const backdrop = new Image();
+const LIFT = [.2, 1, 1, .9, .65, .55, .45, .4, .3, .2, .1, .05];
+function lamp(f) {
+  let v = 0;
+  for (const L of LETTERS) { const d = f - L.at; if (d >= 0 && d < LIFT.length) v = Math.max(v, LIFT[d] * (L.big ? 1.2 : 1)); }
+  const dc = f - CUT.cut; if (dc >= 0 && dc < LIFT.length) v = Math.max(v, LIFT[dc] * 1.4);
+  const ds = f - CUT.seal; if (ds >= 0 && ds < LIFT.length) v = Math.max(v, LIFT[ds] * .6);
+  return v;
+}
+function room(c, f) {
+  c.globalCompositeOperation = 'source-over';
+  c.drawImage(backdrop, 0, 0, W, H);
+  const dim = table(DIM, f);
+  if (dim > 0) { c.fillStyle = `rgba(10,5,2,${dim})`; c.fillRect(0, 0, W, H); }
+  const v = lamp(f);
+  if (v <= 0) return;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.translate(960, 520); c.scale(1, .72);
+  const r = c.createRadialGradient(0, 0, 0, 0, 0, 1100);
+  r.addColorStop(0, `rgba(255,214,150,${.075 * v})`); r.addColorStop(.45, `rgba(255,214,150,${.05 * v})`); r.addColorStop(1, 'rgba(255,214,150,0)');
+  c.fillStyle = r; c.fillRect(-1500, -1500, 3000, 3000);
+  c.restore();
+}
+
+// every hit kicks the logo: letters by their own direction, the cut and the seal along it
+const KICK = [0, .35, -.75, -1, -.25, .4, .25, .1, 0];
+function shake(f) {
+  let x = 0, y = 0;
+  for (const L of LETTERS) {
+    const d = f - L.at;
+    if (d >= 0 && d < KICK.length) { const a = (L.big ? 15 : 11) * KICK[d]; x += a * L.dir[0]; y += a * L.dir[1]; }
+  }
+  for (const [at, amp] of [[CUT.cut, 18], [CUT.seal, 6]]) {
+    const d = f - at;
+    if (d >= 0 && d < KICK.length) { x += amp * KICK[d] * N[0]; y += amp * KICK[d] * N[1]; }
+  }
+  return [x, y];
+}
+
+// ---- one frame -----------------------------------------------------------------------------------------------
+function frame(f) {
+  room(main, f);
+  lg.clearRect(0, 0, W, H);
+  letters(lg, f);
+  strip(lg, f);
+  bladeMarks(lg, f);
+  // the camera, round the cut middle: the shake, the logo giving way along the blade, the zoom and
+  // the tilt; everything of the blade moves with the logo
+  const [sx, sy] = shake(f), give = table(GIVE, f), neg = negative(f);
+  if (neg) { main.fillStyle = `rgb(${DARK})`; main.fillRect(0, 0, W, H); silhouette(); }
+  main.save();
+  main.translate(CUT.x + sx + U[0] * give, CUT.y + sy + U[1] * give);
+  main.rotate(table(TILT, f) * Math.PI / 180);
+  main.scale(table(ZOOM, f), table(ZOOM, f));
+  main.translate(-CUT.x, -CUT.y);
+  placeLogo(main, f, neg ? silCv : layer);
+  trackLight(main, f);
+  airLine(main, f, neg);
+  bursts(main, f, neg);
+  sweep(main, f);
+  main.restore();
+}
+
+// ---- run -----------------------------------------------------------------------------------------------------
+const info = document.getElementById('info');
+async function start() {
+  const base = '../../../Assets/Resources/Fonts/';
+  const exo = new FontFace(FONT, `url(${base}Exo2-BlackItalic.ttf)`);
+  document.fonts.add(await exo.load());
+  backdrop.src = window.BACKDROP || 'backdrop.png'; await backdrop.decode();
+  layout();
+  makeDebris();
+  // for tools driving the page: api.draw(f), await api.cal(f), api.style (then api.layout())
+  window.api = { draw: f => { cv.height = H; frame(f); }, cal: calibrate, style: STYLE, layout };
+  if (q.get('cal')) return calibrate(+q.get('cal'));
+  if (q.get('capture')) return capture();
+  if (q.get('play')) return play();
+  const f = +(q.get('frame') || FRAMES); frame(f); info.textContent = 'frame ' + f;
+  window.ready = true;
+}
+function play() {
+  let clock = null, t0 = performance.now();
+  const tick = () => {
+    const sec = clock ? clock.currentTime : (performance.now() - t0) / 1000 % (FRAMES / FPS);
+    const f = Math.min(FRAMES, 1 + Math.floor(sec * FPS));
+    frame(f); info.textContent = f;
+    requestAnimationFrame(tick);
+  };
+  const btn = document.createElement('button'); btn.id = 'play'; btn.textContent = '▶ 소리와 함께 보기';
+  btn.onclick = () => {
+    // the jingle is the old video's own sound track
+    clock = document.createElement('video');
+    clock.src = '../../../Assets/StreamingAssets/LogoIntro.mp4';
+    clock.loop = true; clock.play();
+    btn.remove();
+  };
+  document.body.appendChild(btn);
+  tick();
+}
+async function calibrate(f) {
+  cv.height = H * 2;
+  frame(f);
+  const mine = main.getImageData(0, 0, W, H);
+  const img = new Image();
+  img.src = (window.REFS && window.REFS[f]) || '/ref/f' + String(f).padStart(4, '0') + '.png';
+  await img.decode();
+  main.drawImage(img, 0, H);
+  const ref = main.getImageData(0, H, W, H);
+  const out = main.createImageData(W, H); let sum = 0;
+  for (let i = 0; i < mine.data.length; i += 4) {
+    const d = Math.abs(mine.data[i] - ref.data[i]) + Math.abs(mine.data[i + 1] - ref.data[i + 1]) + Math.abs(mine.data[i + 2] - ref.data[i + 2]);
+    sum += d;
+    out.data[i] = mine.data[i] > ref.data[i] ? Math.min(255, d * 2) : 0;
+    out.data[i + 1] = mine.data[i] <= ref.data[i] ? Math.min(255, d * 2) : 0;
+    out.data[i + 3] = 255;
+  }
+  main.putImageData(out, 0, H);
+  window.score = sum / (W * H);
+  info.textContent = 'frame ' + f + '  mean diff ' + window.score.toFixed(2) + '  (red: mine brighter, green: old brighter)';
+  window.ready = true;
+}
+// The page's own PNG writer: canvas.toBlob takes about a second a frame in the app's browser,
+// this takes a tenth (RGB rows, no filter, deflated by the browser).
+const CRC = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function pngChunk(type, data) {
+  const out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer);
+  dv.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  let c = 0xffffffff;
+  for (let i = 4; i < 8 + data.length; i++) c = CRC[(c ^ out[i]) & 255] ^ (c >>> 8);
+  dv.setUint32(8 + data.length, (c ^ 0xffffffff) >>> 0);
+  return out;
+}
+async function png() {
+  const { data } = main.getImageData(0, 0, W, H);
+  const rows = new Uint8Array(H * (1 + W * 3));
+  for (let y = 0, o = 0, i = 0; y < H; y++) {
+    rows[o++] = 0;
+    for (let x = 0; x < W; x++, i += 4) { rows[o++] = data[i]; rows[o++] = data[i + 1]; rows[o++] = data[i + 2]; }
+  }
+  const z = new Uint8Array(await new Response(new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const head = new Uint8Array(13), dv = new DataView(head.buffer);
+  dv.setUint32(0, W); dv.setUint32(4, H); head[8] = 8; head[9] = 2;   // 8 bits, RGB
+  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', head), pngChunk('IDAT', z),
+                   pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
+}
+async function capture() {
+  info.style.display = 'none';
+  for (let f = +(q.get('from') || 1); f <= FRAMES; f++) {
+    frame(f);
+    await fetch('/frame?n=' + f, { method: 'POST', body: await png() });
+    document.title = 'captured ' + f + ' / ' + FRAMES;
+  }
+  window.done = true;
+}
+start();
+</script>
+</body>
+</html>

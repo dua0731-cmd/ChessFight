@@ -42,13 +42,20 @@ namespace ChessFight.RagdollLab.Editor
             ("TU_Rock", "TU_Rock_BaseColor", Color.white, .1f, 0f, null),
             ("TU_Kit_CastleKit", "TU_Kit_CastleKit_BaseColor", Color.white, .3f, 0f, "TU_Kit_CastleKit_Normal"),
             ("TU_Kit_GateKit", "TU_Kit_GateKit_BaseColor", Color.white, .3f, 0f, "TU_Kit_GateKit_Normal"),
-            // The opening's eagle (TU_Eagle.fbx, ArtSource/Tutorial/tu_eagle_v1.py): one feather texture under three colours.
+            // v1 of the opening's eagle (ArtSource/Tutorial/tu_eagle_v1.py): one feather texture under three colours. Not in
+            // TU_Eagle.fbx since R1105; kept so v1 can be exported back.
             ("TU_EagleBrown", "TU_EagleFeather_BaseColor", new Color32(0x8A, 0x3A, 0x1C, 255), .5f, 0f, "TU_EagleFeather_Normal"),
             ("TU_EagleChest", "TU_EagleFeather_BaseColor", new Color32(0xB0, 0x5A, 0x2C, 255), .5f, 0f, "TU_EagleFeather_Normal"),
             ("TU_EagleCream", "TU_EagleFeather_BaseColor", new Color32(0xF4, 0xE2, 0xB8, 255), .45f, 0f, "TU_EagleFeather_Normal"),
             ("TU_EagleEye", null, new Color32(0xC7, 0x78, 0x0F, 255), .85f, 0f, null),
             ("TU_EagleDark", null, new Color32(0x24, 0x12, 0x0A, 255), .8f, 0f, null),
+            // R1105 the carved eagle (TU_Eagle.fbx, ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py): one material, its
+            // brown, cream, gold and eyes painted in the base map; metal (R) and smoothness (A) come from
+            // TU_EagleCarved_MetalSmooth (EagleCarvedLook below), so the smoothness here is that map's multiplier.
+            (EagleCarvedLook, EagleCarvedLook + "_BaseColor", Color.white, 1f, 0f, EagleCarvedLook + "_Normal"),
         };
+
+        const string EagleCarvedLook = "TU_EagleCarved";
 
         static readonly string[] ReusedLooks = { "PR_A_TripoProps", "PR_Early_TripoProps", "PR_Early_Soil", "PR_Early_Leaf", "PR_Early_Petal", "PR_Early_FlowerHeart" };
 
@@ -197,6 +204,7 @@ namespace ChessFight.RagdollLab.Editor
                 if (look.normal != null) SetTextureKind(look.normal, true);
                 if (look.tex != null) SetTextureKind(look.tex, false);
             }
+            SetTextureKind(EagleCarvedLook + "_MetalSmooth", false, linear: true);
 
             var remap = new System.Collections.Generic.Dictionary<string, Material>();
             foreach (var look in TutorialLooks)
@@ -217,6 +225,15 @@ namespace ChessFight.RagdollLab.Editor
                 var normal = look.normal == null ? null : AssetDatabase.LoadAssetAtPath<Texture2D>($"{TutorialTextureDir}/{look.normal}.png");
                 if (mat.HasProperty("_BumpMap")) mat.SetTexture("_BumpMap", normal);
                 if (normal != null) mat.EnableKeyword("_NORMALMAP"); else mat.DisableKeyword("_NORMALMAP");
+                if (look.name == EagleCarvedLook)
+                {
+                    // Lit's metallic map: metal in R, smoothness in A (times _Smoothness)
+                    var metalSmooth = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TutorialTextureDir}/{EagleCarvedLook}_MetalSmooth.png");
+                    if (mat.HasProperty("_MetallicGlossMap")) mat.SetTexture("_MetallicGlossMap", metalSmooth);
+                    mat.SetFloat("_SmoothnessTextureChannel", 0f);
+                    if (metalSmooth != null) mat.EnableKeyword("_METALLICSPECGLOSSMAP");
+                    else { mat.DisableKeyword("_METALLICSPECGLOSSMAP"); Debug.LogWarning("[Tutorial] 텍스처 없음: " + EagleCarvedLook + "_MetalSmooth"); }
+                }
                 if (look.name == "TU_Leaves" || look.name == "TU_GrassBlades")
                 {
                     // leaf cards: cut out by the texture's alpha, both faces drawn (their normals point out of the crown)
@@ -322,14 +339,17 @@ namespace ChessFight.RagdollLab.Editor
             Debug.Log($"[Tutorial] 나무 · 덤불 {planted}그루를 심었습니다.");
         }
 
-        static void SetTextureKind(string name, bool normal)
+        // linear: a data map (the carved eagle's metal / smoothness), read without the colour curve
+        static void SetTextureKind(string name, bool normal, bool linear = false)
         {
             string path = $"{TutorialTextureDir}/{name}.png";
             if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) { Debug.LogWarning("[Tutorial] 텍스처 없음: " + path); return; }
             var want = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            bool srgbOk = !linear || !ti.sRGBTexture;   // only a linear map is set here; colour maps keep what they have
             // crisp at a slant and far off (11-25 "바닥도 아주 맑아 보이게"): 16x anisotropic, Kaiser mips
-            if (ti.textureType == want && ti.maxTextureSize == 2048 && ti.anisoLevel == 16 && ti.mipmapFilter == TextureImporterMipFilter.KaiserFilter) return;
+            if (ti.textureType == want && srgbOk && ti.maxTextureSize == 2048 && ti.anisoLevel == 16 && ti.mipmapFilter == TextureImporterMipFilter.KaiserFilter) return;
             ti.textureType = want;
+            if (linear) ti.sRGBTexture = false;
             ti.maxTextureSize = 2048;
             ti.anisoLevel = 16;
             ti.mipmapFilter = TextureImporterMipFilter.KaiserFilter;

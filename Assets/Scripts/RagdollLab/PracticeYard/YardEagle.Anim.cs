@@ -145,11 +145,14 @@ namespace ChessFight.RagdollLab
             }
             lookYaw = Mathf.MoveTowards(lookYaw, lookWantYaw, 420f * dt);
             lookPitch = Mathf.MoveTowards(lookPitch, lookWantPitch, 200f * dt);
-            b.neckPitch = 24f + lookPitch * 0.6f - 10f * rouse;
+            // R1105: the carved eagle's neck lies inside its hood, so a look down bends the head on the collar itself;
+            // 0.6 of the look (0.35 + 0.25) keeps the lowest one (35 degrees, a pawn at its feet) within 45 degrees of
+            // the body's line - at the whole look the beak dug into the collar (the user saw the head bent too far).
+            b.neckPitch = 24f + lookPitch * 0.35f - 10f * rouse;
             b.curl = 22f - 6f * rouse + 8f * give;
             b.neckYaw = lookYaw * 0.8f;
             b.headYaw = lookYaw * 0.2f + 4f * rouse * shiver;
-            b.headPitch = lookPitch * 0.4f;
+            b.headPitch = lookPitch * 0.25f;
             b.headRoll = (watching ? 10f * Mathf.Sin(t * 0.7f) : 5f * Mathf.Sin(t * 0.9f)) + 6f * rouse * shiver;
             b.tailPitch = 14f + 10f * give - 6f * rouse;
 

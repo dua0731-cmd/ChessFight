@@ -3,11 +3,13 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// The royal eagle's skeleton (Assets/Art/Tutorial/Models/TU_Eagle.fbx, ArtSource/Tutorial/tu_eagle_v1.py bones())
+    /// The royal eagle's skeleton (Assets/Art/Tutorial/Models/TU_Eagle.fbx: v1's bones() in ArtSource/Tutorial/tu_eagle_v1.py,
+    /// kept by name and rest pose in the carved R1105 eagle, ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py stage_rig())
     /// posed from code, for the practice yard's eagles (R870, YardEagle): the same bones, axes and wing-beat shape as the
     /// tutorial's opening (TutorialIntro, which keeps its own copy of these numbers untouched - the user has seen that
-    /// opening and it stays as it is). No animation clips: each bone is turned about the model's own axes from its rest
-    /// pose (wings spread, legs straight down), a child's turn on top of its parent's.
+    /// opening and it stays as it is; only the folded wing changed in both with the R1105 model, see Fold). No animation
+    /// clips: each bone is turned about the model's own axes from its rest pose (wings spread, legs straight down), a
+    /// child's turn on top of its parent's.
     ///
     /// Also the rider: a pawn sat astride the back (PoseRider), as in the opening - thighs round the body, shins down its
     /// sides, hands on the neck feathers - teleported there every frame (the pawn's own keys are off meanwhile).
@@ -92,8 +94,9 @@ namespace ChessFight.RagdollLab
         ///   down); the forearm at the elbow - elbow (back; a folding wing brings it forward, so negative) and elbowRaise;
         ///   the hand at the wrist - handRaise, handSweep (back), handTwist.
         ///   Leg: thigh, shank and foot, each forward from the one above.
-        ///   Neck: neckPitch and neckYaw shared along the neck and head; curl draws the neck up and the head down into
-        ///   the S a perched bird holds; headPitch (nose down), headYaw and headRoll are the head's own.</summary>
+        ///   Neck: neckYaw turns it round at its root, neckPitch bends it and nods the head; curl drew v1's long neck back
+        ///   and its head down into the S a perched bird holds (the R1105 model, its neck inside the hood, does not show
+        ///   it - see Apply); headPitch (nose down), headYaw and headRoll are the head's own.</summary>
         public struct Bird
         {
             public float raiseL, raiseR, sweep, twist, elbow, elbowRaise, handRaiseL, handRaiseR, handSweep, handTwist;
@@ -124,16 +127,20 @@ namespace ChessFight.RagdollLab
             b.sweep = 5f; b.elbow = -8f; b.handSweep = 9f; b.twist = 2f;
         }
 
-        /// <summary>The wings from the shape they hold to folded against the body (x 0..1).</summary>
+        /// <summary>The wings from the shape they hold to folded against the body (x 0..1). R1105: the carved eagle's wing
+        /// is one plate a metre deep, so it folds by sweeping straight back along the flank, turned leading edge up so the
+        /// feathers hang over the side and the hand crosses over the tail (v1's Z-fold, raise -22 sweep 58 elbow -112 hand
+        /// -6 / 128, swung that plate's feathers out sideways); half folded it is a stoop's swept wing. TutorialIntro.Fold and
+        /// ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py FOLD hold the same numbers.</summary>
         public static void Fold(ref Bird b, float x)
         {
-            b.raiseL = b.raiseR = Mathf.Lerp(b.raiseL, -22f, x);
-            b.sweep = Mathf.Lerp(b.sweep, 58f, x);
-            b.elbow = Mathf.Lerp(b.elbow, -112f, x);
+            b.raiseL = b.raiseR = Mathf.Lerp(b.raiseL, -18f, x);
+            b.sweep = Mathf.Lerp(b.sweep, 90f, x);
+            b.elbow = Mathf.Lerp(b.elbow, -20f, x);
             b.elbowRaise = Mathf.Lerp(b.elbowRaise, 0f, x);
-            b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, -6f, x);
-            b.handSweep = Mathf.Lerp(b.handSweep, 128f, x);
-            b.twist = Mathf.Lerp(b.twist, 0f, x);
+            b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, -10f, x);
+            b.handSweep = Mathf.Lerp(b.handSweep, 40f, x);
+            b.twist = Mathf.Lerp(b.twist, -60f, x);
             b.handTwist = Mathf.Lerp(b.handTwist, 0f, x);
         }
 
@@ -195,11 +202,17 @@ namespace ChessFight.RagdollLab
             q *= Nod(-b.shankR); Set(B.ShankR, q);
             Set(B.FootR, q * Nod(-b.footR));
 
-            q = Yaw(b.neckYaw * 0.3f) * Nod(b.neckPitch * 0.35f - b.curl);
+            // The neck (R1105, for the v2 model whose neck lies inside its carved hood): Neck1, the neck's root at the
+            // gold collar, only turns it round - hood, collar and all, so a look aside never twists the throat; Neck2
+            // bends it by its share of the pitch; the head nods and turns on it. The whole neckYaw and neckPitch, as v1.
+            // The curl is not shown: drawn back on Neck2 and given back on the head, it folded the hood's rim into a
+            // kink under the chin (the user saw the head bent too far in the practice yard).
+            // tu_eagle_v2.py neck_turns() poses the model the same way to check it.
+            q = Yaw(b.neckYaw);
             Set(B.Neck1, q);
-            q *= Yaw(b.neckYaw * 0.3f) * Nod(b.neckPitch * 0.3f - b.curl * 0.2f);
+            q *= Nod(b.neckPitch * 0.65f);
             Set(B.Neck2, q);
-            Set(B.Head, q * Yaw(b.neckYaw * 0.4f + b.headYaw) * Nod(b.neckPitch * 0.35f + b.curl * 1.2f + b.headPitch) * Quaternion.AngleAxis(b.headRoll, fwd));
+            Set(B.Head, q * Yaw(b.headYaw) * Nod(b.neckPitch * 0.35f + b.headPitch) * Quaternion.AngleAxis(b.headRoll, fwd));
             Set(B.Tail, Yaw(b.tailYaw) * Nod(-b.tailPitch) * Quaternion.AngleAxis(b.tailRoll, fwd));
         }
 
