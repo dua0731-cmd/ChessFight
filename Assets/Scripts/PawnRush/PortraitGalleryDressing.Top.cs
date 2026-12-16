@@ -74,8 +74,11 @@ namespace ChessFight.PawnRush
             list.Add(new Hang { zone = "G7", model = "pg_g7_sidewalls", covers = new[] { "PG portrait rooms wall W", "PG portrait rooms wall E" } });
             list.Add(new Hang { zone = "G7", model = "pg_g7_way", covers = new[] { "PG servants' way floor", "PG servants' way wall S",
                                 "PG servants' way wall", "PG balcony mass N" } });
-            list.Add(new Hang { zone = "G7", model = "pg_g7_landing", covers = new[] { "PG west landing top", "PG west landing ceiling",
-                                "PG west wall by the landing" } });
+            // R1083 12-15 (the user saw grey on the landing): the landing's own block too - its top at 18.5 drew level
+            // with the model's slabs and won; its hall face under the landing is pg_g8_walls', so nothing opens. The model
+            // also lines the niche's two ends (the neighbouring wall blocks' faces), which stay drawn behind it.
+            list.Add(new Hang { zone = "G7", model = "pg_g7_landing", covers = new[] { "PG west landing", "PG west landing top",
+                                "PG west landing ceiling", "PG west wall by the landing" } });
             return list.ToArray();
         }
 

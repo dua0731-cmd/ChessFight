@@ -134,7 +134,6 @@ namespace ChessFight.PawnRush.Editor
             Count<DrillBlock>("drill blocks (three lanes, those that come on the parade)", DrillBlockCount());
             Count<DrillInstructor>("drill instructor", 1);
             Count<Halyards>("halyards", 1);
-            Count<RecruitNets>("recruits on the nets", 1);
             Count<RowGuard>("stepping guards (two a row)", 2 * T.GuardRowsZ.Length);
             Count<ColourParties>("colour parties", 1);
             Count<CantingBar>("canting crossbars", T.BarX0.Length);
@@ -215,10 +214,6 @@ namespace ChessFight.PawnRush.Editor
             Check("M2 halyard row 1: west aisle heave at 0.3 s, taut half way at 1.7 s, slack at 3 s while the middle heaves",
                   T.Rope(0, 0, .3, out _) == 1 && T.Rope(0, 0, 1.7, out _) == 2 && Mathf.Abs(haul - .5f) < .01f && T.Rope(0, 0, 3.0, out _) == 0 && T.Rope(0, 1, 3.0, out _) == 1,
                   T.Rope(0, 0, .3, out _) + " / " + T.Rope(0, 0, 1.7, out _) + " (" + F(haul) + ") / " + T.Rope(0, 0, 3.0, out _) + " / " + T.Rope(0, 1, 3.0, out _));
-            T.Squad(0, 0, 1.8, out float sh, out _);
-            Check("M3 net 1's first column: gripping at 0.4 s, 1 m up at 1.8 s; the second column's squad gripping at 3.4 s",
-                  T.Squad(0, 0, .4, out _, out _) == 1 && T.Squad(0, 0, 1.8, out _, out _) == 2 && Mathf.Abs(sh - 1f) < .01f && T.Squad(0, 1, 3.4, out _, out _) == 1,
-                  T.Squad(0, 0, .4, out _, out _) + " / " + T.Squad(0, 0, 1.8, out _, out _) + " (" + F(sh) + " m) / " + T.Squad(0, 1, 3.4, out _, out _));
             bool through = true;
             string rows = "";
             for (int r = 0; r < T.GuardRowsZ.Length; r++)
@@ -561,7 +556,7 @@ namespace ChessFight.PawnRush.Editor
     // The drill yard in Play Mode for 16.4 s, offline (the obstacle clock is the scene's time): every mover woken kinematic
     // and where the clock puts it, the halyards' fences and the arches' gates switched on time, and stand-ins (StandIn: a
     // body that can be driven, hit and thrown) where each device should or should not reach them - in a drill lane and on
-    // the strip between two lanes, on a halyard's line and a metre beside it, on net 1 at 2 m, in a colour guards' gap, on
+    // the strip between two lanes, on a halyard's line and a metre beside it, in a colour guards' gap, on
     // a crossbar's north half and south half, wholly in a row's honour arch and in another row's inspection. Still nobody
     // runs it.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.FlagDrillYardPlayCheck.RunPlayBatch -logFile <file>
@@ -578,7 +573,7 @@ namespace ChessFight.PawnRush.Editor
         static GameObject placed;
         static double began, placedAt, archesAt;
         static int steps, fenceMismatch, gateMismatch;
-        static StandIn lane, between, rope, beside, net, gap, barNorth, barSouth, honourIn, trapIn;
+        static StandIn lane, between, rope, beside, gap, barNorth, barSouth, honourIn, trapIn;
         static int honourRow, trapRow;
 
         // A stand-in for a pawn: the devices look for a character (ICharacterDriver) that can be hit (IHitReceiver) or thrown
@@ -651,7 +646,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 errors.Clear(); failures.Clear();
                 placed = null; steps = fenceMismatch = gateMismatch = 0;
-                lane = between = rope = beside = net = gap = barNorth = barSouth = honourIn = trapIn = null;
+                lane = between = rope = beside = gap = barNorth = barSouth = honourIn = trapIn = null;
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -686,8 +681,6 @@ namespace ChessFight.PawnRush.Editor
                     // On halyard (row 1, west aisle)'s line: it snaps taut at 0.6 s and 11.2 s; a metre north of it, never.
                     rope = Place("on halyard row 1, west aisle", at, V(-9f, .8f, B.MastZ[0]));
                     beside = Place("a metre beside that halyard", at, V(-9f, .8f, B.MastZ[0] + 1f));
-                    // On net 1's first column, feet 2 m up: the squad (climbing from 0.8 s at 1 m/s) comes within 1 m at 1.8 s.
-                    net = Place("on net 1, first column, 2 m up", at, V(B.TowerX1 + .45f, 2.8f, B.NetZ0 + (B.NetZ1 - B.NetZ0) / T.NetCols * .5f));
                     // In guard row 1's gap (z 89): it closes 5.83 s and 13.83 s in, pushing north.
                     gap = Place("in guard row 1's gap", at, V(T.ColourX, B.GalY(T.GuardRowsZ[0]) + .8f, T.GuardRowsZ[0]));
                     // On crossbar 1's north and south halves (carried): it cants north at 0.8 s, south at 8.8 s.
@@ -778,9 +771,6 @@ namespace ChessFight.PawnRush.Editor
                   rope.Hits.Count >= 2 && rope.Hits.TrueForAll(h => h.down > 0f && h.push.y > 0f) && Math.Abs(rope.Hits[0].at - .6) < .15
                   && Distinct(rope, t => T.RopeRound(0, t)), Hits(rope));
             Check("P13 a metre beside the halyard is clear", beside.Hits.Count == 0, Hits(beside));
-            Check("P14 the squad climbing net 1's first column shakes off whoever is within 1 m of it (1.8 s), once a squad",
-                  net.Hits.Count >= 1 && net.Hits.TrueForAll(h => h.drop && h.push.x > 0f) && Math.Abs(net.Hits[0].at - 1.8) < .15
-                  && Distinct(net, t => (long)Math.Floor(t / (T.SquadEvery * T.NetCols))), Hits(net));
             Check("P15 the guards closing row 1's gap push whoever is in it back north (5.83 s, 13.83 s), no knockdown",
                   gap.Hits.Count >= 2 && gap.Hits.TrueForAll(h => h.down == 0f && h.push.z > 0f) && Math.Abs(gap.Hits[0].at - 5.83) < .15
                   && Distinct(gap, t => (long)Math.Floor(t / T.ColourEvery)), Hits(gap));

@@ -11,7 +11,7 @@ namespace ChessFight.PawnRush
     // Static parts hang on the kitchen's frame. Each roast hangs on its own spit's pivot ("RK roast <n> front/back", in that
     // frame), so it swings with LooseRoasts; the grey roast, its pale strip and its spit stop drawing.
     // The columns and the vault are pictures only: the builder has no column, so nothing stands in the way where they stand
-    // (the user chose to hang them, 12-14). The cooks are placeholders until the user's Tripo pieces (no far LOD).
+    // (the user chose to hang them, 12-14). The cooks are the user's Tripo pieces now (12-15: RoyalKitchenDressing.Cooks.cs, no far LOD).
     // Not covered: the hearth's fire and smoke pictures, the device hands of the pump hand, the choppers and the board
     // carriers (their devices paint them), the firewood (K2).
     public sealed partial class RoyalKitchenDressing
@@ -32,7 +32,6 @@ namespace ChessFight.PawnRush
             new Hang { zone = K3, model = "K3_walls", covers = new[] { "RK north wall*" } },
             new Hang { zone = K3, model = "K3_vault" },
             new Hang { zone = K3, model = "K3_columns" },
-            new Hang { zone = K3, model = "K3_cooks", covers = new[] { "RK cooks" } },
             // the grey roasts (every one of the ten): their bodies, pale strips and spits
             new Hang { zone = K3, model = null, under = "RK roasts", covers = new[] { "RK roast", "RK roast's pale side", "RK spit" } },
         };

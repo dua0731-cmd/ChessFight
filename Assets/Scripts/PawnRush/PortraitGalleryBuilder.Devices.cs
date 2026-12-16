@@ -173,8 +173,10 @@ namespace ChessFight.PawnRush
             restorer.localPosition = V(.55f, 0f, -T.SeeHalf);
             YardKit.Box(restorer, "PG restorer body", V(0f, .85f, 0f), V(.55f, 1.7f, .45f), Figure, YardKit.Solid.NoClimb);
             YardKit.Ball(restorer, "PG restorer head", V(0f, 1.95f, 0f), .4f, Figure, YardKit.Solid.None);
+            // R1083 12-16 (the user: "응, 빼줘"): the buckets are pictures only - their models now stand at the plank's ends
+            // (PortraitGalleryDressing.BucketsToEnds), so boxes going along with her would be walls nobody can see
             foreach (float x in new[] { -.45f, .45f })
-                YardKit.Box(restorer, "PG paint bucket", V(x, .35f, 0f), V(.32f, .36f, .32f), Canvas(x < 0f ? 0 : 3), YardKit.Solid.NoClimb);
+                YardKit.Box(restorer, "PG paint bucket", V(x, .35f, 0f), V(.32f, .36f, .32f), Canvas(x < 0f ? 0 : 3), YardKit.Solid.None);
             var brush = new GameObject("PG restorer's brush").transform;
             brush.SetParent(restorer, false);
             YardKit.Slab(brush, "PG long brush", V(.4f, 1.2f, 0f), V(.9f, -3.2f, .3f), .06f, .06f, Wood, YardKit.Solid.None);

@@ -153,10 +153,14 @@ namespace ChessFight.PawnRush
                 var p = dressing.Person(mover.transform, "knight_worker");
                 if (p == null) return;
                 var pivot = p.transform.parent;
-                // feet where the still one's are, facing the way the frame goes (the mover's +x; the rig's front is the pivot's
-                // +z, 270 faced them back down the lane - seen in the copy's pg_03), turned 25 degrees in to the frame's post
-                float inward = mover.transform.InverseTransformPoint(b.center).z > 0f ? 25f : -25f;
-                pivot.SetPositionAndRotation(new Vector3(b.center.x, b.min.y, b.center.z), mover.transform.rotation * Quaternion.Euler(0f, 90f + inward, 0f));
+                // facing the way the frame goes (the mover's +x; the rig's front is the pivot's +z, 270 faced them back down
+                // the lane - seen in the copy's pg_03). R1083 12-16 (the user: "손위치 맞춰서", then "팔 모델이 늘어나
+                // 보이고"): straight behind his end post, facing the way, the post in front of his chest with his snout
+                // clear of it, so both hands hold it near where they rest (GripPost; beside it, turned in, the far arm
+                // reached across his chest and its sleeve tore)
+                float s = Mathf.Sign(mover.transform.InverseTransformPoint(b.center).z);
+                var feet = mover.transform.TransformPoint(new Vector3(StandBack, 0f, s * (PostZ + StandOut)));
+                pivot.SetPositionAndRotation(new Vector3(feet.x, b.min.y, feet.z), mover.transform.rotation * Quaternion.Euler(0f, 90f, 0f));
                 pivot.SetParent(model, true);
                 foreach (var each in still.GetComponentsInChildren<Renderer>(true)) each.forceRenderingOff = true;
                 var w = new Worker
@@ -167,6 +171,7 @@ namespace ChessFight.PawnRush
                 };
                 Measure(w);
                 frame.workers.Add(w);
+                GripPost(p, mover.transform, model, pivot, s);
                 var m = mover;
                 p.Drive = t =>
                 {
@@ -177,6 +182,31 @@ namespace ChessFight.PawnRush
                 };
                 workers++;
             }
+        }
+
+        // R1083 12-16 (the user: "액자 나르는 기물은 손위치 맞춰서 자연스럽게 걷고"): both hands on the frame's end post in
+        // front of him, wherever the steps and the frame's bob put it - one on each side of it (the hand nearer the frame
+        // on its inner face, a little lower, the other on its outer face); the elbows down and out. The grips are fixed on
+        // the frame's model (they ride its bob and tip). `s` is the side of the lane the worker stands (+1 / -1 along the
+        // mover's z). Grips: x along the way from the post's middle, y over the frame's foot, z out from the post's middle
+        // (the wrists stop a palm short). The stand and grips were tried on the rig in Blender first (its arms by bone heat,
+        // pg_rig.py) - a hand across the body, or the post against his snout, showed there.
+        static readonly Vector3 GripNear = new Vector3(0f, .76f, -.075f), GripFar = new Vector3(0f, .84f, .075f);
+        const float StandBack = -.55f, StandOut = 0f;
+        static float PostZ => T.FrameW * .5f - T.FrameBar * .5f;
+
+        static void GripPost(PortraitGalleryPerson p, Transform mover, Transform model, Transform pivot, float s)
+        {
+            Vector3 Grip(Vector3 g) => model.InverseTransformPoint(mover.TransformPoint(new Vector3(g.x, T.FrameLow + g.y, s * (PostZ + g.z))));
+            Vector3 near = Grip(GripNear), far = Grip(GripFar);
+            // facing +x with up +y his right is -z: at the +z end the frame is on his right
+            string inner = s > 0f ? "R" : "L", outer = s > 0f ? "L" : "R";
+            var reach = PortraitGalleryReach.On(p);
+            Vector3 Elbow(float side) => pivot.position + pivot.up * .72f + pivot.forward * .05f + pivot.right * (side * .38f);
+            // the palms turned to the post's middle (the hands rest palm up: up, they slid by it as a tray)
+            Vector3 nearMid = Grip(new Vector3(GripNear.x, GripNear.y, 0f)), farMid = Grip(new Vector3(GripFar.x, GripFar.y, 0f));
+            reach.Add(inner, () => (model.TransformPoint(near), 1f), () => Elbow(inner == "R" ? 1f : -1f)).palmToward = () => model.TransformPoint(nearMid);
+            reach.Add(outer, () => (model.TransformPoint(far), 1f), () => Elbow(outer == "R" ? 1f : -1f)).palmToward = () => model.TransformPoint(farMid);
         }
 
         // The rig's own pace: carry_walk sampled through one cycle; while a foot is planted (near its lowest) it goes back

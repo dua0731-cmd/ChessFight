@@ -98,30 +98,10 @@ namespace ChessFight.PawnRush
         public static float RopeLowX(int row, int aisle) => (row + aisle) % 2 == 0 ? AisleX0[aisle] : AisleX1[aisle];
         public static float RopeHighX(int row, int aisle) => (row + aisle) % 2 == 0 ? AisleX1[aisle] : AisleX0[aisle];
 
-        // ③ The recruits' nets: two nets of 4.2 m in three columns. At each whistle (every 3 s) a squad grips the foot of
-        //    the next column in turn (0.8 s, the warning) and climbs it at 1.0 m/s; a pawn in that column within 1 m of the
-        //    squad's height loses its grip. The two nets are 1.5 s apart.
+        // ③ The recruits' nets: two nets of 4.2 m (NetH), three columns (NetCols, the column ropes) - plain climbs since
+        //    12-15 (R1080, the user had the squads taken out).
         public const int NetCols = 3;
-        public const float NetH = 4.2f, SquadUp = 1f, Whistle = .8f, SquadEvery = 3f, Bulge = 1f;
-        public static readonly float[] NetAt = { 0f, 1.5f };
-
-        // The squad on net `net`'s column `col`: 0 none, 1 gripping the foot (the warning), 2 climbing at `height` over the
-        // net's foot; `squad` its number (each drops a climber once).
-        public static int Squad(int net, int col, double t, out float height, out long squad)
-        {
-            height = 0f;
-            squad = long.MinValue;
-            long now = (long)Math.Floor((t - NetAt[net]) / SquadEvery);
-            for (long n = now; n > now - 4; n--)
-            {
-                if ((int)Mod(n, NetCols) != col) continue;
-                float u = (float)(t - (NetAt[net] + n * SquadEvery));
-                if (u < 0f) continue;
-                if (u < Whistle) { squad = n; return 1; }
-                if (u < Whistle + NetH / SquadUp) { height = (u - Whistle) * SquadUp; squad = n; return 2; }
-            }
-            return 0;
-        }
+        public const float NetH = 4.2f;
 
         // ④ The colour march: six rows of guards close the west gallery's walk. Every 8 s a colour party comes out of the
         //    colour room and marches south at 1.8 m/s; at each row the two middle guards step aside (a 2.6 m gap) when the
@@ -420,118 +400,6 @@ namespace ChessFight.PawnRush
                     if (f < flagCloths.Length && flagCloths[f] != null && c != null) flagCloths[f].sharedMaterial = c;
                 }
             }
-        }
-    }
-
-    // ③ The recruits' nets: at each whistle a squad grips the foot of a column (its armbands red, the warning) and climbs
-    //    it together; a pawn on that column within 1 m of the squad's height loses its grip (RampartShake's drop: the
-    //    hands let go, once a squad) and slides to the foot. The squads are pictures. This object sits at the section's
-    //    origin; the nets hang on faces looking east (+x).
-    public sealed class RecruitNets : MonoBehaviour, IRampartPreview, IDrillYardPicture
-    {
-        [SerializeField] Transform[] squads = new Transform[0];       // [net * NetCols + col], feet at the column's foot
-        [SerializeField] Renderer[] armbands = new Renderer[0];
-        [SerializeField] Material calm, whistle;
-        [SerializeField] float[] faceX = { -15f, -19f }, footY = { 0f, 4.2f };
-        [SerializeField] float netZ0 = 95f, netZ1 = 103f, push = 1.2f;
-
-        readonly Collider[] near = new Collider[64];
-        HashSet<ICharacterDriver>[] dropped = new HashSet<ICharacterDriver>[0];   // [net * NetCols + col]: its squad's drops
-        readonly HashSet<ICharacterDriver> seen = new HashSet<ICharacterDriver>();
-        long[] droppedSquad = new long[0];
-
-        public int Drops { get; private set; }
-        public float ColumnW => (netZ1 - netZ0) / T.NetCols;
-
-        public void Configure(Transform[] squadPictures, Renderer[] squadArmbands, Material calmMaterial, Material whistleMaterial,
-                              float[] netFaceX, float[] netFootY, float z0, float z1)
-        {
-            squads = squadPictures;
-            armbands = squadArmbands;
-            calm = calmMaterial;
-            whistle = whistleMaterial;
-            faceX = netFaceX;
-            footY = netFootY;
-            netZ0 = z0;
-            netZ1 = z1;
-        }
-
-        void FixedUpdate()
-        {
-            if (!ObstacleClock.Authority) return;
-            double now = ObstacleClock.Now;
-            int n = 2 * T.NetCols;
-            if (droppedSquad.Length != n)
-            {
-                droppedSquad = new long[n];
-                dropped = new HashSet<ICharacterDriver>[n];
-                for (int k = 0; k < n; k++) { droppedSquad[k] = long.MinValue; dropped[k] = new HashSet<ICharacterDriver>(); }
-            }
-            for (int net = 0; net < 2; net++)
-                for (int col = 0; col < T.NetCols; col++)
-                {
-                    int k = net * T.NetCols + col;
-                    if (T.Squad(net, col, now, out float h, out long squad) != 2) continue;
-                    // Each column keeps its own squad's drops (a new squad on one column must not let another drop twice).
-                    if (squad != droppedSquad[k]) { droppedSquad[k] = squad; dropped[k].Clear(); }
-                    Drops += Shake(net, col, footY[net] + h, dropped[k]);
-                }
-        }
-
-        // Everyone on the column whose feet are within Bulge of the squad's: the hands let go, outwards and down.
-        int Shake(int net, int col, float squadY, HashSet<ICharacterDriver> dropped)
-        {
-            float z0 = netZ0 + col * ColumnW, z1 = z0 + ColumnW;
-            Vector3 centre = new Vector3(faceX[net] + .6f, footY[net] + T.NetH * .5f + .5f, (z0 + z1) * .5f);
-            Vector3 half = new Vector3(.8f, T.NetH * .5f + 1.2f, (z1 - z0) * .5f);
-            int count = Physics.OverlapBoxNonAlloc(transform.TransformPoint(centre), half, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
-            int done = 0;
-            seen.Clear();
-            Vector3 push3 = transform.TransformDirection(new Vector3(push, -.5f, 0f));
-            for (int i = 0; i < count; i++)
-            {
-                var driver = near[i].GetComponentInParent<ICharacterDriver>();
-                if (driver == null || !seen.Add(driver) || dropped.Contains(driver)) continue;
-                var c = near[i].bounds.center;
-                float feet = transform.InverseTransformPoint(new Vector3(c.x, Feet(near[i], driver), c.z)).y;
-                if (Mathf.Abs(feet - squadY) > T.Bulge) continue;
-                var hits = near[i].GetComponentInParent<IHitReceiver>();
-                if (hits == null) continue;
-                dropped.Add(driver);
-                hits.ApplyHit(push3, 0f, 0f, true);
-                done++;
-            }
-            return done;
-        }
-
-        // The ground point under a character: its own (ILaunchable), or its hips less 0.9 m.
-        static float Feet(Collider part, ICharacterDriver driver)
-        {
-            var who = part.GetComponentInParent<ILaunchable>();
-            if (who != null) return who.LaunchFrom.y;
-            return driver.FollowTarget != null ? driver.FollowTarget.position.y - .9f : part.bounds.min.y;
-        }
-
-        void LateUpdate() => PosePicture(ObstacleClock.Now);
-        public void Preview(double time) => PosePicture(time);
-
-        public void PosePicture(double time)
-        {
-            for (int net = 0; net < 2; net++)
-                for (int col = 0; col < T.NetCols; col++)
-                {
-                    int k = net * T.NetCols + col;
-                    int s = T.Squad(net, col, time, out float h, out _);
-                    if (k < squads.Length && squads[k] != null)
-                    {
-                        bool on = s != 0;
-                        if (squads[k].gameObject.activeSelf != on) squads[k].gameObject.SetActive(on);
-                        var at = squads[k].localPosition;
-                        squads[k].localPosition = new Vector3(at.x, footY[net] + h, at.z);
-                    }
-                    var m = s == 1 ? whistle : calm;
-                    if (k < armbands.Length && armbands[k] != null && m != null) armbands[k].sharedMaterial = m;
-                }
         }
     }
 

@@ -98,18 +98,26 @@ namespace ChessFight.PawnRush
                                                             : PortraitGalleryPerson.Loop("point_hold", u - PortraitGalleryTimes.EyeWarn);
                 };
             }
-            foreach (var host in d.FindAll("PG servant pushing the door back"))
-                if (Rig(d, host, "pg_servant") is PortraitGalleryPerson p)
-                {
-                    p.Drive = t => PortraitGalleryPerson.Loop("carry_walk", t);
-                    made++;
-                }
-            foreach (var host in d.FindAll("PG servant setting a caught pawn down"))
-                if (Rig(d, host, "pg_servant") is PortraitGalleryPerson p)
-                {
-                    p.Drive = t => PortraitGalleryPerson.Once("lift", t - p.ShownAt);
-                    made++;
-                }
+            if (!Servants)
+            {
+                HideServants(d, "PG servant pushing the door back");
+                HideServants(d, "PG servant setting a caught pawn down");
+            }
+            else
+            {
+                foreach (var host in d.FindAll("PG servant pushing the door back"))
+                    if (Rig(d, host, "pg_servant") is PortraitGalleryPerson p)
+                    {
+                        p.Drive = t => PortraitGalleryPerson.Loop("carry_walk", t);
+                        made++;
+                    }
+                foreach (var host in d.FindAll("PG servant setting a caught pawn down"))
+                    if (Rig(d, host, "pg_servant") is PortraitGalleryPerson p)
+                    {
+                        p.Drive = t => PortraitGalleryPerson.Once("lift", t - p.ShownAt);
+                        made++;
+                    }
+            }
             d.StartCoroutine(LampsToHands(d));
             Debug.Log("[초상화 회랑 입히기] 움직이는 사람 " + made + "명 (G2 회랑지기 · 하인)");
         };
@@ -145,6 +153,25 @@ namespace ChessFight.PawnRush
             return best;
         }
 
+        // R1083 12-16 (the user, with pictures of the servant at the door and at the louvers' crank: "이 기물은 안 쓸 거야" ·
+        // "옆에 있는 기물도 지워주고"): the servant figure (the keeper's coat with the worker's dark horse head) is not shown
+        // anywhere - the door servant, the five setting caught pawns down, the one at the crank. Only the picture: the grey
+        // servants stay where the devices put them (RevolvingDoor, EyeHoles and Dressing.FxG12 still move and show them,
+        // the door still turns back, a caught pawn is still set down), nothing of theirs draws. True: as before.
+        public static bool Servants = false;
+
+        // Every renderer under the grey servants named `name` (their hung model and the grey body and head) stops drawing;
+        // forceRenderingOff stays through the devices' SetActive.
+        static void HideServants(PortraitGalleryDressing d, string name)
+        {
+            foreach (var host in d.FindAll(name))
+                foreach (var r in host.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.forceRenderingOff = true;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+        }
+
         // The rigged servant in the still model's stead on `host` (it is shown and hidden with the host).
         static PortraitGalleryPerson Rig(PortraitGalleryDressing d, Transform host, string still)
         {
@@ -153,6 +180,131 @@ namespace ChessFight.PawnRush
             var m = ModelOn(host, still);
             if (m != null) foreach (var r in m.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
             return p;
+        }
+    }
+
+    // R1083 12-16 (the user: "액자 나르는 기물은 손위치 맞춰서" · "붓을 칠하는 동작 실제 손 위치"): a person's hands put on
+    // what they hold - after the clip and every pose laid on it this frame (DefaultExecutionOrder 2000: after
+    // PortraitGalleryG12Fx's 1000 and the plain LateUpdates), each arm's upper arm and forearm turned so its wrist reaches
+    // a point (a two-bone solve: the elbow keeps the side the clip bent it to, or goes toward a hint), blended in by a
+    // weight; the hand keeps its turn against the forearm. Pictures only.
+    [DefaultExecutionOrder(2000)]
+    public sealed class PortraitGalleryReach : MonoBehaviour
+    {
+        public sealed class Arm
+        {
+            public Transform upper, lower, hand;
+            // what the hand holds (world) and how much (0 the clip's own arm .. 1 on it); null: the clip's
+            public Func<(Vector3 at, float weight)> target;
+            // a world point the elbow bends toward (null: the side the clip bent it)
+            public Func<Vector3> elbowToward;
+            // the wrist stops this far short of what the hand holds, back toward the shoulder (the palm and fingers)
+            public float palm = .05f;
+            // R1083 12-16: a world point the palm is turned to, about the hand's length (null: the clip's turn). The palm
+            // is the side the person's up was on in the clip's pose the first time (the rigs' hands rest palm up)
+            public Func<Vector3> palmToward;
+            internal Vector3 palmLocal;
+            internal bool palmKnown;
+        }
+
+        public readonly List<Arm> arms = new List<Arm>();
+        Renderer[] skins;
+
+        // The arm of `side` ("L" / "R") of the rigged person under `root`, reaching for `target`.
+        public Arm Add(string side, Func<(Vector3, float)> target, Func<Vector3> elbowToward = null)
+        {
+            var a = new Arm { upper = Find("upper_arm." + side), lower = Find("forearm." + side), hand = Find("hand." + side),
+                              target = target, elbowToward = elbowToward };
+            if (a.upper != null && a.lower != null && a.hand != null) arms.Add(a);
+            return a;
+        }
+
+        public static PortraitGalleryReach On(Component person)
+        {
+            var r = person.GetComponent<PortraitGalleryReach>();
+            return r != null ? r : person.gameObject.AddComponent<PortraitGalleryReach>();
+        }
+
+        Transform Find(string bone)
+        {
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+                if (t.name == bone) return t;
+            return null;
+        }
+
+        void LateUpdate()
+        {
+            // nothing to solve for a person no camera sees (the clip is not sampled then either: culled on its renderers)
+            if (skins == null) skins = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            bool seen = skins.Length == 0;
+            foreach (var r in skins) if (r != null && r.isVisible) { seen = true; break; }
+            if (!seen) return;
+            foreach (var a in arms)
+            {
+                if (a.target == null) continue;
+                var (at, w) = a.target();
+                if (w <= .001f) continue;
+                if (a.palm > 0f)
+                {
+                    var back = a.upper.position - at;
+                    if (back.sqrMagnitude > 1e-6f) at += back.normalized * a.palm;
+                }
+                if (a.palmToward != null && !a.palmKnown)
+                {
+                    // the palm: the side the person's up is on in the clip's pose, before the reach first turns the arm
+                    a.palmLocal = Quaternion.Inverse(a.hand.rotation) * transform.up;
+                    a.palmKnown = true;
+                }
+                Solve(a, at, Mathf.Clamp01(w));
+                if (a.palmToward != null) TurnPalm(a, a.palmToward(), Mathf.Clamp01(w));
+            }
+        }
+
+        // The hand turned about its own length (the forearm's line through the wrist) so the palm faces `toward`.
+        void TurnPalm(Arm arm, Vector3 toward, float weight)
+        {
+            Transform hand = arm.hand;
+            Vector3 along = hand.position - arm.lower.position;
+            if (along.sqrMagnitude < 1e-8f) return;
+            along.Normalize();
+            Vector3 now = Vector3.ProjectOnPlane(hand.rotation * arm.palmLocal, along), want = Vector3.ProjectOnPlane(toward - hand.position, along);
+            if (now.sqrMagnitude < 1e-8f || want.sqrMagnitude < 1e-8f) return;
+            var turn = Quaternion.FromToRotation(now, want);
+            hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, weight) * hand.rotation;
+        }
+
+        // The two-bone solve (the law of cosines for the elbow, then the whole arm swung onto the line to the point).
+        static void Solve(Arm arm, Vector3 target, float weight)
+        {
+            Transform A = arm.upper, B = arm.lower, C = arm.hand;
+            Quaternion aLocal0 = A.localRotation, bLocal0 = B.localRotation;
+            Vector3 a = A.position, b = B.position, c = C.position;
+            float lab = (b - a).magnitude, lcb = (c - b).magnitude;
+            if (lab < 1e-4f || lcb < 1e-4f) return;
+            float lat = Mathf.Clamp((target - a).magnitude, .02f, (lab + lcb) * .999f);
+            float acab0 = Angle(c - a, b - a), babc0 = Angle(a - b, c - b), acat0 = Angle(c - a, target - a);
+            float acab1 = Mathf.Acos(Mathf.Clamp((lcb * lcb - lab * lab - lat * lat) / (-2f * lab * lat), -1f, 1f));
+            float babc1 = Mathf.Acos(Mathf.Clamp((lat * lat - lab * lab - lcb * lcb) / (-2f * lab * lcb), -1f, 1f));
+            Vector3 bend = arm.elbowToward != null ? arm.elbowToward() - a : b - a;
+            Vector3 axis0 = Vector3.Cross(c - a, bend);
+            if (axis0.sqrMagnitude < 1e-8f) axis0 = Vector3.Cross(c - a, A.up);
+            axis0.Normalize();
+            Vector3 axis1 = Vector3.Cross(c - a, target - a);
+            if (axis1.sqrMagnitude < 1e-10f) axis1 = axis0;
+            axis1.Normalize();
+            Quaternion aG = A.rotation, bG = B.rotation;
+            var r0 = Quaternion.AngleAxis((acab1 - acab0) * Mathf.Rad2Deg, Quaternion.Inverse(aG) * axis0);
+            var r1 = Quaternion.AngleAxis((babc1 - babc0) * Mathf.Rad2Deg, Quaternion.Inverse(bG) * axis0);
+            var r2 = Quaternion.AngleAxis(acat0 * Mathf.Rad2Deg, Quaternion.Inverse(aG) * axis1);
+            Quaternion aLocal1 = aLocal0 * r0 * r2, bLocal1 = bLocal0 * r1;
+            A.localRotation = Quaternion.Slerp(aLocal0, aLocal1, weight);
+            B.localRotation = Quaternion.Slerp(bLocal0, bLocal1, weight);
+        }
+
+        static float Angle(Vector3 u, Vector3 v)
+        {
+            float m = u.magnitude * v.magnitude;
+            return m < 1e-9f ? 0f : Mathf.Acos(Mathf.Clamp(Vector3.Dot(u, v) / m, -1f, 1f));
         }
     }
 

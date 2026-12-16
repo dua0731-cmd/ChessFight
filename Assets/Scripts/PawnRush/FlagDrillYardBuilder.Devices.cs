@@ -124,30 +124,8 @@ namespace ChessFight.PawnRush
             g.gameObject.AddComponent<Halyards>().Configure(fences, lines, halves, taut, slack, ropes, flags, cloths, Rope, Look.Comb, Cloth, Look.Comb, tops);
         }
 
-        // ------------------------------------------------------------------ ③ the recruits on the nets
-
-        static void NetSquads(CourseBuilder b)
-        {
-            var g = b.Group("FDY recruits on the nets");
-            int n = 2 * T.NetCols;
-            var squads = new Transform[n];
-            var bands = new Renderer[n];
-            float[] faceX = { TowerX1, TowerMidX }, footY = { 0f, NetY1 };
-            float w = (NetZ1 - NetZ0) / T.NetCols;
-            for (int net = 0; net < 2; net++)
-                for (int col = 0; col < T.NetCols; col++)
-                {
-                    int k = net * T.NetCols + col;
-                    var squad = new GameObject("FDY squad " + (net + 1) + "." + (col + 1)).transform;
-                    squad.SetParent(g, false);
-                    squad.localPosition = V(faceX[net] + .45f, footY[net], NetZ0 + (col + .5f) * w);
-                    for (int j = -1; j <= 1; j++) Person(squad, "FDY recruit on the net", V(0f, 0f, j * .8f), Figure);
-                    bands[k] = Picture(squad, "FDY squad armbands", V(0f, 1f, 0f), V(.56f, .14f, 2.1f), Cloth).GetComponent<Renderer>();
-                    squad.gameObject.SetActive(false);
-                    squads[k] = squad;
-                }
-            g.gameObject.AddComponent<RecruitNets>().Configure(squads, bands, Cloth, Look.Comb, faceX, footY, NetZ0, NetZ1);
-        }
+        // ③ the recruits on the nets: taken out 12-15 (R1080, the user: "훈련병 그물에 있는 기물 지워줘" - the squads,
+        //    their armbands and the shake that dropped whoever they passed). The nets are plain climbs now.
 
         // ------------------------------------------------------------------ ④ the colour march: the guard rows and the colours
 

@@ -50,7 +50,7 @@ namespace ChessFight.PawnRush
         void Z2People()
         {
             var people = gameObject.GetComponent<FlagDrillYardZ2People>() ?? gameObject.AddComponent<FlagDrillYardZ2People>();
-            people.Collect(FindAll("FDY recruit on the net"), FindAll("FDY colour guard"));
+            people.Collect(FindAll("FDY colour guard"));
         }
 
         // ------------------------------------------------------------------ the tower yard and the net tower
@@ -135,10 +135,6 @@ namespace ChessFight.PawnRush
                     CoverPieces(net + " column rope");
                     CoverPieces(net + " top beam");
                 }
-
-            // The squads on the nets (A09 climbing, facing the net: west). The builder shows them through the grip (0.8 s)
-            // and the climb; only the climb loops here.
-            foreach (var host in FindAll("FDY recruit on the net")) Z2Person(host, Z2Own, "Z2_A09_recruit_climbing", "climb", 270f, Vector3.zero);
         }
 
         // ------------------------------------------------------------------ the west gallery and the colour march
@@ -454,37 +450,19 @@ namespace ChessFight.PawnRush
     // R1080 12-13: zone 2's people whose clip follows the shared clock (FlagDrillYardDressing.Z2People adds it to the
     // dressing). Each pose is sampled at a time worked out from the clock, the way the builder's pictures are posed, so the
     // validation's dressed pictures (IDrillYardPicture) show the same as Play.
-    //   Net squads (RecruitNets, T.Squad): 'grip' (0.8 s, once) through the whistle; then 'climb' at (h - ClimbH0) / SquadUp
-    //   in its 1.2 s loop, h the squad's height: the left fist closes on a net row (0.6 m apart, the first 0.5 m over the
-    //   foot) every 1.2 m and the right one a row later - ClimbH0 is fdy_clips_z2.CLIMB_H0.
+    //   (The net squads, A09 climbing, were taken out with their device 12-15.)
     //   Colour guards (RowGuard, T.GuardOpen): a row's middle two play zone 3's 'step_aside_*' (0.4 s, as GuardStep) while
     //   they move out or back; the whole row salutes ('present_hold') while its gap is open for the colours, else stands
     //   at attention (each guard breathing at its own point of the loop).
     public sealed class FlagDrillYardZ2People : MonoBehaviour, IDrillYardPicture
     {
-        public const float ClimbCycle = 1.2f, ClimbH0 = .2f;
-
-        sealed class Climber { public Animation anim; public int net, col; }
         sealed class Guard { public Animation anim; public int row, side; public float breath; }
 
-        readonly List<Climber> climbers = new List<Climber>();
         readonly List<Guard> guards = new List<Guard>();
 
-        public void Collect(List<Transform> netRecruits, List<Transform> colourGuards)
+        public void Collect(List<Transform> colourGuards)
         {
-            climbers.Clear();
             guards.Clear();
-            foreach (var host in netRecruits)
-            {
-                var anim = host.GetComponentInChildren<Animation>(true);
-                // the squad picture is "FDY squad <net>.<col>" (1-based, FlagDrillYardBuilder.NetSquads)
-                var squad = host.parent != null ? host.parent.name : "";
-                int dot = squad.LastIndexOf('.'), space = squad.LastIndexOf(' ');
-                if (anim == null || dot < 0 || space < 0) continue;
-                if (!int.TryParse(squad.Substring(space + 1, dot - space - 1), out int net) ||
-                    !int.TryParse(squad.Substring(dot + 1), out int col)) continue;
-                climbers.Add(new Climber { anim = anim, net = net - 1, col = col - 1 });
-            }
             int k = 0;
             foreach (var host in colourGuards)
             {
@@ -508,18 +486,6 @@ namespace ChessFight.PawnRush
 
         public void PosePicture(double time)
         {
-            foreach (var c in climbers)
-            {
-                if (c.anim == null || !c.anim.gameObject.activeInHierarchy) continue;
-                int s = T.Squad(c.net, c.col, time, out float h, out long squad);
-                if (s == 1)
-                {
-                    float u = (float)(time - (T.NetAt[c.net] + squad * T.SquadEvery));
-                    Show(c.anim, "grip", Mathf.Clamp(u, 0f, T.Whistle));
-                }
-                else if (s == 2)
-                    Show(c.anim, "climb", Mathf.Repeat((h - ClimbH0) / T.SquadUp, ClimbCycle));
-            }
             foreach (var g in guards)
             {
                 if (g.anim == null || !g.anim.gameObject.activeInHierarchy) continue;

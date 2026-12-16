@@ -83,6 +83,7 @@ namespace ChessFight.PawnRush
             var placed = new List<(string key, Transform root)>();
             foreach (var p in data.places)
             {
+                if (Replaced(p.m)) continue;   // the exit arch and the merlons: clock tower stone (KnightStablesDressing.Walls.cs)
                 try
                 {
                     var root = Place(p);
@@ -107,16 +108,20 @@ namespace ChessFight.PawnRush
                 }
             if (CoverGreyBox) Cover(hosts, parts);
             FloorPictures(hosts);
+            Walls(hosts);                          // the stone walls in the clock tower's stone (R1072 12-16, KnightStablesDressing.Walls.cs)
             KnightStablesPeople.Make(transform);   // zone 1's hands as rigged people (R1072 Z1, KnightStablesPeople.cs)
             KnightStablesCloth.Make(transform);    // zone 1's banner cloths (R1072 Z1, KnightStablesCloth.cs)
             KnightStablesPeopleZ3.Make(transform); // zone 3's horse masters, rigged (R1072 Z3, KnightStablesPeopleZ3.cs)
             KnightStablesClothZ3.Make(transform);  // zone 3's banner and pennant cloths (R1072 Z3, KnightStablesClothZ3.cs)
             AttachLods(placed);                    // far views of the models with a LOD1 (R1072 Z1, KnightStablesDressing.Lod.cs)
             KnightStablesWayDecals.Make(transform); // the way as flowing gold decal chevrons (R1072 Z1, KnightStablesWayDecals.cs)
+            SpreadGreyBoxes(hosts);                // grey boxes in one plane stand apart (R1072 12-16, KnightStablesDressing.ZFix.cs)
+            ApplyZFix();                           // and the models' faces over each other (R1072 12-16, KnightStablesDressing.ZFix.cs)
             foreach (var h in hosts)
                 if (h.covered || h.moving) watched.Add(h);
             Debug.Log("[나이트 마구간 입히기] 모델 " + Models + "개 · 안 보이는 건초 " + culled + "개 뺌 · 덮은 회색 상자 " + Covered + "개"
                       + (Missing > 0 ? " · 아직 없는 FBX " + Missing + "곳" : ""));
+            if (keptOff.Count > 0) Debug.Log("[나이트 마구간 입히기] 움직이는 기물에 안 태운 바닥 · 큰 조각 " + keptOff.Count + "개: " + string.Join(", ", keptOff));
         }
 
         // ------------------------------------------------------------------ placing
@@ -451,17 +456,46 @@ namespace ChessFight.PawnRush
             }
         }
 
+        // R1072 (12-16, the user: riding a training knight, the floor came along with it): a floor part spread over the
+        // ring (the six landing pads, one mesh) overlapped a knight's plinth more, for its size, than any still piece, and
+        // rode it. A part rides a moving piece only when the part's middle lies in that piece's whole figure (1 m more on
+        // every side): a horse's parts do, a floor's spread over both banks does not; one kept off rides nothing.
+        readonly Dictionary<Transform, Bounds> figureBoxes = new Dictionary<Transform, Bounds>();
+        readonly List<string> keptOff = new List<string>();
+
+        bool InFigure(Host h, Vector3 at, List<Host> hosts)
+        {
+            var fig = Figure(h.renderer.transform);
+            if (!figureBoxes.TryGetValue(fig, out var b))
+            {
+                bool any = false;
+                foreach (var o in hosts)
+                {
+                    if (!o.moving || Figure(o.renderer.transform) != fig) continue;
+                    if (any) b.Encapsulate(o.box); else { b = o.box; any = true; }
+                }
+                b.Expand(2f);
+                figureBoxes[fig] = b;
+            }
+            return b.Contains(at);
+        }
+
         void Ride(MeshFilter f, Bounds box, List<Host> hosts)
         {
             float vol = Volume(box), best = 0f;
             Host host = null;
+            bool off = false;
             foreach (var h in hosts)
             {
                 float o = Overlap(box, h.box);
                 if (o <= 0f) continue;
+                if (h.moving && !InFigure(h, box.center, hosts)) { off = true; continue; }
                 float score = o * o / (vol * Volume(h.box));
                 if (score > best) { best = score; host = h; }
             }
+            // Kept off a moving piece, it rides nothing: it stays where it was laid, always drawn (riding the ring's line, the
+            // pads were not drawn at all).
+            if (off && (host == null || !host.moving)) { keptOff.Add(f.name); return; }
             if (host == null) return;
             var t = host.renderer.transform;
             riders.Add(new Rider

@@ -57,6 +57,8 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ the bell loft
         public const float BeamW = 1.2f, BeamDeep = 1f, FrameX0 = -14.6f, FrameX1 = -2.4f, FrameZ0 = 21.4f, FrameZ1 = 40.6f, TieX1 = 7.4f;
         public const float BellX = -8.5f, BellZ = 31f, BellD = 5f, BellMouth = 15.6f, BellHead = 20.6f;
+        // (12-16) the great bell hammer's pivot stands this far west of the east beam's housing, on a bracket
+        public const float HammerOut = .35f;
         public const float BracketX0 = 4.6f, BracketX1 = 7.4f, BracketZ1 = 21.6f;
         public const float LouvreX0 = 4f, LouvreX1 = 8f, SillZ0 = 16.5f, LouvreZ1 = 18.2f, TopGapZ1 = 19f;
         // The walked beams (x0, x1, z0, z1), the way's order: the west beam's three pieces going south, the south beam's two

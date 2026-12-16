@@ -26,7 +26,9 @@ namespace ChessFight.PawnRush
                        covers = new[] { "PG seesaw plank board" } },
             new Hang { zone = "G3", model = "pg_g3_restorer", on = "PG restorer", under = "PG restorer",
                        covers = new[] { "PG restorer body", "PG restorer head", "PG paint bucket" } },
-            new Hang { zone = "G3", model = "pg_g3_long_brush", on = "PG restorer's brush", under = "PG restorer's brush",
+            // R1083 12-16 (the user: "붓이 너무 커서 이질감이 느껴지고"): the hand-sized long-handled brush in the 3.2 m one's
+            // stead (pg_g3_hand_brush.py); MotionAir moves it onto the restorer and into her hands
+            new Hang { zone = "G3", model = "pg_g3_hand_brush", on = "PG restorer's brush", under = "PG restorer's brush",
                        covers = new[] { "PG long brush" } },
         };
 
@@ -54,6 +56,9 @@ namespace ChessFight.PawnRush
             // the hall; their colliders stay
             new Hang { zone = "G4", model = "pg_g4_ledges",
                        covers = new[] { "PG bridge doorstep W ledge", "PG beam doorstep W ledge" } },
+            // R1083 12-15: the two doorways' other jambs (pg_g4_jambs.py, pg_g4_store's casing boards): the bridge doorway's
+            // south (z 78) and the beam doorway's north (z 105.5) reveals were the end walls' grey faces. Pictures only.
+            new Hang { zone = "G4", model = "pg_g4_jambs" },
         };
 
         // Paint that is not the library's one colour (the G3 buckets, the palette's dabs, the brush's bristles): the

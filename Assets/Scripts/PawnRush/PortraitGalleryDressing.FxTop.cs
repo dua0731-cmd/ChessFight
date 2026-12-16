@@ -27,7 +27,9 @@ namespace ChessFight.PawnRush
             if (louvers != null) louvers.gameObject.AddComponent<LouversFx>().Set(d);
             // the servant at the crank (pg-floor's rig, pg_rig.py -- servant --clips pg_g6_clips:crank_clips): winds while
             // the louvers turn, by their clock, stands easy between
-            if (RiggedPeople)
+            if (!Servants)
+                HideServants(d, "PG servant at the louvers' crank");   // R1083 12-16: the servant is not shown (Motion.cs)
+            else if (RiggedPeople)
                 foreach (var host in d.FindAll("PG servant at the louvers' crank"))
                     if (Rig(d, host, "pg_g6_crank_servant") is PortraitGalleryPerson p)
                         p.Drive = t => LouversFx.Turning(t) ? PortraitGalleryPerson.Loop("crank", t) : PortraitGalleryPerson.Loop("idle", t, 2.1);

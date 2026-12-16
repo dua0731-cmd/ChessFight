@@ -16,6 +16,10 @@ namespace ChessFight.PawnRush
             // grey walls keep drawing behind it (G2 / G4 keep their wall blocks); the east upper floor's face, z 108 - 131,
             // stays pg-air's plaster. Pictures only.
             new Hang { zone = "G8", model = "pg_g8_walls" },
+            // R1083 12-15 (the user, from a free camera outside: the outer walls were the grey box's navy, the north end
+            // looked cut open): the building's outside skin, cream ashlar on every outward face of the grey shell, 3 cm
+            // out and facing out (pg_g0_outside.py) - culled from inside, so the rooms look as before. Pictures only.
+            new Hang { zone = "g0", model = "pg_outside" },
         };
     }
 }

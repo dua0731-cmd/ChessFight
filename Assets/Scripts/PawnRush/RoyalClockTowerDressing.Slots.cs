@@ -16,6 +16,7 @@ namespace ChessFight.PawnRush
             { "iron", "CT_Iron" },
             { "ivory", "CT_Ivory" },
             { "lens", "CT_Lens" },
+            { "mortar", "CT_Mortar" },
             { "net", "CT_Net" },
             { "rope", "CT_Rope" },
             { "sand", "CT_Sand" },

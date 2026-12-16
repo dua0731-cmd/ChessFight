@@ -120,7 +120,7 @@ namespace ChessFight.PawnRush
                       V(0f, 4.6f, GateZ1 + 1f), .9f);
             Look.Sign(at, "2. 게양 줄: '영차!'에 줄이 팽팽해진다 · 도르래 쪽 낮은 3분의 1에서 뛰어넘을 것",
                       V(0f, 4.2f, ForestZ0 + 1f), .9f);
-            Look.Sign(at, "3. 훈련병 그물: 호루라기마다 무리가 한 칸을 잡고 오른다 · 무리 가까이에선 손을 놓친다",
+            Look.Sign(at, "3. 훈련병 그물: 그물을 타고 아래 착지대로, 다시 위 착지대로 오른다",
                       V(TowerX1 + .8f, 6.6f, 99f), .9f, -90f);
             Look.Sign(at, "4. 군기 행진: 근위병은 군기에만 비켜 선다 · 군기 바로 뒤에 붙어 지날 것",
                       V(T.ColourX, GalNY + 4.3f, 92f), .9f, 180f);

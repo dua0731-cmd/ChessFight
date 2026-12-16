@@ -32,8 +32,9 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < T.Drums; i++)
             {
                 float zm = T.DrumMid(i), r = T.DrumD * .5f;
-                // The crank comes off the drum's south quarter, clear of the pendulum's slot in the floor.
-                float zc = T.DrumStart(i) + 2f;
+                // The crank runs by the drum's south end, its pinion on the crown wheel there (12-16: before, 2 m into the
+                // drum with its pinion against the round face, it meshed with nothing).
+                float zc = T.CrankZ(i);
                 var root = new GameObject("CT winding drum " + (i + 1)).transform;
                 root.SetParent(g, false);
                 root.localPosition = V(T.DrumX, T.DrumY, zm);
@@ -48,18 +49,46 @@ namespace ChessFight.PawnRush
                 }
                 foreach (float z in new[] { -T.DrumL * .5f + .1f, T.DrumL * .5f - .1f })
                     YardKit.Ring(bands, "CT drum hoop", V(0f, 0f, z), Vector3.forward, r + .03f, .08f, .2f, 20, Iron, YardKit.Solid.None);
-                // The weight in the shaft (a picture): hung off the drum's west side, wound up and let down.
+                // The weight in the shaft (a picture) in a running block (12-16, the user: the rope has to wind with the drum
+                // "완전히"): off the drum's west side by the cross beam's end (RopeZ), round the sheave on the weight, up to
+                // the clock barrel on a shaft over that cross beam. WindingDrum moves the weight, turns the sheave and the
+                // barrel, stretches both falls and slides their rope along.
+                float za = T.RopeZ(i), lowSheave = T.WeightY + T.SheaveUp;
                 var weight = new GameObject("CT weight " + (i + 1)).transform;
                 weight.SetParent(g, false);
-                weight.localPosition = V(T.DrumX - r, 2.4f, zm);
+                weight.localPosition = V(T.SheaveX, T.WeightY, za);
                 YardKit.Cylinder(weight, "CT weight " + (i + 1) + " iron", Vector3.zero, Vector3.up, 1.3f, 2.4f, Iron, YardKit.Solid.None);
-                Picture(weight, "CT weight " + (i + 1) + " line", V(0f, 1.2f + (T.DrumY - 3.6f) * .5f, 0f), V(.1f, T.DrumY - 3.6f, .1f), Rope);
-                // The crank: a shaft from the drum's rim to the clockmakers' floor, a handle and the clockmaker at it.
-                YardKit.Cylinder(g, "CT crank shaft " + (i + 1), V((T.DrumX + r + ShaftX1 + .9f) * .5f, T.DrumY, zc), Vector3.right, .2f, ShaftX1 + .9f - T.DrumX - r, Iron, YardKit.Solid.None);
-                YardKit.Ring(g, "CT crank wheel " + (i + 1), V(ShaftX1 + .9f, T.DrumY, zc), Vector3.right, .55f, .1f, .1f, 12, Iron, YardKit.Solid.None);
-                var handle = Picture(g, "CT crank handle " + (i + 1), V(ShaftX1 + 1.15f, T.DrumY + .55f, zc), V(.45f, .22f, .22f), Look.Mover).GetComponent<Renderer>();
+                var sheave = new GameObject("CT weight " + (i + 1) + " sheave").transform;
+                sheave.SetParent(weight, false);
+                sheave.localPosition = V(0f, T.SheaveUp, 0f);
+                YardKit.Ring(sheave, "CT weight " + (i + 1) + " sheave wheel", Vector3.zero, Vector3.forward, T.SheaveR + .05f, .1f, .15f, 12, Iron, YardKit.Solid.None);
+                var rope = new GameObject("CT weight " + (i + 1) + " rope").transform;
+                rope.SetParent(g, false);
+                rope.localPosition = V(T.DrumX - T.RopeR, T.DrumY, za);
+                Picture(rope, "CT weight " + (i + 1) + " line", V(0f, -(T.DrumY - lowSheave) * .5f, 0f), V(.1f, T.DrumY - lowSheave, .1f), Rope);
+                var clockRope = new GameObject("CT weight " + (i + 1) + " clock rope").transform;
+                clockRope.SetParent(g, false);
+                clockRope.localPosition = V(T.ClockRopeX, T.ClockY, za);
+                Picture(clockRope, "CT weight " + (i + 1) + " clock line", V(0f, -(T.ClockY - lowSheave) * .5f, 0f), V(.1f, T.ClockY - lowSheave, .1f), Rope);
+                var barrel = new GameObject("CT clock barrel " + (i + 1)).transform;
+                barrel.SetParent(g, false);
+                barrel.localPosition = V(T.ClockX, T.ClockY, za);
+                YardKit.Cylinder(barrel, "CT clock barrel " + (i + 1) + " drum", Vector3.zero, Vector3.forward, 2f * T.ClockR, .6f, Iron, YardKit.Solid.None);
+                float zb = T.ClockBeamZ(i);
+                YardKit.Cylinder(g, "CT clock shaft " + (i + 1), V(T.ClockX, T.ClockY, (za + zb) * .5f), Vector3.forward, .12f, Mathf.Abs(zb - za), Iron, YardKit.Solid.None);
+                // The crank: a shaft from its pinion to the wheel on the clockmakers' floor, a handle and the clockmaker
+                // at it; WindingDrum turns it with the drum (its pivot on the shaft at the wheel, local x along it).
+                var crank = new GameObject("CT crank " + (i + 1)).transform;
+                crank.SetParent(g, false);
+                crank.localPosition = V(ShaftX1 + .9f, T.DrumY, zc);
+                float x0 = T.DrumX + T.CrownR - (ShaftX1 + .9f);
+                YardKit.Cylinder(crank, "CT crank shaft " + (i + 1), V(x0 * .5f, 0f, 0f), Vector3.right, .2f, -x0, Iron, YardKit.Solid.None);
+                YardKit.Ring(crank, "CT crank wheel " + (i + 1), Vector3.zero, Vector3.right, .55f, .1f, .1f, 12, Iron, YardKit.Solid.None);
+                var handle = Picture(crank, "CT crank handle " + (i + 1), V(.25f, .55f, 0f), V(.45f, .22f, .22f), Look.Mover).GetComponent<Renderer>();
                 Person(g, "CT clockmaker " + (i + 1), V(ShaftX1 + 1.7f, MachineY, zc), 270f);
-                root.gameObject.AddComponent<WindingDrum>().Configure(i, bands, weight, handle, Look.Mover, Look.Rest, Look.Comb);
+                var drum = root.gameObject.AddComponent<WindingDrum>();
+                drum.Configure(i, bands, weight, handle, Look.Mover, Look.Rest, Look.Comb);
+                drum.Gearing(crank, rope, clockRope, sheave, barrel);
             }
         }
 
@@ -90,7 +119,9 @@ namespace ChessFight.PawnRush
             // lifts it a notch a tick.
             var pivot = new GameObject("CT great bell's hammer").transform;
             pivot.SetParent(g, false);
-            pivot.localPosition = V(FrameX1 - BeamW * .5f, BeamY + .5f, BellZ);
+            // (12-16) on a bracket off the east beam's housing (its west face x -3.6): inside the housing, as it was, the arm
+            // came out through the riveted wall
+            pivot.localPosition = V(FrameX1 - BeamW - HammerOut, BeamY + .5f, BellZ);
             Vector2 head = new Vector2(BellX + BellD * .5f + .45f - pivot.localPosition.x, BellMouth + 1.6f - pivot.localPosition.y);
             float angle = Mathf.Atan2(head.y, head.x) * Mathf.Rad2Deg;
             Picture(pivot, "CT hammer arm", V(head.x * .5f, head.y * .5f, 0f), V(head.magnitude, .25f, .25f), DarkWood, Quaternion.Euler(0f, 0f, angle));

@@ -109,7 +109,6 @@ namespace ChessFight.PawnRush
             Stand(b);
             DrillBlocks(b);
             HalyardRows(b);
-            NetSquads(b);
             ColourMarch(b);
             Crossbars(b);
             SabreRows(b);

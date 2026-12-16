@@ -47,12 +47,38 @@ namespace ChessFight.PawnRush
         //    a notch on every tick (JoltV west for Jolt).
         public const int Drums = 3;
         public const float DrumX = -6f, DrumY = 8.5f, DrumD = 3f, DrumL = 8f, DrumGap = .8f, Bearing = 1.2f, DrumZ0 = 21f;
-        public const float RollV = 1.8f, Wind = 4f, Rest = 2f, JoltV = .9f, Jolt = .3f, CrankWarn = .6f, WeightRise = 1.5f;
+        public const float RollV = 1.8f, Wind = 4f, Rest = 2f, JoltV = .9f, Jolt = .3f, CrankWarn = .6f;
         public static readonly float[] WindAt = { 0f, 2f, 4f };
 
         public static float DrumStart(int i) => DrumZ0 + i * (DrumL + 2f * DrumGap + Bearing);       // 21, 31.8, 42.6
         public static float BearingStart(int i) => DrumStart(i) + DrumL + DrumGap;                   // 29.8, 40.6
         public static float DrumMid(int i) => DrumStart(i) + DrumL * .5f;
+        // (12-16, pictures only) The weight hangs in a running block: its rope comes off the drum's coils (west side, at
+        // RopeR, RopeEnd in from the drum's end by a cross beam - RopeZ), down round the sheave on the weight (SheaveR,
+        // SheaveUp over the weight's middle) and up to the clock barrel (ClockR) on a shaft over that cross beam
+        // (ClockBeamZ). Winding, the drum takes the rope in at its coils' speed and the weight comes up half as far;
+        // resting, the drum stands and the clock barrel lets the other side out - the weight goes down. Every piece moves
+        // with the rope it holds: the coils, both falls' strands, the sheave and the clock barrel.
+        public const float RopeR = DrumD * .5f + .065f, RopeEnd = .7f, SheaveR = .3f, SheaveUp = 2.1f, ClockR = .4f, ClockY = 8.68f;
+        public const float WeightY = .2f;                                          // the weight's middle, let right down
+        public const float WindIn = Wind * RollV * RopeR / (DrumD * .5f);          // the rope a wind takes in: 7.51
+        public const float WeightRise = WindIn * .5f;                              // 3.76
+        public const float SheaveX = DrumX - RopeR - SheaveR, ClockRopeX = SheaveX - SheaveR, ClockX = ClockRopeX - ClockR;
+        public static float RopeZ(int i) => i < Drums - 1 ? DrumStart(i) + DrumL - RopeEnd : DrumStart(i) + RopeEnd;
+        public static float ClockBeamZ(int i) => BearingStart(Math.Min(i, Drums - 2)) + Bearing * .5f;
+        // Rope taken in by drum i's coils / let out by its clock barrel since the clock's zero (m, both only grow).
+        public static float RopeIn(int i, double t) => DrumTravel(i, t) * RopeR / (DrumD * .5f);
+        public static float RopeOut(int i, double t)
+        {
+            double s = t - WindAt[i], cycle = Wind + Rest;
+            double n = Math.Floor(s / cycle);
+            return (float)(n * WindIn + Math.Max(0.0, s - n * cycle - Wind) / Rest * WindIn);
+        }
+        // The crank's pinion (PinionTeeth) runs on a crown wheel (CrownTeeth, pitch radius CrownR) on the drum's south
+        // end, its axis CrankBack south of the drum's end: winding turns the crank CrownTeeth / PinionTeeth times the drum.
+        public const float CrownR = 1.1f, CrankBack = .465f;
+        public const int CrownTeeth = 48, PinionTeeth = 12;
+        public static float CrankZ(int i) => DrumStart(i) - CrankBack;
         static float DrumPhase(int i, double t) => (float)Mod(t - WindAt[i], Wind + Rest);
         public static bool DrumWinding(int i, double t) => DrumPhase(i, t) < Wind;
         public static bool DrumWarn(int i, double t) => DrumPhase(i, t) >= Wind + Rest - CrankWarn;
@@ -65,7 +91,7 @@ namespace ChessFight.PawnRush
             double n = Math.Floor(s / cycle);
             return (float)(n * Wind * RollV + Math.Min(s - n * cycle, Wind) * RollV);
         }
-        // The weight in the shaft under drum i: up WeightRise while it is wound, down again in the rest.
+        // The weight in the shaft under drum i: up WeightRise while it is wound, down again in the rest ((RopeIn - RopeOut) / 2).
         public static float WeightLift(int i, double t)
         {
             float u = DrumPhase(i, t);
@@ -245,18 +271,78 @@ namespace ChessFight.PawnRush
             warn = warnMaterial;
         }
 
+        // (12-16) The crank (its pivot on the shaft at the wheel, local x along the shaft) turns with the drum through its
+        // pinion. The running block: the drum's fall (its pivot where it leaves the coils), the clock's fall (its pivot
+        // where it leaves the clock barrel) - each local -y down to the sheave's middle, made at the weight's lowest
+        // (FallLength(.., 0)) and stretched to the weight; the sheave on the weight (about local z) and the clock barrel
+        // (about local z). The falls' rope pictures slide along with the rope (their texture's offset), so the rope is
+        // seen going onto the drum and off the clock barrel.
+        [SerializeField] Transform crankTurn, drumFall, clockFall, sheave, clockBarrel;
+        Renderer[] drumFallViews, clockFallViews;
+        int drumFallKids = -1, clockFallKids = -1;
+        MaterialPropertyBlock fallBlock;
+        static readonly int BaseMapST = Shader.PropertyToID("_BaseMap_ST");
+        const float RopeTile = .3f;                    // CT_Rope's tile (m)
+
+        public void Gearing(Transform crankShaft, Transform drumRope, Transform clockRope, Transform weightSheave, Transform barrel)
+        {
+            crankTurn = crankShaft;
+            drumFall = drumRope;
+            clockFall = clockRope;
+            sheave = weightSheave;
+            clockBarrel = barrel;
+        }
+
+        // A fall's length from its top down to the sheave's middle with the weight `lift` up.
+        public static float FallLength(float top, float lift) => top - (T.WeightY + lift + T.SheaveUp);
+
+        void Slide(Transform fall, ref Renderer[] views, ref int kids, float top, float lift, float along)
+        {
+            if (fall == null) return;
+            float stretch = FallLength(top, lift) / FallLength(top, 0f);
+            fall.localScale = new Vector3(1f, stretch, 1f);
+            // (the dressing hangs the rope model under the fall after the drum first posed: look again when it has)
+            if (views == null || kids != fall.childCount) { views = fall.GetComponentsInChildren<Renderer>(true); kids = fall.childCount; }
+            fallBlock ??= new MaterialPropertyBlock();
+            float k = 1f / RopeTile;
+            // The rope's UV v runs down the fall in metres (the picture's at the weight's lowest): a point of rope `along`
+            // further up is where the texture now shows it.
+            var st = new Vector4(k, k * stretch, 0f, Mathf.Repeat(along * k, 1f));
+            foreach (var r in views)
+            {
+                if (r == null) continue;
+                r.GetPropertyBlock(fallBlock);
+                fallBlock.SetVector(BaseMapST, st);
+                r.SetPropertyBlock(fallBlock);
+            }
+        }
+
         void LateUpdate() => PosePicture(ObstacleClock.Now);
 
         public void Preview(double time) => PosePicture(time);
 
         public void PosePicture(double time)
         {
-            if (bands != null) bands.localRotation = Quaternion.AngleAxis(-T.DrumTravel(index, time) / radius * Mathf.Rad2Deg, Vector3.forward);
+            float turn = T.DrumTravel(index, time) / radius * Mathf.Rad2Deg;
+            if (bands != null) bands.localRotation = Quaternion.AngleAxis(-turn, Vector3.forward);
+            // The crown's teeth at the pinion (+x of the axis) run +y as the drum turns -z; the pinion meets them on its
+            // north (+z) side, so it turns +x, CrownTeeth / PinionTeeth as far.
+            if (crankTurn != null) crankTurn.localRotation = Quaternion.AngleAxis(turn * T.CrownTeeth / T.PinionTeeth, Vector3.right);
             var m = T.DrumWarn(index, time) ? warn : T.DrumWinding(index, time) ? winding : resting;
             if (crank != null && m != null) crank.sharedMaterial = m;
+            float lift = T.WeightLift(index, time), taken = T.RopeIn(index, time), given = T.RopeOut(index, time);
+            // The drum's fall runs up onto the coils (the rope moving up: the texture shows rope from further down), the
+            // clock's fall runs down off its barrel.
+            Slide(drumFall, ref drumFallViews, ref drumFallKids, T.DrumY, lift, taken);
+            Slide(clockFall, ref clockFallViews, ref clockFallKids, T.ClockY, lift, -given);
+            // The sheave: the drum's fall (its east side) goes up `taken`, the clock's (west) down `given`, the weight up
+            // half their difference - it turns (taken + given) / 2 / SheaveR about +z (east side up).
+            if (sheave != null) sheave.localRotation = Quaternion.AngleAxis((taken + given) * .5f / T.SheaveR * Mathf.Rad2Deg, Vector3.forward);
+            // The clock barrel lets its rope off its east side downwards: about -z.
+            if (clockBarrel != null) clockBarrel.localRotation = Quaternion.AngleAxis(-given / T.ClockR * Mathf.Rad2Deg, Vector3.forward);
             if (weight == null) return;
             if (!weightKnown) { weightKnown = true; weightHome = weight.localPosition; }
-            weight.localPosition = weightHome + new Vector3(0f, T.WeightLift(index, time), 0f);
+            weight.localPosition = weightHome + new Vector3(0f, lift, 0f);
         }
     }
 

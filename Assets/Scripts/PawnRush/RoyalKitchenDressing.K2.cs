@@ -19,7 +19,9 @@ namespace ChessFight.PawnRush
                 {
                     zone = "K2", model = "RK_K2_ChopperCleaver" + i, on = "RK chopper " + i + " knife",
                     under = "RK chopper " + i + " knife", covers = new[] { "RK knife blade", "RK knife handle" },
-                    warn = new[] { "RK knife handle" },   // the chopper's arm is not covered: it flashes itself
+                    // no Hang.warn (12-16, the user: "칼 예고를 금 빛이 아닌 다른 연출로 교체" - the cleaver glowed orange
+                    // for all its strokes): its warning is RoyalKitchenFx's - a steel glint down the blade as it comes
+                    // down to start, and its shadow on the board, dark and sharp where it will land
                 });
             for (int i = 1; i <= 2; i++)
                 list.Add(new Hang

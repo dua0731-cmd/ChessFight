@@ -2,7 +2,8 @@
 // seam between boxes (R1087: the knight stables' cream ashlar walls, PR_CreamAshlar). Each face takes the picture along
 // its own plane: a face looking along x reads (z, y), along z reads (x, y), a top reads (x, z); slanted faces blend the
 // three. One tile is _TileSize metres (u along the wall, v up). The normal picture is plain RGB (normal * .5 + .5, not
-// Unity's packed normal map), tipped onto each plane's own axes.
+// Unity's packed normal map), tipped onto each plane's own axes. Its alpha may carry a height (0 joint, 1 face) for
+// the opt-in joint shade and parallax; with _HeightAO, _Parallax, _RowShift and _Patches at 0 a material looks as before.
 // URP: lit like URP's Lit (Shaders/URP/CFLit.hlsl), with its own shadow and depth passes (CoursePattern's pattern).
 Shader "ChessFight/WorldTiled"
 {
@@ -15,6 +16,12 @@ Shader "ChessFight/WorldTiled"
         _NormalStrength ("Normal strength", Range(0, 2)) = 1
         _Glossiness ("Smoothness", Range(0, 1)) = 0.15
         _Metallic ("Metallic", Range(0, 1)) = 0
+        // R1080 (12-15, the flag drill yard's walls): all 0 = off, the way every other material using this shader
+        // looks. They read a height in the normal picture's alpha (0 = joint bottom, 1 = block face).
+        _HeightAO ("Joint shade from height (normal alpha)", Range(0, 1)) = 0
+        _Parallax ("Parallax depth (m) from height", Range(0, 0.06)) = 0
+        _RowShift ("Slide each tile row sideways (walls)", Range(0, 1)) = 0
+        _Patches ("Broad patches over metres", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -28,6 +35,7 @@ Shader "ChessFight/WorldTiled"
         half4 _Tint;
         float4 _TileSize;
         half _NormalStrength, _Glossiness, _Metallic;
+        half _HeightAO, _Parallax, _RowShift, _Patches;
         CBUFFER_END
         ENDHLSL
 
@@ -56,11 +64,37 @@ Shader "ChessFight/WorldTiled"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
 
-            half3 Tangent(float2 uv)
+            // One plane of the three: its picture coordinates, the mip gradients of the plain (unslid) coordinates, and
+            // the eye in the plane's frame (along u, along v, out of the face), from the surface towards the camera.
+            struct Plane { float2 uv; float2 gx, gy; float3 eye; };
+
+            Plane MakePlane(float2 uv, float3 uAxis, float3 vAxis, float3 outAxis, float3 view)
             {
-                half3 t = SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv).rgb * 2.0 - 1.0;
-                t.xy *= _NormalStrength;
-                return t;
+                Plane q;
+                q.uv = uv;
+                q.gx = ddx(uv);
+                q.gy = ddy(uv);
+                q.eye = float3(dot(view, uAxis), dot(view, vAxis), abs(dot(view, outAxis)));
+                return q;
+            }
+
+            // R1080 (12-15, the user: the flag drill yard's walls look like a picture stuck on):
+            // each tile row slides sideways by its own amount, so a long wall stops repeating the same picture on a
+            // grid (the bed joint along the tile's edge hides the step); then parallax reads the picture where the
+            // eye's ray meets the height (two steps, offset-limited: faces stay put, joints sink).
+            float2 Where(Plane q, float row, float2 scale)
+            {
+                float2 uv = q.uv;
+                if (row >= 0.0 && _RowShift > 0.0)
+                    uv.x += CFHash(float2(floor(uv.y), row)) * _RowShift;
+                if (_Parallax > 0.0)
+                {
+                    float2 sink = q.eye.xy / (q.eye.z + 0.42) * _Parallax * scale;
+                    half h = SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uv, q.gx, q.gy).a;
+                    half h2 = SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uv + (h - 1.0) * sink, q.gx, q.gy).a;
+                    uv += ((h + h2) * 0.5 - 1.0) * sink;
+                }
+                return uv;
             }
 
             half4 frag(CFLitVaryings i) : SV_Target
@@ -70,24 +104,53 @@ Shader "ChessFight/WorldTiled"
                 float3 w = pow(abs(n), 4.0);
                 w /= (w.x + w.y + w.z);
                 float2 scale = 1.0 / max(_TileSize.xy, 0.01);
+                float3 view = GetWorldSpaceNormalizeViewDir(p);
 
                 // Each plane's u runs so the picture reads the right way round from outside the face.
-                float2 uvX = float2(p.z * (n.x >= 0 ? -1.0 : 1.0), p.y) * scale;
-                float2 uvZ = float2(p.x * (n.z >= 0 ? 1.0 : -1.0), p.y) * scale;
-                float2 uvY = float2(p.x, p.z) * scale;
+                float sx = n.x >= 0 ? -1.0 : 1.0, sz = n.z >= 0 ? 1.0 : -1.0;
+                Plane qX = MakePlane(float2(p.z * sx, p.y) * scale, float3(0, 0, sx), float3(0, 1, 0), float3(1, 0, 0), view);
+                Plane qZ = MakePlane(float2(p.x * sz, p.y) * scale, float3(sz, 0, 0), float3(0, 1, 0), float3(0, 0, 1), view);
+                Plane qY = MakePlane(float2(p.x, p.z) * scale, float3(1, 0, 0), float3(0, 0, 1), float3(0, 1, 0), view);
+                // Rows slide on the walls only (a different set of slides on the walls facing x and those facing z).
+                float2 uvX = Where(qX, 1.0 + (sx > 0 ? 0.5 : 0.0), scale);
+                float2 uvZ = Where(qZ, 2.0 + (sz > 0 ? 0.5 : 0.0), scale);
+                float2 uvY = Where(qY, -1.0, scale);
 
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvX).rgb * w.x
-                             + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvY).rgb * w.y
-                             + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvZ).rgb * w.z;
+                half3 albedo = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uvX, qX.gx, qX.gy).rgb * w.x
+                             + SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uvY, qY.gx, qY.gy).rgb * w.y
+                             + SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uvZ, qZ.gx, qZ.gy).rgb * w.z;
 
                 // Tip each plane's tangent normal onto its world axes (u axis, v axis) and add to the face normal.
-                half3 tX = Tangent(uvX), tY = Tangent(uvY), tZ = Tangent(uvZ);
-                float3 dX = float3(0, tX.y, tX.x * (n.x >= 0 ? -1.0 : 1.0));
-                float3 dZ = float3(tZ.x * (n.z >= 0 ? 1.0 : -1.0), tZ.y, 0);
+                half4 mX = SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uvX, qX.gx, qX.gy);
+                half4 mY = SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uvY, qY.gx, qY.gy);
+                half4 mZ = SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uvZ, qZ.gx, qZ.gy);
+                half3 tX = mX.rgb * 2.0 - 1.0, tY = mY.rgb * 2.0 - 1.0, tZ = mZ.rgb * 2.0 - 1.0;
+                tX.xy *= _NormalStrength; tY.xy *= _NormalStrength; tZ.xy *= _NormalStrength;
+                float3 dX = float3(0, tX.y, tX.x * sx);
+                float3 dZ = float3(tZ.x * sz, tZ.y, 0);
                 float3 dY = float3(tY.x, 0, tY.y);
                 i.normalWS = normalize(n + dX * w.x + dY * w.y + dZ * w.z);
 
-                return CFShade(i, albedo * _Tint.rgb, _Metallic, _Glossiness, 1);
+                // The joints hold light back and are duller than the faces.
+                half smoothness = _Glossiness;
+                if (_HeightAO > 0.0)
+                {
+                    half h = mX.a * w.x + mY.a * w.y + mZ.a * w.z;
+                    albedo *= lerp(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.45, h), _HeightAO);
+                    smoothness *= lerp(1.0, 0.4 + 0.6 * h, _HeightAO);
+                }
+                // Broad patches, a few metres across: a wall a little lighter, darker, warmer or greyer here and there,
+                // on the world's planes so boxes laid side by side share them.
+                if (_Patches > 0.0)
+                {
+                    float3 q = p / 4.5;
+                    half m = CFMacro(q.zy) * w.x + CFMacro(q.xz + 31.7) * w.y + CFMacro(q.xy + 63.1) * w.z;
+                    half c = CFMacro(q.zy * 0.6 + 7.1) * w.x + CFMacro(q.xz * 0.6 + 41.3) * w.y + CFMacro(q.xy * 0.6 + 19.9) * w.z;
+                    albedo *= (1.0 + (m - 0.5) * 0.45 * _Patches) * lerp(half3(1, 1, 1), lerp(half3(1.04, 1.0, 0.94), half3(0.95, 0.98, 1.03), c), _Patches);
+                    smoothness = saturate(smoothness + (0.5 - m) * 0.1 * _Patches);
+                }
+
+                return CFShade(i, albedo * _Tint.rgb, _Metallic, smoothness, 1);
             }
             ENDHLSL
         }

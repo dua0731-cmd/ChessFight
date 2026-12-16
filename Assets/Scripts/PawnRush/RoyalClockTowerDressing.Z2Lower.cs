@@ -26,8 +26,7 @@ namespace ChessFight.PawnRush
             new Hang { zone = "z2", model = "z2_machine_room",
                        covers = new[] { "CT bearing block*", "CT drums' north platform*", "CT drums' arbor",
                                         "CT clockmakers' floor*", "CT clockmakers' rail", "CT escapement frame*",
-                                        "CT escape wheel", "CT centre wheel", "CT striking wheel", "CT crank shaft *",
-                                        "CT crank wheel *" } },
+                                        "CT escape wheel", "CT centre wheel", "CT striking wheel", "CT clock shaft *" } },
             new Hang { zone = "z2", model = "z2_oil_store",
                        covers = new[] { "CT oil store*", "CT oiler's ladder *", "CT ladder rung", "CT oil cask",
                                         "CT loft stair*" } },
@@ -48,11 +47,46 @@ namespace ChessFight.PawnRush
             new Hang { zone = "z2", model = "z2_weight", on = "CT weight 1", under = "CT weight 1", covers = new[] { "CT weight 1 *" } },
             new Hang { zone = "z2", model = "z2_weight", on = "CT weight 2", under = "CT weight 2", covers = new[] { "CT weight 2 *" } },
             new Hang { zone = "z2", model = "z2_weight", on = "CT weight 3", under = "CT weight 3", covers = new[] { "CT weight 3 *" } },
+            // (12-16) the weights' running blocks - the drum's fall, the clock's fall (WindingDrum stretches both and slides
+            // their rope), the sheave, the clock barrel (it turns them) - and the cranks with their pinions (WindingDrum turns
+            // them; each handle rides its crank)
+            new Hang { zone = "z2", model = "z2_weight_rope", on = "CT weight 1 rope", under = "CT weight 1 rope", covers = new[] { "CT weight 1 line" } },
+            new Hang { zone = "z2", model = "z2_weight_rope", on = "CT weight 2 rope", under = "CT weight 2 rope", covers = new[] { "CT weight 2 line" } },
+            new Hang { zone = "z2", model = "z2_weight_rope", on = "CT weight 3 rope", under = "CT weight 3 rope", covers = new[] { "CT weight 3 line" } },
+            new Hang { zone = "z2", model = "z2_weight_clock_rope", on = "CT weight 1 clock rope", under = "CT weight 1 clock rope", covers = new[] { "CT weight 1 clock line" } },
+            new Hang { zone = "z2", model = "z2_weight_clock_rope", on = "CT weight 2 clock rope", under = "CT weight 2 clock rope", covers = new[] { "CT weight 2 clock line" } },
+            new Hang { zone = "z2", model = "z2_weight_clock_rope", on = "CT weight 3 clock rope", under = "CT weight 3 clock rope", covers = new[] { "CT weight 3 clock line" } },
+            new Hang { zone = "z2", model = "z2_weight_sheave", on = "CT weight 1 sheave" },
+            new Hang { zone = "z2", model = "z2_weight_sheave", on = "CT weight 2 sheave" },
+            new Hang { zone = "z2", model = "z2_weight_sheave", on = "CT weight 3 sheave" },
+            new Hang { zone = "z2", model = "z2_clock_barrel", on = "CT clock barrel 1", covers = new[] { "CT clock barrel 1 drum" } },
+            new Hang { zone = "z2", model = "z2_clock_barrel", on = "CT clock barrel 2", covers = new[] { "CT clock barrel 2 drum" } },
+            new Hang { zone = "z2", model = "z2_clock_barrel", on = "CT clock barrel 3", covers = new[] { "CT clock barrel 3 drum" } },
+            new Hang { zone = "z2", model = "z2_crank", on = "CT crank 1", under = "CT crank 1",
+                       covers = new[] { "CT crank shaft 1", "CT crank wheel 1" } },
+            new Hang { zone = "z2", model = "z2_crank", on = "CT crank 2", under = "CT crank 2",
+                       covers = new[] { "CT crank shaft 2", "CT crank wheel 2" } },
+            new Hang { zone = "z2", model = "z2_crank", on = "CT crank 3", under = "CT crank 3",
+                       covers = new[] { "CT crank shaft 3", "CT crank wheel 3" } },
             // The crank handles: WindingDrum paints the grey handle three ways (winding, resting, warning); Hang.warn would
             // call every change from the first a warning, so Z2CrankWarnings (below) follows the warning colour only.
             new Hang { zone = "z2", model = "z2_crank_handle", on = "CT crank handle 1", covers = new[] { "CT crank handle 1" } },
             new Hang { zone = "z2", model = "z2_crank_handle", on = "CT crank handle 2", covers = new[] { "CT crank handle 2" } },
             new Hang { zone = "z2", model = "z2_crank_handle", on = "CT crank handle 3", covers = new[] { "CT crank handle 3" } },
+        };
+
+        // (12-16) A weight's two falls are stretched with their hosts (WindingDrum scales them as the weight moves): HangOn
+        // undoes a host's scale at hanging time, so the model's pivot is put back to 1 - the rope follows the host whenever
+        // it hangs.
+        static readonly Action<RoyalClockTowerDressing> Z2Ropes = d =>
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                foreach (var host in d.FindAll("CT weight " + i + " rope"))
+                    if (ModelOn(host, "z2_weight_rope") is Transform model) model.localScale = Vector3.one;
+                foreach (var host in d.FindAll("CT weight " + i + " clock rope"))
+                    if (ModelOn(host, "z2_weight_clock_rope") is Transform model) model.localScale = Vector3.one;
+            }
         };
 
         static readonly Action<RoyalClockTowerDressing> Z2Cranks = d =>

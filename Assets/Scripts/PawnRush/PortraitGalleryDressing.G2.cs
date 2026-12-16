@@ -26,6 +26,9 @@ namespace ChessFight.PawnRush
             new Hang { zone = "g2", model = "pg_passage",
                        covers = new[] { "PG east passage ceiling", "PG servants' stair", "PG stair nosing", "PG stair landing*",
                                         "PG bridge doorstep E*" } },
+            // R1083 12-15: the door's opening through the wall, both reveals in the doors' cream blocks (pg_g2_reveals.py) -
+            // the north one, open to the stair, showed the passage wall's grey end. Pictures only.
+            new Hang { zone = "g2", model = "pg_g2_reveals" },
             new Hang { zone = "g2", model = "pg_ladder", covers = new[] { "PG stair ladder*" } },
             new Hang { zone = "g2", model = "pg_low_door" },
             // the five eye portraits (gallery fronts, passage backs) and their keepers on pedestals

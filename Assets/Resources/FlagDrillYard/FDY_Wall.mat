@@ -33,9 +33,13 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Glossiness: 0.15
+    - _Glossiness: 0.2
+    - _HeightAO: 0.65
     - _Metallic: 0
     - _NormalStrength: 1
+    - _Parallax: 0.028
+    - _Patches: 0.6
+    - _RowShift: 1
     m_Colors:
     - _Tint: {r: 1, g: 1, b: 1, a: 1}
     - _TileSize: {r: 8.351, g: 2, b: 0, a: 0}
