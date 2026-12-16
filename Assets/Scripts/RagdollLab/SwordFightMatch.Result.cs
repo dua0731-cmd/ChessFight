@@ -47,6 +47,7 @@ namespace ChessFight.RagdollLab
             result = null;
             resultAt = -1f;
             resultHidden = resultLeft = false;
+            resultStaged = false;
             FigureClear();
         }
 

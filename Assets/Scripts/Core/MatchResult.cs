@@ -16,6 +16,8 @@ namespace ChessFight.Network
         // How far they still were from the line when the match ended (non-finishers only).
         public float MetersLeft = -1;
         public bool Self, Host;
+        // R1109 (Sword Fight on this scene): the falls this player caused and took.
+        public int Knockouts, Falls;
 
         public bool Finished => FinishSeconds >= 0;
     }
@@ -56,6 +58,12 @@ namespace ChessFight.Network
         public int Needed = 4;
         public double MatchSeconds;
         public readonly List<ResultPlayer> Players = new List<ResultPlayer>();
+        // R1109 (team 12-16, list item 3: "소드 파이트 승리 패배씬 교체" -> dy chose Pawn Rush's 3D result stage): a Sword
+        // Fight match shown on the same scenes. Its "order" is the falls each player caused (most first, at least one),
+        // the decisive chip the match's best, and a team's count its score (Score); the ones who caused none stand
+        // where Pawn Rush's non-finishers do.
+        public bool Sword;
+        public readonly int[] Score = new int[2];
 
         // More than half the team: 2 of 2, 2 of 3, 3 of 4, 3 of 5, 4 of 6 (as the loading screen says).
         public static int MajorityOf(int teamSize) => Math.Max(1, teamSize) / 2 + 1;
@@ -63,10 +71,11 @@ namespace ChessFight.Network
         public int FinishedCount(int team) => Players.Count(p => p.Team == team && p.Finished);
 
         // Toward the team goal: never more than Needed.
-        public int GoalCount(int team) => Math.Min(Needed, FinishedCount(team));
+        public int GoalCount(int team) => Sword ? Score[team == 1 ? 1 : 0] : Math.Min(Needed, FinishedCount(team));
 
         public List<FinishLine> FinishOrder()
         {
+            if (Sword) return KnockoutOrder();
             var order = Players.Where(p => p.Finished)
                                .OrderBy(p => p.FinishSeconds).ThenBy(p => p.Team).ThenBy(p => p.Name, StringComparer.Ordinal)
                                .ToList();
@@ -82,9 +91,24 @@ namespace ChessFight.Network
             return lines;
         }
 
-        // Who never reached the line, nearest first; an unknown distance goes last.
-        public List<ResultPlayer> NotFinished(int team) =>
-            Players.Where(p => p.Team == team && !p.Finished)
+        // R1109: Sword Fight's ribbon - who caused falls, most first (fewer falls taken, then the side and the name, break
+        // a tie). The first is the match's best (Clinched); none count toward a goal.
+        List<FinishLine> KnockoutOrder()
+        {
+            var order = Players.Where(p => p.Knockouts > 0)
+                               .OrderByDescending(p => p.Knockouts).ThenBy(p => p.Falls).ThenBy(p => p.Team).ThenBy(p => p.Name, StringComparer.Ordinal)
+                               .ToList();
+            var teamPlace = new int[2];
+            var lines = new List<FinishLine>(order.Count);
+            for (int i = 0; i < order.Count; i++)
+                lines.Add(new FinishLine(order[i], i + 1, ++teamPlace[order[i].Team == 1 ? 1 : 0], false, i == 0));
+            return lines;
+        }
+
+        // Who never reached the line, nearest first; an unknown distance goes last. Sword Fight: who caused no fall.
+        public List<ResultPlayer> NotFinished(int team) => Sword
+            ? Players.Where(p => p.Team == team && p.Knockouts <= 0).OrderBy(p => p.Falls).ThenBy(p => p.Name, StringComparer.Ordinal).ToList()
+            : Players.Where(p => p.Team == team && !p.Finished)
                    .OrderBy(p => p.MetersLeft < 0 ? float.MaxValue : p.MetersLeft).ThenBy(p => p.Name, StringComparer.Ordinal)
                    .ToList();
 

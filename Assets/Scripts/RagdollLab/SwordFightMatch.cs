@@ -246,6 +246,7 @@ namespace ChessFight.RagdollLab
         void Update()
         {
             if (bedHud) { BedUpdate(); return; }
+            StepResultStage();   // R1109: online, the result goes to Pawn Rush's 3D stage (SwordFightMatch.ResultStage.cs)
             if (game == null) return;
             // Every fighter carries the piece skills (as the skill test bed gives them).
             foreach (var f in game.Fighters.Values)

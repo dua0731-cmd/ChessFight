@@ -508,6 +508,23 @@ public static class NetworkCoreTests
     {
         try
         {
+            Test("R1109 Sword Fight on the result stage: the ribbon is the falls caused, most first, the best decides; a side's count is its score", () => {
+                var r = new MatchResult { Sword = true, WinningTeam = 1 };
+                r.Score[0] = 3; r.Score[1] = 11;
+                r.Players.Add(new ResultPlayer { Name = "a", Team = 0, Knockouts = 2, Falls = 5 });
+                r.Players.Add(new ResultPlayer { Name = "b", Team = 1, Knockouts = 5, Falls = 1 });
+                r.Players.Add(new ResultPlayer { Name = "c", Team = 1, Knockouts = 5, Falls = 0 });
+                r.Players.Add(new ResultPlayer { Name = "d", Team = 0, Knockouts = 0, Falls = 4 });
+                var order = r.FinishOrder();
+                Check(order.Count == 3, "three caused a fall");
+                Check(order[0].Player.Name == "c" && order[0].Clinched && order[0].Place == 1, "the best: most falls caused, fewer taken");
+                Check(order[1].Player.Name == "b" && !order[1].Clinched && order[2].Player.Name == "a", "then by falls caused");
+                Check(order.All(o => !o.CountsToWin), "no goal in Sword Fight");
+                Check(r.GoalCount(0) == 3 && r.GoalCount(1) == 11, "the score, not the finishers");
+                Check(r.NotFinished(0).Count == 1 && r.NotFinished(0)[0].Name == "d" && r.NotFinished(1).Count == 0, "who caused none");
+                var pawnRush = MatchResult.Example(0);
+                Check(pawnRush.FinishOrder().Count(o => o.Clinched) == 1 && pawnRush.GoalCount(0) == 4, "Pawn Rush's as before");
+            });
             Test("R1108 rank guard: a book grows over Steam's count only by the ranked matches this PC started (and 2 more); wins no faster than matches", () => {
                 var steam = new ModeTotals { RankedGames = 30, RankedWins = 15 };
                 Check(RankGuard.Growth(new ModeTotals { RankedGames = 30, RankedWins = 15 }, steam, 0, out _), "the same count goes up");

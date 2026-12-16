@@ -1547,3 +1547,8 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 # --- R1052: a room a player made's matches are kept apart in the 전적 tab (Game/NetworkHudView.Tabs.cs, NetworkHudView.RecordDetail.cs)
 방 생성 판	Custom rooms	自建房间对局	Свои комнаты
 방 생성 판은 승률에 넣지 않고 따로 모읍니다	Custom room matches are kept apart and do not count toward your win rate	自建房间的对局单独统计，不计入胜率	Матчи в своих комнатах считаются отдельно и не входят в процент побед
+# --- R1109: Sword Fight on the Pawn Rush result stage (Game/PawnRushResultHud.cs)
+장외 {0}	Ring-outs {0}	击落 {0}	Выбито {0}
+무승부 · {0} : {1}	Draw · {0} : {1}	平局 · {0} : {1}	Ничья · {0} : {1}
+{0} 승리 · 장외 {1} : {2}	{0} wins · ring-outs {1} : {2}	{0}获胜 · 击落 {1} : {2}	{0} побеждают · выбито {1} : {2}
+장외 0	No ring-outs	未击落	Без выбиваний

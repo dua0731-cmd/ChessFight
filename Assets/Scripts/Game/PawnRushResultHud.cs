@@ -49,7 +49,7 @@ namespace ChessFight.Game
         float lostFilter;
         VisualElement wonWash, lostWash, decGlow;
         readonly Dictionary<Button, Action> actions = new Dictionary<Button, Action>();
-        bool preview, win = true, boardOn = true, realPointer, built;
+        bool preview, win = true, boardOn = true, realPointer, built, sword;
         float[] times = WinTimes;
         float decisiveAt, toastAt = -100f, shineX = -170f;
         int phase = -1;
@@ -100,8 +100,11 @@ namespace ChessFight.Game
             shine = null;
             phase = -1;
 
+            sword = result.Sword;
             var order = result.FinishOrder();
-            int need = result.Needed, winner = result.WinningTeam;
+            // R1109: Sword Fight's slots are each side's players (the most falls caused first), not a goal of finishers.
+            int need = sword ? Mathf.Max(1, Mathf.Max(result.Players.Count(p => p.Team == 0), result.Players.Count(p => p.Team == 1))) : result.Needed;
+            int winner = result.WinningTeam;
             int dec = order.FindIndex(o => o.Clinched);
             decisiveAt = ChipAt(dec >= 0 ? dec : order.Count);
 
@@ -172,8 +175,8 @@ namespace ChessFight.Game
                 Paint.Fill(p, shape, Paint.Linear(135f, w, h, (0, Hex(0x7A5420)), (.35f, Hex(0xE9C57A)), (.5f, Hex(0xFFF0C2)), (.65f, Hex(0xC99A4A)), (1, Hex(0x8A6224))));
             });
             Abs(label, 0, 16, 72, 60);
-            var l1 = Display(Loc.T("결승"), 18f, Hex(0x2A1A00));
-            var l2 = Display(Loc.T("순서"), 18f, Hex(0x2A1A00));
+            var l1 = Display(sword ? Loc.T("장외") : Loc.T("결승"), 18f, Hex(0x2A1A00));
+            var l2 = Display(sword ? Loc.T("순위") : Loc.T("순서"), 18f, Hex(0x2A1A00));
             Abs(l1, 0, 9, 72, 20);
             Abs(l2, 0, 31, 72, 20);
             l1.style.unityTextAlign = l2.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -259,11 +262,13 @@ namespace ChessFight.Game
             var bottom = Row();
             bottom.style.marginTop = 5;
             Color em = dec ? Hex(0x6B4A10) : Hex(0xCDBBA2);
-            bottom.Add(Mono(MatchResult.Clock(player.FinishSeconds), 12.5f, em));
+            if (sword) bottom.Add(Text(Loc.F("장외 {0}", player.Knockouts), 12.5f, em));
+            else bottom.Add(Mono(MatchResult.Clock(player.FinishSeconds), 12.5f, em));
             if (!counts) bottom.Add(Text(" · " + (player.Team == 0 ? Loc.T("백팀") : Loc.T("흑팀")), 11.5f, em));
             who.Add(bottom);
             chip.Add(who);
-            if (counts) chip.Add(Tab(dec ? Loc.T("승리 확정") : Loc.F("승리 {0}/{1}", line.TeamPlace, need), dec));
+            if (sword) { if (dec) chip.Add(Tab(Loc.T("최고의 기물"), true)); }
+            else if (counts) chip.Add(Tab(dec ? Loc.T("승리 확정") : Loc.F("승리 {0}/{1}", line.TeamPlace, need), dec));
             return chip;
         }
 
@@ -316,7 +321,9 @@ namespace ChessFight.Game
             Abs(plate, 150, 0, 500, 84);
             sb.Add(plate);
             string winName = winner == 0 ? "백팀" : "흑팀";
-            sub = Display(winner < 0 ? Loc.T("두 팀 모두 결승 인원을 채우지 못했어요")
+            sub = Display(sword ? (winner < 0 ? Loc.F("무승부 · {0} : {1}", result.Score[0], result.Score[1])
+                                         : Loc.F("{0} 승리 · 장외 {1} : {2}", Loc.T(winName), result.Score[0], result.Score[1]))
+                          : winner < 0 ? Loc.T("두 팀 모두 결승 인원을 채우지 못했어요")
                           : win ? Loc.F("{0} {1}명이 먼저 결승선을 넘었어요", Loc.T(winName), need) : Loc.F("{0}이 먼저 {1}명 결승선을 넘었어요", Loc.T(winName), need), 17f, Hex(0xFFE7B8));
             Abs(sub, 0, 52, 500, 22);
             sub.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -384,9 +391,13 @@ namespace ChessFight.Game
                 if (lost) { lostLabels.Add((tn, tn.style.color.value)); lostLabels.Add((ts, ts.style.color.value)); }
 
                 var fin = order.Where(o => o.Player.Team == team).Take(need).ToList();
+                // R1109: Sword Fight's slots also hold the side's players who caused no fall, after the ones who did.
+                if (sword)
+                    foreach (var p in result.NotFinished(team))
+                        if (fin.Count < need) fin.Add(new FinishLine(p, 0, 0, false, false));
                 for (int k = 0; k < need; k++)
                 {
-                    bool has = k < fin.Count, goal = k == need - 1;
+                    bool has = k < fin.Count, goal = !sword && k == need - 1;
                     bool isDec = has && fin[k].Clinched, isMe = has && fin[k].Player.Self;
                     var slot = new VisualElement { pickingMode = PickingMode.Ignore };
                     Abs(slot, left ? 100 + k * 44 : 206 - k * 44, 13, 38, 38);
@@ -446,7 +457,8 @@ namespace ChessFight.Game
                         ring.style.opacity = 0;
                         ring.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
                         slot.Add(ring);
-                        slots.Add((face, ring, isDec, ChipAt(order.IndexOf(fin[k]))));
+                        int at = order.IndexOf(fin[k]);
+                        slots.Add((face, ring, isDec, at >= 0 ? ChipAt(at) : times[2]));
                     }
                     if (goal)
                     {
@@ -464,24 +476,27 @@ namespace ChessFight.Game
                 }
 
                 // the rolling score: a reel of digits, each rolling in as a finisher counts
-                float scoreX = left ? 282 : 18;
+                int n = sword ? Mathf.Clamp(result.GoalCount(team), 0, 99) : Mathf.Min(result.GoalCount(team), fin.Count);
+                // R1109: a two-digit Sword Fight score gets a wider reel.
+                float reelW = n >= 10 ? 54 : 28;
+                float scoreX = left ? 310 - reelW : 18;
                 var reel = new VisualElement { pickingMode = PickingMode.Ignore };
-                Abs(reel, scoreX, 8, 28, 48);
+                Abs(reel, scoreX, 8, reelW, 48);
                 reel.style.overflow = Overflow.Hidden;
                 half.Add(reel);
-                int n = Mathf.Min(result.GoalCount(team), fin.Count);
                 var stops = won ? new[] { (0f, Hex(0xFFFFFF)), (.5f, Hex(0xFFE7A0)), (1f, Hex(0xD2922A)) }
                                 : new[] { (0f, Hex(0xF4F1EC)), (.55f, Hex(0xB9B2A9)), (1f, Hex(0x7E7770)) };
                 for (int v = 0; v <= n; v++)
                 {
-                    var digit = GoldText(v.ToString(), 46f, 28, 48, stops, 16, false);
+                    var digit = GoldText(v.ToString(), 46f, reelW, 48, stops, 16, false);
                     digit.style.opacity = 0;
                     reel.Add(digit);
-                    float inAt = v == 0 ? times[2] : ChipAt(order.IndexOf(fin[v - 1]));
-                    float outAt = v < n ? ChipAt(order.IndexOf(fin[v])) : float.MaxValue;
+                    // R1109: Sword Fight's score rolls up by itself after the package comes in, a digit every 0.12 s.
+                    float inAt = sword ? times[2] + .12f * v : v == 0 ? times[2] : ChipAt(order.IndexOf(fin[v - 1]));
+                    float outAt = v < n ? (sword ? times[2] + .12f * (v + 1) : ChipAt(order.IndexOf(fin[v]))) : float.MaxValue;
                     digits.Add((digit, inAt, outAt));
                 }
-                var of = Display("/" + need, 17f, Hex(0xB9A58C));
+                var of = Display(sword ? "" : "/" + need, 17f, Hex(0xB9A58C));
                 Abs(of, scoreX + 29, 30, 30, 20);
                 half.Add(of);
                 if (lost) lostLabels.Add((of, of.style.color.value));
@@ -539,7 +554,7 @@ namespace ChessFight.Game
 
             crawl = Row();
             Abs(crawl, 234, 0, 660, 64);
-            var lbl = Text(Loc.T("미도착"), 11f, Hex(0xE9D7B8), true);
+            var lbl = Text(result.Sword ? Loc.T("장외 0") : Loc.T("미도착"), 11f, Hex(0xE9D7B8), true);
             lbl.style.letterSpacing = 1.5f;
             lbl.style.paddingTop = lbl.style.paddingBottom = 6;
             lbl.style.paddingLeft = lbl.style.paddingRight = 9;
