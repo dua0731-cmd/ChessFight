@@ -70,6 +70,10 @@ namespace ChessFight.Game
         // This account's count on the progress board: read once, before anything goes up.
         bool restored, restoring;
         float restoreAfter;
+        // R1108 (RankGuard): this account's count as Steam keeps it (null: none yet), the floor the book may grow from,
+        // and whether this run already said why it sends nothing.
+        RankProgress steamKept;
+        bool guardSaid;
         // The friends' lines on the progress board.
         bool friendsWanted, friendsFetching;
         float friendsFetchedAt = float.NegativeInfinity;
@@ -173,6 +177,7 @@ namespace ChessFight.Game
                 // A match that started meanwhile holds its "나감" in the book: read again once it is over.
                 if (MatchRecords.Armed) { restoreAfter = Time.realtimeSinceStartup + UploadEvery; return; }
                 if (mine != null) MatchRecords.Restore(mine);
+                steamKept = mine;
                 restored = true;
                 due = true;
             });
@@ -188,9 +193,14 @@ namespace ChessFight.Game
             if (uploading) return;
             var book = MatchRecords.Book;
             string name = PlayerProfile.Name;
+            // R1108: a book edited outside the game, or one that grew more than this PC played, sends nothing.
+            if (!Trusted(book)) { due = false; return; }
             var progress = RankProgress.From(book);
             if (progress.Games > 0 && Send(RankRules.ProgressBoard, SentKey + session.Self + ".p", progress.Score, progress.Pack(name), c =>
                 {
+                    // R1108: Steam keeps this count now; the book grows from here.
+                    steamKept = progress;
+                    MatchRecords.Sent();
                     friendsFetchedAt = float.NegativeInfinity;
                     Debug.Log($"[ChessFight] 판수 보관(Steam): {progress.Games}판 · 순위 판 폰 러쉬 {progress.Rush.RankedGames} · 소드 파이트 {progress.Sword.RankedGames}");
                 })) return;
@@ -209,6 +219,32 @@ namespace ChessFight.Game
             }
             due = false;
         }
+
+        // R1108: whether this PC's book may go up (RankGuard): sealed, and each mode's ranked count no more over Steam's
+        // than the ranked matches this PC started since its last upload. Said once in Player.log when it may not.
+        bool Trusted(RecordBook book)
+        {
+            string why = "";
+            if (MatchRecords.Tampered) why = "전적 기록이 게임 밖에서 바뀜";
+            else
+                foreach (var board in RankRules.Boards)
+                {
+                    string mode = RankRules.ModeKey(board);
+                    var kept = steamKept == null ? null : board == RankBoard.SwordFight ? steamKept.Sword : steamKept.Rush;
+                    if (!RankGuard.Growth(book.Mode(mode), kept, MatchRecords.Pending(mode), out string because))
+                    {
+                        why = RankRules.Title(board) + ": " + because;
+                        break;
+                    }
+                }
+            if (why.Length == 0) { guardSaid = false; return true; }
+            if (!guardSaid) Debug.LogWarning("[ChessFight] 순위표에 올리지 않음 (R1108 순위 보호): " + why);
+            guardSaid = true;
+            return false;
+        }
+
+        // R1108: the day by Steam's clock, for RankGuard.Plausible.
+        static int Today => RankRules.Day(SteamUtils.GetServerRealTime());
 
         // One line up when it differs from what last went up. True while the line still has to go (its call is out, or
         // its board is still being found): the others wait for it. False when Steam already has it.
@@ -287,7 +323,7 @@ namespace ChessFight.Game
                 calls.Remove(call); call.Dispose();
                 if (disposed) return;
                 if (failed) job.Failed = true;
-                else Read(c, into);
+                else Read(c, into, board);
                 if (--job.Pending > 0) return;
                 fetching.Remove(board);
                 if (job.Failed) { Fail(board, FetchFailed); return; }
@@ -325,7 +361,7 @@ namespace ChessFight.Game
                 if (failed) pageFetchedAt.Remove(key);
                 else
                 {
-                    Read(c, lines);
+                    Read(c, lines, board);
                     pageFetchedAt[key] = Time.realtimeSinceStartup;
                 }
                 Rankings.Get(board).Pages[page] = lines;
@@ -334,14 +370,17 @@ namespace ChessFight.Game
         }
 
         // The lines of a download that hold together, by rank.
-        void Read(LeaderboardScoresDownloaded_t c, List<RankEntry> into)
+        void Read(LeaderboardScoresDownloaded_t c, List<RankEntry> into, RankBoard board)
         {
+            int today = Today;
             for (int i = 0; i < c.m_cEntryCount; i++)
             {
                 Array.Clear(buffer, 0, buffer.Length);
                 if (!SteamUserStats.GetDownloadedLeaderboardEntry(c.m_hSteamLeaderboardEntries, i, out var raw, buffer, buffer.Length)) continue;
                 var entry = RankDetails.Read(raw.m_steamIDUser.m_SteamID, raw.m_nGlobalRank, raw.m_nScore, buffer, Mathf.Min(raw.m_cDetails, buffer.Length));
                 if (entry == null) continue;
+                // R1108: a line whose numbers cannot be true is left off (Steam still counts it in the places).
+                if (!RankGuard.Plausible(board, entry.Games, entry.Wins, entry.LastDay, today)) continue;
                 entry.Self = entry.Id == session.Self;
                 entry.Friend = !entry.Self && session.IsFriend(entry.Id);
                 entry.Name = NameOf(entry.Id, entry.Name);
@@ -381,12 +420,16 @@ namespace ChessFight.Game
                 // The list fetched before stays when this one fails.
                 if (failed) return;
                 var lines = new List<RankProgress>();
+                int today = Today;
                 for (int i = 0; i < c.m_cEntryCount; i++)
                 {
                     Array.Clear(buffer, 0, buffer.Length);
                     if (!SteamUserStats.GetDownloadedLeaderboardEntry(c.m_hSteamLeaderboardEntries, i, out var raw, buffer, buffer.Length)) continue;
                     var line = RankProgress.Read(raw.m_steamIDUser.m_SteamID, raw.m_nScore, buffer, Mathf.Min(raw.m_cDetails, buffer.Length));
                     if (line == null) continue;
+                    // R1108: a count whose numbers cannot be true is left out of the 친구 view.
+                    if (!RankGuard.Plausible(RankBoard.PawnRush, line.Rush.RankedGames, line.Rush.RankedWins, RankRules.Day(line.Rush.RankedLast), today) ||
+                        !RankGuard.Plausible(RankBoard.SwordFight, line.Sword.RankedGames, line.Sword.RankedWins, RankRules.Day(line.Sword.RankedLast), today)) continue;
                     line.Self = line.Id == session.Self;
                     line.Friend = !line.Self && session.IsFriend(line.Id);
                     line.Name = NameOf(line.Id, line.Name);

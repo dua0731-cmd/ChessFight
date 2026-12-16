@@ -508,6 +508,39 @@ public static class NetworkCoreTests
     {
         try
         {
+            Test("R1108 rank guard: a book grows over Steam's count only by the ranked matches this PC started (and 2 more); wins no faster than matches", () => {
+                var steam = new ModeTotals { RankedGames = 30, RankedWins = 15 };
+                Check(RankGuard.Growth(new ModeTotals { RankedGames = 30, RankedWins = 15 }, steam, 0, out _), "the same count goes up");
+                Check(RankGuard.Growth(new ModeTotals { RankedGames = 33, RankedWins = 17 }, steam, 1, out _), "one played and two of slack");
+                Check(!RankGuard.Growth(new ModeTotals { RankedGames = 34, RankedWins = 16 }, steam, 1, out string why) && why.Length > 0, "four more with one played");
+                Check(RankGuard.Growth(new ModeTotals { RankedGames = 40, RankedWins = 20 }, steam, 10, out _), "ten played");
+                Check(!RankGuard.Growth(new ModeTotals { RankedGames = 31, RankedWins = 18 }, steam, 1, out _), "three more wins from one more match");
+                Check(!RankGuard.Growth(new ModeTotals { RankedGames = 5, RankedWins = 6 }, null, 5, out _), "more wins than matches");
+                Check(RankGuard.Growth(new ModeTotals { RankedGames = 2, RankedWins = 1 }, null, 0, out _), "no Steam line, two of slack");
+                Check(RankGuard.Growth(new ModeTotals(), null, 0, out _), "nothing at all");
+            });
+            Test("R1108 rank guard: the seal reads its own book, not an edited one, another owner's or other matches still to go", () => {
+                string book = new RecordBook().Encode(), pending = RankGuard.PendingText(1, 2);
+                string seal = RankGuard.Seal("76561190000000001", book, pending);
+                Check(RankGuard.Sealed("76561190000000001", book, pending, seal), "its own book");
+                Check(!RankGuard.Sealed("76561190000000001", book + "x", pending, seal), "an edited book");
+                Check(!RankGuard.Sealed("76561190000000002", book, pending, seal), "another owner");
+                Check(!RankGuard.Sealed("76561190000000001", book, RankGuard.PendingText(9, 2), seal), "more matches to go");
+                Check(!RankGuard.Sealed("76561190000000001", book, pending, ""), "no seal");
+                RankGuard.ReadPending(pending, out int rush, out int sword);
+                Check(rush == 1 && sword == 2, "pending reads back");
+                RankGuard.ReadPending("x,-3", out rush, out sword);
+                Check(rush == 0 && sword == 0, "a broken pending reads as none");
+            });
+            Test("R1108 rank guard: a downloaded line is kept only when its numbers can be true by today", () => {
+                int began = RankGuard.BoardsBegan, today = began + 25;
+                Check(RankGuard.Plausible(RankBoard.SwordFight, 400, 220, today, today), "400 Sword Fight matches in 26 days");
+                Check(!RankGuard.Plausible(RankBoard.SwordFight, 99999, 99999, today, today), "99,999 matches");
+                Check(!RankGuard.Plausible(RankBoard.PawnRush, RankGuard.MostBy(RankBoard.PawnRush, today) + 1, 0, today, today), "one over the day cap");
+                Check(RankGuard.Plausible(RankBoard.PawnRush, 50, 20, today + 1, today), "a clock a day ahead");
+                Check(!RankGuard.Plausible(RankBoard.PawnRush, 50, 20, today + 30, today), "a last match a month ahead");
+                Check(!RankGuard.Plausible(RankBoard.PawnRush, 20, 21, today, today), "more wins than matches");
+            });
             Test("Pawn Rush draws two different mini-games and leaves out the previous round's", () => {
                 var seen = new HashSet<int>();
                 for (int seed = 0; seed < 400; seed++)
