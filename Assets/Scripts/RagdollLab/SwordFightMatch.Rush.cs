@@ -169,6 +169,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The host: an ultimate's blow on an enemy is the caster's credit if that piece falls.</summary>
         void OnRushFx(SkillFxEvent e)
         {
+            HitScreenRush(e);   // R1107: every PC - an ultimate's blow on this PC's own piece (SwordFightMatch.HitScreen.cs)
             if (!Authority || e.kind != SkillFxKind.UltStrike || e.by == null || e.target == null) return;
             var by = e.by.GetComponent<SwordFightPawn>();
             var victim = e.target.GetComponent<SwordFightPawn>();

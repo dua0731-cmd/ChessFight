@@ -341,6 +341,7 @@ namespace ChessFight.RagdollLab
                 return;
             }
             // R1008: the lobby-look glass (SwordFightMatch.Glass.cs) on the canvas's 1280 x 720; the name tags stay as they were.
+            DrawHitScreen(w, h);   // R1107: under the glass - a skill's blow on this PC's own piece (SwordFightMatch.HitScreen.cs)
             float s = HudScale(h);
             GlassScale(s);
             DrawShade(w, h, s, me);

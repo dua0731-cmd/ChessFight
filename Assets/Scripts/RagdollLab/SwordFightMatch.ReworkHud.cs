@@ -245,6 +245,10 @@ namespace ChessFight.RagdollLab
         /// (PawnRushSkillFx.SwordCallGui), so no stamp there.</summary>
         void StampUltCast(PawnRushSkillFx.SwordUlt u)
         {
+            // R1106 (팀 12-16, 박승규: "소드 파이트에서 궁극기 인게임 화면 거슬림 (궁극기!는 필요시 지워도 됨)"): the band
+            // across the middle of the other players' screens is gone - it covered the fight right when an ultimate starts.
+            // The ultimate's own picture, sounds, the plates under the clock and the caster's call stay.
+            if (!UltCastBand) return;
             var by = u.by;
             if (by == null || by == LocalPawn()) return;
             string name = SwordFightSkills.RushUltLabel(by.Piece);
@@ -252,6 +256,9 @@ namespace ChessFight.RagdollLab
             string title = !string.IsNullOrEmpty(u.call) ? u.call : Loc.F("{0}!", Loc.T(name));
             Stamp(title, Loc.F("{0}의 궁극기", by.DisplayName), 1.2f, 0f, Loc.T(by.Team == 1 ? "흑팀" : "백팀"), by.Team);
         }
+
+        /// <summary>R1106: whether another player's ultimate stamps the "KING WALK / 누구의 궁극기" band on this screen (off).</summary>
+        static readonly bool UltCastBand = false;
 
         enum UltSide { Own, Ally, Foe, Watcher }
 
