@@ -45,7 +45,7 @@ namespace ChessFight.Game
         VisualElement cxPrRows, cxSfSkillF, cxSfSkillE, cxImmune;
         // R1110 (team list item 4): each skill's logo and a looping clip of the skill (the row under the pointer, else the first)
         VisualElement cxSfLogoF, cxSfLogoE;
-        IMGUIContainer cxPrClip, cxSfClip;
+        UnityEngine.UIElements.Image cxPrClip, cxSfClip;
         CodexSkillMedia.Clip cxPrClipNow, cxSfClipNow;
         float cxClipSince;
         // QA 13: the codex panel's scrolled view, its content and the bar's thumb; how far it is scrolled (px)
@@ -480,25 +480,21 @@ namespace ChessFight.Game
         }
 
         // R1110: a 16:9 box that loops the clip `current` gives (the sheets of Tools/Make-SkillGifSheets.ps1), about 30 frames a second.
-        IMGUIContainer ClipView(VisualElement parent, Func<CodexSkillMedia.Clip> current)
+        // An Image with a moving uv, not an IMGUIContainer: Unity refuses IMGUIContainer in a runtime panel (the box stayed blank).
+        UnityEngine.UIElements.Image ClipView(VisualElement parent, Func<CodexSkillMedia.Clip> current)
         {
-            IMGUIContainer view = null;
-            view = new IMGUIContainer(() =>
-            {
-                var clip = current();
-                if (clip == null || clip.Sheet == null || Event.current.type != EventType.Repaint) return;
-                // fit the frame inside the box (the box's height is in NetworkHud.uss), centred
-                var box = view.contentRect;
-                if (float.IsNaN(box.width) || box.width <= 0f || box.height <= 0f) return;
-                float aspect = (float)clip.CellW / Mathf.Max(1, clip.CellH);
-                float w = Mathf.Min(box.width, box.height * aspect), h = w / aspect;
-                var rect = new Rect((box.width - w) * 0.5f, (box.height - h) * 0.5f, w, h);
-                GUI.DrawTextureWithTexCoords(rect, clip.Sheet, clip.Frame(Time.realtimeSinceStartup - cxClipSince));
-            });
+            var view = new UnityEngine.UIElements.Image { scaleMode = ScaleMode.ScaleToFit };
             view.AddToClassList("cx-clip");
             view.pickingMode = PickingMode.Ignore;
             parent.Add(view);
-            view.schedule.Execute(() => { if (view.resolvedStyle.display != DisplayStyle.None) view.MarkDirtyRepaint(); }).Every(33);
+            view.schedule.Execute(() =>
+            {
+                if (view.resolvedStyle.display == DisplayStyle.None) return;
+                var clip = current();
+                if (clip == null || clip.Sheet == null) { view.image = null; return; }
+                view.image = clip.Sheet;
+                view.uv = clip.Frame(Time.realtimeSinceStartup - cxClipSince);
+            }).Every(33);
             return view;
         }
 
