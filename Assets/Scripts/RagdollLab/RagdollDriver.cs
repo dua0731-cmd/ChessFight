@@ -11,7 +11,7 @@ namespace ChessFight.RagdollLab
     /// the pawn the same way, through IHitReceiver.
     /// </summary>
     [RequireComponent(typeof(RagdollPawn))]
-    public sealed class RagdollDriver : MonoBehaviour, ICharacterDriver, IHitReceiver, ITeamMember, ITeamAssignable, IStaminaReadout, IGripReadout, ILaunchable, IStatusReceiver, IPromotable, IMiniGamePawn, IWindReceiver, ICheatFlight
+    public sealed class RagdollDriver : MonoBehaviour, ICharacterDriver, IHitReceiver, ITeamMember, ITeamAssignable, IStaminaReadout, IGripReadout, ILaunchable, IStatusReceiver, ISlipReceiver, IPromotable, IMiniGamePawn, IWindReceiver, ICheatFlight
     {
         RagdollPawn pawn;
 
@@ -75,6 +75,16 @@ namespace ChessFight.RagdollLab
         // Status effects (M13).
         public bool Squash(float seconds, float immunity) => Pawn.Squash(seconds, immunity);
         public bool Stagger(float seconds) => Pawn.Stagger(seconds);
+
+        // R1111: a course floor's slip (the King's cabinet's fresh ink) - the skills' own 미끌미끌, never over another hindrance,
+        // and not given again while more than 0.3 s of it is left (each give is a message and a look on every PC).
+        public bool Slip(float seconds)
+        {
+            var now = Pawn.CurrentCc;
+            if (now != Cc4.None && now != Cc4.Slippery) return false;
+            if (now == Cc4.Slippery && Pawn.CcLeft > .3f) return true;
+            return Pawn.GiveCc(Cc4.Slippery, seconds, null);
+        }
 
         // Pawn Rush mini-games v1.0 (R126).
         public bool Down => Pawn.State != PawnState.Active && !Pawn.Diving;

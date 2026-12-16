@@ -226,15 +226,28 @@ for row in wrap(data.get("subtitle", "장애물은 아직 없다 — 방의 배�
     y += 17
 y += 6
 lx, low = 40.0, 0.0
+
+
+def room_for(width):
+    # the legend goes on to a new row when the next entry would run past the sheet's right edge
+    global lx, y
+    if lx > 40.0 and lx + width > W - 20:
+        lx, y = 40.0, y + 22
+
+
 for k, (limit, name) in enumerate(bands):
     label = "본 코스 · %s(%s)" % (name, ("%g ~ %g m" % (low, limit)) if limit is not None else ("%g m ~" % low))
+    room_for(40 + width_of(label, 11))
     seg(lx, y, lx + 34, y, BAND_COLOURS[min(k, 3)], 4.2)
     text(lx + 40, y + 4, label, 11)
     lx += 52 + width_of(label, 11)
     low = limit if limit is not None else low
-seg(lx, y, lx + 34, y, GREEN, 3.2, 'stroke-dasharray="8 5"')
-text(lx + 40, y + 4, "쉬운 길(낙오자 구제)", 11)
-lx += 52 + width_of("쉬운 길(낙오자 구제)", 11)
+if any(o.get("easy") for o in options):           # a sheet without an easy way (the new maps, user 12-09) leaves it out
+    room_for(40 + width_of("쉬운 길(낙오자 구제)", 11))
+    seg(lx, y, lx + 34, y, GREEN, 3.2, 'stroke-dasharray="8 5"')
+    text(lx + 40, y + 4, "쉬운 길(낙오자 구제)", 11)
+    lx += 52 + width_of("쉬운 길(낙오자 구제)", 11)
+room_for(22 + width_of("비트가 벌어질 자리", 11))
 dot(lx + 8, y, 8, "#ffffff", BAND_COLOURS[0], 2.0)
 text(lx + 8, y + 4, "1", 10, "middle", "bold")
 text(lx + 22, y + 4, "비트가 벌어질 자리", 11)

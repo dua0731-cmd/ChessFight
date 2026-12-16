@@ -1,0 +1,27 @@
+R1111 King's cabinet in Play (2026-12-16 23:12), offline, no pawn.
+
+== After 15.001 s in Play (clock 15.001 s, 10330 frames)
+PASS  P1 every mover woken kinematic (12 hatches, 3 boards, 3 reels, 7 baskets): 25 movers, 0 not kinematic
+PASS  P2 hatch 7 where the clock puts it: lifted 0 (clock 0)
+PASS  P3 board 1's turntable where the clock puts it: yaw 179.433 (clock 180)
+PASS  P4 the belt gates' colliders on time: 0 mismatches over 10330 frames
+PASS  P5 the loft wall's columns held only while clean: 0 mismatches over 10330 frames
+
+== The stand-ins
+PASS  P10 line 1's gate 1 shuts at 3 s and throws whoever is in its south half back south, once: 1 hits: clock 3.02 s push (0.0, 1.2, -4.0) down 0.6 s let go
+PASS  P11 gate 6 shuts at 6 s and throws whoever is in its north half on north, once: 1 hits: clock 6.02 s push (0.0, 1.2, 4.0) down 0.6 s let go
+PASS  P12 hatch 1 knocks whoever is in its hole back into the yard as it drops, once a drop (1.3, 6.3, 11.3 s): 3 hits: clock 1.32 s push (0.0, 1.0, -3.5) down 0.8 s let go, clock 6.32 s push (0.0, 1.0, -3.5) down 0.8 s let go, clock 11.32 s push (0.0, 1.0, -3.5) down 0.8 s let go
+PASS  P13 flip board 1 flings whoever is on it forward at its forward snaps and back at its back snaps: 8 throws: clock 0.02 s (-0.1, 6.7, -2.0), clock 1.82 s (0.0, 8.3, 3.9), clock 4.22 s (-0.1, 6.7, -2.0), clock 6.02 s (0.0, 8.3, 3.9), clock 8.42 s (-0.1, 6.7, -2.0), clock 10.22 s (0.0, 8.3, 3.9), clock 12.62 s (-0.1, 6.7, -2.0), clock 14.42 s (0.0, 8.3, 3.9)
+PASS  P14 beside the turntable nothing is flung: 0 throws
+PASS  P15 the fresh ink 6 m along (the cart's way back 3 s before the clock's 0, its way out at 1.5 s) makes whoever is on it slippery until it dries (11.5 s), then nothing: 108 slips, from 0.02 to 11.46 s, longest gap 0.12 s
+PASS  P15b 36 m along the ink line nothing until the cart passes (9 s), slippery from then on: 51 slips, from 9.12 to 14.98 s, longest gap 0.12 s
+PASS  P16 2.1 m off the ink line nobody slips: 0 slips
+PASS  P17 the splash knocks whoever is on an inked column off the wall (12.9 s), once: 1 hits: clock 12.88 s push (0.0, -0.5, -1.6) down 0.5 s let go
+PASS  P18 a column the splash leaves clean: nothing: 0 hits
+PASS  P19 scroll 1's rod carries whoever hangs on it up and throws them onto the bench at the top (6.8 s), once a turn: held 10330 frames; 2 throws: clock 6.82 s (0.0, 3.7, 3.6), clock 14.62 s (0.0, 3.7, 3.6)
+PASS  P20 the ledge's right basket takes its rider to the sill's west end: approved, no hit: 2 trips, came within 0 m of (20.15, 17.60, 95.50); 0 hits
+PASS  P21 a wrong ledge basket throws its rider out on arriving at its window (6.5 s after it set off) and tips: rejected, a hit out of it, its floor gone a while: 1 hits: clock 6.56 s push (1.4, -1.0, 1.7) down 0.8 s let go; floor off 609 frames
+PASS  P22 the sill's right basket takes its rider to the King's room's hatch: approved: came within 0 m; 0 hits
+PASS  P23 a basket nobody rides stays at its plank: 0 trips
+PASS  P8 errors logged in Play: 0
+ALL PASS

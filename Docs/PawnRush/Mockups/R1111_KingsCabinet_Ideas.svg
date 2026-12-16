@@ -1,0 +1,860 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2144" viewBox="0 0 1600 2144" font-family="Malgun Gothic, Noto Sans KR, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a2a1c"/></marker></defs><rect width="100%" height="100%" fill="#faf5ea"/><text x="30.0" y="40.0" font-size="24" fill="#3a2a1c" font-weight="bold" text-anchor="start">3-3 국왕 집무실 (구조 A 문서 우물) — 장치 아이디어 열 가지</text>
+<text x="30.0" y="64.0" font-size="12" fill="#6a5f52" font-weight="normal" text-anchor="start">제안 스케치 · 설계를 그린 것이지 게임 화면이 아니다 · 숫자는 손계산 · 사람이 달려 본 적 없음 · 실제 크기(폰 키 1.75 m, 층높이 4.4 m) · 흰 폰 = 백 팀, 검은 폰 = 흑 팀 · 룩 = 근위병, 비숍 = 대신, 초록 옷 = 서기, 갈색 두건 = 필경사</text>
+<rect x="30.0" y="96.0" width="152.0" height="212.8" rx="0.0" fill="#a9b4bd" stroke="#6b4a2a" stroke-width="1.5" opacity="1.00"/>
+<rect x="30.0" y="259.4" width="152.0" height="49.4" rx="0.0" fill="#d9d2c3" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="41.4" y="267.0" width="121.6" height="30.4" rx="0.0" fill="#d8c3a0" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="30.0" y="248.0" width="152.0" height="11.4" rx="0.0" fill="#b5654a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="30.0" y="194.8" width="121.6" height="53.2" rx="0.0" fill="#b98a5a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="151.6" y="194.8" width="30.4" height="53.2" rx="0.0" fill="#d8c3a0" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="30.0" y="96.0" width="22.8" height="98.8" rx="0.0" fill="#b5654a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="52.8" y="96.0" width="53.2" height="98.8" rx="0.0" fill="#4a3a2c" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="64.2" y="126.4" width="26.6" height="49.4" rx="0.0" fill="#cfe3cc" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="106.0" y="115.0" width="7.6" height="79.8" rx="0.0" fill="#b5654a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="113.6" y="141.6" width="68.4" height="53.2" rx="0.0" fill="#d9d2c3" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="128.8" y="164.4" width="45.6" height="22.8" rx="0.0" fill="#b98a5a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="113.6" y="141.6" width="22.8" height="11.4" rx="0.0" fill="#b98a5a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="98.4" y="118.8" width="7.6" height="30.4" rx="0.0" fill="#b98a5a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="83.2" y="103.6" width="28.5" height="19.0" rx="0.0" fill="#b98a5a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="113.6" y="111.2" width="49.4" height="30.4" rx="0.0" fill="#a9b4bd" stroke="#4a3a2a" stroke-width="0.6" opacity="0.55"/>
+<rect x="163.0" y="96.0" width="19.0" height="45.6" rx="0.0" fill="#b5654a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="111.7" y="115.0" width="13.3" height="19.0" rx="0.0" fill="#b98a5a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="128.8" y="118.8" width="11.4" height="13.3" rx="0.0" fill="#c8794a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="144.0" y="115.0" width="15.2" height="13.3" rx="0.0" fill="#b98a5a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="111.7" y="96.0" width="5.7" height="19.0" rx="0.0" fill="#b5654a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<rect x="117.4" y="96.0" width="49.4" height="19.0" rx="0.0" fill="#e0b84a" stroke="#4a3a2a" stroke-width="0.6" opacity="1.00"/>
+<path d="M106.0,308.8 L106.0,301.2 L87.0,289.8 L71.8,274.6 L64.2,261.3 L64.2,246.1 L87.0,232.8 L125.0,215.7 L147.8,208.1 L157.3,204.3 L168.7,191.0 L163.0,172.0 L144.0,158.7 L128.8,151.1 L125.0,146.3 L102.2,141.6 L102.2,122.6 L102.2,116.9 L119.3,122.6 L134.5,124.5 L149.7,120.7 L149.7,109.3 L138.3,103.6 L138.3,96.0" fill="none" stroke="#c0392b" stroke-width="2.2" opacity="1.00"/>
+<circle cx="71.8" cy="274.6" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="71.8" y="278.1" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="middle">①</text>
+<circle cx="64.2" cy="246.1" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="64.2" y="249.6" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="middle">②</text>
+<circle cx="125.0" cy="215.7" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="125.0" y="219.2" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="middle">③</text>
+<circle cx="163.0" cy="172.0" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="163.0" y="175.5" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="middle">④</text>
+<circle cx="102.2" cy="122.6" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="102.2" y="126.1" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="middle">⑤</text>
+<circle cx="134.5" cy="124.5" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="134.5" y="128.0" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="middle">⑥</text>
+<circle cx="138.3" cy="103.6" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="138.3" y="107.1" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="middle">⑦</text>
+<text x="106.0" y="323.8" font-size="10" fill="#3a2a1c" font-weight="normal" text-anchor="middle">입구</text>
+<text x="138.3" y="91.0" font-size="10" fill="#3a2a1c" font-weight="normal" text-anchor="middle">출구 → 엔딩</text>
+<line x1="30.0" y1="338.8" x2="49.0" y2="338.8" stroke="#3a2a1c" stroke-width="2.0"/>
+<text x="54.0" y="342.8" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">10 m</text>
+<text x="210.0" y="104.0" font-size="15" fill="#3a2a1c" font-weight="bold" text-anchor="start">비트 자리마다 들어갈 수 있는 아이디어 — 폰이 청원서처럼 다뤄진다: 줄 서고 · 접수되고 · 분류되어 던져지고 · 잉크에 젖고 · 읽히고 · 우물로 올려진다</text>
+<rect x="210.0" y="115.0" width="1360.0" height="24.0" rx="0.0" fill="#f3ecdc" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="218.0" y="132.0" font-size="13" fill="#3a2a1c" font-weight="bold" text-anchor="start">① 청원인 줄 (마당 0 m)</text>
+<text x="560.0" y="132.0" font-size="13" fill="#3a2a1c" font-weight="normal" text-anchor="start">가 옮겨 거는 줄</text>
+<rect x="210.0" y="141.0" width="1360.0" height="24.0" rx="0.0" fill="#faf5ea" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="218.0" y="158.0" font-size="13" fill="#3a2a1c" font-weight="bold" text-anchor="start">② 접수 창구 (창살 창 열두 칸)</text>
+<text x="560.0" y="158.0" font-size="13" fill="#3a2a1c" font-weight="normal" text-anchor="start">나 창구 쪽문 · 다 접수판 타고 들어가기</text>
+<rect x="210.0" y="167.0" width="1360.0" height="24.0" rx="0.0" fill="#f3ecdc" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="218.0" y="184.0" font-size="13" fill="#3a2a1c" font-weight="bold" text-anchor="start">③ 분류청 → 등록 다락 (0 → 4.4 m)</text>
+<text x="560.0" y="184.0" font-size="13" fill="#3a2a1c" font-weight="normal" text-anchor="start">라 분류 서기의 손 · 마 바구니 산</text>
+<rect x="210.0" y="193.0" width="1360.0" height="24.0" rx="0.0" fill="#faf5ea" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="218.0" y="210.0" font-size="13" fill="#3a2a1c" font-weight="bold" text-anchor="start">④ 필경청 → 다락 (4.4 → 8.8 m)</text>
+<text x="560.0" y="210.0" font-size="13" fill="#3a2a1c" font-weight="normal" text-anchor="start">바 엎질러진 잉크 · 사 사본 대조 두루마리</text>
+<rect x="210.0" y="219.0" width="1360.0" height="24.0" rx="0.0" fill="#f3ecdc" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="218.0" y="236.0" font-size="13" fill="#3a2a1c" font-weight="bold" text-anchor="start">⑤ 대신 회랑 → 대신석 (8.8 → 13.2 m)</text>
+<text x="560.0" y="236.0" font-size="13" fill="#3a2a1c" font-weight="normal" text-anchor="start">아 대신의 두루마리 · 자 읽으며 걷는 대신들</text>
+<rect x="210.0" y="245.0" width="1360.0" height="24.0" rx="0.0" fill="#faf5ea" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="218.0" y="262.0" font-size="13" fill="#3a2a1c" font-weight="bold" text-anchor="start">⑥ 문서 우물 (13.2 → 17.6 → 22 m)</text>
+<text x="560.0" y="262.0" font-size="13" fill="#3a2a1c" font-weight="normal" text-anchor="start">따라붙는 구간 후보 A 갈래 도르래 · B 서류 묶음 탑 (다음 그림)</text>
+<rect x="210.0" y="271.0" width="1360.0" height="24.0" rx="0.0" fill="#f3ecdc" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="218.0" y="288.0" font-size="13" fill="#3a2a1c" font-weight="bold" text-anchor="start">⑦ 국왕의 방 (22 m)</text>
+<text x="560.0" y="288.0" font-size="13" fill="#3a2a1c" font-weight="normal" text-anchor="start">장치 없음 — 국왕이 '승인'하고 문을 연다 · 또는 차 거니는 국왕</text>
+<text x="210.0" y="330.0" font-size="14" fill="#8a3a12" font-weight="bold" text-anchor="start">권하는 짝: ① 가 · ② 나 · ③ 라 · ④ 바 · ⑤ 아 · ⑥ 따라붙는 구간 A · ⑦ 장치 없음</text>
+<text x="210.0" y="350.0" font-size="12" fill="#3a2a1c" font-weight="normal" text-anchor="start">동작: 틈 찾기 → 다이빙 → 일부러 잡히기 → 미끄러지기 · 벽타기 → 매달리기 → 고르기 · 타기 → 달리기. 높이는 대부분 사람 손이 올려 준다(던져 올림 · 감아 올림 · 바구니) — 같은 후반 칸의</text>
+<text x="210.0" y="367.0" font-size="12" fill="#3a2a1c" font-weight="normal" text-anchor="start">서재(달리기 · 외우기) · 천문대(타기 · 균형 · 숨기 · 박자) · 금고실(박자 · 균형 · 오르기)과 갈린다.</text>
+<text x="210.0" y="390.0" font-size="11" fill="#6a5f52" font-weight="normal" text-anchor="start">생각했다가 뺀 것: 결재 도장 · 옥새(서재의 결재 도장) · 서랍 · 서류 칸 벽 오르기(금고실의 서랍장 벽) · 저울 · 평형추 바구니(금고실의 저울판) · 숨은 문(초상화 회랑의 그림 뒤의 문) · 빨간 끈 장벽 뚫기(초상화 회랑의 '골라 뚫고 지나가기')</text>
+<text x="210.0" y="407.0" font-size="11" fill="#6a5f52" font-weight="normal" text-anchor="start">· 굴러오는 두루마리 · 서류통(대계단의 석상 · 금고실의 금화) · 이동 사다리(시계탑 · 성벽길) · 서류 빨랫줄 타기(왕궁 세탁장) · 누르개 · 인쇄기(마차뜰의 궤짝 · 서재의 도장) · 서류가 날아가는 관 타기(작전실의 컨베이어)</text>
+<rect x="30.0" y="430.0" width="505.0" height="352.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="44.0" y="456.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">가  옮겨 거는 줄  (권함)</text>
+<text x="521.0" y="456.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">① 청원인 줄</text>
+<text x="44.0" y="476.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">근위병(룩)이 줄 기둥의 벨벳 줄 고리를 몇 초마다 다른 기둥으로 옮겨 건다.</text>
+<text x="44.0" y="492.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">굽이진 줄 칸 사이의 열린 틈이 그때마다 옮겨 가, 틈을 찾아 다음 칸으로</text>
+<text x="44.0" y="508.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">넘어간다.</text>
+<rect x="36.0" y="526.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="42.0" y="539.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">위에서 본 줄 — 열린 틈이 옮겨 간다</text>
+<line x1="58.0" y1="630.0" x2="90.0" y2="630.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="90.0" y1="630.0" x2="122.0" y2="630.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="122.0" y1="630.0" x2="154.0" y2="630.0" stroke="#a8242c" stroke-width="2.2" stroke-dasharray="4 3"/>
+<line x1="154.0" y1="630.0" x2="186.0" y2="630.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="218.0" y1="630.0" x2="250.0" y2="630.0" stroke="#a8242c" stroke-width="2.2"/>
+<circle cx="58.0" cy="630.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="90.0" cy="630.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="122.0" cy="630.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="154.0" cy="630.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="186.0" cy="630.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="218.0" cy="630.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="250.0" cy="630.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<line x1="90.0" y1="600.0" x2="122.0" y2="600.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="122.0" y1="600.0" x2="154.0" y2="600.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="154.0" y1="600.0" x2="186.0" y2="600.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="186.0" y1="600.0" x2="218.0" y2="600.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="218.0" y1="600.0" x2="250.0" y2="600.0" stroke="#a8242c" stroke-width="2.2"/>
+<circle cx="58.0" cy="600.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="90.0" cy="600.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="122.0" cy="600.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="154.0" cy="600.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="186.0" cy="600.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="218.0" cy="600.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="250.0" cy="600.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<line x1="58.0" y1="570.0" x2="90.0" y2="570.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="90.0" y1="570.0" x2="122.0" y2="570.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="122.0" y1="570.0" x2="154.0" y2="570.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="154.0" y1="570.0" x2="186.0" y2="570.0" stroke="#a8242c" stroke-width="2.2"/>
+<line x1="186.0" y1="570.0" x2="218.0" y2="570.0" stroke="#a8242c" stroke-width="2.2"/>
+<circle cx="58.0" cy="570.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="90.0" cy="570.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="122.0" cy="570.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="154.0" cy="570.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="186.0" cy="570.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="218.0" cy="570.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="250.0" cy="570.0" r="2.6" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="102.0" cy="615.0" r="4.0" fill="#d8c8a8" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="134.0" cy="615.0" r="4.0" fill="#d8c8a8" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="168.0" cy="585.0" r="4.0" fill="#d8c8a8" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="140.0" cy="585.0" r="4.0" fill="#d8c8a8" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<circle cx="96.0" cy="644.0" r="4.0" fill="#d8c8a8" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<path d="M186,654 L202,630 L74,600 L234,570 L234,550" fill="none" stroke="#c0392b" stroke-width="1.6" opacity="1.00" stroke-dasharray="5 3" marker-end="url(#ar)"/>
+<circle cx="202.0" cy="638.0" r="4.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<circle cx="212.0" cy="642.0" r="4.2" fill="#262626" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<circle cx="138.0" cy="640.0" r="6.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="135.0" y="637.0" width="6.0" height="6.0" rx="0.0" fill="#8f9ba6" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<path d="M144,638 Q164,622 186,626" fill="none" stroke="#3a2a1c" stroke-width="1.2" opacity="1.00" marker-end="url(#ar)"/>
+<text x="48.0" y="556.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">근위병이 고리를 옮겨 건다</text>
+<text x="240.0" y="564.0" font-size="9" fill="#2f8a4e" font-weight="bold" text-anchor="start">열린 틈</text>
+<rect x="284.0" y="526.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="290.0" y="539.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">옆에서 — 두 겹 줄 사이로는 못 빠진다</text>
+<line x1="290.0" y1="648.0" x2="523.0" y2="648.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<line x1="310.0" y1="648.0" x2="310.0" y2="631.0" stroke="#b08a3a" stroke-width="2.4"/>
+<circle cx="310.0" cy="630.0" r="2.4" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<line x1="380.0" y1="648.0" x2="380.0" y2="631.0" stroke="#b08a3a" stroke-width="2.4"/>
+<circle cx="380.0" cy="630.0" r="2.4" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<line x1="450.0" y1="648.0" x2="450.0" y2="631.0" stroke="#b08a3a" stroke-width="2.4"/>
+<circle cx="450.0" cy="630.0" r="2.4" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<path d="M310,640 Q345,644 380,640" fill="none" stroke="#a8242c" stroke-width="2.0" opacity="1.00"/>
+<path d="M310,632 Q345,636 380,632" fill="none" stroke="#a8242c" stroke-width="2.0" opacity="1.00"/>
+<polygon points="324.2,648.0 339.8,648.0 335.9,633.7 328.1,633.7" fill="#d8c8a8" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="332.0" cy="628.5" r="6.2" fill="#e9d9bb" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="324.9" y="620.0" width="14.3" height="4.5" rx="0.0" fill="#7a5a3a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="335.9" y="635.0" width="9.1" height="3.4" rx="1.6" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<polygon points="350.2,648.0 365.8,648.0 361.9,633.7 354.1,633.7" fill="#d8c8a8" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="358.0" cy="628.5" r="6.2" fill="#e9d9bb" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="350.9" y="620.0" width="14.3" height="4.5" rx="0.0" fill="#7a5a3a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="361.9" y="635.0" width="9.1" height="3.4" rx="1.6" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.7" opacity="1.00"/>
+<text x="415.0" y="608.0" font-size="10" fill="#2f8a4e" font-weight="bold" text-anchor="middle">열린 틈</text>
+<polygon points="397.6,648.0 414.4,648.0 410.2,632.6 401.8,632.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="406.0" cy="627.0" r="6.7" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="416.6,648.0 433.4,648.0 429.2,632.6 420.8,632.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="425.0" cy="627.0" r="6.7" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="433.0" y1="618.0" x2="417.0" y2="618.0" stroke="#c0392b" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="489.2" y="643.0" width="17.5" height="5.0" rx="0.0" fill="#8f9ba6" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="491.1,643.0 504.9,643.0 504.2,621.8 491.8,621.8" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="489.2" y="619.2" width="17.5" height="3.1" rx="0.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<rect x="489.2" y="613.0" width="5.0" height="6.2" rx="0.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<rect x="495.5" y="613.0" width="5.0" height="6.2" rx="0.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<rect x="501.8" y="613.0" width="5.0" height="6.2" rx="0.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<path d="M488,632 Q470,644 454,632" fill="none" stroke="#a8242c" stroke-width="2.0" opacity="1.00"/>
+<path d="M498,604 Q480,592 456,618" fill="none" stroke="#3a2a1c" stroke-width="1.1" opacity="1.00" marker-end="url(#ar)"/>
+<text x="452.0" y="588.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">줄 끝을 옮겨 건다</text>
+<text x="296.0" y="556.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="start">줄 높이 0.5 · 1.0 m — 폰 키 1.75 m</text>
+<text x="44.0" y="680.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="126.0" y="680.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">근위병(룩) — 줄 끝에 서서 고리를 옮긴다</text>
+<text x="44.0" y="700.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="126.0" y="700.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">틈 찾아 달리기 · 비집기 (줄이 0.5 · 1.0 m 두 겹이라</text>
+<text x="126.0" y="716.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">밑으로 못 빠진다)</text>
+<text x="44.0" y="736.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="126.0" y="736.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">깃발 연무뜰의 근위병 줄(군기에게만 길을 연다 — 따라 걷기)과</text>
+<text x="126.0" y="752.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">'근위병이 길을 여닫는다'가 닮았다. 여기는 벨벳 줄 미로이고 틈을</text>
+<text x="126.0" y="768.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">찾아 달린다. 열두 명이 한 틈으로 몰린다.</text>
+<rect x="547.0" y="430.0" width="505.0" height="352.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="561.0" y="456.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">나  창구 쪽문  (권함)</text>
+<text x="1038.0" y="456.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">② 접수 창구</text>
+<text x="561.0" y="476.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">창살 창 열두 칸 뒤의 접수 서기가 '다음!' 하고 창살 밑</text>
+<text x="561.0" y="492.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">쪽문(1 × 1 m, 문턱 0.5 m)을 1.5초 열었다 닫는다. 창마다 박자가</text>
+<text x="561.0" y="508.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">어긋나 늘 서너 개가 열려 있다.</text>
+<rect x="553.0" y="526.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="559.0" y="539.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">창구 앞 — 열린 쪽문으로 다이빙</text>
+<rect x="559.0" y="548.0" width="233.0" height="92.0" rx="0.0" fill="#c9b49a" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<rect x="567.0" y="556.0" width="54.0" height="40.0" rx="0.0" fill="#2e2a28" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="587.4,596.0 600.6,596.0 597.3,583.9 590.7,583.9" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="594.0" cy="579.5" r="5.3" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="588.0" y="572.4" width="12.1" height="3.9" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="596.2" y1="586.1" x2="603.9" y2="587.2" stroke="#3a2a1c" stroke-width="2.4"/>
+<circle cx="605.0" cy="586.6" r="2.4" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="596.4" cy="579.0" r="1.0" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<line x1="576.0" y1="556.0" x2="576.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="585.0" y1="556.0" x2="585.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="594.0" y1="556.0" x2="594.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="603.0" y1="556.0" x2="603.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="612.0" y1="556.0" x2="612.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<rect x="564.0" y="596.0" width="60.0" height="4.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="583.0" y="604.0" width="22.0" height="18.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="594.0" y1="604.0" x2="594.0" y2="622.0" stroke="#8a6a3a" stroke-width="0.8"/>
+<rect x="649.0" y="556.0" width="54.0" height="40.0" rx="0.0" fill="#2e2a28" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="669.4,596.0 682.6,596.0 679.3,583.9 672.7,583.9" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="676.0" cy="579.5" r="5.3" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="670.0" y="572.4" width="12.1" height="3.9" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="678.2" y1="586.1" x2="685.9" y2="587.2" stroke="#3a2a1c" stroke-width="2.4"/>
+<circle cx="687.0" cy="586.6" r="2.4" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="678.4" cy="579.0" r="1.0" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<line x1="658.0" y1="556.0" x2="658.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="667.0" y1="556.0" x2="667.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="676.0" y1="556.0" x2="676.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="685.0" y1="556.0" x2="685.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="694.0" y1="556.0" x2="694.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<rect x="646.0" y="596.0" width="60.0" height="4.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="665.0" y="604.0" width="22.0" height="18.0" rx="0.0" fill="#1c1816" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="665.0" y="588.0" width="22.0" height="4.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="731.0" y="556.0" width="54.0" height="40.0" rx="0.0" fill="#2e2a28" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="751.4,596.0 764.6,596.0 761.3,583.9 754.7,583.9" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="758.0" cy="579.5" r="5.3" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="752.0" y="572.4" width="12.1" height="3.9" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="760.2" y1="586.1" x2="767.9" y2="587.2" stroke="#3a2a1c" stroke-width="2.4"/>
+<circle cx="769.0" cy="586.6" r="2.4" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="760.4" cy="579.0" r="1.0" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<line x1="740.0" y1="556.0" x2="740.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="749.0" y1="556.0" x2="749.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="758.0" y1="556.0" x2="758.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="767.0" y1="556.0" x2="767.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="776.0" y1="556.0" x2="776.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<rect x="728.0" y="596.0" width="60.0" height="4.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="747.0" y="604.0" width="22.0" height="18.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="758.0" y1="604.0" x2="758.0" y2="622.0" stroke="#8a6a3a" stroke-width="0.8"/>
+<text x="676.0" y="552.0" font-size="10" fill="#c0392b" font-weight="bold" text-anchor="middle">다음!</text>
+<line x1="559.0" y1="648.0" x2="792.0" y2="648.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<g transform="rotate(-10.0 657.0 618.0)">
+<polygon points="646.0,614.7 661.4,612.5 661.4,623.5 646.0,621.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="666.9" cy="618.0" r="5.1" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<path d="M623,640 Q639,610 669,614" fill="none" stroke="#c0392b" stroke-width="1.4" opacity="1.00" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<polygon points="604.4,648.0 617.6,648.0 614.3,635.9 607.7,635.9" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="611.0" cy="631.5" r="5.3" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="716.4,648.0 729.6,648.0 726.3,635.9 719.7,635.9" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="723.0" cy="631.5" r="5.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="734.4,648.0 747.6,648.0 744.3,635.9 737.7,635.9" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="741.0" cy="631.5" r="5.3" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="565.0" y="658.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="start">쪽문 1.5초 열림 · 창마다 박자가 어긋난다</text>
+<rect x="801.0" y="526.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="807.0" y="539.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">닫히는 쪽문에 걸리면</text>
+<rect x="807.0" y="548.0" width="233.0" height="92.0" rx="0.0" fill="#c9b49a" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<rect x="893.0" y="556.0" width="54.0" height="40.0" rx="0.0" fill="#2e2a28" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="913.4,596.0 926.6,596.0 923.3,583.9 916.7,583.9" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="920.0" cy="579.5" r="5.3" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="914.0" y="572.4" width="12.1" height="3.9" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="922.2" y1="586.1" x2="929.9" y2="587.2" stroke="#3a2a1c" stroke-width="2.4"/>
+<circle cx="931.0" cy="586.6" r="2.4" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="922.4" cy="579.0" r="1.0" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<line x1="902.0" y1="556.0" x2="902.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="911.0" y1="556.0" x2="911.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="920.0" y1="556.0" x2="920.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="929.0" y1="556.0" x2="929.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<line x1="938.0" y1="556.0" x2="938.0" y2="596.0" stroke="#9aa0a6" stroke-width="2.0"/>
+<rect x="890.0" y="596.0" width="60.0" height="4.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="909.0" y="604.0" width="22.0" height="18.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="903.0" y1="608.0" x2="907.0" y2="608.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<line x1="900.0" y1="613.0" x2="904.0" y2="613.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<line x1="897.0" y1="618.0" x2="901.0" y2="618.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<line x1="807.0" y1="648.0" x2="1040.0" y2="648.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<polygon points="882.2,646.0 899.0,638.8 901.4,644.8 884.6,649.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="905.0" cy="640.0" r="5.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="913.0" y1="626.0" x2="873.0" y2="626.0" stroke="#c0392b" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="955.0" y="576.0" font-size="10" fill="#c0392b" font-weight="bold" text-anchor="start">밖으로 밀려난다</text>
+<text x="955.0" y="590.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">다른 쪽문으로</text>
+<text x="955.0" y="603.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">약 2초</text>
+<polygon points="990.4,648.0 1003.6,648.0 1000.3,635.9 993.7,635.9" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="997.0" cy="631.5" r="5.3" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="561.0" y="680.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="643.0" y="680.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">접수 서기 — 창살 너머에서 쪽문을 당겨 연다</text>
+<text x="561.0" y="700.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="643.0" y="700.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">점프 다이빙으로 쪽문 통과 · 박자 (닫히는 쪽문에 걸리면 밖으로</text>
+<text x="643.0" y="716.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">밀려난다)</text>
+<text x="561.0" y="736.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="643.0" y="736.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">구멍으로 다이빙은 초상화 회랑의 빈 액자와 동작이 같다 — 여기는</text>
+<text x="643.0" y="752.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">제자리 쪽문이 서기의 박자로 여닫힌다.</text>
+<rect x="1064.0" y="430.0" width="505.0" height="352.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1078.0" y="456.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">다  접수판 타고 들어가기</text>
+<text x="1555.0" y="456.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">② 접수 창구</text>
+<text x="1078.0" y="476.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">서기가 창살 밑 틈으로 긴 접수판을 밀어 내 청원서를 받고 다시 당겨 들인다.</text>
+<text x="1078.0" y="492.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">접수판에 올라서 있으면 서류째 안으로 실려 들어간다.</text>
+<rect x="1070.0" y="526.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1076.0" y="539.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">옆에서 — 서기가 접수판을 밀어 내면</text>
+<line x1="1076.0" y1="648.0" x2="1309.0" y2="648.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<rect x="1210.0" y="550.0" width="14.0" height="98.0" rx="0.0" fill="#c9b49a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1210.0" y="620.0" width="14.0" height="6.0" rx="0.0" fill="#1c1816" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<rect x="1140.0" y="620.0" width="112.0" height="5.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="1257.0,648.0 1275.0,648.0 1270.5,631.5 1261.5,631.5" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1266.0" cy="625.5" r="7.2" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1257.8" y="615.8" width="16.5" height="5.2" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="1263.0" y1="634.5" x2="1243.5" y2="628.5" stroke="#3a2a1c" stroke-width="3.3"/>
+<circle cx="1242.0" cy="627.8" r="3.3" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="1262.7" cy="624.8" r="1.4" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<line x1="1246.0" y1="626.0" x2="1220.0" y2="626.0" stroke="#3a2a1c" stroke-width="1.2" marker-end="url(#ar)"/>
+<polygon points="1113.6,648.0 1130.4,648.0 1126.2,632.6 1117.8,632.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1122.0" cy="627.0" r="6.7" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M1130,620 Q1150,588 1166,616" fill="none" stroke="#c0392b" stroke-width="1.4" opacity="1.00" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<text x="1082.0" y="556.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="start">판 높이 0.6 m — 뛰어오른다</text>
+<rect x="1318.0" y="526.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1324.0" y="539.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">당겨 들이면 — 서류째 실려 들어간다</text>
+<line x1="1324.0" y1="648.0" x2="1557.0" y2="648.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<rect x="1418.0" y="550.0" width="14.0" height="98.0" rx="0.0" fill="#c9b49a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1418.0" y="620.0" width="14.0" height="6.0" rx="0.0" fill="#1c1816" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<rect x="1422.0" y="620.0" width="100.0" height="5.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="1460.2,620.0 1475.8,620.0 1471.9,605.7 1464.1,605.7" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1468.0" cy="600.5" r="6.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="1531.0,648.0 1549.0,648.0 1544.5,631.5 1535.5,631.5" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1540.0" cy="625.5" r="7.2" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1531.8" y="615.8" width="16.5" height="5.2" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="1537.0" y1="634.5" x2="1517.5" y2="628.5" stroke="#3a2a1c" stroke-width="3.3"/>
+<circle cx="1516.0" cy="627.8" r="3.3" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="1536.7" cy="624.8" r="1.4" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<line x1="1468.0" y1="630.0" x2="1508.0" y2="630.0" stroke="#3a2a1c" stroke-width="1.2" marker-end="url(#ar)"/>
+<polygon points="1372.3,648.0 1390.5,640.2 1393.1,646.7 1374.9,651.9" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1397.0" cy="641.5" r="5.9" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="1438.0" y="562.0" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="start">셋이 타면</text>
+<text x="1438.0" y="575.0" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="start">서기가 판을 흔든다</text>
+<text x="1078.0" y="680.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="1160.0" y="680.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">접수 서기 — 두 손으로 판을 밀고 당긴다</text>
+<text x="1078.0" y="700.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="1160.0" y="700.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">뛰어올라 버티기 · 짧게 실려 들어가기</text>
+<text x="1078.0" y="720.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="1160.0" y="720.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">주방의 '도마째 솥으로'(판에 올라타 실려 감)와 꼴이 같다. 판</text>
+<text x="1160.0" y="736.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">하나에 셋이 타면 서기가 힘겨워 흔든다.</text>
+<rect x="30.0" y="796.0" width="505.0" height="352.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="44.0" y="822.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">라  분류 서기의 손  (권함)</text>
+<text x="521.0" y="822.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">③ 분류청 → 다락 4.4</text>
+<text x="44.0" y="842.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">분류 서기가 청원서를 집어 양쪽 바구니로 던져 가른다 — 앞쪽은 '다음 부서',</text>
+<text x="44.0" y="858.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">뒤쪽은 '재분류'. 손 닿는 곳(1.5 m)에 온 폰도 집어 던지니 서기가 앞을</text>
+<text x="44.0" y="874.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">볼 때 다가간다. 마지막 서기는 다락(4.4 m) 위로 던져 올린다.</text>
+<rect x="36.0" y="892.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="42.0" y="905.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">서기가 앞(동쪽)을 볼 때 — 앞으로</text>
+<line x1="42.0" y1="1014.0" x2="275.0" y2="1014.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<rect x="106.0" y="1000.0" width="60.0" height="4.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="110.0" y1="1004.0" x2="110.0" y2="1014.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<line x1="162.0" y1="1004.0" x2="162.0" y2="1014.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<g transform="rotate(-8.0 116.0 997.0)">
+<rect x="111.5" y="993.5" width="9.0" height="7.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+</g>
+<g transform="rotate(1.0 126.0 997.0)">
+<rect x="121.5" y="993.5" width="9.0" height="7.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+</g>
+<g transform="rotate(10.0 136.0 997.0)">
+<rect x="131.5" y="993.5" width="9.0" height="7.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+</g>
+<polygon points="127.0,996.0 145.0,996.0 140.5,979.5 131.5,979.5" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="136.0" cy="973.5" r="7.2" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="127.8" y="963.8" width="16.5" height="5.2" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="139.0" y1="982.5" x2="158.5" y2="976.5" stroke="#3a2a1c" stroke-width="3.3"/>
+<circle cx="160.0" cy="975.8" r="3.3" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="139.3" cy="972.8" r="1.4" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<path d="M230.0,990.0 L266.0,990.0 L263.0,1014.0 L233.0,1014.0 Z" fill="#c9a56a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="232.0" y1="1006.0" x2="264.0" y2="1006.0" stroke="#8a6a3a" stroke-width="0.7"/>
+<line x1="232.0" y1="998.0" x2="264.0" y2="998.0" stroke="#8a6a3a" stroke-width="0.7"/>
+<text x="248.0" y="1025.0" font-size="9" fill="#2f8a4e" font-weight="bold" text-anchor="middle">앞 바구니</text>
+<polygon points="75.6,1014.0 92.4,1014.0 88.2,998.6 79.8,998.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="84.0" cy="993.0" r="6.7" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<g transform="rotate(20.0 202.0 946.0)">
+<polygon points="191.0,942.7 206.4,940.5 206.4,951.5 191.0,949.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="211.9" cy="946.0" r="5.1" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<path d="M160,958 Q196,922 244,984" fill="none" stroke="#2f8a4e" stroke-width="1.6" opacity="1.00" stroke-dasharray="5 3" marker-end="url(#ar)"/>
+<text x="48.0" y="922.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">손 닿는 곳(1.5 m)에 들어오면</text>
+<text x="48.0" y="935.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">청원서인 줄 알고 집어 던진다</text>
+<rect x="284.0" y="892.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="290.0" y="905.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">뒤를 볼 때 — '재분류' 바구니로</text>
+<line x1="290.0" y1="1014.0" x2="523.0" y2="1014.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<rect x="394.0" y="1000.0" width="60.0" height="4.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="398.0" y1="1004.0" x2="398.0" y2="1014.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<line x1="450.0" y1="1004.0" x2="450.0" y2="1014.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<g transform="rotate(-8.0 404.0 997.0)">
+<rect x="399.5" y="993.5" width="9.0" height="7.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+</g>
+<g transform="rotate(1.0 414.0 997.0)">
+<rect x="409.5" y="993.5" width="9.0" height="7.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+</g>
+<g transform="rotate(10.0 424.0 997.0)">
+<rect x="419.5" y="993.5" width="9.0" height="7.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+</g>
+<polygon points="415.0,996.0 433.0,996.0 428.5,979.5 419.5,979.5" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="424.0" cy="973.5" r="7.2" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="415.8" y="963.8" width="16.5" height="5.2" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="421.0" y1="982.5" x2="401.5" y2="976.5" stroke="#3a2a1c" stroke-width="3.3"/>
+<circle cx="400.0" cy="975.8" r="3.3" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="420.7" cy="972.8" r="1.4" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<path d="M296.0,990.0 L332.0,990.0 L329.0,1014.0 L299.0,1014.0 Z" fill="#c9a56a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="298.0" y1="1006.0" x2="330.0" y2="1006.0" stroke="#8a6a3a" stroke-width="0.7"/>
+<line x1="298.0" y1="998.0" x2="330.0" y2="998.0" stroke="#8a6a3a" stroke-width="0.7"/>
+<text x="314.0" y="1025.0" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="middle">재분류</text>
+<polygon points="308.1,994.0 323.5,987.4 325.7,992.9 310.3,997.3" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="329.0" cy="988.5" r="5.0" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M400,958 Q364,926 324,984" fill="none" stroke="#c0392b" stroke-width="1.6" opacity="1.00" stroke-dasharray="5 3" marker-end="url(#ar)"/>
+<polygon points="479.6,1014.0 496.4,1014.0 492.2,998.6 483.8,998.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="488.0" cy="993.0" r="6.7" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="404.0" y="922.0" font-size="10" fill="#c0392b" font-weight="bold" text-anchor="start">되돌아가 약 5초</text>
+<text x="404.0" y="935.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">기다렸다 지나가면 0초</text>
+<text x="44.0" y="1046.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="126.0" y="1046.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">분류 서기 넷 — 좌우로 몸을 돌리며 집어 던진다</text>
+<text x="44.0" y="1066.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="126.0" y="1066.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">서기가 앞을 볼 때 일부러 잡히기 · 뒤를 볼 때 피해</text>
+<text x="126.0" y="1082.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">지나기(박자)</text>
+<text x="44.0" y="1102.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="126.0" y="1102.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">사람이 던지는 것은 마구간의 날뛰는 나이트와 닮았다 — 여기는</text>
+<text x="126.0" y="1118.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">잡히는 것이 길이고 언제 다가갈지 고른다. 뒤로 던져지면 약 5초.</text>
+<rect x="547.0" y="796.0" width="505.0" height="352.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="561.0" y="822.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">마  바구니 산</text>
+<text x="1038.0" y="822.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">③ 분류청 → 다락 4.4</text>
+<text x="561.0" y="842.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">짐꾼이 다 찬 분류 바구니를 등록 다락 앞에 계단처럼 쌓고, 다락의 등록 서기가</text>
+<text x="561.0" y="858.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">맨 위 바구니부터 하나씩 들어 간다. 계단이 위에서부터 줄고 아래에 새로</text>
+<text x="561.0" y="874.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">쌓인다.</text>
+<rect x="553.0" y="892.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="559.0" y="905.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">옆에서 — 다락 앞에 쌓은 바구니 계단</text>
+<line x1="559.0" y1="1016.0" x2="792.0" y2="1016.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<rect x="729.0" y="946.0" width="63.0" height="70.0" rx="0.0" fill="#d8c3a0" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="760.0" y="996.0" font-size="8" fill="#3a2a1c" font-weight="normal" text-anchor="middle">등록 다락 4.4 m</text>
+<rect x="593.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="619.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="645.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="671.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="697.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="619.0" y="988.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="645.0" y="988.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="671.0" y="988.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="697.0" y="988.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="645.0" y="974.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="671.0" y="974.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="697.0" y="974.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="671.0" y="960.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="697.0" y="960.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="697.0" y="946.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<polygon points="735.2,946.0 750.8,946.0 746.9,931.7 739.1,931.7" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="743.0" cy="926.5" r="6.2" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="735.9" y="918.0" width="14.3" height="4.5" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="740.4" y1="934.3" x2="723.5" y2="929.1" stroke="#3a2a1c" stroke-width="2.9"/>
+<circle cx="722.2" cy="928.5" r="2.9" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="740.1" cy="925.9" r="1.2" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<rect x="705.0" y="932.0" width="24.0" height="12.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="0.80" stroke-dasharray="3 2"/>
+<polygon points="569.8,1016.0 584.2,1016.0 580.6,1002.8 573.4,1002.8" fill="#c9b48c" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="577.0" cy="998.0" r="5.8" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="570.4" y="990.2" width="13.2" height="4.2" rx="0.0" fill="#6b4a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<polygon points="643.8,974.0 658.2,974.0 654.6,960.8 647.4,960.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="651.0" cy="956.0" r="5.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="615.8,988.0 630.2,988.0 626.6,974.8 619.4,974.8" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="623.0" cy="970.0" r="5.8" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="565.0" y="922.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="start">바구니 0.6 m — 점프로 한 단씩</text>
+<rect x="801.0" y="892.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="807.0" y="905.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">맨 위 바구니를 들어 가면</text>
+<line x1="807.0" y1="1016.0" x2="1040.0" y2="1016.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<rect x="977.0" y="946.0" width="63.0" height="70.0" rx="0.0" fill="#d8c3a0" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="867.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="893.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="919.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="945.0" y="1002.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="893.0" y="988.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="919.0" y="988.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="945.0" y="988.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="919.0" y="974.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="945.0" y="974.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="945.0" y="960.0" width="24.0" height="14.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<polygon points="989.2,946.0 1004.8,946.0 1000.9,931.7 993.1,931.7" fill="#4f7a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="997.0" cy="926.5" r="6.2" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="989.9" y="918.0" width="14.3" height="4.5" rx="0.0" fill="#2a2a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="994.4" y1="934.3" x2="977.5" y2="929.1" stroke="#3a2a1c" stroke-width="2.9"/>
+<circle cx="976.2" cy="928.5" r="2.9" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="994.1" cy="925.9" r="1.2" fill="#3a2a1c" stroke="#3a2a1c" stroke-width="0.5" opacity="1.00"/>
+<rect x="983.0" y="920.0" width="24.0" height="12.0" rx="0.0" fill="#c9a56a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<polygon points="936.2,974.0 953.0,966.8 955.4,972.8 938.6,977.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="959.0" cy="968.0" r="5.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="953.0" y1="944.0" x2="951.0" y2="966.0" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<text x="813.0" y="922.0" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="start">발밑이 빠져 한 단 떨어진다</text>
+<text x="813.0" y="935.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">아래에 새로 쌓인다(짐꾼)</text>
+<text x="561.0" y="1046.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="643.0" y="1046.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">짐꾼(쌓는다) · 등록 서기(가져간다)</text>
+<text x="561.0" y="1066.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="643.0" y="1066.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">바구니 계단 오르기(0.6 m — 점프) · 빠지는 바구니에서 뛰기</text>
+<text x="561.0" y="1086.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="643.0" y="1086.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">마구간의 건초 더미 계단 · 주방의 냄비 계단과 같은 '쌓은 것</text>
+<text x="643.0" y="1102.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">계단' 갈래다.</text>
+<rect x="1064.0" y="796.0" width="505.0" height="352.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="1078.0" y="822.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">바  엎질러진 잉크  (권함)</text>
+<text x="1555.0" y="822.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">④ 필경청 → 다락 8.8</text>
+<text x="1078.0" y="842.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">잉크 사환이 멜대의 큰 항아리로 잉크병을 채우다 바닥에 쏟는다. 번진 잉크</text>
+<text x="1078.0" y="858.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">위에서는 미끄러져 못 멈추고(다이빙하면 멀리 간다), 다락 벽에 튄 얼룩은</text>
+<text x="1078.0" y="874.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">잡히지 않는다. 걸레 사환이 뒤따라 닦는다.</text>
+<rect x="1070.0" y="892.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1076.0" y="905.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">사환이 잉크를 채우다 쏟는다</text>
+<line x1="1076.0" y1="1014.0" x2="1309.0" y2="1014.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<line x1="1091.0" y1="1014.0" x2="1091.0" y2="993.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<line x1="1112.0" y1="1014.0" x2="1112.0" y2="987.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<polygon points="1086.5,994.5 1116.5,984.0 1116.5,988.5 1086.5,999.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="1078.2,1014.0 1093.8,1014.0 1089.9,999.7 1082.1,999.7" fill="#8a6a4a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1086.0" cy="994.5" r="6.2" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1078.8" y="986.0" width="14.3" height="4.5" rx="0.0" fill="#5a4030" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="1093.8" y1="1003.6" x2="1101.6" y2="988.0" stroke="#ffffff" stroke-width="2.6"/>
+<line x1="1093.8" y1="1003.6" x2="1101.6" y2="988.0" stroke="#3a2a1c" stroke-width="0.6"/>
+<line x1="1273.0" y1="1014.0" x2="1273.0" y2="993.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<line x1="1294.0" y1="1014.0" x2="1294.0" y2="987.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<polygon points="1268.5,994.5 1298.5,984.0 1298.5,988.5 1268.5,999.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="1132.3,1014.0 1147.7,1014.0 1143.8,999.9 1136.2,999.9" fill="#c9b48c" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1140.0" cy="994.8" r="6.1" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1133.0" y="986.5" width="14.1" height="4.5" rx="0.0" fill="#6b4a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="1120.0" y1="992.0" x2="1162.0" y2="990.0" stroke="#6b4a2a" stroke-width="2.2"/>
+<rect x="1114.0" y="992.0" width="12.0" height="13.0" rx="3.0" fill="#3a3a46" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="1156.0" y="992.0" width="12.0" height="13.0" rx="3.0" fill="#3a3a46" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<path d="M1166,1000 q3,8 -2,16" fill="none" stroke="#1d1b22" stroke-width="2.0" opacity="1.00"/>
+<ellipse cx="1210.0" cy="1013.0" rx="52.0" ry="4.0" fill="#1d1b22" stroke="#3a2a1c" stroke-width="0.6" opacity="0.92"/>
+<polygon points="1207.4,1010.0 1227.0,1001.6 1229.8,1008.6 1210.2,1014.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1234.0" cy="1003.0" r="6.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="1182.0" y1="1004.0" x2="1196.0" y2="1004.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<line x1="1174.0" y1="1000.0" x2="1188.0" y2="1000.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<line x1="1166.0" y1="996.0" x2="1180.0" y2="996.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<text x="1168.0" y="936.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">번진 잉크 위에서는 미끄러져</text>
+<text x="1168.0" y="949.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">못 멈춘다 (다이빙하면 멀리)</text>
+<polygon points="1289.8,1014.0 1302.2,1014.0 1299.1,1002.6 1292.9,1002.6" fill="#c9b48c" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1296.0" cy="998.4" r="5.0" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1290.3" y="991.6" width="11.4" height="3.6" rx="0.0" fill="#2f6f4e" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="1290.0" y1="1002.0" x2="1276.0" y2="1014.0" stroke="#8a6a4a" stroke-width="1.6"/>
+<rect x="1318.0" y="892.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1324.0" y="905.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">다락 벽에 튄 얼룩은 잡히지 않는다</text>
+<line x1="1324.0" y1="1016.0" x2="1557.0" y2="1016.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<rect x="1358.0" y="944.0" width="132.0" height="72.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="1.0" opacity="0.85"/>
+<rect x="1358.0" y="938.0" width="132.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<ellipse cx="1388.0" cy="970.0" rx="15.0" ry="18.0" fill="#1d1b22" stroke="#8796a3" stroke-width="1.4" opacity="0.90"/>
+<ellipse cx="1454.0" cy="990.0" rx="19.0" ry="16.0" fill="#1d1b22" stroke="#8796a3" stroke-width="1.4" opacity="0.90"/>
+<ellipse cx="1432.0" cy="958.0" rx="10.0" ry="11.0" fill="#1d1b22" stroke="#8796a3" stroke-width="1.4" opacity="0.90"/>
+<polygon points="1447.8,938.0 1460.2,938.0 1457.1,926.6 1450.9,926.6" fill="#c9b48c" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1454.0" cy="922.4" r="5.0" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1448.3" y="915.6" width="11.4" height="3.6" rx="0.0" fill="#6b4a2a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<path d="M1462,942 q2,8 -4,14" fill="none" stroke="#1d1b22" stroke-width="2.0" opacity="1.00"/>
+<polygon points="1408.2,1000.0 1423.8,1000.0 1419.9,985.7 1412.1,985.7" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1416.0" cy="980.5" r="6.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="1416.0" y1="976.0" x2="1416.0" y2="952.0" stroke="#2f8a4e" stroke-width="1.6" marker-end="url(#ar)"/>
+<polygon points="1367.2,1014.0 1384.0,1006.8 1386.4,1012.8 1369.6,1017.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1390.0" cy="1008.0" r="5.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="1328.0" y="922.0" font-size="9" fill="#3a2a1c" font-weight="bold" text-anchor="start">주황 = 잡힘 · 검은 얼룩 = 못 잡음</text>
+<line x1="1496.0" y1="944.0" x2="1496.0" y2="1016.0" stroke="#3a2a1c" stroke-width="0.8"/>
+<text x="1500.0" y="984.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">4.4 m</text>
+<polygon points="1533.8,1016.0 1546.2,1016.0 1543.1,1004.6 1536.9,1004.6" fill="#c9b48c" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1540.0" cy="1000.4" r="5.0" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1534.3" y="993.6" width="11.4" height="3.6" rx="0.0" fill="#2f6f4e" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="1534.0" y1="1004.0" x2="1522.0" y2="1016.0" stroke="#8a6a4a" stroke-width="1.6"/>
+<text x="1502.0" y="962.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="start">걸레 사환</text>
+<text x="1078.0" y="1046.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="1160.0" y="1046.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">잉크 사환(쏟는다) · 걸레 사환(닦는다)</text>
+<text x="1078.0" y="1066.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="1160.0" y="1066.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">미끄러지며 방향 잡기 · 얼룩 없는 곳을 골라 벽타기</text>
+<text x="1078.0" y="1086.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="1160.0" y="1086.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">미끄러운 바닥은 지금 어느 구간에도 없다. 걸음은 코드에 있는 상태</text>
+<text x="1160.0" y="1102.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">'미끌미끌'(가속 · 멈춤 · 돌기가 20 %)을 잉크 위에서 걸면</text>
+<text x="1160.0" y="1118.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">된다 — 스킬로 보이지 않게 잉크가 보여야 한다.</text>
+<rect x="30.0" y="1162.0" width="505.0" height="352.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="44.0" y="1188.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">사  사본 대조 두루마리</text>
+<text x="521.0" y="1188.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">④ 필경청</text>
+<text x="44.0" y="1208.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">필경사 둘이 통로 양쪽에서 갓 베낀 긴 사본을 팽팽히 펴 원본과 대조하고 다시</text>
+<text x="44.0" y="1224.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">감는다. 낮게 펴면 뛰어넘고(0.5 m), 높게 펴면 다이빙으로 밑을</text>
+<text x="44.0" y="1240.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">지난다(1.2 m).</text>
+<rect x="36.0" y="1258.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="42.0" y="1271.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">낮게 펴면 (0.5 m) — 뛰어넘기</text>
+<line x1="42.0" y1="1380.0" x2="275.0" y2="1380.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<polygon points="57.6,1380.0 74.4,1380.0 70.2,1364.6 61.8,1364.6" fill="#8a6a4a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="66.0" cy="1359.0" r="6.7" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="58.3" y="1349.9" width="15.4" height="4.9" rx="0.0" fill="#5a4030" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="74.4" y1="1368.8" x2="82.8" y2="1352.0" stroke="#ffffff" stroke-width="2.8"/>
+<line x1="74.4" y1="1368.8" x2="82.8" y2="1352.0" stroke="#3a2a1c" stroke-width="0.6"/>
+<polygon points="241.6,1380.0 258.4,1380.0 254.2,1364.6 245.8,1364.6" fill="#8a6a4a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="250.0" cy="1359.0" r="6.7" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="242.3" y="1349.9" width="15.4" height="4.9" rx="0.0" fill="#5a4030" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="258.4" y1="1368.8" x2="266.8" y2="1352.0" stroke="#ffffff" stroke-width="2.8"/>
+<line x1="258.4" y1="1368.8" x2="266.8" y2="1352.0" stroke="#3a2a1c" stroke-width="0.6"/>
+<rect x="76.0" y="1368.0" width="166.0" height="4.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<polygon points="149.6,1330.0 166.4,1330.0 162.2,1314.6 153.8,1314.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="158.0" cy="1309.0" r="6.7" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M116,1376 Q158,1288 200,1376" fill="none" stroke="#c0392b" stroke-width="1.4" opacity="1.00" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<rect x="284.0" y="1258.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="290.0" y="1271.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">높게 펴면 (1.2 m) — 밑으로 다이빙</text>
+<line x1="290.0" y1="1380.0" x2="523.0" y2="1380.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<polygon points="305.6,1380.0 322.4,1380.0 318.2,1364.6 309.8,1364.6" fill="#8a6a4a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="314.0" cy="1359.0" r="6.7" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="306.3" y="1349.9" width="15.4" height="4.9" rx="0.0" fill="#5a4030" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="322.4" y1="1368.8" x2="330.8" y2="1352.0" stroke="#ffffff" stroke-width="2.8"/>
+<line x1="322.4" y1="1368.8" x2="330.8" y2="1352.0" stroke="#3a2a1c" stroke-width="0.6"/>
+<polygon points="489.6,1380.0 506.4,1380.0 502.2,1364.6 493.8,1364.6" fill="#8a6a4a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="498.0" cy="1359.0" r="6.7" fill="#f0dcc4" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="490.3" y="1349.9" width="15.4" height="4.9" rx="0.0" fill="#5a4030" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="506.4" y1="1368.8" x2="514.8" y2="1352.0" stroke="#ffffff" stroke-width="2.8"/>
+<line x1="506.4" y1="1368.8" x2="514.8" y2="1352.0" stroke="#3a2a1c" stroke-width="0.6"/>
+<rect x="324.0" y="1356.0" width="166.0" height="4.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<g transform="rotate(0.0 404.0 1373.0)">
+<polygon points="392.0,1369.4 408.8,1367.0 408.8,1379.0 392.0,1376.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="414.8" cy="1373.0" r="5.5" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<line x1="354.0" y1="1373.0" x2="386.0" y2="1373.0" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<text x="44.0" y="1412.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="126.0" y="1412.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">필경사 둘 — 통로 양쪽</text>
+<text x="44.0" y="1432.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="126.0" y="1432.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">점프 · 다이빙 (높낮이를 보고)</text>
+<text x="44.0" y="1452.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="126.0" y="1452.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">깃발 연무뜰의 줄 넘기(게양 줄)와 동작이 같다.</text>
+<rect x="547.0" y="1162.0" width="505.0" height="352.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="561.0" y="1188.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">아  대신의 두루마리  (권함)</text>
+<text x="1038.0" y="1188.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">⑤ 대신 회랑 → 대신석</text>
+<text x="561.0" y="1208.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">대신석(13.2 m)의 대신 셋이 차례로 청원서 두루마리를 난간 너머로 늘어뜨려</text>
+<text x="561.0" y="1224.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">소리 내어 읽고, 다 읽으면 휙 감아 올린다. 끝 막대에 매달린 폰은 대신석까지</text>
+<text x="561.0" y="1240.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">실려 오른다.</text>
+<rect x="553.0" y="1258.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="559.0" y="1271.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">읽으며 난간 너머로 늘어뜨린다</text>
+<rect x="559.0" y="1310.0" width="110.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="661.0" y="1298.0" width="4.0" height="12.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="653.0" y="1356.0" width="139.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="559.0" y="1366.0" width="233.0" height="27.0" rx="0.9" fill="#5a4a3c" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="593.0" y="1388.0" font-size="9" fill="#ffffff" font-weight="normal" text-anchor="start">회의실 (8.8 m 아래)</text>
+<rect x="638.0" y="1306.0" width="14.0" height="4.0" rx="0.0" fill="#6e4f8e" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="639.5,1306.0 650.5,1306.0 648.5,1292.0 641.5,1292.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M640.0,1292.0 Q638.5,1284.0 645.0,1279.0 Q651.5,1284.0 650.0,1292.0 Z" fill="#b9a2dc" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="643.0" y1="1282.0" x2="647.5" y2="1288.0" stroke="#3a2a1c" stroke-width="0.9"/>
+<circle cx="645.0" cy="1278.0" r="1.6" fill="#b9a2dc" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="669.0" y="1308.0" width="16.0" height="22.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<line x1="672.0" y1="1316.0" x2="682.0" y2="1316.0" stroke="#9a8f80" stroke-width="0.6"/>
+<rect x="665.0" y="1330.0" width="24.0" height="4.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<text x="563.0" y="1304.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">대신석 13.2 m</text>
+<text x="789.0" y="1352.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="end">회랑 8.8 m</text>
+<polygon points="670.1,1356.0 683.9,1356.0 680.5,1343.3 673.5,1343.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="677.0" cy="1338.8" r="5.5" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="674.0" y1="1339.0" x2="671.0" y2="1332.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<line x1="680.0" y1="1339.0" x2="683.0" y2="1332.0" stroke="#3a2a1c" stroke-width="1.4"/>
+<polygon points="704.1,1356.0 717.9,1356.0 714.5,1343.3 707.5,1343.3" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="711.0" cy="1338.8" r="5.5" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="726.1,1356.0 739.9,1356.0 736.5,1343.3 729.5,1343.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="733.0" cy="1338.8" r="5.5" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="729.0" y1="1340.0" x2="715.0" y2="1340.0" stroke="#c0392b" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="697.0" y="1298.0" font-size="9" fill="#3a2a1c" font-weight="bold" text-anchor="start">점프해 막대를 잡는다</text>
+<text x="697.0" y="1311.0" font-size="9" fill="#c0392b" font-weight="normal" text-anchor="start">곁에서 밀치기</text>
+<rect x="801.0" y="1258.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="807.0" y="1271.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">다 읽으면 휙 감아 올린다</text>
+<rect x="807.0" y="1310.0" width="110.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="909.0" y="1298.0" width="4.0" height="12.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="901.0" y="1356.0" width="139.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="807.0" y="1366.0" width="233.0" height="27.0" rx="0.9" fill="#5a4a3c" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="841.0" y="1388.0" font-size="9" fill="#ffffff" font-weight="normal" text-anchor="start">회의실 (8.8 m 아래)</text>
+<rect x="886.0" y="1306.0" width="14.0" height="4.0" rx="0.0" fill="#6e4f8e" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="887.5,1306.0 898.5,1306.0 896.5,1292.0 889.5,1292.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M888.0,1292.0 Q886.5,1284.0 893.0,1279.0 Q899.5,1284.0 898.0,1292.0 Z" fill="#b9a2dc" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="891.0" y1="1282.0" x2="895.5" y2="1288.0" stroke="#3a2a1c" stroke-width="0.9"/>
+<circle cx="893.0" cy="1278.0" r="1.6" fill="#b9a2dc" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="925.0" cy="1306.0" r="6.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<text x="811.0" y="1304.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">대신석 13.2 m</text>
+<text x="1037.0" y="1352.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="end">회랑 8.8 m</text>
+<polygon points="864.1,1310.0 877.9,1310.0 874.5,1297.3 867.5,1297.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="871.0" cy="1292.8" r="5.5" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="941.0" y1="1350.0" x2="941.0" y2="1316.0" stroke="#2f8a4e" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="947.0" y="1322.0" font-size="9" fill="#2f8a4e" font-weight="bold" text-anchor="start">대신석까지</text>
+<text x="947.0" y="1335.0" font-size="9" fill="#2f8a4e" font-weight="bold" text-anchor="start">실려 오른다</text>
+<polygon points="978.0,1390.0 992.0,1384.0 994.0,1389.0 980.0,1393.0" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="997.0" cy="1385.0" r="4.5" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M1007,1348 Q1015,1358 993,1382" fill="none" stroke="#c0392b" stroke-width="1.4" opacity="1.00" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<text x="1039.0" y="1379.0" font-size="9" fill="#ffffff" font-weight="bold" text-anchor="end">밀리면 회의실로</text>
+<text x="561.0" y="1412.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="643.0" y="1412.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">대신(비숍) 셋 — 읽고, 감아 올린다</text>
+<text x="561.0" y="1432.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="643.0" y="1432.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">좁은 회랑(폭 4 m) 달리기 · 막대에 매달려 버티기</text>
+<text x="561.0" y="1452.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="643.0" y="1452.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">매달려 들려 오르기는 주방의 펌프 손잡이와 같다 — 여기는 셋이</text>
+<text x="643.0" y="1468.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">차례로 내려와 좁은 회랑에서 몰려다닌다. 난간 너머로 밀리면</text>
+<text x="643.0" y="1484.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">회의실로.</text>
+<rect x="1064.0" y="1162.0" width="505.0" height="352.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1078.0" y="1188.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">자  읽으며 걷는 대신들</text>
+<text x="1555.0" y="1188.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">⑤ 대신 회랑</text>
+<text x="1078.0" y="1208.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">대신 둘이 서류에 코를 박고 좁은 회랑을 오간다. 앞을 보지 않아 길에 선 폰을</text>
+<text x="1078.0" y="1224.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">난간 쪽으로 밀어붙인다. 벽감(움푹 들어간 곳)에 비켜 서거나 대신 뒤에 붙어</text>
+<text x="1078.0" y="1240.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">걷는다.</text>
+<rect x="1070.0" y="1258.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1076.0" y="1271.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">위에서 본 회랑 — 벽감에 비켜 선다</text>
+<rect x="1080.0" y="1310.0" width="226.0" height="34.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1080.0" y="1344.0" width="226.0" height="22.0" rx="0.9" fill="#5a4a3c" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="1190.0" y="1359.0" font-size="9" fill="#ffffff" font-weight="normal" text-anchor="middle">난간 너머 회의실</text>
+<rect x="1110.0" y="1298.0" width="22.0" height="12.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1190.0" y="1298.0" width="22.0" height="12.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1266.0" y="1298.0" width="22.0" height="12.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="1080.0" y1="1310.0" x2="1306.0" y2="1310.0" stroke="#3a2a1c" stroke-width="2.0"/>
+<circle cx="1162.0" cy="1328.0" r="7.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1164.0" y="1322.0" width="6.0" height="8.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<line x1="1171.0" y1="1328.0" x2="1188.0" y2="1328.0" stroke="#3a2a1c" stroke-width="1.2" marker-end="url(#ar)"/>
+<circle cx="1238.0" cy="1328.0" r="7.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1230.0" y="1322.0" width="6.0" height="8.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<line x1="1229.0" y1="1328.0" x2="1212.0" y2="1328.0" stroke="#3a2a1c" stroke-width="1.2" marker-end="url(#ar)"/>
+<circle cx="1201.0" cy="1304.0" r="4.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<circle cx="1121.0" cy="1304.0" r="4.2" fill="#262626" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<text x="1082.0" y="1288.0" font-size="9" fill="#3a2a1c" font-weight="normal" text-anchor="start">대신은 서류만 보고 걷는다</text>
+<rect x="1318.0" y="1258.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1324.0" y="1271.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">비키지 못하면 — 난간 쪽으로 밀린다</text>
+<rect x="1328.0" y="1342.0" width="150.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="1474.0" y="1330.0" width="4.0" height="12.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="1324.0" y="1358.0" width="233.0" height="33.0" rx="0.9" fill="#5a4a3c" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<rect x="1418.9" y="1336.8" width="18.2" height="5.2" rx="0.0" fill="#6e4f8e" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="1420.8,1336.8 1435.2,1336.8 1432.5,1318.6 1423.5,1318.6" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M1421.5,1318.6 Q1419.5,1308.2 1428.0,1301.7 Q1436.5,1308.2 1434.5,1318.6 Z" fill="#b9a2dc" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="1425.4" y1="1305.6" x2="1431.2" y2="1313.4" stroke="#3a2a1c" stroke-width="0.9"/>
+<circle cx="1428.0" cy="1300.4" r="2.1" fill="#b9a2dc" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="1434.0" y="1310.0" width="10.0" height="12.0" rx="0.0" fill="#f6efdc" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<polygon points="1508.1,1386.0 1523.5,1379.4 1525.7,1384.9 1510.3,1389.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="1529.0" cy="1380.5" r="5.0" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M1458,1320 Q1514,1312 1522,1378" fill="none" stroke="#c0392b" stroke-width="1.4" opacity="1.00" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<text x="1330.0" y="1288.0" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="start">8.8 m 아래 → 회랑 체크포인트</text>
+<text x="1078.0" y="1412.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="1160.0" y="1412.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">대신(비숍) 둘</text>
+<text x="1078.0" y="1432.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="1160.0" y="1432.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">벽감에 비켜 서기 · 뒤따라 걷기</text>
+<text x="1078.0" y="1452.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="1160.0" y="1452.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">지나가는 사람 행렬은 대연회장의 웨이터 · 연무뜰의 훈련병 대열과</text>
+<text x="1160.0" y="1468.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">같은 갈래다.</text>
+<rect x="30.0" y="1528.0" width="505.0" height="352.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="44.0" y="1554.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">차  거니는 국왕</text>
+<text x="521.0" y="1554.0" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="end">⑦ 국왕의 방</text>
+<text x="44.0" y="1574.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">국왕이 책상과 창 사이를 오가며 비서에게 답을 불러 준다. 국왕에게 부딪치면</text>
+<text x="44.0" y="1590.0" font-size="11" fill="#4a4036" font-weight="normal" text-anchor="start">근위병이 '무엄하다!' 하고 바닥 뚜껑 앞으로 되돌려 놓는다.</text>
+<rect x="36.0" y="1624.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="42.0" y="1637.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">위에서 본 국왕의 방 — 국왕이 거닌다</text>
+<rect x="48.0" y="1646.0" width="222.0" height="104.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="146.0" y="1642.0" width="30.0" height="6.0" rx="0.0" fill="#e0b84a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="182.0" y="1654.0" font-size="9" fill="#3a2a1c" font-weight="bold" text-anchor="start">출구</text>
+<rect x="76.0" y="1674.0" width="40.0" height="22.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="96.0" y="1688.0" font-size="8" fill="#ffffff" font-weight="normal" text-anchor="middle">책상</text>
+<rect x="236.0" y="1664.0" width="6.0" height="50.0" rx="0.0" fill="#bfe0ef" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="186.0" y="1728.0" width="18.0" height="16.0" rx="0.0" fill="#2e2a28" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="195.0" y="1738.0" font-size="7" fill="#ffffff" font-weight="normal" text-anchor="middle">뚜껑</text>
+<path d="M122,1700 L228,1700" fill="none" stroke="#e0b84a" stroke-width="1.6" opacity="1.00" stroke-dasharray="5 3"/>
+<circle cx="176.0" cy="1700.0" r="7.0" fill="#e0b84a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="176.0" y1="1695.0" x2="176.0" y2="1705.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<line x1="172.0" y1="1700.0" x2="180.0" y2="1700.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<circle cx="194.0" cy="1722.0" r="4.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<path d="M194,1716 Q146,1716 161,1654" fill="none" stroke="#c0392b" stroke-width="1.4" opacity="1.00" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<rect x="284.0" y="1624.0" width="245.0" height="135.0" rx="0.0" fill="#eef2f2" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="290.0" y="1637.0" font-size="10" fill="#6a5f52" font-weight="normal" text-anchor="start">부딪치면 — '무엄하다!'</text>
+<line x1="290.0" y1="1746.0" x2="523.0" y2="1746.0" stroke="#3a2a1c" stroke-width="1.2"/>
+<rect x="342.0" y="1740.0" width="24.0" height="6.0" rx="0.0" fill="#c9a23f" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="345.0,1740.0 363.0,1740.0 360.0,1716.0 348.0,1716.0" fill="#e0b84a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="354.0" cy="1710.0" r="7.5" fill="#e0b84a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="354.0" y1="1702.5" x2="354.0" y2="1690.5" stroke="#3a2a1c" stroke-width="2.4"/>
+<line x1="349.5" y1="1695.0" x2="358.5" y2="1695.0" stroke="#3a2a1c" stroke-width="2.4"/>
+<rect x="424.2" y="1740.4" width="19.6" height="5.6" rx="0.0" fill="#8f9ba6" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="426.3,1740.4 441.7,1740.4 441.0,1716.6 427.0,1716.6" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="424.2" y="1713.8" width="19.6" height="3.5" rx="0.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<rect x="424.2" y="1706.8" width="5.6" height="7.0" rx="0.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<rect x="431.2" y="1706.8" width="5.6" height="7.0" rx="0.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<rect x="438.2" y="1706.8" width="5.6" height="7.0" rx="0.0" fill="#a9b4bd" stroke="#3a2a1c" stroke-width="0.9" opacity="1.00"/>
+<polygon points="469.2,1744.0 486.0,1736.8 488.4,1742.8 471.6,1747.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="492.0" cy="1738.0" r="5.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="450.0" y1="1724.0" x2="498.0" y2="1724.0" stroke="#c0392b" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="396.0" y="1658.0" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="start">바닥 뚜껑 앞으로</text>
+<text x="396.0" y="1671.0" font-size="9" fill="#c0392b" font-weight="bold" text-anchor="start">되돌린다 (약 4초)</text>
+<text x="44.0" y="1778.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">누가 하나</text>
+<text x="126.0" y="1778.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">국왕 · 근위병(룩)</text>
+<text x="44.0" y="1798.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰이 하는 것</text>
+<text x="126.0" y="1798.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">국왕의 걸음을 읽고 비켜 지나기</text>
+<text x="44.0" y="1818.0" font-size="11" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="126.0" y="1818.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">따라붙는 구간 바로 뒤라 뭉친 무리를 출구 앞에서 다시 벌린다 —</text>
+<text x="126.0" y="1834.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">권하지 않는다(국왕은 '승인'하고 문을 여는 연출로).</text>
+<rect x="547.0" y="1528.0" width="1024.0" height="352.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="561.0" y="1554.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">두 팀이 부딪치는 자리 (권하는 짝으로)</text>
+<text x="561.0" y="1580.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">지점</text>
+<text x="747.0" y="1580.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">왜 뭉치나</text>
+<text x="992.0" y="1580.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">밀거나 잡으면</text>
+<text x="1237.0" y="1580.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">민 사람의 위험</text>
+<text x="1452.0" y="1580.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">밀려난 값</text>
+<line x1="557.0" y1="1586.0" x2="1561.0" y2="1586.0" stroke="#c9bfae" stroke-width="1.0"/>
+<text x="561.0" y="1604.0" font-size="11" fill="#3a2a1c" font-weight="bold" text-anchor="start">앞 · ①② 줄의 틈 · 창구</text>
+<text x="561.0" y="1620.0" font-size="11" fill="#3a2a1c" font-weight="bold" text-anchor="start">쪽문</text>
+<text x="747.0" y="1604.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">열두 명이 옮겨 가는 틈과 열린 쪽문</text>
+<text x="747.0" y="1620.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">서너 개로 몰린다</text>
+<text x="992.0" y="1604.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">쪽문 앞의 상대를 밀어내면 다음</text>
+<text x="992.0" y="1620.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">쪽문까지 기다린다</text>
+<text x="1237.0" y="1604.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">미는 사람도 쪽문 앞 — 닫히는</text>
+<text x="1237.0" y="1620.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">쪽문에 같이 밀려난다</text>
+<text x="1452.0" y="1604.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">약 3초</text>
+<line x1="557.0" y1="1632.0" x2="1561.0" y2="1632.0" stroke="#ece4d4" stroke-width="1.0"/>
+<text x="561.0" y="1644.0" font-size="11" fill="#3a2a1c" font-weight="bold" text-anchor="start">가운데 · ③ 분류 서기 앞</text>
+<text x="747.0" y="1644.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">서기가 앞을 볼 때를 기다려 몰린다</text>
+<text x="992.0" y="1644.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">서기가 뒤를 볼 때 상대를 손 닿는</text>
+<text x="992.0" y="1660.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">곳으로 밀면 '재분류' 바구니로</text>
+<text x="992.0" y="1676.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">던져진다</text>
+<text x="1237.0" y="1644.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">미는 사람도 손 닿는 곳 바로 곁에</text>
+<text x="1237.0" y="1660.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">선다</text>
+<text x="1452.0" y="1644.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">약 5초</text>
+<line x1="557.0" y1="1688.0" x2="1561.0" y2="1688.0" stroke="#ece4d4" stroke-width="1.0"/>
+<text x="561.0" y="1700.0" font-size="11" fill="#3a2a1c" font-weight="bold" text-anchor="start">가운데 · ⑤ 대신 회랑 (폭</text>
+<text x="561.0" y="1716.0" font-size="11" fill="#3a2a1c" font-weight="bold" text-anchor="start">4 m)</text>
+<text x="747.0" y="1700.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">내려온 두루마리 하나에 몰려 막대를</text>
+<text x="747.0" y="1716.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">다툰다</text>
+<text x="992.0" y="1700.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">난간 너머로 밀면 회의실로</text>
+<text x="992.0" y="1716.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">떨어진다(8.8 m)</text>
+<text x="1237.0" y="1700.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">난간이 낮아 미는 사람도 같이</text>
+<text x="1237.0" y="1716.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">넘어간다</text>
+<text x="1452.0" y="1700.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">약 6초 (회랑</text>
+<text x="1452.0" y="1716.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">체크포인트)</text>
+<line x1="557.0" y1="1728.0" x2="1561.0" y2="1728.0" stroke="#ece4d4" stroke-width="1.0"/>
+<text x="561.0" y="1740.0" font-size="11" fill="#3a2a1c" font-weight="bold" text-anchor="start">뒤 · ⑥ 턱 · 창턱</text>
+<text x="561.0" y="1756.0" font-size="11" fill="#3a2a1c" font-weight="bold" text-anchor="start">(고르는 자리)</text>
+<text x="747.0" y="1740.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">바구니 넷 · 셋 앞에서 누가 먼저</text>
+<text x="747.0" y="1756.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">탈지 버틴다</text>
+<text x="992.0" y="1740.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">안 타 본 바구니에 밀어 넣는다 —</text>
+<text x="992.0" y="1756.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">틀리면 그 사람만 떨어진다</text>
+<text x="1237.0" y="1740.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">디딤판이 좁아(1.5 m) 미는</text>
+<text x="1237.0" y="1756.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">사람도 같이 실리거나 우물로</text>
+<text x="1237.0" y="1772.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">떨어진다</text>
+<text x="1452.0" y="1740.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">약 8초 (우물로는</text>
+<text x="1452.0" y="1756.0" font-size="11" fill="#3a2a1c" font-weight="normal" text-anchor="start">약 3초)</text>
+<line x1="557.0" y1="1784.0" x2="1561.0" y2="1784.0" stroke="#ece4d4" stroke-width="1.0"/>
+<text x="561.0" y="1800.0" font-size="11" fill="#6a5f52" font-weight="normal" text-anchor="start">앞 · 가운데 · 뒤에 고루 넷. 미는 사람도 같은 위험한 자리에 서고, 밀려나도 3 ~ 9초 안쪽이다. 테스트 지표: 6 대 6에서 회랑 밀어내기와 바구니 밀어</text>
+<text x="561.0" y="1816.0" font-size="11" fill="#6a5f52" font-weight="normal" text-anchor="start">넣기가 판마다 한 번 넘게 일어나는가.</text>
+<text x="30.0" y="1924.0" font-size="17" fill="#3a2a1c" font-weight="bold" text-anchor="start">권하는 짝으로 달려 보면 (손계산 · 장치 몫은 짐작)</text>
+<rect x="1155.0" y="1950.0" width="225.0" height="62.0" rx="0.0" fill="#e6f1df" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="1267.5" y="1946.0" font-size="10" fill="#2f8a4e" font-weight="bold" text-anchor="middle">목표 150 ~ 180초</text>
+<rect x="30.0" y="1964.0" width="153.1" height="34.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="135.1" y="1964.0" width="48.0" height="34.0" rx="0.0" fill="#d9e6f2" stroke="#3a2a1c" stroke-width="0.6" opacity="0.90"/>
+<rect x="183.1" y="1964.0" width="60.0" height="34.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="0.75"/>
+<text x="136.6" y="1985.0" font-size="10" fill="#3a2a1c" font-weight="bold" text-anchor="middle">① 줄</text>
+<text x="136.6" y="2014.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="middle">28초</text>
+<text x="136.6" y="2030.0" font-size="9" fill="#8a3a12" font-weight="normal" text-anchor="middle">가 옮겨 거는 줄</text>
+<rect x="243.1" y="1964.0" width="24.0" height="34.0" rx="0.0" fill="#ebe0c6" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="267.1" y="1964.0" width="37.5" height="34.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="0.75"/>
+<text x="273.9" y="1985.0" font-size="10" fill="#3a2a1c" font-weight="bold" text-anchor="middle">②</text>
+<text x="273.9" y="2014.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="middle">8초</text>
+<text x="273.9" y="2043.0" font-size="9" fill="#8a3a12" font-weight="normal" text-anchor="middle">나 창구 쪽문</text>
+<rect x="304.6" y="1964.0" width="199.4" height="34.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="450.0" y="1964.0" width="54.0" height="34.0" rx="0.0" fill="#d9e6f2" stroke="#3a2a1c" stroke-width="0.6" opacity="0.90"/>
+<rect x="504.0" y="1964.0" width="22.5" height="34.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.8" opacity="0.55"/>
+<rect x="526.5" y="1964.0" width="67.5" height="34.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="0.75"/>
+<text x="449.3" y="1985.0" font-size="10" fill="#3a2a1c" font-weight="bold" text-anchor="middle">③ 분류청</text>
+<text x="449.3" y="2014.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="middle">39초</text>
+<text x="449.3" y="2030.0" font-size="9" fill="#8a3a12" font-weight="normal" text-anchor="middle">라 분류 서기의 손 · 던져 올림</text>
+<rect x="594.0" y="1964.0" width="164.4" height="34.0" rx="0.0" fill="#ebe0c6" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="716.5" y="1964.0" width="42.0" height="34.0" rx="0.0" fill="#d9e6f2" stroke="#3a2a1c" stroke-width="0.6" opacity="0.90"/>
+<rect x="758.5" y="1964.0" width="30.9" height="34.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.8" opacity="0.55"/>
+<rect x="789.3" y="1964.0" width="75.0" height="34.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="0.75"/>
+<text x="729.2" y="1985.0" font-size="10" fill="#3a2a1c" font-weight="bold" text-anchor="middle">④ 필경청</text>
+<text x="729.2" y="2014.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="middle">36초</text>
+<text x="729.2" y="2043.0" font-size="9" fill="#8a3a12" font-weight="normal" text-anchor="middle">바 엎질러진 잉크 · 벽타기</text>
+<rect x="864.3" y="1964.0" width="66.8" height="34.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="931.1" y="1964.0" width="33.8" height="34.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.8" opacity="0.55"/>
+<rect x="964.9" y="1964.0" width="22.5" height="34.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="0.75"/>
+<text x="925.9" y="1985.0" font-size="10" fill="#3a2a1c" font-weight="bold" text-anchor="middle">⑤ 대신 회랑</text>
+<text x="925.9" y="2014.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="middle">16초</text>
+<text x="925.9" y="2030.0" font-size="9" fill="#8a3a12" font-weight="normal" text-anchor="middle">아 대신의 두루마리</text>
+<rect x="987.4" y="1964.0" width="53.2" height="34.0" rx="0.0" fill="#ebe0c6" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="1040.6" y="1964.0" width="105.0" height="34.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.8" opacity="0.55"/>
+<text x="1066.5" y="1985.0" font-size="10" fill="#3a2a1c" font-weight="bold" text-anchor="middle">⑥ 문서 우물</text>
+<text x="1066.5" y="2014.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="middle">21초</text>
+<text x="1066.5" y="2043.0" font-size="9" fill="#8a3a12" font-weight="normal" text-anchor="middle">따라붙는 구간 A</text>
+<rect x="1145.6" y="1964.0" width="32.1" height="34.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="1177.7" y="1964.0" width="11.2" height="34.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="0.75"/>
+<text x="1167.2" y="1985.0" font-size="10" fill="#3a2a1c" font-weight="bold" text-anchor="middle">⑦</text>
+<text x="1167.2" y="2014.0" font-size="9" fill="#6a5f52" font-weight="normal" text-anchor="middle">6초</text>
+<rect x="1188.9" y="1964.0" width="150.0" height="34.0" rx="0.0" fill="none" stroke="#c0392b" stroke-width="1.4" opacity="1.00" stroke-dasharray="4 3"/>
+<text x="1263.9" y="1985.0" font-size="10" fill="#c0392b" font-weight="bold" text-anchor="middle">+20</text>
+<line x1="1188.9" y1="1956.0" x2="1188.9" y2="2064.0" stroke="#3a2a1c" stroke-width="1.6" stroke-dasharray="2 2"/>
+<text x="1184.9" y="2078.0" font-size="11" fill="#3a2a1c" font-weight="bold" text-anchor="end">보통 한 명 155초</text>
+<line x1="1328.0" y1="1956.0" x2="1328.0" y2="2064.0" stroke="#2f6f4e" stroke-width="1.6" stroke-dasharray="2 2"/>
+<text x="1332.0" y="2078.0" font-size="11" fill="#2f6f4e" font-weight="bold" text-anchor="start">열두 명 ×1.12 → 173초</text>
+<text x="30.0" y="2102.0" font-size="11" fill="#6a5f52" font-weight="normal" text-anchor="start">달리는 길 231 m(구조 A에서 탈것 · 벽 구간을 뺀 183 m + 줄 · 분류청 · 필경청을 늘린 48 m, 파란 칸)를 초당 2.5 m로 92초 + 사람 손에 실려 오르기와 벽타기(보라) 26초 + 장치 몫(주황) 36.5초. 빨간 점선은 선두</text>
+<text x="30.0" y="2118.0" font-size="11" fill="#6a5f52" font-weight="normal" text-anchor="start">혼자 우물에서 평균 더 잃는 20초(구간의 13 %)로, 보통 한 명의 합에는 넣지 않는다.</text></svg>
