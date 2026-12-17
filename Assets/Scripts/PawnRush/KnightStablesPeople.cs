@@ -102,7 +102,8 @@ namespace ChessFight.PawnRush
         }
 
         // A rigged body on the still figure `host` (its feet), facing `toward` (world, flattened); the figure stops drawing.
-        static PortraitGalleryPerson Person(Transform host, string body, Vector3 toward)
+        // (internal: also the tack wall's groom, KnightStablesDressing.Groom.cs)
+        internal static PortraitGalleryPerson Person(Transform host, string body, Vector3 toward)
         {
             string file = "pg_rig_" + body + "_rigged";
             var fbx = Resources.Load<GameObject>(Folder + file);

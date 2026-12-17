@@ -131,11 +131,21 @@ namespace ChessFight.PawnRush
             KnightStablesWayDecals.Make(transform); // the way as flowing gold decal chevrons (R1072 Z1, KnightStablesWayDecals.cs)
             SpreadGreyBoxes(hosts);                // grey boxes in one plane stand apart (R1072 12-16, KnightStablesDressing.ZFix.cs)
             ApplyZFix();                           // and the models' faces over each other (R1072 12-16, KnightStablesDressing.ZFix.cs)
+            TackGroom();                           // the tack wall's groom at its foot with the long pole (R1072 12-17, Groom.cs; after the LODs and the face fixes, so he carries the harness where it hangs)
             foreach (var h in hosts)
                 if (h.covered || h.moving) watched.Add(h);
             QuietEars();                           // the grey knights' ears: the saddled horses' own go red (12-17, Horses.cs)
             KnightStablesFx.Make(this);            // the warnings on the models and floors, the effects (R1072 12-17, KnightStablesFx.cs)
+            KnightStablesLighting.AddTo(gameObject); // the stables' own light: sun share, ambient, grade, light volumes (R1072 12-17, Play only)
             if (flume) Flume = KnightStablesFlume.Make(transform);   // and the water running down it (R1072 12-17, KnightStablesFlume.cs)
+            foreach (var (key, root) in placed)                       // the bucking stalls' strands as particles that pieces press down (R1072 12-17, KnightStablesStraw.cs)
+                if (key == "Z3/Z3_A19_stall_straw" && root != null) { KnightStablesStraw.Make(transform, root); break; }
+            // R1072 12-17 (the user: "아직 계단이 제거가 안됐고"): the ditch's ramp is gone from the builder (its water ends
+            // the run, KnightStablesBuilder.Course), but the ditch model draws its own boards over it (Z2_R05_ditch_ramp).
+            foreach (var (key, root) in placed)
+                if (key == "Z2/Z2_R05_ditch" && root != null)
+                    foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                        if (t.name.StartsWith("Z2_R05_ditch_ramp", StringComparison.Ordinal)) t.gameObject.SetActive(false);
             Debug.Log("[나이트 마구간 입히기] 모델 " + Models + "개 · 안 보이는 건초 " + culled + "개 뺌 · 덮은 회색 상자 " + Covered + "개"
                       + (Missing > 0 ? " · 아직 없는 FBX " + Missing + "곳" : "")
                       + " · 뺀 모델 " + dropped + "곳 · 던지는 건초 모델 " + thrown + "개 · 돌진하는 말 " + lunging + "마리 · 뼈대 말 " + horses + "마리");

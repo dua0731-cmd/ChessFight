@@ -5,7 +5,8 @@
     [switch]$Shots,
     [string]$Pick = '',
     [switch]$Grey,
-    [switch]$NoLod
+    [switch]$NoLod,
+    [switch]$LightWalk
 )
 # R1082: the royal clock tower's (왕실 시계탑, design v0.2) grey-box checks on a copy of this project, so the Editor can keep the original open
 # (the rooks' rampart walk's way). Brings the copy up to date with this folder (never the copy's own Library), then runs
@@ -24,6 +25,11 @@
 # (*.png, shots.txt).
 #   ./Tools/Run-RoyalClockTower.ps1 -Shots -Pick z1
 #   ./Tools/Run-RoyalClockTower.ps1 -Shots -Grey
+# R1098 (lighting): with -LightWalk it runs RoyalClockTowerLightWalk.RunPlayBatch instead: the tower's own light
+# (RoyalClockTowerLighting) walked through in Play by a camera from the yard to the bridge - no jump in the light, the inside
+# look whole inside and gone on the top and the bridge, the shafts and the lens glint drawn. Report
+# <copy>/Logs/RoyalClockTowerValidation/light_walk.txt.
+#   ./Tools/Run-RoyalClockTower.ps1 -LightWalk
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path $Copy 'Temp/UnityLockfile'
@@ -67,12 +73,12 @@ if ($Shots) {
     Write-Host "Unity exit code $($unity.ExitCode); pictures in $(Join-Path $logs 'RoyalClockTowerShots')"
     exit $unity.ExitCode
 }
-$method = if ($Play) { 'ChessFight.PawnRush.Editor.RoyalClockTowerPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.RoyalClockTowerValidation.RunBatch' }
+$method = if ($LightWalk) { 'ChessFight.PawnRush.Editor.RoyalClockTowerLightWalk.RunPlayBatch' } elseif ($Play) { 'ChessFight.PawnRush.Editor.RoyalClockTowerPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.RoyalClockTowerValidation.RunBatch' }
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
-$report = Join-Path $logs ('RoyalClockTowerValidation/' + $(if ($Play) { 'play.txt' } else { 'tower.txt' }))
+$report = Join-Path $logs ('RoyalClockTowerValidation/' + $(if ($LightWalk) { 'light_walk.txt' } elseif ($Play) { 'play.txt' } else { 'tower.txt' }))
 if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {
     Get-Content -LiteralPath $report -Encoding UTF8
 } else {

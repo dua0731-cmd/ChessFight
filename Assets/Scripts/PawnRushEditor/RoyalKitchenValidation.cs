@@ -713,8 +713,41 @@ namespace ChessFight.PawnRush.Editor
             Check("P20 rack 2's good roast is crossed and does not swing", roasts.Crossed(goodGap, 1 - roasts.LooseLane(goodGap)) && !roasts.Swung(goodGap, 0) && !roasts.Swung(goodGap, 1),
                   "crossed " + roasts.Crossed(goodGap, 1 - roasts.LooseLane(goodGap)));
             Check("P21 rack 3's good roast's middle does not swing", !roasts.Swung(middleGap, 0) && !roasts.Swung(middleGap, 1), "swung " + roasts.Swung(middleGap, 1 - roasts.LooseLane(middleGap)));
+            Light26();
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());
+        }
+
+        // R1097 kitchen light (12-17): with the models hung, the kitchen lights itself - RoyalKitchenLighting on the dressing,
+        // its shader (Resources, so a build keeps it) supported on this device, the models' URP Lit materials drawn with it
+        // (twins on the renderers, never the assets), and course 2's plain bright interior kept off (its map in
+        // GfxMapLights.Maps with OwnLook). How it looks is for the pictures (-Shots) and the user's eyes, not judged here.
+        static void Light26()
+        {
+            const string name = "P26 the kitchen's own light (R1097): its shader runs here, the models' materials are drawn with it, course 2's look stays off";
+            var dressing = placed.GetComponentInChildren<RoyalKitchenDressing>(true);
+            if (dressing == null || !RoyalKitchenDressing.Enabled || !RoyalKitchenLighting.Enabled)
+            {
+                Check(name, true, "not run: no dressing or the light switched off (grey box only)");
+                return;
+            }
+            var light = placed.GetComponentInChildren<RoyalKitchenLighting>(true);
+            var shader = Resources.Load<Shader>(RoyalKitchenLighting.ShaderPath);
+            int drawn = 0, urp = 0;
+            foreach (var r in placed.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null) continue;
+                    if (shader != null && m.shader == shader) drawn++;
+                    else if (m.shader != null && m.shader.name == "Universal Render Pipeline/Lit") urp++;
+                }
+            var map = GfxMapLights.For(placed.name, 2);
+            bool ok = light != null && shader != null && shader.isSupported && light.Twinned > 0 && drawn > 0
+                      && map != null && map.Key == "2-5_RoyalKitchen" && map.OwnLook;
+            Check(name, ok, light == null ? "no RoyalKitchenLighting on the dressing"
+                : "shader " + (shader == null ? "missing" : shader.isSupported ? "supported" : "NOT supported") + ", " + light.Twinned + " twins on " +
+                  light.ModelRenderers + " model renderers, " + drawn + " material slots drawn with it (" + urp + " still URP Lit: grey box, people, FX), map '" +
+                  (map != null ? map.Key : "none") + "'" + (map != null && map.OwnLook ? " own look" : ""));
         }
 
         static ChopperKnife Knife(int index)

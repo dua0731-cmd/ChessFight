@@ -116,6 +116,8 @@ namespace ChessFight.PawnRush
                 b.Floor("Central aisle north", -2f, 2f, 20.5f, 24f);
                 var water = b.Box("Central moat water", new Vector3(-2f, -.6f, 15.5f), new Vector3(2f, -.5f, 20.5f), b.kit.glass, false, false);
                 b.Trigger<KillVolume>("Central moat return", new Vector3(-2f, -1.2f, 15.5f), new Vector3(2f, -.3f, 20.5f));
+                // R1072 12-17 ("모든 맵에서 물에 떨어 졌을 때 물이 튀기는 ... 입자로"): a fall splashes (GardenSplashFx's particles)
+                b.Trigger<GardenSplashPool>("Central moat splash", new Vector3(-2f, -1.1f, 15.5f), new Vector3(2f, -.45f, 20.5f)).Configure((.6f - .05f) * .5f);
                 Collision(b, "Central moat railing", new Vector3(-2f, 0f, 15.2f), new Vector3(2f, 1.1f, 15.5f));
             }
             else b.Floor("Central aisle", -2f, 2f, 4f, 24f);

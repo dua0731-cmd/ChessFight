@@ -436,6 +436,42 @@ namespace ChessFight.PawnRush
             }
         }
 
+        // R1097 kitchen light (12-17): what this fire's lights are given each frame, kept so (1) RoyalKitchenLighting's shader
+        // lights the room with this same fire - its breath and the roasts' flares, not a second flicker of its own - and
+        // (2) the strengths are put back in LateUpdate: GfxMapRig (course 2's rig) holds every light it found in a section
+        // at the strength it had then, every LateUpdate, and it finds the section after these lights are made, so in a
+        // round the fire stood still. This LateUpdate runs after the rig's (DefaultExecutionOrder 1100 > 0).
+        readonly Dictionary<Light, float> wanted = new Dictionary<Light, float>();
+
+        void Want(Light l, float intensity)
+        {
+            if (l == null) return;
+            l.intensity = intensity;
+            wanted[l] = intensity;
+        }
+
+        float Wanted(Light l) => l != null && wanted.TryGetValue(l, out var v) ? v : 0f;
+
+        void LateUpdate()
+        {
+            foreach (var kv in wanted)
+                if (kv.Key != null) kv.Key.intensity = kv.Value;
+        }
+
+        /// <summary>The hearth's lights' mean strength over a calm fire's (1 calm; a roast's flare takes it up to 2.5).</summary>
+        public float HearthGlow { get; private set; } = 1f;
+        /// <summary>The ash pit's lights' mean strength over a calm bed's (about .7 .. 1.3).</summary>
+        public float PitGlow { get; private set; } = 1f;
+        /// <summary>Pan i's light over its burner's low flame (1 low; up to about 5 at a toss's warning).</summary>
+        public float PanGlow(int i) => i >= 0 && i < 3 ? Wanted(panLights[i]) / PanLow : 0f;
+        /// <summary>The fire's lights (hearth, ash pit, pans), for their colour.</summary>
+        public IReadOnlyList<Light> HearthLights => hearthLights;
+        public IReadOnlyList<Light> PitLights => pitLights;
+        public IReadOnlyList<Light> PanLights => panLights;
+        /// <summary>The strength this fire gives light `l` this frame (0 for a light that is not the fire's).</summary>
+        public float WantedOf(Light l) => Wanted(l);
+        const float HearthCalm = 7f, PitCalm = 5f, PanLow = 1.2f;
+
         Light Lamp(string name, Vector3 at, Color colour, float range)
         {
             var go = new GameObject(name);
@@ -536,11 +572,14 @@ namespace ChessFight.PawnRush
                 hearthFire.SetVector("_FlareS", at);
                 hearthFire.SetVector("_FlareK", strength);
             }
+            float sum = 0f;
             for (int i = 0; i < hearthLights.Count; i++)
             {
                 float k = .75f + .5f * Mathf.PerlinNoise(Time.time * 2.7f, i * 3.1f);
-                hearthLights[i].intensity = 7f * k * (1f + 1.5f * flare);
+                Want(hearthLights[i], HearthCalm * k * (1f + 1.5f * flare));
+                sum += k * (1f + 1.5f * flare);
             }
+            HearthGlow = hearthLights.Count > 0 ? sum / hearthLights.Count : 1f;
         }
 
         const float FlareTime = 1.4f;
@@ -556,8 +595,14 @@ namespace ChessFight.PawnRush
             Emit(ref pitSparkDebt, 17f * dt,   // 12-17 "약간만 더": 12 -> 17 a second, smoke 3 -> 4
                 () => Spark(Spot(B.PitY + 1f), Kd(Spread(.6f, 4f, 7.5f)), Random.Range(1.6f, 2.6f), Random.Range(.05f, .1f)));
             Emit(ref pitSmokeDebt, 4f * dt, () => Puff(smoke, Spot(B.PitY + 2f), Kd(Spread(.3f, 1f, 1.6f)), Random.Range(2f, 3f), Random.Range(3f, 4f), new Color(.16f, .14f, .13f, .25f)));
+            float sum = 0f;
             for (int i = 0; i < pitLights.Count; i++)
-                pitLights[i].intensity = 5f * (.7f + .6f * Mathf.PerlinNoise(Time.time * 3.3f, 10f + i));
+            {
+                float k = .7f + .6f * Mathf.PerlinNoise(Time.time * 3.3f, 10f + i);
+                Want(pitLights[i], PitCalm * k);
+                sum += k;
+            }
+            PitGlow = pitLights.Count > 0 ? sum / pitLights.Count : 1f;
         }
 
         const float PanBuild = 1.2f, PanBuildTo = 1.7f;   // s of swelling before a pan's warning, and the height it reaches
@@ -633,8 +678,8 @@ namespace ChessFight.PawnRush
                 panWas[i] = s;
                 if (panLights[i] != null)
                 {
-                    float target = 1.2f + 4.8f * Mathf.Clamp01((power - 1f) / 2.4f);   // follows the fire's height
-                    panLights[i].intensity = Mathf.MoveTowards(panLights[i].intensity, target * (.85f + .3f * Mathf.PerlinNoise(Time.time * 6f, i)), 40f * dt);
+                    float target = PanLow + 4.8f * Mathf.Clamp01((power - 1f) / 2.4f);   // follows the fire's height
+                    Want(panLights[i], Mathf.MoveTowards(Wanted(panLights[i]), target * (.85f + .3f * Mathf.PerlinNoise(Time.time * 6f, i)), 40f * dt));
                 }
             }
         }

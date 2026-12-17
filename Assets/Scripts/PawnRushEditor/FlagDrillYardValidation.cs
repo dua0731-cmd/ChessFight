@@ -575,6 +575,11 @@ namespace ChessFight.PawnRush.Editor
         static int steps, fenceMismatch, gateMismatch;
         static StandIn lane, between, rope, beside, gap, barNorth, barSouth, honourIn, trapIn;
         static int honourRow, trapRow;
+        // R1080 (12-17): the yard's own light (FlagDrillYardLighting) - a sun and a camera in the yard once it is built, so
+        // its weight comes in and its shader is drawn (compiled) for the pictures light_*.png.
+        static Camera lightCamera;
+        static Light lightSun;
+        static double litAt;
 
         // A stand-in for a pawn: the devices look for a character (ICharacterDriver) that can be hit (IHitReceiver) or thrown
         // (ILaunchable); this one only notes what it is given. Its feet are `feet` under its centre.
@@ -646,6 +651,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 errors.Clear(); failures.Clear();
                 placed = null; steps = fenceMismatch = gateMismatch = 0;
+                lightCamera = null; lightSun = null; litAt = -1.0;
                 lane = between = rope = beside = gap = barNorth = barSouth = honourIn = trapIn = null;
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
@@ -701,6 +707,7 @@ namespace ChessFight.PawnRush.Editor
                     return;
                 }
                 Sample();
+                LightIn();
                 if (Time.timeAsDouble - placedAt < Watch) return;
                 Judge();
             }
@@ -791,8 +798,117 @@ namespace ChessFight.PawnRush.Editor
                   !arches.HonourShown(2) && !arches.TrapShown(2) && !arches.HonourShown(5), "row 3 " + arches.HonourShown(2) + "/" + arches.TrapShown(2) + ", row 6 " + arches.HonourShown(5));
             Log("      guard row 1 west at " + frame.InverseTransformPoint(guard.transform.position).ToString("0.00") + " (open " + F(guard.Open(now)) + ")"
                 + "; the arches' stand-ins placed at clock " + F(since) + ", the inspection's first push " + F(first));
+            YardLight();
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());
+        }
+
+        // ------------------------------------------------------------------ R1080: the yard's own light
+
+        // Once the light is built: a sun (the validation pictures' own) and a game camera inside the yard's box, so
+        // ZoneLight.Inside finds it and the yard's weight comes to 1.
+        static void LightIn()
+        {
+            if (lightCamera != null) return;
+            var light = placed.GetComponentInChildren<FlagDrillYardLighting>();
+            if (light == null || !light.Built) return;
+            if (RenderSettings.sun == null)
+            {
+                lightSun = new GameObject("R1080 validation sun").AddComponent<Light>();
+                lightSun.type = LightType.Directional; lightSun.intensity = 1.25f; lightSun.shadows = LightShadows.Soft;
+                lightSun.transform.rotation = Quaternion.Euler(55f, 45f, 0f);   // high, from the south-west (behind the left shoulder looking north)
+                RenderSettings.sun = lightSun;
+            }
+            lightCamera = new GameObject("R1080 validation camera").AddComponent<Camera>();
+            lightCamera.tag = "MainCamera";
+            lightCamera.clearFlags = CameraClearFlags.Skybox;
+            lightCamera.nearClipPlane = .1f; lightCamera.farClipPlane = 800f;
+            Aim(V(30f, 20f, 2f), V(-5f, 4f, 70f), 55f);
+            litAt = Time.timeAsDouble;
+        }
+
+        static void Aim(Vector3 eye, Vector3 target, float fieldOfView)
+        {
+            var frame = placed.transform;
+            lightCamera.transform.position = frame.TransformPoint(eye);
+            lightCamera.transform.rotation = Quaternion.LookRotation(frame.TransformPoint(target) - frame.TransformPoint(eye), Vector3.up);
+            lightCamera.fieldOfView = fieldOfView;
+        }
+
+        static void YardLight()
+        {
+            Log("");
+            Log("== The yard's own light (R1080)");
+            var light = placed.GetComponentInChildren<FlagDrillYardLighting>();
+            Check("P21 the yard's light built (FlagDrillYardLighting, after the dressing)", light != null && light.Built,
+                  light == null ? "no FlagDrillYardLighting under the section" : "built " + light.Built);
+            if (light == null || !light.Built) return;
+            int made = 0;
+            foreach (var t in light.Twins.Values) if (t != null) made++;
+            Check("P22 its shader loaded and every URP Lit / WorldTiled material given a twin on it", light.ShaderReady && made > 0 && light.TwinnedRenderers > 0,
+                  "shader " + (light.ShaderReady ? "ready" : "NOT ready") + ", " + made + " twins, " + light.TwinnedRenderers + " renderers");
+            // Left on URP Lit / WorldTiled (opaque, the kinds the swap takes): renderers made after the swap would show here.
+            int left = 0; string first = null;
+            foreach (var r in light.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;
+                foreach (var m in r.sharedMaterials)
+                    if (m != null && FlagDrillYardLighting.Twin(m, FlagDrillYardLighting.YardShader) is Material t)
+                    {
+                        Object.DestroyImmediate(t);
+                        left++; first = first ?? r.name + " (" + m.name + ")";
+                    }
+            }
+            Check("P23 nothing the swap takes left on the URP look", left == 0, left + " material slots" + (first != null ? ", first " + first : ""));
+            float weight = light.Weight;
+            Check("P24 the yard's weight in with the camera inside it", lightCamera != null && weight > .95f,
+                  "weight " + F(weight) + (lightCamera != null ? " (camera in " + F(Time.timeAsDouble - litAt) + " s)" : " (no camera)"));
+            if (lightCamera == null) return;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { Log("NOT RUN: light pictures and shader compile (no graphics device)"); }
+            else
+            {
+                Shoot("light_01_overview", V(30f, 20f, 2f), V(-5f, 4f, 70f), 55f);
+                Shoot("light_02_parade_to_the_masts", V(8f, 2.2f, 22f), V(-4f, 5f, 62f), 60f);
+                Shoot("light_03_bridge_to_the_stand", V(-12f, 13f, 70f), V(6f, 10f, 120f), 60f);
+            }
+            var shader = FlagDrillYardLighting.YardShader;
+            int messages = 0;
+            if (shader != null) foreach (var m in ShaderUtil.GetShaderMessages(shader)) if (m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error) { messages++; Log("      shader error: " + m.message + " (line " + m.line + ")"); }
+            Check("P25 the yard's shader compiles (" + FlagDrillYardLighting.ShaderPath + ")", shader != null && !ShaderUtil.ShaderHasError(shader) && messages == 0,
+                  shader == null ? "not found" : messages + " errors");
+            Object.Destroy(lightCamera.gameObject);
+            if (lightSun != null) Object.Destroy(lightSun.gameObject);
+        }
+
+        static void Shoot(string name, Vector3 eye, Vector3 target, float fieldOfView)
+        {
+            const int width = 1600, height = 900;
+            Aim(eye, target, fieldOfView);
+            lightCamera.aspect = (float)width / height;
+            var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Texture2D picture = null;
+            try
+            {
+                texture.Create();
+                var request = new RenderPipeline.StandardRequest { destination = texture };
+                if (GraphicsSettings.currentRenderPipeline != null && RenderPipeline.SupportsRenderRequest(lightCamera, request))
+                    RenderPipeline.SubmitRenderRequest(lightCamera, request);
+                else { lightCamera.targetTexture = texture; lightCamera.Render(); lightCamera.targetTexture = null; }
+                RenderTexture.active = texture;
+                picture = new Texture2D(width, height, TextureFormat.RGB24, false);
+                picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
+                picture.Apply();
+                File.WriteAllBytes(Path.Combine(Folder, name + ".png"), picture.EncodeToPNG());
+                Log("      picture " + name + ".png");
+            }
+            finally
+            {
+                RenderTexture.active = before;
+                if (picture != null) Object.DestroyImmediate(picture);
+                texture.Release();
+                Object.DestroyImmediate(texture);
+            }
         }
 
         static bool Distinct(StandIn s, Func<double, long> which)

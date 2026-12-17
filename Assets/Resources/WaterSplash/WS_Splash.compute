@@ -1,0 +1,54 @@
+// R1072 12-17 · the water splash particles moved on by one frame: WaterSplashModel.Step on the GPU (keep the two
+// equal). Gravity, the air's drag on a sphere (Schiller-Naumann, implicit so a tiny droplet never overshoots), gone
+// where it falls back through its water's surface; foam slides out on the surface, slowing.
+#pragma kernel Step
+#include "WS_SplashCommon.hlsl"
+
+RWStructuredBuffer<WS_Particle> _Particles;
+uint _Count;
+float _Dt;
+
+#define G 9.81
+#define AIR_DENSITY 1.2
+#define WATER_DENSITY 1000.0
+#define AIR_VISCOSITY 1.8e-5
+
+float DragRate(float radius, float speed)
+{
+    float re = max(2.0 * radius * speed * AIR_DENSITY / AIR_VISCOSITY, 1e-3);
+    float cd = re < 1000.0 ? 24.0 / re * (1.0 + 0.15 * pow(re, 0.687)) : 0.44;
+    return 3.0 * cd * AIR_DENSITY * speed / (8.0 * WATER_DENSITY * radius);
+}
+
+[numthreads(256, 1, 1)]
+void Step (uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Count) return;
+    WS_Particle P = _Particles[id.x];
+    if (P.age >= P.life) return;
+    if (P.age < 0)
+    {
+        P.age += _Dt;
+        _Particles[id.x] = P;
+        return;
+    }
+    P.age += _Dt;
+    if (P.age < P.life)
+    {
+        if ((int)P.kind == WS_FOAM)
+        {
+            P.p += P.v * _Dt;
+            P.v *= exp(-2.0 * _Dt);
+            P.p.y = P.floorY;
+        }
+        else
+        {
+            P.v.y -= G * _Dt;
+            float speed = length(P.v);
+            P.v /= 1.0 + DragRate(P.r, speed) * _Dt;
+            P.p += P.v * _Dt;
+            if (P.p.y < P.floorY && P.v.y < 0) P.age = P.life;
+        }
+    }
+    _Particles[id.x] = P;
+}

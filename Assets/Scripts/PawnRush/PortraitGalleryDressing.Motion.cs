@@ -239,6 +239,13 @@ namespace ChessFight.PawnRush
             bool seen = skins.Length == 0;
             foreach (var r in skins) if (r != null && r.isVisible) { seen = true; break; }
             if (!seen) return;
+            SolveNow();
+        }
+
+        // Every arm onto what it holds now, seen or not (R1072 12-17: the stables' checks pose the tack wall's groom in
+        // Edit mode for their pictures).
+        public void SolveNow()
+        {
             foreach (var a in arms)
             {
                 if (a.target == null) continue;

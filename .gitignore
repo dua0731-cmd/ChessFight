@@ -210,3 +210,8 @@ ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
 /RigWork/**/*.png
 /RigWork/**/*.jpg
 /RigWork/**/*.npy
+
+# R1072 (12-17): the water splash calibration tool - its project file is the tool (the *.csproj rule above is for
+# Unity's generated ones); restore output from before it built into Temp/ stays out.
+!/Tools/WaterSplash/SplashCalibrate.csproj
+/Tools/WaterSplash/obj/

@@ -67,7 +67,9 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the yard and the ring (③)
         public const float RingX = 0f, RingZ = 50f, RingR = 20f, FenceH = 1.6f, GateN = 110f, GateSE = -45f;
-        public const float DitchX0 = -30f, DitchX1 = 30f, DitchZ0 = 47f, DitchZ1 = 53.5f, DitchRampX0 = -14f, DitchRampX1 = -6f, DitchRampW = 2.5f;
+        public const float DitchX0 = -30f, DitchX1 = 30f, DitchZ0 = 47f, DitchZ1 = 53.5f;
+        // The ditch water's face (Z2_R15_ditch_water, z2_r1095_models.py WATER_Y): a dead zone just under it.
+        public const float DitchWaterY = -.5f;
         public const float Pad = 5f, KnStep = .5f, KnTop = 1f, KnStepD = 3.6f, KnTopD = 2.6f, KnNeckD = .7f;
         public static readonly Vector2 Trainer = new Vector2(-12f, 58f);
         public const float YardZ1 = 112f;
@@ -548,11 +550,11 @@ namespace ChessFight.PawnRush
             Ground(b, "KS ditch floor", DitchX0, DitchX1, DitchZ0, DitchZ1, DitchY);
             Ground(b, "KS yard north", DitchX0, DitchX1, DitchZ1, WingZ1, 0f);
             Ground(b, "KS yard north end", WestX0, EastX1, WingZ1, YardZ1, 0f);
-            // The ditch's planked sides (not held: its one way out is the ramp up the north side), 5 cm proud of the banks.
+            // The ditch's planked sides (not held), 5 cm proud of the banks.
             Block(b, "KS ditch side N", DitchX0, DitchX1, DitchY, 0f, DitchZ1 - .05f, DitchZ1 + .5f);
             Block(b, "KS ditch side S", DitchX0, DitchX1, DitchY, 0f, DitchZ0 - .5f, DitchZ0 + .05f);
-            // Its one way out: a ramp up along the north side (from the east, 17 degrees).
-            b.RampX("KS ditch ramp", DitchZ1 - .05f - DitchRampW, DitchZ1 - .05f, DitchRampX1, DitchRampX0, DitchY, 0f, 1f);
+            // R1072 12-17 (the user, a picture of the ramp in the water: "나이트 마구간 계단 제거 해주고 물에 빠지면 deadzone
+            // 세팅해"): the ramp up the north side is gone, and the ditch's water ends a run (Course's ditch kill volume).
             for (float x = DitchX0 + 1f; x < DitchX1; x += 2.4f)
             {
                 Picture(b.parent, "KS ditch plank N", V(x, DitchY + 1.25f, DitchZ1 - .07f), V(.12f, 2.5f, .04f), Wood);

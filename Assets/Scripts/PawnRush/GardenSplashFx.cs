@@ -26,6 +26,12 @@ namespace ChessFight.PawnRush
     //  - rings and churn on the water: the water shader (_GardenSplashes in PR_GardenClearWater); the sound: one of
     //    three takes (ArtSource/PawnRush/GardenConcept/splash_sound.py), lower and louder for a harder landing.
     // Drawn by every PC for itself (GardenSplashPool), nothing sent; one shared object, made on the first splash.
+    //
+    // R1072 12-17 (the user: "모든 맵에서 물에 떨어 졌을 때 물이 튀기는 방법을 지금 구현된 방식 말고 입자로 하여 최적의 수치값을
+    // 찾아서 적용 시켜"): the splash itself is GPU particles now (WaterSplashParticles, its model and calibrated numbers
+    // WaterSplashModel, Tools/WaterSplash) on every map; this keeps the sound, the main ring and churn in the water
+    // shader, and the small rings where the biggest drops fall back in (their landings worked out by the model). The
+    // crown mesh, the sphere drops and the jet below are drawn only where the particles cannot be (no compute shaders).
     public sealed class GardenSplashFx : MonoBehaviour
     {
         const int MaxSplashes = 6, MaxMainRings = 4, MaxPlips = 12, MaxBits = 640, Voices = 6;
@@ -148,8 +154,19 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ a new splash
 
+        readonly List<WaterSplashModel.Plip> landings = new List<WaterSplashModel.Plip>();
+        readonly List<(float at, Vector3 where, float radius)> pending = new List<(float, Vector3, float)>();
+
         void Begin(Vector3 at, Vector3 velocity)
         {
+            landings.Clear();
+            if (WaterSplashParticles.Emit(at, velocity, landings))
+            {
+                float now = Time.timeSinceLevelLoad;
+                foreach (var l in landings) pending.Add((now + l.T, l.At, l.R));
+                Announce(at, Mathf.Clamp(-velocity.y, 2f, 12f), now);
+                return;
+            }
             if (splashes.Count >= MaxSplashes) Finish(splashes[0], 0);
             float v = Mathf.Clamp(-velocity.y, 2f, 12f);
             var flat = new Vector2(velocity.x, velocity.z);
@@ -207,8 +224,14 @@ namespace ChessFight.PawnRush
                 FirstTouch(s);
             }
             splashes.Add(s);
+            Announce(at, v, s.Start);
+        }
+
+        // The main ring and churn in the water shader, and the sound: lower and louder for a harder landing.
+        void Announce(Vector3 at, float v, float start)
+        {
             if (mainRings.Count >= MaxMainRings) mainRings.RemoveAt(0);
-            mainRings.Add(new Ring { X = at.x, Z = at.z, Y = at.y, Start = s.Start, Strength = Mathf.Clamp(v / 8f, .35f, 1.3f), Scale = 1f, Churn = 1f, Life = 5f });
+            mainRings.Add(new Ring { X = at.x, Z = at.z, Y = at.y, Start = start, Strength = Mathf.Clamp(v / 8f, .35f, 1.3f), Scale = 1f, Churn = 1f, Life = 5f });
             if (clips.Count > 0)
             {
                 var voice = voices[nextVoice];
@@ -305,6 +328,14 @@ namespace ChessFight.PawnRush
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             for (int i = splashes.Count - 1; i >= 0; i--) Step(splashes[i], i, dt);
+            // the particles' biggest drops falling back in: a small ring each (a 1.5 .. 6 mm drop)
+            float now = Time.timeSinceLevelLoad;
+            for (int i = pending.Count - 1; i >= 0; i--)
+                if (pending[i].at <= now)
+                {
+                    Plip(pending[i].where, Mathf.Lerp(.012f, .04f, Mathf.InverseLerp(.0015f, .006f, pending[i].radius)));
+                    pending.RemoveAt(i);
+                }
             for (int i = bits.Count - 1; i >= 0; i--)
                 if (!Move(bits[i], dt))
                 {

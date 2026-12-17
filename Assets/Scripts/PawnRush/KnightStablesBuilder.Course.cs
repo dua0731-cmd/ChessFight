@@ -9,15 +9,35 @@ namespace ChessFight.PawnRush
     // What makes the knight stables a section of the round: six checkpoints (the design's), the floor that ends a run (deep
     // under the room: a fall off the east wing's outer roof or out of the forecourt), the progress path, the beats, the
     // signs and the arrows. A fall of more than 8 m (off the bridge into the yard) is the character's own
-    // FallDistanceRespawn; a fall into the ditch, a hay stall or the gutter is climbed back out of (the design's way back).
+    // FallDistanceRespawn; a fall into a hay stall or the gutter is climbed back out of (the design's way back). A fall into
+    // the ditch's water ends the run (R1072 12-17: its ramp out is gone).
     public static partial class KnightStablesBuilder
     {
         static void Course(CourseBuilder b)
         {
             Checkpoints(b);
             b.Trigger<KillVolume>("KS kill volume (deep)", V(-70f, -14f, -30f), V(70f, -12f, 140f));
+            DitchWater(b);
             ProgressRoute(b);
             Signs(b);
+        }
+
+        // ------------------------------------------------------------------ the ditch's water
+
+        // R1072 12-17 (the user: "정원 처럼 물에 떨어지면 물 데드 존 판정을 넣어"): the ditch's water as the royal water
+        // garden's pools (RoyalWaterGardenBuilder.Water / Pool), between the plank walls: a kill volume 0.1 m under the
+        // surface ends the try (1.5 s, back on the last checkpoint); a WaterZone that reports nothing holds the piece
+        // floating at the surface instead of sinking 2 m to the bed, and keeps the camera over the water; a splash slab
+        // round the surface splashes it where it goes in (GardenSplashPool -> GardenSplashFx). A pawn on a bank (y 0) is
+        // 0.5 m over the surface and touches none of them.
+        static void DitchWater(CourseBuilder b)
+        {
+            float x0 = DitchX0, x1 = DitchX1, z0 = DitchZ0 + .05f, z1 = DitchZ1 - .05f, surface = DitchWaterY;
+            b.Trigger<KillVolume>("KS kill volume (ditch water)", V(x0, DitchY - .5f, z0), V(x1, surface - .1f, z1));
+            b.Trigger<WaterZone>("KS water (ditch)", V(x0, DitchY, z0), V(x1, surface, z1)).Report = false;
+            const float under = .6f, over = .05f;
+            b.Trigger<GardenSplashPool>("KS splash (ditch)", V(x0, surface - under, z0), V(x1, surface + over, z1))
+                .Configure((under - over) * .5f);
         }
 
         // ------------------------------------------------------------------ checkpoints

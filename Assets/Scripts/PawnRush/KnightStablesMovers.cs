@@ -1177,6 +1177,12 @@ namespace ChessFight.PawnRush
 
         public int State(int k, double time) => T.Tack(k / T.TackRows, k % T.TackRows, time);
 
+        // For the groom's picture (KnightStablesTackGroom, R1072 12-17): strap k's picture, its hook (world) and the
+        // grey box's pole.
+        public Renderer StrapPicture(int k) => k >= 0 && k < pictures.Length ? pictures[k] : null;
+        public Vector3 HookWorld(int k) => transform.TransformPoint(k >= 0 && k < hooks.Length ? hooks[k] : Vector3.zero);
+        public Transform Pole => pole;
+
         void FixedUpdate()
         {
             double now = ObstacleClock.Now;
@@ -1192,8 +1198,9 @@ namespace ChessFight.PawnRush
                 lifted[k] = lift;
                 if (!ObstacleClock.Authority || straps[k] == null) continue;
                 shaken.Clear();
-                // Whoever has a hand or a part in the strap's place: on the face, 0.45 m out.
-                Vector3 centre = straps[k].bounds.center + transform.TransformDirection(Vector3.back) * .45f;
+                // Whoever has a hand or a part in the strap's place: on the face, 0.45 m out. The strap's own centre (its
+                // box sits there): a collider switched off a line above has empty bounds (R1072 12-17).
+                Vector3 centre = straps[k].transform.position + transform.TransformDirection(Vector3.back) * .45f;
                 Drops += RampartShake.Off(centre, new Vector3(.7f, .6f, .55f), transform.rotation,
                                           transform.TransformDirection(new Vector3(0f, -.5f, -push)), 0f, shaken);
             }

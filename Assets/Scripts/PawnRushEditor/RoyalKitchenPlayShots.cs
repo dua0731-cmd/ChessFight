@@ -7,6 +7,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if CF_URP
+using UnityEngine.Rendering.Universal;
+#endif
 using Object = UnityEngine.Object;
 using T = ChessFight.PawnRush.RoyalKitchenTimes;
 
@@ -28,7 +31,8 @@ namespace ChessFight.PawnRush.Editor
     {
         const string ActiveKey = "ChessFight.R1097.KitchenShots.Play", ExitKey = "ChessFight.R1097.KitchenShots.Exit",
                      PickKey = "ChessFight.R1097.KitchenShots.Pick", MadeKey = "ChessFight.R1097.KitchenShots.Made",
-                     GreyKey = "ChessFight.R1097.KitchenShots.Grey", NoLodKey = "ChessFight.R1097.KitchenShots.NoLod";
+                     GreyKey = "ChessFight.R1097.KitchenShots.Grey", NoLodKey = "ChessFight.R1097.KitchenShots.NoLod",
+                     NoLightKey = "ChessFight.R1097.KitchenShots.NoLight", GameKey = "ChessFight.R1097.KitchenShots.Game";
         const string Folder = "Logs/RoyalKitchenShots", Report = "shots.txt";
         const double Limit = 600.0;
         const int Width = 1600, Height = 900;
@@ -79,6 +83,11 @@ namespace ChessFight.PawnRush.Editor
             // K2 close (rk-mid): the worktable's front and leek bowls, a cleaver over the lane, the carried boards, the ash
             // trench and the range's hot face, the pots and the strip, the firewood stair, the east wall with the cooks'
             // props, the flagstones and a drain
+            // R1097 kitchen light (12-17): the hearth's glow from a pawn's height, the west wall's high windows, the smoke
+            // under the vault (RoyalKitchenLighting; no zone or grade here - the pictures' camera is not the game's)
+            S("rk_light_hearth_front", "k3", 10.0, V(9f, 5f, 82f), V(9f, 3f, 102f), 64f),
+            S("rk_light_west_windows", "k1 k2", 3.0, V(-6f, 12f, 48f), V(-38f, 18.4f, 52f), 60f),
+            S("rk_light_vault_smoke", "k1 k2 k3", 3.0, V(10f, 8f, 14f), V(10f, 26f, 70f), 70f),
             S("rk_k2_worktable_front", "k2", 3.0, V(-6f, 8f, 52f), V(-14f, 4f, 63f), 62f),
             S("rk_k2_cleaver_lane", "k2", .5, V(-2f, 8.6f, 63.1f), V(6f, 4.8f, 63.1f), 58f),
             S("rk_k2_carried_boards", "k2", .5, V(17f, 9.5f, 57f), V(23.5f, 4.6f, 65f), 58f),
@@ -95,7 +104,7 @@ namespace ChessFight.PawnRush.Editor
         static Camera camera;
         static double began, placedAt, waitUntil;
         static int index, frames, made;
-        static bool grey;
+        static bool grey, noLight, game;
 
         static RoyalKitchenPlayShots()
         {
@@ -126,6 +135,10 @@ namespace ChessFight.PawnRush.Editor
                 if (args[i] == "-rkShots" && i + 1 < args.Length) pick = args[i + 1];
                 if (args[i] == "-rkGrey") withGrey = true;
                 if (args[i] == "-rkNoLod") noLod = true;
+                if (args[i] == "-rkNoLight") SessionState.SetBool(NoLightKey, true);   // R1097 kitchen light: the models on URP Lit, to compare (names end in _nolight)
+                // R1097 kitchen light (12-17, the user: "주방이 좀 어두워졌어"): the pictures as the game shows them - the camera the
+                // screen's (MainCamera, on), so the places' light and grade follow it, and post-processing on (names end in _game)
+                if (args[i] == "-rkGame") SessionState.SetBool(GameKey, true);
             }
             Run(pick, withGrey, noLod);
         }
@@ -172,6 +185,9 @@ namespace ChessFight.PawnRush.Editor
                 grey = SessionState.GetBool(GreyKey, false);
                 RoyalKitchenDressing.Enabled = !grey;
                 RoyalKitchenDressing.LodOn = !SessionState.GetBool(NoLodKey, false);
+                noLight = SessionState.GetBool(NoLightKey, false);
+                RoyalKitchenLighting.Enabled = !noLight;
+                game = SessionState.GetBool(GameKey, false);
                 began = EditorApplication.timeSinceStartup;
                 EditorApplication.update -= Tick;
                 EditorApplication.update += Tick;
@@ -203,6 +219,13 @@ namespace ChessFight.PawnRush.Editor
                         : dressing != null ? "dressing on: " + dressing.Covered.Count + " grey pieces covered, " + dressing.Lods.Count +
                                              " LOD groups, " + dressing.Culls.Count + " cull groups - " + todo.Count + " pictures"
                         : "NO DRESSING: the pictures show the grey box");
+                    // R1097 kitchen light (12-17): what lights the models in these pictures (the stage's sun and lamp light only
+                    // what is still URP Lit: the grey box, the FX)
+                    var light = placed.GetComponentInChildren<RoyalKitchenLighting>(true);
+                    if (!grey)
+                        Log(light != null ? "kitchen light: " + light.Twinned + " materials on " + light.ModelRenderers + " model renderers drawn with "
+                                            + RoyalKitchenLighting.ShaderName + " (fire, windows, hemisphere, smoke)"
+                                          : "NO KITCHEN LIGHT: the models are on URP Lit under the stage's sun");
                     Next();
                     return;
                 }
@@ -241,6 +264,14 @@ namespace ChessFight.PawnRush.Editor
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = .1f; camera.farClipPlane = 800f;
             camera.enabled = false;
+            if (game)
+            {
+                camera.tag = "MainCamera";
+                camera.enabled = true;
+#if CF_URP
+                camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+#endif
+            }
             var lamp = new GameObject("Shots lamp").AddComponent<Light>();
             lamp.type = LightType.Point; lamp.range = 30f; lamp.intensity = 1.4f; lamp.shadows = LightShadows.None;
             lamp.transform.SetParent(camera.transform, false);
@@ -253,7 +284,7 @@ namespace ChessFight.PawnRush.Editor
             camera.transform.rotation = Quaternion.LookRotation(target - eye, Vector3.up);
             camera.fieldOfView = s.fov;
             camera.aspect = (float)Width / Height;
-            string name = s.name + (grey ? "_grey" : "");
+            string name = s.name + (grey ? "_grey" : "") + (noLight ? "_nolight" : "") + (game ? "_game" : "");
             var texture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             var before = RenderTexture.active;
             Texture2D picture = null;
@@ -270,7 +301,7 @@ namespace ChessFight.PawnRush.Editor
                 picture.Apply();
                 File.WriteAllBytes(Path.Combine(Folder, name + ".png"), picture.EncodeToPNG());
                 made++;
-                Log("      picture " + name + ".png (" + s.zones + ", clock " + F(s.time) + " s)");
+                Log("      picture " + name + ".png (" + s.zones + ", clock " + F(s.time) + " s, mean brightness " + Brightness(picture) + ")");
             }
             finally
             {
@@ -281,12 +312,33 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
+        // R1097 kitchen light: the picture's mean brightness, Rec. 709 luma of its sRGB pixels (0 black .. 255 white), and
+        // the share of it near black (< 16) and blown out (> 245) - a light far too dark or too strong shows in the numbers.
+        static string Brightness(Texture2D picture)
+        {
+            var pixels = picture.GetPixels32();
+            double sum = 0;
+            int dark = 0, blown = 0;
+            foreach (var p in pixels)
+            {
+                double y = .2126 * p.r + .7152 * p.g + .0722 * p.b;
+                sum += y;
+                if (y < 16) dark++;
+                else if (y > 245) blown++;
+            }
+            int n = Mathf.Max(1, pixels.Length);
+            return F(sum / n) + "/255, " + F(100.0 * dark / n) + " % near black, " + F(100.0 * blown / n) + " % blown";
+        }
+
         static void Stop()
         {
             EditorApplication.update -= Tick;
             ObstacleClock.Use(null);
             RoyalKitchenDressing.Enabled = true;
             RoyalKitchenDressing.LodOn = true;
+            RoyalKitchenLighting.Enabled = true;
+            SessionState.SetBool(NoLightKey, false);
+            SessionState.SetBool(GameKey, false);
             SessionState.SetInt(MadeKey, made);
             SessionState.SetBool(ActiveKey, false);
             SessionState.SetBool(ExitKey, true);

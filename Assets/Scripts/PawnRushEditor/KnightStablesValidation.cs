@@ -423,8 +423,59 @@ namespace ChessFight.PawnRush.Editor
             bucking.PretendForPicture(0, false, false, 0f, 20.0);
             bucking.PosePicture(20.0);
 
+            LightMath();
             Pictures(content, bucking);
             Object.DestroyImmediate(go);
+        }
+
+        // R1072 12-17: the stables' own light (KnightStablesLighting, KnightStables/Lighting/KS_StableLight.shader) - the
+        // shader's math through its C# twins, and where its lamps stand. Drawn only in Play (the Play check's P22).
+        static void LightMath()
+        {
+            Log("");
+            Log("== The stables' own light (R1072 12-17, the math the shader draws with)");
+            const float r = KnightStablesLighting.HatchReach;
+            bool falls = true;
+            float last = 2f, near = 0f;
+            for (int i = 0; i <= 100; i++)
+            {
+                float d = r * i / 100f, f = KnightStablesLighting.Falloff(d, r);
+                falls &= f <= last + 1e-6f;
+                last = f;
+                if (d <= r / 3f) near = Mathf.Max(near, Mathf.Abs(f * (d * d + 1f) - 1f));
+            }
+            Check("L1 a lamp's falloff: the windowed inverse square - 1 at the bulb, 1/(d^2+1) near it, falling all the way, 0 at its reach",
+                  Mathf.Abs(KnightStablesLighting.Falloff(0f, r) - 1f) < 1e-5f && KnightStablesLighting.Falloff(r, r) == 0f && falls && near < .03f,
+                  "at 0: " + F(KnightStablesLighting.Falloff(0f, r)) + ", at the reach " + F(KnightStablesLighting.Falloff(r, r)) + ", off 1/(d^2+1) within r/3 by at most " + F(near * 100f) + " %");
+            Check("L2 wrapped Lambert and Schlick's Fresnel at their ends",
+                  KnightStablesLighting.Wrapped(1f, .25f) == 1f && KnightStablesLighting.Wrapped(-.25f, .25f) == 0f && Mathf.Abs(KnightStablesLighting.Wrapped(0f, 0f)) < 1e-6f
+                  && Mathf.Abs(KnightStablesLighting.Schlick(1f) - .04f) < 1e-6f && Mathf.Abs(KnightStablesLighting.Schlick(0f) - 1f) < 1e-6f,
+                  "wrap .25: lit " + F(KnightStablesLighting.Wrapped(1f, .25f)) + ", 0 at N.L -.25; Schlick " + F(KnightStablesLighting.Schlick(1f)) + " head on, " + F(KnightStablesLighting.Schlick(0f)) + " grazing");
+            float down = KnightStablesLighting.FloorBounce(-1f, 0f, 3f), up = KnightStablesLighting.FloorBounce(1f, 0f, 3f),
+                  side = KnightStablesLighting.FloorBounce(0f, 0f, 3f), high = KnightStablesLighting.FloorBounce(-1f, 3f, 3f);
+            Check("L3 the floor's bounce: all of it on a face looking down, half on an upright one, none on the floor itself, 1/e at H over it",
+                  Mathf.Abs(down - 1f) < 1e-5f && up == 0f && Mathf.Abs(side - .5f) < 1e-5f && Mathf.Abs(high - Mathf.Exp(-1f)) < 1e-4f,
+                  F(down) + " / " + F(side) + " / " + F(up) + ", at H " + F(high));
+            float lo = 9f, hi = -9f;
+            for (int i = 0; i < 4000; i++)
+            {
+                float f = KnightStablesLighting.Flicker(3.7f, i * .013f, .08f);
+                lo = Mathf.Min(lo, f); hi = Mathf.Max(hi, f);
+            }
+            Check("L4 the hearth's flicker stays within +-8 % (the FX plan) and does move", lo >= .92f - 1e-4f && hi <= 1.08f + 1e-4f && hi - lo > .05f,
+                  "over 52 s: " + F(lo) + " .. " + F(hi));
+            float level = 0f;
+            for (int i = 0; i < 18; i++) level = KnightStablesLighting.Approach(level, 1f, 1f / 60f, KnightStablesLighting.HatchEase);
+            Check("L5 a hatch's light follows its lid (KnightStablesTimes.Hatch, read only): a crack while it creaks, full open, none shut; up in 0.3 s",
+                  KnightStablesLighting.HatchTarget(T.Hatch(0, .3, out _), .25f) == .25f && KnightStablesLighting.HatchTarget(T.Hatch(0, 1.3, out _), .25f) == 1f
+                  && KnightStablesLighting.HatchTarget(T.Hatch(0, 4.0, out _), .25f) == 0f && level > .95f,
+                  "creak .25 / open 1 / shut 0; after 0.3 s at 60 fps " + F(level));
+            var area = KnightStablesLighting.Area;
+            bool inside = area.Contains(KnightStablesLighting.HearthDoor);
+            foreach (float z in T.HatchZ) inside &= area.Contains(new Vector3((B.WalkX0 + B.WalkX1) * .5f, B.LoftY - .45f, z));
+            Check("L6 the lamps (the forge door, the four hatches) and the way's ends are in the light's box (its weight 1 there)",
+                  inside && area.Contains(Vector3.zero + Vector3.up) && area.Contains(new Vector3(0f, B.TowerY + 1f, B.ExitZ)),
+                  "box " + Vs(area.min) + " .. " + Vs(area.max) + ", hearth " + Vs(KnightStablesLighting.HearthDoor));
         }
 
         // The most a rider standing on a training knight is pulled through a leap: sideways, and the downward and upward
@@ -454,6 +505,7 @@ namespace ChessFight.PawnRush.Editor
             foreach (var p in frame.GetComponentsInChildren<IRampartPreview>(true)) p.Preview(time);
             foreach (var p in frame.GetComponentsInChildren<IStablesPicture>(true)) p.PosePicture(time);
             foreach (var d in frame.GetComponentsInChildren<KnightStablesDressing>(true)) d.Follow();
+            foreach (var g in frame.GetComponentsInChildren<KnightStablesTackGroom>(true)) g.PoseAt(time);   // R1072 12-17
             Physics.SyncTransforms();
         }
 
@@ -536,6 +588,20 @@ namespace ChessFight.PawnRush.Editor
             Shot("ks_06_ring_from_above_stomp_shadow", 7.3, V(0f, 40f, 28f), V(0f, 0f, 52f), 55f);
             Shot("ks_07_forge_roof_sparks", .9, V(35f, 9.4f, 44.5f), V(35f, 7.5f, 62f), 65f);
             Shot("ks_08_tack_wall", 2.0, V(35f, 8.6f, 74f), V(35f, 9.5f, 82f), 60f);
+            if (dressed)
+            {
+                // R1072 12-17: the tack wall's groom - his table, the hook in a high and a low harness's lip, the lift,
+                // the toss, and his fists on the shaft (KnightStablesDressing.Groom.cs)
+                Shot("ks_26_groom_table_and_hook_high", .3, V(34.2f, 9.2f, 75.8f), V(36.6f, 9.4f, 81f), 58f);
+                Shot("ks_27_groom_lift", .95, V(34.2f, 9.2f, 75.8f), V(36.6f, 9.4f, 81f), 58f);
+                Shot("ks_28_groom_toss", 1.4, V(34.2f, 9.2f, 75.8f), V(36.6f, 9.4f, 81f), 58f);
+                Shot("ks_29_groom_hook_low", 3.8, V(40.2f, 9.8f, 76.6f), V(36.9f, 7.9f, 81.2f), 55f);
+                Shot("ks_30_groom_fists_high", .3, V(36.1f, 8.6f, 78.3f), V(37.85f, 8.3f, 79.9f), 38f);
+                Shot("ks_31_groom_fists_low", 3.8, V(36.1f, 8.6f, 78.3f), V(37.85f, 8.3f, 79.9f), 38f);
+                Shot("ks_32_groom_hook_in_the_lip_high", .3, V(34.2f, 11.2f, 80.2f), V(35f, 11.3f, 81.8f), 30f);
+                Shot("ks_33_groom_hook_in_the_lip_low", 3.8, V(37.5f, 9.1f, 79.6f), V(36.4f, 7.9f, 81.8f), 42f);
+                Shot("ks_34_groom_table_from_the_east", 2.0, V(41.5f, 8.6f, 77.2f), V(37.9f, 6.6f, 79.9f), 50f);
+            }
             // The stray (the user, 12-10): under seed 2, its knight on its first ride, shaking 40% into its stand.
             foreach (var tk in trainers) tk.PretendRide(double.NegativeInfinity, -1);
             int wildK = T.WildKnight(2), firstSpot = T.WildSpot(2, 1, -1);
@@ -761,6 +827,11 @@ namespace ChessFight.PawnRush.Editor
                     // On strap (2,2) - the middle column's second - lifted at 5.95 s; no other strap's lift reaches it then
                     // (the third row's, lifted at 11.2 s, shakes off from 8.65 m up).
                     strap = Place("hanging on strap (2,2)", at, V(35f, B.RoofY + 1.5f * B.RowH, B.TowerZ0 - .4f), .5f);
+                    // R1072 12-17: a camera in the stall aisle, looking west along it, so the stables' own light
+                    // (KnightStablesLighting) comes in whole and its shader draws (P22; a shader error fails P8).
+                    var eye = new GameObject("R1072 light check camera").AddComponent<Camera>();
+                    eye.tag = "MainCamera";
+                    eye.transform.SetPositionAndRotation(at.TransformPoint(V(-12f, 1.7f, 11f)), at.rotation * Quaternion.Euler(8f, -90f, 0f));
                     return;
                 }
                 if (bucker == null)
@@ -907,6 +978,10 @@ namespace ChessFight.PawnRush.Editor
                   "at " + F(strayAt.x) + ", " + F(strayAt.z) + "; " + strayRider.Hits.Count + " bucks on the rider (landing " + F(strayLand) + " s): " + Hits(strayRider) + "; home again, the stray drawn again " + knight3.Draws + " time(s): now knight " + (knight3.WildIndex + 1));
             Check("P19 row 2's calm knight carries its rider and is crossed", calmRider.Throws.Count == 0 && bucking.Proven(calmRow) && !bucking.Upset(calmRow),
                   calmRider.Throws.Count + " throws, crossed " + bucking.Proven(calmRow) + ", upset " + bucking.Upset(calmRow));
+            var light = placed.GetComponentInChildren<KnightStablesLighting>();
+            Check("P22 the stables' own light (R1072 12-17): built, its 8 volumes on the shader, all of it in with the camera in the aisle, the floor bounce and the hearth drawn",
+                  light != null && light.Built && light.Volumes == 8 && light.Weight > .99f && light.Lit >= 4,
+                  light == null ? "no KnightStablesLighting" : "built " + light.Built + ", " + light.Volumes + " volumes, weight " + F(light.Weight) + ", " + light.Lit + " drawn this frame");
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());
         }

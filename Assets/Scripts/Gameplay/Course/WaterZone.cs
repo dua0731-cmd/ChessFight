@@ -68,6 +68,10 @@ namespace ChessFight.Gameplay
         // are counted in and out and only the first one in is reported.
         public static event Action<ICharacterDriver, WaterZone> Entered;
 
+        // R1072 12-17: every dip, reported or not, with the first collider in - for what only shows it (every map's
+        // splash, PawnRush's WaterSplashAuto). Never changes what happens to the character.
+        public static event Action<ICharacterDriver, WaterZone, Collider> Touched;
+
         readonly Dictionary<ICharacterDriver, int> inside = new Dictionary<ICharacterDriver, int>();
 
         // Is any part of this character in the water now (R502: a new host looks for the dips it never heard of).
@@ -83,6 +87,7 @@ namespace ChessFight.Gameplay
             inside.TryGetValue(driver, out int count);
             inside[driver] = count + 1;
             if (count == 0 && report) Entered?.Invoke(driver, this);
+            if (count == 0) Touched?.Invoke(driver, this, other);
         }
 
         void OnTriggerExit(Collider other)

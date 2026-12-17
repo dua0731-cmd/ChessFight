@@ -1,4 +1,7 @@
 # 변경 이력
+- 2026-12-17 R1072 · R1080 · R1097 · R1098 · seoungtest 커밋 · 푸시: 12-17 작업 — 모든 맵 물보라 GPU 입자(`WaterSplash*`, `Tools/WaterSplash`), 네 맵 전용 조명 셰이더(마구간 `KS_StableLight` · 연무뜰 `FDY_YardLit` · 시계탑 `ClockTowerLight` · 주방 `KitchenLit`), 마방 건초 바닥 입자 · 눌림, 마구 벽 마부와 탁자 · 장대 · 갈고리 모델, 도랑 비탈 없앰 · 물 데드존. 컴파일 PASS · 모의 세션 179 PASS, 사용자 Unity 확인 전.
+- 2026-12-17 R1072 · 1-4 나이트 마구간 마구 벽 마부 이어서: 비계 탁자 · 장대 자루 · 갈고리 머리 Blender 모델(`Z3_A23` ~ `Z3_A25`), 갈고리가 마구 윗단에 걸림, 두 손이 장대를 쥠, Edit 모드 사진용 `PoseAt` · `PortraitGalleryReach.SolveNow`, 꾸민 사진 `ks_26` ~ `ks_34` — 사용자 확인 전, 커밋 안 함
+- 2026-12-17 R1072 · 1-4 나이트 마구간 마구 벽: 벽 아래 비계에 리깅된 나이트 일꾼(마부)을 세우고 장대로 마구를 걸고 · 걷어 올리고 · 더미로 던지는 그림(`KnightStablesDressing.Groom.cs`, 장치 시계의 순수 함수), 떨어뜨리는 자리 계산 고침(`TackWall`) — 사용자 확인 전, 커밋 안 함
 - 2026-12-17 R1060 · 새 맵 다섯 재질 안내 최신화: 마구간 · 연무뜰 벽이 코드가 쌓는 돌로 바뀐 것, 쉬운 길 판에 고를 재질 표, 12-14 뒤 바뀐 것(`Docs/PawnRush/NEW_MAP_MATERIALS.md` 3-1 · 3-2 · 6절); `new_map_materials.py`가 `walls` · `code_shaders` 등도 기록; 쉬운 길 스킬 · 문서가 먼저 읽게 연결.
 - 2026-12-14 R1060 · 새 맵 다섯 재질 읽는 법: `Docs/PawnRush/NEW_MAP_MATERIALS.md` · `.json` + `Tools/PawnRush/new_map_materials.py` · `map_materials_blender.py` (쉬운 길 · 새 조각 모델링용).
 - 2026-12-14 R1098 · 2-2 왕실 시계탑: 구역 세션 셋 정밀 모델링(1,704,858 삼각형, LOD1 반쪽) · 재질 16칸 · `RoyalClockTowerDressing`으로 Play에서 회색 상자 위에 입힘, 사용자 Unity에서 모델 · 40 fps 이상 확인, Assets 밖 LFS 4,115개를 git에서 뺌(칼 스킨 폴더 · 3D 도구 zip 그대로). seoungtest 커밋 · 푸시.
