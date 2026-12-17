@@ -1,0 +1,8 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A20_arcade_pier.py",
+ "source": "none (R1080 12-13, the user '시트 요청해' then '직접 블렌더에서 만들어': concept FD_C1's timber net tower and arched west gallery, after sheets Z2_S1 / Z2_S2 in Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z2_tower_gallery_bridge; z2_timber.py / z2_stone.py)",
+ "fit": "none",
+ "turn": 0.0,
+ "note": "the stepped corner pier at each end of the arcade (1 m wide, 9.05 high); its back at the origin, front -y"
+}

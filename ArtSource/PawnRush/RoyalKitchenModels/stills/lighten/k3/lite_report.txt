@@ -1,0 +1,18 @@
+rk_k3_hearth.blend K3 chimney breast: 41395 -> 37242 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k3_hearth.blend K3 spit forks: 11200 -> 10080 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k3_hearth.blend K3 firebox: 4464 -> 3570 {"ratio": 0.8, "small": [0.15, 0.04]}
+rk_k3_hearth.blend K3 pot shelf: 3084 -> 2774 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k3_hearth.blend K3 corbels: 2328 -> 1862 {"ratio": 0.8, "small": [0.15, 0.04]}
+rk_k3_hearth.blend: whole 154985 -> 148042; far level 21 objects, 148042 -> 74016 (LOD1 x0.50) -> rk_k3_hearth_lite.blend
+rk_k3_vault.blend K3 vault: 12544 -> 6272 {"ratio": 0.5, "small": [0.15, 0.04]}
+rk_k3_vault.blend K3 column*: 75762 -> 68094 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k3_vault.blend K3 vault corbels: 5184 -> 4664 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k3_vault.blend: whole 119946 -> 105486; far level 12 objects, 104990 -> 52486 (LOD1 x0.50) -> rk_k3_vault_lite.blend
+rk_k3_serving.blend K3 serving rails: 18600 -> 14928 {"small": [0.15, 0.04]}
+rk_k3_serving.blend K3 serving lift: 13496 -> 12850 {"small": [0.15, 0.04]}
+rk_k3_serving.blend K3 serving gallery faces: 10096 -> 9086 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k3_serving.blend K3 exit arch: 6664 -> 5996 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k3_serving.blend K3 exit doors: 2376 -> 2360 {"small": [0.15, 0.04]}
+rk_k3_serving.blend: whole 80016 -> 74004; far level 8 objects, 73992 -> 36992 (LOD1 x0.50) -> rk_k3_serving_lite.blend
+rk_k3_walls.blend K3 north wall E bay 1: 3800 -> 3785 {"small": [0.15, 0.04]}
+rk_k3_walls.blend: whole 6886 -> 6871; far level 1 objects, 3785 -> 1891 (LOD1 x0.50) -> rk_k3_walls_lite.blend

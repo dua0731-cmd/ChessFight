@@ -1,0 +1,11 @@
+This prompt is complete: do not read any other file in the repository and change no other file. Call the image tool at most twice per image (regenerate once only if a rule below is broken, and keep the better one). Never resize, crop or convert a result. After saving, reply with the file paths and one short line each.
+
+## Format (follow attached image 1 exactly)
+
+Attached image 1 (`ref1_sheet_format.webp`) is ONLY the target format: several separate game assets standing in ONE horizontal row on a PURE WHITE background, each with only a soft contact shadow, the same 3/4 view from slightly above, the same soft studio light, stylized 3D game-asset look with chunky rounded bevels. Ignore its subject and materials. Each image is 1536x1024 landscape.
+
+Absolutely NOT in any image: no text, no titles, no labels, no numbers, no captions, no dimension lines, no arrows, no icons, no logos, no flags, no banners, no loose hanging or swaying cloth, no candles, no flames, no lit lamps, no glowing glass or light sources (lanterns are EMPTY unlit cages), no background scenery, no floor plane, no frames or borders around the image, no pawn-shaped people. Each asset is a complete separate object with clear empty white space around it; nothing overlaps or touches another asset. Show the full object, never cropped.
+
+## Materials and look (follow attached image 2)
+
+Attached image 2 (`PG_C0_gallery_mood.png`) is the chosen art direction: the royal portrait gallery of a cute, bright chess-kingdom palace. Match its materials and colours exactly: deep crimson fabric wall covering, warm cream dressed stone (pilasters, cornices, arches), dark walnut (wainscot, partitions, door backs), warm honey-coloured wood with dark iron brackets (crates, scaffold, planks, boards, ladders, louvers), polished warm gold (ornate picture frames, moldings), dark riveted iron (beam, rails, rack frames), pale plaster inside the walls, clear glass with iron glazing bars. Portraits show toy-like chess-piece royals (king, queen, bishop, knight, rook characters in robes and crowns) painted in a soft storybook style. People are toy-like chess-piece figures (bishop, rook, knight bodies with simple round faces) in simple work clothes. Attached images 3 onward are this room's concept paint-overs: they show where each asset stands, its proportions and its look.

@@ -1,0 +1,125 @@
+R1064 knight stables checks (2026-12-11 00:03). Edit mode, not a play test: no pawn runs it.
+
+== The section checks (SectionValidator)
+      구간 나이트 마구간 (Early_1-4_KnightStables)
+      장애물 덮음 검사 0곳
+      백팀 길 319.1 m, 가장 넓은 틈 0.75 m
+      체크포인트 6개, 부활 자리 36곳
+      오를 수 없는 면 240개
+      입구 (0.0, 0.0, 0.0) → 출구 (0.0, 11.5, 106.0)
+PASS  E1 section checks: 0 errors
+PASS  E1 entry and exit: (0, 0, 0) -> (0, 11.5, 106)
+
+== What is there
+PASS  E2 stretching knights: 6 (expected 6)
+PASS  E2 hay piles: 1 (expected 1)
+PASS  E2 hay hatches: 1 (expected 1)
+PASS  E2 training knights (the 5 v 5 set at every crowd size): 3 (expected 3)
+PASS  E2 forge chimneys: 1 (expected 1)
+PASS  E2 tack wall: 1 (expected 1)
+PASS  E2 bucking knights: 1 (expected 1)
+PASS  E2 checkpoints: 6 (expected 6)
+PASS  E2 progress path: 1 (expected 1)
+PASS  E3 the devices' parts: 2 piles, 4 hatches, 3 chimneys, 15 straps, 5 rows
+PASS  E4 heights (the user's 12-10: a 4.5 m tack wall): roof 7, tower 11.5, 5 rows of 0.9 m
+
+== Faces: held or not (a ray at each, every device where the clock has it)
+PASS  H1 a harness strap (middle column, row 2) from the catwalk: KS harness strap 2-2 at (35, 8.3, 81.85), normal y 0 - held
+PASS  H2 a stall's ladder (under hatch 1) from its hole: KS stall ladder 1 at (-36.25, 4, 37.05), normal y 0 - held
+PASS  H3 the hay stair's first column: KS hay pile 1 column 1 at (-35, 0.3, 14.5), normal y 0 - held
+PASS  H4 a sweep's ladder (chimney 1) from the gutter: KS sweep's ladder 1 at (32.73, 5, 52), normal y 0.5 - held
+PASS  N1 the tower's south face beside the tack: KS wing-end tower at (31.5, 9, 82), normal y 0 - not held
+PASS  N2 a stall's wall (under hatch 1): KS stall wall E at (-32, 3.5, 36), normal y 0 - not held
+PASS  N3 the loft's hay stack beside the walkway: KS loft hay stack W at (-37, 7.5, 40), normal y 0 - not held
+PASS  N4 the east wing's west roof beside a ladder (60 degrees): KS east wing roof W (60 degrees) at (32.85, 5, 54), normal y 0.5 - not held
+PASS  N5 the ditch's north side from the ditch: KS ditch side N at (0, -1.5, 53.45), normal y 0 - not held
+PASS  N6 a bucking row's iron bars between the rumps (the user, 12-10): KS bucking row iron bars at (24.6, 13.6, 98.7), normal y 0 - not held
+PASS  N7 a bucking knight's west flank (it stands across the bridge: the way is over its back): KS bucking knight body at (18.8, 13.2, 97.6), normal y 0 - not held
+PASS  N16 a bucking stall's divider beside a knight's head (the straw before its chest is a dead end): KS bucking stall divider at (18.8, 13.2, 95.1), normal y 0 - not held
+PASS  N17 the tall stone wall along the stalls (the concept sheet): KS bridge parapet S at (21.8, 14.6, 94.2), normal y 0 - not held
+PASS  N18 the middle fence's iron post between two rows (the concept sheet: iron the bridge's length): KS middle fence post at (25.95, 13, 98.93), normal y 0 - not held
+PASS  N19 the middle fence's east end post at the stalls' stone step: KS middle fence end post at (31.1, 12.5, 98.85), normal y 0 - not held
+PASS  N20 between two rows one crosses the middle to the other lane (the calm knight is drawn row by row): clear between the posts, 1.18 m
+PASS  N8 a stretching knight's neck (pulled in, body-high in its half-door's notch) from the aisle: KS stretching knight neck at (-6, 0.9, 13), normal y 0 - not held
+PASS  N9 the gatehouse's wall from the yard: KS gatehouse at (0, 4, 90), normal y 0 - not held
+PASS  N10 the east wing's yard wall: KS east wing at (30, 2, 60), normal y 0 - not held
+PASS  N11 the south bar's north wall from the aisle: KS south bar wall N at (-20, 2.2, 17.5), normal y 0 - not held
+PASS  N12 a stall's half-door from the aisle: KS half-doors N at (-20, 0.5, 13), normal y 0 - not held
+PASS  N13 a training knight's neck: KS training knight neck at (-6, 2, 56.15), normal y 0 - not held
+PASS  N14 a lifted strap's place (middle column, row 2): KS wing-end tower at (35, 8.3, 82), normal y 0 - not held
+PASS  N15 the brooms' handles pass clear of the west hay stack (cut at 45 degrees): 0 of 8 handles through something
+
+== Top-outs (where the climb over each face's top lands)
+PASS  T1 the tack wall onto the tower: lands on KS wing-end tower at y 11.5 (face KS harness strap 2-5)
+PASS  T2 a stall's ladder onto the loft walkway: lands on KS loft walkway by a ladder hole at y 6.6 (face KS stall ladder 1)
+PASS  T3 a sweep's ladder onto the ridge catwalk: lands on KS ridge catwalk at y 7 (face KS sweep's ladder 1)
+PASS  T4 the hay stair's fourth column (the three below taken): lands on KS hay pile 1 column 4 at y 2.2 (face KS hay pile 1 column 4)
+
+== Floors that come and go (a ray down)
+PASS  F1 hatch 1 shut: its lid: KS hatch lid floor 1 at y 6.6
+PASS  F2 hatch 1 open: the stall's hay below: KS stall hay heap 1 at y 2.4
+PASS  F3 the hay stair's second column taken: the aisle's floor: KS stall aisle floor at y 0
+PASS  F4 the hay stair's second column there: KS hay pile 1 column 2 at y 1.1
+PASS  F5 the ditch's floor: KS ditch floor at y -2.5
+PASS  F6 a bucking knight's back, standing on the stalls' straw (the concept sheet): KS bucking knight body at y 14.2
+PASS  F7 a bucking knight's small wooden block on the straw, top step: KS bucking knight mounting block 2 at y 13.3
+PASS  F10 the stalls' straw before a knight's block: KS bucking stalls straw at y 12.3
+PASS  F11 the straw under a knight's head, before its chest: KS bucking stalls straw at y 12.3
+PASS  F12 the stalls' stone step at the east end: KS bucking stalls stone step at y 11.9
+PASS  F13 the way up a knight as in the sheet: stone step, straw, the block's two steps (its top at the belly), the back - each a step or a hop: deck 0, stone 0.4, straw 0.8, block 1.3 / 1.8, back 2.7 m
+PASS  F8 a bucking row closes the bridge: the way is over a back: bridge 10 m: nooks to 94.35 / 103.65, rumps 98.45 / 99.55 (bars 0.6 m, gaps 0.25 m)
+PASS  F9 a knight's size and the room about it as measured on the concept sheet: length / back 1.37 (sheet ~1.3), straw before its chest 34.48 % of the stall (sheet ~33 %), rump gap 5.75 %, walls 4 m
+PASS  F15 the timber gate frame between the twin towers at the bridge's end (the concept sheet): both lanes' riders through it: KS gate frame post to KS gate frame post: 4.6 m
+PASS  F16 the gatehouse's thick walls, higher than a jump (the user 12-10: "더 크고 두껍게"): KS gatehouse parapet W at y 13.1
+PASS  F17 a stall row's lean-to roof (/, the concept sheet's stable, the user 12-10): KS stall roof S at y 5.13
+PASS  F18 the stall aisle open to the sky between the two roofs' eaves: KS stall aisle floor at y 0
+PASS  F19 the gatehouse's court open where its west towers stood (the user 12-10: "빼서 마당 넓혀주고"): KS gatehouse at y 11.5
+PASS  F20 the west wing's barn roof over the loft (the concept sheet's hay barn, the user 12-10): KS west wing roof W at y 13.04
+PASS  F21 the loft's trusses stand clear of the hands' brooms, the hatches and the ladder holes: 11 trusses clear
+PASS  F22 the level-exact concept sheet's additions are pictures (the user 12-11: "시트를 기준으로 추가 할 부분은 추가"): 319 parts, 0 with a collider
+PASS  F14 nobody steps off the tower's top onto the stalls past row 1: the tall wall ends at the tower, its top meets the bridge before row 1: row 1's block to 28.9, the tower's top from 30.3
+
+== Moves (the clock's functions at their marked times)
+PASS  M1 neck 1: snorting at 0.2 s, out at 1.0 s, in at 3.5 s: -1 / 1 / 0
+PASS  M2 the lower pile: none taken at 5 s, three at 10 s, the third held up at 10.9 s: 0 / 3 / state 2
+PASS  M3 hatch 1: creaking at 0.3 s, sweeping at 1.3 s, shut at 4 s: 1 / 3 / 0
+PASS  M4 training knight 1: waits on its north pad until ridden; on its south pad after the leap, 2.5 m up half way: waiting: phase 0 at (-6, 0, 56.5); ridden: phase 3 at (0, 0, 44.5), half way (-3, 2.5, 50.5)
+PASS  M11 the stray: over 600 rounds each knight about a third; over 2000 rides every one of the 10 spots, never the same twice running: knights 189, 192, 219, spots 196, 216, 209, 189, 200, 188, 202, 180, 211, 209, repeats 0
+PASS  M12 the stray spots: in the north yard outside the ring (the user's picture), back the way the riders came - never over the ditch toward the next checkpoint:  (-25, 60) r 26.93, 29.42 m from a south pad; (-19, 76) r 32.2, 36.79 m from a south pad; (-26, 88) r 46.04, 50.68 m from a south pad; (-12, 85) r 37, 42.24 m from a south pad; (-4, 77) r 27.29, 32.75 m from a south pad; (6, 81) r 31.58, 36.5 m from a south pad; (14, 76) r 29.53, 31.56 m from a south pad; (15, 89) r 41.79, 44.6 m from a south pad; (22, 70) r 29.73, 27.39 m from a south pad; (24, 84) r 41.62, 41.28 m from a south pad;
+PASS  M13 the stray spots: open ground, clear of the north pads, the hay, walls and fences:  (-25, 60) r 26.93, 29.42 m from a south pad; (-19, 76) r 32.2, 36.79 m from a south pad; (-26, 88) r 46.04, 50.68 m from a south pad; (-12, 85) r 37, 42.24 m from a south pad; (-4, 77) r 27.29, 32.75 m from a south pad; (6, 81) r 31.58, 36.5 m from a south pad; (14, 76) r 29.53, 31.56 m from a south pad; (15, 89) r 41.79, 44.6 m from a south pad; (22, 70) r 29.73, 27.39 m from a south pad; (24, 84) r 41.62, 41.28 m from a south pad;
+PASS  M15 the stray in a round (300 rounds of 80 rides, riders at random): each knight strays about a third of the times; the one just home strays again about a third: stray rides by knight 2206, 2243, 2196 of 6645; a ride strays 27.69%; the knight just home strays on its next ride 34.53% (2209 of 6398); a draw keeps the same knight 34.01% of 6436 draws
+PASS  M14 a straying knight rocks on its spot: tilt -5.04 / -11.85 deg, hop 0.06 m
+PASS  M5 the leap's pull on a rider (R1064: 3 s, 2.5 m): sideways at most 0.75 g, downwards 0.69 g (riders lift off at 1 g), upwards 0.44 g
+PASS  M6 chimney 1: glowing at 0.3 s, sparks at 0.8 s, quiet at 2 s: 1 / 2 / 0
+PASS  M7 the tack: every hook its own turn, strap (2,5) hooked at 0.3 s and away at 2 s: 15 turns, 1 / 2 / 0
+PASS  M8 the calm knights over 400 seeds: each lane about half: 205, 199, 206, 192, 209 of 400 on the south lane
+PASS  M9 a thrown rider's landing (row 3, lane 1): on the deck, between the row behind's mounting block and the next row's rump: (25.95, 12.3, 97.15)
+PASS  M9 a thrown rider's landing (row 3, lane 2): on the deck, between the row behind's mounting block and the next row's rump: (25.95, 12.3, 100.85)
+PASS  M10 a bucking knight lifts its rump (half a buck after a throw): its body's top 15.25 m (standing 14.2)
+
+== Pictures (each at a clock time: where the shared clock puts every device)
+      picture ks_01_overview.png (clock 6.5 s)
+      picture ks_02_stall_aisle.png (clock 1 s)
+      picture ks_03_hay_stair.png (clock 11 s)
+      picture ks_04_loft_hatches.png (clock 2.6 s)
+      picture ks_17_broom_hands_over_the_cut_stack.png (clock 2 s)
+      picture ks_05_training_ring.png (clock 6.5 s)
+      picture ks_06_ring_from_above_stomp_shadow.png (clock 7.3 s)
+      picture ks_07_forge_roof_sparks.png (clock 0.9 s)
+      picture ks_08_tack_wall.png (clock 2 s)
+      picture ks_16_stray_knight_shaking.png (clock 5 s)
+      picture ks_18_stray_spots_from_above.png (clock 1 s)
+      picture ks_09_bridge_rows.png (clock 10 s)
+      picture ks_10_bridge_from_above.png (clock 10 s)
+      picture ks_13_bucking_knight_rump_up.png (clock 10 s)
+      picture ks_15_horse_heads_along_the_row.png (clock 10 s)
+      picture ks_14_horse_and_saddle_from_the_strip.png (clock 10 s)
+      picture ks_11_gatehouse_exit.png (clock 10 s)
+      picture ks_19_gatehouse_court_to_the_exit.png (clock 10 s)
+      picture ks_23_loft_barn_from_the_yard.png (clock 2.6 s)
+      picture ks_24_loft_under_the_roof.png (clock 2.6 s)
+      picture ks_21_stall_aisle_roofs.png (clock 1 s)
+      picture ks_22_gatehouse_court_from_the_gate.png (clock 10 s)
+      picture ks_20_bridge_to_the_twin_towers.png (clock 10 s)
+      picture ks_12_yard_from_the_gatehouse.png (clock 6.5 s)
+ALL PASS

@@ -1,0 +1,181 @@
+{
+ "label": "Z3_A03_seated_officer_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A03_seated_officer\\raw\\Z3_A03_seated_officer_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A03_seated_officer\\raw\\Z3_A03_seated_officer_cutout.png",
+ "seconds": 72,
+ "options": {
+  "height": 1.45,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 7999,
+  "size": [
+   0.731,
+   0.862,
+   1.45
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.37,
+   "p95_mm": 1.12,
+   "max_mm": 3.2
+  },
+  "pieces": 1,
+  "base_cut": 0.004,
+  "metal_share": 0.072
+ },
+ "analysis": {
+  "triangles": 1398066,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.784,
+   "sharpness": 0.0176,
+   "lean_deg": 3.5
+  },
+  "side": {
+   "share": 0.775,
+   "lean_deg": 0.1
+  },
+  "gap_deg": 3.6,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "faces",
+   "square_strength": 0.46,
+   "mirror": 0.83,
+   "mirror_usual": 0.23,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": -0.09,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.004,
+  "stands": true,
+  "size": [
+   0.5015,
+   0.5915,
+   0.9993
+  ],
+  "view": [
+   -36,
+   11
+  ],
+  "fit": {
+   "outline": 0.905,
+   "colour": 0.654
+  },
+  "colours": [
+   [
+    0.237,
+    [
+     49.3,
+     24.8,
+     44.3
+    ],
+    [
+     53.0,
+     27.5,
+     48.3
+    ]
+   ],
+   [
+    0.154,
+    [
+     3.9,
+     1.5,
+     2.5
+    ],
+    [
+     19.7,
+     4.5,
+     -0.7
+    ]
+   ],
+   [
+    0.097,
+    [
+     75.8,
+     19.3,
+     32.4
+    ],
+    [
+     75.7,
+     13.2,
+     30.7
+    ]
+   ],
+   [
+    0.395,
+    [
+     12.1,
+     0.2,
+     -15.3
+    ],
+    [
+     21.9,
+     6.3,
+     -14.5
+    ]
+   ],
+   [
+    0.078,
+    [
+     72.5,
+     10.9,
+     61.1
+    ],
+    [
+     66.2,
+     12.1,
+     59.3
+    ]
+   ],
+   [
+    0.035,
+    [
+     36.6,
+     0.1,
+     0.6
+    ],
+    [
+     41.0,
+     13.6,
+     20.6
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A03_seated_officer\\Z3_A03_seated_officer_trellis\\Z3_A03_seated_officer_trellis_preview.jpg",
+  "textures/Z3_A03_seated_officer_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A03_seated_officer\\Z3_A03_seated_officer_trellis\\textures/Z3_A03_seated_officer_trellis_BaseColor.png",
+  "textures/Z3_A03_seated_officer_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A03_seated_officer\\Z3_A03_seated_officer_trellis\\textures/Z3_A03_seated_officer_trellis_Normal.png",
+  "textures/Z3_A03_seated_officer_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A03_seated_officer\\Z3_A03_seated_officer_trellis\\textures/Z3_A03_seated_officer_trellis_MetallicSmoothness.png",
+  "Z3_A03_seated_officer_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A03_seated_officer\\Z3_A03_seated_officer_trellis\\Z3_A03_seated_officer_trellis.fbx",
+  "Z3_A03_seated_officer_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A03_seated_officer\\Z3_A03_seated_officer_trellis\\Z3_A03_seated_officer_trellis.glb"
+ }
+}

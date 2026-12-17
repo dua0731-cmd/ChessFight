@@ -1,0 +1,210 @@
+{
+ "counts": {
+  "R01 knight plinths": 3,
+  "R02 landing pads": 6,
+  "R03 ring fence pieces": 36,
+  "R05 ditch posts per side": 25,
+  "R06 ditch ramp boards": 28,
+  "R07 flag poles": 6,
+  "R09 forge stair steps": 35,
+  "R10 stair rail posts": 10,
+  "R12 catwalk boards": 127,
+  "R13 slates": 4752,
+  "R14 gutter lip stones": 48,
+  "R15 sweep ladders": 3
+ },
+ "rule_objects": 45,
+ "rule_faces_before_bevel": 36401,
+ "stand_ins": [
+  {
+   "name": "Z2_A01_training_chess_knight.01",
+   "asset": "Z2_A01_training_chess_knight",
+   "foot": [
+    -6.0,
+    1.0,
+    56.5
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    2.73,
+    1.9
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A01_training_chess_knight/Z2_A01_training_chess_knight.fbx"
+  },
+  {
+   "name": "Z2_A01_training_chess_knight.02",
+   "asset": "Z2_A01_training_chess_knight",
+   "foot": [
+    0.0,
+    1.0,
+    56.5
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    2.73,
+    1.9
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A01_training_chess_knight/Z2_A01_training_chess_knight.fbx"
+  },
+  {
+   "name": "Z2_A01_training_chess_knight.03",
+   "asset": "Z2_A01_training_chess_knight",
+   "foot": [
+    6.0,
+    1.0,
+    56.5
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    2.73,
+    1.9
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A01_training_chess_knight/Z2_A01_training_chess_knight.fbx"
+  },
+  {
+   "name": "Z2_A02_forge_chimney.01",
+   "asset": "Z2_A02_forge_chimney",
+   "foot": [
+    36.8,
+    5.9125,
+    52.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    1.4,
+    4.4275,
+    1.4
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A02_forge_chimney/Z2_A02_forge_chimney.fbx"
+  },
+  {
+   "name": "Z2_A02_forge_chimney.02",
+   "asset": "Z2_A02_forge_chimney",
+   "foot": [
+    36.8,
+    5.9125,
+    61.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    1.4,
+    4.4275,
+    1.4
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A02_forge_chimney/Z2_A02_forge_chimney.fbx"
+  },
+  {
+   "name": "Z2_A02_forge_chimney.03",
+   "asset": "Z2_A02_forge_chimney",
+   "foot": [
+    36.8,
+    5.9125,
+    70.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    1.4,
+    4.4275,
+    1.4
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A02_forge_chimney/Z2_A02_forge_chimney.fbx"
+  },
+  {
+   "name": "Z2_A03_anvil_on_stump.01",
+   "asset": "Z2_A03_anvil_on_stump",
+   "foot": [
+    28.6,
+    0.0,
+    64.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    1.1,
+    0.9,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A03_anvil_on_stump/Z2_A03_anvil_on_stump.fbx"
+  },
+  {
+   "name": "Z2_A04_trainer_stand.01",
+   "asset": "Z2_A04_trainer_stand",
+   "foot": [
+    -12.0,
+    0.0,
+    58.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    1.6,
+    1.2,
+    1.6
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A04_trainer_stand/Z2_A04_trainer_stand.fbx"
+  },
+  {
+   "name": "Z2_A05_forge_doorway.01",
+   "asset": "Z2_A05_forge_doorway",
+   "foot": [
+    29.7,
+    0.0,
+    62.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    4.0,
+    3.6,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/KnightStables/Models/Z2/Z2_A05_forge_doorway/Z2_A05_forge_doorway.fbx"
+  },
+  {
+   "name": "Z1_A06_water_trough.01",
+   "asset": "Z1_A06_water_trough",
+   "foot": [
+    -24.0,
+    0.0,
+    30.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    3.0,
+    0.9,
+    1.0
+   ],
+   "model": null
+  }
+ ]
+}

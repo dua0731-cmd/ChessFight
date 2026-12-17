@@ -1,0 +1,20 @@
+{
+  "asset": "Z1_A07_mounting_block",
+  "made_by": "Rules/Z1/simple/build_simple.py (hand-built, no AI 3D)",
+  "triangles": 1620,
+  "size_xyz_m": [
+    1.198,
+    1.199,
+    0.793
+  ],
+  "target_size_m": [
+    1.2,
+    1.2,
+    0.8
+  ],
+  "min_z": 0.0064,
+  "textures": [
+    "textures/z1_simple_stone.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

@@ -1,0 +1,89 @@
+
+R1098 royal clock tower pictures in Play (2026-12-14 21:11), offline, nobody in it. Pick: ct_01
+dressing on: 0 grey pieces covered, 0 LOD groups, 0 cull groups - 1 pictures
+      picture ct_01_tower_from_the_south_east.png (z1 z3, clock 1 s) - drew 0 triangles, 0 batches, 0 SetPass calls, render + read 1021 ms
+1 pictures in Logs/RoyalClockTowerShots
+
+R1098 royal clock tower pictures in Play (2026-12-14 21:14), offline, nobody in it. Pick: ct_01,ct_04
+dressing on: 0 grey pieces covered, 0 LOD groups, 0 cull groups - 2 pictures
+      picture ct_01_tower_from_the_south_east.png (z1 z3, clock 1 s) - drew 46,236 triangles in 767 renderers (767 submeshes), render + read 59346 ms
+      picture ct_04_clock_yard_to_the_door.png (z1, clock 1 s) - drew 46,092 triangles in 755 renderers (755 submeshes), render + read 47212 ms
+2 pictures in Logs/RoyalClockTowerShots
+
+R1098 royal clock tower pictures in Play (2026-12-14 22:00), offline, nobody in it. Pick: z2
+dressing on: 406 grey pieces covered, 35 LOD groups, 8 cull groups - 9 pictures
+      picture ct_05_pendulum_over_the_east_causeway.png (z2, clock 0.9 s) - drew 470,542 triangles in 372 renderers (445 submeshes), render + read 2315 ms
+      picture ct_06_pendulum_pit_from_above.png (z2, clock 1.25 s) - drew 484,042 triangles in 389 renderers (469 submeshes), render + read 244 ms
+      picture ct_07_west_causeway_pawn_eye.png (z2, clock 3.4 s) - drew 420,232 triangles in 193 renderers (253 submeshes), render + read 159 ms
+      picture ct_08_stair_flights.png (z2, clock 1 s) - drew 194,670 triangles in 68 renderers (100 submeshes), render + read 119 ms
+      picture ct_09_drums_from_the_south_platform.png (z2, clock 1 s) - drew 481,874 triangles in 368 renderers (441 submeshes), render + read 132 ms
+      picture ct_10_drums_crank_warning.png (z2, clock 5.6 s) - drew 529,572 triangles in 368 renderers (445 submeshes), render + read 143 ms
+      picture ct_11_oilers_ladders.png (z2, clock 1.1 s) - drew 118,102 triangles in 87 renderers (112 submeshes), render + read 121 ms
+      picture ct_12_store_roof_and_the_loft_stair.png (z2, clock 7 s) - drew 236,218 triangles in 97 renderers (144 submeshes), render + read 120 ms
+      picture ct_out_far_south_east.png (z1 z2 z3, clock 3 s) - drew 288,404 triangles in 401 renderers (481 submeshes), render + read 390 ms
+9 pictures in Logs/RoyalClockTowerShots
+
+R1098 royal clock tower pictures in Play (2026-12-14 22:01), offline, nobody in it. Pick: z2, grey box (-ctGrey)
+grey box (dressing off) - 9 pictures
+      picture ct_05_pendulum_over_the_east_causeway_grey.png (z2, clock 0.9 s) - drew 45,228 triangles in 683 renderers (683 submeshes), render + read 1106 ms
+      picture ct_06_pendulum_pit_from_above_grey.png (z2, clock 1.25 s) - drew 46,080 triangles in 754 renderers (754 submeshes), render + read 111 ms
+      picture ct_07_west_causeway_pawn_eye_grey.png (z2, clock 3.4 s) - drew 21,996 triangles in 431 renderers (431 submeshes), render + read 93 ms
+      picture ct_08_stair_flights_grey.png (z2, clock 1 s) - drew 6,180 triangles in 172 renderers (172 submeshes), render + read 87 ms
+      picture ct_09_drums_from_the_south_platform_grey.png (z2, clock 1 s) - drew 44,268 triangles in 665 renderers (665 submeshes), render + read 77 ms
+      picture ct_10_drums_crank_warning_grey.png (z2, clock 5.6 s) - drew 42,384 triangles in 696 renderers (696 submeshes), render + read 85 ms
+      picture ct_11_oilers_ladders_grey.png (z2, clock 1.1 s) - drew 9,036 triangles in 129 renderers (129 submeshes), render + read 105 ms
+      picture ct_12_store_roof_and_the_loft_stair_grey.png (z2, clock 7 s) - drew 8,052 triangles in 236 renderers (236 submeshes), render + read 88 ms
+      picture ct_out_far_south_east_grey.png (z1 z2 z3, clock 3 s) - drew 46,236 triangles in 767 renderers (767 submeshes), render + read 237 ms
+9 pictures in Logs/RoyalClockTowerShots
+
+R1098 royal clock tower pictures in Play (2026-12-14 22:04), offline, nobody in it. Pick: z3
+dressing on: 621 grey pieces covered, 85 LOD groups, 36 cull groups - 16 pictures
+      picture ct_01_tower_from_the_south_east.png (z1 z3, clock 1 s) - drew 470,832 triangles in 252 renderers (393 submeshes), render + read 1973 ms
+      picture ct_13_bell_frame_two_notches.png (z3, clock 3 s) - drew 539,084 triangles in 153 renderers (254 submeshes), render + read 421 ms
+      picture ct_14_bell_frame_ringing.png (z3, clock 5.6 s) - drew 306,164 triangles in 91 renderers (164 submeshes), render + read 196 ms
+      picture ct_15_bell_frame_from_above.png (z1 z3, clock 5.6 s) - drew 667,480 triangles in 253 renderers (412 submeshes), render + read 165 ms
+      picture ct_16_louvres_open.png (z3, clock 1 s) - drew 56,718 triangles in 33 renderers (45 submeshes), render + read 138 ms
+      picture ct_17_louvres_about_to_shut.png (z3, clock 4.5 s) - drew 56,718 triangles in 33 renderers (45 submeshes), render + read 162 ms
+      picture ct_18_louvres_shut.png (z3, clock 6 s) - drew 56,718 triangles in 33 renderers (45 submeshes), render + read 174 ms
+      picture ct_19_noon_chime_hammers.png (z3, clock 10 s) - drew 639,632 triangles in 175 renderers (293 submeshes), render + read 167 ms
+      picture ct_20_top_from_above.png (z1 z3, clock 10 s) - drew 601,882 triangles in 235 renderers (386 submeshes), render + read 180 ms
+      picture ct_21_sill_and_the_hop_onto_the_top.png (z3, clock 10 s) - drew 243,222 triangles in 83 renderers (134 submeshes), render + read 168 ms
+      picture ct_22_dial_from_the_bridge_hand_on_III.png (z3, clock 8 s) - drew 693,657 triangles in 250 renderers (402 submeshes), render + read 158 ms
+      picture ct_23_dial_hand_stepping_to_IV.png (z3, clock 10.15 s) - drew 725,626 triangles in 242 renderers (384 submeshes), render + read 165 ms
+      picture ct_24_down_the_dial_from_XII.png (z3, clock 3 s) - drew 735,951 triangles in 262 renderers (414 submeshes), render + read 200 ms
+      picture ct_25_porch_gate_tower_and_bridge.png (z3, clock 13 s) - drew 736,558 triangles in 271 renderers (430 submeshes), render + read 235 ms
+      picture ct_out_north_from_the_bridge_end.png (z1 z3, clock 3 s) - drew 529,951 triangles in 258 renderers (405 submeshes), render + read 141 ms
+      picture ct_out_far_south_east.png (z1 z2 z3, clock 3 s) - drew 463,016 triangles in 247 renderers (384 submeshes), render + read 91 ms
+16 pictures in Logs/RoyalClockTowerShots
+
+R1098 royal clock tower pictures in Play (2026-12-14 22:07), offline, nobody in it. Pick: z1
+dressing on: 648 grey pieces covered, 121 LOD groups, 51 cull groups - 8 pictures
+      picture ct_01_tower_from_the_south_east.png (z1 z3, clock 1 s) - drew 881,564 triangles in 276 renderers (446 submeshes), render + read 1490 ms
+      picture ct_02_tower_from_the_east.png (z1, clock 1.25 s) - drew 1,022,702 triangles in 278 renderers (449 submeshes), render + read 114 ms
+      picture ct_03_tower_from_the_west.png (z1, clock 3 s) - drew 994,432 triangles in 279 renderers (452 submeshes), render + read 414 ms
+      picture ct_04_clock_yard_to_the_door.png (z1, clock 1 s) - drew 1,194,636 triangles in 270 renderers (447 submeshes), render + read 1008 ms
+      picture ct_15_bell_frame_from_above.png (z1 z3, clock 5.6 s) - drew 1,323,705 triangles in 272 renderers (457 submeshes), render + read 698 ms
+      picture ct_20_top_from_above.png (z1 z3, clock 10 s) - drew 1,279,428 triangles in 256 renderers (434 submeshes), render + read 140 ms
+      picture ct_out_north_from_the_bridge_end.png (z1 z3, clock 3 s) - drew 1,008,627 triangles in 282 renderers (458 submeshes), render + read 101 ms
+      picture ct_out_far_south_east.png (z1 z2 z3, clock 3 s) - drew 873,410 triangles in 270 renderers (436 submeshes), render + read 149 ms
+8 pictures in Logs/RoyalClockTowerShots
+
+R1098 royal clock tower pictures in Play (2026-12-14 22:08), offline, nobody in it. Pick: z3
+dressing on: 658 grey pieces covered, 121 LOD groups, 61 cull groups - 16 pictures
+      picture ct_01_tower_from_the_south_east.png (z1 z3, clock 1 s) - drew 881,444 triangles in 266 renderers (436 submeshes), render + read 632 ms
+      picture ct_13_bell_frame_two_notches.png (z3, clock 3 s) - drew 1,118,569 triangles in 169 renderers (289 submeshes), render + read 167 ms
+      picture ct_14_bell_frame_ringing.png (z3, clock 5.6 s) - drew 778,631 triangles in 105 renderers (194 submeshes), render + read 150 ms
+      picture ct_15_bell_frame_from_above.png (z1 z3, clock 5.6 s) - drew 1,327,105 triangles in 272 renderers (457 submeshes), render + read 167 ms
+      picture ct_16_louvres_open.png (z3, clock 1 s) - drew 306,570 triangles in 31 renderers (54 submeshes), render + read 144 ms
+      picture ct_17_louvres_about_to_shut.png (z3, clock 4.5 s) - drew 308,502 triangles in 38 renderers (68 submeshes), render + read 136 ms
+      picture ct_18_louvres_shut.png (z3, clock 6 s) - drew 306,570 triangles in 31 renderers (54 submeshes), render + read 145 ms
+      picture ct_19_noon_chime_hammers.png (z3, clock 10 s) - drew 1,225,692 triangles in 199 renderers (337 submeshes), render + read 154 ms
+      picture ct_20_top_from_above.png (z1 z3, clock 10 s) - drew 1,282,828 triangles in 256 renderers (434 submeshes), render + read 129 ms
+      picture ct_21_sill_and_the_hop_onto_the_top.png (z3, clock 10 s) - drew 685,488 triangles in 91 renderers (158 submeshes), render + read 144 ms
+      picture ct_22_dial_from_the_bridge_hand_on_III.png (z3, clock 8 s) - drew 1,310,389 triangles in 270 renderers (451 submeshes), render + read 169 ms
+      picture ct_23_dial_hand_stepping_to_IV.png (z3, clock 10.15 s) - drew 1,367,777 triangles in 258 renderers (426 submeshes), render + read 149 ms
+      picture ct_24_down_the_dial_from_XII.png (z3, clock 3 s) - drew 1,418,526 triangles in 282 renderers (463 submeshes), render + read 169 ms
+      picture ct_25_porch_gate_tower_and_bridge.png (z3, clock 13 s) - drew 1,397,670 triangles in 291 renderers (479 submeshes), render + read 156 ms
+      picture ct_out_north_from_the_bridge_end.png (z1 z3, clock 3 s) - drew 1,008,507 triangles in 272 renderers (448 submeshes), render + read 103 ms
+      picture ct_out_far_south_east.png (z1 z2 z3, clock 3 s) - drew 873,290 triangles in 260 renderers (426 submeshes), render + read 63 ms
+16 pictures in Logs/RoyalClockTowerShots

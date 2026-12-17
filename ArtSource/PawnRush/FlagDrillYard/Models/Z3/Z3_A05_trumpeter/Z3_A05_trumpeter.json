@@ -1,0 +1,122 @@
+{
+ "made": "trellis",
+ "source": "3d_out/flagyard/Z3_A05_trumpeter/Z3_A05_trumpeter_trellis (12-12 11:59)",
+ "fit": "height",
+ "turn": 0,
+ "note": "front already at -Y; 3 pieces (joined on load); the trumpet reaches 1.07 m deep in front",
+ "rig": {
+  "clips": "trumpeter",
+  "joints": {
+   "pelvis": [
+    0,
+    0.09,
+    0.29
+   ],
+   "waist": [
+    0,
+    0.09,
+    0.4
+   ],
+   "chest": [
+    0,
+    0.085,
+    0.48
+   ],
+   "neck": [
+    0,
+    0.08,
+    0.565
+   ],
+   "head": [
+    0,
+    0.08,
+    0.585
+   ],
+   "head_top": [
+    0,
+    0.09,
+    1.0
+   ],
+   "root_tip": [
+    0,
+    0.19,
+    0
+   ],
+   "clavicle": [
+    0.04,
+    0.08,
+    0.6
+   ],
+   "shoulder": [
+    0.16,
+    0.08,
+    0.61
+   ],
+   "elbow": [
+    0.19,
+    0.02,
+    0.52
+   ],
+   "wrist": [
+    0.1,
+    -0.1,
+    0.565
+   ],
+   "hand_tip": [
+    0.07,
+    -0.15,
+    0.585
+   ],
+   "elbow.R": [
+    -0.2,
+    0.02,
+    0.52
+   ],
+   "wrist.R": [
+    -0.06,
+    -0.1,
+    0.58
+   ],
+   "hand_tip.R": [
+    -0.01,
+    -0.15,
+    0.6
+   ],
+   "hip": [
+    0.065,
+    0.09,
+    0.27
+   ],
+   "knee": [
+    0.065,
+    0.095,
+    0.14
+   ],
+   "ankle": [
+    0.065,
+    0.1,
+    0.045
+   ],
+   "toe": [
+    0.065,
+    -0.03,
+    0.02
+   ]
+  },
+  "regions": [
+   {
+    "box": [
+     -0.14,
+     0.26,
+     -0.4,
+     -0.15,
+     0.53,
+     0.8
+    ],
+    "bone": "head",
+    "rigid": true
+   }
+  ],
+  "note_r1080_1213": "the body stands 0.09 H behind the bbox middle (the trumpet is in front): joints moved back; trumpet on the head, hands and arms ride the chest with it"
+ }
+}

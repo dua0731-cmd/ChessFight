@@ -152,6 +152,8 @@ namespace ChessFight.PawnRush
             var moatWater = b.Box("Water", V(-9.8f, -.95f, Moat0), V(9.8f, -.9f, Moat1), k.glass, false, false);
             if (MapLook.Water != null) moatWater.GetComponent<Renderer>().sharedMaterial = MapLook.Water; // real water (10-22)
             b.Trigger<KillVolume>("Moat (fall)", V(-10f, -1.6f, Moat0), V(10f, -.7f, Moat1));
+            // R1072 12-17 ("모든 맵에서 물에 떨어 졌을 때 물이 튀기는 ... 입자로"): a fall splashes (GardenSplashFx's particles)
+            b.Trigger<GardenSplashPool>("Moat splash", V(-9.8f, -1.5f, Moat0), V(9.8f, -.85f, Moat1)).Configure((.6f - .05f) * .5f);
 
             // The bridge: 4 x 4.1 m of walnut with planks across, hinged at u 15.95, standing up until lowered.
             var hingeGo = new GameObject("Drawbridge hinge");

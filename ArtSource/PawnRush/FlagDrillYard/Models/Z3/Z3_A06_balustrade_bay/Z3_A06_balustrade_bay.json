@@ -1,0 +1,6 @@
+{
+ "made": "blender",
+ "script": "Z3_A06_balustrade_bay_make.py",
+ "fit": "axes",
+ "note": "built 2.0 x 0.32 x 1.2 after the picture; R03 (z3_rules.py) fits each bay to its run per axis: length run/n - 0.41, height 1.2 (Parapet), depth 0.24 (the 0.2 rail + 2 cm a side). Shared standard for zones 1-3 (DECISIONS.md)."
+}

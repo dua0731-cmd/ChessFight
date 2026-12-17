@@ -1,0 +1,8 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A03_timber_rail.py",
+ "source": "Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z2_tower_gallery_bridge/Z2_A03_timber_rail.png",
+ "fit": "run",
+ "turn": 0.0,
+ "note": "one 2.0 x 1.2 x 0.2 bay; stretched along its run to the run's even split (1.0 .. 2.5 m bays)"
+}

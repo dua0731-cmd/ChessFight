@@ -1,0 +1,6 @@
+{
+ "made": "blender",
+ "script": "Z3_R08_kings_pole_shaft_make.py",
+ "fit": "none",
+ "note": "R08 shaft on the C# judgment: 1.2 across like the collider, foot at 2.75 m above the stand floor (5 cm inside A09 stub), top at 24 m where A10 sits; three iron bands at 8 / 14 / 20 m and an iron cap. Placed by FlagDrillYardDressing.Z3.cs at (KingsPole, StandY + 2.75), covering the C# cylinder."
+}

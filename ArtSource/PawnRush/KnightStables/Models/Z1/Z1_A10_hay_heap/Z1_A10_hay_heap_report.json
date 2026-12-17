@@ -1,0 +1,20 @@
+{
+  "asset": "Z1_A10_hay_heap",
+  "made_by": "Rules/Z1/simple/build_simple.py (hand-built, no AI 3D)",
+  "triangles": 2286,
+  "size_xyz_m": [
+    6.0,
+    3.2,
+    2.4
+  ],
+  "target_size_m": [
+    6.0,
+    3.2,
+    2.4
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/z1_simple_hay.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

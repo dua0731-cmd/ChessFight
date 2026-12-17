@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- R1072 12-17: measures WaterSplashModel (the game's own file) outside Unity and searches its numbers.
+       Run: dotnet run -c Release --project Tools/WaterSplash/SplashCalibrate.csproj (README). Builds into Temp/WaterSplash (not committed). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <BaseOutputPath>..\..\Temp\WaterSplash\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>..\..\Temp\WaterSplash\obj\</BaseIntermediateOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UnityEditor Condition="'$(UnityEditor)' == ''">C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor</UnityEditor>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="SplashCalibrate.cs" />
+    <Compile Include="..\..\Assets\Scripts\PawnRush\WaterSplashModel.cs" Link="WaterSplashModel.cs" />
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(UnityEditor)\Data\Managed\UnityEngine\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

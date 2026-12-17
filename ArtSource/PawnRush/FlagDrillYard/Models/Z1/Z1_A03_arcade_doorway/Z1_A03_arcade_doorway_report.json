@@ -1,0 +1,24 @@
+{
+  "asset": "Z1_A03_arcade_doorway",
+  "made_by": "Models/Z1/_build/build_z1.py (Blender, no AI 3D; user 12-12)",
+  "triangles": 2500,
+  "size_xyz_m": [
+    6.0,
+    0.68,
+    4.0
+  ],
+  "target_size_m": [
+    6.0,
+    0.6,
+    4.0
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/fdy_z1_wall.png",
+    "textures/fdy_z1_wallbase.png",
+    "textures/fdy_z1_shadow.png",
+    "textures/fdy_z1_wall_n.png",
+    "textures/fdy_z1_wallbase_n.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

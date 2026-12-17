@@ -122,3 +122,96 @@ __pycache__/
 /Assets/_Recovery.meta
 /Assets/_PiecePreview/
 /Assets/_PiecePreview.meta
+
+# Local 3D kit raw output (60-90 MB a model); copy only finished FBX and textures into the project (R1072 kit)
+3d_out/
+
+# R1088 (12-12): flag drill yard art source - only what the game needs and what rebuilds it is in git (user: "LFS 파일 실제
+# 게임에서 안쓰는 건 정리 ... 최대한 gb를 안쓰게"). The game's copies are Assets/Resources/FlagDrillYard/Models; these stay
+# on the PC that made them: local 3D kit output (glb, trellis fbx and 2048 textures), Blender exports (the make_*.py
+# scripts rebuild them), rejected 3D candidates, rendered previews and the concept art PNGs (their JPG sheets and notes stay).
+ArtSource/PawnRush/FlagDrillYard/Models/**/*.glb
+ArtSource/PawnRush/FlagDrillYard/Models/**/*.fbx
+ArtSource/PawnRush/FlagDrillYard/Models/**/*.png
+ArtSource/PawnRush/FlagDrillYard/Models/*/_candidates/
+ArtSource/PawnRush/FlagDrillYard/Models/**/raw/
+ArtSource/PawnRush/FlagDrillYard/Rules/**/*.png
+ArtSource/PawnRush/FlagDrillYard/**/__pycache__/
+Docs/PawnRush/ConceptArt/FlagDrillYardExact/**/*.png
+Docs/PawnRush/ConceptArt/FlagDrillYardAssets/**/*.png
+# R1080 (12-13): every flag drill yard file the build does not read stays out of LFS (user: "빌드에 필요 없는 LFS는
+# 지워주고"): the two texture exceptions above are gone, and the art source / concept / check pictures (jpg, png, webp,
+# blend) stay on the PC that made them. Scripts, json and notes stay in git. Game files: Assets/Resources/FlagDrillYard.
+ArtSource/PawnRush/FlagDrillYard/**/*.jpg
+ArtSource/PawnRush/FlagDrillYard/**/*.jpeg
+ArtSource/PawnRush/FlagDrillYard/**/*.png
+ArtSource/PawnRush/FlagDrillYard/**/*.webp
+ArtSource/PawnRush/FlagDrillYard/**/*.blend
+ArtSource/PawnRush/FlagDrillYard/**/*.blend1
+ArtSource/PawnRush/FlagDrillYard/**/*.glb
+ArtSource/PawnRush/FlagDrillYard/**/*.fbx
+Docs/PawnRush/ConceptArt/FlagDrillYard*/**/*.jpg
+Docs/PawnRush/ConceptArt/FlagDrillYard*/**/*.jpeg
+Docs/PawnRush/ConceptArt/FlagDrillYard*/**/*.png
+Docs/PawnRush/ConceptArt/FlagDrillYard*/**/*.webp
+Docs/PawnRush/Checks/FDY_*/
+
+# R1090 (12-12): knight stables art source - the same rule as the flag yard above (user: "인게임에 필요한 LFS 아트 소스만
+# 남기고 정리"). The game's copies are Assets/Resources/KnightStables; these stay on the PC that made them: local 3D kit
+# output (glb, fbx, textures), the hand-built models' textures (Rules/Z1/simple/make_textures.py rebuilds them), rule
+# previews and .blend scenes, the wall test renders and the concept / Codex PNGs (their JPG sheets and notes stay).
+ArtSource/PawnRush/KnightStables/Models/**/*.glb
+ArtSource/PawnRush/KnightStables/Models/**/*.fbx
+ArtSource/PawnRush/KnightStables/Models/**/*.png
+ArtSource/PawnRush/KnightStables/Rules/**/*.png
+ArtSource/PawnRush/KnightStables/Rules/**/*.blend
+ArtSource/PawnRush/KnightStables/**/__pycache__/
+Docs/PawnRush/ConceptArt/KnightStablesAssets/**/*.png
+
+# Royal portrait gallery (R1094): the per-version renders and compare pictures stay local (the part scripts redraw them
+# with "-- stills"); the sheet cells they compare with (stills/*/ref/) are kept.
+ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
+!ArtSource/PawnRush/PortraitGalleryModels/stills/**/ref/*.png
+
+# R1098 (12-14): on seoungtest nothing outside Assets/ that the game does not read stays in LFS (user: "승테스트에 게임에
+# 필요 없는 LFS 파일은 지워줘서 용량 확보", the whole branch, the sword skins folder kept as it is). Art sources, concept
+# and check pictures, Blender files, sound takes, rig work and the trailer stay on the PC that made them; scripts, json,
+# notes and SVG mockups stay in git. Game files live under Assets/. The local 3D kit zip under Tools/ is kept.
+/ArtSource/**/*.blend
+/ArtSource/**/*.blend1
+/ArtSource/**/*.png
+/ArtSource/**/*.jpg
+/ArtSource/**/*.jpeg
+/ArtSource/**/*.webp
+/ArtSource/**/*.fbx
+/ArtSource/**/*.glb
+/ArtSource/**/*.obj
+/ArtSource/**/*.mp3
+/ArtSource/**/*.wav
+/ArtSource/**/*.mp4
+/ArtSource/**/*.npy
+/ArtSource/**/*.zip
+!/ArtSource/SwordFight/Skins/**
+/ArtSource/SwordFight/Skins/**/*.blend1
+/Docs/**/*.png
+/Docs/**/*.jpg
+/Docs/**/*.jpeg
+/Docs/**/*.webp
+/Docs/**/*.mp3
+/Docs/**/*.wav
+/Docs/**/*.mp4
+/Docs/**/*.blend
+/Docs/**/*.fbx
+/Docs/**/*.glb
+/RigWork/**/*.blend
+/RigWork/**/*.blend1
+/RigWork/**/*.fbx
+/RigWork/**/*.glb
+/RigWork/**/*.png
+/RigWork/**/*.jpg
+/RigWork/**/*.npy
+
+# R1072 (12-17): the water splash calibration tool - its project file is the tool (the *.csproj rule above is for
+# Unity's generated ones); restore output from before it built into Temp/ stays out.
+!/Tools/WaterSplash/SplashCalibrate.csproj
+/Tools/WaterSplash/obj/

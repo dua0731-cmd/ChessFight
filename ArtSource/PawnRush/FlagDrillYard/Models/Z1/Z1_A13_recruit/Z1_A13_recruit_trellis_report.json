@@ -1,0 +1,168 @@
+{
+ "label": "Z1_A13_recruit_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A13_recruit\\raw\\Z1_A13_recruit_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A13_recruit\\raw\\Z1_A13_recruit_cutout.png",
+ "seconds": 69,
+ "options": {
+  "height": 1.7,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 8000,
+  "size": [
+   0.703,
+   0.987,
+   1.701
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.33,
+   "p95_mm": 0.92,
+   "max_mm": 3.3
+  },
+  "pieces": 1,
+  "base_cut": 0.0,
+  "metal_share": 0.002
+ },
+ "analysis": {
+  "triangles": 1399708,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.67,
+   "sharpness": 0.0052,
+   "lean_deg": 4.5
+  },
+  "side": {
+   "share": 0.059,
+   "lean_deg": 35.4
+  },
+  "gap_deg": 39.7,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.1,
+   "mirror": 0.41,
+   "mirror_usual": 0.25,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.047,
+  "stands": false,
+  "size": [
+   0.413,
+   0.5796,
+   0.9998
+  ],
+  "view": [
+   -37,
+   15
+  ],
+  "fit": {
+   "outline": 0.85,
+   "colour": 0.626
+  },
+  "colours": [
+   [
+    0.605,
+    [
+     52.2,
+     12.5,
+     31.1
+    ],
+    [
+     68.6,
+     12.1,
+     35.6
+    ]
+   ],
+   [
+    0.158,
+    [
+     18.3,
+     15.8,
+     16.5
+    ],
+    [
+     31.3,
+     10.2,
+     12.5
+    ]
+   ],
+   [
+    0.132,
+    [
+     65.7,
+     36.6,
+     40.4
+    ],
+    [
+     74.8,
+     18.6,
+     35.4
+    ]
+   ],
+   [
+    0.061,
+    [
+     27.3,
+     21.4,
+     26.5
+    ],
+    [
+     37.7,
+     18.6,
+     25.8
+    ]
+   ],
+   [
+    0.044,
+    [
+     68.6,
+     12.2,
+     42.3
+    ],
+    [
+     67.4,
+     14.1,
+     40.4
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A13_recruit\\Z1_A13_recruit_trellis\\Z1_A13_recruit_trellis_preview.jpg",
+  "textures/Z1_A13_recruit_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A13_recruit\\Z1_A13_recruit_trellis\\textures/Z1_A13_recruit_trellis_BaseColor.png",
+  "textures/Z1_A13_recruit_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A13_recruit\\Z1_A13_recruit_trellis\\textures/Z1_A13_recruit_trellis_Normal.png",
+  "textures/Z1_A13_recruit_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A13_recruit\\Z1_A13_recruit_trellis\\textures/Z1_A13_recruit_trellis_MetallicSmoothness.png",
+  "Z1_A13_recruit_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A13_recruit\\Z1_A13_recruit_trellis\\Z1_A13_recruit_trellis.fbx",
+  "Z1_A13_recruit_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z1_A13_recruit\\Z1_A13_recruit_trellis\\Z1_A13_recruit_trellis.glb"
+ }
+}

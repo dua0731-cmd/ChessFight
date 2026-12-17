@@ -1,0 +1,495 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 895 1547" width="895" height="1547" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+<rect width="895" height="1547" fill="#fbf6ea"/>
+<text x="40.0" y="38.0" font-size="21" text-anchor="start" font-weight="bold" fill="#2b2622">3-3 국왕 집무실 — 구조 두 안 (스케치): 청원서는 어떻게 국왕에게 닿는가</text>
+<text x="40.0" y="60.0" font-size="12" text-anchor="start" font-weight="normal" fill="#2b2622">장애물은 아직 없다 — 집무 구역의 배치와 그 안을 지나는 한 줄 길만. 오늘은 '청원의 날'. 수치는 손으로 잡은 대강이고 아무도 달려 보지 않았다. 두 안</text>
+<text x="40.0" y="77.0" font-size="12" text-anchor="start" font-weight="normal" fill="#2b2622">모두 같은 축척, 북쪽이 위.</text>
+<line x1="40.0" y1="100.0" x2="74.0" y2="100.0" stroke="#9c1f17" stroke-width="4.2" />
+<text x="80.0" y="104.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">본 코스 · 땅 · 1층 다락(0 ~ 4.4 m)</text>
+<line x1="266.6" y1="100.0" x2="300.6" y2="100.0" stroke="#e0701a" stroke-width="4.2" />
+<text x="306.6" y="104.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">본 코스 · 가운데 층(4.4 ~ 13.2 m)</text>
+<line x1="492.9" y1="100.0" x2="526.9" y2="100.0" stroke="#1f5a96" stroke-width="4.2" />
+<text x="532.9" y="104.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">본 코스 · 국왕의 층(13.2 m ~)</text>
+<circle cx="704.8" cy="100.0" r="8.0" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="704.8" y="104.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<text x="718.8" y="104.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">비트가 벌어질 자리</text>
+<line x1="40.0" y1="126.0" x2="86.0" y2="126.0" stroke="#2b2622" stroke-width="2.0" />
+<line x1="40.0" y1="122.0" x2="40.0" y2="130.0" stroke="#2b2622" stroke-width="1.5" />
+<line x1="86.0" y1="122.0" x2="86.0" y2="130.0" stroke="#2b2622" stroke-width="1.5" />
+<text x="92.0" y="130.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">10 m</text>
+<text x="40.0" y="158.0" font-size="16" text-anchor="start" font-weight="bold" fill="#c8472f">안 A — 문서 우물 (청원서를 따라 관청을 오른다) (권장)</text>
+<text x="40.0" y="176.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">청원인 줄이 찬 마당에서 창구 창살을 지나, 청원서가 결재를 받으러 올라가는</text>
+<text x="40.0" y="191.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">차례대로(분류청 → 필경청 → 어전 회의실 위 회랑) 관청을 오르고, 서류</text>
+<text x="40.0" y="206.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">바구니가 오르내리는 문서 우물을 올라 그 꼭대기에 걸린 국왕의 방 바닥</text>
+<text x="40.0" y="221.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">뚜껑으로 들어간다</text>
+<rect x="40.0" y="258.0" width="368.0" height="515.2" fill="#ece5d6" stroke="#8a5a36" stroke-width="3.0" />
+<rect x="40.0" y="653.6" width="368.0" height="119.6" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<text x="334.4" y="764.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">청원 마당 (0 m · 하늘이 열림)</text>
+<rect x="67.6" y="672.0" width="294.4" height="73.6" fill="#d8c39a" stroke="#3a3531" stroke-width="1.0" />
+<text x="260.8" y="707.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">청원인 줄 — 밧줄 기둥 사이 사람들</text>
+<rect x="40.0" y="626.0" width="368.0" height="27.6" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<text x="288.4" y="646.5" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">접수 창구 — 창살 창 열두 칸</text>
+<rect x="40.0" y="497.2" width="294.4" height="128.8" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<text x="178.0" y="574.3" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">분류대 줄 — 벽까지 꽉 찬 서류 · 바구니</text>
+<rect x="334.4" y="497.2" width="73.6" height="128.8" fill="#d8c39a" stroke="#3a3531" stroke-width="1.0" />
+<text x="375.8" y="583.5" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">등록 다락</text>
+<rect x="40.0" y="258.0" width="55.2" height="239.2" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<text x="67.6" y="381.1" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">대신 방</text>
+<rect x="95.2" y="258.0" width="128.8" height="239.2" fill="#4a3327" stroke="#3a3531" stroke-width="1.0" />
+<rect x="122.8" y="331.6" width="64.4" height="119.6" fill="#d6e8d4" stroke="#3a3531" stroke-width="1.0" />
+<text x="155.0" y="394.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">회의 탁자</text>
+<rect x="224.0" y="304.0" width="18.4" height="193.2" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<rect x="242.4" y="368.4" width="165.6" height="128.8" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<text x="352.8" y="388.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">필경청 4.4</text>
+<rect x="279.2" y="423.6" width="110.4" height="55.2" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<text x="334.4" y="470.8" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">베껴 쓰는 책상 줄</text>
+<rect x="242.4" y="368.4" width="55.2" height="27.6" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<text x="270.0" y="385.7" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">다락 8.8</text>
+<rect x="205.6" y="313.2" width="18.4" height="73.6" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<rect x="168.8" y="276.4" width="69.0" height="46.0" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<rect x="242.4" y="294.8" width="119.6" height="73.6" fill="#9fb0bd" stroke="#3a3531" stroke-width="1.0" opacity="0.55"/>
+<rect x="362.0" y="258.0" width="46.0" height="110.4" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<text x="385.0" y="335.1" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">비서실</text>
+<rect x="237.8" y="304.0" width="32.2" height="46.0" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<rect x="279.2" y="313.2" width="27.6" height="32.2" fill="#c9772e" stroke="#3a3531" stroke-width="1.0" />
+<rect x="316.0" y="304.0" width="36.8" height="32.2" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<rect x="237.8" y="258.0" width="13.8" height="46.0" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<rect x="251.6" y="258.0" width="119.6" height="46.0" fill="#d9b24a" stroke="#3a3531" stroke-width="1.0" />
+<text x="279.2" y="273.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#3a3531">국왕의 방 22</text>
+<rect x="95.2" y="451.2" width="128.8" height="46.0" fill="none" stroke="#3a3531" stroke-width="1.0" />
+<text x="159.6" y="482.3" font-size="9" text-anchor="middle" font-weight="normal" fill="#ffffff">어전 회의실 (바닥 0 m)</text>
+<rect x="95.2" y="258.0" width="128.8" height="55.2" fill="none" stroke="#3a3531" stroke-width="1.0" />
+<text x="159.6" y="270.7" font-size="8" text-anchor="middle" font-weight="normal" fill="#ffffff">회랑 8.8 → 대신석 13.2</text>
+<rect x="242.4" y="350.0" width="119.6" height="18.4" fill="none" stroke="#3a3531" stroke-width="1.0" />
+<text x="302.2" y="362.7" font-size="8" text-anchor="middle" font-weight="bold" fill="#2f4655">문서 우물 (빈 속 0 → 26 m)</text>
+<polyline points="224.0,773.2 224.0,754.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="224.0,754.8 178.0,727.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="178.0,727.2 141.2,690.4" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="141.2,690.4 122.8,658.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="122.8,658.2 122.8,621.4" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="122.8,621.4 178.0,589.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="178.0,589.2 270.0,547.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="270.0,547.8 325.2,529.4" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="325.2,529.4 348.2,520.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="348.2,520.2 375.8,488.0" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="375.8,488.0 362.0,442.0" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="362.0,442.0 316.0,409.8" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="316.0,409.8 279.2,391.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="279.2,391.4 270.0,379.9" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="270.0,379.9 214.8,368.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="214.8,368.4 214.8,322.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="214.8,322.4 214.8,308.6" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="214.8,308.6 256.2,322.4" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="256.2,322.4 293.0,327.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="293.0,327.0 329.8,317.8" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="329.8,317.8 329.8,290.2" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="329.8,290.2 302.2,276.4" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="302.2,276.4 302.2,258.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="198.4,739.5 210.0,741.4 205.6,748.8" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="157.5,706.7 168.2,711.3 162.1,717.4" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="153.0,603.8 145.8,613.0 141.4,605.6" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="226.7,567.3 218.6,575.7 215.0,567.8" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="300.4,537.7 291.5,545.2 288.7,537.0" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="364.0,501.8 360.1,512.9 353.6,507.3" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="368.0,462.1 375.3,471.3 367.0,473.8" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="336.5,424.2 347.9,426.9 343.0,434.0" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="294.9,399.3 306.6,400.3 302.7,408.0" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="239.5,373.5 251.0,371.5 249.3,380.0" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="214.8,342.4 219.1,353.3 210.5,353.3" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="238.3,316.4 226.6,317.1 229.4,308.9" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="302.2,255.0 307.5,267.7 296.9,267.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<circle cx="141.2" cy="690.4" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="141.2" y="694.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="122.8" cy="621.4" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="122.8" y="625.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="270.0" cy="547.8" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="270.0" y="551.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="362.0" cy="442.0" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="362.0" y="446.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="214.8" cy="322.4" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="214.8" y="326.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="293.0" cy="327.0" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="293.0" y="331.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<circle cx="302.2" cy="276.4" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="302.2" y="280.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">7</text>
+<polygon points="224.0,778.2 217.0,790.2 231.0,790.2" fill="#3a3531" stroke="#3a3531" stroke-width="0.5" />
+<text x="236.0" y="790.2" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">입구</text>
+<text x="314.2" y="251.0" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">출구 → 엔딩</text>
+<text x="40.0" y="821.2" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">남북으로 자른 모습 (서쪽을 보고) — 마당에서 우물 꼭대기의 국왕의 방까지</text>
+<rect x="40.0" y="955.4" width="380.0" height="3.7" fill="#cfc6b3" stroke="none" stroke-width="0.0" />
+<line x1="40.0" y1="955.4" x2="40.0" y2="835.8" stroke="#8a5a36" stroke-width="2.5" />
+<line x1="420.0" y1="955.4" x2="420.0" y2="835.8" stroke="#8a5a36" stroke-width="2.5" />
+<line x1="40.0" y1="835.8" x2="420.0" y2="835.8" stroke="#8a5a36" stroke-width="2.5" />
+<rect x="128.2" y="914.0" width="20.4" height="41.4" fill="#b9a48c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="148.6" y="950.3" width="95.0" height="5.1" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="60.4" y="949.9" width="54.3" height="5.5" fill="#d8c39a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="277.5" y="950.8" width="88.2" height="4.6" fill="#d6e8d4" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="372.5" y="894.7" width="33.9" height="20.2" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="325.0" y="914.9" width="54.3" height="1.8" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="352.1" y="894.7" width="33.9" height="1.8" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="243.6" y="935.2" width="95.0" height="20.2" fill="#d9d2c2" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="318.2" y="914.9" width="20.4" height="20.2" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="386.1" y="854.2" width="33.9" height="1.8" fill="#d9b24a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="355.5" y="874.4" width="23.8" height="1.8" fill="#c9772e" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="362.3" y="874.4" width="23.8" height="1.8" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="148.6" y="935.2" width="95.0" height="20.2" fill="#d8c39a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<text x="138.4" y="910.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">창구</text>
+<text x="328.4" y="910.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">다락 8.8</text>
+<text x="291.1" y="931.2" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">필경청</text>
+<text x="196.1" y="931.2" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">등록 다락 4.4</text>
+<text x="389.5" y="890.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">대신석 13.2</text>
+<text x="87.5" y="945.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">줄</text>
+<text x="196.1" y="946.3" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">분류대</text>
+<text x="321.6" y="946.8" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">회의 탁자</text>
+<text x="367.4" y="870.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">바구니 17.6</text>
+<text x="403.0" y="850.2" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">국왕의 방 22</text>
+<polyline points="40.0,955.4 53.6,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="53.6,955.4 73.9,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="73.9,955.4 101.1,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="101.1,955.4 124.8,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="124.8,955.4 152.0,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="152.0,955.4 175.7,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="175.7,955.4 206.2,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="206.2,955.4 219.8,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="219.8,955.4 226.6,935.2" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="226.6,935.2 250.4,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="250.4,935.2 284.3,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="284.3,935.2 308.0,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="308.0,935.2 321.6,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="321.6,935.2 330.1,914.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="330.1,914.9 338.6,914.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="338.6,914.9 372.5,914.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="372.5,914.9 382.7,894.7" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="382.7,894.7 372.5,894.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="372.5,894.7 369.1,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="369.1,874.4 375.9,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="375.9,874.4 396.2,854.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="396.2,854.2 406.4,854.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="406.4,854.2 420.0,854.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="101.1" cy="955.4" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="101.1" y="958.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="152.0" cy="955.4" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="152.0" y="958.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="206.2" cy="955.4" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="206.2" y="958.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="284.3" cy="935.2" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="284.3" y="938.2" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="372.5" cy="914.9" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="372.5" y="917.9" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="369.1" cy="874.4" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="369.1" y="877.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<circle cx="406.4" cy="854.2" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="406.4" y="857.2" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">7</text>
+<polygon points="50.0,949.6 47.6,955.4 52.4,955.4" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<circle cx="50.0" cy="949.0" r="1.8" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<line x1="36.0" y1="955.4" x2="40.0" y2="955.4" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="958.9" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">0</text>
+<line x1="36.0" y1="935.2" x2="40.0" y2="935.2" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="938.7" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">4.4</text>
+<line x1="36.0" y1="914.9" x2="40.0" y2="914.9" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="918.4" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">8.8</text>
+<line x1="36.0" y1="894.7" x2="40.0" y2="894.7" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="898.2" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">13.2</text>
+<line x1="36.0" y1="874.4" x2="40.0" y2="874.4" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="877.9" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">17.6</text>
+<line x1="36.0" y1="854.2" x2="40.0" y2="854.2" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="857.7" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">22</text>
+<line x1="36.0" y1="835.8" x2="40.0" y2="835.8" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="839.3" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">26</text>
+<rect x="40.0" y="1017.4" width="370.0" height="86.0" fill="#f4eedf" stroke="#6b6258" stroke-width="0.8" />
+<line x1="40.0" y1="1087.8" x2="410.0" y2="1087.8" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="40.0" y1="1072.2" x2="410.0" y2="1072.2" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="40.0" y1="1056.6" x2="410.0" y2="1056.6" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="40.0" y1="1041.0" x2="410.0" y2="1041.0" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="40.0" y1="1025.4" x2="410.0" y2="1025.4" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="40.0" y="1114.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">0 m</text>
+<text x="188.0" y="1114.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">100 m</text>
+<text x="336.0" y="1114.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">200 m</text>
+<polyline points="40.0,1103.4 45.9,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="45.9,1103.4 63.2,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="63.2,1103.4 79.9,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="79.9,1103.4 91.9,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="91.9,1103.4 103.7,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="103.7,1103.4 124.3,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="124.3,1103.4 156.7,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="156.7,1103.4 175.4,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="175.4,1103.4 185.7,1087.8" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="185.7,1087.8 199.4,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="199.4,1087.8 214.8,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="214.8,1087.8 232.9,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="232.9,1087.8 246.1,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="246.1,1087.8 254.2,1072.2" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="254.2,1072.2 272.3,1072.2" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="272.3,1072.2 287.1,1072.2" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="287.1,1072.2 295.0,1056.6" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="295.0,1056.6 309.0,1056.6" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="309.0,1056.6 322.6,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="322.6,1041.0 334.8,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="334.8,1041.0 345.9,1025.4" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="345.9,1025.4 355.8,1025.4" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="355.8,1025.4 361.7,1025.4" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="79.9" cy="1103.4" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="79.9" y="1106.9" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="103.7" cy="1103.4" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="103.7" y="1106.9" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="156.7" cy="1103.4" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="156.7" y="1106.9" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="214.8" cy="1087.8" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="214.8" y="1091.3" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="287.1" cy="1072.2" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="287.1" y="1075.7" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="322.6" cy="1041.0" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="322.6" y="1044.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<circle cx="355.8" cy="1025.4" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="355.8" y="1028.9" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">7</text>
+<text x="40.0" y="1011.4" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">길을 따라 본 높이 — 본 코스 약 215 m</text>
+<text x="40.0" y="1147.4" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">뼈대</text>
+<text x="102.0" y="1147.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">마당(0 m) → 창구 창살 → 분류청 → 등록 다락(4.4 m) →</text>
+<text x="102.0" y="1163.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">필경청 → 필경청 다락(8.8 m) → 어전 회의실 위 대신 회랑 →</text>
+<text x="102.0" y="1179.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">대신석(13.2 m) → 문서 우물(17.6 · 22 m) → 국왕의 방의</text>
+<text x="102.0" y="1195.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">바닥 뚜껑. 길의 차례가 곧 결재 라인이다.</text>
+<text x="40.0" y="1213.4" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">비트</text>
+<text x="102.0" y="1213.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">①청원인 줄 ②창구 ③분류청 ④필경청 ⑤대신 회랑 ⑥문서 우물</text>
+<text x="102.0" y="1229.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">⑦국왕의 방</text>
+<text x="40.0" y="1247.4" font-size="11" text-anchor="start" font-weight="bold" fill="#2f8a4e">좋은 점</text>
+<text x="102.0" y="1247.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">올라갈수록 방이 좁아지고 조용해진다(마당의 인파 → 서기 →</text>
+<text x="102.0" y="1263.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">필경사 → 대신 → 국왕). 필경청 다락에서 우물 속을 올려다보면</text>
+<text x="102.0" y="1279.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">꼭대기의 국왕의 방이 보이고, 대신 회랑에서 회의 중인 어전</text>
+<text x="102.0" y="1295.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">회의실이 8.8 m 아래로 내려다보인다. 창구 창살 · 좁은 회랑 ·</text>
+<text x="102.0" y="1311.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">우물의 바구니가 저절로 뭉칠 자리가 된다.</text>
+<text x="40.0" y="1329.4" font-size="11" text-anchor="start" font-weight="bold" fill="#c8472f">걸리는 점</text>
+<text x="102.0" y="1329.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">방 여섯을 차례로 지나므로, '이어붙인 느낌'이 나지 않게 방끼리</text>
+<text x="102.0" y="1345.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">서로 보여야 한다(안쪽 창 · 난간 · 우물). 우물을 오르는 비트가</text>
+<text x="102.0" y="1361.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">시계탑의 '탑 속 오르기'와 닮아 보일 수 있다 — 층 없이</text>
+<text x="102.0" y="1377.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">바구니와 창턱만으로 오르게 장치 단계에서 가른다. 회의실</text>
+<text x="102.0" y="1393.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">바닥(28 × 52 m)은 길이 쓰지 않고 8.8 m 위에서 내려다보기만</text>
+<text x="102.0" y="1409.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">한다.</text>
+<text x="475.0" y="158.0" font-size="16" text-anchor="start" font-weight="bold" fill="#2b2622">안 B — 국왕의 창 (줄을 앞질러 바깥벽으로)</text>
+<text x="475.0" y="176.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">줄이 일곱 겹으로 감긴 알현 마당을 줄 위로 앞질러 대서인 천막 지붕을 건너고,</text>
+<text x="475.0" y="191.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">대신동 바깥벽의 발코니와 깃대를 타고 올라 처마 길로 국왕이 청원을 받는</text>
+<text x="475.0" y="206.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">발코니에 닿아, 그 창으로 국왕의 방에 들어간다</text>
+<rect x="475.0" y="258.0" width="368.0" height="515.2" fill="#ece5d6" stroke="#8a5a36" stroke-width="3.0" />
+<rect x="475.0" y="405.2" width="312.8" height="368.0" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<text x="585.4" y="766.6" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">알현 마당 (0 m · 하늘이 열림)</text>
+<rect x="475.0" y="405.2" width="36.8" height="368.0" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<text x="493.4" y="592.7" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">청원 창구</text>
+<rect x="511.8" y="626.0" width="211.6" height="128.8" fill="#d8c39a" stroke="#3a3531" stroke-width="1.0" />
+<text x="548.6" y="703.1" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">청원인 줄 — 일곱 겹</text>
+<rect x="511.8" y="405.2" width="119.6" height="202.4" fill="#d9c7b0" stroke="#3a3531" stroke-width="1.0" />
+<text x="571.6" y="546.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">구경하는 인파</text>
+<rect x="631.4" y="419.0" width="128.8" height="87.4" fill="#d9c7b0" stroke="#3a3531" stroke-width="1.0" />
+<text x="686.6" y="486.9" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">발코니 밑 인파 (길 아님)</text>
+<rect x="640.6" y="515.6" width="119.6" height="101.2" fill="#f3e6c8" stroke="#3a3531" stroke-width="1.0" />
+<text x="700.4" y="608.8" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">대서인 천막 지붕</text>
+<rect x="787.8" y="405.2" width="55.2" height="368.0" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<text x="815.4" y="684.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">대신동</text>
+<rect x="769.4" y="405.2" width="18.4" height="239.2" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<rect x="769.4" y="478.8" width="18.4" height="36.8" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<rect x="769.4" y="432.8" width="18.4" height="36.8" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<rect x="475.0" y="258.0" width="368.0" height="147.2" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<text x="539.4" y="335.1" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">국왕동</text>
+<rect x="622.2" y="400.6" width="220.8" height="18.4" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<rect x="622.2" y="400.6" width="73.6" height="27.6" fill="#d9b24a" stroke="#3a3531" stroke-width="1.0" />
+<rect x="603.8" y="313.2" width="110.4" height="82.8" fill="#d9b24a" stroke="#3a3531" stroke-width="1.0" />
+<text x="629.1" y="339.7" font-size="9" text-anchor="middle" font-weight="bold" fill="#3a3531">국왕의 방</text>
+<rect x="659.0" y="313.2" width="55.2" height="82.8" fill="none" stroke="#3a3531" stroke-width="1.0" />
+<text x="688.9" y="339.7" font-size="9" text-anchor="middle" font-weight="bold" fill="#3a3531">17.6 m</text>
+<rect x="636.0" y="258.0" width="46.0" height="55.2" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<rect x="695.8" y="419.0" width="73.6" height="18.4" fill="none" stroke="#3a3531" stroke-width="1.0" />
+<text x="723.4" y="434.0" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">처마 길 17.6</text>
+<rect x="622.2" y="428.2" width="73.6" height="23.0" fill="none" stroke="#3a3531" stroke-width="1.0" />
+<text x="590.0" y="417.9" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">알현 발코니</text>
+<polyline points="659.0,773.2 659.0,754.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="659.0,754.8 594.6,731.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="594.6,731.8 631.4,704.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="631.4,704.2 567.0,676.6" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="567.0,676.6 613.0,644.4" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="613.0,644.4 649.8,621.4" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="649.8,621.4 668.2,598.4" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="668.2,598.4 705.0,575.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="705.0,575.4 682.0,547.8" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="682.0,547.8 732.6,534.0" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="732.6,534.0 774.0,524.8" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,524.8 774.0,506.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,506.4 774.0,492.6" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,492.6 774.0,478.8" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,478.8 774.0,460.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,460.4 774.0,437.4" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,437.4 783.2,414.4" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="783.2,414.4 732.6,409.8" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="732.6,409.8 686.6,409.8" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="686.6,409.8 659.0,414.4" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="659.0,414.4 659.0,377.6" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="659.0,377.6 659.0,340.8" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="659.0,340.8 659.0,258.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="624.0,742.3 635.7,741.9 632.8,750.0" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="615.4,716.2 609.3,726.2 604.1,719.3" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="596.4,689.2 608.2,689.5 604.8,697.5" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="592.5,658.8 586.0,668.6 581.1,661.5" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="633.9,631.3 627.0,640.7 622.4,633.4" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="689.1,585.3 682.2,594.7 677.6,587.4" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="710.2,540.1 700.8,547.1 698.5,538.8" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="756.2,528.7 746.5,535.3 744.7,526.9" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="754.9,411.8 766.2,408.5 765.4,417.1" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="706.6,409.8 717.5,405.5 717.5,414.1" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="659.0,296.4 663.3,307.3 654.7,307.3" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="659.0,255.0 664.3,267.7 653.7,267.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<circle cx="567.0" cy="676.6" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="567.0" y="680.6" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="705.0" cy="575.4" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="705.0" y="579.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="774.0" cy="492.6" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="774.0" y="496.6" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="774.0" cy="437.4" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="774.0" y="441.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="732.6" cy="409.8" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="732.6" y="413.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="659.0" cy="414.4" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="659.0" y="418.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<circle cx="659.0" cy="340.8" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="659.0" y="344.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">7</text>
+<polygon points="659.0,778.2 652.0,790.2 666.0,790.2" fill="#3a3531" stroke="#3a3531" stroke-width="0.5" />
+<text x="671.0" y="790.2" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">입구</text>
+<text x="671.0" y="251.0" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">출구 → 엔딩</text>
+<text x="475.0" y="821.2" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">동서로 자른 모습 (북쪽을 보고) — 마당에서 대신동 바깥벽을 타고 국왕의 발코니로</text>
+<rect x="475.0" y="955.4" width="368.0" height="3.7" fill="#cfc6b3" stroke="none" stroke-width="0.0" />
+<line x1="475.0" y1="955.4" x2="475.0" y2="860.6" stroke="#8a5a36" stroke-width="2.5" />
+<line x1="843.0" y1="955.4" x2="843.0" y2="860.6" stroke="#8a5a36" stroke-width="2.5" />
+<rect x="475.0" y="854.2" width="368.0" height="101.2" fill="#b9a48c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="636.0" y="874.4" width="46.0" height="1.8" fill="#d9d2c2" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="603.8" y="874.4" width="110.4" height="1.8" fill="#d9b24a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="622.2" y="874.4" width="220.8" height="1.8" fill="#d9d2c2" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="622.2" y="874.4" width="73.6" height="1.8" fill="#d9b24a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="475.0" y="874.4" width="36.8" height="81.0" fill="#b9a48c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="787.8" y="874.4" width="55.2" height="81.0" fill="#b9a48c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="769.4" y="894.7" width="18.4" height="1.8" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="769.4" y="914.9" width="18.4" height="1.8" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="640.6" y="935.2" width="119.6" height="20.2" fill="#f3e6c8" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="511.8" y="949.9" width="211.6" height="5.5" fill="#d8c39a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<text x="659.0" y="850.2" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">국왕동</text>
+<text x="815.4" y="870.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">대신동</text>
+<text x="493.4" y="870.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">서쪽 관청</text>
+<text x="700.4" y="931.2" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">천막 4.4</text>
+<text x="617.6" y="945.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">줄</text>
+<text x="732.6" y="870.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">처마 17.6</text>
+<text x="659.0" y="870.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">알현 발코니</text>
+<text x="778.6" y="910.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">발코니 8.8</text>
+<text x="778.6" y="890.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">깃대 13.2</text>
+<polyline points="659.0,955.4 659.0,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="659.0,955.4 594.6,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="594.6,955.4 631.4,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="631.4,955.4 567.0,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="567.0,955.4 613.0,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="613.0,955.4 649.8,955.4" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="649.8,955.4 668.2,935.2" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="668.2,935.2 705.0,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="705.0,935.2 682.0,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="682.0,935.2 732.6,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="732.6,935.2 774.0,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,935.2 774.0,935.2" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,935.2 774.0,914.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,914.9 774.0,914.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,914.9 774.0,894.7" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,894.7 774.0,894.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="774.0,894.7 783.2,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="783.2,874.4 732.6,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="732.6,874.4 686.6,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="686.6,874.4 659.0,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="659.0,874.4 659.0,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="659.0,874.4 659.0,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="659.0,874.4 659.0,874.4" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="567.0" cy="955.4" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="567.0" y="958.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="705.0" cy="935.2" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="705.0" y="938.2" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="774.0" cy="914.9" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="774.0" y="917.9" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="774.0" cy="894.7" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="774.0" y="897.7" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="732.6" cy="874.4" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="732.6" y="877.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="659.0" cy="874.4" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="659.0" y="877.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<circle cx="659.0" cy="874.4" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="659.0" y="877.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">7</text>
+<polygon points="669.0,949.6 666.6,955.4 671.4,955.4" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<circle cx="669.0" cy="949.0" r="1.8" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<line x1="471.0" y1="955.4" x2="475.0" y2="955.4" stroke="#6b6258" stroke-width="1.0" />
+<text x="469.0" y="958.9" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">0</text>
+<line x1="471.0" y1="935.2" x2="475.0" y2="935.2" stroke="#6b6258" stroke-width="1.0" />
+<text x="469.0" y="938.7" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">4.4</text>
+<line x1="471.0" y1="914.9" x2="475.0" y2="914.9" stroke="#6b6258" stroke-width="1.0" />
+<text x="469.0" y="918.4" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">8.8</text>
+<line x1="471.0" y1="894.7" x2="475.0" y2="894.7" stroke="#6b6258" stroke-width="1.0" />
+<text x="469.0" y="898.2" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">13.2</text>
+<line x1="471.0" y1="874.4" x2="475.0" y2="874.4" stroke="#6b6258" stroke-width="1.0" />
+<text x="469.0" y="877.9" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">17.6</text>
+<rect x="475.0" y="1017.4" width="370.0" height="86.0" fill="#f4eedf" stroke="#6b6258" stroke-width="0.8" />
+<line x1="475.0" y1="1087.8" x2="845.0" y2="1087.8" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="475.0" y1="1072.2" x2="845.0" y2="1072.2" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="475.0" y1="1056.6" x2="845.0" y2="1056.6" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="475.0" y1="1041.0" x2="845.0" y2="1041.0" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="475.0" y="1114.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">0 m</text>
+<text x="623.0" y="1114.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">100 m</text>
+<text x="771.0" y="1114.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">200 m</text>
+<polyline points="475.0,1103.4 480.9,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="480.9,1103.4 502.9,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="502.9,1103.4 517.7,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="517.7,1103.4 540.3,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="540.3,1103.4 558.3,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="558.3,1103.4 572.3,1103.4" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="572.3,1103.4 583.8,1087.8" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="583.8,1087.8 597.8,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="597.8,1087.8 609.3,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="609.3,1087.8 626.2,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="626.2,1087.8 639.8,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="639.8,1087.8 645.8,1087.8" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="645.8,1087.8 653.6,1072.2" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="653.6,1072.2 658.1,1072.2" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="658.1,1072.2 666.9,1056.6" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="666.9,1056.6 674.3,1056.6" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="674.3,1056.6 684.6,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="684.6,1041.0 700.9,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="700.9,1041.0 715.7,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="715.7,1041.0 724.7,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="724.7,1041.0 736.6,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="736.6,1041.0 748.4,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="748.4,1041.0 775.0,1041.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="540.3" cy="1103.4" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="540.3" y="1106.9" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="597.8" cy="1087.8" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="597.8" y="1091.3" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="653.6" cy="1072.2" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="653.6" y="1075.7" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="674.3" cy="1056.6" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="674.3" y="1060.1" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="700.9" cy="1041.0" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="700.9" y="1044.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="724.7" cy="1041.0" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="724.7" y="1044.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<circle cx="748.4" cy="1041.0" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="748.4" y="1044.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">7</text>
+<text x="475.0" y="1011.4" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">길을 따라 본 높이 — 본 코스 약 205 m</text>
+<text x="475.0" y="1147.4" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">뼈대</text>
+<text x="537.0" y="1147.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">마당(0 m)의 줄 → 대서인 천막 지붕(4.4 m) → 대신동 아케이드</text>
+<text x="537.0" y="1163.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">지붕 → 발코니(8.8 m) → 깃대(13.2 m) → 처마(17.6 m) →</text>
+<text x="537.0" y="1179.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">처마 길을 서쪽으로 → 알현 발코니 → 창 → 국왕의 방.</text>
+<text x="475.0" y="1197.4" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">비트</text>
+<text x="537.0" y="1197.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">①청원인 줄 ②대서인 천막 ③발코니 ④깃대 ⑤처마 길 ⑥알현</text>
+<text x="537.0" y="1213.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">발코니 ⑦국왕의 방</text>
+<text x="475.0" y="1231.4" font-size="11" text-anchor="start" font-weight="bold" fill="#2f8a4e">좋은 점</text>
+<text x="537.0" y="1231.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">모두가 한 마당에서 서로 보인다 — 줄 · 천막 지붕 · 발코니 ·</text>
+<text x="537.0" y="1247.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">처마가 앞 · 가운데 · 뒤의 뭉칠 자리다. 벽타기가 주가 되어 후반</text>
+<text x="537.0" y="1263.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">칸(작전실 · 서재 · 천문대 · 금고실)에 드문 동작을 쓴다.</text>
+<text x="537.0" y="1279.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">발코니의 창 여럿 가운데 열리는 창을 고르는 자리가 출구</text>
+<text x="537.0" y="1295.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">가까이에 저절로 나온다.</text>
+<text x="475.0" y="1313.4" font-size="11" text-anchor="start" font-weight="bold" fill="#c8472f">걸리는 점</text>
+<text x="537.0" y="1313.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">건물 바깥벽을 타고 오르는 것이 성벽길과 닮았다(성벽을 넘지</text>
+<text x="537.0" y="1329.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">않고 한 면을 올라 창으로 들어가지만). 집무실 안은 마지막 한</text>
+<text x="537.0" y="1345.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">비트뿐이라 '집무실'이 늦게 보인다. 마당 서쪽 절반은 구경하는</text>
+<text x="537.0" y="1361.4" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">인파로 막아야 한다. 길이 약 200 m로 짧은 쪽이다.</text>
+<text x="40.0" y="1445.4" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">두 안 모두 '폰의 세상(실제 크기)'이다: 층높이 4.4 m, 문 3 m, 창 2 × 3 m, 사람(기물) 키 약 2 m. 서재 · 옷방 · 주방 · 대연회장 같은 '거인의 척도'가 아니다 — 이</text>
+<text x="40.0" y="1461.4" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">맵은 척도에서부터 다르게 간다.</text>
+<text x="40.0" y="1479.4" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">짙은 바닥은 길이 아니다 — 떨어지면 바로 앞 체크포인트로 돌아간다(8 m 넘게 떨어진다).</text>
+<text x="40.0" y="1497.4" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">쉬운 길은 이번 맵들에서 하지 않기로 하셨다(12-09) — 두 안 모두 쉬운 길을 그리지 않았다.</text>
+<text x="40.0" y="1515.4" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">길이는 길 좌표에서 잰 것이다(대계단 303 m · 대연회장 297 m · 성벽길 293 m · 천문대 206 m). 시간은 장치가 정해져야 셈할 수 있다.</text>
+</svg>

@@ -1,0 +1,22 @@
+{
+  "asset": "Z1_A06_water_trough",
+  "made_by": "Rules/Z1/simple/build_simple.py (hand-built, no AI 3D)",
+  "triangles": 3268,
+  "size_xyz_m": [
+    3.0,
+    1.0,
+    0.9
+  ],
+  "target_size_m": [
+    3.0,
+    1.0,
+    0.9
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/z1_simple_wood.png",
+    "textures/z1_simple_wood_in.png",
+    "textures/z1_simple_iron.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

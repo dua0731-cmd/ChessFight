@@ -1,0 +1,9 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A06_colour_store_house.py",
+ "source": "Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z2_tower_gallery_bridge/Z2_A06_colour_store_house.png",
+ "fit": "none",
+ "turn": 0.0,
+ "note": "made at its real size 8.06 x 4.23, walls 3.2 + merlons to 3.75 over the walk (the collider is 3.0: art 0.2 / 0.75 above it); door toward -z, the rules turn it yaw 180 to face the walk (north) | Rebuilt 12-12 in zone 1's sheet wall (textures/fdy_z1_wall*, metre UVs); the 3D run failed (no model)",
+ "textures": "sheet wall from Models/Z1/_build (wall_tiles.json)"
+}

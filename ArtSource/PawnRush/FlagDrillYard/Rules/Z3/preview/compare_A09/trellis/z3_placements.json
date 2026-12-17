@@ -1,0 +1,1240 @@
+{
+ "counts": {
+  "R02 flagstones": 262,
+  "R03 balustrade bays": 166,
+  "R03 balustrade posts": 171,
+  "R03 bay model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A06_balustrade_bay/Z3_A06_balustrade_bay.fbx",
+  "R03 post model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A07_balustrade_post/Z3_A07_balustrade_post.fbx",
+  "R07 sabres": 48
+ },
+ "models": {
+  "Z3_A06_balustrade_bay": true,
+  "Z3_A07_balustrade_post": true,
+  "Z3_A09_kings_pole_foot": true,
+  "Z3_A01_royal_guard": true,
+  "Z3_A02_sabre_officer": true,
+  "Z3_A03_seated_officer": true,
+  "Z3_A04_band_drummer": true,
+  "Z3_A05_trumpeter": true,
+  "Z3_A08_exit_gateway": true,
+  "Z3_A10_kings_pole_finial": true
+ },
+ "assets": [
+  {
+   "name": "Z3_A01_royal_guard.01",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    -5.5,
+    12.0,
+    110.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.02",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    0.0,
+    12.0,
+    110.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.03",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    5.5,
+    12.0,
+    110.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.04",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    -5.5,
+    12.0,
+    113.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.05",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    0.0,
+    12.0,
+    113.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.06",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    5.5,
+    12.0,
+    113.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.07",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    -5.5,
+    12.0,
+    116.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.08",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    0.0,
+    12.0,
+    116.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.09",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    5.5,
+    12.0,
+    116.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.10",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    -5.5,
+    12.0,
+    119.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.11",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    0.0,
+    12.0,
+    119.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.12",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    5.5,
+    12.0,
+    119.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.13",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    -5.5,
+    12.0,
+    122.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.14",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    0.0,
+    12.0,
+    122.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.15",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    5.5,
+    12.0,
+    122.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.16",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    -5.5,
+    12.0,
+    125.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.17",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    0.0,
+    12.0,
+    125.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A01_royal_guard.18",
+   "asset": "Z3_A01_royal_guard",
+   "foot": [
+    5.5,
+    12.0,
+    125.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    2.3,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.01",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -4.3,
+    12.0,
+    110.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.02",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -1.7,
+    12.0,
+    110.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.03",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    1.7,
+    12.0,
+    110.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.04",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    4.3,
+    12.0,
+    110.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.05",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -4.3,
+    12.0,
+    113.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.06",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -1.7,
+    12.0,
+    113.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.07",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    1.7,
+    12.0,
+    113.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.08",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    4.3,
+    12.0,
+    113.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.09",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -4.3,
+    12.0,
+    116.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.10",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -1.7,
+    12.0,
+    116.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.11",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    1.7,
+    12.0,
+    116.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.12",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    4.3,
+    12.0,
+    116.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.13",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -4.3,
+    12.0,
+    119.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.14",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -1.7,
+    12.0,
+    119.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.15",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    1.7,
+    12.0,
+    119.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.16",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    4.3,
+    12.0,
+    119.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.17",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -4.3,
+    12.0,
+    122.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.18",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -1.7,
+    12.0,
+    122.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.19",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    1.7,
+    12.0,
+    122.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.20",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    4.3,
+    12.0,
+    122.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.21",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -4.3,
+    12.0,
+    125.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.22",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    -1.7,
+    12.0,
+    125.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.23",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    1.7,
+    12.0,
+    125.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A02_sabre_officer.24",
+   "asset": "Z3_A02_sabre_officer",
+   "foot": [
+    4.3,
+    12.0,
+    125.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.5
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer/Z3_A02_sabre_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.01",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    -9.2,
+    14.4,
+    111.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.02",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    -9.2,
+    14.4,
+    114.5
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.03",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    -9.2,
+    14.4,
+    118.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.04",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    -9.2,
+    14.4,
+    121.5
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.05",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    -9.2,
+    14.4,
+    125.0
+   ],
+   "front": [
+    1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.06",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    9.2,
+    14.4,
+    111.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.07",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    9.2,
+    14.4,
+    114.5
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.08",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    9.2,
+    14.4,
+    118.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.09",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    9.2,
+    14.4,
+    121.5
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A03_seated_officer.10",
+   "asset": "Z3_A03_seated_officer",
+   "foot": [
+    9.2,
+    14.4,
+    125.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.45,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A03_seated_officer/Z3_A03_seated_officer.fbx"
+  },
+  {
+   "name": "Z3_A04_band_drummer.01",
+   "asset": "Z3_A04_band_drummer",
+   "foot": [
+    25.0,
+    11.0,
+    60.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A04_band_drummer/Z3_A04_band_drummer.fbx"
+  },
+  {
+   "name": "Z3_A04_band_drummer.02",
+   "asset": "Z3_A04_band_drummer",
+   "foot": [
+    25.0,
+    11.0,
+    66.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A04_band_drummer/Z3_A04_band_drummer.fbx"
+  },
+  {
+   "name": "Z3_A04_band_drummer.03",
+   "asset": "Z3_A04_band_drummer",
+   "foot": [
+    25.0,
+    11.0,
+    72.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A04_band_drummer/Z3_A04_band_drummer.fbx"
+  },
+  {
+   "name": "Z3_A04_band_drummer.04",
+   "asset": "Z3_A04_band_drummer",
+   "foot": [
+    25.0,
+    11.0,
+    78.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A04_band_drummer/Z3_A04_band_drummer.fbx"
+  },
+  {
+   "name": "Z3_A04_band_drummer.05",
+   "asset": "Z3_A04_band_drummer",
+   "foot": [
+    25.0,
+    11.0,
+    84.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A04_band_drummer/Z3_A04_band_drummer.fbx"
+  },
+  {
+   "name": "Z3_A04_band_drummer.06",
+   "asset": "Z3_A04_band_drummer",
+   "foot": [
+    25.0,
+    11.0,
+    90.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A04_band_drummer/Z3_A04_band_drummer.fbx"
+  },
+  {
+   "name": "Z3_A04_band_drummer.07",
+   "asset": "Z3_A04_band_drummer",
+   "foot": [
+    25.0,
+    11.0,
+    96.0
+   ],
+   "front": [
+    -1.0,
+    0.0
+   ],
+   "fit_box_w_h_d": [
+    0.7,
+    1.9,
+    0.6
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A04_band_drummer/Z3_A04_band_drummer.fbx"
+  },
+  {
+   "name": "Z3_A05_trumpeter.01",
+   "asset": "Z3_A05_trumpeter",
+   "foot": [
+    -4.5,
+    12.0,
+    134.5
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.7
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A05_trumpeter/Z3_A05_trumpeter.fbx"
+  },
+  {
+   "name": "Z3_A05_trumpeter.02",
+   "asset": "Z3_A05_trumpeter",
+   "foot": [
+    4.5,
+    12.0,
+    134.5
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    0.6,
+    1.9,
+    0.7
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A05_trumpeter/Z3_A05_trumpeter.fbx"
+  },
+  {
+   "name": "Z3_A08_exit_gateway.01",
+   "asset": "Z3_A08_exit_gateway",
+   "foot": [
+    0.0,
+    12.0,
+    135.7
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    13.2,
+    5.1,
+    0.8
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A08_exit_gateway/Z3_A08_exit_gateway.fbx"
+  },
+  {
+   "name": "Z3_A09_kings_pole_foot.01",
+   "asset": "Z3_A09_kings_pole_foot",
+   "foot": [
+    -10.0,
+    12.0,
+    132.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    2.4,
+    2.8,
+    2.4
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A09_kings_pole_foot/Z3_A09_kings_pole_foot.fbx"
+  },
+  {
+   "name": "Z3_A10_kings_pole_finial.01",
+   "asset": "Z3_A10_kings_pole_finial",
+   "foot": [
+    -10.0,
+    35.4,
+    132.0
+   ],
+   "front": [
+    0.0,
+    -1.0
+   ],
+   "fit_box_w_h_d": [
+    1.3,
+    2.6,
+    1.3
+   ],
+   "model": "ArtSource/PawnRush/FlagDrillYard/Models/Z3/Z3_A10_kings_pole_finial/Z3_A10_kings_pole_finial.fbx"
+  }
+ ]
+}

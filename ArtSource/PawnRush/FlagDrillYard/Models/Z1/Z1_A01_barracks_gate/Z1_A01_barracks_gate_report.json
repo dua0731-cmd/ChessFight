@@ -1,0 +1,23 @@
+{
+  "asset": "Z1_A01_barracks_gate",
+  "made_by": "Models/Z1/_build/build_z1.py (Blender, no AI 3D; user 12-12)",
+  "triangles": 716,
+  "size_xyz_m": [
+    14.28,
+    1.24,
+    8.0
+  ],
+  "target_size_m": [
+    14.2,
+    1.2,
+    8.0
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/fdy_z1_wall.png",
+    "textures/fdy_z1_wallbase.png",
+    "textures/fdy_z1_wall_n.png",
+    "textures/fdy_z1_wallbase_n.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

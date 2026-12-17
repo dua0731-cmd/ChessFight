@@ -1,0 +1,20 @@
+{
+  "asset": "Z1_A14_merlon",
+  "made_by": "Rules/Z1/simple/build_simple.py (hand-built, no AI 3D)",
+  "triangles": 216,
+  "size_xyz_m": [
+    1.004,
+    0.512,
+    0.699
+  ],
+  "target_size_m": [
+    1.0,
+    0.5,
+    0.7
+  ],
+  "min_z": 0.0029,
+  "textures": [
+    "textures/z1_simple_stone.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

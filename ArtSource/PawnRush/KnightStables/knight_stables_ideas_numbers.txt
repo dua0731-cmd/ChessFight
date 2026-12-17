@@ -1,0 +1,14 @@
+1-4 Knight Stables device proposal (R1056) - rough numbers, nobody has run it
+recommended set, stretch by stretch (m, run s, device s):
+  ① 밑단         44.4 m  17.8 s +  3.0 s  가 목 빼는 나이트
+  ①→② 오르기      16.7 m   6.7 s +  4.0 s  다 건초 더미 계단
+  ② 다락         43.0 m  17.2 s +  3.0 s  라 건초 구멍
+  내려오기         44.0 m  17.6 s +  0.0 s  
+  ③ 조련장        31.3 m  12.5 s +  5.0 s  바 L자로 뛰는 나이트
+  ④ 지붕         64.7 m  25.9 s +  6.0 s  오르기 + 아 굴뚝 불티
+  ⑤ 탑           8.7 m   3.5 s +  4.0 s  차 마구를 걷는 벽
+  ⑥ 다리         57.7 m  23.1 s +  7.0 s  따라붙는 구간 A
+way 311 m, ordinary runner 156 s, twelve players 175 s (x1.12)
+lead 10 s
+A bucking knights: rows 5, cost 7.0 s, alone 17.5 s (11 %), clean 3.1 %, gap 0.78 s, caught 81 %
+B loose hooks: rows 6, cost 7.0 s, alone 21.0 s (13 %), clean 1.6 %, gap 0.44 s, caught 89 %

@@ -1,0 +1,22 @@
+{
+  "asset": "Z1_A02_hay_rack",
+  "made_by": "Rules/Z1/simple/build_simple.py (hand-built, no AI 3D)",
+  "triangles": 936,
+  "size_xyz_m": [
+    1.42,
+    0.355,
+    1.0
+  ],
+  "target_size_m": [
+    1.4,
+    0.35,
+    1.0
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/z1_simple_wood.png",
+    "textures/z1_simple_iron.png",
+    "textures/z1_simple_hay.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

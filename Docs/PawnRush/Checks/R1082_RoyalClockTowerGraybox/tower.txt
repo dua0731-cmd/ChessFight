@@ -1,0 +1,137 @@
+R1082 royal clock tower checks (2026-12-11 03:58). Edit mode, not a play test: no pawn runs it.
+
+== The section checks (SectionValidator)
+      구간 왕실 시계탑 (Mid_2-2_RoyalClockTower)
+      장애물 덮음 검사 0곳
+      백팀 길 327.9 m, 가장 넓은 틈 1.45 m
+      체크포인트 18개, 부활 자리 108곳
+      오를 수 없는 면 117개
+      입구 (0.0, 0.0, 0.0) → 출구 (0.0, 8.0, 74.0)
+PASS  E1 section checks: 0 errors
+PASS  E1 entry and exit: (0, 0, 0) -> (0, 8, 74)
+PASS  E1 the prefab's saved exit is the builder's: saved (0, 8, 74)
+
+== What is there
+PASS  E2 pendulum: 1 (expected 1)
+PASS  E2 winding drums: 3 (expected 3)
+PASS  E2 oiler: 1 (expected 1)
+PASS  E2 bell ring: 1 (expected 1)
+PASS  E2 louvres: 1 (expected 1)
+PASS  E2 noon chime hammers: 1 (expected 1)
+PASS  E2 minute hand: 1 (expected 1)
+PASS  E2 checkpoints: 18 (expected 18)
+PASS  E2 progress path: 1 (expected 1)
+PASS  E3 the devices' parts: 7 walked beams, 5 rows, 10 levers
+PASS  E4 the floors that end a run (deep, the sand 2 s, the net 3.5 s, the clockmakers' floor 1.5 s): 4 - sand 2 s, net 3.5 s, floor 1.5 s
+PASS  E5 the stair's flights are walked (19.5 degrees at most): 18.43, 18.43, 18.43, 18.43 degrees
+PASS  E6 the dial's drops under the 4.1 m that knocks a pawn down: 1.2, 0.91, 2.49, 3.4, 3.4, 2.49, 0.11 m
+PASS  E7 the gate tower's walls over a jump from III (14 m + 0.87 m): walls to 16.5 m, III at 14 m (0.6 m over)
+
+== Faces: held or not (a ray at each, every device where the clock has it)
+PASS  H1 the oiler's ladder 1 from the north platform: CT oiler's ladder 1 (held) at (-9.85, 11.5, 52), normal y 0 - held
+PASS  H2 the oiler's ladder 2: CT oiler's ladder 2 (held) at (-9.85, 12.5, 53.4), normal y 0 - held
+PASS  H3 the west beam's side (hung from through the ring): CT bell frame west beam (middle piece) at (-13.4, 18.1, 30.5), normal y 0 - held
+PASS  H4 the south beam's side: CT bell frame south beam (west piece) at (-11, 18.1, 22.6), normal y 0 - held
+PASS  H5 the tie beam's side: CT bell frame tie beam (west piece) at (0, 18.1, 22.6), normal y 0 - held
+PASS  H6 the louvres while open (clock 1 s): CT louvres (held while open) at (6, 20, 18.2), normal y 0 - held
+PASS  N1 the louvres while shut (clock 6 s): CT louvres (held while open) at (6, 20, 18.2), normal y 0 - not held
+PASS  N2 the oil store's face between the ladders: CT oil store at (-10, 11.5, 52.7), normal y 0 - not held
+PASS  N3 the weight wall from the door's side: CT weight wall (south of the slot) at (0.4, 2, 21), normal y 0 - not held
+PASS  N4 a causeway's side from the sand: CT causeway (east) at (2.2, -1, 30), normal y 0 - not held
+PASS  N5 a winding drum's side: CT winding drum 1 body at (-4.5, 8.5, 25), normal y 0.16 - not held
+PASS  N6 the north platform's face from drum 3: CT drums' north platform at (-6, 9.2, 51.4), normal y 0 - not held
+PASS  N7 the north beam's iron housing from the west beam: CT north beam's iron housing at (-13.4, 19.3, 40), normal y 0 - not held
+PASS  N8 the great bell: CT great bell (skirt) at (-11, 16.6, 31), normal y 0 - not held
+PASS  N9 the dial's wall from XII's ledge: CT north dial at (0, 21.5, 54.8), normal y 0 - not held
+PASS  N10 numeral I's ledge from the north: CT numeral ledge I at (-3.4, 19.59, 56.5), normal y 0 - not held
+PASS  N11 the gate tower's south wall from III's height: CT gate tower south wall at (-1, 14.5, 58), normal y 0 - not held
+PASS  N12 the porch's eave from IV's height: CT porch eave (west) at (-3.93, 11, 57.2), normal y 0.55 - not held
+PASS  N13 a chime lever's side: CT chime lever at (0.65, 21.8, 25.5), normal y 0 - not held
+PASS  N14 a row beam's face from the well: CT row beam 1 at (0, 21.7, 27.5), normal y 0 - not held
+PASS  N15 stair flight 1's side: CT tower south wall (west) at (-10, 0.6, 18), normal y 0 - not held
+PASS  N16 the clockmakers' rail from the shaft: CT clockmakers' rail at (-2, 8.2, 30), normal y 0 - not held
+PASS  N17 the pendulum's lens: CT weight wall (north of the slot) at (0, 1.6, 36.5), normal y 0 - not held
+PASS  N18 the bell well's kerb from a lever: CT bell well's kerb at (2, 22.6, 25.5), normal y 0 - not held
+
+== Top-outs (where the climb over the face's top lands)
+PASS  T1 ladder 1 onto the oil store's roof: lands on CT oil store at y 13.5 (-10.25, 13.5, 52) (face CT oiler's ladder 1 (held))
+PASS  T2 ladder 2 onto the oil store's roof: lands on CT oil store at y 13.5 (-10.25, 13.5, 53.4) (face CT oiler's ladder 2 (held))
+PASS  T3 the louvres onto the window's sill (climbed facing south): lands on CT louvre window's sill at y 22 (6, 22, 17.8) (face CT louvres (held while open))
+PASS  T4 the west beam's side back onto the 1.2 m beam: lands on CT bell frame west beam (middle piece) at y 18.5 (-13.8, 18.5, 30.5) (face CT bell frame west beam (middle piece))
+PASS  T5 the south beam's side back onto the beam: lands on CT bell frame south beam (west piece) at y 18.5 (-11, 18.5, 22.2) (face CT bell frame south beam (west piece))
+
+== Floors under the way (a ray down)
+PASS  F1 the east causeway: CT causeway (east) at y 0
+PASS  F2 the sand between the wall and a causeway: CT sand pit at y -1.5
+PASS  F3 stair flight 1, half way: CT stair flight 1 at y 1.88
+PASS  F4 landing A: CT stair landing A at y 3.75
+PASS  F5 stair flight 2, half way: CT stair flight 2 at y 5.62
+PASS  F6 the machine room's landing: CT machine room landing at y 7.5
+PASS  F7 stair flight 3, half way: CT stair flight 3 at y 8.75
+PASS  F8 the drums' south platform: CT drums' south platform at y 10
+PASS  F9 drum 1's back: CT winding drum 1 body at y 10
+PASS  F10 a bearing block: CT bearing block 1 at y 10
+PASS  F11 the drums' north platform: CT drums' north platform at y 10
+PASS  F12 the oil store's roof: CT oil store at y 13.5
+PASS  F13 the loft stair, half way: CT loft stair at y 16
+PASS  F14 the loft stair's head: CT loft stair's head at y 18.5
+PASS  F15 the west beam: CT bell frame west beam (middle piece) at y 18.5
+PASS  F16 a scarf gap in the west beam (1.2 m, open to the shaft): nothing within 8 m
+PASS  F17 the louvres' bracket: CT louvres' bracket at y 18.5
+PASS  F18 the window's sill: CT louvre window's sill at y 22
+PASS  F19 the gap in the top's floor over the louvres: the bracket under it: CT louvres' bracket at y 18.5
+PASS  F20 the top's south walk: CT top south walk (west) at y 22
+PASS  F21 a chime lever: CT chime lever at y 22
+PASS  F22 between a row's levers: the net: CT net under the hammers at y 19
+PASS  F23 a row beam: CT row beam 1 at y 22
+PASS  F24 the top's north walk: CT top north walk at y 22
+PASS  F25 the north wall's top over XII: CT tower north wall (the way out over XII) at y 22
+PASS  F26 numeral XII's ledge: CT numeral ledge XII at y 20.8
+PASS  F26 numeral I's ledge: CT numeral ledge I at y 19.89
+PASS  F26 numeral II's ledge: CT numeral ledge II at y 17.4
+PASS  F26 numeral III's ledge: CT numeral ledge III at y 14
+PASS  F26 numeral IV's ledge: CT numeral ledge IV at y 10.6
+PASS  F26 numeral V's ledge: CT numeral ledge V at y 8.11
+PASS  F27 the bridge's porch: CT bridge porch at y 8
+PASS  F28 the bridge: CT upper palace bridge at y 8
+
+== Moves (the clock's functions at their marked times)
+PASS  M1 the pendulum: 45 degrees east at 1.25 s, through the middle at 2.5 s, 45 west at 3.75 s: 45 / 0 / -45
+PASS  M2 the lens clears the causeways' tops (it sweeps a pawn, not the stone) and the sand: lowest over a causeway 0.1 m, lowest of all -0.2 m (sand -1.5)
+PASS  M3 drum 1: winding east at 1 s (1.8 m/s), resting at 4.5 s, jolted west at 5.1 s, the crank's warning at 5.5 s; drum 2 starts 2 s later: 1.8 / 0 / -0.9 / True / False True
+PASS  M4 the oiler: half way down ladder 1 at 1.1 s, across at 3 s, up ladder 2 at 5 s, on the roof at 7 s, waiting at 9 s (10.1 s a round): 0 at (-9.45, 11.75, 52) / 1 / 2 at (-9.45, 11.57, 53.4) / 3 / 4
+PASS  M5 the great bell: the hammer a notch up at 1 s, two at 3 s, falling at 6 s; the frame rings 5.4 .. 6.6 s and again from 12.9 s: 1 / 2 / 0; ringing False True True False True
+PASS  M6 the ring outlasts a jump (0.69 s in the air): 1.2 s
+PASS  M7 the louvres: open at 1 s, the warning at 4.5 s, shut at 6 s, open again at 8.5 s: True / True / False / True
+PASS  M8 the minute hand: XII at 1 s, I at 3 s, V at 13 s, off the ledges at 16 s, XII again at 31 s; 30 degrees a tick: 0 / 1 / 5 / 6 / 0; 0 then 30
+PASS  M9 the loose levers over 400 seeds: each row about half west: 198, 203, 196, 181, 198 of 400 west
+      seed 1's loose levers (south to north): west, east, west, east, east
+PASS  M10 a lever trips past its middle only (2.2 m of 4 m), and its last 1.5 m counts as crossed: trip from 2.2 m, crossed from 2.5 m
+
+== Pictures (each at a clock time: where the shared clock puts every device; some with walls taken off)
+      picture ct_01_tower_from_the_south_east.png (clock 1 s)
+      picture ct_02_cutaway_from_the_east.png (clock 1.25 s, without CT tower east wall / CT bell roof (east) / CT bell roof's outer wall (east) / CT south walk's rail / CT north walk's rail)
+      picture ct_03_cutaway_from_the_west.png (clock 3 s, without CT tower west wall / CT bell roof (west) / CT bell roof's outer wall (west))
+      picture ct_04_clock_yard_to_the_door.png (clock 1 s)
+      picture ct_05_pendulum_over_the_east_causeway.png (clock 0.9 s)
+      picture ct_06_pendulum_pit_from_above.png (clock 1.25 s)
+      picture ct_07_west_causeway_pawn_eye.png (clock 3.4 s)
+      picture ct_08_stair_flights.png (clock 1 s)
+      picture ct_09_drums_from_the_south_platform.png (clock 1 s)
+      picture ct_10_drums_crank_warning.png (clock 5.6 s)
+      picture ct_11_oilers_ladders.png (clock 1.1 s)
+      picture ct_12_store_roof_and_the_loft_stair.png (clock 7 s)
+      picture ct_13_bell_frame_two_notches.png (clock 3 s)
+      picture ct_14_bell_frame_ringing.png (clock 5.6 s)
+      picture ct_15_bell_frame_from_above.png (clock 5.6 s, without CT bell roof)
+      picture ct_16_louvres_open.png (clock 1 s)
+      picture ct_17_louvres_about_to_shut.png (clock 4.5 s)
+      picture ct_18_louvres_shut.png (clock 6 s)
+      picture ct_19_noon_chime_hammers.png (clock 10 s)
+      picture ct_20_top_from_above.png (clock 10 s)
+      picture ct_21_sill_and_the_hop_onto_the_top.png (clock 10 s)
+      picture ct_22_dial_from_the_bridge_hand_on_III.png (clock 8 s)
+      picture ct_23_dial_hand_stepping_to_IV.png (clock 10.15 s)
+      picture ct_24_down_the_dial_from_XII.png (clock 3 s)
+      picture ct_25_porch_gate_tower_and_bridge.png (clock 13 s)
+ALL PASS

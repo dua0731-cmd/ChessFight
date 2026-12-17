@@ -1,0 +1,8 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A13_safety_net.py",
+ "source": "none (R1080 12-13: the nets were not in the 12-11 sheets; colours: the builder's rope)",
+ "fit": "none",
+ "turn": 0.0,
+ "note": "one side's safety net 36 x 4, rope tops at the origin (the deck's top, SafetyY); placed on FDY safety net S / N"
+}

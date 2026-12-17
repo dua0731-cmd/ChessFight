@@ -1,0 +1,15 @@
+You are generating concept art for a 3D game art team. Use your image generation tool; do NOT write code. Generate exactly TWO images, 1536x1024 landscape, saved in the current working directory as:
+
+- EP_1_flag_drill_yard_v2.png
+- EP_2_knight_stables_v2.png
+
+Attach references 1 and 2 to every generation. Read no other file and change nothing else. Call the tool at most twice per image. After saving, reply with the two paths and one line each.
+
+References:
+1. ref3_v2_rampart.webp and 2. ref4_v2_grandstair.png - THE ART DIRECTION TO MATCH EXACTLY. They belong to the same concept series as the two images you will make. Copy their look closely: an epic, panoramic high bird's-eye view of one huge course section seen whole; enormous real-world architectural scale; cream-white stone with gold trim, cream banners with a gold crown, slate-blue conical tower roofs; bright clear daylight, deep blue sky with white clouds; a living landscape around it (forests, cliffs, rivers, waterfalls, distant mountains, the royal palace on the horizon); dense, rich detail everywhere; MANY tiny chess-pawn players (white and black pawns wearing small red or blue scarves) spread all along one winding route, running, climbing, jumping, colliding - tiny against the place to show its scale; the route is readable as one continuous way that turns and climbs. Copy only the look - not their buildings or layout.
+
+IMAGE 1 - EP_1_flag_drill_yard_v2.png - THE FLAG DRILL YARD (an outer court of the palace): the royal guard's vast parade and training ground on a drill day, set on a terrace among the outer walls with the palace beyond. A huge sand-and-stone drill court framed by galleries, a reviewing stand with the officers, forests of tall flag masts with long cream-and-gold pennants streaming in the wind. Training gear worked by guards along the route: clusters of wooden posts that rise and sink, low practice poles that guards crank round, sandbags swinging from timber gibbets, a giant rope climbing net on a timber tower, huge rook-shield walls that guards slide across the way, archery targets and weapon racks. Dust drifting in the sun.
+
+IMAGE 2 - EP_2_knight_stables_v2.png - THE KNIGHT STABLES (an outer court of the palace): the royal stables of the chess knights (large white horse-head knight pieces look out of the stalls) - a long complex of timber-and-stone stable halls with open roof sections so the inside course is visible, hay lofts, a paddock, a muddy channel with a raised loading bridge, around a courtyard below the palace walls. Along the route: stalls whose sliding doors grooms push open and shut, giant leather bellows that grooms pump to blow a gust across the aisle, wooden training knight-horses that grooms run along rails, turning round timber platforms worked by a crank, hay bales hoisted on pulleys, ladders up to the loft. Warm timber and straw against cream stone and gold. No carriages, no wagon yard.
+
+AVOID in both: text, letters, numbers, UI, arrows, logos; candles or open flames; realistic horses; dark or gloomy mood.

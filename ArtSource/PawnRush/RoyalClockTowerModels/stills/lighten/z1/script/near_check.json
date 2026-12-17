@@ -1,0 +1,209 @@
+{
+ "Z1 east wall outside": {
+  "before": 63848,
+  "after": 55488,
+  "changed": {
+   "far": 6e-05,
+   "near": 0.001,
+   "nearb": 0.0,
+   "near2": 0.0,
+   "near2b": 0.01263,
+   "near3": 0.0,
+   "near3b": 0.00202
+  },
+  "facing": {
+   "far": 0.32,
+   "near": 0.62,
+   "nearb": -0.44,
+   "near2": 0.0,
+   "near2b": 0.0,
+   "near3": 0.62,
+   "near3b": -0.39
+  },
+  "ok": false
+ },
+ "Z1 north wall outside (east flank)": {
+  "before": 14966,
+  "after": 13166,
+  "changed": {
+   "far": 0.0,
+   "near": 0.0,
+   "nearb": 0.00087,
+   "near2": 0.01648,
+   "near2b": 0.00064,
+   "near3": 0.0,
+   "near3b": 0.00082
+  },
+  "facing": {
+   "far": 0.34,
+   "near": -0.8,
+   "nearb": 0.84,
+   "near2": -0.98,
+   "near2b": 0.87,
+   "near3": -0.79,
+   "near3b": 0.79
+  },
+  "ok": true
+ },
+ "Z1 east wall inside": {
+  "before": 29806,
+  "after": 28906,
+  "changed": {
+   "far": 0.00373,
+   "near": 0.01171,
+   "nearb": 0.0,
+   "near2": 0.01645,
+   "near2b": 0.0,
+   "near3": 0.01546,
+   "near3b": 0.0
+  },
+  "facing": {
+   "far": -0.47,
+   "near": 0.0,
+   "nearb": 0.0,
+   "near2": 0.0,
+   "near2b": 0.0,
+   "near3": 0.0,
+   "near3b": 0.0
+  },
+  "ok": false
+ },
+ "Z1 north wall inside": {
+  "before": 30586,
+  "after": 30026,
+  "changed": {
+   "far": 0.0,
+   "near": 0.0,
+   "nearb": 0.03689,
+   "near2": 0.0,
+   "near2b": 0.00094,
+   "near3": 0.0,
+   "near3b": 0.00528
+  },
+  "facing": {
+   "far": 0.81,
+   "near": 0.8,
+   "nearb": -0.78,
+   "near2": 0.0,
+   "near2b": 0.0,
+   "near3": 0.0,
+   "near3b": 0.0
+  },
+  "ok": false
+ },
+ "Z1 bell roof outer wall (west)": {
+  "before": 20410,
+  "after": 16010,
+  "changed": {
+   "far": 0.01114,
+   "near": 0.00765,
+   "nearb": 0.0,
+   "near2": 0.02712,
+   "near2b": 0.0,
+   "near3": 0.02301,
+   "near3b": 0.0
+  },
+  "facing": {
+   "far": -0.47,
+   "near": -0.94,
+   "nearb": 0.9,
+   "near2": -0.77,
+   "near2b": 0.82,
+   "near3": -0.55,
+   "near3b": 0.55
+  },
+  "ok": false
+ },
+ "Z1 yard wall east (outside)": {
+  "before": 6302,
+  "after": 4902,
+  "changed": {
+   "far": 0.01261,
+   "near": 0.00299,
+   "nearb": 0.04599,
+   "near2": 0.0,
+   "near2b": 0.06876,
+   "near3": 0.0,
+   "near3b": 0.06785
+  },
+  "facing": {
+   "far": 0.47,
+   "near": 0.66,
+   "nearb": -0.66,
+   "near2": 0.0,
+   "near2b": 0.0,
+   "near3": 0.58,
+   "near3b": -0.53
+  },
+  "ok": false
+ },
+ "Z1 spire (west)": {
+  "before": 21901,
+  "after": 20761,
+  "changed": {
+   "far": 0.0,
+   "near": 0.0,
+   "nearb": 0.0,
+   "near2": 0.0,
+   "near2b": 0.0,
+   "near3": 0.00332,
+   "near3b": 0.0
+  },
+  "facing": {
+   "far": -0.33,
+   "near": 0.82,
+   "nearb": -0.62,
+   "near2": 0.0,
+   "near2b": 0.0,
+   "near3": -0.5,
+   "near3b": 0.78
+  },
+  "ok": true
+ },
+ "Z1 south wall outside": {
+  "before": 58142,
+  "after": 50782,
+  "changed": {
+   "far": 0.0,
+   "near": 0.0,
+   "nearb": 0.0,
+   "near2": 0.0,
+   "near2b": 0.0,
+   "near3": 0.00147,
+   "near3b": 0.0
+  },
+  "facing": {
+   "far": 0.82,
+   "near": 0.56,
+   "nearb": -0.83,
+   "near2": 0.0,
+   "near2b": 0.0,
+   "near3": 0.6,
+   "near3b": -0.82
+  },
+  "ok": true
+ },
+ "Z1 louvre window's bay": {
+  "before": 8726,
+  "after": 7806,
+  "changed": {
+   "far": 0.0,
+   "near": 0.00024,
+   "nearb": 0.0022,
+   "near2": 0.00258,
+   "near2b": 0.00958,
+   "near3": 0.0,
+   "near3b": 0.0
+  },
+  "facing": {
+   "far": 0.0,
+   "near": 0.5,
+   "nearb": -0.51,
+   "near2": 0.95,
+   "near2b": -0.94,
+   "near3": 0.0,
+   "near3b": 0.0
+  },
+  "ok": true
+ }
+}

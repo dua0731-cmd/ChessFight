@@ -1,0 +1,43 @@
+pg_lod.py ratio 0.50, sharp 30 deg, models of 20000+ triangles, objects of 1500+
+G3/pg_g3_long_brush: 3 of 3 objects, 31912 -> 15955 triangles (model 31912), box drift 0.015 m
+G3/pg_g3_scaffold: 5 of 9 objects, 69368 -> 34682 triangles (model 72078), box drift 0.000 m
+G4/pg_g4_climbing_rack: 1 of 1 objects, 25860 -> 12930 triangles (model 25860), box drift 0.001 m
+G4/pg_g4_ledges: 2 of 2 objects, 10620 -> 5310 triangles (model 10620), box drift 0.000 m
+G4/pg_g4_rack_gate1: 1 of 7 objects, 32632 -> 16316 triangles (model 34012), box drift 0.000 m
+G4/pg_g4_rack_gate2: 1 of 7 objects, 32632 -> 16316 triangles (model 34012), box drift 0.000 m
+G4/pg_g4_store: 42 of 170 objects, 276495 -> 138246 triangles (model 286015), box drift 0.005 m
+G5/pg_g5_east_upper: 8 of 14 objects, 107750 -> 53874 triangles (model 108502), box drift 0.005 m
+G5/pg_g5_frame_beam: 4 of 6 objects, 105620 -> 52810 triangles (model 105624), box drift 0.000 m
+G6/pg_g6_louver_rails: 1 of 1 objects, 14764 -> 7382 triangles (model 14764), box drift 0.001 m
+G7/pg_g7_balcony: 1 of 1 objects, 37284 -> 18642 triangles (model 37284), box drift 0.001 m
+G7/pg_g7_balcony_rail: 34078 triangles, no object of 1500+, skipped
+G7/pg_g7_chute_back: 2164 triangles, no object of 1500+, skipped
+G7/pg_g7_hatch_rails: 41780 triangles, no object of 1500+, skipped
+G7/pg_g7_hatches: 29610 triangles, no object of 1500+, skipped
+G7/pg_g7_ladders: 22420 triangles, no object of 1500+, skipped
+G7/pg_g7_leaf: 10380 triangles, no object of 1500+, skipped
+G7/pg_g7_partition_1: 2 of 167 objects, 5812 -> 2904 triangles (model 34200), box drift 0.000 m
+G7/pg_g7_partition_2: 2 of 167 objects, 5812 -> 2904 triangles (model 34200), box drift 0.000 m
+G7/pg_g7_partition_3: 2 of 167 objects, 5812 -> 2904 triangles (model 34200), box drift 0.000 m
+G7/pg_g7_partition_4: 2 of 167 objects, 5812 -> 2904 triangles (model 34200), box drift 0.000 m
+G7/pg_g7_partition_5: 2 of 161 objects, 5896 -> 2948 triangles (model 34114), box drift 0.000 m
+G7/pg_g7_sidewalls: 2 of 4 objects, 5726 -> 2862 triangles (model 7263), box drift 0.002 m
+G7/pg_g7_way: 1 of 1 objects, 43808 -> 21904 triangles (model 43808), box drift 0.001 m
+G8/pg_g8_beams: 11 of 16 objects, 26828 -> 13414 triangles (model 32148), box drift 0.001 m
+G8/pg_g8_frieze: 8 of 12 objects, 84388 -> 42193 triangles (model 85040), box drift 0.007 m
+G8/pg_g8_north_wall: 1 of 63 objects, 7136 -> 3568 triangles (model 11456), box drift 0.000 m
+G8/pg_g8_pilasters: 14 of 14 objects, 129136 -> 64568 triangles (model 129136), box drift 0.000 m
+G8/pg_g8_salon: 16 of 32 objects, 88180 -> 44081 triangles (model 88212), box drift 0.001 m
+G8/pg_g8_south_wall: 1 of 1 objects, 29022 -> 14510 triangles (model 29022), box drift 0.004 m
+G8/pg_g8_vault: 8 of 12 objects, 77900 -> 38950 triangles (model 78796), box drift 0.013 m
+G8/pg_g8_walls: 13 of 111 objects, 64214 -> 32099 triangles (model 74798), box drift 0.002 m
+g0/pg_g0_crates: 56 of 112 objects, 150688 -> 75312 triangles (model 198960), box drift 0.001 m
+g1/pg_carried_frame: 3 of 3 objects, 30543 -> 15268 triangles (model 30543), box drift 0.002 m
+g1/pg_g1_foyer: 5 of 6 objects, 83532 -> 41766 triangles (model 83856), box drift 0.004 m
+g1/pg_g1_leaning_frames: 4 of 4 objects, 45904 -> 22950 triangles (model 45904), box drift 0.002 m
+g1/pg_g1_lintels: 2 of 2 objects, 44804 -> 22402 triangles (model 44804), box drift 0.001 m
+g1/pg_g1_shavings: 6 of 6 objects, 46310 -> 23150 triangles (model 46310), box drift 0.010 m
+g1/pg_g1_standing_portraits: 6 of 12 objects, 65571 -> 32781 triangles (model 67527), box drift 0.001 m
+g2/pg_door_rotor: 17 of 41 objects, 61446 -> 30722 triangles (model 75686), box drift 0.002 m
+g2/pg_eye_portraits: 10 of 50 objects, 31068 -> 15534 triangles (model 45414), box drift 0.001 m
+g2/pg_passage: 7 of 12 objects, 54252 -> 27126 triangles (model 56700), box drift 0.003 m

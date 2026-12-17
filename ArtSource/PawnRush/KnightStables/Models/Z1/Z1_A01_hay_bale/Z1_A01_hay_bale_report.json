@@ -1,0 +1,129 @@
+{
+ "label": "Z1_A01_hay_bale_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A01_hay_bale\\raw\\Z1_A01_hay_bale_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A01_hay_bale\\raw\\Z1_A01_hay_bale_cutout.png",
+ "seconds": 61,
+ "options": {
+  "height": 0.55,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 7999,
+  "size": [
+   1.138,
+   0.619,
+   0.551
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.23,
+   "p95_mm": 0.59,
+   "max_mm": 2.1
+  },
+  "pieces": 9,
+  "base_cut": 0.03,
+  "metal_share": 0.0
+ },
+ "analysis": {
+  "triangles": 1396354,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.8,
+   "sharpness": 0.0149,
+   "lean_deg": 0.2
+  },
+  "side": {
+   "share": 0.36,
+   "lean_deg": 0.3
+  },
+  "gap_deg": 0.5,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "faces",
+   "square_strength": 0.79,
+   "mirror": 0.74,
+   "mirror_usual": 0.1,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.58,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.041,
+  "stands": true,
+  "size": [
+   1.0005,
+   0.5443,
+   0.4985
+  ],
+  "view": [
+   -23,
+   21
+  ],
+  "fit": {
+   "outline": 0.901,
+   "colour": 0.609
+  },
+  "colours": [
+   [
+    0.783,
+    [
+     57.5,
+     16.2,
+     55.9
+    ],
+    [
+     71.1,
+     15.4,
+     63.4
+    ]
+   ],
+   [
+    0.217,
+    [
+     31.0,
+     17.7,
+     35.2
+    ],
+    [
+     49.4,
+     24.8,
+     49.8
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A01_hay_bale\\Z1_A01_hay_bale_trellis\\Z1_A01_hay_bale_trellis_preview.jpg",
+  "textures/Z1_A01_hay_bale_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A01_hay_bale\\Z1_A01_hay_bale_trellis\\textures/Z1_A01_hay_bale_trellis_BaseColor.png",
+  "textures/Z1_A01_hay_bale_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A01_hay_bale\\Z1_A01_hay_bale_trellis\\textures/Z1_A01_hay_bale_trellis_Normal.png",
+  "textures/Z1_A01_hay_bale_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A01_hay_bale\\Z1_A01_hay_bale_trellis\\textures/Z1_A01_hay_bale_trellis_MetallicSmoothness.png",
+  "Z1_A01_hay_bale_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A01_hay_bale\\Z1_A01_hay_bale_trellis\\Z1_A01_hay_bale_trellis.fbx",
+  "Z1_A01_hay_bale_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\stables\\Z1_A01_hay_bale\\Z1_A01_hay_bale_trellis\\Z1_A01_hay_bale_trellis.glb"
+ }
+}

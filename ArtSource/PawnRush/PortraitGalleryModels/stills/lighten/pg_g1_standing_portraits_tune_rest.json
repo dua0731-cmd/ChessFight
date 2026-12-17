@@ -1,0 +1,14 @@
+{
+ "model": "pg_g1_standing_portraits",
+ "before": 67527,
+ "best": null,
+ "tries": [
+  [
+   0.9,
+   57672,
+   0.0,
+   0.00946014791911881,
+   false
+  ]
+ ]
+}

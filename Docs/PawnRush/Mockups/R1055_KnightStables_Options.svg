@@ -1,0 +1,581 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1570 1422" width="1570" height="1422" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+<rect width="1570" height="1422" fill="#fbf6ea"/>
+<text x="40.0" y="38.0" font-size="21" text-anchor="start" font-weight="bold" fill="#2b2622">1-4 나이트 마구간 — 구조 세 안 (스케치): 길이 마구간을 어떻게 지나가는가</text>
+<text x="40.0" y="60.0" font-size="12" text-anchor="start" font-weight="normal" fill="#2b2622">장애물은 아직 없다 — 건물의 배치와 그 안을 지나는 한 줄 길만. 수치는 손으로 잡은 대강이고 아무도 달려 보지 않았다. 세 안 모두 같은 축척, 북쪽이 위.</text>
+<line x1="40.0" y1="83.0" x2="74.0" y2="83.0" stroke="#9c1f17" stroke-width="4.2" />
+<text x="80.0" y="87.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">본 코스 · 마방 칸막이 높이(0 ~ 3.5 m)</text>
+<line x1="282.5" y1="83.0" x2="316.5" y2="83.0" stroke="#e0701a" stroke-width="4.2" />
+<text x="322.5" y="87.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">본 코스 · 다락 높이(3.5 ~ 7.5 m)</text>
+<line x1="502.5" y1="83.0" x2="536.5" y2="83.0" stroke="#1f5a96" stroke-width="4.2" />
+<text x="542.5" y="87.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">본 코스 · 지붕 · 문루 높이(7.5 m ~)</text>
+<line x1="734.3" y1="83.0" x2="768.3" y2="83.0" stroke="#2f8a4e" stroke-width="3.2" stroke-dasharray="8 5"/>
+<text x="774.3" y="87.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">쉬운 길(낙오자 구제)</text>
+<circle cx="899.1" cy="83.0" r="8.0" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="899.1" y="87.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<text x="913.1" y="87.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">비트가 벌어질 자리</text>
+<line x1="1017.0" y1="87.0" x2="1063.0" y2="87.0" stroke="#2b2622" stroke-width="2.0" />
+<line x1="1017.0" y1="83.0" x2="1017.0" y2="91.0" stroke="#2b2622" stroke-width="1.5" />
+<line x1="1063.0" y1="83.0" x2="1063.0" y2="91.0" stroke="#2b2622" stroke-width="1.5" />
+<text x="1069.0" y="91.0" font-size="11" text-anchor="start" font-weight="normal" fill="#2b2622">10 m</text>
+<text x="40.0" y="119.0" font-size="16" text-anchor="start" font-weight="bold" fill="#2b2622">안 A — 출정 준비의 길</text>
+<text x="40.0" y="137.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">나이트 한 마리가 출정 채비를 하는 순서로 건물들을 꿴다: 마방 회랑 → 세척장 → 대장간 →</text>
+<text x="40.0" y="152.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">마구실 탑 → 둥근 조련장의 조련 기둥 → 출정 문</text>
+<rect x="40.0" y="189.0" width="460.0" height="625.6" fill="#ece5d6" stroke="#8a5a36" stroke-width="3.0" />
+<rect x="214.8" y="520.2" width="110.4" height="276.0" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" opacity="0.35"/>
+<text x="270.0" y="514.5" font-size="11" text-anchor="middle" font-weight="bold" fill="#6b4a2a">마방 회랑</text>
+<rect x="214.8" y="529.4" width="27.6" height="257.6" fill="#d8c39a" stroke="#3a3531" stroke-width="1.0" />
+<text x="228.6" y="661.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">마방</text>
+<rect x="297.6" y="529.4" width="27.6" height="257.6" fill="#d8c39a" stroke="#3a3531" stroke-width="1.0" />
+<text x="311.4" y="661.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">마방</text>
+<rect x="343.6" y="455.8" width="128.8" height="119.6" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<text x="408.0" y="560.5" font-size="11" text-anchor="middle" font-weight="bold" fill="#3a3531">세척장</text>
+<rect x="362.0" y="527.1" width="92.0" height="11.5" fill="#a9d3e6" stroke="#3a3531" stroke-width="1.0" />
+<rect x="362.0" y="471.9" width="92.0" height="11.5" fill="#a9d3e6" stroke="#3a3531" stroke-width="1.0" />
+<rect x="371.2" y="354.6" width="101.2" height="82.8" fill="#b9a48c" stroke="#3a3531" stroke-width="1.0" />
+<text x="444.8" y="376.5" font-size="11" text-anchor="middle" font-weight="bold" fill="#3a3531">대장간</text>
+<rect x="297.6" y="354.6" width="55.2" height="64.4" fill="#d8c39a" stroke="#3a3531" stroke-width="1.0" />
+<text x="325.2" y="344.3" font-size="10" text-anchor="middle" font-weight="bold" fill="#3a3531">마구실 탑</text>
+<circle cx="159.6" cy="317.8" r="92.0" fill="#f3e6c8" stroke="#3a3531" stroke-width="1.0" />
+<text x="95.2" y="394.9" font-size="11" text-anchor="middle" font-weight="bold" fill="#3a3531">둥근 조련장</text>
+<circle cx="159.6" cy="317.8" r="9.2" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<text x="196.4" y="302.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">조련 기둥</text>
+<rect x="113.6" y="189.0" width="92.0" height="36.8" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<text x="76.8" y="210.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">출정 문</text>
+<polyline points="270.0,814.6 270.0,777.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="270.0,777.8 270.0,658.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="270.0,658.2 270.0,547.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="270.0,547.8 306.8,511.0" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="306.8,511.0 371.2,511.0" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="371.2,511.0 435.6,501.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="435.6,501.8 454.0,465.0" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="454.0,465.0 435.6,428.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="435.6,428.2 408.0,391.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="408.0,391.4 362.0,386.8" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="362.0,386.8 348.2,386.8" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="348.2,386.8 339.0,400.6" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="339.0,400.6 329.8,377.6" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="329.8,377.6 306.8,354.6" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="306.8,354.6 242.4,336.2" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="242.4,336.2 159.6,317.8" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="159.6,317.8 132.0,271.8" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="132.0,271.8 159.6,225.8" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="159.6,225.8 159.6,189.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="270.0,715.0 274.3,725.9 265.7,725.9" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="270.0,600.0 274.3,610.9 265.7,610.9" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="290.5,527.3 285.9,538.0 279.8,531.9" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="342.0,511.0 331.1,515.3 331.1,506.7" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="406.4,506.0 396.2,511.8 395.0,503.2" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="446.1,480.7 445.1,492.4 437.4,488.5" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="443.5,443.9 452.2,451.7 444.5,455.6" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="420.0,407.4 430.0,413.5 423.1,418.7" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="382.0,388.8 393.3,385.6 392.4,394.2" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="271.7,344.6 283.4,343.4 281.0,351.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="198.1,326.3 209.6,324.5 207.8,332.9" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="144.3,292.2 153.6,299.4 146.2,303.8" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="147.3,246.2 145.4,257.8 138.0,253.4" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="159.6,186.0 164.9,198.7 154.3,198.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<circle cx="270.0" cy="658.2" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="270.0" y="662.2" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="435.6" cy="501.8" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="435.6" y="505.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="408.0" cy="391.4" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="408.0" y="395.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="329.8" cy="377.6" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="329.8" y="381.6" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="159.6" cy="317.8" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="159.6" y="321.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="159.6" cy="225.8" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="159.6" y="229.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<polygon points="270.0,819.6 263.0,831.6 277.0,831.6" fill="#3a3531" stroke="#3a3531" stroke-width="0.5" />
+<text x="282.0" y="831.6" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">마구간 뒷문 (입구)</text>
+<text x="171.6" y="182.0" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">출구 → 미니게임 1</text>
+<text x="40.0" y="862.6" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">옆모습 (서쪽에서 본 남북 단면)</text>
+<rect x="40.0" y="960.0" width="460.0" height="3.7" fill="#cfc6b3" stroke="none" stroke-width="0.0" />
+<line x1="40.0" y1="960.0" x2="40.0" y2="897.9" stroke="#8a5a36" stroke-width="2.5" />
+<line x1="500.0" y1="960.0" x2="500.0" y2="897.9" stroke="#8a5a36" stroke-width="2.5" />
+<rect x="472.9" y="909.4" width="27.1" height="50.6" fill="#d9d2c2" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="398.5" y="904.8" width="13.5" height="55.2" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="53.5" y="918.6" width="202.9" height="41.4" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="60.3" y="943.9" width="189.4" height="16.1" fill="#d8c39a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="60.3" y="943.9" width="189.4" height="16.1" fill="#d8c39a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="330.9" y="900.2" width="47.4" height="59.8" fill="#d8c39a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="242.9" y="955.4" width="8.5" height="4.6" fill="#a9d3e6" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="283.5" y="955.4" width="8.5" height="4.6" fill="#a9d3e6" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="317.4" y="943.9" width="60.9" height="16.1" fill="#b9a48c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<text x="354.6" y="896.2" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">마구실 탑</text>
+<text x="405.3" y="900.8" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">조련 기둥</text>
+<text x="486.5" y="905.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">출정 문</text>
+<text x="155.0" y="914.6" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">마방 회랑</text>
+<text x="347.8" y="939.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">대장간</text>
+<text x="155.0" y="939.9" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">마방</text>
+<polyline points="40.0,960.0 67.1,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="67.1,960.0 155.0,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="155.0,960.0 236.2,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="236.2,960.0 263.2,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="263.2,960.0 263.2,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="263.2,960.0 270.0,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="270.0,960.0 297.1,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="297.1,960.0 324.1,943.9" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="324.1,943.9 351.2,943.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="351.2,943.9 354.6,943.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="354.6,943.9 354.6,927.8" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="354.6,927.8 344.4,927.8" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="344.4,927.8 361.3,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="361.3,911.7 378.2,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="378.2,911.7 391.8,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="391.8,911.7 405.3,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="405.3,911.7 439.1,918.6" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="439.1,918.6 472.9,923.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="472.9,923.2 500.0,923.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="155.0" cy="960.0" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="155.0" y="963.0" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="270.0" cy="960.0" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="270.0" y="963.0" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="351.2" cy="943.9" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="351.2" y="946.9" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="361.3" cy="911.7" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="361.3" y="914.7" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="405.3" cy="911.7" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="405.3" y="914.7" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="472.9" cy="923.2" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="472.9" y="926.2" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<polygon points="50.0,954.2 47.6,960.0 52.4,960.0" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<circle cx="50.0" cy="953.6" r="1.8" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<line x1="36.0" y1="960.0" x2="40.0" y2="960.0" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="963.5" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">0</text>
+<line x1="36.0" y1="943.9" x2="40.0" y2="943.9" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="947.4" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">3.5</text>
+<line x1="36.0" y1="927.8" x2="40.0" y2="927.8" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="931.3" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">7</text>
+<line x1="36.0" y1="911.7" x2="40.0" y2="911.7" stroke="#6b6258" stroke-width="1.0" />
+<text x="34.0" y="915.2" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">10.5</text>
+<rect x="40.0" y="1022.0" width="450.0" height="86.0" fill="#f4eedf" stroke="#6b6258" stroke-width="0.8" />
+<line x1="40.0" y1="1090.5" x2="490.0" y2="1090.5" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="40.0" y1="1073.0" x2="490.0" y2="1073.0" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="40.0" y1="1055.5" x2="490.0" y2="1055.5" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="40.0" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">0 m</text>
+<text x="168.6" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">100 m</text>
+<text x="297.1" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">200 m</text>
+<text x="425.7" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">300 m</text>
+<polyline points="40.0,1108.0 50.3,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="50.3,1108.0 83.7,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="83.7,1108.0 114.6,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="114.6,1108.0 129.1,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="129.1,1108.0 147.1,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="147.1,1108.0 165.3,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="165.3,1108.0 176.8,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="176.8,1108.0 189.1,1090.5" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="189.1,1090.5 202.0,1090.5" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="202.0,1090.5 214.9,1090.5" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="214.9,1090.5 220.9,1073.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="220.9,1073.0 225.5,1073.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="225.5,1073.0 233.7,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="233.7,1055.5 242.8,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="242.8,1055.5 261.6,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="261.6,1055.5 285.3,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="285.3,1055.5 300.4,1063.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="300.4,1063.0 315.4,1068.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="315.4,1068.0 325.7,1068.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="83.7" cy="1108.0" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="83.7" y="1111.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="165.3" cy="1108.0" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="165.3" y="1111.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="202.0" cy="1090.5" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="202.0" y="1094.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="233.7" cy="1055.5" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="233.7" y="1059.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="285.3" cy="1055.5" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="285.3" y="1059.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="315.4" cy="1068.0" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="315.4" y="1071.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<text x="40.0" y="1016.0" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">길을 따라 본 높이 — 본 코스 약 220 m</text>
+<text x="40.0" y="1152.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">뼈대</text>
+<text x="102.0" y="1152.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">말이 출정 채비를 하는 순서(마방 → 씻기 → 편자 → 마구 → 조련 → 출정)대로</text>
+<text x="102.0" y="1168.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">건물 다섯을 차례로 꿴다. 평면에서 여섯 번 꺾인다.</text>
+<text x="40.0" y="1186.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">비트</text>
+<text x="102.0" y="1186.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">①마방 회랑 ②세척장 ③대장간 ④마구실 탑 ⑤조련 기둥 ⑥출정 문</text>
+<text x="40.0" y="1204.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2f8a4e">좋은 점</text>
+<text x="102.0" y="1204.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">비트마다 건물과 그 안의 일꾼(마부 · 대장장이 · 조련사)이 달라 장치가 저절로</text>
+<text x="102.0" y="1220.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">갈린다. 마지막 조련 기둥은 마구간에만 있는 물건이다.</text>
+<text x="40.0" y="1238.0" font-size="11" text-anchor="start" font-weight="bold" fill="#c8472f">걸리는 점</text>
+<text x="102.0" y="1238.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">같은 초반 칸의 마차뜰('일하는 하역장을 가로지른다')과 뼈대의 결이 가깝다.</text>
+<text x="102.0" y="1254.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">앞쪽 절반(마방 회랑 58 m · 세척장)이 평지 일자다. 건물들이 떨어져 있어 장치를</text>
+<text x="102.0" y="1270.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">지운 배치도가 '마구간'보다 '마을'로 읽힐 수 있다.</text>
+<text x="555.0" y="119.0" font-size="16" text-anchor="start" font-weight="bold" fill="#2b2622">안 B — 건초의 길</text>
+<text x="555.0" y="137.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">건초가 올라가는 길을 따라 오른다: 건초 산 → 도르래 → 다락 속을 서쪽으로 → 비둘기 탑 →</text>
+<text x="555.0" y="152.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">지붕 용마루를 동쪽으로 되돌아와 → 목장 위 줄로 건초 창고 박공</text>
+<rect x="555.0" y="189.0" width="460.0" height="625.6" fill="#ece5d6" stroke="#8a5a36" stroke-width="3.0" />
+<rect x="564.2" y="649.0" width="441.6" height="156.4" fill="#b7c99a" stroke="#3a3531" stroke-width="1.0" />
+<text x="647.0" y="781.3" font-size="10" text-anchor="middle" font-weight="normal" fill="#3a3531">건초 마당</text>
+<rect x="886.2" y="658.2" width="110.4" height="119.6" fill="#d9b24a" stroke="#3a3531" stroke-width="1.0" />
+<text x="941.4" y="721.5" font-size="11" text-anchor="middle" font-weight="bold" fill="#3a3531">건초 산</text>
+<rect x="729.8" y="704.2" width="73.6" height="46.0" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<text x="766.6" y="730.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">건초 수레</text>
+<rect x="601.0" y="529.4" width="368.0" height="101.2" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" opacity="0.55"/>
+<text x="785.0" y="551.3" font-size="11" text-anchor="middle" font-weight="bold" fill="#5a3a1a">마구간 본채 (다락 6 m · 용마루 13 m)</text>
+<rect x="573.4" y="557.0" width="27.6" height="46.0" fill="#9fb0bd" stroke="#3a3531" stroke-width="1.0" />
+<text x="628.6" y="514.5" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">비둘기 탑</text>
+<rect x="573.4" y="253.4" width="423.2" height="248.4" fill="#b7c99a" stroke="#3a3531" stroke-width="1.0" />
+<text x="693.0" y="450.1" font-size="10" text-anchor="middle" font-weight="normal" fill="#3a3531">말 목장 (울타리 · 뛰어넘기 장애물)</text>
+<rect x="748.2" y="189.0" width="73.6" height="55.2" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<text x="886.2" y="220.1" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">건초 창고 박공</text>
+<polyline points="785.0,814.6 821.8,777.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="821.8,777.8 895.4,759.4" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="895.4,759.4 932.2,731.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="932.2,731.8 969.0,704.2" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="969.0,704.2 978.2,667.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="978.2,667.4 978.2,639.8" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="978.2,639.8 950.6,580.0" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="950.6,580.0 785.0,580.0" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="785.0,580.0 628.6,580.0" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="628.6,580.0 601.0,580.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="601.0,580.0 587.2,566.2" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="587.2,566.2 601.0,580.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="601.0,580.0 647.0,580.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="647.0,580.0 785.0,580.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="785.0,580.0 858.6,580.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="858.6,580.0 858.6,520.2" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="858.6,520.2 831.0,373.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="831.0,373.0 785.0,244.2" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="785.0,244.2 785.0,189.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="805.5,794.1 800.9,804.8 794.8,798.7" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="861.5,767.9 852.0,774.7 849.9,766.3" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="916.2,743.8 910.1,753.8 904.9,746.9" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="953.0,716.2 946.9,726.2 941.7,719.3" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="963.1,607.2 971.6,615.3 963.8,618.9" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="864.8,580.0 875.7,575.7 875.7,584.3" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="703.8,580.0 714.7,575.7 714.7,584.3" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="627.0,580.0 616.1,584.3 616.1,575.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="719.0,580.0 708.1,584.3 708.1,575.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="824.8,580.0 813.9,584.3 813.9,575.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="858.6,547.1 862.9,558.0 854.3,558.0" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="844.2,443.7 850.5,453.6 842.0,455.2" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="807.0,305.8 814.7,314.6 806.6,317.5" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="785.0,213.6 789.3,224.5 780.7,224.5" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="785.0,186.0 790.3,198.7 779.7,198.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<circle cx="932.2" cy="731.8" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="932.2" y="735.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="978.2" cy="639.8" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="978.2" y="643.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="785.0" cy="580.0" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="785.0" y="584.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="587.2" cy="566.2" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="587.2" y="570.2" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="785.0" cy="580.0" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="785.0" y="584.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="831.0" cy="373.0" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="831.0" y="377.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<polygon points="785.0,819.6 778.0,831.6 792.0,831.6" fill="#3a3531" stroke="#3a3531" stroke-width="0.5" />
+<text x="797.0" y="831.6" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">마구간 뒷문 (입구)</text>
+<text x="797.0" y="182.0" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">출구 → 미니게임 1</text>
+<text x="555.0" y="862.6" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">옆모습 (남쪽에서 본 동서 단면)</text>
+<rect x="555.0" y="960.0" width="460.0" height="3.7" fill="#cfc6b3" stroke="none" stroke-width="0.0" />
+<line x1="555.0" y1="960.0" x2="555.0" y2="881.8" stroke="#8a5a36" stroke-width="2.5" />
+<line x1="1015.0" y1="960.0" x2="1015.0" y2="881.8" stroke="#8a5a36" stroke-width="2.5" />
+<rect x="748.2" y="886.4" width="73.6" height="73.6" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="601.0" y="900.2" width="368.0" height="59.8" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="573.4" y="886.4" width="27.6" height="73.6" fill="#9fb0bd" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="886.2" y="932.4" width="110.4" height="27.6" fill="#d9b24a" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="729.8" y="946.2" width="73.6" height="13.8" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<text x="785.0" y="882.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">건초 창고 박공</text>
+<text x="587.2" y="882.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">비둘기 탑</text>
+<text x="785.0" y="896.2" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">마구간 본채</text>
+<text x="941.4" y="928.4" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">건초 산</text>
+<text x="766.6" y="942.2" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">건초 수레</text>
+<polyline points="785.0,960.0 821.8,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="821.8,960.0 895.4,953.1" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="895.4,953.1 932.2,946.2" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="932.2,946.2 969.0,939.3" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="969.0,939.3 978.2,932.4" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="978.2,932.4 978.2,932.4" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="978.2,932.4 950.6,932.4" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="950.6,932.4 785.0,932.4" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="785.0,932.4 628.6,932.4" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="628.6,932.4 601.0,916.3" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="601.0,916.3 587.2,916.3" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="587.2,916.3 601.0,900.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="601.0,900.2 647.0,900.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="647.0,900.2 785.0,900.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="785.0,900.2 858.6,900.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="858.6,900.2 858.6,900.2" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="858.6,900.2 831.0,897.9" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="831.0,897.9 785.0,895.6" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="785.0,895.6 785.0,895.6" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="932.2" cy="946.2" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="932.2" y="949.2" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="978.2" cy="932.4" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="978.2" y="935.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="785.0" cy="932.4" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="785.0" y="935.4" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="587.2" cy="916.3" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="587.2" y="919.3" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="785.0" cy="900.2" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="785.0" y="903.2" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="831.0" cy="897.9" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="831.0" y="900.9" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<polygon points="795.0,954.2 792.6,960.0 797.4,960.0" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<circle cx="795.0" cy="953.6" r="1.8" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<line x1="551.0" y1="960.0" x2="555.0" y2="960.0" stroke="#6b6258" stroke-width="1.0" />
+<text x="549.0" y="963.5" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">0</text>
+<line x1="551.0" y1="946.2" x2="555.0" y2="946.2" stroke="#6b6258" stroke-width="1.0" />
+<text x="549.0" y="949.7" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">3</text>
+<line x1="551.0" y1="932.4" x2="555.0" y2="932.4" stroke="#6b6258" stroke-width="1.0" />
+<text x="549.0" y="935.9" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">6</text>
+<line x1="551.0" y1="916.3" x2="555.0" y2="916.3" stroke="#6b6258" stroke-width="1.0" />
+<text x="549.0" y="919.8" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">9.5</text>
+<line x1="551.0" y1="900.2" x2="555.0" y2="900.2" stroke="#6b6258" stroke-width="1.0" />
+<text x="549.0" y="903.7" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">13</text>
+<rect x="555.0" y="1022.0" width="450.0" height="86.0" fill="#f4eedf" stroke="#6b6258" stroke-width="0.8" />
+<line x1="555.0" y1="1093.0" x2="1005.0" y2="1093.0" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="555.0" y1="1078.0" x2="1005.0" y2="1078.0" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="555.0" y1="1060.5" x2="1005.0" y2="1060.5" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="555.0" y1="1043.0" x2="1005.0" y2="1043.0" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="555.0" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">0 m</text>
+<text x="683.6" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">100 m</text>
+<text x="812.1" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">200 m</text>
+<text x="940.7" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">300 m</text>
+<polyline points="555.0,1108.0 569.5,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="569.5,1108.0 590.8,1100.5" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="590.8,1100.5 603.8,1093.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="603.8,1093.0 616.8,1085.5" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="616.8,1085.5 627.6,1078.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="627.6,1078.0 635.3,1078.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="635.3,1078.0 653.7,1078.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="653.7,1078.0 700.0,1078.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="700.0,1078.0 743.7,1078.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="743.7,1078.0 752.7,1060.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="752.7,1060.5 758.1,1060.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="758.1,1060.5 765.2,1043.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="765.2,1043.0 778.1,1043.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="778.1,1043.0 816.6,1043.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="816.6,1043.0 837.2,1043.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="837.2,1043.0 853.9,1043.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="853.9,1043.0 895.8,1040.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="895.8,1040.5 934.0,1038.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="934.0,1038.0 949.4,1038.0" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="603.8" cy="1093.0" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="603.8" y="1096.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="635.3" cy="1078.0" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="635.3" y="1081.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="700.0" cy="1078.0" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="700.0" y="1081.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="758.1" cy="1060.5" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="758.1" y="1064.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="816.6" cy="1043.0" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="816.6" y="1046.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="895.8" cy="1040.5" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="895.8" y="1044.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<text x="555.0" y="1016.0" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">길을 따라 본 높이 — 본 코스 약 305 m</text>
+<text x="555.0" y="1152.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">뼈대</text>
+<text x="617.0" y="1152.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">한 건물을 두 번 지난다 — 다락 속으로 서쪽, 지붕 위로 동쪽. 그다음 목장 위를</text>
+<text x="617.0" y="1168.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">줄로 건너 북쪽으로 나간다. 높이가 0 → 6 → 13 → 14 m로 계단처럼 쌓인다.</text>
+<text x="555.0" y="1186.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">비트</text>
+<text x="617.0" y="1186.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">①건초 산 ②도르래 ③다락 ④비둘기 탑 ⑤용마루 ⑥목장 위 줄</text>
+<text x="555.0" y="1204.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2f8a4e">좋은 점</text>
+<text x="617.0" y="1204.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">건초 더미를 밟고 오르는 것, 다락 속, 기와 용마루, 줄 — 오르는 방식이 다른</text>
+<text x="617.0" y="1220.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">구간들과 다르다. 컨셉 그림의 열린 지붕 · 다락과 잘 맞는다.</text>
+<text x="555.0" y="1238.0" font-size="11" text-anchor="start" font-weight="bold" fill="#c8472f">걸리는 점</text>
+<text x="617.0" y="1238.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">다락(6 m)과 용마루(13 m)가 7 m 차로 겹친다 — 지붕이 닫혀 있어 다락으로</text>
+<text x="617.0" y="1254.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">떨어질 수 없고, 지붕에서 미끄러지면 바깥 마당으로 떨어져 체크포인트로</text>
+<text x="617.0" y="1270.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">돌아간다(그래야 막힌다). 다락 · 용마루가 80 m짜리 곧은 길 두 번이다. 목장 54</text>
+<text x="617.0" y="1286.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">m는 길이 위로만 지나 쓸 일 없는 넓은 땅이 된다.</text>
+<text x="1070.0" y="119.0" font-size="16" text-anchor="start" font-weight="bold" fill="#c8472f">안 C — 말굽 마구간 (권장)</text>
+<text x="1070.0" y="137.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">말굽 모양 마구간의 서쪽 날개 다락으로 올라가, 가운데 둥근 조련장을 땅에서 가로지르고, 동쪽</text>
+<text x="1070.0" y="152.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">날개 지붕으로 다시 올라 날개 끝 탑에서 문루 다리로 나간다</text>
+<rect x="1070.0" y="189.0" width="460.0" height="625.6" fill="#ece5d6" stroke="#8a5a36" stroke-width="3.0" />
+<rect x="1116.0" y="741.0" width="368.0" height="46.0" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" opacity="0.55"/>
+<text x="1382.8" y="767.5" font-size="10" text-anchor="middle" font-weight="bold" fill="#5a3a1a">말굽 밑단 (마방 줄)</text>
+<rect x="1116.0" y="437.4" width="46.0" height="303.6" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" opacity="0.55"/>
+<text x="1139.0" y="422.5" font-size="10" text-anchor="middle" font-weight="bold" fill="#5a3a1a">서쪽 날개 (다락 6.5 m)</text>
+<rect x="1438.0" y="437.4" width="46.0" height="303.6" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" opacity="0.55"/>
+<text x="1410.4" y="716.9" font-size="10" text-anchor="middle" font-weight="bold" fill="#5a3a1a">동쪽 날개 (지붕 7 m)</text>
+<circle cx="1300.0" cy="584.6" r="92.0" fill="#f3e6c8" stroke="#3a3531" stroke-width="1.0" />
+<text x="1300.0" y="477.7" font-size="11" text-anchor="middle" font-weight="bold" fill="#3a3531">둥근 조련장 (모래 마장)</text>
+<rect x="1162.0" y="676.6" width="36.8" height="55.2" fill="#b7c99a" stroke="#3a3531" stroke-width="1.0" />
+<text x="1235.6" y="721.5" font-size="8" text-anchor="middle" font-weight="normal" fill="#3a3531">물통 · 건초</text>
+<rect x="1438.0" y="382.2" width="46.0" height="55.2" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<text x="1461.0" y="367.3" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">날개 끝 탑</text>
+<rect x="1336.8" y="345.4" width="101.2" height="27.6" fill="#b98a5c" stroke="#3a3531" stroke-width="1.0" />
+<text x="1392.0" y="330.5" font-size="9" text-anchor="middle" font-weight="normal" fill="#3a3531">문루 다리</text>
+<rect x="1263.2" y="317.8" width="73.6" height="73.6" fill="#d9d2c2" stroke="#3a3531" stroke-width="1.0" />
+<text x="1208.0" y="358.1" font-size="10" text-anchor="middle" font-weight="bold" fill="#3a3531">출정 문루</text>
+<polyline points="1300.0,814.6 1300.0,773.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1300.0,773.2 1198.8,764.0" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1198.8,764.0 1139.0,750.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,750.2 1139.0,722.6" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,722.6 1139.0,708.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,708.8 1139.0,681.2" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,681.2 1139.0,575.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,575.4 1139.0,483.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,483.4 1180.4,483.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1180.4,483.4 1221.8,520.2" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1221.8,520.2 1300.0,584.6" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1300.0,584.6 1373.6,639.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1373.6,639.8 1410.4,676.6" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1410.4,676.6 1461.0,685.8" fill="none" stroke="#9c1f17" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,685.8 1461.0,672.0" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,672.0 1461.0,644.4" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,644.4 1461.0,538.6" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,538.6 1461.0,446.6" fill="none" stroke="#e0701a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,446.6 1461.0,409.8" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,409.8 1428.8,359.2" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1428.8,359.2 1336.8,359.2" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1336.8,359.2 1300.0,327.0" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1300.0,327.0 1300.0,262.6" fill="none" stroke="#1f5a96" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="1300.0,790.9 1304.3,801.8 1295.7,801.8" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="1246.4,768.3 1257.7,765.0 1256.9,773.6" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="1166.0,756.4 1177.6,754.7 1175.6,763.1" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="1139.0,625.3 1143.3,636.2 1134.7,636.2" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="1139.0,526.4 1143.3,537.3 1134.7,537.3" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="1162.7,483.4 1151.8,487.7 1151.8,479.1" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="1203.3,503.8 1192.3,499.8 1198.1,493.3" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="1263.2,554.3 1252.1,550.7 1257.5,544.0" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="1339.2,614.0 1327.9,610.9 1333.1,604.0" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="1394.1,660.3 1383.4,655.7 1389.5,649.6" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="1438.7,681.7 1427.2,684.0 1428.7,675.5" fill="#9c1f17" stroke="#9c1f17" stroke-width="0.5" />
+<polygon points="1461.0,588.5 1465.3,599.4 1456.7,599.4" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="1461.0,489.6 1465.3,500.5 1456.7,500.5" fill="#e0701a" stroke="#e0701a" stroke-width="0.5" />
+<polygon points="1443.3,382.0 1452.8,388.8 1445.5,393.5" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="1379.8,359.2 1390.7,354.9 1390.7,363.5" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="1316.1,341.1 1327.2,345.1 1321.5,351.5" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="1300.0,291.8 1304.3,302.7 1295.7,302.7" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<polygon points="1300.0,259.6 1305.3,272.3 1294.7,272.3" fill="#1f5a96" stroke="#1f5a96" stroke-width="0.5" />
+<circle cx="1198.8" cy="764.0" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="1198.8" y="768.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="1139.0" cy="575.4" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="1139.0" y="579.4" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="1300.0" cy="584.6" r="8.5" fill="#ffffff" stroke="#9c1f17" stroke-width="2.0" />
+<text x="1300.0" y="588.6" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="1461.0" cy="538.6" r="8.5" fill="#ffffff" stroke="#e0701a" stroke-width="2.0" />
+<text x="1461.0" y="542.6" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="1461.0" cy="409.8" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="1461.0" y="413.8" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="1336.8" cy="359.2" r="8.5" fill="#ffffff" stroke="#1f5a96" stroke-width="2.0" />
+<text x="1336.8" y="363.2" font-size="11" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<polygon points="1300.0,819.6 1293.0,831.6 1307.0,831.6" fill="#3a3531" stroke="#3a3531" stroke-width="0.5" />
+<text x="1312.0" y="831.6" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">마구간 뒷문 (입구)</text>
+<text x="1312.0" y="255.6" font-size="10" text-anchor="start" font-weight="normal" fill="#6b6258">출구 → 미니게임 1</text>
+<text x="1070.0" y="862.6" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">옆모습 (남쪽에서 본 동서 단면)</text>
+<rect x="1070.0" y="960.0" width="460.0" height="3.7" fill="#cfc6b3" stroke="none" stroke-width="0.0" />
+<line x1="1070.0" y1="960.0" x2="1070.0" y2="897.9" stroke="#8a5a36" stroke-width="2.5" />
+<line x1="1530.0" y1="960.0" x2="1530.0" y2="897.9" stroke="#8a5a36" stroke-width="2.5" />
+<rect x="1263.2" y="891.0" width="73.6" height="69.0" fill="#d9d2c2" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="1336.8" y="911.7" width="101.2" height="2.3" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="1438.0" y="904.8" width="46.0" height="55.2" fill="#d9d2c2" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="1116.0" y="918.6" width="46.0" height="41.4" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="1438.0" y="927.8" width="46.0" height="32.2" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<rect x="1116.0" y="918.6" width="368.0" height="41.4" fill="#b98a5c" stroke="#3a3531" stroke-width="0.9" fill-opacity="0.72"/>
+<text x="1300.0" y="887.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">출정 문루</text>
+<text x="1461.0" y="900.8" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">날개 끝 탑</text>
+<text x="1300.0" y="914.6" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">말굽 밑단</text>
+<text x="1139.0" y="914.6" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">서쪽 날개</text>
+<text x="1461.0" y="923.8" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">동쪽 날개</text>
+<text x="1387.4" y="907.7" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">문루 다리</text>
+<polyline points="1300.0,960.0 1300.0,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1300.0,960.0 1198.8,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1198.8,960.0 1139.0,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,960.0 1139.0,946.2" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,946.2 1139.0,946.2" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,946.2 1139.0,930.1" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,930.1 1139.0,930.1" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,930.1 1139.0,930.1" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.0,930.1 1180.4,943.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1180.4,943.9 1221.8,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1221.8,960.0 1300.0,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1300.0,960.0 1373.6,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1373.6,960.0 1410.4,960.0" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1410.4,960.0 1461.0,943.9" fill="none" stroke="#9c1f17" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,943.9 1461.0,943.9" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,943.9 1461.0,927.8" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,927.8 1461.0,927.8" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,927.8 1461.0,927.8" fill="none" stroke="#e0701a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,927.8 1461.0,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1461.0,911.7 1428.8,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1428.8,911.7 1336.8,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1336.8,911.7 1300.0,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1300.0,911.7 1300.0,911.7" fill="none" stroke="#1f5a96" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="1198.8" cy="960.0" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="1198.8" y="963.0" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="1139.0" cy="930.1" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="1139.0" y="933.1" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="1300.0" cy="960.0" r="6.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.4" />
+<text x="1300.0" y="963.0" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="1461.0" cy="927.8" r="6.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.4" />
+<text x="1461.0" y="930.8" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="1461.0" cy="911.7" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="1461.0" y="914.7" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="1336.8" cy="911.7" r="6.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.4" />
+<text x="1336.8" y="914.7" font-size="8" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<polygon points="1310.0,954.2 1307.6,960.0 1312.4,960.0" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<circle cx="1310.0" cy="953.6" r="1.8" fill="#ffffff" stroke="#2b2622" stroke-width="0.8" />
+<line x1="1066.0" y1="960.0" x2="1070.0" y2="960.0" stroke="#6b6258" stroke-width="1.0" />
+<text x="1064.0" y="963.5" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">0</text>
+<line x1="1066.0" y1="946.2" x2="1070.0" y2="946.2" stroke="#6b6258" stroke-width="1.0" />
+<text x="1064.0" y="949.7" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">3</text>
+<line x1="1066.0" y1="930.1" x2="1070.0" y2="930.1" stroke="#6b6258" stroke-width="1.0" />
+<text x="1064.0" y="933.6" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">6.5</text>
+<line x1="1066.0" y1="911.7" x2="1070.0" y2="911.7" stroke="#6b6258" stroke-width="1.0" />
+<text x="1064.0" y="915.2" font-size="9" text-anchor="end" font-weight="normal" fill="#6b6258">10.5</text>
+<rect x="1070.0" y="1022.0" width="450.0" height="86.0" fill="#f4eedf" stroke="#6b6258" stroke-width="0.8" />
+<line x1="1070.0" y1="1093.0" x2="1520.0" y2="1093.0" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="1070.0" y1="1075.5" x2="1520.0" y2="1075.5" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<line x1="1070.0" y1="1055.5" x2="1520.0" y2="1055.5" stroke="#d8cfbc" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="1070.0" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">0 m</text>
+<text x="1198.6" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">100 m</text>
+<text x="1327.1" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">200 m</text>
+<text x="1455.7" y="1119.0" font-size="9" text-anchor="middle" font-weight="normal" fill="#6b6258">300 m</text>
+<polyline points="1070.0,1108.0 1081.6,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1081.6,1108.0 1110.0,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1110.0,1108.0 1127.1,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1127.1,1108.0 1135.8,1093.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1135.8,1093.0 1139.6,1093.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1139.6,1093.0 1148.5,1075.5" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1148.5,1075.5 1178.1,1075.5" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1178.1,1075.5 1203.8,1075.5" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1203.8,1075.5 1216.0,1090.5" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1216.0,1090.5 1232.1,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1232.1,1108.0 1260.5,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1260.5,1108.0 1286.2,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1286.2,1108.0 1300.7,1108.0" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1300.7,1108.0 1315.8,1090.5" fill="none" stroke="#9c1f17" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1315.8,1090.5 1319.6,1090.5" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1319.6,1090.5 1328.6,1073.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1328.6,1073.0 1358.1,1073.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1358.1,1073.0 1383.9,1073.0" fill="none" stroke="#e0701a" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1383.9,1073.0 1395.1,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1395.1,1055.5 1411.8,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1411.8,1055.5 1437.6,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1437.6,1055.5 1451.2,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="1451.2,1055.5 1469.2,1055.5" fill="none" stroke="#1f5a96" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="1110.0" cy="1108.0" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="1110.0" y="1111.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">1</text>
+<circle cx="1178.1" cy="1075.5" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="1178.1" y="1079.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">2</text>
+<circle cx="1260.5" cy="1108.0" r="7.0" fill="#ffffff" stroke="#9c1f17" stroke-width="1.6" />
+<text x="1260.5" y="1111.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">3</text>
+<circle cx="1358.1" cy="1073.0" r="7.0" fill="#ffffff" stroke="#e0701a" stroke-width="1.6" />
+<text x="1358.1" y="1076.5" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">4</text>
+<circle cx="1395.1" cy="1055.5" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="1395.1" y="1059.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">5</text>
+<circle cx="1437.6" cy="1055.5" r="7.0" fill="#ffffff" stroke="#1f5a96" stroke-width="1.6" />
+<text x="1437.6" y="1059.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#2b2622">6</text>
+<text x="1070.0" y="1016.0" font-size="10" text-anchor="start" font-weight="bold" fill="#2b2622">길을 따라 본 높이 — 본 코스 약 310 m</text>
+<text x="1070.0" y="1152.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">뼈대</text>
+<text x="1132.0" y="1152.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">말굽 하나를 따라 '오르고 → 내려가 가운데를 가로지르고 → 다시 오른다'.</text>
+<text x="1132.0" y="1168.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">평면에서 S자로 여섯 번 꺾이고, 서쪽 다락에서 동쪽 지붕을 건너다볼 수 있다.</text>
+<text x="1070.0" y="1186.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2b2622">비트</text>
+<text x="1132.0" y="1186.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">①말굽 밑단 ②서쪽 날개 다락 ③조련장 ④동쪽 날개 지붕 ⑤날개 끝 탑 ⑥문루</text>
+<text x="1132.0" y="1202.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">다리</text>
+<text x="1070.0" y="1220.0" font-size="11" text-anchor="start" font-weight="bold" fill="#2f8a4e">좋은 점</text>
+<text x="1132.0" y="1220.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">장치를 다 지워도 말굽 모양 마구간과 둥근 마장만으로 '마구간'으로 읽힌다(실제</text>
+<text x="1132.0" y="1236.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">왕실 마구간의 배치). 높낮이가 한 번 꺼졌다 다시 오른다 — 지금 구간들은 대개</text>
+<text x="1132.0" y="1252.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">오르기만 한다. 조련장 한가운데에서 두 팀이 다 모인다.</text>
+<text x="1070.0" y="1270.0" font-size="11" text-anchor="start" font-weight="bold" fill="#c8472f">걸리는 점</text>
+<text x="1132.0" y="1270.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">말굽 날개를 따라 도는 것이 대계단의 '벽을 따라 감는 나선'과 닮아 보일 수 있다</text>
+<text x="1132.0" y="1286.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">— 감지 않고 가운데를 가로지르는 것이 다르다. 안마당의 네 귀퉁이는 길이</text>
+<text x="1132.0" y="1302.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">지나지 않아 물통 · 건초 · 울타리로 막아야 한다. 한 번에 오르는 높이가 3.5</text>
+<text x="1132.0" y="1318.0" font-size="11" text-anchor="start" font-weight="normal" fill="#3a3531">m씩이라 넉넉하지만, 문루 다리(10.5 m)에서 끝나 출구가 낮은 편이다.</text>
+<text x="40.0" y="1354.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">척도는 폰의 세상(실제 크기)이다. 나이트(말머리 기물)는 키 약 4 m, 마방 한 칸은 폭 6 m, 다락 바닥은 6 ~ 7 m. 대연회장 같은 '거인의 척도'는 쓰지 않았다.</text>
+<text x="40.0" y="1372.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">쉬운 길은 이번 맵들에서 하지 않기로 하셨다(12-09) — 그래서 세 안 모두 쉬운 길을 그리지 않았다.</text>
+<text x="40.0" y="1390.0" font-size="11" text-anchor="start" font-weight="normal" fill="#4a433c">길이는 길 좌표에서 잰 것이다(대계단 303 m · 대연회장 297 m · 성벽길 293 m · 천문대 206 m). 시간은 장치가 정해져야 셈할 수 있다.</text>
+</svg>

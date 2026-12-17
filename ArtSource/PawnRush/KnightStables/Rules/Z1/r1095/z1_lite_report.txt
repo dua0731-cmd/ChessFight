@@ -1,0 +1,7 @@
+Z1_A01_hay_bale: 1504 -> 1150 triangles (76 %), ratio 0.65 on pieces of 120+ faces, box drift 0.0002 m
+Z1_A03_stall_half_door: 7994 -> 3996 triangles (50 %), ratio 0.50 on pieces of 120+ faces, box drift 0.0006 m
+Z1_A04_calm_horse: 7999 -> 3999 triangles (50 %), ratio 0.50 on pieces of 120+ faces, box drift 0.0029 m
+Z1_A05_stretching_neck: 8000 -> 4000 triangles (50 %), ratio 0.50 on pieces of 120+ faces, box drift 0.0003 m
+Z1_A12_loft_hay_door: 8000 -> 4000 triangles (50 %), ratio 0.50 on pieces of 120+ faces, box drift 0.0027 m
+Z1_A15_aisle_gateway: 7995 -> 3997 triangles (50 %), ratio 0.50 on pieces of 120+ faces, box drift 0.0039 m
+Z1_B06_loft_hay: 332334 -> 261482 triangles (79 %), ratio 0.65 on pieces of 120+ faces, box drift 0.0000 m

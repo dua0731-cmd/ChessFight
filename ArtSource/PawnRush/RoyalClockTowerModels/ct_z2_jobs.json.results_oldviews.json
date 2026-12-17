@@ -1,0 +1,174 @@
+{
+ "[\"ct_z2_all.blend\", \"Z2 clockwork\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 clockwork",
+  "before": 34120,
+  "spec": null,
+  "after": 34120
+ },
+ "[\"ct_z2_all.blend\", \"Z2 clockmakers' rails\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 clockmakers' rails",
+  "before": 34216,
+  "spec": null,
+  "after": 34216
+ },
+ "[\"ct_z2_all.blend\", \"Z2 clockmakers' props\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 clockmakers' props",
+  "before": 43092,
+  "spec": {
+   "ratio": 0.8
+  },
+  "after": 34274
+ },
+ "[\"ct_z2_all.blend\", \"Z2 oil store props\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 oil store props",
+  "before": 31698,
+  "spec": null,
+  "after": 31698
+ },
+ "[\"ct_z2_all.blend\", \"Z2 weight channels\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 weight channels",
+  "before": 35112,
+  "spec": null,
+  "after": 35112
+ },
+ "[\"ct_z2_all.blend\", \"Z2 clockmakers' benches\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 clockmakers' benches",
+  "before": 19356,
+  "spec": {
+   "ratio": 0.8
+  },
+  "after": 15422
+ },
+ "[\"ct_z2_all.blend\", \"Z2 winding drum*\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 winding drum*",
+  "before": 67680,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 61284
+ },
+ "[\"ct_z2_all.blend\", \"Z2 loft stair\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 loft stair",
+  "before": 19278,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 17952
+ },
+ "[\"ct_z2_all.blend\", \"Z2 crank*\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 crank*",
+  "before": 14304,
+  "spec": null,
+  "after": 14304
+ },
+ "[\"ct_z2_all.blend\", \"Z2 clockmakers' floor\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 clockmakers' floor",
+  "before": 17498,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 14760
+ },
+ "[\"ct_z2_all.blend\", \"Z2 drums' bearings and arbor\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 drums' bearings and arbor",
+  "before": 8756,
+  "spec": null,
+  "after": 8756
+ },
+ "[\"ct_z2_all.blend\", \"Z2 oil casks\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 oil casks",
+  "before": 8616,
+  "spec": null,
+  "after": 8616
+ },
+ "[\"ct_z2_all.blend\", \"col:Z2 stair\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "col:Z2 stair",
+  "before": 42330,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 37530
+ },
+ "[\"ct_z2_all.blend\", \"col:Z2 pendulum\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "col:Z2 pendulum",
+  "before": 11592,
+  "spec": {
+   "ratio": 0.9
+  },
+  "after": 9978
+ },
+ "[\"ct_z2_all.blend\", \"Z2 drums' north platform\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 drums' north platform",
+  "before": 5814,
+  "spec": null,
+  "after": 5814
+ },
+ "[\"ct_z2_all.blend\", \"col:Z2 weights\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "col:Z2 weights",
+  "before": 9864,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 9840
+ },
+ "[\"ct_z2_all.blend\", \"Z2 sand pit\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 sand pit",
+  "before": 6016,
+  "spec": null,
+  "after": 6016
+ },
+ "[\"ct_z2_all.blend\", \"Z2 escapement frame\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 escapement frame",
+  "before": 3496,
+  "spec": {
+   "ratio": 0.8
+  },
+  "after": 2796
+ },
+ "[\"ct_z2_all.blend\", \"Z2 weight wall\"]": {
+  "blend": "ct_z2_all.blend",
+  "target": "Z2 weight wall",
+  "before": 22322,
+  "spec": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 19416
+ }
+}

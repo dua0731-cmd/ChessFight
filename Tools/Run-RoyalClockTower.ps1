@@ -1,15 +1,35 @@
 ﻿param(
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [switch]$NoCapture
+    [switch]$Play,
+    [switch]$Shots,
+    [string]$Pick = '',
+    [switch]$Grey,
+    [switch]$NoLod,
+    [switch]$LightWalk
 )
-# R775: the royal clock tower's (왕실 시계탑) grey-box checks on a copy of this project, so the Editor can keep the original
-# open (Run-RoyalVault.ps1's way). Brings the copy up to date with this folder (never the copy's own Library), then runs
-# RoyalClockTowerValidation.RunBatch there in batch mode with a graphics device: the Edit checks (the section checks, what is
-# there, which faces can be held) and then a quarter of a minute of Play (every weight, block, rope and the drum read, errors,
-# pictures). -NoCapture: no pictures. Results: <copy>/Logs/RoyalClockTowerValidation (tower.txt, *.png), Unity's log
-# <copy>/Logs/royalclocktower_unity.log. Not a play test with people and not online.
+# R1082: the royal clock tower's (왕실 시계탑, design v0.2) grey-box checks on a copy of this project, so the Editor can keep the original open
+# (the rooks' rampart walk's way). Brings the copy up to date with this folder (never the copy's own Library), then runs
+# RoyalClockTowerValidation.RunBatch there in batch mode with a graphics device: Edit mode only - the section checks, what is
+# there, which faces can be held, the climbs' top-outs (ladders, louvres, beams), the floors under the way, the clock's functions at their marked
+# times, and 25 pictures with every device where the shared clock has it. With -Play it runs
+# RoyalClockTowerPlayCheck.RunPlayBatch instead: the section in Play for 14 s with stand-ins the devices should or should not
+# reach. Results: <copy>/Logs/RoyalClockTowerValidation (tower.txt, play.txt, *.png), Unity's log
+# <copy>/Logs/royalclocktower_unity.log. Not a play test with people and not online. Another session's check on the same copy
+# holds its lock: this one then stops before touching the copy.
 #   ./Tools/Run-RoyalClockTower.ps1
+#   ./Tools/Run-RoyalClockTower.ps1 -Play
+# R1098: with -Shots it runs RoyalClockTowerPlayShots.RunBatch instead: pictures in Play, so the dressing (the Blender models,
+# RoyalClockTowerDressing) is in them, each with what the frame drew; -Pick z1,ct_04 picks by zone or name start; -Grey the
+# same places with the dressing off (names end in _grey); -NoLod every model whole. Results <copy>/Logs/RoyalClockTowerShots
+# (*.png, shots.txt).
+#   ./Tools/Run-RoyalClockTower.ps1 -Shots -Pick z1
+#   ./Tools/Run-RoyalClockTower.ps1 -Shots -Grey
+# R1098 (lighting): with -LightWalk it runs RoyalClockTowerLightWalk.RunPlayBatch instead: the tower's own light
+# (RoyalClockTowerLighting) walked through in Play by a camera from the yard to the bridge - no jump in the light, the inside
+# look whole inside and gone on the top and the bridge, the shafts and the lens glint drawn. Report
+# <copy>/Logs/RoyalClockTowerValidation/light_walk.txt.
+#   ./Tools/Run-RoyalClockTower.ps1 -LightWalk
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path $Copy 'Temp/UnityLockfile'
@@ -34,13 +54,31 @@ foreach ($f in 'ilpp.pid', 'EditorInstance.json', 'ArtifactDB-lock', 'SourceAsse
 $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'royalclocktower_unity.log'
-$arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', 'ChessFight.PawnRush.Editor.RoyalClockTowerValidation.RunBatch')
-if ($NoCapture) { $arguments += '-clockTowerNoCapture' }
-$arguments += @('-logFile', "`"$unityLog`"")
-Write-Host 'Running RoyalClockTowerValidation.RunBatch in Unity (batch mode)...'
+if ($Shots) {
+    $method = 'ChessFight.PawnRush.Editor.RoyalClockTowerPlayShots.RunBatch'
+    $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
+    if ($Pick) { $arguments += @('-ctShots', "`"$Pick`"") }
+    if ($Grey) { $arguments += '-ctGrey' }
+    if ($NoLod) { $arguments += '-ctNoLod' }
+    Write-Host "Running $method in Unity (batch mode, Play)..."
+    $started = Get-Date
+    $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
+    $report = Join-Path $logs 'RoyalClockTowerShots/shots.txt'
+    if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {
+        Get-Content -LiteralPath $report -Encoding UTF8 -Tail 40
+    } else {
+        Write-Host "No report from this run at $report; the end of Unity's log:"
+        if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
+    }
+    Write-Host "Unity exit code $($unity.ExitCode); pictures in $(Join-Path $logs 'RoyalClockTowerShots')"
+    exit $unity.ExitCode
+}
+$method = if ($LightWalk) { 'ChessFight.PawnRush.Editor.RoyalClockTowerLightWalk.RunPlayBatch' } elseif ($Play) { 'ChessFight.PawnRush.Editor.RoyalClockTowerPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.RoyalClockTowerValidation.RunBatch' }
+$arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
+Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
-$report = Join-Path $logs 'RoyalClockTowerValidation/tower.txt'
+$report = Join-Path $logs ('RoyalClockTowerValidation/' + $(if ($LightWalk) { 'light_walk.txt' } elseif ($Play) { 'play.txt' } else { 'tower.txt' }))
 if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {
     Get-Content -LiteralPath $report -Encoding UTF8
 } else {

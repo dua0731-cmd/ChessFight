@@ -1,0 +1,142 @@
+{
+ "label": "Z3_A10_kings_pole_finial_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A10_kings_pole_finial\\raw\\Z3_A10_kings_pole_finial_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A10_kings_pole_finial\\raw\\Z3_A10_kings_pole_finial_cutout.png",
+ "seconds": 65,
+ "options": {
+  "height": 2.6,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 8000,
+  "size": [
+   0.896,
+   0.964,
+   2.6
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.22,
+   "p95_mm": 0.66,
+   "max_mm": 2.0
+  },
+  "pieces": 1,
+  "base_cut": 0.002,
+  "metal_share": 0.494
+ },
+ "analysis": {
+  "triangles": 1399658,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.697,
+   "sharpness": 0.014,
+   "lean_deg": 0.1
+  },
+  "side": {
+   "share": 0.57,
+   "lean_deg": 0.0
+  },
+  "gap_deg": 0.1,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.01,
+   "mirror": 0.92,
+   "mirror_usual": 0.86,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.0005,
+  "stands": true,
+  "size": [
+   0.3331,
+   0.3583,
+   0.9686
+  ],
+  "view": [
+   10,
+   -2
+  ],
+  "fit": {
+   "outline": 0.918,
+   "colour": 0.311
+  },
+  "colours": [
+   [
+    0.463,
+    [
+     70.0,
+     8.7,
+     62.2
+    ],
+    [
+     64.0,
+     15.2,
+     61.8
+    ]
+   ],
+   [
+    0.455,
+    [
+     43.0,
+     26.1,
+     41.9
+    ],
+    [
+     55.9,
+     25.3,
+     48.9
+    ]
+   ],
+   [
+    0.082,
+    [
+     61.5,
+     19.6,
+     58.9
+    ],
+    [
+     64.5,
+     15.6,
+     63.3
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A10_kings_pole_finial\\Z3_A10_kings_pole_finial_trellis\\Z3_A10_kings_pole_finial_trellis_preview.jpg",
+  "textures/Z3_A10_kings_pole_finial_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A10_kings_pole_finial\\Z3_A10_kings_pole_finial_trellis\\textures/Z3_A10_kings_pole_finial_trellis_BaseColor.png",
+  "textures/Z3_A10_kings_pole_finial_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A10_kings_pole_finial\\Z3_A10_kings_pole_finial_trellis\\textures/Z3_A10_kings_pole_finial_trellis_Normal.png",
+  "textures/Z3_A10_kings_pole_finial_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A10_kings_pole_finial\\Z3_A10_kings_pole_finial_trellis\\textures/Z3_A10_kings_pole_finial_trellis_MetallicSmoothness.png",
+  "Z3_A10_kings_pole_finial_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A10_kings_pole_finial\\Z3_A10_kings_pole_finial_trellis\\Z3_A10_kings_pole_finial_trellis.fbx",
+  "Z3_A10_kings_pole_finial_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A10_kings_pole_finial\\Z3_A10_kings_pole_finial_trellis\\Z3_A10_kings_pole_finial_trellis.glb"
+ }
+}

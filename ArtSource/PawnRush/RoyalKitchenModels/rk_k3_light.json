@@ -1,0 +1,104 @@
+{
+ "rk_k3_hearth.blend": {
+  "K3 chimney breast": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 spit forks": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 firebox": {
+   "ratio": 0.8,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 pot shelf": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 corbels": {
+   "ratio": 0.8,
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ },
+ "rk_k3_vault.blend": {
+  "K3 vault": {
+   "ratio": 0.5,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 column*": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 vault corbels": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ },
+ "rk_k3_serving.blend": {
+  "K3 serving rails": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 serving lift": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 serving gallery faces": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 exit arch": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "K3 exit doors": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ },
+ "rk_k3_walls.blend": {
+  "K3 north wall E bay 1": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+  "asset": "Z1_A06_weapon_rack",
+  "made_by": "Models/Z1/_build/build_z1.py (Blender, no AI 3D; user 12-12)",
+  "triangles": 1304,
+  "size_xyz_m": [
+    5.02,
+    0.6,
+    1.6
+  ],
+  "target_size_m": [
+    5.0,
+    0.6,
+    1.6
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/fdy_z1_wood.png",
+    "textures/fdy_z1_iron.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

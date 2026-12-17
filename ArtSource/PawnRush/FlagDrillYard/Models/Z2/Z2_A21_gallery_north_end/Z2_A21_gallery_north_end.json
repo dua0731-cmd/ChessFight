@@ -1,0 +1,8 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A21_gallery_north_end.py",
+ "source": "none (R1080 12-13, the parent session's go-ahead for the Z2 NOTES' leftovers: the gallery's grey north end over the lower landing; the arcade's sandstone, z2_stone.py)",
+ "fit": "none",
+ "turn": 0.0,
+ "note": "the west gallery's end face x -19 .. -18, 4.2 .. 9 over the net tower's lower landing in sandstone; its back at the origin, front -y; FlagDrillYardDressing.Z2 places it at (-18.375, 4.2, 94.085), yaw 180"
+}

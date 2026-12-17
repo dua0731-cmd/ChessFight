@@ -1,0 +1,22 @@
+{
+  "asset": "Z1_A10_halyard_block",
+  "made_by": "Models/Z1/_build/build_z1.py (Blender, no AI 3D; user 12-12)",
+  "triangles": 684,
+  "size_xyz_m": [
+    0.3,
+    0.26,
+    0.35
+  ],
+  "target_size_m": [
+    0.3,
+    0.3,
+    0.35
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/fdy_z1_iron.png",
+    "textures/fdy_z1_wood.png",
+    "textures/fdy_z1_gold.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

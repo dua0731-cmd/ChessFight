@@ -1,0 +1,20 @@
+rk_k2_worktable.blend RK worktable body: 60884 -> 49364 {"small": [0.15, 0.04]}
+rk_k2_worktable.blend RK spice shelf: 22852 -> 22005 {"small": [0.15, 0.04]}
+rk_k2_worktable.blend RK worktable rails: 12096 -> 9522 {"ratio": 0.8}
+rk_k2_worktable.blend: whole 186192 -> 171251; far level 6 objects, 167651 -> 83823 (LOD1 x0.50) -> rk_k2_worktable_lite.blend
+rk_k2_range.blend RK ash trench: 36876 -> 33573 {"small": [0.15, 0.04]}
+rk_k2_range.blend RK range hob, strip and rails: 59334 -> 27967 {"ratio": 0.65, "small": [0.15, 0.15]}
+rk_k2_range.blend RK range body: 29036 -> 28989 {"small": [0.15, 0.04]}
+rk_k2_range.blend RK stock pot*: 11760 -> 10452 {"ratio": 0.9}
+rk_k2_range.blend RK pan*: 4992 -> 3570 {"ratio": 0.8, "small": [0.15, 0.04]}
+rk_k2_range.blend: whole 151558 -> 114111; far level 9 objects, 110261 -> 55124 (LOD1 x0.50) -> rk_k2_range_lite.blend
+rk_k2_props.blend RK dried herbs*: 17406 -> 15402 {"ratio": 0.9}
+rk_k2_props.blend RK flour sack*: 22210 -> 19690 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k2_props.blend RK barrel*: 10992 -> 8792 {"ratio": 0.8, "small": [0.15, 0.04]}
+rk_k2_props.blend RK wooden bucket*: 8580 -> 7698 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k2_props.blend: whole 199272 -> 191666; far level 27 objects, 188366 -> 94169 (LOD1 x0.50) -> rk_k2_props_lite.blend
+rk_k2_east_wall.blend col:RK K2 east wall: 88308 -> 79292 {"ratio": 0.9, "small": [0.15, 0.04]}
+rk_k2_east_wall.blend: whole 88308 -> 79292; far level 13 objects, 79292 -> 39644 (LOD1 x0.50) -> rk_k2_east_wall_lite.blend
+rk_k2_floor.blend: whole 43358 -> 43358; far level 3 objects, 43358 -> 21679 (LOD1 x0.50) -> rk_k2_floor_lite.blend
+rk_k2_firewood.blend RK firewood stack: 23100 -> 17280 {"ratio": 0.9}
+rk_k2_firewood.blend: whole 24588 -> 18768; far level 1 objects, 17280 -> 8640 (LOD1 x0.50) -> rk_k2_firewood_lite.blend

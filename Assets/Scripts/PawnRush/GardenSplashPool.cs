@@ -25,6 +25,24 @@ namespace ChessFight.PawnRush
 
         void Awake() => GetComponent<BoxCollider>().isTrigger = true;
 
+        // R1072 12-17: the pools in the scene, so WaterSplashAuto leaves the water a pool already splashes.
+        static readonly List<GardenSplashPool> pools = new List<GardenSplashPool>();
+        void OnEnable() => pools.Add(this);
+        void OnDisable() => pools.Remove(this);
+
+        // Is `point` (on a water's surface) under a pool's slab?
+        public static bool Covers(Vector3 point)
+        {
+            foreach (var p in pools)
+            {
+                if (p == null) continue;
+                var b = p.GetComponent<BoxCollider>().bounds;
+                if (point.x >= b.min.x && point.x <= b.max.x && point.z >= b.min.z && point.z <= b.max.z
+                    && point.y >= b.min.y - .5f && point.y <= b.max.y + .5f) return true;
+            }
+            return false;
+        }
+
         // A ragdoll is a dozen colliders: counted in and out, the first one in splashes.
         void OnTriggerEnter(Collider other)
         {

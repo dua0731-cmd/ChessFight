@@ -1,0 +1,131 @@
+R1111 King's cabinet checks (2026-12-16 23:02). Edit mode, not a play test: no pawn runs it.
+
+== The section checks (SectionValidator)
+      구간 국왕 집무실 (Late_3-5_KingsCabinet)
+      장애물 덮음 검사 0곳
+      백팀 길 269.7 m, 가장 넓은 틈 0.35 m
+      뜻한 틈 3곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+      체크포인트 7개, 부활 자리 42곳
+      오를 수 없는 면 216개
+      입구 (0.0, 0.0, 0.0) → 출구 (12.0, 22.0, 112.0)
+PASS  E1 section checks: 0 errors
+PASS  E1 entry and exit: (0, 0, 0) -> (12, 22, 112)
+
+== What is there
+PASS  E2 belt lines: 6 (expected 6)
+PASS  E2 number board: 1 (expected 1)
+PASS  E2 counter hatches: 12 (expected 12)
+PASS  E2 flip boards: 3 (expected 3)
+PASS  E2 ink cart: 1 (expected 1)
+PASS  E2 loft wall: 1 (expected 1)
+PASS  E2 notice reels: 3 (expected 3)
+PASS  E2 department baskets: 7 (expected 7)
+PASS  E2 the baskets' draw: 1 (expected 1)
+PASS  E2 checkpoints: 7 (expected 7)
+PASS  E2 progress path: 1 (expected 1)
+PASS  E2 crossings in the air (the loft board's throw, the baskets' two): 3 (expected 3)
+PASS  E3 the belt gates: 33 (expected 33)
+PASS  E4 the floors that end a run (deep, the council chamber 1.5 s, the document well 1.5 s): 3 - council 1.5 s, well 1.5 s
+PASS  E5 the scrolls' rods are held with the grab button only (GrabOnlySurface): 3 grab-only rods
+PASS  E6 the loft wall's columns and the fresh ink's patches: 6 columns, 49 ink patches
+PASS  E7 the climbs inside a rook's stamina (6.7 m; the design keeps them under 80 %): the loft wall 4.4 m, a re-sort bin 1.5 m
+
+== Faces: held or not (a ray at each, every device where the clock has it)
+PASS  H1 the loft wall's column 3, clean, from the scriptorium: KC loft wall boards 3 at (9, 6.4, 81.85), normal y 0 - held
+PASS  N1 the same column, inked (12.9 s): KC loft wall boards 3 at (9, 6.4, 81.85), normal y 0 - not held
+PASS  H2 a re-sort bin's west side from inside: KC bin wall (west side) at (6.88, 1, 32.4), normal y 0 - held
+PASS  H3 a re-sort bin's east side from inside: KC bin wall (east side) at (9.13, 1, 32.4), normal y 0 - held
+PASS  N16 a re-sort bin's back from inside (thin: nothing to top out on): KC bin wall (back) at (8, 1, 31.48), normal y 0 - not held
+PASS  N17 a re-sort bin's front from inside (thin, by the turntable): KC bin wall (front) at (8, 1, 33.33), normal y 0 - not held
+PASS  N2 the counter wall over the hatches, from the yard: KC counter wall (over the hatches) at (0, 4, 30), normal y 0 - not held
+PASS  N3 a counter pier, from the yard: KC counter pier 6 at (0, 0.8, 30), normal y 0 - not held
+PASS  N4 a pigeonhole rack, from the aisle before it: KC pigeonhole rack 1 at (0, 2, 37.6), normal y 0 - not held
+PASS  N5 the registry loft's face, from the hall: KC registry loft at (24, 2, 55), normal y 0 - not held
+PASS  N6 the scribes' desks, from the east aisle: KC scribes' desks at (33, 5.6, 70), normal y 0 - not held
+PASS  N7 the press, from the scriptorium loft: KC press and shelves at (16, 10.3, 85), normal y 0 - not held
+PASS  N8 the partition, from the gallery: KC partition (beside the well) at (0, 10.8, 93), normal y 0 - not held
+PASS  N9 the bench's face, from under the scrolls: KC ministers' bench at (-1.35, 10.8, 98), normal y 0 - not held
+PASS  N10 the well's south wall, from the ledge: KC well's south wall at (6, 14.2, 88.4), normal y 0 - not held
+PASS  N11 the sill's face, from over the well: KC sill at (21, 16.6, 95.5), normal y 0 - not held
+PASS  N12 the King's room's face, from the sill: KC King's room at (25, 19.8, 104), normal y 0 - not held
+PASS  N13 the secretary's office, from the sill: KC secretary's office (shut) at (30, 19.6, 95), normal y 0 - not held
+PASS  N14 a fixed belt, from the yard: KC belts (fixed) at (-23, 0.8, 4.9), normal y 0 - not held
+PASS  N15 a garden railing, from the yard: KC west garden railing at (-24, 0.7, 10), normal y 0 - not held
+
+== Top-outs (where the climb over the face's top lands)
+PASS  T1 the loft wall onto the scriptorium loft: lands on KC scriptorium loft at y 8.8 (face KC loft wall boards 3)
+PASS  T2 out of board 1's re-sort bin over its west side: lands on KC bin wall (west side) at y 1.5 (face KC bin wall (west side))
+PASS  T3 out of board 1's re-sort bin over its east side: lands on KC bin wall (east side) at y 1.5 (face KC bin wall (east side))
+PASS  T4 out of the loft board's re-sort bin (turned east) over its north side: lands on KC bin wall (west side) at y 1.5 (face KC bin wall (west side))
+
+== Floors (a ray down; some come and go)
+PASS  F1 the petition yard: KC petition yard at y 0
+PASS  F2 the sorting hall inside the hatches: KC sorting hall floor at y 0
+PASS  F3 the first board's landing: KC sorting hall floor at y 0
+PASS  F4 the registry loft where the loft board lands: KC registry loft at y 4.4
+PASS  F5 the scriptorium's east aisle: KC scriptorium floor at y 4.4
+PASS  F6 the scriptorium loft: KC scriptorium loft at y 8.8
+PASS  F7 the door's threshold: KC partition (under the door) at y 8.8
+PASS  F8 the ministers' gallery: KC ministers' gallery at y 8.8
+PASS  F9 the bench where the scrolls land: KC ministers' bench at y 13.2
+PASS  F10 the partition's top: KC partition (beside the well) at y 13.2
+PASS  F11 the ledge: KC ledge at y 13.2
+PASS  F12 a ledge plank: KC ledge plank 2 at y 13.2
+PASS  F13 a ledge basket's floor at its plank: KC basket floor at y 13.2
+PASS  F14 the sill: KC sill at y 17.6
+PASS  F15 a sill plank: KC sill plank 2 at y 17.6
+PASS  F16 a sill basket's floor at its plank: KC basket floor at y 17.6
+PASS  F17 the King's room: KC King's room at y 22
+PASS  F18 the exit's threshold: KC King's room at y 22
+PASS  F19 the document well's floor (dark): KC document well floor at y 0
+PASS  F20 the council chamber's floor under the gallery: KC council chamber floor (dark) at y 0
+PASS  F21 line 1's gate 1 shut (3.55 s): its belts: KC belt gate 1 at y 1.6
+PASS  F22 line 1's gate 1 open (0 s): the yard: KC petition yard at y 0
+PASS  F23 hatch 7 up (2.5 s): through its hole: nothing within 3 m
+PASS  F24 hatch 7 down (0 s): its shutter: KC hatch 7 at (2, 0.75, 29.89)
+
+== The roof (Roof.cs): the ceiling over the rooms, the well open into the crown tower
+PASS  R1 the ceiling over the sorting hall (26 m): KC ceiling (front and scriptorium) at (0, 26, 45)
+PASS  R2 the ceiling over the council chamber (26 m): KC ceiling (council chamber and bench) at (-10, 26, 90)
+PASS  R3 the well open past the eave (to 46 m): nothing within 22 m
+PASS  R4 the crown tower's lid (47.3 m): KC tower lid at (17, 47.3, 96)
+PASS  R5 a clerestory open over the counter: nothing within 4 m
+PASS  R6 the front wall beside it: KC clerestory pier 1 at (-16, 18, 30.4)
+
+== Moves (the clock's functions at their marked times)
+PASS  M1 the belt queue: in every line two gates open at every moment, 8 m apart or more: 0 moments without two open gates; the open gates at least 8 m apart
+PASS  M2 the flags: 0.5 s before a click the gate about to open is green and the gate about to shut red; 1 s before, none: gate 2: 1, gate 1: 2
+PASS  M3 the hatches rise in the order 1, 6, 11, 4, 9, ...; at every moment two or more are up: order 1, 6, 11, 4, 9, ...; 3 - 4 up
+PASS  M4 board 1 faces forward at 0.7 s and back at 2.5 s; it snaps forward at 1.8 s and back at 4.2 s: 0 / 180 degrees
+PASS  M5 the forward flings clear the racks and the loft's edge from anywhere on a board, land in the next aisle (the loft), their arcs under the 4.1 m fall: board 1: feet 0.34 m over, lands in place, top 3.8 m over the landing; board 2: feet 0.34 m over, lands in place, top 3.8 m over the landing; board 3: feet 0.94 m over, lands in place, top 1.2 m over the landing
+PASS  M5b the back flings clear the re-sort bin's front wall from anywhere on a board and land inside the bin: board 1: feet 0.29 m over the front wall, lands inside; board 2: feet 0.29 m over the front wall, lands inside; board 3: feet 0.29 m over the front wall, lands inside
+PASS  M6 the ink cart: at the tank at 0 s, at the wall at 12.13 s, tipped in the pause's middle, back at the tank at 27.25 s: 0 / 48.5 / tip 1 / 0 m
+PASS  M7 the fresh ink 20 m along: wet just after the cart, dry 10 s later: False / True / False
+PASS  M8 the splash: four columns inked just after it, one fewer every blot, none after four; two always clean: inked after 0 - 4 blots: 4, 3, 2, 1, 0; at most 4 of 6; the clean pair moves: True
+PASS  M9 one scroll's rod always within a jump's reach (2 m): the lowest rod is at most 1.44 m over the gallery floor
+PASS  M10 a scroll's throw clears the bench's face from any hang (1.3 - 2.1 m under the rod) and lands on the bench: the feet 0.53 m over the bench's top at its face at worst; the arc's top 1 m over the bench at most
+PASS  M11 a reel's pull on its rider's hands: up 0.31 g, down 0.31 g
+PASS  M12 the baskets' pull on their riders over each trip (sideways under 0.8 g, down under 1 g): at most 0.77 g sideways, 0.4 g down (seed 1's trips)
+PASS  M13 the baskets' draw over 400 seeds: each basket of a place about as often the right one: the ledge's right basket 115, 100, 96, 89 of 400; the sill's 126, 125, 149
+PASS  M14 the baskets' trips: the right ones to the sill and the King's room's hatch, the others to the offices' windows, floors level: 1 right (20.15, 17.6, 95.5), 2 wrong (7, 17.6, 89.25), 3 wrong (16, 17.6, 89.25), 4 wrong (29.15, 17.6, 91), 5 right (25, 22, 103.15), 6 wrong (29.15, 22, 96), 7 wrong (29.15, 22, 101)
+
+== Pictures (each at a clock time: where the shared clock puts every device)
+      picture kc_01_overview.png (clock 1 s)
+      picture kc_01b_overview_from_the_southwest.png (clock 1 s)
+      picture kc_02_yard_belt_queue.png (clock 5.6 s)
+      picture kc_03_counter_hatches.png (clock 2.8 s)
+      picture kc_04_sorting_hall.png (clock 1 s)
+      picture kc_05_board_snaps.png (clock 6.1 s)
+      picture kc_06_loft_board.png (clock 1 s)
+      picture kc_07_scriptorium_ink_cart.png (clock 7.28 s)
+      picture kc_08_loft_wall_inked.png (clock 13.88 s)
+      picture kc_09_gallery_scrolls.png (clock 4.55 s)
+      picture kc_10_bench_to_the_ledge.png (clock 1 s)
+      picture kc_11_well_baskets.png (clock 50 s)
+      picture kc_12_sill_to_the_kings_room.png (clock 50 s)
+      picture kc_13_kings_room_to_the_exit.png (clock 50 s)
+      picture kc_14_well_from_above.png (clock 50 s)
+      picture kc_15_roof_from_the_yard.png (clock 1 s)
+      picture kc_16_roof_from_the_southwest.png (clock 1 s)
+      picture kc_17_roof_from_the_northeast.png (clock 1 s)
+ALL PASS

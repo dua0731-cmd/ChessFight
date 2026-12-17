@@ -1,0 +1,14 @@
+# R1072 (2026-12-13, user: "빌드에 필요 없는 LFS는 지워주고 나이트 마구간 작업 커밋 푸쉬 해"): pictures, Blender files and
+# source meshes here are not in the game - they stay on the PC that made them, out of git LFS (as the portrait
+# gallery, R1096). The game's own files are under Assets/ (Resources/KnightStables, Art/PawnRushMap PR_KS_* / KS_*).
+*.blend
+*.blend1
+*.glb
+*.fbx
+*.FBX
+*.obj
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.pyc

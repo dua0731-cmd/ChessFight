@@ -1,0 +1,86 @@
+{
+ "[\"ct_z1_all.blend\", \"Z1 bell roof slates (west)\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 bell roof slates (west)",
+  "before": 14820,
+  "spec": null,
+  "after": 14820
+ },
+ "[\"ct_z1_all.blend\", \"Z1 bell well's kerb and rails (west)\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 bell well's kerb and rails (west)",
+  "before": 12096,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 12096
+ },
+ "[\"ct_z1_all.blend\", \"Z1 spire (west)\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 spire (west)",
+  "before": 13733,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 13691
+ },
+ "[\"ct_z1_all.blend\", \"Z1 bell roof crest (west)\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 bell roof crest (west)",
+  "before": 5016,
+  "spec": null,
+  "after": 5016
+ },
+ "[\"ct_z1_all.blend\", \"Z1 south wall inside\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 south wall inside",
+  "before": 28862,
+  "spec": null,
+  "after": 28862
+ },
+ "[\"ct_z1_all.blend\", \"Z1 east wall inside\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 east wall inside",
+  "before": 26998,
+  "spec": null,
+  "after": 26998
+ },
+ "[\"ct_z1_all.blend\", \"Z1 north wall inside\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 north wall inside",
+  "before": 28282,
+  "spec": null,
+  "after": 28282
+ },
+ "[\"ct_z1_all.blend\", \"Z1 yard paving\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 yard paving",
+  "before": 8970,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 8970
+ },
+ "[\"ct_z1_all.blend\", \"Z1 tower corner piers\"]": {
+  "blend": "ct_z1_all.blend",
+  "target": "Z1 tower corner piers",
+  "before": 80096,
+  "spec": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 71934
+ }
+}

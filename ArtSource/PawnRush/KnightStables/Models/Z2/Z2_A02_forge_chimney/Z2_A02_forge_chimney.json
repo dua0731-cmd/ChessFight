@@ -1,0 +1,6 @@
+{
+ "source": "3d_out/stables/Z2_A02_forge_chimney/Z2_A02_forge_chimney_trellis (TRELLIS.2, 8000 tris, 2048 textures)",
+ "why": "clean and square, iron vent front and back, bands on the sides; Pixal3D grew a lump of iron on the back",
+ "scale_xy": 0.787,
+ "note": "made 4.45 m high with a 1.83 m body; the chimney collider is ChimW 1.4 (KSB), so z2_rules.py narrows it across to a 1.44 m body (cap 1.70, pot 0.6) and keeps the height. The FBX itself is untouched."
+}

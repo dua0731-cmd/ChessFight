@@ -1,0 +1,155 @@
+{
+ "label": "Z3_A02_sabre_officer_trellis",
+ "kind": "trellis",
+ "raw": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A02_sabre_officer\\raw\\Z3_A02_sabre_officer_trellis.glb",
+ "guide": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A02_sabre_officer\\raw\\Z3_A02_sabre_officer_cutout.png",
+ "seconds": 64,
+ "options": {
+  "height": 1.9,
+  "tris": 8000,
+  "tex": 2048,
+  "turn": 0.0,
+  "lean": "auto",
+  "base": "auto",
+  "colour": "guide"
+ },
+ "game": {
+  "triangles": 7999,
+  "size": [
+   0.788,
+   0.761,
+   1.901
+  ],
+  "texture": 2048,
+  "distance_to_full_model": {
+   "mean_mm": 0.26,
+   "p95_mm": 0.79,
+   "max_mm": 3.2
+  },
+  "pieces": 1,
+  "base_cut": 0.0,
+  "metal_share": 0.448
+ },
+ "analysis": {
+  "triangles": 1399538,
+  "kind": "trellis",
+  "notes": [],
+  "faces": {
+   "agreement": 0.694,
+   "sharpness": 0.0116,
+   "lean_deg": 4.1
+  },
+  "side": {
+   "share": 0.139,
+   "lean_deg": 0.4
+  },
+  "gap_deg": 4.4,
+  "how": "kept upright (TRELLIS.2 models come upright)",
+  "turn": {
+   "used": "none",
+   "square_strength": 0.07,
+   "mirror": 0.87,
+   "mirror_usual": 0.22,
+   "front": 0
+  },
+  "matrix": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "bend": null,
+  "yaw_deg": 0.0,
+  "lean_deg": 0.0,
+  "sheet": null,
+  "base_uneven": 0.008,
+  "stands": false,
+  "size": [
+   0.4148,
+   0.4002,
+   0.9997
+  ],
+  "view": [
+   -34,
+   8
+  ],
+  "fit": {
+   "outline": 0.89,
+   "colour": 0.682
+  },
+  "colours": [
+   [
+    0.178,
+    [
+     57.1,
+     30.4,
+     41.6
+    ],
+    [
+     73.2,
+     13.1,
+     26.7
+    ]
+   ],
+   [
+    0.633,
+    [
+     6.3,
+     6.4,
+     -17.7
+    ],
+    [
+     19.9,
+     5.6,
+     -15.9
+    ]
+   ],
+   [
+    0.167,
+    [
+     50.0,
+     34.4,
+     58.4
+    ],
+    [
+     63.3,
+     14.1,
+     58.3
+    ]
+   ],
+   [
+    0.017,
+    [
+     0.6,
+     0.3,
+     -0.6
+    ],
+    [
+     16.2,
+     2.7,
+     0.8
+    ]
+   ]
+  ]
+ },
+ "notes": [],
+ "files": {
+  "preview": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A02_sabre_officer\\Z3_A02_sabre_officer_trellis\\Z3_A02_sabre_officer_trellis_preview.jpg",
+  "textures/Z3_A02_sabre_officer_trellis_BaseColor.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A02_sabre_officer\\Z3_A02_sabre_officer_trellis\\textures/Z3_A02_sabre_officer_trellis_BaseColor.png",
+  "textures/Z3_A02_sabre_officer_trellis_Normal.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A02_sabre_officer\\Z3_A02_sabre_officer_trellis\\textures/Z3_A02_sabre_officer_trellis_Normal.png",
+  "textures/Z3_A02_sabre_officer_trellis_MetallicSmoothness.png": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A02_sabre_officer\\Z3_A02_sabre_officer_trellis\\textures/Z3_A02_sabre_officer_trellis_MetallicSmoothness.png",
+  "Z3_A02_sabre_officer_trellis.fbx": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A02_sabre_officer\\Z3_A02_sabre_officer_trellis\\Z3_A02_sabre_officer_trellis.fbx",
+  "Z3_A02_sabre_officer_trellis.glb": "C:\\Users\\kerri\\Documents\\GitHub\\ChessFight\\3d_out\\flagyard\\Z3_A02_sabre_officer\\Z3_A02_sabre_officer_trellis\\Z3_A02_sabre_officer_trellis.glb"
+ }
+}

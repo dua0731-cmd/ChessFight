@@ -1,0 +1,14 @@
+1-3 Flag Drill Yard device proposal (R1061) - rough numbers, nobody has run it
+recommended set, stretch by stretch (m, run s, device s):
+  ① 연병장        41.3 m  16.5 s +  4.0 s  가 행진하는 대열
+  ② 깃대 숲       59.8 m  23.9 s +  4.0 s  다 게양 줄
+  ③ 그물탑        33.3 m  13.3 s +  6.0 s  마 훈련병 그물
+  ④ 서쪽 회랑      34.3 m  13.7 s +  8.8 s  사 군기 행진
+  ⑤ 가로대 다리     39.2 m  15.7 s +  4.0 s  자 기우는 가로대
+  동쪽 회랑        30.0 m  12.0 s +  0.0 s  
+  ⑥ 사열대        47.7 m  19.1 s +  6.0 s  따라붙는 구간 A
+way 286 m, ordinary runner 147 s, twelve players 165 s (x1.12)
+colour march: every 8 s at 1.8 m/s over 31 m -> +8.8 s
+lead 10 s
+A sabre arches: rows 6, cost 6.0 s, alone 18.0 s (12 %), clean 1.6 %, gap 0.53 s, caught 89 %
+B hoist hands: rows 4, cost 7.0 s, alone 14.0 s (10 %), clean 6.2 %, gap 1.38 s, caught 69 %

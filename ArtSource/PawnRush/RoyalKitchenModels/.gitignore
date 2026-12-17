@@ -1,0 +1,15 @@
+# R1097 (2026-12-14, user: "게임에 필요 없는 LFS는 정리 후 커밋 푸쉬 해"): Blender files, stills, texture pictures,
+# logs and caches here are not in the game - they stay on the PC that made them, out of git LFS. The game's own files
+# are under Assets/ (Resources/RoyalKitchen, Art/RoyalKitchen); scripts, notes and json stay in git.
+*.blend
+*.blend1
+*.glb
+*.fbx
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.log
+__pycache__/
+*.pyc
+*.results.json

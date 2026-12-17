@@ -1,0 +1,28 @@
+ks_lod.py ratio 0.50 on pieces of 120+ faces, pieces under 0.00 m out, models of 12000+ placed triangles
+Z1/Z1_A01_hay_bale: 1150 -> 822 triangles (71 %), 282 places, box drift 0.000 m
+Z1/Z1_A02_hay_rack: 936 -> 936 triangles (100 %), 20 places, no LOD1 (over 80 %)
+Z1/Z1_A03_stall_half_door: 3996 -> 1998 triangles (50 %), 42 places, box drift 0.001 m
+Z1/Z1_A04_calm_horse: 3999 -> 1999 triangles (50 %), 13 places, box drift 0.007 m
+Z1/Z1_A05_stretching_neck: 4000 -> 2000 triangles (50 %), 6 places, box drift 0.003 m
+Z1/Z1_A06_water_trough: skipped (SKIP)
+Z1/Z1_B01_stall_roofs: 39456 -> 39456 triangles (100 %), 1 places, no LOD1 (over 80 %)
+Z1/Z1_B02_barn_roof: 77712 -> 77712 triangles (100 %), 1 places, no LOD1 (over 80 %)
+Z1/Z1_B04_barn_timber: 14592 -> 14592 triangles (100 %), 1 places, no LOD1 (over 80 %)
+Z1/Z1_B05a_stall_partition: 1096 -> 1096 triangles (100 %), 12 places, no LOD1 (over 80 %)
+Z1/Z1_B06_loft_hay: 261482 -> 195692 triangles (75 %), 1 places, box drift 0.000 m
+Z1/Z1_B14_aisle_straw: 35276 -> 35276 triangles (100 %), 1 places, no LOD1 (over 80 %)
+Z1/Z1_B15_banner_cloth: skipped (SKIP)
+Z2/Z2_A01_training_chess_knight: 8000 -> 4000 triangles (50 %), 3 places, box drift 0.002 m
+Z2/Z2_A02_forge_chimney: 7999 -> 3999 triangles (50 %), 3 places, box drift 0.001 m
+Z2/Z2_R03_ring_fence_bay: 398 -> 398 triangles (100 %), 36 places, no LOD1 (over 80 %)
+Z2/Z2_R05_ditch: 17180 -> 17180 triangles (100 %), 1 places, no LOD1 (over 80 %)
+Z2/Z2_R12_forge_roof: 60815 -> 60815 triangles (100 %), 1 places, no LOD1 (over 80 %)
+Z2/Z2_R15_ditch_water: skipped (SKIP)
+Z2/Z2_R18_trainer_flag_cloth: skipped (SKIP)
+Z3/Z3_A02_mounting_block: 3999 -> 1999 triangles (50 %), 20 places, box drift 0.001 m
+Z3/Z3_A03_harness_strap: 4000 -> 2000 triangles (50 %), 15 places, box drift 0.002 m
+Z3/Z3_A07_straw_pile: skipped (SKIP)
+Z3/Z3_A10_wall_lantern: 3999 -> 1999 triangles (50 %), 4 places, box drift 0.001 m
+Z3/Z3_A13_stall_divider: skipped (SKIP)
+Z3/Z3_A15_row_bars: 2408 -> 1952 triangles (81 %), 5 places, no LOD1 (over 80 %)
+Z3/Z3_A19_stall_straw: skipped (SKIP)

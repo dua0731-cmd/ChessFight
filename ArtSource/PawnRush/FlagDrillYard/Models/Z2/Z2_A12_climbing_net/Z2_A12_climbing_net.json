@@ -1,0 +1,8 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A12_climbing_net.py",
+ "source": "none (R1080 12-13: the nets were not in the 12-11 sheets; colours: the builder's rope, the A03 rail's wood)",
+ "fit": "none",
+ "turn": 0.0,
+ "note": "one net face 8 x 4.2 (+ top beam to 4.4); origin at the face's foot, its middle; FlagDrillYardDressing.Z2 places it at yaw 90 on FDY net 1 / FDY net 2"
+}

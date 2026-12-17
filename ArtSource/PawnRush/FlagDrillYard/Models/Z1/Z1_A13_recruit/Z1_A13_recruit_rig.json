@@ -1,0 +1,246 @@
+{
+ "asset": "Z1_A13_recruit",
+ "height_m": 1.701,
+ "clip_set": "recruit",
+ "fps": 30,
+ "weights": "v2",
+ "rip_cuts": 0,
+ "vertices": 4074,
+ "clips": [
+  {
+   "name": "march",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": true,
+   "ik_out_of_reach_m": 0.0261,
+   "foot_slip_cm_s": 0.0,
+   "slip_at": ".Lheel 0.60 s",
+   "sink_cm": 0.0,
+   "foot_down": 0.29,
+   "travel": 2.1
+  },
+  {
+   "name": "about_turn",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": false,
+   "ik_out_of_reach_m": 0.0,
+   "foot_slip_cm_s": 0.0,
+   "slip_at": ".Ltoe 0.10 s",
+   "sink_cm": 0.0,
+   "foot_down": 0.55
+  }
+ ],
+ "lod_triangles": [
+  8091,
+  2426,
+  808
+ ],
+ "bones": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "shoulder.L",
+  "upper_arm.L",
+  "forearm.L",
+  "hand.L",
+  "thigh.L",
+  "shin.L",
+  "foot.L",
+  "prop",
+  "shoulder.R",
+  "upper_arm.R",
+  "forearm.R",
+  "hand.R",
+  "thigh.R",
+  "shin.R",
+  "foot.R"
+ ],
+ "joints_m": {
+  "root": [
+   -0.002,
+   0.0,
+   -0.001
+  ],
+  "root_tip": [
+   -0.002,
+   0.17,
+   -0.001
+  ],
+  "pelvis": [
+   -0.002,
+   0.0,
+   0.731
+  ],
+  "waist": [
+   -0.002,
+   0.0,
+   0.884
+  ],
+  "chest": [
+   -0.002,
+   0.0,
+   1.02
+  ],
+  "neck": [
+   -0.002,
+   0.0,
+   1.224
+  ],
+  "head": [
+   -0.002,
+   0.0,
+   1.275
+  ],
+  "head_top": [
+   -0.002,
+   0.0,
+   1.701
+  ],
+  "clavicle.L": [
+   0.057,
+   0.0,
+   1.173
+  ],
+  "shoulder.L": [
+   0.185,
+   -0.034,
+   1.156
+  ],
+  "elbow.L": [
+   0.244,
+   -0.102,
+   0.943
+  ],
+  "wrist.L": [
+   0.265,
+   -0.162,
+   0.765
+  ],
+  "hand_tip.L": [
+   0.267,
+   -0.17,
+   0.612
+  ],
+  "hip.L": [
+   0.083,
+   0.017,
+   0.714
+  ],
+  "knee.L": [
+   0.083,
+   0.213,
+   0.467
+  ],
+  "ankle.L": [
+   0.083,
+   0.381,
+   0.191
+  ],
+  "toe.L": [
+   0.083,
+   0.25,
+   0.043
+  ],
+  "prop": [
+   -0.002,
+   -0.255,
+   0.68
+  ],
+  "prop_tip": [
+   -0.002,
+   -0.255,
+   0.816
+  ],
+  "shoulder.R": [
+   -0.189,
+   0.0,
+   1.156
+  ],
+  "elbow.R": [
+   -0.257,
+   0.068,
+   0.943
+  ],
+  "wrist.R": [
+   -0.283,
+   0.119,
+   0.765
+  ],
+  "hand_tip.R": [
+   -0.283,
+   0.136,
+   0.612
+  ],
+  "hip.R": [
+   -0.087,
+   0.0,
+   0.714
+  ],
+  "knee.R": [
+   -0.087,
+   -0.145,
+   0.433
+  ],
+  "ankle.R": [
+   -0.087,
+   -0.241,
+   0.147
+  ],
+  "toe.R": [
+   -0.087,
+   -0.454,
+   0.191
+  ],
+  "clavicle.R": [
+   -0.062,
+   0.0,
+   1.173
+  ]
+ },
+ "feet_m": {
+  ".L": {
+   "heel": [
+    0.085,
+    0.421,
+    0.072
+   ],
+   "toe": [
+    0.085,
+    0.23,
+    0.0
+   ],
+   "ankle": [
+    0.085,
+    0.381,
+    0.192
+   ],
+   "s0": -20.566,
+   "len": 0.204
+  },
+  ".R": {
+   "heel": [
+    -0.085,
+    -0.258,
+    0.027
+   ],
+   "toe": [
+    -0.085,
+    -0.395,
+    0.12
+   ],
+   "ankle": [
+    -0.085,
+    -0.242,
+    0.148
+   ],
+   "s0": 34.216,
+   "len": 0.165
+  }
+ },
+ "made_by": "ArtSource/PawnRush/FlagDrillYard/Rig/fdy_rig.py",
+ "unity": "not yet seen in Unity"
+}

@@ -1,0 +1,188 @@
+{
+ "made_by": "3d",
+ "source": "3d_out/flagyard/Z1_A14_hoister/Z1_A14_hoister_trellis (TRELLIS.2, 12-12 10:19)",
+ "fit": "height",
+ "turn": 0.0,
+ "note": "front = the picture's front; 2.30 m to the bearskin top, the rules scale it to the stand-in height. Zone 2 borrows this model from this path.",
+ "rig": {
+  "clips": "hoister",
+  "joints": {
+   "pelvis": [
+    0,
+    0,
+    0.36
+   ],
+   "waist": [
+    0,
+    0,
+    0.445
+   ],
+   "chest": [
+    0,
+    0,
+    0.53
+   ],
+   "neck": [
+    0,
+    0,
+    0.64
+   ],
+   "head": [
+    0,
+    0,
+    0.66
+   ],
+   "clavicle": [
+    0.035,
+    0,
+    0.615
+   ],
+   "shoulder.L": [
+    0.11,
+    0.0,
+    0.605
+   ],
+   "elbow.L": [
+    0.14,
+    -0.01,
+    0.53
+   ],
+   "wrist.L": [
+    0.075,
+    -0.09,
+    0.565
+   ],
+   "hand_tip.L": [
+    0.03,
+    -0.125,
+    0.59
+   ],
+   "hip.L": [
+    0.058,
+    0.0,
+    0.36
+   ],
+   "knee.L": [
+    0.058,
+    0.005,
+    0.215
+   ],
+   "ankle.L": [
+    0.057,
+    0.043,
+    0.053
+   ],
+   "toe.L": [
+    0.057,
+    -0.069,
+    0.02
+   ],
+   "shoulder.R": [
+    -0.11,
+    0.0,
+    0.605
+   ],
+   "elbow.R": [
+    -0.14,
+    -0.01,
+    0.53
+   ],
+   "wrist.R": [
+    -0.075,
+    -0.09,
+    0.565
+   ],
+   "hand_tip.R": [
+    -0.03,
+    -0.125,
+    0.59
+   ],
+   "hip.R": [
+    -0.058,
+    0.0,
+    0.36
+   ],
+   "knee.R": [
+    -0.058,
+    0.005,
+    0.215
+   ],
+   "ankle.R": [
+    -0.057,
+    0.043,
+    0.053
+   ],
+   "toe.R": [
+    -0.057,
+    -0.069,
+    0.02
+   ]
+  },
+  "radius": {
+   "hips": 0.09,
+   "spine": 0.1,
+   "chest": 0.11,
+   "neck": 0.06,
+   "head": 0.12,
+   "shoulder": 0.04,
+   "upper_arm": 0.035,
+   "forearm": 0.033,
+   "hand": 0.035,
+   "thigh": 0.05,
+   "shin": 0.05,
+   "foot": 0.05
+  },
+  "note": "R1080 12-13: joints refitted on a 0.025 H grid of the model (front + side); the old ones put the shoulder 2 cm out and the elbow 3 cm low, and the fists (held together at the chest) shared the chest's weights, so the arms smeared into the coat when they moved",
+  "regions": [
+   {
+    "box": [
+     -0.2,
+     0.2,
+     -0.3,
+     0.3,
+     0.655,
+     1.01
+    ],
+    "bone": "head"
+   },
+   {
+    "box": [
+     -0.15,
+     0.15,
+     -0.3,
+     0.3,
+     0.33,
+     0.45
+    ],
+    "bone": "hips"
+   },
+   {
+    "box": [
+     0.004,
+     0.085,
+     -0.17,
+     -0.078,
+     0.535,
+     0.64
+    ],
+    "bone": "hand.L"
+   },
+   {
+    "box": [
+     -0.085,
+     -0.004,
+     -0.17,
+     -0.078,
+     0.535,
+     0.64
+    ],
+    "bone": "hand.R"
+   }
+  ],
+  "rip": false,
+  "lod": [
+   0.3,
+   0.1
+  ]
+ }
+}

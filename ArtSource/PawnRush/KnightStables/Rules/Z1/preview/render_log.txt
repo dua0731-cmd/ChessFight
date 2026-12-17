@@ -1,0 +1,88 @@
+C:\Users\kerri\Documents\GitHub\ChessFight\ArtSource\PawnRush\KnightStables\Rules\Z1\z1_rules.py:74: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+C:\Users\kerri\Documents\GitHub\ChessFight\ArtSource\PawnRush\KnightStables\Rules\Z1\z1_rules.py:61: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+09:38:50 | INFO: Data are loaded, start creating Blender stuff
+09:38:50 | INFO: Blender create Mesh node Z1_A14_merlon
+09:38:50 | INFO: glTF import finished in 0.00s
+09:38:50 | INFO: Data are loaded, start creating Blender stuff
+09:38:50 | INFO: Blender create Mesh node Z1_A13_knee_brace
+09:38:50 | INFO: glTF import finished in 0.01s
+09:38:50 | INFO: Data are loaded, start creating Blender stuff
+09:38:50 | INFO: Blender create Mesh node Mesh_0.001
+09:38:50 | INFO: glTF import finished in 0.04s
+09:38:50 | INFO: Data are loaded, start creating Blender stuff
+09:38:50 | INFO: Blender create Mesh node Mesh_0.001
+09:38:50 | INFO: glTF import finished in 0.04s
+09:38:50 | INFO: Data are loaded, start creating Blender stuff
+09:38:50 | INFO: Blender create Mesh node Z1_A10_hay_heap
+09:38:50 | INFO: glTF import finished in 0.05s
+09:38:50 | INFO: Data are loaded, start creating Blender stuff
+09:38:50 | INFO: Blender create Mesh node Z1_A11_stall_ladder
+09:38:50 | INFO: glTF import finished in 0.05s
+09:38:51 | INFO: Data are loaded, start creating Blender stuff
+09:38:51 | INFO: Blender create Mesh node Z1_A02_hay_rack
+09:38:51 | INFO: glTF import finished in 0.06s
+09:38:51 | INFO: Data are loaded, start creating Blender stuff
+09:38:51 | INFO: Blender create Mesh node Z1_A06_water_trough
+09:38:51 | INFO: glTF import finished in 0.07s
+09:38:51 | INFO: Data are loaded, start creating Blender stuff
+09:38:51 | INFO: Blender create Mesh node Z1_A07_mounting_block
+09:38:51 | INFO: glTF import finished in 0.06s
+09:38:51 | INFO: Data are loaded, start creating Blender stuff
+09:38:51 | INFO: Blender create Mesh node Z1_A08_barrel
+09:38:51 | INFO: glTF import finished in 0.07s
+09:38:51 | INFO: Data are loaded, start creating Blender stuff
+09:38:51 | INFO: Blender create Mesh node Z1_A09_crate
+09:38:51 | INFO: glTF import finished in 0.06s
+09:38:51 | INFO: Data are loaded, start creating Blender stuff
+09:38:51 | INFO: Blender create Mesh node Mesh_0.001
+09:38:51 | INFO: glTF import finished in 0.08s
+09:38:51 | INFO: Data are loaded, start creating Blender stuff
+09:38:51 | INFO: Blender create Mesh node Mesh_0.001
+09:38:52 | INFO: glTF import finished in 0.08s
+09:38:52 | INFO: Data are loaded, start creating Blender stuff
+09:38:52 | INFO: Blender create Mesh node Mesh_0.001
+09:38:52 | INFO: glTF import finished in 0.08s
+09:38:52 | INFO: Data are loaded, start creating Blender stuff
+09:38:52 | INFO: Blender create Mesh node Mesh_0.001
+09:38:52 | INFO: glTF import finished in 0.07s
+C:\Users\kerri\Documents\GitHub\ChessFight\ArtSource\PawnRush\KnightStables\Rules\Z1\z1_rules.py:730: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+00:13.844  render           | Saved: 'C:\Users\kerri\Documents\GitHub\ChessFight\ArtSource\PawnRush\KnightStables\Rules\Z1\preview\preview_barn.png'
+  model Z1_A14_merlon              {'file': '..\\..\\Models\\Z1\\Z1_A14_merlon\\Z1_A14_merlon.glb', 'model_size': [1.004, 0.512, 0.699], 'fit': 'box', 'scale': [0.996, 0.976, 1.002], 'fitted_size': [1.0, 0.7, 0.5]}
+  model Z1_A13_knee_brace          {'file': '..\\..\\Models\\Z1\\Z1_A13_knee_brace\\Z1_A13_knee_brace.glb', 'model_size': [1.6, 0.32, 1.21], 'fit': 'box', 'scale': [1.0, 0.938, 0.992], 'fitted_size': [1.6, 1.2, 0.3]}
+  model Z1_A03_stall_half_door     {'file': '..\\..\\Models\\Z1\\Z1_A03_stall_half_door\\Z1_A03_stall_half_door.glb', 'model_size': [1.312, 0.305, 1.0], 'fit': 'box', 'scale': [1.143, 0.655, 1.0], 'fitted_size': [1.5, 1.0, 0.2]}
+  model Z1_A01_hay_bale            {'file': '..\\..\\Models\\Z1\\Z1_A01_hay_bale\\Z1_A01_hay_bale.glb', 'model_size': [1.138, 0.619, 0.551], 'fit': 'box', 'scale': [1.318, 1.453, 0.999], 'fitted_size': [1.5, 0.55, 0.9]}
+  model Z1_A10_hay_heap            {'file': '..\\..\\Models\\Z1\\Z1_A10_hay_heap\\Z1_A10_hay_heap.glb', 'model_size': [6.0, 3.2, 2.4], 'fit': 'box', 'scale': [1.0, 1.0, 1.0], 'fitted_size': [6.0, 2.4, 3.2]}
+  model Z1_A11_stall_ladder        {'file': '..\\..\\Models\\Z1\\Z1_A11_stall_ladder\\Z1_A11_stall_ladder.glb', 'model_size': [0.82, 0.26, 4.2], 'fit': 'box', 'scale': [0.976, 0.962, 1.0], 'fitted_size': [0.8, 4.2, 0.25]}
+  model Z1_A02_hay_rack            {'file': '..\\..\\Models\\Z1\\Z1_A02_hay_rack\\Z1_A02_hay_rack.glb', 'model_size': [1.42, 0.355, 1.0], 'fit': 'height', 'scale': [1.0, 1.0, 1.0], 'fitted_size': [1.42, 1.0, 0.355]}
+  model Z1_A06_water_trough        {'file': '..\\..\\Models\\Z1\\Z1_A06_water_trough\\Z1_A06_water_trough.glb', 'model_size': [3.0, 1.0, 0.9], 'fit': 'height', 'scale': [1.0, 1.0, 1.0], 'fitted_size': [3.0, 0.9, 1.0]}
+  model Z1_A07_mounting_block      {'file': '..\\..\\Models\\Z1\\Z1_A07_mounting_block\\Z1_A07_mounting_block.glb', 'model_size': [1.198, 1.199, 0.793], 'fit': 'height', 'scale': [1.008, 1.008, 1.008], 'fitted_size': [1.208, 0.8, 1.209]}
+  model Z1_A08_barrel              {'file': '..\\..\\Models\\Z1\\Z1_A08_barrel\\Z1_A08_barrel.glb', 'model_size': [0.771, 0.776, 1.0], 'fit': 'height', 'scale': [1.0, 1.0, 1.0], 'fitted_size': [0.771, 1.0, 0.776]}
+  model Z1_A09_crate               {'file': '..\\..\\Models\\Z1\\Z1_A09_crate\\Z1_A09_crate.glb', 'model_size': [0.908, 0.908, 0.908], 'fit': 'height', 'scale': [0.991, 0.991, 0.991], 'fitted_size': [0.9, 0.9, 0.9]}
+  model Z1_A04_calm_horse          {'file': '..\\..\\Models\\Z1\\Z1_A04_calm_horse\\Z1_A04_calm_horse.glb', 'model_size': [0.938, 2.625, 2.602], 'fit': 'height', 'scale': [0.999, 0.999, 0.999], 'fitted_size': [0.937, 2.6, 2.623]}
+  model Z1_A05_stretching_neck     {'file': '..\\..\\Models\\Z1\\Z1_A05_stretching_neck\\Z1_A05_stretching_neck.glb', 'model_size': [1.384, 3.398, 1.751], 'fit': 'box', 'scale': [0.867, 0.824, 1.0], 'fitted_size': [1.2, 1.75, 2.8]}
+  model Z1_A12_loft_hay_door       {'file': '..\\..\\Models\\Z1\\Z1_A12_loft_hay_door\\Z1_A12_loft_hay_door.glb', 'model_size': [5.848, 2.4, 4.001], 'fit': 'height', 'scale': [1.0, 1.0, 1.0], 'fitted_size': [5.847, 4.0, 2.399]}
+  model Z1_A15_aisle_gateway       {'file': '..\\..\\Models\\Z1\\Z1_A15_aisle_gateway\\Z1_A15_aisle_gateway.glb', 'model_size': [8.06, 1.981, 6.2], 'fit': 'box', 'scale': [0.943, 0.454, 1.0], 'fitted_size': [7.6, 6.2, 0.9]}
+Z1 rules: 301 rule objects, 1052 placeholders
+  Z1_A01_hay_bale              882
+  Z1_A02_hay_rack              20
+  Z1_A03_stall_half_door       42
+  Z1_A04_calm_horse            13
+  Z1_A05_stretching_neck       6
+  Z1_A06_water_trough          1
+  Z1_A07_mounting_block        1
+  Z1_A08_barrel                1
+  Z1_A09_crate                 1
+  Z1_A10_hay_heap              4
+  Z1_A11_stall_ladder          4
+  Z1_A12_loft_hay_door         1
+  Z1_A13_knee_brace            23
+  Z1_A14_merlon                52
+  Z1_A15_aisle_gateway         1
+Info: Saved as "z1_rules.blend"
+rendered C:\Users\kerri\Documents\GitHub\ChessFight\ArtSource\PawnRush\KnightStables\Rules\Z1\preview\preview_barn.png
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

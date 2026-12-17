@@ -1,0 +1,8 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A16_gallery_paving.py",
+ "source": "none (R1080 12-13, the user '구조적 모델링': the zone's walked floors were the grey box's slabs; timber and stone from A01 / A03, z2_floor.py)",
+ "fit": "none",
+ "turn": 0.0,
+ "note": "a 2 m bay of the west gallery's walk (7.6 m wide + skirts 1.06 deep), top 1 cm over the origin; FlagDrillYardDressing.Z2Run lays it up the walk's slope and, squeezed across, up the ramp from the tower"
+}

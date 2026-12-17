@@ -1,0 +1,210 @@
+{
+ "[\"ct_z3_all.blend\", \"Z3 bell frame east beam (capped)\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 bell frame east beam (capped)",
+  "before": 15560,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 15560
+ },
+ "[\"ct_z3_all.blend\", \"Z3 bell frame north beam (capped)\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 bell frame north beam (capped)",
+  "before": 10760,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 10760
+ },
+ "[\"ct_z3_all.blend\", \"Z3 well kerbs and walks' rails\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 well kerbs and walks' rails",
+  "before": 38528,
+  "spec": {
+   "ratio": 0.8,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 30732
+ },
+ "[\"ct_z3_all.blend\", \"Z3 top walks\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 top walks",
+  "before": 12956,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 12956
+ },
+ "[\"ct_z3_all.blend\", \"Z3 dial rim\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 dial rim",
+  "before": 10576,
+  "spec": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 9080
+ },
+ "[\"ct_z3_all.blend\", \"Z3 row beams and hinges\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 row beams and hinges",
+  "before": 10344,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 9424
+ },
+ "[\"ct_z3_all.blend\", \"Z3 chime lever*\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 chime lever*",
+  "before": 24120,
+  "spec": null,
+  "after": 24120
+ },
+ "[\"ct_z3_all.blend\", \"Z3 chime bell*\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 chime bell*",
+  "before": 20280,
+  "spec": null,
+  "after": 20280
+ },
+ "[\"ct_z3_all.blend\", \"Z3 porch\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 porch",
+  "before": 8636,
+  "spec": null,
+  "after": 8636
+ },
+ "[\"ct_z3_all.blend\", \"Z3 gate tower roof\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 gate tower roof",
+  "before": 10348,
+  "spec": null,
+  "after": 10348
+ },
+ "[\"ct_z3_all.blend\", \"Z3 exit gate\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 exit gate",
+  "before": 21570,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 20940
+ },
+ "[\"ct_z3_all.blend\", \"Z3 headstock and trestle\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 headstock and trestle",
+  "before": 4796,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 4796
+ },
+ "[\"ct_z3_all.blend\", \"Z3 great bell\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 great bell",
+  "before": 6524,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 6376
+ },
+ "[\"ct_z3_all.blend\", \"Z3 minute hand\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 minute hand",
+  "before": 3664,
+  "spec": null,
+  "after": 3664
+ },
+ "[\"ct_z3_all.blend\", \"Z3 dial numeral marks\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 dial numeral marks",
+  "before": 4032,
+  "spec": {
+   "ratio": 0.8,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 3206
+ },
+ "[\"ct_z3_all.blend\", \"Z3 net frame\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 net frame",
+  "before": 3248,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 3240
+ },
+ "[\"ct_z3_all.blend\", \"Z3 numeral ledge*\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 numeral ledge*",
+  "before": 8544,
+  "spec": null,
+  "after": 8544
+ },
+ "[\"ct_z3_all.blend\", \"Z3 bell frame struts and louvres' bracket\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 bell frame struts and louvres' bracket",
+  "before": 2424,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 2424
+ },
+ "[\"ct_z3_all.blend\", \"Z3 bell frame west beam*\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 bell frame west beam*",
+  "before": 4260,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 4260
+ },
+ "[\"ct_z3_all.blend\", \"Z3 bridge parapets\"]": {
+  "blend": "ct_z3_all.blend",
+  "target": "Z3 bridge parapets",
+  "before": 16468,
+  "spec": null,
+  "after": 16468
+ }
+}

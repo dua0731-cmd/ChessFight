@@ -1,0 +1,21 @@
+{
+  "asset": "Z1_mast_shaft",
+  "made_by": "Models/Z1/_build/build_z1.py (Blender, no AI 3D; user 12-12)",
+  "triangles": 460,
+  "size_xyz_m": [
+    0.77,
+    0.77,
+    13.0
+  ],
+  "target_size_m": [
+    0.77,
+    0.77,
+    13.0
+  ],
+  "min_z": 0.0,
+  "textures": [
+    "textures/fdy_z1_mast.png",
+    "textures/fdy_z1_iron.png"
+  ],
+  "convention": "origin bottom centre, front -Y in Blender = +Z in Unity, metres"
+}

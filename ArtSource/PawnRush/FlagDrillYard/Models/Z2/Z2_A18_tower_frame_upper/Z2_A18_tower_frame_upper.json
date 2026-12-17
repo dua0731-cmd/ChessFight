@@ -1,0 +1,8 @@
+{
+ "made": "blender",
+ "script": "make_Z2_A18_tower_frame_upper.py",
+ "source": "none (R1080 12-13, the user '시트 요청해' then '직접 블렌더에서 만들어': concept FD_C1's timber net tower and arched west gallery, after sheets Z2_S1 / Z2_S2 in Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z2_tower_gallery_bridge; z2_timber.py / z2_stone.py)",
+ "fit": "none",
+ "turn": 0.0,
+ "note": "the net tower's upper landing (x -27 .. -19, z 94 .. 104, 0 .. 8.4) in timber framing 6 mm off its sides, two storeys, with the gantry over net 2 (posts 4.2 .. 13, a beam over the follow camera's path, a pulley block; no collider); placed at the block's foot middle, yaw 0"
+}

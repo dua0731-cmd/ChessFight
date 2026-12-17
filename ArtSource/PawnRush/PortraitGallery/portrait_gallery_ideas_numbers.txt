@@ -1,0 +1,15 @@
+2-2 Royal Portrait Gallery device proposal (R1062) - rough numbers, nobody has run it
+recommended set, stretch by stretch (m, run s, device s):
+  ① 바닥         70.6 m  28.2 s +  6.0 s  가 빈 액자
+  문             2.5 m   1.0 s +  6.0 s  다 빙글 문
+  ② 하인 계단      26.9 m  10.8 s +  8.0 s  라 눈구멍
+  ③ 비계         26.8 m  10.7 s +  6.0 s  마 시소
+  ④ 창고         27.2 m  10.9 s +  8.0 s  사 철망
+  ⑤ 들보         23.6 m   9.4 s +  6.0 s  바 발판
+  위층           20.7 m   8.3 s +  2.5 s  사다리
+  ⑥ 천창         28.9 m  11.6 s +  4.0 s  차 덧살
+  ⑦ 그림방        16.5 m   6.6 s + 11.5 s  따라붙는 A
+way 244 m, ordinary runner 155 s, twelve players 174 s (x1.12)
+lead 10 s
+A portrait doors: rooms 5, cost 7.0 s, alone 17.5 s (11 %), clean 3.1 %, gap 0.78 s, caught 81 %
+B wet varnish: rows 6, cost 6.0 s, alone 18.0 s (12 %), clean 1.6 %, gap 0.53 s, caught 89 %
