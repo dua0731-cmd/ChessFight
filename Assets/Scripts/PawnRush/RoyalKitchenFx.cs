@@ -284,7 +284,7 @@ namespace ChessFight.PawnRush
             {
                 hearthFire.SetFloat("_SmokeLow", 3.2f);
                 hearthFire.SetFloat("_SmokeTop", T.SmokeTop - 1f + .15f);
-                hearthFire.SetFloat("_SmokeDensity", .75f);
+                hearthFire.SetFloat("_SmokeDensity", 1.1f);   // 12-17: rising plumes with clear air between (was a .75 layer)
             }
             hearthBox = FireBox("RK fx hearth fire", new Vector3((B.WestX0 + B.LandingX0) * .5f, 1f, (B.MantleZ0 + B.MantleZ1) * .5f),
                                 new Vector3(B.LandingX0 - B.WestX0 - .6f, 10f, B.MantleZ1 - B.MantleZ0 + .8f), hearthFire);
@@ -340,7 +340,8 @@ namespace ChessFight.PawnRush
                 else if (n == "RK sink water") r.sharedMaterial = water ??= SinkWater(new Vector2(1.2f, 13f));
                 else if (n.StartsWith("RK stock pot ") && n.EndsWith(" soup")) SoupOn(r, n);
             }
-            Arrows(arrowBars);
+            // R1097 12-17: the way is gold decals now (RoyalKitchenWayDecals hides the bars); brass strips only with those off
+            if (!RoyalKitchenWayDecals.Active) Arrows(arrowBars);
         }
 
         // The route's arrows (the grey box's yellow bars, two to a ">", RoyalKitchenBuilder.Chevron): polished brass
@@ -552,10 +553,42 @@ namespace ChessFight.PawnRush
                 float z = B.HobZ0 + 3f + 6f * Random.Range(0, 7) + Random.Range(-1.2f, 1.2f);
                 return K(Random.Range(B.PitX0 + 1f, B.PitX1 - 1f), y, z);
             }
-            Emit(ref pitSparkDebt, 12f * dt, () => Spark(Spot(B.PitY + 1f), Kd(Spread(.6f, 4f, 7.5f)), Random.Range(1.6f, 2.6f), Random.Range(.05f, .1f)));
-            Emit(ref pitSmokeDebt, 3f * dt, () => Puff(smoke, Spot(B.PitY + 2f), Kd(Spread(.3f, 1f, 1.6f)), Random.Range(2f, 3f), Random.Range(3f, 4f), new Color(.16f, .14f, .13f, .25f)));
+            Emit(ref pitSparkDebt, 17f * dt,   // 12-17 "약간만 더": 12 -> 17 a second, smoke 3 -> 4
+                () => Spark(Spot(B.PitY + 1f), Kd(Spread(.6f, 4f, 7.5f)), Random.Range(1.6f, 2.6f), Random.Range(.05f, .1f)));
+            Emit(ref pitSmokeDebt, 4f * dt, () => Puff(smoke, Spot(B.PitY + 2f), Kd(Spread(.3f, 1f, 1.6f)), Random.Range(2f, 3f), Random.Range(3f, 4f), new Color(.16f, .14f, .13f, .25f)));
             for (int i = 0; i < pitLights.Count; i++)
                 pitLights[i].intensity = 5f * (.7f + .6f * Mathf.PerlinNoise(Time.time * 3.3f, 10f + i));
+        }
+
+        const float PanBuild = 1.2f, PanBuildTo = 1.7f;   // s of swelling before a pan's warning, and the height it reaches
+
+        // R1097 12-17 (the user, by the ash pit and the pans: "지금 연출에서 금빛으로 변하는 부분 있으면 하지말고 전용 연출을
+        // 넣어줘" - a pan's warning turned its model gold-orange, the gallery's warning look through Hang.warn, now gone):
+        // the pan's own warning is what a hot pan does - it rattles on its burner (the model only, a few cm and a degree or
+        // two, from the clock; its collider and the toss are untouched), its oil smokes, its fire swells (Burners) and
+        // spits. `amount` 0 .. 1.
+        readonly Transform[] panModels = new Transform[3];
+        readonly Vector3[] panModelAt = new Vector3[3];
+        readonly Quaternion[] panModelTurn = new Quaternion[3];
+        readonly float[] oilSmokeDebt = new float[3];
+
+        void PanRattle(int i, float amount, float t)
+        {
+            if (panModels[i] == null)
+            {
+                var host = pans[i] != null ? pans[i].parent : null;
+                var m = host != null ? RoyalKitchenDressing.ModelOn(host, "RK_K2_Pan" + (i + 1)) : null;
+                if (m == null) return;
+                panModels[i] = m;
+                panModelAt[i] = m.localPosition;
+                panModelTurn[i] = m.localRotation;
+            }
+            float f = 23f;   // rattles a second
+            float a = .03f * amount, r = 1.6f * amount;
+            var shake = new Vector3(Mathf.PerlinNoise(t * f, 3.1f + i) - .5f, Mathf.Abs(Mathf.Sin(t * f * 1.3f + i)) * .5f, Mathf.PerlinNoise(t * f, 7.7f + i) - .5f);
+            panModels[i].localPosition = panModelAt[i] + shake * (2f * a);
+            panModels[i].localRotation = panModelTurn[i] * Quaternion.Euler((Mathf.PerlinNoise(t * f, 11f + i) - .5f) * 2f * r, 0f,
+                                                                           (Mathf.PerlinNoise(t * f, 17f + i) - .5f) * 2f * r);
         }
 
         // ④ The burners: a low ring of fire under each pan; a pan's warning (0.5 s) makes it flare and spit its oil, the toss
@@ -566,13 +599,28 @@ namespace ChessFight.PawnRush
             {
                 int s = T.Pan(i, t, out float k);
                 Vector3 c = pans[i] != null ? pans[i].position + Vector3.up * .3f : K(T.PanX, B.HobY + .4f, T.PanZ[i]);
-                // the warning: the fire under the pan leaps up (3.4 times as tall) and dies back down through the toss
-                float power = s == 1 ? 1f + 2.4f * Mathf.Clamp01(k * 3f) : s == 2 ? Mathf.Lerp(3.4f, 1f, Mathf.Clamp01(k * 1.6f)) : 1f;
-                panPower[i] = Mathf.MoveTowards(panPower[i], power, 12f * dt);
-                if (panFire[i] != null) panFire[i].SetFloat("_Power", panPower[i]);
+                // the warning: the fire under the pan rises to 3.4 times as tall and dies back down through the toss.
+                // R1097 12-17 (the user: "팬 뒤집기 구간 불길이 갑자기 확 나게 하지말고 서서히 확나게 해줘" - it jumped up in
+                // 0.2 s): it swells, eased, over the PanBuild s before the warning (to PanBuildTo) and on through the whole
+                // warning, so it climbs over 1.7 s and still peaks as the pan flicks; the toss's die-back eased too. A
+                // pure function of the clock (no MoveTowards lag); the toss's times are unchanged.
+                float build = s == 0 ? Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(T.PanUntilWarn(i, t) / PanBuild)) : 0f;
+                float power = s == 1 ? Mathf.Lerp(PanBuildTo, 3.4f, Mathf.SmoothStep(0f, 1f, k))
+                            : s == 2 ? Mathf.Lerp(3.4f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 1.25f)))
+                            : Mathf.Lerp(1f, PanBuildTo, build);
+                panPower[i] = power;
+                if (panFire[i] != null) panFire[i].SetFloat("_Power", power);
+                PanRattle(i, s == 1 ? Mathf.Lerp(.35f, 1f, Mathf.SmoothStep(0f, 1f, k)) : s == 0 ? .35f * build : 0f, (float)t);
+                if (s == 1 || (s == 0 && build > .3f))
+                {
+                    // the oil smoking hot: grey-blue wisps off the pan's inside, thickening into the warning
+                    float hot = s == 1 ? Mathf.Lerp(.4f, 1f, k) : .4f * Mathf.InverseLerp(.3f, 1f, build);
+                    Emit(ref oilSmokeDebt[i], 16f * hot * dt, () => Puff(smoke, c + Kd(new Vector3(Random.Range(-1.1f, 1.1f), .15f, Random.Range(-1.1f, 1.1f))),
+                        Kd(Spread(.35f, 1.1f, 2f)), Random.Range(.7f, 1.2f), Random.Range(1.1f, 1.7f), new Color(.42f, .43f, .46f, .3f)));
+                }
                 if (s == 1)
                 {
-                    Emit(ref spitDebt[i], 55f * dt, () => spits.Emit(new ParticleSystem.EmitParams
+                    Emit(ref spitDebt[i], 55f * Mathf.SmoothStep(.15f, 1f, k) * dt, () => spits.Emit(new ParticleSystem.EmitParams
                     {
                         position = c + Kd(new Vector3(Random.Range(-1.3f, 1.3f), .3f, Random.Range(-1.3f, 1.3f))),
                         velocity = Kd(Spread(1.3f, 2f, 4.5f)), startLifetime = Random.Range(.25f, .45f), startSize = Random.Range(.08f, .14f), startColor = Color.white,
@@ -585,7 +633,7 @@ namespace ChessFight.PawnRush
                 panWas[i] = s;
                 if (panLights[i] != null)
                 {
-                    float target = s == 1 ? 6f : s == 2 ? 6f * (1f - k) : 1.2f;
+                    float target = 1.2f + 4.8f * Mathf.Clamp01((power - 1f) / 2.4f);   // follows the fire's height
                     panLights[i].intensity = Mathf.MoveTowards(panLights[i].intensity, target * (.85f + .3f * Mathf.PerlinNoise(Time.time * 6f, i)), 40f * dt);
                 }
             }

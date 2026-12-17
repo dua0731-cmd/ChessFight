@@ -26,11 +26,24 @@ namespace ChessFight.PawnRush
         //    snorts (the warning), stretches its neck 2.8 m across the 4 m aisle at 0.35 - 1.35 m (body-high), holds it, pulls it back.
         public static readonly float[] NeckX = { -6f, -11f, -16f, -21f, -26f, -31f };
         public static readonly int[] NeckSide = { 1, -1, 1, -1, 1, -1 };
-        public static readonly float[] NeckAt = { 0f, 2f, .7f, 2.7f, 1.4f, 3.4f };
+        // 12-17 5th: spread over the longer cycle as before (x 1.75)
+        public static readonly float[] NeckAt = { 0f, 3.5f, 1.2f, 4.7f, 2.4f, 5.9f };
         // The user (12-10, with a sketch): the neck comes out low, at a pawn's body not its head, and wider - through a
         // notch in its half-door. 0.35 - 1.35 m up, 1.2 m wide (was 1.0 - 2.1 m, 0.7 m: a bar to dive under).
         public const float NeckReach = 2.8f, NeckLow = .35f, NeckHigh = 1.35f, NeckWide = 1.2f;
-        public const float Snort = .5f, NeckOut = .4f, NeckHold = 1.4f, NeckBack = .6f, NeckCycle = 4f;
+        // 12-17 (the user: "시간 타이밍은 바꿔도 좋으니"): the snort 0.5 -> 0.6 s (time for the pawing), held out 1.4 -> 1.0 s, back
+        // 0.6 -> 1.1 s (six steps, not a slide); its lunge (0.4 s) and its cycle unchanged.
+        // 12-17 5th (the user: "입구에 말이 더 깊숙히 돌진 해야 하고 ... 애니메이션을 좀 더 천천히 해서 사실적으로 해봐 지금 너무
+        // 빨라"): the whole horse comes out into the aisle - LungeTravel 3.9 m (its nose 2.6 m into the 4 m aisle, the far
+        // side 1.4 m clear; its tail at its door) in two bounding strides over 1 s (was one leap in 0.4 s); the snort 0.9 s,
+        // backing in 2.6 s (eight steps), a 7 s cycle. The neck's mover still travels NeckReach (the grey box's neck, its
+        // checks); StallNeck carries the horse the rest of the way.
+        // 12-17 6th (the user: "움직임이 ai 스럽고 진짜 극 사실적인 움직임을 원해"): out over 1.2 s (3.9 m in 1 s asked for 1.6 g;
+        // a bolting horse manages about 1) as a bolt - hard off the mark, a longer braking (Travel, not Ease's even in-out) -
+        // held 0.6 s, backed in over 3.3 s (no faster than a hurried horse backs: 1.5 m/s at most, was 2.2); the cycle
+        // still 7 s. ks_r1072_horse_rig.py keys its hooves on the same Travel (OUT_EASE, BACK_EASE), so they stand still.
+        public const float Snort = .9f, NeckOut = 1.2f, NeckHold = .6f, NeckBack = 3.3f, NeckCycle = 7f, LungeTravel = 3.9f;
+        public const float OutUp = .38f, OutDown = .42f, BackUp = .18f, BackDown = .22f;
 
         // How far neck i is out across the aisle, 0 .. 1 (of NeckReach); -1 while it snorts (the warning, still in).
         public static float Neck(int i, double t)
@@ -38,13 +51,27 @@ namespace ChessFight.PawnRush
             float u = (float)Mod(t - NeckAt[i], NeckCycle);
             if (u < Snort) return -1f;
             u -= Snort;
-            if (u < NeckOut) return Ease(u / NeckOut);
+            if (u < NeckOut) return Travel(u / NeckOut, OutUp, OutDown);
             u -= NeckOut;
             if (u < NeckHold) return 1f;
             u -= NeckHold;
-            if (u < NeckBack) return 1f - Ease(u / NeckBack);
+            if (u < NeckBack) return 1f - Travel(u / NeckBack, BackUp, BackDown);
             return 0f;
         }
+
+        // 0 .. 1 as k goes 0 .. 1: the speed rising smoothly over the first `up` of it, steady, falling smoothly over the
+        // last `down` (no jolt at either end). ks_r1072_horse_rig.py's travel() is the same.
+        public static float Travel(float k, float up, float down)
+        {
+            k = Mathf.Clamp01(k);
+            float v = 1f / (1f - .5f * up - .5f * down);
+            if (k < up) return v * up * Rise(k / up);
+            if (k <= 1f - down) return v * (.5f * up + k - up);
+            return 1f - v * down * Rise((1f - k) / down);
+        }
+
+        // The ground a smoothstep speed-up covers by x (0 .. 0.5 of its top speed's).
+        static float Rise(float x) => x * x * x - .5f * x * x * x * x;
 
         // The neck coming out (the only time it knocks down; held out it is a bar to dive under).
         public static bool NeckStriking(int i, double t)
@@ -248,6 +275,18 @@ namespace ChessFight.PawnRush
         public static readonly float[] RowsX = { 27.7f, 23.5f, 19.3f, 15.1f, 10.9f };
         public static readonly float[] LanesZ = { 97.15f, 100.85f };
         public const float KickSettle = .25f, KickBuck = 1f, KickRearAgain = 3f, KickClear = 3.2f;
+
+        // 12-17: a buck's rump lift (degrees, u 0 .. KickBuck s; ks_r1072_horse_rig.py buck_rump, its clip made for it): up
+        // fast as it kicks (32 degrees in 0.16 s: the rider goes as it rises), held, down by 0.8 s, a small bounce. An upset
+        // knight bucks again every KickRearAgain s from its throw, fretting between.
+        public static float BuckRump(float u)
+        {
+            if (u < 0f || u >= KickBuck) return 0f;
+            if (u < .16f) { float k = u / .16f; return 32f * (1f - (1f - k) * (1f - k)); }
+            if (u < .34f) return 32f + 3f * Mathf.Sin(Mathf.PI * (u - .16f) / .18f);
+            if (u < .8f) return 32f * (1f - Ease((u - .34f) / .46f));
+            return 3f * Mathf.Sin(Mathf.PI * (u - .8f) / .2f);
+        }
     }
 
     // What the pictures of a device look like at a clock time (the warnings, the flags, the shadows): LateUpdate in Play, the
@@ -274,6 +313,9 @@ namespace ChessFight.PawnRush
         long struckStretch = long.MinValue;
 
         public int Index => index;
+        // For the pictures (KnightStablesFx): its own clock and its horse.
+        public double Clock(double now) => now + phase;
+        public KnightStablesHorse Rig => rig;
 
         public void Configure(int i, Collider neckCollider, Renderer[] headPictures, Material restMaterial, Material snortMaterial)
         {
@@ -300,8 +342,13 @@ namespace ChessFight.PawnRush
             if (!T.NeckStriking(index, now)) return;
             long k = T.NeckStretch(index, now);
             if (k != struckStretch) { struck.Clear(); struckStretch = k; }
-            var box = neck.bounds;
-            int n = Physics.OverlapBoxNonAlloc(box.center, box.extents + Vector3.one * .1f, near, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            int n;
+            if (rig != null && rig.Solid) n = rig.Overlap(near, .1f);   // its horse's own colliders (12-17 5th)
+            else
+            {
+                var box = neck.bounds;
+                n = Physics.OverlapBoxNonAlloc(box.center, box.extents + Vector3.one * .1f, near, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            }
             Vector3 hit = StartRotation * new Vector3(0f, lift, -T.NeckSide[index] * push);
             for (int i = 0; i < n; i++)
             {
@@ -318,6 +365,47 @@ namespace ChessFight.PawnRush
             var m = T.Neck(index, time) < 0f ? snort : rest;
             foreach (var r in head)
                 if (r != null && m != null) r.sharedMaterial = m;
+            PoseHorse(time);
+        }
+
+        // R1072 12-16 2nd (the user: "목이 긴 말을 지워" · "보통 말이 통째로 돌진"): the stall's horse model is the picture.
+        // It rides this mover out and back (its child). 12-17 (the user: "시간 타이밍은 바꿔도 좋으니 애니메이션에 최적화스러운
+        // 움직임을 넣어줘"): it is the horse with bones (KnightStablesHorse) and plays its clips on this neck's clock - snort
+        // (the warning: ears pinned, head thrown up, a fore hoof pawing, back on its haunches), lunge (two bounding strides, sampled by how
+        // far out the mover is, so a hoof on the ground stays put), hold (a stamp, the head tossed), back (eight diagonal steps,
+        // by how far back it is), then its idle in the stall.
+        // 12-17 5th (the user: "입구에 말이 더 깊숙히 돌진 해야 하고 말 근처에 가면 카메라가 흔들려 또한 말 판정 맞춰주고"): the
+        // horse is carried T.LungeTravel out - the mover's NeckReach and the rest here, on its own; with colliders of its own
+        // (KnightStablesHorse.Solidify: on its bones, the camera looking through them) it is what stands and knocks down - the
+        // grey neck's collider goes.
+        // 12-17 6th (the user: "진짜 극 사실적인 움직임을 원해"): the lunge and the backing are played by their own time
+        // now, not by how far out it is - their hooves are keyed on the same Travel the mover goes by, so they still stand
+        // still on the ground, and the simulated neck, head, ears and tail swing on through them as they were baked.
+        Transform horse;
+        KnightStablesHorse rig;
+        Vector3 horseRest;
+
+        public void UseHorse(Transform model)
+        {
+            horse = model;
+            horseRest = model != null ? model.localPosition : Vector3.zero;   // laid in its stall with the neck pulled in
+            rig = model != null ? model.GetComponentInChildren<KnightStablesHorse>(true) : null;
+            if (rig != null) rig.Driven = true;
+            if (rig != null && rig.Solid && neck != null) neck.enabled = false;
+        }
+
+        void PoseHorse(double time)
+        {
+            if (horse == null || rig == null) return;
+            horse.localPosition = horseRest + new Vector3(0f, 0f, -T.NeckSide[index] * (T.LungeTravel - T.NeckReach) * this.Out(time));   // (Out: the const below)
+            float u = (float)T.Mod(time - T.NeckAt[index], T.NeckCycle);
+            const float Out = T.Snort, Hold = T.Snort + T.NeckOut, Home = Hold + T.NeckHold, Rest = Home + T.NeckBack;
+            float idle = rig.Loop("idle", time);
+            if (u < Out) rig.Pose("idle", idle, "snort", u, u / .15f);                 // into the warning from where it stood
+            else if (u < Hold) rig.Pose("lunge", u - Out);
+            else if (u < Home) rig.Pose("hold", u - Hold);
+            else if (u < Rest) rig.Pose("back", u - Home);
+            else rig.Pose("back", T.NeckBack, "idle", idle, (u - Rest) / .35f);       // and back into its idle
         }
     }
 
@@ -398,12 +486,190 @@ namespace ChessFight.PawnRush
             PosePicture(time);
         }
 
+        // ------------------------------------------------------------------ R1072 (12-16): the throw as it looks
+        // The user: "계단 쪽 계속 블록 아웃이 생성 됨 건초가 생성 되야 함 … 연출을 자연스럽게 넣을 것". With the stables dressed,
+        // the bale thrown back is the column's own top row of bale models (rows[k], KnightStablesDressing.Hay.cs), not the
+        // red box over the spot: it rises from behind the edge in front of the pile's hand while he heaves (HayLift, his
+        // "hold_up"), then flies in an arc onto its spot (HayFall), each bale a little after the one nearer him, tumbling
+        // and settling square as it lands, a puff of straw where it lands; the warning is its shadow on the spot
+        // (darkening and drawing in as it comes). Timings, the knock and the colliders are the same as before.
+        [SerializeField] Transform[] shadows = new Transform[0];
+        [SerializeField] Vector3[] hands = new Vector3[0];                 // each pile's hand, his feet (section frame)
+        Transform[] rows = new Transform[0];
+        Vector3[][] restPos = new Vector3[0][];
+        Quaternion[][] restRot = new Quaternion[0][];
+        float[][] delay = new float[0][];
+        int[][] level = new int[0][];                                     // each bale's row in its column, 0 the top
+        int[] lastState = new int[0];
+
+        // The straw puff when a row lands (at the row's middle, `width` across): the dressing gives one.
+        public System.Action<int, Vector3, float> Landed;
+        // Every frame a row is up (column, state 2 or 3, u, the row): the straws it sheds (12-16 2nd, the dressing gives it).
+        public System.Action<int, int, float, Transform> Shed;
+
+        public int Columns => columns.Length;
+        public Vector3 Centre(int k) => centres[k];
+        public Vector3 Size(int k) => sizes[k];
+
+        public void Throwers(Transform[] spotShadows, Vector3 lowerHand, Vector3 upperHand)
+        {
+            shadows = spotShadows;
+            hands = new[] { lowerHand, upperHand };
+        }
+
+        // Column k's thrown row, as models: `row` sits where the row lands (the column's top row), its children the bales
+        // at their places in it. From now on the red box never shows.
+        public void UseModels(int k, Transform row)
+        {
+            if (rows.Length != columns.Length)
+            {
+                rows = new Transform[columns.Length];
+                restPos = new Vector3[columns.Length][];
+                restRot = new Quaternion[columns.Length][];
+                delay = new float[columns.Length][];
+                level = new int[columns.Length][];
+            }
+            rows[k] = row;
+            int n = row.childCount;
+            restPos[k] = new Vector3[n];
+            restRot[k] = new Quaternion[n];
+            delay[k] = new float[n];
+            level[k] = new int[n];
+            var hand = hands.Length > k / T.HayLoose ? hands[k / T.HayLoose] : row.localPosition;
+            float width = Mathf.Max(sizes[k].x, .01f);
+            for (int i = 0; i < n; i++)
+            {
+                var c = row.GetChild(i);
+                restPos[k][i] = c.localPosition;
+                restRot[k][i] = c.localRotation;
+                // the bale nearest the hand leaves first, the far end up to 0.16 of the flight later
+                float across = Mathf.Abs(row.localPosition.x + c.localPosition.x - hand.x) / width;
+                delay[k][i] = .16f * Mathf.Clamp01(across);
+                level[k][i] = Mathf.Max(0, Mathf.RoundToInt(-c.localPosition.y / T.BaleH));
+            }
+            row.gameObject.SetActive(false);
+            if (k < bales.Length && bales[k] != null) bales[k].gameObject.SetActive(false);
+        }
+
+        bool Modelled(int k) => k < rows.Length && rows[k] != null;
+
+        // Seconds column k's bale has been held up (in its HayLift).
+        static float HeldFor(int k, double time)
+        {
+            int p = k / T.HayLoose, c = k % T.HayLoose;
+            float u = (float)T.Mod(time - T.HayAt[p], T.HayCycle);
+            return Mathf.Clamp(u - T.HayThrow[T.HayLoose - 1 - c], 0f, T.HayLift);
+        }
+
+        // 12-16 3rd (the user: "건초 계단이 갑자기 사라지거나 생기는 과정은 있는데 갑자기 생기는 과정이 있어 이 부분을
+        // 자연스럽게 해"): the whole column moves, not its top row alone - taken, its rows are tossed up to the hand one after
+        // another (top first) and drop behind the edge he stands at (TakeTime); thrown back, they come up from there one after
+        // another, the column stacked in front of him, and fly onto the spot together. Nothing of it appears or vanishes in
+        // view. The column's collider still goes at the take and comes back on the landing (the times are the same).
+        public const float TakeTime = .95f;
+
+        // Seconds since column k was taken (its state 1), or -1.
+        static float TakenFor(int k, double time)
+        {
+            int p = k / T.HayLoose, c = k % T.HayLoose;
+            float u = (float)T.Mod(time - T.HayAt[p], T.HayCycle) - T.HayTake[c];
+            return u >= 0f ? u : -1f;
+        }
+
+        void PoseRow(int k, int s, float u, double time)
+        {
+            var row = rows[k];
+            float taken = s == 1 ? TakenFor(k, time) : -1f;
+            bool shown = s == 2 || s == 3 || (taken >= 0f && taken < TakeTime);
+            if (row.gameObject.activeSelf != shown) row.gameObject.SetActive(shown);
+            if (!shown) return;
+            int p = k / T.HayLoose;
+            var hand = hands.Length > p ? hands[p] : centres[k] + Vector3.up * 3f;
+            Vector3 land = row.localPosition;
+            // In front of the hand, over the edge he stands at: the row comes up from behind it, held at chest height.
+            var lifted = new Vector3(land.x, hand.y + 1.1f, hand.z - 1.1f);
+            var hidden = new Vector3(land.x, hand.y - T.BaleH * .6f, hand.z - .9f);
+            var kids = restPos[k];
+            for (int i = 0; i < kids.Length; i++)
+            {
+                var c = row.GetChild(i);
+                Vector3 at;
+                Quaternion tilt;
+                int r = level[k][i];
+                Vector3 lift = Vector3.zero;                                // a lower row's rise to the hidden spot
+                if (s == 1)
+                {
+                    // tossed off the spot up to the hand (top row first, the near end first), then down behind the edge
+                    float d = r * .13f + delay[k][i] * .6f, f = Mathf.Clamp01((taken - d) / (TakeTime - .4f));
+                    if (f < .65f)
+                    {
+                        float g = f / .65f, h = 1f - (1f - g) * (1f - g);
+                        at = new Vector3(land.x, Mathf.Lerp(land.y, lifted.y, h) + .5f * 4f * g * (1f - g), Mathf.Lerp(land.z, lifted.z, g));
+                        tilt = Quaternion.Euler(30f * g * (i % 2 == 0 ? 1f : .7f), (i % 3 - 1) * 6f * g, 0f);
+                        lift = Vector3.up * (r * T.BaleH * h);
+                    }
+                    else
+                    {
+                        float g = T.Ease((f - .65f) / .35f);
+                        at = Vector3.Lerp(lifted, hidden, g);
+                        tilt = Quaternion.Euler(30f * (1f - g) * (i % 2 == 0 ? 1f : .7f), 0f, 0f);
+                        lift = Vector3.up * (r * T.BaleH);
+                    }
+                }
+                else if (s == 2)
+                {
+                    // heaved up from behind the edge row after row (the column builds up in front of him, its top row first
+                    // up), a little rock back as he takes the weight
+                    float e = T.Ease(Mathf.Clamp01((u - r * .1f) / .6f));     // row r a little after the row above it
+                    at = Vector3.Lerp(hidden, lifted, e);
+                    lift = Vector3.up * (r * T.BaleH * (1f - e));                // from the same spot behind the edge
+                    tilt = Quaternion.Euler(-12f * e + 4f * Mathf.Sin(u * 9f) * e, 0f, 0f);
+                }
+                else
+                {
+                    float d = delay[k][i], f = Mathf.Clamp01((u - d) / (1f - d));
+                    // forward fast and slowing, up a little then down: a toss, landing at f = 1
+                    float h = 1f - (1f - f) * (1f - f);
+                    at = new Vector3(land.x, Mathf.Lerp(lifted.y, land.y, f) + .7f * 4f * f * (1f - f), Mathf.Lerp(lifted.z, land.z, h));
+                    float spin = (1f - f) * (1f - f);
+                    tilt = Quaternion.Euler(-12f * spin - 38f * spin * f * 4f * (1f - f) * (i % 2 == 0 ? 1f : .7f), (i % 3 - 1) * 7f * spin, (i % 2 == 0 ? 5f : -5f) * spin);
+                }
+                c.localPosition = restPos[k][i] + (at - land) + lift;
+                c.localRotation = tilt * restRot[k][i];
+            }
+        }
+
+        void PoseShadow(int k, int s, float u)
+        {
+            if (k >= shadows.Length || shadows[k] == null) return;
+            var sh = shadows[k];
+            bool shown = s == 2 || s == 3;
+            if (sh.gameObject.activeSelf != shown) sh.gameObject.SetActive(shown);
+            if (!shown) return;
+            // grows in while it is held up, draws in to the row's own size as it falls
+            float g = s == 2 ? .55f + .3f * T.Ease(u) : .85f + .15f * u;
+            sh.localScale = new Vector3(sizes[k].x * (1.15f - .15f * g), T.BaleD * (1.3f - .3f * g), 1f) * Mathf.Lerp(.7f, 1f, g);
+        }
+
         public void PosePicture(double time)
         {
+            if (lastState.Length != columns.Length) lastState = new int[columns.Length];
             for (int k = 0; k < columns.Length; k++)
             {
                 int s = T.HayColumn(k / T.HayLoose, k % T.HayLoose, time, out float fall);
                 if (k < columnPictures.Length && columnPictures[k] != null) columnPictures[k].enabled = s == 0;
+                float u = s == 2 ? HeldFor(k, time) / T.HayLift : fall;
+                PoseShadow(k, s, u);
+                if (Modelled(k))
+                {
+                    PoseRow(k, s, u, time);
+                    if (rows[k].gameObject.activeSelf && Shed != null) Shed(k, s, u, rows[k]);
+                    if (lastState[k] == 3 && s == 0 && Landed != null)
+                        Landed(k, rows[k].position, sizes[k].x);
+                    lastState[k] = s;
+                    continue;
+                }
+                lastState[k] = s;
                 if (k >= bales.Length || bales[k] == null) continue;
                 var bale = bales[k];
                 bool shown = s == 2 || s == 3;
@@ -434,6 +700,10 @@ namespace ChessFight.PawnRush
         long[] sweptStroke = new long[0];
 
         public int Count => lids.Length;
+        // For the pictures (KnightStablesFx): lid i's hinge, its creak rim, its broom's head.
+        public Transform Lid(int i) => i >= 0 && i < lidPictures.Length ? lidPictures[i] : null;
+        public GameObject Rim(int i) => i >= 0 && i < rims.Length ? rims[i] : null;
+        public Transform Broom(int i) => i >= 0 && i < brooms.Length ? brooms[i] : null;
 
         public void Configure(Collider[] lidColliders, Transform[] lidHinges, GameObject[] creakRims, Transform[] broomHeads, float x0, float x1, float floor)
         {
@@ -813,6 +1083,11 @@ namespace ChessFight.PawnRush
         public int Count => vents.Length;
         public int Gusts { get; private set; }
 
+        // R1072 12-17 (the user: "굴뚝 불티 맞을 때 그냥 밀려 나는 느낌 ... 레그돌이랑 불티 사이 물리엔진에 상호작용을 넣어"):
+        // whom a gust has just swept (chimney, the body, the push), on the PC that judges - the host online, where the
+        // ragdolls are simulated. KnightStablesFx turns the even push into a tumble there; its hit is unchanged.
+        public static event Action<ForgeChimneys, int, GameObject, Vector3> Swept;
+
         public void Configure(Renderer[] ventPictures, GameObject[] sparkSheets, Material rest, Material glow, float x0, float x1, float floor)
         {
             vents = ventPictures;
@@ -850,6 +1125,7 @@ namespace ChessFight.PawnRush
                     var actor = ImportedObstacleActor.Find(near[k]);
                     if (actor == null || !actor.CanReceiveObstacle || !swept.Add(actor)) continue;
                     actor.AddObstacleHit(hit, knockdown);
+                    Swept?.Invoke(this, i, actor.gameObject, hit);
                 }
             }
         }

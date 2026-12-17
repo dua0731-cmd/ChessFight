@@ -123,6 +123,7 @@ namespace ChessFight.PawnRush
             TheWay(b);
             Course(b);
             if (Application.isPlaying) content.AddComponent<PortraitGalleryDressing>();   // G0 (12-11): the Blender models over the graybox
+            if (Application.isPlaying) content.AddComponent<CameraShells>();   // 12-16: the models as walls for the follow camera only
 
             gallery.GetComponent<PawnRushSection>().Describe(PortraitGallerySection.Id, PortraitGallerySection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, PortraitGallerySection.Entry, PortraitGallerySection.Exit, 0f, Beats());

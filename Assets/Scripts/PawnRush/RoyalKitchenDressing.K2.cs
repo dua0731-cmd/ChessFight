@@ -33,7 +33,9 @@ namespace ChessFight.PawnRush
                 list.Add(new Hang
                 {
                     zone = "K2", model = "RK_K2_Pan" + i, on = "RK pan " + i, under = "RK pan " + i,
-                    covers = new[] { "RK pan bottom", "RK pan rim", "RK pan handle" }, warn = new[] { "RK pan rim" },
+                    covers = new[] { "RK pan bottom", "RK pan rim", "RK pan handle" },
+                    // no Hang.warn (12-17, the user: "금빛으로 변하는 부분 있으면 하지말고 전용 연출" - the pan glowed gold-orange):
+                    // its warning is RoyalKitchenFx's - it rattles on its burner, its oil smokes, its fire swells and spits
                 });
             return list.ToArray();
         }
@@ -61,6 +63,9 @@ namespace ChessFight.PawnRush
                     "RK front strip rail", "RK burners' guard", "RK front strip's south end", "RK stock pot *",
                 },
             },
+            // R1097 12-17 (the user: "여기 벽이 없어"): the range's south face under the front strip (x 34 .. 38.3), left open
+            // by RK_K2_Range - its own small model (rk_k2_range_south_end.py), over the grey box's covered range mass
+            new Hang { zone = "K2", model = "RK_K2_RangeSouthEnd" },
             new Hang { zone = "K2", model = "RK_K2_Props" },
             new Hang { zone = "K2", model = "RK_K2_EastWall", covers = new[] { "RK east wall" } },
             new Hang

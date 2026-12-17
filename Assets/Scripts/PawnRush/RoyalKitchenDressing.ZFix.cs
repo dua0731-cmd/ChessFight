@@ -23,7 +23,7 @@ namespace ChessFight.PawnRush
         static readonly Action<RoyalKitchenDressing> ZFixed = d =>
         {
             if (ZFixOn) d.StartCoroutine(d.ApplyZFix());
-            else d.ZFixDone = true;
+            else d.StartCoroutine(d.SkipZFix());
         };
 
         // The range's coal beds (the grey box's burner discs, "RK burner" under the stock pots and "RK pan <n> burner" under
@@ -47,6 +47,22 @@ namespace ChessFight.PawnRush
 
         // the pushes are all in (or there are none to make): the editor's pictures and scan wait for it
         public bool ZFixDone { get; private set; }
+
+        // The last of the dressing's mesh work, then done: the cradle rollers are cut out of the (pushed) cradle model
+        // (RoyalKitchenDressing.Rollers.cs, R1097 12-17).
+        void FinishZFix()
+        {
+            try { CutCradleRollers(); }
+            catch (Exception e) { Debug.LogException(e, this); }
+            ZFixDone = true;
+        }
+
+        // Pushes off: the same wait as ApplyZFix (the far halves and culls in), then the rest.
+        IEnumerator SkipZFix()
+        {
+            for (int i = 0; i < 4; i++) yield return null;
+            FinishZFix();
+        }
 
         public static string ZFixKey(Mesh m)
         {
@@ -86,7 +102,7 @@ namespace ChessFight.PawnRush
             var table = ZFixTable();
             if (table.Count == 0)
             {
-                ZFixDone = true;
+                FinishZFix();
                 yield break;
             }
             // spread over frames (about 6 ms of work a frame), so loading the section does not stop the game
@@ -120,7 +136,7 @@ namespace ChessFight.PawnRush
                 mf.sharedMesh = fixedMesh;
                 filters++;
             }
-            ZFixDone = true;
+            FinishZFix();
             var stale = new List<string>();
             foreach (var key in table.Keys) if (!used.Contains(key)) stale.Add(key);
             Debug.Log("[왕궁 주방 입히기] 겹친 면 앞으로: 메시 " + used.Count + "개, 삼각형 " + moved + "개, 렌더러 " + filters + "개, " + watch.ElapsedMilliseconds + " ms (" + frames + "프레임에 나눠)" +

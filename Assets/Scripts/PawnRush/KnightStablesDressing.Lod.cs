@@ -44,7 +44,7 @@ namespace ChessFight.PawnRush
             long near = 0, far = 0;
             foreach (var (key, root) in placed)
             {
-                if (root == null || key.StartsWith("@", StringComparison.Ordinal)) continue;
+                if (root == null || riggedRoots.Contains(root) || key.StartsWith("@", StringComparison.Ordinal)) continue;   // a horse with bones: no far view
                 string asset = key.Substring(key.LastIndexOf('/') + 1);
                 if (!halves.TryGetValue(key, out var half))
                 {

@@ -78,8 +78,8 @@ namespace ChessFight.PawnRush
                 try { place(this); }
                 catch (Exception e) { Debug.LogException(e, this); }
             }
-            int walls = Walls();
-            Debug.Log("[깃발 연무뜰 입히기] 모델 " + models + "개 · 덮은 회색 상자 " + covered + "개 · 돌벽 " + walls + "개"
+            int walls = Walls(out int stones);
+            Debug.Log("[깃발 연무뜰 입히기] 모델 " + models + "개 · 덮은 회색 상자 " + covered + "개 · 돌벽 " + walls + "개 · 갓돌과 모서리 돌 " + stones + "개"
                       + (missing > 0 ? " · 아직 없는 FBX " + missing + "개" : ""));
         }
 
@@ -89,10 +89,23 @@ namespace ChessFight.PawnRush
         // the NoClimb and every size stay the builder's. Masts and rails (cylinders, slopes) keep their slate.
         public const string WallMaterial = "FlagDrillYard/FDY_Wall";
 
-        int Walls()
+        int Walls(out int stones)
         {
+            stones = 0;
             var stone = Resources.Load<Material>(WallMaterial);
             if (stone == null) return 0;
+            // 12-17: the tops wear the panel's big slabs (FlagDrillYardStones), on an instance: the asset stays as it is
+            var topAlbedo = Resources.Load<Texture2D>(WallTopAlbedo);
+            var topNormal = Resources.Load<Texture2D>(WallTopNormal);
+            if (topAlbedo != null && topNormal != null)
+            {
+                stone = new Material(stone) { name = "FDY_Wall (slab tops)" };
+                stone.SetFloat("_UseTop", 1f);
+                stone.SetTexture("_TopMap", topAlbedo);
+                stone.SetTexture("_TopNormalMap", topNormal);
+                stone.SetVector("_TopTileSize", new Vector4(6.4f, 6.4f, 0f, 0f));
+            }
+            var dressed = new List<MeshRenderer>();
             int n = 0;
             foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -102,8 +115,10 @@ namespace ChessFight.PawnRush
                 if (!r.TryGetComponent<MeshFilter>(out var f) || f.sharedMesh == null || !f.sharedMesh.name.StartsWith("Cube", StringComparison.Ordinal)) continue;
                 if (r.bounds.size.y < .6f) continue;   // a kerb or a thin edge keeps the slate
                 r.sharedMaterial = stone;
+                dressed.Add(r);
                 n++;
             }
+            stones = Stones(dressed);
             return n;
         }
 
@@ -195,11 +210,19 @@ namespace ChessFight.PawnRush
             if (!Application.isPlaying) anim.Sample();   // Edit-mode pictures: the pose at that point of the clip
         }
 
+        // R1080 12-17: models that wear another model's texture set (one shared material). The mast's foot and cap share
+        // the shaft's 2048 atlas (Models/Z1/_build/mast_sheet.py writes it beside the shaft).
+        static readonly Dictionary<string, string> SharedTextures = new Dictionary<string, string>
+        {
+            { "Z1_A08_mast_foot", "Z1_mast_shaft" }, { "Z1_A09_mast_finial", "Z1_mast_shaft" },
+        };
+
         // The local 3D kit's texture set beside the FBX, made into one URP Lit material (cached per model).
         Material Library(string zone, string model)
         {
             string key = zone + "/" + model;
             if (materials.TryGetValue(key, out var m)) return m;
+            if (SharedTextures.TryGetValue(model, out var owner)) return materials[key] = Library(zone, owner);
             string folder = ModelFolder + key + "/";
             var albedo = Resources.Load<Texture2D>(folder + model + "_BaseColor")
                          ?? Resources.Load<Texture2D>(folder + model + "_trellis_BaseColor");

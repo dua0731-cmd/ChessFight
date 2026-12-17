@@ -166,6 +166,7 @@ namespace ChessFight.PawnRush
                 PawnRushSection.SlotKind.Obstacle, KnightStablesSection.Entry, KnightStablesSection.Exit, 0f, Beats());
             // 12-12: the zones' models over the grey box, laid while every device is still at its reference pose (Play only)
             if (Application.isPlaying) content.AddComponent<KnightStablesDressing>().DressNow();
+            if (Application.isPlaying) content.AddComponent<CameraShells>();   // 12-16: the models as walls for the follow camera only
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 
@@ -312,7 +313,14 @@ namespace ChessFight.PawnRush
             Stone(b, "KS south bar wall E", BarX1 - Wall, BarX1, 0f, BarEave, BarZ0, BarZ1);
             Stone(b, "KS south bar wall N", WestX1, BarX1, 0f, BarEave, BarZ1 - Wall, BarZ1);
             // The aisle ends at the door: the feed room's wall (the way turns west at once).
-            Block(b, "KS feed room and the east stalls", AisleEndX, BarX1 - Wall, 0f, BarEave, BarZ0 + Wall, BarZ1 - Wall);
+            // R1072 12-17 (the user, a picture over the stall roofs: "나이트 마구간 여기 블록 아웃으로 된 부분 교체 해"): no model
+            // covers this mass - only the merlons on the outer walls - so its aisle-end face and its 36 x 13 m top showed as
+            // grey-box slate. Now a stone mass like the others (the clock tower's stones over its faces,
+            // KnightStablesDressing.Walls) under a merlon-ringed roof walk in the tower walk's flags (a picture, no collider).
+            // The same box, collider and NoClimb as before: only the look changes, nothing walks it.
+            Stone(b, "KS feed room and the east stalls", AisleEndX, BarX1 - Wall, 0f, BarEave, BarZ0 + Wall, BarZ1 - Wall);
+            YardKit.Span(b.parent, "KS feed room roof walk", V(AisleEndX, BarEave - .01f, BarZ0 + Wall), V(BarX1 - Wall, BarEave + .005f, BarZ1 - Wall),
+                         FloorPic("Z3TowerWalk"), YardKit.Solid.None);
             // The door's passage through the south stalls, and the wall between the hay stair and the north stalls.
             Block(b, "KS door passage wall W", -DoorX - .2f, -DoorX, 0f, 3f, BarZ0 + Wall, AisleZ0);
             Block(b, "KS door passage wall E", DoorX, DoorX + .2f, 0f, 3f, BarZ0 + Wall, AisleZ0);
@@ -335,10 +343,16 @@ namespace ChessFight.PawnRush
             // The hay racks on the aisle's far side that the stretching knights reach for.
             for (int i = 0; i < T.NeckX.Length; i++)
             {
+                if (!NeckRackHung(i)) continue;
                 float far = T.NeckSide[i] > 0 ? AisleZ0 - .1f : AisleZ1 + .1f;
                 Picture(b.parent, "KS hay rack", V(T.NeckX[i], 1.25f, far), V(1f, .5f, .35f), Straw);
             }
         }
+
+        // R1072 (12-16, the user: "계단 옆에 삐져나온 모델이 있음"): the rack across from the last knight (x -31) fell on the hay
+        // stair's mouth (x -31.5 .. -30.5, west of the stone between the stair and the north stalls): it stuck out past the
+        // stone's corner, its end in the roof post. No rack there (the knight's neck still reaches across; it is a picture only).
+        public static bool NeckRackHung(int i) => T.NeckSide[i] > 0 || T.NeckX[i] - .5f >= InX1;
 
         // A stall row's lean-to roof (`side` -1 the south row, +1 the north row) from x0 to x1: the slope from the outer wall
         // down to the eave over the aisle (not held), and its timber frame at `posts` (pictures).

@@ -22,6 +22,12 @@ Shader "ChessFight/WorldTiled"
         _Parallax ("Parallax depth (m) from height", Range(0, 0.06)) = 0
         _RowShift ("Slide each tile row sideways (walls)", Range(0, 1)) = 0
         _Patches ("Broad patches over metres", Range(0, 1)) = 0
+        // R1080 (12-17, the flag drill yard's wall tops wear the panel's big slabs): with _UseTop 1 a top face reads its
+        // own pair of pictures, _TopTileSize metres square, with no row slide and no parallax. 0 = off (as before).
+        _UseTop ("Tops read their own pictures", Range(0, 1)) = 0
+        _TopMap ("Top albedo (sRGB)", 2D) = "white" {}
+        _TopNormalMap ("Top normal (plain RGB, linear)", 2D) = "bump" {}
+        _TopTileSize ("Top tile size (m): x, z", Vector) = (6.4, 6.4, 0, 0)
     }
     SubShader
     {
@@ -36,6 +42,8 @@ Shader "ChessFight/WorldTiled"
         float4 _TileSize;
         half _NormalStrength, _Glossiness, _Metallic;
         half _HeightAO, _Parallax, _RowShift, _Patches;
+        float4 _TopMap_ST, _TopNormalMap_ST, _TopTileSize;
+        half _UseTop;
         CBUFFER_END
         ENDHLSL
 
@@ -63,6 +71,8 @@ Shader "ChessFight/WorldTiled"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
+            TEXTURE2D(_TopMap); SAMPLER(sampler_TopMap);
+            TEXTURE2D(_TopNormalMap); SAMPLER(sampler_TopNormalMap);
 
             // One plane of the three: its picture coordinates, the mip gradients of the plain (unslid) coordinates, and
             // the eye in the plane's frame (along u, along v, out of the face), from the surface towards the camera.
@@ -110,19 +120,23 @@ Shader "ChessFight/WorldTiled"
                 float sx = n.x >= 0 ? -1.0 : 1.0, sz = n.z >= 0 ? 1.0 : -1.0;
                 Plane qX = MakePlane(float2(p.z * sx, p.y) * scale, float3(0, 0, sx), float3(0, 1, 0), float3(1, 0, 0), view);
                 Plane qZ = MakePlane(float2(p.x * sz, p.y) * scale, float3(sz, 0, 0), float3(0, 1, 0), float3(0, 0, 1), view);
-                Plane qY = MakePlane(float2(p.x, p.z) * scale, float3(1, 0, 0), float3(0, 0, 1), float3(0, 1, 0), view);
+                bool top = _UseTop > 0.5;
+                float2 scaleY = top ? 1.0 / max(_TopTileSize.xy, 0.01) : scale;
+                Plane qY = MakePlane(float2(p.x, p.z) * scaleY, float3(1, 0, 0), float3(0, 0, 1), float3(0, 1, 0), view);
                 // Rows slide on the walls only (a different set of slides on the walls facing x and those facing z).
                 float2 uvX = Where(qX, 1.0 + (sx > 0 ? 0.5 : 0.0), scale);
                 float2 uvZ = Where(qZ, 2.0 + (sz > 0 ? 0.5 : 0.0), scale);
-                float2 uvY = Where(qY, -1.0, scale);
+                float2 uvY = top ? qY.uv : Where(qY, -1.0, scale);
 
                 half3 albedo = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uvX, qX.gx, qX.gy).rgb * w.x
-                             + SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uvY, qY.gx, qY.gy).rgb * w.y
+                             + (top ? SAMPLE_TEXTURE2D_GRAD(_TopMap, sampler_TopMap, uvY, qY.gx, qY.gy).rgb
+                                    : SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uvY, qY.gx, qY.gy).rgb) * w.y
                              + SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uvZ, qZ.gx, qZ.gy).rgb * w.z;
 
                 // Tip each plane's tangent normal onto its world axes (u axis, v axis) and add to the face normal.
                 half4 mX = SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uvX, qX.gx, qX.gy);
-                half4 mY = SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uvY, qY.gx, qY.gy);
+                half4 mY = top ? SAMPLE_TEXTURE2D_GRAD(_TopNormalMap, sampler_TopNormalMap, uvY, qY.gx, qY.gy)
+                               : SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uvY, qY.gx, qY.gy);
                 half4 mZ = SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uvZ, qZ.gx, qZ.gy);
                 half3 tX = mX.rgb * 2.0 - 1.0, tY = mY.rgb * 2.0 - 1.0, tZ = mZ.rgb * 2.0 - 1.0;
                 tX.xy *= _NormalStrength; tY.xy *= _NormalStrength; tZ.xy *= _NormalStrength;

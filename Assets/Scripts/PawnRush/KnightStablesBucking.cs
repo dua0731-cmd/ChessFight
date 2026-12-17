@@ -32,7 +32,7 @@ namespace ChessFight.PawnRush
         readonly HashSet<ILaunchable> seen = new HashSet<ILaunchable>();
         int[] calm;
         bool[] upset, proven;
-        float[] onSince, threwAt;
+        float[] onSince, threwAt, provenAt;
 
         public int Rows => T.RowsX.Length;
         public int Throws { get; private set; }
@@ -41,6 +41,8 @@ namespace ChessFight.PawnRush
         public int CalmLane(int row) { Ready(); return calm[row]; }
         public bool Upset(int row) { Ready(); return upset[row]; }
         public bool Proven(int row) { Ready(); return proven[row]; }
+        // When row `row`'s bucking knight last threw someone (on the clock it is posed by; -infinity: never) - KnightStablesFx.
+        public double ThrewAt(int row) { Ready(); return threwAt[row]; }
 
         public void Configure(Transform[] knightFigures, Transform[] knightHeads, Renderer[] knightEars, Material calmMaterial, Material upsetMaterial,
                               float deck, float floor, float top, float westX, float eastX, float blockEastX, float strawEastX, float firstLanding)
@@ -70,6 +72,7 @@ namespace ChessFight.PawnRush
             proven = new bool[Rows];
             onSince = new float[Rows];
             threwAt = new float[Rows];
+            provenAt = new float[Rows];
             Draw(1);
             ClearRows();
         }
@@ -89,6 +92,7 @@ namespace ChessFight.PawnRush
                 upset[row] = proven[row] = false;
                 onSince[row] = -1f;
                 threwAt[row] = float.NegativeInfinity;
+                provenAt[row] = float.NegativeInfinity;
             }
         }
 
@@ -135,11 +139,13 @@ namespace ChessFight.PawnRush
         // it, so a run or a hop across is on it for over KickSettle; `throwThem`: each thrown back.
         int Riders(int row, int lane, bool throwThem)
         {
-            float top = deckY + floorH + plinthTop, reach = top + 1f;
+            // 12-17 5th: dressed, the back is the horse's own - round, 1.75 - 1.85 m in its middle (KnightStablesHorse
+            // colliders): from 0.3 m under the grey back's top (its flanks' lower steps, 1.55 m and under, are not on it)
+            float top = deckY + floorH + plinthTop, reach = top + 1f, low = top - .3f;
             BackX(row, out float x0, out float x1);
             WalkZ(lane, out float z0, out float z1);
-            Vector3 centre = new Vector3((x0 + x1) * .5f, (top - .15f + reach) * .5f, (z0 + z1) * .5f),
-                    half = new Vector3((x1 - x0) * .5f + .1f, (reach - top + .15f) * .5f + .3f, (z1 - z0) * .5f + .1f);
+            Vector3 centre = new Vector3((x0 + x1) * .5f, (low + reach) * .5f, (z0 + z1) * .5f),
+                    half = new Vector3((x1 - x0) * .5f + .1f, (reach - low) * .5f + .3f, (z1 - z0) * .5f + .1f);
             int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(centre), half, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore), count = 0;
             seen.Clear();
             float gravity = -Physics.gravity.y;
@@ -149,7 +155,7 @@ namespace ChessFight.PawnRush
                 if (who == null || !seen.Add(who)) continue;
                 Vector3 from = who.LaunchFrom, local = transform.InverseTransformPoint(from);
                 if (local.x < x0 || local.x > x1 || local.z < z0 - .1f || local.z > z1 + .1f) continue;
-                if (local.y < top - .15f || local.y > reach) continue;
+                if (local.y < low || local.y > reach) continue;
                 count++;
                 if (!throwThem) continue;
                 who.Launch(LaunchPad.ArcVelocity(from, transform.TransformPoint(Landing(row, lane)), T.KickClear, gravity));
@@ -162,13 +168,13 @@ namespace ChessFight.PawnRush
         void FixedUpdate()
         {
             Ready();
-            PosePicture(Time.time);   // the bodies are floors: physics sees a lifted rump where the picture shows it
+            Pose(Time.time, false);   // the bodies are floors: physics sees a lifted rump where the picture shows it (the horses: LateUpdate)
             if (!ObstacleClock.Authority) return;
             float now = Time.time;
             for (int row = 0; row < Rows; row++)
             {
                 int c = calm[row], b = 1 - c;
-                if (!proven[row] && Riders(row, c, false) > 0) proven[row] = true;
+                if (!proven[row] && Riders(row, c, false) > 0) { proven[row] = true; provenAt[row] = now; }
                 if (Riders(row, b, false) == 0) { onSince[row] = -1f; continue; }
                 if (onSince[row] < 0f) { onSince[row] = now; continue; }
                 if (now - onSince[row] < T.KickSettle) continue;
@@ -202,7 +208,9 @@ namespace ChessFight.PawnRush
             {
                 int v = block.ReadU8(), tenths = v >> 2;
                 upset[row] = (v & 1) != 0;
+                bool was = proven[row];
                 proven[row] = (v & 2) != 0;
+                if (proven[row] && !was) provenAt[row] = Time.time;
                 if (!upset[row]) { threwAt[row] = float.NegativeInfinity; continue; }
                 if (tenths >= 63) continue;
                 float at = Time.time - tenths / 10f;
@@ -214,10 +222,56 @@ namespace ChessFight.PawnRush
 
         void LateUpdate() => PosePicture(Time.time);
 
+        // R1072 12-17 (the user: "다음은 ... 안장말이야 시간 타이밍은 바꿔도 좋으니 애니메이션에 최적화스러운 움직임을 넣어줘"): each
+        // knight's saddled horse with bones (KnightStablesDressing.Horses.cs lays it under the knight's figure) plays its clips
+        // here - idle; buck while the rump lifts (T.BuckRump), its ears red; fret between an upset one's bucks; bow once a
+        // calm one is crossed. The calm and the bucking knight of a row stand alike until then.
+        KnightStablesHorse[] horses = new KnightStablesHorse[0];
+        Material[] earsRest = new Material[0];
+        int earSlot = 1;
+
+        public Transform Figure(int k) => k >= 0 && k < figures.Length ? figures[k] : null;
+        public Renderer Ear(int k) => k >= 0 && k < ears.Length ? ears[k] : null;
+        public bool HasHorse(int k) => k >= 0 && k < horses.Length && horses[k] != null;
+        public KnightStablesHorse Horse(int k) => HasHorse(k) ? horses[k] : null;
+
+        // The knight whose body's middle is nearest `world` (seen from above; none past 1.8 m - half the lanes' spacing).
+        public int Nearest(Vector3 world)
+        {
+            int best = -1;
+            float d = float.MaxValue;
+            for (int k = 0; k < figures.Length; k++)
+            {
+                if (figures[k] == null) continue;
+                var body = figures[k].Find("KS bucking knight body");
+                var mid = body != null ? body.position : figures[k].position;
+                float e = new Vector2(mid.x - world.x, mid.z - world.z).sqrMagnitude;
+                if (e < d) { d = e; best = k; }
+            }
+            return d < 1.8f * 1.8f ? best : -1;
+        }
+
+        public void UseHorse(int k, KnightStablesHorse horse, int slot)
+        {
+            int n = figures.Length;
+            if (horses.Length != n) { Array.Resize(ref horses, n); Array.Resize(ref earsRest, n); }
+            if (k < 0 || k >= n) return;
+            horses[k] = horse;
+            earSlot = slot;
+            earsRest[k] = horse != null ? horse.SlotMaterial(slot) : null;
+            // 12-17 5th (the user, a pawn standing in the air beside a saddle: "판정 제대로맞춰"): a horse with colliders of its
+            // own is the knight's body now - narrower over its back than the grey box (2.6 x 1.9 x 1 m) was. The grey body keeps
+            // its place (Nearest, the pictures) without its collider.
+            if (horse != null && horse.Solid && figures[k] != null && figures[k].Find("KS bucking knight body") is Transform body
+                && body.TryGetComponent(out Collider grey)) grey.enabled = false;
+        }
+
         // The knights as the rows stand (`time` on the clock the throws were counted on): an upset one lifts its rump (its
-        // whole body, the floor of its back with it) after a throw and every 3 s, ears red; a crossed calm one lowers its
+        // whole body, the floor of its back with it) as it throws and again every 3 s, ears red; a crossed calm one lowers its
         // head; the rest stand alike.
-        public void PosePicture(double time)
+        public void PosePicture(double time) => Pose(time, true);
+
+        void Pose(double time, bool withHorses)
         {
             Ready();
             for (int row = 0; row < Rows; row++)
@@ -225,24 +279,34 @@ namespace ChessFight.PawnRush
                 {
                     int k = row * 2 + lane;
                     bool bucking = lane != calm[row], angry = bucking && upset[row];
-                    float rump = 0f, bow = 0f;
-                    if (angry)
-                    {
-                        float ago = (float)time - threwAt[row];
-                        float u = ago < T.KickBuck ? ago : (ago - T.KickBuck) % T.KickRearAgain;
-                        if (u >= 0f && u < T.KickBuck) rump = 30f * Mathf.Sin(Mathf.PI * u / T.KickBuck);
-                    }
-                    else if (!bucking && proven[row]) bow = 12f;
-                    // About its front feet: lifting its rump (by the wire) - about 1.5 m at 30 degrees.
+                    bool bowed = !bucking && proven[row];
+                    float rump = 0f, bow = 0f, ago = (float)time - threwAt[row];
+                    float u = angry && ago >= 0f && ago < 1e6f ? ago % T.KickRearAgain : -1f;   // 0 .. KickBuck: bucking
+                    if (angry) rump = T.BuckRump(u);
+                    else if (bowed) bow = 12f;
+                    // About its front feet: lifting its rump (by the wire) - about 1.6 m at 32 degrees.
                     if (k < figures.Length && figures[k] != null) figures[k].localRotation = Turn(lane, rump);
                     if (k < heads.Length && heads[k] != null) heads[k].localRotation = Quaternion.Euler(0f, 0f, -bow);
                     var m = angry ? upsetEars : calmEars;
                     if (k < ears.Length && ears[k] != null && m != null) ears[k].sharedMaterial = m;
+                    if (!withHorses || k >= horses.Length || horses[k] == null) continue;
+                    var h = horses[k];
+                    float idle = h.Loop("idle", time);
+                    if (angry && u >= 0f && u < T.KickBuck)
+                    {
+                        if (ago < T.KickBuck) h.Pose("idle", idle, "buck", u, u / .08f);   // the first: straight from standing
+                        else h.Pose("buck", u);                                          // again, from its fretting
+                    }
+                    else if (angry) h.Pose("fret", u >= T.KickBuck ? u - T.KickBuck : Mathf.Repeat((float)time, h.Length("fret")));
+                    else if (bowed) h.Pose("idle", idle, "bow", h.Loop("bow", time), ((float)time - provenAt[row]) / 1.2f);
+                    else h.Pose("idle", idle);
+                    h.Slot(earSlot, angry ? upsetEars : earsRest[k]);
+                    h.SeeThroughBody(angry);   // all of it moves while it bucks and frets: the camera looks through it
                 }
         }
 
         // Edit mode only (the validation's pictures): a row as if it had been tried - its bucking knight upset and `ago`
-        // seconds after a throw, its calm one crossed.
+        // seconds after a throw, its calm one crossed (some seconds ago: its head down).
         public void PretendForPicture(int row, bool bucked, bool crossed, float ago, double time)
         {
             if (Application.isPlaying) return;
@@ -250,6 +314,7 @@ namespace ChessFight.PawnRush
             upset[row] = bucked;
             proven[row] = crossed;
             threwAt[row] = bucked ? (float)time - ago : float.NegativeInfinity;
+            provenAt[row] = crossed ? (float)time - 5f : float.NegativeInfinity;
         }
     }
 }

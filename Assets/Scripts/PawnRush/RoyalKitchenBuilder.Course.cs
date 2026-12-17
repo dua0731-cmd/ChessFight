@@ -8,7 +8,7 @@ namespace ChessFight.PawnRush
 {
     // What makes the royal kitchen a section of the round: ten checkpoints (the design's), the floors that end a run - the
     // ash pit (1.5 s), the stock pots and the burners behind the front strip (1.5 s), the cooks' floor in the room's middle
-    // (1.5 s: R1069, v0.1 left a pawn knocked off a board there with no way back), the smoke over the hearth's fire (3 s: a
+    // (1.5 s: R1069, v0.1 left a pawn knocked off a board there with no way back), the smoke over the hearth's fire (5 s since R1097 12-17, was 3 s: a
     // wrong roast's cost) and a deep one under the room - the progress path, the beats, the signs and the arrows. A fall
     // of more than 8 m (off the mantel's front, off the pot stair) is the character's own FallDistanceRespawn. All in the
     // kitchen's frame (built under the child at y -10) except Beats, which are the section's.
@@ -29,8 +29,14 @@ namespace ChessFight.PawnRush
             // The cooks' floor (the room's middle, out of the way): whoever lands there is picked up by a cook and set back.
             b.Trigger<KillVolume>("RK the cooks' floor, south (1.5 s)", V(ScreenX1, -.2f, 0f), V(RoomX1, 1.5f, HobZ0)).SetRespawnDelay(T.Respawn);
             b.Trigger<KillVolume>("RK the cooks' floor, north (1.5 s)", V(RoomX0, -.2f, TableZ1), V(PitX0, 1.5f, MantleZ0 - .5f)).SetRespawnDelay(T.Respawn);
-            b.Trigger<KillVolume>("RK smoke over the hearth's fire (3 s)", V(WestX0, 4f, MantleZ0 - .5f), V(LandingX0, T.SmokeTop, MantleZ1 + .5f))
+            b.Trigger<KillVolume>("RK smoke over the hearth's fire (5 s)", V(WestX0, 4f, MantleZ0 - .5f), V(LandingX0, T.SmokeTop, MantleZ1 + .5f))
              .SetRespawnDelay(T.SmokeDelay);
+            // R1097 12-17: in front of each spit rack (not the mantel pieces: a shove off one is still the 8 m rule's), whoever
+            // a loose roast throws off to the left is caught on the way down to the cooks' floor - before the 8 m rule - and
+            // comes back after the smoke's delay, lying on the floor till then.
+            for (int g = 0; g < T.RoastGapX0.Length; g++)
+                b.Trigger<KillVolume>("RK in front of spit rack " + (g + 1) + " (5 s)", V(T.RoastGapX0[g], 4f, T.RoastCatchZ0), V(T.RoastGapX0[g] + T.RoastGap, MantleY - 1.5f, MantleZ0 - .5f))
+                 .SetRespawnDelay(T.SmokeDelay);
             // The ash pit is crossed on a chopping board, not a floor (IntendedGap: the validator's 1.5 m rule does not apply).
             var ride = new GameObject("RK the board's way over the ash pit");
             ride.transform.SetParent(b.parent, false);

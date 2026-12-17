@@ -111,7 +111,7 @@ namespace ChessFight.PawnRush
                 var flat = AxisFaces(mesh, m);
                 // under the clock tower's stones (KnightStablesDressing.Walls.cs): its top lies under the slabs 3 mm up -
                 // never stood out to meet them (its sides stand out under the stones, its foot as any)
-                if (h.material != null && h.material.name.StartsWith("CT_Mortar", StringComparison.Ordinal)) flat.RemoveAll(f => f.dir == 2);
+                if (IsWallMortar(h.material)) flat.RemoveAll(f => f.dir == 2);
                 if (flat.Count > 0) pieces.Add((h, mesh.vertexCount <= 24, flat));
             }
             const float Eps = .002f, MinArea = .0005f;

@@ -232,7 +232,7 @@ namespace ChessFight.PawnRush
 
         void Pose(double time)
         {
-            if (restorer != null) restorer.localPosition = new Vector3(restorer.localPosition.x, restorer.localPosition.y, T.Restorer(time));
+            if (restorer != null) restorer.localPosition = new Vector3(restorer.localPosition.x, restorer.localPosition.y, T.RestorerStands(time));   // R1083 12-16
             if (brush == null) return;
             float k = (float)T.Mod(time, T.SeeCycle), end = T.RestorerPaint;
             bool painting = k < end || (k >= end + T.SeeL / T.RestorerV && k < 2f * end + T.SeeL / T.RestorerV);

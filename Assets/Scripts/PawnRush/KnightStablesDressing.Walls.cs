@@ -25,12 +25,34 @@ namespace ChessFight.PawnRush
     // The piece itself takes the clock tower's mortar (CT_Mortar) and stays as it was: collider, size, NoClimb. The stones
     // stand at most 5 cm proud of a face and never rise over a top - nothing of the way changes, only the look.
     // Materials: Resources/RoyalClockTower/Materials/CT_Stone, CT_Mortar, CT_Gold. Missing: the walls as before.
+    //
+    // 12-16 4th (the user, a close picture of a wall in shade: "나이트 마구간 벽이 시트랑 얼마나 비슷한지 생각 해보고 점수를
+    // 매겨서 계속 다듬어봐"): the sheets (KSX_1's walls, the clock tower's A01) are a light warm cream (about 240 220 200)
+    // with thin soft joints and puffed, rounded stones a little longer than tall; the game showed a grey-brown wall
+    // (about 170 160 155 in shade), near-black joints and long flat slabs (up to 2.4 : 1). So, here only (the clock
+    // tower keeps its own): the stables' own copies of the clock tower's materials (Resources/KnightStables/Materials) -
+    // KS_CastleStone, CT_Stone with its own picture as a faint emission (the sheet's painted light: a wall in shade stays
+    // cream, not grey) and its picture without the little pits (KS_CastleStone_Albedo / _Normal, Rules/castle_stone_clean.py),
+    // KS_CastleMortar a light sandy joint instead of the dark brown one; stones 0.62 .. 1.0 m wide on the
+    // 0.62 m courses (the picture's stones are 1.37 : 1, so they are no longer drawn out); and wider chamfers whose
+    // normals bend from the face's to well over the edge, so each stone reads rounded rather than cut.
     public sealed partial class KnightStablesDressing
     {
         // Off: R1087's flat ashlar (a switch for comparing pictures).
         public static bool CastleWalls = true;
 
         const string AshlarName = "PR_CreamAshlar";
+        const string KsMaterials = "KnightStables/Materials/";
+
+        // The material the skinned grey-box pieces wear behind the stones (the clock tower's or the stables' own).
+        static bool IsWallMortar(Material m) => m != null
+            && (m.name.StartsWith("CT_Mortar", System.StringComparison.Ordinal) || m.name.StartsWith("KS_CastleMortar", System.StringComparison.Ordinal));
+
+        static Material WallMaterial(string ks, string ct)
+        {
+            var m = Resources.Load<Material>(KsMaterials + ks);
+            return m != null ? m : Resources.Load<Material>(CtMaterials + ct);
+        }
 
         // The kit models whose stone the clock tower's takes over (their grey box is skinned instead of covered).
         static bool Replaced(string model) => CastleWalls && model != null
@@ -64,11 +86,13 @@ namespace ChessFight.PawnRush
         const float Joint = .018f;          // ct_walls.JOINT
         const float Proud = .03f;           // a wall stone over the face (ct_walls: at most 0.06 beside a walk)
         const float PlinthProud = .05f;
-        const float Chamfer = .03f;         // the stone's rounded edge, as a chamfer
+        const float Chamfer = .05f;         // the stone's rounded edge, as a chamfer (12-16 4th: 3 -> 5 cm)
+        const float Round = 1.3f;           // its normals: the face's at the front's rim, bent ~52 deg out at the joint
+        const float Pillow = .22f;          // the front's corners lean out this much (a puffed face, ~12 deg)
         const float PlinthTop = .9f;        // the plinth course: the foot to 0.9 m
         const float Course = .62f;          // the ashlar courses above it
         const float MinCourse = .2f;        // a course cut thinner than this joins the one beside it
-        const float StoneMin = .9f, StoneMax = 1.5f;     // ct_walls.UPPER_STONE's widths
+        const float StoneMin = .62f, StoneMax = 1f;      // 12-16 4th: was ct_walls.UPPER_STONE's 0.9 .. 1.5 (long slabs); now 1 .. 1.6 : 1, the picture's 1.37 on average
         const float CopingH = .3f, CopingMin = 1.6f, CopingMax = 2.4f, BandH = .07f, BandProud = .04f;   // 12-16: 1 cm over the ashlar, so a model pushed 3 mm off the ashlar (z-fighting) stays clear of it
         const float TallWall = 3.5f;        // coping and gold band on walls this tall or taller
         const float NarrowTop = 1.2f;       // a top this narrow gets slabs; a wider one is a floor (its own top piece)
@@ -98,7 +122,7 @@ namespace ChessFight.PawnRush
 
             // A quad with a normal at each corner (a curved stone's), turned by their mean.
             public void Quad4(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd,
-                              Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+                              Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, bool isGold = false)
             {
                 if (Vector3.Dot(Vector3.Cross(b - a, c - a), na + nb + nc + nd) < 0f)
                 {
@@ -110,16 +134,17 @@ namespace ChessFight.PawnRush
                 v.Add(a); v.Add(b); v.Add(c); v.Add(d);
                 n.Add(na); n.Add(nb); n.Add(nc); n.Add(nd);
                 uv.Add(ua); uv.Add(ub); uv.Add(uc); uv.Add(ud);
-                stone.Add(i); stone.Add(i + 1); stone.Add(i + 2);
-                stone.Add(i); stone.Add(i + 2); stone.Add(i + 3);
+                var list = isGold ? gold : stone;
+                list.Add(i); list.Add(i + 1); list.Add(i + 2);
+                list.Add(i); list.Add(i + 2); list.Add(i + 3);
             }
         }
 
         void Walls(List<Host> hosts)
         {
             if (!CastleWalls) return;
-            var stoneMat = Resources.Load<Material>(CtMaterials + "CT_Stone");
-            var mortar = Resources.Load<Material>(CtMaterials + "CT_Mortar");
+            var stoneMat = WallMaterial("KS_CastleStone", "CT_Stone");
+            var mortar = WallMaterial("KS_CastleMortar", "CT_Mortar");
             var goldMat = Resources.Load<Material>(CtMaterials + "CT_Gold");
             if (stoneMat == null || mortar == null) { Debug.LogWarning("[나이트 마구간 벽] 시계탑 재질 없음: 예전 벽 그대로"); return; }
             // CT_Stone's tiling (1/3: a 3 m tile): a stone's UVs are given in the tile's 0..1 and divided by it here.
@@ -176,6 +201,59 @@ namespace ChessFight.PawnRush
                 WallPieces++;
             }
             Debug.Log("[나이트 마구간 벽] 시계탑 돌 벽 " + WallPieces + "조각 · 돌 " + WallStones + "개" + (skipped > 0 ? " · 상자가 아니라 그대로 " + skipped : ""));
+        }
+
+        // R1072 12-17 (the user, at the top of the forge stair: "색을 돌색으로 맞춰"): the models' own stone - z1_simple_stone,
+        // on the forge roof's gutter lip and cross walls, the forge stair's body, the forge door, the feed room, the mounting
+        // block - read light grey beside the cream castle walls, though its picture is warm (about 216 193 175 against
+        // KS_CastleStone_Albedo's 229 189 160): the walls' material is tinted (0.97 0.98 0.91) and lit from within by its own
+        // picture (emission 0.27 0.27 0.22, the sheet's painted light), the models' is plain. So each such material gets one
+        // copy with the walls' tint scaled by the two pictures' ratio, and the same glow from its own picture. Models only:
+        // their shape, UVs and pictures stay. Missing the castle stone: as before.
+        public int StoneToned { get; private set; }
+
+        void StoneTone(List<(string key, Transform root)> placed)
+        {
+            if (!CastleWalls) return;
+            var castle = WallMaterial("KS_CastleStone", "CT_Stone");
+            if (castle == null || !castle.HasProperty("_BaseColor")) return;
+            Color tint = castle.GetColor("_BaseColor");
+            tint = new Color(tint.r * 229f / 216f, tint.g * 189f / 193f, tint.b * 160f / 175f, 1f);
+            Color glow = castle.HasProperty("_EmissionColor") ? castle.GetColor("_EmissionColor") : Color.black;
+            var made = new Dictionary<Material, Material>();
+            foreach (var (_, root) in placed)
+            {
+                if (root == null) continue;
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mats = r.sharedMaterials;
+                    bool changed = false;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        var m = mats[i];
+                        if (m == null || !m.HasProperty("_BaseMap")) continue;
+                        var tex = m.GetTexture("_BaseMap");
+                        if (tex == null || !tex.name.StartsWith("z1_simple_stone", System.StringComparison.Ordinal)) continue;
+                        if (!made.TryGetValue(m, out var t))
+                        {
+                            t = new Material(m) { name = m.name + " (castle tone)" };
+                            t.SetColor("_BaseColor", tint);
+                            if (t.HasProperty("_EmissionColor"))
+                            {
+                                t.SetTexture("_EmissionMap", tex);
+                                t.SetColor("_EmissionColor", glow);
+                                t.EnableKeyword("_EMISSION");
+                                t.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                            }
+                            made[m] = t;
+                        }
+                        mats[i] = t;
+                        changed = true;
+                    }
+                    if (changed) { r.sharedMaterials = mats; StoneToned++; }
+                }
+            }
+            if (StoneToned > 0) Debug.Log("[나이트 마구간 벽] 모델 돌 " + StoneToned + "조각을 성 벽 크림색으로");
         }
 
         static bool AxisAligned(Matrix4x4 m)
@@ -376,7 +454,6 @@ namespace ChessFight.PawnRush
                 float t = arc / r;
                 return new Vector3(Mathf.Cos(t), up, Mathf.Sin(t)).normalized;
             }
-            float slope = proud / Mathf.Max(e, 1e-3f);
             float ro = r + Base, ri = r + proud;
             for (int i = 0; i < n; i++)
             {
@@ -390,21 +467,20 @@ namespace ChessFight.PawnRush
                         N(i0, 0f), N(i1, 0f), N(i1, 0f), N(i0, 0f),
                         U(ui0, rc.yMin + mv), U(ui1, rc.yMin + mv), U(ui1, rc.yMax - mv), U(ui0, rc.yMax - mv));       // the front
                 w.Quad4(P(o0, b0, ro), P(o1, b0, ro), P(i1, b0 + e, ri), P(i0, b0 + e, ri),
-                        N(o0, -slope), N(o1, -slope), N(i1, -slope), N(i0, -slope),
+                        N(o0, -Round), N(o1, -Round), N(i1, 0f), N(i0, 0f),
                         U(uo0, rc.yMin), U(uo1, rc.yMin), U(ui1, rc.yMin + mv), U(ui0, rc.yMin + mv));                  // bottom chamfer
                 w.Quad4(P(o0, b1, ro), P(i0, b1 - e, ri), P(i1, b1 - e, ri), P(o1, b1, ro),
-                        N(o0, slope), N(i0, slope), N(i1, slope), N(o1, slope),
+                        N(o0, Round), N(i0, 0f), N(i1, 0f), N(o1, Round),
                         U(uo0, rc.yMax), U(ui0, rc.yMax - mv), U(ui1, rc.yMax - mv), U(uo1, rc.yMax));                  // top chamfer
             }
             // the ends, chamfered into the joints (normals along the arc)
             Vector3 T(float arc, float sign) { float t = arc / r; return new Vector3(-Mathf.Sin(t) * sign, 0f, Mathf.Cos(t) * sign); }
+            Vector3 e0 = (T(a0, -1f) * Round + N(a0, 0f)).normalized, e1 = (T(a1, 1f) * Round + N(a1, 0f)).normalized;
             w.Quad4(P(a0, b0, ro), P(a0 + e, b0 + e, ri), P(a0 + e, b1 - e, ri), P(a0, b1, ro),
-                    (T(a0, -1f) * slope + N(a0, 0f)).normalized, (T(a0, -1f) * slope + N(a0, 0f)).normalized,
-                    (T(a0, -1f) * slope + N(a0, 0f)).normalized, (T(a0, -1f) * slope + N(a0, 0f)).normalized,
+                    e0, N(a0 + e, 0f), N(a0 + e, 0f), e0,
                     U(rc.xMin, rc.yMin), U(rc.xMin + mu, rc.yMin + mv), U(rc.xMin + mu, rc.yMax - mv), U(rc.xMin, rc.yMax));
             w.Quad4(P(a1, b0, ro), P(a1, b1, ro), P(a1 - e, b1 - e, ri), P(a1 - e, b0 + e, ri),
-                    (T(a1, 1f) * slope + N(a1, 0f)).normalized, (T(a1, 1f) * slope + N(a1, 0f)).normalized,
-                    (T(a1, 1f) * slope + N(a1, 0f)).normalized, (T(a1, 1f) * slope + N(a1, 0f)).normalized,
+                    e1, e1, N(a1 - e, 0f), N(a1 - e, 0f),
                     U(rc.xMax, rc.yMin), U(rc.xMax, rc.yMax), U(rc.xMax - mu, rc.yMax - mv), U(rc.xMax - mu, rc.yMin + mv));
             WallStones++;
         }
@@ -516,12 +592,19 @@ namespace ChessFight.PawnRush
             Vector2 uo0 = U(L(r.xMin), r.yMin), uo1 = U(L(r.xMax), r.yMin), uo2 = U(L(r.xMax), r.yMax), uo3 = U(L(r.xMin), r.yMax);
             Vector2 ui0 = U(L(r.xMin + mu), r.yMin + mv), ui1 = U(L(r.xMax - mu), r.yMin + mv), ui2 = U(L(r.xMax - mu), r.yMax - mv), ui3 = U(L(r.xMin + mu), r.yMax - mv);
             var n = f.normal;
-            w.Quad(i0, i1, i2, i3, n, ui0, ui1, ui2, ui3, gold);                                              // the front
-            float slope = proud / Mathf.Max(e, 1e-3f);
-            w.Quad(o0, o1, i1, i0, (n - Vector3.up * slope).normalized, uo0, uo1, ui1, ui0, gold);   // bottom chamfer
-            w.Quad(o3, i3, i2, o2, (n + Vector3.up * slope).normalized, uo3, ui3, ui2, uo2, gold);              // top chamfer
-            w.Quad(o0, i0, i3, o3, (n - f.axis * slope).normalized, uo0, ui0, ui3, uo3, gold);                  // start end
-            w.Quad(o1, o2, i2, i1, (n + f.axis * slope).normalized, uo1, uo2, ui2, ui1, gold);                  // far end
+            // 12-16 4th: a puffed stone (the sheets' pillow ashlar) - the front's corners lean a little out (Pillow), so its
+            // light runs smoothly into the chamfers, whose normals bend on from there to well over the joint (Round)
+            Vector3 C(float sx, float sy, float k) => (n + (f.axis * sx + Vector3.up * sy) * k).normalized;
+            float p = gold ? 0f : Pillow;
+            Vector3 n0 = C(-1, -1, p), n1 = C(1, -1, p), n2 = C(1, 1, p), n3 = C(-1, 1, p);
+            w.Quad4(i0, i1, i2, i3, n0, n1, n2, n3, ui0, ui1, ui2, ui3, gold);                                 // the front
+            // the chamfers: the front's corner normal at the rim, bent out over the joint - a rounded edge
+            Vector3 dn = (n - Vector3.up * Round).normalized, up = (n + Vector3.up * Round).normalized;
+            Vector3 st = (n - f.axis * Round).normalized, fa = (n + f.axis * Round).normalized;
+            w.Quad4(o0, o1, i1, i0, dn, dn, n1, n0, uo0, uo1, ui1, ui0, gold);   // bottom chamfer
+            w.Quad4(o3, i3, i2, o2, up, n3, n2, up, uo3, ui3, ui2, uo2, gold);   // top chamfer
+            w.Quad4(o0, i0, i3, o3, st, n0, n3, st, uo0, ui0, ui3, uo3, gold);   // start end
+            w.Quad4(o1, o2, i2, i1, fa, fa, n2, n1, uo1, uo2, ui2, ui1, gold);   // far end
             if (!gold) WallStones++;
         }
     }

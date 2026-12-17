@@ -109,6 +109,7 @@ namespace ChessFight.PawnRush
             kitchen.GetComponent<PawnRushSection>().Describe(RoyalKitchenSection.Id, RoyalKitchenSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalKitchenSection.Entry, RoyalKitchenSection.Exit, 0f, Beats());
             if (Application.isPlaying) content.AddComponent<RoyalKitchenDressing>();   // R1097 (12-14): the Blender models over the graybox
+            if (Application.isPlaying) content.AddComponent<CameraShells>();   // 12-16: the models as walls for the follow camera only
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 
@@ -219,10 +220,21 @@ namespace ChessFight.PawnRush
             Picture(b.parent, "RK sink water", V((RoomX0 + LaneX0) * .5f, TableY - .2f, 40f), V(3.4f, .1f, 38f), Water);
             Block(b, "RK tiled screen", LaneX1, ScreenX1, 0f, TableY, LaneZ0, LaneZ1);
             Block(b, "RK sink's end by the worktable", RoomX0, TableX0, 0f, 8f, LaneZ1, TableZ1);
-            // The drums' roller cradle (pictures under the drums).
-            float z0 = T.DrumStart(0), z1 = T.DrumStart(T.Drums - 1) + T.DrumL;
-            foreach (float x in new[] { T.DrumX - 1.6f, T.DrumX + 1.6f })
-                YardKit.Cylinder(b.parent, "RK cradle roller", V(x, .25f, (z0 + z1) * .5f), Vector3.forward, .5f, z1 - z0, Wood, YardKit.Solid.None);
+            // The drums' roller cradle: two rollers under every drum, turning against it (R1097 12-17: solid, and their faces
+            // carry whoever leans on them from the wedge beside the drum; v0.1's two long rollers were pictures only).
+            var g = b.Group("RK cradle rollers");
+            for (int n = 0; n < 2 * T.Drums; n++)
+            {
+                var root = new GameObject("RK cradle roller " + (n + 1)).transform;
+                root.SetParent(g, false);
+                root.localPosition = T.CradleRoller(n);
+                YardKit.Cylinder(root, "RK cradle roller", Vector3.zero, Vector3.forward, 2f * T.RollerBody, T.CradleLength, Wood, YardKit.Solid.NoClimb);
+                var turning = new GameObject("RK cradle roller " + (n + 1) + " turning").transform;
+                turning.SetParent(root, false);
+                // a mark on the grey box so its turn shows (the model's pieces hang here too)
+                Picture(turning, "RK cradle roller's mark", V(0f, T.RollerBody, 0f), V(.12f, .04f, T.CradleLength - .1f), Iron);
+                root.gameObject.AddComponent<CradleRoller>().Configure(n, turning);
+            }
         }
 
         // ------------------------------------------------------------------ ③ the worktable

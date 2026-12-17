@@ -62,8 +62,10 @@ namespace ChessFight.PawnRush
 
         // the drawn floor plates that still showed the grey box's flat grey: the concept's cream flagstones, laid in world
         // space (ChessFight/WorldTiled). Only the material changes: every collider, CourseFloor and size stays the builder's.
+        // R1080 12-17 (the user: "남은 블록 아웃 작업 시작해"): the tower yard in front of the net tower (zone 2's, the last
+        // plate still in the grey box's M_ClockFloor) takes the same flagstones, running on from the forest floor unbroken.
         public const string Z1PavingMaterial = "PR_KS_Floor_YardPaving";
-        static readonly string[] Z1Floors = { "FDY gate passage", "FDY parade ground", "FDY arcade floor W", "FDY arcade floor E", "FDY band platform top", "FDY butts and racks top", "FDY forest floor", "FDY forest gravel" };
+        static readonly string[] Z1Floors = { "FDY gate passage", "FDY parade ground", "FDY arcade floor W", "FDY arcade floor E", "FDY band platform top", "FDY butts and racks top", "FDY forest floor", "FDY forest gravel", "FDY tower yard" };
 
         static readonly Action<FlagDrillYardDressing> Z1Paving = d =>
         {
@@ -253,9 +255,6 @@ namespace ChessFight.PawnRush
             new Z1Model("Z3", "Z3_A04_band_drummer", 28f, 2.5001f, 39.4006f, 0f, 0.9999f, 0.9999f, 0.9999f, "drum_march"),
             new Z1Model("Z3", "Z3_A04_band_drummer", 32f, 2.5001f, 39.4006f, 0f, 0.9999f, 0.9999f, 0.9999f, "drum_march"),
             new Z1Model("Z3", "Z3_A04_band_drummer", 36f, 2.5001f, 39.4006f, 0f, 0.9999f, 0.9999f, 0.9999f, "drum_march"),
-            new Z1Model("Z3", "Z3_A06_balustrade_bay", -34.75f, 4.5f, 18f, 90f, 1.1f, 0.8333f, 0.625f, null),
-            new Z1Model("Z3", "Z3_A07_balustrade_post", -34.75f, 4.5f, 16.8f, 90f, 0.7439f, 0.7439f, 0.7439f, null),
-            new Z1Model("Z3", "Z3_A07_balustrade_post", -34.75f, 4.5f, 19.2f, 90f, 0.7439f, 0.7439f, 0.7439f, null),
             new Z1Model("Z1", "Z1_merlon_sheet", -36.25f, 8f, 7f, 90f, 1f, 1f, 1f, null),
             new Z1Model("Z1", "Z1_merlon_sheet", -36.25f, 8f, 9f, 90f, 1f, 1f, 1f, null),
             new Z1Model("Z1", "Z1_merlon_sheet", -36.25f, 8f, 11f, 90f, 1f, 1f, 1f, null),

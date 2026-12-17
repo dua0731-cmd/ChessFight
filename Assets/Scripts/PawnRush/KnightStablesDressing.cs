@@ -46,6 +46,9 @@ namespace ChessFight.PawnRush
             public Material material;      // its material when dressed (another one: a warning is showing)
             public Mesh mesh;               // its mesh, kept while it is covered
             public bool covered, warning;
+            public bool glow, glowShown;    // its warning shown on its models (KnightStablesDressing.Warn.cs)
+            public float glowSince;
+            public List<Renderer> views;    // the models riding it (gathered once)
         }
 
         sealed class Rider
@@ -84,10 +87,12 @@ namespace ChessFight.PawnRush
             foreach (var p in data.places)
             {
                 if (Replaced(p.m)) continue;   // the exit arch and the merlons: clock tower stone (KnightStablesDressing.Walls.cs)
+                if (Dropped(p)) { dropped++; continue; }   // the user's 12-16 fixes (KnightStablesDressing.Hay.cs)
                 try
                 {
                     var root = Place(p);
                     if (root != null) placed.Add((p.m, root));
+                    if (root != null && Lunger(p, out int neck)) lungers[root] = neck;   // 12-16 2nd: it lunges (Hay.cs)
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
             }
@@ -107,20 +112,33 @@ namespace ChessFight.PawnRush
                     KeepTogether(first);
                 }
             if (CoverGreyBox) Cover(hosts, parts);
+            int thrown = HayThrows(placed);        // the hay stair's thrown rows as bale models (R1072 12-16, KnightStablesDressing.Hay.cs)
+            HideMarks();                           // and the landing's green rest mark
+            RoofLanding(placed);                   // the forge roof's landing in stone, the stair's slab end gone (R1072 12-17)
+            bool flume = FlumeDeck(placed);        // the ramp's blue slab gone under the flume model (R1072 12-17)
+            int horses = RigHorses(placed);        // the horses with bones, their clips on the devices' clocks (R1072 12-17, Horses.cs)
+            int lunging = AttachLungers();         // the stall horses lunge out in place of the long necks (12-16 2nd)
+            HideNecks();
             FloorPictures(hosts);
+            StrawLanding(hosts);                   // the hay landing a thick straw floor (12-16 2nd, KnightStablesDressing.Hay.cs)
             Walls(hosts);                          // the stone walls in the clock tower's stone (R1072 12-16, KnightStablesDressing.Walls.cs)
             KnightStablesPeople.Make(transform);   // zone 1's hands as rigged people (R1072 Z1, KnightStablesPeople.cs)
             KnightStablesCloth.Make(transform);    // zone 1's banner cloths (R1072 Z1, KnightStablesCloth.cs)
             KnightStablesPeopleZ3.Make(transform); // zone 3's horse masters, rigged (R1072 Z3, KnightStablesPeopleZ3.cs)
             KnightStablesClothZ3.Make(transform);  // zone 3's banner and pennant cloths (R1072 Z3, KnightStablesClothZ3.cs)
             AttachLods(placed);                    // far views of the models with a LOD1 (R1072 Z1, KnightStablesDressing.Lod.cs)
+            StoneTone(placed);                     // and the models' own stone in the walls' cream (R1072 12-17, Walls.cs; after the LOD1s, which wear their own copies)
             KnightStablesWayDecals.Make(transform); // the way as flowing gold decal chevrons (R1072 Z1, KnightStablesWayDecals.cs)
             SpreadGreyBoxes(hosts);                // grey boxes in one plane stand apart (R1072 12-16, KnightStablesDressing.ZFix.cs)
             ApplyZFix();                           // and the models' faces over each other (R1072 12-16, KnightStablesDressing.ZFix.cs)
             foreach (var h in hosts)
                 if (h.covered || h.moving) watched.Add(h);
+            QuietEars();                           // the grey knights' ears: the saddled horses' own go red (12-17, Horses.cs)
+            KnightStablesFx.Make(this);            // the warnings on the models and floors, the effects (R1072 12-17, KnightStablesFx.cs)
+            if (flume) Flume = KnightStablesFlume.Make(transform);   // and the water running down it (R1072 12-17, KnightStablesFlume.cs)
             Debug.Log("[나이트 마구간 입히기] 모델 " + Models + "개 · 안 보이는 건초 " + culled + "개 뺌 · 덮은 회색 상자 " + Covered + "개"
-                      + (Missing > 0 ? " · 아직 없는 FBX " + Missing + "곳" : ""));
+                      + (Missing > 0 ? " · 아직 없는 FBX " + Missing + "곳" : "")
+                      + " · 뺀 모델 " + dropped + "곳 · 던지는 건초 모델 " + thrown + "개 · 돌진하는 말 " + lunging + "마리 · 뼈대 말 " + horses + "마리");
             if (keptOff.Count > 0) Debug.Log("[나이트 마구간 입히기] 움직이는 기물에 안 태운 바닥 · 큰 조각 " + keptOff.Count + "개: " + string.Join(", ", keptOff));
         }
 
@@ -282,6 +300,52 @@ namespace ChessFight.PawnRush
         };
 
         const string FloorFolder = Folder + "Floors/";
+
+        // R1072 12-17 (the user, two pictures of the top of the forge stair: "나이트 마구간 여기 블록 아웃으로 된 부분 교체 해"
+        // · "아직 그대로야"): two grey-box pieces showed there under the models -
+        //  - "KS roof landing", the 9.5 x 3 m deck at the stair's top, still the rest mark's mint green: it takes the stone
+        //    of the tower walk's flags (PR_KS_Floor_Z3TowerWalk, world-tiled; the user: "색을 돌색으로 맞춰" - first planks,
+        //    then stone), its landing rails being boarded already (Z2_R09_forge_stair_landing_rails);
+        //  - "KS forge stair", the ramp's 3.5 m slab, whose low edge runs 1.2 m north of the stair model's end (z 44 ->
+        //    45.16) and stood under the landing as a slate-grey block: where the stair model is laid it draws the whole stair
+        //    (stone body from the ground, paving 1.5 cm over the ramp), so the slab stops drawing - its mesh goes, as a
+        //    covered piece's does (Cover). Not its renderer: the stair model's parts ride the slab (Ride) and show only
+        //    while their host's renderer is on (Follow), so switching it off took the whole stair away with it (the user,
+        //    a picture of the stair's foot: "여기 위로 올라가는 바닥이 사라졌어").
+        // Only the look: both pieces keep their colliders, CourseFloor and size.
+        const string LandingStone = "PR_KS_Floor_Z3TowerWalk", StairModel = "Z2/Z2_R09_forge_stair";
+
+        void RoofLanding(List<(string key, Transform root)> placed)
+        {
+            bool stair = false;
+            foreach (var (key, root) in placed) stair |= key == StairModel && root != null;
+            var stone = Resources.Load<Material>(LandingStone);
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.name == "KS roof landing" && stone != null) r.sharedMaterial = stone;
+                else if (r.name == "KS forge stair" && stair && r.TryGetComponent<MeshFilter>(out var f)) f.sharedMesh = null;
+            }
+        }
+
+        // R1072 12-17 (the user, a picture of the light blue ramp from the loft: "파란색 미끄럼틀을 모델로 교체 해주고 여기는
+        // 물을 흘려 보낼 거야 천수방정식과 입자 25만개를 해서 흘려 보내는 물 표현을 사실적으로 묘사해"): "KS loft ramp"
+        // kept the way-down blue (M_ClockDown is in Keep, so no model covered it). Where the flume model is laid
+        // (Z1_B09c_ramp_flume: boards along the slope, its sides and underside, the inlet slot with its header box and pipe,
+        // the grate over its pit) the slab stops drawing - its mesh goes, its renderer stays on for the parts riding it,
+        // as the forge stair's above - and the water runs down it (KnightStablesFlume, made last in DressNow so nothing
+        // after it takes its renderers for grey-box pieces). The slab keeps its collider, CourseFloor and size.
+        const string FlumeModel = "Z1/Z1_B09c_ramp_flume";
+        public KnightStablesFlume Flume { get; private set; }
+
+        bool FlumeDeck(List<(string key, Transform root)> placed)
+        {
+            bool deck = false;
+            foreach (var (key, root) in placed) deck |= key == FlumeModel && root != null;
+            if (!deck) return false;
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+                if (r.name == "KS loft ramp" && r.TryGetComponent<MeshFilter>(out var f)) f.sharedMesh = null;
+            return true;
+        }
 
         void FloorPictures(List<Host> hosts)
         {
@@ -782,6 +846,11 @@ namespace ChessFight.PawnRush
             {
                 if (!h.covered || h.renderer == null) continue;
                 bool warning = h.renderer.sharedMaterial != h.material;
+                // 12-17: the warning red paints the models riding it instead (KnightStablesDressing.Warn.cs)
+                bool glow = warning && GlowsInstead(h);
+                if (glow != h.glow) { h.glow = glow; h.glowSince = Time.realtimeSinceStartup; }
+                if (glow || h.glowShown) Glow(h);
+                if (glow) warning = false;
                 if (warning == h.warning) continue;
                 h.warning = warning;
                 h.filter.sharedMesh = warning ? h.mesh : null;

@@ -81,7 +81,13 @@ namespace ChessFight.PawnRush
         public const float SeeHalf = SeeL * .5f, SeeCycle = 2f * (SeeL / RestorerV + RestorerPaint);
         public const float SeeK = SeeMax / (RestorerWeight * SeeHalf);   // degrees per unit of weight per metre from the trestle
 
-        // Where the restorer is along the plank: -SeeHalf the east end .. +SeeHalf the west end (the way's direction).
+        // R1083 12-16 (the user: "여기 기물이 판자에 통과 되고", then "응, 옮겨줘"): where the restorer stands - her body (its
+        // collider) and her picture - is RestorerInset short of each end: at the end, with the plank's end down by up to
+        // 1.1 m, the fixed plank's end went through her. Her weight on the plank (Restorer) still goes to the end.
+        public const float RestorerInset = .5f;
+        public static float RestorerStands(double t) => Mathf.Clamp(Restorer(t), -(SeeHalf - RestorerInset), SeeHalf - RestorerInset);
+
+        // Where the restorer's weight is along the plank: -SeeHalf the east end .. +SeeHalf the west end (the way's direction).
         public static float Restorer(double t)
         {
             float k = (float)Mod(t, SeeCycle), walk = SeeL / RestorerV;

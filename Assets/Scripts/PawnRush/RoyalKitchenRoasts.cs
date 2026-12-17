@@ -10,9 +10,10 @@ namespace ChessFight.PawnRush
     // ⑤ The loose roasts on the hearth's mantel (왕궁 주방, R1067 design v0.1 ⑤, the catch-up stretch; R1069 grey box).
     // The mantel is cut into five spit racks (6 m, not jumped); in each the hearth keeper has hung two roasts just done side
     // by side, front and back, their backs 0.3 m over the shelf: the only way on is along a roast's back. They look the
-    // same; one's twine has burnt through in the middle. Once someone stands on that one's middle 2 m (the walk along it has
-    // to cross it; a hop onto its end tells nothing), 0.25 s later it swings round its spit (0.4 s) - its collider is gone
-    // for 1 s, so whoever was on it drops into the smoke over the fire (a KillVolume with a 3 s delay: back on the mantel
+    // same; one's twine has burnt through in the middle. Once someone stands on that one's middle 4 m (all but 0.5 m at each end: the walk along it has
+    // to cross it; a hop onto its end tells nothing), 0.05 s later (at once) it swings round its spit (0.4 s) - its collider is gone
+    // for 1 s and whoever was on it is thrown off to the left (south, R1097 12-17) onto the cooks' floor (caught on the way by a
+    // KillVolume with a 5 s delay, the same as the smoke under the fire, for whoever still drops in there: back on the mantel
     // piece he stood on). From then on it hangs pale side up for the round, and stays loose (whoever gets on it later turns
     // it a whole turn round, back to pale side up); the good one, once crossed (its west end stood on), is basted and shines. Which is which comes from the section's seed (OnSection): the same for the
     // whole round on every PC. The C# draw (SeededRandom) is not the layout script's Python one: the design's example
@@ -36,6 +37,8 @@ namespace ChessFight.PawnRush
 
         public int Gaps => T.RoastGapX0.Length;
         public int Swings { get; private set; }
+        // Characters thrown off a turning roast (R1097 12-17).
+        public int Thrown { get; private set; }
         public int Turns(int gap, int lane) { Ready(); return turns[gap * 2 + lane]; }
         public event Action<Vector3> Dropped;
 
@@ -91,7 +94,7 @@ namespace ChessFight.PawnRush
             Ready();
             Draw(section.Seed);
             Clear();
-            Swings = 0;
+            Swings = Thrown = 0;
         }
 
         // ------------------------------------------------------------------ who stands on a roast
@@ -146,7 +149,16 @@ namespace ChessFight.PawnRush
                 onSince[kb] = -1f;
                 Swings++;
                 if (kb < meat.Length && meat[kb] != null) meat[kb].enabled = false;
-                foreach (var one in riders) Dropped?.Invoke(one.LaunchFrom);
+                // R1097 12-17: rolled off to the left (south) onto the cooks' floor, not dropped through into the smoke.
+                Vector3 push = transform.TransformDirection(new Vector3(0f, T.RoastThrow[bad].x, -T.RoastThrow[bad].y));
+                foreach (var one in riders)
+                {
+                    Dropped?.Invoke(one.LaunchFrom);
+                    var hits = (one as Component)?.GetComponentInParent<IHitReceiver>();
+                    if (hits == null) continue;
+                    hits.ApplyHit(push, T.RoastThrowDown, 0f, true);
+                    Thrown++;
+                }
             }
         }
 
@@ -207,7 +219,8 @@ namespace ChessFight.PawnRush
                     float ago = (float)time - swungAt[k], to = 180f + 360f * (turns[k] - 1), from = turns[k] == 1 ? 0f : to - 360f;
                     angle = float.IsInfinity(ago) || ago >= T.RoastFlip ? to : Mathf.Lerp(from, to, T.Ease(ago / T.RoastFlip));
                 }
-                if (k < spits.Length && spits[k] != null) spits[k].localRotation = Quaternion.Euler(angle % 360f, 0f, 0f);
+                // R1097 12-17: negative about +x - the top rolls south (left, walking west), the way its rider is thrown.
+                if (k < spits.Length && spits[k] != null) spits[k].localRotation = Quaternion.Euler(-(angle % 360f), 0f, 0f);
                 var m = crossed[k] ? basted : browned;
                 if (k < skins.Length && skins[k] != null && m != null) skins[k].sharedMaterial = m;
             }
@@ -217,7 +230,7 @@ namespace ChessFight.PawnRush
         // before `time`, its good one crossed.
         public void PretendForPicture(int gap, bool swing, bool cross, float ago, double time)
         {
-            if (Application.isPlaying) return;
+            if (Application.isPlaying && !Application.isEditor) return;   // R1097 12-17: the play shots use it too
             Ready();
             int bad = gap * 2 + loose[gap], good = gap * 2 + 1 - loose[gap];
             swung[bad] = swing;

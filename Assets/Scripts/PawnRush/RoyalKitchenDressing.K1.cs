@@ -39,7 +39,7 @@ namespace ChessFight.PawnRush
                        blank = new[] { "RK plate" } },
             new Hang { zone = K1, model = "rk_k1_scullery", covers = new[]
             {
-                "RK stone sinks (wet, not held)", "RK tiled screen", "RK sink's end by the worktable", "RK cradle roller",
+                "RK stone sinks (wet, not held)", "RK tiled screen", "RK sink's end by the worktable", "RK cradle roller", "RK cradle roller's mark",
                 "RK crank wheel", "RK crank shaft over the screen",
             } },
             // 12-15 (the cooks' rework, RoyalKitchenDressing.Cooks.cs): the scrubber cook turns the wheel by its rim, so the

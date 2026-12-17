@@ -111,6 +111,21 @@ namespace ChessFight.PawnRush
             return s * RollV / (DrumD * .5f) * Mathf.Rad2Deg;
         }
 
+        //    The cradle (R1097 12-17, the user: "눕힌 솥 굴 바닥에 굴리는 거 밑에도 같이 돌아가면서 상호작용 할 수 있게 해"):
+        //    two oak rollers under every drum (x DrumX -+ CradleX, axis CradleY up, CradleInset in from each mouth); the drum's
+        //    iron hoops (HoopR, rk_k1_scullery.py) ride on their iron collars (RollerR), so each roller turns against its drum
+        //    with no slip at the hoop - about 10 turns of the roller for one of the drum. Solid (RollerBody, the oak), and its
+        //    face carries whoever leans on it from the wedge beside the drum, as the drum's inside does.
+        public const float CradleX = 1.6f, CradleY = .25f, CradleInset = .15f, RollerR = .27f, RollerBody = .25f, HoopR = 2.8f;
+        public const float RollerPerDrum = -HoopR / RollerR;
+        public static float CradleLength => DrumL - 2f * CradleInset;
+        // Roller n (0 .. 2 * Drums - 1): the west side's under drums 1 .. 5, then the east side's.
+        public static Vector3 CradleRoller(int n) =>
+            new Vector3(DrumX + (n < Drums ? -CradleX : CradleX), CradleY, DrumStart(n % Drums) + DrumL * .5f);
+        // Its turn in degrees about +z (the picture) and its spin in rad/s about +z (its face's speed).
+        public static float RollerTurn(double t) => RollerPerDrum * DrumTurn(t);
+        public static float RollerSpin(double t) => RollerPerDrum * DrumSpin(t) * RollV / (DrumD * .5f);
+
         //    The brush: the scrubber pushes a long brush in through one gap at a time (the order 2, 4, 1, 3 from the south) and
         //    scrubs 4 m into the drum south of it - towards whoever comes up the tunnel - and back (1.2 s each). Its head is
         //    0.5 m high: hopped over, or waited for in another gap. Between strokes the brush is drawn out east over the
@@ -283,19 +298,32 @@ namespace ChessFight.PawnRush
             return 0;
         }
 
+        // Seconds until pan i's next warning (pictures: its fire swells before it, RoyalKitchenFx.Burners).
+        public static float PanUntilWarn(int i, double t) => PanCycle - (float)Mod(t - Array.IndexOf(TossOrder, i) * TossEvery, PanCycle);
+
         public static long PanToss(int i, double t) => (long)Math.Floor((t - Array.IndexOf(TossOrder, i) * TossEvery) / PanCycle);
 
         // ⑤ The loose roasts (RoyalKitchenRoasts): five spit racks cut into the mantel (6 m), two roasts each (5 m long, 2 m
         //    thick) on spits 0.7 m under the shelf, front (z 101) and back (z 103). One of each two is loose: once someone
-        //    stands on its middle 2 m for 0.25 s it swings round its spit (0.4 s) and drops him into the smoke over the fire.
+        //    stands on its middle 4 m (all but 0.5 m at each end) it swings round its spit at once (0.05 s, then 0.4 s) and drops him
+        //    into the smoke over the fire (5 s: "5초로 늘려", a wrong pick about 6.9 s). R1097 12-17 (user: "A안으로"): it was the middle 2 m for 0.25 s and 3 s - a sprint
+        //    jump (2.5 - 3.1 m) from a roast's end cleared the middle 2 m, and a hop sideways onto the other roast within 0.25 s
+        //    cost under 1 s, so a good leader never paid.
         public static readonly float[] RoastGapX0 = { 24f, 16f, 8f, 0f, -8f };   // each rack x0 .. x0 + RoastGap
         public static readonly float[] RoastLaneZ = { 101f, 103f };
         public const float RoastGap = 6f, Piece = 2f, RoastL = 5f, RoastD = 2f, SpitDrop = .7f;
-        public const float RoastMid = 1f, RoastSettle = .25f, RoastFlip = .4f, RoastGone = 1f, RoastEnd = 1.5f;
+        public const float RoastMid = 2f, RoastSettle = .05f, RoastFlip = .4f, RoastGone = 1f, RoastEnd = 1.5f;
         public static float SpitY => B.MantleY - SpitDrop;                       // 11.1
         public static float RoastTop => SpitY + RoastD * .5f;                    // 12.1
         public static float RoastX(int gap) => RoastGapX0[gap] + RoastGap * .5f;
-        public const float SmokeTop = 8.8f, SmokeDelay = 3f, Respawn = 1.5f;
+        public const float SmokeTop = 8.8f, SmokeDelay = 5f, Respawn = 1.5f;
+        // R1097 12-17 (the user: "바닥으로 떨어지는 것보다 왼쪽으로 돌려서 왼쪽 바닥으로 떨어지게 해"): a loose roast rolls its top
+        // south - left, walking west along the mantel - and throws whoever is on it off that way, onto the cooks' floor in
+        // front of the hearth (m/s, up and south, per lane: the back one's has to clear the front roast, 3 m of it). A box in
+        // front of each rack (RoastCatchZ0 .. the mantel's front, up to 1.5 m under its top) catches the fall before the 8 m
+        // rule and keeps SmokeDelay, so a wrong pick still costs about 6.9 s; he lies on the floor till then.
+        public static readonly Vector2[] RoastThrow = { new Vector2(3f, 4.5f), new Vector2(4f, 7.5f) };
+        public const float RoastThrowDown = 1.2f, RoastCatchZ0 = 92f;
     }
 
     // What the pictures of a device look like at a clock time (the warnings): LateUpdate in Play, the edit-mode pictures of
@@ -494,6 +522,47 @@ namespace ChessFight.PawnRush
             if (bands != null) bands.localRotation = Quaternion.AngleAxis(T.DrumTurn(time), Vector3.forward);
             var m = T.DrumWarn(time) || T.DrumSpin(time) == 0f ? warn : rest;
             if (crank != null && m != null) crank.sharedMaterial = m;
+        }
+    }
+
+    // ② One roller of the drums' cradle (R1097 12-17): this object sits on the roller's axis, kitchen-aligned (+z along it).
+    //    Its collider stands still (a round body turning in place); its face's speed is the roller's spin, read by whoever
+    //    leans on it (IMovingSurface, as KitchenDrum). `turning` - the pictures, and the model pieces the dressing cuts
+    //    out of the cradle model for it (RoyalKitchenDressing.Rollers.cs) - turns on the clock (RollerTurn).
+    public sealed class CradleRoller : MonoBehaviour, IMovingSurface, IRampartPreview, IKitchenPicture
+    {
+        [SerializeField] int index;
+        [SerializeField] Transform turning;
+
+        public int Index => index;
+        public Transform Turning => turning;
+
+        public void Configure(int rollerIndex, Transform turningPictures)
+        {
+            index = rollerIndex;
+            turning = turningPictures;
+        }
+
+        // Only on its face (from 0.15 m inside it to 0.1 m off it, between its ends).
+        public Vector3 PointVelocity(Vector3 worldPoint)
+        {
+            var p = transform.InverseTransformPoint(worldPoint);
+            if (Mathf.Abs(p.z) > T.CradleLength * .5f + .05f) return Vector3.zero;
+            float r = new Vector2(p.x, p.y).magnitude;
+            if (r < T.RollerBody - .15f || r > T.RollerR + .1f) return Vector3.zero;
+            float w = T.RollerSpin(ObstacleClock.Now);
+            return transform.TransformDirection(new Vector3(-p.y * w, p.x * w, 0f));
+        }
+
+        public Quaternion DeltaRotation => Quaternion.identity;
+
+        void LateUpdate() => PosePicture(ObstacleClock.Now);
+
+        public void Preview(double time) => PosePicture(time);
+
+        public void PosePicture(double time)
+        {
+            if (turning != null) turning.localRotation = Quaternion.AngleAxis(T.RollerTurn(time), Vector3.forward);
         }
     }
 

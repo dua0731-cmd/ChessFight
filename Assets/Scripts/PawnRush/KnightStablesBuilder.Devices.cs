@@ -23,6 +23,9 @@ namespace ChessFight.PawnRush
                 var root = Root(b, "KS stretching knight " + (i + 1), V(x, 0f, door));
                 var neck = YardKit.Box(root, "KS stretching knight neck", V(0f, (T.NeckLow + T.NeckHigh) * .5f, side * T.NeckReach * .5f),
                                        V(T.NeckWide, T.NeckHigh - T.NeckLow, T.NeckReach), KnightWood, YardKit.Solid.NoClimb);
+                // It sweeps across the aisle: the follow camera looks through it (12-17 5th, the user: "말 근처에 가면 카메라가
+                // 흔들려"); dressed, the horse's own colliders take its place (StallNeck.UseHorse).
+                neck.AddComponent<ChessFight.Game.CameraSeeThrough>();
                 // The head (a picture) rides on the neck's tip, low with it (the user, 12-10).
                 var head = YardKit.Box(root, "KS stretching knight head", V(0f, T.NeckHigh + .15f, side * .45f), V(.8f, .6f, .9f), KnightWood, YardKit.Solid.None);
                 var ears = YardKit.Box(root, "KS stretching knight ears", V(0f, T.NeckHigh + .6f, side * .75f), V(.5f, .3f, .15f), KnightWood, YardKit.Solid.None);
@@ -43,6 +46,7 @@ namespace ChessFight.PawnRush
             var bales = new Transform[n];
             var centres = new Vector3[n];
             var sizes = new Vector3[n];
+            var shadows = new Transform[n];
             for (int p = 0; p < 2; p++)
                 for (int c = 0; c < T.HayLoose; c++)
                 {
@@ -58,11 +62,61 @@ namespace ChessFight.PawnRush
                     var bale = YardKit.Box(g, "KS thrown bale", V(centres[k].x, y1 + 2.4f, centres[k].z), V(InX1 - InX0 - .2f, T.BaleH, T.BaleD - .05f), Straw, YardKit.Solid.None);
                     bale.SetActive(false);
                     bales[k] = bale.transform;
+                    // R1072 (12-16, the user: "연출을 자연스럽게"): the warning is the bale's shadow on the spot it will land on
+                    // (soft, darkening as it comes), not a red bale held over it. On the spot's floor: the column is gone then.
+                    var shade = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    shade.name = "KS thrown bale shadow";
+                    Object.DestroyImmediate(shade.GetComponent<Collider>());
+                    shade.transform.SetParent(g, false);
+                    shade.transform.localPosition = V(centres[k].x, y0 + .02f, centres[k].z);
+                    shade.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    shade.transform.localScale = V(InX1 - InX0, T.BaleD, 1f);
+                    shade.GetComponent<Renderer>().sharedMaterial = SoftShadow;
+                    shade.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    shade.SetActive(false);
+                    shadows[k] = shade.transform;
                 }
-            g.gameObject.AddComponent<HayPiles>().Configure(columns, pictures, bales, centres, sizes, Straw, Look.Comb);
+            var piles = g.gameObject.AddComponent<HayPiles>();
+            piles.Configure(columns, pictures, bales, centres, sizes, Straw, Look.Comb);
+            piles.Throwers(shadows, HandLower, HandUpper);
             // The hands who take the bales and throw them back (pictures, by the east wall).
-            Person(b.parent, "KS hand (the lower pile)", V(-31.2f, LandingY, 20f), Figure);
-            Person(b.parent, "KS hand (the upper pile)", V(-31.2f, LoftY, 30.6f), Figure);
+            Person(b.parent, "KS hand (the lower pile)", HandLower, Figure);
+            Person(b.parent, "KS hand (the upper pile)", HandUpper, Figure);
+        }
+
+        // Where the hay stair's two hands stand (their feet): on the landing behind the lower pile, on the loft's edge behind
+        // the upper one. HayPiles throws the bales from in front of them.
+        public static readonly Vector3 HandLower = new Vector3(-31.2f, LandingY, 20f), HandUpper = new Vector3(-31.2f, LoftY, 30.6f);
+
+        // A soft dark patch (unlit, see-through): a rounded rectangle fading out to its edges. Named M_StablesShadow... so the
+        // dressing never covers it (a warning).
+        static Material softShadow;
+        static Material SoftShadow
+        {
+            get
+            {
+                if (softShadow != null) return softShadow;
+                const int w = 64, h = 32;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "KS soft shadow", wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[w * h];
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        // distance into the rectangle from its nearest edge, 0 at the edge .. 1 a quarter of the short side in
+                        float ex = Mathf.Min(x + .5f, w - x - .5f) / (h * .25f), ey = Mathf.Min(y + .5f, h - y - .5f) / (h * .25f);
+                        float a = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Min(ex, ey)));
+                        px[y * w + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                var shader = Shader.Find("Sprites/Default");
+                softShadow = new Material(shader != null ? shader : Shader.Find("Unlit/Transparent"))
+                {
+                    name = "M_StablesShadow soft", mainTexture = tex, color = new Color(.1f, .07f, .04f, .62f),
+                    renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 10,
+                };
+                return softShadow;
+            }
         }
 
         // ------------------------------------------------------------------ ② the loft's hay hatches

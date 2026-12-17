@@ -188,10 +188,12 @@ namespace ChessFight.Game
             }
             if (FreeFly)
             {
+                if (view != null && baseNear > 0f) view.nearClipPlane = baseNear;
                 Fly(dt);
                 return;
             }
             if (target == null) return;
+            CameraSolids.Sync();   // the models' camera-only shells after the models (12-16)
 
             Vector3 want = target.position + Vector3.up * (lookHeight + 0.2f * aimK);
             if (!initialized || (want - focus).sqrMagnitude > 64f)
@@ -208,28 +210,85 @@ namespace ChessFight.Game
             focus = new Vector3(flat.x, y, flat.z);
 
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
-            Vector3 pivot = focus + rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK);
+            // R1083 (12-16, the portrait gallery's hanging places: a 2.3 m niche in a 5 m wall): the aim point - head
+            // high, over the shoulder - is reached from the body itself, so it stops at a wall or a low lintel instead
+            // of standing inside it. Cast from inside a wall, the pull-in below found nothing and the camera went back
+            // through the wall, showing the inside of the grey box.
+            Vector3 pivot = Pivot(target.position, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), collisionRadius, targetRoot, hits);
             Vector3 back = rot * Vector3.back;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
             // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough).
             float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y);
             reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach), aimK);
-            float allowed = reach;
-            int n = Physics.SphereCastNonAlloc(pivot, collisionRadius, back, hits, reach, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
-            {
-                var h = hits[i];
-                if (h.distance <= 0f || (targetRoot != null && h.collider.transform.IsChildOf(targetRoot)) || CameraSeeThrough.Skips(h.collider)) continue;
-                allowed = Mathf.Min(allowed, h.distance);
-            }
+            float allowed = Free(pivot, back, reach, collisionRadius, targetRoot, hits);
             shown = Mathf.Lerp(shown, allowed, 1f - Mathf.Exp((allowed < shown ? -25f : -4f) * dt));
-            Vector3 at = pivot + back * Mathf.Max(0.3f, shown);
+            // Never further back than the wall allows this frame (R1083): the 0.3 m least distance and the eased pull-in
+            // used to put the camera inside a wall just behind the aim point (the back of a niche).
+            Vector3 at = pivot + back * Mathf.Min(Mathf.Max(0.3f, shown), allowed);
             if (FloorAt != null)
             {
                 float floor = FloorAt(at);
                 if (at.y < floor) at.y = floor;
             }
             transform.SetPositionAndRotation(at, rot);
+            if (view != null)
+            {
+                if (baseNear < 0f) baseNear = view.nearClipPlane;
+                view.nearClipPlane = NearFor(at, baseNear, view.fieldOfView, view.aspect, targetRoot, nearFound);
+            }
+        }
+
+        float baseNear = -1f;
+        readonly Collider[] nearFound = new Collider[8];
+
+        // How far a sphere of `radius` goes from `from` along `dir` (unit) before a wall, up to `reach`. A collider the
+        // sphere already touches at `from` is not counted, nor the followed body's own (under `own`), nor a part the
+        // camera looks through (CameraSeeThrough).
+        public static float Free(Vector3 from, Vector3 dir, float reach, float radius, Transform own, RaycastHit[] hits)
+        {
+            float allowed = reach;
+            int n = Physics.SphereCastNonAlloc(from, radius, dir, hits, reach, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var h = hits[i];
+                if (h.distance <= 0f || (own != null && h.collider.transform.IsChildOf(own)) || CameraSeeThrough.Skips(h.collider)) continue;
+                allowed = Mathf.Min(allowed, h.distance);
+            }
+            // 12-16 (R1072 · R1080 · R1097 · R1098 · R1083): and the camera-only shells of a map's models, which carry no
+            // collider of the game's (CameraSolids, CameraShells)
+            return CameraSolids.Free(from, radius, dir, allowed);
+        }
+
+        // The point the camera is pulled back from: the body -> head high (focus) -> over the shoulder, each leg stopped
+        // at a wall, so it is never inside one (R1083).
+        public static Vector3 Pivot(Vector3 body, Vector3 focus, Vector3 shoulderOffset, float radius, Transform own, RaycastHit[] hits)
+        {
+            Vector3 head = Leg(body, focus, radius, own, hits);
+            return Leg(head, head + shoulderOffset, radius, own, hits);
+        }
+
+        // R1083: the near plane for an eye at `eye`. At the scene's (0.3 m, 60 degrees, 16:9) its corners are 0.46 m from
+        // the eye, past the 0.2 m the pull-in keeps clear: with a wall that close, the screen's edges cut into it and the
+        // inside of the grey box showed. Then the plane comes in to `close` (0.1 m: its corners 0.15 m off, inside the
+        // sphere); elsewhere it stays the scene's, for the depth's precision.
+        public static float NearFor(Vector3 eye, float baseNear, float fov, float aspect, Transform own, Collider[] found, float close = .1f)
+        {
+            float h = baseNear * Mathf.Tan(fov * .5f * Mathf.Deg2Rad), corner = Mathf.Sqrt(baseNear * baseNear + h * h * (1f + aspect * aspect));
+            int n = Physics.OverlapSphereNonAlloc(eye, corner, found, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if ((own == null || !found[i].transform.IsChildOf(own)) && !CameraSeeThrough.Skips(found[i])) return Mathf.Min(baseNear, close);
+            return CameraSolids.Touches(eye, corner) ? Mathf.Min(baseNear, close) : baseNear;
+        }
+
+        static Vector3 Leg(Vector3 from, Vector3 to, float radius, Transform own, RaycastHit[] hits)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            if (length < 1e-4f) return to;
+            d /= length;
+            // 5 cm short of the wall: a sphere left touching it would start the next cast inside it, which skips it
+            float free = Free(from, d, length, radius, own, hits);
+            return from + d * (free < length ? Mathf.Max(0f, free - .05f) : length);
         }
 
         void Fly(float dt)

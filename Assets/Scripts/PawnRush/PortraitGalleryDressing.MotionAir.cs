@@ -58,15 +58,13 @@ namespace ChessFight.PawnRush
                 p.Drive = t =>
                 {
                     pivot.rotation = host.rotation * Quaternion.Euler(0f, RestorerYaw(t), 0f);
-                    float k = (float)T.Mod(t, T.SeeCycle), walk = T.SeeL / T.RestorerV;
-                    double laps = Math.Floor(t / T.SeeCycle) * 2.0 * T.SeeL;
-                    if (k < T.RestorerPaint) return stops ? PortraitGalleryPerson.Once("paint_stop", k) : PortraitGalleryPerson.Loop("brush", k);
-                    k -= T.RestorerPaint;
-                    if (k < walk) return PortraitGalleryPerson.Walk((float)(laps + k * T.RestorerV));
-                    k -= walk;
-                    if (k < T.RestorerPaint) return stops ? PortraitGalleryPerson.Once("paint_stop", k) : PortraitGalleryPerson.Loop("brush", k);
-                    k -= T.RestorerPaint;
-                    return PortraitGalleryPerson.Walk((float)(laps + T.SeeL + k * T.RestorerV));
+                    float stop = RestorerStop(t, out _);
+                    if (stop >= 0f)
+                    {
+                        float u = RestorerClip(stop);
+                        return stops ? PortraitGalleryPerson.Once("paint_stop", u) : PortraitGalleryPerson.Loop("brush", u);
+                    }
+                    return PortraitGalleryPerson.Walk(RestorerWalked(t));
                 };
                 var dips = BucketsToEnds(model, host);
                 var work = WorkCanvases(this, host);
@@ -74,6 +72,11 @@ namespace ChessFight.PawnRush
                 var brushHost = FindChild(host, "PG restorer's brush");
                 var brush = brushHost != null ? ModelOn(brushHost, "pg_g3_hand_brush") : null;
                 if (brush != null) brush.SetParent(host, true);
+                // R1083 12-16 (the user: "응, 옮겨줘" - her collider where she is drawn): the still model stood her feet
+                // 0.22 m east of her body's box (host -0.06, -0.22); stood on the box's middle instead, so the box is
+                // round her and she is RestorerInset from either end alike
+                var feet = host.InverseTransformPoint(pivot.position);
+                pivot.position = host.TransformPoint(new Vector3(0f, feet.y, 0f));
                 var bal = p.gameObject.AddComponent<PortraitGalleryAirBalance>();
                 bal.Configure(GetComponentInChildren<SeesawPlank>(true), host, pivot, brush, dips.east, dips.west, work.east, work.west);
             }
@@ -162,14 +165,49 @@ namespace ChessFight.PawnRush
             Debug.Log("[초상화 회랑 입히기] 움직이는 사람 " + made + "명 (G3 복원가 · G4 창고지기 · G5 일꾼)");
         }
 
+        // R1083 12-16 (the user, a picture of her at the plank's end: "여기 기물이 판자에 통과 되고"; then "응, 옮겨줘" - her
+        // collider too): she stands RestorerInset short of each end (T.RestorerStands moves the host, her body's collider
+        // and her picture; her weight on the plank still goes to the end), where at the stop her end of the plank is down
+        // by up to 1.1 m and the fixed plank's end went through her. So her stop starts RestorerInset / RestorerV before
+        // the clock's and ends as long after it (she waits there; paint_stop is slowed to fit), and her walk is that much
+        // shorter at each side.
+        public const float RestorerInset = T.RestorerInset;
+        static float InsetTime => RestorerInset / T.RestorerV;
+        public static float RestorerStopLength => T.RestorerPaint + 2f * InsetTime;
+
+        // Her drawn cycle from the start of the east stop: east stop, walk west, west stop, walk east.
+        static float RestorerPhase(double t) => (float)T.Mod(t + InsetTime, T.SeeCycle);
+
+        // Seconds into her drawn stop (-1: walking), and whether it is the west end's.
+        public static float RestorerStop(double t, out bool west)
+        {
+            float s = RestorerPhase(t), w = T.RestorerPaint + T.SeeL / T.RestorerV;
+            west = s >= w;
+            if (s < RestorerStopLength) return s;
+            if (s >= w && s < w + RestorerStopLength) return s - w;
+            return -1f;
+        }
+
+        // A time in her drawn stop as a time of paint_stop (2.5 s, the clock's stop).
+        public static float RestorerClip(float stop) => stop * T.RestorerPaint / RestorerStopLength;
+
+        // The metres she has walked (the walk clip's steps go with them).
+        static float RestorerWalked(double t)
+        {
+            float s = RestorerPhase(t), S = RestorerStopLength, w = T.RestorerPaint + T.SeeL / T.RestorerV, leg = T.SeeL - 2f * RestorerInset;
+            double laps = Math.Floor((t + InsetTime) / T.SeeCycle) * 2.0 * leg;
+            if (s < w) return (float)(laps + Mathf.Clamp((s - S) * T.RestorerV, 0f, leg));
+            return (float)(laps + leg + Mathf.Clamp((s - w - S) * T.RestorerV, 0f, leg));
+        }
+
         // The restorer's heading on the plank (degrees about its up, the person's front = +z at 0 ... see Person): painting
         // over the +x edge (where the bucket and the brush are), walking toward the end she goes to (+z west, -z east);
         // half a second to turn. R1083 12-16: was 270 / 180 / 270 / 360, every one half a turn off (she walked backward).
         static float RestorerYaw(double t)
         {
-            float k = (float)T.Mod(t, T.SeeCycle), walk = T.SeeL / T.RestorerV, p = T.RestorerPaint;
-            // the four legs: paint (east end), walk west, paint (west end), walk east
-            float[] at = { 0f, p, p + walk, 2f * p + walk, T.SeeCycle };
+            float k = RestorerPhase(t), S = RestorerStopLength, w = T.RestorerPaint + T.SeeL / T.RestorerV;
+            // the four drawn legs: paint (east end), walk west, paint (west end), walk east
+            float[] at = { 0f, S, w, w + S, T.SeeCycle };
             float[] yaw = { 90f, 0f, 90f, 180f };
             for (int i = 0; i < 4; i++)
                 if (k < at[i + 1])
@@ -209,12 +247,14 @@ namespace ChessFight.PawnRush
         // bucket's parts (its pail and its paint, "... #RRGGBB") go under a holder made where they were (so the paint's
         // own local place, which PortraitGalleryAirFx sloshes, stays as it was), and the holder onto the plank. Returns
         // the paint's middle at its top in the plank's frame (the restorer's parent), where the brush dips.
+        const float BucketBy = .28f;   // the bucket off her middle toward her right (-z)
         static (Vector3 east, Vector3 west) BucketsToEnds(Transform model, Transform host)
         {
             var plank = host.parent;
-            // a little in from the edge: the work canvas's hooks come over it just beyond (WorkCanvases)
-            var east = new Vector3(host.localPosition.x + .3f, .26f, -T.SeeHalf + .22f);
-            var west = new Vector3(east.x, east.y, T.SeeHalf - .22f);
+            // in front of her right foot where she stops (RestorerInset in from the end; she faces +x, her right is -z)
+            float stand = T.SeeHalf - RestorerInset;
+            var east = new Vector3(host.localPosition.x + .3f, .26f, -stand - BucketBy);
+            var west = new Vector3(east.x, east.y, stand - BucketBy);
             if (plank == null) return (east, west);
             foreach (var (colour, end) in new[] { ("yellow", -1f), ("blue", 1f) })
             {
@@ -227,7 +267,7 @@ namespace ChessFight.PawnRush
                 foreach (var x in parts) x.SetParent(holder, false);
                 holder.SetParent(plank, true);
                 var pail = PlankBounds(parts, plank, false);
-                var want = new Vector3(east.x, 0f, end * (T.SeeHalf - .22f));
+                var want = new Vector3(east.x, 0f, end * stand - BucketBy);
                 holder.localPosition += want - new Vector3(pail.center.x, pail.min.y, pail.center.z);
                 var paint = PlankBounds(parts, plank, true);
                 var dip = paint.size.sqrMagnitude > 0f ? new Vector3(paint.center.x, paint.max.y - .03f, paint.center.z)
@@ -238,11 +278,14 @@ namespace ChessFight.PawnRush
         }
 
         // R1083 12-16 (the user: "붓을 칠하는 동작 실제 손 위치"; the portrait under the bridge hangs 1.9 m below her plank,
-        // past a hand brush's reach, and her strokes went into the air): at each end, a little in from where she stops and
-        // beyond her bucket, a small canvas hung on two hooks from the plank's north (+x) edge (pg_g3_work_canvas, half
-        // painted - the queen east, the crown still life west); her strokes land on it. Visible only, outside the plank.
-        // Returns the middle of each canvas's face in the plank's frame.
-        public const float WorkCanvasIn = .5f, WorkCanvasFace = .036f, WorkCanvasMid = -.3f;
+        // past a hand brush's reach, and her strokes went into the air): at each end, where she stops, a small canvas on
+        // the plank's north (+x) edge (pg_g3_work_canvas, half painted - the queen east, the crown still life west); her
+        // strokes land on it. Visible only, outside the plank. Returns the middle of each canvas's face in the plank's
+        // frame. Then (the user: "붓을 칠하는 과정이 자연스럽지 않아 붓이 좀 긴 것도 있고 페인트를 바르는게 좀 어색해") it
+        // hung under the edge and she bent out over it with a 1.6 m brush; now it stands on a small easel clamped to the
+        // edge, its face toward her at chest height WorkCanvasOut beyond the edge, right in front of her, and she paints
+        // it standing with a 0.8 m brush.
+        public const float WorkCanvasOut = .3f, WorkCanvasMid = .55f + .23f, WorkCanvasBy = .1f;
         static (Vector3 east, Vector3 west) WorkCanvases(PortraitGalleryDressing d, Transform host)
         {
             var plank = host.parent;
@@ -253,17 +296,18 @@ namespace ChessFight.PawnRush
                 edge = board.localPosition.x + board.localScale.x * .5f;
                 top = board.localPosition.y + board.localScale.y * .5f;
             }
-            var east = new Vector3(edge + WorkCanvasFace, top + WorkCanvasMid, -(T.SeeHalf - WorkCanvasIn));
-            var west = new Vector3(east.x, east.y, -east.z);
+            float stand = T.SeeHalf - RestorerInset;
+            var east = new Vector3(edge + WorkCanvasOut, top + WorkCanvasMid, -stand - WorkCanvasBy);
+            var west = new Vector3(east.x, east.y, stand - WorkCanvasBy);
             if (plank == null) return (east, west);
-            foreach (var (v, z) in new[] { ("a", east.z), ("b", west.z) })
+            foreach (var (v, z) in new[] { ("a", east.z), ("b", west.z) })   // (the model's origin: the plank's top outer edge)
             {
                 var fbx = Resources.Load<GameObject>("PortraitGallery/Models/G3/pg_g3_work_canvas_" + v);
                 if (fbx == null) continue;
                 var go = Instantiate(fbx, plank, false);
                 go.name = "PG restorer's work canvas (" + v + ")";
-                // the model's face (Blender -y) comes in as its +z: turned out over the plank's +x edge, its origin on
-                // the edge at the plank's top
+                // the model's +z (Blender -y) turned out over the plank's +x edge, its origin on the edge at the plank's
+                // top; its face looks back in at her
                 go.transform.localPosition = new Vector3(edge, top, z);
                 go.transform.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
@@ -329,7 +373,7 @@ namespace ChessFight.PawnRush
     {
         const float Upright = .75f, ArmsPerRate = 2f, ArmsMax = 16f;
         // pg_g3_hand_brush.py: its bristles' tip at its origin, the handle up its +y to here
-        public const float BrushLength = 1.63f;
+        public const float BrushLength = .8f;   // R1083 12-16: was 1.63 (the user: "붓이 좀 긴 것도 있고")
         const float HandsApart = .34f;
 
         SeesawPlank plank;
@@ -390,12 +434,10 @@ namespace ChessFight.PawnRush
                 spine.rotation = Quaternion.Slerp(Quaternion.identity, tilt, Upright) * spine.rotation;
             }
 
-            double now = ObstacleClock.Now;
-            float k = (float)T.Mod(now, T.SeeCycle), walk = T.SeeL / T.RestorerV, p = T.RestorerPaint;
-            float stop = -1f;
-            Vector3 dip = dipEast, work = workEast;
-            if (k < p) stop = k;
-            else if (k >= p + walk && k < 2f * p + walk) { stop = k - p - walk; dip = dipWest; work = workWest; }
+            // her drawn stop (short of the plank's end - PortraitGalleryDressing.RestorerStop), as paint_stop's time
+            float stop = PortraitGalleryDressing.RestorerStop(ObstacleClock.Now, out bool west);
+            if (stop >= 0f) stop = PortraitGalleryDressing.RestorerClip(stop);
+            Vector3 dip = west ? dipWest : dipEast, work = west ? workWest : workEast;
 
             // her free arm out from her side as it swings (and a little with the slope itself); the front is the pivot's +z
             if (stop < 0f && armL != null)
@@ -424,28 +466,29 @@ namespace ChessFight.PawnRush
                 var plankT = host.parent;
                 Vector3 dip = plankT != null ? plankT.TransformPoint(dipPlank) : host.position;
                 Vector3 dipL = host.InverseTransformPoint(dip);
-                // the canvas: its face (the tip just off it), the plank's edge (the shaft clears its corner: the upper
-                // hand further out the lower the stroke), its middle along the plank; two strokes down it where the
-                // painting meets the bare linen (on its east side, -z)
-                Vector3 cv = plankT != null ? host.InverseTransformPoint(plankT.TransformPoint(workPlank)) : new Vector3(.59f, -.3f, 0f);
-                float fx = cv.x + .012f, e = cv.x - PortraitGalleryDressing.WorkCanvasFace, cz = cv.z;
-                float hi = cv.y + .18f, lo = cv.y - .15f;
-                float side = Mathf.Sign(dipL.z);
+                // the canvas stands at the plank's edge in front of her, its face toward her (R1083 12-16, again): the tip
+                // just off its face, two strokes down it where the painting meets the bare primed linen (on her left of
+                // its middle, +z); her hand at arm's length in front of her right shoulder, going down with each stroke
+                Vector3 cv = plankT != null ? host.InverseTransformPoint(plankT.TransformPoint(workPlank)) : new Vector3(.85f, .78f, 0f);
+                float fx = cv.x - .012f, sz = cv.z + .07f, hx = cv.x - .48f;
+                float me = host.InverseTransformPoint(pivot.position).z;   // where she stands along the plank
+                float hi = cv.y + .15f, lo = cv.y - .13f;
                 Vector3 H(float x, float y, float z) => host.TransformPoint(new Vector3(x, y, z));
                 Vector3 up = host.up;
-                // (time, tip, the upper hand)
+                // (time, tip, the upper hand); the times are paint_stop's: turn_to .45, dip .75, stir .9, rise 1.05,
+                // lean 1.35, down 1.62, lean 1.82, down2 2.02, lean 2.2, upright 2.5
                 var keys = new (float t, Vector3 tip, Vector3 hold)[]
                 {
                     (0f, tip, hold),
-                    (.5f, dip + up * .2f, H(.3f, .98f, dipL.z * .5f)),
-                    (.72f, dip, H(.32f, .92f, dipL.z * .5f)),
-                    (.86f, dip + host.TransformVector(new Vector3(.035f, 0f, .035f * side)), H(.32f, .92f, dipL.z * .5f)),
-                    (1.02f, dip + up * .28f, H(.32f, 1f, dipL.z * .3f)),
-                    (1.35f, H(fx, hi, cz - .09f), H(e - .16f, .9f, cz * .35f)),
-                    (1.62f, H(fx, lo, cz - .07f), H(e - .06f, .78f, cz * .3f)),
-                    (1.82f, H(fx, hi, cz - .04f), H(e - .16f, .9f, cz * .35f)),
-                    (2.02f, H(fx, lo, cz - .03f), H(e - .06f, .78f, cz * .3f)),
-                    (2.2f, H(fx + .1f, hi + .08f, cz - .03f), H(e - .2f, .92f, cz * .3f)),
+                    (.5f, dip + up * .22f, H(dipL.x - .05f, .92f, dipL.z + .02f)),
+                    (.72f, dip, H(dipL.x - .04f, .8f, dipL.z + .02f)),
+                    (.86f, dip + host.TransformVector(new Vector3(.03f, 0f, .03f)), H(dipL.x - .02f, .8f, dipL.z + .05f)),
+                    (1.02f, dip + up * .3f, H(dipL.x - .02f, 1f, dipL.z + .04f)),
+                    (1.35f, H(fx, hi, sz - .02f), H(hx, 1.1f, me - .17f)),
+                    (1.62f, H(fx, lo, sz), H(hx + .03f, .95f, me - .15f)),
+                    (1.82f, H(fx, hi, sz + .02f), H(hx, 1.08f, me - .15f)),
+                    (2.02f, H(fx, lo, sz + .03f), H(hx + .03f, .94f, me - .13f)),
+                    (2.2f, H(fx - .1f, cv.y + .02f, sz + .03f), H(hx - .05f, 1f, me - .16f)),
                     (2.5f, tip, hold),
                 };
                 for (int i = 0; i + 1 < keys.Length; i++)
@@ -476,13 +519,14 @@ namespace ChessFight.PawnRush
             brush.SetPositionAndRotation(tip, Quaternion.LookRotation(Vector3.Cross(x, axis), axis));
         }
 
-        // On the right shoulder: the hand in front of it, the shaft up over it, the head behind her.
+        // Walking: in her right hand at her side, the head down and forward (wet - it would drip on her), the handle's
+        // end up behind the hand (R1083 12-16, again: the 1.6 m one rode on her shoulder; held up, the 0.8 m one went
+        // through her big head and hat brim).
         void CarryPose(out Vector3 tip, out Vector3 hold)
         {
             Vector3 o = pivot.position, up = pivot.up, f = pivot.forward, r = pivot.right;
-            hold = o + r * .2f + up * .95f + f * .2f;
-            var over = o + r * .3f + up * 1.22f - f * .06f;
-            tip = hold + (over - hold).normalized * (BrushLength - .4f);
+            hold = o + r * .3f + up * .85f + f * .1f;
+            tip = hold + (-up * .8f + f * .5f + r * .1f).normalized * (BrushLength - .22f);
         }
 
         static float Smooth(float x)

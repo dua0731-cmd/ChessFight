@@ -105,16 +105,24 @@ Shader "ChessFight/VFX/Kitchen Fire"
             {
                 crest = 0.0;
                 lump = 0.0;
-                if (_SmokeDensity <= 0.0 || p.y < _SmokeLow - 0.3 || p.y > _SmokeTop + 0.2) return 0.0;
+                // R1097 12-17 (the user: "연기가 여기 머물러 있어" - the layer's billows only drifted sideways, a sheet
+                // hanging still over the fire): plumes that rise off the flames' tips (about 1.4 m/s), swirl, lean back
+                // towards the chimney breast (+z, the box's north) as they go up, and thin out to nothing by _SmokeTop -
+                // drawn up the chimney, never pooling. The KillVolume under it is unchanged.
+                if (_SmokeDensity <= 0.0 || p.y < _SmokeLow - 0.5 || p.y > _SmokeTop + 0.6) return 0.0;
                 float3 q = p + seed * 1.7;
-                float roll = N3((q + float3(t * 0.45, -t * 0.08, t * 0.15)) / 6.5).g;  // big slow billows, drifting
-                float wisp = N3((q + float3(-t * 0.3, t * 0.12, 0.0)) / 2.1).r;
-                float top = _SmokeTop - 0.75 * (1.0 - roll) - 0.3 * (wisp - 0.5);     // its top rolls
-                float band = smoothstep(_SmokeLow - 0.3, _SmokeLow + 1.2, p.y) * (1.0 - smoothstep(top - 0.35, top + 0.05, p.y));
+                float h = (p.y - _SmokeLow) / max(_SmokeTop - _SmokeLow, 0.5);   // 0 at its foot .. 1 at its top
+                q.z -= 1.2 * saturate(h) * saturate(h);                           // leaning back as it rises
+                float3 swirl = N3((q + float3(0.0, -t * 0.6, t * 0.1)) / 5.0) - 0.5;
+                float3 rise = float3(t * 0.1, -t * 1.4, -t * 0.25);               // the pattern moves up (and back)
+                float plume = N3((q + rise + swirl * 2.4) / float3(3.2, 6.0, 3.2)).g;   // tall columns
+                float wisp = N3((q + rise * 1.25 + swirl * 1.4) / 1.7).r;
+                lump = smoothstep(0.4, 0.78, plume + 0.4 * (wisp - 0.5));
+                float fade = smoothstep(-0.2, 0.25, h) * (1.0 - smoothstep(0.45, 1.0, h + 0.3 * (wisp - 0.5)));
+                float back = lerp(0.45, 1.0, smoothstep(0.0, size.z, p.z));      // more of it at the chimney's side
                 float ends = smoothstep(0.0, 1.0, p.x) * smoothstep(0.0, 1.0, size.x - p.x) * smoothstep(0.0, 0.4, p.z) * smoothstep(0.0, 0.4, size.z - p.z);
-                lump = smoothstep(0.3, 0.72, roll + 0.6 * (wisp - 0.5));
-                crest = smoothstep(top - 0.9, top - 0.1, p.y);
-                return band * ends * (0.1 + 0.9 * lump) * (1.0 - 0.6 * saturate(boost)) * _SmokeDensity;
+                crest = 0.35 * smoothstep(0.5, 1.0, h);                            // its thin high wisps a little lighter
+                return lump * fade * back * ends * (1.0 - 0.6 * saturate(boost)) * _SmokeDensity;
             }
 
             // The fire at `p` (metres in the box: x along it from its west end, y up from the bed, z across it); `seed`
