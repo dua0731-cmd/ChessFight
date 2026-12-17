@@ -11,7 +11,11 @@
    "textures": "Assets/Art/RoyalClockTower/Textures",
    "models": "Assets/Resources/RoyalClockTower/Models",
    "maker": "ArtSource/PawnRush/RoyalClockTowerModels/ct_unity_materials.py",
-   "material_files": 16,
+   "walls": {
+    "how": "models (kit pieces in CT | stone over CT | mortar), no code dressing of grey-box walls",
+    "grey_box": "a wall the grey box shows stays grey: hang a kit model over it (Hang.covers)"
+   },
+   "material_files": 17,
    "slot_table": {
     "brass": "CT_Brass",
     "bronze": "CT_Bronze",
@@ -22,6 +26,7 @@
     "iron": "CT_Iron",
     "ivory": "CT_Ivory",
     "lens": "CT_Lens",
+    "mortar": "CT_Mortar",
     "net": "CT_Net",
     "rope": "CT_Rope",
     "sand": "CT_Sand",
@@ -42,6 +47,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Brass_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -72,6 +78,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Bronze_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -102,6 +109,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Enamel_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -132,6 +140,7 @@
       0.5
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Glass_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -162,6 +171,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Gold_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -189,6 +199,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -216,6 +227,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -246,6 +258,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Ivory_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -273,6 +286,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -293,6 +307,34 @@
      ]
     },
     {
+     "name": "CT_Mortar",
+     "path": "Assets/Resources/RoyalClockTower/Materials/CT_Mortar.mat",
+     "resources_key": "RoyalClockTower/Materials/CT_Mortar",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "world_tiled": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.4196,
+      0.3647,
+      0.3098,
+      1.0
+     ],
+     "smoothness": 0.05,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": [
+      "mortar"
+     ]
+    },
+    {
      "name": "CT_Net",
      "path": "Assets/Resources/RoyalClockTower/Materials/CT_Net.mat",
      "resources_key": "RoyalClockTower/Materials/CT_Net",
@@ -303,6 +345,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Net_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -333,6 +376,7 @@
       3.33333
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Rope_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -363,6 +407,7 @@
       0.833333
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Sand_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -393,6 +438,7 @@
       0.416667
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Slate_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -423,6 +469,7 @@
       0.333333
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Stone_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -453,6 +500,7 @@
       0.625
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Walnut_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -483,6 +531,7 @@
       0.625
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalClockTower/Textures/CT_Wood_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -514,7 +563,17 @@
    "textures": "Assets/Art/RoyalKitchen",
    "models": "Assets/Resources/RoyalKitchen/Models",
    "maker": "ArtSource/PawnRush/RoyalKitchenModels/rk_unity_materials.py",
-   "material_files": 39,
+   "walls": {
+    "how": "models (RK | brick, RK | plaster, RK | stone ...), no code dressing of grey-box walls",
+    "grey_box": "a wall the grey box shows stays grey: hang a kit model over it (Hang.covers)"
+   },
+   "code_shaders": [
+    "Assets/Resources/RoyalKitchenFx/KitchenFire.shader",
+    "Assets/Resources/RoyalKitchenFx/KitchenGlint.shader",
+    "Assets/Resources/RoyalKitchenFx/KitchenShade.shader",
+    "Assets/Resources/RoyalKitchenFx/KitchenSoup.shader"
+   ],
+   "material_files": 43,
    "slot_table": {
     "apron": "RK_Apron",
     "blade": "RK_Blade",
@@ -565,6 +624,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -592,6 +652,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -622,6 +683,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Brass_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -652,6 +714,7 @@
       0.5
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Brick_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -672,6 +735,130 @@
      ]
     },
     {
+     "name": "RK_Cook_Bishop",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Cook_Bishop.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Cook_Bishop",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Bishop_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "world_tiled": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Bishop_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {
+      "_MetallicGlossMap": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Bishop_MetalGloss.png"
+     },
+     "slots": []
+    },
+    {
+     "name": "RK_Cook_King",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Cook_King.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Cook_King",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Cook_King_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "world_tiled": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Cook_King_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {
+      "_MetallicGlossMap": "Assets/Art/RoyalKitchen/Textures/RK_Cook_King_MetalGloss.png"
+     },
+     "slots": []
+    },
+    {
+     "name": "RK_Cook_Knight",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Cook_Knight.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Cook_Knight",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Knight_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "world_tiled": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Knight_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {
+      "_MetallicGlossMap": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Knight_MetalGloss.png"
+     },
+     "slots": []
+    },
+    {
+     "name": "RK_Cook_Rook",
+     "path": "Assets/Resources/RoyalKitchen/Materials/RK_Cook_Rook.mat",
+     "resources_key": "RoyalKitchen/Materials/RK_Cook_Rook",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Rook_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": null,
+     "world_tiled": null,
+     "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Rook_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {
+      "_MetallicGlossMap": "Assets/Art/RoyalKitchen/Textures/RK_Cook_Rook_MetalGloss.png"
+     },
+     "slots": []
+    },
+    {
      "name": "RK_Copper",
      "path": "Assets/Resources/RoyalKitchen/Materials/RK_Copper.mat",
      "resources_key": "RoyalKitchen/Materials/RK_Copper",
@@ -682,6 +869,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Copper_Normal.png",
      "normal_strength": 0.6,
      "base_color": [
@@ -709,6 +897,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -739,6 +928,7 @@
       0.333333
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Flagstone_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -766,6 +956,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -796,6 +987,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Glaze_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -823,6 +1015,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -853,6 +1046,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Iron_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -883,6 +1077,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Ivory_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -913,6 +1108,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Cabbage_Normal.png",
      "normal_strength": 0.7,
      "base_color": [
@@ -943,6 +1139,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_CabbageLeaf_Normal.png",
      "normal_strength": 0.8,
      "base_color": [
@@ -973,6 +1170,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_CabbageOuter_Normal.png",
      "normal_strength": 0.8,
      "base_color": [
@@ -1003,6 +1201,7 @@
       2.22222
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Cane_Normal.png",
      "normal_strength": 0.6,
      "base_color": [
@@ -1033,6 +1232,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Crust_Normal.png",
      "normal_strength": 0.8,
      "base_color": [
@@ -1063,6 +1263,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Flour_Normal.png",
      "normal_strength": 0.4,
      "base_color": [
@@ -1093,6 +1294,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Garlic_Normal.png",
      "normal_strength": 0.5,
      "base_color": [
@@ -1123,6 +1325,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HamCut_Normal.png",
      "normal_strength": 0.5,
      "base_color": [
@@ -1153,6 +1356,7 @@
       0.909091
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HamSkin_Normal.png",
      "normal_strength": 0.7,
      "base_color": [
@@ -1183,6 +1387,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_HerbLeaf_Normal.png",
      "normal_strength": 0.6,
      "base_color": [
@@ -1213,6 +1418,7 @@
       2.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Lavender_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1243,6 +1449,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Leek_Normal.png",
      "normal_strength": 0.5,
      "base_color": [
@@ -1273,6 +1480,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekCut_Normal.png",
      "normal_strength": 0.5,
      "base_color": [
@@ -1303,6 +1511,7 @@
       1.42857
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekSkin_Normal.png",
      "normal_strength": 0.5,
      "base_color": [
@@ -1333,6 +1542,7 @@
       1.42857
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_LeekWhite_Normal.png",
      "normal_strength": 0.5,
      "base_color": [
@@ -1363,6 +1573,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Onion_Normal.png",
      "normal_strength": 0.6,
      "base_color": [
@@ -1393,6 +1604,7 @@
       0.416667
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Soup_Normal.png",
      "normal_strength": 0.5,
      "base_color": [
@@ -1423,6 +1635,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_K2_Wicker_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1450,6 +1663,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -1477,6 +1691,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -1507,6 +1722,7 @@
       0.625
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Oak_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1537,6 +1753,7 @@
       0.5
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Plaster_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1567,6 +1784,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Roast_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1597,6 +1815,7 @@
       0.416667
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Soot_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1627,6 +1846,7 @@
       0.416667
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_Stone_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1654,6 +1874,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -1684,6 +1905,7 @@
       0.5
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/RoyalKitchen/Textures/RK_WetStone_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1715,6 +1937,10 @@
    "textures": "Assets/Art/PortraitGallery",
    "models": "Assets/Resources/PortraitGallery/Models",
    "maker": "ArtSource/PawnRush/PortraitGalleryModels/pg_unity_materials.py",
+   "walls": {
+    "how": "models (PG | wall, PG | wall_cloth, PG | plaster, PG | stone ...), no code dressing of grey-box walls",
+    "grey_box": "a wall the grey box shows stays grey: hang a kit model over it (Hang.covers)"
+   },
    "material_files": 28,
    "slot_table": {
     "fabric": "PG_Fabric",
@@ -1755,6 +1981,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -1785,6 +2012,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -1815,6 +2043,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Carpet_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1842,6 +2071,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -1872,6 +2102,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_CrateIron_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1902,6 +2133,7 @@
       0.833333
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_CrateWood_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1932,6 +2164,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Ebony_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1962,6 +2195,7 @@
       1.66667
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Fabric_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -1992,6 +2226,7 @@
       0.5
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Floor_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2022,6 +2257,7 @@
       0.5
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_FloorBorder_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2049,6 +2285,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -2079,6 +2316,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Gold_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2109,6 +2347,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Iron_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2139,6 +2378,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Ivory_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2169,6 +2409,7 @@
       2.5
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Mesh_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2196,6 +2437,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -2226,6 +2468,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_People_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2256,6 +2499,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_People_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2286,6 +2530,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_PeopleRook_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2316,6 +2561,7 @@
       0.5
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Plaster_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2346,6 +2592,7 @@
       0.833333
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Sandstone_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2373,6 +2620,7 @@
      "base_map": null,
      "tiling": null,
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": null,
      "normal_strength": 1.0,
      "base_color": [
@@ -2403,6 +2651,7 @@
       1.25
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Steel_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2433,6 +2682,7 @@
       0.833333
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Stone_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2463,6 +2713,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Wall_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2493,6 +2744,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_WallCloth_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2523,6 +2775,7 @@
       0.625
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Walnut_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2553,6 +2806,7 @@
       1.0
      ],
      "world_tile_m": null,
+     "world_tiled": null,
      "normal_map": "Assets/Art/PortraitGallery/Textures/PG_Wood_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2584,9 +2838,55 @@
    "textures": "Assets/Resources/KnightStables/Models",
    "models": "Assets/Resources/KnightStables/Models",
    "maker": null,
-   "material_files": 7,
+   "walls": {
+    "how": "code (KnightStablesDressing.Walls, 12-16): every grey-box stone box still drawn after the models are laid gets courses of separate stones built over it - 0.62 m courses, stones 0.62 - 1.0 m wide, chamfered, at most 5 cm proud, never over a top - in KS_CastleStone over KS_CastleMortar joints; a plinth course on tall walls, a coping course and a thin CT_Gold band on walls 3.5 m or taller, flush slabs on narrow tops (a wide top keeps its floor). Collider, size and NoClimb stay the builder's.",
+    "grey_box": "KnightStablesBuilder.Stone(b, name, x0, x1, y0, y1, z0, z1): a NoClimb box in PR_CreamAshlar. It must be axis-aligned (a turned or sloped box is left plain) and not moving.",
+    "model_stone": "z1_simple_stone on the models is tinted to the castle walls in Play (StoneTone, 12-17): a model in z1_simple_stone matches the walls without any setting",
+    "switch": "KnightStablesDressing.CastleWalls (false: the old flat PR_CreamAshlar)"
+   },
+   "borrows": [
+    "Assets/Resources/RoyalClockTower/Materials/CT_Gold.mat (the coping band)",
+    "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat, CT_Mortar.mat (only if KS_Castle* are missing)"
+   ],
+   "code_shaders": [
+    "Assets/Resources/KnightStables/Water/KS_FlumeParticles.shader",
+    "Assets/Resources/KnightStables/Water/KS_FlumeWater.shader"
+   ],
+   "material_files": 10,
    "slot_table": {},
    "materials": [
+    {
+     "name": "PR_CreamAshlar",
+     "path": "Assets/Art/PawnRushMap/Resources/PR_CreamAshlar.mat",
+     "resources_key": "PR_CreamAshlar",
+     "shader": "Assets/Art/PawnRushMap/Shaders/PR_WorldTiled.shader",
+     "base_map": "Assets/Art/PawnRushMap/Textures/PR_CreamAshlar_Albedo.png",
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "world_tile_m": [
+      4.8,
+      2.4
+     ],
+     "world_tiled": null,
+     "normal_map": "Assets/Art/PawnRushMap/Textures/PR_CreamAshlar_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "smoothness": 0.15,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": null,
+     "other_textures": {},
+     "slots": []
+    },
     {
      "name": "PR_KS_Floor_AisleSand",
      "path": "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_AisleSand.mat",
@@ -2601,6 +2901,7 @@
       2.0,
       2.0
      ],
+     "world_tiled": null,
      "normal_map": "Assets/Art/PawnRushMap/Textures/KS_AisleSand_Normal.png",
      "normal_strength": 0.6,
      "base_color": [
@@ -2632,6 +2933,7 @@
       4.0,
       4.0
      ],
+     "world_tiled": null,
      "normal_map": "Assets/Art/PawnRushMap/Textures/KS_AisleStraw_Normal.png",
      "normal_strength": 0.7,
      "base_color": [
@@ -2663,6 +2965,7 @@
       2.0,
       2.0
      ],
+     "world_tiled": null,
      "normal_map": "Assets/Art/PawnRushMap/Textures/KS_LoftPlanks_Normal.png",
      "normal_strength": 0.6,
      "base_color": [
@@ -2694,6 +2997,7 @@
       3.0,
       3.0
      ],
+     "world_tiled": null,
      "normal_map": "Assets/Art/PawnRushMap/Textures/KS_YardPaving_Normal.png",
      "normal_strength": 0.6,
      "base_color": [
@@ -2725,6 +3029,7 @@
       3.0,
       3.0
      ],
+     "world_tiled": null,
      "normal_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3GateFlags_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2756,6 +3061,7 @@
       2.0,
       2.0
      ],
+     "world_tiled": null,
      "normal_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3StepSlab_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2787,6 +3093,7 @@
       3.0,
       3.0
      ],
+     "world_tiled": null,
      "normal_map": "Assets/Art/PawnRushMap/Textures/PR_KS_Floor_Z3TowerWalk_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -2802,6 +3109,73 @@
      "cutoff": null,
      "emission": null,
      "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "KS_CastleMortar",
+     "path": "Assets/Resources/KnightStables/Materials/KS_CastleMortar.mat",
+     "resources_key": "KnightStables/Materials/KS_CastleMortar",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": null,
+     "tiling": null,
+     "world_tile_m": null,
+     "world_tiled": null,
+     "normal_map": null,
+     "normal_strength": 1.0,
+     "base_color": [
+      0.74,
+      0.66,
+      0.58,
+      1.0
+     ],
+     "smoothness": 0.05,
+     "smoothness_from_base_alpha": false,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": [
+      0.22,
+      0.19,
+      0.16,
+      1.0
+     ],
+     "other_textures": {},
+     "slots": []
+    },
+    {
+     "name": "KS_CastleStone",
+     "path": "Assets/Resources/KnightStables/Materials/KS_CastleStone.mat",
+     "resources_key": "KnightStables/Materials/KS_CastleStone",
+     "shader": "Universal Render Pipeline/Lit",
+     "base_map": "Assets/Art/PawnRushMap/Textures/KS_CastleStone_Albedo.png",
+     "tiling": [
+      0.333333,
+      0.333333
+     ],
+     "world_tile_m": null,
+     "world_tiled": null,
+     "normal_map": "Assets/Art/PawnRushMap/Textures/KS_CastleStone_Normal.png",
+     "normal_strength": 1.0,
+     "base_color": [
+      0.97,
+      0.98,
+      0.91,
+      1.0
+     ],
+     "smoothness": 1.0,
+     "smoothness_from_base_alpha": true,
+     "metallic": 0.0,
+     "surface": "opaque",
+     "cutoff": null,
+     "emission": [
+      0.27,
+      0.27,
+      0.22,
+      1.0
+     ],
+     "other_textures": {
+      "_EmissionMap": "Assets/Art/PawnRushMap/Textures/KS_CastleStone_Albedo.png"
+     },
      "slots": []
     }
    ],
@@ -2920,6 +3294,12 @@
     "Assets/Resources/KnightStables/Models/Z1/Z1_B09b_ramp_trestles": [
      "z1_r1095_timber.png"
     ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B09c_ramp_flume": [
+     "z1_r1095_planks.png",
+     "z1_r1095_timber.png",
+     "z1_simple_iron.png",
+     "z1_simple_stone.png"
+    ],
     "Assets/Resources/KnightStables/Models/Z1/Z1_B10_broom": [
      "z1_r1095_straw.png",
      "z1_r1095_timber.png"
@@ -2942,6 +3322,9 @@
     "Assets/Resources/KnightStables/Models/Z1/Z1_B15_banner_pole": [
      "z1_r1095_gold.png",
      "z1_simple_iron.png"
+    ],
+    "Assets/Resources/KnightStables/Models/Z1/Z1_B16_straw_wisps": [
+     "z1_r1095_wisp.png"
     ],
     "Assets/Resources/KnightStables/Models/Z2/Z2_A01_training_chess_knight": [
      "Z2_A01_training_chess_knight_trellis_BaseColor.png",
@@ -3006,8 +3389,8 @@
      "z2_r1072_wet_boards.png"
     ],
     "Assets/Resources/KnightStables/Models/Z2/Z2_R16_knight_plinth": [
-     "z2_r1072_plinth_stone.png",
-     "z2_r1072_plinth_stone_Normal.png"
+     "z1_simple_iron.png",
+     "z2_r1072_knight_wood.png"
     ],
     "Assets/Resources/KnightStables/Models/Z2/Z2_R17_trainer_flag_pole": [
      "z1_r1095_timber.png",
@@ -3146,6 +3529,19 @@
    "textures": "Assets/Resources/FlagDrillYard/Models",
    "models": "Assets/Resources/FlagDrillYard/Models",
    "maker": null,
+   "walls": {
+    "how": "code (FlagDrillYardDressing.Walls, 12-12 / 12-17): every grey-box Cube in M_ClockNoClimb at least 0.6 m tall, still drawn after the models are laid, wears FDY_Wall (the panel's stone, world-tiled 8.351 x 2 m, rows slid, parallax) with its tops in 1.6 m slabs (_UseTop: FDY_WallTop_*, 6.4 m tile), and FlagDrillYardStones lays rounded cap stones along open top edges and quoins up open corners (atlas FDY_Stone_Albedo, 4 x 2 stones) - only where no other box is just above or outside. Collider, size and NoClimb stay the builder's. Cylinders, slopes and anything under 0.6 m keep the slate.",
+    "grey_box": "a box in Look.NoClimb (YardKit.Span(..., Look.NoClimb, YardKit.Solid.NoClimb), FlagDrillYardBuilder's Block)"
+   },
+   "borrows": [
+    "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_YardPaving.mat",
+    "Assets/Art/PawnRushMap/Resources/PR_KS_Floor_LoftPlanks.mat"
+   ],
+   "runtime_textures": [
+    "Assets/Resources/FlagDrillYard/FDY_Stone_Albedo.png",
+    "Assets/Resources/FlagDrillYard/FDY_WallTop_Albedo.png",
+    "Assets/Resources/FlagDrillYard/FDY_WallTop_Normal.png"
+   ],
    "material_files": 2,
    "slot_table": {},
    "materials": [
@@ -3163,6 +3559,12 @@
       8.351,
       2.0
      ],
+     "world_tiled": {
+      "_HeightAO": 0.65,
+      "_Parallax": 0.028,
+      "_RowShift": 1.0,
+      "_Patches": 0.6
+     },
      "normal_map": "Assets/Art/PawnRushMap/Textures/FDY_Wall_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -3171,7 +3573,7 @@
       1.0,
       1.0
      ],
-     "smoothness": 0.15,
+     "smoothness": 0.2,
      "smoothness_from_base_alpha": false,
      "metallic": 0.0,
      "surface": "opaque",
@@ -3194,6 +3596,7 @@
       4.0,
       4.0
      ],
+     "world_tiled": null,
      "normal_map": "Assets/Resources/FlagDrillYard/Z3/FDY_Z3_Sand_Normal.png",
      "normal_strength": 1.0,
      "base_color": [
@@ -3251,17 +3654,6 @@
      "Z1_A07_drum_trellis_MetallicSmoothness.png",
      "Z1_A07_drum_trellis_Normal.png"
     ],
-    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A08_mast_foot": [
-     "fdy_z1_iron.png",
-     "fdy_z1_mast.png",
-     "fdy_z1_wallbase.png",
-     "fdy_z1_wallbase_n.png"
-    ],
-    "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A09_mast_finial": [
-     "fdy_z1_gold.png",
-     "fdy_z1_iron.png",
-     "fdy_z1_mast.png"
-    ],
     "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A10_halyard_block": [
      "fdy_z1_gold.png",
      "fdy_z1_iron.png",
@@ -3286,9 +3678,9 @@
      "Z1_A13_recruit_trellis_Normal.png"
     ],
     "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A14_hoister": [
-     "Z1_A14_hoister_trellis_BaseColor.png",
-     "Z1_A14_hoister_trellis_MetallicSmoothness.png",
-     "Z1_A14_hoister_trellis_Normal.png"
+     "Z1_A14_hoister_BaseColor.png",
+     "Z1_A14_hoister_MetallicSmoothness.png",
+     "Z1_A14_hoister_Normal.png"
     ],
     "Assets/Resources/FlagDrillYard/Models/Z1/Z1_A15_drill_instructor": [
      "Z1_A15_drill_instructor_trellis_BaseColor.png",
@@ -3296,8 +3688,9 @@
      "Z1_A15_drill_instructor_trellis_Normal.png"
     ],
     "Assets/Resources/FlagDrillYard/Models/Z1/Z1_mast_shaft": [
-     "fdy_z1_iron.png",
-     "fdy_z1_mast.png"
+     "Z1_mast_shaft_BaseColor.png",
+     "Z1_mast_shaft_MetallicSmoothness.png",
+     "Z1_mast_shaft_Normal.png"
     ],
     "Assets/Resources/FlagDrillYard/Models/Z1/Z1_merlon_sheet": [
      "fdy_z1_wallbase.png",
@@ -3407,9 +3800,9 @@
      "Z2_A21_gallery_north_end_stone4.png"
     ],
     "Assets/Resources/FlagDrillYard/Models/Z3/Z3_A01_royal_guard": [
-     "Z3_A01_royal_guard_trellis_BaseColor.png",
-     "Z3_A01_royal_guard_trellis_MetallicSmoothness.png",
-     "Z3_A01_royal_guard_trellis_Normal.png"
+     "Z3_A01_royal_guard_BaseColor.png",
+     "Z3_A01_royal_guard_MetallicSmoothness.png",
+     "Z3_A01_royal_guard_Normal.png"
     ],
     "Assets/Resources/FlagDrillYard/Models/Z3/Z3_A02_sabre_officer": [
      "Z3_A02_sabre_officer_trellis_BaseColor.png",
