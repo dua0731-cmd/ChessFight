@@ -19,9 +19,16 @@ namespace ChessFight.Game
         public static bool Upgrade { get; private set; } = true;
 
         /// <summary>The scenes the upgrade dresses: the round (its sections, mini-games and ending hall are built in
-        /// it), the course prototype, and the sections test scene the picture tool plays.</summary>
-        public static bool InScope(Scene scene) => scene.IsValid()
-            && (scene.name == SceneNames.PawnRushRound || scene.name == SceneNames.PawnRushCourse01 || scene.name == "PawnRush_Sections");
+        /// it), the course prototype, and the sections test scene the picture tool plays. R1113 (12-17, the user: "여기
+        /// 다 적용 해"): every scene the ChessFight > Pawn Rush > Open ... menu opens too - the mini-game and course
+        /// prefab tests, the map test and the skill test - so a map looks there as it does in a round.</summary>
+        public static bool InScope(Scene scene) => scene.IsValid() && System.Array.IndexOf(Scenes, scene.name) >= 0;
+
+        static readonly string[] Scenes =
+        {
+            SceneNames.PawnRushRound, SceneNames.PawnRushCourse01, "PawnRush_Sections",
+            "PawnRush_MiniGames", "PawnRush_Courses", "PawnRush_MapTest", "PawnRush_SkillTest",
+        };
 
         public static bool InScope() => InScope(SceneManager.GetActiveScene());
 

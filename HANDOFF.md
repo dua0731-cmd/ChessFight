@@ -28,6 +28,9 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (2026-12-01 ~)
 
+> **R1113 · 2026-12-17 · JY 그래픽 업그레이드를 폰 러쉬 메뉴 여섯 씬 모두에 (코드 한 곳, 사용자 Unity 확인 전, 프로토콜 그대로):** 요청: "위에 체스 파이트 > 폰 러쉬 > 코스 프리팹 씬이랑 미니게임 프리팹 씬 jy가 gfx 적용 한거 이 씬에도 적용 시켜줘" → 메뉴 사진과 함께 "여기 다 적용 해". `GameGfx.InScope`(JY-gfx 하늘 · 색보정 · 맵 조명 `GameCourses` / `GfxMapLights` · 프로브 · `GfxSections` 등이 모두 이것으로 씬을 가림)의 씬 목록에 `PawnRush_MiniGames` · `PawnRush_Courses` · `PawnRush_MapTest` · `PawnRush_SkillTest`를 더함(전에는 `PawnRush_Round` · `PawnRush_Course01` · `PawnRush_Sections`만). 이제 ChessFight > Pawn Rush > Open Section Test · Match Round · Mini-game Prefab Test · Course Prefab Test · Skill Test · Map Test 모두 경기와 같은 그래픽. 맵 테스트 씬은 제 하늘 머티리얼이 있어 `GameSky`가 하늘은 바꾸지 않음(Unity 기본 하늘만 바꿈).
+> - **검사:** 없음(Unity가 열려 있어 그쪽 컴파일에 맡김). 사용자 Unity Play 확인 전. 커밋 안 함(사용자 지시 전).
+
 > **R1112 · 2026-12-17 · seoungtest를 main에 병합 (머지 커밋만 — 푸시는 사용자가 GitHub Desktop으로, 프로토콜 v88 그대로, 사용자 Unity 확인 전):** 요청: "채인지스 승 테스트에 커밋 푸쉬 해주고 여태 seoungtest에서 작업한 레벨 디자인 설계 모데링 등등 main에 머지 해줘" · "커밋만 해줘 내가 푸쉬 할게". seoungtest(`96915f85` — R1054 병합 뒤 60커밋: 새 맵 다섯 레벨 디자인 · 회색 상자 · 모델링 · 조명 · 효과 R1060 · R1072 · R1080 · R1083 · R1097 · R1098, 국왕 집무실 R1111, 금고실 정밀 모델링, 칼 스킨 아트 소스 등)를 main(`e0d34548`, R1104 · R1105)에 병합. 이 PC 명령줄 푸시는 403이라, Unity가 연 폴더는 건드리지 않고 사본 폴더 `C:\Users\kerri\Documents\GitHub\ChessFight-main`(worktree, LFS는 받지 않은 포인터 그대로)에서 병합 · 검사 · 커밋했다.
 > - **사용자 결정 — 지운 원본도 main에서 지움:** seoungtest가 R1098에서 지운 Assets 밖 아트 소스 · 컨셉 그림 · 소리 원본 3,844개(LFS 약 3.9 GB)를 main에서도 지움(사용자 "main에서도 지움"). GitHub LFS 저장 용량은 어느 쪽이든 그대로(이미 올라간 파일, 지워도 기록에 남음)이고, main을 받는 PC 다운로드가 약 7.7 GB 대신 약 3.9 GB. `.gitignore`의 R1088 · R1090 · R1098 규칙도 main에 들어와 앞으로 Assets 밖 그림 · blend · 소리 원본은 git에 안 올라감. 지운 파일은 병합 전 커밋(`e0d34548`)에서 되살릴 수 있다.
 > - **충돌 9개:** `CoursePrefabTest.cs` — 사용자 "번호키는 seoungtest로 맞춰": 숫자 1 ~ 0 열 칸 + PgUp / PgDn + Esc 뒤 버튼 창(R1064)만, main R967의 `-` · `=` 칸은 뺌 → 왕실 옷방은 15번째(1에서 PgUp 두 번), 국왕 집무실 16번째(PgUp 한 번), `Assets/Prefabs/PawnRushMaps/README.md` · `PAWN_RUSH_SECTIONS.md` 고침. `PawnRushSections.asset` 후반 칸은 main의 왕실 옷방(prefabs) + seoungtest의 국왕 집무실(drafts). 문서(HANDOFF · REQUIREMENTS · HISTORY · VALIDATION · PITFALLS · 스킬 `SKILL.md`)는 양쪽 모두 — 기록은 seoungtest 것이 위. PITFALLS 번호가 겹쳐 seoungtest의 #139 ~ #141을 **#154 ~ #156**으로 옮기고 부르는 곳 셋(시계탑 `PLAN.md` · `NEW_MAP_MATERIALS.md` · 이 파일)을 고침.
@@ -1017,7 +1020,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 - **R719 GPU Resident Drawer(11-19): 켜지 않음**(설정 변경 없음). 다시 검토하려면 RTX 데스크톱에서 `Tools/GrdProbe/Run-GrdProbe.ps1 -Mode ab`(장면 전체는 `-Mode sweep`)로 재고 [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md) §9에 적는다. GPU 가림 컬링은 큰 메시 누락([PITFALLS 55](Docs/Environment/PITFALLS.md))이 풀리기 전에는 켜지 않는다. AI 사본 `C:\유니티\ChessFight_TestCopy`(약 17.7 GB)는 승규 허락으로 다시 만들었고 승규 결정으로 그대로 둔다(11-19).
 
-- 다음 새 요청은 **R1113**부터 기록한다(쓰기 직전에 §0 맨 위 번호를 다시 본다 — 다른 세션이 먼저 가져갈 수 있음). 번호별 요약은 §0과 기록 보관([R810 ~ R965](Docs/Archive/HANDOFF_LOG_R810_R965.md) · [R497 ~ R809 §1 · §3](Docs/Archive/HANDOFF_LOG_R497_R809.md))에서 본다. 같은 번호를 다른 세션이 먼저 쓰는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다.
+- 다음 새 요청은 **R1114**부터 기록한다(쓰기 직전에 §0 맨 위 번호를 다시 본다 — 다른 세션이 먼저 가져갈 수 있음). 번호별 요약은 §0과 기록 보관([R810 ~ R965](Docs/Archive/HANDOFF_LOG_R810_R965.md) · [R497 ~ R809 §1 · §3](Docs/Archive/HANDOFF_LOG_R497_R809.md))에서 본다. 같은 번호를 다른 세션이 먼저 쓰는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다.
 
 다른 채팅의 진행 상태와 과거 제한은 원본 아카이브의 날짜·브랜치를 확인해 해석한다.
 현재 사용자 작업 위치(main/기존 경로)와 최신 사용자 지시가 우선한다.

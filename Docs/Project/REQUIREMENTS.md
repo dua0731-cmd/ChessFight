@@ -1,5 +1,8 @@
 # 사용자 요구사항 기록
 
+> **R1113 · 2026-12-17 · JY 그래픽을 폰 러쉬 메뉴 씬 전부에:** "코스 프리팹 씬이랑 미니게임 프리팹 씬 jy가 gfx 적용 한거 이 씬에도 적용 시켜줘" · (Open Section Test · Match Round · Mini-game Prefab Test · Course Prefab Test · Skill Test · Map Test 메뉴 사진) "여기 다 적용 해".
+> - `GameGfx.InScope` 씬 목록에 미니게임 · 코스 프리팹 테스트, 맵 테스트, 스킬 테스트 씬을 더함. 사용자 Unity 확인 전.
+
 > **R1072 · R1080 · R1097 · R1098 · 2026-12-17 · seoungtest 커밋 · 푸시와 main 머지:** "채인지스 승 테스트에 커밋 푸쉬 해주고 여태 seoungtest에서 작업한 레벨 디자인 설계 모데링 등등 main에 머지 해줘"
 > - seoungtest: 12-17 작업(물보라 입자 · 네 맵 조명 셰이더 · 마방 건초 바닥 · 마구 벽 마부와 모델 · 도랑 데드존)을 커밋 · 푸시. Unity가 바꾼 `ChessFight.slnx` · 줄 끝만 바뀐 `PawnRushCourse.txt` · 빌드 산출물 `Tools/WaterSplash/obj/`는 뺌. 검사: 전 어셈블리 컴파일 PASS, 모의 세션 179 PASS.
 > - main 머지(R1112): 사용자에게 GitHub 용량을 물어 보고("그럼 깃허브 용량이 얼마나 늘어나?" — 저장 용량은 어느 쪽이든 거의 그대로, main 다운로드가 남기면 약 7.7 GB · 지우면 약 3.9 GB) "main에서도 지움" — seoungtest가 R1098에서 지운 Assets 밖 아트 소스 3,844개를 main에서도 지움. 코스 시험 번호 키는 "번호키는 seoungtest로 맞춰"(1 ~ 0 · PgUp / PgDn · 버튼, `-` · `=` 칸 뺌). 안티에일리어싱은 R841대로 main 값, 프로토콜 v88 그대로. 푸시는 "커밋만 해줘 내가 푸쉬 할게" — 머지 커밋까지만(사본 폴더 `ChessFight-main`). 검사: 병합된 트리 컴파일 PASS, Core 297 · 모의 세션 179 PASS.
