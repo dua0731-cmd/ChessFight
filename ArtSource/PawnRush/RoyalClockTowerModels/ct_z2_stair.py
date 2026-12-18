@@ -59,18 +59,69 @@ def flight(m, foot, head, width, seed=0, stone_end=+1, slab=.5):
     bm.faces.new(list(reversed(vs[1])))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     m.append(bm, "stone", "planar", grain=a)
-    # the steps: a stone block under each, an oak tread on it (stone showing on the open side)
+    # the steps: a stone block under each, an oak tread on it across the whole width (12-16: the open side's stone now
+    # is the string below; the treads' ends stopping 0.24 short read as thin slivers over pillow-like step ends)
     for i in range(n):
         t0, t1 = i * run, (i + 1) * run
         top = (i + .5) * dr
         tc = (t0 + t1) / 2
         bot = i * dr - .3
-        c = P(tc, 0, (top - .055 + bot) / 2)
-        z.obox(m, c, (run - .015, width - .02, top - .055 - bot), "stone", mx_rot=rot, bev=.03, seg=1, uv="stone")
-        u0, u1 = (-hw + .02, hw - .24) if stone_end > 0 else (-hw + .24, hw - .02)
-        c = P(tc - .02, (u0 + u1) / 2, top - .03)
-        z.obox(m, c, (run + .03, u1 - u0, .06), "wood", mx_rot=rot, bev=.018, seg=2, grain=s)
+        bm = bmesh.new()                     # (12-16) every face on the middle of a drawn stone: plain dressed stone,
+        bmesh.ops.create_cube(bm, size=1.0)  # never the drawn rim (a whole drawn stone per face read as a pillow)
+        size = (run - .015, width - .02, top - .055 - bot)
+        bmesh.ops.scale(bm, vec=size, verts=bm.verts)
+        z.bevel_bm(bm, .03, 1, edges=list(bm.edges))
+        z.stone_uvs(bm, fill=.5)
+        # (12-16, the user's second picture) rot's axes (a, s = a x up, up) are left-handed: a plain transform turned the
+        # block inside out, Unity culled it and the slab's top showed between the treads - z.place keeps it outward
+        z.place(bm, Matrix.Translation(P(tc, 0, (top - .055 + bot) / 2)) @ rot)
+        m.append(bm, "stone", "keep")
+        c = P(tc - .02, 0, top - .03)
+        z.obox(m, c, (run + .03, width - .04, .06), "wood", mx_rot=rot, bev=.018, seg=2, grain=s)
+    string(m, F, a, s, L, rise, hw, stone_end, slab, seed, dr)
     return F, a, s, L, rise
+
+
+STRING_T, STRING_JOINT = .05, .015
+
+
+def string(m, F, a, s, L, rise, hw, side, slab, seed, dr):
+    """The open side's cut string (12-16, the user: the stair looked odd - pillow-like step ends over a slab whose face
+    cut the wall tile's drawn stones on the slant): long dressed stones along the slope from just under the slab's soffit
+    up to the steps' inner corners (the line under the sawtooth, dr / 2 + 0.055 under the walked slope), 3 cm proud of
+    the step ends on the open side; over it the steps' ends (plain stone) and the oak treads' ends read as the steps.
+    Each stone takes one drawn stone of CT_Stone along its own slant (the rect sheared with it), so no drawn joint
+    crosses it."""
+    import bmesh
+    rng = random.Random(seed * 31 + 7)
+    h = lambda t: t * rise / L
+    bot = lambda t: h(t) - slab - .02
+    top = lambda t: h(t) - dr * .5 - .055
+    u0, u1 = (hw - .03, hw + STRING_T - .03) if side > 0 else (-hw - STRING_T + .03, -hw + .03)
+    to_world = Matrix.Translation(F) @ Matrix((a, Vector((0, 0, 1)), s)).transposed().to_4x4()
+    cuts, t = [0.0], 0.0
+    while t < L - .05:
+        t = min(L, t + rng.uniform(.7, 1.0))
+        if L - t < .4:
+            t = L
+        cuts.append(t)
+    for ta, tb in zip(cuts, cuts[1:]):
+        ta2, tb2 = ta + (STRING_JOINT * .5 if ta > 0 else 0.0), tb - (STRING_JOINT * .5 if tb < L else 0.0)
+        outline = [(ta2, bot(ta2)), (tb2, bot(tb2)), (tb2, top(tb2)), (ta2, top(ta2))]
+        bm = k.prism(outline, u0, u1)           # local x = t, y = up, z = u
+        z.bevel_bm(bm, .04, 2, angle=30)
+        uvl = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+        r = z.STONE_RECTS[rng.randrange(len(z.STONE_RECTS))]
+        for f in bm.faces:
+            for l in f.loops:
+                p = l.vert.co
+                su = (p.x - ta2) / max(tb2 - ta2, 1e-6)
+                sv = (p.y - bot(p.x)) / max(top(p.x) - bot(p.x), 1e-6)
+                su, sv = .5 + (su - .5) * .97, .5 + (sv - .5) * .97
+                l[uvl].uv = (r[0] + su * (r[2] - r[0]), r[1] + sv * (r[3] - r[1]))
+        bm.transform(to_world)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        m.append(bm, "stone", "keep")
 
 
 def deck(m, x0, x1, y0, y1, top, thick, seed=0, plank_dir="x", rivets=True, under=True):

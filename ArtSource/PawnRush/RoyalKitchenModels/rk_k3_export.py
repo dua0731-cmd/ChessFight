@@ -12,7 +12,7 @@ Writes Assets/Resources/RoyalKitchen/Models/K3/<model>.fbx and Models/K3/LOD/<mo
                the user decides)
   K3_serving   pot stair, serving gallery faces, rails, counter, lift, exit arch and doors (section frame)
   K3_walls     the north wall and the north end of the west wall (section frame)
-  K3_cooks     the eleven cooks from rk_k3_cooks.blend as they are (placeholders for the user's Tripo pieces; no LOD)
+  (K3_cooks, the placeholder cooks, is gone: the Tripo cooks come from rk_k3_tripo_cooks.py as K3_cook_<role>, 12-15)
 Section frame = the builder's kitchen coordinates (Blender (x, y, z) = Unity (x, z, y), the kitchen floor at 0).
 """
 import math
@@ -42,9 +42,6 @@ PLAN = {
     ],
     "rk_k3_walls_lite.blend": [
         ("K3_walls", "K3 *", None),
-    ],
-    "rk_k3_cooks.blend": [
-        ("K3_cooks", "K3 cook *", None),
     ],
 }
 

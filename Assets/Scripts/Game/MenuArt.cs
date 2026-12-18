@@ -724,6 +724,7 @@ namespace ChessFight.Game
             else { rig.transform.localPosition = Web(0, 1.25f, distance); rig.transform.LookAt(studio.transform.position + Vector3.up * lookY); }
             var ambient = RenderSettings.ambientMode;
             Color sky = RenderSettings.ambientSkyColor, equator = RenderSettings.ambientEquatorColor, ground = RenderSettings.ambientGroundColor;
+            var probe = RenderSettings.ambientProbe;   // R1118: as LoadingStudio.Render - the gradient makes them at once
             bool fog = RenderSettings.fog;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Hex(0xFFF0DD) * .55f;
@@ -735,6 +736,7 @@ namespace ChessFight.Game
             RenderSettings.ambientSkyColor = sky;
             RenderSettings.ambientEquatorColor = equator;
             RenderSettings.ambientGroundColor = ground;
+            RenderSettings.ambientProbe = probe;
             RenderSettings.fog = fog;
             camera.targetTexture = null;
             foreach (var light in lights) light.enabled = false;

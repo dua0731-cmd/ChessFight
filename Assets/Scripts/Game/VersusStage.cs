@@ -222,6 +222,10 @@ namespace ChessFight.Game
             var ambientMode = RenderSettings.ambientMode;
             Color sky = RenderSettings.ambientSkyColor, equator = RenderSettings.ambientEquatorColor, ground = RenderSettings.ambientGroundColor;
             var ambientLight = RenderSettings.ambientLight;
+            // R1118: the ambient harmonics too. Unity makes them from the gradient the moment it is set (ZoneLight.Gradient
+            // reads them back that way) and putting the mode back does not make the sky's again: the match scene behind
+            // this stage kept the stage's dark brown ambient for the whole race (the 12-18 build test: "전체적으로 너무 어두워").
+            var probe = RenderSettings.ambientProbe;
             float reflection = RenderSettings.reflectionIntensity;
             var on = new List<Light>();
             foreach (var light in hidden)
@@ -257,6 +261,7 @@ namespace ChessFight.Game
             RenderSettings.ambientEquatorColor = equator;
             RenderSettings.ambientGroundColor = ground;
             if (ambientMode == AmbientMode.Flat) RenderSettings.ambientLight = ambientLight;
+            RenderSettings.ambientProbe = probe;   // last: the colours put back above may have made them again
             RenderSettings.reflectionIntensity = reflection;
         }
 

@@ -22,14 +22,17 @@ namespace ChessFight.PawnRush.Editor
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RoyalClockTowerPlayShots.RunBatch
     //         -logFile <file> [-ctShots z1,ct_04] [-ctGrey] [-ctNoLod]
     // -ctShots picks pictures by zone (z1 z2 z3) or by the start of a name; none: all. -ctGrey: the dressing off (the same
-    // places with the grey box; names end in _grey). -ctNoLod: every model drawn whole.
+    // places with the grey box; names end in _grey). -ctNoLod: every model drawn whole. R1098 12-16: -ctZFight scans the
+    // faces in one plane over each other after the pictures (RoyalClockTowerZFight, zfight.txt); -ctZFix the same with
+    // RoyalClockTowerDressing.ZFix's pushes off, and writes the pushes (zfix.txt).
     // Results: Logs/RoyalClockTowerShots/*.png and shots.txt.
     [InitializeOnLoad]
     public static class RoyalClockTowerPlayShots
     {
         const string ActiveKey = "ChessFight.R1098.TowerShots.Play", ExitKey = "ChessFight.R1098.TowerShots.Exit",
                      PickKey = "ChessFight.R1098.TowerShots.Pick", MadeKey = "ChessFight.R1098.TowerShots.Made",
-                     GreyKey = "ChessFight.R1098.TowerShots.Grey", NoLodKey = "ChessFight.R1098.TowerShots.NoLod";
+                     GreyKey = "ChessFight.R1098.TowerShots.Grey", NoLodKey = "ChessFight.R1098.TowerShots.NoLod",
+                     ZFightKey = "ChessFight.R1098.TowerShots.ZFight", ZFixKey = "ChessFight.R1098.TowerShots.ZFix";
         const string Folder = "Logs/RoyalClockTowerShots", Report = "shots.txt";
         const double Limit = 600.0;
         const int Width = 1600, Height = 900;
@@ -77,6 +80,31 @@ namespace ChessFight.PawnRush.Editor
             S("ct_23_dial_hand_stepping_to_IV", "z3", 10.15, V(-14f, 17f, 64f), V(-4f, 13f, 55.5f), 58f),
             S("ct_24_down_the_dial_from_XII", "z3", 3.0, V(.8f, 23.7f, 53.4f), V(-5f, 12f, 56.5f), 78f),
             S("ct_25_porch_gate_tower_and_bridge", "z3", 13.0, V(11f, 13f, 72f), V(-2f, 10f, 57f), 60f),
+            // 12-16 close-ups the user flagged (the yard's joints, the stair's side, the ground floor's niches)
+            S("ct_26_yard_paving_close", "z1", 1.0, V(1f, 4.5f, 5f), V(2.5f, 0f, 10f), 60f),
+            S("ct_27_stair_flight_side", "z2", 1.0, V(-4.5f, 1.6f, 24.5f), V(-9.5f, 1.4f, 19.2f), 62f),
+            S("ct_28_ground_floor_niches", "z1 z2", 1.0, V(-10.5f, 2.5f, 44f), V(-16f, 3.2f, 38f), 62f),
+            // 12-16 the user's second stair picture: walking up a flight, the treads seen from just behind
+            S("ct_29_flight1_walking_up", "z2", 1.0, V(-12.4f, 2.6f, 19.0f), V(-8.4f, 1.4f, 19.0f), 60f),
+            S("ct_30_flight3_walking_up", "z2", 1.0, V(-12.4f, 10.1f, 19.1f), V(-8.4f, 8.9f, 19.1f), 60f),
+            // 12-16 the details the user flagged next: drum 1's rope off its west side, a crank's gearing, the bell hammer
+            // (12-16) drum 1's running block: winding (1.0, 3.4), resting (5.0); close on the coils and the clock barrel
+            S("ct_31_drum_rope", "z2", 1.0, V(-13f, 6f, 24f), V(-7.7f, 5.8f, 28.3f), 60f),
+            S("ct_32_crank_gearing", "z2", 1.0, V(-2.4f, 9.7f, 29.4f), V(-4.9f, 8.5f, 31.6f), 55f),
+            S("ct_34_crank_gearing_later", "z2", 2.6, V(-2.4f, 9.7f, 29.4f), V(-4.9f, 8.5f, 31.6f), 55f),
+            S("ct_35_drum_rope_later", "z2", 3.4, V(-13f, 6f, 24f), V(-7.7f, 5.8f, 28.3f), 60f),
+            S("ct_37_drum_rope_resting", "z2", 5.0, V(-13f, 6f, 24f), V(-7.7f, 5.8f, 28.3f), 60f),
+            S("ct_38_coils_and_clock_barrel", "z2", 1.0, V(-10.6f, 9.7f, 25.6f), V(-7.8f, 8.2f, 28.3f), 55f),
+            S("ct_39_coils_and_clock_barrel_resting", "z2", 5.0, V(-10.6f, 9.7f, 25.6f), V(-7.8f, 8.2f, 28.3f), 55f),
+            S("ct_36_clockmaker_at_crank_1", "z2", 1.0, V(4.5f, 10.4f, 18.6f), V(-2.5f, 8.2f, 21.2f), 60f),
+            S("ct_33_bell_hammer", "z3", 1.0, V(-6.6f, 19.9f, 27.2f), V(-3.6f, 18.6f, 31f), 60f),
+            // 12-16 (the user: "z-fighting 있는 곳 많아서 없게 고쳐"): where the scan found the most faces over each other - run
+            // with -ZFix (the pushes off) and without, to compare
+            S("zf_west_window_reveals", "z1", 6.0, V(-11.5f, 12.9f, 35.2f), V(-16.25f, 12.9f, 38.5f), 55f),
+            S("zf_bell_roof_west_under", "z1 z3", 6.0, V(-3.2f, 23.9f, 31f), V(-9.5f, 26.4f, 38f), 66f),
+            S("zf_bell_well_kerb_west", "z1 z3", 6.0, V(-5.5f, 25.2f, 33f), V(-8.5f, 23.2f, 37.5f), 60f),
+            S("zf_clockmakers_floor", "z2", 6.0, V(3f, 8.9f, 29.5f), V(0f, 7f, 33.5f), 60f),
+            S("zf_gate_wall_west", "z1", 6.0, V(-19.5f, 2.2f, -4f), V(-14.5f, 1.8f, .2f), 55f),
             S("ct_out_north_from_the_bridge_end", "z1 z3", 3.0, V(18f, 14f, 96f), V(0f, 14f, 40f), 55f),
             // (12-18) the great bell's hammer from the south: drawn back two notches, springing in, on the bell (the strike
             // at 12.9), its first bounce, and the bell rocked away from it. (The contact angle, RoyalClockTowerTimes
@@ -97,7 +125,7 @@ namespace ChessFight.PawnRush.Editor
         static Camera camera;
         static double began, placedAt, waitUntil;
         static int index, frames, made;
-        static bool grey;
+        static bool grey, zfight, zfix;
 
         static RoyalClockTowerPlayShots()
         {
@@ -128,6 +156,8 @@ namespace ChessFight.PawnRush.Editor
                 if (args[i] == "-ctShots" && i + 1 < args.Length) pick = args[i + 1];
                 if (args[i] == "-ctGrey") withGrey = true;
                 if (args[i] == "-ctNoLod") noLod = true;
+                if (args[i] == "-ctZFight") SessionState.SetBool(ZFightKey, true);   // R1098 12-16: RoyalClockTowerZFight after the pictures
+                if (args[i] == "-ctZFix") SessionState.SetBool(ZFixKey, true);       // the same without the pushes, and the pushes from it
             }
             Run(pick, withGrey, noLod);
         }
@@ -174,6 +204,11 @@ namespace ChessFight.PawnRush.Editor
                 grey = SessionState.GetBool(GreyKey, false);
                 RoyalClockTowerDressing.Enabled = !grey;
                 RoyalClockTowerDressing.LodOn = !SessionState.GetBool(NoLodKey, false);
+                zfight = SessionState.GetBool(ZFightKey, false);
+                SessionState.EraseBool(ZFightKey);
+                zfix = SessionState.GetBool(ZFixKey, false);
+                SessionState.EraseBool(ZFixKey);
+                RoyalClockTowerDressing.ZFixOn = !zfix;
                 began = EditorApplication.timeSinceStartup;
                 EditorApplication.update -= Tick;
                 EditorApplication.update += Tick;
@@ -201,6 +236,8 @@ namespace ChessFight.PawnRush.Editor
                     if (frames < 10 || Time.timeAsDouble - placedAt < .5) return;
                     content = placed.transform.Find(RoyalClockTowerSection.ContentName) ?? placed.transform;
                     var dressing = placed.GetComponentInChildren<RoyalClockTowerDressing>(true);
+                    // and RoyalClockTowerDressing.ZFix's pushes all in (R1098 12-16: spread over the first frames)
+                    if (dressing != null && RoyalClockTowerDressing.Enabled && !dressing.ZFixDone) return;
                     Log(grey ? "grey box (dressing off) - " + todo.Count + " pictures"
                         : dressing != null ? "dressing on: " + dressing.Covered.Count + " grey pieces covered, " + dressing.Lods.Count +
                                              " LOD groups, " + dressing.Culls.Count + " cull groups - " + todo.Count + " pictures"
@@ -208,7 +245,18 @@ namespace ChessFight.PawnRush.Editor
                     Next();
                     return;
                 }
-                if (index >= todo.Count) { Stop(); return; }
+                if (index >= todo.Count)
+                {
+                    if (zfight || zfix)
+                    {
+                        // R1098 12-16: faces in one plane over each other, as drawn now (the clock where the last picture held it)
+                        Log(grey ? "z-fighting: skipped with -ctGrey" : RoyalClockTowerZFight.Scan(content != null ? content : placed.transform, Folder, zfix));
+                        zfight = zfix = false;
+                        RoyalClockTowerDressing.ZFixOn = true;
+                    }
+                    Stop();
+                    return;
+                }
                 if (frames < 4 || Time.timeAsDouble < waitUntil) return;
                 Take(todo[index]);
                 Next();
@@ -312,6 +360,7 @@ namespace ChessFight.PawnRush.Editor
             ObstacleClock.Use(null);
             RoyalClockTowerDressing.Enabled = true;
             RoyalClockTowerDressing.LodOn = true;
+            RoyalClockTowerDressing.ZFixOn = true;
             SessionState.SetInt(MadeKey, made);
             SessionState.SetBool(ActiveKey, false);
             SessionState.SetBool(ExitKey, true);

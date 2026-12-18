@@ -3,7 +3,9 @@
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$Play,
     [switch]$Dressed,
-    [switch]$NoLod
+    [switch]$NoLod,
+    [switch]$ZFight,
+    [switch]$ZFix
 )
 # R1064: the knight stables' (나이트 마구간) grey-box checks on a copy of this project, so the Editor can keep the original
 # open (the rooks' rampart walk's way). Brings the copy up to date with this folder (never the copy's own Library), then
@@ -15,6 +17,9 @@
 # <copy>/Logs/knightstables_unity.log. Not a play test with people and not online.
 #   ./Tools/Run-KnightStables.ps1
 #   ./Tools/Run-KnightStables.ps1 -Play
+#   ./Tools/Run-KnightStables.ps1 -Dressed -ZFight   (R1072 12-16: z-fighting as drawn, zfight.txt)
+#   ./Tools/Run-KnightStables.ps1 -Dressed -ZFix     (the same without the pushes; writes the pushes and copies them here
+#        to Assets/Resources/KnightStables/zfix.txt - again after a stables model is exported)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path $Copy 'Temp/UnityLockfile'
@@ -40,10 +45,13 @@ $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'knightstables_unity.log'
 # -Dressed (12-12): the Edit checks and pictures with the models laid over the grey box (dressed_*.png).
-$method = if ($Play) { 'ChessFight.PawnRush.Editor.KnightStablesPlayCheck.RunPlayBatch' } elseif ($Dressed) { 'ChessFight.PawnRush.Editor.KnightStablesValidation.RunDressedBatch' } else { 'ChessFight.PawnRush.Editor.KnightStablesValidation.RunBatch' }
+$method = if ($Play) { 'ChessFight.PawnRush.Editor.KnightStablesPlayCheck.RunPlayBatch' } elseif ($Dressed -or $ZFight -or $ZFix) { 'ChessFight.PawnRush.Editor.KnightStablesValidation.RunDressedBatch' } else { 'ChessFight.PawnRush.Editor.KnightStablesValidation.RunBatch' }
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
 # -NoLod (R1072, 12-13): every model drawn whole, no far views (KnightStablesDressing.Lod.cs), to compare pictures.
 if ($NoLod) { $arguments += '-ksNoLod' }
+# -ZFight / -ZFix (R1072, 12-16): faces in one plane over each other (KnightStablesValidation.ZFight; with -Dressed).
+if ($ZFight) { $arguments += '-ksZFight' }
+if ($ZFix) { $arguments += '-ksZFix' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
@@ -53,6 +61,11 @@ if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWr
 } else {
     Write-Host "No report from this run at $report; the end of Unity's log:"
     if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
+}
+$zfixMade = Join-Path $logs 'KnightStablesValidation/zfix.txt'
+if ($ZFix -and (Test-Path -LiteralPath $zfixMade) -and (Get-Item -LiteralPath $zfixMade).LastWriteTime -ge $started) {
+    Copy-Item -LiteralPath $zfixMade -Destination (Join-Path $root 'Assets/Resources/KnightStables/zfix.txt') -Force
+    Write-Host "zfix.txt copied to Assets/Resources/KnightStables/zfix.txt"
 }
 Write-Host "Unity exit code $($unity.ExitCode); results in $(Join-Path $logs 'KnightStablesValidation'), Unity's log $unityLog"
 exit $unity.ExitCode

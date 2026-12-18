@@ -34,7 +34,8 @@
 "Z1/Z1_B15_banner_cloth": 1,
 "Z1/Z1_B15_banner_pole": 1,
 "Z1/Z1_B01_stall_roofs": 1,
-"Z1/Z1_B02_barn_roof": 1
+"Z1/Z1_B02_barn_roof": 1,
+"Z1/Z1_B09c_ramp_flume": 1
 },
 "places": [
 {
@@ -8624,6 +8625,23 @@
 },
 {
 "m": "Z1/Z1_B02_barn_roof",
+"x": [
+-1.0,
+0.0,
+0.0,
+0.0,
+0.0,
+1.0,
+0.0,
+0.0,
+0.0,
+0.0,
+-1.0,
+0.0
+]
+},
+{
+"m": "Z1/Z1_B09c_ramp_flume",
 "x": [
 -1.0,
 0.0,

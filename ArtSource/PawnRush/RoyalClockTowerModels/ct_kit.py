@@ -56,6 +56,8 @@ SLOTS = {
     "CT | iron": ("CT_Iron", _lin("#3A3532"), .8, .55),        # straps, bolts, chains, hinges, the weights' hooks
     "CT | ink": ("CT_Ink", _lin("#1F2B45"), 0.0, .5),          # numerals' inlay, the hour hand's dark edge, if needed
     "CT | lens": ("CT_Lens", _lin("#E8F0F4"), 0.0, .02),       # the pendulum's clear glass lens (transparent; no glow)
+    # 12-16 (the user: the yard's joints too wide, the sky showing through them): the bed under paving joints
+    "CT | mortar": ("CT_Mortar", _lin("#6B5D4F"), 0.0, .95),   # the dark joint bed under floor flags (never a face)
 }
 KEEP_UVS = ()
 

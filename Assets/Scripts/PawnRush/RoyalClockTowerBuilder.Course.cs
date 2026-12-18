@@ -11,7 +11,8 @@ namespace ChessFight.PawnRush
     // chime hammers (3.5 s: a wrong lever's cost), the clockmakers' floor (1.5 s: R1082, a dive off a drum reaches it and
     // nothing leads on from it) and a deep one under it all - the progress path, the beats, the signs and the arrows. A
     // fall of more than 8 m (down the weight shaft, off the bell frame, off the dial) is the character's own
-    // FallDistanceRespawn.
+    // FallDistanceRespawn - R1098 (12-18 Steam test): no character carried it until then (since R86); every pawn does
+    // now, and it measures in the tower because the tower puts itself under it (RoyalClockTowerSection.FallRuleArea).
     public static partial class RoyalClockTowerBuilder
     {
         static void Course(CourseBuilder b)

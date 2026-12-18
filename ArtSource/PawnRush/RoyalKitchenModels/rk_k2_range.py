@@ -146,13 +146,16 @@ def trench(m, rnd):
     # the soot floor, flagged
     K.masonry(m, (PX0, PY0, PIT), (1, 0, 0), (0, 1, 0), PX1 - PX0, PY1 - PY0, "RK_Soot", "soot", depth=.05, chamfer=.04,
               seed=11)
-    # the brick linings: west face (out +x), south (out +y), north (out -y), and the range's foot under its front
+    # the brick linings: west face (out +x), south (out +y), north (out -y), and the range's foot under its front.
+    # masonry() raises its blocks along U x V: 12-16 (R1097, the user's Unity picture of the pit's wall seen through)
+    # the three were laid with U the other way, so they faced out of the pit - back faces from inside it. U is turned
+    # here (the exported FBX was mended in place, the blends being gone: PLAN.md 9.1).
     low = lambda s0, t0, s1, t1: t1 < -PIT - 1.6   # noqa: E731  (below: the tile's drawn bricks, flat)
-    K.masonry(m, (PX0, PY1, PIT), (0, -1, 0), (0, 0, 1), PY1 - PY0, -PIT, "RK_Brick", "brick", depth=.04, chamfer=.025,
+    K.masonry(m, (PX0, PY0, PIT), (0, 1, 0), (0, 0, 1), PY1 - PY0, -PIT, "RK_Brick", "brick", depth=.04, chamfer=.025,
               seed=12, skip=low)
-    K.masonry(m, (PX0, PY0, PIT), (1, 0, 0), (0, 0, 1), PX1 - PX0, -PIT, "RK_Brick", "brick", depth=.04, chamfer=.025,
+    K.masonry(m, (PX1, PY0, PIT), (-1, 0, 0), (0, 0, 1), PX1 - PX0, -PIT, "RK_Brick", "brick", depth=.04, chamfer=.025,
               seed=13, skip=low)
-    K.masonry(m, (PX1, PY1, PIT), (-1, 0, 0), (0, 0, 1), PX1 - PX0, -PIT, "RK_Brick", "brick", depth=.04, chamfer=.025,
+    K.masonry(m, (PX0, PY1, PIT), (1, 0, 0), (0, 0, 1), PX1 - PX0, -PIT, "RK_Brick", "brick", depth=.04, chamfer=.025,
               seed=14, skip=low)
     # the iron grate: bars across (x) on two rails along, 0.5 over the floor
     for x in (PX0 + .8, PX1 - .8):

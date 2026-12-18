@@ -24,6 +24,9 @@ from mathutils import Matrix, Vector  # noqa: E402
 H, ZY, GATE, YW = ref.YARD_HALF, ref.YARD_Z1, ref.GATE_HALF, ref.YARD_WALL
 CARPET_C, CARPET_YAW, CARPET_W, CARPET_L = (2.0, 8.8), 13.0, 3.0, 17.6     # the builder's carpet picture
 BORDER = .18
+# the flags' joints (12-16, the user: "바닥 사이 틈이 약간 넓어"): 4 cm with 3 cm rounds read ~10 cm wide - now the walls'
+# hairline (ct_walls.JOINT ~1.5 cm) and 1.5 cm rounds, on a dark bed BED under the top
+J, BEV, BED = .015, .015, .03
 
 
 def _carpet_axes():
@@ -49,12 +52,16 @@ def paving(col):
             x += 1.4
             if x1 - x0 < .1:
                 continue
-            rect = [(x0 + .02, y0 + .02), (x1 - .02, y0 + .02), (x1 - .02, y1 - .02), (x0 + .02, y1 - .02)]
+            g = J * .5
+            rect = [(x0 + g, y0 + g), (x1 - g, y0 + g), (x1 - g, y1 - g), (x0 + g, y1 - g)]
             for side in (1, -1):     # the flag minus the carpet's band: the part either side of it
-                p = (c[0] + side * n[0] * (half + .02), c[1] + side * n[1] * (half + .02))
+                p = (c[0] + side * n[0] * (half + g), c[1] + side * n[1] * (half + g))
                 part = w.clip_halfplane(rect, p, (side * n[0], side * n[1]))
                 if len(part) >= 3 and _area(part) > .02:
-                    w.floor_stone(m, part, 0.0, .2, rng=rng, bev=.03)
+                    w.floor_stone(m, part, 0.0, .2, rng=rng, bev=BEV)
+    # the joints' bed (12-16): the flags have no bottoms and the grey floor under them is not drawn, so the joints showed
+    # the sky - a dark mortar sheet just under the flags' rounded edges, under the whole yard (carpet included)
+    w.floor_stone(m, [(-H, 0.0), (H, 0.0), (H, ZY), (-H, ZY)], -BED, .02, bev=0.0, mat=w.MORTAR)
     objs = [m.obj("Z1 yard paving", col)]
     # the carpet's inlay: slate flags 1.5 x 1.0 along it, a gold border, gold bars across every 2 m
     m = w.Mesh()
@@ -74,9 +81,10 @@ def paving(col):
         s1 = min(L * .5, s + 1.0)
         for t0, t1 in ((-CARPET_W * .5, 0.0), (0.0, CARPET_W * .5)) if k_ % 2 == 0 else \
                 ((-CARPET_W * .5, -.75), (-.75, .75), (.75, CARPET_W * .5)):
-            poly = inside([P(s + .02, t0 + .02), P(s + .02, t1 - .02), P(s1 - .02, t1 - .02), P(s1 - .02, t0 + .02)])
+            g = J * .5
+            poly = inside([P(s + g, t0 + g), P(s + g, t1 - g), P(s1 - g, t1 - g), P(s1 - g, t0 + g)])
             if len(poly) >= 3 and _area(poly) > .02:
-                w.floor_stone(m, poly, 0.0, .2, rng=rng, bev=.03, mat=w.SLATE)
+                w.floor_stone(m, poly, 0.0, .2, rng=rng, bev=BEV, mat=w.SLATE)
         s = s1
         k_ += 1
     for t0, t1 in ((-CARPET_W * .5 - BORDER, -CARPET_W * .5), (CARPET_W * .5, CARPET_W * .5 + BORDER)):

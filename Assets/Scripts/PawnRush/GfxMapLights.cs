@@ -317,11 +317,24 @@ namespace ChessFight.PawnRush
         {
             box = new Bounds();
             bool any = false;
+            System.Text.StringBuilder strays = null;
+            int strayCount = 0;
             foreach (var r in frame.GetComponentsInChildren<Renderer>(false))
             {
                 if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
                 var b = r.bounds;
                 if (b.size.x > 300f || b.size.z > 300f) continue;
+                // R1118 (the 12-18 build test: every PC ran out of memory dressing the royal kitchen, GfxMapRig.Lid): a part
+                // with no finite box, or parked far from its section, made the section's box kilometres wide - and its lid
+                // tiles past what memory holds. Such a part is not the hall's; the log names the first few, so the next
+                // test says which part it was (the kitchen's was not found in the code).
+                if (!Finite(b.center) || !Finite(b.size) || !(b.size.x <= 300f && b.size.z <= 300f)
+                    || frame.InverseTransformPoint(b.center).sqrMagnitude > FarFromFrame * FarFromFrame)
+                {
+                    if (++strayCount <= 3) (strays ??= new System.Text.StringBuilder()).Append(strayCount > 1 ? " · " : "")
+                        .Append(Path(r.transform, frame)).Append(" (가운데 ").Append(b.center).Append(", 크기 ").Append(b.size).Append(')');
+                    continue;
+                }
                 for (int i = 0; i < 8; i++)
                 {
                     var corner = frame.InverseTransformPoint(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z));
@@ -329,8 +342,25 @@ namespace ChessFight.PawnRush
                     else box.Encapsulate(corner);
                 }
             }
+            if (strays != null)
+                Debug.LogWarning($"[JY-gfx] {frame.name}: 구간 상자에서 뺀 부품 {strayCount}개(값이 없거나 구간에서 {FarFromFrame:0} m 넘게 떨어짐) - {strays}");
             return any;
         }
+
+        // "Parent/Child/Part" under `top`, for the log.
+        static string Path(Transform t, Transform top)
+        {
+            string path = t.name;
+            for (var p = t.parent; p != null && p != top; p = p.parent) path = p.name + "/" + path;
+            return path;
+        }
+
+        /// <summary>R1118: metres from a section's frame past which a drawn part is not counted in its box (the longest
+        /// section is about 250 m).</summary>
+        const float FarFromFrame = 600f;
+
+        static bool Finite(Vector3 v) => !float.IsNaN(v.x) && !float.IsNaN(v.y) && !float.IsNaN(v.z)
+                                         && !float.IsInfinity(v.x) && !float.IsInfinity(v.y) && !float.IsInfinity(v.z);
     }
 
     /// <summary>
@@ -430,8 +460,9 @@ namespace ChessFight.PawnRush
                 if (isGlass && r.shadowCastingMode != ShadowCastingMode.Off) glass.Add((r, r.shadowCastingMode));
             }
 
-            // The lid: shadow-only tiles over the hall at its walls' top, none over the skylights.
-            lid = Lid(box, renderers);
+            // The lid: shadow-only tiles over the hall at its walls' top, none over the skylights. R1118: only for a map that
+            // shows one (the royal kitchen, Lid false, ran out of memory building a lid it never shows - 12-18 build test).
+            lid = map.Rig.Lid ? Lid(box, renderers) : null;
 
             // Lamps that glow and have no light: one light per 1.5 m cell, at most 24.
             var cells = new Dictionary<Vector3Int, (Vector3 sum, int count)>();
@@ -955,11 +986,22 @@ namespace ChessFight.PawnRush
                 holes.Add(Rect.MinMaxRect(Mathf.Min(a.x, c.x) - .2f, Mathf.Min(a.z, c.z) - .2f, Mathf.Max(a.x, c.x) + .2f, Mathf.Max(a.z, c.z) + .2f));
             }
             const float Tile = 2f;
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-            for (float x = box.min.x - 1f; x < box.max.x + 1f; x += Tile)
-                for (float z = box.min.z - 1f; z < box.max.z + 1f; z += Tile)
+            // R1118: counted in whole tiles, at most a square kilometre's (a float stepped 2 m at a time from far out never
+            // reached the end: every PC ran out of memory here dressing the royal kitchen in the 12-18 build test).
+            float x0 = box.min.x - 1f, z0 = box.min.z - 1f;
+            double across = (double)box.max.x + 1f - x0, along = (double)box.max.z + 1f - z0;
+            if (!(across > 0d && along > 0d && across < 1000d && along < 1000d))
+            {
+                Debug.LogWarning($"[JY-gfx] {name}: 해 가림 뚜껑 안 만듦 - 구간 상자가 {across:0} × {along:0} m");
+                return null;
+            }
+            int columns = Mathf.CeilToInt((float)(across / Tile)), rows = Mathf.CeilToInt((float)(along / Tile));
+            var vertices = new List<Vector3>(Mathf.Min(columns * rows, 65536) * 8);
+            var triangles = new List<int>(Mathf.Min(columns * rows, 65536) * 36);
+            for (int i = 0; i < columns; i++)
+                for (int k = 0; k < rows; k++)
                 {
+                    float x = x0 + i * Tile, z = z0 + k * Tile;
                     var centre = new Vector2(x + Tile * .5f, z + Tile * .5f);
                     bool open = false;
                     foreach (var h in holes) if (h.Contains(centre)) { open = true; break; }

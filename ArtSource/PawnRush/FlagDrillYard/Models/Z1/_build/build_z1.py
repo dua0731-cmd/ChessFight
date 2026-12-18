@@ -562,7 +562,9 @@ def preview(ob, key, out):
 def main():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     opts = dict(zip(a[::2], a[1::2]))
-    keys = opts.get('--only', ','.join(BUILD)).split(',')
+    # R1080 12-17: the mast (A08, SHF, A09) is mast_sheet.py's now - left out of a full run so the old copper mast
+    # with the stone plinth and the gilt ball does not come back; --only A08 still builds the old one on purpose
+    keys = opts.get('--only', ','.join(k for k in BUILD if k not in ('A08', 'A09', 'SHF'))).split(',')
     want_preview = opts.get('--preview', '1') == '1'
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for key in keys:

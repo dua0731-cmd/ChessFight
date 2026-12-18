@@ -545,6 +545,9 @@ namespace ChessFight.RagdollLab.Net
             pawn.skin.sharedMaterial = team == Teams.White ? white : black;
             var driver = pawn.GetComponent<RagdollDriver>();
             if (driver == null) driver = pawn.gameObject.AddComponent<RagdollDriver>();
+            // R1098: the 8 m drop rule on every pawn, as on every PC's - it measures only where a section has put it (the
+            // clock tower; FallDistanceRespawn.Cover), and only the host's report puts the pawn back (CheckRespawn).
+            if (pawn.GetComponentInChildren<FallDistanceRespawn>() == null) pawn.gameObject.AddComponent<FallDistanceRespawn>();
             driver.Teleport(at, rotation);
             if (!authority) pawn.SetNetworkPuppet(true);
             var r = new Runner { Id = id, Team = team, Slot = slot, Bot = BotIdentity.IsBot(id), Pawn = pawn, Driver = driver,

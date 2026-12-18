@@ -83,6 +83,16 @@ Shader "ChessFight/Knight Stables Light"
                 return o;
             }
 
+            // The world point the scene's depth puts at this screen uv.
+            float3 SceneAt(float2 uv)
+            {
+                float raw = SampleSceneDepth(uv);
+            #if !UNITY_REVERSED_Z
+                raw = lerp(UNITY_NEAR_CLIP_VALUE, 1, raw);
+            #endif
+                return ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
+            }
+
             // Karis' windowed inverse square: 1/(d^2 + 1) near the light, exactly 0 at the reach r (KnightStablesLighting.Falloff).
             float Falloff(float d2, float r)
             {
@@ -95,13 +105,18 @@ Shader "ChessFight/Knight Stables Light"
             {
                 float3 cam = GetCameraPositionWS();
                 float3 dir = normalize(i.positionWS - cam);
-                // The surface the camera sees here (the scene's depth along this pixel's ray) and its normal - before any
-                // branch: the derivatives need the whole quad.
-                float raw = SampleSceneDepth(GetNormalizedScreenSpaceUV(i.positionCS));
-                float3 fwd = -UNITY_MATRIX_V[2].xyz;
-                float hit = LinearEyeDepth(raw, _ZBufferParams) / max(dot(dir, fwd), 1e-4);
-                float3 P = cam + dir * hit;
-                float3 N = normalize(cross(ddy(P), ddx(P)));
+                // The surface the camera sees here (the scene's depth at this pixel) and its normal.
+                // R1072 (12-18 Steam test, "이상한 줄무늬"): the normal from this pixel's nearer neighbour on each axis (4 more
+                // depth reads), not ddx/ddy of the 2x2 pixel quad - a quad across a depth edge (a plank's edge, a bale's, a
+                // piece's outline) mixed the near and the far surface into a normal at right angles to the view, and the
+                // light lifted a dashed bright fringe along every edge.
+                float2 uv = GetNormalizedScreenSpaceUV(i.positionCS), px = 1.0 / _ScaledScreenParams.xy;
+                float3 P = SceneAt(uv);
+                float3 xl = SceneAt(uv - float2(px.x, 0)), xr = SceneAt(uv + float2(px.x, 0));
+                float3 yd = SceneAt(uv - float2(0, px.y)), yu = SceneAt(uv + float2(0, px.y));
+                float3 ax = dot(xr - P, xr - P) < dot(P - xl, P - xl) ? xr - P : P - xl;
+                float3 ay = dot(yu - P, yu - P) < dot(P - yd, P - yd) ? yu - P : P - yd;
+                float3 N = SafeNormalize(cross(ay, ax));
                 if (dot(N, dir) > 0) N = -N;
 
                 // Inside the box, its sides soft: the distance (m) to the nearest face, smoothstepped over _Edge.

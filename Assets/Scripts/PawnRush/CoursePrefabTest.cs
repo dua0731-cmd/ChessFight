@@ -17,6 +17,12 @@ namespace ChessFight.PawnRush
         [SerializeField] PlaytestSpawner spawner;
         [SerializeField] int selected;
         [SerializeField, Range(1, 6)] int teamSize = 6;
+        // R1118 (the user, 12-18, asked for it after the 12-18 online test: "넣어 줘"): the online clock. The devices run on a
+        // match's clock size - scene time plus Steam's server time now, about 1.8 billion seconds (ObstacleClock.SceneOffset) -
+        // so the freeze-and-jump a float cast makes there (PITFALLS 158: the flag drill yard's 10.2 s warp, the clock
+        // tower's 2-minute minute hand) shows here before a Steam build. F12 turns it on and off (the course rebuilt on its
+        // seed; F12 as in the mini-game prefab test, whose F9 is its team size); ticked here, the test starts with it on.
+        [SerializeField] bool onlineClock;
 
         struct Entry { public int course, slot; public GameObject prefab; }
         readonly List<Entry> entries = new List<Entry>();
@@ -45,11 +51,22 @@ namespace ChessFight.PawnRush
         void Start()
         {
             LocalPlayer();
+            UseClock();
             Select(selected);
+        }
+
+        // The devices' clock: scene time, or (online clock) scene time moved up to today's Steam server time.
+        void UseClock()
+        {
+            ObstacleClock.UseOnlineSize(onlineClock);
+            if (onlineClock)
+                Debug.Log("[코스 프리팹 시험] 온라인 시계 켜짐: 장치 시계 " + ObstacleClock.Now.ToString("0") +
+                          "초 (경기의 Steam 서버 시계와 같은 크기). 멈췄다 튀는 장치는 [Obstacle] 줄로도 남아요.");
         }
 
         void OnDestroy()
         {
+            if (onlineClock) ObstacleClock.UseOnlineSize(false);
             CourseSkills.PawnRush = false;
             CourseSkills.SkillTree = false;
             if (pointerMine) GameSettings.PointerTaken = false;
@@ -76,7 +93,10 @@ namespace ChessFight.PawnRush
             }
         }
 
-        public void Select(int index)
+        public void Select(int index) => Build(index, System.Environment.TickCount & 0xFFFFF);
+
+        // The course at index, built on seedUsed (a new one from Select; the same one when the clock is switched).
+        void Build(int index, int seedUsed)
         {
             if (entries.Count == 0) return;
             index = Mathf.Clamp(index, 0, entries.Count - 1);
@@ -92,7 +112,7 @@ namespace ChessFight.PawnRush
             var instance = Instantiate(e.prefab, current.transform);
             instance.name = e.prefab.name;
             section = instance.GetComponent<PawnRushSection>();
-            seed = System.Environment.TickCount & 0xFFFFF;
+            seed = seedUsed;
             if (section != null)
             {
                 // Its entry on the scene's origin, as the round puts the first section.
@@ -137,6 +157,13 @@ namespace ChessFight.PawnRush
             if (entries.Count > 0 && LegacyKeys.Down(KeyCode.PageDown)) Select((selected + 1) % entries.Count);
             if (entries.Count > 0 && LegacyKeys.Down(KeyCode.PageUp)) Select((selected + entries.Count - 1) % entries.Count);
             if (LegacyKeys.Down(KeyCode.F8)) Select(selected);
+            if (LegacyKeys.Down(KeyCode.F12))
+            {
+                onlineClock = !onlineClock;
+                UseClock();
+                if (!onlineClock) Debug.Log("[코스 프리팹 시험] 온라인 시계 꺼짐: 장치 시계 = 장면 시간");
+                Build(selected, seed);   // the devices from their start on the new clock, on the same seed
+            }
             // R960: the course's relief as a round gives it once the mini-game after it is cleared (SectionRelief) - here
             // by a key, so its easy way can be walked without a room and its rules. F8 builds the course anew, without it.
             if (LegacyKeys.Down(KeyCode.F6) && section != null) SectionRelief.Apply(section);
@@ -162,7 +189,7 @@ namespace ChessFight.PawnRush
             float pad = 8f, y = y0 + pad, x = x0 + pad, right = x0 + w - pad, h = 24f;
             string now = section != null ? section.DisplayName : "준비 중";
             int cur = entries.Count > 0 ? entries[Mathf.Clamp(selected, 0, entries.Count - 1)].course : 0;
-            if (draw) GUI.Label(new Rect(x, y, w - 2f * pad, 22f), $"<b>코스 프리팹 시험</b> · {(cur < CourseNames.Length ? CourseNames[cur] : "코스 " + cur)} · {now} · 씨앗 {seed}", style);
+            if (draw) GUI.Label(new Rect(x, y, w - 2f * pad, 22f), $"<b>코스 프리팹 시험</b> · {(cur < CourseNames.Length ? CourseNames[cur] : "코스 " + cur)} · {now} · 씨앗 {seed}" + (onlineClock ? " · <b><color=#ffd75a>온라인 시계</color></b>" : ""), style);
             y += 24f;
             int last = 0;
             for (int i = 0; i < entries.Count; i++)
@@ -193,11 +220,12 @@ namespace ChessFight.PawnRush
             }
             y += h + 8f;
             if (draw)
-                GUI.Label(new Rect(x0 + pad, y, w - 2f * pad, 60f),
+                GUI.Label(new Rect(x0 + pad, y, w - 2f * pad, 80f),
                     "<b>Esc</b> 누르면 마우스가 풀려서 위 버튼으로 코스를 고를 수 있어요 (10번 넘는 코스도)" +
                     "\nF8 다시 시작(새 씨앗) · F5 팀 전환 · F6 쉬운 길 열기(낙오자 구제)" + (SectionRelief.Given(section) ? " — <b>열림</b>" : "") +
+                    "\nF12 온라인 시계(장치를 경기와 같은 큰 시계 숫자로 돌려요)" + (onlineClock ? " — <b>켜짐</b>" : "") +
                     "\nPgUp / PgDn 앞뒤 코스 · R 체크포인트 · Backspace 처음 · F1 캐릭터 비행(개발) · F4 자유 카메라", style);
-            return y + 60f + pad - y0;
+            return y + 80f + pad - y0;
         }
 
         void OnGUI()

@@ -7,6 +7,9 @@
     [switch]$Lit,
     [switch]$Perf,
     [switch]$NoLod,
+    [switch]$ZFight,
+    [switch]$ZFix,
+    [switch]$Camera,
     [string]$Pick = ''
 )
 # R1083: with -Shots it runs PortraitGalleryPlayShots.RunBatch instead: pictures in Play, so the dressing (the Blender
@@ -14,6 +17,11 @@
 # separated (g3,g8,pg_09; none: all). Results <copy>/Logs/PortraitGalleryShots (*.png, shots.txt). One session at a time.
 #   ./Tools/Run-PortraitGallery.ps1 -Shots -Pick g4,g5
 #   ./Tools/Run-PortraitGallery.ps1 -Shots -Lit -Pick g8     (G9: with the gallery's own light and grade)
+#   ./Tools/Run-PortraitGallery.ps1 -Shots -ZFight -Pick zf_none   (R1083 12-16: z-fighting as drawn, zfight.txt)
+#   ./Tools/Run-PortraitGallery.ps1 -Shots -ZFix -Pick zf_none     (the same without the pushes; writes the pushes and
+#        copies them here to Assets/Resources/PortraitGallery/zfix.txt - again after a gallery model is exported)
+# R1083 12-16: with -Camera it runs PortraitGalleryCameraScan.RunBatch: where the follow camera ends up inside a wall
+# (old and new placing; Logs/PortraitGalleryValidation/camera.txt).
 # R1083: with -Dump it runs PortraitGalleryBlockoutDump.RunBatch instead and copies the copy's
 # ArtSource/PawnRush/PortraitGalleryModels/pg_blockout.json back here (for pg_blockout.py, the modelling bench).
 # R1068: the royal portrait gallery's (왕실 초상화 회랑) grey-box checks on a copy of this project, so the Editor can keep
@@ -74,6 +82,8 @@ if ($Shots) {
     if ($Pick) { $arguments += @('-pgShots', "`"$Pick`"") }
     if ($Lit) { $arguments += '-pgLit' }   # G9: the gallery's own light (PortraitGalleryLighting), no camera lamp
     if ($NoLod) { $arguments += '-pgNoLod' } # every model drawn whole (no far LOD halves), to compare
+    if ($ZFight) { $arguments += '-pgZFight' } # R1083 12-16: faces in one plane over each other (PortraitGalleryZFight, zfight.txt)
+    if ($ZFix) { $arguments += '-pgZFix' }     # the same without PortraitGalleryDressing.ZFix's pushes, and the pushes (zfix.txt)
     if ($Perf) { $arguments += '-pgPerf' } # G9: frame times of a few views after the pictures (PortraitGalleryPerf)
     Write-Host "Running $method in Unity (batch mode, Play)..."
     $started = Get-Date
@@ -85,15 +95,20 @@ if ($Shots) {
         Write-Host "No report from this run at $report; the end of Unity's log:"
         if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
     }
+    $zfixMade = Join-Path $logs 'PortraitGalleryShots/zfix.txt'
+    if ($ZFix -and (Test-Path -LiteralPath $zfixMade) -and (Get-Item -LiteralPath $zfixMade).LastWriteTime -ge $started) {
+        Copy-Item -LiteralPath $zfixMade -Destination (Join-Path $root 'Assets/Resources/PortraitGallery/zfix.txt') -Force
+        Write-Host "zfix.txt copied to Assets/Resources/PortraitGallery/zfix.txt"
+    }
     Write-Host "Unity exit code $($unity.ExitCode); pictures in $(Join-Path $logs 'PortraitGalleryShots')"
     exit $unity.ExitCode
 }
-$method = if ($Play) { 'ChessFight.PawnRush.Editor.PortraitGalleryPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.PortraitGalleryValidation.RunBatch' }
+$method = if ($Camera) { 'ChessFight.PawnRush.Editor.PortraitGalleryCameraScan.RunBatch' } elseif ($Play) { 'ChessFight.PawnRush.Editor.PortraitGalleryPlayCheck.RunPlayBatch' } else { 'ChessFight.PawnRush.Editor.PortraitGalleryValidation.RunBatch' }
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
-$report = Join-Path $logs ('PortraitGalleryValidation/' + $(if ($Play) { 'play.txt' } else { 'gallery.txt' }))
+$report = Join-Path $logs ('PortraitGalleryValidation/' + $(if ($Camera) { 'camera.txt' } elseif ($Play) { 'play.txt' } else { 'gallery.txt' }))
 if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {
     Get-Content -LiteralPath $report -Encoding UTF8
 } else {

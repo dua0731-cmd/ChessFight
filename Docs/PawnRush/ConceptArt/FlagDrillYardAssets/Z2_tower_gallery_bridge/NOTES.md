@@ -318,3 +318,23 @@ Unity 코드: U1 가로대 기울기 · 외침 · 줄, U2 근위병 줄 · 군�
 - **문틀 보와 카메라:** 따라가는 카메라(OrbitCamera: 뒤 5 m, 머리 위 0.6 m, 기본 15° 내려봄, 충돌체만 피함 — 문틀엔 충돌체 없음)가 그물 2 꼭대기에서 경사로로 가는 사람 뒤에서 x −19 선을 높이 10.3 ~ 11.1 m로 지나감 → 보(10.95 ~ 11.31)를 뚫거나 바로 밑을 지나 화면 위를 가림. **보를 13 m로 올림**(기둥 4.2 ~ 13, 도르래 12.3까지; 35° 내려봐도 카메라 ~12 m). A18 남쪽 띠는 서쪽 모서리 기둥까지(x −26.76)로 줄임.
 - **검사 사진 넷 추가**(`FlagDrillYardValidation.Pictures`, 회색 상자 · 꾸민 사진 둘 다): `fdy_06b_net2_top_follow_camera`(그물 2 꼭대기 근처, 20° 내려봄), `fdy_06c_net2_to_ramp_follow_camera`(꼭대기 → 경사로, 30°), `fdy_06d_gallery_north_end`, `fdy_07b_gallery_west_face`. 전후 `Docs/PawnRush/Checks/FDY_Dressed_1213_Z2/leftovers_before_after_*.jpg`('전'은 같은 사본에서 서쪽 면 · 북쪽 끝을 빼고 보 11 m로 한 번 더 찍음).
 - 확인: Test-NetworkCompile PASS, -Dressed D1은 같은 알려진 쌍(1,433 모델). 사용자 Unity 확인 전 — 특히 카메라는 Play에서 봐야 함.
+
+### 회랑 돌을 돌벽 재질로 (12-15, R1080, 사용자: "여기 구간도 똑같이 재질 맞춰줘")
+
+- 아치 칸 A19 · 끝 기둥 A20 · 북쪽 끝 A21의 돌 다섯 색 · 회반죽 텍스처를 돌벽(`FDY_Wall`) 그림의 돌결 · 블록 색으로 바꿈 — `Rules/arcade_sheet_stone.py`. 모양 · 줄눈 · 아치 홈은 그대로.
+- `z2_stone.py`를 다시 돌리면 크림 사암으로 돌아감 → 그 뒤에 `arcade_sheet_stone.py`. 자세히: 구역 1 NOTES §15.1.
+
+### 그물 훈련병 뺌 (12-15, R1080, 사용자: "훈련병 그물에 있는 기물 지워줘" → "장치째 빼기")
+
+- 빌더의 `NetSquads`(무리 "FDY squad n.c" · "FDY recruit on the net" · "FDY squad armbands"), `RecruitNets`, 시간 함수 `T.Squad` · `SquadEvery` · `SquadUp` · `Whistle` · `NetAt` · `Bulge`를 뺌. `T.NetCols`(칸 밧줄) · `T.NetH`는 남김.
+- 입히기: A09 오르는 훈련병을 더는 놓지 않음(모델 · 텍스처 파일은 그대로), `FlagDrillYardZ2People`은 근위병만.
+- 검사: E2 개수 · M3(무리 시간) · P14(무리가 털어 냄)와 그물 위 대역을 뺌.
+- 안내 글 3: "훈련병 그물: 그물을 타고 아래 착지대로, 다시 위 착지대로 오른다".
+
+### 겹친 면 깜빡임 정리 — 맵 전체 (12-16, R1080, 사용자: "깃발 연무뜰 … z-fighting 있는 곳 많아서 없게 고쳐")
+
+맵 전체(세 구역)를 한 번에 다뤘고 이 구역 모델이 대부분이라 여기 적는다. 검사 `FlagDrillYardZFight`(Play에서 그려지는 그대로)가 한 평면에 겹쳐 다르게 그려지는 면을 찾고, 굽기(`-ZFix`)가 그 삼각형만 3 mm씩 앞으로 내는 표 `Assets/Resources/FlagDrillYard/zfix.txt`를 만들며, `FlagDrillYardDressing.ZFix`가 입힌 뒤(Play에서만) 메시 사본에 적용한다 — 판정 · 콜라이더 · FBX · 블렌더 스크립트는 그대로. 처음 2,426쌍 · 391 m²(4 mm 안) → 0쌍(2 mm 안). 가장 컸던 것: 아치 칸 A19 메시 안 회반죽 두 겹(113 m²), 아치 칸 vs 끝 기둥 A20(97 m², 반 깊이 칸 쪽 끝 기둥 뒷면 포함), 그물탑 착지대 회색 상자 vs 오르는 그물 A12(54 m² — 그물 뒤 판자 사이로 돌벽이 비침), 그물탑 윗틀 A18 · 아래틀 A17 안(56 m²), 회랑 바닥 A16 · 나무 난간 A03 사본끼리. 모델 안 두 겹은 Blender에서 고치지 않았다 — 이 모델들을 다시 내보낼 때 같이 정리하면 표가 작아진다. 다시 내보내거나 배치를 바꾸면 반드시 `Tools/Run-FlagDrillYard.ps1 -Shots -ZFix -Pick zf_none` → `-Shots -ZFight -Pick zf_none`(0쌍인지); 표에 새 FBX가 들면 그 `.meta`의 `isReadable: 1`(Read/Write)을 켠다(꺼져 있으면 런타임이 그 메시를 건너뜀). 전 · 후 사진: `Docs/PawnRush/Checks/FDY_ZFix_1216/`. 자세히: HANDOFF R1080 12-15 항목의 12-16 줄.
+
+## 탑 마당 바닥 (12-17, R1080, 사용자 "남은 블록 아웃 작업 시작해")
+
+- 사본 `-Dressed`의 회색 목록(`dressed_greybox_left.txt`)과 사진 06 · 10 · 12에서 회색 판으로 남은 것은 `FDY tower yard`(x −27 ~ 18, z 94 ~ 106, `M_ClockFloor`) 하나. 컨셉 요청문 규칙(밝은 회색 바닥 = 크림 판석)대로 깃대 숲 바닥과 같은 월드 좌표 판석 `PR_KS_Floor_YardPaving`을 입힘 — `FlagDrillYardDressing.Z1.cs`의 `Z1Floors`에 이름 하나 더함(이름은 정확히 맞춰 찾으므로 서쪽 낮은 벽 `FDY tower yard wall W`는 그대로 돌벽). 재질만, 충돌체 · `CourseFloor` · 판정 그대로. 사용자 Unity 확인 전.

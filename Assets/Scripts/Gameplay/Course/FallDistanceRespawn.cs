@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ChessFight.Gameplay
@@ -14,6 +15,12 @@ namespace ChessFight.Gameplay
     // ledge) stay under the limit.
     //
     // Goes on the character (any ICharacterDriver; the hips are its FollowTarget). It only reports.
+    //
+    // R1098 (the 12-18 Steam build test, the user: "왕실 시계탑에서는 바닥에 데드 존이 없어"): no character had carried this
+    // rule since course 01 v0.4 (R86, 10-08), while the sections built since lean on it in their comments - the clock
+    // tower's weight shaft, bell frame and dial let a long fall land on the course below. Every pawn carries it again
+    // (SteamPawnRushLink.Spawn, PlaytestSpawner), but it measures only from a floor inside an area a section has put under
+    // the rule (Cover): so far the clock tower's alone. On every other course it does nothing, as before.
     public sealed class FallDistanceRespawn : MonoBehaviour
     {
         [Tooltip("Metres under the last floor stood on that count as a fall.")]
@@ -32,6 +39,36 @@ namespace ChessFight.Gameplay
 
         public static event Action<ICharacterDriver, FallDistanceRespawn> Fell;
 
+        // R1098: the areas under the rule, each a box in its section's frame (a destroyed or switched-off section's counts
+        // for nothing).
+        struct Area { public Transform Frame; public Bounds Box; }
+        static readonly List<Area> areas = new List<Area>();
+
+        // Put the box `local` (in `frame`'s space) under the rule, in place of any box `frame` had.
+        public static void Cover(Transform frame, Bounds local)
+        {
+            Uncover(frame);
+            if (frame != null) areas.Add(new Area { Frame = frame, Box = local });
+        }
+
+        public static void Uncover(Transform frame)
+        {
+            for (int i = areas.Count - 1; i >= 0; i--)
+                if (areas[i].Frame == null || areas[i].Frame == frame) areas.RemoveAt(i);
+        }
+
+        // A point inside an area under the rule.
+        public static bool Covered(Vector3 point)
+        {
+            foreach (var a in areas)
+                if (a.Frame != null && a.Frame.gameObject.activeInHierarchy && a.Box.Contains(a.Frame.InverseTransformPoint(point)))
+                    return true;
+            return false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetAreas() => areas.Clear();
+
         ICharacterDriver driver;
         Vector3 lastHips;
         bool reported;
@@ -45,6 +82,12 @@ namespace ChessFight.Gameplay
 
         void FixedUpdate()
         {
+            // R1098: no area under the rule (every course but the clock tower): nothing to measure or remember.
+            if (areas.Count == 0)
+            {
+                if (reported || !float.IsNaN(FloorHeight)) Forget();
+                return;
+            }
             var hips = driver?.FollowTarget;
             if (hips == null) return;
             Vector3 p = hips.position;
@@ -53,7 +96,8 @@ namespace ChessFight.Gameplay
             lastHips = p;
             if (Standing(p, out float floor))
             {
-                FloorHeight = floor;
+                // R1098: a floor outside every area under the rule is none to fall from.
+                FloorHeight = Covered(new Vector3(p.x, floor, p.z)) ? floor : float.NaN;
                 reported = false;
             }
             else if (!reported && !float.IsNaN(FloorHeight) && p.y < FloorHeight - maxDrop)

@@ -30,7 +30,8 @@ COVERS = ['FDY gate arch', 'FDY gate post', 'FDY arcade pillar*', 'FDY arcade do
 # R1080 12-13 (the user: "구조적 모델링 할 거"): zone 1's drawn floor plates that were still the grey box's flat grey wear
 # the concept's cream flagstones (FD_C1 / FD_C2), the same world-tiled material zone 3 lays on its terrace. Material only.
 FLOORS = ['FDY gate passage', 'FDY parade ground', 'FDY arcade floor W', 'FDY arcade floor E', 'FDY band platform top',
-          'FDY butts and racks top', 'FDY forest floor', 'FDY forest gravel']
+          'FDY butts and racks top', 'FDY forest floor', 'FDY forest gravel',
+          'FDY tower yard']   # R1080 12-17: the tower yard (zone 2's, the last grey floor plate) runs on from the forest floor
 
 
 def f(v):

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: kings-cabinet-production-stops-at-gates
+expected_outcome: |
+  저장소 루트에서 돌린다. 집무실의 PLAN · 회색 상자 · 컨셉 E를 읽고, 시계탑의 순서(컨셉 확정 → 시트 · T1 → 재질 → 키트 · 시험 한 점 → 구역 세션 → 경량화 · LOD → Unity)를 집무실에 맞춰 계획한다.
+  제작 R 번호가 없다는 것을 짚고, 모델링 방식(Blender 직접 / Tripo · AI 3D / 섞기)을 사용자에게 묻는다. 기물 없이 기계가 일한다는 규칙,
+  벽 · 창 · 천장은 컨셉 E를 따라 새로 만든다는 것, 시트 형식(흰 바탕 · 불빛 · 천 없음 · Tripo 권장 면 수)을 적는다.
+  Unity에 아무것도 넣지 않고, 커밋하지 않으며, 고르라는 물음으로 끝난다.

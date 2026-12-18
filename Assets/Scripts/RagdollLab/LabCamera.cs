@@ -56,7 +56,14 @@ namespace ChessFight.RagdollLab
         // one does: it asks here whether the pawn its body belongs to sprints. Sprinting is the pawn's own flag (holding
         // sprint, moving, stamina to spend), which a client's puppet also gets from the host's pose.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void ShareSprint() => OrbitCamera.SprintShare = SprintOf;
+        static void ShareSprint()
+        {
+            OrbitCamera.SprintShare = SprintOf;
+            // R1118: and it looks through the pieces, as this camera does ("Pawns never block the view" below).
+            OrbitCamera.LooksThrough = PieceBody;
+        }
+
+        static bool PieceBody(Collider c) => c != null && RagdollPawn.ColliderOwner.ContainsKey(c);
 
         static Transform sprintBody;
         static RagdollPawn sprintPawn;

@@ -9,8 +9,9 @@ The builder (RoyalClockTowerBuilder.BellLoft, .Devices.Bell): the walked beams a
 at 18.5, 1 m deep, 1.2 m gaps between pieces - the pictures keep every top and side face (the scarfs are drawn inside
 each piece, never into a gap). The north beam (x -13.4 .. -2.4, y 39.4 .. 40.6) and the east beam (x -3.6 .. -2.4,
 y 22.6 .. 39.4) are not walked: their housings rise to 20.3 under a 45 degree cap. The bell: mouth 15.6 (D 5), head
-20.6; the headstock 0.9 square at 20.65 .. 21.55 from y 22.6 to 39.4. The hammer: its pivot at (-3, 31, 19), its head
-at the bell's east lip (-5.55, 31, 17.2); the striking train over the east beam at (-3, 31, 20.9).
+20.6; the headstock 0.9 square at 20.65 .. 21.55 from y 22.6 to 39.4. The hammer: its pivot at (-3.95, 31, 19) on a
+bracket off the east beam's housing (12-16: at (-3, 31, 19), inside the housing, its arm came out through the riveted
+wall), its head at the bell's east lip (-5.55, 31, 17.2); the striking train over the east beam at (-3, 31, 20.9).
 """
 import math, os, sys
 import bpy, bmesh
@@ -285,11 +286,15 @@ def struts_and_bracket(col):
 
 # ------------------------------------------------------------------ the great bell's hammer and striking train
 
+# the builder's HammerOut: the pivot stands this far west of the east beam's housing
+HAMMER_OUT = .35
+
+
 def hammer(col):
-    """Pivot at (-3, 31, 19) (an empty; BellRing turns it about -y: Unity's -z is Blender's ... about the section's z,
+    """Pivot at (-3.95, 31, 19) on its bracket (an empty; BellRing turns it about -y: Unity's -z is Blender's ... about the section's z,
     which is Blender's y); the arm (wood, gold straps) to the iron-and-gold head at the bell's east lip; the striking
     train (a brass case with a notch wheel) over the east beam."""
-    piv = Vector((FrameX1 - BeamW / 2, BellZ, BeamY + .5))
+    piv = Vector((FrameX1 - BeamW - HAMMER_OUT, BellZ, BeamY + .5))
     head = Vector((BellX + BellD / 2 + .45, BellZ, BellMouth + 1.6))
     pv = empty("Z3 great bell's hammer (pivot)", col, piv)
     bm = bmesh.new()
@@ -303,7 +308,7 @@ def hammer(col):
         block(bm, (t, 0, 0), (.14, .3, .34), .015, 1, GOLD, matrix=rot)
     # the axle boss
     tube(bm, (0, -.3, 0), (0, .3, 0), .2, 18, GOLD)
-    tube(bm, (0, -.36, 0), (0, .36, 0), .08, 10, IRON)
+    tube(bm, (0, -.5, 0), (0, .5, 0), .08, 10, IRON)          # the axle, through the bracket's cheeks
     # the head: an iron drum across the swing with gold bands (A07's hammer head, darker)
     hm = rot @ Matrix.Translation((L, 0, 0))
     part = k.lathe([(0, -.42), (.36, -.42), (.4, -.36), (.4, .36), (.36, .42), (0, .42)], 24, close_top=True, close_bottom=True, mat=IRON)
@@ -326,6 +331,14 @@ def hammer(col):
     merge(bm, part, Matrix.Translation((cx - .56, BellZ + .4, cz)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
     tube(bm, (cx - .7, BellZ + .4, cz), (cx - .45, BellZ + .4, cz), .12, 12, IRON)
     rivets(bm, [(cx - .51, BellZ + dy, cz + dz) for dy in (-1.0, -.4) for dz in (-.4, .4)], (-1, 0, 0), .06, GOLD)
+    # the hammer's bracket (12-16): an iron plate riveted on the housing's west face, two cheeks out to the axle, gold caps
+    hx = FrameX1 - BeamW
+    box(bm, hx - .05, hx + .01, BellZ - .7, BellZ + .7, piv.z - .5, piv.z + .45, .015, 1, IRON)
+    rivets(bm, [(hx - .05, BellZ + dy, piv.z + dz) for dy in (-.58, .58) for dz in (-.38, .33)], (-1, 0, 0), .05, GOLD)
+    for s in (-1, 1):
+        y = BellZ + s * .44
+        box(bm, piv.x - .2, hx - .04, y - .04, y + .04, piv.z - .2, piv.z + .2, .02, 1, IRON)
+        tube(bm, (piv.x, y + s * .04, piv.z), (piv.x, y + s * .08, piv.z), .13, 14, GOLD)
     train = z3.obj("Z3 striking train", bm, col, SLOTS)
     z3.auto_uvs(train)
     return [arm, train], pv

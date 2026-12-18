@@ -67,12 +67,14 @@ namespace ChessFight.PawnRush
         public static float RopeZ(int i) => i < Drums - 1 ? DrumStart(i) + DrumL - RopeEnd : DrumStart(i) + RopeEnd;
         public static float ClockBeamZ(int i) => BearingStart(Math.Min(i, Drums - 2)) + Bearing * .5f;
         // Rope taken in by drum i's coils / let out by its clock barrel since the clock's zero (m, both only grow).
-        public static float RopeIn(int i, double t) => DrumTravel(i, t) * RopeR / (DrumD * .5f);
-        public static float RopeOut(int i, double t)
+        // R1098 (12-18 Steam test): doubles, as DrumTravel is - each picture wraps its own (a turn, the rope's tile)
+        // before it becomes a float (WindingDrum.PosePicture).
+        public static double RopeIn(int i, double t) => DrumTravel(i, t) * RopeR / (DrumD * .5);
+        public static double RopeOut(int i, double t)
         {
             double s = t - WindAt[i], cycle = Wind + Rest;
             double n = Math.Floor(s / cycle);
-            return (float)(n * WindIn + Math.Max(0.0, s - n * cycle - Wind) / Rest * WindIn);
+            return n * WindIn + Math.Max(0.0, s - n * cycle - Wind) / Rest * WindIn;
         }
         // The crank's pinion (PinionTeeth) runs on a crown wheel (CrownTeeth, pitch radius CrownR) on the drum's south
         // end, its axis CrankBack south of the drum's end: winding turns the crank CrownTeeth / PinionTeeth times the drum.
@@ -85,11 +87,14 @@ namespace ChessFight.PawnRush
         // The sideways speed of drum i's top (m/s, + = east).
         public static float DrumSide(int i, double t) => DrumWinding(i, t) ? RollV : InTick(t) < Jolt ? -JoltV : 0f;
         // How far the drum's top has run east since the clock's zero (the pictures' turn; the rest's jolts left out).
-        public static float DrumTravel(int i, double t)
+        // R1098 (12-18 Steam test): a double. In a match the clock is Unix time (1.8e9 s) and this is 2e9 m: as a float it
+        // moved in 256 m steps, so the staves, the crank, the ropes, the sheave and the clock barrel stood still for minutes
+        // and then jumped, while the drum's top (DrumSide, from the wrapped phase) carried pawns east all along.
+        public static double DrumTravel(int i, double t)
         {
             double s = t - WindAt[i], cycle = Wind + Rest;
             double n = Math.Floor(s / cycle);
-            return (float)(n * Wind * RollV + Math.Min(s - n * cycle, Wind) * RollV);
+            return n * Wind * RollV + Math.Min(s - n * cycle, Wind) * RollV;
         }
         // The weight in the shaft under drum i: up WeightRise while it is wound, down again in the rest ((RopeIn - RopeOut) / 2).
         public static float WeightLift(int i, double t)
@@ -201,7 +206,10 @@ namespace ChessFight.PawnRush
         public const int Ledges = 6, HandStart = 0;
         public const float DialY = 14f, DialR = 8f, NumR = 6.8f, HandL = 7.6f, HandSweepAt = .2f, HandWarn = .6f;
         public static int HandAt(double t) => (int)Mod(HandStart + TickOf(t), 12);
-        public static float HandAngle(double t) => 30f * (HandStart + TickOf(t) - 1 + Ease(InTick(t) / Step));
+        // R1098 (12-18 Steam test): in double and wrapped to a turn before the float. 30 degrees x the tick count of the
+        // match's Unix-time clock is 2e10 degrees, a float's step there 2048: the hand's picture stood still for minutes at a
+        // wrong angle while HandAt swept the ledges on time.
+        public static float HandAngle(double t) => (float)Mod(30.0 * (HandStart + TickOf(t) - 1 + (double)Ease(InTick(t) / Step)), 360.0);
         public static Vector2 Numeral(int k)
         {
             float a = 30f * k * Mathf.Deg2Rad;
@@ -358,27 +366,33 @@ namespace ChessFight.PawnRush
 
         public void PosePicture(double time)
         {
-            float turn = T.DrumTravel(index, time) / radius * Mathf.Rad2Deg;
+            // R1098 (12-18 Steam test): the runs since the clock's zero stay doubles and each turn is wrapped (Turn) before it
+            // becomes a float - in a match they are 2e9 m (RoyalClockTowerTimes.DrumTravel).
+            double travel = T.DrumTravel(index, time), taken = T.RopeIn(index, time), given = T.RopeOut(index, time);
+            float turn = Turn(travel / radius);
             if (bands != null) bands.localRotation = Quaternion.AngleAxis(-turn, Vector3.forward);
             // The crown's teeth at the pinion (+x of the axis) run +y as the drum turns -z; the pinion meets them on its
             // north (+z) side, so it turns +x, CrownTeeth / PinionTeeth as far.
-            if (crankTurn != null) crankTurn.localRotation = Quaternion.AngleAxis(turn * T.CrownTeeth / T.PinionTeeth, Vector3.right);
+            if (crankTurn != null) crankTurn.localRotation = Quaternion.AngleAxis(Turn(travel / radius * T.CrownTeeth / T.PinionTeeth), Vector3.right);
             var m = T.DrumWarn(index, time) ? warn : T.DrumWinding(index, time) ? winding : resting;
             if (crank != null && m != null) crank.sharedMaterial = m;
-            float lift = T.WeightLift(index, time), taken = T.RopeIn(index, time), given = T.RopeOut(index, time);
+            float lift = T.WeightLift(index, time);
             // The drum's fall runs up onto the coils (the rope moving up: the texture shows rope from further down), the
-            // clock's fall runs down off its barrel.
-            Slide(drumFall, ref drumFallViews, ref drumFallKids, T.DrumY, lift, taken);
-            Slide(clockFall, ref clockFallViews, ref clockFallKids, T.ClockY, lift, -given);
+            // clock's fall runs down off its barrel. Only where the rope stands in its tile shows: wrapped to RopeTile first.
+            Slide(drumFall, ref drumFallViews, ref drumFallKids, T.DrumY, lift, (float)(taken % RopeTile));
+            Slide(clockFall, ref clockFallViews, ref clockFallKids, T.ClockY, lift, (float)(-given % RopeTile));
             // The sheave: the drum's fall (its east side) goes up `taken`, the clock's (west) down `given`, the weight up
             // half their difference - it turns (taken + given) / 2 / SheaveR about +z (east side up).
-            if (sheave != null) sheave.localRotation = Quaternion.AngleAxis((taken + given) * .5f / T.SheaveR * Mathf.Rad2Deg, Vector3.forward);
+            if (sheave != null) sheave.localRotation = Quaternion.AngleAxis(Turn((taken + given) * .5 / T.SheaveR), Vector3.forward);
             // The clock barrel lets its rope off its east side downwards: about -z.
-            if (clockBarrel != null) clockBarrel.localRotation = Quaternion.AngleAxis(-given / T.ClockR * Mathf.Rad2Deg, Vector3.forward);
+            if (clockBarrel != null) clockBarrel.localRotation = Quaternion.AngleAxis(Turn(-given / T.ClockR), Vector3.forward);
             if (weight == null) return;
             if (!weightKnown) { weightKnown = true; weightHome = weight.localPosition; }
             weight.localPosition = weightHome + new Vector3(0f, lift, 0f);
         }
+
+        // R1098 (12-18 Steam test): an angle in radians, any size, as degrees within one turn (wrapped in double).
+        static float Turn(double radians) => (float)(radians * (180.0 / Math.PI) % 360.0);
     }
 
     // ②→③ The oiler: a figure (a picture) on his round of the two ladders. Coming down ladder 1 he steps on whoever is on

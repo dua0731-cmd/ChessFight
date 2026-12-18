@@ -25,7 +25,14 @@ namespace ChessFight.Gameplay
         Vector3 startPosition, fromPosition, toPosition, linearVelocity, angularVelocity;
         Quaternion startRotation, fromRotation, toRotation, stepTurn = Quaternion.identity;
         double stepKey = double.NaN, lastTime = double.NaN, awakeTime;
-        bool jumped;
+        bool jumped, leapTold;
+
+        // R1118 (12-18 Steam test): a pose that moves farther in one physics step than any obstacle can is a cut as well.
+        // On the match clock the flag drill yard's blocks leapt up to hundreds of metres every 10.2 s (a float product,
+        // PITFALLS 11), and MovePosition swept every leap through the yard and flung every pawn in reach (PITFALLS 78).
+        // 5 m in a step is 250 m/s at 50 Hz, 600 m/s at 120 Hz; 90 degrees is a quarter turn in 1/120 s. Nothing designed
+        // moves like that, so this changes nothing that works, and it tells the log once so the wrong pose is still found.
+        const float LeapMetres = 5f, LeapDegrees = 90f;
 
         // For obstacles built from code (the Queen of the Hill level): call it on an
         // INACTIVE object, before Awake evaluates the first pose.
@@ -94,6 +101,7 @@ namespace ChessFight.Gameplay
             // step only asks the obstacle, from the pose Awake set (a roaming carriage handed a new plan).
             jumped = double.IsNaN(lastTime) ? JumpsBetween(awakeTime, now)
                                             : Math.Abs(now - lastTime - dt) > 0.25 || JumpsBetween(lastTime, now);
+            if (!jumped && Leapt()) jumped = true;
             lastTime = now;
             if (jumped)
             {
@@ -107,6 +115,19 @@ namespace ChessFight.Gameplay
             bool still = Mathf.Abs(degrees) < 1e-4f || float.IsNaN(axis.x) || float.IsInfinity(axis.x);
             angularVelocity = still ? Vector3.zero : axis * (degrees * Mathf.Deg2Rad / dt);
             if (still) stepTurn = Quaternion.identity;
+        }
+
+        // R1118: the step's pose is farther from the last than an obstacle can move (see LeapMetres).
+        bool Leapt()
+        {
+            float metres = (toPosition - fromPosition).magnitude, degrees = Quaternion.Angle(fromRotation, toRotation);
+            if (!(metres > LeapMetres || degrees > LeapDegrees)) return false;
+            if (!leapTold)
+            {
+                leapTold = true;
+                Debug.LogWarning($"[Obstacle] {name}: 한 물리 단계에 {metres:0.0} m · {degrees:0}° 움직임 - 쓸고 지나가지 않고 그 자리로 옮김(R1118, 이 장애물에서 처음 한 번만 알림)");
+            }
+            return true;
         }
 
         // Surface velocity at a world point: how fast this obstacle is moving

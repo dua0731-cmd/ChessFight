@@ -101,6 +101,12 @@ FLAGS_DIR = os.path.join(REPO, 'Docs', 'PawnRush', 'ConceptArt', 'KnightStablesA
 # R1072 (12-13, the user: "전투 나이트 밑에 돌 재질입히고"): the plinths in real dressed stone - the palace's cream
 # ashlar (PR_CreamAshlar, its 4 courses of chiselled blocks), one whole block of it on each curved block's face.
 PLINTH_PIC, WET, STRAW = 'z2_r1072_plinth_stone', 'z2_r1072_wet_boards', 'z2_r1072_straw'
+# R1072 (12-16, the user: the knight and its stone plinth leap as one, like a piece of floor -> "받침을 체스말 굽으로"):
+# the plinth turned as the chess piece's wooden foot, in the knight's own wood (a patch of its TRELLIS colour picture).
+KNIGHT_WOOD = 'z2_r1072_knight_wood'
+KNIGHT_PIC = os.path.join(REPO, 'Assets', 'Resources', 'KnightStables', 'Models', 'Z2', 'Z2_A01_training_chess_knight',
+                          'Z2_A01_training_chess_knight_trellis_BaseColor.png')
+KNIGHT_PATCH = (100, 380, 320, 600)          # pixels (x0, y0 from the top, x1, y1) of plain body wood in that picture
 ASHLAR = os.path.join(REPO, 'Assets', 'Art', 'PawnRushMap', 'Textures', 'PR_CreamAshlar_')
 ASHLAR_ROWS = [(2, 255), (259, 510), (514, 766), (770, 1022)]           # pixel rows of its courses (from the top)
 ASHLAR_BLOCKS = [[(380, 658), (662, 958), (962, 1336), (1340, 1598), (1602, 2046)],
@@ -117,12 +123,12 @@ KIND = {   # the build's swatch names -> the picture (and material) each face ta
     'stone': 'z1_simple_stone', 'stone2': 'z1_simple_stone', 'paving': 'z1_simple_stone', 'mortar': 'z1_simple_stone',
     'orange': CLIMB, 'orange2': CLIMB, 'under': UNDER, 'sand': SAND, 'pad': PADPIC,
     'water': WATER_PIC, 'mud': MUD, 'mover': MOVER, 'gold': GOLD, 'flag': FLAGPIC,
-    'plinth': PLINTH_PIC, 'wet': WET, 'straw': STRAW,
+    'plinth': PLINTH_PIC, 'wet': WET, 'straw': STRAW, 'foot': KNIGHT_WOOD,
 }
 TEX_M = 1.0                                  # metres one repeat of every picture covers (zone 1's TEX_M)
 ROUGH = {'z1_r1095_timber': .7, 'z1_r1095_planks': .8, 'z1_r1095_slate': .5, 'z1_simple_iron': .45, 'z1_simple_stone': .88,
          CLIMB: .7, UNDER: .9, SAND: .95, PADPIC: .8,
-         WATER_PIC: .1, MUD: .6, MOVER: .6, GOLD: .35, FLAGPIC: .9, PLINTH_PIC: .85, WET: .35, STRAW: .8}
+         WATER_PIC: .1, MUD: .6, MOVER: .6, GOLD: .35, FLAGPIC: .9, PLINTH_PIC: .85, WET: .35, STRAW: .8, KNIGHT_WOOD: .45}
 METAL = {'z1_simple_iron': .7, GOLD: .8}
 SLATE_CELLS, SLATE_MARGIN = (4, 2), .07      # zone 1's slate atlas: 4 x 2 whole slates, the band its chamfers show
 
@@ -193,15 +199,30 @@ def normal_from(rgb, strength, tile):
     return n * 0.5 + 0.5
 
 
+def shipped(name):
+    """R1072 (12-16): a picture this script made before, as shipped beside a zone 2 FBX - the source pictures under Docs/
+    went out of git with the LFS clean-up (R1098), so a rebuild on a PC without them takes what Unity already has."""
+    import glob
+    import shutil
+    found = glob.glob(os.path.join(OUT_MODELS, '*', name + '.png'))
+    if found:
+        shutil.copyfile(found[0], tex_path(name))
+    return bool(found)
+
+
 def floor_textures():
-    sand = load_rgb(os.path.join(FLOOR_PICS, 'Z2_F5_ring_sand_real.png'))
-    grey = sand.mean(axis=2, keepdims=True)
-    sand = np.clip(sand * 0.86 + grey * 0.14 + 0.015, 0, 1)    # a little less orange, toward the sheet's pale gold
-    save_png(SAND, sand)
-    save_png(SAND + '_Normal', normal_from(sand, 9.0, True))
-    pad = load_rgb(os.path.join(FLOOR_PICS, 'Z2_F6_knight_pad_real.png'))
-    save_png(PADPIC, pad)
-    save_png(PADPIC + '_Normal', normal_from(pad, 7.0, False))
+    if os.path.exists(os.path.join(FLOOR_PICS, 'Z2_F5_ring_sand_real.png')):
+        sand = load_rgb(os.path.join(FLOOR_PICS, 'Z2_F5_ring_sand_real.png'))
+        grey = sand.mean(axis=2, keepdims=True)
+        sand = np.clip(sand * 0.86 + grey * 0.14 + 0.015, 0, 1)    # a little less orange, toward the sheet's pale gold
+        save_png(SAND, sand)
+        save_png(SAND + '_Normal', normal_from(sand, 9.0, True))
+        pad = load_rgb(os.path.join(FLOOR_PICS, 'Z2_F6_knight_pad_real.png'))
+        save_png(PADPIC, pad)
+        save_png(PADPIC + '_Normal', normal_from(pad, 7.0, False))
+    else:
+        for name in (SAND, SAND + '_Normal', PADPIC, PADPIC + '_Normal'):
+            shipped(name)
     # the ditch's water: murky brown-green, soft ripples (tiling), its normal map from the ripples
     n = 512
     c = (np.arange(n) + 0.5) / n
@@ -218,9 +239,13 @@ def floor_textures():
     col = murk[None, None, :] * (0.82 + 0.3 * rip[..., None])
     save_png(WATER_PIC, col)
     save_png(WATER_PIC + '_Normal', normal_from(np.repeat(rip[..., None], 3, axis=2) * 0.35, 6.0, True))
-    mud = load_rgb(os.path.join(REPO, 'Docs', 'PawnRush', 'ConceptArt', 'KnightStablesAssets', 'Floors', 'Z2', 'Z2_F3_ditch_bed.png'))
-    g = mud.mean(axis=2, keepdims=True)
-    save_png(MUD, np.clip((mud * 0.5 + g * 0.5) * 0.62 + np.array([.03, .02, 0], np.float32), 0, 1))
+    mud_src = os.path.join(REPO, 'Docs', 'PawnRush', 'ConceptArt', 'KnightStablesAssets', 'Floors', 'Z2', 'Z2_F3_ditch_bed.png')
+    if os.path.exists(mud_src):
+        mud = load_rgb(mud_src)
+        g = mud.mean(axis=2, keepdims=True)
+        save_png(MUD, np.clip((mud * 0.5 + g * 0.5) * 0.62 + np.array([.03, .02, 0], np.float32), 0, 1))
+    else:
+        shipped(MUD)
     # the knights' plinths keep the mover violet (#A99CE8, M_ClockMover): zone 1's stone picture's light and dark in it
     st = load_rgb(tex_path('z1_simple_stone'))
     l = st.mean(axis=2, keepdims=True)
@@ -230,6 +255,13 @@ def floor_textures():
     g = ash.mean(axis=2, keepdims=True)
     save_png(PLINTH_PIC, np.clip(ash * 0.82 + g * 0.18 - 0.03, 0, 1))
     save_png(PLINTH_PIC + '_Normal', load_rgb(ASHLAR + 'Normal.png'))
+    # the knight's wood for its turned foot: a patch of the knight's own picture, mirrored to a seamless 2 x 2 tile
+    kn = load_rgb(KNIGHT_PIC)
+    x0, y0, x1, y1 = KNIGHT_PATCH
+    hgt = kn.shape[0]
+    patch = kn[hgt - y1:hgt - y0, x0:x1]          # Blender's pixel rows run from the bottom
+    patch = np.concatenate([patch, patch[:, ::-1]], axis=1)
+    save_png(KNIGHT_WOOD, np.concatenate([patch, patch[::-1]], axis=0))
     # the boards just over the water: wet, darker, glossier timber
     tim = load_rgb(tex_path('z1_r1095_timber'))
     save_png(WET, np.clip(tim * 0.5 + np.array([0, .01, 0], np.float32), 0, 1))
@@ -1199,15 +1231,84 @@ def plinth_tier(m, r, y0, y1, blocks, rnd, top_open=False):
 
 
 def knight_plinth():
-    """The sheet's (Z2_R1095_sheet_plinth.png) two round tiers of curved cream blocks - kept in the mover violet: the
-    step (3.6 m, 0.5 high, 14 blocks) and the top (2.6 m, to 1.0, 10 blocks). Two parts: each rides its code tier.
-    Origin: the knight's home pad centre on the ground."""
-    rnd = random.Random(1016)
+    """R1072 (12-16, the user: "광장의 전투말이 바닥이랑 같이 붙어서 움직이는 점" -> "받침을 체스말 굽으로"): the knight's
+    two tiers - the step (3.6 m, 0.5 high) and the top (2.6 m, to 1.0) the pawns ride on - are no longer cream stone
+    blocks (they read as a piece of the yard's floor flying off with the knight) but the chess piece's own turned wooden
+    foot, in the knight's wood, with iron hoops and turned beads: one piece leaps. Same two parts as before, each riding
+    its code tier (KnightStablesDressing), drawn within a centimetre of the tiers' colliders so a pawn on the step or the
+    top stands on what it sees. The stone build (plinth_tier) is kept below, unused. Origin: the home pad's centre."""
     step = Part(PLINTH + '_step')
-    plinth_tier(step, 1.8, 0.0, 0.5, 14, rnd)
+    turned(step, [(1.70, 0.0), (1.77, 0.012), (1.80, 0.045), (1.80, 0.085), ('hoop', 0.085, 0.165), (1.80, 0.165),
+                  (1.80, 0.29), ('bead', 0.29, 0.35), (1.80, 0.35), (1.80, 0.44), (1.785, 0.475), (1.75, 0.495),
+                  (1.71, 0.5), (1.24, 0.5)])
+    # 12-16 (the user, from under a leaping knight: "바닥이 안그려졌어"): the step's underside closed - a turned ring has
+    # no bottom, and in the air one sees up into the hollow foot
+    rim = [(1.70 * math.cos(2 * math.pi * k / FOOT_SEG), 1.70 * math.sin(2 * math.pi * k / FOOT_SEG)) for k in range(FOOT_SEG)]
+    for k in range(FOOT_SEG):   # a fan of triangles (an n-gon keeps the FBX from carrying the step's tangents)
+        tri = [V(0.0, 0.0, 0.0), V(rim[k][0], 0.0, rim[k][1]), V(rim[(k + 1) % FOOT_SEG][0], 0.0, rim[(k + 1) % FOOT_SEG][1])]
+        step.poly(tri, 'foot', V(0, -1, 0), [(q.x / TEX_M, q.z / TEX_M) for q in tri])
     top = Part(PLINTH + '_top')
-    plinth_tier(top, 1.3, 0.5, 1.0, 10, rnd)
+    turned(top, [(1.29, 0.5), (1.30, 0.52), (1.30, 0.6), ('hoop', 0.6, 0.67), (1.30, 0.67), (1.30, 0.8),
+                 ('bead', 0.8, 0.85), (1.30, 0.85), (1.30, 0.94), (1.285, 0.975), (1.25, 0.995), (1.21, 1.0), (0.0, 1.0)])
     return [step, top]
+
+
+FOOT_SEG = 64                                   # sides round a turned tier
+
+
+def turned(m, profile):
+    """A lathe-turned ring from a (radius, height) profile bottom to top, round the y axis. ('hoop', y0, y1): an iron
+    band 1 cm proud with a lip at each edge; ('bead', y0, y1): a half-round wooden bead 1 cm proud (both on the
+    radius just before). UVs: the wood picture round the ring in metres (one picture TEX_M across), up its profile;
+    the last flat ring (or disc) in the plane."""
+    seg = FOOT_SEG
+    ring = [(math.cos(2 * math.pi * k / seg), math.sin(2 * math.pi * k / seg)) for k in range(seg + 1)]
+    pts, kinds = [], []
+    r_last = None
+    for p in profile:
+        if isinstance(p[0], str):
+            kind, y0, y1 = p
+            rr = r_last
+            if kind == 'hoop':
+                for r_, y_ in ((rr + .006, y0), (rr + .011, y0 + .006), (rr + .009, y0 + .012), (rr + .009, y1 - .012),
+                               (rr + .011, y1 - .006), (rr + .006, y1), (rr, y1)):
+                    pts.append((r_, y_))
+                    kinds.append('iron')
+            else:
+                h = (y1 - y0) / 2
+                for k in range(1, 8):
+                    a = math.pi * k / 8
+                    pts.append((rr + .012 * math.sin(a), y0 + h - h * math.cos(a)))
+                    kinds.append('foot')
+                pts.append((rr, y1))
+                kinds.append('foot')
+            continue
+        pts.append(p)
+        kinds.append('foot')
+        r_last = p[0]
+    v = 0.0
+    for i in range(len(pts) - 1):
+        (r0, y0), (r1, y1) = pts[i], pts[i + 1]
+        dv = math.hypot(r1 - r0, y1 - y0)
+        if dv < 1e-6:
+            continue
+        sw = kinds[i + 1]
+        flat = abs(y1 - y0) < 1e-6
+        for k in range(seg):
+            (c0, s0), (c1, s1) = ring[k], ring[k + 1]
+            q = [V(r0 * c0, y0, r0 * s0), V(r0 * c1, y0, r0 * s1), V(r1 * c1, y1, r1 * s1), V(r1 * c0, y1, r1 * s0)]
+            if r1 < 1e-6:
+                q = q[:2] + [V(0, y1, 0)]
+            if flat:
+                uvs = [(p.x / TEX_M, p.z / TEX_M) for p in q]
+            else:
+                rm = (r0 + r1) / 2
+                u0, u1 = 2 * math.pi * rm * k / seg / TEX_M, 2 * math.pi * rm * (k + 1) / seg / TEX_M
+                uvs = [(u0, v / TEX_M), (u1, v / TEX_M), (u1, (v + dv) / TEX_M), (u0, (v + dv) / TEX_M)][:len(q)]
+            mid = 2 * math.pi * (k + .5) / seg
+            out = V(0, 1, 0) if flat else V((y1 - y0) * math.cos(mid), r0 - r1, (y1 - y0) * math.sin(mid))
+            m.poly(q, sw, out, uvs)
+        v += dv
 
 
 def flag_pole():

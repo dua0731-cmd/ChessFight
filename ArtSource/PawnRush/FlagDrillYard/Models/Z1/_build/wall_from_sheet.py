@@ -1,4 +1,6 @@
-"""Wall textures cut from the concept itself (user 12-12: "벽은 시트처럼 할 수 있는 분위기로"): the parade picture
+"""SUPERSEDED 12-17 by Rules/wall_from_swatch.py (it writes the Unity wall pictures; this one only its own textures/).
+
+Wall textures cut from the concept itself (user 12-12: "벽은 시트처럼 할 수 있는 분위기로"): the parade picture
 ref2_FDX_Z1_3_parade_from_above.png shows the yard's front wall almost square-on: small marbled ashlar courses over a
 plinth of taller blocks. This script cuts both out, makes them tile and writes an albedo and a normal map for each, so
 the walls can stay flat boxes (cheap in the game) and still read as the sheet.

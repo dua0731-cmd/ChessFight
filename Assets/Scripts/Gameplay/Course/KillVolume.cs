@@ -27,7 +27,8 @@ namespace ChessFight.Gameplay
         // jumped up into it from that floor - the knight's jump & stomp rises about 3 m. With fallsFromAbove a character
         // that comes up into the box (its hips still under the box's bottom as it first touches it - one falling from
         // above touches it feet first, hips well over the bottom) is let through until it is back down on the floor,
-        // well over the box or far from it. (R1025's first try read FallDistanceRespawn's last floor, which no pawn has.)
+        // well over the box or far from it. (R1025's first try read FallDistanceRespawn's last floor, which no pawn had then;
+        // since R1098 every pawn has it, but it remembers a floor only inside an area a section put under it.)
         [Tooltip("Let through characters that come up into it from the floor under it (a box over a floor that catches falls onto it).")]
         [SerializeField] bool fallsFromAbove;
 

@@ -148,14 +148,31 @@ def hoister_clips(info):
         heave_R/L   0.6 s        the call: bend, take the rope, set the feet, sit back into the first pull
         haul_R/L    1.1 s loop   two heaves
         release_R/L 0.6 s        let the rope go and straighten up
-    ('heave', 'haul', 'release' are the _R ones, as before.)"""
-    from fdy_clip_util import ankle_on, ease, mix
+    ('heave', 'haul', 'release' are the _R ones, as before.)
+
+    R1080 12-17 (the user's Tripo A-pose remake, arms clear of the coat): the hands work the rope now. At ease the arms
+    hang by the sides (hang_ik); on the call both hands go out and take the rope in front of the body, the left above
+    and ahead, the right lower toward the right hip where the rope runs; each heave draws both fists down and back to
+    the right hip as the body sits back, the reach slides them up and forward again for a new grip. The arms are two-bone
+    solves to points in the figure's frame (the fists do not swim with the lean), so C#'s rope (HalyardCrew.Fist: the
+    wrists) runs through real hands."""
+    from fdy_clip_util import ankle_on, ease, hang_ik, mix
     from mathutils import Vector
     H = info.H
     k = H / 2.3                                             # the model's own size (the rules fit it at 2.3 m)
 
     def V(x, y, z):
         return Vector((x * k, y * k, z * k))
+
+    # the grips on the rope (rope on the right): reach = up and forward, pull = down and back by the right hip
+    reach = {'arm.L': {'at': list(V(0.02, -0.27, 1.13)), 'pole': [0.7, 0.4, -0.6]},
+             'arm.R': {'at': list(V(-0.15, -0.29, 1.06)), 'pole': [-0.7, 0.4, -0.6]}}
+    pull = {'arm.L': {'at': list(V(-0.04, -0.13, 1.00)), 'pole': [0.7, 0.5, -0.5]},
+            'arm.R': {'at': list(V(-0.21, -0.03, 0.96)), 'pole': [-0.7, 0.6, -0.4]}}
+    hang = {'arm.L': hang_ik(info, '.L'), 'arm.R': hang_ik(info, '.R')}
+
+    def arms(a, b, s):
+        return {limb: {kk: [mix(x, y, s) for x, y in zip(a[limb][kk], b[limb][kk])] for kk in a[limb]} for limb in a}
 
     # the stance, rope on the right: left foot forward, heel dug in (toe up), the right back and turned out
     ank_l = ankle_on(info, '.L', 'heel', V(0.10, -0.13, 0.0), 14.0, 6.0)
@@ -165,18 +182,17 @@ def hoister_clips(info):
     idle_r = ankle_on(info, '.R', 'heel', V(-0.075, 0.05, 0.0), 0.0, -6.0)
 
     def haul_pose(b):
-        """b 0 the reach (up and forward over the feet, the arms let out a little) .. 1 the full heave (sat back, leaning
-        away from the load). The fists stay at the chest where the model holds them: the rope is drawn through them."""
-        r = 1.0 - b
+        """b 0 the reach (up and forward over the feet, both hands up the rope) .. 1 the full heave (sat back, leaning
+        away from the load, the fists drawn down to the right hip)."""
+        ik = {'leg.L': {'at': list(ank_l), 'pitch': 14.0, 'yaw': 6.0},
+              'leg.R': {'at': list(ank_r), 'pitch': 0.0, 'yaw': -24.0}}
+        ik.update(arms(reach, pull, b))
         return {'root_loc': list(V(0.0, mix(0.02, 0.11, b), mix(-0.05, -0.12, b))),
                 'hips': [mix(-3.0, -16.0, b), 0.0, -mix(4.0, 8.0, b)],
                 'spine': [mix(1.0, 3.0, b), 0.0, -2.0],
-                'chest': [mix(4.0, 7.0, b), 0.0, -3.0],
+                'chest': [mix(4.0, 7.0, b), 0.0, -mix(3.0, 8.0, b)],
                 'look': [mix(8.0, 0.0, b), 0.0],
-                'upper_arm.L': [-9.0 * r, 0.0, 0.0], 'upper_arm.R': [-11.0 * r, 0.0, 0.0],
-                'forearm.L': [4.0 * r, 0.0, 0.0], 'forearm.R': [5.0 * r, 0.0, 0.0],
-                'ik': {'leg.L': {'at': list(ank_l), 'pitch': 14.0, 'yaw': 6.0},
-                       'leg.R': {'at': list(ank_r), 'pitch': 0.0, 'yaw': -24.0}}}
+                'ik': ik}
 
     def haul(t):
         """Two heaves in 1.1 s: each the reach (.35 of it) then the pull."""
@@ -190,9 +206,8 @@ def hoister_clips(info):
                 'hips': [0.0, 0.8 * w, 0.0],
                 'chest': [-1.5 * math.sin(2 * math.pi * t / 4.0 + 1.0), -0.8 * w, 0.0],
                 'look': [2.0, 4.0 * math.sin(2 * math.pi * t / 8.0)],
-                'upper_arm.L': [3.0, 0.0, 0.0], 'upper_arm.R': [3.0, 0.0, 0.0],
-                'ik': {'leg.L': {'at': list(idle_l), 'pitch': 0.0, 'yaw': 6.0},
-                       'leg.R': {'at': list(idle_r), 'pitch': 0.0, 'yaw': -6.0}}}
+                'ik': dict({'leg.L': {'at': list(idle_l), 'pitch': 0.0, 'yaw': 6.0},
+                            'leg.R': {'at': list(idle_r), 'pitch': 0.0, 'yaw': -6.0}}, **hang)}
 
     i0, h1 = idle(0.0), haul(0.0)
 
@@ -225,16 +240,18 @@ def hoister_clips(info):
         low['root_loc'][2] -= 0.03 * k
         low['hips'][0] += 8.0
         p = blend(i0, low, ease(s / 0.5)) if s < 0.5 else blend(low, h1, ease((s - 0.5) / 0.5))
-        p['ik'] = {'leg.L': step(p, s / 0.55, Vector(i0['ik']['leg.L']['at']), ank_l, 6.0, 6.0, 0.0, 14.0, 0.06),
-                   'leg.R': step(p, (s - 0.3) / 0.5, Vector(i0['ik']['leg.R']['at']), ank_r, -6.0, -24.0, 0.0, 0.0, 0.04)}
+        p['ik'].update({'leg.L': step(p, s / 0.55, Vector(i0['ik']['leg.L']['at']), ank_l, 6.0, 6.0, 0.0, 14.0, 0.06),
+                        'leg.R': step(p, (s - 0.3) / 0.5, Vector(i0['ik']['leg.R']['at']), ank_r, -6.0, -24.0, 0.0, 0.0,
+                                      0.04)})
         return p
 
     def release(t):
         """0.6 s: the rope let go, the man straightens up and brings his feet back under him."""
         s = t / 0.6
         p = blend(h1, i0, ease(s))
-        p['ik'] = {'leg.R': step(p, s / 0.5, ank_r, Vector(i0['ik']['leg.R']['at']), -24.0, -6.0, 0.0, 0.0, 0.04),
-                   'leg.L': step(p, (s - 0.4) / 0.55, ank_l, Vector(i0['ik']['leg.L']['at']), 6.0, 6.0, 14.0, 0.0, 0.05)}
+        p['ik'].update({'leg.R': step(p, s / 0.5, ank_r, Vector(i0['ik']['leg.R']['at']), -24.0, -6.0, 0.0, 0.0, 0.04),
+                        'leg.L': step(p, (s - 0.4) / 0.55, ank_l, Vector(i0['ik']['leg.L']['at']), 6.0, 6.0, 14.0, 0.0,
+                                      0.05)})
         return p
 
     def m(f):

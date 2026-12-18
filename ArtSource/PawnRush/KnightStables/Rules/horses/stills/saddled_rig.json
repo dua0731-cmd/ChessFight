@@ -1,0 +1,59 @@
+{
+ "asset": "Z3/Z3_A01_saddled_horse",
+ "fbx": "Assets/Resources/KnightStables/Models/Z3/Z3_A01_saddled_horse/Z3_A01_saddled_horse_rigged.fbx",
+ "bones": [
+  "Root",
+  "Hips",
+  "Chest",
+  "Neck1",
+  "Neck2",
+  "Head",
+  "Ear.L",
+  "Ear.R",
+  "Tail1",
+  "Tail2",
+  "Tail3",
+  "UpperArm.L",
+  "Forearm.L",
+  "Cannon.L",
+  "Pastern.L",
+  "UpperArm.R",
+  "Forearm.R",
+  "Cannon.R",
+  "Pastern.R",
+  "Thigh.L",
+  "Gaskin.L",
+  "HindCannon.L",
+  "HindPastern.L",
+  "Thigh.R",
+  "Gaskin.R",
+  "HindCannon.R",
+  "HindPastern.R"
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "seconds": 8.0,
+   "frames": 241,
+   "loop": true
+  },
+  {
+   "name": "buck",
+   "seconds": 1.0,
+   "frames": 31,
+   "loop": false
+  },
+  {
+   "name": "fret",
+   "seconds": 2.0,
+   "frames": 61,
+   "loop": false
+  },
+  {
+   "name": "bow",
+   "seconds": 6.0,
+   "frames": 181,
+   "loop": true
+  }
+ ]
+}

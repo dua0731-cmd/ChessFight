@@ -195,7 +195,11 @@ namespace ChessFight.PawnRush
         static float RestorerWalked(double t)
         {
             float s = RestorerPhase(t), S = RestorerStopLength, w = T.RestorerPaint + T.SeeL / T.RestorerV, leg = T.SeeL - 2f * RestorerInset;
-            double laps = Math.Floor((t + InsetTime) / T.SeeCycle) * 2.0 * leg;
+            // R1083 (12-18 Steam test): the laps counted modulo 1000, in double: online the clock is Steam's Unix seconds,
+            // and her metres since its zero (about 1.3e9) only had 128 m steps as a float - her walk clip stood still online.
+            // Offline (the clock from 0) nothing changes for 1000 laps (7 h); online her step jumps once every 7 h, on every
+            // PC alike.
+            double laps = Math.Floor((t + InsetTime) / T.SeeCycle) % 1000.0 * 2.0 * leg;
             if (s < w) return (float)(laps + Mathf.Clamp((s - S) * T.RestorerV, 0f, leg));
             return (float)(laps + leg + Mathf.Clamp((s - w - S) * T.RestorerV, 0f, leg));
         }

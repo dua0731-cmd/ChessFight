@@ -59,10 +59,15 @@ namespace ChessFight.PawnRush
         public float Length(string clip) { Ready(); return states.TryGetValue(clip, out var st) ? st.length : 0f; }
 
         // A looping clip's time at clock time t, from this horse's own point and pace.
+        // R1072 (12-18 Steam test): wrapped in double before it becomes a float. Online the obstacle clock is the Steam
+        // clock (about 1.8e9 s), where a float only holds every 128th second: the idle stood still for two minutes, then
+        // jumped. The same numbers as before offline (Mathf.Repeat's own floor, in double).
         public float Loop(string clip, double t)
         {
             float len = Length(clip);
-            return len > 0f ? Mathf.Repeat((float)(t * tempo + offset), len) : 0f;
+            if (len <= 0f) return 0f;
+            double u = t * tempo + offset, r = u - System.Math.Floor(u / len) * len;
+            return Mathf.Clamp((float)r, 0f, len);
         }
 
         // Clip `a` at `ta` seconds; with `b` at `tb` mixed in by `wb` (0 .. 1). A time past a clip's end holds its last pose.

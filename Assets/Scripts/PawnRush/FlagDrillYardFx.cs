@@ -441,8 +441,11 @@ namespace ChessFight.PawnRush
             bool first = drift == long.MinValue;
             drift = gust;
             if (first) return;
-            // where on the parade: from the gust's number, so every PC draws it in the same place
-            float hx = Frac(Mathf.Sin(gust * 12.9898f) * 43758.55f), hz = Frac(Mathf.Sin(gust * 78.233f) * 12345.68f);
+            // where on the parade: from the gust's number, so every PC draws it in the same place.
+            // R1080 (12-18 Steam test): its low 16 bits (the same number for the first 6 days of a clock; online the gust
+            // count is ~2e8, whose float stays put for 16 gusts, so the drift came back to one spot for over two minutes)
+            long cell = gust & 0xFFFF;
+            float hx = Frac(Mathf.Sin(cell * 12.9898f) * 43758.55f), hz = Frac(Mathf.Sin(cell * 78.233f) * 12345.68f);
             Vector3 at = P(Mathf.Lerp(-30f, 30f, hx), .05f, Mathf.Lerp(B.ParadeZ0 + 2f, B.ParadeZ1 - 2f, hz));
             if ((at - eye).sqrMagnitude > Near * Near) return;
             Vector3 cross = Vector3.Cross(Vector3.up, wind);

@@ -62,7 +62,13 @@ namespace ChessFight.PawnRush
                 if (own && section.name.Contains("AudienceHall_E_ThroneStair")) own = section.GetComponentInChildren<ThroneHallLighting>(true) != null;
                 // A section that lights itself is dressed only when its map says what to add (GfxMapLights.Map.OwnLook:
                 // its light plan and its bake, never a look over its own).
-                if ((course == 2 || course == 3) && (!own || GfxMapLights.Has(section.name))) GfxMapLights.Dress(section, course);
+                // R1118: one section's failure (the 12-18 build test's out-of-memory in the kitchen's lid) no longer stops
+                // the sections after it, nor the looks' wake-up below.
+                if ((course == 2 || course == 3) && (!own || GfxMapLights.Has(section.name)))
+                {
+                    try { GfxMapLights.Dress(section, course); }
+                    catch (System.Exception e) { Debug.LogException(e); }
+                }
             }
             if (!fresh) return;
             GameSurfaces.Wake();

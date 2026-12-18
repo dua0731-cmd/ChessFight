@@ -60,7 +60,11 @@ namespace ChessFight.PawnRush
         {
             float dt = Time.fixedDeltaTime, before = shown;
             if (ObstacleClock.Authority) Judge(ObstacleClock.Now, dt);
-            else shown = Mathf.MoveTowardsAngle(shown, angle, 180f * dt);
+            else
+            {
+                shown = Mathf.MoveTowardsAngle(shown, angle, 180f * dt);
+                FollowServant(ObstacleClock.Now);
+            }
             if (ObstacleClock.Authority) shown = angle;
             rate = Mathf.DeltaAngle(before, shown) / Mathf.Max(1e-4f, dt);
             Apply(Mathf.DeltaAngle(before, shown));
@@ -111,6 +115,17 @@ namespace ChessFight.PawnRush
             angle = Mathf.Repeat(angle + speed * dt, 360f);
         }
 
+        // R1083 (12-18 Steam test): a client never judges, so where the door stood when the servant began pushing
+        // (servantFrom) was never noted there: its grey servant stood round the door by the door's whole angle, not by the
+        // turn since he began. A picture only (the host's door is what turns); with the dressing, PortraitGalleryG12Fx
+        // poses him the same way.
+        void FollowServant(double now)
+        {
+            bool pushes = T.Servant(now) == 2;
+            if (pushes && !pushedBack) servantFrom = shown;
+            pushedBack = pushes;
+        }
+
         void Apply(float step)
         {
             delta = Quaternion.AngleAxis(step, transform.up);
@@ -145,7 +160,9 @@ namespace ChessFight.PawnRush
             {
                 var m = s >= 1 ? bellRinging : bellQuiet;
                 if (m != null) bell.sharedMaterial = m;
-                bell.transform.localRotation = Quaternion.Euler(0f, 0f, s >= 1 ? 25f * Mathf.Sin((float)time * 20f) : 0f);
+                // R1083 (12-18 Steam test): in double - a float of the online clock (Steam's Unix seconds) steps every
+                // 128 s: the bell stood still online.
+                bell.transform.localRotation = Quaternion.Euler(0f, 0f, s >= 1 ? 25f * (float)Math.Sin(time * 20.0) : 0f);
             }
             if (servant == null) return;
             servant.gameObject.SetActive(s == 2);

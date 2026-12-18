@@ -1,138 +1,142 @@
 {
- "made_by": "3d",
- "source": "3d_out/flagyard/Z1_A14_hoister/Z1_A14_hoister_trellis (TRELLIS.2, 12-12 10:19)",
+ "made_by": "tripo",
+ "source": "ArtSource/PawnRush/FlagDrillYard/APose/tripo/ (the user's Tripo A-pose model, 12-17) via APose/prep_tripo.py: 2.30 m, 4,000 triangles, Tripo 2048 textures as <asset>_BaseColor / _Normal / _MetallicSmoothness",
  "fit": "height",
  "turn": 0.0,
- "note": "front = the picture's front; 2.30 m to the bearskin top, the rules scale it to the stand-in height. Zone 2 borrows this model from this path.",
+ "note": "R1080 12-17: the A-pose remake (arms and legs clear of the body) replaces the kit figure whose arms were fused to the coat. Front at -Y, middle on x 0, feet on z 0.",
  "rig": {
   "clips": "hoister",
   "joints": {
    "pelvis": [
     0,
     0,
-    0.36
+    0.35
    ],
    "waist": [
     0,
     0,
-    0.445
+    0.43
    ],
    "chest": [
     0,
     0,
-    0.53
+    0.52
    ],
    "neck": [
     0,
     0,
-    0.64
+    0.635
    ],
    "head": [
     0,
     0,
-    0.66
-   ],
-   "clavicle": [
-    0.035,
-    0,
-    0.615
+    0.655
    ],
    "shoulder.L": [
-    0.11,
-    0.0,
-    0.605
-   ],
-   "elbow.L": [
-    0.14,
-    -0.01,
-    0.53
-   ],
-   "wrist.L": [
-    0.075,
-    -0.09,
-    0.565
-   ],
-   "hand_tip.L": [
-    0.03,
-    -0.125,
+    0.115,
+    0.01,
     0.59
    ],
-   "hip.L": [
-    0.058,
+   "clavicle.L": [
+    0.035,
     0.0,
-    0.36
+    0.6
    ],
-   "knee.L": [
-    0.058,
+   "elbow.L": [
+    0.191,
     0.005,
-    0.215
+    0.498
+   ],
+   "wrist.L": [
+    0.244,
+    0.001,
+    0.434
+   ],
+   "hand_tip.L": [
+    0.277,
+    -0.002,
+    0.395
+   ],
+   "hip.L": [
+    0.051,
+    0.0,
+    0.34
    ],
    "ankle.L": [
-    0.057,
-    0.043,
-    0.053
+    0.08,
+    -0.019,
+    0.05
+   ],
+   "knee.L": [
+    0.066,
+    -0.029,
+    0.195
    ],
    "toe.L": [
-    0.057,
-    -0.069,
+    0.08,
+    -0.067,
     0.02
    ],
    "shoulder.R": [
-    -0.11,
-    0.0,
-    0.605
-   ],
-   "elbow.R": [
-    -0.14,
-    -0.01,
-    0.53
-   ],
-   "wrist.R": [
-    -0.075,
-    -0.09,
-    0.565
-   ],
-   "hand_tip.R": [
-    -0.03,
-    -0.125,
+    -0.115,
+    0.01,
     0.59
    ],
-   "hip.R": [
-    -0.058,
+   "clavicle.R": [
+    -0.035,
     0.0,
-    0.36
+    0.6
    ],
-   "knee.R": [
-    -0.058,
-    0.005,
-    0.215
+   "elbow.R": [
+    -0.185,
+    -0.003,
+    0.494
+   ],
+   "wrist.R": [
+    -0.234,
+    -0.012,
+    0.427
+   ],
+   "hand_tip.R": [
+    -0.264,
+    -0.018,
+    0.386
+   ],
+   "hip.R": [
+    -0.051,
+    0.0,
+    0.34
    ],
    "ankle.R": [
-    -0.057,
-    0.043,
-    0.053
+    -0.078,
+    -0.024,
+    0.05
+   ],
+   "knee.R": [
+    -0.065,
+    -0.034,
+    0.195
    ],
    "toe.R": [
-    -0.057,
-    -0.069,
+    -0.078,
+    -0.067,
     0.02
    ]
   },
   "radius": {
-   "hips": 0.09,
+   "hips": 0.1,
    "spine": 0.1,
    "chest": 0.11,
-   "neck": 0.06,
+   "neck": 0.05,
    "head": 0.12,
    "shoulder": 0.04,
-   "upper_arm": 0.035,
-   "forearm": 0.033,
-   "hand": 0.035,
+   "upper_arm": 0.04,
+   "forearm": 0.037,
+   "hand": 0.04,
    "thigh": 0.05,
-   "shin": 0.05,
+   "shin": 0.045,
    "foot": 0.05
   },
-  "note": "R1080 12-13: joints refitted on a 0.025 H grid of the model (front + side); the old ones put the shoulder 2 cm out and the elbow 3 cm low, and the fists (held together at the chest) shared the chest's weights, so the arms smeared into the coat when they moved",
   "regions": [
    {
     "box": [
@@ -140,46 +144,15 @@
      0.2,
      -0.3,
      0.3,
-     0.655,
+     0.645,
      1.01
     ],
     "bone": "head"
-   },
-   {
-    "box": [
-     -0.15,
-     0.15,
-     -0.3,
-     0.3,
-     0.33,
-     0.45
-    ],
-    "bone": "hips"
-   },
-   {
-    "box": [
-     0.004,
-     0.085,
-     -0.17,
-     -0.078,
-     0.535,
-     0.64
-    ],
-    "bone": "hand.L"
-   },
-   {
-    "box": [
-     -0.085,
-     -0.004,
-     -0.17,
-     -0.078,
-     0.535,
-     0.64
-    ],
-    "bone": "hand.R"
    }
   ],
   "rip": false,
+  "smooth": 3,
+  "note": "R1080 12-17: joints from APose/fit_joints.py (shoulders read off the front pictures); plain weights - nothing touches that is not jointed, so no rip / joined.",
   "lod": [
    0.3,
    0.1

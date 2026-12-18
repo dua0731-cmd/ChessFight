@@ -362,7 +362,7 @@ def band(m, mx, pts, z0, z1, t, slot, caps=True):
             for l in f.loops:
                 l[uvl].uv = (l.vert.co.x, l.vert.co.z)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.transform(mx)
+    z.place(bm, mx)
     m.append(bm, slot, "keep", sharp=40.0)
 
 

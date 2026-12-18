@@ -67,6 +67,11 @@ namespace ChessFight.Game
         // 변하며"): how far the followed body is aiming, 0..1 - the camera comes in over the shoulder (AimReach m back,
         // AimShoulder m to the right, AimFov degrees narrower), eased. The ragdoll side sets it. Null: never.
         public static System.Func<Transform, float> AimShare;
+        // R1118 (the 12-18 build test: "카메라가 너무 울렁거려 ... 움직일 때마다 걸리고"): a collider the camera looks through
+        // as through its own body - the other pieces' (the ragdoll side sets it: RagdollPawn.ColliderOwner, as LabCamera
+        // has done since Sword Fight's crowds). In a match the pieces running behind this one stood on the camera's line
+        // all race: it snapped in to each and eased back out. Null: none.
+        public static System.Func<Collider, bool> LooksThrough;
         const float AimReach = 2.3f, AimShoulder = 0.85f, AimFov = 10f;
         float aimK;
         const float SprintFov = 8f;
@@ -196,7 +201,8 @@ namespace ChessFight.Game
             CameraSolids.Sync();   // the models' camera-only shells after the models (12-16)
 
             Vector3 want = target.position + Vector3.up * (lookHeight + 0.2f * aimK);
-            if (!initialized || (want - focus).sqrMagnitude > 64f)
+            bool cut = !initialized || (want - focus).sqrMagnitude > 64f;
+            if (cut)
             {
                 focus = want;
                 focusVelocity = Vector3.zero;
@@ -214,17 +220,24 @@ namespace ChessFight.Game
             // high, over the shoulder - is reached from the body itself, so it stops at a wall or a low lintel instead
             // of standing inside it. Cast from inside a wall, the pull-in below found nothing and the camera went back
             // through the wall, showing the inside of the grey box.
-            Vector3 pivot = Pivot(target.position, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), collisionRadius, targetRoot, hits);
+            // R1118: each leg comes in at once and goes back out eased (as the pull-in below): cut at once by a beam or a
+            // wall beside the shoulder, it no longer jumps back the frame the sphere is clear of it.
+            Vector3 pivot = EasedPivot(target.position, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), cut, dt);
             Vector3 back = rot * Vector3.back;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
-            // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough).
+            // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough), nor the other pieces.
             float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y);
             reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach), aimK);
             float allowed = Free(pivot, back, reach, collisionRadius, targetRoot, hits);
+            if (cut) shown = Mathf.Min(shown, allowed);   // a cut (a respawn, a teleport) starts in front of the wall
             shown = Mathf.Lerp(shown, allowed, 1f - Mathf.Exp((allowed < shown ? -25f : -4f) * dt));
-            // Never further back than the wall allows this frame (R1083): the 0.3 m least distance and the eased pull-in
-            // used to put the camera inside a wall just behind the aim point (the back of a niche).
-            Vector3 at = pivot + back * Mathf.Min(Mathf.Max(0.3f, shown), allowed);
+            // Never further back than a wall close behind the aim point allows this frame (R1083): the 0.3 m least distance
+            // and the eased pull-in used to put the camera inside a wall just behind it (the back of a niche). R1118: only a
+            // wall that close - one further back is eased in to as before R1083 (and as LabCamera does): the hard snap to
+            // every model, step edge or post the sweep grazed for a frame made the view pump ("울렁거려 ... 걸리고").
+            float standBack = Mathf.Max(Mathf.Min(0.3f, allowed), shown);
+            if (allowed < HardWithin) standBack = Mathf.Min(standBack, allowed);
+            Vector3 at = pivot + back * standBack;
             if (FloorAt != null)
             {
                 float floor = FloorAt(at);
@@ -241,6 +254,36 @@ namespace ChessFight.Game
         float baseNear = -1f;
         readonly Collider[] nearFound = new Collider[8];
 
+        // R1118: within this of the aim point a wall holds the camera in front of it at once (R1083's niche); further back
+        // the camera eases in to it.
+        const float HardWithin = 2f;
+        // R1118: how fast a cut pivot leg goes back out (1/s, as the pull-out), and how far along each leg it stands now.
+        const float LegEase = 4f;
+        float headShare = 1f, shoulderShare = 1f;
+
+        // Pivot (R1083) with each leg's share eased out: never further along a leg than is free this frame (so never in a
+        // wall), back out at LegEase when the wall is gone.
+        Vector3 EasedPivot(Vector3 body, Vector3 focus, Vector3 shoulderOffset, bool cut, float dt)
+        {
+            float ease = cut ? 1f : 1f - Mathf.Exp(-LegEase * dt);
+            float a = LegShare(body, focus, collisionRadius, targetRoot, hits);
+            headShare = a < headShare ? a : Mathf.Lerp(headShare, a, ease);
+            Vector3 head = body + (focus - body) * headShare;
+            float b = LegShare(head, head + shoulderOffset, collisionRadius, targetRoot, hits);
+            shoulderShare = b < shoulderShare ? b : Mathf.Lerp(shoulderShare, b, ease);
+            return head + shoulderOffset * shoulderShare;
+        }
+
+        // How far along from -> to (0..1) a sphere goes before a wall, stopped 5 cm short of it (as Leg).
+        static float LegShare(Vector3 from, Vector3 to, float radius, Transform own, RaycastHit[] hits)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            if (length < 1e-4f) return 1f;
+            float free = Free(from, d / length, length, radius, own, hits);
+            return free < length ? Mathf.Clamp01((free - .05f) / length) : 1f;
+        }
+
         // How far a sphere of `radius` goes from `from` along `dir` (unit) before a wall, up to `reach`. A collider the
         // sphere already touches at `from` is not counted, nor the followed body's own (under `own`), nor a part the
         // camera looks through (CameraSeeThrough).
@@ -251,7 +294,8 @@ namespace ChessFight.Game
             for (int i = 0; i < n; i++)
             {
                 var h = hits[i];
-                if (h.distance <= 0f || (own != null && h.collider.transform.IsChildOf(own)) || CameraSeeThrough.Skips(h.collider)) continue;
+                if (h.distance <= 0f || (own != null && h.collider.transform.IsChildOf(own)) || CameraSeeThrough.Skips(h.collider)
+                    || (LooksThrough != null && LooksThrough(h.collider))) continue;
                 allowed = Mathf.Min(allowed, h.distance);
             }
             // 12-16 (R1072 · R1080 · R1097 · R1098 · R1083): and the camera-only shells of a map's models, which carry no
@@ -276,7 +320,8 @@ namespace ChessFight.Game
             float h = baseNear * Mathf.Tan(fov * .5f * Mathf.Deg2Rad), corner = Mathf.Sqrt(baseNear * baseNear + h * h * (1f + aspect * aspect));
             int n = Physics.OverlapSphereNonAlloc(eye, corner, found, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                if ((own == null || !found[i].transform.IsChildOf(own)) && !CameraSeeThrough.Skips(found[i])) return Mathf.Min(baseNear, close);
+                if ((own == null || !found[i].transform.IsChildOf(own)) && !CameraSeeThrough.Skips(found[i])
+                    && (LooksThrough == null || !LooksThrough(found[i]))) return Mathf.Min(baseNear, close);
             return CameraSolids.Touches(eye, corner) ? Mathf.Min(baseNear, close) : baseNear;
         }
 

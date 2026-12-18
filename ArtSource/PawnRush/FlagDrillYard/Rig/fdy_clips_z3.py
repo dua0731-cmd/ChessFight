@@ -151,21 +151,50 @@ def _stand(t, sway=1.0, breath_deg=1.1, seed=0.0):
 
 # ---------------------------------------------------------------- the royal guard (Z3_A01; Z2's row guards)
 
-def guard_clips():
+def guard_clips(info):
     """The royal guard (Z3 rows at the arches, Z2 row guards). Z2's middle guards step aside 1.3 m and back 0.8 m in
     0.4 s and step back in 0.4 s (FlagDrillYardTimes.GuardStep, RowGuard.Local): the object moves; these clips are the
     step itself, in place. 'present' is the honour while the colours pass.
 
-    R1080 12-13: attention is alive (breath, ankle sway, the head steady). 'present' is the drill of a guard in the
-    ranks without a rifle - no hand salute (one is not given in the ranks, and this one-piece mesh has the arms fused to
-    the jacket: an arm lifted past the shoulder tears it - core v2 check): a sharp brace (chest up, chin in, arms to the
-    seams) and eyes right, the head snapping round with a hair of overshoot, held while the colours pass, front again.
-    The side step shifts the weight first, the lead foot lifts and goes out, lands, the other closes to it."""
+    R1080 12-13: attention is alive (breath, ankle sway, the head steady). The side step shifts the weight first, the
+    lead foot lifts and goes out, lands, the other closes to it.
+
+    R1080 12-17 (the user's Tripo A-pose remake, arms clear of the jacket; the user picked the guard for the hand
+    salute): the arms are laid by the sides by a two-bone solve (fdy_clip_util.hang_ik - the model stands with them 35
+    degrees out), and 'present' is the hand salute: the brace and eyes right as before, while the right hand goes the
+    long way up - out to the side and up, the elbow level with the shoulder - to the front of the bearskin's rim by the
+    right eye, held while the colours pass, and cut down the short way to the seam."""
+    from fdy_clip_util import hang_ik
     J = _joints('Z3_A01_royal_guard')
+    H = info.H
     EYES = -28.0                                                    # eyes right: the head's turn (z; + is to its left)
+    # R1080 12-17 (the user: "애니메이션 동작을 좀 더 사실적으로"): at attention the arms hang straight, the fists by the
+    # trouser seams (8 degrees out just clears the jacket's skirt), and the guard stands very still (sway halved)
+    hang = {'arm.L': hang_ik(info, '.L', out=8.5, fwd=0.03, bend=6.0), 'arm.R': hang_ik(info, '.R', out=8.5, fwd=0.03, bend=6.0)}
+    seam = {'arm.L': hang_ik(info, '.L', out=8.0, fwd=0.02, bend=4.0),
+            'arm.R': hang_ik(info, '.R', out=8.0, fwd=0.02, bend=4.0)}
+    SALUTE = Vector((-0.128, -0.118, 0.602)) * H                     # the right wrist at the salute: the fingers at the
+    #                                                                 bearskin's rim over the right eye (fractions of H)
+    WIDE = Vector((-0.300, -0.030, 0.500)) * H                       # the way up passes out to the side
+    SALUTE_POLE = [-1.0, 0.25, 0.15]
+
+    def arms(p, which):
+        p = dict(p)
+        p['ik'] = {k: dict(v) for k, v in which.items()}
+        return p
+
+    def salute_r(u, up=True):
+        """The right arm from the seam (u 0) to the salute (u 1): up the long way (out and up), down the short way."""
+        a = Vector(seam['arm.R']['at'])
+        ctrl = WIDE if up else (a + SALUTE) * 0.5 + Vector((-0.02, -0.04, 0.0)) * H
+        w = _bezier(a, ctrl, SALUTE, min(1.0, u))
+        if u > 1.0:                                             # the snap's overshoot: a hair up and in past the rim
+            w = w + Vector((0.006, -0.004, 0.010)) * H * (u - 1.0) / 0.06
+        pole = [x + (y - x) * min(1.0, u) for x, y in zip(seam['arm.R']['pole'], SALUTE_POLE)]
+        return {'at': list(w), 'pole': pole}
 
     def attention(t):
-        return _stand(t, sway=1.0, seed=0.0)
+        return arms(_stand(t, sway=0.5, breath_deg=0.8, seed=0.0), hang)
 
     def braced(k, eyes):
         """The honour on top of attention: k 0..1 how braced (chest up and out, chin in, the arms pressed to the
@@ -180,18 +209,35 @@ def guard_clips():
         u = min(1.0, max(0.0, (t - 0.06) / 0.22))
         eyes = 1.0 - (1.0 - u) ** 3                                 # the head snaps round, slowing in
         eyes += 0.06 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.26) / 0.14)))   # a hair past, back
-        return _add(_stand(t, sway=0.3, breath_deg=0.6), braced(k, eyes))
+        # the hand up the long way, quick out of the seam and slowing into the rim (0.30 s), a hair past it, settled
+        v = min(1.0, max(0.0, (t - 0.02) / 0.30))
+        s = 1.0 - (1.0 - v) ** 3
+        s += 0.06 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.30) / 0.10)))
+        p = arms(_add(_stand(t, sway=0.3, breath_deg=0.6), braced(k, eyes)), seam)
+        p['ik']['arm.L'] = {kk: [x + (y - x) * k for x, y in zip(hang['arm.L'][kk], seam['arm.L'][kk])]
+                            for kk in ('at', 'pole')}
+        p['ik']['arm.R'] = salute_r(s)
+        return p
 
     def hold(t):
         # held still and braced; the eyes follow the colours a little (a slow drift right and back, one per loop)
         drift = 0.08 * (1.0 - math.cos(2.0 * math.pi * t / 3.0)) / 2.0
-        return _add(_stand(t, sway=0.25, breath_deg=0.5), braced(1.0, 1.0 + drift))
+        p = arms(_add(_stand(t, sway=0.25, breath_deg=0.5), braced(1.0, 1.0 + drift)), seam)
+        p['ik']['arm.R'] = salute_r(1.0)
+        return p
 
     def down(t):
         u = min(1.0, t / 0.22)
         eyes = 1.0 - (u * u * (3.0 - 2.0 * u))                      # front again, cut away
         k = 1.0 - _smoother(min(1.0, max(0.0, (t - 0.12) / 0.28)))   # the brace eases after the head is front
-        return _add(_stand(t, sway=0.3, breath_deg=0.8), braced(k, eyes))
+        p = arms(_add(_stand(t, sway=0.3, breath_deg=0.8), braced(k, eyes)), seam)
+        p['ik']['arm.R'] = salute_r(1.0 - _smoother(min(1.0, t / 0.24)), up=False)   # cut down the short way
+        p['ik']['arm.L'] = {kk: [x + (y - x) * (1.0 - k) for x, y in zip(seam['arm.L'][kk], hang['arm.L'][kk])]
+                            for kk in ('at', 'pole')}
+        if t >= 0.24:                                                 # and the right relaxes from the seam as the left
+            p['ik']['arm.R'] = {kk: [x + (y - x) * (1.0 - k) for x, y in zip(seam['arm.R'][kk], hang['arm.R'][kk])]
+                                for kk in ('at', 'pole')}
+        return p
 
     def step(side):
         """side +1: toward its own left (lead .L); -1 toward its right (lead .R)."""
@@ -210,9 +256,11 @@ def guard_clips():
                  'head': [-0.8 * land, -side * 1.5 * lift, 0],
                  'thigh' + lead: [-14 * lift, abd * lift, 0], 'shin' + lead: [26 * lift, 0, 0], 'foot' + lead: [-12 * lift, 0, 0],
                  'thigh' + trail: [-10 * close, -abd * 0.4 * close, 0], 'shin' + trail: [20 * close, 0, 0],
-                 'foot' + trail: [-10 * close, 0, 0],
-                 'upper_arm.L': [0, -side * 2.5 * lift, 0], 'upper_arm.R': [0, -side * 2.5 * lift, 0]}
-            return _add(_stand(t, sway=0.2), p)
+                 'foot' + trail: [-10 * close, 0, 0]}
+            q = arms(_add(_stand(t, sway=0.2), p), hang)
+            for arm in ('arm.L', 'arm.R'):                          # the arms swing a hair against the step
+                q['ik'][arm]['at'] = [q['ik'][arm]['at'][0] - side * 0.012 * H * lift] + q['ik'][arm]['at'][1:]
+            return q
         return at
 
     clips = {
@@ -238,22 +286,29 @@ def _guard_march(J):
     """The escorts' march (Z2's request 12-13: they were standing still while C# carried them at 1.8 m/s). Z2's
     gait_cycle plants each foot where it strikes while the object carries the body past it (no foot slides), heel strike
     to toe-off, the hips riding the stance legs; in step with the colour bearer (0.6 s, left heel at 0). The arms swing
-    from the shoulder against the legs, 20 degrees each way a little behind them, the elbow giving on the way forward."""
+    straight from the shoulder against the legs, a little behind them (12-17: 40 forward, 25 back)."""
     try:
         from fdy_clips_z2 import gait_cycle, _frames_loop, _m
     except ImportError:
         return None
     Jm = {k: v * GUARD_H for k, v in J.items()}
+    _ua = J['elbow.L'] - J['shoulder.L']
+    DOWN = math.degrees(math.atan2(_ua.x, -_ua.z))                 # the rest upper arm's angle out from straight down
 
     def arms(t, D, body, root):
         _, Q, _ = _m()
         ph = TAU * (t / ESCORT_CYCLE - 0.04)                      # the arms a little behind the legs
         for side, sign in (('.L', 1.0), ('.R', -1.0)):
-            back = 20.0 * sign * math.cos(ph)                     # left arm back as the left heel strikes
-            fwd = max(0.0, -back) / 20.0
-            ua = D['chest'] @ Q((1, 0, 0), math.radians(back)) @ Q((0, 1, 0), math.radians(-3.0 * sign))
+            # R1080 12-17 ("좀 더 사실적으로"): the Guards' swing - the arm straight from the shoulder, forward to the belt
+            # (40 degrees), back 25; the forward fist passes a little in front of the body
+            c = math.cos(ph)                                      # + : the left arm back (the left heel strikes)
+            ang = c * (32.5 - 7.5 * c)                            # 25 back at c 1, 40 forward at c -1, smooth between
+            back = sign * ang
+            fwd = max(0.0, -c)
+            # the A-pose model's arms rest DOWN degrees out from the sides: laid to 10 out, closer in as they come forward
+            ua = D['chest'] @ Q((1, 0, 0), math.radians(back)) @ Q((0, 1, 0), math.radians((DOWN - 10.0 + 5.0 * fwd) * sign))
             D['upper_arm' + side] = ua
-            D['forearm' + side] = ua @ Q((1, 0, 0), math.radians(-6.0 - 10.0 * fwd))
+            D['forearm' + side] = ua @ Q((1, 0, 0), math.radians(-4.0 - 4.0 * fwd))
             D['hand' + side] = D['forearm' + side]
 
     frames, rep = gait_cycle(Jm, ESCORT_PACE, ESCORT_CYCLE, duty=0.48, heel=8.0, toe=20.0, lift=0.07, sway=0.01,

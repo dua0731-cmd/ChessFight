@@ -58,6 +58,12 @@
    "loop": true
   },
   {
+   "name": "paint_stop",
+   "seconds": 2.5,
+   "frames": 76,
+   "loop": false
+  },
+  {
    "name": "pull",
    "seconds": 2.9,
    "frames": 88,

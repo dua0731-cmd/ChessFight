@@ -33,6 +33,7 @@ import ct_z2_ref as R   # noqa: E402
 import ct_z2_stair as st   # noqa: E402
 import ct_z2_gears as gr   # noqa: E402
 import bpy   # noqa: E402
+import bmesh   # noqa: E402
 from mathutils import Matrix, Vector   # noqa: E402
 
 DR = R.DrumD * .5          # 1.5
@@ -42,8 +43,38 @@ WEST = Matrix.Rotation(-math.pi / 2, 4, "Z")    # a gears' piece facing west (it
 
 # ------------------------------------------------------------------ the drums
 
+def rope_lay(m, y0, y1, rc=R.RopeR, rt=.065, seg=20, rseg=8):
+    """The weight's rope wound on the drum (12-16): one helix of rope from y0 to y1 at rc round the axis (y). Its coil is
+    on the west side (-x, at the axis' height) at y = +-(L/2 - RopeEnd), where the drum's fall (z2_weight_rope) leaves it
+    (drums 1, 2 at their north end, 3 at its south): the pitch puts a whole number of turns between the two. Turning with
+    the staves, the coils travel along the drum as a rope being wound on does. The texture: rope_path's."""
+    yt = R.DrumL / 2 - R.RopeEnd
+    turns = round(2 * yt / .135)
+    pitch = 2 * yt / turns
+    th0 = math.pi - math.tau * (yt - y0) / pitch          # theta(y) = th0 + tau (y - y0) / pitch: pi at y = +-yt
+    n = int(round((y1 - y0) / pitch * seg))
+    pts = []
+    for i in range(n + 1):
+        y = y0 + (y1 - y0) * i / n
+        th = th0 + math.tau * (y - y0) / pitch
+        pts.append((rc * math.cos(th), y, rc * math.sin(th)))
+    z.rope_path(m, pts, rt, rseg=rseg)
+
+
+def crown(m, L=R.DrumL):
+    """The crown wheel on the drum's south end (12-16): a brass ring on the flange and CrownTeeth teeth standing south
+    off it, one at +x (the crank's pinion) at the clock's zero - the pinion's gap meets it there."""
+    face = -(L / 2 + .08)                                # the flange's outer face
+    z.tube(m, (0, face + .005, 0), (0, face - .06, 0), R.CrownR - .1, R.CrownR + .1, "brass", seg=96, bev=.01)
+    pitch = math.tau * R.CrownR / R.CrownTeeth
+    for kk in range(R.CrownTeeth):
+        a = math.tau * kk / R.CrownTeeth
+        z.obox(m, (R.CrownR * math.cos(a), face - .06 - .05 + .005, R.CrownR * math.sin(a)), (.2, .11, pitch * .5), "brass",
+               mx_rot=Matrix.Rotation(-a, 4, "Y"), bev=.012, seg=1)
+
+
 def drum_staves(m, L=R.DrumL, r=DR, seed=0):
-    """In the drum's frame (origin its middle, axis along y): staves, bands, the rope's two lays."""
+    """In the drum's frame (origin its middle, axis along y): staves, bands, the rope's lay, the crown wheel."""
     rng = random.Random(seed)
     n = 18
     ya, yb = -L / 2, L / 2
@@ -64,22 +95,16 @@ def drum_staves(m, L=R.DrumL, r=DR, seed=0):
             a = math.tau * j / 14
             z.dome(m, (math.cos(a) * (r - .22), sg * (L / 2 + .08), math.sin(a) * (r - .22)), (0, sg, 0), .06, .035,
                    "gold", seg=8)
-    # brass bands: at the ends and in the middle; rivets round them
-    for yb_ in (ya + .18, 0.0, yb - .18):
+    # brass bands at the ends; rivets round them (12-16: the middle band went - the weight's rope leaves the lay there)
+    for yb_ in (ya + .18, yb - .18):
         z.tube(m, (0, yb_ - .17, 0), (0, yb_ + .17, 0), r - .1, r + .05, "brass", seg=48, bev=.02)
         for j in range(16):
             a = math.tau * (j + .5) / 16
             nrm = Vector((math.cos(a), 0, math.sin(a)))
             z.dome(m, nrm * (r + .05) + Vector((0, yb_, 0)), nrm, .035, .012, "gold", seg=6)
-    # the rope's two lays (A04: thick coils from band to band): a rippled turning
-    for y0, y1 in ((ya + .62, -.42), (.42, yb - .62)):
-        coils = max(2, int((y1 - y0) / .16))
-        prof = [(r - .04, y0)]
-        for c in range(coils):
-            for t, dr_ in ((0.0, .0), (.25, .055), (.5, .075), (.75, .055)):
-                prof.append((r + dr_, y0 + (y1 - y0) * (c + t) / coils))
-        prof += [(r, y1), (r - .04, y1)]
-        z.lathe(m, prof, "rope", Matrix.Rotation(-math.pi / 2, 4, "X"), seg=40)
+    # the rope's lay (A04: thick coils from band to band; 12-16: one helix, no longer rings - see rope_lay)
+    rope_lay(m, ya + .45, yb - .45)
+    crown(m, L)
 
 
 def drum_core(m, L=R.DrumL, r=DR):
@@ -155,6 +180,50 @@ def north_platform(m):
 
 # ------------------------------------------------------------------ the cranks
 
+def clock_barrel(m):
+    """A clock barrel (12-16) in its frame (axis along y, the builder's "CT clock barrel N"): an oak core with the clock's
+    fall wound on it (a helix at ClockR, its coil on the east side - +x, the axis' height - at y = 0, where the fall leaves
+    it downwards), plain brass flanges (no teeth: nothing here for them to mesh with) with iron straps and gold rivets
+    that show it turning."""
+    rc, rt, half = R.ClockR, .055, .3
+    z.lathe(m, [(0, -half + .04), (rc - rt, -half + .04), (rc - rt, half - .04), (0, half - .04)], "walnut",
+            Matrix.Rotation(-math.pi / 2, 4, "X"), seg=24, uv="planar")
+    pitch = .115
+    y0, y1 = -half + .1, half - .1
+    th0 = -math.tau * (0 - y0) / pitch
+    n = int(round((y1 - y0) / pitch * 16))
+    z.rope_path(m, [(rc * math.cos(th0 + math.tau * (y0 + (y1 - y0) * i / n - y0) / pitch), y0 + (y1 - y0) * i / n,
+                     rc * math.sin(th0 + math.tau * (y0 + (y1 - y0) * i / n - y0) / pitch)) for i in range(n + 1)], rt)
+    rf = rc + .15
+    for sg in (-1, 1):
+        y0 = half - .04 if sg > 0 else -half
+        z.lathe(m, [(0, 0), (rf - .02, 0), (rf, .02), (rf - .02, .04), (0, .04)], "brass",
+                Matrix.Translation((0, y0, 0)) @ Matrix.Rotation(-math.pi / 2, 4, "X"), seg=32)
+        for j in range(6):
+            a = math.tau * j / 6
+            z.obox(m, (math.cos(a) * (rf - .02) / 2, sg * (half + .012), math.sin(a) * (rf - .02) / 2),
+                   (rf - .06, .025, .05), "iron", mx_rot=Matrix.Rotation(-a, 4, "Y"), bev=.008, seg=1)
+            z.dome(m, (.92 * rf * math.cos(a), sg * (half + .025), .92 * rf * math.sin(a)), (0, sg, 0), .028, .018,
+                   "gold", seg=6)
+    z.cyl(m, (0, -half - .08, 0), (0, half + .08, 0), .07, "iron", seg=12)
+
+
+def clock_shafts(m):
+    """The clock barrels' shafts (12-16): iron, from each barrel to its cross beam, in a brass plummer block on the beam
+    (one block a beam: drums 2 and 3 share theirs)."""
+    for i in range(R.Drums):
+        za, zb = R.rope_z(i), R.clock_beam_z(i)
+        sg = 1 if zb > za else -1
+        z.cyl(m, (R.ClockX, za + sg * .38, R.ClockY), (R.ClockX, zb + sg * .1, R.ClockY), .06, "iron", seg=12)
+    for zb in sorted({round(R.clock_beam_z(i), 3) for i in range(R.Drums)}):
+        x, top = R.ClockX, AXIS_Z
+        z.box(m, x - .2, x + .2, zb - .2, zb + .2, top, R.ClockY - .02, "brass", bev=.03, seg=2)
+        z.lathe(m, [(0, -.2), (.13, -.2), (.13, .2), (0, .2)], "brass",
+                Matrix.Translation((x, zb, R.ClockY)) @ Matrix.Rotation(-math.pi / 2, 4, "X"), seg=20)
+        for xx in (x - .15, x + .15):
+            z.dome(m, (xx, zb + .14, R.ClockY - .02), (0, 0, 1), .03, .015, "gold", seg=6)
+
+
 def crank_wheel(m, c, r=.55):
     """A04's crank wheel, axis along x at c: brass rim with rivets, six spokes, hub."""
     z.gear(m, c, (1, 0, 0), r, 0, .09, "brass", rim=.09, hub=.1, spokes=6, spoke_w=.05)
@@ -166,11 +235,15 @@ def crank_wheel(m, c, r=.55):
 
 
 def crank_shaft(m, y, x0, x1, zc=AXIS_Z):
-    """A04's crank shaft from the drum's side (x0) to the wheel (x1): brass, collars, the pinion by the drum."""
-    z.cyl(m, (x0, y, zc), (x1, y, zc), .1, "brass", seg=16)
+    """A04's crank shaft from its pinion (x0, on the drum's crown wheel) to the wheel (x1): brass, collars, the pinion
+    (12-16: PinionTeeth on the crown's pitch, a gap facing the crown - north, +y - at the clock's zero)."""
+    z.cyl(m, (x0 - .12, y, zc), (x1, y, zc), .1, "brass", seg=16)
     for xx in (x0 + .55, (x0 + x1) / 2, x1 - .3):
         z.tube(m, (xx - .06, y, zc), (xx + .06, y, zc), .08, .16, "brass", seg=18, bev=.02)
-    z.gear(m, (x0 + .12, y, zc), (1, 0, 0), .3, 12, .14, "brass", rim=.08, hub=.1, spokes=0, tooth_h=.08, boss=False)
+    rp = math.tau * R.CrownR / R.CrownTeeth * R.PinionTeeth / math.tau       # the pinion's pitch radius
+    z.gear(m, (x0, y, zc), (1, 0, 0), rp + .045, R.PinionTeeth, .14, "brass", rim=.08, hub=.1, spokes=0, tooth_h=.09,
+           boss=False, spin=math.pi / R.PinionTeeth)
+    z.tube(m, (x0 - .12, y, zc), (x0 - .07, y, zc), .1, .15, "brass", seg=18, bev=.015)
 
 
 def handle(c):
@@ -352,12 +425,27 @@ def build():
     m = z.Mesh()
     north_platform(m)
     objs.append(m.obj("Z2 drums' north platform", col))
+    # the weights' clock barrels (12-16: each its own object, the builder's "CT clock barrel N" - WindingDrum turns it) and
+    # their shafts
+    for i in range(R.Drums):
+        m = z.Mesh()
+        clock_barrel(m)
+        cb = m.obj("Z2 clock barrel %d" % (i + 1), col)
+        cb.location = (R.ClockX, R.rope_z(i), R.ClockY)
+        objs.append(cb)
     m = z.Mesh()
+    clock_shafts(m)
+    objs.append(m.obj("Z2 clock shafts", col))
+    # the cranks (12-16): each its own object, its origin on the shaft at the wheel (the builder's "CT crank N") -
+    # WindingDrum turns it with the drum; the handle rides it
     for i in range(R.Drums):
         zc = R.crank_z(i)
-        crank_shaft(m, zc, AXIS_X + DR + .02, R.ShaftX1 + .9)
-        crank_wheel(m, (R.ShaftX1 + .9, zc, AXIS_Z))
-    objs.append(m.obj("Z2 cranks", col))
+        m = z.Mesh()
+        crank_shaft(m, 0, AXIS_X + R.CrownR - (R.ShaftX1 + .9), 0, 0)
+        crank_wheel(m, (0, 0, 0))
+        cr = m.obj("Z2 crank %d" % (i + 1), col)
+        cr.location = (R.ShaftX1 + .9, zc, AXIS_Z)
+        objs.append(cr)
     for i in range(R.Drums):
         h = handle(None).obj("Z2 crank handle %d" % (i + 1), col)
         h.location = (R.ShaftX1 + 1.15, R.crank_z(i), AXIS_Z + .55)

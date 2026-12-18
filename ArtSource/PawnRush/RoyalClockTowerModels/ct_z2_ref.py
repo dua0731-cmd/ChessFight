@@ -33,7 +33,7 @@ PersonH = 1.8
 PivotX, PivotY, PivotZ, Rod, BobR, BobT, Swing = 0.0, 8.0, 36.0, 6.4, 1.8, .5, 45.0
 Drums = 3
 DrumX, DrumY, DrumD, DrumL, DrumGap, Bearing, DrumZ0 = -6.0, 8.5, 3.0, 8.0, .8, 1.2, 21.0
-WeightRise = 1.5
+Wind, RollV = 4.0, 1.8
 LadderFaceX, LadderHalf, OilerOnLadderX, OilerOnRoofX = -9.85, .4, -9.45, -10.9
 LadderZ = (52.0, 53.4)
 
@@ -51,8 +51,33 @@ def DrumMid(i):
 
 
 def crank_z(i):
-    """The crank comes off the drum's south quarter (Drums: zc = DrumStart + 2)."""
-    return DrumStart(i) + 2.0
+    """The crank runs by the drum's south end, its pinion on the crown wheel there (Drums: zc = CrankZ = DrumStart -
+    CrankBack; 12-16 - before, 2 m into the drum, its pinion met nothing)."""
+    return DrumStart(i) - CrankBack
+
+
+# (12-16, RoyalClockTowerTimes) the weight's running block: its rope comes off the drum's coils (west side, at RopeR, RopeEnd
+# in from the drum's end by a cross beam - rope_z), down round the sheave on the weight (SheaveR, SheaveUp over the weight's
+# middle) and up to the clock barrel (ClockR, at ClockY) on a shaft over that cross beam (clock_beam_z); the weight's middle
+# at its lowest WeightY, WeightRise up (half the rope a wind takes in). The crank's pinion (PinionTeeth) runs on a crown
+# wheel (CrownTeeth, pitch radius CrownR) on the drum's south end, its axis CrankBack south of the drum's end
+RopeR, RopeEnd, SheaveR, SheaveUp, ClockR, ClockY, WeightY = DrumD * .5 + .065, .7, .3, 2.1, .4, 8.68, .2
+WindIn = Wind * RollV * RopeR / (DrumD * .5)
+WeightRise = WindIn * .5
+SheaveX = DrumX - RopeR - SheaveR
+ClockRopeX = SheaveX - SheaveR
+ClockX = ClockRopeX - ClockR
+
+
+def rope_z(i):
+    return DrumStart(i) + DrumL - RopeEnd if i < Drums - 1 else DrumStart(i) + RopeEnd
+
+
+def clock_beam_z(i):
+    return BearingStart(min(i, Drums - 2)) + Bearing * .5
+
+
+CrownR, CrankBack, CrownTeeth, PinionTeeth = 1.1, .465, 48, 12
 
 
 # The people's spots (left empty: the user brings them from Tripo) - Blender coords of their feet, with a radius kept clear.

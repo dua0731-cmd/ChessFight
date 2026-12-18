@@ -18,8 +18,16 @@ namespace ChessFight.Gameplay
     {
         static Func<double> source;
 
-        public static double Now => source != null ? source() : Time.timeAsDouble;
+        public static double Now => source != null ? source() : Time.timeAsDouble + SceneOffset;
         public static bool Shared => source != null;
+        // R1118: added to scene time while no clock is in use. The course and mini-game prefab tests' online clock (F12)
+        // set it to a match's size (Steam's server time, about 1.8 billion seconds), where a time cast to float steps
+        // every 128 s (PITFALLS 158), so a device that freezes and jumps online does so in single play too. Not Shared:
+        // nothing waits for a match's start or its plans.
+        public static double SceneOffset;
+
+        // The prefab tests' online clock: scene time moved up to today's Unix seconds, or (off) back to scene time.
+        public static void UseOnlineSize(bool on) => SceneOffset = on ? (double)DateTimeOffset.UtcNow.ToUnixTimeSeconds() : 0.0;
         // The clock in use (null: scene time), so a match link can fall back on it.
         public static Func<double> Source => source;
         // This PC simulates the characters: offline, or the host of a match.
@@ -33,6 +41,7 @@ namespace ChessFight.Gameplay
         {
             source = null;
             Authority = true;
+            SceneOffset = 0.0;
         }
     }
 }

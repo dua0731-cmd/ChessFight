@@ -35,7 +35,7 @@ STILL = {
     "z2_pendulum_suspension": ["Z2 pendulum suspension"],
     "z2_stair": ["Z2 stair flight 1", "Z2 stair flight 2", "Z2 stair flight 3", "Z2 stair landing A",
                  "Z2 stair machine room landing", "Z2 stair drums' south platform"],
-    "z2_machine_room": ["Z2 drums' bearings and arbor", "Z2 drums' north platform", "Z2 cranks", "Z2 clockmakers' floor",
+    "z2_machine_room": ["Z2 drums' bearings and arbor", "Z2 drums' north platform", "Z2 clock shafts", "Z2 clockmakers' floor",
                         "Z2 clockmakers' rails", "Z2 escapement frame", "Z2 clockwork", "Z2 clockmakers' benches"],
     "z2_oil_store": ["Z2 oil store", "Z2 oiler's ladder 1", "Z2 oiler's ladder 2", "Z2 oil casks", "Z2 loft stair"],
     "z2_props": ["Z2 clockmakers' props", "Z2 oil store props"],
@@ -47,6 +47,13 @@ MOVING = {
     "z2_drum_core": (["Z2 winding drum 1"], "Z2 winding drum 1"),
     "z2_weight": (["Z2 weight 1"], "Z2 weight 1"),
     "z2_crank_handle": (["Z2 crank handle 1"], "Z2 crank handle 1"),
+    # 12-16: the running block - the drum's fall, the clock's fall (WindingDrum stretches and slides them), the sheave,
+    # the clock barrel (it turns them) - and the crank with its pinion (WindingDrum turns it)
+    "z2_weight_rope": (["Z2 weight 1 rope"], "Z2 weight 1 rope"),
+    "z2_weight_clock_rope": (["Z2 weight 1 clock rope"], "Z2 weight 1 clock rope"),
+    "z2_weight_sheave": (["Z2 weight 1 sheave"], "Z2 weight 1 sheave"),
+    "z2_clock_barrel": (["Z2 clock barrel 1"], "Z2 clock barrel 1"),
+    "z2_crank": (["Z2 crank 1"], "Z2 crank 1"),
 }
 
 
@@ -73,7 +80,9 @@ def main():
     used = {n for v in STILL.values() for n in v} | {n for v, _ in MOVING.values() for n in v}
     left = [o.name for o in bpy.context.scene.objects if o.type == "MESH" and not o.name.endswith("_LOD1")
             and o.name not in used and not o.name.startswith(("Z2 winding drum 2", "Z2 winding drum 3", "Z2 weight 2",
-                                                               "Z2 weight 3", "Z2 crank handle 2", "Z2 crank handle 3"))]
+                                                               "Z2 weight 3", "Z2 crank handle 2", "Z2 crank handle 3",
+                                                               "Z2 crank 2", "Z2 crank 3", "Z2 clock barrel 2",
+                                                               "Z2 clock barrel 3"))]
     print("[ct_z2 export] %d files; not exported: %s" % (len(done), left or "none"), flush=True)
 
 

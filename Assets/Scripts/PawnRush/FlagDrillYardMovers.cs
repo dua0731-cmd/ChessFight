@@ -32,11 +32,17 @@ namespace ChessFight.PawnRush
 
         public static long AboutLeg(double t) => (long)Math.Floor(t / About);
 
+        // R1080 (12-18 Steam test): the blocks jumped and flung everyone every 10.2 s online. `legs * About` is a long times
+        // a float, so C# multiplies in float. Offline the clock is the seconds since Play and that is exact; online it is the
+        // match clock (~1.8e9 s), where a float of `legs` is off by up to 8 legs and the product is rounded to 128 s steps -
+        // u ran from about -140 to +140 s instead of 0 .. 10.2 and the column leapt up to hundreds of metres at every leg
+        // (swept as a move: PITFALLS 78). Every "count since time 0 times a period" here is worked in double, then only the
+        // small remainder is made a float.
         // How far a lane's column has moved east at t (its blocks sit at the offset + k * BlockGap).
         public static float BlockOffset(int lane, double t)
         {
             long legs = AboutLeg(t);
-            float u = (float)(t - legs * About);
+            float u = (float)(t - legs * (double)About);
             bool even = (legs & 1L) == 0L;
             int d = LaneDir[lane] * (even ? 1 : -1);
             float start = LaneAt[lane] + (even ? 0f : LaneDir[lane] * Reach);
@@ -47,7 +53,7 @@ namespace ChessFight.PawnRush
         public static int BlockHeading(int lane, double t, out float turn)
         {
             long legs = AboutLeg(t);
-            float u = (float)(t - legs * About);
+            float u = (float)(t - legs * (double)About);   // R1080 (12-18 Steam test): in double (see BlockOffset)
             int d = LaneDir[lane] * ((legs & 1L) == 0L ? 1 : -1);
             turn = u < Leg ? 0f : (u - Leg) / AboutTurn;
             return d;
@@ -114,7 +120,9 @@ namespace ChessFight.PawnRush
         public const float OpenSpan = (ColourLen + OpenAhead + CloseAfter * ColourPace) / ColourPace;   // 4.72 s
 
         // z of colour party j's front (its south end) at t; party j leaves the colour room at j * ColourEvery.
-        public static float ColourFront(long j, double t) => ColourStartZ - (float)(t - j * ColourEvery) * ColourPace;
+        // R1080 (12-18 Steam test): j * ColourEvery in double (a long times a float is a float product: wrong by up to 64 s
+        // on the match clock).
+        public static float ColourFront(long j, double t) => ColourStartZ - (float)(t - j * (double)ColourEvery) * ColourPace;
         public static long LatestColour(double t) => (long)Math.Floor(t / ColourEvery);
 
         static float RowOpensAfter(int row) => (ColourStartZ - GuardRowsZ[row] - OpenAhead) / ColourPace;
@@ -152,7 +160,8 @@ namespace ChessFight.PawnRush
         {
             double s = t - BarAt[i];
             cant = (long)Math.Floor(s / CantCycle);
-            float u = (float)(s - cant * CantCycle);
+            // R1080 (12-18 Steam test): in double (online the float product was off by up to 64 s)
+            float u = (float)(s - cant * (double)CantCycle);
             side = Mod(cant + i, 2.0) < .5 ? 1 : -1;
             angle = 0f;
             if (u < Call) return 1;

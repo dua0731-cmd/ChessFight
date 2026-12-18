@@ -1,0 +1,671 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using ChessFight.Game;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace ChessFight.PawnRush.Editor
+{
+    // 12-16 (the user: "나이트 마구간 왕궁 주방 시계탑 연무뜰 벽이랑 기물이 가까울 때 카메라가 뚫리는 것 조사 하고 뚫리는 부분이 있으면
+    // 고쳐"; recorded under each map's own R: R1072 stables, R1080 flag drill yard, R1097 kitchen, R1098 clock tower): where the
+    // follow camera (OrbitCamera) ends up so close to a drawn model that the screen cuts into it, or inside it, so the player
+    // sees through the wall. The camera only stops at colliders; the models carry none (the grey boxes under them keep the
+    // builder's colliders and stop drawing), so wherever a model stands proud of its grey box, or stands where no grey box is,
+    // the camera can come up to it or into it.
+    //
+    // In Play (the models are laid on only then), each map's section is placed in an empty scene, and once its dressing is
+    // in, every place a piece can stand (0.5 m grid, floors with room for a pawn, in floor areas wider than a wall top) is
+    // looked at from 48 camera turns (12 yaws x 4 pitches) with the camera's own arithmetic (CameraPose below = OrbitCamera's
+    // LateUpdate, steady state, no pawn colliders). For each pose: does a drawn triangle lie between the eye and the near
+    // plane (9 rays across the screen: "near"), or is the first face straight ahead a back face (the eye inside a model or
+    // behind a one-sided wall: "inside")? Drawn triangles are queried as mesh colliders in a physics scene of their own, so
+    // nothing of the game's physics changes. The poses are grouped per model and metre, the largest groups pictured from the
+    // pose itself (the camera's near plane, a red stand-in where the piece is). Nothing is judged, nothing in the project
+    // changes. Run it on the copy (Tools/Run-CameraClip.ps1), never in the user's open Editor.
+    //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch
+    //         -logFile <file> [-ccMaps KnightStables,RoyalKitchen] [-ccPictures 10] [-ccOld] [-ccNoBlockers]
+    // -ccOld: the camera before 12-16 (near plane always 0.3 m, the eye at least 0.3 m back, the aim point not stopped at a
+    // wall), to compare. -ccNoBlockers: CameraBlockers' camera-only shells left out (the state before this fix).
+    // Results: Logs/CameraClip/<map>.txt / .csv / *.png and clip.txt (the summary).
+    [InitializeOnLoad]
+    public static class PawnRushCameraClip
+    {
+        const string ActiveKey = "ChessFight.CameraClip.Play", ExitKey = "ChessFight.CameraClip.Exit", MapsKey = "ChessFight.CameraClip.Maps",
+                     PicturesKey = "ChessFight.CameraClip.Pictures", OldKey = "ChessFight.CameraClip.Old", NoBlockKey = "ChessFight.CameraClip.NoBlockers";
+        const string Folder = "Logs/CameraClip", Report = "clip.txt";
+        const double Limit = 1500.0;
+        const int Width = 1280, Height = 720;
+        const float Cell = .5f, Hips = .35f, LookHeight = .6f, Shoulder = .45f, Radius = .2f, Reach = 6f, BaseNear = .3f, Fov = 60f, Aspect = 16f / 9f;
+        static readonly float[] Pitches = { -20f, 10f, 35f, 60f };
+        const int Yaws = 12;
+
+        struct MapInfo
+        {
+            public string name, prefab;
+            public MapInfo(string n, string p) { name = n; prefab = p; }
+        }
+
+        static readonly MapInfo[] AllMaps =
+        {
+            new MapInfo("KnightStables", KnightStablesValidation.SectionPrefab),
+            new MapInfo("FlagDrillYard", FlagDrillYardValidation.SectionPrefab),
+            new MapInfo("RoyalKitchen", RoyalKitchenValidation.SectionPrefab),
+            new MapInfo("RoyalClockTower", RoyalClockTowerValidation.SectionPrefab),
+            // the user, the same day: "왕실 초상화 회랑도 진행 하긴 했지만 이 맵도 점검해" (R1083)
+            new MapInfo("PortraitGallery", PortraitGalleryValidation.SectionPrefab),
+        };
+
+        static readonly List<MapInfo> todo = new List<MapInfo>();
+        static int mapAt, frames, pictures;
+        static GameObject placed;
+        static double began, placedAt;
+        static bool old, noBlockers;
+        static Camera camera;
+
+        static PawnRushCameraClip()
+        {
+            EditorApplication.playModeStateChanged += OnPlayMode;
+            if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode)
+                EditorApplication.delayCall += Finish;
+        }
+
+        static string F(float v, string format = "0.00") => v.ToString(format, CultureInfo.InvariantCulture);
+        static string V3(Vector3 v) => "(" + F(v.x) + " " + F(v.y) + " " + F(v.z) + ")";
+
+        static void Log(string value)
+        {
+            Directory.CreateDirectory(Folder);
+            File.AppendAllText(Path.Combine(Folder, Report), value + "\n");
+            if (value.Length > 0) Debug.Log("[CameraClip] " + value);
+        }
+
+        [MenuItem("ChessFight/Pawn Rush/Validate/Camera Through Walls - four new maps (Play)", false, 230)]
+        public static void RunMenu() => Run("", 10, false, false);
+
+        public static void RunBatch()
+        {
+            string maps = "";
+            int count = 10;
+            bool o = false, nb = false;
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "-ccMaps" && i + 1 < args.Length) maps = args[i + 1];
+                if (args[i] == "-ccPictures" && i + 1 < args.Length) int.TryParse(args[i + 1], out count);
+                if (args[i] == "-ccOld") o = true;
+                if (args[i] == "-ccNoBlockers") nb = true;
+            }
+            Run(maps, count, o, nb);
+        }
+
+        static void Run(string maps, int count, bool o, bool nb)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Directory.CreateDirectory(Folder);
+            File.AppendAllText(Path.Combine(Folder, Report), "\nCamera through walls (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) +
+                "), offline, nobody in it. Maps: " + (string.IsNullOrWhiteSpace(maps) ? "all four" : maps) + (o ? ", the camera before 12-16 (-ccOld)" : "") +
+                (nb ? ", no camera blockers (-ccNoBlockers)" : "") + "\n");
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SessionState.SetString(MapsKey, maps ?? "");
+            SessionState.SetInt(PicturesKey, count);
+            SessionState.SetBool(OldKey, o);
+            SessionState.SetBool(NoBlockKey, nb);
+            SessionState.SetBool(ActiveKey, true);
+            SessionState.SetBool(ExitKey, false);
+            EditorApplication.isPlaying = true;
+        }
+
+        static void OnPlayMode(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
+            {
+                var tokens = SessionState.GetString(MapsKey, "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
+                todo.Clear();
+                foreach (var m in AllMaps)
+                    if (tokens.Length == 0 || tokens.Any(t => m.name.StartsWith(t, StringComparison.OrdinalIgnoreCase))) todo.Add(m);
+                pictures = SessionState.GetInt(PicturesKey, 10);
+                old = SessionState.GetBool(OldKey, false);
+                noBlockers = SessionState.GetBool(NoBlockKey, false);
+                CameraSolids.Enabled = !noBlockers;
+                mapAt = 0; frames = 0; placed = null; camera = null;
+                began = EditorApplication.timeSinceStartup;
+                EditorApplication.update -= Tick;
+                EditorApplication.update += Tick;
+            }
+            if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) Finish();
+        }
+
+        static void Tick()
+        {
+            if (!EditorApplication.isPlaying) return;
+            try
+            {
+                if (EditorApplication.timeSinceStartup - began > Limit) throw new InvalidOperationException("ran over " + Limit + " s");
+                if (camera == null) Stage();
+                if (mapAt >= todo.Count) { Stop(); return; }
+                var map = todo[mapAt];
+                if (placed == null)
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(map.prefab);
+                    if (prefab == null) throw new InvalidOperationException("no prefab at " + map.prefab);
+                    placed = Object.Instantiate(prefab);
+                    placedAt = Time.timeAsDouble;
+                    frames = 0;
+                    return;
+                }
+                frames++;
+                if (frames < 30 || Time.timeAsDouble - placedAt < 3.0 || !DressingDone(placed)) return;
+                if (Time.timeAsDouble - placedAt < 4.0) return;   // a moment more for anything the dressing spreads over frames
+                CameraSolids.Sync();   // drops the shells of the map before (the scan has no camera calling it)
+                Physics.SyncTransforms();
+                Scan(map.name, placed);
+                Object.Destroy(placed);
+                placed = null;
+                mapAt++;
+            }
+            catch (Exception e)
+            {
+                Log("FAIL  " + e.GetType().Name + ": " + e.Message + "\n" + e.StackTrace);
+                Stop();
+            }
+        }
+
+        // the map's dressing has its z-fighting pushes in (each Dressing's ZFixDone; the stables have none to wait for)
+        static bool DressingDone(GameObject root)
+        {
+            foreach (var shells in root.GetComponentsInChildren<CameraShells>(true)) if (!shells.Done) return false;
+            foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (mb == null || !mb.GetType().Name.EndsWith("Dressing", StringComparison.Ordinal)) continue;
+                var p = mb.GetType().GetProperty("ZFixDone");
+                if (p != null && p.GetValue(mb) is bool done && !done) return false;
+            }
+            return true;
+        }
+
+        static void Stop()
+        {
+            EditorApplication.update -= Tick;
+            SessionState.SetBool(ActiveKey, false);
+            SessionState.SetBool(ExitKey, true);
+            CameraSolids.Enabled = true;
+            EditorApplication.isPlaying = false;
+        }
+
+        static void Finish()
+        {
+            SessionState.SetBool(ExitKey, false);
+            Log("done");
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
+        static void Stage()
+        {
+            RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
+            RenderSettings.ambientMode = AmbientMode.Skybox;
+            RenderSettings.ambientIntensity = 1f;
+            var sun = new GameObject("Clip sun").AddComponent<Light>();
+            sun.type = LightType.Directional; sun.intensity = 1.25f; sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(55f, -35f, 0f);
+            RenderSettings.sun = sun;
+            camera = new GameObject("Clip camera").AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.farClipPlane = 800f;
+            camera.enabled = false;
+            var lamp = new GameObject("Clip lamp").AddComponent<Light>();
+            lamp.type = LightType.Point; lamp.range = 25f; lamp.intensity = 1.2f; lamp.shadows = LightShadows.None;
+            lamp.transform.SetParent(camera.transform, false);
+            lamp.transform.localPosition = new Vector3(0f, .5f, -.5f);
+        }
+
+        // ---- the camera's arithmetic (OrbitCamera.LateUpdate, steady state: shown = allowed) ----
+
+        struct Pose
+        {
+            public Vector3 body, pivot, eye;
+            public Quaternion rot;
+            public float near, yaw, pitch;
+        }
+
+        static readonly RaycastHit[] hits = new RaycastHit[32];
+        static readonly Collider[] found = new Collider[16];
+
+        static float Free(Vector3 from, Vector3 dir, float reach)
+        {
+            float allowed = reach;
+            int n = Physics.SphereCastNonAlloc(from, Radius, dir, hits, reach, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var h = hits[i];
+                if (h.distance <= 0f || CameraSeeThrough.Skips(h.collider)) continue;
+                allowed = Mathf.Min(allowed, h.distance);
+            }
+            return CameraSolids.Free(from, Radius, dir, allowed);
+        }
+
+        static bool Behind(PhysicsScene visual, Vector3 from, Vector3 dir, out RaycastHit hit) =>
+            visual.Raycast(from, dir, out hit, 40f, ~0, QueryTriggerInteraction.Ignore) && Vector3.Dot(hit.normal, dir) > .05f;
+
+        static Vector3 Leg(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            if (length < 1e-4f) return to;
+            d /= length;
+            float free = Free(from, d, length);
+            return from + d * (free < length ? Mathf.Max(0f, free - .05f) : length);
+        }
+
+        static float NearFor(Vector3 eye)
+        {
+            float h = BaseNear * Mathf.Tan(Fov * .5f * Mathf.Deg2Rad), corner = Mathf.Sqrt(BaseNear * BaseNear + h * h * (1f + Aspect * Aspect));
+            int n = Physics.OverlapSphereNonAlloc(eye, corner, found, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (!CameraSeeThrough.Skips(found[i])) return Mathf.Min(BaseNear, .1f);
+            return CameraSolids.Touches(eye, corner) ? Mathf.Min(BaseNear, .1f) : BaseNear;
+        }
+
+        static Pose CameraPose(Vector3 floor, float yaw, float pitch)
+        {
+            var p = new Pose { yaw = yaw, pitch = pitch, rot = Quaternion.Euler(pitch, yaw, 0f) };
+            p.body = floor + Vector3.up * Hips;
+            Vector3 focus = p.body + Vector3.up * LookHeight, side = p.rot * Vector3.right * Shoulder, back = p.rot * Vector3.back;
+            if (old)
+            {
+                p.pivot = focus + side;
+                float allowed = Free(p.pivot, back, Reach);
+                p.eye = p.pivot + back * Mathf.Max(.3f, allowed);
+                p.near = BaseNear;
+            }
+            else
+            {
+                Vector3 head = Leg(p.body, focus);
+                p.pivot = Leg(head, head + side);
+                float allowed = Free(p.pivot, back, Reach);
+                p.eye = p.pivot + back * allowed;
+                p.near = NearFor(p.eye);
+            }
+            return p;
+        }
+
+        // ---- the scan ----
+
+        sealed class Group
+        {
+            public int renderer, count, near, inside;
+            public Vector3 sum;
+            public Pose pose;
+            public float poseDistance = float.MaxValue, proud = -1f;
+            public string kind, cause;
+        }
+
+        // What a pose that sees through is (12-16): "camera" - the camera went up to or into a wall or a model (what the
+        // shells are for); "piece" - the piece itself stands inside a drawn model (the model wider than its collider where
+        // pieces go: the camera starts inside it, nothing on the camera's side helps); "pass" - a model the camera is meant
+        // to pass through (fire, water, cloth, flags, people: CameraShells.PassThrough).
+        // "gap" - the first face ahead is a back face though the eye is in the open: a hole or joint between two models
+        // (a model's own seam, seen from anywhere there - not the camera's).
+        static readonly string[] Causes = { "camera", "piece", "pass", "gap" };
+
+        // whether a point is inside a drawn model: of six rays from it, four or more meet a face from behind first
+        static bool InsideDrawn(PhysicsScene visual, Vector3 at)
+        {
+            int behind = 0;
+            foreach (var d in Six)
+                if (visual.Raycast(at, d, out var h, 3f, ~0, QueryTriggerInteraction.Ignore) && Vector3.Dot(h.normal, d) > 0f) behind++;
+            return behind >= 4;
+        }
+
+        static readonly Vector3[] Six = { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
+
+        static void Scan(string name, GameObject root)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var content = root.transform.Find("Content") ?? root.transform;
+            // the solid colliders of the section, and its box
+            var solids = root.GetComponentsInChildren<Collider>(false).Where(c => c.enabled && !c.isTrigger).ToList();
+            if (solids.Count == 0) { Log(name + ": no colliders"); return; }
+            var box = solids[0].bounds;
+            foreach (var c in solids) box.Encapsulate(c.bounds);
+
+            // the drawn triangles as mesh colliders in a physics scene of their own
+            var drawn = Drawn(root);
+            var scene = SceneManager.CreateScene("CameraClip " + name, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            var visual = scene.GetPhysicsScene();
+            var ids = new Dictionary<Collider, int>();
+            var baked = new List<Mesh>();
+            for (int i = 0; i < drawn.Count; i++)
+            {
+                var (r, mesh, isBaked) = drawn[i];
+                if (isBaked) baked.Add(mesh);
+                var go = new GameObject(i.ToString(CultureInfo.InvariantCulture));
+                SceneManager.MoveGameObjectToScene(go, scene);
+                go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
+                go.transform.localScale = isBaked ? Vector3.one : r.transform.lossyScale;
+                try
+                {
+                    var mc = go.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mesh;
+                    ids[mc] = i;
+                }
+                catch (Exception) { }
+            }
+            Physics.SyncTransforms();
+            var pass = new bool[drawn.Count];
+            for (int i = 0; i < drawn.Count; i++) pass[i] = CameraShells.PassThrough(drawn[i].r, content);
+            bool backfaces = Physics.queriesHitBackfaces;
+            Physics.queriesHitBackfaces = true;
+
+            // where a piece can stand
+            var cells = Cells(root.transform, box);
+            int poses = 0, nearCount = 0, insideCount = 0;
+            var byCause = new Dictionary<string, int> { { "camera", 0 }, { "piece", 0 }, { "pass", 0 }, { "gap", 0 } };
+            var groups = new Dictionary<(int, int, int, int), Group>();
+            float tanY = Mathf.Tan(Fov * .5f * Mathf.Deg2Rad), tanX = tanY * Aspect;
+            try
+            {
+                foreach (var cell in cells)
+                {
+                    bool pieceInside = InsideDrawn(visual, cell + Vector3.up * Hips);
+                    for (int yi = 0; yi < Yaws; yi++)
+                        foreach (float pitch in Pitches)
+                        {
+                            var pose = CameraPose(cell, yi * 360f / Yaws, pitch);
+                            poses++;
+                            Vector3 fwd = pose.rot * Vector3.forward, right = pose.rot * Vector3.right, up = pose.rot * Vector3.up;
+                            // 1) a drawn face between the eye and the near plane (9 rays across the screen)
+                            bool hitNear = false;
+                            RaycastHit best = default;
+                            float bestT = float.MaxValue;
+                            for (int sx = -1; sx <= 1 && !hitNear; sx++)
+                                for (int sy = -1; sy <= 1; sy++)
+                                {
+                                    Vector3 onPlane = pose.near * (fwd + right * (sx * tanX) + up * (sy * tanY));
+                                    float length = onPlane.magnitude;
+                                    if (visual.Raycast(pose.eye, onPlane / length, out var h, length, ~0, QueryTriggerInteraction.Ignore))
+                                    {
+                                        hitNear = true;
+                                        if (h.distance < bestT) { bestT = h.distance; best = h; }
+                                    }
+                                }
+                            string kind = null;
+                            if (hitNear) { kind = "near"; nearCount++; }
+                            else if (Behind(visual, pose.eye, fwd, out var ahead)
+                                     && Behind(visual, pose.eye + right * .03f, fwd, out _) && Behind(visual, pose.eye + up * .03f, fwd, out _))
+                            {
+                                // 2) the first face ahead seen from behind (three rays 3 cm apart all agree - one alone slips
+                                // through a joint): the eye inside a model (four of six rays from it meet faces from behind), or
+                                // else a gap between two models the view goes through, wherever the camera stands ("gap")
+                                kind = InsideDrawn(visual, pose.eye) ? "inside" : "gap";
+                                if (kind == "inside") insideCount++;
+                                best = ahead;
+                            }
+                            if (kind == null || !ids.TryGetValue(best.collider, out int ri)) continue;
+                            string cause = pass[ri] ? "pass" : kind == "gap" ? "gap" : pieceInside ? "piece" : "camera";
+                            byCause[cause]++;
+                            Vector3 local = content.InverseTransformPoint(best.point);
+                            var key = (ri, Mathf.FloorToInt(local.x), Mathf.FloorToInt(local.y), Mathf.FloorToInt(local.z) * 4 + Array.IndexOf(Causes, cause));
+                            if (!groups.TryGetValue(key, out var g)) groups[key] = g = new Group { renderer = ri, kind = kind, cause = cause };
+                            g.count++;
+                            if (kind == "near") g.near++; else if (kind == "inside") g.inside++;
+                            g.sum += best.point;
+                            // the group's picture: the pose with the piece nearest the wall
+                            float d = Vector3.Distance(pose.body, best.point);
+                            if (d < g.poseDistance) { g.poseDistance = d; g.pose = pose; }
+                        }
+                }
+
+                foreach (var g in groups.Values) g.proud = Proud(g.sum / g.count, root.transform);
+                var sorted = groups.Values.OrderBy(g => Array.IndexOf(Causes, g.cause)).ThenByDescending(g => g.count).ToList();
+                var text = new StringBuilder();
+                var csv = new StringBuilder("cause,poses,near,inside,x,y,z,proud_m,model,eye_x,eye_y,eye_z,piece_x,piece_y,piece_z,yaw,pitch\n");
+                string head = name + ": " + cells.Count + " places a piece can stand, " + poses + " camera poses, " + drawn.Count + " drawn meshes, " + (CameraSolids.Enabled ? CameraSolids.Count : 0) + " camera shells (" + root.GetComponentsInChildren<CameraShells>(true).Sum(c => c.Triangles).ToString("N0", CultureInfo.InvariantCulture) + " triangles, " + root.GetComponentsInChildren<CameraShells>(true).Sum(c => c.Flush) + " models left out lying on their grey boxes); " +
+                              "poses that see through: " + (nearCount + insideCount) + " (" + F(100f * (nearCount + insideCount) / Mathf.Max(1, poses), "0.00") + " %, gaps aside) - near plane in a model " +
+                              nearCount + ", eye inside / behind a model " + insideCount + "; by cause: the camera " + byCause["camera"] + " (" +
+                              F(100f * byCause["camera"] / Mathf.Max(1, poses), "0.00") + " %), the piece inside a model " + byCause["piece"] + ", meant to pass through (fire, water, cloth, people) " +
+                              byCause["pass"] + ", a gap between models " + byCause["gap"] + "; " + sorted.Count + " groups (model x metre), " +
+                              F((float)watch.Elapsed.TotalSeconds, "0.0") + " s";
+                text.AppendLine(head);
+                text.AppendLine("cause | poses | near | inside | where (section x y z) | proud m (from the nearest collider; -1: none within 1 m) | model");
+                foreach (var g in sorted)
+                {
+                    var at = content.InverseTransformPoint(g.sum / g.count);
+                    string model = PathOf(drawn[g.renderer].r.transform, root.transform);
+                    text.AppendLine(g.cause.PadRight(6) + " | " + g.count.ToString().PadLeft(5) + " | " + g.near.ToString().PadLeft(4) + " | " + g.inside.ToString().PadLeft(6) + " | " + V3(at) + " | " + F(g.proud) + " | " + model);
+                    Vector3 e = content.InverseTransformPoint(g.pose.eye), b = content.InverseTransformPoint(g.pose.body);
+                    csv.AppendLine(string.Join(",", g.cause, g.count, g.near, g.inside, F(at.x), F(at.y), F(at.z), F(g.proud), "\"" + model + "\"",
+                        F(e.x), F(e.y), F(e.z), F(b.x), F(b.y), F(b.z), F(g.pose.yaw, "0"), F(g.pose.pitch, "0")));
+                }
+                string suffix = (old ? "_old" : "") + (noBlockers ? "_noblock" : "");
+                File.WriteAllText(Path.Combine(Folder, name + suffix + ".txt"), text.ToString());
+                File.WriteAllText(Path.Combine(Folder, name + suffix + ".csv"), csv.ToString());
+                Log(head);
+
+                // pictures of the largest groups, from the pose itself
+                Physics.queriesHitBackfaces = backfaces;
+                // the camera's own first, then two of a piece inside a model
+                var shown = sorted.Where(g => g.cause == "camera").Take(pictures).Concat(sorted.Where(g => g.cause == "piece").Take(2)).ToList();
+                for (int i = 0; i < shown.Count; i++)
+                {
+                    var g = shown[i];
+                    var at = content.InverseTransformPoint(g.sum / g.count);
+                    string file = name + suffix + "_" + (i + 1).ToString("00") + "_" + g.cause + "_" + g.kind + "_" + Mathf.RoundToInt(at.x) + "_" + Mathf.RoundToInt(at.y) + "_" + Mathf.RoundToInt(at.z);
+                    Picture(g.pose, file);
+                    Log("      picture " + file + ".png - " + g.count + " poses, " + PathOf(drawn[g.renderer].r.transform, root.transform));
+                }
+
+                // the same places as the run without the shells (-ccNoBlockers, its pictures 01 ..): the camera's top groups
+                // there, from the same piece and turn, now - pairs to compare (<map>_after_01.png next to <map>_noblock_01_*.png)
+                string before = Path.Combine(Folder, name + "_noblock.csv");
+                if (!noBlockers && !old && File.Exists(before))
+                {
+                    int k = 0;
+                    foreach (var line in File.ReadAllLines(before).Skip(1))
+                    {
+                        var c = Columns(line);
+                        if (c.Count < 17 || c[0] != "camera") continue;
+                        if (++k > Mathf.Min(4, pictures)) break;
+                        float P(int i) => float.Parse(c[i], CultureInfo.InvariantCulture);
+                        Vector3 floor = content.TransformPoint(new Vector3(P(12), P(13), P(14))) - Vector3.up * Hips;
+                        // the same piece and turn without the shells and with them, in this run
+                        CameraSolids.Enabled = false;
+                        var was = CameraPose(floor, P(15), P(16));
+                        CameraSolids.Enabled = true;
+                        var pose = CameraPose(floor, P(15), P(16));
+                        string file = name + "_pair_" + k.ToString("00");
+                        Picture(was, file + "_before");
+                        Picture(pose, file + "_after");
+                        Log("      pictures " + file + "_before / _after.png - " + c[8] + " (before: eye " + F(Vector3.Distance(was.eye, was.pivot)) +
+                            " m back, near " + F(was.near) + "; after: " + F(Vector3.Distance(pose.eye, pose.pivot)) + " m, near " + F(pose.near) + ")");
+                    }
+                }
+            }
+            finally
+            {
+                Physics.queriesHitBackfaces = backfaces;
+                SceneManager.UnloadSceneAsync(scene);
+                foreach (var m in baked) Object.Destroy(m);
+            }
+        }
+
+        // the renderers drawn up close: LOD level 0 of every LOD group and everything not in one, switched on, not shadows only
+        static List<(Renderer r, Mesh mesh, bool baked)> Drawn(GameObject root)
+        {
+            var farther = new HashSet<Renderer>();
+            foreach (var g in root.GetComponentsInChildren<LODGroup>(false))
+            {
+                if (!g.enabled) continue;
+                var lods = g.GetLODs();
+                for (int i = 1; i < lods.Length; i++)
+                    foreach (var r in lods[i].renderers) if (r != null) farther.Add(r);
+                if (lods.Length > 0) foreach (var r in lods[0].renderers) if (r != null) farther.Remove(r);
+            }
+            var list = new List<(Renderer, Mesh, bool)>();
+            foreach (var r in root.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled || farther.Contains(r) || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
+                if (r is MeshRenderer && r.TryGetComponent(out MeshFilter mf) && Usable(mf.sharedMesh)) list.Add((r, mf.sharedMesh, false));
+                else if (r is SkinnedMeshRenderer s && Usable(s.sharedMesh))
+                {
+                    var m = new Mesh();
+                    s.BakeMesh(m, true);
+                    list.Add((r, m, true));
+                }
+            }
+            return list;
+        }
+
+        static bool Usable(Mesh m)
+        {
+            if (m == null || m.vertexCount < 3) return false;
+            for (int i = 0; i < m.subMeshCount; i++) if (m.GetTopology(i) != MeshTopology.Triangles) return false;
+            return true;
+        }
+
+        // Floors a piece can stand on (up-facing, room for a pawn), every 0.5 m, every storey; then only floor areas with at
+        // least 4 cells that have 6 of their 8 neighbours (a wall's top, a beam: none - not a place a piece stands about).
+        static List<Vector3> Cells(Transform root, Bounds box)
+        {
+            var all = new Dictionary<(int, int), List<Vector3>>();
+            int nx = Mathf.CeilToInt(box.size.x / Cell), nz = Mathf.CeilToInt(box.size.z / Cell);
+            for (int i = 0; i <= nx; i++)
+                for (int k = 0; k <= nz; k++)
+                {
+                    float x = box.min.x + i * Cell, z = box.min.z + k * Cell, y = box.max.y + 1f;
+                    for (int floor = 0; floor < 24; floor++)
+                    {
+                        if (!Physics.Raycast(new Vector3(x, y, z), Vector3.down, out var h, y - box.min.y + 1f, ~0, QueryTriggerInteraction.Ignore)) break;
+                        y = h.point.y - .05f;
+                        if (h.normal.y < .7f || !h.collider.transform.IsChildOf(root)) continue;
+                        Vector3 f = h.point;
+                        if (Physics.CheckCapsule(f + Vector3.up * .3f, f + Vector3.up * .75f, .22f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        if (!all.TryGetValue((i, k), out var list)) all[(i, k)] = list = new List<Vector3>();
+                        list.Add(f);
+                    }
+                }
+            // neighbours: the cell next door with a floor within 0.4 m of height
+            bool Has(int i, int k, float y, out Vector3 at)
+            {
+                at = default;
+                if (!all.TryGetValue((i, k), out var list)) return false;
+                foreach (var p in list) if (Mathf.Abs(p.y - y) < .4f) { at = p; return true; }
+                return false;
+            }
+            var index = new Dictionary<Vector3, int>();
+            var points = new List<(int i, int k, Vector3 p)>();
+            foreach (var kv in all) foreach (var p in kv.Value) { index[p] = points.Count; points.Add((kv.Key.Item1, kv.Key.Item2, p)); }
+            var parent = Enumerable.Range(0, points.Count).ToArray();
+            int Find(int a) { while (parent[a] != a) a = parent[a] = parent[parent[a]]; return a; }
+            var core = new bool[points.Count];
+            for (int a = 0; a < points.Count; a++)
+            {
+                var (i, k, p) = points[a];
+                int n = 0;
+                for (int di = -1; di <= 1; di++)
+                    for (int dk = -1; dk <= 1; dk++)
+                    {
+                        if (di == 0 && dk == 0) continue;
+                        if (!Has(i + di, k + dk, p.y, out var q)) continue;
+                        n++;
+                        int b = index[q];
+                        parent[Find(a)] = Find(b);
+                    }
+                core[a] = n >= 6;
+            }
+            var coreCount = new Dictionary<int, int>();
+            for (int a = 0; a < points.Count; a++) if (core[a]) { int r = Find(a); coreCount.TryGetValue(r, out int c); coreCount[r] = c + 1; }
+            var cells = new List<Vector3>();
+            for (int a = 0; a < points.Count; a++)
+                if (coreCount.TryGetValue(Find(a), out int c) && c >= 4) cells.Add(points[a].p);
+            return cells;
+        }
+
+        // how far a point stands out of the nearest collider (0: inside or on one; -1: none within 1 m)
+        static float Proud(Vector3 point, Transform root)
+        {
+            int n = Physics.OverlapSphereNonAlloc(point, 1f, found, ~0, QueryTriggerInteraction.Ignore);
+            float best = -1f;
+            for (int i = 0; i < n; i++)
+            {
+                var c = found[i];
+                if (c is MeshCollider mc && !mc.convex) { best = best < 0f ? .5f : Mathf.Min(best, .5f); continue; }
+                float d = Vector3.Distance(c.ClosestPoint(point), point);
+                best = best < 0f ? d : Mathf.Min(best, d);
+            }
+            return best;
+        }
+
+        static void Picture(Pose pose, string file)
+        {
+            var stand = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Object.DestroyImmediate(stand.GetComponent<Collider>());
+            stand.transform.position = pose.body + Vector3.up * .1f;
+            stand.transform.localScale = new Vector3(.5f, .45f, .5f);
+            var red = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color")) { color = Color.red };
+            if (red.HasProperty("_BaseColor")) red.SetColor("_BaseColor", Color.red);
+            stand.GetComponent<Renderer>().sharedMaterial = red;
+            camera.transform.SetPositionAndRotation(pose.eye, pose.rot);
+            camera.fieldOfView = Fov;
+            camera.aspect = Aspect;
+            camera.nearClipPlane = pose.near;
+            var texture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Texture2D picture = null;
+            try
+            {
+                texture.Create();
+                var request = new RenderPipeline.StandardRequest { destination = texture };
+                if (GraphicsSettings.currentRenderPipeline != null && RenderPipeline.SupportsRenderRequest(camera, request))
+                    RenderPipeline.SubmitRenderRequest(camera, request);
+                else { camera.targetTexture = texture; camera.Render(); camera.targetTexture = null; }
+                RenderTexture.active = texture;
+                picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+                picture.ReadPixels(new Rect(0f, 0f, Width, Height), 0, 0);
+                picture.Apply();
+                File.WriteAllBytes(Path.Combine(Folder, file + ".png"), picture.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active = before;
+                if (picture != null) Object.DestroyImmediate(picture);
+                texture.Release();
+                Object.DestroyImmediate(texture);
+                Object.DestroyImmediate(stand);
+                Object.DestroyImmediate(red);
+            }
+        }
+
+        // a CSV line's fields (quoted fields may hold commas)
+        static List<string> Columns(string line)
+        {
+            var list = new List<string>();
+            var cur = new StringBuilder();
+            bool quoted = false;
+            foreach (char ch in line)
+            {
+                if (ch == '"') quoted = !quoted;
+                else if (ch == ',' && !quoted) { list.Add(cur.ToString()); cur.Clear(); }
+                else cur.Append(ch);
+            }
+            list.Add(cur.ToString());
+            return list;
+        }
+
+        static string PathOf(Transform t, Transform root)
+        {
+            var parts = new List<string>();
+            for (var x = t; x != null && x != root; x = x.parent) parts.Add(x.name);
+            parts.Reverse();
+            return string.Join("/", parts);
+        }
+    }
+}

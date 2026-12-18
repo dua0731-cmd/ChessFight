@@ -314,6 +314,7 @@ AI의 실제 Unity 로드·팀별 문 연결·초기화 자동검사는 통과�
 2. 남은 겹침은 모델을 고치는 게 먼저다. 모델을 못 고칠 때만 `-Bake`로 면 단위 들어 올림 파일(`Resources/<방>/coplanar_nudges.txt`)을 굽고, 꾸미기 끝에서 `CoplanarNudges.Apply`를 부른다. **모델을 다시 내보내면 `-Bake`를 다시** 돌린다(면 번호가 바뀐다).
 3. 물체를 통째로 미는 방식은 쓰지 않는다 — 이웃이 많은 부품(단 · 벽 칸 · 기둥)이 서로 쫓아가 4 cm까지 밀렸다.
 4. **점검이 통과해도 그림을 찍어 본다**(`Run-GrandBanquetHall.ps1`처럼 사진을 남기는 점검, 또는 코스 프리팹 시험). R904에서 '겹침 0'이 나온 판이 실제로는 하얗게 날아가 있었다.
+5. **새 맵 다섯(R1060 뒤의 마구간 · 연무뜰 · 회랑 · 시계탑 · 주방)은 맵마다 표 `Resources/<맵>/zfix.txt`**(12-16): 꾸미기 코드(`<맵>Dressing.ZFix`)가 메시 키 `이름|정점|인덱스`로 모델의 삼각형을 3 mm 앞으로 밀고, 연무뜰은 회색 상자 · 따로 민 모델을 Content 형제 번호 경로로 찾는다. 모델을 다시 내보내거나 빼거나 Content 앞쪽에 자식을 더하면 키가 어긋나 Play 로그에 `[… 입히기] 겹친 면 앞으로: … 맞는 메시 없음 N개`가 찍힌다 → 사본에서 다시 굽는다: 마구간 `./Tools/Run-KnightStables.ps1 -Dressed -ZFix`, 연무뜰 `./Tools/Run-FlagDrillYard.ps1 -Shots -ZFix -Pick zf_none`(둘 다 표를 이 폴더의 `Assets/Resources/<맵>/zfix.txt`로 복사), 밀기 켠 확인은 `-Dressed -ZFight` · `-Shots -ZFight -Pick zf_none`. 다시 구운 뒤엔 밀기 켠 확인의 남은 겹침을 전과 견준다 — 마구간은 12-18에 갓 구운 표가 원형 바닥 모래를 패드 밑으로 밀어 그 세 블록(모래 · 도랑 옆면 둘)을 12-16 것으로 이어 붙였다. 회랑 · 시계탑 · 주방의 굽는 도구는 아직 12-17 GitHub Desktop stash에만 있다([PITFALLS 163](../Environment/PITFALLS.md), R1072 · R1080 12-18).
 
 **코드로 메시를 고칠 때(꼭짓점을 늘리는 모든 코드)**
 

@@ -324,7 +324,13 @@ namespace ChessFight.PawnRush
         // The walk clip is one second for two steps of about 0.35 m each (pg_rig.gallery_clips): metres -> clip time.
         public const float WalkMetres = .7f;
 
-        public static (string, float) Loop(string clip, double t, double offset = 0) => (clip, (float)(t + offset));
+        // R1083 (12-18 Steam test): a looping clip's time is reduced in double before it becomes a float. Online the
+        // obstacle clock is Steam's Unix seconds (about 1.8e9), whose float only steps every 128 s: every loop on it - the
+        // keepers' look, the frame workers' idle, the store keeper's look (and the knight stables' groom, who uses this
+        // too) - stood still online and jumped every two minutes. An hour is far past any clip: offline (the clock from 0)
+        // nothing changes for the first hour; online a loop jumps once on the hour, on every PC alike.
+        public const double LoopWrap = 3600.0;
+        public static (string, float) Loop(string clip, double t, double offset = 0) => (clip, (float)((t + offset) % LoopWrap));
         public static (string, float) Once(string clip, double since) => (clip, (float)Math.Max(0, since));
         public static (string, float) Walk(float metres, string clip = "walk") => (clip, metres / WalkMetres);
 
@@ -364,7 +370,7 @@ namespace ChessFight.PawnRush
         {
             if (anim == null) return;
             double t = ObstacleClock.Now;
-            var (clip, time) = Drive != null ? Drive(t) : ("idle", (float)t);
+            var (clip, time) = Drive != null ? Drive(t) : ("idle", (float)(t % LoopWrap));   // R1083 (12-18 Steam test): as Loop
             if (clip != null && InPlace.Contains(clip)) time = time * tempo + idleOffset;
             if (!states.TryGetValue(clip ?? "", out var st))
             {

@@ -464,7 +464,9 @@ namespace ChessFight.PawnRush
                     seen = T.HandfulTrip(k / 2, u, out var trip, out _);
                     at += trip;
                 }
-                else if (s == 2) at += held + new Vector3(0f, .05f * Mathf.Sin((float)time * 30f + k), 0f);
+                // R1097 (12-18 Steam test): the wobble in double - online the clock is Steam's Unix seconds, and a float
+                // of it only steps every 128 s (the wet plates stood still online, PITFALLS 11).
+                else if (s == 2) at += held + new Vector3(0f, .05f * (float)Math.Sin(time * 30.0 + k), 0f);
                 else if (s == 3)
                 {
                     float u = (float)T.Mod(time - T.RackAt[k / 2], T.RackCycle * .5);
@@ -986,7 +988,9 @@ namespace ChessFight.PawnRush
             if (s == 1)
             {
                 offset = new Vector3(0f, .12f * T.Ease(k / .3f), 0f);
-                turn = Quaternion.AngleAxis(2.5f * Mathf.Sin((float)time * 40f), Vector3.forward);
+                // R1097 (12-18 Steam test): in double - a float of the online clock (Unix seconds) steps every 128 s:
+                // the shake froze online.
+                turn = Quaternion.AngleAxis(2.5f * (float)Math.Sin(time * 40.0), Vector3.forward);
             }
             else if (s == 2)
             {

@@ -6,6 +6,8 @@
     [string]$Pick = '',
     [switch]$Grey,
     [switch]$NoLod,
+    [switch]$ZFight,
+    [switch]$ZFix,
     [switch]$LightWalk
 )
 # R1082: the royal clock tower's (왕실 시계탑, design v0.2) grey-box checks on a copy of this project, so the Editor can keep the original open
@@ -25,6 +27,11 @@
 # (*.png, shots.txt).
 #   ./Tools/Run-RoyalClockTower.ps1 -Shots -Pick z1
 #   ./Tools/Run-RoyalClockTower.ps1 -Shots -Grey
+# R1098 12-16 (z-fighting): -ZFight scans the faces lying in one plane over each other as drawn (RoyalClockTowerZFight,
+# <copy>/Logs/RoyalClockTowerShots/zfight.txt); -ZFix the same with the pushes off, and writes the pushes, copied here to
+# Assets/Resources/RoyalClockTower/zfix.txt (RoyalClockTowerDressing.ZFix). After a model is exported again, run -ZFix again.
+#   ./Tools/Run-RoyalClockTower.ps1 -Shots -ZFix -Pick zf_none
+#   ./Tools/Run-RoyalClockTower.ps1 -Shots -ZFight -Pick zf_none
 # R1098 (lighting): with -LightWalk it runs RoyalClockTowerLightWalk.RunPlayBatch instead: the tower's own light
 # (RoyalClockTowerLighting) walked through in Play by a camera from the yard to the bridge - no jump in the light, the inside
 # look whole inside and gone on the top and the bridge, the shafts and the lens glint drawn. Report
@@ -60,6 +67,8 @@ if ($Shots) {
     if ($Pick) { $arguments += @('-ctShots', "`"$Pick`"") }
     if ($Grey) { $arguments += '-ctGrey' }
     if ($NoLod) { $arguments += '-ctNoLod' }
+    if ($ZFight) { $arguments += '-ctZFight' }   # R1098 12-16: z-fighting as drawn (zfight.txt)
+    if ($ZFix) { $arguments += '-ctZFix' }       # the same without the pushes, and the pushes (zfix.txt)
     Write-Host "Running $method in Unity (batch mode, Play)..."
     $started = Get-Date
     $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
@@ -69,6 +78,11 @@ if ($Shots) {
     } else {
         Write-Host "No report from this run at $report; the end of Unity's log:"
         if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
+    }
+    $zfixMade = Join-Path $logs 'RoyalClockTowerShots/zfix.txt'
+    if ($ZFix -and (Test-Path -LiteralPath $zfixMade) -and (Get-Item -LiteralPath $zfixMade).LastWriteTime -ge $started) {
+        Copy-Item -LiteralPath $zfixMade -Destination (Join-Path $root 'Assets/Resources/RoyalClockTower/zfix.txt') -Force
+        Write-Host "zfix.txt copied to Assets/Resources/RoyalClockTower/zfix.txt"
     }
     Write-Host "Unity exit code $($unity.ExitCode); pictures in $(Join-Path $logs 'RoyalClockTowerShots')"
     exit $unity.ExitCode

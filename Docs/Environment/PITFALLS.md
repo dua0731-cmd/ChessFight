@@ -18,7 +18,7 @@
 | 8 | 씬을 바꾸면 파티가 끊길 구조 | 로비 씬 오브젝트가 Steam 세션을 소유 | `NetworkRuntime`(DontDestroyOnLoad)이 단일 소유 | R11 |
 | 9 | 래그돌 골반이 주저앉음 | 물리 50Hz | 해당 씬에 `PhysicsProfile`(120Hz/24회) | R11 |
 | 10 | 장애물이 PC마다 다른 위치 (래그돌 랩 `SpinningBar`) | `angle += 속도 × dt` 누적 | 시간의 순수 함수(`Obstacle.Evaluate`) | R11 |
-| 11 | 시간 기반 회전이 흔들림 | Steam 서버 시계(유닉스 초)가 커서 float 곱셈 정밀도 손실 | `Obstacle.WrapDegrees`로 감싸고 double로 계산 | R11 |
+| 11 | 시간 기반 회전이 흔들림 | Steam 서버 시계(유닉스 초)가 커서 float 곱셈 정밀도 손실 | `Obstacle.WrapDegrees`로 감싸고 double로 계산. **12-18 새 맵 다섯에서 다시**(`(float)시각`, `long × float`은 float 곱셈 — 아래 158번) | R11 · R1118 |
 | 12 | 코드 내용이 Unity에 안 보임 | 다른 폴더(작업 복사본)에 Push하고 Unity가 여는 원본에는 Pull하지 않음 | 실제 경로 확인 후 Pull | 이전 도구 |
 | 13 | Steam 초기화 실패 후 복구 불가 | Steam을 켜기 전에 Play | HUD의 `Steam 다시 연결` 버튼(`SteamSession.Retry`) | R3 |
 | 15 | 브랜치 병합 때 래그돌 파일 118개가 `Assets/Scripts/RagdollLab/`로 옮겨지는 충돌 | `Network`가 예전에 `Assets/ChessFight/*`를 옮긴 이력을 git이 "폴더 이름 변경"으로 보고 새 파일까지 따라 옮기려 함 | `git merge --abort` 후 `git -c merge.directoryRenames=false merge …`. 옛 구조에서 갈라진 브랜치를 병합할 때 같은 문제가 난다 | R16 |
@@ -762,3 +762,46 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 사용자 Unity Play에서 시계탑 Z2(진자 · 드럼 · 추 · 계단 · 기계실)만 회색 상자로 남음. Console `[왕실 시계탑 입히기] 모델 44개`, 같은 파일로 사본 Unity는 65개.
 - **까닭:** 사용자 Unity의 컴파일 목록 `Library/Bee/artifacts/<dag>/ChessFight.PawnRush.rsp`에 `RoyalClockTowerDressing.Z2.cs`가 없었다(같은 폴더의 `.Z1` · `.Z3`는 있음). 파일은 Unity가 켜져 있는 동안 다른 세션이 써 넣었고 meta도 생겼지만, 목록과 DLL(`Library/ScriptAssemblies/ChessFight.PawnRush.dll`)에 들어가지 않았다. 시각만 바꾸기(변경 0으로 봄), 내용 고치기(컴파일은 돌지만 목록은 그대로), 임시 새 파일 넣기(목록은 다시 만들었지만 Z2는 여전히 빠짐), meta 지우기(같은 GUID로 다시 생김) 모두 안 됐다. 왜 그 파일만 빠졌는지는 모른다.
 - **이렇게 한다:** 입힌 모델이 사용자 Unity에서만 안 보이면 먼저 Console 숫자를 사본과 비교하고, 그 PC의 `.rsp`에 파일이 있는지 본다(`grep 파일이름 Library/Bee/artifacts/*/ChessFight.PawnRush.rsp`). 없으면 같은 내용을 **새 파일 이름**으로 옮기고 옛 파일 · meta를 지운다(`RoyalClockTowerDressing.Z2Lower.cs`는 곧바로 컴파일됨). DLL에 들어갔는지는 코드 속 문자열을 UTF-16으로 찾아 확인할 수 있다.
+
+## 157. 경기 장면 안에서 다른 조명으로 그린 화면(로딩 · 대결 소개)이 주변광 프로브를 바꿔 둔 채 끝났다 — 판 전체가 어두운 갈색 (R1118, 12-18 Steam 빌드 시험)
+
+- **증상:** "전체적으로 너무 어두워 … 코스 미니 게임 프리팹 씬이랑 실제 인 게임 … 재질이 바껴보이고 너무 무거운 느낌". 코스 프리팹 시험(로딩 화면이 없음)에선 괜찮음.
+- **까닭:** 로딩 화면(`LoadingStudio.Render` — 경기 장면을 불러오는 동안 매 `LateUpdate`, 경기 장면이 켜진 뒤에도)과 대결 소개(`VersusStage.Render`)가 `RenderSettings.ambientMode = Trilight` + 홀 색으로 그린 뒤 모드와 색만 되돌렸다. Trilight 색을 넣는 순간 Unity가 `RenderSettings.ambientProbe`를 새로 만들고, Skybox 모드로 돌려놓아도 하늘 프로브는 `DynamicGI.UpdateEnvironment()` 전엔 돌아오지 않는다. 경기는 내내 홀의 어두운 갈색 프로브로 그려졌고, 맵 조명(`ZoneLightMixer`)은 그것을 '장면의 주변광'으로 적어 섞었다.
+- **이렇게 한다:** 장면 안에서 `RenderSettings`를 바꿔 그리는 코드는 `ambientProbe`도 적어 뒀다가 **맨 마지막에**(색을 되돌린 뒤) 되돌린다(`LoadingStudio` · `VersusStage` · `MenuArt` 초상 · `SwordClashFigures`, `ZoneLight.Gradient`가 원래 하던 것). 결과 화면(`PawnRushResultStage`)은 따로 장면이라 괜찮고, 궁극기 화면(`PawnRushSkillFx.UltScreen`)은 프로브까지 되돌린다.
+
+## 158. 11번이 새 맵 다섯 모두에서 다시 — `(float)시각`과 `long × float` (싱글은 시계가 0부터라 안 보인다) (R1072 · R1080 · R1083 · R1097 · R1098, 12-18 Steam 빌드 시험)
+
+- **증상:** 싱글(코스 프리팹 시험)에선 괜찮고 온라인에서만: 깃발 연무뜰 훈련 블록이 10.2초마다 수백 m 순간이동하며 마당의 폰을 모두 날림 → 튕김 복구(`PawnRushRunaway`)가 체크포인트로 — 처음 98 m 동안은 출발 칸이라 "처음 장면으로 돌아가"(방장 로그: 10.2초 간격으로 전원 warp, 최대 1,361 m). 기우는 가로대가 128초에 한 번만 기움, 의장병 · 마구간 말 · 일꾼 · 회랑 사람들이 굳었다가 2분마다 튐, 주방 접시 · 팬이 안 흔들림, 시계탑 장치(시계탑 기록 참고).
+- **까닭:** 온라인 `ObstacleClock.Now`는 Steam 서버 유닉스 초(약 18억 초)라 float로는 128초 단위로만 움직인다. ① `(float)time`을 `Mathf.Sin` · `Mathf.Repeat` · 애니메이션 시각에 바로 넣음 ② `long legs * float About`은 C#에서 **float 곱셈**(long이 float로 바뀜) — `t - legs * About`이 0 ~ 10.2가 아니라 −140 ~ +140.
+- **이렇게 한다:** 시각은 double로 줄인 뒤 float로(`T.Mod(t, 주기)`, `(float)(t % 3600.0)`, `Obstacle.WrapDegrees`, `(float)Math.Sin(t * w)`), 횟수 × 주기는 `n * (double)P`. 새 맵을 온라인에 내기 전에 `(float)`과 시각 이름(`t` · `time` · `now` · `clock`), `long`/`int` × float 상수를 찾아본다. 안전망: 한 물리 단계에 5 m · 90° 넘게 움직인 장애물 자세는 쓸지 않고 옮긴다(`Obstacle.Leapt`, 로그 `[Obstacle] … 한 물리 단계에` 한 번).
+- **싱글에서 미리 보기(R1118, 사용자 12-18 "넣어 줘"):** 코스 · 미니게임 프리팹 시험에서 **F12 온라인 시계**를 켜면 장치 시계가 장면 시간 + 지금 Unix 초(`ObstacleClock.SceneOffset`)라 경기와 같은 크기 — 새 맵을 Steam 빌드에 넣기 전에 켜고 2분 넘게 두고 장치 · 사람 · 말이 멈췄다 튀는지 본다. `Shared`는 false라 경기 시작 신호를 기다리는 장치(마차 · 시간 문)는 싱글처럼 움직인다.
+
+## 159. 온라인 카메라 울렁임 — 다른 폰 · 한 프레임 스침 · GPU 메시 쓰레기가 카메라 벽이 됐다 (R1118, 12-18 Steam 빌드 시험)
+
+- **증상:** "카메라가 너무 울렁거려 … 움직일 때마다 걸리고", 몇 사람은 특히 심함.
+- **까닭:** ① `OrbitCamera`가 다른 폰 몸을 벽으로 봄(소드 파이트 `LabCamera`는 이미 무시) — 뒤에서 달려오는 폰마다 확 당겨졌다 풀림 ② R1083의 '이번 프레임 허용 거리로 바로 자름'이 기둥 · 모서리 · 모델을 한 프레임 스칠 때마다 당겼다 놓음 ③ 카메라 전용 껍데기(`CameraShells`)가 GPU에서 정점 번호로만 그리는 메시(마구간 지푸라기 "KS straw particles": 위치 Float16 4칸, 값을 안 채움)까지 구워, PC마다 다른 쓰레기 삼각형(500 m 넘는 것, PhysX 경고 — jiseong · 성한 PC)이 보이지 않는 카메라 벽이 됨.
+- **이렇게 한다:** 카메라 부딪힘에서 자기 몸 · 다른 폰(`OrbitCamera.LooksThrough`) · 지나가는 장치를 빼고, 조준점 뒤 2 m 안의 벽만 곧바로 막고 나머지는 부드럽게. 껍데기는 위치가 Float32 3칸이고 꼭짓점이 상자 안인 메시만 굽는다. GPU에서 정점 번호로 그리는 메시는 이름에 particle · strand를 넣는다.
+
+## 160. 깊이 텍스처로 표면 방향을 다시 만들 때 ddx/ddy는 모서리에서 틀린다 — 점선 띠 (R1118 · R1072, 12-18 Steam 빌드 시험)
+
+- **증상:** 나이트 마구간 "이상한 줄무늬" — 조명 볼륨이 판자 · 건초 · 폰 외곽선마다 점선처럼 밝은 띠를 그림.
+- **까닭:** `normalize(cross(ddy(P), ddx(P)))`는 2×2 픽셀 묶음 안의 차이다. 묶음이 깊이 모서리에 걸치면 앞 · 뒤 표면이 섞여 시선에 거의 수직인 방향이 나오고, 묶음 격자라 점선이 된다.
+- **이렇게 한다:** 깊이로 다시 만드는 방향은 좌우 · 상하 이웃 가운데 가까운 쪽(같은 표면)으로 만든다(`KS_StableLight` · `ClockTowerLight` · `VaultWindowShafts`의 `SceneAt` / `DepthNormal`). 로비 장미창 빛줄기(`RoseShafts.shader`)도 같은 꼴이지만 이번엔 안 바꿈(경기 밖). 메시 자기 위치의 ddx/ddy(평면 음영, `PR_PalaceTrim` · `SkillWood` 등)는 괜찮다.
+
+## 161. 구간 상자가 몇 km — 2 m씩 더하는 float 반복이 끝나지 않아 메모리 부족 (R1118, 12-18 Steam 빌드 시험)
+
+- **증상:** 2판 시작에 모든 PC가 `OutOfMemoryException`(`GfxMapRig.Lid` ← `GfxMapLights.Dress` ← `GfxSections.Find`), 왕궁 주방을 입히던 중.
+- **까닭:** `GfxMapLights.Box`가 크기 300 m 넘는 부품만 빼서, 작지만 아주 먼(또는 값이 무한인) 부품 하나로 상자가 몇 km가 됐다. `for (float x = …; x < …; x += 2f)`는 아주 큰 float에선 2를 더해도 값이 안 변해 끝없이 타일을 더한다. 주방은 그 뚜껑을 쓰지도 않음(`Lid = false`). 예외가 `Find`를 끊어 그 뒤 구간과 깨우기가 2초 미뤄졌고, 그 판엔 주방의 조명 구역(`GameCourses.Add`)도 같은 거대 상자였을 수 있다. 범인 부품은 코드에서 못 찾음.
+- **이렇게 한다:** 상자에서 값이 없거나 구간에서 600 m 넘게 떨어진 부품을 빼고 앞 셋을 로그에 이름(`[JY-gfx] … 구간 상자에서 뺀 부품`), 타일은 정수 칸으로 1 km까지, 안 쓰는 뚜껑은 만들지 않음, `Dress`는 try/catch. 큰 좌표를 float 반복 변수로 걷지 않는다.
+
+## 162. 8 m 낙하 규칙(`FallDistanceRespawn`)이 R86부터 어느 폰에도 없었다 — 새 맵 설계 · 코드 주석은 그걸 믿었다 (R1098 · R1118, 12-18 Steam 빌드 시험)
+
+- **증상:** "왕실 시계탑에서는 바닥에 데드 존이 없어" — 종틀에서 계단으로, 꼭대기에서 다리로 14 m 떨어져도 그냥 착지(방장 로그: 한 명은 50초를 잃음). 싱글에서도 같았다.
+- **까닭:** R69(10-07) 코스 01 v0.2가 캐릭터에 붙이던 `AddComponent<FallDistanceRespawn>()`가 R86(10-08) 코스 01 v0.4 재구성 때 빠졌고, 캐릭터 프리팹(`RagdollPawn.prefab`)에도 없었다. 듣는 쪽(`SteamPawnRushLink` · `PlaytestSpawner` · 낙하 알림 · 기록 · 탓)은 그대로라 오류가 없었다. 그 뒤 만든 구간들(대연회장 · 국왕 집무실 · 룩 성벽길 · 나이트 마구간 · 깃발 연무뜰 · 초상화 회랑 · 왕궁 주방 · 왕실 시계탑)의 주석이 "8 m 넘는 낙하는 캐릭터의 FallDistanceRespawn"이라 적었다. 금고실 재작업(11-25) 조사 문서와 대연회장 R1025는 이미 알아채고 낙하 상자로 갔다.
+- **이렇게 한다:** 이제 모든 폰이 규칙을 들고(`SteamPawnRushLink.Spawn` · `PlaytestSpawner`), 서 있던 바닥이 구간이 등록한 상자(`FallDistanceRespawn.Cover(구간, 상자)`) 안일 때만 잰다 — 지금은 왕실 시계탑만(`RoyalClockTowerSection.FallRuleArea`). 새 구간이 8 m 규칙을 믿으면 그 구간 루트의 `OnEnable` · `OnDisable`에서 `Cover` · `Uncover`를 부르고, 아니면 낙하 상자(`KillVolume`, 위에서 떨어진 것만 `CatchOnlyFallsFromAbove`)를 둔다. "캐릭터 컴포넌트가 한다"는 주석은 그 컴포넌트가 실제로 붙는 곳(프리팹 · `AddComponent`)을 찾아 확인한다.
+
+## 163. 겹친 면 떼기 표(`zfix.txt`)만 커밋되고 굽는 도구는 GitHub Desktop stash로 갔다 — 모델이 바뀌자 표가 어긋났는데 다시 구울 스위치가 없었다 (R1072 · R1080, 12-18)
+
+- **증상:** 12-18 Steam 플레이 로그 · 편집기 로그에 `[깃발 연무뜰 입히기] 겹친 면 앞으로: … 맞는 메시 없음 18개`, `[나이트 마구간 입히기] … 맞는 메시 없음 1개`(그 메시는 안 밀려 z-fighting 줄무늬가 돌아올 수 있음). `Tools/Run-KnightStables.ps1` · `Run-FlagDrillYard.ps1`에 표를 다시 굽는 스위치가 없었다.
+- **까닭:** 새 맵 다섯의 표 `Assets/Resources/<맵>/zfix.txt`(12-16)는 메시를 `이름|정점|인덱스`로, 연무뜰 회색 상자 · 따로 민 모델은 Content 형제 번호 경로로 찾는다. 표를 굽는 편집기 도구(`KnightStablesZFight` · `FlagDrillYardZFight` · `FlagDrillYardPlayShots` · 회랑 · 시계탑 · 주방 것)와 `Run-*.ps1` 스위치는 "게임 파일만" 커밋에서 빠진 채 12-17 seoungtest → main 전환 때 GitHub Desktop stash(`stash@{0}`)에 들어갔다. 그 뒤 12-16 고침이 대장간 문 모델을 빼고(마구간 — FBX는 그대로라 '다시 내보냄'으로 보이지 않음), 12-17에 깃대 발 · 깃대를 다시 내보내고 Content 앞쪽에 자식이 늘어(연무뜰) 키가 바뀌었다. 다시 구울 때 두 가지가 더 나왔다: 밀기 **뒤에** 메시를 바꾸는 코드(마방 지푸라기 입자 `KnightStablesStraw`의 '짚 가닥 뺀' 사본)는 검사에 '못 미는 런타임 메시'로 보여 표에서 빠지고, GPU가 채우는 메시(지푸라기 · 물길 물 · 물보라, 위치가 반정밀 4개 — PITFALLS 159의 카메라 벽)는 쓰레기 정점이라 검사가 끝없이 돌았다.
+- **이렇게 한다:** 표를 굽는 도구는 표와 함께 둔다(지금 마구간 · 연무뜰 도구는 작업 폴더에만, 커밋 안 함 — 커밋할 때 같이). 모델을 다시 내보내거나 빼거나 Content 앞쪽에 자식을 더한 뒤, 또는 Play 로그에 '맞는 메시 없음'이 보이면 사본에서 다시 굽는다: `./Tools/Run-KnightStables.ps1 -Dressed -ZFix`, `./Tools/Run-FlagDrillYard.ps1 -Shots -ZFix -Pick zf_none`(표를 이 폴더로 복사), 확인은 `-Dressed -ZFight` · `-Shots -ZFight -Pick zf_none`의 `겹친 면 앞으로` 줄. 굽기 때는 밀기 뒤에 메시를 바꾸는 장치를 끄고(마구간 `-ksZFix`가 `KnightStablesStraw.On`을 끔), 검사는 위치가 float 3개가 아닌 메시를 건너뛴다(`CameraShells`와 같은 기준). **다시 구운 뒤엔 꼭 밀기 켠 확인의 남은 겹침을 전과 견준다** — 12-18 마구간 다시 굽기는 원형 바닥 모래(`Z2_R14_ring_floor_sand`)를 패드 밑으로 3 mm 밀어 그린 대로 1 mm · 120 m²가 남았다(옛 표로 같은 장면을 재면 없음). 그래서 모래와 도랑 옆면 둘(`Z2_R05_ditch_side_N` · `_S`)은 12-16 밀기를 이어 붙였다(표 둘째 줄). 원인은 못 찾음(그 자리 이웃에 LOD1은 없고, 밀 수 없는 회색 상자 `KS yard south` · `north`가 모래와 1.8 mm) — 마구간을 다시 구우면 같은 일이 나니 세 블록을 다시 이어 붙이거나 검사의 층 정하기(`KnightStablesZFight.Layers`)를 고친다. 회랑 · 시계탑 · 주방 도구는 아직 stash에만 있다.

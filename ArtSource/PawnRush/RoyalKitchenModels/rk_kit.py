@@ -68,8 +68,8 @@ def _session_slots():
             SLOTS.setdefault("RK | " + name, (lib, _lin(hexc), 0.0, rough))
     except ImportError:
         pass
-    SLOTS.setdefault("RK | roast", ("RK_Roast", (.35, .12, .04), 0.0, .5))
-    SLOTS.setdefault("RK | twine", ("RK_Twine", (.62, .46, .26), 0.0, .85))
+    SLOTS.setdefault("RK | roast", ("RK_Roast", (.35, .12, .04, 1.0), 0.0, .5))
+    SLOTS.setdefault("RK | twine", ("RK_Twine", (.62, .46, .26, 1.0), 0.0, .85))
 
 
 _session_slots()

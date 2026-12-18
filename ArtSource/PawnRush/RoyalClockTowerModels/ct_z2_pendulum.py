@@ -120,8 +120,9 @@ def lens(m):
             Matrix.Rotation(math.pi, 4, "X"), seg=16)
 
 
-def weight(m, line_top):
-    """A03's weight in its frame (origin = the builder's weight centre: the iron's middle), its rope to line_top above."""
+def weight(m):
+    """A03's weight in its frame (origin = the builder's weight centre: the iron's middle) and its running block (12-16:
+    the sheave and both falls are their own objects - weight_sheave, fall)."""
     H, r = 2.6, .55
     prof = [(0, -H / 2 - .12), (.3, -H / 2 - .1), (.5, -H / 2 - .02), (r - .03, -H / 2 + .1), (r, -H / 2 + .22), (r, H / 2 - .22),
             (r - .03, H / 2 - .1), (.5, H / 2 + .02), (.3, H / 2 + .1), (.12, H / 2 + .14), (0, H / 2 + .15)]
@@ -129,12 +130,43 @@ def weight(m, line_top):
     z.lathe(m, prof, "brass", Matrix.Identity(4), seg=32)
     for zz in (-H / 2 + .3, H / 2 - .3):
         z.tube(m, (0, 0, zz - .06), (0, 0, zz + .06), r - .02, r + .04, "brass", seg=32)
-    # the eye and a shackle, a short chain, the rope up to the drum
-    z.cyl(m, (0, 0, H / 2 + .1), (0, 0, H / 2 + .3), .07, "brass", seg=12)
-    z.torus(m, (0, 0, H / 2 + .42), (1, 0, 0), .13, .04, "brass", seg=16, rseg=8)
-    z.chain(m, (0, 0, H / 2 + 1.25), (0, 0, H / 2 + .52), "brass", link=.2, wire=.03, seg=6, segs=10)
-    z.torus(m, (0, 0, H / 2 + 1.33), (0, 1, 0), .1, .035, "iron", seg=14, rseg=6)
-    z.cyl(m, (0, 0, H / 2 + 1.4), (0, 0, line_top), .05, "rope", seg=8)
+    # the eye, and the running block over it (12-16): two iron cheeks up to the sheave's axle (SheaveUp), a pin through
+    # the eye, gold caps; the rope's turn under the sheave (between the cheeks) - the sheave itself turns (weight_sheave)
+    z.cyl(m, (0, 0, H / 2 + .1), (0, 0, H / 2 + .22), .07, "brass", seg=12)
+    z.torus(m, (0, 0, H / 2 + .25), (0, 1, 0), .09, .035, "brass", seg=16, rseg=8)
+    su = R.SheaveUp
+    for s_ in (-1, 1):
+        z.box(m, -.24, .24, s_ * .11 - .02, s_ * .11 + .02, H / 2 + .48, su + .3, "iron", bev=.015, seg=1)
+        z.box(m, -.08, .08, s_ * .11 - .02, s_ * .11 + .02, H / 2 + .15, H / 2 + .56, "iron", bev=.015, seg=1)
+        z.lathe(m, [(0, 0), (.08, 0), (.08, .03), (.05, .05), (0, .055)], "gold",
+                z.frame((0, s_ * .13, su), (0, s_, 0)), seg=14)
+    z.cyl(m, (0, -.15, H / 2 + .25), (0, .15, H / 2 + .25), .04, "iron", seg=10)
+    z.cyl(m, (0, -.14, su), (0, .14, su), .05, "iron", seg=12)
+    R_ = R.SheaveR
+    z.rope_path(m, [(R_ * math.cos(-math.pi * k / 24), 0, su + R_ * math.sin(-math.pi * k / 24)) for k in range(25)], .055,
+                caps=False)
+
+
+def weight_sheave(m):
+    """The running block's sheave (12-16) in its frame (axis along y, the builder's "CT weight N sheave"): a brass wheel
+    grooved for the rope, six iron spokes, a hub - WindingDrum turns it as the two falls run."""
+    R_ = R.SheaveR
+    rim = [(R_ - .09, -.07), (R_ + .1, -.07), (R_ + .1, -.05), (R_ + .06, -.04), (R_ - .02, -.03), (R_ - .05, 0),
+           (R_ - .02, .03), (R_ + .06, .04), (R_ + .1, .05), (R_ + .1, .07), (R_ - .09, .07)]
+    z.lathe(m, rim, "brass", Matrix.Rotation(-math.pi / 2, 4, "X"), seg=32, close_top=False, close_bottom=False)
+    z.tube(m, (0, -.07, 0), (0, .07, 0), R_ - .12, R_ - .09, "brass", seg=32)
+    z.tube(m, (0, -.09, 0), (0, .09, 0), .05, .11, "iron", seg=16)
+    for j in range(6):
+        a = math.tau * j / 6
+        z.obox(m, (math.cos(a) * (R_ - .02) / 2 + math.cos(a) * .05, 0, math.sin(a) * (R_ - .02) / 2 + math.sin(a) * .05),
+               (R_ - .16, .04, .045), "iron", mx_rot=Matrix.Rotation(-a, 4, "Y"), bev=.01, seg=1)
+
+
+def fall(m, length):
+    """A running-block fall (12-16) in its frame (origin its top - where it leaves the drum's coils or the clock barrel -,
+    the builder's "CT weight N rope" / "... clock rope"): `length` down to the sheave's middle at the weight's lowest, its
+    v in metres down from the top (WindingDrum stretches it and slides the texture along)."""
+    z.rope_path(m, [(0, 0, .03), (0, 0, -length / 2), (0, 0, -length)], .055, v0=-.03, rseg=10)
 
 
 def build():
@@ -154,12 +186,23 @@ def build():
     objs = [sus, pend, ln]
     wcol = z.collection("weights")
     for i in range(R.Drums):
+        za, low = R.rope_z(i), R.WeightY + R.SheaveUp
         m = z.Mesh()
-        base = 2.4
-        weight(m, R.DrumY - base)          # the rope to the drum's axis height, as the builder's line
+        weight(m)
         w = m.obj("Z2 weight %d" % (i + 1), wcol)
-        w.location = z.U(R.DrumX - R.DrumD * .5, base, R.DrumMid(i))
+        w.location = z.U(R.SheaveX, R.WeightY, za)
         objs.append(w)
+        m = z.Mesh()
+        weight_sheave(m)
+        sv = m.obj("Z2 weight %d sheave" % (i + 1), wcol)
+        sv.location = z.U(R.SheaveX, low, za)
+        objs.append(sv)
+        for name, x, top in (("rope", R.DrumX - R.RopeR, R.DrumY), ("clock rope", R.ClockRopeX, R.ClockY)):
+            m = z.Mesh()
+            fall(m, top - low)
+            rp = m.obj("Z2 weight %d %s" % (i + 1, name), wcol)
+            rp.location = z.U(x, top, za)
+            objs.append(rp)
     return objs
 
 
@@ -190,7 +233,7 @@ def samples():
     s.location = (140, 0, 8)
     col4 = z.collection("sample weight")
     m = z.Mesh()
-    weight(m, 3.2)
+    weight(m)
     w = m.obj("Z2 sample weight", col4)
     w.location = (150, 0, 2)
 

@@ -83,7 +83,9 @@ namespace ChessFight.PawnRush
         static (string, float) BroomHand(int i, double t)
         {
             float u = (float)T.Mod(t - T.HatchAt[i], T.HatchCycle) - T.Creak;
-            (string, float) pose = ("idle", (float)t);
+            // R1072 (12-18 Steam test): the idle's time reduced in double first - online the clock is the Steam clock
+            // (~1.8e9 s), which a float holds only in 128 s steps (the idle stood still); the same offline in the first hour
+            (string, float) pose = ("idle", (float)T.Mod(t, 3600.0));
             foreach (float s in T.Sweeps)
             {
                 float k = u - s;
@@ -114,7 +116,7 @@ namespace ChessFight.PawnRush
                     return ("raise", .6f * (u - b - T.HayLift) / Mathf.Max(backs[j + 1] - b - T.HayLift, .01f));
                 if (j == last && u >= b + T.HayLift && u < b + T.HayLift + T.HayFall + .6f) return ("set_down", u - b - T.HayLift);
             }
-            return ("idle", (float)t);
+            return ("idle", (float)T.Mod(t, 3600.0));   // R1072 (12-18 Steam test): reduced in double first (BroomHand)
         }
 
         // A rigged body on the still figure `host` (its feet), facing `toward` (world, flattened); the figure stops drawing.

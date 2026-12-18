@@ -58,6 +58,12 @@ def core(m, x0, x1, y0, y1, z0, z1):
     z.box(m, x0, x1, y0, y1, z0, z1, "stone", bev=0)
 
 
+def bed(m, x0, x1, y0, y1):
+    """The flagstones' joint bed (12-16): the cream core's top showed in the joints as light lines - a dark mortar sheet
+    1 cm over it, inside the flags (only the joints show it)."""
+    z.box(m, x0, x1, y0, y1, -TILE_T + .02, -TILE_T + .03, "mortar", bev=0)
+
+
 def coping(m, axis, a0, a1, face, out, top, seed, depth=RIM_W, h=.32, lmin=.8, lmax=1.1):
     """A02's rim: cushion stones along `axis` from a0 to a1, top flush at `top`, their lip `.05` over the pit wall at
     `face` towards out (+1 / -1)."""
@@ -80,6 +86,7 @@ def floor_field(m, x0, x1, y0, y1, seed, rims=()):
     """A floor slab (Blender x0..x1, y0..y1) at 0 with flagstones; rims: (edge, ...) where the pit's coping runs:
     'n' / 's' edges (along x)."""
     core(m, x0, x1, y0, y1, R.Deep, -TILE_T + .02)
+    bed(m, x0, x1, y0, y1)
     fy0 = y0 + (RIM_W if "s" in rims else 0)
     fy1 = y1 - (RIM_W if "n" in rims else 0)
     flagstones(m, x0, x1, fy0, fy1, 0.0, seed)
@@ -100,6 +107,7 @@ def causeway(m, xc, y0, y1, seed, ends=True):
     to the sand."""
     h = R.CausewayHalf
     core(m, xc - h + .05, xc + h - .05, y0, y1, R.SandY - .1, -TILE_T + .02)
+    bed(m, xc - h + .36, xc + h - .36, y0, y1)
     rng = random.Random(seed)
     # edge stones (the sheet's kerb, flush)
     for side in (-1, 1):

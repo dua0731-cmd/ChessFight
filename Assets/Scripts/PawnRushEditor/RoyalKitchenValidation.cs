@@ -101,6 +101,7 @@ namespace ChessFight.PawnRush.Editor
             }
             Count<PlateRacks>("plate racks", 1);
             Count<KitchenDrum>("pot drums", T.Drums);
+            Count<CradleRoller>("cradle rollers (two a drum, R1097 12-17)", 2 * T.Drums);
             Count<DrumBrush>("brushes (one a gap)", T.Drums - 1);
             Count<PumpHandle>("pump handle", 1);
             Count<ChopperKnife>("choppers' knives", T.ChopX0.Length);
@@ -120,8 +121,40 @@ namespace ChessFight.PawnRush.Editor
                 if (k.name.Contains("smoke")) smoke = k.RespawnDelay;
                 if (k.name.Contains("ash pit")) pit = k.RespawnDelay;
             }
-            Check("E4 the floors that end a run (deep, pit, 2 pots, burners, 2 cooks' floor, smoke): the smoke 3 s, the pit 1.5 s",
-                  kills.Count == 8 && Mathf.Abs(smoke - 3f) < .01f && Mathf.Abs(pit - 1.5f) < .01f, kills.Count + " - smoke " + F(smoke) + " s, pit " + F(pit) + " s");
+            // R1097 12-17: and one box in front of each spit rack (5 s) for whoever a loose roast throws off to the left.
+            Check("E4 the floors that end a run (deep, pit, 2 pots, burners, 2 cooks' floor, smoke, 5 in front of the spit racks): the smoke 5 s (R1097 plan A, was 3 s), the pit 1.5 s",
+                  kills.Count == 8 + T.RoastGapX0.Length && Mathf.Abs(smoke - 5f) < .01f && Mathf.Abs(pit - 1.5f) < .01f, kills.Count + " - smoke " + F(smoke) + " s, pit " + F(pit) + " s");
+            // R1097 12-17: whoever a loose roast throws off to the left (hips 0.9 m over its top, T.RoastThrow, gravity, no drag
+            // - a hand model, a ragdoll slows) clears the front roast (from the back lane) and is inside the box in front of
+            // its rack before falling 8 m under the roast's top (the 8 m rule would bring him back at once).
+            Physics.SyncTransforms();
+            var caught = new List<string>();
+            foreach (var k in content.GetComponentsInChildren<KillVolume>(true))
+                if (k.name.StartsWith("RK in front of spit rack", StringComparison.Ordinal)) caught.Add(k.name);
+            int throwsOk = 0;
+            string throwWhy = "";
+            for (int g = 0; g < T.RoastGapX0.Length; g++)
+            {
+                var box = Array.Find(content.GetComponentsInChildren<KillVolume>(true), k => k.name.StartsWith("RK in front of spit rack " + (g + 1) + " ", StringComparison.Ordinal));
+                for (int lane = 0; lane < 2; lane++)
+                {
+                    Vector3 p = new Vector3(T.RoastX(g), T.RoastTop + .9f, T.RoastLaneZ[lane]), v = new Vector3(0f, T.RoastThrow[lane].x, -T.RoastThrow[lane].y);
+                    string why = "never reached its box";
+                    for (float t = 0f; t < 3f; t += .01f)
+                    {
+                        v += Physics.gravity * .01f;
+                        p += v * .01f;
+                        float feet = p.y - .9f;
+                        if (lane == 1 && p.z > T.RoastLaneZ[0] - T.RoastD * .5f && p.z < T.RoastLaneZ[0] + T.RoastD * .5f && feet < T.RoastTop) { why = "lands on the front roast"; break; }
+                        if (feet < T.RoastTop - 8f) { why = "fell 8 m first"; break; }
+                        if (box != null && box.Bounds.Contains(roasts.transform.TransformPoint(p))) { why = null; break; }
+                    }
+                    if (why == null) throwsOk++;
+                    else throwWhy += " rack " + (g + 1) + (lane == 0 ? " front" : " back") + ": " + why + ";";
+                }
+            }
+            Check("E7 a loose roast's rider thrown off to the left clears the front roast and is caught in front of its rack (5 s) before the 8 m rule",
+                  caught.Count == T.RoastGapX0.Length && throwsOk == 2 * T.RoastGapX0.Length, caught.Count + " boxes, " + throwsOk + " of 10 throws caught" + throwWhy);
             var ring = content.GetComponentInChildren<PumpHandle>().GetComponentsInChildren<GrabOnlySurface>(true);
             Check("E5 the pump's ring is held with the grab button only (GrabOnlySurface)", ring.Length == 1, ring.Length + " grab-only colliders on the handle");
             Check("E6 the dresser's drops under the 4.1 m that knocks a pawn down", TierDrops(out string drops), drops);
@@ -439,8 +472,10 @@ namespace ChessFight.PawnRush.Editor
         static double began, placedAt, roastAt;
         static int steps, handfulMismatch, beltMismatch, gripped;
         static double firstSwing = -1, meatOff = -1;
-        static StandIn gap, rolledOver, brushed, mouth, pumpRider, chopped, wedged, betweenKnives, boardRider, inPan, betweenPans, onLoose, onGoodEnd, onGoodMiddle;
-        static int looseGap = 0, goodGap = 1, middleGap = 2;
+        static StandIn gap, rolledOver, brushed, mouth, pumpRider, chopped, wedged, betweenKnives, boardRider, inPan, betweenPans, onLoose, onGoodEnd, onGoodMiddle, onLooseOff, onLooseEnd;
+        // R1097 12-17 (plan A): rack 4's loose roast 1.6 m east of its middle (out of the old middle 2 m, in the new 4 m) and
+        // rack 5's loose roast 0.3 m in from its west end (the safe 0.5 m end).
+        static int looseGap = 0, goodGap = 1, middleGap = 2, offGap = 3, endGap = 4;
         // R1073: knife 2's wedged stand-in - frames on the knife, of them frames DeviceHold owned it, its height before and highest.
         static int wedgedFrames, heldFrames;
         static float wedgedFrom, wedgedTop, offMin = 99f, offMax = -99f;
@@ -516,7 +551,7 @@ namespace ChessFight.PawnRush.Editor
                 steps = handfulMismatch = beltMismatch = gripped = 0;
                 wedgedFrames = heldFrames = 0; wedgedFrom = 0f; wedgedTop = float.MinValue; offMin = 99f; offMax = -99f;
                 firstSwing = meatOff = -1;
-                gap = rolledOver = brushed = mouth = pumpRider = chopped = wedged = betweenKnives = boardRider = inPan = betweenPans = onLoose = onGoodEnd = onGoodMiddle = null;
+                gap = rolledOver = brushed = mouth = pumpRider = chopped = wedged = betweenKnives = boardRider = inPan = betweenPans = onLoose = onGoodEnd = onGoodMiddle = onLooseOff = onLooseEnd = null;
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -589,6 +624,8 @@ namespace ChessFight.PawnRush.Editor
                     onLoose = Place("on rack 1's loose roast's middle", kitchen, V(T.RoastX(looseGap), top, T.RoastLaneZ[bad]));
                     onGoodEnd = Place("on rack 2's good roast's west end", kitchen, V(T.RoastX(goodGap) - T.RoastL * .5f + .75f, top, T.RoastLaneZ[good1]));
                     onGoodMiddle = Place("on rack 3's good roast's middle", kitchen, V(T.RoastX(middleGap), top, T.RoastLaneZ[good2]));
+                    onLooseOff = Place("on rack 4's loose roast 1.6 m east of its middle", kitchen, V(T.RoastX(offGap) + 1.6f, top, T.RoastLaneZ[roasts.LooseLane(offGap)]));
+                    onLooseEnd = Place("on rack 5's loose roast 0.3 m in from its west end", kitchen, V(T.RoastX(endGap) - T.RoastL * .5f + .3f, top, T.RoastLaneZ[roasts.LooseLane(endGap)]));
                     roastAt = Time.timeAsDouble;
                     return;
                 }
@@ -707,12 +744,30 @@ namespace ChessFight.PawnRush.Editor
             Check("P18 the strip between pans 1 and 2 is out of the tosses", betweenPans.Hits.Count == 0, Hits(betweenPans));
             var roasts = placed.GetComponentInChildren<LooseRoasts>();
             int bad = roasts.LooseLane(looseGap);
-            Check("P19 rack 1's loose roast swings 0.25 s after someone stands on its middle, and its collider goes",
-                  firstSwing >= .2 && firstSwing < .45 && meatOff >= 0 && meatOff - firstSwing < .1,
+            // R1097 12-17 (plan A): 0.05 s after its feet are on it (was 0.25 s); the stand-in drops 0.8 m onto it first (about
+            // 0.28 s), so it shows 0.33 s (was within 0.2 - 0.45 with 0.25 s).
+            Check("P19 rack 1's loose roast swings 0.05 s after someone stands on its middle, and its collider goes",
+                  firstSwing >= T.RoastSettle && firstSwing < .4 && meatOff >= 0 && meatOff - firstSwing < .1,
                   "swung " + F(firstSwing) + " s after, collider off " + F(meatOff) + " s after; " + roasts.Swings + " swings in all");
             Check("P20 rack 2's good roast is crossed and does not swing", roasts.Crossed(goodGap, 1 - roasts.LooseLane(goodGap)) && !roasts.Swung(goodGap, 0) && !roasts.Swung(goodGap, 1),
                   "crossed " + roasts.Crossed(goodGap, 1 - roasts.LooseLane(goodGap)));
             Check("P21 rack 3's good roast's middle does not swing", !roasts.Swung(middleGap, 0) && !roasts.Swung(middleGap, 1), "swung " + roasts.Swung(middleGap, 1 - roasts.LooseLane(middleGap)));
+            Check("P26 rack 4's loose roast swings with someone 1.6 m from its middle (R1097 plan A: the middle 4 m, no jumping over it)",
+                  roasts.Swung(offGap, roasts.LooseLane(offGap)), "swung " + roasts.Swung(offGap, roasts.LooseLane(offGap)));
+            Check("P27 rack 5's loose roast does not swing with someone 0.3 m in from its end (the safe 0.5 m)",
+                  !roasts.Swung(endGap, 0) && !roasts.Swung(endGap, 1), "swung " + roasts.Swung(endGap, roasts.LooseLane(endGap)));
+            // R1097 12-17: the turning roast throws its rider off to the left (south, -z in the kitchen), up a little, knocked down,
+            // let go - the lane's own throw (the back lane's harder, over the front roast). Stand-ins only record the hit.
+            bool ThrownLeft(StandIn s, int lane)
+            {
+                if (s == null || s.Hits.Count == 0) return false;
+                var h = s.Hits[0];
+                Vector3 local = roasts.transform.InverseTransformDirection(h.push);
+                return h.drop && h.down >= T.RoastThrowDown - .01f && Mathf.Abs(local.z + T.RoastThrow[lane].y) < .05f && Mathf.Abs(local.y - T.RoastThrow[lane].x) < .05f;
+            }
+            Check("P28 a turning loose roast throws its rider off to the left (south) onto the cooks' floor, not down into the smoke",
+                  ThrownLeft(onLoose, roasts.LooseLane(looseGap)) && ThrownLeft(onLooseOff, roasts.LooseLane(offGap)) && roasts.Thrown >= 2,
+                  Hits(onLoose) + " | " + Hits(onLooseOff) + "; " + roasts.Thrown + " thrown in all");
             Light26();
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());

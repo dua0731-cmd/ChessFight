@@ -26,9 +26,27 @@ namespace ChessFight.PawnRush
 
         public bool HasContent => transform.Find(ContentName) != null;
 
+        // R1098 (the 12-18 Steam build test, the user: "왕실 시계탑에서는 바닥에 데드 존이 없어"): the design's 8 m rule over the
+        // whole tower, from the clock yard's gate to the bridge's end - a fall of more than 8 m (down the weight shaft, off
+        // the bell frame or a drum, off the dial, from the top to the bridge) is back to the checkpoint at once. Every pawn
+        // carries the rule (FallDistanceRespawn); it measures only inside an area put under it, as this one.
+        public static readonly Bounds FallRuleArea = Box(
+            new Vector3(RoyalClockTowerBuilder.X0 - 1f, RoyalClockTowerBuilder.SandY - 1f, -1f),
+            new Vector3(RoyalClockTowerBuilder.X1 + 1f, RoyalClockTowerBuilder.RoofTop + 2f, RoyalClockTowerBuilder.ExitZ + 1f));
+
+        static Bounds Box(Vector3 min, Vector3 max)
+        {
+            var b = new Bounds();
+            b.SetMinMax(min, max);
+            return b;
+        }
+
         void Awake()
         {
             if (buildIfEmpty && !HasContent) RoyalClockTowerBuilder.Build(this);
         }
+
+        void OnEnable() => ChessFight.Gameplay.FallDistanceRespawn.Cover(transform, FallRuleArea);
+        void OnDisable() => ChessFight.Gameplay.FallDistanceRespawn.Uncover(transform);
     }
 }

@@ -327,10 +327,8 @@ def barracks():
     ix, iz = L.INSTRUCTOR
     standin('A04', (ix - 0.4, L.BALCONY_Y - 1.2, iz), (2.6, 1.2, 1.8), face(1, 0), tag='brackets',
             note='slab top at BalconyY 4.5; only the slab and its brackets (cut_above), the rail is Z3_A06')
-    standin('Z3A06', (ix + 0.45, L.BALCONY_Y, iz), (2.2, 1.0, 0.2), face(1, 0), tag='balcony',
-            note='the C# rail: 0.1 x 1.0 x 2.6 at x -34.75; posts at its ends')
-    for dz in (-1.2, 1.2):
-        standin('Z3A07', (ix + 0.45, L.BALCONY_Y, iz + dz), (0.2, 1.15, 0.2), face(1, 0), tag='balcony%+g' % dz)
+    # R1080 12-17 (the user: "난간 지워주고"): no rail on the balcony - zone 3's bay and posts were taken off; the C#'s
+    # grey rail stays covered (COVERS), so the instructor stands on the open slab
     standin('A15', (ix, L.BALCONY_Y, iz), (1.2, 2.4, 0.6), face(1, 0), tag='balcony', note='flags are Unity code (DrillInstructor)')
     for dz in (-0.45, 0.45):
         unity_mark('instructor_flag', (ix + 0.3, L.BALCONY_Y + 0.6, iz + dz), (0.7, 0.5), (1, 0, 0))

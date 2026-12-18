@@ -25,6 +25,18 @@ plays them on the obstacle clock and lays the plank's balance and the brush on t
   take         the board's weight arriving: the knees give, the back braces, up again (0.5 s = the lift; held)
   hold_up      holding it over the head while it swings over, adjusting the grip (0.8 s, looped)
   set_down     bringing it down onto its slot, letting go and the hands dropping with a shake (0.6 s = the lay; held)
+
+R1083 12-16 (the user: "붓을 칠하는 동작 실제 손 위치" · "3번 째 사진 기물도 그냥 만세 하는 느낌이야 ... 목적과 역할을
+부여해 더 실사 적인 애니메이션을 만들어"): the hands are put on what they hold in code (PortraitGalleryReach); these
+clips give the body under them.
+  paint_stop   the restorer at each end of the plank (2.5 s = the clock's stop; held): turning to the edge, bending to
+               dip the brush in the bucket at her feet, up again and leaning out over the edge, two strokes down the
+               portrait below (the body going down with each), upright again for the walk. The walk itself is the base
+               walk now: the brush rides on her shoulder and the buckets stay at the plank's ends.
+  raise .. set_down (the crews' workers, again): each works a hook pole (PortraitGalleryDressing.MotionAir places it on
+               the board's edge): planting the feet and looking up to hook the board (raise), heaving it off the beam
+               with the knees and the back (take), guiding it over with the weight going side to side (hold_up),
+               easing it down and standing up as the hook comes off (set_down). No hands over the head, no shake.
 """
 import os
 import sys
@@ -87,7 +99,28 @@ def restorer_clips():
              (0.95, _mix(stroke, look(8, -6))), (1.15, _mix(stroke, look(18, -12))),
              (1.45, _mix(lift, look(16, -10))), (1.75, _mix(ready, look(10, -6))),
              (2.0, _mix(dab, look(12, -8))), (2.25, _mix(lift, look(14, -9))), (2.5, _mix(ready, look(6, -4)))]
-    return {"bucket_walk": _clip(1.0, walk, True), "brush": _clip(2.5, brush, True)}
+    # R1083 12-16: the stop at each end with the brush in both hands (the arms are put on the brush in code; these are
+    # where they start from: forward and down, the elbows by the sides)
+    hold = {"upper_arm.L": [-30, -4, 0], "upper_arm.R": [-30, 4, 0], "forearm.L": [24, 0, 0], "forearm.R": [24, 0, 0]}
+    upright = _mix(hold, {"chest": [2, 0, 0], "head": [4, 0, 0]})
+    turn_to = _mix(hold, {"chest": [5, 0, 4], "hips": [0, 0, 3], "head": [10, 0, 2], "thigh.R": [-6, 0, 0], "shin.R": [8, 0, 0]})
+    dip = _mix(hold, {"hips": [6, 0, 0], "spine": [8, 0, 0], "chest": [12, 0, 0], "neck": [4, 0, 0], "head": [14, 0, 0],
+                      "thigh.L": [-16, 0, 0], "thigh.R": [-22, 0, 0], "shin.L": [28, 0, 0], "shin.R": [34, 0, 0],
+                      "foot.L": [-12, 0, 0], "foot.R": [-12, 0, 0], "root_loc": [0, 0, -.07]})
+    stir = _mix(dip, {"chest": [2, 0, 3], "hips": [0, 0, -2]})
+    rise = _mix(hold, {"spine": [4, 0, 0], "chest": [6, 0, 0], "head": [8, 0, 0], "root_loc": [0, 0, -.01]})
+    # leaning out over the edge: the right leg forward and bent, the left behind, the body over the front foot
+    lean = _mix(hold, {"hips": [5, 0, 0], "spine": [5, 0, 0], "chest": [9, 0, 0], "neck": [4, 0, 0], "head": [16, 0, 0],
+                       "thigh.R": [-18, 0, 0], "shin.R": [22, 0, 0], "foot.R": [-4, 0, 0], "thigh.L": [8, 0, 0],
+                       "shin.L": [6, 0, 0], "foot.L": [-8, 0, 0], "root_loc": [0, 0, -.04]})
+    down = _mix(lean, {"hips": [3, 0, 0], "spine": [3, 0, 0], "chest": [5, 0, -3], "head": [5, 0, -2],
+                       "thigh.R": [-6, 0, 0], "shin.R": [12, 0, 0], "thigh.L": [-4, 0, 0], "shin.L": [8, 0, 0],
+                       "root_loc": [0, 0, -.03]})
+    down2 = _mix(down, {"chest": [0, 0, 6], "head": [0, 0, 4], "hips": [0, 0, 2]})
+    paint_stop = [(0.0, upright), (0.45, turn_to), (0.75, dip), (0.9, stir), (1.05, rise), (1.35, lean),
+                  (1.62, down), (1.82, lean), (2.02, down2), (2.2, lean), (2.5, upright)]
+    return {"bucket_walk": _clip(1.0, walk, True), "brush": _clip(2.5, brush, True),
+            "paint_stop": _clip(2.5, paint_stop, False)}
 
 
 def keeper_clips():
@@ -127,39 +160,34 @@ def keeper_clips():
 
 
 def worker_clips():
-    rest = {}
-    shake = {"upper_arm.L": [6, -8, 0], "upper_arm.R": [6, 8, 0], "forearm.L": [-10, 0, 0], "forearm.R": [-10, 0, 0],
-             "hand.L": [0, 0, 18], "hand.R": [0, 0, -18], "chest": [-4, 0, 0], "head": [-6, 0, 0]}
-    shake2 = _mix(shake, {"hand.L": [0, 0, -30], "hand.R": [0, 0, 30], "chest": [-2, 0, 0]})
-    breathe = {"chest": [-6, 0, 0], "head": [-8, 0, 0], "spine": [-2, 0, 0], "root_loc": [0, 0, .01]}
-    # (pg-floor's weights 12-13: the forearms and hands go with the arms now; past about -70 the armpit, one surface with
-    # the side, still stretches (raising the shoulders too pulls it further) - so the upper arm to -52 with the reach
-    # adding a little, the forearm opened (+, as pg_rig's point: the arms were made bent, bending them more brought
-    # the hands to the face and webbed the sleeves to the hips) to hold the board above, the weight in the knees, the back and the head looking up)
-    up = {"upper_arm.L": [-52, -4, 0], "upper_arm.R": [-52, 4, 0], "forearm.L": [30, 0, 0], "forearm.R": [30, 0, 0],
-          "chest": [-9, 0, 0], "spine": [-4, 0, 0], "neck": [-6, 0, 0], "head": [-18, 0, 0]}
-    reach_hi = _mix(up, {"root_loc": [0, 0, .02], "foot.L": [-8, 0, 0], "foot.R": [-8, 0, 0], "chest": [-3, 0, 0],
-                         "upper_arm.L": [-6, 0, 0], "upper_arm.R": [-6, 0, 0]})
-    # the weight arriving: knees and hips give, the arms bend, the back braces straight
-    sink = _mix(up, {"upper_arm.L": [10, 0, 0], "upper_arm.R": [10, 0, 0], "forearm.L": [6, 0, 0], "forearm.R": [6, 0, 0],
-                     "thigh.L": [-22, 0, 0], "thigh.R": [-22, 0, 0], "shin.L": [36, 0, 0], "shin.R": [36, 0, 0],
-                     "foot.L": [-12, 0, 0], "foot.R": [-12, 0, 0], "hips": [10, 0, 0], "chest": [2, 0, 0],
-                     "head": [4, 0, 0], "root_loc": [0, 0, -.07]})
-    braced = _mix(up, {"thigh.L": [-8, 0, 0], "thigh.R": [-8, 0, 0], "shin.L": [12, 0, 0], "shin.R": [12, 0, 0],
-                       "hips": [3, 0, 0], "forearm.L": [-4, 0, 0], "forearm.R": [-4, 0, 0], "root_loc": [0, 0, -.02]})
-    grip_l = _mix(braced, {"chest": [-2, 3, 0], "upper_arm.L": [-4, 0, 0], "upper_arm.R": [3, 0, 0], "head": [-2, 0, 3]})
-    grip_r = _mix(braced, {"chest": [-2, -3, 0], "upper_arm.L": [3, 0, 0], "upper_arm.R": [-4, 0, 0], "head": [-2, 0, -3]})
-    low = _mix({"upper_arm.L": [-20, 0, 0], "upper_arm.R": [-20, 0, 0], "forearm.L": [-4, 0, 0], "forearm.R": [-4, 0, 0]},
-               {"chest": [10, 0, 0], "hips": [6, 0, 0], "head": [10, 0, 0], "thigh.L": [-12, 0, 0], "thigh.R": [-12, 0, 0],
-                "shin.L": [18, 0, 0], "shin.R": [18, 0, 0], "root_loc": [0, 0, -.03]})
-    letgo = _mix(shake, {"chest": [2, 0, 0]})
+    # R1083 12-16 (the user: "그냥 만세 하는 느낌이야"): each worker works a hook pole held in both hands (put on it in code,
+    # the pole's hook on the board's near edge); the clips give the body: the feet set apart (the right one back), the
+    # arms forward and down by the sides as a start, the head up at the board.
+    stance = {"thigh.R": [10, 0, 0], "shin.R": [6, 0, 0], "foot.R": [-6, 0, 0], "thigh.L": [-8, 0, 0], "shin.L": [8, 0, 0],
+              "upper_arm.L": [-34, -4, 0], "upper_arm.R": [-34, 4, 0], "forearm.L": [28, 0, 0], "forearm.R": [28, 0, 0]}
+    look_up = {"neck": [-6, 0, 0], "head": [-16, 0, 0], "chest": [-4, 0, 0]}
+    ready = _mix(stance, {"head": [-6, 0, 0], "chest": [-2, 0, 0]})
+    hook = _mix(stance, look_up, {"root_loc": [0, 0, .01]})
+    # the heave: down into the knees and the hips, then up through them, the chest going back under the weight
+    crouch = _mix(stance, look_up, {"thigh.L": [-16, 0, 0], "thigh.R": [-16, 0, 0], "shin.L": [30, 0, 0], "shin.R": [30, 0, 0],
+                                    "foot.L": [-14, 0, 0], "foot.R": [-14, 0, 0], "hips": [8, 0, 0], "chest": [-2, 0, 0],
+                                    "root_loc": [0, 0, -.07]})
+    heave = _mix(stance, look_up, {"chest": [-8, 0, 0], "spine": [-4, 0, 0], "head": [-6, 0, 0], "foot.L": [-6, 0, 0],
+                                   "foot.R": [-6, 0, 0], "root_loc": [0, 0, .02]})
+    braced = _mix(stance, look_up, {"thigh.L": [-6, 0, 0], "thigh.R": [-6, 0, 0], "shin.L": [10, 0, 0], "shin.R": [10, 0, 0],
+                                    "chest": [-4, 0, 0], "root_loc": [0, 0, -.02]})
+    # guiding it over: the weight onto one foot and the other, the body turning a little after it
+    guide_l = _mix(braced, {"hips": [0, 4, 4], "chest": [0, -2, 6], "head": [0, 0, 6], "thigh.L": [-6, 0, 0], "shin.L": [8, 0, 0]})
+    guide_r = _mix(braced, {"hips": [0, -4, -4], "chest": [0, 2, -6], "head": [0, 0, -6], "thigh.R": [-6, 0, 0], "shin.R": [8, 0, 0]})
+    # easing it down: the knees give as it goes, then up straight as the hook comes away
+    ease = _mix(stance, {"thigh.L": [-12, 0, 0], "thigh.R": [-12, 0, 0], "shin.L": [20, 0, 0], "shin.R": [20, 0, 0],
+                         "hips": [6, 0, 0], "chest": [4, 0, 0], "head": [-8, 0, 0], "root_loc": [0, 0, -.05]})
+    free = _mix(ready, {"chest": [-3, 0, 0], "head": [-2, 0, 0]})
     return {
-        "raise": _clip(0.6, [(0.0, rest), (0.12, _mix(shake, breathe)), (0.22, _mix(shake2, breathe)), (0.3, breathe),
-                             (0.55, reach_hi), (0.6, up)], False),
-        "take": _clip(0.5, [(0.0, up), (0.12, sink), (0.22, sink), (0.5, braced)], False),
-        "hold_up": _clip(0.8, [(0.0, braced), (0.2, grip_l), (0.5, grip_r), (0.8, braced)], True),
-        "set_down": _clip(0.6, [(0.0, braced), (0.3, low), (0.42, letgo), (0.52, _mix(shake2, {"chest": [-2, 0, 0]})),
-                                (0.6, rest)], False),
+        "raise": _clip(0.6, [(0.0, free), (0.25, ready), (0.5, hook), (0.6, hook)], False),
+        "take": _clip(0.5, [(0.0, hook), (0.14, crouch), (0.34, heave), (0.5, braced)], False),
+        "hold_up": _clip(0.8, [(0.0, braced), (0.2, guide_l), (0.5, guide_r), (0.8, braced)], True),
+        "set_down": _clip(0.6, [(0.0, braced), (0.25, ease), (0.45, _mix(ease, {"head": [4, 0, 0]})), (0.6, free)], False),
     }
 
 

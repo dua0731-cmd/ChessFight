@@ -1,0 +1,181 @@
+{
+ "made_by": "tripo",
+ "source": "ArtSource/PawnRush/FlagDrillYard/APose/tripo/ (the user's Tripo A-pose model, 12-17) via APose/prep_tripo.py: 1.75 m, 4,000 triangles, Tripo 2048 textures as <asset>_BaseColor / _Normal / _MetallicSmoothness",
+ "fit": "height",
+ "turn": 0.0,
+ "note": "R1080 12-17: the A-pose remake (arms and legs clear of the body) replaces the kit figure whose arms were fused to the coat. Front at -Y, middle on x 0, feet on z 0.",
+ "rig": {
+  "clips": "instructor",
+  "joints": {
+   "pelvis": [
+    0,
+    0,
+    0.31
+   ],
+   "waist": [
+    0,
+    0,
+    0.4
+   ],
+   "chest": [
+    0,
+    0,
+    0.5
+   ],
+   "neck": [
+    0,
+    0,
+    0.685
+   ],
+   "head": [
+    0,
+    0,
+    0.705
+   ],
+   "shoulder.L": [
+    0.13,
+    0.0,
+    0.645
+   ],
+   "clavicle.L": [
+    0.035,
+    0.0,
+    0.655
+   ],
+   "elbow.L": [
+    0.22,
+    -0.002,
+    0.499
+   ],
+   "wrist.L": [
+    0.284,
+    -0.003,
+    0.396
+   ],
+   "hand_tip.L": [
+    0.322,
+    -0.004,
+    0.334
+   ],
+   "hip.L": [
+    0.079,
+    0.0,
+    0.3
+   ],
+   "ankle.L": [
+    0.101,
+    -0.008,
+    0.05
+   ],
+   "knee.L": [
+    0.09,
+    -0.018,
+    0.175
+   ],
+   "toe.L": [
+    0.101,
+    -0.093,
+    0.02
+   ],
+   "shoulder.R": [
+    -0.13,
+    0.0,
+    0.645
+   ],
+   "clavicle.R": [
+    -0.035,
+    0.0,
+    0.655
+   ],
+   "elbow.R": [
+    -0.22,
+    0.002,
+    0.498
+   ],
+   "wrist.R": [
+    -0.283,
+    0.004,
+    0.394
+   ],
+   "hand_tip.R": [
+    -0.322,
+    0.005,
+    0.331
+   ],
+   "hip.R": [
+    -0.08,
+    0.0,
+    0.3
+   ],
+   "ankle.R": [
+    -0.097,
+    -0.008,
+    0.05
+   ],
+   "knee.R": [
+    -0.088,
+    -0.018,
+    0.175
+   ],
+   "toe.R": [
+    -0.097,
+    -0.093,
+    0.02
+   ]
+  },
+  "radius": {
+   "hips": 0.1,
+   "spine": 0.1,
+   "chest": 0.11,
+   "neck": 0.05,
+   "head": 0.12,
+   "shoulder": 0.04,
+   "upper_arm": 0.04,
+   "forearm": 0.037,
+   "hand": 0.04,
+   "thigh": 0.05,
+   "shin": 0.045,
+   "foot": 0.05
+  },
+  "regions": [
+   {
+    "box": [
+     0.285,
+     0.34,
+     -0.035,
+     0.035,
+     0.33,
+     0.8
+    ],
+    "bone": "hand.L",
+    "rigid": true
+   },
+   {
+    "box": [
+     -0.34,
+     -0.285,
+     -0.035,
+     0.035,
+     0.33,
+     0.8
+    ],
+    "bone": "hand.R",
+    "rigid": true
+   },
+   {
+    "box": [
+     -0.2,
+     0.2,
+     -0.3,
+     0.3,
+     0.695,
+     1.01
+    ],
+    "bone": "head"
+   }
+  ],
+  "rip": false,
+  "smooth": 3,
+  "note": "R1080 12-17: joints from APose/fit_joints.py (shoulders read off the front pictures); plain weights - nothing touches that is not jointed, so no rip / joined."
+ }
+}

@@ -776,6 +776,10 @@ def make_landing(coll):
             l[uv].uv = (c.x, c.y) if abs(n.z) > .5 else ((c.y, c.z) if abs(n.x) > .5 else (c.x, c.z))
     obs.append(k.new_object("pg_g7_landing top", bm, coll, ("floor_border",)))
     obs += block_face("pg_g7_landing back", coll, rnd, ('x', -12.0, 1), 131.5, 143.0, SKY, 22.5)
+    # R1083 12-15 (the user's screenshot: grey left in the landing): the niche's two ends - the neighbouring wall blocks'
+    # faces at z 131.5 (south, facing north) and z 143 (north, facing south), x -12 .. -10 - in the same blocks
+    obs += block_face("pg_g7_landing end S", coll, rnd, ('y', 131.5, 1), -12.0, -10.0, SKY, 22.5)
+    obs += block_face("pg_g7_landing end N", coll, rnd, ('y', 143.0, -1), -12.0, -10.0, SKY, 22.5)
     obs += slab_soffit("pg_g7_landing ceiling", coll, rnd, -12.0, -10.0, 131.5, 143.0, 22.5)
     return obs
 

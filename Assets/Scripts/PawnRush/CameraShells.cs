@@ -5,6 +5,7 @@ using ChessFight.Gameplay;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ChessFight.PawnRush
 {
@@ -33,6 +34,8 @@ namespace ChessFight.PawnRush
             "fx", "fire", "fires", "ember", "embers", "flame", "flames", "smoke", "steam", "spark", "sparks", "water", "cloth",
             "flag", "flags", "banner", "banners", "rope", "ropes", "halyard", "halyards", "person", "people", "cook", "cooks",
             "rigged", "worker", "workers", "curtain", "curtains", "glass", "light", "glow", "net", "nets", "netting",
+            // R1118: what a shader lays from a buffer (the stables' straw strands, the splashes)
+            "particle", "particles", "strand", "strands",
         };
 
         readonly List<GameObject> made = new List<GameObject>();
@@ -67,6 +70,7 @@ namespace ChessFight.PawnRush
                 if (clock.ElapsedMilliseconds > 3) { yield return null; clock.Restart(); }
                 if (source == null) continue;
                 if (!corners.TryGetValue(mesh, out var vt)) corners[mesh] = vt = (mesh.vertices, mesh.triangles);
+                if (!Sane(mesh, vt.Item1)) continue;
                 if (Proud(source.localToWorldMatrix, vt.Item1, vt.Item2)) kept.Add((source, mesh));
             }
             Flush = chosen.Count - kept.Count;
@@ -96,6 +100,25 @@ namespace ChessFight.PawnRush
         public int Flush { get; private set; }
 
         const float FlushGap = .06f;
+
+        // R1118: its corners are a shape's: finite and inside the mesh's own box (a metre over), the box itself not past
+        // 500 m. A mesh whose shape a shader builds from a buffer keeps whatever its vertex memory held - on some PCs of
+        // the 12-18 build test the stables' straw strands ("KS straw particles") became camera walls with triangles over
+        // 500 m long ("카메라가 ... 움직일 때마다 걸리고", "어떤 유저는 너무 카메라가 울렁 거린대").
+        static bool Sane(Mesh mesh, Vector3[] v)
+        {
+            var box = mesh.bounds;
+            var size = box.size;
+            if (!(size.x <= 500f && size.y <= 500f && size.z <= 500f)) return false;
+            box.Expand(2f);
+            int step = Mathf.Max(1, v.Length / 1024);
+            for (int i = 0; i < v.Length; i += step)
+            {
+                var p = v[i];
+                if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z) || !box.Contains(p)) return false;
+            }
+            return true;
+        }
 
         static bool Proud(Matrix4x4 toWorld, Vector3[] v, int[] t)
         {
@@ -160,6 +183,10 @@ namespace ChessFight.PawnRush
             if (!(r is MeshRenderer) || !r.TryGetComponent(out MeshFilter f) || f.sharedMesh == null) return false;
             var mesh = f.sharedMesh;
             if (!mesh.isReadable || mesh.vertexCount < 3 || !TriangleList(mesh)) return false;
+            // R1118: positions of its own, three floats a corner - not a shape a shader builds from a buffer (the stables'
+            // straw strands: four half floats nobody wrote; Sane checks the rest)
+            if (mesh.GetVertexAttributeFormat(VertexAttribute.Position) != VertexAttributeFormat.Float32
+                || mesh.GetVertexAttributeDimension(VertexAttribute.Position) != 3) return false;
             if (r.TryGetComponent(out Collider own) && own.enabled && !own.isTrigger) return false;   // a grey box still drawn
             var size = r.bounds.size;
             float a = Mathf.Max(size.x, Mathf.Max(size.y, size.z)), c = Mathf.Min(size.x, Mathf.Min(size.y, size.z)), b = size.x + size.y + size.z - a - c;

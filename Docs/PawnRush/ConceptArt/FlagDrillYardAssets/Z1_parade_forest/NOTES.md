@@ -449,6 +449,10 @@ Z1 세션이 공용 리깅 코어(`Rig/fdy_rig.py` · `fdy_clip_util.py`)의 주
   - "깃발 연무뜰 게양병 — 기존 Z1_A14 그림과 같은 인물 · 같은 장난감 비율(큰 머리, 짧은 팔다리, 곰털 모자, 남색 상의, 흰 허리띠, 금 견장 · 단추, 검은 바지 · 장화). 팔을 몸에서 30° 벌린 A 자세, 팔꿈치는 살짝만 굽힘, 손은 몸에 닿지 않게 가볍게 쥔 주먹(줄을 잡을 구멍이 보이게). 앞 · 옆 · 뒤 · 3/4 네 장을 한 시트에, 흰 배경, 글자 · 화살표 · 깃발 없이."
   - "깃발 연무뜰 교관 — 기존 Z1_A15와 같은 인물(이각모, 빨간 띠, 금장, 남색 상의). 손에 아무것도 들지 않은 A 자세, 소매는 손목에서 좁게. 깃대 두 개는 따로 한 장(가는 나무 막대, 끝 장식만)."
   - 순서: 사용자가 Codex로 시트 → Tripo FBX → 이 폴더에 두면 `fdy_rig.py`로 리깅(게양병은 haul을 손으로 줄을 잡는 동작으로 다시 씀).
+- **결정 (12-16, 사용자):** 넷 모두 새 A 자세 모델 — 게양병 · 교관 · 근위병(Z3 A01, 손 경례) · 칼 장교(Z3 A02, 칼 머리 위). 깃대 몸통은 갈색 그대로(11.2).
+- **12-17 들임:** 사용자 Tripo 셋 — 게양병(royal guard) · 교관(naval officer) · 근위병(british guard), 한 사람 4,000면(사용자 "4k"를 면 수로 읽음; 텍스처 2048 그대로), 칼 장교는 이번에 안 함. 도구 `ArtSource/PawnRush/FlagDrillYard/APose/`(prep_tripo · fit_joints · write_rig_cfg · check_pose), 동작은 클립 이름 그대로 손 동작으로: 게양병 두 손 줄 당기기, 교관 깃대 둘을 모델에 붙여 옛 자세로 겨눔, 근위병 오른손 경례. 사용자가 Unity에서 보고 교관은 예전 모델로 되돌림, 근위병은 Tripo 다시(그림 `APose/big/`) → 다시 받은 근위병(텍스처 4096)으로 교체 — HANDOFF §0 R1080 12-17 꼭지.
+  - 위 요청문을 넷으로 넓힌 것: `../APose/PROMPT.md`. 원본 그림이 이 PC에 없어 지금 게임 모델의 참고 시트를 붙임(`ArtSource/PawnRush/FlagDrillYard/APose/render_refs.py` → `refs/<이름>_ref.png`, 같은 그림을 `APose/`에 복사).
+  - 사람마다 네 장(`<이름>_apose_3q` · `_front` · `_side` · `_back`), 손은 빈 주먹(구멍), 교관 깃대 · 장교 칼은 따로(게임이 붙임). Tripo 권장 면 수: 한 사람 약 30,000(게임 8,000으로 줄임).
 
 ## 11. 구조 모델링 (12-13, R1080, 사용자: "아니 기물 모델 말고 구조적 모델링 할 거")
 10절의 사람 다듬기 다음 단계는 멈추고(10.4의 새 모델 결정도 보류), 구역 1의 건물 · 바닥 · 깃대를 컨셉 FD_C1 · FD_C2에 맞춥니다.
@@ -563,7 +567,71 @@ Z1 세션이 공용 리깅 코어(`Rig/fdy_rig.py` · `fdy_clip_util.py`)의 주
 - 회색 상자만(단장 없이) 보는 개발 화면은 예전 재질 그대로. Play에는 단장이 늘 붙음.
 - 사용자 Unity 확인 전, 커밋 안 함.
 
-## 15. 모래 바닥 · 행진 입자 · 게양 줄 · 게양병 손 (12-18, R1080, 사용자: "바닥을 입자로 만들어서 행진하게 … 실제로 줄을 잡아 당길 때 올라갈 수 있게 … 손 위치 애니메이션을 실사로")
+## 15. 돌벽 입체감 (12-15, R1080, 사용자: "깃발 연무들 벽 재질이 그냥 뭔가 텍스쳐를 붙여 놓은 느낌이야")
+
+- 원인 (그림 · 노멀을 직접 재 봄):
+  - 벽 그림은 시트 한 줄 28 px를 4배로 키운 것. `wall_from_sheet.py`가 노멀을 **키운 뒤에** 밝기 차이로 구해 경사가 1/4 — 노멀에는 줄눈 자리에 가는 선만 있음.
+  - 그래서 돌 모양은 그림에 그려진 밝은 테두리 · 그늘뿐이고 해 방향과 따로 놂. 줄눈은 홈이 아니라 그린 선. 8.35 × 2 m 한 장이 긴 벽에서 격자로 되풀이.
+- 고침 — 그림(색)은 그대로 (6.4절의 시트 무늬 유지), 입체만:
+  - 새 `Rules/wall_relief.py` (Blender `-b --python` 으로 실행, numpy만 씀).
+    - 줄눈 = 곧게 이어지는 어두운 가는 선. 세로 줄눈은 41 px, 가로 줄눈은 121 px 길이로 평균 내고, 가로는 위아래 14 px 안에서 가장 진한 줄만 (블록 윗모서리 밑에 그려진 그늘 줄을 빼려고).
+    - 높이 = 홈 1.8 cm(`DEPTH`), 모서리 5 cm에 걸쳐 둥글림(`BEVEL`), 블록 가운데가 살짝 볼록, 대리석 무늬는 아주 조금.
+    - `Assets/Art/PawnRushMap/Textures/FDY_Wall_Normal.png` = RGB 노멀 + 알파 높이. 같은 그림을 쓰는 돌 모델 7종의 `fdy_z1_wall_n.png` = 같은 노멀, RGB만(알파 1).
+    - 처음 판(홈 3 cm, 모서리 3 cm)은 줄눈이 검은 테두리를 그린 것처럼 보여서 얕고 둥글게 바꿈.
+  - `PR_WorldTiled.shader` 선택 항목 (기본 0 = 꺼짐, 다른 재질은 그대로):
+    - `_HeightAO`: 줄눈 깊은 곳만 어둡게(높이 0.45 아래), 줄눈은 덜 반짝.
+    - `_Parallax`: 시차(m). 높이를 두 번 읽어 줄눈이 안으로 들어가 보이게. 면은 그대로, 줄눈만 밀림.
+    - `_RowShift`: 그림 한 장 높이(2 m)마다 옆으로 무작위 밀기, 벽 면만. 경계는 가로 줄눈 속이라 안 보이게. 경계에 선이 생기지 않게 표본은 밀기 전 좌표의 GRAD로 읽음.
+    - `_Patches`: 4.5 m 단위로 밝기 ±13 % · 살짝 따뜻하게 / 차갑게.
+  - `Resources/FlagDrillYard/FDY_Wall.mat`: `_HeightAO` 0.5 · `_Parallax` 0.018 · `_RowShift` 1 · `_Patches` 0.6, 매끄러움 0.15 → 0.2.
+- 점검: Blender로 같은 비스듬한 각도 전 · 후 (`Docs/PawnRush/Checks/FDY_Wall_Relief_1215/wall_before_after.png`, 위 전 · 아래 후). 시차는 Blender로 재현 안 함.
+- 안 한 것: 받침돌 그림 `fdy_z1_wallbase`(큰 돌 한 줄, 구조가 달라 그대로). `wall_from_sheet.py`를 다시 돌리면 자기 `textures/` 폴더만 바뀌니, 그 뒤에 `wall_relief.py`를 다시 돌림.
+- Unity 셰이더 컴파일 · 화면 · 프레임은 아직 못 봄. 사용자 Unity 확인 전, 커밋 안 함.
+
+### 15.1 더 입체감 · 회랑도 같은 돌 (12-15, 사용자: "좋아 졌어 근데 좀 더 입체감이 있었으면 좋겠고 여기 구간도 똑같이 재질 맞춰줘" — 구역 2 회랑 사진)
+
+- 돌벽: `DEPTH` 1.8 → 2.8 cm, `DOME` 0.25 → 0.35. `FDY_Wall.mat` `_HeightAO` 0.5 → 0.65, `_Parallax` 0.018 → 0.028 m (홈 깊이와 같게).
+- 회랑 (구역 2 `Z2_A19_arcade_bay` · `Z2_A20_arcade_pier` · `Z2_A21_gallery_north_end`): 돌 블록은 3D 모델이라 모양 · 줄눈은 그대로. 크림 사암 다섯 색이 돌벽과 다른 돌로 보여서 텍스처만 바꿈.
+  - 새 `Rules/arcade_sheet_stone.py`: 돌벽 그림에서 줄눈을 메우고(높이 알파로 줄눈 자리를 찾아 주변 돌로 채움), 돌결 = 그림 ÷ 흐린 그림.
+  - 블록 색 다섯 = 돌벽 블록 가운데 색의 k-평균 (sRGB 약 191 152 128 · 185 152 139 · 198 159 137 · 191 159 147 · 204 167 149), 회반죽 = 돌벽 줄눈 색 (181 141 118).
+  - 텍스처마다 다른 2 m 정사각형 돌결 × 색 하나, 512 px (상자 UV 2 m에 한 장). 세 모델 폴더의 `_stone0 ~ 4` · `_mortar` 를 덮어씀. 아치 홈(갈색)은 그대로.
+  - `Models/Z2/z2_stone.py`나 모델 만들기 스크립트를 다시 돌리면 크림 사암으로 돌아감 → 그 뒤에 `arcade_sheet_stone.py`.
+- 점검: Blender 전 · 후 `Docs/PawnRush/Checks/FDY_Wall_Relief_1215/wall_before_after_v2.png`, `arcade_before_after.png`(회랑 여섯 칸 + 뒤에 돌벽, 위 전 · 아래 후).
+- 사용자 Unity 확인 전, 커밋 안 함.
+
+## 16. 사람 기물 재질 — 천 옷처럼 (12-15, R1080, 사용자: "기물 택스쳐가 뭔가 번져 보이고 발광이 있어 … 옷을 입은 것 같고 그런 느낌이여야 해 알아서 생각하고 수정해")
+
+원인(근위병 · 기수 사진, TRELLIS 세트 `<model>_trellis_BaseColor / _Normal / _MetallicSmoothness`):
+
+- 금속 지도가 옷 · 피부 · 털모자 전부 약 0.56(바탕만 0) → 옷이 금속처럼 하늘을 비춤 = 발광.
+- 노멀 · 금속 지도 메타가 기본 텍스처 · sRGB → 노멀이 휘어 모자가 각지고 줄무늬.
+- 색이 번짐(띠를 가로지르는 줄, 섞인 경계).
+
+고침: `ArtSource/PawnRush/FlagDrillYard/Rules/people_cloth.py`(Blender, `-- 모델이름`으로 일부만). 13종 모두.
+
+- 그림으로 칠 곳 = 모델 UV 삼각형이 덮는 픽셀(옆 FBX에서). UV 안의 검정은 칠 — 근위병 눈 · 장교 장화는 순수한 검정(0)이었다; UV의 0.2% 넘게 있으면 검정 천(#080808) 하나로 묶음. UV 섬 가장자리 가까이의 칠 안 된 검정만 찢긴 경계로 메움(근위병은 0%: 키트가 UV 밖까지 칠해 둠).
+- 색: 깨끗한 픽셀로 k-means++(12색) → 가까운 색 합침(0.07) → 섞인 경계(제 조각 안쪽에 거의 없는 가는 띠이면서, 두 색 사이에 놓이고, UV의 5% 아래이며, 아주 어둡지 않은 색 — 빨강↔흰 띠 사이)는 옆 천에 줌. 픽셀 = 천 색 + 그린 큰 그늘 1/4 + 잔결 1/2(밝기로만). UV 밖은 조각 색으로 번져 채움(밉맵에 검은 줄 없음).
+- 금속 / 매끄러움(천 색으로): 금장 = 밝고 진한 노랑(색상 28 ~ 62°, 채도 0.55 이상, 명도 0.68 이상 — 갈색 가죽 · 밝은 피부는 빠짐) 0.9 / 0.6. 소품은 그 색 위 키트 금속 지도 평균도 0.55 이상이어야 하고(주황 나무를 거름), 픽셀마다 키트 지도가 금속인 곳만(북의 지그재그 칠이 금테와 같은 색; 나머지 0 / 0.3). 키트 금속 지도는 사람에선 쓸모없음(빨간 옷 0.60, 금장 0.65), 소품에선 대체로 맞음(빨간 천 0.01, 금테 0.84). 검정(명도 0.2 아래) 0 / 0.12, 흰 띠(채도 0.2 아래) 0 / 0.28, 피부 0 / 0.38, 다른 천 0 / 0.18.
+- 노멀 지도는 그대로(단추 · 주름), UV 밖만 채움. 메타: 노멀 `textureType: 1` · `sRGBTexture: 0`, 금속 `sRGBTexture: 0`.
+- Unity가 막 바뀐 그림을 가져오는 동안 파일을 잡고 있어 쓰기가 실패한 적이 있음 → Assets 밖에 먼저 쓰고 옮기며 잠금이 풀릴 때까지 다시 시도.
+- 키트 원본은 `ArtSource/PawnRush/FlagDrillYard/Models/TrellisRaw/<구역>/<모델>/`에 처음 한 번 복사해 두고 매번 거기서 시작(다시 돌려도 같음). 키트에서 새로 받으면 그 폴더를 지우고 돌린다. 이 폴더는 git에 없다(`/ArtSource/**/*.png` 제외) — 다른 PC에서는 다시 칠하기 전 커밋(`d0f1d94af` 등)의 `Assets/Resources/FlagDrillYard/Models/**/*_trellis_*.png`를 꺼내 넣고 돌린다(안 그러면 이미 칠한 그림을 원본으로 삼는다).
+- `FlagDrillYardDressing.Library`(URP Lit 하나)는 그대로 — 매끄러움 = 지도 알파 × 1.
+- 비교: `Docs/PawnRush/Checks/FDY_People_Cloth_1215/`(근위병 · 장교 · 기수 · 교관 · 북, 왼쪽 전 · 오른쪽 후, 같은 하늘 · 해; 전은 Unity처럼 금속 지도를 sRGB로 읽음). Blender에서는 노멀을 제대로 읽어 전도 덜 나빠 보인다 — Unity의 각진 줄무늬는 노멀 메타 탓. Unity 화면은 아직.
+
+## 17. 돌벽을 시트 돌로 (12-17, R1080, 사용자: "깃발 연무뜰 벽 시트랑 얼마나 비슷 한지 자체 점수해서 평가 내리고 계속 다듬어")
+
+- 6절 · 15절의 시트 무늬(FDX_Z1_3 한 줄을 4배로 키운 그림 + `wall_relief.py`)를 바꿈: Unity에서 0.5 m 작은 벽돌 · 연보라 · 대리석 소용돌이로 보여 시트(승인 패널 · Z2 돌 시트)와 3/10.
+- Codex 벽 정면 그림 `FlagDrillYardAssets/WallStone/WS_2_wall_swatch.png` → `Rules/wall_from_swatch.py`: 1 m 두 단 크림 쿠션 돌, `fdy_z1_wall(_n)` · `fdy_z1_wallbase(_n)` · `FDY_Wall_*`를 덮어씀(흉벽은 줄눈 없는 매끈한 돌). 모델 노멀 지도 16장 메타를 노멀 · 선형으로.
+- `wall_from_sheet.py` · `wall_relief.py`는 남겨 두지만 돌리면 옛 그림 · 옛 높이로 돌아감 — 다시 돌리지 말 것.
+- 점수 표 · 차수별 고친 것: [WallStone NOTES](../WallStone/NOTES.md). 사용자 Unity 확인 전.
+- 같은 날 사용자가 패널 바깥벽 확대를 보내며 "난 이런 돌 같은 시트 같은 느낌을 원해" → 스와치를 그 석회암을 그린 `WS_3_wall_swatch.png`로 바꾸고 닳은 둥근 모서리를 더함(7 ~ 11차, 10/10).
+- 이어서 "갓돌도 해주고 ... 모서리 부분": `FlagDrillYardStones.cs`가 회색 상자 벽에 둥근 갓돌 · 모서리 돌 메쉬를 놓고, 벽 윗면은 판석 그림(셰이더 `_UseTop`) — 12 ~ 13차.
+
+## 12. 발코니 난간 빼기 · 깃대 다시 (12-17, R1080)
+
+- 사용자 "난간 지워주고": 교관 발코니의 `Z3_A06` 한 칸 · `Z3_A07` 둘을 `z1_rules.py` · `z1_unity_dressing.json` · `FlagDrillYardDressing.Z1.cs`에서 뺌. 회색 `FDY balcony rail`은 그대로 숨김(COVERS).
+- 사용자 "모델링을 좀 더 시트처럼 해주고 텍스쳐를 그래픽 좋게": `_build/mast_sheet.py`가 A08 · `Z1_mast_shaft` · A09를 FD_C1의 깃대(꿀색 나무 기둥, 바닥에 선 쇠 신, 쇠띠 하나, 쇠 모자 + 마구리)로 다시 지음. 조각 경계 · 원점 그대로, 나무 UV는 세상 높이로 깔아 이음에서 결이 이어짐(24개 모두 yaw 180). 2048 아틀라스(u 0 ~ .5 나무 옆 2.2 × 4.4 m, u .5 ~ 1 · v 0 ~ .5 쇠, u .5 ~ .75 · v .5 ~ .75 마구리) → `Z1_mast_shaft_BaseColor / _Normal / _MetallicSmoothness`, 밑동 · 꼭대기는 `SharedTextures`로 같은 재질. 미리보기 `Z1_mast_shaft/mast_sheet_preview.png`. `build_z1.py`의 옛 깃대 함수는 `--only`로만 돎.
+## 18. 모래 바닥 · 행진 입자 · 게양 줄 · 게양병 손 (12-18, R1080, 사용자: "바닥을 입자로 만들어서 행진하게 … 실제로 줄을 잡아 당길 때 올라갈 수 있게 … 손 위치 애니메이션을 실사로")
 - 바닥: `Rules/Z1/z1_parade_sand.py`(Blender 파이썬, `python.exe -I z1_parade_sand.py`) → `Assets/Resources/FlagDrillYard/Z1/FDY_Z1_ParadeSand_Albedo/_Normal.png`(2048², 6 m 타일) + `FDY_Z1_ParadeSand.mat`(WorldTiled, 결 · 자갈 5,960개 · 군화 자국 360개). `FlagDrillYardDressing.Parade.cs`가 "FDY parade sand"에 입힘.
 - 행진 입자: `FlagDrillYardDust.cs` — 뒤꿈치 디딤 시각은 `Rig/fdy_clips_z1.py`의 걸음(0.6 s, 디딤 오른발 0.192 · 왼발 0.492 s)에서.
 - 게양: `FlagDrillYardHoist.cs` — `FlagDrillYardHoist`(당긴 줄 = 깃발 높이, 손 위치, 접힘), `RopeTube`(꼰 밧줄 관), `FlagDrillYardRope`(삼베 무늬 · 재질, 불투명 다음 순서), `HalyardCrew`(사람 · 팔 IK · 줄 · 사리 · 돛대 줄 · 꼭대기 도르래 · 맞은편 도르래). 깃발 높이는 `Halyards.PosePicture`가 같은 함수로.

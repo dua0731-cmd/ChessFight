@@ -892,7 +892,9 @@ namespace ChessFight.PawnRush
                 {
                     // R1072 12-18 (the warning without the red): the lid knocks down on its latch, harder as it nears opening
                     float creak = (float)T.Mod(time - T.HatchAt[i], T.HatchCycle) / T.Creak;
-                    float jitter = s == 1 ? (1.5f + 4.5f * creak) * Mathf.Abs(Mathf.Sin((float)time * 34f + i * 1.7f)) : 0f;
+                    // R1072 (12-18 Steam test): the clock reduced in double first (online it is the Steam clock, ~1.8e9 s:
+                    // as a float it moved in 128 s steps and the lid stood still at one tilt instead of knocking)
+                    float jitter = s == 1 ? (1.5f + 4.5f * creak) * Mathf.Abs(Mathf.Sin((float)T.Mod(time, 3600.0) * 34f + i * 1.7f)) : 0f;
                     lidPictures[i].localRotation = Quaternion.Euler(s >= 2 ? 88f : jitter, 0f, 0f);
                 }
                 if (i < rims.Length && rims[i] != null && rims[i].activeSelf != (s == 1)) rims[i].SetActive(s == 1);

@@ -1,0 +1,3 @@
+R1098 royal clock tower z-fighting scan (2026-12-16 17:13, as drawn, with the pushes)
+renderers 435, one plane within 2 mm, triangles 1518504 (levels 0 and 1), fights 0 in 0 pairs (562 more overlaps draw the same either way: not seen), 5.3 s
+area m² | faces | gap mm | middle (section x y z) | normal | kind | A | B

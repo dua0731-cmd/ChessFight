@@ -21,6 +21,16 @@ import bmesh   # noqa: E402
 import bpy   # noqa: E402
 from mathutils import Matrix, Vector   # noqa: E402
 
+
+def place(bm, mx):
+    """bm.transform(mx), the faces kept outward when mx mirrors (12-16: frames built as (a, a x up, up) are left-handed;
+    the boxes, turned pieces and plates placed by them came out inside out and Unity culled their outer faces - the stair's
+    step blocks vanished, its treads and many props read as hollow trays)."""
+    mx = mx.to_4x4() if len(mx) == 3 else mx
+    bm.transform(mx)
+    if mx.to_3x3().determinant() < 0:
+        bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+
 TAU = math.tau
 OUT = os.path.join(HERE, "stills", "z2")
 REF = os.path.join(OUT, "ref")
@@ -255,7 +265,7 @@ def box(m, x0, x1, y0, y1, z0, z1, slot, bev=.03, seg=2, uv="planar", grain=None
     else:
         uvmode = "planar"
     if mx is not None:
-        bm.transform(mx)
+        place(bm, mx)
         if uvmode == "planar":
             planar_uvs(bm, (mx.to_3x3() @ Vector(grain)) if grain is not None else None)
             uvmode = "keep"
@@ -355,7 +365,7 @@ def obox(m, centre, size, slot, mx_rot=None, bev=.03, seg=2, grain=(1, 0, 0), uv
     else:
         planar_uvs(bm, grain)
     r = (mx_rot.to_4x4() if mx_rot is not None else Matrix.Identity(4))
-    bm.transform(Matrix.Translation(Vector(centre)) @ r)
+    place(bm, Matrix.Translation(Vector(centre)) @ r)
     m.append(bm, slot, "keep")
 
 
@@ -368,7 +378,7 @@ def lathe(m, profile, slot, mx, seg=32, close_top=False, close_bottom=False, bev
         turned_uvs(bm, (0, 0, 0), (0, 0, 1))
     else:
         planar_uvs(bm, None)
-    bm.transform(mx)
+    place(bm, mx)
     m.append(bm, slot, "keep")
 
 
@@ -416,7 +426,7 @@ def torus(m, c, normal, R, r, slot, seg=32, rseg=10, arc=TAU, start=0.0):
             bm.faces.new((A[j], B[j], B[(j + 1) % rseg], A[(j + 1) % rseg]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     turned_uvs(bm, (0, 0, 0), (0, 0, 1))
-    bm.transform(frame(c, normal))
+    place(bm, frame(c, normal))
     m.append(bm, slot, "keep")
 
 
@@ -425,7 +435,7 @@ def prism(m, outline, z0, z1, slot, mx, bev=.02, seg=2, grain=None, angle=30.0):
     bm = k.prism(outline, z0, z1)
     bevel_bm(bm, bev, seg, angle=angle)
     planar_uvs(bm, grain)
-    bm.transform(mx)
+    place(bm, mx)
     m.append(bm, slot, "keep")
 
 
@@ -474,7 +484,7 @@ def gear(m, centre, normal, r_tip, teeth, thick, slot, rim=.18, hub=.22, spokes=
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bevel_bm(bm, bev, 1, angle=40)
     turned_uvs(bm, (0, 0, 0), (0, 0, 1))
-    bm.transform(mx)
+    place(bm, mx)
     m.append(bm, slot, "keep")
     # hub and boss
     if hub > 0:
@@ -523,7 +533,49 @@ def ribbon(m, centreline, thick, slot, mx, bev=.01):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bevel_bm(bm, bev, 1, angle=50)
     planar_uvs(bm)
-    bm.transform(mx)
+    place(bm, mx)
+    m.append(bm, slot, "keep")
+
+
+ROPE_TILE = .3   # CT_Rope's tile (ct_textures.json)
+
+
+def rope_path(m, pts, rt, slot="rope", rseg=8, v0=0.0, caps=True):
+    """A rope of radius rt along the points `pts` (12-16): round it the texture is exactly one tile (no seam - an uneven
+    wrap left a thin dark line down every rope), along it v in metres from v0 (WindingDrum slides the falls' texture
+    along v). Its rings follow the path without twisting."""
+    pts = [Vector(p) for p in pts]
+    n = len(pts)
+    tans = []
+    for i in range(n):
+        a, b = pts[max(i - 1, 0)], pts[min(i + 1, n - 1)]
+        tans.append((b - a).normalized())
+    ref = Vector((0, 0, 1)) if abs(tans[0].z) < .9 else Vector((1, 0, 0))
+    nrm = (ref - tans[0] * tans[0].dot(ref)).normalized()
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    rings, along, run = [], [], v0
+    for i in range(n):
+        t = tans[i]
+        if i:
+            nrm = (nrm - t * t.dot(nrm)).normalized()
+            run += (pts[i] - pts[i - 1]).length
+        b = t.cross(nrm)
+        along.append(run)
+        rings.append([bm.verts.new(pts[i] + (nrm * math.cos(q) + b * math.sin(q)) * rt)
+                      for q in (TAU * j / rseg for j in range(rseg))])
+    for i in range(n - 1):
+        for j in range(rseg):
+            jn = (j + 1) % rseg
+            f = bm.faces.new((rings[i][j], rings[i + 1][j], rings[i + 1][jn], rings[i][jn]))
+            for l, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                l[uvl].uv = (ROPE_TILE * jj / rseg, along[ii])
+    if caps:
+        for ring, flip in ((rings[0], True), (rings[-1], False)):
+            f = bm.faces.new(list(reversed(ring)) if flip else ring)
+            for l in f.loops:
+                l[uvl].uv = (0.0, 0.0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     m.append(bm, slot, "keep")
 
 
@@ -560,7 +612,7 @@ def chain(m, p_top, p_bot, slot, link=.12, wire=.022, seg=8, segs=14):
                 bm.faces.new((A[j], B[j], B[(j + 1) % seg], A[(j + 1) % seg]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         planar_uvs(bm)
-        bm.transform(base @ Matrix.Translation((0, 0, t)) @ Matrix.Rotation(math.pi / 2 * (i % 2), 4, "Z"))
+        place(bm, base @ Matrix.Translation((0, 0, t)) @ Matrix.Rotation(math.pi / 2 * (i % 2), 4, "Z"))
         m.append(bm, slot, "keep")
 
 

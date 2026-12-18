@@ -215,3 +215,30 @@ class Gait:
             v = (side * (self.arm_out * 0.3 - self.arm_in * fwd), -math.sin(a + e), -math.cos(a + e))
             out['arm' + s] = {'upper': u, 'lower': v}
         return out
+
+
+# ---------------------------------------------------------------- A-pose figures (R1080 12-17)
+
+def hang_wrist(info, side, out=13.0, fwd=0.05, bend=10.0):
+    """Where the wrist of an arm let hang by the side goes (m, the figure's frame), for a figure modelled in an A-pose
+    (the user's Tripo remakes, 12-17: the arms 30 - 40 degrees out at rest): the upper arm `out` degrees from straight
+    down, a hair forward, the elbow giving `bend` degrees forward. With 'pole' behind (hang_ik) the two-bone solve
+    lays the arm there whatever the rest pose was."""
+    Q, V = _mu()
+    J = info.J
+    S, E, W = J['shoulder' + side], J['elbow' + side], J['wrist' + side]
+    a, b = (E - S).length, (W - E).length
+    s = 1.0 if side == '.L' else -1.0
+    o = math.radians(out)
+    u = V((s * math.sin(o), -fwd, -math.cos(o))).normalized()
+    ob = math.radians(max(0.0, out - 3.0))
+    lo = V((s * math.sin(ob), -fwd - math.sin(math.radians(bend)), -math.cos(ob))).normalized()
+    return S + u * a + lo * b
+
+
+def hang_ik(info, side, out=13.0, fwd=0.05, bend=10.0, shift=(0.0, 0.0, 0.0)):
+    """An 'ik' arm entry for an arm let hang (hang_wrist), moved by `shift` (m), the elbow behind."""
+    _, V = _mu()
+    s = 1.0 if side == '.L' else -1.0
+    w = hang_wrist(info, side, out, fwd, bend) + V(shift)
+    return {'at': list(w), 'pole': [s * 0.25, 1.0, -0.1]}

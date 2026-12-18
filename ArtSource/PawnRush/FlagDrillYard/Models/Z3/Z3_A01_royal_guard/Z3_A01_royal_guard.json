@@ -1,143 +1,158 @@
 {
  "made": "trellis",
- "source": "3d_out/flagyard/Z3_A01_royal_guard/Z3_A01_royal_guard_trellis (12-12 10:04)",
+ "source": "ArtSource/PawnRush/FlagDrillYard/APose/tripo/ (the user's Tripo A-pose model, 12-17) via APose/prep_tripo.py: 2.30 m, 4,000 triangles, Tripo textures (2048; the guard remade 12-17: 4096) as <asset>_BaseColor / _Normal / _MetallicSmoothness",
  "fit": "height",
  "turn": 0,
- "note": "front already at -Y; 0.89 m wide with the arms, wider than the 0.6 m judgment box",
+ "note": "R1080 12-17: the A-pose remake (arms and legs clear of the body) replaces the kit figure whose arms were fused to the coat. Front at -Y, middle on x 0, feet on z 0.",
  "rig": {
   "clips": "guard",
   "joints": {
-   "clavicle": [
-    0.04,
+   "pelvis": [
     0,
-    0.52
-   ],
-   "shoulder": [
-    0.15,
     0,
-    0.525
+    0.3
    ],
-   "elbow": [
-    0.16,
+   "waist": [
     0,
-    0.43
-   ],
-   "wrist": [
-    0.16,
     0,
-    0.345
+    0.38
    ],
-   "hand_tip": [
-    0.16,
-    -0.005,
-    0.275
+   "chest": [
+    0,
+    0,
+    0.46
+   ],
+   "neck": [
+    0,
+    0,
+    0.565
+   ],
+   "head": [
+    0,
+    0,
+    0.59
+   ],
+   "shoulder.L": [
+    0.115,
+    0.01,
+    0.535
+   ],
+   "clavicle.L": [
+    0.035,
+    0.0,
+    0.545
+   ],
+   "elbow.L": [
+    0.189,
+    0.004,
+    0.429
+   ],
+   "wrist.L": [
+    0.241,
+    -0.001,
+    0.355
+   ],
+   "hand_tip.L": [
+    0.273,
+    -0.003,
+    0.31
+   ],
+   "hip.L": [
+    0.056,
+    0.0,
+    0.29
+   ],
+   "ankle.L": [
+    0.075,
+    -0.032,
+    0.05
+   ],
+   "knee.L": [
+    0.066,
+    -0.042,
+    0.17
+   ],
+   "toe.L": [
+    0.075,
+    -0.121,
+    0.02
+   ],
+   "shoulder.R": [
+    -0.115,
+    0.01,
+    0.535
+   ],
+   "clavicle.R": [
+    -0.035,
+    0.0,
+    0.545
+   ],
+   "elbow.R": [
+    -0.188,
+    0.005,
+    0.428
+   ],
+   "wrist.R": [
+    -0.24,
+    0.002,
+    0.354
+   ],
+   "hand_tip.R": [
+    -0.271,
+    -0.001,
+    0.308
+   ],
+   "hip.R": [
+    -0.058,
+    0.0,
+    0.29
+   ],
+   "ankle.R": [
+    -0.073,
+    -0.035,
+    0.05
+   ],
+   "knee.R": [
+    -0.065,
+    -0.045,
+    0.17
+   ],
+   "toe.R": [
+    -0.073,
+    -0.119,
+    0.02
    ]
   },
-  "note_r1080_1213": "joints measured off the mesh (arms hang at x 0.16, shoulder 0.525, wrist 0.345) for the Z3 salute",
+  "radius": {
+   "hips": 0.1,
+   "spine": 0.1,
+   "chest": 0.11,
+   "neck": 0.05,
+   "head": 0.12,
+   "shoulder": 0.04,
+   "upper_arm": 0.04,
+   "forearm": 0.037,
+   "hand": 0.04,
+   "thigh": 0.05,
+   "shin": 0.045,
+   "foot": 0.05
+  },
   "regions": [
    {
     "box": [
-     0.0,
-     0.11,
-     -0.15,
-     0.15,
-     0.13,
-     0.265
+     -0.2,
+     0.2,
+     -0.3,
+     0.3,
+     0.58,
+     1.01
     ],
-    "bone": "thigh.L"
-   },
-   {
-    "box": [
-     0.0,
-     0.11,
-     -0.15,
-     0.15,
-     0.055,
-     0.13
-    ],
-    "bone": "shin.L"
-   },
-   {
-    "box": [
-     -0.11,
-     0.0,
-     -0.15,
-     0.15,
-     0.13,
-     0.265
-    ],
-    "bone": "thigh.R"
-   },
-   {
-    "box": [
-     -0.11,
-     0.0,
-     -0.15,
-     0.15,
-     0.055,
-     0.13
-    ],
-    "bone": "shin.R"
+    "bone": "head"
    }
   ],
-  "rip": true,
-  "note_r1080_1213b": "core v2: the trousers are one block (the legs touch), so each leg is boxed on its own side of x 0 (thigh / shin, the knee blend kept); rip cuts the arms off the jacket sides so the salute lifts the sleeve clean (small closed seams under the arms instead of the old skin fan)",
-  "rip_pairs": [
-   [
-    "thigh",
-    "thigh"
-   ],
-   [
-    "shin",
-    "shin"
-   ],
-   [
-    "thigh",
-    "shin"
-   ],
-   [
-    "foot",
-    "foot"
-   ],
-   [
-    "shin",
-    "foot"
-   ],
-   [
-    "hand",
-    "hips"
-   ],
-   [
-    "hand",
-    "thigh"
-   ],
-   [
-    "hand",
-    "spine"
-   ]
-  ],
-  "joined": [
-   [
-    "upper_arm",
-    "chest"
-   ],
-   [
-    "upper_arm",
-    "spine"
-   ],
-   [
-    "forearm",
-    "chest"
-   ],
-   [
-    "forearm",
-    "spine"
-   ],
-   [
-    "forearm",
-    "hips"
-   ]
-  ],
-  "smooth": 6
- }
+  "rip": false,
+  "smooth": 3,
+  "note": "R1080 12-17: joints from APose/fit_joints.py (shoulders read off the front pictures); plain weights - nothing touches that is not jointed, so no rip / joined."
+ },
+ "made_by": "tripo"
 }

@@ -37,7 +37,8 @@ namespace ChessFight.PawnRush.Editor
         const string ActiveKey = "ChessFight.R1083.GalleryShots.Play", ExitKey = "ChessFight.R1083.GalleryShots.Exit",
                      PickKey = "ChessFight.R1083.GalleryShots.Pick", MadeKey = "ChessFight.R1083.GalleryShots.Made",
                      LitKey = "ChessFight.R1083.GalleryShots.Lit", PerfKey = "ChessFight.R1083.GalleryShots.Perf",
-                     NoLodKey = "ChessFight.R1083.GalleryShots.NoLod";
+                     NoLodKey = "ChessFight.R1083.GalleryShots.NoLod", ZFightKey = "ChessFight.R1083.GalleryShots.ZFight",
+                     ZFixKey = "ChessFight.R1083.GalleryShots.ZFix";
         const string Folder = "Logs/PortraitGalleryShots", Report = "shots.txt";
         const double Limit = 600.0;
         const int Width = 1600, Height = 900;
@@ -60,6 +61,13 @@ namespace ChessFight.PawnRush.Editor
             // pg-top 12-13: done at a run's first picture - "tear <p>" / "open <p>" (PortraitRooms.Pretend: partition p's
             // chute canvas torn / hidden door opened), so the run shows the moment after it
             public string act;
+            // R1083 12-16 (the people's motion): the focus is looked up again at every picture of the run, so the camera
+            // keeps the same offset from a person who walks (Follow)
+            public bool follow;
+            // R1083 12-16 (4th: the user's two pictures - a frame carrier's arm stretched, the restorer "조금 이상해"): eye and
+            // target in the focus's own frame (turned with it: +z its front for a rigged person's pivot); a focus "name#n"
+            // is the n-th object of that name (from 0)
+            public bool own;
         }
 
         static Shot Run(string name, string zones, double time, string focus, Vector3 eye, Vector3 target, float fov, int count, float gap) =>
@@ -77,6 +85,14 @@ namespace ChessFight.PawnRush.Editor
             S("pg_02_workshop_frames", "g1", 8.83, V(-6f, 9f, 12f), V(0f, .6f, 30f), 64f),
             S("pg_03_frame_hole", "g1", 8.83, V(-3.2f, 1.1f, 17.4f), V(0f, .8f, 17.4f), 60f),
             S("pg_04_portrait_door_servant", "g2", 9.0, V(12.5f, 1.9f, 49f), V(12.4f, 1.3f, 43f), 70f),
+            S("pg_g2_door_reveals", "g2", 3.0, V(8.7f, 2.0f, 46.4f), V(10.6f, 1.5f, 43.0f), 72f),   // R1083 12-15: the opening's two reveals
+            S("pg_g2_passage_north_end", "g2", 3.0, V(12.5f, 11.2f, 69.8f), V(12.4f, 11.0f, 77.0f), 72f),   // R1083 12-15: the user's second picture
+            S("pg_g2_bridge_sill", "g2", 3.0, V(8.4f, 11.6f, 71.0f), V(10.4f, 9.4f, 74.6f), 70f),   // the bridge doorway's sill
+            S("pg_outside_west", "g0 outside", 5.0, V(-42f, 20f, 52f), V(-12f, 10f, 100f), 60f),   // R1083 12-15: the outside skin, the user's first picture
+            S("pg_outside_north", "g0 outside", 5.0, V(2f, 16f, 186f), V(0f, 12f, 158f), 60f),   // the north end (the user's third)
+            S("pg_outside_east", "g0 outside", 5.0, V(44f, 14f, 120f), V(13f, 10f, 70f), 60f),
+            S("pg_outside_above", "g0 outside", 5.0, V(-34f, 46f, 40f), V(-6f, 22f, 95f), 60f),
+            S("pg_outside_south_below", "g0 outside", 5.0, V(-25f, -14f, -22f), V(0f, 4f, 30f), 60f),
             S("pg_05_servants_stair_eyes", "g2", 1.5, V(12.5f, 2.4f, 47.4f), V(12.5f, 6f, 66f), 72f),
             S("pg_06_keepers_from_the_gallery", "g2 g8", 1.5, V(1f, 7f, 50f), V(10f, 3.5f, 60f), 70f),
             S("pg_07_scaffold_seesaw", "g3", 4.0, V(11.8f, 11.2f, 74.3f), V(-10f, 9.3f, 80f), 66f),
@@ -89,6 +105,8 @@ namespace ChessFight.PawnRush.Editor
             S("pg_14_portrait_rooms", "g7", 5.0, V(0f, 20.6f, 136f), V(0f, 19.8f, 143f), 62f),
             S("pg_15_rooms_from_above", "g7", 5.0, V(0f, 42f, 145f), V(0f, 18.5f, 150f), 52f, true),
             S("pg_16_exit", "g7", 5.0, V(1.5f, 20.2f, 154.8f), V(0f, 20f, 160f), 62f),
+            S("pg_g7_west_landing", "g7", 5.0, V(-10.4f, 20.6f, 132.0f), V(-11.3f, 18.8f, 141.5f), 72f),   // R1083 12-15: the landing's floor and north end (the user saw grey there)
+            S("pg_g7_west_landing_back", "g7", 5.0, V(-10.4f, 20.6f, 142.4f), V(-11.3f, 18.8f, 133.0f), 72f),   // its south end
             // G0 / G1: the foyer and the workshop from the floor
             S("pg_g1_foyer", "g0 g1 g8", 2.0, V(0f, 1.7f, -1f), V(0f, 3f, 20f), 70f),
             // G3: the tower and the portrait being restored, from the gallery's floor
@@ -96,7 +114,9 @@ namespace ChessFight.PawnRush.Editor
             S("pg_g3_portrait", "g3", 4.0, V(-9f, 5.5f, 74f), V(-.6f, 5.5f, 77f), 66f),
             // G4: deeper in the store, and the rack bay
             S("pg_g4_store_up", "g4", 7.0, V(-12.5f, 12.4f, 92f), V(-12.5f, 14.2f, 104f), 66f),
-            S("pg_g4_rack_bay", "g4", 9.0, V(-11f, 11.8f, 84f), V(-16f, 12f, 87f), 70f),
+            S("pg_g4_beam_doorway", "g4", 3.0, V(-12.6f, 15.9f, 102.4f), V(-10.1f, 15.4f, 105.0f), 70f),   // R1083 12-15: the doorway's jambs
+            S("pg_g4_bridge_doorway", "g4", 7.0, V(-12.6f, 11.4f, 83.0f), V(-10.1f, 10.8f, 79.0f), 70f),   // the lower doorway's
+            S("pg_g4_rack_bay","g4", 9.0, V(-11f, 11.8f, 84f), V(-16f, 12f, 87f), 70f),
             // G5: the beam from the side, the new king's portrait from below, the east upper floor
             S("pg_g5_beam_side", "g5", 3.0, V(-8f, 16.5f, 99f), V(8f, 13.5f, 108f), 62f),
             S("pg_g5_new_king", "g5", 3.0, V(-5f, 4f, 99f), V(0f, 8f, 107f), 64f),
@@ -167,12 +187,88 @@ namespace ChessFight.PawnRush.Editor
             S("pg_g9_exit", "g8 g9", 6.0, V(-3.5f, 20.2f, 158.1f), V(0f, 20.6f, 160.5f), 70f),
             S("pg_g9_dust", "g8 g9", 6.0, V(-2f, 4f, 60f), V(1f, 9f, 75f), 60f),
             S("pg_g9_frame_doors", "g1 g9", 8.83, V(-5.5f, 1.6f, 25.2f), V(-11f, 1.3f, 25.2f), 66f),
+            // R1083 12-16 (the user: "깜빡 거리는 구간이 있어 맵 전체에 z-fighting 조사하고 고쳐"): where the scan found the most
+            // faces over each other - with -ZFix (the pushes off) and without, to compare
+            S("zf_g5_upper_wall", "g5", 6.0, V(3f, 17.5f, 112f), V(10.5f, 19.5f, 119f), 45f),
+            S("zf_g1_foyer_arch", "g1", 6.0, V(0f, 2.5f, 1.5f), V(0f, 11.5f, 7.9f), 55f),
+            S("zf_g8_vault", "g8", 6.0, V(-2f, 9f, 84f), V(0f, 25f, 98f), 50f),
+            S("zf_g7_floors", "g7", 6.0, V(-1f, 19.5f, 142f), V(-6f, 18.2f, 150.5f), 55f),
+            // R1083 12-16 (the user: "모든 기물 애니메이션을 자기가 무슨 역할을 하는 지 알 수 있게 다듬어"): the people at
+            // work, close and following them - the frame carriers' hands on the post, the restorer walking both ways (her
+            // face ahead) and at each end's stop (the bucket, the strokes over the edge), a crew worker's hook pole on the
+            // board through one step (warning, lift, swing, lay)
+            // R1083 12-16 (4th): close round a frame carrier and the restorer in their own frames (+z their front)
+            Own(Run("pg_r4_carrier0_front", "g1 rig", 7.6, "pg_rig_knight_worker_rigged (model)#0", V(0f, 1.85f, 1.4f), V(0f, .9f, .3f), 50f, 2, .4f)),
+            Own(Run("pg_r4_carrier0_left", "g1 rig", 7.6, "pg_rig_knight_worker_rigged (model)#0", V(-1.1f, 1.0f, .45f), V(0f, .85f, .45f), 50f, 2, .4f)),
+            Own(Run("pg_r4_carrier0_right", "g1 rig", 7.6, "pg_rig_knight_worker_rigged (model)#0", V(1.1f, 1.0f, .45f), V(0f, .85f, .45f), 50f, 2, .4f)),
+            Own(Run("pg_r4_carrier0_back", "g1 rig", 7.6, "pg_rig_knight_worker_rigged (model)#0", V(.35f, 1.6f, -1.0f), V(0f, .9f, .3f), 50f, 2, .4f)),
+            Own(Run("pg_r4_carrier1_front", "g1 rig", 7.6, "pg_rig_knight_worker_rigged (model)#1", V(0f, 1.85f, 1.4f), V(0f, .9f, .3f), 50f, 2, .4f)),
+            Own(Run("pg_r4_carrier1_left", "g1 rig", 7.6, "pg_rig_knight_worker_rigged (model)#1", V(-1.1f, 1.0f, .45f), V(0f, .85f, .45f), 50f, 2, .4f)),
+            Own(Run("pg_r4_carrier1_right", "g1 rig", 7.6, "pg_rig_knight_worker_rigged (model)#1", V(1.1f, 1.0f, .45f), V(0f, .85f, .45f), 50f, 2, .4f)),
+            Own(Run("pg_r4_restorer_front", "g3 rig", 6.0, "pg_rig_bishop_restorer_rigged (model)", V(0f, 1.1f, 1.5f), V(0f, .8f, 0f), 50f, 3, .5f)),
+            Own(Run("pg_r4_restorer_left", "g3 rig", 6.0, "pg_rig_bishop_restorer_rigged (model)", V(-1.3f, 1.2f, .6f), V(0f, .8f, 0f), 50f, 2, .5f)),
+            Own(Run("pg_r4_restorer_right", "g3 rig", 6.0, "pg_rig_bishop_restorer_rigged (model)", V(1.3f, 1.2f, .6f), V(0f, .8f, 0f), 50f, 2, .5f)),
+            Own(Run("pg_r4_restorer_paint", "g3 rig", .1, "pg_rig_bishop_restorer_rigged (model)", V(.3f, 1.2f, 1.6f), V(0f, .7f, 0f), 55f, 6, .45f)),
+            Follow(Run("pg_r3_frame_hands", "g1 rig", 7.6, "PG carried frame 1-1", V(2.6f, 1.4f, .4f), V(0f, .9f, 1.9f), 50f, 6, .3f)),
+            Follow(Run("pg_r3_frame_hands_back", "g1 rig", 7.6, "PG carried frame 1-1", V(-2.2f, 1.6f, .9f), V(0f, .9f, 1.9f), 52f, 4, .45f)),
+            Run("pg_r3_keeper", "g4 rig", 3.2, "PG store keeper", V(3.6f, 1.6f, 0f), V(0f, 1f, 0f), 66f, 8, .4f),
+            Follow(Run("pg_r3_restorer_west", "g3 rig", 6.0, "PG restorer", V(-3f, 1.5f, 1.2f), V(0f, 1f, 0f), 50f, 4, .5f)),
+            Follow(Run("pg_r3_restorer_east", "g3 rig", 19.0, "PG restorer", V(3f, 1.5f, 1.2f), V(0f, 1f, 0f), 50f, 4, .5f)),
+            Follow(Run("pg_r3_restorer_paint", "g3 rig", .1, "PG restorer", V(.6f, 1.3f, 3.2f), V(0f, .5f, .6f), 55f, 9, .3f)),
+            Follow(Run("pg_r3_restorer_paint_side", "g3 rig", 12.95, "PG restorer", V(2.8f, 1.2f, 1f), V(0f, .4f, .6f), 55f, 9, .3f)),
+            Follow(new Shot { name = "pg_r3_bucket_colliders_walk", zones = "g3 rig", time = 6.0, focus = "PG restorer", eye = V(-.6f, 2.4f, 3.4f),
+                              target = V(0f, .3f, 0f), fov = 50f, count = 3, gap = .6f, act = "show PG paint bucket" }),
+            Follow(new Shot { name = "pg_r3_bucket_colliders_top", zones = "g3 rig", time = 6.0, focus = "PG restorer", eye = V(0f, 4.2f, .9f),
+                              target = V(0f, 0f, 0f), fov = 50f, count = 2, gap = .6f, act = "show PG paint bucket" }),
+            Follow(new Shot { name = "pg_r3_bucket_colliders_stop", zones = "g3 rig", time = 1.4, focus = "PG restorer", eye = V(.6f, 1.6f, 3.2f),
+                              target = V(0f, .4f, .4f), fov = 55f, count = 2, gap = .6f, act = "show PG paint bucket" }),
+            Follow(Run("pg_r3_restorer_paint_west", "g3 rig", 14.2, "PG restorer", V(-.4f, 1.1f, 3.2f), V(0f, .2f, .7f), 52f, 4, .3f)),
+            // R1083 12-16 (the user: "여기 기물이 판자에 통과 되고 붓을 칠하는 과정이 자연스럽지 않아 붓이 좀 긴 것도 있고"):
+            // she stops 0.5 m short of the plank's ends (east: drawn stop t 25.3 .. 3.0, west 12.4 .. 15.9), dips the
+            // 0.8 m brush and paints the canvas standing on the edge in front of her (strokes about t 1.4 .. 2.6)
+            Own(Run("pg_r5_restorer_paint_side", "g3 rig", 1.2, "pg_rig_bishop_restorer_rigged (model)", V(-1.8f, 1.3f, .6f), V(0f, .9f, .6f), 50f, 8, .2f)),
+            Own(Run("pg_r5_restorer_paint_back", "g3 rig", 1.4, "pg_rig_bishop_restorer_rigged (model)", V(.6f, 1.9f, -1.3f), V(0f, .9f, .9f), 50f, 4, .35f)),
+            Own(Run("pg_r5_restorer_paint_front", "g3 rig", 1.4, "pg_rig_bishop_restorer_rigged (model)", V(.3f, 1.4f, 2.2f), V(0f, .9f, 0f), 50f, 4, .35f)),
+            Own(Run("pg_r5_restorer_dip", "g3 rig", .3, "pg_rig_bishop_restorer_rigged (model)", V(1.5f, 1.2f, 1.1f), V(0f, .5f, .3f), 50f, 4, .2f)),
+            Own(Run("pg_r5_restorer_walk", "g3 rig", 6.0, "pg_rig_bishop_restorer_rigged (model)", V(1.4f, 1.3f, 1.7f), V(0f, 1f, 0f), 50f, 2, .5f)),
+            Own(Run("pg_r5_restorer_paint_west", "g3 rig", 13.9, "pg_rig_bishop_restorer_rigged (model)", V(-1.8f, 1.3f, .6f), V(0f, .9f, .6f), 50f, 4, .35f)),
+            Follow(Run("pg_r5_restorer_plank_end", "g3 rig", 1.5, "PG restorer", V(2.6f, 1.3f, -1.4f), V(.4f, .7f, .5f), 55f, 2, .6f)),
+            Follow(Run("pg_r5_restorer_plank_end_w", "g3 rig", 14.0, "PG restorer", V(2.6f, 1.3f, 1.4f), V(.4f, .7f, -.5f), 55f, 2, .6f)),
+            // (the user: "응, 옮겨줘") her body's collider (red) stands with her, short of the end, at both ends
+            Follow(new Shot { name = "pg_r5_restorer_collider_e", zones = "g3 rig", time = 1.5, focus = "PG restorer", eye = V(2.6f, 1.3f, -1.4f),
+                              target = V(.4f, .7f, 0f), fov = 55f, count = 1, gap = .5f, act = "show PG restorer body" }),
+            Follow(new Shot { name = "pg_r5_restorer_collider_w", zones = "g3 rig", time = 14.0, focus = "PG restorer", eye = V(2.6f, 1.3f, 1.4f),
+                              target = V(.4f, .7f, 0f), fov = 55f, count = 1, gap = .5f, act = "show PG restorer body" }),
+            // R1083 12-16 (the user: "액자 나르는 고리 거는 구간에 가면 카메라가 뚫어서"): the east hanging places (lane 2)
+            S("pg_c1_niche_in", "g0 g1 g8", 8.83, V(7.5f, 1.6f, 25.2f), V(12f, 1.2f, 25.2f), 60f),
+            S("pg_c1_niche_out", "g0 g1 g8", 8.83, V(11.55f, 1.6f, 23.4f), V(4f, 1.1f, 26.5f), 70f),
+            S("pg_c1_niche_up", "g0 g1 g8", 8.83, V(10.4f, .7f, 23.4f), V(11.8f, 2.3f, 26.5f), 70f),
+            Follow(Run("pg_r3_crew_pole", "g5 rig", 7.45, "PG hanging crew 1", V(3.4f, 1.2f, -2.4f), V(0f, 1.4f, 0f), 58f, 9, .32f)),
+            Follow(Run("pg_r3_crew_pole_low", "g5 rig", 7.45, "PG hanging crew 1", V(.8f, .4f, -3.4f), V(0f, 1.6f, 1f), 62f, 9, .32f)),
         };
 
         static Shot Act(Shot s, string act) { s.act = act; return s; }
+        static Shot Follow(Shot s) { s.follow = true; return s; }
+        static Shot Own(Shot s) { s.follow = true; s.own = true; return s; }
 
         static void DoAct(string act)
         {
+            // R1083 12-16 (the user: "거기가 어딘 지 사진 찍어봐"): "show <name>" draws every grey box of that name (hidden
+            // under the models) in plain red, so a picture shows where its collider is
+            if (act.StartsWith("show ", StringComparison.Ordinal) && placed != null)
+            {
+                string name = act.Substring(5);
+                var red = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color")) { color = Color.red };
+                if (red.HasProperty("_BaseColor")) red.SetColor("_BaseColor", Color.red);
+                foreach (var t in placed.GetComponentsInChildren<Transform>(true))
+                    if (t.name == name && t.TryGetComponent<Renderer>(out var r))
+                    {
+                        r.enabled = true;
+                        r.forceRenderingOff = false;
+                        r.sharedMaterial = red;
+                    }
+                return;
+            }
             var words = act.Split(' ');
             var rooms = placed != null ? placed.GetComponentInChildren<PortraitRooms>(true) : null;
             if (rooms == null || words.Length < 2) return;
@@ -186,7 +282,7 @@ namespace ChessFight.PawnRush.Editor
         static Camera camera;
         static double began, placedAt, waitUntil;
         static int index, frames, made;
-        static bool lit, perf;
+        static bool lit, perf, zfight, zfix;
 
         static PortraitGalleryPlayShots()
         {
@@ -218,6 +314,8 @@ namespace ChessFight.PawnRush.Editor
                 if (args[i] == "-pgLit") withLight = true;
                 if (args[i] == "-pgPerf") withPerf = true;
                 if (args[i] == "-pgNoLod") SessionState.SetBool(NoLodKey, true);
+                if (args[i] == "-pgZFight") SessionState.SetBool(ZFightKey, true);   // R1083 12-16: PortraitGalleryZFight after the pictures
+                if (args[i] == "-pgZFix") SessionState.SetBool(ZFixKey, true);       // the same without the pushes, and the pushes from it
             }
             Run(pick, withLight, withPerf);
         }
@@ -275,6 +373,11 @@ namespace ChessFight.PawnRush.Editor
                 index = -1; frames = 0; made = 0;
                 lit = SessionState.GetBool(LitKey, false);
                 perf = SessionState.GetBool(PerfKey, false);
+                zfight = SessionState.GetBool(ZFightKey, false);
+                SessionState.EraseBool(ZFightKey);
+                zfix = SessionState.GetBool(ZFixKey, false);
+                SessionState.EraseBool(ZFixKey);
+                PortraitGalleryDressing.ZFixOn = !zfix;
                 PortraitGalleryDressing.LodOn = !SessionState.GetBool(NoLodKey, false);
                 SessionState.EraseBool(NoLodKey);
                 began = EditorApplication.timeSinceStartup;
@@ -303,6 +406,9 @@ namespace ChessFight.PawnRush.Editor
                 if (index < 0)
                 {
                     if (frames < 10 || Time.timeAsDouble - placedAt < .5) return;
+                    // and PortraitGalleryDressing.ZFix's pushes all in (R1083 12-16: spread over the first second or so)
+                    var dressed = placed.GetComponentInChildren<PortraitGalleryDressing>(true);
+                    if (dressed != null && !dressed.ZFixDone) return;
                     Log(placed.GetComponentInChildren<PortraitGalleryDressing>(true) != null
                         ? "dressing on (" + todo.Count + " pictures)" : "NO DRESSING: the pictures show the grey box");
                     Next();
@@ -310,6 +416,15 @@ namespace ChessFight.PawnRush.Editor
                 }
                 if (index >= todo.Count)
                 {
+                    if (zfight || zfix)
+                    {
+                        // PortraitGalleryDressing.ZFix spreads its pushes over the first second or so
+                        var dressing = placed.GetComponentInChildren<PortraitGalleryDressing>(true);
+                        if (dressing != null && !dressing.ZFixDone) return;
+                        Log(PortraitGalleryZFight.Scan(placed.transform, Folder, zfix));
+                        zfight = zfix = false;
+                        PortraitGalleryDressing.ZFixOn = true;
+                    }
                     if (perf)
                     {
                         perf = false;
@@ -359,6 +474,7 @@ namespace ChessFight.PawnRush.Editor
 
         static double runWall;
         static Vector3? runFocus;
+        static Quaternion runTurn = Quaternion.identity;
 
         static void Aim(Shot s)
         {
@@ -366,14 +482,20 @@ namespace ChessFight.PawnRush.Editor
             Vector3 eye = frame.TransformPoint(s.eye), target = frame.TransformPoint(s.target);
             if (!string.IsNullOrEmpty(s.focus))
             {
-                if (runFocus == null || s.part == 0 && runFocus == null)
+                if (runFocus == null || s.follow)
                 {
                     Transform f = null;
-                    foreach (var t in placed.GetComponentsInChildren<Transform>(true)) if (t.name == s.focus) { f = t; break; }
+                    string name = s.focus;
+                    int nth = 0, hash = name.LastIndexOf('#');
+                    if (hash > 0 && int.TryParse(name.Substring(hash + 1), out nth)) name = name.Substring(0, hash);
+                    else nth = 0;
+                    foreach (var t in placed.GetComponentsInChildren<Transform>(true))
+                        if (t.name == name && nth-- == 0) { f = t; break; }
                     runFocus = f != null ? f.position : frame.position;
+                    runTurn = f != null && s.own ? f.rotation : frame.rotation;
                 }
-                eye = runFocus.Value + frame.TransformVector(s.eye);
-                target = runFocus.Value + frame.TransformVector(s.target);
+                eye = runFocus.Value + runTurn * s.eye;
+                target = runFocus.Value + runTurn * s.target;
             }
             camera.transform.position = eye;
             camera.transform.rotation = Quaternion.LookRotation(target - eye, Vector3.up);

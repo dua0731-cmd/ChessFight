@@ -5,7 +5,9 @@
     [switch]$Shots,
     [string]$Pick = '',
     [switch]$Grey,
-    [switch]$NoLod
+    [switch]$NoLod,
+    [switch]$ZFight,
+    [switch]$ZFix
 )
 # R1069: the royal kitchen's (왕궁 주방) grey-box checks on a copy of this project, so the Editor can keep the original open
 # (the rooks' rampart walk's way). Brings the copy up to date with this folder (never the copy's own Library), then runs
@@ -23,6 +25,11 @@
 # off (names end in _grey); -NoLod every model whole. Results <copy>/Logs/RoyalKitchenShots (*.png, shots.txt).
 #   ./Tools/Run-RoyalKitchen.ps1 -Shots -Pick k1
 #   ./Tools/Run-RoyalKitchen.ps1 -Shots -Pick k1 -Grey
+# 12-16 (z-fighting): -ZFight scans for faces in one plane over each other as drawn (RoyalKitchenZFight, zfight.txt /
+# .csv in RoyalKitchenShots); -ZFix the same without RoyalKitchenDressing.ZFix's pushes, and writes the pushes and copies
+# them here to Assets/Resources/RoyalKitchen/zfix.txt - again after a kitchen model is exported. -Pick zf_none: no pictures.
+#   ./Tools/Run-RoyalKitchen.ps1 -Shots -ZFight -Pick zf_none
+#   ./Tools/Run-RoyalKitchen.ps1 -Shots -ZFix -Pick zf_none
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path $Copy 'Temp/UnityLockfile'
@@ -53,6 +60,8 @@ if ($Shots) {
     if ($Pick) { $arguments += @('-rkShots', "`"$Pick`"") }
     if ($Grey) { $arguments += '-rkGrey' }
     if ($NoLod) { $arguments += '-rkNoLod' }
+    if ($ZFight) { $arguments += '-rkZFight' }
+    if ($ZFix) { $arguments += '-rkZFix' }
     Write-Host "Running $method in Unity (batch mode, Play)..."
     $started = Get-Date
     $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
@@ -62,6 +71,11 @@ if ($Shots) {
     } else {
         Write-Host "No report from this run at $report; the end of Unity's log:"
         if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
+    }
+    $zfixMade = Join-Path $logs 'RoyalKitchenShots/zfix.txt'
+    if ($ZFix -and (Test-Path -LiteralPath $zfixMade) -and (Get-Item -LiteralPath $zfixMade).LastWriteTime -ge $started) {
+        Copy-Item -LiteralPath $zfixMade -Destination (Join-Path $root 'Assets/Resources/RoyalKitchen/zfix.txt') -Force
+        Write-Host "zfix.txt copied to Assets/Resources/RoyalKitchen/zfix.txt"
     }
     Write-Host "Unity exit code $($unity.ExitCode); pictures in $(Join-Path $logs 'RoyalKitchenShots')"
     exit $unity.ExitCode

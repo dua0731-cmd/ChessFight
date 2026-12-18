@@ -1,0 +1,65 @@
+{
+ "asset": "Z1/Z1_A04_calm_horse",
+ "fbx": "Assets/Resources/KnightStables/Models/Z1/Z1_A04_calm_horse/Z1_A04_calm_horse_rigged.fbx",
+ "bones": [
+  "Root",
+  "Hips",
+  "Chest",
+  "Neck1",
+  "Neck2",
+  "Head",
+  "Ear.L",
+  "Ear.R",
+  "Tail1",
+  "Tail2",
+  "Tail3",
+  "UpperArm.L",
+  "Forearm.L",
+  "Cannon.L",
+  "Pastern.L",
+  "UpperArm.R",
+  "Forearm.R",
+  "Cannon.R",
+  "Pastern.R",
+  "Thigh.L",
+  "Gaskin.L",
+  "HindCannon.L",
+  "HindPastern.L",
+  "Thigh.R",
+  "Gaskin.R",
+  "HindCannon.R",
+  "HindPastern.R"
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "seconds": 6.0,
+   "frames": 181,
+   "loop": true
+  },
+  {
+   "name": "snort",
+   "seconds": 0.9,
+   "frames": 28,
+   "loop": false
+  },
+  {
+   "name": "lunge",
+   "seconds": 1.2,
+   "frames": 37,
+   "loop": false
+  },
+  {
+   "name": "hold",
+   "seconds": 0.6,
+   "frames": 19,
+   "loop": false
+  },
+  {
+   "name": "back",
+   "seconds": 3.3,
+   "frames": 100,
+   "loop": false
+  }
+ ]
+}

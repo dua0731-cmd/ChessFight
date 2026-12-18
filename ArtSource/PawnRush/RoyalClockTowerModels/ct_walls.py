@@ -52,10 +52,15 @@ CORNICE = (20.0, WALL_TOP)   # corbels (the ends' bigger) under a thick projecti
 WIN = dict(w=4.0, sill=9.5, spring=16.0, ring=.8, frame=.6, band=14.4)   # the A01 window at the tower (4 wide, 8.5 tall);
 # band: the top of the impost band either side (A01: two thirds of the way from the sill to the springing, ~0.95 tall)
 JOINT = .018             # the gap between two stones (A01's joints: hairlines, the stones nearly touching)
+# 12-16: core()'s quads divide its metre UVs by the tile (3 m) and the Unity material divides by it again, so the core's
+# drawn stones came out 3 m wide - they show round the inner faces' arches (between the ring and the next course) as giant
+# pillows. Inner faces' cores now take plain metre UVs (the tile at its 3 m, drawn stones ~1 m like the wall's); the
+# outer faces' cores are left as they are (they are in Unity and not re-exported).
+INNER_CORE_UV = 1.0
 
 SLOTS = ("stone", "wood", "gold", "glass", "iron", "slate", "brass", "sand", "walnut", "enamel", "bronze", "ivory",
-         "rope", "ink")   # every mesh's slot order (unused ones dropped)
-STONE, WOOD, GOLD, GLASS, IRON, SLATE, BRASS, SAND, WALNUT, ENAMEL, BRONZE, IVORY, ROPE, INK = range(len(SLOTS))
+         "rope", "ink", "mortar")   # every mesh's slot order (unused ones dropped)
+STONE, WOOD, GOLD, GLASS, IRON, SLATE, BRASS, SAND, WALNUT, ENAMEL, BRONZE, IVORY, ROPE, INK, MORTAR = range(len(SLOTS))
 _TILES = {}
 try:
     _TILES.update({n: s["tile"] for n, s in json.load(open(os.path.join(k.LIB, "ct_textures.json"), encoding="utf-8")).items()})
@@ -479,7 +484,7 @@ def ashlar(m, rng, x0, x1, z0, z1, course, wmin, wmax, front=0.0, holes=(), back
         prev = joints
 
 
-def core(m, x0, x1, z0, z1, y=.16, holes=()):
+def core(m, x0, x1, z0, z1, y=.16, holes=(), uv_scale=None):
     """The wall body behind the stones' joints (cream: A01's joints read light), with the passages cut out."""
     cuts = sorted([tuple(h.passage) + (None,) for h in holes if h.passage] +
                   [(o[0] - o[1], o[0] + o[1], o[2], o[3], o) for h in holes if getattr(h, "opening", None)
@@ -503,7 +508,42 @@ def core(m, x0, x1, z0, z1, y=.16, holes=()):
         x = b
     if x1 > x:
         polys.append([(x, z0), (x1, z0), (x1, z1), (x, z1)])
-    quads(m, polys, y, STONE, uv_scale=TILE[STONE])
+    quads(m, polys, y, STONE, uv_scale=TILE[STONE] if uv_scale is None else uv_scale)
+
+
+def core_cut(m, x0, x1, z0, z1, y=.16, holes=(), uv_scale=1.0):
+    """core() for faces with holes stacked over one another (12-16: an inner face's niche under its window): the body
+    in vertical strips between every hole edge (and the round heads' points), each strip with every hole that covers it
+    cut out - core() takes one hole per x run. Same plane; metre UVs (see INNER_CORE_UV)."""
+    cuts = []
+    for h in holes:
+        if h.passage:
+            a, b, za, zb = h.passage
+            cuts.append((a, b, za, lambda x, zb=zb: zb, ()))
+        if getattr(h, "opening", None):
+            cx, r, za, sp = h.opening
+            pts = [p[0] for p in _arc(cx, sp, r, math.pi, 0, 16)]
+            cuts.append((cx - r, cx + r, za,
+                         lambda x, cx=cx, r=r, sp=sp: sp + math.sqrt(max(0.0, r * r - (x - cx) ** 2)), pts))
+    xs = {x0, x1}
+    for a, b, _, _, pts in cuts:
+        xs.update(p for p in (a, b) + tuple(pts) if x0 < p < x1)
+    xs = sorted(xs)
+    polys = []
+    for xa, xb in zip(xs, xs[1:]):
+        if xb - xa < 1e-4:
+            continue
+        xm = (xa + xb) * .5
+        spans = sorted((za, top(xa), top(xb)) for a, b, za, top, _ in cuts if a - 1e-6 <= xm <= b + 1e-6)
+        ca = cb = z0
+        for za, ta, tb in spans:
+            za = min(za, z1)
+            if za > max(ca, cb) + 1e-4:
+                polys.append([(xa, ca), (xb, cb), (xb, za), (xa, za)])
+            ca, cb = max(ca, min(ta, z1)), max(cb, min(tb, z1))
+        if z1 > min(ca, cb) + 1e-4:
+            polys.append([(xa, ca), (xb, cb), (xb, z1), (xa, z1)])
+    quads(m, polys, y, STONE, uv_scale=uv_scale)
 
 
 def course_row(m, rng, x0, x1, z0, z1, front, wmin, wmax, depth=None, bev=None, avoid=(), holes=(), back=True):
@@ -897,9 +937,13 @@ def _brace_curve(xc, zt, L, s):
             [math.pi * .5 * i / 8 for i in range(9)]]
 
 
-def niche(m, rng, cx, w, z0, spring, depth=.24, ring=.4, nv=9, y_face=0.0):
+def niche(m, rng, cx, w, z0, spring, depth=.24, ring=.4, nv=9, y_face=0.0, courses=None, widths=(1.0, 1.8)):
     """A recessed round-headed niche (concept A's cutaway floors): its back `depth` into the wall, a voussoir ring flush
-    with the face (never proud: these are inner faces beside the walks), stone reveals. Returns its Hole."""
+    with the face (never proud: these are inner faces beside the walks), stone reveals. Returns its Hole.
+    courses: (z_base, course height) of the wall round it - the back's courses then run on the wall's own lines.
+    12-16 (the user: the arched niches suddenly looked odd): the back sat behind the wall's core (y .12), so what showed
+    was the core's metre tile - its 1 m drawn stones blown up. The Hole now carries `opening`, so core() is cut to the
+    niche, and a cream backing behind the back's joints keeps the sky out."""
     r = w * .5
     ro = r + ring
     for i in range(nv):
@@ -909,11 +953,21 @@ def niche(m, rng, cx, w, z0, spring, depth=.24, ring=.4, nv=9, y_face=0.0):
         am = (a0 + a1) * .5
         wedge(m, pts, y_face - .03, y_face + .3, rng=rng, bev=.06,
               axes=(Vector((-math.sin(am), 0, math.cos(am))), Vector((math.cos(am), 0, math.sin(am)))))
-    # the back: small ashlar set in, and the reveal
-    ashlar(m, rng, cx - r, cx + r, z0, spring + r, .8, 1.0, 1.8, front=y_face + depth, back=.08, proud=.0,
-           bev=.04, seg=1, joint=.015)
+    # the back: ashlar set in (on the wall's courses when given), its backing, and the reveal
+    if courses:
+        zb, ch = courses
+        za_, zt_ = zb + ch * math.floor((z0 - zb) / ch + 1e-6), zb + ch * math.ceil((spring + r - zb) / ch - 1e-6)
+        ashlar(m, rng, cx - r, cx + r, za_, zt_, ch, widths[0], widths[1], front=y_face + depth, back=.08, proud=.0,
+               bev=.04, seg=1, joint=.015)
+    else:
+        ashlar(m, rng, cx - r, cx + r, z0, spring + r, .8, widths[0], widths[1], front=y_face + depth, back=.08,
+               proud=.0, bev=.04, seg=1, joint=.015)
+    quads(m, [[(cx - r, z0)] + [(cx + r, z0)] + _arc(cx, spring, r, 0, math.pi, 16)], y_face + depth + .05, STONE,
+          uv_scale=INNER_CORE_UV)
     _reveal(m, cx, z0, spring, r, y_face, y_face + depth + .02)
-    return arch_hole(cx, ro if False else r + .02, z0, spring, ro, half_low=r + .02)
+    h = arch_hole(cx, ro if False else r + .02, z0, spring, ro, half_low=r + .02)
+    h.opening = (cx, r, z0, spring)
+    return h
 
 
 def _outside_arch(cx, spring, r):
@@ -1309,6 +1363,7 @@ def inner_face(name, length, storeys, *, z0=DEEP, top=WALL_TOP, holes=(), window
 
     def clash(x0, x1, z):
         return any(h.span(z) and h.span(z)[0] < x1 and x0 < h.span(z)[1] for h in hs)
+    niches = []
     for za, zb, kind, bays in storeys:
         local = list(hs)
         if kind == "parapet":
@@ -1333,7 +1388,11 @@ def inner_face(name, length, storeys, *, z0=DEEP, top=WALL_TOP, holes=(), window
                 if clash(cx - nw * .5 - .5, cx + nw * .5 + .5, spring) or clash(cx - nw * .5 - .5, cx + nw * .5 + .5, z_n) \
                         or spring + nw * .5 + .45 > ztop - .1:
                     continue
-                local.append(niche(m, rng, cx, nw, z_n, spring, depth=.2, ring=.42))
+                # the back on the storey's own courses and stone sizes (12-16, the user's (가): like the wall round it)
+                ch = (zb - za) / max(1, int(round((zb - za) / course)))
+                local.append(niche(m, rng, cx, nw, z_n, spring, depth=.2, ring=.42, courses=(za, ch),
+                                   widths=(1.3, 2.2)))
+                niches.append(local[-1])        # core() is cut to it
                 if kind == "frames" and hooks and i % 3 == 1:
                     hook(m, cx + nw * .5 + .45 if cx + nw * .5 + .9 < bw * (i + 1) - post else cx, za + 2.0, y=-.0, s=1.2)
             if kind == "frames":
@@ -1378,7 +1437,10 @@ def inner_face(name, length, storeys, *, z0=DEEP, top=WALL_TOP, holes=(), window
                 pass
         ashlar(m, rng, 0.0, length, za, zb, course, 1.3, 2.2, front=0.0, holes=local, proud=.005, bev=.04, seg=1,
                joint=.015)
-    core(m, 0.0, length, z0, top, y=.12, holes=hs)
+    if niches:
+        core_cut(m, 0.0, length, z0, top, y=.12, holes=hs + niches, uv_scale=INNER_CORE_UV)
+    else:
+        core(m, 0.0, length, z0, top, y=.12, holes=hs, uv_scale=INNER_CORE_UV)
     return m.obj(name, collection, matrix)
 
 

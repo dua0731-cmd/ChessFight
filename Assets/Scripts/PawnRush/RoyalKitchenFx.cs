@@ -655,7 +655,9 @@ namespace ChessFight.PawnRush
                             : Mathf.Lerp(1f, PanBuildTo, build);
                 panPower[i] = power;
                 if (panFire[i] != null) panFire[i].SetFloat("_Power", power);
-                PanRattle(i, s == 1 ? Mathf.Lerp(.35f, 1f, Mathf.SmoothStep(0f, 1f, k)) : s == 0 ? .35f * build : 0f, (float)t);
+                // R1097 (12-18 Steam test): the clock reduced in double first (3600 s is 750 pan cycles) - online it is
+                // Steam's Unix seconds, whose float only steps every 128 s, so the pans' rattle stood still online.
+                PanRattle(i, s == 1 ? Mathf.Lerp(.35f, 1f, Mathf.SmoothStep(0f, 1f, k)) : s == 0 ? .35f * build : 0f, (float)(t % 3600.0));
                 if (s == 1 || (s == 0 && build > .3f))
                 {
                     // the oil smoking hot: grey-blue wisps off the pan's inside, thickening into the warning

@@ -205,6 +205,30 @@ Shader "ChessFight/Clock Tower Light"
             #endif
             }
 
+            // R1098 (the 12-18 build test, as in KS_StableLight and VaultWindowShafts): the scene's surface normal at a
+            // screen uv from the nearer neighbour on each axis (4 more depth reads). ddx/ddy of the 2x2 pixel quad mixed
+            // the near and the far surface across every depth edge into a normal at right angles to the view: a dashed
+            // fringe along the edges in the lit patches.
+            float3 SceneAt(float2 uv)
+            {
+                float raw = SampleSceneDepth(uv);
+            #if !UNITY_REVERSED_Z
+                raw = lerp(UNITY_NEAR_CLIP_VALUE, 1, raw);
+            #endif
+                return ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
+            }
+
+            float3 DepthNormal(float2 uv)
+            {
+                float2 px = 1.0 / _ScaledScreenParams.xy;
+                float3 P = SceneAt(uv);
+                float3 xl = SceneAt(uv - float2(px.x, 0)), xr = SceneAt(uv + float2(px.x, 0));
+                float3 yd = SceneAt(uv - float2(0, px.y)), yu = SceneAt(uv + float2(0, px.y));
+                float3 ax = dot(xr - P, xr - P) < dot(P - xl, P - xl) ? xr - P : P - xl;
+                float3 ay = dot(yu - P, yu - P) < dot(P - yd, P - yd) ? yu - P : P - yd;
+                return SafeNormalize(cross(ay, ax));
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 cam = GetCameraPositionWS();
@@ -219,12 +243,13 @@ Shader "ChessFight/Clock Tower Light"
                 float tin = max(max(lo.x, lo.y), max(lo.z, 0));
                 float tout = min(min(hi.x, hi.y), hi.z);
                 // Stop at whatever the camera sees there.
-                float raw = SampleSceneDepth(GetNormalizedScreenSpaceUV(i.positionCS));
+                float2 uv = GetNormalizedScreenSpaceUV(i.positionCS);
+                float raw = SampleSceneDepth(uv);
                 float3 fwd = -UNITY_MATRIX_V[2].xyz;
                 float hit = LinearEyeDepth(raw, _ZBufferParams) / max(dot(dir, fwd), 1e-4);
-                // That surface and its normal (before any branch: the derivatives need the whole quad).
+                // That surface and its normal (R1098 12-18: from the depth around it, DepthNormal).
                 float3 surf = cam + dir * hit;
-                float3 nrm = normalize(cross(ddy(surf), ddx(surf)));
+                float3 nrm = DepthNormal(uv);
                 if (dot(nrm, dir) > 0) nrm = -nrm;
                 bool onSurface = hit < tout;
                 tout = min(tout, hit);

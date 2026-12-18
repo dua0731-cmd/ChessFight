@@ -104,6 +104,9 @@ namespace ChessFight.Gameplay
             instance = Instantiate(characterPrefab, startPosition, startRotation);
             instance.name = characterPrefab.name + " (Playtest)";
             driver = instance.GetComponentInChildren<ICharacterDriver>();
+            // R1098: the 8 m drop rule on the character - it measures only where a section has put it (the clock tower;
+            // FallDistanceRespawn.Cover).
+            if (driver != null && instance.GetComponentInChildren<FallDistanceRespawn>() == null) instance.AddComponent<FallDistanceRespawn>();
             if (driver is ITeamAssignable member && team >= 0) member.AssignTeam(team);
             // Spawn points mark the ground; let the character stand itself on it.
             driver?.Teleport(startPosition, startRotation);

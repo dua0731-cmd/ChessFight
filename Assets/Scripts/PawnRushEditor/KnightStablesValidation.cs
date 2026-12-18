@@ -63,6 +63,37 @@ namespace ChessFight.PawnRush.Editor
 
         static bool dressed;
 
+        // R1072 12-16 (the user: "나이트 마구간 ... z-fighting 있는 곳 많아서 없게 고쳐"): with -Dressed, Unity's
+        //   -ksZFight: faces in one plane over each other as the game draws them (with KnightStablesDressing.ZFix's pushes),
+        //   -ksZFix:   the same without the pushes, and from it the pushes themselves (zfix.txt, Tools/Run-KnightStables.ps1
+        //              copies it to Assets/Resources/KnightStables/zfix.txt).
+        // The scan is KnightStablesZFight (the portrait gallery's, R1083, with a wider box slack: one plane within 2 mm as drawn /
+        // 7 mm when finding what to push, 5 cm² of overlap, drawn differently there, levels 0 and 1 of every LOD group). Results:
+        // Logs/KnightStablesValidation/zfight.txt (.csv) and zfix.txt. 12-18: back from the GitHub Desktop stash of 12-17 that
+        // had taken the scan along with the seoungtest work; the table no longer matched (the forge doorway the 12-16 fixes drop).
+        static void ZFight(Transform content)
+        {
+            bool scan = false, bake = false;
+            foreach (var a in Environment.GetCommandLineArgs())
+            {
+                if (string.Equals(a, "-ksZFight", StringComparison.OrdinalIgnoreCase)) scan = true;
+                if (string.Equals(a, "-ksZFix", StringComparison.OrdinalIgnoreCase)) scan = bake = true;
+            }
+            if (!scan) return;
+            Physics.SyncTransforms();
+            string result = KnightStablesZFight.Scan(content, Folder, bake);
+            Log("");
+            Log("== Faces over each other (z-fighting, " + (bake ? "without the pushes" : "as drawn") + ")");
+            Log("      " + result);
+        }
+
+        static bool Arg(string name)
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (string.Equals(a, name, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
         public static void RunBatch()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -94,7 +125,12 @@ namespace ChessFight.PawnRush.Editor
                 Log("Dressed: the models laid over the grey box (KnightStablesDressing), as in Play.");
                 KnightStablesDressing.Near = new List<string>();
                 KnightStablesDressing.Gone = new List<string>();
-                content.gameObject.AddComponent<KnightStablesDressing>().DressNow();
+                // R1072 12-18: the bake (-ksZFix) sees the stall straw's model as ApplyZFix pushes it; the straw particles
+                // (KnightStablesStraw, after the pushes) swap it for a copy without the strands, which the scan cannot push.
+                bool straw = KnightStablesStraw.On;
+                if (Arg("-ksZFix")) KnightStablesStraw.On = false;
+                try { content.gameObject.AddComponent<KnightStablesDressing>().DressNow(); }
+                finally { KnightStablesStraw.On = straw; }
                 var near = new Dictionary<string, int>();
                 foreach (var n in KnightStablesDressing.Near)
                 {
@@ -107,6 +143,7 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var n in KnightStablesDressing.Gone) gone[n] = gone.TryGetValue(n, out var c) ? c + 1 : 1;
                 foreach (var kv in gone) Log("      covered by a model: " + kv.Key + " x" + kv.Value);
                 KnightStablesDressing.Gone = null;
+                ZFight(content);
             }
             Physics.SyncTransforms();
 

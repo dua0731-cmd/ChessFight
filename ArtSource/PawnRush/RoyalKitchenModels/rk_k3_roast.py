@@ -119,7 +119,9 @@ def make_texture(seed=7):
     caramel = col("#5E260B")
     crust = crust + (caramel - crust) * (_smooth(.62, .8, patch) * .35)[..., None]
     # the pale side (sheet A07's flipped roast): a band of cooked meat, then cream fat in soft wavy layers
-    cream, blush, meat, meat_d = col("#F1DFC4"), col("#E6BFA3"), col("#B7765B"), col("#8C4A33")
+    # R1097 12-17 (the user: "흰색 부분 칠해주고"): the cream fat is now the cut face's rosy meat (was #F1DFC4, #E6BFA3);
+    # the game's texture was repainted by rk_k3_roast_cut_side.py.
+    cream, blush, meat, meat_d = col("#C27559"), col("#A85E46"), col("#B7765B"), col("#8C4A33")
     into = np.clip(half - (d + wob), 0, None)                      # metres in from the pale side's edge
     phase = into / .13 + .35 * np.sin(x_c * 2.6 + 1.0) + .2 * np.sin(x_c * 6.1) + .5 * (fine - .5)
     line = _smooth(.8, 1.0, np.abs((phase % 1.0) - .5) * 2)

@@ -74,9 +74,31 @@ ENTRY, EXIT = (0.0, GROUND, 0.0), (0.0, TOWER_Y, 106.0)   # the exit: the gateho
 # next knight, on the other side, stretches. A snort and the ears coming forward are the warning.
 NECKS = [(-6.0, 1), (-11.0, -1), (-16.0, 1), (-21.0, -1), (-26.0, 1), (-31.0, -1)]   # x, side (+1 north stall)
 NECK_REACH, NECK_LOW, NECK_HIGH = 2.8, 0.35, 1.35   # R1064 (the user 12-10): body-high, 1.2 m wide (was 1.0 - 2.1)
-SNORT, OUT, HOLD, BACK = 0.5, 0.4, 1.4, 0.6
-NECK_CYCLE = 4.0
-NECK_AT = [0.0, 2.0, 0.7, 2.7, 1.4, 3.4]
+# 12-17 5th (the user: "입구에 말이 더 깊숙히 돌진 해야 하고 ... 애니메이션을 좀 더 천천히 해서 사실적으로 해봐 지금 너무 빨라"):
+# the whole horse comes out, 3.9 m (KnightStablesTimes.LungeTravel), in two strides over 1 s; it backs in over 2.6 s
+# (12-17: the horse with bones pawed, held, stepped back - 0.6, 0.4, 1.0, 1.1; before, 0.5, 0.4, 1.4, 0.6).
+# Its nose comes 2.61 m into the aisle (it stood 1.29 m back from its door): 1.39 m clear on the far side.
+# 12-17 6th (the user: "진짜 극 사실적인 움직임을 원해"): out over 1.2 s as a bolt (hard off the mark, a longer braking -
+# travel, KnightStablesTimes.Travel), held 0.6 s, backed in over 3.3 s (1.5 m/s at most, as a hurried horse backs).
+SNORT, OUT, HOLD, BACK = 0.9, 1.2, 0.6, 3.3
+OUT_EASE, BACK_EASE = (0.38, 0.42), (0.18, 0.22)
+NECK_CYCLE = 7.0
+NECK_AT = [0.0, 3.5, 1.2, 4.7, 2.4, 5.9]
+LUNGE_TRAVEL, HORSE_NOSE = 3.9, 2.61
+
+
+def travel(k, up, down):
+    # KnightStablesTimes.Travel: 0 .. 1, the speed rising smoothly over the first `up`, steady, falling over the last `down`
+    k = max(0.0, min(1.0, k))
+    v = 1.0 / (1.0 - 0.5 * up - 0.5 * down)
+
+    def rise(x):
+        return x * x * x - 0.5 * x * x * x * x
+    if k < up:
+        return v * up * rise(k / up)
+    if k <= 1.0 - down:
+        return v * (0.5 * up + k - up)
+    return 1.0 - v * down * rise((1.0 - k) / down)
 
 
 def neck_out(i, t):
@@ -86,13 +108,13 @@ def neck_out(i, t):
         return -1.0
     u -= SNORT
     if u < OUT:
-        return ease(u / OUT)
+        return travel(u / OUT, *OUT_EASE)
     u -= OUT
     if u < HOLD:
         return 1.0
     u -= HOLD
     if u < BACK:
-        return 1.0 - ease(u / BACK)
+        return 1.0 - travel(u / BACK, *BACK_EASE)
     return 0.0
 
 
@@ -416,7 +438,7 @@ def report():
     print("| 장치 | 주기 · 창 | 예고 | 한 번 실패한 값 |")
     print("| --- | --- | --- | --- |")
     print("| ① 목 빼는 나이트 %d마리 | %.1f초마다, 목이 나와 있는 %.1f초(통로 %.1f m 가운데 %.1f m, 높이 %.1f ~ %.1f m) | 콧김 %.1f초 | 넘어짐 약 %.1f초 |" % (
-        len(NECKS), NECK_CYCLE, OUT + HOLD + BACK, AISLE[3] - AISLE[2], NECK_REACH, NECK_LOW, NECK_HIGH, SNORT, NECK_COST))
+        len(NECKS), NECK_CYCLE, OUT + HOLD + BACK, AISLE[3] - AISLE[2], HORSE_NOSE, NECK_LOW, NECK_HIGH, SNORT, NECK_COST))
     print("| ①→② 건초 더미 계단 둘(%d단 · %d단, 한 단 %.2f m) | %.0f초마다 아래 단 셋을 걷어 갔다가 다시 던져 쌓는다 — 한 단이라도 빈 때 %.0f %% | 던질 건초를 드는 %.1f초 | 맞으면 넘어짐 약 %.1f초 |" % (
         PILE1[1], PILE2[1], BALE_H, HAY_CYCLE, HAY_LOW * 100, HAY_LIFT, HAY_COST))
     print("| ② 건초 구멍 %d개(%.1f m) | %.0f초마다, 뚜껑이 열린 %.1f초(비질 두 번) | 뚜껑이 들썩이는 %.1f초 | 마방으로 %.1f m, 사다리로 약 %.1f초 |" % (
@@ -539,7 +561,7 @@ def draw(path):
     rect((DOOR[0], DOOR[1], 4.0, 9.0), "#f1e6cf", INK, 0.6)
     for (nx, side) in NECKS:
         z0 = AISLE[3] if side > 0 else AISLE[2]
-        line(X(nx), Z(z0), X(nx), Z(z0 - side * NECK_REACH), ORANGE, 4.0)
+        line(X(nx), Z(z0), X(nx), Z(z0 - side * HORSE_NOSE), ORANGE, 4.0)
         circle(X(nx), Z(z0 + side * 2.2), 5, "#ffffff", INK, 0.8)
     rect((2.0, 7.0, 9.3, 12.7), HAY, INK, 0.8)
     text(X(4.5), Z(11) + 4, "건초 수레", 8, INK, False, "middle")

@@ -495,8 +495,11 @@ namespace ChessFight.PawnRush
                     float step = T.GuardClosing(g.row, time) ? 1f - open : open;
                     Show(g.anim, g.side > 0 ? "step_aside_right" : "step_aside_left", step * T.GuardStep);
                 }
-                else if (open >= .999f && Show(g.anim, "present_hold", Mathf.Repeat((float)time + g.breath * 3f, 3f))) { }
-                else Show(g.anim, "attention_idle", Mathf.Repeat((float)time + g.breath * 4f, 4f));
+                // R1080 (12-18 Steam test): the loop's place from the clock reduced in double first - (float)time of the
+                // match clock (~1.8e9 s) moves only in 128 s steps, so online every guard stood frozen on one frame of its
+                // loop, all alike
+                else if (open >= .999f && Show(g.anim, "present_hold", Mathf.Repeat((float)(time % 3.0) + g.breath * 3f, 3f))) { }
+                else Show(g.anim, "attention_idle", Mathf.Repeat((float)(time % 4.0) + g.breath * 4f, 4f));
             }
         }
 

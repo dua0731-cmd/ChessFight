@@ -502,7 +502,9 @@ namespace ChessFight.PawnRush
                 float u = (float)T.Mod(c - T.ChimAt[i], T.ChimCycle[i]), end = T.Glow + T.Gust;
                 float k = 0f, urgency = 0f, light = 0f;
                 if (u < T.Glow) { k = 1f; urgency = u / T.Glow; light = 2.6f * urgency * urgency; }
-                else if (u < end) { k = 1f; urgency = 1f; light = 3.4f * (.82f + .18f * Mathf.PerlinNoise((float)c * 9f, i * 3.1f)); }
+                // R1072 (12-18 Steam test): the clock reduced in double before the flicker's float (online it is the Steam
+                // clock, ~1.8e9 s: as a float it moved in 128 s steps and the vent's light stood at one level through the gust)
+                else if (u < end) { k = 1f; urgency = 1f; light = 3.4f * (.82f + .18f * Mathf.PerlinNoise((float)T.Mod(c, 3600.0) * 9f, i * 3.1f)); }
                 else if (u < end + .3f) { k = 1f - (u - end) / .3f; urgency = 1f; }
                 if (u >= end) light = 3.4f * Mathf.Exp(-(u - end) * 5f);
                 PortraitGalleryWarnLook.Set(lanes[i], k, urgency);
