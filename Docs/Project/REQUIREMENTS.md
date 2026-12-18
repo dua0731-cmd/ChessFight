@@ -3,7 +3,7 @@
 > **R1117 · 2026-12-18 · 방 생성 방에서 코스 구간 · 미니게임 고르기:** "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게 해줘서 그게 실제로 나오게 해"
 > - 방 생성 방의 "방 설정" 창(폰 러쉬 방)에 "코스": 장애물 1 · 미니게임 1 · 장애물 2 · 미니게임 2 · 장애물 3 칸마다 "무작위"(기본, 전처럼) 또는 그 칸의 구간 하나. 그 칸의 판 후보 전부 + 아직 회색 상자인 새 맵(룩 성벽길 · 나이트 마구간 · 깃발 연무뜰 · 왕실 시계탑 · 왕실 초상화 회랑 · 왕궁 주방 · 국왕 집무실, "*" 표시). 엔딩은 하나뿐이라 고르는 줄 없음(R1042).
 > - 방장만 바꾸고 모두에게 보임. 경기가 시작되면 모든 PC가 그 구간으로 판을 짓고, 입장 화면의 코스 공개도 그 구간을 보여 줌. 무작위 매칭 · 오프라인 판은 그대로(초안은 추첨에 안 나옴).
-> - 결과: Core `PawnRushCoursePicks`(방 데이터 `course`), `PawnRushRound` · `PawnRushCourseTable`이 추첨 전에 고정, `SteamSession.SetCourse`, 방 설정 창 `LoadingScreenView.Room.BuildCourse`. 프로토콜 v90. 검사 PASS(코어 303 · 모의 세션 180 · 전 어셈블리 컴파일). 커밋 안 함, 사용자 Unity · Steam 확인 전.
+> - 결과: Core `PawnRushCoursePicks`(방 데이터 `course`), `PawnRushRound` · `PawnRushCourseTable`이 추첨 전에 고정, `SteamSession.SetCourse`, 방 설정 창 `LoadingScreenView.Room.BuildCourse`. 프로토콜 v90. 검사 PASS(코어 303 · 모의 세션 180 · 전 어셈블리 컴파일). 사용자 요청으로 그때까지의 변경 전부와 함께 main 커밋 `74bc9a1f`(CLI 푸시 403 → GitHub Desktop에서 푸시), 그 main으로 Windows 개발 빌드. 사용자 Unity · Steam 확인 전.
 
 > **R1080 · 2026-12-18 · 1-3 깃발 연무뜰 연출 · 효과:** "깃발 연무뜰 연출 효과를 한다 바닥안내는 대연회장 같이 5m 데칼로 나머지 연출은 실사에 가깝게 진행해"
 > - 바닥 안내: 금빛 막대 화살표 대신 금빛 갈매기표 데칼 5 m마다(마구간 · 시계탑과 같은 방식, `FlagDrillYardWayDecals`), 게양 줄 "낮은 3분의 1" 금빛 띠는 부드러운 띠 데칼로.
