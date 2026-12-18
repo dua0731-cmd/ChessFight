@@ -165,8 +165,9 @@ namespace ChessFight.RagdollLab
                     // Mild: a piece that is down is seldom cut again (it would roll a downed player to the edge every time).
                     if (charge || target.Pawn.State == PawnState.Active || Chance(DownedCut))
                     {
-                        press = true;
+                        // R1114: a charge is the right click held from rest (no cut first); a cut is the left click.
                         if (charge) { holding = true; heldFor = 0f; holdLevel = Chance(.4f) ? 2 : 1; }
+                        else press = true;
                     }
                 }
             }
@@ -191,7 +192,7 @@ namespace ChessFight.RagdollLab
             me.SetInput(new PawnInput
             {
                 move = move, aim = aim, sprint = sprint, ability2 = classic,
-                shove = press, shoveHeld = press || holding || rushHold,
+                shove = press, shoveHeld = press || rushHold, grab = holding,
             });
         }
 

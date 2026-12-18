@@ -483,7 +483,7 @@ namespace ChessFight.RagdollLab
                 input.ability2 = sword.ClassicControls;
                 if (devClick) input.shove = true;
                 if (devJump) input.jump = true;
-                if (now < devHoldUntil) input.shoveHeld = true;
+                if (now < devHoldUntil) input.grab = true;   // R1114: "hold" holds the charged cut's right click
                 if (now < devMoveUntil) input.move = devMove;
             }
             devSkill = devEdge = devCancel = devClick = devJump = false;
@@ -561,6 +561,7 @@ namespace ChessFight.RagdollLab
                     aim = held.aim,
                     sprint = held.sprint,
                     shoveHeld = held.shoveHeld,
+                    grab = held.grab,           // R1114: the right click held, the charged cut
                     ability2 = held.interact,   // the control style, absolute in every packet
                     jump = Take(ref r.jump),
                     shove = !key && Take(ref r.shove),
@@ -689,8 +690,7 @@ namespace ChessFight.RagdollLab
             if (ult) myAbilities3 = PressCount.Add(myAbilities3);   // JY-sword-rework: Q, only in a version with an ultimate
             // R306 [0]: a press timed until the host's answer comes back and until this PC draws it.
             if (local.jump || local.shove || skill || edge || cancel || ult) presses.Pressed(NowMs());
-            pending.Hold(local);
-            pending.grab = false;
+            pending.Hold(local);   // R1114: its grab is the right click held (the charged cut), bit 32 of a sword packet
             pending.edgeHeld = edgeHeld;
             pending.interact = local.ability2;   // the control style (F6), absolute: never a toggle that a lost packet flips
 

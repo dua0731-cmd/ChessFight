@@ -159,16 +159,27 @@ namespace ChessFight.RagdollLab
                 windup = style.Windup + carried;
                 SwingAge = 0; Swings++; inputBuffer = 0; Protection = 0;
                 hitThisSwing.Clear(); wasActive = false; pull = 0f; biteLeft = 0f; snapping = false; snapSaved = 0f;
-                // JY-sword-rework: a plain cut (not a charged one), started by a click that may be held into a charge.
-                chargedCut = 0; chargeRaise = 0f; shapeDone = false; clickHeld = true;
+                // JY-sword-rework: a plain cut (not a charged one); R1114: the right click held through it charges after it.
+                chargedCut = 0; chargeRaise = 0f; shapeDone = false;
                 BladeSeenMoving();   // R813: where the cut is run, its pose moves from this step
             }
             inputBuffer = Mathf.Max(0, inputBuffer - dt);
-            if (!Attacking) { Pawn.BodyTurn = 0f; Pawn.FaceHoldRate = 0f; pull = 0f; sinceSwing += dt; StepOffArm(dt); return; }
+            if (!Attacking)
+            {
+                Pawn.BodyTurn = 0f; Pawn.FaceHoldRate = 0f; pull = 0f; sinceSwing += dt;
+                // R1114: a charge let go at level 0 from rest lowers its sword back to the guard; the right click held
+                // starts one from rest.
+                if (chargeRaise > 0f) chargeRaise = Mathf.Max(0f, chargeRaise - dt / ChargeLowerTime);
+                if (chargeHeld && chargedCut == 0 && SwordReworkNow.Has(SwordFeature.Charge))
+                {
+                    TryBeginCharge();
+                    if (Charging) { StepCharge(dt); if (Charging) { StepOffArm(dt); return; } }
+                }
+                StepOffArm(dt);
+                return;
+            }
             sinceSwing = 0f;
-            // JY-sword-rework: the click let go during its cut charges nothing; a charge let go at level 0 lowers its sword
-            // back into the cut's recovery.
-            if (!held) clickHeld = false;
+            // JY-sword-rework: a charge let go at level 0 lowers its sword back into the cut's recovery.
             if (chargeRaise > 0f) chargeRaise = Mathf.Max(0f, chargeRaise - dt / ChargeLowerTime);
             // R670: a hit catches the blade for a moment (the cut all but stops in the piece, then goes on through).
             float pace = 1f;
@@ -220,8 +231,8 @@ namespace ChessFight.RagdollLab
                 }
             }
             previousGrip = grip; previousBlade = blade; wasActive = active;
-            // JY-sword-rework (Expansion): the click still held as the blade has gone through starts the charge.
-            if (clickHeld && held && chargedCut == 0 && SwordReworkNow.Has(SwordFeature.Charge)) TryBeginCharge();
+            // JY-sword-rework (Expansion): the charge starts as the blade has gone through - R1114: with the right click held.
+            if (chargeHeld && chargedCut == 0 && SwordReworkNow.Has(SwordFeature.Charge)) TryBeginCharge();
             StepOffArm(dt);
         }
 
@@ -737,7 +748,8 @@ namespace ChessFight.RagdollLab
         void ChestChannels(out float lean, out float twist, out float roll)
         {
             lean = twist = roll = 0f;
-            if (!Attacking) return;
+            // R1114: a charge from rest winds the chest up as one after a cut does.
+            if (!Attacking) { if (chargeRaise > 0f) ChargeChest(ref lean, ref twist, ref roll); return; }
             float sweep = SwingAge >= windup && SwingAge < windup + style.Active
                 ? Mathf.Sin(CutProgress((SwingAge - windup) / style.Active) * Mathf.PI) : 0f;
             lean = SwingPhase(fromLean, style.LeanBack, 0f) + style.LeanIn * sweep;

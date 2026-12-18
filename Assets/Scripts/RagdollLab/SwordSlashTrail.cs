@@ -115,7 +115,9 @@ namespace ChessFight.RagdollLab
             for (int i = samples.Count - 1; i >= 0; i--)
                 if (now - samples[i].time > Life) samples.RemoveAt(i);
             if (!fighter.Alive) { samples.Clear(); seenTurning = 0f; }
-            else if (fighter.Slashing || SeenSlashing())
+            // R1114: not through a charged cut - it draws its own band of light in the piece's colour (SweepCut), which
+            // a white side's ribbon over it washed white.
+            else if ((fighter.Slashing || SeenSlashing()) && !fighter.ChargeSweeping)
             {
                 var s = fighter.SwordTransform;
                 float size = fighter.SwordModel != null ? Mathf.Clamp(fighter.SwordModelScale, .8f, 1.3f) : 1f;

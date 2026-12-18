@@ -171,6 +171,11 @@ namespace ChessFight.RagdollLab
             if (!Alive) return;
             if (!raw.shoveHeld && !raw.shove) waitForRelease = false;
             held = raw.shoveHeld && !waitForRelease;
+            // R1114: the charged cut's button, the right click held (grab). One held while an aim, a skill or an ultimate
+            // runs - the right click that called an aim off above all - charges nothing until it is let go and pressed again.
+            if (!given.grab) chargeWait = false;
+            else if (SkillBusy) chargeWait = true;
+            chargeHeld = given.grab && !chargeWait;
             if (ClassicControls && raw.shove && !waitForRelease) { NoteClick(); inputBuffer = ClickBuffer; bufferedAim = raw.aim; }
             // A click waiting for the cut before it to end takes the aim it has when it starts.
             else if (inputBuffer > 0 && Finite(raw.aim) && raw.aim.sqrMagnitude > .01f) bufferedAim = raw.aim;

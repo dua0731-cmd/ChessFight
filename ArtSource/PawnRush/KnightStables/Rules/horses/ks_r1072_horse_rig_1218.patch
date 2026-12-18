@@ -1,0 +1,104 @@
+diff --git a/ArtSource/PawnRush/KnightStables/Rules/horses/ks_r1072_horse_rig.py b/ArtSource/PawnRush/KnightStables/Rules/horses/ks_r1072_horse_rig.py
+index 82f8dbf..2d4884c 100644
+--- a/ArtSource/PawnRush/KnightStables/Rules/horses/ks_r1072_horse_rig.py
++++ b/ArtSource/PawnRush/KnightStables/Rules/horses/ks_r1072_horse_rig.py
+@@ -601,11 +601,25 @@ def plant(cfg, P, fore, side, target, w=1.0, flat=True):
+             pts, base = leg_fk(cfg, P, fore, side, ps)
+         return ps, pts
+ 
++    # 12-18 (the user: "돌진 했다가 다시 돌아오는 과정에서 ... 끊기고"): the straightest bend first - the leg's length rises to
++    # it from -25 (bent back past straight) and falls after it - and the bend sought only on the knee's own side of it.
++    # Bisecting the whole -25 .. 115 found either of the two bends of a length near the leg's longest, by chance: a hoof
++    # a breath out of reach snapped its knee 25 degrees backwards (the hold's last frame) and the next frame, in reach,
++    # straight again (the backing's first) - the knees flickered through the hold and the backing.
++    a, b = -25.0, 115.0
++    for _ in range(36):
++        m1, m2 = a + (b - a) / 3.0, b - (b - a) / 3.0
++        p1, p2 = chain(m1, 0.0)[1], chain(m2, 0.0)[1]
++        if (p1[-1] - p1[0]).length < (p2[-1] - p2[0]).length:
++            a = m1
++        else:
++            b = m2
++    straight = 0.5 * (a + b)
+     turn = 0.0
+-    k = 0.0
++    k = straight
+     for _ in range(4):
+-        # the length: bisect the bend (straighter is longer)
+-        lo, hi = -25.0, 115.0
++        # the length: bisect the bend (straighter is longer; past `straight`: out of reach, the leg straight)
++        lo, hi = straight, 115.0
+         j0 = chain(0.0, turn)[1][0]
+         want = (target - j0).length
+         for _ in range(28):
+@@ -619,7 +633,11 @@ def plant(cfg, P, fore, side, target, w=1.0, flat=True):
+         ps, pts = chain(k, turn)
+         have = pts[-1] - pts[0]
+         need = target - pts[0]
+-        turn += math.degrees(math.atan2(need.x, need.y) - math.atan2(have.x, have.y))
++        # 12-18 (the user: "출정 나이트 ... 뒷발로 찼다가 돌아오는 과정 애니메이션이 갑자기 훅 튀어"): the turn the short way
++        # round. A leg hangs straight down (f about 0, z below), on atan2's seam: a hoof a hair behind its hip against one a
++        # hair ahead read 360 degrees apart, and a leg mixed part of the way to its plant (plant's w, plant_blend) spun round
++        # with it - the bucking hinds, the lunge's and the backing's landing hooves whirled up over the back in a frame or two.
++        turn += (math.degrees(math.atan2(need.x, need.y) - math.atan2(have.x, have.y)) + 180.0) % 360.0 - 180.0
+     ps, pts = chain(k, turn)
+     for i, n in enumerate(names):
+         a = P.rot.setdefault(n, [0.0, 0.0, 0.0])
+@@ -1267,19 +1285,21 @@ def saddled_idle(cfg, t, ik=True, T=8.0, seed="saddled"):
+     return P
+ 
+ 
+-# The C#'s rump lift for a buck (KnightStablesBucking.BuckRump; degrees, u 0 .. 1 s): fast up as it kicks, held, down,
+-# a small bounce.
++# The C#'s rump lift for a buck (KnightStablesTimes.BuckRump; degrees, u 0 .. 1 s): fast up as it kicks, held, down,
++# a small bounce. 12-18 (the user: "뒷발로 찼다가 돌아오는 과정 애니메이션이 갑자기 훅 튀어"): no step in its speed - up to
++# speed over its first 0.04 s (a cubic, as high as before from then on), the hold and the bounce sines squared (at rest at
++# both ends: the bounce stopped dead as the fretting began).
+ def buck_rump(u):
++    if u < 0.0 or u >= 1.0:
++        return 0.0
+     if u < 0.16:
+         k = u / 0.16
+-        return 32.0 * (1 - (1 - k) * (1 - k))
++        return 32.0 * k * k * (15.0 - 32.0 * k) if k < 0.25 else 32.0 * (1 - (1 - k) * (1 - k))
+     if u < 0.34:
+-        return 32.0 + 3.0 * math.sin(math.pi * (u - 0.16) / 0.18)
++        return 32.0 + 3.0 * math.sin(math.pi * (u - 0.16) / 0.18) ** 2
+     if u < 0.8:
+         return 32.0 * (1.0 - ss((u - 0.34) / 0.46))
+-    if u < 1.0:
+-        return 3.0 * math.sin(math.pi * (u - 0.8) / 0.2)
+-    return 0.0
++    return 3.0 * math.sin(math.pi * (u - 0.8) / 0.2) ** 2
+ 
+ 
+ def buck(cfg, t, ik=True):
+@@ -1416,8 +1436,20 @@ def pose_quat(cfg, rest_q, prr):
+     return rest_q.inverted() @ q @ rest_q
+ 
+ 
++def keep_fps():
++    """12-18 (the user: "돌진 했다가 다시 돌아오는 과정에서 자연스럽지 못해 끊기고"): the clips are keyed at FPS a second, so
++    the scene - what the FBX's frames are timed by - runs at FPS too. The model's import left it at 24: every clip came into
++    Unity 1.25 times as long (the lunge 1.5 s, the backing 4.125 s, the buck 1.25 s) and the game, playing them for their
++    own seconds, cut each at 80 % - the lunge before its hinds landed, the backing mid-step, the buck before its hinds were
++    down - and moved the body on at a pace the hooves were not keyed for, so they slid."""
++    sc = bpy.context.scene
++    sc.render.fps = FPS
++    sc.render.fps_base = 1.0
++
++
+ def bake(cfg, rig, clips):
+     F, L, U = frame(cfg)
++    keep_fps()
+     rest = {pb.name: pb.bone.matrix_local.to_quaternion() for pb in rig.pose.bones}
+     rig.animation_data_create()
+     made = []
+@@ -1464,6 +1496,7 @@ def export(cfg, rig, ob):
+     rig.select_set(True)
+     ob.select_set(True)
+     bpy.context.view_layer.objects.active = rig
++    keep_fps()
+     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"},
+                              axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL", add_leaf_bones=False,
+                              bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_all_actions=True,

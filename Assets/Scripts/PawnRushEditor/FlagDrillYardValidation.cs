@@ -495,6 +495,20 @@ namespace ChessFight.PawnRush.Editor
             // R1060/R1080 12-13 (Z1): row 2's east aisle's flags (z 50, on the crossbars' masts) at the end of their haul, from
             // the south under the bridge: they stop under its deck.
             Shot("fdy_16_flags_under_the_bridge", 4.25, V(9f, 7.6f, 42.5f), V(9f, 9.6f, 50f), 60f);
+            // R1080 12-18 (Z1, FlagDrillYardHoist): row 1's first aisle's crew close - the heave, hand over hand in the haul -
+            // its flags climbing as the rope comes in, and running back down after the crew lets go.
+            Shot("fdy_19a_halyard_hands_heave", .45, V(-5.4f, 1.7f, 37.3f), V(-7.6f, 1.05f, 39.9f), 50f);
+            Shot("fdy_19b_halyard_hands_haul", 1.5, V(-5.4f, 1.7f, 37.3f), V(-7.6f, 1.05f, 39.9f), 50f);
+            Shot("fdy_19c_halyard_flags_climbing", 2.4, V(-9f, 2f, 31f), V(-9f, 4.6f, 40f), 60f);
+            Shot("fdy_19d_halyard_flags_running_down", 3.3, V(-9f, 2f, 31f), V(-9f, 4.6f, 40f), 60f);
+            // the halyard's foot blocks (12-18, "줄이 끊어져 보여"): the rope round the block's mast's sheave and its downhaul on
+            // the cleat, then the far mast's sheave by the hands
+            Shot("fdy_19e_halyard_foot_block", 1.5, V(-10.35f, 1.35f, 38.35f), V(-11.5f, .95f, 39.95f), 45f);
+            Shot("fdy_19f_halyard_far_foot_block", 1.5, V(-7.55f, 1.75f, 38.45f), V(-6.45f, 1.25f, 40f), 45f);
+            // that sheave face on from the south (the rope down its mast side, round under it, off to the hands), and the
+            // truck under the block's mast's finial
+            Shot("fdy_19g_halyard_sheave_face_on", 1.5, V(-6.62f, 1.2f, 39.25f), V(-6.58f, 1.12f, 40f), 35f);
+            Shot("fdy_19h_halyard_truck", 1.5, V(-10.6f, 13.8f, 38.5f), V(-11.62f, 14.85f, 40f), 40f);
             // R1080 12-13 (Z1, the signs: FlagDrillYardText): the barracks gate's signs from the south, where they are read,
             // and from behind on the parade ground, where they must not read mirrored or show through the stone.
             Shot("fdy_17_gate_signs_from_the_south", 3.6, V(0f, 2.2f, -9f), V(0f, 5.5f, 6f), 60f);

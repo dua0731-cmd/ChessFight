@@ -129,7 +129,8 @@ namespace ChessFight.RagdollLab
         public Vector3 aimPoint;
         public bool aimPointSet;
         /// <summary>R236: the edge skill's key (E) is held (the Sword Fight bishop picks his diagonal while it is). It rides in
-        /// the grab bit, which a Sword Fight packet never uses (its right click travels as the cancel press).</summary>
+        /// the lab's grab bit (1); a Sword Fight packet's grab - R1114, the right click held for the charged cut - rides in
+        /// bit 32 instead (its right click's press still travels as the cancel press).</summary>
         public bool edgeHeld;
         /// <summary>JY-skill-lab 11-22: the Pawn Rush support key (G) and the skill key (F) held (the lab input's held bits 16
         /// and 32; latched until sent like interact, so a tap shorter than a send still reaches the host).</summary>
@@ -354,9 +355,10 @@ namespace ChessFight.RagdollLab
             w.Write(clientTimeMs);
             w.Write(Signed(input.move.x));
             w.Write(Signed(input.move.y));
+            // R1114: a Sword Fight packet's bit 32 is the right click held (its charged cut); the lab's is the skill key held.
             w.Write((byte)(((sword ? input.edgeHeld : input.grab) ? 1 : 0) | (input.sprint ? 2 : 0) | (input.interact ? 4 : 0)
                            | (input.shoveHeld ? 8 : 0) | (sword && input.aimPointSet ? 16 : 0)
-                           | (!sword && input.supportHeld ? 16 : 0) | (!sword && input.skillHeld ? 32 : 0)));
+                           | (!sword && input.supportHeld ? 16 : 0) | ((sword ? input.grab : input.skillHeld) ? 32 : 0)));
             Vector3 aim = input.aim.sqrMagnitude > 1e-6f ? input.aim.normalized : Vector3.zero;
             w.Write(Signed(aim.x));
             w.Write(Signed(aim.y));
@@ -398,8 +400,8 @@ namespace ChessFight.RagdollLab
             clientTimeMs = r.ReadUInt32();
             input.move = new Vector2(r.ReadSByte() / 127f, r.ReadSByte() / 127f);
             byte held = r.ReadByte();
-            if (held > (sword ? 31 : 63)) return false;
-            input.grab = !sword && (held & 1) != 0;
+            if (held > 63) return false;
+            input.grab = sword ? (held & 32) != 0 : (held & 1) != 0;
             input.edgeHeld = sword && (held & 1) != 0;
             input.sprint = (held & 2) != 0;
             input.interact = (held & 4) != 0;

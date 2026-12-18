@@ -92,6 +92,7 @@ namespace ChessFight.RagdollLab.Net
                 pending.ability2 = fresh.ability2;
                 pending.move = fresh.move; pending.aim = fresh.aim; pending.sprint = fresh.sprint;
                 pending.shoveHeld = fresh.shoveHeld;
+                pending.grab = fresh.grab;   // R1114: the right click held, the charged cut
                 pending.jump |= fresh.jump; pending.shove |= fresh.shove;
                 // Edges use Steam's reliable ordered delivery on this dedicated channel; a lost
                 // short click must not vanish. Stale held motion still times out on the host.

@@ -97,7 +97,7 @@ namespace ChessFight.PawnRush
             go.transform.SetParent(content, false);
             var straw = go.AddComponent<KnightStablesStraw>();
             var started = System.Diagnostics.Stopwatch.StartNew();
-            straw.Init(filter, bed, shader);
+            straw.Init(filter, bed, shader, B.TowerY + B.KnFloorH, 10721217, Density);
             // the model's own strands out, its bed kept (a copy: the imported mesh is shared)
             var bare = Instantiate(filter.sharedMesh);
             bare.name = filter.sharedMesh.name + " (bed only)";
@@ -109,9 +109,30 @@ namespace ChessFight.PawnRush
             return straw;
         }
 
-        void Init(MeshFilter filter, int bedSlot, Shader shader)
+        // R1072 12-18 · the same loose strands over another straw surface whose whole mesh is the bed (the stalls' hay heaps
+        // under the loft hatches, KnightStablesHayHeap.cs): `topY` the judgment's top in the content's space, where a pressed
+        // strand is laid. Null when it cannot run (the surface keeps its own picture).
+        public static KnightStablesStraw MakeOn(Transform content, MeshFilter filter, float topY, int seed, float density, string name)
         {
-            floorY = B.TowerY + B.KnFloorH;
+            if (!On || filter == null || filter.sharedMesh == null || !filter.sharedMesh.isReadable) return null;
+            if (!SystemInfo.supportsComputeShaders || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return null;
+            var shader = Resources.Load<Shader>(ShaderPath);
+            if (shader == null || !shader.isSupported) return null;
+            var go = new GameObject(name);
+            go.transform.SetParent(content, false);
+            var straw = go.AddComponent<KnightStablesStraw>();
+            straw.Init(filter, 0, shader, topY, seed, density);
+            return straw;
+        }
+
+        int seed = 10721217;
+        float density = Density;
+
+        void Init(MeshFilter filter, int bedSlot, Shader shader, float topY, int seed, float density)
+        {
+            floorY = topY;
+            this.seed = seed;
+            this.density = density;
             // the bed's top as a height grid, in this object's (the content's) space
             var toHere = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
             var src = filter.sharedMesh;
@@ -211,10 +232,10 @@ namespace ChessFight.PawnRush
             var cells = new List<int>();
             for (int k = 0; k < height.Length; k++)
                 if (!float.IsNegativeInfinity(height[k])) cells.Add(k);
-            int count = Mathf.Max(1, Mathf.RoundToInt(cells.Count * Cell * Cell * Density));
+            int count = Mathf.Max(1, Mathf.RoundToInt(cells.Count * Cell * Cell * density));
             var data = new float[count * 12];
             if (cells.Count == 0) return data;
-            var rnd = new System.Random(10721217);
+            var rnd = new System.Random(seed);
             float R() => (float)rnd.NextDouble();
             float Rr(float lo, float hi) => lo + (hi - lo) * R();
             for (int s = 0; s < count; s++)

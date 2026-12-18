@@ -166,7 +166,7 @@ namespace ChessFight.RagdollLab
         {
             Hurt = 0f; sinceHurt = 0f; downGranted = 0f;
             Charging = false; ChargeLevel = 0; chargeAge = 0f; chargeRaise = 0f; chargedCut = 0; chargedHits = 0;
-            clickHeld = false; shapeDone = false;
+            chargeHeld = chargeWait = false; shapeDone = false;
             waveOn = false; waveHit.Clear();
             glowLevel = -1; glowOddSince = -1f;
         }
@@ -186,8 +186,11 @@ namespace ChessFight.RagdollLab
         // the charged cut running (its level; 0 = a plain click cut), how many pieces its blade caught (it bites only in
         // the first) and whether its piece's shape went off; and whether the click that started this cut is still held.
         float chargeAge, chargeRaise;
+        /// <summary>R1114: the charged cut's button (the right click) held now, as SetInput last had it; and one held since a
+        /// skill ran, waiting to be let go.</summary>
+        bool chargeHeld, chargeWait;
         int chargedCut, chargedHits;
-        bool shapeDone, clickHeld;
+        bool shapeDone;
 
         /// <summary>Seconds the sword takes into the charge's pose and back out of it; how fast (degrees a second) the
         /// charged cut's way follows the aim while charging.</summary>
@@ -216,12 +219,21 @@ namespace ChessFight.RagdollLab
             return raw;
         }
 
-        /// <summary>The end of a click cut's blade pass with the click still held since it was pressed: the charge starts,
-        /// and the cut waits there (its recovery is the charge's raise). StepClickSwing asks on every step of a plain cut.</summary>
+        /// <summary>R1114 (user 12-18: "우클릭 꾹 누르기로 바꿔주고"): the right click held starts the charge - at once from
+        /// rest, or as a cut's blade has gone through (the cut waits there, its recovery the charge's raise). It was the left
+        /// click held on through the cut it started. StepClickSwing asks on every step with the right click held.</summary>
         void TryBeginCharge()
         {
-            if (Charging || chargedCut != 0 || inputBuffer > 0f || !Attacking || SwingAge < windup + style.Active) return;
-            if (SwordFightGame.InputLocked || SkillBusy) return;
+            if (Charging || chargedCut != 0 || inputBuffer > 0f || (Attacking && SwingAge < windup + style.Active)) return;
+            if (SwordFightGame.InputLocked || SkillBusy || Pawn.State != PawnState.Active) return;
+            if (!Attacking)
+            {
+                // From rest: the way it will go is where the player looks, the body unturned.
+                Vector3 want = requestedAim; want.y = 0f;
+                swingDirection = want.sqrMagnitude > .01f ? want.normalized : FlatWay(Pawn.Facing);
+                fromBody = 0f; pull = 0f;
+                Pawn.BodyTurn = 0f;
+            }
             Charging = true; ChargeLevel = 0; chargeAge = 0f;
             Skills?.RaiseRework(SfFxKind.ChargeStart, null, Hand.position, FlatWay(swingDirection), 0f, 0);
         }
@@ -248,7 +260,7 @@ namespace ChessFight.RagdollLab
                 ChargeLevel = level;
                 Skills?.RaiseRework(SfFxKind.ChargeLevel, null, Hand.position, swingDirection, 0f, level);
             }
-            if (!held)
+            if (!chargeHeld)
             {
                 if (ChargeLevel >= 1) ReleaseCharge();
                 else CancelCharge();   // let go too soon: nothing, the cut's recovery goes on
@@ -288,7 +300,8 @@ namespace ChessFight.RagdollLab
             ChestChannels(out fromLean, out fromTwist, out fromRoll);
             fromBody = Pawn.BodyTurn;
             Charging = false; ChargeLevel = 0; chargeRaise = 0f;
-            chargedCut = level; chargedHits = 0; shapeDone = false; clickHeld = false;
+            chargedCut = level; chargedHits = 0; shapeDone = false;
+            chargeWait = true;   // R1114: the same hold does not charge again after the charged cut
             style = ChargedStyle(Pawn.Piece);
             windup = style.Windup;
             ComboStep = 0; comboPiece = (int)Pawn.Piece;

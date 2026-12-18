@@ -145,6 +145,9 @@ namespace ChessFight.PawnRush
                     var copy = Instantiate(root.gameObject, row, true);
                     copy.name = root.name + " (thrown)";
                     foreach (var r in copy.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+                    // R1072 12-18 (the camera shook on the stair): the column's own bales come and go with it - no
+                    // camera-only shell for them (CameraShells passes over what carries CameraSeeThrough)
+                    if (!root.TryGetComponent(out ChessFight.Game.CameraSeeThrough _)) root.gameObject.AddComponent<ChessFight.Game.CameraSeeThrough>();
                     made++;
                 }
                 if (row.childCount == 0)
@@ -152,6 +155,8 @@ namespace ChessFight.PawnRush
                     if (Application.isPlaying) Destroy(row.gameObject); else DestroyImmediate(row.gameObject);
                     continue;
                 }
+                // and the thrown row flies in its arc behind the pieces on the stair: no shell following it
+                row.gameObject.AddComponent<ChessFight.Game.CameraSeeThrough>();
                 piles.UseModels(k, row);
             }
             if (made > 0) { var straw = new Straw(frame); piles.Landed = straw.Landed; piles.Shed = straw.Shed; }

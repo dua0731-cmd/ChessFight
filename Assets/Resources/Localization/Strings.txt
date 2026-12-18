@@ -912,8 +912,8 @@ FPS 표시	Show FPS	显示帧率	Показывать FPS
 질주	Sprint	冲刺	Бег
 다이빙 · 칼 베기	Dive · Sword slash	飞扑 · 挥剑	Нырок · Удар мечом
 폰 러쉬에서는 앞으로 몸을 날리고, 소드 파이트에서는 칼을 휘두릅니다.	Dive forward in Pawn Rush; swing your sword in Sword Fight.	兵卒冲锋中向前飞扑，剑斗中挥剑。	В Пешечном рывке — бросок вперёд, в Бое на мечах — взмах мечом.
-잡기 · 조준 취소	Grab · Cancel aim	抓取 · 取消瞄准	Захват · Отмена прицела
-폰 러쉬에서는 상대나 물체를 붙잡고, 소드 파이트에서는 스킬 조준을 취소합니다.	Grab players or objects in Pawn Rush; cancel skill aiming in Sword Fight.	兵卒冲锋中抓住对手或物体，剑斗中取消技能瞄准。	В Пешечном рывке — захват игроков и предметов, в Бое на мечах — отмена прицеливания навыка.
+잡기 · 모아 베기	Grab · Charged Slash	抓取 · 蓄力斩	Захват · Заряженный удар
+폰 러쉬에서는 상대나 물체를 붙잡고, 소드 파이트에서는 꾹 눌러 모아 베기를 하거나 스킬 조준을 취소합니다.	Grab players or objects in Pawn Rush; in Sword Fight, hold it for a Charged Slash or press it to cancel skill aiming.	兵卒冲锋中抓住对手或物体，剑斗中按住可蓄力斩，按一下可取消技能瞄准。	В Пешечном рывке — захват игроков и предметов, в Бое на мечах — удерживайте для заряженного удара или нажмите для отмены прицеливания навыка.
 기물 스킬	Piece skill	棋子技能	Навык фигуры
 기물 고유 스킬을 사용합니다.	Use your piece's skill.	使用棋子的专属技能。	Использовать навык фигуры.
 두 번째 스킬	Second skill	第二技能	Второй навык
@@ -1520,7 +1520,8 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 단상 앞에 멈출 때까지 {0}초 · 난간 안에서 기다리기	Stops at the rostrum in {0} s · wait inside the rail	{0} 秒后停在平台前 · 在栏杆内等候	Остановится у помоста через {0} с · жди за перилами
 # --- R1025 Sword Fight, the user's fixed version (LoadingContent.cs tips, SwordFightMatch.ReworkHud.cs)
 모아 베기	Charged Slash	蓄力斩	Заряженный удар
-클릭을 꾹 누르고 있으면 칼에 힘을 모아요. 놓으면 더 세게 베어 멀리 날려요.	Hold the click to charge your sword. Let go for a harder slash that sends them flying.	按住左键为剑蓄力，松开即可斩出更强的一击，把对手打飞。	Удерживайте кнопку, чтобы зарядить меч. Отпустите - удар будет сильнее и отбросит дальше.
+꾹 눌러 모아 베기	Hold: Charged Slash	按住：蓄力斩	Удерживать: заряженный удар
+우클릭을 꾹 누르고 있으면 칼에 힘을 모아요. 놓으면 더 세게 베어 멀리 날려요.	Hold right-click to charge your sword. Let go for a harder slash that sends them flying.	按住右键为剑蓄力，松开即可斩出更强的一击，把对手打飞。	Удерживайте правую кнопку мыши, чтобы зарядить меч. Отпустите - удар будет сильнее и отбросит дальше.
 궁극기	Ultimate	终极技能	Ультимейт
 싸울수록 궁극기 게이지가 차요. 가득 차면 Q로 써요.	Fighting fills your ultimate gauge. Use it with Q once it's full.	战斗会填充终极技能槽，充满后按 Q 释放。	Бой заполняет шкалу ультимейта. Когда она полна, нажмите Q.
 쌓이는 피해	Stacking Damage	伤害累积	Накопленный урон

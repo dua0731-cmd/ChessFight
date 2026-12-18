@@ -296,7 +296,7 @@ namespace ChessFight.PawnRush
         [SerializeField] Transform[] flags = new Transform[0];         // [(row * 3 + aisle) * 2 + end]
         [SerializeField] Renderer[] flagCloths = new Renderer[0];
         [SerializeField] Material rope, heave, cloth, warning;
-        [SerializeField] float flagLow = 1.6f, flagHigh = 14.5f, knockdown = 1.2f;
+        [SerializeField] float flagHigh = 14.5f, knockdown = 1.2f;
         // R1060 12-13: where a halyard's flags stop ([row * 3 + aisle]; 0 or missing = flagHigh). Row 2's masts carry the
         // crossbar bridge, so its flags stop under the deck instead of climbing through it (the picture only: the
         // rope's judgement, timing and warning are the same).
@@ -381,26 +381,34 @@ namespace ChessFight.PawnRush
         {
             for (int k = 0; k < fences.Length; k++)
             {
-                int s = T.Rope(k / 3, k % 3, time, out float haul);
+                int s = T.Rope(k / 3, k % 3, time, out _);
                 bool up = s != 0;
                 if (k < taut.Length && taut[k] != null && taut[k].activeSelf != up) taut[k].SetActive(up);
                 if (k < slack.Length && slack[k] != null && slack[k].activeSelf == up) slack[k].SetActive(!up);
                 var m = s == 1 ? heave : rope;
                 if (k < ropes.Length && ropes[k] != null && m != null) ropes[k].sharedMaterial = m;
+                // R1080 12-18: the flags stay clipped to the halyard all round: furled over the masts' iron feet at rest,
+                // up as far as the crew has hauled the rope (FlagDrillYardHoist, the same clock), broken out in the wind as
+                // they climb, run back down and furled when the crew lets go - no more popping in at the foot.
+                float rest = FlagDrillYardHoist.RestY(k % 3);
+                float lift = FlagDrillYardHoist.Taken(k / 3, k % 3, time, FlagTop(k) - rest, out var stage, out float local, out float peak);
+                float fly = FlagDrillYardHoist.Unfurl(stage, local, peak);
                 for (int e = 0; e < 2; e++)
                 {
                     int f = k * 2 + e;
                     if (f >= flags.Length || flags[f] == null) continue;
-                    if (flags[f].gameObject.activeSelf != up) flags[f].gameObject.SetActive(up);
-                    if (!up) continue;
+                    if (!flags[f].gameObject.activeSelf) flags[f].gameObject.SetActive(true);
                     var at = flags[f].localPosition;
-                    float top = k < flagTops.Length && flagTops[k] > 0f ? flagTops[k] : flagHigh;
-                    flags[f].localPosition = new Vector3(at.x, Mathf.Lerp(flagLow, top, s == 2 ? haul : 0f), at.z);
+                    flags[f].localPosition = new Vector3(at.x, rest + lift, at.z);
+                    flags[f].localScale = new Vector3(fly, 1f, 1f);
                     var c = s == 1 ? warning : cloth;
                     if (f < flagCloths.Length && flagCloths[f] != null && c != null) flagCloths[f].sharedMaterial = c;
                 }
             }
         }
+
+        // Where halyard k's flags stop (the middle of the flag): the mast's top block, or under the bridge's deck.
+        public float FlagTop(int k) => k >= 0 && k < flagTops.Length && flagTops[k] > 0f ? flagTops[k] : flagHigh;
     }
 
     // ④ One of a row's two middle guards: steps aside (back south and out behind its neighbour) as the colours come and

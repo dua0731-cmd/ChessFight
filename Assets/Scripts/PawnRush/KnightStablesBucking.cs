@@ -32,7 +32,7 @@ namespace ChessFight.PawnRush
         readonly HashSet<ILaunchable> seen = new HashSet<ILaunchable>();
         int[] calm;
         bool[] upset, proven;
-        float[] onSince, threwAt, provenAt;
+        float[] onSince, threwAt, provenAt, threwBefore, shownAt;
 
         public int Rows => T.RowsX.Length;
         public int Throws { get; private set; }
@@ -73,6 +73,8 @@ namespace ChessFight.PawnRush
             onSince = new float[Rows];
             threwAt = new float[Rows];
             provenAt = new float[Rows];
+            threwBefore = new float[Rows];
+            shownAt = new float[Rows];
             Draw(1);
             ClearRows();
         }
@@ -91,9 +93,19 @@ namespace ChessFight.PawnRush
             {
                 upset[row] = proven[row] = false;
                 onSince[row] = -1f;
-                threwAt[row] = float.NegativeInfinity;
+                threwAt[row] = threwBefore[row] = shownAt[row] = float.NegativeInfinity;
                 provenAt[row] = float.NegativeInfinity;
             }
+        }
+
+        // A new throw for row `row` at `at` (the clock the rows are posed by), shown from `shown` on (a client: when the
+        // host's word came; else the throw itself): the one it replaces is kept, so the new buck eases in from where the
+        // knight was in its last one (Pose) - not from standing.
+        void ThrowAt(int row, float at, float shown)
+        {
+            threwBefore[row] = threwAt[row];
+            threwAt[row] = at;
+            shownAt[row] = shown;
         }
 
         public void OnSection(PawnRushSection section)
@@ -180,7 +192,7 @@ namespace ChessFight.PawnRush
                 if (now - onSince[row] < T.KickSettle) continue;
                 Riders(row, b, true);
                 upset[row] = true;
-                threwAt[row] = now;
+                ThrowAt(row, now, now);
                 onSince[row] = -1f;
             }
         }
@@ -211,10 +223,10 @@ namespace ChessFight.PawnRush
                 bool was = proven[row];
                 proven[row] = (v & 2) != 0;
                 if (proven[row] && !was) provenAt[row] = Time.time;
-                if (!upset[row]) { threwAt[row] = float.NegativeInfinity; continue; }
+                if (!upset[row]) { threwAt[row] = threwBefore[row] = shownAt[row] = float.NegativeInfinity; continue; }
                 if (tenths >= 63) continue;
                 float at = Time.time - tenths / 10f;
-                if (float.IsInfinity(threwAt[row]) || Mathf.Abs(threwAt[row] - at) > .3f) threwAt[row] = at;
+                if (float.IsInfinity(threwAt[row]) || Mathf.Abs(threwAt[row] - at) > .3f) ThrowAt(row, at, Time.time);
             }
         }
 
@@ -271,6 +283,16 @@ namespace ChessFight.PawnRush
         // head; the rest stand alike.
         public void PosePicture(double time) => Pose(time, true);
 
+        // R1072 12-18 (the user: "출정 나이트도 마찬가지로 뒷발로 찼다가 돌아오는 과정 애니메이션이 갑자기 훅 튀어 자연스럽게
+        // 해"): a new buck comes in over BuckIn s, eased, from the pose the knight was in - standing (its first: the buck's
+        // head is already going down, as it ends its fretting) or, ridden again before its next buck, its last buck's
+        // fretting or bucking; its rump comes down to the new lift from where it was, not in a frame. A client eases in
+        // from when the host's throw reached it (ThrowAt). The rest of the "훅" was the clips: ks_r1072_horse_rig.py keyed
+        // them at 30 a second in an FBX timed at 24 (every clip 1.25 times as long: the buck cut at 80 %, its hinds still
+        // out) and its leg solver turned the short way round only by luck (a hind mixed part way to the ground whirled
+        // up over the back) - both fixed there, the FBX made again.
+        const float BuckIn = .15f;
+
         void Pose(double time, bool withHorses)
         {
             Ready();
@@ -282,7 +304,16 @@ namespace ChessFight.PawnRush
                     bool bowed = !bucking && proven[row];
                     float rump = 0f, bow = 0f, ago = (float)time - threwAt[row];
                     float u = angry && ago >= 0f && ago < 1e6f ? ago % T.KickRearAgain : -1f;   // 0 .. KickBuck: bucking
-                    if (angry) rump = T.BuckRump(u);
+                    // easing in from the last pose: w 0 .. 1 over BuckIn s from when the throw came in; u0 where the knight
+                    // was in its last buck's round of KickRearAgain s (-1: it stood)
+                    float since = (float)time - shownAt[row], w = angry && since >= 0f && since < BuckIn ? T.Ease(since / BuckIn) : 1f;
+                    float before = (float)time - threwBefore[row];
+                    float u0 = w < 1f && before >= 0f && before < 1e6f ? before % T.KickRearAgain : -1f;
+                    if (angry)
+                    {
+                        float was = u0 >= 0f ? T.BuckRump(u0) : 0f;
+                        rump = was > 0f ? Mathf.Lerp(was, T.BuckRump(u), w) : T.BuckRump(u);
+                    }
                     else if (bowed) bow = 12f;
                     // About its front feet: lifting its rump (by the wire) - about 1.6 m at 32 degrees.
                     if (k < figures.Length && figures[k] != null) figures[k].localRotation = Turn(lane, rump);
@@ -294,8 +325,10 @@ namespace ChessFight.PawnRush
                     float idle = h.Loop("idle", time);
                     if (angry && u >= 0f && u < T.KickBuck)
                     {
-                        if (ago < T.KickBuck) h.Pose("idle", idle, "buck", u, u / .08f);   // the first: straight from standing
-                        else h.Pose("buck", u);                                          // again, from its fretting
+                        if (w >= 1f) h.Pose("buck", u);                                   // again, on from its fretting
+                        else if (u0 < 0f) h.Pose("idle", idle, "buck", u, w);              // the first: from standing
+                        else if (u0 < T.KickBuck) h.Pose("buck", u0, "buck", u, w);        // thrown again mid-buck
+                        else h.Pose("fret", u0 - T.KickBuck, "buck", u, w);                // thrown again mid-fret
                     }
                     else if (angry) h.Pose("fret", u >= T.KickBuck ? u - T.KickBuck : Mathf.Repeat((float)time, h.Length("fret")));
                     else if (bowed) h.Pose("idle", idle, "bow", h.Loop("bow", time), ((float)time - provenAt[row]) / 1.2f);
@@ -313,7 +346,9 @@ namespace ChessFight.PawnRush
             Ready();
             upset[row] = bucked;
             proven[row] = crossed;
-            threwAt[row] = bucked ? (float)time - ago : float.NegativeInfinity;
+            float at = (float)time - ago;
+            if (!bucked) threwAt[row] = threwBefore[row] = shownAt[row] = float.NegativeInfinity;
+            else if (float.IsInfinity(threwAt[row]) || Mathf.Abs(threwAt[row] - at) > 1e-3f) ThrowAt(row, at, at);   // a new throw
             provenAt[row] = crossed ? (float)time - 5f : float.NegativeInfinity;
         }
     }

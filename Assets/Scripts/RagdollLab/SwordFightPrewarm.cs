@@ -324,6 +324,7 @@ namespace ChessFight.RagdollLab
                             draws.Add(m, mesh);
                     charge = "있음";
                 }
+                SwordFightPawn.PrewarmChargeLook(draws.Add);   // R1114: the charge's VFX shaders
             }
             catch (Exception e) { Fail("충전 키트", e); }
             if (rush != null)

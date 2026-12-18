@@ -506,6 +506,7 @@ namespace ChessFight.PawnRush.Editor
             foreach (var p in frame.GetComponentsInChildren<IStablesPicture>(true)) p.PosePicture(time);
             foreach (var d in frame.GetComponentsInChildren<KnightStablesDressing>(true)) d.Follow();
             foreach (var g in frame.GetComponentsInChildren<KnightStablesTackGroom>(true)) g.PoseAt(time);   // R1072 12-17
+            foreach (var h in frame.GetComponentsInChildren<KnightStablesBroomHand>(true)) h.PoseAt(time);   // R1072 12-18
             Physics.SyncTransforms();
         }
 
@@ -601,6 +602,46 @@ namespace ChessFight.PawnRush.Editor
                 Shot("ks_32_groom_hook_in_the_lip_high", .3, V(34.2f, 11.2f, 80.2f), V(35f, 11.3f, 81.8f), 30f);
                 Shot("ks_33_groom_hook_in_the_lip_low", 3.8, V(37.5f, 9.1f, 79.6f), V(36.4f, 7.9f, 81.8f), 42f);
                 Shot("ks_34_groom_table_from_the_east", 2.0, V(41.5f, 8.6f, 77.2f), V(37.9f, 6.6f, 79.9f), 50f);
+                // R1072 12-18: hatch 1's broom hand (KnightStablesBroomHand.cs) - the lid knocking (no red), the wind-up,
+                // the stroke, its end, pulled back, back at rest; his fists on the handle
+                Shot("ks_35_broom_lid_knock", .45, V(-34.2f, 8.4f, 32.6f), V(-35.2f, 6.6f, 36f), 55f);
+                Shot("ks_36_broom_hand_rest", .3, V(-33.6f, 9.8f, 29.4f), V(-37.2f, 9.3f, 33.4f), 52f);
+                Shot("ks_37_broom_hand_wound_up", 1.15, V(-33.6f, 9.8f, 29.4f), V(-37.2f, 9.3f, 33.4f), 52f);
+                Shot("ks_38_broom_hand_mid_stroke", 1.45, V(-33.6f, 9.8f, 29.4f), V(-37.2f, 9.3f, 33.4f), 52f);
+                Shot("ks_39_broom_hand_stroke_end", 1.68, V(-33.6f, 9.8f, 29.4f), V(-37.2f, 9.3f, 33.4f), 52f);
+                Shot("ks_40_broom_hand_pulled_back", 1.95, V(-33.6f, 9.8f, 29.4f), V(-37.2f, 9.3f, 33.4f), 52f);
+                Shot("ks_41_broom_hand_fists_rest", .3, V(-37.1f, 11.1f, 30.9f), V(-38.6f, 10.6f, 32.8f), 42f);
+                Shot("ks_42_broom_hand_fists_stroke", 1.45, V(-37.1f, 11.1f, 31.4f), V(-38.6f, 10.6f, 33.3f), 42f);
+                Shot("ks_43_broom_head_wound_up_from_the_walkway", 1.15, V(-34.6f, 8.6f, 29.6f), V(-35.6f, 7.2f, 34.2f), 60f);
+                Shot("ks_44_broom_head_stroke_end_from_the_walkway", 1.68, V(-34.6f, 8.6f, 29.6f), V(-35.6f, 7.2f, 35.2f), 60f);
+                // R1072 12-18: hatch 1's hay heap as loose straw (KnightStablesHayHeap.cs) - from over the open hatch, from the
+                // stall's corner, and a piece's landing throwing the straw up (0.15 s and 0.5 s on)
+                Shot("ks_45_hay_heap_through_the_hatch", 1.5, V(-35f, 7.6f, 36.4f), V(-35f, 2.4f, 36f), 62f);
+                Shot("ks_46_hay_heap_from_the_corner", 1.5, V(-32.5f, 4.9f, 37.4f), V(-35.6f, 2.2f, 35.4f), 66f);
+                var heap = frame.GetComponentInChildren<KnightStablesHayHeap>(true);
+                if (heap != null)
+                {
+                    heap.PictureThrow(0, new Vector2(.4f, -.2f), 8.5f, .15f);
+                    Shot("ks_47_hay_heap_landing_throw_0_15s", 1.5, V(-32.5f, 4.9f, 37.4f), V(-35.6f, 2.2f, 35.4f), 66f);
+                    heap.PictureThrow(0, new Vector2(.4f, -.2f), 8.5f, .5f);
+                    Shot("ks_48_hay_heap_landing_throw_0_5s", 1.5, V(-32.5f, 4.9f, 37.4f), V(-35.6f, 2.2f, 35.4f), 66f);
+                    heap.PictureClear();
+                }
+                // R1072 12-18: knight 1's north flag (KnightStablesTrainerFlag.cs) - waiting limp, running up the pole,
+                // cracking open at the top, flying, lowered as the knight leaps; and the ring with it up
+                foreach (var tk in trainers) tk.PretendRide(double.NegativeInfinity, -1);
+                Vector2 pn = T.PadNorth[0];
+                var foot = V(pn.x - B.Pad * .5f - .4f, 0f, pn.y + 1.5f);
+                var flagEye = foot + V(3.4f, 2.9f, -3.4f);
+                Shot("ks_49_trainer_flag_waiting", 1.0, flagEye, foot + V(.6f, 1.6f, 0f), 58f);
+                trainers[0].PretendRide(0.0, -1);
+                Shot("ks_50_trainer_flag_running_up", .15, flagEye, foot + V(.6f, 2.1f, 0f), 58f);
+                Shot("ks_51_trainer_flag_cracks_open", .36, flagEye, foot + V(.6f, 2.8f, 0f), 58f);
+                Shot("ks_52_trainer_flag_flying", .7, flagEye, foot + V(.6f, 2.8f, 0f), 58f);
+                Shot("ks_53_trainer_flag_lowered", T.KnFlag + .45, flagEye, foot + V(.6f, 2.2f, 0f), 58f);
+                Shot("ks_54_trainer_flag_up_by_the_knight", .6, foot + V(6.5f, 3.4f, -7f), foot + V(1.6f, 2f, 0f), 55f);
+                Shot("ks_55_trainer_flag_emblem_close", .7, foot + V(.8f, 3f, 2.7f), foot + V(.75f, 3.2f, 0f), 42f);
+                trainers[0].PretendRide(4.0, -1);
             }
             // The stray (the user, 12-10): under seed 2, its knight on its first ride, shaking 40% into its stand.
             foreach (var tk in trainers) tk.PretendRide(double.NegativeInfinity, -1);
@@ -700,7 +741,7 @@ namespace ChessFight.PawnRush.Editor
         static GameObject placed;
         static double began, placedAt;
         static int steps, hayMismatch, lidMismatch, strapMismatch;
-        static StandIn neck, farSide, hayspot, hatch, rider, onPad, chimney, strap, bucker, calmRider, strayRider;
+        static StandIn neck, farSide, hayspot, hatch, rider, onPad, chimney, strap, climber, bucker, calmRider, strayRider;
         static int straySeed, straySpot;
         static double ridersAt;
         static Vector3 strayAt;
@@ -781,7 +822,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 errors.Clear(); failures.Clear();
                 placed = null; steps = hayMismatch = lidMismatch = strapMismatch = 0;
-                neck = farSide = hayspot = hatch = rider = onPad = chimney = strap = bucker = calmRider = strayRider = null;
+                neck = farSide = hayspot = hatch = rider = onPad = chimney = strap = climber = bucker = calmRider = strayRider = null;
                 strayLanded = false;
                 firstRide[0] = firstRide[1] = firstRide[2] = double.NaN;
                 firstSpot = -2;
@@ -827,6 +868,10 @@ namespace ChessFight.PawnRush.Editor
                     // On strap (2,2) - the middle column's second - lifted at 5.95 s; no other strap's lift reaches it then
                     // (the third row's, lifted at 11.2 s, shakes off from 8.65 m up).
                     strap = Place("hanging on strap (2,2)", at, V(35f, B.RoofY + 1.5f * B.RowH, B.TowerZ0 - .4f), .5f);
+                    // R1072 12-18: one there held on the wall (its body kinematic, as a climb holds it) - let go at the
+                    // lift and again while the hook stays empty (to 9.95 s), not only at the lift
+                    climber = Place("climbing at strap (2,2)", at, V(35.25f, B.RoofY + 1.5f * B.RowH, B.TowerZ0 - .4f), .5f);
+                    climber.gameObject.AddComponent<Rigidbody>().isKinematic = true;
                     // R1072 12-17: a camera in the stall aisle, looking west along it, so the stables' own light
                     // (KnightStablesLighting) comes in whole and its shader draws (P22; a shader error fails P8).
                     var eye = new GameObject("R1072 light check camera").AddComponent<Camera>();
@@ -956,6 +1001,9 @@ namespace ChessFight.PawnRush.Editor
                   chimney.Hits.Count >= 3 && chimney.Hits.TrueForAll(h => h.down > 0f && h.push.x < 0f) && Distinct(chimney, t => T.ChimneyGust(0, t)), Hits(chimney));
             Check("P17 whoever hangs on strap (2,2) is let go when the groom lifts it (5.95 s), and only then",
                   strap.Hits.Count == 1 && strap.Hits[0].drop && Math.Abs(strap.Hits[0].at - 5.95) < .2, Hits(strap));
+            Check("P23 one held on the wall there is let go at the lift and again while the hook is empty (5.95 - 9.95 s), at most once in 0.8 s",
+                  climber.Hits.Count >= 3 && climber.Hits.TrueForAll(h => h.drop && h.at > 5.75 && h.at < 10.05) && Math.Abs(climber.Hits[0].at - 5.95) < .2
+                  && Spaced(climber, .75), Hits(climber));
             var bucking = placed.GetComponentInChildren<BuckingKnights>();
             bool aimed = bucker.Throws.Count > 0;
             string landings = "";
@@ -982,6 +1030,36 @@ namespace ChessFight.PawnRush.Editor
             Check("P22 the stables' own light (R1072 12-17): built, its 8 volumes on the shader, all of it in with the camera in the aisle, the floor bounce and the hearth drawn",
                   light != null && light.Built && light.Volumes == 8 && light.Weight > .99f && light.Lit >= 4,
                   light == null ? "no KnightStablesLighting" : "built " + light.Built + ", " + light.Volumes + " volumes, weight " + F(light.Weight) + ", " + light.Lit + " drawn this frame");
+            // R1072 12-18 (the camera inside a lunging horse): a game camera whose eye is inside a horse does not draw it
+            // (its shadow stays), one outside draws them all - and the horse draws again after
+            var hides = placed.GetComponentsInChildren<KnightStablesHorseHide>(true);
+            int solidHorses = 0;
+            foreach (var hz in placed.GetComponentsInChildren<KnightStablesHorse>(true)) if (hz.Solid) solidHorses++;
+            int inside = -1, outside = -1, after = KnightStablesHorseHide.Hidden;
+            var horseSkin = hides.Length > 0 ? hides[0].GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            if (horseSkin != null)
+            {
+                var probe = new GameObject("R1072 horse camera probe").AddComponent<Camera>();
+                probe.targetTexture = new RenderTexture(64, 64, 16);
+                int seen = -1;
+                Action<ScriptableRenderContext, Camera> peek = (c, cam) => { if (cam == probe) seen = KnightStablesHorseHide.Hidden; };
+                RenderPipelineManager.beginCameraRendering += peek;
+                probe.transform.SetPositionAndRotation(horseSkin.bounds.center, Quaternion.identity);
+                probe.Render();
+                inside = seen;
+                probe.transform.position = horseSkin.bounds.center + Vector3.up * 30f;
+                probe.Render();
+                outside = seen;
+                RenderPipelineManager.beginCameraRendering -= peek;
+                after = KnightStablesHorseHide.Hidden;
+                var rt = probe.targetTexture;
+                probe.targetTexture = null;
+                Object.Destroy(rt);
+                Object.Destroy(probe.gameObject);
+            }
+            Check("P24 a horse is not drawn for a camera inside it, drawn for one outside, and again after (every horse with colliders watched)",
+                  hides.Length == solidHorses && solidHorses > 0 && inside >= 1 && outside == 0 && after == 0,
+                  hides.Length + " watched of " + solidHorses + " horses with colliders; hidden inside " + inside + ", outside " + outside + ", after " + after);
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());
         }
@@ -997,6 +1075,13 @@ namespace ChessFight.PawnRush.Editor
         // At least `least` hits, each as `ok` says, none two in the same cycle (`start` + k `cycle`).
         static bool Once(StandIn s, float cycle, float start, int least, Predicate<(double at, Vector3 push, float down, bool drop)> ok) =>
             s.Hits.Count >= least && s.Hits.TrueForAll(ok) && Distinct(s, t => (long)Math.Floor((t - start) / cycle));
+
+        // each hit at least `gap` seconds after the one before
+        static bool Spaced(StandIn s, double gap)
+        {
+            for (int i = 1; i < s.Hits.Count; i++) if (s.Hits[i].at - s.Hits[i - 1].at < gap) return false;
+            return true;
+        }
 
         static bool Distinct(StandIn s, Func<double, long> which)
         {

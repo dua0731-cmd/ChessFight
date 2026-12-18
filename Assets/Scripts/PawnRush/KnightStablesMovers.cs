@@ -144,6 +144,47 @@ namespace ChessFight.PawnRush
             return (long)k * 2 + (u >= Sweeps[1] ? 1 : 0);
         }
 
+        // R1072 (12-18, the user: "예고를 다른 실사로" · "빗자루만 부자연스럽게 감"): the broom's head as a picture - drawn
+        // back and lifted off the boards before each stroke (the wind-up, the stroke's warning now), the stroke over the
+        // 1.5 m, pulled back raised between strokes, back on its rest after the last, never a jump. Returns how far it is
+        // north of its rest (m, BroomBack behind it .. SweepL + 0.1 at the hole's lip); `lift` how high off the boards.
+        // The judging is the clock's as before (Hatch, HatchStroke): only the picture moves like this.
+        public const float BroomBack = .35f, BroomLift = .16f;
+
+        public static float Broom(int i, double t, out float lift)
+        {
+            lift = 0f;
+            float u = (float)Mod(t - HatchAt[i], HatchCycle) - Creak;
+            if (u <= 0f || u >= LidOpen) return 0f;
+            const float end = SweepL + .1f;
+            float from = 0f, fromLift = 0f, since = 0f;   // where the last move ended and when
+            foreach (float s in Sweeps)
+            {
+                if (u < s)
+                {
+                    // back to the wind-up (from the rest or from the hole's lip), the head raised on the way
+                    float k = Ease((u - since) / Mathf.Max(s - since, .01f));
+                    lift = Mathf.Lerp(fromLift, BroomLift, k) + (from > 0f ? .08f * Mathf.Sin(Mathf.PI * k) : 0f);
+                    return Mathf.Lerp(from, -BroomBack, k);
+                }
+                if (u < s + Stroke)
+                {
+                    // the stroke: down onto the boards at once, then along them
+                    float k = (u - s) / Stroke;
+                    float d = 1f - Mathf.Clamp01(k * 3f);
+                    lift = BroomLift * d * d;
+                    return Mathf.Lerp(-BroomBack, end, Ease(k));
+                }
+                from = end;
+                fromLift = 0f;
+                since = s + Stroke;
+            }
+            // after the last stroke: back to its rest, lifted over the boards, before the lid shuts
+            float r = Ease((u - since) / Mathf.Max(LidOpen - since, .01f));
+            lift = .08f * Mathf.Sin(Mathf.PI * r);
+            return Mathf.Lerp(from, 0f, r);
+        }
+
         // ③ The training knights: three on their north pads. A knight stands still until someone gets on its top (the user,
         //    12-10: "처음에 플레이어가 올라 타야 움직이게 3 기물을 세팅해 그래야 플레이어들이 아 이 말은 여기로 가겠구나 라는
         //    생각을 못하게") - KnMount seconds there and it goes: the red flag goes up (the warning), it leaps a chess knight's
@@ -157,6 +198,34 @@ namespace ChessFight.PawnRush
         public const float KnMount = .4f, KnRest = 1f;
         public const float KnRide = KnFlag + KnLeap + KnStandS + KnFlag + KnLeap;   // 10.6 s from setting off to home
         static readonly float[] KnSpans = { KnFlag, KnLeap, KnStandS, KnFlag, KnLeap };
+
+        // R1072 12-18 (the user: "나이트 전투말 깃발 연출이 밋밋하고"): a trainer's flag by the pad (north or south), from the
+        // knight's phase `p` and its `left` (Ride): 0 down, 1 up. Run up the pole in FlagRun s as the flag phase begins,
+        // bouncing a little on its stop; lowered over FlagFall s as the knight leaps from there (a picture: no judgment).
+        // `snap` seconds since it reached the top (the cloth cracks open then), negative while it is not up there.
+        public const float FlagRun = .28f, FlagFall = .9f;
+        public static float Flag(int p, float left, bool north, int stray, out float snap)
+        {
+            snap = -1f;
+            if (!north && stray >= 0) return 0f;          // a stray spot has no flag
+            int up = north ? 1 : 4, leap = north ? 2 : 5;
+            if (p == up)
+            {
+                float e = KnFlag - left;
+                if (e < FlagRun) { float x = 1f - e / FlagRun; return 1f - x * x * x; }
+                snap = e - FlagRun;
+                return 1f + .045f * Mathf.Exp(-snap * 9f) * Mathf.Sin(snap * 30f);
+            }
+            if (p == leap)
+            {
+                float e = KnLeap - left;
+                if (e >= FlagFall) return 0f;
+                snap = KnFlag - FlagRun + e;
+                float x = e / FlagFall;
+                return 1f - x * x * (3f - 2f * x);
+            }
+            return 0f;
+        }
 
         // The stray (the user, 12-10: "3개 중 1개는 무작위로 이상한 곳으로 가게 해 하지만 절대 다음 체크포인트 구간은 절대
         //    안되고 이상한 곳에 도착을 하면 흔들어서 플레이어가 잡아도 떨어질 수 있게"): one of the three - which one from the
@@ -279,13 +348,24 @@ namespace ChessFight.PawnRush
         // 12-17: a buck's rump lift (degrees, u 0 .. KickBuck s; ks_r1072_horse_rig.py buck_rump, its clip made for it): up
         // fast as it kicks (32 degrees in 0.16 s: the rider goes as it rises), held, down by 0.8 s, a small bounce. An upset
         // knight bucks again every KickRearAgain s from its throw, fretting between.
+        // 12-18 (the user: "뒷발로 찼다가 돌아오는 과정 애니메이션이 갑자기 훅 튀어"): no step in its speed anywhere. It sprang
+        // from standing at full speed (the whole hind end jumped 14 cm in the first 1/120 s), and the hold's rise and the
+        // bounce (half sines) began and ended moving - the bounce stopped dead as the fretting began. Now it gets up to
+        // speed over its first 0.04 s (a cubic, as high as before from then on: the rider's moment the same) and the hold
+        // and the bounce are sines squared, at rest at both ends.
         public static float BuckRump(float u)
         {
             if (u < 0f || u >= KickBuck) return 0f;
-            if (u < .16f) { float k = u / .16f; return 32f * (1f - (1f - k) * (1f - k)); }
-            if (u < .34f) return 32f + 3f * Mathf.Sin(Mathf.PI * (u - .16f) / .18f);
+            if (u < .16f)
+            {
+                float k = u / .16f;
+                return k < .25f ? 32f * k * k * (15f - 32f * k) : 32f * (1f - (1f - k) * (1f - k));
+            }
+            float s;
+            if (u < .34f) { s = Mathf.Sin(Mathf.PI * (u - .16f) / .18f); return 32f + 3f * s * s; }
             if (u < .8f) return 32f * (1f - Ease((u - .34f) / .46f));
-            return 3f * Mathf.Sin(Mathf.PI * (u - .8f) / .2f);
+            s = Mathf.Sin(Mathf.PI * (u - .8f) / .2f);
+            return 3f * s * s;
         }
     }
 
@@ -394,6 +474,15 @@ namespace ChessFight.PawnRush
             if (rig != null && rig.Solid && neck != null) neck.enabled = false;
         }
 
+        // 12-18 (the user: "돌진 했다가 다시 돌아오는 과정에서 자연스럽지 못해 끊기고 돌아가는 듯한 느낌이야 이걸 부드럽게 해서
+        // 자연스럽게 해"): the clips came into Unity 1.25 times as long as their parts (ks_r1072_horse_rig.py keyed them at 30
+        // a second in an FBX timed at 24), so each was cut at 80 % - the lunge before its hinds landed (they jumped 0.9 m onto
+        // the ground as the hold began), the backing mid-step - and the body was carried at a pace its hooves were not keyed
+        // for (they slid up to 1.4 m backing); a landing hoof also whirled round (the leg solver's turn the long way). Both
+        // fixed in the script, the FBX made again. Here: the warning and the settling back into its idle are eased in (it
+        // settled in 0.35 s, straight: its idle's look aside or toss came in at a jerk) - SettleIn of its 1 s at rest.
+        const float SnortIn = .15f, SettleIn = .8f;
+
         void PoseHorse(double time)
         {
             if (horse == null || rig == null) return;
@@ -401,11 +490,11 @@ namespace ChessFight.PawnRush
             float u = (float)T.Mod(time - T.NeckAt[index], T.NeckCycle);
             const float Out = T.Snort, Hold = T.Snort + T.NeckOut, Home = Hold + T.NeckHold, Rest = Home + T.NeckBack;
             float idle = rig.Loop("idle", time);
-            if (u < Out) rig.Pose("idle", idle, "snort", u, u / .15f);                 // into the warning from where it stood
+            if (u < Out) rig.Pose("idle", idle, "snort", u, T.Ease(u / SnortIn));          // into the warning from where it stood
             else if (u < Hold) rig.Pose("lunge", u - Out);
             else if (u < Home) rig.Pose("hold", u - Hold);
             else if (u < Rest) rig.Pose("back", u - Home);
-            else rig.Pose("back", T.NeckBack, "idle", idle, (u - Rest) / .35f);       // and back into its idle
+            else rig.Pose("back", T.NeckBack, "idle", idle, T.Ease((u - Rest) / SettleIn));   // and settles back into its idle
         }
     }
 
@@ -440,6 +529,17 @@ namespace ChessFight.PawnRush
         }
 
         public int State(int pile, int column, double time) => T.HayColumn(pile, column, time, out _);
+
+        // R1072 12-18 (the user: "계단이 생성되고 내려오는 과정에서 또는 이 계단에서 있을 때 카메라가 그 판정 때문에 흔들리는 경우가
+        // 있어"): the follow camera looks through the loose columns. They come and go every round - the camera snapped in
+        // as a thrown column landed behind its piece (its collider back) and eased out again as the hands took it, over
+        // and over on the stair. Pieces still stand and climb on them as before (CameraSeeThrough is the camera's only).
+        void Awake()
+        {
+            foreach (var c in columns)
+                if (c != null && !c.TryGetComponent(out ChessFight.Game.CameraSeeThrough _))
+                    c.gameObject.AddComponent<ChessFight.Game.CameraSeeThrough>();
+        }
 
         void FixedUpdate()
         {
@@ -696,14 +796,17 @@ namespace ChessFight.PawnRush
         [SerializeField] float walkX0 = -37f, walkX1 = -33f, floorY = 6.6f, push = 3.5f, lift = .8f;
 
         readonly Collider[] near = new Collider[32];
-        readonly HashSet<ImportedObstacleActor> swept = new HashSet<ImportedObstacleActor>();
+        HashSet<ImportedObstacleActor>[] sweptBy = new HashSet<ImportedObstacleActor>[0];   // [hatch]: pushed this stroke
         long[] sweptStroke = new long[0];
+        float[] sweptAlong = new float[0];                                                   // [hatch]: the head at the last tick
 
         public int Count => lids.Length;
         // For the pictures (KnightStablesFx): lid i's hinge, its creak rim, its broom's head.
         public Transform Lid(int i) => i >= 0 && i < lidPictures.Length ? lidPictures[i] : null;
         public GameObject Rim(int i) => i >= 0 && i < rims.Length ? rims[i] : null;
         public Transform Broom(int i) => i >= 0 && i < brooms.Length ? brooms[i] : null;
+        // The broom's root over the walkway's boards at rest (KnightStablesBuilder.Hatches: LoftY + 0.12).
+        public const float BroomY = .12f;
 
         public void Configure(Collider[] lidColliders, Transform[] lidHinges, GameObject[] creakRims, Transform[] broomHeads, float x0, float x1, float floor)
         {
@@ -724,28 +827,45 @@ namespace ChessFight.PawnRush
             if (sweptStroke.Length != lids.Length)
             {
                 sweptStroke = new long[lids.Length];
-                for (int i = 0; i < sweptStroke.Length; i++) sweptStroke[i] = long.MinValue;
+                sweptAlong = new float[lids.Length];
+                sweptBy = new HashSet<ImportedObstacleActor>[lids.Length];
+                for (int i = 0; i < sweptStroke.Length; i++)
+                {
+                    sweptStroke[i] = long.MinValue;
+                    sweptBy[i] = new HashSet<ImportedObstacleActor>();
+                }
             }
             for (int i = 0; i < lids.Length; i++)
             {
                 int s = T.Hatch(i, now, out _);
                 if (lids[i] != null) lids[i].enabled = s <= 1;
                 if (!ObstacleClock.Authority || s != 3) continue;
+                float along = T.Broom(i, now, out _);
                 long stroke = T.HatchStroke(i, now);
-                if (stroke == sweptStroke[i]) continue;
-                sweptStroke[i] = stroke;
-                Sweep(i);
+                if (stroke != sweptStroke[i])
+                {
+                    sweptStroke[i] = stroke;
+                    sweptBy[i].Clear();
+                    sweptAlong[i] = -T.BroomBack;
+                }
+                Sweep(i, sweptAlong[i], along);
+                sweptAlong[i] = along;
             }
         }
 
-        // The 1.5 m in front of the hatch (south of it, the way's side): a stagger north, over the hole.
-        void Sweep(int i)
+        // R1072 12-18 (the user: "빗자루를 쓸고 있어도 콜라이더 판정이 잘 안 될 때 있음"): the stroke's push goes where its
+        // head goes. It was one look over the whole 1.5 m on the stroke's first tick - whoever stepped in a moment later
+        // was swept through by the broom and never pushed. Now every tick of the stroke looks over the stretch the head
+        // has passed since the last (its 0.25 m depth and a margin each side, the walkway's width, 2 m up), and pushes each
+        // character once a stroke: north, over the hole.
+        void Sweep(int i, float from, float to)
         {
-            swept.Clear();
-            float z1 = T.HatchZ[i] - T.HatchL * .5f, z0 = z1 - T.SweepL;
-            Vector3 centre = new Vector3((walkX0 + walkX1) * .5f, floorY + 1f, (z0 + z1) * .5f), half = new Vector3((walkX1 - walkX0) * .5f, 1f, (z1 - z0) * .5f);
+            float z0 = T.HatchZ[i] - T.HatchL * .5f - T.SweepL - .3f;   // the head's rest (KnightStablesBuilder.Hatches)
+            float a = z0 + Mathf.Min(from, to) - .3f, b = z0 + Mathf.Max(from, to) + .3f;
+            Vector3 centre = new Vector3((walkX0 + walkX1) * .5f, floorY + 1f, (a + b) * .5f), half = new Vector3((walkX1 - walkX0) * .5f, 1f, (b - a) * .5f);
             int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(centre), half, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
             Vector3 hit = transform.TransformDirection(new Vector3(0f, lift, push));
+            var swept = sweptBy[i];
             for (int k = 0; k < n; k++)
             {
                 var actor = ImportedObstacleActor.Find(near[k]);
@@ -770,15 +890,18 @@ namespace ChessFight.PawnRush
                 int s = T.Hatch(i, time, out float stroke);
                 if (i < lidPictures.Length && lidPictures[i] != null)
                 {
-                    float jitter = s == 1 ? Mathf.Sin((float)time * 70f + i) * 4f : 0f;
+                    // R1072 12-18 (the warning without the red): the lid knocks down on its latch, harder as it nears opening
+                    float creak = (float)T.Mod(time - T.HatchAt[i], T.HatchCycle) / T.Creak;
+                    float jitter = s == 1 ? (1.5f + 4.5f * creak) * Mathf.Abs(Mathf.Sin((float)time * 34f + i * 1.7f)) : 0f;
                     lidPictures[i].localRotation = Quaternion.Euler(s >= 2 ? 88f : jitter, 0f, 0f);
                 }
                 if (i < rims.Length && rims[i] != null && rims[i].activeSelf != (s == 1)) rims[i].SetActive(s == 1);
                 if (i < brooms.Length && brooms[i] != null)
                 {
-                    float z1 = T.HatchZ[i] - T.HatchL * .5f, z0 = z1 - T.SweepL - .3f, k = stroke < 0f ? 0f : T.Ease(stroke);
+                    // R1072 12-18: wound up, swept, pulled back (KnightStablesTimes.Broom), never a jump back
+                    float z0 = T.HatchZ[i] - T.HatchL * .5f - T.SweepL - .3f, along = T.Broom(i, time, out float up);
                     var p = brooms[i].localPosition;
-                    brooms[i].localPosition = new Vector3(p.x, p.y, Mathf.Lerp(z0, z1 - .2f, k));
+                    brooms[i].localPosition = new Vector3(p.x, floorY + BroomY + up, z0 + along);
                 }
             }
         }
@@ -1048,21 +1171,30 @@ namespace ChessFight.PawnRush
                 bool on = p == 2 && left < T.StompShadow && spot == i;
                 if (strayShadows[i] != null && strayShadows[i].activeSelf != on) strayShadows[i].SetActive(on);
             }
-            Raise(flagNorth, p == 1);
-            Raise(flagSouth, p == 4 && spot < 0);
+            // R1072 12-18: run up and lowered (T.Flag), no longer jumping between the two heights
+            float hN = T.Flag(p, left, true, spot, out _), hS = T.Flag(p, left, false, spot, out _);
+            Raise(flagNorth, hN);
+            Raise(flagSouth, hS);
             for (int i = 0; i < flagCloths.Length; i++)
             {
-                bool up = i == 0 ? p == 1 : p == 4 && spot < 0;
+                bool up = (i == 0 ? hN : hS) > .5f;
                 var m = up ? flagUp : flagDown;
                 if (flagCloths[i] != null && m != null) flagCloths[i].sharedMaterial = m;
             }
         }
 
-        void Raise(Transform flag, bool up)
+        void Raise(Transform flag, float up)
         {
             if (flag == null) return;
             var at = flag.localPosition;
-            flag.localPosition = new Vector3(at.x, up ? flagHigh : flagLow, at.z);
+            flag.localPosition = new Vector3(at.x, Mathf.LerpUnclamped(flagLow, flagHigh, up), at.z);
+        }
+
+        // R1072 12-18: the flags' hoist (0 down .. 1 up) and seconds since each reached the top (KnightStablesTrainerFlag)
+        public float FlagState(double time, bool north, out float snap)
+        {
+            int p = T.Ride(index, U(time), spot, out _, out float left);
+            return T.Flag(p, left, north, spot, out snap);
         }
     }
 
@@ -1183,6 +1315,12 @@ namespace ChessFight.PawnRush
         public Vector3 HookWorld(int k) => transform.TransformPoint(k >= 0 && k < hooks.Length ? hooks[k] : Vector3.zero);
         public Transform Pole => pole;
 
+        // R1072 12-18 (the user, a picture of the hooked harness glowing: "마구 금빛 연출 지워주고"): with the models on, the
+        // hooked strap keeps its own look - the groom's pole on its hook and the harness swinging are the warning; the
+        // warm glow over its models (KnightStablesDressing.Warn, from the hooked material) is gone. The grey box alone
+        // still turns red. Set by the dressing.
+        public bool PlainHook { get; set; }
+
         void FixedUpdate()
         {
             double now = ObstacleClock.Now;
@@ -1203,8 +1341,55 @@ namespace ChessFight.PawnRush
                 Vector3 centre = straps[k].transform.position + transform.TransformDirection(Vector3.back) * .45f;
                 Drops += RampartShake.Off(centre, new Vector3(.7f, .6f, .55f), transform.rotation,
                                           transform.TransformDirection(new Vector3(0f, -.5f, -push)), 0f, shaken);
+                foreach (var d in shaken) emptied[d] = Time.fixedTime;   // let go by the lift: not again at once (Empty)
             }
+            if (primed && ObstacleClock.Authority) Empty(now);
             primed = true;
+        }
+
+        // R1072 12-18 (the user: "올라갈 때 판정이 지금 좋아서 문제야 판정을 좀 더 엄격하게 구별해줘"): a strap taken away
+        // is no hold for its whole 4 s, not only at the lift. The climb holds on wherever two of the chest's three rays
+        // (0.3 m across) find a strap, so a piece hugging the edge of the next strap - or reaching its hands up into the
+        // gap - went on past an empty hook. Now whoever is on the wall (its body held kinematic by the climb) and has any
+        // part in an empty strap's place (the strap's own 1.1 x 0.86 m on the face, 0.6 m out, 0.1 m of grace at its foot)
+        // lets go, as at the lift - at most once in 0.8 s each. Pieces standing at the wall's foot are not touched.
+        const float EmptyAgain = .8f;
+        readonly Collider[] near = new Collider[32];
+        readonly Dictionary<ICharacterDriver, float> emptied = new Dictionary<ICharacterDriver, float>();
+
+        void Empty(double now)
+        {
+            float clock = Time.fixedTime;
+            Vector3 down = transform.TransformDirection(new Vector3(0f, -.5f, -push));
+            for (int k = 0; k < straps.Length; k++)
+            {
+                if (straps[k] == null || T.Tack(k / T.TackRows, k % T.TackRows, now) != 2) continue;
+                var box = Slot(k);
+                int n = Physics.OverlapBoxNonAlloc(box.center, box.extents, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var driver = near[i].GetComponentInParent<ICharacterDriver>();
+                    if (driver == null || driver.FollowTarget == null) continue;
+                    var body = driver.FollowTarget.GetComponent<Rigidbody>();
+                    if (body == null || !body.isKinematic) continue;                    // not on the wall
+                    if (emptied.TryGetValue(driver, out float at) && clock - at < EmptyAgain) continue;
+                    var hits = near[i].GetComponentInParent<IHitReceiver>();
+                    if (hits == null) continue;
+                    emptied[driver] = clock;
+                    hits.ApplyHit(down, 0f, 0f, true);
+                    Drops++;
+                }
+            }
+        }
+
+        // Strap k's place, world (centre, half sizes in the wall's frame): its box (the grey strap's own centre, the
+        // collider being off) 1.1 m across, its row's height less 0.1 m at the foot, from the face 0.6 m out.
+        Bounds Slot(int k)
+        {
+            var t = straps[k].transform;
+            Vector3 face = transform.InverseTransformPoint(t.position);
+            var local = new Vector3(face.x, face.y + .05f, face.z - .3f);
+            return new Bounds(transform.TransformPoint(local), new Vector3(1.1f, KnightStablesBuilder.RowH - .14f, .6f));
         }
 
         void LateUpdate() => PosePicture(ObstacleClock.Now);
@@ -1225,7 +1410,7 @@ namespace ChessFight.PawnRush
                 if (s == 1) working = k;
                 if (k >= pictures.Length || pictures[k] == null) continue;
                 pictures[k].enabled = s != 2;
-                var m = s == 1 ? hooked : hung;
+                var m = s == 1 && !PlainHook ? hooked : hung;
                 if (m != null) pictures[k].sharedMaterial = m;
             }
             if (pole != null && working >= 0 && working < hooks.Length) pole.localPosition = hooks[working] + new Vector3(0f, .1f, -.35f);

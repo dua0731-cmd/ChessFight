@@ -27,7 +27,13 @@ namespace ChessFight.PawnRush
 
         public static int Made { get; private set; }
 
-        public static void Make(Transform content)
+        // R1072 12-18 (the user, picture 2: "기물 지워 줄 것" · "아래 더미 일꾼만"): the lower pile's hand is not shown. True: as
+        // before.
+        public static bool LowerPileHand = false;
+
+        // `pole`, `poleLook`: the long pole model the broom hands' handles are made of (the tack wall groom's shaft,
+        // Z3_A24); null: a plain cylinder.
+        public static void Make(Transform content, GameObject pole = null, Material poleLook = null)
         {
             Made = 0;
             if (!Enabled || content == null) return;
@@ -43,11 +49,21 @@ namespace ChessFight.PawnRush
                 int hatch = i;
                 p.Hold("push");
                 p.Drive = t => BroomHand(hatch, t);
+                // R1072 12-18 (the user: "기물이랑 빗자루 애니메이션을 자연스럽게" · "손 위치를 다시 맞출 것"): his hands on the
+                // handle, the handle from the broom's head to his hands, him stepping with the strokes
+                if (brooms[i] != null) KnightStablesBroomHand.Make(content, hatch, brooms[i], p, pole, poleLook);
             }
             for (int pile = 0; pile < 2; pile++)
             {
                 var host = Find(content, pile == 0 ? "KS hand (the lower pile)" : "KS hand (the upper pile)");
                 if (host == null) continue;
+                if (pile == 0 && !LowerPileHand)
+                {
+                    // R1072 12-18 (the user, with a picture of him: "기물 지워 줄 것" · "아래 더미 일꾼만"): nobody stands
+                    // there; the bales are thrown back onto the lower pile as before (HayPiles), with no one seen throwing.
+                    foreach (var r in host.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
+                    continue;
+                }
                 // facing the loose columns of his pile (the builder's frame: x east, z north)
                 float z = (pile == 0 ? KnightStablesBuilder.Pile1Z : KnightStablesBuilder.Pile2Z) + T.HayLoose * T.BaleD * .5f;
                 var at = content.TransformPoint(new Vector3((KnightStablesBuilder.InX0 + KnightStablesBuilder.InX1) * .5f, 0f, z));

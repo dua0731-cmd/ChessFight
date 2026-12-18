@@ -17,9 +17,11 @@ namespace ChessFight.PawnRush
     // times, as their pictures read them) - no collider, no judging, no online byte; the particles are each PC's own.
     //   warnings (with KnightStablesDressing.Warn.cs: the warning red on the models themselves - the flags' cloths, the
     //   harness straps):
-    //     ① a soft red band on the aisle floor where a stall horse will come out, from its snort through its lunge;
-    //     ② the hatch lid's planks warm red while it creaks (the red rim boxes no longer drawn); a red patch on the 1.5 m
-    //        the broom sweeps, from 0.6 s before each stroke;
+    //     ① a soft red band on the aisle floor where a stall horse will come out, from its snort through its lunge (off
+    //        since 12-18, LungeBands: the user "예고 지워주고" - the snort warns);
+    //     ② (12-18, the user: "예고를 다른 실사로 바꿀 것") no red: the lid knocks on its latch with chaff puffing out of
+    //        its seams, and the hand draws the broom back before each stroke (RedHatchWarnings on: the lid's planks warm
+    //        red while it creaks and a red patch lies on the 1.5 m the broom sweeps, as before);
     //     ③ a red disc under the landing shadow (where it will come down), quickening; a violet glow round a training
     //        knight's plinth while it can be ridden, pulsing with its flag before it leaves;
     //     ④ the catwalk before a chimney red while its vent glows (a real orange light in the vent now), then the sparks.
@@ -28,16 +30,29 @@ namespace ChessFight.PawnRush
     //   dust off a training knight's pad as it leaps and where it lands; real sparks blown from the vent over the catwalk
     //   (the 14 red boxes no longer drawn) and embers while it glows; smoke from every chimney top, puffing with the
     //   bellows; dust off a harness as it is lifted away; straw kicked up by a bucking horse's hinds; straw and dust where
-    //   any horse's hoof comes down (its bones, not a clock: in Play only).
+    //   any horse's hoof comes down (its bones, not a clock: in Play only). The horses' dust (12-18, RealHorseDust: the
+    //   user "말 먼지가 뭉쳐 보여 ... 먼지처럼 보이게"): thin lit billows that swell, curl and thin out, and grit (Kicked).
     //   the air: a flame and a flickering light in each gate lantern (in code: FxPlan 1, no flame in the models); dust
     //   motes drifting in the aisle and the loft (in Play).
     // In Edit mode (the validation's pictures) PosePicture sets the warnings for the picture's time and replays the
-    // bursts of the 2.6 s before it into the particle systems, so a picture shows what a player would see then.
+    // bursts of the 2.6 s before it into the particle systems, so a picture shows what a player would see then;
+    // PlayPicture (12-18) steps those 2.6 s as Play would, the hooves' strikes too (KnightStablesHorseMotion's dust pictures).
     [DefaultExecutionOrder(1100)]
     public sealed partial class KnightStablesFx : MonoBehaviour, IStablesPicture
     {
         // Off: the stables as before (a switch for before / after pictures).
         public static bool Enabled = true;
+        // R1072 12-18: the hatches' red warnings (the lid warmed red, the red patch the broom sweeps). Off: the lid's knock,
+        // its chaff and the broom's wind-up warn instead. On: as before (a switch for before / after pictures).
+        public static bool RedHatchWarnings = false;
+        // R1072 12-18 (the user, a photo of the glowing patch on the aisle before a stall: "예고 지워주고"): the stall horses'
+        // aisle bands off - the snort warns (its breath blown out twice, its head thrown, KnightStablesTimes.Snort before
+        // the lunge). On: the band from the snort through the lunge, as before.
+        public static bool LungeBands = false;
+        // R1072 12-18 (the user: "말 먼지가 뭉쳐 보여 먼지 그래픽을 실사로 해서 올려봐 먼지처럼 보이게"): the horses' dust as
+        // thin billows that swell and thin out, with grit (Kicked). Off: the two or three flat chaff puffs as before (a switch
+        // for before / after pictures).
+        public static bool RealHorseDust = true;
 
         // Counted for the Play check: bursts fired, hoof strikes seen.
         public int Bursts { get; private set; }
@@ -48,12 +63,16 @@ namespace ChessFight.PawnRush
         public int Rings => rings.Length;
         public int Lanes => lanes.Length;
         public int Lamps => lamps.Count;
-        public int Systems => (dust != null ? 1 : 0) + (smoke != null ? 1 : 0) + (sparks != null ? 1 : 0) + (straw != null ? 1 : 0) + (motes != null ? 1 : 0);
+        public int Systems => (dust != null ? 1 : 0) + (smoke != null ? 1 : 0) + (sparks != null ? 1 : 0) + (straw != null ? 1 : 0) + (motes != null ? 1 : 0)
+                              + (hoofDust != null ? 1 : 0) + (grit != null ? 1 : 0);
         public int LidsOnModels { get { int n = 0; foreach (var l in lidViews) if (l != null && l.Count > 0) n++; return n; } }
 
         const float Window = 2.6f;      // s: an Edit-mode picture replays the bursts of this long before it
         const float Tick = 1f / 40f;    // s: a steady emitter's step (the sparks, the broom)
         const string DustMaterial = "PortraitGallery/Fx/PG Dust";   // the gallery's soft-particle puff material (Resources)
+        // 12-18: the horses' dust lit by the sun and dim in the shade, as dust in the air is (URP Particles/Simple Lit, soft,
+        // no shine, a faint glow of its own for the light it scatters; a material in Resources so the shader ships)
+        const string LitDustMaterial = "KnightStables/Materials/KS_HoofDust";
 
         // 12-17 (the user, on the ring round a plinth: "약간의 파란 빛이 돌게 해주고"): violet leaning blue, and a low blue light
         static readonly Color Violet = new Color(.46f, .38f, 1f), RideLight = new Color(.42f, .55f, 1f);
@@ -61,8 +80,10 @@ namespace ChessFight.PawnRush
         static readonly Color Sand = new Color(.80f, .70f, .52f, .34f), Grime = new Color(.55f, .5f, .44f, .28f);
         static readonly Color SmokeGrey = new Color(.34f, .32f, .31f, .42f), SmokeDark = new Color(.24f, .23f, .22f, .5f);
         static readonly Color VentLight = new Color(1f, .45f, .16f), LampLight = new Color(1f, .63f, .32f);
+        // 12-18: the horses' dust - the stable floor's earth and straw dust (lit: in the sun it shows pale, in the shade grey); its grit
+        static readonly Color HoofDust = new Color(.84f, .75f, .6f, .7f), GritTone = new Color(.27f, .23f, .18f, .9f);
 
-        enum Kind { Snort, Lunge, HatchOpen, Broom, KnightOff, KnightLand, Spark, Ember, Smoke, SmokeGust, TackLift, Kick, Blast }
+        enum Kind { Snort, Lunge, HatchCreak, HatchOpen, Broom, KnightOff, KnightLand, Spark, Ember, Smoke, SmokeGust, TackLift, Kick, Blast }
 
         // The time the bursts being fired belong to (the frame's clock in Play): a spark fired late (a long frame) starts
         // where it would be by now, not bunched at the vent.
@@ -111,7 +132,7 @@ namespace ChessFight.PawnRush
         sealed class Lamp { public Light light; public Transform flame; public float seed, intensity; public Vector3 scale; }
         readonly List<Lamp> lamps = new List<Lamp>();
 
-        ParticleSystem dust, smoke, sparks, straw, motes;
+        ParticleSystem dust, smoke, sparks, straw, motes, hoofDust, grit;
         double lastC = double.NaN, lastK, lastB;
         float moteDebt;
         readonly List<Burst> list = new List<Burst>();
@@ -134,6 +155,8 @@ namespace ChessFight.PawnRush
             Collide(sparks);                        // they bounce off and touch bodies (KnightStablesFx.Hit.cs)
             straw = Straws();
             motes = Motes();
+            hoofDust = Billows("KS hoof dust (fx)", 900);
+            grit = Grit();
             SetHits();
 
             // ① the stall horses: the band on the aisle where each comes out, its nostrils
@@ -146,7 +169,8 @@ namespace ChessFight.PawnRush
             {
                 int i = necks[n].Index, side = T.NeckSide[i];
                 float door = side > 0 ? B.AisleZ1 : B.AisleZ0;
-                bands[n] = PortraitGalleryWarnLook.Floor(frame, P(T.NeckX[i], 0f, door - side * 1.35f), new Vector2(1.7f, 2.7f), frame.forward, false, "KS lunge warning " + (i + 1));
+                if (LungeBands)   // off since 12-18: `bands` stays empty (PortraitGalleryWarnLook.Set skips a missing one)
+                    bands[n] = PortraitGalleryWarnLook.Floor(frame, P(T.NeckX[i], 0f, door - side * 1.35f), new Vector2(1.7f, 2.7f), frame.forward, false, "KS lunge warning " + (i + 1));
                 var rig = necks[n].Rig;
                 var head = rig != null ? Find(rig.transform, "Head") : null;
                 heads[n] = head;
@@ -171,6 +195,10 @@ namespace ChessFight.PawnRush
                 lidViews[i] = dressing.ModelsOn(plank != null ? plank.GetComponent<Renderer>() : null);
                 if (lidViews[i].Count > 0 && hatches.Rim(i) != null)
                     foreach (var r in hatches.Rim(i).GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
+                // R1072 12-18 (the user: "예고를 다른 실사로 바꿀 것"): no red on the lid, no red patch on the boards - the lid
+                // knocks on its latch with chaff puffing up out of its seams (HayHatches, Kind.HatchCreak), and the hand
+                // draws his broom back before each stroke (KnightStablesTimes.Broom). `sweeps` stays empty.
+                if (!RedHatchWarnings) continue;
                 float h0 = T.HatchZ[i] - T.HatchL * .5f;
                 sweeps[i] = PortraitGalleryWarnLook.Floor(frame, P((B.WalkX0 + B.WalkX1) * .5f, B.LoftY, h0 - T.SweepL * .5f),
                                                          new Vector2(B.WalkX1 - B.WalkX0 - .2f, T.SweepL), frame.forward, false, "KS broom warning " + (i + 1));
@@ -324,7 +352,7 @@ namespace ChessFight.PawnRush
                 firingAt = double.NaN;
             }
             lastC = c; lastK = k; lastB = b;
-            Strike();
+            Strike(Time.deltaTime);
             StrikeChimneys(c);
             HitLights();
             FlickerLamps();
@@ -336,7 +364,7 @@ namespace ChessFight.PawnRush
             if (Application.isPlaying || frame == null) return;
             Warnings(time, time, time);
             // the bursts of the last Window seconds, oldest first, the particles moved on between them
-            var all = new[] { dust, smoke, sparks, straw, flashes };
+            var all = AllSystems();
             foreach (var ps in all) if (ps != null) ps.Clear(true);
             list.Clear();
             Collect(time - Window, time, time - Window, time, time - Window, time, list);
@@ -351,6 +379,39 @@ namespace ChessFight.PawnRush
                 Fire(burst);
             }
             Advance(all, time - cursor);
+            Random.state = state;
+        }
+
+        ParticleSystem[] AllSystems() => new[] { dust, smoke, sparks, straw, flashes, hoofDust, grit };
+
+        // Edit mode only (KnightStablesHorseMotion's dust pictures): the effects as Play would have them at `time`, the hooves'
+        // strikes too - over the Window before it, every 1/60 s, `pose` puts the devices where they were then, that step's
+        // bursts fire, the hooves coming down are seen as in Play (Strike), and the particles move on.
+        public void PlayPicture(double time, Action<double> pose)
+        {
+            if (Application.isPlaying || frame == null || pose == null) return;
+            var all = AllSystems();
+            foreach (var ps in all) if (ps != null) ps.Clear(true);
+            foreach (var h in hooves) { h.lastY = float.NaN; h.quiet = 0f; }
+            var state = Random.state;
+            Random.InitState(1072);
+            const double Step = 1.0 / 60.0;
+            double t = time - Window;
+            pose(t);
+            Strike((float)Step);   // where each hoof starts
+            while (t < time - 1e-6)
+            {
+                double t1 = Math.Min(time, t + Step);
+                list.Clear();
+                Collect(t, t1, t, t1, t, t1, list);
+                list.Sort((a, b) => a.at.CompareTo(b.at));
+                pose(t1);
+                foreach (var burst in list) { burstAt = burst.at; Fire(burst); }
+                Strike((float)(t1 - t));
+                Advance(all, t1 - t);
+                t = t1;
+            }
+            Warnings(time, time, time);
             Random.state = state;
         }
 
@@ -376,11 +437,12 @@ namespace ChessFight.PawnRush
                 PortraitGalleryWarnLook.Set(bands[n], k, urgency);
             }
 
-            // ② the lids while they creak; the broom's patch from 0.6 s before each stroke to its end
+            // ② the lids while they creak; the broom's patch from 0.6 s before each stroke to its end (off since 12-18:
+            // RedHatchWarnings)
             for (int i = 0; i < sweeps.Length; i++)
             {
                 float u = (float)T.Mod(c - T.HatchAt[i], T.HatchCycle);
-                bool creak = u < T.Creak;
+                bool creak = u < T.Creak && RedHatchWarnings;
                 if (lidViews[i].Count > 0 && (creak || lidWarm[i]))
                 {
                     PortraitGalleryWarnLook.Set(lidViews[i], creak ? 1f : 0f, creak ? u / T.Creak : 0f);
@@ -469,6 +531,8 @@ namespace ChessFight.PawnRush
             // ② the lid drops open; the broom's strokes
             for (int i = 0; i < sweeps.Length; i++)
             {
+                // 12-18: chaff knocked up out of the seams each time the lid knocks on its latch (the warning)
+                if (!RedHatchWarnings) Span(c0, c1, T.HatchAt[i] + .05, T.Creak - .1f, .09f, T.HatchCycle, Kind.HatchCreak, i, into);
                 Span(c0, c1, T.HatchAt[i] + T.Creak, 0f, 1f, T.HatchCycle, Kind.HatchOpen, i, into);
                 foreach (float s in T.Sweeps) Span(c0, c1, T.HatchAt[i] + T.Creak + s, T.Stroke, Tick, T.HatchCycle, Kind.Broom, i, into);
             }
@@ -550,9 +614,26 @@ namespace ChessFight.PawnRush
                     // two jets from the nostrils, forward and down
                     foreach (float s in new[] { -.07f, .07f })
                         Puff(dust, nose + frame.right * s, (out_ * (lunge ? 2.2f : 1.6f) + Vector3.down * .9f), lunge ? 3 : 2, .18f, Breath, .7f, 1.1f);
-                    // the floor's chaff stirred where they reach it
-                    var floor = new Vector3(nose.x, frame.position.y + .05f, nose.z) + out_ * .5f;
-                    Ring(floor, lunge ? .9f : .6f, lunge ? 5 : 3, .35f, Chaff);
+                    // the floor's dust stirred where they reach it (12-18: thin billows, no flat blobs)
+                    var floor = new Vector3(nose.x, frame.position.y + .02f, nose.z) + out_ * .5f;
+                    if (RealHorseDust) Kicked(floor, .3f, out_ * (lunge ? .9f : .6f), .25f, lunge ? 9 : 6, .3f, 0);
+                    else Ring(floor + Vector3.up * .03f, lunge ? .9f : .6f, lunge ? 5 : 3, .35f, Chaff);
+                    return;
+                }
+                case Kind.HatchCreak:
+                {
+                    // round the lid's four edges (its seams in the boards), up into the air, more as it nears opening
+                    float w = B.WalkX1 - B.WalkX0 - .1f, l = T.HatchL, near = (float)T.Mod(b.at - T.HatchAt[b.index], T.HatchCycle) / T.Creak;
+                    int n = 2 + Mathf.RoundToInt(4f * near);
+                    for (int i = 0; i < n; i++)
+                    {
+                        bool side = Random.value < .45f;
+                        var on = side ? new Vector3((Random.value < .5f ? -.5f : .5f) * w, 0f, R(-.5f, .5f) * l)
+                                      : new Vector3(R(-.5f, .5f) * w, 0f, (Random.value < .5f ? -.5f : .5f) * l);
+                        var at = P((B.WalkX0 + B.WalkX1) * .5f, B.LoftY + .03f, T.HatchZ[b.index]) + frame.rotation * on;
+                        Wisp(at, Vector3.up * R(.5f, 1.3f) + frame.rotation * new Vector3(R(-.25f, .25f), 0f, R(-.25f, .25f)), R(.35f, .6f));
+                        if (Random.value < .5f) Puff(dust, at, Vector3.up * R(.25f, .6f), 1, .35f, Chaff, .7f, 1.1f);
+                    }
                     return;
                 }
                 case Kind.HatchOpen:
@@ -645,7 +726,9 @@ namespace ChessFight.PawnRush
                         var at = new Vector3(hind.position.x, P(0f, B.TowerY + B.KnFloorH + .05f, 0f).y, hind.position.z);
                         for (int i = 0; i < 18; i++)
                             Wisp(at + Random.insideUnitSphere * .25f, back * R(1.2f, 3.4f) + Vector3.up * R(.8f, 2.6f) + Random.insideUnitSphere * .6f, R(.7f, 1.15f));
-                        Puff(dust, at, back * 1.2f + Vector3.up * .4f, 3, .5f, Chaff, .9f, 1.4f);
+                        // 12-18: a cloud of dust thrown back with the straw, grit flung up and falling
+                        if (RealHorseDust) Kicked(at, .25f, back * 1.7f, .8f, 16, .4f, 12);
+                        else Puff(dust, at, back * 1.2f + Vector3.up * .4f, 3, .5f, Chaff, .9f, 1.4f);
                     }
                     return;
                 }
@@ -657,10 +740,9 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ the hooves (Play)
 
         // A hoof coming down onto the floor it stood on (its pastern within 6 cm of its standing height, falling faster than
-        // 0.7 m/s): straw and a little chaff thrown up round it.
-        void Strike()
+        // 0.7 m/s): straw thrown up round it, a low cloud of dust and grit (12-18; before, two flat chaff puffs).
+        void Strike(float dt)
         {
-            float dt = Time.deltaTime;
             if (dt <= 0f) return;
             var cam = Camera.main;
             Vector3 eye = cam != null ? cam.transform.position : frame.position;
@@ -684,7 +766,11 @@ namespace ChessFight.PawnRush
                     var dir = Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
                     Wisp(at + dir * R(.05f, .2f), dir * R(.4f, 1.3f) + Vector3.up * R(.5f, 1.6f), R(.6f, 1f));
                 }
-                Ring(at, .55f, 2, .3f, Chaff);
+                // 12-18 (the user: "말 먼지가 뭉쳐 보여 ... 먼지처럼 보이게"): not two flat blobs - a low cloud of thin billows
+                // pushed out from under the hoof, harder the harder it comes down, and a little grit
+                float hard = Mathf.Clamp01(-v / 3f);
+                if (RealHorseDust) Kicked(at + Vector3.up * .1f, .15f, Vector3.zero, .25f + .35f * hard, 6 + (int)(6f * hard), .3f + .1f * hard, 3 + (int)(5f * hard));
+                else Ring(at, .55f, 2, .3f, Chaff);
             }
         }
 
@@ -784,6 +870,43 @@ namespace ChessFight.PawnRush
                 e.rotation = R(-12f, 12f);
                 e.startColor = new Color(colour.r, colour.g, colour.b, colour.a * R(.8f, 1.1f));
                 dust.Emit(e, 1);
+            }
+        }
+
+        // 12-18 (the user: "말 먼지가 뭉쳐 보여 먼지 그래픽을 실사로 해서 올려봐 먼지처럼 보이게"): a horse's dust - `amount`
+        // thin billows from within `spread` m of `at`, small to start (`size` m), pushed out from the middle and along `push`
+        // (m/s) and up by about `lift`; the drag stops them within a breath, then they swell, curl and thin out where they
+        // hang (Billows). `grains` specks of grit flung up with them fall back (Grit).
+        void Kicked(Vector3 at, float spread, Vector3 push, float lift, int amount, float size, int grains)
+        {
+            if (hoofDust != null)
+            {
+                var e = new ParticleSystem.EmitParams();
+                for (int i = 0; i < amount; i++)
+                {
+                    var off = Random.insideUnitCircle * spread;
+                    var out_ = off.sqrMagnitude > 1e-6f ? new Vector3(off.x, 0f, off.y).normalized : Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
+                    float s = size * R(.7f, 1.3f), shade = R(.86f, 1.06f);
+                    e.position = at + new Vector3(off.x, s * .3f + R(0f, .06f), off.y);
+                    e.velocity = push * R(.45f, 1.1f) + out_ * R(.35f, 1.1f) + Vector3.up * lift * R(.35f, 1.15f);
+                    e.startSize = s;
+                    e.startLifetime = R(1.9f, 3.3f);
+                    e.rotation = R(0f, 360f);
+                    e.startColor = new Color(HoofDust.r * shade, HoofDust.g * shade, HoofDust.b * shade, HoofDust.a * R(.65f, 1.15f));
+                    hoofDust.Emit(e, 1);
+                }
+            }
+            if (grit == null) return;
+            var g = new ParticleSystem.EmitParams();
+            for (int i = 0; i < grains; i++)
+            {
+                var dir = Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
+                g.position = at + dir * R(0f, spread) + Vector3.up * R(.02f, .1f);
+                g.velocity = push * R(.3f, 1f) + dir * R(.3f, 1.2f) + Vector3.up * R(.9f, 2.4f);
+                g.startSize = R(.012f, .028f);
+                g.startLifetime = R(.55f, 1f);
+                g.startColor = new Color(GritTone.r * R(.8f, 1.2f), GritTone.g * R(.8f, 1.2f), GritTone.b * R(.8f, 1.2f), GritTone.a);
+                grit.Emit(g, 1);
             }
         }
 
@@ -895,6 +1018,94 @@ namespace ChessFight.PawnRush
             return ps;
         }
 
+        // 12-18: the horses' dust - billows over DustAtlas (a picture each, held), lit (LitDustMaterial; the gallery's unlit
+        // dust if it is missing), soft where they meet the floor. Small and quick at first, the drag stops them; they swell to about twice,
+        // curl in the noise, hang (no fall) and thin out over two or three seconds.
+        ParticleSystem Billows(string name, int max)
+        {
+            var ps = System(name, frame, max, out var r);
+            var main = ps.main;
+            main.gravityModifier = -.004f;
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 2;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f, .999f);   // two constants: one picture each, kept
+            sheet.cycleCount = 1;
+            var grow = ps.sizeOverLifetime;
+            grow.enabled = true;
+            grow.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, .7f, 3f, 3f), new Keyframe(.2f, 1.25f, 1.4f, 1.4f),
+                                                                              new Keyframe(1f, 2.5f, 1f, 1f)));
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(.93f, .93f, .93f), 1f) },
+                         new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .07f), new GradientAlphaKey(.62f, .4f), new GradientAlphaKey(0f, 1f) });
+            col.color = fade;
+            var turn = ps.rotationOverLifetime;
+            turn.enabled = true;
+            turn.z = new ParticleSystem.MinMaxCurve(-.35f, .35f);
+            var slow = ps.limitVelocityOverLifetime;
+            slow.enabled = true;
+            slow.limit = 6f;
+            slow.drag = 3.2f;
+            slow.multiplyDragByParticleSize = false;
+            slow.multiplyDragByParticleVelocity = false;
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = .22f;
+            noise.frequency = .7f;
+            noise.scrollSpeed = .2f;
+            noise.octaveCount = 2;
+            noise.quality = ParticleSystemNoiseQuality.Medium;
+            var source = Resources.Load<Material>(LitDustMaterial);
+            if (source == null) source = Resources.Load<Material>(DustMaterial);
+            if (source != null)
+            {
+                var m = new Material(source) { name = name + " material" };
+                m.mainTexture = DustAtlas();
+                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", m.mainTexture);
+                r.sharedMaterial = m;
+            }
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.sortMode = ParticleSystemSortMode.Distance;
+            r.maxParticleSize = 2f;
+            r.normalDirection = .25f;  // rounded: its top lit by the sky, the side towards the sun by the sun (a flat card in the
+                                       // shade went dark); the material's small glow keeps the shaded side dust, not soot
+            return ps;
+        }
+
+        // 12-18: grit - dark specks of earth and chaff flung up with the dust, falling back (laid over, not glowing).
+        ParticleSystem Grit()
+        {
+            var ps = System("KS grit (fx)", frame, 500, out var r);
+            var main = ps.main;
+            main.gravityModifier = 1f;
+            var slow = ps.limitVelocityOverLifetime;
+            slow.enabled = true;
+            slow.drag = .8f;
+            slow.multiplyDragByParticleSize = false;
+            slow.multiplyDragByParticleVelocity = false;
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                         new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, .75f), new GradientAlphaKey(0f, 1f) });
+            col.color = fade;
+            var source = Resources.Load<Material>(DustMaterial);
+            if (source != null)
+            {
+                var m = new Material(source) { name = "KS grit material" };
+                m.mainTexture = Dot();
+                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", m.mainTexture);
+                r.sharedMaterial = m;
+            }
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            return ps;
+        }
+
         // Sparks: small hot points stretched along their flight, white-yellow cooling to orange and red, falling a little.
         ParticleSystem Sparks()
         {
@@ -997,7 +1208,7 @@ namespace ChessFight.PawnRush
             return m;
         }
 
-        static Texture2D dot, atlas;
+        static Texture2D dot, atlas, dustAtlas;
 
         // A soft round point.
         static Texture2D Dot()
@@ -1047,6 +1258,48 @@ namespace ChessFight.PawnRush
             atlas.SetPixels32(px);
             atlas.Apply(true, true);
             return atlas;
+        }
+
+        // 12-18 (the user: "먼지 그래픽을 실사로 해서 올려봐 먼지처럼 보이게"): eight billows of dust (4 x 2, 128 px). A warped
+        // fractal noise - uneven lumps with thin wisps and holes between - under a soft gaussian fall-off it breaks up,
+        // so no billow has a solid middle or a round rim (PuffAtlas' puffs read as cotton balls); lit a little from above, its
+        // thicker parts in their own shade.
+        static Texture2D DustAtlas()
+        {
+            if (dustAtlas != null) return dustAtlas;
+            const int Tile = 128, W = 4 * Tile, H = 2 * Tile;
+            dustAtlas = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "KS dust atlas", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[W * H];
+            for (int f = 0; f < 8; f++)
+            {
+                int ox = (f % 4) * Tile, oy = (f / 4) * Tile;
+                float sx = 3.1f + f * 13.7f, sy = 7.9f + f * 5.3f;
+                for (int y = 0; y < Tile; y++)
+                    for (int x = 0; x < Tile; x++)
+                    {
+                        float u = (x + .5f) / Tile * 2f - 1f, v = (y + .5f) / Tile * 2f - 1f;
+                        float wx = Fbm(sx + u * 1.5f, sy + v * 1.5f, 3) - .5f, wy = Fbm(sx + 5.2f + u * 1.5f, sy + 1.3f + v * 1.5f, 3) - .5f;
+                        float n = Fbm(sx + 9.4f + u * 2.2f + wx, sy + 3.7f + v * 2.2f + wy, 5);
+                        float r2 = u * u + v * v + .5f * (n - .5f);
+                        float edge = Mathf.Clamp01((Mathf.Exp(-r2 * 3.2f) - .04f) / .96f);
+                        float k = Mathf.Clamp01((n + .15f * edge - .38f) / .36f);
+                        float a = edge * k * k * (3f - 2f * k);
+                        float light = Mathf.Clamp01(.8f + .2f * v + .25f * (n - .5f) - .18f * a);
+                        byte g = (byte)(light * 255f);
+                        px[(oy + y) * W + ox + x] = new Color32(g, g, g, (byte)(Mathf.Clamp01(a) * 255f));
+                    }
+            }
+            dustAtlas.SetPixels32(px);
+            dustAtlas.Apply(true, true);
+            return dustAtlas;
+        }
+
+        // Fractal noise, about 0 .. 1: `octaves` of Perlin noise, each twice as fine and half as strong.
+        static float Fbm(float x, float y, int octaves)
+        {
+            float s = 0f, amp = .5f, sum = 0f, fr = 1f;
+            for (int o = 0; o < octaves; o++) { s += amp * Mathf.PerlinNoise(x * fr, y * fr); sum += amp; amp *= .5f; fr *= 2.03f; }
+            return s / sum;
         }
     }
 }

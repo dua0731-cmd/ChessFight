@@ -201,13 +201,18 @@ namespace ChessFight.RagdollLab
         {
             if (MenuOpen || Finished || ChatBox.KeysHeld || !Application.isFocused || Cursor.lockState != CursorLockMode.Locked)
             { waitForAttackRelease = true; return new PawnInput { ability2 = ClassicControls }; }
-            if (!GameSettings.Held(GameKey.Shove)) waitForAttackRelease = false;
+            if (!GameSettings.Held(GameKey.Shove) && !GameSettings.Held(GameKey.Grab)) waitForAttackRelease = false;
             float x = GameSettings.Move.x;
             float y = GameSettings.Move.y;
             Vector3 move = CameraRig.FlatRight * x + CameraRig.FlatForward * y;
+            // R1114 (user 12-18: "좌클릭을 꾹 누르면 베기가 나오는데 우클릭 꾹 누르기로 바꿔주고"): the charged cut is the right
+            // click held (GameKey.Grab, the settings' key), carried in grab; the left click only cuts. The right click's press
+            // still calls a skill's aim off (the match reads it as the cancel), and SwordFightPawn waits for a right click
+            // held through an aim or a skill to be let go before it charges.
             return new PawnInput { move = Vector3.ClampMagnitude(move, 1), aim = CameraRig.AimForward,
                 jump = GameSettings.Pressed(GameKey.Jump), sprint = GameSettings.Sprint, ability2 = ClassicControls,
-                shove = !waitForAttackRelease && GameSettings.Pressed(GameKey.Shove), shoveHeld = !waitForAttackRelease && GameSettings.Held(GameKey.Shove) };
+                shove = !waitForAttackRelease && GameSettings.Pressed(GameKey.Shove), shoveHeld = !waitForAttackRelease && GameSettings.Held(GameKey.Shove),
+                grab = !waitForAttackRelease && GameSettings.Held(GameKey.Grab) };
         }
         public void ToggleControls()
         {

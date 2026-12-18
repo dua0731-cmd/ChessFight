@@ -122,7 +122,7 @@ namespace ChessFight.PawnRush
             FloorPictures(hosts);
             StrawLanding(hosts);                   // the hay landing a thick straw floor (12-16 2nd, KnightStablesDressing.Hay.cs)
             Walls(hosts);                          // the stone walls in the clock tower's stone (R1072 12-16, KnightStablesDressing.Walls.cs)
-            KnightStablesPeople.Make(transform);   // zone 1's hands as rigged people (R1072 Z1, KnightStablesPeople.cs)
+            KnightStablesPeople.Make(transform, Load(GroomPole), Library(GroomPole));   // zone 1's hands as rigged people (R1072 Z1, KnightStablesPeople.cs; the brooms' handles the groom's pole, 12-18)
             KnightStablesCloth.Make(transform);    // zone 1's banner cloths (R1072 Z1, KnightStablesCloth.cs)
             KnightStablesPeopleZ3.Make(transform); // zone 3's horse masters, rigged (R1072 Z3, KnightStablesPeopleZ3.cs)
             KnightStablesClothZ3.Make(transform);  // zone 3's banner and pennant cloths (R1072 Z3, KnightStablesClothZ3.cs)
@@ -140,6 +140,14 @@ namespace ChessFight.PawnRush
             if (flume) Flume = KnightStablesFlume.Make(transform);   // and the water running down it (R1072 12-17, KnightStablesFlume.cs)
             foreach (var (key, root) in placed)                       // the bucking stalls' strands as particles that pieces press down (R1072 12-17, KnightStablesStraw.cs)
                 if (key == "Z3/Z3_A19_stall_straw" && root != null) { KnightStablesStraw.Make(transform, root); break; }
+            var hayHeaps = new List<Transform>();                     // the stalls' hay heaps as loose straw, thrown up by a landing (R1072 12-18, KnightStablesHayHeap.cs)
+            foreach (var (key, root) in placed)
+                if (key == "Z1/Z1_A10_hay_heap" && root != null) hayHeaps.Add(root);
+            KnightStablesHayHeap.Make(transform, hayHeaps);
+            var tackWall = GetComponentInChildren<TackWall>(true);   // the hooked harness without the warm glow (R1072 12-18, "마구 금빛 연출 지워주고")
+            if (tackWall != null) tackWall.PlainHook = true;
+            KnightStablesHorseHide.Make(transform);                 // a horse the camera is inside is not drawn for it (R1072 12-18, KnightStablesHorseHide.cs)
+            KnightStablesTrainerFlag.Make(transform);                 // the training knights' flags as war flags of cloth, hoisted and cracking open (R1072 12-18, KnightStablesTrainerFlag.cs)
             // R1072 12-17 (the user: "아직 계단이 제거가 안됐고"): the ditch's ramp is gone from the builder (its water ends
             // the run, KnightStablesBuilder.Course), but the ditch model draws its own boards over it (Z2_R05_ditch_ramp).
             foreach (var (key, root) in placed)

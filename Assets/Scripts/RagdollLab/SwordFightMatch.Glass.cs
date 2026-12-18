@@ -188,9 +188,12 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A mouse with its left button lit (the canvas's 18 x 26 drawing).</summary>
-        static Texture2D MouseTex(float s, bool right = false)   // R1039: right - its right button gold (the queen's sacrifice)
+        /// <summary>R1039: right - its right button gold (the queen's sacrifice). R1114: hold - "꾹" drawn over it, two short
+        /// gold strokes pressing down onto the lit button above the mouse (the texture is 8 px taller for them).</summary>
+        static Texture2D MouseTex(float s, bool right = false, bool hold = false)
         {
-            int w = Px(18, s), h = Px(26, s);
+            float extra = hold ? 8f : 0f;
+            int w = Px(18, s), h = Px(26f + extra, s);
             float k = w / 18f;
             var t = NewTex(w, h);
             var px = new Color[w * h];
@@ -199,7 +202,7 @@ namespace ChessFight.RagdollLab
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    float u = (x + 0.5f) / k, v = (h - y - 0.5f) / k, aa = 1f / k;
+                    float u = (x + 0.5f) / k, v = (h - y - 0.5f) / k - extra, aa = 1f / k;
                     float body = BoxSdf(u, v, 1f, 1f, 17f, 25f, 8f);
                     Color c = Over(Color.clear, Color.Lerp(top, bottom, v / 26f), (0.5f * aa - body) / aa);
                     float inside = BoxSdf(u, v, 1.5f, 1.5f, 16.5f, 24.5f, 7.5f);
@@ -210,6 +213,18 @@ namespace ChessFight.RagdollLab
                     float wheel = BoxSdf(u, v, 8f, 4f, 10f, 8f, 1f);
                     c = Over(c, HudDark, (0.5f * aa - wheel) / aa);
                     c = Over(c, line, (0.5f - Mathf.Abs(body)) / aa + 0.5f);
+                    if (hold)
+                    {
+                        // Two short strokes over the lit button's middle (u 13.5, or 4.5 on the left), pointing down at it:
+                        // the press held.
+                        float bx = right ? 13.5f : 4.5f;
+                        for (int m = -1; m <= 1; m += 2)
+                        {
+                            float sx = bx + m * 2.2f;
+                            float d = SegSdf(u, v, sx, -1.2f, sx + m * 1.1f, -6.2f) - .7f;
+                            c = Over(c, HudGold, (0.5f * aa - d) / aa);
+                        }
+                    }
                     px[y * w + x] = c;
                 }
             t.SetPixels(px);
@@ -707,10 +722,14 @@ namespace ChessFight.RagdollLab
             // DockShrink since R1010's "좀 커" (19 and 22 on the canvas).
             float rowH = 26f * s, text = 12f * s;
             string useKey = GameSettings.KeyCap(GameKey.Use), edgeKey = GameSettings.KeyCap(GameKey.Skill);
-            string mouseLine = Loc.T("베기"), useLine = pawn ? Loc.T("첫 두 걸음") : Loc.T("조준 뒤 발동"), edgeLine = Loc.T("떨어질 때");
-            float keysWidth = Mathf.Max(rowH + 9f * s + Measure(bodyStyle, mouseLine, text),
-                Mathf.Max(rowH, KeyWidth(useKey, s)) + 9f * s + Measure(bodyStyle, useLine, text));
-            if (!pawn) keysWidth = Mathf.Max(keysWidth, Mathf.Max(rowH, KeyWidth(edgeKey, s)) + 9f * s + Measure(bodyStyle, edgeLine, text));
+            // R1114 (user 12-18: "오른쪽 하단에 f e 조작키 지우고 그 밑에 … 꾹 누르는 마우스 표시를 하면 발동 되는 조작 안내를
+            // 넣어줘"): the controls are the two mouse rows - the cut (left button) and, where the version charges, the
+            // charged cut (the right button held; the settings' 잡기 key). The F and E rows are gone: the skills' own slots
+            // carry their keys on their corners.
+            bool charge = settings.Rework && settings.Has(SwordFeature.Charge);
+            string mouseLine = Loc.T("베기"), chargeLine = Loc.T("꾹 눌러 모아 베기");
+            float keysWidth = rowH + 9f * s + Measure(bodyStyle, mouseLine, text);
+            if (charge) keysWidth = Mathf.Max(keysWidth, rowH + 9f * s + Measure(bodyStyle, chargeLine, text));
             // JY-sword-rework: the ultimate's slot (Q) goes left of E and pushes F one further left; a pawn has none.
             bool ult = !pawn && settings.Rework && settings.Has(SwordFeature.Ultimate);
             // R1039 (canvas A안): while my own Pawn Rush ultimate runs the sword is put away - F and E dim and the controls
@@ -776,14 +795,17 @@ namespace ChessFight.RagdollLab
             Image(new Rect(kx + (rowH - mouse.width) / 2f, ky + 1f * s, mouse.width, mouse.height), mouse, 0f, 0.6f);
             Image(new Rect(kx + (rowH - mouse.width) / 2f, ky, mouse.width, mouse.height), mouse);
             Lit(new Rect(kx + rowH + 9f * s, ky, 200f * s, rowH), mouseLine, bodyStyle, text, textColour, TextAnchor.MiddleLeft);
-            ky += rowH + 6f * s;
-            float capEnd = DrawKey(kx, ky, useKey, s);
-            Lit(new Rect(Mathf.Max(kx + rowH, capEnd) + 9f * s, ky, 200f * s, rowH), useLine, bodyStyle, text, textColour, TextAnchor.MiddleLeft);
-            if (!pawn)
+            if (charge)
             {
+                // R1114: the right button held - the drawn mouse with its right button gold and the hold's marks over it;
+                // while this player charges the row is lit gold.
                 ky += rowH + 6f * s;
-                capEnd = DrawKey(kx, ky, edgeKey, s);
-                Lit(new Rect(Mathf.Max(kx + rowH, capEnd) + 9f * s, ky, 200f * s, rowH), edgeLine, bodyStyle, text, textColour, TextAnchor.MiddleLeft);
+                var held = Baked("mouse-hold", () => MouseTex(s, true, true));
+                float mx = kx + (rowH - held.width) / 2f, my = ky + rowH - held.height;
+                Image(new Rect(mx, my + 1f * s, held.width, held.height), held, 0f, 0.6f);
+                Image(new Rect(mx, my, held.width, held.height), held, alive && me.ChargeLit ? 0.75f + 0.25f * pulse : 1f);
+                Lit(new Rect(kx + rowH + 9f * s, ky, 200f * s, rowH), chargeLine, bodyStyle, text,
+                    alive && me.ChargeLit ? HudGoldText : textColour, TextAnchor.MiddleLeft);
             }
             GUI.color = old;
 

@@ -415,6 +415,21 @@ R162 사용자: "vfx 퀸 작업 해주면 되고 … 1번째 사진 퀸이 꼬�
 - **만들기:** 메뉴 **ChessFight/VFX/Hazard/Build W1 chandelier (falling chandelier warning)** (`VFXEditor/ChandelierVfxBuilder.cs`) → 재질 `M_Hazard_ChandelierWarnDecal`(처음 만들 때만 값 채움, 다시 빌드해도 고친 값 남음), `Hazards` 세트의 `Chandelier_Warn`. 메뉴 전에는 `ChandelierRain.MakeWarn`이 같은 값으로 셰이더에서 직접 만든다.
 - **게임 연결:** 드롭마다 데칼 하나(드롭 풀과 같이 재사용), `VfxGroundWarn`은 꺼 두고 드롭 나이로 `Seek` → 모든 PC 같음. 데칼이 있으면 예전 어두운 원판 · 고리는 안 그림(셰이더가 없을 때만).
 
+### 소드 파이트 모아 베기 (R1114, 12-18, `main`)
+
+사용자 "지금 있는 쉐이더는 장난감 만화 형식이야 소드 파이트 vfx 쉐이더에 맞춰줘" → "원형색 햐얀색을 지워주고 지금 보다 훨씬 멋있게". 프리팹 없이 코드가 이 폴더의 셰이더로 그린다: 부품은 `RagdollLab/SwordChargeLook.cs`, 순간별 그림은 `SwordFightPawn.ChargeFx.cs`(`SkillInkKit`은 돌리는 틀로만 씀 — 잉크 그림은 안 씀). 셰이더 여섯(Soft Glow · Glint · Blade Charge · Trail · Crescent · Scorch Premultiplied)과 Crack Decal · Burst Particles, 모두 `Resources/VfxShaderKeep`에 있고 로딩 화면에서 한 번씩 그림(`SwordFightPrewarm` → `PrewarmChargeLook`).
+
+| 순간 | 그림 |
+|---|---|
+| 모으는 동안 | 빛 줄기가 몸 둘레에서 칼로 빨려 듦(Soft Glow 입자), 칼날이 손잡이부터 끝까지 차오름(Blade Charge 선), 1단 불씨 · 2단 튀는 불꽃과 몸 둘레 솟는 빛 |
+| 단계 오름 | 칼끝 반짝임(Glint) + 불꽃, 2단은 솟는 빛 |
+| 놓음 — 공통 | 칼이 쓸고 간 빛 띠(Trail을 칼날 바깥쪽 + 칼끝 조금 너머에 — `Sweep`), 칼끝에서 날리는 불꽃. 이 동안 보통 베기의 팀 색 잔상(R830 `SwordSlashTrail`)은 끔(`ChargeSweeping`) — 흰 팀의 흰 잔상이 겹쳐 하얀 판 · 원반이 되던 것 |
+| 놓음 — 기물별 | 룩: 균열(Crack Decal) · 돌 조각 · 불씨 + 앞으로 달리는 빛줄기와 그것이 남기는 그을린 자국(Scorch — `Furrow`) + 뒤따라 터지는 균열 둘 / 퀸: 수평 초승달(Crescent, `_Face` 0)이 부채꼴 끝까지 / 나이트: 짧은 혜성 칼 자국(0.1초) + 솟으며 도는 회오리 / 킹: 꽂은 자리 균열 + 들쭉날쭉한 빛 폭발 · 먼지 · 불씨 / 비숍: 파란 빛줄기와 그을린 자국이 `WavePoint`대로 꺾여 달림 |
+| 맞음 | 반짝임 + 맞은 쪽 불꽃, 2단은 맞은 기물 발밑 먼지 |
+
+- **배운 것:** ① 밝은 나무 바닥 위의 더하기(additive) 빛은 파랑 · 노랑일수록 하얗게 바랜다 — 바닥에 까는 것은 Scorch Premultiplied처럼 바닥을 어둡게 하는 셰이더(그을음 + 둘레 불씨)로 색을 지킨다. ② Path Ribbon Additive는 띠를 카메라 쪽으로 세워 바닥 길에 맞지 않는다 → 바닥에 납작한 띠(`FloorBand`)를 직접 만듦. ③ Crescent Additive는 `_Face`(기본 .6)만큼 카메라로 돌아가니 수평 초승달은 0. ④ 코어를 글로보다 크게 올리면 ACES에서 하얗게 탄다 — Trail `_CoreBoost` 1.
+- **사진으로 보기:** `Tools/Run-SwordChargeFilm.ps1` — 사본(`C:\유니티\ChessFight_TestCopy`)에서 SwordFight 장면, 아군 봇이 기물 여섯으로 2단까지 모아 적 더미에게 베고 기물마다 16컷(모으기 가까이 6 · 놓은 뒤 넓게 10) 한 장 + 그 순간의 부품 목록(`report.txt`). 사용자 Unity 확인 전.
+
 ## 10. Unity에서 확인할 것
 
 [VALIDATION](../Network/VALIDATION.md) 맨 위 "R159 VFX 작업대" 표.

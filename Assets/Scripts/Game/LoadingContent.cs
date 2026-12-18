@@ -74,7 +74,7 @@ namespace ChessFight.Game
                         Tips = new[]
                         {
                             new LoadingTip("TIP · " + Loc.T("스킬"), Loc.T("F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는 떨어질 때 쓰는 가장자리 스킬이에요."), PieceKind.Knight),
-                            new LoadingTip("TIP · " + Loc.T("모아 베기"), Loc.T("클릭을 꾹 누르고 있으면 칼에 힘을 모아요. 놓으면 더 세게 베어 멀리 날려요."), PieceKind.Rook),
+                            new LoadingTip("TIP · " + Loc.T("모아 베기"), Loc.T("우클릭을 꾹 누르고 있으면 칼에 힘을 모아요. 놓으면 더 세게 베어 멀리 날려요."), PieceKind.Rook),
                             new LoadingTip("TIP · " + Loc.T("궁극기"), Loc.T("싸울수록 궁극기 게이지가 차요. 가득 차면 Q로 써요."), PieceKind.Queen),
                             new LoadingTip("TIP · " + Loc.T("쌓이는 피해"), Loc.T("많이 맞을수록 넘어졌을 때 늦게 일어나요. 떨어지면 다시 처음부터예요."), PieceKind.Bishop),
                             new LoadingTip("TIP · " + Loc.T("판 축소"), Loc.T("2분부터 30초마다 유령 기물이 칸을 지워요. 빛나는 칸에서 피하세요."), PieceKind.Rook)

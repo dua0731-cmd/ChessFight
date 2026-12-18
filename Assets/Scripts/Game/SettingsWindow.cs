@@ -415,7 +415,7 @@ namespace ChessFight.Game
                             // R674: named after what each key does in the two modes now (Queen of the Hill's bells,
                             // levers and second abilities are gone); the skill test scenes keep their own keys.
                             Bind(GameKey.Shove, "다이빙 · 칼 베기", "폰 러쉬에서는 앞으로 몸을 날리고, 소드 파이트에서는 칼을 휘두릅니다."),
-                            Bind(GameKey.Grab, "잡기 · 조준 취소", "폰 러쉬에서는 상대나 물체를 붙잡고, 소드 파이트에서는 스킬 조준을 취소합니다."),
+                            Bind(GameKey.Grab, "잡기 · 모아 베기", "폰 러쉬에서는 상대나 물체를 붙잡고, 소드 파이트에서는 꾹 눌러 모아 베기를 하거나 스킬 조준을 취소합니다."),   // R1114
                             Bind(GameKey.Use, "기물 스킬", "기물 고유 스킬을 사용합니다."),
                             Bind(GameKey.Skill, "두 번째 스킬", "두 번째 스킬을 사용합니다. 폰 러쉬에서 폰은 갈고리를 꺼내거나 넣습니다."),
                             // R786: held while the match says the pawn is stuck (SteamPawnRushLink.Unstuck).

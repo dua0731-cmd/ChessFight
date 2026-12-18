@@ -381,7 +381,11 @@ namespace ChessFight.Network
         //      a wafer spiral up the chocolate fountain to the loft and holds the chandeliers 2.5 s at each end of their
         //      swing (BanquetEasyRules), instead of gangways, the king's stair and the stage stair. A v87 PC would show
         //      the old gangways and stairs where this one has the course's own things made easy.
-        public const string Protocol = "chessfight.dua0731.network.v88";
+        // v89 (R1114, 2026-12-18, Sword Fight's charged cut on the right click held): a Sword Fight input packet's held
+        //      byte carries the right click held in bit 32 (RagdollNetProtocol.WriteInput), and the host charges from it
+        //      instead of from the left click held on through a cut. A v88 host would drop every v89 client's packet with
+        //      the right click held (it rejects held bytes over 31) and would charge from the left click.
+        public const string Protocol = "chessfight.dua0731.network.v89";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

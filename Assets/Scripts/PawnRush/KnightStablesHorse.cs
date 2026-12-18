@@ -66,10 +66,13 @@ namespace ChessFight.PawnRush
         }
 
         // Clip `a` at `ta` seconds; with `b` at `tb` mixed in by `wb` (0 .. 1). A time past a clip's end holds its last pose.
+        // `b` may be `a` at another time (12-18: a bucking knight thrown again mid-buck eases from its old buck into the new):
+        // its twin state then plays the second time.
         public void Pose(string a, float ta, string b = null, float tb = 0f, float wb = 0f)
         {
             Ready();
             if (anim == null) return;
+            if (b != null && b == a && wb > 0f) b = Twin(a);
             if (b == null || b == a || !states.ContainsKey(b)) wb = 0f;
             wb = Mathf.Clamp01(wb);
             if (!states.ContainsKey(a)) { a = b; ta = tb; wb = 0f; }
@@ -83,6 +86,23 @@ namespace ChessFight.PawnRush
             Set(states[a], ta, 1f - wb);
             if (wb > 0f) Set(states[b], tb, wb);
             anim.Sample();
+        }
+
+        // A second state of clip `clip` (made the first time it is wanted), to mix the clip with itself.
+        string Twin(string clip)
+        {
+            string twin = clip + " twin";
+            if (states.ContainsKey(twin)) return twin;
+            if (!states.TryGetValue(clip, out var st) || st.clip == null) return null;
+            anim.AddClip(st.clip, twin);
+            var tw = anim[twin];
+            if (tw == null) return null;
+            tw.enabled = false;
+            tw.weight = 0f;
+            tw.speed = 0f;
+            tw.wrapMode = WrapMode.ClampForever;
+            states[twin] = tw;
+            return twin;
         }
 
         static void Set(AnimationState st, float t, float w)

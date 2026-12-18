@@ -120,7 +120,7 @@ namespace ChessFight.RagdollLab
             // R1039 이어서 (사용자 12-09: "스킬 아레나 테스트 씬에도 알 수 있게 인게임 UI를 적용 시켜줘"): the match's HUD, only its
             // ultimate and skill parts (SwordFightMatch.BedHud.cs), in place of the key cards and Pawn Rush's ultimate screen.
             if (Game != null) matchHudView = SwordFightMatch.ForBed(gameObject, Game);
-            Report("소드 파이트 스킬 시험 준비 완료 — 1~5로 기물, F 조준 → F 발동 · 좌·우클릭 취소 · E 가장자리 스킬 · Q 궁극기 · 좌클릭 꾹 모아 베기");
+            Report("소드 파이트 스킬 시험 준비 완료 — 1~5로 기물, F 조준 → F 발동 · 좌·우클릭 취소 · E 가장자리 스킬 · Q 궁극기 · 우클릭 꾹 모아 베기");
         }
 
         // ---------------------------------------------------------------- every frame
@@ -866,7 +866,7 @@ namespace ChessFight.RagdollLab
             // R1026: the locked rules' sections made the panel longer than a small window: it scrolls (Esc frees the mouse).
             panelScroll = GUILayout.BeginScrollView(panelScroll);
             GUILayout.Label("소드 파이트 스킬 시험 (R91 · R102 · R103 · R1026 확정판 규칙)", header);
-            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n확정판: <b>Q</b> 궁극기 · <b>좌클릭 꾹</b> 모아 베기 · G 게이지 채우기 · H 피해 비우기 · F6 칼 조작 바꾸기", small);
+            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n확정판: <b>Q</b> 궁극기 · <b>우클릭 꾹</b> 모아 베기 · G 게이지 채우기 · H 피해 비우기 · F6 칼 조작 바꾸기", small);
             GUILayout.BeginHorizontal();
             foreach (var kind in Pieces)
                 if (GUILayout.Button(ChessPieces.Name(kind), me.Pawn.Piece == kind ? selected : button, GUILayout.Height(24f))) SetPiece(me, kind);
@@ -960,7 +960,7 @@ namespace ChessFight.RagdollLab
             }
 
             GUILayout.Space(6f);
-            GUILayout.Label("<b>모아 베기 (좌클릭 꾹)</b>", text);
+            GUILayout.Label("<b>모아 베기 (우클릭 꾹)</b>", text);
             if (Game != null && !Game.ClassicControls) GUILayout.Label("지금은 드래그 칼이에요 — F6으로 클릭 베기로 바꾸면 쓸 수 있어요", small);
             else
             {
