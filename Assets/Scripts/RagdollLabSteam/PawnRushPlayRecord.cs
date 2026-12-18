@@ -232,7 +232,7 @@ namespace ChessFight.RagdollLab.Net
             if (writer == null && !decided)
             {
                 if (kind == "pc" && !Agreed) return;   // turned off: a client writes nothing
-                Start(round, kind);
+                StartFile(round, kind);
             }
             if (writer == null) return;
             if (kind == "host") Seats(finish);
@@ -296,7 +296,7 @@ namespace ChessFight.RagdollLab.Net
 
         static SteamSession Session => NetworkRuntime.Instance != null ? NetworkRuntime.Instance.Session : null;
 
-        void Start(PawnRushRound round, string kind)
+        void StartFile(PawnRushRound round, string kind)   // not "Start": Unity reserves that name for its no-argument message
         {
             string name = PlayRecordFiles.FileName(SteamPlayLogs.Session.Length > 0 ? SteamPlayLogs.Session : "nosession", matchKey, kind, part);
             part++;
