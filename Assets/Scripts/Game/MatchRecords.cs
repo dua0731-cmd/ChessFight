@@ -40,6 +40,11 @@ namespace ChessFight.Game
         static int notedOurs, notedTheirs;
         static MatchDetail log;
         static float holdAt;
+        // R1108 (RankGuard): the ranked matches of each mode this PC started since its last upload, and whether the
+        // saved book failed its seal (edited outside the game: nothing goes up to the 순위 boards then).
+        static int pendingRush, pendingSword;
+        static bool tampered;
+        const string SealSuffix = ".seal", PendingSuffix = ".pending";
 
         // R742: the armed match's detail, written by the modes as it goes (null when no match is armed). It goes into
         // the match's record (its end, or its "나감").
@@ -61,6 +66,8 @@ namespace ChessFight.Game
             written = false;
             log = null;
             holdAt = 0f;
+            pendingRush = pendingSword = 0;
+            tampered = false;
             Changed = null;
         }
 
@@ -90,7 +97,28 @@ namespace ChessFight.Game
 
         static RecordBook Load()
         {
-            try { return RecordBook.Decode(PlayerPrefs.GetString(KeyPrefix + owner, "")); }
+            try
+            {
+                string text = PlayerPrefs.GetString(KeyPrefix + owner, "");
+                string pending = PlayerPrefs.GetString(KeyPrefix + owner + PendingSuffix, "");
+                string seal = PlayerPrefs.GetString(KeyPrefix + owner + SealSuffix, "");
+                RankGuard.ReadPending(pending, out pendingRush, out pendingSword);
+                tampered = false;
+                var loaded = RecordBook.Decode(text);
+                if (string.IsNullOrEmpty(seal))
+                {
+                    // R1108: a book from before the seal (or none yet) is taken as it is, once, with nothing still to go
+                    // up, and sealed from here on.
+                    pendingRush = pendingSword = 0;
+                    if (!string.IsNullOrEmpty(text)) WriteSeal(text);
+                }
+                else if (!RankGuard.Sealed(owner, text, pending, seal))
+                {
+                    tampered = true;
+                    Debug.LogWarning("[ChessFight] 전적 기록이 게임 밖에서 바뀌었어요 - 이 PC의 기록은 순위표에 올리지 않습니다 (R1108)");
+                }
+                return loaded;
+            }
             catch (Exception e)
             {
                 Debug.LogException(e);
@@ -100,8 +128,37 @@ namespace ChessFight.Game
 
         static void Save()
         {
-            PlayerPrefs.SetString(KeyPrefix + owner, Book.Encode());
+            string text = Book.Encode();
+            PlayerPrefs.SetString(KeyPrefix + owner, text);
+            // A book that failed its seal stays unsealed: playing on does not make an edited book good again.
+            if (!tampered) WriteSeal(text);
             PlayerPrefs.Save();
+        }
+
+        static void WriteSeal(string text)
+        {
+            string pending = RankGuard.PendingText(pendingRush, pendingSword);
+            PlayerPrefs.SetString(KeyPrefix + owner + PendingSuffix, pending);
+            PlayerPrefs.SetString(KeyPrefix + owner + SealSuffix, RankGuard.Seal(owner, text, pending));
+        }
+
+        // R1108: the saved book does not match its seal (edited outside the game). The 순위 boards get nothing from it.
+        public static bool Tampered { get { var _ = Book; return tampered; } }
+
+        // R1108: the ranked matches of a mode this PC started since its last upload to Steam (RankGuard.Growth).
+        public static int Pending(string mode)
+        {
+            var _ = Book;
+            return mode == GameModes.SwordFight.Key ? pendingSword : mode == GameModes.KingRush.Key ? pendingRush : 0;
+        }
+
+        // R1108: the Steam side, once this account's whole count went up: nothing is still to go.
+        public static void Sent()
+        {
+            var _ = Book;
+            if (pendingRush == 0 && pendingSword == 0) return;
+            pendingRush = pendingSword = 0;
+            if (!tampered) { WriteSeal(Book.Encode()); PlayerPrefs.Save(); }
         }
 
         static double Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -125,6 +182,14 @@ namespace ChessFight.Game
             // Armed again only after a "나감" (the player came back): not once the match's end is written. R1052: a room a
             // player made's match left has nothing written, so a player back in it is armed again too.
             if (same && written && HasEnd(match, mode, round)) return;
+            // R1108: a ranked match this PC really starts may grow the book over Steam's count by one (RankGuard.Growth);
+            // a player back in the same match after its "나감" counts it once.
+            if (ranked && !custom && !same)
+            {
+                var _ = Book;
+                if (mode == GameModes.SwordFight.Key) pendingSword++;
+                else if (mode == GameModes.KingRush.Key) pendingRush++;
+            }
             armed = match;
             armedMode = mode;
             armedRanked = ranked && !custom;

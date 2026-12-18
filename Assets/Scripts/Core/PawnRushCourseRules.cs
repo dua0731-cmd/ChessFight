@@ -32,6 +32,9 @@ namespace ChessFight.Network
         // default loadout, skill by skill (key, name, one line). The RagdollLab side sets it (PawnRushCodexRows); the lobby has
         // no course to ask, so unset it shows the older names above.
         public static Func<PieceKind, (string key, string name, string line)[]> DefaultRows;
+        // R1110 (team 12-16, list item 4): for each of DefaultRows' rows, in the same order, the names its logo and its clip
+        // may have ("<PawnRushSkillIds name>|<its base skill's>"; null none). Set with DefaultRows (PawnRushCodexRows).
+        public static Func<PieceKind, string[]> DefaultFiles;
 
         public static string SkillName(PieceKind piece)
         {

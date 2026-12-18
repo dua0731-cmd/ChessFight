@@ -43,6 +43,11 @@ namespace ChessFight.Game
         Button codexWhite, codexBlack;
         Label cxEn, cxName, cxWhere, cxPrNone, cxSfF, cxSfE, cxSfFLine, cxSfELine, cxSfNone, cxRecord;
         VisualElement cxPrRows, cxSfSkillF, cxSfSkillE, cxImmune;
+        // R1110 (team list item 4): each skill's logo and a looping clip of the skill (the row under the pointer, else the first)
+        VisualElement cxSfLogoF, cxSfLogoE;
+        UnityEngine.UIElements.Image cxPrClip, cxSfClip;
+        CodexSkillMedia.Clip cxPrClipNow, cxSfClipNow;
+        float cxClipSince;
         // QA 13: the codex panel's scrolled view, its content and the bar's thumb; how far it is scrolled (px)
         VisualElement cxView, cxBody, cxThumb;
         float cxScroll;
@@ -304,20 +309,28 @@ namespace ChessFight.Game
             // R997: the rows are the game's default loadout's skills (refreshed with the piece; see RefreshCodex).
             cxPrRows = Element("cx-rows", pr);
             cxPrNone = Text(Loc.T("이 모드에는 등장하지 않습니다"), "cx-none", pr);
+            cxPrClip = ClipView(pr, () => cxPrClipNow);
 
             var sf = Element("cx-section", body);
             var sfHead = Element("cx-mode-head", sf);
             Element("cx-dot cx-dot-sf", sfHead);
             Text(Loc.T("소드 파이트"), "a-label cx-mode-label", sfHead);
             cxSfSkillF = Element("cx-skill", sf);
+            cxSfLogoF = Logo(null, cxSfSkillF);
             Text("F", "cx-key", cxSfSkillF);
             cxSfF = Text("", "cx-skill-name", cxSfSkillF);
             cxSfFLine = Text("", "cx-skill-line", sf);
             cxSfSkillE = Element("cx-skill", sf);
+            cxSfLogoE = Logo(null, cxSfSkillE);
             Text("E", "cx-key", cxSfSkillE);
             cxSfE = Text("", "cx-skill-name", cxSfSkillE);
             cxSfELine = Text("", "cx-skill-line", sf);
             cxSfNone = Text(Loc.T("선택할 수 없는 기물입니다"), "cx-none", sf);
+            cxSfClip = ClipView(sf, () => cxSfClipNow);
+            cxSfSkillF.pickingMode = PickingMode.Position;
+            cxSfSkillE.pickingMode = PickingMode.Position;
+            cxSfSkillF.RegisterCallback<PointerEnterEvent>(_ => PlaySfClip(false));
+            cxSfSkillE.RegisterCallback<PointerEnterEvent>(_ => PlaySfClip(true));
 
             // (the view grows to fill the panel above the record button; QA 13)
             var record = Pressable("", "cx-record", panel, () => SetTab(LobbyTab.Record));
@@ -401,9 +414,18 @@ namespace ChessFight.Game
                 var rows = PawnRushPromotion.DefaultRows?.Invoke(kind);
                 if (rows == null || rows.Length == 0)
                     rows = new[] { ("F", PawnRushPromotion.SkillName(kind), PawnRushPromotion.SkillLine(kind)) };
-                foreach (var (key, name, line) in rows)
+                var files = PawnRushPromotion.DefaultFiles?.Invoke(kind);
+                cxPrClipNow = null;
+                for (int i = 0; i < rows.Length; i++)
                 {
-                    var row = Element("cx-skill", cxPrRows);
+                    var (key, name, line) = rows[i];
+                    string file = files != null && i < files.Length ? files[i] : null;
+                    var row = Element("cx-skill", cxPrRows, PickingMode.Position);
+                    Logo(CodexSkillMedia.PawnRushIcon(file), row);
+                    var clip = CodexSkillMedia.PawnRushClip(file);
+                    if (cxPrClipNow == null) cxPrClipNow = clip;
+                    if (clip != null)
+                        row.RegisterCallback<PointerEnterEvent>(_ => { if (cxPrClipNow != clip) { cxPrClipNow = clip; cxClipSince = Time.realtimeSinceStartup; } });
                     Text(key, "cx-key", row);
                     Text(Loc.T(name), "cx-skill-name", row);
                     Text(Loc.T(line), "cx-skill-line", cxPrRows);
@@ -420,10 +442,60 @@ namespace ChessFight.Game
             cxSfFLine.text = sword ? Loc.T(SwordSkillNames.SkillLine(kind)) : "";
             cxSfE.text = sword ? Loc.T(SwordSkillNames.Edge(kind)) : "";
             cxSfELine.text = sword ? Loc.T(SwordSkillNames.EdgeLine(kind)) : "";
+            SetLogo(cxSfLogoF, sword ? CodexSkillMedia.SwordIcon(kind, false, codexTeam) : null);
+            SetLogo(cxSfLogoE, sword ? CodexSkillMedia.SwordIcon(kind, true, codexTeam) : null);
+            cxSfClipNow = sword ? CodexSkillMedia.SwordClip(kind, false) ?? CodexSkillMedia.SwordClip(kind, true) : null;
+            if (!rush) cxPrClipNow = null;
+            cxClipSince = Time.realtimeSinceStartup;
+            Show(cxPrClip, cxPrClipNow != null);
+            Show(cxSfClip, cxSfClipNow != null);
 
             var book = MatchRecords.Book;
             int games = book.PieceGames[(int)kind], wins = book.PieceWins[(int)kind];
             cxRecord.text = games > 0 ? Loc.F("내 기록 · <color=#E2B866>{0}판 {1}승</color>", games, wins) : Loc.T("내 기록");
+        }
+
+        // R1110: a skill's logo square at the row's start (hidden when the skill has none).
+        static VisualElement Logo(Texture2D tex, VisualElement parent)
+        {
+            var logo = Element("cx-logo", parent);
+            SetLogo(logo, tex);
+            return logo;
+        }
+
+        static void SetLogo(VisualElement logo, Texture2D tex)
+        {
+            if (logo == null) return;
+            logo.style.backgroundImage = tex != null ? new StyleBackground(tex) : new StyleBackground(StyleKeyword.None);
+            Show(logo, tex != null);
+        }
+
+        void PlaySfClip(bool edge)
+        {
+            var clip = CodexSkillMedia.SwordClip(CodexKind, edge);
+            if (clip == null || clip == cxSfClipNow) return;
+            cxSfClipNow = clip;
+            cxClipSince = Time.realtimeSinceStartup;
+            Show(cxSfClip, true);
+        }
+
+        // R1110: a 16:9 box that loops the clip `current` gives (the sheets of Tools/Make-SkillGifSheets.ps1), about 30 frames a second.
+        // An Image with a moving uv, not an IMGUIContainer: Unity refuses IMGUIContainer in a runtime panel (the box stayed blank).
+        UnityEngine.UIElements.Image ClipView(VisualElement parent, Func<CodexSkillMedia.Clip> current)
+        {
+            var view = new UnityEngine.UIElements.Image { scaleMode = ScaleMode.ScaleToFit };
+            view.AddToClassList("cx-clip");
+            view.pickingMode = PickingMode.Ignore;
+            parent.Add(view);
+            view.schedule.Execute(() =>
+            {
+                if (view.resolvedStyle.display == DisplayStyle.None) return;
+                var clip = current();
+                if (clip == null || clip.Sheet == null) { view.image = null; return; }
+                view.image = clip.Sheet;
+                view.uv = clip.Frame(Time.realtimeSinceStartup - cxClipSince);
+            }).Every(33);
+            return view;
         }
 
         void Bar(int i, float value, float max)

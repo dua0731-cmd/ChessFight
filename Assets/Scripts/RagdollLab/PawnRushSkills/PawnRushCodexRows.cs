@@ -11,7 +11,29 @@ namespace ChessFight.RagdollLab
         static readonly string[] Keys = { "F", "E", "R" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Install() => PawnRushPromotion.DefaultRows = Rows;
+        static void Install()
+        {
+            PawnRushPromotion.DefaultRows = Rows;
+            PawnRushPromotion.DefaultFiles = Files;   // R1110: the codex's logos and clips
+        }
+
+        /// <summary>R1110: each row's logo and clip names, as Rows gives the rows ("Name|BaseName"; the extra "+" row none).</summary>
+        public static string[] Files(PieceKind piece)
+        {
+            var loadout = PawnRushFunHud.GameLoadout();
+            var files = new System.Collections.Generic.List<string>();
+            for (int slot = 0; slot < PawnRushLoadout.GameSlots && slot < Keys.Length; slot++)
+            {
+                int id = loadout.Skill(piece, slot);
+                if (id == 0) continue;
+                string name = PawnRushSkillFacts.IdName(id);
+                int baseId = PawnRushSkillIds.BaseOf(id);
+                string baseName = baseId != id ? PawnRushSkillFacts.IdName(baseId) : null;
+                files.Add(baseName != null ? name + "|" + baseName : name);
+            }
+            if (piece == PieceKind.Rook && PawnRushFunNumbers.ClimbOn) files.Add(null);
+            return files.ToArray();
+        }
 
         /// <summary>The piece's skills in the default loadout, in slot order. The pawn's third (R) is not in it: it plays only
         /// once the pawn has three slots (the unlock timing), which the default does not set.</summary>

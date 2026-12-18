@@ -246,6 +246,7 @@ namespace ChessFight.RagdollLab
         void Update()
         {
             if (bedHud) { BedUpdate(); return; }
+            StepResultStage();   // R1109: online, the result goes to Pawn Rush's 3D stage (SwordFightMatch.ResultStage.cs)
             if (game == null) return;
             // Every fighter carries the piece skills (as the skill test bed gives them).
             foreach (var f in game.Fighters.Values)
@@ -460,6 +461,7 @@ namespace ChessFight.RagdollLab
         {
             // Every screen: the demo's named stamps, the shake, the pawn's capture ring.
             ShakeFor(e.kind);
+            HitScreenSkill(e);   // R1107: a skill on this PC's own piece reddens this screen (SwordFightMatch.HitScreen.cs)
             NamedStamp(e);
             if (e.kind == SfFxKind.PawnHit && e.target != null) Ring(e.target.Hips.position, 1f, "#ffffff");
             // R808: a cut stopped on a protected piece's shell - its bubble flares (SwordFightMatch.Board, Bubble).
